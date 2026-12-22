@@ -60,7 +60,7 @@ function buildPlayoffAnsage({ saveId, gameState, team, createdAt }: Eingabe): Ga
       category: "task",
       severity: "warning",
       title: inLiga1 ? `Playoff um den Klassenerhalt gegen ${gegner}` : `Playoff um den Aufstieg gegen ${gegner}`,
-      description: `Ein Extra-Spieltag, Best of 3: ${erste} und ${zweite}, bei Gleichstand entscheidet ${dritte}. Du stellst selbst auf, mit Kapitän und restlichen Formkarten. Der Sieger spielt nächste Saison in Liga 1. Keine Ligapunkte, keine Gehälter.`,
+      description: `Ein Extra-Spieltag, Best of 3: ${erste} und ${zweite}, bei Gleichstand entscheidet ${dritte}. Du stellst selbst auf, mit Kapitän und restlichen Formkarten. Der Sieger spielt nächste Saison in Liga 1. Verletzungen und Zuschauer zählen wie an jedem Spieltag, Ligapunkte und Gehälter gibt es nicht.`,
       ctaLabel: "Playoff aufstellen",
       targetView: "lineup",
       targetParams: { team: team.teamId },

@@ -36079,6 +36079,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBreaking(){ return {
+    // <hash-aus> Sichtpruefung: Iso-Kerker an/aus (true/false), null = Schalter lesen
+    breakingIsoQa:(an)=>{ bikQa=an===null||an===undefined?null:!!an; try{ draw(); }catch(e){} return breakingIsoAktiv(); },
+    // </hash-aus>
     // BUeHNEN-GAUNTLET-CHASSIS FUER art.gauntlet (bisher nur Breaking, 22.09.) -- FUENFTES
     // Buehnen-Chassis neben Heben/Duell/Auftritt/Schatzsuche (letztere laeuft technisch ueber
     // spieleBuehneAuftritt(), s. dortiger Kommentar). Der Seitenstand ist hier weder eine
@@ -42295,7 +42298,7 @@
     const fuehrer=sortiert[0].u, zweiter=sortiert[1]?sortiert[1].u:null;
     // W-B5 MINUTENBILANZ (unveraendert): eine Routine-Zeile fuer die ganze Minute.
     const fWu=wettessenWuerstchen(fuehrer.summe), tempo=wettessenTempo(fuehrer,fuehrer.aktuell);
-    let text="Minute "+minTxt+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+wettessenMenuWahl.einheit;
+    let text="Minute "+minTxt+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+(wettessenIsoAktiv()?wettessenMenuWahl.n:wettessenMenuWahl.einheit);
     if(zweiter){
       const diff=fWu-wettessenWuerstchen(zweiter.summe);
       if(diff>0.001)text+=" (+"+wettessenWuerstchenText(diff)+" auf "+kurz(zweiter)+")";
@@ -44432,13 +44435,16 @@
     // dasselbe else-if-Muster wie Heben/Eiskunstlauf, s. bodenShowcase() oben.
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, D2.a): genau die weitere
     // else-if-Zeile, die der Kommentar oben ankuendigt -- s. bodenWettessen() oben.
-    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
+    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&wettessenIsoAktiv()){} else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
     // Disziplinen (Auftritte, Speed-Schach/I-Spy-Duelle) behalten das Reihenbild.
     if(art.heben){ zeichneHeben(art); return; }
     if(art.schach){ zeichneSchach(art); return; }
+    // <hash-aus> Breaking auf der Iso-Buehne (46-11), nur Anzeige
+    if(art.cypher&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv()){ breakingIsoZeichnen(); return; }
+    // </hash-aus>
     if(art.cypher){ if(ttBauteAktiv&&gauntletReihen)zeichneBreakingTagTeam(art); else zeichneBreaking(art); return; }
     // TENNIS (Feinschliff 14.09.): eigener Zweig, exklusiv auf `art.tennis` gegated (s.
     // BUEHNE_ART.tennis) — dasselbe Muster wie die drei Zweige direkt oberhalb. Schlaeger an
@@ -44460,7 +44466,7 @@
     // Serviette/Tellerstapel/Magen-Meter, s. zeichneWettessen() weiter unten. Aendert
     // nichts an I-Spy/Showcase, die weiterhin den generischen bzw. eigenen Zweig darunter
     // durchlaufen.
-    if(art.wettessen){ zeichneWettessen(art); return; }
+    if(art.wettessen){ if(wettessenIsoAktiv()){ wettessenIsoZeichnen(art); return; } zeichneWettessen(art); return; }   // 22.12.: Iso-Halle mit Band (45-16) nur mit Schalter
     // SHOWCASE (PR S0, Talentshow-Konzept 17.09., docs/design/showcase-talentshow-konzept-
     // 17-09.md Abschnitt 5): eigener Zweig, exklusiv auf `art.showcase` gegated (s.
     // BUEHNE_ART.showcase) -- dasselbe Muster wie die fuenf Zweige oberhalb. Fuer PR S0
@@ -44949,7 +44955,8 @@
   // Quelle wie #score (wettessenAnzeigeSumme()). Reiner Text fuer aktualisiereBbug().
   function wettessenBugStandHtml(seite){
     const s=TEILNEHMER.filter(u=>u.side===seite).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
-    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+wettessenMenuWahl.einheit+"</span>";
+    const einheit=wettessenIsoAktiv()?"<img src=\""+ENGINE_BILD_BASIS+"../sprites/arena/wettessen_teller_normal.png\" alt=\""+wettessenMenuWahl.n+"\" style=\"height:0.8em;vertical-align:-0.05em;image-rendering:pixelated\">":wettessenMenuWahl.einheit;   // 22.12.: Iso zeigt ein Teller-Symbol statt "Au"
+    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+einheit+"</span>";
   }
 
   // SITZPLAETZE (S1): EINE Quelle statt zweier Literale -- die Figuren-/Wendetafel-/
@@ -45354,6 +45361,301 @@
     ctx.restore();
   }
 
+  // <hash-aus> WETTESSEN ISO „DAS BAND“ (22.12.): reine Anzeige, kein rr(), kein Feld an Teilnehmern (nur WeakMaps und modulweite Zustaende); die Wertung steht in bauBuehne() fest.
+  // ==================== WETTESSEN: DIE ISOMETRISCHE FESTHALLE MIT DEM BAND ====================
+  // Vorlage: docs/design/wettessen-varianten-15-12.md, Variante B (Chris 15.12.), Mockup public/mockups/wettessen-varianten-15-12.html.
+  // Gezeigt wird nur, was wettessenMauerRunden() wirklich rechnet (Teller je Minute, Pause, Mauer, Haltung).
+  //
+  // SCHALTER: Standard ist diese Ansicht (seit 22.12.). `?wettessenAnsicht=alt` in der Adresse holt die alte Reihe
+  // (zeichneWettessen, 45-15) zurueck, `?wettessenAnsicht=iso` wieder die neue; die Wahl bleibt im Browser (localStorage).
+  // Keine Spielregel, kein Stempel.
+  //
+  // WELT in Metern: die Tafel laeuft laengs x (im Bild von links oben nach rechts unten), Heim sitzt hinten (y<0), Gast vorn
+  // (y>0), jedes Paar direkt gegenueber. In der Mitte das Band.
+  const WI=Object.freeze({ABSTAND:1.55,RAND:0.75,HALB:0.72,SITZ:1.2,HOCH:0.6,HOCKER:0.3,WAND:1.5,WAND_Y:-4.4,WAND_X:3.4,
+    BILD:Object.freeze({x0:236,x1:1004,y0:8,y1:418}),TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
+  const WI_SPEICHER="wettessenAnsicht";
+  let wiAn=(()=>{ try{
+      const q=(typeof location!=="undefined"&&location.search)?new URLSearchParams(location.search).get(WI_SPEICHER):null;
+      if(q==="iso"||q==="alt")localStorage.setItem(WI_SPEICHER,q);
+      return (q||localStorage.getItem(WI_SPEICHER))!=="alt";
+    }catch(e){ return true; } })();
+  const wettessenIsoAktiv=()=>wiAn&&disc==="wettessen";
+  const wiSt={bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,bake:null,schluessel:"",mass:new WeakMap(),sicht:new WeakMap(),flaeche:null};
+  const WI_BILDER=Object.freeze({
+    boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/tdm/stein_oben.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
+    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_jubel_a.png",
+    fackel:"../sprites/arena/fackel.png", eimer:"../sprites/arena/wettessen/wettessen-eimer.png", flaschen:"../sprites/arena/wettessen/wettessen-flaschen.png",
+    wimpel:"../sprites/arena/wettessen/wettessen-wimpelkette.png", schild:"../sprites/arena/wettessen/menueschild.png"});
+  function wiBilderStart(){
+    if(wiSt.gestartet)return; wiSt.gestartet=true;
+    for(const n of Object.keys(WI_BILDER)){
+      const im=engineBild(WI_BILDER[n]); wiSt.bilder[n]=im; wiSt.gesamt++;
+      const fertig=()=>{ wiSt.fertig++; wiSt.bake=null; if(wiSt.fertig>=wiSt.gesamt){ try{ if(!running)draw(); }catch(e){} } };
+      if(im.complete&&im.naturalWidth>0)fertig(); else { im.addEventListener("load",fertig); im.addEventListener("error",fertig); }
+    }
+  }
+  const wiBild=(n)=>{ const im=wiSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
+
+  // ---------------- Kamera: die ganze Tafel zwischen die Kartenspalten der Seite einpassen ----------------
+  function wiLage(){
+    const paare=wettessenPaare(), n=paare.length; if(!n)return null;
+    const L=(n-1)*WI.ABSTAND+2*WI.RAND, halbX=(n-1)*WI.ABSTAND/2, B=WI.BILD;
+    // Breite: aeusserste Sitze (+- SITZ quer), Hoehe: Kopf hinten bis Namensschild vorn.
+    const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.75;
+    const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-38)/hochT);
+    const ex=W/2, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
+    return {paare,n,L,halbX,T,ex,ey,fig:T*0.0178};
+  }
+  const wiP=(k,x,y,z)=>[k.ex+k.T*0.5*(x-y), k.ey+k.T*0.25*(x+y)-(z||0)*k.T];
+  const wiSitzX=(k,i)=>i*WI.ABSTAND-k.halbX;
+
+  // ---------------- Gebackene Halle: Boden, Teppich, zwei Waende, Publikum ----------------
+  function wiBacken(k,farben){
+    const f=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
+    const c=document.createElement("canvas"); c.width=Math.round(W*f); c.height=Math.round(H*f);
+    const g=c.getContext("2d"); g.imageSmoothingEnabled=false; g.setTransform(f,0,0,f,0,0);
+    const T=k.T, pt=(x,y,z)=>wiP(k,x,y,z);
+    const poly=(pts,fill,stroke,lw)=>{ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||1.5; g.stroke(); } };
+    const boden=(fn)=>{ g.save(); g.setTransform(f*T*0.5,f*T*0.25,-f*T*0.5,f*T*0.25,f*k.ex,f*k.ey); fn(); g.restore(); };   // Ebene (x,y) in Metern
+    const muster=(im,breite,x0,y0,w,h)=>{ if(!im)return false; g.save(); const s=breite/im.naturalWidth; g.translate(x0,y0); g.scale(s,s); g.fillStyle=g.createPattern(im,"repeat"); g.fillRect(0,0,w/s,h/s); g.restore(); return true; };
+    g.fillStyle="#140c09"; g.fillRect(0,0,W,H);
+    const wx=-(k.halbX+WI.WAND_X), wy=WI.WAND_Y, weit=26;
+    boden(()=>{
+      g.fillStyle="#6a4a30"; g.fillRect(wx,wy,weit,weit);
+      muster(wiBild("boden"),1.6,wx,wy,weit,weit);
+      g.fillStyle="rgba(48,18,6,.50)"; g.fillRect(wx,wy,weit,weit);
+      const rx=k.L/2+0.7, ry=2.0;                                   // Teppich unter Tafel und Hockern
+      g.fillStyle="rgba(100,22,24,.92)"; g.fillRect(-rx,-ry,2*rx,2*ry);
+      g.strokeStyle="#d9a94a"; g.lineWidth=0.08; g.strokeRect(-rx+0.12,-ry+0.12,2*rx-0.24,2*ry-0.24);
+      g.strokeStyle="rgba(217,169,74,.45)"; g.lineWidth=0.03; g.strokeRect(-rx+0.3,-ry+0.3,2*rx-0.6,2*ry-0.6);
+      const gr=g.createRadialGradient(0,0,0.5,0,0,8); gr.addColorStop(0,"rgba(255,206,130,.20)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(-8,-8,16,16);
+    });
+    // Zwei Rueckwaende (Ecke links hinter der Tafel)
+    const wand=(von,bis,farbe)=>{
+      const a=pt(von[0],von[1],0), b=pt(bis[0],bis[1],0), a1=pt(von[0],von[1],WI.WAND), b1=pt(bis[0],bis[1],WI.WAND);
+      poly([a,b,b1,a1],"#3a241c");
+      const stein=wiBild("stein");
+      if(stein){ g.save(); g.beginPath(); [a,b,b1,a1].forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.clip();
+        const len=Math.hypot(bis[0]-von[0],bis[1]-von[1]), ux=(b[0]-a[0])/len, uy=(b[1]-a[1])/len;
+        g.setTransform(f*ux,f*uy,0,-f*T,f*a[0],f*a[1]); muster(stein,3.4*T/1,0,0,len,WI.WAND); g.restore(); }
+      poly([a,b,b1,a1],farbe);
+      poly([a1,b1,pt(bis[0],bis[1],WI.WAND+0.1),pt(von[0],von[1],WI.WAND+0.1)],"#6a4526","#1d1007",1);
+      poly([a,b,pt(bis[0],bis[1],0.14),pt(von[0],von[1],0.14)],"#2a190f");
+    };
+    wand([wx,wy],[wx+weit,wy],"rgba(26,10,8,.45)");
+    wand([wx,wy],[wx,wy+weit],"rgba(8,4,3,.62)");
+    // Banner in den Vereinsfarben, Wimpel
+    const banner=(x,y,laengs,farbe)=>{ const d=(o,z)=>laengs?pt(x+o,y,z):pt(x,y+o,z);
+      poly([d(0,1.34),d(0.7,1.34),d(0.7,0.52),d(0.35,0.36),d(0,0.52)],farbe,"#1d1007",1.5);
+      const m=d(0.35,0.92); g.fillStyle="rgba(255,246,224,.55)"; g.beginPath(); g.arc(m[0],m[1],T*0.09,0,6.2832); g.fill(); };
+    for(const x of [wx+1.0,wx+4.6,wx+8.2,wx+11.8]){ banner(x,wy,true,farben[x<wx+6?0:1]); }
+    for(const y of [wy+1.4,wy+4.4]){ banner(wx,y,false,farben[0]); }
+    const wim=wiBild("wimpel");
+    if(wim)for(let x=wx+2.2;x<wx+14;x+=3.6){ const p=pt(x,wy,1.42), w=T*1.5; g.drawImage(wim,p[0]-w/2,p[1]-w*0.06,w,w*wim.naturalHeight/wim.naturalWidth); }
+    // Publikum hinter einem Gelaender vor den Waenden
+    const reihe=(punkt,von,bis,schritt,saat)=>{ g.save(); g.globalAlpha=0.7; for(let s=von,i=0;s<bis;s+=schritt,i++){ const im=wiBild("pub_a"); if(!im)break; const p=punkt(s+kernHash(i,saat,7)*0.4), w=T*1.0, h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,p[0]-w/2,p[1]-h,w,h); } g.restore(); };
+    reihe((s)=>pt(s,wy+0.55,0.06),wx+1.6,wx+16,2.3,1);
+    reihe((s)=>pt(wx+0.55,s,0.06),wy+2.0,wy+11,2.3,2);
+    const zaun=(a,b)=>{ const len=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(2,Math.round(len/1.3));
+      g.strokeStyle="#5b3a20"; g.lineWidth=Math.max(2,T*0.045); g.lineCap="round";
+      for(let i=0;i<=n;i++){ const x=a[0]+(b[0]-a[0])*i/n, y=a[1]+(b[1]-a[1])*i/n, u=pt(x,y,0), o=pt(x,y,0.3); g.beginPath(); g.moveTo(u[0],u[1]); g.lineTo(o[0],o[1]); g.stroke(); }
+      const p=pt(a[0],a[1],0.3), q=pt(b[0],b[1],0.3); g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(q[0],q[1]); g.stroke(); };
+    zaun([wx+0.95,wy+0.95],[wx+16,wy+0.95]); zaun([wx+0.95,wy+0.95],[wx+0.95,wy+11]);
+    // Randdunkel
+    const vg=g.createRadialGradient(W/2,H*0.55,H*0.45,W/2,H*0.55,W*0.62); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.55)");
+    g.fillStyle=vg; g.fillRect(0,0,W,H);
+    return c;
+  }
+
+  // ---------------- Figuren ----------------
+  // Masse der Figur (Kopf und Fuss relativ zum Zeichenpunkt), einmal je Teilnehmer und Blick aus der Silhouette gemessen.
+  function wiMass(u,sicht){
+    let m=wiSt.mass.get(u); if(m)return m;
+    m={oben:-60,unten:-3,breit:36};
+    try{
+      if(!wiSt.flaeche){ const c=document.createElement("canvas"); c.width=200; c.height=200; wiSt.flaeche=c.getContext("2d",{willReadFrequently:true}); }
+      const g=wiSt.flaeche; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,200,200); g.imageSmoothingEnabled=false; g.translate(100,150);
+      zeichneSprite(g,sicht,0,-19,true);
+      const d=g.getImageData(0,0,200,200).data; let o=-1,un=-1;
+      for(let y=0;y<200;y++){ let n=0; for(let x=60;x<140;x++)if(d[(y*200+x)*4+3]>200)n++; if(n>3){ if(o<0)o=y; un=y; } }
+      let l=200,r=0; for(let x=0;x<200;x++){ let n=0; for(let y=0;y<200;y++)if(d[(y*200+x)*4+3]>200)n++; if(n>3){ if(x<l)l=x; r=x; } }
+      // Erst merken, wenn der Figuren-Satz wirklich geladen ist, sonst misst man den Ersatz-Koerper dauerhaft.
+      if(o>=0){ m={oben:o-150,unten:un-150,breit:Math.max(1,r-l+1)}; if(pixelFigurBereit(u.n))wiSt.mass.set(u,m); }
+    }catch(e){}
+    return m;
+  }
+  // Sicht-Objekt: Blick ueber den Tisch (hinten nach Suedwesten, vorn nach Nordosten). Nie ein Feld am Teilnehmer.
+  function wiSicht(u,vorn){
+    let s=wiSt.sicht.get(u); if(!s){ s=Object.create(u); wiSt.sicht.set(u,s); }
+    s.vx=0; s.vy=0; s.lunge=0; s.vizAniPhase=null; s.vizArt=null; s.vizJubel=u.vizJubel;
+    s.vizBlick=vorn?3:1; s.vizBlick8=vorn?7:3;
+    return s;
+  }
+  function wiHocker(k,x,y){
+    const p=wiP(k,x,y,0), q=wiP(k,x,y,WI.HOCKER), r=k.T*0.2;
+    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],r*1.35,r*0.68,0,0,6.2832); ctx.fill();
+    ctx.fillStyle="#4a2e18"; ctx.fillRect(q[0]-r*0.75,q[1],r*1.5,p[1]-q[1]);
+    ctx.fillStyle="#8a5b2e"; ctx.strokeStyle="#2a1a0c"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke();
+  }
+  // ---------------- Die Aktion der laufenden Minute (nur aus u.runden gelesen) ----------------
+  // f = derselbe Minutenfortschritt, mit dem wettessenAnzeigeSumme() die Zahl hochzaehlt. Gelungen: Teller vom Band zum Mund
+  // (hoechstens vier sichtbare Griffe). Pause ("muss kurz pausieren"): der Teller zieht vorbei, der Esser lehnt sich zurueck.
+  function wiAktion(u,i,art){
+    const r=(!done&&u.runden&&u.aktuell>=0)?u.runden[u.aktuell]:null;
+    if(!r)return {pause:false,mauer:false,griff:null};
+    const f=(buehneGruppenGroesse>1)?Math.min(1,Math.max(0,1-buehneAkt/(art.rundenDauer||1))):1;
+    const pause=r.ereignis===art.failWort;
+    let griff=null;
+    if(!pause){
+      const nb=Math.max(1,Math.min(4,Math.round(wettessenWuerstchen(r.punkte))));
+      const c=(f-0.025*i)/0.86*nb;
+      if(c>0&&c<nb)griff=c-Math.floor(c);
+    }
+    return {pause,mauer:u.vizMauerSeit!=null&&buehneT-u.vizMauerSeit<WETTESSEN_MAUER_STEMPEL_SEK,griff};   // Faerbung nur, solange der MAUER-Stempel steht
+  }
+  // Sitzende Figur: die vorhandene Stehpose sinkt um den Unterkoerper ab und wird an der Sitzflaeche abgeschnitten.
+  // Beissen = kurz zum Tisch beugen, Pause = zuruecklehnen; an der Mauer wird die Figur gruenlich.
+  function wiEsser(k,u,x,vorn,farbe,fuehrt,akt){
+    const seite=vorn?1:-1, y=seite*WI.SITZ, sicht=wiSicht(u,vorn), m=wiMass(u,sicht);
+    const s=Math.min(k.fig,k.T*WI.FIGH/Math.max(1,m.unten-m.oben),k.T*WI.FIGB/Math.max(1,m.breit));
+    const boden=wiP(k,x,y,0), sitz=wiP(k,x,y,WI.HOCKER);
+    if(fuehrt){ const g=ctx.createRadialGradient(boden[0],boden[1],2,boden[0],boden[1],k.T*0.9); g.addColorStop(0,"rgba(255,220,120,.42)"); g.addColorStop(1,"rgba(255,220,120,0)"); ctx.fillStyle=g; ctx.fillRect(boden[0]-k.T,boden[1]-k.T,2*k.T,2*k.T); }
+    ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
+    wiHocker(k,x,y);
+    if(akt.mauer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
+    const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
+    const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
+    ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
+    ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
+    if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)";
+    zeichneSprite(ctx,sicht,0,-19,true);
+    ctx.restore();
+    return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+  }
+  // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
+  function wiGriffTeller(k,x,vorn,akt){
+    const t=akt.griff; if(t==null||t>0.75)return;
+    const seite=vorn?1:-1;
+    if(t<0.35){ wiTeller(k,x+0.1,seite*0.55*(t/0.35),WI.HOCH+0.05); return; }
+    const q=(t-0.35)/0.4;
+    wiTeller(k,x+0.1+0.22*q,seite*(0.55+0.4*q),WI.HOCH+0.05+0.2*Math.sin(q*Math.PI/2),1-0.35*q);
+  }
+  // Stapel leerer Teller: waechst mit der gerechneten Summe (ein Teller je 36 Punkte).
+  function wiStapel(k,x,y,u){
+    const n=Math.round(wettessenAnzeigeSumme(u)/WI.PUNKTE_JE_TELLER); if(n<1)return;
+    const r=k.T*0.11, schritt=Math.min(0.03,0.5/n)*k.T, q=wiP(k,x,y,WI.HOCH);
+    ctx.fillStyle="#f4efe3"; ctx.strokeStyle="#8f8468"; ctx.lineWidth=0.8;
+    for(let i=0;i<n;i++){ ctx.beginPath(); ctx.ellipse(q[0],q[1]-i*schritt,r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke(); }
+  }
+
+  // ---------------- Tafel und Band ----------------
+  function wiPoly(pts,fill,stroke,lw){ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); if(fill){ ctx.fillStyle=fill; ctx.fill(); } if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw||1.2; ctx.stroke(); } }
+  function wiTafel(k){
+    const x0=-k.L/2, x1=k.L/2, y0=-WI.HALB, y1=WI.HALB, z=WI.HOCH, p=(x,y,zz)=>wiP(k,x,y,zz);
+    wiPoly([p(x0,y1,0),p(x1,y1,0),p(x1+0.3,y1+0.3,0),p(x0+0.3,y1+0.3,0)],"rgba(0,0,0,.30)");
+    wiPoly([p(x0,y1,z),p(x1,y1,z),p(x1,y1,0.12),p(x0,y1,0.12)],"#7a2528","#3a1012");           // Tischtuch vorn
+    wiPoly([p(x1,y0,z),p(x1,y1,z),p(x1,y1,0.12),p(x1,y0,0.12)],"#54181b","#3a1012");           // rechte Stirnseite
+    for(let x=x0+0.2;x<x1;x+=0.55){ wiPoly([p(x,y1,0.12),p(x+0.28,y1,0.12),p(x+0.14,y1,0.03)],"#d9a94a"); }
+    wiPoly([p(x0,y0,z),p(x1,y0,z),p(x1,y1,z),p(x0,y1,z)],"#e8dcb6","#a98c4e",1.6);             // Platte
+  }
+  function wiBand(k){
+    const x0=-k.L/2+0.15, x1=k.L/2-0.15, z=WI.HOCH+0.02, b=0.2, p=(x,y,zz)=>wiP(k,x,y,zz==null?z:zz);
+    wiPoly([p(x0,-b),p(x1,-b),p(x1,b),p(x0,b)],"#2c2f36","#12141a",1.4);
+    ctx.strokeStyle="rgba(190,200,215,.35)"; ctx.lineWidth=1.2;
+    for(let x=x0+0.12;x<x1;x+=0.26){ const a=p(x,-b+0.03), c=p(x,b-0.03); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
+    for(const y of [-b,b]){ const a=p(x0,y), c=p(x1,y); ctx.strokeStyle="#c9a35a"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
+    for(const x of [x0,x1]){ const q=p(x,0); ctx.fillStyle="#59606c"; ctx.strokeStyle="#12141a"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(q[0],q[1],k.T*0.14,k.T*0.1,0.46,0,6.2832); ctx.fill(); ctx.stroke(); }
+  }
+  // Teller mit dem Gericht des Tages (Pfannkuchen haben ein Bild, sonst gezeichneter Platzhalter).
+  function wiTeller(k,x,y,z,gross){
+    const q=wiP(k,x,y,z), r=k.T*0.17*(gross||1);
+    ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+1.5,r,r*0.52,0,0,6.2832); ctx.fill();
+    const bild=(wettessenMenuWahl.n==="Pfannkuchen"&&aDa("wettessen_teller_normal"))?aBild.wettessen_teller_normal:null;
+    if(bild){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(bild,q[0]-r*1.15,q[1]-r*1.05,r*2.3,r*1.44); ctx.restore(); return; }
+    ctx.fillStyle="#f4efe3"; ctx.strokeStyle="#9a8f78"; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=wettessenMenuWahl.servFarbe; ctx.strokeStyle="rgba(0,0,0,.4)";
+    for(const [dx,dy] of [[-0.32,0.02],[0.3,0.06],[0,-0.14],[0.02,0.16]]){ ctx.beginPath(); ctx.ellipse(q[0]+dx*r,q[1]+dy*r-r*0.1,r*0.3,r*0.17,0,0,6.2832); ctx.fill(); ctx.stroke(); }
+  }
+  function wiBildAmBoden(k,name,x,y,hoch,z){
+    const im=wiBild(name); if(!im)return null; const q=wiP(k,x,y,z||0), h=hoch*k.T, w=h*im.naturalWidth/im.naturalHeight;
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,q[0]-w/2,q[1]-h*0.94,w,h); ctx.restore(); return {x:q[0],y:q[1],w,h};
+  }
+
+  // ---------------- Schilder ----------------
+  // Zahl plus kleines Teller-Symbol (das Gericht steht auf der Menuetafel), keine Kuerzel wie "Au".
+  function wiStandSchild(x,y,u,fuehrt){
+    const txt=wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)));
+    const sym=aDa("wettessen_teller_normal")?aBild.wettessen_teller_normal:null;
+    ctx.font="800 12px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    const tw=ctx.measureText(txt).width, w=tw+(sym?18:0)+12, x0=x-w/2;
+    ctx.fillStyle="rgba(10,6,4,.90)"; wettRundrect(x0,y-7.5,w,15,4); ctx.fill();
+    ctx.strokeStyle=fuehrt?"#ffd45a":"rgba(242,193,78,.45)"; ctx.lineWidth=fuehrt?1.6:1; ctx.stroke();
+    ctx.fillStyle=fuehrt?"#ffd45a":"#f4ead0"; ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.fillText(txt,x0+6,y+0.5);
+    if(sym){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(sym,x0+8+tw,y-5.5,16,10); ctx.restore(); }
+  }
+
+  function wettessenIsoZeichnen(art){
+    wiBilderStart();
+    const k=wiLage(); if(!k)return;
+    const farben=[css("--home"),css("--away")];
+    const f=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
+    const schluessel=[k.n,farben.join(),wiSt.fertig,f.toFixed(3)].join("|");
+    if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben); wiSt.schluessel=schluessel; }
+    ctx.drawImage(wiSt.bake,0,0,W,H);
+    const rang=[...TEILNEHMER].sort((a,b)=>wettessenAnzeigeSumme(b)-wettessenAnzeigeSumme(a));
+    const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
+    const schilder=[];
+    const akte=k.paare.map((p,i)=>({heim:p.heim?wiAktion(p.heim,i,art):null,gast:p.gast?wiAktion(p.gast,i,art):null}));
+    const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
+      const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
+      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+    // hintere Reihe (Heim), von hinten nach vorn
+    k.paare.forEach((p,i)=>esser(p,i,false));
+    wiBildAmBoden(k,"eimer",-k.L/2-0.75,0.2,0.62);
+    wiTafel(k);
+    wiBand(k);
+    // Das Band laeuft: die Teller wandern mit der Buehnenzeit nach rechts unten.
+    const weg=k.L-0.5, versatz=((done?0:buehneT)*0.35)%weg;
+    for(let j=0;j<Math.max(2,Math.round(weg/1.05));j++){ const x=-weg/2+((j*1.05+versatz)%weg); wiTeller(k,x,0,WI.HOCH+0.03); }
+    for(const x of [-k.L/2+0.22,k.L/2-0.22])wiBildAmBoden(k,"flaschen",x,0.42,0.34,WI.HOCH);
+    k.paare.forEach((p,i)=>{ if(p.heim){ wiStapel(k,wiSitzX(k,i)-0.42,-0.5,p.heim); wiGriffTeller(k,wiSitzX(k,i),false,akte[i].heim); } });
+    k.paare.forEach((p,i)=>{ if(p.gast){ wiStapel(k,wiSitzX(k,i)+0.45,0.5,p.gast); wiGriffTeller(k,wiSitzX(k,i),true,akte[i].gast); } });
+    k.paare.forEach((p,i)=>esser(p,i,true));
+    // Menueschild mit dem Gericht des Tages am Tischende
+    const sb=wiBildAmBoden(k,"schild",k.L/2+0.9,-0.3,0.95);
+    if(sb){ ctx.fillStyle="#f4efe3"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="700 9px 'RaniraSeason',Georgia,serif"; ctx.fillText("HEUTE",sb.x,sb.y-sb.h*0.70);
+      ctx.font="800 10px 'RaniraSeason',Georgia,serif"; ctx.fillText(wettessenMenuWahl.n,sb.x,sb.y-sb.h*0.54,sb.w*0.6); }
+    // Namen und Staende zuletzt, damit nichts sie verdeckt. Magen-Pegel und Stempel (MAUER, PAUSE, SPRINT) sind die
+    // vorhandenen Bausteine aus 45-15, nur an den Sitzplatz gesetzt.
+    for(const s of schilder){
+      zeichneWettessenMagen(s.x-13,s.kopf+34,s.u,1);
+      zeichneWettessenNameChip(s.x,s.oben?s.y-16:s.y,s.u.n,s.farbe);
+      wiStandSchild(s.x,s.oben?s.y:s.y+16,s.u,s.fuehrt);
+    }
+    // Stempel erst nach ALLEN Schildern, damit kein Nachbarname sie verdeckt: hinten unter dem Zahlenschild, vorn ueber dem Kopf.
+    for(const s of schilder)zeichneWettessenStempel(s.x,s.oben?s.kopf+53:s.kopf+38,s.u,art);
+    // "+N" der Minute (stepBuehne() setzt den Text), ueber dem jeweiligen Esser
+    for(const fl of floats){
+      if(fl._teilnehmer==null)continue;
+      const s=schilder.find(x=>x.u.id===fl._teilnehmer); if(!s)continue;
+      ctx.save(); ctx.globalAlpha=Math.max(0,fl.life); ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font=(fl.crit?"800 16px":"800 14px")+" 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      const fx=s.x-24, fy=s.kopf+(s.oben?30:18)-(1-fl.life)*(s.oben?12:16);
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
+      ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
+    }
+    // KOPF AN KOPF zwischen den Teams: der Beste hier gegen den Besten drueben, der Vorne-Liegende links.
+    const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
+    if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
+    zeichneWettessenCountdown(art);
+  }
+  function sondenWettessenIso(){ return {
+    // Ansicht umschalten ("iso" oder "alt"), nur fuer diese Seite; ohne Argument nur lesen.
+    wettessenIsoQa:(v)=>{ if(v!=null){ wiAn=v==="iso"; try{ draw(); }catch(e){} } return wiAn?"iso":"alt"; },
+  }; }
+  // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
   // docs/design/showcase-talentshow-konzept-17-09.md, Abschnitt 5, "PR S0 — Geruest und
   // Act-Ableitung". Diese PR ist die erste von vieren (S0-S3) und baut NUR das Geruest:
@@ -48764,6 +49066,521 @@
     fechtIsoPlan:()=>{ const P=fiPaare(), out=[]; let s=0; for(let p=0;p<P;p++){ const pa=fiPaar(p), t=fiTeile(p); out.push({p,gefecht:pa.bout+1,gang:pa.r+1,start:+s.toFixed(2),voll:fiVoll(pa),sturz:fiSturz(pa),umschlag:pa.st?pa.st.wort.umschlag:null}); s+=t.L+fiSchlag(); } return {dauer:+fechtPlankeDauer().toFixed(1),paare:out}; },
   }; }
   // </hash-aus>
+  // <hash-aus> BREAKING ISO-KERKER (22.12.): isometrische Buehne nach public/mockups/breaking-varianten-15-12.html (Variante A, Kerker), Basisfassung.
+  // Reine Anzeige: liest nur den bereits ENTHUELLTEN Anschlag (ttGezeigt bzw. cypherPaar), kein rr(), kein Feld an Teilnehmern (nur WeakMaps).
+  // Standard ist die NEUE Buehne. Zurueck zur alten Ansicht: ?breaking=alt in der Adresse oder localStorage "olyBreakingIso"="0" (Sonde breakingIsoQa(false)).
+  // Nicht gezeigt, weil nicht gerechnet: Schwaeche/Ruestungstypen, zwei Folterplaetze gleichzeitig, Eimer-Eingriff vom Rand, Schiri, Glocke.
+  // Jeder enthuellte Anschlag wird gezeigt (Schwung, Treffer, Zahl). Das Geraet bestimmt den Platz: Hieb am Pfahl, Wucht an der Streckbank,
+  // Zermuerbung am Stachelstuhl; wer einsteckt, liegt, sitzt bzw. haengt am Geraet. Werkzeug kommt vom Tisch. Bruch bzw. Aufgabe bleiben 2 s liegen, Wechsel und Erholung werden eingeblendet.
+  let bikQa=null;                                                         // true/false = Sichtpruefung, null = Schalter lesen
+  function breakingIsoAktiv(){
+    if(disc!=="breaking"||typeof KERN_ANSICHTEN==="undefined")return false;
+    if(bikQa!==null)return bikQa;
+    try{
+      const m=/[?&]breaking=(iso|alt)\b/.exec((typeof location!=="undefined"&&location.search)||"");
+      if(m)return m[1]==="iso";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyBreakingIso")==="0");
+    }catch(e){ return true; }
+  }
+  // Masse: T = Laenge einer Bildschirm-Einheit. Ort (a,b): a nach rechts, b nach vorn; Schirm = (CX+T*a, CY+T*0.5*b), also die Raute aus 61-00.
+  const BIK=Object.freeze({T:70,CX:620,CY:298,HINTEN:-4.0,WAND:1.3,PAAR:0.6,TISCH:2.05,TB:1.4,LAUF:0.28,LIEGT:2.0,SCHLAG:0.32,G:1.18,ZOOM:1.2});   // G: Paar und Geraete eine Stufe groesser; ZOOM: Kamera naeher an das Duell
+  const BIK_PLATZ=Object.freeze({hieb:-1.75,wucht:1.75,zermuerbung:0});   // Ort (a) je Geraetefamilie
+  const bikX=(a)=>BIK.CX+BIK.T*a, bikY=(b)=>BIK.CY+BIK.T*0.5*b;
+  const BIK_BILDER=Object.freeze({
+    boden:"../sprites/welten/hoellenschlund-iso/boden.png", stein:"../sprites/arena/tdm/stein_oben.png", fackel:"../sprites/arena/fackel.png",
+    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png",
+    pfahl:"../sprites/arena/breaking/breaking-pfahl.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png",
+    statue:"../sprites/welten/hoelle/daemonenstatue.png", knochen:"../sprites/welten/hoelle/knochenhaufen.png"});
+  const BIK_RING=["bock","eimer","glutbecken","jungfrau","kaefig","ketten","stachelstuhl","streckbank"];
+  // Griffpunkt und Spitze je Geraetebild (Anteil der 64er Kachel), Reihenfolge = FOLTER_GERAETE: damit liegt der Griff in der Faust und die Spitze zeigt nach vorn.
+  const BIK_GRIFF=[[0.50,0.86,0.50,0.30],[0.17,0.82,0.75,0.25],[0.17,0.85,0.82,0.18],[0.35,0.30,0.75,0.65],[0.80,0.22,0.22,0.75],
+    [0.14,0.86,0.82,0.16],[0.22,0.80,0.75,0.22],[0.22,0.18,0.75,0.72],[0.76,0.18,0.18,0.84],[0.17,0.85,0.78,0.20]];
+  const bikSt={bilder:Object.create(null),gestartet:false,fertig:0,bake:null,schluessel:"",lauf:new WeakMap(),sichten:new WeakMap(),hand:new WeakMap(),
+    letzteT:null,gesehen:new WeakMap(),hp:new WeakMap(),treffer:[],plus:[],bruch:null,wechsel:null,kam:{x:620,z:1.06}};
+  function bikBilderStart(){
+    breakingBilderLaden();
+    if(bikSt.gestartet)return; bikSt.gestartet=true;
+    const quellen={...BIK_BILDER}; BIK_RING.forEach(n=>{ quellen["ring-"+n]="../sprites/arena/breaking/ring-"+n+".png"; });
+    for(const n of Object.keys(quellen)){
+      const im=engineBild(quellen[n]); bikSt.bilder[n]=im;
+      const fertig=()=>{ bikSt.fertig++; bikSt.bake=null; try{ if(!running&&breakingIsoAktiv())draw(); }catch(e){} };
+      if(im.complete&&im.naturalWidth>0)bikSt.fertig++; else { im.addEventListener("load",fertig); im.addEventListener("error",fertig); }
+    }
+  }
+  const bikBild=(n)=>{ const im=bikSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
+
+  // ---------------- Raum (einmal gebacken, doppelte Aufloesung) ----------------
+  // Ein Standbild: Fusspunkt-Mitte unten an (a,b), Skala in Schirmpixeln je Bildpixel.
+  function bikStueck(g,n,a,b,s,o){
+    const im=bikBild(n); if(!im)return; o=o||{};
+    const w=im.naturalWidth*s, h=im.naturalHeight*s, x=bikX(a), y=bikY(b)-(o.hoch||0);
+    if(!o.hoch){ g.fillStyle="rgba(0,0,0,.42)"; g.beginPath(); g.ellipse(x,y-2,w*0.46,w*0.13,0,0,6.2832); g.fill(); }
+    g.save(); g.translate(x,y); if(o.spiegel)g.scale(-1,1); g.drawImage(im,-w/2,-h,w,h); g.restore();
+  }
+  function bikBacken(farben,kurz){
+    const c=document.createElement("canvas"); c.width=W*2; c.height=H*2;
+    const g=c.getContext("2d"); g.setTransform(2,0,0,2,0,0); g.imageSmoothingEnabled=false;
+    const T=BIK.T, x0=BIK.CX, y0=bikY(BIK.HINTEN), WH=BIK.WAND*T, L=W/2/T+1;
+    const poly=(pts,fill)=>{ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fillStyle=fill; g.fill(); };
+    g.fillStyle="#0d0706"; g.fillRect(0,0,W,H);
+    // Boden: gemaltes Pflaster in der Raute (Weltebene wie 61-00), Flecken, Licht in der Mitte
+    const boden=[[x0,y0],[x0+L*T,y0+L*T*0.5],[x0+L*T,H+200],[x0-L*T,H+200],[x0-L*T,y0+L*T*0.5]];
+    g.save(); poly(boden,"#3a2b27"); g.clip();
+    const im=bikBild("boden");
+    if(im){ g.save(); g.transform(T*0.5,T*0.25,-T*0.5,T*0.25,BIK.CX-T,BIK.CY-3.5*T); const s=5/im.naturalWidth; g.scale(s,s); g.fillStyle=g.createPattern(im,"repeat"); g.fillRect(-30/s,-30/s,80/s,80/s); g.restore(); }
+    g.fillStyle="rgba(30,10,8,.34)"; g.fillRect(0,0,W,H);
+    for(let i=0;i<34;i++){
+      const a=(kernHash(i,5,11)-0.5)*9, b=kernHash(i,9,23)*5.4-2.2, r=5+kernHash(i,13,7)*14;
+      g.fillStyle="rgba(92,8,6,"+(0.18+kernHash(i,17,3)*0.2).toFixed(2)+")"; g.beginPath(); g.ellipse(bikX(a),bikY(b),r,r*0.45,0,0,6.2832); g.fill();
+    }
+    const licht=g.createRadialGradient(BIK.CX,BIK.CY-10,40,BIK.CX,BIK.CY-10,620);
+    licht.addColorStop(0,"rgba(255,170,90,.17)"); licht.addColorStop(0.5,"rgba(0,0,0,0)"); licht.addColorStop(1,"rgba(0,0,0,.62)");
+    g.fillStyle=licht; g.fillRect(0,0,W,H);
+    g.restore();
+    // Waende hinten (V von der Ecke nach beiden Seiten), Krone, Publikum darueber, Banner in Vereinsfarbe
+    for(const s of [-1,1]){
+      const ex=x0+s*L*T, ey=y0+L*T*0.5;
+      g.save(); poly([[x0,y0],[ex,ey],[ex,ey-WH],[x0,y0-WH]],"#2b1a17"); g.clip();
+      const st=bikBild("stein");
+      if(st){ g.save(); g.transform(s*T,T*0.5,0,T,x0,y0-WH); const k=2.6/st.naturalWidth; g.scale(k,k); g.fillStyle=g.createPattern(st,"repeat"); g.fillRect(0,-2/k,L/k,6/k); g.restore(); }
+      g.fillStyle=s<0?"rgba(20,6,6,.58)":"rgba(14,4,6,.66)"; g.fillRect(0,0,W,H);
+      const gr=g.createLinearGradient(0,y0-WH,0,y0+L*T*0.5); gr.addColorStop(0,"rgba(0,0,0,.25)"); gr.addColorStop(1,"rgba(0,0,0,.35)"); g.fillStyle=gr; g.fillRect(0,0,W,H);
+      g.restore();
+      g.lineCap="butt";
+      g.strokeStyle="#6d554a"; g.lineWidth=5; g.beginPath(); g.moveTo(x0,y0-WH); g.lineTo(ex,ey-WH); g.stroke();
+      g.strokeStyle="rgba(0,0,0,.55)"; g.lineWidth=4; g.beginPath(); g.moveTo(x0,y0+1); g.lineTo(ex,ey+1); g.stroke();
+      // Publikum auf der Galerie
+      for(let i=0;i<8;i++){
+        const u=1.5+i*0.98, p=bikBild(kernHash(i,s+3,41)<0.5?"pub_a":"pub_b"); if(!p)continue;
+        const x=x0+s*u*T, y=y0+u*T*0.5-WH-2; if(y>H||x<-50||x>W+50)continue;
+        g.globalAlpha=0.82; g.drawImage(p,x-34,y-40,68,40); g.globalAlpha=1;
+      }
+      // Banner
+      const seite=s<0?0:1;
+      for(const u of [5.3]){          // innen genug: bleibt auch bei naher Kamera im Bild
+        g.save(); g.transform(s*T,T*0.5,0,T,x0,y0-WH);
+        g.fillStyle="#2a1a10"; g.fillRect(u-0.05,0.1,1.5,0.09);
+        g.fillStyle=farben[seite]; g.beginPath(); g.moveTo(u,0.19); g.lineTo(u+1.4,0.19); g.lineTo(u+1.4,0.95); g.lineTo(u+0.7,1.12); g.lineTo(u,0.95); g.closePath(); g.fill();
+        g.fillStyle="rgba(0,0,0,.34)"; g.fill();
+        g.translate(u+0.7,0.55); g.scale(s,1);
+        g.fillStyle="#fff6e0"; g.font="400 0.42px 'RaniraSeason',Georgia,serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(kurz[seite],0,0,1.2);
+        g.restore();
+      }
+    }
+    // Ecke hinten: Statue, Kessel, Pfeiler
+    bikStueck(g,"statue",0,-3.45,1.55);
+    bikStueck(g,"kessel",-1.15,-3.0,1.3); bikStueck(g,"kessel",1.15,-3.0,1.3);
+    bikStueck(g,"pfeiler",-2.55,-2.35,1.7); bikStueck(g,"pfeiler",2.55,-2.35,1.7);
+    // Werkzeugtisch vorn Mitte (zwischen den Baenken) (Platzhalter, die Geraete darauf sind echte Bilder, s. bikTisch)
+    const tx=bikX(0), ty=bikY(BIK.TISCH), tw=T*BIK.TB;
+    g.fillStyle="rgba(0,0,0,.42)"; g.beginPath(); g.ellipse(tx,ty+24,tw*1.05,14,0,0,6.2832); g.fill();
+    g.fillStyle="#2a170c"; for(const dx of [-tw+8,tw-16])g.fillRect(tx+dx,ty+6,9,22);
+    g.fillStyle="#4a2b15"; g.fillRect(tx-tw,ty+2,tw*2,9);
+    g.fillStyle="#6b4122"; g.fillRect(tx-tw,ty-20,tw*2,22);
+    g.fillStyle="rgba(0,0,0,.28)"; for(let x=tx-tw+22;x<tx+tw-4;x+=22)g.fillRect(x,ty-20,2,22);
+    // Drei Plaetze: Pfahl (links, Hieb), Stachelstuhl (Mitte, Zermuerbung), Streckbank (rechts, Wucht). Rundherum Glut, Eimer, Bock, Jungfrau, Ketten, Kaefige.
+    bikStueck(g,"ring-jungfrau",-4.3,-0.45,1.35);
+    bikStueck(g,"ring-glutbecken",-3.05,-0.85,1.35);
+    bikStueck(g,"pfahl",-1.75,-0.65,1.05*BIK.G);
+    bikStueck(g,"ring-eimer",-3.05,0.05,1.3);
+    bikStueck(g,"ring-streckbank",1.8,-0.65,1.3*BIK.G);
+    bikStueck(g,"ring-stachelstuhl",0,-0.9,1.15*BIK.G);
+    bikStueck(g,"ring-glutbecken",3.25,-0.85,1.1);
+    bikStueck(g,"ring-bock",4.6,0.2,1.2);
+    for(const [n,a,b,hoch,s] of [["ring-kaefig",-3.7,-1.2,70,1.2],["ring-kaefig",3.0,-1.55,82,1.2],["ring-ketten",-5.4,0.2,88,1.25],["ring-ketten",5.1,0.0,86,1.25]])
+      bikStueck(g,n,a,b,s,{hoch});
+    // Rand abdunkeln
+    const v=g.createRadialGradient(W/2,H*0.58,H*0.55,W/2,H*0.58,W*0.62); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.55)");
+    g.fillStyle=v; g.fillRect(0,0,W,H);
+    return c;
+  }
+  // Fackeln an den Waenden: bewegt, deshalb nicht im Standbild.
+  function bikFackeln(){
+    const im=bikBild("fackel"), y0=bikY(BIK.HINTEN);
+    for(const s of [-1,1])for(const u of [1.15,3.1,4.6]){
+      const x=BIK.CX+s*u*BIK.T, y=y0+u*BIK.T*0.5-BIK.WAND*BIK.T*0.45, fl=0.85+0.15*Math.sin(jetztMs()/90+u*7+s);
+      const gr=ctx.createRadialGradient(x,y-10,2,x,y-10,64*fl); gr.addColorStop(0,"rgba(255,160,70,.42)"); gr.addColorStop(1,"rgba(255,110,30,0)");
+      ctx.fillStyle=gr; ctx.fillRect(x-70,y-80,140,140);
+      if(im){ const bild=(Math.floor(jetztMs()/110)+Math.round(u*3))%9; ctx.drawImage(im,bild*32,0,32,64,x-20,y-40,40,80); }
+    }
+  }
+  const bikTischX=(i)=>bikX(0)-BIK.T*BIK.TB+12+i*(BIK.T*BIK.TB*2-24)/(FOLTER_GERAETE.length-1);
+  // Werkzeugtisch: die ganze Leiter liegt da, das Geraet des laufenden Anschlags ist hervorgehoben.
+  function bikTisch(stufe,haerter){
+    const y=bikY(BIK.TISCH)-13;
+    for(let i=0;i<FOLTER_GERAETE.length;i++){
+      const x=bikTischX(i), aktiv=i===stufe;
+      if(aktiv){ ctx.fillStyle="rgba(255,214,120,.28)"; ctx.beginPath(); ctx.ellipse(x,y+2,13,12,0,0,6.2832); ctx.fill(); ctx.strokeStyle=FOLTER_FAMILIE_FARBE[FOLTER_GERAETE[i].familie]; ctx.lineWidth=2; ctx.stroke(); }
+      ctx.globalAlpha=aktiv?0.3:1;                                        // das benutzte Geraet ist in der Hand, auf dem Tisch bleibt sein Schatten
+      folterGeraetBildZeichnen(ctx,i,haerter,x,y,20);
+      ctx.globalAlpha=1;
+    }
+  }
+
+  // ---------------- Lage: wer steht wo ----------------
+  function bikLage(){
+    if(!gauntletReihen)return null;
+    if(ttBauteAktiv){
+      const r=ttGezeigt;
+      if(r){
+        const opfer=TEILNEHMER.find(x=>x.aktuell>=0&&x.runden[x.aktuell]===r)||null;
+        const folterer=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN)||null;
+        const paar=ttAktive();
+        if(opfer)paar[opfer.side]=opfer;
+        if(folterer)paar[folterer.side]=folterer;
+        return {r,paar,opfer,folterer};
+      }
+      return {r:null,paar:ttAktive(),opfer:null,folterer:null};
+    }
+    const p=cypherPaar();
+    const paar=[(gauntletReihen[0]||[])[0]||null,(gauntletReihen[1]||[])[0]||null];
+    if(!p)return {r:null,paar,opfer:null,folterer:null};
+    const opfer=p.ertraeger, folterer=p.peiniger;
+    const r=opfer.aktuell>=0?opfer.runden[opfer.aktuell]:null;
+    if(r){ paar[opfer.side]=opfer; if(folterer)paar[folterer.side]=folterer; }
+    return {r,paar,opfer:r?opfer:null,folterer:r?folterer:null};
+  }
+  const bikGeraetVon=(r)=>r&&r.stufe!=null?FOLTER_GERAETE[r.stufe]:null;
+  const bikFamilie=(r)=>(r&&r.familie)||(bikGeraetVon(r)||{}).familie||"zermuerbung";
+  const bikPlatz=(r)=>r?BIK_PLATZ[bikFamilie(r)]:0;
+  const bikHpVon=(u)=>ttBauteAktiv?ttHpJetzt(u):gauntletHpJetzt(u);
+  // Seit dem letzten Bild neu enthuellte Anschlaege einsammeln (nur Lesen): jeder gerechnete Anschlag bekommt Zahl und Wirkung,
+  // auch wenn zwischen zwei Bildern mehrere fallen. Nach Sprung oder Neustart wird nichts nachgespielt.
+  function bikEreignisse(L){
+    const sprung=bikSt.letzteT==null||buehneT<bikSt.letzteT||buehneT-bikSt.letzteT>1;
+    if(sprung){ bikSt.treffer.length=0; bikSt.plus.length=0; bikSt.bruch=null; bikSt.wechsel=null; }
+    bikSt.letzteT=buehneT;
+    for(const u of TEILNEHMER){
+      const bis=u.aktuell, alt=sprung?bis:(bikSt.gesehen.has(u)?bikSt.gesehen.get(u):-1);
+      for(let i=alt+1;i<=bis;i++){
+        const r=u.runden[i]; if(!r)continue;
+        const tut=TEILNEHMER.find(x=>x.n===(r.tt?r.peinigerN:r.gegnerN)&&x.side!==u.side)||null;
+        const e={r,u,tut,t0:buehneT,dmg:r.schaden!=null?r.schaden:Math.max(0,Math.round((r.hpVor||0)-(r.hpNach||0))),haelt:r.ereignis===BB().erfolgWort};
+        bikSt.treffer.push(e);
+        if(r.hpNach<=0)bikSt.bruch={u,tut,r,t0:buehneT,a:bikPlatz(r)+(u.side?BIK.PAAR:-BIK.PAAR)};
+        if(r.wechsel&&r.wechsel.length)bikSt.wechsel={t0:buehneT,liste:r.wechsel};
+      }
+      bikSt.gesehen.set(u,bis);
+      // Erholung (gerechnet): ein wartender Kaempfer gewinnt Lebenspunkte zurueck
+      const hp=bikHpVon(u), vor=bikSt.hp.get(u);
+      if(!sprung&&vor!=null&&vor>0&&hp>vor&&(!L||u!==L.paar[u.side]))bikSt.plus.push({u,n:Math.round(hp-vor),t0:buehneT});
+      bikSt.hp.set(u,hp);
+    }
+    bikSt.treffer=bikSt.treffer.filter(e=>buehneT-e.t0<1.2);
+    bikSt.plus=bikSt.plus.filter(e=>buehneT-e.t0<1.4);
+    if(bikSt.bruch&&buehneT-bikSt.bruch.t0>BIK.LIEGT)bikSt.bruch=null;
+  }
+  // Der gerade laufende Schlag: Fortschritt 0..1, Treffer bei 0,5. Erst, wenn beide am Platz stehen.
+  function bikSchlag(L){
+    const e=L.r?bikSt.treffer.filter(x=>x.r===L.r).pop():null; if(!e)return null;
+    let ab=e.t0; for(const u of [e.u,e.tut]){ const w=u&&bikSt.lauf.get(u); if(w)ab=Math.max(ab,w.t0+BIK.LAUF); }
+    return {e,q:(buehneT-ab)/BIK.SCHLAG};
+  }
+  // Weg eines Kaempfers zum Ziel (Schirm-Ort a,b): sanft in BIK.LAUF Sekunden; bei Neustart (Zeit laeuft zurueck) springt er.
+  function bikOrt(u,za,zb){
+    let s=bikSt.lauf.get(u);
+    if(!s||buehneT<s.t||buehneT-s.t>1){ s={va:za,vb:zb,za,zb,t0:buehneT-BIK.LAUF,t:buehneT}; bikSt.lauf.set(u,s); }
+    const stand=()=>{ const q=Math.max(0,Math.min(1,(buehneT-s.t0)/BIK.LAUF)), w=q*q*(3-2*q); return {a:s.va+(s.za-s.va)*w,b:s.vb+(s.zb-s.vb)*w,unterwegs:q<1}; };
+    if(s.za!==za||s.zb!==zb){ const h=stand(); s.va=h.a; s.vb=h.b; s.za=za; s.zb=zb; s.t0=buehneT; }
+    s.t=buehneT;
+    const o=stand(); o.richtung=o.unterwegs?Math.sign(s.za-s.va):0; return o;
+  }
+  // Sicht-Objekt: eigene Pose und Blickrichtung, ohne ein Feld am Teilnehmer anzufassen.
+  function bikSicht(u,blick,geht,liegt,pose,prog){
+    let s=bikSt.sichten.get(u); if(!s){ s=Object.create(u); bikSt.sichten.set(u,s); }
+    const sp=geht?12:2.9;
+    s.vx=blick===1?-sp:blick===3?sp:0; s.vy=blick===2?sp:0; s.down=!!liegt; s.vizArt=pose||null; s.vizArtProg=prog||0; s.lunge=0; s.vizAniPhase=geht?jetztMs()/120:null;
+    return s;
+  }
+  function bikFigur(sicht,x,y,s,clip){
+    ctx.save();
+    if(clip){ ctx.beginPath(); ctx.arc(clip[0],clip[1],clip[2],0,6.2832); ctx.clip(); }
+    ctx.translate(x,y); ctx.scale(s,s);
+    fechtDegenAus=true;
+    try{ zeichneSprite(ctx,sicht,0,-19,true); }finally{ fechtDegenAus=false; ctx.restore(); }
+  }
+  // Gebrochen oder aufgegeben: die Figur kippt flach auf den Boden (k 0..1), Heim nach links, Gast nach rechts. Bei jeder Figur gleich,
+  // auch ohne eigene Sturz-Bilder.
+  function bikLiegend(u,x,y,s,k){
+    const seite=u.side?1:-1;
+    ctx.save(); ctx.globalAlpha=1-0.2*k;
+    ctx.translate(x,y-k*9*s); ctx.rotate(seite*k*Math.PI/2); ctx.translate(-x,-y);
+    bikFigur(bikSicht(u,u.side?1:3,false,false),x,y,s);
+    ctx.restore();
+  }
+  function bikSchatten(x,y,s){ ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(x,y,s*17,s*6,0,0,6.2832); ctx.fill(); }
+  // Hand dieser Figur in Figur-Einheiten ueber dem Fusspunkt (Messung aus 46-10), je Figur und Blick einmal.
+  function bikHand(u,dir){
+    let h=bikSt.hand.get(u); if(h&&h[dir>0?1:0])return h[dir>0?1:0];
+    const bereit=!!pixelFigurBereit(u.n), m=bereit?fiHandMessen(bikSicht(u,dir>0?3:1,false,false),dir):null;
+    if(!m)return {dx:dir*9,dy:-20};
+    if(!h){ h=[null,null]; bikSt.hand.set(u,h); }
+    h[dir>0?1:0]=m; return m;
+  }
+  // Geraet in der Faust: Griffpunkt auf die Hand, Spitze nach vorn oben (schwung dreht um den Griff, rad).
+  function bikGeraet(stufe,haerter,hx,hy,dir,gr,schwung,ziel){
+    const [gx,gy,sx,sy]=BIK_GRIFF[stufe]||BIK_GRIFF[0];
+    const dreh=(ziel==null?-0.42:ziel)+(schwung||0)-Math.atan2(sy-gy,sx-gx);        // ziel: Winkel zur Koerpermitte des Opfers am Geraet
+    ctx.save(); ctx.translate(hx,hy); ctx.scale(dir,1); ctx.rotate(dreh);
+    ctx.shadowColor=FOLTER_FAMILIE_FARBE[FOLTER_GERAETE[stufe].familie]; ctx.shadowBlur=9;   // hebt das dunkle Geraet vom dunklen Boden ab
+    if(!folterGeraetBildZeichnen(ctx,stufe,haerter,(0.5-gx)*gr,(0.5-gy)*gr,gr)){ ctx.scale(gr/34,gr/34); ctx.rotate(Math.atan2(sy-gy,sx-gx)); try{ FOLTER_GERAETE[stufe].zeichne(ctx); }catch(e){} }
+    ctx.restore();
+  }
+
+  // ---------------- Figuren: Bank, Paar ----------------
+  function bikKurzName(n,max){ const s=String(n||"").split(" ")[0]; return s.length>max?s.slice(0,max-1)+"…":s; }
+  function bikBank(L,farben){
+    const liste=[];
+    for(const s of [0,1]){
+      let i=0;
+      for(const u of gauntletReihen[s]||[]){
+        if(u===L.paar[s])continue;
+        const n=Math.max(1,(gauntletReihen[s]||[]).length-1), ab=Math.min(0.9,4.0/n);
+        if(bikSt.bruch&&bikSt.bruch.u===u){ i++; continue; }           // liegt noch am Platz (bikPaar)
+        liste.push({u,s,za:(s?1:-1)*(1.85+i*ab),zb:2.4+(i%2)*0.75}); i++;
+      }
+    }
+    liste.sort((p,q)=>p.zb-q.zb);
+    const schilder=[];
+    for(const {u,s,za,zb} of liste){
+      const o=bikOrt(u,za,zb), x=bikX(o.a), y=bikY(o.b), raus=gauntletRausJetzt(u), fig=BIK.T*0.0163;
+      bikSchatten(x,y,fig);
+      if(raus&&!o.unterwegs)bikLiegend(u,x,y,fig,1);
+      else bikFigur(bikSicht(u,o.unterwegs?(o.richtung<0?1:3):(s?1:3),o.unterwegs,false),x,y,fig);
+      schilder.push({u,s,x,y,raus});
+    }
+    for(const {u,s,x,y,raus} of schilder){                 // erst alle Figuren, dann alle Schilder: kein Name verschwindet hinter einer Figur
+      if(raus)ttText(gauntletAusscheidenWort(u),x,y+13,11,"#e66","center");
+      else ttHpBalken(x-24,y+5,48,5,u,s===1);
+      ttText(bikKurzName(u.n,11),x,y+(raus?25:22),11,farben[s],"center");
+    }
+  }
+  // Das Geraet des Platzes wird benutzt: Hieb = am Pfahl angekettet, Zermuerbung = sitzt im Stachelstuhl, Wucht = liegt auf der Streckbank.
+  // a = Platz, b = Fusspunkt des Opfers, ab = Abstand des Austeilenden zur Seite (er steht auf seiner Vereinsseite, direkt daneben), wb = sein Fusspunkt.
+  const BIK_AM={hieb:{a:-1.75,b:-0.45,ab:0.9,wb:-0.25},zermuerbung:{a:0,b:-0.82,ab:0.8,wb:-0.62},wucht:{a:1.8,b:-0.65,ab:0.98,wb:-0.5}};
+  // Opfer ins bzw. an das Geraet zeichnen; setzt t.mx/t.my (Koerpermitte: dort treffen Geraet, Wirkung und Zahlen).
+  function bikOpferAmGeraet(t,fam,fig,blick,pose,prog){
+    const sicht=bikSicht(t.u,blick,false,false,pose,prog), h=bikHand(t.u,t.dir), hoch=(h.hoch||46)*fig, G=BIK.G;
+    if(fam==="wucht"){                                             // liegt auf der Tischplatte, zwei Lederriemen
+      const seite=t.u.side?1:-1, top=bikY(BIK_AM.wucht.b)-66*G, x0=t.x-seite*hoch/2;
+      ctx.fillStyle="rgba(10,6,5,.55)"; ctx.beginPath(); ctx.ellipse(t.x,top+4,hoch*0.62,24*G,0,0,6.2832); ctx.fill();   // dunkle Unterlage: die Figur hebt sich von Tisch und Kulisse ab
+      ctx.save(); ctx.shadowColor="rgba(255,230,190,.95)"; ctx.shadowBlur=14; ctx.translate(x0,top); ctx.rotate(seite*Math.PI/2); ctx.translate(-x0,-top); bikFigur(sicht,x0,top,fig*1.12); ctx.restore();
+      ctx.strokeStyle="#5a3418"; ctx.lineWidth=5; ctx.lineCap="round";
+      for(const f of [-0.22,0.2]){ const x=t.x+seite*f*hoch; ctx.beginPath(); ctx.moveTo(x-3,top-17*G); ctx.lineTo(x+3,top+17*G); ctx.stroke(); }
+      t.mx=t.x; t.my=top;
+    } else if(fam==="zermuerbung"){                                // sitzt: nur der Oberkoerper ueber der Sitzflaeche, die Armlehnen liegen davor
+      const im=bikBild("ring-stachelstuhl"), k=1.15*G, fuss=bikY(-0.9), sitz=fuss-45*G;
+      ctx.save(); ctx.beginPath(); ctx.rect(t.x-120,sitz-240,240,244); ctx.clip(); bikFigur(sicht,t.x,sitz+hoch*0.4,fig); ctx.restore();
+      if(im){ const w=im.naturalWidth*k, ht=im.naturalHeight*k; ctx.drawImage(im,0,47,im.naturalWidth,18,bikX(0)-w/2,fuss-ht+47*k,w,18*k); }
+      t.mx=t.x; t.my=sitz-hoch*0.22;
+    } else {                                                       // steht mit dem Ruecken am Pfahl, an den Querbalken gekettet
+      bikSchatten(t.x,t.y,fig); bikFigur(sicht,t.x,t.y,fig);
+      const x0=bikX(BIK_AM.hieb.a), y0=bikY(-0.65);
+      ctx.strokeStyle="#9aa0ad"; ctx.lineWidth=3; ctx.setLineDash([5,3]);
+      for(const [kx,ky,d] of [[x0-27*G,y0-94*G,-1],[x0+27*G,y0-106*G,1]]){ ctx.beginPath(); ctx.moveTo(kx,ky); ctx.lineTo(t.x+d*15*G,t.y-hoch*0.42); ctx.stroke(); }
+      ctx.setLineDash([]);
+      ctx.strokeStyle="#c9a873"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(t.x,t.y-hoch*0.34,15*G,4*G,0,0,Math.PI); ctx.stroke();
+      t.mx=t.x; t.my=t.y-hoch*0.52;
+    }
+  }
+  // Die zwei Aktiven an ihrem Platz: Heim links, Gast rechts, direkt nebeneinander. Wer austeilt, holt das Geraet vom Tisch und schlaegt zu.
+  function bikPaar(L,farben){
+    const fig=BIK.T*0.022*BIK.G, r=L.r, stufe=r?r.stufe:null, haerter=!!(r&&(r.runde||0)>=1), platz=bikPlatz(r), bruch=bikSt.bruch;
+    const teile=[], am=r&&L.folterer?BIK_AM[bikFamilie(r)]:null;
+    for(const s of [0,1]){
+      const u=L.paar[s]; if(!u)continue;
+      if(bruch&&bruch.u===u&&buehneT>bruch.t0+0.4)continue;          // der Gebrochene wird unten gesondert gezeigt
+      const opfer=am&&u!==L.folterer;
+      const o=!am?bikOrt(u,platz+(s?BIK.PAAR:-BIK.PAAR),-0.25):opfer?bikOrt(u,am.a,am.b):bikOrt(u,am.a+(s?1:-1)*Math.max(am.ab*BIK.G,(Math.abs(bikHand(u,s?-1:1).dx)*fig+38)/BIK.T),am.wb);   // breite Figuren ruecken ab, bis die Faust vor dem Opfer steht
+      teile.push({u,s,o,dir:s?-1:1,liegt:gauntletRausJetzt(u)&&!o.unterwegs&&!(bruch&&bruch.u===u),schlaegt:u===L.folterer});
+    }
+    const sch=bikSchlag(L), q=sch?sch.q:2, fam=r?bikFamilie(r):null;
+    const stoss=q<0||q>1?0:(q<0.35?-0.35*(q/0.35):q<0.55?-0.35+1.35*((q-0.35)/0.2):1-(q-0.55)/0.45);
+    // Platz hervorheben: Ringe in Vereinsfarbe unter dem Paar
+    const mx=bikX(platz), my=bikY(-0.2), rw=BIK.T*1.4*BIK.G;
+    ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(mx,my,rw,rw*0.42,0,0,6.2832); ctx.fill();
+    ctx.lineWidth=3; ctx.globalAlpha=0.8;
+    ctx.strokeStyle=farben[0]; ctx.beginPath(); ctx.ellipse(mx,my,rw,rw*0.42,0,Math.PI/2,Math.PI*1.5); ctx.stroke();
+    ctx.strokeStyle=farben[1]; ctx.beginPath(); ctx.ellipse(mx,my,rw,rw*0.42,0,-Math.PI/2,Math.PI/2); ctx.stroke();
+    ctx.globalAlpha=1;
+    // Gebrochen / aufgegeben: faellt am Platz um und bleibt kurz liegen
+    if(bruch&&buehneT>bruch.t0+0.4){
+      const x=bikX(bruch.a), y=bikY(0.35), k=Math.min(1,(buehneT-bruch.t0-0.4)/0.35);
+      bikSchatten(x,y,fig);
+      bikLiegend(bruch.u,x,y,fig,k*k);
+    }
+    teile.sort((p,s2)=>(p.schlaegt?1:0)-(s2.schlaegt?1:0));
+    for(const t of teile){
+      t.x=bikX(t.o.a); t.y=bikY(t.o.b);
+      const amGeraet=t.amGeraet=!!am&&!t.schlaegt&&!t.liegt&&!t.o.unterwegs;
+      const getroffen=sch&&sch.e.u===t.u&&q>=0.5&&q<1.3;
+      if(t.schlaegt&&!t.liegt)t.x+=t.dir*Math.max(-4,stoss*11);
+      if(getroffen){ const ab=Math.max(0,1-(q-0.5)/0.8); t.x+=Math.sin(buehneT*75)*3*ab-t.dir*(amGeraet?2:fam==="wucht"?9:sch.e.haelt?2:6)*ab; }
+      if(!amGeraet)bikSchatten(t.x,t.y,fig);
+      const blick=t.o.unterwegs?(t.o.richtung<0?1:3):(t.s?1:3), zuckt=getroffen&&!sch.e.haelt;
+      const h=bikHand(t.u,t.dir); t.hoch=(h.hoch||46)*fig; t.hx=t.x+h.dx*fig; t.hy=t.y+h.dy*fig;
+      t.mx=t.x; t.my=t.y-t.hoch*0.52;
+      if(t.liegt)bikLiegend(t.u,t.x,t.y,fig,1);
+      else if(amGeraet)bikOpferAmGeraet(t,bikFamilie(r),fig,blick,zuckt?"treffer":null,zuckt?Math.min(0.99,(q-0.5)/0.8):0);
+      else bikFigur(bikSicht(t.u,blick,t.o.unterwegs,false,zuckt?"treffer":null,zuckt?Math.min(0.99,(q-0.5)/0.8):0),t.x,t.y,fig);
+    }
+    const t=teile.find(p=>p.schlaegt&&!p.liegt), v=teile.find(p=>!p.schlaegt);
+    if(t&&stufe!=null){
+      const gr=42*BIK.G*Math.max(0.72,Math.min(1.12,t.hoch/fig/48)), quetscht=fam==="zermuerbung";
+      const flug=Math.max(0,Math.min(1,(buehneT-(bikSt.lauf.get(t.u)||{t0:-9}).t0)/BIK.LAUF));
+      if(flug<1&&(r.anschlagNr==null||r.anschlagNr===1)){             // Phasenbeginn: das Geraet fliegt vom Tisch in die Hand
+        const x0=bikTischX(stufe), y0=bikY(BIK.TISCH)-13, x=x0+(t.hx-x0)*flug, y=y0+(t.hy-y0)*flug-Math.sin(Math.PI*flug)*60;
+        ctx.save(); ctx.translate(x,y); ctx.rotate(flug*6.2832*t.dir); ctx.shadowColor=FOLTER_FAMILIE_FARBE[fam]; ctx.shadowBlur=12;
+        folterGeraetBildZeichnen(ctx,stufe,haerter,0,0,gr); ctx.restore();
+      } else {
+        const vor=Math.max(0,stoss), hx=t.hx+t.dir*vor*(quetscht?16:8), hy=t.hy+(quetscht?0:vor*5);
+        const ziel=v&&v.amGeraet?Math.max(-0.95,Math.min(0.1,Math.atan2(v.my-t.hy,Math.abs(v.mx-t.hx)))):null;
+        bikGeraet(stufe,haerter,hx,hy,t.dir,gr,quetscht?vor*0.35:stoss*1.15,ziel);
+        bikFigur(bikSicht(t.u,t.s?1:3,t.o.unterwegs,false),t.x,t.y,fig,[t.hx,t.hy,fig*3.2]);   // die Faust liegt ueber dem Griff
+        if(v&&FOLTER_GERAETE[stufe].name==="STRICK")bikSeil(v,t,q);
+      }
+    }
+    if(sch&&v&&q>=0.45&&q<1.5)bikWirkung(v,t,fam,stufe,q);
+    return teile;
+  }
+  // Strick: zwei Schlingen um den Rumpf und das Seilende in der Faust; beim Zug werden sie enger.
+  function bikSeil(v,t,q){
+    const y=v.my+v.hoch*0.04, eng=q>=0.45&&q<1?3:0;
+    ctx.save(); ctx.strokeStyle="#c9a873"; ctx.lineWidth=3; ctx.lineCap="round";
+    for(const dy of [-6,5]){ ctx.beginPath(); ctx.ellipse(v.mx,y+dy,17-eng,5,0,0.15,Math.PI-0.15); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(t.hx,t.hy); ctx.quadraticCurveTo((t.hx+v.mx)/2,Math.max(t.hy,y)+14,v.mx-t.dir*14,y); ctx.stroke();
+    ctx.restore();
+  }
+  // Wirkung am Ziel, je Familie eigen (Comic, kein Blutbad). Aufprall-Stern an der Stelle, an der das Geraet trifft.
+  function bikWirkung(v,t,fam,stufe,q){
+    const p=Math.min(1,(q-0.45)/1.05), farbe=FOLTER_FAMILIE_FARBE[fam], cx=v.mx+(t?-t.dir*24:0), cy=v.my;       // Kontaktpunkt an der Flanke, das Opfer bleibt erkennbar
+    ctx.save(); ctx.globalAlpha=Math.max(0,1-p); ctx.lineCap="round";
+    if(fam==="wucht"){
+      ctx.strokeStyle="#ffd9a0"; ctx.lineWidth=4*(1-p)+1; ctx.beginPath(); ctx.ellipse(cx,v.my+18,14+p*48,6+p*19,0,0,6.2832); ctx.stroke();
+      ctx.fillStyle="rgba(196,170,140,.8)"; for(let i=0;i<7;i++){ const w=i*0.9; ctx.beginPath(); ctx.arc(cx+Math.cos(w)*(10+p*34),v.my+18+Math.sin(w)*(5+p*12)-p*8,5*(1-p)+1.5,0,6.2832); ctx.fill(); }
+    } else if(fam==="hieb"){
+      ctx.strokeStyle="#fff3d6"; ctx.lineWidth=3.5*(1-p)+1;
+      for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(cx-13,cy-14+i*8); ctx.quadraticCurveTo(cx+3,cy-4+i*8,cx+13,cy+10+i*8); ctx.stroke(); }
+    } else {
+      ctx.strokeStyle=farbe; ctx.lineWidth=2.5;
+      for(let i=0;i<2;i++){ const rr=18-((p*1.6+i*0.5)%1)*12; ctx.beginPath(); ctx.ellipse(cx,cy,rr,rr*0.8,0,0,6.2832); ctx.stroke(); }
+    }
+    if(FOLTER_GERAETE[stufe]&&FOLTER_GERAETE[stufe].name==="BRANDEISEN"){
+      ctx.fillStyle="#ffb347"; for(let i=0;i<10;i++){ const w=i*0.63; ctx.fillRect(cx+Math.cos(w)*(6+p*30),cy+Math.sin(w)*(5+p*22)-p*18,3,3); }
+    }
+    if(p<0.45){ bikStern(cx,cy,(1-p)*12,"#ffe27a"); bikStern(cx,cy,(1-p)*6,"#fff"); }
+    ctx.restore();
+  }
+  function bikStern(x,y,r,farbe){
+    ctx.fillStyle=farbe; ctx.beginPath();
+    for(let i=0;i<14;i++){ const w=i*Math.PI/7, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(w)*rr,y+Math.sin(w)*rr); }
+    ctx.closePath(); ctx.fill();
+  }
+  // Zahlen: Schaden je Anschlag (weiss = haelt stand, rot = bricht ein), Erholung in Gruen, "provoziert!" zum Phasenbeginn.
+  function bikZahlen(L,teile){
+    for(const e of bikSt.treffer){
+      const t=teile.find(p=>p.u===e.u); if(!t)continue;
+      const w=bikSt.lauf.get(e.u), alter=buehneT-Math.max(e.t0,w?w.t0+BIK.LAUF:e.t0)-BIK.SCHLAG*0.45;
+      if(alter<0||alter>0.9)continue;
+      const seite=t.s?1:-1, x=t.mx+seite*(t.amGeraet?82:64), y=t.my+(t.amGeraet?34:18)-alter*(t.amGeraet?36:46);
+      ctx.globalAlpha=Math.max(0,Math.min(1,(0.9-alter)*3));
+      ttText("−"+e.dmg,x,y,25,e.haelt?"#f4e6c4":"#ff6058","center");
+      if(e.r===L.r)ttText(e.haelt?BB().erfolgWort:BB().failWort,x,y+15,13,e.haelt?"#f4e6c4":"#ff8a7c","center");
+      ctx.globalAlpha=1;
+    }
+    const r=L.r, v=r&&teile.find(p=>p.u===L.opfer);
+    if(v&&!v.o.unterwegs&&r.provoziert&&(r.anschlagNr==null||r.anschlagNr<=3))ttText("provoziert!",v.mx+(v.s?1:-1)*(v.amGeraet?82:64),v.my+40,13,"#ffd45c","center");
+    for(const e of bikSt.plus){
+      const w=bikSt.lauf.get(e.u); if(!w)continue;
+      const alter=buehneT-e.t0, x=bikX(w.za), y=bikY(w.zb)-58-alter*24;
+      ctx.globalAlpha=Math.max(0,Math.min(1,(1.4-alter)*2)); ttText("+"+e.n+" erholt",x,y,13,"#7ee8a4","center"); ctx.globalAlpha=1;
+    }
+  }
+  // Namen, HP und "wer ist dran" ueber dem Paar: links steht Heim, rechts Gast, die Schilder ueberdecken sich nie.
+  function bikSchilder(L,teile,farben){
+    for(const t of teile){
+      const bw=132, x=t.s?bikX(t.o.a)-20:bikX(t.o.a)-bw+20, y=BIK.CY-145;
+      ttText(String(t.u.n).length>18?bikKurzName(t.u.n,18):t.u.n,t.s?x:x+bw,y-5,16,farben[t.s],t.s?"left":"right",true);
+      ttHpBalken(x,y,bw,9,t.u,t.s===1);
+      const hp=Math.max(0,Math.round(bikHpVon(t.u)));
+      ttText(gauntletRausJetzt(t.u)?gauntletAusscheidenWort(t.u):hp+" HP",t.s?x+bw:x,y+23,12,"#f2e9d8",t.s?"right":"left");
+      const g=bikGeraetVon(L.r);
+      if(t.schlaegt&&g){
+        const wer=L.r.waffeQuelle?(L.r.waffeQuelle==="plan"?" · Plan":" · KI"):"";
+        ttText("▶ "+g.name+(L.r.phasenN?" "+L.r.anschlagNr+"/"+L.r.phasenN:"")+wer,t.s?x+bw:x,y+36,11,FOLTER_FAMILIE_FARBE[g.familie],t.s?"right":"left");
+      }
+    }
+  }
+  // Grosse Einblendungen: Bruch bzw. Aufgabe hat Vorrang, der Wechsel folgt danach. Nie beides zugleich, nie ueber der Zwischentafel.
+  function bikBanner(farben,kurz){
+    if(ttTafelSteht())return;
+    const oben=44, b=bikSt.bruch, w=bikSt.wechsel;
+    if(b&&buehneT-b.t0>0.25){
+      const seit=buehneT-b.t0, k=1+Math.max(0,0.45-(seit-0.25))*0.9;
+      ctx.globalAlpha=Math.min(1,(BIK.LIEGT-seit)*3);
+      ttText(gauntletAusscheidenWort(b.u)+"!",W/2,oben+31,38*k,"#ff6058","center",true);
+      ttText(b.u.n+" scheidet aus"+(b.tut?" · "+b.tut.n+" gewinnt den Gang":""),W/2,oben+48,14,"#f4e6c4","center");
+      ctx.globalAlpha=1;
+    } else if(w&&buehneT-w.t0<2.2&&!b){
+      const GRUND={gebrochen:"gebrochen",standzeit:"Standzeit erreicht",schutz:"unter 25 % HP",konter:"Konter"};
+      const bw=390, x=W/2-bw/2, h=24+w.liste.length*17;
+      ttFlaeche(x,oben,bw,h,"#f0c35a");
+      ttText("WECHSEL",W/2,oben+16,14,"#f0c35a","center",true);
+      w.liste.forEach((e,i)=>ttText(e.raus+" → "+e.rein+" ("+(GRUND[e.grund]||e.grund)+")",W/2,oben+33+i*17,13,farben[e.team],"center"));
+    }
+    else if(done&&ttEnde){                                            // Schluss: Lebende je Runde aus der Rechnung, keine eigene Wertung
+      const runden=ttEnde.runden||[ttEnde], nb=ttEnde.art==="notbremse", bw=390, x=W/2-bw/2, h=26+runden.length*17+(nb?16:0);
+      ttFlaeche(x,oben,bw,h,"#f0c35a");
+      ttText("KAMPF VORBEI",W/2,oben+17,17,"#f0c35a","center",true);
+      runden.forEach((e,i)=>ttText((runden.length>1?"Runde "+(i+1)+": ":"")+"noch auf den Beinen "+kurz[0]+" "+e.lebende[0]+" · "+kurz[1]+" "+e.lebende[1],W/2,oben+35+i*17,13,"#f4e6c4","center"));
+      if(nb)ttText("Notbremse: Entscheidung nach Lebenden, dann Rest-HP",W/2,oben+34+runden.length*17,11,"#b9c3d4","center");
+    }
+  }
+
+  // Tafel oben Mitte: Gang und Umlauf, gebrochene Gegner je Seite, wer fuehrt.
+  function bikTafel(L,farben,kurz){
+    const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(gauntletRausJetzt).length);
+    const r=L.r, d=gebrochen[0]-gebrochen[1];
+    const kopf=!r?"DER KERKER":ttBauteAktiv?(ttRundenN>1?"RUNDE "+((r.runde||0)+1)+" · ":"")+"GANG "+r.gang+" · UMLAUF "+r.umlauf:"KAMPF "+((r.bout||0)+1);
+    // schmale Zeile: Namen und Gesamtstand stehen in der App schon im Kopf der Arena, darunter bleibt Platz fuer die Einblendungen
+    const bw=400, x=W/2-bw/2;
+    ttFlaeche(x,4,bw,38,"rgba(217,169,74,.7)");
+    ttText(kopf,W/2,17,11,"#d9a94a","center");
+    ttText(kurz[0],x+10,32,17,farben[0],"left",true); ttText(kurz[1],x+bw-10,32,17,farben[1],"right",true);
+    ttText("GEBROCHEN",W/2-44,35,13,"#f2e9d8","right"); ttText(String(gebrochen[0]),W/2-24,37,20,farben[0],"center",true); ttText(":",W/2,35,16,"#f2e9d8","center",true); ttText(String(gebrochen[1]),W/2+24,37,20,farben[1],"center",true);
+    ttText(d===0?"ausgeglichen":kurz[d>0?0:1]+" führt",W/2+44,35,13,d===0?"#f2e9d8":farben[d>0?0:1],"left");
+  }
+
+  // ---------------- Hauptzeichnung ----------------
+  function breakingIsoZeichnen(){
+    bikBilderStart();
+    const L=bikLage(); if(!L)return;
+    const farben=[css("--home"),css("--away")], kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
+    const schluessel=farben.join("|")+"|"+kurz.join("|")+"|"+bikSt.fertig;
+    if(!bikSt.bake||bikSt.schluessel!==schluessel){ bikSt.bake=bikBacken(farben,kurz); bikSt.schluessel=schluessel; }
+    const vorT=bikSt.letzteT;
+    bikEreignisse(L);
+    // Kamera: sanft auf den laufenden Platz, bei Bruch naeher (reine Anzeige)
+    const k=bikSt.kam, zx=bikX(bikPlatz(L.r)), zz=bikSt.bruch?BIK.ZOOM+0.04:BIK.ZOOM;
+    const dt=vorT==null||buehneT<vorT||buehneT-vorT>1?1:(buehneT-vorT)*5;
+    k.x+=(zx-k.x)*Math.min(1,dt); k.z+=(zz-k.z)*Math.min(1,dt);
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.save();
+    ctx.translate(k.x,468); ctx.scale(k.z,k.z); ctx.translate(-k.x,-438);   // unten verankert: Bank und Namen bleiben im Bild
+    ctx.drawImage(bikSt.bake,0,0,W,H);
+    bikFackeln();
+    const teile=bikPaar(L,farben);
+    bikBank(L,farben);
+    bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
+    bikSchilder(L,teile,farben);
+    bikZahlen(L,teile);
+    ctx.restore();
+    bikTafel(L,farben,kurz);
+    bikBanner(farben,kurz);
+    ctx.restore();
+  }
+  // </hash-aus>
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
   // Eigene Zeichenfunktion, exklusiv hinter `art.duett` (BUEHNE_ART.eiskunstlauf) — die
   // einzige Beruehrung mit dem geteilten `zeichneBuehne()`-Dispatcher ist die eine
@@ -49584,7 +50401,7 @@
         // fest einprogrammierten "Wü"/"Würstchen" -- WERTUNG_AUFTRITT(art) wird je Bild neu
         // aufgerufen, liest also immer den aktuellen Stand.
         ...(art.wettessen?[
-          {id:"wuerstchen",kopf:wettessenMenuWahl.einheit,
+          {id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
             titel:wettessenMenuWahl.n+" (Anzeige-Skala aus „Pkt“, s. Fußnote)",
             wert:z=>z.u.summe?wettessenWuerstchenText(wettessenWuerstchen(z.u.summe)):null}
         ]:[]),
@@ -83711,6 +84528,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(stumm)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
+    // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
+    if(!done&&(kind==="gebrochen"||kind==="angeschlagen")&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv())return;
+    // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner
@@ -103441,6 +104261,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenEiskunstlauf(),
     // WETTESSEN: Sonden und Messhebel stehen in 44-09-wettessen-schritt-buehnenbild (`sondenWettessen()`, Phase 2 Schritt 3, 06.12.).
     ...sondenWettessen(),
+    ...sondenWettessenIso(),
     // A0.2 — DETERMINISTISCHER SONDEN-MODUS FUER SCREENSHOT-QA
     // (docs/design/deterministischer-sonden-modus-19-09.md, Opus-Synthese Echtzeit-vs-
     // rundenbasiert Abschnitt 5.0). Ersetzt fuer Playwright-Screenshots den bisherigen Weg

@@ -420,8 +420,6 @@ export type LegacyLineupLoadedContext = LegacyLineupRepositoryContext & {
   belastungsRegel?: BelastungsRegelVersion;
   /** Risikokurve der Verletzungen durch Erschoepfung (`verletzungsQuoteWirksam`), damit die Vorschau je Platz dieselbe wie der Wurf rechnet. */
   verletzungsQuote?: VerletzungsQuote;
-  /** Playoff-Spieltag: keine neuen Verletzungen, die Anzeige nennt 0 % Risiko. */
-  ohneNeueVerletzungen?: boolean;
   /** Pause nach Spieltag 10 (nur v2): wann sie liegt und ob sie schon gebucht ist. */
   belastungsPause?: LegacyBelastungsPauseRef | null;
   lineupStrategy?: AiLineupStrategy;
