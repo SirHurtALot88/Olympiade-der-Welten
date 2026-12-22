@@ -8,6 +8,7 @@
  * Spieler beim Verkaeufer, der Auftrag faellt weg und eine Zeile im Verlauf sagt es. Kein Pool, kein Systemkaeufer, nie ein Menschen-Team als Kaeufer.
  * Preis P = so hoch wie der Kaeufer zahlen will, hoechstens das obere Ende der Spanne, mindestens das untere (Spanne auf dem Marktwert DIESES Zeitpunkts).
  */
+import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -31,7 +32,10 @@ export type VermittlerAuftragErgebnis = {
 export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistence: PersistenceService }): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
-  const auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.vermittler);
+  // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
+  const auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter(
+    (v) => v.vermittler && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
+  );
   if (auftraege.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
 
   // Wer ist noch im Kader, gesund und hat einen Marktwert? Der Rest faellt weg.
@@ -98,7 +102,8 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
       });
       if (!kauf.activePlayerCreated) {
         // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
-        input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+        // `restoresPreviousState`: absichtlich aelterer Stand; ohne die Flagge weist ihn der Koop-Schreibschutz ab und nur der Verkauf bliebe.
+        input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
         continue;
       }
       erledigt = { teamId: v.teamId, activePlayerId: v.activePlayerId, ergebnis: "verkauft", kaeuferTeamId: bieter.teamId, preis, erloes: verkauf.netProceeds ?? undefined };
