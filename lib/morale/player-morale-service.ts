@@ -40,6 +40,7 @@ import {
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
+import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -733,6 +734,26 @@ export function getMoraleRankThresholds(rankSpace: number) {
   };
 }
 
+function ereignisGrund(punkte: number): PlayerMoraleReason {
+  return { reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(punkte, 1), source: "ereignisse" };
+}
+
+/** Erste Bewertung ohne gespeicherten Wert: die Ereignis-Punkte kommen direkt oben drauf. */
+function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): PlayerMoraleAssessment {
+  if (!punkte) return assessment;
+  const morale = roundValue(clamp(assessment.morale + punkte, 0, 100));
+  const visibleMood = getVisibleMood(morale);
+  return {
+    ...assessment,
+    morale,
+    visibleMood,
+    smiley: getSmiley(visibleMood),
+    moodLabel: getMoodLabel(visibleMood),
+    reasons: [ereignisGrund(punkte), ...assessment.reasons].slice(0, 8),
+    ereignisPunkte: punkte,
+  };
+}
+
 function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, currentTeamId: string | null) {
   if (stored.lastUpdatedSeasonId === seasonId) {
     return {
@@ -787,13 +808,21 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     renewalSalaryPreview: input.renewalSalaryPreview ?? null,
   });
 
+  // EREIGNISSE (22.12.): Moral aus Ereignis-Briefen kommt NACH der Mischung oben drauf (verblasst linear, lib/ereignisse/buch.ts). Der gespeicherte Wert
+  // enthielt den Anteil der letzten Fortschreibung (`ereignisPunkte`); er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
+  const ereignisPunkte = ereignisMoralPunkte(input.gameState, player.id);
+
   if (!stored) {
-    return assessment;
+    return mitEreignisMoral(assessment, ereignisPunkte);
   }
 
-  const carryOver = normalizeCarryOverMorale(stored, input.gameState.season.id, rosterEntry.teamId);
+  const carryOver = normalizeCarryOverMorale(
+    stored.ereignisPunkte ? { ...stored, morale: stored.morale - stored.ereignisPunkte } : stored,
+    input.gameState.season.id,
+    rosterEntry.teamId,
+  );
   const blendedMorale = roundValue(
-    clamp(carryOver.morale * carryOver.carryWeight + assessment.morale * (1 - carryOver.carryWeight), 0, 100),
+    clamp(carryOver.morale * carryOver.carryWeight + assessment.morale * (1 - carryOver.carryWeight) + ereignisPunkte, 0, 100),
   );
   const visibleMood = getVisibleMood(blendedMorale);
   const intent = getContractIntent(blendedMorale, player);
@@ -821,12 +850,13 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: smoothedReasons.slice(0, 8),
+    reasons: (ereignisPunkte ? [ereignisGrund(ereignisPunkte), ...smoothedReasons] : smoothedReasons).slice(0, 8),
     contractIntent: intent,
     moraleSalaryModifier: salaryModifier,
     moraleContractLengthLimit: getContractLengthLimit(blendedMorale, player),
     moraleRenewalRisk: roundValue(clamp(100 - blendedMorale + (intent === "refuses_extension" ? 15 : 0), 0, 100)),
     suggestedActions: getSuggestedActions({ morale: blendedMorale, intent, player }),
+    ...(ereignisPunkte ? { ereignisPunkte } : {}),
     source: "stored",
   };
 }

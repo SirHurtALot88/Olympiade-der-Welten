@@ -1,4 +1,5 @@
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
+import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
@@ -2643,6 +2644,8 @@ export function calculateBoardConfidence(input: {
   captainLeadershipScore?: number | null;
   /** KAPITAENS-PROFIL: Daempfung aus „Draht zum Vorstand“ (`kapitaensVorstandsDaempfung`); gesetzt = gilt statt des Fuehrungswerts. */
   captainDampProfil?: number | null;
+  /** EREIGNISSE (22.12.): Vertrauens-Punkte aus beantworteten Ereignis-Briefen dieser Saison. */
+  ereignisPunkte?: number | null;
 }): TeamBoardConfidenceRecord {
   const boardV2 = isBoardObjectivesV2Enabled();
   if (input.neutralPreseasonBoard) {
@@ -2675,7 +2678,7 @@ export function calculateBoardConfidence(input: {
   const delta = input.objectives.reduce(
     (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" || objective.objectiveId === "vorstand-budget-gehaltsrahmen" || objective.objectiveId === "vorstand-budget-investition" ? 0 : objective.boardConfidenceDelta ?? 0),
     0,
-  );
+  ) + (input.ereignisPunkte ?? 0);
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie
   // nicht verlangt, also darf ihr Verfehlen weder Vertrauen kosten noch die Pressure hochtreiben.
   const bindingObjectives = input.objectives.filter((objective) => !objective.optional);
@@ -2867,6 +2870,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
       initialSeason,
       captainLeadershipScore,
       captainDampProfil: isBoardObjectivesV2Enabled() ? kapitaensVorstandsDaempfung(gameState, team.teamId) : null,
+      ereignisPunkte: ereignisVertrauenPunkte(gameState, team.teamId),
     });
     boardConfidence[team.teamId] = board;
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.

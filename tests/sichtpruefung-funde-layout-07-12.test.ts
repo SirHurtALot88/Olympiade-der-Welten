@@ -17,8 +17,10 @@ describe("Sichtprüfung 07.12.: Layout", () => {
     const block = quelle.slice(start, ende);
     const breiten = [...block.matchAll(/breite: "(\d+)px"/g)].map((m) => Number(m[1]));
     const summe = breiten.reduce((a, b) => a + b, 0);
-    // vorher 430 px; darüber verlieren Namen wieder ihren Platz (Fund 2)
-    expect(summe).toBeLessThanOrEqual(380);
+    // Fund 2: 430 px Zahlenspalten waren bei einem 28vw breiten Kader zu viel für die Namen. Seit den ausgeschriebenen
+    // Spaltenköpfen (21.12.) brauchen die Spalten wieder bis 430 px, dafür ist der Kader mindestens 34vw breit.
+    expect(summe).toBeLessThanOrEqual(430);
+    expect(lies("app/foundation/legacy-lineup-lab/einsatzliste-optik.css")).toContain("clamp(430px, 34vw, 720px)");
     expect(block).toContain("bc-delta");
   });
 

@@ -543,6 +543,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
+  antworteEreignisBrief,
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
@@ -2490,6 +2491,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }}
                 onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus)}
                 onStatus={updateInboxItemStatus}
+                onEreignisAntwort={(eintragId: string, optionId: string) => void antworteEreignisBrief(eintragId, optionId)}
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
