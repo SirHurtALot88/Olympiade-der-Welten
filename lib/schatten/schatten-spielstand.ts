@@ -37,7 +37,8 @@ import { mitLohnKlassen } from "./schatten-lohn";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
-import { fremdeWerte } from "@/lib/schatten/fremde-werte";
+import { fremdeBilder, fremdeWerte } from "@/lib/schatten/fremde-werte";
+import { kaufBedarfAktivFuer } from "@/lib/resolve/kauf-bedarf";
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import { schattenHandelsrunde } from "./auslands-kern";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
@@ -334,6 +335,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         markt: auslandMarktAktivFuer(gameState),
         forderungVon: auslandMarktAktivFuer(gameState) ? normaleForderungNachKennung(gameState) : undefined,
         fremdMwVon: fremdeWerte((id) => mwVon.get(id)),
+        bedarfBild: auslandMarktAktivFuer(gameState) && kaufBedarfAktivFuer(gameState) ? fremdeBilder(gameState) : undefined,
         abgabeMindestKader: auslandsAbgabeMindestKader(gameState),
       }).welt;
     }

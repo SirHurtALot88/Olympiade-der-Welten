@@ -168,6 +168,10 @@ export type AuslandsAngebotRecord = {
   gehaltDort: number;
   /** Stempel `auslandMarkt`: `gehaltDort` ist zugesagt und wird so gebucht. */
   gehaltFest?: boolean;
+  /** Stempel `kaufBedarf`: der Klub hat gezielt gesucht (statt nur nach Marktwert), und wofuer. */
+  bedarf?: "nachfolge" | "spezialist" | "talent";
+  /** Mit `bedarf` = "spezialist": der gesuchte Kernwert. */
+  bedarfKern?: "pow" | "spe" | "men" | "soc";
   /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
   fenster?: "wechsel";
   gehaltJetzt: number;
