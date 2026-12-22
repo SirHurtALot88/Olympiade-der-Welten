@@ -41,6 +41,7 @@ export const DELEGATION_BEREICHE: readonly DelegationBereich[] = [
   "ausruestung",
   "vorstand",
   "kapitaen",
+  "ereignisse",
 ];
 
 export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
@@ -53,6 +54,7 @@ export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
   ausruestung: "Ausrüstung (Truhen, Lager und Ausrüsten)",
   vorstand: "Budget-Gespräch mit dem Vorstand",
   kapitaen: "Kapitän und Vize (Kabine)",
+  ereignisse: "Ereignis-Briefe (Antworten)",
 };
 
 export const DELEGATION_STUFE_LABEL: Record<DelegationStufe, string> = {
@@ -78,6 +80,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     ausruestung: "selbst",
     vorstand: "selbst",
     kapitaen: "selbst",
+    ereignisse: "selbst",
   },
   halbautomatik: {
     einsatzliste: "ki",
@@ -91,6 +94,8 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     vorstand: "ki",
     // KAPITAENS-PROFIL (07.12.): Halbautomatik = der Vorschlag ist vorgewaehlt und wird am ersten Spieltag ernannt, wenn niemand bestaetigt.
     kapitaen: "ki",
+    // Ereignis-Briefe (22.12.): wer nicht alles selbst macht, den halten Briefe nicht auf; die KI nimmt die Antwort ohne Geld.
+    ereignisse: "ki",
   },
   voll_ki: {
     einsatzliste: "ki",
@@ -102,6 +107,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     ausruestung: "ki",
     vorstand: "ki",
     kapitaen: "ki",
+    ereignisse: "ki",
   },
 };
 

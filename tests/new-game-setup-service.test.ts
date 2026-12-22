@@ -12,6 +12,7 @@ import { auslandDirektkaufAktivFuer } from "@/lib/resolve/ausland-direktkauf";
 import { sponsorOhneRangAktivFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
@@ -125,6 +126,7 @@ describe("new-game-setup-service", () => {
     expect(tvGeldSpieltagAktivFuer(gameState)).toBe(true);
     expect(kaderSicherungAktivFuer(gameState)).toBe(true);
     expect(abgangsRegelnAktivFuer(gameState)).toBe(true);
+    expect(ereignisseAktivFuer(gameState)).toBe(true);
     expect(mittelDerZwoelfAttribute(proofPlayer)).toBeCloseTo(mittelAttribute(proofBaseline.attributes as never) as number, 6);
     // Werte aus der Datenbank: bester Schnitt 75, Tyrael 72,2. Nur die ANGEZEIGTE Staerke ist auf 1 bis 100 gestreckt (Bester 98).
     const schnitte = gameState.players.map((player) => mittelDerZwoelfAttribute(player)).filter((wert): wert is number => wert != null);

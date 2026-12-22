@@ -1,4 +1,5 @@
 "use client";
+import { offenePflichtBriefe } from "@/lib/ereignisse/buch";
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
@@ -5082,6 +5083,13 @@ export function useFoundationShellRouterBodyScope({
       showReadOnlyNotice();
       return null;
     }
+    // EREIGNISSE (22.12.): auch der Abschluss-Knopf der Arena schaltet erst weiter, wenn die eigenen Pflicht-Briefe abgehandelt sind.
+    const pflichtBrief = offenePflichtBriefeEigen[0];
+    if (pflichtBrief) {
+      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den Pflicht-Brief im Postfach abhandeln." });
+      oeffnePflichtBrief(pflichtBrief);
+      return null;
+    }
     // Sofort ein Lebenszeichen: der Wechsel kann je nach Last mehrere Sekunden
     // dauern, und ohne Rueckmeldung wirkt der Knopf in dieser Zeit tot. Genau so
     // ist der Bug wahrgenommen worden ("der macht aktuell noch nichts").
@@ -6429,6 +6437,34 @@ export function useFoundationShellRouterBodyScope({
           detail: "Deine Kasse oder der Kreditrahmen reicht für diese Anfrage nicht mehr. Das Team leiht sich das Geld woanders.",
         });
         return { ok: false, reason: payload.reason ?? "ki_kredit_anfrage_failed" };
+      }
+      return { ok: true, reason: null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /** Ereignis-Brief beantworten (22.12., Postfach): POST, dann den Spielstand neu laden. Folgen und Geld rechnet der Server. */
+  async function antworteEreignisBrief(eintragId: string, optionId: string): Promise<{ ok: boolean; reason: string | null }> {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(activeManagerTeamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/ereignisse/antwort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, eintragId, optionId, source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { ok?: boolean; reason?: string | null };
+      await loadSave(activeSaveId);
+      if (!response.ok || !payload.ok) {
+        setFoundationActionFeedback({ tone: "warning", title: "Antwort nicht möglich", detail: payload.reason ?? "Der Brief ist nicht mehr offen." });
+        return { ok: false, reason: payload.reason ?? "ereignis_antwort_failed" };
       }
       return { ok: true, reason: null };
     } catch {
@@ -7818,7 +7854,7 @@ export function useFoundationShellRouterBodyScope({
    * Jetzt zieht die Leiste ihre Beschriftung aus der Funktion, und die Funktion ist damit
    * pruefbar (`tests/weiter-leiste-beschriftung.test.ts`) statt nur lesbar.
    */
-  const { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass } = deriveGlobalNextUi({
+  const weiterLeisteOhneBriefe = deriveGlobalNextUi({
     primaryInboxItem,
     gameFlowActionStep,
     cockpitBusyKey,
@@ -7826,7 +7862,36 @@ export function useFoundationShellRouterBodyScope({
     matchdayArenaBlockerSummary,
     transferWindowHint,
   });
+  // EREIGNISSE (22.12., Chris): offene Pflicht-Briefe (Welt) eigener Teams sperren „Weiter“. Nur beim Manager selbst: delegierte Bereiche sind
+  // schon beantwortet, andere Manager halten niemanden auf; schreibgeschützt sperrt nichts (dort kann niemand antworten).
+  const offenePflichtBriefeEigen =
+    readMeta.readOnly || readMeta.source === "prisma"
+      ? []
+      : offenePflichtBriefe(gameState, gameState.teams.filter((team) => canManageTeamId(team.teamId)).map((team) => team.teamId)).sort(
+          (a, b) => Number(b.teamId === activeManagerTeamId) - Number(a.teamId === activeManagerTeamId),
+        );
+  const oeffnePflichtBrief = (brief: (typeof offenePflichtBriefeEigen)[number]) => {
+    if (brief.teamId !== activeManagerTeamId) {
+      setActiveManagerTeam(brief.teamId, "manual_select");
+    }
+    setzePostfachFokus(`ereignis:${brief.id}`);
+    setFoundationView("inboxV2", setActiveView);
+    setShowGameFlowPanel(false);
+  };
+  const pflichtAnzahl = offenePflichtBriefeEigen.length;
+  const { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass } = pflichtAnzahl
+    ? {
+        globalNextDisabled: false,
+        globalNextLabel: `Gesperrt · ${pflichtAnzahl} Pflicht-Brief${pflichtAnzahl === 1 ? "" : "e"}`,
+        globalNextTitle: "Leertaste springt zum Pflicht-Brief",
+        globalNextStatusClass: "is-blocked",
+      }
+    : weiterLeisteOhneBriefe;
   const triggerGlobalNext = async () => {
+    if (offenePflichtBriefeEigen[0]) {
+      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      return;
+    }
     if (activeView === "matchdayArena" && !activeManagerMatchdayReady) {
       const lineupInboxItem =
         primaryInboxItem?.itemId.startsWith("lineup_missing:") ? primaryInboxItem : null;
@@ -8074,7 +8139,18 @@ export function useFoundationShellRouterBodyScope({
     ),
     formatGrund: formatGameFlowBlocker,
     sprungZuSchritt: (schritt) => () => navigateToGameFlowStep(schritt.targetView, schritt.teamId, schritt.targetPanel),
-    inbox: activeTeamOpenInboxItems.map((item: GameInboxItem) => ({
+    // Pflicht-Briefe zuerst (Welt steht ganz oben): auch die eigener Teams, die gerade nicht gewählt sind.
+    inbox: [
+      ...offenePflichtBriefeEigen.map((brief) => ({
+        id: `ereignis:${brief.id}`,
+        title: brief.titel,
+        detail: "Pflicht-Brief: erst abhandeln, dann geht es weiter.",
+        severity: "critical" as const,
+        sprung: () => oeffnePflichtBrief(brief),
+        pflicht: true,
+      })),
+      // Pflicht-Briefe des aktiven Teams stehen schon oben, sie fallen hier heraus.
+      ...activeTeamOpenInboxItems.map((item: GameInboxItem) => ({
       id: item.itemId,
       title: item.title,
       detail: item.description,
@@ -8082,7 +8158,8 @@ export function useFoundationShellRouterBodyScope({
       severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
       sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
       pflicht: istAusfallPflicht(item),
-    })),
+    })).filter((eintrag) => !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
+    ],
   });
 
   useEffect(() => {
@@ -13728,6 +13805,7 @@ export function useFoundationShellRouterBodyScope({
     kannVerwaltenAktivesTeam: Boolean(activeManagerTeamId && canManageTeamId(activeManagerTeamId)),
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
+    antworteEreignisBrief,
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
