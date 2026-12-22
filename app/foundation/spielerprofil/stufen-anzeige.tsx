@@ -3,7 +3,7 @@
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { grobBereich, type DisziplinRang } from "@/lib/foundation/spielerprofil-modell";
-import type { Spanne } from "@/lib/scouting/scout-spanne";
+import { spanneMitte, type Spanne } from "@/lib/scouting/scout-spanne";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 /**
@@ -35,8 +35,8 @@ export function disziplinText(modell: Pick<SpielerprofilModell, "nebel" | "nebel
 }
 
 /**
- * Kästchen für eine Spanne: die Untergrenze gibt die Farbe, der Text die Spanne. Eine weite Spanne steht blass, eine enge klar, eine
- * geschlossene als Zahl im normalen Kästchen.
+ * Kästchen für eine Spanne: die Mitte gibt die Farbe (Chris 22.12.: 30–60 wie eine 45), der Text die Spanne. Eine weite Spanne
+ * steht blass, eine enge klar, eine geschlossene als Zahl im normalen Kästchen.
  */
 export function SpanneKaestchen({
   spanne,
@@ -60,7 +60,7 @@ export function SpanneKaestchen({
   }
   return (
     <WertKaestchen
-      wert={spanne.von}
+      wert={spanneMitte(spanne)}
       skala={skala}
       grenzen={feld ? stufe7GrenzenAusFeld(feld) : null}
       feldName={feldName}
@@ -168,6 +168,11 @@ export function AttributWert({
     return <WertKaestchen wert={unten ?? null} skala="fest" nebel={unten != null} className={className} text={text ?? "?"} />;
   }
   return <WertKaestchen wert={wert} skala="fest" className={className} text={Math.round(wert).toLocaleString("de-DE")} />;
+}
+
+/** Farbwert eines verdeckten Attributs: bei Scouting-Spannen die Mitte, sonst die Untergrenze des Nebel-Bereichs. */
+export function attributFarbWert(zeile: { spannenMitte?: number | null; rangeLabel?: string | null } | null | undefined): number | null {
+  return zeile?.spannenMitte ?? untergrenzeAusBereich(zeile?.rangeLabel);
 }
 
 /** Attribut-Balken: Laenge ist der Wert, Fuellfarbe die Stufe auf der festen Skala. Ohne exakten Wert bleibt er leer. */

@@ -60,6 +60,8 @@ export type SichtWert = {
   art: SichtArt | null;
   /** Anzeige: „90–99“, „85–89“ oder „88“. */
   text: string;
+  /** Scouting-Spanne: die Farbe folgt der Mitte (`schaetzung`), nicht der Untergrenze. */
+  ausSpanne?: boolean;
 };
 
 export type SichtAchse = {
@@ -82,6 +84,8 @@ export type SichtAttribut = {
   /** Balkenfüllung 0..100 aus der sichtbaren Stufe, `null` = verdeckt. */
   prozent: number | null;
   exakt: boolean;
+  /** Scouting-Spanne: `anzeige` ist dann eine Zahlen-Spanne; die Noten-Gruppe zum Sortieren und Filtern steht hier. */
+  note?: string | null;
 };
 
 export type SpielerSicht = {
@@ -235,6 +239,7 @@ export function sichtWertAusSpanne(spanne: Spanne): SichtWert {
     exakt,
     art: exakt ? "exakt" : spanne.bis - spanne.von >= 12 ? "grob" : "fein",
     text: exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}`,
+    ausSpanne: true,
   };
 }
 
@@ -257,13 +262,15 @@ function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListen
     const spanne = spannen.attribute[reihe.key];
     const unten = spanne ? getTransfermarktTierFromPoints(spanne.von) : null;
     const oben = spanne ? getTransfermarktTierFromPoints(spanne.bis) : null;
-    const anzeige = unten && oben ? (unten === oben ? unten : `${unten}–${oben}`) : null;
-    const sortWert = tierBereichSortWert(anzeige);
+    const note = unten && oben ? (unten === oben ? unten : `${unten}–${oben}`) : null;
+    const anzeige = spanne ? sichtWertAusSpanne(spanne).text : null;
+    const sortWert = tierBereichSortWert(note);
     attribute[reihe.key] = {
       key: reihe.key,
       label: reihe.label,
       aufgedeckt: anzeige != null,
       anzeige,
+      note,
       prozent: sortWert == null ? null : Math.round(((sortWert + 1) / TRANSFERMARKT_SCOUT_TIER_ORDER.length) * 100),
       exakt: Boolean(spanne?.exakt),
     };
@@ -386,7 +393,7 @@ export function bauWege(sicht: SpielerSicht, disziplinId: string): { zeilen: Weg
     .slice(0, WEG_ZEILEN)
     .map(([attribut, gewicht]) => ({ attribut, gewicht, sicht: sicht.attribute[attribut] ?? null }));
 
-  const wert = (zeile: WegZeile) => (zeile.sicht?.aufgedeckt ? tierBereichSortWert(zeile.sicht.anzeige) : null);
+  const wert = (zeile: WegZeile) => (zeile.sicht?.aufgedeckt ? tierBereichSortWert(zeile.sicht.note ?? zeile.sicht.anzeige) : null);
   const bekannt = zeilen.filter((zeile) => wert(zeile) != null);
   const primaer = zeilen[0];
   const primaerWert = primaer ? wert(primaer) : null;

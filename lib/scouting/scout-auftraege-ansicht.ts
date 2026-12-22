@@ -7,10 +7,11 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
 import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutProfilArt, ScoutProfilSuche, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
-import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
 import { SCOUT_PROFIL_ALTER } from "@/lib/scouting/scout-profil";
 import { SCOUT_TALENT_ABSTAND } from "@/lib/scouting/scout-potenzial";
@@ -64,7 +65,7 @@ export type ScoutKriterium = { art: "bereich" | "staerke" | "marktwert" | "gehal
  * 10er-Bereich bei Wissensstufe 0, 5er-Bereich bei Stufe 1 bis 4, genau ab Stufe 5 (oder eigener Kader, oder Nebel aus). `mitte` ist die Mitte
  * des Bereichs (für alle Spieler im selben Bereich gleich, verrät also nichts Verdecktes) und dient Farbe, Vergleich und Sortierung.
  */
-export type ScoutAchsenWert = { von: number; bis: number; exakt: boolean; mitte: number; text: string };
+export type ScoutAchsenWert = { von: number; bis: number; exakt: boolean; mitte: number; text: string; /** Wert, nach dem gefärbt wird: bei Scouting-Spannen die Mitte, sonst die Untergrenze. */ farbe: number };
 
 export type ScoutZielZeile = { label: string; text: string; exakt: boolean; untergrenze: number; schwelle: number };
 
@@ -356,7 +357,7 @@ function achsenWerte(gameState: GameState, player: Player, wissensStufe: number,
   const aus = {} as ScoutFundZeile["achsen"];
   for (const achse of ACHSEN_NEBEL) {
     const bereich = sichtbarerBereich(player.coreStats?.[achse] ?? 0, eigen ? 5 : wissensStufe, nebelAus);
-    aus[achse] = { von: bereich.von, bis: bereich.bis, exakt: bereich.exakt, mitte: (bereich.von + bereich.bis) / 2, text: bereich.exakt ? String(bereich.von) : `${bereich.von}–${bereich.bis}` };
+    aus[achse] = { von: bereich.von, bis: bereich.bis, exakt: bereich.exakt, mitte: (bereich.von + bereich.bis) / 2, farbe: bereich.von, text: bereich.exakt ? String(bereich.von) : `${bereich.von}–${bereich.bis}` };
   }
   return aus;
 }
@@ -371,7 +372,7 @@ function heuteSpanne(achsen: ScoutFundZeile["achsen"]): { von: number; bis: numb
 function spannenPotenzial(spanne: { von: number; bis: number; exakt: boolean } | null, heute: { von: number; bis: number }): ScoutFundZeile["potenzial"] {
   if (!spanne) return null;
   const von = Math.max(spanne.von, heute.von);
-  return { von, bis: Math.max(spanne.bis, von), exakt: spanne.exakt, heute: Math.round((heute.von + heute.bis) / 2), heuteVon: heute.von, heuteBis: heute.bis, talent: von - heute.bis >= SCOUT_TALENT_ABSTAND };
+  return { von, bis: Math.max(spanne.bis, von), exakt: spanne.exakt, farbe: spanneMitte({ von, bis: Math.max(spanne.bis, von) }), heute: Math.round((heute.von + heute.bis) / 2), heuteVon: heute.von, heuteBis: heute.bis, talent: von - heute.bis >= SCOUT_TALENT_ABSTAND };
 }
 
 function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
@@ -386,13 +387,13 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   // SCOUTING-SPANNEN (Chris 22.12.): POW bis SOC und Potenzial wie in Profil und Markt aus dem Attribut-Wissen.
   const spannen =
     !isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, teamId, player.id)
-      ? scoutSichtFuer(gameState, teamId, player, { potenzial: resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id }) })
+      ? scoutSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) })
       : null;
   const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
   if (spannen) {
     for (const achse of ACHSEN_NEBEL) {
       const spanne = spannen.achsen[achse];
-      if (spanne) achsen[achse] = { von: spanne.von, bis: spanne.bis, exakt: spanne.exakt, mitte: (spanne.von + spanne.bis) / 2, text: spanne.exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}` };
+      if (spanne) achsen[achse] = { von: spanne.von, bis: spanne.bis, exakt: spanne.exakt, mitte: spanneMitte(spanne), farbe: spanneMitte(spanne), text: spanne.exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}` };
     }
   }
   const alterAnzeige = alterAnzeigeFuerSpieler(gameState, player.id, eigen, wissenProzent);

@@ -16,7 +16,7 @@ import {
 import { Tafel, achseKlasse, kategorieAchse, kulisseStil, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { disziplinText, spanneUnsicher } from "./stufen-anzeige";
+import { disziplinText, spanneText, spanneUnsicher } from "./stufen-anzeige";
 
 type Zeile = PlayerDetailDrawerData["disciplineValues"][number];
 
@@ -247,7 +247,7 @@ export function TabDisziplinen({
               <div key={achse.id} className={`spr-dsp ${achseKlasse(achse.id)}`}>
                 <h4>
                   {achse.label}
-                  <b>{modell.nebel ? "?" : zahl(mittel, 0)}</b>
+                  <b>{modell.spannen?.achsen[achse.id] ? spanneText(modell.spannen.achsen[achse.id]!) : modell.nebel ? "?" : zahl(mittel, 0)}</b>
                 </h4>
                 {zeilen.map((zeile) => (
                   <Kachel

@@ -159,9 +159,9 @@ import {
   type PlayerTrainingRouteImpact,
 } from "@/lib/foundation/player-potential-display-service";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
-import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
-import { baueStaerkePotenzial, staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
-import { attributSpanne } from "@/lib/scouting/scout-spanne";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { attributSpanne, spanneMitte } from "@/lib/scouting/scout-spanne";
 import { SCOUT_ACHSEN_MIT_SPANNE, scoutSichtFuer, type ScoutSicht } from "@/lib/scouting/scout-sicht";
 import {
   buildOrganicSeasonProgression,
@@ -419,6 +419,8 @@ export type PlayerDetailDrawerData = {
     value: number | null;
     ratingLabel: string | null;
     rangeLabel: string | null;
+    /** Scouting-Spanne: Mitte für die Farbe (die Noten F bis S+ gibt es bei Fremden nicht mehr). */
+    spannenMitte?: number | null;
   }>;
   baselineAttributeDeltas: Array<{
     key: string;
@@ -766,19 +768,7 @@ export type PlayerDrawerScoutSpannen = ScoutSicht;
  */
 function baueDrawerScoutSpannen(gameState: GameState, teamId: string, player: Player): PlayerDrawerScoutSpannen {
   const skala = staerkeSkalaFuer(gameState);
-  const roh = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
-  let potenzial: number | null = null;
-  if (roh != null) {
-    const decken = buildPlayerPotentialDisplaySnapshot({ gameState, player, saveId: gameState.season.id })?.attributeCeilingPreview ?? [];
-    const wert = gesamtwertAufNeueSkala(gameState, roh);
-    potenzial = baueStaerkePotenzial(
-      player.attributeSheetStats ?? {},
-      decken.map((zeile) => ({ ...zeile, ceilingRevealed: true })),
-      skala,
-      { von: wert, bis: wert },
-    ).potenzial;
-  }
-  return scoutSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial });
+  return scoutSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: scoutPotenzialWert(gameState, player) });
 }
 
 /** Wert = Mitte der Spanne (nur zum Sortieren und Färben, gezeigt wird die Spanne); alles, was den wahren Wert verriete, fällt weg. */
@@ -810,8 +800,9 @@ function buildSpannenAttributeStats(player: Player, spannen: PlayerDrawerScoutSp
       revealed: spanne != null,
       revealLevel: spanne ? 1 : 99,
       value: spanne?.exakt ? row.value : null,
-      ratingLabel: spanne?.exakt ? row.ratingLabel ?? deriveAttributeRatingLabel(row.value) : null,
+      ratingLabel: null,
       rangeLabel: spanne && !spanne.exakt ? `${spanne.von}–${spanne.bis}` : null,
+      spannenMitte: spanne && !spanne.exakt ? spanneMitte(spanne) : null,
     };
   });
 }

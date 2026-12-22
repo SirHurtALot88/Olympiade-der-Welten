@@ -107,17 +107,30 @@ export function punkteDarunter(playerId: string, groesse: string, punkte: number
   return darunter;
 }
 
+/** Die vermeintliche Mitte einer Spanne: sie bestimmt die Farbe (Chris 22.12.), 30–60 ist gefärbt wie eine 45. */
+export const spanneMitte = (spanne: Pick<Spanne, "von" | "bis">) => (spanne.von + spanne.bis) / 2;
+
 /**
- * Die ganzzahlige Spanne der Breite `breite` um `wahr` für diesen Wert. An den Rändern 0 und 100 wird abgeschnitten (nicht verschoben, sonst
- * stimmt die Verteilung nicht mehr); Werte über 100 sind möglich, dann gibt es oben keine Grenze.
+ * Echter Höchstwert der Skala (gemessen 22.12. an 2984 Spielern: Attribute 99, Eignung 100, Stärke und Achsen 98, Potenzial 119,9).
+ * Feste Zahlen, damit Server (Markt) und Browser (Profil, der nicht alle Spieler hat) dieselbe Spanne rechnen.
  */
-export function spanneUm(wahr: number, breite: number, schluessel: { playerId: string; groesse: string; saat?: string }): Spanne {
+export const SCOUT_SKALA_OBEN = 100;
+export const SCOUT_POTENZIAL_OBEN = 120;
+
+/**
+ * Die ganzzahlige Spanne der Breite `breite` um `wahr` für diesen Wert. Ragt sie über die Skala (unter 0 oder über `oben`), wird sie
+ * VERSCHOBEN, nicht abgeschnitten: die Breite bleibt, sonst verriete eine schmalere Randspanne den Wert. `oben` ist der Höchstwert
+ * der Skala; ein Wert, der selbst darüber liegt, bleibt unverschoben (keine harten Deckel).
+ */
+export function spanneUm(wahr: number, breite: number, schluessel: { playerId: string; groesse: string; saat?: string; oben?: number }): Spanne {
   const wert = Math.round(wahr);
   if (!(breite >= 1)) return { von: wert, bis: wert, exakt: true };
   const punkte = Math.ceil(breite - 1e-9);
-  const von = wert - punkteDarunter(schluessel.playerId, schluessel.groesse, punkte, schluessel.saat);
-  const bis = von + punkte;
-  return { von: Math.max(Math.min(0, wert), von), bis: wert <= 100 ? Math.min(100, bis) : bis, exakt: false };
+  const oben = schluessel.oben ?? SCOUT_SKALA_OBEN;
+  let von = wert - punkteDarunter(schluessel.playerId, schluessel.groesse, punkte, schluessel.saat);
+  if (wert <= oben) von = Math.min(von, oben - punkte);
+  von = Math.max(von, Math.min(0, wert));
+  return { von, bis: von + punkte, exakt: false };
 }
 
 /** Anteil (0..1) der Gewichte, über die noch Unsicherheit besteht. Ohne Gewichte zählt alles als unbekannt. */
@@ -232,7 +245,7 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
   }
   const gesamtAnteil = unsicherheitsAnteil(wissen, GLEICHE_GEWICHTE);
   const staerke = endlich(eingabe.staerke) ? spanneUm(eingabe.staerke, spannenBreite("staerke", gesamtAnteil), { playerId, groesse: "staerke", saat }) : null;
-  let potenzial = endlich(eingabe.potenzial) ? spanneUm(eingabe.potenzial, spannenBreite("potenzial", gesamtAnteil), { playerId, groesse: "potenzial", saat }) : null;
+  let potenzial = endlich(eingabe.potenzial) ? spanneUm(eingabe.potenzial, spannenBreite("potenzial", gesamtAnteil), { playerId, groesse: "potenzial", saat, oben: SCOUT_POTENZIAL_OBEN }) : null;
   // Potenzial heißt „mindestens so viel wie heute“ (Chris, 18.12.): die Untergrenze liegt nie unter der der Stärke.
   if (potenzial && staerke) {
     const von = Math.max(potenzial.von, staerke.von);

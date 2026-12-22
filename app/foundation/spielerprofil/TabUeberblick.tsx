@@ -41,7 +41,7 @@ import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
 import { useStartFelder, type ProfilSkala } from "./start/start-felder";
 import "./start/start.css";
-import { AchsenSpanne, AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -227,10 +227,10 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
         <>
           {modell.spannen?.staerke ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Stärke <b className="spr-t">{spanneText(modell.spannen.staerke)}</b>
+              Stärke <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" />
               {modell.spannen.potenzial ? (
                 <>
-                  {" · "}Potenzial <b className="spr-t is-pot">{spanneText(modell.spannen.potenzial)}</b>
+                  {" · "}Potenzial <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" />
                 </>
               ) : null}
             </small>
@@ -267,7 +267,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
                 return (
                   <div key={attribut} className="spr-at" data-attribut={attribut}>
                     <span>{ATTRIBUT_LABEL[attribut]}</span>
-                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={anzeige} />
                     <AttributBalken wert={wert} className="spr-at__balken" />
                   </div>
                 );
@@ -454,7 +454,7 @@ export function TabUeberblick({
       </div>
       {modell.nebel ? (
         <div style={{ gridColumn: "1 / -1" }}>
-          <NebelBand />
+          <NebelBand>{modell.spannen ? "Nicht voll gescoutet: Spannen aus den bekannten Attributen, je mehr du kennst, desto enger." : null}</NebelBand>
         </div>
       ) : null}
     </div>

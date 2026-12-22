@@ -54,6 +54,8 @@ export type ScoutPotenzial = {
   heuteBis: number;
   /** Die Untergrenze liegt mindestens `SCOUT_TALENT_ABSTAND` über der heutigen Stärke: sicher Luft nach oben. */
   talent: boolean;
+  /** Scouting-Spannen: Mitte, nach der die Zahl gefärbt wird; ohne die Regel nicht gesetzt. */
+  farbe?: number;
 };
 
 /** Die gezeigte Stärke heute als Spanne (aus den Achsen-Bereichen); ohne Angabe die genaue CA. */

@@ -17,7 +17,7 @@ import {
   type DiffSortierung,
 } from "@/lib/foundation/spielerprofil-vergleich-modell";
 import { marktwertGeld, Tafel, geld, zahl } from "../bausteine";
-import { AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
+import { AttributWert, attributFarbWert } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "../start/start-felder";
 
@@ -122,7 +122,7 @@ function attributZeilen(a: Spieler, b: Spieler): Zeile[] {
     for (const attribut of achse.attribute) {
       const ra = za.get(attribut);
       const rb = zb.get(attribut);
-      const zelle = (z: typeof ra) => <AttributWert wert={z?.value ?? null} unten={untergrenzeAusBereich(z?.rangeLabel)} text={z?.rangeLabel ?? z?.ratingLabel ?? "?"} />;
+      const zelle = (z: typeof ra) => <AttributWert wert={z?.value ?? null} unten={attributFarbWert(z)} text={z?.rangeLabel ?? z?.ratingLabel ?? "?"} />;
       zeilen.push({
         id: attribut,
         label: ATTRIBUT_LABEL[attribut],

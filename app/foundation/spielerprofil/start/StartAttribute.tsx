@@ -7,7 +7,7 @@ import { ACHSEN, ATTRIBUT_LABEL } from "@/lib/foundation/spielerprofil-modell";
 import type { EntwicklungStart } from "@/lib/foundation/spielerprofil-start-modell";
 import type { PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
-import { AchsenSpanne, AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
+import { AchsenSpanne, AttributWert, attributFarbWert } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 
 /** Pfeil und Veränderung seit Saisonstart in Richtungsfarbe (nur Plus und Minus, Farbkonzept). */
@@ -47,7 +47,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                   <div key={attribut} className="sps-az" data-attribut={attribut}>
                     <span className="n">{ATTRIBUT_LABEL[attribut]}</span>
                     {verlauf && !modell.nebel ? <DeltaPfeil wert={verlauf.delta} /> : null}
-                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
+                    <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
                   </div>
                 );
               })}
