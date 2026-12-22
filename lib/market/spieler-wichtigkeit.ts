@@ -39,9 +39,9 @@ export const WICHTIGKEIT = {
   /** Vielfaches des Richtpreises, das der Klub verlangt. */
   faktor: { leistungstraeger: 2.3, stamm: 1.9, rotation: 1.6, ergaenzung: 1.35 } as Record<WichtigkeitStufe, number>,
   /** Daempfer auf den AUFSCHLAG (Faktor minus 1). */
-  /** Restlaufzeit: ab so vielen Saisons zaehlt der Aufschlag voll, darunter anteilig (letztes Vertragsjahr: Haelfte), nie unter `restAnteilMin` (ab Saisonmitte: Viertel). */
+  /** Restlaufzeit: ab so vielen Saisons zaehlt der Aufschlag voll; im letzten Vertragsjahr durchgehend `restAnteilLetztesJahr` (der Klub braucht ihn bis Saisonende), dazwischen gleitend. */
   vollAbRestSaisons: 2,
-  restAnteilMin: 0.25,
+  restAnteilLetztesJahr: 0.6,
   /** Der Klub hat ihn selbst als abzugeben eingestuft (ueberzaehlig): vom Aufschlag bleibt nur dieser Rest. */
   willAbgeben: 0.3,
   willWeg: 0.35,
@@ -159,7 +159,8 @@ export function wichtigkeitStufe(punktwert: number): WichtigkeitStufe {
 
 /** Anteil des Aufschlags, der bei dieser Restlaufzeit (Saisons mit Bruchteil) bleibt: wer bald abloesefrei geht, ist weniger zu verteidigen. */
 export function restAnteil(restSaisonen: number): number {
-  return Math.min(1, Math.max(WICHTIGKEIT.restAnteilMin, restSaisonen / WICHTIGKEIT.vollAbRestSaisons));
+  const min = WICHTIGKEIT.restAnteilLetztesJahr;
+  return Math.min(1, Math.max(min, min + (1 - min) * (restSaisonen - (WICHTIGKEIT.vollAbRestSaisons - 1))));
 }
 
 export type WichtigkeitDaempfer = { restSaisonen: number; wechsel: "keiner" | "unzufrieden" | "willWeg" | "ehrgeiz"; kasse: "geldnot" | "knapp" | "sonst"; saisonziel: boolean; willAbgeben: boolean };

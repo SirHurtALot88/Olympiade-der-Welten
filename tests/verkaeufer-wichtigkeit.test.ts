@@ -49,21 +49,20 @@ describe("Wichtigkeit eines Spielers fuer den eigenen Klub", () => {
     expect(ziel).toBeLessThanOrEqual(WICHTIGKEIT.faktorMax);
   });
 
-  it("Restlaufzeit: ab zwei Saisons voll, letztes Vertragsjahr die Haelfte, ab Saisonmitte ein Viertel, weich dazwischen", () => {
+  it("Restlaufzeit: ab zwei Saisons voll, im letzten Vertragsjahr durchgehend 60 %, dazwischen weich", () => {
     expect(restAnteil(4)).toBe(1);
     expect(restAnteil(2)).toBe(1);
-    expect(restAnteil(1.5)).toBe(0.75);
-    expect(restAnteil(1)).toBe(0.5);
-    expect(restAnteil(0.75)).toBe(0.375);
-    expect(restAnteil(0.5)).toBe(0.25);
-    expect(restAnteil(0)).toBe(0.25);
+    expect(restAnteil(1.5)).toBeCloseTo(0.8, 10);
+    expect(restAnteil(1)).toBe(0.6);
+    expect(restAnteil(0.5)).toBe(0.6);
+    expect(restAnteil(0)).toBe(0.6);
   });
 
   it("der Aufschlag sinkt mit der Restlaufzeit, der Richtpreis selbst bleibt unberuehrt", () => {
     expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 3 })).toBe(2.3);
-    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 1 })).toBe(1.65);
-    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 0.5 })).toBe(1.325);
-    expect(wichtigkeitFaktor("ergaenzung", { ...ruhig, restSaisonen: 1 })).toBe(1.175);
+    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 1 })).toBe(1.78);
+    expect(wichtigkeitFaktor("leistungstraeger", { ...ruhig, restSaisonen: 0.5 })).toBe(1.78);
+    expect(wichtigkeitFaktor("ergaenzung", { ...ruhig, restSaisonen: 1 })).toBe(1.21);
   });
 
   it("keine feste Obergrenze: ueber dem Vielfachen des Marktwerts nur noch gedaempft, nie unter dem Richtpreis", () => {
