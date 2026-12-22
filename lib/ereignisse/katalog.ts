@@ -162,7 +162,7 @@ const S03: EreignisVorlage = {
               {
                 id: "wechsel",
                 label: "Wechsel anbieten",
-                detail: `${p.name} wird zum Verkauf vorgemerkt. Verkauft wird erst, wenn du es willst.`,
+                detail: `${p.name} wird zum Verkauf gemerkt. Verkauft wird erst, wenn du es willst.`,
                 folgen: [
                   { art: "vormerken" as const, spielerId: p.id, wer: p.name },
                   moralFolge(gameState, teamId, p, "wechsel"),
