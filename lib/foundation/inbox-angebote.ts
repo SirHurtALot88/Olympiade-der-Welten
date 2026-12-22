@@ -12,9 +12,8 @@ import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
-import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { naechstesVerkaufsFenster, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { pronomen } from "@/lib/text/pronomen";
@@ -47,8 +46,7 @@ function basis(input: Eingabe) {
 /** Wann der Wechsel nach einer Zusage laeuft, in Worten. */
 function wechselTermin(gameState: GameState): string {
   if (isTransferBuyPhaseOpen(gameState)) return "sofort";
-  const fenster = naechstesKaufFenster(gameState);
-  return fenster ? `im Fenster ${VORMERK_FENSTER_ZU[fenster]}` : "im nächsten Transferfenster";
+  return `im Fenster ${VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)]}`;
 }
 
 /** „Gekauft für 12,0 C: 3,3 C Gewinn.“ — Ablöse gegen den Kaufpreis dieses Kaderplatzes; leer ohne Kaufpreis. */

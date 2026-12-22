@@ -75,7 +75,8 @@ export function teamListenStand(gameState: GameState, teamId: string): TeamListe
 
 /** Gilt die Stimmung zur Liste in diesem Spielstand? (Nur zusammen mit der Transferliste.) */
 export function listenStimmungAktiv(gameState: GameState): boolean {
-  return listenStimmungFuer(gameState) === "neu" && transferlisteRegelFuer(gameState) === "neu";
+  const md = gameState.matchdayState?.matchdayId ?? null;
+  return listenStimmungFuer(gameState, md) === "neu" && transferlisteRegelFuer(gameState, md) === "neu";
 }
 
 /** Die Moral-Zeilen dieses Spielers aus der Transferliste seines Teams. Ohne Stempel oder ohne Liste leer. */

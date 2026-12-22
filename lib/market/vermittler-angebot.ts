@@ -15,7 +15,9 @@ import { vermittlerAngebotRegelFuer as stempelFuer } from "@/lib/resolve/vermitt
 
 /** Gilt „erst fragen, dann verkaufen“? Nur zusammen mit dem Vermittler und dem Angebots-Vorgang (sonst gibt es kein Annehmen). */
 export function verkauftNurNachZusage(gameState: GameState): boolean {
-  return stempelFuer(gameState) === "neu" && vermittlerAktiv(gameState) && angebotVorgangAktiv(gameState);
+  // Mit dem Spieltag gefragt: sonst gaebe es Angebote, die das Postfach (es fragt je Spieltag) noch nicht zeigt.
+  const md = gameState.matchdayState?.matchdayId ?? null;
+  return stempelFuer(gameState, md) === "neu" && vermittlerAktiv(gameState, md) && angebotVorgangAktiv(gameState, md);
 }
 
 const eigene = (gameState: GameState, teamId: string, playerId: string): AngebotVorgangRecord[] =>
