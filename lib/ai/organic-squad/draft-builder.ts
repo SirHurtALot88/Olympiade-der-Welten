@@ -218,7 +218,7 @@ export type OrganicSquadPlanInput = {
      * soll in Spieler gehen. Je Pick gilt ein Mindestpreis aus dem, was je offenem Platz noch da ist; die ersten `sterne` Picks greifen höher.
      * Kein Deckel: wer nichts Teureres bezahlen kann, kauft wie sonst.
      */
-    ausgabeAnspruch?: { ruecklage: number; feste: number; sterne: number };
+    ausgabeAnspruch?: { ruecklage: number; feste: number; sterne: number; anteil?: number };
     /** KI_GELD_NUTZEN, Sparer im Startdraft: so hoch darf die Gehaltssumme höchstens werden (geschätzte 2. Apron-Linie); billige Plätze zählen mit. */
     gehaltsGrenze?: number;
     haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean; /** Apron-Abgabe, die das neue Gehalt zusaetzlich kostet. */ abgabeMehr?: (summe: number, salary: number) => number };
@@ -562,7 +562,7 @@ export function anspruchMindestPreis(input: OrganicSquadPlanInput, step: Organic
   const ueber = step.cash - a.ruecklage;
   const frei = Math.max(0, Math.min(ueber, (ueber + a.feste - step.salaryTotal) / (1 + gehaltJeC)));
   const sternPick = step.squad.length - input.startingSquad.length < a.sterne;
-  const wunsch = (frei / offen) * (sternPick ? ANSPRUCH_STERN : ANSPRUCH_ANTEIL);
+  const wunsch = Math.min(frei, (frei / offen) * (sternPick ? ANSPRUCH_STERN : a.anteil ?? ANSPRUCH_ANTEIL));
   if (wunsch <= 0) return 0;
   const bezahlbar = step.pool.map(price).filter((p) => step.cash - p >= boden).sort((x, y) => y - x);
   if (bezahlbar.length === 0) return 0;

@@ -38,7 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
-import { kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
+import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
@@ -60,7 +60,7 @@ import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
-import { draftGeldFaktorFuer, festeEinnahmenFuer, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { draftGeldFaktorFuer, festeEinnahmenFuer, gehaltBasisNeuFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
@@ -897,7 +897,12 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // GEHALT_PUFFER (nur KI-Klubs): was die laufenden Vertraege in DIESER Saison ueber den festen Einnahmen kosten, ist im Puffer schon vergeben (jeder Coin nur einmal). Der Kaderpflicht-Boden unten bleibt davon unberuehrt.
   const pufferAktiv = pufferRegel && gedeckelt;
   // Im Draft zaehlen als „sicher“ die echten festen Einnahmen (nicht die um das Draft-Geld erhoehten) plus vorsichtig Marketing und Tickets (Koordinator 22.12.): alles darueber muss die Kasse tragen.
-  const pufferBasis = pufferAktiv ? (draftPuffer ? festeEinnahmenFuer(gameState, teamId) + vorsichtigeNebenEinnahmenFuer(gameState, teamId) : Math.min(gehaltBudget0, basisNeu!.einnahmen)) : 0;
+  // Offensive KI-Klubs planen im Draft auf die Kasse am Saisonende: alle planbaren Einnahmen zählen, liegen bleibt das Ende-Ziel.
+  const draftEinnahmen = () =>
+    kiGeldOffensiv(gameState, teamId) && gmRuecklage != null
+      ? planbareEinnahmenFuer(gameState, teamId) + KI_OFFENSIV_MEHR_EINNAHMEN - (KI_OFFENSIV_ENDE_ZIEL - gmRuecklage)
+      : festeEinnahmenFuer(gameState, teamId) + vorsichtigeNebenEinnahmenFuer(gameState, teamId);
+  const pufferBasis = pufferAktiv ? (draftPuffer ? draftEinnahmen() : Math.min(gehaltBudget0, basisNeu!.einnahmen)) : 0;
   const pufferGebunden = pufferAktiv ? Math.max(0, gehaltsSumme - pufferBasis) : 0;
   const pufferRoh = transferFrei;
   // Kreditraten und Gebaeudeunterhalt DIESER Saison (gebucht plus offen): beides laeuft ueber die Kasse je Spieltag und steckt nicht im Topf. Nur Kaeufe mit Abloese ziehen es ab (`abloeseGrenze`),

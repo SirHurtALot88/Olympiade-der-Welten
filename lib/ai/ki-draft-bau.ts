@@ -17,6 +17,15 @@ import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
 const MAX_BAUTEN = 2;
 
 /** Baut auf `save` und gibt den neuen Stand zurück; ohne Regel oder ohne Gebäudegeld derselbe Stand. Schreibt nichts (der Draft-Lauf speichert selbst). */
+/** Reicht es für kein einziges Gebäude, entfällt die Zusage an den Vorstand (kein gesperrtes Geld ohne Bau, keine Vertrauensstrafe). */
+function loeseUnbaubareBindung(save: PersistedSaveGame, teamId: string): PersistedSaveGame {
+  const hebel = berechneVorstandBudgetStand(save.gameState, teamId).hebel;
+  const zustand = save.gameState.seasonState.vorstandBudget?.[teamId];
+  if (!zustand || !hebel || hebel.gebunden <= 0 || hebel.gebundenAusgegeben > 0) return save;
+  const vorstandBudget = { ...save.gameState.seasonState.vorstandBudget, [teamId]: { ...zustand, investitionAnteil: 0, investitionBetrag: 0 } };
+  return { ...save, gameState: { ...save.gameState, seasonState: { ...save.gameState.seasonState, vorstandBudget } } };
+}
+
 export function bauKiNachStartdraft(save: PersistedSaveGame): PersistedSaveGame {
   if (!kiGeldNutzenAktivFuer(save.gameState)) return save;
   let stand = save;
@@ -38,7 +47,12 @@ export function bauKiNachStartdraft(save: PersistedSaveGame): PersistedSaveGame 
       const grenze = Math.min(rest, kasse - ruecklage);
       const plan = buildAiTeamManagementPreview(stand.gameState, team.teamId)?.buildingPlan ?? [];
       let gebaut = false;
-      for (const zeile of bedarfsRangfolge(plan)) {
+      // Erst was der Klub braucht; reicht davon nichts, das am besten bewertete übrige Haus (das Geld ist dem Vorstand für Gebäude zugesagt).
+      const bedarf = bedarfsRangfolge(plan);
+      const uebrige = plan
+        .filter((r) => !bedarf.some((b) => b.buildingType === r.buildingType) && r.currentLevel === 0 && !["fan_shop", "marketing_center", "arena_upgrade"].includes(r.buildingType))
+        .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+      for (const zeile of [...bedarf, ...uebrige]) {
         const vorschau = previewFacilityUpgrade(stand, team.teamId, zeile.buildingType);
         const kosten = vorschau.upgradeCost ?? Number.POSITIVE_INFINITY;
         if (!vorschau.ok || !vorschau.confirmToken || kosten > grenze + 1e-9) continue;
@@ -49,6 +63,7 @@ export function bauKiNachStartdraft(save: PersistedSaveGame): PersistedSaveGame 
       }
       if (!gebaut) break;
     }
+    stand = loeseUnbaubareBindung(stand, team.teamId);
   }
   return stand;
 }
