@@ -2,20 +2,23 @@
   // Die Rechnung bleibt, wie sie ist: Orte, Positionen, Besitz und Punkte kommen aus dem Replay (82-03, KP.orte / U). Dieses Modul liest sie nur, setzt kein rr(), keinen Zufall
   // (feste Hashes) und haengt kein Feld an Kaempfer- oder Ortsobjekte (WeakMaps). draw() laeuft im Node-Motor nicht, die Wertung sieht davon nichts.
   //
-  // SCHALTER: Standard bleibt die alte Draufsicht. Neu nur mit ?bfAnsicht=iso in der Adresse (Sichtproben auch window.__arena.battlefieldAnsicht("iso")); "alt" schaltet zurueck.
+  // SCHALTER: Standard ist die Raute (Bildfreigabe 22.12.). Rueckweg auf die alte Draufsicht mit ?bfAnsicht=alt in der Adresse (Sichtproben auch window.__arena.battlefieldAnsicht("alt")).
   // Gilt nur fuer den Pod mit fuenf Orten (domination5 / domination5frei); Duell und "orte3" bleiben alt.
   //
   // WELT: 22 x 22 Einheiten wie im Mockup. Die Leinwandpunkte der Simulation werden linear umgerechnet (die fuenf Orte liegen dadurch auf (11,3) (3,11) (11,11) (19,11) (11,19)),
   // die vier Ecken der Teams liegen auf den vier Lagern an den Spitzen der Raute. Um jeden Ort und jedes Lager steht die Mannschaft in ihrem eigenen Viertel (nur Anzeige-Versatz).
-  let bfIsoQa=null;                                   // "iso" | "alt" | null (= Adresse, sonst alt)
+  let bfIsoQa=null;                                   // "iso" | "alt" | null (= Adresse, sonst iso)
   let bfIsoAusAdresse;
   function bfIsoWahl(){
     if(bfIsoQa)return bfIsoQa;
     if(bfIsoAusAdresse===undefined){
       bfIsoAusAdresse=null;
-      try{ if(typeof location!=="undefined"){ const w=new URLSearchParams(location.search).get("bfAnsicht"); if(w==="iso"||w==="alt")bfIsoAusAdresse=w; } }catch(e){}
+      const aus=(u)=>{ try{ const w=new URL(u).searchParams.get("bfAnsicht"); return (w==="iso"||w==="alt")?w:null; }catch(e){ return null; } };
+      // Die App schreibt die Adresse beim Seitenwechsel neu und verliert dabei fremde Schalter: darum zaehlt auch die Adresse, mit der die Seite geladen wurde.
+      try{ bfIsoAusAdresse=aus(location.href); }catch(e){}
+      if(!bfIsoAusAdresse){ try{ bfIsoAusAdresse=aus(performance.getEntriesByType("navigation")[0].name); }catch(e){} }
     }
-    return bfIsoAusAdresse||"alt";
+    return bfIsoAusAdresse||"iso";
   }
   function bfIsoAktiv(){ return disc==="battlefield"&&!!(KP&&KP.pod&&bfIstD5(KP.pod.format))&&bfIsoWahl()==="iso"; }
 

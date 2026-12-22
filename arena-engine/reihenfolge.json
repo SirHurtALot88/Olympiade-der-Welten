@@ -753,7 +753,7 @@
       "disziplinen": [
         "battlefield"
       ],
-      "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Schalter ?bfAnsicht=iso): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
+      "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Standard; Rueckweg ?bfAnsicht=alt): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
     },
     {
       "datei": "61-01-kern-boden-kulisse-ton.js",
