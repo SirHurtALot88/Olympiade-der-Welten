@@ -47,6 +47,7 @@ import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
 import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 export { DISZIPLIN_KUERZEL };
 
@@ -518,8 +519,8 @@ export function streuHoehe(z: SpielerZeile, achse: StreuAchse, disziplin: number
   if (!endlich(roh)) return null;
   if (z.stufe >= 2) return { wert: roh, von: roh, bis: roh, exakt: true };
   const breite = z.stufe === 1 ? 5 : 10;
-  const unten = Math.floor(roh / breite) * breite;
-  return { wert: unten + breite / 2, von: unten, bis: unten + breite - 1, exakt: false };
+  const { von, bis } = nebelKorb(roh, breite);
+  return { wert: von + breite / 2, von, bis, exakt: false };
 }
 
 export function medianVon(werte: readonly number[]): number | null {

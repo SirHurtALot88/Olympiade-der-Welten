@@ -8,6 +8,7 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 /* ------------------------------------------------------------------ Gruppen */
 
@@ -67,7 +68,7 @@ export function gruppenUntergrenzeNebel(
 ): number | null {
   return gruppenWert(gruppe, (id) => {
     const w = wertVon(id);
-    return endlich(w) ? Math.max(0, Math.floor(w / breite) * breite) : null;
+    return endlich(w) ? nebelKorb(w, breite).von : null;
   });
 }
 
@@ -83,7 +84,7 @@ export function eckWert(
 /** Text des Bereichs im Nebel, zum Beispiel „50–59“ bzw. bei verschobener Untergrenze „53–63“; bei 100 gedeckelt. */
 export function nebelBereichText(untergrenze: number, breite: number): string {
   const unten = Math.max(0, Math.floor(untergrenze));
-  const oben = Math.min(100, Math.ceil(untergrenze + breite) - 1);
+  const oben = untergrenze >= 100 - breite ? 100 : Math.min(100, Math.ceil(untergrenze + breite) - 1);
   return `${unten}–${oben}`;
 }
 

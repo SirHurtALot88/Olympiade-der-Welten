@@ -16,7 +16,6 @@ import type { ScoutingHubV2ClientProps, ScoutingQueueRow } from "@/app/foundatio
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import {
   buildScoutVerdict,
-  formatScoutGradeDisplay,
   getScoutGradeVisibility,
   getScoutRecommendation,
   scoreToScoutGrade,
@@ -128,30 +127,12 @@ describe("Scout-Note: Skala 1+ bis 6", () => {
     expect(getScoutRecommendation(null).label).toBe("Noch kein Urteil");
   });
 
-  it("zeigt die Note erst mit dem Scouting-Fortschritt schärfer: ? → Spanne → ≈ → genau", () => {
+  it("Sichtbarkeit folgt dem Scouting-Fortschritt", () => {
     expect(getScoutGradeVisibility(10)).toBe("unknown");
     expect(getScoutGradeVisibility(30)).toBe("range");
     expect(getScoutGradeVisibility(70)).toBe("approx");
     expect(getScoutGradeVisibility(100)).toBe("exact");
     expect(getScoutGradeVisibility(5, true)).toBe("exact");
-
-    const base = { exactGrade: "2+", wholeGrade: 2, playerId: "x" };
-    expect(formatScoutGradeDisplay({ ...base, visibility: "unknown" })).toEqual({ display: "?", wholeForLabel: null });
-    expect(formatScoutGradeDisplay({ ...base, visibility: "approx" }).display).toBe("≈2");
-    expect(formatScoutGradeDisplay({ ...base, visibility: "exact" }).display).toBe("2+");
-    // Spanne: enthält die echte Note, bleibt in 1..6 und ist je Spieler stabil.
-    for (const wholeGrade of [1, 2, 3, 4, 5, 6]) {
-      for (const playerId of ["a", "b", "c", "d"]) {
-        const first = formatScoutGradeDisplay({ exactGrade: String(wholeGrade), wholeGrade, playerId, visibility: "range" });
-        const again = formatScoutGradeDisplay({ exactGrade: String(wholeGrade), wholeGrade, playerId, visibility: "range" });
-        expect(first).toEqual(again);
-        const [low, high] = first.display.split("–").map(Number);
-        expect(low).toBeGreaterThanOrEqual(1);
-        expect(high).toBeLessThanOrEqual(6);
-        expect(high - low).toBe(1);
-        expect([low, high]).toContain(wholeGrade);
-      }
-    }
   });
 });
 
@@ -196,11 +177,12 @@ describe("buildScoutVerdict", () => {
     expect(hidden.criteria.find((entry) => entry.id === "skill")?.tone).toBe("neutral");
     expect(hidden.score).toBe(open.score);
 
-    // Halb gescoutet (Level 1: voll ab 100 Certainty): Spanne, Ränge als Schätzung.
+    // Halb gescoutet (Level 1: voll ab 100 Certainty): genau eine Note (Chris, 22.12.), Ränge als Schätzung.
     const half = buildScoutVerdict({ gameState: buildState([star], { star: 40 }), teamId: TEAM, playerId: "star", forceVisible: false })!;
     expect(half.scoutingPercent).toBe(40);
     expect(half.visibility).toBe("range");
-    expect(half.gradeDisplay).toMatch(/^\d–\d$/);
+    expect(half.gradeDisplay).toMatch(/^\d[+−]?$/);
+    expect(half.sicherheit).toBe("erster Eindruck");
     expect(half.axisComparison.every((row) => row.value == null)).toBe(true);
     expect(half.axisComparison.find((row) => row.axis === "soc")?.rankLabel).toMatch(/^ca\. #/);
   });
@@ -347,7 +329,8 @@ describe("Bewertungskreis und Scout-Bericht (Render, Scouting im neuen Stil)", (
     const html = renderToStaticMarkup(<ScoutingModern {...props([row("star", "active")])} />);
     expect(html).toContain('data-testid="scout-grade-ring"');
     expect(html).toContain(`>${verdict.gradeDisplay}<`);
-    expect(verdict.gradeDisplay).toMatch(/^≈\d$/);
+    // Genau eine Note, ohne „≈“ (Chris, 22.12.).
+    expect(verdict.gradeDisplay).toMatch(/^\d[+−]?$/);
     expect(html).toContain("64 %");
     expect(html).toContain(verdict.recommendation);
   });
