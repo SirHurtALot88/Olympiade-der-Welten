@@ -87,7 +87,7 @@ import {
   type TeamThemeCompositionRuntimeContext,
 } from "@/lib/ai/team-theme-composition-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
-import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
+import { getSoldPlayerSeasonBan, isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { risikoKreditRahmen } from "@/lib/ai/ai-loan-decision-service";
 import { kaderPlusFuer, kaderMinPlusFuer, kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
@@ -1359,7 +1359,7 @@ function umbauMarkt(gameState: GameState, gegeben: Player[] | null): Player[] {
       (player) =>
         !imKader.has(player.id) &&
         (player.marketValue ?? 0) > 0 &&
-        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id }),
+        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id, teamId: null }),
     );
   }
   const sortiert = [...pool].filter((player) => (player.marketValue ?? 0) > 0).sort((a, b) => (a.marketValue ?? 0) - (b.marketValue ?? 0));
@@ -1716,7 +1716,10 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
       const ersteRate = Math.max(0, entry.salary ?? 0);
       return Math.max(0, restgehalt - ersteRate);
     };
-    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null);
+    // Selbst aufgeloeste Vertraege sind nur fuer dieses Team gesperrt, deshalb erst hier (der Marktpool ist je Spielstand gemerkt).
+    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null).filter(
+      (player) => getSoldPlayerSeasonBan({ gameState: input.gameState, playerId: player.id, teamId: input.team.teamId })?.nurFuerTeamId !== input.team.teamId,
+    );
     if (markt.length > 0 && staerkeAchsen && held.length > 1 && !auffuellenZuerst()) {
       const achsen = staerkeAchsen;
       const punktwert = marktPreisJeQualitaetspunkt(markt, achsen, input.gameState);

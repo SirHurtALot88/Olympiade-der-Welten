@@ -42,7 +42,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
   budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
-  player_sold_this_season_unavailable: "Der Spieler ist nach Verkauf oder Auflösung für alle Teams gesperrt, bis zum Fenster der nächsten Saison.",
+  player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
   verhandlung_gesperrt: "Das Team spricht gerade nicht mit dir. Warte ein paar Spieltage.",
   letztes_angebot: "Das war das letzte Angebot: annehmen oder ablehnen.",

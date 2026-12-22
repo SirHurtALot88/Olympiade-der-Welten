@@ -80,6 +80,7 @@ import {
   getSoldPlayerSeasonBan,
   rueckkehrMindestAbloese,
   SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING,
+  sperreGiltFuer,
 } from "@/lib/market/transfer-sold-cooldown";
 import {
   isSeasonTransitionBookingRunning,
@@ -1726,7 +1727,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf nach Verkauf oder Aufloesung gibt es nicht; ein ausgelaufener Vertrag sperrt nicht).
-  const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
+  const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId, teamId: params.teamId });
   const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterBefore, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
@@ -2085,10 +2086,15 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       display.label,
     ]),
   );
-  const soldPlayerBanIds = new Set(buildSoldPlayerSeasonBans(gameState, gameState.season.id).keys());
+  // Sperren, die diese Teamsicht treffen: Verkaeufe (alle) und eigene Vertragsaufloesungen (nur alter Klub).
+  const sperren = [...buildSoldPlayerSeasonBans(gameState, gameState.season.id).values()].filter((ban) => sperreGiltFuer(ban, input.teamId ?? null));
+  const soldPlayerBanIds = new Set(sperren.map((ban) => ban.playerId));
+  // Eigene Aufloesungen machen die Liste team-abhaengig: nur dann ein eigener Zwischenspeicher-Schluessel.
+  const eigeneSperren = sperren.filter((ban) => ban.nurFuerTeamId != null).map((ban) => ban.playerId).sort().join(",");
+  const listenKey = eigeneSperren ? `${cacheKey}:ab:${eigeneSperren}` : cacheKey;
 
-  const browseIndexCacheKey = `${cacheKey}:browse_index`;
-  const baseCacheKey = aiPreviewMode ? `${cacheKey}:ai_preview` : compactListMode ? `${cacheKey}:compact_list` : cacheKey;
+  const browseIndexCacheKey = `${listenKey}:browse_index`;
+  const baseCacheKey = aiPreviewMode ? `${listenKey}:ai_preview` : compactListMode ? `${listenKey}:compact_list` : listenKey;
   let baseItems: TransfermarktFreeAgentItem[] | null = localFreeAgentBaseCache.get(baseCacheKey) ?? null;
   const baseFeedBuildStartedAt = baseItems ? 0 : Date.now();
   if (!baseItems) {
@@ -3066,7 +3072,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf nach Verkauf oder Aufloesung gibt es nicht; ein ausgelaufener Vertrag sperrt nicht).
-  const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
+  const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId, teamId: params.teamId });
   const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));

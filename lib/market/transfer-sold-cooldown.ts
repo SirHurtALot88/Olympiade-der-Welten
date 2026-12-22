@@ -6,7 +6,7 @@ export const SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING = "player_sold_this_se
 
 /**
  * Der Sperrcode MIT Parametern (Chris 22.11.: „… in Saison X — erst wieder ab Transferfenster Saison Y verfuegbar“):
- * `player_sold_this_season_unavailable:<art>:<saisonX>:<saisonY>` mit art `sell` (Verkauf) oder `contract_exit` (aufgeloester Vertrag). Der Grundcode bleibt Praefix,
+ * `player_sold_this_season_unavailable:<art>:<saisonX>:<saisonY>` mit art `sell` (Verkauf, gilt fuer alle) oder `contract_exit` (aufgeloester Vertrag, nur alter Klub). Der Grundcode bleibt Praefix,
  * Pruefungen vergleichen mit `istSoldCooldownBlocker`.
  */
 export function baueSoldCooldownBlocker(ban: Pick<SoldPlayerSeasonBan, "art" | "verkauftInSaison" | "freiAbSaison">): string {
@@ -26,6 +26,8 @@ export type SoldPlayerSeasonBan = {
   fee: number | null;
   /** "sell" = verkauft, "contract_exit" = Vertrag aufgeloest (ein AUSGELAUFENER Vertrag sperrt nicht, s. `istAusgelaufenerVertrag`). */
   art: "sell" | "contract_exit";
+  /** `null` = alle Teams gesperrt (Verkauf); sonst nur dieser Klub (Vertragsaufloesung, Chris 22.12.). */
+  nurFuerTeamId: string | null;
   /** Saison, in der verkauft bzw. der Vertrag aufgeloest wurde (Anzeige). */
   verkauftInSaison: string;
   /** Erste Saison, in deren Transferfenster der Spieler wieder kaufbar ist. */
@@ -48,6 +50,15 @@ function naechsteSaisonId(id: string): string {
  */
 export function istAusgelaufenerVertrag(entry: Pick<TransferHistoryEntry, "transferType" | "source" | "phase">): boolean {
   return entry.transferType === "contract_exit" && entry.source !== "contract_dissolution_accepted" && entry.phase !== "contract_dissolution";
+}
+
+/**
+ * Ist dieser Eintrag eine VERTRAGSAUFLOESUNG? Entweder die angenommene Aufloesung (`contract_exit`) oder die Abgabe ohne Kaeufer gegen
+ * Abfindung (`sell` mit `aufloesung`, `abgabe-aufloesung.ts`).
+ */
+export function istVertragsAufloesung(entry: Pick<TransferHistoryEntry, "transferType" | "source" | "phase" | "aufloesung">): boolean {
+  if (entry.transferType === "sell") return entry.aufloesung === true;
+  return entry.transferType === "contract_exit" && !istAusgelaufenerVertrag(entry);
 }
 
 /** Je Spieler der juengste Abgang (Verkauf oder Vertragsende) im Verlauf. */
@@ -77,19 +88,20 @@ export function rueckkehrMindestAbloese(gameState: GameState, playerId: string, 
 }
 
 /**
- * GLOBALE VERKAUFS-SPERRE (Chris 22.11.: „wenn ein Spieler verkauft wurde, dann ist er fuer ALLE Teams eine Season geblockt, erst wieder im
- * naechsten Transferfenster verfuegbar“). Gesperrt ist ein Spieler fuer jedes Team (Mensch wie KI), solange das Transferfenster, dem sein
- * Abgang gehoert, das laufende ist:
- *   - Verkauf oder Aufloesung in der laufenden Saison (Fenster und Spieltage dieser Saison): gesperrt bis zum Fenster der naechsten Saison;
- *   - Verkauf am Saisonende der Vorsaison (gehoert laut `ermittleFensterSaisonId` ins laufende Fenster) und Aufloesung der Vorsaison:
- *     gesperrt im laufenden Fenster, im uebernaechsten wieder frei.
- * Ein AUSGELAUFENER Vertrag sperrt niemanden (Chris 22.12.: „wenn ein vertrag nun ausläuft ist er NICHT mehr gesperrt!!!“, „gesperrt ist
- * nicht mal sein alter club“); er hebt auch eine aeltere Verkaufs-Sperre des Spielers auf. Ob der Spieler zum alten Klub zurueckwill,
- * entscheidet er selbst (`assessFreeAgentDispositionTowardTeam`).
+ * VERKAUFS-SPERRE (Chris 22.11.: „wenn ein Spieler verkauft wurde, dann ist er fuer ALLE Teams eine Season geblockt, erst wieder im
+ * naechsten Transferfenster verfuegbar“). Massgeblich ist der juengste Abgang des Spielers:
+ *   - VERKAUF: gesperrt fuer jedes Team (Mensch wie KI);
+ *   - VERTRAGSAUFLOESUNG (Chris 22.12.): sofort frei fuer alle, gesperrt NUR fuer den alten Klub (sonst waere Aufloesen und billiger
+ *     Zurueckholen ein Trick);
+ *   - AUSGELAUFENER Vertrag: sperrt niemanden, auch den alten Klub nicht (Chris 22.12.: „wenn ein vertrag nun ausläuft ist er NICHT mehr
+ *     gesperrt!!!“). Ob der Spieler zurueckwill, entscheidet er selbst (`assessFreeAgentDispositionTowardTeam`).
+ * Dauer: Abgang in der laufenden Saison bis zum Fenster der naechsten Saison; Verkauf am Saisonende der Vorsaison (gehoert laut
+ * `ermittleFensterSaisonId` ins laufende Fenster) und Aufloesung der Vorsaison im laufenden Fenster.
  * Es gilt sofort fuer jeden Spielstand (kein Stempel).
  */
 const BAN_CACHE = new WeakMap<object, Map<string, Map<string, SoldPlayerSeasonBan>>>();
 
+/** Alle Sperren der Saison. Vor dem Sperren eines Teams `sperreGiltFuer` fragen: eine Aufloesung trifft nur den alten Klub. */
 export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameState.season.id) {
   const history = gameState.transferHistory as unknown as object;
   const cache = BAN_CACHE.get(history);
@@ -104,10 +116,9 @@ export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameS
   }
   const proSaison = gameState.season?.matchdayIds?.length ?? null;
   const aktuell = saisonNr(seasonId);
-  const abgaenge = juengsteAbgaenge(gameState.transferHistory ?? []);
-  for (const entry of gameState.transferHistory as TransferHistoryEntry[]) {
-    if ((entry.transferType !== "sell" && entry.transferType !== "contract_exit") || entry.fromTeamId == null) continue;
-    if (istAusgelaufenerVertrag(abgaenge.get(entry.playerId)!)) continue;
+  for (const entry of juengsteAbgaenge(gameState.transferHistory ?? []).values()) {
+    if (entry.fromTeamId == null || istAusgelaufenerVertrag(entry)) continue;
+    const aufloesung = istVertragsAufloesung(entry);
     let gesperrt = false;
     if (entry.seasonId === seasonId) {
       gesperrt = true;
@@ -117,8 +128,6 @@ export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameS
         ermittleFensterSaisonId(entry, letzteSpieltage, proSaison) === seasonId;
     }
     if (!gesperrt) continue;
-    const previous = bans.get(entry.playerId);
-    if (previous && Date.parse(entry.happenedAt) < Date.parse(previous.happenedAt)) continue;
     bans.set(entry.playerId, {
       playerId: entry.playerId,
       seasonId: entry.seasonId,
@@ -127,7 +136,8 @@ export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameS
       happenedAt: entry.happenedAt,
       source: entry.source ?? null,
       fee: entry.fee ?? null,
-      art: entry.transferType,
+      art: aufloesung ? "contract_exit" : "sell",
+      nurFuerTeamId: aufloesung ? entry.fromTeamId : null,
       verkauftInSaison: entry.seasonId,
       freiAbSaison: naechsteSaisonId(seasonId),
     });
@@ -136,14 +146,20 @@ export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameS
   return bans;
 }
 
-export function getSoldPlayerSeasonBan(input: { gameState: GameState; playerId: string; seasonId?: string }) {
-  return buildSoldPlayerSeasonBans(input.gameState, input.seasonId ?? input.gameState.season.id).get(input.playerId) ?? null;
+/** Trifft die Sperre dieses Team? `teamId: null` (keine Teamsicht) fragt nur nach Sperren fuer alle. */
+export function sperreGiltFuer(ban: Pick<SoldPlayerSeasonBan, "nurFuerTeamId">, teamId: string | null): boolean {
+  return ban.nurFuerTeamId == null || ban.nurFuerTeamId === teamId;
 }
 
-export function isPlayerSoldThisSeason(input: { gameState: GameState; playerId: string; seasonId?: string }) {
+export function getSoldPlayerSeasonBan(input: { gameState: GameState; playerId: string; teamId: string | null; seasonId?: string }) {
+  const ban = buildSoldPlayerSeasonBans(input.gameState, input.seasonId ?? input.gameState.season.id).get(input.playerId);
+  return ban && sperreGiltFuer(ban, input.teamId) ? ban : null;
+}
+
+export function isPlayerSoldThisSeason(input: { gameState: GameState; playerId: string; teamId: string | null; seasonId?: string }) {
   return getSoldPlayerSeasonBan(input) != null;
 }
 
-export function isPlayerTransferBuyBlocked(input: { gameState: GameState; playerId: string; seasonId?: string }) {
+export function isPlayerTransferBuyBlocked(input: { gameState: GameState; playerId: string; teamId: string | null; seasonId?: string }) {
   return isPlayerSoldThisSeason(input);
 }
