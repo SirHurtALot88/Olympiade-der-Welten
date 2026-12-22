@@ -6623,7 +6623,7 @@ export function useFoundationShellRouterBodyScope({
   async function vorvertragAktion(
     playerId: string,
     aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck",
-    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string },
+    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number },
   ): Promise<{ ok: boolean; reason: string | null; erwartet?: number | null; ansicht: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht | null }> {
     const nichts = { ok: false, reason: "not_available", ansicht: null };
     if (!activeManagerTeamId || readMeta.source === "prisma") return nichts;

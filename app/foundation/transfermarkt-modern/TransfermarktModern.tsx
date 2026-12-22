@@ -73,6 +73,9 @@ import VergleichDialog from "./VergleichDialog";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
+import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
+import { konkurrenzVormerkung, type Konkurrenz } from "@/lib/market/konkurrenz";
+import { pronomen } from "@/lib/text/pronomen";
 import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
@@ -960,6 +963,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 vormerkenMoeglich={kaufVormerkenMoeglich}
                 vormerkFenster={vormerkFensterName}
                 vorgemerkt={Boolean(kaufVormerk?.vormerkungen?.some((v) => v.playerId === fokus.item.playerId))}
+                konkurrenz={props.profilHost ? konkurrenzVormerkung(props.profilHost.gameState, teamId, fokus.item.playerId) : null}
                 vormerkFehler={kaufVormerkFehler}
                 onVormerken={() => void ladeKaufVormerkung("vormerken", fokus.item.playerId)}
                 onVormerkZurueck={() => void ladeKaufVormerkung("zuruecknehmen", fokus.item.playerId)}
@@ -1185,6 +1189,8 @@ function FokusSpieler(props: {
   /** "zur Saisonmitte" oder "zum Saisonwechsel": das Fenster, das die Vormerkung ausführt. */
   vormerkFenster: string;
   vorgemerkt: boolean;
+  /** Andere Teams, die ihn vorgemerkt haben (nur echte Vormerkungen). */
+  konkurrenz: Konkurrenz | null;
   vormerkFehler: string | null;
   onVormerken: () => void;
   onVormerkZurueck: () => void;
@@ -1253,6 +1259,7 @@ function FokusSpieler(props: {
             ) : null}
           </div>
         ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
           {props.vormerkenMoeglich ? (

@@ -9,6 +9,11 @@ import type { VorvertragAnsicht } from "@/lib/market/vorvertrag-ansicht";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
+import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
+import { HandgeldExtra } from "@/app/foundation/transfermarkt-modern/HandgeldExtra";
+import { handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
+import { konkurrenzVorvertrag } from "@/lib/market/konkurrenz";
+import { pronomen } from "@/lib/text/pronomen";
 
 const GRUND: Record<string, string> = {
   kein_fenster: "Gerade kann niemand angesprochen werden.",
@@ -42,6 +47,8 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
   const [ansicht, setAnsicht] = useState<VorvertragAnsicht | null>(null);
   const [gehalt, setGehalt] = useState("");
   const [laufzeit, setLaufzeit] = useState(2);
+  const [extra, setExtra] = useState(0);
+  const [nachbessern, setNachbessern] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -63,64 +70,97 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
   if (!zeigen || !eintrag) return null;
   const meins = vorvertraegeDerSaison(gameState).find((v) => v.playerId === data.playerId && v.zielTeamId === weg.meinTeamId && (v.status === "offen" || v.status === "zugesagt" || v.status === "abgelehnt")) ?? null;
   const ab = vorvertragAbSpieltag(gameState);
+  const gehaltZahl = Number(gehalt.replace(",", ".")) || 0;
+  const wunsch = ansicht?.wunsch ?? null;
+  const mitExtra = wunsch?.aufschlagMoeglich ?? false;
+  const handgeldSumme = wunsch ? Math.round((gehaltZahl * wunsch.handgeldAnteil + (mitExtra ? extra : 0)) * 100) / 100 : 0;
+  const laeuft = meins?.status === "offen" ? meins : null;
+  const formular = !laeuft || (mitExtra && nachbessern);
 
   const bieten = async () => {
     if (!weg.vorvertrag) return;
     setBusy(true);
-    const antwort = await weg.vorvertrag(data.playerId, "vorvertrag_bieten", { gehalt: Number(gehalt.replace(",", ".")), laufzeit });
+    const antwort = await weg.vorvertrag(data.playerId, "vorvertrag_bieten", { gehalt: gehaltZahl, laufzeit, ...(mitExtra && extra > 0 ? { handgeldAufschlag: extra } : {}) });
     setBusy(false);
     const erwartet = antwort.erwartet != null ? ` Er erwartet etwa ${zahlText(antwort.erwartet)} je Saison.` : "";
-    setMeldung(antwort.ok ? "Angebot liegt bei ihm." : `${GRUND[antwort.reason ?? ""] ?? "Angebot nicht möglich."}${erwartet}`);
+    if (antwort.ok) setNachbessern(false);
+    setMeldung(antwort.ok ? "Angebot liegt bei ihm." : `${GRUND[antwort.reason ?? ""] ?? "Angebot nicht möglich."}${erwartet}${laeuft ? " Dein bisheriges Angebot bleibt liegen." : ""}`);
   };
 
   return (
     <div className="spr-vor" data-testid="spielerprofil-vorvertrag">
-      <h4>Vertrag läuft aus</h4>
+      <h4>Vorvertrag: Wechsel zum Saisonende</h4>
       {zugesagt ? (
         <span data-testid="vorvertrag-zugesagt">
           Er hat bei <b>{zugesagt.ausland?.name ?? gameState.teams.find((t) => t.teamId === zugesagt.zielTeamId)?.name ?? zugesagt.zielTeamId}</b> unterschrieben und wechselt zum Saisonende.
         </span>
       ) : !offen ? (
         <span>{ab != null && gameState.season.currentMatchday <= ab ? `Ab Spieltag ${ab} kannst du ihn direkt ansprechen, ohne Ablöse.` : "Gerade kann er nicht angesprochen werden."}</span>
-      ) : meins?.status === "offen" ? (
-        <>
-          <span data-testid="vorvertrag-laeuft">
-            Dein Angebot: <b>{zahlText(meins.gehalt)}</b> je Saison, {meins.laufzeit} {meins.laufzeit === 1 ? "Saison" : "Saisons"}. Er entscheidet nach Spieltag {vorvertragEntscheidetNach(gameState, data.playerId)}.
-          </span>
-          <div className="spr-knreihe">
-            <button type="button" className="spr-kn" disabled={busy} onClick={() => void weg.vorvertrag?.(data.playerId, "vorvertrag_zurueck", { angebotId: meins.id })}>
-              Zurückziehen
-            </button>
-          </div>
-        </>
       ) : (
         <>
-          <span>Du sprichst direkt mit ihm, ohne Ablöse und ohne seinen Klub. Er wechselt zum Saisonende.{meins?.status === "abgelehnt" ? " Dein letztes Angebot hat er abgelehnt." : ""}</span>
-          <div className="spr-zeile">
-            <span>Gehalt je Saison</span>
-            <input className="spr-kn" inputMode="decimal" style={{ width: "7em", background: "var(--bc-flaeche-3)", justifyContent: "flex-end", textAlign: "right" }} value={gehalt} onChange={(e) => setGehalt(e.target.value)} data-testid="vorvertrag-gehalt" />
-          </div>
-          <div className="spr-zeile">
-            <span>Laufzeit</span>
-            <select className="spr-kn" style={{ width: "9em" }} value={laufzeit} onChange={(e) => setLaufzeit(Number(e.target.value))} data-testid="vorvertrag-laufzeit">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? "Saison" : "Saisons"}
-                </option>
-              ))}
-            </select>
-          </div>
-          {ansicht?.wunsch ? (
-            <div className="spr-zeile">
-              <span>Handgeld (sofort beim Wechsel)</span>
-              <strong>{zahlText(ansicht.wunsch.handgeld)}</strong>
-            </div>
+          <KonkurrenzKasten konkurrenz={konkurrenzVorvertrag(gameState, weg.meinTeamId!, data.playerId)} pr={pronomen(data.gender)} testid="konkurrenz-vorvertrag" />
+          {laeuft ? (
+            <>
+              <span data-testid="vorvertrag-laeuft">
+                Dein Angebot: <b>{zahlText(laeuft.gehalt)}</b> je Saison, {laeuft.laufzeit} {laeuft.laufzeit === 1 ? "Saison" : "Saisons"}
+                {laeuft.handgeld && laeuft.handgeld.betrag > 0 ? <>, Handgeld <b>{zahlText(laeuft.handgeld.betrag)}</b></> : null}. Er entscheidet nach Spieltag {vorvertragEntscheidetNach(gameState, data.playerId)}.
+              </span>
+              <div className="spr-knreihe">
+                {mitExtra && !nachbessern ? (
+                  <button
+                    type="button"
+                    className="spr-kn is-gold"
+                    disabled={busy}
+                    onClick={() => {
+                      setGehalt(gehaltFeld(laeuft.gehalt));
+                      setLaufzeit(laeuft.laufzeit);
+                      setExtra(laeuft.handgeldAufschlag ?? 0);
+                      setNachbessern(true);
+                      setMeldung(null);
+                    }}
+                    data-testid="vorvertrag-nachbessern"
+                  >
+                    Nachbessern
+                  </button>
+                ) : null}
+                <button type="button" className="spr-kn" disabled={busy} onClick={() => void weg.vorvertrag?.(data.playerId, "vorvertrag_zurueck", { angebotId: laeuft.id })}>
+                  Zurückziehen
+                </button>
+              </div>
+            </>
+          ) : (
+            <span>Du sprichst direkt mit ihm, ohne Ablöse und ohne seinen Klub. Er wechselt zum Saisonende.{meins?.status === "abgelehnt" ? " Dein letztes Angebot hat er abgelehnt." : ""}</span>
+          )}
+          {formular ? (
+            <>
+              <div className="spr-zeile">
+                <span>Gehalt je Saison</span>
+                <input className="spr-kn" inputMode="decimal" style={{ width: "7em", background: "var(--bc-flaeche-3)", justifyContent: "flex-end", textAlign: "right" }} value={gehalt} onChange={(e) => setGehalt(e.target.value)} data-testid="vorvertrag-gehalt" />
+              </div>
+              <div className="spr-zeile">
+                <span>Laufzeit</span>
+                <select className="spr-kn" style={{ width: "9em" }} value={laufzeit} onChange={(e) => setLaufzeit(Number(e.target.value))} data-testid="vorvertrag-laufzeit">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? "Saison" : "Saisons"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {wunsch ? (
+                <div className="spr-zeile">
+                  <span>Handgeld (beim Wechsel)</span>
+                  <strong data-testid="vorvertrag-handgeld">{zahlText(handgeldSumme)}</strong>
+                </div>
+              ) : null}
+              {mitExtra ? <HandgeldExtra wert={extra} max={gehaltZahl || wunsch?.gehalt || 1} bonus={handgeldBonusFuer(extra, gehaltZahl)} gesperrt={busy} onAendern={setExtra} faellig="Bis zum Wechsel zurückgelegt, dann bezahlt." /> : null}
+              <div className="spr-knreihe">
+                <button type="button" className="spr-kn is-gold" disabled={busy || !(gehaltZahl > 0)} onClick={() => void bieten()} data-testid="vorvertrag-anbieten">
+                  {laeuft ? "Neues Angebot abgeben" : "Vorvertrag anbieten"}
+                </button>
+              </div>
+            </>
           ) : null}
-          <div className="spr-knreihe">
-            <button type="button" className="spr-kn is-gold" disabled={busy || !(Number(gehalt.replace(",", ".")) > 0)} onClick={() => void bieten()} data-testid="vorvertrag-anbieten">
-              Vorvertrag anbieten
-            </button>
-          </div>
         </>
       )}
       {meldung ? <span data-testid="vorvertrag-meldung">{meldung}</span> : null}

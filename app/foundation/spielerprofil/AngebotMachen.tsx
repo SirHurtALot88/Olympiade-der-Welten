@@ -19,6 +19,7 @@ import { SpielerGespraech } from "./SpielerGespraech";
 import { ZahlungsplanWahl } from "./ZahlungsplanWahl";
 import type { VertragsEntwurf, VertragsKontext } from "./verhandlung-entwurf";
 import { EinsatzBonusRegler } from "./EinsatzBonusRegler";
+import { KonkurrenzBeimAngebot } from "@/app/foundation/shared/KonkurrenzKasten";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -304,9 +305,10 @@ export function AngebotMachen({
           „{wunsch.hinweis}“
         </div>
       ) : null}
-      {verhandlung && wunsch?.ok && wunsch.interessen && wunsch.interessen.length > 0 && !spielerRedet ? (
+      <KonkurrenzBeimAngebot gameState={gameState} teamId={weg.meinTeamId} playerId={data.playerId} geschlecht={data.gender} />
+      {verhandlung && wunsch?.ok && wunsch.interessen && wunsch.interessen.some((z) => z.art !== "mitbieter") && !spielerRedet ? (
         <ul className="spr-angebot-interessen" data-testid="spielerprofil-angebot-interessen" title="Wer sonst noch Interesse hat und wie es dem Spieler im Klub geht, bestimmt den Preis mit. Es zählen nur echte Interessenten, nie ein Bluff.">
-          {wunsch.interessen.map((zeile) => (
+          {wunsch.interessen.filter((z) => z.art !== "mitbieter").map((zeile) => (
             <li key={zeile.art} className={`ist-${zeile.art}`} data-testid={`spielerprofil-angebot-interessen-${zeile.art}`}>
               {zeile.text}
             </li>

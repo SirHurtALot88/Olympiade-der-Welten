@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { HandgeldExtra } from "./HandgeldExtra";
+
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
@@ -251,6 +253,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
+  // EXTRA-HANDGELD (22.12.): nur beim Kauf; der Server sagt, ob es hier eins gibt (`handgeldAufschlagMoeglich`).
+  const [extraHandgeld, setExtraHandgeld] = useState(0);
   const [manuell, setManuell] = useState(false);
   // Werbeklausel (23.11.): `null` = noch nicht selbst gewählt (dann gilt Standard bzw. die KI-Wahl des delegierten Bereichs).
   const [klausel, setKlausel] = useState<Werbeklausel | null>(null);
@@ -288,6 +292,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ...(form != null ? { contractShape: form } : {}),
                   ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                  ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
                   dryRun: true,
                   source,
                 },
@@ -331,7 +336,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       abbruch.abort();
     };
     // gehalt bewusst nur nach manuellem Eingriff als Auslöser
-  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const neg = stand?.neg ?? {};
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
@@ -490,6 +495,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(form != null ? { contractShape: form } : {}),
                 ...(angebot != null ? { offeredSalary: angebot } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
                 dryRun: false,
                 source,
               },
@@ -548,7 +554,12 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
-  const teamGehaltNachher = stand?.canDo && stand.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
+  // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
+  const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
+  const teamGehaltNachher = zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
+  const kasseNachher =
+    stand && !stand.canDo && props.cash != null && stand.purchasePrice != null ? props.cash - stand.purchasePrice - (stand.neg.handgeld?.betrag ?? 0) : (stand?.cashAfter ?? null);
+  const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
       ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
@@ -734,6 +745,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                   }}
                 />
               </div>
+              {modus === "kauf" && neg.handgeldAufschlagMoeglich ? (
+                <HandgeldExtra
+                  wert={extraHandgeld}
+                  max={forderung ?? angebot ?? 1}
+                  bonus={neg.handgeldBonus ?? 0}
+                  gesperrt={beschaeftigt}
+                  onAendern={(w) => {
+                    setExtraHandgeld(w);
+                    setAntwort(null);
+                  }}
+                />
+              ) : null}
               <div className="zwei">
                 <div>
                   <h4>Laufzeit</h4>
@@ -855,7 +878,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
                     </div>
                   ) : null}
-                  <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
+                  <div className={`z sum ${(kasseNachher ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(kasseNachher)}</b></div>
                 </div>
               ) : (
                 <>
@@ -902,7 +925,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </b>
                 </div>
                 {modus === "kauf" && (
-                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{stand?.rosterAfter != null && <> → {stand.rosterAfter}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
+                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
               {modus === "verl" && apron ? (
