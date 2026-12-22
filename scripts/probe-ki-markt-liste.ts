@@ -106,3 +106,10 @@ console.log("Preis/MW zugesagter Liga-Angebote:", median(neueAngebote.filter((a)
 console.log("Vermittler-Auftraege:", (ende.seasonState.verkaufVormerkungen ?? []).filter((v) => v.vermittler).length);
 const zuKlein = ende.teams.filter((t) => ende.rosters.filter((r) => r.teamId === t.teamId).length < 12).length;
 console.log("Klubs unter 12:", zuKlein);
+console.log("Preisvorstellung/MW je Grund:", [...new Set(liste.map((e) => e.grund ?? "-"))].map((g) => `${g}=${median(liste.flatMap((e) => (e.grund === g && e.wunschpreis != null && mw(e.playerId) > 0 ? [e.wunschpreis / mw(e.playerId)] : [])))}`).join(" "));
+const ausListe = [
+  ...neueAngebote.filter((a) => (a.status === "angenommen" || a.status === "ausgefuehrt") && angeboten.has(a.playerId)).map((a) => a.verkaeuferTeamId),
+  ...neueAusland.filter((a) => (a.status === "angenommen" || a.status === "vollzogen") && angeboten.has(a.playerId)).map((a) => a.teamId),
+];
+console.log("Verkaeufe aus der Liste:", ausListe.length, "· hoechstens je Klub:", Math.max(0, ...Object.values(zaehle(ausListe, (t) => t))));
+console.log("Kleinster Kader: wir", Math.min(...ende.teams.map((t) => ende.rosters.filter((r) => r.teamId === t.teamId).length)), "· Ausland", Math.min(...(ende.schattenWelt?.teams ?? []).map((t) => t.spieler.length)), "· Klubs im Ausland mit ueberzaehligen Eintraegen:", new Set(liste.filter((e) => welt(e.teamId) === "ausland" && e.grund === "ueberzaehlig").map((e) => e.teamId)).size);

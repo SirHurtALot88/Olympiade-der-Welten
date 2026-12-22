@@ -11,17 +11,15 @@ import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { marktwertFuer, preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { abloeseFuer, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { abloeseFuer, KI_LISTE_GELDNOT_AB, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { auslandDirektkaufMoeglich, istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { gmVerkaufslust } from "@/lib/market/ki-markt-annahme";
+import { gmVerkaufslust, listenKaderFrei, listenKaderZiel } from "@/lib/market/ki-markt-annahme";
 import { TRANSFERLISTE_KERN, alleTransferlisten, steuertKiTeam, transferlisteAktiv, type TransferlisteEintrag, type TransferlisteGrund } from "@/lib/market/transferliste";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
-import { LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
+import { LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN } from "@/lib/market/verkaufs-chance";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
-import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { verkaufsChancen } from "@/lib/schatten/auslands-angebote";
-import { kaderZielVon } from "@/lib/schatten/schatten-kern";
 import { eignungVon, schattenSpielerPp } from "@/lib/schatten/schatten-wertung-spielstand";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 
@@ -44,9 +42,9 @@ export const KI_LISTE = {
  * `null` = „Preis offen“.
  */
 const PREIS: Record<TransferlisteGrund, number | null> = {
-  ueberzaehlig: VERMITTLER_VW_SCHAETZUNG,
+  ueberzaehlig: LISTE_VW_MAX,
   "letztes-jahr": null,
-  leistung: LISTE_VW_MIN,
+  leistung: LISTE_VW_MAX,
   gehalt: LISTE_VW_MIN,
   geld: LISTE_VW_MIN,
   "hoch-im-kurs": LISTE_VW_MAX_GEFRAGT,
@@ -223,11 +221,10 @@ function auslandsWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string,
   const leistungsRang = raenge(punkte);
   const gehaltsRang = raenge(new Map(vertraege.map((v) => [v.p, v.g])));
   const ueblich = median(vertraege.flatMap((v) => ((mwVon.get(v.p) ?? 0) > 0 ? [v.g / mwVon.get(v.p)!] : [])));
-  const bremse = schattenBremseFuer(gameState);
   return welt.teams.flatMap((klub) =>
     listenWuensche({
       kasse: klub.kasse,
-      wunschKader: kaderZielVon(klub.k, bremse, klub),
+      wunschKader: Math.ceil(listenKaderZiel(gameState, klub.id)),
       lust: 1,
       ueblichesGehaltJeMw: ueblich,
       luecke: false,
@@ -253,11 +250,11 @@ export function kiMarktListeGilt(gameState: GameState, matchdayId?: string | nul
 }
 
 /** Die Preisvorstellung in C: Anteil am Verkaufswert von heute; `null` = Preis offen. */
-function preisVorstellung(gameState: GameState, teamId: string, activePlayerId: string, spieler: Player | undefined, anteil: number | null): number | null {
+function preisVorstellung(gameState: GameState, teamId: string, activePlayerId: string, spieler: Player | undefined, anteil: number | null, geldnot: boolean): number | null {
   if (anteil == null || !spieler) return null;
   const sicht = istAuslandKlubId(teamId) ? sichtFuerVerein(gameState, teamId) : gameState;
   const platz = sicht.rosters.find((r) => r.id === activePlayerId);
-  const vw = platz ? abloeseFuer(sicht, spieler, platz, { ohneStempel: true })?.richtpreis : null;
+  const vw = platz ? abloeseFuer(sicht, spieler, platz, { ohneStempel: true, ...(geldnot ? {} : { abgabedruck: 0 }) })?.richtpreis : null;
   return vw != null && vw > 0 ? r1(vw * anteil) : null;
 }
 
@@ -271,10 +268,15 @@ export function kiMarktListeAbschluss(gameState: GameState, matchdayId?: string 
   const altVon = new Map(bisher.map((e) => [`${e.teamId}|${e.activePlayerId}`, e]));
   const behalten = bisher.filter((e) => e.quelle === "mensch" || (!steuertKiTeam(gameState, e.teamId) && !istAuslandKlubId(e.teamId)));
   const spielerJeId = new Map(gameState.players.map((p) => [p.id, p] as const));
-  const unsere = unsereWuensche(gameState, spielerJeId);
-  // Die Chance, dass sich ein Kaeufer findet (Verkaufswege, dieselbe wie im Verkaufsfenster): sie entscheidet ueber Vermittler und Nachgeben.
-  const chancen = verkaufsWegeAktivFuer(gameState, matchdayId) && unsere.length > 0 ? verkaufsChancen(gameState, unsere.map((w) => w.playerId)) : null;
-  const neu: TransferlisteEintrag[] = [...unsere, ...auslandsWuensche(gameState, spielerJeId)].map((w) => {
+  // Wer unter seine Verkaufs-Obergrenze fiele (`listenKaderFrei`), bietet niemanden mehr an.
+  const frei = new Map<string, boolean>();
+  const hatPlatz = (teamId: string) => {
+    let wert = frei.get(teamId);
+    if (wert == null) frei.set(teamId, (wert = listenKaderFrei(gameState, teamId)));
+    return wert;
+  };
+  const wuensche = [...unsereWuensche(gameState, spielerJeId), ...auslandsWuensche(gameState, spielerJeId)].filter((w) => hatPlatz(w.teamId));
+  const neu: TransferlisteEintrag[] = wuensche.map((w) => {
     const alt = altVon.get(`${w.teamId}|${w.activePlayerId}`);
     const gleicherGrund = alt?.quelle === "ki" && alt.grund === w.grund;
     return {
@@ -287,10 +289,17 @@ export function kiMarktListeAbschluss(gameState: GameState, matchdayId?: string 
       quelle: "ki" as const,
       grund: w.grund,
       drang: w.drang,
-      chance: chancen?.get(w.playerId)?.vermittler ?? null,
-      wunschpreis: gleicherGrund ? (alt.wunschpreis ?? null) : preisVorstellung(gameState, w.teamId, w.activePlayerId, spielerJeId.get(w.playerId), w.preisAnteil),
+      chance: null,
+      wunschpreis: gleicherGrund ? (alt.wunschpreis ?? null) : preisVorstellung(gameState, w.teamId, w.activePlayerId, spielerJeId.get(w.playerId), w.preisAnteil, w.grund === "geld" && w.drang >= KI_LISTE_GELDNOT_AB),
     };
   });
+  // Die Chance, dass sich ein Kaeufer findet (Verkaufswege, dieselbe wie im Verkaufsfenster, gerechnet MIT der neuen Liste): sie entscheidet ueber Vermittler und Nachgeben.
+  const unsereNeu = neu.filter((e) => !istAuslandKlubId(e.teamId));
+  if (verkaufsWegeAktivFuer(gameState, matchdayId) && unsereNeu.length > 0) {
+    const mitListe = { ...gameState, seasonState: { ...gameState.seasonState, transferliste: [...behalten, ...neu] } };
+    const chancen = verkaufsChancen(mitListe, unsereNeu.map((e) => e.playerId));
+    for (const e of unsereNeu) e.chance = chancen.get(e.playerId)?.vermittler ?? null;
+  }
   const alle = [...behalten, ...neu];
   const marke = (e: TransferlisteEintrag) => `${e.id}|${e.quelle}|${e.grund ?? ""}|${e.drang ?? ""}|${e.chance ?? ""}|${e.wunschpreis ?? ""}`;
   const marken = new Set(bisher.map(marke));

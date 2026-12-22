@@ -9,7 +9,12 @@ import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataT
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { abloeseFuer } from "@/lib/market/abloese-modell";
+import { abloeseFuer, KI_LISTE_GELDNOT_AB } from "@/lib/market/abloese-modell";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { kaderZielVon } from "@/lib/schatten/schatten-kern";
+import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
+import { KADER_MIN } from "@/lib/schatten/schatten-parameter";
+import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { listenEintragFuer } from "@/lib/market/transferliste";
 import { VERMITTLER_GEBUEHR, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
@@ -30,11 +35,16 @@ export const GM_VERKAUFSLUST: Record<TeamGeneralManagerArchetype, number> = {
 
 export const KI_MARKT = {
   /** Anteil unter dem ausgeschriebenen Preis bei voller Dringlichkeit und neutralem Manager. */
-  nachlassJeDrang: 0.3,
+  nachlassJeDrang: 0.1,
   /** So viel mehr je Spieltag ohne Kaeufer. */
   nachlassJeSpieltag: 0.01,
-  /** Weiter geht kein Manager unter seinen ausgeschriebenen Preis (Chris: „ich waere nicht bereit, nur 50% zu akzeptieren“). */
-  nachlassMax: 0.35,
+  /** Weiter geht kein Manager unter seinen ausgeschriebenen Preis: die Liste bleibt bei etwa 90 bis 100 % (Chris: „ein bisschen unter Marktwert“). */
+  nachlassMax: 0.12,
+  /** Echte Geldnot ist der klare Grund, deutlich billiger zu geben. */
+  geldnotNachlassJeDrang: 0.3,
+  geldnotNachlassMax: 0.35,
+  /** Verkaeufe aus der Liste: so weit darf ein Klub dabei unter seinen Zielkader fallen (nie unter den Mindestkader). */
+  unterZiel: 2,
   /** Wer nur wegen der starken Form anbietet, gibt kaum nach. */
   nachlassHochImKurs: 0.05,
   /** Erwarteter Aufpreis fuer den Ersatz (Anteil vom Marktwert), wenn der Kader danach unter dem Wunschkader laege. */
@@ -49,8 +59,53 @@ export function gmVerkaufslust(gameState: GameState, teamId: string): number {
 }
 
 /** Zugesagte, noch nicht vollzogene Verkaeufe: sie fehlen im Kader, mit dem gerechnet wird. */
-function zugesagteAbgaenge(gameState: GameState, teamId: string): number {
-  return (gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && a.verkaeuferTeamId === teamId && a.status === "angenommen").length;
+/** Zugesagt, aber noch nicht vollzogen: Liga-Angebote, Auslandsangebote und Vermittler-Auftraege. */
+function zugesagteAbgaenge(gameState: GameState, teamId: string, ohnePlayerId?: string): number {
+  const ids = new Set<string>();
+  for (const a of gameState.seasonState.angebote ?? []) if (a.seasonId === gameState.season.id && a.verkaeuferTeamId === teamId && a.status === "angenommen") ids.add(a.playerId);
+  for (const a of gameState.seasonState.auslandsAngebotListe ?? []) if (a.seasonId === gameState.season.id && a.teamId === teamId && a.status === "angenommen") ids.add(a.playerId);
+  for (const v of gameState.seasonState.verkaufVormerkungen ?? []) if (v.seasonId === gameState.season.id && v.teamId === teamId && v.vermittler) ids.add(v.playerId);
+  if (ohnePlayerId) ids.delete(ohnePlayerId);
+  return ids.size;
+}
+
+function listenKaderGroesse(gameState: GameState, teamId: string): number {
+  if (istAuslandKlubId(teamId)) {
+    const klub = gameState.schattenWelt?.teams.find((t) => t.id === teamId);
+    if (klub) return klub.spieler.length;
+  }
+  return gameState.rosters.filter((r) => r.teamId === teamId).length;
+}
+
+const auslandsZiele = new WeakMap<object, Map<string, number>>();
+
+/** Zielkader des Klubs; Auslandsklubs mit ihren Stempeln gerechnet (ohne `mitLohnKlassen` kaeme das alte, kleinere Ziel heraus). */
+export function listenKaderZiel(gameState: GameState, teamId: string): number {
+  const welt = gameState.schattenWelt;
+  if (!istAuslandKlubId(teamId) || !welt) return resolvePlannerRosterTargets(gameState, teamId).playerOpt;
+  let ziele = auslandsZiele.get(welt);
+  if (!ziele) {
+    const bremse = schattenBremseFuer(gameState);
+    ziele = mitLohnKlassen(gameState, () => new Map(welt.teams.map((k) => [k.id, kaderZielVon(k.k, bremse, k)] as const)));
+    auslandsZiele.set(welt, ziele);
+  }
+  return ziele.get(teamId) ?? KADER_MIN;
+}
+
+/**
+ * Obergrenze fuer Verkaeufe aus der Liste: je Fenster hoechstens die Ueberzahl ueber dem Zielkader plus `unterZiel`, nie unter den Mindestkader.
+ * `true`, wenn neben allen zugesagten Abgaengen noch dieser eine geht.
+ */
+export function listenKaderFrei(gameState: GameState, teamId: string, playerId?: string): boolean {
+  const boden = Math.max(KADER_MIN, Math.ceil(listenKaderZiel(gameState, teamId)) - KI_MARKT.unterZiel);
+  return listenKaderGroesse(gameState, teamId) - zugesagteAbgaenge(gameState, teamId, playerId) - 1 >= boden;
+}
+
+/** Darf dieser gelistete Spieler eines KI-Klubs noch gehen? Ohne Regel, ohne KI-Eintrag und bei Menschen immer. */
+export function listenVerkaufFrei(gameState: GameState, teamId: string, playerId: string): boolean {
+  if (!kiMarktListeAktivFuer(gameState)) return true;
+  const eintrag = listenEintragFuer(gameState, teamId, playerId);
+  return !eintrag || eintrag.quelle !== "ki" || listenKaderFrei(gameState, teamId, playerId);
 }
 
 export function spieltageSeit(gameState: GameState, seit: string | null, seasonId: string): number {
@@ -70,18 +125,20 @@ export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: 
   if (!eintrag || eintrag.quelle !== "ki") return ausgeschrieben;
   const drang = eintrag.drang ?? 0.4;
   const lust = gmVerkaufslust(gameState, teamId);
+  const geldnot = eintrag.grund === "geld" && drang >= KI_LISTE_GELDNOT_AB;
   const nachlass =
     eintrag.grund === "hoch-im-kurs"
       ? KI_MARKT.nachlassHochImKurs
-      : Math.min(KI_MARKT.nachlassMax, drang * lust * KI_MARKT.nachlassJeDrang + spieltageSeit(gameState, eintrag.seit, eintrag.seasonId) * KI_MARKT.nachlassJeSpieltag);
+      : Math.min(
+          geldnot ? KI_MARKT.geldnotNachlassMax : KI_MARKT.nachlassMax,
+          drang * lust * (geldnot ? KI_MARKT.geldnotNachlassJeDrang : KI_MARKT.nachlassJeDrang) + spieltageSeit(gameState, eintrag.seit, eintrag.seasonId) * KI_MARKT.nachlassJeSpieltag,
+        );
   let grenze = ausgeschrieben * (1 - nachlass);
 
   // Ersatz: faellt der Kader durch diesen Verkauf unter den Wunschkader, kostet das Nachkaufen. Wer Geld braucht, rechnet das nicht mit.
-  const kader = gameState.rosters.filter((r) => r.teamId === teamId);
   const platz = gameState.rosters.find((r) => r.id === eintrag.activePlayerId);
   if (platz && eintrag.grund !== "geld") {
-    const ziel = resolvePlannerRosterTargets(gameState, teamId).playerOpt;
-    if (kader.length - zugesagteAbgaenge(gameState, teamId) - 1 < ziel) {
+    if (listenKaderGroesse(gameState, teamId) - zugesagteAbgaenge(gameState, teamId) - 1 < listenKaderZiel(gameState, teamId)) {
       const mw = marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId));
       grenze += mw * KI_MARKT.ersatzAufpreis * Math.max(0, 1 - drang);
     }

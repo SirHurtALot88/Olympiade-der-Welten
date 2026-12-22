@@ -21,7 +21,7 @@ import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseFuer, restSaisonenMitBruchteil, inGeldnot } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { alleTransferlisten, kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
-import { spieltageSeit } from "@/lib/market/ki-markt-annahme";
+import { spieltageSeit, listenKaderFrei } from "@/lib/market/ki-markt-annahme";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -236,7 +236,7 @@ function kiVermittlerAusDerListe(gameState: GameState): GameState {
   let stand = gameState;
   const versorgt = new Set<string>();
   for (const eintrag of faellig) {
-    if (versorgt.has(eintrag.teamId)) continue;
+    if (versorgt.has(eintrag.teamId) || !listenKaderFrei(stand, eintrag.teamId, eintrag.playerId)) continue;
     const ergebnis = bucheVermittler(stand, { teamId: eintrag.teamId, activePlayerId: eintrag.activePlayerId, quelle: "ki" });
     if (ergebnis.ok || ergebnis.grund === "schon_beauftragt") versorgt.add(eintrag.teamId);
     if (ergebnis.ok) stand = ergebnis.gameState;

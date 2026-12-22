@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
-import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
+import { abloeseFuer } from "@/lib/market/abloese-modell";
+import { KI_MARKT, listenAnnahmeAb, listenKaderFrei, listenKaderZiel, listenVerkaufFrei } from "@/lib/market/ki-markt-annahme";
 import { kiMarktListeAbschluss, listenWuensche, type ListenKlub, type ListenSpieler } from "@/lib/market/ki-markt-liste";
 import { alleTransferlisten, steuertKiTeam } from "@/lib/market/transferliste";
 import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
@@ -138,5 +139,40 @@ describe("kiMarktListeAbschluss und Annahme", () => {
     expect(dringend).toBeLessThan(wenig);
     expect(dringend).toBeGreaterThanOrEqual(20 * 0.65);
     expect(listenAnnahmeAb(mit(0.4, "hoch-im-kurs"), platz.teamId, platz.playerId, 20)).toBe(19);
+  });
+
+  it("wen ein KI-Klub selbst anbietet, der verliert keinen Wert durch Ueberzahl; nur Geldnot darf druecken", () => {
+    const { basis } = welt();
+    const gs = neuesSpiel(basis);
+    const team = gs.rosters.find((r) => steuertKiTeam(gs, r.teamId))!.teamId;
+    const platz = gs.rosters.filter((r) => r.teamId === team).at(-1)!;
+    const sp = gs.players.find((p) => p.id === platz.playerId)!;
+    const mit = (grund: "ueberzaehlig" | "geld", drang: number) =>
+      ({ ...gs, seasonState: { ...gs.seasonState, transferliste: [{ id: "x", teamId: team, activePlayerId: platz.id, playerId: sp.id, seasonId: gs.season.id, seit: null, quelle: "ki" as const, grund, drang }] } }) as GameState;
+    const preis = (g: GameState) => abloeseFuer(g, sp, platz, { ohneStempel: true })!;
+    expect(preis(mit("ueberzaehlig", 0.65)).faktoren.abgabedruck).toBe(1);
+    expect(preis(mit("geld", 0.8)).faktoren.abgabedruck).toBe(preis(gs).faktoren.abgabedruck);
+  });
+
+  it("Obergrenze: aus der Liste geht nur, was den Klub nicht halb leer macht, auch bei zugesagten Verkaeufen", () => {
+    const { basis, klubId } = welt();
+    const gs = neuesSpiel(basis);
+    const team = gs.rosters.find((r) => steuertKiTeam(gs, r.teamId))!.teamId;
+    const groesse = gs.rosters.filter((r) => r.teamId === team).length;
+    const moeglich = groesse - Math.max(12, Math.ceil(listenKaderZiel(gs, team)) - KI_MARKT.unterZiel);
+    const zugesagt = (n: number) =>
+      ({
+        ...gs,
+        seasonState: {
+          ...gs.seasonState,
+          angebote: gs.rosters.filter((r) => r.teamId === team).slice(0, n).map((r) => ({ seasonId: gs.season.id, verkaeuferTeamId: team, playerId: r.playerId, status: "angenommen" })),
+        },
+      }) as unknown as GameState;
+    expect(listenKaderFrei(gs, team)).toBe(moeglich > 0);
+    expect(listenKaderFrei(zugesagt(Math.max(0, moeglich)), team)).toBe(false);
+    // Der Auslandsklub wird an seinem Kader in der Welt gemessen.
+    expect(listenKaderFrei(gs, klubId)).toBe(20 > Math.max(12, Math.ceil(listenKaderZiel(gs, klubId)) - KI_MARKT.unterZiel));
+    // Ohne Eintrag gilt die Obergrenze nicht.
+    expect(listenVerkaufFrei(zugesagt(groesse), team, "niemand")).toBe(true);
   });
 });

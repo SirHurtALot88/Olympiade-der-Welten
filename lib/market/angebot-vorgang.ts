@@ -75,7 +75,7 @@ import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
 import { klauselnWertFuer, richtpreisMitKlauseln } from "@/lib/market/klauseln-wert";
-import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
+import { listenAnnahmeAb, listenVerkaufFrei } from "@/lib/market/ki-markt-annahme";
 import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
@@ -703,6 +703,8 @@ export function antwortDerVerkaeuferKi(
   const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
   if (sicht !== gameState) kvCache = null; // der Zwischenspeicher kennt den Klub nicht
   gameState = sicht;
+  // KI_MARKT_LISTE: aus der Liste gibt ein Klub je Fenster nur begrenzt ab, damit ihn niemand halb leer kauft.
+  if (!listenVerkaufFrei(gameState, angebot.verkaeuferTeamId, angebot.playerId)) return { status: "abgelehnt", grund: "nicht_zu_haben" };
   // MEHR_WECHSEL (Chris 22.12.): ein Angebot klar ueber Marktwert nimmt ein KI-Verkaeufer an, auch wenn er den Spieler sonst nicht hergaebe; nur der Mindestkader schuetzt.
   // VERKAEUFER_WICHTIGKEIT: dann rechnet sich „klar ueber Marktwert“ erst nach dem Preis und steigt mit der Wichtigkeit.
   const nachWichtigkeit = verkaeuferWichtigkeitAktivFuer(gameState) && !spielerIstGelistet(gameState, angebot.verkaeuferTeamId, angebot.playerId);

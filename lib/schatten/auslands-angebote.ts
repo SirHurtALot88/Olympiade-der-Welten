@@ -61,7 +61,7 @@ import { istGelistet } from "@/lib/market/transferliste";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { gelaufenerGehaltsAnteil } from "@/lib/schatten/gehalt-anteil";
-import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
+import { listenAnnahmeAb, listenVerkaufFrei } from "@/lib/market/ki-markt-annahme";
 import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 import { AUSLAND_LISTE_MITGEHEN, gebotAufListe, gelisteteFuerAusland } from "@/lib/schatten/auslands-transferliste";
@@ -175,6 +175,8 @@ function mwFunktion(gameState: GameState): (id: string) => number | undefined {
 
 /** KI-Regel: ein Starter (Top 6 nach Marktwert) wird nur abgegeben, wenn sein Vertrag ausl\u00e4uft, die Kasse im Minus ist oder der Preis weit ueber dem Marktwert liegt. */
 export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" {
+  // KI_MARKT_LISTE: Obergrenze fuer Verkaeufe aus der Liste.
+  if (!listenVerkaufFrei(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
   const mw = mwFunktion(gameState);
   const kader = gameState.rosters.filter((r) => r.teamId === angebot.teamId).map((r) => mw(r.playerId) ?? 0).sort((a, b) => b - a);
   const rang = kader.filter((wert) => wert > angebot.mw).length + 1;
