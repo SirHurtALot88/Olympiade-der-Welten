@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { erzeugeSchattenWelt, kaderWunschVon, kaderZielVon, mitLohnKurve, schattenNachruecken, type LandLohn, type SpielerMw, type TeamStammKurz } from "@/lib/schatten/schatten-kern";
-import { VOLLE_KADER_FREI_REST, type KontinentId } from "@/lib/schatten/schatten-parameter";
+import { VOLLE_KADER_FREI_REST, VOLLE_KADER_ZIEL, type KontinentId } from "@/lib/schatten/schatten-parameter";
 
 const lohn: LandLohn = { forderung: () => 2, fuellJeMw: 0.1, handgeld: () => 0, loyal: () => false, wunschLaufzeit: () => 2 };
 const mit = <T>(voll: boolean, arbeit: () => T): T => mitLohnKurve(null, arbeit, true, true, false, false, true, false, false, false, false, lohn, false, voll);
@@ -19,8 +19,8 @@ describe("auslandVolleKader", () => {
   it("Wunschkader nur in Liga 1 und nur mit Stempel", () => {
     const l1 = { id: "AUR-1-01", liga: 1 };
     const l2 = { id: "AUR-2-01", liga: 2 };
-    expect(mit(true, () => kaderWunschVon("AUR", "neu", l1))).toBe(18);
-    expect(mit(true, () => kaderWunschVon("BRU", "neu", { id: "BRU-1-01", liga: 1 }))).toBe(16);
+    expect(mit(true, () => kaderWunschVon("AUR", "neu", l1))).toBe(VOLLE_KADER_ZIEL.AUR);
+    expect(mit(true, () => kaderWunschVon("BRU", "neu", { id: "BRU-1-01", liga: 1 }))).toBe(VOLLE_KADER_ZIEL.BRU);
     expect(mit(true, () => kaderWunschVon("AUR", "neu", l2))).toBe(mit(true, () => kaderZielVon("AUR", "neu", l2)));
     expect(mit(false, () => kaderWunschVon("AUR", "neu", l1))).toBe(mit(false, () => kaderZielVon("AUR", "neu", l1)));
   });
@@ -28,10 +28,10 @@ describe("auslandVolleKader", () => {
   it("bei genug Spielern erreicht Liga 1 den Wunschkader, ohne Stempel nicht", () => {
     const ohne = welt(false, 600);
     const mitStempel = welt(true, 600);
-    expect(Math.max(...kader(ohne, "AUR", 1))).toBeLessThan(18);
-    expect(kader(mitStempel, "AUR", 1)).toEqual([18, 18]);
-    expect(kader(mitStempel, "SOL", 1)).toEqual([18, 18]);
-    expect(kader(mitStempel, "BRU", 1)).toEqual([16, 16]);
+    expect(Math.max(...kader(ohne, "AUR", 1))).toBeLessThan(VOLLE_KADER_ZIEL.AUR);
+    expect(kader(mitStempel, "AUR", 1)).toEqual([VOLLE_KADER_ZIEL.AUR, VOLLE_KADER_ZIEL.AUR]);
+    expect(kader(mitStempel, "SOL", 1)).toEqual([VOLLE_KADER_ZIEL.SOL, VOLLE_KADER_ZIEL.SOL]);
+    expect(kader(mitStempel, "BRU", 1)).toEqual([VOLLE_KADER_ZIEL.BRU, VOLLE_KADER_ZIEL.BRU]);
     expect(kader(mitStempel, "AUR", 2)).toEqual(kader(ohne, "AUR", 2));
   });
 
@@ -50,7 +50,7 @@ describe("auslandVolleKader", () => {
     const belegt = new Set(start.teams.flatMap((t) => t.spieler.map((v) => v.p)));
     const frei = pool(600).filter((s) => !belegt.has(s.id));
     const nach = (voll: boolean, freie: SpielerMw[]) => mit(voll, () => schattenNachruecken({ welt: start, stamm, freiePool: freie, saison: 1, kennung: "1:mitte", seed: "t", bremse: "neu" }));
-    expect(kader(nach(true, frei), "AUR", 1)).toEqual([18, 18]);
+    expect(kader(nach(true, frei), "AUR", 1)).toEqual([VOLLE_KADER_ZIEL.AUR, VOLLE_KADER_ZIEL.AUR]);
     expect(gebunden(nach(true, frei.slice(0, VOLLE_KADER_FREI_REST)))).toBe(gebunden(nach(false, frei.slice(0, VOLLE_KADER_FREI_REST))));
   });
 });

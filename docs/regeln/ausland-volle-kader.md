@@ -6,7 +6,8 @@ Rangfolge, freier Markt von 70 und die Gehaltszahlen sind Festlegungen des Koord
 
 ## Was die Regel tut (Stempel `seasonState.auslandVolleKader`, Abfrage `auslandVolleKaderAktivFuer`)
 
-- **Wunschkader Liga 1** (`VOLLE_KADER_ZIEL`): Aurelien 18, Solmara 18, Brumeval 16, Vesperia 14,5. Liga 2 bleibt bei `KADER_ZIEL_GEBIET`. Kein Deckel, keine Zusage.
+- **Wunschkader Liga 1:** die Zahlen stehen nur in `VOLLE_KADER_ZIEL` (`lib/schatten/schatten-parameter.ts`). Liga 2 bleibt bei `KADER_ZIEL_GEBIET`. Kein Deckel, keine Zusage.
+- **Neue Spieler:** kommen welche dazu, füllen Brumeval und Vesperia von selbst weiter auf (beim Start und in den Fenstern). Probe mit 170 Kopien von Bankspielern (MW 15 bis 30): Brumeval 15,8, Vesperia 14,3 statt 15,7 und 12,9.
 - **Rangfolge** (`VOLLE_KADER_RANG`): erst Aurelien und Solmara, dann Brumeval, dann Vesperia. Innerhalb eines Rangs reihum, je der billigste bezahlbare Spieler.
 - **Freier Markt:** die zusätzlichen Plätze werden nur gefüllt, solange mehr als `VOLLE_KADER_FREI_REST` (70) Spieler frei bleiben. Niemand fällt unter 12 (`kaderSicherung`).
 - **Erstverteilung:** die zusätzlichen Plätze werden vorab mit den billigsten Spielern belegt. Aurelien und Solmara zahlen sie obendrauf aus der Kasse, Brumeval und Vesperia sparen sie beim Rest des Kaders (`VOLLE_KADER_VORAB_ABZUG`).
