@@ -21,7 +21,12 @@ was hinter einer Zahl steckt.
   Auch, dass man so einen kleinen Forecast hat, wie es sein könnte.“ Die Kürzel T, L, G in „Was wäre, wenn“ verstand
   er nicht („Was ist denn TLG da unten?“): jetzt ausgeschrieben. **Für den Bau: keine Ein-Buchstaben-Spaltenköpfe.**
   Seine Frage, ob die Alterskurve auf den Spieler zugeschnitten ist: im Spiel ja (je Spieler gespeichert, heute
-  verdeckt), im Entwurf ein Beispiel. Offen bei Chris: Zukunft der Kurve genau oder nur ungefähr zeigen (Abschnitt 5 D).
+  verdeckt), im Entwurf ein Beispiel.
+- **Alterskurve, entschieden (Chris, 22.12., 22:06):** „Ich würde die Zukunft ungefähr zeigen, basierend vielleicht auf
+  dem Forecast, was man sich so erwartet, ob man quasi eine Info hat, ist das denn wirklich ein Late Bloomer, ist das
+  ein Early Bird, wenn das irgendwie bekannt ist oder man das über die Jahre so ein bisschen rausfindet. Das soll
+  jetzt nicht sein, was direkt bekannt ist, aber über die Jahre. Und wenn man dann ja auch den Spieler trainiert,
+  dann kriegt man das vielleicht ein bisschen mit und dann kann sich die Kurve auch von Zeit zu Zeit sogar ändern.“
 - **Disziplinen:** „Das hat jetzt ein Netz, dann die Eignung. Oh, du siehst auch, wo der Spieler sich im Kader
   befindet. Also man kann sich hier auf jeden Fall in den Stats verlieren. Das finde ich alles mega geil.“
 - **Awards:** „Und auch, dass man sieht, was noch fehlt, um Platz 3 zu erreichen für eine Medaille. Wie cool ist das
@@ -198,8 +203,14 @@ nach Quellen, Bremse und Prognose bleiben leer. Die Rechnung ist durch einen Hin
 
 **D. Vor dem Bau entscheiden (Frage an Chris)**
 
-- **Lerntempo und Altersverlauf sind heute verdeckt** (`PlayerLifecycleRecord`, sichtbar sind nur Alters-Worte). Die
-  Seite zeigt sie beim eigenen Spieler als Zahl. Soll das so sein, oder nur als Wort („lernt schnell“) ohne Faktor?
+- **Lerntempo und Altersverlauf sind heute verdeckt** (`PlayerLifecycleRecord`, sichtbar sind nur Alters-Worte).
+  **Entschieden (Chris, 22.12., Wortlaut in 1a):** Die Vergangenheit steht genau da, die Zukunft nur ungefähr.
+  Ob ein Spieler früh oder spät aufblüht, ist am Anfang nicht bekannt. Das Wissen wächst über die Jahre, vor allem
+  wenn man den Spieler selbst trainiert, und die gezeigte Kurve wird dabei genauer und kann sich ändern.
+  Für den Bau heißt das: ein Wissensstand je Manager und Spieler (wie beim Scouting-Nebel, je Team getrennt), der mit
+  Saisons im eigenen Kader steigt; daraus eine Spanne für die Zukunft („Abbau beginnt etwa mit 29 bis 31“) und erst
+  spät das Wort „Frühblüher“ oder „Spätzünder“. Die Stufen und Zahlen dafür fehlen noch und brauchen einen Vorschlag.
+  Der Entwurf zeigt die Kurve noch genau (Alters-Tafel und Faktor im Kopf).
 - Reiter „Laufbahn“ im Verlauf (Stärke über alle Saisons) braucht die Schnappschüsse aus Liste C.
 
 **E. Gibt es nicht und steht nicht im Entwurf:** Potenzial früherer Saisons, Trainingsplan früherer Saisons.
