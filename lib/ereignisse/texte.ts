@@ -16,6 +16,12 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `Vorstand Vertrauen ${vz(f.punkte)}`, ton: f.punkte >= 0 ? "p" : "m" };
     case "fans":
       return { text: `Fans ${vz(f.prozent)} %${f.grund ? `: ${f.grund}` : ""}`, ton: f.prozent >= 0 ? "p" : "m" };
+    case "beziehung": {
+      const punkte = f.paare[0]?.punkte ?? 0;
+      return { text: `${f.wer} Beziehung ${vz(punkte)}`, ton: punkte > 0 ? "p" : "m" };
+    }
+    case "kapitaen":
+      return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "zusage":
