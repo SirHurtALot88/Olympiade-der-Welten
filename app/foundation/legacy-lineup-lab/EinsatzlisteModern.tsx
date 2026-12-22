@@ -46,6 +46,7 @@ import {
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
+import { einsatzVersprechenFuer, versprechenHover, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
@@ -193,6 +194,16 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
   const f = klasse ? getPlayerClassColor({ className: klasse } as never) : null;
   return f ? FORM_HEX[f] : undefined;
 };
+
+/** Versprochene Einsaetze (22.12.): kleine Marke an Platz und Kaderzeile, Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
+function ZusageMarke({ liste, klasse = "", testid }: { liste: EinsatzVersprechen[] | undefined; klasse?: string; testid: string }) {
+  if (!liste?.length) return null;
+  return (
+    <span className={`elm-zusage${klasse ? ` ${klasse}` : ""}`} data-bc-tip={versprechenHover(liste)} data-testid={testid}>
+      Zusage {liste[0]!.offen}×
+    </span>
+  );
+}
 
 /** Gegner-Rang im Kopf (21.11.): Duell „gegen Team · 3.“, Vierergruppe alle drei Gegner mit ihrem Liga-Rang (Rang 1 = bester). */
 function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
@@ -866,6 +877,8 @@ export default function EinsatzlisteModern(props: Props) {
   const gs = context?.gameState ?? null;
   // Rang des EIGENEN Teams je Disziplin (Kopf): vor der Wertung Kaderstärke, danach Saisonrang; Liga groß, alle klein.
   const eigenTeamId = context?.team.id ?? null;
+  // Offene Einsatz-Versprechen (Brief-Zusage und Kaderrolle) je Spieler des eigenen Teams.
+  const versprochen = useMemo(() => (gs && eigenTeamId ? einsatzVersprechenFuer(gs, eigenTeamId) : new Map<string, EinsatzVersprechen[]>()), [gs, eigenTeamId]);
   const diszIdD1 = disziplin("d1")?.disciplineId ?? null;
   const diszRangD1 = useMemo<DisziRang | null>(() => (gs && eigenTeamId && diszIdD1 ? berechneDisziRang(gs, eigenTeamId, diszIdD1) : null), [gs, eigenTeamId, diszIdD1]);
   const diszIdD2 = disziplin("d2")?.disciplineId ?? null;
@@ -1410,6 +1423,7 @@ export default function EinsatzlisteModern(props: Props) {
           </span>
         ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
+        {karte ? <ZusageMarke liste={versprochen.get(karte.id)} klasse="elm-zusage--slot" testid={`elm-zusage-slot-${slot.key}`} /> : null}
         {heuteVerletzt ? (
           <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Eignung und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
             verletzt · ×50 %
@@ -1546,6 +1560,7 @@ export default function EinsatzlisteModern(props: Props) {
           </PassendText>
           <span>
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
+            <ZusageMarke liste={versprochen.get(z.karte.id)} testid={`elm-zusage-kader-${z.id}`} />
             {z.platz ? (
               <BcMarke farbe={slotFarbe(slots.find((s) => s.key === z.platz)?.slotIndex ?? 0)} titel={`Steht in ${slotName(z.platz)}`}>
                 {slots.find((s) => s.key === z.platz)?.disciplineSide.toUpperCase()} {kuerzelJeSlot.get(z.platz) ?? ""}

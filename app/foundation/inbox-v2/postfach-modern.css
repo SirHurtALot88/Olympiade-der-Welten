@@ -341,3 +341,18 @@
 .ibx .ibx-ev-halb {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.1 * var(--ibx-u)) calc(.5 * var(--ibx-u));font-size:calc(.92 * var(--ibx-u));color:var(--leise);flex:none}
 .ibx .ibx-ev-halb b {color:var(--tinte);font-weight:600}
 .ibx .ibx-ev-halb small {grid-column:1/3;font-size:calc(.8 * var(--ibx-u));line-height:1.25;margin-top:calc(.2 * var(--ibx-u))}
+
+/* Disziplinen einer Einsatz-Zusage im Brief (22.12.). */
+/* Haengt unter der Antwort (kein Teil des Knopfs: ein Tipp auf eine Disziplin darf nicht antworten). */
+.ibx .ibx-zd {display:flex;flex-direction:column;flex:none;gap:calc(.22 * var(--ibx-u));margin:calc(-.38 * var(--ibx-u)) calc(.6 * var(--ibx-u)) calc(.45 * var(--ibx-u));padding:calc(.4 * var(--ibx-u)) calc(.5 * var(--ibx-u));border:1px solid var(--linie-2);border-top:0;border-radius:0 0 calc(.5 * var(--ibx-u)) calc(.5 * var(--ibx-u));min-width:0}
+.ibx .ibx-zd-kopf,.ibx .ibx-zd-legende {font-size:calc(.76 * var(--ibx-u));color:var(--leise)}
+.ibx .ibx-zd-tag {display:grid;grid-template-columns:calc(2.8 * var(--ibx-u)) repeat(2,minmax(0,1fr));gap:calc(.25 * var(--ibx-u));align-items:stretch}
+.ibx .ibx-zd-st {align-self:center;font-size:calc(.76 * var(--ibx-u));font-weight:700;color:var(--leise);white-space:nowrap}
+.ibx .ibx-zd-d {display:flex;align-items:center;gap:calc(.35 * var(--ibx-u));padding:calc(.1 * var(--ibx-u)) calc(.4 * var(--ibx-u));border-radius:calc(.25 * var(--ibx-u));border:1px solid var(--linie);background:var(--flaeche-3);min-width:0}
+.ibx .ibx-zd-d svg {flex:none;font-size:calc(.95 * var(--ibx-u));color:var(--stumm)}
+.ibx .ibx-zd-d>span {display:flex;align-items:baseline;flex-wrap:wrap;column-gap:calc(.4 * var(--ibx-u));min-width:0}
+.ibx .ibx-zd-d strong {font-size:calc(.88 * var(--ibx-u));color:var(--tinte)}
+.ibx .ibx-zd-d em {font-style:normal;font-size:calc(.8 * var(--ibx-u));color:var(--leise);white-space:nowrap}
+.ibx .ibx-zd-d.ibx-drin {border-color:rgba(98,211,148,.55);background:rgba(98,211,148,.12)}
+.ibx .ibx-zd-d.ibx-drin svg,.ibx .ibx-zd-d.ibx-drin em {color:var(--gut)}
+.ibx .ibx-zd-mehr {font-size:calc(.8 * var(--ibx-u));color:var(--gold)}

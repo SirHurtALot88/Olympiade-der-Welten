@@ -4,14 +4,16 @@
  * EREIGNIS-BRIEF im Postfach (22.12., Vorlage public/mockups/ereignis-katalog-21-12.html). Zeigt genau den Eintrag aus dem Ereignisbuch;
  * die Folgen-Schilder kommen aus `wirkungFuer`, also aus derselben Funktion, die bucht.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
-import { istBezahlbar, wirkungFuer } from "@/lib/ereignisse/anwenden";
+import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEbene, EreignisEintrag } from "@/lib/ereignisse/typen";
+
+import ZusageDisziplinen from "./ZusageDisziplinen";
 
 export const EREIGNIS_EBENE_WORT: Record<EreignisEbene, string> = { spieler: "Spieler", team: "Team", liga: "Liga", welt: "Welt" };
 
@@ -157,30 +159,42 @@ export default function EreignisBrief({
               const istGewaehlt = gewaehlt === option.id;
               const wirkung = istGewaehlt ? eintrag.antwort!.wirkung : wirkungFuer(gameState, eintrag, option);
               const bezahlbar = !offen || istBezahlbar(gameState, eintrag.teamId, option);
+              // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (offen: ab heute; gewaehlt: solange die Zusage laeuft).
+              const zusageFolge = wirkung.find((f) => f.art === "zusage");
+              const fenster =
+                zusageFolge?.art !== "zusage"
+                  ? null
+                  : offen
+                    ? { playerId: zusageFolge.spielerId, ...zusageFenster(gameState, zusageFolge.spieltage) }
+                    : istGewaehlt && eintrag.zusage?.status === "offen"
+                      ? { playerId: eintrag.zusage.spielerId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
+                      : null;
               return (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`ibx-wahl${istGewaehlt ? " ibx-ev-gewaehlt" : ""}${!offen && !istGewaehlt ? " ibx-ev-aus" : ""}`}
-                  onClick={() => offen && onAntwort(eintrag.id, option.id)}
-                  disabled={!offen || schreibgeschuetzt || !bezahlbar}
-                  data-testid={`ereignis-option-${option.id}`}
-                >
-                  <b>
-                    {option.label}
-                    {offen && restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt ohne Antwort</span> : null}
-                    {!bezahlbar ? <span className="ibx-mk ibx-krit">Kasse reicht nicht</span> : null}
-                  </b>
-                  <small>{option.detail}</small>
-                  <span className="ibx-fo">
-                    {folgenMarkenVon(wirkung).map((m) => (
-                      <i key={m.text} className={`ibx-${m.ton}`}>
-                        {m.text}
-                      </i>
-                    ))}
-                  </span>
-                  <span className="ibx-ar">{istGewaehlt ? "Gewählt" : offen ? "Wählen ›" : ""}</span>
-                </button>
+                <Fragment key={option.id}>
+                  <button
+                    type="button"
+                    className={`ibx-wahl${istGewaehlt ? " ibx-ev-gewaehlt" : ""}${!offen && !istGewaehlt ? " ibx-ev-aus" : ""}`}
+                    onClick={() => offen && onAntwort(eintrag.id, option.id)}
+                    disabled={!offen || schreibgeschuetzt || !bezahlbar}
+                    data-testid={`ereignis-option-${option.id}`}
+                  >
+                    <b>
+                      {option.label}
+                      {offen && restFrist != null && option.id === eintrag.standardOptionId ? <span className="ibx-mk">Gilt ohne Antwort</span> : null}
+                      {!bezahlbar ? <span className="ibx-mk ibx-krit">Kasse reicht nicht</span> : null}
+                    </b>
+                    <small>{option.detail}</small>
+                    <span className="ibx-fo">
+                      {folgenMarkenVon(wirkung).map((m) => (
+                        <i key={m.text} className={`ibx-${m.ton}`}>
+                          {m.text}
+                        </i>
+                      ))}
+                    </span>
+                    <span className="ibx-ar">{istGewaehlt ? "Gewählt" : offen ? "Wählen ›" : ""}</span>
+                  </button>
+                  {fenster ? <ZusageDisziplinen gameState={gameState} teamId={eintrag.teamId} {...fenster} /> : null}
+                </Fragment>
               );
             })}
           </>

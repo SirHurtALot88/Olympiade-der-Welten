@@ -1753,3 +1753,31 @@ button.elm-pr:hover {
 .elm .elm-wmband b { font: 700 1em/1 var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-gut, #7ad19b); }
 .elm .elm-wmband.is-solo b { color: var(--bc-akzent, #8ab4ff); }
 .elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl); font-style: normal; opacity: 0.7; }
+
+/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke in der Kaderzeile und unten links am Platz. */
+.elm .elm-zusage {
+  flex: none;
+  padding: 0 5px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+  border: 1px solid var(--bc-gold, #f0c35a);
+  background: #2a2112;
+  color: var(--bc-gold, #f0c35a);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: help;
+}
+.elm .elm-zusage--slot {
+  position: absolute;
+  left: 8px;
+  bottom: -9px;
+  z-index: 2;
+}
+/* Der Hover der Marke darf nicht am Rand der Namenszeile abgeschnitten werden. */
+.elm .elm-kz__nm > span:has(.elm-zusage) {
+  overflow: visible;
+}

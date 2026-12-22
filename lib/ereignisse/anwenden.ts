@@ -34,6 +34,12 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
   });
 }
 
+/** Welche Spieltage (1-basiert, inklusive) zaehlt eine Zusage, die heute gegeben wird? EINE Frage fuer Buchung und Brief. */
+export function zusageFenster(gameState: GameState, spieltage: number, abSpieltag = aktuellerSpieltag(gameState)): { abSpieltag: number; bisSpieltag: number } {
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  return { abSpieltag, bisSpieltag: Math.min(laenge, abSpieltag + spieltage - 1) };
+}
+
 export function kostenVon(folgen: EreignisFolge[]): number {
   return folgen.reduce((s, f) => s + (f.art === "kasse" ? f.betrag : 0), 0);
 }
@@ -125,7 +131,6 @@ export function beantworteEreignis(
   const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
-  const laenge = gameState.season.matchdayIds?.length || 20;
   const beantwortet: EreignisEintrag = {
     ...eintrag,
     antwort: { optionId: option.id, von: input.von, spieltag, wirkung, ...(option.geste ? { geste: option.geste } : {}) },
@@ -137,8 +142,7 @@ export function beantworteEreignis(
             spieltage: zusageFolge.spieltage,
             gehalten: zusageFolge.gehalten,
             gebrochen: zusageFolge.gebrochen,
-            abSpieltag: spieltag,
-            bisSpieltag: Math.min(laenge, spieltag + zusageFolge.spieltage - 1),
+            ...zusageFenster(gameState, zusageFolge.spieltage, spieltag),
             status: "offen" as const,
             stand: 0,
           },
