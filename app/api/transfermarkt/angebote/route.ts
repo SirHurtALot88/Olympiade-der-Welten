@@ -111,10 +111,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
     }
 
-    if (aktion === "vorvertrag_lesen") {
-      return NextResponse.json({ success: true, ansicht: { wunsch: vorvertragWunsch(gameState, saveId, teamId, body.playerId?.trim() ?? "") } });
-    }
-
     if (aktion === "spieler_lesen") {
       const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
       return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
@@ -140,6 +136,11 @@ export async function POST(request: Request) {
     });
     if (!writeAuth.allowed) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
+    }
+
+    // Erst nach der Besitzpruefung: die Vorschau (Gehalt, Handgeld) gehoert dem Team, das fragt.
+    if (aktion === "vorvertrag_lesen") {
+      return NextResponse.json({ success: true, ansicht: { wunsch: vorvertragWunsch(gameState, saveId, teamId, body.playerId?.trim() ?? "") } });
     }
 
     const angebotId = body.angebotId?.trim() ?? "";

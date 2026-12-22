@@ -8,6 +8,7 @@ Und dann kann der Spieler sich entscheiden, wenn er noch ein Angebot von seinem 
 ## Ablauf
 
 - **Wer:** Spieler im Kader mit Restlaufzeit 1, nicht in der letzten Karrieresaison, noch ohne Zusage.
+- **Keine Ablöse mehr:** auf Spieler im letzten Vertragsjahr gibt es kein Angebot an den Klub (`angebot-vorgang.ts`), auch vor der Saisonmitte nicht.
 - **Wann:** ab gebuchter Saisonmitte (bei 20 Spieltagen ab Spieltag 11) bis zum letzten gebuchten Spieltag.
 - **Angebot:** Gehalt und Laufzeit direkt an den Spieler, keine Ablöse, der alte Klub wird nicht gefragt. Angeboten werden kann nur, was er annehmen würde (Verdikt der
   bestehenden Verhandlung). Handgeld nach der Handgeld-Regel für Vertragslose, gebucht beim Wechsel. Gehaltssperre des Vorstands auf die

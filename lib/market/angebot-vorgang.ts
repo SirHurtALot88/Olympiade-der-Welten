@@ -15,6 +15,7 @@
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
 import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
@@ -194,6 +195,11 @@ export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
   | { ok: false; grund: AngebotAnlegenGrund };
 
+/** VORVERTRAG (22.12.): im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag. */
+function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; contractLength?: number | null }): boolean {
+  return (roster.contractLength === 1 && vorvertragAktivFuer(gameState)) || vorvertragZugesagt(gameState, roster.playerId) != null;
+}
+
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
@@ -212,9 +218,7 @@ export function legeAngebotAn(
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   const restSaisons = roster.contractLength ?? 0;
-  if (!(restSaisons > 0)) return { ok: false, grund: "vertrag_endet" };
-  // VORVERTRAG (22.12.): wer woanders zugesagt hat, wird nicht mehr verkauft.
-  if (vorvertragZugesagt(gameState, input.playerId)) return { ok: false, grund: "vertrag_endet" };
+  if (!(restSaisons > 0) || nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   if (getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
   // VERHANDLUNG-GEDULD: ein Team, das die Verhandlung abgebrochen hat, spricht eine Weile nicht mit diesem Kaeufer.
   const verhandelt = verhandlungGeduldAktiv(gameState);
@@ -571,6 +575,7 @@ export function verhandlungsWunschFuer(
   const roster = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
   if (!roster) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
   const preis = preisFuerKaeufer(gameState, kaeuferTeamId, roster.teamId, playerId, saveId);

@@ -35,6 +35,7 @@ import {
   vorvertragZugesagt,
 } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
+import { legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
@@ -255,5 +256,16 @@ describe("vorvertrag: Wechsel im Vertrags-Tick", () => {
     expect(nach.schattenWelt?.teams[0]?.kasse).toBe(50);
     expect(nach.schattenWelt?.teams[0]?.spieler.map((v) => v.p)).toEqual(["p2"]);
     expect(nach.seasonState.vorvertraege?.[0]?.status).toBe("vollzogen");
+  });
+});
+
+describe("Vorvertrag: keine Abloese im letzten Vertragsjahr", () => {
+  it("ein Angebot an den Klub wird abgelehnt, bei laengerem Vertrag nicht aus diesem Grund", () => {
+    const basis = zustand(11);
+    const stand = { ...basis, seasonState: { ...basis.seasonState, angebotVorgang: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] } } } as GameState;
+    const angebot = (s: GameState) => legeAngebotAn(s, { kaeuferTeamId: "B", playerId: "p1", betrag: 20 });
+    expect(angebot(stand)).toEqual({ ok: false, grund: "vertrag_endet" });
+    const laenger = { ...stand, rosters: stand.rosters.map((r) => (r.playerId === "p1" ? { ...r, contractLength: 3 } : r)) };
+    expect(angebot(laenger)).not.toEqual({ ok: false, grund: "vertrag_endet" });
   });
 });
