@@ -171,6 +171,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     isSeasonEnded = false,
     aufstiegPlayoff = false,
     playoffDuelle = null,
+    playoffSerie = null,
+    playoffArena = null,
     playoffDisziplinNamen,
     standingsRows: standingsRowsRoh,
     rivalTeamIds,
@@ -538,7 +540,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const bilanzZelle = (z: Zeile) => {
     const b = teamBilanzByTeamId?.get(z.teamId);
-    return b ? <span data-bc-tip={beschreibeBilanz(b)} className="bc-t">{formatiereBilanz(b)}</span> : <span className="bc-null">–</span>;
+    return b ? <span data-bc-tip={beschreibeBilanz(b)} className="bc-t ssm-bilanz">{formatiereBilanz(b)}</span> : <span className="bc-null">–</span>;
   };
 
   const geld = (wert: number | null | undefined, vorzeichen = false) => (
@@ -576,7 +578,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "rang", kopf: "#", breite: phone ? "46px" : schmal(28, 46), ...sk("rank", "asc"), render: rangZelle },
       ...(phone ? [] : [{ key: "bew", kopf: <span data-bc-tip="Platzveränderung seit dem letzten Spieltag">±</span>, breite: schmal(28, 40), ...sk("bew"), render: bewegungZelle } as BcTableColumn<Zeile>]),
       { key: "team", kopf: "Team", breite: teamBreite, ...sk("team", "asc"), render: teamZelle },
-      { key: "sun", kopf: <span data-testid="ssm-bilanz-kopf">{BILANZ_KOPF}</span>, breite: phone ? "72px" : schmal(58, 84), rechts: true, ...sk("sun"), render: bilanzZelle },
+      { key: "sun", kopf: <span data-testid="ssm-bilanz-kopf">{BILANZ_KOPF}</span>, breite: phone ? "72px" : schmal(72, 90), rechts: true, ...sk("sun"), render: bilanzZelle },
       ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: <span data-bc-tip="Verhältnis: wie deutlich die Duelle der Saison gewonnen oder verloren wurden (nur bei Disziplinen, die nach Verhältnis werten)">Verh.</span>, breite: schmal(40, 52), rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
       ...(hatSeitenstand && !phone
         ? [{
@@ -1211,19 +1213,23 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // Gespielte Duelle, sonst (laufende Saison mit Playoff-Regel) die Paarungen nach heutigem Stand.
   const playoffPaarungen = playoffDuelle && playoffDuelle.length > 0
     ? playoffPaarungenAusErgebnis(playoffDuelle)
+    : playoffSerie && playoffSerie.length > 0
+    ? playoffSerie.map((d) => ({ nr: d.nr, liga1TeamId: d.liga1TeamId, liga1Rang: d.liga1Rang, liga2TeamId: d.liga2TeamId, liga2Rang: d.liga2Rang, ergebnis: null }))
     : aufstiegPlayoff && !isArchived && !isSeasonEnded && hatLiga && hatWertung
       ? playoffPaarungenNachTabelle(standingsRows, ligaGroesse)
       : [];
   const playoffBlock = !fremd && playoffPaarungen.length > 0 ? (
     <SaisonstandPlayoff
       paarungen={playoffPaarungen}
+      serie={playoffSerie}
+      arena={playoffArena}
       teamVon={(id) => teamKurz(id) ?? null}
       disziplinName={(id) => playoffDisziplinNamen?.[id] ?? kurzVonKatalogId.get(id) ?? id}
       eigeneTeamId={eigene?.teamId ?? null}
       onTeam={waehleTeam}
     />
   ) : null;
-  const playoffOben = Boolean(playoffDuelle && playoffDuelle.length > 0);
+  const playoffOben = Boolean(playoffDuelle?.length || playoffSerie?.length);
 
   const kontext = (
     <aside className="ssm-kontext" aria-label="Teamkarte und Showdown" {...tastenBereich()}>

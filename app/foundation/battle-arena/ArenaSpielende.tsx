@@ -153,6 +153,8 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
 // ============================================================ Ansicht ============================================================
 
 export type ArenaSpielendeProps = {
+  /** Playoff: eigene Worte in der rechten Spalte statt „Testspiel“. */
+  eigenerAnlass?: { klein: string; titel: string; text: string } | null;
   tafeln: boolean;
   onTafeln: (an: boolean) => void;
   ownTeamId: string | null;
@@ -761,7 +763,7 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
       <div className="pk">
         <h2>Dieses Spiel</h2>
         <span className="sp" />
-        <small>Testspiel · zählt nicht für die Saison</small>
+        <small>{p.eigenerAnlass?.klein ?? "Testspiel · zählt nicht für die Saison"}</small>
       </div>
       <div className="bil">
         <div>
@@ -803,9 +805,9 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
       </div>
       <div className="nae">
         <span className="nae-icon"><Ico n="tab" /></span>
-        <small>Testspiel</small>
-        <b>Ohne Spieltag</b>
-        <span>Punkte und Tabelle gibt es nur im Spiel mit Spieltag.</span>
+        <small>{p.eigenerAnlass ? "Playoff" : "Testspiel"}</small>
+        <b>{p.eigenerAnlass?.titel ?? "Ohne Spieltag"}</b>
+        <span>{p.eigenerAnlass?.text ?? "Punkte und Tabelle gibt es nur im Spiel mit Spieltag."}</span>
       </div>
     </section>
   );

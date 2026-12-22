@@ -1,6 +1,7 @@
 "use client";
 
-import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
+import type { LeagueMovementPlayoffRecord, PlayoffArenaDuell } from "@/lib/data/olyDataTypes";
+import type { PlayoffArenaZugang } from "@/app/foundation/season-v2/SaisonstandPlayoff";
 import type { CSSProperties } from "react";
 
 import SeasonStandingsNewLook from "@/app/foundation/season-v2/SeasonStandingsNewLook";
@@ -290,6 +291,10 @@ export type SeasonStandingsV2ClientProps = {
   aufstiegPlayoff?: boolean;
   /** Die gespielten Playoff-Duelle der gezeigten Saison (`playoffErgebnisFuer`); `null`/fehlt = noch keine. */
   playoffDuelle?: LeagueMovementPlayoffRecord[] | null;
+  /** Die Playoff-Duelle der laufenden Saison mit ihren Arena-Spielen. */
+  playoffSerie?: PlayoffArenaDuell[] | null;
+  /** Zugang zum Rechnen und Zeigen der Playoff-Spiele. */
+  playoffArena?: PlayoffArenaZugang | null;
   /** Volle Disziplinnamen zu den Duellen (Katalog-ID zu Name). */
   playoffDisziplinNamen?: Record<string, string>;
   seasonOptions: SeasonV2Option[];
