@@ -42,6 +42,7 @@ import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/li
 import { formToStufeStetig } from "@/lib/morale/form-moral-modifikator";
 import { resolveOpenSalaryYearsForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
@@ -314,6 +315,8 @@ export function angebotsGehaltFuer(input: {
   faktor?: (laufzeit: number) => number;
   /** Laufzeit-Forderung (28.11., `laufzeitFensterFuer`): Aufschlag fuer die Abweichung von seinem Fenster; `null` ohne Stempel. */
   laufzeitFenster?: LaufzeitFenster | null;
+  /** `klein` = Stempel `laufzeitPlan` (`laufzeitNachlassFuer`). */
+  laufzeitNachlass?: "klein" | null;
 }): (laufzeit: number, form: ContractShape) => number {
   return (laufzeit, form) => {
     // Wunschpreis fuer Laufzeit UND Form, wie die Verhandlung ihn bucht (`buildPlayerContractPreference`).
@@ -324,6 +327,7 @@ export function angebotsGehaltFuer(input: {
       contractLength: laufzeit,
       teamFit: input.teamFit ?? null,
       salaryPreferenceAdjustmentPct: aufschlag,
+      laufzeitNachlass: input.laufzeitNachlass ?? null,
     });
     return Math.max(0, input.basisGehalt) * f * (input.faktor ? input.faktor(laufzeit) : 1) * laufzeitForderungsFaktor(input.laufzeitFenster, laufzeit);
   };
@@ -366,6 +370,7 @@ export function laufenderVertragswert(input: {
       basisGehalt: basis,
       profil,
       laufzeitFenster,
+      laufzeitNachlass: laufzeitNachlassFuer(input.gameState),
     }),
     handel: kontext.charakter.handel,
     laufzeiten: annehmbar.length > 0 ? annehmbar : erlaubt,
