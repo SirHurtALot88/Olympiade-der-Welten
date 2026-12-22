@@ -590,6 +590,10 @@
 /* Sichtprüfung 29.11.: die Eignungszeile brach bei 11u Breite um („PP“ allein in der zweiten Zeile). */
 .tmk .dlg .buehne-f .txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tmk .dlg .buehne-f .txt h3{display:none}
+/* Klasse und Rasse stehen oben auf der Kulisse: dunkler Grund, sonst auf heller Wand schlecht lesbar (22.12.). */
+.tmk .dlg .buehne-f .txt em{align-self:flex-start;background:rgba(6,8,12,.82);padding:calc(.18 * var(--u)) calc(.45 * var(--u));border-radius:calc(.3 * var(--u))}
+/* „sein Wunsch“ klebte am Wort darueber: Reihen mit Marke bekommen etwas Luft und Hoehe (22.12.). */
+.tmk .dlg .seg:has(.wunsch) :is(a,button){height:calc(3.6 * var(--u));row-gap:calc(.36 * var(--u))}
 .tmk .vk-bildkopf{display:flex;align-items:flex-end;gap:calc(.9 * var(--u));padding:calc(.6 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid var(--linie);flex:none}
 .tmk .vk-bildkopf span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vk-bildkopf em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
