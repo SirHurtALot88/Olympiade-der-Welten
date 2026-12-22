@@ -150,6 +150,7 @@ import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
 import { lohnGebietFuer } from "@/lib/resolve/lohn-gebiet";
 import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { abgangsRegelnFuer } from "@/lib/resolve/abgangs-regeln";
+import { vertragAufloesenFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { aufloesungOhneMarktwertFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { ereignisseFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
@@ -361,6 +362,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gebaeudeArten", "gebaeudeArten", gebaeudeArtenFuer(gs, md)),
     z("lohnGebiet", "lohnGebiet", lohnGebietFuer(gs, md)),
     z("abgabeAufloesung", "abgabeAufloesung", abgabeAufloesungFuer(gs, md)),
+    z("vertragAufloesen", "vertragAufloesen", vertragAufloesenFuer(gs, md)),
     z("aufloesungOhneMarktwert", "aufloesungOhneMarktwert", aufloesungOhneMarktwertFuer(gs, md)),
     z("abgangsRegeln", "abgangsRegeln", abgangsRegelnFuer(gs, md)),
     z("vertragsendeOhneGeld", "vertragsendeOhneGeld", vertragsendeOhneGeldFuer(gs, md)),

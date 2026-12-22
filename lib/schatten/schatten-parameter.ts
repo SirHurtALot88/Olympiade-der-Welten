@@ -116,6 +116,11 @@ export type GeldKreislaufModus = "alt" | "neu";
  * Spieler; W1 nimmt die Mitte, die Verhandlung je Spieler kommt mit W3. Das Geld verlaesst die Welt (Senke, kein Gegenueber).
  */
 export const ABFINDUNG_FAKTOR = 0.5;
+/**
+ * Stempel `vertragAufloesen` (Chris 22.12.: "der standard wäre 80%"): Abfindung = dieser Anteil des GESAMTEN Restgehalts, bei uns und im Ausland; der Spieler ist dafuer sofort frei.
+ * Die EINE Zahl; `ABFINDUNG_FAKTOR` gilt nur noch fuer Spielstaende ohne den Stempel.
+ */
+export const ABFINDUNG_ANTEIL_AUFLOESUNG = 0.8;
 /** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
 export const GEHALT_ANTEIL_START = 0.88;
 /** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */

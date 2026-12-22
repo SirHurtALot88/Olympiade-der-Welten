@@ -33,6 +33,8 @@ export type KontoauszugArt =
   | "transfer_verkauf"
   /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
   | "abloese_rate"
+  /** Rate eines aufgeloesten Vertrags (Stempel `vertragAufloesen`), je Spieltag. */
+  | "abfindung_rate_spieltag"
   /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
   | "weiterverkauf_anteil"
   | "einsatz_bonus"
@@ -254,6 +256,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     // KREDITRATEN JE SPIELTAG (22.11.): Zins und Tilgung des Kreditnehmers, Rueckfluss beim Geber eines Team-Kredits.
     add(b.teamId, { ...basis, art: "kredit_zins_spieltag", text: `Kreditzins Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditZins ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_tilgung_spieltag", text: `Kredittilgung Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditTilgung ?? 0 });
+    add(b.teamId, { ...basis, art: "abfindung_rate_spieltag", text: `Rate für aufgelöste Verträge Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.abfindungRate ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
   }
 

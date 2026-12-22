@@ -2387,6 +2387,8 @@ export type SpieltagFinanzBuchung = {
    */
   kreditZins?: number;
   kreditTilgung?: number;
+  /** Rate einer Vertragsaufloesung (<= 0, Stempel `vertragAufloesen`). */
+  abfindungRate?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
   /**
@@ -3597,6 +3599,19 @@ export type KlauselVertrag = {
   /** Gebucht (erledigt): Betrag, Zeitpunkt; bei `einsatz_praemie` je Abgleich die ausgezahlte Summe in `gezahlt`. */
   gebucht?: Array<{ seasonId: string; matchdayId: string; createdAt: string; betrag: number; grund?: string | null }>;
   erledigt?: boolean;
+};
+
+/** Raten einer Vertragsaufloesung (`seasonState.abfindungsRaten`, Stempel `vertragAufloesen`). `jahre[0]` ist der Rest der Spielzeit, die als naechste gebucht wird. */
+export type AbfindungsPlan = {
+  id: string;
+  teamId: string;
+  playerId: string;
+  playerName: string;
+  seasonId: string;
+  matchdayId: string | null;
+  gesamt: number;
+  jahre: number[];
+  createdAt: string;
 };
 
 /** Ratenplan einer Ablöse (`seasonState.abloeseRatenPlaene`, Stempel `abloeseRaten`). `gesamt` = `sofort` + Summe der Raten. */
@@ -5322,6 +5337,7 @@ export type SeasonState = {
   /** VERHANDLUNG_INTERESSEN (21.12., lib/resolve/verhandlung-interessen.ts): Wechselliste der laufenden Saison. */
   verhandlungInteressen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABGABE_AUFLOESUNG (21.12., lib/resolve/abgabe-aufloesung.ts): Wechselliste der laufenden Saison. */
+  vertragAufloesen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   abgabeAufloesung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAUF_HALTBAR (21.12., lib/resolve/kauf-haltbar.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   kaufHaltbar?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
@@ -5364,6 +5380,8 @@ export type SeasonState = {
   abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
   abloeseRatenPlaene?: AbloeseRatenPlan[];
+  /** Offene Raten aufgeloester Vertraege (lib/finance/abfindungs-raten.ts). */
+  abfindungsRaten?: AbfindungsPlan[];
   /** VERHANDLUNG-KLAUSELN (S7/S8): laufende Klausel-Vertraege (Weiterverkaufsanteil, Einsatz-Bonus, Einsatzpraemie); Stempel `verhandlungKlauseln`. */
   klauselVertraege?: KlauselVertrag[];
   /** VERHANDLUNG-GEDULD (21.12., lib/resolve/verhandlung-geduld.ts): Wechselliste der laufenden Saison. */

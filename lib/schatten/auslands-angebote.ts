@@ -23,6 +23,7 @@
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -551,6 +552,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
       mwVon,
       konto: { gegenpartei: `uns:${angebot.teamId}`, gruppe: `angebot:${angebot.id}` },
       geldKreislauf: geldKreislaufFuer(g),
+      abfindungAnteil: abfindungAnteilFuer(g),
       saison: parseSeasonNumber(g.season.id),
       ersetzenWeiter: weltKopie
         ? (verkaeufer, vertrag) =>
@@ -656,6 +658,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         kennung: `${saison}:mitte`,
         seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
         geldKreislauf: geldKreislaufFuer(zustand),
+        abfindungAnteil: abfindungAnteilFuer(zustand),
         bremse: schattenBremseFuer(zustand),
         buchung: auslandBuchungFuer(zustand),
         mehrWechsel: mehrWechselAktivFuer(zustand),
@@ -673,6 +676,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         kennung: `${saison}:mitte`,
         seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
         geldKreislauf: geldKreislaufFuer(zustand),
+        abfindungAnteil: abfindungAnteilFuer(zustand),
         bremse: schattenBremseFuer(zustand),
         selbstAngebot: selbstAngebotAuslandFuer(zustand),
         buchung: auslandBuchungFuer(zustand),

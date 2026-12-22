@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { erzeugeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { abloeseKern } from "@/lib/market/abloese-modell";
-import { ABFINDUNG_FAKTOR } from "@/lib/schatten/schatten-parameter";
+import { ABFINDUNG_ANTEIL_AUFLOESUNG } from "@/lib/schatten/schatten-parameter";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { verkaufsfaktorFuerRang } from "@/lib/market/verkaufsfaktor-kern";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
@@ -85,7 +85,7 @@ export type Parameter = {
   apronProtokoll: boolean;
   /** Anteil des Marktwerts, den ein Klub bekommt, wenn er einen Spieler MIT laufendem Vertrag an den freien Pool abgibt (Rückfederung über der Top-6-Kappe, Notverkauf im Minus, Ersetzen beim Kauf). Rückweg `OLY_GELD_KREISLAUF=alt`: 0,36 (Geld aus dem Nichts). Standard 0 = Abfindung (W1). */
   poolErloes: number;
-  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_FAKTOR` des Spiels. */
+  /** Neu (Standard, `poolErloes` = 0): Abfindung = Faktor × Jahresgehalt × Restjahre (mindestens ein halbes Jahr), wer einen Spieler mit laufendem Vertrag an den Pool abgibt; an niemanden gezahlt (Senke). Der Faktor ist `ABFINDUNG_ANTEIL_AUFLOESUNG` (neue Spiele, Stempel `vertragAufloesen`). */
   poolAbfindung: number;
   /** Vertragsende unserer Teams: `vk` = Verkaufswert (MW × Verkaufsfaktor) wird gutgeschrieben (Regel 07.12.), `null` = ablösefrei, 0 (Chris 20.12.). */
   vertragsendeErloes: "null" | "vk";
@@ -241,7 +241,7 @@ export const STANDARD: Parameter = {
   poolErloes: 0,
   poolAbloese: 0,
   schattenBremse: "neu",
-  poolAbfindung: ABFINDUNG_FAKTOR,
+  poolAbfindung: ABFINDUNG_ANTEIL_AUFLOESUNG,
   vertragsendeErloes: "null",
   alter: true,
   einsatz: true,

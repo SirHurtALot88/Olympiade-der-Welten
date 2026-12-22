@@ -817,6 +817,51 @@ describe("transfermarkt local service", () => {
     expect(gebucht.netProceeds).toBe(neu.netProceeds);
   });
 
+  it("VERTRAG_AUFLOESEN: Aufloesen geht auch ausserhalb der Fenster und mit leerer Kasse, der Rest laeuft in Raten", async () => {
+    const { executeLocalTransfermarktSell, invalidateLocalTransfermarktCachesForSave, previewLocalTransfermarktSell } = await import("@/lib/market/transfermarkt-local-service");
+    const { stempleVertragAufloesenNeuesSpiel } = await import("@/lib/resolve/vertrag-aufloesen");
+    const params = { saveId: "save-singleplayer-dev", seasonId: "season-1", teamId: "A-A", activePlayerId: "r1", aufloesen: true };
+    // laufende Saison, kein Fenster, leere Kasse; ohne den Stempel geht der Knopf nicht
+    const basis = persistenceState.save!.gameState;
+    persistenceState.save = {
+      ...persistenceState.save!,
+      gameState: {
+        ...basis,
+        gamePhase: "season_active",
+        teams: basis.teams.map((team) => ({ ...team, cash: 0 })),
+        seasonState: { ...basis.seasonState, finanzenJeSpieltag: { seasonId: "season-1", version: "v1" } },
+      } as GameState,
+    };
+    expect(previewLocalTransfermarktSell(params).blockingReasons).toContain("aufloesung_nicht_moeglich");
+
+    persistenceState.save = { ...persistenceState.save!, gameState: stempleVertragAufloesenNeuesSpiel(persistenceState.save!.gameState as never) as never };
+    invalidateLocalTransfermarktCachesForSave("save-singleplayer-dev");
+    const vorschau = previewLocalTransfermarktSell(params);
+    expect(vorschau.blockingReasons).toEqual([]);
+    expect(vorschau.aufloesung?.anteil).toBe(0.8);
+    expect(vorschau.aufloesung?.abfindung).toBeGreaterThan(0);
+    expect(vorschau.aufloesung?.raten).toBeTruthy();
+    // der Dialog zeigt den Pflichtkader des Spielstands (dieselbe Regel-Funktion wie ueberall), nie eine feste Zahl
+    const { pflichtKaderFuer } = await import("@/lib/finance/vorstand-budgetfreigabe");
+    expect(vorschau.vertragAufloesung?.kaderMin).toBe(pflichtKaderFuer(persistenceState.save!.gameState as never));
+    expect(vorschau.cashAfter).toBe(0);
+    // der Knopf haengt nur am eigenen Stempel: auch die normale Verkaufsvorschau (Verkaufsweg alt) traegt seine Kosten
+    const normal = previewLocalTransfermarktSell({ ...params, aufloesen: undefined });
+    expect(normal.aufloesung ?? null).toBeNull();
+    expect(normal.vertragAufloesung).toEqual(vorschau.vertragAufloesung);
+
+    const gebucht = executeLocalTransfermarktSell(params);
+    expect(gebucht.activePlayerRemoved).toBe(true);
+    const nach = persistenceState.save!.gameState;
+    expect(nach.teams[0]!.cash).toBe(0);
+    expect(nach.seasonState.abfindungsRaten?.[0]?.gesamt).toBe(vorschau.aufloesung?.abfindung);
+    expect(nach.transferHistory[0]).toMatchObject({ aufloesung: true, buyoutCost: vorschau.aufloesung?.abfindung });
+    // wer aufgeloest wird, ist fuer diese Saison gesperrt (sonst koennte man ihn sofort billiger zurueckholen)
+    const { isPlayerTransferBuyBlocked } = await import("@/lib/market/transfer-sold-cooldown");
+    expect(nach.transferHistory[0]).toMatchObject({ transferType: "sell", fromTeamId: "A-A", seasonId: nach.season.id });
+    expect(isPlayerTransferBuyBlocked({ gameState: nach, playerId: nach.transferHistory[0]!.playerId })).toBe(true);
+  });
+
   it("blocks local sells during an active unresolved season", async () => {
     persistenceState.save = {
       saveId: "save-singleplayer-dev",

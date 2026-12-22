@@ -1476,7 +1476,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const buyoutByPlayerId = new Map<string, number>();
   const held = input.roster.map((player) => {
     const rosterEntry = rosterEntryByPlayerId.get(player.id) ?? null;
-    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt) und bringt nichts. Das steht als Restgehalt in der
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt, mit Stempel `vertragAufloesen` 80 % von Restsaison und Folgejahren) und bringt nichts. Das steht als Restgehalt in der
     // Abwaegung (Preis 0 aus `schaetzeVerkaufsAngebot`); die alte Nutzen-Runde sieht den Marktwert plus Abfindung als Abzug, ihr Netto liegt dann bei 0.
     const aufloesung = rosterEntry ? marktAbgabeFuer(input.gameState, rosterEntry) : null;
     const openBuyoutCost = aufloesung

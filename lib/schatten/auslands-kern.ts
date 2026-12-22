@@ -187,6 +187,8 @@ export function bucheKauf(input: {
   /** Stempel `geldKreislauf` (Scheibe W1): "neu" = der ersetzte Spieler bringt kein Geld vom Pool, der Klub zahlt Abfindung. Dazu gehoert `saison`. */
   geldKreislauf?: GeldKreislaufModus;
   saison?: number;
+  /** Stempel `vertragAufloesen`: Anteil des Restgehalts fuer den Ersetzten (`abfindungAnteilFuer`). */
+  abfindungAnteil?: number;
   /** Stempel `auslandBuchung`: versucht, den Ersetzten an einen anderen Klub zu verkaufen; `true` = verkauft (keine Pool-Abgabe, keine Abfindung). */
   ersetzenWeiter?: (verkaeufer: SchattenTeam, vertrag: SchattenVertrag) => boolean;
   /** Stempel `auslandMarkt`: dem Spieler zugesagtes Gehalt; es bleibt bis Vertragsende stehen. */
@@ -215,6 +217,7 @@ export function bucheKauf(input: {
       input.mwVon(input.ersetzt) ?? 0,
       team.spieler.find((v) => v.p === input.ersetzt),
       input.saison ?? 0,
+      input.abfindungAnteil,
     );
     bucheKonto(team.id, abgabe.art, abgabe.betrag);
     kasse += abgabe.betrag;
@@ -268,6 +271,7 @@ export function schattenHandelsrunde(input: {
   seed: string;
   /** Stempel `geldKreislauf` (Scheibe W1); ohne Angabe die alte Rechnung. */
   geldKreislauf?: GeldKreislaufModus;
+  abfindungAnteil?: number;
   /** Stempel `schattenBremse` (ohne Angabe: alte Rechnung mit Kappe). */
   bremse?: SchattenBremseModus;
   /** Stempel `auslandBuchung`: "neu" = Plan-Einnahmen aus dem Sponsor-Topf, ein Ersetzter wird verkauft statt in den Pool geworfen. */
@@ -353,6 +357,7 @@ export function schattenHandelsrunde(input: {
         mwVon: input.mwVon,
         konto: { gegenpartei: b.verkaeufer.id, gruppe: `${input.kennung}:${spielerId}` },
         geldKreislauf: input.geldKreislauf,
+        abfindungAnteil: input.abfindungAnteil,
         saison: input.saison,
         ersetzenWeiter:
           input.buchung === "neu"

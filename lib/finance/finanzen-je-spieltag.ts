@@ -47,6 +47,8 @@ export type SpieltagTeilsummen = {
   kreditEingang: number;
   /** TV-Korrektur des letzten Spieltags (Stempel `tvGeldSpieltag`), darf negativ sein; NICHT in `sponsorBasis`. */
   tvKorrektur: number;
+  /** Raten einer Vertragsaufloesung (<= 0, Stempel `vertragAufloesen`). */
+  abfindungRate: number;
   cashDelta: number;
   /** Anzahl gebuchter Spieltage dieses Teams in der Saison. */
   anzahl: number;
@@ -117,7 +119,7 @@ export function summeSpieltagBuchungen(
   teamId: string,
   seasonId?: string,
 ): SpieltagTeilsummen {
-  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, cashDelta: 0, anzahl: 0 };
+  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, cashDelta: 0, anzahl: 0 };
   for (const b of spieltagBuchungenDerSaison(gameState, teamId, seasonId)) {
     out.gehalt += b.gehalt;
     out.sponsorBasis += b.sponsorBasis;
@@ -131,6 +133,7 @@ export function summeSpieltagBuchungen(
     out.kreditTilgung += b.kreditTilgung ?? 0;
     out.kreditEingang += b.kreditEingang ?? 0;
     out.tvKorrektur += b.tvKorrektur ?? 0;
+    out.abfindungRate += b.abfindungRate ?? 0;
     out.cashDelta += b.cashDelta;
     out.anzahl += 1;
   }
@@ -147,6 +150,7 @@ export function summeSpieltagBuchungen(
     kreditTilgung: runde1(out.kreditTilgung),
     kreditEingang: runde1(out.kreditEingang),
     tvKorrektur: runde1(out.tvKorrektur),
+    abfindungRate: runde1(out.abfindungRate),
     cashDelta: runde1(out.cashDelta),
     anzahl: out.anzahl,
   };

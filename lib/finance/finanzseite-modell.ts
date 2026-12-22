@@ -23,6 +23,7 @@ import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finan
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { boniZahlungBisSaisonende, offeneBoniFuer, type OffenerBonus } from "@/lib/finance/einsatz-boni-offen";
+import { abfindungsRatenDerSaison } from "@/lib/finance/abfindungs-raten";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
@@ -200,6 +201,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
+  // ABFINDUNGSRATEN (22.12.): nicht in der GuV, aber gebucht bzw. offen in der Kasse; die Prognose zieht die ganze Saisonsumme ab (Muster Kredittilgung).
+  const abfindungRaten = jeSpieltag && !saisonendeGebucht ? abfindungsRatenDerSaison(gameState, teamId) : 0;
   // Vorgemerkte Kaeufe (reserviert) und Verkaeufe (Schaetzung): gebucht wird erst im Fenster, die Prognose rechnet sie schon ein.
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
@@ -212,7 +215,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
   const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
   const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -223,6 +226,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           ? [{ key: "spieltag_gebucht", label: "Abzüglich: schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
+        ...(abfindungRaten > 0.004 ? [{ key: "abfindungsraten", label: "Raten für aufgelöste Verträge", betrag: r2(-abfindungRaten) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
         ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
