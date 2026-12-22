@@ -160,8 +160,23 @@ Alles, was wir nicht genau wissen, steht als Spanne im gestreiften Kästchen (Ei
 3. **Kosten je Punkt Beitrag** ist neu: Gehalt plus ein Drittel der Ablöse, geteilt durch den Beitrag. Die Verteilung der Ablöse auf drei Saisons ist ein Vorschlag.
 4. **Player Points je 1 C Gehalt** und **Marktwert je Punkt Stärke** gibt es nicht als gemeinsame Funktion (wie im Reiter Vertrag).
 5. **Dritter Spieler:** der Reiter kann heute nur einen Gegner. Auswahl aus Kader, Merkliste und Suche fehlt für den dritten Platz.
-6. **Zu prüfen:** wie breit die Spanne eines Attributs bei vollem Scout-Wissen ist. Im Mockup bleiben Attribute auch bei 100 % eine schmale Spanne.
+6. **Geprüft, das Mockup weicht ab:** siehe „Baunotiz: Spannen bei Fremden“ unten.
 7. **Bewusst weggelassen:** Form von heute. Der Vergleich soll die Frage „wer hilft uns“ über die Saison beantworten, nicht für einen Spieltag.
+
+### Baunotiz: Spannen bei Fremden (geprüft 22.12., Koordinator-Hinweis)
+
+Das Mockup rechnet die Spannen mit einer eigenen, vereinfachten Formel. Im Spiel gilt `lib/scouting/scout-spanne.ts` (Aufruf über `scoutSichtFuer` und `scoutListenSichtFuer` in `lib/scouting/scout-sicht.ts`). Beim Bau gilt das Spiel, nicht das Bild.
+
+| | Im Spiel | Im Mockup | Folge für den Bau |
+|---|---|---|---|
+| **Attribute bei 100 % Wissen** | alle zwölf genau, Breite 0 (`attributSpanne`, Stand „genau“) | Camille (100 %) zeigt Spannen wie Power 43–51 | **Falsch im Bild.** Camilles Attribute stehen als genaue Zahl im normalen Farbkästchen, ohne Streifen. |
+| **Stärke und Eignung bei 100 %** | genau (`SCOUT_SPANNEN`, Rest 0) | genau | passt |
+| **Potenzial bei 100 %** | bleibt 7 Punkte breit (Rest 7) | Spanne | passt |
+| **Attribute unter 100 %** | werden nacheinander aufgedeckt, in fester Reihenfolge je Spieler und Team (`attributWissenFuerAnteil`, `SCOUT_AUFDECK_GRENZEN`): bis 75 % eines nach dem anderen als Bereich (20 Punkte breit), bis 90 % nacheinander als Note (8 breit), bis 100 % nacheinander genau. Was noch nicht dran war, zeigt nichts. | Johanna (55 %) zeigt alle zwölf als etwa 13 Punkte breite Spanne | **Falsch im Bild.** Bei 55 % sind 8 von 12 Attributen als 20 Punkte breiter Bereich sichtbar, 4 sind verdeckt („?“). Die Spalte „vorn“ bleibt bei verdeckten Attributen leer. |
+| **Eignung unter 100 %** | Breite je Disziplin verschieden: 20 × Anteil der Matrixgewichte, die noch unbekannt sind (unbekannt zählt voll, Bereich halb, Note ein Fünftel). Bei 55 % im Schnitt etwa 13 Punkte. | überall gleich, etwa 8 Punkte | Bild zeigt die Spannen zu eng. Mit echten Breiten sind bei Johanna mehr Disziplinen „noch offen“. |
+| **Lage der Spanne** | der wahre Wert liegt irgendwo in der Spanne, auch am Rand | nicht mittig | passt |
+
+Das Urteil („sicher“ nur ohne Überlappung, sonst „wohl, noch offen“) bleibt wie entworfen, es rechnet dann mit den echten Spannen. Dasselbe gilt für das Netz der acht Ecken (Achsen POW, SPE, MEN, SOC haben im Spiel eigene Spannen).
 
 ### Annahmen im Mockup
 
