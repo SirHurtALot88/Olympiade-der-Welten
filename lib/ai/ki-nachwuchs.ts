@@ -3,9 +3,10 @@
  *
  * WIE VIELE: nach der Nachwuchs-Ausrichtung des Klubs (`getTeamDevelopmentTendency`). Jeder der zwei Plaetze wird mit Wahrscheinlichkeit 0,3 + 0,7 x Neigung gewollt, ueber einen festen Hash je
  * Klub (die Haltung eines Klubs springt nicht je Saison). Kaderziel = `playerOpt` + gewollte Talente + Neigung x (Normalmaximum - `playerOpt`), hoechstens Normalmaximum + Entwicklungsplaetze.
- * So fuellen Ausbildungsklubs die Plaetze ueber 16, Klubs, die sofort gewinnen wollen, kaum. Kein Zwang: ohne Geld oder ohne passenden Spieler bleibt der Platz leer.
+ * So fuellen Ausbildungsklubs die Plaetze ueber 16, Klubs, die sofort gewinnen wollen, seltener. Kein Zwang: ohne Geld oder ohne passenden Spieler bleibt der Platz leer.
+ * Mit `kiGeldNutzen` (Geld soll in den Kader, `playerOpt` ist dort 16) ist die Lust hoeher (0,6 + 0,4 x Neigung), und Talente fuellen schon ab 14 Spielern die Breite auf.
  *
- * WER IST NACHWUCHS: die jungen (bis 23) mit dem niedrigsten Marktwert, so viele wie der Kader ueber `playerOpt` bis zum Kaderziel liegt. Abgeleitet, nie gespeichert. Sie sind fuer die KI nicht
+ * WER IST NACHWUCHS: die jungen (bis 23) mit dem niedrigsten Marktwert, so viele wie der Kader ueber der Einstiegsgroesse (`abKader`) bis zum Kaderziel liegt. Abgeleitet, nie gespeichert. Sie sind fuer die KI nicht
  * "ueberzaehlig". Mit 24 faellt der Schutz weg: wer dann zu den Schwaecheren zaehlt, geht den normalen Weg (Transferliste, Vermittler, Vertragsende), wer sich entwickelt hat, bleibt.
  * Rein, ohne node:-Importe.
  */
@@ -14,6 +15,8 @@ import { darfAufEntwicklungsplatz, entwicklungsKaderVon, entwicklungsplaetzeAnza
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { istKiGeldKlub } from "@/lib/ai/ki-geld-ziel";
+import { KI_KADER_ZIEL_UNTEN } from "@/lib/resolve/kader-regel";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -24,6 +27,9 @@ export const KI_NACHWUCHS = {
   lustGrund: 0.3,
   /** Anteil der Lust, der an der Neigung haengt. */
   lustNeigung: 0.7,
+  /** Dasselbe fuer Klubs, die ihr Geld ausgeben sollen (Stempel `kiGeldNutzen`). */
+  lustGrundGeld: 0.6,
+  lustNeigungGeld: 0.4,
 } as const;
 
 export type NachwuchsWunsch = {
@@ -31,7 +37,8 @@ export type NachwuchsWunsch = {
   plaetze: number;
   /** Kadergroesse, die der Klub mit Talenten anstrebt. */
   zielKader: number;
-  playerOpt: number;
+  /** Ab so vielen Spielern holt der Klub Talente (`playerOpt`, mit `kiGeldNutzen` schon ab 14). */
+  abKader: number;
   neigung: number;
 };
 
@@ -72,13 +79,14 @@ export function nachwuchsWunschVon(gameState: GameState, teamId: string, matchda
   const plaetzeRegel = entwicklungsplaetzeAnzahl(gameState);
   if (plaetzeRegel <= 0 || !kiNachwuchsAktivFuer(gameState, matchdayId) || !istNachwuchsKiTeam(gameState, teamId)) return null;
   const neigung = Math.max(0, Math.min(1, neigungVon(gameState, teamId)));
-  const lust = KI_NACHWUCHS.lustGrund + KI_NACHWUCHS.lustNeigung * neigung;
+  const geld = istKiGeldKlub(gameState, teamId);
+  const lust = geld ? KI_NACHWUCHS.lustGrundGeld + KI_NACHWUCHS.lustNeigungGeld * neigung : KI_NACHWUCHS.lustGrund + KI_NACHWUCHS.lustNeigung * neigung;
   let plaetze = 0;
   for (let i = 0; i < plaetzeRegel; i += 1) if (hash01(`nachwuchs|${i}|${teamId}`) < lust) plaetze += 1;
   const normalMax = entwicklungsKaderVon(gameState, teamId).normalMax;
   const playerOpt = resolvePlannerRosterTargets(gameState, teamId).playerOpt;
   const zielKader = plaetze === 0 ? playerOpt : Math.min(normalMax + plaetzeRegel, playerOpt + plaetze + Math.round(neigung * Math.max(0, normalMax - playerOpt)));
-  return { plaetze, zielKader, playerOpt, neigung };
+  return { plaetze, zielKader, abKader: geld ? Math.min(playerOpt, KI_KADER_ZIEL_UNTEN) : playerOpt, neigung };
 }
 
 /**
@@ -95,15 +103,15 @@ export function nachwuchsTalentIds(gameState: GameState, teamId: string): Set<st
   const wunsch = nachwuchsWunschVon(gameState, teamId);
   if (!wunsch) return new Set();
   const kader = entwicklungsKaderVon(gameState, teamId);
-  return new Set(kader.jungeIds.slice(0, Math.max(0, Math.min(kader.groesse, wunsch.zielKader) - wunsch.playerOpt)));
+  return new Set(kader.jungeIds.slice(0, Math.max(0, Math.min(kader.groesse, wunsch.zielKader) - wunsch.abKader)));
 }
 
-/** Braucht der Klub noch ein Talent? Kaderziel nicht erreicht, Hauptkader (`playerOpt`) aber voll. */
+/** Braucht der Klub noch ein Talent? Hauptkader voll genug (`abKader`), Kaderziel nicht erreicht. */
 export function klubSuchtNachwuchs(gameState: GameState, teamId: string): boolean {
   const wunsch = nachwuchsWunschVon(gameState, teamId);
   if (!wunsch || wunsch.plaetze <= 0) return false;
   const groesse = entwicklungsKaderVon(gameState, teamId).groesse + zusagenReserviert(gameState, teamId).kader;
-  return groesse >= wunsch.playerOpt && groesse < wunsch.zielKader;
+  return groesse >= wunsch.abKader && groesse < wunsch.zielKader;
 }
 
 /**

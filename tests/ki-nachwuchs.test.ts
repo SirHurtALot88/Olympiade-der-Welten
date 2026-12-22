@@ -76,7 +76,7 @@ afterEach(() => {
 describe("Nachwuchs-Wunsch", () => {
   it("Ausbildungsklub will beide Plaetze und zielt ueber das Normalmaximum, hoechstens Normalmaximum + 2", () => {
     neigung.set("K1", 1);
-    expect(nachwuchsWunschVon(spielstand(), "K1")).toMatchObject({ plaetze: 2, playerOpt: 12, zielKader: NORMAL + 2 });
+    expect(nachwuchsWunschVon(spielstand(), "K1")).toMatchObject({ plaetze: 2, abKader: 12, zielKader: NORMAL + 2 });
   });
 
   it("Menschen-Teams und der Rueckweg alt bleiben unberuehrt", () => {
