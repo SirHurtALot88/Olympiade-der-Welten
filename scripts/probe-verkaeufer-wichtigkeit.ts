@@ -13,8 +13,11 @@ import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { wichtigkeitFuer } from "@/lib/market/spieler-wichtigkeit";
+import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
+import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -23,6 +26,8 @@ const regel = process.argv[process.argv.indexOf("--regel") + 1] === "alt" ? "alt
 // Zusatz KAEUFER_EINSTIEG: `--einstieg alt|neu` (Vorgabe alt), `--wissen` schaltet KI_KLUB_WISSEN dazu.
 const einstieg = process.argv[process.argv.indexOf("--einstieg") + 1] === "neu" ? "neu" : "alt";
 const wissen = process.argv.includes("--wissen");
+// Zusatz NORMALPREIS: `--normal alt|neu` (Vorgabe alt).
+const normal = process.argv[process.argv.indexOf("--normal") + 1] === "neu" ? "neu" : "alt";
 const persistence = createPersistenceService();
 const save = persistence.getActiveSave();
 if (!save) {
@@ -47,6 +52,7 @@ gs = {
     gehaltPuffer: { ...stempel, wechsel: [{ ab: null, format: "neu" }] },
     verkaeuferWichtigkeit: stempel,
     kaeuferEinstieg: { ...stempel, wechsel: [{ ab: null, format: einstieg as "alt" | "neu" }] },
+    normalPreis: { ...stempel, wechsel: [{ ab: null, format: normal as "alt" | "neu" }] },
     kiKlubWissen: wissen ? { ...stempel, wechsel: [{ ab: null, format: "neu" as const }] } : null,
   },
 };
@@ -116,3 +122,37 @@ for (const a of ende.seasonState.angebote ?? []) {
   (gezahlt["alle"] ??= []).push((a.preis ?? a.betrag) / mw);
 }
 for (const [stufe, werte] of Object.entries(gezahlt)) console.log(`GEZAHLT/MW ${stufe.padEnd(16)} n=${werte.length} Median ${median(werte).toFixed(2)} Mittel ${(werte.reduce((s, w) => s + w, 0) / werte.length).toFixed(2)} max ${Math.max(...werte).toFixed(2)}`);
+
+// Gezahlt ÷ laufender Marktwert (vor dem Fenster), getrennt nach Restlaufzeit; dazu die Zahl der Verkaeufe je Gruppe.
+const jeRest: Record<string, number[]> = {};
+for (const a of ende.seasonState.angebote ?? []) {
+  if (a.seasonId !== ende.season.id || a.status !== "ausgefuehrt") continue;
+  const spieler = gs.players.find((p) => p.id === a.playerId);
+  const eintrag = gs.rosters.find((r) => r.teamId === a.verkaeuferTeamId && r.playerId === a.playerId);
+  const mw = marktwertFuer(gs, spieler);
+  const rest = eintrag ? restSaisonenMitBruchteil(gs, eintrag) : null;
+  if (!(mw > 0) || rest == null) continue;
+  const gruppe = rest <= 1 ? "letztesJahr" : rest >= 2 ? "abZwei" : "dazwischen";
+  (jeRest[gruppe] ??= []).push((a.preis ?? a.betrag) / mw);
+}
+for (const [gruppe, werte] of Object.entries(jeRest)) console.log(`GEZAHLT/MW-REST ${gruppe.padEnd(12)} n=${werte.length} Median ${median(werte).toFixed(2)} Mittel ${(werte.reduce((s, w) => s + w, 0) / werte.length).toFixed(2)} Werte ${werte.map((w) => w.toFixed(2)).join(" ")}`);
+
+// VORVERTRAEGE und Kader unter 12; mit `--vorvertrag` laufen die Vorvertrags-Runden der restlichen Spieltage (nur Buchungsmarken, keine Spiele).
+const zuKlein = ende.teams.filter((t) => ende.rosters.filter((r) => r.teamId === t.teamId).length < 12).map((t) => t.teamId);
+console.log(`KADER unter 12: ${zuKlein.length} ${zuKlein.join(",")}`);
+if (process.argv.includes("--vorvertrag")) {
+  for (let gespielt = mitte + 1; gespielt < gs.season.matchdayIds.length; gespielt += 1) {
+    const jetzt = stand();
+    persistence.saveSingleplayerState(save.saveId, {
+      ...jetzt,
+      gamePhase: "season_active",
+      season: { ...jetzt.season, currentMatchday: gespielt + 1 },
+      matchdayState: { ...jetzt.matchdayState, matchdayId: jetzt.season.matchdayIds[gespielt]!, status: "planning" },
+      seasonState: { ...jetzt.seasonState, matchdayResults: [...bleibt, ...jetzt.season.matchdayIds.slice(mitte, gespielt).map((matchdayId) => ({ seasonId: jetzt.season.id, matchdayId }))] as never },
+    }, { status: save.status });
+    fuehreVorvertraegeAus(input);
+  }
+  const vv: Record<string, number> = {};
+  for (const v of stand().seasonState.vorvertraege ?? []) if (v.seasonId === gs.season.id) vv[v.status] = (vv[v.status] ?? 0) + 1;
+  console.log("VORVERTRAEGE bis Saisonende:", JSON.stringify(vv), "| mit Restlaufzeit 1:", gs.rosters.filter((r) => r.contractLength === 1).length);
+}

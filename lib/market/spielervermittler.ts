@@ -16,7 +16,8 @@
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { abloeseFuer, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -30,6 +31,9 @@ import type { VerkaufVormerkung } from "@/lib/market/verkauf-vormerkung";
 export const VERMITTLER_FAKTOR_MIN = 0.55;
 /** Obergrenze des Preisfaktors (Restlaufzeit 5 und mehr Saisons, obere Kante der Spanne). */
 export const VERMITTLER_FAKTOR_MAX = 0.75;
+/** NORMALPREIS: der Vermittler liegt immer unter dem Verkaufswert, rund 80 %. */
+export const VERMITTLER_VERKAUFSWERT_MIN = 0.78;
+export const VERMITTLER_VERKAUFSWERT_MAX = 0.82;
 /** Breite der gezeigten Spanne in Faktor-Punkten (0,04 = vier Prozentpunkte vom Marktwert). */
 export const VERMITTLER_SPANNE = 0.04;
 /** Je Saison Restlaufzeit mehr Faktor (1 Saison = Untergrenze, 5 Saisons = obere Spanne bis 0,75). */
@@ -48,6 +52,8 @@ export type VermittlerAngebot = {
   preisMax: number;
   /** Restlaufzeit in Saisons (aufgerundet, 1 bis 5), die den Faktor bestimmt. */
   restSaisons: number;
+  /** NORMALPREIS: die Faktoren gelten auf den Verkaufswert statt auf den Marktwert. */
+  basis?: "verkaufswert";
 };
 
 export type VermittlerAblehnung =
@@ -96,6 +102,20 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   const mw = buildTransfermarktSaleFactorBreakdown(gameState, spieler, eintrag).baseMarketValue ?? wirtschaft.marketValue ?? null;
   if (mw == null || !Number.isFinite(mw) || mw <= 0) return null;
   const restSaisons = rest1bis5(gameState, eintrag);
+  if (spieler && normalPreisAktivFuer(gameState)) {
+    const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true })?.richtpreis;
+    if (normal != null && normal > 0) {
+      return {
+        mwFix: rundeC(mw),
+        faktorMin: VERMITTLER_VERKAUFSWERT_MIN,
+        faktorMax: VERMITTLER_VERKAUFSWERT_MAX,
+        preisMin: rundeC(normal * VERMITTLER_VERKAUFSWERT_MIN),
+        preisMax: rundeC(normal * VERMITTLER_VERKAUFSWERT_MAX),
+        restSaisons,
+        basis: "verkaufswert",
+      };
+    }
+  }
   const faktorMin = Math.min(
     VERMITTLER_FAKTOR_MAX - VERMITTLER_SPANNE,
     VERMITTLER_FAKTOR_MIN + VERMITTLER_SCHRITT_JE_SAISON * (restSaisons - 1) + altersZuschlag(gameState, eintrag.playerId),

@@ -5,6 +5,7 @@
  *
  * Nebel: gezeigt werden nur Ergebnisse (Punkte, PP, Duelle), nie OVR, Potenzial oder Marktwert fremder Klubs und Spieler.
  */
+import { auslandsVerletzungsText } from "./schatten-verletzungen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
@@ -84,6 +85,8 @@ export type WeltSpielerZeile = {
   einsaetze: number;
   schnitt: number;
   bester: number;
+  /** Verletzt: fehlt am naechsten Spieltag (Stempel `auslandsVerletzungen`); Text mit Diagnose und restlicher Pause, sonst `null`. */
+  verletzt: string | null;
 };
 
 /**
@@ -122,6 +125,7 @@ export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "pl
       einsaetze: z[2],
       schnitt: Math.round((z[1] / z[2]) * 100) / 100,
       bester: Math.round(z[3] * 10) / 10,
+      verletzt: auslandsVerletzungsText(w, z[0]),
     };
   });
 }
