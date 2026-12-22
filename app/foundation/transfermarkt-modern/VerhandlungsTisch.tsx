@@ -595,8 +595,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
-      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, vereinslos: true }
-      : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
+      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, playerId }
+      : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)), playerId, verlaengerung: true };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
   const verlGrund =
     modus === "verl" && geldPruefung && !geldPruefung.passt && geldPruefung.art === "gehalt"
@@ -957,6 +957,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   )}
                 </>
               )}
+              {!gesperrt && geldPruefung?.hinweis ? <div className="hin w" data-testid="tisch-gehalt-hinweis">{geldPruefung.hinweis}</div> : null}
               {gesperrt && (
                 <div className="vorst rot">
                   <b>Abschluss gesperrt.</b>

@@ -15,6 +15,7 @@
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
+import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
@@ -158,7 +159,8 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
   const gameStateOhneWelt = stempleDraftPicksS1(ctx.save.gameState);
   const geordneterTeilVorbei = draft.status !== "laeuft";
   // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
-  const gameState = draft.status === "fertig" ? legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }) : gameStateOhneWelt;
+  // DRAFT_GEHALT_BODEN (22.12.): mit dem Ende des Drafts stehen je Team die Gehaelter und der Kaderplatz-Zuschlag fest (einmal).
+  const gameState = draft.status === "fertig" ? friereDraftGehaltBodenEin(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } })) : gameStateOhneWelt;
   ctx.save = {
     ...ctx.save,
     gameState: {

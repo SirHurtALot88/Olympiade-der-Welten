@@ -468,7 +468,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „bezahlbar“ = die Topf-Logik des Kaufwegs: Ablöse aus dem Transfertopf UND Gehalt aus dem Gehaltstopf (28.11.); ohne Freigabe-Daten die Kasse.
     if (nurBezahlbar) {
       liste = geld
-        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, vereinslosMarktwert: z.item.marketValue }).passt)
+        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, playerId: z.item.playerId }).passt)
         : cash != null
           ? liste.filter((z) => (abloeseFuerKauf(z.item) ?? Infinity) <= cash)
           : liste;
@@ -595,19 +595,19 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       })
     : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus]);
-  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslos: true }) : null), [geld, fokus, fokusPruefung]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus]);
+  const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;
   // Ziel des Knopfs „Budget angleichen“: der bewusst gewählte Spieler, sonst der teuerste Wunsch auf der Merkliste, sonst der erste der Liste.
   const geldZiel = useMemo<GeldZiel | null>(() => {
     const gewaehlt = fokusId ? zeilen.find((z) => z.item.playerId === fokusId) : null;
-    if (gewaehlt) return { name: gewaehlt.item.name, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
+    if (gewaehlt) return { name: gewaehlt.item.name, playerId: gewaehlt.item.playerId, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
-    if (wunsch) return { name: wunsch.item.name, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus ? { name: fokus.item.name, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+    if (wunsch) return { name: wunsch.item.name, playerId: wunsch.item.playerId, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
+    return fokus ? { name: fokus.item.name, playerId: fokus.item.playerId, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste]);
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
@@ -992,6 +992,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 cash={cash}
                 ueberKasse={ueberKasse}
                 freigabeSperre={fokusSperre}
+                freigabeHinweis={fokusPruefung?.hinweis ?? null}
                 freigabeAktiv={geld != null}
                 angleichPlan={fokusPlan}
                 kannAngleichen={Boolean(darfVerwalten && props.onVorstandAktion)}
@@ -1227,6 +1228,7 @@ function FokusSpieler(props: {
   ueberKasse: boolean;
   freigabeSperre: string | null;
   freigabeAktiv: boolean;
+  freigabeHinweis: string | null;
   angleichPlan: AngleichPlan | null;
   kannAngleichen: boolean;
   onAngleichen: (plan: AngleichPlan) => void;
@@ -1314,7 +1316,7 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeHinweis ? `Passt. ${props.freigabeHinweis}` : props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>

@@ -20,6 +20,7 @@ import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufSta
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
+import { gehaltsbudgetNachDraft } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
@@ -194,6 +195,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** DRAFT_GEHALT_BODEN (22.12.): Gehaltsbudget, das nach dem Draft gilt (mindestens die Gehaelter von heute); `null`, wenn die Regel nicht gilt. */
+    gehaltNachDraft?: number | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -410,6 +413,7 @@ export function baueLigaDraftAnsicht(input: {
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
       gehaltAusnahmeBisMw: mindestkaderAusnahmeAktivFuer(gameState) && kader < mindestkaderZielFuer(gameState, teamId) ? MINDESTKADER_AUSNAHME_MW_MAX : null,
       budget: rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null,
+      gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
         gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
         ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,

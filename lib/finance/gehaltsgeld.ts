@@ -7,7 +7,7 @@
  * „7,1 frei“ (Markt) und „3,1 darueber“ (Kopfzeile) auf dem Schirm, und das „Budget“ fiel mit dem letzten Pflichtspieler um den Zuschlag.
  * Hier ist das Budget deshalb ohne Zuschlag, der Zuschlag steht daneben und wird erklaert. Nur Anzeige: die Regel selbst bleibt.
  */
-import { kaufRahmen, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { draftBodenSatz, kaufRahmen, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 export type Gehaltsgeld = {
@@ -49,6 +49,11 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
   if (!stand.gedeckelt) return { ...basis, erklaerung: null, kurz: null };
 
   const ueberSatz = ueber > 0 ? `Die Gehälter liegen ${c(ueber)} über dem Budget von ${c(budget)}.` : null;
+  // DRAFT_GEHALT_BODEN (22.12.): in Saison 1 bestimmen die Gehaelter nach dem Draft das Budget, das steht vor allem anderen.
+  const draftBoden = stand.gehalt.draftBoden;
+  if (draftBoden && ueber <= 0 && !ohneSperre) {
+    return { ...basis, erklaerung: draftBodenSatz(draftBoden), kurz: `Erstes Jahr: mindestens deine Gehälter nach dem Draft (${c(draftBoden.gehalt)}).` };
+  }
   const saetze: string[] = [];
   let kurz: string | null = null;
   if (ohneSperre) {
@@ -62,12 +67,14 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
     saetze.push(`Für die Plätze bis zum Wunschkader (${kp.kaderIst} von ${kp.kaderOpt}) gibt der Vorstand trotzdem ${c(kaderZuschlag)} Gehalt nur für neue Spieler frei.`);
     kurz = `Kader ${kp.kaderIst}/${kp.kaderOpt}: ${c(kaderZuschlag)} extra, nur für neue Spieler.${ueber > 0 ? ` Sonst ${c(ueber)} über Budget.` : ""}`;
   } else if (ueberSatz) {
-    saetze.push(ueberSatz, "Neue Verträge und Erhöhungen sperrt der Vorstand, verkaufen musst du nicht.");
+    // KADER_SICHERUNG: eigene verlängern und Vertragslose holen geht auch über dem Budget.
+    const offen = stand.gehalt.kaderSicherung === true;
+    saetze.push(ueberSatz, offen ? "Käufe mit Ablöse sperrt der Vorstand. Eigene Spieler verlängern und Vertragslose holen darfst du trotzdem, verkaufen musst du nicht." : "Neue Verträge und Erhöhungen sperrt der Vorstand, verkaufen musst du nicht.");
     if (kp.bisOpt && kp.kaderIst < kp.kaderOpt && kp.auffuellDeckel === 0) {
       saetze.push(`Für die Plätze bis zum Wunschkader (${kp.kaderIst} von ${kp.kaderOpt}) gibt er nichts dazu, weil die Gehälter schon über seiner Obergrenze liegen.`);
-      kurz = `Keine neuen Verträge, auch kein Zuschlag bis zum Wunschkader: Gehälter über der Obergrenze.`;
+      kurz = offen ? `Über dem Budget: keine Käufe mit Ablöse. Verlängern und Vertragslose gehen.` : `Keine neuen Verträge, auch kein Zuschlag bis zum Wunschkader: Gehälter über der Obergrenze.`;
     } else {
-      kurz = `Über dem Budget: keine neuen Verträge, kein Zwangsverkauf.`;
+      kurz = offen ? `Über dem Budget: keine Käufe mit Ablöse. Verlängern und Vertragslose gehen.` : `Über dem Budget: keine neuen Verträge, kein Zwangsverkauf.`;
     }
   }
   return { ...basis, erklaerung: saetze.length > 0 ? saetze.join(" ") : null, kurz };

@@ -13,13 +13,13 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
-import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
+import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
-import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
+import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
 
@@ -43,7 +43,7 @@ export type GeldDaten = {
   apron?: ApronAnzeige | null;
 };
 
-export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean };
+export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean; /** Der Spieler: dann bestimmt `pruefe` selbst wie der Kaufweg, ob er vereinslos ist (`vereinslosMarktwertFuer`). */ playerId?: string | null; /** Verlaengerung eines eigenen Spielers: `salary` ist dann nur die Gehaltserhoehung. */ verlaengerung?: boolean };
 
 export type KaufArt = "passt" | "kasse" | "transfer" | "gehalt";
 
@@ -61,6 +61,8 @@ export type KaufPruefung = {
   text: string;
   /** Der Server-Schlüssel dazu (für Tests und Vergleich mit dem Kaufweg), sonst `null`. */
   grundSchluessel: string | null;
+  /** KADER_SICHERUNG: erlaubt, obwohl die Gehälter danach über dem Budget liegen; ein Satz dazu, sonst `null`. */
+  hinweis?: string | null;
 };
 
 export type AngleichArt = "zum_transfer" | "zum_gehalt" | "zurueck";
@@ -132,12 +134,24 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const kasseJetzt = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
+    // Vereinslos oder nicht, bestimmt dieselbe Funktion wie im Kaufweg; der Marktwert eines Klubspielers darf nie als „vereinslos“ zählen.
+    const vereinslosMarktwert = eingabe.playerId != null ? (fee > 0 ? null : vereinslosMarktwertFuer(gameState, eingabe.playerId)) : (eingabe.vereinslosMarktwert ?? null);
+    const ueberNachher = () => {
+      const gg = gehaltsgeldAusStand(r.stand, r.pflichtKader);
+      return gg.gedeckelt ? Math.max(0, Math.round((gg.gebunden + salary - gg.budget) * 100) / 100) : 0;
+    };
+    // KADER_SICHERUNG (22.12.): eigene Spieler verlängern scheitert nie am Budget, wie `pruefeVerlaengerungGegenVorstandFreigabe`.
+    if (eingabe.verlaengerung && kaderSicherungAktivFuer(gameState)) {
+      const ueber = ueberNachher();
+      const hinweis = salary > 0 && ueber > 0.004 ? `Die Gehälter liegen danach ${c(ueber)} über dem Budget. Verlängern darfst du trotzdem.` : null;
+      return { passt: true, art: "passt", transferNach: r.stand.investition.frei, gehaltNach: Math.max(0, r.gehaltFrei - salary), fehltKasse: 0, fehltTransfer: 0, fehltGehalt: 0, text: hinweis ?? "Passt: eigene Spieler darfst du immer verlängern.", grundSchluessel: null, hinweis };
+    }
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
     const ausnahme =
-      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null }) ||
+      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert }) ||
       // KADER_SICHERUNG (22.12.): Vertragslose scheitern nie am Budget, wie im Kaufweg.
-      vertragsloseOhneRuecklageSperre(gameState, eingabe.vereinslosMarktwert);
-    const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
+      vertragsloseOhneRuecklageSperre(gameState, vereinslosMarktwert);
+    const mitAbloese = fee > 0 && vereinslosMarktwert == null && !eingabe.vereinslos;
     const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
     const feeFrei = abloeseGrenze(r, kaderIst, mitAbloese);
@@ -179,11 +193,14 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
         grundSchluessel: "vorstand_gehaltsbudget_nicht_freigegeben",
       };
     }
+    const ueber = vertragsloseOhneRuecklageSperre(gameState, vereinslosMarktwert) ? ueberNachher() : 0;
+    const hinweis = ueber > 0.004 ? `Die Gehälter liegen danach ${c(ueber)} über dem Budget. Vertragslose darfst du trotzdem holen.` : null;
     return {
       ...basis,
       passt: true,
       art: "passt",
-      text: r.gedeckelt
+      hinweis,
+      text: hinweis ? `Passt. ${hinweis}` : r.gedeckelt
         ? `Passt: Ablöse ${c(fee)} aus dem Transfertopf (danach frei ${c(Math.max(0, transferNach))}), Gehalt ${c(salary)} aus dem Gehaltstopf (danach frei ${c(Math.max(0, gehaltNach))}).`
         : `Passt: Ablöse ${c(fee)} aus der Kasse (Saison 1, alles freigegeben), Gehalt ${c(salary)} je Saison.`,
       grundSchluessel: null,
