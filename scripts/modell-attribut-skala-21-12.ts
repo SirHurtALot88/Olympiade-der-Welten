@@ -41,6 +41,8 @@ const players = zeilen<{ player?: Player }>("players").map((h) => h.player as Pl
 const season = zeilen<{ id: string; name: string; matchdayIds: string[] }>("seasons")[0]!;
 const meta = einzel<{ playerPotential?: GameState["playerPotential"]; playerLifecycle?: GameState["playerLifecycle"] }>("game_metadata") ?? {};
 const roh = { scenarioMeta: { gameMode: "battle" }, season, seasonState: { seasonId: season.id, entwicklungsRegel: { seasonId: season.id, regel: "neu8" }, alterRegel: { seasonId: season.id, wechsel: [{ ab: null, format: "neu" }] } }, disciplines: foundationSeedDisciplines, players, rosters: [], playerPotential: meta.playerPotential, playerLifecycle: meta.playerLifecycle } as unknown as GameState;
+// Seit 22.12. ist der Standard `alt`; die Probe prueft die Streckung und setzt den Schalter deshalb selbst.
+process.env.OLY_ATTRIBUT_SKALA = "gestreckt";
 const gestempelt = stempleAttributSkalaNeuesSpiel(roh);
 console.log(`Stempel: ${attributSkalaFuer(gestempelt)} | Spieler ${players.length} | Potenzial-Records ${meta.playerPotential?.length ?? 0}`);
 const t0 = Date.now();

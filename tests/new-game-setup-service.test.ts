@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { knotenAbbildung, mittelAttribute } from "@/lib/alter/attribut-streckung";
+import { mittelAttribute } from "@/lib/alter/attribut-streckung";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { attributSkalaAktivFuer } from "@/lib/resolve/attribut-skala";
+import { mittelDerZwoelfAttribute, staerkeAnkerFuer, staerkeAufSkala, stempleStaerkeAnker } from "@/lib/resolve/staerke-anker";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
@@ -90,8 +91,9 @@ describe("new-game-setup-service", () => {
     expect(gameState.players.every((player) => (player.fatigue ?? 0) === 0)).toBe(true);
     const proofPlayer = gameState.players.find((player) => player.attributeSheetStats?.power != null)!;
     const proofBaseline = gameState.playerBaselines?.find((baseline) => baseline.playerId === proofPlayer.id)!;
-    // ATTRIBUT-SKALA (21.12.): ein neues Spiel startet mit gestreckten Attributen (Baseline bleibt unveraendert, alte Skala); der Schnitt folgt der Abbildung des Ankers.
-    expect(attributSkalaAktivFuer(gameState)).toBe(true);
+    // ATTRIBUT-SKALA (22.12.): ein neues Spiel behaelt die echten Attribute (kein Anker, Stempel `alt`).
+    expect(attributSkalaAktivFuer(gameState)).toBe(false);
+    expect(gameState.seasonState.attributSkalaAnker).toBeFalsy();
     // NEUES SPIEL stempelt kauf-haltbar und abgabe-aufloesung (sonst bleiben beide Regeln im neuen Spiel auf `alt`, 21.12.).
     expect(kaufHaltbarAktivFuer(gameState)).toBe(true);
     expect(gameState.seasonState.kaderTraining?.ursprung).toBe("neu");
@@ -113,8 +115,17 @@ describe("new-game-setup-service", () => {
     expect(vorstandReglerAktivFuer(gameState)).toBe(true);
     expect(vertragsendeOhneGeldAktivFuer(gameState)).toBe(true);
     expect(ereignisseAktivFuer(gameState)).toBe(true);
-    const anker = gameState.seasonState.attributSkalaAnker!;
-    expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);
+    expect(mittelDerZwoelfAttribute(proofPlayer)).toBeCloseTo(mittelAttribute(proofBaseline.attributes as never) as number, 6);
+    // Werte aus der Datenbank: bester Schnitt 75, Tyrael 72,2. Nur die ANGEZEIGTE Staerke ist auf 1 bis 100 gestreckt (Bester 98).
+    const schnitte = gameState.players.map((player) => mittelDerZwoelfAttribute(player)).filter((wert): wert is number => wert != null);
+    const bester = Math.max(...schnitte);
+    expect(bester).toBeCloseTo(75, 1);
+    const tyrael = gameState.players.find((player) => player.name === "Tyrael")!;
+    expect(mittelDerZwoelfAttribute(tyrael)).toBeCloseTo(72.17, 1);
+    const anzeige = staerkeAnkerFuer(stempleStaerkeAnker(gameState))!;
+    expect(anzeige.knoten).toBeDefined();
+    expect(staerkeAufSkala(bester, anzeige)).toBeCloseTo(98, 6);
+    expect(staerkeAufSkala(mittelDerZwoelfAttribute(tyrael)!, anzeige)).toBeGreaterThan(94);
     expect(proofPlayer.marketValue).toBe(proofBaseline.marketValue);
     expect(proofPlayer.salaryDemand).toBe(proofBaseline.salary);
     expect(gameState.transferHistory).toEqual([]);
