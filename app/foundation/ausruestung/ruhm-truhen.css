@@ -112,6 +112,9 @@
 .rr .tz .su{font-size:calc(1.9 * var(--u));font-weight:700;color:var(--creme)}
 .rr .tz.summe{flex:none;height:calc(3.8 * var(--u));background:var(--flaeche-2);border-bottom:0;border-top:1px solid var(--linie)}
 .rr .tz.summe .su{color:var(--gold);font-size:calc(2.2 * var(--u))}
+/* Spieltags-Zeilen werden nie gestaucht: die Liste rollt, Kopf und Summe bleiben stehen. */
+.rr .bil .tz:not(.summe){flex:1 0 auto;min-height:calc(4 * var(--u))}
+.rr .bil .tz.summe{position:sticky;bottom:0;z-index:5}
 .rr .tz.kommt{color:var(--stumm);background:linear-gradient(90deg,rgba(240,195,90,.10),transparent 60%)}
 .rr .tz.kommt .tag,.rr .tz.kommt .su{color:var(--gold)}
 .rr .tz.demo-z{background:linear-gradient(90deg,rgba(98,211,148,.10),transparent 60%)}

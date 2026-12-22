@@ -144,6 +144,9 @@ export default function RuhmTruhenAnsicht({
     );
   }, [sicht.tage, sort]);
 
+  // Die Saison steht nur dann in der Zeile, wenn die Tafel mehr als eine zeigt.
+  const mehrereSaisons = new Set(sicht.tage.map((t) => t.saison)).size > 1;
+
   const h = sicht.herkunft;
   const verdient = h.antritt + h.punkte + h.favorit;
   const anteil = (x: number) =>
@@ -342,7 +345,7 @@ export default function RuhmTruhenAnsicht({
             {tage.map(({ t, i }) => (
               <div key={i} className="tz" data-testid="ruhm-tag">
                 <span className="tag">
-                  <small>{t.saison != null ? `Saison ${t.saison}` : ""}</small>
+                  {mehrereSaisons && t.saison != null ? <small>Saison {t.saison}</small> : null}
                   {t.nr != null ? `Spieltag ${t.nr}` : "Spieltag"}
                 </span>
                 <span className="dis">
