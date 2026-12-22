@@ -120,7 +120,13 @@ export function Abstand({ z }: { z: AwardZeile }) {
   if (j.art !== "rang" || z.art === "krone" || z.art === "pokal") return nix;
   if (j.drin) return <span className="spa-dl spa-auf">drin</span>;
   if (j.fehlt == null) return nix;
-  return <span className="spa-dl spa-ab">{j.fehlt > 0 ? `fehlt ${zahlText(j.fehlt, z.stellen)}` : "gleichauf"}</span>;
+  return (
+    <span className="spa-dl spa-ab">
+      {j.fehlt > 0 ? `fehlt ${zahlText(j.fehlt, z.stellen)}` : "gleichauf"}
+      {/* Die Spalte heisst „bis Platz 3“; beim All-Star-Team zaehlt Platz 6. */}
+      {j.plaetze !== 3 ? <span className="spa-bis"> bis {j.plaetze}.</span> : null}
+    </span>
+  );
 }
 
 export function RangKaestchen({ rang, feld }: { rang: number; feld: number }) {
