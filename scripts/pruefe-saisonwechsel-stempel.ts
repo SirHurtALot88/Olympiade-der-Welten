@@ -175,6 +175,7 @@ import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
 import { auslandLohnFuer } from "@/lib/resolve/ausland-lohn";
+import { kiKlubWissenFuer } from "@/lib/resolve/ki-klub-wissen";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
 import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
@@ -399,6 +400,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),
     z("auslandLohn", "auslandLohn", auslandLohnFuer(gs, md)),
+    z("kiKlubWissen", "kiKlubWissen", kiKlubWissenFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("kiKraefte", "kiKraefte", kiKraefteFuer(gs, md)),
     z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),

@@ -7,6 +7,7 @@
  * Verkaeufers; hat der Spieler eine gueltige Ausstiegsklausel (S8), die in die Zahlungsbereitschaft des Klubs passt, holt er ihn zur Klausel (sofort angenommen). Nie zweimal derselbe Klub fuer
  * denselben Spieler in einer Saison (ein gescheiterter Versuch bleibt gescheitert).
  */
+import { klubWunschFaktor } from "@/lib/scouting/klub-wissen";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -56,8 +57,9 @@ export function legeKiAngebote(gameState: GameState): GameState {
     } else {
       // VERKAEUFER_WICHTIGKEIT: der KI-Kaeufer hoert wie ein Mensch den Preiswunsch und eroeffnet daran (hoechstens mit seiner Zahlungsbereitschaft), statt an seiner eigenen Schaetzung.
       const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
-      const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
-      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      // KI_KLUB_WISSEN: auch den Preiswunsch kennt er nur so gut wie den Spieler (voll gescoutet oder eigener Spieler: genau).
+      const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis * klubWunschFaktor(stand, gebot.teamId, gebot.playerId) }) : kiEroeffnung(gebot);
+      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
     const ergebnis = legeAngebotAn(stand, {
@@ -68,6 +70,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
       raten: zahlweise.raten > 0 ? zahlweise.raten : null,
       anbieterart: "ki",
       kiZahlung: zb,
+      kiLernGrenze: gebot.lernGrenze ?? null,
     });
     if (!ergebnis.ok) continue;
     stand = mitTauschAbgang(ergebnis.gameState, ergebnis.angebot.id, gebot.tauschAbgangPlayerId);
