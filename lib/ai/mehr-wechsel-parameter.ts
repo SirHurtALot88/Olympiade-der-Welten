@@ -24,9 +24,10 @@ export const MW_PARAMETER = {
   mindestKader: 11,
   /** Geht der Abgang an einen dritten Klub, ist das der kleinste Preis (Anteil des Marktwerts, wie beim Spielervermittler). */
   drittPreisMin: 0.55,
-  /** AUSLAND: Durchgaenge je Handelsrunde, Verkaeufe je Klub und Runde, ab diesem Kader nur noch echte Verbesserungen. */
-  auslandDurchgaenge: 3,
-  auslandVerkaeufeJeKlub: 3,
+  /** AUSLAND: Durchgaenge je Handelsrunde (ein zweiter Kauf nur bei Kader unter `auslandZweitkaufUnter`), Verkaeufe je Klub und Runde, ab diesem Kader nur noch echte Verbesserungen. */
+  auslandDurchgaenge: 2,
+  auslandVerkaeufeJeKlub: 2,
   auslandNurBesserAb: 14,
-  auslandBesserFaktor: 1.15,
+  auslandBesserFaktor: 1.3,
+  auslandZweitkaufUnter: 14,
 } as const;

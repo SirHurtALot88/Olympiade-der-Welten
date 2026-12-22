@@ -286,6 +286,8 @@ export function schattenHandelsrunde(input: {
       const stamm = stammVon.get(kaeuferAlt.id);
       const kaeufer = teams[nachId.get(kaeuferAlt.id)!]!;
       if (!stamm || gekauft.has(kaeufer.id)) continue;
+      // Einen zweiten Kauf in derselben Runde gibt es nur bei Bedarf (duenner Kader).
+      if (durchgang > 0 && kaeufer.spieler.length >= MW_PARAMETER.auslandZweitkaufUnter) continue;
       const schwaechster = mehr && kaeufer.spieler.length >= MW_PARAMETER.auslandNurBesserAb ? Math.min(...kaeufer.spieler.map((v) => mw(v.p))) : 0;
       const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
       const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, einnahmenPlan: planBuch.get(kaeufer.id) });

@@ -9,12 +9,17 @@
 3. **Über Wert:** wer 2 solche Preise frei hat, bietet für bis zu 2 Ziele 1,2 × Marktwert. Ein KI-Verkäufer nimmt das an, auch wenn er den Spieler sonst nicht hergäbe.
 4. **Volle Klubs:** der Abgang ist fest an den Kauf gekoppelt, in dieser Reihenfolge: Tausch mit dem Verkäufer, Direktverkauf an einen dritten KI-Klub, sonst Auflösung gegen Abfindung (nur wenn Ablöse und Rücklage danach noch reichen). Scheitert der Kauf, ist alles zurück.
 5. **Mindestkader:** kein abgebender KI-Klub fällt unter 11.
-6. **Ausland:** keine feste Zahl an Käufern mehr (vorher jeder achte, 20 je Fenster). Alle mit Geld kaufen, bis zu 3 Durchgänge, je Klub höchstens 3 Verkäufe je Runde; ab 14 Spielern zählt nur eine echte Verbesserung (15 %). Der weitervermittelte Ersetzte zählt als eigener Wechsel.
+6. **Ausland:** keine feste Zahl an Käufern mehr (vorher jeder achte, 20 je Fenster). Alle mit Geld kaufen, bis zu 2 Durchgänge (ein zweiter Kauf nur bei weniger als 14 Spielern), je Klub höchstens 2 direkte Verkäufe je Runde; ab 14 Spielern zählt nur eine echte Verbesserung (30 %). Gemessen an einem Fenster: 236 Wechsel statt 20 (ohne diese Bremsen waren es 570, weit über der Zielgröße). Der weitervermittelte Ersetzte zählt als eigener Wechsel.
+
+7. **Ein Wechsel je Saison:** wer in dieser Saison schon abgegeben wurde, ist für unsere KI-Klubs weder Ziel noch Tausch-Abgang.
 
 Alle Zahlen stehen in `lib/ai/mehr-wechsel-parameter.ts`.
 
 ## Stempel
 `seasonState.mehrWechsel`, **nur neue Spiele** (Marke `ursprung: "neu"`), Rückweg `OLY_MEHR_WECHSEL=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort`. Abfrage nur `mehrWechselAktivFuer(gameState)` (`lib/resolve/mehr-wechsel.ts`).
+
+## Probe (ein Fenster, kein Saisonlauf)
+`scripts/probe-mehr-wechsel.ts --regel alt|neu` auf einer KOPIE (Lauf 7, Saison 2, Saisonmitte, 22.12.): unsere Klubs 24 → 67 Direktwechsel, Ausland unter Klubs 20 → 278, kein Klub neu unter 11, niemand zweimal im Fenster. Hochgerechnet mit zwei Fenstern: etwa 600 bis 700 Wechsel je Saison. Das zweite Fenster ist NICHT gemessen. Kein Spielstand-Beleg für das Zusammenspiel mit den Käufen aus dem Ausland (eigener Thread).
 
 ## Nicht gebaut
 Käufe unserer KI-Klubs bei Auslandsklubs (eigener Thread), Vertragslaufzeiten der KI (eigener Thread).

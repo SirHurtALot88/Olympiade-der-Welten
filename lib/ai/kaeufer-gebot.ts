@@ -22,7 +22,7 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -172,6 +172,7 @@ function bereiteTeamVor(
   const schonVersucht = new Set(mehr ? (gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId).map((a) => a.playerId) : []);
   const gehaltFrei = plan.economy.salaryCap;
   const rosterMin = plan.economy.rosterMin ?? 0;
+  const gewechselt = schonGewechselt(gameState);
   const eintragJeSpieler = new Map(fremde.map((zeile) => [zeile.spieler.id, zeile] as const));
   const sichtKontext = baueKiSichtKontext(gameState, teamId);
   const ziele: Ziel[] = [];
@@ -182,7 +183,7 @@ function bereiteTeamVor(
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   for (const view of plan.candidates) {
     const zeile = eintragJeSpieler.get(view.playerId);
-    if (!zeile || schonVersucht.has(view.playerId)) continue;
+    if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= (mehr ? Math.max(rosterMin, MW_PARAMETER.mindestKader) : rosterMin)) continue;
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
