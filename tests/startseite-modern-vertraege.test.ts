@@ -52,9 +52,8 @@ describe("Startseite modern: beidseitige Klassen-Absicherung", () => {
 });
 
 describe("Startseite modern: Regieband des App-Rahmens", () => {
-  it("Rang, Punkte, Ergebnisse und Form · Moral kommen per Slot ins Band, der Hauptknopf steht nur einmal (im Band)", () => {
-    expect(MARKUP).toContain("<FoundationBandSlot>");
-    expect(MARKUP).toContain("hm-bandkpis");
+  it("Rang, Punkte, Ergebnisse und Form · Moral kommen als offizielle Kacheln ins Band, der Hauptknopf steht nur einmal (im Band)", () => {
+    expect(MARKUP).toContain("<FoundationSeitenKennzahlen");
     expect(MARKUP).not.toContain("hm-haupt");
     expect(MARKUP).not.toContain('data-testid="hm-weiter"');
     expect(MARKUP).not.toContain("onContinue");
