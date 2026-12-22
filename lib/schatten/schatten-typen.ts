@@ -69,6 +69,8 @@ export type SchattenHandelJahr = {
  * SCHNELL-WERTUNG der Auslandsklubs (T4, Stempel `schattenWertung`): Tabelle, Ergebnisse und PP der Saison, nur Zahlen, bewusst klein.
  * Klubs werden ueber ihren Index in `SCHATTEN_STAMM` (0 bis 159) angesprochen, Spieler ueber ihre Kennung.
  */
+export type SchattenVerletzung = [spielerId: string, spieltag: number, dauer: number, diagnose?: string];
+
 export type SchattenWertungDaten = {
   version: 1;
   /** Saisonnummer, zu der diese Zahlen gehoeren; beginnt eine neue Saison, wird die alte Tabelle zur `vorsaison` (nur Plaetze). */
@@ -81,6 +83,8 @@ export type SchattenWertungDaten = {
   duelle: number[];
   /** PP je Spieler der Saison: [Kennung, Summe der PP, Einsaetze, bester Einsatz]. */
   spieler: Array<[string, number, number, number]>;
+  /** Verletzungen der Saison (Stempel `auslandsVerletzungen`): [Kennung, Spieltag der Verletzung, Ausfall in Spieltagen]. Fehlt ohne Regel. */
+  verletzungen?: SchattenVerletzung[];
   /** Plaetze der Vorsaison je Klub (Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga, 1 = Meister). */
   vorsaison?: { saison: number; platz: number[] };
   /**
@@ -175,6 +179,10 @@ export type AuslandsAngebotRecord = {
   gehaltDort: number;
   /** Stempel `auslandMarkt`: `gehaltDort` ist zugesagt und wird so gebucht. */
   gehaltFest?: boolean;
+  /** Stempel `kaufBedarf`: der Klub hat gezielt gesucht (statt nur nach Marktwert), und wofuer. */
+  bedarf?: "nachfolge" | "spezialist" | "talent";
+  /** Mit `bedarf` = "spezialist": der gesuchte Kernwert. */
+  bedarfKern?: "pow" | "spe" | "men" | "soc";
   /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
   fenster?: "wechsel";
   gehaltJetzt: number;

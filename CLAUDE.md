@@ -148,11 +148,12 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
-| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md` | Ausland, Pool, Angebote |
+| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 | Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md` | Zusagen, Ablöse, Transfer-Stempel |
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
+| Normalpreis zwischen Klubs = Marktwert, Vertragslage, „Verkaufswert heute“ (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 | Notreserve, Vorstands-Rücklage, KI-Puffer | `docs/regeln/not-reserve.md` | Kasse, Rücklage, Quote, Verkaufserlös |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md` | Angebote, Menge |

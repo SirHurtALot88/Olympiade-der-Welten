@@ -69,6 +69,8 @@ export const KADER_MAX_NEU = 16;
  */
 export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
 export const KADER_MAX_GEBIET = 18;
+/** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`, 22.12.): Zielkader Liga 2 der reichen Gebiete 13 statt 14,5 (Liga 1 AUR/SOL bleibt bei 16 und mehr), damit 150 bis 250 Spieler frei bleiben. */
+export const KADER_ZIEL_NACH_BEDARF: typeof KADER_ZIEL_GEBIET = { AUR: [16.5, 13], SOL: [16.5, 13], BRU: [12.5, 12.5], VES: [12.5, 13] };
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
 export const GEHALT_ANTEIL_FUELLEN = 0.9;
 /** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */
@@ -350,3 +352,17 @@ export const AUSLAND_PUFFER_JE_KLUB = 16;
 export const AUSLAND_GEHALT_ZIELQUOTE = 1;
 /** Marktwert, mit dem ein Klub mit `auslandGeld` Gehalt fuer die offenen Kaderplaetze zurueckLEGT (Fuell-Reserve in Erstverteilung, guten Freien und Auffuellen). Hoeher als `FUELL_MW_WELT`: mit festem Geld bleiben die billigen Spieler nicht uebrig, die Mitte des Pools kostet mehr. */
 export const AUSLAND_GELD_FUELL_MW = 20; // @stellschraube welt.auslandFuell
+
+/**
+ * VERLETZUNGEN IM AUSLAND (22.12., Stempel `auslandsVerletzungen`): Risiko je Einsatz am ersten und am letzten Spieltag, dazwischen gleichmaessig steigend.
+ * Im Schnitt 4,5 % wie bei unseren Teams mit der neuen Kurve (rund 7 Verletzungen je Klub und Saison); hinten raus mehr, weil dort auch bei uns die Erschoepfung steigt.
+ *
+ * @stellschraube Haeufigkeit der Verletzungen im Ausland.
+ */
+export const AUSLAND_VERLETZUNG_RISIKO_VON = 0.02;
+export const AUSLAND_VERLETZUNG_RISIKO_BIS = 0.07;
+
+/** Erschoepfung, mit der die Verletzungs-Tabelle im Ausland rechnet (unsere Teams liegen im Saisonschnitt bei rund 34; im Ausland gibt es keine). */
+export const AUSLAND_VERLETZUNG_ERSCHOEPFUNG = 35;
+/** `@stellschraube` Aushilfe: fehlen einem Auslandsklub wegen Verletzungen Leute, springt je offenem Platz jemand mit diesem Anteil der mittleren Klub-Eignung ein. */
+export const AUSLAND_AUSHILFE_STAERKE = 0.5;

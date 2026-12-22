@@ -36,9 +36,10 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
-import { beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { angebotsGehaltJeLand, auslandsPlanEinnahmen, beantworteAuslandsAngebot, kiAntwortAufAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
 import { bereiteKaeufer, pruefeKaufMitSicht } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
@@ -576,14 +577,22 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       const bezug = unserBestes6Von(gs);
       const bremse = schattenBremseFuer(gs);
       const liga = gs.rosters.map((r: any) => ({ id: r.playerId as string, mw: w.mw(r.playerId), teamId: r.teamId as string })).sort((a: any, b: any) => b.mw - a.mw || (a.id < b.id ? -1 : 1));
+      // Dieselbe Pruefung wie das Spiel: Kauf nach Rolle (Stempel `auslandMarkt`) und das Gehalt, das der Spieler verlangt.
+      const markt = auslandMarktAktivFuer(gs);
+      const gehaltVon = new Map<string, ReturnType<typeof angebotsGehaltJeLand>>();
+      const spielerVon = new Map(gs.players.map((p: any) => [p.id, p] as const));
+      for (const r of gs.rosters) {
+        const spieler = spielerVon.get(r.playerId) as any;
+        if (spieler) gehaltVon.set(r.playerId, angebotsGehaltJeLand(gs, spieler, r));
+      }
       return waehle().klubs.flatMap((klubId) => {
         const klub = gs.schattenWelt.teams.find((t: any) => t.id === klubId);
         const stamm = stammVon.get(klubId);
         if (!klub || !stamm) return [];
-        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: w.mw, unserBestes6: bezug, bremse });
+        const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: w.mw, unserBestes6: bezug, bremse, einnahmenPlan: auslandsPlanEinnahmen(gs).get(klub.id), markt });
         const geprueft = liga.map((e: any) => {
           const preis = r1(auslandsPreisFuerSpieler(e.mw, klub.k, 0, vkWegAktivFuer(gs)));
-          const p = pruefeKaufMitSicht(sicht, e.mw, preis);
+          const p = pruefeKaufMitSicht(sicht, e.mw, preis, gehaltVon.get(e.id)?.(klub.k), e.id);
           return { ...e, preis, darf: p.ok, grund: p.ok ? null : p.grund };
         });
         const zeigen = new Map<string, any>();

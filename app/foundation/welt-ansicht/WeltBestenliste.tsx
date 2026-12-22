@@ -74,6 +74,7 @@ export default function WeltBestenliste({
             {icon ? <img src={icon} alt="" width={22} height={22} /> : null}
             <b>{z.name}</b>
             {kompakt ? null : <small>{z.klasse}</small>}
+            {z.verletzt ? <small className="wlt-verletzt" data-bc-tip={z.verletzt}>verletzt</small> : null}
           </span>
         );
       },

@@ -82,6 +82,7 @@
 .swm .tab .sr { display:flex;align-items:center;justify-content:flex-end;gap:calc(0.3 * var(--u));font-size:calc(0.95 * var(--u));white-space:nowrap }
 .swm .tab .sr b { font-size:calc(1.1 * var(--u));color:var(--creme) }
 .swm .tab .sr i { font-style:normal;color:var(--stumm) }
+.swm .sr small { font-size:calc(0.8 * var(--u));color:var(--stumm);white-space:nowrap }
 .swm .bw { display:inline-block;min-width:calc(2.1 * var(--u));text-align:center;font-size:calc(0.8 * var(--u));font-weight:700;padding:calc(0.05 * var(--u)) calc(0.25 * var(--u));border-radius:calc(0.2 * var(--u)) }
 .swm .bw.auf { background:rgba(98,211,148,.18);color:var(--gut) }
 .swm .bw.ab { background:rgba(255,96,88,.16);color:var(--warn) }
