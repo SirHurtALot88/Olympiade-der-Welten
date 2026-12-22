@@ -158,7 +158,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 | Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md` | Ausland, Pool, Angebote |
 | Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md` | Zusagen, Ablöse, Transfer-Stempel |
-| Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
+| Plätze U23, neuer Nachwuchs | `docs/regeln/entwicklungsplaetze.md`, `nachwuchs-reserve.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |

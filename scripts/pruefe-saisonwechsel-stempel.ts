@@ -185,6 +185,7 @@ import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
+import { nachwuchsReserveFuer } from "@/lib/resolve/nachwuchs-reserve";
 import { verletzungsFolgenFuer } from "@/lib/resolve/verletzungs-folgen";
 import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
@@ -453,6 +454,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("karriereEnde", "karriereEnde", karriereEndeFuer(gs, md)),
+    z("nachwuchsReserve", "nachwuchsReserve", nachwuchsReserveFuer(gs, md)),
     z("verletzungsFolgen", "verletzungsFolgen", verletzungsFolgenFuer(gs, md)),
     z("rehaVerletzung", "rehaVerletzung", rehaVerletzungFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),

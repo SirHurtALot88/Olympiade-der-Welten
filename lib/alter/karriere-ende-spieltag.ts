@@ -5,11 +5,13 @@
  */
 import type { PersistenceService } from "@/lib/persistence/types";
 import { entscheideKarriereEnden } from "@/lib/alter/karriere-ende";
+import { vergisseMitKlub } from "@/lib/nachwuchs/nachwuchs-reserve";
 
 export function fuehreKarriereEntscheidungenAus(input: { saveId: string; persistence: PersistenceService }): boolean {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return false;
-  const nachher = entscheideKarriereEnden(save.saveId, save.gameState);
+  // NACHWUCHS_RESERVE: wer inzwischen einen Klub hat, faengt beim Zaehlen der vereinslosen Saisonwechsel wieder bei null an.
+  const nachher = entscheideKarriereEnden(save.saveId, vergisseMitKlub(save.gameState));
   if (nachher === save.gameState) return false;
   input.persistence.saveSingleplayerState(input.saveId, nachher, { status: save.status });
   return true;

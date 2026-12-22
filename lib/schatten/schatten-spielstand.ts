@@ -50,7 +50,8 @@ import { auslandAusbauJahr } from "./auslands-ausbau";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
-import { auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken,
+  kaderZielVon, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { schattenJahresRaten } from "./schatten-kredit";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -421,6 +422,35 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     if (geldVerteilungAktivFuer(gameState)) fertig = auslandAusbauJahr(fertig, saison, schattenBremseFuer(gameState), saisonKreditAktivFuer(gameState) ? auslandsSaisonLuecken(gameState, fertig) : null);
   }
   return { ...gameState, schattenWelt: fertig };
+}
+
+/** NACHWUCHS_RESERVE: Plaetze, die den Auslandsklubs bis zu ihrem Zielkader fehlen (0 ohne Welt). */
+export function offeneAuslandsPlaetze(gameState: GameState): number {
+  const welt = gameState.schattenWelt;
+  if (!welt) return 0;
+  return mitLohnKlassen(gameState, () => welt.teams.reduce((a, t) => a + Math.max(0, kaderZielVon(t.k, schattenBremseFuer(gameState), t) - t.spieler.length), 0));
+}
+
+/**
+ * NACHWUCHS_RESERVE: nach dem Saisonwechsel, wenn die neuen und wiedergeborenen Figuren im Pool sind, ruecken die Auslandsklubs noch einmal nach (dieselbe Regel wie am
+ * Ende jedes Fensters, nur mit Stempel `auslandLohn`; sonst unveraendert). `saison` ist die abgeschlossene Saison, wie beim Jahresabschluss (Vertragslaufzeiten).
+ */
+export function schattenNachrueckenNachNachwuchs(gameState: GameState, saison: number): GameState {
+  const welt = gameState.schattenWelt;
+  if (!welt || !schattenSaisonwechselAktiv(gameState)) return gameState;
+  const neu = mitLohnKlassen(gameState, () =>
+    schattenNachruecken({
+      welt,
+      stamm: SCHATTEN_STAMM,
+      freiePool: freieNach(gameState, welt),
+      saison,
+      kennung: `${saison}:nachwuchs`,
+      seed: `schatten:${gameState.season.id}:${gameState.teams.length}`,
+      bremse: schattenBremseFuer(gameState),
+      buchung: auslandBuchungFuer(gameState),
+    }),
+  );
+  return neu === welt ? gameState : { ...gameState, schattenWelt: neu };
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
