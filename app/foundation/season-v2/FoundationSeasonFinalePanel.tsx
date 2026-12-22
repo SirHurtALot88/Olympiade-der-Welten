@@ -22,7 +22,7 @@ import { useMemo } from "react";
 import { BcPanel } from "@/components/foundation/broadcast/BcPanel";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { saisonzielAnzeige, type SaisonzielAnzeige } from "@/lib/board/saisonziel-anzeige";
-import { entscheidetMenschUeberVertraege, offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
+import { entscheidetMenschUeberVertraege, offeneVertragsentscheidungen, vertragsSperrText } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -496,7 +496,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           <strong>Das hält den Saisonwechsel noch auf:</strong>
           <ul>
             {workflowBlockingReasons.map((code) => (
-              <li key={code}>{blockerText(code)}</li>
+              <li key={code}>{vertragsSperrText(gameState, code) ?? blockerText(code)}</li>
             ))}
           </ul>
         </div>

@@ -78,7 +78,7 @@ describe("Schere Liga 1 zu Liga 2: nur anders verteilt, Summe je Land gleich", (
 
 describe("Ausland: Schalter des Kerns", () => {
   const ohne = <T>(arbeit: () => T): T => mitLohnKurve(null, arbeit, true, true, true, true);
-  const mit = <T>(arbeit: () => T): T => mitLohnKurve(null, arbeit, true, true, true, true, false, false, true);
+  const mit = <T>(arbeit: () => T): T => mitLohnKurve(null, arbeit, true, true, true, true, false, false, false, true);
   const alle = () => (["AUR", "SOL", "BRU", "VES"] as KontinentId[]).map(tvVielfachesVon);
 
   it("nur Aurelien bekommt 0,1 weniger TV-Vielfaches", () => {

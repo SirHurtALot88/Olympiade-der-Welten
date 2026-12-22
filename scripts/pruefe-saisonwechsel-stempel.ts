@@ -154,13 +154,18 @@ import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
+import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
+import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
 import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
+import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
+import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
@@ -350,13 +355,18 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
+    z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
+    z("auslandDirektkauf", "auslandDirektkauf", auslandDirektkaufFuer(gs, md)),
+    z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
     z("kiNotkader", "kiNotkader", kiNotkaderFuer(gs, md)),
+    z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
+    z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),

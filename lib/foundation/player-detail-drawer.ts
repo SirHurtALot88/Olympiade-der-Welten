@@ -1,3 +1,5 @@
+import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -247,6 +249,8 @@ export type PlayerDrawerHistoryRow = {
 };
 
 export type PlayerDetailDrawerData = {
+  /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
+  ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -2027,8 +2031,8 @@ function buildTransferHistory(gameState: GameState, playerId: string) {
       happenedAt: entry.happenedAt,
       fromTeamId: entry.fromTeamId ?? null,
       toTeamId: entry.toTeamId ?? null,
-      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? entry.fromTeamId) : null,
-      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? entry.toTeamId) : null,
+      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? auslandKlubName(entry.fromTeamId) ?? entry.fromTeamId) : null,
+      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? auslandKlubName(entry.toTeamId) ?? entry.toTeamId) : null,
       fee: entry.fee ?? null,
       salary: entry.salary ?? null,
       marketValue: entry.marketValue ?? null,
@@ -2187,6 +2191,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
    */
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
+  // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
   const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !input.fogErzwingen;
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {
@@ -2283,7 +2289,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
     attributeVisibility,
   );
   // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (fuer alle genau, auch fremde); sonst der Vertrag wie bisher.
-  const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
+  const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2666,6 +2674,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         : getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary != null
           ? "season_0_baseline"
           : "calculated_expected",
+    ausland: rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { saison: weltSpielerStand(input.gameState, player.id) } : null,
     purchasePrice: economy.purchasePrice,
     purchasePriceSource: economy.purchasePriceSource,
     contractLength: economy.contractLength,

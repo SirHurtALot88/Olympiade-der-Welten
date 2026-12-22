@@ -51,7 +51,7 @@ const STEMPEL = [
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
   "eigeneSponsoren", "sponsorOhneRang", "sponsorScheinZiel", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
-  "kaufHaltbar", "gehaltPuffer", "geldVerteilung", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
+  "kaufHaltbar", "auslandDirektkauf", "kiDirektAusland", "gehaltPuffer", "geldVerteilung", "mehrWechsel", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "kaderSicherung", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
 ] as const;
 
 type Zeile = Record<string, unknown>;

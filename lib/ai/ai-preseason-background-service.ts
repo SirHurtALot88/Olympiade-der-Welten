@@ -1,4 +1,7 @@
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
+import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
@@ -395,6 +398,16 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     const kreditNotizen: string[] = [];
+    // SAISON_KREDIT (22.12., Stempel `saisonKredit`): wer laut Vorschau bis Saisonende ins Minus liefe, leiht VOR den Kaeufen einmal den ganzen Betrag
+    // (ohne Stempel ein Nichtstun). Danach bleibt das Geld fuer Gehaelter reserviert (`berechneVorstandBudgetStand`).
+    const vorKauf = persistence.getSaveById(saveId);
+    if (vorKauf) {
+      const sicherung = sichereKiZahlungsfaehigkeit(vorKauf.gameState);
+      if (sicherung.kredite.length > 0) {
+        persistence.saveSingleplayerState(saveId, sicherung.gameState);
+        for (const k of sicherung.kredite) kreditNotizen.push(`ai_saison_kredit:${k.teamId}:${k.betrag}:${k.laufzeit}s`);
+      }
+    }
     const kreditPass = () => {
       for (const teamId of aiTeamIds) {
         const aktuell = persistence.getSaveById(saveId);
@@ -630,6 +643,20 @@ async function executeAiPreseasonBackgroundWork(input: {
         ...ausgleich.warnings,
         ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
       );
+    }
+
+    // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): nach Fenster und Kassensturz haelt jedes KI-Team 11 Spieler, notfalls mit Kredit --
+    // sonst ginge es unterbesetzt in den ersten Spieltag nach dem Fenster (der Aufruf nach dem Spieltagswechsel kaeme zu spaet).
+    const sicherungsSave = persistence.getSaveById(saveId);
+    if (sicherungsSave && kaderSicherungAktivFuer(sicherungsSave.gameState)) {
+      const sicherung = fuelleKiNotkader({ saveId, persistence });
+      for (const eintrag of sicherung.teams) {
+        kreditNotizen.push(
+          `kader_sicherung:${eintrag.teamId}:${eintrag.rosterBefore}->${eintrag.rosterBefore + eintrag.boughtPlayerIds.length}` +
+            (eintrag.kredit ? `:${eintrag.kredit.art}:${eintrag.kredit.betrag}` : "") +
+            (eintrag.skipReason ? `:${eintrag.skipReason}` : ""),
+        );
+      }
     }
 
     /**

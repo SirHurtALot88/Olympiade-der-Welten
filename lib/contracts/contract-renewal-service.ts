@@ -1,4 +1,6 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { createHash, randomUUID } from "node:crypto";
 
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -153,6 +155,8 @@ export type ContractRenewalPreviewRow = {
   recommendedAction: "renew" | "sell_or_replace" | "release" | "manual_decision" | "no_action";
   renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | "laufzeit" | null;
   canRenewEffective: boolean;
+  /** Wuerde die KI ihn verlaengern, wenn nur die Kasse nicht im Weg stuende? (`kader_sicherung`) */
+  willVerlaengern?: boolean;
   decisionReason: string | null;
   marketValue: number | null;
   ovr: number | null;
@@ -1488,6 +1492,7 @@ function buildPreviewRow(input: {
     recommendedAction,
     renewalBlockReason,
     canRenewEffective,
+    willVerlaengern: wouldRenew,
     decisionReason,
     marketValue: roundMoney(marketValue),
     ovr: rating?.ovrNormalized ?? null,
@@ -1701,7 +1706,8 @@ function bestimmeNichtHaltbareVerlaengerungen(
   playersById: Map<string, Player>,
 ): Set<string> {
   const blockiert = new Set<string>();
-  if (!kaufHaltbarAktivFuer(state)) return blockiert;
+  // KADER_SICHERUNG (22.12.): kein Polster entscheidet mehr, ob ein eigener Spieler bleibt.
+  if (!kaufHaltbarAktivFuer(state) || kaderSicherungAktivFuer(state)) return blockiert;
   const jeTeam = new Map<string, RosterEntry[]>();
   for (const entry of state.rosters) jeTeam.set(entry.teamId, [...(jeTeam.get(entry.teamId) ?? []), entry]);
   const pflicht = pflichtKaderFuer(state);
@@ -1861,6 +1867,29 @@ export function computeSeasonEndContractTick(
    * auslaufendem vertrag").
    */
   const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
+  // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): faellt ein KI-Team durch auslaufende Vertraege unter 11, werden die guenstigsten um ein Jahr verlaengert.
+  const sicherung = waehleKaderSicherungVerlaengerungen(
+    sourceState,
+    sourceState.rosters.map((entry) => {
+      const row = rowsByRosterId.get(entry.id);
+      const laeuftAus = statusAfterSeasonTick(entry).nextStatus === "out_of_contract";
+      const geplant = row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
+      const verlaengertOhnehin =
+        row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
+      const will = row?.morale?.contractIntent;
+      const verweigert = row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
+      const bleibt = !laeuftAus || row?.controlMode === "manual" || Boolean(verlaengertOhnehin);
+      const angebot = laeuftAus && row?.controlMode === "ai" && !geplant && !verweigert ? row.renewalSalaryPreview ?? entry.salary : null;
+      return {
+        rosterId: entry.id,
+        teamId: entry.teamId,
+        bleibt,
+        gehaltDanach: bleibt ? (verlaengertOhnehin ? row?.renewalSalaryPreview ?? entry.salary : entry.salary) : 0,
+        verlaengerungsGehalt: angebot,
+        nurKasseFehlt: row?.renewalBlockReason === "cash_gate" && row.willVerlaengern === true,
+      };
+    }),
+  );
   for (const entry of sourceState.rosters) {
     const tick = statusAfterSeasonTick(entry);
     if (tick.nextStatus === "out_of_contract") {
@@ -1889,13 +1918,14 @@ export function computeSeasonEndContractTick(
        */
       const verkaufGeplant =
         row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
-      if (row?.controlMode === "ai" && row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)) {
+      const gesichert = sicherung.has(entry.id);
+      if (row?.controlMode === "ai" && (gesichert || (row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)))) {
         const newSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
-        const contractShape = row.recommendedContractShape ?? "balanced";
+        const contractShape = gesichert ? "balanced" : row.recommendedContractShape ?? "balanced";
         const bridgeRenew =
           row.renewalBlockReason === "heuristic" &&
           (teamReleaseCounts.get(entry.teamId) ?? 0) >= MAX_RELEASES_PER_TEAM_PER_TICK;
-        const renewLength = bridgeRenew ? 1 : row.recommendedLength;
+        const renewLength = gesichert || bridgeRenew ? 1 : row.recommendedLength;
         const nextContractSchedule = buildContractSalarySchedule({
           annualSalary: newSalary,
           contractLength: renewLength,
@@ -1932,7 +1962,7 @@ export function computeSeasonEndContractTick(
             oldLength: normalizeLength(entry.contractLength),
             newLength: renewLength,
             source: "ai_contract_renewal",
-            decisionReason: row.decisionReason,
+            decisionReason: gesichert ? "kader_sicherung" : row.decisionReason,
           }),
         );
         continue;

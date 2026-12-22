@@ -41,10 +41,14 @@ import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
+import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
+import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import {
@@ -58,7 +62,7 @@ import {
   AUSLAND_WELLE_MAX,
   AUSLAND_WELLE_SPIELTAG,
 } from "@/lib/schatten/schatten-parameter";
-import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
+import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, mitAuslandsKaderSicherung, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
 /** Gilt die Regel in diesem Spielstand UND gibt es eine Welt UND das Fenster zur Saisonmitte (ohne Fenster kein Verkauf, also kein Angebot). */
@@ -356,7 +360,9 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
   if (!eintrag) return entfalle("spieler_nicht_mehr_im_kader");
-  if (gs.rosters.filter((r) => r.teamId === angebot.teamId).length - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) return entfalle("kader_zu_klein");
+  // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
+  const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
+  if (!selbstVerkauft && gs.rosters.filter((r) => r.teamId === angebot.teamId).length - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) return entfalle("kader_zu_klein");
   const pruefung = pruefeKaeuferJetzt(gs, angebot);
   if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.
@@ -384,7 +390,8 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (welt && weltTeam) {
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
     const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g) }) : null;
-    const ersetzt = probe && probe.ok ? probe.ersetzt : null;
+    // AUSLANDS-DIREKTKAUF: wer mit uns vereinbart ist, wird nicht ersetzt.
+    const ersetzt = probe && probe.ok && !vorgemerkteAuslandSpieler(g).has(probe.ersetzt ?? "") ? probe.ersetzt : null;
     kontoSaison(parseSeasonNumber(g.season.id));
     // Stempel `auslandBuchung`: der Ersetzte wird an einen anderen Klub verkauft (Kopie der Welt, der Spielstand bleibt unberuehrt).
     const buchungNeu = auslandBuchungFuer(g) === "neu";
@@ -477,33 +484,40 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
   if (nachher?.gameState.schattenWelt && istMittelFensterOffen(nachher.gameState)) {
     const zustand = nachher.gameState;
     const saison = parseSeasonNumber(zustand.season.id);
-    const handel = mitLohnKlassen(zustand, () => schattenHandelsrunde({
-      welt: zustand.schattenWelt!,
-      stamm: SCHATTEN_STAMM,
-      mwVon: mwFunktion(zustand),
-      unserBestes6: unserBestes6Von(zustand),
-      saison,
-      kennung: `${saison}:mitte`,
-      seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
-      geldKreislauf: geldKreislaufFuer(zustand),
-      bremse: schattenBremseFuer(zustand),
-      buchung: auslandBuchungFuer(zustand),
-    }));
-    const gute = mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
-      welt: handel.welt,
-      stamm: SCHATTEN_STAMM,
-      mwVon: mwFunktion(zustand),
-      freiePool: freieNach(zustand, handel.welt),
-      saison,
-      kennung: `${saison}:mitte`,
-      seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
-      geldKreislauf: geldKreislaufFuer(zustand),
-      bremse: schattenBremseFuer(zustand),
-      selbstAngebot: selbstAngebotAuslandFuer(zustand),
-      buchung: auslandBuchungFuer(zustand),
-      passung: baueSchattenPassung(zustand),
-    }));
-    if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
+    // AUSLANDS-DIREKTKAUF: Spieler mit Einigung bleiben bis zum Fenster bei ihrem Klub.
+    const gute = mitVorgemerktenGesichert(zustand, zustand.schattenWelt!, (welt) => {
+      const handel = mitLohnKlassen(zustand, () => schattenHandelsrunde({
+        welt,
+        stamm: SCHATTEN_STAMM,
+        mwVon: mwFunktion(zustand),
+        unserBestes6: unserBestes6Von(zustand),
+        saison,
+        kennung: `${saison}:mitte`,
+        seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
+        geldKreislauf: geldKreislaufFuer(zustand),
+        bremse: schattenBremseFuer(zustand),
+        buchung: auslandBuchungFuer(zustand),
+        mehrWechsel: mehrWechselAktivFuer(zustand),
+        abgabeMindestKader: auslandsAbgabeMindestKader(zustand),
+      }));
+      return mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
+        welt: handel.welt,
+        stamm: SCHATTEN_STAMM,
+        mwVon: mwFunktion(zustand),
+        freiePool: freieNach(zustand, handel.welt),
+        saison,
+        kennung: `${saison}:mitte`,
+        seed: `schatten:${zustand.season.id}:${zustand.teams.length}`,
+        geldKreislauf: geldKreislaufFuer(zustand),
+        bremse: schattenBremseFuer(zustand),
+        selbstAngebot: selbstAngebotAuslandFuer(zustand),
+        buchung: auslandBuchungFuer(zustand),
+        passung: baueSchattenPassung(zustand),
+      }));
+    });
+    // KADER_SICHERUNG: nach dem Fenster steht auch im Ausland jeder Klub bei mindestens 12.
+    const gesichert = mitLohnKlassen(zustand, () => mitAuslandsKaderSicherung(zustand, gute, "mitte", saison));
+    if (gesichert !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gesichert });
   }
   return { neu: welle.neu.length, vollzogen: vollzug.filter((v) => v.ergebnis === "vollzogen").length };
 }

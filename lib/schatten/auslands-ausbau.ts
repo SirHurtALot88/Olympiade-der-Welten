@@ -3,7 +3,8 @@
  *
  * Sie kostet Geld beim Bauen und jede Saison Unterhalt, hat aber KEINE Wirkung auf Spieler oder Einnahmen. Sie ist nur die Bremse gegen das Horten.
  * Kosten und Unterhalt kommen aus unseren sechs Gebaeuden ohne Einnahmen (Katalog), Stufe fuer Stufe: erst alle Stufe 1, dann alle Stufe 2 und so weiter.
- * Reihenfolge wie bei uns (`kiBaugeld`): erst der Kader, dann die Notreserve, dann bauen. Genau einmal je Saison, nach allen Transfers.
+ * Reihenfolge wie bei uns (`kiBaugeld`): erst die Kreditraten der kommenden Saison, dann der Kader, dann die Notreserve, dann bauen. Genau einmal je
+ * Saison, nach allen Transfers.
  */
 import { kiBaugeld } from "@/lib/ai/ki-gebaeude-luxus";
 import { FACILITY_SEASON_DECAY_PAID, FACILITY_MAINTENANCE_COST_FACTOR } from "@/lib/facilities/facility-condition";
@@ -11,6 +12,7 @@ import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
 import { kaderZielVon, runde } from "./schatten-kern";
+import { schattenJahresRaten } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
 
@@ -57,7 +59,8 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
   let rest =
     GELD_VERTEILUNG.ausland.jahresAnteil *
     kiBaugeld({
-      kasse,
+      // Die Raten der kommenden Saison sind schon vergeben (`bedieneKredite` zieht sie am naechsten Abschluss ab) und werden nicht verbaut.
+      kasse: kasse - schattenJahresRaten(team),
       ruecklage: RUECKLAGE_ANTEIL * gehaelter,
       gehaelter,
       kader: team.spieler.length,

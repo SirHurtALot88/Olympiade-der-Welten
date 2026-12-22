@@ -1,5 +1,6 @@
 "use client";
 
+import { leerText } from "./ausland-leer";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ACHSEN, PP_ZIELLINIE, bestimmeEinsatzHinweis, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { PpBalken, Tafel, achseKlasse, kategorieAchse, zahl } from "./bausteine";
@@ -109,7 +110,7 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
               </div>
             );
           })}
-          {zeilen.length === 0 ? <div className="spr-leer" style={{ padding: "0.8em 0.9em" }}>Noch kein Einsatz in dieser Saison.</div> : null}
+          {zeilen.length === 0 ? <div className="spr-leer" style={{ padding: "0.8em 0.9em" }}>{leerText(data)}</div> : null}
         </div>
       </Tafel>
     </div>
