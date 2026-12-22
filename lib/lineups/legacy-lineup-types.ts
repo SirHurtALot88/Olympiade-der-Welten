@@ -100,6 +100,11 @@ export type LegacyBelastungsBasisRef = {
   aktiveErholung: number;
   /** Grundlast der alten Regel (MATCHDAY_FATIGUE_LOAD). */
   altGrundlast: number;
+  /** Nur für den Ausblick der Einsatzliste: Erholung eines spielfreien Spieltags (Reha-Zentrum, Trainingsmodus). */
+  bankErholung?: number;
+  /** Trainingsanteil in der Erschöpfung (bleibt beim Pausieren stehen) und sein Zuwachs je Spieltag. */
+  trainingsSchicht?: number;
+  trainingsZuwachs?: number;
 };
 
 export type LegacyRosterPlayerRef = {

@@ -32,15 +32,20 @@ describe("Platzkarte: woraus die große Zahl besteht", () => {
     expect(platzBausteine(rechne({ kapitaen: 10 })).map((b) => b.wort)).toContain("Kapitän");
   });
 
-  it("nie mehr als sechs Kacheln: Binde und Ausgleich gehen in den Kapitän, sonst alles in „Sonst“", () => {
-    const mitKapitaen = platzBausteine(rechne({ kapitaen: 16.9, kapitaenAnzeige: 13.5, saisonKapitaen: 0.2 }));
+  it("nie mehr als sechs Kacheln: die Kapitän-Kachel bleibt rein, die Binde geht zur Form, sonst „Sonst“", () => {
+    const mitKapitaen = platzBausteine(rechne({ kapitaen: 16.9, kapitaenAnzeige: 16.9, saisonKapitaen: 0.2 }));
     expect(mitKapitaen.map((b) => b.wort)).toEqual(["Stärke", "Rolle", "Form", "Moral", "Karten", "Kapitän"]);
-    expect(mitKapitaen.at(-1)!.satz).toContain("Binde +0,2");
+    expect(mitKapitaen.at(-1)!.wert).toBeCloseTo(16.9, 5);
+    expect(mitKapitaen[2]!.satz).toContain("Binde +0,2");
 
     const viele = platzBausteine(rechne({ mutatorTreffer: 1, saisonKapitaen: 0.2 }));
     expect(viele).toHaveLength(6);
-    expect(viele.at(-1)!.wort).toBe("Sonst");
-    expect(viele.at(-1)!.satz).toContain("Binde +0,2");
+    expect(viele[2]!.satz).toContain("Binde +0,2");
+
+    const alles = rechne({ kapitaen: 16.9, kapitaenAnzeige: 16.9, mutatorTreffer: 1, ausruestung: 2, saisonKapitaen: 0.2 });
+    const voll = platzBausteine(alles);
+    expect(voll.map((b) => b.wort)).toEqual(["Stärke", "Rolle", "Form+Moral", "Karten", "Kapitän", "Sonst"]);
+    expect(voll.reduce((s, b) => s + b.wert, 0)).toBeCloseTo(platzZahl(alles), 1);
   });
 });
 

@@ -40,6 +40,8 @@ import { getFatiguePerformanceMultiplier } from "@/lib/fatigue/fatigue-calibrati
 import {
   buildBelastungsPauseRef,
   getPlayerActiveRecoveryCredit,
+  calculatePlayerRecovery,
+  getPlayerTrainingFatigueShare,
   getPlayerFatigueLoadTraitMultiplier,
   getInjuryRiskBand,
   getPlayerAvailabilityView,
@@ -49,6 +51,7 @@ import {
   projectMatchdayInjuryRisk,
 } from "@/lib/fatigue/fatigue-injury-service";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
+import { trainingsErschoepfungJeSpieltag } from "@/lib/training/matchday-training-accumulator";
 import { resolveLineupStrategyForTeam } from "@/lib/ai/ai-manager-doctrine-service";
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
 import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/legacy-lineup-preview-from-context";
@@ -722,6 +725,9 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       einsatzMultiplikator: { ...INTENSITY_FATIGUE_MULT },
       aktiveErholung: activeRecovery,
       altGrundlast: MATCHDAY_FATIGUE_LOAD,
+      bankErholung: calculatePlayerRecovery(normalizedGameState, params.teamId, player.trainingMode).normalRecovery,
+      trainingsSchicht: getPlayerTrainingFatigueShare(player, normalizedGameState.season.id),
+      trainingsZuwachs: trainingsErschoepfungJeSpieltag(normalizedGameState, player, params.teamId),
     };
     return {
       id: player.id,

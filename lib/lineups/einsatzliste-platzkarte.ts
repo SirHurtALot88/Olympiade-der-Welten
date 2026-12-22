@@ -24,9 +24,6 @@ const WORT: Partial<Record<BausteinId, string>> = { formkarte: "Karten", verletz
 const SICHTBAR_AB = 0.05;
 /** Mehr Kacheln passen nicht in eine Reihe (Koordinator 22.12.). */
 export const HOECHSTENS_KACHELN = 6;
-/** Gehören zum Kapitän und stehen mit ihm in einer Kachel. */
-const KAPITAEN_TEILE: ReadonlySet<BausteinId> = new Set<BausteinId>(["kapitaenAusgleich", "saisonKapitaen"]);
-
 const plusMinus = (n: number) => `${n > 0.049 ? "+" : n < -0.049 ? "−" : "±"}${Math.abs(n).toFixed(1).replace(".", ",")}`;
 
 /** Fasst mehrere Kacheln zu einer zusammen; der Hover nennt jeden Posten. */
@@ -39,21 +36,29 @@ function zusammengefasst(id: BausteinId, wort: string, teile: PlatzBaustein[]): 
   };
 }
 
-/** Höchstens sechs Kacheln: erst Binde und Ausgleich zum Kapitän, reicht das nicht, alle Zusatzposten zu „Sonst“. */
+/** Legt die Kachel `quelle` mit in die Kachel `ziel`; der Platz von `ziel` bleibt. */
+function inKachel(liste: PlatzBaustein[], ziel: BausteinId, quelle: BausteinId, wort?: string): PlatzBaustein[] {
+  const a = liste.find((b) => b.id === ziel);
+  const b = liste.find((x) => x.id === quelle);
+  if (!a || !b) return liste;
+  const eins = zusammengefasst(ziel, wort ?? a.wort, [a, b]);
+  return liste.flatMap((x) => (x === a ? [eins] : x === b ? [] : [x]));
+}
+
+/**
+ * Höchstens sechs Kacheln. Die Kachel „Kapitän“ bleibt rein (dieselbe Zahl wie im Kapitän-Feld darüber).
+ * Zuerst geht die Binde zur Form (dort bucht sie die Arena), dann alle Zusatzposten in „Sonst“, zuletzt Form und Moral zusammen.
+ */
 function hoechstensSechs(liste: PlatzBaustein[]): PlatzBaustein[] {
   if (liste.length <= HOECHSTENS_KACHELN) return liste;
-  let aus = liste;
-  const kapitaen = liste.find((b) => b.id === "kapitaen");
-  if (kapitaen) {
-    const teile = liste.filter((b) => b === kapitaen || KAPITAEN_TEILE.has(b.id));
-    if (teile.length > 1) {
-      const eins = zusammengefasst("kapitaen", kapitaen.wort, teile);
-      aus = liste.flatMap((b) => (b === kapitaen ? [eins] : teile.includes(b) ? [] : [b]));
-    }
+  let aus = inKachel(liste, "form", "saisonKapitaen");
+  if (aus.length <= HOECHSTENS_KACHELN) return aus;
+  const rest = aus.filter((b) => !IMMER.has(b.id) && b.id !== "kapitaen");
+  if (rest.length > 1) {
+    aus = [...aus.filter((b) => !rest.includes(b)), zusammengefasst("sonst", "Sonst", rest)];
   }
   if (aus.length <= HOECHSTENS_KACHELN) return aus;
-  const rest = aus.filter((b) => !IMMER.has(b.id));
-  return [...aus.filter((b) => IMMER.has(b.id)), zusammengefasst("sonst", "Sonst", rest)];
+  return inKachel(aus, "form", "moral", "Form+Moral");
 }
 
 /** Deutscher Anzeigename in der Einsatzliste; der Spielplan im Spielstand führt „Time Trial“. */
