@@ -17,6 +17,7 @@ import type { GameInboxItem, GameState, Player, Team, TeamControlSettings, TeamI
 import { AI_PRESEASON_RUN_STALE_MS } from "@/lib/ai/ai-preseason-run-timing";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import {
+  AI_OWNER_ID,
   DEFAULT_ACTIVE_OWNER_ID,
   withNormalizedTeamControlSettings,
   type TeamControlFilter,
@@ -664,7 +665,8 @@ export function readStoredFoundationActiveOwnerId() {
     }
 
     const parsed = JSON.parse(raw) as { ownerId?: string | null };
-    return parsed.ownerId || DEFAULT_ACTIVE_OWNER_ID;
+    // „ai“ ist kein Mensch: ein früher gespeicherter Wert machte jedes Spiel zu „Nur Ansicht“ (22.12.).
+    return parsed.ownerId && parsed.ownerId !== AI_OWNER_ID ? parsed.ownerId : DEFAULT_ACTIVE_OWNER_ID;
   } catch {
     return DEFAULT_ACTIVE_OWNER_ID;
   }
@@ -708,7 +710,8 @@ export function resolveInitialFoundationActiveOwnerId(sessionOwnerId: string | n
 }
 
 export function persistFoundationActiveOwnerId(ownerId: string) {
-  if (typeof window === "undefined" || !ownerId) {
+  // Ein Stand ohne Menschen-Team liefert „ai“ als Besitzer: nie speichern, sonst bleibt der Browser dabei.
+  if (typeof window === "undefined" || !ownerId || ownerId === AI_OWNER_ID) {
     return;
   }
 
