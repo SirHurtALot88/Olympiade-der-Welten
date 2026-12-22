@@ -66,6 +66,7 @@
 .spa-mz i.is-silber { background: #c9d3df; }
 .spa-mz i.is-bronze { background: #d08a4e; }
 .spa .spg-gk__wert .spa-mz { gap: 0.45em; }
+.spa .spg-gk__wert small { min-width: 0; white-space: normal; line-height: 1.05; }
 
 /* ---------- Balken „Stand“ ---------- */
 .spa-bahn { display: block; position: relative; width: 100%; height: 0.6em; margin: 0 0.3em; background: rgba(244, 230, 196, 0.07); border-radius: 0.2em; }
@@ -87,7 +88,7 @@
 .spa-bis { margin-left: 0.25em; font-weight: 500; color: var(--bc-leise); white-space: nowrap; }
 .spa-haelt { color: var(--stufe-gruen); font-weight: 700; }
 .spa-weg { color: var(--bc-leise); }
-.spa-rolle { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; max-height: 10.9em; }
+.spa-rolle { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; max-height: 14em; }
 .spa-leg { display: flex; gap: 0.8em; margin-left: auto; color: var(--bc-leise); font-size: 0.74em; white-space: nowrap; }
 .spa-leg i { display: inline-block; width: 2px; height: 0.8em; margin-right: 0.3em; vertical-align: -0.1em; }
 .spa-leg i.is-bronze { background: #d08a4e; }
@@ -98,7 +99,14 @@
 
 /* ---------- Vitrine ---------- */
 .spa-vit { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 8.5em); align-content: start; gap: 0.45em; }
-.spa-vit.is-eng { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.spa-vit.is-voll { grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+.spa-vit.is-eng { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.spa-vit.is-voll .spa-pl { grid-template-rows: auto auto; align-content: center; padding: 0.15em 0.35em; }
+.spa-vit.is-voll .spa-pl > b { font-size: 0.74em; }
+.spa-vit.is-voll .spa-wt { grid-column: 2; align-self: start; font-size: 0.78em; }
+.spa-vit.is-voll .spa-wt em { color: var(--bc-leise); }
+.spa-vit.is-eng .spa-pl > b { font-size: 0.68em; }
+.spa-vit.is-eng .spa-pl { column-gap: 0.3em; }
 .spa-pl { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 0.45em; align-items: center; min-height: 0; overflow: hidden; padding: 0.35em 0.45em; border: 1px solid var(--bc-linie); border-radius: 0.45em; background: linear-gradient(180deg, rgba(242, 201, 76, 0.09), transparent 70%); cursor: help; }
 .spa-pl .awd-em { grid-row: 1 / 3; }
 .spa-pl > b { align-self: end; min-width: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 0.82em; line-height: 1.08; color: var(--bc-creme); }

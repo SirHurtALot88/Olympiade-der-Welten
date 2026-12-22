@@ -95,6 +95,7 @@ export function RennenTafel({ kontext, zusammenfassung }: { kontext: AwardsHover
   );
 }
 
+/** Bis acht Stuecke wie im Mockup (Name, Saisons, Wert); darueber kompakt, die Saisons stehen dann im Hover. */
 export function VitrineTafel({ modell, pronomen }: { modell: AwardsReiterModell; pronomen: Pronomen }) {
   const stuecke = vitrine(modell);
   return (
@@ -104,7 +105,7 @@ export function VitrineTafel({ modell, pronomen }: { modell: AwardsReiterModell;
         <small>{stuecke.length ? "alle ersten Plätze, Kronen und Titel" : `${pronomen.er === "es" ? "Es" : pronomen.Er} hat noch nichts gewonnen`}</small>
       </header>
       {stuecke.length ? (
-        <div className={`spa-vit${stuecke.length > 12 ? " is-eng" : ""}`}>
+        <div className={`spa-vit${stuecke.length > 8 ? " is-voll" : ""}${stuecke.length > 12 ? " is-eng" : ""}`}>
           {stuecke.map((p) => (
             <Tip
               key={p.id}
@@ -125,14 +126,24 @@ export function VitrineTafel({ modell, pronomen }: { modell: AwardsReiterModell;
             >
               <AwardEmblem emblem={AWARD_EMBLEM[p.id] ?? "medaille"} stufe={p.stufe} label={p.label} groesse={2.3} />
               <b>{p.label}</b>
-              <small>
-                {p.saisons.length > 1 ? `${p.saisons.length} × · ` : ""}
-                {p.saisons.length > 4 ? `${p.saisons.slice(0, 3).join(", ")} …` : p.saisons.join(", ")}
-              </small>
-              <span className="spa-wt">
-                {p.wert ?? ""}
-                {p.saisons.length > 1 && p.wert ? <em>Bestwert {p.bestSaison}</em> : null}
-              </span>
+              {stuecke.length > 8 ? (
+                <span className="spa-wt">
+                  {p.saisons.length > 1 ? `${p.saisons.length} ×` : p.saisons[0]}
+                  {stuecke.length <= 12 && p.wert ? <em>{p.wert}</em> : null}
+                </span>
+              ) : (
+                <>
+                  <small>
+                    {p.saisons.length > 1 ? `${p.saisons.length} × · ` : ""}
+                    {p.saisons.length > 4 ? `${p.saisons.slice(0, 3).join(", ")} …` : p.saisons.join(", ")}
+                  </small>
+                  <span className="spa-wt">
+                    {p.wert ?? ""}
+                    {/* „Bestwert“ nur bei Zahlen: der Saisonrueckblick speichert keine, dort steht das Team. */}
+                    {p.saisons.length > 1 && p.eintraege.some((e) => e.kurz === p.bestSaison && e.wert) ? <em>Bestwert {p.bestSaison}</em> : null}
+                  </span>
+                </>
+              )}
             </Tip>
           ))}
         </div>

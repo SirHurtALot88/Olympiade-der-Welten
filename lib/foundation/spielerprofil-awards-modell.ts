@@ -70,11 +70,11 @@ const RUECKBLICK_ID: Record<string, "player_of_the_season" | "mvs_king" | "disci
 
 /** Messgroessen, deren neue Zahlen bei fremden Spielern verdeckt bleiben (Gehalt, Werbegeld, Staerke-Zuwachs). */
 const VERDECKBAR: Record<string, string> = {
-  mip: "Die Stärke fremder Spieler bleibt ohne Scouting verdeckt.",
-  schnaeppchen: "Das Gehalt fremder Spieler bleibt verdeckt.",
-  fanliebling: "Das Werbegeld fremder Spieler bleibt verdeckt.",
+  mip: "Stärke ist verdeckt.",
+  schnaeppchen: "Gehalt ist verdeckt.",
+  fanliebling: "Werbegeld ist verdeckt.",
   // Der Rang haengt am Marktwert, und den kennt man bei Fremden nur als Spanne.
-  "rb-transfer": "Der Marktwert fremder Spieler ist nur als Spanne bekannt.",
+  "rb-transfer": "Marktwert nur als Spanne.",
 };
 
 const FARBEN: readonly AwardsFarbe[] = ["pow", "spe", "men", "soc"];
@@ -346,11 +346,11 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
     case "soc":
       return einsaetzeIn(def.id) === 0 ? `Kein Einsatz in ${FARB_NAME[def.id]}.` : `Noch keine PP in ${FARB_NAME[def.id]}.`;
     case "spieltag":
-      return "Noch an keinem Spieltag Tagesbester.";
+      return "Noch nie Tagesbester.";
     case "mip": {
       const basis = letzte?.awardsVergabe?.ovrRoh?.[id];
       const jetzt = stand.live.ovrRoh?.[id];
-      if (basis == null || jetzt == null) return "Kein Vergleichswert aus der Vorsaison.";
+      if (basis == null || jetzt == null) return "Ohne Vorsaison-Wert.";
       const d = jetzt - basis;
       return `Stärke diese Saison ${d > 0 ? "+" : d < 0 ? "−" : "±"}${zahlText(Math.abs(d), 1)}.`;
     }
@@ -359,29 +359,29 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
     case "neuzugang": {
       const alt = letzte ? getSnapshotPlayerPerformances(letzte).find((z) => z.playerId === id) : null;
       const neu = gameState.rosters.find((r) => r.playerId === id)?.teamId ?? null;
-      return !alt || (alt.teamId ?? null) === neu ? "Nur im ersten Jahr beim neuen Team." : "Noch keine Player Points.";
+      return !alt || (alt.teamId ?? null) === neu ? "Nur im ersten Teamjahr." : "Noch keine Player Points.";
     }
     case "schnaeppchen": {
       if (!(gameState.rosters.find((r) => r.playerId === id)?.salary ?? 0)) return "Ohne Vertrag kein Gehalt.";
       const tage = new Set(buchungen.map((b) => b.spieltag)).size;
       const halb = Math.ceil(Math.max(1, stand.modell.gespielteSpieltage.length) / 2);
-      return tage < halb ? `Erst ab ${halb} Einsatz-Spieltagen, bisher ${tage}.` : "Noch keine Player Points.";
+      return tage < halb ? `Ab ${halb} Einsätzen, bisher ${tage}.` : "Noch keine Player Points.";
     }
     case "allrounder": {
-      const leer = FARBEN.filter((f) => !(ppJeFarbe[f] > 0)).map((f) => FARB_NAME[f]);
-      return leer.length ? `Noch keine PP in ${leer.join(", ")}.` : "Noch keine Player Points.";
+      const leer = FARBEN.filter((f) => !(ppJeFarbe[f] > 0)).map((f) => f.toUpperCase());
+      return leer.length ? `Ohne PP in ${leer.join(", ")}.` : "Noch keine Player Points.";
     }
     case "comeback": {
-      if (!verletzt.some((v) => v.matchdaysMissed >= 3)) return "Keine Verletzung ab 3 Spieltagen Dauer.";
-      return "Noch keine 5 Einsätze nach der Rückkehr.";
+      if (!verletzt.some((v) => v.matchdaysMissed >= 3)) return "Ohne längere Verletzung.";
+      return "Unter 5 Einsätze danach.";
     }
     case "fanliebling":
-      return marketingAktiv(gameState) ? "Noch kein Werbegeld in dieser Saison." : "Ohne Marketing-Regel gibt es kein Werbegeld.";
+      return marketingAktiv(gameState) ? "Noch kein Werbegeld." : "Ohne Marketing-Regel.";
     case "eisern": {
       const erste = verletzt[0];
       if (!erste) return "Noch kein Einsatz.";
       const nr = spieltagNr(erste.matchdayId);
-      return nr > 0 ? `An Spieltag ${nr} verletzt ausgefallen.` : "In dieser Saison verletzt ausgefallen.";
+      return nr > 0 ? `Verletzt an Spieltag ${nr}.` : "War schon verletzt.";
     }
     default:
       return "Noch keine Player Points.";
@@ -518,7 +518,7 @@ export function baueAwardsReiterModell(
     const rang = stand.rueckblick.tabelle.get(teamJetzt) ?? null;
     if (rang == null) return leererStand("aus", "Noch kein Tabellenplatz.", 1);
     const ersteLiga = !isLeagueSplitActive(gameState) || getLeagueOf(gameState, teamJetzt) !== "liga2";
-    return { ...leererStand("aus", "", 1), art: "rang", grund: ersteLiga ? null : "Die Meisterschale gibt es nur in der 1. Liga.", rang, drin: ersteLiga && rang === 1 };
+    return { ...leererStand("aus", "", 1), art: "rang", grund: ersteLiga ? null : "Nur für die 1. Liga.", rang, drin: ersteLiga && rang === 1 };
   };
 
   const zeilen: AwardZeile[] = ZEILEN.map((def) => {
