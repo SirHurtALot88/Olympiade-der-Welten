@@ -2894,6 +2894,7 @@ export default function DisciplineStageArena({
         : scoringProgress?.d2.disciplineId === disciplineId
           ? scoringProgress.d2.scored
           : false;
+    const spieltagKomplett = !!danachId && ((scoringProgress?.d2.disciplineId === danachId && scoringProgress.d2.scored) ?? false);
     return baueArenaHudKontext({
       gameState,
       preview,
@@ -2903,12 +2904,14 @@ export default function DisciplineStageArena({
       gastTeamId: battleArenaSpieltag.gastTeamId,
       disziplinNr: nr,
       disziplinAnzahl: matchdayDisciplineOptions.length || 1,
-      danachName: danachId ? matchdayDisciplineOptions.find((o) => o.id === danachId)?.name ?? null : null,
+      danachName: danachId && !spieltagKomplett ? matchdayDisciplineOptions.find((o) => o.id === danachId)?.name ?? null : null,
+      spieltagKomplett,
       davorId,
       davorName: davorId ? matchdayDisciplineOptions.find((o) => o.id === davorId)?.name ?? null : null,
       bereitsGewertet: !!gewertet,
+      ownTeamId,
     });
-  }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions]);
+  }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions, ownTeamId]);
   /**
    * REPLAY EINER GEBUCHTEN SEITE (06.12., docs/design/replay-gebucht-06-12.md): ist die gezeigte Seite schon gebucht, holt die
    * Arena die beim Buchen abgelegten Team-Eingaben ihres Spiels (Arena-Basis-Route, nur lesend). Der Host speist den Motor dann

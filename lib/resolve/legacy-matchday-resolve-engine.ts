@@ -53,6 +53,8 @@ import { BATTLEFIELD_DISCIPLINE_ID, isViererPodDiscipline, MINI_DM_DISCIPLINE_ID
 // der Import hier ist deshalb erlaubt und unproblematisch -- die Engine braucht die Menge, um zu
 // wissen, fuer welche Disziplinen ein fehlendes Arena-Ergebnis ueberhaupt markiert werden soll.
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
+import { baueErgebnisTeilePps } from "@/lib/resolve/ergebnis-teile";
+import { baueErgebnisTeileArena } from "@/lib/resolve/ergebnis-teile-arena";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
@@ -247,6 +249,13 @@ function applyTeamPowerDebuffs(teamResults: DisciplineTeamResolvePreview[]) {
   });
 
   return { results, factorByTeamId };
+}
+
+/** Gehört dieses Team einem Menschen? Nur dann speichert die Warum-Zerlegung die Anteile je Spieler. */
+function istMenschenTeam(gameState: GameState | null | undefined, teamId: string): boolean {
+  const modus = gameState?.seasonState?.teamControlSettings?.[teamId]?.controlMode;
+  if (modus) return modus !== "ai";
+  return Boolean(gameState?.teams.find((team) => team.teamId === teamId)?.humanControlled);
 }
 
 function buildPlayerNameResolver(contexts: LegacyLineupLoadedContext[]) {
@@ -1109,8 +1118,46 @@ export function buildLegacyMatchdayResolvePreview(
           (isBattleModeArenaEligible && ARENA_RESOLVED_DISCIPLINE_IDS.has(disciplineId)
             ? { grund: "nicht_ausgefuehrt", zeitpunkt: nichtAusgefuehrtZeitpunkt, versuch: 1 }
             : null);
+      // WARUM-ZERLEGUNG (22.12.): reine Nachlese auf dem Stand, mit dem gerade gerechnet wird; ändert keinen Wert.
+      const teile = (() => {
+        const eigen = bucket.find((entry) => entry.context.team.id === item.teamId && entry.side === item.disciplineSide);
+        // Nur Battle-Saves (die Ergebnisseite der Arena); Manager-Vorschauen bleiben Zeichen für Zeichen wie bisher.
+        if (!isBattleModeArenaEligible || !eigen || item.missingLineup) return null;
+        const gegenIds = arenaOverride?.opponentTeamId
+          ? [arenaOverride.opponentTeamId]
+          : ppsDuell?.opponentTeamId
+            ? [ppsDuell.opponentTeamId]
+            : miniDmPod
+              ? miniDmPod.teamIds
+              : [];
+        const mitSpielern = [item.teamId, ...gegenIds].some((id) => istMenschenTeam(base.gameState, id));
+        const ausDerSimulation = arenaOverride != null || miniDmPod?.quelle === "bahn" || miniDmPod?.quelle === "ffa";
+        const arena =
+          ausDerSimulation && base.gameState
+            ? baueErgebnisTeileArena({
+                gameState: base.gameState,
+                teamId: item.teamId,
+                disciplineId,
+                matchdayId: base.matchdayId,
+                plaetze: eigen.legacyScorePlayerCount ?? eigen.score.requiredPlayers ?? item.entries.length,
+                eintraege: item.entries,
+                mitSpielern,
+              })
+            : null;
+        return (
+          arena ??
+          baueErgebnisTeilePps({
+            eintraege: eigen.score.entries,
+            staerke: item.baseScore,
+            kapitaen: item.captainBonus,
+            gesamt: item.score,
+            mitSpielern,
+          })
+        );
+      })();
       return {
         ...item,
+        ...(teile ? { teile } : {}),
         rank,
         warnings:
           duellVerhaeltnis?.warnings.length || miniDmPod?.warnings.length || battleOhneDuell || arenaAusfall
