@@ -1,5 +1,5 @@
 /* Dialog "Vertrag aufloesen": liegt ueber dem Verkaufsfenster (z-index 100), Masse in der Einheit --u der Transfermarkt-Seiten. */
-.tmk .va-schleier { z-index: 120; }
+.tmk .va-schleier { z-index: var(--z-dialog); }
 .tmk .va-dlg { width: min(calc(68 * var(--u)), calc(100vw - 4 * var(--u))); max-height: calc(100vh - 4 * var(--u)); overflow: auto; display: flex; flex-direction: column; gap: calc(0.9 * var(--u)); padding: calc(1.2 * var(--u)) calc(1.4 * var(--u)); background: var(--flaeche-1); border: 1px solid var(--linie-2); border-radius: var(--r); box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.8); animation: tmk-hoch 0.2s both; }
 .tmk .va-kopf h2 { margin: 0; font: 400 calc(1.7 * var(--u)) / 1.1 var(--haus); color: var(--creme); }
 .tmk .va-kopf p { margin: calc(0.35 * var(--u)) 0 0; color: var(--leise); font-size: var(--u); }

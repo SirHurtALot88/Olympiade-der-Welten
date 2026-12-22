@@ -92,6 +92,6 @@ describe("Verletzung — in der Auswahlliste erkennbar, bevor man klickt", () =>
       "utf8",
     );
     // Seit den Karten-Sperren (16.12.) steht dort `(player.gesperrt ? "Gesperrt" : "Verletzt")`: Verletzung bleibt vom Rest unterscheidbar, Gesperrte tragen ihr eigenes Wort.
-    expect(source).toContain('activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? "Gesperrt" : "Verletzt")');
+    expect(source).toContain('activeSlotCandidate.blockReason === "player_injured_unavailable" ? (player.gesperrt ? (player.neuzugang ? "Neu dabei" : "Gesperrt") : "Verletzt")');
   });
 });

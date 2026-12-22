@@ -80,7 +80,7 @@ export default function VertragAufloesenDialog(props: VertragAufloesenDialogProp
                     <div className="z"><span>Spieltage in der ersten Spielzeit</span><b className="t">{a.rateSpieltage ?? "—"}</b></div>
                     {a.ratenSpaeter ? <div className="z"><span>Danach noch, in den folgenden Saisons</span><b className="t">{betragC(a.ratenSpaeter)}</b></div> : null}
                   </div>
-                  <div className="va-hin acht">Die Kasse reicht nicht für die ganze Summe. Die Raten sind nie höher als das Gehalt, das der Vertrag gekostet hätte, und gehen auch ab, wenn die Kasse dann ins Minus rutscht.</div>
+                  <div className="va-hin acht">Die Kasse reicht nicht. Eine Rate ist nie höher als das Gehalt je Spieltag und geht auch ab, wenn die Kasse ins Minus rutscht.</div>
                 </>
               ) : (
                 <div className="va-hin">Die ganze Summe geht sofort aus der Kasse.</div>
