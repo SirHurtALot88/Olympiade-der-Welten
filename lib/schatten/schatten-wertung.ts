@@ -8,10 +8,12 @@
  *  - Leistung: Eignung x (1 + Streuung x z); Teamwert = Summe der Einsatzplaetze. Wer mehr hat, siegt; Siegpunkte wie bei uns (3 bei 5 oder 6 Plaetzen, sonst 2; Remis 1).
  *  - PP je Spieler auf UNSERER Skala: dieselbe Kurve wie die echte Buchung (Median-Einsatz unserer Liga 1,1, oberes Zehntel ab 4,2, Maximum 5), die Anker ziehen wir
  *    aus den Einsatzplaetzen unserer eigenen Teams (`referenzUnsererLiga`), nicht aus den Auslandsklubs: ein schwacher Kontinent hat also auch niedrigere PP.
- * Keine Form, keine Moral, keine Verletzung, kein Zufall ausser der Tagesleistung (deterministisch aus Saison, Spieltag, Klub, Disziplin).
+ * Keine Form, keine Moral, kein Zufall ausser Tagesleistung und (Stempel `auslandsVerletzungen`) Verletzung (deterministisch aus Saison, Spieltag, Klub, Disziplin).
  * Rein: liest nie den Spielstand, der Aufrufer reicht Eignung, Paarungen und Anker herein.
  */
+import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import { saatAus, zufall } from "./schatten-kern";
+import { auslandsAusfaelle, auslandsVerletzungsRisiko, wuerfleAuslandsEinsatz } from "./schatten-verletzungen";
 import {
   WERTUNG_MASS,
   WERTUNG_PP_MAX,
@@ -19,9 +21,8 @@ import {
   WERTUNG_PP_ZIEL_P90,
   WERTUNG_REFERENZ_ZIEHUNGEN,
   WERTUNG_STREUUNG,
-  WERTUNG_VERHAELTNIS_MAX,
-} from "./schatten-parameter";
-import type { SchattenTeam, SchattenTeamStamm, SchattenWeltDaten, SchattenWertungDaten } from "./schatten-typen";
+  WERTUNG_VERHAELTNIS_MAX, AUSLAND_AUSHILFE_STAERKE } from "./schatten-parameter";
+import type { SchattenTeam, SchattenTeamStamm, SchattenVerletzung, SchattenWeltDaten, SchattenWertungDaten } from "./schatten-typen";
 
 /** Eine Disziplin des Spieltags: Kennung, Einsatzplaetze, Punkte fuer einen Sieg (2 oder 3, aus `siegPunkteFuer`). */
 export type WertungDisziplin = { id: string; slots: number; siegPunkte: number };
@@ -46,6 +47,12 @@ export type WertungEingabe = {
   /** Paarungen dieses Spieltags je Liga (Schluessel `<Kontinent>-<Liga>`, z. B. "AUR-1"). */
   paarungen: ReadonlyMap<string, readonly WertungPaarung[]>;
   seed: string;
+  /** Verletzungen (Stempel `auslandsVerletzungen`): Zahl der Spieltage der Saison; fehlt = niemand verletzt sich. */
+  verletzungen?: {
+    spieltage: number;
+    /** Gesundheit und Alter fuer die echten Verletzungen (Stempel `verletzungsFolgen`); fehlt = nur Ausdauerverletzungen. */
+    echte?: (spielerId: string) => { health: number | null | undefined; alter: number | null };
+  };
 };
 
 export function leereWertung(saison: number, klubs: number): SchattenWertungDaten {
@@ -124,16 +131,21 @@ export function plaetzeAusTabelle(tabelle: readonly number[][], stamm: readonly 
 
 type Einsatz = { spieler: string; leistung: number };
 
-/** Aufstellung eines Klubs fuer die beiden Disziplinen des Spieltags (groessere zuerst), ein Spieler nur einmal. Ergebnis in der Reihenfolge von `plan.disziplinen`. */
+/**
+ * Aufstellung eines Klubs fuer die beiden Disziplinen des Spieltags (groessere zuerst), ein Spieler nur einmal. Ergebnis in der Reihenfolge von `plan.disziplinen`.
+ * Plaetze, die wegen Verletzter (`ausfaelle`) leer blieben, fuellt eine Aushilfe (`spieler: ""`, halbe mittlere Klub-Eignung, kein PP), damit kein kleiner Kader handlungsunfaehig wird.
+ */
 export function stelleAuf(
   team: SchattenTeam,
   disziplinen: readonly WertungDisziplin[],
   eignung: WertungEingabe["eignung"],
   rngVon: (disziplinIndex: number) => () => number,
+  ausfaelle?: ReadonlySet<string>,
 ): Einsatz[][] {
   const reihenfolge = disziplinen.map((d, i) => ({ d, i })).sort((x, y) => y.d.slots - x.d.slots || x.i - y.i);
-  const vergeben = new Set<string>();
+  const vergeben = new Set<string>(ausfaelle);
   const ergebnis: Einsatz[][] = disziplinen.map(() => []);
+  let aushilfen = ausfaelle?.size ? team.spieler.filter((v) => ausfaelle.has(v.p)).length : 0;
   for (const { d, i } of reihenfolge) {
     const rng = rngVon(i);
     const frei = team.spieler
@@ -144,6 +156,13 @@ export function stelleAuf(
     for (const f of frei) {
       vergeben.add(f.p);
       ergebnis[i]!.push({ spieler: f.p, leistung: tagesLeistung(f.e, rng) });
+    }
+    if (aushilfen > 0 && ergebnis[i]!.length < d.slots) {
+      const mittel = team.spieler.reduce((s, v) => s + eignung(v.p, d.id), 0) / Math.max(1, team.spieler.length);
+      while (aushilfen > 0 && ergebnis[i]!.length < d.slots) {
+        ergebnis[i]!.push({ spieler: "", leistung: tagesLeistung(mittel * AUSLAND_AUSHILFE_STAERKE, rng) });
+        aushilfen -= 1;
+      }
     }
   }
   return ergebnis;
@@ -184,6 +203,9 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
   const duelle = wertung.duelle.slice();
   const spieler = new Map<string, [string, number, number, number]>(wertung.spieler.map((z) => [z[0], [z[0], z[1], z[2], z[3]] as [string, number, number, number]]));
   const ankerJe = plan.disziplinen.map((d) => input.anker(d));
+  const ausfaelle = input.verletzungen ? auslandsAusfaelle(wertung, plan.spieltag) : undefined;
+  const risiko = input.verletzungen ? auslandsVerletzungsRisiko(plan.spieltag, input.verletzungen.spieltage) : 0;
+  const neueVerletzungen: SchattenVerletzung[] = [];
 
   for (const paare of input.paarungen.values()) {
     for (const paar of paare) {
@@ -194,9 +216,27 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
       if (!ta || !tb || ia == null || ib == null) continue;
       const rngVon = (team: SchattenTeam) => (disziplinIndex: number) =>
         zufall(saatAus(`${input.seed}:${saison}:${plan.spieltag}:${team.id}:${plan.disziplinen[disziplinIndex]!.id}`));
-      const aufA = stelleAuf(ta, plan.disziplinen, input.eignung, rngVon(ta));
-      const aufB = stelleAuf(tb, plan.disziplinen, input.eignung, rngVon(tb));
+      const aufA = stelleAuf(ta, plan.disziplinen, input.eignung, rngVon(ta), ausfaelle);
+      const aufB = stelleAuf(tb, plan.disziplinen, input.eignung, rngVon(tb), ausfaelle);
       plan.disziplinen.forEach((d, di) => {
+        // Verletzung beim Einsatz wie bei uns: die Ausdauerverletzung halbiert die Leistung in dieser Disziplin, die echte erst ab dem naechsten Spieltag.
+        if (input.verletzungen) {
+          for (const e of [...aufA[di]!, ...aufB[di]!]) {
+            if (!e.spieler) continue;
+            const wurf = wuerfleAuslandsEinsatz({
+              seed: input.seed,
+              saison,
+              spieltag: plan.spieltag,
+              spielerId: e.spieler,
+              seite: di === 0 ? "d1" : "d2",
+              disziplinId: d.id,
+              ausdauerRisiko: risiko,
+              echt: input.verletzungen.echte?.(e.spieler),
+            });
+            if (wurf.halb) e.leistung *= INJURY_PERFORMANCE_MULTIPLIER;
+            if (wurf.verletzung) neueVerletzungen.push(wurf.verletzung);
+          }
+        }
         const summeA = aufA[di]!.reduce((s, e) => s + e.leistung, 0);
         const summeB = aufB[di]!.reduce((s, e) => s + e.leistung, 0);
         const v = verhaeltnisVon(summeA, summeB);
@@ -222,6 +262,7 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
         zeileB[5] -= v;
         duelle.push(plan.spieltag, di, ia, ib, v);
         for (const e of [...aufA[di]!, ...aufB[di]!]) {
+          if (!e.spieler) continue;
           const pp = ppAusLeistung(e.leistung, ankerJe[di] ?? null);
           const z = spieler.get(e.spieler) ?? [e.spieler, 0, 0, 0];
           z[1] = Math.round((z[1] + pp) * 100) / 100;
@@ -239,6 +280,7 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
     tabelle,
     duelle,
     spieler: [...spieler.values()],
+    ...(input.verletzungen ? { verletzungen: [...(wertung.verletzungen ?? []), ...neueVerletzungen] } : {}),
   };
   return { ...welt, wertung: neu };
 }
