@@ -55,3 +55,16 @@
 /* Wertekästchen im Hover behalten ihre Stufenfarbe (die Zeilenregel .tip .zl span färbt sonst alles grau) */
 .tip .zl b span.wk { display: inline-flex; color: var(--stufe-dunkel); }
 .tip .zl b span.wk.s3 { color: var(--stufe-gruen); } .tip .zl b span.wk.s4 { color: var(--stufe-gelb); } .tip .zl b span.wk.s5 { color: var(--stufe-orange); }
+
+/* Kopf: Zurück-Knopf und schmale zweite Zeile (viele Reiter, Blättern, Schalter der Seite) */
+.kopfblock { min-width: 0; }
+.zurueck { width: 2.2rem; height: 2.5rem; border: 1px solid var(--linie-2); border-radius: .45rem; display: grid; place-items: center; font-size: 1.5rem; color: var(--creme); margin-right: -.6rem; text-decoration: none; line-height: 1; padding-bottom: .15rem; cursor: pointer; }
+.top2 { display: flex; align-items: center; gap: 1.2rem; padding: .45rem 1.2rem .1rem 1.8rem; height: 2.5rem; border-bottom: 1px solid var(--linie); }
+.top2 .reiter { font-size: .86rem; }
+.top2 .reiter .an { padding-bottom: .42rem; }
+.top2 .rest { margin-left: auto; display: flex; gap: .6rem; align-items: center; }
+.kn { border: 1px solid var(--linie-2); border-radius: .35rem; padding: .18rem .65rem; font-size: .82rem; font-weight: 600; color: var(--tinte); white-space: nowrap; }
+.kn.leise { color: var(--leise); border-color: var(--linie); }
+.zeit.klein { margin-left: 0; font-size: .72rem; } .zeit.klein a { padding: .2rem .6rem; }
+.pt { display: inline-block; }
+.sn { font-style: normal; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
