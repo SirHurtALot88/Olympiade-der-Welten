@@ -38,7 +38,6 @@ import type { SalaryFactorOutlook } from "@/lib/foundation/finances/salary-facto
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import { tvGeldNotiz } from "@/lib/sponsors/tv-geld";
-import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 
@@ -669,21 +668,18 @@ function BudgetsAnsicht({
             </span>
           </div>
           <div className="fin-herl">
+            {h.tvErwartung != null ? (
+              <>
+                <Zeile l={<>Erwartete TV-Gelder<small>Planwert der Liga</small></>} w={C(h.tvErwartung)} />
+                <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung - h.tvErwartung)} />
+              </>
+            ) : h.festeEinnahmen == null ? (
+              <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung)} />
+            ) : null}
             {h.festeEinnahmen != null ? (
-              <>
-                <Zeile l={<>Feste Einnahmen<small>{h.draftGeldFaktor ? `Ligageld und Sponsor × ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "Ligageld und Sponsor"}</small></>} w={C(h.festeEinnahmen)} />
-                <Zeile l={<>Gehalt bei Soll-Kader<small>hebt die Basis höchstens um 10 %</small></>} w={C(h.zielgehalt)} />
-              </>
-            ) : (
-              <>
-                {ligageldAktiv(gameState) ? (
-                  <Zeile l={<>Sponsor und TV-Gelder, Planwert<small>vorsichtig geschätzt für die Planung</small></>} w={C(h.sponsorErwartung)} />
-                ) : (
-                  <Zeile l={<>Erwarteter Sponsor<small>Planwert aus dem Vertrag</small></>} w={C(h.sponsorErwartung)} />
-                )}
-                <Zeile l={<>Gehalt bei Soll-Kader<small>Zielgehalt des Teams</small></>} w={C(h.zielgehalt)} />
-              </>
-            )}
+              <Zeile l={<>Feste Einnahmen<small>{h.draftGeldFaktor ? `TV-Gelder und Sponsor × ${zahl(h.draftGeldFaktor, 1)} Startgeld im Draft` : "TV-Gelder und Sponsor"}</small></>} w={C(h.festeEinnahmen)} />
+            ) : null}
+            <Zeile l={<>Gehalt bei Soll-Kader<small>{h.festeEinnahmen != null ? "hebt die Basis höchstens um 10 %" : "Zielgehalt des Teams"}</small></>} w={C(h.zielgehalt)} />
             <Zeile l="= tragbares Gehalt" w={C(h.tragbaresGehalt)} sum />
             <Zeile l={`× Freigabe ${Math.round(s.gehalt.quote * 100)} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
