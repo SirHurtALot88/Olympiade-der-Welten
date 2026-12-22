@@ -24,7 +24,8 @@ import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
-import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
+import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
@@ -209,8 +210,11 @@ function bereiteTeamVor(
     (view) => istAuslandKlubId(eintragJeSpieler.get(view.playerId)?.eintrag.teamId),
     (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand)),
   );
-  for (const view of kandidatenViews) {
-    const zeile = eintragJeSpieler.get(view.playerId);
+  for (const kandidat of kandidatenViews) {
+    const zeile = eintragJeSpieler.get(kandidat.playerId);
+    // WECHSEL_GEHALT: er kommt nur fuer deutlich mehr Gehalt; damit rechnen Nutzen, Rahmen und Abgang.
+    const mindest = mindestGehaltImWechsel(gameState, zeile?.eintrag);
+    const view = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= (mehr ? Math.max(rosterMin, MW_PARAMETER.mindestKader) : rosterMin)) continue;
@@ -218,7 +222,7 @@ function bereiteTeamVor(
     const brauchtTausch = volltausch || (gehaltFrei != null && view.salary > gehaltFrei);
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
     // MEHR_WECHSEL: der Abgang muss nicht beim Verkaeufer landen (dritter Klub oder Abfindung), das geht auch bei einem Menschen als Verkaeufer.
-    if (brauchtTausch && ohneTausch && !istAuslandKlubId(zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= 12) continue;
+    if (ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;

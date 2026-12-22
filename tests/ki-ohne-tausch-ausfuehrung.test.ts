@@ -4,7 +4,8 @@ const ohne = vi.hoisted(() => ({ an: true }));
 const markt = vi.hoisted(() => ({ verkauft: [] as string[], gekauft: [] as string[] }));
 const interesse = vi.hoisted(() => ({ fuer: new Map<string, Array<{ teamId: string; zb: number }>>() }));
 
-vi.mock("@/lib/resolve/ki-ohne-tausch", () => ({ kiOhneTauschAktivFuer: () => ohne.an }));
+vi.mock("@/lib/resolve/ki-ohne-tausch", () => ({ OHNE_TAUSCH_MINDESTKADER: 12, kiOhneTauschAktivFuer: () => ohne.an }));
+vi.mock("@/lib/market/wechsel-gehalt", () => ({ mindestGehaltImWechsel: () => 0, mitWechselGehalt: (p: unknown) => p }));
 vi.mock("@/lib/resolve/mehr-wechsel", () => ({ mehrWechselAktivFuer: () => false }));
 vi.mock("@/lib/resolve/gehalt-puffer", () => ({ gehaltPufferAktivFuer: () => false }));
 vi.mock("@/lib/resolve/kader-regel", () => ({ kaderMinPlusFuer: () => 0, kaderPlusFuer: () => 0 }));

@@ -30,6 +30,9 @@ const kern = definiereRegelStempel<KiOhneTausch>({
   vorgabe: KI_OHNE_TAUSCH_VORGABE,
 });
 
+/** Ohne Tausch gibt kein KI-Klub einen Spieler ab, wenn er dadurch unter so viele Spieler faellt. */
+export const OHNE_TAUSCH_MINDESTKADER = 12;
+
 /** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */
 export const kiOhneTauschSchalter = kern.schalter;
 

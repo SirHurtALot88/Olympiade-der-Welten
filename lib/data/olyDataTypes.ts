@@ -5222,6 +5222,8 @@ export type SeasonState = {
   kiDirektAusland?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_OHNE_TAUSCH (22.12., lib/resolve/ki-ohne-tausch.ts): Wechselliste der laufenden Saison. */
   kiOhneTausch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** WECHSEL_GEHALT (22.12., lib/resolve/wechsel-gehalt.ts): Wechselliste der laufenden Saison. */
+  wechselGehalt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */

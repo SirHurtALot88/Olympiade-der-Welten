@@ -36,6 +36,13 @@ Stempel `seasonState.kiOhneTausch` (`lib/resolve/ki-ohne-tausch.ts`, `kiOhneTaus
 Mit dem Stempel:
 - Muss ein KI-Klub für einen Kauf Gehalt oder Kaderplatz freimachen, **verkauft er den abgehenden Spieler normal an einen dritten KI-Klub mit Ablöse** (nie an den Verkäufer des Ziels, nie an den freien Markt). Will ihn keiner, sind bis zu vier weitere eigene Ergänzungsspieler dran, die mindestens so viel Gehalt freimachen.
 - Verkauf und Kauf werden zusammen gebucht: findet sich kein Abnehmer, fällt auch der Kauf weg (Grund „kein Abnehmer“).
-- Ein Verkäufer fällt dadurch nie unter 12 Spieler.
+- Kein KI-Klub gibt jemanden ab, wenn er dadurch unter 12 Spieler fällt.
+- Zwei KI-Klubs kaufen nicht im selben Fenster gegenseitig voneinander.
 - Der Verkaufspreis liegt zwischen 55 % und 100 % des Marktwerts, je nachdem, was der Abnehmer zahlen will (`MW_PARAMETER.drittPreisMin`).
+
+## Gehalt beim Wechsel (Chris 22.12.)
+
+**Chris, wörtlich:** „er würde nur wechseln wenn er deutlich mehr verdient, und bei dem niveau müsste er das ja auch locker bekommen“.
+
+Stempel `seasonState.wechselGehalt` (`lib/resolve/wechsel-gehalt.ts`), **nur neue Spiele**, Rückweg `OLY_WECHSEL_GEHALT=alt`. Die Regel selbst steht einmal in `lib/market/spieler-zustimmung.ts` (auch das Ausland nutzt sie): neues Gehalt mindestens 15 % über dem heutigen; Ausnahmen (Moral unter 40, Einsätze unter 20 % ab 5 Spieltagen, Gehalt über 0,4 × Marktwert). Angeschlossen für KI und Mensch in `lib/market/wechsel-gehalt.ts`: Gebote der KI rechnen mit diesem Gehalt, beim Vollzug legt der Käufer mindestens so viel vor (Vorstand und Kasse prüfen wie immer), im Spielergespräch ist es die Untergrenze seiner Forderung.
 

@@ -20,13 +20,12 @@ import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell, resolveTra
 import type { PersistenceService } from "@/lib/persistence/types";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
-import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
+import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 
 const TAUSCH_QUELLE = "angebot_vorgang";
 
-/** OHNE TAUSCH: so viele Spieler faellt kein Verkaeufer unterschreiten darf, wenn der Kaeufer dafuer selbst verkaufen muss. */
-const OHNE_TAUSCH_MINDESTKADER = 12;
 /** OHNE TAUSCH: so viele eigene Spieler bietet der Kaeufer hoechstens an, bis einer einen Abnehmer findet. */
 const OHNE_TAUSCH_MAX_ANGEBOTEN = 5;
 
@@ -135,7 +134,7 @@ export function fuehreTauschAbgangAus(
             idempotencyKey: `${schluessel}:dritt-verkauf:${roster.playerId}:${interessent.teamId}`,
           });
           if (verkauf.activePlayerRemoved) {
-            const kauf = executeLocalTransfermarktBuy({
+            const kauf = executeLocalTransfermarktBuy(mitWechselGehalt({
               saveId: input.saveId,
               seasonId: g.season.id,
               teamId: interessent.teamId,
@@ -146,7 +145,7 @@ export function fuehreTauschAbgangAus(
               klubAbloese: true,
               bypassSoldThisSeasonCooldown: true,
               idempotencyKey: `${schluessel}:dritt-kauf:${roster.playerId}:${interessent.teamId}`,
-            });
+            }, mindestGehaltImWechsel(g, roster)));
             if (kauf.activePlayerCreated) return { weg: "dritter", gehaltAbgang };
           }
         } catch {

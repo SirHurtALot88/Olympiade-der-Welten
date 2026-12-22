@@ -50,7 +50,9 @@ import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlun
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
+import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
@@ -535,8 +537,10 @@ export function angebotPaketFuer(
     const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === kaeuferTeamId).length;
     const rahmen = kaufRahmen(gameState, kaeuferTeamId);
     const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader, 0, 0) : null;
+    // WECHSEL_GEHALT: unter diesem Gehalt geht er nicht, der Kauf legt mindestens so viel vor.
+    const mindest = mindestGehaltImWechsel(gameState, gameState.rosters.find((eintrag) => eintrag.playerId === playerId));
     return {
-      gehalt: runde(gehalt),
+      gehalt: runde(Math.max(gehalt, mindest)),
       laufzeit: laufzeitWunschAus(vorschau),
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
@@ -989,6 +993,8 @@ function gruendeText(grund: string | undefined): string {
       return "der Vorstand des Käufers gibt nicht genug Transferbudget frei";
     case "vorstand_gehalt":
       return "der Vorstand des Käufers gibt nicht genug Gehaltsbudget frei";
+    case "gehalt_zu_niedrig":
+      return "der Spieler wechselt nur für deutlich mehr Gehalt";
     case "kein_tausch":
       return "die beiden Klubs haben in diesem Fenster schon in die andere Richtung gehandelt";
     case "tausch_kein_abnehmer":
@@ -1036,6 +1042,10 @@ function fuehreEinsAus(
   if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) {
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   }
+  // OHNE TAUSCH: ein KI-Klub gibt nichts mehr ab, wenn er dadurch unter 12 Spieler faellt (es kommt ja kein Spieler zurueck).
+  if (kiOhneTauschAktivFuer(snapshot) && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= OHNE_TAUSCH_MINDESTKADER) {
+    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  }
   const preis = runde(angebot.betrag);
   // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.
   const rate = ratenFuerAngebot(snapshot, preis, angebot.raten, angebot.sofort);
@@ -1045,6 +1055,8 @@ function fuehreEinsAus(
   // VERHANDLUNG-SPIELER (S5): hat der Mensch mit dem Spieler verhandelt, wird zu DEN Bedingungen gebucht (Gehalt, Laufzeit, Form, Rolle); sonst Standard wie bisher.
   const einig = verhandlungSpielerAktiv(snapshot) && aktuell.spieler?.phase === "einig" ? aktuell.spieler.einig ?? null : null;
   const spielerObjekt = einig ? snapshot.players.find((p) => p.id === angebot.playerId) ?? null : null;
+  // WECHSEL_GEHALT: unter diesem Gehalt geht er nicht (gerechnet vor dem Verkauf, mit seinem heutigen Vertrag).
+  const mindestGehalt = mindestGehaltImWechsel(snapshot, roster);
   // VERHANDLUNG-KLAUSELN (S8): seine Forderung (Ausstiegsklausel, Einsatzpraemie) wirkt auf sein Gehalt: gewaehrt billiger, abgelehnt teurer (wie im Gespraech gezeigt).
   const forderung = einig && verhandlungKlauselnAktiv(snapshot) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
   try {
@@ -1061,7 +1073,7 @@ function fuehreEinsAus(
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
     // Auch beim Kauf im Ausland geht der gekoppelte Abgang (sonst bliebe der Kader zu gross), nur nie zurueck an den Auslandsklub.
     const tausch = fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0, ausland != null);
-    const kauf = executeLocalTransfermarktBuy({
+    const kaufParams = {
       saveId: input.saveId,
       seasonId: snapshot.season.id,
       teamId: angebot.kaeuferTeamId,
@@ -1085,7 +1097,12 @@ function fuehreEinsAus(
       bypassSoldThisSeasonCooldown: true,
       ...(tausch.gehaltAbgang > 0 ? { tauschGehalt: tausch.gehaltAbgang } : {}),
       idempotencyKey: `${schluessel}:kauf`,
-    });
+    };
+    if (einig && mindestGehalt > 0 && einig.gehalt < mindestGehalt - 1e-9) {
+      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
+      return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "gehalt_zu_niedrig" };
+    }
+    const kauf = executeLocalTransfermarktBuy(mitWechselGehalt(kaufParams, einig ? 0 : mindestGehalt));
     if (!kauf.activePlayerCreated) {
       // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
       input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
