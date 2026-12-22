@@ -258,7 +258,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
             <div key={achse.id} className={`spr-ag ${achseKlasse(achse.id)}`}>
               <h4>
                 {achse.label}
-                <b className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} /> : modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
+                <b className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} basis="attribute" /> : modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
               </h4>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

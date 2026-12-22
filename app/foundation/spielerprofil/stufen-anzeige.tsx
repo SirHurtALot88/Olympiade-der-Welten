@@ -73,9 +73,12 @@ export function SpanneKaestchen({
   );
 }
 
-/** Kopfwert einer Achse POW/SPE/MEN/SOC im Nebel: die Spanne, sonst „?“. */
-export function AchsenSpanne({ modell, achse }: { modell: Pick<SpielerprofilModell, "spannen">; achse: "pow" | "spe" | "men" | "soc" }) {
-  const spanne = modell.spannen?.achsen[achse];
+/**
+ * Kopfwert einer Achse POW/SPE/MEN/SOC im Nebel: die Spanne, sonst „?“. `basis` sagt, welche Zahl der Kasten bei vollem Wissen zeigt:
+ * den Schnitt der Disziplinen oder den der drei Attribute. Die Spanne muss um genau diese Zahl liegen.
+ */
+export function AchsenSpanne({ modell, achse, basis = "disziplinen" }: { modell: Pick<SpielerprofilModell, "spannen">; achse: "pow" | "spe" | "men" | "soc"; basis?: "disziplinen" | "attribute" }) {
+  const spanne = (basis === "attribute" ? modell.spannen?.attributAchsen : modell.spannen?.achsen)?.[achse];
   if (!spanne) return <b className="spr-t is-stumm">?</b>;
   return <SpanneKaestchen spanne={spanne} skala="fest" feld={undefined} feldName="Fest 0 bis 100" />;
 }
