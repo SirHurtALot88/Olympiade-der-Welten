@@ -3,6 +3,7 @@ import type { GameState, Player, PlayerDisciplinePerformanceRecord } from "@/lib
 import { buildSeasonPointsLedger, type SeasonPlayerPointsSummary, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-utils";
 import { getFrozenRatingRowsMap, isValuationFrozen } from "@/lib/season/frozen-valuation-snapshot";
+import { mvsKurvenPunkte, mvsSkalaFuer, type MvsSkala } from "@/lib/resolve/mvs-skala";
 
 export type PlayerRatingWarning =
   | "ovr_raw_source_missing"
@@ -30,6 +31,11 @@ export function mvsAlsGuete(mvs: number | null | undefined): number | null {
   return typeof mvs === "number" && Number.isFinite(mvs) && mvs > 0 ? mvs : null;
 }
 
+/** Der MVS-Betrag für Formeln: `mvsBasis` (alte Skala), ersatzweise `mvs` (Zeilen von vor der Regel). */
+export function mvsBetrag(rating: { mvs?: number | null; mvsBasis?: number | null } | null | undefined): number | null {
+  return rating?.mvsBasis ?? rating?.mvs ?? null;
+}
+
 export type PlayerRatingSourceStatus = {
   rawOvr: "ready" | "missing_source";
   normalizedOvr: "ready" | "missing_source" | "pool_no_spread";
@@ -54,6 +60,11 @@ export type PlayerRatingContractRow = {
   ppSocRank: number | null;
   ratingPps: number | null;
   mvs: number | null;
+  /**
+   * MVS nach der alten Tabelle (Platz 1 = 10 … 30 = 0,5). Formeln, die den MVS als BETRAG verrechnen, lesen ihn
+   * (`mvsBetrag`); bei Spielen mit alter Skala ist er gleich `mvs`. Regel: `lib/resolve/mvs-skala.ts`.
+   */
+  mvsBasis?: number | null;
   mvsRank: number | null;
   marketValue: number | null;
   sourceStatus: PlayerRatingSourceStatus;
@@ -266,6 +277,8 @@ function buildRetoolMvsByPlayerId(input: {
   players: Player[];
   seasonPointsLedger?: SeasonPointsLedger | null;
   mvsPerformances: PlayerDisciplinePerformanceRecord[];
+  /** `alt` = Tabelle Platz 1 bis 30, `neu` = Kurve Platz 1 bis 50 (`lib/resolve/mvs-skala.ts`). */
+  skala: MvsSkala;
 }) {
   const playerIds = new Set(input.players.map((player) => player.id));
   const pointsByPlayerDiscipline = new Map<string, Map<string, number>>();
@@ -318,11 +331,13 @@ function buildRetoolMvsByPlayerId(input: {
     rankByDisciplinePlayer.set(disciplineId, ranks);
   }
 
-  const mvsByPlayerId = new Map<string, number>();
+  const mvsByPlayerId = new Map<string, { mvs: number; basis: number }>();
   for (const player of input.players) {
     const playerDisciplinePoints = pointsByPlayerDiscipline.get(player.id) ?? new Map<string, number>();
     let disciplineScore = 0;
     let clutchScore = 0;
+    let basisScore = 0;
+    let basisClutch = 0;
     let appearanceCount = 0;
 
     for (const disciplineId of disciplineIds) {
@@ -330,16 +345,22 @@ function buildRetoolMvsByPlayerId(input: {
       if (playerPoints <= 0) continue;
       appearanceCount += 1;
       const rank = rankByDisciplinePlayer.get(disciplineId)?.get(player.id) ?? null;
-      const rankPoints = mapRetoolMvsRankToPoints(rank);
+      const basisPoints = mapRetoolMvsRankToPoints(rank);
+      const rankPoints = input.skala === "neu" ? mvsKurvenPunkte(rank) : basisPoints;
       disciplineScore += rankPoints;
+      basisScore += basisPoints;
       if (RETOOL_MVS_CLUTCH_DISCIPLINES.has(disciplineId)) {
         clutchScore += rankPoints * 0.3;
+        basisClutch += basisPoints * 0.3;
       }
     }
 
     const versatilityScore = mapRetoolMvsVersatilityScore(appearanceCount);
     const appearanceScore = appearanceCount * 0.5;
-    mvsByPlayerId.set(player.id, roundValue(disciplineScore + clutchScore + versatilityScore + appearanceScore, 2));
+    mvsByPlayerId.set(player.id, {
+      mvs: roundValue(disciplineScore + clutchScore + versatilityScore + appearanceScore, 2),
+      basis: roundValue(basisScore + basisClutch + versatilityScore + appearanceScore, 2),
+    });
   }
 
   return mvsByPlayerId;
@@ -350,6 +371,8 @@ export function buildPlayerRatingContractRows(input: {
   mvsPlayers?: Player[] | null;
   seasonPointsLedger?: SeasonPointsLedger | null;
   mvsPerformances?: PlayerDisciplinePerformanceRecord[] | null;
+  /** MVS-Skala des Spielstands (`mvsSkalaFuer`); ohne Angabe die alte. */
+  mvsSkala?: MvsSkala;
   normalizationPoolPlayerIds?: string[] | null;
   rankPoolPlayerIds?: string[] | null;
   // Perf (Audit #2 F2): `players` bleibt der VOLLE Pool (Normalisierungs-Maxima, MVS-Retool),
@@ -393,8 +416,9 @@ export function buildPlayerRatingContractRows(input: {
           players: mvsPlayers,
           seasonPointsLedger,
           mvsPerformances: performanceRows,
+          skala: input.mvsSkala ?? "alt",
         })
-      : new Map<string, number>();
+      : new Map<string, { mvs: number; basis: number }>();
 
   const sourceRows = rawRows.map((row) => {
     const seasonPoints = row.seasonPointsSummary?.totalPoints ?? null;
@@ -415,20 +439,22 @@ export function buildPlayerRatingContractRows(input: {
      * eine 0 als Guete waere dort keine Aussage, sondern ein Zufallsgenerator. Dafuer gibt es
      * `mvsAlsGuete` (unten) — die vier Lesestellen im Spiel benutzen sie.
      */
-    const mvs =
-      performanceRows == null ? null : roundValue(mvsByPlayerId.get(row.player.id) ?? 0, 2);
+    const mvs = performanceRows == null ? null : (mvsByPlayerId.get(row.player.id)?.mvs ?? 0);
+    const mvsBasis = performanceRows == null ? null : (mvsByPlayerId.get(row.player.id)?.basis ?? 0);
 
     return {
       ...row,
       seasonPoints,
       mvs,
+      mvsBasis,
       bracketId: getMarketValueBracketId(row.marketValue),
     };
   });
 
   const ovrCalculationRows = sourceRows.filter((row) => normalizationPoolIdSet == null || normalizationPoolIdSet.has(row.player.id));
   const maxPPs = Math.max(1, ...ovrCalculationRows.map((row) => row.seasonPoints ?? 0));
-  const maxMVS = Math.max(1, ...ovrCalculationRows.map((row) => row.mvs ?? 0));
+  // OVR rechnet mit `mvsBasis`: die neue MVS-Skala allein verschiebt die Gesamtwertung nicht.
+  const maxMVS = Math.max(1, ...ovrCalculationRows.map((row) => row.mvsBasis ?? 0));
   const maxSkills = Math.max(1, ...ovrCalculationRows.map((row) => row.skills ?? 0));
   const maxThreshold = Math.max(1, ...ovrCalculationRows.map((row) => row.threshold ?? 0));
 
@@ -441,9 +467,9 @@ export function buildPlayerRatingContractRows(input: {
   }
   for (const rowsInBracket of rowsByBracket.values()) {
     const sorted = rowsInBracket
-      .filter((row) => (row.mvs ?? 0) > 0)
+      .filter((row) => (row.mvsBasis ?? 0) > 0)
       .sort((left, right) => {
-        const mvsDelta = (right.mvs ?? 0) - (left.mvs ?? 0);
+        const mvsDelta = (right.mvsBasis ?? 0) - (left.mvsBasis ?? 0);
         if (mvsDelta !== 0) {
           return mvsDelta;
         }
@@ -475,7 +501,7 @@ export function buildPlayerRatingContractRows(input: {
     const skillsComp = (row.skills / maxSkills) * 15;
     const thresholdComp = (row.threshold / maxThreshold) * 5;
     const ppsComp = ((row.seasonPoints ?? 0) / maxPPs) * 25;
-    const mvsComp = ((row.mvs ?? 0) / maxMVS) * 20;
+    const mvsComp = ((row.mvsBasis ?? 0) / maxMVS) * 20;
     const bracketPerfComp = (bracketScoreByPlayerId.get(row.player.id) ?? 0) * 20;
     ovrRawByPlayerId.set(row.player.id, skillsComp + thresholdComp + ppsComp + mvsComp + bracketPerfComp);
   }
@@ -530,6 +556,7 @@ export function buildPlayerRatingContractRows(input: {
       ppSocRank: null,
       ratingPps: row.ratingPps,
       mvs: row.mvs,
+      mvsBasis: row.mvsBasis,
       mvsRank: null,
       marketValue: row.marketValue,
       sourceStatus: buildSourceStatus({
@@ -672,6 +699,7 @@ export function buildPlayerRatingContractMap(
       mvsPlayers: gameState.players,
       seasonPointsLedger: pointsLedger,
       mvsPerformances: gameState.seasonState.playerDisciplinePerformances ?? [],
+      mvsSkala: mvsSkalaFuer(gameState),
       normalizationPoolPlayerIds: activePlayerIds,
       rankPoolPlayerIds: activePlayerIds,
       outputPlayerIds: outputOnlyPlayerIds,

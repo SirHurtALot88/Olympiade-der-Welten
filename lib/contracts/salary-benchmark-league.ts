@@ -12,7 +12,7 @@
  * testbar.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { mvsBetrag, type PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import {
   buildBracketSalaryBenchmarks,
   buildSalaryBenchmark,
@@ -39,7 +39,8 @@ export function leseLeistung(
   mass: SalaryBenchmarkLeistungsmass,
 ): number | null {
   if (!rating) return null;
-  const wert = mass === "pps" ? rating.ppsSeason : rating.mvs;
+  // MVS als BETRAG (Gehaltsgerade): die alte Skala, damit die neue allein nichts verschiebt.
+  const wert = mass === "pps" ? rating.ppsSeason : mvsBetrag(rating);
   return wert != null && Number.isFinite(wert) ? wert : null;
 }
 
