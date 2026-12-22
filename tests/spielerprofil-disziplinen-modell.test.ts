@@ -217,6 +217,8 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
     expect(m.zeilen.filter((z) => z.wert.von == null).every((z) => z.wert.text === "?")).toBe(true);
     expect(m.ecken.filter((ecke) => ecke.wert.von == null).length).toBeGreaterThan(0);
     expect(fasseZusammen(m).oeWert.von).toBeNull();
+    // Mit unbekannten Ecken lässt sich keine „schwächste“ nennen.
+    expect(fasseZusammen(m).schwaechsteEcke).toBeNull();
   });
 });
 

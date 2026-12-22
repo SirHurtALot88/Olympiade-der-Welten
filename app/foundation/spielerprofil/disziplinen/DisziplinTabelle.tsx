@@ -194,7 +194,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
         ) : (
           nix
         ),
-      fuss: <b>{de(z.saisonPp)}</b>,
+      fuss: z.saisonPp != null ? <b>{de(z.saisonPp)}</b> : nix,
     },
     {
       k: "oePlatz",

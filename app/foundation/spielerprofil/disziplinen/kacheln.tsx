@@ -32,7 +32,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
       id,
       titel,
       wert: e && wertSchluessel(e.wert) != null ? e.wert.text : strich,
-      klein: e ? `${e.name}${e.kaderRang != null ? ` · Nr. ${e.kaderRang}` : ""}` : undefined,
+      klein: e ? `${e.name}${e.kaderRang != null ? ` · Nr. ${e.kaderRang}` : ""}` : modell.verdeckt ? "verdeckt" : undefined,
       hover: hover ? liste(String(hover.titel), hover.zeilen ?? []) : null,
     };
   };
@@ -65,7 +65,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
       id: "oe",
       titel: "Ø Eignung",
       wert: z.oeWert.von != null ? z.oeWert.text : strich,
-      klein: z.oeLiga != null ? `Liga ${de(z.oeLiga)}` : undefined,
+      klein: z.oeLiga != null ? `Liga ${de(z.oeLiga)}` : modell.verdeckt && z.oeWert.von == null ? "verdeckt" : undefined,
       hover: liste(
         "Schnitt aller 20 Disziplinen",
         [

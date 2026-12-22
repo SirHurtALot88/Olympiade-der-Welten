@@ -674,7 +674,8 @@ export function fasseZusammen(modell: DisziplinenModell): Zusammenfassung {
     oeLigaDelta: zahlen((z) => z.ligaDelta).length === zeilen.length ? rund1(mittel(zahlen((z) => z.ligaDelta))!) : null,
     oeLigaRang: mitRang.length ? Math.round(mittel(mitRang.map((z) => z.liga.rang!))!) : null,
     staerksteEcke: eckenSortiert[0] ?? null,
-    schwaechsteEcke: eckenSortiert.length > 1 ? eckenSortiert[eckenSortiert.length - 1]! : null,
+    // Die schwächste Ecke steht erst fest, wenn alle bekannt sind: im Nebel sind meist nur die besten Werte zu sehen.
+    schwaechsteEcke: eckenSortiert.length > 1 && eckenSortiert.length === ecken.length ? eckenSortiert[eckenSortiert.length - 1]! : null,
     top50: modell.verdeckt || !mitRang.length ? null : sortiereZeilen(mitRang.filter((z) => z.liga.rang! <= 50), "liga"),
     ligaVon: mitRang.length ? Math.max(...mitRang.map((z) => z.liga.von ?? 0)) : null,
     bestritten: modell.verdeckt ? null : sortiereZeilen(zeilen.filter((z) => (z.saison.einsaetze ?? 0) > 0), "pp"),
