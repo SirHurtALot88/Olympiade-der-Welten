@@ -145,6 +145,17 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+/* Schmaler als 1800 px (MacBook): ohne Symbol, sonst werden Titel und Unterzeile der Kacheln abgeschnitten. */
+@media (max-width: 1800px) {
+  .off-kachel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .off-kachel__ic {
+    display: none;
+  }
+}
 .off-schleier {
   position: absolute;
   inset: 0;
