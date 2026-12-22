@@ -90,6 +90,8 @@ export type LeadersTeam = {
   initials: string;
   liga: 1 | 2 | null;
   mensch: boolean;
+  /** Platz im Saisonstand (mit dessen Tiebreakern); entscheidet bei Punktgleichheit, wer "führt". `null` vor dem ersten Spieltag. */
+  tabellenRang: number | null;
 };
 
 export type LeadersModell = {
@@ -218,7 +220,7 @@ export function baueLeadersModell(input: {
   const teams: LeadersTeam[] = gameState.teams.map((t) => {
     const logo = getTeamLogoModel(t, { variant: "preview" });
     const logoThumb = getTeamLogoModel(t, { variant: "thumb" }).src;
-    return { teamId: t.teamId, name: t.name, kuerzel: t.shortCode, logoSrc: logo.src, logoThumb, initials: logo.initials, liga: ligaNr(gameState, t.teamId), mensch: Boolean(t.humanControlled) };
+    return { teamId: t.teamId, name: t.name, kuerzel: t.shortCode, logoSrc: logo.src, logoThumb, initials: logo.initials, liga: ligaNr(gameState, t.teamId), mensch: Boolean(t.humanControlled), tabellenRang: gameState.seasonState.standings?.[t.teamId]?.rank ?? null };
   });
   const teamVonSpieler = new Map(gameState.rosters.map((r) => [r.playerId, r.teamId] as const));
   const playerById = new Map(gameState.players.map((p) => [p.id, p] as const));
