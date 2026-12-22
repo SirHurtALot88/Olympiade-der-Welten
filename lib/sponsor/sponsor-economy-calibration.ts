@@ -18,6 +18,7 @@ import {
   getSponsorV3Terms,
   rerollSponsorV3TermsForNewSeason,
   resolveSponsorLeagueTier,
+  sponsorZonenRaengeFuer,
   sponsorV3ExpectedPayout,
   sponsorV3GuaranteedLadder,
 } from "@/lib/sponsor/sponsor-v3-offer-service";
@@ -183,6 +184,7 @@ export function buildSponsorOfferTermForecast(gameState: GameState, offer: Spons
       newSalaryFactor: factor,
       contractYear,
       leagueTier: resolveSponsorLeagueTier(gameState, offer.teamId),
+      zonenRaenge: sponsorZonenRaengeFuer(gameState),
       leagueSize: seasonIndex === 0 ? undefined : sponsorRangraumFuer(gameState),
     });
     const leiter = sponsorV3GuaranteedLadder(jahresTerms);

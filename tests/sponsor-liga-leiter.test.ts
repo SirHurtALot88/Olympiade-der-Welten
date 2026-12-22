@@ -152,3 +152,22 @@ describe("Sponsor-Ligaleiter: die geshapeten Kurven (Ankernormierung)", () => {
     expect(spanneTiteljaeger).toBeGreaterThan(spanneKlassenerhalt * 1.5);
   });
 });
+
+describe("Zonenbreite mit Auf-/Abstiegs-Playoff", () => {
+  const basis = { startRank: 8, salaryFactor: 1.2, leagueSize: 20 } as const;
+
+  it("zählt mit vier Plätzen Liga 2 bis Platz 4 und Liga 1 ab Platz 17, die Summe beider Ligen bleibt gleich", () => {
+    const summe = (zonenRaenge?: number) =>
+      (["liga1", "liga2"] as const).reduce(
+        (gesamt, leagueTier) => gesamt + sponsorLigaLeiter({ ...basis, leagueTier, zonenRaenge }).reduce((a, b) => a + b, 0),
+        0,
+      );
+    for (const [leagueTier, platz, vorzeichen] of [["liga2", 4, 1], ["liga1", 17, -1]] as const) {
+      const drei = sponsorLigaLeiter({ ...basis, leagueTier });
+      const vier = sponsorLigaLeiter({ ...basis, leagueTier, zonenRaenge: 4 });
+      expect(vier[platz - 1]! - drei[platz - 1]!).toBeCloseTo(vorzeichen * 6 * 1.2, 8);
+      vier.forEach((wert, index) => index !== platz - 1 && expect(wert).toBeCloseTo(drei[index]!, 8));
+    }
+    expect(summe(4)).toBeCloseTo(summe(), 8);
+  });
+});

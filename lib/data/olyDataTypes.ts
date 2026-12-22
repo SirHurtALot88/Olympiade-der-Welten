@@ -2563,8 +2563,33 @@ export type LeagueMovementPlayoffRecord = {
   liga2TeamId: string;
   liga2Rang: number;
   /** `staerkeLiga1/2`: Kaderstärke beider Teams in der Disziplin beim Festschreiben (seit 22.12., ältere Protokolle ohne). */
-  spiele: Array<{ disziplinId: string; siegerTeamId: string; staerkeLiga1?: number; staerkeLiga2?: number }>;
+  /** `siegerTeamId: null` = Unentschieden (nur in der Arena gespielte Duelle). */
+  spiele: Array<{ disziplinId: string; siegerTeamId: string | null; staerkeLiga1?: number; staerkeLiga2?: number }>;
   siegerTeamId: string;
+};
+
+/** Ein in der Arena gerechnetes Spiel eines Playoff-Duells, mit den Eingaben für die Wiedergabe (gezeigt = gebucht). */
+export type PlayoffArenaSpiel = {
+  disziplinId: string;
+  punkteLiga1: number;
+  punkteLiga2: number;
+  siegerTeamId: string | null;
+  /** Wer in diesem Spiel stand (Spieler-IDs); geht müder ins nächste Spiel des Duells. */
+  eingesetzt?: string[];
+  /** Die automatisch gebauten Aufstellungen beider Teams (für die Vorstellung in der Arena). */
+  entwuerfe?: LineupDraft[];
+  replay: import("@/lib/foundation/battle-arena/arena-replay-umschlag").ArenaReplayDisziplin;
+};
+
+export type PlayoffArenaDuell = {
+  nr: number;
+  liga1TeamId: string;
+  liga1Rang: number;
+  liga2TeamId: string;
+  liga2Rang: number;
+  /** Drei Disziplinen, mit der Paarung ausgelost. */
+  disziplinen: string[];
+  spiele: PlayoffArenaSpiel[];
 };
 
 export type LoanLenderType = "bank" | "team"; // "team" erst Phase 3
@@ -6299,8 +6324,10 @@ export type SeasonState = {
    * Battle-Mode-Saves mit aktivem Liga-Split befüllt.
    */
   leagueMovementLogs?: LeagueMovementLogRecord[];
+  /** AUFSTIEG_PLAYOFF in der Arena: Paarungen ab dem letzten Spieltag, die Spiele kommen nach und nach dazu (`lib/season/playoff-arena.ts`). */
+  playoffSerie?: { seasonId: string; duelle: PlayoffArenaDuell[] };
   /**
-   * AUFSTIEG_PLAYOFF (22.12.): die zwei Duelle, festgeschrieben am letzten Spieltag (`schreibePlayoffErgebnisFest`). Der Auf-/Abstieg im
+   * AUFSTIEG_PLAYOFF (22.12.): das Ergebnis der zwei Duelle, sobald beide entschieden sind (`lib/season/playoff-arena.ts`). Der Auf-/Abstieg im
    * Saisonwechsel übernimmt genau dieses Ergebnis, auch wenn sich bis dahin Kader geändert haben (gezeigt = gebucht).
    */
   aufstiegPlayoffErgebnis?: { seasonId: string; duelle: LeagueMovementPlayoffRecord[] } | null;

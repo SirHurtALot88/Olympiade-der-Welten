@@ -4,6 +4,7 @@
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
+import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { freigabeRueckfrage } from "@/lib/contracts/freigabe-text";
@@ -468,6 +469,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationTeamsViewHostProps,
   foundationSpielerModernProps,
   saisonendeFeierProps,
+  withRoomBody,
   foundationTrainingCompactHostProps,
   foundationWarningInboxItems,
   gameFlowActionStep,
@@ -3033,6 +3035,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                  direkt unter der Ueberschrift „Saison abgeschlossen". */
               isSeasonEnded={isSeasonEndPhase(gameState.gamePhase)}
               {...saisonstandPlayoff(gameState, seasonOverviewSeasonId, isViewingArchivedSeason)}
+              playoffArena={
+                isViewingArchivedSeason || readMeta.readOnly || readMeta.source === "prisma"
+                  ? null
+                  : {
+                      gameState,
+                      saveId: activeSaveId,
+                      teamId: activeManagerTeamId,
+                      menschTeamIds: getManualControlTeamIds(gameState),
+                      withRoomBody,
+                      neuLaden: () => foundationMarketV2ShellHostProps.loadSave(activeSaveId),
+                    }
+              }
               seasonOptions={seasonOverviewOptions}
               selectedTeamSummary={seasonV2SelectedTeamSummary}
               leaderTeam={seasonV2LeaderTeam}
