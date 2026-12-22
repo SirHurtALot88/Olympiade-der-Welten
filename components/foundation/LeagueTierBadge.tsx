@@ -7,6 +7,7 @@ import {
   getLeagueLevel,
 } from "@/lib/season/league-history";
 
+// Messaenderung (22.12.): Dauer der schnellen CI-Stufe an einem kleinen UI-PR ablesen. Wird nicht gemergt.
 type LeagueTierBadgeProps = {
   /** Liga-Kennung im Schema `liga<N>`; `null`/fehlend → nichts rendern (Manager Mode / keine Trennung). */
   tier: string | null | undefined;
