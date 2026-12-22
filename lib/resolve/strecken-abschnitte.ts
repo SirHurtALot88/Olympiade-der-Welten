@@ -27,6 +27,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
 import { stempleZeitfahrenRundfahrt, zeitfahrenRundfahrtFuer } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { stempleZeitfahrenEtappenProfil } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { stempleZeitfahrenEtappenLaenge, zeitfahrenEtappenLaengeFuer } from "@/lib/resolve/zeitfahren-etappen-laenge";
+import { stempleZeitfahrenEchteKarte } from "@/lib/resolve/zeitfahren-echte-karte";
 import { stempleZeitfahrenKontaktNaehe } from "@/lib/resolve/zeitfahren-kontakt-naehe";
 
 export type StreckenAbschnitte = "aus" | "abschnitte";
@@ -67,7 +68,7 @@ export function stempleStreckenAbschnitte<T extends Pick<GameState, "seasonState
  * Die drei Stempel-Ketten rufen nur diese Funktion; so bleibt die Reihenfolge an einer Stelle.
  */
 export function stempleRundfahrtUndAbschnitte<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  return stempleZeitfahrenEtappenLaenge(stempleZeitfahrenKontaktNaehe(stempleZeitfahrenEtappenProfil(stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState)))));
+  return stempleZeitfahrenEchteKarte(stempleZeitfahrenEtappenLaenge(stempleZeitfahrenKontaktNaehe(stempleZeitfahrenEtappenProfil(stempleStreckenAbschnitte(stempleZeitfahrenRundfahrt(gameState))))));
 }
 
 /**

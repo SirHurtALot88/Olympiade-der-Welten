@@ -17,7 +17,7 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "fans":
       return { text: `Fans ${vz(f.prozent)} %${f.grund ? `: ${f.grund}` : ""}`, ton: f.prozent >= 0 ? "p" : "m" };
     case "vormerken":
-      return { text: `${f.wer} zum Verkauf vorgemerkt`, ton: "n" };
+      return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "zusage":
       return { text: `Zusage: ${f.einsaetze} Einsätze in ${f.spieltage} Spieltagen (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
   }

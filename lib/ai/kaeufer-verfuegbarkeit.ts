@@ -18,6 +18,7 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { abgabedruckImKader } from "@/lib/market/abloese-modell";
+import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { LUECKE_UNVERZICHTBAR, NIVEAU_ABSTAND, NIVEAU_MINDEST } from "@/lib/market/verkaufs-passung";
 import { FEHLPLATZ_WERT, KADER_TOP_ANZAHL } from "@/lib/market/transfermarkt-kaderstaerke";
@@ -45,6 +46,8 @@ type TeamSicht = {
   teamId: string;
   ki: boolean;
   kader: number;
+  /** KADER_AM_WECHSEL: Kader am Wechseltag (schlechtester Fall); unter der alten Regel gleich `kader`. */
+  erwartet: number;
   kaderMin: number;
   spieler: Map<string, TeamEintrag>;
 };
@@ -94,6 +97,7 @@ function baueTeamSicht(gameState: GameState, teamId: string): TeamSicht {
     teamId,
     ki: istKiTeam(gameState, teamId),
     kader: imTeam.length,
+    erwartet: kaderAmWechselAktiv(gameState) ? erwarteteKaderIds(gameState, teamId, { mitVielleicht: true }).size : imTeam.length,
     kaderMin: rosterMinFuer(plus),
     spieler: eintraege,
   };
@@ -121,13 +125,15 @@ export function kvSichtFuer(gameState: GameState, cache: KvCache, besitzerTeamId
   let status: KvStatus = zuHaben ? "zu-haben" : "aufpreis";
   let grund: string | null = null;
   if (team.ki) {
-    if (team.kader <= team.kaderMin) {
+    // KADER_AM_WECHSEL: ein offener Platz bis zum Wechsel ist erlaubt (`KI_OFFENE_LUECKEN`), deshalb zaehlt der Kader am Wechseltag.
+    const luecke = kaderAmWechselAktiv(gameState) ? KI_OFFENE_LUECKEN : 0;
+    if (team.erwartet <= team.kaderMin - luecke) {
       status = "nicht-zu-haben";
       grund = "Kader am Minimum";
     } else if (eintrag.einzigerSpitze >= KV_EINZIGER_MIN_DISZIPLINEN) {
       status = "nicht-zu-haben";
       grund = "einziger auf diesem Niveau";
-    } else if (eintrag.unverzichtbarTop2 && team.kader <= team.kaderMin + 1) {
+    } else if (eintrag.unverzichtbarTop2 && team.erwartet <= team.kaderMin + 1 - luecke) {
       status = "nicht-zu-haben";
       grund = "unverzichtbar bei knappem Kader";
     }

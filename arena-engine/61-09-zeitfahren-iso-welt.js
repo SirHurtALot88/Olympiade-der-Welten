@@ -63,12 +63,37 @@
     }
     return p;
   }
-  function zfIsoWelt(){
+  // Welche Welt gerade gilt: Gebiet, Seed der Strecke und alles, was Weg und Belag bestimmt. EINE Quelle fuer Bild (zfIsoWelt) und Rechnung (zfSimWelt).
+  function zfIsoWeltKopf(){
     const zonen=BA().gelaende||[];
     const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen)+"|"+bahnZfTyp+JSON.stringify(BA().belag||null)+(zfAbAn()?"|ab"+zfAbsSchluessel():"");   // der Streckentyp (61-11) steht im Schluessel: Belag und Requisiten wechseln mit ihm
+    return {wid,thema0,sk,schl};
+  }
+  // Die erzeugte Strecke je Schluessel (Zufallssuche, teuer): Bild und Rechnung teilen sie sich, die letzten paar bleiben liegen.
+  const zfHThemen=new Map();
+  function zfHThemaGemerkt(thema0,sk,schl){
+    let t=zfHThemen.get(schl);
+    if(!t){ t=zfHThemaFuerSeed(thema0,sk); zfHThemen.set(schl,t); if(zfHThemen.size>6)zfHThemen.delete(zfHThemen.keys().next().value); }
+    return t;
+  }
+  // DIE KARTE FUER DIE RECHNUNG (22.12., Stempel zeitfahrenEchteKarte): nur Weg, Laenge und Hoehen derselben Welt wie im Bild -- kein Boden-Raster, keine Requisiten,
+  // kein Bild, kein Canvas. Laeuft darum auch in der Buchung (Node). Gleiche Zahlen wie zfHWelt (beide gehen durch zfHWeg). Gemerkt nach den Dingen, die das Rennen
+  // ausmachen (ohne je Aufruf den Schluessel-Text zu bauen: die Rechnung fragt mehrmals je Schritt).
+  let zfSimSpeicher=null;
+  function zfSimWelt(){
+    const s=zfSimSpeicher, A=BA();
+    if(s&&s.saat0===zfRfSaat0&&s.idx===zfRfIdx&&s.satz===zfRfSatz&&s.gel===A.gelaende&&s.belag===A.belag&&s.typ===bahnZfTyp&&s.abs===zfAbsListe&&s.qa===zfIsoStreckeQa&&s.wqa===zfIsoWeltQa){ zfHBreiteSetzen(s.welt); return s.welt; }
+    const k=zfIsoWeltKopf(), thema=zfHThemaGemerkt(k.thema0,k.sk,k.schl);
+    const welt=Object.assign(zfHWeg(thema.gemalt),{gemalt:true,thema,schluessel:k.schl});
+    zfSimSpeicher={saat0:zfRfSaat0,idx:zfRfIdx,satz:zfRfSatz,gel:A.gelaende,belag:A.belag,typ:bahnZfTyp,abs:zfAbsListe,qa:zfIsoStreckeQa,wqa:zfIsoWeltQa,welt};
+    return welt;
+  }
+  function zfIsoWelt(){
+    const zonen=BA().gelaende||[];
+    const {wid,thema0,sk,schl}=zfIsoWeltKopf();
     if(thema0.gemalt)zfHWid=wid;
-    if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
-    if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
+    if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl){ if(zfIsoWeltSpeicher.welt.gemalt)zfHBreiteSetzen(zfIsoWeltSpeicher.welt); return zfIsoWeltSpeicher.welt; }
+    if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaGemerkt(thema0,sk,schl),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
     const thema=thema0;
     // Weg: Ecken abgerundet, vorn 6 m Anlauf (Startrampe), hinten 6 m Auslauf (Zielraum), alle 0,5 m ein Stuetzpunkt
     let p=zfIsoChaikin(ZF_ISO_PUNKTE.map(a=>a.slice()),2);
@@ -162,8 +187,8 @@
   // Kamera-Ziel (in Welteinheiten x/y, T-unabhaengig) fuer einen Boden-Punkt mit Hoehe
   function zfIsoZiel(gx,gy,h){ const a=KERN_ANSICHTEN.raute; return [a.a*gx+a.c*gy, a.b*gx+a.d*gy-0.5*h]; }
   // Fussposition eines Laeufers in der Welt
-  function zfIsoFuss(u,platz){
-    const w=zfIsoWelt(), n=BAHNEN_N();
+  function zfIsoFuss(u,platz,welt){
+    const w=welt||zfIsoWelt(), n=BAHNEN_N();   // welt: die Karte der Rechnung (zfSimWelt), sonst die gezeichnete
     let quer=((u.bahnZ+0.5)/n-0.5)*1.9;
     if(w.gemalt){
       // H2-Nachbesserung 2 (13.12.): Querversatz, Warteschlange und Auslauf bleiben auf dem gezeichneten Pflaster (nur Anzeige, u.pos bleibt).
@@ -384,7 +409,7 @@
   const ZF_ISO_WELT_JE_KULISSE=Object.freeze({"etappe-vulkan":"hoellenschlund","bergzeitfahren-alpen":"frostpass","etappe-pass":"frostpass","abfahrt-kamm":"frostpass",
     "wueste-hitze":"wuestenpfad","etappe-strade-bianche":"wuestenpfad","etappe-mittelgebirge":"moorwald","huegel-weinberge":"moorwald"});
   let zfIsoWeltQa=null;                       // QA-Schalter: Welt-Id erzwingen (window.__arena.zfIsoWelt("hoellenschlund")), null = Wahl nach Kulisse
-  function zfIsoWeltId(){ if(zfIsoWeltQa&&ZF_ISO_WELTEN[zfIsoWeltQa])return zfIsoWeltQa; { const rg=zfRfGebiet(); if(rg&&ZF_ISO_WELTEN[rg])return rg; }   /* 61-12: in der Rundfahrt das Gebiet der Etappe */ const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
+  function zfIsoWeltId(){ if(zfIsoWeltQa&&ZF_ISO_WELTEN[zfIsoWeltQa])return zfIsoWeltQa; { const rg=zfRfGebiet(); if(rg&&ZF_ISO_WELTEN[rg])return rg; if(zfRfEcht())return "hoellenschlund"; /* echte Karte: nie von der Kulisse der Ansicht abhaengen */ }   /* 61-12: in der Rundfahrt das Gebiet der Etappe */ const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
   // Asset-Tabelle: "welt/name" -> {w,h,ax,ay,bild:Image} (Bildgroesse im Raster 48 je Meter, Anker = Fusspunkt). Chris hat 300 Generationen
   // freigegeben; die Bilder legt ein anderer Auftrag unter public/sprites/kulissen/zeitfahren/<welt>/<name>.png ab und tragen sich hier ein.
   // Solange ein Eintrag fehlt, zeichnet das Modul den Platzhalter aus Code (kein 404, kein Nachladen zur Laufzeit).
@@ -1279,6 +1304,8 @@
   let zfIsoStreckeQa=null, zfIsoStreckeSchl=null;
   function zfIsoStreckeSchluessel(){
     if(zfIsoStreckeQa!=null)return zfIsoStreckeQa==="fest"?"fest":"qa|"+zfIsoStreckeQa;
+    // ECHTE KARTE (22.12.): die Strecke haengt nur am Saat-Wert des Rennens (den Buchung und Arena gemeinsam haben) und an der Etappe, nicht an Teams/Spieltag aus der Ansicht.
+    if(zfRfEcht())return ["strecke",disc,"rf",String(zfRfSaat0)].join("|")+zfRfSeedTeil();
     if(zfIsoStreckeSchl==null)zfIsoStreckeSetzen();
     return zfIsoStreckeSchl;
   }
@@ -1326,26 +1353,46 @@
       return {T,mx};
     };
     const qAt=(pr,u)=>{ const x=u*64, i=Math.min(63,Math.floor(x)); return pr.T[i]+(pr.T[i+1]-pr.T[i])*(x-i); };
-    const abtasten=(P)=>{
-      const L=P.laenge-2*EXT, N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1); let th=0, x=0, y=0;
+    // SCHNELLER, BITGLEICH (22.12.): diese Suche ist der Grossteil der Rechenzeit (Standbild am Etappenwechsel, „Weiter“). Aendert ein Schritt nur w[seg], sind alle Punkte
+    // vor dem ersten Messpunkt von seg unveraendert und werden aus dem bisherigen Weg uebernommen; Segment und Profilwert je Messpunkt haengen nur an (pr, laenge).
+    let tabPr=null, tabLaenge=0, tSeg=null, tQ=null, tDen=null;
+    const tabelle=(P,N)=>{
+      const L=P.laenge-2*EXT; tabPr=P.pr; tabLaenge=P.laenge; tSeg=new Int16Array(N+1).fill(-1); tQ=new Float64Array(N+1); tDen=new Float64Array(N+1);
       for(let k=1;k<=N;k++){
-        const f=((k-0.5)*DS-EXT)/L; let dth=0;
-        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*qAt(P.pr[i],(f-a.von)/(a.bis-a.von))/((a.bis-a.von)*L)*DS; break; } }
-        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
+        const f=((k-0.5)*DS-EXT)/L;
+        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ tSeg[k]=i; tQ[k]=qAt(P.pr[i],(f-a.von)/(a.bis-a.von)); tDen[k]=(a.bis-a.von)*L; break; } }
       }
-      return {xs,ys,N,th};
+    };
+    const abtasten=(P,alt,seg)=>{
+      const N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1), ths=new Float64Array(N+1);
+      if(P.pr!==tabPr||P.laenge!==tabLaenge)tabelle(P,N);
+      let k0=1;
+      if(alt&&alt.laenge===P.laenge){ while(k0<=N&&tSeg[k0]!==seg)k0++; xs.set(alt.xs.subarray(0,k0)); ys.set(alt.ys.subarray(0,k0)); ths.set(alt.ths.subarray(0,k0)); }
+      let th=ths[k0-1], x=xs[k0-1], y=ys[k0-1];
+      for(let k=k0;k<=N;k++){
+        const i=tSeg[k], dth=i<0?0:P.w[i]*tQ[k]/tDen[k]*DS;
+        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y; ths[k]=th;
+      }
+      return {xs,ys,N,th,ths};
     };
     // Ueberstand ueber die Welt (Rand M) bei Drehung t
     const ueber=(xs,ys,N,t)=>{ const co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
       return Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); };
-    const kosten=(P)=>{
-      const {xs,ys,N,th}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
-      for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
+    // grenze: der bisher beste Wert. Alle Beitraege sind >= 0; sobald die Summe darueber liegt, wird der Schritt ohnehin verworfen -- Abbruch, Ergebnis gleich.
+    const kosten=(P,alt,seg,grenze)=>{
+      const {xs,ys,N,th,ths}=abtasten(P,alt,seg), Z=Math.ceil(24/DS), WEIT2=(MIN+DS+1e-3)*(MIN+DS+1e-3); let c=0, best=1e9;
       for(let r=0;r<24;r+=(gross?6:1)){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }   // S1 (gross): nur Drehungen um 90 Grad (Start- und Zieltor stehen nur dann genau quer zum Weg)
       // S1 (gross): auch die Richtung am Ziel muss eine Achse der Welt sein (Gesamtdrehung ein Vielfaches von 90 Grad), sonst steht das Zieltor schief zum Weg
       let off=0; if(gross){ const q=th/(PI/2); off=Math.abs(q-Math.round(q))*PI/2; if(off<0.02)off=0; }
-      return {c:c+best*2+off*60,xs,ys,N};
+      if(c+best*2+off*60>grenze)return {c:Infinity};
+      // Nachbarpunkte liegen genau DS auseinander: ist b noch d entfernt, koennen die naechsten (d-MIN)/DS Punkte nicht naeher als MIN sein (Beitrag 0) -- ueberspringen, Summe gleich
+      for(let a=0;a<=N;a++){
+        const xa=xs[a], ya=ys[a];
+        for(let b=a+Z;b<=N;b++){ const dx=xa-xs[b], dy=ya-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); else if(d2>WEIT2)b+=Math.floor((Math.sqrt(d2)-MIN)/DS-1e-6); }
+        if(c+best*2+off*60>grenze)return {c:Infinity};
+      }
+      return {c:c+best*2+off*60,xs,ys,N,ths,laenge:P.laenge};
     };
     const FORMEN=gross?ZFH_FORMEN_GROSS:ZFH_FORMEN, form0=FORMEN[Math.floor(R()*FORMEN.length)];
     for(let versuch=0;versuch<30;versuch++){
@@ -1362,12 +1409,12 @@
         }
       });
       const P={laenge:gross?LA+R()*(LB-LA):140+R()*36, pr, w:ab.map((a,i)=>(sg[i]||(R()<0.5?-1:1))*(lo[i]+R()*(hi[i]-lo[i])))};
-      let K=kosten(P);
+      let K=kosten(P,null,-1,Infinity);
       for(let it=0;it<2500&&K.c>0;it++){
         const Q={laenge:P.laenge, pr, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
         if(i===ab.length)Q.laenge=Math.max(LA,Math.min(LB,P.laenge+(R()-0.5)*(gross?40:14)));
         else { const v=Math.abs(P.w[i])+(R()-0.5)*0.9, s0=sg[i]||(R()<0.06?-Math.sign(P.w[i]||1):Math.sign(P.w[i]||1)); Q.w[i]=s0*Math.max(lo[i],Math.min(hi[i],v)); }
-        const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
+        const K2=kosten(Q,K,i,K.c); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
       }
       if(K.c>0)continue;
       // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
@@ -1629,8 +1676,10 @@
     }
     w.reqStat=stat;
   }
-  function zfHWelt(wid,thema,schl){
-    const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
+  // Der Weg einer Welt als reine Zahlen: Mittellinie, Hoehe, Laenge und die Umrechnung Fortschritt -> Boden. Setzt auch die Wegbreite (zfHHalbBreite).
+  function zfHBreiteSetzen(w){ zfHBreitePh=w.breitePh; zfHBreiteAb=w.breiteAb; }
+  function zfHWeg(G){
+    const EXT=6, DS=0.25;
     zfHBreitePh=G.breitePh||[0,0];
     zfHBreiteAb=G.gross?{EXT,L:0}:null;   // L kommt unten, sobald die Weglaenge feststeht
     const pts=zfHCatmull(G.punkte), cum=[0];
@@ -1653,10 +1702,16 @@
       return {gx:zfHL(rx[k],rx[k+1],t)-dy*quer, gy:zfHL(ry[k],ry[k+1],t)+dx*quer, h:zfHL(rh[k],rh[k+1],t), tx:dx, ty:dy};
     };
     const wp=(frac,quer)=>stelle(EXT+zfHK(frac,0,1)*L,quer);
+    const breitePh=zfHBreitePh, breiteAb=zfHBreiteAb;
+    return {pts,cum,len,n,L,EXT,SCHRITT:DS,rx,ry,rf,rhPx,rh,stelle,wp,breitePh,breiteAb};
+  }
+  function zfHWelt(wid,thema,schl){
+    const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
+    const weg=zfHWeg(G), {pts,cum,len,n,L,rx,ry,rf,rhPx,rh,stelle,wp,breitePh,breiteAb}=weg;
     // Kopfraum des Atlas waechst mit dem hoechsten Wegpunkt (Berge der Rundfahrt, 61-12): bis 250 Bildpunkte Weghoehe reicht der feste Wert
     let rMax=0; for(let k=0;k<n;k++)if(rhPx[k]>rMax)rMax=rhPx[k];
     const AY0w=ZFH_AY0+Math.max(0,Math.round(rMax*1.75)-250);
-    const w={welt:wid,schluessel:schl,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AY0:AY0w,AH:(WB+HB)*12+AY0w+200,AW:(WB+HB)*24};
+    const w={welt:wid,schluessel:schl,breitePh,breiteAb,WB,HB,c:null,wr:null,typ:null,zone:null,ton:null,szene:[],L,EXT,rx,ry,rh,rhPx,rf,n,SCHRITT:DS,len,wp,stelle,kosten:null,gemalt:true,atlas:null,atlasFehler:null,D:null,thema,AX0:HB*24,AY0:AY0w,AH:(WB+HB)*12+AY0w+200,AW:(WB+HB)*24};
     w.nahe=(x,y)=>{ let b=0, bd=1e9; for(let k=0;k<n;k++){ const d=(rx[k]-x)*(rx[k]-x)+(ry[k]-y)*(ry[k]-y); if(d<bd){ bd=d; b=k; } } return [b,Math.sqrt(bd)]; };
     const D=w.D=zfHGelaende(w,G); w.zMax=D.zMax;
     // Bruecke: auf dem Weg bei der Schlucht

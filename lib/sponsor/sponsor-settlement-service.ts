@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { rangPraemieFaktor } from "@/lib/medaillen/medaillen-regel";
 import { bucheMedaillen } from "@/lib/medaillen/medaillen-modell";
 import { bucheAwards } from "@/lib/awards/awards-vergabe";
@@ -183,6 +184,10 @@ export function previewSponsorSettlement(
   gameState: GameState,
   phase: SponsorSettlementPhase = "season_end",
 ): SponsorSettlementPreview {
+  return gemerkt(`sponsor-abrechnung:${phase}`, gameState, () => rechneSponsorSettlement(gameState, phase));
+}
+
+function rechneSponsorSettlement(gameState: GameState, phase: SponsorSettlementPhase): SponsorSettlementPreview {
   const seasonId = gameState.season.id;
   const warnings: string[] = [];
   const blockingReasons: string[] = [];

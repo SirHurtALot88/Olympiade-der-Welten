@@ -87,7 +87,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
   if (code === "spieler_nicht_mehr_im_kader") return "Der Spieler ist inzwischen nicht mehr bei diesem Team";
-  if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Vormerkungen)";
+  if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)";
   if (code === "vorstand_transferbudget_nicht_freigegeben" || code === "vorstand_budget") return "Der Vorstand gibt dafür nicht genug Transferbudget frei";
   if (code === "vorstand_gehalt") return "Der Vorstand gibt dafür nicht genug Gehaltsbudget frei";
   if (code === "insufficient_cash") return "Die Kasse reicht nicht";
