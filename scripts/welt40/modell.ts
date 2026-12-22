@@ -305,11 +305,11 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
   const wetter = rng(seed * 104729 + 3);
   const normal = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, u()))) * Math.cos(2 * Math.PI * u());
   const rein = regeln.reineAttribute;
-  if (rein && !start.anker) throw new Error("Nachlauf braucht den Skala-Anker im Startstand");
-  const skala = rein ? start.anker!.faktor ?? 1 : 1;
+  // Reine Attribute: alles auf der echten (ungestreckten) Skala, der Startstand ist schon zurückgerechnet.
+  const skala = 1;
   const spielSkala = rein ? (x: number) => x : AUF_SPIEL(start);
   /** Alter Gesamtwert (dort steht das Potenzial): im Nachlauf aus Schnitt plus Versatz zurückgerechnet, sonst die Stärke selbst. */
-  const alterWert = (s: { staerke: number; versatz: number }) => (rein ? interpoliere(s.staerke + s.versatz, start.anker!.neu, start.anker!.alt) : s.staerke);
+  const alterWert = (s: { staerke: number; versatz: number }) => (rein ? s.staerke + s.versatz : s.staerke);
   const lueckeVon = (s: { staerke: number; versatz: number; potenzial: number }) => Math.max(0, s.potenzial - alterWert(s));
   // Kein Attribut geht über 99, also auch die Stärke (alte Skala) nicht über den Wert, der auf der Spiel-Skala 99 ergibt.
   const staerkeGrenze = !rein && start.anker ? interpoliere(99, start.anker.neu, start.anker.alt) : 99;

@@ -8,6 +8,7 @@ import zlib from "node:zlib";
 
 import Database from "better-sqlite3";
 
+import { knotenAbbildung } from "@/lib/alter/attribut-streckung";
 import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 
@@ -64,6 +65,9 @@ const liste = spieler.map((p) => {
   const lb = leben.get(p.id);
   const v = vertrag.get(p.id);
   const g = gesamtwertAufAlteSkala(attrsGameState, gesamtwertAusAttributen(p.attributeSheetStats));
+  // Echter Schnitt: neue Spiele strecken die Attribute (attributSkala); hier wird der Schnitt zurückgerechnet.
+  const s = state.attributSkalaAnker;
+  const echt = s ? knotenAbbildung(s.mittelNeu, s.mittelAlt, mittel12(p.attributeSheetStats)) : mittel12(p.attributeSheetStats);
   return [
     p.id,
     v ? v.klub : "",
@@ -79,8 +83,8 @@ const liste = spieler.map((p) => {
     r2(p.salaryDemand),
     v ? r2(v.gehalt) : 0,
     v ? v.jahre : 0,
-    r2(mittel12(p.attributeSheetStats)),
-    r2(gesamtwertAusAttributen(p.attributeSheetStats) - mittel12(p.attributeSheetStats)),
+    r2(echt),
+    r2(g - echt),
     r2(gesamtwertAusAttributen((grundwerte.get(p.id) ?? p.attributeSheetStats) as never)),
     r2(mittel12(grundwerte.get(p.id) ?? p.attributeSheetStats)),
     r2(versatzNachGeburt(grundwerte.get(p.id) ?? p.attributeSheetStats)),

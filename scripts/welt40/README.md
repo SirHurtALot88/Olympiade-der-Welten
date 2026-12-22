@@ -28,7 +28,7 @@ Alle Aufrufe vom Repo-Wurzelverzeichnis; `--starts` und `--saisons` ändern Umfa
 ## Was man wissen muss, bevor man Zahlen glaubt
 
 - Mehrere Werte sind an Messlauf 7 **angepasst**, nicht aus dem Spiel: Lohnhöhe je Land, Fan-Einnahmen, sonstige Ausgaben im Ausland, Baubudget, Kauflust. Die Übereinstimmung mit Messlauf 7 ist darum zum Teil gewollt.
-- Im Nachlauf ist die Stärke der Schnitt der zwölf Attribute. Das Wachstum kommt aus `wachstums-kurve.ts` (Kopie aus #2950, Commit 75f42cc9), `trainingsMenge: 1.25` ist daran angepasst. Vergleich mit dem Modell von #2950 (Start Saison 6 aus Messlauf 7): Weltschnitt nach 40 Saisons 47,0 gegen 47,5; Spieler zwischen 75 und 80 nach 10 Saisons 28 gegen 16, nach 20 Saisons 9 gegen 20, nach 40 Saisons 8 gegen 11. Gegen echte Saisons ist es nicht geprüft.
+- Im Nachlauf ist die Stärke der **echte** Schnitt der zwölf Attribute. Neue Spiele strecken die Attribute (`attributSkala`); `export-start.ts` rechnet den Startstand zurück. Das Wachstum kommt aus `wachstums-kurve.ts` (Kopie aus #2950, Commit 75f42cc9), `trainingsMenge: 1.25` stammt aus einem Vergleich auf gestreckten Werten und ist auf echten Werten nicht neu geeicht.
 - Stärke ist eine Zahl je Spieler. Disziplinen, Form, Verletzungen und Moral fehlen; die Tabelle ist Stärke der besten sechs plus Zufall.
 - Die KI-Regeln (wer kauft, verlängert, baut) sind vereinfacht nachgebaut.
 - `REGELN_ALT` taugt nur für die ersten Saisons (Eichung). Über lange Zeit kommt der Transfermarkt darin zum Stehen.
