@@ -58,7 +58,6 @@ export type VermittlerAngebot = {
 
 export type VermittlerAblehnung =
   | "regel_aus"
-  | "fenster_offen_direkt_verkaufen"
   | "spieler_nicht_im_team"
   | "verletzt"
   | "schon_beauftragt"
@@ -138,14 +137,13 @@ export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): V
 
 /**
  * Bucht den Vermittler-Auftrag. Rein. Ist der Spieler schon normal vorgemerkt, wird dieselbe Vormerkung zum Vermittler-Auftrag (ein Eintrag je Spieler).
- * Im offenen Fenster gibt es keinen Vermittler: dort verkauft man direkt zum normalen Preis.
+ * Im offenen Fenster geht das auch (Chris 22.12.: kein Sofortverkauf an niemanden mehr): die Route fuehrt den Auftrag dann gleich aus.
  */
 export function bucheVermittler(
   gameState: GameState,
   input: { teamId: string; activePlayerId: string; quelle: "mensch" | "ki" },
 ): VermittlerErgebnis {
   if (!vermittlerAktiv(gameState)) return { ok: false, grund: "regel_aus" };
-  if (isTransferSellPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_verkaufen" };
   const platz = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!platz || platz.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };

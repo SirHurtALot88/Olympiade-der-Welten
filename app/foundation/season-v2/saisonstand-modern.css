@@ -106,7 +106,42 @@
 .ssm-po__spiele { list-style: none; margin: 0; padding: 4px 10px 6px; border-top: 1px solid var(--bc-linie); font-size: 13px; }
 .ssm-po__spiele li { display: flex; justify-content: space-between; gap: 8px; }
 .ssm-po__spiele span { color: var(--bc-leise); }
+.ssm-bilanz { white-space: nowrap; }
 .ssm-po__hinweis { margin: 0; font-size: 12px; color: var(--bc-stumm); }
+.ssm-po__spiele li > span { flex: 1; min-width: 0; }
+.ssm-po__spiele .ssm-po__offen { font-weight: 500; color: var(--bc-stumm); }
+.ssm-po__ansehen { font-size: 12px; color: var(--bc-gast); text-decoration: underline; }
+.ssm-po__spielen { display: block; width: calc(100% - 16px); margin: 2px 8px 8px; padding: 7px; border-radius: var(--bc-r-s); border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-3); color: var(--bc-creme); font: italic 700 15px/1.2 var(--bc-haus); }
+.ssm-po > .ssm-po__spielen { width: 100%; margin: 0; }
+.ssm-po__spielen.is-eigen { background: var(--bc-heim); border-color: var(--bc-heim); color: #14110a; }
+.ssm-po__spielen:disabled { opacity: 0.55; }
+.ssm-po__fehler { margin: 0; font-size: 13px; color: var(--bc-warn); }
+/* Playoff über dem ganzen Fenster: die Arena bringt ihre eigene Vollfläche mit, das Ergebnisbild liegt hier. */
+.ssm-poa__zurueck { padding: 4px 12px; border-radius: var(--bc-r-s); border: 1px solid var(--bc-linie-2); color: var(--bc-creme); font: 700 14px/1.2 var(--bc-zahl); }
+.ssm-poa--ergebnis { position: fixed; inset: 0; z-index: var(--z-modal, 1000); overflow: auto; background: var(--bc-grund); display: flex; flex-direction: column; justify-content: safe center; gap: 2.2vh; padding: 2.5vh 3vw; }
+.ssm-poa--ergebnis header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ssm-poa--ergebnis h2 { margin: 0; font: italic 700 clamp(26px, 3vw, 48px)/1.1 var(--bc-haus); color: var(--bc-creme); }
+.ssm-poa__duelle { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; }
+.ssm-poa__duelle article { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 2vh 16px; border: 1px solid var(--bc-linie); border-radius: var(--bc-r); background: var(--bc-flaeche-2); }
+.ssm-poa__seite { display: grid; justify-items: center; gap: 4px; text-align: center; opacity: 0.55; }
+.ssm-poa__seite.is-sieger { opacity: 1; }
+.ssm-poa__seite.is-sieger b { color: var(--bc-gut); }
+.ssm-poa__seite .ssm-poa__logo { width: clamp(64px, 9vh, 130px); height: clamp(64px, 9vh, 130px); object-fit: contain; }
+.ssm-poa__seite b { font: italic 700 clamp(18px, 1.5vw, 26px)/1.15 var(--bc-haus); color: var(--bc-creme); }
+.ssm-poa__seite small { font-size: 14px; color: var(--bc-stumm); }
+.ssm-poa__mitte { display: grid; justify-items: center; gap: 2px; font: 500 15px/1.3 var(--bc-zahl); color: var(--bc-leise); white-space: nowrap; }
+.ssm-poa__mitte strong { font: italic 700 clamp(34px, 4vw, 64px)/1 var(--bc-haus); color: var(--bc-p5); }
+.ssm-poa__listen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ssm-poa__liste { border: 1px solid var(--bc-linie); border-top: 4px solid var(--bc-gut); border-radius: var(--bc-r); background: var(--bc-flaeche-1); padding: 12px 16px; }
+.ssm-poa__liste.is-ab { border-top-color: var(--bc-warn); }
+.ssm-poa__liste.is-gerettet { border-top-color: var(--bc-acht); }
+.ssm-poa__liste h3 { margin: 0 0 8px; font: italic 700 22px/1.2 var(--bc-haus); color: var(--bc-creme); }
+.ssm-poa__liste p { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.ssm-poa__liste p b { flex: 1; min-width: 0; font: 700 18px/1.2 var(--bc-zahl); }
+.ssm-poa__liste p.is-eigen b { color: var(--bc-heim); }
+.ssm-poa__liste p small, .ssm-poa__leer { font-size: 13px; color: var(--bc-stumm); }
+.ssm-poa__liste .ssm-po__logo { width: 32px; height: 32px; object-fit: contain; font-size: 11px; font-weight: 700; }
+.ssm-poa__regel { margin: 0; text-align: center; font-size: 13px; color: var(--bc-stumm); }
 .ssm-sd { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
 .ssm-sd.is-eigene { border-color: color-mix(in srgb, var(--bc-heim) 70%, transparent); }
 .ssm-sd__kopf { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--bc-gold); border-bottom: 1px solid rgba(244, 230, 196, 0.07); }

@@ -78,6 +78,7 @@ import {
 import { getEffectiveScoutingLevel, getPlayerRevealConfidence, getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 const ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
 const ATTRIBUTE: readonly ScoutAttributName[] = [
@@ -580,8 +581,7 @@ export function sichtbarerBereich(wahr: number, stufe: number, nebelAus: boolean
   const breite = nebelAus ? 1 : kiNebelBreite(stufe);
   const w = Math.floor(wahr);
   if (breite <= 1) return { von: w, bis: w, exakt: true };
-  const von = Math.floor(w / breite) * breite;
-  return { von, bis: Math.min(100, von + breite - 1), exakt: false };
+  return { ...nebelKorb(w, breite), exakt: false };
 }
 
 function wissensStufeNach(gameState: GameState, teamId: string, playerId: string, sicherheit: number, buero: number): number {

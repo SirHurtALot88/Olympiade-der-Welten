@@ -69,6 +69,9 @@ describe("Draft-Anzeige = Vorstands-Freigabe", () => {
     expect(mein.freigabeAbloese).toBeCloseTo(Math.max(0, Math.min(5_000, vorstand)), 1);
     expect(mein.freigabeAbloese).toBeLessThan(mein.kasse);
     expect(mein.maxAbloese).toBeLessThanOrEqual(vorstand + 0.01);
+    // 22.12.: die Kachel oben im Draft zeigt dieselbe „Transfer“-Zahl wie die Kopfzeile, nicht die Kasse.
+    expect(mein.transferFrei).toBeCloseTo(rahmen.abloeseFrei, 1);
+    expect(mein.budget?.transfer.frei).toBe(mein.transferFrei);
   });
 
   it("unter dem Pflichtkader: frei = Kasse (der Vorstand sperrt dort nie)", () => {
@@ -79,6 +82,9 @@ describe("Draft-Anzeige = Vorstands-Freigabe", () => {
     const teamId = gs.teams.find((t) => gs.seasonState?.ligaDraft?.teams?.[t.teamId] && !gs.rosters.some((r) => r.teamId === t.teamId))!.teamId;
     const mein = ansicht.baueLigaDraftAnsicht({ gameState: gs, saveId, vorschau: 0, betrachterTeamId: teamId })!.mein!;
     expect(mein.freigabeAbloese).toBe(mein.kasse);
+    // Unter dem Pflichtkader begrenzt die Kasse samt Reserve, nicht der Topf.
+    expect(mein.abloeseGrenzeArt).toBe("kasse");
+    expect(mein.pflichtKader).toBe(finanz.kaufRahmen(gs, teamId).pflichtKader);
   });
 });
 

@@ -20,6 +20,9 @@ export default function VerkaufsTischHost(props: FoundationMarketSellShellHostPr
       error={props.marketSellError}
       gameState={props.derivationsInput.gameState}
       teamId={teamId}
+      saveId={props.saveId ?? null}
+      roomContext={props.roomContext ?? null}
+      openTransferliste={props.openTransferliste}
       readOnly={props.readMetaSource === "prisma"}
       riskAcknowledged={props.marketSellRiskAcknowledged}
       onRiskAcknowledgedChange={props.onMarketSellRiskAcknowledgedChange}

@@ -248,6 +248,8 @@ export type TeamWriteAction =
   | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Auf-/Abstiegs-Playoff: ein Spiel eines Duells rechnen (22.12.). */
+  | "playoff_spiel"
   /** Tutorial: Stand je Manager (13.12.). */
   | "tutorial_stand"
   | "player_generator_commit"
