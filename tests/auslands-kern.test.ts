@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bucheKauf, pruefeKauf, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
-import { gehaltZiel } from "@/lib/schatten/schatten-kern";
+import { gehaltZiel, kaderZielVon, mitLohnKurve } from "@/lib/schatten/schatten-kern";
+import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import type { SchattenTeam, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 
 /** Ein Klub mit n Spielern gleicher Staerke `mw`; Kennungen `<id>-<i>`, Marktwerte kommen aus der Tabelle `mws`. */
@@ -30,6 +31,21 @@ describe("auslands-kern: Kaufpruefung", () => {
     mws.set("AUR-1-02-3", 6);
     const r = pruefeKauf({ team: t, stamm: stammVon(t), mw: 12, preis: 20, mwVon: (id) => mws.get(id), unserBestes6: 300 });
     expect(r).toEqual({ ok: true, ersetzt: "AUR-1-02-3" });
+  });
+
+  it("voller 12er-Kader kann tauschen: nach Abgang und Zugang sind es wieder 12; ein 11er-Kader tauscht nicht", () => {
+    // Stempel `kaderNachBedarf`: kleine Klubs sind schon mit 12 voll.
+    const mitBedarf = <T,>(arbeit: () => T) => mitLohnKurve(null, arbeit, false, false, false, false, true, false, false, false, false, null, true);
+    const stamm = mitBedarf(() => SCHATTEN_STAMM.find((s) => s.kontinent === "VES" && kaderZielVon("VES", "neu", s) === 12))!;
+    const pruefe = (n: number) => {
+      const mws = new Map<string, number>();
+      const t: SchattenTeam = { ...klub(stamm.id, "VES", n, 10, mws), liga: stamm.ligaStufe };
+      mws.set(`${stamm.id}-3`, 6);
+      return mitBedarf(() => pruefeKauf({ team: t, stamm, einnahmenPlan: 1000, mw: 12, preis: 10, mwVon: (id) => mws.get(id), unserBestes6: 300, bremse: "neu" }));
+    };
+    expect(pruefe(12)).toEqual({ ok: true, ersetzt: `${stamm.id}-3` });
+    // Unter dem Minimum wird nur dazugekauft, nie ersetzt.
+    expect(pruefe(11)).toEqual({ ok: true, ersetzt: null });
   });
 
   it("Kassenpruefung: ohne Geld kein Kauf (keine Geister-Transfers)", () => {

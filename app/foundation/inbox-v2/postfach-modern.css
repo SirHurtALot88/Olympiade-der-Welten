@@ -41,7 +41,7 @@
   grid-template-columns: calc(15.5 * var(--ibx-u)) minmax(0, 1fr) minmax(0, 1fr) calc(37 * var(--ibx-u));
   grid-template-rows: minmax(0, 1fr);
   gap: calc(0.72 * var(--ibx-u));
-  height: max(560px, calc(100dvh - 184px - 3.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(560px, calc(100dvh - 184px - 4.75 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   min-height: 0;
   font-family: var(--zahl);
   font-size: var(--ibx-u);
@@ -280,37 +280,6 @@
 .ibx .ibx-ck i {width:calc(1.2 * var(--ibx-u));height:calc(1.2 * var(--ibx-u));border-radius:50%;display:grid;place-items:center;font-size:calc(.75 * var(--ibx-u));border:1px solid var(--warn);color:transparent;font-style:normal}
 .ibx .ibx-ck.ibx-ok {color:var(--leise)}
 .ibx .ibx-ck.ibx-ok i {background:var(--gut);border-color:var(--gut);color:#06080c}
-
-/* Band-Slot (Regieband): Ungelesen / Handeln / Hält auf / Info. Liegt per Portal im Band, also außerhalb von `.ibx`. */
-.ibx-band {
-  display: flex;
-  align-items: stretch;
-  gap: clamp(8px, 0.9vw, 24px);
-  min-width: 0;
-}
-.ibx-band .ibx-bz {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0 clamp(8px, 0.8vw, 20px);
-  border-left: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
-  font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif);
-  line-height: 1;
-}
-.ibx-band .ibx-bz span {
-  font-size: clamp(10px, 0.55vw, 15px);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bc-leise, #9aa7ba);
-  font-weight: 600;
-}
-.ibx-band .ibx-bz b {
-  font-size: clamp(22px, 1.35vw, 38px);
-  color: var(--bc-creme, #f4e6c4);
-  font-weight: 600;
-}
-.ibx-band .ibx-bz.ibx-acht b { color: var(--bc-acht, #f3b54a); }
-.ibx-band .ibx-bz.ibx-warn b { color: var(--bc-warn, #ff6058); }
 
 .ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
