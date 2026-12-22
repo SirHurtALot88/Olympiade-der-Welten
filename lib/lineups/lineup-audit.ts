@@ -305,7 +305,7 @@ export function buildLineupFlowSummary(input: {
             }
           : {
               label: hasDraft ? "Bereit für Arena" : "Preview prüfen",
-              detail: hasDraft ? "Gespeicherter Draft liegt vor" : "Optional Preview berechnen oder direkt speichern",
+              detail: hasDraft ? "Gespeicherte Aufstellung liegt vor" : "Optional Preview berechnen oder direkt speichern",
               tone: "ready" as const,
             };
 
@@ -633,7 +633,7 @@ export function buildLineupSaveCta(input: {
     return {
       tone: "ready" as const,
       label: "Arena bereit",
-      detail: "Draft ist gespeichert und kann direkt in die Arena gehen.",
+      detail: "Aufstellung ist gespeichert und kann direkt in die Arena gehen.",
       buttonLabel: "Arena bereit",
     };
   }

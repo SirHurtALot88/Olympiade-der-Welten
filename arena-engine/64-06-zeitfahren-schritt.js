@@ -307,7 +307,7 @@
   const zfKoFussOk=(a,b)=>{
     if(!zfKnAn())return true;
     const p=zfRfFuss(a), q=zfRfFuss(b); if(Math.hypot(p[0]-q[0],p[1]-q[1])>ZF_KN.fussM)return false;
-    if(zfIso()){ const f=zfIsoFuss(a,-1), g=zfIsoFuss(b,-1), x=zfIsoZiel(f.gx,f.gy,f.h), y=zfIsoZiel(g.gx,g.gy,g.h); if(Math.hypot(x[0]-y[0],y[1]-x[1])>ZF_KN.bildE)return false; }   // am Hang: auch die Hoehe zaehlt, im Bild hoechstens eine Figurenhoehe (1,82 Einheiten, 1,5 als Grenze: die Entzerrung des Pulks verschiebt gezeichnete Figuren noch etwas)
+    if(zfRfEcht()||zfIso()){ const w=zfRfEcht()?zfSimWelt():undefined, f=zfIsoFuss(a,-1,w), g=zfIsoFuss(b,-1,w), x=zfIsoZiel(f.gx,f.gy,f.h), y=zfIsoZiel(g.gx,g.gy,g.h); if(Math.hypot(x[0]-y[0],y[1]-x[1])>ZF_KN.bildE)return false; }   // am Hang: auch die Hoehe zaehlt, im Bild hoechstens eine Figurenhoehe (1,82 Einheiten, 1,5 als Grenze: die Entzerrung des Pulks verschiebt gezeichnete Figuren noch etwas)
     return true;
   };
   // EIN BILD, EIN KONTAKT (Stempel zeitfahrenKontaktNaehe): die Kamera hält einen Kontakt (Halt ZF_KO_HALT). Ein zweiter Kontakt eines ANDEREN Paares, das nicht im selben Bild steht (Fuss-Mitte weiter als `bildM` vom
@@ -321,7 +321,7 @@
   // Fortschritt der Sperre 0..1 fuer BILD und Fuss: die Hilfe kuerzt `rest` auf einen Schlag (Wertung), im Bild soll der Getroffene aber nicht in einem Schritt ueber die Wegkante springen: mit dem Stempel holt
   // der gezeigte Fortschritt nach der Hilfe mit dem Dreifachen der natuerlichen Geschwindigkeit auf (nur Anzeige und Fuss, WeakMap, nichts am Laeufer). Ohne Stempel genau wie vorher.
   const zfKnAnz=new WeakMap();
-  const zfKoP=(u,z)=>{ const p=1-z.rest/Math.max(1e-6,z.dauer); if(!zfKnAn())return p; const k=zfKnAnz.get(u); return k?Math.min(p,k.p0+(rennT-k.t0)/Math.max(1e-6,z.dauer)*3):p; };
+  const zfKoP=(u,z)=>{ const p=1-z.rest/Math.max(1e-6,z.dauer); if(!zfKnAn())return p; const k=zfKnAnz.get(u); return k&&rennT>=k.t0?Math.min(p,k.p0+(rennT-k.t0)/Math.max(1e-6,z.dauer)*3):p; };   // rennT<t0: Rest aus der vorigen Etappe (rennT beginnt neu) - sonst p<0, negativer Ellipsen-Radius, Bild steht (22.12.)
   const ZF_KO_REZEPT=Object.freeze({
     LUECKE:Object.freeze({dexterity:40,awareness:34,intelligence:20,power:3,torment:3}),
     TUER:Object.freeze({awareness:40,dexterity:30,intelligence:22,power:4,torment:4}),
@@ -1087,6 +1087,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
+    zeitfahrenKarte:(v)=>{ const vorher=ZF_KA_QA; ZF_KA_QA=(v===true||v===false)?v:null; return vorher; },   // Echte Karte (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfilStaerke:(f)=>{ const vorher=ZF_EP_STAERKE_QA; ZF_EP_STAERKE_QA=(typeof f==="number"&&f>=0)?f:null; return vorher; },   // Etappen-Profil: Messhebel Faktor auf alle Delta-Zahlen (null = Vorgabe ZF_EP_STAERKE)
     zeitfahrenEtappenProfilTabelle:()=>({basis:BAHN_ART["time-trial"].rezept,roh:ZF_EP_ROH,zaehler:ZF_EP_ZAEHLER,typFaktor:ZF_EP_TYPFAKTOR,artRoh:ZF_EP_ART_ROH,artZaehler:ZF_EP_ART_ZAEHLER,artFaktor:ZF_EP_ART_FAKTOR,delta:zfEpDelta()}),   // Etappen-Profil: Lesesonde der Tabelle (Waechter tests/zeitfahren-etappen-profil-tabelle.test.ts)

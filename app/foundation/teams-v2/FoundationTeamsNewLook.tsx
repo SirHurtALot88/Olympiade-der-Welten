@@ -1397,7 +1397,7 @@ export default function FoundationTeamsNewLook({
     const sellActionTitle = selectedTeamRosterActionsAvailable
       ? "Verkaufen — öffnet die Verkaufs-Vorschau"
       : immerVormerken
-        ? "Verkauf vormerken — geht im nächsten Fenster zum Wert von dann, ohne Abschlag"
+        ? "Verkauf zusagen — geht im nächsten Fenster zum Wert von dann, ohne Abschlag"
       : TEMP_FORCE_ROSTER_ACTIONS
         ? "Test-Modus: Aktion freigeschaltet. Verkauf öffnet regulär am Season-End (nach MD10)."
         : "Verkauf öffnet am Season-End (nach MD10).";
@@ -2322,7 +2322,7 @@ export default function FoundationTeamsNewLook({
                           onClick={() => canManageCaptain && setDraftCaptainPlayerId(candidate.playerId)}
                           disabled={!canManageCaptain || Boolean(assignTeamCaptainBusy)}
                           aria-pressed={isDraft}
-                          title={canManageCaptain ? "Als Kapitän vormerken" : "Nur beim eigenen Team wählbar"}
+                          title={canManageCaptain ? "Als Kapitän auswählen" : "Nur beim eigenen Team wählbar"}
                         >
                           <span className="nl-teams-captain-order">{index + 1}</span>
                           <span className="nl-teams-captain-identity">

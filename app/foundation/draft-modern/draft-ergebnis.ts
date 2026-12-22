@@ -114,6 +114,7 @@ export type ErgebnisDaten = {
     restbudget: number;
     pflichtMin: number;
     kaderMax: number;
+    entwicklungsPlaetze: number;
     kader: number;
   };
   vergleich: ErgebnisVergleich[];
@@ -290,7 +291,8 @@ export function baueDraftErgebnis(input: {
     freigabeGrund: b.grund,
     restbudget: b.investition.frei,
     pflichtMin: ansicht.regeln.minKader,
-    kaderMax: ansicht.regeln.maxPicksJeTeam,
+    kaderMax: ansicht.regeln.maxPicksJeTeam + (ansicht.entwicklungsPlaetze ?? 0),
+    entwicklungsPlaetze: ansicht.entwicklungsPlaetze ?? 0,
     kader: mein.kader,
   };
 

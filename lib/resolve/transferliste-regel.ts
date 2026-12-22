@@ -1,7 +1,8 @@
 /**
  * REGEL TRANSFERLISTE_REGEL (19.12., Scheibe TL1, Doku `docs/regeln/transferliste.md`, Konzept `gesamtkonzept.md` Abschnitt 8b).
  *
- * Chris 18.12.: Jedes Team kann jederzeit bis zu 3 Spieler auf die Transferliste setzen (nur Signal, kein Sofortverkauf); Markt-Filter und Spalte „Schnäppchen“.
+ * Chris 18.12.: Jedes Team kann jederzeit Spieler auf die Transferliste setzen (nur Signal, kein Sofortverkauf); Markt-Filter und Spalte „Schnäppchen“.
+ * Seit 22.12. ohne Grenze; wie der Spieler es aufnimmt: Stempel `listenStimmung`.
  * Sichtbar und wirksam nur zusammen mit dem Oberschalter `verhandlungNeuFuer` (Unterstempel-Regel V0); Standard heute: nirgends sichtbar.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.transferlisteRegel`);

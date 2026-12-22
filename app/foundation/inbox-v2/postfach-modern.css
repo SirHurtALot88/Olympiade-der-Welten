@@ -223,7 +223,7 @@
 .ibx .ibx-ml.ibx-tun {border-color:rgba(243,181,74,.55);box-shadow:inset calc(.24 * var(--ibx-u)) 0 0 var(--acht);background:linear-gradient(90deg,rgba(243,181,74,.16),var(--flaeche-2) 70%)}
 .ibx .ibx-ml.ibx-tun.ibx-an {border-color:var(--gold)}
 .ibx .ibx-ml .ibx-mt {min-width:0}
-.ibx .ibx-ml .ibx-ko {display:flex;align-items:center;gap:calc(.4 * var(--ibx-u));font-size:calc(.7 * var(--ibx-u));letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--stumm);white-space:nowrap}
+.ibx .ibx-ml .ibx-ko {display:flex;align-items:center;gap:calc(.4 * var(--ibx-u));font-size:calc(.7 * var(--ibx-u));letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--stumm);white-space:nowrap;flex-wrap:wrap;row-gap:calc(.2 * var(--ibx-u))}
 .ibx .ibx-ml .ibx-ko .ibx-wer {color:var(--leise)}
 .ibx .ibx-ml .ibx-ko .ibx-zt {margin-left:auto;letter-spacing:.04em;font-weight:600}
 .ibx .ibx-ml b.ibx-ti {display:block;font:400 calc(1.1 * var(--ibx-u))/1.18 var(--haus);color:var(--leise);margin:calc(.12 * var(--ibx-u)) 0 calc(.1 * var(--ibx-u))}

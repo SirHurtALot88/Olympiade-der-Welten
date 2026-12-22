@@ -9,7 +9,7 @@
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { abloeseFuer, abloeseHoverText } from "@/lib/market/abloese-modell";
-import { TRANSFERLISTE_GRUND_TEXT, alleTransferlisten, gueltigerWunschpreis, listenEintragFuer, transferlisteAktiv, transferlisteMaxFuer, type TransferlisteEintrag } from "@/lib/market/transferliste";
+import { TRANSFERLISTE_GRUND_TEXT, alleTransferlisten, gueltigerWunschpreis, listenEintragFuer, transferlisteAktiv, type TransferlisteEintrag } from "@/lib/market/transferliste";
 
 export type TransferlisteMarktInfo = {
   teamId: string;
@@ -114,7 +114,6 @@ export function ausgeschriebenerPreis(gameState: GameState, teamId: string, play
 export function eigeneTransferliste(gameState: GameState, teamId: string) {
   return {
     aktiv: transferlisteAktiv(gameState),
-    max: transferlisteMaxFuer(gameState, teamId),
     eintraege: alleTransferlisten(gameState)
       .filter((e) => e.teamId === teamId)
       .map((e) => ({ activePlayerId: e.activePlayerId, playerId: e.playerId, seit: e.seit, quelle: e.quelle, wunschpreis: gueltigerWunschpreis(e.wunschpreis) })),
