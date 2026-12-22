@@ -40,6 +40,9 @@ import type {
   ScoutFund,
 } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { attributSpanne, attributWissenFuerAnteil, disziplinSpanne, type AttributWissen } from "@/lib/scouting/scout-spanne";
+import { scoutNurSpannen, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
@@ -551,18 +554,40 @@ export type ScoutZielAnzeige = {
 export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag: Pick<ScoutAuftrag, "bereich" | "staerken"> & Partial<Pick<ScoutAuftrag, "filter">>, player: Player): ScoutZielAnzeige[] {
   const stufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const nebelAus = isScoutingNebelAus(gameState);
+  const spannen = spannenWissen(gameState, teamId, player.id, 0);
   return verdeckteZiele(auftrag.bereich, auftrag.staerken, auftrag.filter).map((ziel) => ({
     art: ziel.art,
     schluessel: ziel.schluessel,
     schwelle: ziel.schwelle,
-    bereich: sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus),
+    bereich: zielBereich(player, ziel, stufe, nebelAus, spannen),
   }));
+}
+
+/** Unter den Scouting-Spannen (Regel `scoutSpannen`): das Attribut-Wissen dieses Teams, ohne Büro; `null` = alte Bereiche. */
+type SpannenWissen = { saat: string; wissen: AttributWissen } | null;
+
+function spannenWissen(gameState: GameState, teamId: string, playerId: string, sicherheit: number): SpannenWissen {
+  if (isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, playerId)) return null;
+  const prozent = Math.max(sicherheit, scoutWissenProzentFuer(gameState, teamId, playerId));
+  return { saat: teamId, wissen: attributWissenFuerAnteil(prozent, playerId, teamId) };
+}
+
+/** Der gezeigte Bereich eines Ziels: unter den Spannen dieselbe Rechnung wie in Profil und Markt. */
+function zielBereich(player: Player, ziel: VerdecktesZiel, stufe: number, nebelAus: boolean, spannen: SpannenWissen): SichtbarerBereich {
+  if (!spannen) return sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus);
+  if (ziel.art === "disziplin") {
+    const wert = player.currentDisciplineValues?.[ziel.schluessel] ?? wahrerWert(player, ziel);
+    return disziplinSpanne({ playerId: player.id, saat: spannen.saat, disziplinId: ziel.schluessel, wert, wissen: spannen.wissen });
+  }
+  const attribut = ziel.schluessel as PlayerGeneratorAttributeKey;
+  const spanne = attributSpanne({ playerId: player.id, saat: spannen.saat, attribut, wert: wahrerWert(player, ziel), stand: spannen.wissen[attribut] ?? "unbekannt" });
+  return spanne ?? { von: 0, bis: 100, exakt: false };
 }
 
 type Bewertung = { art: "fund" | "knapp" | "nein"; note: number; grund?: string };
 
 /** Entscheidet nach dem GEZEIGTEN Bereich: obere Grenze auf oder über der Schwelle = Fund, höchstens 10 darunter = knapp daneben. */
-function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean): Bewertung {
+function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: number, nebelAus: boolean, spannen: SpannenWissen = null): Bewertung {
   if (alleZiele.length === 0) return { art: "fund", note: 0 };
   // Eine Gruppe (mehrere gewählte Disziplinen) zählt als EIN Ziel: das mit dem höchsten gezeigten Bereich entscheidet („eine davon“).
   const ziele: VerdecktesZiel[] = [];
@@ -570,13 +595,13 @@ function bewerte(player: Player, alleZiele: readonly VerdecktesZiel[], stufe: nu
   for (const ziel of alleZiele) {
     if (!ziel.gruppe) { ziele.push(ziel); continue; }
     const bisher = besteJeGruppe.get(ziel.gruppe);
-    if (!bisher || sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus).bis > sichtbarerBereich(wahrerWert(player, bisher), stufe, nebelAus).bis) besteJeGruppe.set(ziel.gruppe, ziel);
+    if (!bisher || zielBereich(player, ziel, stufe, nebelAus, spannen).bis > zielBereich(player, bisher, stufe, nebelAus, spannen).bis) besteJeGruppe.set(ziel.gruppe, ziel);
   }
   ziele.push(...besteJeGruppe.values());
   let knapp = false;
   let summeVon = 0;
   for (const ziel of ziele) {
-    const bereich = sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus);
+    const bereich = zielBereich(player, ziel, stufe, nebelAus, spannen);
     summeVon += bereich.von;
     if (bereich.bis >= ziel.schwelle) continue;
     if (bereich.bis >= ziel.schwelle - SCOUT_KNAPP_ABSTAND) knapp = true;
@@ -794,7 +819,7 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       for (const fund of [...auftrag.funde, ...auftrag.knappDaneben]) {
         const player = spielerNach.get(fund.playerId);
         if (!player) continue;
-        const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus);
+        const urteil = bewerte(player, ziele, stufeVon(fund.playerId), nebelAus, spannenWissen(gameState, teamId, player.id, 0));
         if (urteil.art === "fund") funde.push({ ...fund, note: urteil.note });
         else if (urteil.art === "knapp") knapp.push({ ...fund, note: urteil.note });
       }
@@ -831,7 +856,7 @@ function laufeTeam(gameState: GameState, teamId: string, schluessel: string, jet
       const alt = records.find((r) => r.playerId === player.id);
       const bisher = alt ? scoutWissenSicherheit(gameState, alt) : 0;
       const neueSicherheit = Math.max(bisher, stufe.sichtSicherheit);
-      const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus);
+      const urteil = bewerte(player, ziele, wissensStufeNach(gameState, teamId, player.id, neueSicherheit, buero), nebelAus, spannenWissen(gameState, teamId, player.id, neueSicherheit));
       records = upsertRecord(
         records,
         {

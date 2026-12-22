@@ -10,6 +10,9 @@
 import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
 import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
+import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import { SCOUT_TALENT_ABSTAND } from "@/lib/scouting/scout-potenzial";
 import {
   scoutAuftraegeAktivFuer,
   scoutAuftragPlaetze,
@@ -341,6 +344,13 @@ function heuteSpanne(achsen: ScoutFundZeile["achsen"]): { von: number; bis: numb
   return { von: ca("von"), bis: ca("bis") };
 }
 
+/** Potenzial aus den Scouting-Spannen; „mindestens so viel wie heute“ (Chris, 18.12.). */
+function spannenPotenzial(spanne: { von: number; bis: number; exakt: boolean } | null, heute: { von: number; bis: number }): ScoutFundZeile["potenzial"] {
+  if (!spanne) return null;
+  const von = Math.max(spanne.von, heute.von);
+  return { von, bis: Math.max(spanne.bis, von), exakt: spanne.exakt, heute: Math.round((heute.von + heute.bis) / 2), heuteVon: heute.von, heuteBis: heute.bis, talent: von - heute.bis >= SCOUT_TALENT_ABSTAND };
+}
+
 function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, fund: ScoutFund, knapp: boolean, spieler: ReadonlyMap<string, Player>, vergeben: ReadonlySet<string>, wunschliste: ReadonlySet<string>, kader: KaderWerte): ScoutFundZeile | null {
   const player = spieler.get(fund.playerId);
   if (!player) return null;
@@ -348,7 +358,18 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   const wissenProzent = Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
+  // SCOUTING-SPANNEN (Chris 22.12.): POW bis SOC und Potenzial wie in Profil und Markt aus dem Attribut-Wissen.
+  const spannen =
+    !isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, teamId, player.id)
+      ? scoutSichtFuer(gameState, teamId, player, { potenzial: resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id }) })
+      : null;
   const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
+  if (spannen) {
+    for (const achse of ACHSEN_NEBEL) {
+      const spanne = spannen.achsen[achse];
+      if (spanne) achsen[achse] = { von: spanne.von, bis: spanne.bis, exakt: spanne.exakt, mitte: (spanne.von + spanne.bis) / 2, text: spanne.exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}` };
+    }
+  }
   const alterAnzeige = alterAnzeigeFuerSpieler(gameState, player.id, eigen, wissenProzent);
   return {
     auftragId: auftrag.id,
@@ -365,7 +386,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     wissensStufe,
     wissenProzent,
     achsen,
-    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen)),
+    potenzial: spannen ? spannenPotenzial(spannen.potenzial, heuteSpanne(achsen)) : scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen)),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
     gehalt: player.salaryDemand ?? null,
