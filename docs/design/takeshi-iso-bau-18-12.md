@@ -212,3 +212,12 @@ Gestapelt auf PR #2631. Nur Rechnung und Anzeige hinter dem Stempel `takeshiPool
 - Rätseltor: die Läufer stehen an den Scheiben hinter der Mauer, die Kamera sieht nur die Außenseite; Läufer an den hinteren Toren sind teils halb von der Mauer verdeckt (Einblender „Psst …“ und die Ereigniszeile bleiben sichtbar).
 - Maßstäbe und Fußpunkte der Bilder (`TKO_BILD`) per Augenmaß kalibriert; der Wächter wurde nur an zwei Szenen angesehen.
 - Bilder: `/mnt/project-files/disziplin-bau/takeshi/s5-o05-o07/` (Aufnahme `node scripts/aufnahme-takeshi-iso.mjs --kurs=lang --saat=7 --skala=2`).
+
+## Scheibe 6 (22.12.): der Kurs läuft im Rennen
+
+Mit Stempel `takeshiPool = "pool"` (auf dem Server Standard) rechnet und zeigt Takeshi den Iso-Kurs: Fegearm, Gabelung, Kanone, Mauer; Wellen mit zwei bis vier Teams.
+
+- **Anschluss:** `arena-engine/63-12-takeshi-live.js`, dazu einzeilige Haken in 60-01, 61-02, 63-01, 63-02, 64-02, 65-02, 70-01 und 83-02. Gezeigt und gebucht kommen aus demselben `tkPoolRennen`.
+- **Wertung:** rohe Attribute ordneten fast zufällig. Die Stationswerte kommen aus der gespreizten Disziplin-Eignung (Form, Moral, Slot einfach), die Punkte aus der eigenen Zeit ohne Warten und Hilfe. Kleine Stichprobe (60 Rennen) gegen den Disziplinwert: 0,73, alter Kurs 0,78. Keine große Messung.
+- **Motor-Hash:** 63-11 und 61-16 zählen jetzt mit.
+- **Offen:** fehlende Stationen (O10, O12, langer Kurs), Tafel mit Zeiten und Abständen, PP-Referenz für den Pool. Selten berühren sich zwei Läufer für 0,1 bis 0,2 s.
