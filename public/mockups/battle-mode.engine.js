@@ -49858,7 +49858,7 @@
       // sonst kollidiert der Text mit den Schachuhren direkt darunter (by-38).
       ctx.font="700 13px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle=siegGlueh; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.9)";
       const siegTxt=(siegSeite!=null?"SIEG — "+VEREIN[siegSeite].name:"UNENTSCHIEDEN")+" ("+gew(0)+":"+gew(1)+")";
-      const siegY=H*0.225+8*24+48;   // QA 16.11.: wie die Brett/Zug-Zeile unter dem Tisch (s. dort), nicht hinter dem Anzeige-Kasten
+      const siegY=H*0.225+8*24+60;   // QA 16.11.: wie die Brett/Zug-Zeile unter dem Tisch (s. dort), nicht hinter dem Anzeige-Kasten
       ctx.strokeText(siegTxt,W/2,siegY); ctx.fillText(siegTxt,W/2,siegY);
     } else {
       ctx.font="400 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle=schachPin!=null?"#f2d75a":"#8a93a3";
@@ -49876,7 +49876,8 @@
         +" · "+partie.name
         +(schachPin!=null?"  ·  angeheftet, Klick aufs Brett löst":"")
         +(a.vizSchachAufgegeben?"  ·  vorzeitig entschieden":"");
-      const schInfoY=H*0.225+8*24+48;
+      // 22.12.: +60 statt +48 -- die Verlaufskurve endet bei +47, die Zeile lag mit ihrer oberen Haelfte darauf.
+      const schInfoY=H*0.225+8*24+60;
       ctx.save(); ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.75)"; ctx.strokeText(schInfo,W/2,schInfoY); ctx.restore();
       ctx.fillText(schInfo,W/2,schInfoY);
     }
@@ -50085,22 +50086,34 @@
     // den Heim-Spieler des neu fokussierten Bretts (Broadcast-Optik-Dokument Abschnitt 3).
     zeichneBauchbinde("schach-"+fb,a,art,W/2,H-16,260);
 
-    // ZUGLISTE rechts vom Brett — die letzten acht Halbzuege.
-    ctx.textAlign="left"; ctx.font="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
-    const von=Math.max(0,halb-8);
-    for(let i=von;i<halb;i++){
+    // ZUGLISTE rechts vom Brett -- die letzten vier Zugpaare wie auf einem Partieformular. 22.12.: eigene dunkle Tafel
+    // (grau auf Sand war nicht lesbar), zwei Spalten statt acht Zeilen, damit sie ueber dem Kopf von Schwarz endet.
+    // Oben auf Hoehe der Uhren (nicht am Tisch): auch mit vier Zeilen bleibt Abstand zum Kopf grosser Figuren (Fuss bei by+bw*0.55)
+    // und zu den Punkte-Einblendungen darueber (ab by+bw*0.55-60).
+    const zlX=bx+bw+34, zlY=by-56, zlB=150, zlZeile=15;
+    const zlErste=Math.max(0,Math.ceil(halb/2)-4);
+    // Die Tafel ist nur so hoch wie die gezeigten Zugpaare.
+    const zlHoehe=8+zlZeile*(Math.ceil(halb/2)-zlErste);
+    if(halb>0){
+      ctx.fillStyle="rgba(14,12,20,.84)"; ctx.fillRect(zlX,zlY,zlB,zlHoehe);
+      ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.lineWidth=1; ctx.strokeRect(zlX,zlY,zlB,zlHoehe);
+    }
+    ctx.textAlign="left"; ctx.font="600 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    for(let i=zlErste*2;i<halb;i++){
       const z=partie.zuege[i]; if(!z)break;   // rundenN*2 == 20 Halbzuege je Partie; laeuft
       // rundenN je hoeher, endet die Zugliste hier still statt an z.slice() zu werfen.
       const zeile=Math.floor(i/2); const zieher=i%2===0?a:b; const idx=Math.floor(i/2)+partieNr*bnBlockN(art); const r=zieher.runden[idx];
       const gut=r&&r.ereignis===art.erfolgWort;
       // S-B4 -- dieselben ??/!!-Zeichen wie die Zielfeld-Annotation oben, aus demselben
-      // `verlauf`-Vorzeichenvergleich, hier je Zeile der Zugliste wiederholt.
+      // `verlauf`-Vorzeichenvergleich, hier je Zug der Liste wiederholt.
       const zvN=(idx>=0&&zieher.verlauf)?zieher.verlauf[idx]:0;
       const zvV=(idx>0&&zieher.verlauf)?zieher.verlauf[idx-1]:0;
       const zKipptBig=idx>0&&bnLokal(art,idx)>0&&Math.sign(zvN)!==Math.sign(zvV);
       const zSymbol=zKipptBig?(gut?"!!":"??"):(gut?"!":"?!");
-      ctx.fillStyle=i===halb-1?"#f2e9d8":"#8a93a3";
-      ctx.fillText((i%2===0?(zeile+1)+". ":"   …")+z.slice(0,2)+"–"+z.slice(2)+" "+zSymbol,bx+bw+34,by+10+(i-von)*13);
+      const zy=zlY+4+zlZeile/2+(zeile-zlErste)*zlZeile;
+      if(i%2===0){ ctx.fillStyle="#9aa3b3"; ctx.fillText((zeile+1)+".",zlX+7,zy); }
+      ctx.fillStyle=i===halb-1?"#f2d75a":"#e8e4da";
+      ctx.fillText(z.slice(0,2)+"–"+z.slice(2)+" "+zSymbol,zlX+(i%2===0?28:90),zy);
     }
     ctx.textAlign="center";
 

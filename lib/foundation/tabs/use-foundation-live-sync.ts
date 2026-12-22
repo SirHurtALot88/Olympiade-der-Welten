@@ -238,7 +238,7 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         event.type === "matchday_applied"
           ? "Spieltag angewendet"
           : event.type === "lineup_updated"
-            ? "Lineup bestätigt"
+            ? "Aufstellung bestätigt"
             : event.type === "transfer_completed"
               ? "Transfer abgeschlossen"
               : "Room-Aktion";
