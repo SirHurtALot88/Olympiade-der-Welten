@@ -57,6 +57,11 @@ export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketV
   // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen die Forderung als Spanne (Marktwert-Spanne x Verhaeltnis Forderung zu Marktwert), nie die genaue Zahl; erst die Verhandlung nennt sie.
   // Die Beträge (`betrag`, `gesamt`) bleiben fuer Kasse und Buchung wahr, Text, Sortierwert und Hover verraten nichts.
   const spanne = item.marktwertSpanne;
+  // Ein genannter Wunschpreis ist oeffentlich: immer exakt, auch im Nebel (nur ohne Marktwert im Hover).
+  const wunsch = item.transferliste?.wunschpreis;
+  if (wunsch != null && mwVerschleiert(spanne) && roh.betrag != null) {
+    return { ...roh, hover: `Wunschpreis von ${item.transferliste?.teamName}: ${de(wunsch, 1)} C.${item.handgeldRichtwert ? ` ${item.handgeldRichtwert.hover}` : ""}` };
+  }
   if (!mwVerschleiert(spanne) || roh.betrag == null || roh.betrag <= 0 || !item.marketValue || item.marketValue <= 0) return roh;
   const faktor = roh.betrag / item.marketValue;
   return {
@@ -83,7 +88,7 @@ function forderungRoh(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "tr
       sortWert: t.richtpreis,
       handgeld,
       gesamt: mitHandgeld(t.richtpreis),
-      hover: `Ablöseforderung von ${t.teamName}: Richtpreis ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
+      hover: `Ablöseforderung von ${t.teamName}: ${t.wunschpreis != null ? "Wunschpreis" : "Richtpreis"} ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
     };
   }
   const abloese = abloeseFuerKauf(item);

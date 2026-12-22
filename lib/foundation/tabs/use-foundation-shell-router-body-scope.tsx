@@ -6585,6 +6585,35 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
+   * TRANSFERLISTE (22.12.): eigenen Spieler auf die Liste setzen (mit oder ohne Wunschpreis), Preis aendern, herunternehmen.
+   * Das Team ist das des Spielers und muss steuerbar sein; danach wird der Spielstand neu geladen.
+   */
+  async function schreibeTransferliste(playerId: string, aktion: "setzen" | "preis" | "entfernen", wunschpreis: number | null): Promise<{ ok: boolean; reason: string | null }> {
+    const kader = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
+    if (!kader) return { ok: false, reason: "spieler_nicht_im_team" };
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      showReadOnlyNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    if (!canManageTeamId(kader.teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "not_available" };
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/transferliste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: kader.teamId, activePlayerId: kader.id, aktion, wunschpreis, source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null };
+      await loadSave(activeSaveId);
+      return response.ok && payload.success ? { ok: true, reason: null } : { ok: false, reason: payload.error ?? "transferliste_failed" };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
+  /**
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
    */
@@ -13843,6 +13872,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAuslandsAngebot,
     antworteAngebot,
     bieteFuerSpieler,
+    schreibeTransferliste,
     spielerGespraechAktion,
     vorvertragAktion,
     freigabeAktion,

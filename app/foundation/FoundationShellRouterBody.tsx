@@ -33,6 +33,7 @@ import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSe
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 const LigaDraftSeite = dynamic(() => import("@/app/foundation/draft-modern/LigaDraftSeite"), { ssr: false });
 import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-aktionen";
+import { TransferlisteDialog } from "@/app/foundation/transferliste/TransferlisteDialog";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -381,6 +382,8 @@ const RANKS_AGGREGATE_COLUMN_TOOLTIPS: Record<string, string> = {
 
 export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps) {
   const [profilStartDisziplin, setProfilStartDisziplin] = useState<string | null>(null);
+  // Transferliste (22.12.): EIN Fenster fuer Profil, Kurzprofil, Teamansicht und Verkaufs-Ansicht.
+  const [transferlisteSpielerId, setTransferlisteSpielerId] = useState<string | null>(null);
   const {
   activeContextMeta,
   activeContextStatusChips,
@@ -548,6 +551,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
+  schreibeTransferliste,
   spielerGespraechAktion,
   vorvertragAktion,
   freigabeAktion,
@@ -2157,7 +2161,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <FoundationShellRouterTeams
             active={activeView === "teams"}
             selectedTeam={selectedTeam}
-            hostProps={foundationTeamsViewHostProps}
+            hostProps={{ ...foundationTeamsViewHostProps, openTransferliste: setTransferlisteSpielerId }}
           />
 
           {/* EIN VERHANDLUNGSFENSTER UEBERALL (Chris 28.11.): „Verlängern“ aus Kader, Teams-Detail (inkl. Auslauf-Center), Drawer,
@@ -2256,6 +2260,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   manageableTeamIds: foundationManageableTeamIds,
                   openRenewal: props.openContractRenewalNegotiation,
                   openSell: props.openMarketSellPeek,
+                  openTransferliste: setTransferlisteSpielerId,
                   angebotWeg,
                   // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
                   forderungen: {
@@ -2293,7 +2298,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             onStartDisziplin={setProfilStartDisziplin}
             forderungsWege={forderungsWege}
             angebotWeg={angebotWeg}
+            openTransferliste={setTransferlisteSpielerId}
           />
+          {transferlisteSpielerId ? (
+            <TransferlisteDialog
+              key={transferlisteSpielerId}
+              gameState={gameState}
+              playerId={transferlisteSpielerId}
+              onSchreiben={schreibeTransferliste}
+              onClose={() => setTransferlisteSpielerId(null)}
+            />
+          ) : null}
           {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
               Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
           {props.marketSellPeekSubject ? (
@@ -3104,7 +3119,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           <FoundationShellRouterMarketV2
             active={isTransferMarketViewActive}
-            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg }}
+            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg, openTransferliste: setTransferlisteSpielerId }}
           />
 
           <FoundationShellRouterMarketSell

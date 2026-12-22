@@ -14,6 +14,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
+import { gueltigerWunschpreis, listenEintragFuer } from "@/lib/market/transferliste";
 
 export type VerkaeuferPreis =
   | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null }
@@ -55,6 +56,8 @@ export function verkaeuferPreis(
       richtpreis = kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
   }
+  // WUNSCHPREIS (22.12.): wer einen nennt, verlangt den, nicht den gerechneten Richtpreis (Bedeutung, Interessen und Druck sind darin schon sein Urteil).
+  richtpreis = gueltigerWunschpreis(listenEintragFuer(gameState, besitzerTeamId, playerId)?.wunschpreis) ?? richtpreis;
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
   return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung };
 }

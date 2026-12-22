@@ -28,6 +28,7 @@ import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-auslan
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -151,6 +152,8 @@ function bereiteTeamVor(
   fremde: ReadonlyArray<{ spieler: Player; eintrag: RosterEntry }>,
   saveId: string | null,
   kv: KvLauf | null,
+  /** TRANSFERLISTE (22.12.): Wunschpreise der Gelisteten (`teamId:playerId`); wer einen nennt, mit dem rechnet der Kaeufer. */
+  wunschpreise: ReadonlyMap<string, number> | null = null,
 ): TeamRechnung | null {
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
   if (!team) return null;
@@ -226,7 +229,8 @@ function bereiteTeamVor(
     if (ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
-    if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
+    const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > stoppGelegenheit)) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -251,6 +255,8 @@ function bereiteTeamVor(
         ? Math.round(MW_PARAMETER.ueberWert * richtpreisErgebnis.ergebnis.marktwert * 100) / 100
         : kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
+    // Zu hoch: faellt an Budget oder Nutzen heraus. Niedrig: mehr Teams wollen ihn (und die Gelegenheits-Schwelle sinkt). Ohne: eigene Schaetzung.
+    if (wunsch != null) richtpreis = wunsch;
     const abgelehnt = nachlegbar.get(view.playerId);
     const nachlegen =
       abgelehnt == null
@@ -353,8 +359,15 @@ export function berechneKaeuferGebote(
   /** Je Klub ueber die Runden: gewonnene Gebote, schon genannte Ziele, Gelegenheitskauf und Ueber-Wert-Gebote. */
   type Stand = { team: TeamRechnung; gewonnen: number; versucht: Set<string>; gelegenheit: boolean; ueberWert: number; n: Map<string, number | null> };
   const staende: Stand[] = [];
+  const wunschpreise = new Map<string, number>();
+  if (transferlisteAktiv(gameState)) {
+    for (const eintrag of alleTransferlisten(gameState)) {
+      const preis = gueltigerWunschpreis(eintrag.wunschpreis);
+      if (preis != null) wunschpreise.set(`${eintrag.teamId}:${eintrag.playerId}`, preis);
+    }
+  }
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv);
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv, wunschpreise);
     if (team) staende.push({ team, gewonnen: 0, versucht: new Set(), gelegenheit: false, ueberWert: 0, n: new Map() });
   }
 

@@ -14,6 +14,7 @@ import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderung
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
+import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { VerhandlungsStart } from "./VerhandlungsFenster";
 import { VorvertragEigen, VorvertragKasten } from "./VorvertragKasten";
@@ -63,6 +64,8 @@ export type VertragsAktionen = {
   grundGesperrt: string | null;
   onVerlaengern?: () => void;
   onVerkaufen?: () => void;
+  /** Transferliste (22.12.): Fenster oeffnen; fehlt er, gibt es keinen Knopf. */
+  onTransferliste?: () => void;
   /** Forderungen (O21): vorhandene Schreibwege der Shell; fehlen sie, zeigt die Seite nur die Marke ohne Knoepfe. */
   forderungen?: {
     darfHandeln: boolean;
@@ -288,6 +291,7 @@ export function TabVertrag({
                 {frei ? "Zurücknehmen" : "Freigeben"}
               </button>
             ) : null}
+            <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
           </div>
           )}
           <span className="spr-gk">Forderungen</span>

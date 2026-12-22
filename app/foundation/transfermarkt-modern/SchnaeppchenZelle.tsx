@@ -16,11 +16,20 @@ export function schnaeppchenKlasse(verhaeltnis: number | null): "gut" | "teuer" 
 export default function SchnaeppchenZelle({ info, verschleiert = false }: { info: TransferlisteMarktInfo | null; verschleiert?: boolean }) {
   if (!info) return <span className="re sn" title="Freier Spieler: kostet den Marktwert, kein Schnäppchen-Wert."><b className="t">–</b></span>;
   const klasse = schnaeppchenKlasse(info.schnaeppchen);
+  // Wunschpreis im Nebel: Preis zeigen, aber nie das Verhaeltnis dazu (daraus liesse sich der Marktwert rechnen).
+  if (verschleiert && info.wunschpreis != null) {
+    return (
+      <span className="re sn" title={`Wunschpreis ${de(info.wunschpreis, 1)} C. Das Verhältnis zum Marktwert bleibt verschleiert, bis du den Spieler besser kennst.`} data-testid="tm-schnaeppchen">
+        <b className="t">{de(info.wunschpreis, 1)} C</b>
+        <small>Wunsch</small>
+      </span>
+    );
+  }
   return (
     // MARKTWERT-NEBEL (Chris 21.12.): bei verschleiertem Marktwert zeigt die Zelle nur das Verhaeltnis; Richtpreis in C und Marktwert im Hover wuerden die Spanne aufheben.
     <span className={`re sn${klasse ? ` ${klasse}` : ""}`} title={verschleiert ? "Richtpreis geteilt durch Marktwert. Die Beträge bleiben verschleiert, bis du den Spieler besser kennst; genau nennt sie die Verhandlung." : info.hover} data-testid="tm-schnaeppchen">
       <b className="t">{info.schnaeppchen == null ? "frei" : `${de(info.schnaeppchen, 2)}×`}</b>
-      {verschleiert ? null : <small>{de(info.richtpreis, 1)} C</small>}
+      {verschleiert ? null : <small>{info.wunschpreis != null ? "Wunsch " : ""}{de(info.richtpreis, 1)} C</small>}
     </span>
   );
 }

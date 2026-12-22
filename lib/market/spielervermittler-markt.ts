@@ -7,6 +7,8 @@
  * Geht der Kauf nicht durch, wird der Verkauf zurueckgenommen (Stand von vorher) und das naechste Team versucht; findet sich keins, bleibt der
  * Spieler beim Verkaeufer, der Auftrag faellt weg und eine Zeile im Verlauf sagt es. Kein Pool, kein Systemkaeufer, nie ein Menschen-Team als Kaeufer.
  * Preis P = so hoch wie der Kaeufer zahlen will, hoechstens das obere Ende der Spanne, mindestens das untere (Spanne auf dem Marktwert DIESES Zeitpunkts).
+ * AUSLAND (Chris 22.12.): bei Auftraegen von Menschen fragt der Vermittler auch die Auslandsklubs (`sucheAuslandsKaeufer`, dieselbe Suche wie
+ * fuer die Transferliste); bei gleichem Preis gewinnt das Team aus unseren Ligen. KI-Auftraege bleiben in unseren Ligen.
  */
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
@@ -16,6 +18,8 @@ import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import { vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
+import { sucheAuslandsKaeufer, verkaufeUeberVermittlerInsAusland } from "@/lib/schatten/auslands-angebote";
+import type { VerkaufVormerkung } from "@/lib/market/verkauf-vormerkung";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 /** So viele Kaeufer versucht der Vermittler je Auftrag, bevor er aufgibt. */
@@ -29,6 +33,31 @@ export type VermittlerAuftragErgebnis = {
   preis?: number;
   erloes?: number;
 };
+
+/** Ein Kaeufer des Vermittlers: ein Team aus unseren Ligen oder (mit `ausland`) ein Klub im Ausland, mit dem Preis in der Spanne. */
+type VermittlerBieter = { teamId: string; preis: number; ausland?: string };
+
+/** Alle Kaeufer je Spieler, teuerste zuerst; bei gleichem Preis unsere Teams vor dem Ausland. */
+function vermittlerBieter(
+  gameState: GameState,
+  auftraege: ReadonlyArray<{ v: VerkaufVormerkung; angebot: NonNullable<ReturnType<typeof vermittlerAngebotFuer>> }>,
+  saveId: string | null,
+): Map<string, VermittlerBieter[]> {
+  const beiUns = vermittlerKaeufer(gameState, auftraege.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin })), saveId);
+  const ausland = sucheAuslandsKaeufer(
+    gameState,
+    auftraege.filter(({ v }) => v.vermittler?.quelle === "mensch").map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin, preisMax: angebot.preisMax })),
+  );
+  return new Map(
+    auftraege.map(({ v, angebot }) => {
+      const liste: VermittlerBieter[] = [
+        ...(beiUns.get(v.playerId) ?? []).map((k) => ({ teamId: k.teamId, preis: Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, k.zb)) * 100) / 100 })),
+        ...(ausland.get(v.playerId) ?? []).map((k) => ({ teamId: k.klubId, preis: k.preis, ausland: k.name })),
+      ];
+      return [v.playerId, liste.sort((a, b) => b.preis - a.preis)] as const;
+    }),
+  );
+}
 
 export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistence: PersistenceService }): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
@@ -46,11 +75,7 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
       const platz = save.gameState.rosters.find((r) => r.id === v.activePlayerId && r.teamId === v.teamId);
       return Boolean(platz && angebot && !istVerletzt(save.gameState, v.playerId, v.teamId));
     });
-  const kaeufer = vermittlerKaeufer(
-    save.gameState,
-    gueltig.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot!.preisMin })),
-    input.saveId,
-  );
+  const kaeufer = vermittlerBieter(save.gameState, gueltig.map(({ v, angebot }) => ({ v, angebot: angebot! })), input.saveId);
 
   const ergebnisse: VermittlerAuftragErgebnis[] = [];
   const logs: GameLogEntry[] = [];
@@ -77,7 +102,13 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
       const vorher = input.persistence.getSaveById(input.saveId);
       if (!vorher) break;
       const snapshot = vorher.gameState;
-      const preis = Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, bieter.zb)) * 100) / 100;
+      const preis = bieter.preis;
+      if (bieter.ausland) {
+        const dort = verkaufeUeberVermittlerInsAusland({ saveId: input.saveId, persistence: input.persistence, teamId: v.teamId, activePlayerId: v.activePlayerId, klubId: bieter.teamId, preis });
+        if (!dort) continue;
+        erledigt = { teamId: v.teamId, activePlayerId: v.activePlayerId, ergebnis: "verkauft", kaeuferTeamId: bieter.teamId, preis, erloes: dort.erloes };
+        break;
+      }
       const schluessel = `vermittler:${v.id}:${snapshot.season.id}:${snapshot.season.currentMatchday}:${bieter.teamId}`;
       const verkauf = executeLocalTransfermarktSell({
         saveId: input.saveId,
@@ -114,7 +145,8 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
     if (erledigt && nach) {
       ergebnisse.push(erledigt);
       const kn = namen(nach.gameState, v.playerId, erledigt.kaeuferTeamId!);
-      logs.push(logZeile(v.id, `Vermittler: ${n.spieler} wechselt von ${n.team} zu ${kn.team} für ${erledigt.preis!.toFixed(1)} C${erledigt.erloes != null ? ` (Erlös ${erledigt.erloes.toFixed(1)} C)` : ""}.`));
+      const ziel = liste.find((b) => b.teamId === erledigt!.kaeuferTeamId)?.ausland ?? kn.team;
+      logs.push(logZeile(v.id, `Vermittler: ${n.spieler} wechselt von ${n.team} zu ${ziel} für ${erledigt.preis!.toFixed(1)} C${erledigt.erloes != null ? ` (Erlös ${erledigt.erloes.toFixed(1)} C)` : ""}.`));
     } else {
       ergebnisse.push({ teamId: v.teamId, activePlayerId: v.activePlayerId, ergebnis: "kein_kaeufer" });
       logs.push(logZeile(v.id, `Vermittler: Kein Team nimmt ${n.spieler} zu ${angebot.preisMin.toFixed(1)} bis ${angebot.preisMax.toFixed(1)} C (Bedarf und Geld fehlen). Er bleibt bei ${n.team}.`));
@@ -156,19 +188,12 @@ export function sucheVermittlerAngebote(gameState: GameState, saveId: string | n
     .filter((v) => v.vermittler)
     .map((v) => ({ v, angebot: vermittlerAngebotFuer(gameState, v.activePlayerId) }))
     .filter(({ v, angebot }) => Boolean(angebot) && !istVerletzt(gameState, v.playerId, v.teamId));
-  const kaeufer = vermittlerKaeufer(
-    gameState,
-    gueltig.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot!.preisMin })),
-    saveId,
-  );
+  const kaeufer = vermittlerBieter(gameState, gueltig.map(({ v, angebot }) => ({ v, angebot: angebot! })), saveId);
   const stand = gameState.matchdayState.matchdayId ?? null;
   const neu = liste.map((v) => {
     const treffer = gueltig.find((g) => g.v === v);
     if (!v.vermittler || !treffer) return v;
-    const angebote = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_ANGEBOTE).map((k) => ({
-      teamId: k.teamId,
-      preis: Math.round(Math.min(treffer.angebot!.preisMax, Math.max(treffer.angebot!.preisMin, k.zb)) * 100) / 100,
-    }));
+    const angebote = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_ANGEBOTE);
     return { ...v, vermittler: { ...v.vermittler, mwFix: treffer.angebot!.mwFix, preisMin: treffer.angebot!.preisMin, preisMax: treffer.angebot!.preisMax, angebote, geprueftAm: stand } };
   });
   return { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: neu } };

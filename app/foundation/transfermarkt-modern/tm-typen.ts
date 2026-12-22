@@ -97,6 +97,8 @@ export type TransfermarktModernProps = {
   profilHost?: ProfilHost | null;
   /** Weg der Klub-Verhandlung; mit ihm öffnet „Verhandeln“ bei Spielern unter Vertrag das Angebot an den Klub. */
   angebotWeg?: AngebotWeg;
+  /** Fenster „Transferliste“ (22.12.); fehlt es, gibt es in „Mein Kader“ keinen Knopf. */
+  openTransferliste?: (playerId: string) => void;
   onOpenPlayerDetails?: (payload: { playerId: string; activePlayerId?: string | null }) => void;
   onOpenHistory?: (() => void) | null;
   /**

@@ -50,7 +50,7 @@ import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell, previewLocalTransfermarktBuy, resolveTransferBuyAffordabilityCash } from "@/lib/market/transfermarkt-local-service";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
-import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlungsStandFuer, verhandlungsUrteil, verhandlungsWunsch, type AngebotPaket, type VerhandlungsKontext, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
+import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlungsAbstand, verhandlungsStandFuer, verhandlungsUrteil, verhandlungsWunsch, type AngebotPaket, type VerhandlungsKontext, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
@@ -69,6 +69,7 @@ import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
 import { klauselnWertFuer, richtpreisMitKlauseln } from "@/lib/market/klauseln-wert";
+import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
 import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
 import { ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
@@ -692,6 +693,25 @@ export function antwortDerVerkaeuferKi(
   const lage = verkaeuferKassenlage(verkaeufer?.cash ?? 0, kaderJahresgehaltAmSpieltag(gameState, angebot.verkaeuferTeamId, null));
   const kontext = kontextFuer(gameState, angebot, preis);
   const ersteRate = ersteRateSaisonFuerAngebot(gameState);
+  // TRANSFERLISTE (22.12.): wer einen Spieler ausschreibt, sagt Ja, sobald das Gebot (in Raten: sein Barwert) den ausgeschriebenen Preis erreicht.
+  const ausgeschrieben = ausgeschriebenerPreis(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  if (ausgeschrieben != null) {
+    const a = verhandlungsAbstand(gameState, {
+      betrag: angebot.betrag,
+      sofort: abloeseRatenAktivFuer(gameState) ? angebot.sofort : null,
+      raten: abloeseRatenAktivFuer(gameState) ? angebot.raten : 0,
+      richtpreis: klauselWerte && klauselWerte.summe > 0 ? richtpreisMitKlauseln(ausgeschrieben, klauselWerte) : ausgeschrieben,
+      lage,
+      satz: kontext.satz,
+      ersteRateSaison: ersteRate,
+    });
+    // Bei Geldnot nimmt das Team keine Raten: dort muss der Sofortbetrag reichen.
+    if (a.abstand <= 1e-9 && !(lage === "geldnot" && a.mitRaten && a.sofortAbstand > 1e-9)) {
+      return verhandlungGeduldAktiv(gameState)
+        ? { status: "angenommen", geduld: verhandlungsStandFuer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId).geduld, barwert: a.barwert }
+        : { status: "angenommen" };
+    }
+  }
   // VERHANDLUNG-GEDULD (21.12.): mehrere Runden, Abstand kostet Geduld, „letztes Angebot“, Scheitern. Ohne den Stempel bleibt es bei der einen Antwort unten.
   if (verhandlungGeduldAktiv(gameState)) {
     const stand = verhandlungsStandFuer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId);
