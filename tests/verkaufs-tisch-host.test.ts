@@ -244,7 +244,7 @@ describe("VerkaufsTischHost — mit Spielervermittler nur noch zwei Wege (Chris 
     expect(html).not.toContain('data-testid="tm-verkaufen"');
     expect(html).toContain("Gekauft für");
     expect(html).toContain("Selbst verkaufen");
-    expect(html).toContain("Vertragslage −25 %");
+    expect(html).toContain("Vertrag läuft bald aus −25 %");
     expect(html).not.toMatch(/Netto|Restgehalt zahlt|Ausstiegsklausel|Richtpreis|undefined|NaN/);
   });
 });

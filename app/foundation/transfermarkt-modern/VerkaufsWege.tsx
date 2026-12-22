@@ -16,7 +16,7 @@ export type PreisGrund = { art: string; text: string; prozent: number };
 
 const GRUND_TEXT: Record<string, string> = {
   bracket: "Platz in der Rangliste",
-  vertrag: "Vertragslage",
+  vertrag: "Vertrag läuft bald aus",
   abgabedruck: "Kader zu voll",
   nachfrage: "Nachfrage",
   wechselwunsch: "Wechselwunsch",

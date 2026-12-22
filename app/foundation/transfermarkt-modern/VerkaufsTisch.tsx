@@ -193,11 +193,12 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : null}
                 {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
                 <BoardBilanzZeile coaching={coaching} />
-                {hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
+                {/* Die Hinweise erklaeren den Sofortverkaufspreis; mit Spielervermittler gibt es den nicht mehr. */}
+                {mitVermittler ? null : hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
                 {coaching && !props.readOnly ? (
                   <div className="hin a" data-testid="tm-verkauf-board">
                     <b>{coaching.boardReaction.title}.</b> {coaching.boardReaction.description}
-                    {ackNoetig ? (
+                    {ackNoetig && (!mitVermittler || Boolean(preview?.aufloesung && !aufloesung)) ? (
                       <label className="vk-ack" data-testid="transfer-sell-risk-ack">
                         <input type="checkbox" checked={props.riskAcknowledged} onChange={(e) => props.onRiskAcknowledgedChange(e.target.checked)} />
                         <span> Ich verkaufe trotz Board-Warnung.</span>
@@ -263,7 +264,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   ) : null}
                   {mitVermittler && freiAnteil < 1 ? <div className="z"><span>Vom Erlös frei zum Ausgeben</span><b className="t">{Math.round(freiAnteil * 100)} %</b></div> : null}
                   <div className="z"><span>Gehalt frei, zu 100 % in den Gehaltstopf</span><b className="t plus">+{betragC(gehalt).replace("−", "")}<small>je Saison</small></b></div>
-                  <div className="z"><span>Kader danach</span><b className="t">{preview?.rosterAfter ?? "—"}<small>Pflicht {pflichtKaderFuer(gameState)}</small></b></div>
+                  <div className="z"><span>Kader danach</span><b className="t">{(mitVermittler && preview?.rosterBefore != null ? Math.max(0, preview.rosterBefore - 1) : preview?.rosterAfter) ?? "—"}<small>Pflicht {pflichtKaderFuer(gameState)}</small></b></div>
                   {mitVermittler ? null : <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>}
                 </div>
                 <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />

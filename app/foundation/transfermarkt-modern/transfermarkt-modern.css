@@ -492,6 +492,7 @@
 .tmk-bs-fenster b { font: 700 0.95em var(--schrift-zahl); letter-spacing: 0.1em; text-transform: uppercase; }
 .tmk-bs-fenster b.auf { color: #62d394; }
 .tmk-bs-fenster b.zu { color: #ff6058; }
+.tmk-bs-fenster b.wartet { color: #9aa7ba; }
 .tmk-bs-fenster small { font-size: 0.8em; color: #9aa7ba; }
 
 .tmk .mz .re.klein { font-size: calc(0.86 * var(--u)); color: var(--stumm); font-weight: 600; }

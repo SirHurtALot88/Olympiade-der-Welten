@@ -434,7 +434,6 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   );
                 })()}
-                <h4>Erlös</h4>
                 {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (
