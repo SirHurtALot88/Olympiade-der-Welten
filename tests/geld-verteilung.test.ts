@@ -57,7 +57,7 @@ describe("geldVerteilung: Stempel, nur neue Spiele, Rueckweg", () => {
 });
 
 describe("Schere Liga 1 zu Liga 2: nur anders verteilt, Summe je Land gleich", () => {
-  it.each([["OLY", 2 / 1.25], ["BRU", 2 / 1.5], ["VES", 2 / 1.5], ["AUR", 2], ["SOL", 2]] as const)("%s", (land, schere) => {
+  it.each([["OLY", 2 / 1.5], ["BRU", 2 / 1.5], ["VES", 2 / 1.5], ["AUR", 2], ["SOL", 2]] as const)("%s", (land, schere) => {
     const liga2Anteil = GELD_VERTEILUNG.liga2Anteil[land];
     const m = (liga: 1 | 2, anteil?: number) => ligageldMitte({ liga, n1: 20, n2: 20, faktor: 1, liga2Anteil: anteil });
     expect(m(1, liga2Anteil) / m(2, liga2Anteil)).toBeCloseTo(schere, 6);
@@ -69,10 +69,10 @@ describe("Schere Liga 1 zu Liga 2: nur anders verteilt, Summe je Land gleich", (
     expect(fest(1) / fest(2)).toBeCloseTo(2 / 1.5, 6);
   });
 
-  it("eigene Sponsoren bei uns: gleiche Marke, Liga 1 zu Liga 2 = 2 zu 1,25", () => {
+  it("eigene Sponsoren bei uns: gleiche Marke, Liga 1 zu Liga 2 = 2 zu 1,5", () => {
     const marke = { ruf: 50, fans: 100, stars: 20, beliebtheit: 1 };
     const a = markenAnteile([{ teamId: "a", liga: 1, marke }, { teamId: "b", liga: 2, marke }], GELD_VERTEILUNG.liga2Anteil.OLY);
-    expect(a.a! / a.b!).toBeCloseTo(2 / 1.25, 6);
+    expect(a.a! / a.b!).toBeCloseTo(2 / 1.5, 6);
   });
 });
 

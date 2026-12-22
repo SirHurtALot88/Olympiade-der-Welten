@@ -23,9 +23,9 @@ export const GELD_VERTEILUNG_VORGABE: GeldVerteilung = "neu";
 export const GELD_VERTEILUNG = {
   /**
    * Feste Einnahmen (TV-Geld + eigene Sponsoren) Liga 2 im Verhaeltnis zu Liga 1 (0,5 = 2:1). Die Gesamtsumme je Land bleibt gleich, es wird nur anders verteilt.
-   * `OLY` (unsere Liga) 2:1,25, von Chris am 22.12. bestaetigt (Weitergabe des Koordinators). Brumeval und Vesperia 2:1,5 (Chris), Aurelien und Solmara bleiben bei 2:1.
+   * `OLY` (unsere Liga), Brumeval und Vesperia 2:1,5 (Chris 22.12.: „2:1,5 umsetzen in den Ligen“), Aurelien und Solmara bleiben bei 2:1 (dort ist Liga 2 nicht knapp).
    */
-  liga2Anteil: { OLY: 0.625, AUR: 0.5, SOL: 0.5, BRU: 0.75, VES: 0.75 } as Record<"OLY" | "AUR" | "SOL" | "BRU" | "VES", number>, // @stellschraube welt.ligaschere
+  liga2Anteil: { OLY: 0.75, AUR: 0.5, SOL: 0.5, BRU: 0.75, VES: 0.75 } as Record<"OLY" | "AUR" | "SOL" | "BRU" | "VES", number>, // @stellschraube welt.ligaschere
   /** TV-Vielfaches Aurelien mit der Regel (sonst `AUSLAND_TV_GEBIET.AUR` = 3,3). */
   tvAurelien: 3.2,
   /** KI-Gebaeude als Luxus (`lib/ai/ki-gebaeude-luxus.ts`): so viel bleibt liegen, bevor gebaut wird. */
