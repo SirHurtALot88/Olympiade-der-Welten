@@ -13,6 +13,7 @@ import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spie
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { kaufReserviertGesamt, kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
+import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import {
   VORVERTRAG,
@@ -250,8 +251,11 @@ export function kiSprichtAn(gameState: GameState, saveId: string): GameState {
       // Versetzt: nicht jedes Team greift nach denselben Spitzen.
       if (saat(`${team.teamId}:${eintrag.playerId}`) % 4 !== 0) continue;
       vorschauen += 1;
-      const wunsch = vorvertragWunsch(aktuell, saveId, team.teamId, eintrag.playerId);
-      if (!wunsch || wunsch.gehalt == null) continue;
+      // Alte und Spieler im Abbau: die KI zahlt weniger ueber Marktgehalt und bindet sich kuerzer (`vorvertrag-alter.ts`).
+      const grenze = vorvertragAltersGrenzeFuer(aktuell, eintrag.playerId);
+      let wunsch = vorvertragWunsch(aktuell, saveId, team.teamId, eintrag.playerId);
+      if (wunsch && wunsch.laufzeit > grenze.maxLaufzeit) wunsch = vorvertragWunsch(aktuell, saveId, team.teamId, eintrag.playerId, grenze.maxLaufzeit);
+      if (!wunsch || wunsch.gehalt == null || wunsch.gehalt > wunsch.referenz * grenze.faktor) continue;
       const ergebnis = legeVorvertragAn(aktuell, {
         saveId,
         zielTeamId: team.teamId,

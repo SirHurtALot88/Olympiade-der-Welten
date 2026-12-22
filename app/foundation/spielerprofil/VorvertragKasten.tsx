@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import type { VorvertragAnsicht } from "@/lib/market/vorvertrag-ansicht";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { geld } from "./bausteine";
@@ -26,6 +26,8 @@ const GRUND: Record<string, string> = {
 };
 
 const zahlText = (wert: number) => geld(wert, 1);
+/** Vorbelegung des Feldes: deutsche Schreibweise, eine Nachkommastelle, AUFgerundet (nie unter seiner Forderung). */
+const gehaltFeld = (wert: number) => (Math.ceil(wert * 10 - 1e-6) / 10).toFixed(1).replace(".", ",");
 
 /**
  * VORVERTRAG (22.12., Stempel `vorvertrag`): im Vertrag-Tab eines fremden Spielers mit auslaufendem Vertrag. Direktes Gespraech mit dem Spieler, keine Abloese,
@@ -50,7 +52,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
       if (!weiter || !antwort.ansicht) return;
       setAnsicht(antwort.ansicht);
       const wunsch = antwort.ansicht.wunsch;
-      if (wunsch?.gehalt != null) setGehalt(String(Math.round(wunsch.gehalt * 100) / 100).replace(".", ","));
+      if (wunsch?.gehalt != null) setGehalt(gehaltFeld(wunsch.gehalt));
       if (wunsch) setLaufzeit(wunsch.laufzeit);
     });
     return () => {
@@ -83,7 +85,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
       ) : meins?.status === "offen" ? (
         <>
           <span data-testid="vorvertrag-laeuft">
-            Dein Angebot: <b>{zahlText(meins.gehalt)}</b> je Saison, {meins.laufzeit} {meins.laufzeit === 1 ? "Saison" : "Saisons"}. Er entscheidet nach dem übernächsten Spieltag.
+            Dein Angebot: <b>{zahlText(meins.gehalt)}</b> je Saison, {meins.laufzeit} {meins.laufzeit === 1 ? "Saison" : "Saisons"}. Er entscheidet nach Spieltag {vorvertragEntscheidetNach(gameState, data.playerId)}.
           </span>
           <div className="spr-knreihe">
             <button type="button" className="spr-kn" disabled={busy} onClick={() => void weg.vorvertrag?.(data.playerId, "vorvertrag_zurueck", { angebotId: meins.id })}>
@@ -148,7 +150,7 @@ export function VorvertragEigen({ data, gameState }: { data: PlayerDetailDrawerD
       <span>
         {alle.some((v) => v.status === "zugesagt")
           ? "Er geht zum Saisonende ablösefrei."
-          : "Verlängere mit genug Gehalt, bevor er sich entscheidet. Sonst geht er zum Saisonende ablösefrei."}
+          : `Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gameState, data.playerId)}. Verlängere vorher mit genug Gehalt, sonst geht er zum Saisonende ablösefrei.`}
       </span>
     </div>
   );

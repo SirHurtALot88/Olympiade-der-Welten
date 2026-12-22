@@ -1,13 +1,13 @@
 /**
  * POSTFACH-MELDUNGEN „Vorvertrag“ (22.12., Stempel `vorvertrag`, Doku `docs/regeln/vorvertrag.md`). Aus `seasonState.vorvertraege` abgeleitet, kein eigener Zustand.
- *   - Eigener Spieler wird angesprochen: offene Meldung, solange er ueberlegt (verlaengern geht dagegen).
+ *   - Eigener Spieler wird angesprochen: EINE offene „Handeln“-Meldung je Spieler mit allen Geboten und Frist (`ACT_SOURCES`, verlaengern geht dagegen).
  *   - Eigener Spieler hat unterschrieben bzw. eigenes Angebot angenommen/abgelehnt: Info unter „Erledigt“.
- * Info-Schwere, haelt nie einen Spieltag auf. Kein React.
+ * Info-Schwere: haelt nie einen Spieltag auf. Kein React.
  */
 import type { GameInboxItem, GameState, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { vorvertraegeDerSaison } from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeDerSaison, vorvertragEntscheidetNach } from "@/lib/market/vorvertrag-lesen";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 
 export const VORVERTRAG_QUELLE = "vorvertrag";
@@ -44,32 +44,43 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
     source: VORVERTRAG_QUELLE,
   });
   const items: GameInboxItem[] = [];
-  for (const v of vorvertraegeDerSaison(gs)) {
+  const alle = vorvertraegeDerSaison(gs);
+  // EIGENE SPIELER: eine Meldung je Spieler, alle werbenden Klubs gebuendelt. Offen = „Handeln“ (haelt den Spieltag nie auf).
+  for (const playerId of [...new Set(alle.filter((v) => v.vonTeamId === teamId).map((v) => v.playerId))]) {
+    const seine = alle.filter((v) => v.vonTeamId === teamId && v.playerId === playerId);
+    const name = spielerName(playerId);
+    const zusage = seine.find((v) => v.status === "zugesagt" || v.status === "vollzogen");
+    if (zusage) {
+      items.push(meldung(zusage, "alt", false, `${name} wechselt zu ${klubName(zusage)}`, `${name} hat unterschrieben und geht zum Saisonende ablösefrei.`));
+      continue;
+    }
+    const offene = seine.filter((v) => v.status === "offen").sort((a, b) => b.punkte - a.punkte);
+    if (offene.length === 0) continue;
+    const frist = vorvertragEntscheidetNach(gs, playerId);
+    const gebote = offene.map((v) => `${klubName(v)} bietet ${zahl(v.gehalt)} C je Saison`).join(", ");
+    items.push({
+      ...meldung(
+        offene[0]!,
+        "alt",
+        !delegiert,
+        offene.length === 1 ? `${klubName(offene[0]!)} will ${name}` : `${offene.length} Klubs wollen ${name}`,
+        `Sein Vertrag läuft aus: ${gebote}. Er entscheidet nach Spieltag ${frist}. Verlängere vorher mit mehr Gehalt, sonst geht er zum Saisonende ablösefrei.`,
+      ),
+      // Neues Gebot = neue Meldung (wieder ungelesen).
+      itemId: `${VORVERTRAG_QUELLE}:${input.saveId}:${playerId}:alt:${offene.map((v) => v.id).sort().join("+")}`,
+      ctaLabel: "Vertrag ansehen",
+    });
+  }
+  // EIGENE ANGEBOTE an fremde Spieler.
+  for (const v of alle) {
+    if (v.zielTeamId !== teamId) continue;
     const name = spielerName(v.playerId);
-    if (v.vonTeamId === teamId) {
-      if (v.status === "offen") {
-        items.push(
-          meldung(
-            v,
-            "alt",
-            !delegiert,
-            `${klubName(v)} spricht mit ${name}`,
-            `Sein Vertrag läuft aus. ${klubName(v)} bietet ${zahl(v.gehalt)} C je Saison. Verlängere mit mehr Gehalt, bevor er sich entscheidet, sonst geht er zum Saisonende ablösefrei.`,
-          ),
-        );
-      } else if (v.status === "zugesagt" || v.status === "vollzogen") {
-        items.push(meldung(v, "alt", false, `${name} wechselt zu ${klubName(v)}`, `${name} hat unterschrieben und geht zum Saisonende ablösefrei.`));
-      }
-    } else if (v.zielTeamId === teamId) {
-      if (v.status === "offen") {
-        items.push(meldung(v, "neu", false, `Angebot an ${name} läuft`, `${name} überlegt: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach dem übernächsten Spieltag.`));
-      } else if (v.status === "zugesagt" || v.status === "vollzogen") {
-        items.push(meldung(v, "neu", false, `${name} kommt zum Saisonende`, `${name} hat unterschrieben (${zahl(v.gehalt)} C je Saison, ablösefrei).`));
-      } else if (v.status === "abgelehnt" || v.status === "gescheitert") {
-        items.push(
-          meldung(v, "neu", false, `${name}: Angebot abgelehnt`, v.grund === "verlaengert" ? `${name} hat bei seinem Klub verlängert.` : `${name} hat sich anders entschieden.`),
-        );
-      }
+    if (v.status === "offen") {
+      items.push(meldung(v, "neu", false, `Angebot an ${name} läuft`, `${name} überlegt: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}.`));
+    } else if (v.status === "zugesagt" || v.status === "vollzogen") {
+      items.push(meldung(v, "neu", false, `${name} kommt zum Saisonende`, `${name} hat unterschrieben (${zahl(v.gehalt)} C je Saison, ablösefrei).`));
+    } else if (v.status === "abgelehnt" || v.status === "gescheitert") {
+      items.push(meldung(v, "neu", false, `${name}: Angebot abgelehnt`, v.grund === "verlaengert" ? `${name} hat bei seinem Klub verlängert.` : `${name} hat sich anders entschieden.`));
     }
   }
   return items;

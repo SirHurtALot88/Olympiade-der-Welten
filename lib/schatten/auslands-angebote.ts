@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
@@ -234,7 +235,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
         playerId: kandidat.eintrag.playerId,
         mw: kandidat.mw,
         gehalt: runde(gehaltZiel(kandidat.mw, kaeufer.k)),
-        laufzeit: laufzeitZiehen(rng),
+        laufzeit: Math.min(laufzeitZiehen(rng), vorvertragAltersGrenzeFuer(gameState, kandidat.eintrag.playerId).maxLaufzeit),
       });
       continue;
     }

@@ -60,6 +60,15 @@ export function vorvertragAnsprechbar(gameState: GameState, eintrag: Pick<Roster
   return eintrag.contractLength === 1 && !istLetzteSaison(gameState, eintrag.playerId) && !vorvertragZugesagt(gameState, eintrag.playerId);
 }
 
+/** Nach welchem Spieltag entscheidet er sich? `null` ohne offene Angebote. */
+export function vorvertragEntscheidetNach(gameState: GameState, playerId: string): number | null {
+  const offen = vorvertragOffeneAngebote(gameState, playerId);
+  if (offen.length === 0) return null;
+  const gespielt = gespielteSpieltage(gameState);
+  const rest = Math.max(1, VORVERTRAG.bedenkzeit - Math.max(...offen.map((v) => v.abschluesse)));
+  return Math.min(gespielt + rest, Math.max(gesamtSpieltage(gameState) - 1, gespielt + 1));
+}
+
 /** Kasse, die ein Team fuer Handgeld offener und zugesagter Vorvertraege festhaelt. */
 export function vorvertragHandgeldReserviert(gameState: GameState, teamId: string): number {
   return (gameState.seasonState.vorvertraege ?? [])

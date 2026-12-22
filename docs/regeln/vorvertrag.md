@@ -19,7 +19,9 @@ Und dann kann der Spieler sich entscheiden, wenn er noch ein Angebot von seinem 
 - **Ohne Zusage:** wie bisher (Verlängern oder Vertragsende, dann ablösefrei am Markt, `vereinslosAbloese`).
 - **Auslandsklubs:** ihre Angebotswelle spricht auslaufende Spieler direkt an (nur mit mindestens dem heutigen Gehalt) statt eine Ablöse zu bieten.
 - **KI-Teams:** je Abschluss etwa jedes dritte, höchstens ein neues und zwei offene Angebote.
-- **Postfach:** „Klub spricht mit Spieler“, solange er überlegt; danach Zusage bzw. Absage.
+- **Alter** (`vorvertrag-alter.ts`): KI-Klubs zahlen ab 30 weniger über Marktgehalt (ab 35 höchstens 0,95-fach, im Abbau nochmal 10 % weniger) und binden sich kürzer
+  (ab 32 bzw. im Abbau 2 Saisons, ab 35 eine). Auslandsklubs kürzen die Laufzeit ebenso.
+- **Postfach:** eigener umworbener Spieler steht unter „Handeln“, alle Gebote in einer Meldung mit Frist, hält den Spieltag nie auf; danach Zusage bzw. Absage.
 
 Zahlen (`VORVERTRAG` in `lib/market/vorvertrag-lesen.ts`) sind ungemessene Vorschläge.
 

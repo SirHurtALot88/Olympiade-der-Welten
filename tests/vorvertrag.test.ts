@@ -21,7 +21,10 @@ vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
 
 import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-service";
 import type { GameState, Player, RosterEntry, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
+import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
+import { haeltSpieltagAuf } from "@/lib/foundation/inbox-postfach";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { vorvertragAltersGrenze } from "@/lib/market/vorvertrag-alter";
 import { entscheideVorvertraege, faelligeSpieler, legeVorvertragAn, vergeheAbschluss } from "@/lib/market/vorvertrag";
 import {
   legeAuslandVorvertragAn,
@@ -188,10 +191,18 @@ describe("vorvertrag: Entscheidung", () => {
   it("der Mensch bekommt eine offene Meldung, solange ein fremdes Angebot liegt", () => {
     const gs = zustand(12, offene());
     const meldungen = buildVorvertragMeldungen({ saveId: "s", gameState: gs, team: gs.teams[1]!, createdAt: "jetzt" });
-    expect(meldungen.map((m) => [m.status, m.title])).toEqual([
-      ["open", "Team A spricht mit p2"],
-      ["open", "Klub Fern spricht mit p2"],
-    ]);
+    // Gebuendelt, mit Frist, unter „Handeln“, ohne den Spieltag aufzuhalten.
+    expect(meldungen.map((m) => [m.status, m.title, resolveInboxLane(m), haeltSpieltagAuf(m)])).toEqual([["open", "2 Klubs wollen p2", "act", false]]);
+    expect(meldungen[0]?.description).toContain("Er entscheidet nach Spieltag 14.");
+  });
+});
+
+describe("vorvertrag: Alter", () => {
+  it("Alte und Spieler im Abbau: weniger Aufschlag, kuerzere Laufzeit", () => {
+    expect(vorvertragAltersGrenze(24, false)).toEqual({ faktor: 1.6, maxLaufzeit: 5 });
+    expect(vorvertragAltersGrenze(33, false)).toEqual({ faktor: 1.05, maxLaufzeit: 2 });
+    expect(vorvertragAltersGrenze(37, true)).toEqual({ faktor: 0.855, maxLaufzeit: 1 });
+    expect(vorvertragAltersGrenze(null, false)).toEqual({ faktor: 1.6, maxLaufzeit: 5 });
   });
 });
 
