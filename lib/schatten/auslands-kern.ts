@@ -32,7 +32,7 @@ import {
   gehaltZiel,
   landLohnWirkt,
   pufferTraegtKauf,
-  kaderMaxVon,
+  aufnahmeGrenzeVon,
   kaufKasse,
   kappeVon,
   laufzeitZiehen,
@@ -101,7 +101,8 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
     einnahmen: input.einnahmenPlan ?? einnahmenVon(stamm, 1),
     gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
     aufsteigend,
-    voll: team.spieler.length >= kaderMaxVon(team.k, input.bremse),
+    // KADER_NACH_BEDARF: ohne Bedarf (Zielkader erreicht) kauft ein Klub nur im Tausch gegen seinen Schwaechsten.
+    voll: team.spieler.length >= aufnahmeGrenzeVon(team.k, input.bremse, team),
     stark: istStark(team.k),
     markt: input.markt === true,
     slotSchnitt: mws.length > 0 ? summeBesteSechs(mws) / Math.min(6, mws.length) : Number.isFinite(kappe) ? kappe / 6 : 0,
