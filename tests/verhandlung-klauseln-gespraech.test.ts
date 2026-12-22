@@ -151,6 +151,9 @@ afterEach(() => {
   dienst.kaeufe = [];
 });
 
+/** Die Vorschau zum Gebot: danach rechnet der Server noch eine ohne eigenes Angebot fuer die Anzeige seines Wunsches. */
+const letztesGebot = () => dienst.eingaben.filter((eingabeZeile) => eingabeZeile.offeredSalary != null).at(-1);
+
 describe("Gespraech mit Forderung (S8)", () => {
   it("die Ansicht nennt seine Forderung mit Satz und Gehaltsfolge; ohne Forderung bzw. ohne Stempel steht dort null", () => {
     dienst.vorschau = () => basisVorschau();
@@ -178,7 +181,7 @@ describe("Gespraech mit Forderung (S8)", () => {
       dienst.eingaben = [];
       const l = lauf(spielstand(id, { angebote: [angebot(id)] }));
       spielerGespraechRunde({ ...eingabe, persistence: l.persistence }, bieten(klausel));
-      return dienst.eingaben.at(-1)!.rollenFaktor as number;
+      return letztesGebot()!.rollenFaktor as number;
     };
     const gewaehrt = faktor(true);
     const abgelehnt = faktor(false);
@@ -208,7 +211,7 @@ describe("Gespraech mit Forderung (S8)", () => {
       const r = spielerGespraechRunde({ ...eingabe, persistence: l.persistence }, { ...bieten(true), klauselVielfaches: v });
       if (!r.ok) throw new Error(r.grund);
       expect(r.gespraech.einig?.klauselVielfaches).toBe(v);
-      return dienst.eingaben.at(-1)!.rollenFaktor as number;
+      return letztesGebot()!.rollenFaktor as number;
     };
     expect(faktor(2)).toBeLessThan(faktor(1.3));
   });
