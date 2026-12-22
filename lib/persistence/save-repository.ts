@@ -1502,9 +1502,7 @@ function replacePlayerBaselinesForSave(
   const baselineCatalogRows = database
     .prepare("SELECT player_id, payload_json FROM player_baseline_catalog")
     .all() as Array<{ player_id: string; payload_json: string }>;
-  const baselineCatalog = new Map(
-    baselineCatalogRows.map((row) => [row.player_id, parseJsonColumn<PlayerBaselineRecord>(row.payload_json)]),
-  );
+  const baselineCatalog = new Map(baselineCatalogRows.map((row) => [row.player_id, row.payload_json]));
   const deleteStatement = database.prepare("DELETE FROM player_baselines WHERE save_id = ?");
   const insertStatement = database.prepare(
     "INSERT INTO player_baselines (save_id, player_id, payload_json) VALUES (?, ?, ?)",
@@ -1512,11 +1510,13 @@ function replacePlayerBaselinesForSave(
 
   deleteStatement.run(saveId);
   for (const baseline of baselines ?? []) {
-    const catalogBaseline = baselineCatalog.get(baseline.playerId);
-    if (catalogBaseline && valuesEqual(catalogBaseline, baseline)) {
+    const katalogText = baselineCatalog.get(baseline.playerId);
+    const text = JSON.stringify(baseline);
+    // Gleicher Text = gleicher Inhalt; nur bei Abweichung wird die Katalogzeile geparst (22.12., Draft-Tempo).
+    if (katalogText !== undefined && (katalogText === text || valuesEqual(parseJsonColumn<PlayerBaselineRecord>(katalogText), baseline))) {
       continue;
     }
-    insertStatement.run(saveId, baseline.playerId, JSON.stringify(baseline));
+    insertStatement.run(saveId, baseline.playerId, text);
   }
 }
 

@@ -360,8 +360,24 @@ function shouldReconstructLegacyEconomyReference(baseline: PlayerBaselineRecord,
   return baselineLooksPlaceholder && marketValueRatio >= 3;
 }
 
+/**
+ * Pruefsumme je Inhalt gemerkt (22.12., Draft-Tempo): jedes Speichern liest die Baselines neu aus der Datenbank und rechnete die
+ * SHA-256 fuer alle ~3000 erneut, obwohl sich keine geaendert hat (rund ein Achtel der Draftzeit). Der Schluessel ist der komplette
+ * Inhalt, der in die Pruefsumme eingeht; gleicher Schluessel ergibt also immer dieselbe Pruefsumme.
+ */
+const pruefsummeJeInhalt = new Map<string, string>();
+const PRUEFSUMMEN_DECKEL = 12_000;
+
 export function calculatePlayerBaselineChecksum(baseline: PlayerBaselineRecord) {
-  return stableHash(buildChecksumPayload(baseline));
+  const inhalt = buildChecksumPayload(baseline);
+  const schluessel = JSON.stringify(inhalt);
+  let summe = pruefsummeJeInhalt.get(schluessel);
+  if (summe === undefined) {
+    summe = stableHash(inhalt);
+    if (pruefsummeJeInhalt.size >= PRUEFSUMMEN_DECKEL) pruefsummeJeInhalt.clear();
+    pruefsummeJeInhalt.set(schluessel, summe);
+  }
+  return summe;
 }
 
 /**
