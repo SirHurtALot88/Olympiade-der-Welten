@@ -131,6 +131,8 @@ describe("attribut-skala: Stempel, Neues Spiel, Rueckweg", () => {
       gemerkt[n] = process.env[n];
       delete process.env[n];
     }
+    // Seit 22.12. ist der Standard `alt`; die folgenden Faelle pruefen die Streckung.
+    process.env.OLY_ATTRIBUT_SKALA = "gestreckt";
   });
   afterEach(() => {
     for (const n of ENV) {
@@ -139,10 +141,28 @@ describe("attribut-skala: Stempel, Neues Spiel, Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = gestreckt, alt/aus = alt", () => {
-    expect(attributSkalaSchalter()).toBe("gestreckt");
-    process.env.OLY_ATTRIBUT_SKALA = "alt";
+  it("Schalter: leer = alt (echte Attribute, seit 22.12.), gestreckt/neu = gestreckt", () => {
+    delete process.env.OLY_ATTRIBUT_SKALA;
     expect(attributSkalaSchalter()).toBe("alt");
+    for (const wort of ["alt", "aus"]) {
+      process.env.OLY_ATTRIBUT_SKALA = wort;
+      expect(attributSkalaSchalter()).toBe("alt");
+    }
+    for (const wort of ["gestreckt", "neu"]) {
+      process.env.OLY_ATTRIBUT_SKALA = wort;
+      expect(attributSkalaSchalter()).toBe("gestreckt");
+    }
+  });
+
+  it("ohne Schalter: neues Spiel behaelt die Werte, kein Anker, Faktor 1", () => {
+    delete process.env.OLY_ATTRIBUT_SKALA;
+    const roh = welt();
+    const gs = streckeNeuesSpiel(stempleAttributSkalaNeuesSpiel(roh));
+    expect(attributSkalaFuer(gs)).toBe("alt");
+    expect(attributSkalaAktivFuer(gs)).toBe(false);
+    expect(attributSkalaFaktorFuer(gs)).toBe(1);
+    expect(gs.players).toBe(roh.players);
+    expect(gs.playerPotential).toBe(roh.playerPotential);
   });
 
   it("neues Spiel: Stempel gestreckt, Anker, Schnitt gestreckt, rangtreu, Obergrenzen mit", () => {
@@ -192,7 +212,8 @@ describe("attribut-skala: Stempel, Neues Spiel, Rueckweg", () => {
     const geladen = stempleAttributSkala(gs);
     expect(attributSkalaFuer(geladen)).toBe("gestreckt");
     expect(attributSkalaAktivFuer(geladen)).toBe(true);
-    delete process.env.OLY_ATTRIBUT_SKALA;
+    // Auch mit Schalter `gestreckt` wird ein Spiel ohne Ursprungsmarke nie nachtraeglich gestreckt.
+    process.env.OLY_ATTRIBUT_SKALA = "gestreckt";
     const altesSpiel = stempleAttributSkala(welt());
     expect(attributSkalaFuer(altesSpiel)).toBe("alt");
     expect(attributSkalaAktivFuer(streckeNeuesSpiel(altesSpiel))).toBe(false);
