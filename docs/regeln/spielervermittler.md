@@ -31,3 +31,11 @@ Drei Spieler von Death Peaches (Restvertrag 1): Käufer fanden sich bei Cold Ste
 ## Offen
 - Der Käufer bekommt einen neuen Vertrag nach Marktregeln (kein Vertragsübernahme-Modell), der Verkäufer löst den Vertragsrest wie bei jedem Verkauf aus.
 - Im Saisonwechsel-Fenster (PR #2562) muss der Vermittler dieselbe Fensterabfrage nutzen, sobald es auf main ist.
+
+## Verkaufsfenster zeigt nur zwei Wege (Chris, 22.12.)
+
+„ehrlich gesagt verstehe ich den ganzen rechenweg nicht [...] spieler haben doch nen marktwert und nen kaufpreis“ und „preis ist bullshit weil der schnelle verkauf wäre über den vermittler und der schätzt was anderes“.
+
+- Fenster und Verkaufsseite zeigen Marktwert, Kaufpreis und genau zwei Wege: Spielervermittler und „Selbst verkaufen“ (mit „Verkaufswert heute“ und dem Knopf zur Transferliste). Eine Stelle: `VerkaufsWege.tsx`.
+- Mit Spielervermittler gibt es keinen Sofortverkauf ohne Käufer mehr. Im offenen Fenster führt `/api/transfermarkt/sell-vermittler` den Auftrag sofort aus.
+- Die KI nutzt in alten Spielständen den bisherigen Verkaufsweg weiter.
