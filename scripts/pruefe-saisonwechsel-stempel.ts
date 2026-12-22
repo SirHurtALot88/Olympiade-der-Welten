@@ -177,6 +177,7 @@ import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
+import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
@@ -416,6 +417,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
+    z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiFehlkauf", "kiFehlkauf", kiFehlkaufFuer(gs, md)),
     z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),

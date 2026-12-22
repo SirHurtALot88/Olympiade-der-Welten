@@ -12522,7 +12522,7 @@ export function useFoundationShellRouterBodyScope({
       null;
     const watchPick =
       sortedTransferMarketRows.find((row) => transferWishlistByPlayerId.has(row.item.playerId)) ??
-      sortedTransferMarketRows.find((row) => (row.item.mvs ?? 0) >= 4 || (row.item.ovr ?? 0) >= 65) ??
+      sortedTransferMarketRows.find((row) => (row.item.mvsBasis ?? row.item.mvs ?? 0) >= 4 || (row.item.ovr ?? 0) >= 65) ??
       sortedTransferMarketRows[1] ??
       null;
     const sellPick =
