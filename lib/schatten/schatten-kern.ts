@@ -266,9 +266,13 @@ export function vermittleErsetzten(input: {
     const gehaltNeu = gehaltZiel(wert, kaeufer.k);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
     const plan = input.einPlan(kaeufer.id) ?? einnahmenVon(stamm, 1);
-    if (gehaltAlle + gehaltNeu > GEHALT_ANTEIL_FUELLEN * plan) continue;
-    const ruecklage = RUECKLAGE_ANTEIL * (gehaltAlle + gehaltNeu);
-    if (kaeufer.kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * Math.max(0, kaeufer.kasse - ruecklage)) continue;
+    if (aktiveGehaltPuffer) {
+      if (!pufferTraegtKauf(kaeufer.kasse, gehaltAlle + gehaltNeu, preis, plan)) continue;
+    } else {
+      if (gehaltAlle + gehaltNeu > GEHALT_ANTEIL_FUELLEN * plan) continue;
+      const ruecklage = RUECKLAGE_ANTEIL * (gehaltAlle + gehaltNeu);
+      if (kaeufer.kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * Math.max(0, kaeufer.kasse - ruecklage)) continue;
+    }
     if (kaeufer.spieler.length > 0) {
       const slot = summeBesteSechs(kaeufer.spieler.map((v) => input.mw(v.p))) / Math.min(6, kaeufer.spieler.length);
       const stark = kaeufer.k === "AUR" || kaeufer.k === "SOL";
@@ -302,6 +306,25 @@ let aktiveGehaltWelt = false;
 let aktiveAuslandGeld = false;
 /** GELD JE GEBIET (Stempel `geldGebiet`): TV-Vielfache nach Endmodell (`AUSLAND_TV_GEBIET`); wie die anderen Schalter fuer die Dauer EINES Kern-Aufrufs hereingereicht. */
 let aktiveGeldGebiet = false;
+
+/** GEHALT_PUFFER (Stempel `gehaltPuffer`): wie bei unseren KI-Klubs darf Gehalt ueber den festen Einnahmen aus dem Geld ueber der Ruecklage kommen, gerechnet nur fuers laufende Jahr. */
+let aktiveGehaltPuffer = false;
+export function gehaltPufferWirkt(): boolean {
+  return aktiveGehaltPuffer;
+}
+
+/** Freies Geld ueber der Ruecklage nach den einmaligen Kosten eines Zugangs; 0 ohne die Regel (dann rechnet alles wie bisher). */
+export function pufferRaum(kasse: number, gehaltSumme: number, einmalig = 0): number {
+  return aktiveGehaltPuffer ? Math.max(0, kasse - RUECKLAGE_ANTEIL * gehaltSumme - einmalig) : 0;
+}
+
+/**
+ * GEHALT_PUFFER, Kauf mit Abloese: Abloese plus das Gehalt dieses Jahres ueber den festen Einnahmen (`GEHALT_ANTEIL_FUELLEN x plan`) muss aus dem Geld ueber der Ruecklage kommen.
+ * Keine Prozent-Sperre mehr. `true` = bezahlbar.
+ */
+export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: number, plan: number): boolean {
+  return preis + Math.max(0, gehaltNachKauf - GEHALT_ANTEIL_FUELLEN * plan) <= kasse - RUECKLAGE_ANTEIL * gehaltNachKauf + 1e-9;
+}
 
 /** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
 export function tvVielfachesVon(kontinent: KontinentId): number {
@@ -344,25 +367,28 @@ let aktiveLohnKurve: ((marktwert: number, kontinent?: KontinentId) => number) | 
 let aktiveGebietLohn = false;
 /** AUSLAND_KADER (Stempel `auslandKader`): Zielkader je Gebiet und Liga, Hoechstkader 18 (mit Entwicklungsplaetzen). */
 let aktiveKaderGebiet = false;
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false): T {
   const alt = aktiveLohnKurve;
   const altWelt = aktiveGehaltWelt;
   const altGeld = aktiveAuslandGeld;
   const altGebiet = aktiveGebietLohn;
   const altGeldGebiet = aktiveGeldGebiet;
   const altKaderGebiet = aktiveKaderGebiet;
+  const altPuffer = aktiveGehaltPuffer;
   aktiveLohnKurve = kurve ?? null;
   aktiveGehaltWelt = gehaltWelt;
   aktiveAuslandGeld = auslandGeld;
   aktiveGebietLohn = Boolean(kurve) && gebietLohn;
   aktiveGeldGebiet = auslandGeld && geldGebiet;
   aktiveKaderGebiet = kaderGebiet;
+  aktiveGehaltPuffer = auslandGeld && gehaltPuffer;
   try {
     return arbeit();
   } finally {
     aktiveLohnKurve = alt;
     aktiveGehaltWelt = altWelt;
     aktiveAuslandGeld = altGeld;
+    aktiveGehaltPuffer = altPuffer;
     aktiveGebietLohn = altGebiet;
     aktiveGeldGebiet = altGeldGebiet;
     aktiveKaderGebiet = altKaderGebiet;
@@ -886,13 +912,13 @@ export function schattenJahresabschluss(input: {
       const aktuell = gehaltSumme();
       const bezahlbar = pool.filter(
         (s) =>
-          (aktuell + gehaltZiel(s.mw, team.k) + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) <= gehaltGrenze * plan || (aktiveAuslandGeld && team.spieler.length < NIVEAU_PFLICHTKADER)) &&
+          (aktuell + gehaltZiel(s.mw, team.k) + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell, HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k)) || (aktiveAuslandGeld && team.spieler.length < NIVEAU_PFLICHTKADER)) &&
           HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) <= team.kasse + 0.3 * plan &&
           top6Mit(s.mw) <= kappe,
       );
       if (bezahlbar.length === 0) break;
       // Mit `auslandGeld` und ohne Platz im Rahmen (nur der Pflichtkader geht vor) nimmt ein Klub den guenstigsten Spieler.
-      const imRahmen = !aktiveAuslandGeld || aktuell + gehaltZiel(bezahlbar.reduce((a, b) => (b.mw < a.mw ? b : a)).mw, team.k) <= gehaltGrenze * plan;
+      const imRahmen = !aktiveAuslandGeld || aktuell + gehaltZiel(bezahlbar.reduce((a, b) => (b.mw < a.mw ? b : a)).mw, team.k) <= gehaltGrenze * plan + pufferRaum(team.kasse, aktuell);
       const wahl = !imRahmen
         ? bezahlbar.reduce((a, b) => (b.mw < a.mw ? b : a))
         : team.spieler.length >= KADER_MIN
@@ -903,7 +929,8 @@ export function schattenJahresabschluss(input: {
     // Aufruesten: bis zu zwei Tausche des Schwaechsten gegen einen deutlich besseren, solange Kasse, Gehalt und Kappe es hergeben.
     for (let runde2 = 0; runde2 < 2; runde2 += 1) {
       const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme();
-      const budget = 0.5 * Math.max(0, team.kasse - ruecklage);
+      // Mit `gehaltPuffer` steht alles ueber der Ruecklage zur Verfuegung (keine halbe Kasse).
+      const budget = (aktiveGehaltPuffer ? 1 : 0.5) * Math.max(0, team.kasse - ruecklage);
       if (budget < 5 || team.spieler.length === 0) break;
       const eigeneStaerke = (v: SchattenVertrag): number => mw(v.p) * Math.exp(PASSUNG_STARK_STAERKE * (input.passung ? input.passung(team.id, v.p) : 0));
       const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
@@ -913,7 +940,7 @@ export function schattenJahresabschluss(input: {
         (s) =>
           HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) + abfindungKosten <= budget &&
           (input.niveau ? s.mw * passt(s) : s.mw) > 1.15 * (input.niveau ? mw(schwach.p) * passt({ id: schwach.p, mw: mw(schwach.p) }) : mw(schwach.p)) &&
-          gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k) <= gehaltGrenze * plan &&
+          gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k) <= gehaltGrenze * plan + pufferRaum(team.kasse, gehaltSumme(), HANDGELD_ANTEIL * gehaltZiel(s.mw, team.k) + abfindungKosten) &&
           top6Mit(s.mw, schwach.p) <= kappe,
       );
       if (kandidaten.length === 0) break;
@@ -1020,7 +1047,8 @@ export function verpflichteGuteFreie(input: {
       if (!stamm || team.spieler.length >= kaderMaxVon(team.k, input.bremse)) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
       const gehalt = gehaltZiel(gut.mw, team.k) * abschlag(gut.id);
-      if (team.spieler.reduce((a, v) => a + v.g, 0) + gehalt + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) > GEHALT_ANTEIL_FUELLEN * plan) continue;
+      const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
+      if (laufend + gehalt + fuellReserve(team.k, team.spieler.length, input.bremse, true, team) > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, HANDGELD_ANTEIL * gehalt)) continue;
       if (HANDGELD_ANTEIL * gehalt > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
       const spielraum = bietSpielraum(team.k, gut.mw, input.passung?.(team.id, gut.id));
@@ -1035,7 +1063,8 @@ export function verpflichteGuteFreie(input: {
       const sieger = bieter.reduce((a, b) => (b.spielraum > a.spielraum ? b : a));
       let aufschlag = bietAufschlag(sieger.spielraum, bieter.filter((x) => x !== sieger).map((x) => x.spielraum));
       const grundGehalt = gehaltZiel(gut.mw, sieger.team.k) * abschlag(gut.id);
-      if (aufschlag > 0 && (sieger.team.spieler.reduce((a, v) => a + v.g, 0) + grundGehalt * (1 + aufschlag) + fuellReserve(sieger.team.k, sieger.team.spieler.length, input.bremse, true, sieger.team) > GEHALT_ANTEIL_FUELLEN * sieger.plan || HANDGELD_ANTEIL * grundGehalt * (1 + aufschlag) > sieger.team.kasse + 0.3 * sieger.plan)) aufschlag = 0;
+      const siegerLaufend = sieger.team.spieler.reduce((a, v) => a + v.g, 0);
+      if (aufschlag > 0 && (siegerLaufend + grundGehalt * (1 + aufschlag) + fuellReserve(sieger.team.k, sieger.team.spieler.length, input.bremse, true, sieger.team) > GEHALT_ANTEIL_FUELLEN * sieger.plan + pufferRaum(sieger.team.kasse, siegerLaufend, HANDGELD_ANTEIL * grundGehalt * (1 + aufschlag)) || HANDGELD_ANTEIL * grundGehalt * (1 + aufschlag) > sieger.team.kasse + 0.3 * sieger.plan)) aufschlag = 0;
       nimm(sieger.team, gut, undefined, aufschlag);
     }
   }
@@ -1047,8 +1076,9 @@ export function verpflichteGuteFreie(input: {
       const gehalt = gehaltZiel(gut.mw, team.k) * abschlag(gut.id);
       const schwach = team.spieler.reduce((a, b) => (mw(b.p) < mw(a.p) ? b : a));
       if (mw(schwach.p) * 1.5 > gut.mw) continue;
-      if (team.spieler.reduce((a, v) => a + v.g, 0) - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan) continue;
       const abfindungKosten = input.modus === "neu" ? -poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison).betrag : 0;
+      const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
+      if (laufend - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, HANDGELD_ANTEIL * gehalt + abfindungKosten)) continue;
       if (HANDGELD_ANTEIL * gehalt + abfindungKosten > team.kasse + 0.3 * plan) continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
       nimm(team, gut, schwach);
