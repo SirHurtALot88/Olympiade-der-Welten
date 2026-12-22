@@ -57,7 +57,7 @@ import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintr
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared/PortraetVorschau";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
-import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
+import { gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
 import { brauchtKlubVerhandlung, KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
@@ -367,6 +367,23 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
   const spalten = useSpaltenLayout("transfermarkt", hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN);
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={TM_DEF[id]} />;
+  // SCHMALE LISTE (1710, Spalte „Schnäppchen“ sichtbar): passen nicht alle Spalten hinein, fallen „Kaderrang“ und die Zeilen-Knöpfe weg, statt dass
+  // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Gemessen an einem Lineal mit der vollen Tabellenbreite.
+  const [tabelle, setTabelle] = useState<HTMLDivElement | null>(null);
+  const [lineal, setLineal] = useState<HTMLDivElement | null>(null);
+  const [eng, setEng] = useState(false);
+  useLayoutEffect(() => {
+    if (!tabelle || !lineal || typeof ResizeObserver === "undefined") return;
+    const messen = () => setEng(lineal.offsetWidth > tabelle.clientWidth + 1);
+    messen();
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(tabelle);
+    beobachter.observe(lineal);
+    return () => beobachter.disconnect();
+  }, [tabelle, lineal]);
+  const tmDefs = (hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN).filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
+  const tmVorlage = eng ? gridVorlage(tmDefs, spalten.breiten) : spalten.vorlage;
+  const tmMinBreite = eng ? mindestBreiteU(tmDefs, spalten.breiten, 0.35) : spalten.minBreite;
 
   // Von außen geöffnete Deals (Hauptaktion im Kopf, Spieler-Drawer, Scouting): Fokus-Spieler + Angebots-Panel.
   useEffect(() => {
@@ -808,7 +825,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
             {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
-            <div className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: spalten.vorlage, ["--minbreite" as string]: `calc(${spalten.minBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
+            <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: `calc(${spalten.minBreite} * var(--u))` }} />
+            <div ref={setTabelle} className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">
                 <span />
                 <span>{griff("por")}</span>
@@ -821,9 +839,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 <span className={sortierung === "marketability" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Vermarktbarkeit für DEIN Team (Fanprofil) · Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet · Klick sortiert, nochmal klicken dreht die Richtung" onClick={() => sortiereNach("marketability")} data-testid="tm-kopf-marketability">Mkt{kopfPfeil("marketability")}{griff("mk")}</span>
                 <span className={`re ${sortierung === "abloese" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Was der Verkäufer verlangt: Ablöseforderung (Richtpreis bei Gelisteten, Marktwert bei Vereinslosen), darunter das Handgeld bei der Unterschrift · Klick sortiert, günstigste zuerst" onClick={() => sortiereNach("abloese")} data-testid="tm-kopf-abloese">Zu zahlen{kopfPfeil("abloese")}{griff("abl")}</span>
                 {hatListe ? <span className={`re ${sortierung === "schnaeppchen" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Richtpreis ÷ Marktwert der gelisteten Spieler: unter 1,00 ist günstiger als der Marktwert · Klick sortiert, günstigstes zuerst" onClick={() => sortiereNach("schnaeppchen")} data-testid="tm-kopf-schnaeppchen">Schnäppchen{kopfPfeil("schnaeppchen")}{griff("sn")}</span> : null}
-                <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">Gehalt/Saison{kopfPfeil("gehalt")}{griff("geh")}</span>
-                <span className={sortierung === "hebt" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("hebt")} data-testid="tm-kopf-kaderrang">Kaderrang{kopfPfeil("hebt")}{griff("rang")}</span>
-                <span>{griff("ak")}</span>
+                <span className={`re ${sortierung === "gehalt" ? "so" : ""}`} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("gehalt")} data-testid="tm-kopf-gehalt">{eng ? "Gehalt" : "Gehalt/Saison"}{kopfPfeil("gehalt")}{griff("geh")}</span>
+                {eng ? null : (
+                  <>
+                    <span className={sortierung === "hebt" ? "so" : ""} style={{ cursor: "pointer" }} role="button" title="Klick sortiert · nochmal klicken dreht die Richtung" onClick={() => sortiereNach("hebt")} data-testid="tm-kopf-kaderrang">Kaderrang{kopfPfeil("hebt")}{griff("rang")}</span>
+                    <span>{griff("ak")}</span>
+                  </>
+                )}
               </div>
               {feed.busy && sichtbar.length === 0 && <div className="tmk-leer">Transfermarkt wird geladen …</div>}
               {feed.fehler && <div className="tmk-leer w">{feed.fehler}</div>}
@@ -878,8 +900,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     ) : (
                       <span className="re" data-testid="tm-gehalt"><b className="t">{gehaltOffen(it) ? "…" : de(it.salary ?? 0, 1)}</b><small style={{ display: "block", color: "var(--stumm)", fontSize: "calc(.7 * var(--u))" }}>{gehaltOffen(it) ? "" : `${de(jeSpieltag(it.salary) ?? 0, 2)}/Spieltag`}</small></span>
                     )}
-                    <RangAnzeige w={w} />
-                    <span className="ak">
+                    {eng ? null : <RangAnzeige w={w} />}
+                    {eng ? null : <span className="ak">
                       {istFokus ? (
                         <>
                           {ueberKasse ? (
@@ -892,7 +914,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                         <span className="hw">Klick wählt aus</span>
                       )}
                       <button type="button" className={`pinb pin${pins.includes(it.playerId) ? " an" : ""}`} onClick={(e) => { e.stopPropagation(); pinne(it.playerId); }} title="Zum Vergleich anheften">{pins.includes(it.playerId) ? "drin" : "Vgl."}</button>
-                    </span>
+                    </span>}
                   </div>
                 );
               })}

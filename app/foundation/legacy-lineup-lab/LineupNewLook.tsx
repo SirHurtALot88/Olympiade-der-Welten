@@ -1,5 +1,6 @@
 "use client";
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { uebersetzeLineupFehler, uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type ReactNode } from "react";
@@ -2289,7 +2290,7 @@ export default function LineupNewLook({
                     <span className="nl-lineup-slot-index">
                       {slot.disciplineSide.toUpperCase()}-{slot.slotIndex + 1}
                     </span>
-                    <span className="nl-lineup-slot-role">{role?.label ?? "Slot"}</span>
+                    <span className="nl-lineup-slot-role">{rollenName(role?.label ?? "Slot")}</span>
                   </span>
 
                   {player ? (
