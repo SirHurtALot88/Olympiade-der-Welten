@@ -118,6 +118,8 @@ export type TransfermarktModernProps = {
   onToggleScoutingWatch?: ((item: TransfermarktFreeAgentItem) => void) | null;
   /** Nach einem echten Kauf: der vom Server berechnete Folgezustand (oder `null` → voller Reload). */
   onBuyCompleted?: ((payload: { teamId: string; gameStateAfter: GameState | null }) => Promise<void> | void) | null;
+  /** KAUF_ZUSAGE: eine Einigung wurde gespeichert (nichts gebucht, aber Geld reserviert): Spielstand neu holen. */
+  onZusage?: ((payload: { teamId: string }) => Promise<void> | void) | null;
   /** Nach Verkauf bzw. Verlängerung: Spielstand und Markt-Feed neu laden. */
   onSellCompleted?: ((payload: { teamId: string }) => Promise<void> | void) | null;
   onRenewCompleted?: ((payload: { teamId: string }) => Promise<void> | void) | null;
