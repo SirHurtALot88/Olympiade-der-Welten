@@ -310,3 +310,28 @@
 .ibx-band .ibx-bz.ibx-warn b { color: var(--bc-warn, #ff6058); }
 
 .ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* ---------------- Ereignis-Briefe (22.12., Vorlage public/mockups/ereignis-katalog-21-12.html) */
+.ibx .ibx-ml.ibx-ev-pflicht {border-color:var(--warn);background:linear-gradient(90deg,rgba(255,96,88,.2),rgba(255,96,88,.06));box-shadow:inset 3px 0 0 var(--warn)}
+.ibx .ibx-ml.ibx-ev-pflicht b.ibx-ti {color:#fff}
+.ibx .ibx-bk.ibx-ev-pflicht {background:linear-gradient(90deg,rgba(255,96,88,.24),transparent 70%);box-shadow:inset 3px 0 0 var(--warn)}
+.ibx .ibx-mk.ibx-ev-spieler {color:var(--acht);border-color:rgba(243,181,74,.55)}
+.ibx .ibx-mk.ibx-ev-team {color:var(--gut);border-color:rgba(98,211,148,.55)}
+.ibx .ibx-mk.ibx-ev-liga {color:var(--gast);border-color:rgba(69,176,201,.6)}
+.ibx .ibx-mk.ibx-ev-welt {color:var(--neu);border-color:rgba(201,167,255,.6)}
+.ibx .ibx-ev-txt {margin:0 0 .55em;font-size:1.05em;line-height:1.35}
+.ibx .ibx-wahl.ibx-ev-gewaehlt {border-color:var(--gut);background:linear-gradient(90deg,rgba(98,211,148,.16),var(--flaeche-2))}
+.ibx .ibx-wahl.ibx-ev-gewaehlt .ibx-ar {color:var(--gut)}
+.ibx .ibx-wahl.ibx-ev-aus {opacity:.45}
+.ibx button.ibx-wahl:disabled:hover {border-color:var(--linie-2)}
+.ibx button.ibx-wahl.ibx-ev-gewaehlt:disabled:hover {border-color:var(--gut)}
+.ibx .ibx-ev-buch {flex:none;margin:calc(.3 * var(--ibx-u)) 0;padding:calc(.5 * var(--ibx-u)) calc(.8 * var(--ibx-u));border:1px solid rgba(98,211,148,.55);border-radius:calc(.45 * var(--ibx-u));background:rgba(98,211,148,.12);font-weight:600;color:#d8f5e5}
+.ibx .ibx-ev-liga {flex:none;margin:calc(.3 * var(--ibx-u)) 0}
+.ibx .ibx-ev-liga>span {display:block;font-size:calc(.8 * var(--ibx-u));color:var(--leise);margin-bottom:calc(.2 * var(--ibx-u))}
+.ibx .ibx-ev-leiste {display:flex;gap:2px;font-size:calc(.82 * var(--ibx-u))}
+.ibx .ibx-ev-leiste i {font-style:normal;white-space:nowrap;padding:calc(.15 * var(--ibx-u)) calc(.4 * var(--ibx-u));background:var(--flaeche-3);border-top:3px solid hsl(calc(200 + var(--ev-i) * 70) 55% 55%);overflow:hidden;text-overflow:ellipsis}
+.ibx .ibx-ev-merk {margin-top:calc(.5 * var(--ibx-u));flex:none}
+.ibx .ibx-fl.ibx-ev-ordner {color:var(--warn)}
+.ibx .ibx-ev-halb {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.1 * var(--ibx-u)) calc(.5 * var(--ibx-u));font-size:calc(.92 * var(--ibx-u));color:var(--leise);flex:none}
+.ibx .ibx-ev-halb b {color:var(--tinte);font-weight:600}
+.ibx .ibx-ev-halb small {grid-column:1/3;font-size:calc(.8 * var(--ibx-u));line-height:1.25;margin-top:calc(.2 * var(--ibx-u))}

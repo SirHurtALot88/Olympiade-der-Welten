@@ -110,6 +110,7 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   gebaeude_unterhalt_saisonende: "gebaeude",
   gebaeude_einnahme_saisonende: "arena",
   sponsor_ereignis: "sponsoren",
+  ereignis: "sonstiges",
   apron: "preisgeld",
   vorstandsziele: "preisgeld",
   vorstand_praemien: "preisgeld",

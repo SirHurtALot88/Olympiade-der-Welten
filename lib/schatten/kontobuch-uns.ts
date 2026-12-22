@@ -65,6 +65,7 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   gebaeude_unterhalt_saisonende: { klasse: "senke", loch: false, text: "Gebäude-Unterhalt (Saisonende)" },
   gebaeude_einnahme_saisonende: { klasse: "quelle", loch: false, text: "Gebäude-Einnahmen (Saisonende)" },
   sponsor_ereignis: { klasse: "quelle", loch: false, text: "Sponsor-Ereignisse" },
+  ereignis: { klasse: "senke", loch: false, text: "Ereignis-Briefe" },
   apron: { klasse: "senke", loch: false, text: "Apron" },
   vorstandsziele: { klasse: "quelle", loch: false, text: "Vorstandsziele" },
   vorstand_praemien: { klasse: "quelle", loch: false, text: "Vorstandsprämien" },

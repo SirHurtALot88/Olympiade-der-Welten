@@ -1,0 +1,82 @@
+/**
+ * EREIGNISSE (22.12., Doku docs/regeln/ereignisse.md). Datentypen des Ereignisbuchs `seasonState.ereignisBuch`.
+ * Der gespeicherte Eintrag ist die EINE Quelle fuer Anzeige und Buchung (gezeigt = gebucht).
+ */
+
+export type EreignisEbene = "spieler" | "team" | "liga" | "welt";
+export type EreignisAbsender = "kabine" | "vorstand" | "fanblock" | "liga_zeitung";
+/** brief = mit Antworten; schlagzeile = Welt, Pflicht; bericht = ohne Wahl, sofort gebucht. */
+export type EreignisArt = "brief" | "schlagzeile" | "bericht";
+
+export type EreignisZusageVorgabe = { einsaetze: number; spieltage: number; gehalten: number; gebrochen: number };
+
+export type EreignisFolge =
+  /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
+  | { art: "kasse"; betrag: number; an: string }
+  | { art: "moral"; spielerIds: string[]; punkte: number; wer: string }
+  | { art: "vertrauen"; punkte: number }
+  | { art: "fans"; prozent: number }
+  | { art: "vormerken"; spielerId: string; wer: string }
+  | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
+
+export type EreignisOption = {
+  id: string;
+  label: string;
+  detail: string;
+  folgen: EreignisFolge[];
+  /** Gleiche nette Geste an dieselben Personen: 2. Mal halb, 3. Mal ein Viertel (Gewoehnung). */
+  geste?: string;
+};
+
+export type EreignisZusage = EreignisZusageVorgabe & {
+  spielerId: string;
+  /** Erster Spieltag (1-basiert), der zaehlt. */
+  abSpieltag: number;
+  bisSpieltag: number;
+  status: "offen" | "gehalten" | "gebrochen" | "entfallen";
+  stand: number;
+  /** Gesetzt beim Abschluss. */
+  geschlossenSpieltag?: number;
+};
+
+export type EreignisAntwort = {
+  optionId: string;
+  von: "mensch" | "ki" | "frist";
+  spieltag: number;
+  /** Wirklich gebuchte Folgen (nach Gewoehnung). */
+  wirkung: EreignisFolge[];
+  geste?: string;
+};
+
+export type EreignisEintrag = {
+  id: string;
+  katalogNr: string;
+  ebene: EreignisEbene;
+  absender: EreignisAbsender;
+  art: EreignisArt;
+  /** Pflicht: sperrt „Weiter“ des eigenen Managers, keine Frist, keine Standardantwort. */
+  pflicht: boolean;
+  teamId: string;
+  spielerId?: string | null;
+  seasonId: string;
+  /** Der Brief liegt „vor Spieltag <spieltag>“ im Postfach (1-basiert). */
+  spieltag: number;
+  matchdayId: string;
+  /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt"). */
+  platz: EreignisEbene;
+  titel: string;
+  text?: string[];
+  kacheln?: { label: string; wert: string }[];
+  optionen?: EreignisOption[];
+  standardOptionId: string | null;
+  fristSpieltage: number | null;
+  antwort?: EreignisAntwort | null;
+  zusage?: EreignisZusage | null;
+};
+
+export type EreignisBuch = {
+  version: 1;
+  eintraege: EreignisEintrag[];
+  /** Weltfaktor der Vorsaison, beim Saisonwechsel gemerkt (Anlass fuer W01/W02). */
+  weltfaktorVorsaison?: { seasonId: string; factor: number } | null;
+};
