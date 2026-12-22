@@ -80,7 +80,21 @@ export function platzEintraege(z: KarriereZeile, feld: Platzfeld, daten: Karrier
     });
 }
 
+/** Höchstens so viele Einzelspiele listet ein Laufbahn-Hover; darüber steht die Anzahl je Disziplin. */
+const EINZELN_BIS = 16;
+
 export function laufbahnPlatzEintraege(zeilen: KarriereZeile[], feld: Platzfeld, daten: KarriereDaten): Eintrag[] {
+  // Wenige und alle mit bekanntem Spieltag: jedes Spiel einzeln, neuestes zuerst.
+  const spiele = zeilen.flatMap((z) => z.disziplinen.flatMap((d) => spieltageHinter(d, feld).map((tag) => ({ nr: z.saisonNr, id: d.id, tag }))));
+  const gesamt = zeilen.reduce((s, z) => s + z.disziplinen.reduce((n, d) => n + (d[feld] ?? 0), 0), 0);
+  if (spiele.length === gesamt && gesamt <= EINZELN_BIS) {
+    return spiele
+      .sort((a, b) => b.nr - a.nr || b.tag - a.tag)
+      .map(({ nr, id, tag }) => {
+        const label = daten.disziplinen[id]?.label ?? id;
+        return { vor: <DiszZeichen id={id} label={label} />, text: label, rechts: `S${nr} · ST ${tag}` };
+      });
+  }
   return disziplinSummen(zeilen)
     .filter((d) => (d[feld] ?? 0) > 0)
     .sort((a, b) => b[feld]! - a[feld]!)

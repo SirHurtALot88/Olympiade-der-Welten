@@ -72,7 +72,7 @@ Nicht gefunden wurden Wünsche zur Karriereseite zwischen 19.12. abends und 22.1
 | MVS, MVS-Rang | `mvs`, `mvsRank` (Werte ändern sich mit dem MVS-Thread) |
 | Gold | Laufbahn-Zähler `rang1` je Disziplin (`player-discipline-laufbahn.ts`) |
 | Top 10 | `top10Count` |
-| Spieler des Spieltags | `mvpCount` bzw. Laufbahn-Zähler `spielerDesSpieltags` |
+| Spieler des Spiels | meiste PP im Duell: laufende Saison aus dem Ledger, frühere aus `karriereArchiv.spielBeste` |
 | Awards | `seasonAwards` (`player-season-awards.ts`) |
 | Stärke, Veränderung | `ovr`, Differenz zur Vorsaison; auf Liga-Skala `ovrLiga` erst seit 20.12. |
 | Marktwert, Gehalt, Vertragslänge | `marketValue`, `salary`, `contractLength` |
@@ -145,6 +145,6 @@ Kapitänsamt, Draft-Runde und Draft-Nummer, Form und Moral im Saisonschnitt, Pot
 
 Die **bleibende Folge** einer Verletzung aus dem Mockup fehlt: je Verletzung ist kein Abzug gespeichert.
 
-**Spieler des Spieltags** zählt wie bisher im Profil `mvpCount` (Platz 1 in einer Disziplin) und ist damit heute dieselbe Zahl wie Gold. Die gleichnamige Auszeichnung im Reiter Awards meint den Tagesbesten; die Angleichung ist offen.
+**Spieler des Spiels** (Spalte SdS, Kachel) zählt die Duelle, in denen er die meisten PP beider Teams holte (beim Mini-DM der Vierergruppe), wie der Stern am Spielende; Gleichstand zählt für alle. Gespeichert je Saison in `karriereArchiv.spielBeste`; Saisons davor zeigen „–“. Die Auszeichnung „Spieler des Spieltags“ im Reiter Awards ist etwas anderes (Tagesbester beider Ligen).
 
 Ab der zehnten Saison (frühere Leben mitgezählt) scrollt nur die Tabelle (`TABELLE_VOLL_AB`).
