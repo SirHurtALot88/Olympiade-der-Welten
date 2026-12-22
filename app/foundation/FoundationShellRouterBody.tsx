@@ -2090,6 +2090,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 scrollToFoundationTarget("team-board-objectives");
               },
               onOpenPlayer: (playerId) => openPlayerDrawerById(playerId),
+              onOpenTeam: (teamId) => openTeamProfileById(teamId),
             }}
             office={{
               homeNextMatchdayStatus,
