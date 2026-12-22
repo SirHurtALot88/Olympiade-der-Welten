@@ -125,6 +125,11 @@ export function isGameInboxChronicleOnlySource(source: string) {
   return INBOX_CHRONICLE_ONLY_SOURCES.has(source) || source.startsWith("story:");
 }
 
+/** Deutsche Schreibweise in Meldungstexten: „152,0“ statt „152.0“ (nur Dezimalpunkte zwischen Ziffern). */
+function mitKomma(wert: unknown): string {
+  return String(wert).replace(/(\d)\.(\d)/g, "$1,$2");
+}
+
 export function groupInboxItemsForDisplay(items: GameInboxItem[]) {
   const groupedFacilities = new Map<string, GameInboxItem[]>();
   const passthrough: GameInboxItem[] = [];
@@ -938,7 +943,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
               category: "sponsor",
               severity: stufe === "gefahr" ? "warning" : "info",
               title: stufe === "erfuellt" ? `${kurz.markeName}: Sponsorziel erfüllt` : stufe === "haelfte" ? `${kurz.markeName}: Halbzeit beim Sponsorziel` : `${kurz.markeName}: Sponsorziel in Gefahr`,
-              description: `${z.aufgabe} Stand ${standText} (${z.einheit}), Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : z.prognose}; bei Abrechnung heute +${z.bonusHeute.toFixed(1).replace(".", ",")} C von ${z.zielMax} C.`,
+              description: `${z.aufgabe} Stand ${mitKomma(standText)} (${z.einheit}), Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : mitKomma(z.prognose)}; bei Abrechnung heute +${z.bonusHeute.toFixed(1).replace(".", ",")} C von ${mitKomma(z.zielMax)} C.`,
               targetView: "teams",
               targetParams: { team: team.teamId, panel: "sponsor-choice" },
               ctaLabel: "Ziel ansehen",
@@ -958,7 +963,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             category: "sponsor",
             severity: "info",
             title: "Sponsorentermin",
-            description: `${team.name}: Zusagen bringt ${termin.betrag.toFixed(1)} C, ein benannter Spieler hat dafuer am naechsten Spieltag Form -1. Ohne Antwort entscheidet nach zwei Spieltagen die KI.`,
+            description: `${team.name}: Zusagen bringt ${mitKomma(termin.betrag.toFixed(1))} C, ein benannter Spieler hat dafuer am naechsten Spieltag Form -1. Ohne Antwort entscheidet nach zwei Spieltagen die KI.`,
             targetView: "teams",
             targetParams: { team: team.teamId, panel: "sponsor-choice", sponsorTerminId: termin.id },
             ctaLabel: "Termin beantworten",
@@ -1065,7 +1070,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: team.cash < 0 ? "critical" : "warning",
           title: "Spieler verkaufen",
-          description: `${sellCandidate.player.name}: ${sellCandidate.profit >= 0 ? "+" : ""}${sellCandidate.profit.toFixed(1)} MW-Puffer${sellCandidate.isExpiring ? ", Vertrag läuft aus" : ""}.`,
+          description: `${sellCandidate.player.name}: ${sellCandidate.profit >= 0 ? "+" : ""}${mitKomma(sellCandidate.profit.toFixed(1))} MW-Puffer${sellCandidate.isExpiring ? ", Vertrag läuft aus" : ""}.`,
           targetView: "teams",
           targetParams: { team: team.teamId, player: sellCandidate.entry.playerId, panel: "roster" },
           ctaLabel: "Spieler prüfen",
@@ -1085,7 +1090,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: rosterCount < rosterMinTarget ? "warning" : "info",
           title: "Spieler kaufen",
-          description: `${team.name}: Kader ${rosterCount}/${team.rosterLimit} (Ziel ${rosterOptTarget}), Kasse ${team.cash.toFixed(1)} — Transfermarkt prüfen.`,
+          description: `${team.name}: Kader ${rosterCount}/${team.rosterLimit} (Ziel ${rosterOptTarget}), Kasse ${mitKomma(team.cash.toFixed(1))} C — Transfermarkt prüfen.`,
           targetView: "market",
           targetParams: { team: team.teamId },
           ctaLabel: "Transfermarkt öffnen",
@@ -1274,7 +1279,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : zielStatus === "failed"
               ? "Vorstandsziele ansehen"
               : "Vorstandsziel retten",
-        description: `Aktuell ${objective.currentValue ?? "—"} · Ziel ${objective.targetValue ?? "—"} · ${kurs.begruendung}`,
+        description: `Aktuell ${mitKomma(objective.currentValue ?? "—")} · Ziel ${mitKomma(objective.targetValue ?? "—")} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },
         source: "team_season_objectives",
@@ -1777,7 +1782,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
           category: "news",
           severity: "info",
           title: "Schlagzeile: Cash Creators effizient",
-          description: `C-C bleibt reich und sportlich stabil: Rang ${ccRow.rank ?? "—"}, Kasse ${ccRow.cashEnd ?? "—"}.`,
+          description: `C-C bleibt reich und sportlich stabil: Rang ${ccRow.rank ?? "—"}, Kasse ${mitKomma(ccRow.cashEnd ?? "—")}.`,
           targetView: "season",
           targetParams: { team: "C-C", season: latestCompletedSnapshot.seasonId },
           source: "story:season_snapshot_cash_rank",
@@ -1798,7 +1803,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         category: "news",
         severity: "info",
         title: "Schlagzeile: Überleben geschafft",
-        description: `A-A überlebt trotz engem Budget: Rang ${aaRow.rank ?? "—"}, Kasse ${aaRow.cashEnd ?? "—"}.`,
+        description: `A-A überlebt trotz engem Budget: Rang ${aaRow.rank ?? "—"}, Kasse ${mitKomma(aaRow.cashEnd ?? "—")}.`,
         targetView: "season",
         targetParams: { team: "A-A", season: latestCompletedSnapshot.seasonId },
         source: "story:season_snapshot_survival",

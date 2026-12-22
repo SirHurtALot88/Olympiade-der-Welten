@@ -79,6 +79,7 @@
 
 /* Angebote */
 .st-v-angebote { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(26em, 33em); }
+.st-karten { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9em; min-width: 0; min-height: 0; }
 .st-v-angebote.leer { grid-template-columns: minmax(0, 1fr) minmax(26em, 33em); }
 .st-angebot { border-top: 4px solid var(--f); }
 .st-angebot.gewaehlt { border-color: var(--gold); border-top-color: var(--f); box-shadow: 0 0 0 1px var(--gold), 0 12px 30px rgba(0, 0, 0, 0.5); }

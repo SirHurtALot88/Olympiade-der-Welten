@@ -2238,7 +2238,7 @@ function buildVorstandBudgetObjectiveDrafts(input: {
     drafts.push({
       objectiveId: "vorstand-budget-investition",
       category: "finance",
-      label: `Investiert: ${betrag.toFixed(1)} C in Arena und Gebäude`,
+      label: `Investiert: ${betrag.toFixed(1).replace(".", ",")} C in Arena und Gebäude`,
       detail: `Im Budget-Gespräch vereinbart: ${Math.round((zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
       targetValue: `${betrag.toFixed(1)} C`,
       currentValue: `${ausgegeben.toFixed(1)} C`,
