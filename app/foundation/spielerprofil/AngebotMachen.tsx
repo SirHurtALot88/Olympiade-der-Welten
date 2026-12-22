@@ -18,7 +18,7 @@ import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, r
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { vormerkGrundText } from "@/lib/market/vormerk-regel";
-import { geld } from "./bausteine";
+import { geld, marktwertGeld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
 import { GeduldPunkte, ReglerZeile } from "./VerhandlungRegler";
 
@@ -408,7 +408,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
             </div>
           ) : null}
           <div className="spr-angebot-zeile">
-            <small>Marktwert {geld(marktwert, 1)}</small>
+            <small>Marktwert {marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</small>
             {klubsEinig ? null : nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
               <>
                 <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
