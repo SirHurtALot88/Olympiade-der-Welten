@@ -4,6 +4,8 @@
  * Nach einem Wechsel mit Klauseln steht je Klausel ein Vertrag in `seasonState.klauselVertraege`. Im Spieltagsabschluss (`bucheKlauseln`, neben den Ablöse-Raten) wird gebucht, idempotent:
  *  - `weiterverkauf`: verkauft der Zahler den Spieler weiter (Eintrag in der Transfer-Historie nach dem Vertrag), bekommt der Empfaenger `prozent` vom Gewinn (Verkaufspreis minus Basis, nie Verlust), einmalig.
  *  - `einsatz_bonus`: erreicht der Spieler beim Zahler `einsaetze` Einsaetze, bekommt der Empfaenger `betrag`, einmalig. Verlaesst er den Zahler vorher, verfaellt der Bonus.
+ *  - `spieltag_bonus` (Stempel `einsatzBoni`): `betrag` je Spieltag, an dem der Spieler beim Zahler eingesetzt wurde, hoechstens `einsaetze` Spieltage; je Spieltag hoechstens einmal.
+ * Offene Boni enden, wenn der Spieler den Zahler verlaesst (Verkauf, Vertragsende, Aufloesung); geschuldet bleibt nur, was bis dahin faellig und gebucht war.
  *  - `einsatz_praemie` (S8): die Praemie des Spielers selbst, `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen; das Geld geht an niemanden (Senke), der Zahler zahlt.
  * Kasse und Verlauf stehen im Kontoauszug (`gebuchteKlauseln`, Arten `weiterverkauf_anteil`, `einsatz_bonus`, `einsatz_praemie`); Zahlungen zwischen Teams sind Umlauf, die Praemie eine Senke.
  * Nichts davon ist hart gedeckelt: die Kasse darf unter 0 fallen (wie bei den Raten), die Notbremsen der Kassen greifen wie sonst.
@@ -16,9 +18,14 @@ import { KLAUSELN } from "@/lib/market/klauseln";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
+/**
+ * Einsaetze (Disziplinen) der LAUFENDEN Saison. Ohne eigenen Einsatz liefert `buildPlayerSeasonPerformance` den Schnappschuss der Vorsaison;
+ * der zaehlt hier nicht, sonst haetten die Einsaetze vom letzten Jahr am Saisonanfang einen Bonus ausgeloest.
+ */
 function einsaetzeJetzt(gameState: GameState, playerId: string): number {
   try {
-    return buildPlayerSeasonPerformance(gameState, playerId)?.appearances ?? 0;
+    const leistung = buildPlayerSeasonPerformance(gameState, playerId);
+    return !leistung || leistung.sourceLabel === "Season Snapshot" ? 0 : (leistung.appearances ?? 0);
   } catch {
     return 0;
   }
@@ -49,6 +56,18 @@ export function registriereKlauselVertraege(
       bisSaisonNr: saisonNr + KLAUSELN.bonusSaisons,
       einsaetze: k.einsatzBonus.einsaetze,
       betrag: k.einsatzBonus.betrag,
+      gezaehlt: 0,
+      stand: { seasonId: gameState.season.id, einsaetze: einsaetzeJetzt(gameState, angebot.playerId) },
+    });
+  }
+  if (k.spieltagBonus && k.spieltagBonus.betrag > 0 && !vorhanden.has(`klausel:${angebot.id}:spieltag`)) {
+    neu.push({
+      ...basis,
+      id: `klausel:${angebot.id}:spieltag`,
+      art: "spieltag_bonus",
+      bisSaisonNr: saisonNr + KLAUSELN.bonusSaisons,
+      einsaetze: k.spieltagBonus.spieltage,
+      betrag: k.spieltagBonus.betrag,
       gezaehlt: 0,
       stand: { seasonId: gameState.season.id, einsaetze: einsaetzeJetzt(gameState, angebot.playerId) },
     });
@@ -123,9 +142,10 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
       const text = `${spieler}: ${v.prozent} % vom Gewinn des Weiterverkaufs (${r2(verkauf.fee)} − ${r2(v.basis ?? 0)} C) gehen von ${teamName(v.zahlerTeamId)} an ${teamName(v.empfaengerTeamId)}.`;
       return { ...v, erledigt: true, gebucht: [...(v.gebucht ?? []), buche(v, betrag, text, "weiterverkauf")] };
     }
-    // Einsatz-Bonus und Einsatzpraemie: zaehlen nur, solange der Spieler beim Zahler im Kader steht.
+    // Boni und Einsatzpraemie: zaehlen nur, solange der Spieler beim Zahler im Kader steht (auch ein Rueckkauf belebt sie nicht).
     const imKader = gameState.rosters.some((r) => r.playerId === v.playerId && r.teamId === v.zahlerTeamId);
-    if (!imKader) {
+    const verkauft = (gameState.transferHistory ?? []).some((t) => t.transferType === "sell" && t.playerId === v.playerId && t.fromTeamId === v.zahlerTeamId && t.happenedAt > v.erstelltAm);
+    if (!imKader || verkauft) {
       geaendert = true;
       return { ...v, erledigt: true };
     }
@@ -140,6 +160,15 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
     }
     geaendert = true;
     const ziel = v.einsaetze ?? 0;
+    if (v.art === "spieltag_bonus") {
+      // Je Spieltag einmal, egal wie viele Disziplinen; ein zweiter Lauf desselben Spieltags zahlt nicht noch einmal.
+      const schonBezahlt = (v.gebucht ?? []).some((g) => g.seasonId === gameState.season.id && g.matchdayId === matchdayId);
+      const bezahlt = v.gezaehlt ?? 0;
+      if (schonBezahlt || bezahlt >= ziel) return { ...v, stand: neuerStand, ...(bezahlt >= ziel ? { erledigt: true } : {}) };
+      const betrag = r2(v.betrag ?? 0);
+      const text = `${spieler} hat für ${teamName(v.zahlerTeamId)} gespielt: ${betrag} C Bonus an ${teamName(v.empfaengerTeamId)} (Spieltag ${bezahlt + 1} von höchstens ${ziel}).`;
+      return { ...v, gezaehlt: bezahlt + 1, stand: neuerStand, ...(bezahlt + 1 >= ziel ? { erledigt: true } : {}), gebucht: [...(v.gebucht ?? []), buche(v, betrag, text, "spieltag_bonus")] };
+    }
     const gezaehlt = (v.gezaehlt ?? 0) + delta1;
     if (v.art === "einsatz_bonus") {
       if (gezaehlt < ziel) return { ...v, gezaehlt, stand: neuerStand };

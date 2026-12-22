@@ -11,8 +11,10 @@ import type { AngebotKlauseln, AngebotVorgangRecord, GameState, KiGebot } from "
 import { abloeseRatenBegrenzen, abzinsungssatz, kiRatenGebot, ratenFaktor, ABLOESE_ABZINSUNG, verkaeuferKassenlage, type VerkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
 import { REGLER, SPIELRAUM, verkaeuferVorliebe, type VerkaeuferVorliebe } from "@/lib/market/angebot-verhandlung";
-import { KLAUSELN } from "@/lib/market/klauseln";
-import { klauselnWertFuer } from "@/lib/market/klauseln-wert";
+import { KLAUSELN, jeSpieltagMaxFuer } from "@/lib/market/klauseln";
+import { klauselnWertFuer, spieltagBonusWert } from "@/lib/market/klauseln-wert";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 
 export const KI_KAEUFER = {
@@ -29,6 +31,8 @@ export const KI_KAEUFER = {
   ratenWennKasseUnter: 1.5,
   /** Hoechster Weiterverkaufsanteil, den ein KI-Klub anbietet (in 5-%-Schritten). */
   klauselProzentMax: 20,
+  /** Stempel `einsatzBoni`: hoechstens so viel der Zahlungsbereitschaft verspricht er als Bonus je Spieltag (alle Zahlungen zusammen). */
+  bonusAnteilMax: 0.15,
   /** Neue Angebote je KI-Klub und Spieltagsabschluss, und je menschlichem Verkaeufer (Postfach nicht fluten). */
   maxNeueJeTeam: 1,
   maxAnMenschJeAbschluss: 2,
@@ -110,6 +114,24 @@ export type KiEntscheidung =
   | { art: "nachbessern"; betrag: number; sofort: number | null; raten: number | null; klauseln?: AngebotKlauseln }
   | { art: "ablehnen"; grund: "zu_teuer" | "keine_kasse" };
 
+/** Der kleinste Bonus je Spieltag, der die Luecke deckt; hoechstens `bonusAnteilMax` der Zahlungsbereitschaft an moeglichen Zahlungen. `null`, wenn keiner passt. */
+export function kiSpieltagBonus(gameState: GameState, angebot: Pick<AngebotVorgangRecord, "playerId" | "kaeuferTeamId">, eingabe: { luecke: number; zb: number }): { spieltage: number; betrag: number } | null {
+  const spieler = gameState.players.find((p) => p.id === angebot.playerId);
+  const maxJe = jeSpieltagMaxFuer(spieler ? marktwertFuer(gameState, spieler) : 0);
+  let beste: { spieltage: number; betrag: number; gesamt: number } | null = null;
+  for (let spieltage = 10; spieltage <= KLAUSELN.spieltageMax; spieltage += KLAUSELN.spieltageSchritt) {
+    for (let zehntel = 1; zehntel <= Math.round(maxJe * 10); zehntel += 1) {
+      const betrag = zehntel / 10;
+      const gesamt = betrag * spieltage;
+      if (gesamt > eingabe.zb * KI_KAEUFER.bonusAnteilMax + 1e-9) break;
+      if (spieltagBonusWert(gameState, angebot.playerId, angebot.kaeuferTeamId, { spieltage, betrag }) < eingabe.luecke) continue;
+      if (!beste || gesamt < beste.gesamt - 1e-9) beste = { spieltage, betrag, gesamt };
+      break;
+    }
+  }
+  return beste ? { spieltage: beste.spieltage, betrag: beste.betrag } : null;
+}
+
 /**
  * Antwort des KI-Kaeufers auf eine Gegenforderung. `null` = nicht sein Vorgang (keine Zahlungsbereitschaft vermerkt, also kein Angebot der KI-Planung).
  *  - Forderung (in Sofortgeld) innerhalb der Zahlungsbereitschaft: annehmen, wenn es das „letzte Angebot“ ist, nur noch ein Rest bleibt oder keine Runde mehr frei ist; sonst auf halber Strecke entgegenkommen.
@@ -152,6 +174,11 @@ export function kiKaeuferEntscheidung(
       const wert = klauselnWertFuer(gameState, { playerId: angebot.playerId, kaeuferTeamId: angebot.kaeuferTeamId, betrag: zb, klauseln }).weiterverkauf;
       if (wert >= luecke) return nachbessern(zb, klauseln);
     }
+  }
+  // EINSATZ_BONI: statt Bargeld einen Bonus je Spieltag (er kostet nur, wenn der Spieler wirklich spielt), bewertet mit derselben Rechnung wie beim Menschen.
+  if (kontext.klauselnErlaubt && einsatzBoniAktivFuer(gameState) && !angebot.klauseln?.spieltagBonus) {
+    const bonus = kiSpieltagBonus(gameState, angebot, { luecke, zb });
+    if (bonus) return nachbessern(zb, { ...(angebot.klauseln ?? {}), spieltagBonus: bonus });
   }
   if (gebot < zb * (1 - 0.005)) return nachbessern(zb);
   return { art: "ablehnen", grund: "zu_teuer" };
