@@ -25,7 +25,8 @@ const ROUTE = read("app/api/transfermarkt/sell/route.ts");
  */
 describe("Verkaufs-Route: Vorschau auch ausserhalb des Verkaufsfensters", () => {
   it("laesst die Vorschau durch, den Verkauf aber nicht", () => {
-    expect(ROUTE).toContain("if (!phaseGate.allowed && !dryRun) {");
+    // Einzige Ausnahme seit 22.12.: "Vertrag aufloesen" geht in jeder Phase (Stempel `vertragAufloesen`); ohne den Stempel sperrt die Vorschau selbst.
+    expect(ROUTE).toContain("if (!phaseGate.allowed && !dryRun && !aufloesen) {");
   });
 
   /**

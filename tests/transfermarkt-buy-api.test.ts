@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
+
 const previewLocalTransfermarktBuy = vi.fn();
 const executeLocalTransfermarktBuy = vi.fn();
 const persistenceMocks = vi.hoisted(() => ({
@@ -286,6 +288,28 @@ describe("transfermarkt buy api", () => {
     expect(body.gameStateAfter.seasonState.standingsApplyLogs).toBeUndefined();
     // Nicht doppelt: der volle Zustand haengt NICHT auch noch an `summary`.
     expect(body.summary.gameStateAfter).toBeUndefined();
+  });
+
+  it("delivers the market value view with the new state, never the hidden value book (same shaping as the state endpoint)", async () => {
+    const gameState = stempleMarktwertModellNeuesSpiel({
+      ...phaseSave().gameState,
+      players: [{ id: "player-1", name: "Citrine Miri", marketValue: 40, coreStats: { pow: 50, spe: 50, men: 50, soc: 50 } }],
+      seasonState: { seasonId: "season-1", schedule: [], standings: {}, marktwertBuch: { werte: { "player-1": [31, 31, 50, 50] } } },
+    } as never);
+    executeLocalTransfermarktBuy.mockReturnValue({ canBuy: true, blockingReasons: [], warnings: [], gameStateAfter: gameState });
+
+    const { POST } = await import("@/app/api/transfermarkt/buy/route");
+    const response = await POST(
+      new Request("http://localhost/api/transfermarkt/buy", {
+        method: "POST",
+        body: JSON.stringify({ saveId: "save-singleplayer-dev", seasonId: "season-1", teamId: "M-M", playerId: "player-1", dryRun: false }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.gameStateAfter.players[0].marktwertAnzeige).toMatchObject({ exakt: true, von: 31, bis: 31 });
+    expect(body.gameStateAfter.seasonState.marktwertBuch).toBeUndefined();
   });
 
   it("blocks buys in prisma read-only mode", async () => {

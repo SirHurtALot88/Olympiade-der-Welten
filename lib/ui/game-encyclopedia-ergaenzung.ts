@@ -112,7 +112,7 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     term: "Nebel",
     aliases: ["nebel", "scouting-nebel", "verdeckt", "schleier"],
     category: "Kader",
-    short: "Was du nicht gescoutet hast, siehst du nur verschleiert. Der Marktwert ist immer exakt.",
+    short: "Was du nicht gescoutet hast, siehst du nur verschleiert, auch den Marktwert als Spanne.",
     meaning:
       "Von Spielern, die du nicht gescoutet hast, siehst du nur grobe Angaben. Sortieren und Filtern verraten nichts Verdecktes. Mit Scouting-Aufträgen und Berichten lichtet sich der Nebel.",
     factors: ["Scouting-Stufe", "Aufträge und Berichte", "Wissen verblasst mit den Saisons"],

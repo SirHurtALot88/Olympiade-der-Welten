@@ -9,7 +9,8 @@
  * IDEMPOTENT je (Saison, Spieltag, Team): eine zweite Buchung desselben Spieltags findet ihre Zeile im Ledger
  * `seasonState.spieltagFinanzen` und tut nichts. Replay und Re-Apply buchen damit nie doppelt.
  *
- * KASSE = SUMME DER BUCHUNGEN: `team.cash` wird um genau `cashDelta` der Ledger-Zeile veraendert (beide auf 0,1 gerundet).
+ * KASSE = SUMME DER BUCHUNGEN: `team.cash` wird um genau `cashDelta` der Ledger-Zeile veraendert. Die Posten sind auf 0,1 gerundet, die Kasse nur auf
+ * 0,01 (Transfers buchen auf 0,01): eine Kassen-Rundung auf 0,1 liess sonst je Spieltag bis zu 0,05 C ungebucht (22.12.).
  * Es gibt keine Saisonpause-Buchung: die Pause nach Spieltag 10 ist kein Spieltag im Spielplan (`season.matchdayIds`).
  */
 import type { GameState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
@@ -26,6 +27,7 @@ import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { ligageldLaufendJahr, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { bereiteArenaBuchung } from "@/lib/arena/arena-stand";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
+import { bucheAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { aktualisiereMarketingStand, marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import type { MoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { spiegleSponsorNotbremse } from "@/lib/resolve/sponsor-regel";
@@ -117,7 +119,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     const ticketsRoh = (arenaTeil?.tickets ?? 0) + (rest0.tickets ?? 0);
     const ticketsBetrag = arena ? runde1(ticketsRoh) : 0;
     const ticketsRest = arena ? ticketsRoh - ticketsBetrag : (rest0.tickets ?? 0);
-    const dauerkarten = arenaTeil?.dauerkarten ?? 0;
+    const dauerkarten = runde1(arenaTeil?.dauerkarten ?? 0);
     const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0));
     neue.push({
       id: spieltagBuchungsId(seasonId, matchdayId, team.teamId),
@@ -176,6 +178,17 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     };
   });
 
+  // ABFINDUNGSRATEN (22.12., lib/finance/abfindungs-raten.ts): wer einen Vertrag ohne volle Kasse aufgeloest hat, zahlt je Spieltag.
+  const abfindung = bucheAbfindungsRaten(gameState, new Set(neue.map((zeile) => zeile.teamId)), index, n);
+  const mitRaten = abfindung.jeTeam.size === 0 ? mitKredit : mitKredit.map((zeile) => {
+    const rate = abfindung.jeTeam.get(zeile.teamId);
+    if (!rate) return zeile;
+    const neuesDelta = runde1(zeile.cashDelta - rate);
+    if (neuesDelta !== 0) cashDelta.set(zeile.teamId, neuesDelta);
+    else cashDelta.delete(zeile.teamId);
+    return { ...zeile, cashDelta: neuesDelta, abfindungRate: -rate };
+  });
+
   // K1: ein Geber, dessen Zeile fuer diesen Spieltag schon steht, bekommt den Rueckfluss als Posten auf GENAU dieser Zeile (Kasse = Summe der
   // Buchungen). Ohne Zeile dieses Spieltags (kann nur ein Geber ausserhalb der Liga sein) bleibt es bei der Kasse, es gibt nichts zu buchen.
   const ledgerNeu = kreditBuchung.direkterEingang.size === 0
@@ -191,11 +204,12 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     teams: gameState.teams.map((team) => {
       const delta = cashDelta.get(team.teamId);
       const direkt = kreditBuchung.direkterEingang.get(team.teamId) ?? 0;
-      return delta == null && direkt === 0 ? team : { ...team, cash: runde1(team.cash + (delta ?? 0) + direkt) };
+      return delta == null && direkt === 0 ? team : { ...team, cash: Math.round((team.cash + (delta ?? 0) + direkt) * 100) / 100 };
     }),
     seasonState: {
       ...gameState.seasonState,
-      spieltagFinanzen: [...ledgerNeu, ...mitKredit],
+      ...(abfindung.plaene ? { abfindungsRaten: abfindung.plaene } : {}),
+      spieltagFinanzen: [...ledgerNeu, ...mitRaten],
       ...(kreditBuchung.loans ? { loans: kreditBuchung.loans } : {}),
       ...(kreditBuchung.boardConfidence ? { boardConfidence: kreditBuchung.boardConfidence } : {}),
     },

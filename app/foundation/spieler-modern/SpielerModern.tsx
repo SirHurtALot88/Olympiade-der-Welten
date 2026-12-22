@@ -11,6 +11,7 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -55,6 +56,7 @@ import {
   passtFilter,
   streuHoehe,
   vertragsKlasse,
+  vertragsKlasseText,
   verletzungSpieltage,
   type SpielerFilter,
   type SpielerZeile,
@@ -141,6 +143,7 @@ import {
   spalteDisziplin,
   stufe7GrenzenAusFeld,
 } from "@/lib/foundation/stufen-farbe";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
@@ -268,6 +271,8 @@ export default function SpielerModern(props: SpielerModernProps) {
   const meineLiga = viewerTeamId ? getLeagueOf(gameState, viewerTeamId) : null;
   const meineLigaNr = meineLiga === "liga1" ? 1 : meineLiga === "liga2" ? 2 : null;
   const nebelAus = isScoutingNebelAus(gameState);
+  // Stempel `marktwertNebel`: nur dann sind Marktwerte Fremder verschleiert (alte Spielstaende zeigen sie genau).
+  const mwVerdeckt = marktwertNebelAktivFuer(gameState as never);
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis in der Liste; die MW-Spalte zeigt nur den Marktwert, die Spalte „Wertänderung“ (VK − MW) entfällt.
   const vkWeg = VK_ANZEIGE_WEG;
   const disziplinen = useMemo(() => buildOrderedFoundationDisciplines(gameState.disciplines), [gameState.disciplines]);
@@ -575,7 +580,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   filter.rassen.forEach((k) => aktiveFilter.push({ id: `ra-${k}`, text: k, weg: () => umschalten("rassen", k) }));
   filter.teams.forEach((k) => aktiveFilter.push({ id: `tm-${k}`, text: gameState.teams.find((t) => t.teamId === k)?.name ?? k, weg: () => umschalten("teams", k) }));
   if (filter.mwKlasse != null) aktiveFilter.push({ id: "mw", text: `Marktwert ${MW_KLASSEN[filter.mwKlasse]![2]} C`, weg: () => setzeFilter({ mwKlasse: null }) });
-  if (filter.vertrag != null) aktiveFilter.push({ id: "vt", text: `Vertrag: ${VERTRAG_KLASSEN.find((v) => v[0] === filter.vertrag)?.[1]}`, weg: () => setzeFilter({ vertrag: null }) });
+  if (filter.vertrag != null) aktiveFilter.push({ id: "vt", text: `Vertrag: ${vertragsKlasseText(filter.vertrag, gameState)}`, weg: () => setzeFilter({ vertrag: null }) });
   if (filter.disziplin != null)
     aktiveFilter.push({
       id: "dz",
@@ -672,14 +677,12 @@ export default function SpielerModern(props: SpielerModernProps) {
   };
 
   const vertragZelle = (z: SpielerZeile) => {
-    if (z.rest == null) return <span className="spm-zu">–</span>;
-    const aus = vertragLaeuftAus(z.rest);
+    if (z.vertragBis == null) return <span className="spm-zu">–</span>;
+    const aus = z.rest != null && vertragLaeuftAus(z.rest);
     return (
-      <span className="spm-pips" title={aus ? "Vertrag läuft aus (Restlaufzeit 0, öffentlich)" : `Noch ${z.rest} ${z.rest === 1 ? "Saison" : "Saisons"} (öffentlich)`}>
+      <span className="spm-pips spm-vt" title={aus ? "Vertrag läuft aus (öffentlich)" : "Letzte Vertragssaison (öffentlich)"}>
         {aus ? <i className="w" /> : null}
-        {[1, 2, 3, 4].map((i) => (
-          <i key={i} className={i <= z.rest! ? "v" : undefined} />
-        ))}
+        <VertragsEnde saison={z.vertragBis} />
       </span>
     );
   };
@@ -797,7 +800,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         return (
           <span className="spm-mw" title={mwTitel(z)}>
             <MwHover id={`spm-mw-${z.id}`} label={`Marktwert ${z.name}`} panel={panel}>
-              <b className="t">{de(z.mwAnzeige.zahl)}</b>
+              <b className="t">{z.mwSpanne && !z.mwAnzeige.istVk ? z.mwSpanne : de(z.mwAnzeige.zahl)}</b>
             </MwHover>
             {d.delta ? (
               <em className={`t ${z.mwAnzeige.differenz! > 0 ? "plus" : "minus"}`} title={`Differenz zum normalen Marktwert: ${geld(z.mwAnzeige.zahl)} − ${geld(z.mw)} Marktwert`}>
@@ -809,7 +812,7 @@ export default function SpielerModern(props: SpielerModernProps) {
       },
     },
     geh: { key: "geh", titel: "Gehalt / Saison", breite: W(6), rechts: true, tip: "Groß je Saison, klein je Spieltag. Fremde Spieler im Nebel in Vierer-Stufen, freie Spieler: Forderung.", zelle: gehaltZelle },
-    vt: { key: "vt", titel: "Vertrag", breite: W(3.8), tip: "Restlaufzeit in Saisons. Öffentlich.", zelle: vertragZelle },
+    vt: { key: "vt", titel: "Vertrag", breite: W(6.4), tip: "Letzte Vertragssaison. Öffentlich.", zelle: vertragZelle },
     traits: { key: "traits", titel: "Wesenszüge", breite: `minmax(${W(7)},0.9fr)`, tip: "Positive Wesenszüge grün, negative rot (öffentlich)", zelle: traitsZelle },
     ppbar: {
       key: "ppe", titel: "PP je Einsatz · Top ≈ 5", breite: W(10), tip: "Balken bis 5 = Zielmarke der PP-Skala",
@@ -1208,7 +1211,7 @@ export default function SpielerModern(props: SpielerModernProps) {
         {vr("Form", vglZeilen.map((z) => (z.form != null ? { text: <span className="spm-fo"><BcFormPfeil stufe={z.formStufe} /><b className="w">{Math.round(z.form)}</b></span>, von: z.form, bis: z.form } : { text: "–", von: null, bis: null })))}
         {vr("Moral", vglZeilen.map((z) => ({ text: moralZelle(z) })))}
         <div className="vr grp" style={{ ["--n" as string]: vglZeilen.length } as CSSProperties}><span>Vertrag und Geld</span></div>
-        {vr("Marktwert", vglZeilen.map((z) => exaktZahl(z.mw)))}
+        {vr("Marktwert", vglZeilen.map((z) => (z.mwSpanne ? { text: <b className="w">{z.mwSpanne}</b>, von: z.mw, bis: z.mw } : exaktZahl(z.mw))))}
         {vr("Gehalt / Saison", vglZeilen.map((z) => ({ text: gehaltZelle(z) })))}
         {vr("Vertrag", vglZeilen.map((z) => ({ text: vertragZelle(z) })))}
         {vr("Zustand", vglZeilen.map((z) => ({ text: zustandZelle(z) })))}
@@ -1329,9 +1332,9 @@ export default function SpielerModern(props: SpielerModernProps) {
                 <div className="histx">{MW_KLASSEN.map((k) => <span key={k[2]}>{k[2]}</span>)}</div>
               </section>
               <section>
-                <h4>Vertrag <small>Restlaufzeit</small></h4>
+                <h4>Vertrag <small>Vertragsende</small></h4>
                 <div className="ch">
-                  {VERTRAG_KLASSEN.map(([v, t]) => chip(filter.vertrag === v, <>{t} <small>{zaehle("vt", (z) => vertragsKlasse(z.rest) === v)}</small></>, () => setzeFilter({ vertrag: filter.vertrag === v ? null : v }), t))}
+                  {VERTRAG_KLASSEN.map(([v]) => [v, vertragsKlasseText(v, gameState)] as const).map(([v, t]) => chip(filter.vertrag === v, <>{t} <small>{zaehle("vt", (z) => vertragsKlasse(z.rest) === v)}</small></>, () => setzeFilter({ vertrag: filter.vertrag === v ? null : v }), t))}
                 </div>
               </section>
               <section>
@@ -1346,7 +1349,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                   {nebelAus ? (
                     <><b>Nebel ist ausgeschaltet</b> (Einstellung): alle Werte exakt.</>
                   ) : (
-                    <><b>Nebel:</b> unbekannt 10er-, beobachtet 5er-Stufe, gescoutet exakt. Sortiert und gefiltert wird nach der Stufe. <b>Marktwert, PP, Form, Verletzung, Vertragsende</b> sieht jeder.</>
+                    <><b>Nebel:</b> unbekannt 10er-, beobachtet 5er-Stufe, gescoutet exakt. Sortiert und gefiltert wird nach der Stufe. <b>{mwVerdeckt ? "PP, Form, Verletzung, Vertragsende" : "Marktwert, PP, Form, Verletzung, Vertragsende"}</b> sieht jeder{mwVerdeckt ? ", den Marktwert Fremder nur als Spanne (sortiert und gefiltert wird nach dem unteren Wert)" : ""}.</>
                   )}
                 </span>
               </section>

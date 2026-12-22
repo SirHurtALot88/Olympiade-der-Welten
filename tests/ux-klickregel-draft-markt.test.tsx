@@ -265,8 +265,8 @@ describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("onProfil={profilOeffnen}");
   });
 
-  it("Esc schließt Dialoge (Skip, Abbruch, Auslassen, Fertig, Vergleich, Verhandlungstisch)", () => {
-    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(4);
+  it("Esc schließt Dialoge (Skip, Abbruch, Auslassen, Preisauskunft, Fertig, Vergleich, Verhandlungstisch)", () => {
+    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(5);
     expect(lies("app/foundation/transfermarkt-modern/VergleichDialog.tsx")).toContain("useEscSchliesst(");
     expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain("useEscSchliesst(");
   });

@@ -24,6 +24,7 @@ import type { TrainingClassDraft, TrainingDevelopmentFilter, TrainingModeDraft }
 import { trainingModeConfigs } from "@/lib/foundation/tabs/foundation-page-module-helpers";
 import { useTrainingForecastLimit } from "@/lib/foundation/tabs/use-training-forecast-limit";
 import { getRosterEntryDisplaySalary, getRosterPlayers } from "@/lib/foundation/tabs/season-stand-render-helpers";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 type RosterPlayer = ReturnType<typeof getRosterPlayers>[number];
 
@@ -150,6 +151,7 @@ export function useTrainingPanelDerivations(input: UseTrainingPanelDerivationsIn
         economy: {
           salary: getRosterEntryDisplaySalary(entry, trainingPlayer),
           contractLength: entry.contractLength ?? null,
+          vertragBisSaison: vertragsEndSaisonFuerSpieler(input.gameState, trainingPlayer.id, input.selectedTeam.teamId),
           contractShape: entry.contractShape ?? null,
         },
         trainingDemand,

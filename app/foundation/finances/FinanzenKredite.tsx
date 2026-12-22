@@ -115,7 +115,7 @@ function Kennzahlen({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeitenMo
         <small>{k.kredite.filter((x) => x.status === "active").length} laufend</small>
       </div>
       <div>
-        <span className="bc-gk">Rate je Saison</span>
+        <span className="bc-gk">Rate diese Saison</span>
         <strong className="bc-t">{geld(k.rateJeSaison)}</strong>
         <small className="bc-t">{z2(k.rateJeSpieltag)} C je Spieltag</small>
       </div>
@@ -467,7 +467,7 @@ function WirkungText(z: WirkungsZeile, offen: number): { l: string; k: string } 
     case "transfertopf":
       return { l: "Transfertopf", k: "freier Betrag" };
     case "rate":
-      return { l: "Raten je Saison", k: "Fixkosten" };
+      return { l: "Raten diese Saison", k: "Fixkosten" };
     case "guv":
       return { l: "GuV dieser Saison", k: "nur der Zins zählt" };
     case "bisSaisonende":
@@ -490,7 +490,8 @@ function NeuerKredit({
   kannVerwalten: boolean;
   onAufnehmen?: KreditAufnahmeFn;
 }) {
-  const max = Math.max(1, Math.floor(k.rahmenFrei));
+  // SAISON_KREDIT: der vorgeschlagene Betrag ist auch dann waehlbar, wenn der normale Rahmen kleiner ist.
+  const max = Math.max(1, Math.floor(k.rahmenFrei), k.saisonKredit?.betrag ?? 0);
   const [betragRoh, setBetrag] = useState(8);
   const [laufzeit, setLaufzeit] = useState(2);
   const [geberWahl, setGeberWahl] = useState<string | null>(null);
@@ -498,7 +499,7 @@ function NeuerKredit({
   const [busy, setBusy] = useState(false);
   const betrag = Math.max(1, Math.min(max, betragRoh));
   const betragSpaet = useDeferredValue(betrag);
-  const kein = k.rahmenFrei < 1;
+  const kein = k.rahmenFrei < 1 && !k.saisonKredit;
   const v = useMemo(
     () => (kein ? null : baueKreditVorschau(gameState, k.teamId, { betrag: betragSpaet, laufzeit, geberId: geberWahl, guvAktuell: m.guvPrognose })),
     [gameState, k.teamId, betragSpaet, laufzeit, geberWahl, m.guvPrognose, kein],
@@ -524,6 +525,28 @@ function NeuerKredit({
         <span className="fin-hin">Rechner · nichts ist gebucht</span>
       </div>
       <div className="kre-re">
+        {k.saisonKredit ? (
+          <div className="kre-hinw" data-testid="kre-saisonkredit">
+            <Warnzeichen />
+            <span>
+              <b>Bis Saisonende fehlen voraussichtlich {geld(-k.saisonKredit.tief)}.</b> Ein Kredit über <b className="bc-t">{k.saisonKredit.betrag} C</b> mit{" "}
+              {k.saisonKredit.laufzeit} Saisons Laufzeit deckt das auf einmal.
+              {k.saisonKredit.betrag > k.rahmenFrei ? " Die Bank gibt ihn auch über deinem Kreditrahmen, dann etwas teurer." : ""}{" "}
+              <button
+                type="button"
+                className="kre-btn"
+                onClick={() => {
+                  setBetrag(k.saisonKredit!.betrag);
+                  setLaufzeit(k.saisonKredit!.laufzeit);
+                  setGeberWahl(null);
+                }}
+                data-testid="kre-saisonkredit-einsetzen"
+              >
+                Vorschlag einsetzen
+              </button>
+            </span>
+          </div>
+        ) : null}
         {k.notkredit ? (
           <div className="kre-hinw" data-testid="kre-notkredit">
             <Warnzeichen />

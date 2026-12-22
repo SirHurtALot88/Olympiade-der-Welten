@@ -312,3 +312,5 @@
 /* Wert-Kästchen (Farbkonzept) in den engen Zellen: füllen die Spalte, nie breiter als sie. */
 .spm .ax4 > i .wk, .spm .zl i .wk { display: flex; width: 100%; min-width: 0; padding: 0; }
 .spm-tr .wk.spm-wk-gr { font-size: calc(1.2 * var(--spu)); min-width: 2.3em; }
+/* Vertragsende als Text statt Balken-Zählung (22.12.) */
+.spm-pips.spm-vt { align-items: center; gap: 0.35em; white-space: nowrap; }

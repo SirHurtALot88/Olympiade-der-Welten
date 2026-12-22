@@ -35,7 +35,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort, klauseln); neue Runde, die Verkaeufer-KI antwortet gleich
  *   (S7) `anbieten` und `nachbessern` nehmen `klauseln` (Weiterverkaufsanteil, Einsatz-Bonus); `wunsch` nimmt `klauseln` und `betrag` und nennt in `klauselWorte` WORTE, wie viel sie dem Verkaeufer wert sind.
  *   spieler_lesen     (nur lesen) VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (angebotId): sein Wunsch, die Kaderrollen, die letzte Antwort
- *   spieler_bieten    Kaeufer: Gehalt, Laufzeit und Kaderrolle bieten (angebotId, gehalt, laufzeit, rolle); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
+ *   spieler_bieten    Kaeufer: Gehalt, Laufzeit, Kaderrolle und Zahlungsplan bieten (angebotId, gehalt, laufzeit, rolle, form); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
  *   (S8) `spieler_bieten` nimmt `klausel` (true = seine Forderung gewaehren: Ausstiegsklausel bzw. Einsatzpraemie); die Forderung steht in `gespraech.forderung`.
  *   spieler_gegen_annehmen / spieler_standard   seine Gegenforderung annehmen bzw. ohne Gespraech seine Standard-Konditionen nehmen
  *   vorvertrag_lesen  (nur lesen) VORVERTRAG (22.12.): Wunsch eines Spielers mit auslaufendem Vertrag (playerId)
@@ -60,7 +60,12 @@ type Body = {
   /** VERHANDLUNG-SPIELER: Gehalt je Saison, Laufzeit in Saisons und Kaderrolle des Gebots an den Spieler. */
   gehalt?: number;
   laufzeit?: number;
+  /** Vorvertrag: freiwilliges Extra-Handgeld in C (nur mit Stempel `handgeldAufschlag`). */
+  handgeldAufschlag?: number;
   rolle?: string;
+  /** Zahlungsplan im Spielergespraech (balanced, front_loaded, back_loaded). */
+  form?: string;
+  klauselVielfaches?: number;
   /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
   klausel?: boolean;
   angebotId?: string;
@@ -155,7 +160,7 @@ export async function POST(request: Request) {
     if (aktion === "vorvertrag_bieten" || aktion === "vorvertrag_zurueck") {
       let naechster: typeof gameState;
       if (aktion === "vorvertrag_bieten") {
-        const angelegt = legeVorvertragAn(gameState, { saveId, zielTeamId: teamId, playerId: body.playerId?.trim() ?? "", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit) });
+        const angelegt = legeVorvertragAn(gameState, { saveId, zielTeamId: teamId, playerId: body.playerId?.trim() ?? "", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), handgeldAufschlag: Number(body.handgeldAufschlag) || 0 });
         if (!angelegt.ok) return NextResponse.json({ success: false, error: angelegt.grund, erwartet: angelegt.erwartet ?? null }, { status: 409 });
         naechster = angelegt.gameState;
       } else {
@@ -170,7 +175,7 @@ export async function POST(request: Request) {
     if (aktion === "spieler_bieten" || aktion === "spieler_gegen_annehmen" || aktion === "spieler_standard") {
       const spielerAktion: SpielerAktion =
         aktion === "spieler_bieten"
-          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, klausel: body.klausel === true }
+          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, form: body.form as never, klausel: body.klausel === true, klauselVielfaches: body.klauselVielfaches as never }
           : aktion === "spieler_gegen_annehmen"
             ? { art: "gegen_annehmen" }
             : { art: "standard" };

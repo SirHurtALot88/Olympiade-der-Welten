@@ -26,6 +26,7 @@ import {
   pickHomeTopPlayerStarFields,
   type HomeV2RosterTableRow,
 } from "@/lib/foundation/tabs/home-v2-ui-helpers";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 type TeamObjective = {
   teamId: string;
@@ -272,6 +273,7 @@ export function useHomeV2OverviewDerivations(input: UseHomeV2OverviewDerivations
         men: row.player.coreStats.men,
         soc: row.player.coreStats.soc,
         contractLength: row.entry.contractLength ?? null,
+        vertragBisSaison: vertragsEndSaisonFuerSpieler(gameState, row.player.id, row.entry.teamId),
         className: row.player.className ?? null,
         race: row.player.race ?? null,
         marketValue: row.marketValue,

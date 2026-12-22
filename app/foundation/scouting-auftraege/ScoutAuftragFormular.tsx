@@ -202,7 +202,7 @@ export default function ScoutAuftragFormular({ gameState, teamId, modell, entwur
           <div className="sau-schritt">
             <i>3</i>
             <div>
-              <h4>Filter <small>Marktwert und Gehalt sind immer genau bekannt</small></h4>
+              <h4>Filter <small>Gehalt ist genau bekannt, beim Marktwert zählt die Zahl, die du siehst (bei einer Spanne der untere Wert)</small></h4>
               <div className="sau-unter">
                 {mw(entwurf.marktwertVon, "marktwertVon", "Marktwert von")}
                 {mw(entwurf.marktwertBis, "marktwertBis", "bis")}

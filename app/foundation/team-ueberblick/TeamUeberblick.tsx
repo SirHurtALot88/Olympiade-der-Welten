@@ -39,6 +39,7 @@ import { f1, OvrPaar, Portrait } from "./tue-bausteine";
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import "./team-ueberblick.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> = [
   { id: "pow", kuerzel: "POW", name: "Power" },
@@ -248,7 +249,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
               <span className="tue-th r" title="Gehalt je Saison: fremde Spieler als 4er-Stufe, solange sie nicht gescoutet sind">
                 Gehalt
               </span>
-              {th("vt", "Vertrag", "Restlaufzeit in Saisons (kurz zuerst)", true)}
+              {th("vt", "Vertrag", "Letzte Vertragssaison (früh zuerst)", true)}
             </div>
             {sortiert.map((z) => (
               <button
@@ -288,8 +289,11 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                 </span>
                 <span className="tue-zahl">{f1(z.marktwert)}</span>
                 <span className="tue-zahl">{z.gehaltText ?? "—"}</span>
-                <span className={`tue-vt${z.laeuftAus ? " aus" : ""}`} title={z.restSaisons != null ? `Vertrag läuft noch ${z.restSaisons} Saison${z.restSaisons === 1 ? "" : "s"}` : undefined}>
-                  {z.laeuftAus ? "läuft aus" : z.vertragBisSaison != null ? `bis S${z.vertragBisSaison}` : "—"}
+                <span className={`tue-vt${z.laeuftAus ? " aus" : ""}`}>
+                  <span className="tue-vtt">
+                    <VertragsEnde saison={z.vertragBisSaison} />
+                    {z.laeuftAus ? <small>läuft aus</small> : null}
+                  </span>
                   <VertragsStriche rest={z.restSaisons} />
                 </span>
               </button>

@@ -6,6 +6,7 @@
  * Nur Anzeige, nichts im Spielstand ändert sich. Mehrspieler: alles für das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  * Die Sicherheit kommt aus derselben Stelle wie überall (`getPlayerScoutCertainty`, mit Verblassen), die Stufe aus `getEffectiveScoutingLevel`.
  */
+import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import type { GameState, PlayerScoutIntelRecord } from "@/lib/data/olyDataTypes";
 import { auftragTitel } from "@/lib/scouting/scout-auftraege-ansicht";
 import { scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
@@ -23,7 +24,9 @@ export type GescouteterSpieler = {
   /** Sicherheit in Prozent (0 bis 100), wie überall im Scouting. */
   certainty: number;
   effectiveScoutingLevel: number;
+  /** Sortierwert: was das Team sieht (bei einer Spanne der untere Rand). */
   marketValue: number | null;
+  marketValueText: string;
   /** Team, in dem der Spieler jetzt spielt; `null` = ohne Team (frei). */
   teamName: string | null;
   art: GescouteterArt;
@@ -79,7 +82,8 @@ export function baueGescoutetUebersicht(gameState: GameState, teamId: string, au
       race: player.race ?? "",
       certainty,
       effectiveScoutingLevel: getEffectiveScoutingLevel(gameState, teamId, playerId),
-      marketValue: player.marketValue ?? null,
+      marketValue: marktwertSichtVon(gameState, teamId, player).von,
+      marketValueText: marktwertSichtText(marktwertSichtVon(gameState, teamId, player)),
       teamName: teamNameDesSpielers(gameState, playerId),
       art,
       quelle,

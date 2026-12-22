@@ -33,6 +33,11 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { de } from "../transfermarkt-modern/tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 export type VertragsZeile = {
   id: string;
@@ -45,6 +50,8 @@ export type VertragsZeile = {
   alter: number | null;
   portrait: { src: string | null; initials: string };
   rest: number;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   /** Jahresgehalt (C je Saison), nur beim eigenen Team sichtbar. */
   gehalt: number | null;
   /** Gehalt fuer die Summe (auch fremd, nur fuer die 10er-Stufe der Summe). */
@@ -64,16 +71,16 @@ export type VertragsZeile = {
 };
 
 
-function Laufzeit({ rest }: { rest: number }) {
+function Laufzeit({ rest, bis }: { rest: number; bis: number | null }) {
   const n = Math.max(1, Math.min(5, rest));
   return (
-    <span className={`tsv-lz${rest <= 1 ? " ist-aus" : ""}`} title={`Restlaufzeit ${rest} ${rest === 1 ? "Saison" : "Saisons"}`}>
+    <span className={`tsv-lz${rest <= 1 ? " ist-aus" : ""}`} title={bis != null ? `Letzte Vertragssaison: S${bis}` : undefined}>
       <span className="tsv-lzb" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <i key={i} className={i < n ? "an" : undefined} />
         ))}
       </span>
-      <span className="bc-t">{rest} {rest === 1 ? "Saison" : "Saisons"}</span>
+      <VertragsEnde saison={bis} className="bc-t" />
       {rest <= 1 ? <em>läuft aus</em> : null}
     </span>
   );
@@ -132,6 +139,8 @@ export default function TeamVertraege({
     () => auslaufStand(zeilen.map((z) => ({ restSaisons: z.rest, gehalt: z.gehaltRoh, plan: z.plan }))),
     [zeilen],
   );
+  // Erste Saison, ab der der Countdown zählt (nach der Saisonende-Alterung die kommende): Beschriftung der Auslauf-Spalten.
+  const auslaufBasis = hasSeasonEndContractTickApplied(gameState) ? ersteGedeckteSaisonNummer(gameState) : getCurrentSeasonNumber(gameState);
   const spalten = {
     name: { wert: (z: VertragsZeile) => z.name, standard: "auf" as const },
     alter: { wert: (z: VertragsZeile) => z.alter, standard: "ab" as const },
@@ -166,7 +175,7 @@ export default function TeamVertraege({
   }, [gameState.rosters, team.teamId]);
   const grob = useMemo(() => (eigenesTeam ? null : vertrauenGrob(berechneVorstandBudgetStand(gameState, team.teamId).vertrauen)), [eigenesTeam, gameState, team.teamId]);
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): nur das eigene Team, gleiche Rechenstelle wie Chronik, Finanzen und Kader.
-  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId)) : null), [eigenesTeam, gameState, team.teamId]);
+  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId), gameState) : null), [eigenesTeam, gameState, team.teamId]);
   const maxGebunden = Math.max(1, ...stand.gebunden);
 
   return (
@@ -188,7 +197,7 @@ export default function TeamVertraege({
               <tr>
                 {th("name", "Spieler", "Name", true)}
                 {mitAlter ? th("alter", "Alter", "Alter in Jahren (alte zuerst)", false, "tsv-alter") : null}
-                {th("lz", "Laufzeit", "Restlaufzeit in Saisons (kurz zuerst)")}
+                {th("lz", "Vertrag", "Letzte Vertragssaison (früh zuerst)")}
                 {eigenesTeam ? th("geh", "Gehalt / Saison", "Gehalt je Saison, klein je Spieltag") : <th title="Gehalt je Saison: gescoutete Spieler exakt, sonst in Stufen zu 4 C">Gehalt / Saison</th>}
                 {eigenesTeam ? <th title="Anteil des Spielergehalts an der Gehaltssumme des Kaders">Anteil</th> : null}
                 <th title="Vertragsform: wie das Gehalt über die Jahre verteilt ist">Vertragsform</th>
@@ -248,7 +257,7 @@ export default function TeamVertraege({
                     </td>
                     {mitAlter ? <td className="bc-t tsv-alter" data-testid="team-vertrag-alter">{z.alter ?? "—"}</td> : null}
                     <td>
-                      <Laufzeit rest={z.rest} />
+                      <Laufzeit rest={z.rest} bis={z.vertragBis} />
                     </td>
                     <td className="bc-t">
                       {eigenesTeam || z.stufe >= 2 ? (
@@ -324,9 +333,9 @@ export default function TeamVertraege({
       <aside className="tsv-seite">
         <BcPanel titel="Wer läuft wann aus" aktionen={<span className="tsm-u" title="Ohne Verlängerung gehen die Spieler nach Vertragsende ablösefrei (das zählt als Verkauf). Der Pflichtkader ist nie gesperrt.">Auslauf</span>}>
           <div className="tsv-auslauf" data-testid="team-auslauf">
-            {(["Nach Saison 1", "Nach Saison 2", "Nach Saison 3", "Später"] as const).map((text, i) => (
+            {[0, 1, 2, 3].map((i) => i === 3 || auslaufBasis == null ? (i === 3 ? "Später" : `${i + 1}. Jahr`) : bisEinschlText(auslaufBasis + i)).map((text, i) => (
               <div key={text} className={`tsv-ak${i === 0 && stand.nach[0] > 0 ? " w" : ""}`}>
-                <small>{text}</small>
+                <small className="tsv-ak-wann">{text}</small>
                 <strong className="bc-t">{stand.nach[i]}</strong>
                 <span className="bc-t">Verträge</span>
               </div>
@@ -339,7 +348,7 @@ export default function TeamVertraege({
                 <div key={i} className="tsv-saeule">
                   <span className="bc-t">{de(g, 0)}</span>
                   <i style={{ height: `${Math.max(2, (g / maxGebunden) * 100)}%` }} />
-                  <small>Saison {i + 1}</small>
+                  <small>{auslaufBasis != null ? `S${auslaufBasis + i}` : `${i + 1}. Jahr`}</small>
                 </div>
               ))}
             </div>

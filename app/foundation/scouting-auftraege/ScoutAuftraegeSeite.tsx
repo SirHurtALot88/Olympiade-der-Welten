@@ -433,7 +433,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger; ein kleiner Rest bleibt immer)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
       <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? (z.vergleich.top6Plus > 0 ? `Der Schnitt deiner besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]} stiege um +${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : `Er käme nicht unter deine besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}, der Schnitt bleibt gleich`) : "Dieser Auftrag hat keine Achse, daher kein Vergleich"}>{z.vergleich ? (z.vergleich.top6Plus > 0 ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "±0") : "—"}</span>
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
-      <span className="bc-t">{geld(z.marktwert)}</span>
+      <span className="bc-t">{z.marktwertText}</span>
       <span className="bc-t">{geld(z.gehalt)}</span>
       <span className="bc-t sau-note" title={z.ziele.length === 0 ? NOTE_HOVER_OFFEN : z.note === 0 ? NOTE_HOVER_KURZ : NOTE_HOVER_WERT}>{z.ziele.length === 0 || z.note === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
       <span className="sau-st">{z.aufWunschliste ? "★" : ""}</span>
@@ -542,7 +542,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               })}
             </div>
             <div className="scm-kas3">
-              <div className="ka"><small>Marktwert</small><strong className="bc-t">{geld(aktuellerFund.marktwert)}</strong></div>
+              <div className="ka"><small>Marktwert</small><strong className="bc-t">{aktuellerFund.marktwertText}</strong></div>
               <div className="ka"><small>Gehalt je Saison</small><strong className="bc-t">{geld(aktuellerFund.gehalt)}</strong></div>
               <div className="ka"><small>Wissen</small><strong className="bc-t">{aktuellerFund.wissenProzent} %</strong></div>
             </div>

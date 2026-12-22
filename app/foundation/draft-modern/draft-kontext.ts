@@ -15,6 +15,8 @@ export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht
 export type DraftKontext = {
   /** Spielstand-Id: Schlüssel für die gemerkten Filter des Draft-Bretts. */
   saveId: string;
+  /** Laufzeit und Ende des Draft-Vertrags, z. B. „1 Saison, bis einschl. S1“. */
+  draftVertrag: string;
   ansicht: LigaDraftAnsicht;
   hintergrund: boolean;
   /** Freie Spieler des Bretts (Feed minus gebuchte Picks), mit Scouting-Sicht. */

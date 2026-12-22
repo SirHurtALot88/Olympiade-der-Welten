@@ -1,11 +1,14 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { uebergangsFensterZielSaison, uebergangsKreditVon } from "@/lib/finance/saison-kredit-fenster";
 import { estimateUpgradeBuyFloorMw, isCashHoardingTeam, isStrategicHoardTeam } from "@/lib/ai/ai-budget-deploy-service";
 import {
   resolveTeamLiquidityBufferTarget,
   resolveTeamSpendableCashForPlanning,
 } from "@/lib/ai/planner-cash-buffer-policy";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { computeEarlyPayoff, computeLoanTerms, estimateTeamAnnualRevenue, getTeamAnnualLoanInstallment, kreditKonditionen, originateLoan } from "@/lib/finance/loan-service";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
@@ -409,6 +412,18 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
  * kein Kredit; keine Kreditkapazität → kein Kredit. Deterministisch, kein Zufall.
  */
 export function resolveAiLoanDecision(gameState: GameState, teamId: string): AiLoanDecision {
+  // SAISON_KREDIT (22.12., Chris: „max 1 während der saison und einer zum übergangsfenster“): während der Saison gibt es nur den Saison-Kredit
+  // (`sichereKiZahlungsfaehigkeit`), im Übergangsfenster zusätzlich EINEN Kredit für Käufe bzw. die Fehlkalkulation vom Saisonende.
+  // Nur KI-Klubs: die Kreditwege eines menschlichen Teams (auch delegiert) bleiben wie vorher.
+  if (saisonKreditAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai") {
+    const zielSaison = uebergangsFensterZielSaison(gameState);
+    if (zielSaison == null) return noLoan("saison_kredit_ist_der_einzige");
+    if (uebergangsKreditVon(gameState, teamId, zielSaison)) return noLoan("uebergangskredit_genutzt");
+  }
+  return entscheideKiKredit(gameState, teamId);
+}
+
+function entscheideKiKredit(gameState: GameState, teamId: string): AiLoanDecision {
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
   if (!team) return noLoan("team_not_found");
 

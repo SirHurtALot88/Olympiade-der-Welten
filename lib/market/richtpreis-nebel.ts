@@ -1,12 +1,15 @@
 /**
  * RICHTPREIS IM MARKTWERT-NEBEL (22.12., haengt am Stempel `marktwertNebel`): der Wunsch des Verkaeufers darf den Marktwert eines fremden,
  * nicht ausgescouteten Spielers nicht verraten. Gerechnet wie bei der Forderung in der Marktliste (`forderungAnzeige`): Marktwert-Spanne dieses
- * Teams mal Verhaeltnis Richtpreis zu Marktwert. Der genaue Preis steht erst in der Gegenforderung, also nach einem echten Gebot.
+ * Teams mal Verhaeltnis Richtpreis zu Marktwert. Die Spanne wird mit jeder Wissensstufe enger
+ * (±45/30/18/11/7/4 %); voll gescoutet (100 % oder hoechste Stufe) steht die genaue Zahl da (Chris 22.12.). Sonst nennt sie erst die Gegenforderung.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verhandlungsWunsch, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
+import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
 
 const runde = (wert: number) => Math.round(wert * 10) / 10;
 
@@ -16,6 +19,7 @@ export function verschleiereWunsch(gameState: GameState, kaeuferTeamId: string, 
   if (!spieler) return wunsch;
   const anzeige = marktwertAnzeigeFuerTeam(gameState, kaeuferTeamId, spieler);
   if (!anzeige || anzeige.exakt) return wunsch;
+  if (scoutFundWissensStufe(gameState, kaeuferTeamId, playerId) >= 5 || getEffectiveRevealConfidence(gameState, kaeuferTeamId, playerId) >= 100) return wunsch;
   const marktwert = marktwertFuer(gameState, spieler);
   if (!(marktwert > 0)) return wunsch;
   const faktor = wunsch.richtpreis / marktwert;

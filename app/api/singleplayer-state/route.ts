@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
 
 import { projectFoundationStateFromPrisma } from "@/lib/db/read/foundation-read-projection";
@@ -349,8 +350,10 @@ function loadSqliteResponse(
       ...save,
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
-      gameState: nebelKasseFuerBrowser(
-        spielstandFuerBrowser(gameState, ownerId),
+      // Marktwert: nur die Anzeige dieses Betrachters, nie das verdeckte Buch (lib/marktwert/marktwert-sicht.ts).
+      gameState: marktwertFuerBrowser(
+        gameState,
+        nebelKasseFuerBrowser(spielstandFuerBrowser(gameState, ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
         ownerId,
         ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
       ),

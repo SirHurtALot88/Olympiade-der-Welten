@@ -11,9 +11,11 @@
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
+import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -35,8 +37,10 @@ export type VormerkVerkauf = {
   playerId: string;
   name: string;
   marktwertDamals: number | null;
-  /** Erwarteter Erloes heute (netto, wie der Verkaufsdialog), `null` ohne Wert oder beim Vermittler. */
+  /** Erwarteter Erloes heute (netto, wie der Verkaufsdialog), `null` ohne Wert oder beim Vermittler. Bei einer Aufloesung negativ (Abfindung). */
   erloesSchaetzung: number | null;
+  /** Abgabe ohne Kaeufer (`marktAbgabeFuer`): kein Verkauf, der Vertrag wird aufgeloest und die Abfindung faellig. `null` sonst. */
+  aufloesung: { abfindung: number } | null;
   /** Aktuelles Jahresgehalt, das mit dem Abgang wegfaellt. */
   gehalt: number;
   fenster: VormerkFenster;
@@ -125,7 +129,10 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.id === v.activePlayerId);
     const spieler = nameVon(v.playerId);
     let erloes: number | null = null;
-    if (!v.vermittler && eintrag && spieler) {
+    const aufloesung = !v.vermittler && eintrag ? marktAbgabeFuer(gameState, eintrag) : null;
+    if (aufloesung) {
+      erloes = -aufloesung.abfindung;
+    } else if (!v.vermittler && eintrag && spieler) {
       try {
         erloes = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag)?.expectedSellValue ?? null;
       } catch {
@@ -139,6 +146,7 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
       name: spieler?.name ?? "Spieler",
       marktwertDamals: v.marktwertDamals ?? null,
       erloesSchaetzung: erloes != null ? r2(erloes) : null,
+      aufloesung,
       gehalt: r2(eintrag?.salary ?? 0),
       fenster: verkaufFenster,
       fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
@@ -172,13 +180,13 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
 /** Spieler-Marker fuer Kader-Listen: „geht“ (Verkauf vorgemerkt), „verlängert“ (Verlängerung vorgemerkt) je Kader-Eintrag. */
 export type VormerkMarker = { art: "geht" | "verlaengert"; text: string; titel: string };
 
-export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige): Map<string, VormerkMarker> {
+export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: GameState): Map<string, VormerkMarker> {
   const karte = new Map<string, VormerkMarker>();
   for (const l of anzeige.verlaengerungen) {
     karte.set(l.activePlayerId, {
       art: "verlaengert",
       text: "bleibt",
-      titel: `Verlängerung vorgemerkt: ${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}, läuft mit den Verträgen zum Saisonende.`,
+      titel: `Verlängerung vorgemerkt: ${laufzeitAuswahlText(gameState, l.laufzeit, naechsteSaisonNummer(gameState))}; läuft mit den Verträgen zum Saisonende.`,
     });
   }
   for (const v of anzeige.verkaeufe) {
@@ -187,7 +195,9 @@ export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige): Map<string, V
       text: "geht",
       titel: v.vermittler
         ? `Vermittler beauftragt: geht ${v.fensterText}, wenn sich ein Team findet (kein garantierter Verkauf).`
-        : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
+        : v.aufloesung
+          ? `Auflösung vorgemerkt: geht ${v.fensterText} ohne Erlös, Abfindung etwa ${v.aufloesung.abfindung.toFixed(1).replace(".", ",")} C. Bis dahin spielt er weiter.`
+          : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
     });
   }
   return karte;

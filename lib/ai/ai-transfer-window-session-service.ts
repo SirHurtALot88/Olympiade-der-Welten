@@ -542,8 +542,8 @@ async function runTeamCycle(input: {
     const candidates: Player[] = [];
     for (const item of freeAgentItems) {
       if (input.excludeBuyPlayerIds.has(item.playerId) || rosterPlayerIds.has(item.playerId)) continue;
-      // Globale Verkaufs-Sperre (Chris 22.11.): verkaufte Spieler (auch Vertragsende) sind fuer ALLE Teams bis zum naechsten Fenster nicht kaufbar.
-      if (isPlayerTransferBuyBlocked({ gameState, playerId: item.playerId })) continue;
+      // Verkaufs-Sperre (Chris 22.11.): verkaufte Spieler sind fuer alle Teams gesperrt, selbst aufgeloeste nur fuer den alten Klub.
+      if (isPlayerTransferBuyBlocked({ gameState, playerId: item.playerId, teamId: input.teamId })) continue;
       const player = playersById.get(item.playerId);
       if (player) candidates.push(player);
     }

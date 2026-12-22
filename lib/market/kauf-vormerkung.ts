@@ -100,7 +100,7 @@ export function merkeKaufVor(
   if (istKaufVorgemerkt(gameState, input.teamId, input.playerId)) return { ok: false, grund: "schon_vorgemerkt" };
   const immer = transferImmerAktiv(gameState);
   // Gesperrte nach Abgang (Chris 22.11., global): bis zum Fenster der naechsten Saison ginge der Kauf in jedem Fall schief, also ehrlich vorab.
-  if (immer && Array.isArray(gameState.transferHistory) && getSoldPlayerSeasonBan({ gameState, playerId: input.playerId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
+  if (immer && Array.isArray(gameState.transferHistory) && getSoldPlayerSeasonBan({ gameState, playerId: input.playerId, teamId: input.teamId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
   const preis = immer && input.preisSchaetzung != null && Number.isFinite(input.preisSchaetzung) ? Math.max(0, input.preisSchaetzung) : null;
   if (immer && preis != null && input.kasse != null && preis > input.kasse - kaufReserviert(gameState, input.teamId) + 1e-9) {
     return { ok: false, grund: "budget_reicht_nicht" };
