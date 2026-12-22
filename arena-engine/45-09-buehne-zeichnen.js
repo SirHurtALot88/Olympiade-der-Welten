@@ -22,6 +22,9 @@
     // Disziplinen (Auftritte, Speed-Schach/I-Spy-Duelle) behalten das Reihenbild.
     if(art.heben){ zeichneHeben(art); return; }
     if(art.schach){ zeichneSchach(art); return; }
+    // <hash-aus> Breaking auf der Iso-Buehne (46-11), nur Anzeige
+    if(art.cypher&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv()){ breakingIsoZeichnen(); return; }
+    // </hash-aus>
     if(art.cypher){ if(ttBauteAktiv&&gauntletReihen)zeichneBreakingTagTeam(art); else zeichneBreaking(art); return; }
     // TENNIS (Feinschliff 14.09.): eigener Zweig, exklusiv auf `art.tennis` gegated (s.
     // BUEHNE_ART.tennis) — dasselbe Muster wie die drei Zweige direkt oberhalb. Schlaeger an
