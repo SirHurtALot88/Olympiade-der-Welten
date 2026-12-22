@@ -1,14 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/ereignisse/buch";
+import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
+import { halbserieVon } from "@/lib/ereignisse/takt";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istAusfallPflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
@@ -70,6 +74,8 @@ type PostfachModernProps = {
   /** Trainingsintensität setzen: derselbe Weg wie auf der Entwicklungsseite. */
   onTrainingModus: (playerId: string, modus: PlayerTrainingMode) => void;
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"]) => void;
+  /** Ereignis-Brief beantworten (22.12.); der Schreibweg läuft über `/api/ereignisse/antwort`. */
+  onEreignisAntwort?: (eintragId: string, optionId: string) => void;
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => void;
   /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
@@ -125,6 +131,13 @@ const SYM: Record<string, ReactNode> = {
       <path d="M8 11V8a4 4 0 018 0v3" />
     </>
   ),
+  megafon: <path d="M4 10v4h3l7 4V6l-7 4zM17 9a4 4 0 010 6M7 14l1 6h3" />,
+  welt: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+    </>
+  ),
   uhr: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -150,6 +163,8 @@ const ABSENDER_SYMBOL: Record<PostfachAbsenderId, string> = {
   vertrag: "vertrag",
   spieltag: "spieltag",
   gebaeude: "gebaeude",
+  fanblock: "megafon",
+  liga_zeitung: "welt",
 };
 
 const KATEGORIE_WORT: Record<string, string> = {
@@ -301,7 +316,17 @@ function wunschDaten(item: GameInboxItem): { wunsch: PlayerTrainingMode; aktuell
   return istTrainingsModus(wunsch) && istTrainingsModus(aktuell) ? { wunsch, aktuell } : null;
 }
 
+function istPflichtBrief(eintrag: PostfachEintrag): boolean {
+  return eintrag.item.source === EREIGNIS_QUELLE && eintrag.item.status === "open" && eintrag.item.severity === "critical";
+}
+
+function portraitVon(spieler: Player | null): string | null {
+  return spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
+}
+
 function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
+  // Ereignis-Briefe haben ihre Antworten im Brief selbst (EreignisBrief).
+  if (eintrag.item.source === EREIGNIS_QUELLE) return [];
   const { item } = eintrag;
   if (item.status !== "open") return [];
   const aktionen: Aktion[] = [];
@@ -549,6 +574,7 @@ export default function PostfachModern({
   onGelesen,
   onTrainingModus,
   onStatus,
+  onEreignisAntwort,
   onKreditAntwort,
   onAuslandsAntwort,
   onAngebotAntwort,
@@ -599,6 +625,28 @@ export default function PostfachModern({
 
   const gewaehlterEintrag = modell.alle.find((eintrag) => eintrag.item.itemId === gewaehlt) ?? modell.alle[0] ?? null;
   const gewaehlteId = gewaehlterEintrag?.item.itemId ?? null;
+
+  // Ereignis-Briefe: offene Pflicht-Briefe stehen rot ganz oben; der gewaehlte Brief kommt direkt aus dem Ereignisbuch.
+  const pflichtOffen = teamItems.filter((item) => item.source === EREIGNIS_QUELLE && item.status === "open" && item.severity === "critical");
+  const pflichtEintraege = modell.haelt.filter(istPflichtBrief);
+  const ereignisEintrag =
+    gewaehlterEintrag?.item.source === EREIGNIS_QUELLE
+      ? ereignisEintraege(gameState).find((e) => e.id === gewaehlterEintrag.item.targetParams.eintragId) ?? null
+      : null;
+  const halbserie = useMemo(() => {
+    if (!gameState.seasonState.ereignisBuch) return null;
+    const laenge = gameState.season.matchdayIds?.length || 20;
+    const haelfte = halbserieVon(aktuellerSpieltag(gameState), laenge);
+    const saison = aktuelleSaisonId(gameState);
+    const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === aktivesTeamId && e.seasonId === saison && halbserieVon(e.spieltag, laenge) === haelfte);
+    return (
+      [
+        ["spieler", "Spieler"],
+        ["team", "Team"],
+        ["liga", "Liga"],
+      ] as const
+    ).map(([platz, label]) => ({ label, zahl: eigene.filter((e) => e.platz === platz).length }));
+  }, [gameState, aktivesTeamId]);
 
   // Öffnen heißt lesen: die angezeigte Meldung wird (einmal) als gelesen gebucht.
   useEffect(() => {
@@ -760,6 +808,7 @@ export default function PostfachModern({
       <FoundationBandSlot>
         <div className="bc ibx-band" data-testid="postfach-band">
           <BandZahl titel="Ungelesen" wert={zaehler.ungelesen} testid="postfach-zahl-ungelesen" />
+          {pflichtOffen.length > 0 ? <BandZahl titel="Pflicht" wert={pflichtOffen.length} ton="warn" testid="postfach-zahl-pflicht" /> : null}
           <BandZahl titel="Handeln" wert={zaehler.handeln} ton="acht" />
           <BandZahl titel="Hält auf" wert={zaehler.haelt} ton={zaehler.haelt > 0 ? "warn" : undefined} testid="postfach-zahl-haelt" />
           <BandZahl titel="Info" wert={zaehler.info} />
@@ -780,6 +829,23 @@ export default function PostfachModern({
             {zaehler.ungelesen > 0 ? <u>{zaehler.ungelesen}</u> : null}
             <b className="ibx-t">{zaehler.posteingang}</b>
           </button>
+          {pflichtOffen.length > 0 ? (
+            <button
+              type="button"
+              className="ibx-fl ibx-ev-ordner"
+              onClick={() => {
+                setOrdner("post");
+                setAbsender("alle");
+                setNurUngelesen(false);
+                setGewaehlt(pflichtOffen[0]!.itemId);
+              }}
+              data-testid="postfach-ordner-pflicht"
+            >
+              <Sym name="warn" />
+              Pflicht
+              <b className="ibx-t">{pflichtOffen.length}</b>
+            </button>
+          ) : null}
           <button
             type="button"
             className={`ibx-fl${ordner === "erledigt" ? " ibx-an" : ""}${zaehler.erledigt === 0 ? " ibx-null" : ""}`}
@@ -857,6 +923,23 @@ export default function PostfachModern({
             ))}
           </div>
 
+          {halbserie ? (
+            <>
+              <div className="ibx-ab">
+                <b>Briefe dieser Halbserie</b>
+              </div>
+              <div className="ibx-ev-halb" data-testid="postfach-ereignis-takt">
+                {halbserie.map((z) => (
+                  <Fragment key={z.label}>
+                    <span>{z.label}</span>
+                    <b className="ibx-t">{z.zahl} von 1</b>
+                  </Fragment>
+                ))}
+                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele.</small>
+              </div>
+            </>
+          ) : null}
+
           {checkliste.length > 0 ? (
             <>
               <div className="ibx-ab">
@@ -912,10 +995,16 @@ export default function PostfachModern({
           <span className={`ibx-zz${modell.haelt.length + modell.vorher.length > 0 && ordner === "post" ? " ibx-w" : ""}`}>{modell.haelt.length + modell.vorher.length}</span>
         </header>
         <div className="ibx-pb ibx-sc">
-          {modell.haelt.length > 0 ? (
+          {pflichtEintraege.length > 0 ? (
+            <div data-testid="postfach-pflicht-abschnitt" style={{ display: "contents" }}>
+              <Abschnitt titel="Pflicht – erst abhandeln, dann geht es weiter" zahl={pflichtEintraege.length} />
+              {pflichtEintraege.map((eintrag) => zeile(eintrag))}
+            </div>
+          ) : null}
+          {modell.haelt.length > pflichtEintraege.length ? (
             <>
-              <Abschnitt titel="Hält den Spieltag auf" zahl={modell.haelt.length} />
-              {modell.haelt.map((eintrag) => zeile(eintrag))}
+              <Abschnitt titel="Hält den Spieltag auf" zahl={modell.haelt.length - pflichtEintraege.length} />
+              {modell.haelt.filter((eintrag) => !istPflichtBrief(eintrag)).map((eintrag) => zeile(eintrag))}
             </>
           ) : null}
           {modell.vorher.length > 0 ? (
@@ -975,7 +1064,37 @@ export default function PostfachModern({
 
       {/* ---------------- Brief */}
       <section className="ibx-pan" aria-label="Brief" data-testid="postfach-brief" {...tastenBereich()}>
-        {gewaehlterEintrag ? (
+        {gewaehlterEintrag && ereignisEintrag ? (
+          <EreignisBrief
+            eintrag={ereignisEintrag}
+            gameState={gameState}
+            spieler={spielerVon(gewaehlterEintrag.item)}
+            team={aktivesTeam}
+            portrait={portraitVon(spielerVon(gewaehlterEintrag.item))}
+            symbol={<Sym name={ABSENDER_SYMBOL[gewaehlterEintrag.absender]} />}
+            zeit={meldungsZeit(gewaehlterEintrag.item, gameState)}
+            schreibgeschuetzt={schreibgeschuetzt}
+            onAntwort={(eintragId, optionId) => {
+              setGewaehlt(gewaehlterEintrag.item.itemId);
+              onEreignisAntwort?.(eintragId, optionId);
+            }}
+            onOpenPlayer={onOpenPlayer}
+            onOpenTeam={onOpenTeam}
+            fuss={
+              <footer className="ibx-fuss2">
+                <span className="ibx-sp" />
+                <span className="ibx-tasten" title="Tasten im Postfach">
+                  <kbd>↑</kbd>
+                  <kbd>↓</kbd> Meldung
+                </span>
+                <button type="button" className="ibx-kn ibx-gold" onClick={naechste} data-testid="postfach-brief-naechste">
+                  Nächste
+                  <Sym name="rechts" />
+                </button>
+              </footer>
+            }
+          />
+        ) : gewaehlterEintrag ? (
           <Brief
             eintrag={gewaehlterEintrag}
             gameState={gameState}
@@ -1026,7 +1145,7 @@ export default function PostfachModern({
         key={item.itemId}
         role="button"
         tabIndex={0}
-        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${item.status !== "open" ? " ibx-fertig" : ""}`}
+        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${item.status !== "open" ? " ibx-fertig" : ""}${istPflichtBrief(eintrag) ? " ibx-ev-pflicht" : ""}`}
         onClick={() => waehle(eintrag)}
         onKeyDown={(event) => tastatur(event, eintrag)}
         aria-current={istGewaehlt ? "true" : undefined}
@@ -1051,11 +1170,18 @@ export default function PostfachModern({
         <span className="ibx-mt">
           <span className="ibx-ko">
             <span className="ibx-wer">{absenderLabel(eintrag.absender)}</span>
-            <span>· {KATEGORIE_WORT[item.category] ?? item.category}</span>
-            {eintrag.haelt ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
+            {item.source === EREIGNIS_QUELLE ? (
+              <>
+                <span className={`ibx-mk ibx-ev-${String(item.targetParams.ebene)}`}>{EREIGNIS_EBENE_WORT[item.targetParams.ebene as keyof typeof EREIGNIS_EBENE_WORT]}</span>
+                {istPflichtBrief(eintrag) ? <span className="ibx-mk ibx-halt">Pflicht · sperrt Weiter</span> : null}
+              </>
+            ) : (
+              <span>· {KATEGORIE_WORT[item.category] ?? item.category}</span>
+            )}
+            {eintrag.haelt && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
             {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit" data-testid="postfach-pflicht-gelesen">Pflicht-Meldung · gelesen</span> : null}
             {!eintrag.haelt && item.severity === "critical" ? <span className="ibx-mk ibx-krit">Kritisch</span> : null}
-            {!eintrag.haelt && item.severity === "warning" ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
+            {!eintrag.haelt && item.severity === "warning" && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu" data-testid="postfach-ki-marke">KI hat erledigt</span> : null}
             <span className="ibx-zt">{meldungsZeit(item, gameState)}</span>
           </span>

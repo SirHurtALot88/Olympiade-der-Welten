@@ -99,7 +99,7 @@ export const SEASON_GUV_POSTEN_KEYS = [
 ] as const;
 
 /** Posten, die nur unter einer Regel erscheinen (heute: "tvgeld", nur wenn das Ligageld gilt) und deshalb nicht in der Pflichtliste stehen; sie stehen VOR "sponsor". */
-export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld"] as const;
+export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld", "ereignisse"] as const;
 
 export type SeasonGuvPostenKey = (typeof SEASON_GUV_POSTEN_KEYS)[number] | (typeof SEASON_GUV_OPTIONALE_POSTEN)[number];
 
@@ -152,6 +152,8 @@ export type SeasonGuvParts = {
   sponsorEventCash?: number | null;
   /** Wie viele Ereignisse dahinterstehen — nur für die Hover-Zeile. */
   sponsorEventCount?: number | null;
+  /** EREIGNIS-BRIEFE (22.12.): Ausgaben aus Antworten dieser Saison (negativ); nur wenn es welche gab. */
+  ereignisCash?: number | null;
   /** Gebäude-Einnahme brutto (vor Unterhalt). */
   facilityIncome?: number | null;
   /**
@@ -233,6 +235,7 @@ const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
   tvgeld: "TV-Gelder",
   sponsor: "Sponsor",
   sponsorereignisse: "Sponsor-Ereignisse",
+  ereignisse: "Ereignis-Briefe",
   gebaeude_einnahme: "Gebäude-Einnahme",
   marketing: "Marketing",
   tickets: "Ticket-Einnahmen",
@@ -280,6 +283,9 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
           ? `${parts.sponsorEventCount} verrechnet`
           : "keine in dieser Saison",
     },
+    ...(num(parts.ereignisCash) !== 0
+      ? [{ key: "ereignisse" as const, label: POSTEN_LABEL.ereignisse, amount: round2(num(parts.ereignisCash)), counted: true, note: "Antworten auf Ereignis-Briefe" }]
+      : []),
     { key: "gebaeude_einnahme", label: POSTEN_LABEL.gebaeude_einnahme, amount: round2(num(parts.facilityIncome)), counted: true },
     {
       key: "marketing",
