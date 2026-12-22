@@ -299,7 +299,9 @@ const S19 = vorlage("S19", "kabine", (ctx) => {
       id: "kapitaen",
       label: "Den Kapitän entscheiden lassen",
       detail: `${kapitaen.name} würde ${fuerIhn ? p.name : anderer.name} recht geben.`,
-      folgen: fuerIhn ? [moral(p, 4, "hat den Kapitän auf der Seite"), moral(anderer, -3, "musste weichen")] : [moral(p, -3, "hat vor dem Kapitän verloren"), moral(anderer, 1, "behält den Platz")],
+      folgen: fuerIhn
+        ? [moral(p, 4, "hat den Kapitän auf der Seite"), moral(anderer, -1, "fügt sich dem Kapitän"), paar(kapitaen, anderer, -4)]
+        : [moral(p, -1, "fügt sich dem Kapitän"), moral(anderer, 1, "behält den Platz"), paar(kapitaen, p, -4)],
     });
   }
   optionen.push({ id: "ablehnen", label: "Ablehnen", detail: "Alles bleibt, wie es ist.", folgen: [moral(p, -3, "kommt nicht zur Ruhe")] });
@@ -347,7 +349,7 @@ const S20 = vorlage("S20", "kabine", (ctx) => {
     kacheln: kachelnZu(ctx, p),
     optionen: [
       ...(kapitaen
-        ? [{ id: "kapitaen", label: "Den Kapitän zur Seite stellen", detail: `${kapitaen.name} weicht ${p.name} nicht von der Seite.`, folgen: [moral(p, 3, "fühlt sich getragen"), ...(mitBeziehungen(gameState) ? [paar(p, kapitaen, 5)] : [])] }]
+        ? [{ id: "kapitaen", label: "Den Kapitän zur Seite stellen", detail: `${kapitaen.name} weicht ${p.name} nicht von der Seite.`, folgen: [moral(p, 3, "fühlt sich getragen"), moral(kapitaen, -1, "hat jetzt eine Aufgabe mehr"), ...(mitBeziehungen(gameState) ? [paar(p, kapitaen, 5)] : [])] }]
         : []),
       {
         id: "schonen",
@@ -394,7 +396,7 @@ const S21 = vorlage("S21", "kabine", (ctx) => {
         folgen: [moral(p, 6, "hat wieder ein Ziel"), { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 1, spieltage: 5, gehalten: 2, gebrochen: -8 }],
       },
       ...(freund
-        ? [{ id: "freund", label: "Jemanden zur Seite stellen", detail: `${freund.name} kümmert sich um ${p.name}.`, folgen: [moral(p, 3, "findet Anschluss"), ...(mitBeziehungen(gameState) ? [paar(p, freund, 5)] : [])] }]
+        ? [{ id: "freund", label: "Jemanden zur Seite stellen", detail: `${freund.name} kümmert sich um ${p.name}.`, folgen: [moral(p, 3, "findet Anschluss"), moral(freund, -1, "hat jetzt eine Aufgabe mehr"), ...(mitBeziehungen(gameState) ? [paar(p, freund, 5)] : [])] }]
         : []),
       { id: "abwarten", label: "Abwarten", detail: "Das gibt sich von allein.", folgen: [moral(p, -4, "fühlt sich fremd")] },
     ],
@@ -472,7 +474,7 @@ const S28 = vorlage("S28", "vorstand", (ctx) => {
     text: [`Aus dem Ausland ist zu hören, dass ${klub} ein Auge auf ${p.name} hat. Ein Angebot liegt nicht vor.`, `${p.name} hat davon auch schon gehört.`],
     kacheln: kachelnZu(ctx, p),
     optionen: [
-      { id: "reden", label: "Gespräch führen", detail: "Ihr sprecht offen darüber.", folgen: [moral(p, 2, "weiß jetzt Bescheid")] },
+      { id: "reden", label: "Gespräch führen", detail: "Ihr sprecht offen darüber. Das hält die Unruhe weg, mehr nicht.", folgen: [] },
       {
         id: "zusagen",
         label: "Zukunft zusagen",

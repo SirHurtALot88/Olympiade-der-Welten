@@ -307,6 +307,8 @@ describe("Spieler-Ereignisse: eigene Hebel", () => {
     const gs = waehle("S05", "binde", vorher);
     const marken = folgenMarkenVon(brief(gs).antwort!.wirkung).map((m) => `${m.ton}:${m.text}`);
     expect(marken).toContain("m:Name2 Moral −5 (bis Saisonende)");
+    expect(marken).toContain("m:Name2 Moral −6 (Bonus der Binde entfällt)");
+    expect(marken).toContain("p:Name1 Moral +6 (Bonus der Binde)");
     expect(marken).toContain("m:Kader Moral −3 (2 Spieltage)");
     // Der Brief bucht davon selbst nichts.
     expect(moral(gs, "p2")).toBe(moral(vorher, "p2"));
@@ -442,6 +444,24 @@ describe("Spieler-Ereignisse: Aufstellung mit Kaderplatz-Kennung", () => {
     stand.seasonState.lineupDrafts = [2, 4].map((t) => ({ teamId: TEAM, seasonId: "season-1", matchdayId: TAGE[t - 1], entries: [{ playerId: id, activePlayerId: `k-${id}`, disciplineSide: "d1" }] })) as never;
     expect(EREIGNIS_VORLAGEN.S26.baue(ctx(stand))).toBeNull();
     expect(standDrin(stand, TEAM, id, 2, "d1")).toBe(true);
+  });
+});
+
+describe("Spieler-Ereignisse: keine Antwort ohne Preis", () => {
+  const folgenVon = (nr: EreignisNr, optionId: string) => brief(zustellen(nr)).optionen!.find((o) => o.id === optionId)!.folgen;
+  const moralZeilen = (liste: EreignisFolge[]) => liste.flatMap((f) => (f.art === "moral" ? [[f.wer, f.punkte]] : []));
+
+  it("S19: beim Kapitaen trifft es den Verdraengten weniger, dafuer leidet der Draht zum Kapitaen", () => {
+    const kapitaen = folgenVon("S19", "kapitaen");
+    expect(kapitaen).not.toEqual(folgenVon("S19", "geben"));
+    expect(moralZeilen(kapitaen).some(([, punkte]) => punkte === -1)).toBe(true);
+    expect(kapitaen.flatMap((f) => (f.art === "beziehung" ? [f.paare[0]!.punkte] : []))).toEqual([-4]);
+  });
+
+  it("S20 und S21: wer zur Seite steht, gibt einen Punkt ab; S28: Reden bringt nichts ausser Ruhe", () => {
+    expect(moralZeilen(folgenVon("S20", "kapitaen"))).toContainEqual(["Name2", -1]);
+    expect(moralZeilen(folgenVon("S21", "freund")).some(([wer, punkte]) => wer !== "Name1" && punkte === -1)).toBe(true);
+    expect(folgenVon("S28", "reden")).toEqual([]);
   });
 });
 

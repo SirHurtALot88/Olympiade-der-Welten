@@ -159,6 +159,9 @@ const ABGELEHNT_BINDE: CharakterRegel = {
   stoert: { egomaniac: "fühlt sich übergangen", diva: "fühlt sich übergangen", ambitious: "wollte unbedingt die Binde", vindictive: "merkt sich das" },
 };
 
+/** So viel Moral bringt die Binde ihrem Traeger (dieselbe Zahl wie in der Moralrechnung). */
+const BINDEN_BONUS = 6;
+
 /** Genau der Preis, den die bestehende Kapitaensregel beim Wechsel mitten in der Saison bucht (player-morale-service). */
 function abgesetztPunkte(p: KaderSpieler): number {
   if (hatZug(p.player, ["egomaniac", "diva"])) return 15;
@@ -176,6 +179,11 @@ const S05 = vorlage("S05", "kabine", (ctx) => {
   const p = wichtigste(ctx, bewerber);
   if (!p) return null;
   const vize = binde.vizePlayerId && binde.vizePlayerId !== p.id ? kader(gameState, teamId).find((x) => x.id === binde.vizePlayerId) ?? null : null;
+  // Der Bonus der Binde (player-morale-service, „team_captain_role_boost“) wandert mit ihr.
+  const bonus: EreignisFolge[] = [
+    { art: "regel", wer: p.name, punkte: BINDEN_BONUS, dauer: "Bonus der Binde" },
+    { art: "regel", wer: alt.name, punkte: -BINDEN_BONUS, dauer: "Bonus der Binde entfällt" },
+  ];
   // Vor dem ersten gebuchten Spieltag ist der Wechsel frei; danach bucht die Kapitaensregel diesen Preis selbst.
   const preis: EreignisFolge[] = kapitaensWechselStatus(gameState, teamId).frei
     ? []
@@ -188,7 +196,7 @@ const S05 = vorlage("S05", "kabine", (ctx) => {
       id: "binde",
       label: "Die Binde geben",
       detail: `${p.name} wird Kapitän. Ein zweiter Wechsel ist diese Saison nicht möglich.`,
-      folgen: [{ art: "kapitaen", spielerId: p.id, wer: p.name, rolle: "kapitaen" }, moral(p, 8, "trägt die Binde"), paar(p, alt, -10), ...preis],
+      folgen: [{ art: "kapitaen", spielerId: p.id, wer: p.name, rolle: "kapitaen" }, moral(p, 8, "trägt die Binde"), paar(p, alt, -10), ...bonus, ...preis],
     },
   ];
   if (binde.vizePlayerId !== p.id) {
