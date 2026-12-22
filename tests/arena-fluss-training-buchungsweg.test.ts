@@ -13,6 +13,7 @@ import { loadLocalLegacyLineupContext } from "@/lib/lineups/legacy-lineup-local-
 import { APPLY_CONFIRM_TOKEN, LegacyMatchdayResultApplyService } from "@/lib/resolve/legacy-matchday-result-apply-service";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import { getMatchdayBookedTrainingIds } from "@/lib/training/organic-season-progression";
+import { profilStandVon } from "@/lib/morale/kapitaens-binde";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
@@ -239,6 +240,23 @@ describe("Arena-Fluss: Trainingszuwachs ueber den echten Buchungsweg", () => {
     }
     expect(mitZuwachs).toBeGreaterThan(0);
     expect(nachD2.players.some((p) => p.seasonTrainingAccumulator?.verlauf?.some((e) => e.o))).toBe(false);
+  }, 300_000);
+
+  it("Kapitaens-Schnappschuss steht nach dem Spieltag auf den trainierten Attributen (kein Nachziehen am naechsten Spieltag)", async () => {
+    const start = vorbereiteterStand((gameState) => ({
+      ...gameState,
+      seasonState: { ...gameState.seasonState, kapitaensProfil: { seasonId: gameState.season.id, regel: "profil" } as never },
+    }));
+    const persistence = createInMemoryPersistence(start);
+    const nachD1 = await bucheSeite(persistence, start, "d1");
+    const nachD2 = await bucheSeite(persistence, nachD1, "d2", true);
+    const datensaetze = nachD2.teamCaptains ?? [];
+    expect(datensaetze.length).toBeGreaterThan(0);
+    for (const record of datensaetze) {
+      expect(record.profilStand, record.teamId).toEqual(profilStandVon(nachD2, record.teamId, record));
+    }
+    // Der Test ist nur scharf, wenn das Training wirklich mindestens einen Schnappschuss verschoben hat.
+    expect(datensaetze.some((r) => JSON.stringify(profilStandVon(start, r.teamId, r)) !== JSON.stringify(r.profilStand))).toBe(true);
   }, 300_000);
 
   it("Spieltag ohne D2 im Spielplan: der D1-Commit schliesst ab, kein Zuwachs bleibt offen", async () => {
