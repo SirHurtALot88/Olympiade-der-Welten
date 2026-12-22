@@ -712,3 +712,14 @@ export function impactRatingGruppen<T extends { seite: 0 | 1; impact: number }>(
       .map(({ x }) => x),
   }));
 }
+
+/**
+ * Ergebnis eines Duells als Text („3:0“, „2,5:0,5“). Ohne eigenen Zahlenstand (Einzelpartie) zaehlt das Urteil des fertigen
+ * Duells („1:0“, „0:1“, „½:½“); `null`, solange es nichts zu zeigen gibt (dann steht ein Strich).
+ */
+export function duellStandText(d: Pick<HudMotorDuell, "status" | "stand" | "punkte">, trenner = ":"): string | null {
+  const z = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
+  if (d.stand) return `${z(d.stand[0])}${trenner}${z(d.stand[1])}`;
+  if (d.status !== "fertig" || d.punkte == null) return null;
+  return d.punkte > 0.5 ? `1${trenner}0` : d.punkte < 0.5 ? `0${trenner}1` : `½${trenner}½`;
+}

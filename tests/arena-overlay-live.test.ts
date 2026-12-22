@@ -75,8 +75,8 @@ describe("Paarungen: Zwischenstand, gebuchtes Ende, Live-Tabelle", () => {
     const tab = tabelle(["A", "B", "C", "D"]).map((z) => ({ ...z, punkte: 10 }));
     tab.find((z) => z.teamId === "B")!.verhaeltnis = 5;
     const t = baueLiveTabelle({ tabelle: tab, spieltag: st, bereitsGewertet: false });
-    // A und D je 12, B und C je 10; bei 10 Punkten liegt B (Verhaeltnis 5) vor C.
-    expect(t.map((z) => z.teamId)).toEqual(["A", "D", "B", "C"]);
+    // A und D je 12, B und C je 10. Die fertigen Spiele zaehlen auch in die Diff (wie gebucht, 22.12.): B 5 + (57 - 85) = -23, C (40 - 61) = -21, also C vor B.
+    expect(t.map((z) => z.teamId)).toEqual(["A", "D", "C", "B"]);
     expect(t.map((z) => z.platz)).toEqual([1, 2, 3, 4]);
   });
 });

@@ -179,10 +179,10 @@ export type LiveZeile = ArenaHudTabellenZeile & {
 
 /**
  * Projizierte Tabelle: Punkte vorher + Punkte jetzt; Rangfolge mit derselben Funktion wie die Saisontabelle
- * (`resolveProjectedRankWithTiePolicy`, eindeutig sortiert: Punkte, Punkteverhaeltnis vor der Disziplin, Rang vorher, Name).
+ * (`resolveProjectedRankWithTiePolicy`, eindeutig sortiert: Punkte, Punkteverhaeltnis, erzielte Punkte, Rang vorher, Name).
  * Ist die Disziplin schon gewertet (`bereitsGewertet`), steckt sie in den Punkten vorher -- dann kommt nichts dazu.
  */
-export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spieltag: LiveSpieltag; bereitsGewertet: boolean }): LiveZeile[] {
+export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spieltag: LiveSpieltag; bereitsGewertet: boolean; gruppen?: ArenaHudGruppe[] | null }): LiveZeile[] {
   const plus = new Map<string, number>();
   const status = new Map<string, LiveStatus>();
   for (const d of input.spieltag.duelle) {
@@ -199,9 +199,42 @@ export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spiel
       if (t.punkte != null && !input.bereitsGewertet) plus.set(t.teamId, t.punkte);
     }
   }
+  // GLEICHSTAND WIE GEBUCHT (22.12., Nach Spieltag 4 zeigte die Arena Platz 15, gebucht war Platz 13): bei gleichen Punkten entscheiden Diff und erzielte
+  // Punkte. Beide gehoeren zum Stand NACH der Disziplin, sobald ein Spiel fertig ist -- vorher standen die Punkte schon neu in der Tabelle, Diff und Erzielte noch alt.
+  const diffPlus = new Map<string, number>();
+  const erzieltPlus = new Map<string, number>();
+  if (!input.bereitsGewertet) {
+    for (const d of input.spieltag.duelle) {
+      const e = d.paarung.ergebnis;
+      if (d.status !== "fertig" || !e) continue;
+      const diffHeim = d.paarung.verhaeltnis ?? e[0] - e[1];
+      diffPlus.set(d.heimTeamId, diffHeim);
+      diffPlus.set(d.gastTeamId, -diffHeim);
+      erzieltPlus.set(d.heimTeamId, e[0]);
+      erzieltPlus.set(d.gastTeamId, e[1]);
+    }
+    for (const g of input.spieltag.gruppen ?? []) {
+      if (g.status !== "fertig") continue;
+      const werte = (input.gruppen ?? []).find((x) => x.podId === g.podId)?.teams ?? null;
+      if (!werte || werte.some((t) => t.wert == null)) continue;
+      const mittel = werte.reduce((s, t) => s + t.wert!, 0) / werte.length;
+      for (const t of werte) {
+        diffPlus.set(t.teamId, t.wert! - mittel);
+        erzieltPlus.set(t.teamId, t.wert!);
+      }
+    }
+  }
   const zeilen = input.tabelle.map((z) => {
     const p = plus.get(z.teamId) ?? 0;
-    return { ...z, plus: p, jetzt: z.punkte + p, status: status.get(z.teamId) ?? null, platz: 0 };
+    return {
+      ...z,
+      plus: p,
+      jetzt: z.punkte + p,
+      status: status.get(z.teamId) ?? null,
+      platz: 0,
+      verhaeltnis: diffPlus.has(z.teamId) ? (z.verhaeltnis ?? 0) + diffPlus.get(z.teamId)! : z.verhaeltnis,
+      erzielt: erzieltPlus.has(z.teamId) ? (z.erzielt ?? 0) + erzieltPlus.get(z.teamId)! : z.erzielt,
+    };
   });
   const items: StandingsTieBreakItem[] = zeilen.map((z) => ({
     teamId: z.teamId,
@@ -214,6 +247,7 @@ export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spiel
     matchdayRank: 0,
     cash: null,
     verhaeltnis: z.verhaeltnis ?? null,
+    erzielt: z.erzielt ?? null,
   }));
   const rang = resolveProjectedRankWithTiePolicy(items, "deterministic_sort");
   return zeilen

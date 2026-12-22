@@ -19,6 +19,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import {
   de1,
+  duellStandText,
   duellVorn,
   erwartungImNebel,
   eignungsLage,
@@ -1083,7 +1084,7 @@ export default function ArenaHudErlebnis({
         const nr = sortierteDuelle!.indexOf(duell) + 1;
         const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
         x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `${duell.wort ?? "Duell"} ${nr}`}${ergebnis}`;
-        x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
+        x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? duellStandText({ status: duell.status, stand: [eigen[0]!, eigen[1]!], punkte: null }, " : ") : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
       } else if (x.zf && stand.zf) {
         // ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12.): Abstand zum Vordermann mit Namen statt Impact-Anteil. Live-Platz und Zeit kommen aus der
         // Anzeige-Rechnung der Engine (64-06 zfAnzeigeStand), im Ziel dieselben Werte wie die Buchung.
@@ -1370,7 +1371,7 @@ export default function ArenaHudErlebnis({
         },
       })
     : null;
-  const liveTabelle = kontext && liveSpieltag ? baueLiveTabelle({ tabelle: kontext.tabelle, spieltag: liveSpieltag, bereitsGewertet: kontext.bereitsGewertet }) : [];
+  const liveTabelle = kontext && liveSpieltag ? baueLiveTabelle({ tabelle: kontext.tabelle, spieltag: liveSpieltag, bereitsGewertet: kontext.bereitsGewertet, gruppen: kontext.gruppen }) : [];
   const eigeneZeile = ownTeamId ? liveTabelle.find((z) => z.teamId === ownTeamId) ?? null : null;
 
   // FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): Arena-Kopf und Endstand tragen die Marke
@@ -1464,7 +1465,7 @@ export default function ArenaHudErlebnis({
               <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
-              <span className="st t" title={d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : undefined}>{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
+              <span className="st t" title={d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : undefined}>{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
               <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
               <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>

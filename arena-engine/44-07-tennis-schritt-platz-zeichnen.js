@@ -675,7 +675,7 @@
         // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
         // steht der Break nur noch im Protokoll.
         const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
-        feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
+        feed(rueckschlaeger.side,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
           +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
           breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
           breakBig?undefined:"routine");
