@@ -62,7 +62,7 @@ function naheste(ctx: EreignisKontext, spielerId: string, anzahl: number): Kader
 }
 
 const paare = (p: KaderSpieler, andere: KaderSpieler[], punkte: number): EreignisFolge[] =>
-  andere.length ? [{ art: "beziehung", paare: andere.map((o) => ({ a: p.id, b: o.id, punkte })), wer: `${p.name} und ${andere.map((o) => o.name).join(", ")}` }] : [];
+  andere.length ? [{ art: "beziehung", paare: andere.map((o) => ({ a: p.id, b: o.id, punkte })), wer: andere.length > 1 ? `${p.name} mit ${andere.map((o) => o.name).join(" und ")}` : `${p.name} und ${andere[0]!.name}` }] : [];
 
 /** Beziehungs-Folgen gibt es nur mit Beziehungsstand; ohne ihn darf der Text auch keine versprechen. */
 const mitBeziehungen = (gameState: Stand) => Boolean(spielerBeziehungenVon(gameState));
