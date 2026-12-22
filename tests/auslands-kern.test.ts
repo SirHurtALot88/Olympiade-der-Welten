@@ -33,19 +33,34 @@ describe("auslands-kern: Kaufpruefung", () => {
     expect(r).toEqual({ ok: true, ersetzt: "AUR-1-02-3" });
   });
 
-  it("voller 12er-Kader kann tauschen: nach Abgang und Zugang sind es wieder 12; ein 11er-Kader tauscht nicht", () => {
-    // Stempel `kaderNachBedarf`: kleine Klubs sind schon mit 12 voll.
+  it("12er-Kader kann abgeben und kaufen: danach sind es wieder 12; ein 11er-Kader gibt niemanden ab", () => {
+    // Alte Spiele (ohne Bremse "neu"): Brumeval und Vesperia sind mit 12 voll.
+    const pruefe = (n: number) => {
+      const mws = new Map<string, number>();
+      const t = klub("VES-1-12", "VES", n, 10, mws);
+      mws.set("VES-1-12-3", 6);
+      return pruefeKauf({ team: t, stamm: stammVon(t), einnahmenPlan: 1000, mw: 12, preis: 10, mwVon: (id) => mws.get(id), unserBestes6: 300 });
+    };
+    expect(pruefe(12)).toEqual({ ok: true, ersetzt: "VES-1-12-3" });
+    // Unter dem Minimum wird nur dazugekauft, nie ersetzt.
+    expect(pruefe(11)).toEqual({ ok: true, ersetzt: null });
+  });
+
+  it("ueber dem Zielkader kauft ein Klub einfach dazu, solange das Budget reicht; abgegeben wird erst bei 18 oder wenn das Gehalt nicht passt", () => {
     const mitBedarf = <T,>(arbeit: () => T) => mitLohnKurve(null, arbeit, false, false, false, false, true, false, false, false, false, null, true);
     const stamm = mitBedarf(() => SCHATTEN_STAMM.find((s) => s.kontinent === "VES" && kaderZielVon("VES", "neu", s) === 12))!;
-    const pruefe = (n: number) => {
+    const pruefe = (n: number, einnahmenPlan: number) => {
       const mws = new Map<string, number>();
       const t: SchattenTeam = { ...klub(stamm.id, "VES", n, 10, mws), liga: stamm.ligaStufe };
       mws.set(`${stamm.id}-3`, 6);
-      return mitBedarf(() => pruefeKauf({ team: t, stamm, einnahmenPlan: 1000, mw: 12, preis: 10, mwVon: (id) => mws.get(id), unserBestes6: 300, bremse: "neu" }));
+      return mitBedarf(() => pruefeKauf({ team: t, stamm, einnahmenPlan, mw: 12, preis: 10, gehalt: 1, mwVon: (id) => mws.get(id), unserBestes6: 300, bremse: "neu" }));
     };
-    expect(pruefe(12)).toEqual({ ok: true, ersetzt: `${stamm.id}-3` });
-    // Unter dem Minimum wird nur dazugekauft, nie ersetzt.
-    expect(pruefe(11)).toEqual({ ok: true, ersetzt: null });
+    expect(pruefe(12, 1000)).toEqual({ ok: true, ersetzt: null });
+    expect(pruefe(17, 1000)).toEqual({ ok: true, ersetzt: null });
+    expect(pruefe(18, 1000)).toEqual({ ok: true, ersetzt: `${stamm.id}-3` });
+    // Gehaelter schon an der Grenze: nur wenn ein teurerer geht, passt der Neue hinein.
+    const gehaelter = 12 * gehaltZiel(10, "VES");
+    expect(pruefe(12, gehaelter / 0.97)).toEqual({ ok: true, ersetzt: `${stamm.id}-3` });
   });
 
   it("Kassenpruefung: ohne Geld kein Kauf (keine Geister-Transfers)", () => {

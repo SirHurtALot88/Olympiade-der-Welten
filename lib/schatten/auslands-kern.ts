@@ -32,7 +32,7 @@ import {
   gehaltZiel,
   landLohnWirkt,
   pufferTraegtKauf,
-  aufnahmeGrenzeVon,
+  kaderMaxVon,
   kaufKasse,
   kappeVon,
   laufzeitFuerKlub,
@@ -107,8 +107,9 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
     einnahmen: input.einnahmenPlan ?? einnahmenVon(stamm, 1),
     gehaltAlle: team.spieler.reduce((a, v) => a + v.g, 0),
     aufsteigend,
-    // KADER_NACH_BEDARF: ohne Bedarf (Zielkader erreicht) kauft ein Klub nur im Tausch gegen seinen Schwaechsten.
-    voll: team.spieler.length >= aufnahmeGrenzeVon(team.k, input.bremse, team),
+    // HOECHSTKADER (Chris 22.12.): wer kauft, darf bis 18, solange Geld und Gehalt reichen; abgegeben wird erst bei vollem Kader oder wenn es sonst nicht bezahlbar ist.
+    // Der Zielkader (`kaderNachBedarf`) bremst nur das Einsammeln abgegebener und vereinsloser Spieler (`aufnahmeGrenzeVon` in `schatten-kern.ts`).
+    voll: team.spieler.length >= kaderMaxVon(team.k, input.bremse),
     stark: istStark(team.k),
     markt: input.markt === true,
     slotSchnitt: mws.length > 0 ? summeBesteSechs(mws) / Math.min(6, mws.length) : Number.isFinite(kappe) ? kappe / 6 : 0,

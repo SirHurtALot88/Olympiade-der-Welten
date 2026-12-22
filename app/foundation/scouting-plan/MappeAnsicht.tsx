@@ -10,13 +10,13 @@ import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-pl
 
 import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
-import { fitText, Geld, Klasse, mitte, Ring, POTENZIAL_MAX, Wert } from "./Werte";
+import { fitText, Geld, Klasse, mitte, Note, Ring, Wert } from "./Werte";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
 
 const SPALTEN: Array<[Spalte, string]> = [
   ["name", "Spieler"], ["alter", "Alter"], ["wissen", "Wissen"], ["staerke", "Stärke"], ["potenzial", "Potenzial"], ["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"],
-  ["marktwert", "Marktwert"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["fit", "Fit"], ["rang", "Urteil des Scouts"],
+  ["marktwert", "Marktwert"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["fit", "Fit"], ["rang", "Note"], ["urteil", "Urteil des Scouts"],
 ];
 
 /** Sortierwert nur aus dem, was angezeigt wird (Mitte der Spanne), nie aus dem wahren Wert. */
@@ -161,7 +161,7 @@ export default function MappeAnsicht(p: Props) {
               <span>{s.alter ?? "?"}</span>
               <Ring prozent={s.wissen} klein />
               <span><Wert wert={s.staerke} /></span>
-              <span><Wert wert={s.potenzial} max={POTENZIAL_MAX} /></span>
+              <span><Wert wert={s.potenzial} /></span>
               <span><Wert wert={s.achsen.pow} /></span>
               <span><Wert wert={s.achsen.spe} /></span>
               <span><Wert wert={s.achsen.men} /></span>
@@ -172,6 +172,7 @@ export default function MappeAnsicht(p: Props) {
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} />
               <span className="sp-fit">{fitText(s).replace("Fit ", "")}</span>
+              <Note note={s.note} />
               <span className={`sp-urt ${s.urteil.ton}`}>
                 <b>{s.urteil.wort}</b>
                 <small>{s.urteil.satz}</small>

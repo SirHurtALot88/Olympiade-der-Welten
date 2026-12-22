@@ -40,6 +40,8 @@ export type VormerkZeile = {
   aufloesung?: boolean;
   angebotStatus?: AngebotStatus;
   gegenBetrag?: number | null;
+  /** Nur Käufe: verhandelte Einigung (`lib/market/kauf-zusage.ts`). */
+  zugesagt?: boolean;
   /** Nur Angebote: der Verkaeufer, fuer die Anzeige „an Team X“. */
   verkaeuferName?: string;
 };
@@ -84,7 +86,11 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       portraitUrl: portraitUrl(gameState, k.playerId),
       fensterText: kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster",
       reserviert: regelAktiv && k.reserviert != null ? k.reserviert : null,
-      detail: k.marktwertDamals != null ? `Marktwert ${deZahl(k.marktwertDamals)} C` : null,
+      // KAUF_ZUSAGE: bei einer Einigung stehen Ablöse und Gehalt fest.
+      zugesagt: Boolean(k.zusage),
+      detail: k.zusage
+        ? `Ablöse ${deZahl(k.zusage.abloese)} C · Gehalt ${deZahl(k.zusage.jahresGehaelter[0] ?? k.zusage.gehalt)} C · ${k.zusage.laufzeit === 1 ? "1 Saison" : `${k.zusage.laufzeit} Saisons`}`
+        : k.marktwertDamals != null ? `Marktwert ${deZahl(k.marktwertDamals)} C` : null,
       vorgemerktAm: k.vorgemerktAm,
     });
   }

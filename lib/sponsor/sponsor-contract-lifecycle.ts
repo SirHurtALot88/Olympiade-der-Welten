@@ -15,6 +15,7 @@ import {
   getSponsorV3Terms,
   rerollSponsorV3TermsForNewSeason,
   resolveSponsorLeagueTier,
+  sponsorZonenRaengeFuer,
   sponsorV3GuaranteedLadder,
 } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
@@ -173,6 +174,7 @@ export function advanceSponsorContractsForNewSeason(gameState: GameState, nextSe
             // dieser Stelle bereits deren Fenster, siehe Kommentar oben) — `undefined`, solange der
             // Split nicht aktiv ist (heute immer).
             leagueTier: resolveSponsorLeagueTier(gameState, team.teamId),
+            zonenRaenge: sponsorZonenRaengeFuer(gameState),
             // RANGRAUM DER NEUEN SAISON (16 bei Liga-Split, sonst 32). Hier — und nur hier — wird eine
             // in einem Split-Spielstand noch mit 32 Sprossen unterschriebene Mehrjahresleiter auf die
             // liga-lokalen 16 Plaetze umgebaut: zum Saisonwechsel, wo ohnehin Gehaltsfaktor, Erosion

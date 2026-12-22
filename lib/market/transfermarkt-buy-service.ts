@@ -1,3 +1,4 @@
+import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -54,6 +55,13 @@ export type TransfermarktBuyParams = {
    * (`vereinslosSofortLage`); alle anderen Prüfungen bleiben. KI-Wege tragen `transferSource` und brauchen das nicht.
    */
   sofort?: boolean;
+  /**
+   * KAUF_ZUSAGE (22.12.): NUR VORSCHAU. Rechnet die Verhandlung mit einem Vertragslosen, der erst im nächsten Fenster kommt: das geschlossene
+   * Fenster sperrt nicht, andere Zusagen des Teams zählen mit. Der Kaufweg selbst bucht damit nie.
+   */
+  fuerFenster?: boolean;
+  /** KAUF_ZUSAGE: die Einigung, zu deren Konditionen gebucht wird (nur die Ausführung im Fenster, `fuehreKaufVormerkungenAus`). */
+  zusage?: KaufZusageKonditionen;
   /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
   transferGrund?: string;
   purchasePriceOverride?: number;

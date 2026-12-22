@@ -233,6 +233,11 @@ img.sfe-emb{image-rendering:pixelated;object-fit:contain;flex:none}
 .sfe-po-stand{font-size:calc(1.5 * var(--spu))}
 .sfe-po-spiele{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(.2 * var(--spu)) calc(.9 * var(--spu));font-size:calc(.82 * var(--spu));color:var(--bc-leise)}
 .sfe-po-spiele b{color:var(--bc-tinte)}
+.sfe-po-folge{display:grid;gap:calc(.2 * var(--spu));padding:calc(.4 * var(--spu)) calc(.9 * var(--spu));border-top:1px solid var(--bc-linie)}
+.sfe-po-folge p{display:flex;flex-wrap:wrap;gap:calc(.2 * var(--spu)) calc(.7 * var(--spu));margin:0;font-size:calc(.9 * var(--spu))}
+.sfe-po-folge span{min-width:calc(4.6 * var(--spu));text-transform:uppercase;letter-spacing:.14em;font-size:calc(.68 * var(--spu));font-weight:700;align-self:center}
+.sfe-po-folge small{color:var(--bc-stumm)}
+.sfe-po-folge b.sfe-po-ich{color:var(--bc-heim)}
 .sfe-rue .sfe-sp2.sfe-b{grid-template-rows:auto minmax(0,1fr)}
 .sfe-rue .sfe-tz{gap:calc(.4 * var(--spu))}
 .sfe-tz .sfe-tn{display:flex;align-items:center;gap:calc(.45 * var(--spu));min-width:0}

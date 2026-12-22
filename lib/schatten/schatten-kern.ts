@@ -5,6 +5,7 @@
  * Leitplanken (Konzept 11a): Kaufbudget aus der Kasse, Kappe auf die Top-6-Summe je Klub gegen das beste eigene Team (schwache
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
+import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { laufzeitBand, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import {
@@ -274,7 +275,7 @@ export function vermittleErsetzten(input: {
   const reihe = [...input.teams].filter((t) => t.id !== input.verkaeufer.id).sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   for (const kaeufer of reihe) {
     const stamm = input.stammVon.get(kaeufer.id);
-    if (!stamm || kaeufer.spieler.length >= aufnahmeGrenzeVon(kaeufer.k, input.bremse, kaeufer)) continue;
+    if (!stamm || !nimmtDazu(kaeufer, wert, input.mw, input.bremse)) continue;
     const preis = runde(HANDEL_PREIS_FAKTOR[kaeufer.k] * wert);
     const gehaltNeu = aktiverAuslandMarkt ? Math.max(gehaltZiel(wert, kaeufer.k, input.vertrag.p), input.vertrag.g) : gehaltZiel(wert, kaeufer.k, input.vertrag.p);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
@@ -535,11 +536,21 @@ export function kaderMaxVon(k: KontinentId, bremse: SchattenBremseModus | undefi
 }
 
 /**
- * Bis zu welcher Groesse ein Klub einen Ersetzten oder guten Freien noch DAZUNIMMT. Mit `kaderNachBedarf` nur bis zu seinem Zielkader (Bedarf); der Hoechstkader bleibt
- * fuer gezielte Kaeufe. Ohne den Stempel wie bisher bis zum Hoechstkader.
+ * Bis zu welcher Groesse ein Klub einen Ersetzten oder guten Freien OHNE weiteres dazunimmt. Mit `kaderNachBedarf` sein Zielkader (darueber nur bei Bedarf, `nimmtDazu`);
+ * gezielte Kaeufe gehen immer bis zum Hoechstkader. Ohne den Stempel wie bisher bis zum Hoechstkader.
  */
 export function aufnahmeGrenzeVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
   return aktiverNachBedarf && bremse === "neu" && aktiveKaderGebiet ? kaderZielVon(k, bremse, klub) : kaderMaxVon(k, bremse);
+}
+
+/**
+ * AUFNAHME (Chris 22.12.: jedes Team darf 16 plus 2, in jedem Land): der Zielkader ist nur eine Neigung, keine Obergrenze. Darunter nimmt ein Klub jeden bezahlbaren Abgegebenen oder
+ * Vereinslosen dazu, darueber bis zum Hoechstkader nur bei echtem Bedarf (der Neue waere bei ihm Stammspieler). Geld und Gehalt prueft der Aufrufer.
+ */
+export function nimmtDazu(team: SchattenTeam, mwNeu: number, mw: (id: string) => number, bremse: SchattenBremseModus | undefined): boolean {
+  const groesse = team.spieler.length;
+  if (groesse < aufnahmeGrenzeVon(team.k, bremse, team)) return true;
+  return groesse < kaderMaxVon(team.k, bremse) && kaufRolle(team.spieler.map((v) => mw(v.p)), mwNeu) === "stamm";
 }
 
 /** Wahrscheinlichkeit, einen auslaufenden Vertrag zu verlaengern ("neu"): gute Spieler fast immer, zu teure und schwache meist nicht. */
@@ -1327,7 +1338,7 @@ export function verpflichteGuteFreie(input: {
     const bieter: Array<{ team: SchattenTeam; spielraum: number; plan: number }> = [];
     for (const team of reihe) {
       const stamm = input.stammVon.get(team.id);
-      if (!stamm || team.spieler.length >= aufnahmeGrenzeVon(team.k, input.bremse, team) || poolReserviert(input.teams, team, pool.length) || input.absagen?.get(gut.id) === team.id) continue;
+      if (!stamm || !nimmtDazu(team, gut.mw, mw, input.bremse) || poolReserviert(input.teams, team, pool.length) || input.absagen?.get(gut.id) === team.id) continue;
       const plan = input.einPlan(team.id) ?? einnahmenVon(stamm, 1);
       const gehalt = gehaltZiel(gut.mw, team.k, gut.id) * abschlag(gut.id);
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);

@@ -1,3 +1,5 @@
+import type { HandgeldInfo } from "@/lib/contracts/handgeld";
+import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import type { AusruestungRegelStempel, AusruestungSpielstand } from "@/lib/ausruestung/ausruestung-typen";
 import type { ArenaRegelStempel, ArenaTeamStand } from "@/lib/arena/arena-typen";
 import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/medaillen-typen";
@@ -2563,8 +2565,33 @@ export type LeagueMovementPlayoffRecord = {
   liga2TeamId: string;
   liga2Rang: number;
   /** `staerkeLiga1/2`: Kaderstärke beider Teams in der Disziplin beim Festschreiben (seit 22.12., ältere Protokolle ohne). */
-  spiele: Array<{ disziplinId: string; siegerTeamId: string; staerkeLiga1?: number; staerkeLiga2?: number }>;
+  /** `siegerTeamId: null` = Unentschieden (nur in der Arena gespielte Duelle). */
+  spiele: Array<{ disziplinId: string; siegerTeamId: string | null; staerkeLiga1?: number; staerkeLiga2?: number }>;
   siegerTeamId: string;
+};
+
+/** Ein in der Arena gerechnetes Spiel eines Playoff-Duells, mit den Eingaben für die Wiedergabe (gezeigt = gebucht). */
+export type PlayoffArenaSpiel = {
+  disziplinId: string;
+  punkteLiga1: number;
+  punkteLiga2: number;
+  siegerTeamId: string | null;
+  /** Wer in diesem Spiel stand (Spieler-IDs); geht müder ins nächste Spiel des Duells. */
+  eingesetzt?: string[];
+  /** Die automatisch gebauten Aufstellungen beider Teams (für die Vorstellung in der Arena). */
+  entwuerfe?: LineupDraft[];
+  replay: import("@/lib/foundation/battle-arena/arena-replay-umschlag").ArenaReplayDisziplin;
+};
+
+export type PlayoffArenaDuell = {
+  nr: number;
+  liga1TeamId: string;
+  liga1Rang: number;
+  liga2TeamId: string;
+  liga2Rang: number;
+  /** Drei Disziplinen, mit der Paarung ausgelost. */
+  disziplinen: string[];
+  spiele: PlayoffArenaSpiel[];
 };
 
 export type LoanLenderType = "bank" | "team"; // "team" erst Phase 3
@@ -5366,6 +5393,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */
   kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
+  kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
@@ -5792,6 +5821,8 @@ export type SeasonState = {
     quelle?: "ki";
     /** ENTWICKLUNGSPLAETZE (20.12., lib/ai/ki-entwicklungsplaetze.ts): `"entwicklung"` = junger Spieler (bis 23) fuer einen Entwicklungsplatz; bleibt ohne Merklisten-Eintrag bestehen. */
     zweck?: "entwicklung";
+    /** KAUF_ZUSAGE (22.12., lib/market/kauf-zusage.ts): verhandelte Einigung. Der Spieler ist vergeben und kommt zu GENAU diesen Konditionen. */
+    zusage?: KaufZusageKonditionen;
   }>;
   /**
    * VERLAENGERUNG VORMERKEN (19.12., lib/contracts/verlaengerung-vormerkung.ts, Stempel `transferImmer`): ein Vertrag, den ein Team verlaengern will, solange
@@ -6309,8 +6340,10 @@ export type SeasonState = {
    * Battle-Mode-Saves mit aktivem Liga-Split befüllt.
    */
   leagueMovementLogs?: LeagueMovementLogRecord[];
+  /** AUFSTIEG_PLAYOFF in der Arena: Paarungen ab dem letzten Spieltag, die Spiele kommen nach und nach dazu (`lib/season/playoff-arena.ts`). */
+  playoffSerie?: { seasonId: string; duelle: PlayoffArenaDuell[] };
   /**
-   * AUFSTIEG_PLAYOFF (22.12.): die zwei Duelle, festgeschrieben am letzten Spieltag (`schreibePlayoffErgebnisFest`). Der Auf-/Abstieg im
+   * AUFSTIEG_PLAYOFF (22.12.): das Ergebnis der zwei Duelle, sobald beide entschieden sind (`lib/season/playoff-arena.ts`). Der Auf-/Abstieg im
    * Saisonwechsel übernimmt genau dieses Ergebnis, auch wenn sich bis dahin Kader geändert haben (gezeigt = gebucht).
    */
   aufstiegPlayoffErgebnis?: { seasonId: string; duelle: LeagueMovementPlayoffRecord[] } | null;
@@ -6638,4 +6671,19 @@ export type OlySeedData = {
   matchdays: Matchday[];
   fixtures: Fixture[];
   mappingReport: MappingReport;
+};
+
+/** KAUF_ZUSAGE (22.12.): was mit der Einigung feststeht (`lib/market/kauf-zusage.ts`). */
+export type KaufZusageKonditionen = {
+  abloese: number;
+  /** Verhandeltes Jahresgehalt (mit Werbeklausel). */
+  gehalt: number;
+  /** Gehalt je Vertragsjahr nach Zahlungsplan. */
+  jahresGehaelter: number[];
+  laufzeit: number;
+  form: ContractShape;
+  klausel: Werbeklausel | null;
+  handgeld: HandgeldInfo | null;
+  /** Spielstand-Datum der Einigung. */
+  zugesagtAm?: string;
 };

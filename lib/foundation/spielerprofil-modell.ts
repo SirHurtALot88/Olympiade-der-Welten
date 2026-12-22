@@ -24,6 +24,7 @@ import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { verletzungsAngabeFuer, type VerletzungsAngabe } from "@/lib/verletzung/verletzungs-anzeige";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 /* ------------------------------------------------------------------ Achsen und Attribute */
 
@@ -94,8 +95,8 @@ export function nebelBreite(data: { attributeVisibility: string; revealConfidenc
 export function grobBereich(wert: number | null | undefined, breite: 5 | 10 | 0 = 10): string | null {
   if (wert == null || !Number.isFinite(wert)) return null;
   if (breite === 0) return String(Math.round(wert));
-  const unten = Math.max(0, Math.floor(wert / breite) * breite);
-  return `${unten}–${unten + breite - 1}`;
+  const { von, bis } = nebelKorb(wert, breite);
+  return `${von}–${bis}`;
 }
 
 /** Grobe Rangeinordnung statt exaktem Rang (Nebel). */
