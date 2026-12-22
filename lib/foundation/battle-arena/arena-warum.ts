@@ -207,7 +207,7 @@ export function baueWarum(e: WarumEingabe): WarumErgebnis | null {
       zahlZelle((w) => w.form),
       beide((f) => {
         const t = f.seite.daten.teile;
-        const karte = t && !f.nebel ? `, davon Formkarte ${warumPlus(t.karte)}` : "";
+        const karte = t && !f.nebel ? ` (Formkarte ${warumPlus(t.karte)}, Form ${warumPlus(t.form)})` : "";
         const spieler = jeSpieler(f, (s) => s.form + s.karte);
         return `${warumPlus(f.z.form, f.nebel ? 0 : 1)}${karte}: ${kartenSatz(f.seite.daten.karten)}.${spieler ? ` Je Spieler: ${spieler}.` : ""}`;
       }),

@@ -18,7 +18,7 @@ describe("Captain/Form in der Spieltags-Wertung", () => {
     expect(source).toContain("buildMatchdayTeamModifiers({");
     // Quelle muss die Preview sein — kein zweiter Rechenweg, kein Neu-Bestimmen.
     expect(source).toContain("disciplinePreviews: preview.disciplinePreviews");
-    expect(source).toContain("modifiersByTeam={matchdayPanel.modifiersByTeam}");
+    expect(source).toContain("modifiersByTeam: matchdayPanel.modifiersByTeam");
   });
 
   it("rendert Captain- und Form-Chips im Panel", async () => {
