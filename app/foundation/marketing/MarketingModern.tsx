@@ -28,6 +28,7 @@ import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
 
 import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
+import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
@@ -47,6 +48,8 @@ export type MarketingModernProps = {
   /** Darf der Aufrufer fuer dieses Team schreiben (eigener Manager)? */
   kannSchreiben?: boolean;
   startAnsicht?: MarketingAnsicht;
+  /** Klick auf einen Spielernamen. */
+  onOpenPlayer?: (playerId: string) => void;
 };
 
 const FARB_VAR = ["var(--bc-p1)", "var(--bc-p4)", "var(--bc-p5)", "var(--bc-p6)"];
@@ -169,10 +172,12 @@ function KaderTabelle({
   zeilen,
   gewaehlt,
   onWahl,
+  onOpenPlayer,
 }: {
   zeilen: MarketingKaderZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
+  onOpenPlayer?: (playerId: string) => void;
 }) {
   const { sortiert, kopf } = useTabellenSortierung<MarketingKaderZeile, SpaltenKey>(
     zeilen,
@@ -217,11 +222,11 @@ function KaderTabelle({
             data-testid={`mk-zeile-${z.playerId}`}
           >
             <span className="mk-name">
-              <b>{z.name}</b>
+              <b><MarketingName id={z.playerId} name={z.name} onOpenPlayer={onOpenPlayer} /></b>
               <small>
                 <i className="mk-kl" />
                 <KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}
-                {z.istGesicht ? <Marke text="BOTSCHAFTER" art="neu" /> : null}
+                {z.istGesicht ? <Marke text="MARKENBOTSCHAFTER" art="neu" /> : null}
                 {z.ergebnis.verletztHalb ? <Marke text="VERLETZT" art="ne" /> : null}
               </small>
             </span>
@@ -349,7 +354,7 @@ function KontextFan({ u }: { u: ReturnType<typeof marketingTeamUebersicht> }) {
   );
 }
 
-function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType<typeof marketingTeamUebersicht> }) {
+function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null; u: ReturnType<typeof marketingTeamUebersicht>; onOpenPlayer?: (playerId: string) => void }) {
   if (!z) return <div className="fin-leer">Wähle links einen Spieler.</div>;
   const e = z.ergebnis;
   const farbe = KLASSEN_FARBE[z.className];
@@ -357,7 +362,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
     <div className="mk-kb" data-testid="mk-kontext-spieler">
       <div className="mk-kopf">
         <span className="gk"><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}</span>
-        <h3>{z.name}</h3>
+        <h3><MarketingName id={z.playerId} name={z.name} onOpenPlayer={onOpenPlayer} /></h3>
         <p className="mk-traits">{z.traits.length ? z.traits.map((t) => <Marke key={t} text={traitAnzeige(t)} />) : <Marke text="KEINE WESENSZÜGE" art="leer" />}</p>
       </div>
       <div className="mk-frage">
@@ -423,7 +428,7 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<
   );
 }
 
-export default function MarketingModern({ gameState, teamId, startKontext = "fan", startSpieler = null, onAktion, kannSchreiben = false, startAnsicht = "kader" }: MarketingModernProps) {
+export default function MarketingModern({ gameState, teamId, startKontext = "fan", startSpieler = null, onAktion, kannSchreiben = false, startAnsicht = "kader", onOpenPlayer }: MarketingModernProps) {
   const [kontext, setKontext] = useState<MarketingKontextReiter>(startKontext);
   const [ansicht, setAnsicht] = useState<MarketingAnsicht>(startAnsicht);
   const [wahl, setWahl] = useState<string | null>(startSpieler);
@@ -474,13 +479,19 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
           <div className="fin-hr">
             <div className="fin-frist" data-testid="mk-gesicht-kopf">
               <em>Markenbotschafter der Saison</em>
-              <strong className="bc-t">{gesicht ? `${gesicht.name} · ${Math.round(gesicht.ergebnis.marketability)}` : "—"}</strong>
+              <strong className="bc-t">
+                {gesicht ? (
+                  <>
+                    <MarketingName id={gesicht.playerId} name={gesicht.name} onOpenPlayer={onOpenPlayer} /> · {Math.round(gesicht.ergebnis.marketability)}
+                  </>
+                ) : "—"}
+              </strong>
             </div>
           </div>
         }
       />
       {ansicht === "gesicht" ? (
-        <AushaengeschildAnsicht gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} />
+        <AushaengeschildAnsicht gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} onOpenPlayer={onOpenPlayer} />
       ) : (
       <div className="fin-work">
         <section className="fin-pan" aria-label="Dein Kader">
@@ -500,7 +511,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
               <>
                 <Karten u={u} grenze={teamAnteilMaxFuer(gameState)} />
-                <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} />
+                <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} onOpenPlayer={onOpenPlayer} />
               </>
             )}
           </div>
@@ -528,7 +539,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
           </div>
           <div className="fin-kb">
             {kontext === "fan" ? <KontextFan u={u} /> : null}
-            {kontext === "spieler" ? <KontextSpieler z={gewaehlt} u={u} /> : null}
+            {kontext === "spieler" ? <KontextSpieler z={gewaehlt} u={u} onOpenPlayer={onOpenPlayer} /> : null}
             {kontext === "verlauf" ? <KontextVerlauf gameState={gameState} u={u} /> : null}
           </div>
         </aside>

@@ -12,9 +12,11 @@ export type FoundationMarketingHostProps = {
   onAktion?: MarketingAktionFn;
   /** Darf der Aufrufer fuer das aktive Team schreiben? Sonst nur lesen. */
   kannSchreiben?: boolean;
+  /** Klick auf einen Spielernamen. */
+  onOpenPlayer?: (playerId: string) => void;
 };
 
 /** Host der Marketing-Seite: liest den Spielstand; geschrieben wird nur das Aushaengeschild, und nur ueber den Server (`onAktion`). */
-export default function FoundationMarketingHost({ gameState, teamId, onAktion, kannSchreiben = false }: FoundationMarketingHostProps) {
-  return <MarketingModern gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} />;
+export default function FoundationMarketingHost({ gameState, teamId, onAktion, kannSchreiben = false, onOpenPlayer }: FoundationMarketingHostProps) {
+  return <MarketingModern gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} onOpenPlayer={onOpenPlayer} />;
 }

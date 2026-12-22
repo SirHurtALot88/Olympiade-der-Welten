@@ -400,7 +400,7 @@ describe("matchday slot roles", () => {
     expect(normal.rivalryPressureModifier).toBe(0);
     expect(push.rivalryPressureModifier).toBe(1.5);
     expect(push.additionalFatigue).toBeGreaterThan(normal.additionalFatigue);
-    expect(push.warnings).toContain("Rivalitaetsdruck: Push-Streuung +1.5");
+    expect(push.warnings).toContain("Rivalitätsdruck: Push-Streuung +1.5");
   });
 
   it("applyCaptainRivalryPressureReduction reduces pressure multiplicatively and clamps at 0", () => {
