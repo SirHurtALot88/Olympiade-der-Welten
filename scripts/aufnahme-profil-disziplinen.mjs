@@ -102,6 +102,15 @@ async function mitFenster(w, h, arbeit) {
 }
 
 try {
+  // Nebel: Dev-Server zusätzlich mit NEXT_PUBLIC_DEBUG_PLAYER_ATTRIBUTES=0 starten (sonst zeigt die Bauphase alles exakt).
+  if (process.env.PA_NUR === "nebel") {
+    await mitFenster(1920, 1080, async (page, bild) => {
+      await oeffneReiter(page, FREMD);
+      await bild("5-fremd-nebel");
+      await page.locator("[data-testid^=spielerprofil-diszi-zeile-] .spd-tip").nth(1).hover();
+      await bild("6-fremd-nebel-hover", true);
+    });
+  } else {
   await mitFenster(1920, 1080, async (page, bild) => {
     await oeffneReiter(page, EIGEN);
     await bild("1-eigen");
@@ -120,6 +129,7 @@ try {
       await oeffneReiter(page, EIGEN);
       await bild("1-eigen");
     });
+  }
   }
 } finally {
   await browser.close();
