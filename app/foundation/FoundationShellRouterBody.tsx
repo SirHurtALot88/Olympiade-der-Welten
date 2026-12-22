@@ -1680,7 +1680,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           faktor={seasonBriefingData.currentFactor}
           spieltage={seasonBriefingData.scheduleCount}
           teamAchsen={seasonBriefingTeamAxes}
-          teamKuerzel={selectedTeam?.shortCode ?? null}
+          teamName={selectedTeam?.name ?? selectedTeam?.shortCode ?? null}
           cash={formatTransfermarktCurrency(seasonBriefingTeamCash)}
           plan={seasonBriefingData.firstMatchdays}
           grosse={seasonBriefingData.bigDisciplines}

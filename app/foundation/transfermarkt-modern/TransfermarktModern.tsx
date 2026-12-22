@@ -1097,7 +1097,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             saveId={defaultSaveId}
             seasonId={defaultSeasonId}
             teamId={teamId}
-            teamKuerzel={team?.shortCode ?? ""}
+            teamName={team?.name ?? team?.shortCode ?? ""}
             source={source}
             controlMode={controlMode}
             roomContext={props.roomContext}
@@ -1152,7 +1152,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             saveId={defaultSaveId}
             seasonId={defaultSeasonId}
             teamId={teamId}
-            teamKuerzel={team?.shortCode ?? ""}
+            teamName={team?.name ?? team?.shortCode ?? ""}
             source={source}
             controlMode={controlMode}
             roomContext={props.roomContext}

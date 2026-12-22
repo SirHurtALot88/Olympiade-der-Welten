@@ -67,7 +67,7 @@ function tisch(modus: "kauf" | "verl", playerId: string, bildUrl: string | null)
     saveId: "s",
     seasonId: "season-1",
     teamId: "t1",
-    teamKuerzel: "T1",
+    teamName: "Team Eins",
     source: "sqlite",
     controlMode: null,
     roomContext: null,

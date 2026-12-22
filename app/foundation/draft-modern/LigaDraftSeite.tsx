@@ -356,7 +356,7 @@ export default function LigaDraftSeite({
   const takt = ((): DraftTaktZustand | null => {
     if (!ansicht) return null;
     const mein = ansicht.mein;
-    if (ansicht.status === "fertig") return { label: "Weiter", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
+    if (ansicht.status === "fertig") return { label: "Zur Übersicht", title: "Draft abgeschlossen", statusClass: "is-ready", onClick: onWeiter };
     if (mein?.status === "nachzug" && ansicht.status === "nachzug") {
       return mein.darfFertig
         ? { label: "Draft abschließen", title: `Kader ${mein.kader} · du kannst weiter picken`, statusClass: "is-ready", onClick: () => setFertigOffen(true) }

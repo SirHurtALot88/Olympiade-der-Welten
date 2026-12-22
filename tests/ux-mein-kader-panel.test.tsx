@@ -14,7 +14,7 @@ import {
 } from "@/app/foundation/shared/mein-kader-daten";
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 
-/** UX-Umbau 19.11. (PR B): gemeinsames Panel „Mein Kader in ⟨Disziplin⟩“, Wirkung, Kasse als Zahl. */
+/** UX-Umbau 19.11. (PR B): gemeinsames Panel „Mein Kader“, Wirkung, Kasse als Zahl. */
 
 const sp = (id: string, wert: number | null, extra: Partial<EigenerSpieler> = {}): EigenerSpieler => ({ playerId: id, name: `Spieler ${id}`, className: "Templar", portraitUrl: null, wert, ...extra });
 const acht = ["a", "b", "c", "d", "e", "f", "g", "h"].map((id, i) => sp(id, 90 - i * 5));
@@ -148,7 +148,7 @@ describe("Panel-Markup", () => {
 
   it("Überschrift mit Disziplin, Trennlinie, NEU-Zeile mit Stufe statt exakter Zahl, Zähler 8 → 9", () => {
     const h = liste(true);
-    expect(h).toContain("Mein Kader in Hockey");
+    expect(h).toContain("Mein Kader <span>Eignung Hockey");
     expect(h).toContain("ab hier zählt die Eignung nicht mehr zur Kaderstärke");
     // 07.12.: Klasse als farbiges Abzeichen (KlassenFarbTag) hinter „NEU ·“.
     expect(h).toContain("NEU · ");

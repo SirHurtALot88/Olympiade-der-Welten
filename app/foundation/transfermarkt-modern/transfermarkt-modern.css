@@ -606,7 +606,8 @@
 /* „sein Wunsch“ klebte am Wort darueber: Reihen mit Marke bekommen etwas Luft und Hoehe (22.12.). */
 .tmk .dlg .seg:has(.wunsch) :is(a,button){height:calc(3.6 * var(--u));row-gap:calc(.36 * var(--u))}
 .tmk .vk-bildkopf{display:flex;align-items:flex-end;gap:calc(.9 * var(--u));padding:calc(.6 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid var(--linie);flex:none}
-.tmk .vk-bildkopf span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
+/* Nur die Textspalte selbst, nicht das Klassen-Zeichen darin: sonst standen Icon und Name untereinander (Templar). */
+.tmk .vk-bildkopf > span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vk-bildkopf em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .tmk .vk-bildkopf b{font:400 calc(1.5 * var(--u))/1 var(--haus);color:var(--creme)}
 .tmk .chance{transform:none;border-radius:calc(.3 * var(--u))}
