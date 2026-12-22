@@ -13,13 +13,15 @@
   font-size: var(--spr-u);
   display: flex;
   flex-direction: column;
-  /* Höhe = Fenster minus Regieband (4,5 Einheiten), Seitenrand, Panel-Polster (16 px) und Schalen-Fuß (48 px), gemessen bei 1920, 2560, 1710: Dokument = Fenster. */
-  height: calc(100vh - var(--fb-u, 16px) * 4.5 - 120px);
+  /* Höhe = Fenster minus Kopfzeile samt Spielerleiste, Panel-Polster (16 px) und Schalen-Fuß (32 px). Nachgemessen am 22.12. (feste Kopfzeile) bei 1440, 1710, 1920 und 2560: Dokument = Fenster. */
+  height: calc(100vh - var(--fb-u, 16px) * 9.2 - 96px);
   min-height: 40em;
   gap: 0.72em;
   position: relative;
   line-height: 1.2;
 }
+/* Auf dem Überblick ist die Kopfzeile ohne Spielerleiste flacher: die Seite darf entsprechend höher sein. */
+.spr.spr--start { height: calc(100vh - var(--fb-u, 16px) * 7.9 - 100px); }
 .spr button,
 .spr a {
   font: inherit;
@@ -237,6 +239,8 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dt::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 11, 17, 0.95) 0%, rgba(8, 11, 17, 0.82) 60%, rgba(8, 11, 17, 0.6) 100%); }
 .spr-dt:hover { border-color: var(--bc-linie-2); border-left-color: var(--ax); }
 .spr-dt.is-an { border-color: var(--bc-gold); border-left-color: var(--ax); box-shadow: 0 0 0.9em rgba(240, 195, 90, 0.3); }
+/* Die Kachel ist ein Button: ohne die zweite Klasse gewinnt der Knopf-Reset `.spr button { padding: 0 }` und die Zahlen kleben am Rand. */
+.spr .spr-dt { padding: 0.4em 0.55em 0.4em 0.65em; }
 .spr-dt b.n { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.05em; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spr-dt strong { grid-row: 1 / 3; grid-column: 2; font-size: 1.9em; line-height: 1; color: var(--bc-creme); text-align: right; }
 .spr-dt.is-schwach strong { color: var(--bc-leise); }

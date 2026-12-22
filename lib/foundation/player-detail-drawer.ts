@@ -2166,6 +2166,11 @@ function buildBoardTrust(input: {
   };
 }
 
+/** Deutsches Komma in Anzeigetexten mit Zahlen („Pot 4–5★ (P3.5★)“ -> „P3,5★“). */
+function mitKomma(text: string | null | undefined): string | null {
+  return text == null ? null : text.replace(/(\d)\.(\d)/g, "$1,$2");
+}
+
 export function buildPlayerDrawerDataFromGameState(input: {
   gameState: GameState;
   playerId: string;
@@ -2589,7 +2594,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     revealConfidencePct,
     axisStarsDisplay: starSnapshot?.revealedCurrentStars.displayLabel ?? null,
     potentialStarsDisplay: revealExactOwnedPotential
-      ? starSnapshot?.revealedPotentialStars.displayLabel ?? null
+      ? mitKomma(starSnapshot?.revealedPotentialStars.displayLabel)
       : null,
     potentialGapStars: revealExactOwnedPotential ? starSnapshot?.potentialGap ?? null : null,
     potentialOverallStars:
@@ -2742,7 +2747,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     injuryHistoryRows,
     form: player.form ?? null,
     potential: maskedPotential.potential,
-    scoutPotential: maskedPotential.scoutPotential,
+    // Anzeige auf Deutsch: „4,2 Sterne“ statt „4.2 Sterne“ (nur der Text, gerechnet wird mit `scoutRating`).
+    scoutPotential: maskedPotential.scoutPotential
+      ? { ...maskedPotential.scoutPotential, starRating: mitKomma(maskedPotential.scoutPotential.starRating) ?? "-" }
+      : null,
     developmentInsight: buildPlayerDevelopmentInsight({
       gameState: input.gameState,
       player,

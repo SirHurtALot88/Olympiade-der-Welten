@@ -109,7 +109,7 @@ export default function SpielerprofilSeite({
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
 
   return (
-    <div className="bc spr" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+    <div className={`bc spr${activeTab === "overview" ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
