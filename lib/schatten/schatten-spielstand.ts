@@ -42,12 +42,14 @@ import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
-import { fremdeWerte } from "@/lib/schatten/fremde-werte";
+import { fremdeBilder, fremdeWerte } from "@/lib/schatten/fremde-werte";
+import { kaufBedarfAktivFuer } from "@/lib/resolve/kauf-bedarf";
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import { schattenHandelsrunde } from "./auslands-kern";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { auslandAusbauJahr } from "./auslands-ausbau";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
+import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
@@ -322,7 +324,8 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   const welt = gameState.schattenWelt && (ligageldAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageld) || ligageldWertungAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldWertung) || ligageldLaufendAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldLaufend))
     ? { ...gameState.schattenWelt, ligageld: ligageldAktiv(gameState), ligageldWertung: ligageldWertungAktiv(gameState), ligageldLaufend: ligageldLaufendAktiv(gameState) }
     : gameState.schattenWelt;
-  const ros = rosterIdsVon(gameState);
+  // KAUF_ZUSAGE: wer sich mit einem Team geeinigt hat, ist auch für das Ausland vergeben.
+  const ros = new Set([...rosterIdsVon(gameState), ...zugesagteSpieler(gameState)]);
   const bezug = unserBestes6Von(gameState);
   if (bezug < MIN_BEZUG) return gameState;
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
@@ -377,6 +380,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         markt: auslandMarktAktivFuer(gameState),
         forderungVon: auslandMarktAktivFuer(gameState) ? normaleForderungNachKennung(gameState) : undefined,
         fremdMwVon: fremdeWerte((id) => mwVon.get(id)),
+        bedarfBild: auslandMarktAktivFuer(gameState) && kaufBedarfAktivFuer(gameState) ? fremdeBilder(gameState) : undefined,
         abgabeMindestKader: auslandsAbgabeMindestKader(gameState),
       }).welt;
     }
@@ -426,7 +430,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
 export function freieNach(gameState: Pick<GameState, "players" | "rosters"> & Partial<Pick<GameState, "seasonState">>, welt: SchattenWeltDaten): SpielerMw[] {
   // Auslandsspieler mit Einigung sind nicht frei, auch wenn die uebergebene Welt sie gerade nicht fuehrt.
-  const ros = new Set([...gameState.rosters.map((r) => r.playerId), ...vorgemerkteAuslandSpieler(gameState)]);
+  const ros = new Set([...gameState.rosters.map((r) => r.playerId), ...vorgemerkteAuslandSpieler(gameState), ...zugesagteSpieler(gameState)]);
   const sch = new Set(welt.teams.flatMap((t) => t.spieler.map((v) => v.p)));
   return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
 }

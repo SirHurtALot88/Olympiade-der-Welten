@@ -87673,7 +87673,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // wen er gehoert.
     schwebe({...laeuferSchwebeXY(u,-56),txt:p.label.toUpperCase()+"!",
              life:1.35,ansage:true,_laeufer:u.id});
-    feed(u.side,u.n+" bekommt "+p.label.toUpperCase()+" angesagt — bei "
+    feed(0,u.n+" bekommt "+p.label.toUpperCase()+" angesagt — bei "
       +Math.round(u.pos*100)+" % der Strecke.");
     renderKader();
     return true;

@@ -169,7 +169,7 @@ export function baueLiveSpieltag(input: {
 }
 
 export type LiveZeile = ArenaHudTabellenZeile & {
-  /** Punkte aus dieser Disziplin mit dem Stand jetzt (0 bei „offen“). */
+  /** Punkte heute (seit dem Stand vor dem Spieltag), mit dem Stand jetzt. */
   plus: number;
   jetzt: number;
   status: LiveStatus | null;
@@ -180,77 +180,91 @@ export type LiveZeile = ArenaHudTabellenZeile & {
 /**
  * Projizierte Tabelle: Punkte vorher + Punkte jetzt; Rangfolge mit derselben Funktion wie die Saisontabelle
  * (`resolveProjectedRankWithTiePolicy`, eindeutig sortiert: Punkte, Punkteverhaeltnis, erzielte Punkte, Rang vorher, Name).
- * Ist die Disziplin schon gewertet (`bereitsGewertet`), steckt sie in den Punkten vorher -- dann kommt nichts dazu.
+ * Ist die Disziplin schon gewertet (`bereitsGewertet`), steckt sie in den Punkten der Tabelle -- dann wird sie fuer „vorher“ abgezogen.
  */
 export function baueLiveTabelle(input: { tabelle: ArenaHudTabellenZeile[]; spieltag: LiveSpieltag; bereitsGewertet: boolean; gruppen?: ArenaHudGruppe[] | null }): LiveZeile[] {
+  const gewertet = input.bereitsGewertet;
+  // Was diese Disziplin je Team beitraegt: Punkte, Diff, erzielte Punkte. Vor der Buchung aus dem Stand jetzt, danach aus dem gebuchten Ergebnis
+  // (sonst standen „Heute“ und die Bewegung nach der Buchung bei allen auf null, 22.12.).
   const plus = new Map<string, number>();
+  const diffPlus = new Map<string, number>();
+  const erzieltPlus = new Map<string, number>();
   const status = new Map<string, LiveStatus>();
   for (const d of input.spieltag.duelle) {
     status.set(d.heimTeamId, d.status);
     status.set(d.gastTeamId, d.status);
-    if (d.punkte && !input.bereitsGewertet) {
-      plus.set(d.heimTeamId, d.punkte[0]);
-      plus.set(d.gastTeamId, d.punkte[1]);
+    const punkte = gewertet ? d.paarung.teamPunkte : d.punkte;
+    if (punkte) {
+      plus.set(d.heimTeamId, punkte[0]);
+      plus.set(d.gastTeamId, punkte[1]);
     }
+    // Diff und erzielte Punkte zaehlen erst, wenn das Spiel fertig ist (bei Punktgleichstand entscheiden sie, wie in der gebuchten Tabelle).
+    const e = d.paarung.ergebnis;
+    if (!e || (!gewertet && d.status !== "fertig")) continue;
+    const diffHeim = d.paarung.verhaeltnis ?? e[0] - e[1];
+    diffPlus.set(d.heimTeamId, diffHeim);
+    diffPlus.set(d.gastTeamId, -diffHeim);
+    erzieltPlus.set(d.heimTeamId, e[0]);
+    erzieltPlus.set(d.gastTeamId, e[1]);
   }
   for (const g of input.spieltag.gruppen ?? []) {
-    for (const t of g.reihe) {
-      status.set(t.teamId, g.status);
-      if (t.punkte != null && !input.bereitsGewertet) plus.set(t.teamId, t.punkte);
+    const gebucht = (input.gruppen ?? []).find((x) => x.podId === g.podId)?.teams ?? null;
+    for (const t of g.reihe) status.set(t.teamId, g.status);
+    for (const t of gewertet ? gebucht ?? [] : g.reihe) {
+      const p = "teamPunkte" in t ? t.teamPunkte : t.punkte;
+      if (p != null) plus.set(t.teamId, p);
+    }
+    if (!gebucht || (!gewertet && g.status !== "fertig") || gebucht.some((t) => t.wert == null)) continue;
+    const mittel = gebucht.reduce((summe, t) => summe + t.wert!, 0) / gebucht.length;
+    for (const t of gebucht) {
+      diffPlus.set(t.teamId, t.wert! - mittel);
+      erzieltPlus.set(t.teamId, t.wert!);
     }
   }
-  // GLEICHSTAND WIE GEBUCHT (22.12., Nach Spieltag 4 zeigte die Arena Platz 15, gebucht war Platz 13): bei gleichen Punkten entscheiden Diff und erzielte
-  // Punkte. Beide gehoeren zum Stand NACH der Disziplin, sobald ein Spiel fertig ist -- vorher standen die Punkte schon neu in der Tabelle, Diff und Erzielte noch alt.
-  const diffPlus = new Map<string, number>();
-  const erzieltPlus = new Map<string, number>();
-  if (!input.bereitsGewertet) {
-    for (const d of input.spieltag.duelle) {
-      const e = d.paarung.ergebnis;
-      if (d.status !== "fertig" || !e) continue;
-      const diffHeim = d.paarung.verhaeltnis ?? e[0] - e[1];
-      diffPlus.set(d.heimTeamId, diffHeim);
-      diffPlus.set(d.gastTeamId, -diffHeim);
-      erzieltPlus.set(d.heimTeamId, e[0]);
-      erzieltPlus.set(d.gastTeamId, e[1]);
-    }
-    for (const g of input.spieltag.gruppen ?? []) {
-      if (g.status !== "fertig") continue;
-      const werte = (input.gruppen ?? []).find((x) => x.podId === g.podId)?.teams ?? null;
-      if (!werte || werte.some((t) => t.wert == null)) continue;
-      const mittel = werte.reduce((s, t) => s + t.wert!, 0) / werte.length;
-      for (const t of werte) {
-        diffPlus.set(t.teamId, t.wert! - mittel);
-        erzieltPlus.set(t.teamId, t.wert!);
-      }
-    }
-  }
+  // VOR und NACH dieser Disziplin. Nach der Buchung steckt sie schon in der Tabelle: dann wird sie fuer „vorher“ abgezogen statt dazugezaehlt.
+  const stand = (wert: number | null | undefined, delta: number | undefined, richtung: 1 | -1) => (delta == null ? wert ?? null : (wert ?? 0) + richtung * delta);
   const zeilen = input.tabelle.map((z) => {
     const p = plus.get(z.teamId) ?? 0;
-    return {
-      ...z,
-      plus: p,
-      jetzt: z.punkte + p,
-      status: status.get(z.teamId) ?? null,
-      platz: 0,
-      verhaeltnis: diffPlus.has(z.teamId) ? (z.verhaeltnis ?? 0) + diffPlus.get(z.teamId)! : z.verhaeltnis,
-      erzielt: erzieltPlus.has(z.teamId) ? (z.erzielt ?? 0) + erzieltPlus.get(z.teamId)! : z.erzielt,
-    };
+    const dp = diffPlus.get(z.teamId);
+    const ep = erzieltPlus.get(z.teamId);
+    const vor = gewertet
+      ? { punkte: z.punkte - p, verhaeltnis: stand(z.verhaeltnis, dp, -1), erzielt: stand(z.erzielt, ep, -1) }
+      : { punkte: z.punkte, verhaeltnis: z.verhaeltnis ?? null, erzielt: z.erzielt ?? null };
+    const nach = gewertet
+      ? { punkte: z.punkte, verhaeltnis: z.verhaeltnis ?? null, erzielt: z.erzielt ?? null }
+      : { punkte: z.punkte + p, verhaeltnis: stand(z.verhaeltnis, dp, 1), erzielt: stand(z.erzielt, ep, 1) };
+    return { zeile: z, p, vor, nach };
   });
-  const items: StandingsTieBreakItem[] = zeilen.map((z) => ({
-    teamId: z.teamId,
-    teamName: z.name,
-    // Gleich fuer alle (keine Stufe): die Saisontabelle kennt hier keinen Spielwert; ohne Zahl liefert der Vergleich NaN.
-    totalScore: 0,
-    projectedPoints: z.jetzt,
-    currentRank: z.rang,
-    currentPoints: z.punkte,
-    matchdayRank: 0,
-    cash: null,
-    verhaeltnis: z.verhaeltnis ?? null,
-    erzielt: z.erzielt ?? null,
-  }));
-  const rang = resolveProjectedRankWithTiePolicy(items, "deterministic_sort");
+  const raenge = (wahl: "vor" | "nach") => {
+    const items: StandingsTieBreakItem[] = zeilen.map((x) => ({
+      teamId: x.zeile.teamId,
+      teamName: x.zeile.name,
+      // Gleich fuer alle (keine Stufe): die Saisontabelle kennt hier keinen Spielwert; ohne Zahl liefert der Vergleich NaN.
+      totalScore: 0,
+      projectedPoints: x[wahl].punkte,
+      currentRank: x.zeile.rang,
+      currentPoints: x.vor.punkte,
+      matchdayRank: 0,
+      cash: null,
+      verhaeltnis: x[wahl].verhaeltnis,
+      erzielt: x[wahl].erzielt,
+    }));
+    return resolveProjectedRankWithTiePolicy(items, "deterministic_sort");
+  };
+  const rangVor = raenge("vor");
+  const rangNach = raenge("nach");
   return zeilen
-    .map((z) => ({ ...z, platz: rang.get(z.teamId) ?? z.rang }))
+    .map((x) => ({
+      ...x.zeile,
+      // „Vorher“ ist der Stand vor dem Spieltag (ohne Buchung dieses Spieltags: der Stand jetzt), „Heute“ alles seitdem.
+      rang: x.zeile.vorSpieltag?.rang ?? rangVor.get(x.zeile.teamId) ?? x.zeile.rang,
+      punkte: x.zeile.vorSpieltag?.punkte ?? x.vor.punkte,
+      verhaeltnis: x.nach.verhaeltnis,
+      erzielt: x.nach.erzielt,
+      plus: x.nach.punkte - (x.zeile.vorSpieltag?.punkte ?? x.vor.punkte),
+      jetzt: x.nach.punkte,
+      status: status.get(x.zeile.teamId) ?? null,
+      platz: rangNach.get(x.zeile.teamId) ?? x.zeile.rang,
+    }))
     .sort((a, b) => a.platz - b.platz);
 }

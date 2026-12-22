@@ -13,6 +13,7 @@
 .wlt-name { display: inline-flex; align-items: center; gap: 0.6em; min-width: 0; font-size: 1em; }
 .wlt-name b { font: 400 1.1em/1.1 var(--schrift-haus, inherit); color: var(--bc-tinte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .wlt-name small { color: var(--bc-stumm); font-size: 0.8em; white-space: nowrap; }
+.wlt-name small.wlt-verletzt { color: var(--bc-warn); font-weight: 600; }
 .wlt-zahl { font-family: var(--schrift-zahl, inherit); font-variant-numeric: tabular-nums; }
 .wlt-punkte { font-weight: 700; color: var(--bc-creme); }
 .wlt-plus { color: var(--bc-gut); }

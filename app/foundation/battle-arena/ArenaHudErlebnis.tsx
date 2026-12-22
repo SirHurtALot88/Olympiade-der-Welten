@@ -26,6 +26,8 @@ import {
   erwartungAusEignung,
   erwartungMitMindestwert,
   typischerTagesFaktor,
+  tagesPpQuantile,
+  impactImSpieltag,
   erwartungsSatz,
   erwartungsHinweis,
   spanneText,
@@ -931,29 +933,36 @@ export default function ArenaHudErlebnis({
         : ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true, ...(dauerFaktor ? { dauerFaktor } : {}) }),
     [tagesFaktor, ppUngedeckelt, disc, playerCount, ppSkala, regel, dauerFaktor],
   );
+  // VERTEILUNG DES SPIELTAGS (22.12.): liegt die Buchung vor, liest die Erwartung dort ab, was heute ueblich war. Bei einer
+  // Wiederholung mit heutigem Spielstand („heute“) bleibt die gezogene Referenz.
+  const tagQuantile = useMemo(() => (wiedergabe === "heute" ? null : tagesPpQuantile(kontext?.tagesPp ?? [])), [kontext?.tagesPp, wiedergabe]);
+  const quantileFuer = useCallback(
+    (torwart: boolean) => arenaErwartungsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
+    [disc, playerCount, regel, dauerFaktor],
+  );
   const erwartungCache = useRef(new Map<string, { pp: number; wert: number }>());
   useEffect(() => {
     erwartungCache.current.clear();
     verlaufRef.current.clear();
     gemeldetRef.current.clear();
-  }, [disc, playerCount, ppSkala, regel, dauerFaktor, tagesFaktor]);
+  }, [disc, playerCount, ppSkala, regel, dauerFaktor, tagesFaktor, tagQuantile]);
   const erwartungFuer = useCallback(
     (eignung: number | null, torwart: boolean) => {
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaErwartungsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor);
+      const quantile = quantileFuer(torwart);
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
-      // Anzeige-Erwartung mit Mindestwert (Chris, 13.12.: von keinem Spieler erwartet man 0); `wert` bleibt der reine Rohwert.
-      const e = erwartungMitMindestwert(
-        quantile
-          ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
-          : { pp: 0, wert: 0 },
-      );
+      const rho = rangtreueFuer(disc);
+      const ausReferenz = quantile ? erwartungAusEignung({ lage, rho, quantile, ppAusWert: (w) => ppAusWert(w, torwart) }) : { pp: 0, wert: 0 };
+      // Gebuchter Spieltag: PP aus dessen Verteilung; `wert` (Rohwert fuer die Hochrechnung) bleibt aus der Referenz.
+      const pp = tagQuantile ? erwartungAusEignung({ lage, rho, quantile: tagQuantile, ppAusWert: (w) => w }).pp : ausReferenz.pp;
+      // Anzeige-Erwartung mit Mindestwert (Chris, 13.12.: von keinem Spieler erwartet man 0).
+      const e = erwartungMitMindestwert({ pp, wert: ausReferenz.wert });
       erwartungCache.current.set(schluessel, e);
       return e;
     },
-    [disc, playerCount, regel, gruppe, ppAusWert, dauerFaktor],
+    [disc, gruppe, ppAusWert, quantileFuer, tagQuantile],
   );
 
   // ---------- Modell je Lesung ----------
@@ -975,7 +984,12 @@ export default function ArenaHudErlebnis({
       const torwart = !!s.torwart;
       const { erwartung: erw, spanne, nebel } = erwartungImNebel(eignung, stufe, (e) => erwartungFuer(e, torwart));
       const gebuchtPp = stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId] : undefined;
-      const impactRoh = ppAusWert(hochrechnung({ wert: s.wert, fortschritt: stand.done ? 1 : s.fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis }), torwart);
+      const fortschritt = stand.done ? 1 : s.fortschritt;
+      const hochgerechnet = hochrechnung({ wert: s.wert, fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis });
+      const rohVerteilung = tagQuantile ? quantileFuer(torwart) : null;
+      const impactRoh = tagQuantile && rohVerteilung
+        ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile })
+        : ppAusWert(hochgerechnet, torwart);
       const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
       const key = `${seite}|${s.n}`;
       const hist = verlaufRef.current.get(key) ?? [];
@@ -1165,7 +1179,7 @@ export default function ArenaHudErlebnis({
       e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
     }
     return { spieler, alle, zahlen, mass, e1, istPod };
-  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, gruppe, kontext, ppAusWert, modus, playerCount, regel, matchdayId, wiedergabe]);
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, gruppe, kontext, ppAusWert, modus, playerCount, regel, matchdayId, wiedergabe, tagQuantile, quantileFuer]);
 
   // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
   useEffect(() => {

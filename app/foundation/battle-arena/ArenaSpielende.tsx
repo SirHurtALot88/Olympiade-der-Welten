@@ -1027,10 +1027,10 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
       <div className="lt" data-testid="arena-spielende-tabelle">
         <div className="tk">
           {kopf("rg", "#", false, "Rang (1 ist der beste)")}
-          {kopf("bw", "±", false, "Bewegung gegen die Tabelle vor dieser Disziplin")}
+          {kopf("bw", "±", false, "Bewegung gegen die Tabelle vor dem Spieltag")}
           {kopf("tn", "Team", true, "Team")}
           {kopf("pk", "Pkt", false, "Punkte der Saison")}
-          {kopf("he", "Heute", false, "Punkte aus dieser Disziplin")}
+          {kopf("he", "Heute", false, "Punkte heute (seit dem Stand vor dem Spieltag)")}
         </div>
         <div className="zl">
           {zeilen.map((z) => {
