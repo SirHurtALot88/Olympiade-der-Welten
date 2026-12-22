@@ -877,6 +877,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
     .filter((l) => l.borrowerTeamId === teamId && l.zweck === "saison" && l.originatedSeasonId === seasonId && l.status === "active")
     .reduce((summe, l) => summe + l.principalOutstanding, 0);
   const transferFreiFuer = (gesamt: number): number => {
+    // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
+    if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
@@ -1005,7 +1007,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
 
   // BUDGET-HEBEL, Investitionen: ein Anteil des Transfertopfs (zu Fensterbeginn, ohne Verkaufserloese) ist fuer Arena und Gebaeude gebunden und
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
-  const bindAnteil = gedeckelt && hebelWirkt ? Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
+  // KI_GELD_NUTZEN: im Startdraft der KI ist auch fuer Gebaeude nichts gesperrt („alles bis auf den Sicherheitsanteil“); gebaut wird aus dem, was spaeter uebrig ist.
+  const bindAnteil = gedeckelt && hebelWirkt && !(draftPuffer && gmRuecklage != null) ?Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);

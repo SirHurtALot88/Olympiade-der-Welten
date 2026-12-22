@@ -47,6 +47,18 @@ function archetypVon(gameState: GameState, teamId: string): TeamGeneralManagerAr
   return getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? null;
 }
 
+/** GM-Typen, die breit einkaufen: kein früher Star-Griff, egal wie ehrgeizig der Klub ist. */
+const BREITE_GMS: ReadonlySet<TeamGeneralManagerArchetype> = new Set(["depth_spammer", "bargain_hunter", "culture_keeper"]);
+
+/** Wie viele der ersten Draft-Picks höher greifen (Chris 22.12.: „die Mavericks sind doch auch so ein Star-Chaser-Team. Also von sich aus schon“): Ehrgeiz des Klubs und GM. */
+export function kiGeldSterne(gameState: GameState, teamId: string): number {
+  const gm = archetypVon(gameState, teamId);
+  if (gm && BREITE_GMS.has(gm)) return 0;
+  const ehrgeiz = gameState.teamIdentities?.find((i) => i.teamId === teamId)?.ambition ?? 5;
+  if (gm === "star_chaser" || ehrgeiz >= 8.5) return 3;
+  return ehrgeiz >= 7 || gm === "elite_curator" || gm === "risk_gambler" ? 1 : 0;
+}
+
 /** Rücklage in C nach GM-Charakter und Finanzwert; `null` = Regel gilt für dieses Team nicht (dann die alte Rücklage). */
 export function kiGeldRuecklage(gameState: GameState, teamId: string): number | null {
   if (!istKiGeldKlub(gameState, teamId)) return null;

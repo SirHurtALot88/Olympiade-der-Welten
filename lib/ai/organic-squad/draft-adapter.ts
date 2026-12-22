@@ -64,7 +64,7 @@ import { draftUnit } from "@/lib/ai/market-pick-engine/slot-sequence";
 import { buildLeagueMarketBrackets, quantilePrice, type MarketBracketLane } from "@/lib/ai/market-pick-engine/market-brackets";
 import type { GameState, Player, PlayerPotentialRecord, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { GM_OPT_SENKUNG_MAX, getTeamGeneralManager, gmKaderOptAnpassung } from "@/lib/foundation/team-general-managers";
-import { istKiGeldKlub, kiGeldKaderZiel, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
+import { istKiGeldKlub, kiGeldKaderZiel, kiGeldRuecklage, kiGeldSterne } from "@/lib/ai/ki-geld-ziel";
 import { istFensterAufOpt } from "@/lib/market/transferfenster-gemeinsam";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { baueKiSichtKontext, kiSichtAufSpieler, type KiSichtKontext } from "@/lib/ai/ki-nebel";
@@ -806,6 +806,10 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
       ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
       : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Geld ueber der Ruecklage geht in Spieler, Star-Teams frueh in Stars.
+    ausgabeAnspruch: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" && vorstand.gehalt.haltbarFeste != null
+      ? { ruecklage: gmRuecklage, feste: vorstand.gehalt.haltbarFeste, sterne: kiGeldSterne(input.gameState, input.team.teamId) }
+      : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;

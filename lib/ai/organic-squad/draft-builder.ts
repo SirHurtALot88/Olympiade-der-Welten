@@ -213,6 +213,12 @@ export type OrganicSquadPlanInput = {
      * KAUF HALTBAR: Gehalt ueber den festen Einnahmen (`feste`, C) muss ueber die Vertragslaufzeit (`laufzeit`, Saisons, Schaetzung) aus dem Polster gedeckt sein: ab dem zweiten Jahr zaehlt der Teil des neuen
      * Gehalts ueber `feste` zur Abloese (`gehaltPolsterBedarf` im Vorstand, dieselbe Rechnung wie die Sperre im Kaufweg). Fehlt das Feld, gilt nichts davon.
      */
+    /**
+     * KI_GELD_NUTZEN, nur Startdraft (Chris 22.12.: „letzte Picks 30, 25, 25, wenn die noch so viel Geld übrig haben“): Geld über der Rücklage
+     * soll in Spieler gehen. Je Pick gilt ein Mindestpreis aus dem, was je offenem Platz noch da ist; die ersten `sterne` Picks greifen höher.
+     * Kein Deckel: wer nichts Teureres bezahlen kann, kauft wie sonst.
+     */
+    ausgabeAnspruch?: { ruecklage: number; feste: number; sterne: number };
     haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean; /** Apron-Abgabe, die das neue Gehalt zusaetzlich kostet. */ abgabeMehr?: (summe: number, salary: number) => number };
     /**
      * ANPASSUNG SALCEIL (flag-gated OLY_SALARY_CEILING_V2 — see draft-adapter.ts wiring / salary-ceiling.ts
@@ -534,6 +540,30 @@ export function buildStepTeamState(input: OrganicSquadPlanInput, step: OrganicPl
   };
 }
 
+/** So viel vom Geld je offenem Platz soll ein Pick mindestens kosten; die ersten Sterne-Picks ein Vielfaches davon. */
+const ANSPRUCH_ANTEIL = 0.75;
+const ANSPRUCH_STERN = 1.8;
+/** Der Mindestpreis liegt nie über dem so-vielt-teuersten bezahlbaren Spieler: es bleibt immer eine Auswahl. */
+const ANSPRUCH_AUSWAHL = 8;
+
+/** Mindestpreis für diesen Pick (`economy.ausgabeAnspruch`); 0 ohne Regel. `boden` = Kasse, die nach diesem Kauf bleiben muss. */
+export function anspruchMindestPreis(input: OrganicSquadPlanInput, step: OrganicPlanStepState, boden: number): number {
+  const a = input.economy.ausgabeAnspruch;
+  const offen = input.economy.weights.optTarget - step.squad.length;
+  if (!a || offen <= 0) return 0;
+  // Gehalt je Ablöse-C im aktuellen Pool (Median der spürbar teuren Spieler): das Gehalt über den festen Einnahmen zahlt die Kasse mit.
+  const quoten = step.pool.filter((p) => price(p) >= 10).map((p) => Math.max(0, p.salary) / price(p)).sort((x, y) => x - y);
+  const gehaltJeC = quoten.length ? quoten[Math.floor(quoten.length / 2)]! : 0;
+  const ueber = step.cash - a.ruecklage;
+  const frei = Math.max(0, Math.min(ueber, (ueber + a.feste - step.salaryTotal) / (1 + gehaltJeC)));
+  const sternPick = step.squad.length - input.startingSquad.length < a.sterne;
+  const wunsch = (frei / offen) * (sternPick ? ANSPRUCH_STERN : ANSPRUCH_ANTEIL);
+  if (wunsch <= 0) return 0;
+  const bezahlbar = step.pool.map(price).filter((p) => step.cash - p >= boden).sort((x, y) => y - x);
+  if (bezahlbar.length === 0) return 0;
+  return Math.min(wunsch, bezahlbar[Math.min(bezahlbar.length, ANSPRUCH_AUSWAHL) - 1]!);
+}
+
 export type KaderplanRahmen = {
   /** Kadergroesse, die der Rahmen nach diesem Kauf zum Platzpreis traegt (Kader + dieser Kauf + reservierte Plaetze). */
   plaetze: number;
@@ -794,8 +824,10 @@ export function organicBuyStep(
     }
   };
 
-  const hauptDurchgang = (mitFuellerSperre: boolean) => {
+  const mindestPreis = belowOpt ? anspruchMindestPreis(input, step, planBoden + reserveForPlan) : 0;
+  const hauptDurchgang = (mitFuellerSperre: boolean, ab = 0) => {
     for (const candidate of pool) {
+      if (price(candidate) < ab) continue;
       if (cash - kaufKosten(candidate) - reserveForPlan < planBoden) continue;
       if (mitFuellerSperre && price(candidate) < KADERPLAN_PLATZ_MIN_MW) continue;
       // Mit Kaderplan plant der Topf dieselben Plaetze wie die Kasse (Chris: gegen den echten Rahmen planen, nicht gegen die Kasse).
@@ -817,7 +849,8 @@ export function organicBuyStep(
   const ueberOptSperre = kaderplan && !belowOpt;
   // KAUF HALTBAR (`fuellenZuerst`): unter Opt konkurrieren die billigen Spieler mit den teuren, die Sperre entfaellt; die Reserve der billigen Plaetze (kaderplanRahmen) haelt die letzten Plaetze frei.
   const sperreAktiv = rahmen ? (fuellerSperreImmer() && !input.economy.fuellenZuerst ? true : fuellerSperre) : ueberOptSperre;
-  hauptDurchgang(sperreAktiv);
+  if (mindestPreis > 0) hauptDurchgang(sperreAktiv, mindestPreis);
+  if (!best) hauptDurchgang(sperreAktiv);
   // Plaetze, die der Plan selbst als guenstige Plaetze vorsieht (Rahmen traegt nicht alle zum Platzpreis), duerfen mit dem
   // bestbewerteten guenstigeren Spieler besetzt werden — das ist Plan, kein Notweg. Sah der Plan ALLE Plaetze zum Platzpreis
   // vor und passt trotzdem keiner, ist das ein Planfehler: laut protokolliert (`notweg`), in der Messung gezaehlt.
@@ -825,6 +858,15 @@ export function organicBuyStep(
   if (!best && sperreAktiv && !ueberOptSperre) {
     hauptDurchgang(false);
     if (best && rahmen?.fuellerSperre) notweg = "fueller_rueckfall";
+  }
+
+  // KI_GELD_NUTZEN (Chris 22.12.: „überall sind 16 Spieler. Das ist ja auch cool“): ist der Topf durch Gehalt und Apron verplant, füllen die
+  // offenen Plätze bis zum Ziel billige Spieler aus der Kasse; die Rücklage bleibt stehen.
+  if (!best && belowOpt && input.economy.ausgabeAnspruch) {
+    for (const candidate of pool) {
+      if (price(candidate) > KADERPLAN_PLATZ_MIN_MW || cash - kaufKosten(candidate) < input.economy.ausgabeAnspruch.ruecklage) continue;
+      score(candidate);
+    }
   }
 
   // FINANZKONZEPT V2: reicht die Kasse nicht fuer Ruecklage UND Mindestkader, gilt die alte Regel (Floor 0,
