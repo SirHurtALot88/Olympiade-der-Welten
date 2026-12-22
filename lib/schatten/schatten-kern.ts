@@ -263,7 +263,7 @@ export function vermittleErsetzten(input: {
     const stamm = input.stammVon.get(kaeufer.id);
     if (!stamm || kaeufer.spieler.length >= kaderMaxVon(kaeufer.k, input.bremse)) continue;
     const preis = runde(HANDEL_PREIS_FAKTOR[kaeufer.k] * wert);
-    const gehaltNeu = gehaltZiel(wert, kaeufer.k);
+    const gehaltNeu = aktiverAuslandMarkt ? Math.max(gehaltZiel(wert, kaeufer.k), input.vertrag.g) : gehaltZiel(wert, kaeufer.k);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
     const plan = input.einPlan(kaeufer.id) ?? einnahmenVon(stamm, 1);
     if (aktiveGehaltPuffer) {
@@ -282,7 +282,7 @@ export function vermittleErsetzten(input: {
     bucheKonto(kaeufer.id, "abloese_gezahlt", -preis, konto);
     bucheKonto(input.verkaeufer.id, "abloese_erhalten", preis, { gegenpartei: kaeufer.id, gruppe: konto.gruppe });
     kaeufer.kasse = runde(kaeufer.kasse - preis);
-    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
+    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng), ...(aktiverAuslandMarkt ? { f: 1 as const } : {}) });
     input.verkaeufer.kasse = runde(input.verkaeufer.kasse + preis);
     return true;
   }
@@ -367,7 +367,11 @@ let aktiveLohnKurve: ((marktwert: number, kontinent?: KontinentId) => number) | 
 let aktiveGebietLohn = false;
 /** AUSLAND_KADER (Stempel `auslandKader`): Zielkader je Gebiet und Liga, Hoechstkader 18 (mit Entwicklungsplaetzen). */
 let aktiveKaderGebiet = false;
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false): T {
+/** Stempel `auslandMarkt`: wer weiterverkauft wird, verdient beim neuen Klub nicht weniger als vorher. */
+let aktiverAuslandMarkt = false;
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, auslandMarkt = false): T {
+  const altMarkt = aktiverAuslandMarkt;
+  aktiverAuslandMarkt = auslandMarkt;
   const alt = aktiveLohnKurve;
   const altWelt = aktiveGehaltWelt;
   const altGeld = aktiveAuslandGeld;
@@ -392,6 +396,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     aktiveGebietLohn = altGebiet;
     aktiveGeldGebiet = altGeldGebiet;
     aktiveKaderGebiet = altKaderGebiet;
+    aktiverAuslandMarkt = altMarkt;
   }
 }
 

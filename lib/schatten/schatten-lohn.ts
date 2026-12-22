@@ -6,6 +6,7 @@ import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandKaderAktivFuer } from "@/lib/resolve/ausland-kader";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { mitLohnKurve } from "./schatten-kern";
@@ -17,5 +18,5 @@ function auslandPufferFuer(gameState: Pick<GameState, "seasonState" | "season">)
 }
 
 export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "seasonState" | "season">, arbeit: () => T): T {
-  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState));
+  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), auslandMarktAktivFuer(gameState));
 }
