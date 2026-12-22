@@ -38,7 +38,8 @@
 .oly-hud-erlebnis .eck a b{color:var(--creme);font-weight:700}
 .oly-hud-erlebnis .eck a:hover{border-color:var(--gold);color:var(--tinte)}
 .oly-hud-erlebnis .eck a .auf{color:var(--gut);font-weight:700}
-.oly-hud-erlebnis .sb{top:calc(.7*var(--r));left:50%;transform:translateX(-50%);width:calc(70*var(--r));overflow:hidden}
+/* height/min-width ausdruecklich: components/foundation/saison-balken traegt dieselbe Klasse .sb (height:.62em) und drueckte den Kasten auf 10 px. */
+.oly-hud-erlebnis .sb{top:calc(.7*var(--r));left:50%;transform:translateX(-50%);width:calc(70*var(--r));height:auto;min-width:0;overflow:hidden}
 .oly-hud-erlebnis .sbz{display:grid;grid-template-columns:minmax(0,1fr) auto calc(13*var(--r)) auto minmax(0,1fr);align-items:center;height:calc(4.5*var(--r))}
 .oly-hud-erlebnis .tm{display:flex;align-items:center;gap:calc(.7*var(--r));padding:0 calc(.9*var(--r));min-width:0;height:100%}
 .oly-hud-erlebnis .tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:calc(.3*var(--r)) solid var(--heim)}
@@ -113,10 +114,13 @@
 .oly-hud-erlebnis .kol{top:calc(3.5*var(--r));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:calc(.42*var(--r))}
 .oly-hud-erlebnis .kol.l{left:calc(.8*var(--r))}
 .oly-hud-erlebnis .kol.r{right:calc(.8*var(--r))}
-.oly-hud-erlebnis .sph{display:flex;align-items:baseline;gap:calc(.5*var(--r));padding:0 calc(.2*var(--r));font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .sph{display:flex;align-items:baseline;gap:calc(.5*var(--r));padding:calc(.2*var(--r)) calc(.5*var(--r));background:rgba(8,11,17,.82);border-radius:calc(.25*var(--r));font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
 .oly-hud-erlebnis .sph b{font:400 calc(1.05*var(--r))/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--heim)}
 .oly-hud-erlebnis .kol.r .sph b{color:var(--gast)}
 .oly-hud-erlebnis .sph .x{flex:1}
+/* Langer Teamname: er wird gekuerzt, nie der Hinweis rechts ("Gegner gegenueber"). */
+.oly-hud-erlebnis .sph b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .sph>span:last-child{flex:none}
 .oly-hud-erlebnis .kol.dl{gap:calc(.8*var(--r))}
 .oly-hud-erlebnis .kol.dl .sph{margin-bottom:calc(-.1*var(--r))}
 .oly-hud-erlebnis .sk{--tf:var(--heim);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:calc(.3*var(--r)) calc(.6*var(--r));padding:calc(.45*var(--r)) calc(.6*var(--r)) calc(.5*var(--r)) calc(.5*var(--r));border-left:calc(.25*var(--r)) solid var(--tf);cursor:pointer;transition:opacity .2s,box-shadow .2s,border-color .2s}
@@ -159,7 +163,10 @@
 .oly-hud-erlebnis .sk.kalt .imb i{background:var(--kalt)}
 .oly-hud-erlebnis .sk.kalt .na b{color:var(--leise)}
 .oly-hud-erlebnis .sk svg.spk{width:100%;height:calc(1.15*var(--r));overflow:visible}
-.oly-hud-erlebnis .sk.wartet{opacity:.5}
+/* Wartende bleiben lesbar (dunkler Grund, nicht durchsichtig ueber Lava und Publikum); zurueckgenommen sind nur Bild und Name. */
+.oly-hud-erlebnis .sk.wartet{background:rgba(9,12,18,.93)}
+.oly-hud-erlebnis .sk.wartet .pw{opacity:.6}
+.oly-hud-erlebnis .sk.wartet .na b{color:var(--leise)}
 .oly-hud-erlebnis .sk.dran{box-shadow:0 0 0 1px var(--gold)}
 /* Zeitfahren (28.11.): Abstand zum Hot Seat bzw. zur Bestzeit, vorn gruen, hinten rot (wie die Blase im Bild). */
 .oly-hud-erlebnis .sk .zf-vor{color:#7fe0a0}
@@ -303,6 +310,8 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{align-self:center;background:transparent;
   padding-top:calc(13.6*var(--r));padding-bottom:calc(3.2*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-klein] #p2 .arenaHaupt{padding-top:calc(8*var(--r))}
+/* Fechten (22.12.): die Leinwand steht direkt unter dem Stand (die Gefecht-Tafel sitzt an ihrem oberen Rand); der freie Rest liegt unten. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-disc="fechten"] #p2 .arenaHaupt{align-self:start}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.scoreline,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hpbars,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hud-kopf,
