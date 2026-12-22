@@ -311,6 +311,12 @@
 
 .ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
+/* Sammelmeldung Trainingswuensche (22.12.): eine Zeile je Spieler im Brief. */
+.ibx .ibx-wz {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:calc(.4 * var(--ibx-u));align-items:center;padding:calc(.3 * var(--ibx-u)) 0;border-bottom:1px solid var(--linie);flex:none}
+.ibx .ibx-wz b {display:block;font-weight:700;font-size:calc(.98 * var(--ibx-u))}
+.ibx .ibx-wz small {display:block;font-size:calc(.82 * var(--ibx-u));color:var(--leise)}
+.ibx .ibx-wz .ibx-kn {height:calc(1.9 * var(--ibx-u));padding:0 calc(.6 * var(--ibx-u));font-size:calc(.76 * var(--ibx-u))}
+
 /* ---------------- Ereignis-Briefe (22.12., Vorlage public/mockups/ereignis-katalog-21-12.html) */
 .ibx .ibx-ml.ibx-ev-pflicht {border-color:var(--warn);background:linear-gradient(90deg,rgba(255,96,88,.2),rgba(255,96,88,.06));box-shadow:inset 3px 0 0 var(--warn)}
 .ibx .ibx-ml.ibx-ev-pflicht b.ibx-ti {color:#fff}
