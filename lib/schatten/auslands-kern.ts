@@ -6,6 +6,7 @@
  * zahlen mehr und nehmen bessere Spieler, schwache nehmen schwaechere; jeder Kauf haelt die Kappe auf die Top-6-Summe; Geld bewegt sich
  * nur zwischen Kassen der Welt (Handel) oder als gedeckelter Zufluss in unsere Liga (Angebote, Deckel im Spielstand-Modul).
  */
+import { beraterHaken } from "@/lib/ai/berater-haken";
 import {
   AUSLAND_KASSE_ANTEIL_MAX,
   GEHALT_ANTEIL_MAX,
@@ -275,6 +276,9 @@ export function schattenHandelsrunde(input: {
         const wert = mw(v.p);
         if (wert <= 0 || (beste && wert <= beste.mw)) return;
         const preis = runde(faktor * wert);
+        // MESS-HAKEN: ein von Claude gefuehrter Klub kauft nur, was auf seiner Liste steht, und nur bis zu seinem Hoechstpreis.
+        const hoechst = beraterHaken()?.auslandKauft?.(kaeufer.id, v.p);
+        if (hoechst === null || (hoechst !== undefined && preis > hoechst + 1e-9)) return;
         // Der Verkaeufer gibt einen Top-6-Spieler nur zum vollen Marktwert ab, einen Reservisten (oder einen auslaufenden Vertrag) billiger.
         const untergrenze = wert >= top6Grenze && v.e > input.saison ? HANDEL_VERKAUF_MIN_TOP6 : HANDEL_VERKAUF_MIN_REST;
         if (preis < untergrenze * wert) return;

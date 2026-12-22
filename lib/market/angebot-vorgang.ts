@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragHandgeldReserviert, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -632,6 +633,17 @@ export function antwortDerVerkaeuferKi(
   mitbieter?: number;
   rivale?: boolean;
 } {
+  // MESS-HAKEN: verkauft ein von Claude gefuehrter Auslandsklub, gilt sein Mindestpreis.
+  if (istAuslandKlubId(angebot.verkaeuferTeamId)) {
+    const ab = beraterHaken()?.auslandVerkauftAb?.(angebot.verkaeuferTeamId, angebot.playerId);
+    if (ab !== undefined) {
+      const ergebnis = ab === null ? "unverkaeuflich" : angebot.betrag >= ab - 1e-9 ? "angenommen" : "gegenforderung";
+      beraterHaken()?.melde?.({ art: "verkauf", klubId: angebot.verkaeuferTeamId, playerId: angebot.playerId, betrag: angebot.betrag, ergebnis });
+      if (ab === null) return { status: "abgelehnt", grund: "nicht_zu_haben" };
+      if (angebot.betrag >= ab - 1e-9) return { status: "angenommen" };
+      return { status: "gegenforderung", gegenBetrag: runde(ab) };
+    }
+  }
   const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
   if (sicht !== gameState) kvCache = null; // der Zwischenspeicher kennt den Klub nicht
   gameState = sicht;

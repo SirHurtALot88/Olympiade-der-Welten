@@ -326,6 +326,33 @@ async function main() {
     persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, teamControlSettings: neu as never } }, {} as never);
   }
 
+  // Von Hand gefuehrte Teams (bei uns auch Claudes) stellt das Skript mit der KI-Aufstellung auf.
+  function stelleMenschenAuf(seasonId: string, matchdayId: string, gameState: PersistedSaveGame["gameState"]) {
+    for (const team of gameState.teams.filter((k) => k.humanControlled)) {
+      const params = { saveId: saveId!, seasonId, matchdayId, teamId: team.teamId };
+      const kontext = loadLocalLegacyLineupContext(params);
+      if (!kontext.ok) throw new Error(`Aufstellungskontext ${team.teamId}: ${kontext.errors.join(" | ")}`);
+      const { preview, modifiers } = buildAiLegacyLineupPreviewWithModifiers(kontext.context, "sqlite");
+      const gespeichert = saveLocalLegacyLineupDraft(params, preview.entries, modifiers, persistence);
+      if (!gespeichert.ok && !gespeichert.errors.includes("lineup_draft_is_locked")) throw new Error(`Aufstellung ${team.teamId}: ${gespeichert.errors.join(" | ")}`);
+    }
+  }
+
+  // `--claude`: Claude spielt fuer ausgewaehlte Klubs mit (scripts/claude-mitspieler/). `--claude-attrappe` = ohne API.
+  let mitspieler: import("./claude-mitspieler/mitspieler").Mitspieler | null = null;
+  if (args.includes("--claude")) {
+    const { erstelleMitspieler } = await import("./claude-mitspieler/mitspieler");
+    mitspieler = erstelleMitspieler({
+      persistence,
+      saveId: saveId!,
+      ordner: path.join(ordner, "claude"),
+      attrappe: args.includes("--claude-attrappe"),
+      deckelUsd: Number(opt("claude-deckel-usd", "9")),
+    });
+    if (!opt("save") || args.includes("--claude-start")) await mitspieler.saisonstart();
+    else mitspieler.nachKauflauf();
+  }
+
   for (let s = 1; s <= saisonen; s += 1) {
     const sStart = Date.now();
     const vor = persistence.getSaveById(saveId)!.gameState;
@@ -337,14 +364,7 @@ async function main() {
       const aktuell = persistence.getSaveById(saveId)!;
       if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
       const matchdayId = aktuell.gameState.matchdayState.matchdayId;
-      for (const team of aktuell.gameState.teams.filter((k) => k.humanControlled)) {
-        const params = { saveId, seasonId, matchdayId, teamId: team.teamId };
-        const kontext = loadLocalLegacyLineupContext(params);
-        if (!kontext.ok) throw new Error(`Aufstellungskontext ${team.teamId}: ${kontext.errors.join(" | ")}`);
-        const { preview, modifiers } = buildAiLegacyLineupPreviewWithModifiers(kontext.context, "sqlite");
-        const gespeichert = saveLocalLegacyLineupDraft(params, preview.entries, modifiers, persistence);
-        if (!gespeichert.ok && !gespeichert.errors.includes("lineup_draft_is_locked")) throw new Error(`Aufstellung ${team.teamId}: ${gespeichert.errors.join(" | ")}`);
-      }
+      stelleMenschenAuf(seasonId, matchdayId, aktuell.gameState);
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
         persistence,
@@ -362,6 +382,10 @@ async function main() {
         console.log(`Fenster Saisonmitte nach ${matchdayId}: ${st}, ${sek(tM)} s`);
         kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
       }
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
 
@@ -370,6 +394,11 @@ async function main() {
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
     kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+
+    if (mitspieler) {
+      await mitspieler.saisonende();
+      mitspieler.berichte();
+    }
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -395,6 +424,7 @@ async function main() {
     if (!gesetzt.applied) throw new Error(`Saisonwechsel nicht angewandt: ${gesetzt.blockingReasons.join(", ")}`);
     laufzeiten.push({ schritt: `S${s} Kette, Verlängern, Saisonwechsel`, sek: sek(tKette) });
 
+    if (mitspieler) await mitspieler.saisonstart();
     const tKauf = Date.now();
     const kickoff = starteKiSaisonstartKaufLaufImHintergrund({ saveId, scope: { room: null, participant: null, activeOwnerId: null }, logPrefix: "[saisonlauf]", persistence });
     let kauflauf: Zeile = { gestartet: kickoff.gestartet, grund: kickoff.grund };
@@ -405,6 +435,7 @@ async function main() {
     }
     laufzeiten.push({ schritt: `S${s + 1} KI-Saisonstart-Kauflauf`, sek: sek(tKauf), ...kauflauf });
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
+    mitspieler?.nachKauflauf();
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
@@ -417,6 +448,7 @@ async function main() {
       const aktuell = persistence.getSaveById(saveId)!;
       if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
       const matchdayId = aktuell.gameState.matchdayState.matchdayId;
+      stelleMenschenAuf(seasonIdN, matchdayId, aktuell.gameState);
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId: seasonIdN, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
         persistence,
@@ -426,6 +458,10 @@ async function main() {
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
       console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
       await warteMitteFenster(seasonIdN);
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
       if (tag === 1 || tag === bisSpieltag) kontrollpunkt(`s2-spieltag-${tag}`, saveId, { laufzeiten }, "mitte", saisonen + 1);
     }
   }
