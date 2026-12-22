@@ -5223,7 +5223,7 @@ export type SeasonState = {
   /** KI_DIREKT_AUSLAND (22.12., lib/resolve/ki-direkt-ausland.ts): Wechselliste der laufenden Saison. */
   kiDirektAusland?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KLUB_WISSEN (22.12., `lib/resolve/ki-klub-wissen.ts`): KI-Klubs rechnen ihre Gebote mit ihrem Scouting-Wissen. */
-  kiKlubWissen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  kiKlubWissen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */

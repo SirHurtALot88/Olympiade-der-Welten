@@ -7,8 +7,9 @@
  *   Gebot = Richtpreis + Eifer × Wissensgrad × (ZB − Richtpreis), Eifer 0,35 allein und 0,80 im Wettstreit (Kern: `kaeufer-gebot-kern.ts`).
  * Deckel: nach Marktwert-Stufe (2,5 / 1,8 / 1,5 × MW), nie über dem freien Kaufbudget (Kasse − Rücklage, Vorstands-Topf, minus schon
  * gebotenes Geld), höchstens 2 Gebote je Team und Abschluss. KLUB-WISSEN (Stempel `kiKlubWissen`, `lib/scouting/klub-wissen.ts`): Marktwert und Richtpreis sind dann
- * die SCHÄTZUNG des bietenden Klubs und der Wissensgrad dämpft nicht mehr (der Schätzfehler selbst macht die Fehlgriffe). NEBEL: die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem
- * Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen; der Wissensgrad (0,4 + 0,12 × Wissensstufe) begrenzt zusätzlich den Aufschlag über dem Richtpreis.
+ * die SCHÄTZUNG des bietenden Klubs; den Aufschlag im Wettbieten begrenzt dann für alle gleich `KLUB_WISSEN.aufschlagAnteil` (keine Strafe fürs Nichtwissen).
+ * NEBEL: die Kandidaten kommen aus `buildOrganicDraftFrame` mit dem Wissensstand des Teams (`ki-nebel.ts`), kein Sonderwissen; ohne `kiKlubWissen` begrenzt
+ * der Wissensgrad (0,4 + 0,12 × Wissensstufe) den Aufschlag über dem Richtpreis.
  *
  * WANN: im Fenster-/Spieltagsabschluss (Mitte-Fenster, Saisonende), nie beim Klick. WIRKUNG: nur der Stand `seasonState.kiGebote`;
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
@@ -302,8 +303,8 @@ function bereiteTeamVor(
     stopp,
     budget,
     ziele,
-    // KI_KLUB_WISSEN: kein Abzug mehr bei wenig Wissen, die Schaetzung selbst traegt das Risiko.
-    wissen: (playerId) => (sichtKontext && !klubWissen ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
+    // KI_KLUB_WISSEN: keine Strafe fuer wenig Wissen (die Schaetzung traegt das Risiko); der Aufschlag im Wettbieten ist fuer jeden Wissensstand gleich.
+    wissen: (playerId) => (sichtKontext && !klubWissen ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : (klubWissen?.aufschlagAnteil ?? 1)),
     schaetzt: klubWissen != null,
     gehaltFrei: gehaltFrei ?? null,
     abgaengeVergeben: new Set<string>(),

@@ -28,9 +28,14 @@ export const KLUB_WISSEN = {
   vorsicht: 0.1,
   /** EROEFFNUNG: so viel tiefer (je relativer Halbbreite) macht er das erste Gebot; die Gegenforderung verraet ihm den echten Preis, bis zu seiner Grenze geht er mit. */
   eroeffnungVorsicht: 0.2,
+  /**
+   * AUFSCHLAG im Wettbieten: so viel vom Abstand zwischen Wunschpreis und eigener Grenze legt er drauf. Gleich bei jedem Wissensstand (keine Strafe fuers
+   * Nichtwissen, die Fehler macht die Schaetzung). Ohne diese Bremse (1) zahlten die Klubs im Mittel 8 % mehr, je mehr sie scouten (Messung 22.12.).
+   */
+  aufschlagAnteil: 0.4,
 } as const;
 
-export type KlubWissenParameter = { lageMin: number; lageMax: number; vorsicht: number; eroeffnungVorsicht: number };
+export type KlubWissenParameter = { lageMin: number; lageMax: number; vorsicht: number; eroeffnungVorsicht: number; aufschlagAnteil: number };
 
 export type KlubSpielerWissen = {
   /** Die Spanne, die ein Mensch an der Stelle dieses Klubs saehe. */
@@ -46,6 +51,7 @@ export type KlubSpielerWissen = {
 
 export type KlubWissen = {
   klubId: string;
+  aufschlagAnteil: number;
   spieler(spieler: Player): KlubSpielerWissen;
 };
 
@@ -59,6 +65,7 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
   if (!sicht) return null;
   return {
     klubId,
+    aufschlagAnteil: parameter.aufschlagAnteil,
     spieler(spieler) {
       const wahr = marktwertFuer(gameState, spieler);
       if (sicht.eigeneIds.has(spieler.id) || !(wahr > 0)) return { von: wahr, bis: wahr, marktwert: wahr, wunschFaktor: 1, eroeffnungFaktor: 1 };
