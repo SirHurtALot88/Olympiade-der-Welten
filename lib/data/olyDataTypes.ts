@@ -5202,6 +5202,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */
+  mindestkaderAusnahme?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KADER_SYMMETRIE (22.12., lib/resolve/kader-symmetrie.ts): Wechselliste der laufenden Saison. */
+  kaderSymmetrie?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_SCHEIN_ZIEL (22.12., lib/resolve/sponsor-schein-ziel.ts): Wechselliste der laufenden Saison. */
   sponsorScheinZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_ANGEBOTE (21.12., lib/resolve/ki-angebote.ts): Wechselliste der laufenden Saison. */

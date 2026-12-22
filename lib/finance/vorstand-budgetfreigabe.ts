@@ -60,6 +60,7 @@ import { draftGeldFaktorFuer, gehaltBasisNeuFuer } from "@/lib/finance/gehalt-na
 import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
+import { mindestkaderAusnahmeGilt, mindestkaderAusnahmeZaehlen } from "@/lib/resolve/mindestkader-ausnahme";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
@@ -1119,9 +1120,17 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
 export function pruefeKaufGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null; tauschGehalt?: number },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null; tauschGehalt?: number; vereinslosMarktwert?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
-  return pruefeKaufGegenRahmen(kaufRahmen(gameState, teamId), teamId, input);
+  // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): Vereinslose bis MW 15 unter dem Mindestkader sind wie der Pflichtkader nie am Gehaltsrahmen gesperrt, solange die Kasse das Gehalt traegt.
+  const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, input);
+  const rahmenKauf = kaufRahmen(gameState, teamId);
+  if (ausnahme) {
+    // Zaehler fuer den Messlauf: nur Faelle, die OHNE die Ausnahme am Rahmen gescheitert waeren.
+    if (!pruefeKaufGegenRahmen(rahmenKauf, teamId, input).ok) mindestkaderAusnahmeZaehlen(teamId, input);
+    return pruefeKaufGegenRahmen(rahmenKauf, teamId, { ...input, mindestkaderAusnahme: true });
+  }
+  return pruefeKaufGegenRahmen(rahmenKauf, teamId, input);
 }
 
 /**
@@ -1144,7 +1153,7 @@ export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, 
 export function pruefeKaufGegenRahmen(
   rahmen: KaufRahmen,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number; mindestkaderAusnahme?: boolean },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
   // KI-TAUSCH: der Abgang des selben Wechsels ist schon verkauft; das Gehalt zaehlt netto (nur der Zuwachs ueber dem, was ging), der Stand davor ist der Massstab fuer Rahmen und Polster.
@@ -1152,7 +1161,7 @@ export function pruefeKaufGegenRahmen(
   const standDavor = tausch > 0 ? { ...stand, gehalt: { ...stand.gehalt, ausgegeben: stand.gehalt.ausgegeben + tausch } } : stand;
   const gehaltNetto = Math.max(0, Math.max(0, input.salary) - tausch);
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
-  if (input.rosterBefore < rahmen.pflichtKader) return { ok: true, reason: null, stand };
+  if (input.rosterBefore < rahmen.pflichtKader || input.mindestkaderAusnahme) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
   const feeGrenze = Math.max(rahmen.abloeseFrei, grenze.fee);
   if (input.fee > feeGrenze + 1e-9) {

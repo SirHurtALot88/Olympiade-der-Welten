@@ -3,6 +3,8 @@ import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/k
 import { resolveSpitzenbedarf } from "@/lib/ai/ki-schonung-reha-regeln";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -31,6 +33,10 @@ export const AI_MINDESTKADER_TRANSFER_SOURCE = "ai_mindestkader_ersatz";
 export const KI_MINDESTKADER_ERSATZ = 2;
 /** Hoechstens so viele Zukaeufe je Team und Lauf (die Sicherung gegen einen Endlos-Lauf). */
 export const KI_MINDESTKADER_MAX_KAEUFE_JE_TEAM = 4;
+/** So viele Kandidaten (teuerster zuerst) probiert der Kaufweg je Platz, bevor das Team als „duenn“ gemeldet wird. */
+export const KI_MINDESTKADER_MAX_VERSUCHE_JE_PLATZ = 60;
+/** Liegt der freie Gehaltsrahmen darunter, waehlt die KI nach Staerke je Gehalt statt nach dem hoechsten Marktwert. */
+export const KI_MINDESTKADER_ENGER_GEHALTSRAHMEN = 2;
 /** Ein Zukauf darf hoechstens diesen Anteil der Kasse kosten. */
 export const KI_MINDESTKADER_KASSEN_ANTEIL = 0.5;
 
@@ -96,6 +102,8 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
     let skipReason: string | null = null;
     const gesucht = Math.min(ziel - rosterBefore, KI_MINDESTKADER_MAX_KAEUFE_JE_TEAM);
 
+    // Kandidaten, die der Kaufweg abgelehnt hat (z. B. Spieler eines Auslandsklubs, im selben Saisonwechsel entlassen, Gehaltsrahmen): der naechste Versuch nimmt den naechsten Kandidaten, statt den Lauf zu beenden.
+    const abgelehnt = new Set<string>();
     for (let versuch = 0; versuch < gesucht; versuch += 1) {
       const frisch = createPersistenceService().getSaveById(input.saveId);
       if (!frisch) {
@@ -109,9 +117,10 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
         break;
       }
       const cash = team.cash ?? 0;
-      const vergeben = new Set(state.rosters.map((entry) => entry.playerId));
-      const kandidat = state.players
-        .filter((player) => !vergeben.has(player.id))
+      // Nur echte Vereinslose: Spieler der Auslandsklubs (Schatten-Welt) sind nicht verfuegbar (22.12.: der teuerste "Kandidat" war regelmaessig ein Auslandsspieler, der Lauf brach beim ersten Fehlschlag ab).
+      const vergeben = new Set<string>([...state.rosters.map((entry) => entry.playerId), ...schattenSpielerIds(state)]);
+      const kandidaten = state.players
+        .filter((player) => !vergeben.has(player.id) && !abgelehnt.has(player.id))
         .map((player) => ({ player, marketValue: resolvePlayerEconomyContract({ player }).marketValue ?? 0 }))
         .filter(
           (entry) =>
@@ -120,31 +129,49 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
             entry.marketValue <= cash * KI_MINDESTKADER_KASSEN_ANTEIL &&
             isPreseasonRepairCandidateEligible({ marketValue: entry.marketValue, teamCash: cash }),
         )
-        .sort((links, rechts) => rechts.marketValue - links.marketValue)[0];
-      if (!kandidat) {
+        .sort((links, rechts) => rechts.marketValue - links.marketValue);
+      // Team ohne Luft im Gehaltsrahmen (Stempel `mindestkaderAusnahme` laesst den Kauf trotzdem zu): nicht den teuersten nehmen, sondern gute Eignung bei kleinem Gehalt (Staerke je Gehalt).
+      const rahmen = kaufRahmen(state, teamId);
+      if (rahmen.gedeckelt && rahmen.gehaltFrei <= KI_MINDESTKADER_ENGER_GEHALTSRAHMEN) {
+        const wert = (e: (typeof kandidaten)[number]) => (e.player.rating ?? 0) / ((e.player.salaryDemand ?? e.player.displaySalary ?? 1) + 1);
+        kandidaten.sort((links, rechts) => wert(rechts) - wert(links));
+      }
+      if (kandidaten.length === 0) {
         skipReason = "no_affordable_candidate";
         break;
       }
 
-      const params = {
-        saveId: input.saveId,
-        seasonId: input.seasonId,
-        teamId,
-        playerId: kandidat.player.id,
-        transferSource: AI_MINDESTKADER_TRANSFER_SOURCE,
-      };
-      const vorschau = previewLocalTransfermarktBuy(params);
-      if (!vorschau.canBuy) {
-        skipReason = vorschau.blockingReasons[0] ?? "buy_preview_blocked";
+      let gekauft = false;
+      let letzterGrund: string | null = null;
+      for (const kandidat of kandidaten.slice(0, KI_MINDESTKADER_MAX_VERSUCHE_JE_PLATZ)) {
+        const params = {
+          saveId: input.saveId,
+          seasonId: input.seasonId,
+          teamId,
+          playerId: kandidat.player.id,
+          transferSource: AI_MINDESTKADER_TRANSFER_SOURCE,
+        };
+        const vorschau = previewLocalTransfermarktBuy(params);
+        if (!vorschau.canBuy) {
+          letzterGrund = vorschau.blockingReasons[0] ?? "buy_preview_blocked";
+          abgelehnt.add(kandidat.player.id);
+          continue;
+        }
+        const ergebnis = executeLocalTransfermarktBuy(params);
+        if (!ergebnis.canBuy || !ergebnis.transferCreated) {
+          letzterGrund = ergebnis.blockingReasons?.[0] ?? "buy_execute_failed";
+          abgelehnt.add(kandidat.player.id);
+          continue;
+        }
+        boughtPlayerIds.push(kandidat.player.id);
+        teamSpend = roundMoney(teamSpend + kandidat.marketValue);
+        gekauft = true;
         break;
       }
-      const ergebnis = executeLocalTransfermarktBuy(params);
-      if (!ergebnis.canBuy || !ergebnis.transferCreated) {
-        skipReason = ergebnis.blockingReasons?.[0] ?? "buy_execute_failed";
+      if (!gekauft) {
+        skipReason = letzterGrund ?? "buy_preview_blocked";
         break;
       }
-      boughtPlayerIds.push(kandidat.player.id);
-      teamSpend = roundMoney(teamSpend + kandidat.marketValue);
     }
 
     playersBoughtTotal += boughtPlayerIds.length;

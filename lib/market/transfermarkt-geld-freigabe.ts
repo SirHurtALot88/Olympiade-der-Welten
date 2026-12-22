@@ -13,6 +13,7 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
+import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
@@ -38,7 +39,7 @@ export type GeldDaten = {
   apron?: ApronAnzeige | null;
 };
 
-export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null };
+export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null };
 
 export type KaufArt = "passt" | "kasse" | "transfer" | "gehalt";
 
@@ -126,12 +127,14 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const kasseJetzt = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
-    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null });
+    // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
+    const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null });
+    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
     const feeFrei = r.gedeckelt ? Math.max(r.abloeseFrei, grenze.fee) : Infinity;
     const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;
     // Beide Töpfe einzeln, nicht nur der erste Grund des Kaufwegs: so sieht man, ob EIN Verschieben reicht oder beide zu klein sind.
-    const pflichtkader = kaderIst < r.pflichtKader;
+    const pflichtkader = kaderIst < r.pflichtKader || ausnahme;
     const fehltKasse = Math.max(0, fee - kasseJetzt);
     const fehltTransfer = r.gedeckelt && !pflichtkader ? Math.max(0, fee - feeFrei) : 0;
     const fehltGehalt = r.gedeckelt && !pflichtkader ? Math.max(0, salary - salFrei) : 0;

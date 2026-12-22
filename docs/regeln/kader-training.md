@@ -59,3 +59,7 @@ Nur neue Spiele (`stempleKaderTrainingNeuesSpiel`), nur mit "neu8"; Laden, Saiso
 ## Offen
 
 Messung über eine echte Saison nur mit Chris' Ja (Mess-Regel). Wiedergeburt (Original-Form) hebt den Welt-Schnitt der Attribute zusätzlich um etwa +2; ob das Ziel „Welt ±0" damit erreicht ist, zeigt erst der Saisonlauf. Der Wirtschafts-Benchmark kennt den Stempel nicht.
+
+## Folge 22.12.: Kader-Symmetrie
+
+Das Fenster galt nur für Training und den positiven Teil der Leistung; negative Leistung und übriger Abbau blieben ungekürzt (Liga 1 −22,7 gegen Ausland +5,4). Stempel `kaderSymmetrie` dehnt dasselbe Fenster auf beide aus, siehe `docs/regeln/kader-symmetrie.md`. Die Modell-Näherung oben (Kader nachher, Liga 1 −0,5) setzte das schon voraus, der Bau hatte es nicht.
