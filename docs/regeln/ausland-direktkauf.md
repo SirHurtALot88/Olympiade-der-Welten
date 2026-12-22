@@ -17,7 +17,17 @@
 - Einstieg in der Oberfläche: Spielerlisten des Auslands (Saisonstand, Liga-Beste) öffnen das Spielerprofil, dort „Angebot machen“.
 - Tests `tests/ausland-direktkauf.test.ts`, `tests/ausland-direktkauf-stempel.test.ts`.
 
+## KI-Klubs (Stempel `kiDirektAusland`, 22.12.)
+
+**Chris, 22.12.:** Direkter Kauf gilt für alle Wechsel, „sowohl unter den Clubs bei uns oder mit den Clubs im Ausland“; der Transfermarkt ist nie dazwischen.
+
+- Unsere KI-Klubs bieten bei Auslandsklubs über denselben Angebots-Vorgang wie der Mensch. Die Spieler der Auslandsklubs sind zusätzliche Ziele der Käufer-Rechnung (`lib/market/ki-direkt-ausland.ts`, `auslandsZiele`); wen, für wie viel und wie oft entscheidet die Rechnung (`kaeufer-gebot.ts`, mit `mehrWechsel`).
+- Gekoppelter Abgang beim Kauf im Ausland: nie zurück an den Auslandsklub, sondern an einen dritten KI-Klub oder gegen Abfindung.
+- Auslandsklubs kaufen bei uns wie bisher mit Angeboten (`lib/schatten/auslands-angebote.ts`), untereinander im Auslandshandel (`mehr-wechsel.md`).
+- **Mindestkader:** kein KI-Klub fällt beim Verkauf darunter. Verkauft der Mensch selbst, bleibt es erlaubt, das Postfach warnt („Danach hast du nur N Spieler …“).
+- Im Verhandlungsfenster steht „Der Vorstand gibt nicht genug frei, der Wechsel scheitert im Fenster“, auch im Verlauf.
+- Stempel nur für neue Spiele, Rückweg `OLY_KI_DIREKT_AUSLAND=alt`, Notbremse `alt-sofort`. Tests `tests/ki-direkt-ausland.test.ts`, `tests/ki-direkt-ausland-stempel.test.ts`.
+
 ## Noch nicht gebaut
 
-- KI-Teams kaufen im Ausland auf demselben Weg (nächster Schritt).
 - Einigung mit dem Spieler vor Vertragsende ohne Ablöse (eigener Bau).

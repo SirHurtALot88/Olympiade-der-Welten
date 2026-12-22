@@ -15,6 +15,8 @@ import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, 
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
+import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -28,13 +30,16 @@ export function legeKiAngebote(gameState: GameState): GameState {
   const neuJeTeam = new Map<string, number>();
   const anMensch = new Map<string, number>();
   const grenze = rosterMaxFuer(kaderPlusFuer(gameState));
+  // MEHR_WECHSEL: alle Gebote eines Klubs gehen im selben Abschluss raus, damit sie noch in dieses Fenster fallen.
+  const mehr = mehrWechselAktivFuer(gameState);
+  const jeTeam = mehr ? MW_PARAMETER.maxGebote : KI_KAEUFER.maxNeueJeTeam;
   for (const gebot of gebote.gebote) {
     if (!istKiTeam(stand, gebot.teamId) || !kiAntwortetFuer(stand, gebot.teamId)) continue;
     // Wie V3 (`ki-angebote.ts`): nicht zu haben oder Kader schon voll heisst kein Angebot.
     if (gebot.verfuegbarkeit === "nicht-zu-haben") continue;
     // KI-TAUSCH (lib/ai/ki-tausch.ts): mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
     if (stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze && !gebot.tauschAbgangPlayerId) continue;
-    if ((neuJeTeam.get(gebot.teamId) ?? 0) >= KI_KAEUFER.maxNeueJeTeam) continue;
+    if ((neuJeTeam.get(gebot.teamId) ?? 0) >= jeTeam) continue;
     const roster = sichtFuerVerein(stand, gebot.besitzerTeamId).rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
     if (!roster) continue;
     if (angeboteDerSaison(stand).some((eintrag) => eintrag.kaeuferTeamId === gebot.teamId && eintrag.playerId === gebot.playerId)) continue;
@@ -48,7 +53,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
       // Die Ausstiegsklausel zieht er sofort und ohne Raten (so ist sie gemeint); der Vorgang nimmt das Angebot gleich an.
       zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
     } else {
-      zahlweise = kiZahlweise(stand, { wert: kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag : kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
     const ergebnis = legeAngebotAn(stand, {

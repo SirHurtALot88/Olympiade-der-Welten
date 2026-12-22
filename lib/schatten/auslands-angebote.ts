@@ -41,6 +41,7 @@ import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -495,6 +496,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         geldKreislauf: geldKreislaufFuer(zustand),
         bremse: schattenBremseFuer(zustand),
         buchung: auslandBuchungFuer(zustand),
+        mehrWechsel: mehrWechselAktivFuer(zustand),
       }));
       return mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
         welt: handel.welt,

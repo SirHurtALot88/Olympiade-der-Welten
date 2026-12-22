@@ -152,6 +152,8 @@ import { abgabeAufloesungFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { aufloesungOhneMarktwertFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
+import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
@@ -347,6 +349,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("aufloesungOhneMarktwert", "aufloesungOhneMarktwert", aufloesungOhneMarktwertFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
+    z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
+    z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("auslandDirektkauf", "auslandDirektkauf", auslandDirektkaufFuer(gs, md)),
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),

@@ -130,6 +130,21 @@ describe("KI-Klub kauft beim Auslandsklub", () => {
     expect(kasse(persistence.getSaveById("s")!.gameState, teamId)).toBeCloseTo(kasse(nachher, teamId), 2);
   });
 
+  it("mit gekoppeltem Abgang (voller Kader): der Abgang geht wirklich, nie an den Auslandsklub", () => {
+    const { gameState, teamId, eigene, fremde } = spielstand({ eigene: 14 });
+    const stand = { ...gameState, seasonState: { ...gameState.seasonState, mehrWechsel: neu() } } as GameState;
+    const angebotsStand = legeAngebotAn(stand, { kaeuferTeamId: teamId, playerId: fremde[0]!.id, betrag: 40 });
+    if (!angebotsStand.ok) throw new Error(angebotsStand.grund);
+    const abgang = eigene[0]!.id;
+    const angebote = [{ ...angebotsStand.angebot, status: "angenommen" as const, tauschAbgangPlayerId: abgang, kiZahlung: 200 }];
+    const persistence = inMemory({ ...angebotsStand.gameState, seasonState: { ...angebotsStand.gameState.seasonState, angebote } });
+    expect(fuehreAngeboteAus({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "ausgefuehrt" }]);
+    const nachher = persistence.getSaveById("s")!.gameState;
+    expect(nachher.rosters.filter((r) => r.teamId === teamId)).toHaveLength(14);
+    expect(beimUns(nachher, abgang).filter((r) => r.teamId === teamId)).toEqual([]);
+    expect(weltKlub(nachher).spieler.some((v) => v.p === abgang)).toBe(false);
+  });
+
   it("ohne Stempel bietet kein KI-Klub im Ausland", () => {
     const { gameState, teamId, fremde } = spielstand({ mitRegel: false });
     const gebote = berechneKaeuferGebote(gameState, { teamIds: [teamId], verfuegbarkeit: false }).gebote;

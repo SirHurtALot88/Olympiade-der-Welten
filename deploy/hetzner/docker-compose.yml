@@ -525,6 +525,8 @@ services:
       OLY_HANDGELD_NUR_FREI: ${OLY_HANDGELD_NUR_FREI:-}
       # kauf-haltbar (lib/resolve/kauf-haltbar.ts): leer = neue Regel (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_KAUF_HALTBAR: ${OLY_KAUF_HALTBAR:-}
+      OLY_GEHALT_PUFFER: ${OLY_GEHALT_PUFFER:-}
+      OLY_MEHR_WECHSEL: ${OLY_MEHR_WECHSEL:-}
       # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABGABE_AUFLOESUNG: ${OLY_ABGABE_AUFLOESUNG:-}
       # geld-gebiet (lib/resolve/geld-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
