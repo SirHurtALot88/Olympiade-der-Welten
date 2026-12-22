@@ -104,7 +104,7 @@ export function Tafel({
 export function NebelBand({ children }: { children?: ReactNode }) {
   return (
     <div className="spr-nebel-band" data-testid="spielerprofil-nebel">
-      {children ?? "Nicht voll gescoutet: die Tafeln zeigen nur grobe Bereiche, Ränge nur als Einordnung."}
+      {children || "Nicht voll gescoutet: die Tafeln zeigen nur grobe Bereiche, Ränge nur als Einordnung."}
     </div>
   );
 }

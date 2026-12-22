@@ -4,7 +4,7 @@ import {
   disziplinSpanne,
   punkteDarunter,
   spielerSpannen,
-  SCOUT_SPANNEN,
+  SCOUT_SKALA_OBEN, SCOUT_SPANNEN,
   type AttributWissen,
 } from "@/lib/scouting/scout-spanne";
 import { officialDisciplineWeightOrder, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
@@ -22,7 +22,6 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
         expect(s.von).toBeLessThanOrEqual(wahr);
         expect(s.bis).toBeGreaterThanOrEqual(wahr);
         expect(s.von).toBeGreaterThanOrEqual(0);
-        expect(s.bis).toBeLessThanOrEqual(100);
       }
     }
   });
@@ -30,7 +29,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
   it("wird mit jeder Stufe enger, liegt in der vorigen Spanne und ist voll gescoutet exakt", () => {
     for (let n = 0; n < 50; n += 1) {
       const playerId = `p${n}`;
-      let vorher = { von: 0, bis: 100 };
+      let vorher = { von: 0, bis: 1000 };
       for (let stufe = 0; stufe <= 5; stufe += 1) {
         const s = disziplinSpanne({ playerId, disziplinId: "hockey", wert: 63.4, wissen: attributWissenFuerStufe(stufe, playerId) });
         expect(s.von).toBeGreaterThanOrEqual(vorher.von);
@@ -131,5 +130,19 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
     const s = disziplinSpanne({ playerId: "a", disziplinId: "tdm", wert: 112, wissen: {} });
     expect(s.von).toBeLessThanOrEqual(112);
     expect(s.bis).toBeGreaterThanOrEqual(112);
+  });
+
+  it("endet am Höchstwert der Skala: die Randspanne wird verschoben, nicht schmaler", () => {
+    for (let n = 0; n < 200; n += 1) {
+      const playerId = `p${n}`;
+      for (const wahr of [97, 100, 2]) {
+        const s = disziplinSpanne({ playerId, disziplinId: "tdm", wert: wahr, wissen: {} });
+        expect(s.bis).toBeLessThanOrEqual(SCOUT_SKALA_OBEN);
+        expect(s.von).toBeGreaterThanOrEqual(0);
+        expect(s.von).toBeLessThanOrEqual(wahr);
+        expect(s.bis).toBeGreaterThanOrEqual(wahr);
+        expect(s.bis - s.von).toBeGreaterThanOrEqual(SCOUT_SPANNEN.eignung.ohneWissen);
+      }
+    }
   });
 });

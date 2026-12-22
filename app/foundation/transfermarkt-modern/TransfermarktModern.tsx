@@ -25,6 +25,7 @@ import {
   type MarktAchse,
   type SpielerSicht,
 } from "@/lib/market/transfermarkt-sicht";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
@@ -77,7 +78,7 @@ import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { spalteDisziplin, absoluteStufenKlasse, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
@@ -138,7 +139,10 @@ export const TM_SPALTEN: SpaltenDef[] = [
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
-const TM_DEF = Object.fromEntries(TM_SPALTEN_MIT_LISTE.map((d) => [d.id, d]));
+/** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. */
+const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => (d.id === "ax" ? { ...d, standard: 8.6, min: 8.6 } : d));
+const TM_SPALTEN_SPANNEN = mitSpannenBreite(TM_SPALTEN);
+const TM_SPALTEN_MIT_LISTE_SPANNEN = mitSpannenBreite(TM_SPALTEN_MIT_LISTE);
 
 function rangGegenLigaFuer(staerken: Record<string, Record<string, number>>, teamId: string, disziplinId: string): number {
   return rangGegenLiga(staerken, teamId, disziplinId, staerken[teamId]?.[disziplinId] ?? 20);
@@ -365,8 +369,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
-  const spalten = useSpaltenLayout("transfermarkt", hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN);
-  const griff = (id: string) => <SpaltenGriff layout={spalten} def={TM_DEF[id]} />;
+  const hatSpannen = useMemo(() => feed.items.some((i) => i.scoutSpannen != null), [feed.items]);
+  const spaltenDefs = hatSpannen ? (hatListe ? TM_SPALTEN_MIT_LISTE_SPANNEN : TM_SPALTEN_SPANNEN) : hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN;
+  const spalten = useSpaltenLayout("transfermarkt", spaltenDefs);
+  const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   // SCHMALE LISTE (1710, Spalte „Schnäppchen“ sichtbar): passen nicht alle Spalten hinein, fallen „Kaderrang“ und die Zeilen-Knöpfe weg, statt dass
   // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Gemessen an einem Lineal mit der vollen Tabellenbreite.
   const [tabelle, setTabelle] = useState<HTMLDivElement | null>(null);
@@ -381,7 +387,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     beobachter.observe(lineal);
     return () => beobachter.disconnect();
   }, [tabelle, lineal]);
-  const tmDefs = (hatListe ? TM_SPALTEN_MIT_LISTE : TM_SPALTEN).filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
+  const tmDefs = spaltenDefs.filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
   const tmVorlage = eng ? gridVorlage(tmDefs, spalten.breiten) : spalten.vorlage;
   const tmMinBreite = eng ? mindestBreiteU(tmDefs, spalten.breiten, 0.35) : spalten.minBreite;
 
@@ -824,7 +830,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
               <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
-            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
+            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
             <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: `calc(${spalten.minBreite} * var(--u))` }} />
             <div ref={setTabelle} className={`mt sl${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">
@@ -874,13 +880,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
                       <span className="bal">
-                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}
+                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${Math.min(wert.von, 99)}%`, width: `${Math.max(1, Math.min(wert.bis + 1, 100) - Math.min(wert.von, 99))}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}
                       </span>
                     </span>
                     <span className="ax t">
                       {MARKT_ACHSEN.map((a) => {
                         const s = z.sicht.achsen[a];
-                        return <i key={a} className={`${s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} ${stufenKlasseFuer(s.summe, a, props.stufenSchwellen)}`.trim()} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                        return <i key={a} className={`${s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} ${stufenKlasseFuer(s.summe, a, props.stufenSchwellen)}${(s.anzeige?.length ?? 0) > 5 ? " lang" : ""}`.trim()} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
                       })}
                     </span>
                     <FitZelle item={it} />
@@ -1219,7 +1225,7 @@ function FokusSpieler(props: {
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
           {props.gemerkt && <span className="tag go">★ Wunschliste</span>}
         </div>
-        <div className="gr"><strong className="t">{potenzial}</strong><small>Potenzial (Spanne)</small></div>
+        <div className="gr"><strong className={`t ${it.scoutSpannen?.potenzial ? absoluteStufenKlasse(spanneMitte(it.scoutSpannen.potenzial)) : ""}`.trim()}>{potenzial}</strong><small>Potenzial (Spanne)</small></div>
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">

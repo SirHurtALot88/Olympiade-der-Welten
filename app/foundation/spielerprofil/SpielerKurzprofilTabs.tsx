@@ -22,7 +22,7 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
-import { AchsenSpanne, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
@@ -201,7 +201,7 @@ function AchsenListe({ data, modell }: Gemeinsam) {
                 // Feste Skala 0 bis 100 (Chris, 16.12.), Kästchen aus dem Farbkonzept. Im Nebel gestrichelt mit der Untergrenze.
                 return (
                   <span key={attribut} data-attribut={attribut} className="spr-dr-attwert">
-                    {ATTRIBUT_LABEL[attribut]} <AttributWert wert={zeile?.value} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    {ATTRIBUT_LABEL[attribut]} <AttributWert wert={zeile?.value} unten={attributFarbWert(zeile)} text={anzeige} />
                   </span>
                 );
               })}
@@ -345,12 +345,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{modell.spannen?.staerke ? spanneText(modell.spannen.staerke) : nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+            <strong className="spr-t">{modell.spannen?.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{modell.spannen?.potenzial ? spanneText(modell.spannen.potenzial) : spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
+            <strong className="spr-t is-gold">{modell.spannen?.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>

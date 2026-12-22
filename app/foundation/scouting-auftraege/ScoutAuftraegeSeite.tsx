@@ -14,6 +14,7 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { PassendText } from "@/components/foundation/PassendText";
+import { absoluteStufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatNlMoney } from "@/components/foundation/new-look/nl-format";
@@ -426,7 +427,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
       {ACHSEN_REIHE.map((a) => (
         <span key={a} className="sau-ak">
-          <WertKaestchen wert={z.achsen[a].von} text={z.achsen[a].text} nebel={!z.achsen[a].exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : "Bereich, der Scout kennt den Wert noch nicht genau (gefärbt nach der Untergrenze)"}`} />
+          <WertKaestchen wert={z.achsen[a].farbe} text={z.achsen[a].text} nebel={!z.achsen[a].exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" tip={`${SCOUT_ACHSEN_NAME[a]}: ${z.achsen[a].exakt ? "genau bekannt" : `Bereich, der Scout kennt den Wert noch nicht genau (gefärbt nach der ${z.achsen[a].farbe === z.achsen[a].von ? "Untergrenze" : "Mitte"})`}`} />
         </span>
       ))}
       <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${heuteText(z.potenzial)}${z.potenzial.heuteVon === z.potenzial.heuteBis ? "" : " (Bereich, folgt aus POW bis SOC)"}` : "Keine Stärke bekannt"}>{z.potenzial ? heuteText(z.potenzial) : "—"}</span>
@@ -532,11 +533,11 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
                   <div key={a} className={`spn a-${a}`}>
                     <em>{SCOUT_ACHSEN_NAME[a]}</em>
                     <span className="bahn">
-                      <WertBalken ueber wert={w.von} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
+                      <WertBalken ueber wert={w.farbe} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
                       {w.exakt ? null : <s className="sau-bandbreit" style={{ left: `${Math.min(100, w.von)}%`, width: `${Math.max(1, Math.min(100, w.bis) - w.von + 1)}%` }} />}
                       <u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} />
                     </span>
-                    <WertKaestchen wert={w.von} text={w.text} nebel={!w.exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
+                    <WertKaestchen wert={w.farbe} text={w.text} nebel={!w.exakt} skala="liga" grenzen={stufenGrenzen[a] ?? null} feldName="deiner Liga" />
                   </div>
                 );
               })}
@@ -548,7 +549,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
             </div>
             {aktuellerFund.potenzial ? (
               <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie, ein kleiner Rest bleibt immer`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
-                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{heuteText(aktuellerFund.potenzial)}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
+                <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{heuteText(aktuellerFund.potenzial)}</b> · Potenzial <b className={`bc-t ${absoluteStufenKlasse(aktuellerFund.potenzial.farbe)}`.trim()}>{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
                 <span className="sau-potbahn">
                   <i style={{ left: `${aktuellerFund.potenzial.von}%`, width: `${Math.max(1.5, aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1)}%` }} />
                   <u style={{ left: `${Math.min(100, aktuellerFund.potenzial.heuteBis)}%` }} />

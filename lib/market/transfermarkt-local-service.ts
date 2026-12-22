@@ -1,3 +1,4 @@
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
@@ -30,7 +31,6 @@ import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
-import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { scoutListenSichtFuer, scoutNurSpannen } from "@/lib/scouting/scout-sicht";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
@@ -2294,10 +2294,12 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     if (!player || isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, player.id)) {
       return item;
     }
-    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id }) });
+    const scoutSpannen = scoutListenSichtFuer(gameState, teamId, player, { potenzial: scoutPotenzialWert(gameState, player) });
     return {
       ...item,
       scoutSpannen,
+      // Die Büro-Stufe zählt bei den Spannen nicht, die Markierung „ungescoutet“ folgt dem Wissen.
+      scoutingLevel: scoutSpannen.stufe,
       potentialRange: scoutSpannen.potenzial ? { min: scoutSpannen.potenzial.von, max: scoutSpannen.potenzial.bis } : null,
       potentialTier: null,
       axisStarsDisplay: null,

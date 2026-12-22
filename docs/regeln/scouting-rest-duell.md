@@ -19,3 +19,11 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 - Zustand: `seasonState.scoutDuellByTeamId` (`teamId` → `playerId` → `[Sicherheit, Saison, Spieltag]`), Logik `lib/scouting/scout-duell-wissen.ts`, aufgerufen nach jedem Spieltag in `matchday-progress-service.ts` (idempotent je Spieltag, Störung hält den Abschluss nie auf). Fremde-Teams-Schutz kennt das Feld.
 - **Stempel** `seasonState.scoutDuell` (`lib/resolve/scout-duell.ts`, Abfrage `scoutDuellAktivFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag, Rückweg `OLY_SCOUT_DUELL=alt`. Keine Messläufe; ändert keine Wertung, nur was Teams wissen (Anzeige und KI-Transfers).
 - Geprüft: `tests/scout-duell-wissen.test.ts`, `tests/scout-duell-stempel.test.ts`, `tests/scout-tempo-potenzial.test.ts`, `tests/scout-ca-po-zahlen.test.ts`.
+
+## 3. Scouting-Spannen aus Attribut-Wissen (Stempel `scoutSpannen`, Chris 22.12.)
+
+- **Fremde Spieler:** Eignung je Disziplin, Stärke, Potenzial, POW bis SOC und Attribute stehen als Spanne („?“, solange ein Attribut unbekannt ist). Keine Noten F bis S+. Farbe nach der Mitte der Spanne. Eigene Spieler bleiben exakt.
+- **Breiten ohne Wissen:** Stärke und Eignung 20 (Rest 2 bzw. 0), Potenzial 30 (Rest 7), Attribut 20, später 8. Die Disziplin wird enger, je mehr Gewicht ihrer Attribute bekannt ist.
+- **Lage:** Der wahre Wert liegt überall in der Spanne gleich oft, engere Spannen liegen in den weiteren. Ragt eine Spanne über die Skala (0, 100, Potenzial 120), wird sie verschoben, nicht gekürzt. Werte darüber bleiben unverschoben.
+- **Büro-Stufe zählt nicht** als Attribut-Wissen. Die eine Stelle für „wie viel weiß ein Team“ ist `scoutWissenProzentFuer` (`lib/scouting/scout-sicht.ts`), Rechnung in `lib/scouting/scout-spanne.ts`.
+- Nur neue Spiele, Rückweg `OLY_SCOUT_SPANNEN=alt`. Reine Anzeige.
