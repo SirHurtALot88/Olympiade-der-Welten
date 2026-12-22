@@ -108,6 +108,8 @@ Lokale Prod-Starts für Prüfläufe zusätzlich mit `OLY_FEHLERPROTOKOLL=aus` (s
 auf den Branch `bug-reports`) und, wenn der Arena-Vorlauf über Chromium laufen soll,
 `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
 
+**Saison-Archiv (seit 22.12.):** abgeschlossene Saisons liegen je Saison in der Tabelle `season_archiv`, nicht mehr im Hauptspielstand (Stempel `archivSaisons`, Rückweg `OLY_ARCHIV=alt`, nie auf ein älteres Image zurück, solange Saisons ausgelagert sind): `docs/regeln/archiv-saisons.md`.
+
 ## An Chris' In-Game-Meldungen kommen
 
 Dieselbe Mechanik, anderer Branch: der Server pusht jede über die Flagge im Spiel abgeschickte

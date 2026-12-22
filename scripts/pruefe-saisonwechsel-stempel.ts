@@ -209,6 +209,7 @@ import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
+import { archivSaisonsFuer } from "@/lib/resolve/archiv-saisons";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
@@ -428,6 +429,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
+    z("archivSaisons", "archivSaisons", archivSaisonsFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
