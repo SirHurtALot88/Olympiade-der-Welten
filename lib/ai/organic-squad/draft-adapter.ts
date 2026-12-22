@@ -64,6 +64,7 @@ import { draftUnit } from "@/lib/ai/market-pick-engine/slot-sequence";
 import { buildLeagueMarketBrackets, quantilePrice, type MarketBracketLane } from "@/lib/ai/market-pick-engine/market-brackets";
 import type { GameState, Player, PlayerPotentialRecord, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { GM_OPT_SENKUNG_MAX, getTeamGeneralManager, gmKaderOptAnpassung } from "@/lib/foundation/team-general-managers";
+import { istKiGeldKlub, kiGeldKaderZiel, KI_OFFENSIV_PLATZ_ANTEIL, kiGeldGehaltsGrenze, kiGeldOffensiv, kiGeldRuecklage, kiGeldSterne } from "@/lib/ai/ki-geld-ziel";
 import { istFensterAufOpt } from "@/lib/market/transferfenster-gemeinsam";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { baueKiSichtKontext, kiSichtAufSpieler, type KiSichtKontext } from "@/lib/ai/ki-nebel";
@@ -73,7 +74,7 @@ import {
   type KiRuecklageErgebnis,
 } from "@/lib/finance/ki-ruecklage";
 import { erwarteterSponsorFuerKaufplanung, istSponsorForecastAktiv } from "@/lib/finance/sponsor-erwartung";
-import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand, apronMehr } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import {
   applyGmBiasToLaneAppetite,
@@ -536,6 +537,8 @@ function buildOrganicPlanContext(input: {
   );
   // Chris 22.11.: Kaderziel ist das Team-OPT der Identitaet (nur der GM-Nudge in weights.ts schiebt es nach oben). Keine Rotations-
   // Anhebung auf Spitzenbedarf + 1 mehr; Saison 1 (Draft) und Fenster rechnen dieselbe Zahl.
+  // KI_GELD_NUTZEN: KI-Klubs planen auf 16; ob die Plaetze wirklich gefuellt werden, entscheiden Kasse, Toepfe und Gehalt (Kaderplan).
+  weights.optTarget = kiGeldKaderZiel(input.gameState, input.team.teamId, weights.optTarget, rosterMaxFuer(kaderPlusFuer(input.gameState)));
   return {
     weights,
     identityAxisWeights: buildIdentityAxisWeights(input.identity),
@@ -729,14 +732,17 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
   // Ab Saison 2 steckt die Ruecklage schon im Transfertopf des Vorstands (Kasse - Ruecklage - Gehaltspuffer); die KI haelt sie nicht
   // ein zweites Mal als eigenen Puffer (Messung 18.11.: doppelt gezaehlt kostete -6 % Kaderstaerke).
-  const ruecklage = vorstand.gedeckelt ? 0 : ruecklageRoh;
+  // KI_GELD_NUTZEN: die Ruecklage richtet sich nach dem GM-Charakter; steckt sie schon im Transfertopf (gedeckelt), nicht noch einmal als Puffer.
+  const gmRuecklage = kiGeldRuecklage(input.gameState, input.team.teamId);
+  const ruecklage = vorstand.gedeckelt ? 0 : gmRuecklage ?? ruecklageRoh;
   const kaufRahmenFuerPlan = kaufRahmen(input.gameState, input.team.teamId);
   const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
   const salaryCap = vorstand.gedeckelt ? vorstand.gehalt.frei : undefined;
   const planCash = ctx.cash;
   // Budget-Gespraech (23.11.): kein eigener Saison-1-Puffer mehr (`spielraumS1`). Steht die Quote ab Saison 1 im Topf, gibt der Topf
   // frei, was ausgegeben werden darf; der Rest ist gesperrt. Eine Vorausschau auf die naechste Quote braucht niemand.
-  const planCashBuffer = Math.max(ctx.cashBuffer, ruecklage);
+  // KI_GELD_NUTZEN: ohne den gehaltsabhaengigen Puffer (0,35 x Gehaltssumme), der beim Draft die Kasse liegen liess; die GM-Ruecklage reicht.
+  const planCashBuffer = gmRuecklage != null ? Math.max(ORGANIC_CASH_BUFFER, ruecklage) : Math.max(ctx.cashBuffer, ruecklage);
   const sponsorForecast =
     istSponsorForecastAktiv() && input.forecast?.sponsorIncome === undefined
       ? erwarteterSponsorFuerKaufplanung(input.gameState, input.team.teamId)
@@ -796,14 +802,24 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
     fuellenZuerst: kaufHaltbarPlan ? true : undefined,
     // GEHALT_PUFFER (KI-Klubs): das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
-    haltbarKauf: vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // KI_GELD_NUTZEN: Puffer-Klubs planen dieselbe Jahresrechnung, die der Kauf prueft (Gehalt ueber den festen Einnahmen kommt aus der Kasse).
+    haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
+      ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
+      : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Sparer (Chris 22.12.: Cash Creators „nicht ueber den zweiten Apron“) bleiben unter der 2. Linie.
+    gehaltsGrenze: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" ? kiGeldGehaltsGrenze(input.gameState, input.team.teamId) : undefined,
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Geld ueber der Ruecklage geht in Spieler, Star-Teams frueh in Stars.
+    ausgabeAnspruch: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" && vorstand.gehalt.haltbarFeste != null
+      ? { ruecklage: gmRuecklage + (vorstand.hebel?.gebundenOffen ?? 0), feste: vorstand.gehalt.haltbarFeste, sterne: kiGeldSterne(input.gameState, input.team.teamId), anteil: kiGeldOffensiv(input.gameState, input.team.teamId) ? KI_OFFENSIV_PLATZ_ANTEIL : undefined }
+      : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;
   let gmOptGesenkt = false;
+  // KI_GELD_NUTZEN: „GM kompakt“ senkt das Ziel nicht mehr; nur noch ein Rahmen, der es nicht traegt (unten), darf es senken.
   if (kaderplan) {
     const anpassung = gmKaderOptAnpassung({
-      bias: getTeamGeneralManager(input.gameState, input.team.teamId)?.profile?.bias ?? null,
+      bias: istKiGeldKlub(input.gameState, input.team.teamId) ? null : getTeamGeneralManager(input.gameState, input.team.teamId)?.profile?.bias ?? null,
       opt: planWeights.optTarget,
       rosterMin: rosterMinSaison,
     });
@@ -991,7 +1007,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     identityAxisWeights: ctx.identityAxisWeights,
     disciplines: ctx.disciplines,
     composition,
-    economy: economyFuer(planWeights, salaryCeilingDebug?.salaryCeiling),
+    // KI_GELD_NUTZEN: fuer KI-Klubs ist die Puffer-Rechnung die Grenze, nicht die Gehaltsdecke aus der Haltung.
+    economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,
     // Nur gesetzt, wenn der Kaderplan laeuft (sonst fehlt das Feld: Builder bit-gleich zum Stand davor).
     ...(kaderplan ? { kaderplan: { gmOptGesenkt } } : {}),

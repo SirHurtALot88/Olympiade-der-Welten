@@ -48,3 +48,11 @@ OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/me
 - **Arena-Vorlauf braucht Chromium.** Cloud: `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen, sonst fallen alle Arena-Disziplinen aus (`chromium_start`) und die Spieltage laufen ohne sie.
 - Der Startdraft dauert rund 6,5 Minuten, eine Saison mit Saisonwechsel und KI-Kauflauf rund 23 Minuten (4 Kerne, Cloud).
 - `Transfers seit letztem Punkt` zählt ab dem Start des Skripts; mit `--save` (Weiterlauf) beginnt die Zählung beim Stand des Weiterlaufs. Mehrsaison-Läufe nur nach Chris' Ja (Mess-Regel).
+
+## Zählwerk Verträge und Transfers (22.12.)
+
+- Läuft immer mit, auch ohne `--claude`: `scripts/claude-mitspieler/zaehler.ts` schreibt `zaehl.jsonl` in den Ausgabeordner (Angebote, Vorverträge, Verlängerungen, Wechsel, Kader, Kassen, Kredite, Verletzungen, Auslandsklubs ohne Ziel). Nur lesend.
+- Auswertung: `python3 scripts/werte-claude-lauf-aus.py <Ausgabeordner>` schreibt `zahlen.md`.
+- `--sichern <Ordner>` legt den Spielstand laufend gepackt ab, `--save <Id> --ab-saison 2 --saisons 3` spielt daran weiter, `--spieltage-max 1` ist die Kurzprobe.
+- Mit Claude (kostet Geld, nur nach Chris' Ja): `--claude`, Deckel `--claude-deckel-usd` und je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
+

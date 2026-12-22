@@ -70,6 +70,7 @@ import {
   neuerClaudeDraftHinweis,
   waehleClaudePick,
 } from "@/lib/draft/claude-draft";
+import { bauKiNachStartdraft } from "@/lib/ai/ki-draft-bau";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -156,6 +157,7 @@ export function ligaDraftWarnungen(gameState: GameState, draft: LigaDraftZustand
 
 /** Schreibt den Draft-Zustand in den Spielstand des Laufkontexts (ohne zu speichern). */
 function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
+  const warFertig = ctx.save.gameState.seasonState.ligaDraft?.status === "fertig";
   const gameStateOhneWelt = stempleDraftPicksS1(ctx.save.gameState);
   const geordneterTeilVorbei = draft.status !== "laeuft";
   // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
@@ -174,6 +176,8 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
       },
     },
   };
+  // KI_GELD_NUTZEN: was der Vorstand für Gebäude gebunden hat, verbauen die KI-Klubs gleich nach dem Draft.
+  if (draft.status === "fertig" && !warFertig) ctx.save = bauKiNachStartdraft(ctx.save);
   ctx.deferredWrites += 1;
 }
 
