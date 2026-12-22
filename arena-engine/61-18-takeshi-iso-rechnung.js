@@ -41,7 +41,7 @@
 
   // ---- O01 Fegearm: Aufstellung in der Schlange, Warten, Durchgang (Treffer an der gerechneten Stelle zur gerechneten Zeit), Rueckwurf, zweiter Durchgang; Schubs ----
   // Wer in der Schlange steht: die frueher Angekommenen derselben Bahn, die noch nicht eingelassen sind (tin > meine Ankunft); jeder rueckt auf, wenn ein Vordermann die Linie quert.
-  function tkrO01Vor(ctx,X){ const I=X.st.O01.info, lane=ctx.O01[I.lane], me=lane.indexOf(X); return lane.slice(0,me).filter(q=>q.st.O01.info.tin>X.st.O01.von); }
+  function tkrO01Vor(ctx,X){ const I=X.st.O01.info, lane=ctx.O01[I.lane], me=lane.indexOf(X); return lane.slice(0,me).filter(q=>q.st.O01.info.tin>X.st.O01.von-0.3); }   // auch wer eben erst losgelaufen ist, steht noch an der Linie
   function tkrO01Eintritt(ctx,X){ const I=X.st.O01.info; return [TKI_FEG.sx-TK_GEO.feg.queueM*tkrO01Vor(ctx,X).length,I.laneY]; }
   function tkrO01Bauen(ctx,X){
     const B=X.B, S=X.st.O01, I=S.info, F=TKI_FEG, G=TK_GEO.feg, y=I.laneY, dir=y<F.nabe[1]?-1:1, sx=F.sx;
@@ -124,7 +124,12 @@
     const stuetz=[]; let tAus0=null, tAus1=null;
     if(I.ausweichen&&I.tE!=null){ tAus0=Math.max(S.von,I.tE-0.9); tAus1=I.tE+0.9; }
     const pausen=I.pausen.slice().sort((a,b)=>a.t-b.t);
-    const pos=(t)=>{ let x=tkrKanoneX(I,S,t), dx=0; if(tAus0!=null&&t>tAus0&&t<tAus1){ const u=t<=I.tE?(t-tAus0)/(I.tE-tAus0):1-(t-I.tE)/(tAus1-I.tE); dx=HOP*tkiGl(0,1,Math.max(0,Math.min(1,u))); } return [x+dx,y]; };
+    // schnelle Laeufer weichen mehr zur Seite als nach vorn aus, damit der Sprung das Hoechsttempo nicht sprengt
+    const vGrund=(I.x1-I.x0)/S.basis, dAus=tAus0!=null?Math.max(0.3,I.tE-tAus0):0.9;
+    let hopX=tAus0!=null?Math.max(0.2,Math.min(HOP,(6.3-vGrund)*dAus/1.5)):HOP, hopY=Math.min(1.35,Math.sqrt(Math.max(0,HOP*HOP-hopX*hopX)));
+    // reicht die Zeit nicht: abbremsen und seitlich ausweichen, danach weich zurueck
+    if(tAus0!=null&&Math.hypot(vGrund+hopX*1.5/dAus,hopY*1.5/dAus)>6.9){ hopX=-0.8; hopY=1.02; tAus1=I.tE+Math.max(0.9,1.2/Math.max(0.3,6.8-vGrund)); }
+    const pos=(t)=>{ let x=tkrKanoneX(I,S,t), q=0; if(tAus0!=null&&t>tAus0&&t<tAus1){ const u=t<=I.tE?(t-tAus0)/(I.tE-tAus0):1-(t-I.tE)/(tAus1-I.tE); q=tkiGl(0,1,Math.max(0,Math.min(1,u))); } return [x+hopX*q,y-hopY*q]; };
     let t=S.von;
     const bis=(tz)=>{ while(t<tz-1e-6){ let tn=Math.min(tz,t+0.14); if(tz-tn<0.06)tn=tz; tkrWeg(B,[pos(tn)],tn); t=tn; } };
     for(const p of pausen){
@@ -248,7 +253,9 @@
       pts=[[K.startTor.gx+0.6,yc],[E[0]-2.4,yc],E];
     }
     else if(s===1){ pts=[[57+o*0.8,79],[(E[0]*0.5+57*0.5)+o*0.3,Math.min(E[1]+7,74)],[E[0],E[1]+3.4],E]; }
-    else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E]; }
+    else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E];
+      // linke Brueckenspalte: erst gerade vom Steg weg, sonst laeuft sie durch den Ausstieg der rechten Spalte
+      if(Math.abs(a.gx-TKR.bruecke.spalten[0])<0.2&&Math.abs(a.gy-TKR.bruecke.yAus)<0.3)pts.unshift([a.gx,a.gy-1.3]); }
     else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
     else{ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
     (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
@@ -536,7 +543,13 @@
     push(3.0,[12.5,88,44,0.8]);
     for(const s of szenen){
       const prev=k[k.length-1][0], gap=s.t0-prev;
-      if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
+      const vorn=plan.fuehrer&&gap>1.6?plan.fuehrer(prev+0.6):null;
+      if(vorn!=null){
+        // Live-Rennen: nach dem Ereignis kurz auf den Fuehrenden
+        const bis=Math.min(s.t0-0.5,prev+(gap>5?3.6:2.4)), blick=(t)=>{ const z=pos(vorn,t); return [z.gx,z.gy,44,Math.max(0,z.z)]; };
+        push(prev+0.6,blick(prev+0.6)); if(bis>prev+1.1)push(bis,blick(bis));
+      }
+      else if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
       push(s.t0,s.cam); push(s.t1,s.cam);
     }
     push(plan.L,[K.zielLinie-0.5,K.zielTor.gy,52,0.8]);

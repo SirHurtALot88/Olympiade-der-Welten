@@ -55856,8 +55856,10 @@
         if(fuehrer){
           if(bahnFuehrenderId==null){ bahnFuehrenderId=fuehrer.id; }
           else if(fuehrer.id!==bahnFuehrenderId && (rennT-bahnFuehrenderSeit)>2){
+            const vorher=LAEUFER.find(x=>x.id===bahnFuehrenderId);
             bahnFuehrenderId=fuehrer.id; bahnFuehrenderSeit=rennT;
-            feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
+            if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle")tkLiveFuehrung(fuehrer,vorher);   // Takeshi-Pool (63-12): kleines Schild
+            else feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
           }
         }
         // TK-1: FALLEN-LOWER-THIRD (Abschnitt 5.3). Sobald (mindestens) ein Laeufer eine
@@ -75184,7 +75186,7 @@
   var tkLive=null;
   const tkLiveAttr=new WeakMap();
   // MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie beim alten Takeshi und bei der Staffel): jeder Wert der Rechnung ist
-  // anker + (eig - anker) * spreizung + (Attribut - eigenes Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
+  // anker + (Disziplinwert - anker) * spreizung + Zuschlaege (Slot, Form, Moral, Mutator: einfach) + (Attribut - Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
   // (kleine Stichprobe 22.12.: rho 0,05 mit den rohen Attributen, die Stationen gewichten anders als die Matrix).
   const TK_LIVE_WERTE=Object.freeze({anker:40,spreizung:3,form:0.25});
   // Punkte: Tempopunkte nach EIGENZEIT (Zielzeit ohne Schlange und Raeuberleiter-Dienst) gegen den Median des Rennens, dazu ein
@@ -75202,7 +75204,8 @@
       const l=tkPoolLaeufer(kontaktSpielerMap.get(u),{id:"R"+u.id,team,slot});
       // Form aus den Attributen des Laeuferbaus (s. setz() in 63-02), Menge aus seiner Eignung (mit Slot, Breite, Stufe, Mutator)
       const a=tkLiveAttr.get(u)||l.werte, mittel=TK_POOL_WERTE.reduce((s,k)=>s+(+a[k]||0),0)/TK_POOL_WERTE.length, W0=TK_LIVE_WERTE;
-      for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(u.eig-W0.anker)*W0.spreizung+((+a[k]||0)-mittel)*W0.form;
+      const p=kontaktSpielerMap.get(u), basis=p.d[bahnDisc]!=null?p.d[bahnDisc]:gewichtet(p.a,BASIS_JE_DISC[bahnDisc]||{});
+      for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(basis-W0.anker)*W0.spreizung+(u.eig-basis)+((+a[k]||0)-mittel)*W0.form;
       eingabe.push(l);
     }
     const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat});
@@ -75245,18 +75248,57 @@
     let e=tkLive.plaene[wi];
     if(!e){
       const plan=tkiRechnungPlanBauen({erg:tkLive.erg,welle:wi,kurs:"kurz",saat:tkLive.saat});
+      // Kamera zwischen den Ereignissen kurz auf den Fuehrenden der Welle (61-18, tkrKameraBauen)
+      plan.fuehrer=(t)=>tkLiveFuehrer(plan,t);
+      plan.kamera=tkrKameraBauen(plan);
       const liste=plan.ids.map(id=>{ const u=LAEUFER.find(x=>"R"+x.id===id); pixelFigurLaden(u.n);
         return {n:u.n,id:u.id,seite:u.seite,groesse:u.groesse,arg:{n:u.n,id:u.id,side:u.seite,hp:1,max:1,groesse:u.groesse}}; });
       e=tkLive.plaene[wi]={plan,liste};
     }
     return e;
   }
+  // Vorn in der Welle: wer noch laeuft und am weitesten ist (Index im Plan), null wenn alle im Ziel sind.
+  function tkLiveFuehrer(plan,t){
+    let best=null, bv=-1;
+    plan.ids.forEach((id,i)=>{ const l=tkLive.erg.laeufer[id]; if(t>=l.zielzeit)return; const v=tkLivePos(l,Math.max(0,t)); if(v>bv){ bv=v; best=i; } });
+    return best;
+  }
+  // Fuehrungswechsel im Team-Stand: kleines Schild oben rechts statt des grossen Banners ueber der Szene, nicht bei den ersten Punkten.
+  const TK_LIVE_SCHILD_S=2;
+  function tkLiveFuehrung(neu,alt){
+    if(!alt||tkLivePunkte(alt)<=0)return;
+    feed(neu.seite,neu.n+" übernimmt die Führung.",false,undefined,"fuehrungswechsel");
+    tkLive.schild={text:"Führungswechsel: "+neu.n,seite:neu.seite,t0:rennT};
+  }
+  function tkLiveSchild(text,seite,x,y,rechts){
+    const px=Math.round(Math.max(13,H*0.034)); ctx.save();
+    ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif"; ctx.textBaseline="middle"; ctx.textAlign="left";
+    const b=Math.round(ctx.measureText(text).width)+px*1.4, h=Math.round(px*1.7), x0=Math.round(rechts?x-b:x), y0=Math.round(Math.max(4,Math.min(H-h-4,y)));
+    ctx.fillStyle="rgba(12,16,24,.88)"; ctx.beginPath(); ctx.roundRect(x0,y0,b,h,7); ctx.fill();
+    ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillRect(x0,y0+3,5,h-6);
+    ctx.fillStyle="#eef1f6"; ctx.fillText(text,x0+px*0.75,y0+h/2+1);
+    ctx.restore();
+  }
+  // Der Fuehrende der Welle ausserhalb des Bildes: Schild am Rand in seiner Richtung.
+  function tkLiveRandschild(e,t){
+    const i=tkLiveFuehrer(e.plan,t); if(i==null||t<2.6)return;
+    const z=tkiLaeuferBei(e.plan.spuren[i],t), q=tkiBildPunkt(z.gx,z.gy,z.z);
+    if(q[0]>=30&&q[0]<=W-30&&q[1]>=60&&q[1]<=H*0.84)return;
+    const rechts=q[0]>W/2, pfeil=q[0]>W-30?" ▶":q[0]<30?"◀ ":q[1]<60?"▲ ":"▼ ";
+    const text=q[0]>W-30?"Vorn: "+e.liste[i].n+pfeil:pfeil+"Vorn: "+e.liste[i].n;
+    tkLiveSchild(text,e.liste[i].seite,rechts?W-8:8,q[1]-20<90?90:Math.min(H*0.74,q[1]-20),rechts);
+  }
   function tkLiveZeichnen(){
     const W2=tkLive.erg.wellen; let wi=0;
     for(let i=1;i<W2.length;i++)if(rennT>=W2[i].start-TK_LIVE_PUNKTE.vorstartS)wi=i;
     tkiKursWaehlen("kurz");
     const e=tkLivePlan(wi);
-    return tkiVorschauZeichnen({plan:e.plan,liste:e.liste,t:rennT-W2[wi].start,saat:tkLive.saat});
+    const t=rennT-W2[wi].start;
+    // oy 0.48 statt 0.58: die Knopfleiste der Arena liegt ueber dem unteren Bildrand
+    const info=tkiVorschauZeichnen({plan:e.plan,liste:e.liste,t,saat:tkLive.saat,oy:0.48});
+    tkLiveRandschild(e,Math.max(0,Math.min(e.plan.L,t)));
+    const s=tkLive.schild; if(s&&rennT-s.t0<TK_LIVE_SCHILD_S)tkLiveSchild(s.text,s.seite,W-10,8,true);
+    return info;
   }
   // Platz unter den bisher Angekommenen nach eigener Laufzeit (die Wellen starten nacheinander, die Einlauf-Reihenfolge sagt nichts).
   function tkLivePlatz(u){ return LAEUFER.filter(x=>x.fertig!=null&&x.fertig<u.fertig).length+1; }
@@ -75591,7 +75633,7 @@
     if(a.m==="f")q=1-(1-q)*(1-q);                                     // Rueckwurf: schnell weg, dann ausrollen
     const r={gx:a.gx+(b.gx-a.gx)*q,gy:a.gy+(b.gy-a.gy)*q,z:a.z+(b.z-a.z)*q+(a.arc?a.arc*4*q*(1-q):0),m:a.m,dx:a.dx,dy:a.dy,s:a.s+(b.s-a.s)*q};
     if(a.m==="a")r.lunge=0.2*(1-Math.min(0.98,q));
-    if(a.m==="f")r.sturzP=(t-a.tf)/0.9;
+    if(a.m==="f"){ r.sturzP=(t-a.tf)/0.9; if(b.m!=="f")r.sturzRest=b.t-t; }   // Rest bis zum Aufstehen im letzten Sturz-Abschnitt
     return r;
   }
 
@@ -75768,6 +75810,11 @@
     if(wasser){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]-T*0.21+(z.z<-0.25?0:T*0.1)); ctx.clip(); }
     else if(imSchl){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]+T*0.02); ctx.clip(); }         // Schlamm: die Beine verschwinden unter der Oberflaeche (Figur ist um z abgesenkt)
     const x=pos[0], y=pos[1]-16;
+    // Getroffene kippen sichtbar um (um den Fusspunkt), bleiben liegen und stehen wieder auf; die Standardfigur hat ihr eigenes Sturzbild
+    if(sturz&&Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,lf.n)){
+      const q=tkiK((z.sturzP||0)/0.3,0,1)*(z.sturzRest!=null?tkiK(z.sturzRest/0.25,0,1):1);
+      ctx.translate(pos[0],pos[1]-T*0.12*q); ctx.rotate((sx>=0?-1:1)*1.45*q); ctx.translate(-pos[0],-pos[1]);
+    }
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
@@ -75848,7 +75895,7 @@
     try{ cvScharf.pruefe(); }catch(e){}
     const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
     const T=tkiK(kam.T,20,120);
-    tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
+    tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*(opt.oy||0.58)};
     ctx.clearRect(0,0,W,H);
     ctx.save(); tkiGeraeteFaktorLesen();
     ctx.fillStyle="#1d3c22"; ctx.fillRect(0,0,W,H);
@@ -76926,7 +76973,7 @@
 
   // ---- O01 Fegearm: Aufstellung in der Schlange, Warten, Durchgang (Treffer an der gerechneten Stelle zur gerechneten Zeit), Rueckwurf, zweiter Durchgang; Schubs ----
   // Wer in der Schlange steht: die frueher Angekommenen derselben Bahn, die noch nicht eingelassen sind (tin > meine Ankunft); jeder rueckt auf, wenn ein Vordermann die Linie quert.
-  function tkrO01Vor(ctx,X){ const I=X.st.O01.info, lane=ctx.O01[I.lane], me=lane.indexOf(X); return lane.slice(0,me).filter(q=>q.st.O01.info.tin>X.st.O01.von); }
+  function tkrO01Vor(ctx,X){ const I=X.st.O01.info, lane=ctx.O01[I.lane], me=lane.indexOf(X); return lane.slice(0,me).filter(q=>q.st.O01.info.tin>X.st.O01.von-0.3); }   // auch wer eben erst losgelaufen ist, steht noch an der Linie
   function tkrO01Eintritt(ctx,X){ const I=X.st.O01.info; return [TKI_FEG.sx-TK_GEO.feg.queueM*tkrO01Vor(ctx,X).length,I.laneY]; }
   function tkrO01Bauen(ctx,X){
     const B=X.B, S=X.st.O01, I=S.info, F=TKI_FEG, G=TK_GEO.feg, y=I.laneY, dir=y<F.nabe[1]?-1:1, sx=F.sx;
@@ -77009,7 +77056,12 @@
     const stuetz=[]; let tAus0=null, tAus1=null;
     if(I.ausweichen&&I.tE!=null){ tAus0=Math.max(S.von,I.tE-0.9); tAus1=I.tE+0.9; }
     const pausen=I.pausen.slice().sort((a,b)=>a.t-b.t);
-    const pos=(t)=>{ let x=tkrKanoneX(I,S,t), dx=0; if(tAus0!=null&&t>tAus0&&t<tAus1){ const u=t<=I.tE?(t-tAus0)/(I.tE-tAus0):1-(t-I.tE)/(tAus1-I.tE); dx=HOP*tkiGl(0,1,Math.max(0,Math.min(1,u))); } return [x+dx,y]; };
+    // schnelle Laeufer weichen mehr zur Seite als nach vorn aus, damit der Sprung das Hoechsttempo nicht sprengt
+    const vGrund=(I.x1-I.x0)/S.basis, dAus=tAus0!=null?Math.max(0.3,I.tE-tAus0):0.9;
+    let hopX=tAus0!=null?Math.max(0.2,Math.min(HOP,(6.3-vGrund)*dAus/1.5)):HOP, hopY=Math.min(1.35,Math.sqrt(Math.max(0,HOP*HOP-hopX*hopX)));
+    // reicht die Zeit nicht: abbremsen und seitlich ausweichen, danach weich zurueck
+    if(tAus0!=null&&Math.hypot(vGrund+hopX*1.5/dAus,hopY*1.5/dAus)>6.9){ hopX=-0.8; hopY=1.02; tAus1=I.tE+Math.max(0.9,1.2/Math.max(0.3,6.8-vGrund)); }
+    const pos=(t)=>{ let x=tkrKanoneX(I,S,t), q=0; if(tAus0!=null&&t>tAus0&&t<tAus1){ const u=t<=I.tE?(t-tAus0)/(I.tE-tAus0):1-(t-I.tE)/(tAus1-I.tE); q=tkiGl(0,1,Math.max(0,Math.min(1,u))); } return [x+hopX*q,y-hopY*q]; };
     let t=S.von;
     const bis=(tz)=>{ while(t<tz-1e-6){ let tn=Math.min(tz,t+0.14); if(tz-tn<0.06)tn=tz; tkrWeg(B,[pos(tn)],tn); t=tn; } };
     for(const p of pausen){
@@ -77133,7 +77185,9 @@
       pts=[[K.startTor.gx+0.6,yc],[E[0]-2.4,yc],E];
     }
     else if(s===1){ pts=[[57+o*0.8,79],[(E[0]*0.5+57*0.5)+o*0.3,Math.min(E[1]+7,74)],[E[0],E[1]+3.4],E]; }
-    else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E]; }
+    else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E];
+      // linke Brueckenspalte: erst gerade vom Steg weg, sonst laeuft sie durch den Ausstieg der rechten Spalte
+      if(Math.abs(a.gx-TKR.bruecke.spalten[0])<0.2&&Math.abs(a.gy-TKR.bruecke.yAus)<0.3)pts.unshift([a.gx,a.gy-1.3]); }
     else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
     else{ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
     (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
@@ -77421,7 +77475,13 @@
     push(3.0,[12.5,88,44,0.8]);
     for(const s of szenen){
       const prev=k[k.length-1][0], gap=s.t0-prev;
-      if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
+      const vorn=plan.fuehrer&&gap>1.6?plan.fuehrer(prev+0.6):null;
+      if(vorn!=null){
+        // Live-Rennen: nach dem Ereignis kurz auf den Fuehrenden
+        const bis=Math.min(s.t0-0.5,prev+(gap>5?3.6:2.4)), blick=(t)=>{ const z=pos(vorn,t); return [z.gx,z.gy,44,Math.max(0,z.z)]; };
+        push(prev+0.6,blick(prev+0.6)); if(bis>prev+1.1)push(bis,blick(bis));
+      }
+      else if(gap>2.6){ const w=weitBei(prev+gap*(gap>5.2?0.33:0.5)); push(prev+gap*(gap>5.2?0.33:0.5),w); if(gap>5.2){ const w2=weitBei(prev+gap*0.67); push(prev+gap*0.67,w2); } }
       push(s.t0,s.cam); push(s.t1,s.cam);
     }
     push(plan.L,[K.zielLinie-0.5,K.zielTor.gy,52,0.8]);

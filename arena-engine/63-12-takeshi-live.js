@@ -6,7 +6,7 @@
   var tkLive=null;
   const tkLiveAttr=new WeakMap();
   // MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie beim alten Takeshi und bei der Staffel): jeder Wert der Rechnung ist
-  // anker + (eig - anker) * spreizung + (Attribut - eigenes Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
+  // anker + (Disziplinwert - anker) * spreizung + Zuschlaege (Slot, Form, Moral, Mutator: einfach) + (Attribut - Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
   // (kleine Stichprobe 22.12.: rho 0,05 mit den rohen Attributen, die Stationen gewichten anders als die Matrix).
   const TK_LIVE_WERTE=Object.freeze({anker:40,spreizung:3,form:0.25});
   // Punkte: Tempopunkte nach EIGENZEIT (Zielzeit ohne Schlange und Raeuberleiter-Dienst) gegen den Median des Rennens, dazu ein
@@ -24,7 +24,8 @@
       const l=tkPoolLaeufer(kontaktSpielerMap.get(u),{id:"R"+u.id,team,slot});
       // Form aus den Attributen des Laeuferbaus (s. setz() in 63-02), Menge aus seiner Eignung (mit Slot, Breite, Stufe, Mutator)
       const a=tkLiveAttr.get(u)||l.werte, mittel=TK_POOL_WERTE.reduce((s,k)=>s+(+a[k]||0),0)/TK_POOL_WERTE.length, W0=TK_LIVE_WERTE;
-      for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(u.eig-W0.anker)*W0.spreizung+((+a[k]||0)-mittel)*W0.form;
+      const p=kontaktSpielerMap.get(u), basis=p.d[bahnDisc]!=null?p.d[bahnDisc]:gewichtet(p.a,BASIS_JE_DISC[bahnDisc]||{});
+      for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(basis-W0.anker)*W0.spreizung+(u.eig-basis)+((+a[k]||0)-mittel)*W0.form;
       eingabe.push(l);
     }
     const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat});
@@ -67,18 +68,57 @@
     let e=tkLive.plaene[wi];
     if(!e){
       const plan=tkiRechnungPlanBauen({erg:tkLive.erg,welle:wi,kurs:"kurz",saat:tkLive.saat});
+      // Kamera zwischen den Ereignissen kurz auf den Fuehrenden der Welle (61-18, tkrKameraBauen)
+      plan.fuehrer=(t)=>tkLiveFuehrer(plan,t);
+      plan.kamera=tkrKameraBauen(plan);
       const liste=plan.ids.map(id=>{ const u=LAEUFER.find(x=>"R"+x.id===id); pixelFigurLaden(u.n);
         return {n:u.n,id:u.id,seite:u.seite,groesse:u.groesse,arg:{n:u.n,id:u.id,side:u.seite,hp:1,max:1,groesse:u.groesse}}; });
       e=tkLive.plaene[wi]={plan,liste};
     }
     return e;
   }
+  // Vorn in der Welle: wer noch laeuft und am weitesten ist (Index im Plan), null wenn alle im Ziel sind.
+  function tkLiveFuehrer(plan,t){
+    let best=null, bv=-1;
+    plan.ids.forEach((id,i)=>{ const l=tkLive.erg.laeufer[id]; if(t>=l.zielzeit)return; const v=tkLivePos(l,Math.max(0,t)); if(v>bv){ bv=v; best=i; } });
+    return best;
+  }
+  // Fuehrungswechsel im Team-Stand: kleines Schild oben rechts statt des grossen Banners ueber der Szene, nicht bei den ersten Punkten.
+  const TK_LIVE_SCHILD_S=2;
+  function tkLiveFuehrung(neu,alt){
+    if(!alt||tkLivePunkte(alt)<=0)return;
+    feed(neu.seite,neu.n+" übernimmt die Führung.",false,undefined,"fuehrungswechsel");
+    tkLive.schild={text:"Führungswechsel: "+neu.n,seite:neu.seite,t0:rennT};
+  }
+  function tkLiveSchild(text,seite,x,y,rechts){
+    const px=Math.round(Math.max(13,H*0.034)); ctx.save();
+    ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif"; ctx.textBaseline="middle"; ctx.textAlign="left";
+    const b=Math.round(ctx.measureText(text).width)+px*1.4, h=Math.round(px*1.7), x0=Math.round(rechts?x-b:x), y0=Math.round(Math.max(4,Math.min(H-h-4,y)));
+    ctx.fillStyle="rgba(12,16,24,.88)"; ctx.beginPath(); ctx.roundRect(x0,y0,b,h,7); ctx.fill();
+    ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillRect(x0,y0+3,5,h-6);
+    ctx.fillStyle="#eef1f6"; ctx.fillText(text,x0+px*0.75,y0+h/2+1);
+    ctx.restore();
+  }
+  // Der Fuehrende der Welle ausserhalb des Bildes: Schild am Rand in seiner Richtung.
+  function tkLiveRandschild(e,t){
+    const i=tkLiveFuehrer(e.plan,t); if(i==null||t<2.6)return;
+    const z=tkiLaeuferBei(e.plan.spuren[i],t), q=tkiBildPunkt(z.gx,z.gy,z.z);
+    if(q[0]>=30&&q[0]<=W-30&&q[1]>=60&&q[1]<=H*0.84)return;
+    const rechts=q[0]>W/2, pfeil=q[0]>W-30?" ▶":q[0]<30?"◀ ":q[1]<60?"▲ ":"▼ ";
+    const text=q[0]>W-30?"Vorn: "+e.liste[i].n+pfeil:pfeil+"Vorn: "+e.liste[i].n;
+    tkLiveSchild(text,e.liste[i].seite,rechts?W-8:8,q[1]-20<90?90:Math.min(H*0.74,q[1]-20),rechts);
+  }
   function tkLiveZeichnen(){
     const W2=tkLive.erg.wellen; let wi=0;
     for(let i=1;i<W2.length;i++)if(rennT>=W2[i].start-TK_LIVE_PUNKTE.vorstartS)wi=i;
     tkiKursWaehlen("kurz");
     const e=tkLivePlan(wi);
-    return tkiVorschauZeichnen({plan:e.plan,liste:e.liste,t:rennT-W2[wi].start,saat:tkLive.saat});
+    const t=rennT-W2[wi].start;
+    // oy 0.48 statt 0.58: die Knopfleiste der Arena liegt ueber dem unteren Bildrand
+    const info=tkiVorschauZeichnen({plan:e.plan,liste:e.liste,t,saat:tkLive.saat,oy:0.48});
+    tkLiveRandschild(e,Math.max(0,Math.min(e.plan.L,t)));
+    const s=tkLive.schild; if(s&&rennT-s.t0<TK_LIVE_SCHILD_S)tkLiveSchild(s.text,s.seite,W-10,8,true);
+    return info;
   }
   // Platz unter den bisher Angekommenen nach eigener Laufzeit (die Wellen starten nacheinander, die Einlauf-Reihenfolge sagt nichts).
   function tkLivePlatz(u){ return LAEUFER.filter(x=>x.fertig!=null&&x.fertig<u.fertig).length+1; }
