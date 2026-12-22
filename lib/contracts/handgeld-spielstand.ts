@@ -63,11 +63,12 @@ export function marktwertPerzentilListe(gameState: Pick<GameState, "players"> & 
 export function handgeldFuerKauf(
   gameState: GameState | null | undefined,
   player: Player | null | undefined,
-  vertrag: { jahresgehalt: number | null | undefined; laufzeit: number },
+  vertrag: { jahresgehalt: number | null | undefined; laufzeit: number; mitAbloese?: boolean },
 ): HandgeldInfo | null {
   if (!gameState || !player || !handgeldAktivFuer(gameState)) return null;
   // HANDGELD-NUR-FREI (Chris 21.12.: „keine Ablöse, kein Handgeld“): wer noch in einem Kader steht, wird gekauft (Ablöse), dann gibt es kein Handgeld obendrauf. Nur Vertragslose bekommen es.
-  if (handgeldNurFreiAktivFuer(gameState) && gameState.rosters?.some((eintrag) => eintrag.playerId === player.id)) return null;
+  // Beim Vollzug ist der Verkauf schon gebucht und der Spieler in keinem Kader mehr: dann sagt es der Aufrufer (`mitAbloese`).
+  if (handgeldNurFreiAktivFuer(gameState) && (vertrag.mitAbloese || gameState.rosters?.some((eintrag) => eintrag.playerId === player.id))) return null;
   return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit });
 }
 
