@@ -29,6 +29,7 @@ import { bucheBeziehungenNachSpieltag } from "@/lib/beziehungen/ereignis-buchung
 import { bucheKartenNachSpieltag } from "@/lib/resolve/schiri-karten";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { aktualisiereKapitaensDatensaetze } from "@/lib/morale/kapitaens-binde";
 import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
 import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
 import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
@@ -1225,13 +1226,18 @@ export class LegacyMatchdayResultApplyService {
     // Marktwert jedes Spielers 20 % der Luecke auf den Zielwert zu (Ereignis: die Haelfte). Je Spieltag genau einmal, erst wenn der Spieltag komplett gewertet ist; ohne Stempel `neu` dieselbe Referenz.
     const marktwertGameState = spieltagOffen ? accumulatedGameState : schreibeMarktwertBuchFort(accumulatedGameState, params.matchdayId, ereignisseDesSpieltags(accumulatedGameState, params.matchdayId));
 
+    // KAPITAENS-SCHNAPPSCHUSS NACH DEM TRAINING: `bucheKapitaensSpieltag` oben rechnet ihn vor dem Zuwachs dieses Spieltags. Bliebe er so
+    // stehen, frischte ihn erst die D1-Buchung des NAECHSTEN Spieltags auf (oder ein Neuladen) und Disziplin 2 bekaeme andere Formwerte als
+    // in der Vorschau. Rein und idempotent; ein offener Spieltag behaelt seine Attribute und damit den Schnappschuss.
+    const kapitaenGameState = spieltagOffen ? marktwertGameState : aktualisiereKapitaensDatensaetze(marktwertGameState);
+
     // STAFFEL O7 "EINGESPIELTE PAARE" (11.10., lib/season/staffel-wechsel-paar-bonus-service.ts):
     // der Paar-Zaehler wird HIER fortgeschrieben, nicht im Auto-Run — durch diesen Apply laeuft
     // jeder Spieltagspfad (Arena-Hintergrundlauf, Auto-Run, Apply-Route, MVP-Scoring). Nur Teams,
     // deren Staffel in genau diesem Apply gebucht ist (eine Teil-Buchung nach D1 ohne Staffel
     // zaehlt nichts); idempotent je Spieltag, damit der D2-Commit nach dem D1-Commit und jedes
     // erneute Buchen nichts doppelt zaehlen. Ohne Staffel an diesem Spieltag: derselbe gameState.
-    const staffelPaarGameState = updateStaffelWechselPaareAfterMatchday(marktwertGameState, {
+    const staffelPaarGameState = updateStaffelWechselPaareAfterMatchday(kapitaenGameState, {
       saveId: params.saveId,
       seasonId: params.seasonId,
       matchdayId: params.matchdayId,
