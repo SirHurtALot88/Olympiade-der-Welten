@@ -1274,7 +1274,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : zielStatus === "failed"
               ? "Vorstandsziele ansehen"
               : "Vorstandsziel retten",
-        description: `Aktuell ${objective.currentValue ?? "—"} · Ziel ${objective.targetValue ?? "—"} · ${kurs.begruendung}`,
+        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },
         source: "team_season_objectives",
@@ -2055,6 +2055,11 @@ const NUR_BEOBACHTUNG_QUELLEN = new Set([
   "player_health_training_load",
   "player_health_lineup_rest",
 ]);
+
+/** Ist- bzw. Zielwert eines Ziels im Meldungstext: Zahlen mit Komma. */
+function zielWert(wert: string | number | boolean | null | undefined): string {
+  return typeof wert === "number" ? wert.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : String(wert ?? "—");
+}
 
 /**
  * VORSTANDS- UND SPONSORZIELE SIND MELDUNGEN, KEINE PFLICHT (22.12.): ein verfehltes oder gefährdetes Ziel lässt sich nicht
