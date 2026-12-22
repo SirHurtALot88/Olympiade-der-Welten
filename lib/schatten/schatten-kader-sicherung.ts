@@ -64,7 +64,7 @@ export function sichereAuslandsKader(input: {
     }
     if (!kleinster) break;
     const spieler = pool[verpflichtet]!;
-    const gehalt = runde(gehaltZiel(spieler.mw, kleinster.k));
+    const gehalt = runde(gehaltZiel(spieler.mw, kleinster.k, spieler.id));
     kleinster.spieler.push({ p: spieler.id, g: gehalt, e: input.saison + laufzeitZiehen(rng) });
     bucheKonto(kleinster.id, "handgeld", -HANDGELD_ANTEIL * gehalt);
     kleinster.kasse = runde(kleinster.kasse - HANDGELD_ANTEIL * gehalt);

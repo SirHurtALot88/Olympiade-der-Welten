@@ -30,6 +30,7 @@ import {
   vermittleErsetzten,
   gehaltPufferWirkt,
   gehaltZiel,
+  landLohnWirkt,
   pufferTraegtKauf,
   kaderMaxVon,
   kaufKasse,
@@ -45,7 +46,6 @@ import {
 import { bucheKonto, kontoSaison } from "./kontobuch";
 import { angebotsGehaltBeimWechsel, wechselAusnahme } from "@/lib/market/spieler-zustimmung";
 import { kaufRolle } from "./kauf-rolle";
-import { lohnFaktorLand } from "./lohn-land";
 import type { SchattenHandelJahr, SchattenTeam, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 export type KaufPruefung =
@@ -66,6 +66,8 @@ export type KaufEingabe = {
   /** Stempel `auslandMarkt`: Kauf nach Rolle; dazu das zugesagte Gehalt. */
   markt?: boolean;
   gehalt?: number;
+  /** Stempel `auslandLohn`: fuer das Gehalt aus seiner eigenen Forderung. */
+  spielerId?: string;
 };
 
 function istStark(k: SchattenTeam["k"]): boolean {
@@ -112,14 +114,14 @@ export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz
  * (der geht in den freien Pool: alt gegen `VERKAUF_ANTEIL` seines Marktwerts, neu gegen eine Abfindung): gewaehlt wird der SCHWAECHSTE, mit dem alles passt (ein Klub an
  * seiner Kappe tauscht einen fast gleich guten Spieler, er stockt nicht auf). Ein voller Kader muss ohnehin jemanden abgeben.
  */
-export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: number, /** Zugesagtes Gehalt (Stempel `auslandMarkt`); ohne Angabe das übliche. */ gehalt?: number): KaufPruefung {
+export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: number, /** Zugesagtes Gehalt (Stempel `auslandMarkt`); ohne Angabe das übliche. */ gehalt?: number, spielerId?: string): KaufPruefung {
   if (!(mwNeu > 0)) return { ok: false, grund: "mw_unbekannt" };
   const { team, aufsteigend } = sicht;
   const n = aufsteigend.length;
   // Billige Vorabpruefung der Passung (die genaue folgt mit dem Abgang): spart bei Tausenden Paaren fast alles.
   const nachRolle = sicht.markt && sicht.stark;
   if (n > 0 && !nachRolle && (sicht.stark ? mwNeu < 0.8 * PASSUNG_STARK_MIN * sicht.slotSchnitt : mwNeu > 1.3 * PASSUNG_SCHWACH_MAX * sicht.slotSchnitt)) return { ok: false, grund: "passung" };
-  const gehaltNeu = gehalt ?? gehaltZiel(mwNeu, team.k);
+  const gehaltNeu = gehalt ?? gehaltZiel(mwNeu, team.k, spielerId);
   const wertungen = aufsteigend.map((v) => v.mw);
   const abgaenge: Array<number | null> = sicht.voll ? [] : [null];
   for (let i = 0; i < n; i += 1) {
@@ -164,7 +166,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
 }
 
 export function pruefeKauf(e: KaufEingabe): KaufPruefung {
-  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse, markt: e.markt }), e.mw, e.preis, e.gehalt);
+  return pruefeKaufMitSicht(bereiteKaeufer({ team: e.team, stamm: e.stamm, mwVon: e.mwVon, unserBestes6: e.unserBestes6, bremse: e.bremse, markt: e.markt }), e.mw, e.preis, e.gehalt, e.spielerId);
 }
 
 /**
@@ -218,7 +220,7 @@ export function bucheKauf(input: {
     kasse += abgabe.betrag;
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
-  spieler = [...spieler, input.gehalt != null ? { p: input.spielerId, g: runde(input.gehalt), e: input.vertragsEnde, f: 1 } : { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k)), e: input.vertragsEnde }];
+  spieler = [...spieler, input.gehalt != null ? { p: input.spielerId, g: runde(input.gehalt), e: input.vertragsEnde, f: 1 } : { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k, input.spielerId)), e: input.vertragsEnde }];
   if (weitergegeben) spieler = spieler.filter((v) => v.p !== input.ersetzt);
   return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: weitergegeben ? null : input.ersetzt };
 }
@@ -331,7 +333,7 @@ export function schattenHandelsrunde(input: {
           // Der Verkaeufer gibt einen Top-6-Spieler nur zum vollen Marktwert ab, einen Reservisten (oder einen auslaufenden Vertrag) billiger.
           const untergrenze = wert >= top6Grenze && v.e > input.saison ? HANDEL_VERKAUF_MIN_TOP6 : HANDEL_VERKAUF_MIN_REST;
           if (preis < untergrenze * wert) return;
-          const gehalt = input.markt ? angebotsGehaltBeimWechsel({ ueblich: (input.forderungVon?.(v.p) ?? gehaltZiel(wert, kaeufer.k)) * lohnFaktorLand(kaeufer.k), gehaltJetzt: v.g, ausnahme: wechselAusnahme({ gehaltJetzt: v.g, mw: wert }) }) : undefined;
+          const gehalt = input.markt ? angebotsGehaltBeimWechsel({ ueblich: landLohnWirkt() ? gehaltZiel(wert, kaeufer.k, v.p) : (input.forderungVon?.(v.p) ?? gehaltZiel(wert, kaeufer.k)), gehaltJetzt: v.g, ausnahme: wechselAusnahme({ gehaltJetzt: v.g, mw: wert }) }) : undefined;
           const pruefung = pruefeKaufMitSicht(sicht, wert, preis, gehalt);
           if (!pruefung.ok || (pruefung.ersetzt && gekauft.has(pruefung.ersetzt))) return;
           beste = { verkaeufer, vertragIndex: index, mw: wert, preis, ersetzt: pruefung.ersetzt, gehalt };

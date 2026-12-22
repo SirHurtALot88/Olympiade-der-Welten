@@ -1,17 +1,26 @@
 /**
  * LOHNKLASSEN fuer die Auslandswelt (Schritt 4, 20.12., Stempel `lohnKlassen`): fuehrt eine Arbeit des Kerns (`schatten-kern.ts`, `auslands-kern.ts`) mit der Lohnkurve dieses Spielstands aus.
  * Mit alten Lohnklassen ist die Kurve `null` und alles bleibt wie bisher. Synchron und verschachtelbar (siehe `mitLohnKurve`).
+ *
+ * LOHN JE LAND (22.12., Stempel `auslandLohn`): reicht zusaetzlich unsere normale Gehaltsforderung und die Wunschlaufzeit jedes Spielers herein.
  */
 import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from "@/lib/contracts/gehaltskurve";
+import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
 import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandKaderAktivFuer } from "@/lib/resolve/ausland-kader";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
+import { auslandLohnAktivFuer } from "@/lib/resolve/ausland-lohn";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
-import { mitLohnKurve } from "./schatten-kern";
+import { mitLohnKurve, type LandLohn } from "./schatten-kern";
+
+/** Bis zu diesem Marktwert zaehlt ein Spieler als Fuellspieler fuer das uebliche Verhaeltnis Forderung zu Marktwert. */
+const FUELL_BIS_MW = 20;
 
 /** GEHALT_PUFFER gilt im Ausland wie bei unseren KI-Klubs erst ab Saison 2 (Saison 1 ist die Erstverteilung). */
 function auslandPufferFuer(gameState: Pick<GameState, "seasonState" | "season">): boolean {
@@ -19,6 +28,40 @@ function auslandPufferFuer(gameState: Pick<GameState, "seasonState" | "season">)
   return Number(/(\d+)$/.exec(saisonId)?.[1] ?? 1) >= 2 && gehaltPufferAktivFuer(gameState);
 }
 
-export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "seasonState" | "season">, arbeit: () => T): T {
-  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState));
+function landLohnAus(gameState: GameState): LandLohn {
+  const forderung = normaleForderungNachKennung(gameState);
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const laufzeiten = new Map<string, number | null>();
+  let jeMw: number | null = null;
+  return {
+    forderung,
+    get fuellJeMw() {
+      if (jeMw === null) {
+        const werte: number[] = [];
+        for (const spieler of gameState.players) {
+          const mw = spieler.marketValue ?? 0;
+          if (!(mw > 0) || mw > FUELL_BIS_MW) continue;
+          const f = forderung(spieler.id);
+          if (f > 0) werte.push(f / mw);
+        }
+        werte.sort((a, b) => a - b);
+        jeMw = werte[Math.floor(werte.length / 2)] ?? 0;
+      }
+      return jeMw;
+    },
+    wunschLaufzeit: (id) => {
+      let wert = laufzeiten.get(id);
+      if (wert === undefined) {
+        const spieler = spielerVon.get(id);
+        const wunsch = laufzeitFensterFuer(gameState, spieler)?.wunsch ?? (spieler ? buildPlayerContractPreference(spieler)?.idealLength : null);
+        wert = wunsch != null && wunsch > 0 ? Math.min(5, Math.max(1, Math.round(wunsch))) : null;
+        laufzeiten.set(id, wert);
+      }
+      return wert;
+    },
+  };
+}
+
+export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
+  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null);
 }

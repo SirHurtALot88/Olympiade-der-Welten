@@ -562,6 +562,8 @@ services:
       OLY_VERTRAGSENDE_OHNE_GELD: ${OLY_VERTRAGSENDE_OHNE_GELD:-}
       # ausland-markt (lib/resolve/ausland-markt.ts, docs/regeln/ausland-markt.md): nur neue Spiele, Spieler wechselt nur fuer mindestens 15 % mehr Gehalt, Kauf nach Rolle, Auslandsrunde auch am Saisonwechsel. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_AUSLAND_MARKT: ${OLY_AUSLAND_MARKT:-}
+      # ausland-lohn (lib/resolve/ausland-lohn.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_LOHN: ${OLY_AUSLAND_LOHN:-}
       # saison-kredit (lib/resolve/saison-kredit.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SAISON_KREDIT: ${OLY_SAISON_KREDIT:-}
       # ausland-direktkauf (lib/resolve/ausland-direktkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
