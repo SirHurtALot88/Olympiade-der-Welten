@@ -219,7 +219,7 @@ export function TabVertrag({
           {absicht ? (
             <div className="spr-zeile">
               <span>Stimmung zum Vertrag</span>
-              <strong>{absicht}</strong>
+              <strong>{frei ? "wird nicht verlängert" : absicht}</strong>
             </div>
           ) : null}
           {/* Die Freigabe betrifft nur eigene Verträge; bei Spielern anderer Teams steht sie nicht da. */}

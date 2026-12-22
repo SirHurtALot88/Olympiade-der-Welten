@@ -12,7 +12,7 @@ import {
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { waehleSicherungMitZweiJahren } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
-import { gibSpielerFrei } from "@/lib/contracts/vertrag-freigeben";
+import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { bewerteVertraegeFuerKi } from "@/lib/contracts/contract-renewal-service";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
@@ -543,5 +543,28 @@ describe("Freigegebene Spieler (Chris 22.12.)", () => {
     const zeile = bewerteVertraegeFuerKi({ ...save, gameState: r.gameState }, r.gameState.rosters)[0]!;
     expect(zeile.renewalBlockReason).toBe("freigegeben");
     expect(zeile.recommendedAction).toBe("release");
+  });
+});
+
+describe("KI gibt Entbehrliche frei (Chris 22.12.)", () => {
+  it("einen teuren, schwachen Ergaenzungsspieler bei grossem Kader, nie einen der sechs Wertvollsten", () => {
+    const players = [
+      ...Array.from({ length: 15 }, (_, i) => createPlayer(`p${i}`, { marketValue: 90 - i, displayMarketValue: 90 - i })),
+      createPlayer("teuer", { marketValue: 4, displayMarketValue: 4, rating: 30, salaryDemand: 9, displaySalary: 9 }),
+    ];
+    const rosters = players.map((p) => createRosterEntry(p.id, { contractLength: 1, salary: p.id === "teuer" ? 9 : 5, purchasePrice: 4, currentValue: 4 }));
+    const save = inSaison({ gespielt: 2, players, rosters, cash: 500 });
+    let stand: PersistedSaveGame = { ...save, gameState: stempleVerlaengerungPlanNeuesSpiel(save.gameState) };
+    const persistence = createPersistenceMock() as unknown as PersistenceService;
+    persistence.getSaveById = () => stand;
+    persistence.saveSingleplayerState = ((_id: string, gameState: GameState) => (stand = { ...stand, gameState })) as PersistenceService["saveSingleplayerState"];
+    const frei: string[] = [];
+    for (let gespielt = 2; gespielt <= GESAMT - 3; gespielt += 1) {
+      const weiter = inSaison({ gespielt, players, rosters, cash: 500 }).gameState;
+      stand = { ...stand, gameState: { ...stand.gameState, matchdayState: weiter.matchdayState, season: weiter.season, seasonState: { ...stand.gameState.seasonState, matchdayResults: weiter.seasonState.matchdayResults } } };
+      frei.push(...fuehreKiVerlaengerungenInSaisonAus({ saveId: stand.saveId, persistence }).freigegeben.map((f) => f.playerId));
+    }
+    expect(frei).toEqual(["teuer"]);
+    expect(istFreigegeben(stand.gameState, stand.gameState.rosters.find((r) => r.playerId === "teuer"))).toBe(true);
   });
 });
