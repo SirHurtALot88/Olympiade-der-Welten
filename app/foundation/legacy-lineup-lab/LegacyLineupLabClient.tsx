@@ -228,6 +228,7 @@ type PreviewResponse = {
 
 type FormCardPlanResponse = {
   plans?: FormCardPlanRecord[];
+  saveVersion?: number | null;
   errors?: string[];
   warnings?: string[];
   error?: string;
@@ -384,6 +385,7 @@ type LegacyLineupLabClientProps = {
     matchdayId: string;
     teamId: string;
     plans: FormCardPlanRecord[];
+    saveVersion?: number | null;
   }) => void;
   onOpenArena?: (payload: {
     saveId: string;
@@ -6094,6 +6096,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         matchdayId: input.matchdayId,
         teamId: params.teamId,
         plans: payload.plans ?? [],
+        saveVersion: payload.saveVersion ?? null,
       });
       if (input.matchdayId === params.matchdayId) {
         setModifiers((current) =>
