@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { legeVermittlerAngebote, vermittlerAngebotStand, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -52,11 +53,15 @@ export async function POST(request: Request) {
       fensterZurMitteOffen: istMittelFensterOffen(stand),
       mittelSpieltag: mittelSpieltagNummer(stand),
       max: VERMITTLER_MAX_JE_TEAM,
+      mitZusage: verkauftNurNachZusage(stand),
       auftraege: vermittlerAuftraegeFuer(stand, teamId).map((z) => ({
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
         ...z.vermittler,
         angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
+        // VERMITTLER_ANGEBOT: wird gefragt, statt automatisch zu verkaufen; dazu das Angebot im Postfach bzw. die Zusage.
+        mitZusage: verkauftNurNachZusage(stand),
+        imPostfach: vermittlerAngebotStand(stand, z.teamId, z.playerId),
       })),
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
     });
@@ -87,7 +92,7 @@ export async function POST(request: Request) {
     const ergebnis = bucheVermittler(gameState, { teamId, activePlayerId, quelle: "mensch" });
     if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
     // Chris 19.12. 23:17: die Angebote kommen sofort, nicht erst im Fenster (danach bei jedem Spieltagsabschluss neu).
-    const mitAngeboten = sucheVermittlerAngebote(ergebnis.gameState, saveId);
+    const mitAngeboten = legeVermittlerAngebote(sucheVermittlerAngebote(ergebnis.gameState, saveId));
     persistence.saveSingleplayerState(saveId, mitAngeboten, { status: save.status });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

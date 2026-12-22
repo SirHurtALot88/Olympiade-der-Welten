@@ -15,6 +15,7 @@ import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { zieheVermittlerAngeboteZurueck } from "@/lib/market/vermittler-angebot";
 import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -79,9 +80,10 @@ export function merkeVerkaufVor(
 export function nimmVormerkungZurueck(gameState: GameState, teamId: string, activePlayerId: string): GameState {
   if (!istVorgemerkt(gameState, teamId, activePlayerId)) return gameState;
   return {
-    ...gameState,
+    // Mit dem Auftrag endet auch ein noch unbeantwortetes Angebot des Vermittlers (eine Zusage bleibt).
+    ...zieheVermittlerAngeboteZurueck(gameState, teamId, activePlayerId),
     seasonState: {
-      ...gameState.seasonState,
+      ...zieheVermittlerAngeboteZurueck(gameState, teamId, activePlayerId).seasonState,
       verkaufVormerkungen: (gameState.seasonState.verkaufVormerkungen ?? []).filter(
         (eintrag) => !(eintrag.teamId === teamId && eintrag.activePlayerId === activePlayerId),
       ),

@@ -228,7 +228,7 @@ function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; te
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
-  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; klauseln?: AngebotKlauseln | null; kiZahlung?: number | null; kiLernGrenze?: number | null },
+  input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; klauseln?: AngebotKlauseln | null; kiZahlung?: number | null; kiLernGrenze?: number | null; vermittler?: boolean },
 ): AngebotAnlegenErgebnis {
   if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
@@ -245,7 +245,8 @@ export function legeAngebotAn(
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   const restSaisons = roster.contractLength ?? 0;
-  if (!(restSaisons > 0) || nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
+  // Der Vermittler hat auch auslaufende Spieler schon immer gegen Geld vermittelt.
+  if (!(restSaisons > 0) || (!input.vermittler && nurNochAbloesefrei(gameState, roster))) return { ok: false, grund: "vertrag_endet" };
   if (getSoldPlayerSeasonBan({ gameState, playerId: input.playerId, teamId: input.kaeuferTeamId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
   // VERHANDLUNG-GEDULD: ein Team, das die Verhandlung abgebrochen hat, spricht eine Weile nicht mit diesem Kaeufer.
   const verhandelt = verhandlungGeduldAktiv(gameState);
@@ -273,6 +274,7 @@ export function legeAngebotAn(
     id: `angebot-${gameState.season.id}-${input.kaeuferTeamId}-${input.playerId}-${nummer}`,
     seasonId: gameState.season.id,
     anbieterart: input.anbieterart ?? "mensch",
+    ...(input.vermittler ? { vermittler: true } : {}),
     kaeuferTeamId: input.kaeuferTeamId,
     verkaeuferTeamId: roster.teamId,
     playerId: input.playerId,
@@ -375,6 +377,7 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art !== "ablehnen" && istUnverkaeuflich(gameState, angebot.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
+  if (angebot.vermittler) return { ok: false, grund: "nicht_mehr_offen" };
   const gegen = runde(antwort.betrag);
   if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
   // Ein Mensch fordert mehr bei gleicher Zahlweise (gleicher Sofortbetrag, gleiche Ratenzahl, hoehere Ratensumme).

@@ -98,6 +98,7 @@ type VermittlerAntwort = {
   error?: string;
   regelAktiv?: boolean;
   max?: number;
+  mitZusage?: boolean;
   auftraege?: VermittlerAuftragAnzeige[];
   angebot?: VermittlerAngebotAnzeige | null;
 };
@@ -475,6 +476,7 @@ export default function KaderAnsichten(props: Props) {
                     angebot={vermittler.angebot ?? null}
                     vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
                     auftrag={vermittlerAuftrag}
+                    mitZusage={vermittler.mitZusage}
                     anzahl={(vermittler.auftraege ?? []).length}
                     max={vermittler.max ?? 3}
                     verletzt={props.verletzt.has(gewaehlt.playerId)}

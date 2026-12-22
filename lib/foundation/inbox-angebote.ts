@@ -12,6 +12,9 @@ import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
+import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { pronomen } from "@/lib/text/pronomen";
@@ -41,6 +44,22 @@ function basis(input: Eingabe) {
   };
 }
 
+/** Wann der Wechsel nach einer Zusage laeuft, in Worten. */
+function wechselTermin(gameState: GameState): string {
+  if (isTransferBuyPhaseOpen(gameState)) return "sofort";
+  const fenster = naechstesKaufFenster(gameState);
+  return fenster ? `im Fenster ${VORMERK_FENSTER_ZU[fenster]}` : "im nächsten Transferfenster";
+}
+
+/** „Gekauft für 12,0 C: 3,3 C Gewinn.“ — Ablöse gegen den Kaufpreis dieses Kaderplatzes; leer ohne Kaufpreis. */
+function gewinnSatz(gameState: GameState, angebot: AngebotVorgangRecord): string {
+  const kauf = gameState.rosters.find((r) => r.id === angebot.activePlayerId)?.purchasePrice;
+  if (kauf == null || !(kauf > 0)) return "";
+  const diff = Math.round((angebot.betrag - kauf) * 10) / 10;
+  if (diff === 0) return `Gekauft für ${zahl(kauf)} C: du bekommst genau das zurück.`;
+  return `Gekauft für ${zahl(kauf)} C: ${zahl(Math.abs(diff))} C ${diff > 0 ? "Gewinn" : "Verlust"}.`;
+}
+
 /** Mein Angebot liegt noch beim Klub, aber ein anderer ist auch dran: das ist eine Aufgabe (Handeln), nicht nur Info. */
 function konkurrenzUm(gameState: GameState, teamId: string, angebot: AngebotVorgangRecord): Konkurrenz | null {
   return angebot.status === "offen" ? konkurrenzAngebot(gameState, teamId, angebot.playerId, angebot.verkaeuferTeamId) : null;
@@ -63,7 +82,13 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const warum = angebot.verkaeuferWichtigkeitSatz ? ` ${angebot.verkaeuferWichtigkeitSatz}` : "";
   let titel: string;
   let text: string;
-  if (rolle === "verkaeufer") {
+  const vermittler = rolle === "verkaeufer" && angebot.vermittler === true;
+  const gewinn = vermittler && offen ? gewinnSatz(input.gameState, angebot) : "";
+  const wann = vermittler && offen ? wechselTermin(input.gameState) : "";
+  if (vermittler && offen) {
+    titel = `Vermittler: ${kaeufer} bietet ${gebot} für ${name}`;
+    text = `Dein Vermittler hat ${kaeufer} gefunden: ${gebot} für ${name} (Marktwert ${zahl(marktwert)} C). ${gewinn} Nimmst du an, wechselt ${pronomen(spieler).er} ${wann} zu diesem Betrag. Lehnst du ab, sucht der Vermittler weiter.${warnSatz}`;
+  } else if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
     text = offen
       ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
@@ -104,6 +129,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
       marktwert,
       kaderWarnung: warnung,
+      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann } : {}),
       kaeufer,
       verkaeufer,
       spieler: name,
