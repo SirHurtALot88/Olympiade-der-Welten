@@ -11,6 +11,7 @@ import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
+import { fuehreAuslandsKaderSicherungAus } from "@/lib/schatten/schatten-spielstand";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
@@ -710,8 +711,10 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Kaeufe, die nur am vollen Kader hingen, kommen noch dran.
   try {
-    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true });
+    const nachlauf = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true });
     fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+    // Gibt ein Auslandsklub erst im Nachlauf ab, kommt seine Kader-Sicherung noch einmal.
+    if (nachlauf.some((e) => e.ergebnis === "ausgefuehrt")) fuehreAuslandsKaderSicherungAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

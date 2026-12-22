@@ -971,8 +971,11 @@ export type AngebotAusfuehrung = {
   preis?: number;
 };
 
-/** KADER_AM_WECHSEL: Ergebnis eines Versuchs. „aufgeschoben“ = der Kaeufer ist noch voll, sein zugesagter Abgang ist aber noch nicht gebucht. */
-type AngebotVersuch = AngebotAusfuehrung | { angebotId: string; ergebnis: "aufgeschoben" };
+/** KADER_AM_WECHSEL: Ergebnis eines Versuchs. „aufgeschoben“ = dem Kaeufer fehlt noch der Platz oder das Geld aus seinem zugesagten, noch nicht gebuchten Abgang. */
+type AngebotVersuch = AngebotAusfuehrung | { angebotId: string; ergebnis: "aufgeschoben"; grund?: string };
+
+/** Gruende, die der Erloes (bzw. das frei werdende Gehalt) des eigenen Abgangs noch beheben kann. */
+const GELD_GRUENDE: ReadonlySet<string> = new Set(["budget_reicht_nicht", "vorstand_budget", "vorstand_gehalt"]);
 
 function fensterOffen(gameState: GameState): boolean {
   return istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState);
@@ -1023,8 +1026,9 @@ export function fuehreAngeboteAus(input: {
   const ergebnisse: AngebotAusfuehrung[] = [];
   /** Wer in diesem Durchgang welchen Spieler bekommen hat: erklaert den Verlierern, warum sie leer ausgehen. */
   const genommen = new Set<string>();
-  // KADER_AM_WECHSEL (22.12.): die Buchungsreihenfolge darf keinen Wechsel kippen. Ein voller Kaeufer, der in diesem Fenster noch abgibt, kommt nach seinem
-  // Verkauf noch einmal dran; geht nichts mehr voran, scheitert er am vollen Kader.
+  // KADER_AM_WECHSEL (22.12.): die Buchungsreihenfolge darf keinen Wechsel kippen. Wer in diesem Fenster noch abgibt und dessen Kauf am vollen Kader oder am
+  // Geld haengt, kommt nach seinem Verkauf noch einmal dran; geht nichts mehr voran, scheitert der Kauf mit diesem Grund.
+  const gruende = new Map<string, string>();
   let offen = angenommene;
   while (offen.length > 0) {
     const verschoben: typeof angenommene = [];
@@ -1037,14 +1041,16 @@ export function fuehreAngeboteAus(input: {
         continue;
       }
       const versuch = fuehreEinsAus(input, vorher, angebot, genommen);
-      if (versuch.ergebnis === "aufgeschoben") verschoben.push(angebot);
-      else ergebnisse.push(versuch);
+      if (versuch.ergebnis === "aufgeschoben") {
+        verschoben.push(angebot);
+        gruende.set(angebot.id, versuch.grund ?? "kader_voll");
+      } else ergebnisse.push(versuch);
     }
     if (verschoben.length === offen.length) {
       const nach = input.persistence.getSaveById(input.saveId);
       for (const angebot of verschoben) {
         const wartet = input.auslandFolgt === true && nach != null && wartetAufAuslandsVerkauf(nach.gameState, angebot.kaeuferTeamId);
-        if (!wartet) ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" });
+        if (!wartet) ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: gruende.get(angebot.id) });
       }
       break;
     }
@@ -1248,7 +1254,10 @@ function fuehreEinsAus(
     if (!kauf.activePlayerCreated) {
       // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
       input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
-      return { angebotId: angebot.id, ergebnis: "gescheitert", grund: grundAusKauf(kauf.blockingReasons) };
+      const grund = grundAusKauf(kauf.blockingReasons);
+      // KADER_AM_WECHSEL: das Geld aus dem eigenen Verkauf kommt erst noch.
+      if (amWechsel && GELD_GRUENDE.has(grund) && kaderBewegungenFuer(snapshot, angebot.kaeuferTeamId).abgaenge.length > 0) return { angebotId: angebot.id, ergebnis: "aufgeschoben", grund };
+      return { angebotId: angebot.id, ergebnis: "gescheitert", grund };
     }
     if (mitRaten) {
       // Der Ratenplan steht erst, wenn beide Buchungen durch sind; er faellt mit dem Kauf zusammen (gleiche Idempotenz).

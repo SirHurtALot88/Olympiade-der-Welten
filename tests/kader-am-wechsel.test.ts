@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const dienst = vi.hoisted(() => ({ staat: null as null | { gameState: Record<string, any> } }));
+const dienst = vi.hoisted(() => ({ staat: null as null | { gameState: Record<string, any> }, geldErstNachVerkauf: {} as Record<string, string> }));
 
 vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -19,6 +19,8 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
   },
   executeLocalTransfermarktBuy: (params: { teamId: string; playerId: string }) => {
     const gs = dienst.staat!.gameState;
+    const fehlt = dienst.geldErstNachVerkauf[params.teamId];
+    if (fehlt && gs.rosters.some((r: any) => r.playerId === fehlt && r.teamId === params.teamId)) return { activePlayerCreated: false, blockingReasons: ["insufficient_cash"] };
     dienst.staat!.gameState = { ...gs, rosters: [...gs.rosters, { id: `neu-${params.playerId}`, playerId: params.playerId, teamId: params.teamId, contractLength: 3 }] };
     return { activePlayerCreated: true, purchasePrice: 9 };
   },
@@ -126,6 +128,7 @@ describe("Hoechstkader am Wechseltag", () => {
 describe("Vollzugstag: die Buchungsreihenfolge kippt keinen Wechsel", () => {
   afterEach(() => {
     dienst.staat = null;
+    dienst.geldErstNachVerkauf = {};
   });
 
   function lauf(gs: any) {
@@ -161,5 +164,28 @@ describe("Vollzugstag: die Buchungsreihenfolge kippt keinen Wechsel", () => {
     const { ergebnisse, groesse } = lauf(gs);
     expect(ergebnisse.every((e) => e.ergebnis === "ausgefuehrt")).toBe(true);
     expect(groesse("K1")).toBe(12);
+  });
+
+  it("reicht die Kasse erst mit dem eigenen Verkauf, kommt der Kauf danach noch einmal dran", () => {
+    dienst.geldErstNachVerkauf = { K1: "k1" };
+    const gs = spielstand({
+      spieltag: 11,
+      kader: { K1: ids("k", 12), K2: ids("z", 13), K3: ids("d", 13) },
+      seasonState: { angebote: [{ ...angebot("kauft", "K1", "K2", "z1"), betrag: 20, reserviert: 20 }, angebot("verkauft", "K3", "K1", "k1")] },
+    });
+    const { ergebnisse, groesse } = lauf(gs);
+    expect(ergebnisse.map((e) => [e.angebotId, e.ergebnis])).toEqual([["verkauft", "ausgefuehrt"], ["kauft", "ausgefuehrt"]]);
+    expect(groesse("K1")).toBe(12);
+  });
+
+  it("reicht sie auch danach nicht, scheitert der Kauf am Geld und nicht am Kader", () => {
+    dienst.geldErstNachVerkauf = { K1: "k2" };
+    const gs = spielstand({
+      spieltag: 11,
+      kader: { K1: ids("k", 12), K2: ids("z", 13), K3: ids("d", 13) },
+      seasonState: { angebote: [{ ...angebot("kauft", "K1", "K2", "z1"), betrag: 20, reserviert: 20 }, angebot("verkauft", "K3", "K1", "k1")] },
+    });
+    const { ergebnisse } = lauf(gs);
+    expect(ergebnisse.find((e) => e.angebotId === "kauft")).toMatchObject({ ergebnis: "gescheitert", grund: "budget_reicht_nicht" });
   });
 });
