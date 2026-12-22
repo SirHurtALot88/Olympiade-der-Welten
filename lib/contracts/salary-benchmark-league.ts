@@ -39,7 +39,7 @@ export function leseLeistung(
   mass: SalaryBenchmarkLeistungsmass,
 ): number | null {
   if (!rating) return null;
-  // MVS als BETRAG (Gehaltsgerade): die alte Skala, damit die neue allein nichts verschiebt.
+  // MVS als BETRAG (Gehaltsgerade): in der gewohnten Höhe (`lib/resolve/mvs-skala.ts`).
   const wert = mass === "pps" ? rating.ppsSeason : mvsBetrag(rating);
   return wert != null && Number.isFinite(wert) ? wert : null;
 }

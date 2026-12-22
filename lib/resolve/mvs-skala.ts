@@ -8,8 +8,8 @@
  * NUR NEUE SPIELE (Muster `ursprung`, wie `gehaltPuffer`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und
  * Spieltag führen den Wert fort und schalten nie von `alt` auf `neu`. Rückweg `OLY_MVS_SKALA=alt` (ab dem nächsten gewerteten Spieltag).
  *
- * GEZEIGT UND GERECHNET: `mvs` ist die Anzeige- und Rangzahl nach der Regel. `mvsBasis` ist der Wert nach der alten Tabelle; ihn
- * lesen alle Formeln, die den MVS als BETRAG verrechnen (Training, Gesamtwertung, KI-Zuschläge), damit die neue Skala allein dort nichts verschiebt.
+ * EIN MVS: in neuen Spielen rechnet alles mit der neuen Wertung. Formeln, die einen BETRAG brauchen (Training, Kapitän,
+ * KI-Zuschläge, Gehaltsvergleich), lesen ihn mit `MVS_BETRAG_FAKTOR` auf die alte Größenordnung gebracht (`mvsBetrag`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -30,6 +30,12 @@ export const MVS_KURVE = {
   letzterRang: 50,
   letzterRangPunkte: 0.5,
 } as const;
+
+/**
+ * Bringt den neuen MVS auf die Größenordnung, auf die die Formeln geeicht sind. Gemessen am 22.12. (Summe alte/neue Wertung
+ * über alle Spieler mit MVS: 0,48 an „CF new“, 0,49 an CF1).
+ */
+export const MVS_BETRAG_FAKTOR = 0.49;
 
 /** Teamzahl, für die die festen MVS-Rang-Grenzen (Top 10/40/80) einmal gesetzt wurden. */
 const MVS_RANG_BEZUG_TEAMS = 32;

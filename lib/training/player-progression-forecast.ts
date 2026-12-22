@@ -686,7 +686,7 @@ export function buildPlayerProgressionForecast(input: {
   const potentialTrainingMultiplier = scoutPotential.trainingSpeedMultiplier * ceilingTrainingMultiplier;
   const performances = getSeasonPerformancesByPlayer(input.gameState).get(input.player.id) ?? [];
   const appearances = input.seasonPerformance?.appearances ?? performances.length;
-  // MVS als BETRAG (XP und Erwartungsvergleich): alte Skala, damit die neue allein das Training nicht verschiebt (`lib/resolve/mvs-skala.ts`).
+  // MVS als BETRAG (XP und Erwartungsvergleich): derselbe MVS in der Höhe, auf die die Formel geeicht ist (`lib/resolve/mvs-skala.ts`).
   const mvs = mvsBetrag(input.playerRating);
   const pps = input.playerRating?.ppsSeason ?? input.seasonPerformance?.totalPoints ?? null;
   const rank1Count = getRank1Count(performances);
