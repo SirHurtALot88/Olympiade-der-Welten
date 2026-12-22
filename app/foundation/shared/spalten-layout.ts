@@ -80,6 +80,28 @@ export function mindestBreiteU(defs: SpaltenDef[], breiten: SpaltenBreiten, luec
   return Math.round((defs.reduce((s, d) => s + breiten[d.id], 0) + luecke * (defs.length - 1) + rand) * 100) / 100;
 }
 
+/**
+ * Passt die Spalten in `platzU`: nimmt der Reihe nach Breite weg, je Stufe höchstens bis `boden`, und nur so viel wie nötig.
+ * Reicht es auch dann nicht, bleibt der Rest und die Tabelle scrollt quer.
+ */
+export function einpassen(
+  defs: SpaltenDef[],
+  breiten: SpaltenBreiten,
+  platzU: number,
+  stufen: ReadonlyArray<{ id: string; boden: number }>,
+  luecke = 0.45,
+  rand = 1.2,
+): SpaltenBreiten {
+  const neu = { ...breiten };
+  for (const { id, boden } of stufen) {
+    const zuViel = mindestBreiteU(defs, neu, luecke, rand) - platzU;
+    if (zuViel <= 0) break;
+    if (!defs.some((d) => d.id === id)) continue;
+    neu[id] = Math.round(Math.max(Math.min(boden, neu[id]), neu[id] - zuViel - 0.01) * 100) / 100;
+  }
+  return neu;
+}
+
 /** Zeilenhöhe-Untergrenze (in u) aus der Porträtbreite; bis `zeilenAb` bzw. zur Standardbreite 0 (die Zeilen füllen wie bisher). */
 export function zeilenMinU(portraitId: string, defs: SpaltenDef[], breiten: SpaltenBreiten): number {
   const d = defs.find((x) => x.id === portraitId);

@@ -59,7 +59,7 @@ import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintr
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared/PortraetVorschau";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
-import { gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
+import { einpassen, gridVorlage, mindestBreiteU, useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
 import { brauchtKlubVerhandlung, KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
@@ -163,6 +163,15 @@ export function breitenMitBild(breiten: Record<string, number>, defs: SpaltenDef
   if (!por || !nm || ab == null || breiten.por <= ab || breiten.nm !== nm.standard) return breiten;
   return { ...breiten, nm: Math.max(nm.min, Math.round((nm.standard - (breiten.por - ab)) * 100) / 100) };
 }
+/** Reicht der Platz auch ohne „Kaderrang“ und Zeilen-Knöpfe nicht (MacBook mit Spannen und „Schnäppchen“), geben diese Spalten nach, damit „Gehalt“ rechts nicht abgeschnitten wird. */
+const TM_EINPASSEN = [
+  { id: "team", boden: 3.4 },
+  { id: "nm", boden: 9 },
+  { id: "eg", boden: 4.5 },
+  { id: "geh", boden: 3.9 },
+  { id: "abl", boden: 3.8 },
+  { id: "por", boden: 2.7 },
+] as const;
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
 /** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. */
@@ -417,24 +426,32 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const spalten = useSpaltenLayout("transfermarkt", spaltenDefs);
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   // SCHMALE LISTE (1710, Spalte „Schnäppchen“ sichtbar): passen nicht alle Spalten hinein, fallen „Kaderrang“ und die Zeilen-Knöpfe weg, statt dass
-  // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Gemessen an einem Lineal mit der vollen Tabellenbreite.
+  // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Reicht auch das nicht, werden Spalten schmaler (TM_EINPASSEN),
+  // aber nur solche, die niemand selbst verstellt hat. Der Platz wird in u gemessen (Lineal von 10 u).
   const [tabelle, setTabelle] = useState<HTMLDivElement | null>(null);
   const [lineal, setLineal] = useState<HTMLDivElement | null>(null);
-  const [eng, setEng] = useState(false);
-  const bildBreiten = breitenMitBild(spalten.breiten, spaltenDefs);
-  const bildMinBreite = mindestBreiteU(spaltenDefs, bildBreiten);
+  const [platzU, setPlatzU] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!tabelle || !lineal || typeof ResizeObserver === "undefined") return;
-    const messen = () => setEng(lineal.offsetWidth > tabelle.clientWidth + 1);
+    const messen = () => {
+      const zehnU = lineal.getBoundingClientRect().width;
+      setPlatzU(zehnU > 0 ? Math.floor((tabelle.clientWidth * 100) / zehnU) / 10 : null);
+    };
     messen();
     const beobachter = new ResizeObserver(messen);
     beobachter.observe(tabelle);
     beobachter.observe(lineal);
     return () => beobachter.disconnect();
   }, [tabelle, lineal]);
+  const bildBreiten = breitenMitBild(spalten.breiten, spaltenDefs);
+  const bildMinBreite = mindestBreiteU(spaltenDefs, bildBreiten);
+  // Rand 1,4 u = echter Innenabstand samt Markierungsstrich der Zeile.
+  const eng = platzU != null && mindestBreiteU(spaltenDefs, bildBreiten, 0.45, 1.4) > platzU;
   const tmDefs = spaltenDefs.filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
-  const tmVorlage = gridVorlage(tmDefs, bildBreiten);
-  const tmMinBreite = eng ? mindestBreiteU(tmDefs, bildBreiten, 0.35) : bildMinBreite;
+  const unverstellt = TM_EINPASSEN.filter((s) => spalten.breiten[s.id] === spaltenDefs.find((d) => d.id === s.id)?.standard);
+  const tmBreiten = eng ? einpassen(tmDefs, bildBreiten, platzU, unverstellt, 0.35, 1.4) : bildBreiten;
+  const tmVorlage = gridVorlage(tmDefs, tmBreiten);
+  const tmMinBreite = eng ? mindestBreiteU(tmDefs, tmBreiten, 0.35) : bildMinBreite;
 
   // Von außen geöffnete Deals (Hauptaktion im Kopf, Spieler-Drawer, Scouting): Fokus-Spieler + Angebots-Panel.
   useEffect(() => {
@@ -916,8 +933,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
             {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
-            <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: `calc(${bildMinBreite} * var(--u))` }} />
-            <div ref={setTabelle} className={`mt sl tm${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: spalten.breiten.por }} data-testid="tm-tabelle">
+            <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: "calc(10 * var(--u))" }} />
+            <div ref={setTabelle} className={`mt sl tm${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: tmBreiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">
                 <span />
                 <span title="Bildgröße: am rechten Rand ziehen oder oben „Bilder“ wählen">Bild{griff("por")}</span>
