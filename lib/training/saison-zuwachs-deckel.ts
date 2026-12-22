@@ -141,7 +141,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7", wachstumsBremseStartFuer(gameState, alter.alter, input.spieltagId ?? null)) : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7", wachstumsBremseStartFuer(gameState, { playerId: (player as Player).id, alter: alter.alter, saisonStart: start }, input.spieltagId ?? null)) : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**

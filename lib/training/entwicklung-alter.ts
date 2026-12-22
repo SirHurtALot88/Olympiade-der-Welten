@@ -154,22 +154,32 @@ export function bremseStartNeu7(alter: number, stufe: AlterStufe = "neu7"): numb
 /** "neu8" (Stellschraube 3): die weiche Bremse beginnt x1,5 spaeter (36 / 27 / 18 statt 24 / 18 / 12), Schub-Talente werden spaeter gebremst. */
 export const BREMSE_MUL_NEU8 = 1.5;
 
+const staffelWert = (staffel: ReadonlyArray<readonly [number, number]>, alter: number): number => (staffel.find(([bis]) => alter <= bis) ?? staffel[staffel.length - 1]!)[1];
+
 /**
- * WACHSTUMSBREMSE (22.12., Stempel `wachstumsBremse`, `lib/resolve/wachstums-bremse.ts`, Doku `docs/regeln/wachstums-bremse.md`): Beginn derselben weichen Bremse frueher,
- * (bis Alter, Netto je Saison auf der alten Skala), der letzte Eintrag gilt fuer alle Aelteren. Ein Regler je Zeile, kein Deckel.
+ * WACHSTUMSBREMSE (22.12., Stempel `wachstumsBremse`, `lib/resolve/wachstums-bremse.ts`, Doku `docs/regeln/wachstums-bremse.md`): Beginn derselben weichen Bremse frueher (Netto je Saison,
+ * alte Skala). Chris 22.12.: Wiedergeborene starten tief und sollen ueber Jahre wieder hochkommen: wer jung ist und weit unter seinem Potenzial steht, wird spaeter gebremst
+ * (Start + `jeLuecke` x Gesamtwert-Punkte Luecke ueber `frei`), wer nah am Potenzial oder aelter ist, frueh. Staffeln als [bis Alter, Wert], der letzte Eintrag gilt fuer alle
+ * Aelteren. Ein Regler je Zeile, kein Deckel.
  */
-export const WACHSTUMS_BREMSE: { start: Array<[bisAlter: number, start: number]> } = {
+export const WACHSTUMS_BREMSE: { start: Array<[bisAlter: number, start: number]>; frei: number; jeLuecke: Array<[bisAlter: number, je: number]> } = {
   start: [
     [21, 7],
     [23, 6],
     [Infinity, 5],
   ],
+  frei: 15,
+  jeLuecke: [
+    [21, 1],
+    [23, 0.8],
+    [26, 0.5],
+    [Infinity, 0],
+  ],
 };
 
-/** Beginn der weichen Bremse mit dem Stempel `wachstumsBremse` (siehe `WACHSTUMS_BREMSE`). */
-export function wachstumsBremseStart(alter: number): number {
-  for (const [bis, start] of WACHSTUMS_BREMSE.start) if (alter <= bis) return start;
-  return WACHSTUMS_BREMSE.start[WACHSTUMS_BREMSE.start.length - 1]![1];
+/** Beginn der weichen Bremse mit dem Stempel `wachstumsBremse`; `luecke` = Potenzial minus Gesamtwert zu Saisonbeginn (alte Skala). */
+export function wachstumsBremseStart(alter: number, luecke = 0): number {
+  return staffelWert(WACHSTUMS_BREMSE.start, alter) + staffelWert(WACHSTUMS_BREMSE.jeLuecke, alter) * Math.max(0, luecke - WACHSTUMS_BREMSE.frei);
 }
 
 /** Tagesfaktor der weichen Bremse aus dem bisherigen Netto der Saison (1 bis zum Start, danach 1 / (1 + Ueberschuss / Start)). `start` nur mit Stempel `wachstumsBremse`. */

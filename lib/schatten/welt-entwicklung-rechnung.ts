@@ -113,7 +113,7 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(wert as never))) : 0;
       // ATTRIBUT-SKALA (21.12.): Grundentwicklung und weiche Bremse rechnen in Punkten der alten Skala, der Zuwachs (Entfaltung kommt schon gestreckt) wird zurueckgerechnet und wieder gestreckt.
       const brutto = entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
-      entfaltung = brutto > 0 ? skala * bremseWeichNeu7(brutto, s.alter, stufe, wachstumsBremseStartFuer(gameState, s.alter)) : 0;
+      entfaltung = brutto > 0 ? skala * bremseWeichNeu7(brutto, s.alter, stufe, wachstumsBremseStartFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert })) : 0;
       grundMinus = brutto < 0 ? -brutto * skala : 0;
     } else if (istNeu7Plus(stufe)) entfaltung = skala * bremseWeichNeu7(entfaltung / skala, s.alter, stufe);
     const decke = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenAttributeCeiling ?? null;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsBremseStartFuer, wiedergeburtNaeherAktivFuer } from "@/lib/resolve/wachstums-bremse";
+import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsBremseStartFuer, wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { bremseFaktorNeu7, bremseStartNeu7, bremseWeichNeu7, WACHSTUMS_BREMSE, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
 
 const ENV = ["OLY_WACHSTUMS_BREMSE"] as const;
@@ -54,13 +54,13 @@ describe("wachstumsBremse: Stempel, nur neue Spiele, Rueckweg", () => {
     for (const gs of [spielstand(), spielstand(["season-1-md-1"]), spielstand([], 4)]) {
       expect(wachstumsBremseFuer(stempleWachstumsBremse(gs))).toBe("alt");
       expect(wachstumsBremseAktivFuer(gs)).toBe(false);
-      expect(wachstumsBremseStartFuer(gs, 20)).toBeUndefined();
+      expect(wachstumsBremseStartFuer(gs, { playerId: "p", alter: 20, saisonStart: {} })).toBeUndefined();
     }
   });
 
   it("Notbremse, Rueckweg bei neuem Spiel, nur mit Entwicklung neu8", () => {
     const gs = stempleWachstumsBremseNeuesSpiel(spielstand());
-    expect(wachstumsBremseStartFuer(gs, 20)).toBe(wachstumsBremseStart(20));
+    expect(wachstumsBremseStartFuer(gs, { playerId: "p", alter: 20, saisonStart: {} })).toBe(wachstumsBremseStart(20));
     expect(wachstumsBremseAktivFuer(stempleWachstumsBremseNeuesSpiel(spielstand([], 1, {}, "neu7")))).toBe(false);
     process.env.OLY_WACHSTUMS_BREMSE = "alt-sofort";
     expect(wachstumsBremseAktivFuer(gs)).toBe(false);
@@ -72,13 +72,13 @@ describe("wachstumsBremse: Stempel, nur neue Spiele, Rueckweg", () => {
 describe("wachstumsBremse: Wiedergeburts-Start einzeln umstellbar", () => {
   it("OLY_WIEDERGEBURT_START=alt: Bremse bleibt, Start wieder alt, nie zurueck", () => {
     const neu = stempleWachstumsBremseNeuesSpiel(spielstand());
-    expect(wiedergeburtNaeherAktivFuer(neu)).toBe(true);
+    expect(wiedergeburtsStartNeuAktivFuer(neu)).toBe(true);
     process.env.OLY_WIEDERGEBURT_START = "alt";
     try {
       const gs = stempleWachstumsBremse(neu);
       expect(gs.seasonState.wachstumsBremse?.wiedergeburt).toBe("alt");
       expect(wachstumsBremseAktivFuer(gs)).toBe(true);
-      expect(wiedergeburtNaeherAktivFuer(gs)).toBe(false);
+      expect(wiedergeburtsStartNeuAktivFuer(gs)).toBe(false);
       delete process.env.OLY_WIEDERGEBURT_START;
       const s2 = stempleWachstumsBremse(spielstand([], 2, { wachstumsBremse: gs.seasonState.wachstumsBremse }));
       expect(s2.seasonState.wachstumsBremse?.wiedergeburt).toBe("alt");
@@ -89,6 +89,17 @@ describe("wachstumsBremse: Wiedergeburts-Start einzeln umstellbar", () => {
 });
 
 describe("wachstumsBremse: Kurve", () => {
+  it("grosse Luecke zum Potenzial bremst spaeter, nur bei Jungen", () => {
+    expect(wachstumsBremseStart(18, 45)).toBeGreaterThan(wachstumsBremseStart(18, 20));
+    expect(wachstumsBremseStart(18, 20)).toBeGreaterThan(wachstumsBremseStart(18, WACHSTUMS_BREMSE.frei));
+    expect(wachstumsBremseStart(18, 45)).toBeGreaterThan(wachstumsBremseStart(25, 45));
+    expect(wachstumsBremseStart(30, 45)).toBe(wachstumsBremseStart(30));
+    const gs = stempleWachstumsBremseNeuesSpiel(spielstand()) as unknown as { playerPotential?: unknown };
+    gs.playerPotential = [{ playerId: "p", hiddenPotentialScore: 90 }];
+    const attribute = Object.fromEntries(["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"].map((a) => [a, 45]));
+    expect(wachstumsBremseStartFuer(gs as never, { playerId: "p", alter: 19, saisonStart: attribute })).toBeGreaterThan(wachstumsBremseStartFuer(gs as never, { playerId: "ohne", alter: 19, saisonStart: attribute })!);
+  });
+
   it("beginnt frueher als die neu8-Bremse, bremst weich und hat keinen Deckel", () => {
     for (const alter of [18, 22, 26, 30]) {
       const start = wachstumsBremseStart(alter);

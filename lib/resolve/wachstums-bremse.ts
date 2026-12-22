@@ -4,11 +4,12 @@
  * Anlass, Chris 22.12.: „Spielerwachstum staerker bremsen, ja.“ Messlauf 7: ein Viertel der Spieler legt je Saison mehr als 30 Attributpunkte zu (die Juengsten im Schnitt +36 bis +41).
  *
  *   "neu"  Die weiche Saisonbremse auf den Zuwachs beginnt frueher (`WACHSTUMS_BREMSE.start` statt `bremseStartNeu7`), fuer Kader und Spieler ohne Kader gleich; Wiedergeborene
- *          starten naeher an ihrem neuen Potenzial (`KARRIERE_ZAHLEN.wachstumsBremse`), damit die Welt trotz kleinerer Spruenge nicht schrumpft. Kein harter Deckel.
+ *          starten tiefer (`KARRIERE_ZAHLEN.wachstumsBremse`, 50 bis 60 %) und arbeiten sich ueber Jahre hoch: wer jung ist und weit unter seinem
+ *          Potenzial steht, wird spaeter gebremst. Kein harter Deckel.
  *   "alt"  Bremse und Wiedergeburt wie in "neu8"
  *
- * Der hoehere Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
- * (Start wieder 62 bis 80 %, die staerkere Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
+ * Der Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
+ * (Start wieder 62 bis 80 %, die Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
  *
  * NUR NEUE SPIELE und nur mit `entwicklungsRegel` "neu8" (Messregel: die Wirkung ist nur im Rechenmodell geschaetzt): nur der Weg „neues Spiel“ (`stempleWachstumsBremseNeuesSpiel`) stempelt `neu`;
  * Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`. Rueckweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
@@ -16,7 +17,8 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
-import { wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
+import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { gesamtwertAusAttributen, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type WachstumsBremse = "alt" | "neu";
@@ -106,15 +108,24 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
   return wachstumsBremseFuer(gameState, matchdayId) === "neu";
 }
 
+type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>> };
+type BremsQuelle = Quelle & Pick<GameState, "playerPotential">;
+
 /**
- * Beginn der weichen Bremse (Netto je Saison, alte Skala) fuer einen Spieler dieses Alters; `undefined` ohne Regel (dann gilt `bremseStartNeu7`).
- * EINE Quelle fuer Buchung (`saisonRestFuer`), Prognose (derselbe Weg) und die Spieler ohne Kader (`entwickleOhneKaderNeu`).
+ * Luecke zum Potenzial (Gesamtwert, alte Skala) aus den Attributen ZU SAISONBEGINN, damit Buchung, Prognose und die Spieler ohne Kader denselben Wert bekommen.
  */
-export function wachstumsBremseStartFuer(gameState: Quelle | null | undefined, alter: number, matchdayId?: string | null): number | undefined {
-  return wachstumsBremseAktivFuer(gameState, matchdayId) ? wachstumsBremseStart(alter) : undefined;
+function potenzialLuecke(gameState: BremsQuelle, spieler: BremsSpieler): number {
+  const potenzial = gameState.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore;
+  if (typeof potenzial !== "number") return 0;
+  return Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState as never, gesamtwertAusAttributen(spieler.saisonStart as never)));
 }
 
-/** Starten Wiedergeborene naeher am neuen Potenzial? Nur mit der Wachstumsbremse und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
-export function wiedergeburtNaeherAktivFuer(gameState: Quelle | null | undefined): boolean {
+/** Beginn der weichen Bremse (Netto je Saison, alte Skala); `undefined` ohne Regel (dann gilt `bremseStartNeu7`). */
+export function wachstumsBremseStartFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): number | undefined {
+  return wachstumsBremseAktivFuer(gameState, matchdayId) ? wachstumsBremseStart(spieler.alter, potenzialLuecke(gameState!, spieler)) : undefined;
+}
+
+/** Gilt der Wiedergeburts-Start der Wachstumsbremse (50 bis 60 %)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
+export function wiedergeburtsStartNeuAktivFuer(gameState: Quelle | null | undefined): boolean {
   return wachstumsBremseAktivFuer(gameState) && gameState?.seasonState?.wachstumsBremse?.wiedergeburt !== "alt";
 }

@@ -316,14 +316,15 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       }
     });
 
-    it("Stempel wachstumsBremse: Wiedergeborene starten naeher am neuen Potenzial (sonst schrumpft die Welt)", () => {
+    it("Stempel wachstumsBremse: Wiedergeborene starten tiefer, bei 50 bis 60 % (Chris 22.12.)", () => {
       const basis = neu8Saison("neu8");
       const mit = { ...basis, seasonState: { ...basis.seasonState, wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } } as unknown as GameState;
       const anteil = (gs: GameState, id: string) => gesamtwertAusAttributen(gs.players.find((p) => p.id === id)!.attributeSheetStats as never) / gs.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!;
       const ohne = gebeWiedergeburten("save-a", basis);
       const mitBremse = gebeWiedergeburten("save-a", mit);
       for (const id of mitBremse.ids) {
-        expect(anteil(mitBremse.gameState, id)).toBeGreaterThan(anteil(ohne.gameState, id) + 0.04);
+        expect(anteil(mitBremse.gameState, id)).toBeLessThan(anteil(ohne.gameState, id) - 0.04);
+        expect(anteil(mitBremse.gameState, id)).toBeGreaterThan(KARRIERE_ZAHLEN.wachstumsBremse.startVon - 0.06);
         expect(anteil(mitBremse.gameState, id)).toBeLessThan(KARRIERE_ZAHLEN.wachstumsBremse.startBis + 0.06);
       }
     });
