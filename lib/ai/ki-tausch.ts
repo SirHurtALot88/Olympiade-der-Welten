@@ -1,4 +1,7 @@
 /**
+ * OHNE TAUSCH (Chris 22.12., Stempel `kiOhneTausch`, `lib/resolve/ki-ohne-tausch.ts`): Spieler gegen Spieler gibt es nicht. Die Auswahl hier bleibt (welcher eigene Spieler geht), er wird aber
+ * NORMAL an einen dritten Klub verkauft, nie an den Verkaeufer des Ziels und nie an den freien Markt. Das folgende gilt ohne den Stempel.
+ *
  * KI-TAUSCH (Chris 21.12., Stempel `kiAngebote`): ein KI-Team, dessen Gehaltsrahmen nach dem Draft voll oder ueberzogen ist, darf einen fremden Spieler
  * trotzdem holen, wenn dafuer ein eigener Spieler geht, der das Gehalt deckt. Der Kauf rechnet dann mit dem Rahmen PLUS dem Gehalt des Abgangs,
  * dieselbe Rechnung wie der Vorstand beim Kauf nach dem Abgang. Der Abgang ist FEST an den Kauf gekoppelt: er wird erst im Wechsel selbst

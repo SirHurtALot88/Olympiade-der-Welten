@@ -26,3 +26,16 @@ Beide Regeln machen KI-Angebote aus denselben Geboten, deshalb liegt S6 darüber
 - Gehaltsbudget des Vorstands vor dem Anlegen prüfen (der Versuch über `angebotPaketFuer` traf die Fälle nicht, die Ursache liegt im Zeitpunkt der Prüfung).
 - Die KI verkauft weiter auch an den freien Markt (Vermittler, Verkaufswunsch); wie stark der direkte Handel den freien Markt ersetzt, zeigt erst ein Ein-Saison-Test nach Chris' Ja (Zähler `seasonState.verhandlungsZaehler`, Wechselquellen `angebot_vorgang` in der Transferhistorie).
 - Tutorial-Satz: kein Tutorial-Satz betroffen.
+
+## Kein Tausch: verkaufen und kaufen (Chris 22.12.)
+
+**Chris, wörtlich (22.12.):** „TAUSCHEN kann keiner, also es wird nicht spieler a mit spieler b getauscht. Aber verkauf von KI an mensch und umgekehrt geht die Teams sollen alle 200 untereinander handeln!“
+
+Stempel `seasonState.kiOhneTausch` (`lib/resolve/ki-ohne-tausch.ts`, `kiOhneTauschAktivFuer`), **nur neue Spiele**, Rückweg `OLY_KI_TAUSCH=alt`. Vorher war der „KI-Tausch“ ein echtes Geschäft Spieler gegen Spieler: der Verkäufer bekam neben dem Geld den abgehenden Spieler des Käufers (zum Marktwert), ersatzweise ging dieser an den freien Markt.
+
+Mit dem Stempel:
+- Muss ein KI-Klub für einen Kauf Gehalt oder Kaderplatz freimachen, **verkauft er den abgehenden Spieler normal an einen dritten KI-Klub mit Ablöse** (nie an den Verkäufer des Ziels, nie an den freien Markt). Will ihn keiner, sind bis zu vier weitere eigene Ergänzungsspieler dran, die mindestens so viel Gehalt freimachen.
+- Verkauf und Kauf werden zusammen gebucht: findet sich kein Abnehmer, fällt auch der Kauf weg (Grund „kein Abnehmer“).
+- Ein Verkäufer fällt dadurch nie unter 12 Spieler.
+- Der Verkaufspreis liegt zwischen 55 % und 100 % des Marktwerts, je nachdem, was der Abnehmer zahlen will (`MW_PARAMETER.drittPreisMin`).
+
