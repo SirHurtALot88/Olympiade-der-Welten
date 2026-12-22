@@ -344,17 +344,6 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     usage: "Nutze den Reha-Status, um die Belastung dieser Spieler vorsichtig zu planen.",
   },
   {
-    id: "bracket",
-    term: "Bracket",
-    aliases: ["vergleichsgruppe", "preis-bracket", "bracket-gruppe"],
-    category: "Finanzen",
-    short: "Vergleichsgruppe für den Preis.",
-    meaning:
-      "Ein Bracket ist die Gruppe vergleichbarer Spieler (nach MVS), in die ein Spieler für die Preisfindung einsortiert wird. Der Rang innerhalb der Bracket-Gruppe beeinflusst den erzielbaren Preis.",
-    factors: ["MVS des Spielers", "Größe der Bracket-Gruppe", "Rang innerhalb der Gruppe"],
-    usage: "Nutze das Bracket, um realistisch einzuschätzen, was ein Spieler am Markt bringt.",
-  },
-  {
     id: "board",
     term: "Board",
     aliases: ["vereinsführung", "front office", "board-rating", "vorstand"],
@@ -414,11 +403,33 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Finanzen je Spieltag",
     aliases: ["abschlag", "rang-abschlag", "rangprämie", "rang abschlag", "gehalt je spieltag", "je spieltag", "sponsor-abschlag", "schlussausgleich"],
     category: "Finanzen",
-    short: "Gehälter, Sponsor-Basis und Gebäude werden je Spieltag gebucht.",
+    short: "Gehälter, TV-Gelder, Sponsor-Sockel und Gebäude werden je Spieltag gebucht.",
     meaning:
-      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken: Gehalt, die garantierte Sponsor-Basis, Gebäude-Einnahmen und Unterhalt zu je 1/20 pro Spieltag. Dazu zahlt der Sponsor je Spieltag einen Rang-Abschlag auf seine Rangprämie, passend zum aktuellen Tabellenplatz; am Saisonende gibt es einen Schlussausgleich.",
-    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "Rang-Abschlag: 80 % der Rangprämie des aktuellen Platzes, auf alle Spieltage verteilt", "Schlussausgleich am Saisonende gleicht Über- oder Unterzahlung aus", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts"],
-    usage: "Der Kontoauszug zeigt jeden Abschlag mit dem Platz, auf dem er beruht: steigst du in der Tabelle, steigen auch die nächsten Abschläge.",
+      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken. Gehalt, TV-Gelder, der Sockel des Sponsors, Gebäude-Einnahmen und Unterhalt werden je Spieltag gebucht, jeweils ein Zwanzigstel der Saison. Sonderziele und Farb-Partner des Sponsors werden am Saisonende abgerechnet.",
+    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts", "ältere Spielstände: der Sponsor zahlt zusätzlich je Spieltag einen Abschlag auf seine Rangprämie, mit Schlussausgleich am Saisonende"],
+    usage: "Der Kontoauszug zeigt jede Buchung mit ihrem Grund.",
+  },
+  {
+    id: "tv-gelder",
+    term: "TV-Gelder",
+    aliases: ["tv-gelder", "tv gelder", "tv-geld", "ligageld", "platzgeld"],
+    category: "Finanzen",
+    short: "Geld der Liga: ein gleicher Sockel für alle und ein Anteil nach dem Tabellenplatz.",
+    meaning:
+      "Die TV-Gelder kommen von der Liga, nicht vom Sponsor. Die Hälfte ist ein Sockel, der für alle Klubs der Liga gleich ist. Die andere Hälfte hängt am Platz: die laufende Saison zählt am meisten, dazu die vier Saisons davor. So bezahlt das Spiel den Tabellenplatz.",
+    factors: ["Liga 2 bekommt etwa halb so viel wie Liga 1", "der Platz heute verschiebt die Zahlung von Spieltag zu Spieltag", "gilt für neue Spiele; ältere Spielstände können eine andere Regel haben"],
+    usage: "Ein guter Tabellenplatz zahlt sich auch in den nächsten Saisons aus.",
+  },
+  {
+    id: "sponsor",
+    term: "Sponsor",
+    aliases: ["sponsor", "sponsoren", "hauptsponsor", "sockel", "sonderziel", "sonderziele", "farb-partner", "farbpartner"],
+    category: "Finanzen",
+    short: "Ein fester Sockel je Saison, dazu Sonderziele und zwei Farb-Partner.",
+    meaning:
+      "Der Sponsor zahlt einen festen Sockel, der je Spieltag kommt. Für erreichte Sonderziele gibt es am Saisonende zusätzlich Geld. Mit den zwei Farb-Partnern wählst du zwei der vier Farben POW, SPE, MEN und SOC, für die es ebenfalls etwas gibt. Der Tabellenplatz wird nicht vom Sponsor bezahlt, sondern über die TV-Gelder.",
+    factors: ["Sockel: sicher, je Spieltag", "Sonderziele: nur wenn erreicht, am Saisonende", "Farb-Partner: am Saisonende", "ältere Spielstände: Verträge mit Prämien nach Rang"],
+    usage: "Wähle Ziele, die zu deinem Kader passen, und Farben, in denen du stark bist.",
   },
   {
     id: "delegation",
@@ -479,7 +490,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Verfügbares Guthaben für Transfers, Gehälter und Gebäude.",
     meaning:
       "Cash ist das liquide Geld deines Teams. Es begrenzt, was du kaufen, halten und ausbauen kannst. Wie viel davon ausgegeben werden darf, bestimmt zusätzlich die Freigabe des Vorstands.",
-    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
+    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch TV-Gelder, Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
     usage: "Prüfe Cash vor Transferentscheidungen und halte Reserve für Gehälter und Gebäudeunterhalt zurück.",
   },
   {
@@ -490,7 +501,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Tabellenplatz in der eigenen Liga (1 bis 20, in älteren Spielständen 1 bis 16); Rang 1 ist immer der beste.",
     meaning:
       "Der Rang ergibt sich aus den Duellpunkten in der eigenen Liga. Rang 1 ist immer der beste: bei Kosten (Gehalt, Ablöse) ist das günstigste Team Erster, bei Kasse, Stärke und Punkten das höchste.",
-    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "fließt in Sponsor-Rangprämie, Beliebtheit und Kommerz-Rating ein"],
+    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "bestimmt die TV-Gelder und fließt in Beliebtheit und Kommerz-Rating ein"],
     usage: "Nutze den Rang als Zielmarke: die Linien zum Aufstieg und Abstieg zeigen, wie viele Punkte dir zum nächsten Platz fehlen.",
   },
   {

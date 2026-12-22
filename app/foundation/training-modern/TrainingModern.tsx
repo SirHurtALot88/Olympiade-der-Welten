@@ -14,6 +14,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { PassendText } from "@/components/foundation/PassendText";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -77,6 +78,7 @@ import { SaisonBalken, SaisonBalkenLegende, ZuwachsBalken } from "@/components/f
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -485,6 +487,16 @@ function ArtMarke({ art }: { art: TrainingZeile["art"] }) {
 
 /* ================================================================ Trainingshalle */
 
+/** Spielername als Link zum Profil (22.12.); ohne Rückruf bleibt er Text. */
+function SpielerName({ zeile, onDetails }: { zeile: TrainingZeile; onDetails?: (id: string, entryId: string) => void }) {
+  if (!onDetails) return <>{zeile.name}</>;
+  return (
+    <NamenLink als="span" onOpen={() => onDetails(zeile.playerId, zeile.row.entryId)} titel={`${zeile.name} · Spielerprofil öffnen`} testId="training-spielername">
+      {zeile.name}
+    </NamenLink>
+  );
+}
+
 function Halle({
   zeilen,
   gewaehlt,
@@ -600,7 +612,9 @@ function KaderTabelle({
   onModus,
   gesperrt,
   diszFilter,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
@@ -632,7 +646,7 @@ function KaderTabelle({
         <span className="te-sp">
           <Medaillon zeile={z} klein />
           <span>
-            <PassendText as="strong" mindest={0.6}>{z.name}</PassendText>
+            <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
@@ -652,7 +666,7 @@ function KaderTabelle({
           </span>
         ) : z.ziel ? (
           <span className="te-ziel">
-            <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{zielLabel(z.ziel.disziplinId).slice(0, 3).toUpperCase()}</b>
+            <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{disziplinKuerzelVon(z.ziel.disziplinId, zielLabel(z.ziel.disziplinId))}</b>
             <ArtMarke art={z.art} />
             <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
             <BremseZeichen bremse={bremseKurz(z.transparenz)} />
@@ -742,11 +756,11 @@ function KaderTabelle({
                 >
                   {z.vorlieben.lieblinge.map((d) => (
                     <b key={d} className={`te-vorl__l${z.ziel?.disziplinId === d ? " is-ziel" : ""}`}>
-                      ♥ {zielLabel(d).slice(0, 3).toUpperCase()}
+                      ♥ {disziplinKuerzelVon(d, zielLabel(d))}
                     </b>
                   ))}
                   <b className={`te-vorl__u${z.ziel?.disziplinId === z.vorlieben.ungeliebt ? " is-ziel" : ""}`}>
-                    ✕ {zielLabel(z.vorlieben.ungeliebt).slice(0, 3).toUpperCase()}
+                    ✕ {disziplinKuerzelVon(z.vorlieben.ungeliebt, zielLabel(z.vorlieben.ungeliebt))}
                   </b>
                 </span>
               ) : (
@@ -827,7 +841,7 @@ function Radar({
               data-bc-tip={`${k.label}: ${k.offen} Auftritte offen, ${k.plaetze ?? "?"} Plätze, ${trainieren} trainieren darauf`}
               onClick={() => onFilter(filter === k.disziplinId ? null : k.disziplinId)}
             >
-              <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : k.label.slice(0, 3).toUpperCase()}</b>
+              <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : disziplinKuerzelVon(k.disziplinId, k.label)}</b>
               <span className="bc-t">×{k.offen}</span>
               <small className="bc-t">{k.plaetze != null ? `${k.plaetze} Pl.` : "—"}</small>
               <i className="te-rk__bar" style={{ opacity: trainieren > 0 ? 1 : 0.25 }}>
@@ -902,7 +916,7 @@ function ImBlick({
         <div className="te-blick__kopf">
           <Medaillon zeile={zeile} />
           <div>
-            <h3>{zeile.name}</h3>
+            <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
               <KlasseTag klasse={zeile.klasse} /> · Fähigkeit {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
@@ -1186,7 +1200,7 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfA("decke", "Decke", false),
+      ...kopfA("decke", "Decke"),
       render: (a) => <small className={`te-decke is-${a.ceilingState ?? "open"}`}>{a.headroomLabel ?? "—"}</small>,
     },
   ];
@@ -1310,7 +1324,7 @@ function SpielerAnsicht({
         <div className="te-sp-fig">
           <PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} />
           <div className="te-sp-name">
-            <h3>{zeile.name}</h3>
+            <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
               <KlasseTag klasse={zeile.klasse} />
             </p>
@@ -1648,6 +1662,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                   onModus={onSetTrainingMode}
                   gesperrt={gesperrt}
                   diszFilter={diszFilter}
+                  onDetails={details}
                 />
                 <Radar karten={radarKarten} zeilen={zeilen} filter={diszFilter} onFilter={setDiszFilter} />
               </div>
@@ -1675,6 +1690,7 @@ export default function TrainingModern(props: TrainingModernProps) {
               setEntwurf={setEntwurf}
               onUebernehmen={uebernehmen}
               gesperrt={gesperrt || !onSetTrainingsZiele}
+              onDetails={details}
             />
           ) : null}
         </div>

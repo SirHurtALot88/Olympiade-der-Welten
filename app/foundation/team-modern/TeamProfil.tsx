@@ -21,6 +21,7 @@ import { gmTitelDeutsch, kapitaensStilLabel } from "@/lib/foundation/anzeige-lab
 import { useMemo } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -243,14 +244,19 @@ export default function TeamProfil({
             {kapitaen ? (
               <>
                 <div>
-                  <button type="button" className="tsp-link" onClick={() => onOpenSpieler(kapitaen.playerId)}>
+                  <NamenLink className="tsp-link" onOpen={() => onOpenSpieler(kapitaen.playerId)} titel={`${kapitaen.playerName} · Spielerprofil öffnen`}>
                     <b>{kapitaen.playerName}</b>
-                  </button>
+                  </NamenLink>
                   {binde ? (
                     <>
                       <small>
                         {kapitaensTitel(binde.traeger)} · {KAPITAENS_ROLLEN_NAME[binde.traegerProfil.rolle]} · Profil {vz(binde.profil.summe)}
-                        {binde.vize ? ` · Vize ${binde.vize.name}` : ""}
+                        {binde.vize ? (
+                          <>
+                            {" · Vize "}
+                            <NamenLink als="span" onOpen={() => onOpenSpieler(binde.vize!.id)} titel={`${binde.vize.name} · Spielerprofil öffnen`}>{binde.vize.name}</NamenLink>
+                          </>
+                        ) : null}
                       </small>
                       <small>
                         {besteZwei(binde.profil).map((w) => `${KAPITAENS_WIRKUNG_VON[w.key].name} ${vz(w.stufe)}`).join(", ")}
@@ -399,7 +405,7 @@ export default function TeamProfil({
                 <li key={`${b.art}-${b.teamId}`}>
                   <button type="button" onClick={() => onOpenTeam(b.teamId)} title={b.reasons.map((r) => grundText(r, r)).join(" · ") || undefined}>
                     <span className="tsp-bn">
-                      <b>{b.teamName}</b>
+                      <b><NamenLink als="span" onOpen={() => onOpenTeam(b.teamId)} titel={`${b.teamName} · Teamprofil öffnen`}>{b.teamName}</NamenLink></b>
                       <small>{grundText(b.reasons[0], b.shortCode)}</small>
                     </span>
                     <span className={`tsm-tag ${b.art === "rivale" ? "w" : "g"}`}>
@@ -470,11 +476,11 @@ export default function TeamProfil({
             ) : null}
             {eigenesTeam && gesicht ? (
               <div>
-                <dt>Aushängeschild</dt>
+                <dt>Markenbotschafter</dt>
                 <dd>
-                  <button type="button" className="tsp-link" onClick={() => onOpenSpieler(gesicht.id)}>
+                  <NamenLink className="tsp-link" onOpen={() => onOpenSpieler(gesicht.id)} titel={`${gesicht.name} · Spielerprofil öffnen`}>
                     {gesicht.name}
-                  </button>
+                  </NamenLink>
                 </dd>
               </div>
             ) : null}

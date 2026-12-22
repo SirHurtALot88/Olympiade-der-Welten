@@ -551,7 +551,7 @@ function applyPlayerDemandMoraleImpact(input: {
     const roundedDelta = roundValue(result.delta, 1);
     rawDelta += roundedDelta;
     const labelPrefix =
-      result.outcome === "fulfilled" ? "Forderung erfuellt" : result.outcome === "failed" ? "Forderung verfehlt" : "Forderung unter Druck";
+      result.outcome === "fulfilled" ? "Forderung erfüllt" : result.outcome === "failed" ? "Forderung verfehlt" : "Forderung unter Druck";
     addReason(input.reasons, `player_demand_${result.outcome}_${demand.type}`, `${labelPrefix}: ${demand.label}`, roundedDelta, "player_demands");
     if (result.outcome === "failed" && demand.priority === "high") {
       input.warnings.push("high_priority_player_demand_failed");
@@ -1074,7 +1074,7 @@ function computePlayerMorale(input: {
   ) {
     const delta = relativeContext.strengthTier === "core" ? 4 : 2;
     morale += delta;
-    addReason(reasons, "team_axis_fit", "Spielerstaerke passt zur Teamachse", delta, "roster_context");
+    addReason(reasons, "team_axis_fit", "Spielerstärke passt zur Teamachse", delta, "roster_context");
   } else if (
     relativeContext.strengthTier === "core" &&
     relativeContext.strongestTeamAxis &&
@@ -1193,7 +1193,7 @@ function computePlayerMorale(input: {
   );
   if (currentCaptain && currentCaptain.playerId === player.id) {
     morale += 6;
-    addReason(reasons, "team_captain_role_boost", "Traegt die Kapitaensbinde", 6, "team_captain");
+    addReason(reasons, "team_captain_role_boost", "Trägt die Kapitänsbinde", 6, "team_captain");
   } else if (currentCaptain?.wechsel?.vonPlayerId === player.id && kapitaensProfilAktiv(gameState)) {
     // Mitten in der Saison abgesetzt (Regel "profil"): −5, mit Ego-Trait wie zur Saisonpause −12 bzw. −15; bis Saisonende.
     const deposedDelta = hasTrait(player, "egomaniac") || hasTrait(player, "diva") ? -15 : hasTrait(player, "ambitious") || hasTrait(player, "eloquent") ? -12 : -5;

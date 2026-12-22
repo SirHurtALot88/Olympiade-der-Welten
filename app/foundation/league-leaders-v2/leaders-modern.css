@@ -23,6 +23,9 @@
 }
 .ld .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; --bc-kul-deckkraft: 0.5; padding: 0.85em 1.25em 0; gap: 1.4em; }
 .ld .bc-hero__mitte { justify-content: flex-start; }
+/* Neues Spiel mit fünf Welten (22.12.): der Welt-Umschalter bekommt eine eigene Zeile, sonst drückt er die drei Kacheln zusammen. */
+.ld .bc-hero__mitte { flex-wrap: wrap; row-gap: 0.5em; align-content: flex-end; }
+.ld .bc-hero__mitte > .wlt-wahl { flex: 0 0 100%; }
 .ld .bc-hero__titel { font-size: 2.1em; }
 .ld .bc-hero__sub { font-size: 0.94em; }
 .ld .bc-hero__crest { width: 3.9em; height: 3.9em; }

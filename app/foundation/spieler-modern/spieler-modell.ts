@@ -41,34 +41,15 @@ import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
+import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
+
+export { DISZIPLIN_KUERZEL };
 
 export type { NebelStufe };
 
 /* ------------------------------------------------------------------ Kuerzel */
 
 /** Kuerzel der 20 Disziplinen (Reihenfolge wie `buildOrderedFoundationDisciplines`, Mockup-Kopf). */
-export const DISZIPLIN_KUERZEL: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BF",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TT",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRK",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "SPY",
-};
 
 export function disziplinKuerzel(disziplin: Pick<Discipline, "id" | "name">): string {
   return DISZIPLIN_KUERZEL[disziplin.id] ?? disziplin.name.slice(0, 3).toLocaleUpperCase("de");

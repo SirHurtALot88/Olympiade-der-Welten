@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { SpAchse, SpielplanModell, SpSlot, SpTeam } from "@/lib/foundation/spielplan-modell";
 import { SP_ACHSE_KURZ } from "@/lib/foundation/spielplan-modell";
+import { DISZIPLIN_KUERZEL, disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 export type SpAnsicht = "saison" | "kalender" | "disziplinen";
 
@@ -37,31 +38,10 @@ export type SpKontext = {
 };
 
 /** Dreibuchstaben-Kuerzel der Disziplinen (wie im Mockup). */
-export const DISZ_KUERZEL: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BF",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TT",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRK",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "SPY",
-};
+export const DISZ_KUERZEL: Record<string, string> = DISZIPLIN_KUERZEL;
 
 export function kuerzelVon(id: string, name?: string): string {
-  return DISZ_KUERZEL[id] ?? (name ?? id).replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+  return disziplinKuerzelVon(id, name);
 }
 
 /** Zahl mit deutschem Komma. */
