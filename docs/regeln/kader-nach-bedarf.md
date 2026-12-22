@@ -12,8 +12,9 @@ Auslandsklubs nahmen Ersetzte und gute Freie bis zum Höchstkader 18 auf, auch o
 
 Nur neue Spiele. Rückweg `OLY_KADER_NACH_BEDARF=alt`, Notbremse `=alt-sofort`.
 
-- Ersetzte und gute Freie nimmt ein Klub nur unter seinem Zielkader dazu (`aufnahmeGrenzeVon`). Sonst gehen sie in den Pool.
-- Wer seinen Zielkader erreicht hat, kauft nur im Tausch gegen seinen Schwächsten (`bereiteKaeufer`, gilt auch für Angebote an unsere Spieler).
+- Chris, 22.12.: „alle Teams dürfen 16 Spieler haben plus 2 junge Nachwuchsspieler, also insgesamt 18. Jedes Team, egal welche Liga und egal in welchem Land.“ Die Zielkader sind Richtwerte, nirgends eine Obergrenze.
+- Ersetzte und gute Freie nimmt ein Klub unter seinem Zielkader ohne Weiteres dazu, darüber bis 18 nur bei echtem Bedarf: der Neue wäre bei ihm Stammspieler (`nimmtDazu`). Sonst gehen sie in den Pool.
+- Gekaufte Spieler sind davon ausgenommen. Chris, 22.12.: „man kann 18 spieler haben? sie können doch auch einfach nur kaufen? oder was spricht dagegen? wenn es gegen das budget geht ok aber sie können auch so viele haben“. Ein Klub kauft bis zum Höchstkader 18 dazu, solange Geld und Gehalt reichen; den Schwächsten gibt er nur ab, wenn der Kader voll ist oder der Kauf sonst nicht bezahlbar wäre (`bereiteKaeufer`). Die Zahlen unten stammen von vor dieser Änderung.
 - Randspieler über dem Zielkader werden beim Auslaufen nicht verlängert.
 - Zielkader Aurelien und Solmara Liga 2: 13 statt 14,5. Liga 1 bleibt 16,5, Brumeval und Vesperia 12,5 bis 13. Höchstkader bleibt 18.
 
