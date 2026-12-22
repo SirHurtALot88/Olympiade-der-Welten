@@ -26,11 +26,13 @@ import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { useSpielerprofilModell } from "./use-spielerprofil-modell";
+import { TABS_MIT_SEITENKOPF } from "./gemeinsam/seitenkopf-tabs";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import type { ProfilSkala } from "./start/start-felder";
 import { GegnerWahl } from "./vergleich/GegnerWahl";
 import "./spielerprofil.css";
+import "./gemeinsam/gemeinsam.css";
 
 export type SpielerprofilSeiteProps = {
   data: PlayerDetailDrawerData;
@@ -109,9 +111,10 @@ export default function SpielerprofilSeite({
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
+  const mitSeitenkopf = TABS_MIT_SEITENKOPF.includes(activeTab);
 
   return (
-    <div className={`bc spr${activeTab === "overview" ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+    <div className={`bc spr${activeTab === "overview" || mitSeitenkopf ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
@@ -166,7 +169,7 @@ export default function SpielerprofilSeite({
             ) : null}
           </div>
         ) : (
-        <div className={`bc spr-slot${modell.verletzung.verletzt ? " is-verletzt" : ""}`} data-testid="spielerprofil-kopf">
+        <div className={`bc spr-slot${modell.verletzung.verletzt ? " is-verletzt" : ""}${mitSeitenkopf ? " spr-slot--mitkopf" : ""}`} data-testid="spielerprofil-kopf">
           {onClose ? (
             <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
               <BcIcon name="links" /> <span className="spr-zurueck__text">Zurück</span>
@@ -184,6 +187,11 @@ export default function SpielerprofilSeite({
                 <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
                   <BcIcon name="ab" />
                 </button>
+                {mitSeitenkopf && position >= 0 ? (
+                  <span className="spr-blaettern__stand" title="Platz im Kader">
+                    <b>{position + 1}</b> von {modell.kaderIds.length} im Kader
+                  </span>
+                ) : null}
               </span>
             </h2>
             <div className="spr-kopf__sub">
