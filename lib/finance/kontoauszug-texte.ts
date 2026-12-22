@@ -6,6 +6,7 @@
  * Verdecktes ueber fremde Spieler gezeigt (kein Wert, kein Potenzial).
  */
 
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 
@@ -87,7 +88,7 @@ export type TeamNamen = (teamId: string | null | undefined) => string | null;
 
 export function baueTeamNamen(gs: Pick<GameState, "teams">): TeamNamen {
   const m = new Map((gs.teams ?? []).map((t) => [t.teamId, t.name] as const));
-  return (id) => (id ? (m.get(id) ?? null) : null);
+  return (id) => (id ? (m.get(id) ?? auslandKlubName(id)) : null);
 }
 
 /**

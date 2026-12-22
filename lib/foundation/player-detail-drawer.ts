@@ -1,3 +1,4 @@
+import { auslandKlubName, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -2027,8 +2028,8 @@ function buildTransferHistory(gameState: GameState, playerId: string) {
       happenedAt: entry.happenedAt,
       fromTeamId: entry.fromTeamId ?? null,
       toTeamId: entry.toTeamId ?? null,
-      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? entry.fromTeamId) : null,
-      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? entry.toTeamId) : null,
+      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? auslandKlubName(entry.fromTeamId) ?? entry.fromTeamId) : null,
+      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? auslandKlubName(entry.toTeamId) ?? entry.toTeamId) : null,
       fee: entry.fee ?? null,
       salary: entry.salary ?? null,
       marketValue: entry.marketValue ?? null,
@@ -2187,6 +2188,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
    */
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
+  // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
   const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !input.fogErzwingen;
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {

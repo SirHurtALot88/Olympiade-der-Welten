@@ -19,6 +19,7 @@ import { AUSSTIEG, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBetragFuer, forderungSatz, klauselFaktor, spielerForderungFuer, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { pronomen } from "@/lib/text/pronomen";
 import { GEDULD_SPIELER, KADERROLLEN, SPIELER_NEIN_W, geduldKosten, geduldStartFuer, rollenStufen, unterbietung, hatEgoAnspruch, istKaderRolle, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenFaktor, sollEinsaetze, type KaderRolleInfo } from "@/lib/market/kaderrolle";
+import { istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
@@ -94,7 +95,7 @@ function angebotFinden(gameState: GameState, angebotId: string): AngebotVorgangR
 export function erwarteteRolleFuerWechsel(gameState: GameState, playerId: string, zielTeamId: string): { rolle: KaderRolle; nachStaerke: KaderRolle; rang: number; kader: number } | null {
   const player = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!player) return null;
-  const eigener = gameState.rosters.find((eintrag) => eintrag.playerId === playerId) ?? null;
+  const eigener = sichtFuerSpieler(gameState, playerId).rosters.find((eintrag) => eintrag.playerId === playerId) ?? null;
   const staerke = getPlayerRosterStrength(player, eigener);
   const andere: number[] = [];
   for (const eintrag of gameState.rosters) {
@@ -140,6 +141,7 @@ function vorschauFuer(
       ...(eingabe.faktor != null && eingabe.faktor !== 1 ? { rollenFaktor: eingabe.faktor } : {}),
       purchasePriceOverride: angebot.betrag,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      ...(istAuslandKlubId(angebot.verkaeuferTeamId) ? { auslandKlubId: angebot.verkaeuferTeamId, klubAbloese: true } : {}),
     });
   } catch {
     return null;
@@ -160,7 +162,7 @@ function wunschAus(vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
 /** Seine Forderung (S8) in diesem Geschaeft, nur mit Stempel `verhandlungKlauseln`. */
 export function forderungImGeschaeft(gameState: GameState, angebot: Pick<AngebotVorgangRecord, "playerId" | "kaeuferTeamId" | "verkaeuferTeamId"> & { betrag?: number }): SpielerForderung | null {
   if (!verhandlungKlauselnAktiv(gameState)) return null;
-  return spielerForderungFuer(gameState, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
+  return spielerForderungFuer(sichtFuerVerein(gameState, angebot.verkaeuferTeamId), angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
 }
 
 function ansichtAus(gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau, erwartet: { rolle: KaderRolle; rang: number; kader: number }): SpielerGespraechAnsicht {

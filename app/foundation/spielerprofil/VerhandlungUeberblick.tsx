@@ -9,6 +9,8 @@ import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { baueKaderBlick, einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
@@ -103,7 +105,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
     () => [...data.disciplineValues].filter((zeile) => zeile.value != null).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)).slice(0, 4),
     [data.disciplineValues],
   );
-  const logo = data.teamId ? getTeamLogoBrowserUrl(data.teamId, klubTeam?.logoPath ?? null) : null;
+  const logo = data.teamId ? getTeamLogoBrowserUrl(data.teamId, klubTeam?.logoPath ?? (istAuslandKlubId(data.teamId) ? auslandLogoUrl(data.teamId) : null)) : null;
   const meinLogo = getTeamLogoBrowserUrl(meinTeamId, meinTeam?.logoPath ?? null);
   const form = modell.form;
   const formDa = form?.formVerfuegbar === true;
