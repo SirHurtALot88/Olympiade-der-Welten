@@ -1,5 +1,7 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
+import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
@@ -10,8 +12,10 @@ import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spiel
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
+import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiArenaBeiSpieltagsabschluss } from "@/lib/arena/arena-ki";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { reevaluateAiTrainingModesForMatchday } from "@/lib/ai/ai-training-mode-reevaluation-service";
@@ -21,10 +25,13 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
+import { lerneAusDuellen } from "@/lib/scouting/scout-duell-wissen";
 import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout";
 import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-potential-service";
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
+import { bucheFaelligeAbloeseRaten } from "@/lib/finance/abloese-raten";
+import { bucheKlauselnImAbschluss } from "@/lib/finance/klauseln-abschluss";
 import { bucheKassensturzNachSpieltag } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { verfalleKiKreditAnfragen } from "@/lib/ai/ki-kredit-anfrage";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
@@ -156,6 +163,19 @@ function scoutAuftraegeNachSpieltag(gameState: GameState, matchdayId: string): G
     // Nicht still schlucken (19.12.): der Grund steht im Spielstand, die Aufträge-Seite zeigt „Scouting heute nicht gelaufen“.
     const meldung = (error instanceof Error ? error.message : String(error)).slice(0, 200);
     return { ...gameState, seasonState: { ...gameState.seasonState, scoutLetzterFehler: { matchdayId, meldung, zeit: new Date().toISOString() } } };
+  }
+}
+
+/**
+ * KENNENLERNEN IM DUELL (21.12., lib/scouting/scout-duell-wissen.ts, Stempel `scoutDuell`): wer an diesem Spieltag gegen ein Team angetreten ist, kennt dessen eingesetzte Spieler etwas besser.
+ * Ohne Stempel dieselbe Referenz; eine Störung hält den Abschluss nie auf.
+ */
+function scoutDuelleNachSpieltag(gameState: GameState, matchdayId: string): GameState {
+  try {
+    return lerneAusDuellen(gameState, matchdayId);
+  } catch (error) {
+    console.warn("[scout-duell] Spieltag uebersprungen:", error);
+    return gameState;
   }
 }
 
@@ -396,7 +416,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   };
 
   const nextGameStateOhneFinanzen: GameState = maybeGenerateSponsorEvents(
-    advancePlayerPotentialRevealTick(scoutAuftraegeNachSpieltag(advanceScoutIntelTick({
+    advancePlayerPotentialRevealTick(scoutDuelleNachSpieltag(scoutAuftraegeNachSpieltag(advanceScoutIntelTick({
       gameState: {
         ...save.gameState,
         gamePhase: prepared.nextMatchdayId ? "season_active" : "season_completed",
@@ -435,12 +455,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       },
       phase: "matchday",
       matchdayId: prepared.currentMatchdayId,
-    }), prepared.currentMatchdayId)),
+    }), prepared.currentMatchdayId), prepared.currentMatchdayId)),
     prepared.saveId,
   );
   // FINANZEN JE SPIELTAG (22.11., docs/design/finanzen-je-spieltag-22-11.md): Gehalt, Sponsor-Basis, Gebaeude-Einnahme
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
-  const nextGameStateNachFinanzen: GameState = bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId);
+  // ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): die Raten zur Saisonmitte werden mit dem Mittelspieltag gebucht (Kasse des Kaeufers runter, des Verkaeufers rauf), idempotent je Rate.
+  const nextGameStateNachFinanzen: GameState = bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
   // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
   // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
   const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
@@ -534,6 +555,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }
+    // KI BAUT AUS DEM UEBERSCHUSS (21.12., Stempel `gebaeudeUeberschuss`, lib/ai/ai-ueberschuss-bau-service.ts): nach dem Kassensturz stecken KI-Teams mit Ueberschuss (Kasse ueber 2,5 x Ruecklage
+    // plus 5 % der Einnahmen) bis zu 50 % davon je Saison in Fanshop, Marketing/Sponsoren und Stadion. Ohne Stempel oder Termin ein No-Op.
+    try {
+      bauKiAusUeberschussBeiKassensturz({ saveId: save.saveId, matchdayId: prepared.currentMatchdayId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
     // KI-ARENA-AUSBAU (22.11., docs/design/arena-tickets-medaillen-22-11.md): wo der Schnitt der letzten drei Heimspiele bei 90 % liegt und sich der Ausbau
     // in vier Saisons bezahlt, baut die KI nach denselben Regeln wie der Mensch (Kasse, Obergrenze, harte Vorstands-Freigabe).
     try {
@@ -546,6 +574,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // Das neue Gehalt gilt ab dem naechsten Spieltag; gebucht wird am Saisonende anteilig (`inSaisonVerlaengerung`).
     try {
       fuehreKiVerlaengerungenInSaisonAus({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // KI-NOTKADER (22.12., Stempel `kiNotkader`): ein KI-Team unter dem Pflichtkader (11) wird vor dem Spieltag mit Vereinslosen aufgefuellt, auch ausserhalb des Fensters.
+    // Ohne Stempel `neu` ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    try {
+      fuelleKiNotkader({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }
@@ -595,7 +630,16 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): die Verkaeufer-KI antwortet auf offene Angebote, die Fristen der
   // Menschen laufen, und ist das Fenster offen, laufen die angenommenen Wechsel (Hoechstgebot zuerst). Vor dem KI-Lauf, damit der Kaderplatz dort schon fehlt.
   // Ohne Regel oder ohne Vorgang ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  // KI-ANGEBOTE (V3, 21.12., lib/market/ki-angebote.ts, Stempel `kiAngebote`): die KI-Teams legen aus ihren Geboten (`kiGebote`) echte Angebote an Teams an, damit Spieler direkt von Team zu Team
+  // wechseln und nicht nur ueber den freien Markt. Sie stehen vor dem Antworten und Ausfuehren unten. Ohne Regel ein No-Op.
   try {
+    fuehreKiAngeboteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  try {
+    // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
+    legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
     fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
   } catch {
     // Wie oben.

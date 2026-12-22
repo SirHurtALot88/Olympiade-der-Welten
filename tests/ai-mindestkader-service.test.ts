@@ -48,8 +48,11 @@ function buildGameState(input: {
   rosters: RosterEntry[];
   teamControlSettings?: GameState["seasonState"]["teamControlSettings"];
   stempel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Spieler, die zu einem Auslandsklub der Schatten-Welt gehoeren (nicht vereinslos). */
+  schattenIds?: string[];
 }): GameState {
   return {
+    ...(input.schattenIds ? { schattenWelt: { teams: [{ k: "AUR", liga: 1, spieler: input.schattenIds.map((p) => ({ p })) }] } } : {}),
     season: { id: "season-2", name: "Season 2", year: 2027, currentMatchday: 1, matchdayIds: ["matchday-1"] },
     gamePhase: "season_end_management",
     seasonState: {
@@ -155,6 +158,15 @@ describe("ai mindestkader service (Spitzenbedarf + 2)", { timeout: 20000 }, () =
     expect(nach.rosters.filter((entry) => entry.teamId === "T-1")).toHaveLength(13);
     expect(nach.teams[0]?.cash).toBe(400 - 21);
     expect(nach.rosters.some((entry) => entry.playerId === "T-1-fa-3")).toBe(false);
+  });
+
+  it("ein Auslandsspieler als teuerster Kandidat beendet den Lauf nicht: der naechste Kandidat wird gekauft (22.12.)", async () => {
+    aufbau("T-6", 11, 400, [6, 9, 12], { schattenIds: ["T-6-fa-2"] });
+    const { applyAiMindestkader } = await import("@/lib/ai/ai-mindestkader-service");
+    const summary = applyAiMindestkader({ saveId: SAVE_ID, seasonId: "season-2", aiTeamIds: ["T-6"] });
+    expect(summary.playersBoughtTotal).toBe(2);
+    expect(summary.teams[0]?.boughtPlayerIds.sort()).toEqual(["T-6-fa-0", "T-6-fa-1"].sort());
+    expect(persistenceState.save!.gameState.rosters.some((entry) => entry.playerId === "T-6-fa-2")).toBe(false);
   });
 
   it("laesst ein Team mit genug Ersatz in Ruhe", async () => {

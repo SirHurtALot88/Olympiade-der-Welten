@@ -206,7 +206,7 @@ describe("Spieltagswertung: Anzeige", () => {
     expect(html).not.toContain("1 : 0");
     expect(html).toContain("+1:29,7");
     expect(html).toContain("Form D1 · D2");
-    expect(html).toContain("Captain D1 · D2");
+    expect(html).toContain("Kapitän D1 · D2");
     expect(html).not.toContain("Mutator");
     expect(html).toContain('data-testid="spieltagswertung-ansicht-begegnungen"');
   });

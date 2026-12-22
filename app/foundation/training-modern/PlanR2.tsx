@@ -5,11 +5,12 @@
  * Vorlage: public/mockups/training-r2-22-11.html, Konzept docs/design/training-r2-22-11.md, Bau und Abgleich docs/design/training-r2-bau-22-11.md.
  *
  * Alle Zahlen kommen aus den Diensten, die auch buchen (`berechneSpieltagsZuwachs` ueber `training-heatmap.ts`): die Seite rechnet nichts ein zweites
- * Mal. Das Standardmass der Heatmap sind die Skillpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
+ * Mal. Das Standardmass der Heatmap sind die Attributpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
  */
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { PassendText } from "@/components/foundation/PassendText";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import {
   useMemo,
   useState,
@@ -109,7 +110,7 @@ const MODI: Array<{ id: PlayerTrainingMode; name: string }> = [
 const MINUS = "−";
 const KURZ = ATTRIBUT_KUERZEL;
 const MASS_TITEL: Record<HeatmapMass, string> = {
-  sp: "Skillpunkte bis Saisonende",
+  sp: "Attributpunkte bis Saisonende",
   eignung: "Eignungszuwachs bis Saisonende",
   luft: "Luft bis zur Decke",
 };
@@ -259,7 +260,9 @@ function Kaderliste({
   offeneWuensche,
   onWuensche,
   gesperrt,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   offeneWuensche: number;
   onWuensche: () => void;
   gesperrt: boolean;
@@ -350,7 +353,7 @@ function Kaderliste({
         {kopf("name", "Spieler", "auf")}
         <span>Ziel · Weg</span>
         {kopf("vorlieben", "Vorlieben", "ab")}
-        {kopf("sp", "SP", "ab", true, "SP = Skillpunkte: wie viele Skillpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
+        {kopf("sp", "AP", "ab", true, "AP = Attributpunkte: wie viele Attributpunkte der Spieler bis Saisonende voraussichtlich dazubekommt")}
       </div>
       <div className="kl">
         {sortiert.map((z) => {
@@ -385,11 +388,18 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <PassendText as="b" mindest={0.8}>{z.name}</PassendText>
+                <PassendText as="b" mindest={0.8}>
+                  {onDetails ? (
+                    <NamenLink als="span" onOpen={() => onDetails(z.playerId, z.row.entryId)} titel={`${z.name} · Spielerprofil öffnen`} testId="training-plan-spielername">
+                      {z.name}
+                    </NamenLink>
+                  ) : (
+                    z.name
+                  )}
+                </PassendText>
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>
-                    ·{" "}
                     {z.verletzt
                       ? "verletzt"
                       : (MODI.find((m) => m.id === modus)?.name ?? "")}
@@ -441,7 +451,7 @@ function Kaderliste({
                 className={`dz t ${sp > 0 ? "plus" : "null"}`}
                 {...bind(
                   <>
-                    Skillpunkte bis Saisonende mit dem aktuellen Plan.
+                    Attributpunkte bis Saisonende mit dem aktuellen Plan.
                     <br />
                     <i>
                       Klein darunter: was er diese Saison schon gesammelt hat.
@@ -503,7 +513,7 @@ function zellenTipp(
           {a.bremst ? " · Decke bremst" : ""}
         </div>
       ))}
-      <b>Summe {pm(zelle.sp)} SP bis Saisonende</b>
+      <b>Summe {pm(zelle.sp)} AP bis Saisonende</b>
       <div>
         Training brutto, vor dem Abbau der Saison. Netto und Eignung bis
         Saisonende rechnet die Vorschau rechts mit dem Abbau.
@@ -596,13 +606,13 @@ function HeatmapTafel({
             {...bind(
               m === "sp" ? (
                 <>
-                  <b>Standard.</b> Summe der Skillpunkte über alle drei
+                  <b>Standard.</b> Summe der Attributpunkte über alle drei
                   Attribute des Wegs bis Saisonende. Mit dieser Zahl rechnen
                   Vorschau und Kaderliste.
                 </>
               ) : m === "eignung" ? (
                 <>
-                  Eignungszuwachs im Ziel bis Saisonende: Skillpunkte ×
+                  Eignungszuwachs im Ziel bis Saisonende: Attributpunkte ×
                   Matrixgewicht (die Matrix wird nur gelesen).
                 </>
               ) : (
@@ -614,7 +624,7 @@ function HeatmapTafel({
             )}
           >
             {m === "sp"
-              ? "Skillpunkte"
+              ? "Attributpunkte"
               : m === "eignung"
                 ? "Eignung"
                 : "Luft bis Decke"}
@@ -846,7 +856,7 @@ function HeatmapTafel({
             <i />
           </span>
           <span>
-            viel {mass === "luft" ? "Luft" : mass === "sp" ? "SP" : "Zuwachs"}
+            viel {mass === "luft" ? "Luft" : mass === "sp" ? "AP" : "Zuwachs"}
           </span>
         </span>
         <span className="lg b">
@@ -889,7 +899,7 @@ function HeatmapTafel({
             {mass === "luft"
               ? "Punkte bis zur Decke"
               : mass === "sp"
-                ? "Skillpunkte bis Saisonende"
+                ? "Attributpunkte bis Saisonende"
                 : "Eignung bis Saisonende"}
           </b>
         </span>
@@ -913,7 +923,9 @@ function Vorschau({
   gesperrt,
   anzahlAenderungen,
   bind,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeile: TrainingZeile;
   gameState: GameState;
   heatmap: ReturnType<typeof baueZielHeatmap>;
@@ -1066,7 +1078,15 @@ function Vorschau({
             ) : null}
           </span>
           <div style={{ minWidth: 0 }}>
-            <h3>{zeile.name}</h3>
+            <h3>
+              {onDetails ? (
+                <NamenLink als="span" onOpen={() => onDetails(zeile.playerId, zeile.row.entryId)} titel={`${zeile.name} · Spielerprofil öffnen`}>
+                  {zeile.name}
+                </NamenLink>
+              ) : (
+                zeile.name
+              )}
+            </h3>
             <div className="kl2">
               <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
@@ -1189,7 +1209,7 @@ function Vorschau({
               <b
                 className={`t ${(fortschritt?.trainingSp ?? 0) > 0 ? "plus" : ""}`}
               >
-                {pm(fortschritt?.trainingSp ?? 0, 1)} SP
+                {pm(fortschritt?.trainingSp ?? 0, 1)} AP
               </b>
               {fortschritt?.spieltage
                 ? ` · ST ${fortschritt.spieltage.von}–${fortschritt.spieltage.bis}`
@@ -1254,7 +1274,7 @@ function Vorschau({
             <em>
               {heatmap?.trainings ?? 0} Trainings ·{" "}
               {MODI.find((m) => m.id === aktModus)?.name} ·{" "}
-              <b className="t plus">{zelle ? pm(zelle.sp) : "–"} SP</b>
+              <b className="t plus">{zelle ? pm(zelle.sp) : "–"} AP</b>
             </em>
           </h4>
           {aktZiel && zelle ? (
@@ -1808,7 +1828,9 @@ export default function PlanR2({
   setEntwurf,
   onUebernehmen,
   gesperrt,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
@@ -1841,7 +1863,7 @@ export default function PlanR2({
         : null,
     [gameState, playerId, aktModus],
   );
-  // SP der Kaderliste: dieselbe Funktion wie die Heatmap; nur wer eine offene Aenderung hat, wird neu gerechnet.
+  // AP der Kaderliste: dieselbe Funktion wie die Heatmap; nur wer eine offene Aenderung hat, wird neu gerechnet.
   const spJeSpieler = useMemo(() => {
     const karte = new Map<string, number>();
     for (const z of zeilen) {
@@ -1912,6 +1934,7 @@ export default function PlanR2({
         bind={bind}
         vorliebenAktiv={vorliebenAktiv}
         gesperrt={gesperrt}
+        onDetails={onDetails}
         offeneWuensche={offeneWuensche}
         onWuensche={() =>
           setEntwurf((alt) => {
@@ -1970,6 +1993,7 @@ export default function PlanR2({
           gesperrt={gesperrt}
           anzahlAenderungen={anzahlAenderungen}
           bind={bind}
+          onDetails={onDetails}
         />
       )}
       {box}

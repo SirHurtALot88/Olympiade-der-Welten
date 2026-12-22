@@ -225,10 +225,10 @@ function buildTeamPowerArchetypesForDoctrine(doctrine: TeamPowerDoctrine): TeamP
   return [
     { effectType: "self_boost", targetMode: "self", targetLimit: 0, labelPrefix: "Focused", descriptionTone: "stärkt den eigenen Kernplan" },
     { effectType: "field_debuff", targetMode: "rank_band", targetLimit: 2, labelPrefix: "Contest", descriptionTone: "stört direkte Score-Nachbarn" },
-    { effectType: "support_boost", targetMode: "self", targetLimit: 0, labelPrefix: "Stabilize", descriptionTone: "haelt den eigenen Spieltag stabil" },
+    { effectType: "support_boost", targetMode: "self", targetLimit: 0, labelPrefix: "Stabilize", descriptionTone: "hält den eigenen Spieltag stabil" },
     { effectType: "snipe_debuff", targetMode: "single_top", targetLimit: 1, labelPrefix: "Check", descriptionTone: "nimmt einen Top-Gegner ins Visier" },
     { effectType: "self_boost", targetMode: "self", targetLimit: 0, labelPrefix: "Lean In", descriptionTone: "erhöht den eigenen Einsatz" },
-    { effectType: "rivalry_debuff", targetMode: "single_rival", targetLimit: 1, labelPrefix: "Answer", descriptionTone: "antwortet auf Rivalitaetsdruck" },
+    { effectType: "rivalry_debuff", targetMode: "single_rival", targetLimit: 1, labelPrefix: "Answer", descriptionTone: "antwortet auf Rivalitätsdruck" },
   ];
 }
 

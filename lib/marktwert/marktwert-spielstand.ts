@@ -13,11 +13,16 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { marktwertAufschlagAktivFuer } from "@/lib/resolve/marktwert-aufschlag";
+import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import {
   MW_ZAHLEN,
+  aufschlagFaktorFuer,
   baueLwKurve,
+  bekanntheitFuer,
   gedaempft,
   marktLueckeFuer,
   marktTempoFuer,
@@ -38,6 +43,7 @@ export type MarktwertBuch = { saison: string; tag: number; letzter?: string | nu
 type Quelle = Pick<GameState, "players" | "season" | "seasonState" | "rosters"> & {
   playerLifecycle?: GameState["playerLifecycle"];
   playerPotential?: GameState["playerPotential"];
+  playerFormState?: GameState["playerFormState"];
   scenarioMeta?: { gameMode?: string | null } | null;
 };
 
@@ -72,7 +78,7 @@ const weltCache = new WeakMap<object, { n: number; welt: (staerke: number) => nu
 const potenzialCache = new WeakMap<object, Map<string, number>>();
 
 /** Kurve Staerke -> Leistungswert aus allen Spielern der Welt (je Spielerliste einmal gebaut). */
-function lwKurveVon(gameState: Quelle): (staerke: number) => number {
+export function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   const liste = gameState.players;
   const hit = weltCache.get(liste);
   if (hit && hit.n === liste.length) return hit.welt;
@@ -86,13 +92,27 @@ function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   return kurve;
 }
 
-function potenzialKarte(gameState: Quelle): Map<string, number> {
+export function potenzialKarte(gameState: Quelle): Map<string, number> {
   const liste = gameState.playerPotential ?? [];
   let m = potenzialCache.get(liste);
   if (!m) {
     m = new Map();
     for (const r of liste) if (typeof r.hiddenPotentialScore === "number" && Number.isFinite(r.hiddenPotentialScore)) m.set(r.playerId, r.hiddenPotentialScore);
     potenzialCache.set(liste, m);
+  }
+  return m;
+}
+
+const einsatzCache = new WeakMap<object, Map<string, number>>();
+
+/** Einsaetze (Spieltage mit Einsatz, ganze Laufbahn) je Spieler aus dem Formstand (`playerFormState.appearances`); je Liste einmal gebaut. Wer keinen Eintrag hat, hat noch nie gespielt (0). */
+export function einsaetzeKarte(gameState: Pick<Quelle, "playerFormState">): Map<string, number> {
+  const liste = gameState.playerFormState ?? [];
+  let m = einsatzCache.get(liste);
+  if (!m) {
+    m = new Map();
+    for (const r of liste) if (typeof r.appearances === "number" && Number.isFinite(r.appearances)) m.set(r.playerId, Math.max(m.get(r.playerId) ?? 0, r.appearances));
+    einsatzCache.set(liste, m);
   }
   return m;
 }
@@ -138,11 +158,12 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const alterBasis = alterVonSpieler(gameState as never, spieler.id);
   if (staerke == null || alterBasis == null || lw <= 0) {
     const teile = marktwertTeileFuer({ lw, alter: 26, rating: staerke ?? 50, marktLuecke: 0, leistung, ruf: RUF_NEUTRAL, lwVon: () => Math.max(1, lw) }, Z);
-    return { ...teile, zukunft: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
+    return { ...teile, zukunft: 1, aufschlag: 1, ziel: lw * teile.leistung * teile.ruf, lw, alter: alterBasis, staerke, luecke: 0 };
   }
   const alter = alterBasis + (anker?.anteil ?? saisonAnteil(gameState));
   const pot = potenzialKarte(gameState).get(spieler.id);
-  const wahreLuecke = pot == null ? 0 : Math.max(0, pot - staerke);
+  // ATTRIBUT-SKALA (21.12.): Potenzial steht auf der alten Skala, die Staerke wird dorthin zurueckgerechnet (ohne Stempel unveraendert).
+  const wahreLuecke = pot == null ? 0 : Math.max(0, pot - gesamtwertAufAlteSkala(gameState as never, staerke));
   const hype01 = altersZufall(spieler.id, "mw", "hype");
   const marktLuecke = marktLueckeFuer({ alter, wahreLuecke, hype01 }, Z);
   const zeile = marktwertBuchVon(gameState)?.werte[spieler.id];
@@ -150,7 +171,14 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const g0 = anker ? anker.g0 : zeile ? zeile[2] : null;
   const zuwachs = g1 != null && g0 != null ? g0 - g1 : null;
   const tempo = marktTempoFuer({ zuwachs, marktLuecke, alter }, Z);
-  const teile = marktwertTeileFuer({ lw, alter, rating: staerke, marktLuecke, tempo, leistung, ruf: RUF_NEUTRAL, lwVon: lwKurveVon(gameState) }, Z);
+  // Zukunftsaufschlag (Stempel `marktwertAufschlag`, nur neue Spiele): Wunderkinder unter 24 mit grosser Potenzial-Luecke; nur der Marktwert, nie das Gehalt.
+  // Mit Stempel `marktwertNebel` sieht der Markt davon nur den bekannten Teil (Einsaetze, gezeigte Leistung, Ruf); ohne ihn der volle Aufschlag wie bisher.
+  const tage = Math.max(1, Math.floor(gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 10));
+  const bekanntheit = marktwertNebelAktivFuer(gameState as never)
+    ? bekanntheitFuer({ einsaetze: einsaetzeKarte(gameState).get(spieler.id) ?? 0, leistung, ruf: RUF_NEUTRAL, tage }, Z)
+    : undefined;
+  const aufschlag = marktwertAufschlagAktivFuer(gameState as never) ? aufschlagFaktorFuer({ alter, rating: staerke, wahreLuecke, hype01, bekanntheit }, Z) : 1;
+  const teile = marktwertTeileFuer({ lw, alter, rating: staerke, marktLuecke, tempo, leistung, ruf: RUF_NEUTRAL, lwVon: lwKurveVon(gameState), aufschlag }, Z);
   return { ...teile, lw, alter, staerke, luecke: marktLuecke };
 }
 

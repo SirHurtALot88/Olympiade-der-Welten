@@ -16,7 +16,8 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 
 import { erloesFreigabe } from "@/lib/market/transfermarkt-freigabe";
 import { translateSellBlockingReason } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
-import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
+import { nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
@@ -25,6 +26,7 @@ import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
 
 /**
@@ -182,8 +184,6 @@ export default function KaderAnsichten(props: Props) {
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
   const vermittlerAuftrag = gewaehlt ? (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
-  const sortiertIds = useMemo(() => sortiert.map((r) => r.playerId), [sortiert]);
-  useListenTasten({ ids: sortiertIds, gewaehlt: gewaehlt?.playerId ?? null, waehle: setWahl, profil: props.onProfil, aktiv: true });
 
   useEffect(() => {
     setBestaetigen(false);
@@ -351,7 +351,7 @@ export default function KaderAnsichten(props: Props) {
 
   return (
     <div className="vk" data-testid={modus === "verkauf" ? "tm-verkauf" : "tm-vertrag"}>
-      <section className="pan" aria-label={modus === "verkauf" ? "Mein Kader" : "Meine Verträge"}>
+      <section className="pan" aria-label={modus === "verkauf" ? "Mein Kader" : "Meine Verträge"} {...tastenListe('[data-testid="tm-kaderzeile"]', { haupt: true })}>
         <div className="pk">
           <h2>{modus === "verkauf" ? "Mein Kader" : "Verträge"}</h2>
           <span className="sp" />
@@ -376,7 +376,7 @@ export default function KaderAnsichten(props: Props) {
             const verletzt = props.verletzt.has(r.playerId);
             const name = (
               <span className="nm">
-                <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
+                <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel={`${r.name} · Spielerprofil öffnen`} testId="tm-kader-profil-link">{r.name}</NamenLink></b>
                 <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}{(liste?.eintraege ?? []).some((e) => e.activePlayerId === r.activePlayerId) && <span className="tag go" title="Steht auf deiner Transferliste: andere Teams sehen, dass du den Spieler abgeben willst." data-testid="tm-kader-gelistet">Liste</span>}</small>
               </span>
             );
@@ -386,7 +386,7 @@ export default function KaderAnsichten(props: Props) {
               </span>
             );
             return (
-              <div key={r.playerId} className={`mz${gewaehlt?.playerId === r.playerId ? " an" : ""}`} onClick={() => klickAuswahlOderProfil(r.playerId, gewaehlt?.playerId ?? null, setWahl, props.onProfil)} title={gewaehlt?.playerId === r.playerId ? "Ausgewählt · nochmal klicken oder Enter öffnet das Profil" : "Klick wählt aus"} aria-selected={gewaehlt?.playerId === r.playerId} data-testid="tm-kaderzeile" data-player-id={r.playerId}>
+              <div key={r.playerId} className={`mz${gewaehlt?.playerId === r.playerId ? " an" : ""}`} onClick={() => setWahl(r.playerId)} title={gewaehlt?.playerId === r.playerId ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={gewaehlt?.playerId === r.playerId} data-testid="tm-kaderzeile" data-player-id={r.playerId}>
                 {r.portraitUrl ? <img className="por" src={r.portraitUrl} alt="" loading="lazy" /> : <span className="por" />}
                 {name}
                 {kopfSpalten ? (
@@ -416,7 +416,7 @@ export default function KaderAnsichten(props: Props) {
         </div>
       </section>
 
-      <section className="pan" aria-label="Wirkung">
+      <section className="pan" aria-label="Wirkung" {...tastenBereich()}>
         {gewaehlt ? (
           modus === "verkauf" ? (
             <>
@@ -478,10 +478,17 @@ export default function KaderAnsichten(props: Props) {
                 )}
                 <div className="fw" data-testid="tm-verkauf-erloes">
                   <div className="z"><span>Marktwert</span><b className="t">{betragC(vorschau?.marketValueReference ?? gewaehlt.marketValue)}</b></div>
-                  <div className="z"><span>Verkaufsfaktor</span><b className="t">{vorschau?.saleFactor != null ? de(vorschau.saleFactor, 2) : "—"}</b></div>
-                  <div className="z"><span>{heuteGeschaetzt ? "Verkaufspreis · heute geschätzt" : "Verkaufspreis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
-                  {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && <div className="z"><span title="Offener Vertrag, den der Verkäufer beim Verkauf auslöst">Ausstiegsklausel</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>}
-                  <div className="z sum"><span>{heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
+                  {vorschau?.aufloesung ? (
+                    <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst die Hälfte des Restgehalts als Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
+                  ) : (
+                    <>
+                                            <div className="z"><span>{heuteGeschaetzt ? "Preis · heute geschätzt" : "Preis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
+                    </>
+                  )}
+                  {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && (
+                    <div className="z"><span title={vorschau.aufloesung ? "Die Hälfte des Restgehalts, ab Kasse an niemanden" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? "Abfindung (halbes Restgehalt)" : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
+                  )}
+                  <div className="z sum"><span>{vorschau?.aufloesung ? "Kosten der Auflösung" : heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
                   {vorschau?.abloese ? (
                     <div className="z richtpreis" title={vorschau.abloese.hover} data-testid="tm-verkauf-richtpreis">
@@ -490,7 +497,7 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   ) : null}
                 </div>
-                {props.freigabeQuote != null && (vorschau?.netProceeds ?? vorschau?.salePrice) != null && (() => {
+                {props.freigabeQuote != null && (vorschau?.netProceeds ?? vorschau?.salePrice) != null && (vorschau?.netProceeds ?? vorschau?.salePrice ?? 0) > 0 && (() => {
                   const f = erloesFreigabe(vorschau?.netProceeds ?? vorschau?.salePrice ?? 0, props.freigabeQuote!);
                   return <div className="vorst" data-testid="tm-verkauf-freigabe"><b>Davon werden {betragC(f.frei)} frei.</b><small>{betragC(f.gesperrt)} bleiben gesperrt auf dem Konto (Freigabe {Math.round(props.freigabeQuote! * 100)} %).</small></div>;
                 })()}
@@ -544,7 +551,7 @@ export default function KaderAnsichten(props: Props) {
                   {auslaufend.length === 0 && <div><span>Kein Vertrag läuft aus.</span></div>}
                   {auslaufend.map((r) => (
                     <div key={r.playerId}>
-                      <span><u className="tmk-pl" role="link" title="Profil öffnen" onClick={() => props.onProfil(r.playerId)}>{r.name}</u> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
+                      <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
                       <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
                     </div>
                   ))}

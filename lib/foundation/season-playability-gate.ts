@@ -87,9 +87,9 @@ const AUDIT_HINT_LABELS: Record<string, string> = {
   buy_after_sell_only:
     "Am Saisonende wird nur verkauft; gekauft wird erst im Kauffenster der neuen Saison — die Verkaufserlöse sind dort das Budget.",
   board_objectives_failed:
-    "Mindestens ein Board-Ziel ist verfehlt; Hinweis im Team-Profil, kein technischer Season-Blocker.",
+    "Mindestens ein Vorstandsziel ist verfehlt; Hinweis im Team-Profil, kein technischer Season-Blocker.",
   board_objectives_at_risk:
-    "Mindestens ein Board-Ziel steht unter Druck; Hinweis im Team-Profil, kein technischer Season-Blocker.",
+    "Mindestens ein Vorstandsziel steht unter Druck; Hinweis im Team-Profil, kein technischer Season-Blocker.",
   high_board_pressure:
     "Board-Druck ist hoch; Konsequenz-Hinweis, kein technischer Season-Blocker.",
   prize_money_not_applied:

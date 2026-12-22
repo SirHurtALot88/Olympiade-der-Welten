@@ -41,7 +41,7 @@
   grid-template-columns: calc(15.5 * var(--ibx-u)) minmax(0, 1fr) minmax(0, 1fr) calc(37 * var(--ibx-u));
   grid-template-rows: minmax(0, 1fr);
   gap: calc(0.72 * var(--ibx-u));
-  height: max(560px, calc(100dvh - 184px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(560px, calc(100dvh - 184px - 3.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   min-height: 0;
   font-family: var(--zahl);
   font-size: var(--ibx-u);
@@ -310,3 +310,8 @@
 .ibx-band .ibx-bz.ibx-warn b { color: var(--bc-warn, #ff6058); }
 
 .ibx .ibx-einzeilig{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Sammelmeldung Trainingswuensche (22.12.): eine Zeile je Spieler im Brief. */
+.ibx .ibx-wz {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:calc(.4 * var(--ibx-u));align-items:center;padding:calc(.3 * var(--ibx-u)) 0;border-bottom:1px solid var(--linie);flex:none}
+.ibx .ibx-wz b {display:block;font-weight:700;font-size:calc(.98 * var(--ibx-u))}
+.ibx .ibx-wz small {display:block;font-size:calc(.82 * var(--ibx-u));color:var(--leise)}
+.ibx .ibx-wz .ibx-kn {height:calc(1.9 * var(--ibx-u));padding:0 calc(.6 * var(--ibx-u));font-size:calc(.76 * var(--ibx-u))}

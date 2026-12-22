@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
-import { BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -33,6 +33,7 @@ import {
   POSTFACH_ABSENDER,
   baueChecklisteFuerTeam,
   baueModell,
+  kennungenVon,
   baueTischGaeste,
   istTrainingsModus,
   meldungGehoertZuTeam,
@@ -52,6 +53,7 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
 import "./postfach-modern.css";
 
@@ -75,6 +77,9 @@ type PostfachModernProps = {
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
   onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
   onOeffne: (item: GameInboxItem) => void;
+  /** Namen im Briefkopf (Chris 21.12.): Klick auf den Namen öffnet das Spielerprofil bzw. die Teamseite. */
+  onOpenPlayer?: (playerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
   /** Nur ansehen (fremdes Team, Spielstand schreibgeschützt): keine Aktion schreibt. */
   schreibgeschuetzt?: boolean;
 };
@@ -205,6 +210,9 @@ type AngebotDaten = {
   status: string;
   betrag: number;
   gegenBetrag: number | null;
+  /** ABLOESE-RATEN: Gebot und Gegenforderung mit Zahlweise („30 C sofort + 40 C in 3 Raten“); ohne Raten nur der Betrag. */
+  gebotText: string | null;
+  gegenText: string | null;
   gegenVorschlag: number;
   marktwert: number;
   kaeufer: string;
@@ -227,6 +235,8 @@ function angebotDaten(item: GameInboxItem): AngebotDaten | null {
     status: p.angebotStatus,
     betrag,
     gegenBetrag: zahl(p.gegenBetrag),
+    gebotText: typeof p.gebotText === "string" ? p.gebotText : null,
+    gegenText: typeof p.gegenText === "string" ? p.gegenText : null,
     gegenVorschlag,
     marktwert,
     kaeufer: typeof p.kaeufer === "string" ? p.kaeufer : "",
@@ -407,8 +417,8 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   if (angebot && angebot.rolle === "kaeufer" && angebot.status === "gegenforderung" && angebot.gegenBetrag != null) {
     aktionen.push({
       id: "angebot-gegen-annehmen",
-      label: `${cZahl(angebot.gegenBetrag)} C zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${cZahl(angebot.gegenBetrag)} C statt ${cZahl(angebot.betrag)} C. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
+      label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
@@ -467,7 +477,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
   if (ausland) {
     const hover = auslandsAngebotHover(ausland);
     return [
-      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: `Verkaufswert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
+      { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: ausland.neuMw != null ? `Marktwert ${auslandsZahl(ausland.neuMw)} C` : `Marktwert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
       { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
       { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
     ];
@@ -543,6 +553,8 @@ export default function PostfachModern({
   onAuslandsAntwort,
   onAngebotAntwort,
   onOeffne,
+  onOpenPlayer,
+  onOpenTeam,
   schreibgeschuetzt = false,
 }: PostfachModernProps) {
   const [ordner, setOrdner] = useState<PostfachOrdner>("post");
@@ -569,8 +581,18 @@ export default function PostfachModern({
 
   const teamItems = useMemo(() => items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId)), [items, aktivesTeamId]);
   const modell = useMemo(
-    () => baueModell({ items: teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen }),
-    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen],
+    () =>
+      baueModell({
+        items: teamItems,
+        gelesen,
+        settings,
+        ordner,
+        absender,
+        sortierung,
+        nurUngelesen,
+        spielerName: (id) => gameState.players.find((player) => player.id === id)?.name,
+      }),
+    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen, gameState.players],
   );
   const checkliste = useMemo(() => baueChecklisteFuerTeam(items, aktivesTeamId), [items, aktivesTeamId]);
   const tisch = useMemo(() => baueTischGaeste(gameState, besitzer, settingsMap), [gameState, besitzer, settingsMap]);
@@ -582,7 +604,7 @@ export default function PostfachModern({
   useEffect(() => {
     if (!gewaehlterEintrag || !gewaehlterEintrag.ungelesen || schreibgeschuetzt) return;
     if (absichtlichUngelesen.has(gewaehlterEintrag.item.itemId)) return;
-    onGelesen(aktivesTeamId, [gewaehlterEintrag.item.itemId], true);
+    onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Wechsel der angezeigten Meldung
   }, [gewaehlteId, gewaehlterEintrag?.ungelesen]);
 
@@ -651,7 +673,7 @@ export default function PostfachModern({
   };
 
   const alleInfoGelesen = () => {
-    const ids = [...modell.blick, ...modell.bericht].filter((eintrag) => eintrag.ungelesen).map((eintrag) => eintrag.item.itemId);
+    const ids = [...modell.blick, ...modell.bericht].filter((eintrag) => eintrag.ungelesen).flatMap(kennungenVon);
     if (ids.length > 0) onGelesen(aktivesTeamId, ids, true);
   };
 
@@ -687,7 +709,7 @@ export default function PostfachModern({
         else neu.add(id);
         return neu;
       });
-      onGelesen(aktivesTeamId, [id], jetztUngelesen);
+      onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), jetztUngelesen);
     },
   };
   useEffect(() => {
@@ -745,7 +767,7 @@ export default function PostfachModern({
       </FoundationBandSlot>
 
       {/* ---------------- Postfach (links) */}
-      <section className="ibx-pan" aria-label="Postfach">
+      <section className="ibx-pan" aria-label="Postfach" {...tastenBereich()}>
         <header className="ibx-pk">
           <h2>Postfach</h2>
           <span className="ibx-sp" />
@@ -878,7 +900,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Handeln */}
-      <section className="ibx-pan ibx-bahn ibx-act" aria-label="Handeln" data-testid="postfach-bahn-handeln">
+      <section className="ibx-pan ibx-bahn ibx-act" aria-label="Handeln" data-testid="postfach-bahn-handeln" {...tastenListe('[data-testid="postfach-meldung"]', { eigenesEnter: true })}>
         <header className="ibx-pk">
           <span className="ibx-bi">
             <Sym name="warn" />
@@ -915,7 +937,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Info */}
-      <section className="ibx-pan ibx-bahn ibx-inf" aria-label="Info" data-testid="postfach-bahn-info">
+      <section className="ibx-pan ibx-bahn ibx-inf" aria-label="Info" data-testid="postfach-bahn-info" {...tastenListe('[data-testid="postfach-meldung"]', { eigenesEnter: true })}>
         <header className="ibx-pk">
           <span className="ibx-bi">
             <Sym name="auge" />
@@ -952,7 +974,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Brief */}
-      <section className="ibx-pan" aria-label="Brief" data-testid="postfach-brief">
+      <section className="ibx-pan" aria-label="Brief" data-testid="postfach-brief" {...tastenBereich()}>
         {gewaehlterEintrag ? (
           <Brief
             eintrag={gewaehlterEintrag}
@@ -961,6 +983,9 @@ export default function PostfachModern({
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
+            onMitgliedAktion={fuehreAus}
+            onOpenPlayer={onOpenPlayer}
+            onOpenTeam={onOpenTeam}
             onUngelesen={() => {
               const id = gewaehlterEintrag.item.itemId;
               const jetztUngelesen = gewaehlterEintrag.ungelesen;
@@ -970,7 +995,7 @@ export default function PostfachModern({
                 else neu.add(id);
                 return neu;
               });
-              onGelesen(aktivesTeamId, [id], jetztUngelesen);
+              onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), jetztUngelesen);
             }}
             onWiederOeffnen={() => onStatus(gewaehlterEintrag.item, "open")}
             onNaechste={naechste}
@@ -1100,6 +1125,9 @@ function Brief({
   team,
   schreibgeschuetzt,
   onAktion,
+  onMitgliedAktion,
+  onOpenPlayer,
+  onOpenTeam,
   onUngelesen,
   onWiederOeffnen,
   onNaechste,
@@ -1110,6 +1138,9 @@ function Brief({
   team: Team | null;
   schreibgeschuetzt: boolean;
   onAktion: (aktion: Aktion) => void;
+  onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
+  onOpenPlayer?: (playerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
   onUngelesen: () => void;
   onWiederOeffnen: () => void;
   onNaechste: () => void;
@@ -1152,7 +1183,15 @@ function Brief({
             {spieler ? (
               <>
                 <span>·</span>
-                <b>{spieler.name}</b>
+                <b>
+                  {onOpenPlayer ? (
+                    <NamenLink onOpen={() => onOpenPlayer(spieler.id)} titel={`${spieler.name} · Spielerprofil öffnen`} testId="postfach-brief-spieler-name">
+                      {spieler.name}
+                    </NamenLink>
+                  ) : (
+                    spieler.name
+                  )}
+                </b>
                 {spieler.className ? (
                   <span className="ibx-kls" style={klasse ? ({ "--kf": klasse.farbe } as CSSProperties) : undefined}>
                     {klassenIcon ? (
@@ -1164,7 +1203,18 @@ function Brief({
                 ) : null}
               </>
             ) : null}
-            {team ? <span>· {team.name}</span> : null}
+            {team ? (
+              <span>
+                ·{" "}
+                {onOpenTeam ? (
+                  <NamenLink onOpen={() => onOpenTeam(team.teamId)} titel={`${team.name} · Teamseite öffnen`} testId="postfach-brief-team-name">
+                    {team.name}
+                  </NamenLink>
+                ) : (
+                  team.name
+                )}
+              </span>
+            ) : null}
             <span>· {meldungsZeit(item, gameState)}</span>
           </div>
         </div>
@@ -1228,6 +1278,49 @@ function Brief({
           </p>
         ) : ziel ? (
           <p className="ibx-txt">Hier ist nichts zu entscheiden. Mehr dazu: {ziel}.</p>
+        ) : null}
+        {eintrag.mitglieder ? (
+          <>
+            <div className="ibx-ab">
+              <b>Einzeln entscheiden</b>
+              <span>gilt sofort</span>
+            </div>
+            {eintrag.mitglieder.map((mitglied) => {
+              const wer = gameState.players.find((player) => player.id === mitglied.item.playerId);
+              const daten = wunschDaten(mitglied.item);
+              return (
+                <div key={mitglied.item.itemId} className="ibx-wz" data-testid="postfach-wunsch-zeile">
+                  <span>
+                    <b>
+                      {wer && onOpenPlayer ? (
+                        <NamenLink onOpen={() => onOpenPlayer(wer.id)} titel={`${wer.name} · Spielerprofil öffnen`} testId="postfach-wunsch-name">
+                          {wer.name}
+                        </NamenLink>
+                      ) : (
+                        wer?.name ?? mitglied.item.title
+                      )}
+                    </b>
+                    {daten ? <small>jetzt {daten.aktuell}, wünscht {daten.wunsch}</small> : null}
+                  </span>
+                  {baueAktionen(mitglied)
+                    .filter((aktion) => aktion.art === "wunsch-erfuellen" || aktion.art === "wunsch-ablehnen")
+                    .map((aktion) => (
+                      <button
+                        key={aktion.id}
+                        type="button"
+                        className="ibx-kn"
+                        onClick={() => onMitgliedAktion(mitglied, aktion)}
+                        disabled={schreibgeschuetzt}
+                        title={(aktion.folgen ?? []).map((folge) => folge.text).join(" · ")}
+                        data-testid={`postfach-wunsch-${aktion.id}`}
+                      >
+                        {aktion.label}
+                      </button>
+                    ))}
+                </div>
+              );
+            })}
+          </>
         ) : null}
       </div>
       <footer className="ibx-fuss2">

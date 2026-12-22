@@ -8,7 +8,7 @@ import { createElement, useLayoutEffect, useRef, type CSSProperties, type ReactN
  * bleibt mit „…“ und dem Namen im Tooltip stehen. Reine Anzeige, ändert nichts am Spielstand.
  */
 export type PassendTextProps = {
-  as?: "span" | "b" | "strong" | "small" | "h2";
+  as?: "span" | "b" | "strong" | "small" | "h2" | "h3";
   className?: string;
   style?: CSSProperties;
   /** Kleinster Schriftfaktor (1 = ursprüngliche Größe). */
@@ -27,11 +27,20 @@ function passeAn(el: HTMLElement, mindest: number): void {
   // scrollWidth/clientWidth sind ganze Zahlen und übersehen Unterschiede unter einem Pixel; „…“ erscheint aber schon dort.
   // Darum zusätzlich die echte Textbreite (Range) gegen die Innenbreite des Elements.
   const stil = getComputedStyle(el);
-  const innen = () => el.clientWidth - (parseFloat(stil.paddingLeft) || 0) - (parseFloat(stil.paddingRight) || 0);
+  // Die Elementbreite ungerundet lesen: clientWidth rundet ab, dann gilt ein passender Text als gekappt.
+  const rahmen = (parseFloat(stil.borderLeftWidth) || 0) + (parseFloat(stil.borderRightWidth) || 0);
+  const innen = () =>
+    el.getBoundingClientRect().width - rahmen - (parseFloat(stil.paddingLeft) || 0) - (parseFloat(stil.paddingRight) || 0);
+  // Kursiv-Zugabe eines Kindes (`.bc-name`: padding rechts, gleich großer Minus-Rand) zählt nicht zur Textbreite,
+  // sonst schrumpft jeder Name mit Link auf die Untergrenze (Fehler 22.12.).
+  const ueberhang = () => {
+    const kind = el.lastElementChild;
+    return kind ? Math.max(0, -(parseFloat(getComputedStyle(kind).marginRight) || 0)) : 0;
+  };
   const text = document.createRange();
   text.selectNodeContents(el);
   const gekappt = () =>
-    el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight || text.getBoundingClientRect().width > innen() + 0.1;
+    el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight || text.getBoundingClientRect().width - ueberhang() > innen() + 0.1;
   if (!gekappt()) return;
   const basis = parseFloat(getComputedStyle(el).fontSize);
   if (!Number.isFinite(basis) || basis <= 0) return;

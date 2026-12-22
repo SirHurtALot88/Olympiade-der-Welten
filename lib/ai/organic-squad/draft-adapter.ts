@@ -11,8 +11,12 @@
  */
 
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
+import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
+import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
@@ -606,6 +610,9 @@ export function planeTiefenAufstockung(input: {
   return { opt, belastungsZiel, einsatzVorher: input.spieltagsBedarf / Math.max(1, input.opt) };
 }
 
+/** Laufzeit (Saisons), mit der der Planer das Handgeld eines Kandidaten schaetzt (die Staffel haengt am Gehalt, die Laufzeit ist nur der Verteiler auf die Apron-Basis). */
+const KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG = 3;
+
 export function istSaisonEins(gameState: Pick<GameState, "season">): boolean {
   return /(\d+)\s*$/.exec(gameState.season?.id ?? "")?.[1] === "1";
 }
@@ -669,6 +676,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // SELBSTANGEBOT (Stempel `vertragsloseAngebot`, Chris 20.12.): wer sich gerade selbst anbietet, verlangt weniger. Alle KI-Klubs rechnen im Plan (und damit auf der
   // Merkliste und im Vormerklauf) mit seinem gesenkten Gehalt, wie die Auslandsklubs. Weiches Gewicht, kein Deckel; ohne aktive Regel leer und alles bit-gleich.
   const selbstAbschlag = selbstAngebotAuslandFuer(input.gameState);
+  // KAUF HALTBAR (Stempel `kaufHaltbar`): das Handgeld gehoert zum Paket aus Abloese, Handgeld und Gehalt. Im Startdraft gelten Festkonditionen ohne Handgeld.
+  const ligaDraftStatus = input.gameState.seasonState?.ligaDraft?.status;
+  const handgeldHinweis = kaufHaltbarAktivFuer(input.gameState) && !(ligaDraftStatus != null && ligaDraftStatus !== "fertig");
   const candidates = input.candidates
     .map((player) => {
       const view = toOrganicPlayerView(
@@ -680,7 +690,10 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
         kiSicht,
       );
       const abschlag = selbstAbschlag?.get(player.id);
-      return abschlag != null && abschlag < 1 ? { ...view, salary: view.salary * abschlag } : view;
+      const mitAbschlag = abschlag != null && abschlag < 1 ? { ...view, salary: view.salary * abschlag } : view;
+      if (!handgeldHinweis) return mitAbschlag;
+      const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
+      return handgeld > 0 ? { ...mitAbschlag, handgeld } : mitAbschlag;
     })
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
@@ -722,6 +735,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // affordable — fewer, better bodies instead of a Reserve tail. Rich clubs get strain 0 (untouched).
   let planWeights = ctx.weights;
   const kaderplan = istKaderplanAktiv(input.gameState);
+  const kaufHaltbarPlan = kaderplan && kaufHaltbarAktivFuer(input.gameState);
   if (FILLQ_B_ENABLED) {
     const slotsToFill = Math.max(1, ctx.weights.optTarget - startingSquad.length);
     const budgetPerSlot = (planCash - ORGANIC_CASH_BUFFER) / slotsToFill;
@@ -767,6 +781,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     notruecklage: vorstand.gedeckelt ? vorstand.kaderpflicht?.notruecklage : undefined,
     // Stempel `kiDraftKleinBudget`: nur im Draft (Saat gesetzt), sonst undefined => bit-gleich zu vorher.
     kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
+    // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
+    fuellenZuerst: kaufHaltbarPlan ? true : undefined,
+    haltbarKauf: kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;
@@ -1254,6 +1271,8 @@ function schaetzeVerkaufsAngebot(
       rosterAfter,
     });
     const realized = priced.preFloorSalePrice ?? priced.breakdown.salePrice ?? null;
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): ohne Kaeufer gibt es keinen Preis (Erloes 0); die Abfindung steht als Restgehalt in `buyoutByPlayerId`.
+    if (realized != null && Number.isFinite(realized) && marktAbgabeFuer(gameState, rosterEntry)) return { preis: 0, leistungsFaktor };
     return { preis: realized != null && Number.isFinite(realized) ? realized : null, leistungsFaktor };
   } catch {
     return { preis: null, leistungsFaktor: 1 };
@@ -1455,18 +1474,25 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const buyoutByPlayerId = new Map<string, number>();
   const held = input.roster.map((player) => {
     const rosterEntry = rosterEntryByPlayerId.get(player.id) ?? null;
-    const openBuyoutCost = rosterEntry
-      ? resolveOpenBuyoutCostForRoster({ rosterEntry, gameState: input.gameState })
-      : 0;
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt) und bringt nichts. Das steht als Restgehalt in der
+    // Abwaegung (Preis 0 aus `schaetzeVerkaufsAngebot`); die alte Nutzen-Runde sieht den Marktwert plus Abfindung als Abzug, ihr Netto liegt dann bei 0.
+    const aufloesung = rosterEntry ? marktAbgabeFuer(input.gameState, rosterEntry) : null;
+    const openBuyoutCost = aufloesung
+      ? aufloesung.abfindung
+      : rosterEntry
+        ? resolveOpenBuyoutCostForRoster({ rosterEntry, gameState: input.gameState })
+        : 0;
     if (openBuyoutCost > 0) buyoutByPlayerId.set(player.id, openBuyoutCost);
     return toOrganicPlayerView(
       player,
       undefined,
       input.purchasePriceByPlayerId?.[player.id],
-      openBuyoutCost,
+      aufloesung ? openBuyoutCost + preisWertFuer(input.gameState as never, player) : openBuyoutCost,
       input.gameState,
     );
   });
+  // KAUF HALTBAR (Stempel `kaufHaltbar`, Chris 21.12.): zuerst den Kader mit bezahlbaren Spielern bis zum Optimum fuellen, erst danach Upgrades. Ein Team unter Opt tauscht nicht.
+  const auffuellenZuerst = () => kaufHaltbarAktivFuer(input.gameState) && held.length < ctx.weights.optTarget;
   // VERKAUF ALS KOSTEN-NUTZEN-ABWAEGUNG (Chris 24.11., Stempel `verkaufSchwellen`, Doku an `verkaufsAbwaegung` in utility.ts):
   // mit Stempel entscheidet je Spieler die Abwaegung in Credits, ob er geht; Restgehalt-Verkauf nur klar ueber dem Marktwert,
   // frisch Verlaengerte nie. Ohne Stempel die alte Nutzen-Runde (`sellUtility` + Schwellen), unveraendert.
@@ -1477,8 +1503,10 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const frischVerlaengert = schwellen ? frischVerlaengerteSpieler(input.gameState, input.team.teamId) : new Set<string>();
   // VERTRAGSWERT (Stempel `vertragsPlan`, Chris 25.11., lib/contracts/vertragswert.ts): ersetzt die 0,9-Sperre (s. oben).
   const vertragsPlan = schwellen && vertragsPlanAktiv(input.gameState);
+  const aufloesungAktiv = abgabeAufloesungAktivFuer(input.gameState);
+  // ABGABE_AUFLOESUNG: kein harter Riegel mehr (Preis 0 liegt immer unter dem Restgehalt); ob sich die Abfindung lohnt, entscheidet die Abwaegung (Erloes = minus Abfindung).
   const restgehaltVerkaufErlaubt = (marketValue: number, preis: number, restgehalt: number): boolean =>
-    vertragsPlan ? !(restgehalt > 0) || preis - restgehalt > 0 : restgehaltVerkaufLohnt({ marketValue, realizedPrice: preis, openBuyout: restgehalt });
+    aufloesungAktiv ? true : vertragsPlan ? !(restgehalt > 0) || preis - restgehalt > 0 : restgehaltVerkaufLohnt({ marketValue, realizedPrice: preis, openBuyout: restgehalt });
 
   let cash = ctx.cash;
   let salaryTotal = held.reduce((sum, view) => sum + Math.max(0, view.salary), 0);
@@ -1653,7 +1681,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
         KERN_VERKAUF_LOG.push({ teamId: input.team.teamId, playerId: best.playerId, rang: verkaufterKernRang + 1, faktor: bestAbwaegung.erloes / best.marketValue, grund: finanznot ? "finanznot" : "gutes_angebot" });
       }
       held.splice(held.indexOf(best), 1);
-      cash += Math.max(0, bestAbwaegung.erloes);
+      cash += aufloesungAktiv ? bestAbwaegung.erloes : Math.max(0, bestAbwaegung.erloes);
       salaryTotal = Math.max(0, salaryTotal - Math.max(0, best.salary));
       // Buchbilanz: mit Vertragswert der Preis gegen den Marktwert (das Restgehalt faellt beim Halten genauso an), sonst das Netto.
       buchBilanz += (bestAbwaegung.vertragswert != null ? bestAbwaegung.erloes + (buyoutByPlayerId.get(best.playerId) ?? 0) : bestAbwaegung.erloes) - best.marketValue;
@@ -1687,7 +1715,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
       return Math.max(0, restgehalt - ersteRate);
     };
     const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null);
-    if (markt.length > 0 && staerkeAchsen && held.length > 1) {
+    if (markt.length > 0 && staerkeAchsen && held.length > 1 && !auffuellenZuerst()) {
       const achsen = staerkeAchsen;
       const punktwert = marktPreisJeQualitaetspunkt(markt, achsen, input.gameState);
       const verkauftBisher = () => new Set(decisions.map((d) => d.playerId));
@@ -1738,7 +1766,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
         }
         if (!bester) break;
         held.splice(held.indexOf(bester.view), 1);
-        cash += Math.max(0, bester.erloes);
+        cash += aufloesungAktiv ? bester.erloes : Math.max(0, bester.erloes);
         salaryTotal = Math.max(0, salaryTotal - Math.max(0, bester.view.salary));
         buchBilanz += bester.erloes - bester.view.marketValue;
         decisions.push({ playerId: bester.view.playerId, step: decisions.length, utility: bester.gewinn, abgangsGrund: "umbau", umbau: bester.plan });
@@ -1773,7 +1801,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
             const staerkeGewinn = punktwert * (mit.staerke - halten.staerke);
             if (wertMit > halten.wert && wertMit > ohne.wert + restKorrektur && staerkeGewinn > rahmen.kosten) {
               held.splice(held.indexOf(tauschKandidat.view), 1);
-              cash += Math.max(0, erloes);
+              cash += aufloesungAktiv ? erloes : Math.max(0, erloes);
               salaryTotal = Math.max(0, salaryTotal - Math.max(0, tauschKandidat.view.salary));
               buchBilanz += erloes - tauschKandidat.view.marketValue;
               decisions.push({
@@ -1872,7 +1900,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   // to open a slot for a real upgrade the preseason buy funds from the hoarded cash — converting banked cash
   // into market value and lifting the bottom of the table (Schere fix). Strong clubs (low cash/MW) never trip
   // the gate, so this only touches the stagnating weak clubs it is meant to.
-  if (input.allowBelowMin && isWeakTeamUpgradeSwapEnabled()) {
+  if (input.allowBelowMin && isWeakTeamUpgradeSwapEnabled() && !auffuellenZuerst()) {
     const teamMw = held.reduce((sum, view) => sum + Math.max(0, view.marketValue), 0);
     const cashToMw = teamMw > 0 ? cash / teamMw : 0;
     let swapsRemaining =

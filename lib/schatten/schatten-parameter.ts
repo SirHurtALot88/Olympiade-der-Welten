@@ -61,6 +61,13 @@ export type SchattenBremseModus = "alt" | "neu";
  */
 export const KADER_ZIEL_NEU: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 13, VES: 12 };
 export const KADER_MAX_NEU = 16;
+/**
+ * AUSLAND_KADER (Stempel `auslandKader`, Chris 21.12.): Zielkader der Auslandsklubs je Gebiet und Liga [Liga 1, Liga 2], INKLUSIVE der Entwicklungsplaetze (wie bei uns 16 + 2). Reiche Gebiete (Aurelien, Solmara)
+ * 16,5 / 14,5, Brumeval 12,5 / 12,5, Vesperia 12,5 / 13: dieselben Zahlen wie das Soll des Lohn-Reglers (`LOHN_GEBIET.soll`, Test), sonst drueckt der Regler die Hoehe jede Saison. Eine Kommazahl heisst: ein Teil der
+ * Klubs hat einen Platz mehr (fester Hash je Klub, kein Zufall). Der Hoechstkader gilt fuer alle Gebiete gleich (16 + 2 Entwicklungsplaetze, wie bei uns).
+ */
+export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
+export const KADER_MAX_GEBIET = 18;
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
 export const GEHALT_ANTEIL_FUELLEN = 0.9;
 /** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */
@@ -142,6 +149,11 @@ export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25,
  * Grundanteil und waechst bis 1, wenn der Spieler eine Luecke im Top-6 des Kaeufers fast perfekt fuellt (knappes Angebot, Ausnahme).
  */
 export const AUSLAND_SPANNE_ANTEIL_AN_BRACKET = 0.8;
+/**
+ * Stempel `vkWeg` (Chris 21.12.): keine Bracket-Tabelle mehr. Der hoechste Faktor wird stetig aus dem Marktwert gelesen (Logarithmus zwischen den
+ * beiden Eckpunkten, ausserhalb gedeckelt): billige Spieler (um 12 C) 1,5, teure (ab 100 C) 1,2, dieselben Eckwerte wie die alte Tabelle.
+ */
+export const AUSLAND_HOECHST_OHNE_BRACKET = { mwKlein: 12, faktorKlein: 1.5, mwGross: 100, faktorGross: 1.2 } as const;
 export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.3, BRU: 0.15, VES: 0.15 };
 /** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
 export const AUSLAND_LUECKE_VON = 0.8;
@@ -232,6 +244,16 @@ export const NIVEAU_SPITZE_LAGE = 0.41;
 /** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
 export const NIVEAU_PFLICHTKADER = 10;
 /**
+ * AUSLAND_REICHTUM (Stempel `auslandReichtum`, Chris 21.12.): die Stars gehen in die REICHSTEN Ligen. Gewuenschtes Staerke-Verhaeltnis der Liga 1 zu unserer Liga 1 (= 1,0):
+ * Aurelien 1,6 / Solmara 1,3 / Brumeval 0,85 / Vesperia 0,65, je +-0,1 (Messung `scripts/schatten/messe-startdraft-mw.ts`). Reichtum eines Klubs = dieses Verhaeltnis (auf Aurelien
+ * Liga 1 = 1 bezogen) x Liga-Faktor (Liga 2 deutlich weniger) x kleiner Ruf-Zuschlag. Die Klubs werden nach Reichtum geordnet; der Klub an Platz c von n Kaderplaetzen bekommt als
+ * Zielstaerke `1 - c/Spieler ohne Kader` (1 = der staerkste Spieler ohne Kader, 0 = der schwaechste), also die Spieler, die bei einer reinen Reihenfolge nach Reichtum zu ihm kaemen.
+ * Die Erstverteilung gewichtet jeden Klub fuer einen Spieler mit exp(-(Abstand/Breite)^2), nie unter `boden` (kein Deckel, nur Gewichtung; ein Spieler findet immer einen Klub, und
+ * sind die Passenden voll, rutscht er durch). Aenderbar (Messung mit `--param=breite:0.2,boden:0.01`).
+ */
+export const REICHTUM_NIVEAU: Record<KontinentId, number> = { AUR: 1.6, SOL: 1.3, BRU: 0.85, VES: 0.65 };
+export const REICHTUM = { liga2: 0.55, ruf: 0.2, breite: 0.1, boden: 0.00001 };
+/**
  * SCHNELL-WERTUNG (T4, Stempel `schattenWertung`): Zahlen der Rechnung ohne Arena. Gemessen an UNSERER Liga (`scripts/schatten/probe-wertung.ts`, Abbild
  * Spielstand "CF new"): der Staerkere gewinnt etwa 84 %, das Remis kommt in etwa 9 % vor, Median |Verhaeltnis| 3, PP und Eignung haengen mit r etwa 0,65 zusammen (Echtwerte: 83 bis 86 %, 9 %, 3, 0,55 bis 0,80).
  */
@@ -277,6 +299,13 @@ export const AUSLAND_UEBERSCHUSS_ELASTIZITAET = 0.7;
  * ins Minus. Erst ab etwa dem 1,4-fachen davon (2,1 / 1,8 / 1,3 / 1,1) bleiben alle Klubs solvent (1 von 160 im Minus nach drei Abschluessen, Kader 11 bis 12). Die Staerke liegt dann ueber dem Ziel (siehe Doku).
  */
 export const AUSLAND_TV_VIELFACHES: Record<KontinentId, number> = { AUR: 2.1, SOL: 1.8, BRU: 1.3, VES: 1.1 }; // @stellschraube welt.auslandTv
+/**
+ * TV-GELD JE GEBIET (Stempel `geldGebiet`, 21.12., Endmodell `/mnt/project-files/gehalt-analyse/geldmodell-stadion-21-12.md`, Variante V7 `m100/330/200/55/30`): Vielfaches des Ligagelds UNSERER Liga
+ * (Olympiade 1). Aurelien 3,3 und Solmara 2,0 (je 0,1 weniger als vorher, zugunsten Vesperia), Brumeval 0,55 und Vesperia 0,3 liegen UNTER unserem TV-Geld (Chris 21.12.: „in den anderen zwei niedriger“).
+ * Sponsoren (`AUSLAND_SPONSOR_MITTE`) und Fans (`AUSLAND_PUFFER_JE_KLUB`) bleiben fuer alle gleich, so wie im Modell (`ohneKraftEigen`). Gilt nur mit `auslandGeld` UND `lohnGebiet`, weil erst der
+ * Lohn je Gebiet (Hoehe und Aufschlag) die Gehaelter an dieses Geld bindet.
+ */
+export const AUSLAND_TV_GEBIET: Record<KontinentId, number> = { AUR: 3.3, SOL: 2.0, BRU: 0.55, VES: 0.3 };
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */

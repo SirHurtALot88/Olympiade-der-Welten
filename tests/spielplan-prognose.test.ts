@@ -14,7 +14,7 @@ const paarung = (heim: string, gast: string): SpPaarung => ({ id: `${heim}-${gas
 
 function modell(): SpielplanModell {
   const teams = [team("A", 10, 1), team("B", 9, 2), team("C", 8, 3), team("D", 7, 4)];
-  const tag = (nr: number, gewertet: boolean, paarungen: SpPaarung[], slots: SpTag["slots"]): SpTag => ({ nr, matchdayId: `m${nr}`, gewertet, aktuell: !gewertet && nr === 2, slots, paarungen, pods: [] });
+  const tag = (nr: number, gewertet: boolean, paarungen: SpPaarung[], slots: SpTag["slots"]): SpTag => ({ nr, matchdayId: `m${nr}`, gewertet, slotGewertet: [gewertet, gewertet], aktuell: !gewertet && nr === 2, slots, paarungen, pods: [] });
   const s2: SpTag["slots"] = [slot(0, "d1", 2), slot(1, "d2", 3)];
   const tage = [tag(1, true, [paarung("A", "B"), paarung("C", "D")], s2), tag(2, false, [paarung("A", "B"), paarung("C", "D")], s2)];
   const weg = (nr: number, punkte: number | null) => ({ nr, heim: true, gegnerId: null, nurGruppen: false, seiten: [], punkte, punkteNach: null, istRueckspiel: false, hinspielNr: null });

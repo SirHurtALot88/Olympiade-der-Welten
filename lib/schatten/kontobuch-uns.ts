@@ -10,6 +10,7 @@
  *     Gilt nur für Auszüge über alle Saisons (ohne `seasonId`), sonst fehlt der Anfangsstand.
  */
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { barBezahltBeiKauf } from "@/lib/finance/abloese-raten";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 
@@ -32,6 +33,10 @@ type ArtInfo = { klasse: UnsKlasse; loch: boolean; text: string };
 const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_verkauf" | "vertragsende_abloese" | "kaderaufbau">, ArtInfo> = {
   startkasse: { klasse: "start", loch: false, text: "Startkasse" },
   handgeld: { klasse: "senke", loch: false, text: "Handgeld" },
+  abloese_rate: { klasse: "umlauf", loch: false, text: "Ablöse-Raten unter unseren Teams (Käufer zahlt, Verkäufer erhält)" },
+  weiterverkauf_anteil: { klasse: "umlauf", loch: false, text: "Weiterverkaufsanteile unter unseren Teams (vom Gewinn)" },
+  einsatz_bonus: { klasse: "umlauf", loch: false, text: "Einsatz-Boni unter unseren Teams" },
+  einsatz_praemie: { klasse: "senke", loch: false, text: "Einsatzprämien an Spieler" },
   sponsor: { klasse: "quelle", loch: false, text: "Sponsor" },
   gehalt_und_sponsor_saisonende: { klasse: "netto", loch: false, text: "Gehalt und Sponsor netto (Saisonende)" },
   gehalt_spieltag: { klasse: "senke", loch: false, text: "Gehälter" },
@@ -131,7 +136,7 @@ function transferZeilen(gs: GameState, seasonId: string | null): { zeilen: Trans
     const altArt: KontoauszugArt = aufbau ? "kaderaufbau" : e.transferType === "buy" ? "transfer_kauf" : e.transferType === "sell" ? "transfer_verkauf" : "vertragsende_abloese";
     if (e.transferType === "buy") {
       // Ein Kauf im Kaderaufbau (Saison 1, aus dem Startbudget) bleibt eigene Art; sonst nach Gegenseite.
-      add(e, e.toTeamId, aufbau ? "kaderaufbau" : e.fromTeamId && eigene.has(e.fromTeamId) ? "kauf_intern" : "kauf_markt", -e.fee, altArt);
+      add(e, e.toTeamId, aufbau ? "kaderaufbau" : e.fromTeamId && eigene.has(e.fromTeamId) ? "kauf_intern" : "kauf_markt", -barBezahltBeiKauf(e), altArt);
     } else if (e.transferType === "sell") {
       const betrag = e.netCashImpact ?? e.fee;
       // Ein Auslandsangebot zählt immer als Grenze, auch im Fenster von Saison 1 (der Kontoauszug führt es dort unter `kaderaufbau`).

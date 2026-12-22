@@ -28,6 +28,7 @@ import { getTeamStrategyProfile, withNormalizedTeamStrategyProfiles } from "@/li
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import type { LocalTransfermarktRunContext } from "@/lib/market/transfermarkt-local-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 import { resolveTransfermarktSellProceeds } from "@/lib/market/transfermarkt-sell-proceeds";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -538,6 +539,12 @@ function buildExpectedSellValue(context: ResolvedPreviewContext, player: Player,
       buyoutCost: 0,
       expectedSellValue: economy.marketValue,
     };
+  }
+
+  // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe an den freien Markt bringt nichts und kostet die Abfindung; die KI plant mit dem, was die Buchung zahlt.
+  const aufloesung = marktAbgabeFuer(context.gameState, roster);
+  if (aufloesung) {
+    return { grossSalePrice: 0, buyoutCost: aufloesung.abfindung, expectedSellValue: -aufloesung.abfindung };
   }
 
   // MARKT_PREIS_GLEICH: die KI plant mit dem Preis, den die Buchung zahlt (Deckel am Kaufpreis desselben Spielers).

@@ -14,6 +14,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -30,6 +31,7 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
 import { buildPlayerStarScoutingSnapshot, type PlayerStarScoutingSnapshot } from "@/lib/scouting/player-star-scouting-bridge";
 import { buildPlayerScoutPotentialFromGameState } from "@/lib/progression/player-potential-service";
@@ -41,6 +43,7 @@ import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/ty
 import { calculateTransfermarktFit, getTransfermarktBracket, hasMercenaryTrait } from "@/lib/market/transfermarkt-fit";
 import {
   buildContractNegotiationPreview,
+  buildPlayerContractPreference,
   recommendContractOfferForPlayer,
   resolveContractLengthSalaryFactor,
   resolveContractShapeSalarySurcharge,
@@ -56,6 +59,7 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
+import { istMarktAbgabe, marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
@@ -1147,10 +1151,26 @@ function buildLocalMarketContext(
   return context;
 }
 
-function buildLocalTransfermarktBuyPreviewFromContext(
-  params: TransfermarktBuyParams,
-  context: LocalTransfermarktBuyContext,
-): TransfermarktBuyPreview {
+type KaufVerhandlungsFelder = Pick<
+  LocalTransfermarktBuyContext,
+  | "marketContext"
+  | "gameState"
+  | "team"
+  | "player"
+  | "teamIdentity"
+  | "teamStrategyProfile"
+  | "rosterPlayers"
+  | "contractLength"
+  | "contractShape"
+  | "priorRejectedNegotiation"
+  | "affrontRetreat"
+  | "priorDefianceSurchargePct"
+  | "lastCounterSalary"
+  | "lastNegotiatedSalary"
+>;
+
+/** Die Verhandlung eines Kaufs (Forderung, Angebot, Jahresplan): EINE Rechnung fuer Verhandlungstisch, Kauf und Markt-Liste. */
+function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlungsFelder) {
   const {
     marketContext,
     gameState,
@@ -1159,30 +1179,23 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     teamIdentity,
     teamStrategyProfile,
     rosterPlayers,
-    purchasePrice,
-    marketValueReference,
-    salary,
-    cashBefore,
-    salaryBefore,
-    marketValueBefore,
-    rosterBefore,
     contractLength,
     contractShape,
-    promisedRole,
-    blockingReasons,
-    warnings,
     priorRejectedNegotiation,
     affrontRetreat,
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
-  } = context;
+  } = felder;
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
   const laufzeitFensterKauf =
     params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
-  const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
+  // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,6 (Reserve statt Star = +50 %).
+  const rollenFaktorKauf =
+    params.draftFestkonditionen === true || typeof params.rollenFaktor !== "number" || !Number.isFinite(params.rollenFaktor) ? 1 : Math.min(1.6, Math.max(0.85, params.rollenFaktor));
+  const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const negotiationCacheKey = [
@@ -1241,6 +1254,33 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     localNegotiationPreviewCacheApproxBytes += approxBytes;
     evictLocalNegotiationPreviewCacheToLimit();
   }
+  return negotiationPreview;
+}
+
+function buildLocalTransfermarktBuyPreviewFromContext(
+  params: TransfermarktBuyParams,
+  context: LocalTransfermarktBuyContext,
+): TransfermarktBuyPreview {
+  const {
+    gameState,
+    team,
+    player,
+    teamIdentity,
+    purchasePrice,
+    marketValueReference,
+    salary,
+    cashBefore,
+    salaryBefore,
+    marketValueBefore,
+    rosterBefore,
+    contractLength,
+    contractShape,
+    promisedRole,
+    blockingReasons,
+    warnings,
+    priorRejectedNegotiation,
+  } = context;
+  const negotiationPreview = kaufVerhandlung(params, context);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
   const festkonditionen = params.draftFestkonditionen === true && salary != null;
   const festSchedule = festkonditionen
@@ -1275,9 +1315,26 @@ function buildLocalTransfermarktBuyPreviewFromContext(
    */
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
-  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength }) : null;
+  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
+  // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.
+  const gebuchtesGehalt = gehaltAusJahresplan(festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule, contractSalary ?? salary) ?? 0;
+  const pruefeVorstand = (fee: number) =>
+    pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+      fee,
+      salary: gebuchtesGehalt,
+      rosterBefore,
+      playerMin: teamIdentity?.playerMin ?? null,
+      laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
+    });
+  if (team && purchasePrice != null && salary != null) {
+    // ABLOESE-RATEN (21.12.): nur der Teil der Ablöse, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison).
+    const vorstand = pruefeVorstand(params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice);
+    if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
+  }
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
     const frei = resolveControlAwareBuyAffordabilityCash({
       gameState,
@@ -1289,12 +1346,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       transferSource: params.transferSource,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      fee: purchasePrice + handgeldBetrag,
-      salary: contractSalary ?? salary ?? 0,
-      rosterBefore,
-      playerMin: teamIdentity?.playerMin ?? null,
-    });
+    const vorstand = pruefeVorstand(purchasePrice + handgeldBetrag);
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
   }
   // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
@@ -1465,6 +1517,61 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   return resolveTransferBuyAffordabilityCash(input);
 }
 
+/** Was aus frueheren Runden an diesem Tisch in die naechste Forderung eingeht (Entwurf je Saison, Team und Spieler). */
+function verhandlungsGedaechtnis(
+  gameState: GameState,
+  params: Pick<TransfermarktBuyParams, "teamId" | "playerId" | "offeredSalary">,
+  contractLength: number,
+  contractShape: ContractShape,
+) {
+  const priorRejectedNegotiation = (gameState.seasonState.contractNegotiationDrafts ?? []).some(
+    (draft) =>
+      draft.teamId === params.teamId &&
+      draft.playerId === params.playerId &&
+      draft.status === "rejected_bad_experience",
+  );
+
+  // Affront-Regel (verhandlung-rework.md Abschnitt 4.3): der gespeicherte Draft dieser
+  // Season/Team/Spieler-Kombi steht auf "countered" (der Spieler hat mit einem Gegenangebot
+  // vorgelegt) UND das jetzt eingehende Angebot ist niedriger als das, das ihm damals gezeigt
+  // wurde — ein Rueckzieher, nachdem er schon entgegengekommen ist. `draft.offeredSalary` ist
+  // das Angebot, das zu diesem Gegenangebot fuehrte (nicht das Gegenangebot selbst — das steht
+  // per Abschnitt 7 bewusst nirgends persistiert, weil es aus (O, D, W, Traits) jederzeit neu
+  // herleitbar ist). Nur Ruecknahmen zaehlen: seitwaerts/aufwaerts bleibt frei (4.3).
+  const activeNegotiationDraft = (gameState.seasonState.contractNegotiationDrafts ?? []).find(
+    (draft) => draft.teamId === params.teamId && draft.playerId === params.playerId,
+  );
+  const affrontRetreat =
+    activeNegotiationDraft?.status === "countered" &&
+    typeof activeNegotiationDraft.offeredSalary === "number" &&
+    typeof params.offeredSalary === "number" &&
+    params.offeredSalary < activeNegotiationDraft.offeredSalary - 0.005;
+
+  // Trotz-Aufschlag (verhandlung-rework.md Abschnitt 9.1): klebt fuer die Dauer dieses Drafts,
+  // also Season/Team/Spieler. Neue Season = neuer Draft = Aufschlag weg — Trotz ist
+  // Verhandlungsgedaechtnis, kein Lebensgroll; dafuer gibt es rejected_bad_experience.
+  const priorDefianceSurchargePct = activeNegotiationDraft?.defianceSurchargePct ?? 0;
+
+  // Erwiderung (Abschnitt 9.3): sein letztes Geld-Wort zaehlt nur, solange die Verhandlung
+  // offen steht UND die Konditionen dieselben sind. Sein Wort galt fuer die damalige
+  // Laufzeit/Form — aendert der Nutzer sie, ist es eine neue Sachlage und die naechste Runde
+  // beginnt gedaechtnislos. Diese Entscheidung gehoert hierher und nicht in die Vorschau: nur
+  // hier liegt der Draft mit den damaligen Konditionen.
+  const negotiationConditionsUnchanged =
+    activeNegotiationDraft?.contractLength === contractLength &&
+    (activeNegotiationDraft?.contractShape ?? "balanced") === contractShape;
+  const lastCounterSalary =
+    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
+      ? activeNegotiationDraft.lastCounterSalary ?? null
+      : null;
+  const lastNegotiatedSalary =
+    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
+      ? activeNegotiationDraft.offeredSalary ?? null
+      : null;
+
+  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary };
+}
+
 function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): LocalTransfermarktBuyContext {
   const runContext = getLocalRunContext(params);
   const save = runContext?.save ?? resolveLocalSave(params.saveId).save;
@@ -1578,7 +1685,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterBefore, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
@@ -1599,18 +1706,9 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
-    }) < purchasePrice
+    }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
-  }
-  if (team && purchasePrice != null && salary != null) {
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
-      fee: purchasePrice,
-      salary,
-      rosterBefore: rosterBefore,
-      playerMin: teamContext?.playerMin ?? null,
-    });
-    if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
   if (recentlySoldBySameTeam && !params.allowRecentlySoldRebuyOverride) {
     blockingReasons.push(RECENTLY_SOLD_SAME_PRESEASON_BLOCKER);
@@ -1635,50 +1733,12 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push(seasonOneMarketBlocker);
   }
 
-  const priorRejectedNegotiation = (gameState.seasonState.contractNegotiationDrafts ?? []).some(
-    (draft) =>
-      draft.teamId === params.teamId &&
-      draft.playerId === params.playerId &&
-      draft.status === "rejected_bad_experience",
+  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
+    gameState,
+    params,
+    contractLength,
+    contractShape,
   );
-
-  // Affront-Regel (verhandlung-rework.md Abschnitt 4.3): der gespeicherte Draft dieser
-  // Season/Team/Spieler-Kombi steht auf "countered" (der Spieler hat mit einem Gegenangebot
-  // vorgelegt) UND das jetzt eingehende Angebot ist niedriger als das, das ihm damals gezeigt
-  // wurde — ein Rueckzieher, nachdem er schon entgegengekommen ist. `draft.offeredSalary` ist
-  // das Angebot, das zu diesem Gegenangebot fuehrte (nicht das Gegenangebot selbst — das steht
-  // per Abschnitt 7 bewusst nirgends persistiert, weil es aus (O, D, W, Traits) jederzeit neu
-  // herleitbar ist). Nur Ruecknahmen zaehlen: seitwaerts/aufwaerts bleibt frei (4.3).
-  const activeNegotiationDraft = (gameState.seasonState.contractNegotiationDrafts ?? []).find(
-    (draft) => draft.teamId === params.teamId && draft.playerId === params.playerId,
-  );
-  const affrontRetreat =
-    activeNegotiationDraft?.status === "countered" &&
-    typeof activeNegotiationDraft.offeredSalary === "number" &&
-    typeof params.offeredSalary === "number" &&
-    params.offeredSalary < activeNegotiationDraft.offeredSalary - 0.005;
-
-  // Trotz-Aufschlag (verhandlung-rework.md Abschnitt 9.1): klebt fuer die Dauer dieses Drafts,
-  // also Season/Team/Spieler. Neue Season = neuer Draft = Aufschlag weg — Trotz ist
-  // Verhandlungsgedaechtnis, kein Lebensgroll; dafuer gibt es rejected_bad_experience.
-  const priorDefianceSurchargePct = activeNegotiationDraft?.defianceSurchargePct ?? 0;
-
-  // Erwiderung (Abschnitt 9.3): sein letztes Geld-Wort zaehlt nur, solange die Verhandlung
-  // offen steht UND die Konditionen dieselben sind. Sein Wort galt fuer die damalige
-  // Laufzeit/Form — aendert der Nutzer sie, ist es eine neue Sachlage und die naechste Runde
-  // beginnt gedaechtnislos. Diese Entscheidung gehoert hierher und nicht in die Vorschau: nur
-  // hier liegt der Draft mit den damaligen Konditionen.
-  const negotiationConditionsUnchanged =
-    activeNegotiationDraft?.contractLength === contractLength &&
-    (activeNegotiationDraft?.contractShape ?? "balanced") === contractShape;
-  const lastCounterSalary =
-    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
-      ? activeNegotiationDraft.lastCounterSalary ?? null
-      : null;
-  const lastNegotiatedSalary =
-    activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
-      ? activeNegotiationDraft.offeredSalary ?? null
-      : null;
 
   return {
     marketContext,
@@ -2274,6 +2334,8 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       return {
         ...baseItem,
         scoutingLevel: playerScoutingLevel,
+        // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen den Marktwert als Spanne nach der Wissensstufe dieses Teams; `marketValue` bleibt die wahre Zahl (Kauf, Buchung), die Liste liest die Spanne.
+        marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
         topDisciplineScores,
         disciplineEstimates,
         // MARKETABILITY (22.11.): fuer das gewaehlte Team, nur als Stufe nach dem Scouting-Stand dieses Spielers; ohne gueltige Regel keine Spalte.
@@ -2427,6 +2489,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
 
     return {
       ...baseItem,
+      marktwertSpanne: player ? marktwertAnzeigeFuerTeam(gameState, selectedTeam.teamId, player) : null,
       // MARKETABILITY (22.11.): auch im vollen Pfad, gleiche Stufe nach Scouting wie in der Kompaktliste.
       marketability: player && marketingAktiv(gameState) ? baueMarktMarketability(gameState, selectedTeam.teamId, player, playerScoutingLevel) : null,
       traitsPositive: traitView.visiblePositiveTraits,
@@ -2951,7 +3014,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
@@ -2977,14 +3040,27 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     blockingReasons.push("insufficient_cash");
   }
   // HANDGELD (H1): auch der KI-Schnellkauf zahlt es (Mensch und KI gleich); Draft-Festkonditionen sind ausgenommen.
-  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength }) : null;
+  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetragFast = handgeldFast?.betrag ?? 0;
+  const yearlySalarySchedule =
+    salary != null
+      ? buildFastLocalYearlySalarySchedule({
+          salary,
+          contractLength,
+          contractShape,
+          seasonId: planBeschriftungsBasis(gameState).seasonIdBase,
+        })
+      : [];
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetragFast,
-      salary,
+      // Geprueft wird genau das Gehalt, das gebucht wird (erste Saison), wie im verhandelten Kauf.
+      salary: gehaltAusJahresplan(yearlySalarySchedule, salary),
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
+      laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -3010,15 +3086,6 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
 
   const canBuy = blockingReasons.length === 0;
   const offeredSalary = salary;
-  const yearlySalarySchedule =
-    salary != null
-      ? buildFastLocalYearlySalarySchedule({
-          salary,
-          contractLength,
-          contractShape,
-          seasonId: planBeschriftungsBasis(gameState).seasonIdBase,
-        })
-      : [];
   const preview: TransfermarktBuyPreview = {
     canBuy,
     blockingReasons,
@@ -3138,6 +3205,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         matchdayId: gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: gameState.season.id,
           seasonName: gameState.season.name,
@@ -3221,13 +3289,15 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   // HANDGELD (H1): sofort aus der Kasse, zusaetzlich zur Ablöse; steht im Kadereintrag (Apron-Basis) und in der Transferhistorie (GuV).
   const handgeldBuchungSlow = handgeldBuchung(preview.handgeld ?? null);
   const handgeldBetragSlow = handgeldBuchungSlow?.betrag ?? 0;
+  // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten fliesst nur die Anzahlung aus der Kasse; `fee` bleibt der volle Preis, die Anzahlung steht als `abloeseSofort` im Verlauf.
+  const abloeseBarSlow = params.abloeseRaten ? Math.min(preview.purchasePrice!, Math.max(0, params.abloeseRaten.sofort)) : preview.purchasePrice!;
   const nextStateBase: GameState = {
     ...save.gameState,
     teams: save.gameState.teams.map((team) =>
       team.teamId === params.teamId
         ? {
             ...team,
-            cash: team.cash - preview.purchasePrice! - handgeldBetragSlow,
+            cash: team.cash - abloeseBarSlow - handgeldBetragSlow,
           }
         : team,
     ),
@@ -3263,6 +3333,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_buy",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
@@ -3273,6 +3344,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
         ...(handgeldBetragSlow > 0 ? { handgeld: handgeldBetragSlow } : {}),
+        ...(params.abloeseRaten ? { abloeseSofort: abloeseBarSlow } : {}),
         marketValue: marketValueReference,
         remainingContractLength: preview.contractLength,
         happenedAt: new Date().toISOString(),
@@ -3308,7 +3380,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   const nextState = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
-        applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice! + handgeldBetragSlow),
+        applyTransferBudgetSpend(nextStateBase, params.teamId, abloeseBarSlow + handgeldBetragSlow),
         { teamId: params.teamId, playerId: params.playerId },
       ),
     ),
@@ -3441,8 +3513,8 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
    * gefilterte Ergebnis: „hoechster Spieltag einer Saison" ist sonst nur so gut wie der
    * Ausschnitt, und genau davor warnt das Modul selbst.
    *
-   * `contract_exit` bleibt, wo es ist (nur `phase === "manual_transfer_window"` wandert) —
-   * ein auslaufender Vertrag ist kein Transfer.
+   * `contract_exit` am Saisonende wandert seit 22.12. mit (`transfer-window-zuordnung`): er gehört
+   * ins selbe Fenster wie die Saisonende-Verkäufe.
    */
   const letzteSpieltageJeSaison = ermittleLetzteSpieltageJeSaison(gameState.transferHistory);
   // Liga-Split (docs/design/liga-split-plan.md, Abschnitt 5, "Wichtiger Fund"): `schedule.length`
@@ -3631,7 +3703,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   });
   const saleFactorBreakdown = priced.breakdown;
   // SPIELERVERMITTLER (19.12.): der zugesagte Preis gilt statt des normalen Verkaufspreises (nur der Ausfuehrungsweg der Vormerkung setzt ihn).
-  const salePrice =
+  const salePriceMarkt =
     params.vermittlerPreis != null && Number.isFinite(params.vermittlerPreis) && params.vermittlerPreis >= 0
       ? params.vermittlerPreis
       : saleFactorBreakdown.salePrice ?? saleEconomy.marketValue;
@@ -3639,8 +3711,18 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     activePlayer?.purchasePrice,
     saleEconomy.purchasePrice,
   );
-  const sellProceeds =
-    activePlayer && salePrice != null
+  // ABGABE_AUFLOESUNG (21.12., Stempel `abgabeAufloesung`): eine Abgabe ohne Kaeufer bringt nichts, der Vertrag wird aufgeloest und die Haelfte des Restgehalts kostet Abfindung.
+  // Vorschau und Buchung lesen diese eine Stelle (gezeigt = gebucht). Ein Verkauf mit zugesagtem Preis (Klub als Kaeufer) laeuft unveraendert.
+  const aufloesung = activePlayer && istMarktAbgabe(params) ? marktAbgabeFuer(gameState, activePlayer) : null;
+  const salePrice = aufloesung ? 0 : salePriceMarkt;
+  const sellProceeds = aufloesung
+    ? {
+        grossSalePrice: 0,
+        buyoutCost: aufloesung.abfindung,
+        netProceeds: roundValue(-aufloesung.abfindung, 2),
+        netProfitVsPurchase: normalizedPurchasePrice != null ? roundValue(-aufloesung.abfindung - normalizedPurchasePrice, 2) : null,
+      }
+    : activePlayer && salePrice != null
       ? resolveTransfermarktSellProceeds({
           rosterEntry: activePlayer,
           grossSalePrice: salePrice,
@@ -3651,7 +3733,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   const buyoutCost = sellProceeds?.buyoutCost ?? null;
   const netProceeds = sellProceeds?.netProceeds ?? salePrice;
   const marketValueReference = saleFactorBreakdown.baseMarketValue ?? saleEconomy.marketValue ?? null;
-  const saleFactor = saleFactorBreakdown.saleFactor;
+  const saleFactor = aufloesung ? 0 : saleFactorBreakdown.saleFactor;
   const profit =
     netProceeds != null && normalizedPurchasePrice != null
       ? roundValue(Math.abs(netProceeds - normalizedPurchasePrice) < 0.005 ? 0 : netProceeds - normalizedPurchasePrice, 2)
@@ -3675,6 +3757,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     );
   }
 
+  // ABGABE_AUFLOESUNG: die Abfindung zahlt der Verkaeufer aus der Kasse; reicht sie nicht, bleibt der Spieler (kein Verkauf ins Minus).
+  if (aufloesung && aufloesung.abfindung > 0 && cashBefore != null && cashBefore < aufloesung.abfindung) {
+    blockingReasons.push("aufloesung_kasse_reicht_nicht");
+  }
+
   const canSell = blockingReasons.length === 0;
   const coaching =
     player && team
@@ -3691,7 +3778,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
         })
       : null;
 
-  if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
+  if (aufloesung) {
+    warnings.push(`Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`);
+  } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }
   if (coaching?.gmSoftBlockStarSell && coaching.keepIntentScore != null && coaching.keepIntentScore >= 55) {
@@ -3773,6 +3862,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     profit,
     salaryReduction,
     projectedReadinessAfterSell: readinessPreview.projectedReadinessAfterSell,
+    aufloesung,
     coaching,
     pricingPolicyMultiplier: priced.policy.combinedMultiplier,
     // Richtpreis der Ablöse (P1a): nur Anzeige, nur beim eigenen Team und nur bei eingeschaltetem Neubau.
@@ -3814,8 +3904,10 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
       };
     }
   }
-  const netProceeds = preview.netProceeds ?? preview.salePrice ?? 0;
   const salePrice = preview.salePrice ?? 0;
+  // ABLOESE-RATEN (21.12.): bei einem Verkauf mit Raten kommt nur die Anzahlung sofort in die Kasse; die Raten bucht der Ratenplan zur Saisonmitte.
+  const sellRatenAbzug = params.abloeseSofort != null ? Math.max(0, salePrice - Math.max(0, params.abloeseSofort)) : 0;
+  const netProceeds = (preview.netProceeds ?? preview.salePrice ?? 0) - sellRatenAbzug;
   let nextState: GameState = {
     ...save.gameState,
     teams: save.gameState.teams.map((team) =>
@@ -3835,6 +3927,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         matchdayId: save.gameState.matchdayState.matchdayId ?? null,
         phase: LOCAL_TRANSFER_WINDOW_PHASE,
         source: params.transferSource ?? "manual_transfermarkt_sell",
+        ...(params.transferGrund ? { grund: params.transferGrund } : {}),
         seasonLabel: getCanonicalSeasonLabel({
           seasonId: save.gameState.season.id,
           seasonName: save.gameState.season.name,
@@ -3845,6 +3938,8 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         fee: salePrice,
         buyoutCost: preview.buyoutCost ?? null,
         netCashImpact: netProceeds,
+        ...(preview.aufloesung ? { aufloesung: true } : {}),
+        ...(params.abloeseSofort != null ? { abloeseSofort: Math.min(salePrice, Math.max(0, params.abloeseSofort)) } : {}),
         salary: preview.salaryReduction ?? 0,
         marketValue: preview.marketValueReference ?? salePrice,
         remainingContractLength: preview.activePlayer.contractLength,
@@ -3889,4 +3984,68 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
     teamSeasonStateUpdated: true,
     transferId: transferHistoryId,
   };
+}
+
+export type WunschGehalt = {
+  /** Was im ersten Jahr wirklich gebucht wird (Jahresplan, Werbeklausel Standard). */
+  erstesJahr: number;
+  /** Seine Forderung je Saison (bei vorne oder hinten schwerer Form der Schnitt ueber die Laufzeit). */
+  jeSaison: number;
+  plan: number[];
+  laufzeit: number;
+  form: ContractShape;
+  /** Handgeld zu genau diesem Vertrag (`null`: keins). */
+  handgeld: { betrag: number; hover: string } | null;
+};
+
+/**
+ * MARKT-GEHALT = FORDERUNG ZUM WUNSCHVERTRAG (22.12.). Der Feed traegt nur das Grundgehalt ohne Kurve, Aufschlaege und Vertragsform. Diese
+ * Funktion rechnet je Spieler genau das, was der Verhandlungstisch bei unberuehrtem Regler zeigt und bucht: seine Wunschlaufzeit und -form
+ * (dieselbe Wahl wie `VerhandlungsTisch`), ohne eigenes Angebot, ueber dieselbe Rechnung wie der Kaufweg (`kaufVerhandlung`).
+ */
+export function wunschGehaelterFuer(input: { saveId: string; teamId: string; playerIds: string[]; localRunContext?: unknown }): Record<string, WunschGehalt> {
+  const save = getLocalRunContext(input)?.save ?? resolveLocalSave(input.saveId).save;
+  const marketContext = buildLocalMarketContext(save);
+  const { gameState } = marketContext;
+  const teamContext = marketContext.teamContextsById.get(input.teamId) ?? null;
+  if (!teamContext) return {};
+  const { team, teamIdentity, teamStrategyProfile, rosterPlayers } = teamContext;
+  const gehaelter: Record<string, WunschGehalt> = {};
+  for (const playerId of input.playerIds) {
+    const player = marketContext.playersById.get(playerId);
+    const wunsch = player ? buildPlayerContractPreference(player, teamStrategyProfile) : null;
+    if (!player || !wunsch) continue;
+    const fenster = laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: input.teamId });
+    const contractLength = Math.max(1, Math.round(fenster?.wunsch ?? wunsch.idealLength));
+    const contractShape = wunsch.shapePreference;
+    const params: TransfermarktBuyParams = { saveId: input.saveId, seasonId: gameState.season.id, teamId: input.teamId, playerId, contractLength, contractShape };
+    const verhandlung = kaufVerhandlung(params, {
+      marketContext,
+      gameState,
+      team,
+      player,
+      teamIdentity,
+      teamStrategyProfile,
+      rosterPlayers,
+      contractLength,
+      contractShape,
+      ...verhandlungsGedaechtnis(gameState, params, contractLength, contractShape),
+    });
+    const jeSaison = verhandlung.offeredSalary;
+    if (jeSaison == null || !verhandlung.yearlySalarySchedule.length) continue;
+    const klausel = werbeklauselAktiv(gameState) ? klauselFuerVertrag(gameState, input.teamId, player, null) : null;
+    const faktor = klausel != null ? gehaltMitKlausel(jeSaison, klausel, alleTraitsVon(player)) / jeSaison : 1;
+    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * 100) / 100);
+    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * 100) / 100;
+    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength });
+    gehaelter[playerId] = {
+      erstesJahr: plan[0]!,
+      jeSaison: jeSaisonMitKlausel,
+      plan,
+      laufzeit: contractLength,
+      form: contractShape,
+      handgeld: h && h.betrag > 0 ? { betrag: h.betrag, hover: handgeldHoverText(h) } : null,
+    };
+  }
+  return gehaelter;
 }

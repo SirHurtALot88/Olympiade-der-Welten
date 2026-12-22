@@ -16,6 +16,7 @@ import { alleZielKennungen } from "@/lib/tutorial/touren";
 import {
   findeSeitenTour,
   istKapitelDurch,
+  istKapitelVerlassen,
   istSchrittEntfallen,
   istSeitenTourDurchKapitelAbgedeckt,
   ansichtKanonisch,
@@ -146,6 +147,13 @@ export default function TutorialHost(props: TutorialHostProps) {
     [besitzer, gezeigtFuer],
   );
 
+  // Neu gestartete Tour: die Sitzungsablage haengt am Besitzer, nicht am Spiel; ohne Leeren wuerde ein neues Spiel im selben Tab Schritte auslassen.
+  const vergissGezeigt = () => {
+    gezeigtRef.current = {};
+    if (besitzer && typeof window !== "undefined") window.sessionStorage.removeItem(sitzungsSchluessel(besitzer));
+    setVersion((v) => v + 1);
+  };
+
   const schreibe = useCallback(
     (aktion: TutorialAktion) => {
       if (readOnly || !teamId) return;
@@ -168,15 +176,18 @@ export default function TutorialHost(props: TutorialHostProps) {
   // Ausnahme fuer Schritte: ein Dialog, der selbst Ziel eines Schritts ist (z. B. die Draft-Startwahl), blockiert den Schritt nicht.
   const alleModale = typeof document !== "undefined" ? Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [data-testid="season-briefing-backdrop"]')) : [];
   const zielKennungen = new Set(alleZielKennungen());
-  const fremdesFensterOffen = alleModale.length > 0;
   const modalOffen = alleModale.some((e) => !zielKennungen.has(e.getAttribute("data-testid") ?? ""));
-  const startFensterFaellig = bereit && !readOnly && !fremdesFensterOffen && stand.ersteSaison === "offen" && istFrischerAnfang(gameState);
+  // Ein Dialog, der Ziel eines Schritts ist (Draft-Startwahl), sperrt auch das Start-Fenster nicht: sonst waere sein Schritt vorbei, bevor die Tour laeuft.
+  const startFensterFaellig = bereit && !readOnly && !modalOffen && stand.ersteSaison === "offen" && istFrischerAnfang(gameState);
   useEffect(() => {
     if (!startFensterFaellig || startFensterGesehenRef.current || fenster != null) return undefined;
     // Saison-Info und Kader-Wahl haengen sich erst nach dem ersten Zeichnen ein: erst zeigen, wenn zweimal hintereinander kein fremdes Fenster offen ist.
     let frei = 0;
+    const ziele = new Set(alleZielKennungen());
     const id = window.setInterval(() => {
-      const offen = document.querySelector('[role="dialog"][aria-modal="true"], [data-testid="season-briefing-backdrop"]');
+      const offen = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [data-testid="season-briefing-backdrop"]')).some(
+        (e) => !ziele.has(e.getAttribute("data-testid") ?? ""),
+      );
       frei = offen ? 0 : frei + 1;
       if (frei >= 3) {
         window.clearInterval(id);
@@ -187,7 +198,14 @@ export default function TutorialHost(props: TutorialHostProps) {
     return () => window.clearInterval(id);
   }, [startFensterFaellig, fenster]);
 
-  const umfeld: TutorialUmfeld | null = bereit && typeof document !== "undefined" ? { activeView, zielDa, gameState, teamId } : null;
+  // Steht ein Ziel-Dialog offen (Draft-Startwahl), zaehlen nur Ziele in ihm: sonst zeigte die Tour auf etwas hinter seinem Schleier.
+  const zielDaHier = (auswahl: string) => {
+    if (!zielDa(auswahl)) return false;
+    if (alleModale.length === 0) return true;
+    const el = document.querySelector(auswahl);
+    return alleModale.some((modal) => modal.contains(el));
+  };
+  const umfeld: TutorialUmfeld | null = bereit && typeof document !== "undefined" ? { activeView, zielDa: zielDaHier, gameState, teamId } : null;
   const ersteLaeuft = manuell?.art === "erste" || (stand.ersteSaison === "laeuft" && manuell == null);
   const darfAuto = bereit && !readOnly && !pausiert && fenster == null && !menueOffen && !modalOffen;
   const darfZeigen = bereit && fenster == null && !menueOffen && !modalOffen && (manuell != null || darfAuto);
@@ -239,7 +257,7 @@ export default function TutorialHost(props: TutorialHostProps) {
         const durch = istKapitelDurch(kapitel, gezeigt, umfeld);
         const begonnen = kapitel.schritte.some((s) => gezeigt.has(s.id));
         const start = startAnsichtRef.current[`kapitel:${kapitel.id}`];
-        const verlassen = begonnen && start != null && start !== activeView && naechsterGeeigneterSchritt(kapitel.schritte, gezeigt, umfeld) == null;
+        const verlassen = start != null && istKapitelVerlassen(kapitel, gezeigt, start, umfeld);
         if ((durch && begonnen) || verlassen || (durch && !begonnen && kapitel.schritte.every((s) => istSchrittEntfallen(s, umfeld)))) {
           if (!gesendetRef.current.has(kapitel.id)) {
             gesendetRef.current.add(kapitel.id);
@@ -384,6 +402,7 @@ export default function TutorialHost(props: TutorialHostProps) {
           istKapitel={wahl.typ === "erste"}
           schrittIds={wahl.schrittIds}
           gezeigtImKapitel={gezeigtFuer(wahl.schluessel)}
+          letzter={umfeld != null && naechsterGeeigneterSchritt(schritteVon(wahl), new Set([...gezeigtFuer(wahl.schluessel), wahl.schritt.id]), umfeld) == null}
           hatZurueck={wahl.schrittIds.some((id) => id !== wahl.schritt.id && gezeigtFuer(wahl.schluessel).has(id))}
           onWeiter={weiter}
           onZurueck={zurueck}
@@ -452,7 +471,7 @@ export default function TutorialHost(props: TutorialHostProps) {
           )
         : null}
 
-      {fenster === "start" && !fremdesFensterOffen && typeof document !== "undefined"
+      {fenster === "start" && !modalOffen && typeof document !== "undefined"
         ? createPortal(
             <div className="tut-wurzel">
               <div className="tut-vorhang" data-testid="tutorial-start-vorhang">
@@ -476,7 +495,7 @@ export default function TutorialHost(props: TutorialHostProps) {
                       {kapitelListe.map((k, i) => (<span key={k.id}><b>{i + 1}</b>{k.titel}</span>))}
                     </div>
                     <div className="tut-wahl">
-                      <button type="button" className="ja" data-testid="tutorial-start-los" onClick={() => { setFenster(null); setPausiert(false); schreibe({ aktion: "start" }); setManuell({ art: "erste" }); }}>
+                      <button type="button" className="ja" data-testid="tutorial-start-los" onClick={() => { setFenster(null); setPausiert(false); vergissGezeigt(); schreibe({ aktion: "start" }); setManuell({ art: "erste" }); }}>
                         <b>Tutorial starten</b><small>Die Tour begleitet dich durch die Saison</small>
                       </button>
                       <button type="button" data-testid="tutorial-start-spaeter" onClick={() => { setFenster(null); if (stand.ersteSaison === "offen") schreibe({ aktion: "spaeter" }); }}>

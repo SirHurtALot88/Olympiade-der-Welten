@@ -18,19 +18,36 @@ import {
   gehaltskurvePerzentil,
   gehaltskurveTabelleFuer,
   lohnKlasseVonPerzentil,
+  lohnGebietAbstand,
+  lohnGebietHoeheVon,
+  lohnGebietNachziehen,
+  lohnGebietWirktFuer,
+  LOHN_GEBIET_IDS,
   lohnHoeheNachziehen,
   lohnHoeheSignal,
   lohnHoeheVon,
   lohnKlassenNachziehen,
   lohnNiveauVon,
   LOHN_KLASSEN,
+  type LohnGebietId,
   type LohnNiveau,
 } from "@/lib/contracts/gehaltskurve";
+import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { einnahmenVon } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 
-type Druck = { druck: [number, number, number, number]; zahl: [number, number, number, number]; /** Kadergroesse je Arbeitgeber (alle Klubs der Welt), Grundlage der Hoehe. */ kader: number[] };
+/** Kader je Liga und Zahl der Klubs mit negativer Kasse in einem Gebiet (Grundlage des Reglers je Gebiet, Stempel `lohnGebiet`). */
+export type GebietMessung = { liga1: number[]; liga2: number[]; imMinus: number; klubs: number };
+
+type Druck = {
+  druck: [number, number, number, number];
+  zahl: [number, number, number, number];
+  /** Kadergroesse je Arbeitgeber (alle Klubs der Welt), Grundlage der Hoehe. */
+  kader: number[];
+  /** Je Gebiet (Olympiade, vier Kontinente): Kader nach Liga und Klubs im Minus. */
+  gebiete: Record<LohnGebietId, GebietMessung>;
+};
 
 /** Der Druck eines Arbeitgebers: +1 Kader unter Ziel oder Gehaltssumme ueber dem Budget, −1 Kader voll und Budget nicht ausgeschoepft, sonst 0. */
 export function arbeitgeberDruck(kader: number, gehaltssumme: number, budget: number): -1 | 0 | 1 {
@@ -56,6 +73,7 @@ export function messeLohnDruck(gameState: GameState): Druck {
   const druck: Druck["druck"] = [0, 0, 0, 0];
   const zahl: Druck["zahl"] = [0, 0, 0, 0];
   const kader: number[] = [];
+  const gebiete = Object.fromEntries(LOHN_GEBIET_IDS.map((g) => [g, { liga1: [], liga2: [], imMinus: 0, klubs: 0 } as GebietMessung])) as Record<LohnGebietId, GebietMessung>;
   const marktwerte = gehaltskurveTabelleFuer(gameState.players ?? []).marktwerte;
   const mwVon = new Map((gameState.players ?? []).map((p) => [p.id, p.marketValue] as const));
   const klasse = (id: string): number | null => {
@@ -71,7 +89,7 @@ export function messeLohnDruck(gameState: GameState): Druck {
     }
   };
 
-  type Klub = { ids: string[]; gehalt: number; budget: number };
+  type Klub = { ids: string[]; gehalt: number; budget: number; gebiet: LohnGebietId; liga: 1 | 2; kasse: number };
   // Die Klubs im Spielstand (Mensch und KI gleich).
   const jeTeam = new Map<string, { ids: string[]; gehalt: number }>();
   for (const r of gameState.rosters ?? []) {
@@ -82,7 +100,7 @@ export function messeLohnDruck(gameState: GameState): Druck {
   }
   const eigene: Klub[] = (gameState.teams ?? []).map((team) => {
     const e = jeTeam.get(team.teamId) ?? { ids: [], gehalt: 0 };
-    return { ...e, budget: gehaltsBudgetVon(gameState, team.teamId) };
+    return { ...e, budget: gehaltsBudgetVon(gameState, team.teamId), gebiet: "OLY" as const, liga: sponsorLigaVon(gameState, team.teamId), kasse: team.cash ?? 0 };
   });
 
   // Die Klubs der Auslandswelt, nach derselben Regel (Budget aus ihren Einnahmen, neutraler Ehrgeiz).
@@ -91,7 +109,7 @@ export function messeLohnDruck(gameState: GameState): Druck {
   for (const t of gameState.schattenWelt?.teams ?? []) {
     const stamm = stammVon.get(t.id);
     if (!stamm) continue;
-    fremde.push({ ids: t.spieler.map((v) => v.p), gehalt: t.spieler.reduce((a, v) => a + v.g, 0), budget: (LOHN_KLASSEN.budgetBasis + 0.5 * LOHN_KLASSEN.budgetWille) * einnahmenVon(stamm, 1) });
+    fremde.push({ ids: t.spieler.map((v) => v.p), gehalt: t.spieler.reduce((a, v) => a + v.g, 0), budget: (LOHN_KLASSEN.budgetBasis + 0.5 * LOHN_KLASSEN.budgetWille) * einnahmenVon(stamm, 1), gebiet: t.k, liga: t.liga, kasse: t.kasse });
   }
 
   // Die Last (Gehaltssumme zu Budget) wird je Gruppe am Median gemessen: so haengt das Signal nicht an der Skala der Einnahmenschaetzung (Sponsor-Logs, Geldkraft), sondern daran, wer
@@ -102,9 +120,13 @@ export function messeLohnDruck(gameState: GameState): Druck {
     for (const k of gruppe) {
       buche(k.ids, arbeitgeberDruck(k.ids.length, k.gehalt, Math.max(1e-6, k.budget * median)));
       kader.push(k.ids.length);
+      const g = gebiete[k.gebiet];
+      (k.liga === 2 ? g.liga2 : g.liga1).push(k.ids.length);
+      g.klubs += 1;
+      if (k.kasse < 0) g.imMinus += 1;
     }
   }
-  return { druck, zahl, kader };
+  return { druck, zahl, kader, gebiete };
 }
 
 /**
@@ -114,13 +136,31 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
   if (!lohnKlassenAktivFuer(gameState) || !gameState.season?.id) return gameState;
   if (gameState.seasonState.lohnNiveau?.saison === gameState.season.id) return gameState;
   try {
-    const { druck, zahl, kader } = messeLohnDruck(gameState);
+    const { druck, zahl, kader, gebiete } = messeLohnDruck(gameState);
     const niveau: LohnNiveau = lohnKlassenNachziehen(lohnNiveauVon(gameState), druck, zahl);
     const rund = (x: number) => Math.round(x * 1e6) / 1e6;
     const mittel = zahl.map((n, k) => (n ? druck[k]! / n : 0));
     // Die allgemeine Hoehe folgt den Kadergroessen aller Klubs (nicht dem Druck-Mittel: die Last wird am Median gemessen und ist darum strukturell im Plus, Modell 20.12.).
     const signal = lohnHoeheSignal(kader);
-    const hoehe = lohnHoeheNachziehen(lohnHoeheVon(gameState), signal);
+    // Stempel `lohnGebiet`: jedes Gebiet (Olympiade und die vier Kontinente) hat seinen eigenen Regler mit eigenem Kaderziel und Kassen-Waechter (Modell 21.12.); sonst der eine Regler der Welt.
+    const gebietRegler = lohnGebietWirktFuer(gameState);
+    let hoehe: number;
+    let gebietZusatz: Partial<NonNullable<GameState["seasonState"]["lohnNiveau"]>> = {};
+    if (gebietRegler) {
+      const abstand: Record<string, number> = {};
+      const not: Record<string, number> = {};
+      const neu: Record<LohnGebietId, number> = { OLY: 1, AUR: 1, SOL: 1, BRU: 1, VES: 1 };
+      for (const g of LOHN_GEBIET_IDS) {
+        const m = gebiete[g];
+        abstand[g] = Math.round(lohnGebietAbstand(g, m.liga1, m.liga2) * 1000) / 1000;
+        not[g] = m.klubs > 0 ? Math.round((m.imMinus / m.klubs) * 1000) / 1000 : 0;
+        neu[g] = lohnGebietNachziehen(lohnGebietHoeheVon(gameState, g), abstand[g]!, not[g]!);
+      }
+      hoehe = neu.OLY;
+      gebietZusatz = { hoeheGebiet: { AUR: rund(neu.AUR), SOL: rund(neu.SOL), BRU: rund(neu.BRU), VES: rund(neu.VES) }, gebietAbstand: abstand, gebietNot: not };
+    } else {
+      hoehe = lohnHoeheNachziehen(lohnHoeheVon(gameState), signal);
+    }
     return {
       ...gameState,
       seasonState: {
@@ -131,6 +171,7 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
           druck: mittel.map((x) => Math.round(x * 1000) / 1000) as [number, number, number, number],
           hoehe: rund(hoehe),
           hoeheSignal: Math.round(signal * 1000) / 1000,
+          ...gebietZusatz,
         },
       },
     };

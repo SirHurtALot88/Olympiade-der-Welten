@@ -10,8 +10,12 @@ import type {
 import { ACHSEN, ATTRIBUT_LABEL, achseVonAttribut } from "@/lib/foundation/spielerprofil-modell";
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { NebelBand, Tafel, achseKlasse, zahl } from "./bausteine";
+import { AttributWert, untergrenzeAusBereich } from "./stufen-anzeige";
+import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
+import { SaisonBalken, SaisonBalkenLegende, ZuwachsBalken } from "@/components/foundation/saison-balken/SaisonBalken";
 
 export type TrainingSteuerung = {
   row: TrainingPlayerRowView | null;
@@ -69,6 +73,24 @@ export function TabEntwicklung({
   const historie = (data.trainingHistoryRows ?? []).slice(-5).reverse();
   // Spalte „Start“ nur, wenn mindestens ein Startwert da ist (er kommt erst mit dem ersten gebuchten Spieltag der Saison).
   const startBekannt = attribute.some((schluessel) => data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] != null);
+  // Maßstab der Zuwachs-Balken: größter Rückgang und größter Zuwachs der zwölf Attribute (gebucht plus Prognose), damit die Zeilen vergleichbar bleiben.
+  const zuwachsMax = (() => {
+    let minus = 0;
+    let plus = 0;
+    for (const schluessel of attribute) {
+      const heute = stats.get(schluessel)?.value ?? null;
+      const start = data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
+      const ende = data.attributeEnde?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
+      if (heute == null) continue;
+      const g = start != null ? heute - start : 0;
+      const gesamt = g + (ende != null ? ende - heute : 0);
+      for (const w of [g, gesamt]) {
+        minus = Math.max(minus, -w);
+        plus = Math.max(plus, w);
+      }
+    }
+    return { minus, plus };
+  })();
   const potAnzeige = potenzialAnzeige(data.potentialStarsDisplay, data.scoutPotential?.starRating);
   return (
     <div className="spr-tab spr-t-entwicklung" data-testid="spielerprofil-tab-entwicklung">
@@ -105,14 +127,16 @@ export function TabEntwicklung({
         {nebel ? <NebelBand>Das Potenzial ist nur als Spanne bekannt; je mehr gescoutet ist, desto enger wird sie.</NebelBand> : null}
       </Tafel>
 
-      <Tafel titel="Attribute" klein="Saisonstart → heute → Decke" testId="spielerprofil-entwicklung-attribute">
+      <Tafel titel="Attribute" klein="Saisonstart → heute → Prognose → Decke" testId="spielerprofil-entwicklung-attribute">
         <div className={`spr-ent6${startBekannt ? "" : " is-ohne-start"}`}>
           <div className="spr-enz is-kopf">
             <span>Attribut</span>
-            {startBekannt ? <span>Start</span> : null}
-            <span>Heute</span>
-            <span />
-            <span>Decke</span>
+            {startBekannt ? <span className="is-r">Start</span> : null}
+            <span className="is-r">Heute</span>
+            <span>Stand</span>
+            <span>Zuwachs Saison</span>
+            <span className="is-r" title="Wert am Saisonende laut Prognose">Prognose</span>
+            <span className="is-r">Decke</span>
           </div>
           {attribute.map((schluessel) => {
             const achse = achseVonAttribut(schluessel as PlayerGeneratorAttributeKey);
@@ -120,8 +144,9 @@ export function TabEntwicklung({
             const grenze = decke.get(schluessel);
             const heute = stat?.value ?? null;
             const start = data.saisonStartAttribute?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
+            const ende = data.attributeEnde?.[schluessel as PlayerGeneratorAttributeKey] ?? null;
             const delta = heute != null && start != null ? heute - start : null;
-            const deltaKlasse = delta == null || Math.abs(delta) < 0.05 ? "is-stumm" : delta > 0 ? "is-plus" : "is-minus";
+            const deltaTonKlasse = delta == null || Math.abs(delta) < 0.05 ? "is-stumm" : delta > 0 ? "is-plus" : "is-minus";
             const deckeAnzeige = grenze
               ? grenze.ceilingRevealed || grenze.ceilingMin == null || grenze.ceilingMax == null
                 ? zahl(grenze.ceiling, 0)
@@ -130,23 +155,49 @@ export function TabEntwicklung({
             return (
               <div key={schluessel} className={`spr-enz ${achseKlasse(achse)}`}>
                 <span>{ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}</span>
-                {startBekannt ? <span className="spr-t is-stumm">{nebel ? "?" : zahl(start, 1)}</span> : null}
-                <b className="spr-t">
-                  {heute != null ? zahl(heute, 1) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")}
-                  {!nebel && delta != null ? <small className={`spr-delta ${deltaKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
-                </b>
-                <span className="spr-bn">
-                  <i style={{ width: `${heute != null ? Math.min(100, heute) : 0}%` }} />
-                  {grenze?.ceiling != null ? <u style={{ left: `${Math.min(100, grenze.ceiling)}%` }} /> : null}
+                {startBekannt ? <span className="is-r">{nebel ? <AttributWert wert={null} text="?" /> : <AttributWert wert={start} text={start != null ? zahl(start, 0) : "—"} />}</span> : null}
+                <span className="is-r spr-heute">
+                  <AttributWert wert={heute} unten={untergrenzeAusBereich(stat?.rangeLabel)} text={stat?.rangeLabel ?? stat?.ratingLabel ?? "?"} />
+                  {!nebel && delta != null ? <small className={`spr-delta ${deltaTonKlasse}`}>{vorzeichen(delta, 1)}</small> : null}
                 </span>
-                <span className="spr-t">{deckeAnzeige}</span>
+                <SaisonBalken
+                  start={nebel ? null : start}
+                  heute={heute}
+                  ende={nebel ? null : ende}
+                  decke={grenze?.ceiling ?? null}
+                  tipp={nebel ? undefined : `${ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}: ${start != null ? `Saisonstart ${zahl(start, 1)} → ` : ""}heute ${heute != null ? zahl(heute, 1) : "?"}${ende != null ? ` → Prognose ${zahl(ende, 1)}` : ""}`}
+                />
+                {nebel ? (
+                  <span />
+                ) : (
+                  <ZuwachsBalken
+                    gebucht={delta}
+                    prognose={ende != null && heute != null ? ende - heute : null}
+                    maxMinus={zuwachsMax.minus}
+                    maxPlus={zuwachsMax.plus}
+                    tipp={`${ATTRIBUT_LABEL[schluessel as PlayerGeneratorAttributeKey]}: gebucht ${delta != null ? vorzeichen(delta, 2) : "noch nichts"}, Prognose bis Saisonende ${ende != null && heute != null ? vorzeichen(ende - heute, 2) : "—"}`}
+                  />
+                )}
+                <span className="is-r">{nebel ? null : <AttributWert wert={ende} text={ende != null ? zahl(ende, 0) : "—"} />}</span>
+                <span className="is-r">
+                  {grenze && !grenze.ceilingRevealed && grenze.ceilingMin != null && grenze.ceilingMax != null ? (
+                    <AttributWert wert={null} unten={grenze.ceilingMin} text={deckeAnzeige} />
+                  ) : (
+                    <AttributWert wert={grenze?.ceiling ?? null} text={grenze?.ceiling != null ? zahl(grenze.ceiling, 0) : "—"} />
+                  )}
+                </span>
               </div>
             );
           })}
         </div>
+        {nebel ? null : (
+          <div className="spr-sb-leg">
+            <SaisonBalkenLegende mitDecke mitStart={startBekannt} />
+          </div>
+        )}
       </Tafel>
 
-      <div style={{ display: "grid", gridTemplateRows: "auto minmax(0, 1fr) minmax(0, 0.8fr)", gap: "0.72em", minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateRows: "auto auto minmax(0, 1fr) minmax(0, 0.8fr)", gap: "0.72em", minHeight: 0 }}>
         <Tafel titel="Training" klein={training.readOnly ? "nur Ansicht" : "dein Plan"} testId="spielerprofil-training">
           {training.row && !nebel ? (
             <div className="spr-trn">
@@ -189,6 +240,13 @@ export function TabEntwicklung({
             <div className="spr-leer">{nebel ? "Das Training eines fremden Spielers siehst du nicht." : "Nur für Spieler deines Teams."}</div>
           )}
         </Tafel>
+        <Tafel titel="Zuwachs nach Quelle" klein="gebucht und Prognose" testId="spielerprofil-zuwachs-quellen">
+          {data.zuwachsQuellen && !nebel ? (
+            <ZuwachsQuellenBlock quellen={data.zuwachsQuellen} gebucht={data.zuwachsQuellenGebucht ?? null} testId="spielerprofil-quellen" />
+          ) : (
+            <div className="spr-leer">{nebel ? "Das Training eines fremden Spielers siehst du nicht." : "Nur für Spieler deines Teams."}</div>
+          )}
+        </Tafel>
         <Tafel titel="Trainingsverlauf" klein="letzte Saisons" testId="spielerprofil-trainingsverlauf">
           <div className="spr-th">
             {historie.map((zeile) => (
@@ -199,7 +257,7 @@ export function TabEntwicklung({
                     {zeile.trainingClass ?? "—"} · {zeile.trainingMode ?? "—"}
                   </small>
                 </span>
-                <strong className="spr-t">{vorzeichen(zeile.netSetpoints, 1)}</strong>
+                <strong className={`spr-t ${deltaKlasse(zeile.netSetpoints ?? 0)}`}>{vorzeichen(zeile.netSetpoints, 1)}</strong>
               </div>
             ))}
             {historie.length === 0 ? <div className="spr-leer">Noch kein abgeschlossenes Trainingsjahr.</div> : null}

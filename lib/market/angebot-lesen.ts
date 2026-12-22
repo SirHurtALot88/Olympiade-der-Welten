@@ -3,6 +3,8 @@
  * Abhaengigkeiten: Postfach, Profil und Liste duerfen dieses Modul im Browser laden. Gerechnet und gebucht wird in `angebot-vorgang.ts`.
  */
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
+import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
+import { klauselSaetze } from "@/lib/market/klauseln";
 
 export type { AngebotStatus, AngebotVorgangRecord };
 
@@ -62,6 +64,11 @@ export function angebotGrundText(grund: string | null | undefined): string {
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
+  if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";
+  if (code === "ki_keine_kasse") return "Das Team ist ausgestiegen: seine Kasse oder der Vorstand tragen den Preis nicht";
+  if (code === "verhandlung_geplatzt") return "Die Verhandlung ist geplatzt, das Team spricht eine Weile nicht mit dir";
+  if (code === "spieler_nein") return "Der Spieler hat abgelehnt, das Geschäft ist geplatzt";
+  if (code === "letztes_abgelehnt") return "Du hast das letzte Angebot des Teams abgelehnt";
   if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
   if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
   if (code === "spieler_nicht_mehr_im_kader") return "Der Spieler ist inzwischen nicht mehr bei diesem Team";
@@ -81,4 +88,48 @@ export function angebotRolle(angebot: AngebotVorgangRecord, teamId: string): "ka
   if (angebot.kaeuferTeamId === teamId) return "kaeufer";
   if (angebot.verkaeuferTeamId === teamId) return "verkaeufer";
   return null;
+}
+
+/** Zahlweise des Gebots (Gesamtpreis, Sofortbetrag, Ratenzahl). */
+export function gebotZahlweise(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten">): { betrag: number; sofort: number; raten: number } {
+  const b = abloeseRatenBegrenzen(angebot.raten, angebot.sofort, angebot.betrag);
+  return { betrag: angebot.betrag, sofort: b.sofort, raten: b.raten };
+}
+
+/** Zahlweise der Gegenforderung; fehlen `gegenSofort`/`gegenRaten`, gilt die des Gebots (hoehere Ratensumme bei gleichem Sofortbetrag). */
+export function gegenZahlweise(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten">): { betrag: number; sofort: number; raten: number } | null {
+  if (angebot.gegenBetrag == null) return null;
+  const eigen = angebot.gegenRaten != null || angebot.gegenSofort != null;
+  const b = abloeseRatenBegrenzen(eigen ? angebot.gegenRaten : angebot.raten, eigen ? angebot.gegenSofort : angebot.sofort, angebot.gegenBetrag);
+  return { betrag: angebot.gegenBetrag, sofort: b.sofort, raten: b.raten };
+}
+
+/**
+ * Ein Gebot oder eine Gegenforderung als Text im Football-Manager-Stil. Ohne Raten nur der Betrag („60 C“), mit Raten „30 C sofort + 40 C in 3 Raten“ bzw. „80 C in 4 Raten“.
+ * `zahl` formatiert die Zahl ohne Einheit (die Aufrufer haben je ihr Zahlenformat).
+ */
+export function zahlweiseText(zahlweise: { betrag: number; sofort: number; raten: number }, zahl: (wert: number) => string): string {
+  if (zahlweise.raten === 0) return `${zahl(zahlweise.betrag)} C`;
+  return ratenAngebotText(zahlweise, (wert) => `${zahl(wert)} C`);
+}
+
+/** Das Gebot als Text (`zahlweiseText`). */
+export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten"> & { klauseln?: AngebotVorgangRecord["klauseln"] }, zahl: (wert: number) => string): string {
+  // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus gehoeren zum Gebot und stehen ueberall dahinter, wo das Gebot steht (Postfach, Vorgemerkt, Kasten).
+  const klauseln = klauselSaetze(angebot.klauseln, zahl);
+  return `${zahlweiseText(gebotZahlweise(angebot), zahl)}${klauseln.length > 0 ? ` + ${klauseln.join(" + ")}` : ""}`;
+}
+
+/**
+ * Die Gegenforderung als Text. Hatte das Gebot Raten und fordert der Verkaeufer alles sofort (Geldnot), steht dort „60 C sofort“ statt nur „60 C“, damit klar ist,
+ * dass sich die Zahlweise geaendert hat. Ohne Gegenforderung `null`.
+ */
+export function gegenText(
+  angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten">,
+  zahl: (wert: number) => string,
+): string | null {
+  const z = gegenZahlweise(angebot);
+  if (!z) return null;
+  if (z.raten === 0 && gebotZahlweise(angebot).raten > 0) return `${zahl(z.betrag)} C sofort`;
+  return zahlweiseText(z, zahl);
 }

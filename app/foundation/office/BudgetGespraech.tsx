@@ -27,7 +27,7 @@ import {
   type BudgetWahl,
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
-import { CHARAKTER_TEXT, gespraechCharakter } from "@/lib/finance/vorstand-gespraech";
+import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
 import { vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -237,7 +237,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="luft"><span>{u.luecke > 0 ? "Es fehlen" : "Luft: so viel darf noch dazu"}</span><b className={`t ${u.luecke > 0 ? "minus" : "plus"}`}>{u.luecke > 0 ? `${f1(u.luecke)} Punkte` : `+${f1(u.gewicht - u.preis)} Punkte`}</b></div>
           ) : null}
           <ul className="posten">
-            <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × 2</span><b className="t plus">+{f1(u.basis)}</b></li>
+            <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × {verhandlungNeuFuer(gameState) ? String(VERHANDLUNG_VERTRAUEN_FAKTOR).replace(".", ",") : "2"}</span><b className="t plus">+{f1(u.basis)}</b></li>
             {u.zusagen.map((x) => <li key={x.text}><span>Zusage: {x.text}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
             {u.bitten.length > 0 ? u.bitten.map((x) => <li key={x.text}><span>Bitte: {x.text}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
           </ul>
@@ -314,11 +314,30 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           </div>
           <div className="karte">
             <h3>Gehaltstopf<span className="sp" /><span className="marke" style={{ background: "var(--gast)" }}>Verträge</span></h3>
-            <div className="unter">Tragbar ist das Höhere aus erwartetem Sponsor und Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.</div>
+            <div className="unter">
+              {v0.stand.herleitung.festeEinnahmen != null
+                ? "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                : `Tragbar ist das Höhere aus den erwarteten Einnahmen (${v0.stand.herleitung.tvErwartung != null ? "TV-Gelder und Sponsor" : "Sponsor"}) und dem Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.`}
+              {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
+              {v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
+            </div>
             <div className="rech">
-              <div><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+              {v0.stand.herleitung.tvErwartung != null ? (
+                <>
+                  <div data-testid="bg-gehalt-tv"><span>TV-Gelder, erwartet</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                </>
+              ) : v0.stand.herleitung.festeEinnahmen == null ? (
+                <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+              ) : null}
+              {v0.stand.herleitung.festeEinnahmen != null ? (
+                <div><span>Feste Einnahmen<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+              ) : null}
               <div><span>Zielgehalt<small>Kader auf Soll-Größe</small></span><b className="t">{C(v0.stand.herleitung.zielgehalt, 1)}</b></div>
               <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
+              {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
+                <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
+              ) : null}
               <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
             </div>
           </div>
@@ -347,11 +366,11 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
 
   const aufteilungKarte = (
           <div className="karte breit">
-            <h3>{u.hebel ? "Aufteilung" : "3 · Aufteilung"}<span className="sp" /><span className="gk">1 C Transfer = 1 C Jahresgehalt · Grenze {prozent(grenzeProzent)} des Gehaltstopfs{deckel ? (u.hebel ? " · ins Gehalt gesperrt (Hebel 3)" : " · Gehaltsdeckel zugesagt") : ""}</span></h3>
+            <h3>{u.hebel ? "Aufteilung" : "3 · Aufteilung"}<span className="sp" /><span className="gk">{um.verhaeltnis > 1 ? `${um.verhaeltnis} C Transfer = 1 C Jahresgehalt` : "1 C Transfer = 1 C Jahresgehalt"} · Grenze {prozent(grenzeProzent)} des Gehaltstopfs{deckel ? (u.hebel ? " · ins Gehalt gesperrt (Hebel 3)" : " · Gehaltsdeckel zugesagt") : ""}</span></h3>
             <div className="schieb">
               <div className="seite"><span className="gk" style={{ color: "var(--heim)" }}>Transfertopf</span><strong className="t">{C(sA.investition.gesamt, 1)}{u.hebel ? <span className={`delta ${dl(sA.investition.gesamt - v0.stand.investition.gesamt)}`}>{dv(sA.investition.gesamt - v0.stand.investition.gesamt)} C</span> : null}</strong><small>davon {C(sA.investition.freiAbloese ?? sA.investition.frei, 1)} für Ablösen</small></div>
               <div className="mitte">
-                <div className="wert t">{Math.abs(um.aktuell) < 0.05 ? "Vorschlag des Vorstands, nichts verschoben" : um.aktuell > 0 ? `${f1(um.aktuell)} C vom Transfer ins Gehalt` : `${f1(-um.aktuell)} C vom Gehalt in den Transfer`}</div>
+                <div className="wert t">{Math.abs(um.aktuell) < 0.05 ? "Vorschlag des Vorstands, nichts verschoben" : um.aktuell > 0 ? `${f1(um.aktuell * um.verhaeltnis)} C Transfer ins Gehalt (${f1(um.aktuell)} C Gehalt je Saison)` : `${f1(-um.aktuell)} C Gehalt je Saison in den Transfer (${f1(-um.aktuell * um.verhaeltnis)} C Transfer)`}</div>
                 <input
                   type="range"
                   aria-label="Aufteilung Transfer und Gehalt"
@@ -479,8 +498,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="gtopf" style={{ ["--c" as string]: "var(--gast)" }}>
               <h3>Gehaltstopf</h3><span className="gk">Neue Verträge und Erhöhungen · harte Grenze</span>
               <div className="rech">
-                <div><span>Tragbar: das Höhere aus Sponsor {f1(s.herleitung.sponsorErwartung)} C und Zielgehalt {f1(s.herleitung.zielgehalt)} C</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
+                <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus festen Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C)` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
                 <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
+                {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
                 <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
               </div>
               <div className="riesig t">{f1(s.gehalt.gesamt)} <small>C je Saison</small></div>

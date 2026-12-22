@@ -22,6 +22,7 @@ import {
   hasSlotCountSpecificRoles,
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import KULISSEN_NAMEN from "@/data/generated/arena-kulissen-namen.json";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -390,7 +391,7 @@ export function baueVorstellungsTafel(input: {
       nr: slotIndex + 1,
       slotIndex,
       roleId: resolveSlotRoleShortId(disciplineId, null, slotIndex, kopfSlotZahl),
-      label: rolle?.label ?? `Slot ${slotIndex + 1}`,
+      label: rolle ? rollenName(rolle.label) : `Slot ${slotIndex + 1}`,
       text: rolle?.description ?? "",
       schluesselAttribute: (rolle?.keyAttributes ?? [])
         .slice(0, 2)
@@ -545,7 +546,7 @@ export function baueVorstellungsTafel(input: {
         aufschluesselung: arenaWerte?.get(spielerId) ?? null,
         gegnerAufschluesselung:
           !eigen && wert.eignung != null && wert.roh != null
-            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle?.label ?? null, eignung: wert.eignung }
+            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle ? rollenName(rolle.label) : null, eignung: wert.eignung }
             : null,
         mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
       };

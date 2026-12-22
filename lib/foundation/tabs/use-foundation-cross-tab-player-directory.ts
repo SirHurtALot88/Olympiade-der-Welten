@@ -528,7 +528,7 @@ export function useFoundationCrossTabPlayerDirectory(input: {
           resolveMwVkAnzeige({
             marketValue: getPlayerDisplayMarketValue(row.player),
             vkBrutto: row.sellPreview?.grossSalePrice,
-            vkSichtbar: row.team?.humanControlled === true,
+            vkSichtbar: false,
           }).zahl ?? Number.NEGATIVE_INFINITY,
         salary: (row) => (row.roster ? getRosterEntrySalarySortValue(row.roster, row.player) : Number.NEGATIVE_INFINITY),
         contract: (row) => row.roster?.contractLength ?? 0,
@@ -571,7 +571,7 @@ export function useFoundationCrossTabPlayerDirectory(input: {
         resolveMwVkAnzeige({
           marketValue: getPlayerDisplayMarketValue(row.player),
           vkBrutto: row.sellPreview?.grossSalePrice,
-          vkSichtbar: row.team?.humanControlled === true,
+          vkSichtbar: false,
         }).zahl ?? Number.NEGATIVE_INFINITY,
       salary: (row) => (row.roster ? getRosterEntrySalarySortValue(row.roster, row.player) : Number.NEGATIVE_INFINITY),
       contract: (row) => row.roster?.contractLength ?? 0,

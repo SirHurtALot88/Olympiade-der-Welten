@@ -15,7 +15,11 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
- *   "neu7"  VORGABE seit 20.12. (spaeter am Tag, Generationen): wie "neu6", dazu schnellere Entfaltung (kleinere Typ-Abstaende, laengeres Fenster, Faktor nach Potenzial) und Ligafaktor
+ *   "neu8"  21.12. (Chris: Talente zu Stars, Alte bauen ab, Kopf baut mit ab, ein Weg fuer alle 3.000 Spieler): wie "neu7", dazu Entfaltung x1,5, Potenzialfaktor unten 0,6, weiche
+ *           Bremse x1,5 spaeter, Altersabbau x1,5 mit weichem Boden, Kopfwerte bauen mit ab, kein Liga-Thermostat (Faktor 1); Ausland und Pool entwickeln sich mit Training und Leistung
+ *           wie die Kader. NUR NEUE SPIELE: `stempleEntwicklungsRegelBeimAnlegen` setzt "neu8", der Saisonwechsel fuehrt "neu8" fort, ein laufendes "neu7"-Spiel bleibt "neu7".
+ *           Regeln: lib/training/entwicklung-alter.ts, Doku: docs/design/entwicklung-neu8-21-12.md.
+ *   "neu7"  VORGABE seit 20.12. (spaeter am Tag, Generationen) fuer laufende Spiele: wie "neu6", dazu schnellere Entfaltung (kleinere Typ-Abstaende, laengeres Fenster, Faktor nach Potenzial) und Ligafaktor
  *           bis 2,0 statt 1,6. Grund: Wirtschafts-Benchmark 40 Saisons, "neu6" liess die Spitze von 75 auf 50 (Top-100-Marktwert) fallen, weil die Entfaltung viel zu langsam
  *           war (Spieler erreichten nur 72 % ihres Potenzials). Regeln: lib/training/entwicklung-alter.ts, Doku: docs/design/entwicklung-neu7-20-12.md.
  *   "neu6"  Vorgabe am 20.12. frueh (Alter A2, Konzept /mnt/project-files/alter/konzept.md): wie "neu5", dazu Entfaltung junger Talente (Zuwachs nach Typ, Alter und Luft zum
@@ -43,7 +47,9 @@
  * gebuchte Spieltage bleiben, der Wechsel gilt ab dem naechsten. Nur zwischen "neu2", "neu3" und "neu4".
  *
  * SCHALTER `OLY_ENTWICKLUNG` (nur Server, deploy/hetzner/docker-compose.yml):
- *   nicht gesetzt | "neu7" | "an"   neue Saisons bekommen "neu7" (Standard seit 20.12. spaet); eine laufende Saison bleibt, wie gestempelt (ab dem naechsten Saisonwechsel neu7)
+ *   nicht gesetzt                  NEUES SPIEL bekommt "neu8" (Standard seit 21.12.); der Saisonwechsel fuehrt "neu8" fort, ein laufendes Spiel ohne "neu8" bekommt weiter "neu7"
+ *   "neu8"                         ALLE Spiele bekommen "neu8" (neues Spiel sofort, laufende Spiele ab dem naechsten Saisonwechsel); eine laufende Saison bleibt, wie gestempelt
+ *   "neu7" | "an"                  Rueckweg: neue Spiele und alle kuenftigen Saisons bekommen "neu7" (Standard bis 21.12.); eine laufende Saison bleibt, wie gestempelt
  *   "neu6"                          Rueckweg auf die Fassung vom fruehen 20.12. (Alter mit langsamer Entfaltung); laufende Saisons bleiben, wie gestempelt
  *   "neu5"                          Rueckweg auf die Fassung vom 14.12. (ohne Alter); eine laufende "neu5"-Saison bleibt, neue Saisons bekommen "neu5"; "neu2"/"neu3"/"neu4"-Saisons ab dem naechsten Spieltag "neu5"
  *   "neu4"                          Rueckweg auf die Fassung vom 13.12. (nur Bremse nach oben); laufende "neu5"-Saison ab dem naechsten Spieltag wieder "neu4"
@@ -57,7 +63,7 @@
  */
 import type { GameState, Player, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" | "neu7";
+export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3" | "neu4" | "neu5" | "neu6" | "neu7" | "neu8";
 
 export type EntwicklungsRegelStempel = { seasonId: string; regel: EntwicklungsRegelVersion };
 
@@ -76,11 +82,16 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
   if (w === "neu5") return "neu5";
   // Rueckweg auf die Fassung vom fruehen 20.12. (Alter, aber langsame Entfaltung und Ligafaktor bis 1,6).
   if (w === "neu6") return "neu6";
+  // 21.12.: "neu8" nur ausdruecklich (laufende Spiele bekommen es sonst nie), neues Spiel ohne Schalter siehe `entwicklungsRegelSchalterNeuesSpiel`.
+  if (w === "neu8") return "neu8";
   return ENTWICKLUNGS_REGEL_VORGABE;
 }
 
 /** Die aktuelle Fassung fuer neue Saisons (seit 20.12. spaet: "neu7" = "neu6" mit schnellerer Entfaltung; "neu6" = "neu5" plus Alter; "neu5" seit 14.12.: weiche Bremse nach unten; "neu4" seit 13.12.: Spitze etwa +15, Saison-Deckel 20). */
 export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu7";
+
+/** Die Fassung fuer ein NEUES Spiel ohne Schalter (21.12.): "neu8". Laufende Spiele bleiben auf `ENTWICKLUNGS_REGEL_VORGABE`. */
+export const ENTWICKLUNGS_REGEL_VORGABE_NEUES_SPIEL: EntwicklungsRegelVersion = "neu8";
 
 /**
  * Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand.
@@ -91,6 +102,13 @@ export function entwicklungsRegelSchalter(): EntwicklungsRegelVersion {
   const ausdruecklich = leseSchalter(process.env.OLY_ENTWICKLUNG);
   if (ausdruecklich) return ausdruecklich;
   return leseSchalter(process.env.OLY_TRAINING_JE_SPIELTAG) === "alt" ? "alt" : ENTWICKLUNGS_REGEL_VORGABE;
+}
+
+/** Wie `entwicklungsRegelSchalter`, aber fuer ein NEUES Spiel: ohne Schalter "neu8" (nur neue Spiele, Chris 21.12.). `OLY_ENTWICKLUNG=neu7` ist der Rueckweg. */
+export function entwicklungsRegelSchalterNeuesSpiel(): EntwicklungsRegelVersion {
+  const ausdruecklich = leseSchalter(process.env.OLY_ENTWICKLUNG);
+  if (ausdruecklich) return ausdruecklich;
+  return leseSchalter(process.env.OLY_TRAINING_JE_SPIELTAG) === "alt" ? "alt" : ENTWICKLUNGS_REGEL_VORGABE_NEUES_SPIEL;
 }
 
 export type EntwicklungsRegelQuelle =
@@ -106,14 +124,18 @@ function istBattle(gameState: EntwicklungsRegelQuelle): boolean {
   return gameState?.scenarioMeta?.gameMode === "battle";
 }
 
-/** Der Stempel fuer eine NEU beginnende Saison, aus dem Schalter. */
-export function entwicklungsRegelFuerNeueSaison(seasonId: string): EntwicklungsRegelStempel {
-  return { seasonId, regel: entwicklungsRegelSchalter() };
+/** Der Stempel fuer eine NEU beginnende Saison, aus dem Schalter (laufende Spiele; ein Vorjahr auf "neu8" fuehrt `entwicklungsRegelFuerSpielmodus` fort). */
+export function entwicklungsRegelFuerNeueSaison(seasonId: string, vorjahr?: EntwicklungsRegelVersion | null): EntwicklungsRegelStempel {
+  const schalter = entwicklungsRegelSchalter();
+  // 21.12.: ein "neu8"-Spiel bleibt "neu8", solange der Schalter nicht ausdruecklich etwas anderes verlangt (Rueckweg `OLY_ENTWICKLUNG=neu7` oder `alt`).
+  const ausdruecklich = leseSchalter(process.env.OLY_ENTWICKLUNG) != null || leseSchalter(process.env.OLY_TRAINING_JE_SPIELTAG) === "alt";
+  return { seasonId, regel: vorjahr === "neu8" && !ausdruecklich ? "neu8" : schalter };
 }
 
-/** Der Stempel eines neuen Saisonstands je Spielmodus: Battle bekommt ihn, Manager keinen. */
+/** Der Stempel eines neuen Saisonstands je Spielmodus (Saisonwechsel): Battle bekommt ihn, Manager keinen. */
 export function entwicklungsRegelFuerSpielmodus(gameState: EntwicklungsRegelQuelle, seasonId: string): EntwicklungsRegelStempel | undefined {
-  return istBattle(gameState) ? entwicklungsRegelFuerNeueSaison(seasonId) : undefined;
+  if (!istBattle(gameState)) return undefined;
+  return entwicklungsRegelFuerNeueSaison(seasonId, gameState?.seasonState?.entwicklungsRegel?.regel ?? null);
 }
 
 /** Setzt den Stempel beim ANLEGEN eines Spiels. Idempotent: ein Stempel derselben Saison bleibt. */
@@ -121,7 +143,7 @@ export function stempleEntwicklungsRegelBeimAnlegen(gameState: GameState): GameS
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   if (!seasonId || !istBattle(gameState)) return gameState;
   if (gameState.seasonState?.entwicklungsRegel?.seasonId === seasonId) return gameState;
-  return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: entwicklungsRegelFuerNeueSaison(seasonId) } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: entwicklungsRegelSchalterNeuesSpiel() } } };
 }
 
 /** Fassungen, zwischen denen eine noch ungespielte Saison beim Laden umgestempelt werden darf (dieselbe Form, nur das Tempo). */
@@ -202,13 +224,13 @@ export function entwicklungsRegelFuer(gameState: EntwicklungsRegelQuelle): Entwi
 /** Kurzform fuer die Rechenwege: gilt in dieser Saison die neue Entwicklungsregel (je Spieltag, 60/40; "neu" und "neu2")? Ohne Spielstand: nein. */
 export function entwicklungNeuFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu" || regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7";
+  return regel === "neu" || regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7" || regel === "neu8";
 }
 
 /** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2", "neu3" und "neu4". */
 export function entwicklungVerteilungFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7";
+  return regel === "neu2" || regel === "neu3" || regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7" || regel === "neu8";
 }
 
 /** Nur "neu3" (Vorgabe vom 07.12. bis 13.12.): die Fassung mit dem kleineren Tempo. */
@@ -219,23 +241,23 @@ export function entwicklungTempoNeu3Fuer(gameState: EntwicklungsRegelQuelle): bo
 /** "neu4" (seit 13.12.), "neu5" (seit 14.12.), "neu6" und "neu7": Tempo von "neu3", dazu gebremste Spitze und Saison-Deckel 20. */
 export function entwicklungKorridorNeu4Fuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7";
+  return regel === "neu4" || regel === "neu5" || regel === "neu6" || regel === "neu7" || regel === "neu8";
 }
 
 /** "neu5" (seit 14.12.), "neu6" und "neu7": wie "neu4", dazu eine weiche Bremse nach unten (Chris 14.12.: kaum jemand unter -15, Schwache im Schnitt -6,5). */
 export function entwicklungMinusBremseNeu5Fuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu5" || regel === "neu6" || regel === "neu7";
+  return regel === "neu5" || regel === "neu6" || regel === "neu7" || regel === "neu8";
 }
 
 /** "neu6" und "neu7": Alter wirkt (Entfaltung junger Talente, Altersabbau, Saison-Deckel nach Alter). Braucht zusaetzlich den Lebenslauf. */
 export function entwicklungAlterNeu6Fuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu6" || regel === "neu7";
+  return regel === "neu6" || regel === "neu7" || regel === "neu8";
 }
 
-/** Welche Stufe der Alters-Entwicklung gilt: "neu6" (langsame Entfaltung) oder "neu7" (Generationen, schnellere Entfaltung); `null`, wenn das Alter nicht wirkt. */
-export function entwicklungAlterStufeFuer(gameState: EntwicklungsRegelQuelle): "neu6" | "neu7" | null {
+/** Welche Stufe der Alters-Entwicklung gilt: "neu6" (langsame Entfaltung), "neu7" (Generationen, schnellere Entfaltung) oder "neu8" (Talente und Altersabbau); `null`, wenn das Alter nicht wirkt. */
+export function entwicklungAlterStufeFuer(gameState: EntwicklungsRegelQuelle): "neu6" | "neu7" | "neu8" | null {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu6" || regel === "neu7" ? regel : null;
+  return regel === "neu6" || regel === "neu7" || regel === "neu8" ? regel : null;
 }

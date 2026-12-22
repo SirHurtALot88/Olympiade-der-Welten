@@ -38,10 +38,10 @@ describe("Reha-Wirkung am Gebaeude", () => {
   });
 
   it("die Stufenleiter folgt `rehaAktiv` der Zeile", () => {
-    expect(stufenDaten("recovery_center", 5, true).wirkung).toContain("−30 % Verletzungsdauer und -chance");
-    expect(stufenDaten("recovery_center", 5, false).wirkung).not.toContain("Verletzungsdauer");
+    expect(stufenDaten("recovery_center", 5, undefined, true).wirkung).toContain("−30 % Verletzungsdauer und -chance");
+    expect(stufenDaten("recovery_center", 5, undefined, false).wirkung).not.toContain("Verletzungsdauer");
     expect(stufenDaten("recovery_center", 5).wirkung).not.toContain("Verletzungsdauer");
-    expect(stufenDaten("training_center", 5, true).wirkung).not.toContain("Verletzungsdauer");
+    expect(stufenDaten("training_center", 5, undefined, true).wirkung).not.toContain("Verletzungsdauer");
   });
 
   it("die angezeigte Stufenzahl ist die, die der Wurf rechnet (Stufe mal Zustand)", () => {

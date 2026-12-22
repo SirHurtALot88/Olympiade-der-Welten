@@ -16,7 +16,7 @@ import { tvGeldDerSaison, tvGeldNotiz } from "@/lib/sponsors/tv-geld";
 
 vi.setConfig({ testTimeout: 240_000 });
 
-function basis(mitLigageld: boolean, ligageld: "neu" | "wertung" = "neu"): GameState {
+function basis(mitLigageld: boolean, ligageld: "neu" | "wertung" | "laufend" = "neu"): GameState {
   const gs = structuredClone(createSingleplayerGameState());
   gs.scenarioMeta = { ...(gs.scenarioMeta ?? {}), gameMode: "battle" } as GameState["scenarioMeta"];
   gs.seasonState.leagueByTeamId = Object.fromEntries(gs.teams.map((t, i) => [t.teamId, i < 16 ? "liga1" : "liga2"])) as never;
@@ -77,6 +77,22 @@ describe("TV-Gelder mit Stempel wertung (Bundesliga pur): Sockel + Leistung, je 
     expect(notiz).toContain("je Spieltag");
     expect(notiz).not.toContain("Preisgeld");
     expect(tvGeldNotiz({ ...tv, rang: 3 })).toContain("Rang 3,0 in der Fünfjahreswertung");
+  });
+});
+
+describe("TV-Gelder mit Stempel laufend (Standard): Sockel + Leistung, laufende Saison zaehlt mit", () => {
+  const l = basis(true, "laufend");
+
+  it("Posten da, Summe unveraendert, Notiz nennt laufende Saison und vier Vorjahre; vor dem ersten Spieltag Ligamitte", () => {
+    const { mitTv } = pruefeSumme(l);
+    expect(mitTv).toBe(l.teams.length);
+    const tv = tvGeldDerSaison(l, l.teams[0]!.teamId)!;
+    expect(tv.modus).toBe("laufend");
+    expect(tv.rang).toBeNull();
+    const notiz = tvGeldNotiz(tv);
+    expect(notiz).toContain("noch keine Wertung");
+    expect(notiz).toContain("je Spieltag");
+    expect(tvGeldNotiz({ ...tv, rang: 3 })).toContain("Rang 3,0 in der Wertung aus laufender Saison und vier Vorjahren");
   });
 });
 

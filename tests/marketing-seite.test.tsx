@@ -76,7 +76,7 @@ describe("Marketing-Seite", () => {
     const u = marketingTeamUebersicht(gs, A);
     const z = u.zeilen[0]!;
     const html = render(gs, A, "spieler", z.playerId);
-    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Aushängeschild", "Teamerfolg"]) {
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Markenbotschafter", "Teamerfolg"]) {
       expect(html).toContain(t);
     }
   });
@@ -115,7 +115,7 @@ describe("Marketing ist als Ansicht erreichbar", () => {
     expect(verein.items.some((i) => i.id === "marketing" && i.label === "Marketing")).toBe(true);
     const router = readFileSync("app/foundation/FoundationShellRouterBody.tsx", "utf8");
     expect(router).toContain('activeView === "marketing"');
-    expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} />");
+    expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} />");
     const typen = readFileSync("lib/foundation/tabs/foundation-page-types.ts", "utf8");
     expect(typen).toMatch(/\| "marketing"/);
   });

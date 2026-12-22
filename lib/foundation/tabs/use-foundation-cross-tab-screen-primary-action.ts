@@ -102,7 +102,7 @@ export function useFoundationCrossTabScreenPrimaryAction(input: {
               : "Die Arena ist lesbar, aber der Spieltag ist noch nicht sauber vorbereitet.",
           status: "blockiert",
           buttonLabel:
-            input.activeManagerArenaBlockerReason === "lineup_not_submitted" ? "Lineup bestätigen" : "Zur Taktik",
+            input.activeManagerArenaBlockerReason === "lineup_not_submitted" ? "Aufstellung bestätigen" : "Zur Taktik",
           onClick: () => input.setFoundationView("lineup", input.setActiveView),
         };
       }

@@ -18,7 +18,7 @@ describe("flow-blocker-routing", () => {
   it("resolves lineup_not_submitted to lineup view", () => {
     expect(resolveFlowBlockerRoute("lineup_not_submitted")).toMatchObject({
       targetView: "lineup",
-      ctaLabel: "Lineup bestätigen",
+      ctaLabel: "Aufstellung bestätigen",
     });
   });
 

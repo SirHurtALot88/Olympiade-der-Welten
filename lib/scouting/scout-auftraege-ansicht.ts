@@ -35,8 +35,10 @@ import {
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
+import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
+import { teamNameDesSpielers } from "@/lib/scouting/scout-spieler-team";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 
@@ -85,6 +87,8 @@ export type ScoutFundZeile = {
   note: number;
   /** Steht in einem Kader (nicht frei). */
   vergeben: boolean;
+  /** Team, in dem er jetzt spielt (21.12., Chris); `null` = ohne Team. */
+  teamName: string | null;
   /** Schon auf der Wunschliste dieses Teams. */
   aufWunschliste: boolean;
   /** Vergleich mit dem EIGENEN Kader (öffentliche Achsen, exakt) auf der Leitachse des Auftrags; `null` ohne Leitachse. */
@@ -341,7 +345,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   const player = spieler.get(fund.playerId);
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
-  const wissenProzent = Math.max(0, Math.min(100, record ? scoutWissenSicherheit(gameState, record) : 0));
+  const wissenProzent = Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
   const achsen = achsenWerte(gameState, player, wissensStufe, eigen);
@@ -367,6 +371,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     gehalt: player.salaryDemand ?? null,
     note: fund.note,
     vergeben: vergeben.has(player.id),
+    teamName: teamNameDesSpielers(gameState, player.id),
     aufWunschliste: wunschliste.has(player.id),
     vergleich: (() => {
       const achse = scoutLeitachse(auftrag);

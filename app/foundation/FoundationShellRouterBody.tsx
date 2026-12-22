@@ -5,9 +5,13 @@
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { pronomen } from "@/lib/text/pronomen";
+import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
+import { freigabeRueckfrage } from "@/lib/contracts/freigabe-text";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
+import { baueGescoutetUebersicht } from "@/lib/scouting/scout-uebersicht-gescoutet";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -147,7 +151,11 @@ import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
-import { kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
+import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
+import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -538,6 +546,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAuslandsAngebot,
   antworteAngebot,
   bieteFuerSpieler,
+  spielerGespraechAktion,
+  wunschFuerSpieler,
   persistenceError,
   playerBracketCounts,
   playerClassFilter,
@@ -736,7 +746,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
-    biete: (playerId: string, betrag: number) => bieteFuerSpieler(playerId, betrag),
+    biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) => bieteFuerSpieler(playerId, betrag, raten, klauseln),
+    wunsch: (playerId: string, probe?: { klauseln: import("@/lib/data/olyDataTypes").AngebotKlauseln | null; betrag?: number | null }) => wunschFuerSpieler(playerId, probe),
+    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean }) =>
+      spielerGespraechAktion(angebotId, aktion, daten),
+    antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) =>
+      antworteAngebot(angebotId, antwort as never, betrag, raten, klauseln),
   };
   const forderungsWege = {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
@@ -771,13 +786,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   };
   const vertragFreigeben = (input: { playerId: string; playerName: string }) => {
     if (!activeManagerTeamId) return;
-    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht.`)) return;
+    const anrede = pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId));
+    // Erst die Vorschau, dann die Rückfrage mit dem Betrag, der wirklich gebucht wird (W2).
+    const bestaetigen = (vorschau: { exitValue?: number | null }) =>
+      window.confirm(freigabeRueckfrage({ name: input.playerName, er: anrede.Er, sein: anrede.sein(), betrag: vorschau.exitValue, geldKreislaufNeu: geldKreislaufFuer(gameState) === "neu" }));
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
         playerId: input.playerId,
         playerName: input.playerName,
         action: "release",
+        bestaetigen,
       });
       if (ok && isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
     })();
@@ -856,7 +875,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         {newLookBreadcrumbData.group}
         {activeView === "teams" && selectedTeam ? <> · {selectedTeam.name}</> : null}
       </span>
-      <strong className="foundation-shell-breadcrumb-crumb is-view">{newLookBreadcrumbData.view}</strong>
+      {/* Die Spalte ist auf jeder Seite gleich breit (Kennzahlen an fester Stelle): lange Seitennamen werden kleiner, nie abgeschnitten. */}
+      <strong className={`foundation-shell-breadcrumb-crumb is-view${newLookBreadcrumbData.view.length > 14 ? " is-lang" : ""}`}>{newLookBreadcrumbData.view}</strong>
     </nav>
   ) : undefined;
 
@@ -1133,6 +1153,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         </div>
       ) : null}
       <FoundationShell
+        inhaltSchluessel={ligaDraftTor.aktiv ? "liga-draft" : null}
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
         zahlByViewId={inboxSchienenZahl > 0 ? { inboxV2: inboxSchienenZahl } : undefined}
@@ -1184,6 +1205,30 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return kasse != null ? formatNlCoins(kasse) : null;
         })()}
+        kopfKennzahlen={(() => {
+          // ALLGEMEINE Kennzahlen der ersten Zeile (Chris 21.12.): immer das Team, das der angemeldete Manager steuert.
+          const eigenesId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          if (!eigenesId) return null;
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          return (
+            <FoundationKopfKennzahlen
+              gameState={gameState}
+              teamId={eigenesId}
+              playerRatingsById={playerRatingsById}
+              kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+              onOpenRanks={() => {
+                merkeRanksEinsprung({ sicht: "spieler" });
+                setFoundationView("ranks", setActiveView, { push: true });
+              }}
+              onOpenAlleTeams={(key, richtung) => {
+                merkeTeamLigaEinsprung({ key, richtung });
+                setFoundationView("teams", setActiveView, { push: true });
+                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
+                syncFoundationViewInUrl("teams", "liga");
+              }}
+            />
+          );
+        })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}
         teamCrest={
@@ -1201,6 +1246,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenOffice={() => navigateHomeTab("office")}
         meldungen={homeV2InboxItems}
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
+        subNavUnten={
+          // Der Pfad „Markt / Vertragsangebot“ lag neben den Kennzahlen auf der Cash-Kachel (Rundgang 3, W7): er bekommt seine eigene Zeile.
+          activeView === "marketV2" ||
+          activeView === "playerProfile" ||
+          activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends"
+        }
         subNav={
           activeView === "marketV2" ? (
             // Eine Reiterzeile (Chris): Markt/Verkauf/Verträge/Vorgemerkt wohnen im Seiten-Slot (TransfermarktModern);
@@ -1303,6 +1354,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
             <FoundationSubNav
+              tasten
               className="foundation-shell-subnav"
               items={[
                 { id: "overview", label: "Übersicht" },
@@ -2042,11 +2094,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   updateInboxItemStatus(sourceItem, "done");
                 }
               },
+              // Die Vorstandsziele stehen im Office, Reiter Vorstand (der Kader hat keine, Rundgang 3, W11).
               onOpenBoardObjectives: () => {
-                setFoundationView("teams", setActiveView);
-                scrollToFoundationTarget("team-board-objectives");
+                navigateHomeTab("office");
+                fordereOfficeReiterAn("vorstand");
               },
               onOpenPlayer: (playerId) => openPlayerDrawerById(playerId),
+              onOpenTeam: (teamId) => openTeamProfileById(teamId),
             }}
             office={{
               homeNextMatchdayStatus,
@@ -2124,7 +2178,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   detail:
                     art === "verlaengert"
                       ? `${name}: ${laufzeit != null ? `${laufzeit} Saison${laufzeit === 1 ? "" : "s"}` : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
-                      : `${name}: zum Verkaufswert freigegeben.`,
+                      : `${name}: ${vkWegAktivFuer(gameState) ? "freigegeben." : "verkauft."}`,
                 });
                 await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
                 if (isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
@@ -2408,6 +2462,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onOpenFacilities={() => setFoundationView("facilitiesOverviewV2", setActiveView)}
                 onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
                 queueEntries={scoutingQueueEntries}
+                gescoutete={activeManagerTeamId ? baueGescoutetUebersicht(gameState, activeManagerTeamId, new Set(scoutingQueueEntries.map((e: { playerId: string }) => e.playerId))) : []}
                 wishlistSlotLimit={selectedTeam ? getScoutingWishlistSlotLimit(gameState, selectedTeam.teamId) : null}
                 focusEtaLabel={
                   scoutingFocusSummary && Number.isFinite(scoutingFocusSummary.etaMatchdays)
@@ -2439,6 +2494,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
                 onOeffne={navigateToInboxItem}
+                onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
+                onOpenTeam={(teamId: string) => openTeamProfileById(teamId)}
                 schreibgeschuetzt={readMeta.readOnly || !selectedTeamCanManage}
               />
             ) : null}
@@ -2757,6 +2814,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onTeamChange: (teamId) => setActiveManagerTeam(teamId, "manual_select"),
               playerCatalog: gameState.players,
               onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
+              onOpenTeam: (teamId) => openTeamProfileById(teamId),
               onLineupSaved: handleHumanLineupSaved,
               onFormCardPlanSaved: handleFormCardPlanSaved,
               onOpenArena: () => setFoundationView("matchdayArena", setActiveView),
@@ -3037,7 +3095,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           <FoundationShellRouterMarketV2
             active={isTransferMarketViewActive}
-            hostProps={foundationMarketV2ShellHostProps}
+            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg }}
           />
 
           <FoundationShellRouterMarketSell
@@ -3097,7 +3155,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : null}
 
           {/* Marketing (22.11.): nur der eigene Kader des AKTIVEN Managers, je Manager getrennt. */}
-          {activeView === "marketing" ? <FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} /> : null}
+          {activeView === "marketing" ? <FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "ausruestung" ? (
             <FoundationAusruestungHost

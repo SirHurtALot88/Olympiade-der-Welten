@@ -2,7 +2,8 @@
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { KarriereStart, KarriereStation } from "@/lib/foundation/spielerprofil-leistung-modell";
-import { Tafel, geld, zahl } from "../bausteine";
+import { Tafel, marktwertGeld, zahl } from "../bausteine";
+import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { AwardZeichen, KarteZeichen, MedaillenReihe, StationsZeichen, VerletztZeichen, ZeitstrafeZeichen } from "./Zeichen";
 
 /**
@@ -53,7 +54,7 @@ function Plakette({ station }: { station: KarriereStation }) {
  * 19.12. 23:22: „da wo Stationen und Medaillen sind, kommen auch Season Awards rein“): eine Zeile je Saison, Laufbahn gesamt mit
  * Zeichen, darunter die Stationen als Plaketten. Alles aus gebuchten Daten; in der ersten Saison ist die Tafel noch fast leer.
  */
-export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | null; onTab: (tab: "career") => void }) {
+export function StartKarriere({ modell, karriere, onTab }: { modell: SpielerprofilModell; karriere: KarriereStart | null; onTab: (tab: "career") => void }) {
   const gesamt = karriere?.gesamt;
   const stationen = karriere?.stationen ?? [];
   const sichtbar = stationen.slice(0, STATIONEN_AUF_STARTSEITE);
@@ -111,7 +112,7 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                       ) : null}
                     </span>
                   </td>
-                  <td className="spr-t">{geld(zeile.marktwert, 1)}</td>
+                  <td className="spr-t">{marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
                 </tr>
               ))}
             </tbody>

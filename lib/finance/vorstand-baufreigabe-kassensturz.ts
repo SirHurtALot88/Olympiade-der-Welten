@@ -132,7 +132,8 @@ function zustandFuerSchreiben(gameState: GameState, teamId: string): VorstandBud
 function gebaeudeAusgabenDerSaison(gameState: GameState, teamId: string): number {
   let summe = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
-    if (ev.seasonId === gameState.season.id && ev.teamId === teamId && Number.isFinite(ev.cost)) summe += ev.cost;
+    // GEBAEUDE_UEBERSCHUSS (21.12.): Bauten aus dem Ueberschuss verbrauchen keine Baufreigabe.
+    if (ev.seasonId === gameState.season.id && ev.teamId === teamId && Number.isFinite(ev.cost) && !ev.ausUeberschuss) summe += ev.cost;
   }
   return summe;
 }

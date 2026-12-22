@@ -1,0 +1,162 @@
+/*
+ * Allgemeine Kennzahlen in der ersten Kopfzeile (Chris 21.12.). Maße in em (das Band legt die Schriftgröße fest, `--fb-u`),
+ * Kacheln im Stil der Seitenkacheln (Schrägkante, Goldrand oben).
+ */
+.fb-kz.bc {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.5em;
+  flex: 0 0 auto;
+  min-width: 0;
+  font-size: inherit;
+  background: none;
+}
+.fb-kz .fb-kz-kachel {
+  /* Feste Breite auf jeder Seite und in beiden Zeilen: die Kacheln stehen an derselben Stelle und genau untereinander (Chris 22.12.). */
+  flex: 0 0 10.6em;
+  width: 10.6em;
+  min-width: 0;
+  overflow: hidden;
+  font: inherit;
+  color: var(--bc-tinte);
+  text-align: left;
+  padding: 0.28em 0.9em 0.34em 1.05em;
+  background: rgba(14, 19, 29, 0.82);
+  border: 1px solid var(--bc-linie);
+  border-top: 2px solid var(--bc-gold);
+  clip-path: polygon(0.7em 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.12;
+}
+.fb-kz button.fb-kz-kachel {
+  cursor: pointer;
+}
+.fb-kz button.fb-kz-kachel:hover,
+.fb-kz button.fb-kz-kachel:focus-visible {
+  background: rgba(26, 34, 49, 0.95);
+  border-top-color: var(--bc-creme);
+  outline: none;
+}
+.fb-kz .fb-kz-kachel small {
+  font-size: 0.68em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+  font-weight: 600;
+}
+.fb-kz .fb-kz-kachel strong {
+  font-size: 1.8em;
+  line-height: 1.02;
+  color: var(--bc-creme);
+  font-variant-numeric: tabular-nums;
+}
+.fb-kz .fb-kz-kachel > span {
+  font-size: 0.82em;
+  color: var(--bc-leise);
+  font-variant-numeric: tabular-nums;
+}
+.fb-kz .fb-kz-kachel > span b {
+  font-weight: 700;
+}
+/* Cash: groß die Kasse, klein darunter, was in den beiden Töpfen noch offen ist. */
+.fb-kz .fb-kz-cash {
+  border-top-color: var(--bc-gut);
+}
+.fb-kz .fb-kz-toepfe {
+  display: flex;
+  gap: 0.7em;
+}
+.fb-kz .fb-kz-toepfe em {
+  font-style: normal;
+}
+/* Gehälter über dem Budget: rot, wie auf der Finanzseite. */
+.fb-kz .fb-kz-toepfe em.is-ueber {
+  color: var(--bc-warn);
+  font-weight: 700;
+}
+/* Die vierte Kachel (Cash mit beiden Töpfen) ist breiter, in Zeile 2 die vierte ebenso, damit die Kanten bündig bleiben. */
+.fb-kz .fb-kz-cash,
+.fb-kz--seite .fb-sk-kacheln > .fb-kz-kachel:nth-child(4) {
+  flex-basis: 13.6em;
+  width: 13.6em;
+}
+
+/*
+ * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
+ * Zeile 1. Links eine Spalte so breit wie der Seitenname oben (`--fb-spalte`), damit die Kacheln an derselben Kante beginnen.
+ */
+.fb-kz.fb-kz--seite {
+  flex: 1 1 100%;
+  /* Derselbe Abstand wie zwischen Seitenname und erster Kachel in Zeile 1 (Abstand des Bandes). */
+  gap: 1.1em;
+}
+.fb-kz--seite .fb-sk-vorne {
+  flex: 0 0 var(--fb-spalte);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.fb-kz--seite .fb-sk-kacheln {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5em;
+  min-width: 0;
+}
+.fb-kz--seite .fb-sk-hinten {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.fb-kz--seite .fb-kz-kachel {
+  flex-basis: 10.6em;
+  width: 10.6em;
+}
+.fb-kz .fb-kz-kachel.is-warn {
+  border-top-color: var(--bc-acht, #f0a040);
+}
+.fb-kz button.fb-kz-kachel.ohne-klick {
+  cursor: default;
+}
+.fb-kz--seite .fb-sk-dach {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fb-kz--seite .fb-sk-merk {
+  flex: none;
+  font: inherit;
+  font-size: 1.1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--bc-leise);
+}
+.fb-kz--seite .fb-sk-merk.is-gemerkt {
+  color: var(--bc-gold);
+}
+.fb-kz--seite .fb-sk-merk:hover {
+  color: var(--bc-creme);
+}
+/* Namen in einer Kachel (Kapitän, beste Spielerin): kleiner als eine Zahl, nie abgeschnitten ohne Zeichen. */
+.fb-kz .fb-sk-name {
+  display: block;
+  font-size: 0.68em;
+  line-height: 1.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

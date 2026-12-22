@@ -208,4 +208,6 @@ export type HomeV2ClientProps = {
   onCompleteInboxItem?: (itemId: string) => void;
   onOpenBoardObjectives?: () => void;
   onOpenPlayer: (playerId: string) => void;
+  /** Teamprofil (Klick auf einen Teamnamen der Startseite). */
+  onOpenTeam?: (teamId: string) => void;
 };

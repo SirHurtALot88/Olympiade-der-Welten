@@ -103,7 +103,7 @@ function PotenzialKarte({ sp, ovr, felder }: { sp: StaerkePotenzial; ovr: number
         </div>
       ) : null}
       <div className="bc-hk__klein" data-hover="potenzial-karte">
-        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100, ohne Kappung. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen.
+        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}{sp.skala?.gestreckt === false ? "Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100, ohne Kappung. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen." : "Spielern der Welt gemessen und rangtreu gestreckt: die Mitte aller Spieler liegt bei 60, die breite Mitte etwa von 40 bis 80, der Schwächste nahe 5 und der Beste nahe 100, ohne Kappung. Wer mehr Attributpunkte hat, hat die höhere Stärke; wie viele Punkte ein Spieler braucht, ändert sich nicht, nur der Sprung wirkt größer. Eine Stärke ist nicht der OVR der Liga."}
       </div>
       <div className="bc-hk__klein" data-hover="potenzial-karte">
         Potenzial: was der Spieler nach seinem Potenzialwert aus den Obergrenzen der Attribute erreicht{sp.potenzialRoh != null ? ` (roh ${zahl(sp.potenzialRoh, 1)})` : ""}. Die Obergrenzen werden dafür gestaucht, denn nicht jeder erreicht alle auf einmal. Es liegt nie unter der Stärke und ist nicht gedeckelt. POW, SPE, MEN und SOC zeigen das einfache Mittel ihrer drei Attribute, ungestreckt.
@@ -188,7 +188,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <div key={zeile.id} className="sps-zl">
               <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />
               <span className="n">{zeile.label}</span>
-              {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} im Kader</span> : null}
+              {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
               <FeldKaestchen wert={zeile.value} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} stellen={1} />
             </div>
           );

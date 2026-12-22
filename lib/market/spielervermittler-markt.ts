@@ -92,6 +92,7 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
         transferSource: "spielervermittler",
         purchasePriceOverride: preis,
         purchasePriceOverrideReason: "spielervermittler",
+        klubAbloese: true,
         bypassSoldThisSeasonCooldown: true,
         idempotencyKey: `${schluessel}:kauf`,
       });

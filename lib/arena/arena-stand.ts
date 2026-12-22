@@ -8,7 +8,7 @@
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
-import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
 import { RELEGATION_COUNT, getLeagueOf } from "@/lib/season/league-split";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
@@ -573,7 +573,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const diff = kaderDifferenz(gameState, teamId, stand.kader, neueSaison);
     const fanStart = stand.fanStart ?? stand.fanbasis;
     const gruende = [
-      ...fanGruendeSpieltag({ fanbasis: stand.fanbasis, anker: stand.fanAnker ?? stand.fanbasis, deltaPunkte: fixture ? delta : null, erwartetePunkte: erwartetePunkteJeSpieltag(erwartung), serie }),
+      ...fanGruendeSpieltag({ fanbasis: stand.fanbasis, anker: stand.fanAnker ?? stand.fanbasis, deltaPunkte: fixture ? delta : null, erwartetePunkte: erwartetePunkteJeSpieltag(erwartung), serie, schwundFaktor: fanSchwundFaktor(gameState, teamId) }),
       ...diff.gruende,
     ];
     const fan = wendeFanGruendeAn(stand.fanbasis, fanStart, gruende);

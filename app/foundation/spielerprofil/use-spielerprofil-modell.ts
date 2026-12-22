@@ -1,5 +1,6 @@
 "use client";
 
+import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { useMemo } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -33,6 +34,10 @@ import { bracketLeistungsFaktor } from "@/lib/contracts/vertragswert-spielstand"
 import { alterAnzeigeFuerSpieler, type AlterWorte, KEINE_ALTER_WORTE } from "@/lib/alter/alter-anzeige";
 import { baueStaerkePotenzial, staerkeSkalaFuer, type StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
+import { marktwertSpanneDerSaison } from "@/lib/foundation/spielerprofil-marktwert";
+import type { MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -76,6 +81,10 @@ export type SpielerprofilModell = {
   staerkePotenzial: StaerkePotenzial;
   /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
   staerkeFelder: { absolut: number[]; liga: number[] };
+  /** Gehört der Spieler einem Team, das der Betrachter nicht steuert? Dann heißt es „bei X-Y“ statt „im Kader“; sonst `null`. */
+  fremdesTeam: { name: string; kurz: string } | null;
+  /** Spanne für den Marktwert einer Saison-Zeile; `null` = genaue Zahl zeigen (`spielerprofil-marktwert.ts`). */
+  marktwertSpanneSaison: (wert: number | null | undefined, laeuft: boolean) => MwAnzeige | null;
 };
 
 /**
@@ -86,6 +95,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
   const kontext = useFoundationStateOptional();
   const gameState = kontext?.gameState ?? null;
   const betrachterTeamId = kontext?.activeManagerTeamId ?? null;
+  const steuerbareTeamIds = kontext?.foundationManageableTeamIds;
   return useMemo(() => {
     const nebel = hatNebel(data);
     const breite = nebelBreite(data);
@@ -121,12 +131,14 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const staerkeSkala = gameState ? staerkeSkalaFuer(gameState) : null;
     // Potenzialwert des Spiels (Fähigkeitsskala): genau beim eigenen Spieler mit Scouting 5, sonst die Spanne des Scouts (nie der wahre Wert).
     const bereich = data.scoutPotential?.potentialRange;
-    const potenzialWert =
+    const potenzialRoh =
       typeof data.potential === "number" && Number.isFinite(data.potential)
         ? { von: data.potential, bis: data.potential }
         : bereich && Number.isFinite(bereich.min) && Number.isFinite(bereich.max)
           ? { von: bereich.min, bis: bereich.max }
           : null;
+    // ATTRIBUT-SKALA (21.12.): das Potenzial steht auf der alten Skala, die Attribute (und damit der Gesamtwert) auf der gestreckten; ohne Stempel unveraendert.
+    const potenzialWert = potenzialRoh && gameState ? { von: gesamtwertAufNeueSkala(gameState, potenzialRoh.von), bis: gesamtwertAufNeueSkala(gameState, potenzialRoh.bis) } : potenzialRoh;
     const staerkePotenzial: StaerkePotenzial = nebel
       ? { staerke: null, staerkeRoh: null, potenzialRoh: null, potenzial: null, potenzialBis: null, luft: null, skala: null, bereiche: [] }
       : baueStaerkePotenzial(werte, data.attributeCeilingPreview, staerkeSkala, potenzialWert);
@@ -134,8 +146,22 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       absolut: staerkeSkala?.feld ?? [],
       liga: gameState && staerkeSkala ? ligaFeldJeKader(gameState, ligaBezug ?? "", (id) => staerkeSkala.jeSpieler.get(id)) : [],
     };
+    const eigeneTeamIds = [...(steuerbareTeamIds ?? []), ...(betrachterTeamId ? [betrachterTeamId] : [])];
+    const fremd = Boolean(gameState && data.teamId && eigeneTeamIds.length > 0 && !eigeneTeamIds.includes(data.teamId));
+    const fremdesTeam = fremd
+      ? { name: data.teamName ?? "anderem Team", kurz: gameState?.teams.find((team) => team.teamId === data.teamId)?.shortCode ?? data.teamName ?? "anderem Team" }
+      : null;
+    const nebelMarkt = Boolean(data.marktwertSpanne && !data.marktwertSpanne.exakt);
+    const marktwertSicht = {
+      playerId: data.playerId,
+      spanne: data.marktwertSpanne ?? null,
+      stufe: nebelMarkt && gameState ? eigeneTeamIds.reduce((m, teamId) => Math.max(m, scoutFundWissensStufe(gameState, teamId, data.playerId)), 0) : 0,
+      alter: nebelMarkt && gameState ? alterVonSpieler(gameState, data.playerId) : null,
+    };
     return {
       gameState,
+      fremdesTeam,
+      marktwertSpanneSaison: (wert: number | null | undefined, laeuft: boolean) => marktwertSpanneDerSaison(marktwertSicht, wert, laeuft),
       nebel,
       nebelBreite: breite,
       verletzung,
@@ -158,5 +184,5 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       staerkePotenzial,
       staerkeFelder,
     };
-  }, [data, gameState, betrachterTeamId]);
+  }, [data, gameState, betrachterTeamId, steuerbareTeamIds]);
 }

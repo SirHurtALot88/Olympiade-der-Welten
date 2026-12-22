@@ -7,6 +7,7 @@
  * (Kasse, Topf-Betraege, Zustand, Wartungskosten, Erstattung), kommt hier aus dem Spielstand.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirkungText } from "@/lib/resolve/gebaeude-arten";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getFacilityLevelDefinition, type FacilityId, type SpecialistWingVariant, SPECIALIST_WING_VARIANTS } from "@/lib/facilities/facility-catalog";
 import { berechneVorstandBudgetStand, pruefeGebaeudeGegenStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -66,6 +67,7 @@ export function formatFacilityActionReason(reason: string): string {
     specialist_wing_variant_required: "Erst eine Variante wählen.",
     specialist_wing_variant_switch_not_supported: "Die Variante lässt sich nach dem Bau nicht wechseln.",
     arena_ersetzt_durch_platzarten: "Die Arena wird über Steh, Sitz und Loge ausgebaut.",
+    marketing_zentrale_nur_neue_spiele: "Die Marketing-Zentrale gibt es nur in neuen Spielen.",
     team_not_found: "Team nicht gefunden.",
     save_not_active: "Spielstand nicht aktiv.",
     save_not_found: "Spielstand nicht gefunden.",
@@ -117,9 +119,9 @@ export function bauRestText(bau: NonNullable<FacilityRowView["bau"]>): string {
 
 type Beliebtheit = { value: number } | null | undefined;
 
-/** Einnahme je Saison einer Stufe: nur das alte Gebaeude "Arena Upgrade" haengt an der Beliebtheit, alle anderen sind flach. */
+/** Einnahme je Saison einer Stufe: nur das alte Gebaeude "Arena Upgrade" und die Marketing-Zentrale haengen an der Beliebtheit, alle anderen sind flach. */
 export function einnahmeVon(facilityId: FacilityId, einnahme: number, beliebtheit: Beliebtheit): number {
-  return facilityId === "arena_upgrade" && beliebtheit ? einnahme * beliebtheit.value : einnahme;
+  return einnahmeBeliebtheitSkaliert(facilityId) && beliebtheit ? einnahme * beliebtheit.value : einnahme;
 }
 
 export function einnahmeJetzt(row: FacilityRowView, beliebtheit: Beliebtheit): number {
@@ -158,9 +160,13 @@ export function rueckbauErstattung(row: Pick<FacilityRowView, "id" | "level">): 
 }
 
 /** Unterhalt, Einnahme und Wirkung einer Stufe 0..5 aus dem Katalog (Stufe 0 = nichts). */
-export function stufenDaten(facilityId: FacilityId, stufe: number, rehaAktiv = false): { wirkung: string; unterhalt: number; einnahme: number } {
+export function stufenDaten(facilityId: FacilityId, stufe: number, fanartikelFaktor?: number | null, rehaAktiv = false): { wirkung: string; unterhalt: number; einnahme: number } {
   if (stufe <= 0) return { wirkung: "kein Effekt", unterhalt: 0, einnahme: 0 };
   const d = getFacilityLevelDefinition(facilityId, stufe);
+  // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand zahlt der Fanshop kleine Fanartikel-Betraege mal Fan-Faktor und bremst den Fan-Schwund.
+  if (facilityId === "fan_shop" && typeof fanartikelFaktor === "number") {
+    return { wirkung: effektText(fanartikelWirkungText(stufe)), unterhalt: d?.seasonUpkeep ?? 0, einnahme: fanartikelBetragFuerStufe(stufe, fanartikelFaktor) };
+  }
   // REHA_VERLETZUNG: nur wo der Spielstand die Minderung auch rechnet (Zeile `row.rehaAktiv`), sonst wuerde die Karte etwas versprechen, das nicht gebucht wird.
   const reha = rehaAktiv && facilityId === "recovery_center" ? rehaWirkungText(stufe) : "";
   return { wirkung: d ? effektText(reha ? `${d.effectDescription} · ${reha}` : d.effectDescription) : "–", unterhalt: d?.seasonUpkeep ?? 0, einnahme: d?.seasonIncome ?? 0 };

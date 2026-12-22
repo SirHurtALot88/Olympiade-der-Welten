@@ -1,5 +1,6 @@
 "use client";
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { uebersetzeLineupFehler, uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type ReactNode } from "react";
@@ -155,6 +156,7 @@ export type LineupNewLookProps = Pick<
   | "arenaReady"
   | "onNavigateArena"
   | "onOpenTeamForderungen"
+  | "onOpenTeam"
   | "onOpenNachDemSpieltag"
   | "disciplineTacticPreviewBySide"
 > & {
@@ -694,7 +696,7 @@ const NL_SHOW_BONUS_DEFS: Array<{ id: string; label: string; pick: (side: Legacy
   { id: "intensity", label: "Intensität", pick: (side) => side.intensityModifier },
   { id: "slotRole", label: "Slot-Rollen", pick: (side) => side.slotRoleModifier },
   { id: "mutator", label: "Mutatoren", pick: (side) => side.mutatorModifier },
-  { id: "captain", label: "Captain", pick: (side) => side.captainBonusTotal },
+  { id: "captain", label: "Kapitän", pick: (side) => side.captainBonusTotal },
   { id: "power", label: "Team-Power", pick: (side) => side.teamPowerModifier },
 ];
 
@@ -2153,7 +2155,7 @@ export default function LineupNewLook({
               </span>
               <div
                 role="group"
-                aria-label={`Captain ${sideLabel} wählen`}
+                aria-label={`Kapitän ${sideLabel} wählen`}
                 style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}
               >
                 <button
@@ -2175,7 +2177,7 @@ export default function LineupNewLook({
                       aria-pressed={isSelected}
                       disabled={isReadOnly || isBusy}
                       onClick={() => onUpdateCaptain(disciplineSide, entry.activePlayerId)}
-                      title={`${entry.name} als Captain ${sideLabel} setzen`}
+                      title={`${entry.name} als Kapitän ${sideLabel} setzen`}
                       style={captainChipStyle(isSelected)}
                     >
                       <strong style={{ fontWeight: isSelected ? 700 : 600 }}>{entry.name}</strong>
@@ -2288,7 +2290,7 @@ export default function LineupNewLook({
                     <span className="nl-lineup-slot-index">
                       {slot.disciplineSide.toUpperCase()}-{slot.slotIndex + 1}
                     </span>
-                    <span className="nl-lineup-slot-role">{role?.label ?? "Slot"}</span>
+                    <span className="nl-lineup-slot-role">{rollenName(role?.label ?? "Slot")}</span>
                   </span>
 
                   {player ? (

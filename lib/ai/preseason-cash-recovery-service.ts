@@ -1,3 +1,4 @@
+import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { teamNeedsCashRecoveryMarketAction } from "@/lib/ai/ai-budget-deploy-service";
 import {
   buildAiTransfermarktSellPreview,
@@ -219,6 +220,12 @@ export async function runPreseasonProactiveCashRecovery(input: {
     .sort((left, right) => left.assessment.currentCash - right.assessment.currentCash);
 
   if (teamsNeedingRecovery.length === 0) {
+    return { sold: 0, teamsAffected: 0, blockers, guardNotes, teamResults };
+  }
+
+  // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): eine Abgabe an den freien Markt bringt kein Geld mehr (Aufloesung gegen Abfindung), also hilft sie nicht gegen knappe Kasse.
+  if (abgabeAufloesungAktivFuer(save.gameState)) {
+    guardNotes.push("preseason_cash_recovery_entfaellt_abgabe_aufloesung");
     return { sold: 0, teamsAffected: 0, blockers, guardNotes, teamResults };
   }
 

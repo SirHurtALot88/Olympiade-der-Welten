@@ -32,6 +32,8 @@ export type TransfermarktSellParams = {
   teamId: string;
   activePlayerId: string;
   transferSource?: string;
+  /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
+  transferGrund?: string;
   localRunContext?: unknown;
   deferPersist?: boolean;
   /**
@@ -52,6 +54,8 @@ export type TransfermarktSellParams = {
    * (Restvertrag, Vorstand und Aufstellung laufen unveraendert). Nur der Ausfuehrungsweg der Vormerkung setzt ihn.
    */
   vermittlerPreis?: number;
+  /** ABLOESE-RATEN (21.12.): nur diese Anzahlung fliesst bei diesem Verkauf sofort in die Kasse, der Rest des Preises kommt als Raten (Ratenplan). */
+  abloeseSofort?: number;
 };
 
 export type TransfermarktSellPreview = {
@@ -90,6 +94,8 @@ export type TransfermarktSellPreview = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** ABGABE_AUFLOESUNG (21.12.): gesetzt, wenn die Abgabe ohne Kaeufer eine Vertragsaufloesung ist (Erloes 0, `buyoutCost` = Abfindung). */
+  aufloesung?: { abfindung: number } | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: LegacyMatchdayReadinessStatus | "unknown" | null;

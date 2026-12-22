@@ -9,6 +9,7 @@
  * SCOUTING-NEBEL: verdeckte Werte nur als Bereich („60–69“), nie als „~Zahl“; sortiert wird nach dem gezeigten Wert (Untergrenze).
  * MEHRSPIELER: alles gilt für das übergebene (aktive) Team; geschrieben wird nur über `onAendern` der Schale (prüft Besitz und Schreibschutz).
  */
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
@@ -415,8 +416,9 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       <span className="sau-sp">
         <Portrait id={z.playerId} name={z.name} />
         <span className="sau-nm" title={z.name}>
-          <b><PassendText as="span" className="sau-nm-t" mindest={0.7}>{z.name}</PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
-          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
+          <b><PassendText as="span" className="sau-nm-t" mindest={0.7}><NamenLink onOpen={() => (onOpenPlayer ? onOpenPlayer(z.playerId) : onOpenMarket(z.playerId))} titel={`${z.name} · Spielerprofil öffnen`} testId="sau-fund-name">{z.name}</NamenLink></PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
+          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}</small>
+          <small className="sau-team" title={z.vergeben ? `Spielt gerade bei ${z.teamName ?? "einem Team"}` : "Zurzeit ohne Team"} data-testid="sau-fund-team">{z.vergeben ? z.teamName ?? "im Kader eines Teams" : "ohne Team"}</small>
           <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>
       </span>
@@ -428,7 +430,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
         </span>
       ))}
       <span className="bc-t sau-heute" title={z.potenzial ? `Stärke heute: ${heuteText(z.potenzial)}${z.potenzial.heuteVon === z.potenzial.heuteBis ? "" : " (Bereich, folgt aus POW bis SOC)"}` : "Keine Stärke bekannt"}>{z.potenzial ? heuteText(z.potenzial) : "—"}</span>
-      <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
+      <span className={`bc-t sau-pot${z.potenzial?.talent ? " talent" : ""}`} title={z.potenzial ? `Potenzial${z.potenzial.exakt ? "" : " (Spanne, je mehr der Scout weiß, desto enger; ein kleiner Rest bleibt immer)"}${z.potenzial.talent ? ": sicher Luft nach oben" : ""}` : "Kein Potenzialwert bekannt"}>{z.potenzial ? potenzialText(z.potenzial) : "—"}</span>
       <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? (z.vergleich.top6Plus > 0 ? `Der Schnitt deiner besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]} stiege um +${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : `Er käme nicht unter deine besten 6 in ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}, der Schnitt bleibt gleich`) : "Dieser Auftrag hat keine Achse, daher kein Vergleich"}>{z.vergleich ? (z.vergleich.top6Plus > 0 ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "±0") : "—"}</span>
       <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
       <span className="bc-t">{geld(z.marktwert)}</span>
@@ -545,7 +547,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
               <div className="ka"><small>Wissen</small><strong className="bc-t">{aktuellerFund.wissenProzent} %</strong></div>
             </div>
             {aktuellerFund.potenzial ? (
-              <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
+              <div className="sau-potbox" data-testid="sau-potenzial" title={`Potenzial laut Scout${aktuellerFund.potenzial.exakt ? ", genau bekannt" : `, Spanne von ${aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1} Punkten; je mehr der Scout über ihn weiß, desto enger wird sie, ein kleiner Rest bleibt immer`}. Helle Fläche = Potenzial, Strich = Stärke heute.${aktuellerFund.potenzial.talent ? " Talent: schon die Untergrenze liegt klar über der Stärke heute." : ""}`}>
                 <div className="scm-ab"><b>Potenzial</b><span>heute <b className="bc-t">{heuteText(aktuellerFund.potenzial)}</b> · Potenzial <b className="bc-t">{potenzialText(aktuellerFund.potenzial)}</b>{aktuellerFund.potenzial.talent ? <> · <b className="plus">Talent</b></> : null}</span></div>
                 <span className="sau-potbahn">
                   <i style={{ left: `${aktuellerFund.potenzial.von}%`, width: `${Math.max(1.5, aktuellerFund.potenzial.bis - aktuellerFund.potenzial.von + 1)}%` }} />

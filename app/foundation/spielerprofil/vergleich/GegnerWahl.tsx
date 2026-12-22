@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -54,6 +55,7 @@ export function GegnerWahl({
   gegnerId,
   onWaehle,
   beschriftung,
+  onLoesche,
 }: {
   gameState: GameState;
   betrachterTeamId: string | null;
@@ -61,13 +63,29 @@ export function GegnerWahl({
   gegnerId: string | null;
   onWaehle: (id: string) => void;
   beschriftung: string;
+  /** Gesetzt: oben in der Liste steht „Kein Vergleich“ (für die Wahl im Kopf des Profils, wo der Vergleich auch aus sein darf). */
+  onLoesche?: () => void;
 }) {
   const [offen, setOffen] = useState(false);
   const huelle = useRef<HTMLSpanElement | null>(null);
+  const liste = useRef<HTMLDivElement | null>(null);
+  // Die Liste hängt per Portal an der Seitenwurzel und ist `fixed`: im Regieband (overflow hidden) würde sie sonst abgeschnitten (Chris 21.12.).
+  const [lage, setLage] = useState<{ links: number; oben: number; hoehe: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!offen || !huelle.current) return;
+    const a = huelle.current.getBoundingClientRect();
+    const breite = Math.min(340, window.innerWidth - 16);
+    setLage({
+      links: Math.max(8, Math.min(a.left, window.innerWidth - breite - 8)),
+      oben: a.bottom + 6,
+      hoehe: Math.max(160, Math.min(400, window.innerHeight - a.bottom - 20)),
+    });
+  }, [offen]);
   useEffect(() => {
     if (!offen) return;
     const beiKlick = (ereignis: MouseEvent) => {
-      if (huelle.current && !huelle.current.contains(ereignis.target as Node)) setOffen(false);
+      const ziel = ereignis.target as Node;
+      if (huelle.current && !huelle.current.contains(ziel) && !(liste.current && liste.current.contains(ziel))) setOffen(false);
     };
     const beiTaste = (ereignis: KeyboardEvent) => {
       if (ereignis.key === "Escape") {
@@ -89,8 +107,36 @@ export function GegnerWahl({
       <button type="button" className={`vgl-knopf${offen ? " is-an" : ""}`} onClick={() => setOffen(!offen)} aria-expanded={offen} data-testid="vergleich-wahl">
         ⇄ {beschriftung}
       </button>
-      {offen ? (
-        <div className="vgl-liste" role="listbox" aria-label="Spieler zum Vergleich" data-testid="vergleich-auswahl">
+      {offen && lage && typeof document !== "undefined"
+        ? createPortal(
+        <div className="bc spr vgl-portal">
+        <div
+          className="vgl-liste vgl-liste--fest"
+          ref={liste}
+          role="listbox"
+          aria-label="Spieler zum Vergleich"
+          data-testid="vergleich-auswahl"
+          style={{ left: lage.links, top: lage.oben, maxHeight: lage.hoehe }}
+        >
+          {onLoesche ? (
+            <button
+              type="button"
+              role="option"
+              aria-selected={gegnerId == null}
+              className="vgl-zeile vgl-zeile--kein"
+              data-testid="vergleich-gegner-keiner"
+              onClick={() => {
+                onLoesche();
+                setOffen(false);
+              }}
+            >
+              <span className="vgl-ohne" />
+              <span>
+                <b>Kein Vergleich</b>
+                <em>Nur dieser Spieler</em>
+              </span>
+            </button>
+          ) : null}
           {gruppen.length === 0 ? <span className="vgl-leer">Noch kein anderer Spieler zur Auswahl.</span> : null}
           {gruppen.map((gruppe) => (
             <div key={gruppe.titel} className="vgl-gruppe">
@@ -119,7 +165,10 @@ export function GegnerWahl({
             </div>
           ))}
         </div>
-      ) : null}
+        </div>,
+        document.body,
+      )
+        : null}
     </span>
   );
 }

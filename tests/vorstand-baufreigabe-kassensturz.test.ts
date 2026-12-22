@@ -264,6 +264,24 @@ describe("Baufreigabe im Vorstands-Stand und Zahlweg", () => {
     expect(nachher.investition.ausgegeben).toBeCloseTo(vorher.investition.ausgegeben, 5);
   });
 
+  it("ein Bau aus dem Ueberschuss (Stempel gebaeudeUeberschuss) verbraucht weder Baufreigabe noch Topf: Kasse sinkt, Topf und Freigabe bleiben", () => {
+    const gs = mitFreigabe(6, 0, fixture({ tage: 5 }));
+    const vorher = berechneVorstandBudgetStand(gs, "H-1");
+    const gebaut = {
+      ...gs,
+      teams: gs.teams.map((t) => (t.teamId === "H-1" ? { ...t, cash: (t.cash ?? 0) - 2.5 } : t)),
+      seasonState: {
+        ...gs.seasonState,
+        facilityEvents: [{ eventId: "e1", seasonId: "season-2", teamId: "H-1", facilityId: "fan_shop", previousLevel: 0, nextLevel: 1, cost: 2.5, timestamp: "t", source: "manual_facility_upgrade", ausUeberschuss: "fanshop" }],
+      },
+    } as unknown as GameState;
+    const nachher = berechneVorstandBudgetStand(gebaut, "H-1");
+    expect(nachher.bau.verbaut).toBe(0);
+    expect(nachher.bau.offen).toBeCloseTo(vorher.bau.offen, 5);
+    expect(nachher.investition.ausgegeben).toBeCloseTo(vorher.investition.ausgegeben, 5);
+    expect(nachher.investition.frei).toBeCloseTo(vorher.investition.frei, 5);
+  });
+
   it("ein Bau VOR der ersten Freigabe zahlt nie rueckwirkend aus ihr (gebaeudeBisher)", () => {
     const gs = mitFreigabe(6, 2.5, fixture({ tage: 5 }));
     const gebaut = {

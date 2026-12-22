@@ -7,6 +7,8 @@ import type {
   PlayerPotentialRecord,
   TeamFacilityCollection,
 } from "@/lib/data/olyDataTypes";
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { entwicklungsParameter, entwicklungsParameterFuer, ertragsFaktor, trainingsBudgetFaktor, type EntwicklungsParameter } from "@/lib/training/entwicklung-neu";
@@ -131,6 +133,16 @@ export type OrganicSeasonProgressionResult = {
     tone: "positive" | "negative" | "neutral";
   }>;
   facilityModifierPct: number;
+  /** Einzelne Multiplikatoren des Trainingsbudgets (nur Anzeige: Herkunft des Zuwachses, `zuwachs-quellen.ts`); fehlt im Leer-Ergebnis. */
+  trainingsFaktoren?: {
+    routeBasis: number;
+    spezialtrakt: number;
+    zentrum: number;
+    akademie: number;
+    team: number;
+    potenzial: number;
+    wesenszuege: number;
+  };
   baseRegressionPerAttribute: number;
   marketValuePressureTotal: number;
   marketValuePressurePerAttribute: number;
@@ -477,6 +489,20 @@ function getFacilityTrainingModifierPct(
   const levelModifier = level <= 0 ? 0 : getFacilityLevelDefinition("training_center", level)?.modifierPct ?? 0;
   const developmentBonus = roundValue(developmentTendencyScore * 15, 2);
   return roundValue((levelModifier * efficiencyPct) / 100 + developmentBonus, 2);
+}
+
+/** Zerlegung von `getFacilityTrainingModifierPct` fuer die Anzeige: Trainingszentrum und Team-Ausrichtung (Summe identisch). */
+function getFacilityTrainingModifierTeile(
+  facilities: TeamFacilityCollection | null | undefined,
+  developmentTendencyScore = 0,
+) {
+  const level = getFacilityLevel(facilities, "training_center");
+  const efficiencyPct = getFacilityEfficiency(facilities, "training_center").efficiencyPct;
+  const levelModifier = level <= 0 ? 0 : getFacilityLevelDefinition("training_center", level)?.modifierPct ?? 0;
+  return {
+    zentrumPct: (levelModifier * efficiencyPct) / 100,
+    teamPct: roundValue(developmentTendencyScore * 15, 2),
+  };
 }
 
 /**
@@ -863,7 +889,7 @@ function offenerAnteil(rest: EntwicklungsRest): { z: AttributWerte; a: AttributW
  *  - Ohne gebuchten Spieltag: die Erwartung aus der Vorsaison; ohne Vorsaison 0.
  * Offene Spieltage (`o`) zaehlen mit ihrem erwarteten L zum Rest.
  */
-function restLeistung(player: Player, rest: EntwicklungsRest, parameter: EntwicklungsParameter): AttributWerte {
+function restLeistung(player: Player, rest: EntwicklungsRest, parameter: EntwicklungsParameter, positivFaktor?: number, negativFaktor?: number): AttributWerte {
   const summe: AttributWerte = {};
   const addiere = (werte: AttributWerte, faktor = 1) => {
     for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) {
@@ -873,7 +899,7 @@ function restLeistung(player: Player, rest: EntwicklungsRest, parameter: Entwick
   const tage = rest.zukunft + rest.offen.length;
   if (tage <= 0) return summe;
   const gebucht = rest.verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungsErwartungJeTag(player, parameter);
+  const erwartung = leistungsErwartungJeTag(player, parameter, positivFaktor, negativFaktor);
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   if (nenner <= 0) return summe;
@@ -1318,12 +1344,12 @@ export function buildOrganicSeasonProgression(input: {
   const entNeu = entwicklungNeuFuer(input.gameState);
   const entP = entwicklungsParameterFuer(input.gameState);
   const entRest = entNeu && !input.nurTraining ? bestimmeEntwicklungsRest(input.gameState, input.player) : null;
-  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP) : null;
+  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id), kaderSymmetrieFaktorFuer(input.gameState, input.player.id)) : null;
   const entOffen = entRest ? offenerAnteil(entRest) : null;
   const entGuete = entRest ? trainingsGueteFuerSpieler(input.gameState, input.player) : null;
   const entAbbauFaktor = entRest ? ligaAbbauFaktor(input.gameState) * (entGuete?.abbauFaktor ?? 1) : 1;
   const entBudgetFaktor = entRest
-    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1)
+    ? trainingsBudgetFaktor(istDiligent(input.player), fokusDominanz(entRest.verlauf), entP) * (entGuete?.faktor ?? 1) * kaderTrainingFaktorFuer(input.gameState, input.player.id)
     : 1;
   const baseTrainingBudgetRoh =
     input.accumulatedBaseTrainingBudget != null && Number.isFinite(input.accumulatedBaseTrainingBudget)
@@ -1449,7 +1475,7 @@ export function buildOrganicSeasonProgression(input: {
     const regression = nurTraining
       ? 0
       : entNeu
-        ? -abbauJeSpieltag * (entRest?.restAnzahl ?? 0) * entAbbauFaktor - (entOffen?.a[attribute] ?? 0)
+        ? -abbauJeSpieltag * kaderSymmetrieFaktorFuer(input.gameState, input.player.id) * (entRest?.restAnzahl ?? 0) * entAbbauFaktor - (entOffen?.a[attribute] ?? 0)
         : -(ORGANIC_BASE_REGRESSION_PER_ATTRIBUTE + marketValuePressurePerAttribute) * regressionHeadroomMultiplier * regressionScale;
     const training =
       applyTrainingGrowthMultiplier(primaryTrainingDeltas[attribute] + secondaryTrainingDeltas[attribute], trainingMultiplier) +
@@ -1594,6 +1620,24 @@ export function buildOrganicSeasonProgression(input: {
             : ("neutral" as const),
     })),
     facilityModifierPct,
+    trainingsFaktoren: (() => {
+      const teile = getFacilityTrainingModifierTeile(input.facilities, developmentTendency?.score ?? 0);
+      const gebaeude = 1 + facilityModifierPct / 100;
+      const gesamtPct = teile.zentrumPct + teile.teamPct;
+      // Das Gebaeude-/Team-Prozent steht als EIN Faktor in der Formel; die Aufteilung ist anteilig nach Logarithmen.
+      const lnGebaeude = gebaeude > 0 ? Math.log(gebaeude) : 0;
+      const zentrumAnteil = gesamtPct !== 0 ? teile.zentrumPct / gesamtPct : 0;
+      const routeBasis = routeBonusMultiplier > 1 ? 1 + DEVELOPMENT_ROUTE_BONUS_BASE_PCT / 100 : 1;
+      return {
+        routeBasis,
+        spezialtrakt: routeBasis > 0 ? routeBonusMultiplier / routeBasis : 1,
+        zentrum: Math.exp(lnGebaeude * zentrumAnteil),
+        akademie: 1 + academyDevelopmentBoostPct / 100,
+        team: Math.exp(lnGebaeude * (1 - zentrumAnteil)) * talentBuilderPotentialFactor,
+        potenzial: globalPotentialAccelerator,
+        wesenszuege: traitSignal.trainingTraitMultiplier,
+      };
+    })(),
     baseRegressionPerAttribute: entNeu ? entP.abbauBasis : ORGANIC_BASE_REGRESSION_PER_ATTRIBUTE,
     marketValuePressureTotal,
     marketValuePressurePerAttribute,

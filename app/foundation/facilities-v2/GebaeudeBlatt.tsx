@@ -32,6 +32,7 @@ import {
   type FreigabeAnsicht,
   type RadarEintrag,
 } from "@/app/foundation/facilities-v2/gebaeude-modell";
+import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 import { FreigabeKarte } from "@/app/foundation/facilities-v2/gebaeude-bits";
 import { KiHinweis } from "@/app/foundation/facilities-v2/GebaeudeArena";
 import { Delta } from "@/components/foundation/broadcast/Delta";
@@ -106,8 +107,8 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
   const kostenNaechste = row.upgradeCost ?? 0;
   const planSumme = Array.from({ length: Math.max(0, zielStufe - row.level) }, (_, i) => row.stufenKosten[row.level + i] ?? 0).reduce((s, v) => s + v, 0);
   const erstattung = up?.refundAmount ?? rueckbauErstattung(row);
-  const vorherDaten = stufenDaten(row.id, row.level, row.rehaAktiv);
-  const nachherDaten = stufenDaten(row.id, aktion === "downgrade" ? row.level - 1 : naechste, row.rehaAktiv);
+  const vorherDaten = stufenDaten(row.id, row.level, row.fanartikelFaktor, row.rehaAktiv);
+  const nachherDaten = stufenDaten(row.id, aktion === "downgrade" ? row.level - 1 : naechste, row.fanartikelFaktor, row.rehaAktiv);
   const einnJetzt = einnahmeJetzt(row, p.beliebtheit);
   const einnNachher = aktion === "downgrade" ? einnahmeVon(row, row.level - 1, p.beliebtheit) : einnahmeNachher(row, p.beliebtheit);
 
@@ -211,7 +212,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 <i>Unterhalt</i>
               </div>
               {[1, 2, 3, 4, 5].map((s) => {
-                const d = stufenDaten(row.id, s, row.rehaAktiv);
+                const d = stufenDaten(row.id, s, row.fanartikelFaktor, row.rehaAktiv);
                 const klasse = s < row.level ? "is-da" : s === row.level ? "is-da is-jetzt" : s <= zielStufe ? "is-ziel" : undefined;
                 return (
                   <button key={s} type="button" className={klasse} disabled={s <= row.level} onClick={() => p.onZiel(s)} aria-pressed={s > row.level && s <= zielStufe} data-testid={`gebaeude-stufe-${s}`}>
@@ -403,6 +404,6 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 }
 
 function einnahmeVon(row: FacilityRowView, stufe: number, beliebtheit: { value: number } | null): number {
-  const d = stufenDaten(row.id, stufe, row.rehaAktiv);
-  return row.id === "arena_upgrade" && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
+  const d = stufenDaten(row.id, stufe, row.fanartikelFaktor, row.rehaAktiv);
+  return einnahmeBeliebtheitSkaliert(row.id) && beliebtheit ? d.einnahme * beliebtheit.value : d.einnahme;
 }

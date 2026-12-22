@@ -14,6 +14,8 @@
  * 0), weil die echten PP der kommenden Spieltage niemand kennt. Verletzte Spieltage: kein T, kein L, kein A (wie gebucht).
  * Nichts hier schreibt in den Spielstand.
  */
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type { GameState, Player, PlayerGeneratorAttributeName, PlayerTrainingsZiel } from "@/lib/data/olyDataTypes";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -22,6 +24,7 @@ import { fuehreTagZusammen, leistungsErwartungJeTag, type AttributWerte } from "
 import { berechneSpieltagsZuwachs, bestimmeAusfallSpielerFuerSpieltag, hatVollenAttributbogen } from "@/lib/training/spieltag-training";
 import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { addiereTagesQuellen, leereQuellen, type TagesQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 
 export type SaisonEntwicklungsPrognose = {
   modus: PlayerTrainingMode;
@@ -39,6 +42,10 @@ export type SaisonEntwicklungsPrognose = {
   abbauSumme: number;
   /** T + L - A, Summe ueber die zwoelf Attribute. */
   nettoSumme: number;
+  /** Woher die Punkte kommen (Einsaetze, Training, Einrichtung, Anlage, Entfaltung, Alter ...), nur Anzeige; die Teile ergeben T, L und A. */
+  quellen: ZuwachsQuellen;
+  /** Herkunft des ersten trainierten Spieltags: Faktoren, mit denen die schon gebuchten Tage fuer die Anzeige aufgeteilt werden (nur Anzeige), `null` ohne Training. */
+  referenzQuellen: TagesQuellen | null;
   /** Trainingsguete des ersten trainierten Spieltags (Wunsch-Passung, Belastung, Entfaltung), `null` ausserhalb von neu2. */
   guete: TrainingsGuete | null;
   /** Der Spieler mit den projizierten Attributen (fuer die Eignung ueber den Ligarang). */
@@ -69,7 +76,7 @@ function erwarteteLeistungJeTag(gameState: GameState, player: Player): AttributW
   const akku = player.seasonTrainingAccumulator;
   const verlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
   const gebucht = verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState));
+  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id), kaderSymmetrieFaktorFuer(gameState, player.id));
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   const l: AttributWerte = {};
@@ -122,9 +129,11 @@ export function prognostiziereSaisonEntwicklung(input: {
   const training: AttributWerte = {};
   const leistung: AttributWerte = {};
   const abbau: AttributWerte = {};
+  const quellen = leereQuellen();
   let trainiert = 0;
   let verletzt = 0;
   let guete: TrainingsGuete | null = null;
+  let referenzQuellen: TagesQuellen | null = null;
   let ersterTrainingsSpieltag: SaisonEntwicklungsPrognose["ersterTrainingsSpieltag"] = null;
   for (const matchdayId of fenster) {
     if (bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId).has(input.player.id)) {
@@ -136,7 +145,10 @@ export function prognostiziereSaisonEntwicklung(input: {
     const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: input.ziel, quelle: input.quelle, modus, saisonStart });
     if (!schritt) continue;
     trainiert += 1;
-    if (trainiert === 1) guete = schritt.guete;
+    if (trainiert === 1) {
+      guete = schritt.guete;
+      referenzQuellen = schritt.quellen;
+    }
     const vorher = attributeVon(player)!;
     // Regel alt (ohne Entwicklung je Spieltag): nur der Zuwachs, genau wie die Alt-Buchung (`bucheZuwachsAufAttribute`).
     const tag = mitEntwicklung
@@ -145,6 +157,7 @@ export function prognostiziereSaisonEntwicklung(input: {
     addiere(training, tag.t);
     addiere(leistung, tag.p);
     addiere(abbau, tag.a);
+    addiereTagesQuellen(quellen, { t: summe(tag.t), l: summe(tag.p), a: summe(tag.a) }, schritt.quellen);
     const stats = { ...(player.attributeSheetStats as NonNullable<Player["attributeSheetStats"]>) };
     for (const attribute of PROGRESSION_ATTRIBUTE_ORDER) {
       const delta = (tag.t[attribute] ?? 0) + (tag.p[attribute] ?? 0) - (tag.a[attribute] ?? 0);
@@ -169,6 +182,8 @@ export function prognostiziereSaisonEntwicklung(input: {
     leistungSumme: summe(leistung),
     abbauSumme: summe(abbau),
     nettoSumme: r3(summe(training) + summe(leistung) - summe(abbau)),
+    quellen,
+    referenzQuellen,
     guete,
     spielerNachher: player,
     ersterTrainingsSpieltag,

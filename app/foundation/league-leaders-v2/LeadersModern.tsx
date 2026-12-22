@@ -250,6 +250,31 @@ export default function LeadersModern(props: LeadersModernProps) {
     />
   );
 
+  /** Disziplin-Karten: nur gespielte Disziplinen bekommen eine Karte (mit mehr Platz, bis zu fünf Plätzen), die offenen stehen als eine Zeile darunter. */
+  const kartenRaster = (eintraege: Array<{ id: string; hat: boolean; karte: (top: number) => ReactNode }>, maxTop = 5) => {
+    const gespielteE = eintraege.filter((e) => e.hat);
+    const offenE = eintraege.filter((e) => !e.hat);
+    const zeilen = Math.max(1, Math.ceil(gespielteE.length / 4));
+    const top = zeilen <= 3 ? maxTop : Math.min(3, maxTop);
+    const offenNamen = offenE.map((e) => m.disziplinen.find((x) => x.id === e.id)?.name ?? e.id).join(" · ");
+    return (
+      <>
+        {gespielteE.length ? (
+          <div className="ld-dg ld-dg--zeilen" style={{ gridTemplateRows: `repeat(${zeilen}, minmax(0, 1fr))` }}>
+            {gespielteE.map((e) => e.karte(top))}
+          </div>
+        ) : (
+          <div className="ld-leer" data-testid="leaders-keine-disziplin">Noch keine Disziplin gespielt.</div>
+        )}
+        {offenE.length ? (
+          <div className="ld-offen" data-testid="leaders-offene-disziplinen">
+            <b>{offenE.length === 1 ? "1 Disziplin" : `${offenE.length} Disziplinen`} noch offen</b>
+            <span>{offenNamen}</span>
+          </div>
+        ) : null}
+      </>
+    );
+  };
   const kartenKopf = (id: string, rechts: ReactNode) => {
     const d = m.disziplinen.find((x) => x.id === id);
     return (
@@ -419,17 +444,19 @@ export default function LeadersModern(props: LeadersModernProps) {
     return (
       <section className="ld-pan" aria-label="Disziplinen" data-testid="leaders-disziplin-beste">
         <div className="ld-pk"><h2>Disziplin-Beste</h2><span className="ld-hin">Saison · PP je Disziplin · {ligaName}</span><span className="ld-sp" /><span className="ld-hin">gespielt von 2</span></div>
-        <div className="ld-dg">
-          {m.disziplinen.map((d) => {
-            const l = pool.filter((z) => (z.pd[d.id] ?? 0) > 0).sort((a, b) => (b.pd[d.id] ?? 0) - (a.pd[d.id] ?? 0) || a.spieler.name.localeCompare(b.spieler.name, "de")).slice(0, 3);
-            return (
-              <div key={d.id} className={`ld-karte${l.some((z) => z.spieler.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
-                {kartenKopf(d.id, `${gespielt[d.id] ?? 0}/2`)}
-                {l.length ? (
+        {kartenRaster(
+          m.disziplinen.map((d) => {
+            const l = pool.filter((z) => (z.pd[d.id] ?? 0) > 0).sort((a, b) => (b.pd[d.id] ?? 0) - (a.pd[d.id] ?? 0) || a.spieler.name.localeCompare(b.spieler.name, "de")).slice(0, 5);
+            return {
+              id: d.id,
+              hat: l.length > 0,
+              karte: (top: number) => (
+                <div key={d.id} className={`ld-karte${l.slice(0, top).some((z) => z.spieler.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
+                  {kartenKopf(d.id, `${gespielt[d.id] ?? 0}/2`)}
                   <div className="kl3">
-                    {l.map((z, k) => (
+                    {l.slice(0, top).map((z, k) => (
                       <div key={z.spieler.id} className="ld-kz3">
-                        <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
+                        <span className={`ld-med ${MED[k] ?? ""}`}>{k + 1}</span>
                         <span className={`nm${z.spieler.teamId === ownTeamId ? " wir" : ""}`}>
                           <WappenBild team={teamVon.get(z.spieler.teamId)} mitTip />
                           <b>{z.spieler.name}</b>
@@ -438,13 +465,11 @@ export default function LeadersModern(props: LeadersModernProps) {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="off">noch nicht gespielt</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              ),
+            };
+          }),
+        )}
       </section>
     );
   };
@@ -547,32 +572,32 @@ export default function LeadersModern(props: LeadersModernProps) {
     return (
       <section className="ld-pan" aria-label="Disziplinen" data-testid="leaders-disziplin-beste-teams">
         <div className="ld-pk"><h2>Disziplin-Beste Teams</h2><span className="ld-hin">Saison · Ergebnispunkte · {aktiveLiga === "alle" ? "je Liga getrennt gewertet, hier beide" : ligaName}</span><span className="ld-sp" /><span className="ld-hin">= Medaillenstand · Pods mit Vorzeichen</span></div>
-        <div className="ld-dg">
-          {m.disziplinen.map((d) => {
+        {kartenRaster(
+          m.disziplinen.map((d) => {
             const gesamt = new Map<string, number>();
             const vh = new Map<string, number>();
             for (const x of m.einsaetze) if (x.disziplinId === d.id) { gesamt.set(x.teamId, (gesamt.get(x.teamId) ?? 0) + x.wertung); vh.set(x.teamId, (vh.get(x.teamId) ?? 0) + x.verhaeltnis); }
-            const l = pool.filter((z) => gesamt.has(z.team.teamId)).sort((a, b) => gesamt.get(b.team.teamId)! - gesamt.get(a.team.teamId)! || vh.get(b.team.teamId)! - vh.get(a.team.teamId)! || a.team.name.localeCompare(b.team.name, "de")).slice(0, 3);
-            return (
-              <div key={d.id} className={`ld-karte${l.some((z) => z.team.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
-                {kartenKopf(d.id, `${gespielt[d.id] ?? 0}/2`)}
-                {l.length ? (
+            const l = pool.filter((z) => gesamt.has(z.team.teamId)).sort((a, b) => gesamt.get(b.team.teamId)! - gesamt.get(a.team.teamId)! || vh.get(b.team.teamId)! - vh.get(a.team.teamId)! || a.team.name.localeCompare(b.team.name, "de")).slice(0, 5);
+            return {
+              id: d.id,
+              hat: l.length > 0,
+              karte: (top: number) => (
+                <div key={d.id} className={`ld-karte${l.slice(0, top).some((z) => z.team.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
+                  {kartenKopf(d.id, `${gespielt[d.id] ?? 0}/2`)}
                   <div className="kl3">
-                    {l.map((z, k) => (
+                    {l.slice(0, top).map((z, k) => (
                       <div key={z.team.teamId} className="ld-kz3">
-                        <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
+                        <span className={`ld-med ${MED[k] ?? ""}`}>{k + 1}</span>
                         <span className={`nm${z.team.teamId === ownTeamId ? " wir" : ""}`}><WappenBild team={z.team} /><b>{z.team.name}</b></span>
                         <span className="w t">{wertungText(m, d.id, gesamt.get(z.team.teamId)!)}</span>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="off">noch nicht gespielt</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              ),
+            };
+          }),
+        )}
       </section>
     );
   };
@@ -633,32 +658,33 @@ export default function LeadersModern(props: LeadersModernProps) {
     return (
       <section className="ld-pan" aria-label="Podium je Disziplin" data-testid="leaders-podien">
         <div className="ld-pk"><h2>Podium je Disziplin</h2><span className="ld-hin">Liga {l}{aktiveLiga === "alle" ? " (Liga 2 über den Liga-Schalter)" : ""} · Ergebnispunkte</span><span className="ld-sp" /><span className="ld-hin">gespielt von 2</span></div>
-        <div className="ld-dg">
-          {m.disziplinen.map((d) => {
+        {kartenRaster(
+          m.disziplinen.map((d) => {
             const s = medaillen.podien.get(`${l}:${d.id}`) ?? [];
-            return (
-              <div key={d.id} className={`ld-karte${s.some((e) => e.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
-                {kartenKopf(d.id, (gespielt[d.id] ?? 0) >= 2 ? <span className="plus">fertig</span> : `${gespielt[d.id] ?? 0}/2`)}
-                {s.length ? (
+            return {
+              id: d.id,
+              hat: s.length > 0,
+              karte: () => (
+                <div key={d.id} className={`ld-karte${s.some((e) => e.teamId === ownTeamId) ? " mein" : ""}`} style={kartenStil(d.achse)}>
+                  {kartenKopf(d.id, (gespielt[d.id] ?? 0) >= 2 ? <span className="plus">fertig</span> : `${gespielt[d.id] ?? 0}/2`)}
                   <div className="kl3">
                     {s.map((e, k) => {
                       const t = teamVon.get(e.teamId);
                       return (
                         <div key={e.teamId} className="ld-kz3">
-                          <span className={`ld-med ${MED[k]}`}>{k + 1}</span>
+                          <span className={`ld-med ${MED[k] ?? ""}`}>{k + 1}</span>
                           <span className={`nm${e.teamId === ownTeamId ? " wir" : ""}`}><WappenBild team={t} /><b>{t?.name}</b></span>
                           <span className="w t">{wertungText(m, d.id, e.wert)}</span>
                         </div>
                       );
                     })}
                   </div>
-                ) : (
-                  <div className="off">noch nicht gespielt</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              ),
+            };
+          }),
+          3,
+        )}
       </section>
     );
   };

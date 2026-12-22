@@ -1,4 +1,5 @@
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import type {
@@ -31,6 +32,7 @@ import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-te
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { istAbgeschaltetesScheinZiel, istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import {
   beschreibeSonderziel,
   evaluateSponsorImprovementObjective,
@@ -96,6 +98,8 @@ export type TeamSeasonObjectiveSettlementRow = {
   boardConfidenceDelta: number;
   visibleResult: "plus" | "minus" | "neutral";
   reason: string;
+  /** Zielwert des Ziels (beim Lieblingsspieler die Spieler-Id), nur für die Anzeige. */
+  targetValue?: unknown;
 };
 
 export type TeamSeasonObjectiveSettlement = {
@@ -2028,7 +2032,7 @@ function buildSponsorObjectiveDrafts(input: {
     ];
   }
 
-  return contract.components.map((component) => {
+  const drafts: ObjectiveDraft[] = contract.components.map((component) => {
     if (component.kind === "base") {
       return {
         objectiveId: `sponsor-${component.componentId}`,
@@ -2124,6 +2128,8 @@ function buildSponsorObjectiveDrafts(input: {
       source: "sponsor_v2_contract",
     };
   });
+  // Stempel `sponsorScheinZiel` (22.12.): das 0-C-Platzhalter-Ziel "Endrang Top 1" der Sterne-Vertraege wird in neuen Spielen nicht angelegt.
+  return drafts.filter((draft) => !istAbgeschaltetesScheinZiel(input.gameState, { objectiveId: draft.objectiveId, teamId: input.team.teamId, source: draft.source ?? "" }));
 }
 
 /**
@@ -2235,7 +2241,7 @@ function buildVorstandBudgetObjectiveDrafts(input: {
     drafts.push({
       objectiveId: "vorstand-budget-investition",
       category: "finance",
-      label: `Investiert: ${betrag.toFixed(1)} C in Arena und Gebäude`,
+      label: `Investiert: ${betrag.toFixed(1).replace(".", ",")} C in Arena und Gebäude`,
       detail: `Im Budget-Gespräch vereinbart: ${Math.round((zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
       targetValue: `${betrag.toFixed(1)} C`,
       currentValue: `${ausgegeben.toFixed(1)} C`,
@@ -2412,21 +2418,31 @@ function buildTeamObjectives(input: {
   // For human-controlled teams: if board confidence fell below 5.0 last season,
   // the board cuts the budget at season end. This prevents riskless eco rounds.
   const boardConfidencePenaltyDraft = ((): ObjectiveDraft | null => {
-    if (!team.humanControlled || isInitialSeason) return null;
     const storedConfidence = gameState.seasonState.boardConfidence?.[team.teamId]?.value ?? null;
-    if (storedConfidence == null || storedConfidence >= 5.0) return null;
+    if (storedConfidence == null) return null;
+    // Ist das Ziel einmal vergeben, wird es weiter nachgerechnet: sonst bleibt es mit dem alten Wert als „verfehlt“ stehen,
+    // obwohl das Vertrauen längst wieder über der Marke liegt (22.12.).
+    const vergeben = (gameState.seasonState.teamSeasonObjectives ?? []).some(
+      (o) => o.seasonId === gameState.season.id && o.teamId === team.teamId && o.objectiveId === "board-confidence-budget-cut",
+    );
+    if (!vergeben && (!team.humanControlled || isInitialSeason || storedConfidence >= 5.0)) return null;
+    const erfuellt = storedConfidence >= 5.0;
     const currentPct = roundValue(storedConfidence * 10, 0);
     return {
       objectiveId: "board-confidence-budget-cut",
       category: "finance",
       label: "Vorstandsvertrauen wiederherstellen",
-      detail: `Board Confidence ${currentPct}% — Ziel ≥ 50%. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
+      detail: erfuellt
+        ? `Board Confidence ${currentPct}% — Ziel ≥ 50% erreicht.`
+        : `Board Confidence ${currentPct}% — Ziel ≥ 50%. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
       // Chris 18.11.: der Vorstand verhaengt keine Geldstrafen. Bei geschwaechtem Vertrauen gibt er weniger Budget frei
       // (Quote, siehe `resolveVorstandFreigabe`); das Geld bleibt auf dem Konto.
-      actionHint: "Der Vorstand gibt weniger Budget frei, solange das Vertrauen niedrig ist. Erfülle deine Saisonziele, um es zurückzuholen.",
+      actionHint: erfuellt
+        ? "Das Vertrauen des Vorstands ist zurück."
+        : "Der Vorstand gibt weniger Budget frei, solange das Vertrauen niedrig ist. Erfülle deine Saisonziele, um es zurückzuholen.",
       targetValue: 5.0,
       currentValue: storedConfidence,
-      status: "failed",
+      status: erfuellt ? "completed" : "failed",
       boardConfidenceDelta: 0,
       source: "human_board_confidence_penalty",
     };
@@ -2537,7 +2553,7 @@ function mergeStoredTeamObjectives(input: {
     sponsorContractSigned && splitObjectiveSource(objective.source).includes(SPONSOR_CHOICE_PENDING_SOURCE);
 
   for (const storedObjective of stored) {
-    if (isRetiredSponsorPlaceholder(storedObjective)) {
+    if (isRetiredSponsorPlaceholder(storedObjective) || istAbgeschaltetesScheinZiel(input.gameState, storedObjective)) {
       continue;
     }
     const generatedObjective =
@@ -2814,6 +2830,8 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   const toepfeS1 = toepfeAbSaison1(gameState) && !startVertrauenNeutralFuer(gameState);
   const neutralPreseasonBoard = !toepfeS1 && isSeasonOnePreseasonNeutralBoard(gameState);
   const initialSeason = !toepfeS1 && (resolveSeasonNumberFromState(gameState) ?? 1) === 1;
+  // Nach der Abrechnung gilt ihr Stand (W4): die Ziele der abgerechneten Saison werden nicht neu erzeugt.
+  const abgerechnet = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === gameState.season.id)?.payload.ziele ?? [];
 
   for (const team of gameState.teams) {
     const row = rowsByTeamId.get(team.teamId);
@@ -2824,8 +2842,10 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
 
     const identity = gameState.teamIdentities.find((entry) => entry.teamId === team.teamId) ?? null;
     const profile = getTeamStrategyProfile(gameState, team.teamId);
-    const generation = buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile });
-    const teamObjectives = mergeStoredTeamObjectives({ gameState, teamId: team.teamId, generation });
+    const festgeschrieben = abgerechnet.filter((ziel) => ziel.teamId === team.teamId);
+    const teamObjectives = festgeschrieben.length > 0
+      ? festgeschrieben
+      : mergeStoredTeamObjectives({ gameState, teamId: team.teamId, generation: buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile }) });
     objectives.push(...teamObjectives);
     const storedBoard = gameState.seasonState.boardConfidence?.[team.teamId] ?? null;
     const previousSeasonBoard = gameState.seasonState.previousSeasonBoardConfidence?.[team.teamId] ?? null;
@@ -2897,6 +2917,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
       boardConfidenceDelta: roundValue(boardConfidenceDelta, 2),
       visibleResult,
       reason: `${objective.status}: ${String(objective.currentValue ?? "—")} / ${String(objective.targetValue ?? "—")}`,
+      targetValue: objective.targetValue ?? null,
     };
   });
 
@@ -2998,6 +3019,10 @@ export function applyTeamSeasonObjectiveRewards(
     };
   });
 
+  // Festschreiben, was abgerechnet wurde, für die menschlichen Teams (nur sie sehen den Rückblick ihrer Ziele).
+  const controlSettings = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const abgerechneteZiele = buildTeamObjectiveOverview(gameState).objectives.filter((ziel) => controlSettings[ziel.teamId]?.controlMode === "manual");
+
   const nextBoardConfidence = { ...(gameState.seasonState.boardConfidence ?? {}) };
   for (const [teamId, summary] of Object.entries(settlement.byTeamId)) {
     if (!summary || summary.boardConfidenceDelta === 0) {
@@ -3039,6 +3064,7 @@ export function applyTeamSeasonObjectiveRewards(
                 .filter((summary) => summary.cashDelta !== 0)
                 .map((summary) => [summary.teamId, summary.cashDelta] as const),
             ),
+            ...(abgerechneteZiele.length > 0 ? { ziele: abgerechneteZiele } : {}),
           },
           createdAt: new Date().toISOString(),
         },
@@ -3076,9 +3102,16 @@ export function getTeamBoardFlowSignals(gameState: GameState, teamId: string | n
     return { blockers: [], warnings: [] };
   }
 
-  const blockers = board.warnings.filter((warning) => warning === "board_objectives_failed");
+  // Anzeige: das Platzhalter-Ziel "Endrang Top 1" der Sterne-Vertraege allein loest keine "Ziel nicht auf Kurs"-Warnung aus.
+  // Vertrauen und Druck (`board`) rechnen unveraendert.
+  const echte = buildTeamObjectiveOverview(gameState).objectives.filter(
+    (objective) => objective.teamId === teamId && !objective.optional && !istSponsorPlatzhalterZiel(gameState, objective),
+  );
+  const blockers = board.warnings.filter(
+    (warning) => warning === "board_objectives_failed" && echte.some((o) => o.status === "failed"),
+  );
   const warnings = board.warnings.filter(
-    (warning) => warning === "board_objectives_at_risk" || warning === "high_board_pressure",
+    (warning) => (warning === "board_objectives_at_risk" && echte.some((o) => o.status === "at_risk")) || warning === "high_board_pressure",
   );
   return { blockers, warnings };
 }

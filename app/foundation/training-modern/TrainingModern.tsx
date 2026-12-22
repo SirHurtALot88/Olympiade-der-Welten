@@ -14,10 +14,11 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { PassendText } from "@/components/foundation/PassendText";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
@@ -51,6 +52,8 @@ import {
   nettoSaison,
   potenzialKurz,
   potenzialTipp,
+  potenzialTabelle,
+  potenzialRegelKurz,
   wunschFolge,
   naechsteSortierung,
   risikoProzent,
@@ -70,8 +73,12 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
+import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
+import { SaisonBalken, SaisonBalkenLegende, ZuwachsBalken } from "@/components/foundation/saison-balken/SaisonBalken";
+import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -327,7 +334,28 @@ function AttributBalken({
  * Erklärung zum Anfassen: Hover oder Fokus öffnet das Feld (auch per Tastatur), nichts davon ist Dauertext. Das Feld ist
  * `position: fixed` und wird an den Bildschirm geklemmt, damit scrollende Tafeln es nicht abschneiden.
  */
-function Tipp({ text, children }: { text: string; children: React.ReactNode; rechts?: boolean }) {
+type TipTabelle = { zeilen: ReadonlyArray<readonly [string, string]>; regel?: string };
+
+/** Hover als kleine Tabelle (Chris, 21.12.): Zeile je Wert, darunter höchstens eine Zeile Regel. */
+function TabelleInhalt({ tabelle }: { tabelle: TipTabelle }) {
+  return (
+    <>
+      <table className="te-tipp__tab">
+        <tbody>
+          {tabelle.zeilen.map(([name, wert], i) => (
+            <tr key={name} className={i === tabelle.zeilen.length - 1 ? "is-summe" : undefined}>
+              <th scope="row">{name}</th>
+              <td className="bc-t">{wert}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {tabelle.regel ? <p className="te-tipp__regel">{tabelle.regel}</p> : null}
+    </>
+  );
+}
+
+function Tipp({ text, tabelle, schlicht, children }: { text?: string; tabelle?: TipTabelle | null; schlicht?: boolean; children: React.ReactNode; rechts?: boolean }) {
   const [pos, setPos] = useState<{
     left: number;
     top?: number;
@@ -343,7 +371,7 @@ function Tipp({ text, children }: { text: string; children: React.ReactNode; rec
   };
   return (
     <span
-      className="te-tipp"
+      className={`te-tipp${schlicht ? " is-schlicht" : ""}`}
       tabIndex={0}
       onMouseEnter={(e) => oeffne(e.currentTarget)}
       onFocus={(e) => oeffne(e.currentTarget)}
@@ -353,7 +381,7 @@ function Tipp({ text, children }: { text: string; children: React.ReactNode; rec
       {children}
       {pos ? (
         <span className="te-tipp__box" role="tooltip" style={pos}>
-          {text}
+          {tabelle ? <TabelleInhalt tabelle={tabelle} /> : text}
         </span>
       ) : null}
     </span>
@@ -368,7 +396,7 @@ function BremseZeichen({ bremse }: { bremse: BremseKurz | null }) {
     <span
       className={`te-brems${bremse.mitMaximum ? " is-max" : ""}`}
       data-testid="training-bremse-zeichen"
-      data-bc-tip={`${bremse.text}. ${grund}. Davon fließen ${zahl(bremse.umgeleitet, 2)} SP als Nebeneffekt in andere Attribute.`}
+      data-bc-tip={`${bremse.text}. ${grund}.`}
     >
       ▲ −{bremse.verlustProzent} %
     </span>
@@ -384,7 +412,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
   return (
     <div className="te-trans" data-testid="training-transparenz">
       <div className="te-trans__zeile">
-        <Tipp text={potenzialTipp(t)} rechts={rechts}>
+        <Tipp {...(potenzialTabelle(t) ? { tabelle: { zeilen: potenzialTabelle(t)!, regel: potenzialRegelKurz() } } : { text: potenzialTipp(t) })} rechts={rechts}>
           <span className="te-gk">Potenzial</span>
         </Tipp>
         {kurz ? (
@@ -402,7 +430,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
         <Tipp
           text={
             bremse
-              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} SP davon fließen als Nebeneffekt in andere Attribute.`
+              ? `${bremse.attribute.map(bremsGrundText).join(". ")}. Der Weg bringt ${bremse.verlustProzent} % weniger als ohne Bremse; nur ${zahl(bremse.umgeleitet, 2)} AP davon fließen als Nebeneffekt in andere Attribute.`
               : "Alle Attribute des Weges haben noch Luft bis zu ihrem Limit und zum Maximum 99: keine Bremse."
           }
           rechts={rechts}
@@ -458,6 +486,16 @@ function ArtMarke({ art }: { art: TrainingZeile["art"] }) {
 }
 
 /* ================================================================ Trainingshalle */
+
+/** Spielername als Link zum Profil (22.12.); ohne Rückruf bleibt er Text. */
+function SpielerName({ zeile, onDetails }: { zeile: TrainingZeile; onDetails?: (id: string, entryId: string) => void }) {
+  if (!onDetails) return <>{zeile.name}</>;
+  return (
+    <NamenLink als="span" onOpen={() => onDetails(zeile.playerId, zeile.row.entryId)} titel={`${zeile.name} · Spielerprofil öffnen`} testId="training-spielername">
+      {zeile.name}
+    </NamenLink>
+  );
+}
 
 function Halle({
   zeilen,
@@ -550,18 +588,21 @@ function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
 }
 
 /** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
-function nettoTipp(z: TrainingZeile): string {
+function nettoTabelle(z: TrainingZeile): TipTabelle {
   const t = z.nettoTeile;
-  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; ${z.saisonMax == null ? "wer schon viel zugelegt hat, wächst langsamer, eine feste Obergrenze gibt es nicht" : `mehr als ${z.saisonMax} legt kein Spieler in einer Saison zu`}).`;
-  if (!t) return saison;
-  const teile = [
-    `${saison} Die Prognose bis Saisonende: Training ${vz(t.training, 1)}`,
-    t.leistung !== 0 ? ` · Leistung (Erwartung) ${vz(t.leistung, 1)}` : "",
-    ` · Abbau ${vz(-t.abbau, 1)}.`,
-    t.wunschFaktor !== 1 ? ` Wunsch ×${zahl(t.wunschFaktor, 2)} auf das Training.` : "",
-    t.belastung < 0 ? ` Überlastung ${vz(t.belastung * 100, 0)} % auf das Training (kann Hart unter Mittel drücken).` : "",
+  const zeilen: Array<[string, string]> = [
+    ["Bisher gebucht", vz(z.nettoBisher, 1)],
+    ["Bis Saisonende", vz(z.netto, 1)],
   ];
-  return teile.join("");
+  if (t) {
+    zeilen.push(["· Training", vz(t.training, 1)]);
+    if (t.leistung !== 0) zeilen.push(["· Leistung (Erwartung)", vz(t.leistung, 1)]);
+    zeilen.push(["· Abbau", vz(-t.abbau, 1)]);
+    if (t.wunschFaktor !== 1) zeilen.push(["· Wunsch auf Training", `×${zahl(t.wunschFaktor, 2)}`]);
+    if (t.belastung < 0) zeilen.push(["· Überlastung auf Training", `${vz(t.belastung * 100, 0)} %`]);
+  }
+  zeilen.push(["Netto Saison", vz(nettoSaison(z), 1)]);
+  return { zeilen, regel: "Summe der zwölf Attribute, Prognose bis Saisonende." };
 }
 
 function KaderTabelle({
@@ -571,7 +612,9 @@ function KaderTabelle({
   onModus,
   gesperrt,
   diszFilter,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
@@ -597,13 +640,13 @@ function KaderTabelle({
   const spalten: Array<BcTableColumn<TrainingZeile>> = [
     {
       key: "name",
-      breite: "minmax(0,1.25fr)",
+      breite: "minmax(0,1.5fr)",
       ...kopf("name", "Spieler", "auf"),
       render: (z) => (
         <span className="te-sp">
           <Medaillon zeile={z} klein />
           <span>
-            <PassendText as="strong" mindest={0.6}>{z.name}</PassendText>
+            <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
               {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
@@ -614,7 +657,7 @@ function KaderTabelle({
     },
     {
       key: "ziel",
-      breite: "minmax(0,1.9fr)",
+      breite: "minmax(0,2.4fr)",
       ...kopf("ziel", "Schwerpunkt", "auf"),
       render: (z) =>
         z.verletzt ? (
@@ -623,10 +666,10 @@ function KaderTabelle({
           </span>
         ) : z.ziel ? (
           <span className="te-ziel">
-            <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{zielLabel(z.ziel.disziplinId).slice(0, 3).toUpperCase()}</b>
+            <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{disziplinKuerzelVon(z.ziel.disziplinId, zielLabel(z.ziel.disziplinId))}</b>
             <ArtMarke art={z.art} />
-            <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
             <BremseZeichen bremse={bremseKurz(z.transparenz)} />
+            <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
           </span>
         ) : (
           <span className="bc-null">kein Ziel</span>
@@ -644,9 +687,11 @@ function KaderTabelle({
       rechts: true,
       ...kopf("netto", "Netto Saison"),
       render: (z) => (
-        <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto" data-bc-tip={nettoTipp(z)}>
-          {vz(nettoSaison(z), 1)}
-        </b>
+        <Tipp tabelle={nettoTabelle(z)} schlicht>
+          <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto">
+            {vz(nettoSaison(z), 1)}
+          </b>
+        </Tipp>
       ),
     },
     {
@@ -655,10 +700,13 @@ function KaderTabelle({
       ...kopf("potenzial", "Potenzial ×"),
       render: (z) =>
         z.gesamt != null && z.potenzial != null ? (
-          <span
-            className="te-pot"
-            data-bc-tip={`Fähigkeit ${zahl(z.gesamt, 1)} (absolute Skala aus den Kernwerten, nicht der Liga-Gesamtwert OVR) von Potenzial ${zahl(z.potenzial, 1)}.${z.transparenz?.beschleuniger.potenzial != null ? ` Potenzial-Beschleuniger auf den Zuwachs: × ${zahl(z.transparenz.beschleuniger.faktor, 2)}. ${potenzialTipp(z.transparenz)}` : ""}`}
+          <Tipp
+            schlicht
+            {...(potenzialTabelle(z.transparenz, z.gesamt)
+              ? { tabelle: { zeilen: potenzialTabelle(z.transparenz, z.gesamt)!, regel: potenzialRegelKurz() } }
+              : { text: `Stärke ${zahl(z.gesamt, 1)} von Potenzial ${zahl(z.potenzial, 1)}.` })}
           >
+          <span className="te-pot">
             <span className="te-pot__bar">
               <i
                 style={{
@@ -674,13 +722,14 @@ function KaderTabelle({
               </em>
             ) : null}
           </span>
+          </Tipp>
         ) : (
           <span className="bc-null">—</span>
         ),
     },
     {
       key: "belastung",
-      breite: "minmax(0,1.7fr)",
+      breite: "minmax(0,1.35fr)",
       ...kopf("belastung", "Belastung · Risiko"),
       render: (z) => <Belastung fatigue={z.fatigue} naechste={z.verletzt ? undefined : belastungNachTraining(z.fatigue, z.modus)} />,
     },
@@ -688,22 +737,30 @@ function KaderTabelle({
       ? [
           {
             key: "vorlieben",
-            breite: "minmax(0,1.5fr)",
+            breite: "minmax(0,1.1fr)",
             ...kopf("vorlieben", "Vorlieben"),
+            kopf: (
+              <span
+                data-testid="training-spalte-vorlieben"
+                data-bc-tip={`Zwei Lieblings- und eine ungeliebte Disziplin je Spieler und Saison. Im Plan jetzt: ${zeilen.filter((z) => z.vorlieben && z.ziel && z.vorlieben.lieblinge.includes(z.ziel.disziplinId)).length} im Liebling, ${zeilen.filter((z) => z.vorlieben && z.ziel?.disziplinId === z.vorlieben.ungeliebt).length} ungeliebt.`}
+              >
+                Vorlieben{sort.schluessel === "vorlieben" ? (sort.richtung === "ab" ? " ▾" : " ▴") : ""}
+              </span>
+            ),
             render: (z: TrainingZeile) =>
               z.vorlieben ? (
                 <span
                   className="te-vorl"
                   data-testid="training-kader-vorlieben"
-                  data-bc-tip={`Lieblinge: ${zielLabel(z.vorlieben.lieblinge[0])}, ${zielLabel(z.vorlieben.lieblinge[1])} (Budget ×1,30, Moral +3) · ungeliebt: ${zielLabel(z.vorlieben.ungeliebt)} (Budget ×0,50, Moral −6), jeweils solange es das Ziel ist. Gilt für diese Saison.`}
+                  data-bc-tip={`Lieblinge ${zielLabel(z.vorlieben.lieblinge[0])}, ${zielLabel(z.vorlieben.lieblinge[1])}: Budget ×1,30, Moral +3 · ungeliebt ${zielLabel(z.vorlieben.ungeliebt)}: ×0,50, Moral −6 · diese Saison`}
                 >
                   {z.vorlieben.lieblinge.map((d) => (
                     <b key={d} className={`te-vorl__l${z.ziel?.disziplinId === d ? " is-ziel" : ""}`}>
-                      ♥ {zielLabel(d).slice(0, 3).toUpperCase()}
+                      ♥ {disziplinKuerzelVon(d, zielLabel(d))}
                     </b>
                   ))}
                   <b className={`te-vorl__u${z.ziel?.disziplinId === z.vorlieben.ungeliebt ? " is-ziel" : ""}`}>
-                    ✕ {zielLabel(z.vorlieben.ungeliebt).slice(0, 3).toUpperCase()}
+                    ✕ {disziplinKuerzelVon(z.vorlieben.ungeliebt, zielLabel(z.vorlieben.ungeliebt))}
                   </b>
                 </span>
               ) : (
@@ -784,7 +841,7 @@ function Radar({
               data-bc-tip={`${k.label}: ${k.offen} Auftritte offen, ${k.plaetze ?? "?"} Plätze, ${trainieren} trainieren darauf`}
               onClick={() => onFilter(filter === k.disziplinId ? null : k.disziplinId)}
             >
-              <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : k.label.slice(0, 3).toUpperCase()}</b>
+              <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : disziplinKuerzelVon(k.disziplinId, k.label)}</b>
               <span className="bc-t">×{k.offen}</span>
               <small className="bc-t">{k.plaetze != null ? `${k.plaetze} Pl.` : "—"}</small>
               <i className="te-rk__bar" style={{ opacity: trainieren > 0 ? 1 : 0.25 }}>
@@ -859,7 +916,7 @@ function ImBlick({
         <div className="te-blick__kopf">
           <Medaillon zeile={zeile} />
           <div>
-            <h3>{zeile.name}</h3>
+            <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
               <KlasseTag klasse={zeile.klasse} /> · Fähigkeit {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
@@ -942,7 +999,7 @@ function ImBlick({
             <span className="te-gk">
               Wo das ankommt · Eignung bis Saisonende
               {wirkung.eignungsModus === "schaetzung" ? (
-                <small className="te-ankommt__hinweis" data-bc-tip="Alle 20 Disziplinen über die Matrix, die sechs größten. Geschätzt, fremde Kader sind verdeckt.">
+                <small className="te-ankommt__hinweis" data-bc-tip="Die sechs größten von 20 Disziplinen (geschätzt)">
                   {" "}
                   · geschätzt
                 </small>
@@ -1011,6 +1068,11 @@ function SpielerAnsicht({
   const playerId = zeile?.playerId ?? null;
   const prognose = useMemo(() => (playerId ? prognostiziereDisziplinTraining({ gameState, playerId }) : null), [gameState, playerId]);
   const verlauf = useMemo(() => (playerId ? entpackeTrainingsVerlauf(gameState, playerId) : []), [gameState, playerId]);
+  // Saisonstart der Attribute (erst nach dem ersten gebuchten Spieltag bekannt): Basis für „gebucht seit Saisonstart“ in den Balken.
+  const saisonStart = useMemo(() => {
+    const spieler = playerId ? gameState.players.find((p) => p.id === playerId) : null;
+    return spieler ? baueSaisonStartAttribute(spieler, gameState) : null;
+  }, [gameState, playerId]);
   const ligaGrenzen = useMemo(() => scoutStufenGrenzen(gameState, teamId), [gameState, teamId]);
   if (!zeile) return <div className="te-tafel te-leer">Wähle im Reiter Kader einen Spieler.</div>;
 
@@ -1040,7 +1102,7 @@ function SpielerAnsicht({
   );
   const kopfA = (key: string, text: string, rechts = true): BcTableColumn<AttrZeile> => ({
     key,
-    breite: key === "name" ? "minmax(0,1.5fr)" : key === "decke" ? "minmax(0,1.3fr)" : "minmax(0,0.8fr)",
+    breite: key === "name" ? "minmax(0,2fr)" : key === "decke" ? "minmax(0,1.1fr)" : key === "balken" ? "minmax(0,1.2fr)" : key === "zuwachs" ? "minmax(0,1.4fr)" : "minmax(0,0.8fr)",
     rechts,
     kopf: (
       <>
@@ -1048,10 +1110,24 @@ function SpielerAnsicht({
         {aSort.schluessel === key ? (aSort.richtung === "ab" ? " ▾" : " ▴") : ""}
       </>
     ),
-    onKopf: key === "decke" ? undefined : () => setASort((alt) => naechsteSortierung(alt, key, key === "name" ? "auf" : "ab")),
+    onKopf: key === "decke" || key === "balken" || key === "zuwachs" ? undefined : () => setASort((alt) => naechsteSortierung(alt, key, key === "name" ? "auf" : "ab")),
     aktiv: aSort.schluessel === key,
     render: () => null,
   });
+  const attrZuwachsMax = (() => {
+    let minus = 0;
+    let plus = 0;
+    for (const a of zeile.row.attributeForecast) {
+      const start = saisonStart?.[a.attributeKey] ?? null;
+      const g = start != null ? a.before - start : 0;
+      const ende = g + (a.after - a.before);
+      for (const w of [g, ende]) {
+        minus = Math.max(minus, -w);
+        plus = Math.max(plus, w);
+      }
+    }
+    return { minus, plus };
+  })();
   const profilMap = new Map(zeile.profil.map((p) => [p.attribute as string, p.anteil] as const));
   const spaltenA: Array<BcTableColumn<AttrZeile>> = [
     {
@@ -1073,11 +1149,38 @@ function SpielerAnsicht({
       ),
     },
     {
+      ...kopfA("balken", "Stand", false),
+      render: (a) => (
+        <SaisonBalken
+          start={saisonStart?.[a.attributeKey] ?? null}
+          heute={a.before}
+          ende={a.after}
+          tipp={`${a.attribute}: ${saisonStart?.[a.attributeKey] != null ? `Saisonstart ${zahl(saisonStart[a.attributeKey] as number, 1)} → ` : ""}heute ${zahl(a.before, 1)} → Prognose ${zahl(a.after, 1)}`}
+        />
+      ),
+    },
+    {
+      ...kopfA("zuwachs", "Zuwachs Saison", false),
+      render: (a) => {
+        const start = saisonStart?.[a.attributeKey] ?? null;
+        const gebucht = start != null ? a.before - start : null;
+        return (
+          <ZuwachsBalken
+            gebucht={gebucht}
+            prognose={a.after - a.before}
+            maxMinus={attrZuwachsMax.minus}
+            maxPlus={attrZuwachsMax.plus}
+            tipp={`${a.attribute}: gebucht ${gebucht != null ? vz(gebucht, 2) : "noch nichts"}, Prognose bis Saisonende ${vz(a.after - a.before, 2)}`}
+          />
+        );
+      },
+    },
+    {
       ...kopfA("training", "Training"),
       render: (a) => <span className={`bc-t ${ton(a.training)}`}>{a.training ? vz(a.training, 1) : "–"}</span>,
     },
     {
-      ...kopfA("leistung", "Leistung (Erwartung)"),
+      ...kopfA("leistung", "Leistung"),
       render: (a) => <span className={`bc-t ${ton(a.performance)}`}>{a.performance ? vz(a.performance, 1) : "–"}</span>,
     },
     {
@@ -1097,7 +1200,7 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfA("decke", "Decke", false),
+      ...kopfA("decke", "Decke"),
       render: (a) => <small className={`te-decke is-${a.ceilingState ?? "open"}`}>{a.headroomLabel ?? "—"}</small>,
     },
   ];
@@ -1138,6 +1241,21 @@ function SpielerAnsicht({
     aktiv: dSort.schluessel === key,
     render: () => null,
   });
+  // Skala der Eignungsbalken: bis zum größten Wert der Tabelle, auf 10 aufgerundet (mindestens 40), damit kleine Zuwächse sichtbar bleiben.
+  const eignungMax = Math.max(40, Math.ceil(Math.max(0, ...zeilenD.flatMap((d) => [d.heute, d.prognose, d.start ?? 0])) / 10) * 10);
+  const eignungZuwachsMax = (() => {
+    let minus = 0;
+    let plus = 0;
+    for (const d of zeilenD) {
+      const g = d.start != null ? d.heute - d.start : 0;
+      for (const w of [g, g + (d.prognose - d.heute)]) {
+        minus = Math.max(minus, -w);
+        plus = Math.max(plus, w);
+      }
+    }
+    return { minus, plus };
+  })();
+  const startEignungBekannt = zeilenD.some((d) => d.start != null);
   const spaltenD: Array<BcTableColumn<(typeof zeilenD)[number]>> = [
     {
       ...kopfD("name", "Disziplin", "minmax(0,1.6fr)", false),
@@ -1149,6 +1267,19 @@ function SpielerAnsicht({
       ),
     },
     {
+      ...kopfD("balken", "Stand", "minmax(0,1.5fr)", false),
+      onKopf: undefined,
+      render: (d) => (
+        <SaisonBalken
+          start={d.start}
+          heute={d.heute}
+          ende={d.prognose}
+          max={eignungMax}
+          tipp={`${zielLabel(d.disziplinId)}: ${d.start != null ? `Saisonstart ${zahl(d.start, 1)} → ` : ""}heute ${zahl(d.heute, 1)} → Prognose ${zahl(d.prognose, 1)}`}
+        />
+      ),
+    },
+    {
       ...kopfD("heute", "Heute", "minmax(0,0.8fr)"),
       render: (d) => <DisziplinKaestchen wert={d.heute} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
@@ -1157,7 +1288,20 @@ function SpielerAnsicht({
       render: (d) => <DisziplinKaestchen wert={d.prognose} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
-      ...kopfD("delta", "Zuwachs", "minmax(0,0.9fr)"),
+      ...kopfD("zuwachs", "Zuwachs Saison", "minmax(0,1.5fr)", false),
+      onKopf: undefined,
+      render: (d) => (
+        <ZuwachsBalken
+          gebucht={d.start != null ? d.heute - d.start : null}
+          prognose={d.prognose - d.heute}
+          maxMinus={eignungZuwachsMax.minus}
+          maxPlus={eignungZuwachsMax.plus}
+          tipp={`${zielLabel(d.disziplinId)}: gebucht ${d.start != null ? vz(d.heute - d.start, 2) : "noch nichts"}, Prognose bis Saisonende ${vz(d.prognose - d.heute, 2)}`}
+        />
+      ),
+    },
+    {
+      ...kopfD("delta", "+/− bis Ende", "minmax(0,0.9fr)"),
       render: (d) => <span className={`bc-t ${ton(d.delta)}`}>{vz(d.delta, 2)}</span>,
     },
     {
@@ -1180,7 +1324,7 @@ function SpielerAnsicht({
         <div className="te-sp-fig">
           <PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} />
           <div className="te-sp-name">
-            <h3>{zeile.name}</h3>
+            <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
               <KlasseTag klasse={zeile.klasse} />
             </p>
@@ -1201,6 +1345,10 @@ function SpielerAnsicht({
           ) : (
             <p className="te-hinweis">Kein Ziel gesetzt.</p>
           )}
+        </div>
+        <div className="te-blick__plan te-quellen" data-testid="training-quellen">
+          <span className="te-gk">Woher der Zuwachs kommt</span>
+          <ZuwachsQuellenBlock quellen={zeile.quellen} gebucht={zeile.quellenGebucht} />
         </div>
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
@@ -1233,13 +1381,14 @@ function SpielerAnsicht({
           <SkalaSchild skala="absolut" />
         </header>
         <BcTable className="te-tbl" spalten={spaltenA} zeilen={attribute} zeilenKey={(a) => a.attributeKey} />
+        <SaisonBalkenLegende mitStart={saisonStart != null} skala="Skala 0 bis 100" />
         <div className="te-verlauf">
           <span className="te-gk">Trainingsverlauf je Spieltag</span>
           {verlauf.length > 0 ? (
             <>
               <div className="te-verlauf__balken">
                 {verlauf.map((v) => (
-                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} SP · ${v.modus ?? ""}`}`}>
+                  <span key={v.matchdayId} className="te-verlauf__tag" data-bc-tip={`Spieltag ${v.spieltag ?? "?"}: ${v.status === "verletzt" ? "verletzt, kein Training" : `${vz(v.summe, 2)} AP · ${v.modus ?? ""}`}`}>
                     <b className={`bc-t ${v.status === "verletzt" ? "" : deltaKlasse(v.summe, 0.005)}`}>{v.status === "verletzt" ? "Reha" : vz(v.summe, 2)}</b>
                     <span className="te-verlauf__saeule">
                       <i
@@ -1254,7 +1403,7 @@ function SpielerAnsicht({
                 ))}
               </div>
               <p className="te-hinweis">
-                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> SP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
+                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> AP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
                 Spieltagen.
               </p>
             </>
@@ -1270,7 +1419,10 @@ function SpielerAnsicht({
           <SkalaSchild skala="liga" name="Eigene Liga" />
         </header>
         {prognose ? (
-          <BcTable className="te-tbl" spalten={spaltenD} zeilen={disz} zeilenKey={(d) => d.disziplinId} />
+          <>
+            <BcTable className="te-tbl" spalten={spaltenD} zeilen={disz} zeilenKey={(d) => d.disziplinId} />
+            <SaisonBalkenLegende mitStart={startEignungBekannt} skala={`Skala 0 bis ${eignungMax}`} />
+          </>
         ) : (
           <div className="te-leer">Für diesen Spieler liegt kein voller Attributbogen vor.</div>
         )}
@@ -1348,6 +1500,8 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, playerRows, kontext, ausfall],
   );
   const kenn = useMemo(() => baueKaderKennzahlen(zeilen), [zeilen]);
+  // Dieselbe Zahl wie die Spalte „Netto Saison“ unten (bisher gebucht plus Prognose), aufsummiert.
+  const nettoSaisonSumme = useMemo(() => zeilen.reduce((summe, z) => summe + nettoSaison(z), 0), [zeilen]);
   // Team-Stimmung (07.12.): dieselbe Funktion, die der Moral-Dienst bucht.
   const stimmung = useMemo(() => teamStimmungAusWuenschen(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
   const aktiv = zeilen.find((z) => z.playerId === gewaehlt) ?? zeilen[0] ?? null;
@@ -1402,88 +1556,75 @@ export default function TrainingModern(props: TrainingModernProps) {
       }}
     >
       <div className="bc te" data-testid="training-modern" ref={wurzelRef}>
-        <FoundationBandSlot>
-          <div className="bc te-slot" data-testid="training-kopf">
-            <div className="te-reiter" role="tablist">
-              {reiter.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={ansicht === id}
-                  className={ansicht === id ? "is-an" : ""}
-                  onClick={() => setAnsicht(id)}
-                >
-                  {label}
-                </button>
-              ))}
-              {onOpenFacilities ? (
-                <button type="button" role="tab" aria-selected={false} onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
-                  Gebäude
-                </button>
-              ) : null}
-            </div>
-            <div className="te-kennzahlen">
-              <div data-bc-tip="Netto: Zuwachs durch Training minus Abbau, als Summe über den Kader bis Saisonende (Prognose). SP = Skillpunkte.">
-                <em>Kader netto</em>
-                <strong className={`bc-t ${ton(kenn.nettoSumme)}`}>{vz(kenn.nettoSumme, 1)}</strong>
-                <small>SP bis Saisonende</small>
-              </div>
-              <div data-testid="training-kennzahl-sp" data-bc-tip="SP = Skillpunkte: Summe der Skillpunkte aus dem Training im Kader bis Saisonende (Prognose). Kader netto rechnet Leistung und Abbau dazu.">
-                <em>Skillpunkte</em>
-                <strong className={`bc-t ${ton(kenn.spSumme)}`}>{vz(kenn.spSumme, 1)}</strong>
-                <small>Kader, bis Saisonende</small>
-              </div>
-              {kenn.vorliebenAktiv ? (
-                <div className={kenn.trainierenUngeliebt > 0 ? "is-warn" : ""} data-testid="training-kennzahl-vorlieben">
-                  <em>Vorlieben</em>
-                  <strong className="bc-t">
-                    {kenn.trainierenLiebling} · {kenn.trainierenUngeliebt}
-                  </strong>
-                  <small>Lieb. · Ungel.</small>
-                </div>
-              ) : null}
-              <div>
-                <em>Belastung Ø</em>
-                <strong className="bc-t">{kenn.belastungMittel}</strong>
-                <small>von 100</small>
-              </div>
-              <div className={kenn.ueberlastet > 0 ? "is-warn" : ""}>
-                <em>Überlastet</em>
-                <strong className="bc-t">{kenn.ueberlastet}</strong>
-                <small>über 50</small>
-              </div>
-              <div className={kenn.wuenscheOffen > 0 ? "is-wunsch" : ""} data-testid="training-kennzahl-wuensche">
-                <em>Wünsche offen</em>
-                <strong className="bc-t">{kenn.wuenscheOffen}</strong>
-                <small>von {kenn.wuenscheGesamt}</small>
-              </div>
-              {stimmung.aktiv ? (
-                <div
-                  className={stimmung.moral > 0 ? "" : "is-wunsch"}
-                  data-testid="training-kennzahl-stimmung"
-                  data-bc-tip={`Team-Stimmung: ${stimmung.erfuellt} von ${stimmung.mitWunsch} Trainingswünschen erfüllt → ${vz(stimmung.moral, 0)} Moral für jeden im Kader. Ab 50 % erfüllt +1, ab 75 % +2 (ab zwei Wünschen im Kader).`}
-                >
-                  <em>Team-Stimmung</em>
-                  <strong className={`bc-t ${ton(stimmung.moral)}`}>{vz(stimmung.moral, 0)}</strong>
-                  <small>
-                    {stimmung.erfuellt} von {stimmung.mitWunsch} erfüllt
-                  </small>
-                </div>
-              ) : null}
-              <div>
-                <em>Verletzt</em>
-                <strong className="bc-t">{kenn.verletzt}</strong>
-                <small>in Reha</small>
-              </div>
-              <div className="is-zentrum">
-                <em>Trainingszentrum</em>
-                <strong className="bc-t">{summary.trainingXpModifierPct > 0 ? `+${zahl(summary.trainingXpModifierPct)} %` : "—"}</strong>
-                <small>aufs Budget</small>
+        {/* Zweite Kopfzeile wie auf allen Teamseiten (Chris 21.12.): höchstens 5 Kennzahlen, rechts die Reiter der Seite. */}
+        <FoundationSeitenKennzahlen
+          testId="training-kennzahlen"
+          kacheln={[
+            {
+              id: "netto",
+              label: "Kader netto",
+              gross: <span className={ton(nettoSaisonSumme)}>{vz(nettoSaisonSumme, 1)}</span>,
+              klein: "AP ganze Saison",
+              titel: "Training minus Abbau im Kader, ganze Saison (bisher gebucht plus Prognose)",
+              tipp: `Training minus Abbau im Kader, ganze Saison: die Summe der Spalte „Netto Saison“. AP = Attributpunkte aus dem Training, davon bis Saisonende ${vz(kenn.spSumme, 1)}.`,
+              testId: "training-kennzahl-netto",
+            },
+            { id: "belastung", label: "Belastung Ø", gross: kenn.belastungMittel, klein: "von 100", titel: "Mittlere Belastung im Kader.", testId: "training-kennzahl-belastung" },
+            {
+              id: "ueberlastet",
+              label: "Überlastet",
+              gross: kenn.ueberlastet,
+              klein: "über 50",
+              titel: "Spieler mit Belastung über 50.",
+              warnt: kenn.ueberlastet > 0,
+              testId: "training-kennzahl-ueberlastet",
+            },
+            {
+              id: "wuensche",
+              label: "Wünsche offen",
+              gross: kenn.wuenscheOffen,
+              klein: `von ${kenn.wuenscheGesamt}`,
+              titel: "Offene Trainingswünsche.",
+              warnt: kenn.wuenscheOffen > 0,
+              testId: "training-kennzahl-wuensche",
+            },
+            stimmung.aktiv
+              ? {
+                  id: "stimmung",
+                  label: "Team-Stimmung",
+                  gross: <span className={ton(stimmung.moral)}>{vz(stimmung.moral, 0)}</span>,
+                  klein: `${stimmung.erfuellt} von ${stimmung.mitWunsch} erfüllt`,
+                  titel: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt`,
+                  tipp: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`,
+                  warnt: stimmung.moral <= 0,
+                  testId: "training-kennzahl-stimmung",
+                }
+              : { id: "verletzt", label: "Verletzt", gross: kenn.verletzt, klein: "in Reha", titel: "Verletzte Spieler: ihr Training ruht.", testId: "training-kennzahl-verletzt" },
+          ]}
+          hinten={
+            <div className="bc te-slot" data-testid="training-kopf">
+              <div className="te-reiter" role="tablist">
+                {reiter.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={ansicht === id}
+                    className={ansicht === id ? "is-an" : ""}
+                    onClick={() => setAnsicht(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {onOpenFacilities ? (
+                  <button type="button" role="tab" aria-selected={false} onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
+                    Gebäude
+                  </button>
+                ) : null}
               </div>
             </div>
-          </div>
-        </FoundationBandSlot>
+          }
+        />
         {managementLockedReason ? <p className="te-sperre">{managementLockedReason}</p> : null}
         {legendeOffen ? (
           <aside className="te-legende" data-testid="training-legende" aria-label="So rechnet die Entwicklung">
@@ -1521,6 +1662,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                   onModus={onSetTrainingMode}
                   gesperrt={gesperrt}
                   diszFilter={diszFilter}
+                  onDetails={details}
                 />
                 <Radar karten={radarKarten} zeilen={zeilen} filter={diszFilter} onFilter={setDiszFilter} />
               </div>
@@ -1548,15 +1690,16 @@ export default function TrainingModern(props: TrainingModernProps) {
               setEntwurf={setEntwurf}
               onUebernehmen={uebernehmen}
               gesperrt={gesperrt || !onSetTrainingsZiele}
+              onDetails={details}
             />
           ) : null}
         </div>
         {onZurKlassik ? (
           <footer className="te-fuss">
             <button type="button" className="te-link" onClick={onZurKlassik}>
-              Klassische Trainingsseite
+              Zur alten Ansicht
             </button>
-            <span>Einheit SP = Skillpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
+            <span>Einheit AP = Attributpunkte · Zuwächse sind Prognosen der Engine, gebucht wird je Spieltag</span>
           </footer>
         ) : null}
       </div>

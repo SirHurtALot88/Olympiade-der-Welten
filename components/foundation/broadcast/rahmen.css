@@ -10,6 +10,7 @@
  */
 .foundation-shell-layout {
   --fb-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px);
+  --fb-spalte: 16em;
   --fb-grund: #06080c;
   --fb-f1: #0c1017;
   --fb-f2: #121824;
@@ -34,10 +35,11 @@
   top: 0;
   z-index: 40;
   display: flex;
-  flex-wrap: nowrap;
+  /* Zeile 1 bleibt in einer Reihe (ihre Teile schrumpfen, brechen nie um); der Seiten-Slot ist die zweite Zeile (`order: 9`, volle Breite). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 1.1em 1.1em;
+  gap: 0.35em 1.1em;
   min-height: 4.5em;
   margin: 0;
   padding: 0.5em 1em;
@@ -50,7 +52,9 @@
   border-radius: 0;
 }
 .fb-band .fb-ort {
-  flex: none;
+  /* Feste Spalte für den Seitennamen: die Kennzahlen beider Kopfzeilen beginnen auf jeder Seite an derselben Kante (`--fb-spalte`).
+     Lange Namen („Nach dem Spieltag“) werden kleiner (`is-lang`). */
+  flex: 0 0 var(--fb-spalte);
   min-width: 0;
   animation: fb-rutsch 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -84,9 +88,45 @@
   color: #fff;
   white-space: nowrap;
 }
+.fb-band .foundation-shell-breadcrumb-crumb.is-view.is-lang {
+  font-size: 1.5em;
+  line-height: 1.4;
+}
 .fb-band .fb-reiter {
-  flex: none;
+  /* Hinter den Kennzahlen, in der Lücke vor Saison und Weiter: kurze Reiterzeilen; passt eine nicht, bricht sie dort in zwei Reihen. */
+  order: 1;
+  flex: 1 1 0;
   min-width: 0;
+}
+.fb-band .fb-reiter .foundation-subnav {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.foundation-shell.app-shell .fb-band .fb-reiter:not(.is-unten) .foundation-subnav-item {
+  padding: 0.3em 0.42em;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+}
+/* Viele Reiter (Spielerprofil, Historie): rechts in der zweiten Zeile, neben dem Seiten-Slot. */
+.fb-band .fb-umbruch {
+  order: 8;
+  flex: 0 0 100%;
+  height: 0;
+  margin-bottom: -0.35em;
+  border-top: 1px solid var(--fb-linie);
+}
+.fb-band .fb-reiter.is-unten {
+  order: 10;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.fb-band .fb-reiter.is-unten .foundation-subnav {
+  flex-wrap: nowrap;
+}
+.fb-band .fb-reiter.is-unten ~ .fb-slot {
+  flex: 1 1 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .fb-band .foundation-subnav {
   display: flex;
@@ -99,11 +139,11 @@
 }
 .fb-band .foundation-subnav-item {
   position: relative;
-  padding: 0.4em 0.75em;
+  padding: 0.4em 0.6em;
   font-family: var(--fb-zahl);
   font-size: 0.95em;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fb-leise);
   background: none;
@@ -134,20 +174,33 @@
   margin-left: 0.4em;
   color: var(--fb-gold);
 }
+.fb-band .fb-kz-platz {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* ZWEITE ZEILE (Chris 21.12.): seiteneigene Kennzahlen und Reiter der Seite; ohne Inhalt entfällt die Zeile. */
 .fb-band .fb-slot {
-  flex: 1 1 auto;
+  order: 9;
+  flex: 0 0 100%;
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5em;
+  padding-top: 0.35em;
+  border-top: 1px solid var(--fb-linie);
+}
+.fb-band .fb-slot:empty {
+  display: none;
 }
 .foundation-shell.app-shell .fb-band .fb-rechts {
   /* rechte Gruppe (Saison, Kasse, Suche, Info, Saisonstand, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
      sonst ragt der Weiter-Knopf über den Bildschirmrand (trainingCompact) */
   flex: 0 0 auto;
+  order: 2;
   min-width: 0;
-  margin-left: 0;
+  /* Immer rechtsbündig: Saison, Suche und Weiter stehen auf jeder Seite an derselben Stelle (Chris 22.12.). */
+  margin-left: auto;
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -197,10 +250,10 @@ button.fb-chip:hover {
 }
 .fb-striche {
   display: flex;
-  gap: 0.14em;
+  gap: 0.12em;
 }
 .fb-striche i {
-  width: 0.34em;
+  width: 0.28em;
   height: 0.34em;
   border-radius: 1px;
   background: rgba(255, 255, 255, 0.14);
@@ -241,9 +294,6 @@ button.fb-chip:hover {
 }
 .foundation-shell.app-shell .fb-band .foundation-screen-action-button {
   min-width: 0;
-  max-width: 11em;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   height: 2.6em;
   min-height: 0;
@@ -263,11 +313,9 @@ button.fb-chip:hover {
   flex-direction: column;
   align-items: stretch;
   gap: 0.22em;
-  /* Der Knopf wächst mit seinem Aktionstext (längster Text ca. „Weiter · Spieltagsergebnis ansehen“),
-     mindestens 16em, höchstens 31em; die Statuszeile darunter bestimmt die Breite nie mit. */
-  width: max-content;
-  min-width: 16em;
-  max-width: 31em;
+  /* Feste Breite (Chris 22.12.: oberste Zeile überall gleich): sonst rücken Saison und Suche mit dem Aktionstext. Lange Texte werden
+     kleiner bzw. zweizeilig (`data-laenge`). */
+  width: 18.5em;
   flex: none;
   margin-left: 0.25em;
 }
@@ -305,6 +353,14 @@ button.fb-chip:hover {
 .foundation-takt-knopf span {
   font-weight: 600;
   opacity: 0.8;
+}
+.foundation-takt-knopf[data-laenge="lang"] strong {
+  font-size: 0.86em;
+}
+.foundation-takt-knopf[data-laenge="sehr-lang"] strong {
+  font-size: 0.74em;
+  line-height: 1.05;
+  white-space: normal;
 }
 .foundation-takt-knopf strong {
   font-weight: 700;
@@ -955,4 +1011,24 @@ button.fb-chip:hover {
     font-weight: 400;
     color: var(--fb-creme);
   }
+}
+
+/* TASTATURSTEUERUNG (Chris, 21.12.): dezenter, gut sichtbarer Rahmen um das aktive Fenster. Liegt als eigene Linie über der Seite (use-tastatur-steuerung). */
+[data-tasten-fenster]:focus,
+[data-tasten-fenster]:focus-visible {
+  outline: none;
+}
+.tasten-rahmen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-hover);
+  box-sizing: border-box;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(240, 195, 90, 0.35), inset 0 0 10px rgba(240, 195, 90, 0.18);
+  pointer-events: none;
+}
+[data-tasten-zeilen] [data-tasten-wahl] {
+  box-shadow: inset 0 0 0 2px var(--bc-gold, #f0c35a);
 }

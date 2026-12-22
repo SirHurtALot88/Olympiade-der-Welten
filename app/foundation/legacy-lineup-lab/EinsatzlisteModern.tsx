@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -99,6 +99,7 @@ import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wi
 import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { PassendText } from "@/components/foundation/PassendText";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
@@ -245,6 +246,10 @@ function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus 
   );
 }
 
+/** Freier Streifen oben im Feld (px): Gold-Raute und Kapitän-Marke ragen über die Karte hinaus. */
+const FELD_KOPF = 12;
+/** Gegner-Kacheln stehen unter der Überschrift „Erwartete Gegner-Aufstellung“ (rechts oben), auch wenn die eigene Karte höher steht. */
+const geistHoehe = (geist: HTMLElement, y: number) => Math.max(y, 34 + geist.offsetHeight / 2);
 /** Anteil des Feldes (Breite) fuer die eigenen Karten bei zweireihigen Leisten mit geteiltem Feld; der Rest gehoert der erwarteten Gegner-Aufstellung. */
 const ANTEIL_EIGEN_REIHIG = 0.54;
 
@@ -296,6 +301,7 @@ export default function EinsatzlisteModern(props: Props) {
     onNavigateArena,
     onOpenTeamForderungen,
     onOpenNachDemSpieltag,
+    onOpenTeam,
     statusMessage,
     errors,
     rosterShortfall = null,
@@ -371,7 +377,7 @@ export default function EinsatzlisteModern(props: Props) {
     const karte = new Map<string, string>();
     for (const s of SEITEN) {
       const liste = slotsJeSeite[s];
-      const kuerzel = slotKuerzelFuerListe(liste.map((slot) => slotRoleByKey.get(slot.key)?.label ?? `Slot ${slot.slotIndex + 1}`));
+      const kuerzel = slotKuerzelFuerListe(liste.map((slot) => rollenName(slotRoleByKey.get(slot.key)?.label ?? `Slot ${slot.slotIndex + 1}`)));
       liste.forEach((slot, index) => karte.set(slot.key, kuerzel[index] ?? "–"));
     }
     return karte;
@@ -380,7 +386,7 @@ export default function EinsatzlisteModern(props: Props) {
   const slotName = useCallback(
     (slotKey: string) => {
       const slot = slots.find((entry) => entry.key === slotKey);
-      return slot ? `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1} ${slotRoleByKey.get(slotKey)?.label ?? ""}`.trim() : "Platz";
+      return slot ? `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1} ${rollenName(slotRoleByKey.get(slotKey)?.label ?? "")}`.trim() : "Platz";
     },
     [slots, slotRoleByKey],
   );
@@ -1058,7 +1064,7 @@ export default function EinsatzlisteModern(props: Props) {
         const rolle = slotRoleByKey.get(slot.key) ?? null;
         if (!rolle) return null;
         const skala = slot.disciplineId === "football" ? VORSTELLUNG_FOOTBALL_SLOT_SKALA : 1;
-        return { label: rolle.label, aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
+        return { label: rollenName(rolle.label), aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
       })(),
     });
   };
@@ -1071,28 +1077,49 @@ export default function EinsatzlisteModern(props: Props) {
     if (!box) return;
     // Zweireihige Leisten (Platzkarten ohne data-bx, Position per CSS-Prozent): zwei Reihen untereinander, ohne Figuren, die Karten
     // so weit verkleinert, dass die untere Reihe die obere nicht ueberdeckt (Ausruestung 06.12.: Safe Lift / Grip Anchor ueber Amarie / Zynara).
+    // GEGNER-SCHILDCHEN (22.12.): sie duerfen weder einander noch eine eigene Karte verdecken. Geteiltes Feld: links die eigenen Karten,
+    // rechts daneben die Schildchen im selben Raster; reicht die Breite nicht fuer drei Karten (1710), werden es zwei Spalten. Sonst
+    // (Wettessen) sitzt das Schildchen direkt unter der eigenen Karte.
     const reihige = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot:not([data-bx])"));
     if (reihige.length >= 2) {
       box.dataset.eng = "1";
       reihige.forEach((k) => k.style.setProperty("--z", "1"));
       const hoehe = box.clientHeight;
+      const breite = box.clientWidth;
       const hn = Math.max(...reihige.map((k) => k.offsetHeight));
+      const kw = Math.max(...reihige.map((k) => k.offsetWidth));
       if (!hoehe || !hn) return;
-      const hinw = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
-      const frei = hoehe - hinw - 8;
-      const z = Math.max(0.6, Math.min(1, (frei - 6) / (2 * hn)));
-      const ch = hn * z;
-      const zeile1 = 4 + ch / 2;
-      const zeile2 = zeile1 + ch + 6;
-      const sp = Math.ceil(reihige.length / 2);
       const links = box.dataset.links === "1";
+      const geister = reihige.map((k) => box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`));
+      const unten = !links && geister.some(Boolean);
+      let sp = Math.ceil(reihige.length / 2);
+      if (links && sp * kw + (sp - 1) * 8 > breite * 0.58) sp = 2;
+      const zeilen = Math.ceil(reihige.length / sp);
+      if (unten) geister.forEach((g) => { if (g) g.style.maxWidth = `${kw}px`; });
+      const extra = unten ? Math.max(0, ...geister.map((g) => g?.offsetHeight ?? 0)) + 4 : 0;
+      const hinw = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
+      const frei = hoehe - hinw - FELD_KOPF - 4;
+      const z = Math.max(0.6, Math.min(1, (frei - (zeilen - 1) * 6 - zeilen * extra) / (zeilen * hn)));
+      const ch = hn * z;
+      const cw = kw * z;
+      // Die Spalte der Gegner-Schildchen beginnt rechts neben der rechtesten eigenen Karte.
+      const gegnerAb = 6 + sp * cw + (sp - 1) * 8 + 8;
+      const spalte = (breite - 6 - gegnerAb - (sp - 1) * 6) / sp;
       reihige.forEach((k, i) => {
-        const y = i < sp ? zeile1 : zeile2;
+        const y = FELD_KOPF + ch / 2 + Math.floor(i / sp) * (ch + extra + 6);
         k.style.top = `${y}px`;
         k.style.setProperty("--z", String(z));
+        const geist = geister[i];
         if (links) {
-          const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
-          if (geist) geist.style.top = `${y}px`;
+          k.style.left = `${6 + cw / 2 + (i % sp) * (cw + 8)}px`;
+          if (geist) {
+            geist.style.maxWidth = `${Math.floor(Math.min(spalte, cw))}px`;
+            geist.style.left = `${gegnerAb + spalte / 2 + (i % sp) * (spalte + 6)}px`;
+            geist.style.top = `${geistHoehe(geist, y)}px`;
+          }
+        } else if (geist) {
+          geist.style.left = `${k.offsetLeft}px`;
+          geist.style.top = `${y + ch / 2 + 4 + geist.offsetHeight / 2}px`;
         }
       });
       return;
@@ -1117,7 +1144,7 @@ export default function EinsatzlisteModern(props: Props) {
       const figH = mitFigur ? figNatur * z : 0;
       const luecke = 6;
       const rh = ch + figH * 0.55; // die Figur steht auf der Karte und gehört zu ihrem Platz: Nachbarkarten bleiben frei davon
-      const kopf = figH * 0.82 + ch / 2;
+      const kopf = Math.max(figH * 0.82 + ch / 2, FELD_KOPF + ch / 2);
       const maxX = links ? Math.max(cw / 2 + 4, W * 0.5 - cw / 2 - 4) : W - cw / 2 - 4;
       const klemme = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, hi < lo ? lo : v));
       const pos = karten.map((k) => ({ x: Number(k.dataset.bx) * W, y: Number(k.dataset.by) * H }));
@@ -1182,12 +1209,12 @@ export default function EinsatzlisteModern(props: Props) {
         const ch = h * z;
         for (let zl = 1; zl <= n; zl += 1) {
           const sp = Math.ceil(n / zl);
-          if (sp * cw + (sp - 1) * lueck > Wn - 8 || zl * ch + (zl - 1) * lueck > H - hinwH - 8) continue;
+          if (sp * cw + (sp - 1) * lueck > Wn - 8 || zl * ch + (zl - 1) * lueck > H - hinwH - FELD_KOPF - 4) continue;
           const dx = sp > 1 ? (Wn - 8 - cw) / (sp - 1) : 0;
-          const dy = zl > 1 ? Math.min(ch + lueck + 14, (H - hinwH - 8 - ch) / (zl - 1)) : 0;
+          const dy = zl > 1 ? Math.min(ch + lueck + 14, (H - hinwH - FELD_KOPF - 4 - ch) / (zl - 1)) : 0;
           const x0 = sp > 1 ? 4 + cw / 2 : Wn / 2;
-          const yRest = H - hinwH - 8 - (zl - 1) * dy - ch;
-          const y0 = 4 + ch / 2 + Math.max(0, yRest / 2);
+          const yRest = H - hinwH - FELD_KOPF - 4 - (zl - 1) * dy - ch;
+          const y0 = FELD_KOPF + ch / 2 + Math.max(0, yRest / 2);
           raster = { z, pos: karten.map((_, i) => ({ x: x0 + (i % sp) * Math.min(dx, cw * 1.7), y: y0 + Math.floor(i / sp) * dy })) };
           break suche;
         }
@@ -1208,9 +1235,17 @@ export default function EinsatzlisteModern(props: Props) {
         const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
         if (geist) {
           geist.style.left = `${Math.min(W - 70, ergebnis.pos[i]!.x + W * 0.5)}px`;
-          geist.style.top = `${ergebnis.pos[i]!.y}px`;
-          // Schmale Gegner-Kachel: höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
-          if (geist.dataset.schmal === "1") geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
+          geist.style.top = `${geistHoehe(geist, ergebnis.pos[i]!.y)}px`;
+          // Gegner-Kachel höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
+          geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
+        }
+      } else if (box.dataset.feld === "tafel") {
+        // Wettessen: Gegner direkt unter der eigenen Karte, sonst verschwindet das Schildchen dahinter (22.12.).
+        const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
+        if (geist) {
+          geist.style.maxWidth = `${Math.round(w * ergebnis.z)}px`;
+          geist.style.left = `${ergebnis.pos[i]!.x}px`;
+          geist.style.top = `${ergebnis.pos[i]!.y + (h * ergebnis.z) / 2 + 4 + geist.offsetHeight / 2}px`;
         }
       }
     });
@@ -1253,7 +1288,7 @@ export default function EinsatzlisteModern(props: Props) {
   const stufe = getDisciplineIntensity(seite);
   const dSeite = disziplin(seite);
   const form = formation[seite];
-  const rollenZeile = (slotKey: string) => slotRoleByKey.get(slotKey)?.label ?? "Platz";
+  const rollenZeile = (slotKey: string) => rollenName(slotRoleByKey.get(slotKey)?.label ?? "Platz");
 
   // Staffel: Badge am Nehmer, solange das Paar direkt benachbart steht (wie klassisch).
   const staffelPaar = new Map<string, { spiele: number; geber: string }>();
@@ -1370,7 +1405,7 @@ export default function EinsatzlisteModern(props: Props) {
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
-          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
+          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Kapitän"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
           </span>
         ) : null}
@@ -1387,7 +1422,11 @@ export default function EinsatzlisteModern(props: Props) {
         {karte ? (
           <>
             <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</PassendText>
+            <PassendText mindest={0.6} className="elm-slot__nm" data-bc-tip={karte.name}>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
+                {karte.name}
+              </NamenLink>
+            </PassendText>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
               {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}
@@ -1484,7 +1523,7 @@ export default function EinsatzlisteModern(props: Props) {
   const spalten: BcTableColumn<KaderZeile>[] = [
     {
       key: "por",
-      breite: "32px",
+      breite: "34px",
       render: (z) => (
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
@@ -1500,12 +1539,16 @@ export default function EinsatzlisteModern(props: Props) {
       aktiv: sortKey === "name",
       render: (z) => (
         <span className="elm-kz__nm">
-          <b>{z.karte.name}</b>
+          <PassendText as="b" mindest={0.7} title={z.karte.name}>
+            <NamenLink als="span" onOpen={() => onOpenPlayer(z.karte.id, z.karte.activePlayerId)} titel={`${z.karte.name} · Spielerprofil öffnen`} testId="elm-kader-name">
+              {z.karte.name}
+            </NamenLink>
+          </PassendText>
           <span>
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
             {z.platz ? (
               <BcMarke farbe={slotFarbe(slots.find((s) => s.key === z.platz)?.slotIndex ?? 0)} titel={`Steht in ${slotName(z.platz)}`}>
-                {z.platz.startsWith("d1") ? "D1" : "D2"} {kuerzelJeSlot.get(z.platz) ?? ""}
+                {slots.find((s) => s.key === z.platz)?.disciplineSide.toUpperCase()} {kuerzelJeSlot.get(z.platz) ?? ""}
               </BcMarke>
             ) : null}
             {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" />{z.karte.className}</span> : null}
@@ -1729,7 +1772,7 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="bc-gk">
           {fokusSlot.disciplineSide.toUpperCase()}-{fokusSlot.slotIndex + 1} · {kuerzelJeSlot.get(fokusSlot.key)}
         </span>
-        <h3>{rolle?.label ?? "Platz"}</h3>
+        <h3>{rollenName(rolle?.label ?? "Platz")}</h3>
         <p>{rolle?.description ?? "Für diesen Platz ist keine Rollenbeschreibung hinterlegt."}</p>
         {form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile ? (
           <p style={{ marginTop: 6, color: "var(--bc-stumm)" }}>{form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile}</p>
@@ -1776,7 +1819,11 @@ export default function EinsatzlisteModern(props: Props) {
             <div className="elm-bes" style={{ "--pc": fokusFarbe } as React.CSSProperties}>
               <Por klasse="por" url={fokusKarte.portraitUrl} name={fokusKarte.name} />
               <div>
-                <b>{fokusKarte.name}</b>
+                <b>
+                  <NamenLink onOpen={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)} titel={`${fokusKarte.name} · Spielerprofil öffnen`} testId="elm-besetzt-name">
+                    {fokusKarte.name}
+                  </NamenLink>
+                </b>
                 <span><KlasseIkon klasse={fokusKarte.className} />{fokusKarte.className ?? ""}</span>
               </div>
             </div>
@@ -1883,7 +1930,11 @@ export default function EinsatzlisteModern(props: Props) {
           <button key={k.activePlayerId} type="button" className="elm-kand" disabled={!kannBedienen} onClick={() => setzeAuf(fokusSlot.key, k.activePlayerId)} data-bc-tip={k.fitDetail}>
             <span className="bc-t bc-null">{index + 1}</span>
             <Por klasse="por" url={rosterCardByActivePlayerId.get(k.activePlayerId)?.portraitUrl} name={k.name} />
-            <b>{k.name}</b>
+            <b>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.activePlayerId)?.id ?? k.activePlayerId, k.activePlayerId)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+                {k.name}
+              </NamenLink>
+            </b>
             <strong className="bc-t">{f1(k.projectedScore)}</strong>
           </button>
         ))}
@@ -2042,7 +2093,7 @@ export default function EinsatzlisteModern(props: Props) {
           key: slot.key,
           slotIndex: slot.slotIndex,
           kuerzel: kuerzelJeSlot.get(slot.key) ?? "–",
-          rolle: slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`,
+          rolle: rollenName(slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`),
           eigenName: k?.name ?? null,
           eigenPortrait: k?.portraitUrl ?? null,
           eigenSpielerId: k?.id ?? null,
@@ -2052,6 +2103,8 @@ export default function EinsatzlisteModern(props: Props) {
       gegner={gegner}
       gruppe={gruppeEintrag}
       rivalen={rivalen.map((r) => ({ teamId: r.teamId, teamName: r.teamName, rank: r.rank }))}
+      onOpenPlayer={(playerId, activePlayerId) => onOpenPlayer(playerId, activePlayerId)}
+      onOpenTeam={onOpenTeam}
     />
   );
 
@@ -2519,17 +2572,14 @@ export default function EinsatzlisteModern(props: Props) {
                     const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
                     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
                     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
-                    // Viele Plätze (mehr als drei je Seite) auf geteiltem Feld: die Gegner-Kachel wird zweizeilig (Name über Klasse und Spanne),
-                    // damit sie schmal bleibt; `data-schmal` schaltet das in der CSS, `entzerre` begrenzt die Breite auf die Kartenbreite des Gegenübers (Runde 5: Kacheln überlappten).
                     const gPos = geisterPos(slot, platz.gegner);
-                    const schmal = geteiltFeld && slotsJeSeite[seite].length > 3;
                     return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} data-schmal={schmal ? "1" : undefined} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
                         {geteiltFeld ? null : <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />}
                         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
                         <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
                         <span className="elm-geist__txt">
-                          <b>{g.spielerName ?? "Gegner ?"}</b>
+                          <PassendText as="b" mindest={0.72}>{g.spielerName ?? "Gegner ?"}</PassendText>
                           <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
                           {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
                         </span>

@@ -21,6 +21,7 @@ import { gmTitelDeutsch, kapitaensStilLabel } from "@/lib/foundation/anzeige-lab
 import { useMemo } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -32,6 +33,7 @@ import { DELEGATION_STUFE_LABEL, resolveTeamDelegation } from "@/lib/foundation/
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { saisonText, vertrauenGrob, wunschAnteile, zahlTausend } from "@/lib/foundation/team-seiten-ansichten";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { aushaengeschildFuer } from "@/lib/marketing/marketing-kontext";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { gmPortraetPfadNachName } from "@/lib/foundation/gm-aussehen";
@@ -78,6 +80,7 @@ export default function TeamProfil({
   onOpenTeam,
   onKapitaenWechseln,
   onOpenBereich,
+  kopfZeile,
 }: {
   gameState: GameState;
   team: Team;
@@ -89,6 +92,8 @@ export default function TeamProfil({
   onOpenTeam: (teamId: string) => void;
   onKapitaenWechseln?: () => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 }) {
   const teamId = team.teamId;
   const identitaet = useMemo(() => gameState.teamIdentities?.find((t) => t.teamId === teamId) ?? null, [gameState.teamIdentities, teamId]);
@@ -137,6 +142,19 @@ export default function TeamProfil({
 
   return (
     <div className="tsp" data-testid="team-profil" data-fremd={eigenesTeam ? undefined : "1"}>
+      {kopfZeile?.([
+        { id: "platz", label: "Platz", gross: live?.rank != null ? `${live.rank}.` : "—", klein: "laufende Saison", titel: "Platz in der Tabelle der laufenden Saison (Rang 1 ist der beste).", testId: "team-kachel-platz" },
+        { id: "punkte", label: "Punkte", gross: live?.points != null ? de(live.points, live.points % 1 === 0 ? 0 : 1) : "—", klein: "diese Saison", titel: "Punkte der laufenden Saison.", testId: "team-kachel-punkte" },
+        {
+          id: "pp",
+          label: "PP gesamt",
+          gross: data?.allTimePps != null ? de(data.allTimePps, 0) : "—",
+          klein: data?.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons",
+          titel: "Leistungspunkte (PP) aller Saisons.",
+          testId: "team-kachel-pp",
+        },
+        { id: "fans", label: "Fanbasis", gross: arena ? zahlTausend(arena.fanbasis) : "—", klein: arena ? `Stimmung ${Math.round(arena.stimmung)}` : "ab nächster Saison", titel: "Fanbasis des Teams, klein die Stimmung.", testId: "team-kachel-fans" },
+      ])}
       {/* ---- Identitaet ---- */}
       <BcPanel className="tsp-id" titel="Identität" aktionen={<span className="tsm-u">Team-Matrix 1 bis 10 · öffentlich</span>}>
         <div className="tsp-in">
@@ -226,14 +244,19 @@ export default function TeamProfil({
             {kapitaen ? (
               <>
                 <div>
-                  <button type="button" className="tsp-link" onClick={() => onOpenSpieler(kapitaen.playerId)}>
+                  <NamenLink className="tsp-link" onOpen={() => onOpenSpieler(kapitaen.playerId)} titel={`${kapitaen.playerName} · Spielerprofil öffnen`}>
                     <b>{kapitaen.playerName}</b>
-                  </button>
+                  </NamenLink>
                   {binde ? (
                     <>
                       <small>
                         {kapitaensTitel(binde.traeger)} · {KAPITAENS_ROLLEN_NAME[binde.traegerProfil.rolle]} · Profil {vz(binde.profil.summe)}
-                        {binde.vize ? ` · Vize ${binde.vize.name}` : ""}
+                        {binde.vize ? (
+                          <>
+                            {" · Vize "}
+                            <NamenLink als="span" onOpen={() => onOpenSpieler(binde.vize!.id)} titel={`${binde.vize.name} · Spielerprofil öffnen`}>{binde.vize.name}</NamenLink>
+                          </>
+                        ) : null}
                       </small>
                       <small>
                         {besteZwei(binde.profil).map((w) => `${KAPITAENS_WIRKUNG_VON[w.key].name} ${vz(w.stufe)}`).join(", ")}
@@ -322,23 +345,25 @@ export default function TeamProfil({
       {/* ---- Historie (Medaillen: eigener Platz) ---- */}
       <BcPanel className="tsp-hi" titel="Historie" aktionen={<span className="tsm-u">{live ? `${ligaText ?? "Tabelle"} · ${saisonText(live.seasonId, live.seasonName)}` : "Saisons"}</span>}>
         <div className="tsp-in">
-          <div className="tsp-hk" data-testid="team-historie">
-            <div>
-              <small>Platz</small>
-              <strong className="bc-t">{live?.rank != null ? `${live.rank}.` : "—"}</strong>
-              <span>laufende Saison</span>
+          {kopfZeile ? null : (
+            <div className="tsp-hk" data-testid="team-historie">
+              <div>
+                <small>Platz</small>
+                <strong className="bc-t">{live?.rank != null ? `${live.rank}.` : "—"}</strong>
+                <span>laufende Saison</span>
+              </div>
+              <div>
+                <small>Punkte</small>
+                <strong className="bc-t">{live?.points != null ? de(live.points, live.points % 1 === 0 ? 0 : 1) : "—"}</strong>
+                <span>diese Saison</span>
+              </div>
+              <div>
+                <small>PP gesamt</small>
+                <strong className="bc-t">{data?.allTimePps != null ? de(data.allTimePps, 0) : "—"}</strong>
+                <span>{data?.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons"}</span>
+              </div>
             </div>
-            <div>
-              <small>Punkte</small>
-              <strong className="bc-t">{live?.points != null ? de(live.points, live.points % 1 === 0 ? 0 : 1) : "—"}</strong>
-              <span>diese Saison</span>
-            </div>
-            <div>
-              <small>PP gesamt</small>
-              <strong className="bc-t">{data?.allTimePps != null ? de(data.allTimePps, 0) : "—"}</strong>
-              <span>{data?.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons"}</span>
-            </div>
-          </div>
+          )}
           {historie.length > 0 ? (
             <table className="tsp-tab">
               <thead>
@@ -380,7 +405,7 @@ export default function TeamProfil({
                 <li key={`${b.art}-${b.teamId}`}>
                   <button type="button" onClick={() => onOpenTeam(b.teamId)} title={b.reasons.map((r) => grundText(r, r)).join(" · ") || undefined}>
                     <span className="tsp-bn">
-                      <b>{b.teamName}</b>
+                      <b><NamenLink als="span" onOpen={() => onOpenTeam(b.teamId)} titel={`${b.teamName} · Teamprofil öffnen`}>{b.teamName}</NamenLink></b>
                       <small>{grundText(b.reasons[0], b.shortCode)}</small>
                     </span>
                     <span className={`tsm-tag ${b.art === "rivale" ? "w" : "g"}`}>
@@ -400,11 +425,13 @@ export default function TeamProfil({
       <BcPanel className="tsp-fa" titel="Fans, Arena & Sponsor" aktionen={<span className="tsm-u">Name öffentlich · Beträge nur eigenes Team</span>}>
         <div className="tsp-in" data-testid="team-fans-arena-sponsor">
           <div className="tsp-fk">
-            <div>
-              <small>Fanbasis</small>
-              <strong className="bc-t">{arena ? zahlTausend(arena.fanbasis) : "—"}</strong>
-              <span>{arena ? `Stimmung ${Math.round(arena.stimmung)}` : "ab nächster Saison"}</span>
-            </div>
+            {kopfZeile ? null : (
+              <div>
+                <small>Fanbasis</small>
+                <strong className="bc-t">{arena ? zahlTausend(arena.fanbasis) : "—"}</strong>
+                <span>{arena ? `Stimmung ${Math.round(arena.stimmung)}` : "ab nächster Saison"}</span>
+              </div>
+            )}
             <div>
               <small>Arena</small>
               <strong className="bc-t">{arena ? zahlTausend(gesamtPlaetze(arena.plaetze)) : "—"}</strong>
@@ -449,11 +476,11 @@ export default function TeamProfil({
             ) : null}
             {eigenesTeam && gesicht ? (
               <div>
-                <dt>Aushängeschild</dt>
+                <dt>Markenbotschafter</dt>
                 <dd>
-                  <button type="button" className="tsp-link" onClick={() => onOpenSpieler(gesicht.id)}>
+                  <NamenLink className="tsp-link" onOpen={() => onOpenSpieler(gesicht.id)} titel={`${gesicht.name} · Spielerprofil öffnen`}>
                     {gesicht.name}
-                  </button>
+                  </NamenLink>
                 </dd>
               </div>
             ) : null}

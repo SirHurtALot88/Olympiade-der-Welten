@@ -29,6 +29,9 @@ import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { angebotAmTisch } from "./tisch-angebot";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -98,6 +101,8 @@ export type TischProps = {
 type Verdikt = "accept" | "counter_money" | "counter_conditions" | "reject_lowball" | "reject_not_about_money" | "reject_affront";
 
 type Stand = {
+  /** Das eigene Angebot, mit dem diese Vorschau gerechnet wurde (`null`: ohne, seine Forderung). */
+  gesendet?: number | null;
   neg: Partial<ContractNegotiationPreview> & Partial<TransfermarktBuyPreview>;
   canDo: boolean;
   blocking: string[];
@@ -241,6 +246,8 @@ function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number
 export default function VerhandlungsTisch(props: TischProps) {
   const { modus, saveId, seasonId, teamId, source, controlMode, roomContext, playerId, name } = props;
   const pr = pronomen(props.geschlecht);
+  // VK entfaellt (Chris 21.12.): kein Verkaufswert in der Oberflaeche; "ablösefrei" nur, wo der Stempel `vkWeg` die Rechnung stellt.
+  const vkWeg = vkWegAktivFuer(useFoundationStateOptional()?.gameState ?? null);
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -267,6 +274,8 @@ export default function VerhandlungsTisch(props: TischProps) {
       try {
         if (schreibRef.current) await schreibRef.current.catch(() => {});
         if (version !== versionRef.current) return;
+        // Nur ein selbst gesetztes Angebot geht mit (22.12.): sonst blieb die Forderung einer anderen Laufzeit als „Mein Angebot“ stehen und wurde gebucht.
+        const eigenes = manuell ? gehalt : null;
         const koerper =
           modus === "kauf"
             ? schreibKontext(
@@ -277,7 +286,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   playerId,
                   ...(laenge != null ? { contractLength: laenge } : {}),
                   ...(form != null ? { contractShape: form } : {}),
-                  ...(gehalt != null ? { offeredSalary: gehalt } : {}),
+                  ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   dryRun: true,
                   source,
@@ -292,7 +301,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   action: "renew",
                   contractLength: laenge ?? 2,
                   contractShape: form ?? "balanced",
-                  ...(gehalt != null ? { offeredSalary: gehalt } : {}),
+                  ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   dryRun: true,
                   source,
@@ -302,8 +311,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         const { ok, daten } = await postJson<any>(modus === "kauf" ? "/api/transfermarkt/buy" : "/api/contracts/renewal", koerper, abbruch.signal);
         if (version !== versionRef.current) return;
         const neu = normalisiere(modus, daten);
-        setStand(neu);
-        if (neu?.neg.offeredSalary != null && !manuell) setGehalt(neu.neg.offeredSalary);
+        setStand(neu ? { ...neu, gesendet: eigenes } : neu);
         if (neu?.neg.contractPreference) {
           const wunsch = neu.neg.contractPreference;
           const ersteLaenge = neu.laufzeit?.wunsch ?? wunsch.idealLength;
@@ -329,7 +337,7 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
   const fitPunkte = (neg.negotiationScoreBreakdown ?? []).find((e) => e.key === "team_fit")?.points ?? null;
   const forderung = neg.expectedSalary ?? null;
-  const angebot = gehalt ?? neg.offeredSalary ?? forderung;
+  const angebot = angebotAmTisch({ manuell, gehalt, angeboten: neg.offeredSalary ?? null, forderung });
   // Anzeige = Regel (29.11., Fall Akali): „sein Wunsch“ ist die Wunschlaufzeit des Laufzeit-Fensters, nach dem auch „braucht mindestens X“
   // entscheidet — nie die rohe Vorliebe, die unter seiner Mindestlaufzeit liegen kann.
   const wunschLaenge = stand?.laufzeit?.wunsch ?? neg.contractPreference?.idealLength ?? null;
@@ -364,7 +372,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ${pr.ihn} zum Verkaufswert ziehen." : ""}`,
+        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -419,6 +427,11 @@ export default function VerhandlungsTisch(props: TischProps) {
       setManuell(true);
     }
     if (antwort.gegenBedingungen) {
+      // „Beim Gehalt einig“: das Gehalt bleibt stehen, auch wenn sich mit der Laufzeit seine Forderung verschiebt.
+      if (antwort.gegenGehalt == null && angebot != null) {
+        setGehalt(angebot);
+        setManuell(true);
+      }
       setLaenge(antwort.gegenBedingungen.contractLength);
       setForm(antwort.gegenBedingungen.contractShape);
     }
@@ -490,7 +503,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 action: "renew",
                 contractLength: laenge ?? 2,
                 contractShape: form ?? "balanced",
-                offeredSalary: angebot,
+                // Der Bestätigungs-Code gilt für genau die Eingabe der Vorschau: ohne eigenes Angebot auch hier ohne (der Server bucht dann die Forderung).
+                ...(stand.gesendet != null ? { offeredSalary: stand.gesendet } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
                 confirmToken: stand.confirmToken,
                 dryRun: false,
@@ -531,7 +545,10 @@ export default function VerhandlungsTisch(props: TischProps) {
   const anzeige = stand?.anzeige ?? null;
   // Freigabe des Vorstands, nach Töpfen: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf (dieselbe Rechnung wie der Kaufweg).
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
-  const kaufGehalt = stand?.gehaltK ?? angebot ?? null;
+  // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
+  const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
+  // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
+  const teamGehaltNachher = stand?.canDo && stand.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
   const geldEingabe =
     modus === "kauf"
       ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
@@ -699,7 +716,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <div className="regler">
                 <div className="o">
                   <strong className="t">{angebot != null ? de(angebot ?? 0, 1) : "—"}</strong>
-                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag</small>
+                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag{manuell && forderung != null && angebot != null && Math.abs(forderung - angebot) >= 0.05 ? <><br /><span data-testid="tisch-forderung-daneben">seine Forderung {betragC(forderung)}</span></> : null}</small>
                   {/* Keine „Zusage ab“-Zahl (Chris 19.11.: Spoiler) — die Schwelle bleibt verdeckt, sichtbar sind nur die Chancen. */}
                 </div>
                 <input
@@ -806,7 +823,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       </button>
                       {modus === "verl" && (
                         <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
-                          Zum VK ziehen lassen{stand?.abgang?.verkaufswert != null ? ` · ${betragC(stand.abgang.verkaufswert)}` : ""}
+                          Ziehen lassen
                         </button>
                       )}
                     </span>
@@ -844,7 +861,6 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <>
                   <div className="fw" data-testid="tisch-abgang">
                     <div className="z"><span>Marktwert</span><b className="t">{betragC(stand?.abgang?.marktwert ?? stand?.info?.marktwert ?? null)}</b></div>
-                    <div className="z"><span>Ohne Verlängerung: Abgang zum VK</span><b className="t">{betragC(stand?.abgang?.verkaufswert ?? null)}</b></div>
                     {stand?.vwUrteil ? (
                       <div className={`z sum ${stand.vwUrteil.lohnt ? "" : "neg"}`} data-testid="tisch-vertragswert" title="Vertragswert W dieses Angebots (Nutzen minus Gehalt nach Jahresplan, gewichtet nach der Erwartung) gegen den Abgang zum Verkaufswert minus die Kosten eines gleichwertigen Ersatzes. Dieselbe Rechnung wie die KI.">
                         <span>Vertragswert dieses Angebots</span>
@@ -857,7 +873,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonLabel ? `, läuft bis Ende ${stand.inSaison.endSaisonLabel}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
                     </div>
                   ) : (
-                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann ablösefrei zum Verkaufswert (Verkauf am Vertragsende).</div>
+                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann{vkWeg ? " ablösefrei" : ""}.</div>
                   )}
                 </>
               )}
@@ -876,13 +892,13 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="z"><span>Gehalt des Teams je Saison</span>
                   <b className="t">
                     {betragC(stand?.salaryBefore ?? props.teamGehalt)}
-                    {stand?.salaryAfter != null && <> → {betragC(stand.salaryAfter)}</>}
+                    {teamGehaltNachher != null && <> → {betragC(teamGehaltNachher)}</>}
                   </b>
                 </div>
                 <div className="z"><span>je Spieltag</span>
                   <b className="t">
                     {betragC(jeSpieltag(stand?.salaryBefore ?? props.teamGehalt), 2)}
-                    {stand?.salaryAfter != null && <> → {betragC(jeSpieltag(stand.salaryAfter), 2)}</>}
+                    {teamGehaltNachher != null && <> → {betragC(jeSpieltag(teamGehaltNachher), 2)}</>}
                   </b>
                 </div>
                 {modus === "kauf" && (

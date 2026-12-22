@@ -216,7 +216,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Kader",
     short: "Potenzial — die maximale Ausbaustufe eines Spielers.",
     meaning:
-      "PO (Potenzial) ist die Obergrenze, auf die ein Spieler mit Training wachsen kann. Bei unvollständigem Scouting als Bereich angezeigt (z. B. 2.5–4.0 Sterne). Je höher PO, desto größer der Trainingsertrag.",
+      "PO (Potenzial) ist die Obergrenze, auf die ein Spieler mit Training wachsen kann. Bei unvollständigem Scouting als Bereich angezeigt (z. B. 2.5–4.0 Sterne); bei fremden Spielern bleibt auch nach bestem Scouting eine kleine Restspanne. Je höher PO, desto größer der Trainingsertrag.",
     factors: ["Talent/Anlage", "Abstand zur aktuellen Stärke (Restwachstum)", "Scouting-Sicherheit (Range-Breite)"],
     usage: "Nutze PO, um Entwicklungsspieler zu erkennen. Die Lücke zwischen CA und PO ist der Wachstumsspielraum.",
     caveat: "Ein hohes PO ist kein Versprechen — schlechtes Training oder wenig Einsatz lassen es ungenutzt.",
@@ -292,9 +292,9 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Netto-Forecast",
     aliases: ["netto forecast", "netto", "setpoints forecast", "sp-forecast", "entwicklungsforecast"],
     category: "Training",
-    short: "Prognostizierte Saison-Attributänderung in Setpoints.",
+    short: "Prognostizierte Saison-Attributänderung in Attributpunkten.",
     meaning:
-      "Der Netto-Forecast ist Training plus Performance minus Regression über alle Attribute, gemessen in Setpoints (SP). Er zeigt die Saisonend-Tendenz: ab etwa +2 SP wächst der Spieler, unter 0 fällt er.",
+      "Der Netto-Forecast ist Training plus Performance minus Regression über alle Attribute, gemessen in Attributpunkten (AP). Er zeigt die Saisonend-Tendenz: ab etwa +2 AP wächst der Spieler, unter 0 fällt er.",
     factors: ["Trainingsmodus und Facility", "Einsatzleistung", "Regressions-Druck", "Potenzial-Multiplikator"],
     usage: "Nutze den Netto-Forecast, um zu sehen, wer sich entwickelt und wo Training oder Einsatz nachgesteuert werden muss.",
     caveat: "Es ist eine Saison-Tendenz, kein Sofort-Upgrade.",
@@ -318,19 +318,19 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Gewinn oder Verlust eines Transfers.",
     meaning:
       "GuV (Gewinn und Verlust) ist die Differenz aus Verkaufserlös und Einstands-/Buchwert eines Spielers. Kennzahl der Transfer-Historie und der Saison-Bilanz.",
-    factors: ["Verkaufspreis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
+    factors: ["Preis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
     usage: "Nutze GuV, um zu sehen, ob deine Transferpolitik über die Saison Geld verdient oder verbrennt.",
   },
   {
     id: "setpoints",
-    term: "Setpoints",
-    aliases: ["sp", "trainingspunkte", "attributpunkte", "setpoint"],
+    term: "Attributpunkte",
+    aliases: ["ap", "sp", "skillpunkte", "trainingspunkte", "attributpunkte", "setpoint"],
     category: "Training",
-    short: "Einheit für Trainings- und Attributwachstum (SP).",
+    short: "Einheit für Trainings- und Attributwachstum (AP).",
     meaning:
-      "Setpoints (SP) sind die Einheit, in der Wachstumsbudget, Attributzuwachs und der Netto-Forecast gemessen werden. Mehr SP bedeuten mehr echte Attributentwicklung.",
+      "Attributpunkte (AP) sind die Einheit, in der Wachstumsbudget, Attributzuwachs und der Netto-Forecast gemessen werden. Mehr AP bedeuten mehr echte Attributentwicklung.",
     factors: ["Trainingsmodus", "Potenzial-Multiplikator", "Facility-Boni", "Einsatzleistung"],
-    usage: "Nutze SP als Währung der Entwicklung: Wohin fliesst das knappe Wachstumsbudget?",
+    usage: "Nutze AP als Währung der Entwicklung: Wohin fliesst das knappe Wachstumsbudget?",
   },
   {
     id: "reha",
@@ -342,17 +342,6 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
       "Reha markiert einen Spieler, der nach einer Verletzung wieder aufgebaut wird und noch nicht die volle Leistung oder Einsatzfreigabe hat.",
     factors: ["Verletzungsschwere", "verbleibende Reha-Dauer", "Belastungssteuerung"],
     usage: "Nutze den Reha-Status, um die Belastung dieser Spieler vorsichtig zu planen.",
-  },
-  {
-    id: "bracket",
-    term: "Bracket",
-    aliases: ["vergleichsgruppe", "preis-bracket", "bracket-gruppe"],
-    category: "Finanzen",
-    short: "Vergleichsgruppe für den Verkaufspreis.",
-    meaning:
-      "Ein Bracket ist die Gruppe vergleichbarer Spieler (nach MVS), in die ein Spieler für die Preisfindung einsortiert wird. Der Rang innerhalb der Bracket-Gruppe beeinflusst den erzielbaren Preis.",
-    factors: ["MVS des Spielers", "Größe der Bracket-Gruppe", "Rang innerhalb der Gruppe"],
-    usage: "Nutze das Bracket, um realistisch einzuschätzen, was ein Spieler am Markt bringt.",
   },
   {
     id: "board",
@@ -394,7 +383,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Der Anteil deines Geldes, den der Vorstand für Käufe und Gehälter freigibt.",
     meaning:
-      "Der Vorstand nimmt kein Geld weg. Das Geld bleibt auf dem Konto, aber nur ein Teil davon darf für Ablösen und Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Wie viel, hängt an seinem Vertrauen: ab 7,5 sind es 100 %, ab 5 meist 90 %, darunter 80 %, unter 3 nur 70 %, unter 1,5 nur 50 %. Die Sperre ist hart; auch Verkaufserlöse unterliegen derselben Quote.",
+      "Der Vorstand nimmt kein Geld weg. Das Geld bleibt auf dem Konto, aber nur ein Teil davon darf für Ablösen und Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Wie viel, hängt an seinem Vertrauen: ab 5 sind es 100 %, unter 5 sind es 90 %, unter 3 nur 80 %, unter 1,5 nur 70 % (ältere Spielstände: 100 % erst ab 7,5, die niedrigste Stufe ist 50 %). Die Sperre ist hart; auch Verkaufserlöse unterliegen derselben Quote.",
     factors: ["Stufen nach Vertrauen: 100 / 90 / 80 / 70 / 50 %", "gilt für Ablöse und Gehalt, für Mensch und KI", "Verkaufserlöse unterliegen derselben Quote", "der Pflichtkader (8 Spieler, mit der Kader-Regel 10) ist nie gesperrt", "„Alles auf eine Karte“: bis auf 5 % Puffer ausgeben, kostet Vertrauen"],
     usage: "Hohes Vertrauen schafft Spielraum. Wer die Ziele verfehlt, bekommt weniger Budget freigegeben, aber keine Geldstrafe.",
   },
@@ -414,11 +403,33 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Finanzen je Spieltag",
     aliases: ["abschlag", "rang-abschlag", "rangprämie", "rang abschlag", "gehalt je spieltag", "je spieltag", "sponsor-abschlag", "schlussausgleich"],
     category: "Finanzen",
-    short: "Gehälter, Sponsor-Basis und Gebäude werden je Spieltag gebucht.",
+    short: "Gehälter, TV-Gelder, Sponsor-Sockel und Gebäude werden je Spieltag gebucht.",
     meaning:
-      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken: Gehalt, die garantierte Sponsor-Basis, Gebäude-Einnahmen und Unterhalt zu je 1/20 pro Spieltag. Dazu zahlt der Sponsor je Spieltag einen Rang-Abschlag auf seine Rangprämie, passend zum aktuellen Tabellenplatz; am Saisonende gibt es einen Schlussausgleich.",
-    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "Rang-Abschlag: 80 % der Rangprämie des aktuellen Platzes, auf alle Spieltage verteilt", "Schlussausgleich am Saisonende gleicht Über- oder Unterzahlung aus", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts"],
-    usage: "Der Kontoauszug zeigt jeden Abschlag mit dem Platz, auf dem er beruht: steigst du in der Tabelle, steigen auch die nächsten Abschläge.",
+      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken. Gehalt, TV-Gelder, der Sockel des Sponsors, Gebäude-Einnahmen und Unterhalt werden je Spieltag gebucht, jeweils ein Zwanzigstel der Saison. Sonderziele und Farb-Partner des Sponsors werden am Saisonende abgerechnet.",
+    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts", "ältere Spielstände: der Sponsor zahlt zusätzlich je Spieltag einen Abschlag auf seine Rangprämie, mit Schlussausgleich am Saisonende"],
+    usage: "Der Kontoauszug zeigt jede Buchung mit ihrem Grund.",
+  },
+  {
+    id: "tv-gelder",
+    term: "TV-Gelder",
+    aliases: ["tv-gelder", "tv gelder", "tv-geld", "ligageld", "platzgeld"],
+    category: "Finanzen",
+    short: "Geld der Liga: ein gleicher Sockel für alle und ein Anteil nach dem Tabellenplatz.",
+    meaning:
+      "Die TV-Gelder kommen von der Liga, nicht vom Sponsor. Die Hälfte ist ein Sockel, der für alle Klubs der Liga gleich ist. Die andere Hälfte hängt am Platz: die laufende Saison zählt am meisten, dazu die vier Saisons davor. So bezahlt das Spiel den Tabellenplatz.",
+    factors: ["Liga 2 bekommt etwa halb so viel wie Liga 1", "der Platz heute verschiebt die Zahlung von Spieltag zu Spieltag", "gilt für neue Spiele; ältere Spielstände können eine andere Regel haben"],
+    usage: "Ein guter Tabellenplatz zahlt sich auch in den nächsten Saisons aus.",
+  },
+  {
+    id: "sponsor",
+    term: "Sponsor",
+    aliases: ["sponsor", "sponsoren", "hauptsponsor", "sockel", "sonderziel", "sonderziele", "farb-partner", "farbpartner"],
+    category: "Finanzen",
+    short: "Ein fester Sockel je Saison, dazu Sonderziele und zwei Farb-Partner.",
+    meaning:
+      "Der Sponsor zahlt einen festen Sockel, der je Spieltag kommt. Für erreichte Sonderziele gibt es am Saisonende zusätzlich Geld. Mit den zwei Farb-Partnern wählst du zwei der vier Farben POW, SPE, MEN und SOC, für die es ebenfalls etwas gibt. Der Tabellenplatz wird nicht vom Sponsor bezahlt, sondern über die TV-Gelder.",
+    factors: ["Sockel: sicher, je Spieltag", "Sonderziele: nur wenn erreicht, am Saisonende", "Farb-Partner: am Saisonende", "ältere Spielstände: Verträge mit Prämien nach Rang"],
+    usage: "Wähle Ziele, die zu deinem Kader passen, und Farben, in denen du stark bist.",
   },
   {
     id: "delegation",
@@ -479,7 +490,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Verfügbares Guthaben für Transfers, Gehälter und Gebäude.",
     meaning:
       "Cash ist das liquide Geld deines Teams. Es begrenzt, was du kaufen, halten und ausbauen kannst. Wie viel davon ausgegeben werden darf, bestimmt zusätzlich die Freigabe des Vorstands.",
-    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
+    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch TV-Gelder, Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
     usage: "Prüfe Cash vor Transferentscheidungen und halte Reserve für Gehälter und Gebäudeunterhalt zurück.",
   },
   {
@@ -490,7 +501,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Tabellenplatz in der eigenen Liga (1 bis 20, in älteren Spielständen 1 bis 16); Rang 1 ist immer der beste.",
     meaning:
       "Der Rang ergibt sich aus den Duellpunkten in der eigenen Liga. Rang 1 ist immer der beste: bei Kosten (Gehalt, Ablöse) ist das günstigste Team Erster, bei Kasse, Stärke und Punkten das höchste.",
-    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "fließt in Sponsor-Rangprämie, Beliebtheit und Kommerz-Rating ein"],
+    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "bestimmt die TV-Gelder und fließt in Beliebtheit und Kommerz-Rating ein"],
     usage: "Nutze den Rang als Zielmarke: die Linien zum Aufstieg und Abstieg zeigen, wie viele Punkte dir zum nächsten Platz fehlen.",
   },
   {
