@@ -98,6 +98,8 @@ export type TeamSeasonObjectiveSettlementRow = {
   boardConfidenceDelta: number;
   visibleResult: "plus" | "minus" | "neutral";
   reason: string;
+  /** Zielwert des Ziels (beim Lieblingsspieler die Spieler-Id), nur für die Anzeige. */
+  targetValue?: unknown;
 };
 
 export type TeamSeasonObjectiveSettlement = {
@@ -2905,6 +2907,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
       boardConfidenceDelta: roundValue(boardConfidenceDelta, 2),
       visibleResult,
       reason: `${objective.status}: ${String(objective.currentValue ?? "—")} / ${String(objective.targetValue ?? "—")}`,
+      targetValue: objective.targetValue ?? null,
     };
   });
 

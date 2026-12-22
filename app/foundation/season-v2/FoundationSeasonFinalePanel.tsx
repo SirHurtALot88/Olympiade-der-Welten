@@ -21,6 +21,7 @@ import { useMemo } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast/BcPanel";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
+import { saisonzielAnzeige, type SaisonzielAnzeige } from "@/lib/board/saisonziel-anzeige";
 import { entscheidetMenschUeberVertraege, offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
@@ -238,9 +239,11 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   const ownRow = ownRankIndex >= 0 ? review.finalTable[ownRankIndex] : null;
   const ownObjectives = activeTeamId ? review.objectiveSettlement.byTeamId?.[activeTeamId] ?? null : null;
   const isChampion = Boolean(activeTeamId && review.championTeam?.id === activeTeamId);
-  const eigeneZielZeilen = review.objectiveSettlement.rows.filter((row) => row.teamId === activeTeamId);
-  // Gezählt wird, was in der Liste steht: alles, was dort „offen" heißt (auch Ziele „in Gefahr" und die Transfer-Bilanz).
-  const offeneZiele = eigeneZielZeilen.filter((row) => row.status !== "completed" && row.status !== "failed").length;
+  // Gezählt wird genau das, was in der Liste steht (auch „in Gefahr" heißt dort „offen").
+  const eigeneZiele = review.objectiveSettlement.rows
+    .filter((row) => row.teamId === activeTeamId)
+    .map((row) => ({ row, anzeige: saisonzielAnzeige({ gameState, teamId: row.teamId, row, abgerechnet: seasonEndPayoutStatus === "paid" }) }));
+  const anzahlZiele = (art: SaisonzielAnzeige["art"]) => eigeneZiele.filter((ziel) => ziel.anzeige.art === art).length;
 
   const steps: Array<{
     key: string;
@@ -462,18 +465,19 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           data-testid="season-finale-board"
           kopfInhalt={
             <p className="nl-season-finale-bilanz">
-              <strong>{ownObjectives.completed}</strong> erfüllt · <strong>{ownObjectives.failed}</strong> verfehlt
-              {offeneZiele > 0 ? (
-                <> · {offeneZiele} offen{seasonEndPayoutStatus === "paid" ? "" : " bis zur Abrechnung"}</>
+              <strong>{anzahlZiele("erfuellt")}</strong> erfüllt · <strong>{anzahlZiele("verfehlt")}</strong> verfehlt
+              {anzahlZiele("offen") > 0 ? (
+                <> · {anzahlZiele("offen")} offen{seasonEndPayoutStatus === "paid" ? "" : " bis zur Abrechnung"}</>
               ) : null}
+              {anzahlZiele("bewertet") > 0 ? <> · {anzahlZiele("bewertet")} bewertet</> : null}
             </p>
           }
         >
           <ul>
-            {eigeneZielZeilen.map((row) => (
-              <li key={row.objectiveId ?? row.label} className={`is-${row.status}`}>
+            {eigeneZiele.map(({ row, anzeige }) => (
+              <li key={row.objectiveId ?? row.label} className={`is-${anzeige.art === "erfuellt" ? "completed" : anzeige.art === "verfehlt" ? "failed" : "open"}`}>
                 <span>{row.label}</span>
-                <small>{row.status === "completed" ? "erfüllt" : row.status === "failed" ? "verfehlt" : "offen"}</small>
+                <small>{anzeige.wort}</small>
               </li>
             ))}
           </ul>

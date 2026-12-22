@@ -3095,7 +3095,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           <FoundationShellRouterMarketV2
             active={isTransferMarketViewActive}
-            hostProps={foundationMarketV2ShellHostProps}
+            hostProps={{ ...foundationMarketV2ShellHostProps, angebotWeg }}
           />
 
           <FoundationShellRouterMarketSell

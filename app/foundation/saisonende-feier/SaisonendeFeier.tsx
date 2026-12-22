@@ -11,6 +11,7 @@
  * Mehrspieler: das Betrachter-Team ist `viewerTeamId` (= `activeManagerTeamId`), nie „das erste menschliche Team“. Die Siegerehrungen sind fuer
  * alle gleich; jedes menschliche Team hat sein eigenes Mannschaftsfoto, das eigene steht zuerst. Die „gesehen“-Marke gehoert dem Manager.
  */
+import { saisonAnzeige } from "@/lib/season/season-label";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FeierSzene, legendeZeilen } from "@/app/foundation/saisonende-feier/FeierSzene";
@@ -281,7 +282,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
   return (
     <div className="bc sfe" data-testid="saisonende-feier" data-ansicht="feier" data-quelle={feier.quelle}>
       <Kopf
-        dach={`${feier.label} › Saisonende › Feier`}
+        dach={`${saisonAnzeige(feier.label)} › Saisonende › Feier`}
         reiter={kopfReiter}
         kpis={
           <>
@@ -538,7 +539,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
   return (
     <div className="bc sfe" data-testid="saisonende-feier" data-ansicht="rueckblick" data-quelle={feier.quelle}>
       <Kopf
-        dach={`${feier.label} › Saisonende › Rückblick`}
+        dach={`${saisonAnzeige(feier.label)} › Saisonende › Rückblick`}
         reiter={kopfReiter}
         kpis={
           <>

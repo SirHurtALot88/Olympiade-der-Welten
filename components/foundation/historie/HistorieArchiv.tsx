@@ -248,7 +248,7 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
         { label: "Abgeschlossen", wert: saisons.length, klein: saisons.length === 1 ? "Saison" : "Saisons" },
         { label: "Rekordmeister", wert: rekord ? rekord.teamCode : "—", klein: rekord && rekord.titel > 1 ? `${rekord.titel}×` : undefined },
         { label: "Dein bester Platz", wert: eigenerVerlauf ? positionText(eigenerVerlauf.besterPosition) : "—" },
-        { label: "Gewählt", wert: saison ? saison.label : "—" },
+        { label: "Gewählt", wert: saison ? saisonAnzeige(saison.label) : "—" },
       ]}
     />
   );

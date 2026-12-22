@@ -2293,7 +2293,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     if (contractPreference && contractPreference.scoreAdjustment !== 0) {
       pushScoreBreakdown(scoreBreakdown, {
         key: "player_contract_preference",
-        label: "Spieler-Vertragspraeferenz",
+        label: "Spieler-Vertragspräferenz",
         category: "contract",
         points: contractPreference.scoreAdjustment,
         reason: contractPreference.reasons[0] ?? "Laufzeit/Form beeinflussen die Verhandlung.",
