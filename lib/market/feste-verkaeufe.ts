@@ -10,7 +10,6 @@ import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
@@ -28,11 +27,18 @@ export type FesterVerkauf = {
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
+/** Wie `istKiTeam` in `lib/ai/ki-merkliste.ts`, hier ohne dessen Server-Abhängigkeiten (diese Datei läuft auch im Browser). */
+function istKiKlub(gameState: GameState, teamId: string): boolean {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return false;
+  return (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
+}
+
 /** Wartet bei einem angenommenen Angebot noch ein Mensch auf das Gespräch mit dem Spieler? Dann ist der Wechsel nicht fest. */
 function gespraechOffen(gameState: GameState, angebot: NonNullable<GameState["seasonState"]["angebote"]>[number]): boolean {
   const kaeufer = angebot.kaeuferTeamId;
   if (!verhandlungSpielerAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null)) return false;
-  if (istAuslandKlubId(kaeufer) || istKiTeam(gameState, kaeufer) || isBereichDelegiert(getTeamControlSettings(gameState, kaeufer), "transfers")) return false;
+  if (istAuslandKlubId(kaeufer) || istKiKlub(gameState, kaeufer) || isBereichDelegiert(getTeamControlSettings(gameState, kaeufer), "transfers")) return false;
   return (angebot.spieler?.phase ?? "offen") === "offen";
 }
 

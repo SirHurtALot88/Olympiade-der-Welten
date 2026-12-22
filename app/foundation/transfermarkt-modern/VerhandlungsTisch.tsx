@@ -612,15 +612,15 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
+  // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
+  const fest = modus === "kauf" ? ((stand?.neg as TransfermarktBuyPreview | undefined)?.festeVerkaeufe ?? null) : null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
   // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
   const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
-  const teamGehaltNachher = zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary : (stand?.salaryAfter ?? null);
-  // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
-  const fest = modus === "kauf" ? ((stand?.neg as { festeVerkaeufe?: { namen: string[]; erloes: number; noetig: boolean } | null } | undefined)?.festeVerkaeufe ?? null) : null;
+  const teamGehaltNachher = zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary - (fest?.gehalt ?? 0) : (stand?.salaryAfter ?? null);
   const kasseNachher =
     stand && (fest || !stand.canDo) && props.cash != null && stand.purchasePrice != null ? props.cash + (fest?.erloes ?? 0) - stand.purchasePrice - (stand.neg.handgeld?.betrag ?? 0) : (stand?.cashAfter ?? null);
-  const kaderNachher = stand && !stand.canDo && stand.rosterBefore != null ? stand.rosterBefore + 1 : (stand?.rosterAfter ?? null);
+  const kaderNachher = stand && (fest || !stand.canDo) && stand.rosterBefore != null ? stand.rosterBefore + 1 - (fest?.namen.length ?? 0) : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
       ? // Der Marktwert des Vertragslosen gehört dazu: mit `kaderSicherung` sperrt das Budget ihn nicht (wie im Markt-Panel und im Kaufweg).
@@ -969,7 +969,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                     </div>
                   ) : null}
                   <div className={`z sum ${(kasseNachher ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(kasseNachher)}</b></div>
-                  {fest?.noetig ? (
+                  {fest?.noetig && !gesperrt ? (
                     <div className="hin a" data-testid="tisch-haengt-am-verkauf">Dieser Kauf hängt am Verkauf von {fest.namen.join(" und ")}. Kommt der Verkauf nicht zustande und fehlt dann das Geld, platzt auch der Kauf.</div>
                   ) : null}
                 </div>

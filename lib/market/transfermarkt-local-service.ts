@@ -1447,11 +1447,19 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   if (fest && fest.verkaeufe.length > 0 && team && purchasePrice != null) {
     const kosten = purchasePrice + handgeldBetrag;
     const freiOhne = resolveControlAwareBuyAffordabilityCash({ gameState, teamId: params.teamId, teamCash: team.cash, rosterBefore, playerMin: teamIdentity?.playerMin ?? null, seasonId: gameState.season.id, transferSource: params.transferSource, playerId: params.playerId });
-    const noetig =
+    // Nur wenn er MIT den Verkäufen an Kasse, Topf und Kader durchgeht: sonst hängt er nicht an ihnen, er geht so oder so nicht.
+    const mitGut = ![...blockingReasonsMitVerdikt].some((grund) => grund.startsWith("insufficient_cash") || grund.startsWith("vorstand_") || grund === "roster_limit_reached");
+    const ohneSchlecht =
       freiOhne < kosten ||
       !pruefeVorstand(kosten, gameState, rosterBefore).ok ||
       kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterBefore + zusagenReserviert(gameState, params.teamId, params.playerId).kader, getTeamPlayerMax(team, teamIdentity));
-    festeVerkaeufe = { namen: fest.verkaeufe.map((v) => v.name), erloes: roundValue(fest.verkaeufe.reduce((summe, v) => summe + v.erloes, 0), 2), noetig };
+    const verkauft = new Set(fest.verkaeufe.map((v) => v.activePlayerId));
+    festeVerkaeufe = {
+      namen: fest.verkaeufe.map((v) => v.name),
+      erloes: roundValue(fest.verkaeufe.reduce((summe, v) => summe + v.erloes, 0), 2),
+      gehalt: roundValue(gameState.rosters.filter((r) => verkauft.has(r.id)).reduce((summe, r) => summe + (r.salary ?? 0), 0), 2),
+      noetig: mitGut && ohneSchlecht,
+    };
   }
 
   const vorschau: TransfermarktBuyPreview = {
