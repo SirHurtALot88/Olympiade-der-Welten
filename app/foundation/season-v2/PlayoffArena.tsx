@@ -73,7 +73,7 @@ export function PlayoffSpiel({
             anlass: {
               klein: "Playoff · entscheidet über die Liga",
               titel: `Best of 3 · Spiel ${spielIndex + 1}`,
-              text: `Der Sieger spielt nächste Saison in Liga 1. ${PLAYOFF_GLEICHSTAND_REGEL}`,
+              text: "Der Sieger spielt nächste Saison in Liga 1.",
             },
             zusatz: (
               <button type="button" className="ssm-poa__zurueck" onClick={onZurueck} data-testid="playoff-zurueck">

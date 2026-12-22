@@ -2260,7 +2260,11 @@ export default function EinsatzlisteModern(props: Props) {
             ) : null,
             marken: (
               <>
-                <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                {istPlayoffSpieltagId(context.matchday.id) ? (
+                  <span className="elm-mk">{liste.length} Plätze · Best of 3, 2 Siege</span>
+                ) : (
+                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                )}
                 {modus ? (
                   <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
                     {wertungsWortEinsatzliste(modus.marke)}
