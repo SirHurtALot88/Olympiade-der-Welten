@@ -20,7 +20,7 @@ Maß ist überall der **echte Schnitt der zwölf Attribute** (Datenbank-Skala; b
 
 Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu" (Zahlen `WACHSTUMS_KURVE` und `WACHSTUMS_QUELLEN` in `lib/training/wachstums-kurve.ts`):
 
-1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × Förderung × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. **Förderung** nach Einsatzquote: 0,87 (kaum Einsätze) über 1,045 (Liga-Mittel) bis 1,09 (fast immer). Ohne Team zählt „kaum Einsätze“, Ausland nach seiner Quote (ohne Wertung: Mittel). Über 73 wird die Höhe weich und erreicht 78 nie. Wunderkinder mit Potenzial ab 90 zielen mindestens auf 77.
+1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × Förderung × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. **Förderung** nach Einsatzquote: 0,96 (kaum Einsätze) über 1,15 (Liga-Mittel) bis 1,20 (fast immer); die Werte sind 0,87 / 1,045 / 1,09 mal dem einen Regler `hebung` = 1,1. Ohne Team zählt „kaum Einsätze“, Ausland nach seiner Quote (ohne Wertung: Mittel). Über 73 wird die Höhe weich und erreicht 78 nie. Wunderkinder mit Potenzial ab 90 zielen mindestens auf 77.
 2. **Absolute Grenze 78:** ab echtem Schnitt 78 kommt kein Zuwachs mehr an (`platz`). Sie ist die einzige harte Grenze, von Chris ausdrücklich verlangt; die Kurve flacht vorher von selbst aus.
 3. **Ankommender Anteil:** Abstand zur Zielhöhe / 10, höchstens das 1,8-Fache (Aufholen weit darunter), mindestens 1 %, ab 30 Jahren nur noch 1 %.
 4. **Weiche Tempogrenze** je Saison: 4,5 Punkte Schnitt bis 23 Jahre, danach 3,6 und 2,7; Talentart 0,7 bis 1,2; schwache Zielhöhen langsamer (bis 70 %), nahe an der Zielhöhe höchstens 0,8 × Abstand. Darüber bleiben 2 % vom Zuwachs.
@@ -40,14 +40,10 @@ Abbild „Start Saison 6“ aus Lauf 7, auf ungestreckte Grundwerte zurückgeset
 
 | Alter | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 32 | 34 | 36 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Tyrael (72), viel Einsatz | 44 | 53 | 63 | 71 | 73 | 74 | 74 | 74 | 70 | 62 |
-| Tyrael, mittel | 44 | 53 | 62 | 69 | 71 | 71 | 71 | 70 | 67 | 59 |
-| Tyrael, wenig | 44 | 52 | 60 | 64 | 65 | 65 | 65 | 65 | 61 | 54 |
-| Tyrael, ohne Team | 44 | 52 | 60 | 62 | 63 | 63 | 63 | 63 | 60 | 53 |
-| Mittlerer (49), viel | 30 | 37 | 44 | 50 | 52 | 53 | 53 | 53 | 53 | 50 |
-| Mittlerer, wenig | 30 | 37 | 42 | 44 | 45 | 46 | 46 | 46 | 45 | 43 |
-| Schwacher (36), viel | 22 | 28 | 35 | 40 | 41 | 43 | 43 | 43 | 41 | 38 |
-| Schwacher, wenig | 22 | 28 | 32 | 35 | 36 | 37 | 37 | 37 | 35 | 33 |
+| Tyrael (72), viel Einsatz | 44 | 53 | 63 | 72 | 75 | 76 | 76 | 75 | 72 | 63 |
+| Tyrael, mittel | 44 | 53 | 63 | 71 | 73 | 74 | 74 | 73 | 70 | 61 |
+| Tyrael, wenig | 44 | 53 | 61 | 68 | 70 | 71 | 71 | 70 | 67 | 59 |
+| Tyrael, ohne Team | 44 | 53 | 61 | 67 | 68 | 68 | 69 | 69 | 66 | 58 |
 
 **Anteile am positiven Zuwachs**, Kader bis 29, ohne Kurve (Punktsumme je Spieler und Saison in Spielpunkten):
 
@@ -60,16 +56,16 @@ Abbild „Start Saison 6“ aus Lauf 7, auf ungestreckte Grundwerte zurückgeset
 
 Der einsatzabhängige Teil der Entfaltung bewegt nur wenige Punkte; der Einfluss der Einsätze kommt vor allem aus der Leistung und der Förderung.
 
-**Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Kader und Ausland je Saison neu besetzt):
+**Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Kader und Ausland je Saison neu besetzt, Einsätze gemischt):
 
 | Wechsel | 0 | 1 | 10 | 20 | 40 |
 |---|---|---|---|---|---|
-| Weltschnitt | 50,3 | 49,0 | 45,4 | 45,5 | 45,7 |
-| höchster Schnitt | 75 | 74,8 | 68,7 | 72,6 | 72,1 |
-| Spieler über 70 | 8 | 6 | 0 | 5 | 2 |
-| Spieler über 73 | 2 | 2 | 0 | 0 | 0 |
+| Weltschnitt | 50,3 | 49,3 | 46,8 | 47,4 | 47,7 |
+| höchster Schnitt | 75 | 74,8 | 71,1 | 75,2 | 75,5 |
+| Spieler über 70 | 8 | 6 | 4 | 12 | 6 |
+| Spieler über 73 | 2 | 3 | 0 | 4 | 2 |
 
-Haben alle Kaderspieler viel Einsatz: höchster Schnitt 71,2 / 74,6 / 74,0 in Saison 10 / 20 / 40, über 73 sind es 0 / 2 / 1, über 75 niemand.
+Haben alle Kaderspieler viel Einsatz: höchster Schnitt 74,4 / 75,9 / 76,6 in Saison 10 / 20 / 40, über 70 sind es 20 / 19 / 15, über 75 höchstens 3, über 78 niemand.
 
 ## Stempel und Rückweg
 

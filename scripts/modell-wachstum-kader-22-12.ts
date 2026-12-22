@@ -13,7 +13,7 @@ import { entwickleOhneKaderNeu } from "@/lib/schatten/welt-entwicklung-rechnung"
 import { baueTrainingsZielKontext, bestimmeTrainingsZiel, berechneSpieltagsZuwachs } from "@/lib/training/spieltag-training";
 import { fuehreTagZusammen } from "@/lib/training/entwicklung-tag";
 import { kaderTrainingFaktor } from "@/lib/training/entwicklung-alter";
-import { reinerSchnitt, WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
+import { reinerSchnitt, WACHSTUMS_KURVE, WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 
 const ATTR = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
@@ -24,6 +24,8 @@ type Werte = Record<string, number>;
 const arg = (name: string, standard: string) => (process.argv.includes(name) ? (process.argv[process.argv.indexOf(name) + 1] ?? standard) : standard);
 const save = createPersistenceService().getSaveById(arg("--save", ""));
 if (!save) throw new Error("Spielstand nicht gefunden");
+// Eichhilfe: ueberschreibt den Regler `hebung` der Foerderung (nur in diesem Prozess).
+if (process.argv.includes("--foerderung")) WACHSTUMS_KURVE.foerderung.hebung = Number(arg("--foerderung", "1"));
 const modus = arg("--modus", "mittel") as "leicht" | "mittel" | "hart";
 const roh = save.gameState;
 const grund = new Map((roh.playerBaselines ?? []).map((b) => [b.playerId, b.attributes as unknown as Werte] as const));
