@@ -1179,7 +1179,7 @@
       const g=DP.gruppen[++DP.gemeldet], pr=DP.runden[g.runde];
       const name=(s)=>pr.akt[s]?pr.akt[s].n:"–";
       if(g.t===0){
-        feed(0,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
+        feed(null,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
         sfx("showcase","auftritt");
       }
       if(pr.wechsel.includes(g.t)){

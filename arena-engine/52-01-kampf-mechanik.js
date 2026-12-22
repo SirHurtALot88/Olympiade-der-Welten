@@ -223,7 +223,7 @@
       // oben (kein "Vorteil" mehr bei Fechten, s. duellWorte()-Kommentar dort), nur um einen
       // kurzen Sammel-Zeitversatz verzoegert.
       const x=buendel[0];
-      feed(0,"Periode "+x.periode+" beendet — "+x.seite0.n+" gegen "+x.seite1.n+
+      feed(null,"Periode "+x.periode+" beendet — "+x.seite0.n+" gegen "+x.seite1.n+
         ": Treffer "+x.seite0.treffer+":"+(x.seite1.treffer||0)+"."
         +fechtPeriodenSatz(x.seite0,x.seite1,x.periode,x.rundenN),true,undefined,"zwischenstand");
     } else {
@@ -249,7 +249,7 @@
         }
         satz=fechtPeriodenSatz(auffaelligste.seite0,auffaelligste.seite1,auffaelligste.periode,auffaelligste.rundenN);
       }
-      feed(0,(gleichePeriode?"Periode "+buendel[0].periode+" beendet":"Periodenende")
+      feed(null,(gleichePeriode?"Periode "+buendel[0].periode+" beendet":"Periodenende")
         +" — "+buendel.length+" Bahnen entschieden: "+kurz+"."+satz,true,undefined,"zwischenstand");
     }
   }
