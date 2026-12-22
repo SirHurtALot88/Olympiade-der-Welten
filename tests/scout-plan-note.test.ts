@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { SCOUT_IRRTUM_PUNKTE, scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutNote, scoutNotePunkte, type ScoutNoteEingabe, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 
 const reihe = Array.from({ length: 101 }, (_, i) => i);
@@ -38,11 +39,32 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     expect(scoutNote(rahmen, spieler({ gemieden: true }))!.stufe).toBeGreaterThanOrEqual(5);
   });
 
-  it("unter 20 % Wissen keine Note, bei breiten Spannen eine Notenspanne", () => {
+  it("unter 20 % Wissen keine Note, sonst immer genau eine (Chris, 22.12.)", () => {
     expect(scoutNote(rahmen, spieler({ wissen: 10 }))).toBeNull();
     const breit = scoutNote(rahmen, spieler({ wissen: 30, staerke: { von: 40, bis: 90 }, gehalt: { von: 20, bis: 70 } }))!;
-    expect(breit.text).toMatch(/^\d–\d$/);
-    expect(scoutNote(rahmen, spieler())!.text).toMatch(/^\d[+−]?$/);
+    expect(breit.text).toMatch(/^\d[+−]?$/);
+    expect(breit.sicher).toBe("erster Eindruck");
+    expect(scoutNote(rahmen, spieler({ wissen: 60 }))!.sicher).toBe("recht sicher");
+    expect(scoutNote(rahmen, spieler())!.sicher).toBe("sicher");
+  });
+
+  it("der Irrtum des Scouts ist je Klub und Spieler fest, schrumpft mit dem Wissen und ist bei 100 % null", () => {
+    let groesster = 0;
+    for (let i = 0; i < 200; i += 1) {
+      const frueh = scoutIrrtum("T-A", `p${i}`, 25);
+      expect(scoutIrrtum("T-A", `p${i}`, 25)).toBe(frueh);
+      expect(Math.abs(scoutIrrtum("T-A", `p${i}`, 75))).toBeLessThanOrEqual(Math.abs(frueh));
+      expect(Math.abs(scoutIrrtum("T-A", `p${i}`, 100))).toBe(0);
+      expect(Math.abs(frueh)).toBeLessThanOrEqual(SCOUT_IRRTUM_PUNKTE);
+      groesster = Math.max(groesster, Math.abs(frueh - scoutIrrtum("T-B", `p${i}`, 25)));
+    }
+    // Zwei Klubs dürfen denselben Spieler verschieden sehen.
+    expect(groesster).toBeGreaterThan(6);
+  });
+
+  it("der Irrtum verschiebt die Note, die Deckel bleiben", () => {
+    expect(scoutNotePunkte(rahmen, spieler({ irrtum: 10 }))).toBeGreaterThan(scoutNotePunkte(rahmen, spieler({ irrtum: -10 })));
+    expect(scoutNotePunkte(rahmen, spieler({ gehalt: genau(95), irrtum: 16 }))).toBeLessThanOrEqual(30);
   });
 });
 

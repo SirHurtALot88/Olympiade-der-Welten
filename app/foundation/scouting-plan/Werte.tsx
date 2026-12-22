@@ -49,8 +49,9 @@ export function Geld({ wert, max }: { wert: { von: number; bis: number; exakt: b
 
 export function Note({ note, gross }: { note: ScoutPlanSpieler["note"]; gross?: boolean }) {
   return (
-    <span className={`sp-note n${note?.stufe ?? 0}${gross ? " gross" : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>
-      {note?.text ?? "?"}
+    <span className={`sp-notenfeld${gross ? " gross" : ""}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>
+      <span className={`sp-note n${note?.stufe ?? 0}${gross ? " gross" : ""}`}>{note?.text ?? "?"}</span>
+      {note ? <small>{note.sicher}</small> : null}
     </span>
   );
 }

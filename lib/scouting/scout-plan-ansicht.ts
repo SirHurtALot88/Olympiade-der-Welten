@@ -31,6 +31,7 @@ import {
   type ScoutProfilFeld,
 } from "@/lib/scouting/scout-profil";
 import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
+import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
@@ -261,6 +262,7 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       bevorzugt: rahmen.bevorzugt.has(roh.klasse),
       gemieden: rahmen.gemieden.has(roh.rasse),
       beste: beste ? mitte(beste.spanne) : null,
+      irrtum: scoutIrrtum(teamId, player.id, wissen),
     });
     const urteil: ScoutPlanUrteil = note ? { wort: note.wort, ton: note.ton, satz: note.satz } : { wort: "Zu wenig gesehen", ton: "neutral", satz: "Ich brauche mehr Zeit für ein Urteil." };
     return { ...roh, urteil, note, profile: profile ?? inProfil(player), rang: note?.punkte ?? -1 };
