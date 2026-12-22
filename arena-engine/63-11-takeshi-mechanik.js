@@ -1,4 +1,4 @@
-  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a, 18.12.): reine Rechnung des Hindernis-Pools, nicht ans Chassis und nicht an die Anzeige gekoppelt; zaehlt nicht zum Motor-Hash.
+  // TAKESHI-MECHANIK (Iso-Bau Scheibe 3a, 18.12.): die Rechnung des Hindernis-Pools. Seit Scheibe 6 (22.12., 63-12) entscheidet sie das Rennen und zaehlt darum zum Motor-Hash.
   // ==================== TAKESHI: DER RECHEN-KERN DES HINDERNIS-POOLS (O01 bis O04) ====================
   // Quelle: docs/design/takeshi-hindernis-pool-15-12.md Abschnitte 0, 2 bis 6, Plan docs/design/takeshi-iso-bau-18-12.md ("Scheibe 3a Mechanik").
   // Aus Laeufer-Werten (die zehn Matrix-Werte), Persoenlichkeit (Neigungen) und Saat werden je Laeufer und Station berechnet: Zeit,
@@ -715,4 +715,3 @@
       const erg=tkPoolRennen({...o,laeufer,k}); erg.probleme=tkPoolPruefen(erg); return erg; },
     tkPoolKarte:()=>tkPoolKarte(),
   }; }
-  // </hash-aus>

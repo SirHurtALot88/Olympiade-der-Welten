@@ -309,7 +309,7 @@
     if(a.m==="f")q=1-(1-q)*(1-q);                                     // Rueckwurf: schnell weg, dann ausrollen
     const r={gx:a.gx+(b.gx-a.gx)*q,gy:a.gy+(b.gy-a.gy)*q,z:a.z+(b.z-a.z)*q+(a.arc?a.arc*4*q*(1-q):0),m:a.m,dx:a.dx,dy:a.dy,s:a.s+(b.s-a.s)*q};
     if(a.m==="a")r.lunge=0.2*(1-Math.min(0.98,q));
-    if(a.m==="f")r.sturzP=(t-a.tf)/0.9;
+    if(a.m==="f"){ r.sturzP=(t-a.tf)/0.9; if(b.m!=="f")r.sturzRest=b.t-t; }   // Rest bis zum Aufstehen im letzten Sturz-Abschnitt
     return r;
   }
 
@@ -486,6 +486,11 @@
     if(wasser){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]-T*0.21+(z.z<-0.25?0:T*0.1)); ctx.clip(); }
     else if(imSchl){ ctx.beginPath(); ctx.rect(0,0,W,fuss[1]+T*0.02); ctx.clip(); }         // Schlamm: die Beine verschwinden unter der Oberflaeche (Figur ist um z abgesenkt)
     const x=pos[0], y=pos[1]-16;
+    // Getroffene kippen sichtbar um (um den Fusspunkt), bleiben liegen und stehen wieder auf; die Standardfigur hat ihr eigenes Sturzbild
+    if(sturz&&Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,lf.n)){
+      const q=tkiK((z.sturzP||0)/0.3,0,1)*(z.sturzRest!=null?tkiK(z.sturzRest/0.25,0,1):1);
+      ctx.translate(pos[0],pos[1]-T*0.12*q); ctx.rotate((sx>=0?-1:1)*1.45*q); ctx.translate(-pos[0],-pos[1]);
+    }
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
@@ -535,7 +540,7 @@
   }
   let tkiKuerzelLetzte=[];
   function tkiKuerzelZeichnen(marken,t,plan,kam){
-    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],8);
+    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],marken.length);
     const L=marken.map(([lf,z,i])=>{ const q=tkiBildPunkt(z.gx,z.gy,z.z); return {x:q[0],y:q[1],prio:fok.has(i)?1:0,txt:kernKuerzel({n:lf.n})}; });
     const R=tkiKuerzelLegen(L,T,W,H); tkiKuerzelLetzte=R.map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:r.w,h:r.h,txt:r.txt,voll:r.voll}));
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -561,12 +566,12 @@
 
   function tkiVorschauZeichnen(opt){
     const saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const plan=tkiAnzeigePlan(opt); const TL=plan.L;
-    let t=Number.isFinite(opt.t)?opt.t:0; t=((t%TL)+TL)%TL;
+    const plan=opt.plan||tkiAnzeigePlan(opt); const TL=plan.L;
+    let t=Number.isFinite(opt.t)?opt.t:0; t=opt.plan?Math.max(0,Math.min(TL,t)):((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
-    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
+    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
     const T=tkiK(kam.T,20,120);
-    tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
+    tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*(opt.oy||0.58)};
     ctx.clearRect(0,0,W,H);
     ctx.save(); tkiGeraeteFaktorLesen();
     ctx.fillStyle="#1d3c22"; ctx.fillRect(0,0,W,H);
@@ -628,5 +633,6 @@
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
     tkIsoPlan:(opt)=>{ const o=opt||{}; if(o.gestellt===true||o.rechnung===false)return tkiPlanAuszug(); return tkrPlanAuszug(tkiAnzeigePlan(o)); },
     ...sondenTkPool(),
+    ...sondenTkLive(),
   }; }
   // </hash-aus>
