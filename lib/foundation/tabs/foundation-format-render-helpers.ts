@@ -1,3 +1,4 @@
+import { transferQuelleText } from "@/lib/finance/kontoauszug-texte";
 import type { ContractShape, GameInboxItem, TeamControlMode } from "@/lib/data/olyDataTypes";
 import type { PlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -49,7 +50,8 @@ export function getTransferSourceLabel(source: string | null | undefined) {
     nula_mascot_rule_sell: "Nula-Sonderregel (Abgabe)",
   };
 
-  return labels[source] ?? source.replaceAll("_", " ");
+  // Alle übrigen Quellen (Saisonlauf, KI, Angebote, Vertragsende) wie im Kontoauszug, nie roh (Rundgang 3, W13).
+  return labels[source] ?? transferQuelleText({ source, transferType: "buy" });
 }
 export function formatMoney(value: number) {
   // Clamp a magnitude that rounds to zero so we never render "-0,0".
@@ -110,7 +112,7 @@ export function formatGamePhaseLabel(phase?: string | null) {
   if (phase === "season_end_management") return "Training / Ziele";
   if (phase === "transfer_sell_phase") return "Verkaufsfenster";
   if (phase === "transfer_buy_phase") return "Kaufphase";
-  if (phase === "lineup_setup") return "Lineup Setup";
+  if (phase === "lineup_setup") return "Aufstellung";
   if (phase === "next_season_ready") return "Nächste Saison bereit";
   if (phase === "transfer_window") return "Transferfenster";
   if (phase === "setup") return "Vorbereitung";

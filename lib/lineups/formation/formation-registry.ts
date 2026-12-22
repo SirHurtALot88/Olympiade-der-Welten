@@ -482,13 +482,13 @@ const DOMINATION_ROLLEN: Record<string, FormationsRolle> = Object.fromEntries(
   Object.entries(MOTOR_BFFFA_ROLLEN_ORT).map(([rolle, ort]) => {
     const ord = MOTOR_SLOT_ZUSATZ[rolle]?.ord ?? "mitlinie";
     const neigung = ord === "verfolgen" || ord === "flanke" ? "Neigung: eher erobern" : ord === "decken" || ord === "hinter" ? "Neigung: eher halten" : "Neigung: ausgeglichen";
-    return [rolle, { gruppe: ort, zeile: `${neigung} (SLOT_ZUSATZ.ord = ${ord}).` }];
+    return [rolle, { gruppe: ort, zeile: `${neigung}, ${ORD_TEXT[ord] ?? ORD_TEXT.mitlinie}.` }];
   }),
 );
 
 const HEBEN_ZEILE = (index: number) => {
   const plan = MOTOR_HEBEN_ROLLEN[index % MOTOR_HEBEN_ROLLEN.length]!;
-  return `Duell ${index + 1}: ${plan.rolle}, Eröffnung ${Math.round(plan.eroeffnung * 100)} % des Tagesmaximums — sobald der Motor nach Slot paart (heute nach Kaderliste).`;
+  return `Duell ${index + 1}: ${plan.rolle}, Eröffnung ${Math.round(plan.eroeffnung * 100)} % des Tagesmaximums (gepaart wird nach der Reihenfolge im Kader).`;
 };
 
 const FORMATIONEN_BASIS: readonly FormationsDefinition[] = [

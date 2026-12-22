@@ -1,3 +1,4 @@
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import { type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type {
   Discipline,
@@ -95,6 +96,8 @@ export type TransfermarktModernProps = {
   boardObjectiveHighlights?: TeamSeasonObjectiveRecord[];
   /** Was das große Spielerprofil braucht (wie im Draft); fehlt es, fällt die Seite auf `onOpenPlayerDetails` zurück. */
   profilHost?: ProfilHost | null;
+  /** Weg der Klub-Verhandlung; mit ihm öffnet „Verhandeln“ bei Spielern unter Vertrag das Angebot an den Klub. */
+  angebotWeg?: AngebotWeg;
   onOpenPlayerDetails?: (payload: { playerId: string; activePlayerId?: string | null }) => void;
   onOpenHistory?: (() => void) | null;
   /**

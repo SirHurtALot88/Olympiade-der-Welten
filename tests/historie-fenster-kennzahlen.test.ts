@@ -55,6 +55,15 @@ describe("Historie: Fenster-Kennzahlen aus der vollstaendigen Historie", () => {
     expect(k.zeilen).toHaveLength(202);
   });
 
+  it("eine Ablöse beim Vertragsende steht in Umsatz und Einnahmen", () => {
+    const k = fensterKennzahlenAusHistorie({
+      ...gameState,
+      transferHistory: [eintrag(900, { transferType: "contract_exit", seasonId: "season-1", matchdayId: "matchday-20", fromTeamId: "A-A", phase: "contract_renewal", fee: 8.4 })],
+    } as unknown as GameState).get(2)!;
+    expect(k.umsatz).toBe(8.4);
+    expect(k.jeTeam.get("A-A")).toEqual({ aus: 0, ein: 8.4 });
+  });
+
   it("die Transfers-Ansicht nimmt Kacheln, Picks, Band und Bilanz aus diesen Kennzahlen (ohne Filter)", () => {
     const quelle = readFileSync("components/foundation/historie/HistorieTransfers.tsx", "utf8");
     expect(quelle).toMatch(/fensterKennzahlenAusHistorie\(gameState\)/);

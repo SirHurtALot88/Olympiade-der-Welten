@@ -9,6 +9,7 @@
  */
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState, type CSSProperties } from "react";
+import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 
 import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -57,9 +58,11 @@ export type AushaengeschildAnsichtProps = {
   /** Darf der Aufrufer fuer dieses Team schreiben (eigener Manager)? Sonst nur lesen. */
   kannSchreiben: boolean;
   startWahl?: string | null;
+  /** Klick auf einen Spielernamen. */
+  onOpenPlayer?: (playerId: string) => void;
 };
 
-export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, kannSchreiben, startWahl = null }: AushaengeschildAnsichtProps) {
+export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, kannSchreiben, startWahl = null, onOpenPlayer }: AushaengeschildAnsichtProps) {
   const aktiv = werbeklauselAktiv(gameState);
   const stempel = gueltigerMarketingStempel(gameState);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -174,13 +177,13 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                   aria-pressed={istSel}
                 >
                   <span className="mk-name">
-                    <b>{p?.name ?? k.playerId}</b>
+                    <b><MarketingName id={k.playerId} name={p?.name ?? k.playerId} onOpenPlayer={onOpenPlayer} /></b>
                     <small>
                       <i className="mk-kl" />
                       <KlassenFarbTag className={p?.className} mitAchse={false} /> · {p?.race}
                       {k.playerId === ki ? <span className="mk-marke is-neu">KI-WAHL</span> : null}
                       {k.playerId === vorsaison ? <span className="mk-marke">VORSAISON</span> : null}
-                      {fest ? <span className="mk-marke is-po">{gewaehlt?.von === "ki" ? "KI" : "AUSHÄNGESCHILD"} · GESPERRT</span> : null}
+                      {fest ? <span className="mk-marke is-po">{gewaehlt?.von === "ki" ? "KI" : "MARKENBOTSCHAFTER"} · GESPERRT</span> : null}
                     </small>
                   </span>
                   <Gr gross={String(Math.round(k.jetzt.marketability))} />
@@ -220,7 +223,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">
         <div className="fin-pk">
-          <h2>{spieler?.name ?? "Spieler"} als Markenbotschafter</h2>
+          <h2>{spieler ? <MarketingName id={spieler.id} name={spieler.name} onOpenPlayer={onOpenPlayer} /> : "Spieler"} als Markenbotschafter</h2>
           <span className="fin-sp" />
           <span className="fin-hin">Vorschau</span>
         </div>
@@ -239,7 +242,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               {aktuell.alsGesicht.bausteine.map((b) => (
                 <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
                   <span>{b.label}: {b.text}</span>
-                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
+                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
                 </div>
               ))}
               <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
@@ -250,7 +253,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                 {zweiteSaison
                   ? <>Zweite Saison in Folge. Nach dem Saisonwechsel zählt die Klasse <b><KlassenFarbTag className={spieler?.className} mitAchse={false} /></b> zu den Vorlieben der Fans (ein Zugang je Team, nur Klassen; ein neuer ersetzt den früheren).</>
                   : vorsaison
-                    ? <>Anderes Gesicht als in der Vorsaison ({kader.get(vorsaison)?.name ?? "früherer Spieler"}): der Zähler beginnt neu bei 1 von 2.</>
+                    ? <>Anderer Markenbotschafter als in der Vorsaison ({kader.get(vorsaison)?.name ?? "früherer Spieler"}): der Zähler beginnt neu bei 1 von 2.</>
                     : <>Erste Wahl dieses Teams: Zähler 1 von 2.</>}
               </p>
               <div className="ag-zaehler">
@@ -263,7 +266,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             <div className="mk-frage ag-kachel">
               <h4>Regeln</h4>
               <p className="mk-klein">
-                Einmal je Saison, nur unter den besten sechs, nur vor dem ersten Spieltag. <b>Verletzt:</b> der Zuschlag eines verletzten Gesichts ruht (Werbegeld zählt zur Hälfte). Andere Menschen sehen die Wahl, setzen kann sie nur der Manager des Teams.
+                Einmal je Saison, nur unter den besten sechs, nur vor dem ersten Spieltag. <b>Verletzt:</b> der Zuschlag eines verletzten Markenbotschafters ruht (Werbegeld zählt zur Hälfte). Andere Menschen sehen die Wahl, setzen kann sie nur der Manager des Teams.
               </p>
             </div>
           </div>

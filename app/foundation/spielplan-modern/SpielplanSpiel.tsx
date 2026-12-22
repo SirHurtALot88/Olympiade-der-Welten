@@ -8,7 +8,7 @@
  */
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
-import { BcIcon } from "@/components/foundation/broadcast";
+import { BcIcon, NamenLink } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -17,16 +17,18 @@ import { begegnung, erwartungDuell, formVor, SP_KNAPP, type SpTabellenZeile } fr
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 
-import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, nurGruppenName, podArt, Wappen, type SpKontext } from "./spielplan-teile";
+import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, nurGruppenName, podArt, tippZeilen, Wappen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { formatPunkte } from "@/lib/standings/punkte-format";
+import { formTon } from "@/lib/season/saisonstand-modern-logik";
 
 /* ---------------------------------------------------------------------------------------------- Bausteine */
 
-function Form({ punkte, von }: { punkte: Array<{ nr: number; punkte: number }>; von: number }) {
-  const tipp = punkte.length ? `Punkte der letzten ${punkte.length} gewerteten Spieltage (${punkte[0]!.nr} bis ${punkte[punkte.length - 1]!.nr}), je Spieltag 0 bis 6` : `Noch keine gewerteten Spieltage vor Spieltag ${von}`;
+function Form({ punkte, von, max }: { punkte: Array<{ nr: number; punkte: number }>; von: number; max: number }) {
+  const tipp = punkte.length ? `Punkte der Spieltage ${punkte[0]!.nr} bis ${punkte[punkte.length - 1]!.nr}\nje Spieltag 0 bis ${formatPunkte(max)}` : `Noch keine Wertung vor Spieltag ${von}`;
   return (
     <span className="spl-fm" data-bc-tip={tipp} tabIndex={0}>
-      {punkte.length === 0 ? <i className="leer">–</i> : punkte.map((p) => <i key={p.nr} className={`f${Math.min(p.punkte, 4)}`}>{p.punkte}</i>)}
+      {punkte.length === 0 ? <i className="leer">–</i> : punkte.map((p) => <i key={p.nr} className={`ton-${formTon(p.punkte)}`}>{formatPunkte(p.punkte)}</i>)}
     </span>
   );
 }
@@ -42,19 +44,29 @@ function beziehung(a: string, b: string) {
   );
 }
 
-function Koepfe({ spieler, gewertet }: { spieler: SpTopSpieler[]; gewertet: boolean }) {
+function Koepfe({ spieler, gewertet, onOpenPlayer }: { spieler: SpTopSpieler[]; gewertet: boolean; onOpenPlayer?: (playerId: string) => void }) {
   const viele = spieler.length > 3;
   return (
     <span className={`spl-ko${viele ? " viele" : ""}`}>
       {spieler.map((p) => (
-        <span key={p.playerId} className={`kf a-${p.achse ?? "soc"}`} data-bc-tip={`${p.name} · ${p.text}`} tabIndex={0}>
+        <span key={p.playerId} className={`kf a-${p.achse ?? "soc"}`} data-bc-tip={`${p.name}\n${p.text.replaceAll(" · ", "\n")}`} tabIndex={0}>
           {p.portraitSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.portraitSrc} alt="" loading="lazy" />
           ) : (
             <i className="ph">{p.initials}</i>
           )}
-          {viele ? <PassendText as="span" className="na" mindest={0.74}>{p.name}</PassendText> : <span className="na">{p.name}</span>}
+          {(() => {
+            const name = onOpenPlayer ? (
+              <NamenLink als="span" onOpen={() => onOpenPlayer(p.playerId)} titel={`${p.name} · Spielerprofil öffnen`} testId="spielplan-spieler-name">
+                {p.name}
+              </NamenLink>
+            ) : (
+              p.name
+            );
+            // Immer PassendText: ein langer Name wird kleiner, nie mitten im Wort umbrochen (M6).
+            return <PassendText as="span" className="na" mindest={viele ? 0.74 : 0.62}>{name}</PassendText>;
+          })()}
           <b className={`bc-t${p.exakt === false ? " nebel" : ""}`}>
             {p.wert ?? "–"}
             {gewertet ? <small>PP</small> : null}
@@ -80,7 +92,7 @@ function GruppeMitte({ ctx, tag, slot }: { ctx: SpKontext; tag: SpTag; slot: SpS
   if (art === "alle") {
     const ich = pod.mitglieder.find((m) => m.teamId === ctx.blickId);
     return (
-      <span className="spl-gm alle" data-bc-tip={`Alle ${pod.mitglieder.length} Teams der Liga starten gemeinsam. Es zählt der Platz im ganzen Feld.`} tabIndex={0}>
+      <span className="spl-gm alle" data-bc-tip={`Alle ${pod.mitglieder.length} Teams starten gemeinsam\nes zählt der Platz im Feld`} tabIndex={0}>
         <b>alle {pod.mitglieder.length}</b>
         <small>{tag.gewertet && ich?.platz != null ? `Platz ${ich.platz} von ${pod.mitglieder.length}` : "Teams im Feld"}</small>
       </span>
@@ -90,7 +102,7 @@ function GruppeMitte({ ctx, tag, slot }: { ctx: SpKontext; tag: SpTag; slot: SpS
   const mit = pod.mitglieder.filter((m) => m.teamId !== ctx.blickId);
   const eigen = ctx.blickId === ctx.ownTeamId;
   return (
-    <span className="spl-gm vier" data-bc-tip={`${eigen ? "Deine" : "Die"} Vierergruppe: die drei anderen Teams, mit Kaderstärke-Rang in dieser Disziplin (nach dem Spiel mit ihrem Platz). Heim und Gast der Paarung müssen nicht in derselben Gruppe stehen.`} tabIndex={0}>
+    <span className="spl-gm vier" data-bc-tip={`${eigen ? "Deine" : "Die"} Vierergruppe: die drei anderen\nZahl: Kaderstärke-Rang\nnach dem Spiel: ihr Platz`} tabIndex={0}>
       <small>{eigen ? "deine Gruppe" : "seine Gruppe"}</small>
       <span className="gl">
         {mit.map((m) => {
@@ -122,7 +134,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
   const sg = topSpieler(modell, gast.teamId, slot.disziplinId, tag.nr, slotFertig, n);
   const teile = (slot.formatMarke ?? slot.name).split(" · ");
   const mut = slot.mutatoren.filter(Boolean);
-  const mutTipp = mut.length ? `Mutatoren des Spieltags: ${mut.map(traitAnzeige).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
+  const mutTipp = mut.length ? `Mutatoren heute:\n${mut.map(traitAnzeige).join("\n")}${slot.mutatorTreffer[0] != null ? `\nTreffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}` : null;
   const blickHeim = ctx.blickId === heim.teamId;
 
   let zl: string;
@@ -141,14 +153,14 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       vr = rh - rg > SP_KNAPP;
     }
     mittelLabel = "Kaderstärke-Rang und Schlüsselspieler";
-    mittelTipp = "Die großen Zahlen: Kaderstärke-Rang beider Teams in dieser Disziplin (Rang 1 ist der beste). Die Köpfe: die besten Spieler dafür, mit Namen. Eigene Spieler mit Eignung, fremde nur in der Stufe, die dein Scouting erlaubt.";
+    mittelTipp = "Große Zahl: Kaderstärke-Rang (1 = bester)\nKöpfe: beste Spieler dafür\nFremde: nur so weit gescoutet";
     if (!slot.pod) {
       const urteil = erwartungDuell(blickHeim ? rh : rg, blickHeim ? rg : rh, slot.siegPunkte).urteil;
-      if (urteil === "knapp") marke = { text: "knapp", klasse: "kn", tipp: `Die Ränge liegen höchstens ${SP_KNAPP} auseinander. Die Prognose rechnet hier mit einem Unentschieden.` };
+      if (urteil === "knapp") marke = { text: "knapp", klasse: "kn", tipp: `Ränge höchstens ${SP_KNAPP} auseinander\nPrognose: Unentschieden` };
       else {
         const favorit = (urteil === "sieg") === blickHeim ? heim : gast;
         const du = favorit.teamId === ctx.ownTeamId;
-        marke = { text: `Vorteil ${du ? "du" : favorit.kuerzel}`, klasse: favorit.teamId === ctx.blickId ? "g" : "w", tipp: `Der Rang liegt mehr als ${SP_KNAPP} vor dem des anderen Teams: ${favorit.name} ist hier Favorit.` };
+        marke = { text: `Vorteil ${du ? "du" : favorit.kuerzel}`, klasse: favorit.teamId === ctx.blickId ? "g" : "w", tipp: `Favorit: ${favorit.name}\nRang mehr als ${SP_KNAPP} besser` };
       }
     }
   } else {
@@ -160,18 +172,18 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       zl = wh?.platz != null ? `${wh.platz}.` : "–";
       zr = wg?.platz != null ? `${wg.platz}.` : "–";
       mittelLabel = "Platz und beste Spieler";
-      mittelTipp = podArt(slot) === "alle" ? "Die großen Zahlen: Platz im ganzen Feld aller Teams der Liga. Die Köpfe: die besten Spieler mit ihren Player Points." : "Die großen Zahlen: Platz in der Vierergruppe (2, 1, 0, 0 Punkte). Die Köpfe: die besten Spieler mit ihren Player Points.";
+      mittelTipp = podArt(slot) === "alle" ? "Große Zahl: Platz im ganzen Feld\nKöpfe: beste Spieler (Player Points)" : `Große Zahl: Platz in der Vierergruppe\nPunkte: ${slot.siegPunkte}, 1, 0, 0\nKöpfe: beste Spieler (Player Points)`;
     } else {
       zl = e?.e1 ? String(e.e1[0]) : String(ph);
       zr = e?.e1 ? String(e.e1[1]) : String(pg);
       mittelLabel = "Ergebnis und beste Spieler";
-      mittelTipp = [rohText(e?.roh), "Die großen Zahlen: Ergebnis 0 bis 10 je Seite. Die Köpfe: die besten Spieler mit ihren Player Points."].filter(Boolean).join(" · ");
+      mittelTipp = [rohText(e?.roh), "Große Zahl: Ergebnis 0 bis 10 je Seite", "Köpfe: beste Spieler (Player Points)"].filter(Boolean).join("\n");
     }
     vl = ph > pg;
     vr = pg > ph;
     const meine = blickHeim ? ph : pg;
     const ihre = blickHeim ? pg : ph;
-    marke = { text: `${ph} : ${pg} Punkte`, klasse: meine === ihre ? "" : meine > ihre ? "g" : "w" };
+    marke = { text: `${formatPunkte(ph)} : ${formatPunkte(pg)} Punkte`, klasse: meine === ihre ? "" : meine > ihre ? "g" : "w" };
   }
 
   return (
@@ -179,7 +191,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
       <div className="dk">
         <DiszIcon id={slot.disziplinId} name={slot.name} />
-        <h4 data-testid="spielplan-slot-name">
+        <h4 data-testid="spielplan-slot-name" className={teile[1] ? "lang" : undefined}>
           {teile[0]}
           {teile[1] ? <> · <em>{teile.slice(1).join(" · ")}</em></> : null}
         </h4>
@@ -188,7 +200,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
           {slot.spieler ?? "–"} Plätze
         </span>
         {slot.formatVariante ? (
-          <span className="spl-tag go" data-testid="spielplan-slot-format" data-bc-tip={slot.formatTipp ?? "Variante dieses Spiels"} tabIndex={0}>
+          <span className="spl-tag go" data-testid="spielplan-slot-format" data-bc-tip={slot.formatTipp ? tippZeilen(slot.formatTipp) : "Variante dieses Spiels"} tabIndex={0}>
             Variante
           </span>
         ) : null}
@@ -201,7 +213,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
       </div>
       <div className="kb">
         <b className={`bc-t${vl ? " vorn" : ""}${zl.length > 2 ? " z2" : ""}`}>{zl}</b>
-        <Koepfe spieler={sh} gewertet={slotFertig} />
+        <Koepfe spieler={sh} gewertet={slotFertig} onOpenPlayer={ctx.onOpenPlayer} />
         <span className="mi">
           <span className="gk" data-bc-tip={mittelTipp} tabIndex={0}>
             {mittelLabel}
@@ -213,7 +225,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
           ) : null}
           <GruppeMitte ctx={ctx} tag={tag} slot={slot} />
         </span>
-        <Koepfe spieler={sg} gewertet={slotFertig} />
+        <Koepfe spieler={sg} gewertet={slotFertig} onOpenPlayer={ctx.onOpenPlayer} />
         <b className={`bc-t r${vr ? " vorn" : ""}${zr.length > 2 ? " z2" : ""}`}>{zr}</b>
       </div>
     </div>
@@ -267,7 +279,7 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
         )
       ) : null}
       {nurGruppen ? (
-        <span className="spl-tag pod" data-bc-tip={tag.slots.some((s) => podArt(s) === "alle") ? "Beide Disziplinen laufen in Gruppen bzw. mit allen Teams gemeinsam: die Paarung gibt hier nur das Heimrecht." : "Beide Disziplinen sind Vierergruppen: die Paarung gibt hier nur das Heimrecht."} tabIndex={0}>
+        <span className="spl-tag pod" data-bc-tip={tag.slots.some((s) => podArt(s) === "alle") ? "Beide Disziplinen: Gruppe oder ganzes Feld\nPaarung gibt nur das Heimrecht" : "Beide Disziplinen: Vierergruppen\nPaarung gibt nur das Heimrecht"} tabIndex={0}>
           {nurGruppenName(tag.slots) === "4er-Gruppen" ? "nur Gruppen" : "nur Gruppe und Feld"}
         </span>
       ) : null}
@@ -288,11 +300,19 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
             </span>
             {du ? <span className="spl-tag go">du</span> : null}
           </span>
-          <h3>{t.name}</h3>
+          <h3>
+            {ctx.onOpenTeam ? (
+              <NamenLink onOpen={() => ctx.onOpenTeam?.(t.teamId)} titel={`${t.name} · Teamseite öffnen`} testId="spielplan-team-name">
+                {t.name}
+              </NamenLink>
+            ) : (
+              t.name
+            )}
+          </h3>
           <span className="zl">
-            {seite === "g" ? <Form punkte={f} von={tag.nr} /> : null}
+            {seite === "g" ? <Form punkte={f} von={tag.nr} max={Math.max(0, ...ctx.maxJeSpieltag)} /> : null}
             <span className="gk">Form</span>
-            {seite === "h" ? <Form punkte={f} von={tag.nr} /> : null}
+            {seite === "h" ? <Form punkte={f} von={tag.nr} max={Math.max(0, ...ctx.maxJeSpieltag)} /> : null}
           </span>
         </div>
       </div>
@@ -308,17 +328,17 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
       const z = nach?.find((x) => x.team.teamId === blickId);
       mitte = (
         <div className="spl-erg">
-          <span className="gk" data-bc-tip="Punkte dieses Spieltags: je Disziplin 2 für den Sieg (3 in Disziplinen mit 5 oder 6 Plätzen), 1 für ein Unentschieden" tabIndex={0}>
+          <span className="gk" data-bc-tip={"Sieg: 2 Punkte\nSieg mit 5 oder 6 Plätzen: 3\nUnentschieden: 1"} tabIndex={0}>
             {halbGewertet ? "Punkte bisher" : "Punkte des Spieltags"}
           </span>
           <strong className="bc-t">
-            {ph}
+            {formatPunkte(ph)}
             <i>:</i>
-            {pg}
+            {formatPunkte(pg)}
           </strong>
           {z ? (
             <span className="spl-tag go" data-bc-tip="Tabelle nach diesem Spieltag" tabIndex={0}>
-              {halbGewertet ? "bisher" : "danach"} Platz {z.rang} · {z.punkte} Punkte
+              {halbGewertet ? "bisher" : "danach"} Platz {z.rang} · {formatPunkte(z.punkte)} Punkte
             </span>
           ) : null}
         </div>
@@ -330,9 +350,9 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
       };
       const zeilen: Array<{ label: string; l: string; r: string; k: [string, string]; tipp?: string }> = [
         { label: "Tabellenplatz", l: heim.tabellenRang != null ? `${heim.tabellenRang}.` : "–", r: gast.tabellenRang != null ? `${gast.tabellenRang}.` : "–", k: vgl(heim.tabellenRang, gast.tabellenRang, true), tipp: "Tabellenplatz heute" },
-        { label: "Punkte", l: String(heim.tabellenPunkte ?? 0), r: String(gast.tabellenPunkte ?? 0), k: vgl(heim.tabellenPunkte ?? 0, gast.tabellenPunkte ?? 0, false), tipp: "Punkte heute" },
+        { label: "Punkte", l: formatPunkte(heim.tabellenPunkte ?? 0), r: formatPunkte(gast.tabellenPunkte ?? 0), k: vgl(heim.tabellenPunkte ?? 0, gast.tabellenPunkte ?? 0, false), tipp: "Punkte heute" },
         { label: "Kaderstärke", l: modell.rangGesamt[heim.teamId] != null ? `${modell.rangGesamt[heim.teamId]}.` : "–", r: modell.rangGesamt[gast.teamId] != null ? `${modell.rangGesamt[gast.teamId]}.` : "–", k: vgl(modell.rangGesamt[heim.teamId], modell.rangGesamt[gast.teamId], true), tipp: "Rang der sechs besten Spieler im Vergleich der Liga (Rang 1 ist der beste)" },
-        { label: "3P-2P-U-N", l: heim.bilanz ?? "–", r: gast.bilanz ?? "–", k: ["kl", "kl"], tipp: heim.bilanzTipp && gast.bilanzTipp ? `Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen. ${heim.name}: ${heim.bilanzTipp} · ${gast.name}: ${gast.bilanzTipp}` : "Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen" },
+        { label: "3P-2P-U-N", l: heim.bilanz ?? "–", r: gast.bilanz ?? "–", k: ["kl", "kl"], tipp: heim.bilanzTipp && gast.bilanzTipp ? `${heim.name}: ${heim.bilanz ?? "–"}\n${gast.name}: ${gast.bilanz ?? "–"}\nSiege 3P · Siege 2P · Remis · Niederlagen` : "Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen" },
       ];
       mitte = (
         <div className="spl-band">

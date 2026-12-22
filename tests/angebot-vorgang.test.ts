@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const dienst = vi.hoisted(() => ({
   staat: null as null | { gameState: Record<string, unknown> },
   kaufGeht: true,
+  kaeufe: [] as Array<Record<string, unknown>>,
   vorstandFrei: Infinity,
   preis: { ok: true, richtpreis: 10, marktwert: 10, richtpreisNormal: 10, sicht: null } as Record<string, unknown>,
 }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
     return { activePlayerRemoved: true, netProceeds: 5 };
   },
   executeLocalTransfermarktBuy: (params: { teamId: string; playerId: string }) => {
+    dienst.kaeufe.push({ ...params });
     if (!dienst.kaufGeht) return { activePlayerCreated: false, blockingReasons: ["insufficient_cash"] };
     const gs = dienst.staat!.gameState as { rosters: Array<Record<string, unknown>> };
     dienst.staat!.gameState = { ...gs, rosters: [...gs.rosters, { id: `neu-${params.playerId}`, playerId: params.playerId, teamId: params.teamId, contractLength: 3 }] };
@@ -350,6 +352,13 @@ describe("Ausfuehrung im Fenster", () => {
       ["a2", "ausgefuehrt", 0],
     ]);
     expect(nachher.logs.map((l) => l.message).join(" ")).toContain("Team M1");
+  });
+
+  it("der Kauf ist als Klubkauf mit Abloese gekennzeichnet (kein Handgeld obendrauf, `handgeldNurFrei`)", () => {
+    dienst.kaeufe = [];
+    lauf(spielstand({ aktuell: 11, angebote: [angebot("a1", "M1", 14)] }), true);
+    expect(dienst.kaeufe).toHaveLength(1);
+    expect(dienst.kaeufe[0]).toMatchObject({ purchasePriceOverride: 14, klubAbloese: true });
   });
 
   it("geht der Kauf nicht, wird der Verkauf zurueckgenommen und der Vorgang scheitert mit Grund", () => {

@@ -187,7 +187,9 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
       targetView: "seasonV2",
       targetPanel: "season-finale",
       teamId: activeTeamId,
-      warnings: hasSeasonHistory ? [] : ["season_source_missing"],
+      // Kein Warnhinweis ohne Vorsaison-Archiv: nach dem letzten Spieltag der ersten Saison ist das der Normalfall (stand als
+      // „season source missing“ auf der Startseite, Rundgang 3, W5).
+      warnings: [],
     }),
     step({
       stepId: "apply_rewards",

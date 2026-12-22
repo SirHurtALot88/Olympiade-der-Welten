@@ -221,7 +221,7 @@ function SeitenBlock({
           {seite.formLabel ? <i>Score</i> : null}
         </div>
         <div>
-          <small>Captain{seite.captainName ? ` ${seite.captainName}` : ""}</small>
+          <small>Kapitän{seite.captainName ? ` ${seite.captainName}` : ""}</small>
           <b className={`t ${hatCaptain ? ton(seite.captain ?? 0) : "null"}`}>{hatCaptain ? vz(seite.captain ?? 0) : "nicht gesetzt"}</b>
           {hatCaptain ? <i>Score</i> : null}
         </div>
@@ -693,7 +693,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
             {kopf("d2", d2Name)}
             {kopf("ges", "Gesamt", "re")}
             {kopf("form", "Form D1 · D2", "re")}
-            {kopf("cap", "Captain D1 · D2", "re")}
+            {kopf("cap", "Kapitän D1 · D2", "re")}
             {kopf("sai", "vor → nach", "re")}
           </div>
           <div className="body">
@@ -736,7 +736,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
           </div>
           <div className="tfuss">
             <b>#</b> Rang nur dieses Spieltags nach Gesamt · <b>S / N</b> Sieg, Niederlage, daneben das offizielle Ergebnis (0 bis 10 je Seite) · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
-            <b>Differenz</b> = eigener Wert minus Gegner (bei Zeiten: Vorsprung) · <b>Form / Captain</b> je Disziplin haben die Aufstellung
+            <b>Differenz</b> = eigener Wert minus Gegner (bei Zeiten: Vorsprung) · <b>Form / Kapitän</b> je Disziplin haben die Aufstellung
             stärker oder schwächer gemacht, sie zählen nicht zusätzlich
           </div>
         </section>

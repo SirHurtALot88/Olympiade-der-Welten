@@ -65,6 +65,15 @@ export function zugFuerAufdeckung(
   return { zug, spieler: { ...neu, spieler: { ...alt.spieler, ...neu.spieler } } };
 }
 
+/**
+ * Fragt die Seite von selbst nach? 22.12.: auch solange die ERSTE Antwort fehlt (Netzfehler, 500, Stand-Konflikt). Vorher gab es
+ * dafür keinen zweiten Versuch, die Seite blieb für immer auf „Draft wird geladen …“ stehen.
+ */
+export function brauchtNachfrage(input: { geladen: boolean; status: string | null; taktet: boolean }): boolean {
+  if (!input.geladen) return true;
+  return input.status != null && input.status !== "fertig" && !input.taktet;
+}
+
 function neueSchluessel(): string {
   try {
     return globalThis.crypto?.randomUUID?.() ?? `draft-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -183,12 +192,12 @@ export function useLigaDraft(input: {
   const taktet = kannTakten && (vor || tempo > 0);
 
   useEffect(() => {
-    if (!ansicht || ansicht.status === "fertig" || taktet) return undefined;
+    if (!brauchtNachfrage({ geladen, status: ansicht?.status ?? null, taktet })) return undefined;
     const id = window.setInterval(() => {
       if (!busyRef.current) void lade();
     }, NACHFRAGE_MS);
     return () => window.clearInterval(id);
-  }, [ansicht?.status, taktet, lade]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geladen, ansicht?.status, taktet, lade]);
 
   const stand = ansicht?.stand ?? -1;
   const naechsterIndex = mein?.picksBisZug ?? null;

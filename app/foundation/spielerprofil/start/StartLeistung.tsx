@@ -99,7 +99,7 @@ export function StartLeistung({
 }) {
   const raenge = modell.raenge;
   const ligaName = modell.liga?.name ?? "Liga";
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
+  const aktuell = modell.gameState?.season.currentMatchday ?? null;
   const saison = modell.gameState ? saisonAnzeige(modell.gameState.season.name) : null;
   const ppFeld = leistung?.feldPpSaison;
   const erg = leistung ? stufeFuer({ wert: leistung.pp, skala: "liga", feld: ppFeld }) : null;
@@ -156,7 +156,7 @@ export function StartLeistung({
                   {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"} mit Einsatz
                 </span>
                 <span>
-                  im Kader <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
+                  {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"} <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
                 </span>
               </div>
               {erg ? <WertKaestchen wert={leistung.pp} skala="liga" feld={ppFeld} feldName={ligaName} text={erg.name} /> : null}

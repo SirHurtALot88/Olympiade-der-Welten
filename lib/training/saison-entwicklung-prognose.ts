@@ -14,6 +14,8 @@
  * 0), weil die echten PP der kommenden Spieltage niemand kennt. Verletzte Spieltage: kein T, kein L, kein A (wie gebucht).
  * Nichts hier schreibt in den Spielstand.
  */
+import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type { GameState, Player, PlayerGeneratorAttributeName, PlayerTrainingsZiel } from "@/lib/data/olyDataTypes";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -74,7 +76,7 @@ function erwarteteLeistungJeTag(gameState: GameState, player: Player): AttributW
   const akku = player.seasonTrainingAccumulator;
   const verlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
   const gebucht = verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState));
+  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id), kaderSymmetrieFaktorFuer(gameState, player.id));
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   const l: AttributWerte = {};

@@ -2,13 +2,16 @@
 
 /**
  * Ansicht KALENDER (Mockup 24.11.): 16 Teams x 20 Spieltage einer Liga. Zelle = Gegner, linker Strich orange = Heimspiel, Farbe und kleine Zahl =
- * Punkte des Spieltags (0 bis 6). Das eigene Team ist orange hinterlegt, die Gegner des Blick-Teams sind gold umrandet, ein Disziplin-Filter
+ * Punkte des Spieltags (Höchstwert aus der Punkte-Regel des Spielstands). Das eigene Team ist orange hinterlegt, die Gegner des Blick-Teams sind gold umrandet, ein Disziplin-Filter
  * hebt deren Spieltage hervor. Die Teamspalte ist sortierbar (Tabellenplatz, Name, Punkte); Rang 1 ist der beste.
  */
 import { Fragment, useMemo } from "react";
 
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { SpTeam } from "@/lib/foundation/spielplan-modell";
+
+import { formatPunkte } from "@/lib/standings/punkte-format";
+import { formTon } from "@/lib/season/saisonstand-modern-logik";
 
 import { DiszMarke, Ico, Wappen, type SpKontext } from "./spielplan-teile";
 
@@ -28,8 +31,8 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
   );
   const blickWege = modell.wege.get(ctx.blickId) ?? [];
   const pfeil = (k: KalSortKey) => kopf(k);
-  /** Hoechstpunkte eines Spieltags dieser Saison: Summe der Siegpunkte beider Slots (3 bei 5er/6er-Disziplin mit aktiver Regel, `siegPunkteFuer`), mindestens 4. */
-  const maxPunkte = Math.max(4, ...modell.tage.map((t) => t.slots.reduce((a, sl) => a + sl.siegPunkte, 0)));
+  /** Hoechstpunkte eines Spieltags dieser Saison (mit Staffel-Leiter), aus der Punkte-Regel des Spielstands. */
+  const maxPunkte = Math.max(0, ...ctx.maxJeSpieltag);
 
   return (
     <section className="spl-pan spl-kal-pan" data-testid="spielplan-kalender">
@@ -37,7 +40,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
         <h2>Kalender Liga {ctx.liga}</h2>
         <span className="spl-tag go">{teams.length} Teams · {modell.anzahlTage} Spieltage</span>
         <span className="sp" />
-        <small className="u">Zelle = Gegner · kleine Zahl = Punkte des Spieltags (0 bis {maxPunkte}) · Klick auf einen Spieltag öffnet ihn</small>
+        <small className="u">Zelle = Gegner · kleine Zahl = Punkte des Spieltags (0 bis {formatPunkte(maxPunkte)}) · Klick auf einen Spieltag öffnet ihn</small>
       </div>
       <div className="spl-kal" style={{ gridTemplateRows: `4.4em repeat(${Math.max(1, sortiert.length)}, minmax(0, 1fr))` }}>
         <span className="ek">
@@ -87,7 +90,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 <Wappen team={team} klasse="s" />
                 <span className="nn">{team.name}</span>
                 <span className="pt bc-t" title="Tabellenpunkte heute">
-                  {team.tabellenPunkte ?? "–"}
+                  {team.tabellenPunkte != null ? formatPunkte(team.tabellenPunkte) : "–"}
                 </span>
               </button>
               {wege.map((w, i) => {
@@ -98,7 +101,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 const klassen = [
                   "kz2",
                   w.heim ? "h" : "a",
-                  w.punkte != null ? `q${w.punkte}` : "",
+                  w.punkte != null ? `ton-${formTon(w.punkte)}${w.punkte >= 4 || w.punkte < 1 ? " voll" : ""}` : "",
                   eigen ? "zeile" : blick ? "zb" : "",
                   matt ? "matt" : "",
                   tag.aktuell && !tag.gewertet ? "jetzt" : "",
@@ -106,7 +109,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const text = w.seiten.map((s) => (s.gewertet ? (s.podId ? `${s.platz}. Platz` : s.e1 != null ? `${s.e1} : ${s.e1Gegner}` : `${s.punkte} P`) : "–")).join(" und ");
+                const text = w.seiten.map((s) => (s.gewertet ? (s.podId ? `${s.platz}. Platz` : s.e1 != null ? `${s.e1} : ${s.e1Gegner}` : `${formatPunkte(s.punkte ?? 0)} P`) : "–")).join(" und ");
                 return (
                   <button
                     key={tag.nr}
@@ -116,11 +119,11 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                       ctx.setSt(tag.nr);
                       ctx.setAnsicht("saison");
                     }}
-                    title={`Spieltag ${tag.nr}: ${team.name}${gegner ? (w.heim ? ` (Heim) gegen ${gegner.name}` : ` (Auswärts) bei ${gegner.name}`) : " · Vierergruppen"}${w.punkte != null ? ` · ${w.punkte} von ${tag.slots.reduce((a, sl) => a + sl.siegPunkte, 0)} Punkten · ${text}` : ""}`}
+                    title={`Spieltag ${tag.nr}: ${team.name}${gegner ? (w.heim ? ` (Heim) gegen ${gegner.name}` : ` (Auswärts) bei ${gegner.name}`) : " · Vierergruppen"}${w.punkte != null ? ` · ${formatPunkte(w.punkte)} von ${formatPunkte(ctx.maxJeSpieltag[tag.nr - 1] ?? maxPunkte)} Punkten · ${text}` : ""}`}
                   >
                     <i />
                     {gegner ? gegner.kuerzel : "4er"}
-                    {w.punkte != null ? <small className="bc-t">{w.punkte}</small> : null}
+                    {w.punkte != null ? <small className="bc-t">{formatPunkte(w.punkte)}</small> : null}
                   </button>
                 );
               })}
@@ -142,10 +145,10 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
             <i style={{ background: "rgba(98,211,148,.5)" }} />3 und mehr Punkte
           </span>
           <span>
-            <i style={{ background: "rgba(255,255,255,.2)" }} />2 Punkte
+            <i style={{ background: "rgba(255,255,255,.2)" }} />2 bis unter 3
           </span>
           <span>
-            <i style={{ background: "rgba(255,96,88,.5)" }} />1 und 0 Punkte
+            <i style={{ background: "rgba(255,96,88,.5)" }} />unter 2 Punkte
           </span>
           <span>
             <i style={{ background: "none", border: "2px solid var(--bc-gold)" }} />

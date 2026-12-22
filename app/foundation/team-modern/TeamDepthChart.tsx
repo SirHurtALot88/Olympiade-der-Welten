@@ -2,10 +2,12 @@
 
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufe7GrenzenAusFeld, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { baueTeamPpEinsaetze, type SpielerPpEinsaetze } from "@/lib/foundation/team-pp-einsaetze";
@@ -24,6 +26,7 @@ import {
 } from "@/lib/foundation/team-seite-modell";
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
 import { de } from "../transfermarkt-modern/tm-format";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 type Portrait = { src: string | null; previewSrc?: string | null; thumbSrc?: string | null; initials: string } | null;
 
@@ -37,31 +40,11 @@ type Props = {
   stufeVon: (playerId: string) => NebelStufe;
   portraitVon: (playerId: string) => Portrait;
   onOpenSpieler: (playerId: string) => void;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 };
 
-const KURZ: Record<string, string> = {
-  basketball: "BAS",
-  battlefield: "BF",
-  breaking: "BRE",
-  climbing: "CLI",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  football: "FOO",
-  gewichtheben: "GEW",
-  hockey: "HOC",
-  "i-spy": "ISP",
-  "mini-dm": "MDM",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  spurt: "SPU",
-  staffel: "STA",
-  "takeshis-castle": "TAK",
-  tdm: "TDM",
-  tennis: "TEN",
-  "time-trial": "TT",
-  wettessen: "WET",
-};
-export const kurz = (id: string, name: string) => KURZ[id] ?? name.slice(0, 3).toUpperCase();
+export const kurz = (id: string, name: string) => disziplinKuerzelVon(id, name);
 
 function Por({ portrait, name }: { portrait: Portrait; name: string }) {
   const src = portrait?.thumbSrc ?? portrait?.previewSrc ?? portrait?.src ?? null;
@@ -146,7 +129,7 @@ function EinsaetzeZelle({ pp, name }: { pp: SpielerPpEinsaetze | null; name: str
   );
 }
 
-export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler }: Props) {
+export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaName, rangLiga, rangAlle, stufeVon, portraitVon, onOpenSpieler, kopfZeile }: Props) {
   const [fokus, setFokus] = useState<string | null>(null);
   const [reihenArt, setReihenArt] = useState<ReihenSortierung>("achse");
 
@@ -205,7 +188,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             text={z.text}
             tip={hinweis}
           />
-          <span>{z.name}</span>
+          <span>
+            <NamenLink als="span" onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="depth-name">
+              {z.name}
+            </NamenLink>
+          </span>
         </span>
         {z.verletzt ? <em className="verl-tag" title="verletzt">verl.</em> : z.muede ? <u title="müde" /> : null}
       </button>
@@ -215,6 +202,26 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
   return (
     <div className={`tsm-dc${fokus ? " fok" : ""}`} data-testid="team-depth" data-fokus={fokus ?? undefined}>
       <SeitenInfo seite="team.tiefe" />
+      {kopfZeile?.([
+        {
+          id: "duenn",
+          label: "Dünn besetzt",
+          gross: modell.tafeln.reduce((summe, t) => summe + t.duennAnzahl, 0),
+          klein: `von ${modell.disziplinAnzahl} Disziplinen`,
+          titel: "Disziplinen, in denen die Bank dünn ist, über alle vier Achsen.",
+          warnt: modell.tafeln.some((t) => t.duennAnzahl > 0),
+          testId: "team-kachel-duenn",
+        },
+        {
+          id: "engstellen",
+          label: "Engstellen",
+          gross: engAnzahl,
+          klein: `von ${modell.disziplinAnzahl} Disziplinen`,
+          titel: "Disziplinen, deren Einsatzplätze nicht mit fähigen Spielern besetzbar sind.",
+          warnt: engAnzahl > 0,
+          testId: "team-kachel-engstellen",
+        },
+      ])}
       {modell.tafeln.map((t) => (
         <section key={t.achse} className={`tsm-pan tsm-dq a-${t.achse}`} data-testid={`depth-tafel-${t.achse}`}>
           <header className="tsm-pk">
@@ -282,9 +289,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
           <header className="tsm-pk">
             <h2>Engstellen</h2>
             <span className="tsm-spc" />
-            <span className={`tsm-tag ${engAnzahl ? "w" : "g"}`}>
-              {engAnzahl} von {modell.disziplinAnzahl}
-            </span>
+            {kopfZeile ? null : (
+              <span className={`tsm-tag ${engAnzahl ? "w" : "g"}`}>
+                {engAnzahl} von {modell.disziplinAnzahl}
+              </span>
+            )}
           </header>
           <div className="tsm-pb tsm-pb-eng">
             {engAnzahl === 0 ? (
@@ -356,7 +365,11 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
                 <button key={t.playerId} type="button" className={`tsm-trg${fokus === t.playerId ? " an" : ""}${t.verletzt ? " verl" : ""}`} onClick={() => setFokus((alt) => (alt === t.playerId ? null : t.playerId))} onDoubleClick={() => onOpenSpieler(t.playerId)}>
                   <Por portrait={portraitVon(t.playerId)} name={t.name} />
                   <span className="nm">
-                    <i>{t.name}</i>
+                    <i>
+                      <NamenLink als="span" onOpen={() => onOpenSpieler(t.playerId)} titel={`${t.name} · Spielerprofil öffnen`} testId="depth-trager-name">
+                        {t.name}
+                      </NamenLink>
+                    </i>
                     {t.verletzt ? <em title="verletzt, nicht einsetzbar">verl.</em> : null}
                   </span>
                   <b className="bc-t st">{t.start}</b>

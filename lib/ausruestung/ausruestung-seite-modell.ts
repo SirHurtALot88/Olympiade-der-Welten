@@ -29,6 +29,7 @@ import {
 } from "@/lib/ausruestung/ausruestung-wirkung";
 import type { AusruestungAttribut, DisziplinFarbe, Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 type Env = Record<string, string | undefined>;
 
@@ -53,30 +54,8 @@ export function grundSatz(grund: string | null | undefined, rueckfall = "Das gin
   return grund ? AUSRUESTEN_GRUND_SATZ[grund] ?? rueckfall : rueckfall;
 }
 
-const KURZ: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BAT",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TTR",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRK",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "ISP",
-};
 
-export const disziplinKurz = (id: string): string => KURZ[id] ?? id.slice(0, 3).toUpperCase();
+export const disziplinKurz = (id: string): string => disziplinKuerzelVon(id);
 export const disziplinName = (id: string): string => DISZIPLIN_LABEL[id] ?? id;
 
 export type TagDisziplin = {

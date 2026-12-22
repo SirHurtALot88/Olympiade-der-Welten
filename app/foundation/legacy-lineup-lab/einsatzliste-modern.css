@@ -504,7 +504,7 @@
   color: var(--bc-leise);
   /* Zwei Zeilen statt hart gekappt (Sichtprüfung 07.12.): der Name bricht um, die Zahl bleibt dran. */
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -514,6 +514,14 @@
 }
 .elm-slot__tipp b {
   color: var(--bc-creme);
+}
+/* Ein Name bricht nie mitten im Wort; ein zu langes Wort endet mit „…“ (voller Name im Hover). */
+.elm-slot__tipp b {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 .elm-slot__lf {
   position: absolute;
@@ -1710,8 +1718,21 @@ button.elm-pr:hover {
   font-size: 12.5px;
   font-weight: 700;
 }
+/* Kaderliste: Porträt passt in seine Spalte (34 px), es lag sonst auf dem ersten Buchstaben des Namens (22.12.). */
+.elm .elm-kz__porw,
+.elm .elm-kz__porw .elm-kz__por {
+  width: 34px;
+  height: 34px;
+}
+
+/* Kaderliste: die Marke und die Klasse brechen in eine zweite Zeile um, statt abgeschnitten zu werden (22.12.). */
+.elm-kz__nm > span {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
 .elm-kz__nm b {
   white-space: normal;
+  text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

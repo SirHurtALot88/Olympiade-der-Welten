@@ -79,7 +79,7 @@ export type BudgetUmschichtFn = (betrag: number) => Promise<{ ok: boolean; meldu
 
 /**
  * Das Gehaltsbudget neben der Kasse und der Regler „Transfer ↔ Gehalt“ (Chris 19.12.). Mit Vorstandsdeckel (`budget`): beide Töpfe mit
- * dem, was noch frei ist, und der Regler, der Geld zwischen ihnen verschiebt (1 C Transfer = 1 C Jahresgehalt, die Summe bleibt). Ohne
+ * dem, was noch frei ist, und der Regler, der Geld zwischen ihnen verschiebt (1 C Transfer = 1 C Jahresgehalt, mit Stempel `vorstandRegler` 2 C Transfer = 1 C Gehalt, mit Bestätigungsknopf). Ohne
  * Deckel (Saison 1 ohne Stempel): nur Picks und Hinweis, es gibt nichts zu verschieben. Reine Anzeige; geschrieben wird über `onUmschichten`
  * (`POST /api/finance/vorstand`), Grenzen und Rechnung kommen vom Server (`mein.budget`).
  */
@@ -130,8 +130,17 @@ export function GehaltsBudgetBlock({
   const kannRegeln = Boolean(onUmschichten) && darfVerwalten && spielraum && !bitte;
   const wert = entwurf ?? um.aktuell;
   const klemme = (v: number) => Math.max(um.von, Math.min(um.bis, v));
+  const ver = um.verhaeltnis;
+  // VORSTAND_REGLER (Chris 21.12.): 2 C Transfer = 1 C Gehalt je Saison; der Regler allein bucht nichts, erst „Budget angleichen“.
+  const knopf = ver > 1;
   const verschiebText =
-    Math.abs(um.aktuell) < 0.04 ? "Aufteilung wie vom Vorstand vorgegeben" : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
+    Math.abs(um.aktuell) < 0.04
+      ? "Aufteilung wie vom Vorstand vorgegeben"
+      : knopf
+        ? um.aktuell > 0
+          ? `${de(Math.abs(um.aktuell) * ver, 1)} C Transfer in ${de(Math.abs(um.aktuell), 1)} C Gehalt je Saison getauscht`
+          : `${de(Math.abs(um.aktuell), 1)} C Gehalt je Saison in ${de(Math.abs(um.aktuell) * ver, 1)} C Transfer getauscht`
+        : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
   async function schreibe(betrag: number) {
     if (!onUmschichten) return;
     setBitte(true);
@@ -144,7 +153,7 @@ export function GehaltsBudgetBlock({
     }
   }
   const fertig = () => {
-    if (entwurf != null) void schreibe(klemme(entwurf));
+    if (entwurf != null && !knopf) void schreibe(klemme(entwurf));
   };
   return (
     <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Die zwei Töpfe des Vorstands: Transfer (Ablöse) und Gehalt (Jahresgehälter). Der Regler verschiebt Geld zwischen ihnen, die Summe bleibt gleich.">
@@ -154,7 +163,7 @@ export function GehaltsBudgetBlock({
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
       {nachZeile}
       <div className="bdg-regl" data-testid="draft-umschichten">
-        <div className="gz2"><span title={verschiebText}>Verschieben</span><b className="t">{wert > 0.04 ? "+" : ""}{de(wert, 1)} C</b></div>
+        <div className="gz2"><span title={verschiebText}>Verschieben</span><b className="t">{wert > 0.04 ? "+" : ""}{de(wert, 1)} C{knopf ? " Gehalt" : ""}</b></div>
         <input
           type="range"
           className="bdg-regler"
@@ -170,8 +179,20 @@ export function GehaltsBudgetBlock({
           onKeyUp={fertig}
         />
         <div className="bdg-skl"><span>← mehr Transfer</span><span>mehr Gehalt →</span></div>
+        {knopf ? (
+          <button
+            type="button"
+            className="bdg-btn"
+            data-testid="draft-budget-angleichen"
+            disabled={!kannRegeln || entwurf == null || Math.abs(klemme(entwurf) - um.aktuell) < 0.005}
+            onClick={() => entwurf != null && void schreibe(klemme(entwurf))}
+            title={`${ver} C Transfer = 1 C Gehalt je Saison`}
+          >
+            {entwurf != null && Math.abs(klemme(entwurf) - um.aktuell) >= 0.005 ? `Budget angleichen (${de(Math.abs(klemme(entwurf) - um.aktuell) * ver, 1)} C Transfer ↔ ${de(Math.abs(klemme(entwurf) - um.aktuell), 1)} C Gehalt)` : "Budget angleichen"}
+          </button>
+        ) : null}
         <small className="hin" data-testid="draft-regler-hinweis">
-          {spielraum ? `${verschiebText}. Erlaubt: ${de(Math.abs(Math.min(um.von, 0)), 1)} C Richtung Transfer, ${de(Math.max(um.bis, 0), 1)} C Richtung Gehalt.` : "Der Vorstand erlaubt gerade kein Verschieben."}
+          {spielraum ? `${verschiebText}. Erlaubt: ${knopf ? `bis ${de(Math.abs(Math.min(um.von, 0)), 1)} C Gehalt in den Transfer (${de(Math.abs(Math.min(um.von, 0)) * ver, 1)} C Transfer), bis ${de(Math.max(um.bis, 0), 1)} C Gehalt aus dem Transfer (${de(Math.max(um.bis, 0) * ver, 1)} C Transfer)` : `${de(Math.abs(Math.min(um.von, 0)), 1)} C Richtung Transfer, ${de(Math.max(um.bis, 0), 1)} C Richtung Gehalt`}.` : "Der Vorstand erlaubt gerade kein Verschieben."}
           {!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : ""}
         </small>
         {meldung ? <small className={`hin ${meldung.ok ? "g" : "a"}`} role="status" data-testid="draft-regler-meldung">{meldung.text}</small> : null}

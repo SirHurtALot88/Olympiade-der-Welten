@@ -667,9 +667,10 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
 
   const picksRoh = useMemo(() => picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf }).reverse(), [a.verlauf, a.sonderPick]);
   // „Alle Picks“ ist sortierbar (Designregel 21.11.): Standard neueste zuerst, Köpfe sortieren, zweiter Klick dreht.
+  // Ein gemachter Pick zeigt, was gebucht wurde; die Zahl im Brett kann seitdem mit den Kadern gewandert sein.
   const gehaltVon = (e: (typeof picksRoh)[number]) => {
     if (!e.playerId) return null;
-    return k.zeilenById.get(e.playerId)?.item.salary ?? kartenInfo(k, e.playerId)?.gehalt ?? null;
+    return e.gehalt ?? k.zeilenById.get(e.playerId)?.item.salary ?? kartenInfo(k, e.playerId)?.gehalt ?? null;
   };
   const { sortiert: picks, kopf: pickKopf } = useTabellenSortierung(
     picksRoh,
@@ -711,7 +712,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             const info = e.playerId ? kartenInfo(k, e.playerId) : null;
             const z = e.playerId ? k.zeilenById.get(e.playerId) : undefined;
             const bild = e.playerId ? (k.portrait(e.playerId) ?? info?.portraitUrl ?? null) : null;
-            const gehalt = z?.item.salary ?? info?.gehalt ?? 0;
+            const gehalt = gehaltVon(e) ?? 0;
             return (
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}`} onClick={() => { if (e.playerId) k.profil(e.playerId); }} title="Vergeben · Klick öffnet das Profil" data-testid="draft-pick-zeile">
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>

@@ -6,6 +6,7 @@
  * wie die drei Räume auf zwei Bahnen fallen (Info = „Im Blick behalten“ + „Berichte“) und was den Spieltag aufhält.
  */
 import type { DelegationBereich, GameInboxItem, GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { istZielMeldung } from "@/lib/foundation/game-inbox-service";
 import { istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
 import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
 import { DELEGATION_STUFE_LABEL, isBereichDelegiert, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
@@ -72,10 +73,10 @@ export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
 export type PostfachBahn = "handeln" | "info";
 export type PostfachAbschnitt = "haelt" | "vorher" | "blick" | "bericht";
 
-/** Hält diese Meldung den Spieltag auf? Nur offene, kritische Handeln-Meldungen; Trainingswünsche nie (Entscheidung 5). */
+/** Hält diese Meldung den Spieltag auf? Nur offene, kritische Handeln-Meldungen; Trainingswünsche (Entscheidung 5) und Ziele nie. */
 export function haeltSpieltagAuf(item: GameInboxItem): boolean {
   if (item.status !== "open") return false;
-  if (item.source === "player_training_wish") return false;
+  if (item.source === "player_training_wish" || istZielMeldung(item)) return false;
   return resolveInboxLane(item) === "act" && item.severity === "critical";
 }
 
@@ -271,8 +272,8 @@ export function istTrainingsModus(wert: unknown): wert is PlayerTrainingMode {
 export type PostfachChecklisteZeile = { id: string; label: string; ok: boolean };
 
 const CHECKLISTE: ReadonlyArray<{ praefix: string; label: string }> = [
-  { praefix: "lineup_missing:", label: "Lineup gesetzt" },
-  { praefix: "lineup_not_submitted:", label: "Lineup bestätigt" },
+  { praefix: "lineup_missing:", label: "Aufstellung gesetzt" },
+  { praefix: "lineup_not_submitted:", label: "Aufstellung bestätigt" },
   { praefix: "formcards_open:", label: "Formkarten-Pool erstellt" },
   { praefix: "training_missing:", label: "Training gesetzt" },
   { praefix: "captain_missing:", label: "Kapitän gewählt" },

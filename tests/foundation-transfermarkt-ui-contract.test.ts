@@ -132,7 +132,7 @@ describe("foundation transfermarkt ui contract", () => {
     expect(candidateModelText).toContain("Nur Notfall");
     expect(auditText).toContain("Hier weiter");
     expect(auditText).toContain("Lineup bereit speichern");
-    expect(lineupText).toContain("Captains offen");
+    expect(lineupText).toContain("Kapitäne offen");
     expect(cssText).toContain(".legacy-lineup-slot-conflict-chip");
     expect(cssText).toContain(".legacy-lineup-side-issue-chip");
     expect(cssText).toContain(".legacy-matchday-player-score-chip.is-quality-instant");

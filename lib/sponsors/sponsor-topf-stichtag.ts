@@ -14,7 +14,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { einnahmenFaktorAktiv, gueltigerSponsorStempel, istTopfVersion, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
-import { SPONSOR_STERNE } from "@/lib/sponsors/sponsor-sterne-modell";
+import { SPONSOR_STERNE, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
+import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { rufFuer, stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { SPONSOR_TOPF, berechneTopf, richtwertSaison1, type TopfErgebnis } from "@/lib/sponsors/sponsor-topf-modell";
@@ -42,10 +43,11 @@ export function berechneVorlaeufig(gameState: GameState): SponsorTopfVorlaeufig 
   // STERNE: ohne Vertrag rechnet der Plan des Ziel-Bonus mit der eigenen Ruf-Stufe (das mittlere Angebot), damit der vorlaeufige Grundbetrag
   // nicht um die Ziel-Reserve zu hoch liegt.
   const ruf = sponsorSterneAktiv(gameState) ? rufFuer(gameState) : null;
+  const ohneRang = sponsorOhneRangGilt(gameState);
   // Unter "sterne" ist der vorlaeufige Grundbetrag der Betrag VOR dem Sternfaktor und vor dem Wagniszuschlag (Sternfaktor 1, Wagnis 1, egal ob schon
   // unterschrieben): jede Anzeige und Planung multipliziert ihn mit dem Sternfaktor der Marke (`sterneAngebotRechnung`, vorlaeufiger Stand).
   const sterneNeutral = (t: (typeof teamsRoh)[number]) =>
-    ruf ? { passungRoh: 1, wagnis: 1, zielReserve: SPONSOR_STERNE.zielPlan * SPONSOR_STERNE.stufen[ruf[t.teamId]?.stufe ?? 3].zielMax } : {};
+    ruf ? { passungRoh: 1, wagnis: 1, zielReserve: SPONSOR_STERNE.zielPlan * zielMaxFuer(ruf[t.teamId]?.stufe ?? 3, ohneRang) } : {};
   const teams = teamsRoh.map((t) => ({
     ...t,
     kosten: vorjahr != null ? vorjahr / n + t.planEinnahmen : SPONSOR_TOPF.richtwertKostenSaison1,

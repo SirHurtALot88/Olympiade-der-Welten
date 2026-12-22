@@ -193,7 +193,7 @@ export function baueAbgeleiteteEntscheidungen(input: {
  * die Inbox nennt die leere Einsatzliste „Lineup fehlt“, die abgeleitete Zeile „Einsatzliste leer“ (Abnahme 18.11.: beides stand da).
  */
 const SACHE_NACH_ID: Array<{ id: string; muster: RegExp }> = [
-  { id: "einsatzliste", muster: /lineup|einsatzliste|taktik/i },
+  { id: "einsatzliste", muster: /lineup|aufstellung|einsatzliste|taktik/i },
   { id: "minuskarte", muster: /minuskarte/i },
   { id: "vertraege", muster: /vertr.*(läuft|laufen|endet)/i },
 ];

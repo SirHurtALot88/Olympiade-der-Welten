@@ -42,7 +42,7 @@
 .st-seite .bc-hero__mitte { justify-content: flex-start; }
 .st-seite button { font: inherit; color: inherit; cursor: pointer; }
 .st-seite button:disabled { cursor: default; }
-.st-nr { width: 2.1em; height: 2.1em; border-radius: 0.5em; display: grid; place-items: center; font-weight: 700; font-size: 1.15em; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--linie); color: var(--creme); }
+.st-nr { font-family: var(--schrift-zahl); line-height: 1; font-weight: 700; color: var(--creme); }
 .st-gk { font-size: 0.78em; letter-spacing: 0.13em; text-transform: uppercase; color: var(--leise); font-weight: 600; white-space: nowrap; }
 .st-leise { color: var(--leise); }
 .st-seite .plus { color: var(--gut); }
@@ -112,6 +112,17 @@
 .st-art.aus b { color: var(--stumm); text-decoration: line-through; }
 .st-wenn { flex: 1; min-height: 6em; display: flex; flex-direction: column; padding: 0.5em 0.9em 0; }
 .st-wenn .kopf { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-size: 0.92em; }
+.st-teile .st-teilzeilen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.7em; padding: 0.4em 0 0.8em; }
+.st-teile .st-teilzeilen > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7em; padding: 0.55em 0.7em; border: 1px solid var(--linie-2); border-radius: 0.3em; background: color-mix(in srgb, var(--f, var(--gold)) 7%, transparent); }
+.st-teile .nr { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; border: 1px solid var(--f, var(--gold)); font-weight: 700; font-size: 0.95em; color: var(--tinte); }
+.st-teile .st-teilzeilen b { color: var(--tinte); }
+.st-teile .st-teilzeilen small { display: block; color: var(--leise); font-size: 0.82em; }
+/* Vertrag ohne Rang-Prämien: die vier Teile füllen die Karte, statt darunter eine leere Fläche zu lassen (M8). */
+.st-teile.voll { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-teile.voll .st-teilzeilen { min-height: 0; justify-content: flex-start; padding: 0; }
+.st-teile.voll .st-teilzeilen > div { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.st-teile.voll .st-teilzeilen b { font-size: 1.15em; }
+.st-teile.voll .st-teilzeilen small { font-size: 0.95em; line-height: 1.35; }
 .st-balken { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.35em; align-items: end; padding-top: 1.3em; position: relative; }
 .st-balken .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .st-balken .s { position: relative; border-radius: 0.2em 0.2em 0 0; background: color-mix(in srgb, var(--f, var(--gold)) 70%, #10141c); min-height: 2px; }
@@ -230,13 +241,15 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-fort .r0 { transform: translateX(-100%); }
 .st-zielunten { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9em; align-items: end; }
 .st-verlaufbox { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 0.3em; }
-.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; border-bottom: 1px solid var(--linie-2); }
-.st-verlauf u.achse { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
-.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: 0; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
+.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; background: linear-gradient(var(--linie-2), var(--linie-2)) bottom right / calc(100% - 2.3em) 1px no-repeat; }
+.st-verlauf u.achse { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
+.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: -2.9em; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
 .st-verlauf i { position: relative; display: block; background: var(--gut); border-radius: 2px 2px 0 0; opacity: 0.85; }
+.st-verlauf i.teil { background: var(--gold); }
+.st-verlauf i.leer { background: var(--warn); }
 .st-verlauf i.offen { background: rgba(244, 230, 196, 0.1); height: 8%; }
 .st-verlauf i b { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-size: 0.78em; font-weight: 700; color: var(--tinte); font-style: normal; white-space: nowrap; }
-.st-verlauf i.zielh { position: absolute; left: 0; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
+.st-verlauf i.zielh { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
 .st-vtage { display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; padding-left: 2.4em; }
 .st-vtage span { text-align: center; font-size: 0.74em; color: var(--stumm); font-weight: 600; }
 .st-abrechnung { padding: 0.6em 0.9em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.08); text-align: right; display: flex; flex-direction: column; gap: 0.15em; }

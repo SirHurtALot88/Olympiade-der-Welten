@@ -13,6 +13,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { baueKaderBlick, einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { geld, marktwertGeld, zahl } from "./bausteine";
 import { DisziplinWert, OvrWert } from "./stufen-anzeige";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
@@ -65,8 +66,6 @@ function balken(werte: number[], max: number, labels: string[]) {
     </div>
   );
 }
-
-const WISSEN: Record<number, string> = { 0: "Wissen: voll", 5: "Wissen: beobachtet", 10: "Wissen: kaum" };
 
 /**
  * LINKE SPALTE des Verhandlungsfensters (21.12., Scheibe 2): der Spieler im Überblick, nur lesen. Alle Zahlen kommen aus dem Profilmodell und der
@@ -123,8 +122,9 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
       <div className="vf-pk">
         <h2>Spieler im Überblick</h2>
         <span className="vf-sp" />
-        <span className="vf-marke" title="Wie gut dein Scouting den Spieler kennt. Verdeckte Werte stehen als Spanne.">
-          {WISSEN[modell.nebelBreite] ?? "Wissen: kaum"}
+        {/* Der wirkliche Scouting-Stand, auch wenn die Werte offen liegen (Nebel-Schalter): „voll“ nur, wer wirklich gescoutet ist. */}
+        <span className="vf-marke" title="Wie weit dein Scouting ihn aufgedeckt hat. Ab 40 % beobachtet, bei 100 % voll gescoutet." data-testid="verhandlung-wissen">
+          Gescoutet: {Math.round(data.revealConfidencePct ?? 0)} %
         </span>
       </div>
       <div className="vf-ub">
@@ -282,7 +282,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
         <div className="vf-zeile vf-eig" data-testid="verhandlung-eigenschaften">
           {eigenschaften.map((eintrag) => (
             <span key={`${eintrag.art}-${eintrag.wort}`} className={`vf-pers vf-${eintrag.art}`}>
-              {eintrag.wort}
+              {traitAnzeige(eintrag.wort)}
             </span>
           ))}
           {verborgen > 0 ? (

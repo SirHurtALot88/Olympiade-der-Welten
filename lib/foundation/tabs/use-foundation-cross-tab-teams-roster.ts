@@ -6,7 +6,6 @@ import type { TeamObjectiveOverview } from "@/lib/board/team-season-objectives-s
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { resolvePlayerDisciplinePoints } from "@/lib/foundation/discipline-points-source";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import {
   buildSeasonDisciplinePlayerCountDisplayMap,
@@ -31,6 +30,7 @@ import {
 import type { TeamsAreaRank } from "@/lib/foundation/tabs/teams-view-derivations";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { leseSaisonHistorie } from "@/lib/persistence/foundation-season-history-projection";
+import { teamPpAusSaison } from "@/lib/foundation/team-pp-summe";
 import { buildHistoricalLeagueTierLookup } from "@/lib/season/league-history";
 import { resolveTeamSellProfit } from "@/lib/foundation/team-transfer-history-helpers";
 import {
@@ -172,6 +172,8 @@ type SeasonPointsLedger = {
     string,
     {
       totalPoints?: number | null;
+      /** Summe der Spieler-PP (PP des Teams); `totalPoints` sind im Duell die Tabellenpunkte. */
+      playerDerivedTotal?: number | null;
       pointsByArea: {
         power?: number | null;
         speed?: number | null;
@@ -431,8 +433,8 @@ export function useFoundationCrossTabTeamsRoster(input: {
    * GEWÜNSCHT: „es wäre cool ne all time spalte mit den PPs All Time zu haben + rank" — auf
    * Nachfrage als Summenzeile unter den Saisons der Team-Historie.
    *
-   * Die PPs einer Saison sind die Disziplinpunkte des Teams (`disciplinePoints` im Schnappschuss,
-   * `ppsTotal` in der laufenden Saison). All Time ist ihre Summe über alle Saisons inklusive der
+   * Die PPs einer Saison sind die Summe der PP seiner Spieler (`teamPpAusSaison`, laufende Saison `playerDerivedTotal`), dieselbe Zahl wie in
+   * der Bestenliste. Fehlen die Spielerzeilen (sehr alte Stände), zählen die Disziplinpunkte des Teams. All Time ist ihre Summe über alle Saisons inklusive der
    * laufenden — und der Rang die Position des Teams in genau dieser Summe.
    *
    * LIGAWEIT, nicht je Team gerechnet: für einen Rang braucht es alle Teams. Gelesen wird über
@@ -449,18 +451,21 @@ export function useFoundationCrossTabTeamsRoster(input: {
       summen.set(teamId, (summen.get(teamId) ?? 0) + wert);
     };
 
-    for (const eintrag of leseSaisonHistorie(input.gameState)) {
+    const historie = leseSaisonHistorie(input.gameState);
+    for (const eintrag of historie) {
       // Die laufende Saison steckt bereits in liveSeasonStandRows — ein archivierter Eintrag mit
       // derselben Season-ID (Teil-Snapshot) wuerde sie sonst doppelt zaehlen.
       if (eintrag.seasonId === input.gameState.season.id) {
         continue;
       }
       for (const team of eintrag.teams) {
-        addiere(team.teamId, team.disciplinePoints);
+        // Nie die Tabellenpunkte als Ersatz: eine Saison ohne Spielerzeilen zählt nicht mit.
+        addiere(team.teamId, teamPpAusSaison(eintrag, team.teamId));
       }
     }
     for (const zeile of liveSeasonStandRows) {
-      addiere(zeile.teamId, zeile.ppsTotal);
+      const ausSpielern = input.seasonPointsLedger?.teamSummariesByTeamId.get(zeile.teamId)?.playerDerivedTotal ?? 0;
+      addiere(zeile.teamId, Math.round(ausSpielern * 10) / 10);
     }
 
     const rangfolge = [...summen.entries()].sort((links, rechts) => rechts[1] - links[1]);
@@ -472,8 +477,8 @@ export function useFoundationCrossTabTeamsRoster(input: {
       raenge.set(teamId, rang);
     });
 
-    return { summen, raenge, teamCount: rangfolge.length };
-  }, [input.gameState, liveSeasonStandRows]);
+    return { summen, raenge, teamCount: rangfolge.length, historieJeSaison: new Map(historie.map((eintrag) => [eintrag.seasonId, eintrag] as const)) };
+  }, [input.gameState, input.seasonPointsLedger, liveSeasonStandRows]);
 
   const selectedRosterTableRows = useMemo(() => {
     if (!shouldBuildSelectedRosterTableRows) {
@@ -667,7 +672,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
               leagueTier: historicalLeagueTierOf(eintrag.seasonId, team.teamId),
               rank: teamEintrag.rank,
               points: teamEintrag.points,
-              pps: teamEintrag.disciplinePoints,
+              pps: teamPpAusSaison(eintrag, team.teamId),
               ppPow: teamEintrag.disciplinePointsByArea.pow,
               ppSpe: teamEintrag.disciplinePointsByArea.spe,
               ppMen: teamEintrag.disciplinePointsByArea.men,
@@ -761,7 +766,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
             leagueTier: historicalLeagueTierOf(snapshot.seasonId, team.teamId),
             rank: teamSnapshot.rank ?? null,
             points: teamSnapshot.points ?? null,
-            pps: teamSnapshot.disciplinePoints ?? null,
+            pps: teamPpAusSaison(allTimePpsByTeamId.historieJeSaison.get(snapshot.seasonId) ?? { players: [] }, team.teamId),
             ppPow: resolveSeasonDisciplineAreaTotal(disciplineValues, "pow", areaPoints.pow),
             ppSpe: resolveSeasonDisciplineAreaTotal(disciplineValues, "spe", areaPoints.spe),
             ppMen: resolveSeasonDisciplineAreaTotal(disciplineValues, "men", areaPoints.men),
@@ -841,11 +846,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
         leagueTier: historicalLeagueTierOf(input.gameState.season.id, team.teamId),
         rank: liveSeasonOverviewRow?.rank ?? null,
         points: liveSeasonOverviewRow?.points ?? null,
-        pps:
-          liveSeasonOverviewRow?.ppsTotal ??
-          (currentTeamPointsSummary?.totalPoints != null
-            ? roundViewNumber(currentTeamPointsSummary.totalPoints, 1)
-            : null),
+        pps: currentTeamPointsSummary?.playerDerivedTotal != null ? roundViewNumber(currentTeamPointsSummary.playerDerivedTotal, 1) : null,
         ppPow: resolveSeasonDisciplineAreaTotal(
           liveSeasonOverviewRow?.disciplineValues,
           "pow",
@@ -1098,16 +1099,15 @@ export function useFoundationCrossTabTeamsRoster(input: {
           if ((entry.contractLength ?? 0) <= 1) {
             issueTags.push("läuft aus");
           }
-          const economy = resolvePlayerEconomyContract({ playerId: player.id, player, rosterEntry: entry });
-          const marketValue = economy.marketValue;
+          const marketValue = getRosterEntryDisplayMarketValue(entry, player);
           const marketValueDelta = getPlayerDisplayMarketValueDelta(player, entry, input.gameState);
           const sale = saleByPlayerId.get(player.id) ?? null;
           // VK nur fuer eigene Spieler (Marktwert ist exakt sichtbar, der VK gilt fuer das eigene Team);
           // fremde Karten zeigen den Marktwert (`resolveMwVkAnzeige`-Regel).
-          const vkSichtbar = input.gameState.teams.find((team) => team.teamId === entry.teamId)?.humanControlled === true;
+          const vkSichtbar = false; // VK entfaellt in der Oberflaeche (Chris 21.12.)
           const saleValue = vkSichtbar ? sale?.exitValue ?? null : null;
           // Basis des Aufschlags ist `marketValueAtExit` (der Marktwert, gegen den der
-          // Verkaufsfaktor gerechnet hat), nicht `economy.marketValue` — sonst stünde in der
+          // Verkaufsfaktor gerechnet hat), nicht der Karten-Marktwert — sonst stünde in der
           // Differenz auch noch der Unterschied zwischen zwei Marktwert-Quellen.
           const saleValueVsMarketValue =
             saleValue != null && sale?.marketValueAtExit != null

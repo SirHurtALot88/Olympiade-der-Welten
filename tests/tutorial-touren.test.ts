@@ -54,9 +54,13 @@ describe("Tutorial-Touren: Waechter", () => {
       if (s.bereich) expect(DELEGATION_BEREICHE).toContain(s.bereich);
       for (const a of s.ansichten ?? []) expect(FOUNDATION_VIEW_IDS as readonly string[], s.id).toContain(a);
       expect(["P", "K", "I"]).toContain(s.art);
-      expect(s.was.length).toBeGreaterThan(10);
+      if (s.was !== undefined) expect(s.was.length).toBeGreaterThan(10);
       expect(s.tust.length).toBeGreaterThan(5);
       expect(s.wirkt.length).toBeGreaterThan(5);
+      // Kurzform (ohne `was`): hoechstens zwei Saetze, einer was man tut, einer warum es sich lohnt.
+      if (s.was === undefined) {
+        for (const satz of [s.tust, s.wirkt]) expect(satz.split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length, `${s.id}: ${satz}`).toBe(1);
+      }
       expect(s.ziel).toMatch(/^\[data-testid="[^"]+"\]$/);
     }
     expect(findeSchritt("budget.unterschreiben")?.art).toBe("P");
@@ -141,11 +145,11 @@ describe("Tutorial-Logik", () => {
     expect(waehleErsteSaisonSchritt(new Set(["markt"]), new Set(), markt)?.schritt.id).toBe("geld.vereinslose");
   });
 
-  it("Seiten-Tour Finanzen steht auf Finanzen und Kredite und zeigt die sechs Finanz-Schritte", () => {
+  it("Seiten-Tour Finanzen steht auf Finanzen und Kredite und zeigt die acht Finanz-Schritte", () => {
     const da = (a: string) => a === z("finanzen-modern");
     expect(findeSeitenTour({ activeView: "finances", zielDa: da })?.id).toBe("finanzen");
     expect(findeSeitenTour({ activeView: "credits", zielDa: da })?.id).toBe("finanzen");
-    expect(SEITEN_TOUREN.find((t) => t.id === "finanzen")?.schritte).toHaveLength(6);
+    expect(SEITEN_TOUREN.find((t) => t.id === "finanzen")?.schritte).toHaveLength(8);
   });
 
   it("Seiten-Tour: Office gewinnt vor der Uebersicht, wenn beide Anker stehen", () => {
@@ -156,7 +160,7 @@ describe("Tutorial-Logik", () => {
   });
 });
 
-import { ansichtKanonisch } from "@/lib/tutorial/tutorial-logik";
+import { ansichtKanonisch, istKapitelVerlassen } from "@/lib/tutorial/tutorial-logik";
 
 describe("Ansichts-Alias", () => {
   it("home zaehlt als homeV2 (neue Spiele oeffnen view=home)", () => {
@@ -175,7 +179,7 @@ describe("Ansichts-Alias", () => {
       const tour = SEITEN_TOUREN.find((x) => x.id === id)!;
       expect(tour, id).toBeDefined();
       expect(tour.schritte.length, id).toBeGreaterThanOrEqual(3);
-      expect(tour.schritte.length, id).toBeLessThanOrEqual(4);
+      expect(tour.schritte.length, id).toBeLessThanOrEqual(5);
       expect(findeSeitenTour({ activeView: ansicht, zielDa: (a) => a === z(anker) })?.id).toBe(id);
       for (const schritt of schritteDerSeitenTour(tour)) {
         expect(schritt.ansichten, schritt.id).toEqual([ansicht]);
@@ -183,5 +187,24 @@ describe("Ansichts-Alias", () => {
         expect(istSchrittGeeignet(schritt, umfeld(ansicht, [schritt.ziel])), schritt.id).toBe(true);
       }
     }
+  });
+});
+
+describe("Liegengelassene Kapitel", () => {
+  const geld = KAPITEL.find((k) => k.id === "geld")!;
+  const z = (id: string) => `[data-testid="${id}"]`;
+  const gezeigt = new Set(["geld.vereinslose"]);
+
+  it("bleibt offen, wenn die fehlenden Schritte zur Zielseite gehoeren, auch bevor deren Ziele stehen", () => {
+    expect(istKapitelVerlassen(geld, gezeigt, "marketV2", umfeld("finances", []))).toBe(false);
+  });
+
+  it("bleibt offen, wenn man den Markt verlaesst und die Finanzen noch nie gesehen hat", () => {
+    expect(istKapitelVerlassen(geld, gezeigt, "marketV2", umfeld("homeV2", [z("fin-tab-sponsor")]))).toBe(false);
+  });
+
+  it("gilt als liegengelassen, wenn nur noch Schritte der verlassenen Seite fehlen", () => {
+    const alleAusserEinem = new Set(geld.schritte.map((s) => s.id).filter((id) => id !== "geld.kredite"));
+    expect(istKapitelVerlassen(geld, alleAusserEinem, "finances", umfeld("homeV2", []))).toBe(true);
   });
 });

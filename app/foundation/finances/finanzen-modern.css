@@ -13,7 +13,7 @@
   display: flex;
   flex-direction: column;
   /* Die Schale (Kopf, Rand, Fuss) waechst mit der Breite: ab 1710 px kommen ca. 0,04 px je px Breite dazu. Ohne den Zuschlag scrollt die Seite (9 px bei 1920, 34 px bei 2560). */
-  height: max(660px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(600px, calc(100dvh - 152px - 5.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -382,8 +382,11 @@
   background: rgba(244, 230, 196, 0.06);
 }
 /* Der Hinweis sitzt über dem Punkt im Diagramm, nicht unter der Spalte: dort deckte er die Achsenzahlen der Spieltage ab. */
+/* `[data-tip-v]` mit im Selektor: `useTooltipImBild` setzt es beim Überfahren, und die Regel dafür in broadcast.css hätte sonst Vorrang. */
 .fin-ch .fin-spalte:hover::after,
-.fin-ch .fin-spalte:focus-visible::after {
+.fin-ch .fin-spalte:focus-visible::after,
+.fin-ch .fin-spalte[data-bc-tip][data-tip-v]:hover::after,
+.fin-ch .fin-spalte[data-bc-tip][data-tip-v]:focus-visible::after {
   top: auto;
   bottom: min(calc(100% - 40px), calc(100% - var(--tip-y, 50%) + 34px));
 }
@@ -834,6 +837,33 @@ button.fin-tz:hover {
   .fin-riesig {
     font-size: clamp(24px, 1.6vw, 40px);
   }
+  /* Budgets bei 1080 px Hoehe (22.12.): Umschichten und Sonderwege waren unten abgeschnitten. Herleitung und Aktionsleiste werden flacher
+     (die Unterzeilen der Leiste stehen im Hover), die untere Kachelreihe bekommt die Hoehe. */
+  .fin-herl {
+    gap: 0;
+    padding: 5px 10px;
+  }
+  .fin-herl .fin-zl {
+    line-height: 1.16;
+  }
+  .fin .fin-gr {
+    gap: 8px;
+    padding-block: 8px;
+  }
+  .fin .fin-strip small {
+    display: none;
+  }
+  .fin .fin-rek {
+    padding: 2px 0;
+  }
+}
+.fin-zl.is-knoepfe {
+  align-items: center;
+}
+.fin-knoepfe {
+  display: flex;
+  gap: 6px;
+  flex: none;
 }
 .fin-leiter {
   display: flex;
@@ -1106,6 +1136,11 @@ button.fin-tz:hover {
 
 /* Sichtprüfung 07.12. (1710 px): „Sponsor“ im Reiter wurde zu „Spons…“; Reiter richten sich nach ihrem Text. */
 .fin .bc-reiter { flex: 1 1 auto; gap: 10px; padding: 11px 16px 12px 14px; }
+/* Unter 1800 px Breite (MacBook 1710) schnitten die Kopf-Reiter „Budgets“, „Sponsor“ und „Kredite“ ab: ohne Symbolkasten passt jedes Wort. */
+@media (max-width: 1800px) {
+  .fin .bc-reiter { gap: 8px; padding-inline: 12px; }
+  .fin .bc-reiter__ic { display: none; }
+}
 
 /* Filter-Chip (kein Umschalter): Beide Ligen im Kontext Liga */
 .fin-chip { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--bc-linie-2); background: none; color: var(--bc-leise); font: 600 14px var(--bc-zahl); cursor: pointer; white-space: nowrap; }
@@ -1349,10 +1384,6 @@ button.fin-tz:hover {
 }
 
 /* Kachel „Vorstand“ in der Kennzahl-Leiste (21.12., Chris): Vertrauen und Freigabe, Hover mit Verlauf und Stufen */
-.fin-rech > div.fin-vst { cursor: default; }
-.fin-rech > div.fin-vst:hover, .fin-rech > div.fin-vst:focus-visible { background: var(--bc-flaeche-2); outline: none; }
-.fin-vst strong span { font-size: 0.5em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-stumm); }
-.fin-vst .fin-vst-frei { color: var(--bc-gold); letter-spacing: 0.06em; margin-top: 1px; }
 .fin-vst-hk { min-width: 230px; }
 .fin-vst-verlauf { display: block; width: 100%; height: auto; margin: 2px 0 2px; }
 .fin-vst-note { color: var(--bc-stumm); font-size: 11.5px; margin-top: 2px; }
