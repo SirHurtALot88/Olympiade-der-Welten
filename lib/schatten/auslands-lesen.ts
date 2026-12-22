@@ -33,7 +33,7 @@ const ENTFALLEN_GRUND: Record<string, string> = {
 
 /** Titel und Text der Meldung. Nur Fakten; was ein Wert heisst, steht in der Hover-Erklaerung (`auslandsAngebotHover`). */
 export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord): { titel: string; text: string } {
-  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
+  const bedingungen = `${a.kaeuferName} (${a.kontinentName}) ${a.nachgebote ? "legt nach und " : ""}bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
   if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: bedingungen };
   const wer = a.entscheidung === "ki" ? "Die KI hat für dein Team" : "Du hast";
   const ausgang =

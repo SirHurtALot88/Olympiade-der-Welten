@@ -180,6 +180,22 @@ export const AUSLAND_WELLE_SPIELTAG = 3;
 export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
 /** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
 export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
+/**
+ * MUTIGE AUSLANDSKLUBS (Stempel `kiDirektAusland`, Chris 22.12.: „gerade von auslands teams erwarte ich aggressiveres bieten weil nu dafuer sind die da“, „die Wirtschaft muss nur
+ * in sich geschlossen sein“). Kein Deckel fuer die Liga und das Volumen mehr: die Kasse der Klubs ist die Bremse. Sie bieten ueber Marktwert und legen nach einer Absage nach.
+ * Der Mindestkader (11) kommt aus der Regel selbst.
+ */
+export const AUSLAND_MUT = {
+  welleMax: 24,
+  verkaufJeTeam: 3,
+  angeboteJeTeam: 6,
+  nurBesteAnteil: 0.7,
+  /** Erstes Gebot mindestens dieses Vielfache des Marktwerts (wenn der Klub es bezahlen kann). */
+  preisBodenMw: 1.1,
+  /** Nach einer Absage so oft nachlegen, je um diesen Anteil. */
+  nachlegenMax: 2,
+  nachlegenSchritt: 0.15,
+} as const;
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;

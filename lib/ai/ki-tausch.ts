@@ -9,6 +9,7 @@
  * Der Kader des Kaeufers bleibt gleich gross (1 gegen 1), ein volles Kaeufer-Team darf deshalb auch bieten. Rein, ohne Zustand; je eine Zeile in `kaeufer-gebot.ts`,
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
+import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -35,14 +36,23 @@ export function volltauschFuer(gameState: GameState, teamId: string): boolean {
   return gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length >= rosterMaxFuer(kaderPlusFuer(gameState));
 }
 
+/** MEHR WECHSEL: wer in dieser Saison schon abgegeben wurde, zieht nicht noch einmal um (weder als Abgang noch als Ziel). Ohne den Stempel leer. */
+export function schonGewechselt(gameState: GameState): ReadonlySet<string> {
+  if (!mehrWechselAktivFuer(gameState)) return new Set();
+  // Nur Abgaben DIESER Saison: die Kaufsperre reicht sonst auch ins Vorjahresfenster und legte zu viele Spieler still.
+  return new Set([...buildSoldPlayerSeasonBans(gameState, gameState.season.id).values()].filter((b) => b.verkauftInSaison === gameState.season.id).map((b) => b.playerId));
+}
+
 /** Die Abgaenge, die ueberhaupt in Frage kommen (nicht unter den besten sechs), billigster Marktwert zuerst. */
 export function tauschKandidaten(gameState: GameState, teamId: string) {
   const spielerJeId = new Map(gameState.players.map((spieler) => [spieler.id, spieler] as const));
+  const gewechselt = schonGewechselt(gameState);
   return gameState.rosters
     .filter((eintrag) => eintrag.teamId === teamId)
     .map((eintrag) => ({ eintrag, wert: marktwertFuer(gameState, spielerJeId.get(eintrag.playerId)) }))
     .sort((a, b) => b.wert - a.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1))
     .slice(TAUSCH_GESCHUETZT)
+    .filter((zeile) => !gewechselt.has(zeile.eintrag.playerId))
     .sort((a, b) => a.wert - b.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1));
 }
 

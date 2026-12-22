@@ -600,7 +600,7 @@ export function createCockpitSeasonTransitionHandlers(
           title: "Saisonabschluss geschrieben",
           detail:
             completedObjectives != null && failedObjectives != null
-              ? `Board-Ziele ${completedObjectives} erfüllt · ${failedObjectives} verfehlt. Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.`
+              ? `Vorstandsziele ${completedObjectives} erfüllt · ${failedObjectives} verfehlt. Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.`
               : "Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.",
         });
         await Promise.all([

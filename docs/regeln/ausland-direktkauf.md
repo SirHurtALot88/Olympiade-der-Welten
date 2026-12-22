@@ -22,8 +22,12 @@
 **Chris, 22.12.:** Direkter Kauf gilt für alle Wechsel, „sowohl unter den Clubs bei uns oder mit den Clubs im Ausland“; der Transfermarkt ist nie dazwischen.
 
 - Unsere KI-Klubs bieten bei Auslandsklubs über denselben Angebots-Vorgang wie der Mensch. Die Spieler der Auslandsklubs sind zusätzliche Ziele der Käufer-Rechnung (`lib/market/ki-direkt-ausland.ts`, `auslandsZiele`); wen, für wie viel und wie oft entscheidet die Rechnung (`kaeufer-gebot.ts`, mit `mehrWechsel`).
+- **Eigene Runde:** erst handeln die 40 Teams untereinander (die Käufer-Rechnung sieht das Ausland nicht), danach laufen die Gebote ins Ausland mit dem, was an Geld und Kaderplatz übrig ist (`lib/ai/ki-ausland-runde.ts`).
+- **Laufzeit:** je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (`lib/persistence/gesammelt-speichern.ts`, gilt für alle Spielstände, Ergebnis gleich).
 - Gekoppelter Abgang beim Kauf im Ausland: nie zurück an den Auslandsklub, sondern an einen dritten KI-Klub oder gegen Abfindung.
-- Auslandsklubs kaufen bei uns wie bisher mit Angeboten (`lib/schatten/auslands-angebote.ts`), untereinander im Auslandshandel (`mehr-wechsel.md`).
+- Auslandsklubs kaufen bei uns mit Angeboten (`lib/schatten/auslands-angebote.ts`), untereinander im Auslandshandel (`mehr-wechsel.md`).
+- **Mutige Auslandsklubs** (Chris, 22.12.: „gerade von auslands teams erwarte ich aggressiveres bieten“, „die Wirtschaft muss nur in sich geschlossen sein“): je Welle bis 24 Angebote, je Team bis 3 Verkäufe und 6 Angebote je Saison, Spieler der besten 70 %, erstes Gebot mindestens 1,1 × Marktwert, nach Absage zweimal +15 % (bei unseren Menschen als neues Angebot „legt nach“, für die Moral zählt nur die letzte Absage). Kein Deckel für Liga und Volumen; bezahlt wird nur aus der Kasse des Klubs. Zahlen: `AUSLAND_MUT` in `schatten-parameter.ts`.
+- **Gehalt bei Wechsel zur Saisonmitte** (Fehlerbehebung, gilt für Mensch und KI): unsere Teams zahlen je Spieltag, Auslandsklubs am Saisonende das volle Jahr. Beim Wechsel zahlt der abgebende Auslandsklub seinen gespielten Anteil noch selbst, der kaufende bekommt ihn zurück (`lib/schatten/gehalt-anteil.ts`).
 - **Mindestkader:** kein KI-Klub fällt beim Verkauf darunter. Verkauft der Mensch selbst, bleibt es erlaubt, das Postfach warnt („Danach hast du nur N Spieler …“).
 - Im Verhandlungsfenster steht „Der Vorstand gibt nicht genug frei, der Wechsel scheitert im Fenster“, auch im Verlauf.
 - Stempel nur für neue Spiele, Rückweg `OLY_KI_DIREKT_AUSLAND=alt`, Notbremse `alt-sofort`. Tests `tests/ki-direkt-ausland.test.ts`, `tests/ki-direkt-ausland-stempel.test.ts`.

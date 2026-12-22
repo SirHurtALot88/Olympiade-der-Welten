@@ -84,12 +84,12 @@ function buildSeasonActiveItems(gameState: GameState, teamId: string): SeasonRea
     },
     {
       id: "board",
-      label: "Board-Ziele gelesen",
+      label: "Vorstandsziele gelesen",
       detail:
         boardSignals.blockers.length > 0
-          ? "Mindestens ein Board-Ziel verfehlt."
+          ? "Mindestens ein Vorstandsziel verfehlt."
           : boardSignals.warnings.length > 0
-            ? "Board-Ziele unter Druck."
+            ? "Vorstandsziele unter Druck."
             : "Board-Signale stabil.",
       status: boardSignals.blockers.length > 0 ? "blocked" : boardSignals.warnings.length > 0 ? "open" : "ready",
       targetView: "teams",

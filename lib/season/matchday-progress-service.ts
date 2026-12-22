@@ -2,6 +2,8 @@ import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
@@ -638,16 +640,25 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // KI-ANGEBOTE (V3, 21.12., lib/market/ki-angebote.ts, Stempel `kiAngebote`): die KI-Teams legen aus ihren Geboten (`kiGebote`) echte Angebote an Teams an, damit Spieler direkt von Team zu Team
   // wechseln und nicht nur ueber den freien Markt. Sie stehen vor dem Antworten und Ausfuehren unten. Ohne Regel ein No-Op.
   try {
-    fuehreKiAngeboteAus({ saveId: save.saveId, persistence });
+    gesammeltSpeichern(save.saveId, () => fuehreKiAngeboteAus({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }
   try {
     // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
-    legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
-    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+    // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
+    gesammeltSpeichern(save.saveId, () => {
+      legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
+      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+    });
     // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
-    fuehreNachrueckRunden({ saveId: save.saveId, persistence });
+    gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
+  } catch {
+    // Wie oben.
+  }
+  // KI_DIREKT_AUSLAND: erst NACH dem Handel in der Liga schauen die KI-Klubs ins Ausland, mit dem, was an Geld und Kaderplatz uebrig ist.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }

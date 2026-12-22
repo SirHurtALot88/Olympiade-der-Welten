@@ -238,7 +238,8 @@ export function legeAngebotAn(
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
   const ausstieg = verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
-  const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).length + 1;
+  // Hoechste vergebene Nummer + 1: die Liste wird gekappt, ihre Laenge wiederholt sich also und gaebe zwei Angeboten dieselbe Kennung.
+  const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).reduce((max, eintrag) => Math.max(max, Number(eintrag.id.slice(eintrag.id.lastIndexOf("-") + 1)) || 0), 0) + 1;
   const angebot: AngebotVorgangRecord = {
     id: `angebot-${gameState.season.id}-${input.kaeuferTeamId}-${input.playerId}-${nummer}`,
     seasonId: gameState.season.id,
@@ -1063,7 +1064,7 @@ function fuehreEinsAus(
     });
     if (!kauf.activePlayerCreated) {
       // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
-      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
       return { angebotId: angebot.id, ergebnis: "gescheitert", grund: grundAusKauf(kauf.blockingReasons) };
     }
     if (mitRaten) {
@@ -1102,7 +1103,7 @@ function fuehreEinsAus(
     genommen.add(angebot.playerId);
     return { angebotId: angebot.id, ergebnis: "ausgefuehrt", preis };
   } catch (error) {
-    input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+    input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: error instanceof Error ? error.message : "kauf_nicht_moeglich" };
   }
 }
