@@ -61,7 +61,7 @@ try {
     await page.getByTestId("lineup-modern").waitFor({ state: "visible", timeout: 300000 });
     await page.waitForTimeout(3000);
     // Plaetze fuellen (Auffuellen), dann den ersten besetzten Platz anklicken
-    const fuell = page.getByRole("button", { name: /Auffüllen/ }).first();
+    const fuell = page.getByRole("button", { name: /Lücken füllen/ }).first();
     if (await fuell.isEnabled().catch(() => false)) {
       await fuell.click();
       await page.waitForTimeout(4000);
