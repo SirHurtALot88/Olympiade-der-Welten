@@ -14,6 +14,24 @@ Bestwerte, Durchschnittsplatz und bester Platz je Disziplin, die Verletzungs-His
 man die Geschichte des Spielers an den Zahlen ablesen kann. Beim Drüberfahren soll überall eine Auflistung erscheinen,
 was hinter einer Zahl steckt.
 
+## 1a. Rückmeldung von Chris (22.12., abends, wörtlich in Auszügen)
+
+- **Leistung:** „Das mit der Leistung sieht schon mal sehr gut aus als eigener Reiter, finde ich top.“ Freigegeben.
+- **Entwicklung:** „Entwicklungsreiter finde ich auch echt cool. Training, Leistung, Grundentwicklung finde ich cool.
+  Auch, dass man so einen kleinen Forecast hat, wie es sein könnte.“ Die Kürzel T, L, G in „Was wäre, wenn“ verstand
+  er nicht („Was ist denn TLG da unten?“): jetzt ausgeschrieben. **Für den Bau: keine Ein-Buchstaben-Spaltenköpfe.**
+  Seine Frage, ob die Alterskurve auf den Spieler zugeschnitten ist: im Spiel ja (je Spieler gespeichert, heute
+  verdeckt), im Entwurf ein Beispiel. Offen bei Chris: Zukunft der Kurve genau oder nur ungefähr zeigen (Abschnitt 5 D).
+- **Disziplinen:** „Das hat jetzt ein Netz, dann die Eignung. Oh, du siehst auch, wo der Spieler sich im Kader
+  befindet. Also man kann sich hier auf jeden Fall in den Stats verlieren. Das finde ich alles mega geil.“
+- **Awards:** „Und auch, dass man sieht, was noch fehlt, um Platz 3 zu erreichen für eine Medaille. Wie cool ist das
+  denn? Dann noch so eine Vitrine mit den verschiedenen Pokalen und Awards. Für die Vitrine können wir natürlich
+  nochmal eigene Logos modellieren mit dem Pixel-Ding.“ **Für den Bau:** eigene PixelLab-Zeichen je Award für die
+  Vitrine (Requisiten, nach den Bestellregeln in `docs/regeln/pixellab.md`: Kosten schätzen, eine Probe zuerst).
+- **Folgewunsch, eigener Thread:** Liga-Leaders auf dieser Datenbasis und ewige Bestenlisten für Spieler und Teams
+  (Top 25 je Disziplin über die Jahre, All-Time Player Points, All-Time Medaillen mit Punkten Gold 5, Silber 3,
+  Bronze 1, dazu Top 10, 25 und 50 mit Kommawerten).
+
 ## 2. Jede Seite hat eine eigene Aufgabe
 
 | Reiter | Frage, die die Seite beantwortet | Nicht hier |
