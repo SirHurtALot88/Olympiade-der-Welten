@@ -101,6 +101,7 @@
 .tmk .vorst.vk-weg small.minus{color:var(--warn)}
 .tmk .vorst.vk-weg small.plus{color:var(--gut)}
 .tmk .vorst.vk-weg .akt{margin-top:calc(.15 * var(--u))}
+.tmk [data-testid="tm-vermittler-beauftragt"] .akt{margin-top:calc(.35 * var(--u))}
 .tmk .vorst.ok{border-color:rgba(98,211,148,.4);border-left-color:var(--gut);background:rgba(98,211,148,.06)}
 .tmk .vorst.ok b{color:var(--gut)}
 .tmk .vorst.rot{border-color:rgba(255,96,88,.5);border-left-color:var(--warn);background:rgba(255,96,88,.08)}

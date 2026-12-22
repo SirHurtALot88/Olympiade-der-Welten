@@ -36,7 +36,8 @@ export type VormerkenAblehnung =
   | "unverkaeuflich";
 
 export function vormerkungenFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
-  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  // Wer das Team schon verlassen hat (z. B. ueber ein angenommenes Angebot), ist nicht mehr vorgemerkt.
+  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId && gameState.rosters.some((r) => r.id === eintrag.activePlayerId));
 }
 
 export function istVorgemerkt(gameState: GameState, teamId: string, activePlayerId: string): boolean {
