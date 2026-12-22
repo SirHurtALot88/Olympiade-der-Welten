@@ -5208,7 +5208,7 @@ export type FrozenValuationPlayerRow = {
   frozenOvr: number | null;
   frozenOvrRank: number | null;
   frozenMvs: number | null;
-  /** MVS nach der alten Tabelle zum Einfrier-Zeitpunkt (Regel `mvs-skala`); fehlt bei alten Schnappschüssen. */
+  /** MVS als Formel-Betrag (`mvsBetrag`) zum Einfrier-Zeitpunkt (Regel `mvs-skala`); fehlt bei alten Schnappschüssen. */
   frozenMvsBasis?: number | null;
   frozenMvsRank: number | null;
   frozenPps: number | null;

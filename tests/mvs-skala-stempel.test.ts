@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildPlayerRatingContractRows, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import {
   mvsKurvenPunkte,
   mvsRangGrenzeFuer,
@@ -91,5 +92,22 @@ describe("mvs-skala: Kurve, Stempel und Rueckweg", () => {
     expect(mvsRangGrenzeFuer(stempleMvsSkalaNeuesSpiel(spielstand()), 80)).toBe(100);
     expect(mvsRangGrenzeFuer(stempleMvsSkalaNeuesSpiel(spielstand([], 32)), 80)).toBe(80);
     expect(mvsRangGrenzeFuer(stempleMvsSkala(spielstand(["md-1"])), 80)).toBe(80);
+  });
+});
+
+describe("mvs-skala: ein MVS, Betrag in alter Höhe", () => {
+  const players = ["a", "b"].map((id) => ({ id, name: id, rating: 50, marketValue: 10 }) as never);
+  const performances = [
+    { playerId: "a", disciplineId: "schach", scoreContribution: 5 },
+    { playerId: "b", disciplineId: "schach", scoreContribution: 3 },
+  ] as never;
+
+  it("neu: Kurve, Betrag = MVS × Faktor; alt: Tabelle, Betrag = MVS", () => {
+    const neu = buildPlayerRatingContractRows({ players, mvsPerformances: performances, mvsSkala: "neu" });
+    expect(neu.map((r) => r.mvs)).toEqual([20.5, 19.05]);
+    expect(neu.map((r) => mvsBetrag(r))).toEqual([10.04, 9.33]);
+    const alt = buildPlayerRatingContractRows({ players, mvsPerformances: performances });
+    expect(alt.map((r) => r.mvs)).toEqual([10.5, 8.5]);
+    expect(alt.map((r) => mvsBetrag(r))).toEqual([10.5, 8.5]);
   });
 });
