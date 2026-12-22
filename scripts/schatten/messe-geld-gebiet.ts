@@ -77,7 +77,19 @@ async function main() {
     const kader = opt("kader");
     const voll = opt("voll");
     gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}), ...(voll ? { auslandVolleKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: voll }], ursprung: "neu" } } : {}) } as never };
-    gs = legeSchattenWeltBeiStart(gs);
+    // `--unsere=16`: unsere Kader fuer die Messung mit Bankspielern auffuellen (nimmt dem freien Markt so viele weg wie ein voller Draft bei uns).
+    const unsereZiel = Number(opt("unsere") ?? 0);
+    let welten = gs;
+    if (unsereZiel) {
+      const zahl = new Map<string, number>();
+      for (const r of gs.rosters) zahl.set(r.teamId, (zahl.get(r.teamId) ?? 0) + 1);
+      const drin = new Set(gs.rosters.map((r) => r.playerId));
+      const bank = gs.players.filter((p) => !drin.has(p.id) && (p.marketValue ?? 0) < 30).sort((a, b) => (a.id < b.id ? -1 : 1));
+      const plus = [...zahl].flatMap(([teamId, n]) => Array.from({ length: Math.max(0, unsereZiel - n) }, () => bank.pop()!).map((p) => ({ ...gs.rosters[0]!, id: `messung-${p.id}`, teamId, playerId: p.id })));
+      welten = { ...gs, rosters: [...gs.rosters, ...plus] };
+      console.log(`Unsere Kader fuer die Messung auf ${unsereZiel} gefuellt: +${plus.length}`);
+    }
+    gs = legeSchattenWeltBeiStart(welten);
     if (!gs.schattenWelt) throw new Error("keine Welt angelegt");
   }
   const ss = gs.seasonState as unknown as Record<string, unknown>;
@@ -146,10 +158,15 @@ async function main() {
       const summe = t.map((x) => x.spieler.reduce((a, v) => a + (mw.get(v.p) ?? 0), 0));
       console.log(`| ${k}${l} | ${f(mittel(n))} | ${Math.min(...n)} | ${Math.max(...n)} | ${f(mittel(t.map((x) => top6(x.spieler.map((v) => v.p)))) / obereHaelfte, 2)} | ${f(mittel(summe))} | ${f(mittel(summe) / mittel(n))} | ${f(mittel(t.map((x) => x.kasse)))} |`);
     }
+  for (const [name, liste] of [["Unsere L1", unsereL1], ["Unsere L2", unsereL2]] as const) {
+    const summe = liste.map((u) => (jeTeam.get(u.teamId) ?? []).reduce((a, id) => a + (mw.get(id) ?? 0), 0));
+    const n = liste.map((u) => u.n);
+    console.log(`| ${name} | ${f(mittel(n))} | ${Math.min(...n)} | ${Math.max(...n)} | ${f(mittel(liste.map((u) => u.t)) / obereHaelfte, 2)} | ${f(mittel(summe))} | ${f(mittel(summe) / mittel(n))} | - |`);
+  }
   const freiMw = gs.players.filter((p) => !ros.has(p.id) && !belegt.has(p.id)).map((p) => mw.get(p.id) ?? 0).sort((a, b) => a - b);
   const q = (x: number) => f(freiMw[Math.min(freiMw.length - 1, Math.floor(x * freiMw.length))] ?? 0);
   const rostered = [...mw.entries()].filter(([id]) => ros.has(id) || belegt.has(id)).map(([, v]) => v);
-  console.log(`Freier Markt: ${freiMw.length} Spieler, MW 10%/50%/90%: ${q(0.1)} / ${q(0.5)} / ${q(0.9)}; unsere Kader zusammen ${ros.size}, Ausland ${belegt.size}, alle Spieler ${gs.players.length}; MW-Median aller Kaderspieler ${f(rostered.sort((a, b) => a - b)[Math.floor(rostered.length / 2)] ?? 0)}`);
+  console.log(`Freier Markt: ${freiMw.length} Spieler, MW 10%/50%/90%: ${q(0.1)} / ${q(0.5)} / ${q(0.9)}; unsere Kader zusammen ${ros.size}, Ausland ${belegt.size}, alle Spieler ${gs.players.length}; beste 20 Freie im Schnitt ${f(mittel(freiMw.slice(-20)))} (Spitze ${f(freiMw[freiMw.length - 1] ?? 0)}); MW-Median aller Kaderspieler ${f(rostered.sort((a, b) => a - b)[Math.floor(rostered.length / 2)] ?? 0)}`);
   console.log("Buch lohnNiveau:", JSON.stringify(gs.seasonState.lohnNiveau ?? null));
   process.exit(0);
 }

@@ -41,7 +41,7 @@ import {
   VOLLE_KADER_BREITE,
   VOLLE_KADER_FREI_REST,
   VOLLE_KADER_RANG,
-  VOLLE_KADER_VORAB_ABZUG,
+  VOLLE_KADER_TV_VERSCHIEBUNG,
   VOLLE_KADER_VORAB_ANTEIL,
   VOLLE_KADER_ZIEL,
   TOP6_GEHALT_ANTEIL,
@@ -360,7 +360,7 @@ export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: n
 
 /** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
 export function tvVielfachesVon(kontinent: KontinentId): number {
-  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent];
+  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent] + (aktiveVolleKader ? VOLLE_KADER_TV_VERSCHIEBUNG[kontinent] : 0);
   if (!aktiveGeldGebiet) return AUSLAND_TV_VIELFACHES[kontinent];
   return aktiveGeldVerteilung && kontinent === "AUR" ? GELD_VERTEILUNG.tvAurelien : AUSLAND_TV_GEBIET[kontinent];
 }
@@ -535,7 +535,10 @@ export function kaderZielKlub(basis: number, klubId: string): number {
  */
 export function kaderZielVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
   if (bremse === "neu" && aktiveKaderGebiet) {
-    const basis = (aktiverNachBedarf ? KADER_ZIEL_NACH_BEDARF : KADER_ZIEL_GEBIET)[k][(klub?.ligaStufe ?? klub?.liga ?? 1) === 2 ? 1 : 0];
+    const zweite = (klub?.ligaStufe ?? klub?.liga ?? 1) === 2;
+    const gebiet = (aktiverNachBedarf ? KADER_ZIEL_NACH_BEDARF : KADER_ZIEL_GEBIET)[k][zweite ? 1 : 0];
+    // Stempel `auslandVolleKader`: liegt das Ziel der Liga 1 unter dem Gebietswert (Aurelien, Solmara), gilt das Ziel.
+    const basis = aktiveVolleKader && !zweite ? Math.min(gebiet, VOLLE_KADER_ZIEL[k]) : gebiet;
     return klub ? kaderZielKlub(basis, klub.id) : Math.round(basis);
   }
   return bremse === "neu" ? KADER_ZIEL_NEU[k] : KADER_ZIEL[k];
@@ -878,7 +881,7 @@ export function erzeugeSchattenWelt(input: {
       },
       kontinent: (t) => t.stamm.kontinent,
     });
-    for (const [team, spieler] of vorab) team.gehaltMax -= VOLLE_KADER_VORAB_ABZUG[team.stamm.kontinent] * spieler.reduce((a, x) => a + gehaltZiel(x.mw, team.stamm.kontinent, x.id), 0);
+    for (const [team, spieler] of vorab) team.gehaltMax -= spieler.reduce((a, x) => a + gehaltZiel(x.mw, team.stamm.kontinent, x.id), 0);
     const genommen = new Set([...vorab.values()].flat().map((x) => x.id));
     uebrig = uebrig.filter((s) => !genommen.has(s.id));
   }
