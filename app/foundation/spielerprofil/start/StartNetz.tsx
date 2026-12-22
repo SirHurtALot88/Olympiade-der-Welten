@@ -284,7 +284,7 @@ function NetzBild({
           <button
             key={e.gruppe.id}
             type="button"
-            className={`sps-nz__ecke is-${seite}${aktivId === e.gruppe.id ? " is-aktiv" : ""}`}
+            className={`sps-nz__ecke is-${seite}${e.index % 2 === 1 ? ` is-schraeg-${e.index === 1 || e.index === 7 ? "o" : "u"}` : ""}${aktivId === e.gruppe.id ? " is-aktiv" : ""}`}
             style={{ left: `${(L[0] / BREITE) * 100}%`, top: `${(L[1] / HOEHE) * 100}%` }}
             data-testid={`netz-ecke-${e.gruppe.id}`}
             aria-label={`${e.gruppe.name}: ${e.wert == null ? "kein Wert" : e.breite > 0 ? nebelBereichText(e.wert, e.breite) : zahl(e.wert, 0)}`}

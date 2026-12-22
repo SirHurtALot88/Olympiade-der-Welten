@@ -243,6 +243,11 @@
 .sps-nz__ecke.is-u { flex-direction: row; gap: 0.5em; transform: translate(-50%, 0); }
 .sps-nz__ecke.is-r { flex-direction: column; align-items: flex-start; transform: translate(0, -50%); }
 .sps-nz__ecke.is-l { flex-direction: column; align-items: flex-end; transform: translate(-100%, -50%); }
+/* Die schrägen Ecken (oben bzw. unten seitlich) rücken von den Netzlinien weg nach außen. */
+.sps-nz__ecke.is-r.is-schraeg-o, .sps-nz__ecke.is-l.is-schraeg-o { margin-top: -0.7em; }
+.sps-nz__ecke.is-r.is-schraeg-u, .sps-nz__ecke.is-l.is-schraeg-u { margin-top: 0.7em; }
+.sps-nz__ecke.is-r.is-schraeg-o, .sps-nz__ecke.is-r.is-schraeg-u { margin-left: 0.45em; }
+.sps-nz__ecke.is-l.is-schraeg-o, .sps-nz__ecke.is-l.is-schraeg-u { margin-left: -0.45em; }
 .sps-nz__eckname { display: flex; flex-direction: column; gap: 0.25em; align-items: inherit; }
 .sps-nz__ecke.is-o .sps-nz__eckname, .sps-nz__ecke.is-u .sps-nz__eckname { align-items: center; }
 .spr .sps-nz__eckname b, .spr .sps-nz__fkopf b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.06em; line-height: 1; color: var(--bc-creme); white-space: nowrap; }

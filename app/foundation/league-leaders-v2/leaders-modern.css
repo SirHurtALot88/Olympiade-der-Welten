@@ -282,3 +282,15 @@
   .ld-karte .kk b { font-size: 0.94em; }
   .ld-kz3 .nm b { font-size: 0.84em; }
 }
+
+/* 22.12. (Rundgang 3, K13): Namen stehen ganz da. Reicht die Breite nicht (späte Saison, viele Disziplin-Karten), brechen sie um. */
+.ld-kz3 .nm b, .ld-team b, .ld-dli .dz b, .ld-pd1 h3, .ld-karte .kk b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ld-offen span { white-space: normal; line-height: 1.2; }

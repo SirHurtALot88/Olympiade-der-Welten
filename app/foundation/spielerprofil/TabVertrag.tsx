@@ -226,6 +226,8 @@ export function TabVertrag({
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
             <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}
+          {/* Bei Spielern anderer Teams gibt es nichts zu verlängern oder zu verkaufen: keine ausgegrauten Knöpfe. */}
+          {modell.fremdesTeam ? null : (
           <div className="spr-knreihe">
             <button
               type="button"
@@ -248,6 +250,7 @@ export function TabVertrag({
               Verkaufen
             </button>
           </div>
+          )}
           <span className="spr-gk">Forderungen</span>
           <div className="spr-th" data-testid="spielerprofil-forderungen">
             {offeneForderungenVon(data.demands).length > 0 ? (

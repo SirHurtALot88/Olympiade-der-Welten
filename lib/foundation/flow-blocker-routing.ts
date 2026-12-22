@@ -10,15 +10,15 @@ export type FlowBlockerRoute = {
 export const PLAYTEST_BLOCKER_ROUTES: Record<string, FlowBlockerRoute> = {
   lineup_not_submitted: {
     targetView: "lineup",
-    ctaLabel: "Lineup bestätigen",
+    ctaLabel: "Aufstellung bestätigen",
   },
   missing_lineup: {
     targetView: "lineup",
-    ctaLabel: "Lineup öffnen",
+    ctaLabel: "Taktik öffnen",
   },
   incomplete_lineup: {
     targetView: "lineup",
-    ctaLabel: "Lineup vervollständigen",
+    ctaLabel: "Aufstellung vervollständigen",
   },
   missing_formcard_pool: {
     targetView: "lineup",
@@ -42,17 +42,17 @@ export const PLAYTEST_BLOCKER_ROUTES: Record<string, FlowBlockerRoute> = {
   board_objectives_failed: {
     targetView: "teams",
     targetPanel: "board-objectives",
-    ctaLabel: "Board-Ziele prüfen",
+    ctaLabel: "Vorstandsziele prüfen",
   },
   board_objectives_at_risk: {
     targetView: "teams",
     targetPanel: "board-objectives",
-    ctaLabel: "Board-Ziele prüfen",
+    ctaLabel: "Vorstandsziele prüfen",
   },
   high_board_pressure: {
     targetView: "teams",
     targetPanel: "board-objectives",
-    ctaLabel: "Board-Druck prüfen",
+    ctaLabel: "Vorstandsdruck prüfen",
   },
   "phase_blocked:buy_players:transfer_window_closed": {
     targetView: "marketV2",
@@ -65,12 +65,12 @@ export const PLAYTEST_BLOCKER_ROUTES: Record<string, FlowBlockerRoute> = {
   "resolve_status:missing_lineups": {
     targetView: "cockpit",
     targetPanel: "resolve-lab",
-    ctaLabel: "Resolve-Lab öffnen",
+    ctaLabel: "Auswertung öffnen",
   },
   "resolve_status:incomplete_lineups": {
     targetView: "cockpit",
     targetPanel: "resolve-lab",
-    ctaLabel: "Resolve-Lab öffnen",
+    ctaLabel: "Auswertung öffnen",
   },
   // Gebucht wird im Saisonabschluss des Saisonstands, nicht auf der Sponsoren-Seite (Stabilitaet 07.12., Befund A1).
   prize_money_not_applied: {

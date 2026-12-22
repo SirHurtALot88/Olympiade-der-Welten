@@ -9,7 +9,7 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
   const raenge = modell.raenge;
   const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
   const achseVon = (id: string): AchseId => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
+  const aktuell = modell.gameState?.season.currentMatchday ?? null;
   const einsaetze = modell.ppReihe.length;
   const proEinsatz = gesamt != null && einsaetze > 0 ? gesamt / einsaetze : null;
   const maxAchse = Math.max(1, ...ACHSEN.map((achse) => data.seasonPerformance?.pointsByArea[achse.id] ?? 0));

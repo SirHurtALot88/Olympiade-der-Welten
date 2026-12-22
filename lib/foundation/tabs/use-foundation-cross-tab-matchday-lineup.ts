@@ -277,7 +277,7 @@ export function useFoundationCrossTabMatchdayLineup(input: {
       statusLabel: resultAvailable
         ? "Result verfügbar"
         : requiredSlots > 0 && filledSlots >= requiredSlots && !activeManagerLineupSubmitted
-          ? "Lineup bestätigen"
+          ? "Aufstellung bestätigen"
           : requiredSlots > 0 && filledSlots >= requiredSlots
             ? "Arena bereit"
             : filledSlots > 0

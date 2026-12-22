@@ -146,11 +146,11 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
             <span className="bc-t fb-kz-toepfe">
               {k.transferFrei != null ? <em title="Im Transfertopf (Ablöse) noch offen">Transfer {de(Math.max(0, k.transferFrei))}</em> : null}
               {k.gehaltUeber != null ? (
-                <em className="is-ueber" title="Die Jahresgehälter liegen um so viel über dem Gehaltsbudget (Finanzen)">
+                <em className="is-ueber" title={k.gehaltHinweis ?? "Die Jahresgehälter liegen um so viel über dem Gehaltsbudget (Finanzen)"}>
                   Gehalt {de(k.gehaltUeber)} darüber
                 </em>
               ) : k.gehaltFrei != null ? (
-                <em title="Im Gehaltstopf (Jahresgehälter) noch offen">Gehalt {de(Math.max(0, k.gehaltFrei))}</em>
+                <em title={k.gehaltHinweis ?? "Im Gehaltstopf (Jahresgehälter) noch offen"}>Gehalt {de(Math.max(0, k.gehaltFrei))}</em>
               ) : null}
             </span>
           ) : (

@@ -241,13 +241,15 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-fort .r0 { transform: translateX(-100%); }
 .st-zielunten { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9em; align-items: end; }
 .st-verlaufbox { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 0.3em; }
-.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; border-bottom: 1px solid var(--linie-2); }
-.st-verlauf u.achse { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
-.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: 0; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
+.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; background: linear-gradient(var(--linie-2), var(--linie-2)) bottom right / calc(100% - 2.3em) 1px no-repeat; }
+.st-verlauf u.achse { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
+.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: -2.9em; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
 .st-verlauf i { position: relative; display: block; background: var(--gut); border-radius: 2px 2px 0 0; opacity: 0.85; }
+.st-verlauf i.teil { background: var(--gold); }
+.st-verlauf i.leer { background: var(--warn); }
 .st-verlauf i.offen { background: rgba(244, 230, 196, 0.1); height: 8%; }
 .st-verlauf i b { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-size: 0.78em; font-weight: 700; color: var(--tinte); font-style: normal; white-space: nowrap; }
-.st-verlauf i.zielh { position: absolute; left: 0; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
+.st-verlauf i.zielh { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
 .st-vtage { display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; padding-left: 2.4em; }
 .st-vtage span { text-align: center; font-size: 0.74em; color: var(--stumm); font-weight: 600; }
 .st-abrechnung { padding: 0.6em 0.9em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.08); text-align: right; display: flex; flex-direction: column; gap: 0.15em; }

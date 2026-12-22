@@ -96,7 +96,7 @@ export default function SpielplanLage({
           {stake.map((z) => (
             <div key={z.punkte} className={`lz${z.punkte === erwPunkte ? " erwz" : ""}`} data-bc-tip={z.punkte === erwPunkte ? `Gestrichelt = Prognose\n${formatPunkte(z.punkte)} Punkte` : undefined}>
               <span className={`pp f${Math.min(Math.floor(z.punkte), 4)}`}>{deZahl(z.punkte, Number.isInteger(z.punkte) ? 0 : 1)} P</span>
-              <span className="ges bc-t">{z.gesamt}</span>
+              <span className="ges bc-t">{formatPunkte(z.gesamt)}</span>
               <span className="sk" style={{ gridTemplateColumns: `repeat(${FENSTER}, 1fr)` }}>
                 {Array.from({ length: FENSTER }).map((_, i) => {
                   const r = start + i;

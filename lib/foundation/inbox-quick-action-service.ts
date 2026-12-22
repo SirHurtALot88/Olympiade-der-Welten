@@ -46,7 +46,7 @@ export function getInboxQuickActions(item: GameInboxItem): InboxQuickAction[] {
     if (item.source === "player_health_injury") {
       actions.push({
         id: "open-lineup",
-        label: "Lineup prüfen",
+        label: "Aufstellung prüfen",
         detail: "Verletzten Spieler aus der Taktik nehmen.",
         kind: "navigate",
       });
@@ -61,7 +61,7 @@ export function getInboxQuickActions(item: GameInboxItem): InboxQuickAction[] {
         actions.push({
           id: "open-lineup",
           label: "Spieler pausieren",
-          detail: "Spieler aus dem Lineup nehmen.",
+          detail: "Spieler aus der Aufstellung nehmen.",
           kind: "navigate",
         });
       }
@@ -78,7 +78,7 @@ export function getInboxQuickActions(item: GameInboxItem): InboxQuickAction[] {
   if (item.source === "lineup_drafts" && item.itemId.includes("lineup_not_submitted")) {
     actions.push({
       id: "open-lineup",
-      label: "Lineup bestätigen",
+      label: "Aufstellung bestätigen",
       detail: "Zur Taktik springen und bestätigen.",
       kind: "navigate",
     });

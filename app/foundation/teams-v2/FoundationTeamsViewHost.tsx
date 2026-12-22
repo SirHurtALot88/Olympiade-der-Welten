@@ -336,6 +336,9 @@ export default function FoundationTeamsViewHost({
       onOpenMarkt={onOpenMarkt}
       onTrainingModus={onTrainingModus}
       onForderungAblehnen={onForderungAblehnen}
+      aufloesungen={panelProps.contractDissolutionOffers as TeamModernProps["aufloesungen"]}
+      aufloesungBeschaeftigt={(panelProps.contractDissolutionBusyPlayerId as string | null | undefined) ?? null}
+      onAufloesungEntscheiden={panelProps.onDecideContractDissolution as TeamModernProps["onAufloesungEntscheiden"]}
       meinTeamId={meinTeamId}
       viewerOwnerId={activeOwnerId ?? null}
     />

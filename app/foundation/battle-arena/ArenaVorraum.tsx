@@ -164,7 +164,7 @@ function Teamkarte({ team, disziplinName }: { team: VorraumTeam; disziplinName: 
       ) : null}
       <div className="karte">
         {team.eigen
-          ? "Deine Aufstellung steht in der Arena links; Formkarte und Captain wie gesetzt."
+          ? "Deine Aufstellung steht in der Arena links; Formkarte und Kapitän wie gesetzt."
           : "Kader (beste 6) – Aufstellung und Formkarte bleiben bis zum Anpfiff verdeckt."}
       </div>
     </article>
@@ -840,8 +840,8 @@ function SpielerZelle({
           <div className="chips">
             {zelle.verletzt ? <VerletztChip /> : null}
             {zelle.captain ? (
-              <span className="cap" title={zelle.captainZuschlag != null ? `Captain: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin` : "Captain"}>
-                C{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
+              <span className="cap" title={zelle.captainZuschlag != null ? `Kapitän: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin` : "Kapitän"}>
+                K{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
               </span>
             ) : null}
             {zelle.form ? (
@@ -882,7 +882,7 @@ function SpielerZelle({
             className={`aw${offen ? " an" : ""}${zelle.aufschluesselung.verletzt ? " verl" : ""}`}
             data-testid="arena-wert-knopf"
             aria-expanded={offen}
-            title="Was wirkt in dieser Disziplin? Basis, Form, Moral, Formkarte, Captain, Verletzung, Mutator"
+            title="Was wirkt in dieser Disziplin? Basis, Form, Moral, Formkarte, Kapitän, Verletzung, Mutator"
             onClick={() => setOffen((o) => !o)}
           >
             Arena {zahl1(zelle.aufschluesselung.arenaWert)}

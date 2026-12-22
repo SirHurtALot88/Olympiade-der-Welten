@@ -1123,7 +1123,7 @@ function computePlayerMorale(input: {
   if (negativeTraitHits > 0) {
     const delta = -Math.min(8, negativeTraitHits * 2);
     morale += delta;
-    addReason(reasons, "volatile_negative_traits", "Volatile negative Wesenszüge", delta, "traits");
+    addReason(reasons, "volatile_negative_traits", "Schwierige Wesenszüge", delta, "traits");
   }
 
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });

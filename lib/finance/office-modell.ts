@@ -191,7 +191,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       anzeigeStatus: kursZuStatus(kurs.kurs),
       kursGrund: kurs.begruendung,
       ist: wert(o.currentValue),
-      soll: wert(o.targetValue),
+      // Ohne Liga-Werte (vor dem Draft hat niemand Gehalt) ist der Zielrang der Gehaltsquote nur ein Platzhalter "1".
+      soll: wert(o.objectiveId === "finance-salary-ratio" && o.currentValue == null ? null : o.targetValue),
       plus: r2(o.status === "failed" || o.objectiveId === "vorstand-gespraech-vertrauen" ? 0 : plusRoh > 0 ? plusRoh : 0.3),
       minus: r2(o.status === "failed" ? Math.abs(Math.min(0, delta)) : o.optional ? 0 : Math.abs(Math.min(0, delta)) || 0.3),
       rewardCash: o.rewardCash ?? 0,

@@ -87,7 +87,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   }
 
   const tGes = Math.max(d.transfer.gesamt, d.transfer.ausgegeben, 0.01);
-  const gGes = Math.max(d.gehalt.gesamt, d.gehalt.ausgegeben, 0.01);
+  const gg = d.gehaltsgeld;
+  const gGes = Math.max(gg.budget, d.gehalt.ausgegeben + d.gehalt.frei, 0.01);
   const um = d.umschichtung;
   const rmax = Math.max(0.5, Math.floor(um.bis * 2) / 2);
   const rmin = Math.min(-0.5, Math.ceil(um.von * 2) / 2);
@@ -123,7 +124,11 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
       </div>
 
       <div className="topf" data-testid="tm-topf-gehalt">
-        <div className="gz"><span>Gehaltstopf (je Saison)</span><b className="t">{de(d.gehalt.frei, 1)}<small>von {de(d.gehalt.gesamt, 1)} C · {de(jeSpieltag(d.gehalt.frei) ?? 0, 2)} je Spieltag</small></b></div>
+        {gg.gedeckelt && gg.frei <= 0.004 && gg.ueber > 0 ? (
+          <div className="gz"><span>Gehalt (je Saison)</span><b className="t minus" data-testid="tm-gehalt-ueber">{de(gg.ueber, 1)} darüber<small>Budget {de(gg.budget, 1)} C · {de(jeSpieltag(gg.ueber) ?? 0, 2)} je Spieltag</small></b></div>
+        ) : (
+          <div className="gz"><span>Gehalt frei (je Saison)</span><b className="t">{de(d.gehalt.frei, 1)}<small>Budget {de(gg.budget, 1)} C · {de(jeSpieltag(d.gehalt.frei) ?? 0, 2)} je Spieltag</small></b></div>
+        )}
         <div className="stapel" aria-hidden="true">
           <i className="aus" style={{ width: `${begrenze((d.gehalt.ausgegeben / gGes) * 100, 0, 100)}%` }} />
           <i className="frei" style={{ width: `${begrenze((d.gehalt.frei / gGes) * 100, 0, 100)}%` }} />
@@ -139,7 +144,11 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
             : "Saison 1: der Vorstand sperrt nichts, Ablöse und Gehalt zahlt die Kasse."}
         </small>
       </div>
-      {d.kaderpflicht ? <div className="vorst ok" data-testid="tm-kaderpflicht"><b>{d.kaderpflicht}</b></div> : null}
+      {gg.kurz || d.kaderpflicht ? (
+        <div className={`vorst${gg.frei > 0.004 || !gg.kurz ? " ok" : " rot"}`} data-testid="tm-kaderpflicht" title={gg.erklaerung ?? undefined}>
+          <small>{[gg.kurz, d.kaderpflicht].filter(Boolean).join(" ")}</small>
+        </div>
+      ) : null}
 
       {d.gedeckelt && (
         <div className="regl" data-testid="tm-umschichten">

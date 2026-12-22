@@ -154,7 +154,7 @@ const ppText = (x: number) => de(Math.round(x * 10) / 10, 1).replace(/,0$/, "");
 
 /**
  * PP des Teams je Saison, aufgeteilt nach den vier Bereichen; hinter jedem Wert steht klein der Ligaplatz in diesem Bereich („#3“, Chris 20.12.): gestapelte Säulen (oben der Bereich ganz oben in der Reihenfolge POW, SPE, MEN, SOC)
- * und darunter eine kleine Tabelle mit denselben Zahlen. Abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Saisonstand.
+ * und darunter eine kleine Tabelle mit denselben Zahlen. Es sind die echten Spieler-PP (nie Tabellenpunkte): abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Punkte-Ledger.
  * Saisons ohne Aufteilung (altes Archiv) bleiben leer.
  */
 export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {

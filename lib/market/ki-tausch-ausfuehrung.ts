@@ -55,6 +55,7 @@ export function fuehreTauschAbgangAus(
           transferSource: TAUSCH_QUELLE,
           purchasePriceOverride: preis,
           purchasePriceOverrideReason: TAUSCH_QUELLE,
+          klubAbloese: true,
           bypassSoldThisSeasonCooldown: true,
           // Der Verkaeufer hat das Ziel schon abgegeben: sein Gehalt zaehlt netto gegen das, was er zuruecknimmt.
           ...(gehaltZiel > 0 ? { tauschGehalt: gehaltZiel } : {}),
