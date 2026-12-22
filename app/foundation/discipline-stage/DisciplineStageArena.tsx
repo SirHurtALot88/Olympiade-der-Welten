@@ -2741,6 +2741,19 @@ export default function DisciplineStageArena({
   /** Warum die Buchung abgelehnt wurde — je Disziplin. `null`, solange es keinen Grund gibt. */
   const [commitFailureReason, setCommitFailureReason] = useState<Record<string, string | null>>({});
   const commitInFlightRef = useRef<Set<string>>(new Set());
+  // Solange eine Buchung laeuft, fragt der Browser vor Neuladen/Schliessen nach: der Client wartet
+  // auf den Arena-Vorlauf und schickt die Buchung erneut, ein Neuladen dazwischen verwirft sie
+  // (Spieltest 22.12.: Disziplin 2 stand danach wieder als nicht gespielt da).
+  const buchungLaeuft = Object.values(commitStateByDiscipline).includes("pending");
+  useEffect(() => {
+    if (!buchungLaeuft) return;
+    const nachfragen = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", nachfragen);
+    return () => window.removeEventListener("beforeunload", nachfragen);
+  }, [buchungLaeuft]);
   /**
    * QUICK-SIM (27.10., Chris: "wir wollen ja nicht nach dem man auf Quick Sim drueckt 2 Minuten auf
    * ein Ergebnis warten!"): Disziplinen, die per "⏩ Quick-Sim" endeten. Ihre Buchung geht mit

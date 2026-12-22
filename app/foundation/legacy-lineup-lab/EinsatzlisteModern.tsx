@@ -267,8 +267,8 @@ export default function EinsatzlisteModern(props: Props) {
     undoInfo,
     isReadOnly,
     isBusy,
+    abgabeFest = false,
     isSavingLineup = false,
-    festgelegt = false,
     lineupFlowSummary,
     lineupSaveCta,
     lineupReadyToSave,
@@ -340,9 +340,10 @@ export default function EinsatzlisteModern(props: Props) {
   const [ruettel, setRuettel] = useState(false);
   const [flaechenFehler, setFlaechenFehler] = useState<string[]>([]);
   const toastTimer = useRef<number | null>(null);
-  const kannBedienen = !isReadOnly && !isBusy;
+  const kannBedienen = !isReadOnly && !isBusy && !abgabeFest;
+  const kannVerteilen = kannBedienen;
   // Nach der Abgabe ist die Einsatzliste festgelegt; Verteilen und Leeren wuerde der Server nur noch ablehnen.
-  const kannVerteilen = kannBedienen && !festgelegt;
+  const festgelegt = abgabeFest;
   const festHinweis = "Schon abgegeben: die Aufstellung ist für diesen Spieltag festgelegt.";
 
   const meldung = useCallback((text: string) => {
@@ -2742,7 +2743,9 @@ export default function EinsatzlisteModern(props: Props) {
           <span className={`bc-lampe ${fehlerAnzahl > 0 ? "is-fe" : warnAnzahl > 0 ? "is-wa" : ""}`} />
           <b>{abgegeben ? "ABGEGEBEN" : gesperrt ? "NICHT ABGABEBEREIT" : "ABGABEBEREIT"}</b>
           <span>
-            {abgegeben
+            {abgabeFest
+              ? "Für diesen Spieltag festgelegt. Aufstellung, Kapitän und Formkarten lassen sich nicht mehr ändern."
+              : abgegeben
               ? lineupSaveCta.detail
               : gesperrt
                 ? (pruefsaetze.find((s) => s.ton === "fehler")?.satz ?? lineupSaveCta.detail)
