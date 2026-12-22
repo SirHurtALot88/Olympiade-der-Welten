@@ -51,9 +51,9 @@ export const MARKT_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "auftraege.kopf", art: "I", ziel: t("sau-kopf"), ansichten: ANSICHT,
     titel: "Aufträge und Kosten",
-    was: "Ein Auftrag sucht für dich nach Spielern, zum Beispiel ab einem Wert in einer Achse. Oben stehen deine Aufträge, die neuen Funde und was sie heute kosten.",
-    tust: "Nur lesen. Unten links steht, was Aufträge in deinem Spiel kosten.",
-    wirkt: "Eine höhere Büro-Stufe bringt mehr Spielraum beim Scouten.",
+    was: "Ein Auftrag sucht für dich nach Spielern, zum Beispiel ab einem Wert in einer Achse. Oben stehen deine Aufträge, die neuen Funde und die Gebühr von heute.",
+    tust: "Nur lesen. Der erste Auftrag ist gratis, jeder weitere kostet je Spieltag etwas.",
+    wirkt: "Eine höhere Büro-Stufe bringt mehr Spielraum und macht weitere Aufträge günstiger.",
   },
   {
     id: "auftraege.karten", art: "K", ziel: t("sau-links"), ansichten: ANSICHT,

@@ -167,8 +167,6 @@ export type ScoutTruppAnsicht = {
 export type ScoutAuftraegeAnsicht = {
   /** Scout-Trupp (Scheibe 1 von „Scouts verteilen“). */
   trupp: ScoutTruppAnsicht;
-  /** Scout-Punkte (Stempel `scoutKraft`): keine Gebühr, kein festes Tempo je Auftrag. */
-  punkte: boolean;
   /** Die Regel gilt für diesen Spielstand (sonst zeigt die Seite einen Hinweis). */
   aktiv: boolean;
   teamId: string;
@@ -533,7 +531,6 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     aktiv,
     teamId,
     buero,
-    punkte: kraft,
     trupp: {
       aktiv: truppAktiv,
       groesse: truppGroesse,

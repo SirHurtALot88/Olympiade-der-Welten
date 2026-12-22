@@ -250,8 +250,8 @@ function bereiteTeamVor(
     // KI_KLUB_WISSEN: Marktwert und Wunschpreis, wie der Klub sie einschaetzt (genau erst voll gescoutet oder mit der Gegenforderung).
     const gewusst = klubWissen?.spieler(zeile.spieler) ?? null;
     const marktwert = gewusst ? gewusst.marktwert : richtpreisErgebnis.ergebnis.marktwert;
-    const eingeschaetzt = (preis: number) => (gewusst ? Math.round(preis * gewusst.wunschFaktor * 100) / 100 : preis);
-    const richtpreisNormal = eingeschaetzt(richtpreisErgebnis.ergebnis.richtpreis);
+    const wunsch = (preis: number) => (gewusst ? Math.round(preis * gewusst.wunschFaktor * 100) / 100 : preis);
+    const richtpreisNormal = wunsch(richtpreisErgebnis.ergebnis.richtpreis);
     let richtpreis = richtpreisNormal;
     let sicht: KvSicht | null = null;
     let nurUeberWert = false;
@@ -265,7 +265,7 @@ function bereiteTeamVor(
       if (nurUeberWert && !(mehr && ueber > 0 && budget.frei >= MW_PARAMETER.reichAbVielfachem * ueber && istKiTeam(verkaeuferStand, zeile.eintrag.teamId))) continue;
       // Nicht gelistet: Richtpreis ohne den Abgabedruck der Ablöse (der gilt nur für gelistete), dazu der Aufpreis.
       const ohneDruck = !sicht.zuHaben && sicht.abgabedruck > 0
-        ? eingeschaetzt(abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
+        ? wunsch(abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
         : richtpreisNormal;
       richtpreis = nurUeberWert
         ? Math.round(MW_PARAMETER.ueberWert * marktwert * 100) / 100

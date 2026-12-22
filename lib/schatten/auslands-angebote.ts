@@ -459,6 +459,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
         if (gebot == null) continue;
         if (gebot !== betrag) [betrag, luecke] = [gebot, 0];
       }
+      }
       const wert = betrag * (0.9 + 0.2 * rng()) * (breite ? 0.85 : 1);
       if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert, luecke, gehalt };
     }
