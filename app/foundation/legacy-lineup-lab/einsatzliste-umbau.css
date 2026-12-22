@@ -1043,6 +1043,16 @@
     width: 5em;
     height: 5em;
   }
+  /* Schmale Karte: „echte Staerke“ unter die Zahl, sonst stoesst sie bei dreistelligen Werten an den Rand. */
+  .elm .elm-raster .elm-slot__zahl {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1em;
+  }
+  .elm .elm-raster .elm-slot__zahl small {
+    max-width: none;
+    white-space: nowrap;
+  }
 }
 @media (min-width: 761px) and (max-width: 1500px) {
   .elm .elm-kopf {
