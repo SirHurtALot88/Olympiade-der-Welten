@@ -268,6 +268,7 @@ export default function TeamModern(props: TeamModernProps) {
   const kartenWahl = useZeilenWahl();
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
+  const [vizeSofortFragen, setVizeSofortFragen] = useState(false);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
   // Seit 21.12. stehen die Kopfkacheln des EIGENEN Teams in der ersten Kopfzeile der Shell; ihr Klick merkt die Sortierung in `team-liga-einsprung`.
   const [ligaStart, setLigaStart] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" } | null>(() => leseTeamLigaEinsprung());
@@ -1203,7 +1204,15 @@ export default function TeamModern(props: TeamModernProps) {
                   }
                 : undefined
             }
-            onErnennen={darfKapitaen ? (playerId) => props.assignTeamCaptainForSelectedTeam?.(playerId) : undefined}
+            onErnennen={
+              darfKapitaen
+                ? async (playerId) => {
+                    await props.assignTeamCaptainForSelectedTeam?.(playerId);
+                    setVizeSofortFragen(true);
+                    setKapitaenOffen(true);
+                  }
+                : undefined
+            }
           />
         ) : null}
 
@@ -1236,7 +1245,11 @@ export default function TeamModern(props: TeamModernProps) {
             const m = props.getPlayerPortraitModel(player as unknown as TeamModernRow["player"]);
             return { src: m.src, initials: m.initials };
           }}
-          onSchliessen={() => setKapitaenOffen(false)}
+          vizeSofortFragen={vizeSofortFragen}
+          onSchliessen={() => {
+            setVizeSofortFragen(false);
+            setKapitaenOffen(false);
+          }}
           onWaehlen={async (playerId, rolle) => {
             await props.assignTeamCaptainForSelectedTeam?.(playerId, rolle);
           }}

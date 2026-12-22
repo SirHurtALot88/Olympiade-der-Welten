@@ -103,6 +103,33 @@ function istFuerBindeFit(gameState: GameState, playerId: string, teamId: string,
   return istEinsetzbar({ ...gameState, seasonState: { ...gameState.seasonState, playerAvailabilityState: ohneHeute } }, playerId, teamId, matchdayId);
 }
 
+type VizeKandidat = { p: Player; profil: KapitaensProfil; fit: boolean };
+
+/** Vize = der Spieler, mit dem die gewichtete Summe des kombinierten Profils am hoechsten ist (Gleichstand: Name). */
+function besterVize(kapitaenProfil: KapitaensProfil, andere: VizeKandidat[], gewichte: ReturnType<typeof kapitaensGewichte>): { p: Player; kombiniert: KapitaensProfil; wert: number } | null {
+  let vize: { p: Player; kombiniert: KapitaensProfil; wert: number } | null = null;
+  for (const x of andere) {
+    const kombiniert = kombiniereMitVize(kapitaenProfil, x.profil, x.p.name);
+    const wert = gewichteteKapitaensSumme(kombiniert, gewichte) + (x.fit ? 0 : -0.01);
+    if (!vize || wert > vize.wert + 1e-9 || (Math.abs(wert - vize.wert) < 1e-9 && x.p.name.localeCompare(vize.p.name, "de") < 0)) {
+      vize = { p: x.p, kombiniert, wert };
+    }
+  }
+  return vize;
+}
+
+/** Vorschlag fuer den Vize zu einem schon gewaehlten Kapitaen (Frage direkt nach dem Ernennen). */
+export function kapitaensVizeVorschlag(gameState: GameState, teamId: string, kapitaenId: string): Player | null {
+  const kader = kaderVon(gameState, teamId);
+  const kap = kader.find((p) => p.id === kapitaenId);
+  if (!kap) return null;
+  const md = naechsterSpieltag(gameState);
+  const andere = kader
+    .filter((p) => p.id !== kapitaenId)
+    .map((p) => ({ p, profil: kapitaensProfilVon(gameState, teamId, p), fit: md ? istFuerBindeFit(gameState, p.id, teamId, md) : true }));
+  return besterVize(kapitaensProfilVon(gameState, teamId, kap), andere, kapitaensGewichte(kapitaensLageVon(gameState, teamId)))?.p ?? null;
+}
+
 const vorschlagCache = new WeakMap<object, Map<string, KapitaensVorschlag | null>>();
 
 /**
@@ -134,14 +161,7 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
     .map((x) => ({ ...x, wert: gewichteteKapitaensSumme(x.profil, gewichte) + (mitFuehrung ? kapitaensFuehrungsZuschlag(x.p) : 0) }))
     .sort((a, b) => Number(b.fit) - Number(a.fit) || b.wert - a.wert || a.p.name.localeCompare(b.p.name, "de"));
   const kap = sortiert[0];
-  let vize: { p: Player; kombiniert: KapitaensProfil; wert: number } | null = null;
-  for (const x of sortiert.slice(1)) {
-    const kombiniert = kombiniereMitVize(kap.profil, x.profil, x.p.name);
-    const wert = gewichteteKapitaensSumme(kombiniert, gewichte) + (x.fit ? 0 : -0.01);
-    if (!vize || wert > vize.wert + 1e-9 || (Math.abs(wert - vize.wert) < 1e-9 && x.p.name.localeCompare(vize.p.name, "de") < 0)) {
-      vize = { p: x.p, kombiniert, wert };
-    }
-  }
+  const vize = besterVize(kap.profil, sortiert.slice(1), gewichte);
   const ergebnis: KapitaensVorschlag = { kapitaen: kap.p, vize: vize?.p ?? null, kapitaenProfil: kap.profil, kombiniert: vize?.kombiniert ?? kap.profil };
   jeState.set(cacheKey, ergebnis);
   return ergebnis;

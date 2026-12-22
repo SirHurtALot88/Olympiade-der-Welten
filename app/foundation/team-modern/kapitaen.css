@@ -283,6 +283,22 @@
   box-shadow: 0 calc(3 * var(--ku)) calc(9 * var(--ku)) rgba(0, 0, 0, 0.7);
   overflow: hidden;
 }
+.kpt-dlg.mit-frage {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.kpt-vizefrage {
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--ku));
+  padding: calc(1.2 * var(--ku)) calc(2.4 * var(--ku));
+  border-bottom: 1px solid var(--gold);
+  background: rgba(232, 184, 76, 0.12);
+}
+.kpt-vizefrage p {
+  margin: 0 auto 0 0;
+  font-size: calc(1.9 * var(--ku));
+  line-height: 1.25;
+}
 .kpt-dlg-kopf {
   display: flex;
   align-items: center;
