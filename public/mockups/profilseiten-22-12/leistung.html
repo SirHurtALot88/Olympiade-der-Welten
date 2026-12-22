@@ -76,26 +76,26 @@ const NAME = (d) => ({ MiniDM: "Mini DM", "Breaking Point": "Breaking" }[d] ?? d
 // e=Eignung, erw=erwartete PP, pp, pl=Platz unter allen Startern beider Ligen, tm=Platz im eigenen Team, f0/f1=Form vorher/nachher,
 // fk=[Farbe, Wert] gespielte Formkarte, kap=Kapitän, sds=Spieler des Spieltags, gelb, sup=[gegeben, bekommen], rang=PP-Rang danach
 const T = [
-  { n: 1, d: ["Time Trial", "Schach"], g: "W-D", typ: "sp", dis: "Time Trial", erg: "S", slots: 6, e: 74.2, erw: 3.6, pp: 4.4, pl: 2, tm: 1, f0: 55, f1: 63, fk: ["SPE", 3], sup: [1, 0], rang: 5 },
-  { n: 2, d: ["Tennis", "Gewichtheben"], g: "B-P", typ: "sp", dis: "Tennis", erg: "N", slots: 4, e: 70.1, erw: 3.0, pp: 2.8, pl: 19, tm: 2, f0: 63, f1: 61, sup: [0, 0], rang: 8 },
-  { n: 3, d: ["Spurt", "Showcase"], g: "T-G", typ: "sp", dis: "Spurt", erg: "S", slots: 4, e: 68.0, erw: 2.7, pp: 0.8, pl: 88, tm: 4, f0: 61, f1: 49, sup: [0, 1], rang: 19, hin: "Zerrung · fällt 1 Spieltag aus", hinArt: "rot", verl: 1 },
+  { n: 1, d: ["Time Trial", "Schach"], g: "W-D", typ: "sp", dis: "Time Trial", erg: "S", slots: 4, e: 80.3, erw: 3.6, pp: 4.4, pl: 2, tm: 1, f0: 55, f1: 63, fk: ["SPE", 3], sup: [1, 0], rang: 5 },
+  { n: 2, d: ["Tennis", "Gewichtheben"], g: "B-P", typ: "sp", dis: "Tennis", erg: "N", slots: 3, e: 77.3, erw: 3.0, pp: 2.8, pl: 19, tm: 2, f0: 63, f1: 61, sup: [0, 0], rang: 8 },
+  { n: 3, d: ["Spurt", "Showcase"], g: "T-G", typ: "sp", dis: "Spurt", erg: "S", slots: 2, e: 69.1, erw: 2.2, pp: 0.8, pl: 71, tm: 2, f0: 61, f1: 49, sup: [0, 1], rang: 19, hin: "Zerrung · fällt 1 Spieltag aus", hinArt: "rot", verl: 1 },
   { n: 4, d: ["Staffel", "TDM"], g: "C-S", typ: "verl", rang: 33, text: "Verletzt gefehlt: Zerrung im Oberschenkel (leicht) · Staffel und TDM verpasst" },
-  { n: 5, d: ["Climbing", "Football"], g: "H-R", typ: "sp", dis: "Climbing", erg: "U", slots: 5, e: 61.3, erw: 1.9, pp: 2.5, pl: 24, tm: 2, f0: 49, f1: 55, sup: [1, 1], rang: 27 },
-  { n: 6, d: ["Fechten", "Wettessen"], g: "R-C", typ: "sp", dis: "Fechten", erg: "S", slots: 4, e: 58.4, erw: 1.6, pp: 3.9, pl: 6, tm: 1, f0: 55, f1: 66, fk: ["SPE", 2], sup: [0, 0], rang: 16, hin: "größte Überraschung der Saison", hinArt: "gold" },
-  { n: 7, d: ["I Spy", "Hockey"], g: "W-W", typ: "sp", dis: "I Spy", erg: "N", slots: 5, e: 55.0, erw: 1.3, pp: 1.2, pl: 71, tm: 3, f0: 66, f1: 64, sup: [0, 0], rang: 18 },
-  { n: 8, d: ["Basketball", "Breaking Point"], g: "P-C", typ: "sp", dis: "Basketball", erg: "S", slots: 6, e: 52.3, erw: 1.1, pp: 1.3, pl: 96, tm: 5, f0: 64, f1: 65, gelb: 1, sup: [3, 1], rang: 21, hin: "Gelbe Karte (Rempler)" },
-  { n: 9, d: ["Takeshi", "Battlefield"], g: "M-S", typ: "sp", dis: "Takeshi", erg: "N", slots: 5, e: 57.1, erw: 1.5, pp: 0.4, pl: 151, tm: 5, f0: 65, f1: 52, sup: [0, 2], rang: 30, hin: "erschöpft nach 5 Einsätzen in Folge" },
-  { n: 10, d: ["MiniDM", "Eiskunst"], g: "D-L", typ: "bank", rang: 38, text: "Nicht aufgestellt: Nr. 9 im Kader in Mini DM, Nr. 11 in Eiskunst" },
-  { n: 11, d: ["Staffel", "Schach"], g: "L-K", typ: "sp", dis: "Staffel", erg: "S", slots: 6, e: 72.0, erw: 3.3, pp: 4.3, pl: 3, tm: 1, f0: 58, f1: 67, kap: 1, sup: [2, 2], rang: 26 },
-  { n: 12, d: ["Time Trial", "Hockey"], g: "Z-H", typ: "sp", dis: "Time Trial", erg: "S", slots: 6, e: 74.4, erw: 3.6, pp: 5.0, pl: 1, tm: 1, f0: 67, f1: 78, fk: ["SPE", 4], sds: 1, sup: [1, 0], rang: 15 },
-  { n: 13, d: ["Tennis", "Breaking Point"], g: "V-V", typ: "sp", dis: "Tennis", erg: "U", slots: 4, e: 70.3, erw: 3.0, pp: 3.6, pl: 8, tm: 1, f0: 78, f1: 76, sup: [0, 0], rang: 11 },
-  { n: 14, d: ["Spurt", "Football"], g: "G-G", typ: "heute", dis: "Spurt", slots: 4, e: 68.2, erw: 2.7, hin: "heute · aufgestellt, Nr. 1 im Kader", hinArt: "gold" },
-  { n: 15, d: ["Climbing", "TDM"], g: "L-R", typ: "kommt", dis: "Climbing", slots: 5, e: 61.5, erw: 1.9, hin: "Nr. 2 im Kader" },
-  { n: 16, d: ["Fechten", "Showcase"], g: "S-S", typ: "kommt", dis: "Fechten", slots: 4, e: 58.6, erw: 1.6, hin: "Nr. 2 im Kader" },
-  { n: 17, d: ["I Spy", "Gewichtheben"], g: "T-C", typ: "kommt", dis: "I Spy", slots: 5, e: 55.1, erw: 1.3, hin: "Nr. 4 im Kader" },
-  { n: 18, d: ["Basketball", "Wettessen"], g: "N-N", typ: "kommt", dis: "Basketball", slots: 6, e: 52.4, erw: 1.1, hin: "Nr. 6 im Kader" },
-  { n: 19, d: ["Takeshi", "MiniDM"], g: "B-B", typ: "kommt", dis: "Takeshi", slots: 5, e: 57.2, erw: 1.5, hin: "Nr. 5 im Kader" },
-  { n: 20, d: ["Battlefield", "Eiskunst"], g: "R-R", typ: "kommt", text: "Voraussichtlich ohne Einsatz: Nr. 8 im Kader in Battlefield, Nr. 12 in Eiskunst" },
+  { n: 5, d: ["Climbing", "Football"], g: "H-R", typ: "sp", dis: "Climbing", erg: "U", slots: 6, e: 74.7, erw: 2.4, pp: 2.5, pl: 24, tm: 2, f0: 49, f1: 55, sup: [1, 1], rang: 27 },
+  { n: 6, d: ["Fechten", "Wettessen"], g: "R-C", typ: "sp", dis: "Fechten", erg: "S", slots: 5, e: 68.8, erw: 1.7, pp: 3.9, pl: 6, tm: 1, f0: 55, f1: 66, fk: ["SPE", 2], sup: [0, 0], rang: 16, hin: "größte Überraschung der Saison", hinArt: "gold" },
+  { n: 7, d: ["I Spy", "Hockey"], g: "W-W", typ: "sp", dis: "I Spy", erg: "N", slots: 6, e: 67.6, erw: 1.4, pp: 1.2, pl: 71, tm: 3, f0: 66, f1: 64, sup: [0, 0], rang: 18 },
+  { n: 8, d: ["Basketball", "Breaking Point"], g: "P-C", typ: "sp", dis: "Basketball", erg: "S", slots: 6, e: 71.4, erw: 1.6, pp: 1.3, pl: 96, tm: 5, f0: 64, f1: 65, gelb: 1, sup: [3, 1], rang: 21, hin: "Gelbe Karte (Rempler)" },
+  { n: 9, d: ["Takeshi", "Battlefield"], g: "M-S", typ: "sp", dis: "Takeshi", erg: "N", slots: 4, e: 68.0, erw: 1.5, pp: 0.4, pl: 151, tm: 4, f0: 65, f1: 52, sup: [0, 2], rang: 30, hin: "erschöpft nach 5 Einsätzen in Folge" },
+  { n: 10, d: ["MiniDM", "Eiskunst"], g: "D-L", typ: "bank", rang: 38, text: "Nicht aufgestellt: Nr. 9 im Kader in Mini DM (2 Plätze), Nr. 4 in Eiskunst (3 Plätze)" },
+  { n: 11, d: ["Staffel", "Schach"], g: "L-K", typ: "sp", dis: "Staffel", erg: "S", slots: 3, e: 77.0, erw: 3.3, pp: 4.3, pl: 3, tm: 1, f0: 58, f1: 67, kap: 1, sup: [2, 2], rang: 26 },
+  { n: 12, d: ["Time Trial", "Hockey"], g: "Z-H", typ: "sp", dis: "Time Trial", erg: "S", slots: 4, e: 80.5, erw: 3.6, pp: 5.0, pl: 1, tm: 1, f0: 67, f1: 78, fk: ["SPE", 4], sds: 1, sup: [1, 0], rang: 15 },
+  { n: 13, d: ["Tennis", "Breaking Point"], g: "V-V", typ: "sp", dis: "Tennis", erg: "U", slots: 3, e: 77.4, erw: 3.0, pp: 3.6, pl: 8, tm: 1, f0: 78, f1: 76, sup: [0, 0], rang: 11 },
+  { n: 14, d: ["Spurt", "Football"], g: "G-G", typ: "heute", dis: "Spurt", slots: 2, e: 69.2, erw: 2.2, hin: "heute · aufgestellt, Nr. 1 im Kader", hinArt: "gold" },
+  { n: 15, d: ["Climbing", "TDM"], g: "L-R", typ: "kommt", dis: "Climbing", slots: 6, e: 74.8, erw: 2.4, hin: "Nr. 2 im Kader" },
+  { n: 16, d: ["Fechten", "Showcase"], g: "S-S", typ: "kommt", dis: "Fechten", slots: 5, e: 68.9, erw: 1.7, hin: "Nr. 2 im Kader" },
+  { n: 17, d: ["I Spy", "Gewichtheben"], g: "T-C", typ: "kommt", dis: "I Spy", slots: 6, e: 67.7, erw: 1.4, hin: "Nr. 4 im Kader" },
+  { n: 18, d: ["Basketball", "Wettessen"], g: "N-N", typ: "kommt", dis: "Basketball", slots: 6, e: 71.5, erw: 1.6, hin: "Nr. 4 im Kader" },
+  { n: 19, d: ["Takeshi", "MiniDM"], g: "B-B", typ: "kommt", dis: "Takeshi", slots: 4, e: 68.0, erw: 1.5, hin: "Nr. 3 im Kader" },
+  { n: 20, d: ["Battlefield", "Eiskunst"], g: "R-R", typ: "kommt", text: "Voraussichtlich ohne Einsatz: Nr. 7 im Kader in Battlefield (2 Plätze), Nr. 4 in Eiskunst (3 Plätze)" },
 ];
 const VON = 526, FELD = (z) => z.slots * 40;
 const SP_ = T.filter((z) => z.typ === "sp");
@@ -117,7 +117,7 @@ const FREMDE = ["Greybeard", "Camille", "Stonespire", "Bromrik", "Isuzu", "Aelia
 
 // Hover-Texte je Zelle
 const tipPP = (z) => { const fb = +((z.f0 - 50) * 0.09).toFixed(1), kb = z.fk ? +(z.fk[1] * 0.8).toFixed(1) : 0, kp = z.kap ? 0.6 : 0;
-  return tip(`So kamen ${de(z.pp)} PP zustande`, [["Eignung in " + NAME(z.dis), de(z.e)], [`Form ${z.f0}`, vz(fb)], [z.fk ? `Formkarte +${z.fk[1]} mit Farbbonus` : "Formkarte", z.fk ? vz(kb) : "keine"], ["Kapitän", z.kap ? vz(kp) : "nein"], ["Wert im Wettkampf", de(z.e + fb + kb + kp), 1], [`Platz ${z.pl} von ${FELD(z)}`, `${de(z.pp)} PP`]], "Die Player Points hängen am Platz im ganzen Starterfeld beider Ligen an diesem Spieltag."); };
+  return tip(`So kamen ${de(z.pp)} PP zustande`, [["Eignung in " + NAME(z.dis), de(z.e)], [`Form vorher ${z.f0}`, vz(fb)], [z.fk ? `Formkarte +${z.fk[1]} mit Farbbonus` : "Formkarte", z.fk ? vz(kb) : "keine"], ["Kapitän", z.kap ? vz(kp) : "nein"], ["Wert im Wettkampf", de(z.e + fb + kb + kp), 1], [`Platz ${z.pl} von ${FELD(z)}`, `${de(z.pp)} PP`]], "Die Player Points hängen am Platz im ganzen Starterfeld beider Ligen an diesem Spieltag."); };
 const tipErw = (z) => tip("Gegen die Erwartung", [[`Eignung ${de(z.e)} lässt erwarten`, `${de(z.erw)} PP`], ["Gebucht", `${de(z.pp)} PP`], ["Unterschied", vz(z.pp - z.erw), 1]], "Erwartung: was Spieler mit dieser Eignung an diesem Spieltag im Schnitt geholt haben.");
 const tipPlatz = (z) => { const L = []; let i = 0; for (let p = 1; p <= 3; p++) L.push(p === z.pl ? ["<b style='color:var(--gold)'>" + p + ". Amber</b>", de(z.pp)] : [`${p}. ${FREMDE[(z.n + i++) % FREMDE.length]}`, de(Math.max(z.pp, 4.2) + (z.pl < p ? -0.2 * (p - z.pl) : 0.25 * (Math.min(z.pl, 4) - p)))]);
   if (z.pl > 3) L.push([`<b style='color:var(--gold)'>${z.pl}. Amber</b>`, de(z.pp), 1]);

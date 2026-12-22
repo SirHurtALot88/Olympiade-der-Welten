@@ -14,7 +14,7 @@ const BINDE = `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"
 // Stufen nach Farbkonzept: Rang (kleiner ist besser) über den Anteil im Feld, Werte über feste Schwellen der Beispieldaten.
 const stufeRang = (r, von) => { const p = r / von; return p <= .1 ? 1 : p <= .2 ? 2 : p <= .3 ? 3 : p <= .7 ? 4 : p <= .8 ? 5 : p <= .9 ? 6 : 7; };
 const stufeWert = (x, gr) => { for (let i = 0; i < gr.length; i++) if (x >= gr[i]) return i + 1; return 7; };
-const stufeEignung = (x) => stufeWert(x, [72, 66, 62, 52, 48, 44]);
+const stufeEignung = (x) => stufeWert(x, [76, 70, 65, 54, 49, 44]);
 const stufeStaerke = (x) => stufeWert(x, [70, 66, 62, 50, 46, 42]);
 const FARBE = ["#8f9bb0", "var(--stufe-blau)", "var(--stufe-gruen)", "rgba(98,211,148,.55)", "var(--stufe-gelb)", "rgba(247,154,62,.6)", "var(--stufe-orange)", "var(--stufe-rot)"];
 const wk = (text, stufe) => `<span class="wk s${stufe}">${text}</span>`;
@@ -22,6 +22,37 @@ const delta = (x, n = 1) => x == null ? "" : `<span class="dl ${x > 0 ? "auf" : 
 const nix = `<span class="nix">–</span>`;
 const zahlOderNix = (x) => x ? String(x) : nix;
 const ACHSE = { POW: "var(--pow)", SPE: "var(--spe)", MEN: "var(--men)", SOC: "var(--soc)" };
+
+// Die 20 Disziplinen: Plätze je Team (lib/data/foundationSeedDisciplines.ts), Ecke im Netz (NETZ_GRUPPEN) und die Gewichte der zwölf Attribute
+// aus der gesperrten Eignungsmatrix (nur abgelesen, Summe je Disziplin 100). Eignung = Summe aus Gewicht × Attributwert / 100.
+const ATTR = ["Power", "Health", "Determination", "Stamina", "Speed", "Dexterity", "Awareness", "Intelligence", "Will", "Charisma", "Spirit", "Torment"];
+const ATTR_BER = ["POW", "POW", "POW", "SPE", "SPE", "SPE", "MEN", "MEN", "MEN", "SOC", "SOC", "SOC"];
+const DISZ = [
+  { id: "time-trial", name: "Time Trial", icon: "Time Trial", slots: 4, ber: "SPE", gruppe: "Rennen", w: [5, 0, 0, 15, 22, 25, 12, 18, 0, 0, 0, 3] },
+  { id: "staffel", name: "Staffel", icon: "Staffel", slots: 3, ber: "SPE", gruppe: "Rennen", w: [0, 2, 4, 16, 24, 8, 12, 0, 8, 10, 16, 0] },
+  { id: "spurt", name: "Spurt", icon: "Spurt", slots: 2, ber: "SPE", gruppe: "Antritt", w: [10, 6, 15, 4, 18, 12, 7, 0, 14, 0, 0, 14] },
+  { id: "fechten", name: "Fechten", icon: "Fechten", slots: 5, ber: "SPE", gruppe: "Antritt", w: [10, 4, 6, 0, 16, 20, 15, 4, 0, 0, 0, 25] },
+  { id: "climbing", name: "Climbing", icon: "Climbing", slots: 6, ber: "SPE", gruppe: "Antritt", w: [8, 10, 16, 26, 12, 12, 8, 0, 8, 0, 0, 0] },
+  { id: "tennis", name: "Tennis", icon: "Tennis", slots: 3, ber: "MEN", gruppe: "Ballgefühl", w: [0, 0, 6, 12, 6, 12, 20, 22, 0, 4, 18, 0] },
+  { id: "basketball", name: "Basketball", icon: "Basketball", slots: 6, ber: "SOC", gruppe: "Ballgefühl", w: [7, 0, 0, 6, 10, 8, 14, 16, 0, 11, 22, 6] },
+  { id: "speed-schach", name: "Schach", icon: "Schach", slots: 2, ber: "MEN", gruppe: "Kopf", w: [0, 0, 14, 0, 10, 7, 21, 28, 14, 6, 0, 0] },
+  { id: "i-spy", name: "I Spy", icon: "I Spy", slots: 6, ber: "MEN", gruppe: "Kopf", w: [0, 2, 8, 0, 8, 8, 5, 18, 12, 9, 13, 17] },
+  { id: "takeshis-castle", name: "Takeshi", icon: "Takeshi", slots: 4, ber: "MEN", gruppe: "Kopf", w: [0, 4, 18, 6, 4, 6, 8, 11, 22, 14, 0, 7] },
+  { id: "eiskunstlauf", name: "Eiskunst", icon: "Eiskunst", slots: 3, ber: "SOC", gruppe: "Bühne", w: [0, 0, 6, 0, 10, 18, 14, 8, 0, 28, 16, 0] },
+  { id: "showcase", name: "Showcase", icon: "Showcase", slots: 5, ber: "SOC", gruppe: "Bühne", w: [11, 3, 14, 0, 8, 9, 0, 10, 0, 27, 16, 2] },
+  { id: "football", name: "Football", icon: "Football", slots: 4, ber: "SOC", gruppe: "Führung", w: [6, 14, 8, 6, 0, 0, 11, 0, 10, 4, 25, 16] },
+  { id: "battlefield", name: "Battlefield", icon: "Battlefield", slots: 2, ber: "SOC", gruppe: "Führung", w: [10, 8, 4, 4, 0, 0, 10, 16, 0, 20, 16, 12] },
+  { id: "tdm", name: "TDM", icon: "TDM", slots: 3, ber: "POW", gruppe: "Kampf", w: [28, 20, 6, 14, 0, 0, 2, 6, 0, 10, 12, 2] },
+  { id: "mini-dm", name: "Mini DM", icon: "MiniDM", slots: 2, ber: "POW", gruppe: "Kampf", w: [16, 20, 0, 16, 0, 10, 0, 0, 14, 0, 0, 24] },
+  { id: "hockey", name: "Hockey", icon: "Hockey", slots: 5, ber: "POW", gruppe: "Kampf", w: [18, 18, 4, 10, 12, 4, 8, 0, 4, 0, 12, 10] },
+  { id: "gewichtheben", name: "Gewichtheben", icon: "Gewichtheben", slots: 6, ber: "POW", gruppe: "Härte", w: [28, 16, 12, 2, 6, 6, 0, 0, 7, 23, 0, 0] },
+  { id: "breaking", name: "Breaking", icon: "Breaking Point", slots: 4, ber: "POW", gruppe: "Härte", w: [10, 18, 10, 8, 0, 2, 0, 2, 28, 0, 0, 22] },
+  { id: "wettessen", name: "Wettessen", icon: "Wettessen", slots: 5, ber: "MEN", gruppe: "Härte", w: [0, 22, 16, 22, 0, 0, 0, 8, 26, 0, 0, 6] },
+];
+const NETZ = [["Kampf", "POW"], ["Härte", "POW"], ["Kopf", "MEN"], ["Ballgefühl", "MEN"], ["Bühne", "SOC"], ["Führung", "SOC"], ["Rennen", "SPE"], ["Antritt", "SPE"]];
+const dVon = (name) => DISZ.find((d) => d.name === name || d.icon === name || d.id === name);
+const eignungAus = (attr, d) => d.w.reduce((s, g, i) => s + g * attr[i], 0) / 100;
+const dName = (d, kurz) => `<img class="di" src="${DI(d.icon)}" alt="">${d.name}`;
 
 // Hover-Auflistung: tip("Titel", [["Zeile", "Wert"], …], "Fußnote"); letzte Zeile mit drittem Eintrag true = Summenzeile.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
@@ -47,14 +78,14 @@ function tip(titel, zeilen = [], fuss = "") {
 })();
 
 // Rahmen der App (Seitenleiste, Kopfzeile mit Reitern). aktiv = Name des Reiters.
-function rahmen(aktiv, saisonKachel) {
+function rahmen(aktiv, saisonKachel, blatt = "2 von 14 im Kader") {
   const R = [["Überblick"], ["Disziplinen", "disziplinen.html"], ["Leistung", "leistung.html"], ["Entwicklung", "entwicklung.html"], ["Vertrag"], ["Karriere", "../karriereseite-22-12.html"], ["Awards", "awards.html"], ["Charakter"]];
   document.body.insertAdjacentHTML("afterbegin", `<div class="app">
   <aside class="rail"><b></b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="an"></i><i></i><i></i><i></i><i></i><i></i><i></i></aside>
   <div class="top">
     <h1><small>TEAM</small>Spieler</h1>
     <div class="reiter">${R.map(([n, h]) => h ? `<a href="${h}${location.search}" class="${n === aktiv ? "an" : ""}">${n}</a>` : `<span>${n}</span>`).join("")}</div>
-    <div class="blatt"><i>‹</i><i>⌃</i><b>2 von 14 im Kader</b><i>⌄</i></div>
+    <div class="blatt"><i>‹</i><i>⌃</i><b>${blatt}</b><i>⌄</i></div>
     <div class="rest"><div class="kach">${saisonKachel}</div><div class="kach">Kasse<b>55,3 C</b></div><div class="weiter">WEITER</div></div>
   </div>
   <main class="seite" id="seite"></main>

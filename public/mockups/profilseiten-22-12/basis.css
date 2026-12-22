@@ -142,3 +142,6 @@ body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); col
 .tip .zl.sum { border-top: 1px solid var(--linie-2); margin-top: .15rem; }
 .tip .zl.sum span { color: var(--tinte); font-weight: 700; }
 .tip p { margin: .4rem 0 0; color: var(--stumm); font-size: .82rem; white-space: normal; line-height: 1.25; }
+
+/* Disziplin-Icon außerhalb der Tabellen (Kopfzeilen, Hover) */
+img.di { width: 1.1rem; height: 1.1rem; object-fit: contain; vertical-align: -.2rem; margin-right: .3rem; }
