@@ -31,6 +31,7 @@ import {
   gehaltZiel,
   pufferTraegtKauf,
   kaderMaxVon,
+  kaufKasse,
   kappeVon,
   laufzeitZiehen,
   poolAbgabe,
@@ -129,7 +130,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
     const gehaltSumme = sicht.gehaltAlle - (index == null ? 0 : aufsteigend[index]!.g) + gehaltNeu;
     // GEHALT_PUFFER: ein Kauf mit Abloese wird nur noch daran gemessen, ob Abloese und Mehrgehalt dieses Jahres aus dem Geld ueber der Ruecklage kommen.
     if (gehaltPufferWirkt()) {
-      if (!pufferTraegtKauf(team.kasse, gehaltSumme, preis, sicht.einnahmen)) {
+      if (!pufferTraegtKauf(kaufKasse(team, sicht.einnahmen), gehaltSumme, preis, sicht.einnahmen)) {
         letzterGrund = gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen ? "gehalt" : "kasse";
         continue;
       }
@@ -140,8 +141,9 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
       continue;
     }
     const ruecklage = RUECKLAGE_ANTEIL * gehaltSumme;
-    const frei = Math.max(0, team.kasse - ruecklage);
-    if (team.kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * frei) {
+    const kasse = kaufKasse(team, sicht.einnahmen);
+    const frei = Math.max(0, kasse - ruecklage);
+    if (kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * frei) {
       letzterGrund = "kasse";
       continue;
     }

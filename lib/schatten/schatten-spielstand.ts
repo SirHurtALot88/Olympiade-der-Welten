@@ -34,6 +34,8 @@ import { auslandReichtumAktivFuer } from "@/lib/resolve/ausland-reichtum";
 import { ligageldWertungsRaenge, ligageldWertungsZahl, LIGAGELD_WERTUNG_GEWICHTE } from "@/lib/sponsors/ligageld-modell";
 import { plaetzeAusTabelle } from "./schatten-wertung";
 import { mitLohnKlassen } from "./schatten-lohn";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
+import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
@@ -264,6 +266,25 @@ function ligageldPlaetzeVon(welt: NonNullable<GameState["schattenWelt"]>, saison
 /** Mindest-Bezugsgroesse: unter diesem Wert (Spiel ohne volle Kader) wird keine Welt angelegt. */
 const MIN_BEZUG = 50;
 
+/**
+ * KADER_SICHERUNG (22.12.): nach allen Schritten eines Fensters jeden Auslandsklub auf 12 bringen und Fehlbetraege leihen (`schatten-kader-sicherung.ts`).
+ * Ohne Stempel dieselbe Welt. Aufrufer: Spielstart, Jahresabschluss, Fenster zur Saisonmitte (innerhalb `mitLohnKlassen`).
+ */
+export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWeltDaten, fenster: string, saison: number): SchattenWeltDaten {
+  if (!kaderSicherungAktivFuer(gameState)) return welt;
+  const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  return sichereAuslandsKader({
+    welt,
+    stamm: SCHATTEN_STAMM,
+    mwVon: (id) => mwVon.get(id),
+    freiePool: freieNach(gameState, welt),
+    saison,
+    kennung: `${saison}:${fenster}`,
+    seed: `schatten:${gameState.season.id}:${gameState.teams.length}`,
+    buchung: auslandBuchungFuer(gameState),
+  }).welt;
+}
+
 /** Saisonende, NACH der Marktwert-Neuberechnung: Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen. Rein. */
 export function schattenSaisonende(gameState: GameState): GameState {
   // LOHNKLASSEN (Stempel `lohnKlassen`): die neuen Vertraege der Auslandsklubs tragen das Niveau der Saison (ohne Stempel unveraendert).
@@ -285,7 +306,8 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
     const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-    return { ...gameState, schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) } };
+    const neueWelt = { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) };
+    return { ...gameState, schattenWelt: mitAuslandsKaderSicherung(gameState, neueWelt, "start", saison) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
@@ -350,7 +372,9 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     }
     return weltNeu;
   }, { saisonende: true });
-  return { ...gameState, schattenWelt: weltNeu };
+  // Nur wenn der Abschluss eben gerechnet hat (nie zweimal je Saison); erst NACH dem Zuruecklegen der vorgemerkten Spieler.
+  const fertig = weltNeu.letzterAbschluss > welt.letzterAbschluss ? mitAuslandsKaderSicherung(gameState, weltNeu, "ende", saison) : weltNeu;
+  return { ...gameState, schattenWelt: fertig };
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
@@ -384,8 +408,6 @@ function legeSchattenWeltBeiStartRoh(gameState: GameState): GameState {
   const ros = rosterIdsVon(gameState);
   const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
-  return {
-    ...gameState,
-    schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) },
-  };
+  const neueWelt = { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison: 0, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) };
+  return { ...gameState, schattenWelt: mitAuslandsKaderSicherung(gameState, neueWelt, "start", 0) };
 }

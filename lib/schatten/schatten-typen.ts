@@ -20,7 +20,12 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
+  /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
+  kredite?: SchattenKredit[];
 };
+
+/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {

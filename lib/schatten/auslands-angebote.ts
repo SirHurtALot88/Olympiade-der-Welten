@@ -62,7 +62,7 @@ import {
   AUSLAND_WELLE_MAX,
   AUSLAND_WELLE_SPIELTAG,
 } from "@/lib/schatten/schatten-parameter";
-import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
+import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, mitAuslandsKaderSicherung, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
 /** Gilt die Regel in diesem Spielstand UND gibt es eine Welt UND das Fenster zur Saisonmitte (ohne Fenster kein Verkauf, also kein Angebot). */
@@ -515,7 +515,9 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         passung: baueSchattenPassung(zustand),
       }));
     });
-    if (gute !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gute });
+    // KADER_SICHERUNG: nach dem Fenster steht auch im Ausland jeder Klub bei mindestens 12.
+    const gesichert = mitLohnKlassen(zustand, () => mitAuslandsKaderSicherung(zustand, gute, "mitte", saison));
+    if (gesichert !== zustand.schattenWelt) input.persistence.saveSingleplayerState(input.saveId, { ...zustand, schattenWelt: gesichert });
   }
   return { neu: welle.neu.length, vollzogen: vollzug.filter((v) => v.ergebnis === "vollzogen").length };
 }

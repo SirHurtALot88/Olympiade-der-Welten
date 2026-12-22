@@ -1,6 +1,20 @@
 import { randomUUID } from "@/lib/utils/random-id";
 
 import type { GameState, LoanApplyLogRecord, LoanOriginationLogRecord, LoanRecord } from "@/lib/data/olyDataTypes";
+import {
+  annuityInstallment,
+  computeBorrowingCapacity,
+  computeLoanTerms,
+  INSOLVENCY_BACKSTOP_TERM_SEASONS,
+  CAPACITY_CASH_SHARE,
+  CAPACITY_MARKET_VALUE_SHARE,
+  MIN_TERM_SEASONS,
+  MAX_TERM_SEASONS,
+  roundCash,
+  roundRate,
+  clamp,
+  type LoanTerms,
+} from "@/lib/finance/kredit-konditionen-rein";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import {
@@ -23,13 +37,6 @@ import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 /** Bank-Kredit-Kern (Phase 1), KI-Anbindung (Phase 2) und Team-zu-Team-Kredite (Phase 3), siehe
  * docs/design/kredit-system.md. */
 
-const MIN_INTEREST_RATE = 0.07;
-const MAX_INTEREST_RATE = 0.2;
-const BASE_INTEREST_RATE = 0.1;
-const RISK_PER_MISSING_FINANCE_POINT = 0.012;
-const TERM_DISCOUNT_PER_SEASON = 0.004;
-const CAPACITY_CASH_SHARE = 0.15;
-const CAPACITY_MARKET_VALUE_SHARE = 0.3;
 const DEFAULT_PENALTY_RATE = 0.05;
 /** Vorfälligkeits-Entschädigung bei Vorab-Rückzahlung, siehe docs/design/kredit-system.md. */
 const PREPAYMENT_FEE_RATE = 0.2;
@@ -37,6 +44,9 @@ const PREPAYMENT_FEE_RATE = 0.2;
  * Die Sperre fuer Saison 1 ist gefallen (Finanzkonzept `finanzen-posten-22-11.md` f.6: "Kredite ab Saison 1"). Die Konstante bleibt, weil die
  * KI-Entscheidung sie fuer sich weiter nutzt (`resolveAiLoanDecision`: die KI leiht in Saison 1 nie fuer den Draft).
  */
+export { annuityInstallment, computeBorrowingCapacity, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS };
+export type { LoanTerms };
+
 export const SEASON_ONE_NO_LOANS_REASON = "season_one_no_loans";
 /** Distress-Gate-Reason: Team schleppt einen geplatzten (defaulted) Kredit → keine Neuaufnahme (siehe `isDefaultedDebtBorrowBlocked`). */
 export const DISTRESS_DEFAULTED_DEBT_REASON = "distress_defaulted_debt";
@@ -46,8 +56,6 @@ export const DISTRESS_DEFAULTED_DEBT_REASON = "distress_defaulted_debt";
  * Je Spieltag zaehlt `KREDIT_AUSFALL_ANTEIL` der Saison (`kredit-raten.ts`).
  */
 const DEFAULT_MISSED_PAYMENTS_THRESHOLD = 1;
-const MIN_TERM_SEASONS = 1;
-const MAX_TERM_SEASONS = 10;
 
 /** Phase 3 — Team-zu-Team-Kredite, siehe docs/design/kredit-system.md ("Phase 3"). */
 export const TEAM_INTERACTION_DISCOUNT = 0.01;
@@ -57,75 +65,6 @@ export const LENDER_OFFER_SHARE_BASE = 0.5;
 export const LENDER_OFFER_SHARE_MAX = 0.66;
 /** Rivalen mit Relationship <= RIVAL_CUTOFF bieten keine Team-Kredite an. */
 export const RIVAL_CUTOFF = -4;
-
-function roundCash(value: number) {
-  return Number(value.toFixed(1));
-}
-
-function roundRate(value: number) {
-  return Number(value.toFixed(4));
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-export type LoanTerms = {
-  interestRatePerSeason: number;
-  installmentPerSeason: number;
-};
-
-/**
- * Annuität A = P * r / (1 - (1 + r)^(-n)) für eine beliebige (z. B. Team-)Rate, siehe
- * docs/design/kredit-system.md ("Zins- & Tilgungsmodell"). Bei r === 0 wird linear getilgt.
- * Geteilt zwischen `computeLoanTerms` (Bank-Satz) und Team-Angeboten (Phase 3), die einen
- * eigenen, unterbotenen Satz mitbringen statt ihn selbst herzuleiten.
- */
-export function annuityInstallment(principal: number, ratePerSeason: number, termSeasons: number): number {
-  const term = clamp(Math.round(termSeasons), MIN_TERM_SEASONS, MAX_TERM_SEASONS);
-  const safePrincipal = Math.max(0, principal);
-  if (safePrincipal === 0) return 0;
-  const installment =
-    ratePerSeason === 0 ? safePrincipal / term : (safePrincipal * ratePerSeason) / (1 - Math.pow(1 + ratePerSeason, -term));
-  return roundCash(installment);
-}
-
-/**
- * Zins- & Annuitätenberechnung, siehe docs/design/kredit-system.md.
- * rate = clamp(0.10 + (10 - finances) * 0.012 - (termSeasons - 1) * 0.004, 0.07, 0.20)
- * A = P * r / (1 - (1 + r)^(-n))
- */
-export function computeLoanTerms(input: { principal: number; termSeasons: number; finances: number }): LoanTerms {
-  const termSeasons = clamp(Math.round(input.termSeasons), MIN_TERM_SEASONS, MAX_TERM_SEASONS);
-  const finances = clamp(input.finances, 0, 10);
-  const risk = (10 - finances) * RISK_PER_MISSING_FINANCE_POINT;
-  const termDiscount = (termSeasons - 1) * TERM_DISCOUNT_PER_SEASON;
-  const rate = roundRate(clamp(BASE_INTEREST_RATE + risk - termDiscount, MIN_INTEREST_RATE, MAX_INTEREST_RATE));
-  const principal = Math.max(0, input.principal);
-
-  return {
-    interestRatePerSeason: rate,
-    installmentPerSeason: annuityInstallment(principal, rate, termSeasons),
-  };
-}
-
-/**
- * Kreditlimit: 0.15 * cash + 0.30 * marketValueTotal - aktuelleRestschuld, floor 0. Siehe
- * docs/design/kredit-system.md ("Kreditlimit"). Die Kappe basiert allein auf dem Teamwert
- * (Cash + Marktwert), damit Teams ohne Sponsor-Payout (z. B. Season 1) trotzdem eine
- * realistische Kapazität sehen statt 0 — kein separates Tragbarkeits-Limit über Jahreseinnahmen
- * mehr, das die Kappe sonst auf 0 kollabieren ließe.
- */
-export function computeBorrowingCapacity(input: {
-  cash: number;
-  marketValueTotal: number;
-  annualRevenue: number;
-  currentOutstandingDebt: number;
-}): number {
-  const teamwertCap =
-    CAPACITY_CASH_SHARE * Math.max(0, input.cash) + CAPACITY_MARKET_VALUE_SHARE * Math.max(0, input.marketValueTotal);
-  return roundCash(Math.max(0, teamwertCap - Math.max(0, input.currentOutstandingDebt)));
-}
 
 /**
  * Kreditrahmen eines Teams in EINER Rechnung: Gesamtrahmen (15 % der Kasse + 30 % des Kaderwerts), davon schon genutzt (aktive und geplatzte
@@ -1026,8 +965,6 @@ export function applyLoanSettlement(
   return { ok: true, applied: true, duplicateDetected: false, preview, gameState: nextGameState };
 }
 
-/** Laufzeit (Saisons) des Notkredits im Zahlungsunfähigkeits-Ausgleich des KAUFFENSTERS. */
-export const INSOLVENCY_BACKSTOP_TERM_SEASONS = 4;
 
 export type InsolvencyBackstopResult = {
   gameState: GameState;

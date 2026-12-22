@@ -4,6 +4,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
 import { calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { auffuellKreditBetrag } from "@/lib/finance/auffuell-kredit";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
 import { buildLoanOffers, getTeamAnnualLoanInstallment, INSOLVENCY_BACKSTOP_TERM_SEASONS, originateLoan } from "@/lib/finance/loan-service";
@@ -46,6 +47,8 @@ export type AiNotkaderTeamResult = {
   kredit: AiNotkaderKredit | null;
 };
 export type AiNotkaderSummary = { teams: AiNotkaderTeamResult[]; playersBoughtTotal: number };
+
+export { auffuellKreditBetrag };
 
 /** Die Kasse traegt im Notstand die ersten Raten des Gehalts (rein, damit der Test die Zahl prueft). */
 export function notkaderKasseReicht(cash: number, salary: number): boolean {
@@ -96,27 +99,6 @@ function auffuellBedarf(input: { saveId: string; seasonId: string; teamId: strin
     gefunden += 1;
   }
   return { kosten, gehalt };
-}
-
-/**
- * Wie viel geliehen wird (rein): das Auffuellen selbst, und wenn die Saison-Rechnung danach ins Minus laeuft (Gehaelter, Unterhalt und Kreditraten ueber den
- * festen Einnahmen), auch dieser Fehlbetrag fuer die restliche Saison. 0, wenn die Kasse reicht. Ohne Einnahmen-Planung zaehlt nur das Auffuellen.
- */
-export function auffuellKreditBetrag(input: {
-  kasse: number;
-  auffuellKosten: number;
-  gehaltSumme: number;
-  unterhalt: number;
-  kreditRaten: number;
-  festeEinnahmen: number;
-  restAnteil: number;
-}): number {
-  const laufendeLuecke =
-    input.festeEinnahmen > 0
-      ? Math.max(0, input.gehaltSumme + input.unterhalt + input.kreditRaten - input.festeEinnahmen) * Math.min(1, Math.max(0, input.restAnteil))
-      : 0;
-  const bedarf = input.auffuellKosten + laufendeLuecke - input.kasse;
-  return bedarf > 0 ? Math.ceil(bedarf * 10) / 10 : 0;
 }
 
 /** Anteil der Saison, der noch vor dem Team liegt (1 vor dem ersten Spieltag). */
