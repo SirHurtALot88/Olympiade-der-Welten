@@ -33,6 +33,7 @@ import {
   POSTFACH_ABSENDER,
   baueChecklisteFuerTeam,
   baueModell,
+  kennungenVon,
   baueTischGaeste,
   istTrainingsModus,
   meldungGehoertZuTeam,
@@ -580,8 +581,18 @@ export default function PostfachModern({
 
   const teamItems = useMemo(() => items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId)), [items, aktivesTeamId]);
   const modell = useMemo(
-    () => baueModell({ items: teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen }),
-    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen],
+    () =>
+      baueModell({
+        items: teamItems,
+        gelesen,
+        settings,
+        ordner,
+        absender,
+        sortierung,
+        nurUngelesen,
+        spielerName: (id) => gameState.players.find((player) => player.id === id)?.name,
+      }),
+    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen, gameState.players],
   );
   const checkliste = useMemo(() => baueChecklisteFuerTeam(items, aktivesTeamId), [items, aktivesTeamId]);
   const tisch = useMemo(() => baueTischGaeste(gameState, besitzer, settingsMap), [gameState, besitzer, settingsMap]);
@@ -593,7 +604,7 @@ export default function PostfachModern({
   useEffect(() => {
     if (!gewaehlterEintrag || !gewaehlterEintrag.ungelesen || schreibgeschuetzt) return;
     if (absichtlichUngelesen.has(gewaehlterEintrag.item.itemId)) return;
-    onGelesen(aktivesTeamId, [gewaehlterEintrag.item.itemId], true);
+    onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Wechsel der angezeigten Meldung
   }, [gewaehlteId, gewaehlterEintrag?.ungelesen]);
 
@@ -662,7 +673,7 @@ export default function PostfachModern({
   };
 
   const alleInfoGelesen = () => {
-    const ids = [...modell.blick, ...modell.bericht].filter((eintrag) => eintrag.ungelesen).map((eintrag) => eintrag.item.itemId);
+    const ids = [...modell.blick, ...modell.bericht].filter((eintrag) => eintrag.ungelesen).flatMap(kennungenVon);
     if (ids.length > 0) onGelesen(aktivesTeamId, ids, true);
   };
 
@@ -698,7 +709,7 @@ export default function PostfachModern({
         else neu.add(id);
         return neu;
       });
-      onGelesen(aktivesTeamId, [id], jetztUngelesen);
+      onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), jetztUngelesen);
     },
   };
   useEffect(() => {
@@ -972,6 +983,7 @@ export default function PostfachModern({
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
+            onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
             onOpenTeam={onOpenTeam}
             onUngelesen={() => {
@@ -983,7 +995,7 @@ export default function PostfachModern({
                 else neu.add(id);
                 return neu;
               });
-              onGelesen(aktivesTeamId, [id], jetztUngelesen);
+              onGelesen(aktivesTeamId, kennungenVon(gewaehlterEintrag), jetztUngelesen);
             }}
             onWiederOeffnen={() => onStatus(gewaehlterEintrag.item, "open")}
             onNaechste={naechste}
@@ -1113,6 +1125,7 @@ function Brief({
   team,
   schreibgeschuetzt,
   onAktion,
+  onMitgliedAktion,
   onOpenPlayer,
   onOpenTeam,
   onUngelesen,
@@ -1125,6 +1138,7 @@ function Brief({
   team: Team | null;
   schreibgeschuetzt: boolean;
   onAktion: (aktion: Aktion) => void;
+  onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
   onUngelesen: () => void;
@@ -1264,6 +1278,49 @@ function Brief({
           </p>
         ) : ziel ? (
           <p className="ibx-txt">Hier ist nichts zu entscheiden. Mehr dazu: {ziel}.</p>
+        ) : null}
+        {eintrag.mitglieder ? (
+          <>
+            <div className="ibx-ab">
+              <b>Einzeln entscheiden</b>
+              <span>gilt sofort</span>
+            </div>
+            {eintrag.mitglieder.map((mitglied) => {
+              const wer = gameState.players.find((player) => player.id === mitglied.item.playerId);
+              const daten = wunschDaten(mitglied.item);
+              return (
+                <div key={mitglied.item.itemId} className="ibx-wz" data-testid="postfach-wunsch-zeile">
+                  <span>
+                    <b>
+                      {wer && onOpenPlayer ? (
+                        <NamenLink onOpen={() => onOpenPlayer(wer.id)} titel={`${wer.name} · Spielerprofil öffnen`} testId="postfach-wunsch-name">
+                          {wer.name}
+                        </NamenLink>
+                      ) : (
+                        wer?.name ?? mitglied.item.title
+                      )}
+                    </b>
+                    {daten ? <small>jetzt {daten.aktuell}, wünscht {daten.wunsch}</small> : null}
+                  </span>
+                  {baueAktionen(mitglied)
+                    .filter((aktion) => aktion.art === "wunsch-erfuellen" || aktion.art === "wunsch-ablehnen")
+                    .map((aktion) => (
+                      <button
+                        key={aktion.id}
+                        type="button"
+                        className="ibx-kn"
+                        onClick={() => onMitgliedAktion(mitglied, aktion)}
+                        disabled={schreibgeschuetzt}
+                        title={(aktion.folgen ?? []).map((folge) => folge.text).join(" · ")}
+                        data-testid={`postfach-wunsch-${aktion.id}`}
+                      >
+                        {aktion.label}
+                      </button>
+                    ))}
+                </div>
+              );
+            })}
+          </>
         ) : null}
       </div>
       <footer className="ibx-fuss2">
