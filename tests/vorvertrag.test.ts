@@ -1,0 +1,234 @@
+/**
+ * VORVERTRAG (22.12., Stempel `vorvertrag`, Doku `docs/regeln/vorvertrag.md`): auslaufende Spieler werden ab Saisonmitte direkt angesprochen, waehlen zwischen
+ * Angeboten und eigenem Klub und wechseln im Vertrags-Tick direkt (keine Abloese, nie vereinslos).
+ */
+import { describe, expect, it, vi } from "vitest";
+
+const dienst = vi.hoisted(() => ({ vorschau: (_p: Record<string, unknown>): Record<string, unknown> => ({}) }));
+
+vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  previewLocalTransfermarktBuy: (params: Record<string, unknown>) => dienst.vorschau(params),
+}));
+vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  kaufRahmen: () => ({ gedeckelt: false, pflichtKader: 0, abloeseFrei: Infinity, gehaltFrei: Infinity, grenzeFuer: () => ({ fee: Infinity, salary: Infinity }) }),
+}));
+
+import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-service";
+import type { GameState, Player, RosterEntry, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
+import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { entscheideVorvertraege, faelligeSpieler, legeVorvertragAn, vergeheAbschluss } from "@/lib/market/vorvertrag";
+import {
+  legeAuslandVorvertragAn,
+  vorvertragFensterOffen,
+  vorvertragHandgeldReserviert,
+  vorvertragPunkte,
+  vorvertragVerlaengerungsSperre,
+  vorvertragZugesagt,
+} from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeAbschliessen, vorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
+import type { PersistedSaveGame } from "@/lib/persistence/types";
+
+const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
+
+function team(teamId: string, mensch = false): Team {
+  return { teamId, shortCode: teamId, name: `Team ${teamId}`, budget: 100, cash: 100, identityId: teamId, humanControlled: mensch, rosterLimit: 14, logoPath: null };
+}
+
+function spieler(id: string): Player {
+  return {
+    id, name: id, rating: 80, marketValue: 30, salaryDemand: 5, displayMarketValue: 30, displaySalary: 5, className: "Hero", race: "Human", alignment: "N", gender: "f",
+    subclasses: [], traitsPositive: [], traitsNegative: [], coreStats: { pow: 40, spe: 40, men: 40, soc: 40 }, preferredDisciplineIds: [], disciplineRatings: {},
+    disciplineTierCounts: { above20: 0, above40: 0, above60: 0, above80: 0 }, fatigue: 0, form: 0, potential: 0,
+  } as unknown as Player;
+}
+
+function kader(playerId: string, teamId: string, contractLength = 1): RosterEntry {
+  return { id: `roster:${teamId}:${playerId}`, teamId, playerId, contractLength, salary: 5, upkeep: 5, purchasePrice: 20, currentValue: 30, joinedSeasonId: "season-1" } as RosterEntry;
+}
+
+function zustand(gespielt: number, vorvertraege: VorvertragRecord[] = []): GameState {
+  const teams = [team("A"), team("B", true)];
+  return {
+    gamePhase: "season_active",
+    scenarioMeta: { gameMode: "battle" },
+    season: { id: "season-2", name: "Saison 2", year: 2027, currentMatchday: gespielt + 1, matchdayIds: MD },
+    matchdayState: { matchdayId: MD[Math.min(gespielt, 19)], status: "planning", pendingTeamIds: [], resolvedFixtureIds: [] },
+    seasonState: {
+      seasonId: "season-2",
+      schedule: [],
+      standings: {},
+      matchdayResults: MD.slice(0, gespielt).map((matchdayId) => ({ seasonId: "season-2", matchdayId })),
+      vorvertrag: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] },
+      transferMitte: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] },
+      teamControlSettings: {
+        A: { teamId: "A", controlMode: "ai", ownerId: "ai", ownerSlot: "ai", displayLabel: "A" },
+        B: { teamId: "B", controlMode: "manual", ownerId: "user_local", ownerSlot: "user", displayLabel: "B" },
+      },
+      vorvertraege,
+    },
+    teams,
+    teamIdentities: [],
+    players: [spieler("p1"), spieler("p2"), spieler("p3")],
+    disciplines: [],
+    rosters: [kader("p1", "A"), kader("p2", "B"), kader("p3", "B", 3)],
+    contracts: [],
+    transferListings: [],
+    transferHistory: [],
+    playerProgressionEvents: [],
+    logs: [],
+    mappingReport: { warnings: [] },
+  } as unknown as GameState;
+}
+
+function record(extra: Partial<VorvertragRecord> & Pick<VorvertragRecord, "id" | "playerId" | "vonTeamId" | "zielTeamId">): VorvertragRecord {
+  return {
+    seasonId: "season-2", anbieterart: "mensch", gehalt: 8, laufzeit: 3, handgeld: null, referenzGehalt: 5, punkte: 100, abschluesse: 0, erstelltSpieltag: 10, status: "offen", ...extra,
+  };
+}
+
+const save = (gameState: GameState) => ({ saveId: "vorvertrag-test", name: "t", status: "active", createdAt: "", updatedAt: "", gameState }) as PersistedSaveGame;
+
+describe("vorvertrag: Fenster", () => {
+  it("oeffnet nach der Saisonmitte und schliesst mit dem letzten Spieltag; ohne Stempel nie", () => {
+    expect(vorvertragFensterOffen(zustand(9))).toBe(false);
+    expect(vorvertragFensterOffen(zustand(10))).toBe(true);
+    expect(vorvertragFensterOffen(zustand(19))).toBe(true);
+    expect(vorvertragFensterOffen(zustand(20))).toBe(false);
+    const alt = zustand(12);
+    delete (alt.seasonState as { vorvertrag?: unknown }).vorvertrag;
+    expect(vorvertragFensterOffen(alt)).toBe(false);
+  });
+});
+
+describe("vorvertrag: Angebot", () => {
+  const eingabe = { saveId: "s", zielTeamId: "B", playerId: "p1", gehalt: 6, laufzeit: 3 };
+
+  it("nimmt nur, was er annehmen wuerde, je Team und Spieler einmal", () => {
+    dienst.vorschau = () => ({ verdict: "counter_money", acceptanceScore: 60, expectedSalary: 7, salary: 5 });
+    expect(legeVorvertragAn(zustand(12), eingabe)).toEqual({ ok: false, grund: "gehalt_zu_niedrig", erwartet: 7 });
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    const ok = legeVorvertragAn(zustand(12), eingabe);
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+    expect(ok.angebot).toMatchObject({ vonTeamId: "A", zielTeamId: "B", status: "offen", punkte: vorvertragPunkte(60, 6, 5) });
+    expect(ok.gameState.teams).toEqual(zustand(12).teams);
+    expect(legeVorvertragAn(ok.gameState, eingabe)).toMatchObject({ ok: false, grund: "schon_angeboten" });
+  });
+
+  it("vor der Saisonmitte, eigener Spieler und laufender Vertrag: nein", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    expect(legeVorvertragAn(zustand(9), eingabe)).toMatchObject({ ok: false, grund: "kein_fenster" });
+    expect(legeVorvertragAn(zustand(12), { ...eingabe, playerId: "p2" })).toMatchObject({ ok: false, grund: "eigenes_team" });
+    expect(legeVorvertragAn(zustand(12), { ...eingabe, zielTeamId: "A", playerId: "p3" })).toMatchObject({ ok: false, grund: "nicht_ansprechbar" });
+  });
+
+  it("Auslandsklub: nur mit mindestens dem heutigen Gehalt", () => {
+    const basis = { klubId: "w1", klubName: "Klub Fern", playerId: "p2", mw: 30, laufzeit: 2 };
+    expect(legeAuslandVorvertragAn(zustand(12), { ...basis, gehalt: 4 }).seasonState.vorvertraege).toEqual([]);
+    const mit = legeAuslandVorvertragAn(zustand(12), { ...basis, gehalt: 8 });
+    expect(mit.seasonState.vorvertraege).toHaveLength(1);
+    expect(mit.seasonState.vorvertraege?.[0]).toMatchObject({ zielTeamId: "w1", ausland: { name: "Klub Fern", mw: 30 }, status: "offen" });
+  });
+});
+
+describe("vorvertrag: Entscheidung", () => {
+  const offene = () => [
+    record({ id: "v1", playerId: "p2", vonTeamId: "B", zielTeamId: "A", punkte: 90, anbieterart: "ki" }),
+    record({ id: "v2", playerId: "p2", vonTeamId: "B", zielTeamId: "w1", punkte: 120, ausland: { name: "Klub Fern", mw: 30 }, anbieterart: "ki" }),
+  ];
+
+  it("entscheidet nach zwei Abschluessen fuer die hoechsten Punkte, genau einmal", () => {
+    const eins = vergeheAbschluss(zustand(12, offene()));
+    expect(faelligeSpieler(eins)).toEqual([]);
+    expect(entscheideVorvertraege(eins)).toBe(eins);
+    const zwei = vergeheAbschluss(eins);
+    const fertig = entscheideVorvertraege(zwei);
+    expect(fertig.seasonState.vorvertraege?.map((v) => [v.id, v.status])).toEqual([
+      ["v1", "abgelehnt"],
+      ["v2", "zugesagt"],
+    ]);
+    expect(vorvertragZugesagt(fertig, "p2")?.id).toBe("v2");
+    expect(entscheideVorvertraege(vergeheAbschluss(fertig)).seasonState.vorvertraege).toEqual(fertig.seasonState.vorvertraege);
+  });
+
+  it("entscheidet vor dem letzten Spieltag sofort", () => {
+    expect(faelligeSpieler(zustand(19, offene()))).toEqual(["p2"]);
+  });
+
+  it("Verlaengerung durch den eigenen Klub: Angebot verfaellt", () => {
+    const gs = zustand(12, offene());
+    gs.rosters[1] = kader("p2", "B", 3);
+    expect(vergeheAbschluss(gs).seasonState.vorvertraege?.every((v) => v.status === "abgelehnt" && v.grund === "verlaengert")).toBe(true);
+  });
+
+  it("Sperre fuer die Verlaengerung: schlechteres Angebot bzw. schon unterschrieben", () => {
+    const gs = zustand(12, offene());
+    expect(vorvertragVerlaengerungsSperre(gs, "p2", { wechselwille: 50, gehalt: 5 })).toBe("vorvertrag_besseres_angebot");
+    expect(vorvertragVerlaengerungsSperre(gs, "p2", { wechselwille: 50, gehalt: 12 })).toBeNull();
+    const unterschrieben = zustand(12, [record({ id: "v3", playerId: "p2", vonTeamId: "B", zielTeamId: "A", status: "zugesagt" })]);
+    expect(vorvertragVerlaengerungsSperre(unterschrieben, "p2", { wechselwille: 90, gehalt: 50 })).toBe("vorvertrag_unterschrieben");
+  });
+
+  it("der Mensch bekommt eine offene Meldung, solange ein fremdes Angebot liegt", () => {
+    const gs = zustand(12, offene());
+    const meldungen = buildVorvertragMeldungen({ saveId: "s", gameState: gs, team: gs.teams[1]!, createdAt: "jetzt" });
+    expect(meldungen.map((m) => [m.status, m.title])).toEqual([
+      ["open", "Team A spricht mit p2"],
+      ["open", "Klub Fern spricht mit p2"],
+    ]);
+  });
+});
+
+describe("vorvertrag: Wechsel im Vertrags-Tick", () => {
+  const zusagen = () => [
+    record({ id: "v1", playerId: "p1", vonTeamId: "A", zielTeamId: "B", status: "zugesagt", handgeld: { betrag: 4, proJahr: 1.33, laufzeit: 3 } }),
+    record({ id: "v2", playerId: "p2", vonTeamId: "B", zielTeamId: "A", status: "zugesagt" }),
+  ];
+  const endstand = () => {
+    const gs = zustand(20, zusagen());
+    return { ...gs, gamePhase: "season_end_management" } as GameState;
+  };
+
+  it("wechselt direkt und abloesefrei: Kasse nur um das Handgeld, nie vereinslos, nie doppelt", () => {
+    expect(vorvertragHandgeldReserviert(endstand(), "B")).toBe(4);
+    const tick = computeSeasonEndContractTick(save(endstand()));
+    const nach = tick.gameState;
+    expect(nach.teams.map((t) => [t.teamId, t.cash])).toEqual([
+      ["A", 100],
+      ["B", 96],
+    ]);
+    const kaderVon = (playerId: string) => nach.rosters.filter((r) => r.playerId === playerId);
+    expect(kaderVon("p1")).toHaveLength(1);
+    expect(kaderVon("p1")[0]).toMatchObject({ teamId: "B", contractLength: 3, salary: 8, purchasePrice: 0 });
+    expect(kaderVon("p2")).toHaveLength(1);
+    expect(kaderVon("p2")[0]).toMatchObject({ teamId: "A", contractLength: 3 });
+    expect(kaderVon("p2")[0]?.contractStatus).not.toBe("renewal_pending");
+    const verlauf = nach.transferHistory.filter((h) => h.source === "vorvertrag");
+    expect(verlauf.map((h) => [h.playerId, h.transferType, h.fee]).sort()).toEqual([
+      ["p1", "buy", 0],
+      ["p1", "contract_exit", 0],
+      ["p2", "buy", 0],
+      ["p2", "contract_exit", 0],
+    ]);
+    expect(nach.seasonState.vorvertraege?.map((v) => v.status)).toEqual(["vollzogen", "vollzogen"]);
+    const nochmal = computeSeasonEndContractTick(save(nach));
+    expect(nochmal.alreadyApplied).toBe(true);
+    expect(nochmal.gameState).toBe(nach);
+  });
+
+  it("zum Auslandsklub: aus dem Kader, in die Welt, ohne Geld", () => {
+    const gs = {
+      ...zustand(20, [record({ id: "v4", playerId: "p2", vonTeamId: "B", zielTeamId: "w1", status: "zugesagt", ausland: { name: "Klub Fern", mw: 30 } })]),
+      schattenWelt: { teams: [{ id: "w1", k: "eu", kasse: 50, spieler: [] }] },
+    } as unknown as GameState;
+    const vollzug = vorvertragVollzug(gs, gs.rosters[1]!, { eventId: "e", timestamp: "t", controlMode: "manual" });
+    expect(vollzug?.eintrag).toBeNull();
+    expect(vollzug?.history.map((h) => [h.transferType, h.fee, h.toTeamId])).toEqual([["contract_exit", 0, null]]);
+    const nach = vorvertraegeAbschliessen(gs, [vollzug!]);
+    expect(nach.schattenWelt?.teams[0]?.kasse).toBe(50);
+    expect(nach.schattenWelt?.teams[0]?.spieler.map((v) => v.p)).toEqual(["p2"]);
+    expect(nach.seasonState.vorvertraege?.[0]?.status).toBe("vollzogen");
+  });
+});

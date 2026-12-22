@@ -18,6 +18,7 @@
  * DECKEL (gegen Ausbluten): je Team hoechstens `AUSLAND_MAX_VERKAUF_JE_TEAM` Verkauf und `AUSLAND_MAX_ANGEBOTE_JE_TEAM` Angebote je Saison;
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
+import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -177,7 +178,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
     const spieler = spielerVon.get(eintrag.playerId);
     const spielerMw = spieler ? marktwertFuer(gameState, spieler) : 0;
     if (!spieler || spielerMw < schwelle) continue;
-    if (hatAngebot.has(spieler.id)) continue;
+    if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id)) continue;
     if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_ANGEBOTE_JE_TEAM) continue;
     if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_VERKAUF_JE_TEAM) continue;
     if ((kaderGroesse.get(eintrag.teamId) ?? 0) - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) continue;
@@ -225,6 +226,18 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
     if (!beste) continue;
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
     benutzteKlubs.add(kaeufer.id);
+    // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
+    if (kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
+      aktuell = legeAuslandVorvertragAn(aktuell, {
+        klubId: kaeufer.id,
+        klubName: stammVon.get(kaeufer.id)?.name ?? kaeufer.id,
+        playerId: kandidat.eintrag.playerId,
+        mw: kandidat.mw,
+        gehalt: runde(gehaltZiel(kandidat.mw, kaeufer.k)),
+        laufzeit: laufzeitZiehen(rng),
+      });
+      continue;
+    }
     const angebot: AuslandsAngebotRecord = {
       id: `aa:${gameState.season.id}:${gebucht}:${kandidat.eintrag.playerId}`,
       seasonId: gameState.season.id,
@@ -248,7 +261,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
     };
     neu.push(angebot);
   }
-  if (neu.length === 0) return keine;
+  if (neu.length === 0) return aktuell === gameState ? keine : { gameState: aktuell, neu: [] };
   aktuell = mitListe(aktuell, [...(aktuell.seasonState.auslandsAngebotListe ?? []).filter((a) => a.seasonId === gameState.season.id), ...neu]);
 
   // KI-Teams (und delegierte) antworten sofort.

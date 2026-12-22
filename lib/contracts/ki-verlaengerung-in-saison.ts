@@ -14,6 +14,7 @@ import {
   verlaengerungInSaisonAktiv,
 } from "@/lib/contracts/verlaengerung-in-saison";
 import type { RosterEntry } from "@/lib/data/olyDataTypes";
+import { vorvertragOffeneAngebote, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -49,6 +50,8 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
     if ((entry.contractLength ?? 0) !== 1) return false;
     if (entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
     if (istDraftPickFestkonditionen(gameState, entry)) return false;
+    // VORVERTRAG (22.12.): um Spieler mit fremden Angeboten kaempft der eigene Klub erst, wenn sie entscheiden (`fuehreVorvertraegeAus`).
+    if (vorvertragZugesagt(gameState, entry.playerId) || vorvertragOffeneAngebote(gameState, entry.playerId).length > 0) return false;
     return kiPruefSpieltag(gameState.season.id, entry.teamId, entry.playerId, gesamt) === gespielt;
   });
 }

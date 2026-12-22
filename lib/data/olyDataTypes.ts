@@ -2949,6 +2949,32 @@ export type TeamRelationshipEventRecord = {
   createdAt: string;
 };
 
+/**
+ * VORVERTRAG (22.12., Stempel `vorvertrag`, lib/market/vorvertrag.ts): Angebot an einen Spieler, dessen Vertrag am Saisonende auslaeuft. `zugesagt` = er wechselt beim
+ * Saisonwechsel abloesefrei zum Ziel (nie vereinslos). `punkte` entscheidet zwischen mehreren Angeboten und dem eigenen Klub.
+ */
+export type VorvertragRecord = {
+  id: string;
+  seasonId: string;
+  playerId: string;
+  vonTeamId: string;
+  /** Team der Olympiade, oder mit `ausland` die Kennung eines Auslandsklubs. */
+  zielTeamId: string;
+  ausland?: { name: string; mw: number } | null;
+  anbieterart: "mensch" | "ki";
+  gehalt: number;
+  laufzeit: number;
+  handgeld: { betrag: number; proJahr: number; laufzeit: number } | null;
+  referenzGehalt: number;
+  punkte: number;
+  /** Spieltagsabschluesse seit dem Angebot. */
+  abschluesse: number;
+  erstelltSpieltag: number;
+  status: "offen" | "zugesagt" | "abgelehnt" | "zurueckgezogen" | "vollzogen" | "gescheitert";
+  grund?: string;
+  entschiedenSpieltag?: number;
+};
+
 export type ContractEventRecord = {
   eventId: string;
   seasonId: string;
@@ -5208,6 +5234,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORVERTRAG (22.12., lib/market/vorvertrag.ts): Angebote an Spieler mit auslaufendem Vertrag (laufende Saison). */
+  vorvertraege?: VorvertragRecord[];
+  /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */
+  vorvertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
