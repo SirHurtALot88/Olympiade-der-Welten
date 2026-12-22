@@ -438,7 +438,7 @@ export function TabUeberblick({
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
           <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />
-          <StartKarriere karriere={karriere} onTab={onTab} />
+          <StartKarriere modell={modell} karriere={karriere} onTab={onTab} />
         </div>
       </div>
       {modell.nebel ? (

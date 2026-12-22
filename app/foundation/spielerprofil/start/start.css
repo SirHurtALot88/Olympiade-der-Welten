@@ -25,7 +25,9 @@
 .spr .sps-kopf .sps-name.is-m { font-size: 2.05em; }
 .spr .sps-kopf .sps-name.is-l { font-size: 1.62em; }
 .sps-zeile { display: flex; align-items: center; gap: 0.55em; color: var(--bc-leise); font-size: 1em; white-space: nowrap; min-width: 0; }
-.sps-zeile .class-icon-chip { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.92em; }
+.sps-zeile .class-icon-chip { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.92em; flex: none; }
+/* Lange Zeile (Klasse, Rasse, Team, Alter): umbrechen statt das Klassen-Etikett zusammenzuquetschen. */
+.sps-zeile { flex-wrap: wrap; row-gap: 0.2em; }
 .sps-rasse { display: inline-flex; align-items: center; gap: 0.3em; color: var(--bc-tinte); }
 .sps-kopf .spr-schild { font-size: 0.95em; }
 .sps-figur { position: relative; flex: none; width: 5.6em; border-radius: 0.45em; border: 1px solid var(--bc-linie); background: radial-gradient(90% 60% at 50% 88%, #2a3550 0%, #101622 70%); overflow: hidden; }
@@ -289,3 +291,7 @@
 .sps-nz__legende > span { display: inline-flex; align-items: center; gap: 0.45em; }
 .sps-nz__legende .is-max u { border-top: 2px dotted #6fd3a8; }
 .sps-nz__legende .is-b u { border-top: 2px dashed var(--nz-b, #c58cff); }
+
+/* Die PP-Marke („Spitze“) bleibt in ihrer Spalte: der Platz-Satz bricht um, statt sie auf das Diagramm zu schieben. */
+.sps-leistung .sps-neb { white-space: normal; flex: 1 1 0; min-width: 0; }
+.sps-leistung .sps-ppk > .wk { flex: none; }

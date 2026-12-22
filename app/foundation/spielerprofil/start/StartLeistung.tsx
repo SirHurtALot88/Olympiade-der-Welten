@@ -156,7 +156,7 @@ export function StartLeistung({
                   {ligaName}: <b>Platz {raenge?.ppGesamtLigaRang ?? "–"}</b> von {raenge?.ppGesamtLigaVon ?? "–"} mit Einsatz
                 </span>
                 <span>
-                  im Kader <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
+                  {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"} <b>Nr. {leistung.kaderPlatz?.platz ?? "–"}</b>
                 </span>
               </div>
               {erg ? <WertKaestchen wert={leistung.pp} skala="liga" feld={ppFeld} feldName={ligaName} text={erg.name} /> : null}

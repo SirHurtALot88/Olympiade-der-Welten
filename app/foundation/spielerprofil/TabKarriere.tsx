@@ -3,7 +3,8 @@
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
-import { Tafel, geld, zahl } from "./bausteine";
+import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
+import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import type { SupportZeile } from "@/lib/season/player-support";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { pronomen } from "@/lib/text/pronomen";
@@ -87,7 +88,7 @@ function KartenTafel({ karten }: { karten: NonNullable<PlayerDetailDrawerData["k
 
 const WECHSEL: Record<string, string> = { buy: "Kauf", sell: "Verkauf", contract_exit: "Verkauf (Vertragsende)" };
 
-export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
+export function TabKarriere({ data, modell }: { data: PlayerDetailDrawerData; modell?: SpielerprofilModell }) {
   const zeilen = [...data.historyRows].reverse();
   return (
     <div className="spr-tab spr-t-karriere" data-testid="spielerprofil-tab-karriere">
@@ -114,7 +115,7 @@ export function TabKarriere({ data }: { data: PlayerDetailDrawerData }) {
               <span className="spr-t">{zahl(zeile.appearances, 0)}</span>
               <span className="spr-t">{zahl(zeile.pps ?? zeile.totalPoints, 1)}</span>
               <span className="spr-t">{zeile.ppsRank != null ? `#${zeile.ppsRank}` : "—"}</span>
-              <span className="spr-t">{geld(zeile.marketValue, 1)}</span>
+              <span className="spr-t">{marktwertGeld(zeile.marketValue, modell?.marktwertSpanneSaison(zeile.marketValue, zeile.isActiveSeason) ?? null, 1)}</span>
               <span className="spr-t" title="Gehalt je Saison · je Spieltag">
                 {geld(zeile.salary, 1)} <small style={{ color: "var(--bc-leise)" }}>{geld(gehaltJeSpieltag(zeile.salary), 2)}/Spieltag</small>
               </span>

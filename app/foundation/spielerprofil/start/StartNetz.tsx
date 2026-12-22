@@ -392,7 +392,7 @@ function EckenBalken({
                 <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.35em" rand="0" />
               </span>
               <span className="sps-nz__dname">{zeile.label}</span>
-              {rang != null ? <span className="sps-nz__dinfo">Nr. {rang} im Kader</span> : null}
+              {rang != null ? <span className="sps-nz__dinfo">Nr. {rang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
             </div>
           );
         })}

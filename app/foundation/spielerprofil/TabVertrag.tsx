@@ -195,7 +195,7 @@ export function TabVertrag({
                 {saisonAnzeige(zeile.seasonName)}
                 <small>{zeile.teamCode ?? ""}</small>
               </span>
-              <strong className="spr-t">{geld(zeile.marketValue, 1)}</strong>
+              <strong className="spr-t">{marktwertGeld(zeile.marketValue, modell.marktwertSpanneSaison(zeile.marketValue, zeile.isActiveSeason), 1)}</strong>
             </div>
           ))}
           {marktVerlauf.length === 0 ? <div className="spr-leer">Noch keine Saison im Verlauf.</div> : null}
@@ -210,6 +210,8 @@ export function TabVertrag({
               <strong>{absicht}</strong>
             </div>
           ) : null}
+          {/* Die Freigabe betrifft nur eigene Verträge; bei Spielern anderer Teams steht sie nicht da. */}
+          {modell.fremdesTeam ? null : (
           <div className="spr-vor" data-testid="spielerprofil-freigabe">
             <h4>Vorstand-Freigabe</h4>
             Gilt für <b>Verlängerung, Gehaltserhöhung und Verkauf</b>. Der Vorstand nimmt nichts weg: nur ein Teil des Kontos darf für Ablösen und Gehälter ausgegeben werden, Verkaufserlöse eingeschlossen. Die Sperre ist hart.
@@ -220,6 +222,7 @@ export function TabVertrag({
               </>
             ) : null}
           </div>
+          )}
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
             <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}
