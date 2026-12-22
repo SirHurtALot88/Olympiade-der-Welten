@@ -8,8 +8,8 @@
 /* ---------- Raster: volle Höhe, Spalten wachsen mit der Breite ---------- */
 .elm .elm-work {
   flex: none;
-  /* Hero + Dock (zusammen ~155px + 2,2vh) liegen ausserhalb: die Arbeitsflaeche fuellt den Rest unter dem gemessenen Kopf (`--fb-seiten-h`), ohne Seitenscroll. */
-  height: clamp(560px, calc(var(--fb-seiten-h, calc(100vh - 92px)) - 154px - 2.2vh), 1500px);
+  /* Band (~108px) + Hero (~120px) + Dock (~70px) liegen ausserhalb: die Arbeitsflaeche fuellt den Rest, ohne Seitenscroll. */
+  height: clamp(560px, calc(100vh - 302px - 2.2vh), 1500px);
   /* Spaltenkoepfe in Woertern (21.12.): der Kader ist rund 650 px bei 1920, die Erklaer-Spalte rund 320 px, der Rest geht an die Mitte. */
   grid-template-columns: minmax(300px, clamp(430px, 34vw, 720px)) minmax(0, 1fr) minmax(300px, clamp(300px, 16.6vw, 460px));
   gap: clamp(12px, 0.8vw, 20px);
