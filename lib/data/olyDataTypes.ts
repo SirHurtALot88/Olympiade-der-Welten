@@ -2431,6 +2431,8 @@ export type SpieltagFinanzBuchung = {
    * (Steh, Sitz, Loge) in C, immer >= 0 und in `cashDelta` enthalten. Fehlt in Zeilen ohne Arena-Regel und an Auswaertsspieltagen (dann 0).
    */
   tickets?: number;
+  /** Davon Tageskasse der Playoff-Heimspiele (in `tickets` und `cashDelta` enthalten; nur an der letzten Zeile der Saison). */
+  playoffTickets?: number;
   /** DAUERKARTEN: das Geld, das an diesem Spieltag gutgeschrieben wurde (nur Spieltag 1, wenn vorher nicht gewaehlt wurde). In `cashDelta` enthalten. */
   dauerkarten?: number;
   /**

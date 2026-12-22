@@ -50,9 +50,11 @@ export function playoffSicht(gameState: GameState, matchdayId: string | null | u
       .sort((a, b) => (b?.playerCount ?? 0) - (a?.playerCount ?? 0))[0] ?? null;
   const [d1, d2] = playoffDisziplinenDerRunde(duell, runde);
   const index = gameState.season.matchdayIds.length + runde;
+  // Die Entscheidung liegt NACH Spiel 1 und 2: beide Spieltage stehen in der Zeitleiste, sonst sperrt eine Verletzung aus Runde 1 nicht.
+  const neueIds = runde === 2 ? [playoffSpieltagId(gameState.season.id, duell.nr, 1), matchdayId] : [matchdayId];
   return {
     ...gameState,
-    season: { ...gameState.season, currentMatchday: index, matchdayIds: [...gameState.season.matchdayIds, matchdayId] },
+    season: { ...gameState.season, currentMatchday: index, matchdayIds: [...gameState.season.matchdayIds, ...neueIds] },
     matchdayState: { ...gameState.matchdayState, matchdayId, status: "planning" as GameState["matchdayState"]["status"] },
     seasonState: {
       ...gameState.seasonState,
