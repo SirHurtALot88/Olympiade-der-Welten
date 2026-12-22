@@ -9,6 +9,7 @@ import { lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBereichsPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { alterFaktor } from "@/lib/training/wachstums-formel";
+import { spanneText } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { Panel, Tipp, de, ton, vz, type TippZeile } from "./bausteine";
 import type { DisziplinZeile, EntwicklungsModell, WasWaereZeile } from "./entwicklung-modell";
@@ -22,11 +23,16 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
   const tief = Math.max(0, ...saeulen.map((s) => (modell.formel ? s.abbau : s.abbau) + Math.max(0, -s.leistung)));
   const gesamt = hoch + tief || 1;
   const nullLinie = (tief / gesamt) * 100;
-  const staerken = saeulen.map((s) => s.staerke).filter((w): w is number => w != null);
-  const stMin = Math.min(...staerken, modell.staerkeStart ?? Infinity) - 0.4;
-  const stMax = Math.max(...staerken, modell.staerkeStart ?? -Infinity) + 0.4;
+  const st = (roh: number | null) => (roh == null ? null : modell.relativ(roh));
+  const startSt = st(modell.staerkeStart);
+  const staerken = saeulen.map((s) => st(s.staerke)).filter((w): w is number => w != null);
+  const stMin = Math.min(...staerken, startSt ?? Infinity) - 0.4;
+  const stMax = Math.max(...staerken, startSt ?? -Infinity) + 0.4;
   const yVon = (w: number) => 100 - ((w - stMin) / (stMax - stMin || 1)) * 100;
-  const punkte = saeulen.map((s, i) => (s.staerke == null ? null : { x: ((i + 0.5) / saeulen.length) * 100, y: yVon(s.staerke), prognose: s.prognose, w: s.staerke }));
+  const punkte = saeulen.map((s, i) => {
+    const w = st(s.staerke);
+    return w == null ? null : { x: ((i + 0.5) / saeulen.length) * 100, y: yVon(w), prognose: s.prognose, w };
+  });
   const linie = (nur: boolean) => {
     const p = punkte.filter((q): q is NonNullable<typeof q> => q != null && (nur ? true : !q.prognose));
     return p.map((q) => `${q.x},${q.y}`).join(" ");
@@ -44,7 +50,7 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
           <span><i className="is-l" />Leistung</span>
           {modell.formel ? <span><i className="is-g" />Grund</span> : null}
           <span><i className="is-ab" />Abbau</span>
-          <span><i className="is-st" />Schnitt</span>
+          <span><i className="is-st" />Stärke</span>
         </span>
       }
       rechts={
@@ -69,7 +75,7 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
                       ["Leistung", vz(s.leistung, 2)],
                       ...(modell.formel ? ([["Grundentwicklung", vz(s.dritte, 2)]] as TippZeile[]) : []),
                       ["Abbau", vz(-s.abbau, 2)],
-                      ["Attribut-Schnitt danach", de(s.staerke)],
+                      ["Stärke danach", de(st(s.staerke))],
                     ]
               }
               text={s.training == null ? "Kein Training an diesem Spieltag." : undefined}
@@ -95,7 +101,7 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
             <polyline points={linie(true)} className="ew-linie is-prognose" />
             <polyline points={linie(false)} className="ew-linie" />
           </svg>
-          {modell.staerkeStart != null ? <span className="ew-marke" style={{ left: "2.5%", top: `calc(var(--ew-oben) + ${yVon(modell.staerkeStart) / 100} * var(--ew-hoehe))` }}>{de(modell.staerkeStart)}</span> : null}
+          {startSt != null ? <span className="ew-marke" style={{ left: "2.5%", top: `calc(var(--ew-oben) + ${yVon(startSt) / 100} * var(--ew-hoehe))` }}>{de(startSt)}</span> : null}
           {letzteGebucht ? <span className="ew-marke is-gruen" style={{ left: `${letzteGebucht.x}%`, top: `calc(var(--ew-oben) + ${letzteGebucht.y / 100} * var(--ew-hoehe))` }}>{de(letzteGebucht.w)}</span> : null}
           {letzte && letzte.prognose ? <span className="ew-marke is-gruen" style={{ left: `${Math.min(96, letzte.x)}%`, top: `calc(var(--ew-oben) + ${letzte.y / 100} * var(--ew-hoehe))` }}>{de(letzte.w)}</span> : null}
         </div>
@@ -135,6 +141,7 @@ export function AlterTafel({ modell, ew, data }: { modell: SpielerprofilModell; 
       const b = lernBand(zukunft.verlauf, a, zukunft.wissen.klarheit);
       return b;
     }
+    if (!ew.eigen && !vergangen) return lernBand("regel", a, 0);
     return { mitte: alterFaktor(a, "regel", "normal"), unten: null, oben: null };
   };
   const werte = ALTER_REIHE.map(saeule);
@@ -163,7 +170,7 @@ export function AlterTafel({ modell, ew, data }: { modell: SpielerprofilModell; 
                     ? [["Altersfaktor etwa", `× ${de(w.unten, 2)} bis ${de(w.oben, 2)}`]]
                     : [[ew.eigen ? "Altersfaktor" : "Normaler Verlauf", `× ${de(w.mitte, 2)}`]]
               }
-              text={zukunftsBand && zukunft ? wissenHerkunft(zukunft.wissen) : ew.formel && !ew.eigen ? "Bei fremden Spielern kennt man nur das Alter. Die Kurve zeigt den normalen Verlauf." : undefined}
+              text={zukunftsBand && zukunft ? wissenHerkunft(zukunft.wissen) : ew.formel && !ew.eigen ? (zukunftsBand ? "So verläuft es im Schnitt. Wie es bei diesem Spieler weitergeht, ist offen." : "Bei fremden Spielern kennt man nur das Alter. Die Kurve zeigt den normalen Verlauf.") : undefined}
               className={`ew-s${ich ? " is-ich" : ""}${ab ? " is-ab" : ""}${jung ? " is-jung" : ""}${zukunftsBand ? " is-zukunft" : ""}`}
             >
               <span className="ew-raum">
@@ -188,14 +195,49 @@ const px = (v: number) => Math.max(0, Math.min(100, ((v - POT_VON) / (POT_BIS - 
 
 export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilModell; ew: EntwicklungsModell; data: PlayerDetailDrawerData }) {
   const sp = modell.staerkePotenzial;
+  const spannen = modell.spannen;
+  const spanne = Boolean(modell.nebel || data.scoutSpannen);
+  // Bereiche stehen wie im Überblick auf der Skala der Stärke, damit sie zur Zeile „Stärke“ passen.
+  const rel = (w: number | null) => (w == null ? null : modell.staerkeRelativ(w));
   const bereiche = baueBereichsPotenzial(data.attributeCeilingPreview);
-  const zeilen: Array<{ id: string; label: string; achse: string | null; heute: number | null; max: number | null; bis: number | null }> = [
-    { id: "staerke", label: "Stärke", achse: null, heute: sp.staerke, max: sp.potenzial, bis: sp.potenzialBis },
-    ...bereiche.map((b) => ({ id: b.id, label: b.label, achse: b.id, heute: modell.nebel ? null : b.heute, max: b.max, bis: b.maxBis })),
-  ];
-  const spanne = modell.nebel || data.scoutSpannen;
+  const bereichIds = ["pow", "spe", "men", "soc"] as const;
+  type Zeile = { id: string; label: string; achse: string | null; heute: string; moeglich: string; balkenHeute: number | null; balkenHeuteBis: number | null; balkenMax: number | null; balkenMaxBis: number | null };
+  const staerke: Zeile = spanne
+    ? {
+        id: "staerke",
+        label: "Stärke",
+        achse: null,
+        heute: spannen?.staerke ? spanneText(spannen.staerke) : (modell.potenzialReiter.staerke ?? "?"),
+        moeglich: spannen?.potenzial ? spanneText(spannen.potenzial) : (modell.potenzialReiter.potenzial ?? "?"),
+        balkenHeute: spannen?.staerke?.von ?? null,
+        balkenHeuteBis: spannen?.staerke?.bis ?? null,
+        balkenMax: spannen?.potenzial?.von ?? null,
+        balkenMaxBis: spannen?.potenzial?.bis ?? null,
+      }
+    : {
+        id: "staerke",
+        label: "Stärke",
+        achse: null,
+        heute: de(sp.staerke, 0),
+        moeglich: sp.potenzial == null ? "–" : sp.potenzialBis != null ? `${de(sp.potenzial, 0)}–${de(sp.potenzialBis, 0)}` : de(sp.potenzial, 0),
+        balkenHeute: sp.staerke,
+        balkenHeuteBis: null,
+        balkenMax: sp.potenzial,
+        balkenMaxBis: sp.potenzialBis,
+      };
+  const jeBereich: Zeile[] = spanne
+    ? bereichIds.map((id) => {
+        const s = spannen?.attributAchsen[id];
+        return { id, label: id.toUpperCase(), achse: id, heute: s ? spanneText(s) : "?", moeglich: "?", balkenHeute: s?.von ?? null, balkenHeuteBis: s?.bis ?? null, balkenMax: null, balkenMaxBis: null };
+      })
+    : bereiche.map((b) => {
+        const heute = rel(b.heute);
+        const max = rel(b.max);
+        const bis = rel(b.maxBis);
+        return { id: b.id, label: b.label, achse: b.id, heute: de(heute, 0), moeglich: max == null ? "–" : bis != null ? `${de(max, 0)}–${de(bis, 0)}` : de(max, 0), balkenHeute: heute, balkenHeuteBis: null, balkenMax: max, balkenMaxBis: bis };
+      });
   const r = ew.rechnung;
-  const klein = spanne ? "Spanne aus dem Scouting" : r && r.potenzialWert != null ? `Potenzialbremse × ${de(r.potenzialHeute, 2)}` : "bis zur Obergrenze";
+  const klein = spanne ? "Spannen aus dem Scouting" : r && r.potenzialWert != null ? `Potenzialbremse × ${de(r.potenzialHeute, 2)}` : "bis zur Obergrenze";
   return (
     <Panel titel="Potenzial" klein={klein} className="ew-potenzial" testId="entwicklung-potenzial">
       <div className="ew-pt">
@@ -203,24 +245,20 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
         <span />
         <span className="ew-kopfz">Jetzt</span>
         <span className="ew-kopfz">Möglich</span>
-        {zeilen.map((z) => {
-          const text = z.max == null ? "–" : z.bis != null ? `${de(z.max, 0)}–${de(z.bis, 0)}` : de(z.max, 0);
-          const heute = z.id === "staerke" && spanne ? (modell.spannen?.staerke ? `${modell.spannen.staerke.von}–${modell.spannen.staerke.bis}` : modell.potenzialReiter.staerke) : z.heute != null ? de(z.heute, z.id === "staerke" ? 0 : 1) : "–";
-          const moeglich = z.id === "staerke" && spanne ? (modell.potenzialReiter.potenzial ?? "?") : text;
-          return (
-            <div key={z.id} className="ew-pt__z" style={z.achse ? ({ "--ax": `var(--spr-${z.achse})` } as CSSProperties) : undefined}>
-              <span className={`ew-lab${z.achse ? " is-achse" : ""}`}>{z.label}</span>
-              <span className="ew-spur">
-                {z.heute != null ? <i className="alt" style={{ left: 0, width: `${px(z.heute)}%` }} /> : null}
-                {z.heute != null && z.max != null && z.bis == null ? <i className="kommt" style={{ left: `${px(z.heute)}%`, width: `${Math.max(0, px(z.max) - px(z.heute))}%` }} /> : null}
-                {z.max != null && z.bis == null && !(z.id === "staerke" && spanne) ? <u style={{ left: `${px(z.max)}%` }} /> : null}
-                {z.max != null && z.bis != null ? <u className="band" style={{ left: `${px(z.max)}%`, width: `${px(z.bis) - px(z.max)}%` }} /> : null}
-              </span>
-              <b>{heute}</b>
-              <span className="ew-moe">{moeglich}</span>
-            </div>
-          );
-        })}
+        {[staerke, ...jeBereich].map((z) => (
+          <div key={z.id} className="ew-pt__z" style={z.achse ? ({ "--ax": `var(--spr-${z.achse})` } as CSSProperties) : undefined}>
+            <span className={`ew-lab${z.achse ? " is-achse" : ""}`}>{z.label}</span>
+            <span className="ew-spur">
+              {z.balkenHeute != null && z.balkenHeuteBis == null ? <i className="alt" style={{ left: 0, width: `${px(z.balkenHeute)}%` }} /> : null}
+              {z.balkenHeute != null && z.balkenHeuteBis != null ? <u className="band is-jetzt" style={{ left: `${px(z.balkenHeute)}%`, width: `${px(z.balkenHeuteBis) - px(z.balkenHeute)}%` }} /> : null}
+              {z.balkenHeute != null && z.balkenHeuteBis == null && z.balkenMax != null && z.balkenMaxBis == null ? <i className="kommt" style={{ left: `${px(z.balkenHeute)}%`, width: `${Math.max(0, px(z.balkenMax) - px(z.balkenHeute))}%` }} /> : null}
+              {z.balkenMax != null && z.balkenMaxBis == null ? <u style={{ left: `${px(z.balkenMax)}%` }} /> : null}
+              {z.balkenMax != null && z.balkenMaxBis != null ? <u className="band" style={{ left: `${px(z.balkenMax)}%`, width: `${px(z.balkenMaxBis) - px(z.balkenMax)}%` }} /> : null}
+            </span>
+            <b>{z.heute}</b>
+            <span className="ew-moe">{z.moeglich}</span>
+          </div>
+        ))}
       </div>
     </Panel>
   );
@@ -267,7 +305,7 @@ export function WasWaereTafel({ modell }: { modell: EntwicklungsModell }) {
     ...(modell.formel ? [{ id: "dritte" as WW, name: <><i className="ew-qs is-g" />Grund</> }] : []),
   ];
   return (
-    <Panel titel="Was wäre, wenn" klein="Attribut-Schnitt je Saison" className="ew-waswaere" testId="entwicklung-was-waere">
+    <Panel titel="Was wäre, wenn" klein={modell.formel ? "Saison im Schnitt, nach Faktoren" : "Saison im Schnitt"} className="ew-waswaere" testId="entwicklung-was-waere">
       {!modell.eigen ? (
         <div className="ew-leer">Nur bei eigenen Spielern.</div>
       ) : zeilen.length === 0 ? (

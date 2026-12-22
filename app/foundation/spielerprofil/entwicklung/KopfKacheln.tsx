@@ -11,7 +11,7 @@ import { saisonAnzeige } from "@/lib/season/season-label";
 import { marktwertGeld, geld } from "../bausteine";
 import type { TrainingSteuerung } from "../TabEntwicklung";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
-import { Tipp, de, ton, vz, type TippZeile } from "./bausteine";
+import { Tipp, de, pfeil, ton, type TippZeile } from "./bausteine";
 import type { EntwicklungsModell } from "./entwicklung-modell";
 import { useStaerkeSeitStart } from "./use-staerke-seit-start";
 
@@ -46,6 +46,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
   const potenzial = modell.spannen?.potenzial ? `${modell.spannen.potenzial.von}–${modell.spannen.potenzial.bis}` : (modell.potenzialReiter.potenzial ?? "?");
   const staerke = modell.spannen?.staerke ? `${modell.spannen.staerke.von}–${modell.spannen.staerke.bis}` : (modell.potenzialReiter.staerke ?? "?");
   const alterWort = modell.alterWorte.verlauf?.wort ?? (modell.alter == null ? null : modell.alter <= 23 ? "jung" : modell.alter >= 30 ? "erfahren" : "Hochphase");
+  const prognose = ew.eigen && ew.staerkeEnde != null ? { ende: ew.relativ(ew.staerkeEnde), start: ew.staerkeStart != null ? ew.relativ(ew.staerkeStart) : null } : null;
   const trainingZeilen: TippZeile[] = training.row ? [["XP diese Saison", de(training.row.totalXp, 0)]] : [];
 
   return (
@@ -74,7 +75,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
         <Kachel
           label="Stärke"
           wert={staerke}
-          klein={seit != null ? <span className={ton(seit)}>{vz(seit)} seit Saisonstart</span> : null}
+          klein={seit != null ? <span className={ton(seit)}>{pfeil(seit)} seit Saisonstart</span> : null}
           titel="Stärke"
           text="Mittel der zwölf Attribute, auf der Skala der Welt. Dieselbe Zahl wie im Profilkopf."
         />
@@ -141,10 +142,18 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
         />
         <Kachel
           label="Prognose Saisonende"
-          wert={ew.staerkeEnde != null && ew.eigen ? de(ew.staerkeEnde) : "–"}
-          klein={ew.staerkeEnde != null && ew.staerkeStart != null ? <span className={ton(ew.staerkeEnde - ew.staerkeStart)}>{vz(ew.staerkeEnde - ew.staerkeStart)} im Schnitt</span> : null}
+          wert={prognose != null ? de(prognose.ende, 0) : "–"}
+          klein={prognose != null && prognose.start != null ? <span className={ton(prognose.ende - prognose.start)}>{pfeil(prognose.ende - prognose.start)} seit Saisonstart</span> : null}
           titel="Prognose Saisonende"
-          text="Der Schnitt der zwölf Attribute am Saisonende, wenn Training und Einsätze so weiterlaufen."
+          zeilen={
+            prognose != null
+              ? [
+                  ["Echter Attribut-Schnitt heute", de(ew.staerkeJetzt)],
+                  ["am Saisonende", de(ew.staerkeEnde)],
+                ]
+              : undefined
+          }
+          text="Die Stärke am Saisonende, wenn Training und Einsätze so weiterlaufen. Dieselbe Skala wie die Stärke links."
         />
         <Kachel
           label="Marktwert"

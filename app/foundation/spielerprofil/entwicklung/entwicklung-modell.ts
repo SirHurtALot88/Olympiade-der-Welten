@@ -6,6 +6,7 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ACHSEN, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { gueteFaktor, WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
 import { leistungErwartungFormelJeTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
@@ -16,7 +17,7 @@ import { disziplinName } from "@/lib/scouting/scout-auftraege-ansicht";
 import { ertragsFaktor } from "@/lib/training/entwicklung-neu";
 import { getAttributeGrowthMultiplier } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdaysForProgression } from "@/lib/training/organic-season-progression";
-import { erwarteteLeistungJeTag, prognostiziereSaisonEntwicklung, type SaisonEntwicklungsPrognose } from "@/lib/training/saison-entwicklung-prognose";
+import { prognostiziereSaisonEntwicklung, type SaisonEntwicklungsPrognose } from "@/lib/training/saison-entwicklung-prognose";
 import { baueTrainingsZielKontext, bestimmeAusfallSpielerFuerSpieltag, bestimmeTrainingsZiel } from "@/lib/training/spieltag-training";
 import { baueWachstumsRechnung, gebuchteSpieltageRechnung, type WachstumsRechnung } from "@/lib/training/wachstums-rechnung";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -30,6 +31,8 @@ export type AttributZeile = {
   achse: AchseId;
   start: number | null;
   jetzt: number | null;
+  /** Verdeckter Wert nur als Spanne aus dem Scouting (dieselbe wie im Überblick). */
+  jetztSpanne: [number, number] | null;
   delta: number | null;
   training: number | null;
   leistung: number | null;
@@ -77,6 +80,8 @@ export type EntwicklungsModell = {
   staerkeStart: number | null;
   staerkeJetzt: number | null;
   staerkeEnde: number | null;
+  /** Attribut-Schnitt auf die Skala der Stärke (wie im Profilkopf); ohne Anker der Rohwert. */
+  relativ: (roh: number) => number;
   verlauf: VerlaufSaeule[];
   wasWaere: WasWaereZeile[];
   disziplinen: DisziplinZeile[];
@@ -101,60 +106,59 @@ function grundlage(gameState: GameState, playerId: string): Grundlage | null {
   return { player, ziel, modus };
 }
 
-/** Die ganze Saison ab Saisonstart nachgespielt, mit anderem Modus oder anderer Einsatzannahme. */
+/** Gebuchte Spieltage dieser Saison je Quelle, in Attributpunkten nach allen Faktoren. */
+type Gebucht = { training: number; leistung: number; grund: number; abbau: number };
+
+/** Der Rest der Saison ab heute mit anderem Modus oder anderer Einsatzannahme; ohne beides genau die Prognose der Seite. */
 function gedankenspiel(gameState: GameState, g: Grundlage, modus: Grundlage["modus"], annahme?: { quote?: number; guete?: number }): SaisonEntwicklungsPrognose | null {
-  const akku = g.player.seasonTrainingAccumulator;
-  const start = akku?.seasonId === gameState.season.id ? akku.startAttribute : null;
-  const player: Player = {
-    ...g.player,
-    trainingMode: modus,
-    seasonTrainingAccumulator: undefined,
-    attributeSheetStats: start ? ({ ...g.player.attributeSheetStats, ...start } as Player["attributeSheetStats"]) : g.player.attributeSheetStats,
-  };
-  // Ohne eigene Annahme die Leistung, die auch die Prognose ansetzt (aus den gebuchten Einsätzen des echten Spielers, der im Gedankenspiel fehlt).
-  const leistungAnnahme = annahme ? (leistungErwartungFormelJeTag(gameState, player, annahme) ?? undefined) : erwarteteLeistungJeTag(gameState, g.player);
-  return prognostiziereSaisonEntwicklung({ gameState, player, ziel: g.ziel.ziel, quelle: g.ziel.quelle, modus, abSaisonstart: true, leistungAnnahme });
+  const leistungAnnahme = annahme ? (leistungErwartungFormelJeTag(gameState, g.player, annahme) ?? undefined) : undefined;
+  return prognostiziereSaisonEntwicklung({ gameState, player: { ...g.player, trainingMode: modus }, ziel: g.ziel.ziel, quelle: g.ziel.quelle, modus, leistungAnnahme });
 }
 
-/** Wenig Einsatz im Gedankenspiel: so viele Einsätze in der ganzen Saison. */
+/** Wenig Einsatz im Gedankenspiel: so viele Einsätze auf die ganze Saison gerechnet. */
 export const WENIG_EINSAETZE = 3;
 
-function baueWasWaere(gameState: GameState, g: Grundlage, formel: boolean): WasWaereZeile[] {
+function baueWasWaere(gameState: GameState, g: Grundlage, formel: boolean, start: number | null, gebucht: Gebucht): WasWaereZeile[] {
+  if (start == null) return [];
   const tage = Math.max(1, resolveSeasonTotalMatchdaysForProgression(gameState));
   const viel = WACHSTUMS_FORMEL.einsaetzeVoll / tage;
   const wenig = WENIG_EINSAETZE / tage;
+  const vielText = `ab heute viel Einsatz (wie ${WACHSTUMS_FORMEL.einsaetzeVoll} in der Saison)`;
+  const wenigText = `ab heute wenig Einsatz (wie ${WENIG_EINSAETZE} in der Saison)`;
   const faelle: Array<{ id: string; name: string; erklaerung: string; modus: Grundlage["modus"]; annahme?: { quote?: number; guete?: number } }> = formel
     ? [
-        { id: "vh", name: "Viel · hart", erklaerung: `${WACHSTUMS_FORMEL.einsaetzeVoll} Einsätze, hartes Training`, modus: "hart", annahme: { quote: viel } },
-        { id: "vm", name: "Viel · mittel", erklaerung: `${WACHSTUMS_FORMEL.einsaetzeVoll} Einsätze, mittleres Training`, modus: "mittel", annahme: { quote: viel } },
-        { id: "vl", name: "Viel · leicht", erklaerung: `${WACHSTUMS_FORMEL.einsaetzeVoll} Einsätze, leichtes Training`, modus: "leicht", annahme: { quote: viel } },
-        { id: "wh", name: "Wenig · hart", erklaerung: `${WENIG_EINSAETZE} Einsätze, hartes Training`, modus: "hart", annahme: { quote: wenig } },
-        { id: "wl", name: "Wenig · leicht", erklaerung: `${WENIG_EINSAETZE} Einsätze, leichtes Training`, modus: "leicht", annahme: { quote: wenig } },
-        { id: "st", name: "Starke Leistung", erklaerung: "Viel Einsatz, mittleres Training, bester Rang seiner Klasse", modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(1, 50) } },
-        { id: "sw", name: "Schwache Leistung", erklaerung: "Viel Einsatz, mittleres Training, letzter Rang seiner Klasse", modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(50, 50) } },
+        { id: "jetzt", name: "So wie jetzt", erklaerung: `${getTrainingModePresentation(g.modus).label}es Training, Einsätze wie bisher erwartet. Dieselbe Rechnung wie oben.`, modus: g.modus },
+        { id: "vh", name: "Viel · hart", erklaerung: `Hartes Training, ${vielText}`, modus: "hart", annahme: { quote: viel } },
+        { id: "vm", name: "Viel · mittel", erklaerung: `Mittleres Training, ${vielText}`, modus: "mittel", annahme: { quote: viel } },
+        { id: "vl", name: "Viel · leicht", erklaerung: `Leichtes Training, ${vielText}`, modus: "leicht", annahme: { quote: viel } },
+        { id: "wh", name: "Wenig · hart", erklaerung: `Hartes Training, ${wenigText}`, modus: "hart", annahme: { quote: wenig } },
+        { id: "wl", name: "Wenig · leicht", erklaerung: `Leichtes Training, ${wenigText}`, modus: "leicht", annahme: { quote: wenig } },
+        { id: "st", name: "Starke Leistung", erklaerung: `Mittleres Training, ${vielText}, bester Rang seiner Klasse`, modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(1, 50) } },
+        { id: "sw", name: "Schwache Leistung", erklaerung: `Mittleres Training, ${vielText}, letzter Rang seiner Klasse`, modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(50, 50) } },
       ]
-    : (["hart", "mittel", "leicht"] as const).map((modus) => ({ id: modus, name: getTrainingModePresentation(modus).label, erklaerung: "Ganze Saison, Einsätze wie erwartet", modus }));
+    : (["hart", "mittel", "leicht"] as const).map((modus) => ({ id: modus, name: getTrainingModePresentation(modus).label, erklaerung: "Ab heute, Einsätze wie erwartet", modus }));
+  const laufend = formel ? "jetzt" : g.modus;
   const zeilen: WasWaereZeile[] = [];
   for (const fall of faelle) {
     const p = gedankenspiel(gameState, g, fall.modus, fall.annahme);
     if (!p) continue;
+    const nachher = (p.spielerNachher.attributeSheetStats ?? {}) as unknown as Werte;
+    const ende = schnitt(PROGRESSION_ATTRIBUTE_ORDER.map((a) => nachher[a]));
+    if (ende == null) continue;
     const roh = p.rechnung;
     const anteilGrund = formel && roh && roh.training + roh.grund > 1e-6 ? roh.grund / (roh.training + roh.grund) : 0;
-    const training = p.trainingSumme * (1 - anteilGrund);
     zeilen.push({
       id: fall.id,
       name: fall.name,
       erklaerung: fall.erklaerung,
-      gesamt: p.nettoSumme / 12,
-      training: training / 12,
-      leistung: p.leistungSumme / 12,
-      dritte: (p.trainingSumme - training) / 12,
-      abbau: p.abbauSumme / 12,
-      laeuft: false,
+      gesamt: ende - start,
+      training: (gebucht.training + p.trainingSumme * (1 - anteilGrund)) / 12,
+      leistung: (gebucht.leistung + p.leistungSumme) / 12,
+      dritte: (gebucht.grund + p.trainingSumme * anteilGrund) / 12,
+      abbau: (gebucht.abbau + p.abbauSumme) / 12,
+      laeuft: fall.id === laufend,
     });
   }
-  const laufend = g.modus === "hart" ? (formel ? "vh" : "hart") : g.modus === "leicht" ? (formel ? "vl" : "leicht") : formel ? "vm" : "mittel";
-  for (const z of zeilen) z.laeuft = z.id === laufend;
   return zeilen;
 }
 
@@ -228,6 +232,8 @@ export function baueEntwicklungsModell(input: {
       const start = eigen ? (data.saisonStartAttribute?.[k] ?? (buchungen.length === 0 ? jetzt : null)) : null;
       const delta = jetzt != null && start != null ? jetzt - start : null;
       const quelle = eigen && buchungen.length > 0 ? jeQuelle(k) : null;
+      const bereich = jetzt == null ? stat?.rangeLabel?.match(/^\s*(\d+)\s*[–-]\s*(\d+)/) : null;
+      const jetztSpanne: [number, number] | null = bereich ? [Number(bereich[1]), Number(bereich[2])] : null;
       const spanne: [number, number] | null = grenze && !grenze.ceilingRevealed && grenze.ceilingMin != null && grenze.ceilingMax != null ? [grenze.ceilingMin, grenze.ceilingMax] : null;
       const decke = grenze && !spanne && typeof grenze.ceiling === "number" ? grenze.ceiling : null;
       const luft = eigen && decke != null && jetzt != null ? Math.max(0, decke - jetzt) : null;
@@ -239,6 +245,7 @@ export function baueEntwicklungsModell(input: {
         achse: achse.id,
         start,
         jetzt,
+        jetztSpanne,
         delta,
         training: quelle?.training ?? null,
         leistung: quelle?.leistung ?? null,
@@ -311,6 +318,14 @@ export function baueEntwicklungsModell(input: {
     });
   }
 
+  const gebucht: Gebucht = formel
+    ? formelTage.reduce<Gebucht>(
+        (acc, tag) => ({ training: acc.training + summe(tag.jeAttribut.training), leistung: acc.leistung + summe(tag.jeAttribut.leistung), grund: acc.grund + summe(tag.jeAttribut.grund), abbau: acc.abbau + summe(tag.jeAttribut.abbau) }),
+        { training: 0, leistung: 0, grund: 0, abbau: 0 },
+      )
+    : { training: gebuchtAlt.t, leistung: gebuchtAlt.l, grund: 0, abbau: gebuchtAlt.a };
+  const skala = staerkeSkalaFuer(gameState);
+
   const vorliebe = g && trainingsVorliebenAktivFuer(gameState) ? vorliebeArt(g.player, g.ziel.ziel.disziplinId, gameState.season.id) : 0;
 
   return {
@@ -320,7 +335,7 @@ export function baueEntwicklungsModell(input: {
     rechnung,
     alt,
     trainingGrund: g
-      ? `Ziel ${disziplinName(gameState, g.ziel.ziel.disziplinId)} · ${getTrainingModePresentation(g.modus).label}${vorliebe === 1 ? " · Lieblingsdisziplin" : vorliebe === -1 ? " · ungeliebt" : ""}`
+      ? `Ziel ${disziplinName(gameState, g.ziel.ziel.disziplinId)} · ${getTrainingModePresentation(g.modus).label}${vorliebe === 1 ? " · Liebling" : vorliebe === -1 ? " · ungeliebt" : ""}`
       : "kein Ziel gesetzt",
     zielName: g ? disziplinName(gameState, g.ziel.ziel.disziplinId) : null,
     vorliebe,
@@ -329,8 +344,9 @@ export function baueEntwicklungsModell(input: {
     staerkeStart,
     staerkeJetzt,
     staerkeEnde,
+    relativ: skala?.relativ ?? ((roh: number) => roh),
     verlauf,
-    wasWaere: g ? baueWasWaere(gameState, g, formel) : [],
+    wasWaere: g ? baueWasWaere(gameState, g, formel, staerkeStart, gebucht) : [],
     disziplinen: eigen && spieler ? baueDisziplinen(gameState, spieler) : [],
   };
 }

@@ -53,23 +53,29 @@ export function RechnungBand({ modell, name }: { modell: EntwicklungsModell; nam
   const ende = modell.staerkeEnde;
   const ergebnis = von != null && ende != null ? ende - von : null;
   const bisher = von != null && modell.staerkeJetzt != null ? modell.staerkeJetzt - von : null;
+  // „Stärke“ steht überall auf der Skala der Welt; die Rechnung selbst läuft im echten Attribut-Schnitt, damit sie aufgeht.
+  // Liegen Start und Ende auf derselben ganzen Zahl, eine Nachkommastelle, sonst stünde „76 auf 76“ da.
+  const stellen = von != null && ende != null && Math.round(modell.relativ(von)) === Math.round(modell.relativ(ende)) ? 1 : 0;
+  const staerke = (roh: number | null) => (roh == null ? "–" : de(modell.relativ(roh), stellen));
   const erg = (
     <Tipp
       titel="Ergebnis der Saison"
       zeilen={[
-        ["Attribut-Schnitt zum Saisonstart", de(von)],
-        ["heute", de(modell.staerkeJetzt)],
-        ["Prognose Saisonende", de(ende)],
+        ["Stärke zum Saisonstart", staerke(von)],
+        ["Stärke heute", staerke(modell.staerkeJetzt)],
+        ["Stärke am Saisonende (Prognose)", staerke(ende)],
+        ["Echter Attribut-Schnitt", `${de(von)} → ${de(ende)}`],
+        ["davon bisher", vz(bisher)],
       ]}
-      text="Der Attribut-Schnitt ist das Mittel der zwölf Attribute, dieselbe Skala wie auf der Trainingsseite."
+      text="Gerechnet wird im Schnitt der zwölf Attribute. Die Stärke ist derselbe Schnitt auf der Skala der Welt."
       className={`ew-fb is-erg${ergebnis != null && ergebnis < -0.05 ? " is-minus-erg" : ""}`}
     >
-      <span className="ew-gk">Attribut-Schnitt diese Saison</span>
+      <span className="ew-gk">Diese Saison</span>
       <span className="ew-fb__w">
-        {vz(ergebnis)} <small>bisher {vz(bisher)}</small>
+        {vz(ergebnis, 2)} <small>im Schnitt</small>
       </span>
       <span className="ew-fb__wie">
-        von {de(von)} auf {de(ende)} zum Saisonende
+        Stärke {staerke(von)} auf {staerke(ende)}
       </span>
     </Tipp>
   );
@@ -116,23 +122,26 @@ export function RechnungBand({ modell, name }: { modell: EntwicklungsModell; nam
             titel="Potenzialbremse"
             text={`Ab ${WACHSTUMS_FORMEL.potenzialSpanne} Punkten Luft keine Bremse, je näher am Potenzial, desto weniger kommt an.`}
           />
+          {r.abbau / 12 >= 0.005 ? (
+            <>
+              <span className="ew-op">−</span>
+              <Block name="Abbau" art="is-ab" wert={de(r.abbau / 12, 2)} wie="Alter und allgemeiner Abbau" titel="Abbau" text="Geht nach den Faktoren vom Zuwachs ab." />
+            </>
+          ) : null}
+          {Math.abs(r.grenze) / 12 >= 0.005 ? (
+            <>
+              <span className="ew-op">{r.grenze < 0 ? "−" : "+"}</span>
+              <Block name="Grenze" art="is-ab" wert={de(Math.abs(r.grenze) / 12, 2)} wie="Tempo- und Obergrenze" titel="Tempo- und Obergrenze" text="Mehr geht in einer Saison bzw. über die Obergrenze eines Attributs nicht." />
+            </>
+          ) : null}
+          {Math.abs(r.sonstiges) / 12 >= 0.005 ? (
+            <>
+              <span className="ew-op">{r.sonstiges < 0 ? "−" : "+"}</span>
+              <Block name="Sonstiges" art="is-ab" wert={de(Math.abs(r.sonstiges) / 12, 2)} wie="Ereignisse u. Ä." titel="Sonstiges" />
+            </>
+          ) : null}
           <span className="ew-op">=</span>
           {erg}
-          {Math.abs(r.abbau) >= 0.05 || Math.abs(r.grenze) >= 0.05 || r.sonstiges ? (
-            <Tipp
-              titel="Was noch abgeht"
-              zeilen={[
-                ["Tempo- und Obergrenze", vz(r.grenze / 12, 2)],
-                ["Abbau", vz(-r.abbau / 12, 2)],
-                ...(r.sonstiges ? [["Sonstiges", vz(r.sonstiges / 12, 2)] as TippZeile] : []),
-              ]}
-              text="Darum ist das Ergebnis kleiner als die Rechnung davor."
-              className="ew-ab"
-            >
-              <span className="ew-gk">und noch</span>
-              <b className="is-minus">{vz((r.grenze - r.abbau + r.sonstiges) / 12, 2)}</b>
-            </Tipp>
-          ) : null}
         </div>
       </div>
     );

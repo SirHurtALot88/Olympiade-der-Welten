@@ -11,6 +11,7 @@
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSkalaFaktorFuer, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -148,6 +149,8 @@ export type WachstumsRechnung = {
   /** Staerke (Schnitt der Zwoelf) und Potenzial auf derselben Skala wie die Bremse; `null`, wenn kein Potenzial bekannt ist. */
   staerke: number;
   potenzialWert: number | null;
+  /** Staerke wie in der Anzeige (Skala der Welt) vom Saisonstart bis zum Saisonende; ohne Anker der Attribut-Schnitt. */
+  staerkeSaison: { von: number; bis: number };
   /** Gebuchte Einsaetze dieser Saison. */
   einsaetze: number;
   gebuchteSpieltage: number;
@@ -178,6 +181,9 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
   const rest = zuwachs - netto;
   const record = resolvePlayerPotentialRecordForProgression({ gameState, player });
   const stats = (player.attributeSheetStats ?? {}) as unknown as Werte;
+  const akku = player.seasonTrainingAccumulator?.seasonId === gameState.season.id ? player.seasonTrainingAccumulator : null;
+  const startSchnitt = gesamtwertAusAttributen((akku?.startAttribute as Werte | undefined) ?? stats);
+  const skala = staerkeSkalaFuer(gameState)?.relativ ?? ((roh: number) => roh);
   return {
     training: s.training,
     leistung: s.leistung,
@@ -196,7 +202,8 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
     lerntempoTyp: (lauf?.entwicklung && lauf.entwicklung in WACHSTUMS_FORMEL.lerntempo ? lauf.entwicklung : "normal") as LerntempoTyp,
     staerke: gesamtwertAusAttributen(stats),
     potenzialWert: typeof record?.hiddenPotentialScore === "number" ? gesamtwertAufNeueSkala(gameState, record.hiddenPotentialScore) : null,
-    einsaetze: (player.seasonTrainingAccumulator?.seasonId === gameState.season.id ? (player.seasonTrainingAccumulator.verlauf ?? []) : []).filter(
+    staerkeSaison: { von: skala(startSchnitt), bis: skala(startSchnitt + zuwachs / 12) },
+    einsaetze: (akku?.verlauf ?? []).filter(
       (e) => e.s === "t" && !e.o && e.y && Object.keys(e.y).length > 0,
     ).length,
     gebuchteSpieltage: tage.length,

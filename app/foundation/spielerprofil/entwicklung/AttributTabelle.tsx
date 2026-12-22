@@ -5,8 +5,9 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ACHSEN } from "@/lib/foundation/spielerprofil-modell";
-import { AttributWert, attributFarbWert } from "../stufen-anzeige";
-import { Panel, Tipp, de, ton, vz } from "./bausteine";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { AttributWert, attributFarbWert, spanneText } from "../stufen-anzeige";
+import { Panel, Tipp, de, pfeil, ton, vz } from "./bausteine";
 import type { AttributZeile, EntwicklungsModell } from "./entwicklung-modell";
 
 type SpaltenId = "name" | "start" | "jetzt" | "delta" | "training" | "leistung" | "dritte" | "spur" | "decke" | "luft" | "bremse" | "ende";
@@ -32,6 +33,14 @@ const wertVon: Record<SpaltenId, (a: AttributZeile) => number | string | null> =
 
 function Spur({ a, eigen }: { a: AttributZeile; eigen: boolean }) {
   const start = a.start ?? a.jetzt;
+  if (a.jetzt == null && a.jetztSpanne) {
+    const [von, bis] = a.jetztSpanne;
+    return (
+      <Tipp titel={a.label} zeilen={[["Jetzt", `${von}–${bis}`]]} text="Nur als Spanne aus dem Scouting bekannt." className="ew-spur">
+        <u className="band" style={{ left: `${x(von)}%`, width: `${x(bis) - x(von)}%` }} />
+      </Tipp>
+    );
+  }
   if (start == null || a.jetzt == null) return <span className="ew-spur" />;
   const zeilen: Array<[ReactNode, ReactNode]> = [
     ["Saisonstart", de(a.start)],
@@ -51,6 +60,18 @@ function Spur({ a, eigen }: { a: AttributZeile; eigen: boolean }) {
   );
 }
 
+/** Prognose Saisonende: gestricheltes Farbkästchen wie im Entwurf, daneben die Veränderung bis dahin. */
+function Ende({ wert, jetzt, ohneKasten }: { wert: number | null; jetzt: number | null; ohneKasten?: boolean }) {
+  if (wert == null) return <span className="is-ende">–</span>;
+  const delta = jetzt != null ? wert - jetzt : null;
+  return (
+    <span className="is-ende">
+      {ohneKasten ? de(wert) : <WertKaestchen wert={wert} skala="fest" nebel ohneHover text={de(wert)} />}
+      <small className={ton(delta)}>{delta != null && Math.abs(delta) >= 0.05 ? pfeil(delta) : ""}</small>
+    </span>
+  );
+}
+
 /** Was auf eine Nachkommastelle gerundet 0,0 waere, steht als „–“.*/
 const sichtbar = (w: number | null): w is number => w != null && Math.abs(w) >= 0.05;
 
@@ -66,7 +87,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
   const eigen = modell.eigen;
   const dritteName = modell.formel ? "Grund" : "Abbau";
 
-  const spalten: Array<{ id: SpaltenId; name: ReactNode; klasse?: string }> = [
+  const spalten: Array<{ id: SpaltenId; name: ReactNode; klasse?: string; titel?: string }> = [
     { id: "name", name: "Attribut", klasse: "is-li" },
     { id: "start", name: "Start" },
     { id: "jetzt", name: "Jetzt" },
@@ -77,7 +98,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
     { id: "spur", name: "Weg zur Obergrenze", klasse: "is-mi" },
     { id: "decke", name: "Grenze" },
     { id: "luft", name: "Luft" },
-    { id: "bremse", name: "Bremse" },
+    { id: "bremse", name: "Bremse", titel: "Bremse: „frei“ = nichts geht verloren, Prozent = so viel vom Training kommt an, „?“ = Obergrenze noch nicht genau bekannt." },
     { id: "ende", name: "Saisonende" },
   ];
 
@@ -92,7 +113,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
         <span>
           <AttributWert wert={a.jetzt} unten={attributFarbWert(stat)} text={a.jetzt != null ? de(a.jetzt, 0) : (stat?.rangeLabel ?? stat?.ratingLabel ?? "?")} />
         </span>
-        <span className={ton(a.delta)}>{eigen ? vz(a.delta) : "–"}</span>
+        <span className={ton(a.delta)}>{eigen ? pfeil(a.delta) : "–"}</span>
         <span className={sichtbar(a.training) ? "" : "is-stumm"}>{sichtbar(a.training) ? vz(a.training) : "–"}</span>
         <span className={sichtbar(a.leistung) ? "" : "is-stumm"}>{sichtbar(a.leistung) ? vz(a.leistung) : "–"}</span>
         <span className={sichtbar(a.dritte) ? (modell.formel ? "" : "is-minus") : "is-stumm"}>{sichtbar(a.dritte) ? vz(modell.formel ? a.dritte : -a.dritte!) : "–"}</span>
@@ -103,7 +124,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
         <span className={a.luft == null && a.deckeSpanne ? "is-stumm" : ""}>{a.luft != null ? de(a.luft) : luftSpanne(a, eigen)}</span>
         <span>
           {a.bremse == null ? (
-            <span className="is-stumm">{eigen && a.deckeSpanne && a.jetzt != null && a.deckeSpanne[0] - a.jetzt >= 10 ? "frei" : "–"}</span>
+            <span className="is-stumm">{!eigen ? "–" : a.deckeSpanne && a.jetzt != null && a.deckeSpanne[0] - a.jetzt >= 10 ? "frei" : "?"}</span>
           ) : a.bremse >= 0.999 ? (
             <span className="is-stumm">frei</span>
           ) : (
@@ -120,9 +141,16 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
             </Tipp>
           )}
         </span>
-        <span className="is-ende">{a.ende != null ? de(a.ende) : "–"}</span>
+        <Ende wert={a.ende} jetzt={a.jetzt} />
       </>
     );
+  };
+
+  // Bereichskopf „Jetzt“: genau, wenn alle drei bekannt sind, sonst dieselbe Spanne wie im Überblick bzw. „?“.
+  const jetztText = (achse: string | null, mittel: number | null) => {
+    if (mittel != null) return de(mittel);
+    const spanne = achse ? data.scoutSpannen?.attributAchsen[achse as "pow" | "spe" | "men" | "soc"] : undefined;
+    return spanne ? spanneText(spanne) : "?";
   };
 
   const bereichsZeile = (label: string, achse: string | null, teile: AttributZeile[], klasse: string) => {
@@ -135,8 +163,8 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
       <div className={`ew-z ${klasse}`} key={label} style={achse ? ({ "--ax": `var(--spr-${achse})` } as CSSProperties) : undefined}>
         <span className="is-li">{label}</span>
         <span>{eigen ? de(m("start")) : "–"}</span>
-        <span>{de(m("jetzt"))}</span>
-        <span className={ton(m("delta"))}>{eigen ? vz(m("delta")) : "–"}</span>
+        <span>{jetztText(achse, m("jetzt"))}</span>
+        <span className={ton(m("delta"))}>{eigen ? pfeil(m("delta")) : "–"}</span>
         <span>{sichtbar(s("training")) ? vz(s("training")) : "–"}</span>
         <span>{sichtbar(s("leistung")) ? vz(s("leistung")) : "–"}</span>
         <span>{sichtbar(s("dritte")) ? vz(modell.formel ? s("dritte") : -s("dritte")!) : "–"}</span>
@@ -144,7 +172,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
         <span>{de(m("decke"))}</span>
         <span>{de(m("luft"))}</span>
         <span />
-        <span className="is-ende">{de(m("ende"))}</span>
+        <Ende wert={m("ende")} jetzt={m("jetzt")} ohneKasten />
       </div>
     );
   };
@@ -196,7 +224,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
               key={s.id}
               className={[s.klasse, sortierung?.id === s.id ? (sortierung.absteigend ? "is-sort" : "is-sort is-hoch") : ""].filter(Boolean).join(" ")}
               onClick={() => sortiere(s.id)}
-              title={s.id === "name" ? "Nach Bereichen gruppieren" : "Sortieren"}
+              title={s.titel ?? (s.id === "name" ? "Nach Bereichen gruppieren" : "Sortieren")}
             >
               {s.name}
             </button>

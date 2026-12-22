@@ -15,6 +15,12 @@ export function vz(wert: number | null | undefined, stellen = 1): string {
   return r > 0 ? `+${de(r, stellen)}` : r < 0 ? `−${de(-r, stellen)}` : de(0, stellen);
 }
 
+/** Veränderung mit Pfeil; 0,0 ohne Pfeil. */
+export function pfeil(wert: number | null | undefined, stellen = 1): string {
+  const text = vz(wert, stellen);
+  return text.startsWith("+") ? `▲ ${text}` : text.startsWith("−") ? `▼ ${text}` : text;
+}
+
 export const ton = (wert: number | null | undefined, schwelle = 0.05): string => (wert == null || Math.abs(wert) < schwelle ? "is-stumm" : wert > 0 ? "is-plus" : "is-minus");
 
 export type TippZeile = [ReactNode, ReactNode];

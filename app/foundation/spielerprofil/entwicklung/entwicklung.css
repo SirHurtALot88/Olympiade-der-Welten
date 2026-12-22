@@ -62,6 +62,7 @@
 .spr .ew-fb.is-l { border-top-color: var(--q-l); }
 .spr .ew-fb.is-g { border-top-color: var(--q-g); }
 .spr .ew-fb.is-f { border-top-color: var(--bc-gold); }
+.spr .ew-fb.is-ab { border-top-color: var(--q-ab); }
 .spr .ew-fb__w { font-size: 1.5em; font-weight: 700; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .spr .ew-fb__w small { font-size: 0.55em; font-weight: 600; color: var(--bc-leise); }
 .spr .ew-fb__wie { color: var(--bc-leise); font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -69,8 +70,7 @@
 .spr .ew-fb.is-erg .ew-fb__w { color: var(--bc-gut); }
 .spr .ew-fb.is-erg.is-minus-erg { border-color: var(--bc-warn); background: rgba(238, 69, 64, 0.08); }
 .spr .ew-fb.is-erg.is-minus-erg .ew-fb__w { color: var(--bc-warn); }
-.spr .ew-ab { align-self: center; display: flex; flex-direction: column; font-size: 0.95em; flex: none; }
-.spr .ew-ab.is-text { max-width: 14em; color: var(--bc-leise); font-size: 0.78em; }
+.spr .ew-ab.is-text { align-self: center; max-width: 14em; color: var(--bc-leise); font-size: 0.78em; }
 .spr .ew-hinweis { display: flex; flex-direction: column; gap: 0.2em; padding: 0.35em 0.75em; border: 1px solid var(--ew-linie); border-radius: 0.4em; }
 
 /* ---------- Aufteilung ---------- */
@@ -80,7 +80,7 @@
 
 /* ---------- Attribut-Tabelle ---------- */
 .spr .ew-st {
-  --cols: minmax(8em, 1.3fr) 2.9em 3.1em 3.6em 3.8em 3.8em 3.3em minmax(6em, 2fr) 4.6em 2.9em 3.5em 4.4em;
+  --cols: minmax(8em, 1.3fr) 2.9em 3.1em 4em 3.8em 3.8em 3.3em minmax(5em, 2fr) 4.6em 2.9em 3.3em 6.4em;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -108,6 +108,7 @@
 .spr .ew-z.is-bereich > span.is-li { letter-spacing: 0.1em; border-left: 3px solid var(--ax); padding-left: 0.4em; }
 .spr .ew-z.is-fuss > span.is-li { white-space: nowrap; }
 .spr .ew-z .wk { font-size: 0.95em; }
+.spr .ew-z > span.is-ende small { display: inline-block; min-width: 3.4em; font-size: 0.8em; text-align: right; }
 .spr .ew-qs { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 0.1em; margin-right: 0.3em; }
 .spr .is-t { --q: var(--q-t); }
 .spr .is-l { --q: var(--q-l); }
@@ -125,6 +126,7 @@
 .spr .ew-spur .kommt { background: repeating-linear-gradient(90deg, rgba(98, 211, 148, 0.55) 0 3px, transparent 3px 6px); }
 .spr .ew-spur u { position: absolute; top: -0.2em; bottom: -0.2em; width: 0; border-left: 2px solid #f4e6c4; }
 .spr .ew-spur u.band { border: 0; background: rgba(244, 230, 196, 0.28); border-radius: 0.15em; }
+.spr .ew-spur u.band.is-jetzt { top: 0; bottom: 0; background: rgba(120, 190, 255, 0.45); }
 
 /* ---------- Verlauf ---------- */
 .spr .ew-leg { display: inline-flex; gap: 0.7em; }

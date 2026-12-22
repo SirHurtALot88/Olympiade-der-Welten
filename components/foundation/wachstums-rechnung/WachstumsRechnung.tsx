@@ -16,6 +16,12 @@ const mitVorzeichen = (v: number, stellen = 1) => {
   return `${r > 0 ? "+" : r < 0 ? "−" : ""}${zahl(Math.abs(r), stellen)}`;
 };
 
+/** „Stärke 61 auf 67 zum Saisonende“; liegen beide auf derselben ganzen Zahl, mit einer Nachkommastelle. */
+function staerkeSaisonText({ von, bis }: { von: number; bis: number }) {
+  const stellen = Math.round(von) === Math.round(bis) ? 1 : 0;
+  return `Stärke ${zahl(von, stellen)} auf ${zahl(bis, stellen)} zum Saisonende`;
+}
+
 function Zeile({ op, name, wert, grund, klasse }: { op?: string; name: string; wert: string; grund?: ReactNode; klasse?: string }) {
   return (
     <div className={`wr-zeile${klasse ? ` ${klasse}` : ""}`}>
@@ -56,9 +62,9 @@ export function WachstumsRechnungInhalt({ rechnung: r, trainingGrund }: { rechnu
       {Math.abs(r.grenze) >= 0.05 ? <Zeile op={r.grenze < 0 ? "−" : "+"} name="Tempo- und Obergrenze" wert={zahl(Math.abs(r.grenze))} grund="mehr geht in einer Saison nicht" klasse="wr-abzug" /> : null}
       {r.abbau >= 0.05 ? <Zeile op="−" name="Abbau" wert={zahl(r.abbau)} grund="Alter und allgemeiner Abbau" klasse="wr-abzug" /> : null}
       {r.sonstiges !== 0 ? <Zeile op={r.sonstiges < 0 ? "−" : "+"} name="Sonstiges" wert={zahl(Math.abs(r.sonstiges))} /> : null}
-      <Zeile op="=" name="Zuwachs" wert={mitVorzeichen(r.zuwachs)} grund={`das sind ${mitVorzeichen(r.zuwachs / 12)} Stärke`} klasse="wr-ergebnis" />
+      <Zeile op="=" name="Zuwachs" wert={mitVorzeichen(r.zuwachs)} grund={staerkeSaisonText(r.staerkeSaison)} klasse="wr-ergebnis" />
       <p className="wr-fuss">
-        Attributpunkte, 12 sind 1 Stärke. Schon gebucht {mitVorzeichen(r.gebucht)}, der Rest ist Prognose bis Saisonende.
+        Attributpunkte, 12 sind 1 Punkt im Attribut-Schnitt. Schon gebucht {mitVorzeichen(r.gebucht)}, der Rest ist Prognose bis Saisonende.
       </p>
     </div>
   );
