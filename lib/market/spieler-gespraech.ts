@@ -14,7 +14,7 @@
  */
 import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
-import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
+import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, laufzeitWunschAus, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
 import { AUSSTIEG, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBetragFuer, forderungSatz, klauselFaktor, spielerForderungFuer, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { pronomen } from "@/lib/text/pronomen";
@@ -150,7 +150,7 @@ function vorschauFuer(
 
 function wunschAus(vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
   const lz = vorschau.laufzeitForderung ?? null;
-  const laufzeit = lz?.wunsch ?? vorschau.contractPreference?.idealLength ?? vorschau.contractLength;
+  const laufzeit = laufzeitWunschAus(vorschau);
   return {
     gehalt: vorschau.expectedSalary != null ? runde2(vorschau.expectedSalary) : null,
     laufzeit,

@@ -81,12 +81,14 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
   const klubTeam = gameState?.teams.find((team) => team.teamId === data.teamId) ?? null;
 
   // Saison-Leistung aus den Profildaten (dasselbe gebuchte Punkte-Ledger wie der Reiter Leistung): Einsätze und PP gesamt, daraus PP je Einsatz.
+  const ausland = data.ausland ?? null;
   const leistung = useMemo(() => {
-    const saison = data.seasonPerformance;
+    // Auslandsspieler: dieselben Zahlen wie in der Bestenliste, unser Ledger kennt sie nicht.
+    const saison = data.ausland ? (data.ausland.saison && { appearances: data.ausland.saison.einsaetze, totalPoints: data.ausland.saison.pp }) : data.seasonPerformance;
     if (!saison || saison.appearances <= 0 || saison.totalPoints == null) return null;
     return { einsaetze: saison.appearances, pp: saison.totalPoints, schnitt: saison.totalPoints / saison.appearances };
-  }, [data.seasonPerformance]);
-  const einsatz = useMemo(() => (gameState ? einsatzBlick(gameState, leistung?.einsaetze ?? 0, modell.ppReihe) : null), [gameState, leistung, modell.ppReihe]);
+  }, [data.seasonPerformance, data.ausland]);
+  const einsatz = useMemo(() => (gameState && !data.ausland ? einsatzBlick(gameState, leistung?.einsaetze ?? 0, modell.ppReihe) : null), [gameState, data.ausland, leistung, modell.ppReihe]);
   const kader = useMemo(
     () =>
       gameState
@@ -169,7 +171,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
           <Kennzahl
             label="PP je Einsatz"
             wert={leistung?.schnitt != null ? zahl(leistung.schnitt, 1) : "—"}
-            sub={leistung ? `${zahl(leistung.pp, 1)} gesamt${ppRang != null && ppVon > 0 ? ` · Rang ${ppRang}` : ""}` : "noch kein Einsatz"}
+            sub={leistung ? `${zahl(leistung.pp, 1)} gesamt${ppRang != null && ppVon > 0 ? ` · Rang ${ppRang}` : ""}` : ausland ? "keine Daten" : "noch kein Einsatz"}
             titel="Performance-Punkte"
             text={`Seine echte Leistung in dieser Saison, öffentlich sichtbar. Die Besten liegen um 5 je Einsatz.${ppRang != null && ppVon > 0 ? ` Gesamt-PP: Rang ${ppRang} von ${ppVon} in der Liga.` : ""}`}
           />
@@ -237,18 +239,22 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
 
         <div className="vf-gr">Leistung und Einsätze</div>
         <div className="vf-lst" data-testid="verhandlung-einsaetze">
-          <Tipp klasse="vf-lk" titel="Einsätze diese Saison" text={einsatz && einsatz.moeglich > 0 ? `${einsatz.einsaetze} von ${einsatz.moeglich} möglichen Einsätzen bis Spieltag ${einsatz.gespielt}.` : "Die Saison hat noch keinen gebuchten Spieltag."}>
+          <Tipp klasse="vf-lk" titel="Einsätze diese Saison" text={ausland ? (leistung ? "Seine Einsätze in der Auslandsliga, wie in der Bestenliste." : "Für diesen Auslandsspieler gibt es keine Daten.") : einsatz && einsatz.moeglich > 0 ? `${einsatz.einsaetze} von ${einsatz.moeglich} möglichen Einsätzen bis Spieltag ${einsatz.gespielt}.` : "Die Saison hat noch keinen gebuchten Spieltag."}>
             <small>Einsätze der Saison</small>
             <b className="vf-t">
-              {einsatz?.einsaetze ?? 0}
+              {ausland ? (leistung?.einsaetze ?? "—") : (einsatz?.einsaetze ?? 0)}
               {einsatz && einsatz.moeglich > 0 ? <span> von {einsatz.moeglich}</span> : null}
             </b>
-            <div className="vf-pg">
-              <i>
-                <b style={{ width: `${Math.round((einsatz?.quote ?? 0) * 100)}%` }} />
-              </i>
-              <span>{einsatz?.quote != null ? `${Math.round(einsatz.quote * 100)} %` : "—"}</span>
-            </div>
+            {ausland ? (
+              <em>{leistung ? "in der Auslandsliga" : "keine Daten"}</em>
+            ) : (
+              <div className="vf-pg">
+                <i>
+                  <b style={{ width: `${Math.round((einsatz?.quote ?? 0) * 100)}%` }} />
+                </i>
+                <span>{einsatz?.quote != null ? `${Math.round(einsatz.quote * 100)} %` : "—"}</span>
+              </div>
+            )}
           </Tipp>
           <Tipp
             klasse="vf-lk"
@@ -256,11 +262,11 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             text="Seine Punkte je Saison. Sie sind öffentlich sichtbar."
           >
             <small>PP letzte Saisons</small>
-            {letzteSaisons.length > 0 ? balken(letzteSaisons.map((zeile) => zeile.pps ?? 0), Math.max(1, ...letzteSaisons.map((zeile) => zeile.pps ?? 0)), letzteSaisons.map((zeile) => `${zeile.seasonName.replace(/^Season\s*/i, "S")} · ${zahl(zeile.pps, 1)}`)) : <em>keine frühere Saison</em>}
+            {letzteSaisons.length > 0 ? balken(letzteSaisons.map((zeile) => zeile.pps ?? 0), Math.max(1, ...letzteSaisons.map((zeile) => zeile.pps ?? 0)), letzteSaisons.map((zeile) => `${zeile.seasonName.replace(/^Season\s*/i, "S")} · ${zahl(zeile.pps, 1)}`)) : <em>{ausland ? "keine Daten" : "keine frühere Saison"}</em>}
           </Tipp>
           <Tipp klasse="vf-lk" titel="PP der letzten Spieltage" text="PP je Einsatz an jedem der letzten gespielten Spieltage. Ein leerer Balken heißt: kein Einsatz an dem Tag.">
             <small>PP letzte Spieltage</small>
-            {einsatz && einsatz.letzte.length > 0 ? balken(einsatz.letzte.map((tag) => tag.pp ?? 0), Math.max(1, ...einsatz.letzte.map((tag) => tag.pp ?? 0)), einsatz.letzte.map((tag) => String(tag.nummer))) : <em>noch kein Spieltag gespielt</em>}
+            {einsatz && einsatz.letzte.length > 0 ? balken(einsatz.letzte.map((tag) => tag.pp ?? 0), Math.max(1, ...einsatz.letzte.map((tag) => tag.pp ?? 0)), einsatz.letzte.map((tag) => String(tag.nummer))) : <em>{ausland ? "keine Daten" : "noch kein Spieltag gespielt"}</em>}
           </Tipp>
         </div>
 

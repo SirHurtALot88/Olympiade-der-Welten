@@ -1,4 +1,5 @@
 import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -248,6 +249,8 @@ export type PlayerDrawerHistoryRow = {
 };
 
 export type PlayerDetailDrawerData = {
+  /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
+  ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -2671,6 +2674,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         : getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary != null
           ? "season_0_baseline"
           : "calculated_expected",
+    ausland: rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { saison: weltSpielerStand(input.gameState, player.id) } : null,
     purchasePrice: economy.purchasePrice,
     purchasePriceSource: economy.purchasePriceSource,
     contractLength: economy.contractLength,

@@ -494,6 +494,11 @@ export function kiKaeuferAntwortet(gameState: GameState, angebotId: string): { g
  */
 export type { VerhandlungsWunsch };
 
+/** Die Laufzeit, die der Spieler sich wuenscht: EINE Quelle fuer die Zeile am Gebot und das Spielergespraech. */
+export function laufzeitWunschAus(vorschau: Pick<ReturnType<typeof previewLocalTransfermarktBuy>, "laufzeitForderung" | "contractPreference" | "contractLength">): number {
+  return vorschau.laufzeitForderung?.wunsch ?? vorschau.contractPreference?.idealLength ?? vorschau.contractLength;
+}
+
 /**
  * S1 (21.12.): der Spieler im Angebotskasten. Was er bei diesem Wechsel wollen wuerde (Gehalt je Saison, Laufzeit, Handgeld) aus derselben Vorschau wie der echte Kauf (`previewLocalTransfermarktBuy`,
  * Standard-Konditionen, die der Wechsel im Fenster bucht), dazu die freie Kasse des Kaeufers und die Grenzen, die der Vorstand fuer diese Saison freigibt. Der Kasten rechnet damit die
@@ -527,7 +532,7 @@ export function angebotPaketFuer(
     const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader, 0, 0) : null;
     return {
       gehalt: runde(gehalt),
-      laufzeit: vorschau.contractLength,
+      laufzeit: laufzeitWunschAus(vorschau),
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
       kasseFrei: runde((kaeufer?.cash ?? 0) - kaufReserviertGesamt(gameState, kaeuferTeamId)),

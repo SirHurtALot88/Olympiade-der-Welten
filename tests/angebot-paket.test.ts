@@ -6,7 +6,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { createLocalTransfermarktRunContext, listLocalTransfermarktFreeAgents, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
-import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
+import { angebotPaketFuer, laufzeitWunschAus } from "@/lib/market/angebot-vorgang";
 import { stempleHandgeldRegel } from "@/lib/resolve/handgeld-regel";
 import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 
@@ -55,7 +55,8 @@ describe("Angebots-Paket (S1)", () => {
     if (!paket) return;
     const vorschau = previewLocalTransfermarktBuy({ saveId: "paket", seasonId: gs.season.id, teamId: team.teamId, playerId: star.playerId, purchasePriceOverride: 40, localRunContext: runContext });
     expect(paket.gehalt).toBeCloseTo(vorschau.gehaltMitKlausel ?? vorschau.salary ?? 0, 1);
-    expect(paket.laufzeit).toBe(vorschau.contractLength);
+    // Laufzeit = sein Wunsch, dieselbe Quelle wie im Spielergespraech (22.12.: vorher stand hier eine andere Zahl als dort).
+    expect(paket.laufzeit).toBe(laufzeitWunschAus(vorschau));
     expect(paket.handgeld).toBeCloseTo(vorschau.handgeld?.betrag ?? 0, 1);
     expect(paket.gehalt).toBeGreaterThan(0);
     expect(paket.handgeld).toBeGreaterThan(0);
