@@ -629,6 +629,13 @@
       "inhalt": "Wettessen: Teilnehmerbild, Menue des Spieltags (W-F2), vier Zonen"
     },
     {
+      "datei": "45-16-wettessen-iso-band.js",
+      "anker": "  // <hash-aus> WETTESSEN ISO",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: isometrische Festhalle mit Band (Ansichts-Schalter, Standard alt); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
