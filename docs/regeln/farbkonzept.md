@@ -85,6 +85,7 @@ Die Stufe richtet sich immer nach „gut für mich“, nie nach „große Zahl�
 ## 7. Sonderfälle
 
 - **Nebel:** gestrichelter Rahmen, es zählt die Untergrenze des sichtbaren Bereichs, nie der wahre Wert. Nebel-Kästchen sind nie gefüllt.
+- **Scouting-Spannen** (Chris 22.12., Stempel `scoutSpannen`, nur neue Spiele): Bei Fremden stehen keine Noten F bis S+ mehr, sondern „?“ und dann die Spanne. Die Farbe folgt der **Mitte** der Spanne (30–60 wie eine 45), nicht der Untergrenze. Der Rahmen bleibt gestrichelt.
 - **Kein Wert**, weniger als 5 Vergleichswerte oder keine Spreizung: keine Farbe, keine Erfindung.
 - **Hover:** Jedes Kästchen erklärt sich (Wert, Stufe, Platz im Vergleichsfeld, Skala), mit `components/foundation/broadcast/HoverKarte.tsx`.
 

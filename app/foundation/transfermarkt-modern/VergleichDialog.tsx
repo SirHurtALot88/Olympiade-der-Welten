@@ -8,7 +8,8 @@ import { MARKT_ACHSEN, type SpielerSicht } from "@/lib/market/transfermarkt-sich
 
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { absoluteStufenKlasse, spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -51,6 +52,7 @@ export default function VergleichDialog(props: {
       schluessel: "potenzial",
       label: "Potenzial",
       zahl: (z) => (z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null),
+      farbe: (z) => (z.item.scoutSpannen?.potenzial ? absoluteStufenKlasse(spanneMitte(z.item.scoutSpannen.potenzial)) : ""),
       besser: "hoch",
       text: (z) => (z.item.potentialRange ? `${z.item.potentialRange.min}–${z.item.potentialRange.max}` : "—"),
     },

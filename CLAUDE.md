@@ -3,7 +3,7 @@
 ## Pflege dieser Datei
 
 - **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie komplett; Fachliches steht in `docs/regeln/*.md`.
-- **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md` (zum Nachschlagen, wird nie automatisch geladen).
+- **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
 - **Kein `@`-Import in irgendeiner CLAUDE.md** (er würde alles wieder immer laden). Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
 - Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis.
@@ -62,12 +62,12 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Verletzt heißt: nicht einsetzbar** (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen, nicht gewertet) und 50 % der Basisleistung in der Verletzungs-Disziplin; nie als bloßer Formabzug anzeigen.
 - **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Jede PP-Änderung muss alle Abnehmer kennen.
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
-- **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`; `docs/regeln/wertung-spieler.md`.
-- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`); `docs/regeln/wertung-spieler.md`.
+- **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
+- **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (neue Spiele auch erster Draft-Vertrag, `vertragsendeOhneGeld`).
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (`vertragsendeOhneGeld`); Vorvertrag ab Mitte (`docs/regeln/vorvertrag.md`).
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz (Chris, 07.12.):** nur kleines Vertrauen (±0,30/Saison), nie Strafe oder Sperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`.
 - **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 Spieltage, bezahlt beim Baubeginn; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`; Arena-Ausbauten ohne Bauzeit.
@@ -79,10 +79,10 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Scouting (Chris, 22.12.; `docs/regeln/scouting-kraft.md`):** neue Spiele: Punkte statt Scouts und Gebühren, Stempel `scoutKraft`, Rückweg `OLY_SCOUT_KRAFT=alt`; alte Stände: Aufträge mit Gebühr (`scoutAuftragRegel`, `scout-auftrag-tabelle.ts`).
 - **Wirtschaftssystem der Welt (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`):** geschlossenes Geld, Kader 10–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Entwicklungsplätze (Chris, 20.12.):** 16 + 2 Plätze für Spieler bis 23 (abgeleitet); Stempel `entwicklungsplaetze`, Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt`.
-- **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`); `docs/regeln/welt-boerse.md`.
+- **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte** (Chris, 20.12.; Stempel `weltBoerse`, Rückweg `OLY_WELT_BOERSE=alt`).
 - **Ligageld (Chris, 21.12.; `docs/regeln/ligageld.md`):** Bundesliga-Art: Sockel 50% + Rest nach Wertung 5:4:3:2:1 (laufende+4 Vorjahre) je Spieltag, kein Endgeld; Stempel `ligageld`, **nur neue Spiele**, Rückweg `OLY_LIGAGELD=wertung|neu|alt`.
 - **VK und Preis-Brackets entfallen** (Chris 21.12.; Stempel `vkWeg`, Rückweg `OLY_VK_WEG=alt`): `docs/regeln/vk-weg.md`.
-- **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`; `docs/regeln/not-reserve.md`.
+- **Kleine Notreserve statt Horten** (Chris, 20.12.): Rest frei, Abschlag 90 % nur auf Verkaufserlöse, KI investiert Überhang; Stempel `notReserve`, Rückweg `OLY_NOT_RESERVE=alt`. Rücklage sperrt nie Verlängern oder Vertragslose, kein KI-Team unter 11 (22.12., `kader-sicherung.md`).
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
 - **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg je `…=alt`.

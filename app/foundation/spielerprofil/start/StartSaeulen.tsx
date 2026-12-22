@@ -8,6 +8,7 @@ import { stufeFuer, stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { Tafel, achseKlasse, zahl } from "../bausteine";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { NetzKoerper, seiteAusProfil, useNetzDaten, type NetzAnsicht } from "./StartNetz";
@@ -113,7 +114,7 @@ export function StartSaeulen({
                   const feld = felder.disziplin(zeile.id);
                   const wert = zeile.value;
                   const spanne = modell.spannen?.disziplinen[zeile.id];
-                  const unten = spanne ? spanne.von : nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
+                  const unten = spanne ? spanneMitte(spanne) : nebel && wert != null && modell.nebelBreite > 0 ? Math.floor(wert / modell.nebelBreite) * modell.nebelBreite : wert;
                   const erg = stufeFuer({ wert: unten, skala: felder.skala, grenzen: feld ? stufe7GrenzenAusFeld(feld) : null });
                   const mitte = medianWert(modell.liga?.disziplinen.get(zeile.id) ?? []);
                   const gepunktet = !nebel && (zeile.seasonAppearances ?? 0) > 0;

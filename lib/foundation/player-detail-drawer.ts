@@ -1,3 +1,5 @@
+import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -50,7 +52,7 @@ import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-type
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
-import { abloeseAnzeige, abloeseFuer, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
+import { abloeseAnzeige, abloeseFuer, abloeseImNebel, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import {
   clampTransferHistoryToCurrentSeason,
@@ -159,9 +161,9 @@ import {
   type PlayerTrainingRouteImpact,
 } from "@/lib/foundation/player-potential-display-service";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
-import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
-import { baueStaerkePotenzial, staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
-import { attributSpanne } from "@/lib/scouting/scout-spanne";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { attributSpanne, spanneMitte } from "@/lib/scouting/scout-spanne";
 import { SCOUT_ACHSEN_MIT_SPANNE, scoutSichtFuer, type ScoutSicht } from "@/lib/scouting/scout-sicht";
 import {
   buildOrganicSeasonProgression,
@@ -252,6 +254,8 @@ export type PlayerDrawerHistoryRow = {
 };
 
 export type PlayerDetailDrawerData = {
+  /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
+  ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -419,6 +423,8 @@ export type PlayerDetailDrawerData = {
     value: number | null;
     ratingLabel: string | null;
     rangeLabel: string | null;
+    /** Scouting-Spanne: Mitte für die Farbe (die Noten F bis S+ gibt es bei Fremden nicht mehr). */
+    spannenMitte?: number | null;
   }>;
   baselineAttributeDeltas: Array<{
     key: string;
@@ -766,19 +772,7 @@ export type PlayerDrawerScoutSpannen = ScoutSicht;
  */
 function baueDrawerScoutSpannen(gameState: GameState, teamId: string, player: Player): PlayerDrawerScoutSpannen {
   const skala = staerkeSkalaFuer(gameState);
-  const roh = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
-  let potenzial: number | null = null;
-  if (roh != null) {
-    const decken = buildPlayerPotentialDisplaySnapshot({ gameState, player, saveId: gameState.season.id })?.attributeCeilingPreview ?? [];
-    const wert = gesamtwertAufNeueSkala(gameState, roh);
-    potenzial = baueStaerkePotenzial(
-      player.attributeSheetStats ?? {},
-      decken.map((zeile) => ({ ...zeile, ceilingRevealed: true })),
-      skala,
-      { von: wert, bis: wert },
-    ).potenzial;
-  }
-  return scoutSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial });
+  return scoutSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: scoutPotenzialWert(gameState, player) });
 }
 
 /** Wert = Mitte der Spanne (nur zum Sortieren und Färben, gezeigt wird die Spanne); alles, was den wahren Wert verriete, fällt weg. */
@@ -810,8 +804,9 @@ function buildSpannenAttributeStats(player: Player, spannen: PlayerDrawerScoutSp
       revealed: spanne != null,
       revealLevel: spanne ? 1 : 99,
       value: spanne?.exakt ? row.value : null,
-      ratingLabel: spanne?.exakt ? row.ratingLabel ?? deriveAttributeRatingLabel(row.value) : null,
+      ratingLabel: null,
       rangeLabel: spanne && !spanne.exakt ? `${spanne.von}–${spanne.bis}` : null,
+      spannenMitte: spanne && !spanne.exakt ? spanneMitte(spanne) : null,
     };
   });
 }
@@ -2092,8 +2087,8 @@ function buildTransferHistory(gameState: GameState, playerId: string) {
       happenedAt: entry.happenedAt,
       fromTeamId: entry.fromTeamId ?? null,
       toTeamId: entry.toTeamId ?? null,
-      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? entry.fromTeamId) : null,
-      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? entry.toTeamId) : null,
+      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? auslandKlubName(entry.fromTeamId) ?? entry.fromTeamId) : null,
+      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? auslandKlubName(entry.toTeamId) ?? entry.toTeamId) : null,
       fee: entry.fee ?? null,
       salary: entry.salary ?? null,
       marketValue: entry.marketValue ?? null,
@@ -2252,6 +2247,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
    */
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
+  // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {
     return null;
@@ -2353,7 +2350,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
     attributeVisibility,
   );
   // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (fuer alle genau, auch fremde); sonst der Vertrag wie bisher.
-  const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
+  const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2750,6 +2749,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         : getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary != null
           ? "season_0_baseline"
           : "calculated_expected",
+    ausland: rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { saison: weltSpielerStand(input.gameState, player.id) } : null,
     purchasePrice: economy.purchasePrice,
     purchasePriceSource: economy.purchasePriceSource,
     contractLength: economy.contractLength,
@@ -2892,10 +2892,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
           ? (buildExpectedSellValueForRosterEntry(input.gameState, player, rosterEntry)?.grossSalePrice ?? economy.marketValue)
           : economy.marketValue,
-      // Richtpreis der Ablöse (P1a): wie der Verkaufswert nur für den eigenen Spieler; Fremde zeigen nur den Marktwert.
+      // Richtpreis der Ablöse (P1a). `team` ist der Verein des Spielers, die Zeile steht also auch bei Fremden; im Marktwert-Nebel darum als Spanne.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry))
+          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry)), player.marktwertAnzeige)
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),

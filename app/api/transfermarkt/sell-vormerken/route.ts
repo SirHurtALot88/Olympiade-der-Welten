@@ -56,8 +56,6 @@ export async function POST(request: Request) {
       immerAktiv: transferImmerAktiv(stand),
     });
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
-
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -68,7 +66,8 @@ export async function POST(request: Request) {
       teamId,
       action: "sell",
       source: "sqlite",
-      dryRun: false,
+      // Lesen prueft denselben Besitz wie Schreiben (sonst sieht man mit fremder teamId die Vormerkungen und die Kasse eines anderen).
+      dryRun: aktion === "lesen",
       confirmToken: body.confirmToken,
       expectedConfirmToken: body.expectedConfirmToken,
       activeManagerTeamId: body.activeManagerTeamId,
@@ -78,6 +77,8 @@ export async function POST(request: Request) {
     if (!writeAuth.allowed) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }
+
+    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
 
     let naechsterStand = gameState;
     if (aktion === "vormerken") {

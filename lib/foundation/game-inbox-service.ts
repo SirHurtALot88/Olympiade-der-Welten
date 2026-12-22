@@ -230,6 +230,8 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "ereignis",
   // Auslandsangebot (T5 bis T7, 19.12.): offen, bis der Mensch antwortet oder das Fenster vorbei ist; der Stand steht im Spielstand.
   "auslands_angebot",
+  // Kasse im Minus (22.12.): offen, solange die Kasse im Minus ist.
+  "kasse_minus",
 ]);
 
 function getInboxItemIdPrefix(itemId: string): string {

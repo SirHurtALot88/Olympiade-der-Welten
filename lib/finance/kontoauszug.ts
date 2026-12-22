@@ -42,6 +42,9 @@ export type KontoauszugArt =
   | "gehalt_und_sponsor_saisonende"
   | "gehalt_spieltag"
   | "sponsor_basis_spieltag"
+  /** TV-Geld je Spieltag (22.12., Stempel `tvGeldSpieltag`): der TV-Anteil als eigene Zeile, am letzten Spieltag zusaetzlich die Korrektur auf den Anspruch nach Endtabelle. */
+  | "tv_geld_spieltag"
+  | "tv_korrektur_spieltag"
   | "rang_abschlag_spieltag"
   | "rang_schlussausgleich"
   | "gebaeude_einnahme_spieltag"
@@ -217,7 +220,15 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
     const basis = { seasonId: b.seasonId, matchdayId: b.matchdayId, phase: "saison" as const, quelle: "spieltagFinanzen", zeit: b.createdAt };
     add(b.teamId, { ...basis, art: "gehalt_spieltag", text: `Gehalt Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.gehalt });
-    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    if (b.tvGeld == null) {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    } else {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: r2(b.sponsorBasis - b.tvGeld) });
+      add(b.teamId, { ...basis, art: "tv_geld_spieltag", text: `TV-Gelder Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tvGeld });
+    }
+    if ((b.tvKorrektur ?? 0) !== 0) {
+      add(b.teamId, { ...basis, art: "tv_korrektur_spieltag", text: "TV-Gelder Korrektur auf die Endtabelle", betrag: b.tvKorrektur ?? 0 });
+    }
     add(b.teamId, {
       ...basis, art: "rang_abschlag_spieltag",
       text: `Rangprämie Abschlag Spieltag ${b.matchdayIndex}/${b.matchdayCount}${b.rang != null ? ` (Platz ${b.rang})` : ""}`,

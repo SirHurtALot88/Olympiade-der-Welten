@@ -1,0 +1,87 @@
+{
+  "disziplin": "eiskunstlauf",
+  "hinweis": "NUR ANZEIGE (Erwartung im Arena-HUD und auf dem Spielende-Bildschirm): Quantile des Rohwerts in der heutigen Blockzahl (Dauer-Regel an), aus dem Arena-Vorlauf zweier Spielstaende vom Live-Abbild gemessen. Die Buchung liest diese Datei nicht (sie nimmt iMittel/iKrass aus eiskunstlauf-pps-referenz.json).",
+  "gemessenAm": "2026-12-22",
+  "feldgroessen": {
+    "2": {
+      "spielerwerte": 144,
+      "quantile": {
+        "p1": 1135.4,
+        "p5": 1349.3,
+        "p10": 1645.6,
+        "p25": 2044.0,
+        "p50": 2528.0,
+        "p75": 3030.0,
+        "p90": 3620.7,
+        "p95": 3863.1,
+        "p99": 4439.6,
+        "p99_5": 4508.7,
+        "p99_9": 4602.5
+      }
+    },
+    "3": {
+      "spielerwerte": 216,
+      "quantile": {
+        "p1": 713.5,
+        "p5": 1187.5,
+        "p10": 1442.5,
+        "p25": 1940.8,
+        "p50": 2506.0,
+        "p75": 3391.2,
+        "p90": 4227.0,
+        "p95": 4751.2,
+        "p99": 5242.1,
+        "p99_5": 5356.1,
+        "p99_9": 5364.0
+      }
+    },
+    "4": {
+      "spielerwerte": 288,
+      "quantile": {
+        "p1": 691.8,
+        "p5": 1316.2,
+        "p10": 1581.9,
+        "p25": 1953.0,
+        "p50": 2367.5,
+        "p75": 2765.2,
+        "p90": 3364.5,
+        "p95": 3859.4,
+        "p99": 4479.3,
+        "p99_5": 4697.4,
+        "p99_9": 4895.4
+      }
+    },
+    "5": {
+      "spielerwerte": 200,
+      "quantile": {
+        "p1": 618.6,
+        "p5": 832.2,
+        "p10": 1066.7,
+        "p25": 1714.8,
+        "p50": 2302.5,
+        "p75": 2868.8,
+        "p90": 3457.2,
+        "p95": 4415.3,
+        "p99": 5052.1,
+        "p99_5": 5258.0,
+        "p99_9": 5258.0
+      }
+    },
+    "6": {
+      "spielerwerte": 431,
+      "quantile": {
+        "p1": 605.4,
+        "p5": 996.5,
+        "p10": 1372.0,
+        "p25": 1940.5,
+        "p50": 2491.0,
+        "p75": 2983.5,
+        "p90": 3885.0,
+        "p95": 4273.5,
+        "p99": 4831.7,
+        "p99_5": 4972.8,
+        "p99_9": 5079.1
+      }
+    }
+  }
+}

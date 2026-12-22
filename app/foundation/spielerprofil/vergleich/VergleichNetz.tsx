@@ -123,8 +123,8 @@ export function VergleichNetz({
               </span>
             </span>
             <span className="vgl-eckwerte">
-              <EckKaestchen wert={ea.wert} breite={ea.breite} feld={feld} felder={felder} klasse="is-a" />
-              <EckKaestchen wert={eb.wert} breite={eb.breite} feld={feld} felder={felder} klasse="is-b" />
+              <EckKaestchen wert={ea.wert} breite={ea.breite} mitteFarbe={ea.mitteFarbe} feld={feld} felder={felder} klasse="is-a" />
+              <EckKaestchen wert={eb.wert} breite={eb.breite} mitteFarbe={eb.mitteFarbe} feld={feld} felder={felder} klasse="is-b" />
               {diff ? (
                 <span className={`vgl-diff is-${diff.ton}`}>
                   {diff.pfeil} {diff.text}
