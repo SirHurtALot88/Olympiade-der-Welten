@@ -300,8 +300,9 @@ Die Erstplatzierungen je Saison passen zur Karriereseite (dort Spalte Awards: 1,
 
 **D. Vor dem Bau prüfen**
 
-- Katalog und Saisonrückblick vergeben teils dasselbe unter zwei Namen (MVP der Saison und PP-Krone messen beide die
-  PP-Summe). Im Entwurf stehen beide; vor dem Bau entscheiden, ob eine Gruppe reicht.
+- Katalog und Saisonrückblick vergeben teils dasselbe unter zwei Namen: MVP der Saison und PP-Krone messen beide die
+  PP-Summe. **Entschieden (Koordinator, 22.12.):** beim Einbau nur einmal zeigen, die Zeile „PP-Krone“ entfällt.
+  Im Entwurf stehen noch beide.
 - Ob `awardsVergabe` für alte Saisons laufender Spielstände gefüllt ist oder erst ab Einführung.
 - Die Live-Awards (`buildLeagueSeasonAwards`: Spezialist, Mr. Zuverlässig, Big-Match und weitere) sind im Entwurf
   nicht gezeigt, weil sie nicht gespeichert werden und nur einen Sieger kennen.

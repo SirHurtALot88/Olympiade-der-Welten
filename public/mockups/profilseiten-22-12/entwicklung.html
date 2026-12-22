@@ -229,7 +229,7 @@ function kopf() {
     ${k("Training", FREMD ? "?" : "Breaking", FREMD ? "nicht bekannt" : "mittel · Liebling", tip("Training", FREMD ? [["Plan fremder Spieler", "nicht bekannt"]] : [["Ziel-Disziplin", "Breaking"], ["Intensität", "mittel"], ["Lieblings-Disziplinen", "Breaking, TDM"], ["Ungeliebt", "Schach"], ["Wunsch des Spielers", "mittel (erfüllt)"]]))}
     ${k("Einsatz", "12", "von 13 Spieltagen")}
     ${k("Prognose Saisonende", FREMD ? "–" : de(ST.ende), FREMD ? "" : `<span class="auf">▲ ${vz(ST.ende - ST.start)}</span>`, FREMD ? "" : tip("Prognose bis Saisonende", [["Stärke jetzt", de(ST.jetzt)], ["Noch 7 Spieltage Training", vz((R.t * MAL) * 7 / 20)], ["Leistung bei gleichem Einsatz", vz((R.l * MAL) * 7 / 20)], ["Grundentwicklung", vz((R.g * MAL) * 7 / 20)], ["Stärke am Saisonende", de(ST.ende), 1]]))}
-    ${k("Marktwert", FREMD ? "8–11 C" : "9,4 C", FREMD ? "Spanne" : `<span class="auf">▲ +3,1</span>`, tip("Marktwert", [["Saisonstart", FREMD ? "5–8 C" : "6,3 C"], ["Jetzt", FREMD ? "8–11 C" : "9,4 C"]], "Der Marktwert folgt den Attributen."))}
+    ${k("Marktwert", FREMD ? "30–40 C" : "34,5 C", FREMD ? "Spanne" : `<span class="auf">▲ +6,2</span>`, tip("Marktwert", [["Saisonstart", FREMD ? "25–30 C" : "28,3 C"], ["Jetzt", FREMD ? "30–40 C" : "34,5 C"]], "Der Marktwert folgt den Attributen."))}
   </div></section>`;
 }
 
