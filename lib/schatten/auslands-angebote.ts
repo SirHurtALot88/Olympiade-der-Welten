@@ -69,6 +69,7 @@ import { angebotsGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/m
 import { normaleForderungNachKennung, normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { kaufRolle } from "@/lib/schatten/kauf-rolle";
+import { GM_MUT, gmMut, gmRollen, gmVonKlub } from "@/lib/schatten/auslands-gm";
 import { stammSchutz, type Bedarf } from "@/lib/schatten/bedarf";
 import { bedarfsRunde } from "@/lib/schatten/bedarf-runde";
 import { kaufBedarfAktivFuer } from "@/lib/resolve/kauf-bedarf";
@@ -81,6 +82,7 @@ import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { auslandsBietRegeln } from "@/lib/schatten/auslands-regeln";
 import { AUSLAND_MAX_ANGEBOTE_JE_TEAM, AUSLAND_MAX_VERKAUF_JE_TEAM, AUSLAND_MAX_VERKAUF_LIGA, AUSLAND_PREIS_AUFSCHLAG, AUSLAND_VOLUMEN_ANTEIL, AUSLAND_WELLE_MAX, AUSLAND_WELLE_SPIELTAG } from "@/lib/schatten/schatten-parameter";
+import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM, baueSchattenPassung, freieNach, mitAuslandsKaderSicherung, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import type { AuslandsAngebotRecord, SchattenTeam, SchattenTeamStamm } from "@/lib/schatten/schatten-typen";
 
@@ -105,7 +107,14 @@ export function entscheidetMensch(gameState: GameState, teamId: string): boolean
  */
 function verkaufSperrtKader(gameState: GameState, teamId: string, kaderGroesse: number): boolean {
   if (abgangsRegelnAktivFuer(gameState) && entscheidetMensch(gameState, teamId)) return false;
-  return kaderGroesse - 1 < auslandsBietRegeln(gameState).kaderMinNachVerkauf;
+  const minimum = auslandsBietRegeln(gameState).kaderMinNachVerkauf;
+  // KADER_AM_WECHSEL (22.12.): das Minimum gilt am Wechseltag (zugesagte Zu- und Abgaenge zaehlen), ein Platz darf bis dahin offen sein.
+  if (kaderAmWechselAktiv(gameState)) {
+    const heute = gameState.rosters.filter((r) => r.teamId === teamId).length;
+    const amWechseltag = erwarteteKaderIds(gameState, teamId, { mitVielleicht: true }).size + (kaderGroesse - heute);
+    return amWechseltag - 1 < minimum - KI_OFFENE_LUECKEN;
+  }
+  return kaderGroesse - 1 < minimum;
 }
 
 function mitListe(gameState: GameState, liste: AuslandsAngebotRecord[]): GameState {
@@ -246,7 +255,7 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
     if (!grund.ok) return null;
     const rest = sicht.aufsteigend.filter((v) => v.p !== grund.ersetzt).map((v) => v.mw);
     // Aufschlag nur fuer einen Stammspieler; fuer die Breite zahlt der Klub den Grundpreis.
-    breite = e.markt && kaufRolle(rest, e.mw) === "breite";
+    breite = e.markt && kaufRolle(rest, e.mw, gmRollen(gmVonKlub(e.team)).breiteUnter) === "breite";
     luecke = breite ? 0 : lueckenNutzen(rest, e.mw);
     const voll = runde(auslandsPreisFuerSpieler(e.mw, e.team.k, luecke, e.vkWeg));
     betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, e.mw, voll, e.gehalt, e.spielerId).ok ? voll : grundPreis;
@@ -255,6 +264,12 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
   // Mutig (Stempel `kiDirektAusland`): wer es bezahlen kann, faengt ueber dem Marktwert an.
   const boden = runde(e.mw * e.preisBodenMw);
   if (boden > betrag && kaufPruefung(e, boden).ok) betrag = boden;
+  // GM (Stempel `auslandsGm`): der Mutige legt etwas drauf, der Vorsichtige bietet knapper; bezahlen muss er es koennen.
+  const mut = gmMut(e.team);
+  if (mut !== 0) {
+    const mitMut = runde(betrag * (1 + GM_MUT.angebot * mut));
+    if (kaufPruefung(e, mitMut).ok) betrag = mitMut;
+  }
   // NORMALPREIS: laeuft der Vertrag aus, zahlt auch das Ausland nur, was die Vertragslage hergibt.
   return { betrag: e.lage < 1 ? runde(betrag * e.lage) : betrag, luecke, breite };
 }
@@ -397,12 +412,14 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
     gameState.rosters.map((r) => ({ teamId: r.teamId, playerId: r.playerId, mw: marktwertFuer(gameState, spielerVon.get(r.playerId)) })),
     offen,
   );
+  const amWechsel = kaderAmWechselAktiv(gameState);
   const verfuegbar = (e: RosterEntry) =>
     schutz.frei(e.teamId, e.playerId) &&
     !angefragt.has(e.playerId) &&
     (angeboteJeTeam.get(e.teamId) ?? 0) < regeln.angeboteJeTeam &&
     (deckel.jeTeam.get(e.teamId) ?? 0) < regeln.verkaufJeTeam &&
-    (kaderGroesse.get(e.teamId) ?? 0) - (zusagen.get(e.teamId) ?? 0) - 1 >= regeln.kaderMinNachVerkauf &&
+    // KADER_AM_WECHSEL: dann prueft `verkaufSperrtKader` allein (auf den Kader am Wechseltag, Menschen nie).
+    (amWechsel || (kaderGroesse.get(e.teamId) ?? 0) - (zusagen.get(e.teamId) ?? 0) - 1 >= regeln.kaderMinNachVerkauf) &&
     !verkaufSperrtKader(gameState, e.teamId, (kaderGroesse.get(e.teamId) ?? 0) - (zusagen.get(e.teamId) ?? 0)) &&
     !vorvertragZugesagt(gameState, e.playerId) &&
     !istUnverkaeuflich(gameState, e.playerId) &&
@@ -816,7 +833,11 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (istUnverkaeuflich(gs, eintrag.playerId)) return entfalle(UNVERKAEUFLICH_GRUND);
   // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
   const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
-  if (!selbstVerkauft && verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");
+  // KADER_AM_WECHSEL: beim Vollzug steht dieser Abgang schon in den zugesagten, gefragt wird der Kader nach dem Fenster.
+  const zuKlein = kaderAmWechselAktiv(gs)
+    ? !(abgangsRegelnAktivFuer(gs) && entscheidetMensch(gs, angebot.teamId)) && !kiAbgabeErlaubt(gs, angebot.teamId, eintrag.playerId, auslandsBietRegeln(gs).kaderMinNachVerkauf)
+    : verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length);
+  if (!selbstVerkauft && zuKlein) return entfalle("kader_zu_klein");
   const pruefung = pruefeKaeuferJetzt(gs, angebot);
   if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.
@@ -1012,6 +1033,43 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
   return { neu: welle.neu.length, vollzogen: vollzug.filter((v) => v.ergebnis === "vollzogen").length };
 }
 
+/** Der Vorgang zu einem Auslandsklub aus dem Vermittler: sofort angenommen (Fenster) oder offen im Postfach. */
+function vermittlerAuslandsRecord(
+  gs: GameState,
+  input: { teamId: string; eintrag: RosterEntry; spieler: GameState["players"][number]; klub: SchattenTeam; preis: number },
+  status: "offen" | "angenommen",
+): AuslandsAngebotRecord {
+  const { eintrag, spieler, klub } = input;
+  const vk = buildExpectedSellValueForRosterEntry(gs, spieler, eintrag);
+  const mw = marktwertFuer(gs, spieler);
+  const gebucht = gebuchteSpieltage(gs);
+  const id = `aa:${gs.season.id}:vermittler:${eintrag.playerId}:${klub.id}`;
+  const gehalt = mitLohnKlassen(gs, () => angebotsGehaltAusSpielstand(gs, spieler, eintrag, klub.k));
+  return {
+    id,
+    seasonId: gs.season.id,
+    teamId: input.teamId,
+    activePlayerId: input.eintrag.id,
+    playerId: eintrag.playerId,
+    kaeuferId: klub.id,
+    kontinent: klub.k,
+    kaeuferName: SCHATTEN_STAMM.find((s) => s.id === klub.id)?.name ?? klub.id,
+    kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === klub.k)?.name ?? klub.k,
+    betrag: input.preis,
+    vk: runde(vk?.grossSalePrice ?? input.preis),
+    restgehalt: runde(vk?.buyoutCost ?? 0),
+    mw,
+    gehaltDort: gehalt ?? mitLohnKlassen(gs, () => runde(gehaltZiel(mw, klub.k, eintrag.playerId))),
+    ...(gehalt != null ? { gehaltFest: true } : {}),
+    gehaltJetzt: runde(eintrag.salary),
+    vertragsEnde: parseSeasonNumber(gs.season.id) + laufzeitZiehen(zufall(saatAus(id))),
+    status,
+    erstelltSpieltag: gebucht,
+    ...(status === "angenommen" ? { entschiedenSpieltag: gebucht, entscheidung: "mensch" as const } : {}),
+    verkaufsweg: { art: "vermittler", wunschpreis: null },
+  };
+}
+
 /**
  * VERKAUF DURCH DEN SPIELERVERMITTLER INS AUSLAND (22.12.), im offenen Verkaufsfenster: derselbe Vollzug wie ein angenommenes Auslandsangebot.
  * Geschrieben wird nur, wenn der Wechsel wirklich zustande kommt (Kasse, Kader am Stand von jetzt), sonst bleibt alles, wie es war.
@@ -1030,39 +1088,24 @@ export function verkaufeUeberVermittlerInsAusland(input: {
   const klub = gs?.schattenWelt?.teams.find((t) => t.id === input.klubId);
   const spieler = gs?.players.find((p) => p.id === eintrag?.playerId);
   if (!save || !gs || !eintrag || !klub || !spieler || !auslandsAngeboteWirken(gs) || !isTransferSellPhaseOpen(gs) || istUnverkaeuflich(gs, spieler.id)) return null;
-  const vk = buildExpectedSellValueForRosterEntry(gs, spieler, eintrag);
-  const mw = marktwertFuer(gs, spieler);
-  const gebucht = gebuchteSpieltage(gs);
-  const id = `aa:${gs.season.id}:vermittler:${eintrag.playerId}:${klub.id}`;
-  const gehalt = mitLohnKlassen(gs, () => angebotsGehaltAusSpielstand(gs, spieler, eintrag, klub.k));
-  const angebot: AuslandsAngebotRecord = {
-    id,
-    seasonId: gs.season.id,
-    teamId: input.teamId,
-    activePlayerId: input.activePlayerId,
-    playerId: eintrag.playerId,
-    kaeuferId: klub.id,
-    kontinent: klub.k,
-    kaeuferName: SCHATTEN_STAMM.find((s) => s.id === klub.id)?.name ?? klub.id,
-    kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === klub.k)?.name ?? klub.k,
-    betrag: input.preis,
-    vk: runde(vk?.grossSalePrice ?? input.preis),
-    restgehalt: runde(vk?.buyoutCost ?? 0),
-    mw,
-    gehaltDort: gehalt ?? mitLohnKlassen(gs, () => runde(gehaltZiel(mw, klub.k, eintrag.playerId))),
-    ...(gehalt != null ? { gehaltFest: true } : {}),
-    gehaltJetzt: runde(eintrag.salary),
-    vertragsEnde: parseSeasonNumber(gs.season.id) + laufzeitZiehen(zufall(saatAus(id))),
-    status: "angenommen",
-    erstelltSpieltag: gebucht,
-    entschiedenSpieltag: gebucht,
-    entscheidung: "mensch",
-    verkaufsweg: { art: "vermittler", wunschpreis: null },
-  };
+  const angebot = vermittlerAuslandsRecord(gs, { teamId: input.teamId, eintrag, spieler, klub, preis: input.preis }, "angenommen");
+  const id = angebot.id;
   const ctx = createLocalTransfermarktRunContext({ save, persistence: input.persistence });
   ctx.save = { ...ctx.save, gameState: mitListe(gs, [...(gs.seasonState.auslandsAngebotListe ?? []), angebot]) };
   const vollzug = vollziehe(ctx, id);
   if (vollzug.ergebnis !== "vollzogen") return null;
   flushLocalTransfermarktRunContext(ctx);
   return { erloes: vollzug.erloes ?? input.preis };
+}
+
+/** VERMITTLER_ANGEBOT (22.12.): ein offenes Angebot aus dem Ausland im Postfach statt des Verkaufs ohne Rueckfrage. `null`, wenn der Klub nicht (mehr) bieten darf. */
+export function legeVermittlerAuslandsAngebot(gameState: GameState, input: { teamId: string; activePlayerId: string; klubId: string; preis: number }): GameState | null {
+  const eintrag = gameState.rosters.find((r) => r.id === input.activePlayerId && r.teamId === input.teamId);
+  const klub = gameState.schattenWelt?.teams.find((t) => t.id === input.klubId);
+  const spieler = gameState.players.find((p) => p.id === eintrag?.playerId);
+  if (!eintrag || !klub || !spieler || !auslandsAngeboteWirken(gameState) || istUnverkaeuflich(gameState, spieler.id)) return null;
+  const angebot = vermittlerAuslandsRecord(gameState, { teamId: input.teamId, eintrag, spieler, klub, preis: input.preis }, "offen");
+  const bisher = gameState.seasonState.auslandsAngebotListe ?? [];
+  if (bisher.some((a) => a.id === angebot.id)) return null;
+  return mitListe(gameState, [...bisher, angebot]);
 }

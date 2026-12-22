@@ -132,7 +132,8 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
 }
 
 export function vermittlerAuftraegeFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
-  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler);
+  // Verkaufte Spieler zaehlen nicht mehr gegen die Grenze.
+  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && v.vermittler && gameState.rosters.some((r) => r.id === v.activePlayerId));
 }
 
 /**

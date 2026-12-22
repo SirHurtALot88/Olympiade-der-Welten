@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -15,7 +16,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function getTeamSalarySum(gameState: GameState, teamId: string) {
-  const playerById = new Map(gameState.players.map((player) => [player.id, player]));
+  const playerById = gemerkt("spieler-nach-id", gameState, () => new Map(gameState.players.map((player) => [player.id, player])));
   return round(
     gameState.rosters
       .filter((entry) => entry.teamId === teamId)

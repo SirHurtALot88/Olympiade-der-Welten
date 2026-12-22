@@ -1,4 +1,6 @@
 const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
+  playoff_offen: "Erst das Auf-/Abstiegs-Playoff spielen, dann lässt sich die Saison abschließen.",
+  playoff_wartet_auf_mitspieler: "Ein Mitspieler hat sein Playoff noch nicht aufgestellt.",
   missing_manual_lineup: "Mindestens ein manuell gesteuertes Team hat noch keine gespeicherte Taktik.",
   passive_missing_lineup: "Mindestens ein passives Team hat noch keine gespeicherte Taktik.",
   early_season_setup_allowed_before_first_result: "Früher Saisonstart: bis zum ersten Ergebnis sind Verträge und Kader noch änderbar.",

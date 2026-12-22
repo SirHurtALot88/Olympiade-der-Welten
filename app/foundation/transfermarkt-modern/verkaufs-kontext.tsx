@@ -110,7 +110,7 @@ export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivatio
   if (raenge.length === 0) return null;
   return (
     <>
-      <h4>Kaderränge, wenn {pr.er} geht</h4>
+      <h4>Kaderränge, wenn der Spieler geht</h4>
       <KaderraengeListe gameState={gameState} wirkungen={raenge} teams={teams} testId="tm-verkauf-raenge" />
     </>
   );

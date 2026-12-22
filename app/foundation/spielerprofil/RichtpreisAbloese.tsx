@@ -11,7 +11,7 @@ export function RichtpreisAbloese({ abloese }: { abloese: AbloeseAnzeige | null 
   return (
     <div className="spr-zeile" data-testid="spielerprofil-richtpreis-abloese" title={abloese.hover}>
       <span>
-        Verkaufswert heute<small>Anzeige</small>
+        Verkaufswert heute<small> nur zur Info</small>
       </span>
       <strong className="spr-t">
         {abloese.abloesefrei

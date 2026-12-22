@@ -55,6 +55,7 @@ import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
 import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
 import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -1488,6 +1489,27 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
   return gesperrt;
 }
 
+/** So viele Spieler muss ein Team im Playoff stellen können, sonst treten auch Verletzte an. */
+const PLAYOFF_MIN_EINSATZFAEHIG = 6;
+
+/**
+ * PLAYOFF (22.12.): kein neuer Verletzungswurf (die Saison ist vorbei), wer noch verletzt ist, fehlt. Rechnung
+ * (`lib/season/playoff-arena.ts`) und Arena-Ansicht lesen beide hier: gezeigt = gebucht.
+ */
+export function ermittlePlayoffVerletzungsstand(gameState: GameState, teamIds: readonly string[]): ArenaVerletzungsstand {
+  const verletzt = new Set(
+    (gameState.seasonState.playerAvailabilityState ?? []).filter((e) => isPlayerAvailabilityInjured(e)).map((e) => e.playerId),
+  );
+  const gesperrt = new Set<MatchdayInjuryRollKey>();
+  for (const teamId of teamIds) {
+    const kader = gameState.rosters.filter((r) => r.teamId === teamId);
+    // Kein Team darf wegen Verletzter nicht antreten können.
+    if (kader.filter((r) => !verletzt.has(r.playerId)).length < PLAYOFF_MIN_EINSATZFAEHIG) continue;
+    for (const r of kader) if (verletzt.has(r.playerId)) gesperrt.add(buildMatchdayUseKey(teamId, r.playerId));
+  }
+  return { heuteVerletzt: new Set(), gesperrt };
+}
+
 export function ermittleArenaVerletzungsstand(input: {
   gameState: GameState;
   saveId: string;
@@ -1496,6 +1518,7 @@ export function ermittleArenaVerletzungsstand(input: {
 }): ArenaVerletzungsstand {
   const { gameState, saveId, seasonId, matchdayId } = input;
   if (!matchdayId || !gameState.season?.matchdayIds || !gameState.seasonState) return LEERER_ARENA_VERLETZUNGSSTAND;
+  if (istPlayoffSpieltagId(matchdayId)) return ermittlePlayoffVerletzungsstand(gameState, gameState.teams.map((t) => t.teamId));
   const gesperrt = ermittleVerletzungsgesperrteAmSpieltag(gameState, matchdayId);
   const hatEntwurf = (gameState.seasonState.lineupDrafts ?? []).some(
     (draft) => draft.seasonId === seasonId && draft.matchdayId === matchdayId && draft.entries.length > 0,

@@ -227,8 +227,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(abfindungRaten > 0.004 ? [{ key: "abfindungsraten", label: "Raten für aufgelöste Verträge", betrag: r2(-abfindungRaten) }] : []),
-        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
-        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
+        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Zugesagte und geplante Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Zugesagte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
         ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
       ];

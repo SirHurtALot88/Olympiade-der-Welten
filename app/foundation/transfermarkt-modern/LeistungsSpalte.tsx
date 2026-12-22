@@ -128,7 +128,7 @@ export default function LeistungsSpalte({ info, modus, laedt }: { info: Verhandl
                 )}
               </b>
             </div>
-            <div className="gz" data-testid="tisch-verletzung">
+            <div className="gz gz-um" data-testid="tisch-verletzung">
               <span>Verletzungen</span>
               <b className="t" style={verletzung?.verletzt ? { color: "var(--warn)" } : undefined}>
                 {verletzung?.text ?? "fit"}

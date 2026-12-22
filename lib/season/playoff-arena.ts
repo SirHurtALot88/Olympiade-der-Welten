@@ -4,15 +4,15 @@
  * Eingaben ab. Sind beide Duelle entschieden, entsteht `seasonState.aufstiegPlayoffErgebnis`, das der Saisonwechsel bucht.
  * Nur auf dem Server (Worker-Runner).
  *
- * Chris/PM 22.12.: Aufstellung automatisch, verletzte Spieler fehlen (außer ein Team hätte dann keine sechs), keine PP, Punkte
- * oder Preisgelder; die Tabelle bleibt unberührt.
+ * Chris 22.12.: „im Endeffekt ist das nichts anderes als ein Extra-Spieltag“. Wer selbst aufstellt, spielt mit seiner
+ * Einsatzliste (Formkarten, Kapitän), alle anderen stellt die KI wie an jedem Spieltag auf. Verletzte fehlen (außer ein Team
+ * hätte dann keine sechs); keine PP, Punkte oder Preisgelder, die Tabelle bleibt unberührt.
  */
-import { buildAiLegacyLineupPreview } from "@/lib/ai/ai-legacy-lineup-engine";
+import { buildAiLegacyLineupPreviewWithModifiers } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { runArenaFixturesNode } from "@/lib/battle/arena-node-runner";
 import { buildArenaMatchSeed } from "@/lib/battle/arena-seed";
 import type { GameState, LeagueMovementPlayoffRecord, LineupDraft, PlayoffArenaSpiel } from "@/lib/data/olyDataTypes";
-import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
-import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { ermittlePlayoffVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import { buildArenaTeam } from "@/lib/foundation/battle-arena/arena-kader-adapter";
 import { ARENA_REPLAY_VERSION, type ArenaReplayDisziplin } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
@@ -24,40 +24,47 @@ import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikato
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
 import { PLAYOFF_MUEDIGKEIT_JE_SPIEL } from "@/lib/season/playoff-serie";
-import { playoffSpielstand, playoffSpieltagId } from "@/lib/season/playoff-spielstand";
-
-const MIN_EINSATZFAEHIG = 6;
-
-function verletzteFuer(gameState: GameState, teamIds: readonly string[]): ArenaVerletzungsstand {
-  const verletzt = new Set(
-    (gameState.seasonState.playerAvailabilityState ?? []).filter((e) => isPlayerAvailabilityInjured(e)).map((e) => e.playerId),
-  );
-  const gesperrt = new Set<`${string}::${string}`>();
-  for (const teamId of teamIds) {
-    const kader = gameState.rosters.filter((r) => r.teamId === teamId);
-    // Kein Team darf wegen Verletzter nicht antreten können.
-    if (kader.filter((r) => !verletzt.has(r.playerId)).length < MIN_EINSATZFAEHIG) continue;
-    for (const r of kader) if (verletzt.has(r.playerId)) gesperrt.add(`${teamId}::${r.playerId}`);
-  }
-  return { heuteVerletzt: new Set(), gesperrt };
-}
+import { playoffAufstellung, playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
+import {
+  playoffDisziplinenDerRunde,
+  playoffRundeVonSpiel,
+  playoffSeiteVonSpiel,
+  playoffSicht,
+  playoffSpieltagId,
+} from "@/lib/season/playoff-spielstand";
 
 type Runner = typeof runArenaFixturesNode;
 
-/** Aufstellung beider Teams: dieselbe automatische Wahl wie für KI-Teams, ohne Formkarten. */
-function baueAufstellungen(stand: GameState, saveId: string, seasonId: string, matchdayId: string, teamIds: readonly string[]): LineupDraft[] {
-  return teamIds.flatMap((teamId): LineupDraft[] => {
-    // Ohne Aufstellung stellt der Motor reihum auf; ein Playoff-Spiel scheitert nie daran.
-    let entries: LineupDraft["entries"] = [];
-    try {
-      const kontext = loadLocalLegacyLineupContextFromGameState(stand, { saveId, seasonId, matchdayId, teamId });
-      if (kontext.ok) entries = buildAiLegacyLineupPreview(kontext.context, "sqlite").entries as LineupDraft["entries"];
-    } catch (error) {
-      console.warn("[playoff] keine automatische Aufstellung", teamId, error);
-    }
-    if (entries.length === 0) return [];
-    return [{ lineupId: `${matchdayId}-${teamId}`, saveId, seasonId, matchdayId, teamId, status: "submitted", entries, createdAt: matchdayId, updatedAt: matchdayId }];
-  });
+/** KI-Aufstellung samt Formkarten und Kapitän, wie an jedem Spieltag. Ohne Ergebnis stellt der Motor reihum auf. */
+function kiAufstellung(stand: GameState, saveId: string, seasonId: string, matchdayId: string, teamId: string): LineupDraft | null {
+  try {
+    const kontext = loadLocalLegacyLineupContextFromGameState(stand, { saveId, seasonId, matchdayId, teamId });
+    if (!kontext.ok) return null;
+    const { preview, modifiers } = buildAiLegacyLineupPreviewWithModifiers(kontext.context, "sqlite");
+    if (preview.entries.length === 0) return null;
+    return {
+      lineupId: `${matchdayId}-${teamId}`,
+      saveId,
+      seasonId,
+      matchdayId,
+      teamId,
+      status: "resolved",
+      entries: preview.entries as LineupDraft["entries"],
+      modifiers,
+      createdAt: matchdayId,
+      updatedAt: matchdayId,
+    };
+  } catch (error) {
+    console.warn("[playoff] keine automatische Aufstellung", teamId, error);
+    return null;
+  }
+}
+
+/** Wer selbst aufstellt, hat noch nicht abgegeben: dieses Spiel wartet (außer beim Saisonwechsel). */
+export class PlayoffAufstellungFehlt extends Error {
+  constructor(readonly teamId: string) {
+    super("playoff_aufstellung_fehlt");
+  }
 }
 
 /** Je früherem Einsatz im Duell ein Stück müder. */
@@ -71,10 +78,13 @@ export function muedeKader<T extends { id: string; d: Record<string, number>; a:
   });
 }
 
-/** Rechnet das nächste Spiel eines Duells. Unverändert, wenn das Duell entschieden ist oder es keine Serie gibt. */
+/**
+ * Rechnet das nächste Spiel eines Duells. Unverändert, wenn das Duell entschieden ist oder es keine Serie gibt. `ohneWarten`
+ * (Saisonwechsel): fehlt eine Aufstellung, stellt die KI auf.
+ */
 export async function spieleNaechstesPlayoffSpiel(
   gameState: GameState,
-  input: { saveId: string; duellNr: number; runner?: Runner },
+  input: { saveId: string; duellNr: number; runner?: Runner; ohneWarten?: boolean },
 ): Promise<GameState> {
   const serie = gameState.seasonState.playoffSerie;
   // Nach dem gebuchten Auf-/Abstieg wird nichts mehr gespielt.
@@ -85,26 +95,40 @@ export async function spieleNaechstesPlayoffSpiel(
   if (index == null) return gameState;
 
   const disziplinId = duell.disziplinen[index]!;
-  const matchdayId = playoffSpieltagId(serie.seasonId, duell.nr, index);
+  const runde = playoffRundeVonSpiel(index);
+  const seite = playoffSeiteVonSpiel(index);
+  const matchdayId = playoffSpieltagId(serie.seasonId, duell.nr, runde);
   const teamIds = [duell.liga1TeamId, duell.liga2TeamId] as const;
-  const spielort = { matchdayId, disziplinId, heimTeamId: teamIds[0], gastTeamId: teamIds[1] };
-  const entwuerfe = baueAufstellungen(playoffSpielstand(gameState, spielort), input.saveId, serie.seasonId, matchdayId, teamIds);
-  const stand = playoffSpielstand(gameState, { ...spielort, entwuerfe });
+  // Zweites Spiel der Runde: dieselben Aufstellungen wie im ersten.
+  const ausDerRunde = duell.spiele.find((s) => s.replay.gebuchtAm === matchdayId)?.entwuerfe;
+  let entwuerfe = ausDerRunde ?? [];
+  if (!ausDerRunde) {
+    const sicht = playoffSicht(gameState, matchdayId);
+    entwuerfe = teamIds.flatMap((teamId): LineupDraft[] => {
+      const eigene = playoffAufstellung(gameState, teamId, matchdayId);
+      if (eigene) return [eigene];
+      if (!input.ohneWarten && playoffStelltSelbstAuf(gameState, teamId)) throw new PlayoffAufstellungFehlt(teamId);
+      const ki = kiAufstellung(sicht, input.saveId, serie.seasonId, matchdayId, teamId);
+      return ki ? [ki] : [];
+    });
+  }
+  const stand = playoffSicht(gameState, matchdayId, entwuerfe);
   // Derselbe Mutator-Wurf, den die Ansicht für diesen Spieltag rechnet (gezeigt = gebucht).
+  const [d1, d2] = playoffDisziplinenDerRunde(duell, runde);
   const mutatoren = buildMatchdayMutatorTraitsBySide({
     saveId: input.saveId,
     seasonId: serie.seasonId,
     matchdayId,
-    d1DisciplineId: disziplinId,
-    d2DisciplineId: null,
-  }).d1;
-  const verletzungsstand = verletzteFuer(gameState, teamIds);
+    d1DisciplineId: d1 ?? null,
+    d2DisciplineId: d2 ?? null,
+  })[seite];
+  const verletzungsstand = ermittlePlayoffVerletzungsstand(gameState, teamIds);
   const strategieAn = istStrategieVorlagenAktiv();
   // Eingaben des Spiels: sie gehen an die Engine UND in den Spielstand (die Ansicht spielt genau diese ab).
   const replay: ArenaReplayDisziplin = {
     version: ARENA_REPLAY_VERSION,
     disciplineId: disziplinId,
-    side: "d1",
+    side: seite,
     eingabeHash: "",
     gebuchtAm: matchdayId,
     gruppen: [[...teamIds]],
@@ -148,7 +172,13 @@ export async function spieleNaechstesPlayoffSpiel(
     replay: { ...replay, eingabeHash: seed },
   };
   const duelle = serie.duelle.map((d) => (d.nr === duell.nr ? { ...d, spiele: [...d.spiele, spiel] } : d));
-  return mitErgebnis({ ...gameState, seasonState: { ...gameState.seasonState, playoffSerie: { ...serie, duelle } } });
+  // Die gespielten Aufstellungen stehen wie an jedem Spieltag im Spielstand: gelegte Formkarten sind damit verbraucht.
+  const gespielt = new Set(entwuerfe.map((e) => `${e.teamId}|${e.matchdayId}`));
+  const lineupDrafts = [
+    ...(gameState.seasonState.lineupDrafts ?? []).filter((e) => !gespielt.has(`${e.teamId}|${e.matchdayId}`)),
+    ...entwuerfe.map((e) => ({ ...e, status: "resolved" as const })),
+  ];
+  return mitErgebnis({ ...gameState, seasonState: { ...gameState.seasonState, lineupDrafts, playoffSerie: { ...serie, duelle } } });
 }
 
 /** Sind alle Duelle entschieden, steht das Ergebnis fest, das der Saisonwechsel bucht. */
@@ -171,7 +201,7 @@ function mitErgebnis(gameState: GameState): GameState {
 export async function spielePlayoffZuEnde(gameState: GameState, input: { saveId: string; runner?: Runner }): Promise<GameState> {
   let stand = erstellePlayoffSerie(gameState);
   for (const duell of stand.seasonState.playoffSerie?.duelle ?? []) {
-    for (let i = 0; i < 3; i++) stand = await spieleNaechstesPlayoffSpiel(stand, { ...input, duellNr: duell.nr });
+    for (let i = 0; i < 3; i++) stand = await spieleNaechstesPlayoffSpiel(stand, { ...input, duellNr: duell.nr, ohneWarten: true });
   }
   return stand;
 }
