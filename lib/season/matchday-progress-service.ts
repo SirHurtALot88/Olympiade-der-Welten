@@ -1,6 +1,7 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
+import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
@@ -641,6 +642,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
     legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
     fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+    // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
+    fuehreNachrueckRunden({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

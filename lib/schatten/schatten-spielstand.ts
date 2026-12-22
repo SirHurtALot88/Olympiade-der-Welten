@@ -37,6 +37,7 @@ import { mitLohnKlassen } from "./schatten-lohn";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -321,6 +322,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
+      mehrWechsel: mehrWechselAktivFuer(gameState),
     }).welt;
   }
   // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.

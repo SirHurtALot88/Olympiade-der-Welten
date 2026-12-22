@@ -146,6 +146,10 @@ export class KbBudget {
   get rest(): number {
     return Math.max(0, this.frei - this.reserviert);
   }
+  /** MEHR_WECHSEL: ein ueberbotenes Gebot gibt sein Geld wieder frei. */
+  gibFrei(betrag: number): void {
+    this.reserviert = Math.max(0, this.reserviert - betrag);
+  }
   reserviere(betrag: number): boolean {
     if (betrag > this.rest + 1e-9) return false;
     this.reserviert += betrag;

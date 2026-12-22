@@ -13,6 +13,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { gehaltPufferTeam } from "@/lib/resolve/gehalt-puffer";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
@@ -30,7 +31,7 @@ export const TAUSCH_KLAR_BESSER = 1.15;
  * Bezahlt wird wie jeder Kauf aus dem Puffer; der Abgang geht direkt an den Verkaeufer (nie an den freien Markt).
  */
 export function volltauschFuer(gameState: GameState, teamId: string): boolean {
-  if (!gehaltPufferTeam(gameState, teamId) || !kiTauschAktivFuer(gameState)) return false;
+  if (!(gehaltPufferTeam(gameState, teamId) || mehrWechselAktivFuer(gameState)) || !kiTauschAktivFuer(gameState)) return false;
   return gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length >= rosterMaxFuer(kaderPlusFuer(gameState));
 }
 
