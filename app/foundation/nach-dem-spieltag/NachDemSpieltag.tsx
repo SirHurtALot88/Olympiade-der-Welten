@@ -193,7 +193,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
                 <small>Tages-MVP</small>
                 <strong>{mvp.playerName}</strong>
-                <span>{mvp.teamShortCode} · {ZAHL.format(mvp.finalPlayerScore)}</span>
+                <span>{mvp.teamShortCode} · {matchdaySummary.topPlayersNachLeistung && mvp.points != null ? `${ZAHL.format(mvp.points)} PP` : ZAHL.format(mvp.finalPlayerScore)}</span>
               </span>
             ) : null}
             {matchdaySummaryOptions.length > 1 ? (

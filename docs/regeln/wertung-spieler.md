@@ -259,3 +259,20 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 ## Attribut-Skala: echte Attribute (Chris, 22.12.)
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
+
+## Platz und Medaillen folgen der echten Leistung (22.12.)
+
+Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
+Wertung **vor** der Simulation, nicht aus dem, was in der Arena geholt und als PP gebucht wurde. PM-Entscheidung: Platz und Medaillen
+folgen der echten Leistung im Spiel.
+
+- **Reihenfolge:** gebuchte PP (Anteil plus Mutator, wie im Ledger), über das ganze Starterfeld beider Ligen. Jeder Platz wird genau
+  einmal vergeben (Zahl der Medaillen und Top-10-Plätze bleibt gleich). Gleichstand: ungerundeter Arena-Wert vor Tagesanker, dann
+  Wertung vor der Simulation, dann Spieler-Kennung. In der Schnellsimulation hängen die PP nur an der Wertung, die Reihenfolge ist dort dieselbe wie bisher.
+- **Stempel** `seasonState.platzLeistung` (`platzLeistungFuer`, `lib/resolve/platz-leistung.ts`), **nur neue Spiele**; gebuchte
+  Spieltage werden nicht umgerechnet. Rückweg `OLY_PLATZ_LEISTUNG=alt`. Manager-Modus unverändert.
+- **Wer den Platz liest:** Spielerprofil (Medaillen, Top 10/25/50, Laufbahn, Karriere), Saison-Schnappschuss, Liga-Leaders,
+  Saison-Awards, Rekordbuch und Ruhmeshalle, Most Improved, Training (Leistungssignal) und Prognose, Vorstands- und Sponsorziele,
+  Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
+- PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
+  Teams erfüllt sein als vorher.
