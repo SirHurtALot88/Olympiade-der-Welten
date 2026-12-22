@@ -87,6 +87,7 @@ import {
 } from "@/lib/season/league-split";
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { getSeasonDisciplineRepeatCount } from "@/lib/season/season-discipline-schedule";
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/types";
 import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -990,6 +991,34 @@ export function createRoomCoopSave(
   });
   const saved = persistence.saveSingleplayerState(created.saveId, prepared.gameState);
   return { saveId: saved.saveId, name: saved.name };
+}
+
+/**
+ * Cockpit-Knopf „Neues Spiel / Season 1 starten“ (22.12.): derselbe Aufbau wie der Assistent (Battle Mode, Voreinstellung dort), damit jede
+ * Regel denselben Stempel bekommt. Unterschied: kein Menschen-Team, der Entwurfs-Draft fuellt danach die ganze Liga.
+ * Vorher legte der Knopf den blanken Seed an, also ein Spiel mit lauter alten Regeln.
+ */
+export function createSchnellstartSave(
+  input: { name?: string; ownerId?: string | null; now?: string },
+  persistence: PersistenceService = createPersistenceService(),
+): PersistedSaveGame {
+  const saveId = `fresh-season-1-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const name = input.name?.trim() || `Season 1 Teststart ${formatGermanDateTime(input.now ?? new Date().toISOString())}`;
+  const { gameState } = buildNewGameStateFromBaseline({
+    presetId: "custom",
+    gameMode: "battle",
+    chrisTeamIds: [],
+    frankyTeamIds: [],
+    saveName: name,
+    saveId,
+    now: input.now,
+  });
+  const created = persistence.createFreshSeasonOneSave({ saveId, name, ownerId: input.ownerId });
+  // Ohne Menschen-Team gibt es keinen Einstieg in Schritten (wie bisher bei diesem Knopf).
+  return persistence.saveSingleplayerState(
+    created.saveId,
+    ergaenzeVorstandsStaende({ ...gameState, seasonState: { ...gameState.seasonState, newGameFlow: undefined } }),
+  );
 }
 
 export function applyNewGameSetup(
