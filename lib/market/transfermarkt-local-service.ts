@@ -3022,6 +3022,30 @@ export function previewLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   return buildLocalTransfermarktBuyPreviewFromContext(params, context);
 }
 
+/**
+ * Nur Preis und freie Kasse der Kaufvorschau, mit denselben Werten wie `previewLocalTransfermarktBuy` (der Rest der Vorschau:
+ * Verhandlung, Spieler-Info, Vorstandspruefung wird nicht gerechnet). Fuer Abnehmer, die nur diese zwei Zahlen lesen.
+ */
+export function kaufPreisUndKasse(params: TransfermarktBuyParams): Pick<TransfermarktBuyPreview, "purchasePrice" | "cashBefore"> {
+  const { purchasePrice, cashBefore } = resolveLocalTransfermarktBuyContext(params);
+  return { purchasePrice, cashBefore };
+}
+
+/** Nur die Antwort des Spielers (Forderung, Laufzeit, Gehalt, Urteil, Wechselwille), mit denselben Werten wie `previewLocalTransfermarktBuy`. */
+export function kaufAntwortDesSpielers(params: TransfermarktBuyParams) {
+  const context = resolveLocalTransfermarktBuyContext(params);
+  const verhandlung = kaufVerhandlung(params, context);
+  return {
+    contractLength: context.contractLength,
+    salary: context.salary,
+    expectedSalary: verhandlung.expectedSalary,
+    verdict: verhandlung.verdict,
+    acceptanceScore: verhandlung.acceptanceScore,
+    laufzeitForderung: verhandlung.laufzeitForderung ?? null,
+    contractPreference: verhandlung.contractPreference,
+  };
+}
+
 function buildFastLocalYearlySalarySchedule(input: {
   salary: number;
   contractLength: number;

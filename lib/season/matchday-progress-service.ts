@@ -6,6 +6,7 @@ import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
@@ -790,7 +791,9 @@ export async function executeMatchdayAdvance(
     };
   }
 
-  const auditLog = writeLocalMatchdayAdvance(prepared, persistence);
+  // TEMPO (22.12.): der ganze Abschluss rechnet Gleiches nur einmal (`rechen-merker.ts`) und schreibt den Spielstand einmal statt nach jedem
+  // Schritt (`gesammelt-speichern.ts`). Beides setzt voraus, dass `writeLocalMatchdayAdvance` synchron bleibt.
+  const auditLog = gesammeltSpeichern(prepared.saveId, () => mitRechenMerker(() => writeLocalMatchdayAdvance(prepared, persistence)));
 
   return {
     ...buildResult(prepared, { applied: true, auditLogId: auditLog?.id ?? null }),

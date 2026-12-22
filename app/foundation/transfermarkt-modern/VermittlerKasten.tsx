@@ -166,7 +166,7 @@ export default function VermittlerKasten(props: {
       <small>
         {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % {anteil}. {mitZusage
           ? jetzt ? "Du bekommst ein Angebot mit Klub und Betrag und entscheidest selbst." : `Du bekommst ein Angebot und entscheidest selbst, Wechsel ${props.wechselZeit}.`
-          : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, der Spieler wechselt ${props.wechselZeit}.`} Keine Garantie.
+          : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, ${pr.er} geht ${props.wechselZeit}.`} Keine Garantie.
       </small>
       <div className="akt">
         {bestaetigen ? (
