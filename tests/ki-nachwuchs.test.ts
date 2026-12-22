@@ -29,7 +29,7 @@ const NORMAL = 14; // ohne Kader-Regel-Stempel
 
 type Spieler = { id: string; alter: number; mw: number };
 
-function spielstand(opt: { kader?: Spieler[]; frei?: Spieler[]; regel?: "neu" | "alt"; spieltag?: number; mensch?: boolean; wuensche?: unknown[]; teams?: string[] } = {}) {
+function spielstand(opt: { kader?: Spieler[]; frei?: Spieler[]; regel?: "neu" | "alt"; spieltag?: number; mensch?: boolean; wuensche?: unknown[]; teams?: string[]; freiPot?: number; kaderPot?: number } = {}) {
   const kader = opt.kader ?? Array.from({ length: 12 }, (_, i) => ({ id: `k${i}`, alter: 28, mw: 50 + i }));
   const frei = opt.frei ?? [{ id: "f1", alter: 19, mw: 5 }, { id: "f2", alter: 21, mw: 8 }, { id: "f3", alter: 30, mw: 1 }];
   alter.clear();
@@ -57,7 +57,10 @@ function spielstand(opt: { kader?: Spieler[]; frei?: Spieler[]; regel?: "neu" | 
     teams: teams.map((teamId) => ({ teamId, name: teamId, cash: 100, rosterLimit: NORMAL, humanControlled: opt.mensch ?? false })),
     teamIdentities: teams.map((teamId) => ({ teamId, playerOpt: 12, playerMin: 10 })),
     players: [...kader, ...frei].map((s) => ({ id: s.id, name: s.id, marketValue: s.mw, disciplineRatings: {} })),
-    playerPotential: frei.map((s) => ({ playerId: s.id, hiddenPotentialScore: 80 })),
+    playerPotential: [
+      ...frei.map((s) => ({ playerId: s.id, hiddenPotentialScore: opt.freiPot ?? 80 })),
+      ...(opt.kaderPot == null ? [] : kader.map((s) => ({ playerId: s.id, hiddenPotentialScore: opt.kaderPot! }))),
+    ],
     rosters: kader.map((s) => ({ teamId: teams[0], playerId: s.id })),
     transferHistory: [],
     logs: [],
@@ -115,6 +118,12 @@ describe("KI holt Nachwuchs", () => {
     kauf.gehalt = 10;
     kauf.kasse = 19;
     expect(lauf(spielstand())).toEqual([]);
+  });
+
+  it("nimmt nur, wer mindestens so viel Potenzial verspricht wie die Mitte des eigenen Kaders", () => {
+    neigung.set("K1", 0);
+    expect(lauf(spielstand({ freiPot: 50, kaderPot: 70 }))).toEqual([]);
+    expect(lauf(spielstand({ freiPot: 75, kaderPot: 70 }))).toHaveLength(1);
   });
 
   it("nicht solange der Hauptkader noch nicht voll ist", () => {

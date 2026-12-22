@@ -4,7 +4,7 @@
  *
  * Erst ab Spieltag 2 (am Spieltag davor hat der Mensch die Freien schon gesehen) und gedrosselt: je Klub hoechstens ein Spieler je Spieltag, ligaweit hoechstens `JE_SPIELTAG`.
  */
-import { istNachwuchsKiTeam, klubSuchtNachwuchs } from "@/lib/ai/ki-nachwuchs";
+import { istNachwuchsKiTeam, klubSuchtNachwuchs, nachwuchsWunschVon } from "@/lib/ai/ki-nachwuchs";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -30,6 +30,8 @@ export const NACHWUCHS = {
   gehaelterInDerKasse: 2,
   /** So viele Kandidaten probiert ein Klub hoechstens. */
   versuche: 5,
+  /** Die Latte: geschaetztes Potenzial mindestens wie die Mitte des eigenen Kaders; der jugendfreundlichste Klub nimmt bis zu so viele Punkte weniger. */
+  lattenNachlass: 4,
 } as const;
 
 export type AiNachwuchsKauf = { teamId: string; playerId: string };
@@ -51,17 +53,29 @@ export function freieNachwuchsSpieler(gameState: GameState): Player[] {
 
 /**
  * Die Kandidaten eines Klubs, beste zuerst: Potenzial pro Preis, beides nur so, wie der Klub es kennt (`ki-nebel.ts` fuer Potenzial, `klub-wissen.ts` fuer den Marktwert).
+ * Wer unter der Latte liegt (geschaetztes Potenzial unter der Mitte des eigenen Kaders), bleibt frei: ein Talentplatz ist kein Fuellplatz.
  */
 export function nachwuchsKandidaten(gameState: GameState, teamId: string, freie: readonly Player[]): string[] {
   const potenzial = new Map((gameState.playerPotential ?? []).map((p) => [p.playerId, p.hiddenPotentialScore ?? null] as const));
   const sicht = baueKiSichtKontext(gameState, teamId);
   const wissen = klubWissenFuer(gameState, teamId);
+  const geschaetzt = (spieler: Player) => {
+    const wahr = potenzial.get(spieler.id) ?? null;
+    return sicht ? kiSichtAufSpieler(sicht, spieler, wahr).potential : wahr;
+  };
+  const eigene = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const kaderPotenzial = gameState.players
+    .filter((p) => eigene.has(p.id))
+    .map(geschaetzt)
+    .filter((w): w is number => typeof w === "number" && Number.isFinite(w))
+    .sort((a, b) => a - b);
+  const mitte = kaderPotenzial.length ? kaderPotenzial[Math.floor(kaderPotenzial.length / 2)]! : 0;
+  const latte = mitte - (nachwuchsWunschVon(gameState, teamId)?.neigung ?? 0) * NACHWUCHS.lattenNachlass;
   return freie
     .map((spieler) => {
-      const wahr = potenzial.get(spieler.id) ?? null;
-      const pot = sicht ? kiSichtAufSpieler(sicht, spieler, wahr).potential : wahr;
+      const pot = geschaetzt(spieler);
       const mw = wissen ? wissen.spieler(spieler).marktwert : marktwertFuer(gameState, spieler);
-      return { id: spieler.id, wert: typeof pot === "number" && Number.isFinite(pot) ? Math.pow(Math.max(1, pot), 1.5) / (Math.max(0, mw) + 5) : 0 };
+      return { id: spieler.id, wert: typeof pot === "number" && Number.isFinite(pot) && pot >= latte ? Math.pow(Math.max(1, pot), 1.5) / (Math.max(0, mw) + 5) : 0 };
     })
     .filter((z) => z.wert > 0)
     .sort((a, b) => b.wert - a.wert || (a.id < b.id ? -1 : 1))

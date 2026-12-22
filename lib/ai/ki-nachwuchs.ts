@@ -76,8 +76,9 @@ export function istNachwuchsKiTeam(gameState: GameState, teamId: string): boolea
 
 /** Nachwuchs-Wunsch eines Klubs; `null` ohne Regel, ohne Entwicklungsplaetze oder fuer Menschen-Teams. */
 export function nachwuchsWunschVon(gameState: GameState, teamId: string, matchdayId?: string | null): NachwuchsWunsch | null {
+  if (!kiNachwuchsAktivFuer(gameState, matchdayId) || !istNachwuchsKiTeam(gameState, teamId)) return null;
   const plaetzeRegel = entwicklungsplaetzeAnzahl(gameState);
-  if (plaetzeRegel <= 0 || !kiNachwuchsAktivFuer(gameState, matchdayId) || !istNachwuchsKiTeam(gameState, teamId)) return null;
+  if (plaetzeRegel <= 0) return null;
   const neigung = Math.max(0, Math.min(1, neigungVon(gameState, teamId)));
   const geld = istKiGeldKlub(gameState, teamId);
   const lust = geld ? KI_NACHWUCHS.lustGrundGeld + KI_NACHWUCHS.lustNeigungGeld * neigung : KI_NACHWUCHS.lustGrund + KI_NACHWUCHS.lustNeigung * neigung;
