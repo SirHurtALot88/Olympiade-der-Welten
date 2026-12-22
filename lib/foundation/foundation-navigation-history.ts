@@ -124,6 +124,16 @@ export function parseFoundationUrlStateFromLocation(): FoundationUrlState {
   };
 }
 
+/**
+ * `team=` beim Ansichtswechsel mitnehmen? Auf dem Teamprofil steht dort das BETRACHTETE (oft fremde) Team; beim Verlassen darf es nicht
+ * in der Adresse der Folgeseiten stehen bleiben (Sichtung 22.12., K8).
+ */
+export function teamParamBeimWechsel(aktuell: URLSearchParams | null | undefined, zielView: string): string | null {
+  if (!aktuell) return null;
+  if (aktuell.get("view") === "teamProfile" && zielView !== "teamProfile") return null;
+  return aktuell.get("team");
+}
+
 export function mergeFoundationHistoryReplaceState(nextUrl: string, extraState: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
 

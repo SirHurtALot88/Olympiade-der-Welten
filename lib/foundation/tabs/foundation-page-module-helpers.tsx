@@ -42,6 +42,7 @@ import {
   parseFoundationFacilityFromUrl,
   parseFoundationPanelFromUrl,
   readFoundationHistoryState,
+  teamParamBeimWechsel,
   type FoundationPanelId,
 } from "@/lib/foundation/foundation-navigation-history";
 import {
@@ -547,9 +548,7 @@ export function syncFoundationViewInUrl(
     return;
   }
 
-  const team =
-    options?.team ??
-    (typeof window !== "undefined" ? new URL(window.location.href).searchParams.get("team") : null);
+  const team = options?.team ?? teamParamBeimWechsel(new URL(window.location.href).searchParams, view);
   // Preserve whatever save the URL is currently pinned to unless the caller
   // is explicitly switching saves -- otherwise every in-app navigation would
   // silently drop the saveId param and fall back to the global active save.

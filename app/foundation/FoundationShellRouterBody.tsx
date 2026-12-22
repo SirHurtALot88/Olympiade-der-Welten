@@ -865,7 +865,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         {newLookBreadcrumbData.group}
         {activeView === "teams" && selectedTeam ? <> · {selectedTeam.name}</> : null}
       </span>
-      <strong className="foundation-shell-breadcrumb-crumb is-view">{newLookBreadcrumbData.view}</strong>
+      {/* Die Spalte ist auf jeder Seite gleich breit (Kennzahlen an fester Stelle): lange Seitennamen werden kleiner, nie abgeschnitten. */}
+      <strong className={`foundation-shell-breadcrumb-crumb is-view${newLookBreadcrumbData.view.length > 14 ? " is-lang" : ""}`}>{newLookBreadcrumbData.view}</strong>
     </nav>
   ) : undefined;
 
@@ -1234,6 +1235,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenOffice={() => navigateHomeTab("office")}
         meldungen={homeV2InboxItems}
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
+        subNavUnten={
+          activeView === "playerProfile" ||
+          activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends"
+        }
         subNav={
           activeView === "marketV2" ? (
             // Eine Reiterzeile (Chris): Markt/Verkauf/Verträge/Vorgemerkt wohnen im Seiten-Slot (TransfermarktModern);

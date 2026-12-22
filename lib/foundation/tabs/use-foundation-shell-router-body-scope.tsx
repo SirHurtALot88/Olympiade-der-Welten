@@ -3340,7 +3340,7 @@ export function useFoundationShellRouterBodyScope({
 
     clearPendingTeamActivation();
     setTeamProfileTeamId(teamId);
-    syncFoundationTeamIdInUrl(teamId);
+    // Kein `syncFoundationTeamIdInUrl` davor: das schrieb das fremde Team in den Verlaufseintrag der Ausgangsseite (K8).
     setActiveView("teamProfile");
     syncFoundationUrlState({
       view: "teamProfile",

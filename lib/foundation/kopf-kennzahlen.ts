@@ -47,6 +47,8 @@ export type KopfKennzahlen = {
   /** Noch offen im Transfertopf (Ablöse) bzw. Gehaltstopf; `null` = kein Deckel (Saison 1 oder Freigabe aus). */
   transferFrei: number | null;
   gehaltFrei: number | null;
+  /** Gehälter über dem Gehaltsbudget (derselbe Wert wie auf der Finanzseite); `null` = im Budget oder kein Deckel. */
+  gehaltUeber: number | null;
 };
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -119,5 +121,6 @@ export function baueKopfKennzahlen(input: {
     feldGehaltJeOvr,
     transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
     gehaltFrei: rahmen.gedeckelt && endlich(rahmen.gehaltFrei) ? rahmen.gehaltFrei : null,
+    gehaltUeber: rahmen.gedeckelt && rahmen.stand.gehalt.ausgegeben > rahmen.stand.gehalt.gesamt + 0.005 ? rahmen.stand.gehalt.ausgegeben - rahmen.stand.gehalt.gesamt : null,
   };
 }
