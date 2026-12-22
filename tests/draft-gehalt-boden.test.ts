@@ -24,7 +24,7 @@ const spieler = (id: string, salaryDemand: number): Player =>
   ({ id, name: id, rating: 60, marketValue: 20, salaryDemand, className: "Hero", race: "Human", disciplineRatings: { d1: 50 }, coreStats: { pow: 40, spe: 40, men: 40, soc: 40 }, fatigue: 0, form: 0 }) as unknown as Player;
 
 /** 13 Spieler zu je 5 C (65 C) bei 40 C festen Einnahmen: der Draft lag ueber dem Budget. */
-function fixture(opts: { boden?: "neu" | "alt"; draft?: "laeuft" | "fertig"; saison?: number; kader?: number; stand?: { gehalt: number; zuschlag: number; umschichtung: number }; umschichtung?: number } = {}): GameState {
+function fixture(opts: { boden?: "neu" | "alt"; draft?: "laeuft" | "fertig"; saison?: number; kader?: number; stand?: { gehalt: number; spielraum: number; umschichtung: number }; umschichtung?: number } = {}): GameState {
   const saison = `season-${opts.saison ?? 1}`;
   const kader = opts.kader ?? 13;
   const players = Array.from({ length: 30 }, (_, i) => spieler(`p-${i}`, 5));
@@ -61,41 +61,47 @@ afterEach(() => {
 
 describe("Draft-Gehalts-Boden: Saison 1 nach dem Draft", () => {
   it("ohne Stempel liegt der Kader ueber dem Budget, mit Stempel nicht mehr", () => {
-    const alt = gehalt(fixture({ boden: "alt", draft: "fertig", stand: { gehalt: 65, zuschlag: 0, umschichtung: 0 } }));
+    const alt = gehalt(fixture({ boden: "alt", draft: "fertig", stand: { gehalt: 65, spielraum: 0, umschichtung: 0 } }));
     expect(alt.gesamt).toBeLessThan(65);
-    const neu = gehalt(fixture({ draft: "fertig", stand: { gehalt: 65, zuschlag: 0, umschichtung: 0 } }));
+    const neu = gehalt(fixture({ draft: "fertig", stand: { gehalt: 65, spielraum: 0, umschichtung: 0 } }));
     expect(neu.gesamt).toBeCloseTo(65, 2);
     expect(neu.frei).toBe(0);
-    expect(neu.draftBoden).toEqual({ gehalt: 65, zuschlag: 0 });
+    expect(neu.draftBoden).toEqual({ gehalt: 65, spielraum: 0 });
   });
 
   it("frei gewordenes Gehalt ist voll wieder nutzbar", () => {
-    const gs = fixture({ draft: "fertig", kader: 12, stand: { gehalt: 65, zuschlag: 0, umschichtung: 0 } });
+    const gs = fixture({ draft: "fertig", kader: 12, stand: { gehalt: 65, spielraum: 0, umschichtung: 0 } });
     expect(gehalt(gs).frei).toBeCloseTo(5, 2);
     expect(kaufRahmen(gs, "K-1").grenzeFuer(12, 0, 0).salary).toBeCloseTo(5, 2);
   });
 
-  it("der Zuschlag fuer fehlende Plaetze kommt einmal obendrauf, auch mit frueherem Umschichten", () => {
+  it("der Spielraum aus der Kasse kommt einmal obendrauf, auch mit frueherem Umschichten", () => {
     for (const u of [0, 4, -3]) {
-      const gs = fixture({ draft: "fertig", umschichtung: u, stand: { gehalt: 65, zuschlag: 6, umschichtung: u } });
+      const gs = fixture({ draft: "fertig", umschichtung: u, stand: { gehalt: 65, spielraum: 6, umschichtung: u } });
       expect(gehalt(gs).frei).toBeCloseTo(6, 2);
       expect(kaufRahmen(gs, "K-1").grenzeFuer(13, 0, 0).salary).toBeCloseTo(6, 2);
     }
   });
 
+  it("Abloesen nach dem Draft schmaelern den Spielraum", () => {
+    const gs = fixture({ draft: "fertig", stand: { gehalt: 65, spielraum: 9, umschichtung: 0 } });
+    const gekauft = { ...gs, transferHistory: [{ id: "t-1", playerId: "p-29", seasonId: "season-1", transferType: "buy", fromTeamId: null, toTeamId: "K-1", fee: 4, salary: 0 }] } as unknown as GameState;
+    expect(gehalt(gekauft).frei).toBeCloseTo(5, 2);
+  });
+
   it("nach dem Draft umgeschichtetes Geld wirkt obendrauf", () => {
-    const gs = fixture({ draft: "fertig", umschichtung: 3, stand: { gehalt: 65, zuschlag: 0, umschichtung: 0 } });
+    const gs = fixture({ draft: "fertig", umschichtung: 3, stand: { gehalt: 65, spielraum: 0, umschichtung: 0 } });
     expect(gehalt(gs).frei).toBeCloseTo(3, 2);
   });
 
   it("ab Saison 2 gelten die normalen Regeln", () => {
-    const gs = fixture({ saison: 2, stand: { gehalt: 65, zuschlag: 6, umschichtung: 0 } });
+    const gs = fixture({ saison: 2, stand: { gehalt: 65, spielraum: 6, umschichtung: 0 } });
     expect(gehalt(gs).draftBoden).toBeUndefined();
     expect(gehalt(gs).gesamt).toBeLessThan(65);
   });
 
   it("die Anzeige erklaert es in Alltagssprache", () => {
-    const g = gehaltsgeldFuer(fixture({ draft: "fertig", stand: { gehalt: 65, zuschlag: 0, umschichtung: 0 } }), "K-1");
+    const g = gehaltsgeldFuer(fixture({ draft: "fertig", stand: { gehalt: 65, spielraum: 0, umschichtung: 0 } }), "K-1");
     expect(g.erklaerung).toContain("direkt nach dem Draft (65 C)");
     expect(g.ueber).toBe(0);
   });
@@ -108,7 +114,7 @@ describe("Draft-Gehalts-Boden: Festhalten am Draft-Ende und Anzeige davor", () =
     const fertig = friereDraftGehaltBodenEin(fixture({ draft: "fertig" }));
     const eintrag = fertig.seasonState.draftGehaltBodenStand?.teams["K-1"];
     expect(eintrag?.gehalt).toBeCloseTo(65, 2);
-    expect(eintrag?.zuschlag).toBeGreaterThanOrEqual(0);
+    expect(eintrag?.spielraum).toBeGreaterThanOrEqual(0);
     expect(friereDraftGehaltBodenEin(fertig)).toBe(fertig);
   });
 

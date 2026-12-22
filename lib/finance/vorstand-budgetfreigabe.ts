@@ -300,7 +300,7 @@ export type VorstandTopf = {
   /** KAUF HALTBAR (Stempel `kaufHaltbar`): die festen Einnahmen (C), ueber denen ein Gehalt ueber die Vertragslaufzeit aus dem Polster gedeckt sein muss. Nur gesetzt, wenn die Regel gilt (nur Gehaltstopf). */
   haltbarFeste?: number;
   /** DRAFT_GEHALT_BODEN (22.12.): gesetzt, wenn in Saison 1 die Gehaelter nach dem Draft das Budget bestimmen (nur Gehaltstopf). */
-  draftBoden?: { gehalt: number; zuschlag: number };
+  draftBoden?: { gehalt: number; spielraum: number };
   /** KADER_SICHERUNG: eigene verlängern und Vertragslose holen sperrt das Budget nicht (nur für die Anzeige-Sätze). */
   kaderSicherung?: true;
   /**
@@ -459,8 +459,8 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const zahlText = (v: number) => (Math.round(v * 10) / 10).toString().replace(".", ",");
 
 /** DRAFT_GEHALT_BODEN: der eine Satz fuer Finanzen, Budget-Kacheln und Draft-Ergebnis (`stand.gehalt.draftBoden`). */
-export function draftBodenSatz(boden: { gehalt: number; zuschlag: number }): string {
-  return `Im ersten Jahr darfst du mindestens so viel Gehalt zahlen wie direkt nach dem Draft (${zahlText(boden.gehalt)} C)${boden.zuschlag > 0.004 ? `, dazu ${zahlText(boden.zuschlag)} C für fehlende Kaderplätze` : ""}. Was du verkaufst, kannst du neu vergeben.`;
+export function draftBodenSatz(boden: { gehalt: number; spielraum: number }): string {
+  return `Im ersten Jahr darfst du mindestens so viel Gehalt zahlen wie direkt nach dem Draft (${zahlText(boden.gehalt)} C)${boden.spielraum > 0.004 ? `, dazu ${zahlText(boden.spielraum)} C, die deine Kasse bis Saisonende trägt` : ""}. Was du verkaufst, kannst du neu vergeben.`;
 }
 
 function vorherigeQuote(q: number): number {
@@ -936,7 +936,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Fester Betrag aus dem Draft-Ende: wer verkauft, darf das Gehalt neu vergeben; das Draft-Geld, mit dem der Kader gekauft wurde, sperrt niemanden.
   const draftBoden = gedeckelt ? draftGehaltBodenVon(gameState, teamId) : null;
   // Was beim Draft-Ende schon umgeschichtet war, steckt in den Gehaeltern; nur spaetere Verschiebungen wirken obendrauf.
-  const draftBodenSumme = draftBoden ? draftBoden.gehalt + draftBoden.zuschlag - draftBoden.umschichtung : 0;
+  const draftBodenSumme = draftBoden ? draftBoden.gehalt + draftBoden.spielraum - draftBoden.umschichtung : 0;
   // GEHALT_PUFFER: ueber den laufenden Vertraegen (bzw. dem Grundrahmen) darf so viel dazukommen, wie der freie Puffer traegt; Abloese und Mehrgehalt zusammen prueft der Kauf (`gehaltPolsterBedarf`).
   const gehaltGesamtRegel = pufferAktiv
     ? Math.max(gehaltGesamt0, gehaltsSumme) + transferFrei
@@ -1090,7 +1090,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       quote: gehaltsQuote,
       grund: gehaltGrund,
       gehaltReserve: r2(gehaltReserve),
-      ...(draftBodenWirkt ? { draftBoden: { gehalt: draftBoden!.gehalt, zuschlag: draftBoden!.zuschlag } } : {}),
+      ...(draftBodenWirkt ? { draftBoden: { gehalt: draftBoden!.gehalt, spielraum: draftBoden!.spielraum } } : {}),
       ...(kaderSicherungAktivFuer(gameState) && gameState.seasonState?.leagueSetupStatus !== "in_progress" ? { kaderSicherung: true as const } : {}),
       ...(pufferAktiv
         ? { haltbarFeste: r2(pufferBasis), haltbarPufferRoh: r2(pufferRoh) }
