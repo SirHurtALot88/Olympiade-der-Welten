@@ -197,6 +197,7 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
 /** Kader-Spalten, die in schmalen Fenstern weichen (Karte: Formkarten-Hand; Ausrüstung, Form, Moral: rechte Reiter). */
 const KADER_AUSGEBLENDET = {
   voll: [] as string[],
+  mittel: ["ausr"],
   schmal: ["karte", "ausr"],
   knapp: ["karte", "ausr", "res", "form", "moral", "last"],
 };
@@ -330,18 +331,19 @@ export default function EinsatzlisteModern(props: Props) {
   const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
   // Schmale Fenster (unter den Zielbildschirmen): Spalten, die woanders auf der Seite stehen, weichen, damit der Name lesbar bleibt.
-  const [kaderBreite, setKaderBreite] = useState<"voll" | "schmal" | "knapp">("voll");
+  const [kaderBreite, setKaderBreite] = useState<"voll" | "mittel" | "schmal" | "knapp">("voll");
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const schmal = window.matchMedia("(max-width: 1599px)");
-    const knapp = window.matchMedia("(max-width: 1320px)");
-    const lies = () => setKaderBreite(knapp.matches ? "knapp" : schmal.matches ? "schmal" : "voll");
+    const stufen = [
+      ["knapp", window.matchMedia("(max-width: 1320px)")],
+      ["schmal", window.matchMedia("(max-width: 1599px)")],
+      ["mittel", window.matchMedia("(max-width: 1799px)")],
+    ] as const;
+    const lies = () => setKaderBreite(stufen.find(([, abfrage]) => abfrage.matches)?.[0] ?? "voll");
     lies();
-    schmal.addEventListener("change", lies);
-    knapp.addEventListener("change", lies);
+    for (const [, abfrage] of stufen) abfrage.addEventListener("change", lies);
     return () => {
-      schmal.removeEventListener("change", lies);
-      knapp.removeEventListener("change", lies);
+      for (const [, abfrage] of stufen) abfrage.removeEventListener("change", lies);
     };
   }, []);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
@@ -1567,11 +1569,11 @@ export default function EinsatzlisteModern(props: Props) {
               return platz ? (
                 <BcMarke farbe={slotFarbe(platz.slotIndex)} titel={`Steht heute: ${slotName(platz.key)}`}>
                   <DisziplinIkon disciplineId={platz.disciplineId} label={disziplin(platz.disciplineSide)?.displayName} size="13px" rand="4px" />
-                  {rollenZeile(platz.key)}
+                  <span className="elm-kz__rolle">{rollenZeile(platz.key)}</span>
                 </BcMarke>
               ) : null;
             })()}
-            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" />{z.karte.className}</span> : null}
+            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" /><span className="elm-kl__t">{z.karte.className}</span></span> : null}
           </span>
         </span>
       ),

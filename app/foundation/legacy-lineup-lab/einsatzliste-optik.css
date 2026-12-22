@@ -666,13 +666,37 @@
 .elm .elm-kz__nm .bc-marke.is-rot {
   color: #fff;
 }
-/* Rolle ausgeschrieben (21.12.): passt die Klasse nicht mehr daneben, rutscht sie in die naechste Zeile statt abgeschnitten zu werden. */
-.elm .elm-kz__nm > span {
-  flex-wrap: wrap;
-  row-gap: 2px;
+/* Zwei Reihen je Zeile (22.12.): Name in einer Reihe (PassendText verkleinert erst, dann „…“), Rolle und Klasse in der zweiten.
+   Ist die Namensspalte schmal, steht bei Spielern mit Rolle die Klasse nur als Zeichen (Hover nennt sie). */
+.elm .elm-kader .elm-kz__nm {
+  display: block;
+  container-type: inline-size;
+}
+.elm .elm-kader .elm-kz__nm b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elm .elm-kader .elm-kz__nm > span {
+  flex-wrap: nowrap;
 }
 .elm .elm-kz__nm .bc-marke {
   letter-spacing: 0.01em;
+}
+.elm .elm-kz__nm .bc-marke:not(.is-rot) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.elm .elm-kz__rolle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 160px) {
+  .elm .elm-kader .elm-kz__nm .bc-marke ~ .elm-kl .elm-kl__t {
+    display: none;
+  }
 }
 
 /* ---------- Unterer Block: Taktik als kompakte Zeile, darunter alle Formkarten auf einmal (kein leerer Streifen) ---------- */
