@@ -230,6 +230,10 @@ export default function FoundationBattleArenaHost({
     kopf?: { titel: ReactNode; paarung: ReactNode; hinweis: string; zusatz: ReactNode; anlass: { klein: string; titel: string; text: string } } | null;
     /** PLAYOFF (22.12.): immer Zwei-Team-Duell, keine Vierergruppe (auch nicht bei Disziplinen, die sonst als Pod gebucht werden). */
     ohnePods?: boolean;
+    /** „Genauer ansehen“ auf der Spieltagswertung: eine neue Nummer spult die gebuchte Seite direkt zum Ergebnisbild. */
+    direktZumErgebnis?: number | null;
+    /** Nach dem Ergebnisbild der zweiten Disziplin fuehrt der Hauptknopf zurueck auf die Spieltagswertung. */
+    zurWertung?: (() => void) | null;
     /**
      * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
      * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
@@ -1357,6 +1361,29 @@ export default function FoundationBattleArenaHost({
       .finally(() => setSpultVor(false));
   };
 
+  // „Genauer ansehen“: je Nummer genau einmal, sobald der Motor DIESE Disziplin dieses Spieltags traegt. Beim Wechsel der
+  // Disziplin baut er nach (`setDisc` ohne neues Rendern), darum wird kurz nachgefragt statt einmal geprueft.
+  const direktErledigtRef = useRef<number | null>(null);
+  const direktNummer = spieltag?.direktZumErgebnis ?? null;
+  useEffect(() => {
+    if (direktNummer == null || direktErledigtRef.current === direktNummer || !motorBereit || ladeKader) return;
+    const frage = window.setInterval(() => {
+      const motor = (window as unknown as ArenaFenster).__arena;
+      const stand = motor?.spielEndeStand?.();
+      if (!motor?.schnellDurch || stand?.disziplin !== spieltagDisziplinId || instanz?.spieltagsId !== matchdayId) return;
+      window.clearInterval(frage);
+      direktErledigtRef.current = direktNummer;
+      if (stand.done) return;
+      setVorstellungFuerDisziplin(`${matchdayId ?? ""}::${spieltagDisziplinId}`);
+      setSpultVor(true);
+      void motor
+        .schnellDurch()
+        .catch((error: unknown) => console.error("[Battle Arena] Quick-Sim fehlgeschlagen", error))
+        .finally(() => setSpultVor(false));
+    }, 250);
+    return () => window.clearInterval(frage);
+  }, [direktNummer, motorBereit, ladeKader, spieltagDisziplinId, matchdayId, instanz]);
+
   // Reines Verlassen-Aufraeumen: laeuft NUR beim echten Unmount der Komponente (leeres
   // Dependency-Array), nicht bei jedem Team-Wechsel — der raeumt sich selbst auf (s. oben).
   useEffect(() => {
@@ -1468,7 +1495,7 @@ export default function FoundationBattleArenaHost({
         >
         <ArenaVollflaecheBuehne
           istSpieltag
-          spielKennung={vorstellungsSchluessel}
+          spielKennung={spieltag.direktZumErgebnis ? `${vorstellungsSchluessel}#${spieltag.direktZumErgebnis}` : vorstellungsSchluessel}
           titel={
             spieltag.kopf ? (
               spieltag.kopf.titel
@@ -1487,7 +1514,13 @@ export default function FoundationBattleArenaHost({
             !spielEnde && spieltag.kopf ? (
               spieltag.kopf.zusatz
             ) : spielEnde ? (
-              <SpielendeWeiterKnopf weiter={weiterKnopf} onZurSeite={zurSeite} />
+              <SpielendeWeiterKnopf
+                weiter={weiterKnopf}
+                onZurSeite={() => {
+                  zurSeite();
+                  spieltag.zurWertung?.();
+                }}
+              />
             ) : null
           }
         >

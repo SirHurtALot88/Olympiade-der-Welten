@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { baueWarum, type WarumSeite } from "@/lib/foundation/battle-arena/arena-warum";
+import { baueWarumDaten, zerlegungJeTeam } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import type { WarumSpieler } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import { baueErgebnisTeilePps, schliesseErgebnisTeile, type ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
 
@@ -150,5 +151,41 @@ describe("baueErgebnisTeilePps", () => {
     const summe = t.staerke + t.form + t.karte + t.moral + t.kapitaen + t.verletzung + t.ermuedung + t.rolle + t.uebrige;
     expect(Math.abs(summe - t.gesamt)).toBeLessThan(0.35);
     expect([t.ermuedung, t.moral, t.karte, t.rolle]).toEqual([-5, 2, 2, 2]);
+  });
+});
+
+describe("Warum: gebuchte Werte statt Schätzung", () => {
+  const zeile = (teamId: string, extra: Record<string, unknown>) => ({
+    teamId,
+    disciplineId: "basketball",
+    disciplineSide: "d1",
+    matchdayResultId: "matchday-result__s1__matchday-5",
+    baseScore: 100,
+    formModifier: -4.7,
+    totalScore: 192.8,
+    resolutionSource: "arena",
+    ...extra,
+  });
+  const teile = { quelle: "arena", staerke: 206.2, form: -0.9, karte: -8, moral: 1, kapitaen: 2, verletzung: 0, ermuedung: 0, rolle: 13.2, uebrige: 0, gesamt: 213.5 };
+  const gameState = {
+    season: { id: "s1" },
+    players: [{ id: "p1", name: "Ada" }],
+    seasonState: {
+      disciplineResults: [zeile("A", { teile }), zeile("B", {})],
+      lineupDrafts: [{ teamId: "A", matchdayId: "matchday-5", entries: [{ playerId: "p1", disciplineSide: "d1", isCaptain: true }] }],
+    },
+  } as never;
+
+  it("zeigt bei Spielen aus der Simulation ohne Zerlegung keine geschätzten Summen", () => {
+    const daten = baueWarumDaten({ gameState, preview: null, matchdayId: "matchday-5", disciplineId: "basketball", teamIds: ["A", "B"] });
+    expect(daten.A?.teile?.gesamt).toBe(213.5);
+    expect(daten.B?.teile).toBeNull();
+    expect(daten.B?.alt).toBeNull();
+  });
+
+  it("liefert Karte, Form und Kapitän einzeln aus der Buchung", () => {
+    const je = zerlegungJeTeam({ gameState, preview: null, matchdayId: "matchday-5", disciplineId: "basketball" });
+    expect(je.get("A")).toMatchObject({ kapitaen: "Ada", teile: { karte: -8, form: -0.9, kapitaen: 2 } });
+    expect(je.get("B")?.teile).toBeNull();
   });
 });
