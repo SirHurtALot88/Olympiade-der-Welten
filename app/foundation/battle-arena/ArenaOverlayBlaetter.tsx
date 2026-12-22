@@ -352,7 +352,7 @@ export function BlattTabelleLive({ liveTabelle, ownTeamId, ligaName, bereitsGewe
         <span><Wappen teamId={x.teamId} kurz={x.kurz} />{x.name}</span>
         <span className="r t">{x.punkte}</span>
         <span className={`r t ${x.status === "offen" || x.status == null ? "null" : x.plus === 2 ? "plus" : x.plus === 1 ? "acht" : "null"}`} title={x.status === "laeuft" || x.status === "dieses" ? "Zwischenstand: Punkte, wenn es jetzt endete" : undefined}>
-          {bereitsGewertet ? "" : x.status === "offen" || x.status == null ? "offen" : `+${x.plus}${x.status === "laeuft" || x.status === "dieses" ? "…" : ""}`}
+          {bereitsGewertet ? (x.plus > 0 ? `+${x.plus}` : "0") : x.status === "offen" || x.status == null ? "offen" : `+${x.plus}${x.status === "laeuft" || x.status === "dieses" ? "…" : ""}`}
         </span>
         <span className="r"><b className="t gross">{x.jetzt}</b></span>
       </div>
