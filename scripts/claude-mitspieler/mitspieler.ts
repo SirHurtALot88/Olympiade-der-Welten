@@ -41,7 +41,7 @@ import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
 import { einnahmenVon } from "@/lib/schatten/schatten-kern";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
-import { AUSLAND_KASSE_ANTEIL_MAX, RUECKLAGE_ANTEIL } from "@/lib/schatten/schatten-parameter";
+import { AUSLAND_KASSE_ANTEIL_MAX, HANDEL_PREIS_FAKTOR, RUECKLAGE_ANTEIL } from "@/lib/schatten/schatten-parameter";
 import { SCHATTEN_STAMM, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { applyTeamTrainingSettings, previewTeamTrainingSettings } from "@/lib/training/training-settings-service";
@@ -76,8 +76,8 @@ const ganz = { type: "integer" };
 const auffaellig = liste(obj({ was: text, details: text }));
 const wahl = (...werte: string[]) => ({ type: "string", enum: werte });
 
-const SCHEMA_ANGEBOTE = obj({ angebote: liste(obj({ id: text, antwort: wahl("annehmen", "gegenfordern", "ablehnen"), gegenBetrag: zahl, warum: text })), auffaellig });
-const SCHEMA_TEAM = obj({
+export const SCHEMA_ANGEBOTE = obj({ angebote: liste(obj({ id: text, antwort: wahl("annehmen", "gegenfordern", "ablehnen"), gegenBetrag: zahl, warum: text })), auffaellig });
+export const SCHEMA_TEAM = obj({
   angebote: SCHEMA_ANGEBOTE.properties!.angebote,
   vertraege: liste(obj({ playerId: text, entscheidung: wahl("verlaengern", "auslaufen"), laufzeit: ganz, gehaltMax: zahl, warum: text })),
   verkaufen: liste(obj({ playerId: text, warum: text })),
@@ -87,7 +87,7 @@ const SCHEMA_TEAM = obj({
   kredit: obj({ betrag: ganz, laufzeit: ganz }),
   auffaellig,
 });
-const SCHEMA_KLUB = obj({
+export const SCHEMA_KLUB = obj({
   bieten: liste(obj({ playerId: text, betrag: zahl, warum: text })),
   kaufen: liste(obj({ playerId: text, hoechstpreis: zahl, warum: text })),
   verlaengern: liste(obj({ playerId: text, ja: { type: "boolean" }, warum: text })),
@@ -550,7 +550,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
           .flatMap((t: any) => t.spieler.map((v: any) => ({ id: v.p as string, mw: w.mw(v.p), von: t.id as string })))
           .filter((e: any) => e.mw > 0 && e.mw <= klub.kasse)
           .sort((a: any, b: any) => b.mw - a.mw)
-          .filter((e: any) => pruefeKaufMitSicht(sicht, e.mw, e.mw).ok)
+          .filter((e: any) => pruefeKaufMitSicht(sicht, e.mw, r1(HANDEL_PREIS_FAKTOR[klub.k as keyof typeof HANDEL_PREIS_FAKTOR] * e.mw)).ok)
           .slice(0, 8);
         // Kassenregel der Auslandsklubs (Ruecklage + Anteil des Freien), damit kein Gebot ins Leere geht.
         const frei = Math.max(0, klub.kasse - RUECKLAGE_ANTEIL * gehalt);
@@ -562,7 +562,7 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
           `SPIELER AUS UNSEREN LIGEN (${gesperrt} von ${geprueft.length} darfst du laut Spielregel nicht holen). Unter „bieten“ höchstens 2 Gebote, nur auf erlaubte:\n${[...zeigen.values()]
             .map((e) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.teamId)} | üblicher Preis ${e.preis} | ${e.darf ? "erlaubt" : `gesperrt (${e.grund})`} | ${w.staerken(w.spieler.get(e.id)?.disciplineRatings, 5, 2)}`)
             .join("\n")}`,
-          `SPIELER ANDERER AUSLANDSKLUBS (unter „kaufen“: wen du am Saisonende holen willst, mit Höchstpreis; höchstens 2):\n${fremde.map((e: any) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.von)}`).join("\n") || "keine bezahlbaren"}`,
+          `SPIELER ANDERER AUSLANDSKLUBS (unter „kaufen“: wen du am Saisonende holen willst, mit Höchstpreis; höchstens 2):\n${fremde.map((e: any) => `[${e.id}] ${w.name(e.id)} | MW ${r1(e.mw)} | bei ${w.teamName(e.von)}`).join("\n") || "keine (nach Spielregel gerade nicht möglich)"}`,
           "Unter „verlaengern“ entscheidest du JEDEN auslaufenden Vertrag. Unter „verkaufAb“ nennst du deine Preise für eigene Spieler, falls jemand anfragt (preis 0 = unverkäuflich); nur für Spieler, bei denen dir das wichtig ist.",
         ].join("\n\n");
         return [{ klubId, user, erlaubt: [...zeigen.values()].filter((e) => e.darf), fremde, kader: klub.spieler, saison, gesperrt, alle: geprueft.length }];
