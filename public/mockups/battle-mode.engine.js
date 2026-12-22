@@ -67180,7 +67180,7 @@
   //   boden(ctx)             in Leinwandpunkten gemalt    (Rasen, Linien, Zonen; laeuft unter der Boden-Matrix)
   //   dinge(kr)              [{t,zeichne()}]              Requisiten und Zusatzfiguren mit Bildtiefe t (werden mit den Spielern sortiert)
   //   ball(kr)               null oder {x,y,h,traeger,zeichne(kr,px,py,getragen)}: Boden-Leinwandpunkt, Hoehe in Welteinheiten, Traeger-id
-  //   pose(u)                null oder {sturz:true} | {angriff:Zielfigur}: was die Rechnung gerade mit dieser Figur tut (nur Bild)
+  //   pose(u)                null oder {sturz:true,kipp:0..1} | {angriff:Zielfigur}: was die Rechnung gerade mit dieser Figur tut (nur Bild)
   //   stellung(u)            null oder {x,y}              Leinwandpunkt, an dem die Figur GEZEIGT wird (kleine Lesbarkeits-Korrektur)
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
   //   figur(kr,u,px,py,zeichnen) optional: die Figur mit eigenem Geraet rahmen (Hockey zeichnet den Schlaeger selbst)
@@ -67267,14 +67267,17 @@
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
   function feldIsoFigur(kr,u,px,py,spieler,pose){
-    const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,down:u.down,vizSturz:u.vizSturz,lunge:u.lunge,tgt:u.tgt};
-    const hatteSturzFeld=Object.prototype.hasOwnProperty.call(u,"vizSturz");   // Hockey legt das Feld unsichtbar an (31-02): kein neues Feld hinterlassen
+    const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
     u.vx=s.dx; u.vy=s.dy;
-    if(pose&&pose.sturz){ u.vx=0; u.vy=0; if(pixelFigurBereit(u.n))u.vizSturz=true; else u.down=true; }
+    if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
+    // Sturz: die Figur kippt um ihren Fusspunkt vom Gegner weg und bleibt liegen. Die eigenen Treffer-Bilder enden bei vielen Figuren im Stehen.
+    const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
+    ctx.save();
+    if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
     try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
-    finally { u.vx=alt.vx; u.vy=alt.vy; u.down=alt.down; if(hatteSturzFeld)u.vizSturz=alt.vizSturz; else delete u.vizSturz; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -67354,6 +67357,11 @@
       const o=paar.find(p=>p.u===q.pose.angriff); if(!o)continue;
       const seite=q.px<o.px?-1:1;
       if(Math.abs(q.px-o.px)<46*kr.fig){ q.px=o.px+seite*46*kr.fig; q.py=o.py-6; }
+    }
+    for(const q of punkte){
+      if(!q.pose||!q.pose.sturz)continue;
+      const a=punkte.find(p=>p.pose&&p.pose.angriff===q.u);
+      q.pose.seite=a&&a.px>q.px?-1:1;
     }
     // Kein Knaeuel: wer nicht beteiligt ist, rueckt quer zur Spielrichtung ein Stueck aus dem Zweikampf heraus.
     if(paar.length){
@@ -67479,18 +67487,30 @@
 
   // ---- Boden, in Leinwandpunkten gemalt (die Boden-Matrix legt ihn in die Raute) -------------------------------------------
   let fbIsoLinien=new WeakMap();   // Spielzug -> {los,fd}: die Linien bleiben liegen, bis die naechste Aufstellung steht
+  // Variante "Strand" (Beach-Football): dieselbe Buehne auf Sand statt Rasen.
+  let fbIsoSandKachel=null;
+  function fbIsoSand(){
+    if(!fbIsoSandKachel){
+      const c=document.createElement("canvas"); c.width=c.height=96; const g=c.getContext("2d");
+      g.fillStyle="#b89a62"; g.fillRect(0,0,96,96);
+      for(let i=0;i<420;i++){ g.fillStyle=i%2?"rgba(255,238,196,.45)":"rgba(122,92,48,.35)"; g.fillRect(Math.floor(kernHash(i,1,57)*95),Math.floor(kernHash(i,2,57)*95),2,1); }
+      fbIsoSandKachel=c;
+    }
+    return fbIsoSandKachel;
+  }
   function fbIsoBoden(oc){
     const F=FIELD(), B=fbIsoBilder(), yd=fbIsoYardPx(), h=F.u-F.o;
     oc.save();
     oc.imageSmoothingEnabled=false;
+    const sand=!!(kulisseAktiv&&kulisseAktiv.id==="strand"), grund=sand?fbIsoSand():(feldIsoDa(B.rasen)?B.rasen:null);
     // Auslauf rund um das Feld
-    oc.fillStyle="#2c4320"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
-    if(feldIsoDa(B.rasen)){ oc.fillStyle=oc.createPattern(B.rasen,"repeat"); oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100); }
-    oc.fillStyle="rgba(10,14,4,.42)"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
+    oc.fillStyle=sand?"#8f7445":"#2c4320"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
+    if(grund){ oc.fillStyle=oc.createPattern(grund,"repeat"); oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100); }
+    oc.fillStyle=sand?"rgba(40,24,6,.34)":"rgba(10,14,4,.42)"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
     // Spielflaeche mit Maehstreifen alle 5 Yards
-    if(feldIsoDa(B.rasen)){ oc.fillStyle=oc.createPattern(B.rasen,"repeat"); oc.fillRect(F.l,F.o,F.r-F.l,h); }
+    if(grund){ oc.fillStyle=oc.createPattern(grund,"repeat"); oc.fillRect(F.l,F.o,F.r-F.l,h); }
     else { oc.fillStyle="#3e6a2c"; oc.fillRect(F.l,F.o,F.r-F.l,h); }
-    for(let i=0;i<20;i++){ oc.fillStyle=i%2?"rgba(235,255,200,.07)":"rgba(0,20,0,.13)"; oc.fillRect(F.spielfeldL+i*5*yd,F.o,5*yd,h); }
+    for(let i=0;i<20;i++){ oc.fillStyle=i%2?(sand?"rgba(255,240,205,.08)":"rgba(235,255,200,.07)"):(sand?"rgba(70,42,4,.13)":"rgba(0,20,0,.13)"); oc.fillRect(F.spielfeldL+i*5*yd,F.o,5*yd,h); }
     // Endzonen in Teamfarbe mit Vereinsnamen (links Heim, rechts Gast)
     for(const [x0,x1,seite] of [[F.l,F.spielfeldL,0],[F.spielfeldR,F.r,1]]){
       oc.globalAlpha=0.55; oc.fillStyle=css(seite?"--away":"--home"); oc.fillRect(x0,F.o,x1-x0,h); oc.globalAlpha=1;
@@ -67574,7 +67594,7 @@
   function fbIsoPose(u){
     const l=fbIsoLage();
     if(!l.kontakt)return null;
-    if(u===l.traeger)return {sturz:true};
+    if(u===l.traeger)return {sturz:true,kipp:Math.min(1,l.s.t/0.18)};
     if(u===l.greifer)return {angriff:l.traeger};
     return null;
   }
@@ -67968,7 +67988,7 @@
   function hkIsoPose(u){
     for(const k of hkIsoKontakte()){
       if(u===k.von)return {angriff:k.zu};
-      if(u===k.zu&&k.art==="check"&&u.down)return {sturz:true};
+      if(u===k.zu&&k.art==="check"&&u.down)return {sturz:true,kipp:Math.min(1,(1-k.rest)/0.2)};
     }
     const f=hkIsoSchussFlug();
     if(f){
@@ -68024,9 +68044,12 @@
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
-    const liegt=!!(u.down||(hkIsoPose(u)||{}).sturz), hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
+    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
-    hkIsoEigenerStock=true; try{ zeichnen(); } finally{ hkIsoEigenerStock=false; }
+    // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
+    const down=u.down, vs=u.vizSturz;
+    if(sturz){ u.down=false; if(vs)u.vizSturz=false; }
+    hkIsoEigenerStock=true; try{ zeichnen(); } finally{ hkIsoEigenerStock=false; if(sturz){ u.down=down; if(vs)u.vizSturz=vs; } }
     if(!hinten&&!liegt)hkIsoStockMalen(kr,u,px,py);
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
@@ -68158,7 +68181,7 @@
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:15, fig:1.15, rand:{seite:70,oben:112,unten:96}, daempfung:4, abstand:44, versatz:46, bildMitte:0.56,
+    T:30, Tmin:15, fig:1.15, rand:{seite:70,oben:112,unten:96}, daempfung:4, abstand:54, versatz:66, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
     hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
   });

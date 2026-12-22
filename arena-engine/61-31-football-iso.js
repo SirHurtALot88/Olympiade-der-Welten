@@ -65,18 +65,30 @@
 
   // ---- Boden, in Leinwandpunkten gemalt (die Boden-Matrix legt ihn in die Raute) -------------------------------------------
   let fbIsoLinien=new WeakMap();   // Spielzug -> {los,fd}: die Linien bleiben liegen, bis die naechste Aufstellung steht
+  // Variante "Strand" (Beach-Football): dieselbe Buehne auf Sand statt Rasen.
+  let fbIsoSandKachel=null;
+  function fbIsoSand(){
+    if(!fbIsoSandKachel){
+      const c=document.createElement("canvas"); c.width=c.height=96; const g=c.getContext("2d");
+      g.fillStyle="#b89a62"; g.fillRect(0,0,96,96);
+      for(let i=0;i<420;i++){ g.fillStyle=i%2?"rgba(255,238,196,.45)":"rgba(122,92,48,.35)"; g.fillRect(Math.floor(kernHash(i,1,57)*95),Math.floor(kernHash(i,2,57)*95),2,1); }
+      fbIsoSandKachel=c;
+    }
+    return fbIsoSandKachel;
+  }
   function fbIsoBoden(oc){
     const F=FIELD(), B=fbIsoBilder(), yd=fbIsoYardPx(), h=F.u-F.o;
     oc.save();
     oc.imageSmoothingEnabled=false;
+    const sand=!!(kulisseAktiv&&kulisseAktiv.id==="strand"), grund=sand?fbIsoSand():(feldIsoDa(B.rasen)?B.rasen:null);
     // Auslauf rund um das Feld
-    oc.fillStyle="#2c4320"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
-    if(feldIsoDa(B.rasen)){ oc.fillStyle=oc.createPattern(B.rasen,"repeat"); oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100); }
-    oc.fillStyle="rgba(10,14,4,.42)"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
+    oc.fillStyle=sand?"#8f7445":"#2c4320"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
+    if(grund){ oc.fillStyle=oc.createPattern(grund,"repeat"); oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100); }
+    oc.fillStyle=sand?"rgba(40,24,6,.34)":"rgba(10,14,4,.42)"; oc.fillRect(F.l-70,F.o-34,F.r-F.l+140,h+100);
     // Spielflaeche mit Maehstreifen alle 5 Yards
-    if(feldIsoDa(B.rasen)){ oc.fillStyle=oc.createPattern(B.rasen,"repeat"); oc.fillRect(F.l,F.o,F.r-F.l,h); }
+    if(grund){ oc.fillStyle=oc.createPattern(grund,"repeat"); oc.fillRect(F.l,F.o,F.r-F.l,h); }
     else { oc.fillStyle="#3e6a2c"; oc.fillRect(F.l,F.o,F.r-F.l,h); }
-    for(let i=0;i<20;i++){ oc.fillStyle=i%2?"rgba(235,255,200,.07)":"rgba(0,20,0,.13)"; oc.fillRect(F.spielfeldL+i*5*yd,F.o,5*yd,h); }
+    for(let i=0;i<20;i++){ oc.fillStyle=i%2?(sand?"rgba(255,240,205,.08)":"rgba(235,255,200,.07)"):(sand?"rgba(70,42,4,.13)":"rgba(0,20,0,.13)"); oc.fillRect(F.spielfeldL+i*5*yd,F.o,5*yd,h); }
     // Endzonen in Teamfarbe mit Vereinsnamen (links Heim, rechts Gast)
     for(const [x0,x1,seite] of [[F.l,F.spielfeldL,0],[F.spielfeldR,F.r,1]]){
       oc.globalAlpha=0.55; oc.fillStyle=css(seite?"--away":"--home"); oc.fillRect(x0,F.o,x1-x0,h); oc.globalAlpha=1;
@@ -160,7 +172,7 @@
   function fbIsoPose(u){
     const l=fbIsoLage();
     if(!l.kontakt)return null;
-    if(u===l.traeger)return {sturz:true};
+    if(u===l.traeger)return {sturz:true,kipp:Math.min(1,l.s.t/0.18)};
     if(u===l.greifer)return {angriff:l.traeger};
     return null;
   }

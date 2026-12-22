@@ -273,7 +273,7 @@
   function hkIsoPose(u){
     for(const k of hkIsoKontakte()){
       if(u===k.von)return {angriff:k.zu};
-      if(u===k.zu&&k.art==="check"&&u.down)return {sturz:true};
+      if(u===k.zu&&k.art==="check"&&u.down)return {sturz:true,kipp:Math.min(1,(1-k.rest)/0.2)};
     }
     const f=hkIsoSchussFlug();
     if(f){
@@ -329,9 +329,12 @@
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
-    const liegt=!!(u.down||(hkIsoPose(u)||{}).sturz), hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
+    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
-    hkIsoEigenerStock=true; try{ zeichnen(); } finally{ hkIsoEigenerStock=false; }
+    // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
+    const down=u.down, vs=u.vizSturz;
+    if(sturz){ u.down=false; if(vs)u.vizSturz=false; }
+    hkIsoEigenerStock=true; try{ zeichnen(); } finally{ hkIsoEigenerStock=false; if(sturz){ u.down=down; if(vs)u.vizSturz=vs; } }
     if(!hinten&&!liegt)hkIsoStockMalen(kr,u,px,py);
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
@@ -463,7 +466,7 @@
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:15, fig:1.15, rand:{seite:70,oben:112,unten:96}, daempfung:4, abstand:44, versatz:46, bildMitte:0.56,
+    T:30, Tmin:15, fig:1.15, rand:{seite:70,oben:112,unten:96}, daempfung:4, abstand:54, versatz:66, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
     hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
   });
