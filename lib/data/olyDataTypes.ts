@@ -5556,6 +5556,8 @@ export type SeasonState = {
   transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
   scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "schnell" }> } | null;
+  /** ARCHIV_SAISONS (19.12., lib/resolve/archiv-saisons.ts): Wechselliste der laufenden Saison. */
+  archivSaisons?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
   arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */
@@ -5720,6 +5722,8 @@ export type SeasonState = {
   fechtenPlanke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STRECKEN_ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_STRECKEN_ABSCHNITTE=aus. */
   streckenAbschnitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "abschnitte" }> } | null;
+  /** KI_VORSTAND_VERHANDLUNG (14.12., lib/resolve/ki-vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
+  kiVorstandVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus. */
   zeitfahrenRundfahrt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "rundfahrt" }> } | null;
   /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */

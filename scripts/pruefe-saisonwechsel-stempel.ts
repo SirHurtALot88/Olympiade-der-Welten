@@ -39,6 +39,7 @@ import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-reg
 import { vorstandVerhandlungFuer } from "@/lib/resolve/vorstand-verhandlung";
 import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
+import { kiVorstandVerhandlungFuer } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -221,6 +222,7 @@ import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
+import { archivSaisonsFuer } from "@/lib/resolve/archiv-saisons";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
@@ -452,6 +454,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
+    z("archivSaisons", "archivSaisons", archivSaisonsFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
@@ -500,6 +503,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandVerhandlung", "vorstandVerhandlung", vorstandVerhandlungFuer(gs, md)),
     z("vorstandBaufreigabe", "vorstandBaufreigabe", vorstandBaufreigabeFuer(gs, md)),
     z("kiKreditAnfrage", "kiKreditAnfrage", kiKreditAnfrageFuer(gs, md)),
+    z("kiVorstandVerhandlung", "kiVorstandVerhandlung", kiVorstandVerhandlungFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

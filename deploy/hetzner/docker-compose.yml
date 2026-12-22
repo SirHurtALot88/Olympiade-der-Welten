@@ -590,6 +590,12 @@ services:
       # zeitfahren-etappen-laenge (lib/resolve/zeitfahren-etappen-laenge.ts, 20.12.): laengere Etappen der Rundfahrt (nur mit Abschnitten), schaerfere Streckentypen, Feld wird nach der Spitze zu Ende gerechnet.
       # SERVER-STANDARD "neu" fuer neue Saisons; Rueckweg OLY_ZEITFAHREN_ETAPPEN_LAENGE=alt (ab dem naechsten gewerteten Spieltag), Notbremse "aus-sofort".
       OLY_ZEITFAHREN_ETAPPEN_LAENGE: ${OLY_ZEITFAHREN_ETAPPEN_LAENGE:-neu}
+      # archiv-saisons (lib/resolve/archiv-saisons.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ARCHIV: ${OLY_ARCHIV:-}
+      # zeitfahren-rundfahrt (lib/resolve/zeitfahren-rundfahrt.ts): leer/"aus" = einzelnes Zeitfahren (Standard bis zur Abnahme), "rundfahrt" = drei Etappen fuer neue Saisons, "aus-sofort" = Notbremse.
+      OLY_ZEITFAHREN_RUNDFAHRT: ${OLY_ZEITFAHREN_RUNDFAHRT:-}
+      # ki-vorstand-verhandlung (lib/resolve/ki-vorstand-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_VORSTAND_VERHANDLUNG: ${OLY_KI_VORSTAND_VERHANDLUNG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

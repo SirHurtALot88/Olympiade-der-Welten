@@ -78,7 +78,8 @@ import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
@@ -886,15 +887,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
-                      <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
+                      <WertKaestchen wert={wert?.von ?? null} text={eignungText(z.sicht, disziplin)} nebel={!!wert && !wert.exakt} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" ohneHover />
                       <span className="bal">
-                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}
+                        <WertBalken ueber wert={wert?.von ?? null} laenge={wert?.schaetzung ?? null} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" />
+                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : null}
                       </span>
                     </span>
                     <span className="ax t">
                       {MARKT_ACHSEN.map((a) => {
                         const s = z.sicht.achsen[a];
-                        return <i key={a} className={`${s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} ${stufenKlasseFuer(s.summe, a, props.stufenSchwellen)}`.trim()} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                        return <WertKaestchen key={a} wert={s.summe} text={s.anzeige ?? "?"} nebel={!s.exakt} skala="liga" grenzen={props.stufenGrenzen?.[a] ?? null} feldName="deiner Liga" tip={`${ACHSEN_LABEL[a]}-Summe`} ohneHover />;
                       })}
                     </span>
                     <FitZelle item={it} />
@@ -1158,7 +1160,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           disziplinIds={DISZIPLINEN}
           disziplinNamen={disziplinNamen}
           vorbereitung={vorbereitung}
-          stufenSchwellen={props.stufenSchwellen}
+          stufenGrenzen={props.stufenGrenzen}
+          bildUrl={bildUrlVon}
           disziplin={disziplin}
           kulisse={kulisse}
           cash={cash}
