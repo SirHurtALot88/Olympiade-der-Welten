@@ -162,7 +162,7 @@ import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { baueStaerkePotenzial, staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSpanne } from "@/lib/scouting/scout-spanne";
-import { scoutSichtFuer, type ScoutSicht } from "@/lib/scouting/scout-sicht";
+import { SCOUT_ACHSEN_MIT_SPANNE, scoutSichtFuer, type ScoutSicht } from "@/lib/scouting/scout-sicht";
 import {
   buildOrganicSeasonProgression,
   buildProjectedSeasonTrainingAccumulatorOverrides,
@@ -2700,10 +2700,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
     hiddenPositiveTraitCount: traitView.hiddenPositiveTraitCount,
     hiddenNegativeTraitCount: traitView.hiddenNegativeTraitCount,
     preferredDisciplineIdsVisible: attributeVisibility === "exact" || Boolean(traitView.disclosure?.preferredDisciplinesVisible),
-    pow: achsenWert(player, "pow"),
-    spe: achsenWert(player, "spe"),
-    men: achsenWert(player, "men"),
-    soc: achsenWert(player, "soc"),
+    pow: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "pow"),
+    spe: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "spe"),
+    men: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "men"),
+    soc: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "soc"),
     scoutSpannen,
     ovr: nurSpannen ? null : playerRating?.ovrNormalized ?? null,
     ovrRank: nurSpannen ? null : playerRating?.ovrRank ?? null,
@@ -2867,7 +2867,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         disciplineValues,
       }),
       attributeVisibility,
-      { preserveCoreStats: !rosterEntry && attributeVisibility === "scouted" },
+      { preserveCoreStats: !rosterEntry && attributeVisibility === "scouted" && !(nurSpannen && SCOUT_ACHSEN_MIT_SPANNE) },
     ),
     disciplineValues,
     progressionForecast,

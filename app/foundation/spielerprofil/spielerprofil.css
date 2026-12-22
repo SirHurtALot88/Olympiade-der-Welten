@@ -656,3 +656,6 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
 .spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }
+
+/* Scouting-Spannen: eine weite Spanne ist blass, eine enge steht klar. */
+.spr-spanne-blass { opacity: 0.58; }

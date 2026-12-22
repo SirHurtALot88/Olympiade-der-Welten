@@ -9,8 +9,10 @@
  * Reine Anzeige: nichts hier schreibt in den Spielstand oder ändert eine Wertung.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
 import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
-import { attributWissenFuerAnteil, spielerSpannen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
+import { attributSpanne, attributWissenFuerAnteil, spielerSpannen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
 
 /**
@@ -76,4 +78,29 @@ export function scoutSichtFuer(
     ]),
   );
   return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: teamId, wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen }) };
+}
+
+/** Spannen für eine Liste (Transfermarkt, Scouting): dieselbe Rechnung wie im Profil, dazu die Spannen der bekannten Attribute. */
+export type ScoutListenSicht = ScoutSicht & { attribute: Partial<Record<PlayerGeneratorAttributeKey, Spanne>> };
+
+export function scoutListenSichtFuer(
+  gameState: GameState,
+  teamId: string,
+  player: Pick<Player, "id" | "disciplineRatings" | "currentDisciplineValues" | "coreStats" | "attributeSheetStats">,
+  angaben: { staerke?: number | null; potenzial?: number | null } = {},
+): ScoutListenSicht {
+  const sicht = scoutSichtFuer(gameState, teamId, player, angaben);
+  const attribute: ScoutListenSicht["attribute"] = {};
+  for (const attribut of playerGeneratorAttributeKeys) {
+    const wert = player.attributeSheetStats?.[attribut];
+    if (typeof wert !== "number" || !Number.isFinite(wert)) continue;
+    const spanne = attributSpanne({ playerId: player.id, saat: teamId, attribut, wert, stand: sicht.wissen[attribut] ?? "unbekannt" });
+    if (spanne) attribute[attribut] = spanne;
+  }
+  return { ...sicht, attribute };
+}
+
+/** Ob `teamId` diesen Spieler nur als Spanne sieht (Regel an, nicht im eigenen Kader). */
+export function scoutNurSpannen(gameState: GameState, teamId: string, playerId: string): boolean {
+  return scoutSpannenAktivFuer(gameState) && !istEigenerSpieler(gameState, teamId, playerId);
 }

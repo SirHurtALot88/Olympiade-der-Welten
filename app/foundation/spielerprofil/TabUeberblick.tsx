@@ -41,7 +41,7 @@ import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
 import { useStartFelder, type ProfilSkala } from "./start/start-felder";
 import "./start/start.css";
-import { AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -258,7 +258,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
             <div key={achse.id} className={`spr-ag ${achseKlasse(achse.id)}`}>
               <h4>
                 {achse.label}
-                <b className="spr-t">{modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
+                <b className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} /> : modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
               </h4>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

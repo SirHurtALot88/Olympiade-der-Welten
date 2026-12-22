@@ -27,6 +27,8 @@ import {
   type TransfermarktAttributeRatings,
 } from "@/lib/market/transfermarkt-scouting";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
+import type { Spanne } from "@/lib/scouting/scout-spanne";
+import type { ScoutListenSicht } from "@/lib/scouting/scout-sicht";
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
 import {
   officialDisciplineWeightMatrix,
@@ -171,6 +173,9 @@ export function baueSpielerSicht(item: TransfermarktFreeAgentItem, optionen?: { 
   // Nebel aus (Einstellung): jeder Spieler zählt als voll gescoutet, die Sicht zeigt exakte Werte.
   const stufe = optionen?.nebelAus ? 5 : normalizeTransfermarktScoutingLevel(item.scoutingLevel);
 
+  // SCOUTING-SPANNEN (Chris 22.12.): dann gelten nur die Spannen dieses Teams, nicht die Stufen aus dem Büro.
+  if (!optionen?.nebelAus && item.scoutSpannen) return baueSpannenSicht(item, item.scoutSpannen, stufe);
+
   const schaetzungen: Record<string, number> = {};
   for (const eintrag of item.topDisciplineScores ?? []) {
     if (typeof eintrag.displayedScore === "number") schaetzungen[eintrag.disciplineId] = eintrag.displayedScore;
@@ -218,6 +223,52 @@ export function baueSpielerSicht(item: TransfermarktFreeAgentItem, optionen?: { 
     achsen,
     attribute,
   };
+}
+
+/** Eine Spanne als Sichtwert; Sortierschlüssel ist die Mitte (der wahre Wert liegt darin an zufälliger Stelle). */
+export function sichtWertAusSpanne(spanne: Spanne): SichtWert {
+  const exakt = spanne.von === spanne.bis;
+  return {
+    schaetzung: (spanne.von + spanne.bis) / 2,
+    von: spanne.von,
+    bis: spanne.bis,
+    exakt,
+    art: exakt ? "exakt" : spanne.bis - spanne.von >= 12 ? "grob" : "fein",
+    text: exakt ? String(spanne.von) : `${spanne.von}–${spanne.bis}`,
+  };
+}
+
+function baueSpannenSicht(item: TransfermarktFreeAgentItem, spannen: ScoutListenSicht, stufe: number): SpielerSicht {
+  const disziplinen = Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, spanne]) => [id, sichtWertAusSpanne(spanne)]));
+  const achsen = Object.fromEntries(
+    MARKT_ACHSEN.map((achse) => {
+      const spanne = spannen.achsen[achse];
+      const wert = spanne ? sichtWertAusSpanne(spanne) : null;
+      const mitte = wert?.schaetzung != null ? Math.round(wert.schaetzung) : null;
+      return [
+        achse,
+        { achse, summe: mitte, anzeige: wert?.text ?? null, sortWert: tierBereichSortWert(mitte == null ? null : getTransfermarktTierFromPoints(mitte)), exakt: wert?.exakt ?? false },
+      ];
+    }),
+  ) as Record<MarktAchse, SichtAchse>;
+  const attribute: Record<string, SichtAttribut> = {};
+  // Aufdeck-Plan nur noch für die Beschriftungen und die Reihenfolge; was bekannt ist, sagen die Spannen.
+  for (const reihe of buildTransfermarktScoutedAttributeRows({ ratings: attributRatings(item), scoutingLevel: 4, playerId: item.playerId })) {
+    const spanne = spannen.attribute[reihe.key];
+    const unten = spanne ? getTransfermarktTierFromPoints(spanne.von) : null;
+    const oben = spanne ? getTransfermarktTierFromPoints(spanne.bis) : null;
+    const anzeige = unten && oben ? (unten === oben ? unten : `${unten}–${oben}`) : null;
+    const sortWert = tierBereichSortWert(anzeige);
+    attribute[reihe.key] = {
+      key: reihe.key,
+      label: reihe.label,
+      aufgedeckt: anzeige != null,
+      anzeige,
+      prozent: sortWert == null ? null : Math.round(((sortWert + 1) / TRANSFERMARKT_SCOUT_TIER_ORDER.length) * 100),
+      exakt: Boolean(spanne?.exakt),
+    };
+  }
+  return { playerId: item.playerId, name: item.name, stufe, exakt: false, disziplinen, achsen, attribute };
 }
 
 // ---------------------------------------------------------------------------------------------

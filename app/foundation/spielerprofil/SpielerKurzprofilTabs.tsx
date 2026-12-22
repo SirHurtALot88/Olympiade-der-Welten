@@ -22,7 +22,7 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
-import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, spanneText, untergrenzeAusBereich } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
@@ -192,7 +192,7 @@ function AchsenListe({ data, modell }: Gemeinsam) {
               <div className="spr-bn">
                 <i style={{ width: `${modell.nebel || wert == null ? 0 : Math.min(100, wert)}%` }} />
               </div>
-              <strong className="spr-t">{modell.nebel ? "?" : zahl(wert, 0)}</strong>
+              <strong className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} /> : modell.nebel ? "?" : zahl(wert, 0)}</strong>
             </div>
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
