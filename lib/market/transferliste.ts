@@ -15,10 +15,12 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { auslandDirektkaufMoeglich, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
@@ -39,9 +41,22 @@ export function transferlisteAktiv(gameState: GameState, matchdayId?: string | n
   return verhandlungNeuFuer(gameState, matchdayId) && transferlisteRegelFuer(gameState, matchdayId) === "neu";
 }
 
+const auslandPlaetze = new WeakMap<SchattenWeltDaten, Set<string>>();
+
+/** Die Kaderplaetze der Auslandsklubs, in derselben Form wie ihre Sicht (`ausland:Klub:Spieler`, `lib/market/ausland-direktkauf.ts`). */
+function auslandKaderPlaetze(welt: SchattenWeltDaten): Set<string> {
+  let plaetze = auslandPlaetze.get(welt);
+  if (!plaetze) auslandPlaetze.set(welt, (plaetze = new Set(welt.teams.flatMap((klub) => klub.spieler.map((v) => `ausland:${klub.id}:${v.p}`)))));
+  return plaetze;
+}
+
 /** Eintrag gilt nur, solange der Spieler noch auf diesem Kaderplatz dieses Teams steht (Verkauf oder Wechsel macht ihn still ungueltig). */
 function istGueltig(gameState: GameState, eintrag: TransferlisteEintrag): boolean {
   if (istUnverkaeuflich(gameState, eintrag.playerId)) return false;
+  // AUSLAND (22.12.): Klubs im Ausland stehen nicht in `rosters`; ihre Eintraege gelten, solange man bei ihnen kaufen kann und der Vertrag laeuft.
+  if (istAuslandKlubId(eintrag.teamId)) {
+    return auslandDirektkaufMoeglich(gameState) && eintrag.activePlayerId === `ausland:${eintrag.teamId}:${eintrag.playerId}` && auslandKaderPlaetze(gameState.schattenWelt!).has(eintrag.activePlayerId);
+  }
   return gameState.rosters.some((r) => r.id === eintrag.activePlayerId && r.teamId === eintrag.teamId && r.playerId === eintrag.playerId);
 }
 
@@ -123,7 +138,8 @@ export function setzeWunschpreis(gameState: GameState, teamId: string, activePla
 /** Der Listeneintrag eines Spielers bei seinem jetzigen Team (nur wenn die Liste gilt), sonst `null`. */
 export function listenEintragFuer(gameState: GameState, teamId: string, playerId: string): TransferlisteEintrag | null {
   if (!(gameState.seasonState.transferliste?.length) || !transferlisteAktiv(gameState)) return null;
-  return alleTransferlisten(gameState).find((e) => e.teamId === teamId && e.playerId === playerId) ?? null;
+  // Erst passend suchen, dann pruefen: mit den Listen aller 200 Klubs ist die Liste lang, gefragt wird sie oft.
+  return (gameState.seasonState.transferliste ?? []).find((e) => e.teamId === teamId && e.playerId === playerId && istGueltig(gameState, e)) ?? null;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
