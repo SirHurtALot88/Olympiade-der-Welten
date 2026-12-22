@@ -15,16 +15,24 @@
   (`lib/finance/saison-kredit-tief.ts`). Offene Ablöse-Raten der Saison stehen unter der Regel in der Vorschau (`offeneRatenBisSaisonende`); offene
   Einsatz-Boni kommen mit #2975 über dieselbe Vorschau dazu.
 - **KI:** zeigt die Prognose ins Minus, nimmt das Team einen Bankkredit über den Fehlbetrag plus Luft (10 %, mindestens 1 C), aufgerundet auf ganze C
-  (15 → 17). Die Raten des neuen Kredits sind eingerechnet. Geprüft am Ende des Transferfensters und nach jedem gebuchten Spieltag.
-- **Zweiter Kredit** nur, wenn die Prognose später um mehr als 2 C danebenliegt, die Kasse jetzt oder nach dem nächsten Spieltag im Minus stünde oder kein
-  Spieltag mehr offen ist.
+  (15 → 17). Die Raten des neuen Kredits sind eingerechnet. Gerechnet wird **nach dem Kauffenster** (nach dem Auffüllen auf den Mindestkader) und nach jedem
+  gebuchten Spieltag.
+- **Höchstens ein Kredit je Saison.** Es gibt keinen zweiten. Stünde die Kasse jetzt oder nach dem nächsten Spieltag im Minus (oder ist kein Spieltag mehr
+  offen), wird der laufende Saison-Kredit **aufgestockt** (`stockeSaisonKreditAuf`). Eine bloß schlechtere Vorschau löst nichts aus.
+- **Kein Kauf- oder Liquiditätskredit der KI** daneben (`resolveAiLoanDecision` sagt unter der Regel immer nein). Als letzte Reserve bleibt der
+  Kassensturz-Ausgleich.
+- **Kein Bau mit Kreditgeld** (`lib/ai/ki-kredit-sperre.ts`, gilt für jeden Bauweg der KI): mit offenem Saison-Kredit baut ein KI-Team gar nicht. Ohne
+  offenen Kredit höchstens so viel, wie die Vorschau bis Saisonende übrig lässt, abzüglich frisch geliehenem Geld.
+- **Teure Verträge nur ohne weiteren Kredit** (ab Saison 2, nur KI): ein Kauf, dessen Ablöse plus Rest-Gehalt die Vorschau ins Minus drücken würde, findet
+  nicht statt. **Ausgenommen:** Vertragslose und Käufe unter dem Pflichtkader. Keine Prozentgrenze beim Gehalt.
 - **Laufzeit:** die kürzeste aus 4, 6, 8, 10 Saisons, deren Jahresrate höchstens 10 % der Planeinnahmen belegt, sonst 10.
 - **Grenzen:** Kreditrahmen, 20 % Schuldendienst, Sparauflage und ein geplatzter Kredit sperren diesen Kredit nicht. Über dem Rahmen oder nach einem Ausfall
-  kostet er 3 Prozentpunkte mehr. Für Käufe mit Ablöse und für Gebäude bleiben alle Grenzen, und das Geld eines Saison-Kredits zählt nicht zum Transfergeld.
+  kostet er 3 Prozentpunkte mehr. Das Geld eines Saison-Kredits zählt nicht zum Transfergeld.
 - **Ganze C:** unter der Regel wird jeder neue Kredit auf ganze C gerundet (auch von Hand, Team-Kredite, Kreditanfragen, Auffüll-Kredit). Die Oberfläche nennt
   die Einheit „C“ (1 C = 1 Mio.).
 - **Mensch:** nie automatisch. Er sieht die Lage auf der Finanzseite, den Vorschlag im Reiter Kredite und eine Postfach-Meldung.
-- **Ausland:** ein Kredit je Saison in ganzen C, ein zweiter nur bei deutlicher Abweichung (`lib/schatten/schatten-kader-sicherung.ts`).
+- **Ausland:** ein Kredit je gedeckter Saison in ganzen C, bei Kasse im Minus aufgestockt (`lib/schatten/schatten-kader-sicherung.ts`). Mit offenem Kredit
+  baut ein Auslandsklub nicht; was die kommende Saison über den Einnahmen kostet, bleibt liegen (`auslands-ausbau.ts`).
 
 ## Stempel und Rückweg
 
