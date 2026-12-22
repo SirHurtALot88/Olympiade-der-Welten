@@ -1170,11 +1170,11 @@
 }
 @media (min-width: 761px) and (max-width: 1800px) {
   .elm .elm-raster > .elm-slot {
-    grid-template-columns: 5.85em minmax(0, 1fr);
+    grid-template-columns: 6em minmax(0, 1fr);
   }
   .elm .elm-raster > .elm-slot .elm-slot__por {
-    width: 5.85em;
-    height: 5.85em;
+    width: 6em;
+    height: 6em;
   }
   /* Schmale Karte: „echte Staerke“ unter die Zahl, sonst stoesst sie bei dreistelligen Werten an den Rand. */
   .elm .elm-raster .elm-slot__zahl {
