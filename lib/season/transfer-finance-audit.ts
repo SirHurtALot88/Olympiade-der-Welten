@@ -1,4 +1,5 @@
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 import { resolveTransferDoctrine } from "@/lib/ai/ai-transfer-doctrine-layer";
 import { isMarketBuyTransferEntry } from "@/lib/season/transfer-season-policy";
@@ -18,6 +19,8 @@ export type TransferFinanceTeamSeasonRow = {
   netSponsorCash: number;
   /** Mid-Season-Sponsor-Event-Cash (auto-settle `sponsorEvents`, nicht in sponsorPayoutLogs). */
   netSponsorEventCash: number;
+  /** Ereignis-Briefe (22.12.): Kassen-Folgen der Antworten dieser Saison (negativ). */
+  netEreignisCash: number;
   /** Apron-Abrechnung der Saison (`apronSettlementLogs.cashDelta`, direkt auf team.cash gebucht). */
   netApronCash: number;
   /** T-029: Kredit-Cashflows der Saison (loanOriginationLogs + loanApplyLogs, beide Seiten bei Team-Krediten). */
@@ -335,6 +338,7 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
     const loanCashByTeam = getSeasonLoanCashByTeam(gameState, seasonId);
     const facilityCashByTeam = getSeasonFacilityCashByTeam(gameState, seasonId);
     const sponsorEventCashByTeam = getSeasonSponsorEventCashByTeam(gameState, seasonId);
+    const ereignisCashByTeam = ereignisKasseJeTeam(gameState, seasonId);
     const apronCashByTeam = getSeasonApronCashByTeam(gameState, seasonId);
     const objectiveRewardCashByTeam = getSeasonObjectiveRewardCashByTeam(gameState, seasonId);
     const praemienCashByTeam = getSeasonPraemienCashByTeam(gameState, seasonId);
@@ -379,6 +383,7 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
       const netLoanCash = loanCashByTeam.get(teamId) ?? 0;
       const netFacilityCash = facilityCashByTeam.get(teamId) ?? 0;
       const netSponsorEventCash = sponsorEventCashByTeam.get(teamId) ?? 0;
+      const netEreignisCash = ereignisCashByTeam.get(teamId) ?? 0;
       const netApronCash = apronCashByTeam.get(teamId) ?? 0;
       const netObjectiveRewardCash = objectiveRewardCashByTeam.get(teamId) ?? 0;
       const netPraemienCash = praemienCashByTeam.get(teamId) ?? 0;
@@ -406,6 +411,7 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
                 netTransferCash -
                 netSponsorCash -
                 netSponsorEventCash -
+                netEreignisCash -
                 netApronCash -
                 netLoanCash -
                 netFacilityCash -
@@ -428,6 +434,7 @@ export function buildTransferFinanceAudit(gameState: GameState): TransferFinance
         salaryPaidOut,
         netSponsorCash,
         netSponsorEventCash,
+        netEreignisCash,
         netApronCash,
         netLoanCash,
         netFacilityCash,

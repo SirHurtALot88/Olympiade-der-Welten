@@ -1,0 +1,106 @@
+/**
+ * Lesezugriffe aufs Ereignisbuch. Bewusst ohne Abhaengigkeiten auf Moral, Vorstand oder Arena,
+ * damit diese Rechenwege hier lesen duerfen, ohne Import-Ringe zu bilden.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import type { EreignisBuch, EreignisEintrag } from "@/lib/ereignisse/typen";
+
+/** Nach so vielen Spieltagen ist ein Moral-Ereignis verblasst (linear). */
+export const EREIGNIS_MORAL_DAUER = 8;
+
+type Quelle = { seasonState?: { seasonId?: string; ereignisBuch?: EreignisBuch | null } | null; season?: { id?: string; matchdayIds?: string[] } | null; matchdayState?: { matchdayId?: string } | null };
+
+export function ereignisEintraege(gameState: Quelle | null | undefined): EreignisEintrag[] {
+  return gameState?.seasonState?.ereignisBuch?.eintraege ?? [];
+}
+
+export function aktuelleSaisonId(gameState: Quelle): string {
+  return gameState.seasonState?.seasonId ?? gameState.season?.id ?? "";
+}
+
+/** Laufender Spieltag, 1-basiert (1, wenn unbekannt). */
+export function aktuellerSpieltag(gameState: Quelle): number {
+  const index = gameState.season?.matchdayIds?.indexOf(gameState.matchdayState?.matchdayId ?? "") ?? -1;
+  return index >= 0 ? index + 1 : 1;
+}
+
+export function istOffen(eintrag: EreignisEintrag): boolean {
+  return eintrag.art !== "bericht" && !eintrag.antwort;
+}
+
+/** Offene Pflicht-Briefe der genannten Teams (sperren „Weiter“ fuer deren Manager). */
+export function offenePflichtBriefe(gameState: Quelle, teamIds: Iterable<string>): EreignisEintrag[] {
+  const teams = new Set(teamIds);
+  const saison = aktuelleSaisonId(gameState);
+  return ereignisEintraege(gameState).filter((e) => e.pflicht && istOffen(e) && e.seasonId === saison && teams.has(e.teamId));
+}
+
+/** Aktuelle Moral-Punkte eines Spielers aus Ereignissen dieser Saison (linear verblassend). */
+export function ereignisMoralPunkte(gameState: Quelle, playerId: string): number {
+  const eintraege = gameState.seasonState?.ereignisBuch?.eintraege;
+  if (!eintraege?.length) return 0;
+  const saison = aktuelleSaisonId(gameState);
+  const heute = aktuellerSpieltag(gameState);
+  let summe = 0;
+  const zaehle = (punkte: number, spieltag: number) => {
+    const alter = Math.max(0, heute - spieltag);
+    if (alter < EREIGNIS_MORAL_DAUER) summe += punkte * (1 - alter / EREIGNIS_MORAL_DAUER);
+  };
+  for (const e of eintraege) {
+    if (e.seasonId !== saison) continue;
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art === "moral" && f.spielerIds.includes(playerId)) zaehle(f.punkte, e.antwort!.spieltag);
+    }
+    const z = e.zusage;
+    if (z && z.spielerId === playerId && z.geschlossenSpieltag != null) {
+      if (z.status === "gehalten") zaehle(z.gehalten, z.geschlossenSpieltag);
+      if (z.status === "gebrochen") zaehle(z.gebrochen, z.geschlossenSpieltag);
+    }
+  }
+  return Math.round(summe * 10) / 10;
+}
+
+/** Vertrauens-Punkte eines Teams aus Ereignissen dieser Saison. */
+export function ereignisVertrauenPunkte(gameState: Quelle, teamId: string): number {
+  const saison = aktuelleSaisonId(gameState);
+  let summe = 0;
+  for (const e of ereignisEintraege(gameState)) {
+    if (e.seasonId !== saison || e.teamId !== teamId) continue;
+    for (const f of e.antwort?.wirkung ?? []) if (f.art === "vertrauen") summe += f.punkte;
+  }
+  return Math.round(summe * 100) / 100;
+}
+
+/** Kassen-Saldo aus beantworteten Briefen einer Saison je Team (negativ = ausgegeben). Eine Quelle fuer Kontoauszug, GuV und Abstimmung. */
+export function ereignisKasseJeTeam(gameState: Quelle, seasonId = aktuelleSaisonId(gameState)): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const e of ereignisEintraege(gameState)) {
+    if (e.seasonId !== seasonId) continue;
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art === "kasse") map.set(e.teamId, Math.round(((map.get(e.teamId) ?? 0) - f.betrag) * 100) / 100);
+    }
+  }
+  return map;
+}
+
+export function mitEreignisBuch<T extends GameState>(gameState: T, eintraege: EreignisEintrag[]): T {
+  return { ...gameState, seasonState: { ...gameState.seasonState, ereignisBuch: { ...gameState.seasonState.ereignisBuch, version: 1, eintraege } } };
+}
+
+/**
+ * SAISONWECHSEL: das Buch behaelt nur die ablaufende Saison (Gewoehnung, „So antwortete die Liga“) und merkt sich den alten Weltfaktor.
+ * Offene Briefe bleiben stehen und werden beim ersten Spieltag abgeschlossen. Ohne Buch und ohne Faktor bleibt alles, wie es war.
+ */
+export function ereignisBuchNachSaisonwechsel(
+  buch: EreignisBuch | null | undefined,
+  alteSaisonId: string,
+  neueSaisonId: string,
+  alterFaktor: number | null | undefined,
+): EreignisBuch | null {
+  if (!buch && alterFaktor == null) return null;
+  return {
+    version: 1,
+    eintraege: (buch?.eintraege ?? []).filter((e) => e.seasonId === alteSaisonId),
+    weltfaktorVorsaison: alterFaktor == null ? null : { seasonId: neueSaisonId, factor: alterFaktor },
+  };
+}

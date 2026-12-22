@@ -54,6 +54,7 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
@@ -224,6 +225,8 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "board_objective_failed",
   // KI-Kreditanfrage (18.12.): offen, bis der Mensch antwortet oder der Spieltag schliesst; der Stand steht im Spielstand.
   "ki_kredit_anfrage",
+  // Ereignis-Briefe (22.12.): der Stand steht im Ereignisbuch, die Seite beantwortet sie.
+  "ereignis",
   // Auslandsangebot (T5 bis T7, 19.12.): offen, bis der Mensch antwortet oder das Fenster vorbei ist; der Stand steht im Spielstand.
   "auslands_angebot",
   // Kasse im Minus (22.12.): offen, solange die Kasse im Minus ist.
@@ -1229,6 +1232,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         controlMode,
         createdAt,
       }),
+      // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
+      ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
       ...buildNeueMeldungenFuerTeam({
         saveId: input.saveId,
@@ -2095,6 +2100,10 @@ export function isPrimaryInboxCandidate(
   options?: { focusMatchdayLoop?: boolean },
 ): boolean {
   if (item.status !== "open") {
+    return false;
+  }
+  // Ereignis-Briefe mit Frist halten „Weiter“ nie auf; nur Pflicht-Briefe (kritisch) sind Aufgaben.
+  if (item.source === "ereignis" && item.severity !== "critical") {
     return false;
   }
   if (NUR_BEOBACHTUNG_QUELLEN.has(item.source) || istZielMeldung(item)) {
