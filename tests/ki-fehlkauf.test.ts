@@ -11,6 +11,9 @@ const welt = vi.hoisted(() => ({
   bieter: new Map<string, Array<{ teamId: string; zb: number }>>(),
   zusagen: [] as Array<{ kaeuferTeamId: string; playerId: string; betrag: number }>,
   vermittler: [] as string[],
+  ziele: [] as Array<{ teamId: string; playerId: string; zb: number }>,
+  gesehen: [] as string[][],
+  liste: [] as Array<{ teamId: string; playerId: string; preis: number }>,
 }));
 
 vi.mock("@/lib/resolve/ki-fehlkauf", () => ({ kiFehlkaufAktivFuer: () => welt.aktiv }));
@@ -23,7 +26,26 @@ vi.mock("@/lib/market/angebot-vorgang", () => ({
   },
 }));
 vi.mock("@/lib/market/angebot-lesen", () => ({ angeboteDerSaison: (gs: any) => gs.seasonState.angebote ?? [], angebotLebt: (a: any) => a.status === "offen" || a.status === "angenommen" }));
-vi.mock("@/lib/ai/kaeufer-gebot", () => ({ vermittlerKaeufer: () => welt.bieter }));
+vi.mock("@/lib/ai/kaeufer-gebot", () => ({
+  vermittlerKaeufer: () => welt.bieter,
+  aktualisiereKaeuferGebote: (gs: any) => {
+    welt.gesehen.push(gs.rosters.map((r: { playerId: string }) => r.playerId));
+    return { ...gs, seasonState: { ...gs.seasonState, kiGebote: { gebote: welt.ziele } } };
+  },
+}));
+vi.mock("@/lib/market/feste-verkaeufe", () => ({
+  standMitFestenVerkaeufen: (gs: any, teamId: string) => {
+    const weg = new Set((gs.seasonState.angebote ?? []).filter((a: any) => a.status === "angenommen" && a.playerId.startsWith(`${teamId}-`)).map((a: any) => a.playerId));
+    return { gameState: { ...gs, rosters: gs.rosters.filter((r: any) => !weg.has(r.playerId)) }, verkaeufe: [...weg] };
+  },
+}));
+vi.mock("@/lib/market/ki-kaeufer-ablauf", () => ({
+  legeKiAngebote: (gs: any) => {
+    const g = gs.seasonState.kiGebote.gebote[0];
+    const angebot = { id: `e-${g.playerId}`, kaeuferTeamId: g.teamId, playerId: g.playerId, status: "offen" };
+    return { ...gs, seasonState: { ...gs.seasonState, angebote: [...(gs.seasonState.angebote ?? []), angebot] } };
+  },
+}));
 vi.mock("@/lib/market/transfer-window-policy", () => ({ isTransferSellPhaseOpen: () => welt.fenster }));
 vi.mock("@/lib/market/kauf-vormerkung", () => ({ naechstesKaufFenster: () => "mitte" }));
 vi.mock("@/lib/market/transfer-mitte-fenster", () => ({ mittelSpieltagNummer: () => 10 }));
@@ -38,7 +60,9 @@ vi.mock("@/lib/market/transferliste", () => ({
   TRANSFERLISTE_KERN: 6,
   steuertKiTeam: (_gs: unknown, teamId: string) => teamId !== "MENSCH",
   setzeAufTransferliste: (gs: any) => ({ ok: true, gameState: gs }),
+  alleTransferlisten: () => welt.liste,
 }));
+vi.mock("@/lib/market/transferliste-markt", () => ({ ausgeschriebenerPreis: (_gs: unknown, _teamId: string, playerId: string) => welt.liste.find((e) => e.playerId === playerId)?.preis ?? null }));
 vi.mock("@/lib/market/erwarteter-kader", () => ({ KI_OFFENE_LUECKEN: 1, kiAbgabeErlaubt: () => welt.abgabeErlaubt, platzAmWechsel: () => true }));
 vi.mock("@/lib/market/vorvertrag-lesen", () => ({ nurNochAbloesefrei: () => false }));
 vi.mock("@/lib/market/unverkaeuflich", () => ({ istUnverkaeuflich: () => false }));
@@ -79,6 +103,9 @@ beforeEach(() => {
   welt.bieter = new Map();
   welt.zusagen.length = 0;
   welt.vermittler.length = 0;
+  welt.ziele = [];
+  welt.gesehen.length = 0;
+  welt.liste = [];
 });
 
 describe("Fehlkauf erkennen", () => {
@@ -110,6 +137,45 @@ describe("Fehlkauf abgeben", () => {
     expect(bericht.zugesagt).toMatchObject([{ teamId: "K1", kaeuferTeamId: "K2", preis: 12 }]);
     expect(gameState.seasonState.angebote).toMatchObject([{ playerId: "K1-p7", status: "angenommen" }]);
     expect(welt.vermittler).toEqual([]);
+  });
+
+  it("mit festem Verkauf sucht er Ersatz, als waere der Spieler schon weg, und speichert nur das Angebot", () => {
+    welt.bieter.set("K1-p7", [{ teamId: "K2", zb: 30 }]);
+    welt.ziele = [{ teamId: "K1", playerId: "K3-p2", zb: 9 }];
+    const vorher = stand();
+    const { gameState, bericht } = kiFehlkaufAbschluss(vorher);
+    expect(welt.gesehen[0]).not.toContain("K1-p7");
+    expect(gameState.rosters).toEqual(vorher.rosters);
+    expect(gameState.seasonState.angebote).toMatchObject([{ playerId: "K1-p7", status: "angenommen" }, { kaeuferTeamId: "K1", playerId: "K3-p2", status: "offen" }]);
+    expect(bericht.zugesagt[0]).toMatchObject({ ersatzPlayerId: "K3-p2" });
+  });
+
+  it("zuerst schaut er auf die Transferliste und bietet den ausgeschriebenen Preis", () => {
+    welt.bieter.set("K1-p7", [{ teamId: "K2", zb: 30 }]);
+    welt.liste = [{ teamId: "K3", playerId: "K3-p8", preis: 7.5 }];
+    welt.bieter.set("K3-p8", [{ teamId: "K1", zb: 11 }]);
+    welt.ziele = [{ teamId: "K1", playerId: "K3-p2", zb: 9 }];
+    const { bericht } = kiFehlkaufAbschluss(stand());
+    expect(bericht.zugesagt[0]).toMatchObject({ ersatzPlayerId: "K3-p8" });
+    expect(welt.zusagen.at(-1)).toEqual({ kaeuferTeamId: "K1", playerId: "K3-p8", betrag: 7.5 });
+  });
+
+  it("nach einer Absage versucht er es spaeter beim naechsten Ziel", () => {
+    welt.bieter.set("K1-p7", [{ teamId: "K2", zb: 30 }]);
+    welt.ziele = [{ teamId: "K1", playerId: "K3-p2", zb: 9 }];
+    const erster = kiFehlkaufAbschluss(stand()).gameState;
+    erster.seasonState.angebote = erster.seasonState.angebote!.map((a) => (a.playerId === "K3-p2" ? { ...a, status: "abgelehnt" as const } : a));
+    welt.ziele = [{ teamId: "K1", playerId: "K3-p3", zb: 9 }];
+    const zweiter = kiFehlkaufAbschluss(erster);
+    expect(zweiter.bericht.gelistet).toEqual([]);
+    expect(zweiter.gameState.seasonState.kiFehlkaufBuch!.liste).toMatchObject([{ ersatzPlayerId: "K3-p3", ersatzVersuche: 2 }]);
+  });
+
+  it("wer schon fest vergeben ist, wird nicht ueberboten", () => {
+    welt.bieter.set("K1-p7", [{ teamId: "K2", zb: 30 }]);
+    welt.ziele = [{ teamId: "K1", playerId: "K1-p7", zb: 9 }];
+    const { bericht } = kiFehlkaufAbschluss(stand());
+    expect(bericht.zugesagt[0]!.ersatzPlayerId).toBeUndefined();
   });
 
   it("ohne Abnehmer steht er beim Vermittler", () => {

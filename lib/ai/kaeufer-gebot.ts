@@ -618,13 +618,14 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
  * Je KI-Team (nie ein Menschen-Team, nie das Verkaeuferteam) laeuft dieselbe Rechnung wie bei den Geboten (Bedarf ueber `buyUtility` gegen
  * `stopUtility`, Kaufbudget aus Kasse, Ruecklage und Vorstands-Topf, Gehaltsgrenze, Nebel) mit der Preisuntergrenze des Vermittlers statt des
  * Richtpreises. `zb` ist der hoechste Preis, den das Team noch zahlen wuerde (hoechstens sein freies Budget und der Deckel nach Marktwert-Stufe).
- * Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
+ * `nurTeams` rechnet nur diese Klubs (Rechenlast). Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
  * `kaeuferGebot` und `verhandlung`, damit der Vermittler auch im heutigen Verkaufsweg ein echtes Team findet.
  */
 export function vermittlerKaeufer(
   gameState: GameState,
   ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
   saveId: string | null = null,
+  nurTeams: readonly string[] | null = null,
 ): Map<string, Array<{ teamId: string; zb: number }>> {
   const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
   if (ziele.length === 0) return ergebnis;
@@ -635,7 +636,7 @@ export function vermittlerKaeufer(
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }
-  const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
+  const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id) && (!nurTeams || nurTeams.includes(id))).sort();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
     if (!team) continue;

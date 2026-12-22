@@ -4,19 +4,22 @@
  * Chris, 22.12.: Ein Klub, der sich verpickt hat, soll nicht bis zum Fenster warten: er gibt den Spieler frueh ab (Transferliste, fester Verkauf an einen KI-Klub) und sucht mit dem Geld Ersatz. Der Wechsel
  * selbst bleibt im Fenster. Nach `abSpieltag` gewerteten Spieltagen urteilt der Klub, nicht nach einem schlechten Spiel, und je Halbserie hoechstens einmal.
  *
- * Gerechnet, nie gewuerfelt. Menschen-Teams fasst die KI nicht an. Auslandsklubs verkaufen und kaufen weiter wie bisher.
+ * Gerechnet, nie gewuerfelt. Er weiss nur, was seine Kaufziel-Rechnung auch sonst sieht. Menschen-Teams fasst die KI nicht an. Auslandsklubs verkaufen und kaufen weiter wie bisher.
  */
-import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
+import { aktualisiereKaeuferGebote, vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import type { GameState, KiFehlkaufGrund, KiFehlkaufZeile, RosterEntry } from "@/lib/data/olyDataTypes";
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { angebotLebt, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { angebotVorgangAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
+import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
+import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
+import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { bucheVermittler, vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
-import { setzeAufTransferliste, steuertKiTeam, TRANSFERLISTE_KERN } from "@/lib/market/transferliste";
+import { alleTransferlisten, setzeAufTransferliste, steuertKiTeam, TRANSFERLISTE_KERN } from "@/lib/market/transferliste";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { KI_OFFENE_LUECKEN, kiAbgabeErlaubt, platzAmWechsel } from "@/lib/market/erwarteter-kader";
 import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
@@ -41,6 +44,8 @@ export const FEHLKAUF = {
   /** Hoechstens so viele Korrekturen je Klub und Halbserie (vor bzw. nach der Saisonmitte). */
   jeHalbserie: 1,
   jeSaison: 2,
+  /** So oft versucht er es mit einem Ersatz (je Abschluss hoechstens ein Angebot, nie zweimal derselbe Spieler). */
+  ersatzVersuche: 4,
 } as const;
 
 export type FehlkaufKandidat = {
@@ -180,6 +185,80 @@ function sageZu(gameState: GameState, input: { kaeuferTeamId: string; playerId: 
   return { gameState: { ...neu.gameState, seasonState: { ...neu.gameState.seasonState, angebote } }, angebotId: neu.angebot.id };
 }
 
+/**
+ * Darf der Klub, bei dem wir einkaufen wollen, ihn hergeben? Am Vollzugstag muss er genug Spieler behalten; dabei zaehlen auch seine noch offenen Verkaeufe als Abgang, sonst bekaeme ein Klub mehrere
+ * Ersatzangebote und sagte zu jedem Ja.
+ */
+function abgeberDarf(sicht: GameState, abgeberTeamId: string, playerId: string): boolean {
+  if (!steuertKiTeam(sicht, abgeberTeamId)) return true;
+  const angebote = (sicht.seasonState.angebote ?? []).map((a) => (a.verkaeuferTeamId === abgeberTeamId && angebotLebt(a) ? { ...a, status: "angenommen" as const } : a));
+  return kiAbgabeErlaubt({ ...sicht, seasonState: { ...sicht.seasonState, angebote } }, abgeberTeamId, playerId, MINDESTKADER + KI_OFFENE_LUECKEN);
+}
+
+/**
+ * Ersatz von der Transferliste: der ausgeschriebene Preis ist oeffentlich, ein KI-Verkaeufer sagt dazu Ja. Unter den gelisteten Spielern, die der Klub braucht und bezahlen kann (dieselbe Rechnung wie
+ * bei der Kaeufersuche), nimmt er den, der ihm am meisten wert ist.
+ */
+function ersatzVonDerListe(sicht: GameState, teamId: string, gesperrt: ReadonlySet<string>, saveId: string | null): { gameState: GameState; playerId: string } | null {
+  const preise = new Map<string, number>();
+  for (const eintrag of alleTransferlisten(sicht)) {
+    if (eintrag.teamId === teamId || gesperrt.has(eintrag.playerId) || !steuertKiTeam(sicht, eintrag.teamId)) continue;
+    if (!abgeberDarf(sicht, eintrag.teamId, eintrag.playerId)) continue;
+    const preis = ausgeschriebenerPreis(sicht, eintrag.teamId, eintrag.playerId);
+    if (preis != null && preis > 0) preise.set(eintrag.playerId, Math.round(preis * 100) / 100);
+  }
+  if (preise.size === 0) return null;
+  const bedarf = vermittlerKaeufer(sicht, [...preise].map(([playerId, preisMin]) => ({ playerId, preisMin })), saveId, [teamId]);
+  const wahl = [...bedarf]
+    .map(([playerId, klubs]) => ({ playerId, zb: klubs.find((k) => k.teamId === teamId)?.zb ?? 0 }))
+    .filter((z) => z.zb > 0)
+    .sort((a, b) => b.zb - a.zb || a.playerId.localeCompare(b.playerId));
+  for (const { playerId } of wahl) {
+    if (!platzAmWechsel(sicht, teamId, playerId)) continue;
+    const neu = legeAngebotAn(sicht, { kaeuferTeamId: teamId, playerId, betrag: preise.get(playerId)!, anbieterart: "ki" });
+    if (neu.ok) return { gameState: neu.gameState, playerId };
+  }
+  return null;
+}
+
+/**
+ * ERSATZ: der Klub rechnet seine Kaufziele auf dem Stand, als waere der fest zugesagte Verkauf schon gebucht (Geld, Vorstandstopf, Gehalt, Kaderplatz; `lib/market/feste-verkaeufe.ts`). Zuerst schaut er
+ * auf die Transferliste, sonst legt er dem besten Ziel ein Angebot hin, ueber das der Verkaeufer verhandelt. Er antwortet spaeter im selben Abschluss. Die Verkaufs-Sicht wird nie gespeichert, nur das
+ * neue Angebot. Rein; ohne Ziel kommt derselbe Stand zurueck.
+ */
+export function kiFehlkaufErsatz(gameState: GameState, teamId: string, saveId: string | null = null): { gameState: GameState; playerId: string | null } {
+  const nichts = { gameState, playerId: null };
+  const angebote = angeboteDerSaison(gameState);
+  // Sucht er schon (ein Angebot von ihm laeuft), bekommt er kein zweites.
+  if (angebote.some((a) => a.kaeuferTeamId === teamId && angebotLebt(a))) return nichts;
+  const { gameState: sicht, verkaeufe } = standMitFestenVerkaeufen(gameState, teamId);
+  if (verkaeufe.length === 0) return nichts;
+  const uebernehmen = (nach: GameState, playerId: string) => ({ gameState: { ...gameState, seasonState: { ...nach.seasonState, kiGebote: gameState.seasonState.kiGebote } }, playerId });
+  // Wer schon fest vergeben ist, bleibt vergeben (eine Zusage wird nicht ueberboten), und von unserem Kaeufer kaufen wir nicht zurueck (Tausch).
+  const gesperrt = new Set(angebote.filter((a) => a.status === "angenommen").map((a) => a.playerId));
+  const unsereKaeufer = new Set(angebote.filter((a) => a.verkaeuferTeamId === teamId && angebotLebt(a)).map((a) => a.kaeuferTeamId));
+  for (const r of gameState.rosters) if (unsereKaeufer.has(r.teamId)) gesperrt.add(r.playerId);
+
+  const vonDerListe = ersatzVonDerListe(sicht, teamId, gesperrt, saveId);
+  if (vonDerListe) return uebernehmen(vonDerListe.gameState, vonDerListe.playerId);
+
+  const gerechnet = aktualisiereKaeuferGebote(sicht, saveId, false, [teamId]).seasonState.kiGebote;
+  if (!gerechnet) return nichts;
+  for (const gebot of gerechnet.gebote) {
+    if (gebot.teamId !== teamId || gesperrt.has(gebot.playerId)) continue;
+    if (!abgeberDarf(sicht, gebot.besitzerTeamId, gebot.playerId)) continue;
+    const versuch = { ...sicht, seasonState: { ...sicht.seasonState, kiGebote: { ...gerechnet, gebote: [gebot] } } };
+    const nach = legeKiAngebote(versuch);
+    if (nach !== versuch) return uebernehmen(nach, gebot.playerId);
+  }
+  return nichts;
+}
+
+/** Fest verkauft und noch Versuche frei. Ob schon ein Angebot laeuft bzw. der Verkauf noch aussteht, prueft `kiFehlkaufErsatz`. */
+function suchtNochErsatz(zeile: KiFehlkaufZeile): boolean {
+  return zeile.kaeuferTeamId != null && (zeile.ersatzVersuche ?? 0) < FEHLKAUF.ersatzVersuche;
+}
+
 export type KiFehlkaufBericht = { gelistet: KiFehlkaufZeile[]; zugesagt: KiFehlkaufZeile[] };
 
 /**
@@ -204,7 +283,8 @@ export function kiFehlkaufAbschluss(gameState: GameState, saveId: string | null 
       break;
     }
   }
-  if (kandidaten.length === 0) return { gameState, bericht: leer };
+  const bisher = fehlkaufBuch(gameState);
+  if (kandidaten.length === 0 && !bisher.some(suchtNochErsatz)) return { gameState, bericht: leer };
 
   const bieter = vermittlerKaeufer(gameState, kandidaten.map((k) => ({ playerId: k.playerId, preisMin: k.preisMin })), saveId);
   let stand = gameState;
@@ -235,11 +315,22 @@ export function kiFehlkaufAbschluss(gameState: GameState, saveId: string | null 
     }
     gelistet.push(zeile);
   }
-  const buch = [...fehlkaufBuch(gameState), ...gelistet];
+  // Erst wenn alle Abgaben stehen: wer fest verkauft hat und noch keinen Ersatz hat, sucht (auch nach einer Absage an einem frueheren Spieltag). Einer nach dem anderen, damit jeder die Angebote davor sieht.
+  const buch = [...bisher, ...gelistet].map((zeile) => {
+    if (!suchtNochErsatz(zeile)) return zeile;
+    const ersatz = kiFehlkaufErsatz(stand, zeile.teamId, saveId);
+    if (!ersatz.playerId) return zeile;
+    stand = ersatz.gameState;
+    const neu = { ...zeile, ersatzPlayerId: ersatz.playerId, ersatzVersuche: (zeile.ersatzVersuche ?? 0) + 1 };
+    const inZugesagt = zugesagt.indexOf(zeile);
+    if (inZugesagt >= 0) zugesagt[inZugesagt] = neu;
+    return neu;
+  });
+  if (stand === gameState && gelistet.length === 0) return { gameState, bericht: leer };
   return { gameState: { ...stand, seasonState: { ...stand.seasonState, kiFehlkaufBuch: { seasonId: gameState.season.id, liste: buch } } }, bericht: { gelistet, zugesagt } };
 }
 
-/** Hook des Spieltagsabschlusses. Ohne Regel oder ohne Fehlkauf ein No-Op ohne Schreiben. Ein Fehler kippt den Spieltagswechsel nicht (der Aufrufer faengt ihn). */
+/** Hook des Spieltagsabschlusses (vor dem Angebots-Vorgang, der die Ersatzangebote beantwortet). Ohne Regel oder ohne Fehlkauf ein No-Op ohne Schreiben. Ein Fehler kippt den Spieltagswechsel nicht (der Aufrufer faengt ihn). */
 export function fuehreKiFehlkaufAus(input: { saveId: string; persistence: PersistenceService }): KiFehlkaufBericht {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return { gelistet: [], zugesagt: [] };

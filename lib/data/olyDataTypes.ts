@@ -6502,6 +6502,10 @@ export type KiFehlkaufZeile = {
   /** Feste Zusage (angenommenes Angebot) oder `null`: er steht nur auf der Liste bzw. beim Vermittler. */
   kaeuferTeamId: string | null;
   preis: number | null;
+  /** Spieler, dem er zuletzt als Ersatz ein Angebot gemacht hat (fehlt = noch kein bezahlbares Ziel). */
+  ersatzPlayerId?: string;
+  /** So viele Ersatzangebote hat er schon gemacht. */
+  ersatzVersuche?: number;
 };
 
 export type GameState = {

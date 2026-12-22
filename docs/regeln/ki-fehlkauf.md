@@ -13,6 +13,7 @@
 - **Ausgenommen:** die 6 wertvollsten Spieler, Entwicklungsplätze, Verletzte (auch früher in der Saison), Neuzugänge der letzten 5 Spieltage, wer schon ein Angebot hat, unverkäuflich oder nur noch ablösefrei ist.
 - **Nicht hektisch:** je Klub eine Korrektur je Halbserie, höchstens zwei je Saison.
 - **Abgabe:** Transferliste (Grund „Fehlkauf“) und feste Zusage an den KI-Klub mit Bedarf und Geld, zum Preis in der Vermittlerspanne. Je Käufer höchstens ein solcher Kauf je Durchgang. Ohne Abnehmer: Spielervermittler.
+- **Ersatz:** Mit festem Verkauf rechnet der Klub seine Kaufziele, als wäre er gebucht (Erlös, Gehalt, Kaderplatz; `lib/market/feste-verkaeufe.ts`), und bietet zuerst für einen gelisteten Spieler den ausgeschriebenen Preis (ein KI-Verkäufer sagt dazu Ja). Gibt es keinen passenden, legt er dem besten Ziel ein normales Angebot hin; dieser Verkäufer kann ablehnen. Wer schon fest vergeben ist, wird nicht überboten. Sagt der Verkäufer ab, versucht es der Klub an einem späteren Spieltag beim nächsten Ziel (höchstens 4 Angebote).
 - **Kader:** am Wechseltag mindestens 12 auch ohne Ersatz, höchstens 18 (`kader-am-wechsel.md`).
 - **Der Wechsel selbst** passiert erst im Transferfenster. Keine Tausche, nur Verkauf und Kauf.
 - Buch je Saison: `seasonState.kiFehlkaufBuch`.
