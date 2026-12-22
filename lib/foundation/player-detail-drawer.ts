@@ -52,7 +52,7 @@ import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-type
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
-import { abloeseAnzeige, abloeseFuer, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
+import { abloeseAnzeige, abloeseFuer, abloeseImNebel, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import {
   clampTransferHistoryToCurrentSeason,
@@ -2814,10 +2814,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
           ? (buildExpectedSellValueForRosterEntry(input.gameState, player, rosterEntry)?.grossSalePrice ?? economy.marketValue)
           : economy.marketValue,
-      // Richtpreis der Ablöse (P1a): wie der Verkaufswert nur für den eigenen Spieler; Fremde zeigen nur den Marktwert.
+      // Richtpreis der Ablöse (P1a). `team` ist der Verein des Spielers, die Zeile steht also auch bei Fremden; im Marktwert-Nebel darum als Spanne.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry))
+          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry)), player.marktwertAnzeige)
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),

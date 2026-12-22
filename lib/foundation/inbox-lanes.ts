@@ -90,6 +90,8 @@ const ACT_SOURCES = new Set<string>([
   "auslands_angebot",
   // Vorvertrag (22.12.): ein eigener Spieler mit auslaufendem Vertrag wird umworben; ohne Reaktion ist er weg. Haelt nie auf (nur Info-Schwere).
   "vorvertrag",
+  // Kasse im Minus (22.12.): der Weg zum Kredit.
+  "kasse_minus",
   "player_health_injury",
   "lineup_drafts",
   "season_formcards",
