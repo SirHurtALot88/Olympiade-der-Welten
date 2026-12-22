@@ -26,6 +26,8 @@ import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, untergrenzeAusBereich } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
@@ -570,8 +572,10 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           </small>
         </div>
         <div className="spr-zeile">
-          <span>Restlaufzeit</span>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} J.` : "—"}</strong>
+          <span>Vertrag</span>
+          <strong className="spr-t">
+            <VertragsEnde saison={vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId)} />
+          </strong>
         </div>
         {absicht ? (
           <div className="spr-zeile">

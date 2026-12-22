@@ -3,6 +3,7 @@ import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 /**
  * DIE DREI HOVERS IM SAISONSTAND — Marktwert, Gehälter, Teamname.
@@ -39,6 +40,8 @@ export type SaisonstandHoverSpieler = {
   salary: number | null;
   contractShape: ContractShape | null;
   contractLength: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis?: number | null;
   ovr: number | null;
   /** Porträt für die Teamkarte (Kopf der Liste „Beste Spieler im Kader“); ohne Bild zeigt die Ansicht die Initialen. */
   portraitUrl?: string | null;
@@ -53,6 +56,7 @@ export type SaisonstandHoverZeile = {
   /** Nur beim Gehalts-Hover gesetzt: FL / BL / STD. */
   contractShape: ContractShape | null;
   contractLength: number | null;
+  vertragBis?: number | null;
 };
 
 export type SaisonstandHoverListe = {
@@ -99,6 +103,7 @@ function baueListe(
       anteil: anteilVon(wert),
       contractShape: mitVertrag ? eintrag.contractShape : null,
       contractLength: mitVertrag ? eintrag.contractLength : null,
+      vertragBis: mitVertrag ? (eintrag.vertragBis ?? null) : null,
     })),
     weitere: rest.length,
     weitereSumme: runde(rest.reduce((gesamt, paar) => gesamt + paar.wert, 0)),
@@ -169,6 +174,7 @@ export function buildSaisonstandHoverKader(gameState: GameState, teamId: string)
         salary: endlich(resolvePlayerEconomyContract({ player: spieler, rosterEntry: eintrag }).salary),
         contractShape: eintrag.contractShape ?? null,
         contractLength: endlich(eintrag.contractLength),
+        vertragBis: vertragsEndSaison(gameState, eintrag),
         ovr: endlich(bewertungen.get(spieler.id)?.ovrNormalized ?? (spieler as { ovr?: number }).ovr),
         portraitUrl: (() => {
           const modell = getPlayerPortraitMediaModel(spieler);

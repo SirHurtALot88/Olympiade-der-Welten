@@ -21,6 +21,16 @@ export const CONTRACT_SHAPE_LABELS: Record<ContractShape, string> = {
 };
 
 /**
+ * ZAHLUNGSPLAN im Verhandlungsfenster (Chris 22.12.): „Front Loaded, Back Loaded oder normal“ in einfachen deutschen Worten.
+ * Dieselben drei Formen wie oben, nur ausfuehrlicher erklaert.
+ */
+export const ZAHLUNGSPLAN_TEXT: Record<ContractShape, { wort: string; kurz: string; satz: string }> = {
+  balanced: { wort: "Normal", kurz: "gleichmäßig", satz: "Jedes Jahr gleich viel." },
+  front_loaded: { wort: "Vorne mehr", kurz: "anfangs mehr Gehalt", satz: "Erste Jahre teurer, später günstiger." },
+  back_loaded: { wort: "Hinten mehr", kurz: "später mehr Gehalt", satz: "Jetzt günstiger, später teurer." },
+};
+
+/**
  * Beschriftet eine Vertragsform. Der Rueckfall bleibt Sache der aufrufenden Ansicht: die
  * Tabellen zeigen einen Gedankenstrich, der Markt-Kauf zeigt "offen", weil dort ein noch
  * nicht verhandelter Vertrag gemeint ist und nicht ein fehlender Wert.

@@ -88,6 +88,7 @@ import {
 } from "@/lib/foundation/season-matchday-fixtures-overview";
 import type { LeagueTier } from "@/lib/season/league-split";
 import { formatLeagueTierLabel, formatLeagueTierShortLabel, toLeagueSpanningPosition } from "@/lib/season/league-history";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 /**
  * "Neuer Look" Saisonstand — Liga-Board (flag-gated, additiv).
@@ -737,8 +738,8 @@ function renderKaderListePanel(input: {
               {mitVertrag && zeile.contractShape ? (
                 <span className="nl-standings-hover-shape">{CONTRACT_SHAPE_SHORT[zeile.contractShape] ?? "STD"}</span>
               ) : null}
-              {mitVertrag && zeile.contractLength != null ? (
-                <span className="nl-standings-hover-years">{zeile.contractLength} J.</span>
+              {mitVertrag && zeile.vertragBis != null ? (
+                <VertragsEnde saison={zeile.vertragBis} className="nl-standings-hover-years" />
               ) : null}
             </span>
             <span className="nl-teams-rank-preview-points nl-tnum">

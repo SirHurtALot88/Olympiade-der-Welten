@@ -27,6 +27,9 @@ type PostAntwort = {
   ansicht?: LigaDraftAnsicht | null;
   eintraege?: LigaDraftEintrag[];
   halt?: "mensch_am_zug" | "max_picks" | "draft_vorbei" | "wartet_auf_start";
+  /** Antwort auf `preis_fragen`. */
+  preis?: number;
+  kasseDanach?: number;
 };
 
 // 19.11. (Chris): „3x sollte standard geschwindigkeit sein“ — die frühere 3× (800 ms) ist die neue 1×; die neue 3× ist dreimal so schnell.
@@ -86,8 +89,9 @@ export function useLigaDraft(input: {
   saveId: string;
   teamId: string | null;
   roomContext: FoundationRoomContext | null | undefined;
+  draftVertrag: string;
 }) {
-  const { saveId, teamId, roomContext } = input;
+  const { saveId, teamId, roomContext, draftVertrag } = input;
   const [ansicht, setAnsicht] = useState<LigaDraftAnsicht | null>(null);
   const [geladen, setGeladen] = useState(false);
   const [hintergrund, setHintergrund] = useState(false);
@@ -267,11 +271,20 @@ export function useLigaDraft(input: {
 
   const aktionen = useMemo(
     () => ({
+      /** Genauen Preis beim Verkäufer erfragen (Nebel), vor dem verbindlichen Pick. */
+      preisFragen: async (playerId: string): Promise<{ preis: number; kasseDanach: number } | null> => {
+        const antwort = await sende("preis_fragen", { playerId });
+        if (antwort.success && typeof antwort.preis === "number" && typeof antwort.kasseDanach === "number") {
+          return { preis: antwort.preis, kasseDanach: antwort.kasseDanach };
+        }
+        if (!istStandKonflikt(antwort.error)) meldung("w", "Preis nicht erfragbar", fehlerText(antwort.error));
+        return null;
+      },
       pick: async (playerId: string, name: string) => {
         const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel() });
         if (antwort.success) {
           setZeig(null);
-          meldung("g", `${name} gepickt`, "Draft-Vertrag: 1 Saison, Gehalt wie angezeigt.");
+          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`);
         } else if (!istStandKonflikt(antwort.error)) meldung("w", "Pick nicht möglich", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },

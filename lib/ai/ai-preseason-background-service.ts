@@ -1,4 +1,5 @@
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
@@ -588,6 +589,17 @@ async function executeAiPreseasonBackgroundWork(input: {
     // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
     // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
     const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+
+    // SAISON_KREDIT (22.12., Stempel `saisonKredit`): ERST NACH dem Kauffenster, wenn alle Vertraege stehen, leiht jedes KI-Team, dessen Vorschau bis
+    // Saisonende ins Minus zeigt, EINMAL den ganzen Betrag (ohne Stempel ein Nichtstun). Die Kaeufe davor sind nur ohne diesen Kredit tragbar.
+    const nachFenster = persistence.getSaveById(saveId);
+    if (nachFenster) {
+      const sicherung = sichereKiZahlungsfaehigkeit(nachFenster.gameState);
+      if (sicherung.kredite.length > 0) {
+        persistence.saveSingleplayerState(saveId, sicherung.gameState);
+        for (const k of sicherung.kredite) kreditNotizen.push(`ai_saison_kredit:${k.teamId}:${k.betrag}:${k.laufzeit}s`);
+      }
+    }
 
     /**
      * KEIN MINUS MEHR, WENN DAS FENSTER ZU IST.

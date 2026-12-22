@@ -20,6 +20,7 @@ import {
 import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 
 import "./karriereenden.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 export type KarriereendenUebersichtProps = {
   gameState: GameState;
@@ -83,7 +84,7 @@ function Klub({ z }: { z: KarriereendenZeile }) {
 function Vertrag({ z }: { z: KarriereendenZeile }) {
   if (!z.ende || z.vertragRest == null) return <span className="kre-hinweis">–</span>;
   if (z.vertragRest === 0) return <span className="kre-rest0">läuft aus</span>;
-  return <span className="kre-rest1">{z.vertragRest} S</span>;
+  return <VertragsEnde saison={z.vertragBis} className="kre-rest1" />;
 }
 
 function Verlauf({ verlauf }: { verlauf: Array<{ wert: number; alter: number; phase: string; saison: string }> }) {

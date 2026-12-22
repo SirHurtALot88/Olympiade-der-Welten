@@ -49,6 +49,11 @@ export type TransfermarktBuyParams = {
    */
   rollenFaktor?: number;
   transferSource?: string;
+  /**
+   * Regel `vereinslosSofort`: der Mensch hat „Sofort verpflichten“ gewählt. Nur dann lässt der Kaufweg einen VERTRAGSLOSEN auch bei geschlossenem Fenster durch
+   * (`vereinslosSofortLage`); alle anderen Prüfungen bleiben. KI-Wege tragen `transferSource` und brauchen das nicht.
+   */
+  sofort?: boolean;
   /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
   transferGrund?: string;
   purchasePriceOverride?: number;
@@ -58,6 +63,8 @@ export type TransfermarktBuyParams = {
    * ohne diese Angabe hielte `handgeldNurFrei` ihn für vertragslos und legte Handgeld auf die Ablöse.
    */
   klubAbloese?: boolean;
+  /** EXTRA-HANDGELD (22.12., Stempel `handgeldAufschlag`): freiwillig mehr Handgeld in C. Ohne Regel oder mit Ablöse wird der Wert ignoriert. */
+  handgeldAufschlag?: number;
   /**
    * DIREKTKAUF BEIM AUSLANDSKLUB (22.12., `lib/market/ausland-direktkauf.ts`): der Spieler steht bei diesem Klub unter Vertrag. Der Kauf loest den Vertrag in EINEM Schreibvorgang
    * (Klubkasse + bar gezahlte Abloese, Spieler raus, neuer Vertrag bei uns). Nur der Angebotsweg setzt das.
@@ -148,6 +155,9 @@ export type TransfermarktBuyPreview = {
   laufzeitForderung?: LaufzeitBewertung | null;
   /** HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift aus der Kasse, nie Teil der Ablöse; `null` ohne Regel. */
   handgeld?: HandgeldInfo | null;
+  /** EXTRA-HANDGELD (22.12.): darf der Mensch hier freiwillig drauflegen, und wie viel mehr Gehalt zählt es für die Zusage (Anteil)? */
+  handgeldAufschlagMoeglich?: boolean;
+  handgeldBonus?: number;
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */

@@ -87,7 +87,7 @@ import {
   type TeamThemeCompositionRuntimeContext,
 } from "@/lib/ai/team-theme-composition-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
-import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
+import { getSoldPlayerSeasonBan, isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { risikoKreditRahmen } from "@/lib/ai/ai-loan-decision-service";
 import { kaderPlusFuer, kaderMinPlusFuer, kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
@@ -784,7 +784,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
     // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
     fuellenZuerst: kaufHaltbarPlan ? true : undefined,
-    haltbarKauf: !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // GEHALT_PUFFER (KI-Klubs): das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
+    haltbarKauf: vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;
@@ -1358,7 +1359,7 @@ function umbauMarkt(gameState: GameState, gegeben: Player[] | null): Player[] {
       (player) =>
         !imKader.has(player.id) &&
         (player.marketValue ?? 0) > 0 &&
-        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id }),
+        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id, teamId: null }),
     );
   }
   const sortiert = [...pool].filter((player) => (player.marketValue ?? 0) > 0).sort((a, b) => (a.marketValue ?? 0) - (b.marketValue ?? 0));
@@ -1475,7 +1476,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const buyoutByPlayerId = new Map<string, number>();
   const held = input.roster.map((player) => {
     const rosterEntry = rosterEntryByPlayerId.get(player.id) ?? null;
-    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt) und bringt nichts. Das steht als Restgehalt in der
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt, mit Stempel `vertragAufloesen` 80 % von Restsaison und Folgejahren) und bringt nichts. Das steht als Restgehalt in der
     // Abwaegung (Preis 0 aus `schaetzeVerkaufsAngebot`); die alte Nutzen-Runde sieht den Marktwert plus Abfindung als Abzug, ihr Netto liegt dann bei 0.
     const aufloesung = rosterEntry ? marktAbgabeFuer(input.gameState, rosterEntry) : null;
     const openBuyoutCost = aufloesung
@@ -1715,7 +1716,10 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
       const ersteRate = Math.max(0, entry.salary ?? 0);
       return Math.max(0, restgehalt - ersteRate);
     };
-    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null);
+    // Selbst aufgeloeste Vertraege sind nur fuer dieses Team gesperrt, deshalb erst hier (der Marktpool ist je Spielstand gemerkt).
+    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null).filter(
+      (player) => getSoldPlayerSeasonBan({ gameState: input.gameState, playerId: player.id, teamId: input.team.teamId })?.nurFuerTeamId !== input.team.teamId,
+    );
     if (markt.length > 0 && staerkeAchsen && held.length > 1 && !auffuellenZuerst()) {
       const achsen = staerkeAchsen;
       const punktwert = marktPreisJeQualitaetspunkt(markt, achsen, input.gameState);

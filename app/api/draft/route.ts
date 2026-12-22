@@ -34,6 +34,7 @@ import {
   bucheMenschAuslassen,
   bucheMenschFertig,
   bucheMenschPick,
+  frageDraftPreis,
   bucheMenschUeberspringen,
   istHintergrundLaufAktiv,
   laufeKiImHintergrund,
@@ -60,6 +61,7 @@ type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
   | "pick"
+  | "preis_fragen"
   | "auslassen"
   | "fertig"
   | "ueberspringen"
@@ -73,6 +75,7 @@ const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
   "pick",
+  "preis_fragen",
   "auslassen",
   "fertig",
   "ueberspringen",
@@ -198,7 +201,7 @@ export async function POST(request: Request) {
      * diese Aktionen prueft der Dienst den Stand nicht; `erwarteteNr` bleibt Pflicht (A6, Protokoll), Doppelklick ist harmlos
      * (Auto-Pick/Variante B setzen denselben Zustand, Variante A und „fertig“ lehnt der Dienst beim zweiten Mal ab).
      */
-    const standFuerDienst = aktion === "ueberspringen" || aktion === "startwahl" || aktion === "wunschliste" || aktion === "auto_pick" || aktion === "fertig" ? null : erwarteteNr;
+    const standFuerDienst = aktion === "ueberspringen" || aktion === "startwahl" || aktion === "wunschliste" || aktion === "preis_fragen" || aktion === "auto_pick" || aktion === "fertig" ? null : erwarteteNr;
 
     // Gastgeber-Aktionen: Draft anlegen/abbrechen, Auto-Pick fuer ein fremdes Team (Konzept Frage 7: „Auto-Pick
     // auslösen“ für einen Abwesenden, mit Rueckfrage in der Seite und Eintrag im Verlauf).
@@ -270,6 +273,10 @@ export async function POST(request: Request) {
           erwarteteNr,
           idempotencyKey: body.idempotencyKey,
         });
+        break;
+      case "preis_fragen":
+        if (!body.playerId) return fehler("playerId_fehlt", 400);
+        ergebnis = frageDraftPreis({ persistence, saveId, teamId, playerId: body.playerId });
         break;
       case "startwahl": {
         const wahl = body.wahl === "selbst" ? "selbst" : body.wahl === "spielen" ? "spielen" : null;
@@ -359,7 +366,8 @@ export async function POST(request: Request) {
 
     const save = persistence.getSaveById(saveId);
     const ansicht = save
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12 })
+      // Voller Verlauf wie der Abruf der Seite (verlauf=0): sonst rechnet das Draft-Ergebnis nach dem letzten Klick nur aus den letzten 40 Einträgen (Picks, teuerster Pick, „noch frei“).
+      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0 })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };

@@ -10,7 +10,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
-import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
@@ -168,7 +168,7 @@ export function baueDraftErgebnis(input: {
     const pick = pickByPlayer.get(playerId);
     const roster = rosterByPlayer.get(playerId);
     const karte = ansicht.spieler[playerId];
-    const ende = roster ? endSaisonNummer(roster, gameState) : null;
+    const ende = roster ? vertragsEndSaison(gameState, roster) : null;
     const endeSaison = ende ?? laufend;
     const top = input.disziplinIds
       .map((disziplinId) => ({ disziplinId, wert: p?.disciplineRatings?.[disziplinId] }))

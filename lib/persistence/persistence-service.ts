@@ -1,6 +1,7 @@
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { createSaveGameState, loadFreshSeasonOneSeedData, loadSeedData } from "@/lib/data/dataAdapter";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { gesammelterStand, sammleStand } from "@/lib/persistence/gesammelt-speichern";
 import { assertKeinVeralteterKoopSchreibvorgang } from "@/lib/persistence/koop-schreibkonflikt";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { withScenarioMeta } from "@/lib/persistence/scenario-meta";
@@ -102,13 +103,15 @@ export function createPersistenceService(): PersistenceService {
       };
     },
     getActiveSave(ownerId) {
-      return saveRepository.getActiveSave(ownerId);
+      const aktiv = saveRepository.getActiveSave(ownerId);
+      return (aktiv && gesammelterStand(aktiv.saveId)) ?? aktiv;
     },
     getSaveById(saveId) {
       if (saveId === "active" || saveId === "current") {
-        return saveRepository.getActiveSave();
+        const aktiv = saveRepository.getActiveSave();
+        return (aktiv && gesammelterStand(aktiv.saveId)) ?? aktiv;
       }
-      return saveRepository.getSaveById(saveId);
+      return gesammelterStand(saveId) ?? saveRepository.getSaveById(saveId);
     },
     getSaveVersionMetadata(saveId) {
       return saveRepository.getSaveVersionMetadata(saveId);
@@ -116,7 +119,7 @@ export function createPersistenceService(): PersistenceService {
     saveSingleplayerState(saveId, gameState, input) {
       const perfCount = process.env.OLY_PERF_COUNT_SAVES === "1";
       const t0 = perfCount ? Number(process.hrtime.bigint()) : 0;
-      const existing = saveRepository.getSaveById(saveId);
+      const existing = gesammelterStand(saveId) ?? saveRepository.getSaveById(saveId);
       // Befund F3 (Aufgabe #46): DIE eine Engstelle, an der jeder Koop-Schreibvorgang vorbeikommt.
       // Begruendung und Grenzen stehen vollstaendig in `koop-schreibkonflikt.ts`; hier steht nur
       // der Aufruf — und er MUSS vor `withNextSaveVersion` stehen, denn genau dieses Hochzaehlen
@@ -129,11 +132,13 @@ export function createPersistenceService(): PersistenceService {
         });
       }
       const nextGameState = withNextSaveVersion(gameState, existing?.gameState.saveVersion);
-      const result = saveRepository.saveGameState({
-        saveId,
-        status: input?.status ?? existing?.status,
-        gameState: nextGameState,
-      });
+      const result =
+        sammleStand(saveId, nextGameState, input?.status) ??
+        saveRepository.saveGameState({
+          saveId,
+          status: input?.status ?? existing?.status,
+          gameState: nextGameState,
+        });
       if (perfCount) {
         SAVE_PERF.count += 1;
         SAVE_PERF.ms += (Number(process.hrtime.bigint()) - t0) / 1e6;

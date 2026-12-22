@@ -111,7 +111,7 @@ describe("scripts/ci-pr-testauswahl.ts", () => {
 
 describe("ci.yml haelt die Schalter ein", () => {
   it("jeder Job, der Node-Skripte fährt, installiert die Abhängigkeiten (Fund im ersten PR-Lauf: tsx not found)", () => {
-    for (const name of ["test-and-smoke", "build", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "seiten-waechter"]) {
+    for (const name of ["pflicht-tests", "build", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "seiten-waechter"]) {
       const anfang = ci.indexOf(`\n  ${name}:\n`);
       expect(anfang, name).toBeGreaterThan(-1);
       const naechster = ci.slice(anfang + 1).search(/\n  [a-z-]+:\n/);
@@ -200,7 +200,7 @@ describe("ci.yml spart Wartezeit (19.12., Auftrag Chris: CI-Wartezeit verkuerzen
   });
 
   it("der schlanke Checkout laesst nur Abnahme-Bilder unter docs/design weg", () => {
-    for (const name of ["weiche", "oly-lint", "test-and-smoke", "build", "seiten-waechter", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "lockfile-libc-waechter"]) {
+    for (const name of ["weiche", "oly-lint", "pflicht-tests", "build", "seiten-waechter", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "lockfile-libc-waechter"]) {
       const text = job(name);
       expect(text, name).toContain("filter: blob:none");
       expect(text, name).toContain("sparse-checkout-cone-mode: false");

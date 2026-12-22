@@ -41,6 +41,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { de } from "../transfermarkt-modern/tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
 
@@ -164,7 +165,7 @@ function TransferTafel({
             {th("abl", zugang ? "Ablöse" : "Erlös", zugang ? "Ablösesumme in C. Teuer färbt rot." : "Erlös in C nach Abzug des Restgehalts. Hoch färbt blau.", false, true)}
             {th("geh", "Gehalt / Saison", "Gehalt bei Wechsel je Saison, klein je Spieltag. Niedrig ist gut.", false, true)}
             {th("wert", "Wert seit Wechsel", "Marktwert heute minus Marktwert beim Wechsel, in C")}
-            {th("lz", zugang ? "Laufzeit" : "Restlaufzeit", zugang ? "Vertragslaufzeit in Saisons" : "Verbleibende Vertragsdauer beim Wechsel, in Saisons")}
+            {th("lz", "Vertrag", zugang ? "Letzte Saison des unterschriebenen Vertrags" : "Letzte Saison des Vertrags beim Wechsel")}
           </tr>
         </thead>
         <tbody>
@@ -220,7 +221,7 @@ function TransferTafel({
                 <td className="bc-t" title={z.mwHeute != null ? `Marktwert heute ${de(z.mwHeute)} C, beim Wechsel ${de(z.mwDamals)} C` : undefined}>
                   {z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}
                 </td>
-                <td className="bc-t">{z.laufzeit} S</td>
+                <td className="bc-t"><VertragsEnde saison={z.vertragBis} /></td>
               </tr>
             );
           })}
@@ -250,11 +251,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "abgang" as const,
       name: x.name,
       wann: x.fensterText,
-      text: x.vermittler ? "Vermittler beauftragt" : "Verkauf vorgemerkt",
+      text: x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung vorgemerkt" : "Verkauf vorgemerkt",
       betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
       titel: x.vermittler
         ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
-        : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
+        : x.aufloesung
+          ? `${x.name}: Auflösung vorgemerkt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
+          : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
     })),
   ];
   return (

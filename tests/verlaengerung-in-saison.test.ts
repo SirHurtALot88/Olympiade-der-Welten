@@ -9,6 +9,7 @@ import {
   resolveContractExitRenewBias,
   resolveContractRenewalTco,
 } from "@/lib/contracts/contract-renewal-service";
+import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
@@ -356,6 +357,9 @@ describe("Verlaengerung waehrend der Saison", () => {
     expect(gesperrt.blockingReasons).toContain("in_season_renewal_draft_s1");
     const ohne = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 8 });
     expect(ohne.blockingReasons).not.toContain("in_season_renewal_draft_s1");
+    // Die Oberfläche fragt dieselbe Prüfung: gesperrter Knopf statt Fenster, das dann ablehnt.
+    expect(verlaengernSperrText(gestempelt, gestempelt.rosters.find((r) => r.playerId === "p1"))).toBe("erst am Saisonende möglich");
+    expect(verlaengernSperrText(save.gameState, save.gameState.rosters.find((r) => r.playerId === "p1"))).toBeNull();
   });
 
   it("Vorstands-Gehaltstopf bleibt hart (Gehaltserhoehung ueber dem freien Gehaltsbudget)", () => {

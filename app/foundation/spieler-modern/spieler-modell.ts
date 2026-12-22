@@ -10,6 +10,7 @@
  * bei Gleichstand nach Name (`nebelSortWert`, `stufeAb`) - nie nach einem verdeckten Wert. Oeffentlich fuer alle Betrachter:
  * Marktwert, Player Points, Einsaetze, Form, Verletzung, Vertragsende, Kaufpreis. Der Finanzwert eines Teams kommt hier nicht vor.
  */
+import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import type { Discipline, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
@@ -29,6 +30,9 @@ import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
+import { auslandVertragsEndSaison, bisEinschlText, vertragsEndSaison } from "@/lib/contracts/vertragsende";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { baueSaisonFortschritt } from "@/lib/training/training-heatmap";
 import { aktuellesTrainingsZielId } from "@/lib/training/trainings-vorlieben";
@@ -120,10 +124,14 @@ export type SpielerZeile = {
   belastung: number | null;
   /* Geld und Vertrag */
   mw: number | null;
+  /** „52 bis 112“, wenn der Marktwert fuer dich verschleiert ist (fremder Spieler); sonst `null`. `mw` ist dann der untere Rand (Sortieren, Filtern). */
+  mwSpanne: string | null;
   mwAnzeige: MwVkAnzeige;
   gehalt: number | null;
   forderung: number | null;
   rest: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“), auch für Auslandsverträge. */
+  vertragBis: number | null;
   vertragsform: string | null;
   kauf: number | null;
   wertAenderung: number | null;
@@ -319,10 +327,12 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       muede: fatigue != null && fatigue >= MUEDE_AB,
       belastung: fatigue,
       mw,
+      mwSpanne: player.marktwertAnzeige && !player.marktwertAnzeige.exakt ? marktwertAnzeigeText(player.marktwertAnzeige, 0) : null,
       mwAnzeige,
       gehalt: salary,
       forderung,
       rest: roster ? zahl(roster.contractLength) : null,
+      vertragBis: roster ? vertragsEndSaison(gameState, roster) : auslandVertragsEndSaison(gameState, player.id),
       vertragsform: roster?.contractShape ?? null,
       kauf,
       // Wertänderung = dieselbe Quelle wie die Klammer bei MW · VK (VK minus Marktwert, nur eigene Spieler; fremde: null).
@@ -414,10 +424,18 @@ export const MW_KLASSEN: ReadonlyArray<readonly [number, number, string]> = [
  */
 export const VERTRAG_KLASSEN: ReadonlyArray<readonly [number, string]> = [
   [0, "läuft aus"],
-  [1, "+1 Saison"],
-  [2, "+2 Saisons"],
+  [1, "nächstes Ende"],
+  [2, "übernächstes Ende"],
   [3, "später"],
 ];
+
+/** Beschriftung der Filter-Chips: die Saison, mit der die Verträge dieser Klasse enden („+1 Saison“ wäre eine bloße Zahl). */
+export function vertragsKlasseText(klasse: number, gameState: GameState): string {
+  const fest = VERTRAG_KLASSEN.find((v) => v[0] === klasse)?.[1] ?? "";
+  const laufend = getCurrentSeasonNumber(gameState);
+  if (laufend == null || (klasse !== 1 && klasse !== 2)) return fest;
+  return bisEinschlText(laufend + klasse - (hasSeasonEndContractTickApplied(gameState) ? 0 : 1));
+}
 
 export function vertragsKlasse(restlaufzeit: number | null | undefined): number | null {
   if (restlaufzeit == null || !Number.isFinite(restlaufzeit)) return null;

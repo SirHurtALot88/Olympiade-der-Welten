@@ -35,6 +35,8 @@
  * REIN: keine Spielstand-Lesung (die steht in `laufzeit-forderung-spielstand.ts`). Mensch und KI rufen dieselbe Funktion.
  */
 import { laufzeitTendenzGrund, type LaufzeitTendenzInfo } from "@/lib/contracts/laufzeit-tendenz";
+import { laufzeitKlammerText } from "@/lib/contracts/vertragsende";
+import type { GameState } from "@/lib/data/olyDataTypes";
 
 export const LAUFZEIT_FORDERUNG = {
   /** Unter dieser Festigkeit ist der Spieler flexibel (Fenster eine Saison weiter). */
@@ -193,8 +195,12 @@ export function naechsteAnnehmbareLaufzeit(
 }
 
 /** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
-export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz">): string {
-  const s = (n: number) => `${n} ${n === 1 ? "Saison" : "Saisons"}`;
+export function laufzeitForderungSatz(
+  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz">,
+  /** Mit Spielstand steht hinter jeder Länge das Vertragsende. */
+  gameState?: Pick<GameState, "season" | "gamePhase"> | null,
+): string {
+  const s = (n: number) => laufzeitKlammerText(gameState, n);
   // TENDENZ: kein „oder geht“, nur ein Preis; der Grund (Fit, Teamruf) steht dahinter.
   const grund = laufzeitTendenzGrund(b.tendenz);
   const mit = (satz: string) => (grund ? `${satz} ${grund}` : satz);
@@ -207,5 +213,5 @@ export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wu
     );
   }
   if (b.ueber > 0) return mit(`Länger als gewünscht (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`);
-  return mit(`Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`);
+  return mit(gameState ? `Im Fenster ${b.mindest} bis ${s(b.hoechst)}, am liebsten ${s(b.wunsch)}.` : `Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`);
 }

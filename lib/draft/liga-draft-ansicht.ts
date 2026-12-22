@@ -210,6 +210,8 @@ export type LigaDraftAnsicht = {
     startWahl: "offen" | "spielen" | "selbst" | null;
     /** Picks bis zum eigenen Zug (0 = jetzt; `null` = nicht in der Reihenfolge). Ueber die Rundengrenze nach heutigem Stand geschaetzt. */
     picksBisZug: number | null;
+    /** Erfragte Preise (Spieler-ID -> genaue Ablöse): diese zeigt das Brett dem eigenen Team genau, alles andere bleibt Spanne. */
+    preisAuskunft: Record<string, number>;
   };
 };
 
@@ -425,6 +427,12 @@ export function baueLigaDraftAnsicht(input: {
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),
       picksBisZug: index >= 0 ? index : null,
+      preisAuskunft: Object.fromEntries(
+        (betrachter.preisAuskunft ?? []).flatMap((id) => {
+          const spieler = gameState.players.find((p) => p.id === id);
+          return spieler ? [[id, Math.round(preisWertFuer(gameState, spieler) * 100) / 100] as const] : [];
+        }),
+      ),
     };
   }
 

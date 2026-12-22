@@ -11,3 +11,5 @@ Stempel `seasonState.mindestkaderAusnahme` (`lib/resolve/mindestkader-ausnahme.t
 **Messung:** Käufe über die Ausnahme zählen im Bericht; Gehalt/fest je Liga mit und ohne diese Käufe; keine Kasse im Minus.
 
 **Verkaufssperre (PM-Entscheidung 22.12., Chris hat die Entscheidung delegiert; ändert die Regel vom 22.11.):** Unter 12 Spielern hebt dieselbe Ausnahme auch die globale Sperre nach Vertragsende auf, für Vereinslose bis Marktwert 15. Für den **letzten Verein** des Spielers gilt die Sperre weiter (kein Rückkauf). Befund Lauf 6: 5 Teams blieben bei 11, weil alle 45 passenden Vereinslosen gesperrt waren (`mindestkaderSperreFrei`, beide Kaufwege `previewLocalTransfermarktBuy` und `executeLocalTransfermarktBuy`).
+
+Seit Chris 22.12. sperrt ein ausgelaufener Vertrag niemanden mehr (`vereinslos-sofort.md`); und eine Vertragsauflösung nur noch den alten Klub; diese Ausnahme betrifft damit nur noch die Sperre nach einem Verkauf.

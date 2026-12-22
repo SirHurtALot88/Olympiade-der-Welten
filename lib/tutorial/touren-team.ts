@@ -52,7 +52,7 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "spieler.nebel", art: "I", ziel: t("spieler-nebelhinweis"), ansichten: ["players"],
     titel: "Nebel: was du weißt",
-    was: "Was du nicht gescoutet hast, siehst du nur grob. Marktwert, PP, Form, Verletzung und Vertragsende sieht jeder genau.",
+    was: "Was du nicht gescoutet hast, siehst du nur grob, den Marktwert Fremder nur als Spanne. PP, Form, Verletzung und Vertragsende sieht jeder genau.",
     tust: "Spieler scouten, wenn du es genau wissen willst.",
     wirkt: "Sortieren und Filtern nutzen nur das, was du wirklich weißt.",
   },

@@ -4,6 +4,7 @@
   }
   function stepSpurtRumpf(dt){
     if(done)return;
+    if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveSchritt(dt); return; }   // Takeshi-Pool (63-12)
     // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)

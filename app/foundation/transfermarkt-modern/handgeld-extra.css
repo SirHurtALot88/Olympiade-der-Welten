@@ -1,0 +1,7 @@
+/* Extra-Handgeld-Regler: erbt Schrift und Farben der Seite (Transfermarkt und Spielerakte teilen sich ihn). */
+.hgx{display:flex;flex-direction:column;gap:.25em;margin-top:.5em;padding:.4em .6em;border:1px solid rgba(240,195,90,.28);border-radius:.4em;background:rgba(240,195,90,.06);min-width:0}
+.hgx-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:.6em}
+.hgx-titel{font-family:var(--schrift-zahl,inherit);text-transform:uppercase;letter-spacing:.04em;font-size:.85em;opacity:.75}
+.hgx-kopf strong{font-family:var(--schrift-zahl,inherit);font-size:1.15em;color:#f0c35a;white-space:nowrap}
+.hgx input[type="range"]{width:100%;accent-color:#f0c35a}
+.hgx p{margin:0;font-size:.82em;line-height:1.3;opacity:.7}

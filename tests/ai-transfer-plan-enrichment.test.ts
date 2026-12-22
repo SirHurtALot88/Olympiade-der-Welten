@@ -95,6 +95,7 @@ describe("chooseSwapAwarePackages", () => {
     });
 
     expect(result.buys[0]?.playerName).toBe("Successor");
-    expect(result.swapReason).toMatch(/Tausch:/);
+    // Es gibt keinen Tausch Spieler gegen Spieler mehr (Chris 22.12., #2994): das Paket heisst Verkauf UND Kauf.
+    expect(result.swapReason).toMatch(/^Verkauf und Kauf: .+ -> .+/);
   });
 });

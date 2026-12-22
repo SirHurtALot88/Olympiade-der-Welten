@@ -9,6 +9,7 @@
  * Preis P = so hoch wie der Kaeufer zahlen will, hoechstens das obere Ende der Spanne, mindestens das untere (Spanne auf dem Marktwert DIESES Zeitpunkts).
  */
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
+import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -88,7 +89,7 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
         idempotencyKey: `${schluessel}:verkauf`,
       });
       if (!verkauf.activePlayerRemoved) continue; // nichts geaendert, naechster Kaeufer (gleicher Verkauf scheitert aber meist wieder)
-      const kauf = executeLocalTransfermarktBuy({
+      const kauf = executeLocalTransfermarktBuy(mitWechselGehalt({
         saveId: input.saveId,
         seasonId: snapshot.season.id,
         teamId: bieter.teamId,
@@ -99,7 +100,7 @@ export function fuehreVermittlerAuftraegeAus(input: { saveId: string; persistenc
         klubAbloese: true,
         bypassSoldThisSeasonCooldown: true,
         idempotencyKey: `${schluessel}:kauf`,
-      });
+      }, mindestGehaltImWechsel(snapshot, snapshot.rosters.find((r) => r.id === v.activePlayerId))));
       if (!kauf.activePlayerCreated) {
         // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
         // `restoresPreviousState`: absichtlich aelterer Stand; ohne die Flagge weist ihn der Koop-Schreibschutz ab und nur der Verkauf bliebe.

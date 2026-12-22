@@ -593,6 +593,8 @@ export function laufeKiZuege(input: {
    * mit `max_picks`, und der Aufrufer rechnet die neue Runde vor.
    */
   nurRunde?: number;
+  /** Endet den Happen am Ende der Runde, in der er begann: der Hintergrundlauf speichert so einmal je Runde. */
+  bisRundenEnde?: boolean;
   /** CLAUDE-DRAFT: endet den Happen vor dem Zug eines Teams, fuer das erst neu gefragt werden muss (`braucheNeuFrage`). */
   vorZugUnterbrechen?: (gameState: GameState, draft: LigaDraftZustand, teamId: string) => boolean;
 }): LigaDraftKiSchrittErgebnis {
@@ -610,6 +612,7 @@ export function laufeKiZuege(input: {
     // Startwahl offen: der Draft steht bei Pick 1, bis jeder Mensch gewaehlt hat (19.11.).
     if (wartetAufStartWahl(draftAusKontext(ctx))) return { eintraege, draft: draftAusKontext(ctx), halt: "wartet_auf_start" as const };
     let halt: LigaDraftKiSchrittErgebnis["halt"] = "max_picks";
+    const rundeZuBeginn = draftAusKontext(ctx).runde;
     while (eintraege.length < maxPicks && (frist == null || eintraege.length === 0 || Date.now() < frist)) {
       const draft = draftAusKontext(ctx);
       const zug = werIstDran(draft);
@@ -622,6 +625,7 @@ export function laufeKiZuege(input: {
         break;
       }
       if (input.nurRunde != null && draft.runde !== input.nurRunde) break;
+      if (input.bisRundenEnde && draft.runde !== rundeZuBeginn) break;
       if (input.vorZugUnterbrechen?.(ctx.save.gameState, draft, zug.teamId)) break;
       const eintrag = fuehreAutomatischenZugAus(ctx, input.saveId);
       if (!eintrag) break;
@@ -690,6 +694,46 @@ export type LigaDraftMenschPickErgebnis = {
   kauf: Omit<TransfermarktBuyExecuteResult, "gameStateAfter">;
 };
 
+/**
+ * Preisauskunft vor dem Pick: unter dem Marktwert-Nebel sieht ein Mensch die Ablöse nur als Spanne. Bevor er verbindlich pickt, nennt ihm
+ * der Verkäufer den genauen Preis und die Kasse danach; die Auskunft bleibt für dieses Team sichtbar. Nur wer gerade picken darf, fragt.
+ */
+export function frageDraftPreis(input: {
+  persistence: PersistenceService;
+  saveId: string;
+  teamId: string;
+  playerId: string;
+}): { preis: number; kasseDanach: number } {
+  return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
+    const draft = draftAusKontext(ctx);
+    if (wartetAufStartWahl(draft)) throw new LigaDraftFehler("draft_wartet_auf_start");
+    const team = pruefeMenschTeam(draft, input.teamId);
+    const gameState = ctx.save.gameState;
+    pruefeDarfPicken(draft, team, input.teamId);
+    const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
+    if (!spieler) throw new LigaDraftFehler("spieler_unbekannt", 404);
+    if (gameState.rosters.some((eintrag) => eintrag.playerId === input.playerId)) throw new LigaDraftFehler("spieler_vergeben");
+    const preis = preisWertFuer(gameState, spieler);
+    const kasse = gameState.teams.find((eintrag) => eintrag.teamId === input.teamId)?.cash ?? 0;
+    const bekannt = team.preisAuskunft ?? [];
+    if (!bekannt.includes(input.playerId)) {
+      setzeDraftImKontext(ctx, { ...draft, teams: { ...draft.teams, [input.teamId]: { ...team, preisAuskunft: [...bekannt, input.playerId] } } });
+    }
+    return { preis: Math.round(preis * 100) / 100, kasseDanach: Math.round((kasse - preis) * 100) / 100 };
+  });
+}
+
+/** Am eigenen Platz (geordnete Phase, ohne Auto-Pick) oder im Nachzug. */
+function pruefeDarfPicken(draft: LigaDraftZustand, team: LigaDraftTeamZustand, teamId: string): void {
+  if (team.status === "nachzug") {
+    if (draft.status !== "nachzug") throw new LigaDraftFehler("nachzug_erst_nach_dem_draft");
+    return;
+  }
+  const zug = werIstDran(draft);
+  if (!zug || zug.teamId !== teamId) throw new LigaDraftFehler("nicht_am_zug");
+  if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
+}
+
 /** Mensch-Pick: am eigenen Platz (geordnete Phase) oder im Nachzug. Kauf ueber den Produktionsweg der Kauf-Route. */
 export function bucheMenschPick(input: {
   persistence: PersistenceService;
@@ -706,13 +750,7 @@ export function bucheMenschPick(input: {
     const team = pruefeMenschTeam(draft, input.teamId);
     const gameState = ctx.save.gameState;
     const imNachzug = team.status === "nachzug";
-    if (imNachzug) {
-      if (draft.status !== "nachzug") throw new LigaDraftFehler("nachzug_erst_nach_dem_draft");
-    } else {
-      const zug = werIstDran(draft);
-      if (!zug || zug.teamId !== input.teamId) throw new LigaDraftFehler("nicht_am_zug");
-      if (team.autoPick) throw new LigaDraftFehler("auto_pick_ist_an");
-    }
+    pruefeDarfPicken(draft, team, input.teamId);
     if (kaderGroesse(gameState, input.teamId) >= rosterMaxFuer(gameState, input.teamId)) {
       throw new LigaDraftFehler("kader_voll");
     }
@@ -1006,12 +1044,16 @@ const laufendeHintergrundLaeufe = new Set<string>();
 const hintergrundAbbruch = new Set<string>();
 
 /**
- * Zeit je Happen des Hintergrundlaufs. Vorher waren es fest 8 Picks am Stueck (0,1–0,2 s je Pick, auf langsamer Hardware
- * deutlich mehr) — mehrere Ligen im selben Prozess (Raeume, Tests) hielten die Event-Loop damit sekundenlang fest. Gefunden an
- * #1642 (CI): ein 6-ms-Test lief nach sechs Raum-Starts in den 20-s-Timeout (lib/hintergrund/hintergrund-arbeit.ts). Mit
- * Zeitbudget blockiert ein Happen hoechstens etwa einen Pick; schnelle Picks werden weiter gebuendelt geschrieben.
+ * SPEICHERN JE RUNDE (Chris 22.12.: „nicht mehr nach jedem Draft speichern, sondern jede Runde“). Ein Happen des
+ * Hintergrundlaufs ist eine Draft-Runde mit EINEM Schreiben des Spielstands. Er endet frueher, sobald ein Mensch dran ist oder
+ * der Draft vorbei ist; Picks von Menschen werden wie bisher sofort gespeichert. Geht der Server mitten in der Runde aus, fehlen
+ * nur die KI-Picks dieser Runde, und sie werden aus demselben Startwert gleich noch einmal gerechnet. Ein halb gespeicherter
+ * Stand entsteht nicht (ein Schreibvorgang je Happen), und alle Mitspieler lesen denselben gespeicherten Stand.
+ *
+ * Dieses Zeitbudget ist nur die Sicherung: dauert eine Runde auf einer langsamen Maschine laenger, wird mitten in ihr gespeichert,
+ * statt die Event-Loop noch laenger zu halten (lib/hintergrund/hintergrund-arbeit.ts).
  */
-export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 120;
+export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 3000;
 /**
  * „Vor zu meinem Pick“ und „Selbst kaufen“ (19.11./21.11., Chris: „die KI soll wirklich im Schnelldurchlauf sein … nur rechnen,
  * nichts anzeigen“): ALLE KI-Picks bis zum naechsten Menschen laufen in EINEM Happen mit EINEM Schreiben des Spielstands.
@@ -1019,7 +1061,7 @@ export const LIGA_DRAFT_HAPPEN_BUDGET_MS = 120;
  * aber ~0,6 s; je Pick geschrieben waren es 31 Schreibvorgaenge. Die Event-Loop steht dabei einmal ~2 s (31 Picks) — danach
  * ist der Spielstand fertig, und die Seite zeigt ihn. `LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS` ist nur die Sicherung: eine sehr langsame
  * Maschine oder eine grosse Liga teilt den Lauf nach dieser Zeit in einen zweiten Happen, statt die Event-Loop minutenlang zu
- * halten. Nur fuer den ausdruecklich angeforderten Vorlauf; der Standard-Hintergrundlauf bleibt bei 120 ms.
+ * halten. Nur fuer den ausdruecklich angeforderten Vorlauf; der Standard-Hintergrundlauf speichert je Runde.
  */
 export const LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS = 8000;
 export const LIGA_DRAFT_VOR_JE_HAPPEN = 1000;
@@ -1029,9 +1071,10 @@ export function istHintergrundLaufAktiv(saveId: string): boolean {
 }
 
 /**
- * Faehrt die KI-Zuege im Hintergrund, bis ein Mensch dran ist oder die geordnete Phase vorbei ist. In Haeppchen von
- * `jeHappen` Zuegen mit einer Pause fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je
- * Happen ein Schreibvorgang. Ein Lauf je Spielstand und Prozess.
+ * Faehrt die KI-Zuege im Hintergrund, bis ein Mensch dran ist oder die geordnete Phase vorbei ist. In Haeppchen mit einer
+ * Pause fuer die Event-Loop dazwischen (Statusabfragen und andere Routen kommen dran), je Happen ein Schreibvorgang. Ohne
+ * Angabe ist ein Happen eine Draft-Runde; mit `jeHappen` sind es so viele Zuege, ueber Rundengrenzen hinweg (Vor-Modus).
+ * Ein Lauf je Spielstand und Prozess.
  */
 export async function laufeKiImHintergrund(input: {
   persistence: PersistenceService;
@@ -1054,7 +1097,8 @@ export async function laufeKiImHintergrund(input: {
         const ergebnis = await laufeKiZuegeMitClaude({
           persistence: input.persistence,
           saveId: input.saveId,
-          maxPicks: input.jeHappen ?? 8,
+          maxPicks: input.jeHappen ?? LIGA_DRAFT_VOR_JE_HAPPEN,
+          bisRundenEnde: input.jeHappen == null,
           zeitBudgetMs: input.happenBudgetMs ?? LIGA_DRAFT_HAPPEN_BUDGET_MS,
         });
         picks += ergebnis.eintraege.length;

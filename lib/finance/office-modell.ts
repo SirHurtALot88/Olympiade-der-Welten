@@ -24,6 +24,7 @@ import {
 } from "@/lib/board/vorstand-ziele-erweitert";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState, TeamSeasonObjectiveRecord, VorstandGespraechZustand, VorstandPraemienPlan } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespraechCharakter, gespraecheFrei, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
@@ -233,7 +234,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       freigegeben: gespr.lieblingFreigegeben,
       portrait: p ? getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath) : null,
       className: p?.className ?? null,
-      vertragBisSaison: roster ? (restlaufzeit(roster, gameState) + nr - 1) : null,
+      vertragBisSaison: roster ? vertragsEndSaison(gameState, roster) : null,
       rasse: p?.race ?? null,
       gehaltSaison: roster ? r2(roster.salary ?? 0) : null,
       gehaltSpieltag: roster ? r2((roster.salary ?? 0) / Math.max(1, gameState.season.matchdayIds?.length ?? 20)) : null,
@@ -303,7 +304,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
         moral: moralByPlayer.get(r.playerId) ?? null,
         gehaltSaison: r2(r.salary ?? 0),
         gehaltSpieltag: r2((r.salary ?? 0) / Math.max(1, gameState.season.matchdayIds?.length ?? 20)),
-        vertragBisSaison: nr + rest - 1,
+        vertragBisSaison: vertragsEndSaison(gameState, r),
         auslaufend: rest <= 1,
         liebling: liebling?.playerId === r.playerId,
         treueKosten: r2((r.salary ?? 0) * treue.anteil),

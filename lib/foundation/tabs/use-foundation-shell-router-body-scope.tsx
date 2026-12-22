@@ -834,6 +834,7 @@ import {
   formatLocalePoints,
 } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -3802,7 +3803,7 @@ export function useFoundationShellRouterBodyScope({
       status: "accepted",
       tone: "success",
       title: "Angebot angenommen",
-      message: `${marketBuyPreview.player.name} akzeptiert: Ablöse ${formatTransfermarktCurrency(marketBuyPreview.purchasePrice)}, Vertrag ${marketBuyPreview.contractLength} Season(s), Gehalt gesamt ${marketBuyPreview.totalSalary != null ? formatDisplayMoney(marketBuyPreview.totalSalary) : "—"}, Cash danach ${formatTransfermarktCurrency(marketBuyPreview.cashAfter)}.`,
+      message: `${marketBuyPreview.player.name} akzeptiert: Ablöse ${formatTransfermarktCurrency(marketBuyPreview.purchasePrice)}, Vertrag ${laufzeitAuswahlText(gameState, marketBuyPreview.contractLength)}, Gehalt gesamt ${marketBuyPreview.totalSalary != null ? formatDisplayMoney(marketBuyPreview.totalSalary) : "—"}, Cash danach ${formatTransfermarktCurrency(marketBuyPreview.cashAfter)}.`,
     });
     window.requestAnimationFrame(() => {
     });
@@ -4075,7 +4076,7 @@ export function useFoundationShellRouterBodyScope({
     void requestTransfermarktSellPreview(marketSellSubject, marketSellPreview?.team?.id);
   }
 
-  async function confirmTransfermarktSell() {
+  async function confirmTransfermarktSell(aufloesen?: boolean) {
     if (readMeta.source === "prisma") {
       setMarketSellError("Prisma-Referenz ist read-only. Für Verkäufe bitte lokalen Testspielstand nutzen.");
       return;
@@ -4121,6 +4122,7 @@ export function useFoundationShellRouterBodyScope({
           activePlayerId: marketSellPreview.activePlayer.id,
           idempotencyKey: verkaufsSchluessel,
           dryRun: false,
+          ...(aufloesen ? { aufloesen: true } : {}),
           source: readMeta.source,
         })),
       });
@@ -4142,7 +4144,7 @@ export function useFoundationShellRouterBodyScope({
         return;
       }
 
-      const sellFeedback = `${payload.summary.player?.name ?? "Spieler"} verkauft: Cash ${formatTransfermarktCurrency(
+      const sellFeedback = `${payload.summary.player?.name ?? "Spieler"} ${payload.summary.aufloesung ? "Vertrag aufgelöst" : "verkauft"}: Cash ${formatTransfermarktCurrency(
         payload.summary.cashBefore,
       )} → ${formatTransfermarktCurrency(payload.summary.cashAfter)} · Gehalt ${formatTransfermarktCurrency(
         payload.summary.teamSalaryBefore,
@@ -4152,7 +4154,7 @@ export function useFoundationShellRouterBodyScope({
       setMarketSellSuccess(sellFeedback);
       setFoundationActionFeedback({
         tone: "success",
-        title: "Verkauf abgeschlossen",
+        title: payload.summary.aufloesung ? "Vertrag aufgelöst" : "Verkauf abgeschlossen",
         detail: sellFeedback,
       });
       setMarketSellSubject(null);
@@ -6067,7 +6069,7 @@ export function useFoundationShellRouterBodyScope({
         detail: zurueck
           ? `${input.playerName} bleibt, wie er ist.`
           : verlaengerung
-            ? `${input.playerName}: wird mit den Verträgen zum Saisonende verlängert (${input.laufzeit ?? 2} Saisons), Konditionen von dann. Bis dahin lässt es sich zurücknehmen.`
+            ? `${input.playerName}: wird mit den Verträgen zum Saisonende verlängert (${laufzeitAuswahlText(gameState, input.laufzeit ?? 2, naechsteSaisonNummer(gameState))}), Konditionen von dann. Bis dahin lässt es sich zurücknehmen.`
             : `${input.playerName} bleibt im Kader und spielt weiter. Er geht ${payload.naechstesFenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel"} zum Wert von dann, ohne Abschlag. Bis dahin lässt es sich zurücknehmen.`,
       });
       setMarketSellSubject(null);
@@ -6623,7 +6625,7 @@ export function useFoundationShellRouterBodyScope({
   async function vorvertragAktion(
     playerId: string,
     aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck",
-    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string },
+    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number },
   ): Promise<{ ok: boolean; reason: string | null; erwartet?: number | null; ansicht: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht | null }> {
     const nichts = { ok: false, reason: "not_available", ansicht: null };
     if (!activeManagerTeamId || readMeta.source === "prisma") return nichts;
@@ -6658,7 +6660,7 @@ export function useFoundationShellRouterBodyScope({
   async function spielerGespraechAktion(
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
   ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
     if (aktion !== "spieler_lesen") {
@@ -11327,6 +11329,7 @@ export function useFoundationShellRouterBodyScope({
           men: row.player.coreStats.men,
           soc: row.player.coreStats.soc,
           contractLength: row.entry.contractLength ?? null,
+          vertragBisSaison: vertragsEndSaisonFuerSpieler(gameState, row.player.id, row.entry.teamId),
           className: row.player.className ?? null,
           race: row.player.race ?? null,
           marketValue: row.marketValue,

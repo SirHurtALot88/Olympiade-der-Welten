@@ -145,4 +145,12 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 - **Geschlossene PRs räumen ihre Läufe weg:** `closed` ist ein Auslöser, der `concurrency`-Gruppe verdrängt der Lauf den alten und führt selbst keinen Job aus (jeder Job fragt `github.event.action != 'closed'`; neue Jobs ebenfalls).
 - **Nur bei Bedarf auf PRs:** `pps-referenz-frische` (informativ) nur bei berührter Arena/Motor (`arena_laufen`), `lockfile-libc-waechter` nur bei Paket-/CI-Änderung (`volle_suite`). main fährt beides immer.
 - **Persistenz-Suiten auf PRs nur als Auswahl (Koordinator-Freigabe 19.12.):** auf PRs ohne `volle_suite` laufen nur die Persistenz-Dateien, die laut Modulgraph betroffen oder Wächter sind (`scripts/ci-pr-testauswahl.ts --persistenz`, `fahre-persistenz-suiten.ts --auswahl=`), in zwei statt vier Shards. main, Dispatch, Label `volle-ci` und Änderungen an Paketen/Testgerüst/CI fahren weiter alle 256 in vier. Rückweg: Label `volle-ci` am PR.
-- Pflicht-Check im Regelwerk des Repos ist nur `test-and-smoke`; die übrigen Jobs blockieren den Merge nicht technisch, Agenten warten laut Regel trotzdem auf alle.
+- Pflicht-Check im Regelwerk des Repos ist nur `test-and-smoke`. Seit 22.12. ist das der Sammel-Check, der auf alle Jobs wartet (siehe unten), Auto-Merge ist damit wieder sicher.
+
+## CI-Stufen (22.12., Auftrag Chris: kleine Änderungen in 5 Minuten)
+
+- **Schnelle Stufe** (PR ohne `volle-ci`, ohne Kern- und Infrastruktur-Dateien): Bau mit Typprüfung und kurzem Starttest, Lint der geänderten Dateien, flow-smoke, betroffene Tests plus Wächter. Ein Wächter über 20 s (`scripts/ci-testdauern.json`), den die Änderung nicht berührt, läuft erst auf `main`. Arena-Pfade fahren zusätzlich Arena und Browser-Smokes, Oberflächen-Pfade den Seiten-Wächter.
+- **Volle Stufe** (Label `volle-ci`, `package*.json`, `.github/`, Testgerüst, `lib/persistence/`, Stempel-Kette; Muster `INFRA` und `KERN` in `scripts/ci-umfang.sh`): alles, jede Testdatei genau einmal (`scripts/ci-testgruppen.ts`).
+- **`main`** fährt alles, außer der Stand ist Datei für Datei derselbe wie ein voll grün geprüfter PR-Kopf (`scripts/ci-schon-geprueft.sh`, Merkzeichen `volle-pruefung-bestanden`); dann nur Bau und Lint.
+- **`test-and-smoke` ist der Sammel-Check:** er wartet auf alle Jobs. Wer einen Job dazulegt, trägt ihn in beide `needs`-Listen am Ende der `ci.yml` ein (`tests/ci-stufen.test.ts`).
+- **Nach dem Merge eines schnell geprüften PR die `main`-CI ansehen:** ein dort roter Wächter ist der des Mergenden.

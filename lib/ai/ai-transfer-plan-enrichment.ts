@@ -252,7 +252,7 @@ export function chooseSwapAwarePackages(input: {
 
   const sellReason = bestPackage.sell.reasonToSell[0] ?? bestPackage.sell.strategyFitSummary;
   const buyReason = bestPackage.buy.reasonToBuy?.[0] ?? bestPackage.buy.reason ?? bestPackage.buy.buyDecisionLabel ?? "strategischer Kauf";
-  const swapReason = `Tausch: ${sellReason} -> ${buyReason}`;
+  const swapReason = `Verkauf und Kauf: ${sellReason} -> ${buyReason}`;
 
   return { sells, buys, swapReason, replacementSlots: slots };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,12 +24,19 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
+import { kaderWarnung, vormerkSatz } from "@/lib/market/vormerk-regel";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
+import VertragAufloesenDialog from "./VertragAufloesenDialog";
 import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -106,13 +115,8 @@ const LISTE_GRUND: Record<string, string> = {
   unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
 };
 
-function Laufzeit({ n }: { n: number | null }) {
-  const wert = n ?? 0;
-  return (
-    <span className={`lz${wert <= 1 ? " kurz" : ""}`} title={`${wert} Saison${wert === 1 ? "" : "s"} Restlaufzeit`}>
-      {[1, 2, 3, 4].map((i) => <i key={i} className={i <= wert ? "" : "o"} />)}
-    </span>
-  );
+function Laufzeit({ n, bis }: { n: number | null; bis: number | null }) {
+  return <VertragsEnde saison={bis} className={`lz-ende t${(n ?? 0) <= 1 ? " kurz" : ""}`} />;
 }
 
 /** Sortierbarer Spaltenkopf der Kader-Tabellen: Klick sortiert, nochmal klicken dreht die Richtung. */
@@ -143,7 +147,10 @@ export default function KaderAnsichten(props: Props) {
   const { modus, teamId } = props;
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik und Finanzen, nur das eigene Team.
   const vormerkGameState = useFoundationStateOptional()?.gameState ?? null;
-  const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId)) : null), [vormerkGameState, teamId]);
+  const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId), vormerkGameState) : null), [vormerkGameState, teamId]);
+  // Verlängern, das der Server ablehnen würde, steht gesperrt da statt ins Verhandlungsfenster zu führen (Saison-1-Draft-Picks).
+  const verlaengernSperre = (playerId: string) =>
+    vormerkGameState ? verlaengernSperrText(vormerkGameState, vormerkGameState.rosters?.find((r) => r.teamId === teamId && r.playerId === playerId)) : null;
   // Sofortige Anzeige (Auftrag 0c): ein verkaufter Spieler verschwindet aus der Liste, sobald der Server bestaetigt hat —
   // das Nachladen des ganzen Spielstands laeuft danach im Hintergrund und ersetzt diese Zeilen ohnehin.
   const [verkaufteIds, setVerkaufteIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -156,6 +163,7 @@ export default function KaderAnsichten(props: Props) {
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
+  const [aufloesenOffen, setAufloesenOffen] = useState(false);
   const [busy, setBusy] = useState(false);
   const schluessel = useRef<string>("");
   // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann).
@@ -184,6 +192,8 @@ export default function KaderAnsichten(props: Props) {
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
+  // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
+  const kaderWarnText = kaderWarnung(vorschau?.rosterBefore, vormerkGameState ? pflichtKaderFuer(vormerkGameState) : props.kaderMin);
   const vermittlerAuftrag = gewaehlt ? (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
 
   useEffect(() => {
@@ -301,7 +311,21 @@ export default function KaderAnsichten(props: Props) {
     [gewaehlt, props.disziplinIds, props.spieler, props.staerken, props.verletzt, teamId],
   );
 
-  async function verkaufen() {
+  // Stempel `vertragAufloesen`: der Knopf gilt immer, auch ohne offenes Fenster. Ist der Verkaufsweg selbst schon eine Aufloesung (kein Kaeufer), ersetzt er "Verkaufen".
+  const vorschauPasst = vorschau?.activePlayer?.id === gewaehlt?.activePlayerId;
+  const aufloesung = vorschauPasst ? vorschau?.vertragAufloesung ?? null : null;
+  const nurAufloesung = Boolean(aufloesung && vorschau?.aufloesung);
+  // "Danach": ausserhalb der Fenster bucht der Verkauf nichts, die Aufloesung aber schon; dann zeigen die Zeilen ihre Folgen.
+  const danach =
+    nurAufloesung && vorschau && !vorschau.canSell
+      ? {
+          kasse: vorschau.cashBefore != null ? vorschau.cashBefore - (aufloesung?.sofort ?? 0) : null,
+          gehalt: vorschau.teamSalaryBefore != null ? Math.max(0, vorschau.teamSalaryBefore - (vorschau.salaryReduction ?? 0)) : null,
+          kader: vorschau.rosterBefore != null ? Math.max(0, vorschau.rosterBefore - 1) : null,
+        }
+      : { kasse: vorschau?.cashAfter ?? null, gehalt: vorschau?.teamSalaryAfter ?? null, kader: vorschau?.rosterAfter ?? null };
+
+  async function verkaufen(aufloesen?: boolean) {
     if (!gewaehlt || busy) return;
     setBusy(true);
     setVorschauFehler(null);
@@ -309,7 +333,7 @@ export default function KaderAnsichten(props: Props) {
       const { ok, daten } = await postJson<SellAntwort>(
         "/api/transfermarkt/sell",
         schreibKontext(
-          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source },
+          { saveId: props.saveId, seasonId: props.seasonId, teamId, activePlayerId: gewaehlt.activePlayerId, idempotencyKey: (schluessel.current ||= `verkauf-${gewaehlt.activePlayerId}-${Date.now().toString(36)}`), dryRun: false, source: props.source, ...(aufloesen ? { aufloesen: true } : {}) },
           { teamId, controlMode: props.controlMode, roomContext: props.roomContext },
         ),
       );
@@ -323,8 +347,9 @@ export default function KaderAnsichten(props: Props) {
       setVerkaufteIds((alt) => new Set([...alt, verkaufteId]));
       setWahl(null);
       setBestaetigen(false);
+      setAufloesenOffen(false);
       // Nicht abwarten: der Knopf wird sofort wieder frei, der Nachlauf (Spielstand, Markt, Historie) laeuft im Hintergrund.
-      void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} verkauft: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
+      void Promise.resolve(props.onFertig("verkauf", `${aufloesen ? `${gewaehlt.name} ist freigestellt` : daten.summary.aufloesung ? `Vertrag mit ${gewaehlt.name} aufgelöst` : `${gewaehlt.name} verkauft`}: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
     } catch {
       setVorschauFehler("Verkauf konnte nicht bestätigt werden.");
     } finally {
@@ -348,6 +373,8 @@ export default function KaderAnsichten(props: Props) {
     return jahre;
   }, [rosterRows]);
   const lastMax = Math.max(1, ...last);
+  // Erste Saison der Säulen: nach der Saisonende-Alterung zählt der Countdown ab der kommenden Saison.
+  const lastBasis = vormerkGameState ? (hasSeasonEndContractTickApplied(vormerkGameState) ? ersteGedeckteSaisonNummer(vormerkGameState) : getCurrentSeasonNumber(vormerkGameState)) : null;
   const auslaufend = sortiert.filter((r) => (r.contractLength ?? 0) <= 1);
 
   const kopfSpalten = modus === "verkauf";
@@ -364,11 +391,11 @@ export default function KaderAnsichten(props: Props) {
           <div className="mz kopf">
             {kopfSpalten ? (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span /><SK k={kopf("laufzeit")}>Restlaufzeit</SK>
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span /><SK k={kopf("laufzeit")}>Vertrag</SK>
               </>
             ) : (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span /><SK k={kopf("laufzeit")}>Laufzeit</SK><SK k={kopf("status")}>Status</SK><span />
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span /><SK k={kopf("laufzeit")}>Vertrag</SK><SK k={kopf("status")}>Status</SK><span />
               </>
             )}
           </div>
@@ -400,7 +427,7 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     {pp}
                     <span />
-                    <Laufzeit n={r.contractLength} />
+                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                   </>
                 ) : (
                   <>
@@ -408,9 +435,12 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re"><b className="t">{de(r.salary ?? 0, 1)}</b></span>
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     <span />
-                    <Laufzeit n={r.contractLength} />
+                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                     <span><span className={`tag ${aus ? "a" : "g"}`}>{aus ? "läuft aus" : "läuft"}</span></span>
-                    <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>
+                    <span className="verl">
+                      <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>
+                      {verlaengernSperre(r.playerId) ? <small data-testid="tm-verlaengern-sperre">{verlaengernSperre(r.playerId)}</small> : null}
+                    </span>
                   </>
                 )}
               </div>
@@ -444,6 +474,7 @@ export default function KaderAnsichten(props: Props) {
                   );
                 })()}
                 <h4>Erlös</h4>
+                {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (
                   <div className="vorst rot" data-testid="tm-verkauf-fenster-zu">
@@ -454,12 +485,12 @@ export default function KaderAnsichten(props: Props) {
                 {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && !vermittlerAuftrag && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
-                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. ${gewaehltPr.Er} geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`}) und zu dem Wert, den ${gewaehltPr.er} DANN hat, nicht zum heutigen. Der Rest ${gewaehltPr.sein("es")} Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
-                      <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.` : `Kein Fenster offen: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.`}</b>
+                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. ${gewaehltPr.Er} geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`})${vorschau.aufloesung ? ". Dann wird der Vertrag aufgelöst, ohne Erlös." : ` und zu dem Wert, den ${gewaehltPr.er} DANN hat, nicht zum heutigen.`} Der Rest ${gewaehltPr.sein("es")} Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
+                      <b>{vormerkSatz({ vorgemerkt, fenster: vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte", aufloesung: Boolean(vorschau.aufloesung) })}</b>
                       <div className="akt">
                         {vorgemerkt
                           ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
-                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">Zum nächsten Fenster vormerken</button>}
+                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung vormerken" : "Zum nächsten Fenster vormerken"}</button>}
                       </div>
                     </div>
                   );
@@ -469,6 +500,7 @@ export default function KaderAnsichten(props: Props) {
                     name={gewaehlt.name}
                     gender={gewaehltPr.key}
                     angebot={vermittler.angebot ?? null}
+                    vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
                     auftrag={vermittlerAuftrag}
                     anzahl={(vermittler.auftraege ?? []).length}
                     max={vermittler.max ?? 3}
@@ -479,17 +511,25 @@ export default function KaderAnsichten(props: Props) {
                     onZurueck={() => void (async () => { await ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId); await ladeVermittler("lesen", gewaehlt.activePlayerId); })()}
                   />
                 )}
+                {aufloesung && props.darfVerwalten && (
+                  <div className="vorst" data-testid="tm-aufloesen-kasten">
+                    <b>Sofort freistellen: {betragC(aufloesung.abfindung)} Abfindung, ohne Erlös.</b>
+                    <div className="akt">
+                      <button type="button" className="knopf rot" disabled={busy} onClick={() => { setVorschauFehler(null); setAufloesenOffen(true); }} data-testid="tm-aufloesen">Vertrag auflösen</button>
+                    </div>
+                  </div>
+                )}
                 <div className="fw" data-testid="tm-verkauf-erloes">
                   <div className="z"><span>Marktwert</span><b className="t">{betragC(vorschau?.marketValueReference ?? gewaehlt.marketValue)}</b></div>
                   {vorschau?.aufloesung ? (
-                    <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst die Hälfte des Restgehalts als Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
+                    <div className="z" data-testid="tm-verkauf-aufloesung"><span title="Ohne Käufer gibt es kein Geld vom Markt: Du löst den Vertrag auf und zahlst eine Abfindung. Ein Verkauf an einen anderen Klub bleibt normal (Spielervermittler, Angebot).">Kein Käufer: Vertrag auflösen</span><b className="t">kein Erlös</b></div>
                   ) : (
                     <>
                                             <div className="z"><span>{heuteGeschaetzt ? "Preis · heute geschätzt" : "Preis"}</span><b className="t">{betragC(vorschau?.salePrice ?? null)}</b></div>
                     </>
                   )}
                   {vorschau?.buyoutCost != null && vorschau.buyoutCost > 0 && (
-                    <div className="z"><span title={vorschau.aufloesung ? "Die Hälfte des Restgehalts, ab Kasse an niemanden" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? "Abfindung (halbes Restgehalt)" : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
+                    <div className="z"><span title={vorschau.aufloesung ? "Geht an niemanden; der Spieler ist danach sofort frei" : "Offener Vertrag, den der Verkäufer beim Verkauf auslöst"}>{vorschau.aufloesung ? `Abfindung (${vorschau.aufloesung.anteil != null ? `${Math.round(vorschau.aufloesung.anteil * 100)} % Restgehalt` : "halbes Restgehalt"})` : "Ausstiegsklausel"}</span><b className="t minus">−{betragC(vorschau.buyoutCost).replace("−", "")}</b></div>
                   )}
                   <div className="z sum"><span>{vorschau?.aufloesung ? "Kosten der Auflösung" : heuteGeschaetzt ? "Erlös · heute geschätzt" : "Erlös"}</span><b className="t">{betragC(vorschau?.netProceeds ?? vorschau?.salePrice ?? null)}</b></div>
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
@@ -504,13 +544,18 @@ export default function KaderAnsichten(props: Props) {
                   const f = erloesFreigabe(vorschau?.netProceeds ?? vorschau?.salePrice ?? 0, props.freigabeQuote!);
                   return <div className="vorst" data-testid="tm-verkauf-freigabe"><b>Davon werden {betragC(f.frei)} frei.</b><small>{betragC(f.gesperrt)} bleiben gesperrt auf dem Konto (Freigabe {Math.round(props.freigabeQuote! * 100)} %).</small></div>;
                 })()}
-                <h4>Danach</h4>
-                <div className="fw">
-                  <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(vorschau?.cashAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(vorschau?.teamSalaryAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(vorschau?.teamSalaryAfter ?? null), 2)}</b></div>
-                  <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterAfter ?? "—"}</b></div>
-                </div>
+                {/* Außerhalb des Fensters ändert sich noch nichts: keine „Danach“-Zahlen (sonst 29,5 → 29,5), außer die Auflösung geht sofort. */}
+                {!vorschau || vorschau.canSell || nurAufloesung ? (
+                  <>
+                    <h4>Danach</h4>
+                    <div className="fw">
+                      <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(danach.kasse)}</b></div>
+                      <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(danach.gehalt)}</b></div>
+                      <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(danach.gehalt), 2)}</b></div>
+                      <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {danach.kader ?? "—"}</b></div>
+                    </div>
+                  </>
+                ) : null}
                 <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
                 <div className="rw">
                   {wirkungen.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
@@ -524,11 +569,11 @@ export default function KaderAnsichten(props: Props) {
                                 {props.verkaufSperre && <div className="hin w">{props.verkaufSperre}</div>}
                 {vorschauFehler && <div className="hin w">{vorschauFehler}</div>}
                 <div className="akt">
-                  {!bestaetigen ? (
-                    <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken." : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
+                  {nurAufloesung ? null : !bestaetigen ? (
+                    <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? (vorschau.aufloesung ? "Aufgelöst wird nur im Transferfenster. Davor lässt sich die Auflösung vormerken." : "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken.") : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">{vorschau?.aufloesung ? "Vertrag auflösen" : "Verkaufen"}</button>
                   ) : (
                     <>
-                      <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">Ja, {gewaehlt.name} verkaufen</button>
+                      <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">{vorschau?.aufloesung ? "Ja, Vertrag auflösen" : `Ja, ${gewaehlt.name} verkaufen`}</button>
                       <button type="button" className="knopf" onClick={() => setBestaetigen(false)}>Zurück</button>
                     </>
                   )}
@@ -544,7 +589,7 @@ export default function KaderAnsichten(props: Props) {
                     <div key={i}>
                       <b className="t">{de(summe, 1)}</b>
                       <i style={{ height: `${(summe / lastMax) * 100}%` }} />
-                      <span>{i === 0 ? "diese" : `in ${i}`}</span>
+                      <span>{lastBasis != null ? `S${lastBasis + i}` : i === 0 ? "diese" : `+${i}`}</span>
                     </div>
                   ))}
                 </div>
@@ -555,7 +600,10 @@ export default function KaderAnsichten(props: Props) {
                   {auslaufend.map((r) => (
                     <div key={r.playerId}>
                       <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
-                      <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
+                      <span className="verl">
+                        <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
+                        {verlaengernSperre(r.playerId) ? <small>{verlaengernSperre(r.playerId)}</small> : null}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -567,6 +615,20 @@ export default function KaderAnsichten(props: Props) {
           <div className="tmk-leer">Kein Spieler im Kader.</div>
         )}
       </section>
+      {modus === "verkauf" && aufloesenOffen && aufloesung && gewaehlt && gewaehltPr ? (
+        <VertragAufloesenDialog
+          name={gewaehlt.name}
+          aufloesung={aufloesung}
+          kasse={vorschau?.cashBefore ?? props.cash}
+          gehaltVorher={vorschau?.teamSalaryBefore ?? props.teamGehalt}
+          gehaltSpieler={vorschau?.activePlayer?.salary ?? gewaehlt.salary ?? null}
+          kaderVorher={vorschau?.rosterBefore ?? null}
+          busy={busy}
+          fehler={vorschauFehler}
+          onBestaetigen={() => void verkaufen(true)}
+          onAbbrechen={() => setAufloesenOffen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
   computeCompositeTopSixAverage,
@@ -40,6 +41,9 @@ export type ScoutingReportData = {
   ageLabel: string | null;
   disciplineSpecialties: string[];
   marketValue: number | null;
+  /** Anzeige wie im Markt: „6,4 C“ oder, verschleiert, „6 bis 12 C“. */
+  marketValueText: string;
+  marketValueExakt: boolean;
   salary: number | null;
   certainty: number;
   effectiveScoutingLevel: number;
@@ -222,7 +226,9 @@ export function buildScoutingReport(input: {
     race: player.race,
     ageLabel: player.bracketLabel ?? null,
     disciplineSpecialties,
-    marketValue: player.marketValue ?? null,
+    marketValue: marktwertSichtVon(input.gameState, input.teamId, player).von,
+    marketValueText: marktwertSichtText(marktwertSichtVon(input.gameState, input.teamId, player)),
+    marketValueExakt: marktwertSichtVon(input.gameState, input.teamId, player).exakt,
     salary: player.salaryDemand ?? null,
     certainty,
     effectiveScoutingLevel,

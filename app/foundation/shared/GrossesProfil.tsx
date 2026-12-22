@@ -18,6 +18,7 @@ import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
+import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -68,7 +69,7 @@ export function GrossesProfil({
   onZu,
   zuLabel = "← Zurück zum Draft",
   testidPrefix = "draft-profil",
-  aktionHinweis = "Im Draft gibt es nur den Pick — Der Draft-Vertrag läuft 1 Saison, Gehalt wie angezeigt.",
+  aktionHinweis,
   draftGehalt,
 }: {
   hostProps: ProfilHost;
@@ -84,6 +85,8 @@ export function GrossesProfil({
   draftGehalt?: number | null;
 }) {
   const { gameState, activeSaveId } = hostProps;
+  const draftVertrag = laufzeitAuswahlText(gameState, 1);
+  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`;
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -155,7 +158,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag 1 Saison, Gehalt wie angezeigt
+            Picken · Draft-Vertrag {draftVertrag}, Gehalt wie angezeigt
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>
@@ -182,7 +185,7 @@ export function GrossesProfil({
             startDisziplin={startDisziplin}
             onStartDisziplin={setStartDisziplin}
             training={{ row: null, modeOptions: [], classOptions: [], readOnly: true }}
-            aktionen={{ darfHandeln: false, grundGesperrt: aktionHinweis }}
+            aktionen={{ darfHandeln: false, grundGesperrt: hinweisImDraft }}
           />
         ) : (
           <div className="gp-leerzeile">{fehler ?? "Spielerprofil wird geladen …"}</div>

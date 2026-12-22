@@ -7,11 +7,17 @@ import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read
 import { MARKT_ACHSEN, type SpielerSicht } from "@/lib/market/transfermarkt-sicht";
 
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
+import { forderungAnzeige } from "./tm-team";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
+
+function abloeseText(item: TransfermarktFreeAgentItem): string {
+  const f = forderungAnzeige(item);
+  return f.betrag === 0 || f.betrag == null ? f.text : `${f.text} C`;
+}
 
 type ReihenDef = {
   schluessel: string;
@@ -49,7 +55,8 @@ export default function VergleichDialog(props: {
   useEscSchliesst(true, props.onSchliessen);
   const reihen: ReihenDef[] = [
     { schluessel: "g-kosten", gruppe: "Kosten" },
-    { schluessel: "abloese", label: "Ablöse", zahl: (z) => z.item.marketValue, besser: "tief", text: (z) => betragC(z.item.marketValue) },
+    // Wie die Liste: bei fremden Spielern die Spanne (nie die genaue Zahl), bester = niedrigster unterer Wert.
+    { schluessel: "abloese", label: "Ablöse", zahl: (z) => forderungAnzeige(z.item).sortWert, besser: "tief", text: (z) => abloeseText(z.item) },
     { schluessel: "saison", label: "Gehalt je Saison", zahl: (z) => z.item.salary, besser: "tief", text: (z) => betragC(z.item.salary) },
     { schluessel: "st", label: "Gehalt je Spieltag", zahl: (z) => z.item.salary, besser: "tief", text: (z) => betragC(jeSpieltag(z.item.salary), 2) },
     { schluessel: "g-profil", gruppe: "Profil (so weit gescoutet)" },

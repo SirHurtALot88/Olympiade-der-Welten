@@ -14,7 +14,7 @@
 // Aufruf (nur EIN Browser zugleich, andere Agenten nehmen parallel auf):
 //   flock /tmp/oly-aufnahme.lock node scripts/seiten-waechter.mjs --save <saveId> --team <teamId> [--url http://localhost:3377]
 //        [--out docs/design/seiten-waechter-06-12] [--vps 1920x1080,2560x1440[,1710x1112]] [--nur home,teams,...] [--ohne-extras]
-//        [--ohne-reiter] [--warte 3000]
+//        [--ohne-reiter] [--warte 3000] [--teil 1/2]
 // Anmeldung (nur wenn die App auf /login umleitet): SW_USER=chris SW_PASSWORT=...  (Passwort nie ins Repo).
 //        [--altlasten <datei.json>] [--altlasten-schreiben]   (CI-Tor, 13.12.: neue Funde = Exit 3, bekannte Altlasten nicht)
 // Exit-Code 0 immer (ohne --altlasten), ausser die App ist nicht erreichbar (2); die Funde stehen in <out>/seiten-waechter.md und .json.
@@ -77,6 +77,13 @@ const EXTRAS = [
 let ansichten = ansichtenAusNavigation().map((a) => ({ ...a, schiene: true }));
 if (MIT_EXTRAS) ansichten = ansichten.concat(EXTRAS.map((a) => ({ ...a, schiene: false })));
 if (NUR) ansichten = ansichten.filter((a) => NUR.includes(a.id));
+// --teil 1/2 (22.12., CI-Wartezeit): nur jede zweite Ansicht, damit zwei Runner sich die Liste teilen.
+const TEIL = arg("teil", "");
+if (TEIL) {
+  const [nr, von] = TEIL.split("/").map(Number);
+  if (!(nr >= 1 && nr <= von)) throw new Error(`--teil ${TEIL}: erwartet z. B. 1/2`);
+  ansichten = ansichten.filter((_, i) => i % von === nr - 1);
+}
 if (!ansichten.length) throw new Error("Keine Ansicht ausgewaehlt");
 
 // ---- Die Pruefungen laufen im Browser ----------------------------------------------------------------------------------------

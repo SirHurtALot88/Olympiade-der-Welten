@@ -1,0 +1,7 @@
+/* Konkurrenz-Kasten: gelber Balken wie „Handeln“, Schrift erbt die Seite. */
+.knk{display:flex;flex-direction:column;gap:.15em;padding:.4em .65em;margin:.3em 0;border-left:4px solid #f3b54a;border-radius:.35em;background:rgba(243,181,74,.1);min-width:0;line-height:1.3}
+.knk strong{color:#f4e6c4}
+.knk span{font-size:.9em;opacity:.85}
+.knk small{opacity:.65}
+.knk .knk-hoch{color:#f3b54a;opacity:1;font-weight:600}
+.knk .knk-vorn{color:#62d394;opacity:1}

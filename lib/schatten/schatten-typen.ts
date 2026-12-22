@@ -9,7 +9,8 @@
 export type KontinentId = "AUR" | "SOL" | "BRU" | "VES";
 
 /** Ein Vertrag im Ausland: `p` Spieler-Kennung, `g` Jahresgehalt (C), `e` die LETZTE Saison des Vertrags (Saisonnummer, einschliesslich). */
-export type SchattenVertrag = { p: string; g: number; e: number };
+/** `f`: bei einem Wechsel zugesagtes Gehalt (Stempel `auslandMarkt`), bleibt bis Vertragsende unverändert. */
+export type SchattenVertrag = { p: string; g: number; e: number; f?: 1 };
 
 export type SchattenTeam = {
   /** Kennung wie in `data/source/schatten-teams.json` ("AUR-1-01"). */
@@ -20,7 +21,14 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
+  /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
+  ausbau?: number;
+  /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
+  kredite?: SchattenKredit[];
 };
+
+/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {
@@ -165,6 +173,10 @@ export type AuslandsAngebotRecord = {
   mw: number;
   /** Jahresgehalt beim Auslandsklub und heutiges Gehalt bei uns (C). */
   gehaltDort: number;
+  /** Stempel `auslandMarkt`: `gehaltDort` ist zugesagt und wird so gebucht. */
+  gehaltFest?: boolean;
+  /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
+  fenster?: "wechsel";
   gehaltJetzt: number;
   /** Letzte Saison des angebotenen Vertrags (Saisonnummer). */
   vertragsEnde: number;
@@ -174,6 +186,10 @@ export type AuslandsAngebotRecord = {
   entschiedenSpieltag?: number;
   /** Wer entschieden hat: `mensch` oder `ki`. */
   entscheidung?: "mensch" | "ki";
+  /** Mutige Auslandsklubs (Stempel `kiDirektAusland`): wie oft der Klub nach einer Absage schon nachgelegt hat. */
+  nachgebote?: number;
+  /** Diese Absage hat der Klub mit einem hoeheren Angebot beantwortet; fuer die Moral zaehlt erst die letzte. */
+  nachgelegt?: boolean;
   /** Warum `entfallen` oder `abgelehnt` (nur Anzeige). */
   grund?: string;
   /** Tatsaechlich gebuchter Erloes nach Restgehalt (nur `vollzogen`). */

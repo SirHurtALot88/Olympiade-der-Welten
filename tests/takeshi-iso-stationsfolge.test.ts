@@ -202,10 +202,11 @@ describe("Takeshi Iso-Probe: Schlammpfad (Politur Scheibe 2)", () => {
 });
 
 describe("Takeshi Iso-Module: reine Anzeige", () => {
-  it("eingeklammert und ohne rr() oder Math.random", () => {
+  it("eingeklammert (bis auf den Zeitplan, dessen Fegearm-Geometrie das Rennen entscheidet) und ohne rr() oder Math.random", () => {
+    expect(ZEIT).not.toContain("hash-aus>");
+    expect(STATIONEN).toContain("// <hash-aus>");
+    expect(STATIONEN).toContain("// </hash-aus>");
     for (const q of [ZEIT, STATIONEN]) {
-      expect(q).toContain("// <hash-aus>");
-      expect(q).toContain("// </hash-aus>");
       const code = q.split("\n").filter((z) => !z.trim().startsWith("//")).join("\n");
       expect(code).not.toMatch(/\brr\(/);
       expect(code).not.toMatch(/Math\.random/);

@@ -25,6 +25,7 @@ import { getLeagueOf } from "@/lib/season/league-split";
 import { ligageldAktiv, ligageldEigenAnteil } from "@/lib/sponsors/ligageld-spielstand";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { beliebtheitZutat, rufTraege, starsWert, type MarkenZutaten } from "@/lib/sponsors/eigene-sponsoren-marke";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
@@ -328,6 +329,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     betriebsteilVorjahr: stempel?.betriebsteilVorjahr ?? null,
     uebertrag: stempel?.uebertrag ?? 0,
     ...(festerEigenerTopf(gameState) != null ? { festerTopf: festerEigenerTopf(gameState) as number } : {}),
+    ...(geldVerteilungAktivFuer(gameState) ? { ligaSicht2: GELD_VERTEILUNG.liga2Anteil.OLY } : {}),
     ...(stempel?.ohneBremse || alle ? { ohneBremse: true } : {}),
     ...(zusage ? { zusage } : {}),
     ...(sterne ? { ohneMarkt: true } : {}),

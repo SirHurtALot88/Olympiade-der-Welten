@@ -7,6 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
 import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
 import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
@@ -83,7 +84,10 @@ export type ScoutFundZeile = {
   /** Potenzial als Spanne, so breit wie die Wissensstufe es erlaubt (bis 25 % Wissen etwa 30 Punkte, ab 95 % genau); `null` ohne Potenzialwert im Spielstand. */
   potenzial: ScoutPotenzial | null;
   ziele: ScoutZielZeile[];
+  /** Sortierwert: was das Team sieht (bei einer Spanne der untere Rand), nie der verdeckte Leistungswert. */
   marktwert: number | null;
+  /** Anzeige: „6,4 C“ oder „6 bis 12 C“. */
+  marktwertText: string;
   gehalt: number | null;
   note: number;
   /** Steht in einem Kader (nicht frei). */
@@ -368,7 +372,8 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     achsen,
     potenzial: scoutPotenzialAnzeige(gameState, player.id, scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen))),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
-    marktwert: player.marketValue ?? null,
+    marktwert: marktwertSichtVon(gameState, teamId, player).von,
+    marktwertText: marktwertSichtText(marktwertSichtVon(gameState, teamId, player)),
     gehalt: player.salaryDemand ?? null,
     note: fund.note,
     vergeben: vergeben.has(player.id),
