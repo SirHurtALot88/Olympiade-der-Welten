@@ -201,7 +201,7 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
             label="Form"
             farbe={formDa ? (form!.formStufe > 0 ? "gruen" : form!.formStufe < 0 ? "rot" : "gelb") : "aus"}
             wert={formDa ? <BcFormPfeil stufe={form!.formStufe} /> : "—"}
-            sub={formDa ? form!.formWort : "noch ohne Einsatz"}
+            sub={formDa ? form!.formWort : "kein Einsatz"}
             titel="Form"
             text="Die Form ändert sich jeden Spieltag. Sie wirkt auf seine Eignung im Einsatz."
           />

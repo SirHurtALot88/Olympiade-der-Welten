@@ -41,7 +41,7 @@ export function ZahlungsplanWahl({ wert, wunsch, laufzeit, onChange, disabled }:
               </span>
               <span>
                 <b>{text.wort}</b>
-                <small>{text.englisch}</small>
+                <small>{text.kurz}</small>
               </span>
               {wunsch === form ? <em>sein Wunsch</em> : null}
             </button>
