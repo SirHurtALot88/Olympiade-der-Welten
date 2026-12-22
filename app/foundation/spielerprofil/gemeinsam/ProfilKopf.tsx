@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
@@ -23,12 +24,7 @@ export function ProfilKopf({ data, modell, kacheln }: { data: PlayerDetailDrawer
   return (
     <section className="spg-kopf" data-testid="spielerprofil-seitenkopf">
       <div className="spg-wer">
-        {data.portraitUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="spg-wer__bild" src={data.portraitUrl} alt="" />
-        ) : (
-          <span className="spg-wer__bild" aria-hidden="true" />
-        )}
+        <OptimizedMediaImage className="spg-wer__bild" src={data.portraitUrl} alt="" fallbackLabel={data.name} loading="eager" fallback={<span className="spg-wer__bild" aria-hidden="true" />} />
         <div className="spg-wer__text">
           <h3>{data.name}</h3>
           <p>
