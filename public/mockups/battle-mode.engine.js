@@ -75203,7 +75203,7 @@
       text:"Ein Fallgitter bleibt nur offen, solange jemand kurbelt. Der Kurbler verliert Zeit, bekommt aber einen Helferpunkt."})
   ]);
   // </hash-aus>
-  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a, 18.12.): reine Rechnung des Hindernis-Pools, nicht ans Chassis und nicht an die Anzeige gekoppelt; zaehlt nicht zum Motor-Hash.
+  // TAKESHI-MECHANIK (Iso-Bau Scheibe 3a, 18.12.): die Rechnung des Hindernis-Pools. Seit Scheibe 6 (22.12., 63-12) entscheidet sie das Rennen und zaehlt darum zum Motor-Hash.
   // ==================== TAKESHI: DER RECHEN-KERN DES HINDERNIS-POOLS (O01 bis O04) ====================
   // Quelle: docs/design/takeshi-hindernis-pool-15-12.md Abschnitte 0, 2 bis 6, Plan docs/design/takeshi-iso-bau-18-12.md ("Scheibe 3a Mechanik").
   // Aus Laeufer-Werten (die zehn Matrix-Werte), Persoenlichkeit (Neigungen) und Saat werden je Laeufer und Station berechnet: Zeit,
@@ -75920,7 +75920,6 @@
       const erg=tkPoolRennen({...o,laeufer,k}); erg.probleme=tkPoolPruefen(erg); return erg; },
     tkPoolKarte:()=>tkPoolKarte(),
   }; }
-  // </hash-aus>
   // ==================== TAKESHI POOL: LIVE-RENNEN (Anschluss ans Bahn-Chassis, Scheibe 6) ====================
   // Nur mit Stempel takeshiPool="pool" (tkPoolAn). Die Rechnung (tkPoolRennen, 63-11) laeuft EINMAL beim Rennbau mit den echten
   // Laeufern; Uhr, Zielzeiten, Punkte, Rangliste und Bild lesen alle dieses eine Ergebnis (gezeigt = gebucht). Ohne Stempel bleibt
@@ -76703,7 +76702,7 @@
     ...sondenTkLive(),
   }; }
   // </hash-aus>
-  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2, 18.12.): reine Rechnung der gestellten Probe, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte, nichts beim Laden; zaehlt nicht zum Motor-Hash.
+  // TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2, 18.12.): gestellte Probe plus Fegearm-Geometrie (TKI_FEG, tkiFegDurchgang), die die Pool-Rechnung (63-11) benutzt; darum im Motor-Hash.
   // ==================== TAKESHI: ZEITPLAN DER GESTELLTEN PROBE (Fegearm, Gabelung, Kanone, Mauer, Ziel) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md (Scheibe 2). Dieses Modul legt fest, wer zu welcher Zeit wo steht; gezeichnet wird in 61-15 (Welt, Figuren)
   // und 61-17 (Stationen). Es BUCHT NICHTS: keine Zeit je Station aus Werten, keine Wertung, kein Chassis (die Mechanik kommt in Scheibe 3).
@@ -77211,7 +77210,6 @@
       kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),feg:tkiFegPruefen(plan,1240,470),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
       enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1))};
   }
-  // </hash-aus>
   // <hash-aus> TAKESHI ISO-STATIONEN (Iso-Bau Scheibe 2, 18.12.): reine Anzeige der Stationen Fegearm, Gabelung, Kanone (Bildfolgen, Boden-Effekte, Vordergrund, Einblender); kein rr(), nichts an Laeufer-/Spielerobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.
   // ==================== TAKESHI: STATIONEN GEZEICHNET (Fegearm, Bruecke, Tueren, Schlamm, Kanone) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md (Scheibe 2). Welt und Figuren: 61-15, Zeitplan: 61-16. Alles aus der Schleifenzeit t gerechnet (kein Zustand).
