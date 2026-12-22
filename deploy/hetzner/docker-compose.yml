@@ -516,6 +516,7 @@ services:
       OLY_VORSTAND_QUOTE: ${OLY_VORSTAND_QUOTE:-}
       # abloese-raten (lib/resolve/abloese-raten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABLOESE_RATEN: ${OLY_ABLOESE_RATEN:-}
+      OLY_VERKAUFS_WEGE: ${OLY_VERKAUFS_WEGE:-}
       # verhandlung-geduld (lib/resolve/verhandlung-geduld.ts): leer = neue Regel (Verhandlung mit Runden, Geduld, letztem Angebot, Scheitern), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG_GEDULD: ${OLY_VERHANDLUNG_GEDULD:-}
       # ausland-reichtum (lib/resolve/ausland-reichtum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -665,6 +666,8 @@ services:
       OLY_AUSLAND_GM: ${OLY_AUSLAND_GM:-}
       # ki-geld-nutzen (lib/resolve/ki-geld-nutzen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_GELD: ${OLY_KI_GELD:-}
+      # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
+      OLY_TRANSFER_GELD_SOFORT: ${OLY_TRANSFER_GELD_SOFORT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

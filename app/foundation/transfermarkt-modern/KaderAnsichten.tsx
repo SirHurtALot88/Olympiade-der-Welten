@@ -452,6 +452,7 @@ export default function KaderAnsichten(props: Props) {
                   vermittler={vermittler ? {
                     regelAktiv: Boolean(vermittler.regelAktiv),
                     angebot: vermittler.angebot ?? null,
+                    wege: vermittler.wege ?? null,
                     auftrag: vermittlerAuftrag,
                     anzahl: (vermittler.auftraege ?? []).length,
                     max: vermittler.max ?? 3,

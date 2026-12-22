@@ -37,6 +37,7 @@ import { abloeseBracketAktivFuer } from "@/lib/resolve/abloese-bracket";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 
 /** Stützpunkte des Vertrags-Faktors (N12): Restlaufzeit in Saisons gegen Faktor, gerade Linien dazwischen, ab 1 Saison 1,00. */
 export const ABLOESE_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -92,9 +93,25 @@ export const NORMAL_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> =
   [2, 1],
 ];
 
+/**
+ * VERKAUFSWEGE (22.12., Chris: nach der Gebuehr nicht nur 50 % vom Marktwert): mit der Regel drueckt das letzte Vertragsjahr den Wert bis einschliesslich
+ * Winterfenster nicht unter 65 %. Kauf und Verkauf lesen dieselbe Zahl, deshalb entsteht daraus kein Gewinn durch Weiterverkaufen.
+ */
+export const VERTRAG_BODEN_WINTER = 0.65;
+/** Ab diesem Rest gilt der Boden (Winterfenster = 0,5; etwas Luft fuer ungerade Spieltagszahlen). */
+export const VERTRAG_BODEN_AB_REST = 0.4;
+
+/** Vertragslage im Normalpreis, mit oder ohne Winterboden. */
+export function normalVertragFaktor(restSaisons: number, boden = false): number {
+  const faktor = abloeseVertragFaktor(restSaisons, NORMAL_VERTRAG_STUETZEN);
+  return boden && restSaisons >= VERTRAG_BODEN_AB_REST ? Math.max(faktor, VERTRAG_BODEN_WINTER) : faktor;
+}
+
 export type AbloeseEingabe = {
   /** NORMALPREIS: die neue Vertragslage statt der alten Stuetzen. */
   normal?: boolean;
+  /** VERKAUFSWEGE: Winterboden der Vertragslage (nur zusammen mit `normal`). */
+  vertragsBoden?: boolean;
   marktwert: number;
   /** Heutiger Verkaufsfaktor (Bracket-Rang), 1 ohne Rang. */
   bracketFaktor: number;
@@ -147,7 +164,7 @@ export type AbloeseErgebnis = {
 export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
   const marktwert = Math.max(0, eingabe.marktwert);
   const nachfrage = Math.min(ABLOESE_NACHFRAGE_MAX, Math.max(ABLOESE_NACHFRAGE_MIN, eingabe.nachfrage ?? ABLOESE_NACHFRAGE_NEUTRAL));
-  const vertrag = abloeseVertragFaktor(eingabe.restSaisons, eingabe.normal ? NORMAL_VERTRAG_STUETZEN : ABLOESE_VERTRAG_STUETZEN);
+  const vertrag = eingabe.normal ? normalVertragFaktor(eingabe.restSaisons, eingabe.vertragsBoden) : abloeseVertragFaktor(eingabe.restSaisons);
   const bracketVoll = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
   const bracket = 1 + (eingabe.bracketStaerke ?? ABLOESE_BRACKET_STAERKE) * (bracketVoll - 1);
   // Zahl = abgestufter Faktor (VERHANDLUNG-INTERESSEN: unzufrieden 0,85, will weg 0,75, Ehrgeiz 0,93); `true` = der feste Faktor 0,75.
@@ -255,6 +272,7 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   const normal = normalPreisAktivFuer(gameState);
   const ergebnis = abloeseKern({
     normal,
+    vertragsBoden: normal && verkaufsWegeAktivFuer(gameState),
     marktwert,
     bracketFaktor: breakdown.saleFactor ?? 1,
     bracketStaerke: normal || abloeseBracketAktivFuer(gameState) ? 0 : undefined,
@@ -303,7 +321,7 @@ const GRUND_TEXT: Record<Exclude<AbloeseBegrenzung, null>, string> = {
 export function vertragsLageFaktor(gameState: GameState, rosterEntry: Pick<RosterEntry, "contractLength" | "contractEndSeasonNumber">): number {
   if (!normalPreisAktivFuer(gameState)) return 1;
   const rest = restSaisonenMitBruchteil(gameState, rosterEntry);
-  return rest == null ? 1 : abloeseVertragFaktor(rest, NORMAL_VERTRAG_STUETZEN);
+  return rest == null ? 1 : normalVertragFaktor(rest, verkaufsWegeAktivFuer(gameState));
 }
 
 export type PreisGrund = { art: "vertrag" | "druck" | "wechselwunsch" | "nachfrage" | "wichtigkeit"; text: string; prozent: number };

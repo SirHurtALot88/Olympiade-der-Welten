@@ -251,7 +251,8 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
   const buyTotal = round1(buys.reduce((sum, entry) => sum + barBezahltBeiKauf({ fee: entry.fee ?? 0, abloeseSofort: entry.abloeseSofort }), 0) + ratenSaison.ausgabe);
   const sellTotal = round1(sells.reduce((sum, entry) => sum + (entry.netCashImpact ?? entry.fee ?? 0), 0) + ratenSaison.erloes);
   const bewegungen: FinanceTransferBalance | null =
-    buys.length > 0 || sells.length > 0
+    // TRANSFER_GELD_SOFORT: Geld bei der Einigung steht nur im Ratenplan, der Wechsel noch nicht im Verlauf.
+    buys.length > 0 || sells.length > 0 || ratenSaison.ausgabe !== 0 || ratenSaison.erloes !== 0
       ? { net: round1(sellTotal - buyTotal), buyTotal, sellTotal, buyCount: buys.length, sellCount: sells.length }
       : null;
   const aufbauSaison = istKaderaufbauSaison(gameState.season.id);

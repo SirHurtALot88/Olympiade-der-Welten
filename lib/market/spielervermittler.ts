@@ -16,6 +16,8 @@
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseFuer, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kiListenKandidaten, steuertKiTeam } from "@/lib/market/transferliste";
@@ -52,6 +54,8 @@ export type VermittlerAngebot = {
   preisMax: number;
   /** Restlaufzeit in Saisons (aufgerundet, 1 bis 5), die den Faktor bestimmt. */
   restSaisons: number;
+  /** VERKAUFSWEGE: was der Vermittler erwartet ("etwa"); das Angebot streut darum. */
+  schaetzung?: number;
   /** NORMALPREIS: die Faktoren gelten auf den Verkaufswert statt auf den Marktwert. */
   basis?: "verkaufswert";
 };
@@ -105,12 +109,16 @@ export function vermittlerAngebotFuer(gameState: GameState, activePlayerId: stri
   if (spieler && normalPreisAktivFuer(gameState)) {
     const normal = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true })?.richtpreis;
     if (normal != null && normal > 0) {
+      const wege = verkaufsWegeAktivFuer(gameState);
+      const min = wege ? VERMITTLER_VW_MIN : VERMITTLER_VERKAUFSWERT_MIN;
+      const max = wege ? VERMITTLER_VW_MAX : VERMITTLER_VERKAUFSWERT_MAX;
       return {
         mwFix: rundeC(mw),
-        faktorMin: VERMITTLER_VERKAUFSWERT_MIN,
-        faktorMax: VERMITTLER_VERKAUFSWERT_MAX,
-        preisMin: rundeC(normal * VERMITTLER_VERKAUFSWERT_MIN),
-        preisMax: rundeC(normal * VERMITTLER_VERKAUFSWERT_MAX),
+        faktorMin: min,
+        faktorMax: max,
+        preisMin: rundeC(normal * min),
+        preisMax: rundeC(normal * max),
+        ...(wege ? { schaetzung: rundeC(normal * VERMITTLER_VW_SCHAETZUNG) } : {}),
         restSaisons,
         basis: "verkaufswert",
       };

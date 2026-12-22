@@ -416,7 +416,7 @@ const ART_TEXT: Record<string, string> = {
   sponsor_ereignis: "Sponsor-Ereignis",
   ereignis: "Ereignis-Brief",
   handgeld: "Handgeld",
-  abloese_rate: "Ablöse-Rate",
+  abloese_rate: "Ablöse (Einigung, Raten)",
   weiterverkauf_anteil: "Weiterverkaufsanteil",
   einsatz_bonus: "Einsatz-Bonus",
   einsatz_praemie: "Einsatzprämie",
