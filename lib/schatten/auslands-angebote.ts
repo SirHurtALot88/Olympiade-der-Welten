@@ -46,6 +46,7 @@ import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSic
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
@@ -497,6 +498,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
         bremse: schattenBremseFuer(zustand),
         buchung: auslandBuchungFuer(zustand),
         mehrWechsel: mehrWechselAktivFuer(zustand),
+        abgabeMindestKader: auslandsAbgabeMindestKader(zustand),
       }));
       return mitLohnKlassen(zustand, () => schattenGuteFreieAmFenster({
         welt: handel.welt,

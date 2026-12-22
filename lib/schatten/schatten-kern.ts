@@ -751,6 +751,8 @@ export function schattenJahresabschluss(input: {
   buchung?: AuslandBuchungModus;
   /** Stempel `ligageld` (mit `welt.ligageld`): Platz je Klub in der eigenen Liga aus der Schnell-Wertung dieser Saison fuer das Preisgeld; fehlt: Ligamitte. */
   ligageldPlaetze?: ReadonlyMap<string, number>;
+  /** KI_DIREKT_AUSLAND (22.12.): kein Klub gibt ab, wenn er danach weniger als so viele Spieler haette (ohne Angabe wie bisher). */
+  abgabeMindestKader?: number;
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   kontoSaison(input.saison);
@@ -862,7 +864,7 @@ export function schattenJahresabschluss(input: {
     team.spieler = bleiben;
     // Rueckfederung: ueberragt die Top-6-Summe die Kappe um mehr als 20 %, wird der teuerste Spieler an den Pool abgegeben (90 % Marktwert).
     const kappeTeam = kappeVon(stamm, input.unserBestes6, input.bremse);
-    while (team.spieler.length > KADER_MIN_UEBERSTAERKE && summeBesteSechs(team.spieler.map((v) => mw(v.p))) > UEBERSTAERKE * kappeTeam) {
+    while (team.spieler.length > Math.max(KADER_MIN_UEBERSTAERKE, input.abgabeMindestKader ?? 0) && summeBesteSechs(team.spieler.map((v) => mw(v.p))) > UEBERSTAERKE * kappeTeam) {
       const star = team.spieler.reduce((a, b) => (mw(b.p) > mw(a.p) ? b : a));
       team.spieler = team.spieler.filter((v) => v !== star);
       const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison);

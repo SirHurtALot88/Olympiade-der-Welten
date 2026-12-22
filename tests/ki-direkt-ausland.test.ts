@@ -27,12 +27,14 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { AuslandsAngebotRecord, GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { fuehreAngeboteAus, legeAngebotAn } from "@/lib/market/angebot-vorgang";
-import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
+import { mischeMitAusland, verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
+import { gehaltZiel } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
-import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
+import type { SchattenTeam, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 
 const klub = SCHATTEN_STAMM[0]!;
 const neu = () => ({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" as const }], ursprung: "neu" as const });
@@ -215,5 +217,38 @@ describe("Auslandsklub kauft bei uns", () => {
     const { gameState, teamId } = spielstand({ eigene: 11, mensch: true, mitRegel: false });
     expect(verkaufsWarnung(gameState, teamId)).toBeNull();
     expect(legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId: "gibt-es-nicht", betrag: 1 }).ok).toBe(false);
+  });
+});
+
+describe("Auslandsklubs unter sich", () => {
+  it("mit der Regel gibt kein Klub ab, wenn er danach unter 11 laege", () => {
+    const mws = new Map<string, number>();
+    const welt = (id: string, n: number, mw: number, kasse: number): SchattenTeam => ({
+      id,
+      k: "AUR",
+      liga: 1,
+      kasse,
+      spieler: Array.from({ length: n }, (_, i) => {
+        mws.set(`${id}-${i}`, mw);
+        return { p: `${id}-${i}`, g: gehaltZiel(mw, "AUR"), e: 9 };
+      }),
+    });
+    const teams = [...[1, 2, 3, 4].map((i) => welt(`AUR-1-0${i}`, 10, 10, 500)), ...[5, 6, 7, 8].map((i) => welt(`AUR-1-0${i}`, 11, 11, 20))];
+    const stamm = teams.map((t) => ({ id: t.id, kontinent: t.k, ligaStufe: 1 as const, ruf: 50 }));
+    const handel = (abgabeMindestKader?: number) =>
+      schattenHandelsrunde({ welt: { version: 1, angelegtNach: 1, letzterAbschluss: 1, teams, verlauf: [] }, stamm, mwVon: (id) => mws.get(id), unserBestes6: 600, saison: 3, kennung: "3:mitte", seed: "t", abgabeMindestKader });
+    const elfer = (r: ReturnType<typeof handel>) => r.welt.teams.slice(4).map((t) => t.spieler.length);
+    expect(Math.min(...elfer(handel()))).toBe(10);
+    expect(elfer(handel(11))).toEqual([11, 11, 11, 11]);
+  });
+});
+
+describe("Bremse gegen das Ausland", () => {
+  const ziel = (besitzerTeamId: string) => ({ besitzerTeamId });
+
+  it("auf zwei Ziele aus unserer Liga folgt eines aus dem Ausland, nichts faellt weg", () => {
+    const ziele = [ziel(klub.id), ziel(klub.id), ziel(klub.id), ziel("A"), ziel("B"), ziel("C")];
+    expect(mischeMitAusland(ziele).map((z) => z.besitzerTeamId)).toEqual(["A", "B", klub.id, "C", klub.id, klub.id]);
+    expect(mischeMitAusland([ziel("B"), ziel("A")]).map((z) => z.besitzerTeamId)).toEqual(["B", "A"]);
   });
 });

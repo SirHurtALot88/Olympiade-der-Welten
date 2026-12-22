@@ -39,6 +39,7 @@ import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import { schattenHandelsrunde } from "./auslands-kern";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
+import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -307,6 +308,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       apron: apronRegelFuer(gameState),
       apronScharf: apronScharfFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
+      abgabeMindestKader: auslandsAbgabeMindestKader(gameState),
       ...(welt.ligageld ? { ligageldPlaetze: welt.ligageldWertung ? ligageldWertungsPlaetzeVon(welt, saison, Boolean(welt.ligageldLaufend)) : ligageldPlaetzeVon(welt, saison) } : {}),
     });
     // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
@@ -326,6 +328,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         bremse: schattenBremseFuer(gameState),
         buchung: auslandBuchungFuer(gameState),
         mehrWechsel: mehrWechselAktivFuer(gameState),
+        abgabeMindestKader: auslandsAbgabeMindestKader(gameState),
       }).welt;
     }
     // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.

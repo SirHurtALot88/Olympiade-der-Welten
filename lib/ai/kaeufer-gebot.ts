@@ -23,7 +23,7 @@ import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { auslandsZiele } from "@/lib/market/ki-direkt-ausland";
+import { auslandsVorauswahl, auslandsZiele, mischeMitAusland } from "@/lib/market/ki-direkt-ausland";
 import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
@@ -185,7 +185,13 @@ function bereiteTeamVor(
   // KB1b: der eine Gelegenheitskauf je Team und Saison, nur mit freiem Kaderplatz (Konzept 8c).
   const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && (kaderGroesse.get(teamId) ?? 0) < rosterMaxFuer(kaderPlusFuer(gameState));
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
-  for (const view of plan.candidates) {
+  // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
+  const kandidatenViews = auslandsVorauswahl(
+    plan.candidates,
+    (view) => istAuslandKlubId(eintragJeSpieler.get(view.playerId)?.eintrag.teamId),
+    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand)),
+  );
+  for (const view of kandidatenViews) {
     const zeile = eintragJeSpieler.get(view.playerId);
     if (!zeile || schonVersucht.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
@@ -259,7 +265,7 @@ function bereiteTeamVor(
     zustand,
     stopp,
     budget,
-    ziele,
+    ziele: mischeMitAusland(ziele),
     wissen: (playerId) => (sichtKontext ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
     gehaltFrei: gehaltFrei ?? null,
     abgaengeVergeben: new Set<string>(),
