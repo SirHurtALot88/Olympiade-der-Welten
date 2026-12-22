@@ -2,7 +2,7 @@
 
 Nur Entwurf, kein Einbau. Auslöser: Chris, 22.12. (Seiten sichten, was leer oder veraltet aussieht). Alle anderen Reiter des Profils sind neu; diese drei fehlen noch.
 
-- Mockups: `public/mockups/profil-rest-22-12/` (`vertrag.html`, später `charakter.html`, `vergleich.html`).
+- Mockups: `public/mockups/profil-rest-22-12/`: `vertrag.html` (`?fall=s1|lang|fremd`), `charakter.html` (`?fall=s1|fremd`), `vergleich.html` (`?fall=s1|fremd`).
 - Kopf der App: Kopie von `rahmen.js`/`rahmen.css` aus dem Office-Mockup (PR 3090, von Chris freigegeben). Gemeinsam für die drei Reiter: `profil.js`/`profil.css` (Spielerzeile mit Zustand, Blättern und den neun Reitern).
 - Bilder: `/mnt/project-files/profil-rest/`.
 - Beispielwerte: Well Done, Saison 1, nach Spieltag 4. Alle Zahlen sind Beispiele; beim Bau liefert das Spiel die echten.
@@ -71,3 +71,99 @@ Verkaufswert heute = Marktwert mal Vertragslage (`lib/resolve/normal-preis.ts`, 
 - Bei langen Verträgen steht Verlängern als „erst im letzten Vertragsjahr“. Vom Koordinator bestätigt (Regel seit 28.11., `lib/foundation/team-seite-karten.ts`).
 - Die Transferliste zeigt keine Moral-Wirkung, weil ich im Spiel keine gefunden habe.
 - Der Vorvertrag steht bei eigenen Spielern als Gefahr im Fahrplan („andere Klubs sprechen sie an“), bei fremden als unsere Chance.
+
+## 2. Charakter
+
+**Die Seite beantwortet:** Wie tickt dieser Mensch, wie geht es ihm, und mit wem in der Kabine kann er?
+
+### Aufbau
+
+1. **Kachelreihe:** Charakter (Begriff, die zwei auffälligsten Werte), Moral (Gesicht in Farbe plus Zahl, Veränderung, Rang im Kader), Rolle (aus der Stärke und aus der Zusage), Kapitän (ihre Führung und ihr Teamgeist), Beziehungen, liebste Disziplinen.
+2. **Charakter:** Netz der neun Werte statt neun Balken, dazu gestrichelt der Kader-Schnitt und die Mitte 50. Auffällige Werte (13 und mehr von der Mitte weg) sind golden. Darunter die neun Werte als Zahl mit Kader-Schnitt, Rang und Veränderung, die Herkunft als Leiste (Wesenszüge, Unterklassen, Attribute, Gesinnung, Klasse) und „Warum dieser Begriff“. Hover über jedem Wert: Ausgang 50, jeder Beitrag einzeln, heute.
+3. **Wesenszüge:** je Wesenszug eine Karte mit dem, was er im Spiel bewirkt (Training, Verhandlung, Fans, Mutator, Prägung des Charakters), dazu eine Karte „Herkunft“ für Unterklassen, Gesinnung, Klasse und Attribute.
+4. **Moral:** Linie Spieltag für Spieltag über die ganze Saison, Kader-Schnitt als Strich, Hover je Spieltag mit den Gründen. Darunter „Was sie freut“ und „Was sie ärgert“ mit Zahl, Start und heute, Platz im Kader, Stimmung zum Vertrag.
+5. **Vorlieben und Wünsche:** liebste Disziplinen mit Eignung, Vorlieben im Training dieser Saison mit Moral-Wirkung, Wünsche an den Klub mit Stand.
+6. **Kabine:** Rolle, Kapitän, Abstand zum Kader. Alle Mitspieler in einer Liste: Begriff, Beziehung in beide Richtungen auf einer Achse, Stufe, und wie ähnlich die beiden ticken, mit dem größten Unterschied („Fairness 34 : 84“). Gruppen: ticken ähnlich, dazwischen, ticken ganz anders. Darunter Gegner aus den Spielen.
+
+Die Seite ist in Saison 1 gefüllt: Charakter, Wesenszüge, Herkunft, Vorlieben, Wünsche und der Charakter-Abstand zu jedem Mitspieler stehen ab dem ersten Tag fest. Moral und Beziehungen wachsen mit jedem Spieltag.
+
+### Fremde Spieler
+
+Nie eine Zahl und nie eine Schätzung (Chris, 16.12.). Im Netz steht nur der Begriff; Achsen, die der Begriff bei jedem Träger hoch setzt, tragen das Wort „hoch“, alle anderen ein Fragezeichen. Leiste der Wissensstufen (unter 40 % unbekannt, ab 40 % Begriff, 100 % dazu Beiwort und Auffälliges in Worten, Zahlen nie). Gesichtete Wesenszüge mit Wirkung, verdeckte als gestrichelte Karte. Statt Moral: was jeder von außen sieht, und was nur ihr Klub weiß. Dazu „Was mehr Wissen aufdeckt“ (heute, nach einem Auftrag, voll) und ein Knopf „Scout ansetzen“. Rechts „Würde sie zu uns passen?“: ihr Begriff neben den Zahlen unserer eigenen Spieler, plus was unsere Spieler von ihr halten.
+
+### Werte: was es gibt
+
+| Wert | Quelle im Spiel |
+|---|---|
+| Neun Werte, Begriff, Beiwort, Herleitung je Wert | `persoenlichkeitVon`, `persoenlichkeitsHerleitung` in `lib/persoenlichkeit/persoenlichkeit-kern.ts`, Matrix `data/source/persoenlichkeit-matrix.json` |
+| Wissensstufen bei Fremden | `lib/persoenlichkeit/persoenlichkeit-anzeige.ts` (unter 40 unbekannt, ab 40 Begriff, 100 Beiwort) |
+| Wesenszüge deutsch | `lib/traits/trait-anzeige.ts` |
+| Wirkung im Training | `LEGACY_TRAIT_TRAINING_FACTOR_PCT`, `TRAINING_FORM_POSITIVE_TRAITS` in `lib/training/trait-training-signal.ts` |
+| Wirkung in der Verhandlung (Rolle, Geduld) | `ROLLEN_PREIS`, `GEDULD_SPIELER` in `lib/market/kaderrolle.ts` |
+| Wirkung bei den Fans (Reichweite, Ton) | Tabelle `TRAITS` in `lib/marketing/marketing-daten.ts` |
+| Mutator des Spieltags | Listen in `lib/lineups/legacy-lineup-modifiers.ts` (wirkt nur auf die Form) |
+| Moral heute, Vorwert, bis zu 8 Gründe mit Zahl | `playerMoraleState` |
+| Vorlieben im Training, Wünsche, Zusagen | Stempel `trainingsVorlieben`, `trainingsWunsch`, Zusagen wie im Reiter Vertrag |
+| Liebste Disziplinen | `preferredDisciplineIds` am Spieler |
+| Beziehungen in beide Richtungen, Stufen | `seasonState.spielerBeziehungen`, `stufeVon` in `lib/beziehungen/spieler-beziehungen.ts`, Punkte je Begegnung in `lib/beziehungen/begegnungen.ts` |
+| Rolle, Kapitän, Führungszuschlag | `lib/market/kaderrolle.ts`, `lib/morale/kapitaens-binde.ts`, `kapitaensFuehrungsZuschlag` |
+
+Im Mockup sind die neun Werte, Begriffe und Wesenszüge aller gezeigten Spieler mit der Matrix des Spiels aus den echten Spielerdaten gerechnet. Moral, Beziehungen und Wünsche sind Beispielwerte.
+
+### Was fehlt oder zu prüfen ist
+
+1. **Moral je Spieltag** wird nicht aufbewahrt (nur heute, der Vorwert und bis zu 8 Gründe). Für die Linie muss je Spieltag ein Wert mit seinen Gründen mitgeschrieben werden. Alte Spieltage zeigen dann nichts.
+2. **Passende und schwierige Mitspieler:** eine Passung zweier Spieler gibt es im Spiel nicht. Das Mockup zeigt nur, was sich aus vorhandenen Zahlen ablesen lässt: den Abstand über die neun Werte und den größten Unterschied. Das hat heute keine Wirkung. Der Schritt, der Charakter und Beziehungen verbindet (Begegnungen zählen je nach Charakter mehr oder weniger, P5 im Konzept vom 16.12.), ist nicht gebaut. Erst dann wäre „passt“ oder „schwierig“ eine echte Aussage.
+3. **Anlass einer Beziehung** („zwei Rempler im Hockey“) wird nicht gespeichert, nur der Stand in beide Richtungen. Im Mockup steht der Anlass bei den Gegnern als Beispiel.
+4. **Veränderung der neun Werte** ist im Spielstand noch leer (Schritt P6). Die Spalte zeigt darum einen Strich.
+5. **Wirkung je Wesenszug an einer Stelle:** die Wirkungen liegen in vier Tabellen. Für die Karten braucht es eine Funktion, die sie je Wesenszug sammelt (gezeigt = gebucht).
+6. **Liebste Disziplinen:** ob und wie stark sie heute wirken, habe ich nicht nachgeprüft. Die Karte zeigt sie darum nur mit Eignung, ohne Wirkung.
+7. **Fremde:** ob Unterklassen und liebste Disziplinen fremder Spieler ohne Scouting sichtbar sind, ist zu prüfen. Die Zahlen in „Was mehr Wissen aufdeckt“ sind aus der Regel der Spannen abgeleitet (Stärke und Eignung 20 bis 0 Punkte breit, Potenzial 30 bis 7), die Stufe 75 % ist ein Beispiel.
+8. **Geschichte des Spielers** (Text): Amber und Johanna haben in den Daten keinen. Eine Tafel dafür gibt es darum nicht.
+
+### Abweichung von Chris' Entscheidung vom 16.12., bitte ansehen
+
+Chris hat am 16.12. entschieden: keine Sätze zur Wirkung der neun Werte, die Werte stehen wie Attribute, Aufteilung per Hover. Das ist eingehalten: die neun Werte haben keinen einzigen Wirkungssatz. Der neue Auftrag wollte aber „Wesenszüge mit ihrer Wirkung im Spiel“. Darum stehen Wirkungen nur bei den Wesenszügen, und dort als Zahl je Bereich, nicht als Satz.
+
+## 3. Vergleich
+
+**Die Seite beantwortet eine Frage:** Wer von diesen zwei oder drei Spielern hilft uns wo mehr, und was kostet das je Leistung?
+
+„Hilft uns“ ist gegen den eigenen Kader gerechnet, nicht Wert gegen Wert. **Beitrag** in einer Disziplin: um wie viele Punkte Eignung unsere Startreihe besser ist, weil dieser Spieler da ist. Beim eigenen Spieler ist das seine Eignung minus die des Ersten, der sonst nachrückt. Beim fremden ist es seine Eignung minus die des Spielers, den er verdrängt. Wer bei uns auf der Bank säße, hat Beitrag 0.
+
+### Aufbau
+
+1. **Oben:** zwei oder drei Spielerkarten (Bild, Klasse in Klassenfarbe, Stärke, Potenzial, Marktwert, Gehalt, Vertrag, Charakter-Begriff), jede mit eigener Linie (hell durchgezogen, violett gestrichelt, türkis gepunktet). Rechts das **Urteil**: ein Satz („Amber hilft uns am meisten …“) und je Spieler eine Zeile: vorn in wie vielen Disziplinen, Beitrag gesamt als Balken, am stärksten in welchen Ecken, Kosten je Punkt Beitrag, Wirkung auf die Kaderstärke.
+2. **Disziplinen:** alle 20, je Spieler Eignung im Farbkästchen und daneben der Beitrag oder „Bank“. Letzte Spalte: wer hilft uns mehr und um wie viel, „gleichauf“ oder „keiner spielt“. Summenzeile.
+3. **Netz und Attribute:** die acht Ecken mit allen Spielern übereinander, darunter die zwölf Attribute nebeneinander mit „vorn“.
+4. **Preis und Leistung:** wer er ist (Alter, Potenzial, Moral, Wesenszüge), was er kostet (Ablöse, Gehalt, Vertrag, drei Saisons zusammen), was er bringt (Player Points, je Einsatz, Beitrag), Preis je Leistung (Player Points je 1 C Gehalt, Kosten je Punkt Beitrag, Marktwert je Punkt Stärke). Bester Wert je Zeile grün.
+5. **Wirkung im Kader:** je Spieler „ohne ihn“ oder „mit ihm“: Kaderstärke, wer nachrückt, wen er verdrängt.
+
+### Fremde Spieler
+
+Alles, was wir nicht genau wissen, steht als Spanne im gestreiften Kästchen (Eignung, Attribute, Potenzial, Marktwert, Ablöse, Forderung an uns). Gehalt heute und Moral sind verdeckt. Das Urteil rechnet mit dem, was wir wissen: überlappen die Spannen, steht „wohl, noch offen“ statt einer Zahl, der Gesamtbeitrag ist selbst eine Spanne, und im Satz steht „wohl“. Die Spanne liegt nie mittig um den wahren Wert.
+
+### Werte: was es gibt
+
+| Wert | Quelle im Spiel |
+|---|---|
+| Vergleichs-Reiter heute (Netz, Attribute, Disziplinen, Leistung, Markt) | `app/foundation/spielerprofil/vergleich/`, `lib/foundation/spielerprofil-vergleich-modell.ts` |
+| Wirkung im Kader | `scoutKaderWirkung`, `baueScoutKaderKontext` in `lib/scouting/scout-kaderwirkung.ts`; `wirkungMitKandidat`, `wirkungOhneSpieler` in `lib/market/transfermarkt-kaderstaerke.ts` |
+| Spannen bei Fremden | `scoutSichtFuer` in `lib/scouting/scout-sicht.ts`, Breite nach `scoutWissenProzentFuer` |
+| Ablöse, Forderung, Vertrag | wie im Reiter Vertrag |
+| Player Points, Einsätze | Saisonwerte des Spielers (öffentlich) |
+
+### Was fehlt oder zu prüfen ist
+
+1. **Beitrag je Disziplin** für zwei oder drei Spieler nebeneinander: die Kaderwirkung gibt es, aber nicht im Profil und nicht je Disziplin als Zahl mit „wen verdrängt er“. Braucht eine Funktion, die für jeden Spieler und jede Disziplin Eignung, Startplatz ja oder nein, Beitrag und den Verdrängten liefert.
+2. **Urteil mit Spannen:** die Regel „sicher, wenn sich die Spannen nicht überlappen“ ist ein Vorschlag aus dem Mockup.
+3. **Kosten je Punkt Beitrag** ist neu: Gehalt plus ein Drittel der Ablöse, geteilt durch den Beitrag. Die Verteilung der Ablöse auf drei Saisons ist ein Vorschlag.
+4. **Player Points je 1 C Gehalt** und **Marktwert je Punkt Stärke** gibt es nicht als gemeinsame Funktion (wie im Reiter Vertrag).
+5. **Dritter Spieler:** der Reiter kann heute nur einen Gegner. Auswahl aus Kader, Merkliste und Suche fehlt für den dritten Platz.
+6. **Zu prüfen:** wie breit die Spanne eines Attributs bei vollem Scout-Wissen ist. Im Mockup bleiben Attribute auch bei 100 % eine schmale Spanne.
+7. **Bewusst weggelassen:** Form von heute. Der Vergleich soll die Frage „wer hilft uns“ über die Saison beantworten, nicht für einen Spieltag.
+
+### Annahmen im Mockup
+
+- Der Beitrag zweier Spieler wird einzeln gerechnet. Kämen beide zusammen, wäre die Summe kleiner (sie nehmen sich Plätze weg). Der Hover sagt das.
+- Zeilen mit Hover sind in den Tabellen technisch ohne eigenes Rechteck. `profil.js` setzt den Hover darum selbst unter die Zeile. Das betrifft auch die Tabellen im Reiter Vertrag.

@@ -50,9 +50,6 @@
 .gv .lot { position: absolute; top: 0; bottom: 1.15rem; width: 0; border-left: 1.5px solid rgba(240,195,90,.55); pointer-events: none; }
 .gv .ax { grid-column: 2; position: relative; height: 1rem; color: var(--stumm); font-size: .72rem; }
 .gv .ax span { position: absolute; transform: translateX(-50%); top: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.absatz { margin: .5rem 0 .2rem; display: flex; align-items: baseline; gap: .6rem; }
-.absatz small { color: var(--stumm); font-size: .78rem; white-space: nowrap; }
-.dt.eng .z > span { height: 1.62rem; }
 .dt .z > span.fett { font-weight: 700; }
 .dt .z.sum > span { border-top: 1px solid var(--linie-2); font-weight: 700; background: rgba(244,230,196,.04); }
 .dt .z > span small { color: var(--leise); font-size: .8em; margin-left: .35em; font-weight: 500; }
@@ -74,20 +71,6 @@
 .mwx span { white-space: nowrap; }
 
 /* ---------- Zusagen, Wünsche, Interessenten ---------- */
-.li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; padding: .25rem 0; border-top: 1px solid rgba(244,230,196,.07); cursor: help; }
-.li:first-of-type { border-top: 0; }
-.li .pt { width: .55rem; height: .55rem; border-radius: 50%; background: var(--stumm); }
-.li .pt.gut { background: var(--stufe-gruen); } .li .pt.warn { background: var(--stufe-orange); } .li .pt.schlecht { background: var(--stufe-rot); } .li .pt.leer { background: none; box-shadow: inset 0 0 0 1.5px var(--stumm); }
-.li b { font-weight: 600; white-space: nowrap; display: block; }
-.li small { color: var(--leise); font-size: .82rem; white-space: nowrap; display: block; }
-.li .re { text-align: right; white-space: nowrap; font-weight: 700; }
-.li .re small { font-weight: 500; }
-.li img.wp { width: 1.6rem; height: 1.6rem; border-radius: .25rem; display: block; }
-.pips2 { display: inline-flex; gap: .15rem; vertical-align: middle; }
-.pips2 i { width: .62rem; height: .62rem; border-radius: .12rem; background: var(--stufe-gruen); display: block; }
-.pips2 i.nein { background: var(--stufe-rot); } .pips2 i.offen { background: none; box-shadow: inset 0 0 0 1.5px #46506a; }
-.fuss { margin-top: auto; padding-top: .4rem; color: var(--stumm); font-size: .82rem; border-top: 1px solid var(--linie); white-space: nowrap; }
-.fuss b { color: var(--creme); font-weight: 600; }
 
 /* ---------- Was tun: fünf klare Knöpfe ---------- */
 .tun .aks { display: flex; flex-direction: column; gap: .45rem; flex: 1; min-height: 0; }
@@ -109,7 +92,6 @@
 .vst { flex: none; display: flex; align-items: center; gap: .5rem; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid var(--linie); color: var(--leise); font-size: .84rem; white-space: nowrap; cursor: help; }
 .vst b { color: var(--tinte); }
 
-.schild.gut { color: var(--stufe-gruen); border-color: rgba(98,211,148,.55); }
 .fp .sg.kost.wert { color: var(--stufe-gruen); box-shadow: inset 0 -2px 0 rgba(98,211,148,.5); }
 .fp .sg.kost.fern.wert, .fp .sg.kost.fern { color: var(--stumm); box-shadow: inset 0 -2px 0 rgba(244,230,196,.12); }
 .mwv .s.vk.blass i { background: rgba(98,211,148,.28); box-shadow: inset 0 0 0 1px rgba(98,211,148,.5); }

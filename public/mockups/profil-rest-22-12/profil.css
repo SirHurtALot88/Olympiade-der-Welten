@@ -44,3 +44,24 @@
 .mk.gold { color: var(--gold); border-color: rgba(240,195,90,.55); }
 
 .zs .wk { font-size: .85rem; }
+
+
+/* Bausteine in den Tafeln: Zwischenüberschrift, enge Tabelle, Listenzeile, Fußzeile */
+.absatz { margin: .5rem 0 .2rem; display: flex; align-items: baseline; gap: .6rem; }
+.absatz small { color: var(--stumm); font-size: .78rem; white-space: nowrap; }
+.dt.eng .z > span { height: 1.62rem; }
+.li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; padding: .25rem 0; border-top: 1px solid rgba(244,230,196,.07); cursor: help; }
+.li:first-of-type { border-top: 0; }
+.li .pt { width: .55rem; height: .55rem; border-radius: 50%; background: var(--stumm); }
+.li .pt.gut { background: var(--stufe-gruen); } .li .pt.warn { background: var(--stufe-orange); } .li .pt.schlecht { background: var(--stufe-rot); } .li .pt.leer { background: none; box-shadow: inset 0 0 0 1.5px var(--stumm); }
+.li b { font-weight: 600; white-space: nowrap; display: block; }
+.li small { color: var(--leise); font-size: .82rem; white-space: nowrap; display: block; }
+.li .re { text-align: right; white-space: nowrap; font-weight: 700; }
+.li .re small { font-weight: 500; }
+.li img.wp { width: 1.6rem; height: 1.6rem; border-radius: .25rem; display: block; }
+.pips2 { display: inline-flex; gap: .15rem; vertical-align: middle; }
+.pips2 i { width: .62rem; height: .62rem; border-radius: .12rem; background: var(--stufe-gruen); display: block; }
+.pips2 i.nein { background: var(--stufe-rot); } .pips2 i.offen { background: none; box-shadow: inset 0 0 0 1.5px #46506a; }
+.fuss { margin-top: auto; padding-top: .4rem; color: var(--stumm); font-size: .82rem; border-top: 1px solid var(--linie); white-space: nowrap; }
+.fuss b { color: var(--creme); font-weight: 600; }
+.schild.gut { color: var(--stufe-gruen); border-color: rgba(98,211,148,.55); }

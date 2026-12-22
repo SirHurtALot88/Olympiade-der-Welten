@@ -22,14 +22,6 @@
 <script src="profil.js"></script>
 <script>
 const FALL = P.get("fall") || "s1";
-const c = (x, n = 1) => `${de(x, n)} C`;
-const mk = (kl, t) => `<span class="mk ${kl}">${t}</span>`;
-const kachel = (titel, wert, satz, t, wort) => `<div class="ok"${t}><h3>${titel}</h3><div class="wert${wort ? " wort" : ""}">${wert}</div><div class="satz">${satz}</div></div>`;
-const tafel = (kl, titel, klein, schild, inhalt) => `<section class="tafel ${kl}"><header><h2>${titel}</h2><small>${klein}</small>${schild || ""}</header>${inhalt}</section>`;
-const zeile = (pt, a, b, re, t = "") => `<div class="li"${t}>${pt}<div><b>${a}</b><small>${b}</small></div><div class="re">${re}</div></div>`;
-const pt = (kl) => `<i class="pt ${kl}"></i>`;
-const pips = (s) => `<span class="pips2">${[...s].map((x) => `<i class="${x === "1" ? "" : x === "0" ? "nein" : "offen"}"></i>`).join("")}</span>`;
-const dt = (spalten, kopf, zeilen, kl = "") => `<div class="dt ${kl}" style="grid-template-columns:${spalten}"><div class="kp">${kopf.map((k, i) => `<span class="${i ? "" : "li"}">${k}</span>`).join("")}</div>${zeilen.map((z) => `<div class="z ${z.kl || ""}"${z.tip || ""}>${z.z.map((x, i) => `<span class="${i ? "" : "li"}">${x}</span>`).join("")}</div>`).join("")}</div>`;
 
 // ---------- Fahrplan: eine Zeile je Möglichkeit, eine Spalte je Spieltag, Fenster und spätere Saisons ----------
 function fahrplan({ spieltag, spaeter = [], bahnen }) {

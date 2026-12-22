@@ -1,0 +1,97 @@
+/* MOCKUP, kein Spielcode. Reiter „Vergleich" im Spielerprofil (22.12.). Baut auf basis.css, rahmen.css und profil.css auf. */
+.vo { display: grid; grid-template-columns: repeat(3, minmax(0, 20.5rem)) minmax(0, 1fr); gap: .55rem; min-height: 0; }
+.vu { display: grid; grid-template-columns: 44fr 31fr 41fr; grid-template-rows: minmax(0, 1fr) auto; gap: .55rem; min-height: 0; }
+.vu > .disz { grid-row: 1 / 3; }
+.vu > .netz8 { grid-row: 1 / 3; }
+.seite { grid-template-rows: auto auto minmax(0, 1fr); }
+
+/* Spielerkarten */
+.vkarte { background: var(--tafel); border: 1px solid var(--linie); border-top: 3px solid var(--lf); border-radius: .55rem; padding: .55rem .7rem .55rem; display: grid; grid-template-columns: 5rem minmax(0, 1fr); column-gap: .7rem; min-width: 0; position: relative; }
+.vkarte .bild { width: 5rem; height: 100%; min-height: 7.6rem; border-radius: .4rem; background: center 10%/cover; border: 1px solid var(--linie-2); }
+.vkarte .rl { display: flex; align-items: center; gap: .45rem; font-size: .62rem; letter-spacing: .14em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.vkarte .rl i { width: 1.6rem; border-top: 3px var(--ls, solid) var(--lf); display: block; }
+.vkarte .rl a { margin-left: auto; color: var(--leise); letter-spacing: .06em; border: 1px solid var(--linie); border-radius: .25rem; padding: 0 .4rem; cursor: pointer; }
+.vkarte h3 { margin: .12rem 0 0; font-family: var(--schrift-haus); font-style: italic; font-size: 1.5rem; line-height: 1.05; white-space: nowrap; color: var(--tinte); }
+.vkarte p { margin: .2rem 0 .3rem; color: var(--leise); font-size: .82rem; white-space: nowrap; display: flex; align-items: center; gap: .3rem; overflow: hidden; }
+.vkarte p img.wp { width: 1.05rem; height: 1.05rem; border-radius: .2rem; }
+.vkarte .klasse { font-size: .7rem; padding: 0 .45rem 0 .2rem; }
+.vkarte .klasse img { width: .95rem; height: .95rem; }
+.vkarte .zw { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; column-gap: .5rem; row-gap: .3rem; border-top: 1px solid var(--linie); padding-top: .3rem; }
+.vkarte .zw div { min-width: 0; cursor: help; }
+.vkarte .zw div > span { display: block; font-size: .6rem; letter-spacing: .12em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.vkarte .zw b { display: block; font-size: .95rem; white-space: nowrap; margin-top: .08rem; }
+.vkarte .zw b .wk { font-size: .95rem; }
+.vkarte.leer { border-style: dashed; border-top-style: dashed; border-top-width: 1px; display: grid; grid-template-columns: 1fr; place-items: center; color: var(--stumm); text-align: center; background: none; cursor: pointer; }
+.vkarte.leer b { display: block; font-size: 1.1rem; color: var(--leise); }
+.vkarte.leer span { font-size: .84rem; }
+.vkarte.leer i { font-style: normal; font-size: 2rem; line-height: 1; color: var(--leise); display: block; margin-bottom: .4rem; }
+
+/* Urteil */
+.urteil h2 { font-size: 1.3rem; }
+.urteil .satz { font-family: var(--schrift-haus); font-style: italic; font-size: 1.32rem; line-height: 1.1; color: var(--tinte); white-space: nowrap; margin: -.1rem 0 .4rem; }
+.urteil .satz em { font-style: italic; }
+.ut { display: grid; grid-template-columns: minmax(0, 8.6rem) 5.2rem minmax(0, 1fr) minmax(0, 9.4rem) 6rem 5.4rem; align-content: start; font-size: .95rem; }
+.ut > div { display: contents; }
+.ut .kp > span { color: var(--leise); font-size: .74rem; font-weight: 600; padding: 0 .35rem .22rem; white-space: nowrap; text-align: right; }
+.ut .kp > span:first-child, .ut .kp > span:nth-child(3), .ut .kp > span:nth-child(4) { text-align: left; }
+.ut .z > span { height: 1.68rem; display: flex; align-items: center; justify-content: flex-end; padding: 0 .35rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; overflow: hidden; }
+.ut .z > span:first-child, .ut .z > span:nth-child(3), .ut .z > span:nth-child(4) { justify-content: flex-start; }
+.ut .z { cursor: help; }
+.ut .bk { flex: 1; height: .62rem; background: rgba(244,230,196,.05); border-radius: .15rem; overflow: hidden; margin-right: .5rem; }
+.ut .bk i { display: block; height: 100%; background: var(--lf); border-radius: .15rem; }
+.nm2 { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; white-space: nowrap; }
+.nm2::before { content: ""; width: 1.1rem; border-top: 3px var(--ls, solid) var(--lf); }
+.ecke { font-size: .82rem; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.best { color: var(--stufe-gruen); font-weight: 700; }
+
+/* Disziplinen: wer hilft wo */
+.vd2 { display: grid; align-content: start; font-size: .93rem; }
+.vd2 > div { display: contents; }
+.vd2 .kp > span { color: var(--leise); font-size: .74rem; font-weight: 600; padding: 0 .3rem .22rem; white-space: nowrap; display: flex; align-items: flex-end; }
+.vd2 .kp > span.sp2 { justify-content: flex-start; }
+.vd2 .z > span { height: 1.74rem; display: flex; align-items: center; padding: 0 .3rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; }
+.vd2 .z { cursor: help; }
+.vd2 .z > span:first-child { box-shadow: inset 3px 0 0 var(--bf); padding-left: .55rem; }
+.vd2 .z img.di { width: 1.15rem; height: 1.15rem; margin-right: .4rem; filter: brightness(1.5); }
+.vd2 .pl { color: var(--stumm); font-size: .82rem; justify-content: center; }
+.vd2 .wk { font-size: .9rem; min-width: 2.2em; }
+.vd2 .bt { font-size: .82rem; font-weight: 700; margin-left: .4rem; color: var(--stufe-gruen); font-variant-numeric: tabular-nums; }
+.vd2 .bt.bank { color: #4c566b; font-weight: 600; }
+.vd2 .sieg { font-weight: 700; color: var(--lf); }
+.vd2 .sieg small { color: var(--leise); font-weight: 500; font-size: .78rem; margin-left: .35rem; }
+.vd2 .sieg.keiner { color: #4c566b; font-weight: 500; font-size: .84rem; }
+.vd2 .z.sum > span { border-top: 1px solid var(--linie-2); font-weight: 700; height: 1.9rem; }
+.vd2 .z.sum > span:first-child { box-shadow: none; }
+.wk.nb { border: 1.5px dashed var(--nf); color: var(--nf); background: repeating-linear-gradient(135deg, transparent 0 .28em, rgba(244,230,196,.07) .28em .56em); font-size: .8rem !important; min-width: 3.5em; letter-spacing: -.01em; }
+
+/* Netz der acht Ecken und Attribute */
+.n8 { width: 100%; display: block; flex: none; margin: -.2rem 0 0; }
+.n8 .ring { fill: none; stroke: rgba(244,230,196,.09); stroke-width: .6; }
+.n8 .achse { stroke: rgba(244,230,196,.09); stroke-width: .6; }
+.n8 .rand { fill: none; stroke-width: 2.2; }
+.n8 .pl { fill: color-mix(in srgb, var(--lf) 10%, transparent); stroke: var(--lf); stroke-width: 1.6; stroke-linejoin: round; }
+.n8 .nm { font-size: 9.4px; font-weight: 700; font-style: italic; font-family: var(--schrift-haus); fill: var(--creme); }
+.n8 .zw { font-size: 8.4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.n8 g[data-tip] { cursor: help; }
+.at { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n), 3.9rem) 5.2rem; align-content: start; font-size: .93rem; }
+.at > div { display: contents; }
+.at .kp > span { color: var(--leise); font-size: .74rem; font-weight: 600; padding: 0 .3rem .2rem; white-space: nowrap; text-align: center; }
+.at .kp > span:first-child { text-align: left; }
+.at .z > span { height: 1.58rem; display: flex; align-items: center; justify-content: center; padding: 0 .3rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; }
+.at .z > span:first-child { justify-content: flex-start; box-shadow: inset 3px 0 0 var(--bf); padding-left: .55rem; }
+.at .z > span:last-child { justify-content: flex-start; font-weight: 700; color: var(--lf); font-size: .86rem; }
+.at .z { cursor: help; }
+.at .wk { font-size: .88rem; }
+
+/* Preis und Leistung */
+.pv { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n), minmax(0, 7.6rem)); align-content: start; font-size: .95rem; }
+.pv > div { display: contents; }
+.pv .kp > span { padding: 0 .35rem .22rem; white-space: nowrap; display: flex; justify-content: flex-end; font-size: .84rem; }
+.pv .kp > span:first-child { justify-content: flex-start; color: var(--leise); font-size: .74rem; font-weight: 600; align-items: flex-end; }
+.pv .z > span { height: 1.62rem; display: flex; align-items: center; justify-content: flex-end; padding: 0 .35rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
+.pv .z > span:first-child { justify-content: flex-start; color: var(--leise); }
+.pv .z { cursor: help; }
+.pv .z.grp > span { height: 1.2rem; grid-column: 1 / -1; font-size: .64rem; letter-spacing: .16em; color: var(--stumm); font-weight: 700; text-transform: uppercase; border-top: 1px solid var(--linie-2); }
+.pv .z b.best { color: var(--stufe-gruen); }
+.pv .nbz { color: var(--creme); border-bottom: 1px dashed rgba(244,230,196,.4); }
+.pv .still { color: var(--stumm); }
