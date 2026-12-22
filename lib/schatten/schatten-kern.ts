@@ -831,7 +831,7 @@ export function schattenJahresabschluss(input: {
     team.kasse = runde(team.kasse + ein - gehalt - VERWALTUNG * ein - zins);
     einIst.set(team.id, ein);
     gehaltIst.set(team.id, gehalt);
-    for (const v of team.spieler) v.g = runde(0.5 * v.g + 0.5 * gehaltZiel(mw(v.p), team.k));
+    for (const v of team.spieler) if (!v.f) v.g = runde(0.5 * v.g + 0.5 * gehaltZiel(mw(v.p), team.k));
     // Vertragsende: die besten acht werden meist verlaengert, alle anderen gehen ablösefrei in den freien Pool.
     const rang = [...team.spieler].sort((a, b) => mw(b.p) - mw(a.p));
     const kern = new Set(rang.slice(0, KERN_GROESSE).map((v) => v.p));
