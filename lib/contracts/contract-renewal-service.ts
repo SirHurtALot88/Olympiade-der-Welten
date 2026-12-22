@@ -1879,11 +1879,18 @@ export function computeSeasonEndContractTick(
   // VORVERTRAG (22.12.): wer woanders zugesagt hat, wechselt hier direkt; er wird nie verlaengert, nie freigegeben und ist nie vereinslos.
   const vorvertragVollzogen: VorvertragVollzug[] = [];
   // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): faellt ein KI-Team durch auslaufende Vertraege unter 11, werden die guenstigsten um ein Jahr verlaengert.
-  const sicherung = waehleKaderSicherungVerlaengerungen(
-    sourceState,
-    sourceState.rosters.map((entry) => {
+  // Wer woanders zugesagt hat (Vorvertrag), geht: er zaehlt hier weder als Verbleib noch als Kandidat, beim Ziel-Team zaehlt er als Zugang.
+  const zugaenge = vorvertraegeDerSaison(sourceState)
+    .filter((v) => v.status === "zugesagt" && !v.ausland)
+    .map((v) => ({ rosterId: `vorvertrag:${v.id}`, teamId: v.zielTeamId, bleibt: true, gehaltDanach: v.gehalt, verlaengerungsGehalt: null, nurKasseFehlt: false }));
+  const sicherung = waehleKaderSicherungVerlaengerungen(sourceState, [
+    ...zugaenge,
+    ...sourceState.rosters.map((entry) => {
       const row = rowsByRosterId.get(entry.id);
       const laeuftAus = statusAfterSeasonTick(entry).nextStatus === "out_of_contract";
+      if (laeuftAus && vorvertragZugesagt(sourceState, entry.playerId)?.vonTeamId === entry.teamId) {
+        return { rosterId: entry.id, teamId: entry.teamId, bleibt: false, gehaltDanach: 0, verlaengerungsGehalt: null, nurKasseFehlt: false };
+      }
       const geplant = row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
       const verlaengertOhnehin =
         row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
@@ -1900,7 +1907,7 @@ export function computeSeasonEndContractTick(
         nurKasseFehlt: row?.renewalBlockReason === "cash_gate" && row.willVerlaengern === true,
       };
     }),
-  );
+  ]);
   for (const entry of sourceState.rosters) {
     const tick = statusAfterSeasonTick(entry);
     if (tick.nextStatus === "out_of_contract") {
