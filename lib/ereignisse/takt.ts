@@ -1,0 +1,206 @@
+/**
+ * EREIGNISSE: Takt je Spieltag. Aufgerufen beim Abschluss eines Spieltags (lib/season/matchday-progress-service.ts).
+ *   1. Zusagen abrechnen, 2. abgelaufene Fristen mit der Standardantwort schliessen, 3. neue Briefe fuer den naechsten Spieltag.
+ * Je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, hoechstens ein neuer je Spieltag und hoechstens zwei offen.
+ * Welt-Briefe sind Pflicht und haben keine Frist. KI-Teams und delegierte Manager antworten sofort, niemand wartet auf sie.
+ */
+import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { beantworteEreignis, bucheMoral, istBezahlbar } from "@/lib/ereignisse/anwenden";
+import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
+import type { EreignisEbene, EreignisEintrag } from "@/lib/ereignisse/typen";
+
+/** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
+export const EREIGNIS_FRIST_SPIELTAGE = 2;
+export const EREIGNIS_MAX_OFFEN = 2;
+/** Der erste Spieltag, vor dem Briefe kommen koennen (nach dem ersten „Weiter“ der Saison). */
+const SAISONSTART_SPIELTAG = 2;
+
+export function halbserieVon(spieltag: number, laenge: number): 1 | 2 {
+  return spieltag <= Math.floor(laenge / 2) ? 1 : 2;
+}
+
+/** Fruehester Spieltag eines Takt-Platzes. Liga: fuer alle Klubs gleich; Spieler und Team: je Klub aus der Saat. */
+export function platzSpieltag(input: { saveId: string; seasonId: string; teamId: string; platz: "spieler" | "team" | "liga"; halbserie: 1 | 2; laenge: number }): number {
+  const haelfte = Math.floor(input.laenge / 2);
+  const von = input.halbserie === 1 ? (input.platz === "liga" ? 3 : 4) : haelfte + 2;
+  const bis = input.halbserie === 1 ? haelfte - 1 : input.laenge - 1;
+  const spanne = Math.max(1, bis - von + 1);
+  const wer = input.platz === "liga" ? "liga" : input.teamId;
+  return von + (saat(`${input.saveId}|${input.seasonId}|${wer}|${input.halbserie}|${input.platz}`) % spanne);
+}
+
+/** `mensch` = der Manager antwortet selbst; `delegiert` = Mensch, aber die KI antwortet; `ki` = KI-Klub. */
+export function antwortRechtVon(gameState: GameState, team: Team): "mensch" | "delegiert" | "ki" {
+  const settings = gameState.seasonState.teamControlSettings?.[team.teamId];
+  const controlMode = settings?.controlMode ?? (team.humanControlled ? "manual" : "ai");
+  if (controlMode !== "manual") return "ki";
+  return isBereichDelegiert(settings, "ereignisse") ? "delegiert" : "mensch";
+}
+
+/** Antwort der KI: reiche KI-Klubs geben fuer eine nette Geste Geld aus, alle anderen nehmen die Standardantwort. Delegierte Menschen nie mit Geld. */
+const KI_GIBT_GELD_AUS: Partial<Record<string, { optionId: string; abKasse: number }>> = {
+  T05: { optionId: "feiern", abKasse: 15 },
+  T06: { optionId: "abend", abKasse: 15 },
+  L18: { optionId: "stand", abKasse: 20 },
+  L12: { optionId: "mitfeiern", abKasse: 20 },
+};
+
+function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
+  const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const wunsch = KI_GIBT_GELD_AUS[eintrag.katalogNr];
+  const option = eintrag.optionen?.find((o) => o.id === wunsch?.optionId);
+  // Nicht jeder reiche KI-Klub macht dasselbe: zwei von drei zahlen (feste Saat, kein Wuerfel).
+  if (!delegierterMensch && saat(eintrag.id) % 3 !== 0 && wunsch && option && (team.cash ?? 0) >= wunsch.abKasse && istBezahlbar(gameState, team.teamId, option)) return wunsch.optionId;
+  return eintrag.standardOptionId ?? eintrag.optionen?.[0]?.id ?? "";
+}
+
+/** KI-Eintraege bleiben klein (Spielstand-Groesse): Text und Antworten werden nach dem Buchen gestrichen. */
+function verschlanke(gameState: GameState, eintragId: string): GameState {
+  return mitEreignisBuch(
+    gameState,
+    ereignisEintraege(gameState).map((e) => {
+      if (e.id !== eintragId) return e;
+      const { text: _text, kacheln: _kacheln, optionen: _optionen, ...schlank } = e;
+      return schlank;
+    }),
+  );
+}
+
+/** Einen Brief zustellen (vom Takt benutzt; auch fuer Sichtpruefungen auf einer Kopie). `null` ohne Anlass. */
+export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: EreignisNr, platz: EreignisEbene, team: Team): GameState | null {
+  const vorlage = EREIGNIS_VORLAGEN[nr];
+  const brief = vorlage.baue(ctx);
+  if (!brief) return null;
+  const matchdayId = gameState.season.matchdayIds?.[ctx.spieltag - 1] ?? "";
+  const mitFrist = vorlage.art === "brief";
+  const eintrag: EreignisEintrag = {
+    id: `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:${nr}`,
+    katalogNr: nr,
+    ebene: vorlage.ebene,
+    absender: vorlage.absender,
+    art: vorlage.art,
+    pflicht: vorlage.art === "schlagzeile",
+    teamId: ctx.teamId,
+    spielerId: brief.spielerId ?? null,
+    seasonId: ctx.seasonId,
+    spieltag: ctx.spieltag,
+    matchdayId,
+    platz,
+    titel: brief.titel,
+    text: brief.text,
+    kacheln: brief.kacheln,
+    optionen: brief.optionen,
+    standardOptionId: brief.standardOptionId,
+    fristSpieltage: mitFrist ? EREIGNIS_FRIST_SPIELTAGE : null,
+  };
+  let stand = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), eintrag]);
+  const recht = antwortRechtVon(gameState, team);
+  if (vorlage.art === "bericht" || recht !== "mensch") {
+    const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
+    stand = antwort.gameState;
+    if (recht === "ki") stand = verschlanke(stand, eintrag.id);
+  }
+  return stand;
+}
+
+/** Die Briefe eines Teams fuer den Spieltag `ctx.spieltag`: hoechstens einer. */
+function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): GameState {
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId);
+  if (eigene.some((e) => e.spieltag === ctx.spieltag)) return gameState;
+
+  // Welt zuerst: einmal je Saison bei der ersten Gelegenheit. Eine Boersen-Schlagzeile ersetzt den Konjunktur-Hinweis (ein Brief).
+  // Boersen-Briefe (W01, W02) gibt es nur zum Saisonstart mit dem echten Weltfaktor; ein Einbruch mitten in der Saison (W05) ist nicht gebaut.
+  if (!eigene.some((e) => e.platz === "welt")) {
+    const welt: EreignisNr[] = ctx.spieltag <= SAISONSTART_SPIELTAG ? ["W01", "W02", "W04"] : ["W04"];
+    for (const nr of welt) {
+      const neu = stelleBriefZu(gameState, ctx, nr, "welt", team);
+      if (neu) return neu;
+    }
+  }
+
+  const offen = eigene.filter((e) => istOffen(e) && !e.pflicht).length;
+  for (const platz of ["spieler", "team", "liga"] as const) {
+    const belegt = eigene.some((e) => e.platz === platz && halbserieVon(e.spieltag, laenge) === ctx.halbserie);
+    if (belegt) continue;
+    if (ctx.spieltag < platzSpieltag({ saveId: ctx.saveId, seasonId: ctx.seasonId, teamId: ctx.teamId, platz, halbserie: ctx.halbserie, laenge })) continue;
+    if (offen >= EREIGNIS_MAX_OFFEN) continue;
+    let kandidaten: EreignisNr[];
+    if (platz === "spieler") kandidaten = saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|wahl`) % 2 ? ["S03", "S16", "T07"] : ["S16", "S03", "T07"];
+    else if (platz === "team") kandidaten = ["T06", "T05", "T07"];
+    else {
+      // Beide Lagen je Saison einmal, Reihenfolge aus der Saat, fuer alle Klubs gleich.
+      const stadtfestZuerst = saat(`${ctx.saveId}|${ctx.seasonId}|lage`) % 2 === 0;
+      kandidaten = [(ctx.halbserie === 1) === stadtfestZuerst ? "L18" : "L12"];
+    }
+    for (const nr of kandidaten) {
+      const neu = stelleBriefZu(gameState, ctx, nr, platz, team);
+      if (neu) return neu;
+    }
+  }
+  return gameState;
+}
+
+/** Zusagen, deren Ziel erreicht oder deren Frist abgelaufen ist, nach dem gewerteten Spieltag schliessen. */
+function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
+  const saison = aktuelleSaisonId(gameState);
+  let stand = gameState;
+  for (const e of ereignisEintraege(gameState)) {
+    const z = e.zusage;
+    if (e.seasonId !== saison || !z || z.status !== "offen" || gewertet < z.abSpieltag) continue;
+    let einsaetze = 0;
+    for (let t = z.abSpieltag; t <= Math.min(gewertet, z.bisSpieltag); t += 1) if (aufgestelltAm(stand, e.teamId, t)?.has(z.spielerId)) einsaetze += 1;
+    const imKader = kader(stand, e.teamId).some((p) => p.id === z.spielerId);
+    const verletzt = (stand.seasonState.playerAvailabilityState ?? []).some((a) => a.playerId === z.spielerId && a.teamId === e.teamId && a.injuryStatus === "injured");
+    const status = einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+    const zusage = { ...z, stand: einsaetze, status, ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
+    stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
+    if (status === "gehalten" || status === "gebrochen") stand = bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
+  }
+  return stand;
+}
+
+/** Offene Briefe mit abgelaufener Frist bekommen die Standardantwort; Briefe aus einer alten Saison verfallen ohne Folge. */
+function schliesseAbgelaufene(gameState: GameState, saveId: string, naechster: number | null): GameState {
+  const saison = aktuelleSaisonId(gameState);
+  let stand = gameState;
+  for (const e of ereignisEintraege(gameState)) {
+    if (!istOffen(e)) continue;
+    if (e.seasonId !== saison) {
+      const antwort = { optionId: e.standardOptionId ?? "", von: "frist" as const, spieltag: 1, wirkung: [] };
+      stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, antwort } : x)));
+      continue;
+    }
+    if (e.fristSpieltage == null || !e.standardOptionId) continue;
+    if (naechster != null && naechster - e.spieltag < e.fristSpieltage) continue;
+    stand = beantworteEreignis(stand, { eintragId: e.id, optionId: e.standardOptionId, von: "frist", saveId, spieltag: naechster ?? e.spieltag }).gameState;
+  }
+  return stand;
+}
+
+export function ziehEreignisse(gameState: GameState, input: { saveId: string; spieltag: number }): GameState {
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  if (!ereignisseAktivFuer(gameState) || input.spieltag < 2 || input.spieltag > laenge) return gameState;
+  const seasonId = aktuelleSaisonId(gameState);
+  let stand = gameState;
+  for (const team of gameState.teams) {
+    if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
+    stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, stand.teams.find((t) => t.teamId === team.teamId)!);
+  }
+  return stand;
+}
+
+/**
+ * EINE Stelle fuer den Spieltagsabschluss. `gewertet` ist der gerade abgeschlossene Spieltag (1-basiert), `naechster` der folgende
+ * oder `null` am Saisonende. Ohne Stempel dieselbe Referenz.
+ */
+export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
+  if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
+  let stand = rechneZusagenAb(gameState, input.gewertet);
+  stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
+  if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
+  return stand;
+}

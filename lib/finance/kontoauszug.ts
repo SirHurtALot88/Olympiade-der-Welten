@@ -23,6 +23,8 @@ import {
 export type KontoauszugArt =
   /** Startkasse des Teams beim Anlegen des Spiels (Startbudget + Staffel-Aufschlag + Kader-Zuschlag), einmalig in Saison 1. */
   | "startkasse"
+  /** Ereignis-Brief (22.12., Stempel `ereignisse`): Ausgabe an die Stadt, gebucht bei der Antwort. */
+  | "ereignis"
   /** Saison 1: Draft/Startkader aus dem Startbudget (Kauf negativ, Verkauf vor Spieltag 1 positiv) — kein Transfer. */
   | "kaderaufbau"
   | "transfer_kauf"
@@ -356,6 +358,17 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
       seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
       text: `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
+  }
+
+  // 8b) EREIGNIS-BRIEFE: jede Kassen-Folge einer Antwort (einmal gebucht, hier aus dem Ereignisbuch gelesen).
+  for (const e of gameState.seasonState.ereignisBuch?.eintraege ?? []) {
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art !== "kasse") continue;
+      add(e.teamId, {
+        seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: "ereignis", quelle: "ereignisBuch",
+        text: `${e.titel}: ${f.an}`, betrag: -f.betrag, zeit: null,
+      });
+    }
   }
 
   const out = new Map<string, TeamKontoauszug>();

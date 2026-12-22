@@ -11,6 +11,7 @@ import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { sponsorOhneRangAktivFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
@@ -113,6 +114,7 @@ describe("new-game-setup-service", () => {
     expect(sponsorOhneRangAktivFuer(gameState)).toBe(true);
     expect(vorstandReglerAktivFuer(gameState)).toBe(true);
     expect(vertragsendeOhneGeldAktivFuer(gameState)).toBe(true);
+    expect(ereignisseAktivFuer(gameState)).toBe(true);
     expect(mittelDerZwoelfAttribute(proofPlayer)).toBeCloseTo(mittelAttribute(proofBaseline.attributes as never) as number, 6);
     // Werte aus der Datenbank: bester Schnitt 75, Tyrael 72,2. Nur die ANGEZEIGTE Staerke ist auf 1 bis 100 gestreckt (Bester 98).
     const schnitte = gameState.players.map((player) => mittelDerZwoelfAttribute(player)).filter((wert): wert is number => wert != null);
