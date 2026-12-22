@@ -84,3 +84,44 @@ describe("ensureNulaOnProjectSuicide", () => {
     expect(ensureNulaOnProjectSuicide(noNula).rosters).toHaveLength(0);
   });
 });
+
+const auslandMitNula = () => ({
+  teams: [
+    { id: "AUR-1-01", spieler: [{ p: "player-2311-nula", g: 1, e: 3 }, { p: "player-x", g: 1, e: 3 }] },
+    { id: "AUR-1-02", spieler: [{ p: "player-y", g: 1, e: 3 }] },
+  ],
+});
+const imAusland = (gs: any) => gs.schattenWelt.teams.flatMap((t: any) => t.spieler).filter((v: any) => v.p === "player-2311-nula");
+
+describe("ensureNulaOnProjectSuicide: nie in zwei Kadern", () => {
+  it("takes Nula out of a foreign club even when her P-S contract is already right", () => {
+    const g = ensureNulaOnProjectSuicide(base());
+    g.schattenWelt = auslandMitNula() as any;
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(imAusland(gs)).toHaveLength(0);
+    expect(gs.schattenWelt!.teams[0]!.spieler.map((v) => v.p)).toEqual(["player-x"]);
+    // A new world object, so `schattenSpielerIds` does not answer from its per-object cache.
+    expect(gs.schattenWelt).not.toBe(g.schattenWelt);
+    expect(gs.rosters).toEqual(g.rosters);
+    expect(cashOf(gs, "P-S")).toBe(90);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
+  });
+
+  it("brings her back after a sale abroad without leaving a second copy there", () => {
+    const g = base();
+    g.schattenWelt = auslandMitNula();
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs).map((r: any) => r.teamId)).toEqual(["P-S"]);
+    expect(imAusland(gs)).toHaveLength(0);
+  });
+
+  it("keeps only the P-S entry when she sits in two of our squads", () => {
+    const g = ensureNulaOnProjectSuicide(base());
+    g.rosters = [{ ...g.rosters[0]!, id: "r-fremd", teamId: "A-A" }, ...g.rosters];
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs).map((r: any) => r.teamId)).toEqual(["P-S"]);
+    expect(cashOf(gs, "P-S")).toBe(90);
+    expect(cashOf(gs, "A-A")).toBe(50);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
+  });
+});

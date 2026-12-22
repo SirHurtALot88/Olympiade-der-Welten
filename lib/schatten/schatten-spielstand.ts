@@ -12,6 +12,7 @@
  */
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { NULA_PLAYER_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { buildOrganicSeasonProgression } from "@/lib/training/organic-season-progression";
@@ -281,12 +282,12 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (bezug < MIN_BEZUG) return gameState;
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
-    const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+    const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
     return { ...gameState, schattenWelt: { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, passung: baueSchattenPassung(gameState), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) } };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
-  const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
   const ergebnis = schattenJahresabschluss({
     welt,
     stamm: SCHATTEN_STAMM,
@@ -343,11 +344,11 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   return { ...gameState, schattenWelt: weltNeu };
 }
 
-/** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
+/** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). Nula geht nie ins Ausland. */
 export function freieNach(gameState: Pick<GameState, "players" | "rosters">, welt: SchattenWeltDaten): SpielerMw[] {
   const ros = new Set(gameState.rosters.map((r) => r.playerId));
   const sch = new Set(welt.teams.flatMap((t) => t.spieler.map((v) => v.p)));
-  return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+  return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
 }
 
 /**
@@ -371,7 +372,7 @@ function legeSchattenWeltBeiStartRoh(gameState: GameState): GameState {
   const bezug = unserBestes6Von(gameState);
   if (bezug < MIN_BEZUG) return gameState;
   const ros = rosterIdsVon(gameState);
-  const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   return {
     ...gameState,

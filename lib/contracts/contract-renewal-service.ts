@@ -2352,6 +2352,7 @@ export function previewContractRenewalAction(input: {
     !rosterEntry ? "player_not_on_team_roster" : null,
     !renewalEligible ? "renewal_only_allowed_at_contract_end" : null,
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
+    input.action === "release" && istUnverkaeuflich(input.save.gameState, input.playerId) ? "unverkaeuflich" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.

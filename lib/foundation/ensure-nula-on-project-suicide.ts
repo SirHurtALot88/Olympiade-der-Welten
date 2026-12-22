@@ -73,6 +73,9 @@ function adjustTeamCash(teams: Team[], teamId: string, delta: number): Team[] {
  *  - Nula ist Free Agent                    ⇒ P-S kauft sie (Cash −Preis), neuer Maximalvertrag.
  * No-op, wenn P-S oder Nula im Save fehlen.
  *
+ * NIE IN ZWEI KADERN: aus Auslandsklubs wird sie immer herausgenommen (auch wenn bei uns schon alles stimmt), und von
+ * mehreren Kadereinträgen bleibt genau der bei P-S. Ein Auslandsklub bekommt dafür nichts zurück.
+ *
  * Preis = Marktwert (fallback currentValue am Eintrag / 0). Der Kauf ist bilanzneutral konsistent mit
  * dem normalen Transfermarkt: bei einem Team-zu-Team-Transfer wechselt der Preis den Besitzer, beim
  * Free-Agent-Kauf verlässt er wie üblich das System. gameState.contracts wird nicht angefasst (der
@@ -92,19 +95,22 @@ function adjustTeamCash(teams: Team[], teamId: string, delta: number): Team[] {
  * anderen Teams ⇒ kein Free Agent ⇒ canBuy=false; P-S-Roster voll ⇒ canBuy=false). Der reine Transform
  * bildet die Zahlung selbst ab und läuft an beiden Aufrufstellen identisch.
  */
-export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
-  const team = gameState.teams.find((entry) => entry.teamId === NULA_TEAM_ID);
-  if (!team) return gameState;
-  const nula = gameState.players.find((player) => player.id === NULA_PLAYER_ID);
-  if (!nula) return gameState;
+export function ensureNulaOnProjectSuicide(input: GameState): GameState {
+  const team = input.teams.find((entry) => entry.teamId === NULA_TEAM_ID);
+  if (!team) return input;
+  const nula = input.players.find((player) => player.id === NULA_PLAYER_ID);
+  if (!nula) return input;
 
-  const existing = gameState.rosters.find((entry) => entry.playerId === NULA_PLAYER_ID);
+  const gameState = ohneNulaImAusland(input);
+  const eintraege = gameState.rosters.filter((entry) => entry.playerId === NULA_PLAYER_ID);
+  const existing = eintraege.find((entry) => entry.teamId === NULA_TEAM_ID) ?? eintraege[0];
   // ENDSAISON: die Laufzeit allein reicht nicht, `contractEndSeasonNumber` ist eine feste Saisonnummer und liefe sonst nach fuenf Saisons ab.
   const zielEnde = endSaisonFuerNeuenVertrag(gameState, NULA_MAX_CONTRACT_LENGTH);
 
   // „Schon richtig" heisst jetzt AUCH: das Gehalt traegt bereits den Heimrabatt. Ohne diese
   // Bedingung liefe der Transform bei einem Bestandsspielstand ins No-op und der Rabatt kaeme nie an.
   const alreadyCorrect =
+    eintraege.length === 1 &&
     existing?.teamId === NULA_TEAM_ID &&
     (existing.contractLength ?? 0) >= NULA_MAX_CONTRACT_LENGTH &&
     (zielEnde == null || existing.contractEndSeasonNumber == null || existing.contractEndSeasonNumber >= zielEnde) &&
@@ -116,7 +122,8 @@ export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
     // Der Heimrabatt gilt auch bei der reinen Verlaengerung — sonst haenge er am Zufall, ob Nula
     // gerade neu gekauft oder nur verlaengert wurde, und ein Bestandsspielstand behielte auf ewig
     // das volle Gehalt.
-    const rosters = gameState.rosters.map((entry) =>
+    const ohneDoppelte = gameState.rosters.filter((entry) => entry.playerId !== NULA_PLAYER_ID || entry === existing);
+    const rosters = ohneDoppelte.map((entry) =>
       entry.playerId === NULA_PLAYER_ID
         ? {
             ...entry,
@@ -167,6 +174,17 @@ export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
     rosters,
     transferHistory: buildNulaTransferHistory({ gameState, nula, price, sellerTeamId }),
   };
+}
+
+function ohneNulaImAusland(gameState: GameState): GameState {
+  const welt = gameState.schattenWelt;
+  const fuehrtNula = (klub: { spieler: { p: string }[] }) => klub.spieler.some((vertrag) => vertrag.p === NULA_PLAYER_ID);
+  if (!welt?.teams.some(fuehrtNula)) return gameState;
+  // Neues Welt-Objekt: `schattenSpielerIds` merkt sich die Kennungen je Welt-Instanz.
+  const teams = welt.teams.map((klub) =>
+    fuehrtNula(klub) ? { ...klub, spieler: klub.spieler.filter((vertrag) => vertrag.p !== NULA_PLAYER_ID) } : klub,
+  );
+  return { ...gameState, schattenWelt: { ...welt, teams } };
 }
 
 /**
