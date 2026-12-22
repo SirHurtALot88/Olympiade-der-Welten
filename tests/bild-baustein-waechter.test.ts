@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore reines JS-Modul ohne Typen
 import { pruefeAlles, pruefeBilder, pruefeKopien, zaehleJeDatei } from "../scripts/lib/bild-baustein.mjs";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { kleinesTeamLogoDateiname } from "@/lib/data/team-logo-klein";
 
 type Fund = { datei: string; zeile: number; quelle?: string; name?: string };
 
@@ -69,7 +70,16 @@ describe("Bild-Baustein-Wächter: Teamlogos des Standardspiels", () => {
   });
 
   it("die Rechenstelle liefert auch ohne logoPath im Spielstand die statische Datei (die 8 neuen Teams haben keinen logoPath)", () => {
-    const ohne = teams.filter((t) => getTeamLogoModel({ teamId: t.teamId, name: t.name, logoPath: null }).src !== `/team-logos/${t.teamId}.jpg`).map((t) => t.teamId);
+    const quelle = (teamId: string, name: string, variant?: "full") => getTeamLogoModel({ teamId, name, logoPath: null }, { variant }).src;
+    const ohne = teams
+      .filter((t) => quelle(t.teamId, t.name) !== `/team-logos/klein/${t.teamId}.webp` || quelle(t.teamId, t.name, "full") !== `/team-logos/${t.teamId}.jpg`)
+      .map((t) => t.teamId);
+    expect(ohne).toEqual([]);
+  });
+
+  it("jedes Wappen hat seine kleine Fassung (npm run team-logos:index)", () => {
+    const dateien = JSON.parse(readFileSync("data/generated/team-logo-files.json", "utf8")) as string[];
+    const ohne = dateien.filter((d) => !existsSync(`public/team-logos/klein/${kleinesTeamLogoDateiname(d)}`));
     expect(ohne).toEqual([]);
   });
 });
