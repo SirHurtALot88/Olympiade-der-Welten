@@ -3,8 +3,8 @@
   // NUR DARSTELLUNG. Gelesen werden u.pos, u.bahnZ, u.v, u.reserve, u.fertig, u.seite, rennT, rennFertig, BA().hindernisse; geschrieben wird
   // nichts an Laeufern oder Spiel (eigener Speicher in modulweiten Variablen), kein rr(), kein Math.random(). Im Node-Motor wird nie gezeichnet.
   //
-  // SCHALTER: Standard ist die alte Ansicht. Iso an ueber window.__arena.spurtAnsicht("iso"), ?spurtAnsicht=iso in der Adresse oder
-  // localStorage "olyArenaSpurtAnsicht"="iso"; zurueck mit "alt". Gilt nur fuer das klassische Format (Huerdenlauf); Hatz und HYROX
+  // SCHALTER: Standard ist die Iso-Bahn. Zur alten Ansicht ueber ?spurtAnsicht=alt in der Adresse, localStorage
+  // "olyArenaSpurtAnsicht"="alt" oder window.__arena.spurtAnsicht("alt"); zurueck mit "iso". Gilt nur fuer das klassische Format (Huerdenlauf); Hatz und HYROX
   // behalten ihre Ansicht (dieses Modul kann sie spaeter aufnehmen: eigene Welt ueber spiWelt()).
   //
   // MASSSTAB: die Bahn ist SPI.L = 200 m lang, die Kamera faehrt mit der Spitze mit. Ein Rempler ist gerechnet bis 0,035 Abstand (7 m) und 1,6 Spuren
@@ -31,7 +31,7 @@
     pub0:"../sprites/arena/tdm/publikum_sitz_a.png", pub1:"../sprites/arena/takeshi-iso/publikum_sitz_b.png",
     pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
   });
-  let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst alt)
+  let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst iso)
   let spiWunschGelesen=null;
   let spiBilder=null;
   const spiKam={x:0,y:0,T:0,zeit:0,rennT:-1};
@@ -46,11 +46,11 @@
   function spiWunsch(){
     if(spiQa)return spiQa;
     if(spiWunschGelesen===null){
-      spiWunschGelesen="alt";
+      spiWunschGelesen="iso";
       try{
         const q=new URLSearchParams(window.location.search).get("spurtAnsicht");
         const s=q||window.localStorage.getItem("olyArenaSpurtAnsicht");
-        if(s==="iso")spiWunschGelesen="iso";
+        if(s==="alt")spiWunschGelesen="alt";
       }catch(err){}
     }
     return spiWunschGelesen;
