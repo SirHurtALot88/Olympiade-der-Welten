@@ -4558,6 +4558,8 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *   - `starts`: Einsaetze (== `appearances` oben, hier nur der Vollstaendigkeit halber gespiegelt)
    *   - `siege`: Spieltage mit `rankInDiscipline === 1` (ligaweiter Bestwert dieser Disziplin)
    *   - `podien`: Spieltage mit `rankInDiscipline <= 3`
+   *   - `silber`, `bronze`, `top10`, `top25`, `top50` (22.12.): Spieltage auf Platz 2, Platz 3 bzw. Platz 1 bis 10/25/50
+   *     (verschachtelt: Top 25 enthält Top 10). Immer mitgeschrieben, auch als 0; fehlt `top50`, ist die Saison von vorher.
    *   - `rangSumme`: Summe von `rankInDiscipline` ueber alle Spieltage (fuer den Mittelwert beim Lesen)
    *   - `bestRang`: kleinster `rankInDiscipline` der Saison
    *   - `bestWertung`: groesster `finalPlayerScore` der Saison
@@ -5189,6 +5191,8 @@ export type FrozenValuationPlayerRow = {
   frozenOvr: number | null;
   frozenOvrRank: number | null;
   frozenMvs: number | null;
+  /** MVS als Formel-Betrag (`mvsBetrag`) zum Einfrier-Zeitpunkt (Regel `mvs-skala`); fehlt bei alten Schnappschüssen. */
+  frozenMvsBasis?: number | null;
   frozenMvsRank: number | null;
   frozenPps: number | null;
   frozenPpsRank: number | null;
@@ -5391,6 +5395,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
+  mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
