@@ -69,6 +69,7 @@ import { angebotsGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/m
 import { normaleForderungNachKennung, normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { kaufRolle } from "@/lib/schatten/kauf-rolle";
+import { GM_MUT, gmMut, gmRollen, gmVonKlub } from "@/lib/schatten/auslands-gm";
 import { stammSchutz, type Bedarf } from "@/lib/schatten/bedarf";
 import { bedarfsRunde } from "@/lib/schatten/bedarf-runde";
 import { kaufBedarfAktivFuer } from "@/lib/resolve/kauf-bedarf";
@@ -241,7 +242,7 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
     if (!grund.ok) return null;
     const rest = sicht.aufsteigend.filter((v) => v.p !== grund.ersetzt).map((v) => v.mw);
     // Aufschlag nur fuer einen Stammspieler; fuer die Breite zahlt der Klub den Grundpreis.
-    breite = e.markt && kaufRolle(rest, e.mw) === "breite";
+    breite = e.markt && kaufRolle(rest, e.mw, gmRollen(gmVonKlub(e.team)).breiteUnter) === "breite";
     luecke = breite ? 0 : lueckenNutzen(rest, e.mw);
     const voll = runde(auslandsPreisFuerSpieler(e.mw, e.team.k, luecke, e.vkWeg));
     betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, e.mw, voll, e.gehalt, e.spielerId).ok ? voll : grundPreis;
@@ -250,6 +251,12 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
   // Mutig (Stempel `kiDirektAusland`): wer es bezahlen kann, faengt ueber dem Marktwert an.
   const boden = runde(e.mw * e.preisBodenMw);
   if (boden > betrag && kaufPruefung(e, boden).ok) betrag = boden;
+  // GM (Stempel `auslandsGm`): der Mutige legt etwas drauf, der Vorsichtige bietet knapper; bezahlen muss er es koennen.
+  const mut = gmMut(e.team);
+  if (mut !== 0) {
+    const mitMut = runde(betrag * (1 + GM_MUT.angebot * mut));
+    if (kaufPruefung(e, mitMut).ok) betrag = mitMut;
+  }
   // NORMALPREIS: laeuft der Vertrag aus, zahlt auch das Ausland nur, was die Vertragslage hergibt.
   return { betrag: e.lage < 1 ? runde(betrag * e.lage) : betrag, luecke, breite };
 }

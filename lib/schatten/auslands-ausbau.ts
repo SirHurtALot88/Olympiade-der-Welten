@@ -11,6 +11,7 @@ import { FACILITY_SEASON_DECAY_PAID, FACILITY_MAINTENANCE_COST_FACTOR } from "@/
 import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
+import { gmAusgabeAnteil, gmReserve, gmVonKlub } from "./auslands-gm";
 import { kaderZielVon, runde } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
@@ -42,6 +43,12 @@ export function ausbauUnterhalt(anzahl: number): number {
   return runde(AUSBAU_STUFEN.slice(0, Math.max(0, anzahl)).reduce((s, x) => s + x.jeSaison, 0));
 }
 
+/** Anteil des Baugelds, den ein Klub in dieser Saison verbaut: der Ausbau-Architekt deutlich mehr, Sparer weniger (GM, Stempel `auslandsGm`). */
+function ausbauAnteil(team: SchattenTeam): number {
+  const architekt = gmVonKlub(team)?.archetype === "facility_architect" ? 1.6 : 1;
+  return Math.min(1, GELD_VERTEILUNG.ausland.jahresAnteil * architekt * gmAusgabeAnteil(gmReserve(team)));
+}
+
 /**
  * Ein Klub, eine Saison: erst Unterhalt (was er nicht bezahlen kann, wird stillgelegt), dann bauen aus `jahresAnteil` des Baugelds.
  * `saison` ist die eben abgeschlossene Saison.
@@ -59,11 +66,11 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
   // SAISON_KREDIT (22.12., `saisonLuecke` gesetzt): mit offenem Kredit wird nicht gebaut, und was die kommende Saison ueber den Einnahmen kostet, bleibt liegen.
   const kreditSperre = saisonLuecke != null && schattenRestschuld(team) > 0.004;
   let rest = kreditSperre ? 0 :
-    GELD_VERTEILUNG.ausland.jahresAnteil *
+    ausbauAnteil(team) *
     kiBaugeld({
       // Die Raten der kommenden Saison sind schon vergeben (`bedieneKredite` zieht sie am naechsten Abschluss ab) und werden nicht verbaut.
       kasse: kasse - Math.max(schattenJahresRaten(team), saisonLuecke ?? 0),
-      ruecklage: RUECKLAGE_ANTEIL * gehaelter,
+      ruecklage: RUECKLAGE_ANTEIL * gmReserve(team) * gehaelter,
       gehaelter,
       kader: team.spieler.length,
       mindestKader,

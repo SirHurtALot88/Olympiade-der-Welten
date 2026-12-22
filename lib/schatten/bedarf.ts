@@ -6,6 +6,9 @@
  *  - "spezialist":  in POW, SPE, MEN oder SOC liegt der Klub unter seiner Liga; gesucht ist der Beste in diesem Wert, nicht der teuerste.
  *  - "talent":      weniger als zwei Spieler bis 23 (die beiden Jugendplaetze).
  */
+import type { AuslandsGm, GmRollen } from "@/lib/schatten/auslands-gm";
+import { gmRollen } from "@/lib/schatten/auslands-gm";
+
 export type Kern = "pow" | "spe" | "men" | "soc";
 export const KERNE: readonly Kern[] = ["pow", "spe", "men", "soc"];
 
@@ -65,28 +68,32 @@ export function ligaMedianKern(liga: ReadonlyArray<readonly SpielerBild[]>): Rec
 }
 
 /** Die Kernwerte, in denen der Klub unter seiner Liga liegt, die groesste Luecke zuerst. */
-export function kernLuecken(kader: readonly SpielerBild[], median: Record<Kern, number>): Array<Extract<Bedarf, { art: "spezialist" }>> {
+export function kernLuecken(kader: readonly SpielerBild[], median: Record<Kern, number>, luecke: number = BEDARF_REGELN.luecke, gm: AuslandsGm | null = null): Array<Extract<Bedarf, { art: "spezialist" }>> {
+  // GM (Stempel `auslandsGm`): worauf er Wert legt, das stopft er zuerst.
+  const gewicht = (kern: Kern) => (gm ? 4 * (gm[kern] / Math.max(1, gm.pow + gm.spe + gm.men + gm.soc)) : 1);
   return KERNE.map((kern) => {
     const ab = kernStaerke(kader, kern);
     return { art: "spezialist" as const, kern, ab, rueckstand: median[kern] > 0 ? 1 - ab / median[kern] : 0 };
   })
-    .filter((l) => l.rueckstand > 1 - BEDARF_REGELN.luecke)
-    .sort((a, b) => b.rueckstand - a.rueckstand || (a.kern < b.kern ? -1 : 1));
+    .filter((l) => l.rueckstand > 1 - luecke)
+    .sort((a, b) => b.rueckstand * gewicht(b.kern) - a.rueckstand * gewicht(a.kern) || (a.kern < b.kern ? -1 : 1));
 }
 
 /** Alles, was dem Klub heute fehlt, in der Reihenfolge, in der er sich darum kuemmert. */
-export function bedarfVon(kader: readonly SpielerBild[], median: Record<Kern, number>, topklub: boolean): Bedarf[] {
+export function bedarfVon(kader: readonly SpielerBild[], median: Record<Kern, number>, topklub: boolean, gm: AuslandsGm | null = null): Bedarf[] {
+  const rollen: GmRollen = gmRollen(gm);
   const bedarf: Bedarf[] = [];
-  if (topklub) {
+  if (topklub || rollen.sternErsatzImmer) {
     const besteSechs = [...kader].sort((a, b) => b.mw - a.mw).slice(0, 6);
     const alt = besteSechs.filter((s) => (s.alter ?? 0) >= BEDARF_REGELN.nachfolgeAlter).sort((a, b) => b.alter! - a.alter! || b.mw - a.mw)[0];
     // Steht der Nachfolger schon im Kader (juenger und fast gleich gut, ausserhalb der besten sechs), braucht es keinen neuen.
     const nachfolgerDa = alt && kader.some((s) => !besteSechs.includes(s) && (s.alter ?? 99) <= BEDARF_REGELN.nachfolgerHoechstAlter && s.mw >= BEDARF_REGELN.nachfolgerAnteil * alt.mw);
     if (alt && !nachfolgerDa) bedarf.push({ art: "nachfolge", fuer: alt.id, mwAb: BEDARF_REGELN.nachfolgerAnteil * alt.mw });
   }
-  bedarf.push(...kernLuecken(kader, median).slice(0, BEDARF_REGELN.kernJeFenster));
-  if (kader.filter((s) => (s.alter ?? 99) <= BEDARF_REGELN.talentAlter).length < BEDARF_REGELN.talentPlaetze) bedarf.push({ art: "talent" });
-  return bedarf;
+  bedarf.push(...kernLuecken(kader, median, rollen.luecke, gm).slice(0, rollen.kernJeFenster));
+  if (kader.filter((s) => (s.alter ?? 99) <= BEDARF_REGELN.talentAlter).length < rollen.talentPlaetze) bedarf.push({ art: "talent" });
+  // Womit der GM anfaengt (stabil: der Rest behaelt seine Reihenfolge).
+  return [...bedarf.filter((b) => b.art === rollen.zuerst), ...bedarf.filter((b) => b.art !== rollen.zuerst)];
 }
 
 /** Wie gut behebt dieser Spieler den Bedarf? `null` = gar nicht; sonst hoeher ist besser. */
