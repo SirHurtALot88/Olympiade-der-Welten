@@ -8,8 +8,10 @@ import type { GameState, TransferSellMarkerEntry } from "@/lib/data/olyDataTypes
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
+import { bucheBeziehungPaar, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { kapitaensWechselStatus, setTeamCaptain } from "@/lib/morale/team-captain-service";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 
@@ -31,6 +33,8 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
   const mitFans = arenaAktiv(gameState);
   return option.folgen.flatMap<EreignisFolge>((f) => {
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
+    if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
+    if (f.art === "kapitaen" && f.rolle === "kapitaen" && !kapitaensWechselStatus(gameState, eintrag.teamId).moeglich) return [];
     if (f.art === "moral" && f.punkte > 0) return [{ ...f, punkte: rund(f.punkte * faktor, 1) }];
     return [f];
   });
@@ -80,6 +84,15 @@ function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: Ere
           arena: { ...stand.seasonState.arena, [eintrag.teamId]: { ...arena, fanbasis: Math.round(w.fanbasis), fanBilanz: fanBilanzAddiere(arena.fanBilanz, w.gruende) } },
         },
       };
+    } else if (f.art === "beziehung") {
+      let beziehungen = spielerBeziehungenVon(stand);
+      if (beziehungen) {
+        for (const p of f.paare) beziehungen = bucheBeziehungPaar(beziehungen, p.a, p.b, { laufend: p.punkte }, { laufend: p.punkte });
+        stand = { ...stand, seasonState: { ...stand.seasonState, spielerBeziehungen: beziehungen } };
+      }
+    } else if (f.art === "kapitaen") {
+      const imKader = stand.rosters.some((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
+      if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
     } else if (f.art === "vormerken") {
       stand = merkeZumVerkaufVor(stand, eintrag, f.spielerId, saveId);
     }

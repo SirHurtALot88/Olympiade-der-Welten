@@ -18,6 +18,10 @@ export type EreignisFolge =
   | { art: "vertrauen"; punkte: number }
   | { art: "fans"; prozent: number; grund?: string }
   | { art: "vormerken"; spielerId: string; wer: string }
+  /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
+  | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
+  /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
+  | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
 
 export type EreignisOption = {
