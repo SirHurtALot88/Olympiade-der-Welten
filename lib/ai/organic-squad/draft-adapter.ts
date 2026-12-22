@@ -74,7 +74,7 @@ import {
   type KiRuecklageErgebnis,
 } from "@/lib/finance/ki-ruecklage";
 import { erwarteterSponsorFuerKaufplanung, istSponsorForecastAktiv } from "@/lib/finance/sponsor-erwartung";
-import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand, apronMehr } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import {
   applyGmBiasToLaneAppetite,
@@ -804,7 +804,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     // GEHALT_PUFFER (KI-Klubs): das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
     // KI_GELD_NUTZEN: Puffer-Klubs planen dieselbe Jahresrechnung, die der Kauf prueft (Gehalt ueber den festen Einnahmen kommt aus der Kasse).
     haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
-      ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true }
+      ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
       : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
   });
 

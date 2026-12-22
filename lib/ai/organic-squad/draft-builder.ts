@@ -213,7 +213,7 @@ export type OrganicSquadPlanInput = {
      * KAUF HALTBAR: Gehalt ueber den festen Einnahmen (`feste`, C) muss ueber die Vertragslaufzeit (`laufzeit`, Saisons, Schaetzung) aus dem Polster gedeckt sein: ab dem zweiten Jahr zaehlt der Teil des neuen
      * Gehalts ueber `feste` zur Abloese (`gehaltPolsterBedarf` im Vorstand, dieselbe Rechnung wie die Sperre im Kaufweg). Fehlt das Feld, gilt nichts davon.
      */
-    haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean };
+    haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean; /** Apron-Abgabe, die das neue Gehalt zusaetzlich kostet. */ abgabeMehr?: (summe: number, salary: number) => number };
     /**
      * ANPASSUNG SALCEIL (flag-gated OLY_SALARY_CEILING_V2 — see draft-adapter.ts wiring / salary-ceiling.ts
      * computeTeamSalaryCeiling doc). Soft cap on TOTAL salary (existing roster + planned additions),
@@ -306,7 +306,7 @@ function haltbarBedarf(input: OrganicSquadPlanInput, salaryTotal: number, player
   if (!h || !(h.nurJahr || h.laufzeit > 1)) return 0;
   const salary = Math.max(0, player.salary);
   const mehr = Math.max(0, salaryTotal + salary - h.feste) - Math.max(0, salaryTotal - h.feste);
-  return h.nurJahr ? mehr : mehr * (Math.round(h.laufzeit) - 1);
+  return h.nurJahr ? mehr + (h.abgabeMehr?.(salaryTotal, salary) ?? 0) : mehr * (Math.round(h.laufzeit) - 1);
 }
 
 /** Was der Kauf SOFORT aus Kasse und Topf nimmt: Abloese plus geschaetztes Handgeld (Stempel `kaufHaltbar`; ohne Handgeld = `price`). */

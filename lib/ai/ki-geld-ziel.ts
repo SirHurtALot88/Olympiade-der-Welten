@@ -32,7 +32,10 @@ export function kiGeldBauAnteil(archetype: TeamGeneralManagerArchetype | null | 
 
 export function istKiGeldKlub(gameState: GameState | null | undefined, teamId: string): boolean {
   if (!gameState || !kiGeldNutzenAktivFuer(gameState)) return false;
-  return getTeamControlSettings(gameState, teamId)?.controlMode === "ai";
+  if (getTeamControlSettings(gameState, teamId)?.controlMode === "ai") return true;
+  // Im laufenden Startdraft auch jeder Klub, dessen Picks die KI macht (delegierter Draft): sie fuellt nach denselben Zielen.
+  const draft = gameState.seasonState?.ligaDraft;
+  return draft != null && draft.status !== "fertig" && draft.teams?.[teamId]?.autoPick === true;
 }
 
 /** Das Kaderziel: für KI-Klubs mindestens `KI_KADER_VOLL` (nie über `rosterMax`), sonst unverändert `opt`. */
