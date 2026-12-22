@@ -1,0 +1,67 @@
+/**
+ * KI-KLUBS GEBEN IHR GELD AUS (Stempel `kiGeldNutzen`, Doku `docs/regeln/ki-geld-nutzen.md`): die eine Stelle für Kaderziel, Rücklage und Baugeld der KI-Klubs.
+ * Gilt nur für echte KI-Klubs (Steuerung „ai“), nie für Menschen, auch nicht für delegierte Bereiche. Ohne die Regel liefert jede Funktion `null` bzw. den alten Wert.
+ */
+import { gmReserveC } from "@/lib/ai/gm-reserve";
+import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
+import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
+
+/** Kaderziel eines KI-Klubs (Chris 22.12.: 16 Spieler plus 2 junge Nachwuchsspieler), wenn Geld und Gehalt es tragen. */
+export const KI_KADER_VOLL = 16;
+
+/** Anteil des Geldes über der Rücklage, der nach den Käufen eines Fensters in Gebäude geht, nach GM-Vorliebe. */
+const BAU_ANTEIL: Readonly<Record<TeamGeneralManagerArchetype, number>> = {
+  facility_architect: 1,
+  systems_tinkerer: 0.8,
+  talent_builder: 0.8,
+  culture_keeper: 0.75,
+  elite_curator: 0.7,
+  depth_spammer: 0.7,
+  rivalry_hawk: 0.6,
+  star_chaser: 0.5,
+  risk_gambler: 0.5,
+  bargain_hunter: 0.4,
+};
+
+export function kiGeldBauAnteil(archetype: TeamGeneralManagerArchetype | null | undefined): number {
+  return (archetype ? BAU_ANTEIL[archetype] : undefined) ?? 0.7;
+}
+
+export function istKiGeldKlub(gameState: GameState | null | undefined, teamId: string): boolean {
+  if (!gameState || !kiGeldNutzenAktivFuer(gameState)) return false;
+  return getTeamControlSettings(gameState, teamId)?.controlMode === "ai";
+}
+
+/** Das Kaderziel: für KI-Klubs mindestens `KI_KADER_VOLL` (nie über `rosterMax`), sonst unverändert `opt`. */
+export function kiGeldKaderZiel(gameState: GameState, teamId: string, opt: number, rosterMax: number): number {
+  return istKiGeldKlub(gameState, teamId) ? Math.max(opt, Math.min(KI_KADER_VOLL, rosterMax)) : opt;
+}
+
+function archetypVon(gameState: GameState, teamId: string): TeamGeneralManagerArchetype | null {
+  return getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? null;
+}
+
+/** Rücklage in C nach GM-Charakter und Finanzwert; `null` = Regel gilt für dieses Team nicht (dann die alte Rücklage). */
+export function kiGeldRuecklage(gameState: GameState, teamId: string): number | null {
+  if (!istKiGeldKlub(gameState, teamId)) return null;
+  return gmReserveC(archetypVon(gameState, teamId), gameState.teamIdentities?.find((i) => i.teamId === teamId)?.finances);
+}
+
+/**
+ * Baugeld nach einem Fenster (die Käufe sind durch): der GM-Anteil von allem, was über Rücklage und Verlängerungsreserve liegt, abzüglich des diese Saison
+ * schon aus dem Überschuss Verbauten. Unter dem Mindestkader wird nicht gebaut. `null` = Regel gilt nicht.
+ */
+export function kiGeldBaurest(gameState: GameState, teamId: string, schonVerbaut: number): number | null {
+  const ruecklage = kiGeldRuecklage(gameState, teamId);
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (ruecklage == null || !team) return null;
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId);
+  if (kader.length < GELD_VERTEILUNG.bau.mindestKader) return 0;
+  const auslaufend = kader.filter((r) => r.contractLength <= 1).reduce((s, r) => s + (r.salary ?? 0), 0);
+  const ueber = Math.max(0, (team.cash ?? 0) - ruecklage - GELD_VERTEILUNG.bau.verlaengerungAnteil * auslaufend);
+  const anteil = kiGeldBauAnteil(archetypVon(gameState, teamId));
+  return Math.max(0, anteil * (ueber + Math.max(0, schonVerbaut)) - Math.max(0, schonVerbaut));
+}
