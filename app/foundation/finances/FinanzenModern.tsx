@@ -547,6 +547,12 @@ function BudgetsAnsicht({
   const tGes = Math.max(s.investition.gesamt, s.investition.ausgegeben, 0.01);
   const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben, s.gehalt.gesamt, 0.01);
   const lo = s.lockerung;
+  // Frei ist von Verkaufserloesen `erloesFrei` (gemeinsames Fenster: 100 oder mit Notreserve 90 %), nicht die Vorstandsquote. Die Lockerung greift,
+  // wenn der einbehaltene Teil den Puffer erreicht: (1 - erloesFrei) x Erloese >= Puffer. Die Anzeige rechnet mit genau dieser Pruefung.
+  const erloesPz = Math.round(s.erloesFrei * 100);
+  const loSchwelle = lo.schwelle > 0 && s.erloesFrei < 1 ? lo.puffer / (1 - s.erloesFrei) : lo.schwelle;
+  const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
+  const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
     <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
       <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gut)" } as CSSProperties}>
@@ -602,7 +608,7 @@ function BudgetsAnsicht({
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
                 <Zeile l={`× Freigabe ${q0} %`} w={C(s.anteil * (h.verfuegbar + h.angezapft))} />
                 {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={<Delta wert={s.anteil * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${erloesPz} %`} w={<Delta wert={s.erloesFrei * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />} /> : null}
               </>
             ) : alle ? (
@@ -759,21 +765,36 @@ function BudgetsAnsicht({
           Umschichten<small>{ver === 1 ? "1 C Transfer ↔ 1 C Jahresgehalt" : `${ver} C Transfer ↔ 1 C Gehalt je Saison`}</small>
         </div>
         <div className="fin-in">
-          <div className="fin-zl">
+          <div className="fin-zl is-knoepfe">
             <span>
-              <b>
-                {Math.abs(umWert) < 0.005
-                  ? "Nichts umgeschichtet"
-                  : umWert > 0
-                    ? `${zahl(umWert * ver)} C Transfer → ${zahl(umWert)} C Gehalt je Saison`
-                    : `${zahl(-umWert)} C Gehalt je Saison → ${zahl(-umWert * ver)} C Transfer`}
+              <b data-testid={knopf ? "fin-umschicht-wirkung" : undefined}>
+                {knopf && Math.abs(umWert - s.umschichten.aktuell) >= 0.005
+                  ? `Transfer ${umWert - s.umschichten.aktuell > 0 ? MINUS : "+"}${zahl(Math.abs(umWert - s.umschichten.aktuell) * ver)} C, Gehalt ${umWert - s.umschichten.aktuell > 0 ? "+" : MINUS}${zahl(Math.abs(umWert - s.umschichten.aktuell))} C je Saison`
+                  : Math.abs(umWert) < 0.005
+                    ? "Nichts umgeschichtet"
+                    : umWert > 0
+                      ? `${zahl(umWert * ver)} C Transfer → ${zahl(umWert)} C Gehalt je Saison`
+                      : `${zahl(-umWert)} C Gehalt je Saison → ${zahl(-umWert * ver)} C Transfer`}
               </b>
             </span>
-            {Math.abs(s.umschichten.aktuell) > 0.004 ? (
-              <button type="button" className="fin-btn is-klein" disabled={bitte || !kannUm} onClick={() => schreib({ aktion: "umschichten", betrag: 0 })}>
-                Zurücknehmen
-              </button>
-            ) : null}
+            <span className="fin-knoepfe">
+              {Math.abs(s.umschichten.aktuell) > 0.004 ? (
+                <button type="button" className="fin-btn is-klein" disabled={bitte || !kannUm} onClick={() => schreib({ aktion: "umschichten", betrag: 0 })}>
+                  Zurücknehmen
+                </button>
+              ) : null}
+              {knopf ? (
+                <button
+                  type="button"
+                  className="fin-btn is-klein"
+                  data-testid="fin-umschicht-angleichen"
+                  disabled={bitte || !kannUm || Math.abs(umWertKlemm - s.umschichten.aktuell) < 0.005}
+                  onClick={() => schreib({ aktion: "umschichten", betrag: umWertKlemm })}
+                >
+                  Budget angleichen
+                </button>
+              ) : null}
+            </span>
           </div>
           <div>
             <input
@@ -795,24 +816,6 @@ function BudgetsAnsicht({
               <span>mehr Gehalt →</span>
             </div>
           </div>
-          {knopf ? (
-            <div className="fin-zl">
-              <span>
-                <b data-testid="fin-umschicht-wirkung">
-                  {Math.abs(umWert - s.umschichten.aktuell) < 0.005 ? "Keine Änderung zum gebuchten Stand" : `Transfer ${umWert - s.umschichten.aktuell > 0 ? MINUS : "+"}${zahl(Math.abs(umWert - s.umschichten.aktuell) * ver)} C, Gehalt ${umWert - s.umschichten.aktuell > 0 ? "+" : MINUS}${zahl(Math.abs(umWert - s.umschichten.aktuell))} C je Saison`}
-                </b>
-              </span>
-              <button
-                type="button"
-                className="fin-btn"
-                data-testid="fin-umschicht-angleichen"
-                disabled={bitte || !kannUm || Math.abs(umWertKlemm - s.umschichten.aktuell) < 0.005}
-                onClick={() => schreib({ aktion: "umschichten", betrag: umWertKlemm })}
-              >
-                Budget angleichen
-              </button>
-            </div>
-          ) : null}
           {knopf && meldung?.art === "umschichten" ? <div className={`fin-meldung${meldung.ton === "gut" ? " is-gut" : ""}`} data-testid="fin-umschicht-meldung">{meldung.text}</div> : null}
           <Zeile
             l={<>Grenze des Vorstands<small>{knopf ? `Transfer-Verschiebung bis ${Math.round(s.umschichten.grenzeAnteil * 100)} % des Gehaltsbudgets` : `Gehaltsbudget ± ${Math.round(s.umschichten.grenzeAnteil * 100)} %`}</small></>}
@@ -853,16 +856,16 @@ function BudgetsAnsicht({
                 <b>
                   {lo.aktiv
                     ? `Der Vorstand lockert auf ${Math.round(lo.nachAnteil * 100)} %.`
-                    : lo.gesperrtGrund ?? `Verkaufe noch ${C(lo.fehlt)}, dann gibt der Vorstand ${Math.round(lo.nachAnteil * 100)} % frei.`}
+                    : lo.gesperrtGrund ?? `Verkaufe noch ${C(loFehlt)}, dann gibt der Vorstand ${Math.round(lo.nachAnteil * 100)} % frei.`}
                 </b>
               </span>
             </div>
             <div className="fin-wb" style={{ "--pc": lo.aktiv ? "var(--bc-gut)" : "var(--bc-acht)" } as CSSProperties}>
-              <i style={{ width: `${klemme(lo.schwelle > 0 ? (lo.verkaufserloese / lo.schwelle) * 100 : 0, 0, 100)}%` }} />
+              <i style={{ width: `${klemme(loSchwelle > 0 ? (lo.verkaufserloese / loSchwelle) * 100 : 0, 0, 100)}%` }} />
             </div>
             <Zeile
-              l={<>Verkaufserlöse in diesem Fenster<small>{100 - q0} % davon bleiben als Puffer liegen</small></>}
-              w={`${C(lo.verkaufserloese)} von ${zahl(lo.schwelle)}`}
+              l={<>Verkaufserlöse in diesem Fenster<small>{100 - erloesPz} % davon bleiben als Puffer liegen</small></>}
+              w={`${C(lo.verkaufserloese)} von ${zahl(loSchwelle)}`}
             />
             <Zeile l={<>Puffer, den der Vorstand sehen will<small>{Math.round((lo.puffer / Math.max(0.01, h.tragbaresGehalt)) * 100)} % des tragbaren Gehalts</small></>} w={C(lo.puffer)} />
             <Zeile
@@ -928,14 +931,14 @@ function BudgetsAnsicht({
       </div>
 
       <div className="fin-strip">
-        <div>
+        <div data-bc-tip="Ablöse aus dem Transferbudget, Gehalt aus dem Gehaltsbudget">
           <span>
             <b>Spieler kaufen</b>
             <small>Ablöse aus dem Transferbudget, Gehalt aus dem Gehaltsbudget</small>
           </span>
           <span className="fin-marke is-gut">BEIDE</span>
         </div>
-        <div>
+        <div data-bc-tip="Gehaltserhöhung nur aus dem Gehaltsbudget">
           <span>
             <b>Vertrag verlängern</b>
             <small>Gehaltserhöhung nur aus dem Gehaltsbudget</small>
@@ -944,21 +947,21 @@ function BudgetsAnsicht({
             GEHALT
           </span>
         </div>
-        <div>
+        <div data-bc-tip="nur Transferbudget">
           <span>
             <b>Gebäude bauen</b>
             <small>nur Transferbudget</small>
           </span>
           <span className="fin-marke is-gut">TRANSFER</span>
         </div>
-        <div>
+        <div data-bc-tip={verkaufText}>
           <span>
             <b>Spieler verkaufen</b>
-            <small>{verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${Math.round(verkaufserloeseFreiAnteil(s.anteil, gameState) * 100)} % ins Transferbudget, Gehalt voll zurück`}</small>
+            <small>{verkaufText}</small>
           </span>
           <span className="fin-marke is-gold">ZURÜCK</span>
         </div>
-        <div>
+        <div data-bc-tip="bleibt immer auffüllbar">
           <span>
             <b>Pflichtkader ({pflichtKaderFuer(gameState)} Spieler)</b>
             <small>bleibt immer auffüllbar</small>
@@ -1353,7 +1356,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
       <div className="fin-rech" style={{ "--n": 1 } as CSSProperties}>
         <div>
           <small>Gehaltsraten</small>
-          <strong className="bc-t">{zahl(m.gehaltsraten)}</strong>
+          <strong className="bc-t">{m.gehaltSaison > 0 ? zahl(m.gehaltsraten) : "–"}</strong>
         </div>
       </div>
       <div className="fin-ab2">
@@ -1401,7 +1404,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
                 ) : null}
                 {p.key === "tvgeld" && sponsorStand.tv ? (
                   <small data-testid="fin-saisonende-tv-erklaerung">
-                    Sockel {zahl(sponsorStand.tv.sockel, 1)} + {sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} {zahl(sponsorStand.tv.preisgeld, 1)}
+                    {/* Vor der Sponsorwahl kennt `sponsorStand` die Aufteilung nicht (0 + 0); der Betrag kommt dann aus der Spieltagsbuchung. */}
+                    {sponsorStand.tv.gesamt > 0.004
+                      ? `Sockel ${zahl(sponsorStand.tv.sockel, 1)} + ${sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahl(sponsorStand.tv.preisgeld, 1)}`
+                      : "je Spieltag gezahlt"}
                   </small>
                 ) : null}
               </span>

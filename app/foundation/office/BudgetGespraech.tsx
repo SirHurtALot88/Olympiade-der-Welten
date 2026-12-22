@@ -27,7 +27,7 @@ import {
   type BudgetWahl,
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
-import { CHARAKTER_TEXT, gespraechCharakter } from "@/lib/finance/vorstand-gespraech";
+import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
 import { vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -237,7 +237,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="luft"><span>{u.luecke > 0 ? "Es fehlen" : "Luft: so viel darf noch dazu"}</span><b className={`t ${u.luecke > 0 ? "minus" : "plus"}`}>{u.luecke > 0 ? `${f1(u.luecke)} Punkte` : `+${f1(u.gewicht - u.preis)} Punkte`}</b></div>
           ) : null}
           <ul className="posten">
-            <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × 2</span><b className="t plus">+{f1(u.basis)}</b></li>
+            <li><span>Vertrauen {f1(u.vertrauen ?? 5)} × {verhandlungNeuFuer(gameState) ? String(VERHANDLUNG_VERTRAUEN_FAKTOR).replace(".", ",") : "2"}</span><b className="t plus">+{f1(u.basis)}</b></li>
             {u.zusagen.map((x) => <li key={x.text}><span>Zusage: {x.text}</span><b className="t plus">+{f1(x.punkte)}</b></li>)}
             {u.bitten.length > 0 ? u.bitten.map((x) => <li key={x.text}><span>Bitte: {x.text}</span><b className="t minus">−{f1(x.punkte)}</b></li>) : <li><span>Keine Bitte über den Vorschlag hinaus</span><b className="t">0,0</b></li>}
           </ul>
