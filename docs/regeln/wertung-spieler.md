@@ -226,6 +226,6 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 - **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
 - Einzelne Attribute und ihre Obergrenzen (auch POW, SPE, MEN, SOC) bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
 
-## Attribut-Skala gestreckt (Chris, 21.12.)
+## Attribut-Skala: echte Attribute (Chris, 22.12.)
 
-Neue Spiele starten mit gestreckten Attributen (Schnitt 4 bis 96 statt 15 bis 75, rangtreu, Stempel `attributSkala`, Rückweg `OLY_ATTRIBUT_SKALA=alt`); Entwicklung, Wiedergeburt, Marktwert-Lücke und Profil rechnen mit. Alles Weitere: `docs/regeln/attribut-skala.md`.
+Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
