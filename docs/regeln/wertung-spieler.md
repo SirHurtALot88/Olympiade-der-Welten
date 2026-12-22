@@ -172,6 +172,7 @@ Funktionen. Vize gibt die Hälfte seiner besten Wirkung dazu und trägt die Bind
 Team verlassen hat. Wechsel mitten in der Saison einmal (Kader −3 Moral für zwei Spieltage, der Neue wirkt am ersten Spieltag halb, der
 Abgesetzte −5 bzw. mit Ego-Trait −12/−15), zur Saisonpause frei, kostet nie Geld. Mensch und KI wählen mit derselben Funktion
 (`kapitaensVorschlag`); ohne Wahl wird der Vorschlag ernannt (Delegationsbereich „Kapitän und Vize“), ein Spieltag wartet nie.
+**Verletzt ohne fitten Vize (22.12., nur neue Spiele):** Ist der Kapitän verletzt und kein Vize fit, wirkt die Form-Wirkung gar nicht, auch nicht halb „von der Bank“ (Konzept `docs/design/kapitaen-konzept-07-12.md`). Stempel `seasonState.kapitaenVerletzt` (`lib/resolve/kapitaen-verletzt.ts`, `OLY_KAPITAEN_VERLETZT`). Gleich nach dem Ernennen fragt die Kapitänswahl nach dem Vize.
 Texte geschlechtsrichtig über `lib/morale/kapitaens-sprache.ts` (m/f, neutral ohne Pronomen).
 Stempel `seasonState.kapitaensProfil = { seasonId, regel: "profil" | "alt" }` (`lib/resolve/kapitaens-profil.ts`, Abfrage nur
 `kapitaensProfilFuer(gameState)`): neues Battle-Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Manager-Modus bleibt
