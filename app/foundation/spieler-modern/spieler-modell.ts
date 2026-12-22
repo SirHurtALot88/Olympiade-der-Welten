@@ -131,6 +131,8 @@ export type SpielerZeile = {
   werbewert: number | null;
   werbegeld: number | null;
   /* Training und Entwicklung */
+  /** Stärke auf derselben Skala wie das Potenzial (`potenzial-anzeige.ts`); nicht der OVR. */
+  staerke: number | null;
   potenzial: number | null;
   entwicklung: number | null;
   zielId: string | null;
@@ -328,6 +330,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
       ppJe10: pps != null && mw != null && mw > 0 && einsaetze > 0 ? (pps / mw) * 10 : null,
       werbewert: wb ? wb.werbewert : null,
       werbegeld: wb ? wb.werbegeld : null,
+      staerke: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null,
       potenzial: stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.potenzial ?? null) : null,
       entwicklung: fortschritt ? fortschritt.nettoSumme : null,
       zielId,

@@ -419,7 +419,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
           <>
             <b className="bc-t te-trans__faktor">× {zahl(b.faktor, 2)}</b>
             <small>
-              Rest {zahl(b.luecke, 0)} bis Potenzial {zahl(b.potenzial, 1)}
+              {b.luecke >= 0.5 ? `Rest ${zahl(b.luecke, 0)} bis Potenzial ${zahl(b.potenzial, 1)}` : `am Potenzial ${zahl(b.potenzial, 1)}`}
             </small>
           </>
         ) : (
