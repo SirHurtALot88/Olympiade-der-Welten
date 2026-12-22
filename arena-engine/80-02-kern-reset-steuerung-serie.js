@@ -271,7 +271,7 @@
     // gesetzt" unterstellte allen zwanzig Disziplinen ein Kommandosystem, das nur die
     // drei Kampf-Disziplinen wirklich haben — bei Wettessen, Schach & Co. gibt es keine
     // Befehle, nur eine Aufstellung.
-    feed(0,"Aufstellung steht.");
+    feed(null,"Aufstellung steht.");
     istBahn(disc)?updateHudBahn():istBuehne(disc)?updateHudBuehne()
       :istFeldspiel(disc)?updateHudFeldspiel():updateHud();
     draw();renderKader();

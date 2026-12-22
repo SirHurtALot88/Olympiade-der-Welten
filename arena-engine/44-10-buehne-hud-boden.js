@@ -419,7 +419,7 @@
     if(done&&!buehneEndeGemeldet){
       buehneEndeGemeldet=true;
       const sieger=buehneSieger(), stand=buehneStand();
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")
+      feed(sieger,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")
         +stand.text+".",true,undefined,"endstand");
       // ENDSTAND-NACHLAUF (Feiermomente 2.6): Feedzeile sofort, Overlay nach 3,5 s, dazwischen
       // das Team-Feier-"finale" fuer buehneSieger() -- erst damit ist z.B. die letzte Hebung
