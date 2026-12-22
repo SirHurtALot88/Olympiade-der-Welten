@@ -1,0 +1,46 @@
+/**
+ * KI-KLUBS IM DIREKTHANDEL MIT DEM AUSLAND (22.12., Stempel `kiDirektAusland`, Doku `docs/regeln/ausland-direktkauf.md`, Abschnitt „KI-Klubs“).
+ *
+ * Kein zweiter Weg: unsere KI-Klubs bieten wie der Mensch ueber den Angebots-Vorgang (`angebot-vorgang.ts`) beim Auslandsklub. Hier steht nur, was
+ * die KI dafuer zusaetzlich braucht: die Spieler der Auslandsklubs als moegliche Ziele, der Mindestkader beim Verkauf und die Warnung fuer den
+ * Menschen. WEN ein Klub will, wie viel er bietet und wie oft, entscheidet die Kaeufer-Rechnung (`lib/ai/kaeufer-gebot.ts`).
+ */
+import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { auslandDirektkaufMoeglich, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
+import { kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
+import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
+
+/** Gilt die Regel UND gibt es den Kaufweg ins Ausland (Stempel `auslandDirektkauf`, Auslandswelt)? */
+export function kiKauftImAusland(gameState: GameState): boolean {
+  return kiDirektAuslandAktivFuer(gameState) && auslandDirektkaufMoeglich(gameState);
+}
+
+/** Alle Spieler unter Vertrag bei Auslandsklubs, in derselben Form wie unsere Kader (nur zum Rechnen, nie speichern). Ohne Regel leer. */
+export function auslandsZiele(gameState: GameState, spielerJeId: ReadonlyMap<string, Player>): Array<{ spieler: Player; eintrag: RosterEntry }> {
+  if (!kiKauftImAusland(gameState)) return [];
+  const ziele: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
+  for (const klub of gameState.schattenWelt!.teams) {
+    for (const eintrag of sichtFuerVerein(gameState, klub.id).rosters) {
+      const spieler = eintrag.teamId === klub.id ? spielerJeId.get(eintrag.playerId) : undefined;
+      if (spieler) ziele.push({ spieler, eintrag });
+    }
+  }
+  return ziele;
+}
+
+/** So viele Spieler muss ein Klub nach einem Verkauf behalten (Chris 22.12.: „kein Team unter 11“); in neuen Spielen 11. */
+export function mindestkaderBeimVerkauf(gameState: GameState): number {
+  return rosterMinFuer(kaderMinPlusFuer(gameState));
+}
+
+/**
+ * Warnung fuer den Menschen, der selbst verkauft: danach hat er weniger als den Mindestkader. Verkaufen bleibt erlaubt. `null`, wenn es nichts zu
+ * warnen gibt oder die Regel nicht gilt.
+ */
+export function verkaufsWarnung(gameState: GameState, teamId: string): string | null {
+  if (!kiDirektAuslandAktivFuer(gameState)) return null;
+  const danach = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length - 1;
+  const minimum = mindestkaderBeimVerkauf(gameState);
+  return danach < minimum ? `Danach hast du nur ${danach} Spieler, der Mindestkader ist ${minimum}.` : null;
+}

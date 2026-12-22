@@ -31,6 +31,7 @@
 .vf-runde-z b { font: 700 calc(var(--u) * 1.15) / 1 var(--vf-zahl); color: var(--vf-creme); }
 .vf-runde-z small { font-size: calc(var(--u) * 0.72); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vf-stumm); font-weight: 700; }
 .vf-runde-z em { font-style: normal; font-size: calc(var(--u) * 0.85); color: var(--vf-leise); }
+.vf-runde-z .vf-warn { grid-column: 1 / -1; font-size: calc(var(--u) * 0.85); color: var(--vf-warn); }
 /* Links: feine Ergänzungen */
 .vf-ub { overflow: auto; scrollbar-width: thin; scrollbar-color: #2a3446 transparent; justify-content: flex-start; }
 .vf-ub > * { flex: none; }

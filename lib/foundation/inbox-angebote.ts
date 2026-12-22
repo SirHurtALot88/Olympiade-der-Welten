@@ -8,6 +8,7 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
@@ -49,12 +50,14 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const gebot = gebotText(angebot, zahl);
   const gegenZeile = gegenText(angebot, zahl);
   const gegen = gegenZeile ?? gebot;
+  const warnung = rolle === "verkaeufer" && offen ? verkaufsWarnung(input.gameState, angebot.verkaeuferTeamId) : null;
+  const warnSatz = warnung ? ` Achtung: ${warnung}` : "";
   let titel: string;
   let text: string;
   if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (offen) {
     titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
@@ -87,6 +90,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenText: gegenZeile,
       gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
       marktwert,
+      kaderWarnung: warnung,
       kaeufer,
       verkaeufer,
       spieler: name,

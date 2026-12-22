@@ -45,6 +45,7 @@ import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSic
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
@@ -357,7 +358,9 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
   if (!eintrag) return entfalle("spieler_nicht_mehr_im_kader");
-  if (gs.rosters.filter((r) => r.teamId === angebot.teamId).length - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) return entfalle("kader_zu_klein");
+  // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
+  const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
+  if (!selbstVerkauft && gs.rosters.filter((r) => r.teamId === angebot.teamId).length - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) return entfalle("kader_zu_klein");
   const pruefung = pruefeKaeuferJetzt(gs, angebot);
   if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.

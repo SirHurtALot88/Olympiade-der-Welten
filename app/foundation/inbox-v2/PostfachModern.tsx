@@ -357,7 +357,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "auslands-annehmen",
       label: `An ${ausland.klub} verkaufen`,
-      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
@@ -385,7 +385,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
-      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.`,
+      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${cZahl(angebot.betrag)} C im Fenster`, ton: "p" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
