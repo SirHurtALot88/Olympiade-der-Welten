@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { potenzialAnzeigeFuer, projiziereAnzeigeRohwerte } from "@/lib/foundation/potenzial-anzeige";
 
 const ATTRIBUTE = ["power", "health", "determination", "stamina", "speed", "dexterity", "awareness", "intelligence", "will", "charisma", "spirit", "torment"];
 const alle = (wert: number) => Object.fromEntries(ATTRIBUTE.map((a) => [a, wert]));
@@ -45,5 +45,25 @@ describe("Potenzial-Anzeige auf der Skala der Stärke", () => {
     const jung = potenzialAnzeigeFuer(welt(), "jung")!;
     expect(jung.potenzialSpanne(66, 66)).toEqual({ von: Math.round(jung.potenzial!), bis: Math.round(jung.potenzial!), exakt: true });
     expect(jung.staerkeSpanne(50, 50).von).toBe(Math.round(jung.staerke));
+  });
+
+  it("zeigt ohne Attributbogen (kompakter Spielstand im Browser) dasselbe wie mit", () => {
+    const voll = welt();
+    const anker = { gemessenIn: "s1", median: 50.5, best: 75, anzahl: 52 };
+    (voll.seasonState as { staerkeAnker?: unknown }).staerkeAnker = anker;
+    const karte = projiziereAnzeigeRohwerte(voll);
+    const kompakt = {
+      ...voll,
+      players: voll.players.map((p) => ({ ...p, attributeSheetStats: undefined })),
+      seasonState: { ...voll.seasonState, foundationPotenzialAnzeige: karte },
+    } as GameState;
+    for (const id of ["jung", "star"]) {
+      const a = potenzialAnzeigeFuer(voll, id)!;
+      const b = potenzialAnzeigeFuer(kompakt, id)!;
+      expect(b.staerke).toBeCloseTo(a.staerke, 2);
+      expect(b.potenzial!).toBeCloseTo(a.potenzial!, 2);
+    }
+    // erneutes Kompaktieren verliert nichts
+    expect(projiziereAnzeigeRohwerte(kompakt)).toEqual(karte);
   });
 });

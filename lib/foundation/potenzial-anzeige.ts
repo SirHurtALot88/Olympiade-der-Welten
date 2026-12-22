@@ -59,10 +59,44 @@ function spanne(von: number, bis: number, exakt: boolean): AnzeigeSpanne {
   return { von: Math.min(unten, oben - 2), bis: oben, exakt: false };
 }
 
+/** Die zwei echten Schnitte, aus denen die Anzeige entsteht: heute und laut Potenzialwert erreichbar (`null` ohne Potenzialwert). */
+export type AnzeigeRohwerte = [schnitt: number, erreichbar: number | null];
+
+/** Aus Attributbogen und Obergrenzen; `null`, wenn der Bogen fehlt (im Browser bei fremden Spielern, dann gilt die Projektion). */
+function rohwerteAusBogen(gameState: GameState, player: Player, record: PotenzialEintrag | undefined): AnzeigeRohwerte | null {
+  const schnitt = mittelDerZwoelfAttribute(player);
+  if (schnitt == null) return null;
+  const pa = record?.hiddenPotentialScore;
+  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) return [schnitt, null];
+  const decken: DeckeZeile[] = playerGeneratorAttributeKeys.map((attribute: PlayerGeneratorAttributeName) => {
+    const h = getAttributeHeadroom({ player, attribute, record });
+    return { attribute, current: h.current, ceiling: h.ceiling, ceilingMin: h.ceiling, ceilingMax: h.ceiling, ceilingRevealed: true };
+  });
+  const paHier = gesamtwertAufNeueSkala(gameState, pa);
+  return [schnitt, baueStaerkePotenzial(player.attributeSheetStats as never, decken, null, { von: paHier, bis: paHier }).potenzialRoh];
+}
+
+/**
+ * PROJEKTION FÜR DEN BROWSER: der kompakte Spielstand streicht die Attributbögen fremder Spieler, also fahren die zwei Schnitte je Spieler
+ * mit (`seasonState.foundationPotenzialAnzeige`, nie zurückgeschrieben). Fehlt der Bogen schon (Spielstand ist bereits kompakt), bleibt der
+ * mitgebrachte Eintrag.
+ */
+export function projiziereAnzeigeRohwerte(gameState: GameState): Record<string, AnzeigeRohwerte> {
+  const index = indexFuer(gameState);
+  const bisher = gameState.seasonState?.foundationPotenzialAnzeige;
+  const karte: Record<string, AnzeigeRohwerte> = {};
+  for (const player of gameState.players ?? []) {
+    const werte = rohwerteAusBogen(gameState, player, index.potenzial.get(player.id)) ?? bisher?.[player.id];
+    if (werte) karte[player.id] = [Math.round(werte[0] * 1000) / 1000, werte[1] == null ? null : Math.round(werte[1] * 1000) / 1000];
+  }
+  return karte;
+}
+
 function baue(gameState: GameState, player: Player, record: PotenzialEintrag | undefined): SpielerAnzeige | null {
   const skala = staerkeSkalaFuer(gameState);
-  const roh = mittelDerZwoelfAttribute(player);
-  if (!skala || roh == null) return null;
+  const werte = rohwerteAusBogen(gameState, player, record) ?? gameState.seasonState?.foundationPotenzialAnzeige?.[player.id] ?? null;
+  if (!skala || !werte) return null;
+  const [roh, erreichbar] = werte;
   const disp = skala.relativ;
   const staerke = disp(roh);
   const ca = computeCurrentAbilityScore(player.coreStats);
@@ -75,18 +109,9 @@ function baue(gameState: GameState, player: Player, record: PotenzialEintrag | u
   };
 
   const pa = record?.hiddenPotentialScore;
-  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) {
-    return { staerke, potenzial: null, staerkeSpanne, potenzialSpanne: () => null };
-  }
-
-  const decken: DeckeZeile[] = playerGeneratorAttributeKeys.map((attribute: PlayerGeneratorAttributeName) => {
-    const h = getAttributeHeadroom({ player, attribute, record });
-    return { attribute, current: h.current, ceiling: h.ceiling, ceilingMin: h.ceiling, ceilingMax: h.ceiling, ceilingRevealed: true };
-  });
+  if (typeof pa !== "number" || erreichbar == null) return { staerke, potenzial: null, staerkeSpanne, potenzialSpanne: () => null };
   const auf = (wert: number) => gesamtwertAufNeueSkala(gameState, wert);
   const paHier = auf(pa);
-  const erreichbar = baueStaerkePotenzial(player.attributeSheetStats as never, decken, null, { von: paHier, bis: paHier }).potenzialRoh;
-  if (erreichbar == null) return { staerke, potenzial: null, staerkeSpanne, potenzialSpanne: () => null };
   const paAbstand = erreichbar - paHier;
   const potenzial = Math.max(disp(erreichbar), staerke);
 
