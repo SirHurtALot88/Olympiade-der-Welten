@@ -245,9 +245,11 @@ export default function KaderAnsichten(props: Props) {
 
   useEffect(() => {
     if (modus !== "verkauf" || props.source !== "sqlite") return;
-    void ladeVormerkung("lesen");
+    // Vormerkungen gibt der Server nur fuer selbst gefuehrte Teams heraus; fremde und KI-Teams gar nicht erst fragen (403).
+    if (props.darfVerwalten && props.controlMode !== "ai" && props.controlMode !== "passive") void ladeVormerkung("lesen");
+    else setVormerk(null);
     void ladeListe("lesen");
-  }, [modus, props.saveId, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, props.saveId, teamId, props.darfVerwalten, props.controlMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Preisspanne des Vermittlers fuer den gewaehlten Spieler (nur Lesen).
   useEffect(() => {
