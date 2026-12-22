@@ -1359,7 +1359,7 @@
   }
   function tdmHindFalle(e,still){
     const H=tdmHindAnz, F=H&&H.falle; if(!F)return;
-    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebeT({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
+    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebeT({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(null,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
     if(e.typ==="falle-an"){ if(still)return; F.anAb=jetztMs(); return; }
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
@@ -1704,8 +1704,8 @@
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
-      case "schlussphase": if(!still)feed(0,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
-      case "verlaengerung": if(!still)feed(0,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
+      case "schlussphase": if(!still)feed(null,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
+      case "verlaengerung": if(!still)feed(null,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
       case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
       default: break;
     }
