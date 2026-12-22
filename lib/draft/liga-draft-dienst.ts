@@ -14,6 +14,7 @@
  *
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
@@ -971,7 +972,7 @@ export function setzeDraftWunschliste(input: {
           className: e.className ?? spieler.className ?? "",
           race: e.race ?? spieler.race ?? "",
           marketValue: e.marketValue ?? preisWertFuer(gameState, spieler),
-          salary: e.salary ?? spieler.salaryDemand ?? spieler.displaySalary ?? null,
+          salary: e.salary ?? grundGehaltFuer(gameState, spieler) ?? spieler.displaySalary ?? null,
           bracket: e.bracket ?? null,
           pow: e.pow ?? null,
           spe: e.spe ?? null,

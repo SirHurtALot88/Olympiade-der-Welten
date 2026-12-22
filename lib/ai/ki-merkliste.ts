@@ -27,6 +27,7 @@
  *
  * Neu berechnet beim Spieltagsabschluss (`aktualisiereKiMerkliste`).
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD } from "@/lib/ai/organic-squad/types";
@@ -142,7 +143,7 @@ function wunschEintrag(
     className: spieler?.className ?? "",
     race: spieler?.race ?? "",
     marketValue: spieler?.marketValue ?? null,
-    salary: spieler?.salaryDemand ?? null,
+    salary: spieler ? grundGehaltFuer(gameState, spieler) : null,
     bracket: null,
     teamId,
     createdAt,

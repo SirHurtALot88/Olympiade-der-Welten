@@ -1,4 +1,5 @@
 import { istVertragslos, spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
@@ -1693,8 +1694,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     : kaufpreisMitRueckkehr(gameState, params, purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource }));
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
-  const salaryOhneKurve = player ? getPlayerSalary(player) : null;
-  const baseSalary = salaryOhneKurve != null && gehaltskurveFaktor !== 1 ? roundValue(salaryOhneKurve * gehaltskurveFaktor, 2) : salaryOhneKurve;
+  const baseSalary = player ? grundGehaltFuer(gameState, player) : null;
   // KAUF_ZUSAGE: ob er zu diesem Klub will, wurde bei der Einigung entschieden.
   const formerTeamDisposition =
     player && team && !playerAlreadyOwned && !params.zusage
@@ -1937,7 +1937,7 @@ function buildFreeAgentBrowseIndex(input: {
     .filter((player) => !input.soldPlayerBanIds.has(player.id))
     .map((player) => {
       const marketValue = getPlayerMarketValue(player, input.gameState);
-      const salary = getPlayerSalary(player);
+      const salary = grundGehaltFuer(input.gameState, player);
       const baseTraitView = getScoutedTraitView({
         traitsPositive: player.traitsPositive,
         traitsNegative: player.traitsNegative,
@@ -1976,7 +1976,7 @@ function buildCompactFreeAgentItem(input: {
 }): TransfermarktFreeAgentItem {
   const { player, playerPotentialById, browseEntry } = input;
   const marketValue = browseEntry?.marketValue ?? getPlayerMarketValue(player, input.gameState);
-  const salary = browseEntry?.salary ?? getPlayerSalary(player);
+  const salary = browseEntry?.salary ?? grundGehaltFuer(input.gameState, player);
   /**
    * NEGATIVE TRAITS VERSCHWANDEN SPURLOS AUS DER FREIE-SPIELER-LISTE.
    *
@@ -2182,7 +2182,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       .filter((player) => !soldPlayerBanIds.has(player.id))
       .map<TransfermarktFreeAgentItem>((player) => {
         const marketValue = getPlayerMarketValue(player, gameState);
-        const salary = getPlayerSalary(player);
+        const salary = grundGehaltFuer(gameState, player);
         const playerRating = playerRatingsById?.get(player.id) ?? null;
         const progressionForecast = skipHeavyBaseFields
           ? null
@@ -3035,8 +3035,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   const purchasePrice = kaufpreisMitRueckkehr(gameState, params, purchasePriceOverride ?? vereinslosKaufpreis(gameState, marketValueReference, { draftFestkonditionen: params.draftFestkonditionen, transferSource: params.transferSource }));
   // GEHALTSKURVE (L1): neue Vertraege (Kauf, Draft) tragen den Statusfaktor; 1 solange der Stempel alt ist.
   const gehaltskurveFaktor = player ? gehaltskurveFaktorFuer(gameState, player) : 1;
-  const salaryOhneKurve = player ? getPlayerSalary(player) : null;
-  const baseSalary = salaryOhneKurve != null && gehaltskurveFaktor !== 1 ? roundValue(salaryOhneKurve * gehaltskurveFaktor, 2) : salaryOhneKurve;
+  const baseSalary = player ? grundGehaltFuer(gameState, player) : null;
   const teamStrategyProfile = team ? getTeamStrategyProfile(gameState, team.teamId) : null;
   const rosterBefore = rosterEntries.length;
   const salaryBeforeFast = roundValue(

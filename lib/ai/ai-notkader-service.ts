@@ -1,4 +1,5 @@
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { PRESEASON_REPAIR_MARKET_VALUE_CAP } from "@/lib/ai/chunked-redraft-topup-service";
@@ -71,7 +72,7 @@ export function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string
     .map((player) => ({
       player,
       marketValue: resolvePlayerEconomyContract({ player }).marketValue ?? 0,
-      salary: player.salaryDemand ?? player.displaySalary ?? 0,
+      salary: grundGehaltFuer(state, player) ?? player.displaySalary ?? 0,
     }))
     .filter((entry) => entry.marketValue > 0 && entry.marketValue <= PRESEASON_REPAIR_MARKET_VALUE_CAP && entry.salary > 0)
     .sort((links, rechts) => links.salary - rechts.salary || (rechts.player.rating ?? 0) - (links.player.rating ?? 0));

@@ -10,6 +10,7 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
@@ -172,7 +173,7 @@ function resolveRosterSalaryTotal(gameState: GameState, teamId: string): number 
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
     const player = players.find((candidate) => candidate.id === entry.playerId);
-    if (player) total += Math.max(0, player.salaryDemand ?? player.displaySalary ?? 0);
+    if (player) total += Math.max(0, entry.salary ?? grundGehaltFuer(gameState, player) ?? 0);
   }
   return total;
 }
@@ -196,6 +197,12 @@ function normId(value: number | null | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0.5;
   const scaled = value <= 10 ? value / 10 : value / 100;
   return Math.min(1, Math.max(0, scaled));
+}
+
+export function eigenerSpielerView(gameState: GameState, teamId: string, player: Player): OrganicPlayerView {
+  const view = toOrganicPlayerView(player, undefined, undefined, undefined, gameState);
+  const vertrag = (gameState.rosters ?? []).find((r) => r.teamId === teamId && r.playerId === player.id)?.salary;
+  return typeof vertrag === "number" ? { ...view, salary: Math.max(0, vertrag) } : view;
 }
 
 /**
@@ -231,7 +238,7 @@ export function toOrganicPlayerView(
     soc: player.coreStats?.soc ?? 0,
     disciplineRatings: sicht ? sicht.disciplineRatings : (player.disciplineRatings ?? {}),
     marketValue,
-    salary: Math.max(0, player.salaryDemand ?? player.displaySalary ?? 0),
+    salary: Math.max(0, grundGehaltFuer(gameState as Parameters<typeof grundGehaltFuer>[0], player) ?? player.displaySalary ?? 0),
     purchasePrice:
       typeof purchasePrice === "number" && Number.isFinite(purchasePrice) ? Math.max(0, purchasePrice) : undefined,
     // Only a real clause (> 0) sets netSaleProceeds — otherwise leave it undefined so sellUtility keeps
@@ -664,7 +671,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     identity: input.identity,
     draftSeed: input.draftSeed ?? null,
   });
-  const startingSquad = input.startingSquad.map((player) => toOrganicPlayerView(player, undefined, undefined, undefined, input.gameState));
+  // Eigene Spieler stehen mit ihrem Vertragsgehalt im Plan, nicht mit einer Schätzung.
+  const startingSquad = input.startingSquad.map((player) => eigenerSpielerView(input.gameState, input.team.teamId, player));
   // KI-Nebel (21.11.): Kandidaten bewertet die KI nach ihrem Wissensstand (Scouting), eigene Spieler exakt.
   const kiSicht = baueKiSichtKontext(input.gameState, input.team.teamId);
   // DRAFT-GESCHICHTE (18.12., Stempel kiDraftStory): weiche Gern-/Meiden-Hinweise aus Eigenschaften, Groesse, Bildbeschreibung

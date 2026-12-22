@@ -284,6 +284,14 @@ KI-Teams mit nur 11 Spielern hatten an 6+5-Spieltagen keinen Ersatz. In der Vors
 ## KI verhandelt beim Vorstand (Chris, 14.12.)
 KI-Teams nutzen die Vorstandsverhandlung wie der Mensch (gleiche Prüfung, Preise, ein Gespräch verbraucht, höchstens eine gebuchte Bitte je Saison, nur haltbare Gegenleistungen, keine Sonderboni). Stempel `kiVorstandVerhandlung`, Rückweg `OLY_KI_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; Details `docs/design/ki-vorstand-verhandlung-14-12.md`.
 
+## Eine Gehaltsrechnung (Chris, 22.12.)
+
+Chris, 22.12.: „Es darf ja nur ein Gehalt geben. Da kann ja nicht sein, dass die denken, oh, der kostet 3 und dann kostet er in Wirklichkeit 1.“
+
+- Grundgehalt mal Gehaltskurve ist EINE Funktion: `grundGehaltFuer` (`lib/contracts/grund-gehalt.ts`). Buchung, KI-Planung (Draft, Fenster, Notkader), Transfermarkt-Liste, Draft-Brett und Scouting lesen sie. `salaryDemand` nie als Preis eines Vertrags lesen.
+- Spieler unter Vertrag zählen mit ihrem Vertragsgehalt (`RosterEntry.salary`), auch im Plan der KI.
+- Wächter: `tests/eine-gehaltsrechnung.test.ts`.
+
 ## Kurzregeln aus der Wurzel (Wortlaut mit Stempeln und Rückwegen, Stand 22.12.)
 
 Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur die Kurzform.
