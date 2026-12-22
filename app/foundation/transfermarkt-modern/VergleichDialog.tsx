@@ -23,7 +23,8 @@ type ReihenDef = {
   text?: (z: Zeile) => string;
   /** Stufe nach deiner Liga (WertKaestchen): Spalte der Grenzen, Untergrenze als Wert, Nebel wenn nicht exakt. */
   stufe?: (z: Zeile) => { spalte: string; wert: number | null; nebel: boolean };
-  balken?: (z: Zeile) => number | null;
+  /** Balken: `farbe` = Wert der Stufenfarbe (wie das Kästchen), `laenge` = Mitte der sichtbaren Spanne (nie der wahre Wert). */
+  balken?: (z: Zeile) => { farbe: number | null; laenge: number | null };
   rang?: (z: Zeile) => ReturnType<typeof wirkungMitKandidat> | null;
   disziplinId?: string;
 };
@@ -79,7 +80,10 @@ export default function VergleichDialog(props: {
         const w = z.sicht.disziplinen[d];
         return w ? w.text : "?";
       },
-      balken: (z) => z.sicht.disziplinen[d]?.von ?? null,
+      balken: (z) => {
+        const w = z.sicht.disziplinen[d];
+        return { farbe: w?.von ?? null, laenge: w?.schaetzung ?? null };
+      },
       rang: (z) => {
         const w = z.sicht.disziplinen[d];
         return wirkungMitKandidat(
@@ -136,24 +140,25 @@ export default function VergleichDialog(props: {
                   const bester = istBester(r, spalte);
                   const st = r.stufe?.(z);
                   const w = r.rang?.(z) ?? null;
+                  const b = r.balken?.(z) ?? null;
                   return (
-                    <div key={r.schluessel} className={`vz${bester ? " best" : ""}`}>
+                    <div key={r.schluessel} className={`vz${bester ? " best" : ""}${b ? " mb" : ""}`}>
                       {st ? (
                         <WertKaestchen wert={st.wert} text={r.text?.(z)} nebel={st.nebel} skala="liga" grenzen={props.stufenGrenzen?.[st.spalte] ?? null} feldName="deiner Liga" />
                       ) : (
                         <b className="t">{r.text?.(z)}</b>
                       )}
-                      {r.balken && (
+                      {b && (
                         <span className="bal">
-                          <WertBalken ueber wert={r.balken(z)} skala="liga" grenzen={st ? (props.stufenGrenzen?.[st.spalte] ?? null) : null} feldName="deiner Liga" />
+                          <WertBalken ueber wert={b.farbe} laenge={b.laenge} skala="liga" grenzen={st ? (props.stufenGrenzen?.[st.spalte] ?? null) : null} feldName="deiner Liga" />
                         </span>
                       )}
-                      {w && (
+                      {w ? (
                         <span className="rg t">
                           <s>{w.vorher}.</s><u>→</u>
                           <b className={w.nachherBest < w.vorher ? "auf" : w.nachherSchlecht > w.vorher ? "ab" : "gl"}>{rangText(w.nachherBest, w.nachherSchlecht)}</b>
                         </span>
-                      )}
+                      ) : b ? <span className="rg" /> : null}
                     </div>
                   );
                 })}

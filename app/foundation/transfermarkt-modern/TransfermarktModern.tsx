@@ -875,7 +875,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
                       <WertKaestchen wert={wert?.von ?? null} text={eignungText(z.sicht, disziplin)} nebel={!!wert && !wert.exakt} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" ohneHover />
                       <span className="bal">
-                        <WertBalken ueber wert={wert?.von ?? null} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" />
+                        <WertBalken ueber wert={wert?.von ?? null} laenge={wert?.schaetzung ?? null} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" />
                         {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : null}
                       </span>
                     </span>

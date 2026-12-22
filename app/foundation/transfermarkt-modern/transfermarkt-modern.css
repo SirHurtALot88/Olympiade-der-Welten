@@ -140,6 +140,7 @@
 .tmk .mz.kopf span.so,.tmk .mz.kopf i.so{color:var(--gold)}
 .tmk .mz .ft{display:flex;flex-direction:column;align-items:center;gap:calc(.1 * var(--u));line-height:1.05}
 .tmk .mz .ft b{font-size:calc(1.06 * var(--u))}
+.tmk .mz .ft .tag{font-size:calc(.62 * var(--u));letter-spacing:.02em;padding:0 calc(.15 * var(--u))}
 .tmk .mz:not(.kopf):hover{background:var(--flaeche-2)}
 .tmk .mz.an{background:linear-gradient(90deg,rgba(240,195,90,.2),rgba(240,195,90,.03));border-left-color:var(--gold)}
 .tmk .mz.weg{opacity:.32;pointer-events:none}
@@ -305,6 +306,9 @@
 .tmk .vg .vz.best{background:color-mix(in srgb, var(--gold) 9%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent)}
 .tmk .vg .vz .wk{flex:none;width:auto;min-width:calc(3.1 * var(--u));font-size:calc(.96 * var(--u))}
 .tmk .vg .vz .rg{margin-left:auto}
+/* Balkenzeilen: Kästchen und Rang fest breit, damit die Bahn in jeder Zeile gleich lang ist (gleiche Spanne = gleicher Balken). */
+.tmk .vg .vz.mb .wk{width:calc(4.4 * var(--u));min-width:0;padding-left:0;padding-right:0}
+.tmk .vg .vz.mb .rg{flex:none;width:calc(8.6 * var(--u));justify-content:flex-end}
 .tmk .vg .kopfk{position:relative;background:#0b0e14 center 60%/cover;overflow:hidden;isolation:isolate}
 .tmk .vg .kopfk::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.9))}
 .tmk .vg .kopfk .fig{position:absolute;right:calc(1 * var(--u));bottom:calc(.2 * var(--u));width:calc(9 * var(--u));height:calc(9 * var(--u))}
