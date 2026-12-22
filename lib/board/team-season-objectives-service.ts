@@ -1,3 +1,4 @@
+import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { ereignisVertrauenPunkte } from "@/lib/ereignisse/buch";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -2853,7 +2854,10 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
     const storedBoard = gameState.seasonState.boardConfidence?.[team.teamId] ?? null;
     const previousSeasonBoard = gameState.seasonState.previousSeasonBoardConfidence?.[team.teamId] ?? null;
     const gmAssignment = gameState.seasonState.teamGeneralManagers?.[team.teamId];
-    const gmChangedThisSeason = gmAssignment?.assignedSeasonId === gameState.season.id;
+    // `assignedSeasonId` wird jede Saison auch beim BEHALTENEN Sportchef neu gesetzt. Mit Stempel `vertrauenAktuell` zaehlt nur ein echter Wechsel.
+    const gmChangedThisSeason = vertrauenAktuellAktivFuer(gameState)
+      ? gmAssignment?.changedSeasonId === gameState.season.id
+      : gmAssignment?.assignedSeasonId === gameState.season.id;
     // Slice 4 (F2): captain leadership dampens perceivedPressure under V2. selectTeamCaptain auto-derives
     // the top-leadership roster player, so this works even when no captain was manually assigned.
     const captainLeadershipScore = isBoardObjectivesV2Enabled() && !kapitaensProfilAktiv(gameState)
@@ -3172,6 +3176,11 @@ export function refreshTeamObjectiveState(gameState: GameState): GameState {
     (objective) => objective.seasonId !== currentSeasonId,
   );
 
+  // Stempel `vertrauenAktuell`: den Stand der Rechnung mitschreiben (`lib/board/vertrauen-abgleich.ts`).
+  const boardConfidence = vertrauenAktuellAktivFuer(gameState)
+    ? Object.fromEntries(Object.entries(overview.boardConfidence).map(([teamId, board]) => [teamId, { ...board, berechnet: board.value }]))
+    : overview.boardConfidence;
+
   return {
     ...gameState,
     seasonState: {
@@ -3179,7 +3188,7 @@ export function refreshTeamObjectiveState(gameState: GameState): GameState {
       teamSeasonObjectives: [...otherSeasonObjectives, ...overview.objectives],
       boardConfidence: {
         ...(gameState.seasonState.boardConfidence ?? {}),
-        ...overview.boardConfidence,
+        ...boardConfidence,
       },
     },
   };

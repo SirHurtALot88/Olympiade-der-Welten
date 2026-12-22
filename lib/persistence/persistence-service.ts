@@ -1,3 +1,4 @@
+import { gleicheVorstandsVertrauenAb } from "@/lib/board/vertrauen-abgleich";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { createSaveGameState, loadFreshSeasonOneSeedData, loadSeedData } from "@/lib/data/dataAdapter";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -128,7 +129,9 @@ export function createPersistenceService(): PersistenceService {
           gespeicherteVersion: existing?.gameState.saveVersion,
         });
       }
-      const nextGameState = withNextSaveVersion(gameState, existing?.gameState.saveVersion);
+      // Stempel `vertrauenAktuell`: ein Vorstandsvertrauen fuer Anzeige und Budget-Freigabe (`vertrauen-abgleich.ts`).
+      const abgeglichen = input?.restoresPreviousState ? gameState : gleicheVorstandsVertrauenAb(gameState);
+      const nextGameState = withNextSaveVersion(abgeglichen, existing?.gameState.saveVersion);
       const result = saveRepository.saveGameState({
         saveId,
         status: input?.status ?? existing?.status,

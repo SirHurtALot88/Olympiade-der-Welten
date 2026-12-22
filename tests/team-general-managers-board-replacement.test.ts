@@ -244,4 +244,26 @@ describe("board replacement dismissal reason matches the actual firing driver", 
     });
     expect(reason).toBe("low_board_confidence");
   });
+
+  it("merkt sich nur echte Wechsel: ein behaltener Sportchef bekommt kein `changedSeasonId`", () => {
+    const team = createTeam();
+    const identity = createIdentity(team.teamId);
+    const bau = (saison: string, vorher: Record<string, TeamGeneralManagerAssignment>, vertrauen: number) =>
+      buildTeamGeneralManagerAssignments([team], saison, vorher, [identity], {
+        [team.teamId]: { teamId: team.teamId, value: vertrauen, pressure: 11 - vertrauen, warnings: [] },
+      })[team.teamId]!;
+    const start: TeamGeneralManagerAssignment = { teamId: team.teamId, gmId: "gm-rivalry-hawk-01", assignedSeasonId: "season-1", influencePct: 30, source: "auto_generated" };
+
+    const behalten = bau("season-2", { [team.teamId]: start }, 9);
+    expect(behalten.gmId).toBe(start.gmId);
+    expect(behalten.assignedSeasonId).toBe("season-2");
+    expect(behalten.changedSeasonId).toBeUndefined();
+
+    const gewechselt = bau("season-2", { [team.teamId]: start }, 1.5);
+    expect(gewechselt.gmId).not.toBe(start.gmId);
+    expect(gewechselt.changedSeasonId).toBe("season-2");
+    // Zweiter Lauf in derselben Saison und die Folgesaison: die Marke bleibt bei der Wechsel-Saison.
+    expect(bau("season-2", { [team.teamId]: gewechselt }, 9).changedSeasonId).toBe("season-2");
+    expect(bau("season-3", { [team.teamId]: gewechselt }, 9).changedSeasonId).toBe("season-2");
+  });
 });
