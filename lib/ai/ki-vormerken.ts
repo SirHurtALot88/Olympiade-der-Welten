@@ -18,6 +18,7 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -54,7 +55,8 @@ export function planeKiVormerkungen(
 
   const seasonId = gameState.season.id;
   const vorhanden = gameState.seasonState.kaufVormerkungen ?? [];
-  const besetzt = new Set(gameState.rosters.map((roster) => roster.playerId));
+  // KAUF_ZUSAGE: wer sich schon mit einem Team geeinigt hat, ist vergeben wie ein Spieler mit Vertrag.
+  const besetzt = new Set([...gameState.rosters.map((roster) => roster.playerId), ...zugesagteSpieler(gameState)]);
   const spielerIds = new Set(gameState.players.map((spieler) => spieler.id));
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
 

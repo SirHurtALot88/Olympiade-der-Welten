@@ -27,7 +27,8 @@ import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 export const KI_OFFENE_LUECKEN = 1;
 
 export function kaderAmWechselAktiv(gameState: GameState): boolean {
-  return kaderAmWechselFuer(gameState) === "neu";
+  // Ansichten fragen auch mit einem noch leeren Spielstand (ohne Saison): dann gilt nichts Neues.
+  return gameState.season != null && kaderAmWechselFuer(gameState) === "neu";
 }
 
 /** Entscheidet eine KI ueber Abgaben dieses Teams (Auslandsklub, KI-Team oder Mensch mit delegierten Transfers)? Wer selbst entscheidet, wird nie gesperrt, nur gewarnt. */

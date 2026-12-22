@@ -147,6 +147,7 @@ import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -1148,8 +1149,8 @@ export default function SpielerModern(props: SpielerModernProps) {
     const farbig = spalte.startsWith("a:") || grenzen[spalte] != null;
     if (exaktImmer || z.stufe >= 2) return { text: farbig ? <b className="w">{wk(wert, z, spalte, Math.round(wert))}</b> : <b className="w">{Math.round(wert)}</b>, von: wert, bis: wert };
     const breite = z.stufe === 1 ? 5 : 10;
-    const unten = Math.floor(wert / breite) * breite;
-    return { text: farbig ? <b className="w nb">{wk(wert, z, spalte, nebelText(wert, z.stufe))}</b> : <b className="w nb">{nebelText(wert, z.stufe)}</b>, von: unten, bis: unten + breite - 1 };
+    const { von, bis } = nebelKorb(wert, breite);
+    return { text: farbig ? <b className="w nb">{wk(wert, z, spalte, nebelText(wert, z.stufe))}</b> : <b className="w nb">{nebelText(wert, z.stufe)}</b>, von, bis };
   };
   const exaktZahl = (wert: number | null | undefined, nk = 1): Zelle => (wert == null ? { text: "–", von: null, bis: null } : { text: <b className="w">{de(wert, nk)}</b>, von: wert, bis: wert });
 

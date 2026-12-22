@@ -52,6 +52,7 @@ import {
   getSponsorV3Terms,
   rerollSponsorV3TermsForNewSeason,
   resolveSponsorLeagueTier,
+  sponsorZonenRaengeFuer,
 } from "@/lib/sponsor/sponsor-v3-offer-service";
 
 /** Faktoren sind auf 2 Stellen gewuerfelt; ein Rundungsrest ist keine Abweichung. */
@@ -105,6 +106,7 @@ export function applySponsorSalaryFactorOfCurrentSeason(gameState: GameState): S
       // eines Split-Vertrags OHNE den Topf-Faktor 0,6/0,4 und ohne Zonen-Term neu, also hoeher als
       // unterschrieben. Ohne Liga-Split `undefined`, unveraendert.
       leagueTier: resolveSponsorLeagueTier(gameState, teamId),
+      zonenRaenge: sponsorZonenRaengeFuer(gameState),
       // Kein `leagueSize`: der Nachtrag rechnet den Vertrag in SEINEM Rangraum nach (Leiterlaenge),
       // er baut ihn nicht nebenbei auf eine andere Sprossenzahl um.
     });

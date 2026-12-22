@@ -194,6 +194,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
+import { kaufZusageFuer } from "@/lib/resolve/kauf-zusage";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
@@ -508,6 +509,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kaderAmWechsel", "kaderAmWechsel", kaderAmWechselFuer(gs, md)),
+    z("kaufZusage", "kaufZusage", kaufZusageFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
     z("archivSaisons", "archivSaisons", archivSaisonsFuer(gs, md)),

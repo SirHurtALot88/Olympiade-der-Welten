@@ -69,12 +69,15 @@ describe("Beide Schreibwege halten sich daran", () => {
     expect(indexCanBuy).toBeGreaterThan(indexVorschau);
   });
 
-  it("nur der Liga-Draft (draftFestkonditionen) darf am Verdikt vorbei kaufen", () => {
+  it("nur der Liga-Draft (draftFestkonditionen) und die Kauf-Zusage duerfen am Verdikt vorbei kaufen", () => {
     expect(kauf).toContain("const festkonditionen = params.draftFestkonditionen === true && salary != null;");
     expect(kauf).toContain(
       // Seit der Werbeklausel (23.11.) haengt dahinter noch der Klausel-Blocker; Festkonditionen bleiben davon frei.
-      "const blockingReasonsMitVerdikt = festkonditionen ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];",
+      // Seit der Kauf-Zusage (22.12.) auch die Buchung einer Einigung: ihr Verdikt fiel beim Verhandeln.
+      "const blockingReasonsMitVerdikt = festkonditionen || zusage ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];",
     );
+    // Eine Einigung kommt nie vom Browser: die Kauf-Route reicht kein `zusage` durch.
+    expect(readFileSync(join(process.cwd(), "app/api/transfermarkt/buy/route.ts"), "utf8")).not.toMatch(/\bzusage:/);
     const setzer = ["lib/draft/liga-draft-dienst.ts", "lib/market/transfermarkt-local-service.ts"];
     for (const datei of setzer) expect(readFileSync(join(process.cwd(), datei), "utf8")).toContain("draftFestkonditionen");
   });

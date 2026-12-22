@@ -128,22 +128,6 @@ function festgeschriebeneDuelle(gameState: GameState, liga1: readonly RankedTeam
 }
 
 /**
- * SCHREIBT DIE DUELLE AM LETZTEN SPIELTAG FEST (22.12.): ab dann stehen Paarungen und Ergebnis im Spielstand, Saisonstand und Feier zeigen
- * sie, und der Saisonwechsel bucht genau sie. Ohne Playoff-Regel, ohne Liga-Split oder nach gebuchtem Auf-/Abstieg: derselbe Zustand.
- */
-export function schreibePlayoffErgebnisFest(gameState: GameState): GameState {
-  if (!isLeagueSplitActive(gameState) || aufstiegPlayoffFuer(gameState) !== "neu") return gameState;
-  const seasonId = gameState.season.id;
-  if (findLeagueMovementLog(gameState, seasonId)) return gameState;
-  const { playoff } = computeLeagueMovement(gameState, { frischRechnen: true });
-  if (!playoff || playoff.length === 0) return gameState;
-  return {
-    ...gameState,
-    seasonState: { ...gameState.seasonState, aufstiegPlayoffErgebnis: { seasonId, duelle: playoffFuerProtokoll(playoff) } },
-  };
-}
-
-/**
  * Berechnet die neue Liga-Zuordnung — reine Funktion, schreibt nichts. `applyLeagueMovement`
  * unten übernimmt das Schreiben in `seasonState.leagueByTeamId`.
  */

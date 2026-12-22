@@ -59,9 +59,9 @@ export function buildAufstiegPlayoffMeldung(input: Eingabe): GameInboxItem[] {
     const folge = eigeneLiga === 1 ? (gewonnen ? "Klassenerhalt: ihr bleibt in Liga 1." : "Abstieg: ihr spielt nächste Saison in Liga 2.") : gewonnen ? "Aufstieg: ihr spielt nächste Saison in Liga 1." : "Kein Aufstieg: ihr bleibt in Liga 2.";
     title = `Playoff ${gewonnen ? "gewonnen" : "verloren"} gegen ${teamName(input.gameState, gegner)} (${eigeneSiege}:${gegnerSiege})`;
     const spiele = duell.spiele
-      .map((s) => `${disziplinName(input.gameState, s.disziplinId)} an ${teamName(input.gameState, s.siegerTeamId)}`)
+      .map((s) => `${disziplinName(input.gameState, s.disziplinId)} ${s.siegerTeamId ? `an ${teamName(input.gameState, s.siegerTeamId)}` : "unentschieden"}`)
       .join(", ");
-    description = `${folge} Best of 3 gegen ${teamName(input.gameState, gegner)} (Liga 1 Platz ${duell.liga1Rang} gegen Liga 2 Platz ${duell.liga2Rang}). Die Disziplinen wurden ausgelost und in der Schnell-Wertung gerechnet: ${spiele}.`;
+    description = `${folge} Best of 3 gegen ${teamName(input.gameState, gegner)} (Liga 1 Platz ${duell.liga1Rang} gegen Liga 2 Platz ${duell.liga2Rang}). Die Disziplinen wurden ausgelost und ${duell.spiele.some((s) => s.staerkeLiga1 != null) ? "in der Schnell-Wertung gerechnet" : "in der Arena gespielt"}: ${spiele}.`;
   } else if (festAuf) {
     title = "Aufstieg in Liga 1";
     description = "Ihr steigt als einer der zwei besten Plätze der Liga 2 direkt in Liga 1 auf, ohne Playoff.";

@@ -111,6 +111,14 @@ function medaillenSpiegel(gameState: GameState, seasonId: string): MedaillenSpie
   return spiegel;
 }
 
+/**
+ * Gewonnene Plätze gegenüber dem Start (positiv = verbessert). Aus Start- und Endplatz gerechnet: das Feld `rankDiff` im
+ * Spielstand steht seit dem Spielstart auf 0 und wird nicht fortgeschrieben („Start 6. · gehalten“ bei Endplatz 17).
+ */
+function gewonnenePlaetze(startplatz: number | null, rank: number | null, sonst: number | null): number | null {
+  return startplatz != null && rank != null ? startplatz - rank : sonst;
+}
+
 function aus(historie: HistorieSaison): { zeilen: RueckblickZeile[]; aufsteiger: string[]; absteiger: string[] } {
   const zeilen = historie.ligen.flatMap((l) => l.zeilen).map(
     (z): RueckblickZeile => ({
@@ -125,7 +133,7 @@ function aus(historie: HistorieSaison): { zeilen: RueckblickZeile[]; aufsteiger:
       men: z.men,
       soc: z.soc,
       startplatz: z.startplatz,
-      rankDiff: z.rankDiff,
+      rankDiff: gewonnenePlaetze(z.startplatz, z.rank, z.rankDiff),
       kasse: z.cash,
       kaderwert: z.marketValue,
       meister: z.meister || z.meisterLiga2,
@@ -204,7 +212,7 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
       men: bereich ? rundung(bereich.mental) : null,
       soc: bereich ? rundung(bereich.social) : null,
       startplatz: standing?.startplatz ?? null,
-      rankDiff: standing?.rankDiff ?? null,
+      rankDiff: gewonnenePlaetze(standing?.startplatz ?? null, rank, standing?.rankDiff ?? null),
       kasse: team.cash ?? null,
       kaderwert:
         kader.length > 0

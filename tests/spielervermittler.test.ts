@@ -100,10 +100,13 @@ describe("Spielervermittler: Auftrag", () => {
     if (erg.ok) expect(vormerkungenFuer(erg.gameState, "T1")).toHaveLength(1);
   });
 
-  it("lehnt ab: Verletzte, fremdes Team, offenes Fenster, Rueckweg", () => {
+  it("nimmt Auftraege auch im offenen Fenster an (kein Sofortverkauf an niemanden, Chris 22.12.)", () => {
+    expect(bucheVermittler(spielstand({ aktuell: 11 }), { teamId: "T1", activePlayerId: "r1", quelle: "mensch" }).ok).toBe(true);
+  });
+
+  it("lehnt ab: Verletzte, fremdes Team, Rueckweg", () => {
     expect(bucheVermittler(spielstand({ verletzt: ["p1"] }), { teamId: "T1", activePlayerId: "r1", quelle: "mensch" })).toEqual({ ok: false, grund: "verletzt" });
     expect(bucheVermittler(spielstand(), { teamId: "T2", activePlayerId: "r1", quelle: "mensch" })).toEqual({ ok: false, grund: "spieler_nicht_im_team" });
-    expect(bucheVermittler(spielstand({ aktuell: 11 }), { teamId: "T1", activePlayerId: "r1", quelle: "mensch" })).toEqual({ ok: false, grund: "fenster_offen_direkt_verkaufen" });
     expect(bucheVermittler(spielstand({ stempel: "alt" }), { teamId: "T1", activePlayerId: "r1", quelle: "mensch" })).toEqual({ ok: false, grund: "regel_aus" });
     expect(vermittlerAktiv(spielstand({ stempel: "alt" }))).toBe(false);
   });

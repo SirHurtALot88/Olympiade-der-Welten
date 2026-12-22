@@ -47,3 +47,21 @@ Von rund 2970 fremden Spielern kennt man mindestens halb (Suchprofile wechseln j
 - Draft-Reise, Probetraining, die übrigen Vorschläge des Konzepts.
 
 Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spieltag etwas“ (`lib/tutorial/touren-markt.ts`) gilt in neuen Spielen nicht mehr; er wird mit der neuen Oberfläche ersetzt.
+
+## Scout-Note und „nichts über 100“ (Chris, 22.12.)
+
+„fehlt hier nicht noch die Scout Note von 1+ bis 6? wo aber natürlcih auch preis leistung etc berücksichtigt werden?“ und „stats >100 zu zeigen
+ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
+
+- **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht): 35 % Stärke, 15 % Zukunft (Potenzial, nur bei
+  Jungen), 30 % Preis-Leistung (Gehalt und Marktwert, hoher Preis zählt auch für sich), 20 % Bedarf und Fit; Abzug ab 32 Jahren. Zu teuer ist
+  höchstens eine 4, eine gemiedene Rasse höchstens eine 5, unter 20 % Wissen gibt es keine Note.
+- **Genau eine Note** (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte ja nichts
+  perfektes“): nie ein Bereich, auf keiner Seite. Gerechnet aus dem, was der Scout zeigt, plus seinem persönlichen Irrtum
+  (`lib/scouting/scout-irrtum.ts`: je Klub und Spieler fest, bis ±16 Notenpunkte, mit dem Wissen kleiner, bei 100 % null); daneben steht
+  „erster Eindruck“, „recht sicher“ oder „sicher“. Werte wie Stärke, Marktwert und Gehalt bleiben Spannen.
+- **Wort und Note aus einer Rechnung:** das Wort nennt die Rolle (Talent, Stammspieler, Spezialist, Ergänzung, Kaderfüller), der Satz den Grund,
+  die Farbe des Worts folgt der Note (ab 4 nie grün). Bei 100 % Wissen ist die Stärke eine genaue Zahl.
+- **Nichts über 100:** Spannen für Disziplinen, Stärke, Potenzial und POW/SPE/MEN/SOC enden bei 100, auch die groben 10er- und 5er-Körbe
+  alter Spielstände (`lib/foundation/nebel-korb.ts`: „90–100“). Gemessen 22.12. (Testspiel und Live-Abbild): höchstes echtes Attribut 99,
+  Attribut-Obergrenze 99, Disziplin 100, Stärke 98, Potenzial 100.

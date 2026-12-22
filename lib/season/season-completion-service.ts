@@ -42,6 +42,7 @@ import {
   findLeagueMovementLog,
   type LeagueMovementResult,
 } from "@/lib/season/league-movement-service";
+import { playoffVorSaisonwechsel } from "@/lib/season/playoff-arena";
 import { isLeagueSplitActive } from "@/lib/season/league-split";
 
 export const SEASON_COMPLETION_CONFIRM_TOKEN = "COMPLETE_LOCAL_SEASON_PIPELINE";
@@ -673,7 +674,16 @@ async function runLocalSeasonCompletionUnsafe(
     blockingReasons,
   );
 
-  const afterSnapshotSave = resolveLocalSave(persistence, initialSave.saveId);
+  let afterSnapshotSave = resolveLocalSave(persistence, initialSave.saveId);
+  // Playoff: offene Duelle in der Arena spielen, bevor der Auf-/Abstieg gebucht wird.
+  if (!dryRun && blockingReasons.size === 0) {
+    const playoff = await playoffVorSaisonwechsel(afterSnapshotSave);
+    playoff.warnings.forEach((warning) => warnings.add(warning));
+    if (playoff.gameState !== afterSnapshotSave.gameState) {
+      persistence.saveSingleplayerState(afterSnapshotSave.saveId, playoff.gameState);
+      afterSnapshotSave = resolveLocalSave(persistence, initialSave.saveId);
+    }
+  }
 
   /**
    * LEAGUE_MOVEMENT (Task #158) — Auf-/Abstieg, NACH dem Snapshot (der die Endtabelle der
