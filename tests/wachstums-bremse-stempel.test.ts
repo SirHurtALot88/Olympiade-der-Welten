@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsBremseStartFuer, wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
-import { bremseFaktorNeu7, bremseStartNeu7, bremseWeichNeu7, WACHSTUMS_BREMSE, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
+import { stempleWachstumsBremse, stempleWachstumsBremseNeuesSpiel, wachstumsBremseAktivFuer, wachstumsBremseFuer, wachstumsBremseSchalter, wachstumsZielFuer, wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
+import { bremseStartNeu7, bremseWeichNeu7 } from "@/lib/training/entwicklung-alter";
+import { kurvenFaktor, kurvenWeich, WACHSTUMS_KURVE, zielNetto, zielSchnitt, zielZuwachs } from "@/lib/training/wachstums-kurve";
 
+const bogen = (wert: number) => Object.fromEntries(["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"].map((a) => [a, wert]));
+/** Spielstand mit Grundwerten (Schnitt 72) fuer Spieler "p". */
+const mitGrund = <T,>(gs: T) => ({ ...gs, playerBaselines: [{ playerId: "p", attributes: bogen(72) }] }) as never;
 const ENV = ["OLY_WACHSTUMS_BREMSE"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
@@ -54,13 +58,13 @@ describe("wachstumsBremse: Stempel, nur neue Spiele, Rueckweg", () => {
     for (const gs of [spielstand(), spielstand(["season-1-md-1"]), spielstand([], 4)]) {
       expect(wachstumsBremseFuer(stempleWachstumsBremse(gs))).toBe("alt");
       expect(wachstumsBremseAktivFuer(gs)).toBe(false);
-      expect(wachstumsBremseStartFuer(gs, { playerId: "p", alter: 20, saisonStart: {} })).toBeUndefined();
+      expect(wachstumsZielFuer(gs, { playerId: "p", alter: 20, saisonStart: {} })).toBeUndefined();
     }
   });
 
   it("Notbremse, Rueckweg bei neuem Spiel, nur mit Entwicklung neu8", () => {
     const gs = stempleWachstumsBremseNeuesSpiel(spielstand());
-    expect(wachstumsBremseStartFuer(gs, { playerId: "p", alter: 20, saisonStart: {} })).toBe(wachstumsBremseStart(20));
+    expect(wachstumsZielFuer(mitGrund(gs), { playerId: "p", alter: 20, saisonStart: bogen(40) })).toBeGreaterThan(0);
     expect(wachstumsBremseAktivFuer(stempleWachstumsBremseNeuesSpiel(spielstand([], 1, {}, "neu7")))).toBe(false);
     process.env.OLY_WACHSTUMS_BREMSE = "alt-sofort";
     expect(wachstumsBremseAktivFuer(gs)).toBe(false);
@@ -89,28 +93,50 @@ describe("wachstumsBremse: Wiedergeburts-Start einzeln umstellbar", () => {
 });
 
 describe("wachstumsBremse: Kurve", () => {
-  it("grosse Luecke zum Potenzial bremst spaeter, nur bei Jungen", () => {
-    expect(wachstumsBremseStart(18, 45)).toBeGreaterThan(wachstumsBremseStart(18, 20));
-    expect(wachstumsBremseStart(18, 20)).toBeGreaterThan(wachstumsBremseStart(18, WACHSTUMS_BREMSE.frei));
-    expect(wachstumsBremseStart(18, 45)).toBeGreaterThan(wachstumsBremseStart(25, 45));
-    expect(wachstumsBremseStart(30, 45)).toBe(wachstumsBremseStart(30));
-    const gs = stempleWachstumsBremseNeuesSpiel(spielstand()) as unknown as { playerPotential?: unknown };
-    gs.playerPotential = [{ playerId: "p", hiddenPotentialScore: 90 }];
-    const attribute = Object.fromEntries(["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"].map((a) => [a, 45]));
-    expect(wachstumsBremseStartFuer(gs as never, { playerId: "p", alter: 19, saisonStart: attribute })).toBeGreaterThan(wachstumsBremseStartFuer(gs as never, { playerId: "ohne", alter: 19, saisonStart: attribute })!);
+  it("Zielhoehe: folgt dem Grundschnitt, bleibt immer unter 80", () => {
+    for (const talent of Object.keys(WACHSTUMS_KURVE.talent)) for (let grund = 10; grund <= 99; grund += 1) expect(zielSchnitt(grund, talent)).toBeLessThan(80);
+    expect(zielSchnitt(72)).toBeGreaterThan(zielSchnitt(50));
+    expect(zielSchnitt(50)).toBeGreaterThan(zielSchnitt(25));
+    expect(zielSchnitt(25)).toBeGreaterThan(25 * 1.5);
   });
 
-  it("beginnt frueher als die neu8-Bremse, bremst weich und hat keinen Deckel", () => {
-    for (const alter of [18, 22, 26, 30]) {
-      const start = wachstumsBremseStart(alter);
-      expect(start).toBeLessThan(bremseStartNeu7(alter, "neu8"));
-      expect(bremseWeichNeu7(start, alter, "neu8", start)).toBe(start);
-      expect(bremseWeichNeu7(60, alter, "neu8", start)).toBeLessThan(bremseWeichNeu7(60, alter, "neu8"));
-      // Groesserer Zuwachs bleibt groesser (Unterschiede bleiben erhalten).
-      expect(bremseWeichNeu7(80, alter, "neu8", start)).toBeGreaterThan(bremseWeichNeu7(60, alter, "neu8", start));
-      expect(bremseFaktorNeu7(1000, alter, "neu8", start)).toBeGreaterThan(0);
+  it("Ziel-Zuwachs: hoechstens 5 je Saison (Talent bis 6), langsamer nahe am Ziel und im Alter, ab 30 nichts", () => {
+    expect(zielZuwachs(20, 19, 72)).toBeLessThanOrEqual(WACHSTUMS_KURVE.tempo);
+    expect(zielZuwachs(20, 19, 72, "wunder")).toBeLessThanOrEqual(WACHSTUMS_KURVE.tempo * 1.2);
+    expect(zielZuwachs(70, 19, 72)).toBeLessThan(zielZuwachs(50, 19, 72));
+    expect(zielZuwachs(50, 28, 72)).toBeLessThan(zielZuwachs(50, 22, 72));
+    expect(zielZuwachs(50, 30, 72)).toBe(0);
+    expect(zielZuwachs(85, 19, 72)).toBe(0);
+  });
+
+  it("Ziel der Saison: aus Grundschnitt und Saisonstart, ohne Grundwerte gilt die neu8-Bremse", () => {
+    const gs = mitGrund(stempleWachstumsBremseNeuesSpiel(spielstand()));
+    const weit = wachstumsZielFuer(gs, { playerId: "p", alter: 19, saisonStart: bogen(40) })!;
+    const nah = wachstumsZielFuer(gs, { playerId: "p", alter: 19, saisonStart: bogen(70) })!;
+    expect(weit).toBeGreaterThan(nah);
+    expect(wachstumsZielFuer(gs, { playerId: "p", alter: 33, saisonStart: bogen(40) })).toBe(zielNetto(0, 1));
+    expect(wachstumsZielFuer(gs, { playerId: "ohne", alter: 19, saisonStart: bogen(40) })).toBeUndefined();
+  });
+
+  it("bremst weich um das Ziel herum, ohne harten Deckel, und bremst staerker als neu8", () => {
+    for (const alter of [18, 22, 26]) {
+      const ziel = zielNetto(zielZuwachs(45, alter, 72), 1);
+      const { frei, ende } = WACHSTUMS_KURVE.bremse;
+      expect(kurvenWeich(frei * ziel, ziel)).toBe(frei * ziel);
+      expect(kurvenWeich(ziel, ziel)).toBeLessThan(ziel);
+      expect(kurvenWeich(3 * ziel, ziel)).toBeLessThan(ende * ziel);
+      // Groesserer Zuwachs bleibt groesser, auch weit ueber dem Ziel (kein Deckel).
+      expect(kurvenWeich(100 * ziel, ziel)).toBeGreaterThan(kurvenWeich(50 * ziel, ziel));
+      expect(kurvenFaktor(1000, ziel)).toBeGreaterThan(0);
     }
-    const werte = WACHSTUMS_BREMSE.start.map(([, s]) => s);
-    expect([...werte].sort((a, b) => b - a)).toEqual(werte);
+    expect(kurvenWeich(60, zielNetto(zielZuwachs(45, 22, 72), 1))).toBeLessThan(bremseWeichNeu7(60, 22, "neu8"));
+    expect(bremseStartNeu7(22, "neu8")).toBeGreaterThan(0);
+  });
+
+  it("Tagesfaktor und geschlossene Rechnung ergeben dasselbe", () => {
+    const ziel = 30;
+    let gebucht = 0;
+    for (let i = 0; i < 9000; i += 1) gebucht += 0.01 * kurvenFaktor(gebucht, ziel);
+    expect(gebucht).toBeCloseTo(kurvenWeich(90, ziel), 1);
   });
 });

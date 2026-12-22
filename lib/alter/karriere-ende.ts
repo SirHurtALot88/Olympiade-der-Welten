@@ -21,7 +21,7 @@ import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTEN
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
-import { weltRueckstandFuer, wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
+import { wiedergeburtsStartNeuAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -67,13 +67,11 @@ export const KARRIERE_ZAHLEN = {
    * bleibt stabil), Start 62 bis 80 % des neuen Potenzials. Andere Regeln: die Zahlen oben.
    */
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
-  /** Stempel `wachstumsBremse` (22.12., Chris: "so 50-60%, dass die irgendwo da starten"): tiefer Start, der Weg zurueck laeuft ueber Jahre (die Bremse greift bei grosser Luecke spaeter). */
-  wachstumsBremse: { startVon: 0.5, startBis: 0.6 },
   /**
-   * WELT-AUSGLEICH (22.12., nur mit Stempel `wachstumsBremse`): liegt der Welt-Schnitt unter seinem Startwert, steigt das Potenzial der Wiedergeborenen um `jeProzent` % je 1 % Rueckstand,
-   * weich begrenzt bei `hoechstens` (Anteil), je Spieler gestreut (0 bis 2x, Schnitt 1x). Voll bis Potenzial `vollBis`, auslaufend bis `nullAb`: die Spitze bekommt nichts, 99er bleiben selten.
+   * Stempel `wachstumsBremse` (22.12., Chris: "der start AVG von wiedergeburten liegt bei ca 65% toleranz 62-68"): Anteil am GRUNDSCHNITT aus der Datenbank
+   * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne.
    */
-  ausgleich: { jeProzent: 2, hoechstens: 0.15, vollBis: 70, nullAb: 95 },
+  wachstumsBremse: { startVon: 0.62, startBis: 0.68, attributStreuungProzent: 5 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -250,7 +248,7 @@ function schnittPotenzial(gameState: GameState): number {
   let n = 0;
   for (const r of gameState.playerPotential ?? []) {
     if (typeof r.hiddenPotentialScore === "number") {
-      summe += r.hiddenPotentialScore - (r.wiedergeburtsBonus ?? 0);
+      summe += r.hiddenPotentialScore;
       n += 1;
     }
   }
@@ -295,17 +293,15 @@ export function originalForm(aktuell: Record<PlayerGeneratorAttributeName, numbe
   return aus;
 }
 
-/** Aufschlag (Anteil) auf das Potenzial beim Rueckstand `rueckstand` (Anteil): anfangs `jeProzent` mal so gross, weich bei `hoechstens`. */
-export function ausgleichSatz(rueckstand: number): number {
-  const a = KARRIERE_ZAHLEN.ausgleich;
-  return rueckstand <= 0 || a.hoechstens <= 0 ? 0 : a.hoechstens * (1 - Math.exp((-a.jeProzent * rueckstand) / a.hoechstens));
-}
-
-/** Aufschlag in Potenzial-Punkten fuer EINEN Wiedergeborenen; `zufall` in [0, 1) streut ihn von 0 bis 2x. */
-export function ausgleichBonus(potenzial: number, satz: number, zufall: number): number {
-  const a = KARRIERE_ZAHLEN.ausgleich;
-  const gewicht = klemme((a.nullAb - potenzial) / (a.nullAb - a.vollBis), 0, 1);
-  return runde(potenzial * satz * gewicht * 2 * zufall, 0);
+/**
+ * Die Attribute eines Lebens aus den Grundwerten (Stempel `wachstumsBremse`): `anteil` des Grundschnitts, Profil der Grundwerte, je Attribut +-`attributStreuungProzent` %.
+ * Danach wird auf den Ziel-Schnitt nachgezogen, damit der Spieler genau bei `anteil` landet.
+ */
+export function attributeAusGrundwerten(grund: Record<PlayerGeneratorAttributeName, number>, anteil: number, rnd: () => number): Record<PlayerGeneratorAttributeName, number> {
+  const p = KARRIERE_ZAHLEN.wachstumsBremse.attributStreuungProzent / 100;
+  const roh = ATTRIBUTE.map((a) => grund[a] * (1 + (rnd() * 2 - 1) * p));
+  const faktor = (anteil * ATTRIBUTE.reduce((s, a) => s + grund[a], 0)) / Math.max(1, roh.reduce((s, x) => s + x, 0));
+  return Object.fromEntries(ATTRIBUTE.map((a, i) => [a, runde(klemme(roh[i]! * faktor, 1, 99), 1)])) as Record<PlayerGeneratorAttributeName, number>;
 }
 
 export type WiedergeburtErgebnis<T extends GameState> = { gameState: T; ids: string[] };
@@ -336,10 +332,10 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const z = KARRIERE_ZAHLEN;
   // „neu8“: Original-Form und engere Potenziale (Rueckweg OLY_ENTWICKLUNG=neu7 = die alten Zahlen und der Endstand als Form).
   const neu8 = entwicklungsRegelFuer(gameState) === "neu8";
-  const zahlen = neu8 ? { ...z, ...z.neu8, ...(wiedergeburtsStartNeuAktivFuer(gameState as never) ? z.wachstumsBremse : {}) } : z;
+  const zahlen = neu8 ? { ...z, ...z.neu8 } : z;
 
-  // Ein Durchgang: alle Wiedergeburten mit dem Aufschlag `satz` (Anteil) auf das Potenzial. Alle Zufallsstroeme haengen am Spieler, ein zweiter Durchgang zieht dasselbe.
-  const baue = (satz: number) => {
+  // Grundwerte aus der Datenbank: Basis der neuen Leben mit dem Stempel `wachstumsBremse`.
+  const grundVon = wiedergeburtsStartNeuAktivFuer(gameState as never) ? new Map((gameState.playerBaselines ?? []).map((b) => [b.playerId, b.attributes] as const)) : null;
   const neuePlayers = new Map<string, Player>();
   const neueLaeufe = new Map<string, PlayerLifecycleRecord>();
   const neuePotenziale = new Map<string, PlayerPotentialRecord>();
@@ -351,16 +347,17 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     if (!alteAttribute) continue;
     const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
     const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(alteAttribute)) + 15;
-    // Der Aufschlag des letzten Lebens faellt weg, bevor das neue Potenzial gezogen wird: er summiert sich nie.
-    const basisPotenzial = altPotenzial - (potenzialVon.get(e.playerId)?.wiedergeburtsBonus ?? 0);
-    const neuPotenzialNormal = runde(klemme(basisPotenzial + zahlen.potenzialZug * (schnitt - basisPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
+    const neuPotenzialNormal = runde(klemme(altPotenzial + zahlen.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
     const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < z.wunder.chance;
-    const bonus = wunder || satz <= 0 ? 0 : ausgleichBonus(neuPotenzialNormal, satz, strom(hash(`${saveId}:ausgleich:${buch.saison}:${e.playerId}`))());
     const neuPotenzial = wunder
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
-      : neuPotenzialNormal + bonus;
-    const startAnteil = zahlen.startVon + rnd() * (zahlen.startBis - zahlen.startVon);
-    const attribute = neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
+      : neuPotenzialNormal;
+    const grund = grundVon?.get(e.playerId);
+    const spanne = grund ? z.wachstumsBremse : zahlen;
+    const startAnteil = spanne.startVon + rnd() * (spanne.startBis - spanne.startVon);
+    const attribute = grund
+      ? attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd)
+      : neueAttribute(neu8 ? originalForm(alteAttribute, potenzialVon.get(e.playerId)?.hiddenAttributeCeiling) : alteAttribute, gesamtwertAufNeueSkala(gameState, neuPotenzial * startAnteil), rnd);
     const verlauf = ziehVerdeckterVerlauf(rnd);
 
     const kern = {
@@ -401,27 +398,16 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const decke = altRecord?.hiddenAttributeCeiling
       ? (Object.fromEntries(ATTRIBUTE.map((a) => [a, klemme(Math.max(attribute[a], (altRecord.hiddenAttributeCeiling![a] ?? attribute[a]) + verschiebung), 1, 99)])) as Partial<Record<PlayerGeneratorAttributeName, number>>)
       : undefined;
-    const { wiedergeburtsBonus: _f, hiddenPotentialCeilingByAxis: _a, hiddenPotentialOverallStars: _b, lastSeasonSnapshot: _c, revealedPotentialRange: _d, hiddenAttributeCeiling: _e, ...rest } = altRecord ?? ({} as PlayerPotentialRecord);
+    const { hiddenPotentialCeilingByAxis: _a, hiddenPotentialOverallStars: _b, lastSeasonSnapshot: _c, revealedPotentialRange: _d, hiddenAttributeCeiling: _e, ...rest } = altRecord ?? ({} as PlayerPotentialRecord);
     neuePotenziale.set(e.playerId, {
       ...(altRecord ? {} : { confidence: 0.5, source: "generated" as const }),
       ...rest,
       playerId: e.playerId,
       hiddenPotentialScore: neuPotenzial,
-      ...(bonus > 0 ? { wiedergeburtsBonus: bonus } : {}),
       potentialBand: getPotentialBand(neuPotenzial),
       ...(decke ? { hiddenAttributeCeiling: decke } : {}),
     });
   }
-  return { neuePlayers, neueLaeufe, neuePotenziale };
-  };
-
-  // WELT-AUSGLEICH: erst ohne Aufschlag bauen, dann messen, wie weit die Welt NACH den Wiedergeburten unter ihrem Start liegt (dieselbe Lage wie beim Startwert), und noch einmal bauen.
-  let bau = baue(0);
-  if (neu8) {
-    const satz = ausgleichSatz(weltRueckstandFuer(gameState as never, gameState.players.map((p) => bau.neuePlayers.get(p.id) ?? p)));
-    if (satz > 0) bau = baue(satz);
-  }
-  const { neuePlayers, neueLaeufe, neuePotenziale } = bau;
   const ids = [...neuePlayers.keys()];
   if (ids.length === 0) return fertig();
   const idSet = new Set(ids);

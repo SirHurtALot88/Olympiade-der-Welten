@@ -1,18 +1,14 @@
 /**
- * REGEL WACHSTUMS_BREMSE (22.12., Doku `docs/regeln/wachstums-bremse.md`, Zahlen `WACHSTUMS_BREMSE` in `lib/training/entwicklung-alter.ts`).
+ * REGEL WACHSTUMS_BREMSE (22.12., Doku `docs/regeln/wachstums-bremse.md`, Zahlen `WACHSTUMS_KURVE` in `lib/training/wachstums-kurve.ts`).
  *
  * Anlass, Chris 22.12.: „Spielerwachstum staerker bremsen, ja.“ Messlauf 7: ein Viertel der Spieler legt je Saison mehr als 30 Attributpunkte zu (die Juengsten im Schnitt +36 bis +41).
  *
- *   "neu"  Die weiche Saisonbremse auf den Zuwachs beginnt frueher (`WACHSTUMS_BREMSE.start` statt `bremseStartNeu7`), fuer Kader und Spieler ohne Kader gleich; Wiedergeborene
- *          starten tiefer (`KARRIERE_ZAHLEN.wachstumsBremse`, 50 bis 60 %) und arbeiten sich ueber Jahre hoch: wer jung ist und weit unter seinem
- *          Potenzial steht, wird spaeter gebremst. Kein harter Deckel.
+ *   "neu"  Die weiche Saisonbremse kommt aus der Wachstumskurve (Ziel-Zuwachs je Alter, Grundschnitt und Talent; Schnitt der Attribute laeuft unter 80 aus),
+ *          fuer Kader und Spieler ohne Kader gleich; Wiedergeborene starten bei 62 bis 68 % ihres Grundschnitts aus der Datenbank (`KARRIERE_ZAHLEN.wachstumsBremse`). Kein Deckel.
  *   "alt"  Bremse und Wiedergeburt wie in "neu8"
  *
  * Der Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
- * (Start wieder 62 bis 80 %, die Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
- *
- * AUSGLEICH (Chris 22.12.: "dass das durchschnittspotential entsprecend um x% steigt"): liegt der Welt-Schnitt unter seinem Startwert (`weltStart` im Stempel), bekommen Wiedergeborene mehr
- * Potenzial (`KARRIERE_ZAHLEN.ausgleich`, `lib/alter/karriere-ende.ts`); stimmt der Schnitt wieder, gibt es nichts.
+ * (Start wieder 62 bis 80 % vom Potenzial, die Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
  *
  * NUR NEUE SPIELE und nur mit `entwicklungsRegel` "neu8" (Messregel: die Wirkung ist nur im Rechenmodell geschaetzt): nur der Weg „neues Spiel“ (`stempleWachstumsBremseNeuesSpiel`) stempelt `neu`;
  * Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`. Rueckweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
@@ -20,9 +16,9 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
-import { gesamtwertVonSpieler } from "@/lib/alter/welt-staerke";
-import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
-import { gesamtwertAusAttributen, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
+import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { zielNetto, zielZuwachs } from "@/lib/training/wachstums-kurve";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type WachstumsBremse = "alt" | "neu";
@@ -30,28 +26,7 @@ export type WachstumsBremse = "alt" | "neu";
 export type WachstumsBremseWechsel = RegelWechsel<WachstumsBremse>;
 
 /** `ursprung: "neu"` = das Spiel wurde als Wachstumsbremse-Spiel angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet). */
-export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu"; wiedergeburt?: "alt"; weltStart?: number };
-
-/** Welt-Schnitt der Staerke (alle Spieler, Potenzial-Skala); `null` ohne volle Attributboegen. */
-export function weltSchnittFuer(gameState: Quelle, players: ReadonlyArray<Pick<GameState["players"][number], "attributeSheetStats">>): number | null {
-  let summe = 0;
-  let n = 0;
-  for (const p of players) {
-    const w = gesamtwertVonSpieler(p);
-    if (w == null) continue;
-    summe += gesamtwertAufAlteSkala(gameState as never, w);
-    n += 1;
-  }
-  return n > 0 ? Math.round((summe / n) * 100) / 100 : null;
-}
-
-/** Wie weit die Welt unter ihrem Startwert liegt (0,05 = 5 % darunter); 0 ohne Regel, ohne Startwert oder wenn der Schnitt stimmt. */
-export function weltRueckstandFuer(gameState: Quelle | null | undefined, players: ReadonlyArray<Pick<GameState["players"][number], "attributeSheetStats">>): number {
-  if (!wachstumsBremseAktivFuer(gameState)) return 0;
-  const start = gameState!.seasonState?.wachstumsBremse?.weltStart;
-  const jetzt = weltSchnittFuer(gameState!, players);
-  return start && jetzt != null ? Math.max(0, 1 - jetzt / start) : 0;
-}
+export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu"; wiedergeburt?: "alt" };
 
 export const WACHSTUMS_BREMSE_VORGABE: WachstumsBremse = "neu";
 
@@ -93,10 +68,7 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState
   if (!gameState?.seasonState || !stempel) return gameState;
   const alt = (gameState.seasonState as unknown as { wachstumsBremse?: WachstumsBremseStempel | null }).wachstumsBremse;
   const wiedergeburtAlt = alt?.wiedergeburt === "alt" || (ursprungNeu && wiedergeburtAltVerlangt());
-  // Startwert der Welt: beim ersten Stempeln eines Wachstumsbremse-Spiels festgehalten und dann nie mehr geaendert.
-  const spieler = (gameState as unknown as { players?: GameState["players"] }).players;
-  const weltStart = alt?.weltStart ?? (ursprungNeu && spieler ? weltSchnittFuer(gameState as unknown as Quelle, spieler) : null);
-  const neu: WachstumsBremseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(wiedergeburtAlt ? { wiedergeburt: "alt" as const } : {}), ...(weltStart != null ? { weltStart } : {}) };
+  const neu: WachstumsBremseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(wiedergeburtAlt ? { wiedergeburt: "alt" as const } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, wachstumsBremse: neu } };
 }
@@ -137,23 +109,25 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
 }
 
 type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>> };
-type BremsQuelle = Quelle & Pick<GameState, "playerPotential">;
+type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle">;
 
-/**
- * Luecke zum Potenzial (Gesamtwert, alte Skala) aus den Attributen ZU SAISONBEGINN, damit Buchung, Prognose und die Spieler ohne Kader denselben Wert bekommen.
- */
-function potenzialLuecke(gameState: BremsQuelle, spieler: BremsSpieler): number {
-  const potenzial = gameState.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore;
-  if (typeof potenzial !== "number") return 0;
-  return Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState as never, gesamtwertAusAttributen(spieler.saisonStart as never)));
+/** Grundschnitt der zwoelf Attribute aus der Datenbank (`playerBaselines`, ungestreckt); `null` ohne vollen Bogen. */
+export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): number | null {
+  const grund = gameState.playerBaselines?.find((b) => b.playerId === playerId)?.attributes;
+  return grund ? gesamtwertAusAttributen(grund as never) : null;
 }
 
-/** Beginn der weichen Bremse (Netto je Saison, alte Skala); `undefined` ohne Regel (dann gilt `bremseStartNeu7`). */
-export function wachstumsBremseStartFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): number | undefined {
-  return wachstumsBremseAktivFuer(gameState, matchdayId) ? wachstumsBremseStart(spieler.alter, potenzialLuecke(gameState!, spieler)) : undefined;
+/** Ziel-Zuwachs der Saison (Netto, alte Skala) aus der Wachstumskurve; `undefined` ohne Regel oder Grundwerte (dann gilt die neu8-Bremse). */
+export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): number | undefined {
+  if (!wachstumsBremseAktivFuer(gameState, matchdayId)) return undefined;
+  const grund = grundSchnittFuer(gameState!, spieler.playerId);
+  if (grund == null) return undefined;
+  const talent = gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung;
+  const zuwachs = zielZuwachs(gesamtwertAusAttributen(spieler.saisonStart as never), spieler.alter, grund, talent);
+  return zielNetto(zuwachs, attributSkalaFaktorFuer(gameState as never));
 }
 
-/** Gilt der Wiedergeburts-Start der Wachstumsbremse (50 bis 60 %)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
+/** Gilt der Wiedergeburts-Start der Wachstumsbremse (62 bis 68 % des Grundschnitts)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
 export function wiedergeburtsStartNeuAktivFuer(gameState: Quelle | null | undefined): boolean {
   return wachstumsBremseAktivFuer(gameState) && gameState?.seasonState?.wachstumsBremse?.wiedergeburt !== "alt";
 }

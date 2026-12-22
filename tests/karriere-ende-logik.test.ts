@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ausgleichBonus, ausgleichSatz, KARRIERE_ZAHLEN,
+import { KARRIERE_ZAHLEN,
   entscheideKarriereEnden,
   fuehreKarriereEndenAus,
   gebeWiedergeburten,
@@ -314,44 +314,39 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       }
     });
 
-    it("Stempel wachstumsBremse: Wiedergeborene starten tiefer, bei 50 bis 60 % (Chris 22.12.)", () => {
+    it("Stempel wachstumsBremse: Start bei 62 bis 68 % des Grundschnitts aus der Datenbank, Profil +-5 % (Chris 22.12.)", () => {
+      const grund = Object.fromEntries(ATTR.map((a, i) => [a, 60 + (i % 3) * 12])) as Record<(typeof ATTR)[number], number>;
+      const grundSchnitt = gesamtwertAusAttributen(grund as never);
       const basis = neu8Saison("neu8");
-      const mit = { ...basis, seasonState: { ...basis.seasonState, wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } } as unknown as GameState;
-      const anteil = (gs: GameState, id: string) => gesamtwertAusAttributen(gs.players.find((p) => p.id === id)!.attributeSheetStats as never) / gs.playerPotential!.find((r) => r.playerId === id)!.hiddenPotentialScore!;
-      const ohne = gebeWiedergeburten("save-a", basis);
-      const mitBremse = gebeWiedergeburten("save-a", mit);
-      for (const id of mitBremse.ids) {
-        expect(anteil(mitBremse.gameState, id)).toBeLessThan(anteil(ohne.gameState, id) - 0.04);
-        expect(anteil(mitBremse.gameState, id)).toBeGreaterThan(KARRIERE_ZAHLEN.wachstumsBremse.startVon - 0.06);
-        expect(anteil(mitBremse.gameState, id)).toBeLessThan(KARRIERE_ZAHLEN.wachstumsBremse.startBis + 0.06);
-      }
-    });
-
-    it("Welt-Ausgleich: liegt die Welt unter ihrem Start, steigt das Potenzial, ohne sich aufzusummieren", () => {
-      const basis = neu8Saison("neu8");
-      const welt = (weltStart: number) => ({ ...basis, seasonState: { ...basis.seasonState, wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", weltStart } } }) as unknown as GameState;
-      const stimmt = gebeWiedergeburten("save-a", welt(1));
-      const darunter = gebeWiedergeburten("save-a", welt(500));
-      const record = (gs: GameState, id: string) => gs.playerPotential!.find((r) => r.playerId === id)!;
+      const N = 200;
+      const ids = Array.from({ length: N }, (_, i) => `g${i}`);
+      const mit = {
+        ...basis,
+        players: [...basis.players, ...ids.map((id) => spieler(id, 90))],
+        playerLifecycle: [...basis.playerLifecycle!, ...ids.map((id) => lauf(id, 36, 34))],
+        playerPotential: [...basis.playerPotential!, ...ids.map((id) => ({ playerId: id, potentialBand: "medium", hiddenPotentialScore: 99, confidence: 1, source: "generated" }))],
+        playerBaselines: ids.map((playerId) => ({ playerId, attributes: grund })),
+        seasonState: {
+          ...basis.seasonState,
+          wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((playerId) => ({ playerId, ende: true, alter: 36, teamId: null })) },
+        },
+      } as unknown as GameState;
+      const { gameState, ids: alle } = gebeWiedergeburten("save-a", mit);
+      const geboren = ids.filter((id) => alle.includes(id));
+      expect(geboren.length).toBeGreaterThan(50);
+      const { startVon, startBis } = KARRIERE_ZAHLEN.wachstumsBremse;
       let summe = 0;
-      for (const id of darunter.ids) {
-        const a = record(stimmt.gameState, id);
-        const b = record(darunter.gameState, id);
-        expect(a.wiedergeburtsBonus).toBeUndefined();
-        expect(b.hiddenPotentialScore! - (b.wiedergeburtsBonus ?? 0)).toBe(a.hiddenPotentialScore);
-        summe += b.wiedergeburtsBonus ?? 0;
+      for (const id of geboren) {
+        const sheet = gameState.players.find((p) => p.id === id)!.attributeSheetStats as Record<string, number>;
+        const anteil = gesamtwertAusAttributen(sheet as never) / grundSchnitt;
+        expect(anteil).toBeGreaterThanOrEqual(startVon - 0.005);
+        expect(anteil).toBeLessThanOrEqual(startBis + 0.005);
+        summe += anteil;
+        // Profil: jedes Attribut bleibt beim Anteil des Spielers, +-5 % (nach dem Nachziehen auf den Schnitt hoechstens doppelt).
+        for (const a of ATTR) expect(Math.abs(sheet[a]! / grund[a] / anteil - 1)).toBeLessThan(0.11);
       }
-      expect(summe).toBeGreaterThan(0);
-    });
-
-    it("Welt-Ausgleich: waechst mit dem Rueckstand, weich begrenzt, die Spitze bekommt nichts", () => {
-      expect(ausgleichSatz(0)).toBe(0);
-      expect(ausgleichSatz(0.02)).toBeGreaterThan(0.03);
-      expect(ausgleichSatz(0.1)).toBeGreaterThan(ausgleichSatz(0.02));
-      expect(ausgleichSatz(0.9)).toBeLessThanOrEqual(KARRIERE_ZAHLEN.ausgleich.hoechstens);
-      expect(ausgleichBonus(95, 0.15, 0.999)).toBe(0);
-      expect(ausgleichBonus(65, 0.1, 0.5)).toBe(7);
-      for (let p = 40; p < 95; p += 1) expect(p + ausgleichBonus(p, KARRIERE_ZAHLEN.ausgleich.hoechstens, 0.999)).toBeLessThanOrEqual(95);
+      expect(summe / geboren.length).toBeCloseTo(0.65, 2);
     });
 
     it("Wunderkinder: etwa 0,4 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {

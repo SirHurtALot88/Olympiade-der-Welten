@@ -66,4 +66,4 @@ Das Fenster galt nur für Training und den positiven Teil der Leistung; negative
 
 ## Folge 22.12.: Wachstumsbremse
 
-Die weiche Saisonbremse beginnt in neuen Spielen früher, siehe `docs/regeln/wachstums-bremse.md`.
+In neuen Spielen bremst die Wachstumskurve statt der neu8-Bremse, siehe `docs/regeln/wachstums-bremse.md`.

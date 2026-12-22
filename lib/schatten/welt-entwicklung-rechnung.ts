@@ -22,7 +22,8 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
-import { wachstumsBremseStartFuer } from "@/lib/resolve/wachstums-bremse";
+import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
+import { kurvenWeich } from "@/lib/training/wachstums-kurve";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -113,7 +114,8 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(wert as never))) : 0;
       // ATTRIBUT-SKALA (21.12.): Grundentwicklung und weiche Bremse rechnen in Punkten der alten Skala, der Zuwachs (Entfaltung kommt schon gestreckt) wird zurueckgerechnet und wieder gestreckt.
       const brutto = entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
-      entfaltung = brutto > 0 ? skala * bremseWeichNeu7(brutto, s.alter, stufe, wachstumsBremseStartFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert })) : 0;
+      const ziel = wachstumsZielFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert });
+      entfaltung = brutto > 0 ? skala * (ziel != null ? kurvenWeich(brutto, ziel) : bremseWeichNeu7(brutto, s.alter, stufe)) : 0;
       grundMinus = brutto < 0 ? -brutto * skala : 0;
     } else if (istNeu7Plus(stufe)) entfaltung = skala * bremseWeichNeu7(entfaltung / skala, s.alter, stufe);
     const decke = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenAttributeCeiling ?? null;

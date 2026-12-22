@@ -6,7 +6,7 @@
  *
  * "Normale" = nie wiedergeboren (erstes Leben). Mit `--verlauf 99` bekommen die Wiedergeborenen des ERSTEN Wechsels alle dieses Potenzial; ausgegeben wird ihr Weg von 18 an.
  *
- *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--frei 15 --je 1,0.8,0.5] [--verlauf 99] [--variante alt|neu] [--mul 0.5] [--start-von 0.62 --start-bis 0.8]
+ *   OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/modell-wachstum-bremse-22-12.ts --save <id> [--saisons 8] [--verlauf 99] [--variante alt|neu] [--start-von 0.62 --start-bis 0.68]
  */
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -18,7 +18,6 @@ import { gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/at
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { KARRIERE_ZAHLEN } from "@/lib/alter/karriere-ende";
-import { WACHSTUMS_BREMSE } from "@/lib/training/entwicklung-alter";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 
 const ATTR = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
@@ -49,15 +48,9 @@ function main() {
   const saisons = Number(arg("--saisons", "8"));
   // Variante "neu" setzt den Stempel wie beim Anlegen eines neuen Spiels; die Regler lassen sich zum Eichen ueberschreiben (nur in diesem Prozess).
   const variante = arg("--variante", "alt");
-  const starts = arg("--start", "");
-  if (starts) WACHSTUMS_BREMSE.start = starts.split(",").map((v, i) => [[21, 23, Infinity][i]!, Number(v)]);
   const karriere = KARRIERE_ZAHLEN.wachstumsBremse as { startVon: number; startBis: number };
   karriere.startVon = Number(arg("--start-von", String(karriere.startVon)));
   karriere.startBis = Number(arg("--start-bis", String(karriere.startBis)));
-  const frei = arg("--frei", "");
-  if (frei) WACHSTUMS_BREMSE.frei = Number(frei);
-  const je = arg("--je", "");
-  if (je) WACHSTUMS_BREMSE.jeLuecke = [...je.split(",").map((v, i) => [[21, 23, 26][i]!, Number(v)] as [number, number]), [Infinity, 0]];
   const wunder = KARRIERE_ZAHLEN.wunder as unknown as { chance: number; von: number; bis: number };
   const wunderAlt = { ...wunder };
   const verlaufPotenzial = Number(arg("--verlauf", "0"));
@@ -72,9 +65,15 @@ function main() {
   if (variante === "neu") {
     g = { ...g, seasonState: { ...g.seasonState, wachstumsBremse: { seasonId: g.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } };
   }
-  console.log("Variante", variante, "Bremse ab", JSON.stringify(WACHSTUMS_BREMSE.start.map(([, v]) => v)), "Wiedergeburt-Start", karriere.startVon, karriere.startBis, "aktiv", wachstumsBremseAktivFuer(g));
+  console.log("Variante", variante, "Wiedergeburt-Start", karriere.startVon, karriere.startBis, "aktiv", wachstumsBremseAktivFuer(g));
   console.log("Stufe", entwicklungAlterStufeFuer(g), "Start", g.season.id);
   console.log("Saison | Welt-Schnitt | p10 | p50 | p90 | Top300 | Weiterspielende | <=20 | 21-23 | 24-27 | 28-30 | 31-32 | 33+ | >+30 | >+50 | Wiedergeburten | Verlust je");
+  const verteilung: number[][] = [];
+  const messe = (s: GameState) => {
+    const l = s.players.map((p) => summe12(p) / 12);
+    verteilung.push([r(mittel(l)), r(Math.max(...l)), l.filter((x) => x >= 70).length, l.filter((x) => x >= 75).length, l.filter((x) => x >= 80).length, l.filter((x) => x > 80).length]);
+  };
+  messe(g);
   for (let k = 0; k < saisons; k += 1) {
     const vorher = new Map(g.players.map((p) => [p.id, summe12(p)] as const));
     const alterVorher = new Map(g.players.map((p) => [p.id, alterVonSpieler(g, p.id) ?? 0] as const));
@@ -93,6 +92,7 @@ function main() {
       }
       zeile(g);
     }
+    messe(g);
     const d = new Map(g.players.map((p) => [p.id, summe12(p) - vorher.get(p.id)!] as const));
     const weiter = g.players.filter((p) => !enden.has(p.id));
     const zuwachs = weiter.map((p) => d.get(p.id)!);
@@ -108,6 +108,8 @@ function main() {
         `${r((100 * zuwachs.filter((x) => x > 30).length) / zuwachs.length, 0)}%`, `${r((100 * zuwachs.filter((x) => x > 50).length) / zuwachs.length, 0)}%`, enden.size, r(verlust, 0)].join(" | "),
     );
   }
+  console.log("Schnitt der zwoelf Attribute je Spieler: Wechsel | Weltschnitt | hoechster | ab 70 | ab 75 | ab 80 | ueber 80");
+  verteilung.forEach((z, i) => [0, 1, 5, 10, 20, 30, 40].includes(i) && console.log([i, ...z].join(" | ")));
   console.log("Normale (nie wiedergeboren): Schnitt | <=20 | 21-23 | 24-27 | 28-30 | 31-32 | 33+ | Anzahl");
   normal.forEach((z, i) => console.log(`Wechsel ${i + 1} | ${z.join(" | ")}`));
   if (weg.length) console.log(`Verlauf Potenzial ${verlaufPotenzial} (${kohorte.length} Spieler): Alter | Staerke (Potenzial-Skala) Mittel | p10 | p90 | angezeigte Staerke; Potenzial ${verlaufPotenzial} wird angezeigt als ${r(gesamtwertAufNeueSkala(g, verlaufPotenzial))}\n${weg.join("\n")}`);

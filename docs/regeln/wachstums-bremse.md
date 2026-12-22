@@ -2,73 +2,61 @@
 
 **Chris, 22.12.:** „Spielerwachstum stärker bremsen, ja.“
 
-**Chris, 22.12., zur Wiedergeburt:** „Hatten wir nicht mal gesagt, Wiedergeborene haben noch weniger? Weil wenn die schon so hoch sind und das Potenzial mal eine 99 ist, starten die ja viel zu stark. Das muss ja auch in Korrelation stehen zu dem, wie stark wir trainieren. Und momentan haben wir ja wirklich ein starkes Training, selbst wenn wir es runterregeln. Gibt es ja doch die Möglichkeit, auch wieder hochzukommen. Und genau das möchte ich ja, dass sich das widerspiegelt. Also würde ich eher bei Wiedergeburten sehen, so 50-60%, dass die irgendwo da starten.“
+**Chris, 22.12., zur Kurve:** „ok dann max target 5 stärke pro season für ausnahmetalente 4 sind stark 3 sind gut aber hinten raus müsste es auch mal wieder runter gehen“ und „wenn es mir rein um die attribute geht will ich nu rsihcergehen dass der schnitt der reinen attribute nicht 80 irgendwann übersteigt und wir jemanden mit 12x99 haben weißt du?“, dazu „kein deckel also! Weli es muss möglich sein von nem 25er spieler sich auhc hoch zu arbeiten“.
 
-## Befund (Messlauf 7, 5 Saisons, `nacht-21-12`)
+**Chris, 22.12., zur Wiedergeburt:** „ok dann visiere mal an der start AVG von wiedergeburten liegt bei ca 65% toleranz 62-68 würde ihc sagen“
 
-- Der Welt-Schnitt der zwölf Attribute je Spieler blieb flach (613, 619, 617, 611, 611, 614). Die Welt blähte sich nicht auf.
-- Der steigende Zuwachs der Weiterspielenden (+5,7 bis +11,4) kam aus der Zusammensetzung: Wiedergeborene kehren mit 18 und großer Lücke zum Potenzial zurück. Nie Wiedergeborene lagen stabil bei +5,3 bis +6,6.
-- Die einzelnen Sprünge waren groß: rund 22 bis 25 % aller Spieler legten je Saison mehr als +30 zu.
+Maß ist überall der **Schnitt der zwölf Attribute** (im gestreckten Spiel ist das zugleich die angezeigte Stärke im Profil).
 
 ## Regel
 
 Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu":
 
-1. **Die weiche Saisonbremse beginnt früher** (`WACHSTUMS_BREMSE` in `lib/training/entwicklung-alter.ts`): bis 21 Jahre ab 7, bis 23 ab 6, älter ab 5 Netto-Punkten je Saison auf der alten Skala, statt 36 / 27 / 18.
-2. **Wer weit unter seinem Potenzial steht, wird später gebremst**: Start + `jeLuecke` × (Lücke − 15), Lücke in Gesamtwert-Punkten zu Saisonbeginn, `jeLuecke` 1,0 (bis 21) / 0,8 (bis 23) / 0,5 (bis 26) / 0 (älter). Je näher am Potenzial und je älter, desto stärker die Bremse.
-**Welt-Ausgleich** (Chris, 22.12.: „dass das durchschnittspotential entsprecend um x% steigt“): liegt der Welt-Schnitt unter seinem Startwert (`weltStart` im Stempel), steigt das Potenzial der Wiedergeborenen um 2 % je 1 % Rückstand, weich begrenzt bei 15 %, je Spieler gestreut; über Potenzial 95 nichts (`KARRIERE_ZAHLEN.ausgleich`). Der Aufschlag summiert sich nie und endet, sobald der Schnitt stimmt. Modell: Welt-Schnitt nach 10 Wechseln 569 statt 536, nach 20 etwa 600 statt 528; Potenzial ab 95 unverändert.
+1. **Zielhöhe je Spieler** (`zielSchnitt`, `lib/training/wachstums-kurve.ts`): Grundschnitt aus der Datenbank (`playerBaselines`) × 1,12 × Talentart, plus 0,4 × (60 − Grundschnitt) für schwache Grundwerte. Über 78 wird sie weich und erreicht 80 nie.
+2. **Ziel-Zuwachs je Saison** (`zielZuwachs`): 0,24 × Lücke zur Zielhöhe, weich begrenzt durch das Tempo 5 (bis 23 Jahre), 4 (bis 26), 3 (bis 29), ab 30 nichts. Talentart: Wunder 1,2-faches Tempo, stockend 0,7.
+3. **Weiche Saisonbremse um das Ziel** (`kurvenFaktor`, `kurvenWeich`): frei bis 30 % des Ziels, dann ausgleitend auf 110 % des Ziels; darüber bleiben 3 % vom ungebremsten Zuwachs. **Kein Deckel**, viel Training bringt weiter mehr.
+4. **Wiedergeborene** (`attributeAusGrundwerten`, `KARRIERE_ZAHLEN.wachstumsBremse`): Schnitt 62 bis 68 % (im Mittel 65 %) des Grundschnitts aus der Datenbank, nicht der angepassten Werte. Profil der Grundwerte, je Attribut ±5 %. Gleich für alle. Fehlen Grundwerte, gilt der neu8-Weg.
 
-3. **Wiedergeborene starten bei 50 bis 60 % ihres neuen Potenzials** (`KARRIERE_ZAHLEN.wachstumsBremse`) statt 62 bis 80 %.
+Gilt für Kader (`saisonRestFuer`, Buchung und Prognose) und Spieler ohne Kader (`entwickleOhneKaderNeu`). Altersabbau, Grundabbau und negative Leistung bleiben unverändert. Karriereende, Potenzial und Talentart werden wie bisher gezogen; die **Höhe** hängt am Grundschnitt, nicht mehr am neu gezogenen Potenzial.
 
-Kein Deckel: nach dem Start schrumpft der Zuwachs mit derselben Kurve wie bisher. Gilt für Kader (`saisonRestFuer`, Buchung und Prognose) und Spieler ohne Kader (`entwickleOhneKaderNeu`). Altersabbau, Grundabbau und negative Leistung bleiben unverändert.
+## Zahlen (Rechenmodell mit den echten Funktionen, kein Saisonlauf)
 
-## Zahlen (nur Rechenmodell, kein Saisonlauf)
+Abbild „Start Saison 6“ aus Lauf 7.
 
-Spielstand „Start Saison 6“ aus Lauf 7, Welt-Schnitt am Anfang 614 (`scripts/modell-wachstum-bremse-22-12.ts`, Weg der Spieler ohne Kader für alle).
+**Verlauf eines Wiedergeborenen** (Schnitt, Mittel aus 40 Würfen, Talentart normal). „gut“ = 1,5-fache übliche Trainingsmenge, „Schnitt“ = übliche, „Bank“ = ein Fünftel.
 
-**Der Welt-Schnitt bleibt mit 50 bis 60 % nicht stabil.** Er sinkt in 10 Wechseln auf 536 (−13 %) und pendelt sich ab etwa dem 11. Wechsel bei 527 bis 537 ein (geprüft bis 22 Wechsel). Median-Spieler 615 → 519, die obersten 10 % 833 → 804.
-
-| Wechsel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| Alter | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 32 | 34 | 36 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Welt-Schnitt | 601 | 589 | 578 | 570 | 560 | 554 | 550 | 543 | 538 | 536 |
+| Tyrael (Grundschnitt 72), gut | 47 | 57 | 66 | 72 | 76 | 78 | 79 | 77 | 73 | 62 |
+| Tyrael, Schnitt | 47 | 57 | 65 | 71 | 75 | 77 | 78 | 76 | 72 | 61 |
+| Tyrael, Bank | 47 | 52 | 56 | 61 | 64 | 67 | 70 | 68 | 64 | 53 |
+| Mittlerer (Grundschnitt 50), gut | 33 | 40 | 46 | 50 | 53 | 55 | 56 | 54 | 49 | 37 |
+| Mittlerer, Bank | 33 | 35 | 36 | 38 | 39 | 40 | 41 | 39 | 35 | 24 |
+| Schwacher (Grundschnitt 35), gut | 23 | 27 | 31 | 35 | 37 | 39 | 40 | 38 | 34 | 25 |
+| Schwacher, Bank | 23 | 24 | 25 | 26 | 27 | 27 | 28 | 26 | 23 | 15 |
 
-**Weg eines Wiedergeborenen** (Schnitt aus 172, Stärke auf der Potenzial-Skala; in Klammern die angezeigte Stärke im gestreckten Spiel):
+Ein Ausnahmetalent wie Tyrael wächst auch mit üblichem Training fast bis ans Ziel; deutlich darunter bleibt es erst, wenn es kaum trainiert.
 
-| Alter | Potenzial 99 | Potenzial 75 |
-|---|---|---|
-| 18 | 55 (52) | 41 (29) |
-| 19 | 61 (62) | 45 (36) |
-| 20 | 66 (70) | 49 (41) |
-| 21 | 70 (78) | 51 (46) |
-| 22 | 73 (84) | 54 (50) |
-| 23 | 75 (88) | 56 (54) |
-| 24 | 77 (92) | 58 (57) |
-| 25 | 78 (95) | 59 (59) |
-| 26 | 79 (97) | 60 (61) |
-| 27 | 80 (97) | 62 (63) |
+**Welt, 40 Saisonwechsel** (`scripts/modell-wachstum-bremse-22-12.ts`, Weg der Spieler ohne Kader für alle):
 
-Die angezeigte Stärke endet bei 99. Das entspricht etwa 80 auf der Potenzial-Skala; ein Potenzial darüber ist im gestreckten Spiel nicht voll erreichbar.
+| Wechsel | 0 | 1 | 5 | 10 | 20 | 30 | 40 |
+|---|---|---|---|---|---|---|---|
+| Weltschnitt | 51,1 | 50,3 | 47,7 | 46,4 | 46,1 | 45,9 | 46,3 |
+| höchster Schnitt | 99 | 99 | 95 | 92 | 82 | 75 | 76 |
+| Spieler ab 70 | 291 | 248 | 130 | 82 | 26 | 22 | 15 |
+| Spieler ab 75 | 148 | 138 | 62 | 15 | 8 | 1 | 2 |
+| Spieler über 80 | 79 | 71 | 28 | 4 | 1 | 0 | 0 |
 
-**Was ein stabiler Schnitt kosten würde:** ein zusätzlicher Aufhol-Schub für junge Spieler mit großer Lücke wurde im Modell probiert (nicht gebaut). Mittlerer Schub: Welt 566, ein 99er steht schon mit 20 bei angezeigt 87. Starker Schub: Welt stabil bei 610 bis 625, dafür holen Wiedergeborene fast alles in ein bis zwei Saisons auf (bis 20 Jahre +117 je Saison). Langsames Aufholen und stabiler Schnitt gehen mit diesem Start nicht zusammen.
+Ohne die Regel im selben Modell: Weltschnitt 51 bis 54, 86 bis 178 Spieler über 80. Mit der Regel sinkt der Schnitt um etwa 9 %, und die Spitze wird klein: nur noch eine Handvoll Spieler ab 75.
 
-**Normale Spieler** (nie wiedergeboren, je Saison): 21–23 etwa +21, 24–27 +10 bis +12, 28–30 +3 bis +5, 31–32 −3 bis 0, ab 33 −21 bis −24. Kader-Prognose der 585 Kader-Spieler (`scripts/modell-wachstum-kader-22-12.ts`, dieselbe Rechnung wie die Buchung):
-
-| Alter | n | ohne Bremse | mit Bremse | über +30 ohne | mit |
-|---|---|---|---|---|---|
-| bis 20 | 143 | +27,5 | +23,4 | 36 % | 24 % |
-| 21–23 | 106 | +23,8 | +19,2 | 28 % | 9 % |
-| 24–27 | 144 | +13,9 | +11,0 | 6 % | 0 % |
-| 28–30 | 66 | +6,3 | +5,3 | 3 % | 0 % |
-| 31–32 | 30 | −1,2 | −1,3 | 0 % | 0 % |
-| ab 33 | 96 | −20,5 | −20,5 | 0 % | 0 % |
-| alle | 585 | +11,7 | +9,1 | 16 % | 8 % |
+**Spieler über 80 zu Spielbeginn:** Sie stammen aus der Streckung der Startwerte (`attributSkala`), in den Datenbankwerten liegt niemand über 75. Die Startwerte bleiben unverändert; sie wachsen nicht weiter und verschwinden mit Abbau und Wiedergeburt.
 
 ## Stempel und Rückweg
 
 Nur neue Spiele (`stempleWachstumsBremseNeuesSpiel`), nur mit "neu8"; Laden, Saisonwechsel und Spieltag führen fort. Rückweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Abfrage nur `wachstumsBremseAktivFuer(gameState)`.
 
-**Wiedergeburts-Start einzeln umstellbar:** `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel (wieder 62 bis 80 %, die Bremse bleibt). Nie von `alt` zurück. Abfrage nur `wiedergeburtsStartNeuAktivFuer(gameState)`.
+**Wiedergeburts-Start einzeln umstellbar:** `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel (wieder 62 bis 80 % vom Potenzial, die Kurve bleibt). Nie von `alt` zurück. Abfrage nur `wiedergeburtsStartNeuAktivFuer(gameState)`.
 
 ## Offen
 
-Messung über echte Saisons nur mit Chris' Ja. Der Wirtschafts-Benchmark kennt den Stempel nicht.
+Messung über echte Saisons nur mit Chris' Ja. Das Kadertraining ist im Modell nicht Tag für Tag nachgerechnet (Trainingsmenge als Faktor). Der Wirtschafts-Benchmark kennt den Stempel nicht.
