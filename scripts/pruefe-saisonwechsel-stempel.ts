@@ -154,6 +154,7 @@ import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
@@ -349,6 +350,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
+    z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),

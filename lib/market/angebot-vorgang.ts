@@ -16,8 +16,10 @@
  */
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
-import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { AngebotKlauseln, AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState, KaderRolle } from "@/lib/data/olyDataTypes";
 import {
   ABLOESE_ABZINSUNG,
@@ -50,7 +52,7 @@ import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
-import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
@@ -221,7 +223,8 @@ export function legeAngebotAn(
     (eintrag) => eintrag.seasonId === gameState.season.id && eintrag.kaeuferTeamId === input.kaeuferTeamId && angebotLebt(eintrag),
   );
   if (eigene.some((eintrag) => eintrag.playerId === input.playerId)) return { ok: false, grund: "schon_offen_fuer_spieler" };
-  if (eigene.length >= ANGEBOT_MAX_OFFEN_JE_KAEUFER) return { ok: false, grund: "zu_viele_offene" };
+  const maxOffen = input.anbieterart === "ki" && mehrWechselAktivFuer(gameState) ? MW_PARAMETER.maxOffenKi : ANGEBOT_MAX_OFFEN_JE_KAEUFER;
+  if (eigene.length >= maxOffen) return { ok: false, grund: "zu_viele_offene" };
   // ABLOESE-RATEN (21.12.): nur der Teil dieser Saison (Sofortbetrag plus Rate dieser Saison) muss in die Kasse und in die Vorstandsfreigabe passen.
   const ratenPlan = ratenFuerAngebot(gameState, betrag, input.raten, input.sofort);
   const frei = kaeufer.cash - kaufReserviertGesamt(gameState, input.kaeuferTeamId);
@@ -232,7 +235,8 @@ export function legeAngebotAn(
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
   const ausstieg = verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
-  const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).length + 1;
+  // Hoechste vergebene Nummer + 1: die Liste wird gekappt, ihre Laenge wiederholt sich also und gaebe zwei Angeboten dieselbe Kennung.
+  const nummer = (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id).reduce((max, eintrag) => Math.max(max, Number(eintrag.id.slice(eintrag.id.lastIndexOf("-") + 1)) || 0), 0) + 1;
   const angebot: AngebotVorgangRecord = {
     id: `angebot-${gameState.season.id}-${input.kaeuferTeamId}-${input.playerId}-${nummer}`,
     seasonId: gameState.season.id,
@@ -610,6 +614,8 @@ export function antwortDerVerkaeuferKi(
   mitbieter?: number;
   rivale?: boolean;
 } {
+  // MEHR_WECHSEL (Chris 22.12.): ein Angebot klar ueber Marktwert nimmt ein KI-Verkaeufer an, auch wenn er den Spieler sonst nicht hergaebe; nur der Mindestkader schuetzt.
+  if (angebotUeberWert(gameState, angebot)) return { status: "angenommen" };
   const preisOhneKlauseln = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache, Boolean(angebot.tauschAbgangPlayerId));
   if (!preisOhneKlauseln.ok) return { status: "abgelehnt", grund: preisOhneKlauseln.grund === "kein_preis" ? "nicht_zu_haben" : preisOhneKlauseln.grund };
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus sind dem Verkaeufer etwas wert (nach Alter, Potenzial und Kaderrang); so viel weniger Geld verlangt er.
@@ -665,6 +671,22 @@ export function antwortDerVerkaeuferKi(
   if (urteil.art === "annehmen") return { status: "angenommen" };
   if (urteil.art === "gegenfordern") return { status: "gegenforderung", gegenBetrag: runde(urteil.betrag), gegenSofort: urteil.sofort, gegenRaten: urteil.raten };
   return { status: "abgelehnt", grund: "zu_niedrig" };
+}
+
+/** MEHR_WECHSEL: liegt das Gebot (in Sofortgeld) so weit ueber Marktwert, dass ein KI-Verkaeufer es ohne Feilschen annimmt? */
+function angebotUeberWert(gameState: GameState, angebot: AngebotVorgangRecord): boolean {
+  if (angebot.anbieterart !== "ki" || !mehrWechselAktivFuer(gameState) || !istKiTeam(gameState, angebot.verkaeuferTeamId)) return false;
+  const spieler = gameState.players.find((p) => p.id === angebot.playerId);
+  const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
+  if (!(marktwert > 0) || angebotWert(angebot) < MW_PARAMETER.ueberWert * marktwert - 0.01) return false;
+  const roster = gameState.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId);
+  if (!roster || !((roster.contractLength ?? 0) > 0)) return false;
+  return Boolean(angebot.tauschAbgangPlayerId) || kaderGroesse(gameState, angebot.verkaeuferTeamId) > verkaeuferMindestKader(gameState);
+}
+
+/** MEHR_WECHSEL: unter diesen Kader gibt ein KI-Klub niemanden ab. */
+function verkaeuferMindestKader(gameState: GameState): number {
+  return Math.max(MW_PARAMETER.mindestKader, rosterMinFuer(kaderMinPlusFuer(gameState)));
 }
 
 /**
@@ -970,6 +992,10 @@ function fuehreEinsAus(
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
   if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  // MEHR_WECHSEL: mehrere Verkaeufe im selben Fenster bringen einen KI-Klub nie unter den Mindestkader.
+  if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) {
+    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  }
   const preis = runde(angebot.betrag);
   // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.
   const rate = ratenFuerAngebot(snapshot, preis, angebot.raten, angebot.sofort);
@@ -1020,7 +1046,7 @@ function fuehreEinsAus(
     });
     if (!kauf.activePlayerCreated) {
       // Der Kaeufer kann doch nicht (Kasse, Vorstand, Kaderplatz): der Verkauf wird zurueckgenommen, kein Geisterwechsel.
-      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+      input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
       return { angebotId: angebot.id, ergebnis: "gescheitert", grund: grundAusKauf(kauf.blockingReasons) };
     }
     if (mitRaten) {
@@ -1059,7 +1085,7 @@ function fuehreEinsAus(
     genommen.add(angebot.playerId);
     return { angebotId: angebot.id, ergebnis: "ausgefuehrt", preis };
   } catch (error) {
-    input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status });
+    input.persistence.saveSingleplayerState(input.saveId, snapshot, { status: vorher.status, restoresPreviousState: true });
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: error instanceof Error ? error.message : "kauf_nicht_moeglich" };
   }
 }
