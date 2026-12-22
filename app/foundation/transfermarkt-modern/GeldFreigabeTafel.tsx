@@ -124,7 +124,11 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
       </div>
 
       <div className="topf" data-testid="tm-topf-gehalt">
-        <div className="gz"><span>Gehalt frei (je Saison)</span><b className="t">{de(d.gehalt.frei, 1)}<small>Budget {de(gg.budget, 1)} C · {de(jeSpieltag(d.gehalt.frei) ?? 0, 2)} je Spieltag</small></b></div>
+        {gg.gedeckelt && gg.frei <= 0.004 && gg.ueber > 0 ? (
+          <div className="gz"><span>Gehalt (je Saison)</span><b className="t minus" data-testid="tm-gehalt-ueber">{de(gg.ueber, 1)} darüber<small>Budget {de(gg.budget, 1)} C · {de(jeSpieltag(gg.ueber) ?? 0, 2)} je Spieltag</small></b></div>
+        ) : (
+          <div className="gz"><span>Gehalt frei (je Saison)</span><b className="t">{de(d.gehalt.frei, 1)}<small>Budget {de(gg.budget, 1)} C · {de(jeSpieltag(d.gehalt.frei) ?? 0, 2)} je Spieltag</small></b></div>
+        )}
         <div className="stapel" aria-hidden="true">
           <i className="aus" style={{ width: `${begrenze((d.gehalt.ausgegeben / gGes) * 100, 0, 100)}%` }} />
           <i className="frei" style={{ width: `${begrenze((d.gehalt.frei / gGes) * 100, 0, 100)}%` }} />

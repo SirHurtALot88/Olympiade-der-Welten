@@ -17,7 +17,7 @@ import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
-import { gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
+import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
@@ -141,7 +141,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const pflichtkader = kaderIst < r.pflichtKader || ausnahme;
     const fehltKasse = Math.max(0, fee - kasseJetzt);
     const fehltTransfer = r.gedeckelt && !pflichtkader ? Math.max(0, fee - feeFrei) : 0;
-    const fehltGehalt = r.gedeckelt && !pflichtkader ? Math.max(0, salary - salFrei) : 0;
+    // Nicht `salary - salFrei`: „frei“ ist bei 0 abgeschnitten, ueber dem Budget fehlt der Ueberhang dazu (`gehaltFreizumachen`).
+    const fehltGehalt = r.gedeckelt && !pflichtkader && salary > salFrei + 1e-9 ? gehaltFreizumachen(r.stand, r.pflichtKader, salary) : 0;
     const transferNach = Number.isFinite(feeFrei) ? feeFrei - fee : kasseJetzt - fee;
     const gehaltNach = Number.isFinite(salFrei) ? salFrei - salary : Infinity;
     const basis = { transferNach, gehaltNach, fehltKasse, fehltTransfer, fehltGehalt };
@@ -169,7 +170,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
         ...basis,
         passt: false,
         art: "gehalt",
-        text: `Der Gehaltstopf reicht nicht: Gehalt ${c(salary)} je Saison, frei sind ${c(Math.max(0, salFrei))}, es fehlen ${c(fehltGehalt)}.`,
+        text: `Der Gehaltstopf reicht nicht: Gehalt ${c(salary)} je Saison, ${salFrei <= 0.004 && r.stand.gehalt.ausgegeben > r.stand.gehalt.gesamt + 0.005 ? `der Kader liegt schon ${c(r.stand.gehalt.ausgegeben - r.stand.gehalt.gesamt)} darüber` : `frei sind ${c(Math.max(0, salFrei))}`}. Du musst ${c(fehltGehalt)} Gehalt freimachen.`,
         grundSchluessel: "vorstand_gehaltsbudget_nicht_freigegeben",
       };
     }
