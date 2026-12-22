@@ -45,6 +45,8 @@ export type ArenaHudTabellenZeile = {
   punkte: number;
   /** Punkteverhaeltnis der Saison vor dieser Disziplin (erster Tiebreaker nach den Punkten, wie die Saisontabelle). */
   verhaeltnis?: number | null;
+  /** Erzielte Punkte der Saison vor dieser Disziplin (zweiter Tiebreaker, wie die Saisontabelle). */
+  erzielt?: number | null;
 };
 
 /**
@@ -157,7 +159,7 @@ export function baueArenaHudKontext(input: {
     }))
     // Punkte, Diff, erzielte Punkte (die eine Kette), dann der gebuchte Rang, dann der Name.
     .sort((a, b) => vergleicheTabellenKennzahlen(a.kennzahlen, b.kennzahlen) || (a.rangVorher ?? 99) - (b.rangVorher ?? 99) || a.name.localeCompare(b.name, "de"))
-    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis }));
+    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis, erzielt: z.kennzahlen.erzielt ?? null }));
   // VIERERGRUPPEN (07.12.): aus den Pod-Zeilen der Vorschau, nur Gruppen der eigenen Liga.
   const podZeilen = (disziplin?.teamResults ?? []).filter((z) => z.miniDmPod && Array.isArray(z.miniDmPod.teamIds));
   let gruppen: ArenaHudGruppe[] | null = null;

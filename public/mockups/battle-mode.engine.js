@@ -20860,7 +20860,7 @@
     // "Viertel" stand hier fest, obwohl die Disziplin ihr eigenes Wort mitbringt — im
     // Eishockey las der Feed "Ende 1. Viertel".
     const periode=(LIVE()||{}).periodeWort||"Viertel";
-    feed(0,"Ende "+zuEnde+". "+periode+" — Stand "+fsPunkte[0]+":"+fsPunkte[1]+".",true,undefined,"zwischenstand");
+    feed(null,"Ende "+zuEnde+". "+periode+" — Stand "+fsPunkte[0]+":"+fsPunkte[1]+".",true,undefined,"zwischenstand");
     // LINESCORE-EINTRAG (Broadcast-Paket A, Punkt 4, 06.10.): EIN Eintrag je abgeschlossener
     // Periode, mit den PUNKTEN DIESER PERIODE (Delta gegen `fsPeriodenVorPunkte`, s. dessen
     // Deklaration) -- reiner Anzeige-Merker fuer renderLinescore(), nicht im stillen
@@ -23878,7 +23878,7 @@
       // Weiterleitung dorthin, sondern eine eigene, einfache Ansage im Feed. Scoreboard
       // und Wertung-Panel bleiben ohnehin sichtbar (kein Tab-Wechsel beim Spielende).
       const sieger=fsPunkte[0]>fsPunkte[1]?VEREIN[0].name:fsPunkte[1]>fsPunkte[0]?VEREIN[1].name:null;
-      feed(0,(sieger?"Schlusssirene — "+sieger+" gewinnt ":"Schlusssirene — Unentschieden ")
+      feed(fsPunkte[0]>fsPunkte[1]?0:fsPunkte[1]>fsPunkte[0]?1:null,(sieger?"Schlusssirene — "+sieger+" gewinnt ":"Schlusssirene — Unentschieden ")
         +fsPunkte[0]+":"+fsPunkte[1]+".",true,undefined,"endstand");
       return; }
     // FOOTBALL: eigene Zustandsmaschine statt der Basketball/Hockey-Dribbel-/Pass-
@@ -29216,14 +29216,14 @@
       stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
       unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
         :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP"+(info.haerter?" · die Geräte werden härter":"")+" · Lebende";
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.showcase&&showcaseDoppelAktiv()){
       // SHOWCASE DOPPELBUEHNE (S2): eine Runde = ein Block; der Stand ist die Publikum-Gunst (bzw. im Solo-Modus die gewonnenen Runden).
       const st=buehneStand(), gR=showcaseGunstStand().R;
       titel="Zwischenstand nach Runde "+k+" von "+gR;
       stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
       unter="Gleich: Runde "+(k+1)+" von "+gR+" · zwei Acts gleichzeitig · "+buehneEinheitLabel(art);
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
@@ -29234,7 +29234,7 @@
       unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
     } else if(art.fechten&&fechtIsoAktiv()){
       const t=fechtHalbzeitTafel(); titel=t.titel; stand=t.stand; unter=t.unter; namen=[VEREIN[0].name,VEREIN[1].name];
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+". "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+". "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
@@ -29246,7 +29246,7 @@
         :"Gleich: "+bnBlockWort(art)+" "+(k+1)+(art.showcase||art.duett?" · die Führenden treten zuletzt auf":""))+" · "+buehneEinheitLabel(art);
       // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
       // genau darueber (Sichtpruefung 29.11.).
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
         false,undefined,"zwischenstand");
     }
     buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
@@ -32003,7 +32003,7 @@
         sfx("gewichtheben","sack_silo");
         const sieger=LASTEN_FINALE?LASTEN_FINALE.sieger:null;
         if(sieger==null){
-          feed(0,"Beide Seiten gleichzeitig im Silo — denkbar knapp.",true,undefined,"laufsieg");
+          feed(null,"Beide Seiten gleichzeitig im Silo — denkbar knapp.",true,undefined,"laufsieg");
         }else{
           const verlierer=1-sieger;
           const zA=LASTEN_FINALE.zeit[sieger], zB=LASTEN_FINALE.zeit[verlierer];
@@ -32869,13 +32869,13 @@
     const E=sz.ereignisse, add=(t,fn)=>E.push({t,fn,getan:false});
     const T0=sz.laufVon, st=sz.stationen;
     const tr=(side,i)=>sz.seiten[side].traeger[i];
-    add(0.2,()=>feed(0,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
+    add(0.2,()=>feed(null,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
       ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle (Slot gegen Slot nach Beitrag zum Silo-kg).":"Gewertet wird der Team-Score: Silo-kg."),false,undefined,"aufstellung"));
     add(SSP_AUFTAKT+0.2,()=>sz.seiten.forEach(S=>{
       const teil=[2,1,0].map(s=>"Station "+(s+1)+": "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—"));
       feed(S.side,sspTeam(S.side)+" — "+teil.join(" · ")+".",false,undefined,"aufstellung");
     }));
-    add(T0,()=>{ sfx("gewichtheben","hupe"); feed(0,"Hupe — die Schicht läuft.",false,undefined,"zwischenstand"); });
+    add(T0,()=>{ sfx("gewichtheben","hupe"); feed(null,"Hupe — die Schicht läuft.",false,undefined,"zwischenstand"); });
     const ersteDirekt=[false,false];
     let letzteEntschZeile=-99;
     const fokusZu=(t)=>{ let k=0; while(k+1<sz.fokus.length&&sz.fokus[k+1].t<=t)k++; return sz.fokus[k].row; };
@@ -32901,12 +32901,12 @@
         }
       }
     }
-    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(0,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
+    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(null,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
       Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+" kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"zwischenstand"); });
     add(sz.schlussVon,()=>{
       sfx("gewichtheben","hupe");
       const s=sz.sieger, st2=sspStand(), gs=ghSchichtStand(Infinity);
-      feed(s==null?0:s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
+      feed(s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
         " kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"laufsieg");
       sfx("gewichtheben","laufsieg");
       if(s!=null)teamFeierAusloesen(s,"gross",null);
@@ -36314,7 +36314,7 @@
         const seite0=u.side===0?eigeneSeite:andere, seite1=u.side===0?andere:eigeneSeite;
         const namen=(arr)=>arr.map(x=>x.n).join(" & ")||"—";
         const worteS=duellWorte(BB());
-        feed(0,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
+        feed(null,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
           +" ("+worteS.brett+" "+((u.brett??0)+1)+").",false,undefined,undefined,undefined,undefined);
       }
     }
@@ -39617,7 +39617,7 @@
     const brett="Brett "+((u.brett??0)+1)+", Partie "+(k+1)+" von "+bnBloecke(art);
     const stand=(p)=>fmtBrettpunkte(p.stand[0])+" : "+fmtBrettpunkte(p.stand[1]);
     if(pt.remisZug===u.aktuell){
-      feed(0,brett+": Remis vereinbart — ausgeglichenes Endspiel bei ausgeglichenem Match (Matchstand "+stand(pt)+").",
+      feed(null,brett+": Remis vereinbart — ausgeglichenes Endspiel bei ausgeglichenem Match (Matchstand "+stand(pt)+").",
         buehneBahnGrossDrosseln(true,true),undefined,"remis");
     }
     if(rl===N-1){
@@ -39627,7 +39627,7 @@
       const txt=brett+": "+(sieger?sieger.n+" gewinnt"+wie:"Remis")+" — Matchstand "+a.n+" "+stand(pt)+" "+b.n
         +(letzte?".":(Math.abs(pt.stand[0]-pt.stand[1])>bnBloecke(art)-1-k?" (Match entschieden, Partie "+(k+2)+" wird ausgespielt).":"."));
       // Nur Ticker: die Zwischenstand-Karte der folgenden Pause zeigt den Matchstand gross (Sichtpruefung 29.11.).
-      feed(0,txt,false,undefined,letzte?undefined:"zwischenstand");
+      feed(sieger?sieger.side:null,txt,false,undefined,letzte?undefined:"zwischenstand");
     }
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
@@ -39771,7 +39771,7 @@
     const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
     if(fuehrend){
       u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
-      feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
+      feed(fuehrend.side,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
         +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
         buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
     }
@@ -39815,7 +39815,7 @@
       const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
       if(remis){
         u.schachRemis=true; gegner.schachRemis=true;
-        feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
+        feed(null,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
           +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
             :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
             +"Seiten sichern den halben Punkt."),
@@ -40508,7 +40508,7 @@
         // einzeln wie vor dieser PR aufrufen, damit kein echter Timer ueber das Ende
         // eines stummen Laufs hinaus ueberlebt.
         if(stumm){
-          feed(0,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
+          feed(null,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
             ": Treffer "+seite0.treffer+":"+(seite1.treffer||0)+"."
             +fechtPeriodenSatz(seite0,seite1,periode,BB().rundenN),true,undefined,"zwischenstand");
         } else {
@@ -41542,7 +41542,7 @@
         // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
         // steht der Break nur noch im Protokoll.
         const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
-        feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
+        feed(rueckschlaeger.side,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
           +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
           breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
           breakBig?undefined:"routine");
@@ -42902,7 +42902,7 @@
     if(done&&!buehneEndeGemeldet){
       buehneEndeGemeldet=true;
       const sieger=buehneSieger(), stand=buehneStand();
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")
+      feed(sieger,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")
         +stand.text+".",true,undefined,"endstand");
       // ENDSTAND-NACHLAUF (Feiermomente 2.6): Feedzeile sofort, Overlay nach 3,5 s, dazwischen
       // das Team-Feier-"finale" fuer buehneSieger() -- erst damit ist z.B. die letzte Hebung
@@ -46535,7 +46535,7 @@
       const g=DP.gruppen[++DP.gemeldet], pr=DP.runden[g.runde];
       const name=(s)=>pr.akt[s]?pr.akt[s].n:"–";
       if(g.t===0){
-        feed(0,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
+        feed(null,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
         sfx("showcase","auftritt");
       }
       if(pr.wechsel.includes(g.t)){
@@ -46903,7 +46903,7 @@
   function showcaseJuryMelden(J){
     const t=buehneT-J.start;
     const schritte=[];
-    schritte.push([0,()=>{ feed(0,"Die Jury zieht sich zur Schlusswertung zurück: fünf Juroren, die beste und die schlechteste Note fallen weg.",false,undefined,"jury"); sfx("showcase","auftritt"); }]);
+    schritte.push([0,()=>{ feed(null,"Die Jury zieht sich zur Schlusswertung zurück: fünf Juroren, die beste und die schlechteste Note fallen weg.",false,undefined,"jury"); sfx("showcase","auftritt"); }]);
     for(let s=0;s<2;s++){
       const t0=J.tBlock[s];
       for(let i=0;i<SCJ_GROESSE_NEU;i++){
@@ -53324,7 +53324,7 @@
       // oben (kein "Vorteil" mehr bei Fechten, s. duellWorte()-Kommentar dort), nur um einen
       // kurzen Sammel-Zeitversatz verzoegert.
       const x=buendel[0];
-      feed(0,"Periode "+x.periode+" beendet — "+x.seite0.n+" gegen "+x.seite1.n+
+      feed(null,"Periode "+x.periode+" beendet — "+x.seite0.n+" gegen "+x.seite1.n+
         ": Treffer "+x.seite0.treffer+":"+(x.seite1.treffer||0)+"."
         +fechtPeriodenSatz(x.seite0,x.seite1,x.periode,x.rundenN),true,undefined,"zwischenstand");
     } else {
@@ -53350,7 +53350,7 @@
         }
         satz=fechtPeriodenSatz(auffaelligste.seite0,auffaelligste.seite1,auffaelligste.periode,auffaelligste.rundenN);
       }
-      feed(0,(gleichePeriode?"Periode "+buendel[0].periode+" beendet":"Periodenende")
+      feed(null,(gleichePeriode?"Periode "+buendel[0].periode+" beendet":"Periodenende")
         +" — "+buendel.length+" Bahnen entschieden: "+kurz+"."+satz,true,undefined,"zwischenstand");
     }
   }
@@ -56786,7 +56786,7 @@
       // Caption nur bei einem klaren Sieger — bei Unentschieden gibt es kein "s", fuer das
       // eine der ZIELEINLAUF-Phrasen (Abschnitt 5) einen Namen einsetzen koennte.
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
-      feed(0,stand.gewertet
+      feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
           +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
@@ -83944,6 +83944,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
   function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
     if(stumm)return;
+    // SEITE DER ZEILE (22.12.): 0 = Heim, 1 = Gast (2/3 = Vierergruppe). Alles andere (null, -1) gehoert KEINEM Team (Remis, Zwischenstand,
+    // Periodenende) und bekommt die Klasse "n": der Spielverlauf zeigt dort kein Teamkuerzel. Banner und Highlights bleiben wie bisher auf 0.
+    const neutral=typeof side!=="number"||side<0;
+    if(neutral)side=0;
     if(big&&kind==="rempler"&&typeof sgBannerAus!=="undefined"&&sgBannerAus)big=false;   // Staffel-Gelaende (84-06): kein grosses Banner, die Regie blendet eine Meldung je Kette ein
     try{ const rm=window.__arenaRahmen; if(rm&&rm.aktiv&&typeof rm.ereignis==="function")rm.ereignis(String(txt==null?"":txt),kind); }catch{} // Ruckel-Aufzeichner (20.12.): nur Anzeige
     const f=document.getElementById("feed");
@@ -83977,7 +83981,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
     // Umrechnung wie dort, nur hier fuer den Ticker-Zeitstempel.
     d.appendChild(el("span","tk",Math.floor(anzeigeT/60)+":"+String(Math.floor(anzeigeT%60)).padStart(2,"0")));
-    const tSpan=el("span",(side===0?"h":"a")+(big?" big":""),txt);
+    const tSpan=el("span",(neutral?"n":side===0?"h":"a")+(big?" big":""),txt);
     if(side>=2&&istKampf(disc))tSpan.style.color=kampfSeitenFarbe(side); // Pod-Seite 2/3
     if(side>=2&&bahnPodAnzeigeAktiv())tSpan.style.color=bahnSeitenFarbe(side); // Bahn-Pod-Seite 2/3
     d.appendChild(tSpan);
@@ -84060,7 +84064,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // POD (02.11.): Platzierung aller N Teams statt "X gewinnt" (s. bfPodPlatzierung).
       const pl=bfPodPlatzierung();
       const zeile=pl.reihenfolge.map(s=>pl.platz[s]+". "+kampfTeamName(s)+" ("+Math.round(pl.punkte[s])+")").join(" · ");
-      feed(pl.sieger==null?0:pl.sieger,(pl.sieger==null?"Geteilter erster Platz":kampfTeamName(pl.sieger)+" gewinnt die Vierergruppe")
+      feed(pl.sieger,(pl.sieger==null?"Geteilter erster Platz":kampfTeamName(pl.sieger)+" gewinnt die Vierergruppe")
         +" — "+zeile,true,undefined,"endstand");
       renderHighlights();
       updateHud();
@@ -84073,7 +84077,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         :(KP.punkte[0]>=KP.punkteZumSieg||KP.punkte[1]>=KP.punkteZumSieg)
           ?"— Kontrollpunkt-Punktelimit erreicht ("+Math.round(KP.punkte[0])+":"+Math.round(KP.punkte[1])+")"
           :"— nach Zeitablauf mehr Kontrollpunkt-Punkte ("+Math.round(KP.punkte[0])+":"+Math.round(KP.punkte[1])+")";
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+grund,true,undefined,"endstand");
+      feed(sieger,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+grund,true,undefined,"endstand");
       // OFF-BY-ONE-FIX (Messmethoden-Review, 27.09.): renderEndstand()/renderHighlights()
       // oben hat den #ehighlights-Snapshot schon VOR dieser Sieg-Zeile gebaut, die per
       // feed(...,true) immer ungedrosselt (big=true) durchlaeuft. Die Sieg-Zeile landet
@@ -84098,7 +84102,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const sieger=kampfSieger();
       const serieText=(tdmReplay&&tdmReplay.serie)?tdmReplay.siege[0]+":"+tdmReplay.siege[1]+" Gefechte, ":"";
       const respHin=(tdmReplay&&tdmReplay.respawn&&tdmReplay.g.gefecht.gespielt>tdmReplay.g.gefecht.regel.takte)?(scoreL===scoreR?" (Entscheidung nach Team-Impact)":" (nach Verlängerung)"):"";
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+serieText+scoreL+":"+scoreR+" Ausschaltungen"+respHin,true,undefined,"endstand");
+      feed(sieger,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+serieText+scoreL+":"+scoreR+" Ausschaltungen"+respHin,true,undefined,"endstand");
       // OFF-BY-ONE-FIX (s. Kommentar im Domination-Zweig oben): dieselbe Sieg-Zeile-fehlt-
       // im-Snapshot-Luecke, hier fuer TDM.
       renderHighlights();
@@ -84108,7 +84112,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
     const pL=nR-live(1).length, pR=nL-live(0).length;
     const sieger=kampfSieger();
-    feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+pL+":"+pR+" Disziplinpunkte",true,undefined,"endstand");
+    feed(sieger,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+pL+":"+pR+" Disziplinpunkte",true,undefined,"endstand");
     // OFF-BY-ONE-FIX (s. Kommentar im Domination-Zweig oben): dieselbe Luecke fuer den
     // generischen Elimination-Zweig (Battlefield ohne Kontrollpunkte, u.a.).
     renderHighlights();
@@ -87086,6 +87090,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           if(begonnen&&a[0]&&b[0]){
             if(art.tennis){ const q=tennisRubberPunkte(a[0],true); st=[q.eigen,q.gegn]; }
             else if(art.fechten){ st=[a.reduce((x,u)=>x+(u.treffer||0),0),b.reduce((x,u)=>x+(u.treffer||0),0)]; }
+            // Schach (22.12.): Partiepunkte der beendeten Partien (wie Kopf und Brett, ohne Vorgriff); vorher stand im Ergebnis nur ein Strich.
+            else if(art.schach&&a[0].partien){ const q=schachMatchStandLaufend(art,a[0]); if(q.fertig>0)st=[q.pa,q.pb]; }
           }
           const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
@@ -87667,7 +87673,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // wen er gehoert.
     schwebe({...laeuferSchwebeXY(u,-56),txt:p.label.toUpperCase()+"!",
              life:1.35,ansage:true,_laeufer:u.id});
-    feed(0,u.n+" bekommt "+p.label.toUpperCase()+" angesagt — bei "
+    feed(u.side,u.n+" bekommt "+p.label.toUpperCase()+" angesagt — bei "
       +Math.round(u.pos*100)+" % der Strecke.");
     renderKader();
     return true;
@@ -90488,7 +90494,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // gesetzt" unterstellte allen zwanzig Disziplinen ein Kommandosystem, das nur die
     // drei Kampf-Disziplinen wirklich haben — bei Wettessen, Schach & Co. gibt es keine
     // Befehle, nur eine Aufstellung.
-    feed(0,"Aufstellung steht.");
+    feed(null,"Aufstellung steht.");
     istBahn(disc)?updateHudBahn():istBuehne(disc)?updateHudBuehne()
       :istFeldspiel(disc)?updateHudFeldspiel():updateHud();
     draw();renderKader();
@@ -94418,7 +94424,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function tdmHindFalle(e,still){
     const H=tdmHindAnz, F=H&&H.falle; if(!F)return;
-    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebeT({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(0,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
+    if(e.typ==="falle-warn"){ if(still)return; F.warnAb=jetztMs(); schwebeT({x:F.x,y:F.y-50,txt:"Falle gleich!",life:1.4,status:true}); feed(null,"Die Stachelfalle in der Mitte löst gleich aus.",false,undefined,"zwischenstand"); return; }
     if(e.typ==="falle-an"){ if(still)return; F.anAb=jetztMs(); return; }
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
@@ -94763,8 +94769,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
-      case "schlussphase": if(!still)feed(0,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
-      case "verlaengerung": if(!still)feed(0,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
+      case "schlussphase": if(!still)feed(null,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
+      case "verlaengerung": if(!still)feed(null,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
       case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
       default: break;
     }
@@ -98856,7 +98862,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     bahnPodLeisteZeigen(st,schnitt);
     if(done&&!bahnEndeGemeldet){
       bahnEndeGemeldet=true;
-      feed(vorn?vorn.side:0,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
+      feed(vorn?vorn.side:null,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
         +st.reihe.map(t=>t.platz+". "+t.name+" "+t.anzeige).join(" · "),true,undefined,"endstand");
       endstandVormerken(renderEndstandBahn,vorn&&vorn.side<2?vorn.side:null);
     }

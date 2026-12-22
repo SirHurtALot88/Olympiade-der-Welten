@@ -11,7 +11,7 @@ import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisua
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { de1, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, duellStandText, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { baueGruende, gegnerVergleichFuer, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
@@ -341,7 +341,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
                 return (
                   <div key={d.brett} className={`${f} ${f ? "voll" : ""}`} title={`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`}>
                     <small>{d.label ?? `Duell ${i + 1}`}</small>
-                    <b>{d.stand ? `${d.stand[0]}:${d.stand[1]}` : "–"}</b>
+                    <b>{duellStandText(d) ?? "–"}</b>
                   </div>
                 );
               })}
