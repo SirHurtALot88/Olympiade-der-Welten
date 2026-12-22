@@ -38,4 +38,4 @@ Von rund 2970 fremden Spielern kennt man mindestens halb (Suchprofile wechseln j
 - Duelle machen über die Prozentzahl auch Potenzial und Preis etwas klarer; das Konzept sah nur Attribute vor.
 - Oberfläche, Draft-Reise mit Mappe und Probetraining, die übrigen Vorschläge des Konzepts.
 
-Kein Tutorial-Satz betroffen, solange die Oberfläche fehlt.
+Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spieltag etwas“ (`lib/tutorial/touren-markt.ts`) gilt in neuen Spielen nicht mehr; er wird mit der neuen Oberfläche ersetzt.
