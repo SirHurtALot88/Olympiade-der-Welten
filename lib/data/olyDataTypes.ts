@@ -5292,6 +5292,8 @@ export type SeasonState = {
   auslandGehaltWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORSTAND_GEHALT_BASIS (21.12., lib/resolve/vorstand-gehalt-basis.ts): Wechselliste der laufenden Saison. */
   vorstandGehaltBasis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** WERBESATZ je Team (22.12., Star-Kurve): -1 Spieler behalten mehr, 0 ausgewogen, 1 Verein nimmt mehr; fehlt = KI-Wahl bzw. ausgewogen. */
+  marketingSatz?: Record<string, -1 | 0 | 1> | null;
   /** EIGENE_SPONSOREN (21.12., lib/resolve/eigene-sponsoren.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde mit festem eigenem Sponsor-Topf angelegt. */
   eigeneSponsoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR OHNE RANG-PRAEMIEN (21.12., Chris; `lib/resolve/sponsor-ohne-rang.ts`): `neu` = Sockel-Vertraege plus Sonderziele, kein Platzgeld/Praemien-Marken (der Tabellenplatz zahlt das Ligageld). Nur neue Spiele. */
@@ -5778,6 +5780,9 @@ export type SeasonState = {
       leistungPerz: Record<string, number>;
       /** Moral-Zuschlag je Spieler (nach Deckel). */
       moralZuschlag: Record<string, number>;
+      /** Star-Kurve: Form-Faktor je Spieler und die Zahl der gewerteten Spieltage, zu denen er gehoert. */
+      form?: Record<string, number>;
+      formStand?: number;
     }
   > | null;
   /** Manager-Wahl des Aushaengeschilds je Team und Saison (optional; ohne Eintrag gilt die KI-Regel). */

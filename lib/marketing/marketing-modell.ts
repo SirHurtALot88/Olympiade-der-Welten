@@ -8,7 +8,8 @@
  *   Marketability = Reichweite x Passung (0,6..1,4), höchstens 100
  *   Werbegeld/Saison = Höchstwert x ((Marketability - 30) / 70)^2        (Liga 1: 10 C, Liga 2: 7,5 C)
  *                      STAR-KURVE (22.12., Stempel `marketingRegel.werbeKurve`, nur neue Spiele): Höchstwert x ((Stärke - 32) / 40)^2 x Marketability / 70
- *                      (Liga 1: 13,1 C, Liga 2: 9,8 C; nach oben offen). Netz dann 32 / 35 / 38 %, Team-Deckel als weiche Bremse.
+ *                      x Form (0,6..1,25, `werbe-form.ts`); Liga 1: 13,1 C, Liga 2: 9,8 C. Der Werbesatz gilt fuers ganze Team (`werbesatz.ts`):
+ *                      Netz 15 / 20 / 24 % vom Gehalt x Form, Moral +3 / 0 / -3; Team-Bremse ab 10 % der Gehaltssumme statt Deckel.
  *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..70 % (Stempel `teamAnteilMax`; Spielstand-Stempel vor dem 28.11.: 65 %)
  *   ans Team     = min(Team-Anteil x Werbegeld, 25 % des Saisongehalts)         (Sicherheitsnetz)
  *   an ihn       = Rest, hebt die MORAL (+2/+4/+6/+8 ab 0,5/1,5/3/5 C), geht nie in die Kasse
@@ -79,8 +80,12 @@ export const WERBE_STAR = {
   exponent: 2,
   /** Vermarktbarkeit, die weder verstärkt noch dämpft. */
   marketabilityNeutral: 70,
-  klauselNetz: { "-1": 0.32, "0": 0.35, "1": 0.38 } as Record<"-1" | "0" | "1", number>,
-  /** Über `teamAnteileDeckel` zählt jeder weitere C Team-Anteil noch zu diesem Teil (weiche Bremse statt Deckel). */
+  /** Werbesatz des Teams (Stufe -1 / 0 / +1): Netz als Anteil am Saisongehalt, mal Form. Stark x Ausgewogen = hoechstens 25 %. */
+  klauselNetz: { "-1": 0.15, "0": 0.2, "1": 0.24 } as Record<"-1" | "0" | "1", number>,
+  /** Moral aller Spieler aus dem Werbesatz (mal Wesenszug-Gewicht: Diva & Co. x1,5, Altruist & Co. x0,5). */
+  satzMoral: { "-1": 3, "0": 0, "1": -3 } as Record<"-1" | "0" | "1", number>,
+  /** Ab diesem Anteil an der Gehaltssumme zaehlt jeder weitere C Team-Anteil nur noch zum Teil (weiche Bremse statt Deckel). */
+  teamBremseAnteil: 0.1,
   deckelBremse: 0.5,
 } as const;
 
@@ -102,6 +107,8 @@ export function teammarkeAusRang(liga: 1 | 2, rang: number, anzahl: number): num
 
 export type Werbeklausel = -1 | 0 | 1;
 export const KLAUSEL_NAMEN: Record<"-1" | "0" | "1", string> = { "-1": "Spieler behält mehr", "0": "Standard", "1": "Team bekommt mehr" };
+/** Namen der drei Stufen des Werbesatzes (Star-Kurve). */
+export const WERBESATZ_NAMEN: Record<"-1" | "0" | "1", string> = { "-1": "Spieler behalten mehr", "0": "Ausgewogen", "1": "Verein nimmt mehr" };
 
 function hatTrait(traits: readonly string[], name: string): boolean {
   return traits.some((t) => normalisiereTrait(t) === name.toLowerCase());
@@ -183,6 +190,8 @@ export type MarketingSpielerEingabe = {
   istGesicht?: boolean;
   /** Stärke (Rating) des Spielers; nur die Star-Kurve liest sie. */
   staerke?: number;
+  /** Form-Faktor der letzten Spieltage (0,6..1,25); nur die Star-Kurve liest ihn, fehlt = 1. */
+  form?: number;
 };
 
 export type MarketingTeamEingabe = {
@@ -235,7 +244,9 @@ export type MarketingSpielerErgebnis = {
   /** Das Netz, gegen das gerechnet wurde (Anteil am Saisongehalt, z. B. 0,25 oder 0,35). */
   netzAnteil: number;
   /** Nur mit Star-Kurve gesetzt: Stärke und Star-Stufe, aus denen das Werbegeld entsteht (Erklärung auf der Seite). */
-  star: { staerke: number; stufe: number } | null;
+  star: { staerke: number; stufe: number; form: number } | null;
+  /** Moral aus dem Werbesatz des Teams (in `moralZuschlag` enthalten); 0 ohne Star-Kurve. */
+  satzMoral: number;
   ansTeam: number;
   anIhn: number;
   moralZuschlag: number;
@@ -273,7 +284,7 @@ export function berechneThema(
 /** Der Team-Anteil in seinen sechs Bausteinen (Konzept 4.2). */
 export function berechneTeamAnteil(
   e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
-  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax" | "kapitaenPunkte" | "kapitaenText">,
+  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax" | "kapitaenPunkte" | "kapitaenText" | "werbeKurve">,
 ): { prozent: number; roh: number; grenze: number; bausteine: TeamAnteilBaustein[] } {
   const gesehen = new Set<string>();
   let pers = 0;
@@ -309,9 +320,9 @@ export function berechneTeamAnteil(
     },
     {
       id: "klausel",
-      label: "Werbeklausel",
+      label: t.werbeKurve === "star" ? "Werbesatz des Teams" : "Werbeklausel",
       punkte: klausel,
-      text: (e.klausel ?? 0) < 0 ? "Spieler behält mehr" : (e.klausel ?? 0) > 0 ? "Team bekommt mehr" : "Standard",
+      text: (t.werbeKurve === "star" ? WERBESATZ_NAMEN : KLAUSEL_NAMEN)[String(e.klausel ?? 0) as "-1" | "0" | "1"],
     },
     {
       id: "moral",
@@ -351,6 +362,13 @@ export function moralZuschlagAus(anIhn: number, traits: string[]): number {
   return Math.round(stufe * gewicht);
 }
 
+/** Moral aus dem Werbesatz des Teams, mit demselben Wesenszug-Gewicht wie der Werbe-Zuschlag. */
+export function satzMoralAus(satz: Werbeklausel, traits: readonly string[]): number {
+  const basis = WERBE_STAR.satzMoral[String(satz) as "-1" | "0" | "1"];
+  const gewicht = [...new Set(traits.map(normalisiereTrait))].reduce((g, k) => g * (TRAIT_MORAL_GEWICHT[k] ?? 1), 1);
+  return Math.round(basis * gewicht) || 0;
+}
+
 /** Die ganze Rechnung für einen Spieler bei einem Team. */
 export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEingabe): MarketingSpielerErgebnis {
   const gesehen = new Set<string>();
@@ -388,16 +406,18 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
   const marketability = Math.min(100, reichweite * passung);
 
   const verletztHalb = e.verletzt === true;
-  const star = t.werbeKurve === "star" ? { staerke: e.staerke ?? 0, stufe: starStufe(e.staerke ?? 0) } : null;
+  const star = t.werbeKurve === "star" ? { staerke: e.staerke ?? 0, stufe: starStufe(e.staerke ?? 0), form: e.form ?? 1 } : null;
   const grundbetrag = star
-    ? WERBE_STAR.werbeMax[t.liga] * star.stufe * (marketability / WERBE_STAR.marketabilityNeutral)
+    ? WERBE_STAR.werbeMax[t.liga] * star.stufe * (marketability / WERBE_STAR.marketabilityNeutral) * star.form
     : MARKETING_KONFIG.werbeMax[t.liga] * Math.pow(Math.max(0, marketability - 30) / 70, 2);
   let werbegeld = grundbetrag * (e.istGesicht ? MARKETING_KONFIG.gesichtWerbeFaktor : 1);
   if (verletztHalb) werbegeld *= 0.5;
-  const klauselWirksam = wirksameKlausel(e.klausel, e.traits);
+  // Der Werbesatz gilt fuers ganze Team: niemand lehnt ihn ab, er schlaegt sich in der Moral nieder.
+  const klauselWirksam: Werbeklausel = star ? (e.klausel ?? 0) : wirksameKlausel(e.klausel, e.traits);
   const anteil = berechneTeamAnteil({ ...e, klausel: klauselWirksam }, t);
   const netzAnteil = (star ? WERBE_STAR : MARKETING_KONFIG).klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"];
-  const netz = netzAnteil * Math.max(0, e.gehalt);
+  const netz = netzAnteil * (star?.form ?? 1) * Math.max(0, e.gehalt);
+  const satzMoral = star ? satzMoralAus(klauselWirksam, e.traits) : 0;
   const nachAnteil = (anteil.prozent / 100) * werbegeld;
   const netzGreift = nachAnteil > netz + 0.005;
   const ansTeam = Math.min(nachAnteil, netz);
@@ -428,7 +448,8 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
     star,
     ansTeam,
     anIhn,
-    moralZuschlag: moralZuschlagAus(anIhn, e.traits),
+    moralZuschlag: moralZuschlagAus(anIhn, e.traits) + satzMoral,
+    satzMoral,
     verletztHalb,
   };
 }

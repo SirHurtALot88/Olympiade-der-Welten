@@ -26,7 +26,7 @@ async function main() {
       const m = (f: (z: (typeof alle)[number]) => number) => l.reduce((s, z) => s + f(z), 0) / Math.max(1, l.length);
       console.log(`  ${name.padEnd(10)} Staerke ${m((z) => z.rating).toFixed(0)} | Werbegeld ${m((z) => z.ergebnis.werbegeld).toFixed(2)} | ans Team ${m((z) => z.ergebnis.ansTeam).toFixed(2)} | Gehalt ${m((z) => z.gehalt).toFixed(1)}`);
     };
-    console.log(`\n=== ${kurve ? "Star-Kurve" : "Kurve 22.11."} (${n} Kaderspieler, ${gs.teams.length} Teams) ===`);
+    console.log(`\n=== ${kurve ? "Star-Kurve (Werbesatz nach KI/ausgewogen, Form nach letzten Spieltagen)" : "Kurve 22.11."} (${n} Kaderspieler, ${gs.teams.length} Teams) ===`);
     gruppe("Bester", 0, 1);
     gruppe("Top 10", 0, 10);
     gruppe("Top 10 %", 0, Math.round(n * 0.1));
@@ -35,6 +35,7 @@ async function main() {
     const s = (f: (u: (typeof uebersichten)[number]) => number) => uebersichten.reduce((a, u) => a + f(u), 0);
     console.log(`  Liga: Werbegeld ${s((u) => u.werbegeld).toFixed(1)} | Team-Anteile ${s((u) => u.teamAnteile).toFixed(1)} | Teammarke ${s((u) => u.teammarke).toFixed(1)} | Kasse ${s((u) => u.ansKasse).toFixed(1)} | Bremse bei ${uebersichten.filter((u) => u.deckelGreift).length} Teams`);
     console.log(`  Spieler ohne Werbegeld ${alle.filter((z) => z.ergebnis.werbegeld < 0.05).length} | Moral-Zuschlag Summe ${alle.reduce((a, z) => a + z.ergebnis.moralZuschlag, 0)}`);
+    console.log(`  Spieler-Werbung in % der Gehaltssumme: ${["liga1", "liga2"].map((liga) => { const l = uebersichten.filter((u) => getLeagueOf(gs, u.teamId) === liga); return `${liga} ${((100 * l.reduce((a, u) => a + u.teamAnteile, 0)) / l.reduce((a, u) => a + u.zeilen.reduce((b, z) => b + z.gehalt, 0), 0)).toFixed(1)} %`; }).join(", ")}`);
     const teile = resolveSeasonGuvPartsByTeam(gs) as unknown as Map<string, Record<string, number>>;
     for (const liga of ["liga1", "liga2"]) {
       const ids = gs.teams.map((t) => t.teamId).filter((id) => getLeagueOf(gs, id) === liga);

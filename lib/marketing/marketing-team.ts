@@ -13,6 +13,7 @@ import {
   fanProfilFuer,
   gleicheLigaWie,
   istVerletzt,
+  formFuer,
   kaderEinesTeams,
   leistungsPerzentile,
   ligaStufeFuer,
@@ -31,6 +32,7 @@ import {
   werbeKurveFuer,
   werbeKurveSchalter,
 } from "@/lib/marketing/marketing-regel";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
 
@@ -92,7 +94,7 @@ export function marketingKaderHash(gameState: GameState, teamId: string): string
     .join(",");
   // Die Kurve gehoert zum Hash (nur wenn sie gilt, alte Hashes bleiben): nach der Notbremse rechnet die Buchung den Stand neu.
   const kurve = werbeKurveFuer(gameState);
-  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve] : [])].join("|");
+  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve, werbesatzFuer(gameState, teamId)] : [])].join("|");
 }
 
 /** Der Marketing-Stand des Teams in der laufenden Saison (egal ob der Kader-Hash noch passt), sonst `null`. */
@@ -151,22 +153,26 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
   const live: GameState = { ...gameState, seasonState: { ...gameState.seasonState, marketingStand: null } };
   const ix = buildMoraleLookupIndex(live);
   const neuerStand: NonNullable<GameState["seasonState"]["marketingStand"]> = { ...(gameState.seasonState.marketingStand ?? {}) };
+  // Star-Kurve: die Form der letzten Spieltage aendert sich mit jedem Spieltag, der Stand wird dann neu gerechnet.
+  const formStand = werbeKurveFuer(gameState) ? (gameState.seasonState.matchdayResults?.length ?? 0) : undefined;
   let geaendert = false;
   for (const team of gameState.teams) {
     const hash = marketingKaderHash(gameState, team.teamId);
     const alt = marketingStandFuer(gameState, team.teamId);
-    if (alt && alt.kaderHash === hash) continue;
+    if (alt && alt.kaderHash === hash && alt.formStand === formStand) continue;
     const u = berechneUebersicht(live, team.teamId, null, ix);
     const perz = leistungsPerzentile(live);
     const moralOhne: Record<string, number | null> = {};
     const leistungPerz: Record<string, number> = {};
     const moralZuschlag: Record<string, number> = {};
+    const form: Record<string, number> = {};
     for (const z of u.zeilen) {
+      if (formStand != null) form[z.playerId] = formFuer(live, team.teamId, z.playerId);
       moralOhne[z.playerId] = z.moralOhne;
       leistungPerz[z.playerId] = perz.get(z.playerId) ?? 0;
       moralZuschlag[z.playerId] = z.ergebnis.moralZuschlag;
     }
-    neuerStand[team.teamId] = { seasonId, kaderHash: hash, berechnetAmSpieltag: spieltagIndex, ansKasse: u.ansKasse, moralOhne, leistungPerz, moralZuschlag };
+    neuerStand[team.teamId] = { seasonId, kaderHash: hash, berechnetAmSpieltag: spieltagIndex, ansKasse: u.ansKasse, moralOhne, leistungPerz, moralZuschlag, ...(formStand != null ? { form, formStand } : {}) };
     geaendert = true;
   }
   if (geaendert) naechster = { ...gameState, seasonState: { ...gameState.seasonState, marketingStand: neuerStand } };
@@ -183,21 +189,22 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
   let zeilen: MarketingKaderZeile[] = kader.map(({ entry, player }) => {
     const moralOhne = stand && player.id in stand.moralOhne ? stand.moralOhne[player.id]! : moralOhneWerbung(gameState, player.id, teamId, ix());
     const ergebnis = marketingSpielerFuer(gameState, teamId, player, entry, moralOhne);
-    return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id);
+    const klausel = werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0);
+    return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id, klausel);
   });
   const teamAnteileVorDeckel = zeilen.reduce((s, z) => s + z.ergebnis.ansTeam, 0);
-  // Star-Kurve: weiche Bremse statt Deckel, ueber der Schwelle zaehlt jeder weitere C noch zur Haelfte.
-  const deckel = werbeKurveFuer(gameState)
-    ? MARKETING_KONFIG.teamAnteileDeckel + (teamAnteileVorDeckel - MARKETING_KONFIG.teamAnteileDeckel) * WERBE_STAR.deckelBremse
-    : MARKETING_KONFIG.teamAnteileDeckel;
-  const deckelGreift = teamAnteileVorDeckel > MARKETING_KONFIG.teamAnteileDeckel + 1e-9;
+  // Star-Kurve: weiche Bremse ab 10 % der Gehaltssumme statt Deckel, darueber zaehlt jeder weitere C noch zur Haelfte.
+  const star = werbeKurveFuer(gameState) != null;
+  const schwelle = star ? WERBE_STAR.teamBremseAnteil * zeilen.reduce((s, z) => s + Math.max(0, z.gehalt), 0) : MARKETING_KONFIG.teamAnteileDeckel;
+  const deckel = star ? schwelle + (teamAnteileVorDeckel - schwelle) * WERBE_STAR.deckelBremse : schwelle;
+  const deckelGreift = teamAnteileVorDeckel > schwelle + 1e-9;
   if (deckelGreift) {
     // Deckel (Schere reich/arm): die Team-Anteile werden gleichmaessig gekuerzt, der Rest geht als Spieler-Anteil an die Moral.
     const faktor = deckel / teamAnteileVorDeckel;
     zeilen = zeilen.map((z) => {
       const ansTeam = z.ergebnis.ansTeam * faktor;
       const anIhn = z.ergebnis.werbegeld - ansTeam;
-      return { ...z, ergebnis: { ...z.ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, z.traits) } };
+      return { ...z, ergebnis: { ...z.ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, z.traits) + z.ergebnis.satzMoral } };
     });
   }
   let werbegeld = 0;
@@ -230,7 +237,7 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
   };
 }
 
-function zeileAus(player: Player, entry: RosterEntry, moralOhne: number | null, ergebnis: MarketingSpielerErgebnis, istGesicht: boolean): MarketingKaderZeile {
+function zeileAus(player: Player, entry: RosterEntry, moralOhne: number | null, ergebnis: MarketingSpielerErgebnis, istGesicht: boolean, klausel: -1 | 0 | 1): MarketingKaderZeile {
   return {
     playerId: player.id,
     name: player.name,
@@ -241,7 +248,7 @@ function zeileAus(player: Player, entry: RosterEntry, moralOhne: number | null, 
     rating: player.rating,
     gehalt: entry.salary,
     restlaufzeit: Number.isFinite(entry.contractLength) ? entry.contractLength : null,
-    klausel: entry.marketingKlausel ?? 0,
+    klausel,
     moralOhne,
     traits: [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])],
     istGesicht,

@@ -8,7 +8,7 @@ import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { FANPROFILE, TRAIT_TABELLE } from "@/lib/marketing/marketing-daten";
 import {
-  MARKETING_KONFIG,
+  MARKETING_KONFIG, WERBE_STAR,
   berechneMarketing,
   berechneTeamAnteil,
   driftFanfarbe,
@@ -306,7 +306,9 @@ describe("Buchung je Spieltag = gezeigt", () => {
   });
 
   it("Mensch = KI: die Buchung verzweigt nirgends nach Besitzer", () => {
-    const { mit } = fixture();
+    const { mit: basis } = fixture();
+    // Gleicher Werbesatz fuer alle: nur OHNE eigene Wahl unterscheiden sich KI (nach Finanzwert) und Mensch (ausgewogen).
+    const mit: GameState = { ...basis, seasonState: { ...basis.seasonState, marketingSatz: Object.fromEntries(basis.teams.map((t) => [t.teamId, 0 as const])) } };
     const gemischt: GameState = {
       ...mit,
       seasonState: {
@@ -482,18 +484,19 @@ describe("Schere: Teammarke nach Finanzwert und Deckel der Team-Anteile", () => 
     }
   });
 
-  it("Star-Kurve: ueber der Schwelle zaehlt jeder weitere C noch zur Haelfte (weiche Bremse)", () => {
+  it("Star-Kurve: ueber 10 % der Gehaltssumme zaehlt jeder weitere C noch zur Haelfte (weiche Bremse)", () => {
     const { mit } = fixture();
     const vorher = marketingTeamUebersicht(mit, TEAM_A);
-    const konfig = MARKETING_KONFIG as unknown as { teamAnteileDeckel: number };
-    const alt = konfig.teamAnteileDeckel;
+    const konfig = WERBE_STAR as unknown as { teamBremseAnteil: number };
+    const alt = konfig.teamBremseAnteil;
+    const gehalt = vorher.zeilen.reduce((summe, z) => summe + z.gehalt, 0);
     try {
-      konfig.teamAnteileDeckel = vorher.teamAnteileVorDeckel / 2;
+      konfig.teamBremseAnteil = vorher.teamAnteileVorDeckel / 2 / gehalt;
       const nachher = marketingTeamUebersicht({ ...mit }, TEAM_A);
       expect(nachher.deckelGreift).toBe(true);
       expect(nachher.teamAnteile).toBeCloseTo(vorher.teamAnteileVorDeckel * 0.75, 6);
     } finally {
-      konfig.teamAnteileDeckel = alt;
+      konfig.teamBremseAnteil = alt;
     }
   });
 });

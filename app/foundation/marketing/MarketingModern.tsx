@@ -23,7 +23,8 @@ import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht, type MarketingKaderZeile } from "@/lib/marketing/marketing-team";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
-import { teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import WerbesatzWahl from "./WerbesatzWahl";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
 
 import "@/app/foundation/finances/finanzen-modern.css";
@@ -264,8 +265,9 @@ function KaderTabelle({
   );
 }
 
-function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number }) {
-  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · Deckel: 15 bis ${grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team`;
+function Karten({ u, grenze, children }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number; children?: ReactNode }) {
+  const star = Boolean(u.zeilen[0]?.ergebnis.star);
+  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · ${star ? "Werbesatz" : "Klausel"} · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · ${star ? "Bremse" : "Deckel"}: 15 bis ${grenze} % · ${star ? "15 / 20 / 24 % vom Gehalt (je Werbesatz, mal Form) · ab 10 % der Gehaltssumme zählt die Hälfte" : "22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team"}`;
   return (
     <div className="mk-karten">
       <section className="mk-karte" aria-label="Wohin das Werbegeld geht">
@@ -273,7 +275,7 @@ function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; 
         <dl>
           <div><dt>Werbegeld im Kader</dt><dd className="bc-t">{C1(u.werbegeld)}</dd></div>
           <div><dt>an die Spieler (Moral)</dt><dd className="bc-t">{C1(u.spielerAnteile)}</dd></div>
-          <div><dt>Team-Anteile{u.deckelGreift ? (u.zeilen[0]?.ergebnis.star ? " (Bremse ab 12 C)" : " (Deckel 12 C)") : ""}</dt><dd className="bc-t">{C1(u.teamAnteile)} <small>({u.mittlererAnteilProzent} %)</small></dd></div>
+          <div><dt>Team-Anteile{u.deckelGreift ? (star ? " (Bremse ab 10 % der Gehälter)" : " (Deckel 12 C)") : ""}</dt><dd className="bc-t">{C1(u.teamAnteile)} <small>({u.mittlererAnteilProzent} %)</small></dd></div>
           <div><dt>Teammarke (nach Budget-Rang)</dt><dd className="bc-t">{C1(u.teammarke)}</dd></div>
           {(() => {
             const vorFaktor = u.teammarke + u.teamAnteile;
@@ -291,6 +293,7 @@ function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; 
           <div><dt>Teamerfolg</dt><dd className="bc-t">{vz(u.erfolg.punkte)} <small>{u.erfolg.grund}</small></dd></div>
         </dl>
       </section>
+      {children}
     </div>
   );
 }
@@ -394,12 +397,15 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         ))}
         <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
         {e.star ? (
-          <div className="mk-zl"><span>Star-Stufe aus der Stärke {Math.round(e.star.staerke)} (× Vermarktbarkeit {Math.round(e.marketability)})</span><b className="bc-t">{e.star.stufe.toLocaleString("de-DE", { maximumFractionDigits: 2 })}</b></div>
+          <>
+            <div className="mk-zl"><span>Star-Stufe aus der Stärke {Math.round(e.star.staerke)} (× Vermarktbarkeit {Math.round(e.marketability)})</span><b className="bc-t">{e.star.stufe.toLocaleString("de-DE", { maximumFractionDigits: 2 })}</b></div>
+            <div className="mk-zl"><span>Form der letzten Spieltage (Einsätze und Plätze)</span><b className="bc-t">{Math.round(e.star.form * 100)} %</b></div>
+          </>
         ) : null}
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
         <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(e.netzAnteil * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an {pronomen(z).ihn}: {pronomen(z).sein("e")} Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
-        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
+        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag !== 0 ? <><BcMoralGesicht wert={Math.max(0, Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag))} groesse={16} /> {e.moralZuschlag > 0 ? "+" : MINUS}{Math.abs(e.moralZuschlag)}</> : "±0"}</b></div>
         <p className="mk-klein">Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren{u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams ({u.erfolg.grund}).</p>
       </div>
     </div>
@@ -514,7 +520,9 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             ) : null}
             {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
               <>
-                <Karten u={u} grenze={teamAnteilMaxFuer(gameState)} />
+                <Karten u={u} grenze={teamAnteilMaxFuer(gameState)}>
+                  {werbeKurveFuer(gameState) && aktiv ? <WerbesatzWahl gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} /> : null}
+                </Karten>
                 <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} onOpenPlayer={onOpenPlayer} />
               </>
             )}

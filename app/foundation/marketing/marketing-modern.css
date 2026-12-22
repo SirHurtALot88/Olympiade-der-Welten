@@ -24,6 +24,43 @@
   padding: 7px 12px 8px;
   min-width: 0;
 }
+/* Werbesatz des Teams: drei Stufen nebeneinander in der dritten Karte. */
+.mk-satz-wahl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mk-satz-wahl button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 5px 8px;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r-s);
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: var(--fin-text);
+  cursor: pointer;
+}
+.mk-satz-wahl button.an {
+  border-color: var(--bc-gold);
+  box-shadow: inset 0 0 0 1px var(--bc-gold);
+}
+.mk-satz-wahl button:disabled {
+  cursor: default;
+}
+.mk-satz-wahl small {
+  color: var(--bc-leise);
+  font-size: var(--fin-klein);
+  line-height: 1.2;
+}
+.mk-satz-wahl span {
+  font-weight: 700;
+}
+
 .mk-karte h3 {
   margin: 0 0 4px;
   font: 600 var(--fin-klein) var(--bc-zahl);

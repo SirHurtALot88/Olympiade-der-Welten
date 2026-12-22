@@ -146,7 +146,8 @@ export type TransfermarktBuyPreview = {
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
-  klausel?: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  /** `teamSatz`: Star-Kurve, die eine Zeile zeigt den Werbesatz des Teams (nur Anzeige). */
+  klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   offerRatio?: number | null;
   yearlySalarySchedule?: ContractYearSalary[];
   totalSalary?: number | null;

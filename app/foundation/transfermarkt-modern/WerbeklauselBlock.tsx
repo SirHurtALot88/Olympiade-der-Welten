@@ -8,7 +8,7 @@
  */
 import { pronomen } from "@/lib/text/pronomen";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
-import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
+import { WERBESATZ_NAMEN, type Werbeklausel } from "@/lib/marketing/marketing-modell";
 
 import { betragC, de, jeSpieltag } from "./tm-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
@@ -104,6 +104,25 @@ export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi,
           </span>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Star-Kurve: der Werbesatz gilt fuers ganze Team und wird im Marketing gewaehlt; hier nur, was der Spieler damit bringt. */
+export function WerbesatzAnzeige({ geschlecht, zeile }: { geschlecht?: string | null; zeile: KlauselZeile }) {
+  const e = zeile.ergebnis;
+  if (!e) return null;
+  return (
+    <div className="wkl" data-testid="wk-teamsatz">
+      <h4>Werbung</h4>
+      <div className="wk-sum">
+        <span>
+          Werbesatz deines Teams: <b>{WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}</b> ({e.teamAnteilProzent} % für das Team), festgelegt im Marketing.
+        </span>
+        <span>
+          Je Saison ans Team <b className="t">{betragC(e.ansTeam)}</b> · an {pronomen(geschlecht).ihn} <b className="t">{betragC(e.anIhn)}</b> (Moral {e.moralZuschlag >= 0 ? "+" : "−"}{Math.abs(e.moralZuschlag)})
+        </span>
+      </div>
     </div>
   );
 }

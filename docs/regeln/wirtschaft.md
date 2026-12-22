@@ -216,9 +216,13 @@ Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folg
 Chris am Kauf-Tisch des besten Spielers (0,5 bis 0,7 C ans Team bei 22,3 C Gehalt): „Impact für einen Spieler seines Ausmaßes ist deutlich zu gering“.
 Stempel `marketingRegel.werbeKurve: "star"` (nur beim Anlegen, Abfrage `werbeKurveFuer`), Rückweg `OLY_WERBE_KURVE=alt`, Notbremse `alt-sofort`.
 
-- Werbegeld je Saison = 13,1 C (Liga 2: 9,8 C) × ((Stärke − 32) / 40)² × Vermarktbarkeit / 70; keine Obergrenze (`WERBE_STAR`).
-- Sicherheitsnetz 32 / 35 / 38 % des Gehalts (statt 22 / 25 / 28); Team-Deckel 12 C wird zur weichen Bremse (darüber zählt die Hälfte).
-- Geeicht auf dieselbe Liga-Summe wie die alte Kurve (Umverteilung, kein neues Geld). Rechnung: `scripts/miss-werbegeld.ts` an einem Spielstand.
+Chris, 22.12., zweite Runde: „bitte aufpassen dass es aber nicht SO viel ist dass es die Gehälter am ende krass zusammenschrumpft … an der Performance des Spielers hängen“ und „wir haben einen Satz der für das ganze Team gilt, du kannst es also in Verhandlungen anzeigen, aber den Satz vom Marketing legt man im Marketing selber fest und wirkt sich dann auf alle Spieler, deren Moral und das Team-Cash aus“.
+
+- Werbegeld je Saison = 13,1 C (Liga 2: 9,8 C) × ((Stärke − 32) / 40)² × Vermarktbarkeit / 70 × Form; keine Obergrenze (`WERBE_STAR`).
+- **Form** (`lib/marketing/werbe-form.ts`): 0,6 bis 1,25 aus den letzten 5 Spieltagen (Einsätze und Platzierung); ohne Daten 1.
+- **Werbesatz des Teams** (`seasonState.marketingSatz[teamId]`, Abfrage `werbesatzFuer`, jederzeit im Marketing änderbar; KI und delegierte Teams wählen nach Finanzen): Spieler behalten mehr / Ausgewogen / Verein nimmt mehr = Grundanteil 30 / 40 / 50 %, höchstens 15 / 20 / 24 % vom Gehalt (mal Form), Moral +3 / ±0 / −3 (mal Trait-Gewicht). Gilt für alle Spieler; in Verhandlungen nur angezeigt. Die Werbeklausel je Vertrag und ihr Gehaltsauf-/abschlag entfallen in neuen Spielen.
+- Team-Bremse: ab 10 % der Gehaltssumme zählt jeder weitere C Team-Anteil zur Hälfte (statt Deckel 12 C).
+- Rechnung an einem Spielstand: `scripts/miss-werbegeld.ts`.
 
 ## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
 

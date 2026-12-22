@@ -19,6 +19,7 @@
  *
  * Jeder Rechenweg fragt `marketingAktiv(gameState)`, nie die Variable.
  *
+ * Mit der Star-Kurve ersetzt der Werbesatz des Teams (`werbesatz.ts`) die Klausel je Vertrag.
  * STAR-KURVE (22.12., `marketingRegel.werbeKurve: "star"`): NUR NEUE SPIELE. Gesetzt allein beim Anlegen (`stempleMarketingBeimAnlegen`), beim
  * Saisonwechsel fortgefuehrt; ein Spielstand ohne die Marke bekommt sie nie. `OLY_WERBE_KURVE=alt` = Rueckweg (neue Spiele und neue Saisons ohne),
  * `alt-sofort` = Notbremse (die Buchung spiegelt sie in den Stempel und rechnet den Stand neu).

@@ -64,8 +64,10 @@ function bestuecke(gameState: GameState, jeTeam = 8): GameState {
   return { ...gameState, rosters };
 }
 
+/** Klausel je Vertrag = Spielstaende ohne Star-Kurve (22.12.); neue Spiele haben stattdessen den Werbesatz des Teams (werbegeld-star-kurve.test.ts). */
 function neuesSpiel(): GameState {
-  return stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(bestuecke(createFreshSeasonOneGameState())));
+  const gs = stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(bestuecke(createFreshSeasonOneGameState())));
+  return { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
 }
 
 describe("Werbeklausel: Stufen, Gehalt, Netz", () => {

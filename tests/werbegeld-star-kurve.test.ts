@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { FANPROFILE } from "@/lib/marketing/marketing-daten";
 import { MARKETING_KONFIG, WERBE_STAR, berechneMarketing, starStufe, type MarketingSpielerEingabe, type MarketingTeamEingabe } from "@/lib/marketing/marketing-modell";
 import { stempleMarketingBeimAnlegen, stempleMarketingNachLaden, werbeKurveFuer } from "@/lib/marketing/marketing-regel";
-import { aktualisiereMarketingStand, marketingStempelFuerSaisonwechsel } from "@/lib/marketing/marketing-team";
+import { aktualisiereMarketingStand, marketingKaderHash, marketingStempelFuerSaisonwechsel, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
+import { klauselFuerVertrag, klauselZeilen } from "@/lib/marketing/marketing-klausel";
+import { werbeForm, werbeFormFuer } from "@/lib/marketing/werbe-form";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
+import { waehleWerbesatz } from "@/lib/marketing/werbesatz-wahl";
 
 /** Werbegeld-Star-Kurve (22.12.): Stars lohnen sich, schwache Spieler bringen nichts; nur neue Spiele, Rueckweg OLY_WERBE_KURVE. */
 const TEAM: MarketingTeamEingabe = {
@@ -32,13 +37,84 @@ describe("Star-Kurve: die Rechnung", () => {
     expect(starStufe(72)).toBeCloseTo(1);
     expect(starStufe(99)).toBeGreaterThan(2);
   });
-  it("Netz 35 % statt 25 % des Gehalts", () => {
+  it("Netz je Werbesatz 15 / 20 / 24 % vom Gehalt, mal Form (stark und ausgewogen hoechstens 25 %)", () => {
     const e = berechneMarketing(spieler(91, 10), star);
     expect(e.netzGreift).toBe(true);
     expect(e.ansTeam).toBeCloseTo(10 * WERBE_STAR.klauselNetz["0"]);
+    expect(berechneMarketing({ ...spieler(91, 10), form: 1.25 }, star).ansTeam).toBeCloseTo(2.5);
+    expect(berechneMarketing({ ...spieler(91, 10), form: 0.6 }, star).ansTeam).toBeCloseTo(1.2);
+    expect(berechneMarketing({ ...spieler(91, 10), klausel: 1 }, star).ansTeam).toBeCloseTo(2.4);
     const alt = berechneMarketing(spieler(91, 10), TEAM);
     expect(alt.netzAnteil).toBe(MARKETING_KONFIG.klauselNetz["0"]);
     expect(alt.star).toBeNull();
+  });
+});
+
+describe("Werbesatz des Teams", () => {
+  const star = { ...TEAM, werbeKurve: "star" as const };
+  it("wirkt auf die Moral aller, auch ohne Werbegeld; niemand lehnt ihn ab; Diva staerker", () => {
+    const mitlaeufer = { ...spieler(30), traits: [] as string[] };
+    expect(berechneMarketing({ ...mitlaeufer, klausel: 1 }, star).moralZuschlag).toBe(-3);
+    expect(berechneMarketing({ ...mitlaeufer, klausel: -1 }, star).moralZuschlag).toBe(3);
+    expect(berechneMarketing({ ...mitlaeufer, klausel: 0 }, star).moralZuschlag).toBe(0);
+    expect(berechneMarketing({ ...mitlaeufer, traits: ["Diva"], klausel: 1 }, star).satzMoral).toBeLessThan(-3);
+    expect(berechneMarketing({ ...mitlaeufer, klausel: 1 }, TEAM).satzMoral).toBe(0);
+  });
+  it("Wahl: nur drei Stufen, nur mit Star-Kurve; gilt fuer alle Spieler des Teams", () => {
+    const gs = neu();
+    const teamId = gs.teams[0]!.teamId;
+    expect(waehleWerbesatz(gs, teamId, 2).ok).toBe(false);
+    const alt = { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
+    expect(waehleWerbesatz(alt, teamId, 1).ok).toBe(false);
+    const r = waehleWerbesatz(gs, teamId, 1);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(werbesatzFuer(r.gameState, teamId)).toBe(1);
+    const u = marketingTeamUebersicht(r.gameState, teamId);
+    expect(u.zeilen.every((z) => z.klausel === 1)).toBe(true);
+    // Die Wahl macht den gebuchten Stand ungueltig: die naechste Buchung rechnet mit dem neuen Satz.
+    expect(marketingKaderHash(r.gameState, teamId)).not.toBe(marketingKaderHash(gs, teamId));
+  });
+});
+
+describe("In Verhandlungen", () => {
+  it("keine Klausel je Vertrag und kein Gehaltsaufschlag; eine Zeile mit dem Werbesatz des Teams", () => {
+    const basis = neu();
+    const teamId = basis.teams[0]!.teamId;
+    const player = basis.players[0]!;
+    const r = waehleWerbesatz(basis, teamId, 1);
+    if (!r.ok) throw new Error(r.reason);
+    expect(klauselFuerVertrag(r.gameState, teamId, player, 1)).toBe(0);
+    const zeilen = klauselZeilen(r.gameState, teamId, player, 10, 3, null);
+    expect(zeilen).toHaveLength(1);
+    expect(zeilen[0]).toMatchObject({ klausel: 1, gehalt: 10, erlaubt: true });
+  });
+});
+
+describe("Werbe-Form der letzten Spieltage", () => {
+  it("Bank 60 %, Stammspieler im Mittelfeld 100 %, immer vorn 125 %", () => {
+    expect(werbeForm(0, 1)).toBeCloseTo(0.6);
+    expect(werbeForm(1, 0.5)).toBeCloseTo(1);
+    expect(werbeForm(1, 1)).toBeCloseTo(1.25);
+    expect(werbeForm(0.4, 0.5)).toBeCloseTo(0.76);
+  });
+  it("ohne gewerteten Spieltag 1; mit Daten zaehlt der Einsatz", () => {
+    const gs = neu();
+    expect(werbeFormFuer(gs, "a", true)).toBe(1);
+    const mit = {
+      seasonState: {
+        ...gs.seasonState,
+        matchdayResults: [{ id: "m1" }],
+        playerDisciplinePerformances: [
+          { matchdayResultId: "m1", disciplineId: "d", playerId: "a", rankInDiscipline: 1 },
+          { matchdayResultId: "m1", disciplineId: "d", playerId: "b", rankInDiscipline: 3 },
+        ],
+      },
+    } as unknown as GameState;
+    expect(werbeFormFuer(mit, "a", true)).toBeCloseTo(1.25);
+    expect(werbeFormFuer(mit, "b", true)).toBeCloseTo(0.6);
+    expect(werbeFormFuer(mit, "bank", true)).toBeCloseTo(0.6);
+    expect(werbeFormFuer(mit, "fremd", false)).toBe(1);
   });
 });
 

@@ -15,6 +15,8 @@ import {
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
 import { awardsWerbewertFuer } from "@/lib/awards/awards-wirkung";
+import { werbeFormFuer } from "@/lib/marketing/werbe-form";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { kapitaensStrahlkraft } from "@/lib/morale/kapitaens-binde";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -132,6 +134,14 @@ export function perzentilFuer(gameState: GameState, teamId: string, playerId: st
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   const fest = stand && stand.seasonId === seasonId ? stand.leistungPerz[playerId] : undefined;
   return fest ?? leistungsPerzentile(gameState).get(playerId) ?? 0;
+}
+
+/** Form-Faktor: der im Marketing-Stand gebuchte Wert, sonst der heutige (wie `perzentilFuer`). */
+export function formFuer(gameState: GameState, teamId: string, playerId: string): number {
+  const stand = gameState.seasonState?.marketingStand?.[teamId];
+  const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
+  const fest = stand && stand.seasonId === seasonId ? stand.form?.[playerId] : undefined;
+  return fest ?? werbeFormFuer(gameState, playerId, gameState.rosters.some((r) => r.playerId === playerId));
 }
 
 export function istVerletzt(gameState: Pick<GameState, "seasonState">, playerId: string, teamId: string): boolean {
@@ -310,10 +320,12 @@ export function marketingSpielerFuer(
       traits: alleTraits(player),
       leistungPerz: perzentilFuer(gameState, teamId, player.id),
       staerke: Number.isFinite(player.rating) ? player.rating : 0,
+      form: formFuer(gameState, teamId, player.id),
       gehalt: jahresgehalt(player, entry),
       moralOhne,
       restlaufzeit: Number.isFinite(entry.contractLength) ? entry.contractLength : null,
-      klausel: entry.marketingKlausel ?? 0,
+      // Star-Kurve: ein Satz fuers ganze Team statt der Klausel je Vertrag.
+      klausel: werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0),
       // Verletzte zaehlen zur Haelfte; der Verfuegbarkeitsstatus steht im Kader-Hash des Dauer-Caches (marketing-team.ts).
       verletzt: istVerletzt(gameState, player.id, teamId),
       istGesicht: gesichtErzwingen ?? aushaengeschildFuer(gameState, teamId) === player.id,

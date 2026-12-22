@@ -20,7 +20,7 @@ import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
-import WerbeklauselBlock from "./WerbeklauselBlock";
+import WerbeklauselBlock, { WerbesatzAnzeige } from "./WerbeklauselBlock";
 import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -115,7 +115,7 @@ type Stand = {
   rosterAfter: number | null;
   confirmToken: string | null;
   /** Werbeklausel (23.11.): Vorschau des Servers; `null`, solange die Regel nicht gilt. */
-  klausel: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  klausel: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   /** Gehalt, das unterschrieben wird (verhandeltes Gehalt mit Klausel-Faktor). */
   gehaltK: number | null;
   /** Vertragswert (Stempel `vertragsPlan`): Erwartung im Nebel gestuft, Formkarten-Beitrag — vom Server vergroebert. */
@@ -923,6 +923,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </>
               ) : null}
               {stand?.klausel ? (
+                stand.klausel.teamSatz ? <WerbesatzAnzeige geschlecht={props.geschlecht} zeile={stand.klausel.zeilen[0]!} /> :
                 <WerbeklauselBlock
                   geschlecht={props.geschlecht}
                   zeilen={stand.klausel.zeilen}
