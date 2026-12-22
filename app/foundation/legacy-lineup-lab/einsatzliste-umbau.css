@@ -1108,30 +1108,36 @@
   top: 1px;
   bottom: auto;
 }
-/* Eine Zeile nur auf breiten Schirmen; schmal stehen Wort und Zahl untereinander (mehr Platz in der Hoehe). */
-@media (min-width: 1801px) {
-  .elm .elm-raster .elm-vital {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.25em;
-  }
-  .elm .elm-raster .elm-vital__k {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.3em;
-    padding: 0.12em 0.3em 0.36em;
-  }
-  .elm .elm-raster .elm-vital__k b {
-    font-size: 1.3em;
-  }
-  .elm .elm-raster .elm-vital__k .elm-ersch {
-    position: absolute;
-    left: 0.3em;
-    right: 0.3em;
-    bottom: 0.14em;
-    height: 0.24em;
-  }
+/* Raster (sechs und mehr Plaetze): Ausdauer und Verletzung flach in einer Zeile, etwa halb so hoch wie
+   in den Duell-Zeilen (Chris 22.12.). Der Erschoepfungsbalken ist eine schmale Linie am unteren Rand. */
+.elm .elm-raster .elm-vital {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25em;
+}
+.elm .elm-raster .elm-vital__k {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2em;
+  padding: 0.22em 0.25em 0.4em;
+}
+.elm .elm-raster .elm-vital__k small {
+  font-size: max(8.5px, 0.62em);
+  letter-spacing: 0.02em;
+}
+.elm .elm-raster .elm-vital__k b {
+  font-size: 1.05em;
+}
+.elm .elm-raster .elm-vital__k b .elm-lz {
+  padding: 0 0.2em;
+}
+.elm .elm-raster .elm-vital__k .elm-ersch {
+  position: absolute;
+  left: 0.3em;
+  right: 0.3em;
+  bottom: 0.12em;
+  height: 0.18em;
 }
 /* Raster (Chris 22.12.): größeres Spielerbild. Die Höhe dafür kommt aus den Abständen der Karte, damit nichts rollt. */
 @media (min-width: 761px) {
@@ -1259,6 +1265,10 @@
   }
   .elm .elm-gegnerreihe {
     display: none;
+  }
+  /* Schmale Karte: die beiden Kaestchen untereinander. */
+  .elm .elm-raster .elm-vital {
+    grid-template-columns: minmax(0, 1fr);
   }
   .elm .elm-hand__kopf {
     flex-wrap: wrap;
