@@ -190,6 +190,7 @@ import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/reso
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { baueTagesPpKurve, type PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 
 /**
  * ARENA_RESOLVED_DISCIPLINE_IDS lebt seit A3 (docs/pm-briefings/projektmanager-plan-kampfmodell-
@@ -615,6 +616,8 @@ export type RunBattleModeArenaMatchdayResult = {
   individualBoxscorePpsByPlayerId: Map<string, number>;
   /** Nur mit Tagesanker: C2-PP VOR dem Anker (gedeckelt wie kalibriert), ausschliesslich fuer E1. */
   individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>;
+  /** Rohwert -> gebuchte PP dieses Spieltags, nur fuer die laufende Anzeige (lib/resolve/pp-tages-kurve.ts). */
+  ppTagesKurve?: PpTagesKurve;
   /** SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler aus dem Boxscore (nur Climbing-Canyon); reine Statistik, keine Wertung. Fehlt, wenn niemand geholfen hat. */
   supportByPlayerId?: Map<string, SupportWerte>;
   /** BEZIEHUNGEN (B2, 15.12.): die Koerperkontakte aller Duelle dieses Spieltags (Zeitfahren), reine Nachlese; fehlt, wenn es keine gab. */
@@ -892,6 +895,7 @@ export async function runBattleModeArenaMatchday(
     overridesByTeamId,
     individualBoxscorePpsByPlayerId,
     ...(vorAnkerAus.ppVorAnker ? { individualBoxscorePpsVorAnkerByPlayerId: vorAnkerAus.ppVorAnker } : {}),
+    ppTagesKurve: baueTagesPpKurve(alleFixtureErgebnisse.flatMap((result) => result.boxscore), individualBoxscorePpsByPlayerId),
     ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
     ...(karten.length > 0 ? { karten } : {}),

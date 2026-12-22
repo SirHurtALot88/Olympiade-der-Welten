@@ -9,6 +9,7 @@
  *    rechnet das HUD nichts mehr dazu).
  *  - Die gebuchten Spieler-PP beider Teams des eigenen Spiels (`entries[].pointsAwarded`), fuer den Endwert der Karten.
  */
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import { buildStandingsMatchdayRankPair } from "@/lib/foundation/season-standings-matchday-rank-delta";
@@ -110,6 +111,8 @@ export type ArenaHudKontext = {
   tagesPp?: number[];
   /** Rohdaten des Reiters „Warum“ der Ergebnisseite, je Team. */
   warum?: Record<string, WarumTeamDaten>;
+  /** Rohwert -> gebuchte PP des Spieltags (ohne Spieler): damit rechnet das HUD den laufenden Wert um. `null` ohne Arena-Buchung. */
+  ppKurve?: PpTagesKurve | null;
 };
 
 export function baueArenaHudKontext(input: {
@@ -281,6 +284,7 @@ export function baueArenaHudKontext(input: {
       ownTeamId: input.ownTeamId ?? null,
     }),
     eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    ppKurve: disziplin?.ppTagesKurve ?? null,
     tagesPp: (disziplin?.teamResults ?? []).flatMap((z) =>
       (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : [])),
     ),

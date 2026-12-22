@@ -525,10 +525,12 @@ export function impactImSpieltag(input: {
   erwartetRoh: number;
   erwartung: number;
   fortschritt: number;
-  quantile: ReadonlyArray<readonly [number, number]>;
-  tagQuantile: ReadonlyArray<readonly [number, number]>;
+  quantile?: ReadonlyArray<readonly [number, number]> | null;
+  tagQuantile?: ReadonlyArray<readonly [number, number]> | null;
+  /** Die Umrechnung dieses Spieltags (`ppAusTagesKurve`): geht vor den Quantilen und trifft am Ende genau die Buchung. */
+  ppAusTag?: (wert: number) => number | null;
 }): number {
-  const pp = (wert: number) => wertAusQuantil(quantilVonWert(wert, input.quantile), input.tagQuantile);
+  const pp = (wert: number) => input.ppAusTag?.(wert) ?? wertAusQuantil(quantilVonWert(wert, input.quantile ?? []), input.tagQuantile ?? []);
   const p = Math.min(1, Math.max(0, Number.isFinite(input.fortschritt) ? input.fortschritt : 0));
   return Math.max(0, pp(input.hochgerechnet) + (1 - p) * (input.erwartung - pp(input.erwartetRoh)));
 }

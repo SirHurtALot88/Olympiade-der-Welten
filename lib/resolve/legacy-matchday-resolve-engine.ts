@@ -398,6 +398,7 @@ export function buildLegacyMatchdayResolvePreview(
     arenaTeamPointsByDisciplineId: options?.arenaTeamPointsByDisciplineId ?? null,
     arenaIndividualBoxscorePpsByDisciplineId: options?.arenaIndividualBoxscorePpsByDisciplineId ?? null,
     arenaIndividualBoxscorePpsVorAnkerByDisciplineId: options?.arenaIndividualBoxscorePpsVorAnkerByDisciplineId ?? null,
+    arenaPpTagesKurveByDisciplineId: options?.arenaPpTagesKurveByDisciplineId ?? null,
     arenaSupportByDisciplineId: options?.arenaSupportByDisciplineId ?? null,
     arenaBegegnungenByDisciplineId: options?.arenaBegegnungenByDisciplineId ?? null,
     arenaKartenByDisciplineId: options?.arenaKartenByDisciplineId ?? null,
@@ -1663,6 +1664,9 @@ export function buildLegacyMatchdayResolvePreview(
       // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte der Arena-Rechnung dieser Disziplin (reine Nachlese, nie in Punkten/PP); gebucht werden sie erst beim Buchen des Spieltags.
       ...arenaBegegnungenFuerDisziplin(disciplineId),
       ...arenaKartenFuerDisziplin(disciplineId),
+      ...(isBattleModeArenaEligible && resolveOptions.arenaPpTagesKurveByDisciplineId?.get(disciplineId)
+        ? { ppTagesKurve: resolveOptions.arenaPpTagesKurveByDisciplineId.get(disciplineId)! }
+        : {}),
     };
   });
 

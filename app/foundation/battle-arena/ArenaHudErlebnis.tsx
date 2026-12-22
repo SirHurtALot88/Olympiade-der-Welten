@@ -1,5 +1,6 @@
 "use client";
 
+import { ppAusTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -986,9 +987,12 @@ export default function ArenaHudErlebnis({
       const gebuchtPp = stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId] : undefined;
       const fortschritt = stand.done ? 1 : s.fortschritt;
       const hochgerechnet = hochrechnung({ wert: s.wert, fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis });
+      // Erst die Umrechnung dieses Spieltags (trifft am Ende die Buchung), sonst die Lage in der gezogenen Verteilung.
+      const kurve = wiedergabe === "heute" ? null : kontext?.ppKurve;
+      const hatKurve = ppAusTagesKurve(kurve, hochgerechnet, torwart) != null;
       const rohVerteilung = tagQuantile ? quantileFuer(torwart) : null;
-      const impactRoh = tagQuantile && rohVerteilung
-        ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile })
+      const impactRoh = hatKurve || (tagQuantile && rohVerteilung)
+        ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile, ppAusTag: (w) => ppAusTagesKurve(kurve, w, torwart) })
         : ppAusWert(hochgerechnet, torwart);
       const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
       const key = `${seite}|${s.n}`;
