@@ -24,6 +24,8 @@ Braucht `auslandLohn`. **Nur neue Spiele**; Rückweg `OLY_AUSLAND_BESTE_FREIE=al
 | Stärke SOL2 / VES1 | 0,71 / 0,65 | 0,80 / 0,74 |
 | Gehalt zu festen Einnahmen VES1 / SOL2 | ca. 84 % / 84 % | ca. 106 % / 103 % |
 
+**Saisonende, nur gerechnet** (Schalter `--saisonende`, derselbe Jahresabschluss wie im Spiel, keine gespielte Saison): kein Auslandsklub im Minus, mit und ohne Regel. Kleinste Kasse eines Klubs 9,0 (mit) gegen 13,3 (ohne).
+
 Die Spalte „Gehalt/fest“ im Messwerkzeug rechnet gegen den Saison-Plan (feste Einnahmen / 0,9); die echten Anteile liegen um den Faktor 1,11 höher.
 
 ## Messen
