@@ -2,8 +2,7 @@
 
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
-import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
-import { transferlisteMarkenText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
+import { TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -417,23 +416,6 @@ export default function KaderAnsichten(props: Props) {
                 <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
               </div>
               <div className="fb" style={{ overflow: "auto" }}>
-                {(() => {
-                  const stand = transferlisteStandFuer(vormerkGameState, gewaehlt.playerId);
-                  if (!stand) return null;
-                  return (
-                    <div className="vorst" data-testid="tm-transferliste" title={`Transferliste heißt „zu verkaufen“: andere Klubs sehen das und bieten in den Transferfenstern. Es verkauft nichts und kostet nichts.`}>
-                      <b>{stand.gelistet ? transferlisteMarkenText(stand) + (stand.wunschpreis == null ? " · Preis offen" : "") : "Nicht auf der Transferliste"}</b>
-                      <div className="akt">
-                        <TransferlisteKnopf
-                          gameState={vormerkGameState}
-                          playerId={gewaehlt.playerId}
-                          onOeffnen={props.darfVerwalten && props.openTransferliste ? () => props.openTransferliste?.(gewaehlt.playerId) : undefined}
-                          className="knopf haupt"
-                        />
-                      </div>
-                    </div>
-                  );
-                })()}
                 {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (
@@ -476,6 +458,11 @@ export default function KaderAnsichten(props: Props) {
                   } : null}
                   verletzt={props.verletzt.has(gewaehlt.playerId)}
                   darfVerwalten={props.darfVerwalten}
+                  transferliste={vormerkGameState ? {
+                    gameState: vormerkGameState,
+                    playerId: gewaehlt.playerId,
+                    onOeffnen: props.darfVerwalten && props.openTransferliste ? () => props.openTransferliste?.(gewaehlt.playerId) : undefined,
+                  } : null}
                 />
                 {aufloesung && props.darfVerwalten && (
                   <div className="vorst" data-testid="tm-aufloesen-kasten">

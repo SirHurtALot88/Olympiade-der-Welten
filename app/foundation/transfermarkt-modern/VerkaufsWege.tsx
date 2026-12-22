@@ -1,5 +1,8 @@
 "use client";
 
+import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { transferlisteMarkenText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import type { AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { pronomen } from "@/lib/text/pronomen";
 
@@ -12,22 +15,35 @@ import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type V
  * (Transferliste oder Angebot, „Verkaufswert heute“). Kein Sofortverkauf und kein Rechenweg mit Abzügen. Eine Stelle für Verkaufsseite und
  * Verkaufsfenster; reine Anzeige, alle Zahlen kommen vom Server.
  */
-export type PreisGrund = { art: string; text: string; prozent: number };
+export type PreisGrund = { art: string; prozent: number };
 
-const GRUND_TEXT: Record<string, string> = {
-  bracket: "Platz in der Rangliste",
-  vertrag: "Vertrag läuft bald aus",
-  abgabedruck: "Kader zu voll",
-  nachfrage: "Nachfrage",
-  wechselwunsch: "Wechselwunsch",
-};
-
-/** Die Abweichungen des Verkaufswerts vom Marktwert als kurze Gründe mit Prozent; 0 % wird nicht genannt. */
+/** Die Abweichungen des Verkaufswerts vom Marktwert, 0 % wird nicht genannt. */
 export function preisGruendeAus(abloese: AbloeseAnzeige | null | undefined): PreisGrund[] {
   if (!abloese || abloese.abloesefrei) return [];
   return Object.entries(abloese.faktoren)
-    .map(([art, faktor]) => ({ art, text: GRUND_TEXT[art] ?? art, prozent: Math.round((Number(faktor) - 1) * 100) }))
+    .map(([art, faktor]) => ({ art, prozent: Math.round((Number(faktor) - 1) * 100) }))
     .filter((grund) => grund.prozent !== 0);
+}
+
+/** „8 % unter Marktwert, weil der Vertrag nach dieser Saison ausläuft“ (Chris 22.12.: kein Kürzel, ein Satz). */
+export function verkaufswertSatz(abloese: AbloeseAnzeige, gender?: string | null): string {
+  const pr = pronomen(gender);
+  const prozent = abloese.marktwert > 0 ? Math.round((abloese.richtpreis / abloese.marktwert - 1) * 100) : 0;
+  const weil: Record<string, string> = {
+    bracket: `${pr.er} in der Rangliste dort steht, wo so bezahlt wird`,
+    vertrag: abloese.restSaisons <= 1 ? "der Vertrag nach dieser Saison ausläuft" : "der Vertrag nur noch kurz läuft",
+    abgabedruck: "dein Kader zu voll ist",
+    nachfrage: `mehrere Klubs ${pr.ihn} wollen`,
+    wechselwunsch: `${pr.er} weg will`,
+  };
+  if (prozent === 0) return "so viel wie der Marktwert";
+  // Nur die Gruende in Richtung des Ergebnisses; der staerkste zuerst, hoechstens zwei.
+  const gruende = preisGruendeAus(abloese)
+    .filter((g) => Math.sign(g.prozent) === Math.sign(prozent) && weil[g.art])
+    .sort((x, y) => Math.abs(y.prozent) - Math.abs(x.prozent))
+    .slice(0, 2)
+    .map((g) => weil[g.art]);
+  return `${de(Math.abs(prozent), 0)} % ${prozent < 0 ? "unter" : "über"} Marktwert${gruende.length ? `, weil ${gruende.join(" und ")}` : ""}`;
 }
 
 export default function VerkaufsWege(props: {
@@ -51,11 +67,13 @@ export default function VerkaufsWege(props: {
   } | null;
   verletzt: boolean;
   darfVerwalten: boolean;
+  /** Der Knopf „Auf die Transferliste“ sitzt im Kasten „Selbst verkaufen“; ohne `onOeffnen` (nur ansehen) nur der Stand. */
+  transferliste?: { gameState: GameState; playerId: string; onOeffnen: (() => void) | undefined } | null;
 }) {
   const pr = pronomen(props.gender);
   const { abloese, kaufpreis } = props;
   const verkaufswert = abloese && !abloese.abloesefrei ? abloese.richtpreis : null;
-  const gruende = preisGruendeAus(abloese);
+  const liste = props.transferliste ? transferlisteStandFuer(props.transferliste.gameState, props.transferliste.playerId) : null;
   const unterschied = verkaufswert != null ? gegenKaufpreis(verkaufswert, verkaufswert, kaufpreis) : null;
   const v = props.vermittler;
   return (
@@ -82,16 +100,24 @@ export default function VerkaufsWege(props: {
           onZurueck={v.zurueck}
         />
       ) : null}
-      {abloese ? (
+      {abloese || liste ? (
         <div className="vorst vk-weg" data-testid="tm-weg-selbst" title={`Verkaufswert heute ist der Marktwert, angepasst an die Vertragslage: so viel zahlen Klubs ungefähr. ${props.name} kommt dafür auf die Transferliste, oder du wartest auf ein Angebot.`}>
           <span className="vk-weg-kopf"><b>Selbst verkaufen</b><em>Transferliste oder Angebot</em></span>
-          <strong className="t">{abloese.abloesefrei ? "ablösefrei" : `etwa ${betragC(verkaufswert)}`}</strong>
-          {unterschied ? <small className={`t ${unterschied.minus ? "minus" : "plus"}`}>{unterschied.text}</small> : null}
-          <small data-testid="tm-verkaufswert-gruende">
-            {abloese.abloesefrei
-              ? "Der Vertrag ist ausgelaufen: Es kommt kein Geld zurück."
-              : `Verkaufswert heute${gruende.length ? `: ${gruende.map((g) => `${g.text} ${g.prozent > 0 ? "+" : "−"}${de(Math.abs(g.prozent), 0)} %`).join(" · ")}` : ": gleich dem Marktwert"}`}
-          </small>
+          {abloese ? (
+            <>
+              <strong className="t">{abloese.abloesefrei ? "ablösefrei" : `etwa ${betragC(verkaufswert)}`}</strong>
+              {unterschied ? <small className={`t ${unterschied.minus ? "minus" : "plus"}`}>{unterschied.text}</small> : null}
+              <small data-testid="tm-verkaufswert-gruende">
+                {abloese.abloesefrei ? "Der Vertrag ist ausgelaufen: Es kommt kein Geld zurück." : `Verkaufswert heute: ${verkaufswertSatz(abloese, props.gender)}.`}
+              </small>
+            </>
+          ) : null}
+          {liste ? (
+            <div className="akt" data-testid="tm-transferliste" title="Transferliste heißt „zu verkaufen“: andere Klubs sehen das und bieten in den Transferfenstern. Es verkauft nichts und kostet nichts.">
+              {liste.gelistet ? <small>{transferlisteMarkenText(liste) + (liste.wunschpreis == null ? " · Preis offen" : "")}</small> : null}
+              <TransferlisteKnopf gameState={props.transferliste!.gameState} playerId={props.transferliste!.playerId} onOeffnen={props.transferliste!.onOeffnen} className="knopf" />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </>

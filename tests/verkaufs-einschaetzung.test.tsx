@@ -126,7 +126,7 @@ describe("Verkaufs-Einschätzung im neuen Stil", () => {
     expect(html).toContain("Selbst verkaufen");
     expect(html).toContain("etwa 26,1");
     expect(html).toContain("−13,9 C gegen den Kaufpreis");
-    expect(html).toContain("Vertrag läuft bald aus −25 %");
+    expect(html).toContain("25 % unter Marktwert, weil der Vertrag nach dieser Saison ausläuft");
     expect(html).not.toMatch(/Restgehalt zahlt der Verkäufer|Ausstiegsklausel|Richtpreis|undefined|NaN/);
   });
 

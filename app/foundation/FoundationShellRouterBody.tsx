@@ -3153,6 +3153,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               readMetaSource: readMeta.source,
               saveId: activeSaveId,
               roomContext,
+              openTransferliste: setTransferlisteSpielerId,
               selectedTeam: selectedTeam ?? null,
               marketSellPreview,
               marketSellSubject,

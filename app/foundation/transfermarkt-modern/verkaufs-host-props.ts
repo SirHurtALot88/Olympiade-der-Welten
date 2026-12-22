@@ -16,6 +16,8 @@ export type FoundationMarketSellShellHostProps = {
   /** Für den Spielervermittler im Verkaufsfenster (Schreibweg wie auf der Verkaufsseite). */
   saveId?: string | null;
   roomContext?: FoundationRoomContext | null;
+  /** Öffnet das Transferlisten-Fenster (Knopf im Kasten „Selbst verkaufen“). */
+  openTransferliste?: (playerId: string) => void;
   selectedTeam: Team | null;
   marketSellPreview: TransfermarktSellSummary | null;
   marketSellSubject: TransfermarktSellPreviewSubject | null;

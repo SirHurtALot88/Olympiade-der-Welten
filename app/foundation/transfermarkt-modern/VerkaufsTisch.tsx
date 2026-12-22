@@ -52,6 +52,7 @@ export type VerkaufsTischProps = {
   onNeuLaden?: () => void;
   saveId?: string | null;
   roomContext?: FoundationRoomContext | null;
+  openTransferliste?: (playerId: string) => void;
 };
 
 export default function VerkaufsTisch(props: VerkaufsTischProps) {
@@ -173,6 +174,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       } : null}
                       verletzt={istVerletzt(gameState, subject.playerId, teamId)}
                       darfVerwalten={!props.readOnly}
+                      transferliste={{ gameState, playerId: subject.playerId, onOeffnen: !props.readOnly && props.openTransferliste ? () => props.openTransferliste?.(subject.playerId) : undefined }}
                     />
                     {vermittlerFehler ? <div className="hin w">{vermittlerFehler}</div> : null}
                   </>
@@ -192,18 +194,17 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   </>
                 ) : null}
                 {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
-                <BoardBilanzZeile coaching={coaching} />
+                <BoardBilanzZeile coaching={coaching} gender={gameState.players.find((p) => p.id === subject.playerId)?.gender} ohneSofortPreis={mitVermittler} />
                 {/* Die Hinweise erklaeren den Sofortverkaufspreis; mit Spielervermittler gibt es den nicht mehr. */}
                 {mitVermittler ? null : hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
-                {coaching && !props.readOnly ? (
+                {/* Nur wenn eine Bestaetigung noetig ist; sonst steht die Meinung des Vorstands oben in einem Satz. */}
+                {coaching && !props.readOnly && ackNoetig && (!mitVermittler || Boolean(preview?.aufloesung && !aufloesung)) ? (
                   <div className="hin a" data-testid="tm-verkauf-board">
                     <b>{coaching.boardReaction.title}.</b> {coaching.boardReaction.description}
-                    {ackNoetig && (!mitVermittler || Boolean(preview?.aufloesung && !aufloesung)) ? (
-                      <label className="vk-ack" data-testid="transfer-sell-risk-ack">
-                        <input type="checkbox" checked={props.riskAcknowledged} onChange={(e) => props.onRiskAcknowledgedChange(e.target.checked)} />
-                        <span> Ich verkaufe trotz Board-Warnung.</span>
-                      </label>
-                    ) : null}
+                    <label className="vk-ack" data-testid="transfer-sell-risk-ack">
+                      <input type="checkbox" checked={props.riskAcknowledged} onChange={(e) => props.onRiskAcknowledgedChange(e.target.checked)} />
+                      <span> Ich verkaufe trotz Board-Warnung.</span>
+                    </label>
                   </div>
                 ) : null}
                 {vormerkModus && (!mitVermittler || vorgemerkt || preview?.aufloesung) ? (

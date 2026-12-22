@@ -129,42 +129,38 @@ export function boardBilanzZahlen(coaching: BoardBilanzCoaching | null | undefin
   return { verkaufen, halten, anteil };
 }
 
-/** Kategorie-Tags einer Seite: dieselbe Einordnung wie in der Einschätzung (`classifySellReasonCategory`), je Kategorie einmal mit Anzahl. */
-function kategorieTags(gruende: string[]): { kategorie: string; anzahl: number }[] {
-  const zaehler = new Map<string, number>();
-  for (const g of gruende) {
-    const k = classifySellReasonCategory(g);
-    zaehler.set(k, (zaehler.get(k) ?? 0) + 1);
-  }
-  return [...zaehler.entries()].map(([kategorie, anzahl]) => ({ kategorie, anzahl }));
+/** Die Meinung des Vorstands in einem Satz: Richtung aus denselben Zahlen wie die Einschätzung, dazu die zwei ersten Gründe. */
+export function vorstandsSatz(coaching: BoardBilanzCoaching, gender?: string | null, ohneSofortPreis = false): { satz: string; details: string } | null {
+  const zahlen = boardBilanzZahlen(coaching);
+  if (!zahlen) return null;
+  // Mit Spielervermittler gibt es keinen Sofortverkauf: Gruende ueber dessen Preis gelten nicht.
+  const gilt = (g: string) => !ohneSofortPreis || !/netto|buyout|verkaufspreis/i.test(g);
+  const dafuer = (coaching.reasonsToSell ?? []).filter(gilt);
+  const dagegen = (coaching.reasonsToKeep ?? []).filter(gilt);
+  // Werkstattdeutsch der Gruende im Satz ersetzen.
+  const klar = (g: string) => g.replace("schwache lokale Score-Beiträge", "bisher wenig Punkte").replace("starke lokale Score-Beiträge", "bisher viele Punkte");
+  const zwei = (liste: string[]) => (liste.length ? `: ${liste.slice(0, 2).map(klar).join(" und ")}` : "");
+  const pr = pronomen(gender);
+  const satz =
+    zahlen.verkaufen >= zahlen.halten * 1.2 && zahlen.verkaufen > 0
+      ? `Der Vorstand wäre für den Verkauf${zwei(dafuer)}.`
+      : zahlen.halten >= zahlen.verkaufen * 1.2 && zahlen.halten > 0
+        ? `Der Vorstand würde ${pr.ihn} lieber behalten${zwei(dagegen)}.`
+        : `Der Vorstand ist unentschieden${dafuer.length && dagegen.length ? `: dafür spricht ${klar(dafuer[0])}, dagegen ${klar(dagegen[0])}` : ""}.`;
+  const reaktion = coaching.boardReaction ? `${coaching.boardReaction.title}. ${coaching.boardReaction.description}` : "";
+  const details = [
+    dafuer.length ? `Dafür: ${dafuer.map(klar).join(", ")}.` : "",
+    dagegen.length ? `Dagegen: ${dagegen.map(klar).join(", ")}.` : "",
+    reaktion,
+  ].filter(Boolean).join("\n");
+  return { satz, details };
 }
 
-/**
- * Kompakte Zeile „Board-Bilanz: Verkaufen X · Halten Y“ im Verkaufsfenster (zurück seit 07.12., Chris „ok“). Reine Information: keine
- * Sperre, keine Bremse, keine Strafe. Neutrale Marker (`--acht` für Verkaufen, `--gast` für Halten), kein Grün/Amber/Rot.
- */
-export function BoardBilanzZeile({ coaching }: { coaching: BoardBilanzCoaching | null | undefined }) {
-  const zahlen = boardBilanzZahlen(coaching);
-  if (!coaching || !zahlen) return null;
-  const dafuer = kategorieTags(coaching.reasonsToSell ?? []);
-  const dagegen = kategorieTags(coaching.reasonsToKeep ?? []);
+/** Der Satz im Verkaufsfenster (Chris 22.12.: ein Satz statt Balken und Schildchen). Reine Information: keine Sperre, keine Strafe. */
+export function BoardBilanzZeile({ coaching, gender, ohneSofortPreis }: { coaching: BoardBilanzCoaching | null | undefined; gender?: string | null; ohneSofortPreis?: boolean }) {
+  const meinung = coaching ? vorstandsSatz(coaching, gender, ohneSofortPreis) : null;
+  if (!meinung) return null;
   return (
-    <div className="vk-bilanz" data-testid="tm-verkauf-bilanz">
-      <div className="vk-bilanz-kopf">
-        <span>Board-Bilanz:</span>
-        <span className="bz-v"><i />Verkaufen <b className="t">{zahlen.verkaufen}</b></span>
-        <span className="bz-h"><i />Halten <b className="t">{zahlen.halten}</b></span>
-      </div>
-      <div className="chance" role="img" aria-label={`Verkaufs-Gewichtung ${zahlen.verkaufen} zu ${zahlen.halten}`}>
-        <i className="bz-v" style={{ flexBasis: `${zahlen.anteil}%` }} />
-        <i className="bz-h" style={{ flexBasis: `${100 - zahlen.anteil}%` }} />
-      </div>
-      {dafuer.length || dagegen.length ? (
-        <div className="vk-bilanz-tags">
-          {dafuer.map((t) => <small key={`v-${t.kategorie}`} className="bz-v" title="Spricht für den Verkauf">Dafür · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
-          {dagegen.map((t) => <small key={`h-${t.kategorie}`} className="bz-h" title="Spricht fürs Halten">Dagegen · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
-        </div>
-      ) : null}
-    </div>
+    <div className="vk-bilanz" data-testid="tm-verkauf-bilanz" title={meinung.details}>{meinung.satz}</div>
   );
 }
