@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -8,6 +8,8 @@ import { kickoffArenaMatchdayApply } from "@/lib/season/arena-matchday-resolve-s
 import { MINI_DM_FFA_ROLLEN6 } from "@/lib/resolve/mini-dm-pod-resolve";
 import type { MiniDmFfaPodFixtureInput, MiniDmFfaPodFixtureResult } from "@/lib/battle/arena-headless-runner";
 import { bauFrischenBattleSaveMitMiniDmAnSpieltag1, buildHarmlosenArenaFakeRunner } from "@/tests/helpers/mini-dm-ffa-battle-save";
+import { getMiniDmPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
+import { kopieMitEigenerSaveId } from "@/tests/helpers/kopie-eines-saves";
 
 /**
  * MINI-DM-FFA-VORLAUF-VERDRAHTUNG (PR 5 des 6-PR-Opus-Plans 21.10.). Dasselbe Grundgeruest wie
@@ -58,10 +60,24 @@ function buildFakeMiniDmFfaRunner(k: number) {
  */
 
 describe("Arena-Vorlauf-Service · Mini-DM-FFA (PR 5 des 6-PR-Opus-Plans, 'Vorlauf-Verdrahtung')", () => {
+  // Ein Draft fuer alle Faelle, je Fall eine eigene Kopie (s. tests/helpers/kopie-eines-saves.ts).
+  let vorlage: Awaited<ReturnType<typeof bauFrischenBattleSaveMitMiniDmAnSpieltag1>>;
+  beforeAll(async () => {
+    vorlage = await bauFrischenBattleSaveMitMiniDmAnSpieltag1();
+  }, 600_000);
+
+  function frischerSpieltag() {
+    const saveId = kopieMitEigenerSaveId(vorlage.persistence, vorlage.scope.saveId);
+    const scope = { ...vorlage.scope, saveId };
+    // Die Pods haengen an der Save-ID, fuer die Kopie also neu lesen.
+    const pods = getMiniDmPodsForMatchday(vorlage.persistence.getSaveById(saveId)!.gameState, scope.matchdayId, { saveId });
+    return { ...vorlage, scope, pods };
+  }
+
   it(
     "Mini-DM-Pod-Teams werden ueber die ECHTEN FFA-Rohdaten gebucht (quelle: 'ffa'), nicht ueber den PPS-Pod-Rueckfall",
     async () => {
-      const { persistence, scope, k, pods } = await bauFrischenBattleSaveMitMiniDmAnSpieltag1();
+      const { persistence, scope, k, pods } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       const vorlauf = await stelleArenaVorlaufSicher(
@@ -119,7 +135,7 @@ describe("Arena-Vorlauf-Service · Mini-DM-FFA (PR 5 des 6-PR-Opus-Plans, 'Vorla
   it(
     "ein Mini-DM-FFA-Ausfall (werfender Runner) faellt pro Pod defensiv auf den PPS-Pod-Pfad zurueck -- kein ungebuchter Spieltag",
     async () => {
-      const { persistence, scope, pods } = await bauFrischenBattleSaveMitMiniDmAnSpieltag1();
+      const { persistence, scope, pods } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       const werfenderRunner = async (): Promise<never> => {
@@ -169,7 +185,7 @@ describe("Arena-Vorlauf-Service · Mini-DM-FFA (PR 5 des 6-PR-Opus-Plans, 'Vorla
   it(
     "Mini-DM ALLEIN (ohne jede andere arena-aufgeloeste Disziplin am selben Spieltag) macht den Vorlauf bereits anwendbar",
     async () => {
-      const { persistence, scope, andereArenaDisziplinPraesent } = await bauFrischenBattleSaveMitMiniDmAnSpieltag1();
+      const { persistence, scope, andereArenaDisziplinPraesent } = frischerSpieltag();
       if (andereArenaDisziplinPraesent) {
         // Dieser konkrete Save hat zufaellig eine zweite arena-aufgeloeste Disziplin an D1/D2 --
         // die eigentliche Behauptung (Mini-DM allein reicht) ist dann durch DIESEN Save nicht

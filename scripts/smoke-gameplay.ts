@@ -266,21 +266,20 @@ async function activeSaveWithRetries(baseUrl: string, timeoutMs: number, retries
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
-async function waitForContextBanner(page: Page, expectedSaveId: string | null, timeoutMs: number) {
+// Geladen ist die Seite, wenn das Banner die Phase aus dem Spielstand zeigt ("Phase season_active"; ohne Stand steht dort
+// nur "Planning") und das aktive Team feststeht. Bis 22.12. wartete diese Stelle auf Woerter, die es seit dem UI-Umbau nicht
+// mehr gibt, und schluckte den Zeitablauf: rund 90 s je Ansicht, 920 von 932 s Laufzeit, ohne irgendetwas zu pruefen.
+async function waitForContextBanner(page: Page, timeoutMs: number) {
   await page.getByTestId("foundation-context-banner").waitFor({ state: "visible", timeout: timeoutMs });
   await page.waitForFunction(
-    ({ saveId }) => {
-      const text = document.querySelector('[data-testid="foundation-context-banner"]')?.textContent ?? "";
-      const hasContextLabel =
-        text.includes("Spielstand") ||
-        text.includes("Team") ||
-        text.includes("Aktiver Kontext") ||
-        text.includes("Spieltag");
-      return hasContextLabel && (!saveId || text.includes(saveId.slice(0, 6)) || text.trim().length > 24);
+    () => {
+      const chips = Array.from(document.querySelectorAll('[data-testid="foundation-context-banner"] .foundation-context-chips > *'));
+      const team = document.querySelector('[data-testid="active-manager-team"] select') as HTMLSelectElement | null;
+      return chips.some((chip) => /^Phase \S/.test(chip.textContent ?? "")) && Boolean(team?.value);
     },
-    { saveId: expectedSaveId },
+    undefined,
     { timeout: timeoutMs },
-  ).catch(() => undefined);
+  );
 }
 
 const GAME_PHASE_VISIBLE_NEEDLES = [
@@ -468,7 +467,7 @@ async function gotoFoundation(
   });
   await dismissSeasonBriefingIfOpen(page, Math.max(timeoutMs, 30_000));
   try {
-    await waitForContextBanner(page, expectedSaveId ?? null, Math.max(timeoutMs, 45_000));
+    await waitForContextBanner(page, Math.max(timeoutMs, 45_000));
   } catch (error) {
     if (!fallbackTestId) throw error;
     const fallbackTarget = fallbackTestId.startsWith("#")
@@ -627,7 +626,7 @@ async function main() {
       screenshotName: "foundation",
       run: async (step) => {
         await gotoFoundation(page, args.baseUrl, "seasonV2", expectedTeamId, expectedSaveId, viewTimeoutMs, "foundation-context-banner");
-        await waitForContextBanner(page, expectedSaveId, viewTimeoutMs);
+        await waitForContextBanner(page, viewTimeoutMs);
         await waitForGamePhaseVisible(page, viewTimeoutMs);
         const bannerText = await elementTextContent(page, "foundation-context-banner");
         const text = await pageText(page);
@@ -756,7 +755,7 @@ async function main() {
         );
         await page.getByTestId("foundation-save-switch-select").selectOption(expectedSaveId);
         await waitForSaveContext(page, expectedSaveId, Math.max(args.timeoutMs, 60_000));
-        await waitForContextBanner(page, expectedSaveId, args.timeoutMs);
+        await waitForContextBanner(page, args.timeoutMs);
         step.details.push("Ausgangs-Save wurde nach dem Wechseltest wieder aktiviert.");
       },
     }));
@@ -926,8 +925,12 @@ async function main() {
         // Die Arena (Disziplin-Bühne) lädt ihre Steuerung asynchron aus /api/matchday/arena-base.
         // Vor den (instant) Button-Checks unten warten, bis die Controls tatsächlich gerendert
         // sind — sonst racet der arena-reset-/step-Check gegen den Bühnen-Render.
+        // Vor dem Anpfiff gibt es diese Steuerung bewusst nicht; der Zustand zaehlt deshalb mit, sonst laeuft die
+        // Wartezeit hier voll aus (gemessen 22.12.: 90 s).
         await page
-          .locator("[data-testid='arena-primary-step'], [data-testid='arena-reset'], [data-testid='arena-discipline-commit-status']")
+          .locator(
+            "[data-arena-prematch='true'], [data-testid='arena-primary-step'], [data-testid='arena-reset'], [data-testid='arena-discipline-commit-status']",
+          )
           .first()
           .waitFor({ state: "visible", timeout: viewTimeoutMs })
           .catch(() => {});
