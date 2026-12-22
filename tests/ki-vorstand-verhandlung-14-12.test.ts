@@ -15,7 +15,7 @@ import {
   lesVorstandGespraech,
 } from "@/lib/finance/vorstand-gespraech";
 
-const ENV = ["OLY_KI_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_KI_VORSTAND_VERHANDLUNG", "OLY_VORSTAND_GESPRAECH", "NEXT_PUBLIC_OLY_VORSTAND_GESPRAECH", "OLY_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_VORSTAND_VERHANDLUNG"] as const;
+const ENV = ["OLY_KI_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_KI_VORSTAND_VERHANDLUNG", "OLY_VORSTAND_GESPRAECH", "NEXT_PUBLIC_OLY_VORSTAND_GESPRAECH", "OLY_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_VORSTAND_VERHANDLUNG", "OLY_NOT_RESERVE", "NEXT_PUBLIC_OLY_NOT_RESERVE"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 beforeEach(() => {
   for (const n of ENV) {
@@ -161,6 +161,8 @@ describe("KI-Bitte: gleiche Pruefung wie der Mensch", () => {
   });
 
   it("Sonderbudget bei Vertrauen 7: das Gewicht reicht nicht, die KI bietet Vertrauen an, der Vorstand bindet es, ein Gespraech ist verbraucht", () => {
+    // Alte Stufenleiter (90 % bei Vertrauen 7): nur dort gibt es hier einen Vorbehalt, den der Vorstand freigeben kann (notReserve seit 20.12.).
+    process.env.OLY_NOT_RESERVE = "alt";
     const gs = mitVertrauen(7);
     const antrag = { bitte: "sonder", betrag: 2, zusagen: [] } as const;
     const e = beurteileGespraech(gs, "K-1", { ...antrag, zusagen: [] });
@@ -173,6 +175,14 @@ describe("KI-Bitte: gleiche Pruefung wie der Mensch", () => {
     expect(z.protokoll.at(-1)?.ausgang).toBe("zustimmung");
     expect(z.zusagen.map((x) => x.art)).toEqual(["vertrauen"]);
     expect(berechneVorstandBudgetStand(r.gameState, "K-1").zustand.sonderGehalt).toBe(2);
+  });
+
+  it("heutige Regel (notReserve): bei Vertrauen 7 ist alles frei, die KI bittet nicht um Sonderbudget und verbraucht kein Gespraech", () => {
+    const gs = mitVertrauen(7);
+    expect(berechneVorstandBudgetStand(gs, "K-1").gehalt.gesperrt).toBe(0);
+    const r = kiBitten(gs, "K-1", { bitte: "sonder", betrag: 2 }, "aggressiv");
+    expect(r.ok).toBe(false);
+    expect(r.gameState).toBe(gs);
   });
 
   it("Sonderbudget bei Vertrauen 3: kein Ja, nichts gebucht", () => {
