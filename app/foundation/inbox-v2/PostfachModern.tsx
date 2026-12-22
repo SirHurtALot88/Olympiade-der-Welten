@@ -1400,7 +1400,7 @@ function Brief({
         <p className="ibx-txt" data-testid="postfach-brief-text" style={{ margin: "0 0 0.6em", fontSize: "1.05em" }}>
           {anzeigeText(gameState, item.description)}
         </p>
-        {kacheln.length > 0 ? (
+        {kacheln.length > 0 && !vorschau ? (
           <div className="ibx-kas3" data-testid="postfach-brief-kacheln">
             {kacheln.map((kachel) => (
               <div key={kachel.titel} className="ibx-fk" title={kachel.hover}>
