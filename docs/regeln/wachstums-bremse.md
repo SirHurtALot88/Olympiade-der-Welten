@@ -20,7 +20,7 @@ Maß ist überall der **echte Schnitt der zwölf Attribute** (Datenbank-Skala; b
 
 Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu" (Zahlen `WACHSTUMS_KURVE` und `WACHSTUMS_QUELLEN` in `lib/training/wachstums-kurve.ts`):
 
-1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × Förderung × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. **Förderung** nach Einsatzquote: 0,87 (kaum Einsätze) über 1,097 (Liga-Mittel) bis 1,20 (fast immer). Ohne Team zählt „kaum Einsätze“, Ausland nach seiner Quote (ohne Wertung: Mittel). Über 73 wird die Höhe weich und erreicht 78 nie. Wunderkinder mit Potenzial ab 90 zielen mindestens auf 77.
+1. **Zielhöhe je Spieler** (`zielSchnitt`): Grundschnitt aus der Datenbank (`playerBaselines`) × Förderung × Talentart, plus 0,3 × (60 − Grundschnitt) für schwache Grundwerte. **Förderung** nach Einsatzquote: 0,87 (kaum Einsätze) über 1,097 (Liga-Mittel) bis 1,20 ab Quote 0,7, also ab etwa 15 von 20 Spieltagen; mehr Einsätze heben die Zielhöhe nicht weiter (Chris, 22.12.: „ein spieler das max dann auch mit 15-16 einsätzen erreichen können müsste“). Verletzungstage zählen nicht in die Quote, kosten aber den Zuwachs des Tages. Ohne Team zählt „kaum Einsätze“, Ausland nach seiner Quote (ohne Wertung: Mittel). Über 73 wird die Höhe weich und erreicht 78 nie. Wunderkinder mit Potenzial ab 90 zielen mindestens auf 77.
 2. **Absolute Grenze 78:** ab echtem Schnitt 78 kommt kein Zuwachs mehr an (`platz`). Sie ist die einzige harte Grenze, von Chris ausdrücklich verlangt; die Kurve flacht vorher von selbst aus.
 3. **Ankommender Anteil:** Abstand zur Zielhöhe / 10, höchstens das 1,8-Fache (Aufholen weit darunter), mindestens 1 %, ab 30 Jahren nur noch 1 %.
 4. **Weiche Tempogrenze** je Saison: 4,5 Punkte Schnitt bis 23 Jahre, danach 3,6 und 2,7; Talentart 0,7 bis 1,2; schwache Zielhöhen langsamer (bis 70 %), nahe an der Zielhöhe höchstens 0,8 × Abstand. Darüber bleiben 2 % vom Zuwachs.
@@ -35,6 +35,8 @@ Altersabbau und Grundabbau bleiben unverändert.
 ## Zahlen (Rechenmodell mit den echten Funktionen, kein Saisonlauf)
 
 Abbild „Start Saison 6“ aus Lauf 7, auf ungestreckte Grundwerte zurückgesetzt. Alle Werte echt.
+
+**Mit Einsatzzahlen gerechnet (Tyrael, Höhepunkt):** 10 Einsätze 74, 15 oder 16 Einsätze 75 bis 76, 20 Einsätze 76.
 
 **Wiedergeborene im Kader, Spieltag für Spieltag über die echte Buchung** (`scripts/modell-wachstum-kader-22-12.ts`, mittleres Training, Talentart normal, Obergrenzen offen; die Leistung ist mit den in Lauf 7 gemessenen Werten je Einsatzgruppe eingesetzt):
 
@@ -60,12 +62,12 @@ Der einsatzabhängige Teil der Entfaltung bewegt nur wenige Punkte; der Einfluss
 
 | Wechsel | 0 | 1 | 10 | 20 | 40 |
 |---|---|---|---|---|---|
-| Weltschnitt | 50,3 | 49,1 | 46,2 | 46,5 | 46,7 |
-| höchster Schnitt | 75 | 74,8 | 70,9 | 74,3 | 73,6 |
-| Spieler über 70 | 8 | 6 | 3 | 9 | 4 |
-| Spieler über 73 | 2 | 3 | 0 | 2 | 1 |
+| Weltschnitt | 50,3 | 49,2 | 46,3 | 46,7 | 46,9 |
+| höchster Schnitt | 75 | 74,8 | 71,4 | 74,3 | 73,6 |
+| Spieler über 70 | 8 | 6 | 6 | 11 | 6 |
+| Spieler über 73 | 2 | 3 | 0 | 3 | 1 |
 
-Haben alle Kaderspieler viel Einsatz: höchster Schnitt 73,9 / 75,8 / 76,4 in Saison 10 / 20 / 40, über 70 sind es 15 / 18 / 10, über 75 höchstens 3, über 78 niemand.
+Haben alle Kaderspieler viel Einsatz: höchster Schnitt 74,9 / 76,0 / 76,7 in Saison 10 / 20 / 40, über 70 sind es 23 / 22 / 17, über 75 höchstens 3, über 78 niemand.
 
 ## Stempel und Rückweg
 
