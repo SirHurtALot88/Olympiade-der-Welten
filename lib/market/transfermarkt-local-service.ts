@@ -3731,7 +3731,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
       : null;
 
   if (aufloesung) {
-    warnings.push(`Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`);
+    warnings.push(
+      aufloesung.abfindung > 0
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
+    );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }

@@ -46,6 +46,7 @@ import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import {
   AUSLAND_KADER_MIN_NACH_VERKAUF,
@@ -74,6 +75,15 @@ export function auslandsAngebote(gameState: GameState): AuslandsAngebotRecord[] 
 export function entscheidetMensch(gameState: GameState, teamId: string): boolean {
   const kontrolle = getTeamControlSettings(gameState, teamId);
   return kontrolle?.controlMode === "manual" && !isBereichDelegiert(kontrolle, "transfers");
+}
+
+/**
+ * Waere der Kader nach diesem Verkauf zu klein? Stempel `abgangsRegeln`: ein Mensch, der selbst entscheidet, darf immer verkaufen (das Postfach warnt);
+ * KI-Teams und delegierte Teams behalten die Untergrenze.
+ */
+function verkaufSperrtKader(gameState: GameState, teamId: string, kaderGroesse: number): boolean {
+  if (abgangsRegelnAktivFuer(gameState) && entscheidetMensch(gameState, teamId)) return false;
+  return kaderGroesse - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF;
 }
 
 function mitListe(gameState: GameState, liste: AuslandsAngebotRecord[]): GameState {
@@ -180,7 +190,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
     if (hatAngebot.has(spieler.id)) continue;
     if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_ANGEBOTE_JE_TEAM) continue;
     if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= AUSLAND_MAX_VERKAUF_JE_TEAM) continue;
-    if ((kaderGroesse.get(eintrag.teamId) ?? 0) - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) continue;
+    if (verkaufSperrtKader(gameState, eintrag.teamId, kaderGroesse.get(eintrag.teamId) ?? 0)) continue;
     if (matchdayId && getPlayerAvailabilityView(gameState, spieler.id, eintrag.teamId, matchdayId).isUnavailable) continue;
     // Gewicht: teure Spieler vor allem, auslaufende Vertraege zaehlen mehr (Efraimidis-Spirakis: Schluessel = u^(1/w)).
     const gewicht = (spielerMw / mittelMw) ** 2 * (eintrag.contractLength <= 1 ? 1.3 : 1);
@@ -356,7 +366,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
   if (!eintrag) return entfalle("spieler_nicht_mehr_im_kader");
-  if (gs.rosters.filter((r) => r.teamId === angebot.teamId).length - 1 < AUSLAND_KADER_MIN_NACH_VERKAUF) return entfalle("kader_zu_klein");
+  if (verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");
   const pruefung = pruefeKaeuferJetzt(gs, angebot);
   if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.

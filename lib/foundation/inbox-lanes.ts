@@ -88,6 +88,8 @@ const WATCH_ONLY_SOURCES = new Set<string>([
 const ACT_SOURCES = new Set<string>([
   // Auslandsangebot (T5 bis T7, 19.12.): der Mensch entscheidet; haelt den Spieltag nie auf (nur Info-Schwere).
   "auslands_angebot",
+  // Kasse im Minus (22.12.): der Weg zum Kredit.
+  "kasse_minus",
   "player_health_injury",
   "lineup_drafts",
   "season_formcards",
