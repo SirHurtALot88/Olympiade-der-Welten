@@ -10,7 +10,7 @@
  * Nur geschrieben, nie in eine Wertung gelesen. Ein eigenes Feld am Schnappschuss, darum übersteht es das Verdichten.
  * Saisons vor dieser Änderung haben es nicht: dort steht auf der Karriereseite „–“.
  */
-import type { GameState, KarriereArchiv } from "@/lib/data/olyDataTypes";
+import type { DisciplineResultRecord, GameState, KarriereArchiv } from "@/lib/data/olyDataTypes";
 import type { SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
@@ -21,6 +21,31 @@ export const KARRIERE_ARCHIV_VERSION = 1 as const;
 
 const zweiStellen = (x: number) => Math.round(x * 100) / 100;
 const zahlOderNull = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? zweiStellen(x) : null);
+
+/**
+ * SPIELER DES SPIELS (wie der Stern am Spielende): wer in einem Duell (eine Disziplin an einem Spieltag, beide Teams; beim
+ * Mini-DM die Vierergruppe) die meisten PP holt. Gleichstand zählt für alle. Ohne bekannten Gegner wird nichts geraten.
+ */
+export function spielBesteEintraege<T extends Pick<SeasonPlayerPointLedgerEntry, "matchdayResultId" | "disciplineId" | "teamId" | "points">>(
+  ledger: ReadonlyArray<T>,
+  ergebnisse: ReadonlyArray<Pick<DisciplineResultRecord, "matchdayResultId" | "disciplineId" | "teamId" | "opponentTeamId" | "miniDmPod">>,
+): T[] {
+  const duellVon = new Map<string, string>();
+  for (const e of ergebnisse) {
+    const duell = e.miniDmPod?.podId ?? (e.opponentTeamId ? [e.teamId, e.opponentTeamId].sort().join("+") : null);
+    if (duell) duellVon.set(`${e.matchdayResultId}|${e.disciplineId}|${e.teamId}`, `${e.matchdayResultId}|${e.disciplineId}|${duell}`);
+  }
+  const beste = new Map<string, { pp: number; eintraege: T[] }>();
+  for (const eintrag of ledger) {
+    const duell = duellVon.get(`${eintrag.matchdayResultId}|${eintrag.disciplineId}|${eintrag.teamId}`);
+    const pp = zweiStellen(eintrag.points);
+    if (!duell || !(pp > 0)) continue;
+    const bisher = beste.get(duell);
+    if (!bisher || pp > bisher.pp) beste.set(duell, { pp, eintraege: [eintrag] });
+    else if (pp === bisher.pp) bisher.eintraege.push(eintrag);
+  }
+  return [...beste.values()].flatMap((b) => b.eintraege);
+}
 
 /**
  * Wo standen die Auslandsspieler dieser Saison? Nur, solange die Welt noch zu dieser Saison gehört: Nach dem Jahresabschluss
@@ -80,6 +105,13 @@ export function baueKarriereArchiv(input: {
     if (eintrag.seasonId !== seasonId || !tag || !(rang >= 1 && rang <= 3)) continue;
     podeste.push([eintrag.playerId, tag, eintrag.disciplineId, rang]);
   }
+  const spielBeste: KarriereArchiv["spielBeste"] = spielBesteEintraege(
+    input.ledger.filter((e) => e.seasonId === seasonId),
+    gameState.seasonState.disciplineResults ?? [],
+  ).flatMap((e) => {
+    const tag = e.matchdayId ? spieltagNr.get(e.matchdayId) : undefined;
+    return tag ? [[e.playerId, tag, e.disciplineId] as [string, number, string]] : [];
+  });
   const laufend = gameState.season.id === seasonId;
   const bank: KarriereArchiv["bank"] = laufend
     ? gameState.rosters
@@ -91,7 +123,7 @@ export function baueKarriereArchiv(input: {
     laufend && wertung && wertung.saison === parseSeasonNumber(seasonId)
       ? (wertung.verletzungen ?? []).map((v) => [v[0], v[1], v[2], v[3] ?? null])
       : [];
-  return { version: KARRIERE_ARCHIV_VERSION, ausland: auslandZeilen(gameState, seasonId), ausfaelle, bank, podeste };
+  return { version: KARRIERE_ARCHIV_VERSION, ausland: auslandZeilen(gameState, seasonId), ausfaelle, bank, podeste, spielBeste };
 }
 
 /**
@@ -107,5 +139,6 @@ export function uebernimmKarriereArchiv(alt: KarriereArchiv | null | undefined, 
     ausfaelle: neu.ausfaelle.length > 0 ? neu.ausfaelle : alt.ausfaelle,
     bank: neu.bank.length > 0 ? neu.bank : alt.bank,
     podeste: neu.podeste.length > 0 ? neu.podeste : alt.podeste,
+    spielBeste: neu.spielBeste.length > 0 ? neu.spielBeste : alt.spielBeste,
   };
 }

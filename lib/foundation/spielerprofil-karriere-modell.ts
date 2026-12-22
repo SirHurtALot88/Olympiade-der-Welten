@@ -15,6 +15,7 @@ import { resolveArchivedSeasonPlayerMarketValue } from "@/lib/foundation/player-
 import { schnappschuesseFuerSpielerhistorie } from "@/lib/foundation/player-discipline-rank-core";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildPlayerInjuryHistoryFromEvents, resolveInjuryMatchdayDisciplines } from "@/lib/foundation/player-injury-history";
+import { spielBesteEintraege } from "@/lib/season/karriere-archiv";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
 import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
@@ -73,13 +74,15 @@ const leereDisziplin = (id: string): KarriereDisziplin => ({
   top50: 0,
   sds: 0,
   tage: [],
+  sdsTage: [],
   tageBis: 50,
 });
 
 /** Disziplinen aus gebuchten Einzelzeilen (laufende Saison): alles exakt. */
 function disziplinenAusZeilen(
-  zeilen: ReadonlyArray<{ disciplineId: string; matchdayId?: string | null; points: number; rankInDiscipline: number; isMvpCandidate: boolean }>,
+  zeilen: ReadonlyArray<{ disciplineId: string; matchdayId?: string | null; points: number; rankInDiscipline: number }>,
   spieltagNr: (matchdayId: string | null | undefined) => number | null,
+  spielBeste: ReadonlySet<object>,
 ): KarriereDisziplin[] {
   const je = new Map<string, KarriereDisziplin>();
   for (const e of zeilen) {
@@ -88,7 +91,11 @@ function disziplinenAusZeilen(
     const rang = e.rankInDiscipline >= 1 ? e.rankInDiscipline : null;
     d.starts! += 1;
     d.pp = zehntel(d.pp! + e.points);
-    d.sds! += e.isMvpCandidate ? 1 : 0;
+    if (spielBeste.has(e)) {
+      d.sds! += 1;
+      const sdsTag = spieltagNr(e.matchdayId);
+      if (sdsTag != null) d.sdsTage.push(sdsTag);
+    }
     if (rang == null) continue;
     d.rangSumme! += rang;
     d.bestRang = d.bestRang == null ? rang : Math.min(d.bestRang, rang);
@@ -101,7 +108,10 @@ function disziplinenAusZeilen(
     const tag = spieltagNr(e.matchdayId);
     if (tag != null) d.tage.push({ spieltag: tag, platz: rang });
   }
-  for (const d of je.values()) d.tage.sort((a, b) => a.spieltag - b.spieltag);
+  for (const d of je.values()) {
+    d.tage.sort((a, b) => a.spieltag - b.spieltag);
+    d.sdsTage.sort((a, b) => a - b);
+  }
   return [...je.values()];
 }
 
@@ -110,7 +120,10 @@ function disziplinenAusSchnappschuss(snapshot: SeasonSnapshotRecord, row: Season
   const einzel = (snapshot.playerDisciplinePerformances ?? []).filter((e) => e.playerId === playerId);
   const podeste = (snapshot.karriereArchiv?.podeste ?? []).filter((p) => p[0] === playerId);
   const spieltagVonErgebnis = new Map((snapshot.matchdayResults ?? []).map((m) => [m.id, spieltagAus(m.matchdayId)] as const));
+  // Spieler des Spiels kennt nur das Karriere-Archiv; ältere Saisons bleiben unbekannt.
+  const beste = snapshot.karriereArchiv?.spielBeste?.filter((p) => p[0] === playerId) ?? null;
   return (row.disciplineBreakdown ?? []).map((b) => {
+    const sdsTage = beste ? beste.filter((p) => p[2] === b.disciplineId).map((p) => p[1]).sort((a, z) => a - z) : [];
     const c = b.laufbahn;
     const erfasst = c?.top50 != null;
     const siege = c ? c.siege ?? 0 : null;
@@ -140,7 +153,8 @@ function disziplinenAusSchnappschuss(snapshot: SeasonSnapshotRecord, row: Season
       top10: erfasst ? c!.top10 ?? 0 : null,
       top25: erfasst ? c!.top25 ?? 0 : null,
       top50: erfasst ? c!.top50 ?? 0 : null,
-      sds: c ? c.spielerDesSpieltags ?? 0 : null,
+      sds: beste ? sdsTage.length : null,
+      sdsTage,
       tage,
       tageBis,
     };
@@ -362,7 +376,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       const z = basis(aktNr, "liga", teamId);
       z.platz = teamId ? zahl(gameState.seasonState.standings?.[teamId]?.rank) : null;
       if (ledger.length === 0) z.platz = null;
-      z.disziplinen = disziplinenAusZeilen(eigene, spieltagNrAktuell);
+      z.disziplinen = disziplinenAusZeilen(eigene, spieltagNrAktuell, new Set(spielBesteEintraege(ledger, gameState.seasonState.disciplineResults ?? [])));
       z.einsaetze = eigene.length;
       z.pp = zehntel(eigene.reduce((s, e) => s + e.points, 0));
       if (eigene.length > 0) {
@@ -450,10 +464,9 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         // Ältere Saisons ohne Laufbahn-Zähler: die Saisonzeile selbst kennt Siege und Top 10.
         p.gold ??= row.mvpCount;
         p.top10 ??= row.top10Count;
-        p.sds ??= row.mvpCount;
         Object.assign(z, p, bereiche(z.disziplinen));
       } else {
-        Object.assign(z, { gold: row.mvpCount, top10: row.top10Count, sds: row.mvpCount });
+        Object.assign(z, { gold: row.mvpCount, top10: row.top10Count });
       }
       z.teamTeile =
         row.teamBreakdown && row.teamBreakdown.length > 1

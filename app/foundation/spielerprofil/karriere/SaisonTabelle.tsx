@@ -47,7 +47,7 @@ type Spalte = {
 };
 
 const BEREICH: Record<AchseId, string> = { pow: "Power", spe: "Speed", men: "Mental", soc: "Social" };
-const MEDAILLE_FELD: Record<Platzfeld, string> = { gold: "Gold", silber: "Silber", bronze: "Bronze", top10: "Top 10", top25: "Top 25", top50: "Top 50", sds: "Spieler des Spieltags" };
+const MEDAILLE_FELD: Record<Platzfeld, string> = { gold: "Gold", silber: "Silber", bronze: "Bronze", top10: "Top 10", top25: "Top 25", top50: "Top 50", sds: "Spieler des Spiels" };
 
 const saisonKurz = (z: KarriereZeile) => `S${z.saisonNr}`;
 const zaehler = (x: number | null) => (x == null || x === 0 ? x === 0 ? <span className="kr-nix">0</span> : <Nix /> : x);
@@ -382,7 +382,7 @@ const SPALTEN: Spalte[] = [
   platzSpalte("top10", "Top 10", 2.9, PLATZ_ERKLAERUNG),
   platzSpalte("top25", "Top 25", 2.9, PLATZ_ERKLAERUNG),
   platzSpalte("top50", "Top 50", 2.9, PLATZ_ERKLAERUNG),
-  platzSpalte("sds", "SdS", 2.5, "Spieler des Spieltags: der Beste eines Disziplin-Spiels"),
+  platzSpalte("sds", "SdS", 2.5, "Spieler des Spiels: die meisten PP im Duell, beide Teams zusammen"),
   {
     k: "awards",
     kopf: "Awards",

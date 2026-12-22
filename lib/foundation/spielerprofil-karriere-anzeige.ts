@@ -13,13 +13,15 @@ export type Teilsumme = { wert: number | null; fehlt: number };
 export function summe(zeilen: ReadonlyArray<KarriereZeile>, wertVon: (z: KarriereZeile) => number | null | undefined, nurLiga = false): Teilsumme {
   let wert: number | null = null;
   let fehlt = 0;
+  let ausgelassen = 0;
   for (const z of zeilen) {
     const x = wertVon(z);
     if (x != null) wert = (wert ?? 0) + x;
-    else if (!(nurLiga && z.ort === "ausland")) fehlt += 1;
+    else if (nurLiga && z.ort === "ausland") ausgelassen += 1;
+    else fehlt += 1;
   }
   // Eine bekannte 0 neben unbekannten Saisons sagt nichts über die Laufbahn: das bleibt „–“, nicht „0+“.
-  return { wert: wert == null || (wert === 0 && fehlt > 0) ? null : Math.round(wert * 100) / 100, fehlt };
+  return { wert: wert == null || (wert === 0 && fehlt + ausgelassen > 0) ? null : Math.round(wert * 100) / 100, fehlt };
 }
 
 /** Schnitt je Saison über die abgeschlossenen Saisons mit bekanntem Wert (zwei Zeilen derselben Saison zählen als eine Saison). */
@@ -135,7 +137,8 @@ const BENOETIGT: Record<Platzfeld, number> = { gold: 1, silber: 2, bronze: 3, to
  */
 export function spieltageHinter(d: KarriereDisziplin, feld: Platzfeld): number[] {
   const anzahl = d[feld];
-  if (anzahl == null || anzahl === 0 || d.tageBis < BENOETIGT[feld]) return [];
+  if (anzahl == null || anzahl === 0 || (feld !== "sds" && d.tageBis < BENOETIGT[feld])) return [];
+  if (feld === "sds") return d.sdsTage.length === anzahl ? d.sdsTage : [];
   const tage = d.tage.filter((t) => PASST[feld](t.platz)).map((t) => t.spieltag);
   return tage.length === anzahl ? tage : [];
 }

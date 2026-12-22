@@ -7,7 +7,7 @@ import { bestwert, spieltageHinter, summe } from "@/lib/foundation/spielerprofil
 import { baueKarriereSeite } from "@/lib/foundation/spielerprofil-karriere-modell";
 import type { KarriereDisziplin, KarriereZeile } from "@/lib/foundation/spielerprofil-karriere-typen";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
-import { baueKarriereArchiv, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
+import { baueKarriereArchiv, spielBesteEintraege, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
 import { verdichteSchnappschuss } from "@/lib/season/rueckblick-kompakt";
 
 const KLUB = SCHATTEN_STAMM[0]!.id;
@@ -73,7 +73,7 @@ function stand(snapshots: SeasonSnapshotRecord[], extra: Record<string, unknown>
 const LEDGER = [eintrag("matchday-1", 1, 4.5), eintrag("matchday-2", 7, 2)];
 
 describe("Karriereseite: Modell", () => {
-  const ausland = schnappschuss(1, { karriereArchiv: { version: 1, ausland: [["a", KLUB, 3, 12.5, 14, 2, 8]], ausfaelle: [["a", 4, 2, "Zerrung"]], bank: [], podeste: [] } });
+  const ausland = schnappschuss(1, { karriereArchiv: { version: 1, ausland: [["a", KLUB, 3, 12.5, 14, 2, 8]], ausfaelle: [["a", 4, 2, "Zerrung"]], bank: [], podeste: [], spielBeste: [] } });
   const alt = schnappschuss(2, { playerPerformances: [zeileMitBreakdown(undefined)] as never });
   const daten = baueKarriereSeite(stand([ausland, alt]), "a", { ledger: LEDGER as never })!;
   const [s1, s2, s3] = daten.zeilen;
@@ -134,7 +134,7 @@ describe("Karriereseite: Archiv am Saisonende", () => {
   it("nach dem Jahresabschluss der Welt wird nichts geraten, und ein Neubau behält den alten Stand", () => {
     const spaet = baueKarriereArchiv({ gameState: stand([], welt({ letzterAbschluss: 3 })), seasonId: "season-3", ledger: [], mitEinsatz: new Set() });
     expect(spaet.ausland).toEqual([]);
-    const alt = { version: 1 as const, ausland: [["a", KLUB, 1, 5, 5, 1, 1] as [string, string, number, number, number, number, number]], ausfaelle: [], bank: [], podeste: [] };
+    const alt = { version: 1 as const, ausland: [["a", KLUB, 1, 5, 5, 1, 1] as [string, string, number, number, number, number, number]], ausfaelle: [], bank: [], podeste: [], spielBeste: [] };
     expect(uebernimmKarriereArchiv(alt, spaet)!.ausland).toEqual(alt.ausland);
   });
 
@@ -146,6 +146,17 @@ describe("Karriereseite: Archiv am Saisonende", () => {
   });
 });
 
+describe("Karriereseite: Spieler des Spiels", () => {
+  const zeile = (playerId: string, teamId: string, points: number) => ({ playerId, teamId, points, matchdayResultId: "m1", disciplineId: "zeitfahren" });
+  const duell = (teamId: string, opponentTeamId: string | null) => ({ teamId, opponentTeamId, matchdayResultId: "m1", disciplineId: "zeitfahren" });
+
+  it("meiste PP je Duell, beide Teams zusammen; Gleichstand zählt für alle; ohne Gegner nichts", () => {
+    const zeilen = [zeile("a", "T", 3), zeile("b", "U", 4), zeile("c", "V", 2), zeile("d", "W", 2), zeile("e", "X", 9)];
+    const beste = spielBesteEintraege(zeilen, [duell("T", "U"), duell("U", "T"), duell("V", "W"), duell("W", "V"), duell("X", null)]);
+    expect(beste.map((b) => b.playerId)).toEqual(["b", "c", "d"]);
+  });
+});
+
 describe("Karriereseite: Summen und Bestwerte", () => {
   const z = (saisonNr: number, x: number | null, ort: KarriereZeile["ort"] = "liga", laeuft = false) => ({ saisonNr, gold: x, ort, laeuft }) as unknown as KarriereZeile;
 
@@ -154,6 +165,7 @@ describe("Karriereseite: Summen und Bestwerte", () => {
     expect(summe([z(1, null)], (r) => r.gold)).toEqual({ wert: null, fehlt: 1 });
     expect(summe([z(1, null), z(2, 0)], (r) => r.gold)).toEqual({ wert: null, fehlt: 1 });
     expect(summe([z(1, null, "ausland"), z(2, 3)], (r) => r.gold, true)).toEqual({ wert: 3, fehlt: 0 });
+    expect(summe([z(1, null, "ausland"), z(2, 0)], (r) => r.gold, true)).toEqual({ wert: null, fehlt: 0 });
   });
 
   it("Bestwert: nur abgeschlossene Saisons, ab drei Zeilen, nie eine 0", () => {

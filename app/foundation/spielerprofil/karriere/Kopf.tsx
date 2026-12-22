@@ -154,7 +154,7 @@ export function KarriereKopf({ data, daten, zeilen, alter }: { data: PlayerDetai
           </span>
           <small>{verpasst.wert == null ? "–" : verpasst.wert > 0 ? `${verpasst.wert} ${verpasst.wert === 1 ? "Spieltag" : "Spieltage"} verpasst` : "kein Ausfall"}</small>
         </Kachel>
-        <Kachel titel="Spieler des Spieltags" testId="karriere-kachel-sds" inhalt={<Liste titel="Spieler des Spieltags" schild={sds.wert == null ? undefined : `${sds.wert}×`} eintraege={laufbahnPlatzEintraege(zeilen, "sds", daten)} hinweis={mindestens(sds) ?? "Der Beste eines Disziplin-Spiels."} />}>
+        <Kachel titel="Spieler des Spiels" testId="karriere-kachel-sds" inhalt={<Liste titel="Spieler des Spiels" schild={sds.wert == null ? undefined : `${sds.wert}×`} eintraege={laufbahnPlatzEintraege(zeilen, "sds", daten)} hinweis={mindestens(sds) ?? "Die meisten PP im Duell, beide Teams zusammen."} />}>
           {teilText(sds)}
         </Kachel>
       </div>

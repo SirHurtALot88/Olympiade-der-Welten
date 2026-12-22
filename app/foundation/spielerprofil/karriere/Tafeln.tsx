@@ -36,18 +36,14 @@ export function VerletzungenTafel({ daten, zeilen }: { daten: KarriereDaten; zei
               <span className="kr-vz__was">
                 <b>{v.diagnose ?? "Verletzung"}</b>
                 {v.schwere ? <i className={`kr-sw is-${v.schwere}`}>{SCHWERE[v.schwere]}</i> : null}
-                <small>
-                  {disziplin && v.disziplinId ? (
-                    <>
-                      <DiszZeichen id={v.disziplinId} label={disziplin.label} />
-                      {disziplin.label}
-                    </>
-                  ) : v.ausland ? (
-                    "im Ausland"
-                  ) : (
-                    "Disziplin nicht gespeichert"
-                  )}
-                </small>
+                {disziplin && v.disziplinId ? (
+                  <small>
+                    <DiszZeichen id={v.disziplinId} label={disziplin.label} />
+                    {disziplin.label}
+                  </small>
+                ) : v.ausland ? (
+                  <small>im Ausland</small>
+                ) : null}
               </span>
               <span className="kr-vz__aus">
                 {v.dauer} {v.dauer === 1 ? "Spieltag" : "Spieltage"}

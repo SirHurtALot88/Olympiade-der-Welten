@@ -4763,6 +4763,8 @@ export type KarriereArchiv = {
   bank: Array<[string, string, number | null, number | null]>;
   /** Podest-Plätze: [Spieler, Spieltag, Disziplin, Platz 1 bis 3]. */
   podeste: Array<[string, number, string, number]>;
+  /** Spieler des Spiels (meiste PP eines Duells): [Spieler, Spieltag, Disziplin]. */
+  spielBeste: Array<[string, number, string]>;
 };
 
 export type SeasonSnapshotRecord = {

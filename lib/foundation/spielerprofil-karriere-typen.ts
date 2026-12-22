@@ -22,6 +22,8 @@ export type KarriereDisziplin = {
   top50: number | null;
   sds: number | null;
   tage: Array<{ spieltag: number; platz: number }>;
+  /** Spieltage, an denen er Spieler des Spiels war. */
+  sdsTage: number[];
   tageBis: 0 | 3 | 50;
 };
 
