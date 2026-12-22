@@ -117,6 +117,12 @@
 .st-teile .nr { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; border: 1px solid var(--f, var(--gold)); font-weight: 700; font-size: 0.95em; color: var(--tinte); }
 .st-teile .st-teilzeilen b { color: var(--tinte); }
 .st-teile .st-teilzeilen small { display: block; color: var(--leise); font-size: 0.82em; }
+/* Vertrag ohne Rang-Prämien: die vier Teile füllen die Karte, statt darunter eine leere Fläche zu lassen (M8). */
+.st-teile.voll { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-teile.voll .st-teilzeilen { min-height: 0; justify-content: flex-start; padding: 0; }
+.st-teile.voll .st-teilzeilen > div { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.st-teile.voll .st-teilzeilen b { font-size: 1.15em; }
+.st-teile.voll .st-teilzeilen small { font-size: 0.95em; line-height: 1.35; }
 .st-balken { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.35em; align-items: end; padding-top: 1.3em; position: relative; }
 .st-balken .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .st-balken .s { position: relative; border-radius: 0.2em 0.2em 0 0; background: color-mix(in srgb, var(--f, var(--gold)) 70%, #10141c); min-height: 2px; }
