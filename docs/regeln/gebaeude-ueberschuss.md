@@ -19,7 +19,7 @@ Nach jedem Kassensturz (Spieltag 5, 10, 15) prüft jedes solche Team seinen **Ü
 5. **Bezahlt aus dem Überschuss, nicht aus Baufreigabe oder Investitionstopf.** Das Ereignis trägt die Marke `ausUeberschuss`; `berechneVorstandBudgetStand` und der Kassensturz zählen es nicht gegen Topf und Baufreigabe (die Kasse ist trotzdem gesunken). Der Vorstand gibt Reichen damit nicht mehr Bauerlaubnis, sie nutzen ihren Überschuss selbst.
 6. **KI-Plan** (Konzept 7.2): der Überschuss-Bonus (`surplusSignal`) gilt für alle Gebäude nach Bedarf (+12 Punkte), nicht mehr nur für Fanshop und Arena (das war ein Horten-Verstärker); Einnahmegebäude ab Stufe 3 bekommen −30.
 
-Menschen ohne Delegation bleiben unberührt, Ausland hat keine Gebäude. Keine Wertungsänderung (Fingerabdruck unberührt).
+Menschen ohne Delegation bleiben unberührt, Ausland baut nicht nach dieser Regel (seit 22.12. eigene Ausbaustufe, `docs/regeln/geld-verteilung.md`). Keine Wertungsänderung (Fingerabdruck unberührt).
 
 ## Stempel
 

@@ -3,6 +3,7 @@ import { kiBaugeld } from "@/lib/ai/ki-gebaeude-luxus";
 import { lohnGebietAufschlag } from "@/lib/contracts/gehaltskurve";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer, geldVerteilungFuer, stempleGeldVerteilung, stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { auslandGeldTeile } from "@/lib/schatten/auslands-geld";
+import { AUSBAU_STUFEN, ausbauJahr, ausbauUnterhalt, auslandAusbauJahr } from "@/lib/schatten/auslands-ausbau";
 import { liga2AnteilVon, mitLohnKurve, tvVielfachesVon } from "@/lib/schatten/schatten-kern";
 import type { KontinentId } from "@/lib/schatten/schatten-typen";
 import { markenAnteile } from "@/lib/sponsors/eigene-sponsoren-marke";
@@ -110,5 +111,44 @@ describe("KI-Gebaeude als Luxus", () => {
     expect(kiBaugeld({ ...basis, kader: 12 })).toBeCloseTo(100 - 30 - 2 * 5, 6);
     expect(kiBaugeld({ ...basis, auslaufendeGehaelter: 20 })).toBeCloseTo(65, 6);
     expect(kiBaugeld({ ...basis, kaufziele: true })).toBeCloseTo(35, 6);
+  });
+});
+
+describe("Ausbaustufe im Ausland: erst Kader und Notreserve, dann bauen", () => {
+  const klub = (kasse: number, ausbau?: number, spieler = 16) =>
+    ({ id: "AUR-1-01", k: "AUR", liga: 1, kasse, spieler: Array.from({ length: spieler }, (_, i) => ({ p: `p${i}`, g: 9, e: 9 })), ...(ausbau === undefined ? {} : { ausbau }) }) as never as Parameters<typeof ausbauJahr>[0];
+
+  it("Stufen kommen aus unseren sechs Gebaeuden ohne Einnahmen", () => {
+    expect(AUSBAU_STUFEN).toHaveLength(30);
+    expect(AUSBAU_STUFEN.reduce((s, x) => s + x.kosten, 0)).toBe(754);
+    expect(ausbauUnterhalt(30)).toBeCloseTo(43.06, 1);
+    expect(ausbauUnterhalt(0)).toBe(0);
+  });
+
+  it("ein reicher Klub baut und behaelt Puffer und die Haelfte des Uebrigen", () => {
+    const danach = ausbauJahr(klub(375), 3, "neu");
+    expect(danach.ausbau).toBeGreaterThan(5);
+    expect(danach.kasse).toBeGreaterThan(0.5 * 16 * 9);
+  });
+
+  it("kleine Kasse oder zu duenner Kader: nichts", () => {
+    expect(ausbauJahr(klub(60), 3, "neu").ausbau).toBe(0);
+    expect(ausbauJahr(klub(375, 0, 11), 3, "neu").ausbau).toBe(0);
+  });
+
+  it("der Unterhalt wird jede Saison bezahlt, Unbezahlbares wird stillgelegt statt Schulden", () => {
+    const bezahlt = ausbauJahr(klub(60, 6), 3, "neu");
+    expect(bezahlt.ausbau).toBe(6);
+    expect(bezahlt.kasse).toBeCloseTo(60 - ausbauUnterhalt(6), 1);
+    const pleite = ausbauJahr(klub(2, 6), 3, "neu");
+    expect(pleite.ausbau).toBeLessThan(6);
+    expect(pleite.kasse).toBeGreaterThanOrEqual(0);
+  });
+
+  it("der Verlauf des Kontinents zieht die Kasse mit", () => {
+    const welt = { teams: [klub(375)], verlauf: [{ saison: 3, k: "AUR", kasse: 375, vermoegen: 900 }] } as never as Parameters<typeof auslandAusbauJahr>[0];
+    const danach = auslandAusbauJahr(welt, 3, "neu");
+    expect(danach.verlauf[0]!.kasse).toBeCloseTo(danach.teams[0]!.kasse, 1);
+    expect(danach.verlauf[0]!.vermoegen).toBeCloseTo(900 - (375 - danach.teams[0]!.kasse), 1);
   });
 });

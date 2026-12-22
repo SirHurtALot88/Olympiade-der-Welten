@@ -23,7 +23,7 @@ export const GELD_VERTEILUNG_VORGABE: GeldVerteilung = "neu";
 export const GELD_VERTEILUNG = {
   /**
    * Feste Einnahmen (TV-Geld + eigene Sponsoren) Liga 2 im Verhaeltnis zu Liga 1 (0,5 = 2:1). Die Gesamtsumme je Land bleibt gleich, es wird nur anders verteilt.
-   * `OLY` (unsere Liga, 2:1,25) ist ein Vorschlag, Chris kann widersprechen. Brumeval und Vesperia 2:1,5 (Chris), Aurelien und Solmara bleiben bei 2:1.
+   * `OLY` (unsere Liga) 2:1,25, von Chris am 22.12. bestaetigt (Weitergabe des Koordinators). Brumeval und Vesperia 2:1,5 (Chris), Aurelien und Solmara bleiben bei 2:1.
    */
   liga2Anteil: { OLY: 0.625, AUR: 0.5, SOL: 0.5, BRU: 0.75, VES: 0.75 } as Record<"OLY" | "AUR" | "SOL" | "BRU" | "VES", number>, // @stellschraube welt.ligaschere
   /** TV-Vielfaches Aurelien mit der Regel (sonst `AUSLAND_TV_GEBIET.AUR` = 3,3). */
@@ -38,6 +38,13 @@ export const GELD_VERTEILUNG = {
     verlaengerungAnteil: 0.25,
     /** Unter diesem Kader (mindestens das Team-Minimum) wird gar nicht gebaut. */
     mindestKader: 12,
+  },
+  /** Ausbaustufe der Auslandsklubs (`lib/schatten/auslands-ausbau.ts`): Geldsenke ohne Wirkung auf Spieler. */
+  ausland: {
+    /** Vorbild sind unsere Gebaeude ohne Einnahmen; Kosten, Unterhalt und Pflege kommen aus dem Katalog. */
+    gebaeude: ["training_center", "recovery_center", "academy", "scouting_office", "analytics_room", "specialist_wing"],
+    /** Anteil des Baugelds, der je Saison verbaut wird (wie bei uns die Haelfte des Ueberschusses). */
+    jahresAnteil: 0.5, // @stellschraube bau.ausland
   },
 } as const;
 

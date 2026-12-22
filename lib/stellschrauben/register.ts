@@ -155,6 +155,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     messung: BENCHMARK,
     status: "angeschlossen",
   },
+  {
+    id: "bau.ausland",
+    system: "Wirtschaft",
+    name: "Ausbau der Auslandsklubs: Anteil des Baugelds je Saison",
+    richtung: "Hoeher = reiche Auslandsklubs bauen schneller und horten weniger.",
+    austritt: { datei: "lib/resolve/geld-verteilung.ts", stelle: "GELD_VERTEILUNG.ausland.jahresAnteil" },
+    koppelt: "Kassen im Ausland, Unterhalt, Transferbudget der Auslandsklubs.",
+    symptom: "Auslandsklubs horten weiter oder haben kein Geld mehr fuer Spieler.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
 ];
 
 export function stellschraubeAusId(id: string): Stellschraube | undefined {
