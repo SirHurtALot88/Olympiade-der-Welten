@@ -1913,7 +1913,7 @@ export function computeSeasonEndContractTick(
     ...zugaenge,
     ...sourceState.rosters.map((entry) => {
       const row = rowsByRosterId.get(entry.id);
-      const laeuftAus = statusAfterSeasonTick(state, entry).nextStatus === "out_of_contract";
+      const laeuftAus = statusAfterSeasonTick(sourceState, entry).nextStatus === "out_of_contract";
       if (laeuftAus && vorvertragZugesagt(sourceState, entry.playerId)?.vonTeamId === entry.teamId) {
         return { rosterId: entry.id, teamId: entry.teamId, bleibt: false, gehaltDanach: 0, verlaengerungsGehalt: null, nurKasseFehlt: false };
       }
