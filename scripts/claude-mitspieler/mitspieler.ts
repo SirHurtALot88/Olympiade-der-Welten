@@ -34,6 +34,7 @@ import { legeVorvertragAn, vorvertragWunsch } from "@/lib/market/vorvertrag";
 import { vorvertragAnsprechbar, vorvertragFensterOffen } from "@/lib/market/vorvertrag-lesen";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -59,7 +60,7 @@ const PRAEMISSEN = [
   "Die „Olympiade der Welten“ ist ein Management-Spiel: eine Fantasy-Sportliga (2 Ligen zu 20 Teams, 20 Disziplinen, 20 Spieltage je Saison) und vier Auslands-Kontinente mit je 40 Klubs in je 2 Ligen.",
   "WOHIN DAS SPIEL WILL (Vorgaben des Spielmachers):",
   "1. Den Kader besser zu machen ist der Kern. Nicht ängstlich sein, aber auch kein Harakiri.",
-  "2. Jeder Klub braucht mindestens 11 Spieler. Rund 3 bis 4 Transfers je Klub und Saison, meist direkt von Klub zu Klub.",
+  `2. Jeder Klub braucht mindestens ${MINDESTKADER} Spieler. Rund 3 bis 4 Transfers je Klub und Saison, meist direkt von Klub zu Klub.`,
   "3. Auslaufende Verträge früh ansprechen. Verlängern darf nicht an einer Rücklage scheitern; ein Kredit (ganze Millionen, bis Saisonende) ist erlaubt.",
   "4. Geld bleibt im Kreislauf und das System muss 20 Saisons gut laufen: kein Klub ruiniert sich, keiner hortet.",
   "5. Reiche Klubs bieten auch über Wert. Auslandsklubs sind dafür da, unseren Teams Spieler abzuwerben. Gebäude sind Luxus.",
@@ -653,12 +654,12 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       const kader = gs.rosters.filter((r: any) => r.teamId === t.teamId).length;
       const wer = `${t.teamId} (${claude.has(t.teamId) ? "Claude" : "Regel"})`;
       if (t.cash < -0.05) fehler(gs, "Kasse unter 0", wer, `Liga ${getLeagueOf(gs, t.teamId)}`, "skript");
-      if (kader < 11) fehler(gs, "Kader unter 11", wer, `${kader} Spieler`, "skript");
+      if (kader < MINDESTKADER) fehler(gs, `Kader unter ${MINDESTKADER}`, wer, `${kader} Spieler`, "skript");
     }
     const klubs = new Set(waehle().klubs);
     for (const t of gs.schattenWelt?.teams ?? []) {
       if (t.kasse < -0.05) fehler(gs, "Auslandsklub Kasse unter 0", `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${r1(t.kasse)}`, "skript");
-      if (t.spieler.length < 11) fehler(gs, "Auslandsklub Kader unter 11", `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${t.spieler.length} Spieler`, "skript");
+      if (t.spieler.length < MINDESTKADER) fehler(gs, `Auslandsklub Kader unter ${MINDESTKADER}`, `${t.id} (${klubs.has(t.id) ? "Claude" : "Regel"})`, `${t.spieler.length} Spieler`, "skript");
     }
   }
 
@@ -733,10 +734,10 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       uebernehmeTeams();
       await auslandsKlubs("start");
       const ausgefallen = await ligaTeams("start");
-      // Regel als Ersatz: fuer ausgefallene Teams und fuer Teams, die nach Claude unter 11 Spielern stehen, kauft sie in diesem Fenster selbst.
+      // Regel als Ersatz: fuer ausgefallene Teams und fuer Teams, die nach Claude unter dem Mindestkader stehen, kauft sie in diesem Fenster selbst.
       const gs = gsNow();
-      const zuKlein = waehle().teams.filter((id) => !ausgefallen.includes(id) && gs.rosters.filter((r: any) => r.teamId === id).length < 11);
-      for (const id of zuKlein) protokoll(gs, { art: "notfall", wer: id, ergebnis: "unter 11 nach Claude, die Regel fuellt auf" });
+      const zuKlein = waehle().teams.filter((id) => !ausgefallen.includes(id) && gs.rosters.filter((r: any) => r.teamId === id).length < MINDESTKADER);
+      for (const id of zuKlein) protokoll(gs, { art: "notfall", wer: id, ergebnis: `unter ${MINDESTKADER} nach Claude, die Regel fuellt auf` });
       if (ausgefallen.length || zuKlein.length) uebernehmeTeams([...ausgefallen, ...zuKlein]);
       pruefe();
     },
