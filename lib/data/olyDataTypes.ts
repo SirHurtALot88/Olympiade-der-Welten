@@ -5391,6 +5391,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_BESTE_FREIE (22.12., lib/resolve/ausland-beste-freie.ts): Wechselliste der laufenden Saison. */
+  auslandBesteFreie?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_VOLLE_KADER (22.12., lib/resolve/ausland-volle-kader.ts): Wechselliste der laufenden Saison. */
   auslandVolleKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDS_GM (22.12., lib/resolve/auslands-gm.ts): Wechselliste der laufenden Saison. */

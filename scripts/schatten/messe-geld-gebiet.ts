@@ -9,6 +9,7 @@
  *      Weitere Schalter: `--draft-geld=1.3,1.6` (Faktor Liga 1, Liga 2, nur mit `--draft`, Stempel `draftGeld`), `--kader=alt|neu` (Stempel `auslandKader` fuer die neu angelegte Welt), `--soll=AUR:16.5/14.5,...` (Zielkader je Gebiet fuer diesen Lauf), `--reichtum=liga2:0.6,ruf:0.2,breite:0.1,AUR:1.6,...` (Reichtums-Zahlen der Erstverteilung).
  *      nimmt den Spielstand NACH dem Draft, wirft die Welt weg und legt sie mit dem gewaehlten Stempel neu an (gleicher Draft). `--start` ueberschreibt `LOHN_GEBIET.start`, `--tv` die TV-Vielfachen
  *      (AUR,SOL,BRU,VES) fuer diesen Lauf. `--voll=alt|neu` (Stempel `auslandVolleKader`, volle Kader in Liga 1) legt die Welt mit diesem Stempel neu an; dazu eine Tabelle je Liga (Kader, MW, Kasse) und der freie Markt.
+ *      `--beste=alt|neu` (Stempel `auslandBesteFreie`, die besten bezahlbaren Freien zuerst) legt die Welt mit diesem Stempel neu an.
  *      `--lohn=alt|neu` (Stempel `auslandLohn`, Lohn je Land) legt die Welt mit diesem Stempel neu an; `--tv-lohn=a,b,c,d` ueberschreibt dessen TV-Vielfache. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
  * Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
  */
@@ -76,7 +77,8 @@ async function main() {
     const stempel = { seasonId: gs.season.id, wechsel: [{ ab: null, format: welt }], ursprung: "neu" };
     const kader = opt("kader");
     const voll = opt("voll");
-    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}), ...(voll ? { auslandVolleKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: voll }], ursprung: "neu" } } : {}) } as never };
+    const beste = opt("beste");
+    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}), ...(voll ? { auslandVolleKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: voll }], ursprung: "neu" } } : {}), ...(beste ? { auslandBesteFreie: { seasonId: gs.season.id, wechsel: [{ ab: null, format: beste }], ursprung: "neu" } } : {}) } as never };
     // `--unsere=16`: unsere Kader fuer die Messung mit Bankspielern auffuellen (nimmt dem freien Markt so viele weg wie ein voller Draft bei uns).
     const unsereZiel = Number(opt("unsere") ?? 0);
     let welten = gs;
