@@ -25,6 +25,9 @@ kopf="${4:-HEAD}"
 # Änderungen, die ALLE Tests betreffen können (Konfiguration, Testgerüst, CI selbst).
 INFRA='^(package(-lock)?\.json|vitest\.config\.[^/]*|tsconfig[^/]*\.json|\.github/|tests/(setup|helpers|_helpers|_fixtures)/|scripts/(ci-|fahre-)[^/]*|next\.config\.[^/]*|Dockerfile|\.dockerignore)'
 
+# Kern (22.12.): Spielstand-Speicher und Stempel-Kette. Ein Fehler hier kostet den Spielstand, deshalb immer die volle Stufe.
+KERN='^(lib/persistence/|lib/game/neues-spiel-regelstand\.ts|lib/resolve/legacy-matchday-result-apply-service\.ts|eslint\.config\.[^/]*)'
+
 # Arena, Wertung, Spielablauf: alles, was die Chromium-Tests und der Gameplay-Smoke tatsächlich lesen
 # (Imports von tests/arena-*, battle-mode-*, hud-system-*, live-stand-*, mini-dm-ffa-*, scripts/smoke-*).
 ARENA='^(public/mockups/battle-mode|public/sprites/(arena|kulissen)/|lib/(battle|resolve|arena|matchday-arena|golden-master|player-formulas|season|game|lineups|standings|persistence)/|lib/foundation/(battle-arena|discipline-stage|matchday-|arena-|discipline-scenes)|app/foundation/(discipline-stage|battle-arena)/|app/api/|server\.ts|scripts/(pruefe-wertung|miss-|arena-|smoke-|check-local-live|ensure-ci-gameplay|lib/)|data/generated/[^/]*(kalibrierung|anker|abnahme|referenz|fingerabdruck)|tests/(arena|battle-mode|hud-system|live-stand|mini-dm-ffa|chromium))'
@@ -44,7 +47,7 @@ if [[ "$label" == "true" ]]; then
   arena=true
   seiten=true
 else
-  volle="$(beruehrt "$INFRA")"
+  volle="$(beruehrt "$INFRA|$KERN")"
   arena="$(beruehrt "$ARENA")"
   seiten="$(beruehrt "$SEITEN")"
   # Infrastruktur berührt = alles prüfen, auch die Chromium-Seite.

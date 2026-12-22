@@ -10,7 +10,7 @@
 .scoutplan .sp-band{display:flex;align-items:center;gap:calc(var(--u)*.9);height:calc(var(--u)*4.4);padding:0 calc(var(--u)*1);border-bottom:1px solid var(--linie);white-space:nowrap;flex:none;background:linear-gradient(90deg,#0a0d13,#0e131c 60%,#0a0d13)}
 .scoutplan .sp-ort em{display:block;font-style:normal;font-size:calc(var(--u)*.72);letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
 .scoutplan .sp-ort em span{color:var(--stumm)}
-.scoutplan .sp-ort h1{font:400 calc(var(--u)*1.9)/1.05 var(--schrift-haus);color:#fff}
+.scoutplan .sp-ort h2{font:400 calc(var(--u)*1.9)/1.05 var(--schrift-haus);color:#fff}
 .scoutplan .sp-weg{display:flex;gap:calc(var(--u)*.3);margin-left:calc(var(--u)*.8)}
 .scoutplan .sp-weg button{display:flex;align-items:center;gap:calc(var(--u)*.45);height:calc(var(--u)*2.4);padding:0 calc(var(--u)*1) 0 calc(var(--u)*.8);border:1px solid var(--linie);background:rgba(14,19,29,.8);font-size:calc(var(--u)*.9);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);clip-path:polygon(calc(var(--u)*.6) 0,100% 0,calc(100% - calc(var(--u)*.6)) 100%,0 100%)}
 .scoutplan .sp-weg u{text-decoration:none;display:grid;place-items:center;width:calc(var(--u)*1.3);height:calc(var(--u)*1.3);border-radius:50%;background:rgba(255,255,255,.1);font-size:calc(var(--u)*.82);color:var(--creme)}
@@ -112,7 +112,7 @@
 .scoutplan .sp-urteil{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.1) calc(var(--u)*.5);padding:calc(var(--u)*.4) calc(var(--u)*.65);border:1px solid var(--linie-2);border-radius:calc(var(--u)*.45);font-size:calc(var(--u)*.9);flex:none;color:var(--leise)}
 .scoutplan .sp-urteil b{color:var(--creme)}
 .scoutplan .sp-urteil.gut{border-color:rgba(98,211,148,.6)}.scoutplan .sp-urteil.gut b{color:#62d394}
-.scoutplan .sp-urteil.talent{border-color:rgba(92,208,255,.6)}.scoutplan .sp-urteil.talent b{color:#5cd0ff}
+.scoutplan .sp-urteil.talent{border-color:rgba(92,208,255,.6)}.scoutplan .sp-urteil.talent b{color:var(--stufe-blau)}
 .scoutplan .sp-urteil.warn{border-color:rgba(243,181,74,.6)}.scoutplan .sp-urteil.warn b{color:#f3b54a}
 .scoutplan .sp-urteil.nein{border-color:rgba(255,96,88,.6)}.scoutplan .sp-urteil.nein b{color:#ff6058}
 .scoutplan .sp-werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.4);flex:none}
@@ -155,7 +155,7 @@
 .scoutplan .sp-urt{min-width:0}
 .scoutplan .sp-urt b{display:block;font-size:calc(var(--u)*.9);color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scoutplan .sp-urt small{display:block;font-size:calc(var(--u)*.74);color:var(--leise);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.scoutplan .sp-urt.gut b{color:#62d394}.scoutplan .sp-urt.talent b{color:#5cd0ff}.scoutplan .sp-urt.warn b{color:#f3b54a}.scoutplan .sp-urt.nein b{color:#ff6058}
+.scoutplan .sp-urt.gut b{color:#62d394}.scoutplan .sp-urt.talent b{color:var(--stufe-blau)}.scoutplan .sp-urt.warn b{color:#f3b54a}.scoutplan .sp-urt.nein b{color:#ff6058}
 .scoutplan .sp-blaettern{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*1);padding:calc(var(--u)*.4);flex:none;border-top:1px solid var(--linie);font-size:calc(var(--u)*.88);color:var(--leise)}
 .scoutplan .sp-blaettern button{padding:calc(var(--u)*.2) calc(var(--u)*.8);border:1px solid var(--linie);border-radius:calc(var(--u)*.3);font-weight:700;color:var(--creme)}
 .scoutplan .sp-warn{color:#f3b54a}
