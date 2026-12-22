@@ -127,7 +127,7 @@
 .spd-wo-z > * { display: flex; align-items: center; justify-content: flex-end; height: 1.55em; padding: 0 0.25em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; min-width: 0; }
 .spd-wo-z > .spd-wo-name { justify-content: flex-start; overflow: hidden; }
 .spd-wo-z > .spd-bk { justify-content: flex-start; }
-.spd-wo-z > .spd-bk .wk-balken { min-width: 0; }
+.spd-wo-z > .spd-bk * { min-width: 0; }
 .spd-wo-z.is-summe > * { border-top: 1px solid var(--bc-linie-2); font-weight: 700; }
 .spd-wo-z.is-summe > .spd-leise { font-weight: 500; font-size: 0.85em; justify-content: flex-start; }
 
