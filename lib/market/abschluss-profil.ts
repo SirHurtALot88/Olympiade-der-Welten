@@ -6,6 +6,8 @@ import { alterAnzeigeFuerSpieler } from "@/lib/alter/alter-anzeige";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
+import { achsenWert, type AchsenKey } from "@/lib/foundation/achsen-schnitt";
+import { eignungVon, gruppenWert, NETZ_GRUPPEN, type NetzGruppeId } from "@/lib/foundation/disziplin-netz-modell";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { sichtFuerSpieler, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
@@ -20,10 +22,20 @@ export type AbschlussProfil = {
   klasse: string | null;
   rasse: string | null;
   alter: number | null;
-  /** Stärke und beste Disziplinen; bei fremden Spielern als Spanne (von < bis). */
+  /** Stärke, POW/SPE/MEN/SOC und Netz; bei fremden Spielern als Spanne (von < bis). */
   staerke: AbschlussSpanne | null;
-  disziplinen: Array<{ id: string; name: string } & AbschlussSpanne>;
+  achsen: Array<{ id: AchsenKey; wert: AbschlussSpanne | null }>;
+  netz: AbschlussEcke[];
+  /** Fremder, nicht voll gescouteter Spieler: der OVR wird nicht gezeigt, wie im Profil. */
+  ovrVerdeckt: boolean;
 };
+
+/** Eine Ecke des Disziplin-Netzes (dieselben acht Gruppen wie im Spielerprofil). `achsen`: Bereich je Disziplin, für den farbigen Rand. */
+export type AbschlussEcke = { id: NetzGruppeId; name: string; wert: AbschlussSpanne | null; achsen: AchsenKey[] };
+
+const ACHSEN: readonly AchsenKey[] = ["pow", "spe", "men", "soc"];
+const ACHSE_DER_KATEGORIE: Record<string, AchsenKey> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
+const gerundet = (s: AbschlussSpanne) => ({ von: Math.round(s.von), bis: Math.round(s.bis) });
 
 export const r2 = (wert: number) => Math.round(wert * 100) / 100;
 export const kaderVon = (gameState: GameState, teamId: string) => gameState.rosters.filter((r) => r.teamId === teamId).length;
@@ -37,17 +49,22 @@ export function abschlussProfilFuer(gameState: GameState, teamId: string, player
   const skala = staerkeSkalaFuer(gameState);
   const staerkeWahr = skala?.jeSpieler.get(playerId) ?? null;
   const spannen = nurSpannen ? scoutSichtFuer(sicht, teamId, spieler, { staerke: staerkeWahr }) : null;
-  const werte: Array<[string, AbschlussSpanne]> = spannen
-    ? Object.entries(spannen.disziplinen).map(([id, s]) => [id, { von: s.von, bis: s.bis }])
-    : Object.keys(spieler.disciplineRatings ?? {}).flatMap((id) => {
-        const wert = spieler.currentDisciplineValues?.[id] ?? spieler.disciplineRatings?.[id];
-        return typeof wert === "number" ? [[id, { von: wert, bis: wert }] as [string, AbschlussSpanne]] : [];
-      });
-  // Nach der Mitte der Spanne sortiert, nie nach dem wahren Wert: die Reihenfolge darf nichts verraten.
-  const disziplinen = werte
-    .sort((a, b) => b[1].von + b[1].bis - (a[1].von + a[1].bis) || a[0].localeCompare(b[0]))
-    .slice(0, 3)
-    .map(([id, s]) => ({ id, name: gameState.disciplines.find((d) => d.id === id)?.name ?? id, von: Math.round(s.von), bis: Math.round(s.bis) }));
+  // Verdeckt: nur die Spannen aus der Scouting-Sicht, nie ein wahrer Wert.
+  const achsen = ACHSEN.map((id) => {
+    const wahr = spannen ? null : achsenWert(spieler, id);
+    const wert = spannen ? (spannen.attributAchsen[id] ?? null) : wahr == null ? null : { von: wahr, bis: wahr };
+    return { id, wert: wert ? gerundet(wert) : null };
+  });
+  const netz = NETZ_GRUPPEN.map((gruppe) => {
+    const von = gruppenWert(gruppe, (d) => (spannen ? spannen.disziplinen[d]?.von : eignungVon(spieler, d)));
+    const bis = gruppenWert(gruppe, (d) => (spannen ? spannen.disziplinen[d]?.bis : eignungVon(spieler, d)));
+    return {
+      id: gruppe.id,
+      name: gruppe.name,
+      wert: von == null || bis == null ? null : gerundet({ von, bis }),
+      achsen: gruppe.disziplinen.map((d) => ACHSE_DER_KATEGORIE[gameState.disciplines.find((x) => x.id === d)?.category ?? ""] ?? "pow"),
+    };
+  });
   const staerke = spannen ? spannen.staerke : staerkeWahr == null ? null : { von: staerkeWahr, bis: staerkeWahr };
   return {
     playerId,
@@ -56,8 +73,10 @@ export function abschlussProfilFuer(gameState: GameState, teamId: string, player
     klasse: spieler.className ?? null,
     rasse: spieler.race ?? null,
     alter: alterAnzeigeFuerSpieler(sicht, playerId, !nurSpannen, scoutWissenProzentFuer(sicht, teamId, playerId)).alter,
-    staerke: staerke ? { von: Math.round(staerke.von), bis: Math.round(staerke.bis) } : null,
-    disziplinen,
+    staerke: staerke ? gerundet(staerke) : null,
+    achsen,
+    netz,
+    ovrVerdeckt: nurSpannen,
   };
 }
 

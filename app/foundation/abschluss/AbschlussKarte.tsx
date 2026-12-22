@@ -7,20 +7,35 @@
 import { useCallback, useEffect, useState } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { useAbschlussBewertung } from "@/app/foundation/abschluss/AbschlussBewertungen";
+import AbschlussNetz from "@/app/foundation/abschluss/AbschlussNetz";
+import { SpanneKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
-import type { AbschlussProfil, AbschlussSpanne, VerkaufsVorschau } from "@/lib/market/abschluss-profil";
+import type { AbschlussProfil, VerkaufsVorschau } from "@/lib/market/abschluss-profil";
 import type { AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
 
 import "./abschluss.css";
 
-const spanne = (s: AbschlussSpanne) => (s.von === s.bis ? `${s.von}` : `${s.von}–${s.bis}`);
+function Wert({ titel, achse, children }: { titel: string; achse?: string; children: React.ReactNode }) {
+  return (
+    <span className={`abk-wert${achse ? " is-achse" : ""}`} style={achse ? { ["--abk-achse" as string]: `var(--bereich-${achse})` } : undefined}>
+      <small>{titel}</small>
+      {children}
+    </span>
+  );
+}
 
-/** Bild, Name, Klasse, Rasse, Alter, Stärke und beste Disziplinen. */
+const unbekannt = (text: string) => <span className="wk wk-leer">{text}</span>;
+
+/** Bild, Name, Klasse, Rasse, Alter; OVR, Stärke, PPs, POW/SPE/MEN/SOC in den Farben des Profils und rechts das Disziplin-Netz. */
 export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
+  const bewertung = useAbschlussBewertung(profil.playerId);
+  const ovr = profil.ovrVerdeckt ? null : bewertung.ovr;
   return (
     <div className="abk-profil">
       <span className="abk-bild" style={profil.portraitUrl ? { backgroundImage: `url("${profil.portraitUrl}")` } : undefined} aria-hidden />
@@ -32,20 +47,31 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
           {profil.alter != null ? <span>{profil.alter} Jahre</span> : null}
         </span>
         <div className="abk-werte">
+          <Wert titel="OVR">
+            {ovr != null ? <WertKaestchen wert={ovr} skala="liga" feld={bewertung.ovrFeld} ohneHover text={Math.round(ovr).toLocaleString("de-DE")} /> : unbekannt(profil.ovrVerdeckt ? "?" : "—")}
+          </Wert>
           {profil.staerke ? (
-            <span className="abk-wert stark">
-              <small>Stärke</small>
-              <b>{spanne(profil.staerke)}</b>
-            </span>
+            <Wert titel="Stärke">
+              <SpanneKaestchen spanne={{ ...profil.staerke, exakt: profil.staerke.von === profil.staerke.bis }} skala="fest" feld={undefined} feldName="Fest 0 bis 100" />
+            </Wert>
           ) : null}
-          {profil.disziplinen.map((d) => (
-            <span key={d.id} className="abk-wert">
-              <small>{d.name}</small>
-              <b>{spanne(d)}</b>
-            </span>
+          <Wert titel="PPs">
+            {bewertung.pp != null ? (
+              <WertKaestchen wert={bewertung.pp} skala="liga" feld={bewertung.ppFeld} ohneHover text={bewertung.pp.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} />
+            ) : (
+              unbekannt("—")
+            )}
+          </Wert>
+        </div>
+        <div className="abk-werte">
+          {profil.achsen.map((a) => (
+            <Wert key={a.id} titel={a.id.toUpperCase()} achse={a.id}>
+              {a.wert ? <SpanneKaestchen spanne={{ ...a.wert, exakt: a.wert.von === a.wert.bis }} skala="fest" feld={undefined} feldName="Fest 0 bis 100" /> : unbekannt("?")}
+            </Wert>
           ))}
         </div>
       </div>
+      <AbschlussNetz ecken={profil.netz} name={profil.name} />
     </div>
   );
 }

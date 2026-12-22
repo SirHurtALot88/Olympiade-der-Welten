@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
@@ -1058,7 +1059,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // `is-active-team-row` und die Besitzer-Tönung aus `getOwnerTeamHighlightClass`.
 
   return (
-    (
+    // OVR und PPs der Abschluss-Karten kommen aus denselben Bewertungen wie die Kopfzeile.
+    <AbschlussBewertungenProvider gameState={gameState} teamId={selectedTeam?.teamId ?? null} ratingsById={kopfRatingsById}>
     <main
       className="app-shell foundation-shell foundation-app is-new-look"
       data-view-width="cinema"
@@ -3286,6 +3288,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       )}
       </FoundationShell>
     </main>
-  )
+    </AbschlussBewertungenProvider>
   );
 }

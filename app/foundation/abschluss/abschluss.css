@@ -10,17 +10,29 @@
 .abk-kopf { display: flex; flex-direction: column; gap: .1em; border-bottom: 1px solid var(--abk-linie); padding-bottom: .6em; }
 .abk-kopf b { font-family: var(--schrift-haus); font-weight: 400; font-size: 1.7em; line-height: 1.1; color: var(--abk-gold); }
 .abk-kopf span { color: var(--abk-leise); }
-.abk-profil { display: flex; gap: .9em; align-items: flex-start; min-width: 0; }
-.abk-bild { flex: none; width: 5.4em; height: 6.6em; border-radius: .4em; border: 1px solid var(--abk-linie2); background: var(--abk-fl2) center top / cover no-repeat; }
-.abk-wer { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1; }
+.abk-profil { display: flex; flex-wrap: wrap; gap: .7em; align-items: flex-start; min-width: 0; }
+.abk-bild { flex: none; width: 4.8em; height: 6.6em; border-radius: .4em; border: 1px solid var(--abk-linie2); background: var(--abk-fl2) center top / cover no-repeat; }
+.abk-wer { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1 1 14em; }
 .abk-name { font-family: var(--schrift-haus); font-weight: 400; font-size: 1.45em; line-height: 1.1; color: var(--abk-creme); }
 .abk-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; color: var(--abk-leise); }
-.abk-werte { display: flex; flex-wrap: wrap; gap: .4em; }
-.abk-wert { display: flex; flex-direction: column; padding: .2em .6em; border: 1px solid var(--abk-linie); border-radius: .35em; background: var(--abk-fl2); }
+.abk-werte { display: flex; flex-wrap: wrap; gap: .3em; }
+.abk-wert { display: flex; flex-direction: column; align-items: center; gap: .2em; min-width: 3.2em; padding: .2em .3em .25em; border: 1px solid var(--abk-linie); border-radius: .35em; background: var(--abk-fl2); }
 .abk-wert small { font-size: .72em; letter-spacing: .08em; text-transform: uppercase; color: var(--abk-leise); white-space: nowrap; }
-.abk-wert b { font-size: 1.15em; font-variant-numeric: tabular-nums; }
-.abk-wert.stark { border-color: rgba(240, 195, 90, .55); }
-.abk-wert.stark b { color: var(--abk-gold); }
+.abk-wert .wk { font-size: 1.12em; min-width: 2.3em; }
+/* Die Bereichsfarbe steht als Streifen oben und in der Beschriftung, das Kästchen selbst folgt dem Farbkonzept (wie im Profil). */
+.abk-wert.is-achse { border-top: .2em solid var(--abk-achse); }
+.abk-wert.is-achse small { color: var(--abk-achse); font-weight: 700; }
+.abk .spr-spanne-blass, .abk-profil .spr-spanne-blass { opacity: .58; }
+/* Das kleine Disziplin-Netz rechts; auf schmalen Karten rutscht es unter die Werte. */
+.abk-netz { flex: none; width: 12.4em; max-width: 100%; margin: 0 0 0 auto; overflow: visible; }
+/* Im Postfach zeigt der Kopf der Meldung das Porträt schon; ohne das zweite Bild passt das Netz neben die Werte. */
+.ibx .abk-profil .abk-bild { display: none; }
+.abk-netz__ring { fill: none; stroke: #8fa0c4; stroke-width: 1; }
+.abk-netz__achse { stroke: #8fa0c4; stroke-opacity: .3; stroke-width: 1; }
+.abk-netz__rand { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.abk-netz__linie { fill: #eef1f7; fill-opacity: .16; stroke: #eef1f7; stroke-width: 2; stroke-linejoin: round; }
+.abk-netz__band { fill: #eef1f7; fill-opacity: .2; stroke: #eef1f7; stroke-opacity: .8; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.abk-netz__name { font: 600 14px var(--schrift-zahl); fill: var(--abk-leise); }
 .abk-weg { display: flex; align-items: center; justify-content: center; gap: .9em; padding: .45em .6em; border: 1px solid var(--abk-linie); border-radius: .4em; font-family: var(--schrift-haus); font-size: 1.15em; color: var(--abk-creme); text-align: center; }
 .abk-weg i { font-style: normal; color: var(--abk-gold); }
 .abk-fakten { display: grid; grid-template-columns: repeat(auto-fit, minmax(17em, 1fr)); column-gap: 1.6em; }
