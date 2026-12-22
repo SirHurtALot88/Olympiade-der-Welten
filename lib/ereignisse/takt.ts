@@ -5,9 +5,10 @@
  * Welt-Briefe sind Pflicht und haben keine Frist. KI-Teams und delegierte Manager antworten sofort, niemand wartet auf sie.
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
-import { beantworteEreignis, bucheMoral, istBezahlbar, wirkungFuer } from "@/lib/ereignisse/anwenden";
+import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
@@ -63,7 +64,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
   }, 0);
 }
 
-function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
+function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   if (KI_RECHNET.has(eintrag.katalogNr)) {
     // Delegierte Menschen nie mit Geld.
@@ -79,6 +80,32 @@ function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): s
   // Nicht jeder reiche KI-Klub macht dasselbe: zwei von drei zahlen (feste Saat, kein Wuerfel).
   if (!delegierterMensch && saat(eintrag.id) % 3 !== 0 && wunsch && option && (team.cash ?? 0) >= wunsch.abKasse && istBezahlbar(gameState, team.teamId, option)) return wunsch.optionId;
   return eintrag.standardOptionId ?? eintrag.optionen?.[0]?.id ?? "";
+}
+
+function moralFuer(folgen: EreignisFolge[], playerId: string): number {
+  return folgen.reduce((s, f) => (f.art === "moral" && f.spielerIds.includes(playerId) ? s + f.punkte : s), 0);
+}
+
+/**
+ * NULA (Chris 22.12.): Fuehrt der Computer Project Suicide, nimmt er die Antwort mit der besten Wirkung auf Nulas Moral. Ihre Einsaetze aendert das
+ * nicht, deshalb verspricht er nie welche (ein gebrochenes Versprechen machte sie ungluecklicher). Delegierte Menschen auch hier nie mit Geld.
+ * Trifft keine Antwort Nula, oder gehoert die uebliche Wahl schon zu den besten fuer sie, bleibt es bei der ueblichen Wahl.
+ */
+function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
+  const ueblich = kiGrundOption(gameState, eintrag, team);
+  if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
+  const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const wahl = (eintrag.optionen ?? [])
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage"))
+    .filter((o) => istBezahlbar(gameState, team.teamId, o) && !(delegierterMensch && kostenVon(o.folgen) > 0))
+    .map((o) => {
+      const wirkung = wirkungFuer(gameState, eintrag, o);
+      return { id: o.id, nula: moralFuer(wirkung, NULA_PLAYER_ID), wert: kiWert(wirkung) };
+    });
+  if (!wahl.some((w) => w.nula !== 0)) return ueblich;
+  const beste = Math.max(...wahl.map((w) => w.nula));
+  const kandidaten = wahl.filter((w) => w.nula === beste).sort((a, b) => b.wert - a.wert);
+  return kandidaten.some((w) => w.id === ueblich) ? ueblich : kandidaten[0]!.id;
 }
 
 /** KI-Eintraege bleiben klein (Spielstand-Groesse): Text und Antworten werden nach dem Buchen gestrichen. */
