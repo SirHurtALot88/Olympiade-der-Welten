@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { darfFreigegebenWerden, freigabeMoralPunkte, gibSpielerFrei, istFreigegeben, nimmFreigabeZurueck } from "@/lib/contracts/vertrag-freigeben";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { legeAuslandVorvertragAn } from "@/lib/market/vorvertrag-lesen";
 import { stempleVerlaengerungPlanNeuesSpiel } from "@/lib/resolve/verlaengerung-plan";
+import { stempleVorvertragNeuesSpiel } from "@/lib/resolve/vorvertrag";
 
 const spieler = (id: string, mw: number, traits: string[] = []) => ({ id, name: id, marketValue: mw, traitsPositive: traits, traitsNegative: [] }) as unknown as Player;
 const eintrag = (playerId: string, contractLength = 1) => ({ id: `r-${playerId}`, teamId: "A", playerId, contractLength, salary: 5 }) as unknown as RosterEntry;
@@ -67,4 +69,26 @@ describe("Spieler freigeben (Chris 22.12.)", () => {
     const gs = { ...r.gameState, seasonState: { ...r.gameState.seasonState, vorvertraege: [{ seasonId: "season-1", playerId: "p0", status: "zugesagt" }] } } as unknown as GameState;
     expect(nimmFreigabeZurueck(gs, { teamId: "A", playerId: "p0" })).toMatchObject({ ok: false, grund: "schon_unterschrieben" });
   });
+
+  it("ist nur eine Information: vor der Saisonmitte darf ihn trotzdem niemand ansprechen", () => {
+    const { players, rosters } = kader();
+    const bei = (gespielt: number) => {
+      const basis = stand(players, rosters);
+      const ids = Array.from({ length: 20 }, (_, i) => `m${i + 1}`);
+      const gs = stempleVorvertragNeuesSpiel({
+        ...basis,
+        season: { ...basis.season, matchdayIds: ids },
+        matchdayState: { ...basis.matchdayState, matchdayId: ids[gespielt]! },
+        seasonState: { ...basis.seasonState, matchdayResults: ids.slice(0, gespielt).map((matchdayId) => ({ seasonId: "season-1", matchdayId, status: "preview_applied" })) },
+      } as unknown as GameState);
+      const r = gibSpielerFrei(gs, { teamId: "A", playerId: "p0", von: "mensch", spieltag: gespielt });
+      if (!r.ok) throw new Error(r.grund);
+      return r.gameState;
+    };
+    const angebot = { klubId: "X", klubName: "X", playerId: "p0", mw: 10, gehalt: 8, laufzeit: 2 };
+    const frueh = bei(9);
+    expect(legeAuslandVorvertragAn(frueh, angebot)).toBe(frueh);
+    expect(legeAuslandVorvertragAn(bei(10), angebot).seasonState.vorvertraege).toHaveLength(1);
+  });
 });
+

@@ -132,7 +132,7 @@ export default function TeamVertraege({
     if (!onFreigabe) return;
     const frage =
       action === "freigeben"
-        ? `${z.name} freigeben? Ihr verlängert nicht: andere Klubs dürfen sofort mit dem Spieler reden, die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen.`
+        ? `${z.name} freigeben? Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen.`
         : `Freigabe für ${z.name} zurücknehmen? Ein Teil der schlechten Stimmung bleibt bis Saisonende, die Forderung steigt.`;
     if (!window.confirm(frage)) return;
     setFreigabeLaeuft(true);
@@ -247,7 +247,7 @@ export default function TeamVertraege({
                               ) : null;
                             })()}
                             {frei ? (
-                              <span className="tsm-tag a" style={{ marginLeft: 8 }} title="Der Klub verlängert nicht. Andere Klubs dürfen schon mit ihm reden." data-testid="team-vertrag-freigabe-marke">
+                              <span className="tsm-tag a" style={{ marginLeft: 8 }} title="Der Klub verlängert nicht." data-testid="team-vertrag-freigabe-marke">
                                 Wird nicht verlängert
                               </span>
                             ) : null}

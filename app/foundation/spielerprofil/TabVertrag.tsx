@@ -276,7 +276,7 @@ export function TabVertrag({
                 className="spr-kn"
                 onClick={() => {
                   const zurueck = frei;
-                  if (!window.confirm(zurueck ? "Freigabe zurücknehmen? Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Freigeben? Ihr verlängert nicht, andere Klubs dürfen sofort reden, die Stimmung sinkt.")) return;
+                  if (!window.confirm(zurueck ? "Freigabe zurücknehmen? Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Freigeben? Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt.")) return;
                   void aktionen.angebotWeg?.freigabe?.(eintrag.teamId, data.playerId, zurueck ? "zuruecknehmen" : "freigeben");
                 }}
                 data-testid="spielerprofil-freigeben"

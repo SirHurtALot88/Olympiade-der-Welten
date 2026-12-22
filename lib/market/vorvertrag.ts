@@ -6,6 +6,7 @@
  * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`previewLocalTransfermarktBuy`: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
+import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameLogEntry, GameState, Player, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { bewerteVertraegeFuerKi, applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import { IN_SAISON_MINDEST_LAUFZEIT, gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -21,7 +22,6 @@ import {
   vorvertraegeDerSaison,
   vorvertragAnsprechbar,
   vorvertragFensterOffen,
-  vorvertragFensterOffenFuer,
   vorvertragId,
   vorvertragOffeneAngebote,
   vorvertragPunkte,
@@ -115,7 +115,7 @@ export function legeVorvertragAn(
   gameState: GameState,
   input: { saveId: string; zielTeamId: string; playerId: string; gehalt: number; laufzeit: number; anbieterart?: "mensch" | "ki" },
 ): VorvertragErgebnis {
-  if (!vorvertragFensterOffenFuer(gameState, gameState.rosters.find((r) => r.playerId === input.playerId))) return { ok: false, grund: "kein_fenster" };
+  if (!vorvertragFensterOffen(gameState)) return { ok: false, grund: "kein_fenster" };
   const team = gameState.teams.find((t) => t.teamId === input.zielTeamId);
   if (!team) return { ok: false, grund: "team_unbekannt" };
   const eintrag = gameState.rosters.find((r) => r.playerId === input.playerId);
@@ -232,13 +232,12 @@ function saat(text: string): number {
  */
 export function kiSprichtAn(gameState: GameState, saveId: string): GameState {
   // Nach dem vorletzten Spieltag keine neuen KI-Angebote mehr: der eigene Klub haette keine Zeit zu reagieren.
-  // Vor der Saisonmitte spricht die KI nur Freigegebene an.
-  const fensterOffen = vorvertragFensterOffen(gameState);
-  if ((!fensterOffen && !gameState.rosters.some((r) => vorvertragFensterOffenFuer(gameState, r))) || gespielteSpieltage(gameState) > gesamtSpieltage(gameState) - 2) return gameState;
+  if (!vorvertragFensterOffen(gameState) || gespielteSpieltage(gameState) > gesamtSpieltage(gameState) - 2) return gameState;
   const mwVon = new Map(gameState.players.map((p) => [p.id, marktwertFuer(gameState, p)] as const));
+  // Freigegebene zuerst (22.12.): wer bekannt geht, ist fuer die KI der naheliegende Kandidat. Das Fenster bleibt das normale.
   const ansprechbar = gameState.rosters
-    .filter((r) => vorvertragAnsprechbar(gameState, r) && (fensterOffen || vorvertragFensterOffenFuer(gameState, r)))
-    .sort((a, b) => (mwVon.get(b.playerId) ?? 0) - (mwVon.get(a.playerId) ?? 0) || a.playerId.localeCompare(b.playerId));
+    .filter((r) => vorvertragAnsprechbar(gameState, r))
+    .sort((a, b) => Number(istFreigegeben(gameState, b)) - Number(istFreigegeben(gameState, a)) || (mwVon.get(b.playerId) ?? 0) - (mwVon.get(a.playerId) ?? 0) || a.playerId.localeCompare(b.playerId));
   const spieltag = gespielteSpieltage(gameState);
   let aktuell = gameState;
   for (const team of gameState.teams) {

@@ -19,7 +19,7 @@
  * in der ganzen Liga hoechstens `AUSLAND_MAX_VERKAUF_LIGA` Verkaeufe und `AUSLAND_VOLUMEN_ANTEIL` der Marktwert-Summe aller Kader.
  */
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
-import { legeAuslandVorvertragAn, vorvertragFensterOffenFuer, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -239,7 +239,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
-    if (kandidat.eintrag.contractLength === 1 && vorvertragFensterOffenFuer(gameState, kandidat.eintrag)) {
+    if (kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
       aktuell = legeAuslandVorvertragAn(aktuell, {
         klubId: kaeufer.id,
         klubName: stammVon.get(kaeufer.id)?.name ?? kaeufer.id,
