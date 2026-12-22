@@ -229,7 +229,7 @@ describe("Auslandsklub kauft bei uns", () => {
 });
 
 describe("Auslandsklubs unter sich", () => {
-  it("mit der Regel gibt kein Klub ab, wenn er danach unter 11 laege", () => {
+  it("kein Klub gibt ab, wenn er danach unter der Untergrenze laege (Mindestkader 12, Chris 22.12.)", () => {
     const mws = new Map<string, number>();
     const welt = (id: string, n: number, mw: number, kasse: number): SchattenTeam => ({
       id,
@@ -241,13 +241,13 @@ describe("Auslandsklubs unter sich", () => {
         return { p: `${id}-${i}`, g: gehaltZiel(mw, "AUR"), e: 9 };
       }),
     });
-    const teams = [...[1, 2, 3, 4].map((i) => welt(`AUR-1-0${i}`, 10, 10, 500)), ...[5, 6, 7, 8].map((i) => welt(`AUR-1-0${i}`, 11, 11, 20))];
+    const teams = [...[1, 2, 3, 4].map((i) => welt(`AUR-1-0${i}`, 10, 10, 500)), ...[5, 6, 7, 8].map((i) => welt(`AUR-1-0${i}`, 13, 11, 20))];
     const stamm = teams.map((t) => ({ id: t.id, kontinent: t.k, ligaStufe: 1 as const, ruf: 50 }));
     const handel = (abgabeMindestKader?: number) =>
       schattenHandelsrunde({ welt: { version: 1, angelegtNach: 1, letzterAbschluss: 1, teams, verlauf: [] }, stamm, mwVon: (id) => mws.get(id), unserBestes6: 600, saison: 3, kennung: "3:mitte", seed: "t", abgabeMindestKader });
-    const elfer = (r: ReturnType<typeof handel>) => r.welt.teams.slice(4).map((t) => t.spieler.length);
-    expect(Math.min(...elfer(handel()))).toBe(10);
-    expect(elfer(handel(11))).toEqual([11, 11, 11, 11]);
+    const verkaeufer = (r: ReturnType<typeof handel>) => r.welt.teams.slice(4).map((t) => t.spieler.length);
+    expect(Math.min(...verkaeufer(handel()))).toBe(12);
+    expect(verkaeufer(handel(13))).toEqual([13, 13, 13, 13]);
   });
 });
 

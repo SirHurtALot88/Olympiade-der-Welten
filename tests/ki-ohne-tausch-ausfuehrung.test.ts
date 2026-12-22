@@ -8,7 +8,7 @@ vi.mock("@/lib/resolve/ki-ohne-tausch", () => ({ OHNE_TAUSCH_MINDESTKADER: 12, k
 vi.mock("@/lib/market/wechsel-gehalt", () => ({ mindestGehaltImWechsel: () => 0, mitWechselGehalt: (p: unknown) => p }));
 vi.mock("@/lib/resolve/mehr-wechsel", () => ({ mehrWechselAktivFuer: () => false }));
 vi.mock("@/lib/resolve/gehalt-puffer", () => ({ gehaltPufferAktivFuer: () => false }));
-vi.mock("@/lib/resolve/kader-regel", () => ({ kaderMinPlusFuer: () => 0, kaderPlusFuer: () => 0 }));
+vi.mock("@/lib/resolve/kader-regel", () => ({ MINDESTKADER: 12, kaderMinPlusFuer: () => 0, kaderPlusFuer: () => 0 }));
 vi.mock("@/lib/ai/organic-squad/types", () => ({ rosterMinFuer: () => 11, rosterMaxFuer: () => 16 }));
 vi.mock("@/lib/ai/ki-merkliste", () => ({ istKiTeam: () => true }));
 vi.mock("@/lib/ai/ki-tausch", () => ({ tauschKandidaten: (g: { rosters: Array<{ teamId: string; playerId: string }> }, t: string) => g.rosters.filter((r) => r.teamId === t).map((eintrag) => ({ eintrag, wert: 10 })) }));
