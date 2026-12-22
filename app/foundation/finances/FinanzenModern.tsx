@@ -758,7 +758,7 @@ function BudgetsAnsicht({
             {ga.rest < 0 ? (
               <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
             ) : null}
-            {ga.rest > 0 ? <Zeile l={<>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
+            {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />

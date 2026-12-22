@@ -52,7 +52,7 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
   // DRAFT_GEHALT_BODEN (22.12.): in Saison 1 bestimmen die Gehaelter nach dem Draft das Budget, das steht vor allem anderen.
   const draftBoden = stand.gehalt.draftBoden;
   if (draftBoden && ueber <= 0 && !ohneSperre) {
-    return { ...basis, erklaerung: draftBodenSatz(draftBoden), kurz: `Erstes Jahr: mindestens deine Gehälter nach dem Draft (${c(draftBoden.gehalt)}).` };
+    return { ...basis, erklaerung: draftBodenSatz(draftBoden), kurz: draftBoden.spielraum > 0.004 ? `Erstes Jahr: deine Draft-Gehälter (${c(draftBoden.gehalt)}) plus ${c(draftBoden.spielraum)}, die deine Kasse trägt.` : `Erstes Jahr: mindestens deine Gehälter nach dem Draft (${c(draftBoden.gehalt)}).` };
   }
   const saetze: string[] = [];
   let kurz: string | null = null;
