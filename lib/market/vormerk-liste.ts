@@ -9,6 +9,7 @@ import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer,
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 export type VormerkArt = "kauf" | "verkauf" | "verlaengerung" | "angebot";
@@ -81,6 +82,8 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     });
   }
   for (const v of vormerkungenFuer(gameState, teamId)) {
+    const kader = v.vermittler ? undefined : gameState.rosters.find((eintrag) => eintrag.id === v.activePlayerId);
+    const aufloesung = kader ? marktAbgabeFuer(gameState, kader) : null;
     zeilen.push({
       id: v.id,
       art: "verkauf",
@@ -91,7 +94,9 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       portraitUrl: portraitUrl(gameState, v.playerId),
       fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
       reserviert: null,
-      detail: v.marktwertDamals != null ? `Wert beim Vormerken ${deZahl(v.marktwertDamals)} C` : null,
+      detail: aufloesung
+        ? `Kein Käufer: Vertrag wird aufgelöst, kein Erlös, Abfindung etwa ${deZahl(aufloesung.abfindung)} C`
+        : v.marktwertDamals != null ? `Wert beim Vormerken ${deZahl(v.marktwertDamals)} C` : null,
       vorgemerktAm: v.vorgemerktAm,
     });
   }

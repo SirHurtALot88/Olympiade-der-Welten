@@ -11,6 +11,7 @@
  */
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
@@ -35,8 +36,10 @@ export type VormerkVerkauf = {
   playerId: string;
   name: string;
   marktwertDamals: number | null;
-  /** Erwarteter Erloes heute (netto, wie der Verkaufsdialog), `null` ohne Wert oder beim Vermittler. */
+  /** Erwarteter Erloes heute (netto, wie der Verkaufsdialog), `null` ohne Wert oder beim Vermittler. Bei einer Aufloesung negativ (Abfindung). */
   erloesSchaetzung: number | null;
+  /** Abgabe ohne Kaeufer (`marktAbgabeFuer`): kein Verkauf, der Vertrag wird aufgeloest und die Abfindung faellig. `null` sonst. */
+  aufloesung: { abfindung: number } | null;
   /** Aktuelles Jahresgehalt, das mit dem Abgang wegfaellt. */
   gehalt: number;
   fenster: VormerkFenster;
@@ -125,7 +128,10 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.id === v.activePlayerId);
     const spieler = nameVon(v.playerId);
     let erloes: number | null = null;
-    if (!v.vermittler && eintrag && spieler) {
+    const aufloesung = !v.vermittler && eintrag ? marktAbgabeFuer(gameState, eintrag) : null;
+    if (aufloesung) {
+      erloes = -aufloesung.abfindung;
+    } else if (!v.vermittler && eintrag && spieler) {
       try {
         erloes = buildExpectedSellValueForRosterEntry(gameState, spieler, eintrag)?.expectedSellValue ?? null;
       } catch {
@@ -139,6 +145,7 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
       name: spieler?.name ?? "Spieler",
       marktwertDamals: v.marktwertDamals ?? null,
       erloesSchaetzung: erloes != null ? r2(erloes) : null,
+      aufloesung,
       gehalt: r2(eintrag?.salary ?? 0),
       fenster: verkaufFenster,
       fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
@@ -187,7 +194,9 @@ export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige): Map<string, V
       text: "geht",
       titel: v.vermittler
         ? `Vermittler beauftragt: geht ${v.fensterText}, wenn sich ein Team findet (kein garantierter Verkauf).`
-        : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
+        : v.aufloesung
+          ? `Auflösung vorgemerkt: geht ${v.fensterText} ohne Erlös, Abfindung etwa ${v.aufloesung.abfindung.toFixed(1).replace(".", ",")} C. Bis dahin spielt er weiter.`
+          : `Verkauf vorgemerkt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,
     });
   }
   return karte;

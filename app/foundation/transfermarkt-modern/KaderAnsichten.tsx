@@ -22,6 +22,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
+import { vormerkSatz } from "@/lib/market/vormerk-regel";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
@@ -451,12 +452,12 @@ export default function KaderAnsichten(props: Props) {
                 {vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell && !vermittlerAuftrag && (() => {
                   const vorgemerkt = (vormerk.vormerkungen ?? []).some((v) => v.activePlayerId === gewaehlt.activePlayerId);
                   return (
-                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. ${gewaehltPr.Er} geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`}) und zu dem Wert, den ${gewaehltPr.er} DANN hat, nicht zum heutigen. Der Rest ${gewaehltPr.sein("es")} Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
-                      <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.` : `Kein Fenster offen: Verkauf ${vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte"} zum dann gültigen Wert.`}</b>
+                    <div className="vorst" data-testid="tm-verkauf-vormerken" title={`${gewaehlt.name} bleibt im Kader und spielt weiter. ${gewaehltPr.Er} geht erst zum nächsten Fenster (${vormerk.naechstesFenster === "wechsel" ? "Saisonwechsel" : `Saisonmitte${vormerk.mittelSpieltag ? ` nach Spieltag ${vormerk.mittelSpieltag}` : ""}`})${vorschau.aufloesung ? ". Dann wird der Vertrag aufgelöst, ohne Erlös." : ` und zu dem Wert, den ${gewaehltPr.er} DANN hat, nicht zum heutigen.`} Der Rest ${gewaehltPr.sein("es")} Vertrags läuft bis dahin weiter. Bis dahin lässt sich das zurücknehmen.`}>
+                      <b>{vormerkSatz({ vorgemerkt, fenster: vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte", aufloesung: Boolean(vorschau.aufloesung) })}</b>
                       <div className="akt">
                         {vorgemerkt
                           ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
-                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">Zum nächsten Fenster vormerken</button>}
+                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung vormerken" : "Zum nächsten Fenster vormerken"}</button>}
                       </div>
                     </div>
                   );
@@ -525,7 +526,7 @@ export default function KaderAnsichten(props: Props) {
                     <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken." : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
                   ) : (
                     <>
-                      <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">Ja, {gewaehlt.name} verkaufen</button>
+                      <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">{vorschau?.aufloesung ? "Ja, Vertrag auflösen" : `Ja, ${gewaehlt.name} verkaufen`}</button>
                       <button type="button" className="knopf" onClick={() => setBestaetigen(false)}>Zurück</button>
                     </>
                   )}

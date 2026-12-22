@@ -144,8 +144,10 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : null}
                 {vormerkModus ? (
                   <div className="hin a" data-testid="tm-verkauf-vormerk-hinweis">
-                    <b>{vorgemerkt ? `Vorgemerkt: Verkauf ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
-                    {`${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
+                    <b>{vorgemerkt ? `Vorgemerkt: ${preview?.aufloesung ? "Auflösung" : "Verkauf"} ${vormerkFenster}.` : "Gerade ist kein Transferfenster offen."}</b>{" "}
+                    {preview?.aufloesung
+                      ? `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Kein Käufer: ${vormerkFenster} wird der Vertrag aufgelöst, ohne Erlös, mit Abfindung.`
+                      : `${subject.playerName} bleibt im Kader, spielt weiter und wird weiter bezahlt. Er geht ${vormerkFenster} zum Wert, den er DANN hat, ohne Abschlag.`}
                     Bis dahin lässt sich das zurücknehmen.
                   </div>
                 ) : null}
@@ -167,7 +169,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </button>
                   ) : (
                     <button type="button" className={`knopf haupt ${kannVerkaufen ? "" : "zu"}`} disabled={!kannVerkaufen} onClick={() => void props.onVerkaufen()} data-testid="tm-verkaufen">
-                      {preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
+                      {preview?.aufloesung ? "Vertrag auflösen" : preis != null ? `Für ${de(preis, 1)} C verkaufen` : "Verkaufen"}
                     </button>
                   )}
                 </div>

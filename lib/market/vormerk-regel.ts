@@ -82,3 +82,16 @@ export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
   if (VOR_DEN_VERTRAEGEN.has(phase)) return true;
   return phase === "season_active" && istSaisonDurchgespielt(gameState);
 }
+
+/**
+ * Der Satz im Verkaufs-Kasten außerhalb eines Fensters. Bei einer Abgabe ohne Käufer (`marktAbgabeFuer`) ist es kein Verkauf zum Wert von
+ * dann, sondern eine Auflösung: kein Erlös, Abfindung. Gezeigt = gebucht.
+ */
+export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; aufloesung: boolean }): string {
+  if (input.aufloesung) {
+    return input.vorgemerkt
+      ? `Vorgemerkt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
+      : `Kein Fenster offen: Auflösung ${input.fenster}. Kein Käufer, kein Erlös, du zahlst die Abfindung.`;
+  }
+  return `${input.vorgemerkt ? "Vorgemerkt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
+}
