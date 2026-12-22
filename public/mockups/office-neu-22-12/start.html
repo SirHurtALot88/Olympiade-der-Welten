@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Start · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Startseite im neuen Format: gemeinsamer Kopf aus rahmen.js, darunter sechs Kacheln und drei Spalten
+  (nächstes Spiel, was zu tun ist mit Kasse und Sponsorziel, Tabelle mit Form und Verletzten), unten die Ränge in allen 20 Disziplinen.
+  Beispielwerte: Well Done, Saison 1, nach Spieltag 4. Schalter: ?verletzt=1 zeigt, wie ein Verletzter aussieht (im Spielstand ist keiner verletzt).
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="office.css">
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="rahmen.js"></script>
+<script>
+rahmenSpiel({ gruppe: "Spieltag", titel: "Start" });
+const VERL = P.get("verletzt") === "1";
+const GROSS = (k) => `../../team-logos/${k}.jpg`;
+const GEGNER = { k: "W-W", name: "Wicked Wizards", platz: 17, punkte: 5, bilanz: "1-1-0-6" };
+const siegPunkte = (d) => d.slots >= 5 ? 3 : 2; // im Spiel: siegPunkteFuer(gameState, disziplin)
+
+// ---------- Nächstes Spiel: zwei Disziplinen, je Kaderstärke-Rang beider Teams und der erwartete Anteil ----------
+const DUELLE = [{ d: dVon("Climbing"), ich: 7, er: 20, anteil: 60, lage: ["Vorteil", "gut"], auf: ["Amber", "Lamayan", "Adam Tricky", "Geargrinder", "Gronkslime", "Orinex"] }, { d: dVon("Showcase"), ich: 13, er: 12, anteil: 50, lage: ["offen", ""], auf: ["Elythra", "Grolok Stonewhisper", "Dorga", "Runenhuhn", "Sgt Attin"] }];
+const PUNKTE_HEUTE = DUELLE.reduce((a, x) => a + siegPunkte(x.d), 0);
+
+// ---------- Letzte Spieltage (Ergebnis je Disziplin: s3 = Sieg mit 3 Punkten, s = Sieg, u = Remis, n = Niederlage) ----------
+const TAGE = [
+  { st: 1, ort: "Heim", k: "B-P", sp: [["Hockey", "5:2", "s3"], ["TDM", "9:14", "n"]] },
+  { st: 2, ort: "Vierergruppe", k: null, sp: [["Tennis", "2:2", "u"], ["Wettessen", "3:3", "u"]] },
+  { st: 3, ort: "Heim", k: "C-S", sp: [["Spurt", "1:3", "n"], ["Fechten", "0:3", "n"]] },
+  { st: 4, ort: "Auswärts", k: "C-K", sp: [["Schach", "8:0", "s"], ["Time Trial", "4:7", "n"]] },
+];
+const gegnerName = (t) => t.k ? TEAMS[t.k] : "Vierergruppe";
+const gegnerBild = (t) => t.k ? `<img class="wp" src="${LOGO(t.k)}" alt="">` : `<i class="vg">4er</i>`;
+const ERG = { s3: ["Sieg", 3, "gut"], s: ["Sieg", 2, "gut"], u: ["Remis", 1, ""], n: ["Niederlage", 0, "schlecht"] };
+const tagPunkte = (t) => t.sp.reduce((a, [, , e]) => a + ERG[e][1], 0);
+
+// ---------- Was zu tun ist (im Spiel: Postfach und GameFlow; die erste Zeile hält „Weiter" auf) ----------
+const TUN = [
+  ["jetzt", "Spieltagsergebnis ansehen", "Spieltag 4 ist gespielt. Erst danach geht es zu Spieltag 5.", "Arena", "Das hält den Spieltag auf. Die Leertaste springt direkt hin."],
+  ["warn", "Vorstandsziel gefährdet: Die Erwartung übertreffen", "Du stehst auf Platz 13. Der Vorstand will Platz 8.", "Office", "Fünf Plätze fehlen. Bis zur Abrechnung sind es noch 16 Spieltage."],
+  ["warn", "Vorstandsziel gefährdet: Gehaltsquote", "Bei der Gehaltsquote bist du 11. der Liga. Das Ziel ist Platz 10.", "Office", "Ein Platz fehlt. Ein günstigerer Kader oder mehr Einnahmen bringen dich hin."],
+  ["", "13 Verträge laufen nach Saison 1 aus", "Der ganze Kader steht am Saisonende ohne Vertrag da.", "Team", "Öffnet die Team-Seite mit dem Reiter Verträge."],
+  ["", "Trainingswunsch von Grolok Stonewhisper", `${PRON[wer("Grolok Stonewhisper").g][0]} möchte diese Woche leicht trainieren.`, "Training", "Der Wunsch ist nur ein kleiner Faktor. Er wirkt über die Moral."],
+];
+
+// ---------- Kasse nach jedem Spieltag: Heimspiel +3,7 C Einnahmen, auswärts +2,5 C, Gehälter 3,68 C je Spieltag ----------
+const KASSE = [57.6];
+for (let n = 1; n <= 20; n++) KASSE.push(KASSE[n - 1] + (n % 2 ? 3.7 : 2.5) - 3.675);
+const RUECKLAGE = 27.7, Y0 = 20, Y1 = 60;
+const yP = (v) => (Y1 - v) / (Y1 - Y0) * 100, xP = (n) => n / 20 * 100;
+
+// ---------- Tabelle rund um dich (Bilanz 3P-2P-U-N) ----------
+const TAB = [
+  [1, "N-W", "4-2-0-2", 16, "Tabellenführer"], [8, "B-P", "1-3-2-2", 11, "Ziel des Vorstands"], [12, "R-C", "2-0-2-4", 8, "Soll des Sponsors"],
+  [13, "W-D", "1-1-2-4", 7, ""], [14, "C-D", "1-2-0-5", 7, ""], [15, "G-G", "0-2-3-3", 7, ""], [17, "W-W", "1-1-0-6", 5, "Relegation · nächster Gegner"], [18, "Z-H", "0-1-2-5", 4, "Relegation"], [19, "L-B", "0-1-1-6", 3, "steigt ab"],
+];
+
+// ---------- Ränge in den 20 Disziplinen (Rang der eigenen Kaderstärke in der Liga) ----------
+const RANG = [["TDM", 2], ["Gewichtheben", 3], ["Wettessen", 6], ["Battlefield", 7], ["Climbing", 7], ["Breaking", 8], ["Football", 8], ["Mini DM", 8], ["Hockey", 11], ["Takeshi", 12], ["I Spy", 13], ["Schach", 13], ["Showcase", 13], ["Tennis", 13], ["Basketball", 14], ["Eiskunst", 15], ["Staffel", 15], ["Spurt", 16], ["Fechten", 18], ["Time Trial", 19]];
+
+// ---------- Belastung und Verletzte (im Spiel: playerAvailabilityState mit fatigue, injuryStatus, injuryUntilMatchday) ----------
+const LAST = [["Grolok Stonewhisper", 58], ["Elythra", 55], ["Amber", 46], ["Orinex", 44], ["Geargrinder", 41]];
+const VERLETZT = VERL ? [{ s: wer("Greybeard"), was: "Zerrung", bis: 7, d: "Gewichtheben" }] : [];
+
+const FORM = { 2: [], 1: KADER.filter((s) => s.form > 0), 0: KADER.filter((s) => s.form === 0), "-1": KADER.filter((s) => s.form < 0), "-2": [] };
+const FORM_ZEILE = [[2, "▲▲", "Hochform", "var(--stufe-blau)"], [1, "▲", "im Aufwind", "var(--stufe-gruen)"], [0, "–", "normal", "#5b6679"], [-1, "▼", "im Tief", "var(--stufe-orange)"], [-2, "▼▼", "Formkrise", "var(--stufe-rot)"]];
+
+const zeile = (a, b, kl = "") => `<div class="zl2 ${kl}"><span>${a}</span><b>${b}</b></div>`;
+const team = (k) => `<img class="wp" src="${LOGO(k)}" alt="">${TEAMS[k]}`;
+
+function kacheln() {
+  const K = [
+    ["Tabelle", "13.", `Liga 1 · <em>7 Punkte</em> · 1-1-2-4 · einen Platz verloren`, tip("Tabelle", [["Platz", "13 von 20"], ["Punkte", "7"], ["Bilanz 3P-2P-U-N", "1-1-2-4"], ["Zum Ziel des Vorstands (Platz 8)", "4 Punkte"], ["Vorsprung auf die Relegation (Platz 17)", "2 Punkte"], ["Vorsprung auf den Abstieg (Platz 19)", "4 Punkte"]], "Bilanz: Siege mit 3 Punkten, Siege mit 2 Punkten, Remis, Niederlagen.")],
+    ["Nächstes Spiel", "Heim", `Spieltag 5 gegen <em>${GEGNER.name}</em>, den 17. der Liga`, tip("Spieltag 5", [["Gegner", GEGNER.name], ["Platz", "17 · 5 Punkte"], ["Disziplinen", "Climbing und Showcase"], ["Zu holen", `bis ${PUNKTE_HEUTE} Punkte`]])],
+    ["Zu tun", String(TUN.length), `<em>Eines</em> davon hält den Spieltag auf`, tip("Was zu tun ist", TUN.map((t) => [t[1], t[3]]), "Die ganze Liste steht in der Mitte der Seite.")],
+    ["Sponsorziel", "18.", `Rang in POW · Ziel <em>Platz 7</em> bringt bis +8,0 C`, tip("Sponsorziel", [["Sponsor", "Hyundai Motor Group"], ["Ziel", "in POW mindestens 7."], ["Heute", "Platz 18 von 20"], ["Bringt", "bis +8,0 C"], ["Bei Verfehlen", "kein Abzug"]])],
+    ["Form", TAGE.map((t) => `<i class="fp ${tagPunkte(t) >= 3 ? "gut" : tagPunkte(t) === 0 ? "schlecht" : ""}">${tagPunkte(t)}</i>`).join(""), `Punkte der letzten vier Spieltage · Moral im Kader <em>63</em>`, tip("Form", TAGE.map((t) => [`Spieltag ${t.st} · ${gegnerName(t)}`, `${tagPunkte(t)} Punkte`]).concat([["Moral im Kader", wk(63, 4)]]))],
+    ["Verletzte", String(VERLETZT.length), VERLETZT.length ? `<em>${VERLETZT[0].s.n}</em> fehlt bis Spieltag ${VERLETZT[0].bis}` : `Alle 13 Spieler sind einsatzbereit`, tip("Verletzte", VERLETZT.length ? VERLETZT.map((v) => [v.s.n, `${v.was} · bis Spieltag ${v.bis}`]) : [["Verletzt", "keiner"], ["Einsatzbereit", "13 von 13"]], "Verletzte sind nicht einsetzbar.")],
+  ];
+  return `<div class="kr">${K.map(([t, w, s, tp], i) => `<div class="ok${i === 5 && VERLETZT.length ? " alarm" : ""}"${tp}><h3>${t}</h3><span class="wert">${w}</span><span class="satz">${s}</span></div>`).join("")}</div>`;
+}
+
+function spiel() {
+  const seite = (k, name, platz, pkt, bil, kl) => `<div class="ms ${kl}"><img src="${GROSS(k)}" alt=""><div><h3>${name}</h3><span>${platz}. der Liga · ${pkt} Punkte</span><small>${bil}</small></div></div>`;
+  const duell = (x) => { const p = siegPunkte(x.d); return `<div class="du"${tip(x.d.name, [["Plätze", String(x.d.slots)], ["Ein Sieg bringt", `${p} Punkte`], ["Deine Kaderstärke", `Rang ${x.ich} von 20`], [`Kaderstärke ${GEGNER.name}`, `Rang ${x.er} von 20`], ["Erwarteter Anteil", `${x.anteil} %`], ["Aufgestellt", x.auf.join(", ")]], "Die Kaderstärke zählt die besten Spieler für diese Disziplin. Der Anteil sagt, wie viel vom Ergebnis sie dir zutraut.")}>
+      <img class="dbild" src="${DI(x.d.icon)}" alt="">
+      <div class="dn"><h4>${x.d.name}</h4><span><b class="${p === 3 ? "drei3" : ""}">${x.d.slots} Plätze</b> · ein Sieg bringt ${p} Punkte</span></div>
+      <span class="chip ${x.lage[1]}">${x.lage[0]}</span>
+      <div class="dv"><span>du ${wk(x.ich + ".", stufeRang(x.ich, 20))}</span><div class="anteil"><i style="width:${x.anteil}%"></i></div><span>${wk(x.er + ".", stufeRang(x.er, 20))} Gegner</span></div>
+      <div class="da"><span>${x.anteil} %</span><span class="ul">erwarteter Anteil</span><span>${100 - x.anteil} %</span></div>
+      <div class="dauf"><span class="ul">Deine Aufstellung</span>${x.auf.map((n) => `<i class="pt" style="background-image:url('${BILD(wer(n).slug)}')"></i>`).join("")}<span>${x.auf.length} von ${x.d.slots} Plätzen besetzt</span></div>
+    </div>`; };
+  return `<div class="sp-l">
+    <section class="tafel naechst">
+      <header><h2>Nächstes Spiel</h2><small>Spieltag 5 · Heimspiel in deiner Arena</small><span class="chip" style="margin-left:auto">2 Disziplinen</span></header>
+      <div class="match">${seite("W-D", ICH.name, ICH.platz, ICH.punkte, ICH.bilanz, "")}<span class="gegen">gegen</span>${seite(GEGNER.k, GEGNER.name, GEGNER.platz, GEGNER.punkte, GEGNER.bilanz, "re")}</div>
+      <div class="luft"></div>
+      ${DUELLE.map(duell).join("")}
+      <div class="luft"></div>
+      <div class="zw"><span class="ul">Auf dem Spiel</span></div>
+      <div class="vier">
+        <div class="box"${tip("Punkte heute", DUELLE.map((x) => [x.d.name, `Sieg ${siegPunkte(x.d)} Punkte`]), "Disziplinen mit 5 oder 6 Plätzen bringen 3 Punkte für den Sieg.")}><span class="ul">Punkte heute</span><b>bis ${PUNKTE_HEUTE}</b></div>
+        <div class="box"><span class="ul">Zum Titel</span><b>−9<small>Punkte</small></b></div>
+        <div class="box"${tip("Relegation", [["Platz 17 und 18", "spielen gegen Platz 4 und 3 der Liga 2"], ["Platz 17 heute", "Wicked Wizards · 5 Punkte"], ["Dein Vorsprung", "2 Punkte"]], "Die Relegation geht über drei Disziplinen. Wer zwei gewinnt, spielt in Liga 1.")}><span class="ul">Zur Relegation</span><b>+2<small>Punkte</small></b></div>
+        <div class="box"${tip("Abstieg", [["Platz 19 und 20", "steigen direkt ab"], ["Platz 19 heute", "Late Bloomers · 3 Punkte"], ["Dein Vorsprung", "4 Punkte"]])}><span class="ul">Zum Abstieg</span><b>+4<small>Punkte</small></b></div>
+      </div>
+      <div class="luft rest"></div>
+      <div class="sprich">ZUR AUFSTELLUNG</div>
+    </section>
+    <section class="tafel">
+      <header><h2>Verletzte und Belastung</h2><small>${VERLETZT.length ? "einer fehlt" : "alle einsatzbereit"}</small><span class="chip ${VERLETZT.length ? "schlecht" : "gut"}" style="margin-left:auto">${VERLETZT.length} verletzt</span></header>
+      ${VERLETZT.map((v) => `<div class="vz2"${tip(v.s.n, [["Verletzung", v.was], ["Fehlt bis einschließlich", `Spieltag ${v.bis}`], ["Passiert in", v.d], ["Einsetzbar", "nein"]], `Verletzte sind nicht einsetzbar. In ${v.d} bringt ${PRON[v.s.g][1]} danach vorerst die halbe Leistung.`)}>${KREUZ}<i class="pt" style="background-image:url('${BILD(v.s.slug)}')"></i><div><em class="sn" style="color:${klFarbe(v.s.kl)}">${v.s.n}</em><p>${v.was} · fehlt bis Spieltag ${v.bis}</p></div><span class="chip schlecht">nicht einsetzbar</span></div>`).join("")}
+      ${VERLETZT.length ? "" : `<p class="keiner"><b>Keiner ist verletzt.</b> Alle 13 Spieler kannst du am nächsten Spieltag aufstellen.</p>`}
+      <div class="zw"><span class="ul">Am meisten belastet</span><small>wer viel spielt, wird müde</small></div>
+      ${LAST.slice(0, 4).map(([n, v]) => { const s = wer(n); return `<div class="bz"${tip(n, [["Belastung", `${v} %`], ["Einsätze", `${s.eins} von 8`]], "Eine Pause oder leichtes Training senkt die Belastung.")}><i class="pt" style="background-image:url('${BILD(s.slug)}')"></i><em class="sn" style="color:${klFarbe(s.kl)}">${n}</em><div class="fuell"><i style="width:${v}%;background:${v >= 55 ? "var(--stufe-orange)" : "var(--stufe-gelb)"}"></i></div><b>${v} %</b></div>`; }).join("")}
+    </section>
+  </div>`;
+}
+
+function mitte() {
+  const pfad = (von, bis) => KASSE.slice(von, bis + 1).map((v, i) => `${i ? "L" : "M"}${xP(von + i).toFixed(2)} ${yP(v).toFixed(2)}`).join(" ");
+  const raster = [20, 30, 40, 50, 60];
+  const spalten = KASSE.map((v, n) => { const heim = n % 2 === 1, prog = n > ICH.spieltag;
+    const z = n === 0 ? [["Kasse zum Start", `${de(v)} C`]] : [[prog ? "Kasse voraussichtlich" : "Kasse", `${de(v)} C`], ["Einnahmen", `+${de(heim ? 3.7 : 2.5)} C`], ["Gehälter", "−3,68 C"], ["Spiel", heim ? "Heimspiel" : "auswärts"]];
+    return `<div class="ks" style="left:${xP(n)}%"${tip(n === 0 ? "Saisonstart" : `Nach Spieltag ${n}`, z, prog ? "Hochrechnung: es bleibt bei den heutigen Einnahmen und Gehältern." : "")}><i style="top:${yP(v)}%"></i></div>`; }).join("");
+  const sponsor = [["Garantie", "24,0 C", "4,8 C sind schon gebucht", ""], ["Soll: Platz 12", "+8,0 C", "ein Platz fehlt", "an"], ["Überraschung: Platz 7", "+10,0 C", "sechs Plätze fehlen", ""], ["Sensation: Platz 3", "+22,5 C", "zehn Plätze fehlen", ""]];
+  return `<div class="sp-m">
+    <section class="tafel">
+      <header><h2>Was zu tun ist</h2><small>${TUN.length} offen · das Oberste hält den Spieltag auf</small></header>
+      ${TUN.map(([kl, t, s, ziel, hov]) => `<div class="tun ${kl}"${tip(t, [["Führt zu", ziel]], hov)}><i></i><div><h4>${t}</h4><p>${s}</p></div><span class="chip ${kl === "jetzt" ? "neu" : kl === "warn" ? "warn" : "zu"}">${kl === "jetzt" ? "jetzt" : kl === "warn" ? "gefährdet" : "hat Zeit"}</span><span class="hin">${ziel} ›</span></div>`).join("")}
+    </section>
+    <section class="tafel kasse">
+      <header><h2>Kasse</h2><small>nach jedem Spieltag · gestrichelt ist die Hochrechnung bis zum Saisonende</small><span class="chip warn" style="margin-left:auto">−9,2 C bis Saisonende</span></header>
+      <div class="kv">
+        <div class="ky">${raster.map((v) => `<span style="top:${yP(v)}%">${v}</span>`).join("")}</div>
+        <div class="kp">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${raster.map((v) => `<line x1="0" x2="100" y1="${yP(v)}" y2="${yP(v)}" class="gr"/>`).join("")}
+            <line x1="0" x2="100" y1="${yP(RUECKLAGE)}" y2="${yP(RUECKLAGE)}" class="rl"/>
+            <path d="${pfad(4, 20)}" class="prog"/>
+            <path d="${pfad(0, 4)}" class="ist"/>
+          </svg>
+          <span class="km rl" style="top:${yP(RUECKLAGE)}%">Notrücklage ${de(RUECKLAGE)} C</span>
+          <i class="pk" style="left:${xP(4)}%;top:${yP(KASSE[4])}%"></i><span class="km heute" style="left:${xP(4)}%;top:${yP(KASSE[4])}%">heute <b>${de(KASSE[4])} C</b></span>
+          <i class="pk hohl" style="left:100%;top:${yP(KASSE[20])}%"></i><span class="km ende" style="top:${yP(KASSE[20])}%">Saisonende <b>${de(KASSE[20])} C</b></span>
+          ${spalten}
+        </div>
+        <div class="kx">${[0, 5, 10, 15, 20].map((n) => `<span style="left:${xP(n)}%">${n === 0 ? "Start" : n}</span>`).join("")}<em>Spieltag</em></div>
+      </div>
+      <div class="kzeile">${zeile("Einnahmen je Spieltag", "2,5 bis 3,7 C")}${zeile("Gehälter je Spieltag", "3,68 C")}${zeile("Auswärts fehlen", "1,2 C je Spieltag", "schlecht")}${zeile("Über der Notrücklage bleiben", "18,4 C", "gut")}</div>
+    </section>
+    <section class="tafel">
+      <header><h2>Sponsorziel</h2><small>Hyundai Motor Group · Hauptsponsor</small><span class="chip schlecht" style="margin-left:auto">11 Plätze fehlen</span></header>
+      <div class="szl"${tip("Sponsorziel", [["Ziel", "in POW mindestens 7. der Liga"], ["Heute", "Platz 18 von 20"], ["Es fehlen", "11 Plätze"], ["Bringt am Saisonende", "bis +8,0 C"], ["Bei Verfehlen", "kein Abzug"]], "POW ist die Wertung der Kraft-Disziplinen.")}>
+        <p>Werde in <b style="color:var(--pow)">POW</b> mindestens <b>7.</b> deiner Liga. Das bringt bis <b>+8,0 C</b>, verfehlst du es, gibt es keinen Abzug.</p>
+        <div class="rl2"><i class="zone" style="width:${7 / 20 * 100}%"></i><i class="da" style="left:${(18 - .5) / 20 * 100}%"></i><span style="left:0">1</span><span style="left:${7 / 20 * 100}%">7</span><span class="du2" style="left:${(18 - .5) / 20 * 100}%">du 18.</span><span style="left:100%">20</span></div>
+      </div>
+      <div class="zw"><span class="ul">Prämien nach Tabellenplatz</span><small>du stehst auf Platz 13</small></div>
+      <div class="vier">${sponsor.map(([a, b, c, kl]) => `<div class="box ${kl}"><span class="ul">${a}</span><b>${b}</b><span>${c}</span></div>`).join("")}</div>
+    </section>
+  </div>`;
+}
+
+function rechts() {
+  const form = FORM_ZEILE.map(([k, pfeil, wort, farbe]) => { const l = FORM[k]; return `<div${tip(`${pfeil} ${wort}`, l.length ? l.map((s) => [s.n, s.kl]) : [["Niemand", ""]])}><b style="color:${farbe}">${pfeil}</b><em>${l.length}</em><span>${wort}</span></div>`; }).join("");
+  const letzter = TAGE[3], held = wer("Elythra");
+  return `<div class="sp-r">
+    <section class="tafel">
+      <header><h2>Tabelle</h2><small>Liga 1 · rund um dich</small></header>
+      <div class="tb"><div class="tk"><span>Pl.</span><span>Team</span><span></span><span>3P-2P-U-N</span><span>Pkt.</span></div>
+      ${TAB.map(([pl, k, bil, pkt, note], i) => `${i && pl - TAB[i - 1][0] > 1 ? `<div class="tluecke"></div>` : ""}<div class="tz${k === ICH.id ? " ich" : ""}${pl === 17 ? " releg" : pl === 18 ? " releg2" : pl === 19 ? " abst" : ""}"><span>${pl}.</span><span class="tn">${team(k)}</span><span class="note">${note}</span><span>${bil}</span><b>${pkt}</b></div>`).join("")}</div>
+    </section>
+    <section class="tafel">
+      <header><h2>Form</h2><small>die letzten vier Spieltage und der Kader</small></header>
+      <div class="ftage">${TAGE.map((t) => `<div${tip(`Spieltag ${t.st} · ${t.ort}`, t.sp.map(([d, erg, e]) => [`${d} ${erg}`, `${ERG[e][0]}${ERG[e][1] ? " +" + ERG[e][1] : ""}`]).concat([["Punkte", String(tagPunkte(t)), true]]), `Gegner: ${gegnerName(t)}`)}><span class="ul">Spieltag ${t.st}</span>${gegnerBild(t)}<div>${t.sp.map(([, , e]) => `<i class="e ${e}">${e === "s3" ? "S3" : e.toUpperCase()}</i>`).join("")}</div><b>${tagPunkte(t)}<small>Pkt.</small></b></div>`).join("")}</div>
+      <div class="zw"><span class="ul">Spieltag 4 im Einzelnen</span><small>auswärts bei ${TEAMS[letzter.k]}</small></div>
+      ${letzter.sp.map(([d, erg, e]) => `<div class="lsp"><img class="di" src="${DI(dVon(d).icon)}" alt=""><span>${d}</span><b>${erg}</b><span class="chip ${ERG[e][2]}">${ERG[e][0]}${ERG[e][1] ? " +" + ERG[e][1] : ""}</span></div>`).join("")}
+      <div class="lsp held"><i class="pt" style="background-image:url('${BILD(held.slug)}')"></i><span><em class="sn" style="color:${klFarbe(held.kl)}">${held.n}</em>&nbsp;war ${held.g === "w" ? "Spielerin" : "Spieler"} des Tages</span><b></b><span class="ul">im Schach</span></div>
+      <div class="zw"><span class="ul">Form im Kader</span><small>Moral im Schnitt ${wk(63, 4)}</small></div>
+      <div class="fkader">${form}</div>
+      ${[[1, "Im Aufwind"], [-1, "Im Tief"]].map(([k, t]) => `<div class="fwer"><span class="ul">${t}</span>${FORM[k].map((s) => `<span class="w1">${sp(s)}</span>`).join("")}</div>`).join("")}
+    </section>
+  </div>`;
+}
+
+function leiste() {
+  const heute = DUELLE.map((x) => x.d.name);
+  return `<section class="tafel raenge"><span class="ul">Deine Ränge<br>in den 20 Disziplinen</span>${RANG.map(([n, r]) => { const d = dVon(n); return `<div class="${heute.includes(n) ? "an" : ""}"${tip(n, [["Rang deiner Kaderstärke", `${r} von 20`], ["Plätze", String(d.slots)], ["Ein Sieg bringt", `${siegPunkte(d)} Punkte`]], heute.includes(n) ? "Wird am nächsten Spieltag gespielt." : "")}><img src="${DI(d.icon)}" alt="">${wk(r + ".", stufeRang(r, 20))}<span>${n}</span></div>`; }).join("")}</section>`;
+}
+
+document.getElementById("seite").innerHTML = kacheln() + `<div class="start">${spiel()}${mitte()}${rechts()}${leiste()}</div>`;
+</script>
+</body>
+</html>

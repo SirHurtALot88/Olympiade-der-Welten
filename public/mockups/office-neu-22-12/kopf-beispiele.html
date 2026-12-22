@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Der gemeinsame Kopf · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Zeigt den gemeinsamen Kopf aus rahmen.js in seinen vier Formen, jeweils mit der Kachelreihe der Seite:
+  ohne Reiter (Office, Start), mit Reitern in der Kopfzeile (Transfermarkt), mit Zurück und zweiter Reiterzeile (Spielerprofil).
+  Rezept: docs/design/office-start-22-12.md, Abschnitt „So übernimmt eine Seite den Kopf".
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="office.css">
+<style>
+  .bsp { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; padding: .5rem 0 .6rem; }
+  .fall { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; min-height: 0; border-bottom: 1px dashed rgba(244,230,196,.18); }
+  .fall:last-child { border-bottom: 0; }
+  .fall > .wie { display: flex; align-items: baseline; gap: .8rem; padding: 0 1.2rem 0 1.8rem; }
+  .fall > .wie b { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+  .fall > .wie span { color: var(--leise); font-size: .92rem; white-space: nowrap; }
+  .fall .top { padding-top: .55rem; }
+  .fall .kr { margin: .6rem .8rem 0; }
+  .ok .wert .wk { font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="rahmen.js"></script>
+<script>
+const kachel = ([t, w, s, an]) => `<div class="ok${an ? " an" : ""}"><h3>${t}</h3><span class="wert">${w}</span><span class="satz">${s}</span></div>`;
+const reihe = (k) => `<div class="kr" style="--n:${k.length}">${k.map(kachel).join("")}</div>`;
+const amber = wer("Amber");
+const FAELLE = [
+  { nr: "1 · Ohne Reiter", wie: "Die Kacheln sind die Reiter der Seite. So ist es im Office und auf der Startseite.",
+    kopf: { gruppe: "Verein", titel: "Office" },
+    kacheln: [["Vorstand", "5,5", "Vertrauen · Freigabe <em>90 %</em> · <em>3 von 5</em> Zielen auf Kurs", 1], ["Gespräch", "1<small>von 2</small>", "Ein Gespräch mit dem Vorstand ist noch frei"], ["Budget", `<span class="gut">ok</span>`, "Pflichttermin · unterschrieben vor Spieltag 1"], ["Prämien", "0,0 C", "fest geplant · <em>7,7 C</em> im Gehaltstopf frei"], ["Bilanz", "13", "Neuzugänge · Urteil des Vorstands nach Spieltag 10"], ["Kabine", wk(63, 4), "Moral · Kapitän <em>Grolok Stonewhisper</em>"]] },
+  { nr: "2 · Reiter in der Kopfzeile", wie: "Bis etwa sechs kurze Reiter stehen sie neben dem Titel. Die Kacheln zeigen die Zahlen der Seite.",
+    kopf: { gruppe: "Markt", titel: "Transfermarkt", reiter: [["Markt"], ["Verkauf"], ["Verträge"], ["Zugesagt"], ["Historie"], ["Wechsel zur Mitte"]], aktiv: "Markt" },
+    kacheln: [["Transfertopf", "0,0 C", "frei von <em>297,6 C</em> · alles im Draft ausgegeben"], ["Gehaltstopf", "7,7 C", "frei von <em>81,4 C</em> je Saison"], ["Kader", "13", "von 18 Plätzen · mindestens <em>12</em>"], ["Fenster", "zu", "Nächstes Fenster nach <em>Spieltag 10</em>"], ["Auf dem Markt", "1.724", "von 2.448 Spielern passen zu deinen Filtern"], ["Merkliste", "0", "Noch kein Spieler gemerkt"]] },
+  { nr: "3 · Zurück und zweite Reiterzeile", wie: "Seiten, die man von woanders öffnet, bekommen Zurück. Viele Reiter, Blättern und Schalter stehen in einer schmalen zweiten Zeile.",
+    kopf: { gruppe: "Team", titel: "Amber", zurueck: "Team", zeile2: { links: `<span class="kn"${tip("Blättern", [], "Zum vorigen oder nächsten Spieler deines Kaders.")}>‹ 6 von 13 ›</span>`, reiter: [["Überblick"], ["Disziplinen"], ["Leistung"], ["Vergleich"], ["Entwicklung"], ["Vertrag"], ["Karriere"], ["Awards"], ["Charakter"]], aktiv: "Überblick", rechts: `<div class="zeit klein"><a class="an">Liga 1</a><a>Absolut</a></div><span class="kn leise">Vergleichen</span><span class="kn">Auf die Transferliste</span>` } },
+    kacheln: [["Stärke", wk("84,6", 1), "Platz <em>10 von 120</em> in Liga 1 · Rogue"], ["Potenzial", "94,2", "heute <em>61,2</em> davon entfaltet"], ["Marktwert", "23,9", "gekauft für <em>22,5</em> im Draft"], ["Gehalt", "6,0<small>0,30 je ST</small>", "Vertrag bis einschließlich <em>Saison 1</em>"], ["Moral", wk(72, 2), "Form <em>▲ im Aufwind</em>"], ["Belastung", "46 %", "4 von 8 Einsätzen gespielt"]] },
+  { nr: "4 · Startseite", wie: "Derselbe Kopf, andere Kacheln. Der Titel sagt, wo man ist, die Gruppe darüber, in welchem Bereich.",
+    kopf: { gruppe: "Spieltag", titel: "Start" },
+    kacheln: [["Tabelle", "13.", "Liga 1 · <em>7 Punkte</em> · 1-1-2-4"], ["Nächstes Spiel", "Heim", "Spieltag 5 gegen <em>Wicked Wizards</em>"], ["Zu tun", "5", "<em>Eines</em> davon hält den Spieltag auf"], ["Sponsorziel", "18.", "Rang in POW · Ziel <em>Platz 7</em>"], ["Form", "2<small>Punkte</small>", "am letzten Spieltag · Moral <em>63</em>"], ["Verletzte", "0", "Alle 13 Spieler sind einsatzbereit"]] },
+];
+document.body.insertAdjacentHTML("afterbegin", `<div class="app">${railHtml("Office")}<div class="bsp">${FAELLE.map((f) => `<div class="fall"><div class="wie"><b>${f.nr}</b><span>${f.wie}</span></div>${kopfHtml(f.kopf)}${reihe(f.kacheln)}</div>`).join("")}</div></div>`);
+</script>
+</body>
+</html>

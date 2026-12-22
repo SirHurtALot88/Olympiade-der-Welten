@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Office · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Office im neuen Format (Chris, 22.12.: riesiger leerer Kopf, halb leere Zielkarten, unten abgeschnittene Texte,
+  schmale Textspalte beim Vorstand). Gemeinsamer Kopf aus rahmen.js, darunter die sechs Office-Kacheln als Reiter.
+  Beispielwerte: Well Done, Saison 1, nach Spieltag 4. Schalter: ?kachel=vorstand|gespraech|budget|praemien|bilanz|kabine
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="office.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="rahmen.js"></script>
+<script src="office-ansichten.js"></script>
+<script>
+rahmenSpiel({ gruppe: "Verein", titel: "Office" });
+const KACHEL = P.get("kachel") || "vorstand";
+const V = { wert: 5.5, typ: "Der Antreiber", freigabe: 90 };
+const STUFEN = [[7.5, 10, 100, 100, "var(--stufe-blau)", "ab 7,5"], [5, 7.5, 90, 90, "var(--stufe-gruen)", "5 bis unter 7,5"], [3, 5, 80, 80, "var(--stufe-gelb)", "3 bis unter 5"], [1.5, 3, 70, 75, "var(--stufe-orange)", "1,5 bis unter 3"], [0, 1.5, 50, 75, "var(--stufe-rot)", "unter 1,5"]];
+const LIEB = wer("Dorga"); // Lieblingsspielerin des Vorstands: Anrede und Pronomen kommen aus dem Spieler (g)
+const vt = (x) => `<span class="vt ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${vz(x)}</span>`;
+
+// ---------- Vorstandsziele (Felder wie im Spiel: Bereich, Laufzeit, Stand, Soll, Lage, Vertrauen bei erfüllt und verfehlt) ----------
+const ZIELE = [
+  { ber: "Sport", lauf: "Diese Saison", lage: "warn", titel: "Die Erwartung übertreffen", text: "Dein Kader ist der dreizehntstärkste der Liga. Der Vorstand will trotzdem <b>Platz 8 oder besser</b>.",
+    art: "rang", ist: 13, soll: 8, rest: "Noch 5 Plätze", rest2: "4 Punkte hinter Platz 8 · 16 Spieltage Zeit", plus: 0.7, minus: -0.7, heute: 0.1, stufen: [["Platz 8", 0.7], ["Platz 13", 0.1], ["Platz 20", -0.7]],
+    tip: tip("Die Erwartung übertreffen", [["Erwartung nach Kaderstärke", "Platz 13 von 20"], ["Ziel des Vorstands", "Platz 8 oder besser"], ["Heute", "Platz 13 · 7 Punkte"], ["Platz 8 heute", "Black Panthers · 11 Punkte"], ["Lage", "gefährdet", true], ["Vertrauen bei Platz 1", "+1,5"], ["Vertrauen bei Platz 8", "+0,7"], ["Vertrauen bei Platz 13", "+0,1"], ["Vertrauen bei Platz 17", "−0,4"], ["Vertrauen bei Platz 20", "−0,7"]], "Gebucht wird nach deinem Platz am Saisonende. Jeder Platz besser als die Erwartung bringt 0,12 Vertrauen, jeder schlechtere kostet 0,12.") },
+  { ber: "Sport", lauf: "Diese Saison", frei: true, lage: "gut", titel: "Ein Spieler dreimal unter den besten 20", text: "Einer deiner Spieler soll an <b>drei Spieltagen</b> unter die besten 20 der Liga kommen.",
+    art: "zahl", ist: 2, soll: 3, rest: "Noch 1 Mal", rest2: "Elythra war schon zweimal dabei", plus: 0.3, minus: 0,
+    tip: tip("Ein Spieler dreimal unter den besten 20", [["Elythra · Spieltag 2", "Rang 12"], ["Elythra · Spieltag 4", "Rang 7"], ["Amber · Spieltag 1", "Rang 18"], ["Bester Stand", "2 von 3", true]], "Freiwilliges Ziel: Wer es verfehlt, verliert kein Vertrauen. Gezählt wird der Rang nach Player Points am Spieltag.") },
+  { ber: "Sport", lauf: "Diese Saison", neu: true, lage: "gut", titel: `${PRON[LIEB.g][3]} ${LIEB.n} halten`, text: `Der Vorstand hängt an ${LIEB.n}. ${PRON[LIEB.g][0]} soll <b>bis zum Saisonende</b> im Kader bleiben.`, bild: LIEB.slug,
+    art: "halten", ist: 4, soll: 20, wort: "im Kader", rest: "Noch 16 Spieltage", rest2: "Vertrag läuft nach Saison 1 aus", plus: 0.3, minus: -0.3,
+    tip: tip(`${PRON[LIEB.g][3]} ${LIEB.n}`, [["Klasse", "Templar · Dwarf · 35 Jahre"], ["Gehalt je Saison", "12,0 C · teuerster im Kader"], ["Player Points bisher", "1,5"], ["Verkauf", "−1,0 Vertrauen sofort"], ["Verlängerung", "+0,3 Vertrauen"], ["Bleibt bis Saisonende", "+0,3 Vertrauen", true]], "Kein Geldabzug, egal wie es ausgeht.") },
+  { ber: "Finanzen", lauf: "Diese Saison", lage: "warn", titel: "Gehaltsquote in der oberen Hälfte", text: "Deine Gehälter sollen im Vergleich zur Kasse nicht zu hoch sein. Ziel ist <b>Platz 10 oder besser</b>.",
+    art: "rang", ist: 11, soll: 10, rest: "Noch 1 Platz", rest2: "Quote 57,1 % · Ligamitte 56,9 %", plus: 0.3, minus: -0.2,
+    tip: tip("Gehaltsquote", [["Gehälter je Saison", "73,7 C"], ["Kasse", "55,3 C"], ["Quote · Gehalt geteilt durch Kasse plus Gehalt", "57,1 %"], ["Ligamitte", "56,9 %"], ["Dein Platz", "11 von 20"], ["Ziel", "Platz 10 oder besser", true]], "Platz 1 hat die niedrigste Quote. Sponsor, Apron und Gebäude werden erst am Saisonende gebucht, bis dahin sinkt die Kasse bei allen Teams.") },
+  { ber: "Kader", lauf: "Diese Saison", lage: "gut", titel: "Formkarten gut ausspielen", text: "Der Wert deiner gespielten Formkarten soll in der Liga auf <b>Platz 7 oder besser</b> liegen.",
+    art: "rang", ist: 4, soll: 7, rest: "3 Plätze Luft", rest2: "Kartenwert +6,0 · Ligamitte −5,0", plus: 0.2, minus: -0.3,
+    tip: tip("Formkarten-Ausbeute", [["Wert der gespielten Karten", "+6,0"], ["Ligamitte", "−5,0"], ["Dein Platz", "4 von 20"], ["Ziel", "Platz 7 oder besser", true]], "Gezählt wird der aufgedruckte Wert aller Karten, die du in dieser Saison gelegt hast.") },
+];
+const LAGE = { gut: "Auf Kurs", warn: "Gefährdet", schlecht: "Verfehlt" };
+function fortschritt(z) {
+  if (z.art === "rang") return `<div class="rl">${Array.from({ length: 20 }, (_, i) => `<i class="${i + 1 === z.ist ? "ich" : i + 1 <= z.soll ? "ziel" : ""}"></i>`).join("")}</div><div class="rlz"><span>Platz 1</span><span>Ziel bis ${z.soll}</span><span>20</span></div>`;
+  if (z.art === "zahl") return `<div class="pips">${Array.from({ length: z.soll }, (_, i) => `<i class="${i < z.ist ? "an" : "offen"}"></i>`).join("")}</div><div class="rlz"><span>${z.ist} geschafft</span><span>${z.soll} nötig</span></div>`;
+  return `<div class="lauf"><i style="width:${z.ist / z.soll * 100}%"></i></div><div class="rlz"><span>Spieltag ${z.ist}</span><span>Saisonende</span></div>`;
+}
+const zielZeile = (z) => `<div class="zr ${z.lage}"><i></i>
+  <div class="zt ${z.bild ? "mitbild" : ""}"${z.tip}>${z.bild ? `<div class="bild" style="background-image:url('${BILD(z.bild)}')"></div><div>` : ""}
+    <div class="marken"><span class="ul">${z.ber} · ${z.lauf}</span>${z.frei ? `<span class="chip zu">Freiwillig</span>` : ""}${z.neu ? `<span class="chip neu">Neu</span>` : ""}<span class="chip ${z.lage}">${LAGE[z.lage]}</span></div>
+    <h3>${z.titel}</h3><p>${z.text}</p>${z.bild ? "</div>" : ""}</div>
+  <div class="zf">${fortschritt(z)}<div class="rest">${z.rest}<small>${z.rest2}</small></div></div>
+  <div class="zs">${z.wort ? `<b class="wort">${z.wort}</b>` : `<b>${z.art === "zahl" ? `${z.ist} / ${z.soll}` : `${z.ist}.`}</b><small>${z.art === "zahl" ? "von drei" : `Soll ${z.soll}.`}</small>`}</div>
+  <div class="zv">${z.stufen ? z.stufen.map(([a, x]) => `<span>${a}</span>${vt(x)}`).join("") : `<span>Erfüllt</span>${vt(z.plus)}<span>Verfehlt</span>${vt(z.minus)}`}</div>
+</div>`;
+
+// ---------- Vertrauen: Halbkreis mit den fünf Stufen ----------
+function uhr(v) {
+  const cx = 120, cy = 124, r = 94;
+  const pt = (x, rr) => { const w = Math.PI * (1 - x / 10); return [(cx + rr * Math.cos(w)).toFixed(1), (cy - rr * Math.sin(w)).toFixed(1)]; };
+  const bogen = (a, b) => { const [x1, y1] = pt(a + .07, r), [x2, y2] = pt(b - .07, r); return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`; };
+  const [m1x, m1y] = pt(v, r - 13), [m2x, m2y] = pt(v, r + 13);
+  return `<svg viewBox="0 0 240 136">${STUFEN.map(([a, b, , , f]) => `<path d="${bogen(a, b)}" fill="none" stroke="${f}" stroke-width="13" stroke-linecap="butt" opacity="${v >= a && v < b ? 1 : .5}"/>`).join("")}
+    ${[0, 1.5, 3, 5, 7.5, 10].map((x) => { const [tx, ty] = pt(x, r + 17); return `<text x="${tx}" y="${+ty + 3}">${de(x, x % 1 ? 1 : 0)}</text>`; }).join("")}
+    <line x1="${m1x}" y1="${m1y}" x2="${m2x}" y2="${m2y}" stroke="var(--creme)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+const SUM = { plus: ZIELE.reduce((a, z) => a + z.plus, 0), minus: ZIELE.reduce((a, z) => a + z.minus, 0), heute: ZIELE.reduce((a, z) => a + (z.heute ?? (z.lage === "gut" ? z.plus : z.minus)), 0) };
+const freigabeBei = (x) => STUFEN.find(([a]) => x >= a)[2];
+const aufKurs = ZIELE.filter((z) => z.lage === "gut").length;
+
+// ---------- Die sechs Kacheln: Zustand jeder Ansicht, Klick wechselt ----------
+const KACHELN = [
+  ["vorstand", "Vorstand", de(V.wert), "", `Vertrauen · Freigabe <em>${V.freigabe} %</em> · <em>${aufKurs} von ${ZIELE.length}</em> Zielen auf Kurs`, tip("Vorstand", [["Vertrauen", "5,5 von 10"], ["Freigabe", "90 % der Kasse"], ["Ziele auf Kurs", `${aufKurs} von ${ZIELE.length}`]])],
+  ["gespraech", "Gespräch", "1<small>von 2</small>", "", "Ein Gespräch mit dem Vorstand ist noch frei", tip("Gespräch", [["Gespräche je Saison", "2"], ["Schon geführt", "1"], ["Noch frei", "1", true]], "Im Gespräch bittest du um mehr Freigabe, ein Sonderbudget oder ein anderes Ziel und bietest dafür etwas an.")],
+  ["budget", "Budget", "ok", "gut", "Pflichttermin · unterschrieben vor Spieltag 1", tip("Budgetgespräch", [["Vereinbarung", "unterschrieben"], ["Ehrgeiz", "Ziel des Vorstands"], ["Rücklage", "normal"], ["Gehaltsrahmen", "Vorschlag des Vorstands"]], "Einmal je Saison vor dem ersten Spieltag. Ohne Unterschrift geht es nicht weiter.")],
+  ["praemien", "Prämien", "0,0 C", "", "fest geplant · <em>7,7 C</em> im Gehaltstopf frei", tip("Prämien", [["Siegprämie", "aus"], ["Treueprämie", "aus"], ["Fest geplant", "0,0 C"], ["Gehaltstopf frei", "7,7 C", true]], "Prämien heben die Moral und kosten Geld aus dem Gehaltstopf.")],
+  ["bilanz", "Bilanz", "13", "", "Neuzugänge · Urteil des Vorstands nach Spieltag 10", tip("Transfer-Bilanz", [["Neuzugänge dieser Saison", "13"], ["Ablösen", "297,6 C"], ["Erstes Urteil des Vorstands", "nach Spieltag 10"], ["Wirkung aufs Vertrauen", "höchstens ±0,3", true]])],
+  ["kabine", "Kabine", "63", "warn", "Moral · Kapitän <em>Grolok Stonewhisper</em>", tip("Kabine", [["Kapitän", "Grolok Stonewhisper"], ["Vize", "Elythra"], ["Moral im Schnitt", "63"], ["Niedrigste Moral", "Sage · 54"]])],
+];
+const kachelReihe = () => `<div class="kr">${KACHELN.map(([id, titel, wert, farbe, satz, t]) => `<a class="ok ${id === KACHEL ? "an" : ""}" href="?kachel=${id}"${t}><h3>${titel}</h3><b class="wert ${farbe}">${wert}</b><span class="satz">${satz}</span></a>`).join("")}</div>`;
+
+// ---------- Ansicht Vorstand ----------
+function vorstand() {
+  const stufe = STUFEN.findIndex(([a]) => V.wert >= a), hoch = STUFEN[stufe - 1], runter = STUFEN[stufe];
+  const BEW = [["Ziele am Saisonende", `${vz(SUM.minus)} bis ${vz(SUM.plus)}`], ["Transfer-Bilanz nach Spieltag 10 und 20", "bis ±0,3"], [`${LIEB.n} verlängern`, vz(0.3)], [`${LIEB.n} verkaufen`, vz(-1)], ["Im Gespräch Vertrauen einsetzen", vz(-0.25, 2)], ["Notrücklage anzapfen, je Viertel", vz(-0.25, 2)], ["Alles auf eine Karte", "+0,75 oder −1,0"]];
+  const links = `<section class="tafel">
+    <header><h2>Vertrauen</h2><small>des Vorstands</small><span class="schild"${tip("Der Antreiber", [["Sparneigung", "2,4 von 10"], ["Was ihn überzeugt", "ein höheres Saisonziel"]], "Er will Ergebnisse. Im Gespräch zählt bei ihm sportlicher Ehrgeiz mehr als eine volle Kasse.")}>${V.typ}</span></header>
+    <div class="uhr"${tip("Vertrauen 5,5 von 10", STUFEN.map(([a, b, f, , farbe, name]) => [`<i style="display:inline-block;width:.7rem;height:.7rem;border-radius:.15rem;background:${farbe}"></i> ${name}`, `${f} % frei`]), "Je höher das Vertrauen, desto mehr von der Kasse gibt der Vorstand frei.")}>${uhr(V.wert)}<div class="zahl"><b>${de(V.wert)}</b><small>/ 10</small><span>Stufe ${5 - stufe} von 5 · Freigabe ${V.freigabe} %</span></div></div>
+    <div class="luft"></div>
+    <div class="zwei">
+      <div class="box"${tip("Nächste Stufe", [["Vertrauen heute", de(V.wert)], ["Nächste Stufe ab", de(hoch[0])], ["Es fehlen", de(hoch[0] - V.wert), true]], "Ab 7,5 gibt der Vorstand die ganze Kasse frei.")}><span class="ul">Bis 100 % Freigabe</span><b class="gut">${de(hoch[0] - V.wert)}<small>fehlen noch</small></b></div>
+      <div class="box"${tip("Stufe darunter", [["Vertrauen heute", de(V.wert)], ["Diese Stufe gilt ab", de(runter[0])], ["Luft nach unten", de(V.wert - runter[0]), true]], "Fällt das Vertrauen unter 5, gibt der Vorstand nur noch 80 % frei.")}><span class="ul">Bis 80 % Freigabe</span><b class="warn">${de(V.wert - runter[0])}<small>Luft</small></b></div>
+    </div>
+    <div class="luft"></div>
+    <div class="zw"><span class="ul">Was das Vertrauen freigibt</span></div>
+    <div class="dt frei"><div class="kp"><span class="li">Vertrauen</span><span>Ablösen, Gebäude</span><span>Gehälter</span></div>
+      ${STUFEN.map(([a, , f, g, farbe, name], i) => `<div class="z ${i === stufe ? "ich" : ""}"><span class="li"><i style="background:${farbe}"></i>${name}</span><span class="t">${f} %</span><span class="t">${g} %</span></div>`).join("")}</div>
+    <div class="luft"></div>
+    <div class="zw"><span class="ul">Was das Vertrauen bewegt</span></div>
+    <div class="dt bew">${BEW.map(([a, b]) => `<div class="z"><span class="li">${a}</span><span class="t"><b class="${b.startsWith("−") && !b.includes("bis") ? "schlecht" : b.startsWith("+") && !b.includes("oder") ? "gut" : ""}">${b}</b></span></div>`).join("")}</div>
+    <div class="luft"></div>
+    <div class="zw"><span class="ul">In der Liga</span><small>Rang 1 ist der beste</small></div>
+    <div class="drei">
+      <div class="box"${tip("Vertrauen des Vorstands", [["Dein Vertrauen", "5,5"], ["Rang in Liga 1", "11. von 20"]], "Rang 1 hat das höchste Vertrauen.")}><span class="ul">Vertrauen</span><b>${wk("11.", 4)}</b></div>
+      <div class="box"${tip("Gehaltskosten", [["Deine Gehälter", "73,7 C je Saison"], ["Rang in Liga 1", "7. von 20"]], "Rang 1 ist das günstigste Team.")}><span class="ul">Gehaltskosten</span><b>${wk("7.", 4)}</b></div>
+      <div class="box"${tip("Kasse", [["Deine Kasse", "55,3 C"], ["Rang in Liga 1", "11. von 20"]], "Rang 1 hat die vollste Kasse.")}><span class="ul">Kasse</span><b>${wk("11.", 4)}</b></div>
+    </div>
+  </section>`;
+
+  const ende = (x) => V.wert + x;
+  const abr = (titel, x, an) => `<div class="box ${an ? "an" : ""}"${tip(titel, [...ZIELE.map((z) => [z.titel, vz(titel === "Alle erfüllt" ? z.plus : titel === "Alle verfehlt" ? z.minus : z.heute ?? (z.lage === "gut" ? z.plus : z.minus))]), ["Vertrauen heute", de(V.wert)], ["Vertrauen am Saisonende", de(ende(x)), true]], `Freigabe in der nächsten Saison: ${freigabeBei(ende(x))} %.`)}><span class="ul">${titel}</span><b>${de(ende(x))}<small class="${x > 0 ? "gut" : x < 0 ? "schlecht" : ""}">${vz(x)}</small></b><span>Freigabe danach <b style="display:inline;font-size:inherit" class="${freigabeBei(ende(x)) < V.freigabe ? "warn" : ""}">${freigabeBei(ende(x))} %</b></span></div>`;
+  const mitte = `<section class="tafel">
+    <header><h2>Vorstandsziele</h2><small>Saison 1 · abgerechnet nach Spieltag 20</small>
+      <span class="chip gut" style="margin-left:auto"${tip("Ziele passen zusammen", [["Geprüfte Paare", "10"], ["Widersprüche", "0", true]], "Kein Ziel verlangt, was ein anderes verbietet.")}>✓ Ohne Widerspruch</span>
+      <span class="schild" style="margin-left:0">${aufKurs} von ${ZIELE.length} auf Kurs</span></header>
+    <div class="zk"><span></span><span class="ul">Ziel</span><span class="ul">Was noch fehlt</span><span class="ul">Stand</span><span class="ul">Vertrauen</span></div>
+    <div class="ziele">${ZIELE.map(zielZeile).join("")}</div>
+    <div class="abr"><div class="ul">Abrechnung am Saisonende <small>Wo dein Vertrauen landet, je nachdem wie die Ziele ausgehen</small></div>
+      <div class="vier">${abr("Alle verfehlt", SUM.minus)}${abr("Bleibt es wie heute", SUM.heute, true)}${abr("Alle erfüllt", SUM.plus)}
+        <div class="box"${tip("Zielprämien", ZIELE.map((z) => [z.titel, "–"]).concat([["Prämien dieser Saison", "0,0 C", true]]), "Geld gibt es nur für erfüllte Ziele. Einen Abzug gibt es nie.")}><span class="ul">Zielprämien</span><b>0,0 C</b><span>nie ein Geldabzug</span></div></div></div>
+  </section>`;
+
+  const TOPF = [["Frei für Ablösen und Gebäude", 0.0, "var(--stufe-gruen)"], ["Vorbehalt des Vorstands", 27.6, "var(--gold)"], ["Gehaltspuffer für 7 Spieltage", 0.0, "var(--stufe-blau)"], ["Notrücklage", 27.7, "#5d6a85"]];
+  // Wege zu mehr Spielraum: was es bringt, was es kostet, ob es heute geht
+  const WEGE = [
+    ["Spieler verkaufen", "Der Erlös ist sofort ganz frei.", "100 %", "des Erlöses", "geht immer", "gut", tip("Spieler verkaufen", [["Vom Erlös frei", "100 %"], ["Beispiel Sage · Marktwert", "8,9 C"], ["Gehalt wird frei", "2,5 C je Saison"]], "Verkaufen geht nur in den Transferfenstern. Vormerken kannst du jederzeit.")],
+    ["Freigabe anheben", "Im Gespräch um eine Stufe mehr bitten.", "+27,6 C", "der Vorbehalt", "Gespräch frei", "gut", tip("Freigabe anheben", [["Freigabe", "90 auf 100 %"], ["Wird frei", "27,6 C"], ["Preis im Gespräch", "14 Punkte"], ["Dein Gewicht", "6,9 Punkte"], ["Es fehlen", "7,1 Punkte", true]], "Den Rest deckst du mit einer Gegenleistung, zum Beispiel einem höheren Saisonziel.")],
+    ["Vertrauen auf 7,5 bringen", "Dann gibt der Vorstand alles frei.", "+27,6 C", "der Vorbehalt", "es fehlen 2,0", "", tip("Vertrauen auf 7,5", [["Vertrauen heute", "5,5"], ["Alle Ziele erfüllt", "6,6 am Saisonende"], ["Für 100 % nötig", "7,5", true]], "In dieser Saison nicht zu schaffen. Die Ziele bringen höchstens +1,1.")],
+    ["Notrücklage anzapfen", "Bis zur Hälfte der Rücklage.", "+13,8 C", "kostet Vertrauen", "ab Saison 2", "zu", tip("Notrücklage anzapfen", [["Höchstens", "13,8 C · die Hälfte der Rücklage"], ["Kostet je Viertel", "−0,25 Vertrauen"]], "Geht nur im Transferfenster und erst ab Saison 2.")],
+    ["Alles auf eine Karte", "Alles frei, dafür zwei Plätze mehr als Ziel.", "100 %", "Freigabe", "ab Saison 2", "zu", tip("Alles auf eine Karte", [["Freigabe", "100 % der Kasse, auch die Rücklage"], ["Dafür", "Ziel zwei Plätze besser"], ["Geschafft", "+0,75 Vertrauen"], ["Verfehlt", "−1,0 Vertrauen"]], "Geht nur im Transferfenster und erst ab Saison 2.")],
+  ];
+  const rechts = `<section class="tafel">
+    <header><h2>Freigabe und Budgets</h2><i class="info" style="margin-left:auto"${tip("Was gegen welchen Topf zählt", [["Ablösen, Handgeld, Gebäude", "Transfertopf"], ["Gehälter und Prämien", "Gehaltstopf"], ["Verkaufserlöse", "zu 100 % frei"]], "Der Vorstand nimmt nichts weg. Er gibt nur einen Teil der Kasse zum Ausgeben frei.")}>i</i></header>
+    <div class="gross"><b>${V.freigabe} %</b><p class="kl"><b>So viel der Kasse darfst du ausgeben.</b> Der Vorstand nimmt dir nichts weg, er hält nur einen Teil zurück.</p></div>
+    <div class="luft"></div>
+    <div class="zw"><span class="ul">Kasse 55,3 C</span><small>so ist sie aufgeteilt</small></div>
+    <div class="stapel">${TOPF.map(([, x, f]) => `<i style="flex:${x} 0 3px;background:${f}"></i>`).join("")}</div>
+    <div class="dt topf">${TOPF.map(([n, x, f]) => `<div class="z"><span class="li"><i style="background:${f}"></i>${n}</span><span class="t"><b>${de(x)} C</b></span></div>`).join("")}</div>
+    <div class="zwei" style="margin-top:.4rem">
+      <div class="box"${tip("Transfertopf", [["Kasse vor dem Draft", "358,4 C"], ["Rücklage und Gehaltspuffer", "−27,7 C"], ["Davon gibt der Vorstand 90 % frei", "297,6 C"], ["Ausgegeben im Draft", "−297,6 C"], ["Frei", "0,0 C", true]], "Für Ablösen, Handgeld und Gebäude.")}><span class="ul">Für Ablösen und Gebäude</span><b>0,0 C<small>frei</small></b><div class="fuell"><i style="width:100%;background:var(--stufe-orange)"></i></div><span>Topf 297,6 C · alles ausgegeben</span></div>
+      <div class="box"${tip("Gehaltstopf", [["Topf je Saison", "81,4 C"], ["Gebunden durch Verträge", "73,7 C"], ["Frei je Saison", "7,7 C", true], ["Frei je Spieltag", "0,39 C"]], "Freigabe 90 %, bei Gehältern nie unter 75 %.")}><span class="ul">Für Gehälter</span><b>7,7 C<small>frei</small></b><div class="fuell"><i style="width:${73.7 / 81.4 * 100}%;background:var(--stufe-blau)"></i></div><span>73,7 von 81,4 C gebunden</span></div>
+    </div>
+    <div class="luft"></div>
+    <div class="warum"><b>Warum 0,0 C frei sind:</b> Der Transfertopf von 297,6 C ist im Draft ganz in den Kader geflossen. Was noch in der Kasse liegt, sind Rücklage und Vorbehalt.</div>
+    <div class="luft"></div>
+    <div class="zw"><span class="ul">So bekommst du wieder Spielraum</span></div>
+    <div class="wege">${WEGE.map(([n, satz, wert, was, wann, farbe, t]) => `<div class="wg ${farbe === "zu" ? "aus" : ""}"${t}><div><h4>${n}</h4><p>${satz}</p></div><div class="ww"><b>${wert}</b><small>${was}</small></div><span class="chip ${farbe}">${wann}</span></div>`).join("")}</div>
+    <div class="luft rest"></div>
+    <a class="sprich" href="?kachel=gespraech" style="text-decoration:none">MIT DEM VORSTAND SPRECHEN</a>
+    <p class="unter">Noch <b>1 von 2</b> Gesprächen in dieser Saison frei</p>
+  </section>`;
+  return `<div class="vor">${links}${mitte}${rechts}</div>`;
+}
+
+const ANSICHT = { vorstand, gespraech, budget, praemien, bilanz, kabine };
+document.getElementById("seite").innerHTML = kachelReihe() + (ANSICHT[KACHEL] || vorstand)();
+</script>
+</body>
+</html>
