@@ -133,6 +133,28 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     messung: BENCHMARK,
     status: "angeschlossen",
   },
+  {
+    id: "welt.ligaschere",
+    system: "Welt",
+    name: "Schere Liga 1 zu Liga 2 je Land",
+    richtung: "Naeher an 1 = Liga 2 bekommt mehr vom selben Topf (0,5 = 2:1, 0,625 = 2:1,25, 0,75 = 2:1,5); die Summe je Land bleibt.",
+    austritt: { datei: "lib/resolve/geld-verteilung.ts", stelle: "GELD_VERTEILUNG.liga2Anteil" },
+    koppelt: "Gehaltsrahmen beider Ligen (Ausland), Staerke der Liga 1 der schwachen Laender gegen unsere Liga.",
+    symptom: "Liga 2 kommt mit den Gehaeltern nicht hin, waehrend Liga 1 Geld hortet.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
+    id: "bau.puffer",
+    system: "Wirtschaft",
+    name: "Geldpuffer der KI vor dem Bauen",
+    richtung: "Hoeher = KI-Klubs bauen erst mit mehr Geld auf dem Konto, kleine Klubs seltener.",
+    austritt: { datei: "lib/resolve/geld-verteilung.ts", stelle: "GELD_VERTEILUNG.bau.pufferMin" },
+    koppelt: "Gebaeude-Ausgaben, Unterhalt, Kassen der kleinen Klubs.",
+    symptom: "Kleine Klubs bauen sich leer oder niemand baut mehr.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
 ];
 
 export function stellschraubeAusId(id: string): Stellschraube | undefined {

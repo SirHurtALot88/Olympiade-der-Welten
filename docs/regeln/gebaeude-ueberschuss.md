@@ -1,5 +1,7 @@
 # KI baut Gebäude aus dem Überschuss (Stempel `gebaeudeUeberschuss`, Chris 21.12.)
 
+> **Seit 22.12. (Stempel `geldVerteilung`, nur neue Spiele):** Vor jedem KI-Bau kommt zuerst der Kader (Puffer, offene Plätze, Verlängerungen). Siehe `docs/regeln/geld-verteilung.md`.
+
 **Anlass (Chris 21.12.):** Reiche Klubs sollen ihr Geld nicht horten. „Fanshop ist vielleicht ein bisschen übertrieben, würde ich jetzt runterregeln. Gegebenenfalls Mehreinnahmen durch Sponsoren oder das Marketing der Spieler. Und was ist mit Stadion?“ Freigabe 14:40: „Klingt gut, setz das um und balancier es sauber.“ Konzept `gebaeude/konzept-21-12.md` (G5), Endmodell `gehalt-analyse/geldmodell-stadion-21-12.md` (Variante V7, PR #2854).
 
 ## Regel (nur KI-Klubs und Menschen-Teams mit delegiertem Bereich Gebäude)
