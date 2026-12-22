@@ -203,6 +203,26 @@ describe("Stärke kommt aus der kanonischen Rangfunktion", () => {
     expect(m.disziplinen.map((d) => d.id)).toEqual(["tdm", "hockey"]);
   });
 
+  it("Spaltenfolge im Bereich: die meisten Spieler beider Saison-Vorkommen zuerst, sonst die Katalogfolge", () => {
+    const mitPlan = (hockey: [number, number], tdm: [number, number]) => {
+      const g = gs();
+      (g.seasonState as unknown as { disciplineSchedule: unknown[] }).disciplineSchedule = [0, 1].map((i) => ({
+        seasonId: "season-1",
+        matchdayId: `matchday-${i + 1}`,
+        matchdayIndex: i + 1,
+        discipline1: { disciplineId: "hockey", playerCount: hockey[i] },
+        discipline2: { disciplineId: "tdm", playerCount: tdm[i] },
+      }));
+      return baueRanksModell({ gameState: g, ownTeamId: "A-A", duell: null }).disziplinen;
+    };
+    // TDM steht laut Katalog vorn; mit 5+4 gegen 2+3 rueckt Hockey davor, obwohl sein naechster Einsatz allein nicht reicht.
+    const hockeyVorn = mitPlan([4, 6], [5, 3]);
+    expect(hockeyVorn.map((d) => d.id)).toEqual(["hockey", "tdm"]);
+    expect(hockeyVorn[0].spielerSaison).toEqual([4, 6]);
+    expect(mitPlan([2, 3], [5, 6]).map((d) => d.id)).toEqual(["tdm", "hockey"]);
+    expect(mitPlan([2, 6], [3, 5]).map((d) => d.id)).toEqual(["tdm", "hockey"]);
+  });
+
   it("das eigene Team kommt aus dem Parameter, nie fest: Nebel trifft alle anderen", () => {
     const g = gs();
     const a = baueRanksModell({ gameState: g, ownTeamId: "A-A", duell: null });

@@ -844,6 +844,22 @@ export function buildSeasonDisciplinePlayerCountMap(gameState: GameState) {
   return playerCountByDisciplineId;
 }
 
+/**
+ * Die Kadergroessen ALLER Saison-Vorkommen je Disziplin, in Spieltags-Reihenfolge (Doppelsaison: zwei Zahlen, sonst eine).
+ * Fuer Ansichten, die nach der Spielerzahl der ganzen Saison ordnen (Raenge-Seite). Disziplinen ohne Vorkommen fehlen.
+ */
+export function buildSeasonDisciplinePlayerCountsMap(gameState: GameState) {
+  const counts = new Map<string, number[]>();
+  const schedule = [...getSeasonDisciplineSchedule(gameState)].sort((left, right) => left.matchdayIndex - right.matchdayIndex);
+  for (const entry of schedule) {
+    for (const slot of [entry.discipline1, entry.discipline2]) {
+      if (!slot?.disciplineId || slot.playerCount == null) continue;
+      counts.set(slot.disciplineId, [...(counts.get(slot.disciplineId) ?? []), slot.playerCount]);
+    }
+  }
+  return counts;
+}
+
 export type SeasonDisciplinePlayerCountOccurrence = {
   matchdayId: string;
   matchdayIndex: number;
