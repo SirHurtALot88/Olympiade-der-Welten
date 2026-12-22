@@ -102,9 +102,6 @@ export function kaderSicherungZiel(pflichtKader: number): number {
   return Math.max(KADER_SICHERUNG_ZIEL, pflichtKader);
 }
 
-/** Bei knapper Kasse verlaengert die KI bis zu diesem Vielfachen der festen Einnahmen (Chris 22.12.: „100 bis 110 % ohne Probleme“). */
-export const KADER_SICHERUNG_GEHALT_RAHMEN = 1.1;
-
 /**
  * Vertragslose holen scheitert nie an Ruecklage oder nicht freigegebenem Budget (Chris 22.12.: „Neue Spieler kaufen, ja, aber Vertragslose holen oder
  * eigene verlaengern darf davon niemals geblockt sein“). Kaeufe mit Abloese bleiben begrenzt, der Startdraft auch. Die Kasse selbst gilt weiter.

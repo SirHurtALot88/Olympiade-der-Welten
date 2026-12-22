@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { auffuellKreditBetrag } from "@/lib/ai/ai-notkader-service";
 import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-service";
-import { guenstigGrenze, waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { guenstigGrenze, jahresRahmenFuer, waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import {
@@ -14,7 +14,7 @@ import {
   stempleKaderSicherungNeuesSpiel,
 } from "@/lib/resolve/kader-sicherung";
 
-// Feste Einnahmen der Saison (der kleine Teststand hat keine Sponsoren): 20 C, davon 110 % Gehaltsrahmen bei knapper Kasse.
+// Feste Einnahmen der Saison (der kleine Teststand hat keine Sponsoren): 20 C.
 vi.mock("@/lib/finance/gehalt-nach-einnahmen", async (original) => ({
   ...(await original<typeof import("@/lib/finance/gehalt-nach-einnahmen")>()),
   festeEinnahmenFuer: () => 20,
@@ -63,7 +63,7 @@ function spieler(id: string, gehalt: number, marktwert: number): Player {
 }
 
 /** 12 Spieler, 7 davon auslaufend (6 guenstige, 1 teurer), Kasse 0, Krisenfaktor 0,83; 12 billige Vereinslose. */
-function krisenStand(neu: boolean): PersistedSaveGame {
+function krisenStand(neu: boolean, teurerGehalt = 20): PersistedSaveGame {
   const team = {
     teamId: "N-N",
     shortCode: "N-N",
@@ -75,7 +75,7 @@ function krisenStand(neu: boolean): PersistedSaveGame {
     rosterLimit: 16,
     logoPath: null,
   } as Team;
-  const kader = Array.from({ length: 12 }, (_, i) => spieler(`k${i}`, i === 11 ? 20 : 2, i === 11 ? 80 : 8));
+  const kader = Array.from({ length: 12 }, (_, i) => spieler(`k${i}`, i === 11 ? teurerGehalt : 2, i === 11 ? 80 : 8));
   const vereinslose = Array.from({ length: 12 }, (_, i) => spieler(`f${i}`, 1.5, 6));
   const rosters: RosterEntry[] = kader.map((player, i) => ({
     id: `roster:N-N:${player.id}`,
@@ -121,7 +121,7 @@ function krisenStand(neu: boolean): PersistedSaveGame {
     logs: [],
   } as unknown as GameState;
   return {
-    saveId: `kader-sicherung-${neu}`,
+    saveId: `kader-sicherung-${neu}-${teurerGehalt}`,
     name: "Krise",
     status: "active",
     createdAt: "2026-12-22T00:00:00.000Z",
@@ -168,13 +168,39 @@ describe("kader-sicherung: Vertragsende bei leerer Kasse und 7 auslaufenden Vert
     expect(kaderGroesse(ergebnis.gameState)).toBeLessThan(11);
   });
 
-  it("mit Regel bleiben 11 trotz leerer Kasse: die guenstigen werden verlaengert, der teure (ueber 110 % der Einnahmen) geht", () => {
-    const ergebnis = computeSeasonEndContractTick(krisenStand(true));
+  it("mit Regel bleiben 11 trotz leerer Kasse: die guenstigen werden verlaengert, der unbezahlbar teure geht", () => {
+    const ergebnis = computeSeasonEndContractTick(krisenStand(true, 500));
     expect(kaderGroesse(ergebnis.gameState)).toBe(11);
     expect(ergebnis.gameState.rosters.some((entry) => entry.playerId === "k11")).toBe(false);
     const verlaengert = (ergebnis.gameState.seasonState.contractEvents ?? []).filter((e) => e.decisionReason === "kader_sicherung");
     expect(verlaengert.length).toBeGreaterThan(0);
     expect(verlaengert.every((e) => e.newLength === 1)).toBe(true);
+  });
+
+  it("Jahresrechnung: feste Einnahmen + Kasse + normaler Kreditrahmen, ohne Prozentgrenze", () => {
+    const stand = krisenStand(true).gameState;
+    const mitKasse = { ...stand, teams: stand.teams.map((team) => ({ ...team, cash: 10 })) };
+    const ohne = jahresRahmenFuer(stand, "N-N");
+    // Leere Kasse: die Einnahmen (20) plus der Kreditrahmen aus dem Kaderwert.
+    expect(ohne).toBeGreaterThan(20);
+    // 10 C Kasse zaehlen selbst und heben den Kreditrahmen um 15 %.
+    expect(jahresRahmenFuer(mitKasse, "N-N")).toBeCloseTo(ohne + 11.5, 1);
+    // Ein geplatzter Kredit: kein normaler Kredit mehr, es bleiben die Einnahmen.
+    const geplatzt = {
+      ...stand,
+      seasonState: { ...stand.seasonState, loans: [{ borrowerTeamId: "N-N", status: "defaulted", principalOutstanding: 1 }] },
+    } as unknown as GameState;
+    expect(jahresRahmenFuer(geplatzt, "N-N")).toBe(20);
+  });
+
+  it("der teure Wunschspieler bleibt, solange die Jahresrechnung aufgeht, auch weit ueber den Einnahmen", () => {
+    const stand = krisenStand(true).gameState;
+    const rahmen = jahresRahmenFuer(stand, "N-N");
+    const bleibt = Array.from({ length: 12 }, (_, i) => ({ rosterId: `b${i}`, teamId: "N-N", bleibt: true, gehaltDanach: 0, verlaengerungsGehalt: null, nurKasseFehlt: false }));
+    const offen = { teamId: "N-N", bleibt: false, gehaltDanach: 0, nurKasseFehlt: true };
+    expect(rahmen).toBeGreaterThan(20 * 1.1);
+    expect([...waehleKaderSicherungVerlaengerungen(stand, [...bleibt, { ...offen, rosterId: "passt", verlaengerungsGehalt: rahmen }])]).toEqual(["passt"]);
+    expect([...waehleKaderSicherungVerlaengerungen(stand, [...bleibt, { ...offen, rosterId: "zuviel", verlaengerungsGehalt: rahmen + 1 }])]).toEqual([]);
   });
 
   it("wer mehr verlangt als der mittlere Spieler verdient, wird nicht zum Auffuellen gehalten", () => {

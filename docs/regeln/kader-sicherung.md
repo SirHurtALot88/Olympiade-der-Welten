@@ -19,8 +19,10 @@ Stempel `seasonState.kaderSicherung` (`lib/resolve/kader-sicherung.ts`), **nur n
 |---|---|---|
 | Vertragslose | scheitern nie an Rücklage oder Budget, nur an Kasse und Kadergrenze; nicht im Startdraft (Mensch und KI) | `pruefeKaufGegenVorstandFreigabe`, Markt-Anzeige, KI-Kassenpuffer im Kaufweg |
 | Verlängern | das Vorstands-Gehaltsbudget sperrt nicht (Mensch und KI), die Haltbarkeits-Sperre aus `kaufHaltbar` entfällt | `pruefeVerlaengerungGegenVorstandFreigabe`, `bestimmeNichtHaltbareVerlaengerungen` |
-| KI wählt am Vertragsende | wollte sie ihn und fehlte nur die Kasse: behalten, solange die Gehälter höchstens 110 % der festen Einnahmen sind; unter 12: günstige (bis zum Median-Gehalt der Liga) dazu | `lib/contracts/kader-sicherung-verlaengerung.ts` |
+| KI wählt am Vertragsende | wollte sie ihn und fehlte nur die Kasse: behalten, solange die **Jahresrechnung** aufgeht (Gehalt dieses Jahres höchstens feste Einnahmen + Kasse + normaler Kreditrahmen, keine Prozentgrenze); unter 12: günstige (bis zum Median-Gehalt der Liga) immer dazu | `lib/contracts/kader-sicherung-verlaengerung.ts` |
 | Auffüllen | vor dem Kauffenster-Ende und vor jedem Spieltag auf 12 mit den billigsten Vertragslosen; erst die ganze Kasse, für den Rest ein Kredit (normales Angebot, sonst Notkredit der Bank, mit Zinsen) | `lib/ai/ai-notkader-service.ts` |
+
+**Jahresrechnung** (`jahresRahmenFuer`): Chris will keine Prozentgrenze („100 bis 110 % ohne Probleme … Ich will das dann nicht künstlich limitieren“; „Das Budget gilt immer fürs aktuelle Jahr“). Der Kreditrahmen zählt nur, wenn das Team ihn ohne Notkredit bekäme. Unter 11 wird immer aufgefüllt, notfalls über den Notkredit.
 
 Käufe mit Ablöse bleiben wie bisher begrenzt. Für menschliche Teams wird nichts automatisch gekauft.
 

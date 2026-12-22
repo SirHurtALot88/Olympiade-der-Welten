@@ -1,14 +1,18 @@
 /**
  * KADER_SICHERUNG am Vertragsende (22.12., Regel `lib/resolve/kader-sicherung.ts`): die Ruecklage entscheidet nicht, ob ein eigener Spieler bleibt
  * (Chris 22.12.: „eigene verlaengern darf davon niemals geblockt sein“; bei Engpaessen ueberbrueckt ein Kredit). Die KI waehlt trotzdem:
- *  1. Wen sie behalten will und wo nur die Kasse fehlte, den behaelt sie, guenstigste zuerst, solange die Gehaelter bei hoechstens 110 % der festen Einnahmen bleiben.
- *  2. Fehlen dann noch Spieler bis zum Ziel (12), behaelt sie die guenstigen dazu. „Die teuersten vielleicht [gehen lassen], guenstige kann ich ja behalten.“
+ *  1. Wen sie behalten will und wo nur die Kasse fehlte, den behaelt sie, guenstigste zuerst, solange die JAHRESRECHNUNG aufgeht: Gehalt dieses Jahres
+ *     hoechstens feste Einnahmen + Kasse + normaler Kreditrahmen (`jahresRahmenFuer`). Keine Prozentgrenze (Chris 22.12.).
+ *  2. Fehlen dann noch Spieler bis zum Ziel (12), behaelt sie die guenstigen dazu, auch ueber die Jahresrechnung hinaus (den Fehlbetrag traegt ein Kredit,
+ *     notfalls der Notkredit). „Die teuersten vielleicht [gehen lassen], guenstige kann ich ja behalten.“
  * Den Rest fuellt der Notkader mit Vertragslosen (`lib/ai/ai-notkader-service.ts`). Rein, ohne Speicherzugriff.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
+import { berechneKreditRahmen, isDefaultedDebtBorrowBlocked } from "@/lib/finance/loan-service";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
-import { KADER_SICHERUNG_GEHALT_RAHMEN, kaderSicherungAktivFuer, kaderSicherungZiel } from "@/lib/resolve/kader-sicherung";
+import { kaderSicherungAktivFuer, kaderSicherungZiel } from "@/lib/resolve/kader-sicherung";
 
 /** Die Grenze zwischen „guenstig“ und „teuer“: das mittlere Jahresgehalt (Median) aller Kaderspieler der Liga. */
 export function guenstigGrenze(gameState: GameState): number {
@@ -19,6 +23,17 @@ export function guenstigGrenze(gameState: GameState): number {
   if (gehaelter.length === 0) return Number.POSITIVE_INFINITY;
   const mitte = Math.floor(gehaelter.length / 2);
   return gehaelter.length % 2 ? gehaelter[mitte]! : (gehaelter[mitte - 1]! + gehaelter[mitte]!) / 2;
+}
+
+/**
+ * Jahresrechnung: so viel Gehalt traegt ein Team in diesem Jahr, ohne den Notkredit zu brauchen: feste Einnahmen + Kasse (auch im Minus) + normaler
+ * Kreditrahmen. Der Kreditrahmen zaehlt nur, wenn das Team ihn auch bekaeme (kein geplatzter Kredit, keine Sparauflage, Schuldendienst nicht schon ueber der Grenze).
+ */
+export function jahresRahmenFuer(gameState: GameState, teamId: string): number {
+  const kasse = gameState.teams.find((entry) => entry.teamId === teamId)?.cash ?? 0;
+  const kredit =
+    !isDefaultedDebtBorrowBlocked(gameState, teamId) && pruefeKreditAufnahme(gameState, teamId, 0).ok ? berechneKreditRahmen(gameState, teamId).frei : 0;
+  return festeEinnahmenFuer(gameState, teamId) + kasse + kredit;
 }
 
 export type KaderSicherungKandidat = {
@@ -47,8 +62,7 @@ export function waehleKaderSicherungVerlaengerungen(gameState: GameState, kandid
       .filter((entry) => !entry.bleibt && entry.verlaengerungsGehalt != null)
       .sort((links, rechts) => links.verlaengerungsGehalt! - rechts.verlaengerungsGehalt!);
     if (offen.length === 0) continue;
-    const feste = festeEinnahmenFuer(gameState, teamId);
-    const rahmen = feste > 0 ? feste * KADER_SICHERUNG_GEHALT_RAHMEN : Number.POSITIVE_INFINITY;
+    const rahmen = jahresRahmenFuer(gameState, teamId);
     let kader = eintraege.filter((entry) => entry.bleibt).length;
     let gehalt = eintraege.reduce((summe, entry) => summe + entry.gehaltDanach, 0);
     const nimm = (entry: KaderSicherungKandidat) => {
