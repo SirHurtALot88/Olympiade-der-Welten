@@ -22,7 +22,7 @@
  * gegen `forceReplace`), und `null` statt einer leeren Map, wenn die Saison KEINE gewertete Zeile
  * traegt — jeder Manager-Save zeigt dann gar keine Bilanz-Spalte.
  */
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { DisciplineResultRecord, GameState } from "@/lib/data/olyDataTypes";
 
 export type SaisonBilanz = {
   /** ALLE Siege (3P und 2P zusammen); `siege3` ist der Teil davon mit 3 Punkten. */
@@ -39,6 +39,19 @@ export type SaisonBilanz = {
    */
   podPlaetzeGross?: number[];
 };
+
+export type BilanzArt = "3P" | "2P" | "U" | "N";
+
+/** Wie zählt eine gebuchte Disziplinzeile in 3P-2P-U-N? `null` = gar nicht (nicht gewertet). */
+export function bilanzArtDerZeile(row: Pick<DisciplineResultRecord, "resolutionSource" | "teamPoints" | "miniDmPod">): BilanzArt | null {
+  const istGewertet =
+    row.resolutionSource === "arena" || row.resolutionSource === "pps_duell" || row.resolutionSource === "mini_dm_pod";
+  if (!istGewertet || typeof row.teamPoints !== "number") return null;
+  // STAFFEL „GROSS“ (18.12.): die Zeile traegt ihren Viertel-Eintrag (3P/2P/U/N) selbst; Punkte (4,5 ... 0,5) sagen darueber nichts.
+  const viertel = row.resolutionSource === "mini_dm_pod" ? row.miniDmPod?.bilanz : undefined;
+  if (viertel) return viertel === "3P" || viertel === "2P" || viertel === "U" ? viertel : "N";
+  return row.teamPoints >= 3 ? "3P" : row.teamPoints >= 2 ? "2P" : row.teamPoints >= 1 ? "U" : "N";
+}
 
 function leereBilanz(): SaisonBilanz {
   return { siege: 0, siege3: 0, unentschieden: 0, niederlagen: 0, podPlaetze: [0, 0, 0, 0] };
@@ -59,23 +72,22 @@ export function summiereSaisonBilanz(
   let gefunden = false;
   for (const row of gameState.seasonState.disciplineResults ?? []) {
     if (!gewerteteIds.has(row.matchdayResultId)) continue;
-    const istGewertet =
-      row.resolutionSource === "arena" || row.resolutionSource === "pps_duell" || row.resolutionSource === "mini_dm_pod";
-    if (!istGewertet || typeof row.teamPoints !== "number") continue;
+    const art = bilanzArtDerZeile(row);
+    if (!art) continue;
 
     const eintrag = bilanz.get(row.teamId) ?? leereBilanz();
-    // STAFFEL „GROSS“ (18.12.): die Zeile traegt ihren Viertel-Eintrag (3P/2P/U/N) selbst; Punkte (4,5 ... 0,5) sagen darueber nichts.
-    const viertel = row.resolutionSource === "mini_dm_pod" ? row.miniDmPod?.bilanz : undefined;
-    if (viertel) {
-      if (viertel === "3P") {
-        eintrag.siege += 1;
-        eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
-      } else if (viertel === "2P") eintrag.siege += 1;
-      else if (viertel === "U") eintrag.unentschieden += 1;
-      else eintrag.niederlagen += 1;
-      const platzGross = row.miniDmPod?.platz;
+    if (art === "3P") {
+      eintrag.siege += 1;
+      eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
+    } else if (art === "2P") eintrag.siege += 1;
+    else if (art === "U") eintrag.unentschieden += 1;
+    else eintrag.niederlagen += 1;
+
+    // STAFFEL „GROSS“ (18.12.): Rennen mit der ganzen Liga fuehren ihre Plaetze 1 bis 16 getrennt.
+    if (row.resolutionSource === "mini_dm_pod" && row.miniDmPod?.bilanz) {
+      const platzGross = row.miniDmPod.platz;
       if (typeof platzGross === "number" && platzGross >= 1) {
-        const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(row.miniDmPod?.teamIds.length ?? 16).fill(0));
+        const plaetze = (eintrag.podPlaetzeGross ??= new Array<number>(row.miniDmPod.teamIds.length ?? 16).fill(0));
         while (plaetze.length < platzGross) plaetze.push(0);
         plaetze[platzGross - 1]! += 1;
       }
@@ -83,12 +95,6 @@ export function summiereSaisonBilanz(
       gefunden = true;
       continue;
     }
-    if (row.teamPoints >= 2) {
-      eintrag.siege += 1;
-      if (row.teamPoints >= 3) eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
-    }
-    else if (row.teamPoints >= 1) eintrag.unentschieden += 1;
-    else eintrag.niederlagen += 1;
 
     if (row.resolutionSource === "mini_dm_pod") {
       const platz = row.miniDmPod?.platz;

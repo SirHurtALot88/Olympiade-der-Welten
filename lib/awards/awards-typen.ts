@@ -40,6 +40,8 @@ export type AwardsZeile = {
 export type AwardsVergabe = {
   seasonId: string;
   spieler: AwardsZeile[];
+  /** Je Award die besten 25 als [Spieler, Wert], damit auch Platz 4 bis 25 über Jahre nachzuschlagen ist (22.12.). Fehlt in älteren Vergaben. */
+  ranglisten?: Record<string, Array<[string, number]>>;
   /** Spieler des Spieltags: Tage als Tagesbester und als Teambester (Saison). */
   tage: Record<string, { tag: number; team: number }>;
   /** Rohes OVR (`Player.ovr`) aller gewerteten Spieler bei der Vergabe: Basis fuer den Most Improved Player der Folgesaison. */

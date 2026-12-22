@@ -4599,6 +4599,8 @@ export type SeasonSnapshotPlayerTeamBreakdownRecord = {
   teamName: string | null;
   appearances: number;
   totalPoints: number | null;
+  /** Nur bei Wechsel in eine andere Liga mitten in der Saison (22.12.): Disziplinen bei diesem Team, damit Liga 1 und 2 trennbar bleiben. */
+  disciplineBreakdown?: Array<Pick<SeasonSnapshotPlayerDisciplineBreakdownRecord, "disciplineId" | "appearances" | "totalContribution" | "laufbahn">>;
 };
 
 export type SeasonSnapshotPlayerPerformanceRecord = {
@@ -4777,6 +4779,16 @@ export type KarriereArchiv = {
   spielBeste: Array<[string, number, string]>;
 };
 
+/** Team → Disziplin → [Siege 3P, Siege 2P, Unentschieden, Niederlagen, Punkte, Wertung, Verhältnis]. Siehe `lib/season/statistik-nachlass.ts`. */
+export type TeamDisziplinBilanz = Record<string, Record<string, [number, number, number, number, number, number, number]>>;
+
+/** Zwölf Attribute je Spieler in der Reihenfolge `playerGeneratorAttributeKeys`. `start` nur, wo die Vorsaison keinen Stand hat. */
+export type AttributStaende = {
+  version: 1;
+  ende: Record<string, number[]>;
+  start?: Record<string, number[]>;
+};
+
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
   seasonId: string;
@@ -4816,6 +4828,10 @@ export type SeasonSnapshotRecord = {
   verdichtet?: { version: 1; auftritte: number };
   /** KARRIERE-ARCHIV (22.12., lib/season/karriere-archiv.ts): Auslandssaison, Bank und Podest-Spieltage für die Karriereseite; nur Anzeige. Fehlt in älteren Saisons. */
   karriereArchiv?: KarriereArchiv;
+  /** Bilanz je Team und Disziplin (22.12.); fehlt in älteren Saisons. */
+  teamDisziplinBilanz?: TeamDisziplinBilanz;
+  /** Attribute je Spieler am Saisonende (22.12.); fehlt in älteren Saisons. */
+  attributStaende?: AttributStaende;
   /** Je Spieler und Team: Auftritte und Punkte (Rundung wie `buildEternalPlayerTable`). Nur an verdichteten Saisons. */
   auftrittsSummen?: Array<{ playerId: string; teamId: string; auftritte: number; punkte: number }>;
   /** Je Spieler die Spieltage mit mindestens einem Auftritt (für die Ermüdungs-Anzeige). Nur an verdichteten Saisons. */
