@@ -1,6 +1,6 @@
 # Marketing mit eigenen Ansichten, Sponsoren mit TV-Geldern (Konzept 21.12.)
 
-**Stand:** Konzept und Mockup, kein Spielcode. Gebaut wird erst nach Chris' „bau das".
+**Stand:** Konzept und Mockup, kein Spielcode. **Bau freigegeben von Chris am 22.12. 07:56** („ansonsten siehts gut aus bitte einbauen"). Gebaut wird in frischen Threads, Scheiben siehe unten.
 **Mockup:** `public/mockups/marketing-preisgeld-21-12.html` (klickbar, sechs Ansichten).
 **Bilder:** `docs/design/marketing-preisgeld-konzept-21-12/` (1920×1080), dazu 2560×1440 unter `/mnt/project-files/abnahme/marketing-preisgeld-konzept-21-12/`.
 
@@ -19,6 +19,8 @@
 - Zu den Prämien nach Rang in „Mein Sponsor": „Das nach rängen ist doch eigentlich nicht mehr aktuell das macht doch jetzt das TV Ding. Sponnsoren haben nen sockel betrag und einige sonderziele die man erreichen kann + das farb partner ding"
 
 Mockup und Text unten sind auf diesen Stand gebracht. Zwei davon sind **Regeländerungen** und brauchen einen eigenen Bau mit Stempel, siehe „Regeländerungen aus dem Nachtrag".
+
+**Entscheidung Chris, 22.12. 07:56:** „ja tv geld pro spieltag! am letzten Spieltag gibt es dann nur eine Korrekturbuchung, die soll auch zum jeweiligen aktuellen Stand angezeigt werden, so haben die Teams cash aber sehen auch ob es ggf. zu viel oder zu wenig ist bzw da noch was abgebucht wird. ansonsten siehts gut aus bitte einbauen"
 
 ## Was heute stört
 
@@ -59,9 +61,9 @@ Fünf Karten. Grundlage ist `docs/regeln/ligageld.md` (Bundesliga-Weg) mit Chris
 
 1. **Weltwirtschaft** (neu, Chris 22:27): der Faktor groß (hier ×1,08), was er bedeutet (+8 % auf TV-Gelder und Sponsoren, je Klub 38,9 C statt 36,0 C), eine Skala von Krise ×0,70 bis Boom ×1,30 und der Ausblick auf fünf Saisons (jetzt, steht fest, Prognose). Dazu steht der Faktor im Seitenkopf der Sponsoren-Seite neben dem Sponsor-Ruf.
 2. **Der Topf der Liga:** ein Balken mit vier Teilen: Liga 1 Sockel, Liga 1 Leistung, Liga 2 Sockel, Liga 2 Leistung. Darunter die Spanne je Klub in beiden Ligen und der getrennte Topf der eigenen Sponsoren.
-3. **Dein TV-Geld:** dein Betrag nach dem Tabellenstand von heute, zerlegt in Sockel und Leistung, je Spieltag, eine Skala von Platz 20 bis Platz 1, was sicher ist und was jeder Platz bringt.
+3. **Dein TV-Geld:** dein Betrag nach dem Tabellenstand von heute, zerlegt in Sockel und Leistung, je Spieltag, eine Skala von Platz 20 bis Platz 1 und was jeder Platz bringt. Darunter die **Korrektur, Stand heute** (Chris, 22.12.): bisher gezahlt, was nach der Tabelle von heute für die gespielten Spieltage zustünde, und die Differenz, die am letzten Spieltag verrechnet wird (plus oder minus, mit Hover-Erklärung).
 4. **Platz für Platz:** sortierbare Tabelle aller 20 Klubs einer Liga (umschaltbar Liga 1 und Liga 2) mit Balken, Sockel, Leistung, Summe der Saison und Betrag je Spieltag.
-5. **So wird verteilt:** fünf Sätze: Liga 1 bekommt je Klub doppelt so viel wie Liga 2. Die Hälfte ist der Sockel. Die andere Hälfte gibt es für Leistung: laufende Saison und die vier davor (5, 4, 3, 2, 1). Der Beste bekommt das Dreifache des Letzten. Gezahlt wird je Spieltag nach der Tabelle von heute (Vorschlag, siehe unten). Dazu ein Kasten für Auf- und Absteiger.
+5. **So wird verteilt:** fünf Sätze: Liga 1 bekommt je Klub doppelt so viel wie Liga 2. Die Hälfte ist der Sockel. Die andere Hälfte gibt es für Leistung: laufende Saison und die vier davor (5, 4, 3, 2, 1). Der Beste bekommt das Dreifache des Letzten. Gezahlt wird je Spieltag nach der Tabelle von heute, am letzten Spieltag gleicht eine Korrekturbuchung auf die Endtabelle aus (Chris, 22.12.). Dazu ein Kasten für Auf- und Absteiger.
 
 **Name des Reiters:** Im Spiel heißt der Posten schon „TV-Gelder" (GuV, PR #2799). Deshalb heißt der Reiter im Mockup genauso. „Preisgeld" wäre falsch, weil es am Saisonende kein Preisgeld mehr gibt.
 
@@ -69,7 +71,7 @@ Fünf Karten. Grundlage ist `docs/regeln/ligageld.md` (Bundesliga-Weg) mit Chris
 
 - **Echt** (Live-Abbild 21.12. 20:40, Spielstand „CF new", Well Done, Saison 1, nach Spieltag 3): Kader, Werbegeld, Passung, Team-Anteile, Fanprofil, Fanbasis je Spieltag, Gründe, Stimmung, Heimspiele, Dauerkarten, Fans der 20 Klubs, Sponsorvertrag, Prämien, Sponsorziel, Farb-Partner, Ruf, Markenbotschafter-Kandidaten.
 - **Gerechnet:** die TV-Gelder. **„CF new" läuft noch mit der alten Sponsor-Regel** (Stempel `ligageld` und `eigeneSponsoren` stehen dort auf `alt`). Die Zahlen im Reiter TV-Gelder zeigen, was dieselbe Liga (40 Klubs, Welt-Faktor 1,08) nach der neuen Regel bekäme, mit der Tabelle von heute als Wertung. Der Welt-Faktor und sein Ausblick (1,08 / 1,04 / 0,85 / 1,02 / 1,15) sind echt aus dem Spielstand.
-- **Vorschlag:** in „Mein Sponsor" das Ziel 3 (Werbegeld, Betrag als Beispiel), im Reiter TV-Gelder der Satz „gezahlt je Spieltag nach der Tabelle von heute". Beides trägt im Mockup die Marke „Vorschlag". Der Sockel in „Mein Sponsor" ist die echte Garantie aus dem laufenden Vertrag (44,3 C); die Rang-Prämien dieses alten Vertrags sind weggelassen. In einem neuen Spiel ist der Sockel kleiner, weil dort die TV-Gelder dazukommen.
+- **Vorschlag:** in „Mein Sponsor" das Ziel 3 (Werbegeld, Betrag als Beispiel), im Mockup mit der Marke „Vorschlag". Die Korrektur im Reiter TV-Gelder ist mit einer Annahme gerechnet: Spieltag 1 nach Ligamitte, Spieltag 2 und 3 nach Platz 16. Der Sockel in „Mein Sponsor" ist die echte Garantie aus dem laufenden Vertrag (44,3 C); die Rang-Prämien dieses alten Vertrags sind weggelassen. In einem neuen Spiel ist der Sockel kleiner, weil dort die TV-Gelder dazukommen.
 - **Beispiel:** nur die Zeilen Saison 2 bis 4 im Verlauf, und nur hinter dem Schalter „Beispiel: 4 Saisons zeigen".
 
 ## Was beim Bau zu klären ist
@@ -83,7 +85,7 @@ Fünf Karten. Grundlage ist `docs/regeln/ligageld.md` (Bundesliga-Weg) mit Chris
 
 ## Regeländerungen aus dem Nachtrag (eigener Bau, nicht Teil der Anzeige-Scheiben)
 
-1. **TV-Geld: laufende Saison zählt mit** (Chris, 21.12. 22:26). Heute zählen nur abgeschlossene Saisons, in Saison 1 bekommen deshalb alle die Ligamitte. Neu: Gewicht 5 für die laufende Saison, 4, 3, 2, 1 für die vier davor. Saison 1 nach Saison 1, Saison 2 nach Saison 2 und 1. Meine Lesart für die Auszahlung (Vorschlag, im Mockup so markiert): weiter je Spieltag, der Leistungsanteil folgt der aktuellen Tabelle; vor dem ersten Spieltag gelten die Vorjahre (Saison 1: Ligamitte); der Vorstand plant mit dem Sockel plus vorsichtiger Schätzung; kein Preisgeld am Saisonende (Chris' Entscheid aus `ligageld.md`). Braucht einen neuen Stempelwert bei `ligageld` (nur neue Spiele) und eine neue Messung; die Zahlen für Auf- und Absteiger ändern sich.
+1. **TV-Geld: laufende Saison zählt mit** (Chris, 21.12. 22:26). Heute zählen nur abgeschlossene Saisons, in Saison 1 bekommen deshalb alle die Ligamitte. Neu: Gewicht 5 für die laufende Saison, 4, 3, 2, 1 für die vier davor. Saison 1 nach Saison 1, Saison 2 nach Saison 2 und 1. **Auszahlung entschieden (Chris, 22.12. 07:56):** je Spieltag nach der aktuellen Tabelle; am letzten Spieltag eine Korrekturbuchung auf die Endtabelle (Anspruch nach Endtabelle minus Summe der gezahlten Spieltage, plus oder minus); ihr aktueller Stand wird jederzeit angezeigt. Vor dem ersten Spieltag gelten die Vorjahre (Saison 1: Ligamitte). Kein Preisgeld am Saisonende. Bau: PR #2909 (Stempelwert `laufend`) und Thread „TV-Geld je Spieltag auszahlen".
 2. **Sponsor ohne Rang-Prämien** (Chris, 21.12. 22:28). Sponsor = Sockel + Sonderziele + Farb-Partner. Die Vertragsarten Leistung und Prämie zahlen heute nach Endrang (Marken wie Rang 12, 7, 3). Offen für den Bau: wohin dieses Geld wandert (Sockel oder Sonderziele), wie viele Sonderziele ein Vertrag hat, ob das nur für neue Spiele gilt. Damit ändert sich auch „Vertrag im Detail" (das Balkenbild „Auszahlung je Endrang" entfällt).
 
 Beides ist an den Koordinator gegeben (21.12. abends), gebaut wird in frischen Threads.
@@ -108,8 +110,8 @@ Jede Scheibe endet mit Aufnahmen neben diesem Mockup und einer PM-Sichtung vor d
 2. **„Ziele und Prämien" in „Mein Sponsor" aufgehen lassen?** Dann gibt es drei statt vier Reiter. Empfehlung: ja.
 3. **Fans der anderen Klubs offen zeigen** (wie im Mockup) oder nur den eigenen Rang?
 4. **„Markenbotschafter" überall** statt „Gesicht" und „Aushängeschild": passt das Wort so?
-5. **Bauen?** Wenn ja, in der Reihenfolge oben, oder zuerst der TV-Gelder-Reiter.
-6. **TV-Geld je Spieltag nach der aktuellen Tabelle** (mein Vorschlag) oder am Saisonende nach der Endtabelle abrechnen?
+5. ~~Bauen?~~ **Ja, 22.12. 07:56.** Die Fragen 1 bis 4 und 7 hat Chris nicht einzeln beantwortet; „sieht gut aus" lese ich so, dass es wie im Mockup gebaut wird (Name „TV-Gelder", drei Reiter, Fans der anderen Klubs offen, „Markenbotschafter", zwei bis drei Sonderziele).
+6. ~~TV-Geld je Spieltag oder am Saisonende?~~ **Entschieden 22.12.:** je Spieltag, Korrekturbuchung am letzten Spieltag, Stand immer sichtbar.
 7. **Sonderziele:** zwei bis drei je Vertrag aus dem bestehenden Katalog: passt das, oder hast du andere Ziele im Kopf?
 
 ## Verbrauch dieses Threads

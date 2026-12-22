@@ -20,7 +20,9 @@
         Sponsor-Topf): TV-Gelder fuer diese Liga (40 Klubs, Welt-Faktor 1,08) mit ligageldTeam / ligageldGesamt, Wertung = Tabelle von heute.
   NICHT MEHR GEZEIGT (Chris 21.12. 22:28): Praemien nach Tabellenrang im Sponsorvertrag, den Tabellenplatz bezahlen die TV-Gelder.
         Mein Sponsor = Sockel + Sonderziele + Farb-Partner. VORSCHLAG und so beschriftet: Ziel 3 (Werbegeld, Typ aus sponsor-sterne-ziele.ts, Betrag
-        als Beispiel) und "gezahlt je Spieltag nach der Tabelle von heute".
+        als Beispiel).
+  ENTSCHIEDEN (Chris 22.12. 07:56): TV-Geld je Spieltag nach der aktuellen Tabelle, am letzten Spieltag eine Korrekturbuchung auf die Endtabelle,
+        ihr Stand wird jederzeit gezeigt. Im Mockup gerechnet mit der Annahme: Spieltag 1 nach Ligamitte, Spieltag 2 und 3 nach Platz 16.
   BEISPIEL (nur mit dem Schalter "Beispiel: 4 Saisons"): die Zeilen Saison 2 bis 4 im Verlauf.
   SPONSOREN-REITER IM MOCKUP: 1 Mein Sponsor (neu, nimmt "Ziele und Praemien" in sich auf), 2 Vertrag im Detail (bleibt, hier nicht gezeichnet), 3 TV-Gelder (neu).
   DIAGRAMME werden nach dem Layout in echter Pixelgroesse gezeichnet (zeichne()), deshalb keine verzerrte Schrift bei 1920 und 2560.
@@ -132,6 +134,7 @@ svg text{font-family:var(--schrift-zahl)}
 .zl span{color:var(--leise);min-width:0}
 .zl b{font-weight:700;color:var(--creme);white-space:nowrap}
 .zl.su{border-top:1px solid var(--linie-2);border-bottom:0;margin-top:.1rem}
+.zl b.plus{color:var(--gut)} .zl b.minus{color:var(--warn)}
 .zl.su span{color:var(--tinte);font-weight:600}
 
 /* ── Fans ── */
@@ -775,7 +778,7 @@ function tv() {
   const g = { name: (t) => t.name, rang: (t) => t.rang, le: (t) => t.s2 - t.sockel, s2: (t) => t.s2 }[key] || ((t) => t.rang);
   const teams = T.teams.filter((t) => t.liga === liga).sort((a, b) => { const x = g(a), y = g(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || a.rang - b.rang; });
   const maxG = mitte.sockel + mitte.mitte, schritt = meine.mitte / 19, oben = meine.sockel + meine.mitte;
-  const bei = (r) => T.teams.find((t) => t.liga === ich.liga && t.rang === r).s2;
+  const gespielt = SP.gebucht, gezahlt = ich.laufend / 20 + ((gespielt - 1) * ich.s2) / 20, anspruch = (gespielt * ich.s2) / 20, korrektur = anspruch - gezahlt;
   const kopf = (k, text, re) => `<button data-sort="${k}" class="${key === k ? "an" : ""}${re ? " re" : ""}">${text}${key === k ? (dir < 0 ? " ▾" : " ▴") : ""}</button>`;
   const wpos = (x) => ((x - 0.7) / 0.6) * 100;
   document.body.dataset.liga = String(liga);
@@ -807,9 +810,10 @@ function tv() {
         <div class="klein" style="padding-bottom:.3rem">Stand heute = Sockel <b class="t">${C(ich.sockel)}</b> + Leistung <b class="t">${C(ich.s2 - ich.sockel)}</b><br>heute <b class="t">${n2(ich.s2 / 20)} C</b> je Spieltag</div></div>
       <div><div class="wskala gold"><i style="left:${((ich.s2 - meine.sockel) / meine.mitte) * 100}%"></i></div>
         <div class="tonl"><span>Platz 20: ${C(meine.sockel)}</span><span class="creme">du: Platz ${ich.rang}</span><span>Platz 1: ${C(oben)}</span></div></div>
-      <div class="zl"><span>Sicher, auch als Letzter</span><b class="t">${C(ich.sockel)}</b></div>
       <div class="zl"><span>Jeder Platz besser bringt</span><b class="t plus">+${C(schritt)}</b></div>
-      <div class="zl"><span>Wenn du 10. wirst</span><b class="t">${C(bei(10))}</b></div>
+      <div class="zl"><span>Bisher gezahlt <small class="stumm">${gespielt} Spieltage</small></span><b class="t">${C(gezahlt)}</b></div>
+      <div class="zl"><span>Nach der Tabelle von heute stünden dir zu</span><b class="t">${C(anspruch)}</b></div>
+      <div class="zl su" title="Am letzten Spieltag wird auf die Endtabelle abgerechnet. Diese Zeile zeigt immer, was die Korrektur heute ausmachen würde. Spieltag 1 lief noch nach der Ligamitte, deshalb hast du bisher etwas zu viel bekommen."><span>Korrektur am letzten Spieltag <small class="stumm">Stand heute</small></span><b class="t ${vzk(korrektur)}">${vz(korrektur)} C</b></div>
     </div></div>
   </div>
   <div class="karte"><header><h2>Liga ${liga}: Platz für Platz</h2><span style="display:flex;gap:.4rem;align-items:center"><span class="gk">Stand: Tabelle von heute · ändert sich mit jedem Spieltag</span><button class="knopf${liga === 1 ? " an" : ""}" data-liga="1">Liga 1</button><button class="knopf${liga === 2 ? " an" : ""}" data-liga="2">Liga 2</button></span></header>
@@ -824,7 +828,7 @@ function tv() {
       <div class="schritt"><span class="n">2</span><div><b>Die Hälfte ist der Sockel</b><span>Jeder Klub einer Liga bekommt gleich viel, egal wie er spielt: <b>${C(T.l1.sockel)}</b> in Liga 1, <b>${C(T.l2.sockel)}</b> in Liga 2.</span></div></div>
       <div class="schritt"><span class="n">3</span><div><b>Die andere Hälfte gibt es für Leistung</b><span>Es zählen die <b>laufende Saison</b> und die vier davor. Die laufende zählt am meisten: <span class="gw5"><i>5</i><i>4</i><i>3</i><i>2</i><i>1</i></span><br>In Saison 1 zählt nur die laufende, in Saison 2 die laufende und Saison 1, und so weiter.</span></div></div>
       <div class="schritt"><span class="n">4</span><div><b>Der Beste bekommt das Dreifache des Letzten</b><span>Liga 1: <b>${C(T.l1.sockel + T.l1.mitte)}</b> für Platz 1 der Wertung, <b>${C(T.l1.sockel)}</b> für Platz 20. Dazwischen geht es gleichmäßig runter.</span></div></div>
-      <div class="schritt"><span class="n">5</span><div><b>Gezahlt wird je Spieltag nach der Tabelle von heute<span class="vor">VORSCHLAG</span></b><span>Kein Preisgeld am Saisonende. Wer klettert, bekommt ab dem nächsten Spieltag mehr. Der Sockel ist sicher, damit plant der Vorstand.</span></div></div>
+      <div class="schritt"><span class="n">5</span><div><b>Gezahlt wird je Spieltag nach der Tabelle von heute</b><span>Wer klettert, bekommt ab dem nächsten Spieltag mehr. Am <b>letzten Spieltag</b> gleicht eine <b>Korrekturbuchung</b> auf die Endtabelle aus. Was sie heute ausmachen würde, steht immer oben bei „Dein TV-Geld“.</span></div></div>
       <div class="hinweis"><b>Auf- und Absteiger:</b> Ein Platz in Liga 2 zählt wie 20 plus Platz. Ein Aufsteiger bringt seine schwächeren Vorjahre mit, aber die laufende Saison zählt am meisten: Wer oben mitspielt, holt schnell auf. Ein Absteiger steht in Liga 2 mit seinen guten Vorjahren weit oben.</div>
     </div></div>`;
   document.querySelectorAll("#s-tv [data-liga]").forEach((el) => el.addEventListener("click", () => { Z.liga = Number(el.dataset.liga); tv(); }));
