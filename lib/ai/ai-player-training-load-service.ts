@@ -1,3 +1,6 @@
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
+import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
@@ -445,6 +448,25 @@ function resolveModeForPlayer(input: {
   };
 }
 
+/**
+ * TRAININGSHAERTE (22.12., Stempel `trainingsHaerte`): die KI waehlt "hart" nie, wo es nichts bringt (muede, ab 30 kaum noch Zuwachs),
+ * und gibt frischen jungen Ersatzleuten "hart", weil dort die hoehere Zielhoehe wirklich etwas bringt. Schonen ("leicht") bleibt unberuehrt.
+ */
+function passeAnTrainingsHaerteAn<T extends { selectedMode: PlayerTrainingMode; needsLineupRest: boolean; projectedInjuryRiskPercent: number; reasons: string[] }>(
+  plan: T,
+  lage: { fatigue: number; alter: number | null; bankOderTalent: boolean; wunschLeicht: boolean; hartRisiko: number },
+): T {
+  const zuAlt = lage.alter != null && lage.alter >= 30;
+  if (plan.selectedMode === "hart" && (lage.fatigue >= WACHSTUMS_HAERTE.muedeAb || zuAlt)) {
+    return { ...plan, selectedMode: "mittel", reasons: [...plan.reasons, zuAlt ? "Ab 30 bringt Hart kaum etwas → mittel" : "Müde: Hart bringt nichts dazu → mittel"] };
+  }
+  const jung = lage.alter != null && lage.alter <= 27;
+  if (plan.selectedMode === "mittel" && jung && lage.bankOderTalent && !lage.wunschLeicht && !plan.needsLineupRest && lage.fatigue < 30 && lage.hartRisiko < 18) {
+    return { ...plan, selectedMode: "hart", projectedInjuryRiskPercent: lage.hartRisiko, reasons: [...plan.reasons, "Jung und frisch auf der Bank → hart"] };
+  }
+  return plan;
+}
+
 export function buildTeamPlayerTrainingLoadPlans(input: {
   gameState: GameState;
   teamId: string;
@@ -505,6 +527,8 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
     matchdayIndex: currentSchedule?.matchdayIndex ?? null,
   };
 
+  const haerteAktiv = trainingsHaerteAktivFuer(input.gameState, restMatchdayId);
+
   return rosterEntries
     .map((entry) => {
       const player = playersById.get(entry.playerId);
@@ -520,7 +544,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         },
         rosterRank,
       });
-      const resolved = resolveModeForPlayer({
+      let resolved = resolveModeForPlayer({
         player,
         teamBaselineMode,
         appearances,
@@ -540,6 +564,17 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         activeRecoveryCreditForMode: (mode) => getPlayerActiveRecoveryCredit(input.gameState, input.teamId, mode),
       });
       const fatigue = player.fatigue ?? 0;
+      if (haerteAktiv) {
+        resolved = passeAnTrainingsHaerteAn(resolved, {
+          fatigue,
+          alter: alterVonSpieler(input.gameState, player.id),
+          bankOderTalent: rosterRank > 6 || appearances < 3,
+          wunschLeicht: demand?.preferredMode === "leicht",
+          hartRisiko: getInjuryRiskPercent(
+            projectedFatigueAfterMode({ fatigue, mode: "hart", recoveryReductionPct, likelyStarter: false }),
+          ),
+        });
+      }
       return {
         playerId: player.id,
         playerName: player.name,

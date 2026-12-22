@@ -8,6 +8,7 @@
  * Fehlt eine Quelle, kommt `null` und die Ansicht blendet aus.
  */
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import type { TrainingPlayerRowView } from "@/app/foundation/training-facilities-v2/training-view-types";
 import { getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
@@ -813,7 +814,7 @@ export type LegendeEintrag = { id: "potenzial" | "maximum" | "moral" | "intensit
  * Vier Sätze für die aufklappbare Legende, jede Zahl aus den Konstanten bzw. Funktionen, mit denen gebucht wird.
  * Moral-Beispiel: schwere Abweichung (zwei Stufen daneben) = −10 x Skala 1,2.
  */
-export function baueLegende(): LegendeEintrag[] {
+export function baueLegende(input: { haerte?: boolean } = {}): LegendeEintrag[] {
   const schwer = getTrainingModeDemandTerms("leicht", "hart");
   const leicht = getTrainingModeDemandTerms("mittel", "hart");
   const schwerPunkte = schwer.moralePenalty * MORAL_SKALA_FAKTOR;
@@ -843,7 +844,7 @@ export function baueLegende(): LegendeEintrag[] {
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.${input.haerte ? ` Hart hebt außerdem die Stärke, die ein Spieler auf Dauer erreichen kann, um bis zu ${WACHSTUMS_HAERTE.ziel.hart} Punkte, Leicht senkt sie bei Spielern mit vielen Einsätzen um bis zu ${-WACHSTUMS_HAERTE.ziel.leicht} Punkte. Ab ${WACHSTUMS_HAERTE.muedeAb} Erschöpfung bringt Hart nicht mehr als Mittel, und Leicht kostet dann nichts.` : ""}`,
     },
   ];
 }
