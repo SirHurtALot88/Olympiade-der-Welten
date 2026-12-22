@@ -691,6 +691,12 @@ function NeuerKredit({
         </div>
         <div className="kre-fuss">
           <span className="kre-txt">
+            {/* Der gewählte Geber steht beim Knopf: er kann in der scrollenden Liste außer Sicht sein (Vorwahl ist die Bank). */}
+            {v?.gewaehlt ? (
+              <span className="kre-von" data-testid="kre-gewaehlt">
+                Geber: <b>{v.gewaehlt.geberName}</b> zu {pz(v.gewaehlt.zins)}
+              </span>
+            ) : null}
             {meldung ? (
               <b className={meldung.ok ? "bc-delta bc-plus" : "bc-delta bc-minus"}>{meldung.text}</b>
             ) : sperre ? (

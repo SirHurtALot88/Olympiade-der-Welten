@@ -856,6 +856,51 @@ button.fin-tz:hover {
   .fin .fin-rek {
     padding: 2px 0;
   }
+  .fin .fin-regler {
+    height: 18px;
+  }
+  .fin [data-testid="fin-budgets"] .fin-sd > .fin-in {
+    gap: 2px;
+    padding-block: 6px;
+  }
+  .fin [data-testid="fin-budgets"] .fin-txt {
+    line-height: 1.2;
+  }
+}
+/* 2560 x 1440: Umschichten und Sonderwege waren unten abgeschnitten. Die Unterzeilen der Herleitung stehen neben statt unter der Zahl,
+   die Aktionsleiste wird flach (ihre Sätze stehen im Hover). */
+@media (min-height: 1200px) and (max-height: 1599px) {
+  .fin [data-testid="fin-budgets"] .fin-herl {
+    gap: 0;
+  }
+  .fin [data-testid="fin-budgets"] .fin-herl .fin-zl small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .fin [data-testid="fin-budgets"] .fin-sd > .fin-in {
+    gap: 4px;
+    padding-block: 7px;
+  }
+  .fin [data-testid="fin-budgets"] .fin-strip small {
+    display: none;
+  }
+  .fin [data-testid="fin-budgets"] .fin-regler {
+    height: 18px;
+  }
+  .fin [data-testid="fin-budgets"] .fin-rek {
+    padding: 2px 0;
+  }
+  .fin [data-testid="fin-budgets"] .fin-txt {
+    line-height: 1.25;
+  }
+}
+/* Kleinere Fenster (Browser mit Leisten am Laptop): lieber im Feld scrollen als Text abschneiden. */
+@media (max-height: 1050px) {
+  .fin [data-testid="fin-budgets"] {
+    grid-template-rows: max-content max-content max-content !important;
+    align-content: start;
+    overflow-y: auto;
+  }
 }
 .fin-zl.is-knoepfe {
   align-items: center;
@@ -1333,7 +1378,11 @@ button.fin-tz:hover {
 }
 .fin-gf-notiz {
   align-self: center;
-  margin-left: 14px;
+  margin-left: 10px;
+  /* Deckt die Skalenlinien ab, die sonst durch die Beschriftung laufen. */
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bc-flaeche-1);
   display: flex;
   flex-direction: column;
   gap: 2px;

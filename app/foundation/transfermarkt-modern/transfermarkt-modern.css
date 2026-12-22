@@ -622,6 +622,8 @@
 .tmk .vk-bildkopf > span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vk-bildkopf em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .tmk .vk-bildkopf b{font:400 calc(1.5 * var(--u))/1 var(--haus);color:var(--creme)}
+/* Ohne Pixel-Figur hier keine graue Platzhalter-Gestalt neben dem Porträt (Seiten-Check 22.12.). */
+.tmk .vk-bildkopf .sbf-figur-leer{display:none}
 .tmk .chance{transform:none;border-radius:calc(.3 * var(--u))}
 .tmk .chance-legende{display:flex;flex-wrap:wrap;gap:calc(.2 * var(--u)) calc(.9 * var(--u));font-size:calc(.85 * var(--u));color:var(--leise)}
 .tmk .chance-legende span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
