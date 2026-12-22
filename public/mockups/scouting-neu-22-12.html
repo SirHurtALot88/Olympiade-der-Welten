@@ -500,7 +500,7 @@ function zeigePlan(){
     <div class="grp"><span class="gk">Gehalt<small>geschätzt, je Saison</small></span><div class="regler"><input type="range" min="2" max="28" step="1" value="${pr.gehBis}" data-reg="geh"><output class="t">bis ${pr.gehBis>=28?"28+":pr.gehBis} C</output></div></div>
     <div class="grp"><span class="gk">Wechsel<small>wer käme zu uns</small></span><div class="tags">${[[0,"Fit ab 0"],[3,"Fit ab +3"],[6,"Fit ab +6"]].map(f=>tg(!pr.auchUnwillige&&pr.fitAb===f[0],f[1],`data-fit="${f[0]}"`)).join("")}${tg(pr.auchUnwillige,"auch Unwillige ansehen",`data-unwillig="1"`)}</div></div>
     <span class="gk" style="margin-top:.2rem">Die ersten ${Math.min(12,pool.length)} auf der Liste deines Scouts · erster Eindruck, noch 0 % Wissen</span>
-    <div class="vor">${pool.slice(0,12).map(p=>{const s0=sicht(p,0,null); return `<div>${bild(p)}<span><b>${p.name}</b><small>${kz(p)}${p.alter} J. · Fit ${p.fit>0?"+":""}${p.fit}${p.merc?" · Söldner":""}</small>${spn(s0.st,p.st,100)}</span></div>`;}).join("")}</div>
+    <div class="vor">${pool.slice(0,12).map(p=>{const s0=sicht(p,0,null); return `<div>${bild(p)}<span><b${p.name.length>11?' style="font-size:.86rem"':""}>${p.name}</b><small>${kz(p)}${p.alter} J. · ${p.merc?"Söldner":"Fit "+(p.fit>0?"+":"")+p.fit}</small>${spn(s0.st,p.st,100)}</span></div>`;}).join("")}</div>
     <p class="regelzeile"><span>Die Suche rechnet nur mit dem <b>ersten Eindruck</b>, den jeder sieht. Darum sind alle Zahlen rechts Schätzungen („etwa“) und verraten nichts über einzelne Spieler. Söldner kommen immer, alle anderen nur ab dem gewählten Fit.</span></p>
   </div></section>
 
