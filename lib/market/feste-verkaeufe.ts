@@ -35,7 +35,7 @@ function istKiKlub(gameState: GameState, teamId: string): boolean {
 }
 
 /** Wartet bei einem angenommenen Angebot noch ein Mensch auf das Gespräch mit dem Spieler? Dann ist der Wechsel nicht fest. */
-function gespraechOffen(gameState: GameState, angebot: NonNullable<GameState["seasonState"]["angebote"]>[number]): boolean {
+export function gespraechOffen(gameState: GameState, angebot: NonNullable<GameState["seasonState"]["angebote"]>[number]): boolean {
   const kaeufer = angebot.kaeuferTeamId;
   if (!verhandlungSpielerAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null)) return false;
   if (istAuslandKlubId(kaeufer) || istKiKlub(gameState, kaeufer) || isBereichDelegiert(getTeamControlSettings(gameState, kaeufer), "transfers")) return false;

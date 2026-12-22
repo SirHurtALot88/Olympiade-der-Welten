@@ -9,6 +9,7 @@ vi.mock("@/lib/market/transfermarkt-local-service", () => ({ executeLocalTransfe
 
 vi.mock("@/lib/market/transfermarkt-expected-sell-value", () => ({ buildExpectedSellValueForRosterEntry: () => ({ expectedSellValue: 5, buyoutCost: 0 }) }));
 
+import { vormerkUebersicht } from "@/lib/market/vormerk-liste";
 import { buildZusageGeplatztMeldungen } from "@/lib/foundation/inbox-neue-meldungen";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { kaderMitZusagen } from "@/lib/market/kauf-zusage";
@@ -87,5 +88,22 @@ describe("feste Verkäufe im Fenster", () => {
     const { gameState, verkaeufe } = standMitFestenVerkaeufen(vorher, "A");
     expect(verkaeufe).toHaveLength(1);
     expect(kaderMitZusagen(gameState, "A", 1 - verkaeufe.length, "x", true)).toBe(1);
+  });
+});
+
+describe("Reiter „Zugesagt“", () => {
+  it("führt den angenommenen Verkauf mit Klub und Betrag, trennt den Vermittler-Auftrag und rechnet oben mit", () => {
+    const gs = stand();
+    gs.seasonState.transferImmer = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] } as never;
+    gs.rosters.push({ id: "r2", teamId: "A", playerId: "p-sucht", contractLength: 2, salary: 1 } as never);
+    gs.players.push({ id: "p-sucht", name: "Sucht", marketValue: 5, salary: 1, attributes: {} } as never);
+    gs.seasonState.verkaufVormerkungen = [{ id: "v2", teamId: "A", playerId: "p-sucht", activePlayerId: "r2", seasonId: "season-2", vermittler: { mwFix: 5 } }] as never;
+    const liste = vormerkUebersicht(gs, "A");
+    const zeile = (playerId: string) => liste.zeilen.find((z) => z.playerId === playerId);
+    expect(zeile("p-weg")).toMatchObject({ gruppe: "zugesagt", art: "verkauf", klub: "an Beta", betrag: 10, ohneStorno: true });
+    expect(zeile("p-sucht")?.gruppe).toBe("ohne_kaeufer");
+    expect(zeile("p-neu")).toMatchObject({ gruppe: "zugesagt", betrag: -8 });
+    expect(liste).toMatchObject({ kasse: 1, festVerkauft: 10, festGekauft: 8 });
+    expect(liste.frei).toBe(Math.max(0, 1 + 10 - liste.reserviert));
   });
 });

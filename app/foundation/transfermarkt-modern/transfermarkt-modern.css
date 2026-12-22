@@ -752,10 +752,12 @@
 
 /* LISTE „VORGEMERKT“ (19.12., Stempel transferImmer): Kopfzahlen und eine Zeile je Vormerkung. */
 .tmk .vml{padding:calc(.8 * var(--u));min-height:0;overflow:auto}
-.tmk .vml-kopf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.8 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie)}
+.tmk .vml-kopf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.8 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie)}
 .tmk .vml-kopf div{display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vml-kopf span{font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
 .tmk .vml-kopf b{font-size:calc(1.5 * var(--u))}
+.tmk .vml-gruppe{margin:0;padding:calc(.8 * var(--u)) calc(1 * var(--u)) calc(.3 * var(--u));font-size:calc(.78 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.tmk .vml-klub{flex:0 0 calc(14 * var(--u));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .vml-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .tmk .vml-liste li{display:flex;align-items:center;gap:calc(.9 * var(--u));padding:calc(.3 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie);min-width:0}
 .tmk .vml-liste li .sp{flex:1}
@@ -764,6 +766,8 @@
 .tmk .vml-name{font-size:calc(1.05 * var(--u));min-width:calc(12 * var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .vml-wann{color:var(--creme);font-size:calc(.92 * var(--u));min-width:calc(14 * var(--u))}
 .tmk .vml-detail,.tmk .vml-betrag{color:var(--leise);font-size:calc(.9 * var(--u));white-space:nowrap}
+.tmk .vml-detail{flex:0 1 calc(26 * var(--u));min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tmk .vml-liste li .vml-betrag{flex:0 0 calc(6 * var(--u));text-align:right;color:var(--creme);font-size:calc(1.05 * var(--u))}
 .tmk .vml .hin{margin:calc(.8 * var(--u)) calc(1 * var(--u))}
 
 .tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}

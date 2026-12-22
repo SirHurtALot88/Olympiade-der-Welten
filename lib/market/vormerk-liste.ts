@@ -4,6 +4,8 @@
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
+import { festeVerkaeufeFuer, gespraechOffen } from "@/lib/market/feste-verkaeufe";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
@@ -16,8 +18,18 @@ import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertr
 
 export type VormerkArt = "kauf" | "verkauf" | "verlaengerung" | "angebot";
 
+/** Fest (läuft sicher) · noch offen (Antwort, Gespräch, unverbindlicher Plan) · Vermittler sucht erst einen Käufer. */
+export type VormerkGruppe = "zugesagt" | "offen" | "ohne_kaeufer";
+
 export type VormerkZeile = {
   id: string;
+  gruppe: VormerkGruppe;
+  /** Gegenseite, ausgeschrieben („an …“, „von …“, „vereinslos“). */
+  klub: string | null;
+  /** Geld des Wechsels in C: positiv kommt rein, negativ geht raus. */
+  betrag: number | null;
+  /** Angenommene Verkäufe lassen sich nicht zurücknehmen. */
+  ohneStorno?: boolean;
   art: VormerkArt;
   teamId: string;
   playerId: string;
@@ -49,6 +61,10 @@ export type VormerkUebersicht = {
   regelAktiv: boolean;
   zeilen: VormerkZeile[];
   reserviert: number;
+  /** Erlös der festen Verkäufe (dieselbe Rechnung wie am Verhandlungstisch, `festeVerkaeufeFuer`). */
+  festVerkauft: number;
+  /** Davon fest gekauft (Einigungen mit Handgeld, angenommene Angebote). */
+  festGekauft: number;
   kasse: number | null;
   /** Kasse minus Reservierung (nie unter 0 angezeigt). */
   frei: number | null;
@@ -72,9 +88,45 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   const kaufFenster = naechstesKaufFenster(gameState);
   const verkaufFenster = naechstesVerkaufsFenster(gameState);
   const zeilen: VormerkZeile[] = [];
+  const feste = festeVerkaeufeFuer(gameState, teamId);
+  const erloesVon = (playerId: string) => feste.find((v) => v.playerId === playerId)?.erloes ?? null;
+  const vereinName = (id: string) => gameState.teams.find((team) => team.teamId === id)?.name ?? vereinsName(gameState, id);
+  const verkaufWann = isTransferBuyPhaseOpen(gameState) ? "im offenen Fenster" : VORMERK_FENSTER_ZU[verkaufFenster];
+  // ANGENOMMENE VERKÄUFE: Angebote anderer Klubs, hier oder im Ausland, die wir angenommen haben.
+  const angenommen = [
+    ...(gameState.seasonState.angebote ?? [])
+      .filter((a) => a.seasonId === gameState.season.id && a.verkaeuferTeamId === teamId && a.status === "angenommen")
+      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: vereinName(a.kaeuferTeamId), betrag: a.betrag, gespraech: gespraechOffen(gameState, a), am: a.gestelltAm })),
+    ...(gameState.seasonState.auslandsAngebotListe ?? [])
+      .filter((a) => a.seasonId === gameState.season.id && a.teamId === teamId && a.status === "angenommen")
+      .map((a) => ({ id: a.id, playerId: a.playerId, activePlayerId: a.activePlayerId, klub: a.kaeuferName, betrag: a.betrag, gespraech: false, am: null as string | null })),
+  ].filter((a) => gameState.rosters.some((eintrag) => eintrag.teamId === teamId && eintrag.playerId === a.playerId));
+  for (const a of angenommen) {
+    zeilen.push({
+      id: a.id,
+      gruppe: a.gespraech ? "offen" : "zugesagt",
+      art: "verkauf",
+      teamId,
+      playerId: a.playerId,
+      activePlayerId: a.activePlayerId,
+      spielerName: spielerName(gameState, a.playerId),
+      portraitUrl: portraitUrl(gameState, a.playerId),
+      klub: `an ${a.klub}`,
+      betrag: a.gespraech ? null : erloesVon(a.playerId),
+      ohneStorno: true,
+      fensterText: verkaufWann,
+      reserviert: null,
+      detail: a.gespraech ? "Der Käufer spricht noch mit dem Spieler" : `Angebot ${deZahl(a.betrag)} C`,
+      vorgemerktAm: a.am,
+    });
+  }
+  const perAngebotVerkauft = new Set(angenommen.map((a) => a.playerId));
   for (const k of kaufVormerkungenFuer(gameState, teamId)) {
     zeilen.push({
       id: k.id,
+      gruppe: k.zusage ? "zugesagt" : "offen",
+      klub: "vereinslos",
+      betrag: k.zusage ? -(k.zusage.abloese + (k.zusage.handgeld?.betrag ?? 0)) : k.reserviert != null ? -k.reserviert : null,
       art: "kauf",
       teamId,
       playerId: k.playerId,
@@ -92,10 +144,15 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     });
   }
   for (const v of vormerkungenFuer(gameState, teamId)) {
+    // Ist er inzwischen an einen Klub verkauft, steht nur diese Zeile da.
+    if (!v.vermittler && perAngebotVerkauft.has(v.playerId)) continue;
     const kader = v.vermittler ? undefined : gameState.rosters.find((eintrag) => eintrag.id === v.activePlayerId);
     const aufloesung = kader ? marktAbgabeFuer(gameState, kader) : null;
     zeilen.push({
       id: v.id,
+      gruppe: v.vermittler ? "ohne_kaeufer" : "zugesagt",
+      klub: v.vermittler ? "Vermittler sucht" : aufloesung ? "ohne Käufer" : "an den Markt",
+      betrag: v.vermittler ? null : aufloesung ? -aufloesung.abfindung : erloesVon(v.playerId),
       art: "verkauf",
       aufloesung: Boolean(aufloesung),
       teamId,
@@ -114,6 +171,9 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   for (const l of verlaengerungVormerkungenFuer(gameState, teamId)) {
     zeilen.push({
       id: l.id,
+      gruppe: "zugesagt",
+      klub: null,
+      betrag: null,
       art: "verlaengerung",
       teamId,
       playerId: l.playerId,
@@ -131,6 +191,9 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     const verkaeufer = vereinsName(gameState, a.verkaeuferTeamId);
     zeilen.push({
       id: a.id,
+      gruppe: a.status === "angenommen" && !gespraechOffen(gameState, a) ? "zugesagt" : "offen",
+      klub: `von ${verkaeufer}`,
+      betrag: a.reserviert != null ? -a.reserviert : null,
       art: "angebot",
       teamId,
       playerId: a.playerId,
@@ -152,5 +215,10 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   }
   const reserviert = kaufReserviert(gameState, teamId);
   const kasse = gameState.teams.find((team) => team.teamId === teamId)?.cash ?? null;
-  return { regelAktiv, zeilen, reserviert, kasse, frei: kasse != null ? Math.max(0, kasse - reserviert) : null };
+  const r2 = (wert: number) => Math.round(wert * 100) / 100;
+  const festVerkauft = r2(feste.reduce((summe, v) => summe + v.erloes, 0));
+  const festGekauft = r2(
+    zeilen.filter((z) => z.gruppe === "zugesagt" && (z.art === "kauf" || z.art === "angebot")).reduce((summe, z) => summe - (z.betrag ?? 0), 0),
+  );
+  return { regelAktiv, zeilen, reserviert, festVerkauft, festGekauft, kasse, frei: kasse != null ? Math.max(0, r2(kasse + festVerkauft - reserviert)) : null };
 }

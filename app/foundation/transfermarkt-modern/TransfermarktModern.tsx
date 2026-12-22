@@ -267,15 +267,15 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Kein Sofort-Kauf: bezahlt wird erst im Fenster, zum Preis dieses Zeitpunkts mit den Standard-Konditionen.
   const [kaufVormerk, setKaufVormerk] = useState<KaufVormerkAntwort | null>(null);
   const [kaufVormerkFehler, setKaufVormerkFehler] = useState<string | null>(null);
-  /** Zahl der Vormerkungen (Plakette am Reiter „Vorgemerkt“), von der Liste gemeldet. */
+  /** Zahl der festen Zusagen (Plakette am Reiter „Zugesagt“), von der Liste gemeldet. */
   const [vormerkAnzahl, setVormerkAnzahl] = useState(0);
   async function zaehleVormerkungen() {
     try {
-      const { daten } = await postJson<{ zeilen?: unknown[] }>(
+      const { daten } = await postJson<{ zeilen?: { gruppe?: string }[] }>(
         "/api/transfermarkt/vormerkungen",
         schreibKontext({ saveId: defaultSaveId, teamId, aktion: "lesen", source }, { teamId, controlMode, roomContext: props.roomContext }),
       );
-      setVormerkAnzahl(daten.zeilen?.length ?? 0);
+      setVormerkAnzahl(daten.zeilen?.filter((z) => z.gruppe === "zugesagt").length ?? 0);
     } catch {
       // Ohne Zahl bleibt die Plakette weg.
     }
