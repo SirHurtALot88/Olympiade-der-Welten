@@ -535,7 +535,7 @@
   }
   let tkiKuerzelLetzte=[];
   function tkiKuerzelZeichnen(marken,t,plan,kam){
-    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],8);
+    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],marken.length);
     const L=marken.map(([lf,z,i])=>{ const q=tkiBildPunkt(z.gx,z.gy,z.z); return {x:q[0],y:q[1],prio:fok.has(i)?1:0,txt:kernKuerzel({n:lf.n})}; });
     const R=tkiKuerzelLegen(L,T,W,H); tkiKuerzelLetzte=R.map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:r.w,h:r.h,txt:r.txt,voll:r.voll}));
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -561,10 +561,10 @@
 
   function tkiVorschauZeichnen(opt){
     const saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const plan=tkiAnzeigePlan(opt); const TL=plan.L;
-    let t=Number.isFinite(opt.t)?opt.t:0; t=((t%TL)+TL)%TL;
+    const plan=opt.plan||tkiAnzeigePlan(opt); const TL=plan.L;
+    let t=Number.isFinite(opt.t)?opt.t:0; t=opt.plan?Math.max(0,Math.min(TL,t)):((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
-    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
+    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
     const T=tkiK(kam.T,20,120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
     ctx.clearRect(0,0,W,H);
@@ -628,5 +628,6 @@
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
     tkIsoPlan:(opt)=>{ const o=opt||{}; if(o.gestellt===true||o.rechnung===false)return tkiPlanAuszug(); return tkrPlanAuszug(tkiAnzeigePlan(o)); },
     ...sondenTkPool(),
+    ...sondenTkLive(),
   }; }
   // </hash-aus>

@@ -51500,6 +51500,13 @@
       // Rennplan mit, und der kommt aus dem Slot, auf dem er steht. Den Kampfplan hier
       // stehen zu lassen hiesse, eine Absicht anzuzeigen, die niemand hat.
       const k=el("div","plan");
+      if(disc==="takeshis-castle"&&typeof tkPoolAn==="function"&&tkPoolAn()){
+        // Takeshi-Pool (63-12): keine Rennpläne, die Stationen entscheiden
+        const text="Vier Stationen: Fegearm, Gabelung, Kanone, Mauer. Niemand scheidet aus, wer fällt, versucht es noch einmal.";
+        k.appendChild(el("b",null,"Der Kurs")); k.appendChild(el("p",null,text)); box.appendChild(k);
+        const ap=document.getElementById("arenaplan"); if(ap){ ap.textContent=text; ap.title=text; }
+        const kopf=document.querySelector(".planzeile b"); if(kopf)kopf.textContent="Der Kurs";
+      } else {
       k.appendChild(el("b",null,"Rennpläne des Gegners"));
       const art=BA();
       const zaehl={};
@@ -51514,6 +51521,7 @@
         apb.title=apb.textContent;}
       const pl=document.querySelector(".planzeile b");
       if(pl)pl.textContent="Rennpläne";
+      }
     } else if(PLAN){
       const k=el("div","plan"+(spaehStufe(SPAEHGRAD)<2?" verdeckt":""));
       k.appendChild(el("b",null,spaehStufe(SPAEHGRAD)<2
@@ -58384,7 +58392,7 @@
   }
   // DIE EINE ZAHL: Sterne plus Zielbonus = W4 = die Wertung. Mauer, Laeuferzeile,
   // Kopfzeile, Overlay und wert() lesen alle diese Funktion (Prototyp 06.09.).
-  function burgwertung(u){ return burgpunkte(u)+zielbonus(u); }
+  function burgwertung(u){ return (typeof tkLive!=="undefined"&&tkLive)?tkLivePunkte(u):burgpunkte(u)+zielbonus(u); }
   // FALLEN-AUSGANG FUER DIE ZEICHNUNG (Item 3, Recherche-Dokument Abschnitt 2.2/2.3):
   // reine Lesefunktion auf u.fallen[...].aus, das stepSpurt laengst schreibt (:'sauber'/
   // 'durchbruch'/'sturz') -- schreibt selbst nichts zurueck, kein rr()-Aufruf, kein Einfluss
@@ -68044,8 +68052,10 @@
     // Huerden gestrichen sind (Abschnitt 3.1 der Recherche). `art.hindernisse` bleibt
     // fuer Spurt/Climbing/Takeshi unveraendert gesetzt, die Spalten bleiben dort also
     // bit-identisch.
-    const mitHindernissen=!!(art.hindernisse&&art.hindernisse.length);
+    const pool=typeof tkLive!=="undefined"&&!!tkLive&&bahnDisc==="takeshis-castle";   // Takeshi-Pool (63-12): eigene Spalten
+    const mitHindernissen=!pool&&!!(art.hindernisse&&art.hindernisse.length);
     const spalten=[
+      ...(pool?tkLiveSpalten():[]),
       ...(mitHindernissen?[
       {id:"hind", kopf:hw.slice(0,4), titel:hw+"n erreicht", wert:z=>z.erreicht+"/"+H().length},
       {id:"sauber",kopf:"Saub", titel:"sauber genommen", top:true, wert:z=>z.sauber||null},
@@ -68086,8 +68096,8 @@
       ...(bahnCanyonAktiv?[{id:"support", kopf:"Support", titel:"Support: wie oft er jemanden am Seil hochgezogen oder angeschoben hat (der Helfer zahlt mit Stillstand und Puste)", top:true,
         wert:z=>{ const t=canyonTeamStat(z.u); return t&&t.gegeben?t.gegeben:null; }}]:[]),
       {id:"weit", kopf:"Weit", titel:"erreichte Strecke", top:true, wert:z=>Math.round(z.u.pos*100), fmt:v=>v+"%"},
-      {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
-        farbe:v=>v==="leer"?"var(--crit)":null},
+      ...(pool?[]:[{id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
+        farbe:v=>v==="leer"?"var(--crit)":null}]),
       // ZWISCHENZEITEN (Zeitfahren, K5): eine Spalte je Checkpoint, Diff gegen die
       // Bestzeit im Feld an genau diesem Checkpoint (Fable-Entscheidung 3, s.
       // bahnBesteZeit). Nur fuer Bahnen mit `art.zwischenzeiten` — heute nur Time-Trial.
@@ -68115,6 +68125,7 @@
           if(z.u.fertig==null)return done?"nicht im Ziel":((z.u.startT||0)>rennT?"Rampe":"fährt");
           return "Rang "+(bahnRangliste().reihe.findIndex(x=>x.id===z.u.id)+1);
         }
+        if(pool&&z.u.fertig!=null)return "Ziel "+tkLivePlatz(z.u);
         return z.platz?"Ziel "+z.platz:(done?"nicht im Ziel":"läuft");},
         farbe:v=>v==="raus"||v==="nicht im Ziel"?"var(--crit)":(v.startsWith&&(v.startsWith("Ziel")||v.startsWith("Rang")))?"var(--ok)":null},
       {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}];
@@ -69472,7 +69483,7 @@
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
+  const bahnMaxT=()=>(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle")?tkLive.dauer+10:90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -69739,7 +69750,7 @@
         // null und werden nie gelesen.
         etappenZeit:null, wechselKonto:0, wechselN:0, wechselVerlust:0};
       L.reserveMax=KRAFT_VON(L); L.reserve=L.reserveMax;
-      kontaktSpielerMap.set(L,p); kontaktLetzteBahn.push(L);   // Kontakt-Schicht (Schritt 0): p fuer kontaktProfilEinheit(), ohne Feld am Laeufer
+      kontaktSpielerMap.set(L,p); tkLiveMerken(L,attr); kontaktLetzteBahn.push(L);   // Kontakt-Schicht (Schritt 0): p fuer kontaktProfilEinheit(), ohne Feld am Laeufer
       L.nervenMax=L.STEHEN*2.2; L.nerven=L.nervenMax;
       // STAFFEL: Abschnitt (Bein) je Laeufer, Unterbesetzung, eingespielte Paare -- staffelBeinSetzen() (63-03).
       if(art.staffel)staffelBeinSetzen(L,p,d,idx,seite,staffelBeine,seitenListen);
@@ -69809,6 +69820,7 @@
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei
     // Zeilen (Heim i*2, Gast i*2+1, erst alle Heim-, dann alle Gastlaeufer).
     seitenListen.forEach((liste,s)=>liste.forEach((p,i)=>setz(p,s,i*seitenN+s,s>0,i)));
+    tkLiveBauen(seed);   // Takeshi-Pool (63-12): ohne Stempel nur tkLive=null
     // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
     if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     zfKontaktBauen(art);   // BAHN-KONTAKT (H4b): Gate und Startnummern je Team (64-06); ohne Stempel wirkungslos
@@ -72571,6 +72583,7 @@
   }
   function stepSpurtRumpf(dt){
     if(done)return;
+    if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveSchritt(dt); return; }   // Takeshi-Pool (63-12)
     // STAFFEL „GROSS“ (18.12., Anschluss B1, 84-03): das sichtbare Liga-Rennen rechnet der Motor 84-02, nicht dieser Rumpf (sonst false, alles bleibt wie vorher).
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
@@ -75163,6 +75176,110 @@
     tkPoolKarte:()=>tkPoolKarte(),
   }; }
   // </hash-aus>
+  // ==================== TAKESHI POOL: LIVE-RENNEN (Anschluss ans Bahn-Chassis, Scheibe 6) ====================
+  // Nur mit Stempel takeshiPool="pool" (tkPoolAn). Die Rechnung (tkPoolRennen, 63-11) laeuft EINMAL beim Rennbau mit den echten
+  // Laeufern; Uhr, Zielzeiten, Punkte, Rangliste und Bild lesen alle dieses eine Ergebnis (gezeigt = gebucht). Ohne Stempel bleibt
+  // tkLive null und der alte Takeshi-Kurs laeuft Zeichen fuer Zeichen wie bisher. `var` statt `let`: das Chassis fragt tkLive auch
+  // aus Modulen, die vor diesem geladen werden.
+  var tkLive=null;
+  const tkLiveAttr=new WeakMap();
+  // MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie beim alten Takeshi und bei der Staffel): jeder Wert der Rechnung ist
+  // anker + (eig - anker) * spreizung + (Attribut - eigenes Mittel) * form. Ohne das ordnet der Kurs die Laeufer fast zufaellig
+  // (kleine Stichprobe 22.12.: rho 0,05 mit den rohen Attributen, die Stationen gewichten anders als die Matrix).
+  const TK_LIVE_WERTE=Object.freeze({anker:40,spreizung:3,form:0.25});
+  // Punkte: Tempopunkte nach EIGENZEIT (Zielzeit ohne Schlange und Raeuberleiter-Dienst) gegen den Median des Rennens, dazu ein
+  // kleiner Zielbonus nach Einlaufplatz im ganzen Feld ((N - Index) * bonus).
+  const TK_LIVE_PUNKTE=Object.freeze({basis:10,potenz:4,bonus:0.1,nachlaufS:3,vorstartS:2});
+  function tkLiveAn(){ return bahnDisc==="takeshis-castle"&&tkPoolAn(); }
+  function tkLiveMerken(L,attr){ if(tkLiveAn())tkLiveAttr.set(L,attr); }
+  function tkLiveBauen(saat){
+    tkLive=null;
+    if(!tkLiveAn()||!LAEUFER.length)return;
+    const teams=[], zahl={}, eingabe=[];
+    for(const u of LAEUFER){
+      const team="S"+u.seite; if(teams.indexOf(team)<0)teams.push(team);
+      const slot=(zahl[team]=(zahl[team]||0)+1);
+      const l=tkPoolLaeufer(kontaktSpielerMap.get(u),{id:"R"+u.id,team,slot});
+      // Form aus den Attributen des Laeuferbaus (s. setz() in 63-02), Menge aus seiner Eignung (mit Slot, Breite, Stufe, Mutator)
+      const a=tkLiveAttr.get(u)||l.werte, mittel=TK_POOL_WERTE.reduce((s,k)=>s+(+a[k]||0),0)/TK_POOL_WERTE.length, W0=TK_LIVE_WERTE;
+      for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(u.eig-W0.anker)*W0.spreizung+((+a[k]||0)-mittel)*W0.form;
+      eingabe.push(l);
+    }
+    const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat});
+    if(!erg.ok){ console.warn("Takeshi-Rechnung: "+(erg.probleme||[]).join("; ")); return; }
+    const ids=Object.keys(erg.laeufer), reihe=ids.slice().sort((a,b)=>erg.laeufer[a].zielzeit-erg.laeufer[b].zielzeit);
+    const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0); }
+    const nachEigen=ids.slice().sort((a,b)=>eigen[a]-eigen[b]), med=eigen[nachEigen[Math.floor((nachEigen.length-1)/2)]], punkte={}, P=TK_LIVE_PUNKTE;
+    reihe.forEach((id,i)=>{ punkte[id]={tempo:P.basis*Math.pow(med/eigen[id],P.potenz),bonus:(reihe.length-i)*P.bonus,platz:i+1}; });
+    const welle={}; erg.wellen.forEach((w,i)=>{ welle[w.id]={start:w.start,nr:i}; });
+    tkLive={erg,punkte,welle,plaene:[],dauer:erg.gesamtDauer,saat};
+  }
+  // Strecke eines Laeufers 0..1 zu seiner Wellenzeit: die Stationen liegen an ihren Kursmarken (TK_KURS_STANDARD), dazwischen linear.
+  function tkLivePos(l,t){
+    const marken=[[0,0]];
+    for(const s of l.stationen){ const k=TK_KURS_STANDARD.find(e=>e.id===s.id); if(k)marken.push([s.von,k.pos-0.02],[s.bis,k.pos+0.02]); }
+    marken.push([l.zielzeit,1]);
+    let i=0; while(i<marken.length-2&&t>=marken[i+1][0])i++;
+    const a=marken[i], b=marken[i+1];
+    return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(t-a[0])/Math.max(1e-6,b[0]-a[0])));
+  }
+  function tkLiveSchritt(dt){
+    rennT+=dt;
+    for(const u of LAEUFER){
+      if(u.fertig!=null)continue;
+      const l=tkLive.erg.laeufer["R"+u.id], t=rennT-tkLive.welle[l.welle].start;
+      if(t>=l.zielzeit){ u.fertig=l.zielzeit; u.pos=u.hoch=1; rennFertig.push(u); }
+      else if(t>0)u.pos=u.hoch=tkLivePos(l,t);
+    }
+    if(rennT>=tkLive.dauer+TK_LIVE_PUNKTE.nachlaufS)done=true;
+  }
+  // Wertung eines Laeufers: waehrend des Rennens je geschaffter Station ein Teil der Tempopunkte, im Ziel Tempo plus Zielbonus.
+  function tkLivePunkte(u){
+    const p=tkLive.punkte["R"+u.id]; if(!p)return 0;
+    if(u.fertig!=null)return p.tempo+p.bonus;
+    const l=tkLive.erg.laeufer["R"+u.id], t=rennT-tkLive.welle[l.welle].start;
+    return p.tempo*l.stationen.filter(s=>t>=s.bis).length/(l.stationen.length+1);
+  }
+  // Anzeige: je Welle ein Plan des Iso-Planers (61-18), erst beim ersten Zeichnen gebaut (Kopflos-Laeufe zeichnen nicht).
+  function tkLivePlan(wi){
+    let e=tkLive.plaene[wi];
+    if(!e){
+      const plan=tkiRechnungPlanBauen({erg:tkLive.erg,welle:wi,kurs:"kurz",saat:tkLive.saat});
+      const liste=plan.ids.map(id=>{ const u=LAEUFER.find(x=>"R"+x.id===id); pixelFigurLaden(u.n);
+        return {n:u.n,id:u.id,seite:u.seite,groesse:u.groesse,arg:{n:u.n,id:u.id,side:u.seite,hp:1,max:1,groesse:u.groesse}}; });
+      e=tkLive.plaene[wi]={plan,liste};
+    }
+    return e;
+  }
+  function tkLiveZeichnen(){
+    const W2=tkLive.erg.wellen; let wi=0;
+    for(let i=1;i<W2.length;i++)if(rennT>=W2[i].start-TK_LIVE_PUNKTE.vorstartS)wi=i;
+    tkiKursWaehlen("kurz");
+    const e=tkLivePlan(wi);
+    return tkiVorschauZeichnen({plan:e.plan,liste:e.liste,t:rennT-W2[wi].start,saat:tkLive.saat});
+  }
+  // Platz unter den bisher Angekommenen nach eigener Laufzeit (die Wellen starten nacheinander, die Einlauf-Reihenfolge sagt nichts).
+  function tkLivePlatz(u){ return LAEUFER.filter(x=>x.fertig!=null&&x.fertig<u.fertig).length+1; }
+  // Spalten der Wertungstabelle: nur, was bis jetzt im Bild geschehen ist (Stationen mit Ende vor der Wellenuhr).
+  function tkLiveSpalten(){
+    const bis=(z)=>{ const l=tkLive.erg.laeufer["R"+z.u.id], t=rennT-tkLive.welle[l.welle].start; return {l,t,fertig:l.stationen.filter(s=>t>=s.bis)}; };
+    return [
+      {id:"stat",kopf:"Stat",titel:"Stationen geschafft",wert:z=>{const b=bis(z); return b.fertig.length+"/"+b.l.stationen.length;}},
+      {id:"nerv",kopf:"Nerv",titel:"verlorene Nerven durch Treffer, Stürze und falsche Türen",top:false,wert:z=>-bis(z).fertig.reduce((s,x)=>s+Math.min(0,x.nerven||0),0)||null},
+      {id:"warte",kopf:"Warte",titel:"Sekunden in der Schlange vor den Stationen",wert:z=>+bis(z).fertig.reduce((s,x)=>s+(x.wartet||0),0).toFixed(1)||null,fmt:v=>String(v).replace(".",",")+" s"},
+      {id:"hilfe",kopf:"Hilfe",titel:"anderen geholfen (Räuberleiter)",top:true,wert:z=>{const b=bis(z); return b.fertig.length===b.l.stationen.length&&b.l.helferPunkte?b.l.helferPunkte:null;}}];
+  }
+  // Sonde (window.__arena.tkLiveStand): Uhr, Wellen und Ereignisse des laufenden Rennens mit Namen -- fuer Waechter und Aufnahmen, reine Lesefunktion.
+  // tkLiveStand({pruefen:true}) legt je Welle den Pruefauszug des Iso-Planers dazu (Naehe, Treffer, Regie, Tempo, wie tkIsoPlan).
+  function sondenTkLive(){ return { tkLiveStand:(opt)=>{
+    if(!tkLive)return null;
+    const erg=tkLive.erg, nm=(id)=>{ const l=erg.laeufer[id]; return l?l.name:id; };
+    return {rennT:+rennT.toFixed(3),done,dauer:tkLive.dauer,
+      pruefung:opt&&opt.pruefen?erg.wellen.map((w,i)=>{ tkiKursWaehlen("kurz"); return tkrPlanAuszug(tkLivePlan(i).plan); }):undefined,
+      wellen:erg.wellen.map(w=>({start:w.start,dauer:w.dauer,laeufer:w.laeufer.map(nm)})),
+      ereignisse:[].concat(...erg.wellen.map(w=>w.ereignisse.map(e=>({t:+(w.start+e.t).toFixed(2),art:e.art,akteur:nm(e.akteur),ziel:e.ziel?nm(e.ziel):null})))).sort((a,b)=>a.t-b.t),
+      stand:LAEUFER.map(u=>({n:u.n,seite:u.seite,pos:+u.pos.toFixed(3),fertig:u.fertig,punkte:+tkLivePunkte(u).toFixed(2)}))};
+  } }; }
   // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1 und 2, 18.12.): reine Anzeige, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte, nichts beim Laden; zaehlt nicht zum Motor-Hash.
   // ==================== TAKESHI: DIE ISO-WELT DES KURSES (Start, Fegearm, Gabelung, Kanone, Mauer, Ziel) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md, Pool: docs/design/takeshi-hindernis-pool-15-12.md (Abschnitt 6.1 Arena), Daten: 63-10 (TK_HINDERNISSE).
@@ -75700,7 +75817,7 @@
   }
   let tkiKuerzelLetzte=[];
   function tkiKuerzelZeichnen(marken,t,plan,kam){
-    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],8);
+    const T=tkiF.T, fok=tkiFokusSatz(t,plan,[kam.gx,kam.gy,T,kam.h],marken.length);
     const L=marken.map(([lf,z,i])=>{ const q=tkiBildPunkt(z.gx,z.gy,z.z); return {x:q[0],y:q[1],prio:fok.has(i)?1:0,txt:kernKuerzel({n:lf.n})}; });
     const R=tkiKuerzelLegen(L,T,W,H); tkiKuerzelLetzte=R.map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:r.w,h:r.h,txt:r.txt,voll:r.voll}));
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -75726,10 +75843,10 @@
 
   function tkiVorschauZeichnen(opt){
     const saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
-    const plan=tkiAnzeigePlan(opt); const TL=plan.L;
-    let t=Number.isFinite(opt.t)?opt.t:0; t=((t%TL)+TL)%TL;
+    const plan=opt.plan||tkiAnzeigePlan(opt); const TL=plan.L;
+    let t=Number.isFinite(opt.t)?opt.t:0; t=opt.plan?Math.max(0,Math.min(TL,t)):((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
-    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
+    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
     const T=tkiK(kam.T,20,120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*0.58};
     ctx.clearRect(0,0,W,H);
@@ -75793,6 +75910,7 @@
     tkIsoVorschau:(opt)=>tkiVorschauZeichnen(opt||{}),
     tkIsoPlan:(opt)=>{ const o=opt||{}; if(o.gestellt===true||o.rechnung===false)return tkiPlanAuszug(); return tkrPlanAuszug(tkiAnzeigePlan(o)); },
     ...sondenTkPool(),
+    ...sondenTkLive(),
   }; }
   // </hash-aus>
   // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2, 18.12.): reine Rechnung der gestellten Probe, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte, nichts beim Laden; zaehlt nicht zum Motor-Hash.
@@ -76727,7 +76845,7 @@
   function tkiEinblenderWahl(t,plan,laeufer){
     const nm=(i)=>laeufer[i].n, hin=(id)=>TK_HINDERNISSE.find(h=>h.id===id), fam=(h)=>TK_FAMILIEN[h.familie];
     const etik=(id,extra)=>{ const h=hin(id); return id+" "+h.name.split(" ")[0]+" · "+fam(h).name+(extra?" · "+extra:""); };
-    if(t<2.6)return {id:"start",titel:"Start",zeile:"Welle 1: acht Läufer, zwei Teams zu vier",farbe:"#e0a13a",etikett:""};
+    if(t<2.6)return {id:"start",titel:"Start",zeile:plan.welle?"Welle "+(plan.erg.wellen.indexOf(plan.welle)+1)+" von "+plan.erg.wellen.length+": "+laeufer.length+" Läufer aus "+plan.welle.teams.length+" Teams":"Welle 1: acht Läufer, zwei Teams zu vier",farbe:"#e0a13a",etikett:""};
     // das Ereignis, das der Kamera am naechsten liegt (zwei Stationen koennen gleichzeitig laufen)
     let best=null, bd=1e9;
     for(const e of plan.ereignisse){
@@ -77000,15 +77118,15 @@
   // ---- Wege zwischen den Stationen: Stuetzpunkte je Wegstueck, Versatz nach Rang, Ankunft genau zur gerechneten Zeit ----
   // Rang je Wegstueck: wer am weitesten westlich (kleineres x) bzw. noerdlich eintritt, geht auch weiter dort (die Wege kreuzen sich nicht)
   function tkrWegZu(ctx,X,s,E,rang,Eall){
-    const K=TKI_KURS, B=X.B, a=B.l(), rec=X.rec, w=rec.wege[s], ids=ctx.ids, zid=s<ids.length?ids[s]:"ziel", von=w.von, bis=s<ids.length?X.st[zid].von:rec.zielzeit, o=(rang-3.5)*0.9;
+    const K=TKI_KURS, B=X.B, a=B.l(), rec=X.rec, w=rec.wege[s], ids=ctx.ids, zid=s<ids.length?ids[s]:"ziel", von=w.von, bis=s<ids.length?X.st[zid].von:rec.zielzeit, mitte=(ctx.X.length-1)/2, o=(rang-mitte)*0.9;
     tkrSteh(B,Math.max(a.t,von));
     let pts;
     if(zid==="O09"||zid==="O08"||zid==="O11"||zid==="O07"||zid==="O06"||zid==="O05"){
       // Scheibe 4: auf der Wegmitte (gy 12) nach Osten; hinter der Mauer erst aus dem Mauerausgang nach Norden auf die Wegmitte
-      const yl=K.gabel?12+(rang-3.5)*0.35:12;
+      const yl=K.gabel?12+(rang-mitte)*0.35:12;
       pts=zid==="O09"?[[a.gx+0.8,18.5+o*0.3],[102+o*0.15,13.6+o*0.3],E]:[[(a.gx+E[0])/2,yl],E];
     }
-    else if(zid==="ziel"&&K.name==="lang"){ const rz=K.zielTor.gy+(rang-3.5)*0.85; pts=[[a.gx+(K.zielLinie-6-a.gx)*0.5,12+(rz-12)*0.6],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
+    else if(zid==="ziel"&&K.name==="lang"){ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[a.gx+(K.zielLinie-6-a.gx)*0.5,12+(rz-12)*0.6],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
     else if(s===0){
       // zwei Bahnen: wer vorn in der Schlange steht, laeuft weiter aussen (vom Arm weg) und biegt erst kurz vor seinem Platz ein, wer hinten steht, bleibt auf der Bahn
       const dir=E[1]<88?-1:1, grp=ctx.X.filter(q=>(Eall[q.i][1]<88?-1:1)===dir), front=grp.map(q=>Eall[q.i][0]).sort((a,b)=>b-a), k=front.indexOf(E[0]), yc=E[1]+dir*0.85*(grp.length-1-k);
@@ -77017,7 +77135,7 @@
     else if(s===1){ pts=[[57+o*0.8,79],[(E[0]*0.5+57*0.5)+o*0.3,Math.min(E[1]+7,74)],[E[0],E[1]+3.4],E]; }
     else if(s===2){ pts=[[Math.max(a.gx+0.5,60+o*0.3),Math.min(a.gy,47)-1.5],[E[0]-5,E[1]],E]; }
     else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
-    else{ const rz=K.zielTor.gy+(rang-3.5)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
+    else{ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
     (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
     tkrWeg(B,pts,bis);
   }
@@ -77087,14 +77205,17 @@
     const K=TKI_KURS, saat=Number.isFinite(opt.saat)?(opt.saat|0):7;
     const erg=opt.erg||tkPoolRennen({laeufer:tkrEingabe(opt),teams:["T0","T1","T2","T3"],k:2,saat,kurs:kursName==="lang"?"lang":undefined});
     if(!erg.ok)throw new Error("Takeshi-Rechnung: "+(erg.probleme||[]).join("; "));
-    const PEN=[0,0,1,1,2,2,3,3], PB=[-0.8,0.8,-0.8,0.8,-0.8,0.8,-0.8,0.8];
-    const X=[];
-    for(let i=0;i<8;i++){
-      const id="L"+i, rec=erg.laeufer[id], st={}; rec.stationen.forEach(s=>{ st[s.id]=s; });
-      const p=K.pens[PEN[i]], B=tkiBahnNeu(p[0]+PB[i],p[1]+PB[i],0); B.fehler=[]; B.marken={};
+    // EINE Welle: Laeufer in Team-, dann Slot-Reihenfolge; je Team eine Startbox (hoechstens vier Teams, zwei je Welle -> versetzt).
+    const w=erg.wellen[opt.welle||0];
+    const ids=w.laeufer.slice().sort((a,b)=>w.teams.indexOf(erg.laeufer[a].team)-w.teams.indexOf(erg.laeufer[b].team)||erg.laeufer[a].slot-erg.laeufer[b].slot);
+    const X=[], inBox={};
+    for(let i=0;i<ids.length;i++){
+      const id=ids[i], rec=erg.laeufer[id], st={}; rec.stationen.forEach(s=>{ st[s.id]=s; });
+      const box=w.teams.indexOf(rec.team), q=(inBox[box]=(inBox[box]||0)+1)-1, pb=q%2?0.8:-0.8;
+      const p=K.pens[box%K.pens.length], B=tkiBahnNeu(p[0]+pb,p[1]+pb,0); B.fehler=[]; B.marken={};
       X.push({i,id,rec,st,B,q3:0,sch3:null,sch4:null});
     }
-    const ctx={erg,X,O01:{N:[],S:[]},ids:erg.kurs};
+    const ctx={erg,w,X,O01:{N:[],S:[]},ids:erg.kurs};
     if(erg.kurs.includes("O09"))tknVorrechnen(ctx,X);
     // Tueren: wer nacheinander durch dieselbe Tuer geht, geht versetzt (links, Mitte, rechts), damit sich Schnelle und Langsame im Durchgang nicht ueberlagern
     for(let d=0;d<3;d++){ const L=[]; for(const x of X){ const I=x.st.O03.info; if(I.weg==="tueren")I.versuche.forEach((v,j)=>{ if(v.tuer===d&&v.art!=="wand")L.push({x,j,t:v.t}); }); }
@@ -77103,7 +77224,7 @@
     for(const x of X.slice().sort((a,b)=>a.st.O01.von-b.st.O01.von||a.i-b.i))ctx.O01[x.st.O01.info.lane].push(x);
     const byId=Object.fromEntries(X.map(x=>[x.id,x]));
     // Bruecke: Seil kappen (Akteur steht am Nordende, Opfer in der anderen Spalte)
-    for(const e of erg.ereignisse)if(e.art==="seil_gekappt"){ const c=byId[e.akteur], v=byId[e.ziel]; if(c&&v)c.st.O03.info.kappt={tK:e.t,dx:v.st.O03.info.spalte>c.st.O03.info.spalte?1:-1}; }
+    for(const e of w.ereignisse)if(e.art==="seil_gekappt"){ const c=byId[e.akteur], v=byId[e.ziel]; if(c&&v)c.st.O03.info.kappt={tK:e.t,dx:v.st.O03.info.spalte>c.st.O03.info.spalte?1:-1}; }
     // Plaetze in Schlangen (je Zeitraum frei): Bruecke, Tueren (Leseplatz), Schlamm (Bahn), Mauer (je Bahn)
     const belegt={tueren:[],schlamm:[]};
     for(const x of X.slice().sort((a,b)=>a.st.O03.von-b.st.O03.von||a.i-b.i)){
@@ -77182,7 +77303,7 @@
     }
     const zeiten=X.map(x=>x.rec.zielzeit), tReiss=Math.min(...zeiten), reisser=zeiten.indexOf(tReiss);
     const L=Math.ceil(Math.max(...zeiten)+TKR.ziel.auslaufS+1.5);
-    const plan={quelle:"rechnung",kurs:TKI_KURS.name,saat,erg,spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
+    const plan={quelle:"rechnung",kurs:TKI_KURS.name,saat,erg,welle:ctx.w,ids:X.map(x=>x.id),spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
     plan.ereignisse=tkrEreignisse(plan,X);
     plan.szene=tkrSzene(plan,X);
     plan.extra.erlaubt=erlaubtVon; plan.trennung=trennung;
@@ -77201,9 +77322,9 @@
   const TKR_ARTEN=Object.freeze({gefegt:"O01",schubs:"O01",tuer_echt:"O03",tuer_pappe:"O03",tuer_wand:"O03",bruecke_sturz:"O03",seil_gekappt:"O03",einschlag:"O02",ausgewichen:"O02",deckung:"O02",streifschuss:"O02",leiter_umgestossen:"O04",raeuberleiter:"O04",seil:"O04",dornen_durch:"O09",platte_falsch:"O08",band_zurueck:"O11",tor_falsch:"O06",zufluestern:"O06",bluff:"O07",hieb:"O07"});
   function tkrEreignisse(plan,X){
     const erg=plan.erg, K=TKI_KURS, idx=(id)=>{ const k=X.findIndex(x=>x.id===id); return k>=0?k:null; }, pos=(i,t)=>tkiLaeuferBei(plan.spuren[i],t), out=[];
-    const schuesse=[].concat(...erg.wellen.map(w=>w.kanone||[]));
+    const schuesse=plan.welle.kanone||[];
     let n=0;
-    for(const e of erg.ereignisse){
+    for(const e of plan.welle.ereignisse){
       if(!TKR_ARTEN[e.art])continue;
       if(e.art==="bruecke_sturz"&&e.akteur==="seil")continue;      // dasselbe Ereignis wie seil_gekappt
       const a=idx(e.akteur), z=idx(e.ziel), t=e.t, rahmen=[];
@@ -77224,7 +77345,7 @@
       out.push({id:"e"+(n++),art:e.art,station:TKR_ARTEN[e.art],t:t,tK:t,t0:t-1.0,t1:t+1.4,wer,ziel,akteur:e.akteur,abstand_m:e.abstand_m!=null?e.abstand_m:null,gx:zr.gx,gy:zr.gy,rahmen,zeigen:false});
     }
     const r=plan.reisser, zr=pos(r,plan.tReiss);
-    out.push({id:"e"+(n++),art:"ziel",station:null,t:plan.tReiss,tK:plan.tReiss,t0:plan.tReiss-1.0,t1:plan.tReiss+1.8,wer:r,ziel:null,akteur:"L"+r,abstand_m:null,gx:K.zielLinie,gy:zr.gy,rahmen:[[K.zielLinie,K.zielTor.gy,1.8]],zeigen:false});
+    out.push({id:"e"+(n++),art:"ziel",station:null,t:plan.tReiss,tK:plan.tReiss,t0:plan.tReiss-1.0,t1:plan.tReiss+1.8,wer:r,ziel:null,akteur:plan.ids[r],welleNr:erg.wellen.indexOf(plan.welle)+1,wellen:erg.wellen.length,foto:(plan.welle.fotofinish||[]).some(f=>f[0]===plan.ids[r]||f[1]===plan.ids[r]),abstand_m:null,gx:K.zielLinie,gy:zr.gy,rahmen:[[K.zielLinie,K.zielTor.gy,1.8]],zeigen:false});
     out.sort((a,b)=>a.tK-b.tK);
     out.forEach((e,i)=>{ e.id="e"+i; });
     return out;
@@ -77246,8 +77367,8 @@
       if(I.weg==="bruecke")for(const a of I.versuche)if(a.tFall!=null){ const p=tkrBrPos(I,I.v*(a.tFall-a.t0)); S.faelle.push({t:a.tFall,wer:x.i,gx:TKR.bruecke.spalten[I.spalte],gy:p[1],art:a.art}); }
       if(I.weg==="schlamm")S.schlamm.lanen.push({x:TKR.schlamm.lanen[x.q3],wer:x.i,t0:x.st.O03.von,t1:x.st.O03.bis});
     }
-    S.rollen=erg.wellen[0].tueren?erg.wellen[0].tueren.slice():null;
-    for(const s of (erg.wellen[0].kanone||[]))S.kanone.schuesse.push({ziel:idx(s.ziel),tImpact:s.t,tFeuer:s.tLock,tRast:s.tLock,tRing0:s.tRing0,aufschlag:s.aufschlag,typ:s.treffer?"treffer":"ausweichen"});
+    S.rollen=plan.welle.tueren?plan.welle.tueren.slice():null;
+    for(const s of (plan.welle.kanone||[]))S.kanone.schuesse.push({ziel:idx(s.ziel),tImpact:s.t,tFeuer:s.tLock,tRast:s.tLock,tRing0:s.tRing0,aufschlag:s.aufschlag,typ:s.treffer?"treffer":"ausweichen"});
     // Leitern: ein Eintrag je Paar (Kletterer R, Helfer H); Landungen (Staub) aller, die die Mauer verlassen
     for(const x of X){
       const S4=x.st.O04, I=S4.info, M=TKR.mauer;
@@ -77294,7 +77415,7 @@
     }
     const weit={feg:[38.5,88.2,46,1.0],gab:[59.6,58.5,36,0.3],kan:[75,43,40,0.8],mau:[96,26.5,46,0.9],zie:[K.zielLinie-2,12.5,40,0.8]};
     if(K.name==="lang"){ weit.dor=[116,13,40,0.8]; weit.leu=[136,12.5,40,0.4]; weit.ban=[156,12.5,40,0.8]; weit.wae=[173,12,40,0.8]; weit.rae=[192,12,40,0.8]; weit.gru=[213,12.5,38,0.8]; }
-    const weitBei=(t)=>{ let cx=0, cy=0; for(let i=0;i<8;i++){ const z=pos(i,t); cx+=z.gx/8; cy+=z.gy/8; }
+    const weitBei=(t)=>{ const n=plan.spuren.length; let cx=0, cy=0; for(let i=0;i<n;i++){ const z=pos(i,t); cx+=z.gx/n; cy+=z.gy/n; }
       let b=null, bd=1e9; for(const k in weit){ const w=weit[k], d=Math.hypot(w[0]-cx,w[1]-cy); if(d<bd){ bd=d; b=w; } } return b; };
     const k=[[0,11.5,88,44,0.8]], push=(t,c)=>{ if(t<=k[k.length-1][0]+0.05)t=k[k.length-1][0]+0.05; k.push([t,c[0],c[1],c[2],c[3]]); };
     push(3.0,[12.5,88,44,0.8]);
@@ -77326,7 +77447,7 @@
     return {quelle:"rechnung",saat:plan.saat,schleife:plan.L,tReiss:plan.tReiss,reisser:plan.reisser,zielzeiten:R.zielzeiten.map(v=>+v.toFixed(2)),plaetze:R.plaetze,fehler:R.fehler.slice(0,20),nichtGezeigt:R.nichtGezeigt,
       ereignisse:plan.ereignisse.map(e=>({id:e.id,art:e.art,t:+e.tK.toFixed(2),wer:e.wer,ziel:e.ziel,zeigen:e.zeigen})),kontakte:p.kontakte.slice(0,40),tempo:p.tempo.slice(0,30),
       naehe:q.naehe.filter(x=>!x.ok),treffer:q.treffer,regie:q.regie.filter(x=>x.zeigen&&!x.imBild),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1)),
-      gabel:plan.spuren.map((sp,i)=>{ const S=plan.erg.laeufer["L"+i].stationen.find(q=>q.id==="O03"); return {i,von:+S.von.toFixed(2),bis:+S.bis.toFixed(2),weg:S.weg}; })};
+      gabel:plan.spuren.map((sp,i)=>{ const S=plan.erg.laeufer[plan.ids[i]].stationen.find(q=>q.id==="O03"); return {i,von:+S.von.toFixed(2),bis:+S.bis.toFixed(2),weg:S.weg}; })};
   }
   // Einblender-Text je Ereignis (Titel, Zeile je nach Zeit, Hindernis fuer das Familien-Etikett)
   function tkrEinblenderText(e,t,nm){
@@ -77348,7 +77469,7 @@
       case "seil": return {titel:"Mauer · Seil",zeile:A+" klettert am Seil",hid:"O04"};
       case "dornen_durch": case "platte_falsch": case "band_zurueck": return tkrEinblenderTextNeu(e,t,Z,vor);
       case "tor_falsch": case "zufluestern": case "bluff": case "hieb": return tkoEinblenderText(e,t,A,Z,vor);
-      case "ziel": return {titel:"Zielband gerissen",zeile:A+" ist als Erster im Ziel",hid:null,farbe:"#f2f2ee",ex:"Fotofinish"};
+      case "ziel": return {titel:"Zielband gerissen",zeile:A+(e.wellen>1?" ist als Erster der Welle "+e.welleNr+" im Ziel":" ist als Erster im Ziel"),hid:null,farbe:"#f2f2ee",ex:e.foto?"Fotofinish":""};
     }
     return null;
   }
@@ -80558,6 +80679,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   function zeichneSpurt(){
+    if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveZeichnen(); return; }   // Takeshi-Pool (63-12): eigene Iso-Welt
     zeichneBoden();
     // DIE HATZ (s. BAHN_FLAGS/stepSpurtHatz): nur die zusaetzliche Bedrohungs-Zeichnung,
     // ohne `bahnHatzAktiv` ist das ein No-Op -- die Figuren selbst zeichnet der Rest dieser
@@ -83387,7 +83509,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>sgzAnschlussAktiv()?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -97229,10 +97351,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                     podKader:bahnPodKader, podJeTeam:bahnPodJeTeam,
                     // KONTAKT (Schritt 1): eigener Strom und Laeuferliste des laufenden Rennens.
                     kontaktSeed, kontaktLetzteBahn,
+                    tk:typeof tkLive!=="undefined"?tkLive:null,   // Takeshi-Pool (63-12)
                     // ZEITFAHREN-RUNDFAHRT (61-12): Satz, Etappe und Zeitsummen des laufenden Rennens.
                     rundfahrt:zfRfSichern()}),
       zurueck:(a)=>{disc=a.disc; bahnDisc=a.bahnDisc; LAEUFER=a.LAEUFER;
                     bahnPodKader=a.podKader??null; bahnPodJeTeam=a.podJeTeam??null;
+                    if(typeof tkLive!=="undefined")tkLive=a.tk??null;
                     if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     if(a.kontaktLetzteBahn)kontaktLetzteBahn=a.kontaktLetzteBahn;
                     rennFertig=a.rennFertig; rennT=a.rennT; done=a.done;

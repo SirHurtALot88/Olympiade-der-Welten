@@ -1004,6 +1004,13 @@
       "inhalt": "Takeshi-Mechanik (hash-aus, Scheibe 3a, reine Rechnung): tkPoolRennen (Wellen, Stationen O01 bis O04 je Laeufer: Zeit, Versuche, Nerven, Wartezeit, Hilfe, Weg, Zielzeit, Platz), Adapter tkPoolLaeufer, Stempel-Leser tkPoolAn, Sonden sondenTkPool (tkPoolRennen, tkPoolKarte)"
     },
     {
+      "datei": "63-12-takeshi-live.js",
+      "anker": "  // ==================== TAKESHI POOL: LIVE-RENNEN",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Pool live (Scheibe 6, nur mit Stempel takeshiPool=pool): Rechnung beim Rennbau, Uhr/Ziel/Punkte aus demselben Ergebnis, Iso-Zeichnung je Welle"
+    },
+    {
       "datei": "61-15-takeshi-iso-welt.js",
       "anker": "  // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1",
       "davor": 0,
