@@ -27,6 +27,7 @@ import {
   offeneVertragsentscheidungen,
   vertragsentscheidungSperrgruende,
   darfVertragsentscheidungTrotzPhase,
+  vertragsSperrText,
 } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -321,5 +322,15 @@ describe("Saisonfinale: die Pflichtliste ist verdrahtet", () => {
     expect(KARTE).toContain(".filter((eintrag) => eintrag.nachzuholen)");
     expect(BODY).toContain('activeView === "homeV2" && !isSeasonEndPhase(gameState.gamePhase) ? (');
     expect(BODY).toContain("<VertragsentscheidungNachholen");
+  });
+});
+
+describe("Sperrgrund des Saisonwechsels: die Meldung nennt, wer noch offen ist (22.12.)", () => {
+  it("Team und Spielernamen statt nur „noch nicht entschieden“; andere Sperrgründe bleiben unberührt", () => {
+    const gameState = stand({ rosters: [vertrag(MENSCH, "a", { contractLength: 0, contractStatus: "renewal_pending" })] });
+    gameState.players = [spieler("a")];
+    const code = vertragsentscheidungSperrgruende(gameState)[0]!;
+    expect(vertragsSperrText(gameState, code)).toBe(`Noch offen bei ${MENSCH}: Spieler a. Je Spieler verlängern oder freigeben.`);
+    expect(vertragsSperrText(gameState, "pending_payout")).toBeNull();
   });
 });

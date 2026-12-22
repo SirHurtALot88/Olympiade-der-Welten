@@ -73,6 +73,7 @@ import {
 } from "@/lib/finance/ki-ruecklage";
 import { erwarteterSponsorFuerKaufplanung, istSponsorForecastAktiv } from "@/lib/finance/sponsor-erwartung";
 import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import {
   applyGmBiasToLaneAppetite,
   computeIdentityLaneAppetite,
@@ -783,8 +784,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
     // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
     fuellenZuerst: kaufHaltbarPlan ? true : undefined,
-    // GEHALT_PUFFER (KI-Klubs): das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
-    haltbarKauf: vorstand.gehalt.haltbarPufferRoh == null && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // GEHALT_PUFFER (KI-Klubs) und KADER_SICHERUNG: das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
+    haltbarKauf: !kaderSicherungAktivFuer(input.gameState) && vorstand.gehalt.haltbarPufferRoh == null && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;

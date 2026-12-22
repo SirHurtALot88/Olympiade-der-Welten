@@ -50,6 +50,7 @@ import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
+import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
@@ -1184,6 +1185,8 @@ export function pruefeKaufGegenVorstandFreigabe(
   // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): Vereinslose bis MW 15 unter dem Mindestkader sind wie der Pflichtkader nie am Gehaltsrahmen gesperrt, solange die Kasse das Gehalt traegt.
   const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, input);
   const rahmenKauf = kaufRahmen(gameState, teamId);
+  // KADER_SICHERUNG (22.12.): Vertragslose holen scheitert nie an Ruecklage oder Budget; nur die Kasse (Kaufweg) und die Kadergrenze gelten.
+  if (vertragsloseOhneRuecklageSperre(gameState, input.vereinslosMarktwert)) return { ok: true, reason: null, stand: rahmenKauf.stand };
   if (ausnahme) {
     // Zaehler fuer den Messlauf: nur Faelle, die OHNE die Ausnahme am Rahmen gescheitert waeren.
     if (!pruefeKaufGegenRahmen(rahmenKauf, teamId, input).ok) mindestkaderAusnahmeZaehlen(teamId, input);
@@ -1294,6 +1297,8 @@ export function pruefeVerlaengerungGegenVorstandFreigabe(
   const erhoehung = input.neuesGehalt - input.altesGehalt;
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   if (!stand.gedeckelt || !(erhoehung > 1e-9)) return { ok: true, reason: null, stand };
+  // KADER_SICHERUNG (22.12.): eigene Spieler verlaengern scheitert nie an Ruecklage oder Budget (Mensch und KI gleich).
+  if (kaderSicherungAktivFuer(gameState)) return { ok: true, reason: null, stand };
   if (erhoehung > stand.gehalt.frei + 1e-9) {
     zaehleSperre("verlaengerung", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
