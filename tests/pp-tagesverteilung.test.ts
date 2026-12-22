@@ -43,6 +43,27 @@ describe("PP nach Platz im Feld", () => {
     expect(verteilePpNachTagesanker(duenn, { verteilung: true })).toEqual(verteilePpNachTagesanker(duenn));
   });
 
+  it("wer sich den Hoechstwert teilt, bekommt den gemittelten Platz, nicht alle Platz 1", () => {
+    // 100 Spieler, Stufen 1 bis 10 wie in Climbing: je zehn teilen sich einen Wert.
+    const pp = sortiert(verteilePpNachTagesanker(feld((t) => Math.ceil(t * 10 - 1e-9)), { verteilung: true }));
+    // Die zehn Ersten belegen die Plaetze 91 bis 100 (Mitte 95,5 %): 4,75 vor der Kappe, 4,53 danach.
+    expect(pp[99]!).toBeCloseTo(4.53, 1);
+    expect(pp[90]!).toBe(pp[99]!);
+    expect(pp[89]!).toBeLessThan(pp[90]!);
+    // Ein geteilter Platz in der Mitte liegt auf seinem gemittelten Platz (Stufe 6 = Plaetze 51 bis 60).
+    expect(pp[55]!).toBeCloseTo(1.2 + ((55 / 99 - 0.5) / 0.25) * 1.3, 1);
+  });
+
+  it("wer das Feld weit abhaengt, bekommt mehr als ein knapper Erster", () => {
+    const knapp = feld((t) => 10 * t);
+    const weit = feld((t) => 10 * t).set("p99", 16);
+    const a = verteilePpNachTagesanker(knapp, { verteilung: true });
+    const b = verteilePpNachTagesanker(weit, { verteilung: true });
+    expect(b.get("p99")!).toBeGreaterThan(a.get("p99")! + 0.1);
+    expect(b.get("p99")! - b.get("p98")!).toBeGreaterThan(a.get("p99")! - a.get("p98")! + 0.3);
+    expect(b.get("p99")!).toBeLessThan(5);
+  });
+
   it("nur neue Spiele tragen den Stempel, der Saisonwechsel behaelt ihn und fuehrt ihn nie neu ein", () => {
     const neu = stempleWertungsSkalenBeimAnlegen(battle("season-1"));
     expect(ppTagesverteilungFuer(neu, "md-1")).toBe(true);

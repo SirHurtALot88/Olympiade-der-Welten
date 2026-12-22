@@ -93,7 +93,9 @@ Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogene
 Motorwechsel veralten (Mitte Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `wertungsSkalen.ppTagesverteilung`
 werden je Disziplin und Spieltag die Werte am unteren Zehntel, unteren Viertel, in der Mitte, am oberen Viertel und
 oberen Zehntel des Feldes auf 0,2 / 0,5 / 1,2 / 2,5 / 4,0 gelegt, dazwischen linear; die Spitze bleibt wie beim
-Tagesanker. Reihenfolge, Sieg, Niederlage, Tabellenpunkte und die Ergebnisskala E1 ändern sich nicht. Keine Referenz
+Tagesanker (wer das Feld weit abhängt, bekommt etwas mehr als ein knapper Erster und setzt sich stärker ab, unter 5).
+Gleichstand heißt gemittelter Platz: ein großer Block gleicher Werte (Climbing, Spurt, Staffel) liegt auf der Mitte
+seiner Plätze, auch an der Spitze (zehn Prozent gemeinsame Erste: je 4,5 statt 4,8). Reihenfolge, Sieg, Niederlage, Tabellenpunkte und die Ergebnisskala E1 ändern sich nicht. Keine Referenz
 nötig, neue Strecken und Formate passen von selbst. Unter 16 Werten gilt nur der Tagesanker.
 **Nur neue Spiele** (der Saisonwechsel trägt den Stempel weiter), jeder Rechenweg fragt
 `ppTagesverteilungFuer(gameState, matchdayId)`. Rückweg `OLY_PP_VERTEILUNG=aus` (neue Spiele), Notbremse `=aus-sofort`.

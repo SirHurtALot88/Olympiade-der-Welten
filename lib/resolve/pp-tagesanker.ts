@@ -64,6 +64,7 @@ export function ppTagesankerFuer(gameState: Parameters<typeof ppSkalaModus>[0], 
  * der Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem Motorwechsel veralten (gemessen an drei Testspielen: Mitte
  * Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `ppTagesverteilung` werden je Disziplin und Spieltag die Werte an fuenf Plaetzen
  * des Feldes auf feste PP gelegt, dazwischen linear; das Tagesmittel der besten drei liegt wie bisher bei 5,5 vor der weichen Kappe.
+ * Gleichstand = gemittelter Platz, auch an der Spitze.
  * Die Reihenfolge der Spieler bleibt, keine Referenz wird gebraucht: neue Motoren, Strecken und Formate stimmen von selbst.
  * Die Zahlen sind die gemeinsame Verteilung aller zwanzig Disziplinen vorher, die Summe der PP bleibt damit gleich.
  * @stellschraube PP je Platz im Feld (unten 10 %, unten 25 %, Mitte, oben 25 %, oben 10 %).
@@ -77,6 +78,8 @@ export const PP_TAGESVERTEILUNG_KNOTEN: ReadonlyArray<readonly [anteil: number, 
 ];
 /** Darunter beschreibt ein Spieltag keine Verteilung: dann gilt nur der Tagesanker. */
 export const PP_TAGESVERTEILUNG_MINDEST_WERTE = 16;
+/** Ab diesem Anteil des Feldes ist ein geteilter Wert ein grosser Block (Climbing, Spurt, Staffel) und wird genau auf seinen Platz gelegt. */
+const PP_TAGESVERTEILUNG_BLOCK_ANTEIL = 0.05;
 
 /** Gilt die Tagesverteilung fuer diesen Spieltag? Nur mit Tagesanker, nur mit Stempel, nie mit `OLY_PP_VERTEILUNG=aus-sofort`. */
 export function ppTagesverteilungFuer(gameState: Parameters<typeof ppSkalaModus>[0], matchdayId?: string | null): boolean {
@@ -85,26 +88,51 @@ export function ppTagesverteilungFuer(gameState: Parameters<typeof ppSkalaModus>
   return gueltigerStempel(gameState)?.ppTagesverteilung === true;
 }
 
-function quantil(sortiert: readonly number[], anteil: number): number {
-  const i = anteil * (sortiert.length - 1);
-  const unten = Math.floor(i);
-  const oben = Math.min(unten + 1, sortiert.length - 1);
-  return sortiert[unten]! + (sortiert[oben]! - sortiert[unten]!) * (i - unten);
+type Stufe = { wert: number; platz: number; anzahl: number };
+
+/** Je verschiedenem Wert der Platz im Feld (0 = letzter, 1 = erster). Wer sich einen Wert teilt, bekommt den gemittelten Platz. */
+function stufenDesFeldes(sortiert: readonly number[]): Stufe[] {
+  const stufen: Stufe[] = [];
+  for (let von = 0, bis = 0; von < sortiert.length; von = bis) {
+    while (bis < sortiert.length && sortiert[bis] === sortiert[von]) bis += 1;
+    stufen.push({ wert: sortiert[von]!, platz: (von + bis - 1) / 2 / (sortiert.length - 1), anzahl: bis - von });
+  }
+  return stufen;
+}
+
+/** Linear durch die Punkte (x steigend), ausserhalb der Raender der Randwert. */
+function linear(x: number, punkte: ReadonlyArray<readonly [number, number]>): number {
+  const i = punkte.findIndex(([px]) => x <= px);
+  if (i === 0) return punkte[0]![1];
+  if (i < 0) return punkte[punkte.length - 1]![1];
+  const [x0, y0] = punkte[i - 1]!;
+  const [x1, y1] = punkte[i]!;
+  return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
 }
 
 /**
- * Stuetzpunkte (Wert -> PP vor der weichen Kappe) eines Spieltags: (0,0), die Plaetze aus `PP_TAGESVERTEILUNG_KNOTEN`, die Tagesspitze.
- * Plaetze mit gleichem Wert (Gleichstaende) fallen heraus, damit die Abbildung streng steigend bleibt. `null` bei zu duennem Feld.
+ * Stuetzpunkte (Wert -> PP vor der weichen Kappe) eines Spieltags: (0,0), die Plaetze aus `PP_TAGESVERTEILUNG_KNOTEN`, jeder grosse
+ * Block gleicher Werte mit dem PP seines gemittelten Platzes, oben die Tagesspitze. Einzelne zufaellige Gleichstaende biegen die Kurve nicht. Ist der Hoechstwert allein, liegt die Spitze beim Tagesanker
+ * (wer weit vorn liegt, hebt sich ab); teilen sich ihn mehrere, bekommen alle den PP ihres gemittelten Platzes statt des ersten.
+ * `null` bei zu duennem Feld.
  */
-function tagesStuetzpunkte(werte: Iterable<number>, spitze: number, ziel: number): Array<[number, number]> | null {
+function tagesStuetzpunkte(werte: Iterable<number>, anker: number, ziel: number): Array<[number, number]> | null {
   const sortiert = [...werte].filter((w) => Number.isFinite(w)).map((w) => Math.max(0, w)).sort((a, b) => a - b);
   if (sortiert.length < PP_TAGESVERTEILUNG_MINDEST_WERTE) return null;
+  const stufen = stufenDesFeldes(sortiert);
+  const ppJePlatz: Array<readonly [number, number]> = [[0, 0], ...PP_TAGESVERTEILUNG_KNOTEN, [1, ziel]];
+  const wertJePlatz = stufen.map((s) => [s.platz, s.wert] as const);
+  const erster = stufen[stufen.length - 1]!;
+  const spitze: [number, number] = erster.anzahl > 1 ? [erster.wert, linear(erster.platz, ppJePlatz)] : [anker, ziel];
+  const kandidaten: Array<[number, number]> = [
+    ...PP_TAGESVERTEILUNG_KNOTEN.map(([platz, pp]): [number, number] => [linear(platz, wertJePlatz), pp]),
+    ...stufen.filter((s) => s.anzahl > 1 && s.anzahl >= PP_TAGESVERTEILUNG_BLOCK_ANTEIL * sortiert.length).map((s): [number, number] => [s.wert, linear(s.platz, ppJePlatz)]),
+  ].sort((a, b) => a[0] - b[0]);
   const punkte: Array<[number, number]> = [[0, 0]];
-  for (const [anteil, pp] of PP_TAGESVERTEILUNG_KNOTEN) {
-    const wert = quantil(sortiert, anteil);
-    if (wert > punkte[punkte.length - 1]![0] && wert < spitze) punkte.push([wert, pp]);
+  for (const [wert, pp] of kandidaten) {
+    if (wert > punkte[punkte.length - 1]![0] && wert < spitze[0] && pp < spitze[1]) punkte.push([wert, pp]);
   }
-  punkte.push([spitze, ziel]);
+  punkte.push(spitze);
   return punkte;
 }
 
