@@ -3548,21 +3548,23 @@ export type AbloeseRate = {
   gebucht?: { seasonId: string; matchdayId: string; createdAt: string } | null;
 };
 
-/** VERHANDLUNG-KLAUSELN (S7): die Bausteine neben dem Geld im Klub-Angebot. Weiterverkaufsanteil in % (0 bis 30, 5er-Schritte) NUR vom Gewinn; Einsatz-Bonus: nach `einsaetze` Einsaetzen zahlt der Kaeufer `betrag` C an den Verkaeufer (0,5er-Schritte). */
+/** VERHANDLUNG-KLAUSELN (S7): die Bausteine neben dem Geld im Klub-Angebot. Weiterverkaufsanteil in % (0 bis 30, 5er-Schritte) NUR vom Gewinn; Einsatz-Bonus: nach `einsaetze` Einsaetzen zahlt der Kaeufer `betrag` C an den Verkaeufer (0,5er-Schritte). `spieltagBonus` (Stempel `einsatzBoni`): `betrag` C je Spieltag mit Einsatz, hoechstens `spieltage` mal. */
 export type AngebotKlauseln = {
   weiterverkaufProzent?: number | null;
   einsatzBonus?: { einsaetze: number; betrag: number } | null;
+  spieltagBonus?: { spieltage: number; betrag: number } | null;
 };
 
 /**
  * VERHANDLUNG-KLAUSELN: ein laufender Klausel-Vertrag nach einem Wechsel (`seasonState.klauselVertraege`).
  * `weiterverkauf`: verkauft der Zahler den Spieler weiter, bekommt der Empfaenger `prozent` vom Gewinn (Verkaufspreis minus `basis`, nie Verlust), einmalig, bis `bisSaisonNr`.
  * `einsatz_bonus`: erreicht der Spieler im Dress des Zahlers `einsaetze` Einsaetze, bekommt der Empfaenger `betrag` (einmalig, bis `bisSaisonNr`).
+ * `spieltag_bonus` (Stempel `einsatzBoni`): je Spieltag, an dem der Spieler beim Zahler eingesetzt wird, bekommt der Empfaenger `betrag`; hoechstens `einsaetze` Spieltage (zwei Disziplinen am selben Spieltag zaehlen einmal).
  * `einsatz_praemie` (S8): Praemie des Spielers selbst, `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen; kein Empfaengerteam (Senke), `empfaengerTeamId` ist `null`.
  */
 export type KlauselVertrag = {
   id: string;
-  art: "weiterverkauf" | "einsatz_bonus" | "einsatz_praemie";
+  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie";
   playerId: string;
   playerName?: string | null;
   /** Wer die Klausel bezahlt (der Kaeufer, der den Spieler hat), und wer das Geld bekommt (der Verkaeufer von damals; null bei der Spieler-Praemie). */
@@ -5247,6 +5249,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
+  einsatzBoni?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORVERTRAG (22.12., lib/market/vorvertrag.ts): Angebote an Spieler mit auslaufendem Vertrag (laufende Saison). */
   vorvertraege?: VorvertragRecord[];
   /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */

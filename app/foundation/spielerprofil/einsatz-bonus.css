@@ -1,0 +1,12 @@
+/* Bonus nach Einsätzen (22.12.): Stufenwahl 5 bis 30 plus Betragsregler, im Raster der übrigen Verhandlungs-Regler. */
+.spr-bonus { display: grid; gap: 4px; }
+.spr-bonus-wahl { display: grid; grid-template-columns: 7em minmax(0, 1fr) 7.5em; align-items: center; gap: 0.4em; }
+.spr-bonus-wahl.is-zu { opacity: 0.55; }
+.spr-bonus-wahl .spr-regler-name { font-size: 0.85em; color: var(--bc-leise); }
+.spr-bonus-stufen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3em; }
+.spr-bonus-stufen button { text-align: center; justify-content: center; padding: 0.2em 0; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: 1em; cursor: pointer; }
+.spr-bonus-stufen button.is-an { border-color: var(--bc-gold, #d6a84a); background: var(--bc-gold, #d6a84a); color: #1a1408; font-weight: 700; }
+.spr-bonus-stufen button:disabled { cursor: default; }
+.spr-bonus-einheit { font-family: var(--schrift-zahl); text-align: right; color: var(--bc-leise); }
+.spr-bonus-summe { display: flex; flex-wrap: wrap; gap: 0 0.8em; font-size: 0.9em; color: var(--bc-leise); }
+.spr-bonus-summe b { color: var(--bc-creme); }

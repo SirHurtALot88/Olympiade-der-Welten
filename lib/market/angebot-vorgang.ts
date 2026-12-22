@@ -59,6 +59,7 @@ import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielra
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
+import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
 import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort } from "@/lib/market/klauseln";
 import { klauselnWertFuer, richtpreisMitKlauseln } from "@/lib/market/klauseln-wert";
 import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
@@ -116,6 +117,11 @@ export function verhandlungInteressenAktiv(gameState: GameState, matchdayId?: st
 /** VERHANDLUNG-KLAUSELN (S7/S8): Weiterverkaufsanteil, Einsatz-Bonus im Gebot, Ausstiegsklausel und Einsatzpraemie des Spielers (setzt die Verhandlung mit Spielraum voraus). */
 export function verhandlungKlauselnAktiv(gameState: GameState, matchdayId?: string | null): boolean {
   return verhandlungSpielraumAktiv(gameState, matchdayId) && verhandlungKlauselnAktivFuer(gameState, matchdayId);
+}
+
+/** EINSATZ_BONI (22.12.): Bonus je Spieltag im Klub-Angebot; baut auf den Klauseln auf. */
+export function einsatzBoniAktiv(gameState: GameState, matchdayId?: string | null): boolean {
+  return verhandlungKlauselnAktiv(gameState, matchdayId) && einsatzBoniAktivFuer(gameState, matchdayId);
 }
 
 /**
@@ -242,7 +248,7 @@ export function legeAngebotAn(
   if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
   if (!vorstandGibtAbloeseFrei(gameState, input.kaeuferTeamId, ratenPlan.dieseSaison)) return { ok: false, grund: "vorstand_budget" };
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus nur mit Stempel, in die erlaubte Form gebracht.
-  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert) : null;
+  const klauseln = verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null;
   // VERHANDLUNG-KLAUSELN (S8): erreicht das Gebot die Ausstiegsklausel des Spielers (alles sofort), ist es sofort angenommen, ohne Antwort des Verkaeufers.
   const klausel = roster.ausstiegsKlausel;
   const ausstieg = verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && klausel != null && betrag >= klausel.betrag - 1e-9 && ratenPlan.raten === 0;
@@ -431,7 +437,7 @@ export function bessereAngebotNach(
       raten: ratenPlan.raten > 0 ? ratenPlan.raten : null,
       reserviert: ratenPlan.dieseSaison,
       // VERHANDLUNG-KLAUSELN: ohne neue Angabe bleiben die Klauseln der letzten Runde; mit Angabe (auch leer) gilt die neue.
-      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert) : null } : {}),
+      ...(input.klauseln !== undefined ? { klauseln: verhandlungKlauselnAktiv(gameState) ? klauselnBegrenzen(input.klauseln, marktwert, einsatzBoniAktiv(gameState)) : null } : {}),
       gegenBetrag: null,
       gegenSofort: null,
       gegenRaten: null,
@@ -596,14 +602,15 @@ export function verhandlungsWunschFuer(
   if (!preis.ok) return { ok: false, grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
   const kontext = kontextFuer(gameState, { kaeuferTeamId, verkaeuferTeamId: roster.teamId, playerId }, preis);
   const hinweis = kontext.neu ? vorliebeHinweis(kontext.vorliebe, kontext.lage === "geldnot", roster.teamId) : null;
-  let klauselWorte: { weiterverkauf: KlauselWertWort | null; bonus: KlauselWertWort | null } | null = null;
+  let klauselWorte: { weiterverkauf: KlauselWertWort | null; bonus: KlauselWertWort | null; spieltag: KlauselWertWort | null } | null = null;
   if (klauselnProbe && verhandlungKlauselnAktiv(gameState)) {
-    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)));
+    const probe = klauselnBegrenzen(klauselnProbe.klauseln, marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId)), einsatzBoniAktiv(gameState));
     const betrag = Number.isFinite(Number(klauselnProbe.betrag)) && Number(klauselnProbe.betrag) > 0 ? Number(klauselnProbe.betrag) : preis.richtpreis;
     const werte = klauselnWertFuer(gameState, { playerId, kaeuferTeamId, betrag, klauseln: probe });
     klauselWorte = {
       weiterverkauf: probe?.weiterverkaufProzent ? klauselWertWort(werte.weiterverkauf, preis.richtpreis) : null,
       bonus: probe?.einsatzBonus ? klauselWertWort(werte.bonus, preis.richtpreis) : null,
+      spieltag: probe?.spieltagBonus ? klauselWertWort(werte.spieltag, preis.richtpreis) : null,
     };
   }
   return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: preis.interessen?.gruende ?? [], ...(klauselWorte ? { klauselWorte } : {}), ...(verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && roster.ausstiegsKlausel ? { ausstieg: { betrag: roster.ausstiegsKlausel.betrag, bisSaisonNr: roster.ausstiegsKlausel.bisSaisonNr } } : {}) };
