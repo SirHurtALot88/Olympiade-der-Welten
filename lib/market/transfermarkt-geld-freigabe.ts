@@ -18,6 +18,7 @@ import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
+import { apronKaufWarnung, type ApronWarnung, type ApronZugang } from "@/lib/market/apron-warnung";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -85,6 +86,8 @@ export type AngleichPlan = {
 export type GeldFreigabe = {
   daten: GeldDaten;
   pruefe: (eingabe: KaufEingabe) => KaufPruefung;
+  /** Warnung, wenn der Kauf die Gehälter über einen Apron hebt (Hinweis, keine Sperre). */
+  apronWarnung: (zugang: ApronZugang) => ApronWarnung | null;
   /** Verschiebung, mit der der Kauf passt; `null`, wenn er schon passt. */
   plane: (eingabe: KaufEingabe) => AngleichPlan | null;
   /** Ohne Ziel: die Verschiebung zurücknehmen (`null`, wenn nichts verschoben ist). */
@@ -270,5 +273,6 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
     };
   }
 
-  return { daten, pruefe, plane, ausgleich };
+  const apronWarnung = (zugang: ApronZugang) => apronKaufWarnung(gameState, teamId, zugang);
+  return { daten, pruefe, apronWarnung, plane, ausgleich };
 }
