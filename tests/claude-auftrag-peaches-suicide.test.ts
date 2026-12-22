@@ -9,7 +9,8 @@ vi.mock("@/lib/ai/team-theme-composition-service", () => ({
   derivePlayerThemeTags: () => ({ playerThemeTags: [] }),
   derivePlayerThemeTagsCached: () => ({ playerThemeTags: [] }),
 }));
-vi.mock("@/lib/foundation/team-general-managers", () => ({ getTeamGeneralManager: () => null }));
+// Teil-Mock: `auslands-gm` liest die GM-Profile schon beim Laden (ueber den Schatten-Kern), sie muessen erhalten bleiben.
+vi.mock("@/lib/foundation/team-general-managers", async (importOriginal) => ({ ...(await importOriginal<object>()), getTeamGeneralManager: () => null }));
 
 import { istAusgeschlossen, kandidatenOhneAusschluss, storyUrteil, teamGeschichte } from "@/lib/draft/claude-auftrag";
 import { rollenText } from "@/lib/draft/claude-draft-rollen";
