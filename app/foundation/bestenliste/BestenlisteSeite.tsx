@@ -13,7 +13,7 @@ import SaisonTeams from "@/app/foundation/bestenliste/SaisonTeams";
 import SpielerEwig from "@/app/foundation/bestenliste/SpielerEwig";
 import TeamsEwig from "@/app/foundation/bestenliste/TeamsEwig";
 import type { TeamKurz } from "@/app/foundation/bestenliste/teile";
-import { kontinentEmblem, WeltUmschalter } from "@/app/foundation/welt-ansicht/WeltTeile";
+import { WeltUmschalter } from "@/app/foundation/welt-ansicht/WeltTeile";
 import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";

@@ -156,11 +156,11 @@ function saisonAusZeile(nr: number, zeile: SeasonSnapshotPlayerPerformanceRecord
     e += zelle.e;
     pp += zelle.pp;
   }
-  const teams = (zeile.teamBreakdown ?? [])
+  const jeTeam = (zeile.teamBreakdown ?? [])
     .filter((t): t is typeof t & { teamId: string } => Boolean(t.teamId))
     .map((t) => ({ teamId: t.teamId, e: t.appearances, pp: t.totalPoints ?? 0 }))
     .sort((a, b) => b.e - a.e || b.pp - a.pp);
-  if (teams.length === 0 && zeile.teamId) teams.push({ teamId: zeile.teamId, e: zeile.appearances, pp: zeile.totalContribution ?? 0 });
+  if (jeTeam.length === 0 && zeile.teamId) jeTeam.push({ teamId: zeile.teamId, e: zeile.appearances, pp: zeile.totalContribution ?? 0 });
   // Ohne Aufschlüsselung je Disziplin zählen Einsätze und PP der Zeile selbst.
   if (disz.size === 0) {
     e = zeile.appearances;
@@ -172,8 +172,8 @@ function saisonAusZeile(nr: number, zeile: SeasonSnapshotPlayerPerformanceRecord
     saison: {
       nr,
       laufend: false,
-      teams,
-      teamId: zeile.teamId ?? teams[0]?.teamId ?? null,
+      teams: jeTeam,
+      teamId: zeile.teamId ?? jeTeam.at(0)?.teamId ?? null,
       e,
       pp,
       disz,
