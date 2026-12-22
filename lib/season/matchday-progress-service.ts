@@ -655,7 +655,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
-    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, abgangFolgt: true });
   } catch {
     // Wie oben.
   }
@@ -674,7 +674,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
     gesammeltSpeichern(save.saveId, () => {
       legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
-      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true, auslandFolgt: true });
     });
     // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
@@ -705,6 +705,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Kaeufe, die nur am vollen Kader hingen, kommen noch dran.
+  try {
+    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
   }

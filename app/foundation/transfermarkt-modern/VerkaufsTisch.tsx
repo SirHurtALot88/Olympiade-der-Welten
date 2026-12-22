@@ -11,7 +11,8 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { kaderWarnung, naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { kaderVerkaufsWarnung } from "@/lib/market/erwarteter-kader";
+import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import VertragAufloesenDialog from "./VertragAufloesenDialog";
@@ -158,7 +159,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     Bis dahin lässt sich das zurücknehmen.
                   </div>
                 ) : null}
-                {kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState)) ? <div className="hin w" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnung(preview?.rosterBefore, pflichtKaderFuer(gameState))}</b></div> : null}
+                {kaderVerkaufsWarnung(gameState, teamId, subject.playerId, preview?.rosterBefore, pflichtKaderFuer(gameState)) ? <div className="hin w" data-testid="tm-verkauf-kader-warnung"><b>{kaderVerkaufsWarnung(gameState, teamId, subject.playerId, preview?.rosterBefore, pflichtKaderFuer(gameState))}</b></div> : null}
                 {sperrText && preview ? <div className="hin w" data-testid="tm-verkauf-sperre">{sperrText}</div> : null}
                 <div className="dfuss">
                   <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>

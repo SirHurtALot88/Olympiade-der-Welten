@@ -3,6 +3,7 @@
  * jede Zeile mit dem Fenster, in dem sie laeuft, und stornierbar. Dazu die Reservierung: der Preis vorgemerkter Kaeufe zaehlt schon gegen das
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
+import { kaderAmWechselAktiv, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
@@ -50,6 +51,8 @@ export type VormerkUebersicht = {
   kasse: number | null;
   /** Kasse minus Reservierung (nie unter 0 angezeigt). */
   frei: number | null;
+  /** KADER_AM_WECHSEL: nach den vorgemerkten und zugesagten Wechseln waeren zu wenige Spieler da (mit Frist), sonst `null`. */
+  kaderHinweis?: string | null;
 };
 
 function spielerName(gameState: GameState, playerId: string): string {
@@ -146,5 +149,6 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
   }
   const reserviert = kaufReserviert(gameState, teamId);
   const kasse = gameState.teams.find((team) => team.teamId === teamId)?.cash ?? null;
-  return { regelAktiv, zeilen, reserviert, kasse, frei: kasse != null ? Math.max(0, kasse - reserviert) : null };
+  return {
+    kaderHinweis: kaderAmWechselAktiv(gameState) ? kaderWechselHinweis(gameState, teamId) : null, regelAktiv, zeilen, reserviert, kasse, frei: kasse != null ? Math.max(0, kasse - reserviert) : null };
 }

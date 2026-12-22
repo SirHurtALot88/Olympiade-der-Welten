@@ -5,6 +5,7 @@ import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { fuehreAuslandsKaderSicherungAus } from "@/lib/schatten/schatten-spielstand";
 import { fuehreAuslandsWechselFensterAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
@@ -774,9 +775,9 @@ export async function advanceSeasonTransitionStep(
   let gameStateNachFensterOeffnung = gameStateNachVormerkung;
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
-      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, abgangFolgt: true });
       // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
-      const angebotsWechsel = [...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false }), ...fuehreNachrueckRunden({ saveId: save.saveId, persistence })];
+      const angebotsWechsel = [...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, auslandFolgt: true }), ...fuehreNachrueckRunden({ saveId: save.saveId, persistence })];
       // AUSLAND_MARKT (22.12.): wie im Spieltagsabschluss schauen danach die KI-Klubs ins Ausland, und die Auslandsklubs bieten fuer unsere Spieler.
       let auslandsWechsel = 0;
       const stand = persistence.getSaveById(save.saveId)?.gameState;
@@ -788,6 +789,11 @@ export async function advanceSeasonTransitionStep(
           auslandsWechsel += fuehreNachkaufNachAusland({ saveId: save.saveId, persistence });
         });
       }
+      // KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Kaeufe, die nur am vollen Kader hingen, kommen noch dran.
+      // Danach sichert sich das Ausland noch einmal auf den Mindestkader (der Jahresabschluss lief vor diesem Fenster).
+      angebotsWechsel.push(...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true }));
+      ausfuehrungen.push(...fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence }));
+      fuehreAuslandsKaderSicherungAus({ saveId: save.saveId, persistence });
       if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0 || auslandsWechsel > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }

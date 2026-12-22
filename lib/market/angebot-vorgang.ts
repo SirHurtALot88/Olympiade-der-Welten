@@ -19,6 +19,8 @@ import { nurNochAbloesefrei, vorvertragHandgeldReserviert } from "@/lib/market/v
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, kiAbgabeErlaubt, wartetAufAuslandsVerkauf } from "@/lib/market/erwarteter-kader";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
@@ -777,7 +779,10 @@ function angebotUeberWert(gameState: GameState, angebot: AngebotVorgangRecord, w
   if (!(marktwert > 0) || angebotWert(angebot) < MW_PARAMETER.ueberWert * Math.max(1, wichtigkeitFaktor) * marktwert - 0.01) return false;
   const roster = gameState.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId);
   if (!roster || !((roster.contractLength ?? 0) > 0)) return false;
-  return (Boolean(angebot.tauschAbgangPlayerId) && !kiOhneTauschAktivFuer(gameState)) || kaderGroesse(gameState, angebot.verkaeuferTeamId) > verkaeuferMindestKader(gameState);
+  if (Boolean(angebot.tauschAbgangPlayerId) && !kiOhneTauschAktivFuer(gameState)) return true;
+  // KADER_AM_WECHSEL (22.12.): das Minimum gilt am Wechseltag, ein Platz darf bis dahin offen sein.
+  if (kaderAmWechselAktiv(gameState)) return kiAbgabeErlaubt(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  return kaderGroesse(gameState, angebot.verkaeuferTeamId) > verkaeuferMindestKader(gameState);
 }
 
 /** MEHR_WECHSEL: unter diesen Kader gibt ein KI-Klub niemanden ab. */
@@ -924,6 +929,10 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
       if (!beantwortet || !weiter) break;
     }
     if (angebot !== eintrag) geaendert = true;
+    // KADER_AM_WECHSEL: eine eben gegebene Zusage zaehlt fuer die folgenden Antworten mit (sonst sagte ein Klub zweimal auf denselben freien Platz zu).
+    if (angebot.status === "angenommen" && eintrag.status !== "angenommen" && kaderAmWechselAktiv(arbeit)) {
+      arbeit = ersetzeAngebote(arbeit, (arbeit.seasonState.angebote ?? []).map((e) => (e.id === angebot.id ? angebot : e)));
+    }
     neu.push(angebot);
   }
   // ANGEBOTS_STREUUNG: Spieltag und Ausgang jedes Versuchs festhalten, bevor gekappt wird.
@@ -962,6 +971,9 @@ export type AngebotAusfuehrung = {
   preis?: number;
 };
 
+/** KADER_AM_WECHSEL: Ergebnis eines Versuchs. „aufgeschoben“ = der Kaeufer ist noch voll, sein zugesagter Abgang ist aber noch nicht gebucht. */
+type AngebotVersuch = AngebotAusfuehrung | { angebotId: string; ergebnis: "aufgeschoben" };
+
 function fensterOffen(gameState: GameState): boolean {
   return istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState);
 }
@@ -985,13 +997,21 @@ function grundAusKauf(blockierungen: readonly string[] | undefined): string {
  * Verkaeufer-KI, Fristen) und fuehrt, wenn ein Kauffenster offen ist, die angenommenen aus. Ohne aktive Regel oder ohne Vorgaenge ein No-Op
  * ohne Schreiben. Ein Fehler kippt den bereits persistierten Spieltagswechsel nicht (der Aufrufer faengt ihn ab).
  */
-export function fuehreAngeboteAus(input: { saveId: string; persistence: PersistenceService; abschluss?: boolean }): AngebotAusfuehrung[] {
+export function fuehreAngeboteAus(input: {
+  saveId: string;
+  persistence: PersistenceService;
+  abschluss?: boolean;
+  /** KADER_AM_WECHSEL: danach laufen noch die Auslandswechsel und ein Nachlauf. Ein Kauf, der erst nach einem Auslandsverkauf Platz hat, bleibt bis dahin offen. */
+  auslandFolgt?: boolean;
+  /** KADER_AM_WECHSEL: Nachlauf, fuehrt nur noch die offenen Zusagen aus (keine neuen Antworten, keine Fristen). */
+  nurAusfuehren?: boolean;
+}): AngebotAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   if (!angebotVorgangAktiv(save.gameState, save.gameState.matchdayState?.matchdayId ?? null)) return [];
   if ((save.gameState.seasonState.angebote ?? []).length === 0) return [];
 
-  const gepflegt = verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId });
+  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId });
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 
@@ -1003,15 +1023,32 @@ export function fuehreAngeboteAus(input: { saveId: string; persistence: Persiste
   const ergebnisse: AngebotAusfuehrung[] = [];
   /** Wer in diesem Durchgang welchen Spieler bekommen hat: erklaert den Verlierern, warum sie leer ausgehen. */
   const genommen = new Set<string>();
-  for (const angebot of angenommene) {
-    const vorher = input.persistence.getSaveById(input.saveId);
-    if (!vorher) break;
-    // OHNE TAUSCH: zwei KI-Klubs kaufen nicht im selben Fenster gegenseitig voneinander, das saehe aus wie Spieler gegen Spieler.
-    if (gegengeschaeft(vorher.gameState, angebot, ergebnisse)) {
-      ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kein_tausch" });
-      continue;
+  // KADER_AM_WECHSEL (22.12.): die Buchungsreihenfolge darf keinen Wechsel kippen. Ein voller Kaeufer, der in diesem Fenster noch abgibt, kommt nach seinem
+  // Verkauf noch einmal dran; geht nichts mehr voran, scheitert er am vollen Kader.
+  let offen = angenommene;
+  while (offen.length > 0) {
+    const verschoben: typeof angenommene = [];
+    for (const angebot of offen) {
+      const vorher = input.persistence.getSaveById(input.saveId);
+      if (!vorher) break;
+      // OHNE TAUSCH: zwei KI-Klubs kaufen nicht im selben Fenster gegenseitig voneinander, das saehe aus wie Spieler gegen Spieler.
+      if (gegengeschaeft(vorher.gameState, angebot, ergebnisse)) {
+        ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kein_tausch" });
+        continue;
+      }
+      const versuch = fuehreEinsAus(input, vorher, angebot, genommen);
+      if (versuch.ergebnis === "aufgeschoben") verschoben.push(angebot);
+      else ergebnisse.push(versuch);
     }
-    ergebnisse.push(fuehreEinsAus(input, vorher, angebot, genommen));
+    if (verschoben.length === offen.length) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      for (const angebot of verschoben) {
+        const wartet = input.auslandFolgt === true && nach != null && wartetAufAuslandsVerkauf(nach.gameState, angebot.kaeuferTeamId);
+        if (!wartet) ergebnisse.push({ angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" });
+      }
+      break;
+    }
+    offen = verschoben;
   }
 
   // Alle bearbeiteten Vorgaenge bekommen ihr Ende, je Wechsel mit Beteiligung eines Menschen eine Zeile im Verlauf.
@@ -1112,7 +1149,7 @@ function fuehreEinsAus(
   vorher: PersistedSave,
   angebot: AngebotVorgangRecord,
   genommen: Set<string>,
-): AngebotAusfuehrung {
+): AngebotVersuch {
   const snapshot = vorher.gameState;
   const aktuell = (snapshot.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebot.id);
   if (!aktuell || aktuell.status !== "angenommen") return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "nicht_mehr_offen" };
@@ -1125,15 +1162,31 @@ function fuehreEinsAus(
   }
   if (istUnverkaeuflich(snapshot, angebot.playerId)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: UNVERKAEUFLICH_GRUND };
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
-  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
-  if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= (ausland ? rosterMinFuer(kaderMinPlusFuer(snapshot)) : 0)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
-  // MEHR_WECHSEL: mehrere Verkaeufe im selben Fenster bringen einen KI-Klub nie unter den Mindestkader.
-  if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) {
-    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  const amWechsel = kaderAmWechselAktiv(snapshot);
+  const kaeuferKader = kaderGroesse(snapshot, angebot.kaeuferTeamId);
+  if (!aktuell.tauschAbgangPlayerId) {
+    // KADER_AM_WECHSEL (22.12.): Hoechstkader mit den Entwicklungsplaetzen; wer noch abgibt, wartet auf seinen Verkauf.
+    const voll = amWechsel ? kaderVollFuerKauf(snapshot, angebot.kaeuferTeamId, angebot.playerId, kaeuferKader, grenze) : kaeuferKader >= grenze;
+    if (voll) {
+      if (amWechsel && kaderBewegungenFuer(snapshot, angebot.kaeuferTeamId).abgaenge.length > 0) return { angebotId: angebot.id, ergebnis: "aufgeschoben" };
+      return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
+    }
   }
-  // OHNE TAUSCH: ein KI-Klub gibt nichts mehr ab, wenn er dadurch unter 12 Spieler faellt (es kommt ja kein Spieler zurueck).
-  if (kiOhneTauschAktivFuer(snapshot) && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= OHNE_TAUSCH_MINDESTKADER) {
-    return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  const amMinimum: AngebotAusfuehrung = { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+  if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= 0) return amMinimum;
+  if (amWechsel) {
+    // Gerechnet auf den Kader nach dem Fenster (samt noch nicht gebuchter Zugaenge): die Reihenfolge der Buchungen entscheidet nicht.
+    // Geschuetzt wird wie bisher: Auslandsklubs immer, KI-Teams mit MEHR_WECHSEL bzw. OHNE TAUSCH.
+    const geschuetzt =
+      ausland != null ||
+      (istKiTeam(snapshot, angebot.verkaeuferTeamId) && ((mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId) || kiOhneTauschAktivFuer(snapshot)));
+    if (geschuetzt && !kiAbgabeErlaubt(snapshot, angebot.verkaeuferTeamId, angebot.playerId)) return amMinimum;
+  } else {
+    if (ausland && kaderGroesse(sicht, angebot.verkaeuferTeamId) <= rosterMinFuer(kaderMinPlusFuer(snapshot))) return amMinimum;
+    // MEHR_WECHSEL: mehrere Verkaeufe im selben Fenster bringen einen KI-Klub nie unter den Mindestkader.
+    if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) return amMinimum;
+    // OHNE TAUSCH: ein KI-Klub gibt nichts mehr ab, wenn er dadurch unter 12 Spieler faellt (es kommt ja kein Spieler zurueck).
+    if (kiOhneTauschAktivFuer(snapshot) && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= OHNE_TAUSCH_MINDESTKADER) return amMinimum;
   }
   const preis = runde(angebot.betrag);
   // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.

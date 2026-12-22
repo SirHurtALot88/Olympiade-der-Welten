@@ -13,7 +13,10 @@
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
+import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
+import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -162,12 +165,31 @@ export type KaufVormerkungAusfuehrung = {
   preis?: number;
 };
 
+/** KADER_AM_WECHSEL: ist das Team jetzt voll, hat aber zugesagte Abgaenge, die noch nicht gebucht sind? */
+function wartetAufPlatz(gameState: GameState, teamId: string, playerId: string): boolean {
+  if (!kaderAmWechselAktiv(gameState)) return false;
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return false;
+  const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId);
+  const groesse = gameState.rosters.filter((r) => r.teamId === teamId).length;
+  if (!kaderVollFuerKauf(gameState, teamId, playerId, groesse, getTeamPlayerMax(team, identitaet))) return false;
+  return kaderBewegungenFuer(gameState, teamId).abgaenge.length > 0;
+}
+
 /**
  * Fuehrt alle Kauf-Vormerkungen aus, sobald das Fenster zur Saisonmitte oder zum Saisonwechsel offen ist. Jede Vormerkung ist danach erledigt: gekauft oder mit
  * einer Zeile im Verlauf entfallen (bis zum naechsten Kauffenster waere sie vom Marktwert und vom Kader her ohnehin veraltet).
  * Vormerkungen aus frueheren Saisons fallen still weg. Ohne offenes Fenster oder ohne Vormerkung passiert nichts.
  */
-export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: PersistenceService }): KaufVormerkungAusfuehrung[] {
+export function fuehreKaufVormerkungenAus(input: {
+  saveId: string;
+  persistence: PersistenceService;
+  /**
+   * KADER_AM_WECHSEL (22.12.): nach diesem Lauf werden noch Abgaenge gebucht (Angebote, Auslandswechsel) und dann folgt ein zweiter Lauf.
+   * Ein Kauf, der nur am vollen Kader haengt, waehrend das Team noch abgibt, bleibt bis dahin stehen.
+   */
+  abgangFolgt?: boolean;
+}): KaufVormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   const unsortiert = save.gameState.seasonState.kaufVormerkungen ?? [];
@@ -182,6 +204,8 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   const genommen = new Map<string, number>();
   /** Spieler, bei denen in diesem Durchgang eine Einigung gescheitert ist (kommt ins Buch der Vertragslosen). */
   const gescheiterteEinigungen = new Set<string>();
+  /** KADER_AM_WECHSEL: Spieler, deren bestes Gebot noch auf einen Platz wartet; niedrigere Gebote kommen ihm nicht zuvor. */
+  const wartend = new Set<string>();
   for (const vormerkung of offene) {
     const aktuell = input.persistence.getSaveById(input.saveId);
     if (!aktuell) break;
@@ -195,6 +219,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
       const grund =
         siegerGebot == null ? "spieler_nicht_mehr_frei" : siegerGebot > (vormerkung.reserviert ?? 0) + 1e-9 ? "ueberboten" : "anderes_team_zuerst";
       ergebnisse.push({ teamId: vormerkung.teamId, playerId: vormerkung.playerId, ergebnis: "entfallen", grund });
+      continue;
+    }
+    if (input.abgangFolgt && (wartend.has(vormerkung.playerId) || wartetAufPlatz(aktuell.gameState, vormerkung.teamId, vormerkung.playerId))) {
+      wartend.add(vormerkung.playerId);
       continue;
     }
     // EINIGUNG (Stempel `vertragsloseAngebot`, Chris 20.12.): das Hoechstgebot bekommt den Spieler nicht automatisch. Scheitert die Einigung, ist der Naechste dran
