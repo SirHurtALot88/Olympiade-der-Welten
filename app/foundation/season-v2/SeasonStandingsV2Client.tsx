@@ -1,5 +1,6 @@
 "use client";
 
+import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import type { CSSProperties } from "react";
 
 import SeasonStandingsNewLook from "@/app/foundation/season-v2/SeasonStandingsNewLook";
@@ -287,6 +288,8 @@ export type SeasonStandingsV2ClientProps = {
   isSeasonEnded?: boolean;
   /** Regel `aufstiegPlayoff` = "neu": der Saisonstand markiert die Playoff-Plätze (2 fest, 2 Playoff je Liga). */
   aufstiegPlayoff?: boolean;
+  /** Die gespielten Playoff-Duelle der gezeigten Saison (`playoffErgebnisFuer`); `null`/fehlt = noch keine. */
+  playoffDuelle?: LeagueMovementPlayoffRecord[] | null;
   seasonOptions: SeasonV2Option[];
   selectedTeamSummary: SeasonV2TeamSummary | null;
   leaderTeam: SeasonV2StandingsRow | null;

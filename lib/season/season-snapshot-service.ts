@@ -1,4 +1,5 @@
 import { erinnerungsfotosFuerSnapshot } from "@/lib/feier/feier-spielstand";
+import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import type {
   DisciplineCategory,
@@ -742,6 +743,8 @@ function buildSeasonSnapshotRecord(
     // ERINNERUNGSFOTOS (29.11., lib/feier/): Datensaetze der Saisonende-Feier, geschrieben im Saisonabschluss vor dem Kaderumbau der neuen
     // Saison. Fehlt das Feld, war die Feier-Regel dieser Saison aus. Der Schnappschuss wird nie neu gebaut (Idempotenz), das Foto bleibt.
     erinnerungsfotos: erinnerungsfotos.length > 0 ? erinnerungsfotos : undefined,
+    // AUFSTIEG_PLAYOFF (22.12.): die Duelle dieser Saison wandern ins Archiv (Historie, Feier, ewige Tabelle).
+    ...(playoffErgebnisFuer(gameState, seasonId) ? { playoff: playoffErgebnisFuer(gameState, seasonId)! } : {}),
     // AWARDS UND MEDAILLEN IM ARCHIV (29.11.): die Vergaben DIESER Saison wandern mit dem Schnappschuss ins Archiv, sonst waeren sie mit
     // dem naechsten Saisonwechsel (neue Vergabe ueberschreibt die alte) weg. Fehlt eine Vergabe (Regel aus), fehlt das Feld.
     awardsVergabe:

@@ -69,6 +69,8 @@ import {
 import type { SpieltagsPaarung } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { besteFuerTeams } from "@/lib/season/saisonstand-disziplin-beste";
 import "./saisonstand-modern.css";
+import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
+import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle } from "@/lib/season/auf-abstieg";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 import { saisonAnzeige } from "@/lib/season/season-label";
@@ -168,6 +170,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     isArchived,
     isSeasonEnded = false,
     aufstiegPlayoff = false,
+    playoffDuelle = null,
     standingsRows: standingsRowsRoh,
     rivalTeamIds,
     teamBilanzByTeamId,
@@ -435,6 +438,13 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       {rivalTeamIds?.has(z.teamId) ? <BcMarke ton="leer" titel="Rivale deines Teams">RIVALE</BcMarke> : null}
       {isSeasonEnded && !isArchived && z.leagueTier ? (() => {
         const zone = bestimmeZone(z.leagueTier, z.rank, ligaGroesse, aufstiegPlayoff);
+        const duell = zone === "playoff" ? playoffDuelle?.find((d) => d.liga1TeamId === z.teamId || d.liga2TeamId === z.teamId) : undefined;
+        // Playoff gespielt: statt „Playoff" steht die Folge an der Zeile.
+        if (duell) {
+          const oben = duell.siegerTeamId === z.teamId;
+          const wort = z.leagueTier === "liga1" ? (oben ? "Bleibt" : "Abstieg") : oben ? "Aufstieg" : "Bleibt";
+          return <BcMarke ton={wort === "Abstieg" ? "rot" : undefined} farbe={wort === "Aufstieg" ? "var(--bc-gut)" : wort === "Bleibt" ? "var(--bc-p5)" : undefined}>{wort}</BcMarke>;
+        }
         return zone ? <BcMarke ton={zone === "abstieg" ? "rot" : undefined} farbe={zone === "aufstieg" ? "var(--bc-gut)" : zone === "playoff" ? "var(--bc-p5)" : undefined}>{ZONEN_MARKE_ENDE[zone]}</BcMarke> : null;
       })() : null}
     </span>
@@ -705,7 +715,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   );
 
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
-  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag) : [];
+  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff) : [];
 
   const stehtBlock = (liste: StehtAufDemSpiel[]) =>
     liste.length > 0 ? (
@@ -727,7 +737,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             {kartenTeam.gmName ? <>GM {kartenTeam.gmName} · </> : null}
             {hatLiga && kartenTeam.leagueTier ? (kartenTeam.leagueTier === "liga1" ? "Liga 1" : "Liga 2") : "Liga"}
             {/* Die Lage in einem Satz steht im Kopf, wenn es das eigene Team ist: hier nur, wenn ein fremdes Team offen ist. */}
-            {kartenTeam.teamId !== eigene?.teamId ? <> · {lagesatz(kartenTeam, kartenLiga)}</> : null}
+            {kartenTeam.teamId !== eigene?.teamId ? <> · {lagesatz(kartenTeam, kartenLiga, aufstiegPlayoff)}</> : null}
           </div>
         </div>
       </div>
@@ -902,7 +912,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       (verlaufModus === "rang" ? l.raenge : l.punkte).map((w, i) => (w == null ? null : `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(w).toFixed(1)}`)).filter(Boolean).join(" ");
     const markiert = new Set([eigene?.teamId, kartenTeam?.teamId].filter(Boolean) as string[]);
     const zeileVon = (id: string) => standingsRows.find((z) => z.teamId === id);
-    const zoneAbstieg = aktiveLiga === "liga1" ? ligaGroesse - 2 : null;
+    const grenzen = aufAbGrenzen(ligaGroesse, aufstiegPlayoff);
+    const zoneAbstieg = aktiveLiga === "liga1" ? grenzen.abstiegVon : null;
     return (
       <BcPanel
         className="ssm-tafel"
@@ -911,7 +922,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         bodyClassName="ssm-verlauf-wrap"
       >
         <svg className="ssm-verlauf" viewBox={`0 0 ${B} ${H}`} role="img" aria-label="Saisonverlauf: Rang oder Punkte je Spieltag" data-testid="ssm-verlauf">
-          {verlaufModus === "rang" && aktiveLiga === "liga2" ? <rect x={L} y={y(1) - 8} width={B - L - R} height={y(3) - y(1) + 16} className="ssm-fl ssm-fl--aufstieg" /> : null}
+          {verlaufModus === "rang" && aktiveLiga === "liga2" ? <rect x={L} y={y(1) - 8} width={B - L - R} height={y(grenzen.aufstiegBis) - y(1) + 16} className="ssm-fl ssm-fl--aufstieg" /> : null}
+          {verlaufModus === "rang" && aufstiegPlayoff && aktiveLiga === "liga2" ? <rect x={L} y={y(grenzen.aufstiegBis + 1) - 8} width={B - L - R} height={y(grenzen.aufstiegChanceBis) - y(grenzen.aufstiegBis + 1) + 16} className="ssm-fl ssm-fl--playoff" /> : null}
+          {verlaufModus === "rang" && aufstiegPlayoff && aktiveLiga === "liga1" ? <rect x={L} y={y(grenzen.gefahrVon) - 8} width={B - L - R} height={y(grenzen.abstiegVon - 1) - y(grenzen.gefahrVon) + 16} className="ssm-fl ssm-fl--playoff" /> : null}
           {verlaufModus === "rang" && aktiveLiga === "liga1" ? (
             <>
               <rect x={L} y={y(1) - 8} width={B - L - R} height={16} className="ssm-fl ssm-fl--titel" />
@@ -1025,15 +1038,15 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   // Der Kopf gehört zur gewählten Liga: das eigene Team in seiner Liga, in der anderen Liga deren Spitze (nie die Lage aus Liga 1 über Liga 2).
   const kopfTeam = eigeneInAktiverLiga ? eigene : ligaSpitze ?? eigene;
-  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? lagesatz(kopfTeam, ligaDerZeile(kopfTeam)) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
+  const kopfLage = !kopfTeam ? null : kopfTeam.teamId === eigene?.teamId ? lagesatz(kopfTeam, ligaDerZeile(kopfTeam), aufstiegPlayoff) : `Spitze Liga ${kopfTeam.leagueTier === "liga2" ? 2 : 1} · ${zahl(kopfTeam.points)} Punkte`;
   // Je Liga gerechnet (`lib/season/title-race.ts`): Titel (Liga 1), Aufstieg (Liga 2), Abstieg (Liga 1).
   const aufstiegOffen = titleRace?.leagues.find((r) => r.promotion)?.promotion;
   const abstiegOffen = titleRace?.leagues.find((r) => r.relegation)?.relegation;
   const zaehle = (m: Map<string, string> | null | undefined, wert: string) => (m ? [...m.values()].filter((v) => v === wert).length : 0);
   const rennenTeile = [
     zeigeLiga("liga1") && titleRace && titleRace.leaderId && titleRace.contenderIds.size > 1 ? `Meisterschaftskampf: ${titleRace.contenderIds.size} Teams im Rennen` : null,
-    zeigeLiga("liga2") && zaehle(aufstiegOffen, "im-rennen") > 0 ? `Aufstieg: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
-    zeigeLiga("liga1") && zaehle(abstiegOffen, "gefaehrdet") > 0 ? `Abstieg: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
+    zeigeLiga("liga2") && zaehle(aufstiegOffen, "im-rennen") > 0 ? `${aufstiegPlayoff ? "Aufstieg/Playoff" : "Aufstieg"}: ${zaehle(aufstiegOffen, "im-rennen")} Teams im Rennen` : null,
+    zeigeLiga("liga1") && zaehle(abstiegOffen, "gefaehrdet") > 0 ? `${aufstiegPlayoff ? "Abstieg/Playoff" : "Abstieg"}: ${zaehle(abstiegOffen, "gefaehrdet")} Teams in Gefahr` : null,
   ].filter((t): t is string => t != null);
   const titelKampf = rennenTeile.length > 0 ? rennenTeile.join(" · ") : null;
 
@@ -1075,7 +1088,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                   optionen={ligaReiter.map((r) => ({
                     id: r.id,
                     label: r.titel,
-                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : `Aufstieg in Liga 1 bei den Plätzen 1 bis ${RELEGATION_COUNT}`}. Teams werden nur innerhalb ihrer Liga verglichen.`,
+                    titel: `${r.titel}: ${r.id === "liga1" ? "Spitze" : aufstiegPlayoff ? `Plätze 1 bis ${aufAbGrenzen(ligaGroesse, true).aufstiegBis} steigen auf, ${aufAbGrenzen(ligaGroesse, true).aufstiegBis + 1} bis ${aufAbGrenzen(ligaGroesse, true).aufstiegChanceBis} spielen Playoff` : `Aufstieg in Liga 1 bei den Plätzen 1 bis ${RELEGATION_COUNT}`}. Teams werden nur innerhalb ihrer Liga verglichen.`,
                   }))}
                 />
                 {info ? <span className="ssm-liga-wahl__info">{info}</span> : null}
@@ -1187,9 +1200,27 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag, aufstiegPlayoff)) : null}
     </div>
   ) : null;
+
+  /* ------------------------------ Playoff ------------------------------ */
+  // Gespielte Duelle, sonst (laufende Saison mit Playoff-Regel) die Paarungen nach heutigem Stand.
+  const playoffPaarungen = playoffDuelle && playoffDuelle.length > 0
+    ? playoffPaarungenAusErgebnis(playoffDuelle)
+    : aufstiegPlayoff && !isArchived && !isSeasonEnded && hatLiga && hatWertung
+      ? playoffPaarungenNachTabelle(standingsRows, ligaGroesse)
+      : [];
+  const playoffBlock = !fremd && playoffPaarungen.length > 0 ? (
+    <SaisonstandPlayoff
+      paarungen={playoffPaarungen}
+      teamVon={(id) => teamKurz(id) ?? null}
+      disziplinName={(id) => kurzVonKatalogId.get(id) ?? id}
+      eigeneTeamId={eigene?.teamId ?? null}
+      onTeam={waehleTeam}
+    />
+  ) : null;
+  const playoffOben = Boolean(playoffDuelle && playoffDuelle.length > 0);
 
   const kontext = (
     <aside className="ssm-kontext" aria-label="Teamkarte und Showdown" {...tastenBereich()}>
@@ -1197,7 +1228,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {/* Keine zweite Reiterzeile (Chris, 17./18.12.): Teamkarte und Showdown stehen untereinander im selben Blatt. */}
         <div className="bc-pan__koerper">
           {teamKarte}
+          {playoffOben ? playoffBlock : null}
           {showdown}
+          {playoffOben ? null : playoffBlock}
         </div>
       </BcSheet>
     </aside>

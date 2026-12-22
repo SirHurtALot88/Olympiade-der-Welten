@@ -91,6 +91,22 @@
 /* Showdown steht unter der Teamkarte (keine zweite Reiterzeile) */
 .ssm-showdown { border-top: 1px solid var(--bc-linie); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .ssm-showdown h3 { margin: 0; }
+.ssm-po { border-top: 1px solid var(--bc-linie); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ssm-po h3 { margin: 0; }
+.ssm-po__duell { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
+.ssm-po__par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 7px 8px; }
+.ssm-po__team { display: grid; justify-items: center; gap: 2px; min-width: 0; text-align: center; }
+.ssm-po__team img { width: 30px; height: 30px; object-fit: contain; }
+.ssm-po__team b { font: italic 700 14px/1.15 var(--bc-haus); color: var(--bc-creme); overflow-wrap: anywhere; }
+.ssm-po__team small { font-size: 12px; color: var(--bc-stumm); }
+.ssm-po__team.is-eigen b { color: var(--bc-heim); }
+.ssm-po__team.is-sieger b { color: var(--bc-gut); }
+.ssm-po__team.is-verlierer { opacity: 0.6; }
+.ssm-po__stand { font-size: 22px; font-weight: 700; color: var(--bc-p5); }
+.ssm-po__spiele { list-style: none; margin: 0; padding: 4px 10px 6px; border-top: 1px solid var(--bc-linie); font-size: 13px; }
+.ssm-po__spiele li { display: flex; justify-content: space-between; gap: 8px; }
+.ssm-po__spiele span { color: var(--bc-leise); }
+.ssm-po__hinweis { margin: 0; font-size: 12px; color: var(--bc-stumm); }
 .ssm-sd { border-radius: 8px; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); overflow: hidden; }
 .ssm-sd.is-eigene { border-color: color-mix(in srgb, var(--bc-heim) 70%, transparent); }
 .ssm-sd__kopf { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--bc-gold); border-bottom: 1px solid rgba(244, 230, 196, 0.07); }
@@ -209,6 +225,7 @@
 .ssm-linie-gewaehlt .ssm-linie--stark { stroke: var(--bc-gast); }
 .ssm-linie-name { fill: var(--bc-tinte); font-size: 13px; font-weight: 600; }
 .ssm-fl--aufstieg { fill: rgba(98, 211, 148, 0.09); }
+.ssm-fl--playoff { fill: rgba(98, 160, 244, 0.1); }
 .ssm-fl--abstieg { fill: rgba(255, 96, 88, 0.09); }
 .ssm-fl--titel { fill: rgba(240, 195, 90, 0.12); }
 .ssm-fussnote { margin: 8px 4px 0; font-size: 13px; color: var(--bc-stumm); }
