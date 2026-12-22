@@ -14,8 +14,9 @@
  *   3. Notverkauf: nur, wenn auch der Notkredit scheitert. Verkauft wird das hoechste Gehalt je Marktwert
  *      zuerst, nie unter 8 Spieler, bis die Kasse wieder >= 0 ist (Finanzkonzept V2, Abschnitt 6).
  *
- * Nur KI-Teams werden aktiv behandelt (Kredit, Notverkauf). Der Notkredit-Backstop laeuft wie bisher fuer
- * alle Teams: ein menschliches Team bekommt keinen Spieler verkauft, aber auch kein Minus in die Saison.
+ * Nur KI-Teams werden aktiv behandelt (Kredit, Notverkauf). Der Notkredit-Backstop lief frueher fuer alle
+ * Teams; mit Stempel `abgangsRegeln` (nur neue Spiele) bekommt ein Mensch, der selbst entscheidet, keinen
+ * Kredit mehr von selbst, sondern eine Meldung im Postfach (`kasse_minus`).
  */
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import type { GameState } from "@/lib/data/olyDataTypes";

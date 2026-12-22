@@ -4,7 +4,7 @@
  * AUSHAENGESCHILD (23.11., Mockup public/mockups/marketing-werbeklausel-aushaengeschild-23-11.html, Ansichten „Marketing-Seite“ und
  * „Mehrspieler“). Die sechs besten Spieler mit Marketability, Werbegeld und Team-Anteil jetzt und als Gesicht (+25 %, +8 Punkte), die Wirkung
  * auf das Team (Netz und 65 % gelten weiter), Marken KI-WAHL und VORSAISON, Bestaetigen sperrt bis Saisonende, Kachel „Vorlieben wachsen“.
- * Alle Zahlen kommen aus `gesichtKandidaten` (dieselbe Rechnung wie die KI-Wahl und die Buchung). Geschrieben wird nur ueber den Server
+ * Alle Zahlen kommen aus `marketingBotschafterKandidaten` (dieselbe Quelle wie die Marketing-Ansicht und die Buchung). Geschrieben wird nur ueber den Server
  * (`POST /api/marketing`, Schreibpruefung am Team); andere Menschen sehen die Seite des aktiven Teams nur, wenn es ihr eigenes ist.
  */
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
@@ -14,13 +14,12 @@ import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { gesichtKandidaten, gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
+import { gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
-import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
-import { moralOhneWerbung } from "@/lib/morale/player-morale-service";
+import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 
 const MINUS = "−";
@@ -67,10 +66,8 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
   const stempel = gueltigerMarketingStempel(gameState);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
-  const kandidaten = useMemo(
-    () => (aktiv ? gesichtKandidaten(gameState, teamId, (id) => moralOhneWerbung(gameState, id, teamId)) : []),
-    [aktiv, gameState, teamId],
-  );
+  // Dieselbe Quelle wie die Marketing-Ansicht und die Buchung (eingefrorene Moral, Verletzung, Deckel).
+  const kandidaten = useMemo(() => (aktiv ? marketingBotschafterKandidaten(gameState, teamId) : []), [aktiv, gameState, teamId]);
   const kader = useMemo(() => new Map(kaderEinesTeams(gameState, teamId).map((k) => [k.player.id, k.player] as const)), [gameState, teamId]);
   const ki = aktiv ? kiAushaengeschild(gameState, teamId) : null;
   const gewaehlt = aktiv ? gewaehltesAushaengeschild(gameState, teamId) : null;
@@ -126,7 +123,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
       <section className="fin-pan" aria-label="Markenbotschafter wählen">
         <div className="fin-pk">
           <h2>Markenbotschafter der Saison</h2>
-          <span className="fin-hin">eines unter deinen sechs besten Spielern · Zeile anklicken, rechts bestätigen</span>
+          <span className="fin-hin">einer deiner sechs besten Spieler · Zeile anklicken, rechts bestätigen</span>
           <span className="fin-sp" />
         </div>
         <div className="fin-kb">

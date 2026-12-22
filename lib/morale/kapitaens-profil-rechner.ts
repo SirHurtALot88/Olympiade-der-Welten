@@ -85,7 +85,7 @@ export const KAPITAENS_WIRKUNGEN: readonly KapitaensWirkungDef[] = [
     mix: { charisma: 0.7, spirit: 0.3 },
     traits: { sexy: 1, fanfavorite: 1, eloquent: 0.5, scandalous: -1, cheater: -1, cruel: -0.5, timid: -0.5 },
     jeStufe: 1, einheit: "punkte", wirktAuf: "Marketing: Team-Anteil am Werbegeld (Posten „Kapitän“, innerhalb 15 bis 70 %)",
-    gut: "bringt als Gesicht des Teams mehr Werbegeld", schlecht: "kostet als Gesicht des Teams Werbegeld",
+    gut: "bringt durch den Auftritt für das Team mehr Werbegeld", schlecht: "kostet durch den Auftritt Werbegeld",
   },
   {
     key: "plan", kurz: "Spielplan", name: "Spielplan", gruppe: "form", wertung: true,

@@ -55,7 +55,13 @@ describe("Draft: gezeigtes Gehalt = gebuchtes Gehalt", () => {
     dienst.laufeKiZuege({ persistence, saveId, maxPicks: 500 });
     const gs = lade();
     const vorher = sicht();
-    const playerId = vorher.mein!.vorschlag[0]!;
+    // Der Draft zieht je Lauf andere Spieler. Liegt die Kurve bei einem zufällig fast genau beim Grundgehalt (10 gegen 10,04),
+    // sagt der Vergleich unten nichts aus. Darum der erste Vorschlag, bei dem sich beide Zahlen sichtbar unterscheiden.
+    const playerId = vorher.mein!.vorschlag.find((id) => {
+      const p = gs.players.find((x) => x.id === id)!;
+      return Math.abs(draftGehaltFuer(gs, p, vorher.gehaltNorm)! - (p.salaryDemand ?? 0)) >= 0.1;
+    })!;
+    expect(playerId).toBeDefined();
     const spieler = gs.players.find((p) => p.id === playerId)!;
     const gezeigt = draftGehaltFuer(gs, spieler, vorher.gehaltNorm)!;
     // Die Seite rechnet mit ihrem eigenen Stand, deren Kader hinterherhinken koennen; die Normierung kommt vom Server.

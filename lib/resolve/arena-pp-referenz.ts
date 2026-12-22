@@ -18,6 +18,7 @@ import hockeyPpsReferenzJson from "@/data/generated/hockey-pps-referenz.json";
 import speedSchachPpsReferenzJson from "@/data/generated/speed-schach-pps-referenz.json";
 import showcasePpsReferenzJson from "@/data/generated/showcase-pps-referenz.json";
 import eiskunstlaufPpsReferenzJson from "@/data/generated/eiskunstlauf-pps-referenz.json";
+import eiskunstlaufAnzeigeQuantileJson from "@/data/generated/eiskunstlauf-anzeige-quantile.json";
 import breakingPpsReferenzJson from "@/data/generated/breaking-pps-referenz.json";
 import breakingGauntletPpsReferenzJson from "@/data/generated/breaking-pps-referenz-gauntlet.json";
 import wettessenPpsReferenzJson from "@/data/generated/wettessen-pps-referenz.json";
@@ -1123,6 +1124,35 @@ const REFERENZ_JSON_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>>
   tdm: tdmPpsReferenzJson as ReferenzMitQuantilen,
 };
 
+/**
+ * ANZEIGE-QUANTILE, NEU GEMESSEN (22.12., N17): die gezogene Referenz beschreibt den Rohwert von heute nicht mehr. Beim Eiskunstlauf streut er
+ * mit der heutigen Blockzahl deutlich breiter (p99 etwa 4500 bis 5300 statt 3400), dadurch erwartete das HUD im Schnitt das Doppelte der
+ * gebuchten PP und fast alle lagen „unter Erwartung“. Diese Werte liegen schon in der Skala der heutigen Blockzahl (keine Quantil-Abbildung
+ * mehr). Die Buchung liest sie nicht.
+ */
+const ANZEIGE_QUANTILE_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>> = {
+  eiskunstlauf: eiskunstlaufAnzeigeQuantileJson as ReferenzMitQuantilen,
+};
+
+function quantilPunkte(q: Record<string, number | null> | undefined): ReadonlyArray<readonly [number, number]> | null {
+  if (!q) return null;
+  const punkte = QUANTIL_SCHLUESSEL.filter(([k]) => typeof q[k] === "number" && Number.isFinite(q[k])).map(
+    ([k, p]) => [p, q[k]!] as const,
+  );
+  return punkte.length < 3 ? null : punkte;
+}
+
+/**
+ * Die Quantile, aus denen die Arena die ERWARTUNG zeigt (HUD und Endbildschirm). Wie `arenaPpsQuantile`, ausser wo die
+ * gezogene Referenz den Rohwert von heute nicht mehr beschreibt und neu gemessene Anzeige-Werte vorliegen.
+ */
+export function arenaErwartungsQuantile(...args: Parameters<typeof arenaPpsQuantile>): ReturnType<typeof arenaPpsQuantile> {
+  const [disciplineId, playerCount, rolle = "feld", regel = "neu", dauerFaktor] = args;
+  const { feldgroesseGenutzt } = resolveArenaPpsReferenz(disciplineId, playerCount, rolle, regel);
+  const heute = dauerFaktor && rolle === "feld" && regel === "neu" ? ANZEIGE_QUANTILE_JE_DISZIPLIN[disciplineId]?.feldgroessen?.[String(feldgroesseGenutzt)]?.quantile : undefined;
+  return quantilPunkte(heute) ?? arenaPpsQuantile(...args);
+}
+
 export function arenaPpsQuantile(
   disciplineId: string,
   playerCount: number | null,
@@ -1153,12 +1183,8 @@ export function arenaPpsQuantile(
       : regel === "alt" && json.feldgroessenAlt
         ? json.feldgroessenAlt
         : json.feldgroessen;
-  const q = karte?.[String(feldgroesseGenutzt)]?.quantile;
-  if (!q) return null;
-  const punkte = QUANTIL_SCHLUESSEL.filter(([k]) => typeof q[k] === "number" && Number.isFinite(q[k])).map(
-    ([k, p]) => [p, q[k]!] as const,
-  );
-  if (punkte.length < 3) return null;
+  const punkte = quantilPunkte(karte?.[String(feldgroesseGenutzt)]?.quantile);
+  if (!punkte) return null;
   if (!dauerFaktor) return punkte;
   // Die Quantile der Referenz gelten fuer die gezogene Blockzahl; hier die der Blockzahl nach k (Quantil-Abbildung alt -> neu).
   return punkte.map(([p, v]) => [p, dauerWertAufNeu(dauerFaktor, v)] as const);

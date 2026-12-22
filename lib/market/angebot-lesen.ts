@@ -22,6 +22,20 @@ export function angeboteDerSaison(gameState: Pick<GameState, "seasonState" | "se
   return (gameState.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gameState.season.id);
 }
 
+/**
+ * Ist der Spieler dieses Verkaeufers schon zugesagt (angenommenes Angebot, noch nicht gebucht)? Dann darf ihn kein anderer Weg
+ * (Verkaufs-Vormerkung, Vermittler, KI-Verkaufsrunde) an den freien Markt geben: sonst verfaellt die Zusage ohne Abloese.
+ */
+export function hatZugesagtenWechsel(
+  gameState: Pick<GameState, "seasonState" | "season">,
+  verkaeuferTeamId: string,
+  playerId: string,
+): boolean {
+  return angeboteDerSaison(gameState).some(
+    (eintrag) => eintrag.status === "angenommen" && eintrag.verkaeuferTeamId === verkaeuferTeamId && eintrag.playerId === playerId,
+  );
+}
+
 /** Alle Angebote, die ein Team gemacht hat (lebendig zuerst, dann die jüngsten erledigten). */
 export function angeboteVonKaeufer(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): AngebotVorgangRecord[] {
   return sortiere(angeboteDerSaison(gameState).filter((eintrag) => eintrag.kaeuferTeamId === teamId));

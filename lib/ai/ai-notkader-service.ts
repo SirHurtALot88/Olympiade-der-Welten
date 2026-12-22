@@ -2,10 +2,17 @@ import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/k
 import { PRESEASON_REPAIR_MARKET_VALUE_CAP } from "@/lib/ai/chunked-redraft-topup-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
+import { calculateFacilityUpkeep, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
+import { buildLoanOffers, getTeamAnnualLoanInstallment, INSOLVENCY_BACKSTOP_TERM_SEASONS, originateLoan } from "@/lib/finance/loan-service";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { kaderSicherungAktivFuer, kaderSicherungZiel } from "@/lib/resolve/kader-sicherung";
 import { kiNotkaderAktivFuer } from "@/lib/resolve/ki-notkader";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 
@@ -17,6 +24,9 @@ import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
  * nur Vereinslose (nie ein Auslandsspieler), guenstigstes Gehalt zuerst. Im Notstand muss die Kasse nicht das ganze Jahresgehalt tragen, nur die ersten
  * `NOTKADER_RATEN` Spieltagsraten (Gehalt / Spieltage der Saison); ins Minus geht kein Team. Die Grenze von 4 Kaeufen je Lauf des Fenster-Auffuellens gilt hier nicht.
  * Kein Mensch-Team und keines mit delegiertem Bereich: es fasst nur Teams mit `controlMode === "ai"` an.
+ *
+ * KADER_SICHERUNG (22.12., Stempel `kaderSicherung`, Doku `docs/regeln/kader-sicherung.md`): Ziel ist mindestens 11; reicht die Kasse nicht, nimmt das Team
+ * fuer das Auffuellen (und die Gehaltsluecke der restlichen Saison) einen Kredit (`originateLoan`: zuerst der freiwillige mit Kapazitaets- und 20-%-Pruefung, sonst der Notkredit mit Zinsen).
  */
 export const AI_NOTKADER_TRANSFER_SOURCE = "ai_mindestkader_ersatz";
 /** So viele Spieltagsraten des Gehalts muss die Kasse im Notstand tragen. */
@@ -26,7 +36,15 @@ export const NOTKADER_SPIELTAGE = 20;
 /** So viele Kandidaten (guenstigstes Gehalt zuerst) probiert der Kaufweg je Platz. */
 export const NOTKADER_MAX_VERSUCHE_JE_PLATZ = 60;
 
-export type AiNotkaderTeamResult = { teamId: string; rosterBefore: number; ziel: number; boughtPlayerIds: string[]; skipReason: string | null };
+export type AiNotkaderKredit = { art: "kredit" | "notkredit"; betrag: number };
+export type AiNotkaderTeamResult = {
+  teamId: string;
+  rosterBefore: number;
+  ziel: number;
+  boughtPlayerIds: string[];
+  skipReason: string | null;
+  kredit: AiNotkaderKredit | null;
+};
 export type AiNotkaderSummary = { teams: AiNotkaderTeamResult[]; playersBoughtTotal: number };
 
 /** Die Kasse traegt im Notstand die ersten Raten des Gehalts (rein, damit der Test die Zahl prueft). */
@@ -34,14 +52,142 @@ export function notkaderKasseReicht(cash: number, salary: number): boolean {
   return cash - (Math.max(0, salary) * NOTKADER_RATEN) / NOTKADER_SPIELTAGE >= 0;
 }
 
-/** Fuellt ein Team auf den Pflichtkader auf. Ohne Stempelpruefung (die macht `fuelleKiNotkader`); fuer Messsonden. */
-export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string; teamId: string }): AiNotkaderTeamResult {
-  const { saveId, seasonId, teamId } = input;
+/** Laufzeit des freiwilligen Auffuell-Kredits in Saisons. */
+const AUFFUELL_KREDIT_SAISONS = 4;
+/** Luft je Platz beim Kreditbetrag (Rundung). */
+const AUFFUELL_KREDIT_LUFT_JE_PLATZ = 0.2;
+
+/** Die Vereinslosen, billigstes Gehalt zuerst (nie ein Auslandsspieler). */
+function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string>) {
+  const vergeben = new Set<string>([...state.rosters.map((entry) => entry.playerId), ...schattenSpielerIds(state)]);
+  return state.players
+    .filter((player) => !vergeben.has(player.id) && !ohne.has(player.id))
+    .map((player) => ({
+      player,
+      marketValue: resolvePlayerEconomyContract({ player }).marketValue ?? 0,
+      salary: player.salaryDemand ?? player.displaySalary ?? 0,
+    }))
+    .filter((entry) => entry.marketValue > 0 && entry.marketValue <= PRESEASON_REPAIR_MARKET_VALUE_CAP && entry.salary > 0)
+    .sort((links, rechts) => links.salary - rechts.salary || (rechts.player.rating ?? 0) - (links.player.rating ?? 0));
+}
+
+/** Was die billigsten `plaetze` Vereinslosen kosten (Abloese, Handgeld, erste Raten) und an Jahresgehalt bringen, nach derselben Vorschau wie der Kauf. */
+function auffuellBedarf(input: { saveId: string; seasonId: string; teamId: string; state: GameState; plaetze: number }): { kosten: number; gehalt: number } {
+  let kosten = 0;
+  let gehalt = 0;
+  let gefunden = 0;
+  for (const kandidat of vereinsloseNachGehalt(input.state, new Set()).slice(0, NOTKADER_MAX_VERSUCHE_JE_PLATZ)) {
+    if (gefunden >= input.plaetze) break;
+    const vorschau = previewLocalTransfermarktBuy({
+      saveId: input.saveId,
+      seasonId: input.seasonId,
+      teamId: input.teamId,
+      playerId: kandidat.player.id,
+      transferSource: AI_NOTKADER_TRANSFER_SOURCE,
+    });
+    // Nur die Kasse darf im Weg stehen; alle anderen Sperren schliessen den Kandidaten aus.
+    if (vorschau.blockingReasons.some((grund) => !grund.startsWith("insufficient_cash"))) continue;
+    kosten +=
+      (vorschau.purchasePrice ?? kandidat.marketValue) +
+      (vorschau.handgeld?.betrag ?? 0) +
+      (kandidat.salary * NOTKADER_RATEN) / NOTKADER_SPIELTAGE +
+      AUFFUELL_KREDIT_LUFT_JE_PLATZ;
+    gehalt += vorschau.salary ?? kandidat.salary;
+    gefunden += 1;
+  }
+  return { kosten, gehalt };
+}
+
+/**
+ * Wie viel geliehen wird (rein): das Auffuellen selbst, und wenn die Saison-Rechnung danach ins Minus laeuft (Gehaelter, Unterhalt und Kreditraten ueber den
+ * festen Einnahmen), auch dieser Fehlbetrag fuer die restliche Saison. 0, wenn die Kasse reicht. Ohne Einnahmen-Planung zaehlt nur das Auffuellen.
+ */
+export function auffuellKreditBetrag(input: {
+  kasse: number;
+  auffuellKosten: number;
+  gehaltSumme: number;
+  unterhalt: number;
+  kreditRaten: number;
+  festeEinnahmen: number;
+  restAnteil: number;
+}): number {
+  const laufendeLuecke =
+    input.festeEinnahmen > 0
+      ? Math.max(0, input.gehaltSumme + input.unterhalt + input.kreditRaten - input.festeEinnahmen) * Math.min(1, Math.max(0, input.restAnteil))
+      : 0;
+  const bedarf = input.auffuellKosten + laufendeLuecke - input.kasse;
+  return bedarf > 0 ? Math.ceil(bedarf * 10) / 10 : 0;
+}
+
+/** Anteil der Saison, der noch vor dem Team liegt (1 vor dem ersten Spieltag). */
+function restSaisonAnteil(state: GameState): number {
+  const spieltage = state.season.matchdayIds ?? [];
+  const index = spieltage.indexOf(state.matchdayState?.matchdayId ?? "");
+  return index <= 0 ? 1 : (spieltage.length - index) / spieltage.length;
+}
+
+/**
+ * Leiht genau den Betrag fuers Auffuellen. Zuerst das guenstigste normale Angebot (Kapazitaet, Schuldendienst hoechstens 20 %, Vorstand), sonst der
+ * Notkredit der Bank (dieselbe Zinsrechnung, umgeht die Sperren, weil er unfreiwillig ist).
+ */
+function nimmAuffuellKredit(saveId: string, teamId: string, betrag: number): AiNotkaderKredit | null {
+  const persistence = createPersistenceService();
+  const state = persistence.getSaveById(saveId)?.gameState;
+  if (!state) return null;
+  const angebot = buildLoanOffers(state, teamId, betrag, AUFFUELL_KREDIT_SAISONS)[0] ?? null;
+  if (angebot && pruefeKreditAufnahme(state, teamId, angebot.installmentPerSeason).ok) {
+    const normal = originateLoan(
+      state,
+      {
+        borrowerTeamId: teamId,
+        principal: betrag,
+        termSeasons: AUFFUELL_KREDIT_SAISONS,
+        lenderType: angebot.lenderType,
+        lenderTeamId: angebot.lenderTeamId ?? undefined,
+      },
+      { execute: true },
+    );
+    if (normal.ok) {
+      persistence.saveSingleplayerState(saveId, normal.gameState);
+      return { art: "kredit", betrag };
+    }
+  }
+  const not = originateLoan(
+    state,
+    { borrowerTeamId: teamId, principal: betrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, lenderType: "bank" },
+    { execute: true, emergency: true },
+  );
+  if (!not.ok) return null;
+  persistence.saveSingleplayerState(saveId, not.gameState);
+  return { art: "notkredit", betrag };
+}
+
+/** Fuellt ein Team auf den Pflichtkader auf. Ohne Stempelpruefung (die macht `fuelleKiNotkader`); fuer Messsonden. `mitKredit`: Kadersicherung. */
+export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string; teamId: string; mitKredit?: boolean }): AiNotkaderTeamResult {
+  const { saveId, seasonId, teamId, mitKredit = false } = input;
   const start = createPersistenceService().getSaveById(saveId);
-  const ziel = start ? pflichtKaderFuer(start.gameState) : 0;
+  const pflicht = start ? pflichtKaderFuer(start.gameState) : 0;
+  const ziel = mitKredit ? kaderSicherungZiel(pflicht) : pflicht;
   const rosterBefore = start ? start.gameState.rosters.filter((entry) => entry.teamId === teamId).length : 0;
   const boughtPlayerIds: string[] = [];
   let skipReason: string | null = null;
+  let kredit: AiNotkaderKredit | null = null;
+
+  if (mitKredit && start && rosterBefore < ziel) {
+    const state = start.gameState;
+    const bedarf = auffuellBedarf({ saveId, seasonId, teamId, state, plaetze: ziel - rosterBefore });
+    const betrag = auffuellKreditBetrag({
+      kasse: state.teams.find((entry) => entry.teamId === teamId)?.cash ?? 0,
+      auffuellKosten: bedarf.kosten,
+      gehaltSumme: getTeamSalarySum(state, teamId) + bedarf.gehalt,
+      unterhalt: calculateFacilityUpkeep(getTeamFacilityState(state, teamId)),
+      kreditRaten: getTeamAnnualLoanInstallment(state, teamId),
+      festeEinnahmen: festeEinnahmenFuer(state, teamId),
+      restAnteil: restSaisonAnteil(state),
+    });
+    if (betrag > 0) kredit = nimmAuffuellKredit(saveId, teamId, betrag);
+  }
+
   const abgelehnt = new Set<string>();
   for (let platz = rosterBefore; platz < ziel; platz += 1) {
     const frisch = createPersistenceService().getSaveById(saveId);
@@ -52,16 +198,12 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
       break;
     }
     const cash = team.cash ?? 0;
-    const vergeben = new Set<string>([...state.rosters.map((entry) => entry.playerId), ...schattenSpielerIds(state)]);
-    const kandidaten = state.players
-      .filter((player) => !vergeben.has(player.id) && !abgelehnt.has(player.id))
-      .map((player) => ({
-        player,
-        marketValue: resolvePlayerEconomyContract({ player }).marketValue ?? 0,
-        salary: player.salaryDemand ?? player.displaySalary ?? 0,
-      }))
-      .filter((entry) => entry.marketValue > 0 && entry.marketValue <= PRESEASON_REPAIR_MARKET_VALUE_CAP && entry.salary > 0 && entry.marketValue + (entry.salary * NOTKADER_RATEN) / NOTKADER_SPIELTAGE <= cash)
-      .sort((links, rechts) => links.salary - rechts.salary || (rechts.player.rating ?? 0) - (links.player.rating ?? 0));
+    const kandidaten = vereinsloseNachGehalt(state, abgelehnt).filter(
+      (entry) =>
+        (mitKredit ? vereinslosKaufpreis(state, entry.marketValue) ?? entry.marketValue : entry.marketValue) +
+          (entry.salary * NOTKADER_RATEN) / NOTKADER_SPIELTAGE <=
+        cash,
+    );
     if (kandidaten.length === 0) {
       skipReason = "no_affordable_candidate";
       break;
@@ -88,21 +230,24 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
     }
     if (!gekauft) break;
   }
-  return { teamId, rosterBefore, ziel, boughtPlayerIds, skipReason };
+  return { teamId, rosterBefore, ziel, boughtPlayerIds, skipReason, kredit };
 }
 
-/** Vor einem Spieltag: jedes KI-Team unter dem Pflichtkader wird aufgefuellt. Ohne Stempel `neu` ein Nichtstun. */
+/** Vor einem Spieltag: jedes KI-Team unter dem Minimum wird aufgefuellt. Ohne Stempel `neu` ein Nichtstun. */
 export function fuelleKiNotkader(input: { saveId: string; persistence?: PersistenceService }): AiNotkaderSummary {
   const teams: AiNotkaderTeamResult[] = [];
   const start = (input.persistence ?? createPersistenceService()).getSaveById(input.saveId);
-  if (!start || !kiNotkaderAktivFuer(start.gameState)) return { teams, playersBoughtTotal: 0 };
+  if (!start) return { teams, playersBoughtTotal: 0 };
+  const mitKredit = kaderSicherungAktivFuer(start.gameState);
+  if (!mitKredit && !kiNotkaderAktivFuer(start.gameState)) return { teams, playersBoughtTotal: 0 };
   const seasonId = start.gameState.season.id;
   const pflicht = pflichtKaderFuer(start.gameState);
+  const ziel = mitKredit ? kaderSicherungZiel(pflicht) : pflicht;
   for (const team of start.gameState.teams) {
     const rosterBefore = start.gameState.rosters.filter((entry) => entry.teamId === team.teamId).length;
-    if (rosterBefore >= pflicht) continue;
+    if (rosterBefore >= ziel) continue;
     if (getTeamControlSettings(start.gameState, team.teamId)?.controlMode !== "ai") continue;
-    teams.push(fuelleNotkaderFuerTeam({ saveId: input.saveId, seasonId, teamId: team.teamId }));
+    teams.push(fuelleNotkaderFuerTeam({ saveId: input.saveId, seasonId, teamId: team.teamId, mitKredit }));
   }
   return { teams, playersBoughtTotal: teams.reduce((summe, eintrag) => summe + eintrag.boughtPlayerIds.length, 0) };
 }

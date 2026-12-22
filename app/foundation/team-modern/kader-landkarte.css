@@ -3,7 +3,7 @@
  * Masse an `--tsu` der Team-Seite (Wurzelklasse `tsm`), Schrift nur über `--bc-haus` (Namen) und `--bc-zahl` (Zahlen, Achsen).
  * Der Plot misst sich selbst (ResizeObserver in KaderLandkarte.tsx): Kreise und Namen stehen in px, die Achsen darunter und daneben.
  */
-.kl {
+.kl-karte {
   flex: 1;
   min-height: 0;
   display: flex;

@@ -86,6 +86,19 @@ Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige (**TV-Gelder als ei
 
 Das Ligageld steckt in der Sponsor-Einnahme (`getSeasonSponsorCashByTeam`); die Anzeige schneidet es als **„TV-Gelder“** heraus, nur wenn `ligageldAktiv`. `lib/sponsors/tv-geld.ts` (`tvGeldDerSaison`: Sockel, Preisgeld, Platz, gebucht oder Hochrechnung) → GuV-Posten `tvgeld` vor „Sponsor“ (`SeasonGuvParts.tvGeldCash`, `sponsorCash` bleibt die Gesamtsumme, „Sponsor“ zeigt den Rest). Der Sockel zählt nur mit Sponsorvertrag (nur dann steckt er in der Sponsor-Einnahme). Gezeigt in: GuV-Hover, Saisonstand (Spalte „TV-Gelder“, Sponsoren = Rest), Finanzen (GuV-Liste, Geldfluss-Grafik automatisch, Sponsor-Ansicht „Darin: TV-Gelder“), Sponsor-Seite (Sterne: Kennzahl „TV-Gelder“ im Kopf). Alte Spiele ohne Ligageld sehen aus wie vorher. Wächter: `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`. Der Sponsoren-Umbau (Marke statt Gehalt) steht in `/mnt/project-files/transferwelt/sponsoren-neu-fable-20-12.md`.
 
+## TV-Geld je Spieltag mit Korrektur (Stempel `tvGeldSpieltag`, Chris 22.12., nur neue Spiele)
+
+Chris wörtlich (22.12.): „ja tv geld pro spieltag! am letzten Spieltag gibt es dann nur eine Korrekturbuchung, die soll auch zum jeweliigen aktuellen Stand angezeigt werden, so haben die Teams cash aber sehen auch ob es ggf. zu viel oder zu wenig ist bzw da noch was abgebuhct wird“.
+
+- **Gilt nur mit Ligageld nach der Wertung** (`ligageld` = `laufend` oder `wertung`), in neuen Spielen ab Saison 1. Rückweg `OLY_TV_GELD_SPIELTAG=alt`, Notbremse `alt-sofort`.
+- **Je Spieltag:** Anspruch nach der Tabelle von heute / Spieltage. Er steckt wie bisher in der Sponsor-Basis (`sponsorBasis`), die Buchungszeile weist ihn als `tvGeld` aus (kein zusätzliches Geld).
+- **Letzter Spieltag:** eine Buchung `tvKorrektur` = Anspruch nach Endtabelle minus Summe der `tvGeld` (plus oder minus, Summe der Liga gleich null bis auf Rundung). Damit ist jeder Coin genau einmal gebucht, auch beim Klub ohne Sponsorvertrag. Die Saisonabrechnung zieht Basis **und** Korrektur ab.
+- **Danach eingefroren:** `ligageldLaufendJahr` liefert nach der Korrektur die gebuchte Summe (Auf- und Abstieg am Saisonende ändern sie nicht mehr).
+- **Anzeige „Korrektur, Stand heute“:** Anspruch nach heutiger Tabelle × gebuchte Spieltage / Spieltage minus bisher gezahlt (`tvKorrekturStand`, `lib/sponsors/tv-geld.ts`). Sichtbar im Reiter „TV-Gelder“ der Sponsor-Seite, im GuV-Hover, auf der Finanzseite und im Kontoauszug. Der Kassensturz (Vorstand) rechnet die offene Korrektur mit.
+- **Reiter „TV-Gelder“** (`lib/sponsors/tv-gelder-seite.ts`, `app/foundation/sponsors-v2/TvGelderAnsicht.tsx`): Weltwirtschaft, Topf der Liga, „Dein TV-Geld“, Platz für Platz, „So wird verteilt“; erscheint nur mit Ligageld nach der Wertung.
+- **Ausland:** kein Spieltagsfluss, das Ligageld wird dort einmal je Saison zum Saisonabschluss gerechnet (`schatten-spielstand.ts`), eine Korrektur gibt es dort nicht.
+- Wächter: `tests/tv-geld-spieltag-stempel.test.ts`, `tests/tv-geld-spieltag-buchung.test.ts`.
+
 ## Prüfen
 
 `tests/ligageld-stempel.test.ts`, `tests/ligageld-modell.test.ts`, `tests/ligageld-wertung.test.ts` (Rechnung, Auf-/Absteiger, Ausland), `tests/ligageld-preisgeld-ohne-vertrag.test.ts`, `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`, `tests/apron-regel-stempel.test.ts`, `tests/apron-scharf-stempel.test.ts`; Messung am Spiel erst nach Chris' Ja (`scripts/wirtschafts-benchmark/lauf.ts`).
