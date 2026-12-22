@@ -89,7 +89,8 @@ import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen, type KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt, type Werbeklausel } from "@/lib/marketing/marketing-modell";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { moralOhneWerbung } from "@/lib/morale/player-morale-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
@@ -225,7 +226,7 @@ export type ContractActionPreview = {
   warnings: string[];
   blockingReasons: string[];
   /** Werbeklausel (23.11.): die drei Zeilen der Verhandlung samt gewaehlter Stufe und dem Gehalt, das unterschrieben wuerde; `null` ohne Regel. */
-  klausel?: { gewaehlt: Werbeklausel; basisGehalt: number; gehalt: number; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; basisGehalt: number; gehalt: number; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
 };
 
 export type ContractInSaisonVorschau = {
@@ -2586,7 +2587,8 @@ export function previewContractRenewalAction(input: {
     klausel:
       input.action === "renew" && player && rosterEntry && werbeklauselAktiv(input.save.gameState)
         ? {
-            gewaehlt: klauselGewaehlt,
+            gewaehlt: werbeKurveFuer(input.save.gameState) ? werbesatzFuer(input.save.gameState, input.teamId) : klauselGewaehlt,
+            ...(werbeKurveFuer(input.save.gameState) ? { teamSatz: true as const } : {}),
             basisGehalt,
             gehalt: neuesGehalt,
             zeilen: klauselZeilen(input.save.gameState, input.teamId, player, basisGehalt, contractLength, moralOhneWerbung(input.save.gameState, player.id, input.teamId), false),

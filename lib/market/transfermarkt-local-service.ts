@@ -113,7 +113,8 @@ import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-
 import type { AiNeedSummary } from "@/lib/ai/types";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt } from "@/lib/marketing/marketing-modell";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
+import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import type {
   TransfermarktBuyExecuteResult,
   TransfermarktBuyParams,
@@ -1295,7 +1296,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const klauselAktiv = werbeklauselAktiv(gameState) && !festkonditionen && player != null;
   const klauselTraits = player ? alleTraitsVon(player) : [];
   const klauselGewaehlt = klauselAktiv && player ? klauselFuerVertrag(gameState, params.teamId, player, params.marketingKlausel) : 0;
-  const klauselBlocker = klauselAktiv && params.marketingKlausel === 1 && !klauselErlaubt(1, klauselTraits) ? ["werbeklausel_vom_spieler_abgelehnt"] : [];
+  const teamSatz = klauselAktiv && werbeKurveFuer(gameState) ? werbesatzFuer(gameState, params.teamId) : null;
+  const klauselBlocker = teamSatz == null && klauselAktiv && params.marketingKlausel === 1 && !klauselErlaubt(1, klauselTraits) ? ["werbeklausel_vom_spieler_abgelehnt"] : [];
   const contractSalary = contractSalaryBasis != null && klauselAktiv ? gehaltMitKlausel(contractSalaryBasis, klauselGewaehlt, klauselTraits) : contractSalaryBasis;
   const klauselFaktor = contractSalaryBasis != null && contractSalaryBasis > 0 && contractSalary != null ? contractSalary / contractSalaryBasis : 1;
   const klauselSchedule =
@@ -1305,7 +1307,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const klauselVorschau =
     klauselAktiv && player && contractSalaryBasis != null
       ? {
-          gewaehlt: klauselGewaehlt,
+          gewaehlt: teamSatz ?? klauselGewaehlt,
+          ...(teamSatz != null ? { teamSatz: true as const } : {}),
           zeilen: klauselZeilen(gameState, params.teamId, player, contractSalaryBasis, contractLength, null, true),
           ...klauselTraitInfo(player),
         }
@@ -3334,7 +3337,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         // Maßgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das verhandelte Jahresgehalt steht in `negotiatedAnnualSalary`.
         salary: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
         upkeep: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
-        ...(preview.klausel ? { marketingKlausel: preview.klausel.gewaehlt } : {}),
+        ...(preview.klausel && !preview.klausel.teamSatz ? { marketingKlausel: preview.klausel.gewaehlt } : {}),
         // UNTERSCHRIFTSPFAD: Transferkauf und Free-Agent-Signing, Mensch wie KI (alle
         // `executeLocalTransfermarktBuy`-Aufrufer). Das VERHANDELTE Gehalt ist `offeredSalary` —
         // faellt es weg, ist es das Formel-Gehalt, weil dann nicht verhandelt wurde.
