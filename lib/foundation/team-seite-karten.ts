@@ -3,6 +3,8 @@
  * (`team-seite-modell.ts`), damit beides ohne React testbar bleibt.
  */
 
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
+
 /**
  * Kartenraster des Kader-Reiters: zwei Reihen, mindestens sechs Spalten; bei Kadern ueber 12 waechst die Spaltenzahl mit.
  * Freie Plaetze (gestrichelte Felder) fuellen das Raster, nie ueber die zwei Reihen hinaus (Mockup 28.11.).
@@ -22,6 +24,8 @@ export type KnopfStatus = { aktiv: boolean; titel: string };
  */
 export function verlaengernStatus(input: {
   restSaisons: number;
+  /** Letzte Vertragssaison (`vertragsEndSaison`), nur fuer den Hinweistext. */
+  vertragBis?: number | null;
   darfVerwalten: boolean;
   aktionenFrei: boolean;
   inSaisonOffen: boolean;
@@ -34,7 +38,7 @@ export function verlaengernStatus(input: {
 }): KnopfStatus {
   if (!input.darfVerwalten) return { aktiv: false, titel: "Nur beim eigenen, gesteuerten Team möglich" };
   if (input.restSaisons > 1) {
-    return { aktiv: false, titel: `Erst im letzten Vertragsjahr verlängerbar — Restlaufzeit ${input.restSaisons} Saisons` };
+    return { aktiv: false, titel: `Erst im letzten Vertragsjahr verlängerbar — Vertrag ${bisEinschlText(input.vertragBis ?? null)}` };
   }
   if (input.sperrText) return { aktiv: false, titel: `Verlängern ist ${input.sperrText}` };
   if (input.beschaeftigt) return { aktiv: false, titel: "Eine Verlängerung wird gerade bearbeitet" };

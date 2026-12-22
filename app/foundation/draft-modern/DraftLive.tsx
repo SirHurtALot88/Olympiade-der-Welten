@@ -873,7 +873,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                     {/* Unsichtbarer Platzhalter wie in den anderen Zeilen: ohne ihn rutscht die Marke rechts aus dem Brett. */}
                     {sperrMarke ? <span className="hw">2. Klick: Profil</span> : null}
                     {!sperrMarke && dran ? (
-                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert">Picken</button>
+                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}>Picken</button>
                     ) : null}
                   </>
                 ) : (
@@ -987,7 +987,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 style={{ flex: 1 }}
                 disabled={!(mein.darfPicken && !sperre)}
                 onClick={() => void aktionen.pick(z.item.playerId, z.item.name)}
-                title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert"
+                title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}
                 data-testid="draft-mein-picken"
               >
                 {sperre === "abloese"

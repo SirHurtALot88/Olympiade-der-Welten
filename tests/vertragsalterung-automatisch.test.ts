@@ -22,6 +22,8 @@ const UEBERGANG = readFileSync(join(process.cwd(), "lib/season/season-transition
 const NACHZIEHER = readFileSync(join(process.cwd(), "lib/contracts/vertragsalterung-nachziehen.ts"), "utf8");
 const ROUTE = readFileSync(join(process.cwd(), "app/api/contracts/renewal/route.ts"), "utf8");
 const DIENST = readFileSync(join(process.cwd(), "lib/contracts/contract-renewal-service.ts"), "utf8");
+// Die Erkennung liegt client-sicher neben der Anzeige (`vertragsende.ts`), damit beide dieselbe nutzen.
+const VERTRAGSENDE = readFileSync(join(process.cwd(), "lib/contracts/vertragsende.ts"), "utf8");
 
 describe("Die Alterung läuft beim Betreten der Saisonende-Phase", () => {
   it("fährt den Tick im Schritt, der auf season_end_management schaltet", () => {
@@ -92,7 +94,9 @@ describe("Spielstände, die schon in der Phase stehen, holen die Alterung nach",
  */
 describe("Die Alterung nimmt nur den gerade unterschriebenen Vertrag aus", () => {
   it("verlangt Ereignis dieser Saison UND eine Endsaison, die ab der kommenden Saison zaehlt", () => {
-    expect(DIENST).toContain("ende < laufend + laufzeit");
-    expect(DIENST).toContain("event.seasonId === gameState.season.id");
+    expect(VERTRAGSENDE).toContain("ende < laufend + laufzeit");
+    expect(VERTRAGSENDE).toContain("event.seasonId === gameState.season.id");
+    expect(DIENST).toContain('import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende"');
+    expect(DIENST).toContain("if (istVorDerAlterungUnterschrieben(sourceState, entry))");
   });
 });

@@ -11,6 +11,7 @@
  * `gesamt` = Ablöse + Handgeld ist das, was bei der Unterschrift aus der Kasse geht. Gerechnet wird hier nichts Neues.
  */
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 import { de, mwSpanneText, mwVerschleiert } from "./tm-format";
 
 export type TeamAnzeige =
@@ -111,8 +112,8 @@ export type VertragAnzeige =
   | { art: "vereinslos"; kurz: string; lang: string; bisSaison: null; letztesJahr: false; hover: string };
 
 /**
- * Restlaufzeit des Vertrags einer Markt-Zeile (Chris, 20.12., wie im Fußballmanager): „bis Ende Saison N“, eine Stelle für Liste und Kurzansicht.
- * Nur Anzeige, gelesen aus `transferliste.vertragBisSaison` / `restSaisons` (dieselbe Endsaison wie überall, `endSaisonNummer`).
+ * Vertragsende einer Markt-Zeile (Chris, 20.12./22.12.): „bis einschl. S4“, eine Stelle für Liste und Kurzansicht.
+ * Nur Anzeige, gelesen aus `transferliste.vertragBisSaison` / `restSaisons` (dieselbe Endsaison wie überall, `vertragsEndSaison`).
  * Vereinslose haben keinen Vertrag und bekommen ein eigenes Zeichen („○ kein Vertrag“, im Kauf entsteht ein neuer).
  */
 export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferliste">): VertragAnzeige {
@@ -129,16 +130,14 @@ export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferl
   }
   const bis = t.vertragBisSaison ?? null;
   const letztesJahr = t.restSaisons <= 1;
-  const rest = t.restSaisons;
-  const restText = rest >= 1 ? `noch ${de(Math.round(rest * 10) / 10, rest % 1 === 0 ? 0 : 1)} Saison${Math.round(rest * 10) / 10 === 1 ? "" : "s"}` : "weniger als eine Saison";
   return {
     art: "laufend",
-    kurz: bis != null ? `bis Ende S${bis}` : "Laufzeit offen",
-    lang: bis != null ? `bis Ende Saison ${bis}` : "Laufzeit unbekannt",
+    kurz: bisEinschlText(bis),
+    lang: bisEinschlText(bis),
     bisSaison: bis,
     letztesJahr,
     hover: bis != null
-      ? `Vertrag bei ${t.teamName} läuft bis Ende Saison ${bis} (${restText})${letztesJahr ? ": letztes Vertragsjahr, danach vereinslos." : "."}`
+      ? `Vertrag bei ${t.teamName} läuft ${bisEinschlText(bis)}${letztesJahr ? ": letztes Vertragsjahr, danach vereinslos." : "."}`
       : `Vertrag bei ${t.teamName}: Laufzeit nicht zu bestimmen.`,
   };
 }

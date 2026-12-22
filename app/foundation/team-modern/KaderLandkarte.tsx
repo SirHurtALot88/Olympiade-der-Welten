@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundation/kader-landkarte-modell";
 
 import "./kader-landkarte.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 /**
  * KADER-LANDKARTE (Chris, 20.12.): dritte Ansicht auf Team › Kader neben Karten und Liste. Alter gegen OVR Liga, Kreisgröße = Gehalt,
@@ -24,7 +25,8 @@ import "./kader-landkarte.css";
  */
 export type LandkartenEintrag = LandkartenSpieler & {
   className: string | null;
-  vertragRest: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mw: number | null;
   verletzt: boolean;
 };
@@ -225,7 +227,7 @@ function LandkartenHover({ s, eigenesTeam }: { s: LandkartenEintrag; eigenesTeam
         <span>Gehalt</span>
         <strong className="bc-t">{eigenesTeam && s.gehalt != null ? `${zahl(s.gehalt, 2)} C je Saison` : "verdeckt"}</strong>
         <span>Vertrag</span>
-        <strong className="bc-t">{s.vertragRest != null ? `${s.vertragRest} ${s.vertragRest === 1 ? "Saison" : "Saisons"}` : "–"}</strong>
+        <strong className="bc-t"><VertragsEnde saison={s.vertragBis} leer="–" /></strong>
         <span>Marktwert</span>
         <strong className="bc-t">{s.mw != null ? `${zahl(s.mw)} C` : "–"}</strong>
         {s.verletzt ? (

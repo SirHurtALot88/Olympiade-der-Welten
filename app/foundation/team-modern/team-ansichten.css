@@ -243,6 +243,12 @@
   color: var(--bc-stumm);
   font-weight: 700;
 }
+.tsv-ak small.tsv-ak-wann {
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  font-size: calc(0.72 * var(--tsu));
+}
 .tsv-ak strong {
   font-size: calc(1.6 * var(--tsu));
   line-height: 1.1;

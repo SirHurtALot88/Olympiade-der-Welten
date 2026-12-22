@@ -73,6 +73,8 @@ import { ohneDoppelte } from "./reiter-kurzwerte";
 import { PassendText } from "@/components/foundation/PassendText";
 import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
@@ -191,6 +193,8 @@ type KartenSpieler = {
   mwVkZahl: number | null;
   gehalt: number | null;
   rest: number;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“); sortiert wird weiter nach `rest`. */
+  vertragBis: number | null;
   fm: FormMoralAnzeige | null;
   verletzt: boolean;
   muede: boolean;
@@ -330,6 +334,7 @@ export default function TeamModern(props: TeamModernProps) {
         mwVkZahl: anzeige.zahl,
         gehalt: eigenesTeam && typeof gehaltRoh === "number" && Number.isFinite(gehaltRoh) ? gehaltRoh : null,
         rest: entry.contractLength,
+        vertragBis: vertragsEndSaisonFuerSpieler(gameState, player.id, selectedTeam.teamId),
         fm,
         verletzt: verletzt.has(player.id),
         muede: fatigue != null && fatigue >= MUEDE_AB,
@@ -379,7 +384,7 @@ export default function TeamModern(props: TeamModernProps) {
         alter: s.alter,
         ovr: s.ovr,
         gehalt: s.gehalt,
-        vertragRest: s.rest,
+        vertragBis: s.vertragBis,
         mw: s.mw,
         verletzt: s.verletzt,
       })),
@@ -436,6 +441,7 @@ export default function TeamModern(props: TeamModernProps) {
         alter: alterVonSpieler(gameState, player.id),
         portrait: { src: portrait.src, initials: portrait.initials },
         rest: entry.contractLength,
+        vertragBis: s.vertragBis,
         gehalt: s.gehalt,
         gehaltRoh: typeof roh === "number" && Number.isFinite(roh) ? roh : null,
         plan: (gameState.rosters.find((r) => r.id === entry.id)?.yearlySalarySchedule ?? null)?.map((y) => ({ seasonOffset: y.seasonOffset, salary: y.salary })) ?? null,
@@ -510,6 +516,7 @@ export default function TeamModern(props: TeamModernProps) {
     const verl = verlaengernStatus({
       sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === player.id)),
       restSaisons: entry.contractLength,
+      vertragBis: vertragsEndSaisonFuerSpieler(props.gameState, player.id, selectedTeam.teamId),
       darfVerwalten,
       aktionenFrei: props.selectedTeamRosterActionsAvailable || verlaengernFensterOffen,
       inSaisonOffen,
@@ -642,10 +649,10 @@ export default function TeamModern(props: TeamModernProps) {
                   <b className="bc-t">—</b>
                 )}
               </span>
-              <span title={`Restlaufzeit in Saisons · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
+              <span title={`Letzte Vertragssaison · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
                 <small>Vertrag</small>
                 <b className={`bc-t${entry.contractLength <= 1 ? " acht" : ""}`}>
-                  {entry.contractLength === 1 ? "1 Saison" : `${entry.contractLength} Saisons`}
+                  <VertragsEnde saison={s.vertragBis} zweiteilig />
                 </b>
               </span>
             </div>
@@ -734,7 +741,7 @@ export default function TeamModern(props: TeamModernProps) {
     { key: "mw", text: vkWeg ? "MW" : "MW · VK", titel: vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert" },
     ...(vkWeg ? [] : [{ key: "diff" as const, text: "VK − MW", titel: "Differenz zwischen Verkaufspreis und Marktwert" }]),
     { key: "geh", text: "Gehalt", titel: "Gehalt je Saison (günstig zuerst)" },
-    { key: "lz", text: "Laufzeit", titel: "Restlaufzeit (kurz zuerst)" },
+    { key: "lz", text: "Vertragsende", titel: "Letzte Vertragssaison (früh zuerst)" },
   ];
 
   // VORGEMERKTE TRANSFERS (Stempel `transferImmer`): nur das eigene Team, dieselbe Rechenstelle wie Chronik, Finanzen und Kader.
@@ -1091,6 +1098,7 @@ export default function TeamModern(props: TeamModernProps) {
               verlaengernStatus({
                 sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === z.playerId)),
                 restSaisons: z.rest,
+                vertragBis: z.vertragBis,
                 darfVerwalten,
                 aktionenFrei: props.selectedTeamRosterActionsAvailable || verlaengernFensterOffen,
                 inSaisonOffen,
@@ -1337,7 +1345,7 @@ function ListenAnsicht({
             {sp("mvs", "MVS", "Marktwert-Score")}
             {sp("mw", eigenesTeam && !vkWeg ? "VK" : "MW", vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
             {eigenesTeam ? sp("geh", "Gehalt", "Gehalt je Saison, klein je Spieltag") : null}
-            {sp("lz", "Vertrag", "Restlaufzeit in Saisons")}
+            {sp("lz", "Vertrag", "Letzte Vertragssaison (früh zuerst)")}
             <th>Zustand</th>
           </tr>
         </thead>
@@ -1364,7 +1372,7 @@ function ListenAnsicht({
                   {s.gehalt != null ? <small> {de(gehaltJeSpieltag(s.gehalt) ?? 0, 2)} je ST</small> : null}
                 </td>
               ) : null}
-              <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}>{s.rest} S</td>
+              <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}><VertragsEnde saison={s.vertragBis} /></td>
               <td>
                 {s.verletzt ? <span className="tsm-tag w">verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}

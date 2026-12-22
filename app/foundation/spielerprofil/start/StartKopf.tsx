@@ -13,6 +13,8 @@ import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { CharakterSchild } from "../TabCharakter";
@@ -143,7 +145,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   }, [modell.liga, nebel, ovr]);
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? null) : null;
-  const laufzeit = data.contractLength;
+  const vertragBis = vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId);
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const belastung = data.fatigue;
@@ -225,8 +227,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           <em>C</em>
         </Kennzahl>
         <Kennzahl klein="Vertrag" unter={absicht}>
-          {laufzeit != null ? laufzeit : "—"}
-          {laufzeit != null ? <em>{laufzeit === 1 ? "Saison" : "Saisons"}</em> : null}
+          <VertragsEnde saison={vertragBis} zweiteilig />
         </Kennzahl>
       </div>
 

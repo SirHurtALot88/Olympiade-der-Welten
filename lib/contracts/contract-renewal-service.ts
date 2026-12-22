@@ -41,6 +41,7 @@ import {
   normalizeRosterContractStatus,
 } from "@/lib/contracts/roster-contract-status";
 import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
+import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende";
 import {
   gesamtSpieltage,
   gespielteSpieltage,
@@ -264,30 +265,6 @@ const STANDARD_VERTRAGSLAENGE = 2;
 
 const normalizeLength = normalizeContractLength;
 export { normalizeRosterContractStatus };
-
-/**
- * IN DIESEM SAISONENDE VOR DER ALTERUNG UNTERSCHRIEBEN (Fehler 22.12., Testlauf C).
- *
- * Eine Unterschrift im Saisonende-Fenster deckt ab der KOMMENDEN Saison (`endSaisonFuerNeuenVertrag`), ihr Countdown zaehlt also schon
- * die kommenden Saisons. Lief die Alterung erst danach, zog sie ein zweites Mal ab: N Saisons wurden N-1, eine Verlaengerung um 1 war weg.
- *
- * Erkannt wird nur, was beides traegt: eine Endsaison, die zum Countdown „ab kommender Saison“ passt, UND ein Verlaengerungs-Ereignis
- * dieser Saison ueber genau diese Laufzeit. Aeltere, schon verkuerzte Vertraege haben kein Ereignis der laufenden Saison und altern normal.
- */
-function istVorDerAlterungUnterschrieben(gameState: GameState, entry: RosterEntry): boolean {
-  const laufend = getCurrentSeasonNumber(gameState);
-  const laufzeit = normalizeLength(entry.contractLength);
-  const ende = entry.contractEndSeasonNumber;
-  if (laufend == null || laufzeit <= 0 || typeof ende !== "number" || ende < laufend + laufzeit) return false;
-  return (gameState.seasonState.contractEvents ?? []).some(
-    (event) =>
-      event.eventType === "contract_renewed" &&
-      event.seasonId === gameState.season.id &&
-      event.teamId === entry.teamId &&
-      event.playerId === entry.playerId &&
-      event.newLength === laufzeit,
-  );
-}
 
 function statusAfterSeasonTick(gameState: GameState, entry: RosterEntry): { nextLength: number; nextStatus: ContractStatus } {
   if (istVorDerAlterungUnterschrieben(gameState, entry)) {

@@ -85,13 +85,13 @@ export function handgeldProJahrAusEintrag(entry: Pick<RosterEntry, "handgeld"> |
 }
 
 /** Anzeige-Satz fuer den Hover (kein Fremdwort, kein Code). */
-export function handgeldHoverText(info: HandgeldInfo): string {
+export function handgeldHoverText(info: HandgeldInfo, endSaison?: number | null): string {
   if (info.betrag <= 0) return `Als ${HANDGELD_KLASSE_LABEL[info.klasse]} verlangt er kein Handgeld.`;
   if (info.anteil <= 0) return `Extra-Handgeld von dir: ${info.aufschlag.toFixed(2).replace(".", ",")} C, einmalig bei der Unterschrift aus der Kasse.`;
   const extra = info.aufschlag > 0 ? `, dazu ${info.aufschlag.toFixed(2).replace(".", ",")} C Extra von dir` : "";
   return (
     `Handgeld: ${Math.round(info.anteil * 100)} % des Jahresgehalts für einen ${HANDGELD_KLASSE_LABEL[info.klasse]}${extra}, einmalig bei der Unterschrift aus der Kasse. ` +
-    `Es ist keine Ablöse und kommt nicht zurück. Für die Luxussteuer zählt es über die ${info.laufzeit} ${info.laufzeit === 1 ? "Saison" : "Saisons"} Laufzeit verteilt zum Gehalt (${info.proJahr.toFixed(2).replace(".", ",")} C je Saison).`
+    `Es ist keine Ablöse und kommt nicht zurück. Für die Luxussteuer zählt es über die ${info.laufzeit} ${info.laufzeit === 1 ? "Saison" : "Saisons"} Laufzeit${endSaison != null ? ` (bis einschl. S${endSaison})` : ""} verteilt zum Gehalt (${info.proJahr.toFixed(2).replace(".", ",")} C je Saison).`
   );
 }
 

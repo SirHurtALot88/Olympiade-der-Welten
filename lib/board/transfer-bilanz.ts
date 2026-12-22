@@ -33,6 +33,7 @@ import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-sched
 import { getLeagueOf } from "@/lib/season/league-split";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { transferBilanzLaeuft, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import {
   transferBilanzFuerAnlass,
@@ -397,7 +398,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
           verkauft: !r.nz.roster,
           abloese: r2(abloese),
           gehaltSaison: r2(r.gehalt),
-          vertragBisSaison: r.nz.roster ? restlaufzeit(r.nz.roster, gameState) + (Number(/season-(\d+)/i.exec(seasonId)?.[1]) || 1) - 1 : null,
+          vertragBisSaison: r.nz.roster ? vertragsEndSaison(gameState, r.nz.roster) : null,
           einsaetze: n,
           teambeste: r.stand.teambeste,
           top10: r.stand.top10,

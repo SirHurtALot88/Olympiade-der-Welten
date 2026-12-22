@@ -322,3 +322,5 @@
 .spm .ax4 > i.h.a1[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a1); }
 .spm .ax4 > i.h.a2[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a2); }
 .spm .ax4 > i.h.a3[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a3); }
+/* Vertragsende als Text statt Balken-Zählung (22.12.) */
+.spm-pips.spm-vt { align-items: center; gap: 0.35em; white-space: nowrap; }

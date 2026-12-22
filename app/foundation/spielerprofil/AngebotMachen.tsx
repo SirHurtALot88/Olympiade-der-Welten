@@ -27,6 +27,7 @@ import { vormerkGrundText } from "@/lib/market/vormerk-regel";
 import { geld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
 import { GeduldPunkte, ReglerZeile } from "./VerhandlungRegler";
+import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 
 /** Gruende, die der Server beim Anlegen nennt, in einem Satz (sonst `vormerkGrundText`). */
 const ANLEGEN_GRUND: Record<string, string> = {
@@ -349,7 +350,7 @@ export function AngebotMachen({
       {paket && !spielerRedet ? (
         <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt (und, wenn es eines gibt, das Handgeld) kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
           <span>
-            {pronomen(data.gender).Er} will etwa <b>{geld(paket.gehalt, 1)}</b> Gehalt je Saison, <b>{paket.laufzeit} {paket.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
+            {pronomen(data.gender).Er} will etwa <b>{geld(paket.gehalt, 1)}</b> Gehalt je Saison, <b>{laufzeitAuswahlText(gameState, paket.laufzeit)}</b>
             {paket.handgeld > 0 ? <>, Handgeld <b>{geld(paket.handgeld, 1)}</b> einmalig</> : null}
           </span>
           {gueltig ? (
@@ -390,7 +391,7 @@ export function AngebotMachen({
             </div>
           ) : null}
           {spielerRedet && laufend ? (
-            <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={onZahlungsplan} onEntwurf={setGespraechEntwurf} />
+            <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={onZahlungsplan} onEntwurf={setGespraechEntwurf} gameState={gameState} />
           ) : null}
           {gesperrt || nichtZuHaben || klubsEinig ? null : (
             <>

@@ -48,6 +48,8 @@ import {
   type TrainingClassGainEstimate,
 } from "@/app/foundation/training-facilities-v2/training-view-shared";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 /**
  * "Neuer Look" Training — Steuer-Tabelle (Paket T5) + Klassen-Stat-Vorschau (Paket T6).
@@ -974,13 +976,12 @@ function NlTrainingPlayerRow({
             <span
               className={`nl-training-row-contract-value${isContractExpiring ? " is-expiring" : ""}`}
               title={
-                `${formatContractShapeLabel(row.economy.contractShape)} · noch ${row.economy.contractLength} ${
-                  row.economy.contractLength === 1 ? "Saison" : "Saisons"
-                }` + (isContractExpiring ? " — Vertrag läuft aus" : "")
+                `${formatContractShapeLabel(row.economy.contractShape)} · ${bisEinschlText(row.economy.vertragBisSaison)}` +
+                (isContractExpiring ? " — Vertrag läuft aus" : "")
               }
             >
               {contractShapeShort ? <span className="nl-training-row-contract-shape">{contractShapeShort}</span> : null}
-              <span className="nl-tnum">{row.economy.contractLength}J</span>
+              <VertragsEnde saison={row.economy.vertragBisSaison} className="nl-tnum" />
             </span>
           ) : (
             "—"
@@ -1437,7 +1438,7 @@ export default function TrainingCompactNewLook({
                   <th scope="col" title="Aktuelles Saison-Gehalt (Vertragsjahr 1) — dieselbe Quelle wie die Kaderliste.">
                     Gehalt
                   </th>
-                  <th scope="col" title="Restlaufzeit in Saisons und Vertragsform (FL = Front-Loaded, BL = Back-Loaded, ohne Kürzel = ausgeglichen). Lange Restlaufzeit = lohnt sich eher zu entwickeln.">
+                  <th scope="col" title="Vertragsende und Vertragsform (FL = Front-Loaded, BL = Back-Loaded, ohne Kürzel = ausgeglichen). Langer Vertrag = lohnt sich eher zu entwickeln.">
                     Vertrag
                   </th>
                   <th scope="col" title="Beste Trainingsklasse laut Schätzung — Details in der aufgeklappten Klassenliste.">

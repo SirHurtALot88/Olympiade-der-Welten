@@ -14,6 +14,7 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import type { DraftKontext } from "./draft-kontext";
 import { besteSechs, DISZIPLIN_KURZ, type ErgebnisDaten, type ErgebnisSpieler, type ErgebnisTeam } from "./draft-ergebnis";
 import { betragC, de } from "./draft-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 const dName = (id: string) => (officialDisciplineWeightLabels as Record<string, string>)[id] ?? id;
 
@@ -184,9 +185,9 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       {
         k: "lauf",
         titel: "Vertrag",
-        breite: "4.3",
+        breite: "5.6",
         wert: (p) => p.vertragLauf,
-        zelle: (p) => <span className="vt"><b className="t">{p.vertragLauf} {p.vertragLauf > 1 ? "Saisons" : "Saison"}</b><small>bis Ende S{p.vertragEndeSaison}</small></span>,
+        zelle: (p) => <span className="vt"><b className="t"><VertragsEnde saison={p.vertragEndeSaison} /></b></span>,
       },
       { k: "g", titel: "Gehalt/S.", breite: "4.1", ausrichtung: "re", tt: "Gehalt je Saison in C", wert: (p) => p.gehalt, zelle: (p) => <b className="t">{de(p.gehalt)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.gehalt, 0)) },
       { k: "mv", titel: "Ablöse", breite: "3.7", ausrichtung: "re", tt: "Ablöse in C", wert: (p) => p.abloese, zelle: (p) => <b className="t">{de(p.abloese)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.abloese, 0)) },
@@ -261,7 +262,7 @@ function Profil({ d }: { d: ErgebnisDaten }) {
         <div>
           {d.vertraege.map((v) => (
             <div className="vtz" key={v.endeSaison}>
-              <b>Ende S{v.endeSaison}</b>
+              <b>bis einschl. S{v.endeSaison}</b>
               <i><b style={{ width: `${(v.spieler / Math.max(1, d.spieler.length)) * 100}%` }} /></i>
               <em className="t">{v.spieler} Spieler · {de(v.gehalt)} C Gehalt</em>
             </div>

@@ -130,12 +130,14 @@ describe("Punkt 3 — Gehalt + Vertragslaufzeit (FL/BL)", () => {
     expect(ROW_VIEW).toContain("economy: row.economy");
   });
 
-  it("die Restlaufzeit ist auf einen Blick lesbar (Zahl in Saisons, nicht nur das Gehalt) — Chris' Begründung: 'damit man weiß welche Spieler mit langem Vertrag man entwickeln sollte'", () => {
+  it("das Vertragsende ist auf einen Blick lesbar (bis einschl. S.., nicht nur das Gehalt) — Chris' Begründung: 'damit man weiß welche Spieler mit langem Vertrag man entwickeln sollte'", () => {
     const contractCellBlock = MARKUP.slice(
       MARKUP.indexOf('<td className="nl-training-row-contract">'),
       MARKUP.indexOf('<td className="nl-training-row-suggest">'),
     );
-    expect(contractCellBlock).toContain("{row.economy.contractLength}J");
+    // Chris, 22.12.: keine bloße Zahl („2J“), sondern das Ende.
+    expect(contractCellBlock).toContain("<VertragsEnde saison={row.economy.vertragBisSaison}");
+    expect(contractCellBlock).not.toContain("{row.economy.contractLength}J");
   });
 });
 

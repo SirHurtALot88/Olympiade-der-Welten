@@ -40,6 +40,7 @@ import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const de = (x: number, nk = 1) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk }).format(x);
@@ -517,7 +518,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
                   <PassendText as="b" mindest={0.62}><NamenLink als="span" titel="Spielerprofil öffnen" onOpen={() => p.onOpenPlayer(pl.playerId)}>{pl.name}</NamenLink></PassendText>
-                  <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
+                  <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${bisEinschlText(pl.vertragBisSaison)}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>
                     {a ? <FormMoralMarke a={a} /> : null}

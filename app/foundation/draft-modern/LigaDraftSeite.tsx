@@ -49,6 +49,7 @@ import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-mod
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
+import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 
 export type DraftTaktZustand = { label: string; title: string; statusClass: string; onClick: () => void };
 
@@ -75,7 +76,8 @@ export default function LigaDraftSeite({
   const { gameState, activeSaveId, activeManagerTeamId, roomContext } = hostProps;
   const teamId = activeManagerTeamId ?? null;
   const nebelAus = isScoutingNebelAus(gameState);
-  const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext });
+  const draftVertrag = laufzeitAuswahlText(gameState, 1);
+  const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext, draftVertrag });
   const { ansicht, aktionen } = draft;
 
   // Höhe wie die Markt-Seite: Fensterhöhe minus Abstand von oben, damit nichts scrollt.
@@ -280,6 +282,7 @@ export default function LigaDraftSeite({
   const kontext: DraftKontext | null = ansicht
     ? {
         saveId: activeSaveId,
+        draftVertrag,
         ansicht,
         hintergrund: draft.hintergrund,
         zeilen,
@@ -490,7 +493,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: 1 Saison, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, Gehalt wie angezeigt. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>

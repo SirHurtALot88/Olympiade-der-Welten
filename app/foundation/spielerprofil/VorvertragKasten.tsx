@@ -14,6 +14,7 @@ import { HandgeldExtra } from "@/app/foundation/transfermarkt-modern/HandgeldExt
 import { handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { konkurrenzVorvertrag } from "@/lib/market/konkurrenz";
 import { pronomen } from "@/lib/text/pronomen";
+import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 
 const GRUND: Record<string, string> = {
   kein_fenster: "Gerade kann niemand angesprochen werden.",
@@ -102,7 +103,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
           {laeuft ? (
             <>
               <span data-testid="vorvertrag-laeuft">
-                Dein Angebot: <b>{zahlText(laeuft.gehalt)}</b> je Saison, {laeuft.laufzeit} {laeuft.laufzeit === 1 ? "Saison" : "Saisons"}
+                Dein Angebot: <b>{zahlText(laeuft.gehalt)}</b> je Saison, {laufzeitAuswahlText(gameState, laeuft.laufzeit, naechsteSaisonNummer(gameState))}
                 {laeuft.handgeld && laeuft.handgeld.betrag > 0 ? <>, Handgeld <b>{zahlText(laeuft.handgeld.betrag)}</b></> : null}. Er entscheidet nach Spieltag {vorvertragEntscheidetNach(gameState, data.playerId)}.
               </span>
               <div className="spr-knreihe">
@@ -139,10 +140,10 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
               </div>
               <div className="spr-zeile">
                 <span>Laufzeit</span>
-                <select className="spr-kn" style={{ width: "9em" }} value={laufzeit} onChange={(e) => setLaufzeit(Number(e.target.value))} data-testid="vorvertrag-laufzeit">
+                <select className="spr-kn" style={{ width: "12em" }} value={laufzeit} onChange={(e) => setLaufzeit(Number(e.target.value))} data-testid="vorvertrag-laufzeit">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
-                      {n} {n === 1 ? "Saison" : "Saisons"}
+                      {laufzeitAuswahlText(gameState, n, naechsteSaisonNummer(gameState))}
                     </option>
                   ))}
                 </select>

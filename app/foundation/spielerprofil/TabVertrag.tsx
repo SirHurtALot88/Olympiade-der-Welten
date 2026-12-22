@@ -6,6 +6,8 @@ import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { SPIELTAGE_JE_SAISON, gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -137,8 +139,10 @@ export function TabVertrag({
           ))}
         </div>
         <div className="spr-zeile">
-          <span>Restlaufzeit</span>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} ${data.contractLength === 1 ? "Saison" : "Saisons"}` : "—"}</strong>
+          <span>Vertrag</span>
+          <strong className="spr-t">
+            <VertragsEnde saison={vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId)} />
+          </strong>
         </div>
         <div className="spr-zeile">
           <span>Vertragsform</span>

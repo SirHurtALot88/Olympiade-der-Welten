@@ -26,6 +26,7 @@ import {
   type Fanfarbe,
 } from "@/lib/marketing/marketing-daten";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 /** Stellschrauben (Konzept 4.1 bis 4.3; Teammarke und Deckel nach der Scheren-Messung vom 22.11., docs/design/marketing-bau-22-11.md). */
 export const MARKETING_KONFIG = {
@@ -151,6 +152,8 @@ export type MarketingSpielerEingabe = {
   moralOhne?: number | null;
   /** Verbleibende Vertragssaisons (1 = letzte). `null` = unbekannt, zählt neutral. */
   restlaufzeit?: number | null;
+  /** Letzte Vertragssaison (`vertragsEndSaison`), nur fuer den Anzeigetext. */
+  vertragBis?: number | null;
   /** Werbeklausel: -1 Spieler behält mehr, 0 Standard, +1 Team bekommt mehr. */
   klausel?: -1 | 0 | 1;
   verletzt?: boolean;
@@ -238,7 +241,7 @@ export function berechneThema(
 
 /** Der Team-Anteil in seinen sechs Bausteinen (Konzept 4.2). */
 export function berechneTeamAnteil(
-  e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
+  e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "vertragBis" | "klausel" | "istGesicht">,
   t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax" | "kapitaenPunkte" | "kapitaenText">,
 ): { prozent: number; roh: number; grenze: number; bausteine: TeamAnteilBaustein[] } {
   const gesehen = new Set<string>();
@@ -271,7 +274,7 @@ export function berechneTeamAnteil(
       id: "laufzeit",
       label: "Vertragslaufzeit",
       punkte: laufzeit,
-      text: rest == null ? "Laufzeit unbekannt" : rest <= 1 ? "letzte Vertragssaison: er hält sich alles offen" : rest >= 3 ? `noch ${rest} Saisons: lange gebunden` : `noch ${rest} Saisons`,
+      text: rest == null ? "Laufzeit unbekannt" : rest <= 1 ? "letzte Vertragssaison: er hält sich alles offen" : `Vertrag ${bisEinschlText(e.vertragBis ?? null)}${rest >= 3 ? ": lange gebunden" : ""}`,
     },
     {
       id: "klausel",

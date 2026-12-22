@@ -135,6 +135,7 @@ import type {
   TransfermarktReadParams,
   TransfermarktReadResult,
 } from "@/lib/market/transfermarkt-read-service";
+import { neuerVertragEndSaison, vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 function roundValue(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -2787,7 +2788,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     const spieler = spielerNachId?.get(item.playerId);
     if (!spieler || item.salary == null) return item;
     const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
-    const mitH = h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h) } } : item;
+    const mitH = h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h, neuerVertragEndSaison(gameState, h.laufzeit)) } } : item;
     // Vertragslose (Stempel `vertragsloseAngebot`): normale und heutige Forderung. Nur Anzeige, nur wenn er schon gesenkt hat.
     if (item.transferliste) return mitH;
     const verhaeltnis = forderungVerhaeltnisFuer(gameState, spieler);
@@ -3925,7 +3926,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     // Richtpreis der Ablöse (P1a): nur Anzeige, nur beim eigenen Team und nur bei eingeschaltetem Neubau.
     abloese:
       player && activePlayer && activePlayer.teamId === params.teamId
-        ? abloeseAnzeige(abloeseFuer(gameState, player, activePlayer))
+        ? abloeseAnzeige(abloeseFuer(gameState, player, activePlayer), vertragsEndSaison(gameState, activePlayer))
         : null,
   };
 }
@@ -4101,7 +4102,7 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
       plan,
       laufzeit: contractLength,
       form: contractShape,
-      handgeld: h && h.betrag > 0 ? { betrag: h.betrag, hover: handgeldHoverText(h) } : null,
+      handgeld: h && h.betrag > 0 ? { betrag: h.betrag, hover: handgeldHoverText(h, neuerVertragEndSaison(gameState, h.laufzeit)) } : null,
     };
   }
   return gehaelter;

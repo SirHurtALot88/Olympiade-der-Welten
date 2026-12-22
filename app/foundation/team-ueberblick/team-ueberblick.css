@@ -349,6 +349,16 @@ span.tue-th {
   color: var(--bc-leise);
   white-space: nowrap;
 }
+.tue-vtt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.tue-vtt small {
+  font-size: 0.72em;
+}
 .tue-vt.aus {
   color: var(--bc-warn);
   font-weight: 700;

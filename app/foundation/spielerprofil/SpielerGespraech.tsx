@@ -14,6 +14,8 @@ import type { AngebotWeg } from "./TabVertrag";
 import { GeduldPunkte, ReglerZeile } from "./VerhandlungRegler";
 import { ZahlungsplanWahl } from "./ZahlungsplanWahl";
 import type { VertragsEntwurf } from "./verhandlung-entwurf";
+import { laufzeitAuswahlText, laufzeitKlammerText } from "@/lib/contracts/vertragsende";
+import type { GameState } from "@/lib/data/olyDataTypes";
 
 const FEHLER_TEXT: Record<string, string> = {
   spieler_hat_abgelehnt: "Der Spieler hat abgelehnt.",
@@ -37,6 +39,7 @@ export function SpielerGespraech({
   zahlungsplan = null,
   onZahlungsplan,
   onEntwurf,
+  gameState,
 }: {
   angebot: AngebotVorgangRecord;
   spielerName: string;
@@ -45,6 +48,7 @@ export function SpielerGespraech({
   zahlungsplan?: ContractShape | null;
   onZahlungsplan?: (neu: ContractShape) => void;
   onEntwurf?: (entwurf: VertragsEntwurf | null) => void;
+  gameState: GameState;
 }) {
   const pr = pronomen(geschlecht);
   const rn = (name: string) => rollenNameFuer(name, geschlecht);
@@ -106,7 +110,7 @@ export function SpielerGespraech({
   const reglerMin = Math.max(0.5, Math.round(wunschGehalt * 5) / 10);
   const reglerMax = Math.max(reglerMin + 1, Math.round(wunschGehalt * 16) / 10);
   const gewaehlt = ansicht.rollen.find((r) => r.key === rolle) ?? ansicht.rollen[0]!;
-  const spruch = spielerSpruch(ansicht.antwort ?? null, ansicht.gegen, ansicht.gebot?.rolle ?? null, ansicht.neinGrund ?? null, (g) => geld(g, 1), geschlecht);
+  const spruch = spielerSpruch(ansicht.antwort ?? null, ansicht.gegen, ansicht.gebot?.rolle ?? null, ansicht.neinGrund ?? null, (g) => geld(g, 1), geschlecht, (n) => laufzeitKlammerText(gameState, n));
   const erwartetInfo = ansicht.rollen.find((r) => r.key === ansicht.erwartet);
 
   async function aktion(art: "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard") {
@@ -136,7 +140,7 @@ export function SpielerGespraech({
       </div>
       <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-wunsch" title={`${pr.Sein()} Wunsch, bevor ihr redet. Eine höhere Rolle macht ${pr.ihn} billiger, eine tiefere teurer.`}>
         <span>
-          {pr.Er} will etwa <b>{ansicht.wunsch.gehalt != null ? geld(ansicht.wunsch.gehalt, 1) : "—"}</b> Gehalt je Saison und <b>{ansicht.wunsch.laufzeit} {ansicht.wunsch.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
+          {pr.Er} will etwa <b>{ansicht.wunsch.gehalt != null ? geld(ansicht.wunsch.gehalt, 1) : "—"}</b> Gehalt je Saison und <b>{laufzeitAuswahlText(gameState, ansicht.wunsch.laufzeit)}</b>
           , Zahlungsplan „{ZAHLUNGSPLAN_TEXT[ansicht.wunsch.form].wort}“.
         </span>
         <span data-testid="spielerprofil-gespraech-erwartet">
@@ -152,7 +156,7 @@ export function SpielerGespraech({
         <div className="spr-angebot-paket" data-testid="spielerprofil-gespraech-einig">
           {ansicht.phase === "einig" && ansicht.einig ? (
             <span>
-              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{ansicht.einig.laufzeit} {ansicht.einig.laufzeit === 1 ? "Jahr" : "Jahre"}</b>, Zahlungsplan <b>{ZAHLUNGSPLAN_TEXT[ansicht.einig.form].wort}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name ? rn(ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)!.name) : null}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
+              Einigung: <b>{geld(ansicht.einig.gehalt, 1)}</b> je Saison, <b>{laufzeitAuswahlText(gameState, ansicht.einig.laufzeit)}</b>, Zahlungsplan <b>{ZAHLUNGSPLAN_TEXT[ansicht.einig.form].wort}</b>, Rolle <b>{ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)?.name ? rn(ansicht.rollen.find((r) => r.key === ansicht.einig!.rolle)!.name) : null}</b>{ansicht.einig.klausel === "ausstieg" ? ", mit Ausstiegsklausel" : ansicht.einig.klausel === "praemie" ? ", mit Einsatzprämie" : ""}. Der Wechsel läuft im Transferfenster.
             </span>
           ) : (
             <span>Ohne Gespräch: {pr.er} nimmt {pr.sein("e")} Standardbedingungen, ohne Rollenzusage. Der Wechsel läuft im Transferfenster.</span>
@@ -161,7 +165,7 @@ export function SpielerGespraech({
       ) : (
         <>
           <ReglerZeile label="Gehalt je Saison" wert={gehalt} min={reglerMin} max={reglerMax} schritt={0.1} anzeige={geld(gehalt, 1)} onChange={setGehalt} disabled={busy} testId="spielerprofil-gespraech-regler-gehalt" />
-          <ReglerZeile label="Laufzeit" wert={laufzeit} min={1} max={5} schritt={1} anzeige={`${laufzeit} ${laufzeit === 1 ? "Jahr" : "Jahre"}`} onChange={setLaufzeit} disabled={busy} testId="spielerprofil-gespraech-regler-laufzeit" />
+          <ReglerZeile label="Laufzeit" wert={laufzeit} min={1} max={5} schritt={1} anzeige={laufzeitAuswahlText(gameState, laufzeit)} onChange={setLaufzeit} disabled={busy} testId="spielerprofil-gespraech-regler-laufzeit" />
           <ZahlungsplanWahl wert={form} wunsch={ansicht.wunsch.form} laufzeit={laufzeit} onChange={(neu) => onZahlungsplan?.(neu)} disabled={busy} />
           {ansicht.gegen?.form && ansicht.gegen.form !== form ? (
             <small className="is-minus">{pr.Er} will den Plan „{ZAHLUNGSPLAN_TEXT[ansicht.gegen.form].wort}“.</small>

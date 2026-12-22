@@ -18,6 +18,8 @@ export type HomeV2TopPlayerCard = {
   men: number | null;
   soc: number | null;
   contractLength: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBisSaison?: number | null;
   /** Klasse und Volk aus dem Spielerprofil (Startseite zeigt „Hero · Lizard“). */
   className?: string | null;
   race?: string | null;

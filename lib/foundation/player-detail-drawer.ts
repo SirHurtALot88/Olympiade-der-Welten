@@ -178,6 +178,7 @@ import {
 } from "@/lib/training/training-levelup-service";
 import type { PlayerProgressionForecast } from "@/lib/training/training-plan-types";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 type PlayerDrawerAxisCard = {
   id: "pow" | "spe" | "men" | "soc";
@@ -2817,7 +2818,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       // Richtpreis der Ablöse (P1a). `team` ist der Verein des Spielers, die Zeile steht also auch bei Fremden; im Marktwert-Nebel darum als Spanne.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry)), player.marktwertAnzeige)
+          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry), vertragsEndSaison(input.gameState, rosterEntry)), player.marktwertAnzeige)
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),

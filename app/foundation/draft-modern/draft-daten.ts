@@ -89,8 +89,9 @@ export function useLigaDraft(input: {
   saveId: string;
   teamId: string | null;
   roomContext: FoundationRoomContext | null | undefined;
+  draftVertrag: string;
 }) {
-  const { saveId, teamId, roomContext } = input;
+  const { saveId, teamId, roomContext, draftVertrag } = input;
   const [ansicht, setAnsicht] = useState<LigaDraftAnsicht | null>(null);
   const [geladen, setGeladen] = useState(false);
   const [hintergrund, setHintergrund] = useState(false);
@@ -283,7 +284,7 @@ export function useLigaDraft(input: {
         const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel() });
         if (antwort.success) {
           setZeig(null);
-          meldung("g", `${name} gepickt`, "Draft-Vertrag: 1 Saison, Gehalt wie angezeigt.");
+          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`);
         } else if (!istStandKonflikt(antwort.error)) meldung("w", "Pick nicht möglich", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },
