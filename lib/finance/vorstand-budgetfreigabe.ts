@@ -52,6 +52,7 @@ import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
+import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
@@ -325,8 +326,10 @@ export type VorstandHerleitung = {
   verfuegbar: number;
   verkaufserloese: number;
   angezapft: number;
-  /** Erwarteter Sponsor (0,92 x Anker). */
+  /** Erwarteter Sponsor (0,92 x Anker); unter dem Ligageld samt TV-Geldern. */
   sponsorErwartung: number;
+  /** Davon die TV-Gelder (Ligageld), nur fuer die getrennte Anzeige; fehlt ohne Ligageld. */
+  tvErwartung?: number;
   /** Gehalt bei Soll-Kader. */
   zielgehalt: number;
   /** Basis des Gehaltstopfs = max(Sponsor, Zielgehalt) = „tragbares Gehalt“. */
@@ -698,6 +701,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const gehaltsSumme = gehaltsSumme0 + praemienGebucht;
   const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
   const sponsor = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const tvAnteil = topfPlanungTvAnteil(gameState, teamId);
   // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
   const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
   const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
@@ -994,6 +998,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       verkaufserloese: r2(verkaeufe),
       angezapft: r2(angezapft),
       sponsorErwartung: r2(sponsor),
+      ...(tvAnteil > 0 ? { tvErwartung: r2(tvAnteil) } : {}),
       zielgehalt: r2(zielgehalt),
       tragbaresGehalt: r2(basis),
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
