@@ -1,6 +1,7 @@
 /**
  * RICHTPREIS IM MARKTWERT-NEBEL (22.12.): der Wunsch des Verkaeufers zeigt bei einem fremden, nicht ausgescouteten Spieler eine Spanne.
  */
+import { abloeseImNebel } from "@/lib/market/abloese-modell";
 import { describe, expect, it, vi } from "vitest";
 
 const anzeige = vi.hoisted(() => ({ wert: null as null | { von: number; bis: number; exakt: boolean } }));
@@ -32,5 +33,22 @@ describe("verschleiereWunsch", () => {
   it("Absage bleibt Absage", () => {
     const nein = { ok: false as const, grund: "nicht_zu_haben" };
     expect(verschleiereWunsch(stand, "T1", "p1", nein)).toBe(nein);
+  });
+});
+
+describe("Richtpreis in der Akte (abloeseImNebel)", () => {
+  const anzeige = { richtpreis: 12, marktwert: 16, abloesefrei: false, hover: "Richtpreis 12,0 C = Marktwert 16,0 C × …" } as never;
+
+  it("zeigt bei verschleiertem Marktwert eine Spanne und keine genaue Zahl im Hover", () => {
+    const nebel = abloeseImNebel(anzeige, { von: 9.8, bis: 20.6, exakt: false })!;
+    expect(nebel.spanne).toEqual({ von: 7.4, bis: 15.5 });
+    expect(nebel.richtpreis).not.toBe(12);
+    expect(nebel.marktwert).not.toBe(16);
+    expect(nebel.hover).not.toMatch(/\d/);
+  });
+
+  it("laesst den genauen Wert stehen, wenn der Marktwert bekannt ist", () => {
+    expect(abloeseImNebel(anzeige, { von: 16, bis: 16, exakt: true })).toBe(anzeige);
+    expect(abloeseImNebel(anzeige, null)).toBe(anzeige);
   });
 });
