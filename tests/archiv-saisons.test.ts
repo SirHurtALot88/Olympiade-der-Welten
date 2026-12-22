@@ -158,7 +158,6 @@ describe("AR1 Saison-Archiv: Speichern und Laden", () => {
   it("Spielstand loeschen entfernt auch seine Archiv-Zeilen", () => {
     const { persistence, saveId } = speichere([schnappschuss("season-1")]);
     const anderer = persistence.createSave("Zweiter");
-    persistence.setActiveSave?.(anderer.saveId);
     expect(persistence.deleteSave(saveId)).toBe(true);
     expect(archivZeilen(saveId)).toHaveLength(0);
   });

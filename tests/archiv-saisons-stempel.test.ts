@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { archivSaisonsFuer, archivSaisonsSchalter, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
 
 const ENV = ["OLY_ARCHIV", "NEXT_PUBLIC_OLY_ARCHIV"] as const;
@@ -12,7 +13,7 @@ function spielstand(gewertet: string[] = []) {
       seasonId: "season-1",
       matchdayResults: gewertet.map((matchdayId) => ({ seasonId: "season-1", matchdayId })),
     },
-  } as never;
+  } as unknown as GameState;
 }
 
 describe("archiv-saisons: Stempel und Rueckweg", () => {
@@ -52,13 +53,13 @@ describe("archiv-saisons: Stempel und Rueckweg", () => {
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
     const gs = stempleArchivSaisons(spielstand());
     process.env.OLY_ARCHIV = "alt";
-    const mitRueckweg = stempleArchivSaisons({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
+    const mitRueckweg = stempleArchivSaisons({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as unknown as GameState);
     expect(archivSaisonsFuer(mitRueckweg, "md-1")).toBe("neu");
     expect(archivSaisonsFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
   it("gilt in jedem Spielmodus (reine Ablageform, nicht nur Battle)", () => {
-    const gs = stempleArchivSaisons({ ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never);
+    const gs = stempleArchivSaisons({ ...spielstand(), scenarioMeta: { gameMode: "manager" } } as unknown as GameState);
     expect(gs.seasonState.archivSaisons).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
   });
 });

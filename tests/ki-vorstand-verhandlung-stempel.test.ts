@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { kiVorstandVerhandlungFuer, kiVorstandVerhandlungSchalter, stempleKiVorstandVerhandlung } from "@/lib/resolve/ki-vorstand-verhandlung";
 
 const ENV = ["OLY_KI_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_KI_VORSTAND_VERHANDLUNG"] as const;
@@ -12,7 +13,7 @@ function spielstand(gewertet: string[] = []) {
       seasonId: "season-1",
       matchdayResults: gewertet.map((matchdayId) => ({ seasonId: "season-1", matchdayId })),
     },
-  } as never;
+  } as unknown as GameState;
 }
 
 describe("ki-vorstand-verhandlung: Stempel und Rueckweg", () => {
@@ -52,13 +53,13 @@ describe("ki-vorstand-verhandlung: Stempel und Rueckweg", () => {
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
     const gs = stempleKiVorstandVerhandlung(spielstand());
     process.env.OLY_KI_VORSTAND_VERHANDLUNG = "alt";
-    const mitRueckweg = stempleKiVorstandVerhandlung({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
+    const mitRueckweg = stempleKiVorstandVerhandlung({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as unknown as GameState);
     expect(kiVorstandVerhandlungFuer(mitRueckweg, "md-1")).toBe("neu");
     expect(kiVorstandVerhandlungFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
   it("jeder Spielmodus bekommt den Stempel (die Verhandlung gilt auch im Manager-Modus)", () => {
-    const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
+    const gs = { ...spielstand(), scenarioMeta: { gameMode: "manager" } } as unknown as GameState;
     expect((stempleKiVorstandVerhandlung(gs) as { seasonState: { kiVorstandVerhandlung?: unknown } }).seasonState.kiVorstandVerhandlung).toBeTruthy();
   });
 });
