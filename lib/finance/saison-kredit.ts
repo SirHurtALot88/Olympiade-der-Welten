@@ -15,7 +15,7 @@ import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/fi
 import { computeLoanTerms, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
-import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 

@@ -47,7 +47,7 @@ import {
   type ChronikSaison,
 } from "@/lib/foundation/transfer-chronik";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
-import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { leseSaisonHistorie, type FoundationSeasonHistoryPlayerEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { getSeasonPointsLedger } from "@/lib/foundation/get-season-derivations";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";

@@ -172,7 +172,7 @@ describe("Fall 3: getTeamActualSalaryTotal ist die Cashflow-Summe", () => {
   });
 
   it("die Finanzen-Seite summiert über denselben Helper", () => {
-    expect(quelle("lib/foundation/finances/use-finances-view-model.ts")).toContain(
+    expect(quelle("lib/foundation/finances/finances-view-model.ts")).toContain(
       "const salaryTotal = getTeamActualSalaryTotal(gameState, teamId);",
     );
   });

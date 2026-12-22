@@ -78,6 +78,8 @@ describe("auslandLohn: nach dem Fenster rueckt nach, wer noch Plaetze offen hat"
       false,
       false,
       false,
+      false,
+      false,
       lohn,
     );
 
