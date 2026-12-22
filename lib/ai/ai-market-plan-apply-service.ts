@@ -1,4 +1,6 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { randomUUID } from "node:crypto";
@@ -2134,6 +2136,8 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
         ...getContractShapeTeamContext(preflightGameState, team.teamId),
         // Vertragswert (Stempel `vertragsPlan`): Laufzeit 1-5 und Form nach W.
         vertragswert: vertragswertKaufKontext(preflightGameState, team.teamId, candidatePlayer),
+        laufzeitPlan: candidatePlayer && kiLaufzeitPlanFuerKauf(preflightGameState, team.teamId, candidatePlayer, vertragswertKaufKontext(preflightGameState, team.teamId, candidatePlayer)?.erwartung.stufe ?? null),
+        laufzeitNachlass: laufzeitNachlassFuer(preflightGameState),
         laufzeitFenster: laufzeitFensterFuer(preflightGameState, candidatePlayer, { profil: getTeamStrategyProfile(preflightGameState, team.teamId), teamId: team.teamId }),
       });
       const buyPreview = previewLocalTransfermarktBuy({

@@ -5,6 +5,7 @@
  * Leitplanken (Konzept 11a): Kaufbudget aus der Kasse, Kappe auf die Top-6-Summe je Klub gegen das beste eigene Team (schwache
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
+import { laufzeitBand, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import {
   ABFINDUNG_FAKTOR,
   AUSLAND_GEHALT_ZIELQUOTE,
@@ -278,7 +279,7 @@ export function vermittleErsetzten(input: {
     bucheKonto(kaeufer.id, "abloese_gezahlt", -preis, konto);
     bucheKonto(input.verkaeufer.id, "abloese_erhalten", preis, { gegenpartei: kaeufer.id, gruppe: konto.gruppe });
     kaeufer.kasse = runde(kaeufer.kasse - preis);
-    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
+    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: input.vertrag.p, kader: kaeufer.spieler, saison: input.saison, mw: input.mw }) });
     input.verkaeufer.kasse = runde(input.verkaeufer.kasse + preis);
     return true;
   }
@@ -485,6 +486,40 @@ export function laufzeitZiehen(rng: () => number): number {
   return LAUFZEIT_GEWICHTE[LAUFZEIT_GEWICHTE.length - 1]![0];
 }
 
+/** LAUFZEIT-PLAN (Stempel `laufzeitPlan`): liefert Alter und Potenzial eines Spielers, solange der Kern-Aufruf laeuft; `null` = die alte Zufallsziehung. */
+export type SchattenLaufzeitSpieler = (spielerId: string) => { alter: number | null; klaresPotenzial: boolean };
+let aktiveLaufzeitSpieler: SchattenLaufzeitSpieler | null = null;
+export function mitSchattenLaufzeitPlan<T>(spieler: SchattenLaufzeitSpieler | null, arbeit: () => T): T {
+  const alt = aktiveLaufzeitSpieler;
+  aktiveLaufzeitSpieler = spieler;
+  try {
+    return arbeit();
+  } finally {
+    aktiveLaufzeitSpieler = alt;
+  }
+}
+
+/**
+ * Laufzeit eines neuen Vertrags im Ausland: wie bei uns nach Rolle und Alter, mit verteilten Vertragsenden. Der Wurf wird immer verbraucht, damit die uebrige Zufallsfolge
+ * gleich bleibt. `kader` sind die Vertraege des Klubs (ohne oder mit dem Spieler selbst), `e` = Saison, nach der ein Vertrag endet.
+ */
+export function laufzeitFuerKlub(
+  rng: () => number,
+  input: { spielerId: string; kader: ReadonlyArray<{ p: string; e: number }>; saison: number; mw: (id: string) => number },
+): number {
+  const gewuerfelt = laufzeitZiehen(rng);
+  if (!aktiveLaufzeitSpieler) return gewuerfelt;
+  const andere = input.kader.filter((v) => v.p !== input.spielerId);
+  const wert = input.mw(input.spielerId);
+  const rang = 1 + andere.filter((v) => input.mw(v.p) > wert).length;
+  const enden = new Map<number, number>();
+  for (const v of andere) {
+    const offset = v.e - input.saison;
+    if (offset >= 1) enden.set(offset, (enden.get(offset) ?? 0) + 1);
+  }
+  return waehleStaffelLaufzeit(laufzeitBand({ ...aktiveLaufzeitSpieler(input.spielerId), rang }), enden);
+}
+
 export function runde(wert: number): number {
   return Math.round(wert * 100) / 100;
 }
@@ -661,11 +696,17 @@ export function erzeugeSchattenWelt(input: {
 
   kontoSaison(input.saison);
   const teams: SchattenTeam[] = arbeit.map((team) => {
-    const spieler: SchattenVertrag[] = team.kader.map((eintrag) => ({
-      p: eintrag.p,
-      g: runde(gehaltZiel(eintrag.mw, team.stamm.kontinent) * (1 + eintrag.auf)),
-      e: input.saison + laufzeitZiehen(rng),
-    }));
+    const mwImKader = new Map(team.kader.map((eintrag) => [eintrag.p, eintrag.mw] as const));
+    const spieler: SchattenVertrag[] = [];
+    for (const eintrag of team.kader) {
+      // Die schon unterschriebenen Vertraege zaehlen fuer die Verteilung; der Rang kommt aus dem ganzen Kader.
+      const kader = team.kader.map((k) => spieler.find((v) => v.p === k.p) ?? { p: k.p, e: input.saison });
+      spieler.push({
+        p: eintrag.p,
+        g: runde(gehaltZiel(eintrag.mw, team.stamm.kontinent) * (1 + eintrag.auf)),
+        e: input.saison + laufzeitFuerKlub(rng, { spielerId: eintrag.p, kader, saison: input.saison, mw: (id) => mwImKader.get(id) ?? 0 }),
+      });
+    }
     const gehalt = spieler.reduce((a, v) => a + v.g, 0);
     const startkasse = runde(RUECKLAGE_ANTEIL * gehalt + START_KASSE_EINNAHMEN * (geldNeuStart ? gesamtStart(team.stamm) : einnahmenVon(team.stamm, 1, liga2Start)));
     bucheKonto(team.stamm.id, "startkasse", startkasse);
@@ -807,7 +848,7 @@ export function schattenJahresabschluss(input: {
       if (v.e > input.saison) {
         bleiben.push(v);
       } else if ((neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && (!aktiveAuslandGeld || laufendeGehaelter + gehaltZiel(mw(v.p), team.k) <= sperreGehalt)) {
-        bleiben.push({ p: v.p, g: runde(gehaltZiel(mw(v.p), team.k)), e: input.saison + laufzeitZiehen(rng) });
+        bleiben.push({ p: v.p, g: runde(gehaltZiel(mw(v.p), team.k)), e: input.saison + laufzeitFuerKlub(rng, { spielerId: v.p, kader: team.spieler.map((x) => bleiben.find((b) => b.p === x.p) ?? x), saison: input.saison, mw }) });
         laufendeGehaelter += gehaltZiel(mw(v.p), team.k);
         verlaengert += 1;
       } else {
@@ -846,7 +887,7 @@ export function schattenJahresabschluss(input: {
   const nimmFuer = (team: SchattenTeam, spieler: SpielerMw, ersetzt?: SchattenVertrag) => {
     const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);
     if (stelle >= 0) pool.splice(stelle, 1);
-    team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k)), e: naechsteSaison + laufzeitZiehen(rng) });
+    team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k)), e: naechsteSaison + laufzeitFuerKlub(rng, { spielerId: spieler.id, kader: team.spieler, saison: naechsteSaison, mw }) });
     bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
     team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltZiel(spieler.mw, team.k));
     verpflichtet += 1;
@@ -992,7 +1033,7 @@ export function verpflichteGuteFreie(input: {
     const stelle = pool.findIndex((eintrag) => eintrag.id === spieler.id);
     if (stelle >= 0) pool.splice(stelle, 1);
     const gehaltNeu = gehaltZiel(spieler.mw, team.k) * abschlag(spieler.id) * (1 + aufschlag);
-    team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitZiehen(input.rng) });
+    team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: spieler.id, kader: team.spieler, saison: input.saison, mw }) });
     bucheKonto(team.id, "handgeld", -HANDGELD_ANTEIL * gehaltNeu);
     team.kasse = runde(team.kasse - HANDGELD_ANTEIL * gehaltNeu);
     anzahl += 1;

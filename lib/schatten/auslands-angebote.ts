@@ -45,7 +45,7 @@ import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSic
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
-import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, laufzeitFuerKlub, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import {
   AUSLAND_KADER_MIN_NACH_VERKAUF,
@@ -242,7 +242,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
       mw: kandidat.mw,
       gehaltDort: runde(gehaltZiel(kandidat.mw, kaeufer.k)),
       gehaltJetzt: runde(kandidat.eintrag.salary),
-      vertragsEnde: saison + laufzeitZiehen(rng),
+      vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId: kandidat.eintrag.playerId, kader: kaeufer.spieler, saison, mw: (id) => mwVon(id) ?? 0 }),
       status: "offen",
       erstelltSpieltag: gebucht,
     };
