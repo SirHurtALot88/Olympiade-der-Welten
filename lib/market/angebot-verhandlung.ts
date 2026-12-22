@@ -12,7 +12,7 @@
  * Paar-Laune verschieden, nie sichtbar). Bis zur Schmerzgrenze nimmt er an; darueber bewegt sich sein Gegenangebot Runde fuer Runde auf den Kaeufer zu (nie sofort der volle Preis, nie unter der Schmerzgrenze).
  * Dazu eine Vorliebe je Klub (Geld jetzt oder Raten), die den Abzinsungssatz der Raten verschiebt und in einem Satz angedeutet wird. Ohne den Stempel gilt die alte feste Toleranz (`annehmenBis`).
  */
-import type { GameState, VerhandlungsStand } from "@/lib/data/olyDataTypes";
+import type { GameState, VerhandlungsStand, ContractShape } from "@/lib/data/olyDataTypes";
 import {
   abloeseSaisonNr,
   abzinsungssatz,
@@ -177,6 +177,8 @@ export type VerhandlungsWunsch =
       ok: true;
       richtpreis: number;
       wunsch: Zahlweise;
+      /** Marktwert-Nebel: der Richtpreis ist nur als Spanne bekannt, `richtpreis` und `wunsch` stehen auf ihrer Mitte (`lib/market/richtpreis-nebel.ts`). */
+      richtpreisSpanne?: { von: number; bis: number };
       lage: VerkaeuferKassenlage;
       satz: number;
       geduld: number;
@@ -189,7 +191,7 @@ export type VerhandlungsWunsch =
       /** VERHANDLUNG-INTERESSEN: die Saetze zu Mitbietern, Rivale und Wechselwunsch dieses Geschaefts (ohne Zahlen); leer ohne Stempel. */
       interessen?: Array<{ art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz"; text: string }>;
       /** VERHANDLUNG-KLAUSELN (S7): WORTE (nie Zahlen), wie viel dem Verkaeufer die gerade eingestellten Klauseln wert sind; nur wenn der Kasten sie angefragt hat. */
-      klauselWorte?: { weiterverkauf: "kaum" | "etwas" | "spuerbar" | "viel" | null; bonus: "kaum" | "etwas" | "spuerbar" | "viel" | null };
+      klauselWorte?: { weiterverkauf: "kaum" | "etwas" | "spuerbar" | "viel" | null; bonus: "kaum" | "etwas" | "spuerbar" | "viel" | null; spieltag?: "kaum" | "etwas" | "spuerbar" | "viel" | null };
       /** VERHANDLUNG-KLAUSELN (S8): der Spieler hat eine gueltige Ausstiegsklausel; wer mindestens `betrag` sofort bietet, holt ihn ohne Verhandlung (bis Saison `bisSaisonNr`). */
       ausstieg?: { betrag: number; bisSaisonNr: number };
     }
@@ -199,9 +201,14 @@ export type VerhandlungsWunsch =
 export type AngebotPaket = {
   gehalt: number;
   laufzeit: number;
+  /** Sein Wunsch beim Zahlungsplan (Vorbelegung) und der, den der Wechsel ohne Gespraech bucht. */
+  form?: ContractShape;
+  standardForm?: ContractShape;
   handgeld: number;
   handgeldKlasse: string | null;
   kasseFrei: number;
+  /** Was das eigene laufende Angebot fuer diesen Spieler schon festhaelt (in `kasseFrei` abgezogen), aus demselben Stand. */
+  eigenReserviert?: number;
   rahmen: { abloeseFrei: number; gehaltFrei: number } | null;
   /** Der Kaeufer steht unter dem Pflichtkader: dort sperrt der Vorstand nie. */
   unterPflichtkader: boolean;

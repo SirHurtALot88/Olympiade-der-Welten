@@ -9,13 +9,16 @@ import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
-import { baueKaderBlick, einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
+import { einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { geld, marktwertGeld, zahl } from "./bausteine";
 import { DisziplinWert, OvrWert } from "./stufen-anzeige";
+import { VerhandlungWerte } from "./VerhandlungWerte";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
 /** Ein Hover mit Überschrift und einem Satz (die Erklärungen stehen nur hier, nie im Fließtext der Maske). */
@@ -69,42 +72,27 @@ function balken(werte: number[], max: number, labels: string[]) {
 
 /**
  * LINKE SPALTE des Verhandlungsfensters (21.12., Scheibe 2): der Spieler im Überblick, nur lesen. Alle Zahlen kommen aus dem Profilmodell und der
- * gebuchten Saison; im Nebel zeigt die Spalte Spannen, nie einen wahren Wert (Kaderränge als „von bis“). „Bei uns“ rechnet gegen das aktive Team
- * des Betrachters (`meinTeamId`), nie gegen ein fest verdrahtetes Team.
+ * gebuchten Saison; im Nebel zeigt die Spalte Spannen, nie einen wahren Wert. Was er für das eigene Team bedeutet, steht unten (`VerhandlungKosten`).
  */
-export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; meinTeamId: string }) {
+export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const gameState = modell.gameState;
   const nebel = modell.nebel;
-  const meinTeam = gameState?.teams.find((team) => team.teamId === meinTeamId) ?? null;
   const klubTeam = gameState?.teams.find((team) => team.teamId === data.teamId) ?? null;
 
   // Saison-Leistung aus den Profildaten (dasselbe gebuchte Punkte-Ledger wie der Reiter Leistung): Einsätze und PP gesamt, daraus PP je Einsatz.
+  const ausland = data.ausland ?? null;
   const leistung = useMemo(() => {
-    const saison = data.seasonPerformance;
+    // Auslandsspieler: dieselben Zahlen wie in der Bestenliste, unser Ledger kennt sie nicht.
+    const saison = data.ausland ? (data.ausland.saison && { appearances: data.ausland.saison.einsaetze, totalPoints: data.ausland.saison.pp }) : data.seasonPerformance;
     if (!saison || saison.appearances <= 0 || saison.totalPoints == null) return null;
     return { einsaetze: saison.appearances, pp: saison.totalPoints, schnitt: saison.totalPoints / saison.appearances };
-  }, [data.seasonPerformance]);
-  const einsatz = useMemo(() => (gameState ? einsatzBlick(gameState, leistung?.einsaetze ?? 0, modell.ppReihe) : null), [gameState, leistung, modell.ppReihe]);
-  const kader = useMemo(
-    () =>
-      gameState
-        ? baueKaderBlick(
-            gameState,
-            meinTeamId,
-            data.playerId,
-            data.disciplineValues.map((zeile) => ({ id: zeile.id, label: zeile.label, wert: zeile.value })),
-            modell.nebelBreite,
-          )
-        : null,
-    [gameState, meinTeamId, data.playerId, data.disciplineValues, modell.nebelBreite],
-  );
-
+  }, [data.seasonPerformance, data.ausland]);
+  const einsatz = useMemo(() => (gameState && !data.ausland ? einsatzBlick(gameState, leistung?.einsaetze ?? 0, modell.ppReihe) : null), [gameState, data.ausland, leistung, modell.ppReihe]);
   const eignungen = useMemo(
     () => [...data.disciplineValues].filter((zeile) => zeile.value != null).sort((a, b) => (b.value ?? 0) - (a.value ?? 0)).slice(0, 4),
     [data.disciplineValues],
   );
-  const logo = data.teamId ? getTeamLogoBrowserUrl(data.teamId, klubTeam?.logoPath ?? null) : null;
-  const meinLogo = getTeamLogoBrowserUrl(meinTeamId, meinTeam?.logoPath ?? null);
+  const logo = data.teamId ? getTeamLogoBrowserUrl(data.teamId, klubTeam?.logoPath ?? (istAuslandKlubId(data.teamId) ? auslandLogoUrl(data.teamId) : null)) : null;
   const form = modell.form;
   const formDa = form?.formVerfuegbar === true;
   const moral = form?.moral ?? data.morale?.morale ?? null;
@@ -167,7 +155,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
           <Kennzahl
             label="PP je Einsatz"
             wert={leistung?.schnitt != null ? zahl(leistung.schnitt, 1) : "—"}
-            sub={leistung ? `${zahl(leistung.pp, 1)} gesamt${ppRang != null && ppVon > 0 ? ` · Rang ${ppRang}` : ""}` : "noch kein Einsatz"}
+            sub={leistung ? `${zahl(leistung.pp, 1)} gesamt${ppRang != null && ppVon > 0 ? ` · Rang ${ppRang}` : ""}` : ausland ? "keine Daten" : "noch kein Einsatz"}
             titel="Performance-Punkte"
             text={`Seine echte Leistung in dieser Saison, öffentlich sichtbar. Die Besten liegen um 5 je Einsatz.${ppRang != null && ppVon > 0 ? ` Gesamt-PP: Rang ${ppRang} von ${ppVon} in der Liga.` : ""}`}
           />
@@ -188,6 +176,9 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             text="Den genauen Wert eines fremden Spielers kennt nur sein Klub. Eigene Spieler siehst du genau."
           />
         </div>
+
+        <div className="vf-gr">Attribute und Bereiche</div>
+        <VerhandlungWerte data={data} modell={modell} />
 
         <div className="vf-gr">Vertrag bei {data.teamName ?? "—"} · Verfassung</div>
         <div className="vf-kzn vf-k5" data-testid="verhandlung-verfassung">
@@ -210,7 +201,7 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             label="Form"
             farbe={formDa ? (form!.formStufe > 0 ? "gruen" : form!.formStufe < 0 ? "rot" : "gelb") : "aus"}
             wert={formDa ? <BcFormPfeil stufe={form!.formStufe} /> : "—"}
-            sub={formDa ? form!.formWort : "noch ohne Einsatz"}
+            sub={formDa ? form!.formWort : "kein Einsatz"}
             titel="Form"
             text="Die Form ändert sich jeden Spieltag. Sie wirkt auf seine Eignung im Einsatz."
           />
@@ -235,18 +226,22 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
 
         <div className="vf-gr">Leistung und Einsätze</div>
         <div className="vf-lst" data-testid="verhandlung-einsaetze">
-          <Tipp klasse="vf-lk" titel="Einsätze diese Saison" text={einsatz && einsatz.moeglich > 0 ? `${einsatz.einsaetze} von ${einsatz.moeglich} möglichen Einsätzen bis Spieltag ${einsatz.gespielt}.` : "Die Saison hat noch keinen gebuchten Spieltag."}>
+          <Tipp klasse="vf-lk" titel="Einsätze diese Saison" text={ausland ? (leistung ? "Seine Einsätze in der Auslandsliga, wie in der Bestenliste." : "Für diesen Auslandsspieler gibt es keine Daten.") : einsatz && einsatz.moeglich > 0 ? `${einsatz.einsaetze} von ${einsatz.moeglich} möglichen Einsätzen bis Spieltag ${einsatz.gespielt}.` : "Die Saison hat noch keinen gebuchten Spieltag."}>
             <small>Einsätze der Saison</small>
             <b className="vf-t">
-              {einsatz?.einsaetze ?? 0}
+              {ausland ? (leistung?.einsaetze ?? "—") : (einsatz?.einsaetze ?? 0)}
               {einsatz && einsatz.moeglich > 0 ? <span> von {einsatz.moeglich}</span> : null}
             </b>
-            <div className="vf-pg">
-              <i>
-                <b style={{ width: `${Math.round((einsatz?.quote ?? 0) * 100)}%` }} />
-              </i>
-              <span>{einsatz?.quote != null ? `${Math.round(einsatz.quote * 100)} %` : "—"}</span>
-            </div>
+            {ausland ? (
+              <em>{leistung ? "in der Auslandsliga" : "keine Daten"}</em>
+            ) : (
+              <div className="vf-pg">
+                <i>
+                  <b style={{ width: `${Math.round((einsatz?.quote ?? 0) * 100)}%` }} />
+                </i>
+                <span>{einsatz?.quote != null ? `${Math.round(einsatz.quote * 100)} %` : "—"}</span>
+              </div>
+            )}
           </Tipp>
           <Tipp
             klasse="vf-lk"
@@ -254,11 +249,11 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             text="Seine Punkte je Saison. Sie sind öffentlich sichtbar."
           >
             <small>PP letzte Saisons</small>
-            {letzteSaisons.length > 0 ? balken(letzteSaisons.map((zeile) => zeile.pps ?? 0), Math.max(1, ...letzteSaisons.map((zeile) => zeile.pps ?? 0)), letzteSaisons.map((zeile) => `${zeile.seasonName.replace(/^Season\s*/i, "S")} · ${zahl(zeile.pps, 1)}`)) : <em>keine frühere Saison</em>}
+            {letzteSaisons.length > 0 ? balken(letzteSaisons.map((zeile) => zeile.pps ?? 0), Math.max(1, ...letzteSaisons.map((zeile) => zeile.pps ?? 0)), letzteSaisons.map((zeile) => `${zeile.seasonName.replace(/^Season\s*/i, "S")} · ${zahl(zeile.pps, 1)}`)) : <em>{ausland ? "keine Daten" : "keine frühere Saison"}</em>}
           </Tipp>
           <Tipp klasse="vf-lk" titel="PP der letzten Spieltage" text="PP je Einsatz an jedem der letzten gespielten Spieltage. Ein leerer Balken heißt: kein Einsatz an dem Tag.">
             <small>PP letzte Spieltage</small>
-            {einsatz && einsatz.letzte.length > 0 ? balken(einsatz.letzte.map((tag) => tag.pp ?? 0), Math.max(1, ...einsatz.letzte.map((tag) => tag.pp ?? 0)), einsatz.letzte.map((tag) => String(tag.nummer))) : <em>noch kein Spieltag gespielt</em>}
+            {einsatz && einsatz.letzte.length > 0 ? balken(einsatz.letzte.map((tag) => tag.pp ?? 0), Math.max(1, ...einsatz.letzte.map((tag) => tag.pp ?? 0)), einsatz.letzte.map((tag) => String(tag.nummer))) : <em>{ausland ? "keine Daten" : "noch kein Spieltag gespielt"}</em>}
           </Tipp>
         </div>
 
@@ -293,50 +288,6 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
           {eigenschaften.length === 0 && verborgen === 0 ? <span className="vf-leise">Keine auffälligen Eigenschaften.</span> : null}
         </div>
 
-        <div className="vf-gr">
-          Bei uns: {meinTeam?.name ?? "dein Team"}
-          {meinLogo ? <OptimizedMediaImage className="vf-wp" src={meinLogo} alt="" /> : null}
-        </div>
-        {kader ? (
-          <div className="vf-fit" data-testid="verhandlung-bei-uns">
-            <Tipp
-              klasse={`vf-lk vf-fitk${kader.fit === "passt gut" ? " vf-sf-gruen" : kader.fit === "passt" ? " vf-sf-gelb" : ""}`}
-              titel="Team-Fit"
-              text={`Wie gut er in unseren Kader passt: in ${kader.inBesten6} von ${kader.disziplinenGesamt} Disziplinen käme er sicher unter unsere besten sechs.`}
-            >
-              <small>Team-Fit</small>
-              <b className="vf-w">{kader.fit ?? "—"}</b>
-              <em>
-                {kader.inBesten6} von {kader.disziplinenGesamt} Disziplinen in unseren besten sechs
-              </em>
-            </Tipp>
-            <Tipp
-              klasse="vf-lk"
-              titel="Kaderstärke"
-              text={nebel ? "Mittel unserer besten sechs je Disziplin. Bei einem Fremden rechnet die Anzeige nur mit der Untergrenze seiner Werte." : "Mittel unserer besten sechs je Disziplin, mit und ohne ihn."}
-            >
-              <small>Kaderstärke beste 6</small>
-              <b className="vf-t">
-                {kader.staerkeVorher != null ? zahl(kader.staerkeVorher, 1) : "—"} <span>→</span>{" "}
-                {nebel ? (kader.gewinn != null && kader.gewinn > 0.05 ? "steigt" : "bleibt") : kader.staerkeNachher != null ? zahl(kader.staerkeNachher, 1) : "—"}
-              </b>
-              <em>Kader danach: {kader.kaderGroesse + 1} Spieler</em>
-            </Tipp>
-            <Tipp klasse="vf-lk vf-rg" titel="Kaderränge, wenn er kommt" text="Wo er in unserem Kader stehen würde. Rang 1 ist der beste. Bei einem Fremden steht eine Spanne.">
-              <small>Kaderränge, wenn er kommt</small>
-              <div className="vf-rgs">
-                {kader.disziplinen
-                  .filter((zeile) => eignungen.some((e) => e.id === zeile.id) && zeile.rangVon != null)
-                  .map((zeile) => (
-                    <span key={zeile.id} className={`vf-sf-${(zeile.rangBis ?? 99) <= 1 ? "blau" : (zeile.rangBis ?? 99) <= 3 ? "gruen" : (zeile.rangBis ?? 99) <= 6 ? "gelb" : "orange"}`}>
-                      <b className="vf-t">{zeile.rangVon === zeile.rangBis ? `${zeile.rangVon}.` : `${zeile.rangVon}.–${zeile.rangBis}.`}</b>
-                      {zeile.label}
-                    </span>
-                  ))}
-              </div>
-            </Tipp>
-          </div>
-        ) : null}
       </div>
     </section>
   );

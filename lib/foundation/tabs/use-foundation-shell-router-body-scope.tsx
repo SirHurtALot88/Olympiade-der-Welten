@@ -6619,6 +6619,38 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** VORVERTRAG (22.12.): Spieler mit auslaufendem Vertrag direkt ansprechen. Immer das aktive Team des Managers; der Server prueft alles. */
+  async function vorvertragAktion(
+    playerId: string,
+    aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck",
+    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string },
+  ): Promise<{ ok: boolean; reason: string | null; erwartet?: number | null; ansicht: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht | null }> {
+    const nichts = { ok: false, reason: "not_available", ansicht: null };
+    if (!activeManagerTeamId || readMeta.source === "prisma") return nichts;
+    if (aktion !== "vorvertrag_lesen") {
+      if (readMeta.readOnly) {
+        showReadOnlyNotice();
+        return nichts;
+      }
+      if (!canManageTeamId(activeManagerTeamId)) {
+        showTeamManagementLockedNotice();
+        return nichts;
+      }
+    }
+    try {
+      const response = await fetch("/api/transfermarkt/angebote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, aktion, playerId, ...daten, source: readMeta.source })),
+      });
+      const payload = (await response.json()) as { success?: boolean; error?: string | null; erwartet?: number | null; ansicht?: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht };
+      if (aktion !== "vorvertrag_lesen") await loadSave(activeSaveId);
+      return { ok: Boolean(response.ok && payload.success), reason: payload.error ?? null, erwartet: payload.erwartet ?? null, ansicht: payload.ansicht ?? null };
+    } catch {
+      return { ok: false, reason: "network_error", ansicht: null };
+    }
+  }
+
   /**
    * SPIELERGESPRAECH (S5, 21.12., Stempel `verhandlungSpieler`): lesen (kein Neuladen) und die Runden Bieten, Gegenforderung annehmen, Standard-Konditionen. Immer das
    * aktive Team des Managers als Kaeufer; Gehalt, Laufzeit und Rolle bringt nur das Gebot mit, alles andere liest der Server aus dem Vorgang.
@@ -6626,7 +6658,7 @@ export function useFoundationShellRouterBodyScope({
   async function spielerGespraechAktion(
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
   ): Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }> {
     if (!activeManagerTeamId || readMeta.source === "prisma") return { ok: false, reason: "not_available", gespraech: null };
     if (aktion !== "spieler_lesen") {
@@ -13778,6 +13810,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAngebot,
     bieteFuerSpieler,
     spielerGespraechAktion,
+    vorvertragAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,

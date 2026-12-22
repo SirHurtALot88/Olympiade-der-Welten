@@ -44,6 +44,7 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
 import { vorstandKachel } from "./VorstandKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
@@ -377,6 +378,8 @@ const ART_TEXT: Record<string, string> = {
   gehalt_und_sponsor_saisonende: "Saisonabrechnung",
   gehalt_spieltag: "Gehalt",
   sponsor_basis_spieltag: "Sponsor-Basis",
+  tv_geld_spieltag: "TV-Gelder",
+  tv_korrektur_spieltag: "TV-Korrektur",
   rang_abschlag_spieltag: "Rangprämie Abschlag",
   rang_schlussausgleich: "Rangprämie Schlussausgleich",
   gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
@@ -461,6 +464,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
           </span>
         </div>
       ) : null}
+      <OffeneBoni zeilen={m.offeneBoni} />
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Wann" kopf={kopf("wann")} titel="Reihenfolge der Buchungen; Klick sortiert, nochmal klicken dreht die Richtung" />
         <FinKopf text="Art" kopf={kopf("art")} />
@@ -1089,6 +1093,12 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
                   <small>
                     je Spieltag · gebucht {zahl(tv.aufKonto, 1)} C, offen {zahl(tv.offen, 1)} C
                   </small>
+                  {tv.korrektur && (tv.korrektur.gebucht || tv.korrektur.spieltage > 0) ? (
+                    <small data-testid="fin-tv-korrektur">
+                      {tv.korrektur.gebucht ? "Korrektur am letzten Spieltag (gebucht)" : "Korrektur am letzten Spieltag, Stand heute"}{" "}
+                      <Delta wert={tv.korrektur.betrag} nk={1} suffix="C" schwelle={0.05} />
+                    </small>
+                  ) : null}
                 </span>
                 <strong className="bc-t"><Delta wert={tv.gesamt} nk={1} suffix="C" schwelle={0.05} /></strong>
               </div>
@@ -1447,6 +1457,9 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
                     {sponsorStand.tv.gesamt > 0.004
                       ? `Sockel ${zahl(sponsorStand.tv.sockel, 1)} + ${sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahl(sponsorStand.tv.preisgeld, 1)}`
                       : "je Spieltag gezahlt"}
+                    {sponsorStand.tv.korrektur && (sponsorStand.tv.korrektur.gebucht || sponsorStand.tv.korrektur.spieltage > 0)
+                      ? ` · Korrektur ${sponsorStand.tv.korrektur.gebucht ? "gebucht" : "Stand heute"} ${sponsorStand.tv.korrektur.betrag > 0 ? "+" : sponsorStand.tv.korrektur.betrag < 0 ? "−" : "±"}${zahl(Math.abs(sponsorStand.tv.korrektur.betrag), 1)} C`
+                      : ""}
                   </small>
                 ) : null}
               </span>

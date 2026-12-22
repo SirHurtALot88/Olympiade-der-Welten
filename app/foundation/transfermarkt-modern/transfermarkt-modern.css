@@ -583,6 +583,9 @@
 
 /* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf, rechts neben dem Namen. */
 .tmk .dlg .buehne-f .bf-paar{position:absolute;right:calc(1.2 * var(--u));bottom:calc(.5 * var(--u));z-index:1}
+/* Kauf und Verlängerung (Chris 22.12.): das Porträt größer als die Figur, dafür ein höherer Kopf. */
+.tmk [data-testid="tm-tisch"] .dg .buehne-f{height:calc(19 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f .sbf-bild{height:calc(14 * var(--u))}
 .tmk .dlg .buehne-f .txt{top:calc(.8 * var(--u));bottom:auto;right:calc(.9 * var(--u));max-width:none}
 /* Sichtprüfung 29.11.: die Eignungszeile brach bei 11u Breite um („PP“ allein in der zweiten Zeile). */
 .tmk .dlg .buehne-f .txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

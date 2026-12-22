@@ -17,6 +17,8 @@ import {
   verhandlungsWunschFuer,
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
+import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
+import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -33,14 +35,16 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   nachbessern       VERHANDLUNG-GEDULD, Kaeufer: auf eine Gegenforderung ein neues Gebot (angebotId, betrag, raten, sofort, klauseln); neue Runde, die Verkaeufer-KI antwortet gleich
  *   (S7) `anbieten` und `nachbessern` nehmen `klauseln` (Weiterverkaufsanteil, Einsatz-Bonus); `wunsch` nimmt `klauseln` und `betrag` und nennt in `klauselWorte` WORTE, wie viel sie dem Verkaeufer wert sind.
  *   spieler_lesen     (nur lesen) VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung (angebotId): sein Wunsch, die Kaderrollen, die letzte Antwort
- *   spieler_bieten    Kaeufer: Gehalt, Laufzeit und Kaderrolle bieten (angebotId, gehalt, laufzeit, rolle); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
+ *   spieler_bieten    Kaeufer: Gehalt, Laufzeit, Kaderrolle und Zahlungsplan bieten (angebotId, gehalt, laufzeit, rolle, form); er antwortet (Zusage, Gegenforderung, Lowball, Nein)
  *   (S8) `spieler_bieten` nimmt `klausel` (true = seine Forderung gewaehren: Ausstiegsklausel bzw. Einsatzpraemie); die Forderung steht in `gespraech.forderung`.
  *   spieler_gegen_annehmen / spieler_standard   seine Gegenforderung annehmen bzw. ohne Gespraech seine Standard-Konditionen nehmen
+ *   vorvertrag_lesen  (nur lesen) VORVERTRAG (22.12.): Wunsch eines Spielers mit auslaufendem Vertrag (playerId)
+ *   vorvertrag_bieten Gehalt und Laufzeit direkt an den Spieler (playerId, gehalt, laufzeit), ohne Abloese; vorvertrag_zurueck nimmt das Angebot zurueck (angebotId)
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
  * Antwort der Verkaeufer-KI und der Wechsel gleich danach (`fuehreAngeboteAus`), sonst im naechsten Spieltagsabschluss bzw. Fenster.
  */
-type Aktion = "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
+type Aktion = "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck" | "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
 
 type Body = {
   saveId?: string;
@@ -57,6 +61,9 @@ type Body = {
   gehalt?: number;
   laufzeit?: number;
   rolle?: string;
+  /** Zahlungsplan im Spielergespraech (balanced, front_loaded, back_loaded). */
+  form?: string;
+  klauselVielfaches?: number;
   /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
   klausel?: boolean;
   angebotId?: string;
@@ -70,7 +77,7 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
-const AKTIONEN = new Set<Aktion>(["lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
+const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
 
 export async function POST(request: Request) {
   try {
@@ -98,22 +105,8 @@ export async function POST(request: Request) {
       };
     };
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
-    if (aktion === "wunsch") {
-      const playerId = body.playerId?.trim() ?? "";
-      if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId, body.klauseln ? { klauseln: body.klauseln, betrag: body.betrag ?? null } : null);
-      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
-      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
-      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
-    }
-
-    if (aktion === "spieler_lesen") {
-      const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
-      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
-    }
-
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
+    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -124,7 +117,8 @@ export async function POST(request: Request) {
       teamId,
       action: alsVerkaeufer ? "sell" : "buy",
       source: "sqlite",
-      dryRun: false,
+      // Lesen prueft denselben Besitz wie Schreiben: sonst sieht man mit fremder teamId Angebote und Kasse eines anderen Menschen.
+      dryRun: nurLesen,
       confirmToken: body.confirmToken,
       expectedConfirmToken: body.expectedConfirmToken,
       activeManagerTeamId: body.activeManagerTeamId,
@@ -135,11 +129,51 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }
 
+    // Erst nach der Besitzpruefung: die Vorschau (Gehalt, Handgeld) gehoert dem Team, das fragt.
+    if (aktion === "vorvertrag_lesen") {
+      return NextResponse.json({ success: true, ansicht: { wunsch: vorvertragWunsch(gameState, saveId, teamId, body.playerId?.trim() ?? "") } });
+    }
+
+    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
+    if (aktion === "wunsch") {
+      const playerId = body.playerId?.trim() ?? "";
+      if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
+      const wunsch = verschleiereWunsch(
+        gameState,
+        teamId,
+        playerId,
+        verhandlungsWunschFuer(gameState, teamId, playerId, saveId, body.klauseln ? { klauseln: body.klauseln, betrag: body.betrag ?? null } : null),
+      );
+      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
+      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
+      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
+    }
+
+    if (aktion === "spieler_lesen") {
+      const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
+      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
+    }
+
     const angebotId = body.angebotId?.trim() ?? "";
+    if (aktion === "vorvertrag_bieten" || aktion === "vorvertrag_zurueck") {
+      let naechster: typeof gameState;
+      if (aktion === "vorvertrag_bieten") {
+        const angelegt = legeVorvertragAn(gameState, { saveId, zielTeamId: teamId, playerId: body.playerId?.trim() ?? "", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit) });
+        if (!angelegt.ok) return NextResponse.json({ success: false, error: angelegt.grund, erwartet: angelegt.erwartet ?? null }, { status: 409 });
+        naechster = angelegt.gameState;
+      } else {
+        const zurueck = zieheVorvertragZurueck(gameState, teamId, angebotId);
+        if (!zurueck) return NextResponse.json({ success: false, error: "nicht_mehr_offen" }, { status: 409 });
+        naechster = zurueck;
+      }
+      persistence.saveSingleplayerState(saveId, naechster, { status: save.status });
+      notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
+      return NextResponse.json({ success: true });
+    }
     if (aktion === "spieler_bieten" || aktion === "spieler_gegen_annehmen" || aktion === "spieler_standard") {
       const spielerAktion: SpielerAktion =
         aktion === "spieler_bieten"
-          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, klausel: body.klausel === true }
+          ? { art: "bieten", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), rolle: body.rolle as never, form: body.form as never, klausel: body.klausel === true, klauselVielfaches: body.klauselVielfaches as never }
           : aktion === "spieler_gegen_annehmen"
             ? { art: "gegen_annehmen" }
             : { art: "standard" };

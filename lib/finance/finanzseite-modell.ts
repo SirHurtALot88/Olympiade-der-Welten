@@ -18,6 +18,8 @@ import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
+import { boniZahlungBisSaisonende, offeneBoniFuer, type OffenerBonus } from "@/lib/finance/einsatz-boni-offen";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
@@ -73,6 +75,8 @@ export type FinanzSeiteModell = {
   lage: FinanzLage;
   verlauf: VerlaufPunkt[];
   kontoauszug: TeamKontoauszug;
+  /** Offene Einsatz-Boni und -Praemien (zu zahlen oder zu bekommen), Stempel `einsatzBoni`. */
+  offeneBoni: Array<OffenerBonus & { spielerName: string; gegenName: string }>;
   /** Buchungen zum Ende der Vorsaison (Abrechnung, Ziele, Vertragsenden): schon in der Startkasse, in keiner Summe dieser Saison. */
   vorsaisonEnde: KontoauszugZeile[];
   stand: VorstandBudgetStand;
@@ -196,7 +200,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
   const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
+  // OFFENE BONI (22.12.): was bis Saisonende an Einsatz-Boni noch faellig werden kann, zaehlt als Ausgabe (Hoechstbetrag); eigene Anspruechen zaehlen nicht (ungewiss).
+  const boni = saisonendeGebucht ? 0 : boniZahlungBisSaisonende(gameState, teamId);
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -209,6 +215,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
         ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
+        ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -290,6 +297,10 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     lage,
     verlauf,
     kontoauszug,
+    offeneBoni: offeneBoniFuer(gameState, teamId).map((b) => {
+      const gegen = b.rolle === "zahlt" ? b.vertrag.empfaengerTeamId : b.vertrag.zahlerTeamId;
+      return { ...b, spielerName: b.vertrag.playerName ?? "Spieler", gegenName: gegen ? vereinsName(gameState, gegen) : "den Spieler selbst" };
+    }),
     vorsaisonEnde,
     stand,
     finanzen: f,

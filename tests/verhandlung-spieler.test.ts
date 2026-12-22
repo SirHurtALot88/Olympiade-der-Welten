@@ -302,6 +302,19 @@ describe("Spielergespraech: Runden", () => {
     expect((staat.gameState as { seasonState: { contractNegotiationDrafts: unknown[] } }).seasonState.contractNegotiationDrafts).toHaveLength(1);
   });
 
+  it("Zahlungsplan: Vorgabe ist sein Wunsch, ein gewählter Plan wird gebucht", () => {
+    dienst.vorschau = (p) => basisVorschau({ contractShape: (p.contractShape as string) ?? "balanced", contractPreference: { shapePreference: "back_loaded" } });
+    const ohne = lauf(spielstand({ angebote: [angebot()] }));
+    const wunsch = spielerGespraechRunde({ ...eingabe, persistence: ohne.persistence }, bieten(21, 4, "stamm"));
+    if (!wunsch.ok) throw new Error(wunsch.grund);
+    expect(wunsch.gespraech.einig).toMatchObject({ form: "back_loaded" });
+    const gewaehlt = lauf(spielstand({ angebote: [angebot()] }));
+    const vorne = spielerGespraechRunde({ ...eingabe, persistence: gewaehlt.persistence }, { ...bieten(21, 4, "stamm"), form: "front_loaded" });
+    if (!vorne.ok) throw new Error(vorne.grund);
+    expect(vorne.gespraech.einig).toMatchObject({ form: "front_loaded" });
+    expect(letztesGebot()?.contractShape).toBe("front_loaded");
+  });
+
   it("die Rolle skaliert seine FORDERUNG (Faktor an der Vorschau), nie das gebotene Gehalt", () => {
     dienst.vorschau = () => basisVorschau();
     const { persistence } = lauf(spielstand({ angebote: [angebot()] }));

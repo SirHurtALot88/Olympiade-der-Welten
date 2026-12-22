@@ -14,11 +14,12 @@
  */
 import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
-import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
+import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, laufzeitWunschAus, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
 import { AUSSTIEG, ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBetragFuer, forderungSatz, klauselFaktor, spielerForderungFuer, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { pronomen } from "@/lib/text/pronomen";
 import { GEDULD_SPIELER, KADERROLLEN, SPIELER_NEIN_W, geduldKosten, geduldStartFuer, rollenStufen, unterbietung, hatEgoAnspruch, istKaderRolle, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenFaktor, sollEinsaetze, type KaderRolleInfo } from "@/lib/market/kaderrolle";
+import { istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
@@ -32,7 +33,8 @@ export const SPIELER_GESPRAECH = {
 } as const;
 
 /** `klausel` (S8, Stempel `verhandlungKlauseln`): gewaehrt der Kaeufer seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie)? */
-export type SpielerBietet = { art: "bieten"; gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean; klauselVielfaches?: number };
+/** `form` = Zahlungsplan (normal, vorne mehr, hinten mehr); ohne Angabe gilt sein Wunsch. */
+export type SpielerBietet = { art: "bieten"; gehalt: number; laufzeit: number; rolle: KaderRolle; form?: ContractShape; klausel?: boolean; klauselVielfaches?: number };
 export type SpielerAktion = SpielerBietet | { art: "gegen_annehmen" } | { art: "standard" };
 
 /** Eine Zeile der Rollenauswahl: was die Rolle an Einsaetzen bedeutet und was sie an seiner Forderung aendert (nur bei der erwarteten Rolle null). */
@@ -43,6 +45,10 @@ export type SpielerGespraechAnsicht = {
   spielerName: string;
   /** Sein Wunsch (Forderung, bei der erwarteten Rolle): Gehalt je Saison, Laufzeit, Form. */
   wunsch: { gehalt: number | null; laufzeit: number; form: ContractShape; mindestLaufzeit: number | null };
+  /** Zahlungsplan, den der Wechsel ohne Gespraech bucht (Standard-Konditionen). */
+  standardForm: ContractShape;
+  /** Gebuchtes Gehalt je verhandeltem Gehalt (Werbeklausel); 1 ohne Klausel. */
+  gehaltFaktor: number;
   erwartet: KaderRolle;
   /** Rang im neuen Kader mit ihm (1 = staerkster) und Kadergroesse. */
   rang: number;
@@ -94,7 +100,7 @@ function angebotFinden(gameState: GameState, angebotId: string): AngebotVorgangR
 export function erwarteteRolleFuerWechsel(gameState: GameState, playerId: string, zielTeamId: string): { rolle: KaderRolle; nachStaerke: KaderRolle; rang: number; kader: number } | null {
   const player = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!player) return null;
-  const eigener = gameState.rosters.find((eintrag) => eintrag.playerId === playerId) ?? null;
+  const eigener = sichtFuerSpieler(gameState, playerId).rosters.find((eintrag) => eintrag.playerId === playerId) ?? null;
   const staerke = getPlayerRosterStrength(player, eigener);
   const andere: number[] = [];
   for (const eintrag of gameState.rosters) {
@@ -140,15 +146,28 @@ function vorschauFuer(
       ...(eingabe.faktor != null && eingabe.faktor !== 1 ? { rollenFaktor: eingabe.faktor } : {}),
       purchasePriceOverride: angebot.betrag,
       purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      ...(istAuslandKlubId(angebot.verkaeuferTeamId) ? { auslandKlubId: angebot.verkaeuferTeamId, klubAbloese: true } : {}),
     });
   } catch {
     return null;
   }
 }
 
+/** Werbeklausel: um diesen Faktor liegt das gebuchte Gehalt neben dem verhandelten (1 ohne Klausel). */
+export function gehaltFaktorAus(vorschau: Pick<Vorschau, "gehaltMitKlausel" | "offeredSalary" | "salary">): number {
+  const basis = vorschau.offeredSalary ?? vorschau.salary;
+  const mit = vorschau.gehaltMitKlausel;
+  return mit != null && basis != null && basis > 0 ? Math.round((mit / basis) * 10000) / 10000 : 1;
+}
+
+/** Ein gueltiger Zahlungsplan aus der Anfrage, sonst `undefined` (dann gilt sein Wunsch). */
+function zahlungsplanAus(wert: unknown): ContractShape | undefined {
+  return wert === "balanced" || wert === "front_loaded" || wert === "back_loaded" ? wert : undefined;
+}
+
 function wunschAus(vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
   const lz = vorschau.laufzeitForderung ?? null;
-  const laufzeit = lz?.wunsch ?? vorschau.contractPreference?.idealLength ?? vorschau.contractLength;
+  const laufzeit = laufzeitWunschAus(vorschau);
   return {
     gehalt: vorschau.expectedSalary != null ? runde2(vorschau.expectedSalary) : null,
     laufzeit,
@@ -160,7 +179,7 @@ function wunschAus(vorschau: Vorschau): SpielerGespraechAnsicht["wunsch"] {
 /** Seine Forderung (S8) in diesem Geschaeft, nur mit Stempel `verhandlungKlauseln`. */
 export function forderungImGeschaeft(gameState: GameState, angebot: Pick<AngebotVorgangRecord, "playerId" | "kaeuferTeamId" | "verkaeuferTeamId"> & { betrag?: number }): SpielerForderung | null {
   if (!verhandlungKlauselnAktiv(gameState)) return null;
-  return spielerForderungFuer(gameState, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
+  return spielerForderungFuer(sichtFuerVerein(gameState, angebot.verkaeuferTeamId), angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
 }
 
 /**
@@ -184,6 +203,8 @@ function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgan
     phase: sp?.phase ?? "offen",
     spielerName: player?.name ?? "Spieler",
     wunsch,
+    standardForm: vorschau.contractShape ?? "balanced",
+    gehaltFaktor: gehaltFaktorAus(vorschau),
     erwartet: erwartet.rolle,
     rang: erwartet.rang,
     kader: erwartet.kader,
@@ -353,7 +374,7 @@ export function spielerGespraechRunde(
     const einig = {
       gehalt: runde2(gegen.gehalt ?? gebot.gehalt),
       laufzeit: gegen.laufzeit ?? gebot.laufzeit,
-      form: gegen.form ?? wunschAus(vorschau).form,
+      form: gegen.form ?? gebot.form ?? wunschAus(vorschau).form,
       rolle: gebot.rolle,
       klausel: gebot.klausel ? forderung?.art ?? null : null,
       ...(gebot.klausel && forderung?.art === "ausstieg" ? { klauselVielfaches: gebot.klauselVielfaches ?? null } : {}),
@@ -370,13 +391,20 @@ export function spielerGespraechRunde(
   if (!Number.isFinite(gehalt) || gehalt <= 0 || !Number.isFinite(laufzeit) || laufzeit < 1 || laufzeit > 5 || !istKaderRolle(aktion.rolle)) return { ok: false, grund: "eingabe_ungueltig" };
   const klausel = Boolean(aktion.klausel) && forderung != null;
   const vielfaches = klausel && forderung?.art === "ausstieg" ? ausstiegVielfachesBegrenzen(aktion.klauselVielfaches, forderung.ausstiegWunsch ?? AUSSTIEG.vielfachesMin) : null;
-  if (basis.gebot && (basis.gebot.rolle !== aktion.rolle || Boolean(basis.gebot.klausel) !== klausel || (basis.gebot.klauselVielfaches ?? null) !== vielfaches)) gs = entwurfNeuStart(gs, angebot0);
+  // Ohne Angabe bleibt der Zahlungsplan beim letzten Gebot, sonst bei seinem Wunsch (wie in der Vorschau vor dem Gebot).
+  let form = zahlungsplanAus(aktion.form) ?? basis.gebot?.form ?? null;
+  if (!form) {
+    const ausgang = vorschauFuer(input.saveId, gs, angebot0, {});
+    if (!ausgang) return { ok: false, grund: "vorschau_fehlt" };
+    form = wunschAus(ausgang).form;
+  }
+  if (basis.gebot && (basis.gebot.rolle !== aktion.rolle || Boolean(basis.gebot.klausel) !== klausel || (basis.gebot.klauselVielfaches ?? null) !== vielfaches || (basis.gebot.form != null && basis.gebot.form !== form))) gs = entwurfNeuStart(gs, angebot0);
   // Aenderungen am Entwurf muessen fuer die Vorschau schon gespeichert sein (sie liest den Spielstand ueber die saveId).
   if (gs !== save.gameState) speichere(gs);
   const faktor = Math.round(rollenFaktor(erwartet, aktion.rolle, bescheiden) * klauselFaktor(forderung, klausel, vielfaches) * 10000) / 10000;
-  const vorschau = vorschauFuer(input.saveId, gs, angebot0, { gehalt: runde2(gehalt), laufzeit, faktor });
+  const vorschau = vorschauFuer(input.saveId, gs, angebot0, { gehalt: runde2(gehalt), laufzeit, form, faktor });
   if (!vorschau) return { ok: false, grund: "vorschau_fehlt" };
-  const gebot = { gehalt: runde2(gehalt), laufzeit, rolle: aktion.rolle, ...(forderung ? { klausel } : {}), ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) };
+  const gebot = { gehalt: runde2(gehalt), laufzeit, rolle: aktion.rolle, form, ...(forderung ? { klausel } : {}), ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) };
   const runde = (basis.runde ?? 1) + (basis.gebot ? 1 : 0);
   const wille = vorschau.acceptanceScore ?? 100;
   const verdikt = vorschau.verdict ?? "accept";
@@ -432,8 +460,7 @@ export function spielerGespraechRunde(
   }
   // Zusage
   const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "accepted_pending_confirm");
-  const form = vorschau.contractShape ?? wunschAus(vorschau).form;
-  const neu = mitSpieler(angebot0, { ...basis, phase: "einig", gebot, runde, geduld, antwort: "zusage", gegen: null, einig: { gehalt: gebot.gehalt, laufzeit: gebot.laufzeit, rolle: gebot.rolle, form, klausel: klausel && forderung ? forderung.art : null, ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) } }, stand);
+  const neu = mitSpieler(angebot0, { ...basis, phase: "einig", gebot, runde, geduld, antwort: "zusage", gegen: null, einig: { gehalt: gebot.gehalt, laufzeit: gebot.laufzeit, rolle: gebot.rolle, form: vorschau.contractShape ?? form, klausel: klausel && forderung ? forderung.art : null, ...(vielfaches != null ? { klauselVielfaches: vielfaches } : {}) } }, stand);
   const fertig = ersetzen(stand, neu);
   speichere(fertig);
   return antwort(neu, fertig, vorschau);

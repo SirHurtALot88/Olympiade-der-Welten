@@ -135,8 +135,15 @@ export const SEITEN_INFO = {
   },
 
   marketing: {
-    titel: "Marketing: Fanfarbe und ihre Regel",
+    titel: "Marketing: Fans, Fanfarbe und ihre Regeln",
     abschnitte: [
+      {
+        titel: "So gewinnst du Fans",
+        absaetze: [
+          "Besser abschneiden, als dein Kader erwarten lässt. Siege und Serien. Beliebte Spieler holen und halten. Am Saisonende zählen Platz, Titel und Aufstieg.",
+          "Ohne Anlass kehren die Fans langsam zur Stammkundschaft zurück.",
+        ],
+      },
       {
         titel: "Farbe der Fans",
         absaetze: [

@@ -37,6 +37,7 @@ import { mitLohnKlassen } from "./schatten-lohn";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
+import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -287,65 +288,70 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
   const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
-  const ergebnis = schattenJahresabschluss({
-    welt,
-    stamm: SCHATTEN_STAMM,
-    mwVon: (id) => mwVon.get(id),
-    freiePool,
-    besetzt: ros,
-    unserBestes6: bezug,
-    faktor: faktorDerSaison(gameState),
-    saison,
-    seed,
-    passung: baueSchattenPassung(gameState),
-    geldKreislauf: geldKreislaufFuer(gameState),
-    bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
-    apron: apronRegelFuer(gameState),
-    apronScharf: apronScharfFuer(gameState),
-    buchung: auslandBuchungFuer(gameState),
-    ...(welt.ligageld ? { ligageldPlaetze: welt.ligageldWertung ? ligageldWertungsPlaetzeVon(welt, saison, Boolean(welt.ligageldLaufend)) : ligageldPlaetzeVon(welt, saison) } : {}),
-  });
-  // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
-  // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
-  const abgeschlossen = ergebnis.welt !== welt;
-  let weltNeu = ergebnis.welt;
-  if (abgeschlossen && auslandsHandelSchalter() === "neu") {
-    weltNeu = schattenHandelsrunde({
-      welt: weltNeu,
+  // AUSLANDS-DIREKTKAUF: Spieler mit Einigung bleiben bis zum Fenster bei ihrem Klub.
+  const weltNeu = mitVorgemerktenGesichert(gameState, welt, (welt) => {
+    const ergebnis = schattenJahresabschluss({
+      welt,
       stamm: SCHATTEN_STAMM,
       mwVon: (id) => mwVon.get(id),
+      freiePool,
+      besetzt: ros,
       unserBestes6: bezug,
+      faktor: faktorDerSaison(gameState),
       saison,
-      kennung: `${saison}:ende`,
       seed,
-      geldKreislauf: geldKreislaufFuer(gameState),
-      bremse: schattenBremseFuer(gameState),
-      buchung: auslandBuchungFuer(gameState),
-    }).welt;
-  }
-  // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
-  if (abgeschlossen) {
-    weltNeu = schattenGuteFreieAmFenster({
-      welt: weltNeu,
-      stamm: SCHATTEN_STAMM,
-      mwVon: (id) => mwVon.get(id),
-      freiePool: freieNach(gameState, weltNeu),
-      saison,
-      kennung: `${saison}:ende`,
-      seed,
+      passung: baueSchattenPassung(gameState),
       geldKreislauf: geldKreislaufFuer(gameState),
       bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
-      selbstAngebot: selbstAngebotAuslandFuer(gameState),
+      apron: apronRegelFuer(gameState),
+      apronScharf: apronScharfFuer(gameState),
       buchung: auslandBuchungFuer(gameState),
-      passung: baueSchattenPassung(gameState),
+      ...(welt.ligageld ? { ligageldPlaetze: welt.ligageldWertung ? ligageldWertungsPlaetzeVon(welt, saison, Boolean(welt.ligageldLaufend)) : ligageldPlaetzeVon(welt, saison) } : {}),
     });
-  }
+    // HANDEL UNTER DEN AUSLANDS-KLUBS (T7, 19.12.): nach dem Jahresabschluss kaufen die kassenstaerksten Klubs je einen Spieler von einem anderen
+    // Klub der Welt (Geld bleibt in der Welt). Nur mit Stempel `auslandsAngebote` und nur, wenn der Abschluss eben gerechnet hat.
+    const abgeschlossen = ergebnis.welt !== welt;
+    let weltNeu = ergebnis.welt;
+    if (abgeschlossen && auslandsHandelSchalter() === "neu") {
+      weltNeu = schattenHandelsrunde({
+        welt: weltNeu,
+        stamm: SCHATTEN_STAMM,
+        mwVon: (id) => mwVon.get(id),
+        unserBestes6: bezug,
+        saison,
+        kennung: `${saison}:ende`,
+        seed,
+        geldKreislauf: geldKreislaufFuer(gameState),
+        bremse: schattenBremseFuer(gameState),
+        buchung: auslandBuchungFuer(gameState),
+      }).welt;
+    }
+    // GUTE FREIE (Stempel `schattenBremse`): wer beim Handel ersetzt wurde und gut ist, findet noch im selben Fenster einen Klub.
+    if (abgeschlossen) {
+      weltNeu = schattenGuteFreieAmFenster({
+        welt: weltNeu,
+        stamm: SCHATTEN_STAMM,
+        mwVon: (id) => mwVon.get(id),
+        freiePool: freieNach(gameState, weltNeu),
+        saison,
+        kennung: `${saison}:ende`,
+        seed,
+        geldKreislauf: geldKreislaufFuer(gameState),
+        bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState),
+        selbstAngebot: selbstAngebotAuslandFuer(gameState),
+        buchung: auslandBuchungFuer(gameState),
+        passung: baueSchattenPassung(gameState),
+      });
+    }
+    return weltNeu;
+  }, { saisonende: true });
   return { ...gameState, schattenWelt: weltNeu };
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */
-export function freieNach(gameState: Pick<GameState, "players" | "rosters">, welt: SchattenWeltDaten): SpielerMw[] {
-  const ros = new Set(gameState.rosters.map((r) => r.playerId));
+export function freieNach(gameState: Pick<GameState, "players" | "rosters"> & Partial<Pick<GameState, "seasonState">>, welt: SchattenWeltDaten): SpielerMw[] {
+  // Auslandsspieler mit Einigung sind nicht frei, auch wenn die uebergebene Welt sie gerade nicht fuehrt.
+  const ros = new Set([...gameState.rosters.map((r) => r.playerId), ...vorgemerkteAuslandSpieler(gameState)]);
   const sch = new Set(welt.teams.flatMap((t) => t.spieler.map((v) => v.p)));
   return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id)).map((p) => ({ id: p.id, mw: p.marketValue }));
 }

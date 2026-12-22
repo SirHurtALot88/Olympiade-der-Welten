@@ -13,6 +13,7 @@ import { Tafel, geld, marktwertGeld, zahl } from "./bausteine";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { GehaltAusLage } from "./GehaltAusLage";
 import { VerhandlungsStart } from "./VerhandlungsFenster";
+import { VorvertragEigen, VorvertragKasten } from "./VorvertragKasten";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
@@ -22,6 +23,12 @@ export type AngebotWeg = {
   /** Das aktive Team des Managers (der Kaeufer); `null`, wenn keins steuerbar ist. */
   meinTeamId: string | null;
   /** `klauseln` (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot (nur mit Stempel `verhandlungKlauseln`). */
+  /** VORVERTRAG (22.12.): Spieler mit auslaufendem Vertrag direkt ansprechen (lesen, bieten, zurueckziehen). */
+  vorvertrag?: (
+    playerId: string,
+    aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck",
+    daten?: { gehalt?: number; laufzeit?: number; angebotId?: string },
+  ) => Promise<{ ok: boolean; reason: string | null; erwartet?: number | null; ansicht: import("@/lib/market/vorvertrag-ansicht").VorvertragAnsicht | null }>;
   biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: AngebotKlauseln | null) => Promise<{ ok: boolean; reason: string | null }>;
   /** VERHANDLUNG-GEDULD (21.12.): Wunschvorschlag des Verkaeufers (nur lesen); fehlt der Weg oder liefert er `null`, bleibt der Kasten bei der einen Runde. */
   wunsch?: (playerId: string, probe?: { klauseln: AngebotKlauseln | null; betrag?: number | null }) => Promise<VerhandlungsWunsch | null>;
@@ -29,7 +36,7 @@ export type AngebotWeg = {
   spieler?: (
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
   ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (
@@ -223,6 +230,10 @@ export function TabVertrag({
             ) : null}
           </div>
           )}
+          {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
+            <VorvertragKasten data={data} gameState={modell.gameState} weg={aktionen.angebotWeg} />
+          ) : null}
+          {!vertragslos && !modell.fremdesTeam && modell.gameState ? <VorvertragEigen data={data} gameState={modell.gameState} /> : null}
           {!vertragslos && !aktionen.steuerbar && aktionen.angebotWeg && modell.gameState ? (
             <VerhandlungsStart data={data} gameState={modell.gameState} modell={modell} weg={aktionen.angebotWeg} />
           ) : null}

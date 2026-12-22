@@ -1,5 +1,6 @@
 "use client";
 
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { PassendText } from "@/components/foundation/PassendText";
 import { altersPhase } from "@/lib/alter/lebenslauf";
 import { useEffect, useMemo, useState } from "react";
@@ -184,7 +185,7 @@ export default function SpielerprofilSeite({
             </h2>
             <div className="spr-kopf__sub">
               <PassendText as="span" mindest={0.72} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {data.teamId && onOpenTeam ? (
+              {data.teamId && onOpenTeam && !istAuslandKlubId(data.teamId) ? (
                 <button type="button" onClick={() => onOpenTeam(data.teamId as string)} style={{ color: "var(--bc-tinte)", fontWeight: 600 }}>
                   {data.teamName}
                 </button>
@@ -237,7 +238,7 @@ export default function SpielerprofilSeite({
           skala={skala}
           gegnerId={vergleichId && vergleichId !== data.playerId ? vergleichId : null}
           onTab={onTabChange}
-          onDepthChart={onOpenTeamTab && data.teamId ? () => onOpenTeamTab(data.teamId!, "depth") : undefined}
+          onDepthChart={onOpenTeamTab && data.teamId && !istAuslandKlubId(data.teamId) ? () => onOpenTeamTab(data.teamId!, "depth") : undefined}
           onOpenDisziplin={(id) => {
             onStartDisziplin?.(id);
             onTabChange("disciplines");
