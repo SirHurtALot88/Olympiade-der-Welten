@@ -1037,6 +1037,8 @@
           if(begonnen&&a[0]&&b[0]){
             if(art.tennis){ const q=tennisRubberPunkte(a[0],true); st=[q.eigen,q.gegn]; }
             else if(art.fechten){ st=[a.reduce((x,u)=>x+(u.treffer||0),0),b.reduce((x,u)=>x+(u.treffer||0),0)]; }
+            // Schach (22.12.): Partiepunkte der beendeten Partien (wie Kopf und Brett, ohne Vorgriff); vorher stand im Ergebnis nur ein Strich.
+            else if(art.schach&&a[0].partien){ const q=schachMatchStandLaufend(art,a[0]); if(q.fertig>0)st=[q.pa,q.pb]; }
           }
           const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",

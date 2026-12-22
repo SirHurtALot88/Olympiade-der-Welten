@@ -9338,8 +9338,9 @@ export function useFoundationShellRouterBodyScope({
           league: gameState.seasonState?.leagueByTeamId?.[team.teamId] ?? null,
         })),
         gameState.seasonState?.standings,
+        gameState,
       ),
-    [gameState.teams, gameState.seasonState?.standings, gameState.seasonState?.leagueByTeamId],
+    [gameState],
   );
 
   /**

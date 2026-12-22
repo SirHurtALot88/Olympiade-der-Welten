@@ -40,6 +40,7 @@ import {
   type WertungsSortierung,
   type WertungsZeile,
   findeEigeneGruppe,
+  type SaisonRangOffen,
 } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 
 export type DisciplineStageSpieltagswertungProps = Pick<
@@ -62,6 +63,8 @@ export type DisciplineStageSpieltagswertungProps = Pick<
   leagueByTeam?: Map<string, "liga1" | "liga2"> | null;
   /** Name des Menschen je menschlich gesteuertem Team. */
   humanLabelByTeam?: Map<string, string> | null;
+  /** Buchung der zweiten Disziplin noch nicht durch: kein Platz nach dem Spieltag (`saisonRangOffen`). */
+  rangOffen?: SaisonRangOffen;
   /** Wird von der Arena weitergereicht; die neue Wertung braucht sie nicht. */
   modifierBaseByTeam?: DisciplineStageMatchdayPanelProps["modifierBaseByTeam"];
   injuryMarksByTeam?: DisciplineStageMatchdayPanelProps["injuryMarksByTeam"];
@@ -280,6 +283,15 @@ function SeitenBlock({
   );
 }
 
+/** Platz nach dem Spieltag, solange die Buchung nicht durch ist (`saisonRangOffen`). */
+function RangOffen({ stand }: { stand: "rechnet" | "offen" }) {
+  return (
+    <small data-testid="spieltagswertung-rang-offen" title="Der Platz nach dem Spieltag steht, sobald alle gezeigten Punkte gebucht sind.">
+      {stand === "rechnet" ? "wird gerechnet" : "noch offen"}
+    </small>
+  );
+}
+
 function Blatt({
   zeile,
   d1Name,
@@ -289,6 +301,7 @@ function Blatt({
   d1Revealed,
   d2Revealed,
   nameVon,
+  rangOffen,
 }: {
   zeile: WertungsZeile;
   d1Name: string;
@@ -298,6 +311,7 @@ function Blatt({
   d1Revealed: boolean;
   d2Revealed: boolean;
   nameVon: (teamId: string) => string | null;
+  rangOffen: SaisonRangOffen;
 }) {
   const alles = d1Revealed && d2Revealed;
   return (
@@ -312,6 +326,7 @@ function Blatt({
           <b>{zeile.name}</b>
           <small>
             {zeile.vorRang != null ? `Saison ${zeile.vorRang}.` : "Saison –"}
+            {alles && rangOffen ? <> → <RangOffen stand={rangOffen} /></> : null}
             {alles && zeile.nachRang != null ? (
               <>
                 {" → "}
@@ -497,6 +512,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
         modifiersByTeam: props.modifiersByTeam,
         leagueByTeam: props.leagueByTeam,
         humanLabelByTeam: props.humanLabelByTeam,
+        rangOffen: props.rangOffen,
       }),
     [
       props.teamResults,
@@ -510,6 +526,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
       props.mutatorByTeam,
       props.playersByTeam,
       props.modifiersByTeam,
+      props.rangOffen,
       props.leagueByTeam,
       props.humanLabelByTeam,
     ],
@@ -669,7 +686,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
                       <span className="ges t">{gesperrt ? <Icon name="schloss" /> : de(z.gesamt)}</span>
                       <span className="sr t">
                         <i>{z.vorRang != null ? `${z.vorRang}.` : "–"}</i>→
-                        {gesperrt ? <Icon name="schloss" /> : <b>{z.nachRang != null ? `${z.nachRang}.` : "–"}</b>}
+                        {gesperrt ? <Icon name="schloss" /> : props.rangOffen ? <RangOffen stand={props.rangOffen} /> : <b>{z.nachRang != null ? `${z.nachRang}.` : "–"}</b>}
                         {gesperrt ? null : <Bewegung wert={z.bewegung} />}
                       </span>
                     </button>
@@ -727,7 +744,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
                 <span className="sr t">
                   {zeigeLiga && z.liga ? <i>{z.liga === "liga1" ? "L1" : "L2"}</i> : null}
                   <i>{z.vorRang != null ? `${z.vorRang}.` : "–"}</i>→
-                  {gesperrt ? <Icon name="schloss" /> : <b>{z.nachRang != null ? `${z.nachRang}.` : "–"}</b>}
+                  {gesperrt ? <Icon name="schloss" /> : props.rangOffen ? <RangOffen stand={props.rangOffen} /> : <b>{z.nachRang != null ? `${z.nachRang}.` : "–"}</b>}
                   {gesperrt ? null : <Bewegung wert={z.bewegung} />}
                 </span>
               </button>
@@ -752,6 +769,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
             d1Revealed={d1Revealed}
             d2Revealed={d2Revealed}
             nameVon={nameVon}
+            rangOffen={props.rangOffen ?? null}
           />
         ) : (
           <section className="pan det" />

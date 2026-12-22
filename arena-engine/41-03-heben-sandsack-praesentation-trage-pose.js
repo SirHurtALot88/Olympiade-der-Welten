@@ -194,7 +194,7 @@
         sfx("gewichtheben","sack_silo");
         const sieger=LASTEN_FINALE?LASTEN_FINALE.sieger:null;
         if(sieger==null){
-          feed(0,"Beide Seiten gleichzeitig im Silo — denkbar knapp.",true,undefined,"laufsieg");
+          feed(null,"Beide Seiten gleichzeitig im Silo — denkbar knapp.",true,undefined,"laufsieg");
         }else{
           const verlierer=1-sieger;
           const zA=LASTEN_FINALE.zeit[sieger], zB=LASTEN_FINALE.zeit[verlierer];

@@ -79,6 +79,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 // echten Ladeframe direkt unter der Bühne zu sehen, den es vorher nicht gab. Das wäre ein
 // sichtbarer Rückschritt, deshalb bleibt dieser Import unverändert.
 import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
+import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type {
   MatchdayPanelPlayerRow,
@@ -1147,17 +1148,21 @@ export default function DisciplineStageArena({
             league: gameState.seasonState?.leagueByTeamId?.[team.teamId] ?? null,
           })),
           canonicalStandings,
+          gameState,
         )
       : null;
     const standings: MatchdayPanelStandingRow[] = results.map((r) => {
       const s = rankByTeam.get(r.teamId);
       const pair = baselineRankPairByTeam?.get(r.teamId) ?? null;
+      // Punkte vor / nach (22.12.): nach der Buchung traegt die Vorschau in `currentPoints` schon die neue Summe („7,0 → 7,0“) und
+      // bleibt bis zum Neuladen auf dem Stand davor („5,0 → 5,0“) — dann zaehlt der Saisonstand samt seinem Stand vor dem Spieltag.
+      const gebuchterStand = canonicalStandings[r.teamId]?.matchdayBaselineId === matchdayId ? canonicalStandings[r.teamId] : null;
       return {
         teamId: r.teamId,
         currentRank: pair != null ? pair.previousRank : canonicalRankOf(r.teamId) ?? s?.currentRank ?? null,
         projectedRank: pair != null ? canonicalRankOf(r.teamId) ?? pair.currentRank : s?.projectedRank ?? null,
-        currentPoints: s?.currentPoints ?? null,
-        projectedPoints: s?.projectedPoints ?? null,
+        currentPoints: gebuchterStand?.matchdayBaselinePoints ?? s?.currentPoints ?? null,
+        projectedPoints: gebuchterStand?.points ?? s?.projectedPoints ?? null,
         pointsDelta: s?.pointsDelta ?? null,
       };
     });
@@ -4107,6 +4112,14 @@ export default function DisciplineStageArena({
             d2={matchdayPanel.d2}
             d1Revealed={panelD1Revealed}
             d2Revealed={panelD2Revealed}
+            rangOffen={saisonRangOffen({
+              teilweiseGebucht: Object.values(gameState.seasonState?.standings ?? {}).some((row) => matchdayId != null && row?.matchdayBaselineId === matchdayId),
+              seiten: (["d1", "d2"] as const).map((seite) => ({
+                aufgedeckt: seite === "d1" ? panelD1Revealed : panelD2Revealed,
+                gewertet: scoringProgress?.[seite].scored ?? false,
+                buchung: commitStateByDiscipline[matchdayPanel[seite]?.disciplineId ?? ""] ?? null,
+              })),
+            })}
             teamMetaById={teamMetaById}
             ownTeamId={ownTeamId}
             onOpenTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}

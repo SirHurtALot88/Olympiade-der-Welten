@@ -632,7 +632,7 @@ export default function VerhandlungsTisch(props: TischProps) {
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
   const verlGrund =
     modus === "verl" && geldPruefung && !geldPruefung.passt && geldPruefung.art === "gehalt"
-      ? `Die Gehaltserhöhung von ${(geldEingabe.salary ?? 0) < 0.05 ? "unter 0,1 C" : betragC(geldEingabe.salary)} passt nicht in den Gehaltstopf: frei sind ${betragC(Math.max(0, props.geld?.daten.gehalt.frei ?? 0))}.`
+      ? `Die Gehaltserhöhung von ${betragC(geldEingabe.salary)} passt nicht in den Gehaltstopf: frei sind ${betragC(Math.max(0, props.geld?.daten.gehalt.frei ?? 0))}.`
       : null;
   const freigabeGrund = modus === "kauf" && geldPruefung && !geldPruefung.passt && geldPruefung.art !== "kasse" ? geldPruefung.text : verlGrund;
   const angleichPlan = props.geld && freigabeGrund && geldPruefung && !geldPruefung.passt ? props.geld.plane(geldEingabe) : null;
