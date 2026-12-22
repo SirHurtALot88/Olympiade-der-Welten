@@ -13,7 +13,7 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
-import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
+import { barBezahltBeiKauf, gebuchteRaten, verkaeuferBetrag } from "@/lib/finance/abloese-raten";
 import { gebuchteKlauseln } from "@/lib/finance/klauseln-buchung";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
@@ -180,8 +180,10 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art: "abloese_rate" as const, quelle: "abloeseRatenPlaene", zeit: g.createdAt };
     // TRANSFER_GELD_SOFORT: Geld bei der Einigung bzw. seine Rueckzahlung heisst auch so, nicht „Rate“.
     const nenner = !g.plan.vorab ? "Ablöse-Rate" : g.plan.vorab.gegenbuchung ? "Ablöse zurück (Wechsel geplatzt)" : "Ablöse bei Einigung";
-    add(g.plan.kaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
-    add(g.plan.verkaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
+    add(g.plan.kaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: g.plan.vorab?.gegenbuchung ? -verkaeuferBetrag(g.plan, g.rate) : -g.rate.betrag });
+    // Beim Verkaeufer steht, was bei ihm ankommt (bei der Einigung ohne Vermittlergebuehr); in der Gegenbuchung ist er der „Kaeufer“ des Plans.
+    const gebuehr = g.plan.vorab?.gebuehr ? " (nach Vermittlergebühr)" : "";
+    add(g.plan.verkaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}${g.plan.vorab?.gegenbuchung ? "" : gebuehr}`, betrag: g.plan.vorab?.gegenbuchung ? g.rate.betrag : verkaeuferBetrag(g.plan, g.rate) });
   }
 
   // 1c) KLAUSELN (S7/S8): Weiterverkaufsanteil und Einsatz-Bonus je eine Zeile beim Zahler (−) und beim Empfaenger (+); die Einsatzpraemie nur beim Zahler (an den Spieler).

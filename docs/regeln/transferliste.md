@@ -73,3 +73,5 @@ Chris 22.12.: „warum limit 3? man kann doch theoreitsch alle auf die liste set
 ## Befund am Abbild (Spieltag 9, Modellzahl, keine Messung)
 
 Fast jedes KI-Team steht genau auf dem Wunschkader, deshalb trägt in der Praxis das letzte Vertragsjahr die Liste (etwa 2 je Team). Die Schnäppchen-Zahlen liegen dort bei 0,24 bis 0,57 (Median 0,35): sie erben den **P1a-Richtpreis**, der ein kurzes Restjahr stark senkt (Vertrag 0,35 bis 0,55). Das Schnellmodell (N12) hält diesen Abschlag für zu groß (flacher Vertragsfaktor, Ablöse ÷ MW 0,76 statt 0,4). Mit P1b folgt die Spalte automatisch der neuen Kurve; hier wurde bewusst nichts daran gedreht.
+
+**Verkaufswege (22.12.):** Mit dem Stempel `verkaufsWege` hat die Liste eine gezeigte Chance, Angebote bei 90 bis 100 % vom Verkaufswert (Stars bis 110 %) und gilt die ganze Saison; Einzelheiten in `spielervermittler.md`.

@@ -14,8 +14,9 @@ import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
-import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { naechstesVerkaufsFenster, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
+import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { abschlussAktiv, angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -46,10 +47,10 @@ function basis(input: Eingabe) {
   };
 }
 
-/** Wann der Wechsel nach einer Zusage laeuft, in Worten. */
+/** Wann der Wechsel nach einer Zusage an einen Klub unserer Ligen laeuft, in Worten. */
 function wechselTermin(gameState: GameState): string {
-  if (isTransferBuyPhaseOpen(gameState)) return "sofort";
-  return `im Fenster ${VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)]}`;
+  const fenster = vermittlerWechselTermin(gameState, false);
+  return fenster == null ? "sofort" : `im Fenster ${fenster}`;
 }
 
 /** Was beim Verkauf noch vom Betrag abgeht (nur wo das Gehalt nicht je Spieltag gebucht wird, sonst 0). */
@@ -58,13 +59,19 @@ function restgehalt(gameState: GameState, angebot: AngebotVorgangRecord): number
   return platz ? Math.round(resolveOpenBuyoutCostForRoster({ rosterEntry: platz, gameState }) * 10) / 10 : 0;
 }
 
+/** VERKAUFSWEGE: Gebuehr, die beim Vermittler-Angebot vom Betrag abgeht (ohne die Regel 0). */
+function vermittlerGebuehr(gameState: GameState, angebot: AngebotVorgangRecord): number {
+  return verkaufsWegeAktivFuer(gameState) ? vermittlerGebuehrAuf(angebot.betrag) : 0;
+}
+
 /** „Gekauft für 12,0 C: 3,3 C Gewinn.“ — was in die Kasse kommt, gegen den Kaufpreis dieses Kaderplatzes; leer ohne Kaufpreis. */
 function gewinnSatz(gameState: GameState, angebot: AngebotVorgangRecord): string {
   const kauf = gameState.rosters.find((r) => r.id === angebot.activePlayerId)?.purchasePrice;
   if (kauf == null || !(kauf > 0)) return "";
   const ab = restgehalt(gameState, angebot);
-  const vorweg = ab > 0 ? `Davon gehen ${zahl(ab)} C Restgehalt ab. ` : "";
-  const diff = Math.round((angebot.betrag - ab - kauf) * 10) / 10;
+  const gebuehr = vermittlerGebuehr(gameState, angebot);
+  const vorweg = (ab > 0 ? `Davon gehen ${zahl(ab)} C Restgehalt ab. ` : "") + (gebuehr > 0 ? `Der Vermittler bekommt ${zahl(gebuehr)} C. ` : "");
+  const diff = Math.round((angebot.betrag - ab - gebuehr - kauf) * 10) / 10;
   if (diff === 0) return `${vorweg}Gekauft für ${zahl(kauf)} C: du bekommst genau das zurück.`;
   return `${vorweg}Gekauft für ${zahl(kauf)} C: ${zahl(Math.abs(diff))} C ${diff > 0 ? "Gewinn" : "Verlust"}.`;
 }
@@ -137,12 +144,12 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenBetrag: angebot.gegenBetrag ?? null,
       gebotText: gebot,
       gegenText: gegenZeile,
-      gegenVorschlag: Math.round(Math.max(marktwert, angebot.betrag * 1.1) * 10) / 10,
+      gegenVorschlag: Math.round((vermittler ? angebot.betrag * 1.06 : Math.max(marktwert, angebot.betrag * 1.1)) * 10) / 10,
       marktwert,
       kaderWarnung: warnung,
       abschlussRegel: abschlussAktiv(input.gameState),
       geldSofort: transferGeldSofortAktivFuer(input.gameState, input.gameState.matchdayState?.matchdayId ?? null),
-      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot)) * 10) / 10 } : {}),
+      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot) - vermittlerGebuehr(input.gameState, angebot)) * 10) / 10, verhandelbar: angebot.kiZahlung != null && verkaufsWegeAktivFuer(input.gameState) } : {}),
       kaeufer,
       verkaeufer,
       spieler: name,

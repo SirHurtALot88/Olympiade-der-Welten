@@ -295,6 +295,11 @@ function planRollen(plan: AbloeseRatenPlan): { kaeufer: string; verkaeufer: stri
     : { kaeufer: plan.kaeuferTeamId, verkaeufer: plan.verkaeuferTeamId, vorzeichen: 1 };
 }
 
+/** Was beim VERKAEUFER von einer Zahlung ankommt: bei der Einigung geht die Vermittlergebuehr gleich ab (der Kaeufer zahlt voll). */
+export function verkaeuferBetrag(plan: AbloeseRatenPlan, rate: AbloeseRate): number {
+  return r2(rate.betrag - (plan.vorab?.gebuehr ?? 0));
+}
+
 /** Die Belegung des Transferbudgets durch Raten eines Teams. Alte Saisons mit ungebuchten Raten zaehlen als faellig in der laufenden. */
 export function ratenBelegung(gameState: Pick<GameState, "season" | "seasonState">, teamId: string): RatenBelegung {
   const jetzt = abloeseSaisonNr(gameState.season.id);
@@ -357,7 +362,7 @@ export function ratenErloeseDerSaison(gameState: Pick<GameState, "season" | "sea
   for (const plan of gameState.seasonState?.abloeseRatenPlaene ?? []) {
     const rollen = planRollen(plan);
     if (rollen.verkaeufer !== teamId) continue;
-    for (const rate of plan.raten) if (rate.gebucht && abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) summe += rollen.vorzeichen * rate.betrag;
+    for (const rate of plan.raten) if (rate.gebucht && abloeseSaisonNr(rate.gebucht.seasonId) === jetzt) summe += rollen.vorzeichen * verkaeuferBetrag(plan, rate);
   }
   return r2(summe);
 }
@@ -371,7 +376,7 @@ export function ratenGebuchtInSaison(gameState: Pick<GameState, "seasonState">, 
       if (!rate.gebucht || rate.gebucht.seasonId !== seasonId) continue;
       const rollen = planRollen(plan);
       if (rollen.kaeufer === teamId) ausgabe += rollen.vorzeichen * rate.betrag;
-      if (rollen.verkaeufer === teamId) erloes += rollen.vorzeichen * rate.betrag;
+      if (rollen.verkaeufer === teamId) erloes += rollen.vorzeichen * verkaeuferBetrag(plan, rate);
     }
   }
   return { ausgabe: r2(ausgabe), erloes: r2(erloes) };

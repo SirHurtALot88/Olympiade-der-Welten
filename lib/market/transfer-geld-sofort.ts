@@ -28,6 +28,7 @@ import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { kiOhneTauschAktivFuer, OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { pruefeKaeuferJetzt, verfalleAuslandsAngebote, verkaufSperrtKader } from "@/lib/schatten/auslands-angebote";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
@@ -35,6 +36,7 @@ import { mittelFensterLiegtVoraus, zusagenReserviert } from "@/lib/market/kauf-z
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { pruefeKaufMitKreditSperre } from "@/lib/market/transfermarkt-local-service";
+import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -87,6 +89,7 @@ function endgueltigeWechsel(gameState: GameState): Deal[] {
       kaeuferTeamId: a.kaeuferTeamId,
       verkaeuferTeamId: a.verkaeuferTeamId,
       betrag: ersterBetrag(gameState, a),
+      gebuehr: a.vermittler && verkaufsWegeAktivFuer(gameState) ? vermittlerGebuehrAuf(a.betrag) : 0,
       tauschAbgang: Boolean(a.tauschAbgangPlayerId),
       selbstVerkauft: false,
     })),
@@ -100,6 +103,7 @@ function endgueltigeWechsel(gameState: GameState): Deal[] {
         kaeuferTeamId: a.kaeuferId,
         verkaeuferTeamId: a.teamId,
         betrag: Math.max(0, a.betrag - Math.max(0, a.restgehalt)),
+        gebuehr: a.verkaufsweg?.art === "vermittler" && verkaufsWegeAktivFuer(gameState) ? vermittlerGebuehrAuf(a.betrag) : 0,
         tauschAbgang: false,
         selbstVerkauft: a.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gameState),
       })),
@@ -238,7 +242,7 @@ export function gleicheTransferGeldAb(gameState: GameState, jetzt: string = new 
       if (istMenschTeam(stand, deal.kaeuferTeamId) || istMenschTeam(stand, deal.verkaeuferTeamId)) {
         zeile(
           `vorab-log:${deal.art}:${stand.season.id}:${deal.dealId}`,
-          `Transfergeld: ${vereinsName(stand, deal.kaeuferTeamId)} zahlt ${c(deal.betrag)} für ${deal.playerName ?? "den Spieler"} an ${vereinsName(stand, deal.verkaeuferTeamId)}. Der Wechsel folgt im Fenster.`,
+          `Transfergeld: ${vereinsName(stand, deal.kaeuferTeamId)} zahlt ${c(deal.betrag)} für ${deal.playerName ?? "den Spieler"} an ${vereinsName(stand, deal.verkaeuferTeamId)}${deal.gebuehr ? ` (${c(Math.min(deal.betrag, deal.gebuehr))} gehen davon an den Spielervermittler)` : ""}. Der Wechsel folgt im Fenster.`,
         );
       }
     }

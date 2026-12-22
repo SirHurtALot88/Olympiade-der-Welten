@@ -3738,6 +3738,8 @@ export type AbloeseRatenPlan = {
   raten: AbloeseRate[];
   /** TRANSFER_GELD_SOFORT (lib/finance/transfer-geld-vorab.ts): Geld, das mit der Bestaetigung floss (`offen` = Wechsel steht noch aus, `verrechnet`, `zurueck` = geplatzt; `gegenbuchung` = die Rueckzahlung). */
   vorab?: { art: "angebot" | "ausland"; dealId: string; status: "offen" | "verrechnet" | "zurueck"; gebunden?: { abloese: number; handgeld: number; gehalt: number; kader: 0 | 1 }; gegenbuchung?: boolean };
+    /** VERKAUFSWEGE: Vermittlergebuehr, die schon von dieser Zahlung abging; der Kaeufer zahlt den vollen Betrag. */
+    gebuehr?: number;
 };
 
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */
@@ -3841,7 +3843,7 @@ export type AngebotVorgangRecord = {
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
   klauseln?: AngebotKlauseln | null;
-  /** VERMITTLER_ANGEBOT (22.12.): vom Spielervermittler geholt; der Mensch nimmt an oder lehnt ab (keine Gegenforderung). */
+  /** VERMITTLER_ANGEBOT (22.12.): vom Spielervermittler geholt. Gegenforderung nur mit `verkaufsWege` und bei Klubs unserer Ligen. */
   vermittler?: boolean;
   /** KI_KAEUFER (S6): Zahlungsbereitschaft des KI-Kaeufers in Sofortgeld (aus `kiGebote`); damit antwortet er auf Gegenforderungen. Fehlt bei Angeboten von Menschen. */
   kiZahlung?: number | null;
@@ -3884,6 +3886,8 @@ export type TransferHistoryEntry = {
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): bei einem Kauf mit Raten der Teil der Ablöse, der bei der Unterschrift bar gezahlt wurde (Anzahlung).
    * `fee` bleibt der volle Preis; der Rest kommt als Raten (`seasonState.abloeseRatenPlaene`). Ohne Raten fehlt das Feld (dann ist `fee` ganz bar).
    */
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers, schon von `netCashImpact` abgezogen. */
+  vermittlerGebuehr?: number | null;
   abloeseSofort?: number | null;
   /** ABGABE_AUFLOESUNG (21.12.): Abgabe ohne Kaeufer = Vertragsaufloesung; `fee` ist 0, `buyoutCost` die gezahlte Abfindung (halbes Restgehalt). */
   aufloesung?: boolean;
@@ -5557,6 +5561,8 @@ export type SeasonState = {
   verhandlungSpielraum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABLOESE_RATEN (21.12., lib/resolve/abloese-raten.ts): Wechselliste der laufenden Saison. */
   abloeseRaten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERKAUFSWEGE (22.12.): Liste und Vermittler mit Chance, Gebuehr und neuen Preisen. */
+  verkaufsWege?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; saat?: number } | null;
   /** ABLOESE-RATEN: Ratenplaene aller Kaeufe mit Raten (bleiben ueber die Saisons, bis die letzte Rate gebucht ist). */
   abloeseRatenPlaene?: AbloeseRatenPlan[];
   /** Offene Raten aufgeloester Vertraege (lib/finance/abfindungs-raten.ts). */
@@ -5793,7 +5799,9 @@ export type SeasonState = {
       preisMax: number;
       quelle: "mensch" | "ki";
       /** Angebote, die der Vermittler SCHON VOR dem Fenster geholt hat (innerhalb eines Spieltags nach dem Beauftragen, danach je Spieltagsabschluss neu); echte KI-Teams mit Bedarf und Geld, beste zuerst. */
-      angebote?: Array<{ teamId: string; preis: number; /** Klub im Ausland (dann ist `teamId` dessen Kennung). */ ausland?: string }>;
+      angebote?: Array<{ teamId: string; preis: number; /** VERKAUFSWEGE: was der Klub hoechstens zahlt (Grundlage zum Nachverhandeln). */ zb?: number; /** Klub im Ausland (dann ist `teamId` dessen Kennung). */ ausland?: string }>;
+      /** VERKAUFSWEGE: Chance bis zum naechsten Fenster zum Zeitpunkt der letzten Suche (0 bis 1). */
+      chance?: number | null;
       /** Spieltag der letzten Suche (Anzeige „geprueft am“). */
       geprueftAm?: string | null;
     } | null;

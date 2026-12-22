@@ -38,6 +38,11 @@ export function vorabOffen(gameState: Pick<GameState, "seasonState">, art: Vorab
   return plan ? r2(plan.raten.reduce((summe, rate) => summe + rate.betrag, 0)) : 0;
 }
 
+/** Vermittlergebuehr, die bei der Einigung schon abging (sie wird beim Wechsel nicht noch einmal abgezogen). */
+export function vorabGebuehr(gameState: Pick<GameState, "seasonState">, art: VorabArt, dealId: string): number {
+  return offeneVorabPlaene(gameState).find((p) => p.vorab!.art === art && p.vorab!.dealId === dealId)?.vorab!.gebuehr ?? 0;
+}
+
 /** Ist fuer diesen Spieler schon Geld geflossen? Dann ist er vergeben: niemand sonst kann ihn mehr bekommen. */
 export function spielerSchonBezahlt(gameState: Pick<GameState, "seasonState">, playerId: string): boolean {
   return offeneVorabPlaene(gameState).some((p) => p.playerId === playerId);
@@ -68,6 +73,8 @@ export type VorabZahlung = {
   kaeuferTeamId: string;
   verkaeuferTeamId: string;
   betrag: number;
+  /** VERKAUFSWEGE: Vermittlergebuehr; der Verkaeufer bekommt Betrag minus Gebuehr, der Kaeufer zahlt voll. */
+  gebuehr?: number;
   /** Was der Kaeufer bis zum Wechsel noch festhaelt: Rest der Abloese dieser Saison, Handgeld, Gehalt, Kaderplatz. */
   gebunden?: { abloese: number; handgeld: number; gehalt: number; kader: 0 | 1 };
 };
@@ -76,6 +83,7 @@ export type VorabZahlung = {
 export function bucheVorab(gameState: GameState, zahlung: VorabZahlung, jetzt: string): GameState {
   const betrag = r2(zahlung.betrag);
   if (betrag <= 0 || vorabSchonGebucht(gameState, zahlung.art, zahlung.dealId)) return gameState;
+  const gebuehr = r2(Math.min(betrag, Math.max(0, zahlung.gebuehr ?? 0)));
   const plan: AbloeseRatenPlan = {
     id: vorabPlanId(zahlung.art, gameState.season.id, zahlung.dealId),
     playerId: zahlung.playerId,
@@ -87,9 +95,9 @@ export function bucheVorab(gameState: GameState, zahlung: VorabZahlung, jetzt: s
     gesamt: betrag,
     sofort: 0,
     raten: gebuchtJetzt(gameState, betrag, jetzt),
-    vorab: { art: zahlung.art, dealId: zahlung.dealId, status: "offen", ...(zahlung.gebunden ? { gebunden: zahlung.gebunden } : {}) },
+    vorab: { art: zahlung.art, dealId: zahlung.dealId, status: "offen", ...(zahlung.gebunden ? { gebunden: zahlung.gebunden } : {}), ...(gebuehr > 0 ? { gebuehr } : {}) },
   };
-  const stand = mitKasse(gameState, new Map([[zahlung.kaeuferTeamId, -betrag], [zahlung.verkaeuferTeamId, betrag]]));
+  const stand = mitKasse(gameState, new Map([[zahlung.kaeuferTeamId, -betrag], [zahlung.verkaeuferTeamId, r2(betrag - gebuehr)]]));
   return { ...stand, seasonState: { ...stand.seasonState, abloeseRatenPlaene: [...plaene(stand), plan] } };
 }
 
@@ -108,7 +116,7 @@ export function bucheVorabZurueck(gameState: GameState, planId: string, jetzt: s
     raten: gebuchtJetzt(gameState, betrag, jetzt),
     vorab: { ...plan.vorab, status: "zurueck", gegenbuchung: true },
   };
-  const stand = mitKasse(gameState, new Map([[plan.verkaeuferTeamId, -betrag], [plan.kaeuferTeamId, betrag]]));
+  const stand = mitKasse(gameState, new Map([[plan.verkaeuferTeamId, -r2(betrag - (plan.vorab.gebuehr ?? 0))], [plan.kaeuferTeamId, betrag]]));
   return {
     ...stand,
     seasonState: {
@@ -144,9 +152,12 @@ export function vorabVerrechnet(gameState: GameState, art: VorabArt, dealId: str
   const betrag = vorabOffen(gameState, art, dealId);
   if (betrag <= 0) return gameState;
   const ids = new Set(historyIds);
+  const gebuehr = vorabGebuehr(gameState, art, dealId);
   return {
     ...gameState,
-    transferHistory: (gameState.transferHistory ?? []).map((h) => (ids.has(h.id) ? { ...h, vorabBezahlt: betrag } : h)),
+    transferHistory: (gameState.transferHistory ?? []).map((h) =>
+      ids.has(h.id) ? { ...h, vorabBezahlt: betrag, ...(gebuehr > 0 && h.transferType === "sell" ? { vermittlerGebuehr: r2((h.vermittlerGebuehr ?? 0) + gebuehr) } : {}) } : h,
+    ),
     seasonState: {
       ...gameState.seasonState,
       abloeseRatenPlaene: plaene(gameState).map((p) =>

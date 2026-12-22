@@ -251,6 +251,33 @@ describe("fester Deal: bei der Einigung geprueft und reserviert", () => {
   });
 });
 
+describe("Vermittlergebuehr (Verkaufswege, 8 %)", () => {
+  const vermittelt = () => {
+    const gs = stand({ angebote: [angebot("a1", "M1", 40, { vermittler: true })] });
+    return { ...gs, seasonState: { ...gs.seasonState, verkaufsWege: stempel(), normalPreis: stempel() } };
+  };
+
+  it("der Kaeufer zahlt voll, beim Verkaeufer kommt sofort der Betrag ohne Gebuehr an", () => {
+    const nach = gleicheTransferGeldAb(vermittelt());
+    expect([kasse(nach, "M1"), kasse(nach, "V1")]).toEqual([60, 46.8]);
+    expect(ratenErloeseDerSaison(nach, "V1")).toBe(36.8);
+  });
+
+  it("beim Wechsel wird sie nicht noch einmal abgezogen und steht im Verlauf", () => {
+    const { nachher } = fensterVon(gleicheTransferGeldAb(vermittelt()));
+    expect(dienst.verkaeufe[0]!.vermittlerGebuehr).toBeUndefined();
+    expect([kasse(nachher, "M1"), kasse(nachher, "V1")]).toEqual([60, 46.8]);
+    expect(nachher.transferHistory.find((h: any) => h.transferType === "sell").vermittlerGebuehr).toBe(3.2);
+  });
+
+  it("geplatzt geht genau das zurueck, was geflossen ist", () => {
+    const bezahlt = gleicheTransferGeldAb(vermittelt());
+    const zurueck = gleicheTransferGeldAb({ ...bezahlt, rosters: bezahlt.rosters.filter((r: any) => r.playerId !== "p1") });
+    expect([kasse(zurueck, "M1"), kasse(zurueck, "V1")]).toEqual([100, 10]);
+    expect(ratenErloeseDerSaison(zurueck, "V1")).toBe(0);
+  });
+});
+
 describe("verrechneVorab", () => {
   it("zieht zuerst vom Sofortbetrag ab, dann von den Raten", () => {
     const zerlegung = { sofort: 10, raten: [{ saison: 2, betrag: 15 }, { saison: 3, betrag: 15 }] };

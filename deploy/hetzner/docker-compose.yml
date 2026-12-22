@@ -513,6 +513,7 @@ services:
       OLY_VORSTAND_QUOTE: ${OLY_VORSTAND_QUOTE:-}
       # abloese-raten (lib/resolve/abloese-raten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABLOESE_RATEN: ${OLY_ABLOESE_RATEN:-}
+      OLY_VERKAUFS_WEGE: ${OLY_VERKAUFS_WEGE:-}
       # verhandlung-geduld (lib/resolve/verhandlung-geduld.ts): leer = neue Regel (Verhandlung mit Runden, Geduld, letztem Angebot, Scheitern), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERHANDLUNG_GEDULD: ${OLY_VERHANDLUNG_GEDULD:-}
       # ausland-reichtum (lib/resolve/ausland-reichtum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

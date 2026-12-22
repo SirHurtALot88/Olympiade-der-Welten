@@ -6,6 +6,7 @@
 
 - **Mit der letzten Bestätigung fließt das Geld**, der Spieler wechselt weiter erst im Fenster. Gilt für alle Wege (direkt, Transferliste, Vermittler, Ausland) und alle Klubs, Mensch und KI. „Letzte Bestätigung“ heißt: Angebot angenommen, Spielergespräch fertig, Abschluss bestätigt (`abschluss-bestaetigung.md`).
 - **Ohne Raten** der ganze Preis, **mit Raten** der Sofortbetrag (ist er 0, die erste Rate). Der Rest läuft nach Plan (`abloese-raten`).
+- **Vermittlergebühr** (Stempel `verkaufsWege`, 8 %): der Käufer zahlt den ganzen Betrag, beim Verkäufer kommt sofort Betrag minus Gebühr an; beim Wechsel wird sie nicht noch einmal abgezogen. Geplatzt geht genau das zurück, was geflossen ist.
 - Der Käufer zahlt im selben Moment, es entsteht kein Geld doppelt. Beim Auslandsverkauf geht der Vermittler-Anteil (Restgehalt, wo es ihn noch gibt) gleich ab.
 - **Im Fenster wird nicht noch einmal gebucht:** dort wird nur noch der Rest abgerechnet, das Gezahlte wird abgezogen. Verkaufserlöse zählen nirgends doppelt.
 - Gehalt und Einsatz bleiben bis zum Wechsel beim alten Klub, der Mindestkader von 12 gilt wie bisher am Tag des Wechsels.

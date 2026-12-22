@@ -19,9 +19,19 @@ export type VermittlerAngebotAnzeige = {
   restSaisons: number;
   /** Worauf sich die Prozente beziehen; ohne Angabe der Marktwert. */
   basis?: "marktwert" | "verkaufswert";
+  /** VERKAUFSWEGE: was der Vermittler erwartet; das echte Angebot liegt etwas darueber oder darunter. */
+  schaetzung?: number;
 };
 
-export type VermittlerImPostfach = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubName: string; betrag: number };
+/** VERKAUFSWEGE: Chance bis zum naechsten Fenster je Weg und der Preisrahmen der Liste (nur mit der Regel, sonst `null`). */
+export type VerkaufsWegeAnzeige = { chanceVermittler: number; chanceListe: number; listeMin: number; listeMax: number; gebuehrAnteil: number };
+
+/** „Chance bis zum Fenster: etwa 75 %“, auf 5 gerundet. */
+export function chanceText(chance: number): string {
+  return `Chance bis zum nächsten Fenster: etwa ${Math.min(95, Math.max(5, Math.round((chance * 100) / 5) * 5))} %`;
+}
+
+export type VermittlerImPostfach = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubName: string; betrag: number; wechsel: string | null };
 
 export type VermittlerAuftragAnzeige = {
   activePlayerId: string;
@@ -75,6 +85,7 @@ export default function VermittlerKasten(props: {
   /** Geschlecht des Spielers für die Pronomen in den Texten. */
   gender?: string | null;
   angebot: VermittlerAngebotAnzeige | null;
+  wege?: VerkaufsWegeAnzeige | null;
   /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
   vertragBis: number | null;
   kaufpreis: number | null;
@@ -102,17 +113,22 @@ export default function VermittlerKasten(props: {
   useEffect(() => setBestaetigen(false), [props.name]);
   if (auftrag?.mitZusage) {
     const da = auftrag.imPostfach;
-    const abstand = da ? gegenKaufpreis(da.betrag, da.betrag, props.kaufpreis) : null;
+    // VERKAUFSWEGE: was nach der Gebuehr bei dir ankommt, steht daneben, und der Abstand zum Kaufpreis rechnet damit.
+    const netto = da ? da.betrag * (1 - (props.wege?.gebuehrAnteil ?? 0)) : 0;
+    const abstand = da ? gegenKaufpreis(netto, netto, props.kaufpreis) : null;
     return (
       <div className="vorst ok" data-testid="tm-vermittler-beauftragt">
         <b>{da ? (da.status === "offen" ? `Angebot: ${da.klubName} zahlt ${betragC(da.betrag)}` : `Abgemacht: ${da.klubName} für ${betragC(da.betrag)}`) : "Vermittler beauftragt"}</b>
+        {da && props.wege ? <small className="t" data-testid="tm-vermittler-netto">Davon {prozent(props.wege.gebuehrAnteil)} % Gebühr an den Vermittler: Für dich {betragC(netto)}.</small> : null}
         {abstand ? <small className={`t ${abstand.minus ? "minus" : "plus"}`} data-testid="tm-vermittler-abstand">{abstand.text}</small> : null}
         <small data-testid={da ? "tm-vermittler-angebote" : "tm-vermittler-keine-angebote"}>
           {da
             ? da.status === "offen"
-              ? `Bei Zusage wechselt der Spieler ${props.wechselZeit ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
-              : `Der Spieler wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
-            : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
+              ? `Bei Zusage wechselt der Spieler ${da.wechsel ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
+              : `Der Spieler wechselt ${da.wechsel ?? "jetzt"} zu diesem Betrag.`
+            : props.wege
+              ? `Noch hat sich niemand gemeldet. Er fragt nach jedem Spieltag wieder. ${chanceText(props.wege.chanceVermittler)}.`
+              : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
         </small>
         {props.vorschau}
         {/* Eine Zusage steht: die laesst sich nicht mehr zuruecknehmen. */}
@@ -158,6 +174,42 @@ export default function VermittlerKasten(props: {
   const aufVerkaufswert = angebot.basis === "verkaufswert";
   const anteil = aufVerkaufswert ? "des Verkaufswerts" : "des Marktwerts";
   const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). Der Spieler geht nur zu einem Klub mit Bedarf und Geld; findet sich keiner, bleibt der Spieler hier.`;
+  const knoepfe = (
+    <div className="akt">
+      {bestaetigen ? (
+        <>
+          <button type="button" className="knopf rot" disabled={props.busy} onClick={() => { setBestaetigen(false); props.onBeauftragen(); }} data-testid="tm-vermittler-bestaetigen">Ja, jetzt verkaufen</button>
+          <button type="button" className="knopf" onClick={() => setBestaetigen(false)}>Zurück</button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className={`knopf${props.verletzt || voll ? " zu" : ""}`}
+          disabled={!props.darfVerwalten || props.verletzt || voll || props.busy}
+          title={props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : undefined}
+          onClick={jetzt && !mitZusage ? () => setBestaetigen(true) : props.onBeauftragen}
+          data-testid="tm-vermittler-knopf"
+        >
+          {jetzt && !mitZusage ? "Jetzt verkaufen lassen" : "Vermittler beauftragen"}
+        </button>
+      )}
+    </div>
+  );
+  const wege = props.wege;
+  if (wege && angebot.schaetzung != null) {
+    const netto = angebot.schaetzung * (1 - wege.gebuehrAnteil);
+    const vorteil = gegenKaufpreis(netto, netto, props.kaufpreis);
+    return (
+      <div className="vorst vk-weg vermittler" data-testid="tm-vermittler" title={`Der Vermittler fragt alle Klubs, auch im Ausland. Er ist der sicherere Weg, bringt aber weniger und bekommt ${prozent(wege.gebuehrAnteil)} % Gebühr, nur bei Erfolg. Das echte Angebot liegt etwas über oder unter seiner Schätzung.`}>
+        <span className="vk-weg-kopf"><b>Spielervermittler</b><em>der sicherere Weg</em></span>
+        <strong className="t">etwa {betragC(netto)}</strong>
+        {vorteil ? <small className={`t ${vorteil.minus ? "minus" : "plus"}`}>{vorteil.text}</small> : null}
+        <small data-testid="tm-vermittler-chance">{chanceText(wege.chanceVermittler)}</small>
+        <small data-testid="tm-vermittler-rechnung">Angebot etwa {betragC(angebot.schaetzung)}, davon {prozent(wege.gebuehrAnteil)} % Gebühr bei Erfolg.</small>
+        {knoepfe}
+      </div>
+    );
+  }
   return (
     <div className="vorst vk-weg vermittler" data-testid="tm-vermittler" title={erklaerung}>
       <span className="vk-weg-kopf"><b>Spielervermittler</b><em>schnell und bequem</em></span>
@@ -168,25 +220,7 @@ export default function VermittlerKasten(props: {
           ? jetzt ? "Du bekommst ein Angebot mit Klub und Betrag und entscheidest selbst." : `Du bekommst ein Angebot und entscheidest selbst, Wechsel ${props.wechselZeit}.`
           : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, der Spieler wechselt ${props.wechselZeit}.`} Keine Garantie.
       </small>
-      <div className="akt">
-        {bestaetigen ? (
-          <>
-            <button type="button" className="knopf rot" disabled={props.busy} onClick={() => { setBestaetigen(false); props.onBeauftragen(); }} data-testid="tm-vermittler-bestaetigen">Ja, jetzt verkaufen</button>
-            <button type="button" className="knopf" onClick={() => setBestaetigen(false)}>Zurück</button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className={`knopf${props.verletzt || voll ? " zu" : ""}`}
-            disabled={!props.darfVerwalten || props.verletzt || voll || props.busy}
-            title={props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : undefined}
-            onClick={jetzt && !mitZusage ? () => setBestaetigen(true) : props.onBeauftragen}
-            data-testid="tm-vermittler-knopf"
-          >
-            {jetzt && !mitZusage ? "Jetzt verkaufen lassen" : "Vermittler beauftragen"}
-          </button>
-        )}
-      </div>
+      {knoepfe}
     </div>
   );
 }

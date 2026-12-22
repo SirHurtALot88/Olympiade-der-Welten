@@ -3947,7 +3947,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
         })
       : null;
   const buyoutCost = sellProceeds?.buyoutCost ?? null;
-  const netProceeds = sellProceeds?.netProceeds ?? salePrice;
+  const vermittlerGebuehr = !aufloesung && params.vermittlerGebuehr != null && params.vermittlerGebuehr > 0 ? params.vermittlerGebuehr : 0;
+  const erloesOhneGebuehr = sellProceeds?.netProceeds ?? salePrice;
+  const netProceeds = vermittlerGebuehr > 0 && erloesOhneGebuehr != null ? roundValue(erloesOhneGebuehr - vermittlerGebuehr, 2) : erloesOhneGebuehr;
   const marketValueReference = saleFactorBreakdown.baseMarketValue ?? saleEconomy.marketValue ?? null;
   const saleFactor = aufloesung ? 0 : saleFactorBreakdown.saleFactor;
   const profit =
@@ -4193,6 +4195,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         buyoutCost: preview.buyoutCost ?? null,
         netCashImpact: netProceeds,
         ...(preview.aufloesung ? { aufloesung: true } : {}),
+        ...(params.vermittlerGebuehr != null && params.vermittlerGebuehr > 0 ? { vermittlerGebuehr: params.vermittlerGebuehr } : {}),
         ...(params.abloeseSofort != null ? { abloeseSofort: Math.min(salePrice, Math.max(0, params.abloeseSofort)) } : {}),
         salary: preview.salaryReduction ?? 0,
         marketValue: preview.marketValueReference ?? salePrice,
