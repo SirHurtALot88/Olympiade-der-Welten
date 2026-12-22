@@ -20,6 +20,11 @@
  *   2. jede Datei, deren Name nach Wächter klingt (waechter, schranke, fingerabdruck, kalibrier,
  *      abnahme, invariant, gate, pflicht, quittung, vertrag, golden, snapshot, regression).
  *
+ * SCHNELLE STUFE (22.12., Chris: kleine Änderungen in 5 Minuten): ein Wächter, der laut `ci-testdauern.json` länger als
+ * 20 s läuft, bleibt auf dem PR weg, WENN ihn die Änderung nicht berührt (weder im Modulgraph noch nennt sein Quelltext
+ * eine geänderte Datei beim Namen). Er läuft dann nach dem Merge auf `main`, das nach einem PR ohne volle Prüfung immer
+ * alles fährt. Berührte Tests laufen unabhängig von ihrer Dauer.
+ *
  * Gibt die Dateien einzeln pro Zeile aus. Ohne Basis (manueller Lauf, unbekannter Stand) oder wenn die
  * Modulgraph-Abfrage scheitert, gibt es die VOLLE Liste aus — im Zweifel wird mehr geprüft, nie weniger.
  *
@@ -29,13 +34,18 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { flowDateien, RENDER_SIGNATUREN } from "./ci-testgruppen";
+
 const WURZEL = process.cwd();
 const TEST_ORDNER = join(WURZEL, "tests");
 
 // Gleich wie scripts/fahre-persistenz-suiten.ts (tests/ci-auswahlen-wachsen-mit.test.ts hält beide gleich).
 const PERSISTENZ_SIGNATUREN = ["lib/persistence/", "createPersistenceService", "OLY_APP_SQLITE_PATH"];
 
-const WAECHTER_SIGNATUREN = ["readFileSync", "readdirSync", "existsSync", "execFileSync", "execSync", "spawnSync", "readFile("];
+// Die Render-Signaturen gehoeren dazu: auf PRs ohne volle Pruefung laufen die Render-Waechter nur noch ueber diese Auswahl.
+const WAECHTER_SIGNATUREN = ["readFileSync", "readdirSync", "existsSync", "execFileSync", "execSync", "spawnSync", "readFile(", ...RENDER_SIGNATUREN];
+/** Ab dieser gemessenen Dauer laeuft ein unberuehrter Waechter erst auf main. */
+const LANGSAM_AB_SEKUNDEN = 20;
 const WAECHTER_NAME = /(waechter|schranke|fingerabdruck|kalibrier|abnahme|invariant|gate|pflicht|quittung|vertrag|golden|snapshot|regression)/i;
 
 // Laufen anderswo: Chromium-Dateien in `arena-chromium-tests`, schwere Draft-Dateien in `persistenz-suiten`.
@@ -54,6 +64,8 @@ const ANDERSWO = new Set([
 function sammle(ordner: string): string[] {
   const treffer: string[] = [];
   for (const eintrag of readdirSync(ordner)) {
+    // Kurzlebige Probedateien aus tests/ci-auswahlen-wachsen-mit: sie koennen zwischen Auflisten und Lesen verschwinden.
+    if (eintrag.startsWith("zzz-ci-auswahl-probe-")) continue;
     const pfad = join(ordner, eintrag);
     if (statSync(pfad).isDirectory()) {
       treffer.push(...sammle(pfad));
@@ -83,27 +95,53 @@ if (basis && !/^0+$/.test(basis)) {
     betroffen = ausgabe
       .split("\n")
       .map((zeile) => zeile.trim())
-      .filter((zeile) => /^tests\/.*\.test\.tsx?$/.test(zeile));
+      .filter((zeile) => inhalt.has(zeile));
   } catch (fehler) {
     console.error(`vitest list --changed ${basis} fehlgeschlagen, es laeuft die volle Liste:`, fehler);
   }
 }
 
+/** Namen der geänderten Dateien (ohne Endung, kurze mit Endung) — für Wächter, die per readFileSync lesen. */
+function geaenderteNamen(): string[] {
+  try {
+    return execFileSync("git", ["diff", "--name-only", basis], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter(Boolean)
+      .map((pfad) => pfad.split("/").pop()!)
+      .map((name) => (name.replace(/\.[^.]+$/, "").length >= 6 ? name.replace(/\.[^.]+$/, "") : name));
+  } catch {
+    return [];
+  }
+}
+
+const dauern = (JSON.parse(readFileSync(join(WURZEL, "scripts/ci-testdauern.json"), "utf8")) as { sekunden: Record<string, number> })
+  .sekunden;
+
 const gewaehlt = new Set<string>();
+const verschoben: string[] = [];
 if (betroffen === null) {
   alle.forEach((datei) => gewaehlt.add(datei));
 } else {
   betroffen.forEach((datei) => gewaehlt.add(datei));
-  alle.filter(istWaechter).forEach((datei) => gewaehlt.add(datei));
+  const namen = geaenderteNamen();
+  for (const datei of alle.filter(istWaechter)) {
+    if (gewaehlt.has(datei)) continue;
+    const langsam = (dauern[datei] ?? 0) > LANGSAM_AB_SEKUNDEN;
+    if (langsam && !namen.some((name) => inhalt.get(datei)!.includes(name))) verschoben.push(datei);
+    else gewaehlt.add(datei);
+  }
 }
 
 // `--persistenz` (19.12., CI-Wartezeit): dieselbe Auswahl, aber fuer den Job `persistenz-suiten` -- nur die
 // Persistenz-Dateien (gleiche Signaturen wie scripts/fahre-persistenz-suiten.ts, die schweren eingeschlossen),
 // die betroffen sind oder Waechter sind. Ohne Basis oder bei Fehler der Modulgraph-Abfrage: alle Persistenz-Dateien.
 const nurPersistenz = process.argv.includes("--persistenz");
+// `ci:flow-smoke` faehrt der Job `pflicht-tests` auf jedem PR selbst.
+const flow = new Set(flowDateien());
 const liste = nurPersistenz
-  ? [...gewaehlt].filter(istPersistenz).sort()
-  : [...gewaehlt].filter((datei) => !ANDERSWO.has(datei) && !istPersistenz(datei)).sort();
+  ? [...gewaehlt].filter((datei) => istPersistenz(datei) && !flow.has(datei)).sort()
+  : [...gewaehlt].filter((datei) => !ANDERSWO.has(datei) && !flow.has(datei) && !istPersistenz(datei)).sort();
+if (verschoben.length > 0) console.error(`Langsame Waechter ohne Bezug zur Aenderung, laufen erst auf main: ${verschoben.length}`);
 
 console.error(
   nurPersistenz
