@@ -9,6 +9,8 @@ import type {
 } from "@/lib/ai/ai-needs-types";
 import { resolveLineupStrategyForTeam } from "@/lib/ai/ai-manager-doctrine-service";
 import { playerNeedsLineupRestFromTrainingLoad } from "@/lib/ai/ai-player-training-load-service";
+import { planeTalentEinsaetze } from "@/lib/ai/ki-talent-einsatz";
+import { istVerletztUndNichtEinsetzbar } from "@/lib/lineups/lineup-candidate-model";
 import { evaluateLegacyAiNeeds } from "@/lib/ai/ai-needs-engine";
 import type { AiLineupStrategy } from "@/lib/data/olyDataTypes";
 import { deriveTeamIdentityAxisWeightMap } from "@/lib/foundation/team-identity-settings";
@@ -1033,6 +1035,40 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
       { side: "d2", plan: d2Plan },
     ],
   });
+  // KI-Talente (Stempel `kiTalentEinsatz`): einzelne Plaetze gehen an junge Spieler, wo es wenig kostet.
+  if (context.gameState) {
+    const rosterById = new Map((context.rosterPlayers ?? []).map((player) => [player.id, player] as const));
+    const tausche = planeTalentEinsaetze({
+      gameState: context.gameState,
+      teamId: context.teamId,
+      matchdayId: context.matchdayId,
+      seiten: [d1Plan, d2Plan].flatMap((plan) =>
+        plan.disciplineId
+          ? [{ side: plan.side, disciplineId: plan.disciplineId, slotCount: plan.playerCount, weight: plan.weight, gewaehlt: allocation[plan.side] }]
+          : [],
+      ),
+      kandidat: (playerId, side) => {
+        const c = candidateByPlayerId.get(playerId)?.[side];
+        return c
+          ? {
+              playerId,
+              score: c.score,
+              hatScore: c.hasScore && Number.isFinite(c.score),
+              fatigue: c.health.fatigue,
+              injuryRiskPercent: c.health.injuryRiskPercent,
+              angeschlagen: rosterById.get(playerId)?.injuryStatus === "recovering",
+            }
+          : null;
+      },
+      mussRuhen: (playerId) => {
+        const roster = rosterById.get(playerId);
+        return !roster || istVerletztUndNichtEinsetzbar(roster) || playerNeedsLineupRest(context, playerId);
+      },
+    });
+    for (const tausch of tausche) {
+      allocation[tausch.side] = allocation[tausch.side].map((playerId) => (playerId === tausch.raus ? tausch.rein : playerId));
+    }
+  }
   const d1 = buildSideResult({
     plan: d1Plan,
     pickedCandidates: allocation.d1

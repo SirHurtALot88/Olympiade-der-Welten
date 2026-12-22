@@ -666,6 +666,8 @@ services:
       OLY_ZEITFAHREN_KARTE: ${OLY_ZEITFAHREN_KARTE:-}
       # auslands-gm (lib/resolve/auslands-gm.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_GM: ${OLY_AUSLAND_GM:-}
+      # ki-talent-einsatz (lib/resolve/ki-talent-einsatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_TALENT_EINSATZ: ${OLY_KI_TALENT_EINSATZ:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

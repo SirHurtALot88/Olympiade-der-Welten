@@ -5401,6 +5401,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_TALENT_EINSATZ (22.12., lib/resolve/ki-talent-einsatz.ts): Wechselliste der laufenden Saison. */
+  kiTalentEinsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */

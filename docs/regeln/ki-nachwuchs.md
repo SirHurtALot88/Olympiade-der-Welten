@@ -22,6 +22,6 @@ Nur neue Spiele (`ursprung: "neu"`). Rückweg `OLY_KI_NACHWUCHS=alt`, Notbremse 
 
 Die 41 Neuen sind 18 bis 23 Jahre alt (3 davon 23), Potenzial im Schnitt 62 (alle KI-Kader: 61, liegen gelassene Junge: 44). Ohne Schwelle gingen alle 50 freien Jungen dieses Stands weg.
 
-**Einsätze:** In sechs Spieltagen Aufstellung (ohne aufgebaute Erschöpfung) stand nur 1 der 41 Neuen auf dem Feld. Die KI stellt nach Stärke auf; eine Einsatzregel für Talente gibt es nicht. Ihnen fehlt damit der Einsatzanteil der Entfaltung (40 %).
+**Einsätze:** In sechs Spieltagen Aufstellung (ohne aufgebaute Erschöpfung) stand nur 1 der 41 Neuen auf dem Feld. Die Einsatzregel dazu steht in `ki-talent-einsatz.md`.
 
 Kein Saisonlauf. Wirkung über mehrere Saisons (Gehalt, Verkauf mit 24) ist nicht gemessen.
