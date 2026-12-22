@@ -87,6 +87,11 @@ export function mitKontobuch<T>(buch: Kontobuch, fn: () => T): T {
   }
 }
 
+/** Nur fuer Messskripte: Aufzeichnung ueber asynchrone Schritte hinweg einschalten (`mitKontobuch` kann nur synchron). Im Spiel nie aufgerufen. */
+export function zeichneKontobuchAuf(buch: Kontobuch | null): void {
+  AKTIV = buch;
+}
+
 export const kontobuchAktiv = (): boolean => AKTIV !== null;
 
 /** Saison der folgenden Buchungen (nur wirksam, wenn aufgezeichnet wird). */

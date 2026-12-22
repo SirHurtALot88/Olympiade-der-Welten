@@ -17,6 +17,8 @@
  * Aufruf (immer eine Wegwerf-Datenbank, nie ein echter Spielstand):
  *   OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/messe-saisonlauf-echt.ts [--saisons 1] [--ordner outputs/saisonlauf]
  *   Weiter an einem vorhandenen Lauf: `--save <saveId>` (überspringt Anlegen und Draft, Kontrollpunkt 01 entfällt).
+ *   `--staende <ordner>` legt an fünf Punkten eine gepackte Kopie des Spielstands ab (`1-nach-draft`, `2-mitte-s1`, `3-ende-s1`, `4-start-s2`, `5-mitte-s2`, je `.sqlite.gz`, dazu `meta.json`);
+ *   Auswertung: `scripts/test-22-12/auswertung.ts`. `--draft-saat <text>` legt Save-Id und damit den Startdraft fest (gleiche Saat = gleicher Draft).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
  * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
  * Ohne `OLY_LIGA_FORMAT` setzt das Skript 40 (Server-Standard); `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
@@ -31,8 +33,14 @@ process.env.OLY_AUTO_EXPORT_SAVES = "0";
 process.env.OLY_AUTO_EXPORT_PUSH = "0";
 process.env.OLY_APP_SQLITE_PATH ??= `/tmp/saisonlauf-${Date.now()}.sqlite`;
 
+import { execSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
+import zlib from "node:zlib";
+
+import Database from "better-sqlite3";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -81,7 +89,7 @@ async function main() {
   const { isSeasonEndPhase } = await import("@/lib/season/season-transition-chain");
   const { applyPreSeasonNextSeasonSetup, buildPreSeasonWorkflowPreview } = await import("@/lib/season/preseason-workflow-service");
   const { applySeasonEndContractTickMitVerkaufsabsicht } = await import("@/lib/contracts/ki-verkaufsabsicht-saisonende");
-  const { starteKiSaisonstartKaufLaufImHintergrund } = await import("@/lib/ai/ai-preseason-background-service");
+  const { starteKiSaisonstartKaufLaufImHintergrund, starteKiMittelFensterLaufImHintergrund } = await import("@/lib/ai/ai-preseason-background-service");
   const { istMittelFensterOffen } = await import("@/lib/market/transfer-mitte-fenster");
   const { gebuchteTageVon, referenzQuellenFuerSpieler } = await import("@/lib/training/zuwachs-quellen-spieler");
   const bericht = await import("./saisonlauf-bericht");
@@ -103,6 +111,52 @@ async function main() {
     ligaVon: (g, teamId) => getLeagueOf(g, teamId) as "liga1" | "liga2" | null,
     festeEinnahmen: (g, teamId) => festeEinnahmenFuer(g, teamId),
   };
+
+  // STÄNDE (`--staende`): saubere Kopie über sqlite `backup` (samt WAL), dann gzip. Der Zielordner darf ein Netzlaufwerk sein, gearbeitet wird in /tmp.
+  const staendeOrdner = opt("staende") ? path.resolve(opt("staende")!) : null;
+  // Die Buchungen der Auslandsklubs stehen in keinem Spielstand (`kontobuch.ts`): mitschreiben und neben den Staenden ablegen (`auslandsbuch.json`, je Stand die Zahl der Buchungen bis dahin).
+  const { neuesKontobuch, zeichneKontobuchAuf } = await import("@/lib/schatten/kontobuch");
+  const buch = neuesKontobuch();
+  const buchDatei = staendeOrdner ? path.join(staendeOrdner, "auslandsbuch.json") : null;
+  let buchBis: Record<string, number> = {};
+  if (buchDatei && opt("save") && fs.existsSync(buchDatei)) {
+    const alt = JSON.parse(fs.readFileSync(buchDatei, "utf8")) as { bis: Record<string, number>; buchungen: typeof buch.buchungen };
+    buchBis = alt.bis;
+    buch.buchungen.push(...alt.buchungen);
+  }
+  if (staendeOrdner) zeichneKontobuchAuf(buch);
+  async function sichereStand(name: string, saveId: string) {
+    // Der erste Stand gilt: nach einem Fortsetzen meldet ein spaeterer Spieltag das Fenster noch einmal als fertig und darf den Stand nicht ueberschreiben.
+    if (!staendeOrdner || fs.existsSync(path.join(staendeOrdner, `${name}.sqlite.gz`))) return;
+    const t0 = Date.now();
+    fs.mkdirSync(staendeOrdner, { recursive: true });
+    const tmp = path.join(os.tmpdir(), `stand-${process.pid}-${name}.sqlite`);
+    const db = new Database(process.env.OLY_APP_SQLITE_PATH!);
+    try {
+      await db.backup(tmp);
+    } finally {
+      db.close();
+    }
+    const ziel = path.join(staendeOrdner, `${name}.sqlite.gz`);
+    await pipeline(fs.createReadStream(tmp), zlib.createGzip(), fs.createWriteStream(`${tmp}.gz`));
+    fs.copyFileSync(`${tmp}.gz`, `${ziel}.teil`);
+    fs.renameSync(`${ziel}.teil`, ziel);
+    fs.rmSync(tmp, { force: true });
+    fs.rmSync(`${tmp}.gz`, { force: true });
+    if (buchDatei) {
+      // Nach einem Fortsetzen fehlen die Buchungen seit dem letzten Stand: dann traegt die Auswertung sie im ausgewiesenen Rest.
+      buchBis[name] = buch.buchungen.length;
+      fs.writeFileSync(buchDatei, JSON.stringify({ bis: buchBis, buchungen: buch.buchungen }));
+    }
+    const metaDatei = path.join(staendeOrdner, "meta.json");
+    const meta = fs.existsSync(metaDatei) ? (JSON.parse(fs.readFileSync(metaDatei, "utf8")) as { staende?: Record<string, unknown> }) : {};
+    let commit: string | null = null;
+    try {
+      commit = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+    } catch {}
+    fs.writeFileSync(metaDatei, JSON.stringify({ ...meta, saveId, commit, faktorMuster: process.env.OLY_LONG_RUN_SALARY_FACTOR_PATTERN ?? null, draftSaat: opt("draft-saat"), staende: { ...(meta.staende ?? {}), [name]: new Date().toISOString() } }, null, 1));
+    console.log(`STAND ${name}: ${ziel} (${sek(t0)} s)`);
+  }
 
   /** Ein Kontrollpunkt: Zahlen aus dem Spielstand lesen, als JSON und MD schreiben. */
   function kontrollpunkt(label: string, saveId: string, extra: Zeile = {}, typ: import("./saisonlauf-bericht").PunktTyp = "ende", saisonNr = 1) {
@@ -271,12 +325,35 @@ async function main() {
     ].join("\n");
   }
 
+  if (!opt("save") && staendeOrdner && fs.existsSync(path.join(staendeOrdner, "1-nach-draft.sqlite.gz"))) {
+    throw new Error(`In ${staendeOrdner} liegen schon Stände eines Laufs. Fortsetzen mit --save, sonst einen leeren Ordner nehmen.`);
+  }
+
   // 1. NEUES SPIEL UND ECHTER STARTDRAFT
   let saveId = opt("save");
   if (!saveId) {
     const eingabe = { presetId: "solo_1", gameMode: opt("mess-modus", "battle") === "manager" ? "manager" : "battle", chrisTeamIds: ["M-M"], delegationByOwner: { chris: "voll_ki" }, sandbox: true, saveName: "Saisonlauf echt" } as never;
     const vorschau = previewNewGameSetup(eingabe);
-    const angelegt = applyNewGameSetup({ ...(eingabe as object), confirmToken: vorschau.confirmToken } as never, persistence);
+    // `--draft-saat`: die Save-Id entsteht aus Uhr und Zufall, und der Startdraft rechnet seinen Saatwert aus ihr (`<saveId>:<saison>:setup`). Nur waehrend des Anlegens beides festsetzen.
+    const saat = opt("draft-saat");
+    const echtNow = Date.now;
+    const echtZufall = Math.random;
+    if (saat) {
+      let h = 2166136261;
+      for (const zeichen of saat) h = Math.imul(h ^ zeichen.charCodeAt(0), 16777619) >>> 0;
+      Date.now = () => 1_700_000_000_000 + (h % 1_000_000_000);
+      Math.random = () => {
+        h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+        return h / 4294967296;
+      };
+    }
+    let angelegt: ReturnType<typeof applyNewGameSetup>;
+    try {
+      angelegt = applyNewGameSetup({ ...(eingabe as object), confirmToken: vorschau.confirmToken } as never, persistence);
+    } finally {
+      Date.now = echtNow;
+      Math.random = echtZufall;
+    }
     saveId = angelegt.save.saveId;
     console.log(`Spiel angelegt: ${saveId} (Datenbank ${process.env.OLY_APP_SQLITE_PATH}, Format ${process.env.OLY_LIGA_FORMAT})`);
     const t0 = Date.now();
@@ -293,6 +370,7 @@ async function main() {
     persistence.saveSingleplayerState(saveId, mitSponsoren, {} as never);
     laufzeiten.push({ schritt: "Startdraft", sek: sek(t0) });
     kontrollpunkt("nach-draft", saveId, { laufzeiten }, "draft", 1);
+    await sichereStand("1-nach-draft", saveId);
     if (args.includes("--nur-draft")) return;
   } else {
     const g0 = persistence.getSaveById(saveId)!.gameState;
@@ -324,6 +402,27 @@ async function main() {
     const alt = (g0.seasonState.teamControlSettings ?? {}) as Record<string, Record<string, unknown>>;
     const neu = Object.fromEntries(Object.entries(alt).map(([id, e]) => [id, e.controlMode === "ai" ? { ...e, aiLineupPreviewEnabled: true, aiLineupApplyEnabled: true } : e]));
     persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, teamControlSettings: neu as never } }, {} as never);
+  }
+
+  // FORTSETZEN MITTEN IM FENSTER: brach der Lauf waehrend des KI-Fensters zur Saisonmitte ab, wuerde der naechste gebuchte Spieltag das Fenster still ueberspringen. Deshalb hier nachholen.
+  if (opt("save")) {
+    const g0 = persistence.getSaveById(saveId)!.gameState;
+    if (istMittelFensterOffen(g0)) {
+      const seasonId = g0.season.id;
+      const key = `${seasonId}@mitte`;
+      const laeufe = { ...((g0.seasonState.aiPreseasonAutomationRuns ?? {}) as Record<string, { status?: string }>) };
+      if (laeufe[key]?.status !== "completed") {
+        delete laeufe[key]; // Rest des abgebrochenen Prozesses: sonst gilt der Lauf als noch unterwegs und startet nicht.
+        persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, aiPreseasonAutomationRuns: laeufe as never } }, {} as never);
+        const nachholen = starteKiMittelFensterLaufImHintergrund({ saveId, logPrefix: "[saisonlauf]", persistence });
+        await nachholen.promise;
+        console.log(`Fenster Saisonmitte nachgeholt: ${nachholen.grund}`);
+      }
+      const st = await warteMitteFenster(seasonId);
+      const nr = seasonId === "season-1" ? 1 : 2;
+      kontrollpunkt(`nach-mitte-s${nr}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", nr);
+      await sichereStand(nr === 1 ? "2-mitte-s1" : "5-mitte-s2", saveId);
+    }
   }
 
   for (let s = 1; s <= saisonen; s += 1) {
@@ -361,6 +460,7 @@ async function main() {
         laufzeiten.push({ schritt: `S${s} Fenster Saisonmitte (KI kauft/verkauft)`, sek: sek(tM), status: st });
         console.log(`Fenster Saisonmitte nach ${matchdayId}: ${st}, ${sek(tM)} s`);
         kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
+        if (s === 1) await sichereStand("2-mitte-s1", saveId);
       }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
@@ -370,6 +470,7 @@ async function main() {
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
     kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+    if (s === 1) await sichereStand("3-ende-s1", saveId);
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -406,6 +507,7 @@ async function main() {
     laufzeiten.push({ schritt: `S${s + 1} KI-Saisonstart-Kauflauf`, sek: sek(tKauf), ...kauflauf });
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
+    if (s === 1) await sichereStand("4-start-s2", saveId);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
   // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).
@@ -413,10 +515,21 @@ async function main() {
   if (args.includes("--s2-bis-spieltag") && bisSpieltag > 0) {
     const vorN = persistence.getSaveById(saveId)!.gameState;
     const seasonIdN = vorN.season.id;
-    for (let tag = 1; tag <= bisSpieltag; tag += 1) {
+    let mitteGesichert = false;
+    // Gezaehlt wird nach dem echten Spieltag, damit ein Fortsetzen (`--save … --saisons 0`) nicht wieder bei 1 anfaengt.
+    for (let i = 0; i < bisSpieltag; i += 1) {
       const aktuell = persistence.getSaveById(saveId)!;
-      if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
+      const tag = aktuell.gameState.season.currentMatchday ?? 1;
+      if (isSeasonEndPhase(aktuell.gameState.gamePhase) || tag > bisSpieltag) break;
       const matchdayId = aktuell.gameState.matchdayState.matchdayId;
+      for (const team of aktuell.gameState.teams.filter((k) => k.humanControlled)) {
+        const params = { saveId, seasonId: seasonIdN, matchdayId, teamId: team.teamId };
+        const kontext = loadLocalLegacyLineupContext(params);
+        if (!kontext.ok) throw new Error(`Aufstellungskontext ${team.teamId}: ${kontext.errors.join(" | ")}`);
+        const { preview, modifiers } = buildAiLegacyLineupPreviewWithModifiers(kontext.context, "sqlite");
+        const gespeichert = saveLocalLegacyLineupDraft(params, preview.entries, modifiers, persistence);
+        if (!gespeichert.ok && !gespeichert.errors.includes("lineup_draft_is_locked")) throw new Error(`Aufstellung ${team.teamId}: ${gespeichert.errors.join(" | ")}`);
+      }
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId: seasonIdN, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
         persistence,
@@ -425,7 +538,13 @@ async function main() {
       const weiter = await executeMatchdayAdvance({ saveId, seasonId: seasonIdN, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
       console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
-      await warteMitteFenster(seasonIdN);
+      const st = await warteMitteFenster(seasonIdN);
+      if (!st.startsWith("kein Lauf") && !mitteGesichert) {
+        mitteGesichert = true;
+        console.log(`Fenster Saisonmitte S2 nach ${matchdayId}: ${st}`);
+        kontrollpunkt("nach-mitte-s2", saveId, { laufzeiten, mitteFenster: st }, "mitte", 2);
+        await sichereStand("5-mitte-s2", saveId);
+      }
       if (tag === 1 || tag === bisSpieltag) kontrollpunkt(`s2-spieltag-${tag}`, saveId, { laufzeiten }, "mitte", saisonen + 1);
     }
   }
