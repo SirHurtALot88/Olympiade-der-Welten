@@ -273,6 +273,7 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
     marketReloadToken,
     prizeFinanceTab,
     readMeta.source,
+    seasonContentSignature,
     shouldLoadPrizePreviewFeed,
   ]);
 
@@ -329,6 +330,7 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
     isFoundationBootstrapState,
     marketReloadToken,
     readMeta.source,
+    seasonContentSignature,
     shouldLoadSeasonManagementFeed,
   ]);
 
@@ -397,6 +399,7 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
     gameStateSeasonId,
     marketReloadToken,
     readMeta.source,
+    seasonContentSignature,
     shouldLoadStandingsPreviewFeed,
   ]);
 
@@ -464,6 +467,8 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
 export type UseFoundationSeasonOverviewFeedEffectInput = {
   activeSaveId: string;
   gameStateSeasonId: string;
+  /** Aendert sich mit jedem neuen Stand (Spieltag, Transfer, Kasse): dann laedt der Saisonstand nach. */
+  seasonContentSignature: string;
   isFoundationBootstrapState: boolean;
   seasonOverviewSeasonId: string;
   setSeasonOverviewSeasonId: Dispatch<SetStateAction<string>>;
@@ -480,6 +485,7 @@ export function useFoundationSeasonOverviewFeedEffect(input: UseFoundationSeason
   const {
     activeSaveId,
     gameStateSeasonId,
+    seasonContentSignature,
     isFoundationBootstrapState,
     seasonOverviewSeasonId,
     setSeasonOverviewSeasonId,
@@ -508,6 +514,27 @@ export function useFoundationSeasonOverviewFeedEffect(input: UseFoundationSeason
     letzteSpielSaisonRef.current = gameStateSeasonId;
     setSeasonOverviewSeasonId(gameStateSeasonId);
   }, [gameStateSeasonId, isFoundationBootstrapState, setSeasonOverviewSeasonId]);
+
+  /**
+   * NEUER STAND, GLEICHE SAISON (Rundgang 4, N1): nach dem Spieltag zeigte der Saisonstand „Noch keine Wertung“ und oben die
+   * alte Kasse, weil der Feed nur bei Saisonwechsel neu geholt wurde. Gemerkt wird, fuer welchen Stand er zuletzt angefragt war;
+   * auch wer die Ansicht erst spaeter oeffnet, bekommt den neuen.
+   */
+  const feedStandRef = useRef(seasonContentSignature);
+  useEffect(() => {
+    if (isFoundationBootstrapState || !shouldLoadSeasonOverviewFeed || feedStandRef.current === seasonContentSignature) {
+      return;
+    }
+    feedStandRef.current = seasonContentSignature;
+    void reloadSeasonStandingsOverview(seasonOverviewSeasonId || gameStateSeasonId);
+  }, [
+    seasonContentSignature,
+    isFoundationBootstrapState,
+    shouldLoadSeasonOverviewFeed,
+    reloadSeasonStandingsOverview,
+    seasonOverviewSeasonId,
+    gameStateSeasonId,
+  ]);
 
   useEffect(() => {
     if (isFoundationBootstrapState || !shouldLoadSeasonOverviewFeedActive) {
