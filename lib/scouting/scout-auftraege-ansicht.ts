@@ -16,6 +16,7 @@ import { SCOUT_TALENT_ABSTAND } from "@/lib/scouting/scout-potenzial";
 import {
   scoutAuftraegeAktivFuer,
   scoutAuftragPlaetze,
+  scoutSuchfeldIds,
   scoutAuftragStand,
   scoutFundWissensStufe,
   scoutTruppAktivFuer,
@@ -32,12 +33,15 @@ import {
   SCOUT_TRUPP_GEBUEHR_JE_SCOUT,
   SCOUT_TRUPP_GRATIS,
   SCOUT_VORSCHAU_SPIELTAGE,
+  SCOUT_KURZBERICHT_MAX_NEU,
   scoutAuftragStufe,
   scoutTruppGebuehr,
   scoutTruppGroesse,
 } from "@/lib/scouting/scout-auftrag-tabelle";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutPotenzialFuer, type ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { scoutKraftBekannte, scoutKraftProzent, scoutWeltstars } from "@/lib/scouting/scout-kraft";
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
@@ -355,7 +359,9 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
   const player = spieler.get(fund.playerId);
   if (!player) return null;
   const record = gameState.seasonState.scoutIntelByTeamId?.[teamId]?.find((r) => r.playerId === fund.playerId);
-  const wissenProzent = Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
+  const wissenProzent = scoutKraftAktivFuer(gameState)
+    ? scoutKraftProzent(gameState, teamId, fund.playerId)
+    : Math.max(0, Math.min(100, Math.max(record ? scoutWissenSicherheit(gameState, record) : 0, scoutDuellSicherheit(gameState, teamId, fund.playerId))));
   const wissensStufe = scoutFundWissensStufe(gameState, teamId, player.id);
   const eigen = (gameState.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === player.id);
   // SCOUTING-SPANNEN (Chris 22.12.): POW bis SOC und Potenzial wie in Profil und Markt aus dem Attribut-Wissen.
@@ -435,6 +441,8 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   const kader = baueKaderWerte(gameState, teamId, spieler);
 
   const truppAktiv = scoutTruppAktivFuer(gameState);
+  const kraft = scoutKraftAktivFuer(gameState);
+  const bekannt = kraft ? scoutKraftBekannte(gameState, teamId) : null;
   const laufende = stand.auftraege.filter((a) => !a.pausiert).slice(0, plaetze);
   const erster = laufende[0]?.id ?? null;
   const laeuft = new Set(laufende.map((a) => a.id));
@@ -449,12 +457,13 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       quelle: auftrag.quelle,
       pausiert: Boolean(auftrag.pausiert),
       laeuft: laeuft.has(auftrag.id),
-      gratis: truppAktiv || auftrag.id === erster,
+      gratis: kraft || truppAktiv || auftrag.id === erster,
       scouts: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) : null,
       tempo: verteilung ? (verteilung.jeAuftrag[auftrag.id] ?? 0) * SCOUT_SICHTUNGEN_JE_SCOUT : stufe.tempo,
       ruhte: Boolean(auftrag.letzterLauf?.ruhte),
       kriterien: auftragKriterien(gameState, auftrag),
-      gesichtet: auftrag.gesichtet.length,
+      // Scout-Kraft führt keine Liste der Gesichteten: gezählt wird, wen das Team aus dem Suchfeld kennt.
+      gesichtet: bekannt ? scoutSuchfeldIds(gameState, teamId, auftrag).filter((id) => bekannt.has(id)).length : auftrag.gesichtet.length,
       suchfeld: scoutSuchfeldGroesse(gameState, teamId, auftrag),
       fundeAnzahl: funde.length,
       neueFunde: funde.filter((z) => z.neu).length,
@@ -464,7 +473,18 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
   });
 
   const inListe = new Set(stand.auftraege.flatMap((a) => [...a.funde, ...a.knappDaneben].map((f) => f.playerId)));
-  const kurzberichte = (gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? [])
+  // Scout-Kraft: die Kurzberichte sind die bestbekannten Spieler außerhalb der Fundlisten.
+  const kraftBerichte = [...(bekannt ?? [])]
+    .filter(([id]) => !inListe.has(id) && spieler.has(id) && !scoutWeltstars(gameState).has(id))
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .slice(0, SCOUT_KURZBERICHT_MAX_NEU)
+    .flatMap(([playerId]) => {
+      const auftrag = stand.auftraege[0];
+      if (!auftrag) return [];
+      const zeile = fundZeile(gameState, teamId, auftrag, { playerId, note: 0, seit: "" }, true, spieler, vergeben, wunschliste, kader);
+      return zeile ? [zeile] : [];
+    });
+  const kurzberichte = (kraft ? [] : gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? [])
     .filter((r) => r.source === "auftrag" && !inListe.has(r.playerId) && scoutWissenSicherheit(gameState, r) > 0 && spieler.has(r.playerId))
     .sort((a, b) => scoutWissenSicherheit(gameState, b) - scoutWissenSicherheit(gameState, a) || (spieler.get(a.playerId)!.name < spieler.get(b.playerId)!.name ? -1 : 1))
     .flatMap((r) => {
@@ -474,7 +494,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
       return zeile ? [zeile] : [];
     });
 
-  const bezahlte = truppAktiv ? 0 : Math.max(0, laufende.length - 1);
+  const bezahlte = kraft || truppAktiv ? 0 : Math.max(0, laufende.length - 1);
   const truppGroesse = scoutTruppGroesse(buero);
   const truppGebuehr = scoutTruppGebuehr(truppGroesse);
   // Tempo für einen NEUEN Auftrag (Formular): die Scouts, die ihm bliebe, mal Sichtungen je Scout; ohne Trupp das Tempo der Office-Stufe.
@@ -499,8 +519,8 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     plaetze,
     tempo: tempoNeu,
     tempoJeStufe: SCOUT_AUFTRAG_STUFEN.map((_, i) => scoutAuftragStufe(i, tempoModus).tempo),
-    gebuehrJeSpieltag: truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag,
-    gebuehrJeSaison: Math.round((truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag) * 20 * 10) / 10,
+    gebuehrJeSpieltag: kraft ? 0 : truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag,
+    gebuehrJeSaison: kraft ? 0 : Math.round((truppAktiv ? truppGebuehr : stufe.gebuehrJeSpieltag) * 20 * 10) / 10,
     gebuehrHeute: truppAktiv ? truppGebuehr : Math.round(stufe.gebuehrJeSpieltag * bezahlte * 100) / 100,
     gebuehrenBisher: Math.round(gebuehrenBisher * 10) / 10,
     kasse: team?.cash ?? 0,
@@ -509,7 +529,7 @@ export function baueScoutAuftraegeAnsicht(gameState: GameState, teamId: string):
     kaderSchnitt: { pow: top6Schnitt(kader.nachAchse.pow), spe: top6Schnitt(kader.nachAchse.spe), men: top6Schnitt(kader.nachAchse.men), soc: top6Schnitt(kader.nachAchse.soc) },
     karten,
     neueFundeGesamt: karten.reduce((summe, k) => summe + k.neueFunde, 0),
-    kurzberichte,
+    kurzberichte: kraft ? kraftBerichte : kurzberichte,
   };
 }
 

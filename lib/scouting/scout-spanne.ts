@@ -48,6 +48,15 @@ export const SCOUT_AUFDECK_GRENZEN = { bereich: 75, note: 90, genau: 100 } as co
 /** Welche Aufdeckung (Prozent) eine Wissensstufe 0..5 meint. */
 export const SCOUT_STUFE_AB = [0, 25, 50, 75, 90, 100] as const;
 
+/** Wissensstufe 0..5 zu einem Wissen in Prozent (Stufe 5 nur bei 100). */
+export function scoutStufeAusWissen(prozent: number): number {
+  let stufe = 0;
+  SCOUT_STUFE_AB.forEach((ab, index) => {
+    if (prozent >= ab) stufe = index;
+  });
+  return stufe;
+}
+
 export type Spanne = { von: number; bis: number; exakt: boolean };
 
 function fnv(text: string): number {
@@ -133,12 +142,34 @@ export function spannenBreite(art: keyof typeof SCOUT_SPANNEN, anteil: number): 
 }
 
 /**
- * Der Wissensstand bei `prozent` Aufdeckung: die Attribute kommen in fester Reihenfolge je Spieler und `saat`, mehr Prozent nehmen nie etwas
- * zurück. `bekannt` sind zusätzlich bekannte Attribute (Grundwissen, Duell), sie zählen mindestens als Note.
+ * Die Reihenfolge, in der die zwölf Attribute eines Spielers für `saat` aufgedeckt werden: `folge` (was Duell oder Suche zuerst gezeigt haben,
+ * `scout-kraft.ts`) steht vorn, der Rest in fester Zufallsreihenfolge.
  */
-export function attributWissenFuerAnteil(prozent: number, playerId: string, saat = "", bekannt: readonly PlayerGeneratorAttributeKey[] = []): AttributWissen {
-  const p = Math.max(0, Math.min(100, Number.isFinite(prozent) ? prozent : 0));
+export function aufdeckReihenfolge(playerId: string, saat = "", folge: readonly PlayerGeneratorAttributeKey[] = []): PlayerGeneratorAttributeKey[] {
   const reihe = [...playerGeneratorAttributeKeys].sort((a, b) => fnv(`${saat}|${playerId}|${a}|aufdecken`) - fnv(`${saat}|${playerId}|${b}|aufdecken`));
+  if (folge.length === 0) return reihe;
+  const vorn = [...new Set(folge)];
+  return [...vorn, ...reihe.filter((a) => !vorn.includes(a))];
+}
+
+/** Wie viele Attribute bei `prozent` mindestens als Bereich sichtbar sind (die ersten der Reihenfolge). */
+export function aufdeckAnzahl(prozent: number): number {
+  return Math.max(0, Math.min(playerGeneratorAttributeKeys.length, Math.floor((prozent / SCOUT_AUFDECK_GRENZEN.bereich) * playerGeneratorAttributeKeys.length + 1e-9)));
+}
+
+/**
+ * Der Wissensstand bei `prozent` Aufdeckung: die Attribute kommen in fester Reihenfolge je Spieler und `saat`, mehr Prozent nehmen nie etwas
+ * zurück. `bekannt` sind zusätzlich bekannte Attribute (Grundwissen), sie zählen mindestens als Note; `folge` siehe `aufdeckReihenfolge`.
+ */
+export function attributWissenFuerAnteil(
+  prozent: number,
+  playerId: string,
+  saat = "",
+  bekannt: readonly PlayerGeneratorAttributeKey[] = [],
+  folge: readonly PlayerGeneratorAttributeKey[] = [],
+): AttributWissen {
+  const p = Math.max(0, Math.min(100, Number.isFinite(prozent) ? prozent : 0));
+  const reihe = aufdeckReihenfolge(playerId, saat, folge);
   const { bereich, note, genau } = SCOUT_AUFDECK_GRENZEN;
   const wissen: AttributWissen = {};
   reihe.forEach((attribut, index) => {

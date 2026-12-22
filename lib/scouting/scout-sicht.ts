@@ -10,9 +10,11 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { scoutKraftProzent, scoutKraftWissen } from "@/lib/scouting/scout-kraft";
 import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
-import { attributSpanne, attributWissenFuerAnteil, spielerSpannen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
+import { attributSpanne, attributWissenFuerAnteil, spielerSpannen, scoutStufeAusWissen, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
 
 /**
@@ -21,13 +23,7 @@ import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-sta
  */
 export const SCOUT_ACHSEN_MIT_SPANNE: boolean = true;
 
-export function scoutStufeAusAufdeckung(prozent: number): number {
-  let stufe = 0;
-  SCOUT_STUFE_AB.forEach((ab, index) => {
-    if (prozent >= ab) stufe = index;
-  });
-  return stufe;
-}
+export { scoutStufeAusWissen as scoutStufeAusAufdeckung };
 
 export function istEigenerSpieler(gameState: GameState, teamId: string, playerId: string): boolean {
   return gameState.rosters.some((eintrag) => eintrag.teamId === teamId && eintrag.playerId === playerId);
@@ -39,16 +35,19 @@ export function istEigenerSpieler(gameState: GameState, teamId: string, playerId
  */
 export function scoutWissenProzentFuer(gameState: GameState, teamId: string, playerId: string): number {
   if (istEigenerSpieler(gameState, teamId, playerId)) return 100;
+  // Scout-Kraft (22.12.): dort steckt alles schon drin (Punkte, Vergessen, Duelle, Ehemalige).
+  if (scoutKraftAktivFuer(gameState)) return scoutKraftProzent(gameState, teamId, playerId);
   const ehemalig = SCOUT_STUFE_AB[Math.max(0, Math.min(5, Math.floor(scoutEhemaligenStufe(gameState, teamId, playerId))))] ?? 0;
   return Math.max(getEffectiveRevealConfidence(gameState, teamId, playerId), ehemalig);
 }
 
 export function scoutSpannenStufeFuer(gameState: GameState, teamId: string, playerId: string): number {
-  return scoutStufeAusAufdeckung(scoutWissenProzentFuer(gameState, teamId, playerId));
+  return scoutStufeAusWissen(scoutWissenProzentFuer(gameState, teamId, playerId));
 }
 
 export function scoutAttributWissenFuer(gameState: GameState, teamId: string, playerId: string): AttributWissen {
-  return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, teamId);
+  const folge = scoutKraftAktivFuer(gameState) ? scoutKraftWissen(gameState, teamId, playerId).folge : [];
+  return attributWissenFuerAnteil(scoutWissenProzentFuer(gameState, teamId, playerId), playerId, teamId, [], folge);
 }
 
 export const SCOUT_ACHSEN_DISZIPLINEN: Record<SpannenAchse, "power" | "speed" | "mental" | "social"> = { pow: "power", spe: "speed", men: "mental", soc: "social" };
