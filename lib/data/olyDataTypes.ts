@@ -1491,8 +1491,6 @@ export type KarriereEndeEntscheidung = {
   zusatzJahre: number;
   chance: number;
   ende: boolean;
-  /** NACHWUCHS_RESERVE: Karriereende, weil zwei Saisonwechsel ohne Klub (lib/nachwuchs/nachwuchs-reserve.ts). */
-  grund?: "vereinslos";
 };
 
 /** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
@@ -5307,12 +5305,6 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** NACHWUCHS_RESERVE (22.12., lib/resolve/nachwuchs-reserve.ts): Wechselliste der laufenden Saison. */
-  /** NACHWUCHS_RESERVE: je Figur ohne Klub, wie viele Saisonwechsel in Folge sie schon ohne Klub ist. */
-  vereinslosSeit?: Record<string, number> | null;
-  /** NACHWUCHS_RESERVE: was der letzte Saisonwechsel gebracht hat (neue Figuren, Vereinslose mit Karriereende, frei danach). */
-  nachwuchsBuch?: { seasonId: string; neu: number; vereinslosEnden: number; frei: number } | null;
-  nachwuchsReserve?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */

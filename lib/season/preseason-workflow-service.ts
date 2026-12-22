@@ -66,7 +66,7 @@ import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
-import { nachwuchsZumSaisonwechsel } from "@/lib/nachwuchs/nachwuchs-reserve";
+import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
 import { fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 import { uebertragFuerSaisonwechsel } from "@/lib/sponsors/sponsor-topf-uebertrag";
 import { ueberfuehreAltvertraege } from "@/lib/sponsors/sponsor-topf-wahl";
@@ -1002,8 +1002,7 @@ function buildNextSeasonGameState(
   // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel der neuen Saison; Spieler ohne Lebenslauf (Spielstand von vor der Regel, neue Spieler) bekommen
   // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool. Ohne Regel dieselbe Referenz.
-  // NACHWUCHS_RESERVE (22.12., Stempel `nachwuchsReserve`): dazu Vereinslose ins Karriereende, neue Figuren und Nachruecken; ohne Regel nur die Wiedergeburten.
-  const nextGameState = nachwuchsZumSaisonwechsel(
+  const nextGameState = gebeWiedergeburtenMitNeuberechnung(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,

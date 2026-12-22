@@ -10,21 +10,14 @@ import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/sea
 export function gebeWiedergeburtenMitNeuberechnung<T extends GameState>(saveId: string, gameState: T): T {
   const ergebnis = gebeWiedergeburten(saveId, gameState);
   if (ergebnis.ids.length === 0) return ergebnis.gameState;
-  return berechneNeueLebenEin(ergebnis.gameState, ergebnis.ids, ergebnis.gameState.seasonState.karriereBuch?.seasonId ?? gameState.season.id);
-}
-
-/**
- * Disziplinwerte und Marktwerte (Raenge ueber die ganze Liga) neu rechnen und die Figuren mit neuem Leben aus der Veraenderungsspalte nehmen. Auch fuer neue Figuren der
- * Nachwuchs-Reserve (`lib/nachwuchs/nachwuchs-reserve.ts`).
- */
-export function berechneNeueLebenEin<T extends GameState>(gameState: T, neueIds: string[], abgeschlosseneSaisonId: string): T {
+  const abgeschlossen = ergebnis.gameState.seasonState.karriereBuch?.seasonId ?? gameState.season.id;
   const neu = finalizeSeasonEndProgressionLeagueEconomy({
-    gameState,
-    seasonId: abgeschlosseneSaisonId,
-    progressedPlayerIds: neueIds,
+    gameState: ergebnis.gameState,
+    seasonId: abgeschlossen,
+    progressedPlayerIds: ergebnis.ids,
     disciplineBaselinesBefore: new Map(),
   });
-  const ids = new Set(neueIds);
+  const ids = new Set(ergebnis.ids);
   return {
     ...neu,
     players: neu.players.map((p) =>
