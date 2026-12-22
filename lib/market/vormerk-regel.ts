@@ -95,3 +95,9 @@ export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; auflo
   }
   return `${input.vorgemerkt ? "Vorgemerkt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
 }
+
+/** Deutliche Warnung, wenn nach einem Abgang weniger als die Mindestzahl Spieler bleibt. Verkaufen bleibt erlaubt (Chris 24.11.). */
+export function kaderWarnung(kaderVorher: number | null | undefined, minimum: number | null | undefined): string | null {
+  if (kaderVorher == null || minimum == null || kaderVorher - 1 >= minimum) return null;
+  return `Achtung: Danach hast du nur noch ${kaderVorher - 1} Spieler, Minimum sind ${minimum}. Kaufe nach, sonst bleiben Plätze in der Aufstellung frei.`;
+}

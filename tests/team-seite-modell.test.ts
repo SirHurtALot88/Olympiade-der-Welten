@@ -301,3 +301,10 @@ describe("Vergleichsfeld Liga fuer eine Spielerzahl (Farbkonzept, ligaFeldJeKade
     expect(ligaFeldJeKader(gs, "t1", (id) => (id === "a0" ? null : wert(id))).length).toBe(9);
   });
 });
+
+describe("Verlängern mit Vertrags-Sperre", () => {
+  it("sperrt den Knopf und nennt den Grund, auch im letzten Vertragsjahr", () => {
+    const status = verlaengernStatus({ restSaisons: 1, darfVerwalten: true, aktionenFrei: true, inSaisonOffen: true, beschaeftigt: false, phasenHinweis: null, sperrText: "erst am Saisonende möglich" });
+    expect(status).toEqual({ aktiv: false, titel: "Verlängern ist erst am Saisonende möglich" });
+  });
+});

@@ -115,7 +115,7 @@ function Kennzahlen({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeitenMo
         <small>{k.kredite.filter((x) => x.status === "active").length} laufend</small>
       </div>
       <div>
-        <span className="bc-gk">Rate je Saison</span>
+        <span className="bc-gk">Rate diese Saison</span>
         <strong className="bc-t">{geld(k.rateJeSaison)}</strong>
         <small className="bc-t">{z2(k.rateJeSpieltag)} C je Spieltag</small>
       </div>
@@ -467,7 +467,7 @@ function WirkungText(z: WirkungsZeile, offen: number): { l: string; k: string } 
     case "transfertopf":
       return { l: "Transfertopf", k: "freier Betrag" };
     case "rate":
-      return { l: "Raten je Saison", k: "Fixkosten" };
+      return { l: "Raten diese Saison", k: "Fixkosten" };
     case "guv":
       return { l: "GuV dieser Saison", k: "nur der Zins zählt" };
     case "bisSaisonende":

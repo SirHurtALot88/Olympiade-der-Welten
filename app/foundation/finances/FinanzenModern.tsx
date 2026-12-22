@@ -367,7 +367,11 @@ function Uebersicht({ m, gew, setGew, sponsorOhneRang }: { m: FinanzSeiteModell;
 
 /** Art-Name einer Buchung; die Spieltags-Sponsorzeile traegt unter dem Ligageld auch die TV-Gelder (siehe Zeilentext). */
 const artName = (z: Pick<KontoauszugZeile, "art" | "text">): string =>
-  z.art === "sponsor_basis_spieltag" && z.text.includes("TV-Gelder") ? "Sponsor + TV" : (ART_TEXT[z.art] ?? z.art);
+  z.art === "sponsor_basis_spieltag" && z.text.includes("TV-Gelder")
+    ? "Sponsor + TV"
+    : z.art === "tickets_spieltag" && z.text.startsWith("Rundung")
+      ? "Rundung"
+      : (ART_TEXT[z.art] ?? z.art);
 
 const ART_TEXT: Record<string, string> = {
   transfer_kauf: "Kauf",
@@ -407,6 +411,11 @@ const ART_TEXT: Record<string, string> = {
   gebaeude_unterhalt_saisonende: "Gebäude-Unterhalt (Saisonende)",
   gebaeude_einnahme_saisonende: "Gebäude-Einnahme (Saisonende)",
   sponsor_ereignis: "Sponsor-Ereignis",
+  handgeld: "Handgeld",
+  abloese_rate: "Ablöse-Rate",
+  weiterverkauf_anteil: "Weiterverkaufsanteil",
+  einsatz_bonus: "Einsatz-Bonus",
+  einsatz_praemie: "Einsatzprämie",
 };
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
@@ -1494,10 +1503,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <div
               className="fin-rek"
               key={`v-${v.activePlayerId}`}
-              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
+              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung vorgemerkt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
             >
               <span>
-                <b>{v.vermittler ? "Vermittler" : "Verkauf"}: {v.name}</b>
+                <b>{v.vermittler ? "Vermittler" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
               </span>
               <strong className="bc-t">
                 {v.erloesSchaetzung != null ? <Delta wert={v.erloesSchaetzung} suffix="C" schwelle={0.05} /> : v.vermittler ? `${zahl(v.vermittler.preisMin)}–${zahl(v.vermittler.preisMax)}` : "–"}

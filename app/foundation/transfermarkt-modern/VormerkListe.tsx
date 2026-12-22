@@ -102,7 +102,7 @@ export default function VormerkListe(props: {
           <ul className="vml-liste">
             {zeilen.map((z) => (
               <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
-                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{ART_TEXT[z.art]}</span>
+                <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : ART_TEXT[z.art]}</span>
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
                 <span className="vml-wann">{z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>

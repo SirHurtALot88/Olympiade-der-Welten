@@ -1,5 +1,6 @@
 "use client";
 
+import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
-import { vormerkSatz } from "@/lib/market/vormerk-regel";
+import { kaderWarnung, vormerkSatz } from "@/lib/market/vormerk-regel";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
@@ -144,6 +145,9 @@ export default function KaderAnsichten(props: Props) {
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik und Finanzen, nur das eigene Team.
   const vormerkGameState = useFoundationStateOptional()?.gameState ?? null;
   const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId)) : null), [vormerkGameState, teamId]);
+  // Verlängern, das der Server ablehnen würde, steht gesperrt da statt ins Verhandlungsfenster zu führen (Saison-1-Draft-Picks).
+  const verlaengernSperre = (playerId: string) =>
+    vormerkGameState ? verlaengernSperrText(vormerkGameState, vormerkGameState.rosters?.find((r) => r.teamId === teamId && r.playerId === playerId)) : null;
   // Sofortige Anzeige (Auftrag 0c): ein verkaufter Spieler verschwindet aus der Liste, sobald der Server bestaetigt hat —
   // das Nachladen des ganzen Spielstands laeuft danach im Hintergrund und ersetzt diese Zeilen ohnehin.
   const [verkaufteIds, setVerkaufteIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -408,7 +412,10 @@ export default function KaderAnsichten(props: Props) {
                     <span />
                     <Laufzeit n={r.contractLength} />
                     <span><span className={`tag ${aus ? "a" : "g"}`}>{aus ? "läuft aus" : "läuft"}</span></span>
-                    <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>
+                    <span className="verl">
+                      <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>
+                      {verlaengernSperre(r.playerId) ? <small data-testid="tm-verlaengern-sperre">{verlaengernSperre(r.playerId)}</small> : null}
+                    </span>
                   </>
                 )}
               </div>
@@ -442,6 +449,7 @@ export default function KaderAnsichten(props: Props) {
                   );
                 })()}
                 <h4>Erlös</h4>
+                {kaderWarnung(vorschau?.rosterBefore, props.kaderMin) && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnung(vorschau?.rosterBefore, props.kaderMin)}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (
                   <div className="vorst rot" data-testid="tm-verkauf-fenster-zu">
@@ -502,13 +510,18 @@ export default function KaderAnsichten(props: Props) {
                   const f = erloesFreigabe(vorschau?.netProceeds ?? vorschau?.salePrice ?? 0, props.freigabeQuote!);
                   return <div className="vorst" data-testid="tm-verkauf-freigabe"><b>Davon werden {betragC(f.frei)} frei.</b><small>{betragC(f.gesperrt)} bleiben gesperrt auf dem Konto (Freigabe {Math.round(props.freigabeQuote! * 100)} %).</small></div>;
                 })()}
-                <h4>Danach</h4>
-                <div className="fw">
-                  <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(vorschau?.cashAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(vorschau?.teamSalaryAfter ?? null)}</b></div>
-                  <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(vorschau?.teamSalaryAfter ?? null), 2)}</b></div>
-                  <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterAfter ?? "—"}</b></div>
-                </div>
+                {/* Außerhalb des Fensters ändert sich noch nichts: keine „Danach“-Zahlen, sonst stünde 29,5 → 29,5. */}
+                {!vorschau || vorschau.canSell ? (
+                  <>
+                    <h4>Danach</h4>
+                    <div className="fw">
+                      <div className="z"><span>Kasse</span><b className="t">{betragC(vorschau?.cashBefore ?? props.cash)} → {betragC(vorschau?.cashAfter ?? null)}</b></div>
+                      <div className="z"><span>Gehalt je Saison</span><b className="t">{betragC(vorschau?.teamSalaryBefore ?? props.teamGehalt)} → {betragC(vorschau?.teamSalaryAfter ?? null)}</b></div>
+                      <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(vorschau?.teamSalaryAfter ?? null), 2)}</b></div>
+                      <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterAfter ?? "—"}</b></div>
+                    </div>
+                  </>
+                ) : null}
                 <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
                 <div className="rw">
                   {wirkungen.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
@@ -523,7 +536,7 @@ export default function KaderAnsichten(props: Props) {
                 {vorschauFehler && <div className="hin w">{vorschauFehler}</div>}
                 <div className="akt">
                   {!bestaetigen ? (
-                    <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken." : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">Verkaufen</button>
+                    <button type="button" className={`knopf rot${props.kannVerkaufen && vorschau?.canSell ? "" : " zu"}`} disabled={!props.kannVerkaufen || !vorschau?.canSell} title={vorschau && !vorschau.canSell ? (vorschau.aufloesung ? "Aufgelöst wird nur im Transferfenster. Davor lässt sich die Auflösung vormerken." : "Verkauft wird nur im Transferfenster. Davor lässt sich der Spieler vormerken.") : undefined} onClick={() => setBestaetigen(true)} data-testid="tm-verkaufen">{vorschau?.aufloesung ? "Vertrag auflösen" : "Verkaufen"}</button>
                   ) : (
                     <>
                       <button type="button" className="knopf rot" disabled={busy} onClick={() => void verkaufen()} data-testid="tm-verkauf-bestaetigen">{vorschau?.aufloesung ? "Ja, Vertrag auflösen" : `Ja, ${gewaehlt.name} verkaufen`}</button>
@@ -553,7 +566,10 @@ export default function KaderAnsichten(props: Props) {
                   {auslaufend.map((r) => (
                     <div key={r.playerId}>
                       <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
-                      <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
+                      <span className="verl">
+                        <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
+                        {verlaengernSperre(r.playerId) ? <small>{verlaengernSperre(r.playerId)}</small> : null}
+                      </span>
                     </div>
                   ))}
                 </div>

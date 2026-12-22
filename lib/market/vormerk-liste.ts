@@ -33,6 +33,8 @@ export type VormerkZeile = {
   vorgemerktAm: string | null;
   /** Nur Angebote an andere Teams (Stempel `angebotVorgang`): Kennung, Stand und Gegenforderung. */
   angebotId?: string;
+  /** Abgabe ohne Käufer: in der Liste steht „Auflösung“ statt „Verkauf“. */
+  aufloesung?: boolean;
   angebotStatus?: AngebotStatus;
   gegenBetrag?: number | null;
   /** Nur Angebote: der Verkaeufer, fuer die Anzeige „an Team X“. */
@@ -87,6 +89,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     zeilen.push({
       id: v.id,
       art: "verkauf",
+      aufloesung: Boolean(aufloesung),
       teamId,
       playerId: v.playerId,
       activePlayerId: v.activePlayerId,
