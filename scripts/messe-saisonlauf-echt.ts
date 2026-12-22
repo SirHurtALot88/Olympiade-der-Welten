@@ -417,6 +417,7 @@ async function main() {
       const res = applySeasonEndContractTickMitVerkaufsabsicht(save, vertrag.confirmToken, persistence);
       console.log(`Verlängern: ${res.applied ? `ok (${res.renewedPlayers} verlängert, ${res.releasedPlayers} frei)` : `nicht angewandt ${res.blockingReasons.join(", ")}`}`);
     }
+    mitspieler?.vorSaisonwechsel();
     save = persistence.getSaveById(saveId)!;
     vorschau = await buildPreSeasonWorkflowPreview(save, persistence);
     const setup = vorschau.steps.find((x) => x.stepId === "next_season_setup");

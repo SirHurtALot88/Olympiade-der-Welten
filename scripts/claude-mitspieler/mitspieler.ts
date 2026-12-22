@@ -19,6 +19,7 @@ import { kbZahlungsbereitschaft } from "@/lib/ai/kaeufer-gebot-kern";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { applyContractRenewalAction, bewerteVertraegeFuerKi, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
+import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import * as auftrag from "@/lib/draft/claude-auftrag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { originateLoan } from "@/lib/finance/loan-service";
@@ -696,6 +697,22 @@ export function erstelleMitspieler(k: MitspielerKonfig) {
       await ligaTeams("ende");
       await auslandsKlubs("ende");
       pruefe();
+    },
+    /**
+     * Nach dem Verlaengern, vor dem Saisonwechsel: ein Mensch muss jeden auslaufenden Vertrag verlaengern oder freigeben. Was Claude nicht
+     * verlaengert hat (auslaufen lassen, Gehalt zu hoch, Spieler will nicht), wird hier freigegeben, sonst bleibt der Wechsel stehen.
+     */
+    vorSaisonwechsel() {
+      const meine = new Set(waehle().teams);
+      for (const o of offeneVertragsentscheidungen(gsNow()).filter((o) => meine.has(o.teamId))) {
+        const save = laden();
+        const eingabe = { save, teamId: o.teamId, playerId: o.playerId, action: "release" as const };
+        const vorschau = previewContractRenewalAction(eingabe) as any;
+        const erg = vorschau.ok ? (applyContractRenewalAction({ ...eingabe, confirmToken: vorschau.confirmToken, persistence, source: "manual_contract_renewal" }) as any) : vorschau;
+        const gruende = (erg.blockingReasons ?? []).join(",");
+        protokoll(save.gameState, { art: "freigabe", wer: o.teamId, playerId: o.playerId, ergebnis: erg.applied ? "freigegeben" : gruende || "nicht_gebucht" });
+        if (!erg.applied) fehler(save.gameState, "Freigabe am Saisonende nicht möglich", o.teamId, `${o.playerId} ${gruende}`, "skript");
+      }
     },
     pruefe,
     berichte,
