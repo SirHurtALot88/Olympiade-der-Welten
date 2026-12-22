@@ -201,7 +201,7 @@ export const homeTaskLabelContract = [
   "Spieler kaufen",
   "Training prüfen",
   // XP-System abgeschafft: Home-Task „XP verteilen" entfernt.
-  "Facility Upgrade möglich",
+  "Gebäude-Ausbau möglich",
   "Formkarten setzen",
   "Arena starten",
   "Ergebnis ansehen",

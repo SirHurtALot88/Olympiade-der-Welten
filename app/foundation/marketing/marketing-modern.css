@@ -507,3 +507,21 @@
 .ag-hat { margin-left: auto; color: var(--bc-gold); font-weight: 600; }
 .ag-fuss { align-items: center; gap: 12px; }
 .ag-knopf { white-space: nowrap; }
+
+/* Kopf der rechten Tafel: passt „Vorschau“ nicht neben den Namen, rutscht es in die zweite Zeile statt zu „Vo…“ zu werden. */
+.mk .fin-pk {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+/* Schmale Fenster (MacBook): die vier Reiter im Kopf verzichten auf das Symbol, damit Titel und Zahl ganz stehen. */
+@media (max-width: 1600px) {
+  .mk .bc-reiter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-left: 18px;
+    padding-right: 16px;
+  }
+  .mk .bc-reiter__ic {
+    display: none;
+  }
+}

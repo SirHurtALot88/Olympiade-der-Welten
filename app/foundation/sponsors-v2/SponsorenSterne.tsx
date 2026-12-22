@@ -7,6 +7,7 @@
  * `baueSterneUebersicht` (gezeigt = gebucht). Geschrieben wird nur ueber `POST /api/sponsor/choose` (Marke, Art, Laufzeit, zweite Farbe) und
  * `POST /api/sponsor/event` (Sponsorentermin), beide hinter `authorizeServerRoomWrite`. Einheit C, gross je Saison, klein je Spieltag.
  */
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcHero, BcReiter } from "@/components/foundation/broadcast";
@@ -114,9 +115,9 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 className="st-kpi"
                 data-testid="st-tv-geld"
                 title={u.tvGeld.modus === "laufend"
-                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${u.tvGeld.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${zahlDe(u.tvGeld.rang, 1)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
+                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${u.tvGeld.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
                   : u.tvGeld.modus === "wertung"
-                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Fünfjahreswertung (${u.tvGeld.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${zahlDe(u.tvGeld.rang, 1)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
+                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Fünfjahreswertung (${u.tvGeld.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
                   : `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(u.tvGeld.preisgeld, 1)} C ${u.tvGeld.rang == null ? "bei Ligamitte" : `bei Platz ${u.tvGeld.rang}`} (${u.tvGeld.gebucht ? "gebucht" : "Hochrechnung"}).`}
               >
                 <span className="st-gk">TV-Gelder</span>
@@ -1049,6 +1050,12 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
   const schlechtester = z.kleinerBesser ? Math.max(0, ...werte) : 0;
   const unten = schlechtester >= z.nullWert ? schlechtester + 2 : z.nullWert;
   const h = (x: number) => (z.kleinerBesser ? ((unten - x) / Math.max(1, unten - 1)) * 100 : ((x - tief) / Math.max(1e-9, hoch - tief)) * 100);
+  // Säulenfarbe wie die Abrechnung: grün = Ziel erreicht, gelb = Teilprämie, rot = an diesem Spieltag gäbe es nichts.
+  const standZumZiel = (x: number) => {
+    const erreicht = z.kleinerBesser ? x <= z.ziel : x >= z.ziel;
+    if (erreicht) return "voll";
+    return (z.kleinerBesser ? x < z.nullWert : x > z.nullWert) ? "teil" : "leer";
+  };
   /* Achsenmarken: so steht auch bei wenigen Spieltagen eine lesbare Skala in der Fläche. Bei „Platz“ gilt: Platz 1 oben, das Ziel, die Mitte dazwischen
      und unten der Platz, ab dem es nichts mehr gibt; sonst null, Mitte und Spitze. Marken, die näher als 9 % beieinander liegen, entfallen. */
   const rohMarken = z.kleinerBesser
@@ -1095,11 +1102,11 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
             </span>
             <div className="st-verlauf" style={{ "--n": n } as CSSProperties}>
               {achsenMarken.map((t) => (
-                <u key={t} className="achse" data-t={zahlDe(t, 0)} style={{ bottom: `${Math.max(0, Math.min(100, h(t)))}%` }} aria-hidden="true" />
+                <u key={t} className="achse" data-t={zahlDe(t, 0)} style={{ "--h": Math.max(0, Math.min(100, h(t))) / 100 } as CSSProperties} aria-hidden="true" />
               ))}
-              <i className="zielh" style={{ bottom: `${Math.max(0, Math.min(100, h(z.ziel)))}%` }} />
+              <i className="zielh" style={{ "--h": Math.max(0, Math.min(100, h(z.ziel))) / 100 } as CSSProperties} />
               {verlauf.map((x, i) => (
-                <i key={i} className={x == null ? "offen" : undefined} style={x == null ? undefined : { height: `${Math.max(3, Math.min(100, h(x)))}%` }}>
+                <i key={i} className={x == null ? "offen" : standZumZiel(x)} style={x == null ? undefined : { height: `${Math.max(3, Math.min(100, h(x)))}%` }}>
                   {x != null ? <b className="bc-t">{z.kleinerBesser ? Math.round(x) : ZIEL_EINHEIT_ZAHL(x)}</b> : null}
                 </i>
               ))}
@@ -1145,7 +1152,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
               <div>
                 <span>
                   TV-Gelder {tv.modus === "wertung" ? "Leistung" : "Preisgeld"}
-                  <small>{tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${zahlDe(tv.rang, 1)} in der Wertung`}</small>
+                  <small>{tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(tv.rang)} in der Wertung`}</small>
                 </span>
                 <b className="bc-t plus">+{zahlDe(tv.preisgeld, 1)} C</b>
               </div>
@@ -1197,7 +1204,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
                     <div key={r.teamId} className={r.eigenes ? "ich" : undefined}>
                       <span className="bc-t">{r.rang}</span>
                       <span>{r.teamName}</span>
-                      <span className="bc-t">{r.punkte ?? "–"}</span>
+                      <span className="bc-t">{formatPunkte(r.punkte)}</span>
                       <span className={`bc-t${r.praemie > 0 ? " plus" : ""}`}>{r.praemie > 0 ? `+${zahlDe(r.praemie, 1)} C` : "0 C"}</span>
                     </div>
                   ))}
@@ -1355,7 +1362,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                 </span>
                 <span className="mitte">
                   <b className="bc-t">
-                    {f.punkte} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer} Partnern` : ""}
+                    {formatPunkte(f.punkte)} Punkte{f.platzUnterPartnern != null ? ` · Platz ${f.platzUnterPartnern} von ${f.teilnehmer} Partnern` : ""}
                   </b>
                   <i>
                     <u style={{ width: `${f.teilnehmer > 0 && f.platzUnterPartnern != null ? 100 - ((f.platzUnterPartnern - 1) / Math.max(1, f.teilnehmer)) * 100 : 10}%` }} />

@@ -129,7 +129,7 @@ export function baueTaktPlan(input: {
      * Gibt es zu einem Inbox-Eintrag über die Einsatzliste schon einen offenen Lineup-Schritt, wird DIESER Schritt rot
      * (bei kritischem Eintrag) und trägt den Grund; ein zweiter Eintrag entsteht nicht.
      */
-    if (/lineup|einsatzliste|taktik/i.test(item.title)) {
+    if (/lineup|aufstellung|einsatzliste|taktik/i.test(item.title)) {
       const vorhanden = schritte.find((x) => x.id.startsWith("schritt:") && /lineup/i.test(x.id) && x.status !== "erledigt");
       if (vorhanden) {
         if (item.severity === "critical" && vorhanden.status !== "rot") {

@@ -49,7 +49,7 @@ export type GuvBlock = "ein" | "aus";
 
 export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; hover: string }> = {
   tvgeld: { label: "TV-Gelder", block: "ein", hover: "Die TV-Gelder der Liga (Sockel und Leistung). Sie zahlt die Liga, nicht der Sponsor." },
-  sponsoren: { label: "Sponsoren und Rang", block: "ein", hover: "Sponsor-Basis, Rangprämie, Sponsor-Ereignisse und die Sponsor-Abrechnung zum Saisonende." },
+  sponsoren: { label: "Sponsoren", block: "ein", hover: "Sponsorzahlungen, Sponsor-Ereignisse und die Sponsor-Abrechnung zum Saisonende. In älteren Spielen gehört auch die Rangprämie dazu." },
   arena: { label: "Arena, Marketing, Gebäude", block: "ein", hover: "Tickets, Dauerkarten, Marketing und die Einnahmen der Gebäude." },
   preisgeld: { label: "Preisgeld und Prämien", block: "ein", hover: "Medaillen, Farb-Meister, Vorstandsziele, Siegprämien und der Apron-Ausgleich." },
   abloeseVerkauf: { label: "Ablösen (Verkauf)", block: "ein", hover: "Summe der Erlöse aus der Tafel Abgänge, inklusive Vertragsende." },

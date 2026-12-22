@@ -51,7 +51,7 @@ const EXTRA_VIEW_LABELS: Record<string, string> = {
  */
 const PANEL_LABELS: Record<string, string> = {
   "arena-result-summary": "Ergebnis",
-  "board-objectives": "Board-Ziele",
+  "board-objectives": "Vorstandsziele",
   "captain-picker": "Kapitän",
   contracts: "Verträge",
   facilities: "Gebäude",

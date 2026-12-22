@@ -207,6 +207,8 @@ export function leistungFuerTag(input: {
   parameter?: EntwicklungsParameter;
   /** Stempel `kaderTraining` (21.12.): Alters-Fenster auf den POSITIVEN Teil der Leistung (`kaderTrainingFaktorFuer`); fehlt = 1. */
   positivFaktor?: number;
+  /** Stempel `kaderSymmetrie` (22.12.): dasselbe Alters-Fenster auf den NEGATIVEN Teil der Leistung (`kaderSymmetrieFaktorFuer`); fehlt = 1. */
+  negativFaktor?: number;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
   if (!roh) return {};
@@ -214,7 +216,7 @@ export function leistungFuerTag(input: {
   if (roh.einheit === 0) return {};
   const p = input.parameter ?? entwicklungsParameter();
   const faktor = leistungsFaktor(istDiligent(input.player), p) * schwungFaktor(nettoBisher(input.verlauf, input.matchdayId), roh.einheit, p);
-  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, faktor), input.positivFaktor);
+  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, faktor), input.positivFaktor, input.negativFaktor);
   // Saisongrenze fuer den negativen Anteil: nur die negativen Attributteile dieses Tages zaehlen gegen den Rest der Grenze.
   let negativHeute = 0;
   for (const wert of Object.values(verteilt)) if ((wert ?? 0) < 0) negativHeute -= wert ?? 0;
@@ -234,10 +236,13 @@ export function leistungFuerTag(input: {
 const r3 = (wert: number) => Math.round(wert * 1000) / 1000;
 
 /** Skaliert nur die positiven Attributteile der Leistung (Alters-Fenster des Kader-Trainings); Faktor 1 oder fehlend laesst alles unveraendert. */
-export function skalierePositiv(werte: AttributWerte, faktor: number | undefined): AttributWerte {
-  if (faktor == null || faktor === 1) return werte;
+export function skalierePositiv(werte: AttributWerte, faktor: number | undefined, negativFaktor?: number): AttributWerte {
+  const f = faktor ?? 1;
+  const n = negativFaktor ?? 1;
+  if (f === 1 && n === 1) return werte;
   const aus: AttributWerte = {};
-  for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) aus[attribute] = wert > 0 ? wert * faktor : wert;
+  // Stempel `kaderSymmetrie` (22.12.): `negativFaktor` kuerzt den negativen Teil mit demselben Alters-Fenster wie `faktor` den positiven.
+  for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) aus[attribute] = wert > 0 ? wert * f : wert < 0 ? wert * n : wert;
   return aus;
 }
 
@@ -301,12 +306,13 @@ export function leistungsErwartungJeTag(
   player: Pick<Player, "leistungsErwartung" | "traitsPositive">,
   parameter: EntwicklungsParameter = entwicklungsParameter(),
   positivFaktor?: number,
+  negativFaktor?: number,
 ): AttributWerte | null {
   const e = player.leistungsErwartung;
   if (!e || e.tage <= 0) return null;
   const jeDisziplin = new Map<string, number>();
   for (const [disziplinId, z] of Object.entries(e.jeDisziplin)) jeDisziplin.set(disziplinId, z.summe / e.tage);
-  return skalierePositiv(verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter)), positivFaktor);
+  return skalierePositiv(verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter)), positivFaktor, negativFaktor);
 }
 
 const abbauFaktorCache = new WeakMap<object, Map<string, { seasonId: string; wert: number }>>();

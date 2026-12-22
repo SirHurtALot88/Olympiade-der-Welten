@@ -823,7 +823,9 @@ function FoundationTeamsDetailPanel({
                       Vier Zeilen Fließtext über drei Angeboten liest ohnehin niemand. */}
                   <p className="nl-market-muted teams-dissolution-intro">
                     Der Spieler verzichtet nur <b>anteilig</b> auf den Rest-Buyout — wie viel, hängt an Moral und Charakter.
-                    Den Zeitpunkt suchst du dir nicht aus; lehnst du ab, bricht die Moral deutlich ein.
+                    {contractDissolutionOffers[0]?.ohneMarktwert
+                      ? "Kein Klub kauft hier, also gibt es keinen Erlös: Auflösen kostet dich nur den Rest. Lehnst du ab, bricht die Moral deutlich ein."
+                      : "Den Zeitpunkt suchst du dir nicht aus; lehnst du ab, bricht die Moral deutlich ein."}
                   </p>
                   <ul className="teams-dissolution-list">
                     {contractDissolutionOffers.map((offer) => {
@@ -906,14 +908,24 @@ function FoundationTeamsDetailPanel({
                           <div className="teams-dissolution-money nl-tnum">
                             <span
                               className="teams-dissolution-net"
-                              title="Was nach Abzug des offenen Buyout-Rests wirklich ins Team-Cash geht."
+                              title={
+                                offer.ohneMarktwert
+                                  ? "Was das Auflösen vom Team-Cash abzieht."
+                                  : "Was nach Abzug des offenen Buyout-Rests wirklich ins Team-Cash geht."
+                              }
                             >
-                              <small>Netto</small>
-                              <strong>{formatNlMoney(netto)}</strong>
+                              <small>{offer.ohneMarktwert ? "Kostet dich" : "Netto"}</small>
+                              <strong>{formatNlMoney(offer.ohneMarktwert ? zahlbar : netto)}</strong>
                             </span>
                             <small className="muted">
-                              {formatNlMoney(offer.salePrice)} Preis
-                              {zahlbar > 0 ? ` − ${formatNlMoney(zahlbar)} Buyout` : ""}
+                              {offer.ohneMarktwert ? (
+                                offer.kasseReicht === false ? "Kasse reicht nicht" : "kein Erlös"
+                              ) : (
+                                <>
+                                  {formatNlMoney(offer.salePrice)} Preis
+                                  {zahlbar > 0 ? ` − ${formatNlMoney(zahlbar)} Buyout` : ""}
+                                </>
+                              )}
                             </small>
                           </div>
 
@@ -921,9 +933,15 @@ function FoundationTeamsDetailPanel({
                             <button
                               type="button"
                               className="primary-button nl-teams-action"
-                              disabled={busy || anyBusy}
+                              disabled={busy || anyBusy || offer.kasseReicht === false}
                               onClick={() => void onDecideContractDissolution?.(offer.playerId, "accepted")}
-                              title="Der Spieler geht; das Team kassiert den Preis abzüglich des nicht erlassenen Buyout-Rests."
+                              title={
+                                !offer.ohneMarktwert
+                                  ? "Der Spieler geht; das Team kassiert den Preis abzüglich des nicht erlassenen Buyout-Rests."
+                                  : offer.kasseReicht === false
+                                    ? `Die Kasse trägt die ${formatNlMoney(zahlbar)} nicht.`
+                                    : `Der Spieler geht ohne Erlös; das Team zahlt ${formatNlMoney(zahlbar)}.`
+                              }
                             >
                               {busy ? "…" : "Auflösen"}
                             </button>

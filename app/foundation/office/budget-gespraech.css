@@ -238,6 +238,27 @@
 .bgs .hebel4 .opt .folge{grid-column:2/4;font-size:calc(.82 * var(--bgu));line-height:1.1;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgs .hebel4 .opt.vor::before{content:"";position:absolute;left:0;top:calc(.35 * var(--bgu));bottom:calc(.35 * var(--bgu));width:3px;border-radius:2px;background:var(--creme);opacity:.7}
 .bgs .hebel4 .opt .schloss{font-size:calc(.72 * var(--bgu));letter-spacing:.06em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+/* Name in eigener, ganzer Zeile; Betrag und Zusage/Bitte darunter (22.12.: bei 1710 Breite blieb vom Namen nur „Ei…“ oder „S“). */
+.bgs .hebel4 .opt{grid-template-rows:repeat(4,auto);row-gap:0}
+.bgs .hebel4 .opt .punkt{grid-column:1;grid-row:1}
+.bgs .hebel4 .opt .kopf{display:contents}
+.bgs .hebel4 .opt .kopf strong{grid-column:2/4;grid-row:1;white-space:normal;overflow:visible}
+.bgs .hebel4 .opt .kopf b{grid-column:2;grid-row:2}
+.bgs .hebel4 .opt .eff{grid-column:3;grid-row:2;align-self:center}
+.bgs .hebel4 .opt .txt{grid-row:3}
+.bgs .hebel4 .opt .folge{grid-row:4}
+.bgs .hebel4 .opt .schloss{letter-spacing:0;text-transform:none}
+.bgs .hebel4 .opt[disabled]{padding-block:0}
+.bgs .hebel4 .opt[disabled] .folge{white-space:normal;line-height:1}
+.bgs .extras .schalt span.txt{white-space:normal}
+/* Unter 1800 px (MacBook): Überschrift der Spalte in einer Zeile und kleinere Erklärung, sonst laufen die Zeilen der Stufen ineinander. */
+@media (max-width:1800px){
+  .bgs .hebel4 .karte{padding-inline:calc(.45 * var(--bgu))}
+  .bgs .hebel4 .karte h3{font-size:calc(1.3 * var(--bgu));white-space:nowrap}
+  .bgs .hebel4 .karte .unter{font-size:calc(.8 * var(--bgu));line-height:1.12;min-height:0}
+  .bgs .hebel4 .opt .kopf b{font-size:calc(1.15 * var(--bgu))}
+  .bgs .extras{grid-template-columns:auto minmax(0,2.1fr) minmax(0,1fr)}
+}
 .bgs .extras{flex:none;display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr);gap:calc(.625 * var(--bgu));align-items:stretch}
 .bgs .extras .titel{display:flex;flex-direction:column;justify-content:center;padding:0 calc(.2 * var(--bgu)) 0 calc(.1 * var(--bgu))}
 .bgs .extras .titel b{font:400 calc(1.1 * var(--bgu))/1 var(--bg-haus);color:var(--creme)}

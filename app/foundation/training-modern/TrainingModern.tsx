@@ -640,7 +640,7 @@ function KaderTabelle({
   const spalten: Array<BcTableColumn<TrainingZeile>> = [
     {
       key: "name",
-      breite: "minmax(0,1.25fr)",
+      breite: "minmax(0,1.5fr)",
       ...kopf("name", "Spieler", "auf"),
       render: (z) => (
         <span className="te-sp">
@@ -657,7 +657,7 @@ function KaderTabelle({
     },
     {
       key: "ziel",
-      breite: "minmax(0,1.9fr)",
+      breite: "minmax(0,2.4fr)",
       ...kopf("ziel", "Schwerpunkt", "auf"),
       render: (z) =>
         z.verletzt ? (
@@ -668,8 +668,8 @@ function KaderTabelle({
           <span className="te-ziel">
             <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{disziplinKuerzelVon(z.ziel.disziplinId, zielLabel(z.ziel.disziplinId))}</b>
             <ArtMarke art={z.art} />
-            <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
             <BremseZeichen bremse={bremseKurz(z.transparenz)} />
+            <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
           </span>
         ) : (
           <span className="bc-null">kein Ziel</span>
@@ -729,7 +729,7 @@ function KaderTabelle({
     },
     {
       key: "belastung",
-      breite: "minmax(0,1.7fr)",
+      breite: "minmax(0,1.35fr)",
       ...kopf("belastung", "Belastung · Risiko"),
       render: (z) => <Belastung fatigue={z.fatigue} naechste={z.verletzt ? undefined : belastungNachTraining(z.fatigue, z.modus)} />,
     },
@@ -737,7 +737,7 @@ function KaderTabelle({
       ? [
           {
             key: "vorlieben",
-            breite: "minmax(0,1.5fr)",
+            breite: "minmax(0,1.1fr)",
             ...kopf("vorlieben", "Vorlieben"),
             kopf: (
               <span

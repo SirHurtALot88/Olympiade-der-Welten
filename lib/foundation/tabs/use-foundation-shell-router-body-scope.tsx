@@ -1,4 +1,5 @@
 "use client";
+import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
@@ -232,6 +233,7 @@ import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask } from "
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
+import { aufloesungFehlerText } from "@/lib/morale/contract-dissolution-texte";
 import { buildTeamPlayerDemandMap, selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import {
@@ -7695,6 +7697,8 @@ export function useFoundationShellRouterBodyScope({
       item.playerId ??
       (typeof item.targetParams.player === "string" ? item.targetParams.player : null);
     if (targetView === "teams") {
+      // Die Meldung meint ihr Team, auch wenn zuletzt ein fremdes angesehen wurde.
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
       if (panel === "contracts") {
         setSelectedTeamDetailTab("contracts");
       } else {
@@ -8287,12 +8291,29 @@ export function useFoundationShellRouterBodyScope({
    * mitschickt: die Liste, die der Spieler tatsaechlich vor sich hat, ist hier die verlaesslichere
    * Quelle als ein Feed, der oft leer ist.
    */
+  // W8 (22.12.): wer schon im eigenen Kader steht, ist kein Kaufkandidat mehr, sonst bietet die Kopfzeile nach dem Kauf weiter „Vertragsangebot öffnen“ an.
   const marketPreviewPlayer = useMemo(
     () =>
-      marketFeed?.items.find((item) => item.playerId === marketPreviewPlayerId) ??
-      (marketPreviewPlayerSummary?.playerId === marketPreviewPlayerId ? marketPreviewPlayerSummary : null),
-    [marketFeed?.items, marketPreviewPlayerId, marketPreviewPlayerSummary],
+      marketPreviewPlayerId != null && gameState.rosters.some((r) => r.teamId === marketTeamId && r.playerId === marketPreviewPlayerId)
+        ? null
+        : (marketFeed?.items.find((item) => item.playerId === marketPreviewPlayerId) ??
+          (marketPreviewPlayerSummary?.playerId === marketPreviewPlayerId ? marketPreviewPlayerSummary : null)),
+    [gameState.rosters, marketTeamId, marketFeed?.items, marketPreviewPlayerId, marketPreviewPlayerSummary],
   );
+
+  // W8 (22.12.): das offene Spielerprofil ist eine Momentaufnahme. Ändert sich der Vertrag des gezeigten Spielers (Kauf, Verkauf,
+  // Verlängerung), wird es neu gebaut.
+  const profilVertragsStand = playerProfileData ? vertragsStandVon(gameState, playerProfileData.playerId) : null;
+  const profilVertragsStandRef = useRef<{ playerId: string; stand: string } | null>(null);
+  useEffect(() => {
+    if (!playerProfileData || profilVertragsStand == null) return;
+    const vorher = profilVertragsStandRef.current;
+    profilVertragsStandRef.current = { playerId: playerProfileData.playerId, stand: profilVertragsStand };
+    if (vorher && vorher.playerId === playerProfileData.playerId && vorher.stand !== profilVertragsStand) {
+      void refreshOpenPlayerProfileAfterTrainingChange(gameState, playerProfileData.playerId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profilVertragsStand, playerProfileData?.playerId]);
   useEffect(() => {
     setMarketBuyPreview(null);
     setMarketBuyPreviewContext(null);
@@ -12732,6 +12753,7 @@ export function useFoundationShellRouterBodyScope({
           salePrice: number;
           waivedBuyout: number;
           payableBuyout?: number;
+          ohneMarktwert?: boolean;
         } | null;
       };
 
@@ -12741,10 +12763,7 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "warning",
           title: "Vertragsauflösung nicht möglich",
-          detail:
-            payload.error === "offer_not_available"
-              ? "Das Angebot steht nicht mehr offen — in dieser Saison wurde bereits entschieden."
-              : formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
+          detail: aufloesungFehlerText(payload.error) ?? formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
         });
         return;
       }
@@ -12755,7 +12774,7 @@ export function useFoundationShellRouterBodyScope({
         title: applied.decision === "accepted" ? "Vertrag aufgelöst" : "Auflösung abgelehnt",
         detail:
           applied.decision === "accepted"
-            ? `${applied.playerName} geht. Erlös ${formatTransfermarktCurrency(applied.salePrice)}${
+            ? `${applied.playerName} geht. ${applied.ohneMarktwert ? "Kein Erlös" : `Erlös ${formatTransfermarktCurrency(applied.salePrice)}`}${
                 (applied.payableBuyout ?? 0) > 0
                   ? ` · Buyout: ${formatTransfermarktCurrency(applied.waivedBuyout)} erlassen, ${formatTransfermarktCurrency(applied.payableBuyout ?? 0)} gezahlt`
                   : applied.waivedBuyout > 0

@@ -6,6 +6,9 @@ import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-
 import { arenaAktiv, stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
+import { stempleLigageldNeuesSpiel } from "@/lib/resolve/ligageld";
+import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 
 /**
  * FINANZEN-PROGNOSE (19.12., Chris): die Linie ueber den offenen Spieltagen kennt Heim und Auswaerts, und der Endbalken zeigt nur,
@@ -63,5 +66,24 @@ describe("Finanzseite: Prognose-Linie", () => {
     const teamKasse = basis.teams.find((t) => t.teamId === TEAM)!.cash;
     expect(mit.prognoseEnde - teamKasse).toBeLessThan(5);
     expect(mit.prognoseEnde).toBeCloseTo(ohne.prognoseEnde - 10 + 0, 0);
+  });
+
+  it("vor dem Draft ohne Gehälter ist die Lage nicht „Knapp“ (Rundgang 3, M5)", () => {
+    const m = modell(basis);
+    expect(m.gehaltSaison).toBe(0);
+    expect(m.lage.titel).toBe("Solide");
+    expect(m.lage.text).toContain("Noch keine Gehälter");
+  });
+
+  it("TV-Gelder, die je Spieltag auch ohne Sponsorvertrag gebucht werden, stehen in GuV und Saisonende (Rundgang 3, M5)", () => {
+    const battle = { ...basis, scenarioMeta: { ...(basis.scenarioMeta ?? {}), gameMode: "battle" } } as GameState;
+    const gs = stempleLigageldNeuesSpiel(stempleSponsorRegelBeimAnlegen(battle));
+    const tv = sponsorBasisJahr(gs, TEAM);
+    expect(tv).toBeGreaterThan(0);
+    const bereit = { status: "ready", team: { guv: 10, totalIncome: 10, totalExpenses: 0, guvPosten: [], transfer: { net: 0 } } } as never;
+    const m = buildFinanzSeiteModell(gs, TEAM, bereit);
+    expect(m.guvPrognose).toBeCloseTo(10 + tv, 1);
+    expect(m.finanzen!.totalIncome).toBeCloseTo(10 + tv, 1);
+    expect(m.prognoseEnde - gs.teams.find((t) => t.teamId === TEAM)!.cash).toBeCloseTo(10 + tv, 1);
   });
 });

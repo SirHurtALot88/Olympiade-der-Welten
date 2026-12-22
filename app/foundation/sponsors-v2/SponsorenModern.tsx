@@ -7,6 +7,7 @@
  * Routen: `POST /api/sponsor/choose` (Vertragsart, Laufzeit, Farben) und `POST /api/sponsor/event` (Sponsorentermin).
  * Einheit C; Betraege gross je Saison, klein je Spieltag. Die Liga-Vergleich- und Rechenansicht liegen in `SponsorenLigaRechnung.tsx`.
  */
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
@@ -316,13 +317,13 @@ function VertragAnsicht({
                   <div className="so-z">
                     <span>
                       <FarbMarke farbe={f} aus={!p} /> <b style={{ color: "var(--bc-creme)", fontWeight: 600 }}>{SPONSOR_FARBE_LABEL[f]}</b>
-                      <small>{p ? `${p.punkte} Punkte · Platz ${p.platz ?? "–"} von ${p.teilnehmer} Partnern` : "nicht unterschrieben"}</small>
+                      <small>{p ? `${formatPunkte(p.punkte)} Punkte · Platz ${p.platz ?? "–"} von ${p.teilnehmer} Partnern` : "nicht unterschrieben"}</small>
                     </span>
                     <b className={`bc-t ${p ? tonVon(p.betragHeute) : "leise"}`}>{p ? `${vorzeichenDe(p.betragHeute, 1)} C` : "–"}</b>
                   </div>
                   {p ? (
                     <div className="so-z klein" style={{ borderBottom: 0, paddingTop: 0 }}>
-                      <span style={{ color: "var(--bc-stumm)" }}>vorn: {p.rangliste.slice(0, 3).map((r, i) => `${i + 1}. ${gameState.teams.find((t) => t.teamId === r.teamId)?.shortCode ?? r.teamName} ${r.punkte}`).join(" · ")}</span>
+                      <span style={{ color: "var(--bc-stumm)" }}>vorn: {p.rangliste.slice(0, 3).map((r, i) => `${i + 1}. ${gameState.teams.find((t) => t.teamId === r.teamId)?.shortCode ?? r.teamName} ${formatPunkte(r.punkte)}`).join(" · ")}</span>
                       <b />
                     </div>
                   ) : null}

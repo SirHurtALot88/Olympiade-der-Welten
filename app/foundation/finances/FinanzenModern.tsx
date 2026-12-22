@@ -27,6 +27,7 @@ import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -520,7 +521,9 @@ function BudgetsAnsicht({
   const q0 = Math.round(s.anteil * 100);
   const h = s.herleitung;
   const tUeber = s.investition.frei < 0.005 && s.investition.ausgegeben > s.investition.gesamt + 0.005;
-  const gUeber = s.gehalt.ausgegeben > s.gehalt.gesamt + 0.005;
+  // GEHALTSGELD (W1, 22.12.): dieselbe Funktion wie Kopfzeile und Markt. Frei = Kaufsperre; das Budget steht ohne den Zuschlag fuer Kaderplaetze.
+  const gg = gehaltsgeldAusStand(s, pflichtKaderFuer(gameState));
+  const gUeber = gg.frei <= 0.004 && gg.ueber > 0;
   const ver = s.umschichten.verhaeltnis;
   // VORSTAND_REGLER (Chris 21.12.): der Schieber allein bucht nichts, erst „Budget angleichen“; Gehalt -> Transfer geht jederzeit.
   const knopf = ver > 1;
@@ -544,8 +547,14 @@ function BudgetsAnsicht({
   const stufenText: Array<[number, string]> = vorstandStufenBereiche(vorstandStufenFuer(gameState)).map((b) => [b.anteil, vorstandBereichText(b)]);
   const vereinbart = vereinbarterGehaltsTopf(gameState, m.teamId, s.gehalt.gesamt);
   const tGes = Math.max(s.investition.gesamt, s.investition.ausgegeben, 0.01);
-  const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben, s.gehalt.gesamt, 0.01);
+  const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben + gg.frei, gg.budget, 0.01);
   const lo = s.lockerung;
+  // Frei ist von Verkaufserloesen `erloesFrei` (gemeinsames Fenster: 100 oder mit Notreserve 90 %), nicht die Vorstandsquote. Die Lockerung greift,
+  // wenn der einbehaltene Teil den Puffer erreicht: (1 - erloesFrei) x Erloese >= Puffer. Die Anzeige rechnet mit genau dieser Pruefung.
+  const erloesPz = Math.round(s.erloesFrei * 100);
+  const loSchwelle = lo.schwelle > 0 && s.erloesFrei < 1 ? lo.puffer / (1 - s.erloesFrei) : lo.schwelle;
+  const loFehlt = Math.max(0, loSchwelle - lo.verkaufserloese);
+  const verkaufText = s.erloesFrei >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${erloesPz} % ins Transferbudget, Gehalt voll zurück`;
   return (
     <div className="fin-gr" style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }} data-testid="fin-budgets">
       <div className="fin-sd is-farbe" style={{ "--pc": "var(--bc-gut)" } as CSSProperties}>
@@ -601,7 +610,7 @@ function BudgetsAnsicht({
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
                 <Zeile l={`× Freigabe ${q0} %`} w={C(s.anteil * (h.verfuegbar + h.angezapft))} />
                 {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={1} suffix="C" schwelle={0.05} />} /> : null}
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={<Delta wert={s.anteil * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${erloesPz} %`} w={<Delta wert={s.erloesFrei * h.verkaufserloese} nk={1} suffix="C" schwelle={0.05} />} />
                 {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={1} suffix="C" schwelle={0.05} />} /> : null}
               </>
             ) : alle ? (
@@ -618,9 +627,9 @@ function BudgetsAnsicht({
                 w={<Delta wert={-s.umschichten.aktuell * s.umschichten.verhaeltnis} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
-            {s.kaderpflicht.text ? (
+            {s.kaderpflicht.zuschlagAbloese > 0.004 ? (
               <Zeile
-                l={<span data-testid="fin-kaderpflicht">{s.kaderpflicht.text}</span>}
+                l={<span data-testid="fin-kaderpflicht">+ Kaderplätze<small>zusätzlich frei für fehlende Spieler</small></span>}
                 w={<Delta wert={s.kaderpflicht.zuschlagAbloese} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
@@ -637,21 +646,21 @@ function BudgetsAnsicht({
           <div className="fin-zl">
             <span className={`fin-riesig bc-t ${gUeber ? "bc-delta bc-minus" : ""}`}>
               {gUeber ? MINUS : ""}
-              {zahl(Math.abs(s.gehalt.gesamt - s.gehalt.ausgegeben))}
+              {zahl(gUeber ? gg.ueber : gg.frei)}
               <small>
-                C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(s.gehalt.gesamt)} · {zahl(s.gehalt.gesamt / nGes)} je Spieltag
+                C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag
               </small>
             </span>
           </div>
           <Topf
             teile={[
-              [Math.min(s.gehalt.ausgegeben, s.gehalt.gesamt), "geh"],
-              [Math.max(0, s.gehalt.gesamt - s.gehalt.ausgegeben), "frei"],
-              [Math.max(0, s.gehalt.ausgegeben - s.gehalt.gesamt), "rot"],
-              [Math.max(0, h.tragbaresGehalt - Math.max(s.gehalt.gesamt, s.gehalt.ausgegeben)), "gesp"],
+              [Math.min(s.gehalt.ausgegeben, gg.budget), "geh"],
+              [gg.ueber, "rot"],
+              [gg.frei, "frei"],
+              [Math.max(0, h.tragbaresGehalt - Math.max(gg.budget, s.gehalt.ausgegeben + gg.frei)), "gesp"],
             ]}
             gesamt={gGes}
-            marke={gUeber ? s.gehalt.gesamt : null}
+            marke={gg.ueber > 0 ? gg.budget : null}
           />
           <div className="fin-legz">
             <span>
@@ -697,13 +706,13 @@ function BudgetsAnsicht({
                 w={<Delta wert={s.hebel.gehaltAufschlag} nk={1} suffix="C" schwelle={0.05} />}
               />
             ) : null}
-            {s.kaderpflicht.zuschlagGehalt > 0.004 ? (
-              <Zeile l="+ Kaderpflicht (Platzpreis)" w={<Delta wert={s.kaderpflicht.zuschlagGehalt} nk={1} suffix="C" schwelle={0.05} />} />
+            <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
+            {gg.kaderZuschlag > 0.004 ? (
+              <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
             ) : null}
-            <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
           </div>
-          {gUeber ? (
-            <div className="fin-txt is-acht">Über dem Budget: keine neuen Verträge, keine Erhöhung. Kein Zwangsverkauf.</div>
+          {gg.kurz ? (
+            <div className={`fin-txt${gUeber ? " is-acht" : ""}`} data-testid="fin-gehalt-erklaerung" title={gg.erklaerung ?? undefined}>{gg.kurz}</div>
           ) : null}
           {h.ohneEinnahmen ? (
             <div className="fin-txt" data-testid="fin-gehalt-vorlaeufig">Vorläufig ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</div>
@@ -755,21 +764,36 @@ function BudgetsAnsicht({
           Umschichten<small>{ver === 1 ? "1 C Transfer ↔ 1 C Jahresgehalt" : `${ver} C Transfer ↔ 1 C Gehalt je Saison`}</small>
         </div>
         <div className="fin-in">
-          <div className="fin-zl">
+          <div className="fin-zl is-knoepfe">
             <span>
-              <b>
-                {Math.abs(umWert) < 0.005
-                  ? "Nichts umgeschichtet"
-                  : umWert > 0
-                    ? `${zahl(umWert * ver)} C Transfer → ${zahl(umWert)} C Gehalt je Saison`
-                    : `${zahl(-umWert)} C Gehalt je Saison → ${zahl(-umWert * ver)} C Transfer`}
+              <b data-testid={knopf ? "fin-umschicht-wirkung" : undefined}>
+                {knopf && Math.abs(umWert - s.umschichten.aktuell) >= 0.005
+                  ? `Transfer ${umWert - s.umschichten.aktuell > 0 ? MINUS : "+"}${zahl(Math.abs(umWert - s.umschichten.aktuell) * ver)} C, Gehalt ${umWert - s.umschichten.aktuell > 0 ? "+" : MINUS}${zahl(Math.abs(umWert - s.umschichten.aktuell))} C je Saison`
+                  : Math.abs(umWert) < 0.005
+                    ? "Nichts umgeschichtet"
+                    : umWert > 0
+                      ? `${zahl(umWert * ver)} C Transfer → ${zahl(umWert)} C Gehalt je Saison`
+                      : `${zahl(-umWert)} C Gehalt je Saison → ${zahl(-umWert * ver)} C Transfer`}
               </b>
             </span>
-            {Math.abs(s.umschichten.aktuell) > 0.004 ? (
-              <button type="button" className="fin-btn is-klein" disabled={bitte || !kannUm} onClick={() => schreib({ aktion: "umschichten", betrag: 0 })}>
-                Zurücknehmen
-              </button>
-            ) : null}
+            <span className="fin-knoepfe">
+              {Math.abs(s.umschichten.aktuell) > 0.004 ? (
+                <button type="button" className="fin-btn is-klein" disabled={bitte || !kannUm} onClick={() => schreib({ aktion: "umschichten", betrag: 0 })}>
+                  Zurücknehmen
+                </button>
+              ) : null}
+              {knopf ? (
+                <button
+                  type="button"
+                  className="fin-btn is-klein"
+                  data-testid="fin-umschicht-angleichen"
+                  disabled={bitte || !kannUm || Math.abs(umWertKlemm - s.umschichten.aktuell) < 0.005}
+                  onClick={() => schreib({ aktion: "umschichten", betrag: umWertKlemm })}
+                >
+                  Budget angleichen
+                </button>
+              ) : null}
+            </span>
           </div>
           <div>
             <input
@@ -791,24 +815,6 @@ function BudgetsAnsicht({
               <span>mehr Gehalt →</span>
             </div>
           </div>
-          {knopf ? (
-            <div className="fin-zl">
-              <span>
-                <b data-testid="fin-umschicht-wirkung">
-                  {Math.abs(umWert - s.umschichten.aktuell) < 0.005 ? "Keine Änderung zum gebuchten Stand" : `Transfer ${umWert - s.umschichten.aktuell > 0 ? MINUS : "+"}${zahl(Math.abs(umWert - s.umschichten.aktuell) * ver)} C, Gehalt ${umWert - s.umschichten.aktuell > 0 ? "+" : MINUS}${zahl(Math.abs(umWert - s.umschichten.aktuell))} C je Saison`}
-                </b>
-              </span>
-              <button
-                type="button"
-                className="fin-btn"
-                data-testid="fin-umschicht-angleichen"
-                disabled={bitte || !kannUm || Math.abs(umWertKlemm - s.umschichten.aktuell) < 0.005}
-                onClick={() => schreib({ aktion: "umschichten", betrag: umWertKlemm })}
-              >
-                Budget angleichen
-              </button>
-            </div>
-          ) : null}
           {knopf && meldung?.art === "umschichten" ? <div className={`fin-meldung${meldung.ton === "gut" ? " is-gut" : ""}`} data-testid="fin-umschicht-meldung">{meldung.text}</div> : null}
           <Zeile
             l={<>Grenze des Vorstands<small>{knopf ? `Transfer-Verschiebung bis ${Math.round(s.umschichten.grenzeAnteil * 100)} % des Gehaltsbudgets` : `Gehaltsbudget ± ${Math.round(s.umschichten.grenzeAnteil * 100)} %`}</small></>}
@@ -849,16 +855,16 @@ function BudgetsAnsicht({
                 <b>
                   {lo.aktiv
                     ? `Der Vorstand lockert auf ${Math.round(lo.nachAnteil * 100)} %.`
-                    : lo.gesperrtGrund ?? `Verkaufe noch ${C(lo.fehlt)}, dann gibt der Vorstand ${Math.round(lo.nachAnteil * 100)} % frei.`}
+                    : lo.gesperrtGrund ?? `Verkaufe noch ${C(loFehlt)}, dann gibt der Vorstand ${Math.round(lo.nachAnteil * 100)} % frei.`}
                 </b>
               </span>
             </div>
             <div className="fin-wb" style={{ "--pc": lo.aktiv ? "var(--bc-gut)" : "var(--bc-acht)" } as CSSProperties}>
-              <i style={{ width: `${klemme(lo.schwelle > 0 ? (lo.verkaufserloese / lo.schwelle) * 100 : 0, 0, 100)}%` }} />
+              <i style={{ width: `${klemme(loSchwelle > 0 ? (lo.verkaufserloese / loSchwelle) * 100 : 0, 0, 100)}%` }} />
             </div>
             <Zeile
-              l={<>Verkaufserlöse in diesem Fenster<small>{100 - q0} % davon bleiben als Puffer liegen</small></>}
-              w={`${C(lo.verkaufserloese)} von ${zahl(lo.schwelle)}`}
+              l={<>Verkaufserlöse in diesem Fenster<small>{100 - erloesPz} % davon bleiben als Puffer liegen</small></>}
+              w={`${C(lo.verkaufserloese)} von ${zahl(loSchwelle)}`}
             />
             <Zeile l={<>Puffer, den der Vorstand sehen will<small>{Math.round((lo.puffer / Math.max(0.01, h.tragbaresGehalt)) * 100)} % des tragbaren Gehalts</small></>} w={C(lo.puffer)} />
             <Zeile
@@ -924,14 +930,14 @@ function BudgetsAnsicht({
       </div>
 
       <div className="fin-strip">
-        <div>
+        <div data-bc-tip="Ablöse aus dem Transferbudget, Gehalt aus dem Gehaltsbudget">
           <span>
             <b>Spieler kaufen</b>
             <small>Ablöse aus dem Transferbudget, Gehalt aus dem Gehaltsbudget</small>
           </span>
           <span className="fin-marke is-gut">BEIDE</span>
         </div>
-        <div>
+        <div data-bc-tip="Gehaltserhöhung nur aus dem Gehaltsbudget">
           <span>
             <b>Vertrag verlängern</b>
             <small>Gehaltserhöhung nur aus dem Gehaltsbudget</small>
@@ -940,21 +946,21 @@ function BudgetsAnsicht({
             GEHALT
           </span>
         </div>
-        <div>
+        <div data-bc-tip="nur Transferbudget">
           <span>
             <b>Gebäude bauen</b>
             <small>nur Transferbudget</small>
           </span>
           <span className="fin-marke is-gut">TRANSFER</span>
         </div>
-        <div>
+        <div data-bc-tip={verkaufText}>
           <span>
             <b>Spieler verkaufen</b>
-            <small>{verkaufserloeseFreiAnteil(s.anteil, gameState) >= 1 ? "Erlös zu 100 % frei (gemeinsames Fenster), Gehalt voll zurück" : `Erlös × ${Math.round(verkaufserloeseFreiAnteil(s.anteil, gameState) * 100)} % ins Transferbudget, Gehalt voll zurück`}</small>
+            <small>{verkaufText}</small>
           </span>
           <span className="fin-marke is-gold">ZURÜCK</span>
         </div>
-        <div>
+        <div data-bc-tip="bleibt immer auffüllbar">
           <span>
             <b>Pflichtkader ({pflichtKaderFuer(gameState)} Spieler)</b>
             <small>bleibt immer auffüllbar</small>
@@ -1349,7 +1355,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
       <div className="fin-rech" style={{ "--n": 1 } as CSSProperties}>
         <div>
           <small>Gehaltsraten</small>
-          <strong className="bc-t">{zahl(m.gehaltsraten)}</strong>
+          <strong className="bc-t">{m.gehaltSaison > 0 ? zahl(m.gehaltsraten) : "–"}</strong>
         </div>
       </div>
       <div className="fin-ab2">
@@ -1397,7 +1403,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
                 ) : null}
                 {p.key === "tvgeld" && sponsorStand.tv ? (
                   <small data-testid="fin-saisonende-tv-erklaerung">
-                    Sockel {zahl(sponsorStand.tv.sockel, 1)} + {sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} {zahl(sponsorStand.tv.preisgeld, 1)}
+                    {/* Vor der Sponsorwahl kennt `sponsorStand` die Aufteilung nicht (0 + 0); der Betrag kommt dann aus der Spieltagsbuchung. */}
+                    {sponsorStand.tv.gesamt > 0.004
+                      ? `Sockel ${zahl(sponsorStand.tv.sockel, 1)} + ${sponsorStand.tv.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahl(sponsorStand.tv.preisgeld, 1)}`
+                      : "je Spieltag gezahlt"}
                   </small>
                 ) : null}
               </span>
