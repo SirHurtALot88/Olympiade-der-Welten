@@ -175,3 +175,18 @@ export const GRUND_TEXT: Record<string, string> = {
 };
 
 export const GRUND_TAG: Record<string, string> = { star: "go", bedarf: "g", preis_leistung: "a", kadertiefe: "" };
+
+/**
+ * Warum ein Pick scheitern wuerde: an der Ablöse (Kasse samt Reserve bzw. Freigabe) oder am Gehaltsbudget des Vorstands, sonst `null`.
+ * Dieselben Grenzen wie der Kaufweg (`pruefeKaufGegenRahmen`, `mindestkaderAusnahmeGilt`): ein Draft-Vertrag laeuft 1 Saison, es zaehlt nur das Jahresgehalt.
+ */
+export function draftSperre(
+  mein: { maxAbloese: number; freigabeGehalt: number | null; gehaltAusnahmeBisMw: number | null; kasse: number },
+  preis: number,
+  gehalt: number,
+): "abloese" | "gehalt" | null {
+  if (preis > mein.maxAbloese + 1e-9) return "abloese";
+  if (mein.freigabeGehalt == null || gehalt <= mein.freigabeGehalt + 0.005) return null;
+  const ausnahme = mein.gehaltAusnahmeBisMw != null && preis <= mein.gehaltAusnahmeBisMw && mein.kasse - preis - gehalt >= 0;
+  return ausnahme ? null : "gehalt";
+}

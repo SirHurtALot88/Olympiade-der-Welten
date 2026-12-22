@@ -7,10 +7,15 @@ import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import { gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
+import { auslandDirektkaufAktivFuer } from "@/lib/resolve/ausland-direktkauf";
 import { sponsorOhneRangAktivFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
+import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
@@ -97,6 +102,7 @@ describe("new-game-setup-service", () => {
     expect(gameState.seasonState.handgeldNurFrei?.ursprung).toBe("neu");
     expect(gameState.seasonState.verhandlungInteressen?.ursprung).toBe("neu");
     expect(kiAngeboteAktivFuer(gameState)).toBe(true);
+    expect(auslandDirektkaufAktivFuer(gameState)).toBe(true);
     // VERHANDLUNG (21.12.): auch Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer gelten im echten neuen Spiel (vorher stempelte nur die Anzeige).
     expect(abloeseRatenAktivFuer(gameState)).toBe(true);
     expect(verhandlungGeduldAktivFuer(gameState)).toBe(true);
@@ -111,6 +117,10 @@ describe("new-game-setup-service", () => {
     expect(sponsorOhneRangAktivFuer(gameState)).toBe(true);
     expect(vorstandReglerAktivFuer(gameState)).toBe(true);
     expect(vertragsendeOhneGeldAktivFuer(gameState)).toBe(true);
+    expect(vorvertragAktivFuer(gameState)).toBe(true);
+    expect(tvGeldSpieltagAktivFuer(gameState)).toBe(true);
+    expect(kaderSicherungAktivFuer(gameState)).toBe(true);
+    expect(abgangsRegelnAktivFuer(gameState)).toBe(true);
     const anker = gameState.seasonState.attributSkalaAnker!;
     expect(Math.abs((mittelAttribute(proofPlayer.attributeSheetStats as never) as number) - knotenAbbildung(anker.mittelAlt, anker.mittelNeu, mittelAttribute(proofBaseline.attributes as never) as number))).toBeLessThan(0.1);
     expect(proofPlayer.marketValue).toBe(proofBaseline.marketValue);

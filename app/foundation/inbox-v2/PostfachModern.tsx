@@ -274,6 +274,7 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
     gehaltJetzt,
     moralAblehnen,
     lockung,
+    ...(zahl(p.kaderDanach) != null ? { kaderDanach: zahl(p.kaderDanach)! } : {}),
   };
 }
 

@@ -8,6 +8,7 @@
  * Kasse und Verlauf stehen im Kontoauszug (`gebuchteKlauseln`, Arten `weiterverkauf_anteil`, `einsatz_bonus`, `einsatz_praemie`); Zahlungen zwischen Teams sind Umlauf, die Praemie eine Senke.
  * Nichts davon ist hart gedeckelt: die Kasse darf unter 0 fallen (wie bei den Raten), die Notbremsen der Kassen greifen wie sonst.
  */
+import { istAuslandKlubId, mitAuslandKasse, vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotKlauseln, AngebotVorgangRecord, GameLogEntry, GameState, KlauselVertrag } from "@/lib/data/olyDataTypes";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
@@ -102,7 +103,7 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
     logs.push(logZeile({ ...gameState, logs: [...gameState.logs, ...logs] }, vertrag, text, jetzt));
     return { seasonId: gameState.season.id, matchdayId, createdAt: jetzt, betrag, grund };
   };
-  const teamName = (id: string | null) => gameState.teams.find((t) => t.teamId === id)?.name ?? "ein Team";
+  const teamName = (id: string | null) => (id ? (istAuslandKlubId(id) || gameState.teams.some((t) => t.teamId === id) ? vereinsName(gameState, id) : "ein Team") : "ein Team");
   const neu = vertraege.map((v) => {
     if (v.erledigt) return v;
     const spieler = v.playerName ?? gameState.players.find((p) => p.id === v.playerId)?.name ?? "Spieler";
@@ -154,12 +155,15 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
     return { ...v, gezaehlt, stand: neuerStand, ...(fertig ? { erledigt: true } : {}), gebucht: [...(v.gebucht ?? []), buche(v, betrag, text, "einsatz_praemie")] };
   });
   if (!geaendert) return gameState;
-  return {
-    ...gameState,
-    teams: gameState.teams.map((team) => (delta.has(team.teamId) ? { ...team, cash: r2(team.cash + (delta.get(team.teamId) ?? 0)) } : team)),
-    logs: logs.length > 0 ? [...gameState.logs, ...logs] : gameState.logs,
-    seasonState: { ...gameState.seasonState, klauselVertraege: neu },
-  };
+  return mitAuslandKasse(
+    {
+      ...gameState,
+      teams: gameState.teams.map((team) => (delta.has(team.teamId) ? { ...team, cash: r2(team.cash + (delta.get(team.teamId) ?? 0)) } : team)),
+      logs: logs.length > 0 ? [...gameState.logs, ...logs] : gameState.logs,
+      seasonState: { ...gameState.seasonState, klauselVertraege: neu },
+    },
+    delta,
+  );
 }
 
 /** Alle gebuchten Klausel-Zahlungen als flache Liste (fuer Kontoauszug, Kontobuch und Pruefung der Kasse). Zahlungen von 0 (kein Gewinn) bleiben draussen. */

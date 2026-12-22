@@ -143,7 +143,7 @@ export function aushaengeschildWert(gameState0: GameState, teamId: string): { we
  */
 export function saisonergebnisBisher(gameState: GameState, teamId: string): number {
   const b = summeSpieltagBuchungen(gameState, teamId);
-  return r1(b.sponsorBasis + b.gebaeudeEinnahme + b.gebaeudeUnterhalt + b.gehalt + b.rangAbschlag + b.marketing + b.tickets + b.dauerkarten + b.kreditZins);
+  return r1(b.sponsorBasis + b.gebaeudeEinnahme + b.gebaeudeUnterhalt + b.gehalt + b.rangAbschlag + b.marketing + b.tickets + b.dauerkarten + b.kreditZins + b.tvKorrektur);
 }
 
 /** Spieler des Kaders, die in dieser Saison netto mindestens 2 Attributpunkte zugelegt haben (Trainingsseite, Saisonbilanz; dazu Saisonend-Ereignisse). */
