@@ -159,7 +159,7 @@ function AnteilZelle({ z }: { z: MarketingKaderZeile }) {
         <small>
           {gruende.length === 0
             ? "Standard"
-            : gruende.map((b) => `${b.label === "Persönlichkeit" ? (b.text.split(" · ")[0] ?? b.label) : b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`).join(" · ")}
+            : gruende.map((b) => `${b.label === "Persönlichkeit" ? (b.text.split(" · ")[0] ?? b.label) : b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`).join(" · ")}
         </small>
       </div>
     </div>
@@ -193,7 +193,8 @@ function KaderTabelle({
     },
     { key: "m", richtung: "ab" },
   );
-  const cols = "minmax(140px,1.3fr) minmax(150px,1.5fr) minmax(190px,1.9fr) clamp(132px,6.9vw,190px) clamp(84px,3.6vw,140px) minmax(150px,1.5fr) 92px 112px";
+  // Mindestmaße schrumpfen mit dem Fenster (MacBook 1512/1710): sonst fällt „an Spieler“ rechts aus der Tafel.
+  const cols = "minmax(min(140px,8.5vw),1.3fr) minmax(min(150px,8vw),1.5fr) minmax(min(190px,10vw),1.9fr) clamp(132px,6.9vw,190px) clamp(72px,3.6vw,140px) minmax(min(150px,9vw),1.5fr) clamp(72px,5vw,92px) clamp(84px,6vw,112px)";
   const summe = zeilen.reduce(
     (s, z) => ({ wg: s.wg + z.ergebnis.werbegeld, gt: s.gt + z.ergebnis.ansTeam, gs: s.gs + z.ergebnis.anIhn }),
     { wg: 0, gt: 0, gs: 0 },
@@ -388,7 +389,7 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         {e.bausteine.map((b) => (
           <div className="mk-zl" key={b.id}>
             <span>{b.label}: {b.text}</span>
-            <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
+            <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
           </div>
         ))}
         <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>

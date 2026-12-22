@@ -1336,3 +1336,32 @@
   flex: none;
   padding: 4px 14px 6px;
 }
+
+/* 22.12. (K8): Schwerpunkt höchstens zweizeilig (Disziplin, Weg und Bremse oben, Attribute darunter) mit Luft zur nächsten Zeile. */
+.te-tbl .te-ziel {
+  row-gap: 4px;
+  padding: 3px 0;
+}
+/* Namen dürfen umbrechen; Belastung und Vorlieben brechen bei wenig Platz um, statt in die Nachbarspalte zu laufen (1512/1710). */
+.te-tbl .te-sp strong,
+.te-tbl .te-sp small {
+  white-space: normal;
+}
+.te-tbl .te-sp strong {
+  font-size: 1.1em;
+  line-height: 1.05;
+}
+.te-tbl .te-sp strong .bc-name {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+  max-width: none;
+}
+.te-tbl .te-bel,
+.te-tbl .te-vorl {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.te-tbl .te-bel__skala {
+  min-width: 56px;
+}

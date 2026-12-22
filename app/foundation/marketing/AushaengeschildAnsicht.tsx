@@ -242,7 +242,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               {aktuell.alsGesicht.bausteine.map((b) => (
                 <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
                   <span>{b.label}: {b.text}</span>
-                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
+                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
                 </div>
               ))}
               <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
