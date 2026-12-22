@@ -1142,6 +1142,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         </div>
       ) : null}
       <FoundationShell
+        inhaltSchluessel={ligaDraftTor.aktiv ? "liga-draft" : null}
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
         zahlByViewId={inboxSchienenZahl > 0 ? { inboxV2: inboxSchienenZahl } : undefined}

@@ -314,11 +314,24 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           </div>
           <div className="karte">
             <h3>Gehaltstopf<span className="sp" /><span className="marke" style={{ background: "var(--gast)" }}>Verträge</span></h3>
-            <div className="unter">Tragbar ist das Höhere aus erwartetem Sponsor und Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.</div>
+            <div className="unter">
+              {v0.stand.herleitung.festeEinnahmen != null
+                ? "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                : "Tragbar ist das Höhere aus erwartetem Sponsor und Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %."}
+              {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
+              {v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
+            </div>
             <div className="rech">
-              <div><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+              {v0.stand.herleitung.festeEinnahmen != null ? (
+                <div><span>Feste Einnahmen{v0.stand.herleitung.draftGeldFaktor ? <small>mit Startgeld × {f1(v0.stand.herleitung.draftGeldFaktor)}</small> : <small>Ligageld und Sponsor</small>}</span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+              ) : (
+                <div><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+              )}
               <div><span>Zielgehalt<small>Kader auf Soll-Größe</small></span><b className="t">{C(v0.stand.herleitung.zielgehalt, 1)}</b></div>
               <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
+              {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
+                <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
+              ) : null}
               <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
             </div>
           </div>
@@ -479,8 +492,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <div className="gtopf" style={{ ["--c" as string]: "var(--gast)" }}>
               <h3>Gehaltstopf</h3><span className="gk">Neue Verträge und Erhöhungen · harte Grenze</span>
               <div className="rech">
-                <div><span>Tragbar: das Höhere aus Sponsor {f1(s.herleitung.sponsorErwartung)} C und Zielgehalt {f1(s.herleitung.zielgehalt)} C</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
+                <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus festen Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus Sponsor ${f1(s.herleitung.sponsorErwartung)} C und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
                 <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
+                {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
                 <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
               </div>
               <div className="riesig t">{f1(s.gehalt.gesamt)} <small>C je Saison</small></div>

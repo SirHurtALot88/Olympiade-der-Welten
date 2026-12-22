@@ -2,6 +2,7 @@
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
+import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -10556,9 +10557,8 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollLeagueSetupStatus();
-    }, 5000);
+    // Nie ein zweites Laden, solange das erste noch läuft: sonst verwirft `loadSave` jede Antwort als überholt (siehe `ohneUeberlappung`).
+    const intervalId = window.setInterval(ohneUeberlappung(pollLeagueSetupStatus), 5000);
 
     return () => {
       cancelled = true;
@@ -10602,9 +10602,7 @@ export function useFoundationShellRouterBodyScope({
       setGameState(nextGameState);
     };
 
-    const intervalId = window.setInterval(() => {
-      void pollArenaMatchdayResolveStatus();
-    }, 5000);
+    const intervalId = window.setInterval(ohneUeberlappung(pollArenaMatchdayResolveStatus), 5000);
 
     return () => {
       cancelled = true;
