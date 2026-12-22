@@ -5,14 +5,17 @@
  * (p10 40, p90 60). Mit dem Stempel `gestreckt` wird die Skala beim Anlegen des Spiels gestreckt (Schwaechster etwa 4, Bester etwa 96, p10 34, p90 68; rangtreu), samt Obergrenzen.
  * Entwicklung, Altersabbau, Wiedergeburt und Marktwert rechnen mit der Skala mit (Faktor und Abbildung stehen im Anker `seasonState.attributSkalaAnker`).
  *
+ * STANDARD SEIT 22.12. IST `alt` (Chris, Entscheidungskarte „Attribute echt lassen“): neue Spiele behalten die Attribute aus der Datenbank (bester Schnitt etwa 75); auf 1 bis 100
+ * gestreckt wird nur die angezeigte Staerke (`lib/resolve/staerke-anker.ts`). Die Streckung der Attribute gibt es nur noch mit ausdruecklich gesetztem Schalter.
+ *
  * NUR NEUE SPIELE: nur der Weg „neues Spiel“ (`stempleAttributSkalaNeuesSpiel` ruft den Bau) stempelt `gestreckt`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten NIE
- * von `alt` auf `gestreckt` (die Attribute eines laufenden Spiels bleiben, wie sie sind). Der Rueckweg `OLY_ATTRIBUT_SKALA=alt` gilt deshalb nur fuer NEUE Spiele (sie starten mit der
- * alten Skala); ein Spiel, das gestreckt angelegt wurde, bleibt gestreckt, denn seine Zahlen sind schon gestreckt (zurueckrechnen waere ein zweiter Eingriff in die Werte).
+ * von `alt` auf `gestreckt` (die Attribute eines laufenden Spiels bleiben, wie sie sind). Der Schalter `OLY_ATTRIBUT_SKALA` gilt deshalb nur fuer NEUE Spiele;
+ * ein Spiel, das gestreckt angelegt wurde, bleibt gestreckt, denn seine Zahlen sind schon gestreckt (zurueckrechnen waere ein zweiter Eingriff in die Werte).
  * Abfrage nur `attributSkalaAktivFuer(gameState)` (nie `process.env` in einem Rechenweg), Zahlen nur ueber `attributSkalaAnkerFuer`.
  *
  * SCHALTER `OLY_ATTRIBUT_SKALA` (Server):
- *   nicht gesetzt | "neu" | "an" | "gestreckt"   neue Spiele bekommen die gestreckte Skala (Standard)
- *   "alt" | "aus" | "0" | "false"                  Rueckweg: neue Spiele starten mit der alten Skala
+ *   nicht gesetzt | "alt" | "aus" | "0" | "false"   neue Spiele behalten die echten Attribute (Standard)
+ *   "neu" | "an" | "gestreckt"                        Rueckweg zur Streckung: neue Spiele bekommen gestreckte Attribute
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -25,7 +28,7 @@ export type AttributSkalaWechsel = RegelWechsel<AttributSkala>;
 /** `ursprung: "gestreckt"` = das Spiel wurde mit gestreckten Attributen angelegt (einzige Marke, die es von der Dauerregel `alt` unterscheidet). */
 export type AttributSkalaStempel = RegelStempel<AttributSkala> & { ursprung?: "gestreckt" };
 
-export const ATTRIBUT_SKALA_VORGABE: AttributSkala = "gestreckt";
+export const ATTRIBUT_SKALA_VORGABE: AttributSkala = "alt";
 
 /** Der Anker der Streckung: gemessen EINMAL beim Anlegen, bleibt fuer das ganze Spiel (wie `staerkeAnker`). */
 export type AttributSkalaAnker = NonNullable<NonNullable<GameState["seasonState"]>["attributSkalaAnker"]>;
@@ -112,6 +115,18 @@ export function gesamtwertAufAlteSkala(gameState: Quelle | null | undefined, ges
 export function gesamtwertAufNeueSkala(gameState: Quelle | null | undefined, wert: number): number {
   const a = attributSkalaAnkerFuer(gameState);
   return a ? knotenAbbildung(a.gesamtAlt, a.gesamtNeu, wert) : wert;
+}
+
+/** Der schlichte Schnitt der zwoelf Attribute aus der gestreckten Skala zurueck auf die ECHTE (Datenbank-)Skala; exakt, weil die Streckung den Schnitt ueber diese Knoten setzt. */
+export function schnittAufEchteSkala(gameState: Quelle | null | undefined, schnitt: number): number {
+  const a = attributSkalaAnkerFuer(gameState);
+  return a ? knotenAbbildung(a.mittelNeu, a.mittelAlt, schnitt) : schnitt;
+}
+
+/** Ein echter Schnitt der zwoelf Attribute auf die gespeicherte (ggf. gestreckte) Skala; ohne Anker unveraendert. */
+export function schnittAufSpielSkala(gameState: Quelle | null | undefined, echt: number): number {
+  const a = attributSkalaAnkerFuer(gameState);
+  return a ? knotenAbbildung(a.mittelAlt, a.mittelNeu, echt) : echt;
 }
 
 /** Steigung der Skala beim Gesamtwert der ALTEN Skala (Punkte neu je Punkt alt); ohne Anker 1. */

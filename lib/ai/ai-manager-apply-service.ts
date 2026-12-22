@@ -27,6 +27,7 @@ import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { previewFacilityMaintenance, applyFacilityMaintenance } from "@/lib/facilities/facility-maintenance-service";
 import { FACILITY_CONDITION_WARNING } from "@/lib/facilities/facility-condition";
+import { kiBauBezahlbar } from "@/lib/ai/ki-gebaeude-luxus";
 import { previewFacilityUpgrade, applyFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
 import type { FacilityId } from "@/lib/facilities/facility-catalog";
 import { chooseSpecialistWingVariantForTeam } from "@/lib/facilities/specialist-wing-variant-choice";
@@ -745,6 +746,8 @@ export function applyAiManagerPlan(input: {
     // Variante gebildet (facility-upgrade-service). Deshalb einmal auflösen und beide Male benutzen.
     const specialistVariant = resolveSpecialistWingVariant(currentSave.gameState, action.teamId, action.facilityId, undefined);
     const upgradePreview = previewFacilityUpgrade(currentSave, action.teamId, action.facilityId, specialistVariant);
+    // Gebaeude als Luxus (Stempel `geldVerteilung`): erst der Kader und ein Puffer.
+    if (!kiBauBezahlbar(currentSave.gameState, action.teamId, upgradePreview.upgradeCost ?? 0)) continue;
     const result = applyFacilityUpgrade(
       currentSave,
       action.teamId,

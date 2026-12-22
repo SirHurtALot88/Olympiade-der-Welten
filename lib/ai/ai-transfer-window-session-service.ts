@@ -37,6 +37,8 @@ import {
   resolveOrganicRenewalContractLength,
 } from "@/lib/ai/organic-squad/draft-adapter";
 import { applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
+import { waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
+import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import type { ContractStatus, GameState, Player } from "@/lib/data/olyDataTypes";
@@ -432,12 +434,15 @@ async function runTeamCycle(input: {
       if (!renewalEligible) continue; // still under contract → stays without action
       const renewSave = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
       if (!renewSave) break;
+      // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): je Spieler nach Rolle und Alter statt einer Laenge fuer alle.
+      const plan = kiLaufzeitPlanFuerVerlaengerung(renewSave.gameState, input.teamId, entry.player.id);
+      const laenge = plan ? waehleStaffelLaufzeit(plan.band, plan.enden) : renewLength;
       const preview = previewContractRenewalAction({
         save: renewSave,
         teamId: input.teamId,
         playerId: entry.player.id,
         action: "renew",
-        contractLength: renewLength,
+        contractLength: laenge,
       });
       if (!preview.ok) continue; // not affordable/eligible/blocked → let contract-exit handle it
       const applied = applyContractRenewalAction({
@@ -447,7 +452,7 @@ async function runTeamCycle(input: {
         action: "renew",
         confirmToken: preview.confirmToken,
         persistence: input.persistence,
-        contractLength: renewLength,
+        contractLength: laenge,
         source: "ai_contract_renewal",
       });
       if (!applied.applied) continue;

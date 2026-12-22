@@ -1,7 +1,11 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
@@ -463,9 +467,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // und -Unterhalt dieses Spieltags, fuer alle Teams gleich und idempotent je Spieltag. Ohne Saison-Stempel unveraendert.
   // ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): die Raten zur Saisonmitte werden mit dem Mittelspieltag gebucht (Kasse des Kaeufers runter, des Verkaeufers rauf), idempotent je Rate.
   const nextGameStateNachFinanzen: GameState = bucheKlauselnImAbschluss(bucheFaelligeAbloeseRaten(bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId), prepared.currentMatchdayId), prepared.currentMatchdayId);
+  // SAISON_KREDIT (22.12., Stempel `saisonKredit`): nach dem Buchen schaut jedes KI-Team auf seine Vorschau bis Saisonende; zeigt sie ins Minus, leiht es
+  // EINMAL den ganzen Betrag (ohne Stempel dieselbe Referenz). Vor dem Kassensturz: wer geliehen hat, bekommt keine Baufreigabe.
+  const nextGameStateNachSaisonKredit: GameState = sichereKiZahlungsfaehigkeit(nextGameStateNachFinanzen).gameState;
   // KASSENSTURZ DES VORSTANDS (13.12., lib/finance/vorstand-baufreigabe-kassensturz.ts): nach Spieltag 5, 10 und 15, wenn die Kasse dieses Spieltags steht.
   // Baufreigabe fuer Gebaeude und Arena je Team; Stempel `vorstandBaufreigabe`, ohne Regel oder Termin dieselbe Referenz.
-  const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachFinanzen, prepared.currentMatchdayId).gameState;
+  const nextGameStateKassensturz: GameState = bucheKassensturzNachSpieltag(nextGameStateNachSaisonKredit, prepared.currentMatchdayId).gameState;
   // KI-KREDITANFRAGEN (18.12., lib/ai/ki-kredit-anfrage.ts): was der Mensch bis zum Abschluss dieses Spieltags nicht beantwortet hat, verfaellt,
   // und das KI-Team leiht sich beim naechstbesten Angebot. Ohne offene Anfrage dieselbe Referenz.
   const nextGameStateGebucht: GameState = verfalleKiKreditAnfragen(nextGameStateKassensturz, prepared.currentMatchdayId);
@@ -641,14 +648,25 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // KI-ANGEBOTE (V3, 21.12., lib/market/ki-angebote.ts, Stempel `kiAngebote`): die KI-Teams legen aus ihren Geboten (`kiGebote`) echte Angebote an Teams an, damit Spieler direkt von Team zu Team
   // wechseln und nicht nur ueber den freien Markt. Sie stehen vor dem Antworten und Ausfuehren unten. Ohne Regel ein No-Op.
   try {
-    fuehreKiAngeboteAus({ saveId: save.saveId, persistence });
+    gesammeltSpeichern(save.saveId, () => fuehreKiAngeboteAus({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }
   try {
     // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
-    legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
-    fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+    // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
+    gesammeltSpeichern(save.saveId, () => {
+      legeKiAngeboteImAbschluss({ saveId: save.saveId, persistence });
+      fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true });
+    });
+    // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
+    gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
+  } catch {
+    // Wie oben.
+  }
+  // KI_DIREKT_AUSLAND: erst NACH dem Handel in der Liga schauen die KI-Klubs ins Ausland, mit dem, was an Geld und Kaderplatz uebrig ist.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }

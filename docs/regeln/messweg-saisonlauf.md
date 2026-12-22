@@ -36,6 +36,10 @@ Chris, 21.12.: Vorerst keine 3-bis-5-Saison-Läufe. Der **Standardtest** ist `--
 - **Ampel:** Schwellen in `AMPEL_SCHWELLEN` (Annahmen des Berichts, keine Spielregeln): Kader 10 bis 16, Gehalt/fest ≤ 100 % grün und ≤ 110 % (harte Sperre) gelb, Kasse im Minus, Vermögen und Marktwert gegen den Start, Stärke je Spieler im Korridor ±1, Anteil des erklärten Verlaufs. Je Gruppe zählt der schlechteste Wert über alle Punkte; „Befunde“ listet alles Nicht-Grüne mit Punkt und Zahl.
 - **Grenzen:** Wechselt ein Spieler im Abschnitt das Team, zählt der Abschnitt für sein Team am Ende. Bei `--save` (Weiterlauf) beginnt der Bericht am ersten Punkt des Weiterlaufs. Der Bericht rechnet am Ende aus den Punkten dieses Aufrufs.
 
+## Testläufe 22.12.: Stände und Auswertung
+
+`--staende <ordner>` legt an fünf Punkten eine gepackte Spielstand-Kopie ab (`1-nach-draft` … `5-mitte-s2`, mit `--s2-bis-spieltag 12`), dazu `meta.json` und `auslandsbuch.json` (die Buchungen der Auslandsklubs stehen in keinem Stand). `--draft-saat <text>` setzt Save-Id und damit den Startdraft fest (gleiche Saat und gleicher Weltfaktor S1 = gleiche Kader). Auswertung: `npx tsx scripts/test-22-12/auswertung.ts --lauf A` schreibt `ergebnis.md`/`ergebnis.json` (auch aus einem Teil der Stände).
+
 ## Aufruf
 
 ```

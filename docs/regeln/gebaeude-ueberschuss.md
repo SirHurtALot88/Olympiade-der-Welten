@@ -1,5 +1,7 @@
 # KI baut Gebäude aus dem Überschuss (Stempel `gebaeudeUeberschuss`, Chris 21.12.)
 
+> **Seit 22.12. (Stempel `geldVerteilung`, nur neue Spiele):** Vor jedem KI-Bau kommt zuerst der Kader (Puffer, offene Plätze, Verlängerungen). Siehe `docs/regeln/geld-verteilung.md`.
+
 **Anlass (Chris 21.12.):** Reiche Klubs sollen ihr Geld nicht horten. „Fanshop ist vielleicht ein bisschen übertrieben, würde ich jetzt runterregeln. Gegebenenfalls Mehreinnahmen durch Sponsoren oder das Marketing der Spieler. Und was ist mit Stadion?“ Freigabe 14:40: „Klingt gut, setz das um und balancier es sauber.“ Konzept `gebaeude/konzept-21-12.md` (G5), Endmodell `gehalt-analyse/geldmodell-stadion-21-12.md` (Variante V7, PR #2854).
 
 ## Regel (nur KI-Klubs und Menschen-Teams mit delegiertem Bereich Gebäude)
@@ -17,7 +19,7 @@ Nach jedem Kassensturz (Spieltag 5, 10, 15) prüft jedes solche Team seinen **Ü
 5. **Bezahlt aus dem Überschuss, nicht aus Baufreigabe oder Investitionstopf.** Das Ereignis trägt die Marke `ausUeberschuss`; `berechneVorstandBudgetStand` und der Kassensturz zählen es nicht gegen Topf und Baufreigabe (die Kasse ist trotzdem gesunken). Der Vorstand gibt Reichen damit nicht mehr Bauerlaubnis, sie nutzen ihren Überschuss selbst.
 6. **KI-Plan** (Konzept 7.2): der Überschuss-Bonus (`surplusSignal`) gilt für alle Gebäude nach Bedarf (+12 Punkte), nicht mehr nur für Fanshop und Arena (das war ein Horten-Verstärker); Einnahmegebäude ab Stufe 3 bekommen −30.
 
-Menschen ohne Delegation bleiben unberührt, Ausland hat keine Gebäude. Keine Wertungsänderung (Fingerabdruck unberührt).
+Menschen ohne Delegation bleiben unberührt, Ausland baut nicht nach dieser Regel (seit 22.12. eigene Ausbaustufe, `docs/regeln/geld-verteilung.md`). Keine Wertungsänderung (Fingerabdruck unberührt).
 
 ## Stempel
 

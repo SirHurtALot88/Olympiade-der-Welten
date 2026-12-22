@@ -166,6 +166,18 @@ export function skaliereUngedeckelt(
 }
 
 /**
+ * MITSCHRIFT DER ROHWERTE (Messlaeufe): NUR wenn `OLY_PP_ROHWERT_DATEI` einen Dateipfad nennt, haengt jeder Buchungsaufruf (`deckel: false`, Tagesanker)
+ * eine Zeile an. Aendert nichts an der Rechnung. Spielstand und Spieltag kennt diese Stelle nicht: das Messskript setzt je Spieltag eine eigene Datei.
+ * Ohne statischen `node:fs`-Import, weil diese Datei auch im Browser-Bundle liegt.
+ */
+function schreibeRohwertMit(input: { disciplineId: string; wert: number | null | undefined; referenz: { p50: number; p995: number } | null; playerCount?: number | null; variante?: string | null; deckel?: boolean }): void {
+  const datei = typeof process !== "undefined" ? process.env.OLY_PP_ROHWERT_DATEI : undefined;
+  if (!datei || input.deckel !== false) return;
+  const fs = (process as unknown as { getBuiltinModule?: (name: string) => { appendFileSync(pfad: string, text: string): void } }).getBuiltinModule?.("node:fs");
+  fs?.appendFileSync(datei, `${JSON.stringify({ d: input.disciplineId, w: input.wert, p50: input.referenz?.p50, p995: input.referenz?.p995, k: input.playerCount, v: input.variante ?? null })}\n`);
+}
+
+/**
  * Die Impact-Kurve (`ppsAusArenaImpact()` / `ppAusSpielerScore()`) OHNE Deckel, danach
  * `skaliereUngedeckelt()`. Gleiche Entartungsregeln wie dort: kaputte Referenz, nicht-endlicher oder
  * nicht-positiver Wert -> 0.
@@ -186,6 +198,7 @@ export function ppAusKurveSkaliert(input: {
   /** `false`: ungedeckelt und ungerundet (PP-Tagesanker, s. `skaliereUngedeckelt()`). Standard `true`. */
   deckel?: boolean;
 }): number {
+  schreibeRohwertMit(input);
   const { referenz } = input;
   const optionen = { modus: input.modus, playerCount: input.playerCount, variante: input.variante, deckel: input.deckel };
   const zuschlag = input.zuschlag ?? 0;

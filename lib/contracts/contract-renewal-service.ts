@@ -1,4 +1,5 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
@@ -113,6 +114,9 @@ import {
   type VertragswertSpielerKontext,
 } from "@/lib/contracts/vertragswert-spielstand";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { LAUFZEIT_PLAN, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
+import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { baueVerhandlungsInfo, type VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { annehmbareLaufzeiten, naechsteAnnehmbareLaufzeit } from "@/lib/contracts/laufzeit-forderung";
 
@@ -1122,6 +1126,7 @@ function buildNegotiationPreviewForRoster(input: {
     contractShape: input.contractShape ?? "balanced",
     offeredSalary: input.offeredSalary,
     salaryDemandFactor: input.salaryDemandFactor ?? null,
+    laufzeitNachlass: laufzeitNachlassFuer(gameState),
     ...planBeschriftungsBasis(gameState),
   });
 }
@@ -1199,7 +1204,13 @@ function buildPreviewRow(input: {
   // LAUFZEIT-FORDERUNG (28.11.): die KI bietet nur Laufzeiten an, die der Spieler unterschreibt, und zahlt den Aufschlag fuer eine
   // Abweichung (dieselbe Rechnung wie die Verhandlung des Menschen). `null` ohne Stempel.
   const laufzeitFenster = player ? laufzeitFensterFuer(save.gameState, player, { profil: teamStrategyProfile, rosterEntry: entry }) : null;
+  // LAUFZEIT-PLAN (Stempel `laufzeitPlan`, Chris 22.12.): der KI-Klub waehlt die Laenge nach Rolle und Alter und verteilt die Vertragsenden; Kasse, Moral und Forderung bleiben.
+  const laufzeitPlan = controlMode === "ai" ? kiLaufzeitPlanFuerVerlaengerung(save.gameState, entry.teamId, entry.playerId) : null;
   if (!vertragsPlanAktiv(save.gameState)) {
+    if (laufzeitPlan) {
+      const annehmbar = annehmbareLaufzeiten(laufzeitFenster);
+      recommendedLength = waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5]);
+    }
     recommendedLength = naechsteAnnehmbareLaufzeit(laufzeitFenster, recommendedLength) ?? recommendedLength;
   }
   if (player && vertragsPlanAktiv(save.gameState)) {
@@ -1216,6 +1227,7 @@ function buildPreviewRow(input: {
         basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0) * gehaltskurveFaktorFuer(save.gameState, player),
         profil: teamStrategyProfile,
         laufzeitFenster,
+        laufzeitNachlass: laufzeitNachlassFuer(save.gameState),
       }),
       handel: vertragswertKontext.charakter.handel,
       laufzeiten: (() => {
@@ -1226,11 +1238,13 @@ function buildPreviewRow(input: {
       })(),
       wunschFenster: wunschFensterVon(buildPlayerContractPreference(player, teamStrategyProfile)),
     });
-    recommendedLength = staffleVertragsende({
-      laufzeit: vertragswertWahl.beste.laufzeit,
-      ...staffelKontext(save.gameState, entry.teamId, entry.playerId),
-      erlaubt: (l) => l <= maxVerlaengerung && annehmbareLaufzeiten(laufzeitFenster, [l]).length === 1,
-    });
+    recommendedLength = laufzeitPlan
+      ? waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, vertragswertWahl.angebote.map((a) => a.laufzeit))
+      : staffleVertragsende({
+          laufzeit: vertragswertWahl.beste.laufzeit,
+          ...staffelKontext(save.gameState, entry.teamId, entry.playerId),
+          erlaubt: (l) => l <= maxVerlaengerung && annehmbareLaufzeiten(laufzeitFenster, [l]).length === 1,
+        });
   }
   let negotiationPreview = buildNegotiationPreviewForRoster({
     save,
@@ -1269,7 +1283,9 @@ function buildPreviewRow(input: {
   // AND cheaper (deine „motivierte Spieler akzeptieren weniger Gehalt für Sicherheit"-Idee). Only kicks in
   // above 2 years and is capped, so it never turns into a fire-sale of wages.
   const moraleSalaryBase = applyMoraleToSalary(negotiationPreview.expectedSalary, morale);
-  const lengthSecurityDiscount = resolveLengthSecurityDiscount(morale, recommendedLength, teamStrategyProfile);
+  // LAUFZEIT-PLAN: der Treue-Nachlass bleibt klein, zusammen mit dem Laufzeit-Nachlass hoechstens rund 8 %.
+  const treueNachlass = resolveLengthSecurityDiscount(morale, recommendedLength, teamStrategyProfile);
+  const lengthSecurityDiscount = laufzeitNachlassFuer(save.gameState) ? Math.min(LAUFZEIT_PLAN.TREUE_NACHLASS_MAX, treueNachlass) : treueNachlass;
   const moraleAdjustedRenewalSalary =
     moraleSalaryBase != null && lengthSecurityDiscount > 0
       ? roundMoney(moraleSalaryBase * (1 - lengthSecurityDiscount)) ?? moraleSalaryBase
@@ -1320,9 +1336,13 @@ function buildPreviewRow(input: {
   ).length;
   // Stempel `verkaufSchwellen`: fuer die KI haelt die Kadergroesse keinen Spieler (kein Mindestkader-Risiko, keine Halte-Signale).
   const ohneKadergroesse = controlMode === "ai" && ohneKadergroessenBremse(save.gameState);
+  // Stempel `vertragsendeOhneGeld`: wer auslaeuft, bringt nichts, egal ob verlaengert wird oder nicht. Der Kaufpreis ist dann kein „Verlust beim Gehenlassen“,
+  // den eine Verlaengerung vermeidet (sonst hebelt die Scheinrechnung die Kassen-Sperre aus).
+  const verlustBeimGehen = vertragsendeOhneGeldAktivFuer(save.gameState)
+    ? { exitProfitLoss: null, exitPurchasePrice: null }
+    : { exitProfitLoss: exit.profitLoss, exitPurchasePrice: exit.purchasePrice };
   const renewalTco = resolveContractRenewalTco({
-    exitProfitLoss: exit.profitLoss,
-    exitPurchasePrice: exit.purchasePrice,
+    ...verlustBeimGehen,
     exitValue: exit.exitValue,
     renewalSalary: moraleAdjustedRenewalSalary,
     currentSalary: entry.salary ?? null,
@@ -1368,8 +1388,7 @@ function buildPreviewRow(input: {
     rosterAfterRelease,
     playerMin: rosterTargets.playerMin,
     playerOpt: rosterTargets.playerOpt,
-    exitProfitLoss: exit.profitLoss,
-    exitPurchasePrice: exit.purchasePrice,
+    ...verlustBeimGehen,
     exitValue: exit.exitValue,
     currentSalary: entry.salary ?? null,
     renewLength: recommendedLength,

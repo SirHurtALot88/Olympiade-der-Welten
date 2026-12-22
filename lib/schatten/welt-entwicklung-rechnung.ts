@@ -22,22 +22,22 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
+import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
+import { kurvenWeich } from "@/lib/training/wachstums-kurve";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { alterSaisonFuer } from "@/lib/training/entwicklung-alter-tag";
-import { altersZufall, bremseWeichNeu7, gesamtwertAusAttributen, einsatzFaktor, einsatzQuote, istNeu7Plus, verteileAltersAbbau, verteileEntfaltung } from "@/lib/training/entwicklung-alter";
+import { WACHSTUMS_KURVE } from "@/lib/training/wachstums-kurve";
+import { altersZufall, bremseWeichNeu7, gesamtwertAusAttributen, einsatzFaktor, einsatzQuote, EINSATZ_QUOTE_MITTEL, istNeu7Plus, verteileAltersAbbau, verteileEntfaltung, WELT_GRUND_NEU8 } from "@/lib/training/entwicklung-alter";
 
 type Attribute = Partial<Record<string, number>>;
 
 /** Anteil der Entfaltung im freien Pool (ohne Klub): 3,6 / 5,4 % der Potenzial-Luecke je Saison. */
 export const POOL_ENTFALTUNG_ANTEIL = 3.6 / 5.4;
 
-/**
- * "neu8": Grundentwicklung (Training + Leistung) fuer Spieler ohne Kader, Netto der zwoelf Attribute je Saison. Eichung: Modell `modell-talente-21-12.ts`, Variante F1 (Kader der Messung
- * vom 21.12.: Mittel +1, Streuung 7 je Saison, hier mit Luecke-Anteil, damit Talente mit Luft mehr bekommen als Ausgewachsene).
- */
-export const WELT_GRUND_NEU8 = { mittel: 0.3, jeLuecke: 0.5, streuung: 5.5, rand: 1.5 } as const;
+// Die Zahlen liegen bei den uebrigen Entwicklungszahlen: seit dem 22.12. liest sie auch die Kader-Buchung (`kaderAufholTag`).
+export { WELT_GRUND_NEU8 };
 
 /** Standardnormale Zahl aus Spieler und Saison (Box-Muller aus zwei festen Zufallszahlen), damit Buchung, Vorschau und Probe dasselbe sehen. */
 export function weltGrundZ(playerId: string, saisonId: string): number {
@@ -112,7 +112,10 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(wert as never))) : 0;
       // ATTRIBUT-SKALA (21.12.): Grundentwicklung und weiche Bremse rechnen in Punkten der alten Skala, der Zuwachs (Entfaltung kommt schon gestreckt) wird zurueckgerechnet und wieder gestreckt.
       const brutto = entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
-      entfaltung = brutto > 0 ? skala * bremseWeichNeu7(brutto, s.alter, stufe) : 0;
+      // Wachstumsbremse: ohne Team zaehlt der Spieler wie im Kader ohne Einsatz (nie schneller als dort), Ausland mit Wertung nach seiner Quote.
+      const quote = imAusland ? (quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) : WACHSTUMS_KURVE.foerderung.ohneTeam;
+      const ziel = wachstumsZielFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert, quote });
+      entfaltung = brutto > 0 ? skala * (ziel != null ? kurvenWeich(brutto, ziel) : bremseWeichNeu7(brutto, s.alter, stufe)) : 0;
       grundMinus = brutto < 0 ? -brutto * skala : 0;
     } else if (istNeu7Plus(stufe)) entfaltung = skala * bremseWeichNeu7(entfaltung / skala, s.alter, stufe);
     const decke = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenAttributeCeiling ?? null;

@@ -17,6 +17,9 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
+import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -318,6 +321,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
   return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
     const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
     const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot, daten.kaderDanach);
+    // Nur wenn der Text nicht schon vor dem kleinen Kader warnt (`kaderDanach`, Stempel `abgangsRegeln`): nie zweimal warnen.
+    const warnung = angebot.status === "offen" && daten.kaderDanach == null ? verkaufsWarnung(input.gameState, input.team.teamId) : null;
     return {
       ...basis(input),
       status: angebot.status === "offen" ? ("open" as const) : ("done" as const),
@@ -326,7 +331,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
       severity: "info" as const,
       playerId: angebot.playerId,
       title: titel,
-      description: text,
+      description: warnung ? `${text} Achtung: ${warnung}` : text,
       ctaLabel: "Zum Spieler",
       targetView: "playerProfile",
       targetParams: {
@@ -336,6 +341,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         angebotId: angebot.id,
         angebotStatus: angebot.status,
         ...daten,
+        kaderWarnung: warnung,
         kontinent: angebot.kontinentName,
         vertragsEnde: angebot.vertragsEnde,
       },
@@ -374,6 +380,31 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
   ];
 }
 
+/** SAISON_KREDIT (22.12.): die Vorschau zeigt bis Saisonende ins Minus. Einmal je Saison (und je weiterem Saison-Kredit), mit dem Vorschlag in ganzen C. */
+export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!saisonKreditAktivFuer(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return [];
+  const prognose = kassenPrognose(gameState, team.teamId);
+  if (!saisonKreditFaellig(gameState, team.teamId, prognose)) return [];
+  const vorschlag = saisonKreditVorschlag(gameState, team.teamId, prognose);
+  if (!vorschlag) return [];
+  const fehlt = (Math.round(-vorschlag.tief * 10) / 10).toFixed(1).replace(".", ",");
+  return [
+    {
+      ...basis(input),
+      itemId: `saison_kredit:${input.saveId}:${gameState.season.id}:${team.teamId}:${saisonKrediteDerSaison(gameState, team.teamId).length}`,
+      category: "finance",
+      severity: "warning",
+      title: "Deine Kasse reicht nicht bis Saisonende",
+      description: `Laut Prognose fehlen bis zu ${fehlt} C. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
+      ctaLabel: "Zu den Finanzen",
+      targetView: "finances",
+      targetParams: { team: team.teamId },
+      source: "saison_kredit",
+    },
+  ];
+}
+
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
@@ -383,6 +414,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildWiederEinsetzbarMeldungen(input),
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),
+    ...buildSaisonKreditWarnung(input),
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
     ...buildAuslandsAngebotMeldungen(input),

@@ -1,6 +1,10 @@
-# Attribut-Skala gestreckt (Chris, 21.12.)
+# Attribut-Skala: echte Attribute, gestreckte Stärke-Anzeige (Chris, 22.12.)
 
-Chris, 21.12. 16:58: „ja streckung so dass die gesamtstärke eines spielers auch 1 oder 100 erreichen kann“. Vorgeschichte: Bericht `/mnt/project-files/gehalt-analyse/talente-21-12.md`, Auftrag `/mnt/project-files/attribut-skala/streckung-auftrag-21-12.md`. **Nur neue Spiele**, Stempel `seasonState.attributSkala` (`ursprung: "gestreckt"`), Rückweg `OLY_ATTRIBUT_SKALA=alt` (neue Spiele starten mit der alten Skala).
+**Standard für neue Spiele: die Attribute bleiben, wie sie in der Datenbank stehen** (bester Schnitt 75, Tyrael 72,2, Schwächster 14,3). Chris, 22.12., Entscheidungskarte „Attribute echt lassen“ (Frage: „Sollen die 12 Attribute im neuen Spiel ihre echten Werte behalten, und nur die angezeigte Stärke wird auf 1 bis 100 gestreckt?“), dazu: „nicht den ‚gestreckten‘ schnitt nehmen sondern den realen schnitt der 12 attribute!“. Gestreckt wird nur die angezeigte „Stärke“ im Spielerprofil (`seasonState.staerkeAnker`, Bester 98, Tyrael etwa 95; `docs/regeln/wertung-spieler.md`). Der Stempel steht dann auf `alt`, alle Rechenstellen unten rechnen mit Faktor 1.
+
+## Streckung der Attribute (Chris, 21.12., seit 22.12. nur noch mit Schalter)
+
+Chris, 21.12. 16:58: „ja streckung so dass die gesamtstärke eines spielers auch 1 oder 100 erreichen kann“. Vorgeschichte: Bericht `/mnt/project-files/gehalt-analyse/talente-21-12.md`, Auftrag `/mnt/project-files/attribut-skala/streckung-auftrag-21-12.md`. **Nur neue Spiele**, Stempel `seasonState.attributSkala` (`ursprung: "gestreckt"`), einschalten mit `OLY_ATTRIBUT_SKALA=gestreckt` (leer oder `alt` = echte Attribute). Schon gestreckt angelegte Spiele bleiben gestreckt.
 
 ## Was gestreckt wird
 - Der **Schnitt der zwölf Attribute** (Welt roh: Schwächster 14,3, p1 32, p10 40, Mitte 50,5, p90 60, p99 67, Bester 75) wird rangtreu stückweise linear auf **4 / 20 / 34 / 43 / 51 / 59 / 68 / 82 / 96** gezogen (Knoten Schwächster, p1, p10, p25, Mitte, p75, p90, p99, Bester; `ATTRIBUT_SKALA_ZIELE`). Jenseits der Ränder geht die Gerade weiter, kein Deckel.

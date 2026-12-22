@@ -25,7 +25,7 @@ import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
 import { haeltSpieltagAuf } from "@/lib/foundation/inbox-postfach";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
 import { vorvertragAltersGrenze } from "@/lib/market/vorvertrag-alter";
-import { entscheideVorvertraege, faelligeSpieler, legeVorvertragAn, vergeheAbschluss } from "@/lib/market/vorvertrag";
+import { entscheideVorvertraege, faelligeSpieler, legeVorvertragAn, vergeheAbschluss, vorvertragWunsch } from "@/lib/market/vorvertrag";
 import {
   legeAuslandVorvertragAn,
   vorvertragFensterOffen,
@@ -123,6 +123,14 @@ describe("vorvertrag: Angebot", () => {
     expect(ok.angebot).toMatchObject({ vonTeamId: "A", zielTeamId: "B", status: "offen", punkte: vorvertragPunkte(60, 6, 5) });
     expect(ok.gameState.teams).toEqual(zustand(12).teams);
     expect(legeVorvertragAn(ok.gameState, eingabe)).toMatchObject({ ok: false, grund: "schon_angeboten" });
+  });
+
+  it("fragt die Forderung fuer seine Wunschlaufzeit ab, nicht fuer die Standardlaenge der Vorschau", () => {
+    dienst.vorschau = (p) => {
+      const laufzeit = (p.contractLength as number | undefined) ?? 2;
+      return { contractLength: laufzeit, laufzeitForderung: { wunsch: 3 }, expectedSalary: laufzeit === 3 ? 27 : 37, salary: 28 };
+    };
+    expect(vorvertragWunsch(zustand(12), "s", "B", "p1")).toMatchObject({ gehalt: 27, laufzeit: 3 });
   });
 
   it("vor der Saisonmitte, eigener Spieler und laufender Vertrag: nein", () => {
