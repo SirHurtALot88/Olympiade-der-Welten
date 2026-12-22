@@ -11,7 +11,8 @@ import { SAEULEN, SAEULEN_NAME, schattenProfil } from "./schatten-profil";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
-import { schattenPaarungen, schattenTabelle, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
+import { schattenPaarungen, schattenTabelle, wertungDieserSaison, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
+import { plaetzeAusTabelle } from "./schatten-wertung";
 import type { KontinentId, SchattenTeamStamm } from "./schatten-typen";
 
 /** Die eigene Welt heisst in der Auswahl `OLY` (Olympiade), die Auslandswelten tragen die Kontinent-Kennung. */
@@ -35,8 +36,16 @@ export function weltKontinente(gameState: Pick<GameState, "schattenWelt">): Welt
 }
 
 /** Letzter gewerteter Spieltag der Auslandsklubs in dieser Saison (0 = noch keiner oder Wertung aus). */
-export function weltGewertetBis(gameState: Pick<GameState, "schattenWelt">): number {
-  return gameState.schattenWelt?.wertung?.bisSpieltag ?? 0;
+export function weltGewertetBis(gameState: Pick<GameState, "schattenWelt" | "season">): number {
+  return wertungDieserSaison(gameState)?.bisSpieltag ?? 0;
+}
+
+/** Plaetze der zuletzt abgeschlossenen Saison (Index wie in `SCHATTEN_STAMM`); vor dem ersten Spieltag der neuen Saison steht sie noch als Wertung im Spielstand. */
+function vorsaisonPlaetze(gameState: Pick<GameState, "schattenWelt" | "season">): number[] | null {
+  const w = gameState.schattenWelt?.wertung;
+  if (!w) return null;
+  if (!wertungDieserSaison(gameState) && w.bisSpieltag > 0) return plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM);
+  return w.vorsaison?.platz ?? null;
 }
 
 export function weltKlub(klubId: string): SchattenTeamStamm | null {
@@ -47,9 +56,10 @@ export function weltKlub(klubId: string): SchattenTeamStamm | null {
  * Tabelle einer Auslandsliga. Vor dem ersten gewerteten Spieltag stehen die Klubs nach Ruf mit Nullen (`gewertet: false`),
  * danach kommt die Reihenfolge unveraendert aus `schattenTabelle`.
  */
-export function weltTabelle(gameState: Pick<GameState, "schattenWelt">, kontinent: KontinentId, stufe: 1 | 2): { zeilen: SchattenTabellenZeile[]; gewertet: boolean } {
+export function weltTabelle(gameState: Pick<GameState, "schattenWelt" | "season">, kontinent: KontinentId, stufe: 1 | 2): { zeilen: SchattenTabellenZeile[]; gewertet: boolean } {
   const echt = schattenTabelle(gameState, kontinent, stufe);
   if (echt.length > 0) return { zeilen: echt, gewertet: true };
+  const vorher = vorsaisonPlaetze(gameState);
   const leer = SCHATTEN_STAMM.map((s, index) => ({ s, index }))
     .filter(({ s }) => s.kontinent === kontinent && s.ligaStufe === stufe)
     .sort((x, y) => y.s.ruf - x.s.ruf || x.index - y.index)
@@ -66,7 +76,7 @@ export function weltTabelle(gameState: Pick<GameState, "schattenWelt">, kontinen
       remis: 0,
       niederlagen: 0,
       verhaeltnis: 0,
-      platzVorsaison: gameState.schattenWelt?.wertung?.vorsaison?.platz[index] || null,
+      platzVorsaison: vorher?.[index] || null,
     }));
   return { zeilen: leer, gewertet: false };
 }
@@ -95,9 +105,9 @@ export type WeltSpielerZeile = {
  * PP-Bestenliste der Auslandsspieler einer Welt (alle Ligen) oder einer Liga, absteigend nach PP-Summe der Saison; Spieler ohne Einsatz fehlen.
  * Der Klub ist der heutige Klub des Spielers (Wechsel im Lauf der Saison bleiben aus der Summe unberuehrt).
  */
-export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "players">, kontinent: KontinentId, stufe: 1 | 2 | null, limit = 100): WeltSpielerZeile[] {
+export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "season" | "players">, kontinent: KontinentId, stufe: 1 | 2 | null, limit = 100): WeltSpielerZeile[] {
   const welt = gameState.schattenWelt;
-  const w = welt?.wertung;
+  const w = wertungDieserSaison(gameState);
   if (!welt || !w) return [];
   const klubVon = new Map<string, string>();
   for (const t of welt.teams) {
@@ -133,8 +143,8 @@ export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "pl
 }
 
 /** Einsaetze und PP eines Auslandsspielers in dieser Saison, dieselben Zahlen wie in der Bestenliste; `null`, wenn es keine Wertung gibt. */
-export function weltSpielerStand(gameState: Pick<GameState, "schattenWelt">, spielerId: string): { einsaetze: number; pp: number } | null {
-  const zeile = gameState.schattenWelt?.wertung?.spieler.find((z) => z[0] === spielerId);
+export function weltSpielerStand(gameState: Pick<GameState, "schattenWelt" | "season">, spielerId: string): { einsaetze: number; pp: number } | null {
+  const zeile = wertungDieserSaison(gameState)?.spieler.find((z) => z[0] === spielerId);
   return zeile && zeile[2] > 0 ? { einsaetze: zeile[2], pp: Math.round(zeile[1] * 10) / 10 } : null;
 }
 
@@ -158,7 +168,7 @@ export function weltDisziplinen(gameState: Pick<GameState, "season" | "seasonSta
 
 /** Alle Paarungen einer Auslandsliga an einem Spieltag, mit Duellen (je Disziplin Sieger, Verhaeltnis, Punkte), sobald gewertet. */
 export function weltSpieltag(gameState: GameState, kontinent: KontinentId, stufe: 1 | 2, spieltag: number): WeltSpieltag {
-  const w = gameState.schattenWelt?.wertung;
+  const w = wertungDieserSaison(gameState);
   const gewertet = !!w && spieltag >= 1 && spieltag <= w.bisSpieltag;
   const disziplinen = weltDisziplinen(gameState, spieltag);
   const duelleVon = new Map<string, WeltDuell[]>();

@@ -287,7 +287,6 @@ import { getTeamPowerOptions } from "@/lib/lineups/team-powers";
 import { buildSeasonDisciplinePlayerCountMap, getDisciplineColor, getSeasonDisciplineSchedule, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
-import { getLeagueOf } from "@/lib/season/league-split";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-service";
 import {
   CANONICAL_PROGRESS_TRAITS,
@@ -363,7 +362,7 @@ import {
 import { useFoundationKeyboardNavigation } from "@/lib/foundation/use-foundation-keyboard-navigation";
 import { buildFoundationActivities } from "@/lib/foundation/foundation-activity-registry";
 import type { FoundationStateContextValue } from "@/lib/foundation/foundation-state-context";
-import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
+import { ligaDerSaisonVon, ligaVonAusSpielstand, ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
@@ -9318,9 +9317,10 @@ export function useFoundationShellRouterBodyScope({
   const fieldRacePlayedMatchdayCount = countPlayedFieldRaceMatchdays(fieldRaceLedger);
   // Feldgröße der Rang-KPI: mit Liga-Split die eigene Liga, nicht alle Teams (21.11.).
   const fieldRaceTotalTeams = (() => {
-    const ownLeague = selectedTeam ? gameState.seasonState?.leagueByTeamId?.[selectedTeam.teamId] ?? null : null;
+    const ligen = ligaZuordnungDerSaison(gameState);
+    const ownLeague = selectedTeam ? ligen?.[selectedTeam.teamId] ?? null : null;
     if (!ownLeague) return gameState.teams.length;
-    return gameState.teams.filter((team) => gameState.seasonState?.leagueByTeamId?.[team.teamId] === ownLeague).length;
+    return gameState.teams.filter((team) => ligen?.[team.teamId] === ownLeague).length;
   })();
 
   /**
@@ -9360,7 +9360,7 @@ export function useFoundationShellRouterBodyScope({
         (gameState.teams ?? []).map((team) => ({
           teamId: team.teamId,
           teamName: team.name,
-          league: gameState.seasonState?.leagueByTeamId?.[team.teamId] ?? null,
+          league: ligaDerSaisonVon(gameState, team.teamId),
         })),
         gameState.seasonState?.standings,
         gameState,
@@ -11929,7 +11929,7 @@ export function useFoundationShellRouterBodyScope({
           fieldRaceRankDelta: isViewingArchivedSeason ? null : resolveMatchdayRankDelta(row.teamId),
           // Task #159: `null` im Legacy-32er-Modus (jeder heutige/laufende Save vor dem
           // Liga-Split) — die Tabelle rendert dann unveraendert eine einzige 32-Zeilen-Liste.
-          leagueTier: getLeagueOf(gameState, row.teamId),
+          leagueTier: ligaDerSaisonVon(gameState, row.teamId),
           // Chris, Spieltage-Screenshot: „das eigene team hervorheben und das von franky bzw alle
           // menschlich gesteuerten" — `isSelected` oben deckt nur das eigene (Scope-)Team ab, hier
           // kommt Frankys Team dazu, damit die Spieltage-Paarungszeilen beide Faelle unterscheiden
@@ -12167,7 +12167,7 @@ export function useFoundationShellRouterBodyScope({
           verhaeltnis: row.verhaeltnis ?? null,
           logoUrl: logo.src,
           logoInitials: logo.initials,
-          leagueTier: getLeagueOf(gameState, row.teamId),
+          leagueTier: ligaDerSaisonVon(gameState, row.teamId),
         };
       }),
       verlauf: seasonV2Verlauf,

@@ -25,6 +25,11 @@ import {
   SPONSOR_ZONE_ABSTIEG_RANKS,
   SPONSOR_ZONE_AUFSTIEG_RANKS,
 } from "@/lib/sponsor/sponsor-liga-leiter";
+import { arenaStaendeFuerSaisonwechsel, ligaRaenge, neuerArenaStand } from "@/lib/arena/arena-stand";
+import { gleicheLigaWie, teamErfolgAusSnapshot } from "@/lib/marketing/marketing-kontext";
+import { platzGewinn } from "@/lib/season/league-history";
+import { ligaDerSaisonVon, ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
+import { getLeagueOf } from "@/lib/season/league-split";
 import { ensureSeasonApronLinesFrozen } from "@/lib/season/apron-settlement-service";
 import { applyLeagueMovementOnce, computeLeagueMovement } from "@/lib/season/league-movement-service";
 import {
@@ -487,4 +492,63 @@ describe("league_movement — Saisonende-Seite ohne Cockpit-Lauf (next_season_se
     expect(saved.seasonState.leagueByTeamId).toBeUndefined();
     expect(saved.seasonState.leagueMovementLogs ?? []).toHaveLength(0);
   }, 240000);
+});
+
+/**
+ * SEITEN-CHECK 22.12.: Nach dem Auf-/Abstieg zeigt `leagueByTeamId` schon die neue Saison, Tabelle und Punkte sind noch die alten.
+ * Ein Aufsteiger und ein Absteiger werden hier ueber den Saisonwechsel verfolgt.
+ */
+describe("Saisonwechsel: ein Aufsteiger und ein Absteiger behalten die Liga der gespielten Saison", () => {
+  it("Tabelle, Fan-Stimmung, Farb-Meister und Archiv rechnen mit der alten Liga", async () => {
+    const gameState = createCompletedTwoLeagueSeasonState(true);
+    gameState.seasonState.arena = Object.fromEntries(gameState.teams.map((t) => [t.teamId, neuerArenaStand(gameState, t.teamId)]));
+    const vorher = { ...gameState.seasonState.leagueByTeamId! };
+    const raengeVorher = ligaRaenge(structuredClone(gameState));
+    const persistence = createPersistence(gameState);
+    const result = await runLocalSeasonCompletion(
+      { saveId: SAVE_ID, seasonId: gameState.season.id, source: "sqlite", execute: true, dryRun: false, confirmToken: SEASON_COMPLETION_CONFIRM_TOKEN },
+      persistence,
+    );
+    const saved = persistence.getState();
+    const auf = result.leagueMovement.promoted[0]!.teamId;
+    const ab = result.leagueMovement.relegated[0]!.teamId;
+
+    // Die Zuordnung ist schon die neue, die Liga der Saison bleibt die alte.
+    expect([getLeagueOf(saved, auf), getLeagueOf(saved, ab)]).toEqual(["liga1", "liga2"]);
+    expect([ligaDerSaisonVon(saved, auf), ligaDerSaisonVon(saved, ab)]).toEqual(["liga2", "liga1"]);
+    expect(ligaZuordnungDerSaison(saved)).toEqual(vorher);
+
+    // Tabelle: Rang und Feldgroesse wie vor dem Wechsel.
+    const raenge = ligaRaenge(saved);
+    for (const teamId of [auf, ab]) expect(raenge.get(teamId)).toEqual(raengeVorher.get(teamId));
+
+    // Fan-Stimmung und Stadion fuer die naechste Saison: dasselbe wie mit der alten Zuordnung gerechnet.
+    const mitAlterZuordnung: GameState = { ...saved, seasonState: { ...saved.seasonState, leagueByTeamId: vorher } };
+    const nachWechsel = arenaStaendeFuerSaisonwechsel(saved, "season-2")!;
+    const erwartet = arenaStaendeFuerSaisonwechsel(mitAlterZuordnung, "season-2")!;
+    expect(nachWechsel[auf]).toEqual(erwartet[auf]);
+    expect(nachWechsel[ab]).toEqual(erwartet[ab]);
+
+    // Archiv: die Endtabelle steht in der Liga, in der gespielt wurde.
+    const snap = structuredClone(saved.seasonState.seasonSnapshots!.find((s) => s.seasonId === gameState.season.id)!);
+    const zeile = (teamId: string) => snap.finalStandings.find((z) => z.teamId === teamId)!;
+    expect([zeile(auf).leagueTier, zeile(ab).leagueTier]).toEqual(["liga2", "liga1"]);
+
+    // Farb-Meister: Bestwert in der EIGENEN alten Liga zaehlt, auch wenn die andere Liga mehr hat.
+    for (const z of snap.finalStandings) {
+      z.disciplinePointsByArea = { pow: z.leagueTier === "liga1" ? 30 : 10, spe: 0, men: 0, soc: 0 };
+    }
+    zeile(auf).disciplinePointsByArea = { pow: 20, spe: 0, men: 0, soc: 0 };
+    zeile(ab).disciplinePointsByArea = { pow: 40, spe: 0, men: 0, soc: 0 };
+    expect(teamErfolgAusSnapshot(snap, auf, gleicheLigaWie(saved, auf)).grund).toBe("Farb-Meister POW in der Vorsaison");
+    expect(teamErfolgAusSnapshot(snap, ab, gleicheLigaWie(saved, ab)).grund).toBe("Farb-Meister POW in der Vorsaison");
+  }, 240000);
+
+  it("Plaetze gegen den Start zaehlen ueber beide Ligen (Archiv-Spalte)", () => {
+    // Vorsaison 2. in Liga 2 (mit 20 Teams je Liga Gesamtplatz 22), danach 15. in Liga 1: sieben Plaetze gewonnen.
+    expect(platzGewinn({ startplatz: 2, startLiga: "liga2", rank: 15, liga: "liga1", ligaGroesse: 20 })).toBe(7);
+    expect(platzGewinn({ startplatz: 19, startLiga: "liga1", rank: 4, liga: "liga2", ligaGroesse: 20 })).toBe(-5);
+    expect(platzGewinn({ startplatz: 8, startLiga: "liga1", rank: 3, liga: "liga1", ligaGroesse: 20 })).toBe(5);
+    expect(platzGewinn({ startplatz: null, startLiga: "liga1", rank: 3, liga: "liga1", ligaGroesse: 20 })).toBeNull();
+  });
 });

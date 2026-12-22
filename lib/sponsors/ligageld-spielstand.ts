@@ -8,6 +8,7 @@ import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { getLeagueLevel } from "@/lib/season/league-history";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -135,11 +136,14 @@ function aktuelleGesamtplaetze(gameState: GameState): Map<string, number> {
   if (!(gameState.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === saisonId)) return aus;
   const stand = gameState.seasonState?.standings ?? {};
   const jeLiga = new Map<LigageldLiga, Array<{ id: string; punkte: number; verhaeltnis: number }>>();
+  const ligen = ligaZuordnungDerSaison(gameState);
   for (const t of gameState.teams) {
     const s = stand[t.teamId];
-    const liste = jeLiga.get(ligaVon(gameState, t.teamId)) ?? [];
+    // Die Tabelle gehoert zur gespielten Saison, also auch die Liga (nach dem Auf-/Abstieg steht in `leagueByTeamId` schon die naechste).
+    const liga: LigageldLiga = ligen?.[t.teamId] === "liga2" ? 2 : 1;
+    const liste = jeLiga.get(liga) ?? [];
     liste.push({ id: t.teamId, punkte: Number(s?.points) || 0, verhaeltnis: Number(s?.verhaeltnis) || 0 });
-    jeLiga.set(ligaVon(gameState, t.teamId), liste);
+    jeLiga.set(liga, liste);
   }
   const n1 = jeLiga.get(1)?.length ?? 0;
   for (const [liga, liste] of jeLiga) {

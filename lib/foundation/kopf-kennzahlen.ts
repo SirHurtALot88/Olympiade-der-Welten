@@ -118,8 +118,9 @@ export function baueKopfKennzahlen(input: {
   return {
     teamId,
     ligaName,
-    rangLiga: liga?.totalRank ?? null,
-    rangAlle: alle?.totalRank ?? null,
+    // Ohne Kader (Draft) gibt es keine Kaderstärke und darum auch keinen Rang.
+    rangLiga: meine.length > 0 ? liga?.totalRank ?? null : null,
+    rangAlle: meine.length > 0 ? alle?.totalRank ?? null : null,
     alleGroesse: alleRows.length,
     mwSumme: meine.reduce((s, x) => s + (x.mw ?? 0), 0),
     gehaltSumme: meine.reduce((s, x) => s + (x.gehalt ?? 0), 0),

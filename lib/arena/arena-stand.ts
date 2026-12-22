@@ -10,6 +10,7 @@ import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
+import { ligaDerSaisonVon, ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { RELEGATION_COUNT, getLeagueOf } from "@/lib/season/league-split";
 import { aufAbGrenzen, bewegungsPlaetze } from "@/lib/season/auf-abstieg";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
@@ -80,8 +81,10 @@ export function anteilVonRang(rang: number, n: number): number {
 /** Teams und Ligen: `ligaVon` (1/2/null) je Team, `ligaTeams` je Liga. Ohne Liga-Split bilden alle Teams eine Liga (Faktor Liga 2). */
 function ligaTeams(gameState: GameState): Map<string, string[]> {
   const aus = new Map<string, string[]>();
+  // Die Liga der laufenden Saison: Tabelle und Punkte gehoeren auch nach dem Auf-/Abstieg noch zur alten Zuordnung.
+  const ligen = ligaZuordnungDerSaison(gameState);
   for (const t of gameState.teams) {
-    const liga = getLeagueOf(gameState, t.teamId) ?? "alle";
+    const liga = ligen?.[t.teamId] ?? "alle";
     (aus.get(liga) ?? aus.set(liga, []).get(liga)!).push(t.teamId);
   }
   return aus;
@@ -340,7 +343,7 @@ export function arenaStaendeFuerSaisonwechsel(gameState: GameState, naechsteSais
   const aus: Record<string, ArenaTeamStand> = {};
   for (const teamId of Object.keys(alt)) {
     const zeile = snap?.finalStandings?.find((z) => z.teamId === teamId);
-    const n = Math.max(2, ligaTeams(gameState).get(getLeagueOf(gameState, teamId) ?? "alle")?.length ?? 16);
+    const n = Math.max(2, ligaTeams(gameState).get(ligaDerSaisonVon(gameState, teamId) ?? "alle")?.length ?? 16);
     const rangAnteil = zeile?.rank != null ? anteilVonRang(zeile.rank, n) : null;
     const stufe = snap ? teamErfolgAusSnapshot(snap, teamId, gleicheLigaWie(gameState, teamId)).stufe : "keiner";
     const neu = arenaStandFuerSaisonwechsel(gameState, teamId, naechsteSaisonId, raenge.get(teamId) ?? null, {

@@ -24,6 +24,7 @@ vi.mock("@/lib/board/team-season-objectives-service", async (importOriginal) => 
 });
 
 import {
+  applyTeamSeasonObjectiveRewards,
   buildTeamObjectiveOverview,
   buildTeamSeasonObjectiveSettlement,
   getTeamObjectivePool,
@@ -799,6 +800,32 @@ describe("Review 21.11: Zusagen und Antraege", () => {
     const abrechnung = buildTeamSeasonObjectiveSettlement(nach);
     const zeile = abrechnung.rows.find((r) => r.teamId === "H-1" && r.objectiveId === "vorstand-gespraech-vertrauen")!;
     expect(zeile.boardConfidenceDelta).toBe(-0.25);
+  });
+
+  it("Saisonabrechnung: jedes Ziel zaehlt genau einmal aufs Vertrauen, auch die erst dann faelligen Zusagen", () => {
+    const gs0 = fixture({ vertrauen: { "H-1": 8, "H-2": 3.4, "K-1": 5 }, phase: "season_completed" });
+    const vorher = refreshTeamObjectiveState({
+      ...gs0,
+      seasonState: {
+        ...gs0.seasonState,
+        vorstandGespraeche: { "H-1": { ...lesVorstandGespraech(gs0, "H-1"), zusagen: [{ art: "vertrauen", seit: "x" }] } },
+        vorstandBudget: { "H-2": { ...lesVorstandZustand(gs0, "H-2"), ruecklageVoll: true } },
+      },
+    } as unknown as GameState);
+    const abrechnung = buildTeamSeasonObjectiveSettlement(vorher);
+    const nachher = applyTeamSeasonObjectiveRewards(vorher, { saveId: "s", execute: true }).gameState;
+    const wert = (gs: GameState, teamId: string) => gs.seasonState.boardConfidence![teamId]!.value;
+    // Die laufenden Ziele stecken schon im Wert vor der Abrechnung und werden nicht ein zweites Mal addiert.
+    expect(abrechnung.byTeamId["K-1"]!.boardConfidenceDelta).not.toBe(0);
+    expect(wert(nachher, "K-1")).toBeCloseTo(wert(vorher, "K-1"), 5);
+    // Die Zusagen kommen genau jetzt dazu: „Vertrauen einsetzen“ kostet 0,25, die volle Ruecklage bringt 0,2.
+    // (Gerundet wird einmal auf der Gesamtsumme, darum eine Toleranz von 0,05.)
+    expect(Math.abs(wert(nachher, "H-1") - (wert(vorher, "H-1") - 0.25))).toBeLessThanOrEqual(0.051);
+    expect(wert(nachher, "H-2")).toBeCloseTo(Math.round((wert(vorher, "H-2") + 0.2) * 10) / 10, 5);
+    // Jedes weitere Neu-Rechnen (Laden, Speichern) aendert nichts mehr.
+    const nochmal = refreshTeamObjectiveState(nachher);
+    for (const teamId of ["H-1", "H-2", "K-1"]) expect(wert(nochmal, teamId)).toBe(wert(nachher, teamId));
+    expect(applyTeamSeasonObjectiveRewards(nachher, { saveId: "s", execute: true }).applied).toBe(false);
   });
 
   it("Kostenvermerk „Ruecklage angezapft“ ist kein verfehltes Ziel und loest keine Inbox-Meldung aus", () => {

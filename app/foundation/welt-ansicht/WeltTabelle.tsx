@@ -25,7 +25,7 @@ export default function WeltTabelle({
   saisonText,
   kompakt = false,
 }: {
-  gameState: Pick<GameState, "schattenWelt">;
+  gameState: Pick<GameState, "schattenWelt" | "season">;
   kontinent: WeltKontinent;
   stufe: 1 | 2;
   saisonText?: string;
@@ -133,9 +133,7 @@ export default function WeltTabelle({
     >
       {!gewertet ? (
         <div className="wlt-hinweis" data-testid="welt-tabelle-leer">
-          {bis === 0 && gameState.schattenWelt?.wertung == null
-            ? "Noch kein Spieltag gewertet. Die Reihenfolge ist der Ruf der Klubs; ab dem ersten Spieltag zählen Punkte."
-            : "Noch keine Wertung in dieser Saison. Die Reihenfolge ist der Ruf der Klubs."}
+          Noch kein Spieltag dieser Saison gewertet. Die Reihenfolge ist der Ruf der Klubs; ab dem ersten Spieltag zählen Punkte.
         </div>
       ) : null}
       <BcTable

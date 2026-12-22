@@ -898,7 +898,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
-    activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
+    // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
+    ligaDraftTor.aktiv
+      ? { group: "Markt", view: "Draft" }
+      : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage

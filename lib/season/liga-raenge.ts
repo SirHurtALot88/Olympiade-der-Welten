@@ -15,12 +15,43 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 /** Liga eines Teams (`"liga1"`/`"liga2"`), `null` ohne Zuordnung. */
 export type LigaVon = (teamId: string) => string | null;
 
+/** Was die Liga-Zuordnung der laufenden Saison braucht; jedes Feld darf in Teil-Spielstaenden (Browser-Nutzlast, Tests) fehlen. */
+type LigaQuelle = {
+  season?: { id?: string | null } | null;
+  seasonState?: Partial<Pick<GameState["seasonState"], "leagueByTeamId" | "leagueMovementLogs" | "seasonId">> | null;
+};
+
 /**
- * Liga-Zuordnung aus dem Spielstand — `null`, wenn der Liga-Split nicht aktiv ist (dann bilden alle
+ * DIE LIGA, IN DER DIE LAUFENDE SAISON GESPIELT WIRD (bzw. wurde).
+ *
+ * `seasonState.leagueByTeamId` beschreibt nach dem Auf-/Abstieg schon die FOLGENDE Saison, Tabelle und Punkte (`standings`) gehoeren aber
+ * noch zur abgelaufenen: Wer beides mischt, zeigt am Saisonende zwei Erste in Liga 1. Steht fuer die laufende Saison ein Bewegungsprotokoll im
+ * Spielstand, wird die Bewegung hier zurueckgenommen. Ohne Protokoll (waehrend der Saison, neue Saison, Manager Mode) ist es dieselbe Referenz.
+ *
+ * Fuer alles, was die NAECHSTE Saison betrifft (Spielplan, Sponsorangebote, Markt), gilt weiter `leagueByTeamId` / `getLeagueOf`.
+ */
+export function ligaZuordnungDerSaison(gameState: LigaQuelle | null | undefined): GameState["seasonState"]["leagueByTeamId"] {
+  const byTeamId = gameState?.seasonState?.leagueByTeamId;
+  const saisonId = gameState?.season?.id ?? gameState?.seasonState?.seasonId;
+  const log = byTeamId && saisonId ? gameState?.seasonState?.leagueMovementLogs?.find((eintrag) => eintrag.seasonId === saisonId) : null;
+  if (!byTeamId || !log) return byTeamId;
+  const vorher = { ...byTeamId };
+  for (const teamId of log.promotedTeamIds ?? []) vorher[teamId] = "liga2";
+  for (const teamId of log.relegatedTeamIds ?? []) vorher[teamId] = "liga1";
+  return vorher;
+}
+
+/** Liga eines Teams in der laufenden Saison (s. `ligaZuordnungDerSaison`); `null` ohne Zuordnung. */
+export function ligaDerSaisonVon(gameState: LigaQuelle | null | undefined, teamId: string): "liga1" | "liga2" | null {
+  return ligaZuordnungDerSaison(gameState)?.[teamId] ?? null;
+}
+
+/**
+ * Liga-Zuordnung der laufenden Saison aus dem Spielstand — `null`, wenn der Liga-Split nicht aktiv ist (dann bilden alle
  * Teams eine gemeinsame Tabelle).
  */
-export function ligaVonAusSpielstand(gameState: { seasonState?: Pick<GameState["seasonState"], "leagueByTeamId"> | null } | null | undefined): LigaVon | null {
-  const byTeamId = gameState?.seasonState?.leagueByTeamId;
+export function ligaVonAusSpielstand(gameState: LigaQuelle | null | undefined): LigaVon | null {
+  const byTeamId = ligaZuordnungDerSaison(gameState);
   if (!byTeamId || Object.keys(byTeamId).length === 0) {
     return null;
   }

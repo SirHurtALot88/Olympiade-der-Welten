@@ -26,6 +26,12 @@ export type FoundationNavGroup = {
   items: FoundationNavItem[];
 };
 
+/**
+ * Werkzeuge fuer Entwickler (Seiten-Check 22.12.): fuer Spieler nicht im Menue und nicht in der Suche. Die Seiten selbst bleiben
+ * und sind weiter ueber ihre Adresse erreichbar (z. B. `?view=battleArena` fuer die Bau-Threads).
+ */
+export const NUR_ENTWICKLER_ANSICHTEN: ReadonlySet<string> = new Set(["generator", "battleArena", "seasonPreview"]);
+
 export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
   {
     id: "matchday",
