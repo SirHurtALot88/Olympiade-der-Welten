@@ -3,9 +3,9 @@
  *
  * WAS DIE REGEL IST: Takeshi als Pool-Disziplin (Hindernis-Pool O01 bis O04, Zeit je Station aus Werten, Fehlversuche, Nerven, Wartezeit, Hilfe, Weg-Wahl,
  * Zielzeit, Platz) statt des heutigen Bahn-Chassis-Rennens. In dieser Scheibe ist NUR der Stempel angelegt: der Motor-Leser `tkPoolAn()` liest
- * `echterKader.formatByDisciplineId.takeshiPool === "pool"`, der Rechen-Kern ist noch nicht ans Rennen angeschlossen.
+ * `echterKader.formatByDisciplineId.takeshiPool === "pool"`; seit Scheibe 6 (22.12.) laeuft dann das Iso-Rennen mit `tkPoolRennen` (arena-engine/63-12-takeshi-live.js).
  *
- * STANDARD AUS: leer = "alt" = das heutige Takeshi, Zeichen fuer Zeichen unveraendert (Fingerabdruck GESAMT und Eingabe-Hash des Vorlaufs bleiben bitgleich).
+ * STANDARD IM CODE AUS (auf dem Server setzt die compose-Datei "pool"): leer = "alt" = das heutige Takeshi, Zeichen fuer Zeichen unveraendert (Fingerabdruck GESAMT und Eingabe-Hash des Vorlaufs bleiben bitgleich).
  * Die Regel gilt nur fuer die Disziplin `takeshis-castle`; nur der Wert "pool" reist im Kader-Umschlag und im Eingabe-Hash mit.
  *
  * GEZEIGT = GEBUCHT: die Regel steht IM SPIELSTAND (`seasonState.takeshiPool`, Wechselliste der laufenden Saison); neues Spiel ab Saison 1 (Standard "alt", also

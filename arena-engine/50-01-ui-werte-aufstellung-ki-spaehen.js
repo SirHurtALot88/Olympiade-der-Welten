@@ -1337,6 +1337,13 @@
       // Rennplan mit, und der kommt aus dem Slot, auf dem er steht. Den Kampfplan hier
       // stehen zu lassen hiesse, eine Absicht anzuzeigen, die niemand hat.
       const k=el("div","plan");
+      if(disc==="takeshis-castle"&&typeof tkPoolAn==="function"&&tkPoolAn()){
+        // Takeshi-Pool (63-12): keine Rennpläne, die Stationen entscheiden
+        const text="Vier Stationen: Fegearm, Gabelung, Kanone, Mauer. Niemand scheidet aus, wer fällt, versucht es noch einmal.";
+        k.appendChild(el("b",null,"Der Kurs")); k.appendChild(el("p",null,text)); box.appendChild(k);
+        const ap=document.getElementById("arenaplan"); if(ap){ ap.textContent=text; ap.title=text; }
+        const kopf=document.querySelector(".planzeile b"); if(kopf)kopf.textContent="Der Kurs";
+      } else {
       k.appendChild(el("b",null,"Rennpläne des Gegners"));
       const art=BA();
       const zaehl={};
@@ -1351,6 +1358,7 @@
         apb.title=apb.textContent;}
       const pl=document.querySelector(".planzeile b");
       if(pl)pl.textContent="Rennpläne";
+      }
     } else if(PLAN){
       const k=el("div","plan"+(spaehStufe(SPAEHGRAD)<2?" verdeckt":""));
       k.appendChild(el("b",null,spaehStufe(SPAEHGRAD)<2

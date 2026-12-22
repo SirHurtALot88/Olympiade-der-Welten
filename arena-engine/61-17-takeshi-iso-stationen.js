@@ -421,7 +421,7 @@
   function tkiEinblenderWahl(t,plan,laeufer){
     const nm=(i)=>laeufer[i].n, hin=(id)=>TK_HINDERNISSE.find(h=>h.id===id), fam=(h)=>TK_FAMILIEN[h.familie];
     const etik=(id,extra)=>{ const h=hin(id); return id+" "+h.name.split(" ")[0]+" · "+fam(h).name+(extra?" · "+extra:""); };
-    if(t<2.6)return {id:"start",titel:"Start",zeile:"Welle 1: acht Läufer, zwei Teams zu vier",farbe:"#e0a13a",etikett:""};
+    if(t<2.6)return {id:"start",titel:"Start",zeile:plan.welle?"Welle "+(plan.erg.wellen.indexOf(plan.welle)+1)+" von "+plan.erg.wellen.length+": "+laeufer.length+" Läufer aus "+plan.welle.teams.length+" Teams":"Welle 1: acht Läufer, zwei Teams zu vier",farbe:"#e0a13a",etikett:""};
     // das Ereignis, das der Kamera am naechsten liegt (zwei Stationen koennen gleichzeitig laufen)
     let best=null, bd=1e9;
     for(const e of plan.ereignisse){
