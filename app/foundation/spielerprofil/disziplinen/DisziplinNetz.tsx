@@ -29,7 +29,7 @@ export function eckeHover(ktx: HoverKontext, e: EckeZeile): TipInhalt {
     zeilen: [
       ...e.disziplinen.map((id) => {
         const z = zeilenVon.get(id)!;
-        return { name: z.name, wert: z.liga.rang != null ? `${z.wert.text} · Liga ${z.liga.rang}` : z.wert.text };
+        return { name: z.name, wert: z.liga.rang != null ? `${z.wert.text} · Rang ${z.liga.rang}` : z.wert.text };
       }),
       { name: "Eckwert (Schnitt)", wert: e.wert.text, summe: true },
       ...(ktx.modell.verdeckt
@@ -38,7 +38,7 @@ export function eckeHover(ktx: HoverKontext, e: EckeZeile): TipInhalt {
             { name: `${ktx.liga}, Mitte`, wert: de(e.ligaMittel) },
             { name: "Kader-Schnitt", wert: de(e.kaderSchnitt) },
             { name: "Platz im Kader", wert: e.kaderRang != null ? `Nr. ${e.kaderRang}` : "–" },
-            { name: `Rang in ${ktx.liga}`, wert: e.ligaRang != null ? `${e.ligaRang} von ${e.ligaVon}` : "–" },
+            { name: "Rang unter allen Spielern", wert: e.ligaRang != null ? `${e.ligaRang} von ${e.ligaVon}` : "–" },
             { name: `PP in Saison ${ktx.modell.saisonNummer ?? ""}`, wert: de(e.pp) },
           ]),
     ],
@@ -180,7 +180,7 @@ export function DisziplinNetz({
           <div className="spd-et-kopf" role="row">
             <span>Ecke</span>
             <span>Wert</span>
-            <span>Liga</span>
+            <span>Alle</span>
           </div>
           {zeilen.map((e) => (
             <button type="button" role="row" key={e.id} className={`spd-et-z${gewaehlt === e.id ? " is-gew" : ""}`} onClick={() => onEcke(e.id)} data-testid={`spielerprofil-diszi-eckzeile-${e.id}`}>

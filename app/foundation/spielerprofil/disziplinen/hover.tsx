@@ -98,8 +98,8 @@ export function tipLiga(k: HoverKontext, z: DisziplinZeile): TipInhalt {
       { name: "Eignung", wert: z.wert.text },
       { name: `${k.liga}, Mitte`, wert: de(z.ligaMittel) },
       { name: "Vorsprung", wert: vz(z.ligaDelta) },
-      { name: `Rang in ${k.liga}`, wert: z.liga.rang != null ? `${z.liga.rang} von ${z.liga.von}` : "–", summe: true },
-      { name: "Unter allen Aktiven", wert: z.liga.aktivRang != null ? `${z.liga.aktivRang} von ${z.liga.aktivVon}` : "–" },
+      { name: `Rang in ${k.liga}`, wert: z.liga.eigenRang != null ? `${z.liga.eigenRang} von ${z.liga.eigenVon}` : "–" },
+      { name: "Rang unter allen Spielern", wert: z.liga.rang != null ? `${z.liga.rang} von ${z.liga.von}` : "–", summe: true },
     ],
     fuss: `${k.liga}, Mitte = Median der besten sechs je Kader.`,
   };

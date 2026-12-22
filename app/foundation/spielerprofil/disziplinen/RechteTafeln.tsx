@@ -83,7 +83,7 @@ export function EignungTafel({ ktx, zeile }: { ktx: HoverKontext; zeile: Diszipl
           </Tip>
           <span>{gewichte} %</span>
           <span />
-          <span className="spd-leise">{zeile.ligaMittel != null ? `${ktx.liga} ${de(zeile.ligaMittel)}` : ""}</span>
+          <span className="spd-leise">{exakt ? `Beiträge ${de(summe)}` : ""}</span>
           <b>{zeile.wert.text}</b>
         </div>
       </div>

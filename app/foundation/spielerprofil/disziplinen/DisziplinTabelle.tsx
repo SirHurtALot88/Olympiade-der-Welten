@@ -155,7 +155,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
     },
     {
       k: "liga",
-      kopf: "Liga",
+      kopf: "Alle",
       fr: modell.verdeckt ? 5 : 3.6,
       zelle: (d) => (
         <Tip inhalt={tipLiga(ktx, d)}>

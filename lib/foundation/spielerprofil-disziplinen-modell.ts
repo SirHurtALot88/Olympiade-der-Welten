@@ -114,7 +114,8 @@ export type DisziplinZeile = {
   ligaDelta: number | null;
   traegt: TragendesAttribut[];
   kader: { rang: number | null; von: number | null; stamm: boolean };
-  liga: { rang: number | null; von: number | null; aktivRang: number | null; aktivVon: number | null; grob: string | null };
+  /** Rang unter allen aktiven Spielern beider Ligen (Mockup 22.12.); `eigenRang` nur in der eigenen Liga, für den Hover. */
+  liga: { rang: number | null; von: number | null; eigenRang: number | null; eigenVon: number | null; grob: string | null };
   saison: {
     termine: Termin[] | null;
     einsaetze: number | null;
@@ -276,7 +277,7 @@ function spielerMengen(gameState: GameState, teamId: string | null, playerId: st
   const aktive = [...rosterVon.keys()].filter((id) => spielerVon.has(id));
   const ligaIds = aktive.filter((id) => !liga || getLeagueOf(gameState, rosterVon.get(id)!) === liga);
   const kaderIds = teamId ? aktive.filter((id) => rosterVon.get(id) === teamId || id === playerId) : [];
-  return { rosterVon, spielerVon, ligaIds, kaderIds };
+  return { rosterVon, spielerVon, aktiveIds: aktive, ligaIds, kaderIds };
 }
 
 export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenModell {
@@ -436,10 +437,10 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
         stamm: !nebel && Boolean(r?.stamm),
       },
       liga: {
-        rang: nebel ? null : rang?.ligaRang ?? null,
-        von: nebel ? null : rang?.ligaVon ?? null,
-        aktivRang: nebel ? null : (vertragslos ? rang?.freiAktivRang : rang?.aktivRang) ?? null,
-        aktivVon: nebel ? null : rang?.aktivVon ?? null,
+        rang: nebel ? null : (vertragslos ? rang?.freiAktivRang : rang?.aktivRang) ?? null,
+        von: nebel ? null : rang?.aktivVon ?? null,
+        eigenRang: nebel || vertragslos ? null : rang?.ligaRang ?? null,
+        eigenVon: nebel || vertragslos ? null : rang?.ligaVon ?? null,
         grob: grobRang,
       },
       saison: {
@@ -495,7 +496,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
     };
     const kaderWerte = !nebel && mengen ? mengen.kaderIds.map(wertVon).filter(endlich) : [];
     const ppEintraege = gruppe.disziplinen.map((id) => zeilenVon.get(id)?.saison.pp ?? 0);
-    const ligaAndere = mengen ? mengen.ligaIds.filter((id) => id !== data.playerId) : [];
+    const ligaAndere = mengen ? mengen.aktiveIds.filter((id) => id !== data.playerId) : [];
     return {
       id: gruppe.id,
       name: gruppe.name,

@@ -51,7 +51,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
       ) : (
         strich
       ),
-      klein: b ? <Zweizeilig oben={b.name} unten={b.liga.rang != null ? `Liga ${b.liga.rang}.` : null} /> : undefined,
+      klein: b ? <Zweizeilig oben={b.name} unten={b.liga.rang != null ? `Alle ${b.liga.rang}.` : null} /> : undefined,
       hover: tip ? liste(String(tip.titel), tip.zeilen ?? [], typeof tip.fuss === "string" ? tip.fuss : undefined) : null,
     },
     {
@@ -79,7 +79,7 @@ export function disziplinKacheln(ktx: HoverKontext, z: Zusammenfassung): KopfKac
     ecke("Schwächste Ecke", "ecke-schwach", z.schwaechsteEcke),
     {
       id: "top50",
-      titel: "Top 50 der Liga",
+      titel: "Top 50 aller Spieler",
       wert: z.top50 ? z.top50.length : strich,
       klein: z.top50 ? `/ 20 · von ${z.ligaVon} Spielern` : modell.verdeckt ? "verdeckt" : undefined,
       hover: z.top50 ? liste("Disziplinen unter den besten 50", z.top50.map((d) => ({ name: d.name, wert: `Rang ${d.liga.rang}` }))) : null,

@@ -175,7 +175,7 @@ describe("Disziplinen-Modell: Scouting-Nebel", () => {
       expect(z.ligaMittel).toBeNull();
       expect(z.kader).toEqual({ rang: null, von: null, stamm: false });
       expect(z.liga.rang).toBeNull();
-      expect(z.liga.aktivRang).toBeNull();
+      expect(z.liga.eigenRang).toBeNull();
       expect(z.saison.termine).toBeNull();
       expect(z.saison.pp).toBeNull();
       expect(z.saison.ppRang).toBeNull();
