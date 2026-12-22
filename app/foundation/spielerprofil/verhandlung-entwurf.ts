@@ -18,4 +18,6 @@ export type VertragsKontext = {
   unterPflichtkader: boolean;
   /** Geld dieser Saison: Ablöse plus Handgeld, die freie Kasse (ohne die eigene Reservierung) und das freie Transferbudget; `null` solange unbekannt. */
   geld?: { summe: number; kasse: number; transferFrei: number | null } | null;
+  /** So viel Bonus an den abgebenden Klub kommt höchstens dazu (Einmalbonus plus Spieltagsbonus), nur wenn er spielt. */
+  bonusMax?: number;
 };

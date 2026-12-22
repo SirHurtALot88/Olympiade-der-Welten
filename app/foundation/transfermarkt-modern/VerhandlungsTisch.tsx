@@ -611,7 +611,7 @@ export default function VerhandlungsTisch(props: TischProps) {
           {/* Spieler */}
           <div>
             <div className="buehne-f" style={props.kulisseUrl ? { backgroundImage: `url(${props.kulisseUrl})` } : undefined}>
-              <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(12.5 * var(--u))" />
+              <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9 * var(--u))" />
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>

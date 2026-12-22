@@ -133,13 +133,17 @@ export function AngebotMachen({
   // S1: die Ablöse, die in dieser Saison vom Topf geht. Sind die Klubs einig, ist es die vereinbarte (reservierte), sonst die der Regler.
   const abloeseDieseSaison = klubsEinig && laufend ? laufend.reserviert : gesamt > 0 ? (ratenAnteil ? ratenAnteil.dieseSaison : gesamt) : 0;
   const paketSumme = paket ? Math.round((abloeseDieseSaison + paket.handgeld) * 100) / 100 : 0;
-  const geldMarke = paket ? `${paketSumme}:${kasseVerfuegbar}:${paket.rahmen?.abloeseFrei ?? ""}` : "";
+  // Höchster Bonus an den Klub: nach der Einigung der vereinbarte, vorher der eingestellte.
+  const bonusKlauseln = klubsEinig && laufend ? laufend.klauseln : klauselnAktiv ? { einsatzBonus: bonusEinsaetze > 0 ? { einsaetze: bonusEinsaetze, betrag: bonusBetrag } : null, spieltagBonus: spieltagAktiv ? spieltagBonus : null } : null;
+  const bonusMax = Math.round(((bonusKlauseln?.einsatzBonus?.betrag ?? 0) + (bonusKlauseln?.spieltagBonus ? bonusKlauseln.spieltagBonus.spieltage * bonusKlauseln.spieltagBonus.betrag : 0)) * 100) / 100;
+  const geldMarke = paket ? `${paketSumme}:${kasseVerfuegbar}:${paket.rahmen?.abloeseFrei ?? ""}:${bonusMax}` : "";
   useEffect(() => {
     onKontext?.({
       entwurf,
       gehaltFrei,
       unterPflichtkader,
       geld: paket && kasseVerfuegbar != null ? { summe: paketSumme, kasse: kasseVerfuegbar, transferFrei: paket.rahmen?.abloeseFrei ?? null } : null,
+      bonusMax,
     });
   }, [entwurfMarke, gehaltFrei, unterPflichtkader, geldMarke]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -86,11 +86,13 @@ export function gehaltsAnteilDieseSaison(gameState: GameState, fenster: "jetzt" 
   return Math.max(0, Math.min(1, 1 - gebucht / spieltageDerSaison(gameState)));
 }
 
-export type BudgetZeile = { id: "kasse" | "transfer" | "gehalt" | "saisonende"; vorher: number; nachher: number };
+/** `vorher` = null: die Zeile hat keinen Stand davor (der mögliche Bonus). */
+export type BudgetZeile = { id: "kasse" | "transfer" | "gehalt" | "bonus" | "saisonende"; vorher: number | null; nachher: number };
 
 /**
  * Die Töpfe vor und nach der Verpflichtung: freie Kasse und Transferbudget verlieren Ablöse plus Handgeld, das Gehaltsbudget das
- * Jahresgehalt, die Kasse am Saisonende (Prognose der Finanzseite) zusätzlich den Gehaltsanteil dieser Saison.
+ * Jahresgehalt, die Kasse am Saisonende (Prognose der Finanzseite) zusätzlich den Gehaltsanteil dieser Saison und den vollen Bonus
+ * (Höchstfall: er zählt nur, wenn der Spieler spielt).
  * Eine Zeile ohne Zahl (kein Deckel, keine Prognose) entfällt.
  */
 export function baueBudgetZeilen(input: {
@@ -102,10 +104,14 @@ export function baueBudgetZeilen(input: {
   prognoseEnde: number | null;
   /** Gehalt, das in dieser Saison wirklich noch fällig wird. */
   gehaltDieseSaison: number;
+  /** Höchster möglicher Bonus an den abgebenden Klub. */
+  bonusMax?: number;
 }): BudgetZeile[] {
+  const bonus = input.bonusMax ?? 0;
   const zeilen: BudgetZeile[] = [{ id: "kasse", vorher: r2(input.kasse), nachher: r2(input.kasse - input.summe) }];
   if (input.transferFrei != null) zeilen.push({ id: "transfer", vorher: r2(input.transferFrei), nachher: r2(input.transferFrei - input.summe) });
   if (input.gehaltFrei != null && input.gehalt != null) zeilen.push({ id: "gehalt", vorher: r2(input.gehaltFrei), nachher: r2(input.gehaltFrei - input.gehalt) });
-  if (input.prognoseEnde != null) zeilen.push({ id: "saisonende", vorher: r2(input.prognoseEnde), nachher: r2(input.prognoseEnde - input.summe - input.gehaltDieseSaison) });
+  if (bonus > 0) zeilen.push({ id: "bonus", vorher: null, nachher: r2(bonus) });
+  if (input.prognoseEnde != null) zeilen.push({ id: "saisonende", vorher: r2(input.prognoseEnde), nachher: r2(input.prognoseEnde - input.summe - input.gehaltDieseSaison - bonus) });
   return zeilen;
 }

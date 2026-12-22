@@ -22,7 +22,8 @@ const BUDGET_TEXT: Record<BudgetZeile["id"], { wort: string; hilfe: string }> = 
   kasse: { wort: "Freie Kasse", hilfe: "Dein Geld heute, ohne das, was für andere Gebote reserviert ist. Nachher fehlen Ablöse und Handgeld dieser Saison." },
   transfer: { wort: "Transferbudget", hilfe: "So viel gibt der Vorstand in dieser Saison noch für Ablösen frei." },
   gehalt: { wort: "Gehaltsbudget", hilfe: "So viel Gehalt je Saison gibt der Vorstand noch frei." },
-  saisonende: { wort: "Kasse am Saisonende", hilfe: "Die Prognose der Finanzseite. Nachher ohne Ablöse, Handgeld und das Gehalt, das in dieser Saison noch fällig wird." },
+  bonus: { wort: "Bonus, wenn er spielt", hilfe: "So viel zahlst du dem abgebenden Klub höchstens zusätzlich, je nachdem wie oft er spielt. Spielt er nicht, kostet es nichts." },
+  saisonende: { wort: "Kasse am Saisonende", hilfe: "Die Prognose der Finanzseite. Nachher abzüglich Ablöse, Handgeld, dem Gehalt, das in dieser Saison noch fällig wird, und dem vollen Bonus (Höchstfall)." },
 };
 
 /**
@@ -55,6 +56,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
           gehalt: entwurf?.gehalt ?? null,
           prognoseEnde: prognose,
           gehaltDieseSaison: entwurf ? (jahresplan(entwurf.gehalt, entwurf.laufzeit, entwurf.form)[0] ?? 0) * gehaltsAnteilDieseSaison(gameState, start.fenster) : 0,
+          bonusMax: kontext.bonusMax ?? 0,
         })
       : [];
 
@@ -172,8 +174,8 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
               {(p) => (
                 <div {...p} className="vf-budget-zeile" data-testid={`verhandlung-budget-${zeile.id}`}>
                   <span>{BUDGET_TEXT[zeile.id].wort}</span>
-                  <b>{geld(zeile.vorher, 1)}</b>
-                  <b className={zeile.nachher < -1e-9 ? "ist-schlecht" : "ist-neu"}>{geld(zeile.nachher, 1)}</b>
+                  <b>{zeile.vorher != null ? geld(zeile.vorher, 1) : "–"}</b>
+                  <b className={zeile.nachher < -1e-9 ? "ist-schlecht" : "ist-neu"}>{zeile.id === "bonus" ? "bis " : ""}{geld(zeile.nachher, 1)}</b>
                 </div>
               )}
             </HoverKarte>
