@@ -44,6 +44,7 @@ import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { betragC, de, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
+import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
@@ -131,6 +132,11 @@ export default function LigaDraftSeite({
     fortsetzGesehen.current = ansicht.stand;
     void aktionen.kiHintergrund(true);
   }, [ansicht, draft.hintergrund, draft.busy, draft.tempo, setupFehlgeschlagen, aktionen]);
+
+  // Waehrend der Draft laeuft, fuehrt diese Seite den Kopf selbst (unten); der allgemeine Abgleich wuerde bei jedem eigenen Zug 15 MB nachladen.
+  // Ist der Draft fertig oder die Seite verlassen, greift er wieder (lib/foundation/stand-abgleich.ts).
+  const draftLaeuft = ansicht?.status === "laeuft";
+  useEffect(() => (draftLaeuft ? pausiereStandAbgleich() : undefined), [draftLaeuft]);
 
   // ABNAHME 19.11., Fehler F4 (docs/design/abnahme-saison-19-11.md): der Kopf der Shell (Kasse, Saisonfortschritt) liest den
   // geladenen Spielstand, und den lud waehrend des Drafts niemand nach — nach dem Draft stand oben noch die Kasse nach dem ersten
