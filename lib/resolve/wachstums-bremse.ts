@@ -17,7 +17,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, schnittAufEchteSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
-import { reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
+import { WACHSTUMS_QUELLEN, reinerSchnitt, wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
+import { einsatzQuote } from "@/lib/training/entwicklung-alter";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type WachstumsBremse = "alt" | "neu";
@@ -107,8 +108,15 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
   return wachstumsBremseFuer(gameState, matchdayId) === "neu";
 }
 
-type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>> };
-type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle" | "playerPotential">;
+type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>>; quote?: number };
+type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle" | "playerPotential" | "players">;
+
+/** Einsatzquote eines Kaderspielers aus dem Trainingsverlauf der Saison (zu Saisonbeginn das Liga-Mittel). */
+function kaderQuote(gameState: BremsQuelle, playerId: string): number {
+  const akku = gameState.players?.find((p) => p.id === playerId)?.seasonTrainingAccumulator;
+  const verlauf = akku && akku.seasonId === gameState.season?.id ? (akku.verlauf ?? []).filter((e) => e.s === "t" && !e.o) : [];
+  return einsatzQuote(verlauf.filter((e) => e.y && Object.keys(e.y).length > 0).length, verlauf.length);
+}
 
 /** Grundschnitt der zwoelf Attribute aus der Datenbank (`playerBaselines`, ungestreckt); `null` ohne vollen Bogen. */
 export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): number | null {
@@ -128,6 +136,7 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
     grund,
     talent: gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung,
     potenzial: gameState!.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore,
+    quote: spieler.quote ?? kaderQuote(gameState!, spieler.playerId),
     skala: attributSkalaFaktorFuer(gameState as never),
     aufSpielSkala: (echt) => schnittAufSpielSkala(gameState as never, echt),
   });
@@ -136,4 +145,9 @@ export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spi
 /** Gilt der Wiedergeburts-Start der Wachstumsbremse (58 bis 63 % des Grundschnitts)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */
 export function wiedergeburtsStartNeuAktivFuer(gameState: Quelle | null | undefined): boolean {
   return wachstumsBremseAktivFuer(gameState) && gameState?.seasonState?.wachstumsBremse?.wiedergeburt !== "alt";
+}
+
+/** Gewicht einer Zuwachsquelle im Kader (`WACHSTUMS_QUELLEN`): 1 ohne Regel. */
+export function wachstumsQuelleFuer(gameState: Quelle | null | undefined, quelle: "training" | "leistung", matchdayId?: string | null): number {
+  return wachstumsBremseAktivFuer(gameState, matchdayId) ? WACHSTUMS_QUELLEN[quelle] : 1;
 }
