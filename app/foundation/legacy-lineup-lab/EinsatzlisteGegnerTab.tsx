@@ -29,7 +29,6 @@ const vz = (wert: number) => `${wert > 0.05 ? "+" : wert < -0.05 ? "−" : "±"}
 export type GegnerTabPlatz = {
   key: string;
   slotIndex: number;
-  kuerzel: string;
   rolle: string;
   eigenName: string | null;
   eigenPortrait: string | null;
@@ -252,7 +251,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
         <section className="gg-block">
           <span className="bc-gk"><span>Platz gegen Platz</span><span>geschätzt ± {ZAHL.format(geschaetzt?.unschaerfe ?? 0)}</span></span>
           <div className="gg-schnitt" data-testid="elm-gegner-schnitt">
-            <span>Seite im Schnitt (Ø Eignung)</span>
+            <span>Seite im Schnitt (Ø Stärke)</span>
             <b className="bc-t">Wir {eigenSchnitt != null ? Math.round(eigenSchnitt) : "–"}</b>
             <b className="bc-t is-g">Gegner {gegnerSeite.schnitt ? `${gegnerSeite.schnitt.min}–${gegnerSeite.schnitt.max}` : "?"}</b>
           </div>
@@ -266,7 +265,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                   {pl.eigenName ? <SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
                   <span className="gg-duell__nm">
                     <PassendText as="b" mindest={0.72} title={pl.eigenName ?? undefined}>{pl.eigenName ? spielerLink(pl.eigenSpielerId, pl.eigenName) : "frei"}</PassendText>
-                    <small>{pl.kuerzel} · {pl.rolle}</small>
+                    <small>{pl.rolle}</small>
                   </span>
                   <strong className="bc-t">{pl.eigenWert != null ? Math.round(pl.eigenWert) : "–"}</strong>
                 </span>
@@ -278,7 +277,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                   <span className="gg-duell__nm">
                     <PassendText as="b" mindest={0.72} title={g?.spielerName ?? undefined}>{g?.spielerName ? spielerLink(g.spielerId, g.spielerName) : "unbekannt"}</PassendText>
                     <small title="Derselbe Platz wie links: gleiche Rolle auf beiden Seiten">
-                      {pl.kuerzel} · {pl.rolle}
+                      {pl.rolle}
                       {g?.spanne ? ` · Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : " · nicht erkennbar"}
                     </small>
                   </span>
@@ -292,7 +291,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
       {istPod ? (
         <section className="gg-block">
-          <span className="bc-gk"><span>Gruppe an diesem Spieltag</span><span>Ø Eignung, erwartet</span></span>
+          <span className="bc-gk"><span>Gruppe an diesem Spieltag</span><span>Ø Stärke, erwartet</span></span>
           {gruppenStand.length > 0 ? (
             gruppenStand.map((z) => (
               <div key={z.teamId} className={`gg-grp${z.wir ? " is-wir" : ""}`}>
