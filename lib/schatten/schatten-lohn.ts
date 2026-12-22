@@ -34,4 +34,3 @@ export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "season
     mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), geldVerteilungAktivFuer(gameState)),
   );
 }
-}

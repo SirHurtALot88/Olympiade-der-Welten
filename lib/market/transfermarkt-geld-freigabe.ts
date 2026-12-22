@@ -18,12 +18,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
-    const ausnahme =
-      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null }) ||
-      // KADER_SICHERUNG (22.12.): Vertragslose scheitern nie am Budget, wie im Kaufweg.
-      vertragsloseOhneRuecklageSperre(gameState, eingabe.vereinslosMarktwert);
-    const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
-    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
+import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
 
@@ -137,8 +133,12 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
-import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
-import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
+    const ausnahme =
+      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null }) ||
+      // KADER_SICHERUNG (22.12.): Vertragslose scheitern nie am Budget, wie im Kaufweg.
+      vertragsloseOhneRuecklageSperre(gameState, eingabe.vereinslosMarktwert);
+    const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
+    const server = pruefeKaufGegenRahmen(r, teamId, { fee, salary, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
     const feeFrei = abloeseGrenze(r, kaderIst, mitAbloese);
     const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;
