@@ -1,4 +1,5 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { createHash, randomUUID } from "node:crypto";
 
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -1327,9 +1328,13 @@ function buildPreviewRow(input: {
   ).length;
   // Stempel `verkaufSchwellen`: fuer die KI haelt die Kadergroesse keinen Spieler (kein Mindestkader-Risiko, keine Halte-Signale).
   const ohneKadergroesse = controlMode === "ai" && ohneKadergroessenBremse(save.gameState);
+  // Stempel `vertragsendeOhneGeld`: wer auslaeuft, bringt nichts, egal ob verlaengert wird oder nicht. Der Kaufpreis ist dann kein „Verlust beim Gehenlassen“,
+  // den eine Verlaengerung vermeidet (sonst hebelt die Scheinrechnung die Kassen-Sperre aus).
+  const verlustBeimGehen = vertragsendeOhneGeldAktivFuer(save.gameState)
+    ? { exitProfitLoss: null, exitPurchasePrice: null }
+    : { exitProfitLoss: exit.profitLoss, exitPurchasePrice: exit.purchasePrice };
   const renewalTco = resolveContractRenewalTco({
-    exitProfitLoss: exit.profitLoss,
-    exitPurchasePrice: exit.purchasePrice,
+    ...verlustBeimGehen,
     exitValue: exit.exitValue,
     renewalSalary: moraleAdjustedRenewalSalary,
     currentSalary: entry.salary ?? null,
@@ -1375,8 +1380,7 @@ function buildPreviewRow(input: {
     rosterAfterRelease,
     playerMin: rosterTargets.playerMin,
     playerOpt: rosterTargets.playerOpt,
-    exitProfitLoss: exit.profitLoss,
-    exitPurchasePrice: exit.purchasePrice,
+    ...verlustBeimGehen,
     exitValue: exit.exitValue,
     currentSalary: entry.salary ?? null,
     renewLength: recommendedLength,

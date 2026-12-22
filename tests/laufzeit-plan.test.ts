@@ -26,10 +26,16 @@ describe("laufzeitBand", () => {
     expect(laufzeitBand({ alter: 31, rang: 1 })).toMatchObject({ min: 2, max: 2 });
     expect(laufzeitBand({ alter: 34, rang: 1 })).toMatchObject({ min: 1, max: 1 });
     expect(laufzeitBand({ alter: 32, rang: 12 })).toMatchObject({ min: 1, max: 2 });
-    expect(laufzeitBand({ alter: 26, rang: 8, erwartung: "schlechter" })).toMatchObject({ rolle: "unsicher", max: 2 });
+    expect(laufzeitBand({ alter: 26, rang: 11, erwartung: "schlechter" })).toMatchObject({ rolle: "unsicher", max: 2 });
     // Ergaenzung ohne klares Potenzial: hoechstens zwei Saisons, egal wie jung.
     for (const alter of [19, 23, 26, 30]) expect(laufzeitBand({ alter, rang: 10 })).toMatchObject({ rolle: "ergaenzung", min: 1, max: 2 });
     expect(laufzeitBand({ alter: 26, rang: 12, klaresPotenzial: true }).rolle).toBe("ergaenzung");
+  });
+  it("gibt Kaderplatz 7 bis 9 drei Saisons, ab 31 weniger", () => {
+    for (const erwartung of [null, "schlechter"] as const) {
+      expect(laufzeitBand({ alter: 26, rang: 8, erwartung })).toMatchObject({ rolle: "stamm", min: 3, max: 3 });
+    }
+    expect(laufzeitBand({ alter: 32, rang: 8 }).max).toBe(2);
   });
 });
 
@@ -47,13 +53,23 @@ describe("waehleStaffelLaufzeit", () => {
     expect(waehleStaffelLaufzeit(traeger, new Map(), [3])).toBe(3);
     expect(waehleStaffelLaufzeit(laufzeitBand({ alter: 35, rang: 1 }), new Map(), [3, 4])).toBe(3);
   });
+  it("weicht eine Saison aus, wenn die Spanne voll ist", () => {
+    const stamm = laufzeitBand({ alter: 26, rang: 8 });
+    expect(waehleStaffelLaufzeit(stamm, new Map([[3, 4]]))).toBe(3);
+    expect(waehleStaffelLaufzeit(stamm, new Map([[3, 5]]))).toBe(4);
+    expect(waehleStaffelLaufzeit(stamm, new Map([[3, 5], [4, 5]]))).toBe(2);
+    // Ab 34: ist das naechste Jahr voll, werden es zwei Saisons.
+    expect(waehleStaffelLaufzeit(laufzeitBand({ alter: 35, rang: 9 }), new Map([[1, 5]]))).toBe(2);
+    // Alles voll: die Spanne bleibt.
+    expect(waehleStaffelLaufzeit(stamm, new Map([[2, 5], [3, 5], [4, 5]]))).toBe(3);
+  });
   it("verteilt einen ganzen Kader, der gleichzeitig auslaeuft", () => {
     const enden = new Map<number, number>();
     for (let rang = 1; rang <= 14; rang += 1) {
       const laufzeit = waehleStaffelLaufzeit(laufzeitBand({ alter: 26, rang }), enden);
       enden.set(laufzeit, (enden.get(laufzeit) ?? 0) + 1);
     }
-    expect(Math.max(...enden.values())).toBeLessThanOrEqual(4);
+    expect(Math.max(...enden.values())).toBeLessThanOrEqual(LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR);
   });
 });
 

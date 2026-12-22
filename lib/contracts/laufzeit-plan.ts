@@ -19,6 +19,8 @@ export const LAUFZEIT_PLAN = {
   /** Rang im Kader nach Marktwert: bis hier Leistungstraeger, bis `STAMM_RANG` Stammspieler, darunter Ergaenzung. */
   TRAEGER_RANG: 6,
   STAMM_RANG: 9,
+  /** Enden in einem Jahr schon so viele Vertraege, weicht der Klub um eine Saison nach oben oder unten aus. */
+  HOECHSTENS_JE_JAHR: 5,
   /** Ohne Alter (Alter-Regel aus) rechnet der Plan mit diesem. */
   ALTER_OHNE_ANGABE: 27,
   /** Wie stark eine Abweichung von der Wunschlaenge gegen eine volle Endsaison zaehlt (in „Vertraegen, die schon in dem Jahr enden“). */
@@ -51,15 +53,17 @@ export function laufzeitBand(spieler: LaufzeitPlanSpieler): LaufzeitBand {
   if (alter >= LAUFZEIT_PLAN.SEHR_ALT_ALTER) return { rolle: "alt", min: 1, ziel: 1, max: 1 };
   if (alter >= LAUFZEIT_PLAN.ALT_ALTER) return { rolle: "alt", min: traeger ? 2 : 1, ziel: 2, max: 2 };
   if (traeger) return { rolle: "traeger", min: 4, ziel: 4, max: 5 };
-  if (spieler.erwartung === "schlechter") return { rolle: "unsicher", min: 1, ziel: 2, max: 2 };
+  const stamm = spieler.rang <= LAUFZEIT_PLAN.STAMM_RANG;
+  if (spieler.erwartung === "schlechter" && !stamm) return { rolle: "unsicher", min: 1, ziel: 2, max: 2 };
   if (alter <= LAUFZEIT_PLAN.TALENT_ALTER && spieler.klaresPotenzial) return { rolle: "talent", min: 3, ziel: 4, max: 4 };
-  if (spieler.rang <= LAUFZEIT_PLAN.STAMM_RANG) return { rolle: "stamm", min: 2, ziel: 3, max: 4 };
+  if (stamm) return { rolle: "stamm", min: 3, ziel: 3, max: 3 };
   return { rolle: "ergaenzung", min: 1, ziel: 2, max: 2 };
 }
 
 /**
- * Die Laufzeit innerhalb der Spanne, deren Endsaison am wenigsten belegt ist (`enden.get(n)` = Vertraege, die in n Saisons enden). `erlaubt` sind die Laengen, die
- * Kasse, Moral und Spieler zulassen; liegt keine in der Spanne, gilt die naechste erlaubte (bei Gleichstand die laengere).
+ * Die Laufzeit innerhalb der Spanne, deren Endsaison am wenigsten belegt ist (`enden.get(n)` = Vertraege, die in n Saisons enden). Sind alle Jahre der Spanne voll
+ * (`HOECHSTENS_JE_JAHR`), geht es eine Saison laenger oder kuerzer. `erlaubt` sind die Laengen, die Kasse, Moral und Spieler zulassen; liegt keine in der Spanne,
+ * gilt die naechste erlaubte (bei Gleichstand die laengere).
  */
 export function waehleStaffelLaufzeit(
   band: LaufzeitBand,
@@ -67,13 +71,19 @@ export function waehleStaffelLaufzeit(
   erlaubt: readonly number[] = [1, 2, 3, 4, 5],
 ): number {
   if (erlaubt.length === 0) return band.ziel;
+  const voll = (l: number) => (enden.get(l) ?? 0) >= LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR;
   const imBand = erlaubt.filter((l) => l >= band.min && l <= band.max);
   if (imBand.length === 0) {
     const abstand = (l: number) => (l < band.min ? band.min - l : l - band.max);
-    return [...erlaubt].sort((a, b) => abstand(a) - abstand(b) || b - a)[0]!;
+    return [...erlaubt].sort((a, b) => abstand(a) - abstand(b) || Number(voll(a)) - Number(voll(b)) || b - a)[0]!;
   }
   const wertung = (l: number) => (enden.get(l) ?? 0) + LAUFZEIT_PLAN.WUNSCH_GEWICHT * Math.abs(l - band.ziel);
-  return [...imBand].sort((a, b) => wertung(a) - wertung(b) || Math.abs(a - band.ziel) - Math.abs(b - band.ziel) || b - a)[0]!;
+  const beste = (laengen: number[]) => laengen.sort((a, b) => wertung(a) - wertung(b) || Math.abs(a - band.ziel) - Math.abs(b - band.ziel) || b - a)[0];
+  return (
+    beste(imBand.filter((l) => !voll(l))) ??
+    beste(erlaubt.filter((l) => !voll(l) && l >= band.min - 1 && l <= band.max + 1)) ??
+    beste([...imBand])!
+  );
 }
 
 /** Gehaltsfaktor einer Laufzeit (1 Saison = 1): der kleine Nachlass. */
