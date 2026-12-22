@@ -54,7 +54,7 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
   if (ohneSperre) {
     if (ueberSatz) saetze.push(ueberSatz);
     saetze.push(
-      `Dein Kader hat ${kp.kaderIst} von ${pflichtKader} Pflichtspielern: bis dahin sperrt der Vorstand keinen Kauf${kaderZuschlag > 0.004 ? ` und plant ${c(kaderZuschlag)} zusätzliches Gehalt dafür ein` : ""}. ${kp.draftFest ? `Ab dem ${pflichtKader}. Spieler ist das Budget die Grenze.` : `Ab dem ${pflichtKader}. Spieler rechnet er neu, dann kann dieser Zuschlag wegfallen.`}`,
+      `Dein Kader hat ${kp.kaderIst} von ${pflichtKader} Pflichtspielern: bis dahin sperrt der Vorstand keinen Kauf${kaderZuschlag > 0.004 ? ` und plant ${c(kaderZuschlag)} zusätzliches Gehalt dafür ein` : ""}. ${kp.draftFest ? `Sobald du ${pflichtKader} Spieler hast, ist das Budget die Grenze.` : `Ab dem ${pflichtKader}. Spieler rechnet er neu, dann kann dieser Zuschlag wegfallen.`}`,
     );
     kurz = `Bis zum ${pflichtKader}. Spieler ${kaderZuschlag > 0.004 ? `+${c(kaderZuschlag)} extra und ` : ""}kein Kauf gesperrt, danach ${kp.draftFest ? "gilt das Budget" : "rechnet der Vorstand neu"}.${ueber > 0 ? ` Ohne das ${c(ueber)} über Budget.` : ""}`;
   } else if (kaderZuschlag > 0.004) {
