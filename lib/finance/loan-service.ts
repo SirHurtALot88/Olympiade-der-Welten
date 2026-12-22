@@ -18,6 +18,7 @@ import {
   type LoanTerms,
 } from "@/lib/finance/kredit-konditionen-rein";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { uebergangsFensterZielSaison, uebergangsKreditVon } from "@/lib/finance/saison-kredit-fenster";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import {
@@ -683,6 +684,10 @@ export function originateLoan(
     terms = { interestRatePerSeason: terms.interestRatePerSeason, installmentPerSeason: konditionen.installmentPerSeason };
   }
 
+  // Uebergangsfenster: jeder Kredit eines KI-Klubs ausser dem Saison-Kredit ist der eine Fenster-Kredit.
+  const uebergang =
+    ganzzahlig && !saison && getTeamControlSettings(gameState, input.borrowerTeamId)?.controlMode === "ai" ? uebergangsFensterZielSaison(gameState) : null;
+
   const loan: LoanRecord = {
     loanId: `loan:${gameState.season.id}:${input.borrowerTeamId}:${randomUUID()}`,
     borrowerTeamId: input.borrowerTeamId,
@@ -698,6 +703,7 @@ export function originateLoan(
     status: "active",
     missedPayments: 0,
     ...(saison ? { zweck: "saison" as const } : {}),
+    ...(uebergang != null ? { uebergangsFensterSaison: uebergang } : {}),
     ...(konditionen.rateJeSpieltag != null
       ? { ratenJeSaison: konditionen.ratenJeSaison, ratenOffen: konditionen.ratenGesamt, rateJeSpieltag: konditionen.rateJeSpieltag }
       : {}),
@@ -748,7 +754,7 @@ export function originateLoan(
 export function stockeSaisonKreditAuf(gameState: GameState, loanId: string, betrag: number): { ok: boolean; loan: LoanRecord | null; gameState: GameState } {
   const loan = (gameState.seasonState.loans ?? []).find((entry) => entry.loanId === loanId) ?? null;
   const plus = ganzeMillionen(betrag);
-  if (!loan || loan.zweck !== "saison" || loan.status === "paid" || loan.lenderType !== "bank" || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
+  if (!loan || (loan.zweck !== "saison" && loan.uebergangsFensterSaison == null) || loan.status === "paid" || loan.lenderType !== "bank" || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
     return { ok: false, loan: null, gameState };
   }
   const rest = roundCash(loan.principalOutstanding + plus);
@@ -1086,6 +1092,18 @@ export function applyInsolvencyBackstop(input: { gameState: GameState; saveId: s
     if (!current || current.cash >= -0.01) continue;
     const shortfall = roundCash(-current.cash);
     if (shortfall <= 0) continue;
+
+    // SAISON_KREDIT: im Uebergangsfenster stockt ein KI-Klub seinen Fenster-Kredit auf, statt einen zweiten zu nehmen.
+    const zielSaison = getTeamControlSettings(gameState, team.teamId)?.controlMode === "ai" ? uebergangsFensterZielSaison(gameState) : null;
+    const fensterKredit = zielSaison == null ? null : uebergangsKreditVon(gameState, team.teamId, zielSaison);
+    if (fensterKredit) {
+      const mehr = stockeSaisonKreditAuf(gameState, fensterKredit.loanId, shortfall);
+      if (mehr.ok) {
+        gameState = mehr.gameState;
+        emergencyLoans.push({ teamId: team.teamId, principal: ganzeMillionen(shortfall) });
+        continue;
+      }
+    }
 
     const result = originateLoan(
       gameState,

@@ -132,6 +132,21 @@ function erhoeheSaisonKredit(gameState: GameState, loan: LoanRecord, prognose: K
   return betrag > 0 ? { gameState: stand, betrag, loan: neu } : null;
 }
 
+/** Der vorgeschlagene Kredit, höchstens so hoch, dass alle Raten tragbar bleiben: erst die längste Laufzeit, dann weniger Betrag. */
+function nimmTragbarenSaisonKredit(gameState: GameState, teamId: string, vorschlag: SaisonKreditVorschlag): { gameState: GameState; betrag: number; laufzeit: number } | null {
+  const laengste = SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
+  for (const laufzeit of vorschlag.laufzeit === laengste ? [laengste] : [vorschlag.laufzeit, laengste]) {
+    for (let betrag = vorschlag.betrag; betrag >= 1; betrag -= 1) {
+      const kredit = originateLoan(gameState, { borrowerTeamId: teamId, principal: betrag, termSeasons: laufzeit }, { execute: true, saison: true });
+      if (!kredit.ok) break;
+      if (ratenTragbar(kredit.gameState, teamId)) return { gameState: kredit.gameState, betrag, laufzeit };
+      // Erst die längere Laufzeit versuchen, bevor am Betrag gekürzt wird.
+      if (laufzeit !== laengste) break;
+    }
+  }
+  return null;
+}
+
 export type SaisonKreditAufnahme = { teamId: string; betrag: number; laufzeit: number; tief: number };
 
 /**
@@ -156,10 +171,10 @@ export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: 
     }
     const vorschlag = saisonKreditVorschlag(stand, team.teamId, prognose);
     if (!vorschlag) continue;
-    const kredit = originateLoan(stand, { borrowerTeamId: team.teamId, principal: vorschlag.betrag, termSeasons: vorschlag.laufzeit }, { execute: true, saison: true });
-    if (!kredit.ok) continue;
+    const kredit = nimmTragbarenSaisonKredit(stand, team.teamId, vorschlag);
+    if (!kredit) continue;
     stand = kredit.gameState;
-    kredite.push({ teamId: team.teamId, betrag: vorschlag.betrag, laufzeit: vorschlag.laufzeit, tief: vorschlag.tief });
+    kredite.push({ teamId: team.teamId, betrag: kredit.betrag, laufzeit: kredit.laufzeit, tief: vorschlag.tief });
   }
   return { gameState: stand, kredite };
 }

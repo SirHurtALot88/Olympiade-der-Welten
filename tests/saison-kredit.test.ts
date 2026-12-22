@@ -4,11 +4,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
+import { uebergangsFensterZielSaison, uebergangsKreditVon } from "@/lib/finance/saison-kredit-fenster";
 import { kiBauKreditGrenze, kiKaufOhneKreditTragbar, offeneSaisonKredite } from "@/lib/ai/ki-kredit-sperre";
 import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import { ganzeMillionen, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { baueKreditVorschau } from "@/lib/finance/kredite-seite-modell";
-import { getTeamAnnualLoanInstallment, originateLoan } from "@/lib/finance/loan-service";
+import { applyInsolvencyBackstop, getTeamAnnualLoanInstallment, originateLoan } from "@/lib/finance/loan-service";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { kassenPrognose, saisonKreditVorschlag, sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { buildSaisonKreditWarnung } from "@/lib/foundation/inbox-neue-meldungen";
@@ -146,6 +147,11 @@ describe("saison-kredit: ein Kredit bis Saisonende", () => {
   });
 });
 
+/** Ein Spieltag ist gewertet: das Uebergangsfenster ist zu. */
+function gespielt(basis: GameState): GameState {
+  return { ...basis, seasonState: { ...basis.seasonState, matchdayResults: [{ seasonId: basis.season.id, matchdayId: "md-1" }] } } as unknown as GameState;
+}
+
 /** Derselbe Stand in Saison 2 (in Saison 1 sperrt nichts). */
 function saison2(basis: GameState): GameState {
   return { ...basis, season: { ...basis.season, id: "season-2" }, seasonState: { ...basis.seasonState, seasonId: "season-2" } } as GameState;
@@ -179,9 +185,44 @@ describe("saison-kredit: hoechstens ein Kredit je Saison", () => {
     expect(minus.gameState.teams[0]!.cash).toBeGreaterThanOrEqual(0);
   });
 
-  it("die KI nimmt daneben keinen Kauf- oder Liquiditaetskredit", () => {
-    const basis = saison2(stand(true, "ai", -5));
+  it("waehrend der Saison nimmt die KI daneben keinen Kauf- oder Liquiditaetskredit", () => {
+    const basis = gespielt(saison2(stand(true, "ai", -5)));
     expect(resolveAiLoanDecision(basis, "N-N").reason).toBe("saison_kredit_ist_der_einzige");
+  });
+});
+
+describe("saison-kredit: ein zweiter Kredit im Uebergangsfenster", () => {
+  it("dort darf die KI wieder leihen, aber nur einmal", () => {
+    const fenster = saison2(stand(true, "ai", -5));
+    expect(uebergangsFensterZielSaison(fenster)).toBe(2);
+    expect(resolveAiLoanDecision(fenster, "N-N").reason).not.toBe("saison_kredit_ist_der_einzige");
+    const geliehen = originateLoan(fenster, { borrowerTeamId: "N-N", principal: 3, termSeasons: 4 }, { execute: true });
+    expect(geliehen.loan?.uebergangsFensterSaison).toBe(2);
+    expect(resolveAiLoanDecision(geliehen.gameState, "N-N").reason).toBe("uebergangskredit_genutzt");
+  });
+
+  it("waehrend der Saison und fuer Menschen wird nichts markiert", () => {
+    const laufend = gespielt(saison2(stand(true, "ai", -5)));
+    expect(originateLoan(laufend, { borrowerTeamId: "N-N", principal: 3, termSeasons: 4 }, { execute: true }).loan?.uebergangsFensterSaison).toBeUndefined();
+    const mensch = saison2(stand(true, "manual", -5));
+    expect(originateLoan(mensch, { borrowerTeamId: "N-N", principal: 3, termSeasons: 4 }, { execute: true }).loan?.uebergangsFensterSaison).toBeUndefined();
+  });
+
+  it("der Saison-Kredit zaehlt nicht als Fenster-Kredit", () => {
+    const fenster = saison2(stand(true, "ai", -5));
+    const danach = sichereKiZahlungsfaehigkeit(fenster).gameState;
+    expect(offeneSaisonKredite(danach, "N-N")).toHaveLength(1);
+    expect(uebergangsKreditVon(danach, "N-N", 2)).toBeNull();
+  });
+
+  it("der Ausgleich am Fensterende stockt den Fenster-Kredit auf, statt einen dritten zu nehmen", () => {
+    const fenster = saison2(stand(true, "ai", -5));
+    const geliehen = originateLoan(fenster, { borrowerTeamId: "N-N", principal: 3, termSeasons: 4 }, { execute: true }).gameState;
+    const danach = applyInsolvencyBackstop({ gameState: mitKasse(geliehen, -6), saveId: "s" }).gameState;
+    const eigene = (danach.seasonState.loans ?? []).filter((l) => l.borrowerTeamId === "N-N");
+    expect(eigene).toHaveLength(1);
+    expect(eigene[0]!.principalOutstanding).toBe(9);
+    expect(danach.teams[0]!.cash).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -247,6 +288,14 @@ describe("saison-kredit: die Aufstockung hat eine Obergrenze", () => {
     expect(offeneSaisonKredite(danach, "N-N")).toHaveLength(1);
     expect(offeneSaisonKredite(danach, "N-N")[0]!.principalOutstanding).toBeGreaterThan(10);
     expect(getTeamAnnualLoanInstallment(danach, "N-N")).toBeLessThanOrEqual(einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-6);
+  });
+
+  it("auch der erste Saison-Kredit bleibt unter der Grenze", () => {
+    const leer = stand();
+    const basis = { ...leer, seasonState: { ...leer.seasonState, sponsorPayoutLogs: [{ teamId: "N-N", seasonId: "season-0", cashDelta: 30 }] } } as unknown as GameState;
+    const danach = sichereKiZahlungsfaehigkeit(mitKasse(basis, -2000)).gameState;
+    expect(offeneSaisonKredite(danach, "N-N")).toHaveLength(1);
+    expect(getTeamAnnualLoanInstallment(danach, "N-N")).toBeLessThanOrEqual(erwarteterSponsorFuerPlanung(danach, "N-N") * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-6);
   });
 
   it("ein menschliches Team behaelt seine Kreditwege", () => {

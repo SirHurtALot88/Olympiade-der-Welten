@@ -94,11 +94,14 @@ export function sichereAuslandsKader(input: {
       // Mit laufendem Saison-Kredit nur bei Kasse im Minus: eine bloss schlechtere Vorschau loest nichts aus.
       if (laufend && team.kasse >= 0) continue;
       betrag = saisonKreditBetragFuer(betrag);
-      // Aufstocken nur, soweit die Raten aus den Einnahmen tragbar bleiben (das Auffuellen auf den Mindestkader ist ausgenommen).
-      if (laufend && einnahmen > 0 && !aufgefuellt.has(team.id)) {
-        const jeC = annuityInstallment(1000, laufend.zins, Math.max(1, laufend.raten)) / 1000;
-        const platz = einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE - (schattenJahresRaten(team) - (laufend.raten <= 1 ? laufend.rest * (1 + laufend.zins) : laufend.rate));
-        betrag = Math.min(betrag, Math.max(0, Math.floor(platz / jeC - laufend.rest)));
+      // Alle Kredite zusammen nur, soweit die Raten aus den Einnahmen tragbar bleiben (das Auffuellen auf den Mindestkader ist ausgenommen).
+      if (einnahmen > 0 && !aufgefuellt.has(team.id)) {
+        const raten = laufend ? Math.max(1, laufend.raten) : INSOLVENCY_BACKSTOP_TERM_SEASONS;
+        const zins = laufend ? laufend.zins : computeLoanTerms({ principal: Math.max(1, betrag), termSeasons: raten, finances: SCHATTEN_KREDIT_FINANZWERT }).interestRatePerSeason;
+        const jeC = annuityInstallment(1000, zins, raten) / 1000;
+        const eigene = laufend ? (laufend.raten <= 1 ? laufend.rest * (1 + laufend.zins) : laufend.rate) : 0;
+        const platz = einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE - (schattenJahresRaten(team) - eigene);
+        betrag = Math.min(betrag, Math.max(0, Math.floor(platz / jeC - (laufend?.rest ?? 0))));
       }
     }
     if (betrag <= 0) continue;

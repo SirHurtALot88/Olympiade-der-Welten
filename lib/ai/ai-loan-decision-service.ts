@@ -1,6 +1,7 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { uebergangsFensterZielSaison, uebergangsKreditVon } from "@/lib/finance/saison-kredit-fenster";
 import { estimateUpgradeBuyFloorMw, isCashHoardingTeam, isStrategicHoardTeam } from "@/lib/ai/ai-budget-deploy-service";
 import {
   resolveTeamLiquidityBufferTarget,
@@ -411,10 +412,14 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
  * kein Kredit; keine Kreditkapazität → kein Kredit. Deterministisch, kein Zufall.
  */
 export function resolveAiLoanDecision(gameState: GameState, teamId: string): AiLoanDecision {
-  // SAISON_KREDIT (22.12.): die KI nimmt je Saison hoechstens EINEN Kredit, den Saison-Kredit nach dem Kauffenster (`sichereKiZahlungsfaehigkeit`). Ein Kaufkredit
-  // waere ein weiterer: teure Vertraege gibt es nur ohne ihn. Die Kasse im Minus deckt der Saison-Kredit bzw. als letzte Reserve der Kassensturz-Ausgleich.
+  // SAISON_KREDIT (22.12., Chris: „max 1 während der saison und einer zum übergangsfenster“): während der Saison gibt es nur den Saison-Kredit
+  // (`sichereKiZahlungsfaehigkeit`), im Übergangsfenster zusätzlich EINEN Kredit für Käufe bzw. die Fehlkalkulation vom Saisonende.
   // Nur KI-Klubs: die Kreditwege eines menschlichen Teams (auch delegiert) bleiben wie vorher.
-  if (saisonKreditAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai") return noLoan("saison_kredit_ist_der_einzige");
+  if (saisonKreditAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai") {
+    const zielSaison = uebergangsFensterZielSaison(gameState);
+    if (zielSaison == null) return noLoan("saison_kredit_ist_der_einzige");
+    if (uebergangsKreditVon(gameState, teamId, zielSaison)) return noLoan("uebergangskredit_genutzt");
+  }
   return entscheideKiKredit(gameState, teamId);
 }
 
