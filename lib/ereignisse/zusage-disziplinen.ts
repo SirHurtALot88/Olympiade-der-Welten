@@ -4,6 +4,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { rankPlayersForDiscipline } from "@/lib/morale/player-demands-service";
+import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 
 export type ZusageDisziplin = {
   spieltag: number;
@@ -26,8 +27,10 @@ export function zusageDisziplinen(gameState: GameState, input: { teamId: string;
   for (let spieltag = input.abSpieltag; spieltag <= input.bisSpieltag; spieltag += 1) {
     const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
     const plan = (gameState.seasonState.disciplineSchedule ?? []).find((e) => e.seasonId === gameState.season.id && e.matchdayId === matchdayId);
-    for (const slot of [plan?.discipline1, plan?.discipline2]) {
-      if (!slot?.playerCount) continue;
+    // Schon gewertete Disziplinen (laufender Spieltag) sind keine Moeglichkeit mehr.
+    const gewertet = matchdayId ? getMatchdayScoringProgress(gameState, matchdayId) : null;
+    for (const [slot, erledigt] of [[plan?.discipline1, gewertet?.d1.scored], [plan?.discipline2, gewertet?.d2.scored]] as const) {
+      if (!slot?.playerCount || erledigt) continue;
       const rang = new Map(rankPlayersForDiscipline(kader, slot.disciplineId)).get(input.playerId);
       if (rang == null) continue;
       aus.push({

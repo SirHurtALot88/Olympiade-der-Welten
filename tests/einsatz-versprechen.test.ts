@@ -66,6 +66,20 @@ describe("Versprochene Einsätze", () => {
     expect(versprechenHover(v)).toContain("Stammspieler");
   });
 
+  it("schon gewertete Disziplinen des laufenden Spieltags fehlen in der Liste", () => {
+    const gs = spielstand();
+    const teilweise = {
+      ...gs,
+      seasonState: {
+        ...gs.seasonState,
+        matchdayResults: [{ id: "r4", seasonId: "s1", matchdayId: "md-4" }],
+        disciplineResults: [{ matchdayResultId: "r4", disciplineId: "sprint", disciplineSide: "d1", teamId: "A" }],
+      },
+    } as unknown as GameState;
+    const liste = zusageDisziplinen(teilweise, { teamId: "A", playerId: "p1", abSpieltag: 4, bisSpieltag: 5 });
+    expect(liste.map((d) => `${d.spieltag} ${d.name}`)).toEqual(["4 SCHACH", "5 SPRINT", "5 SCHACH"]);
+  });
+
   it("Disziplinen der Zusage: Plätze, Rang im eigenen Kader und ob er reinkäme", () => {
     const liste = zusageDisziplinen(spielstand(), { teamId: "A", playerId: "p1", abSpieltag: 4, bisSpieltag: 6 });
     expect(liste).toHaveLength(6);
