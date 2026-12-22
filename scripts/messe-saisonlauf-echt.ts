@@ -408,6 +408,27 @@ async function main() {
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
+  // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).
+  const bisSpieltag = Number(args[args.indexOf("--s2-bis-spieltag") + 1] ?? 0);
+  if (args.includes("--s2-bis-spieltag") && bisSpieltag > 0) {
+    const vorN = persistence.getSaveById(saveId)!.gameState;
+    const seasonIdN = vorN.season.id;
+    for (let tag = 1; tag <= bisSpieltag; tag += 1) {
+      const aktuell = persistence.getSaveById(saveId)!;
+      if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
+      const matchdayId = aktuell.gameState.matchdayState.matchdayId;
+      const lauf = await runLocalMatchdayAutoRun(
+        { saveId, seasonId: seasonIdN, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false } as never },
+        persistence,
+      );
+      if (!lauf.ok) throw new Error(`Auto-Run ${matchdayId}: ${lauf.blockingReasons.join(" | ").slice(0, 300)}`);
+      const weiter = await executeMatchdayAdvance({ saveId, seasonId: seasonIdN, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
+      if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
+      console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
+      await warteMitteFenster(seasonIdN);
+      if (tag === 1 || tag === bisSpieltag) kontrollpunkt(`s2-spieltag-${tag}`, saveId, { laufzeiten }, "mitte", saisonen + 1);
+    }
+  }
   console.log(`FERTIG nach ${sek(t00)} s. Ausgabe: ${ordner}`);
   fs.writeFileSync(path.join(ordner, "laufzeiten.json"), JSON.stringify(laufzeiten, null, 1));
   schreibeBericht();
