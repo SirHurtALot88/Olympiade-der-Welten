@@ -637,7 +637,8 @@ export function rechnePlayoffHeimspiel(gameState: GameState, teamId: string, geg
     saat: gueltigerArenaStempel(gameState)!.saat,
     index,
     spieltage,
-    heimTage: heimSpieltage(gameState, teamId),
+    // Wie ein Heimspiel mitten in der Schlussphase: Liga-Ereignisse nur seit gestern, weder Eröffnung noch „Saisonfinale“.
+    heimTage: [index - 1, index, index + 1],
     gegnerId,
     derbyIntensitaet: derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0,
     eigenRang: rang.rang,
