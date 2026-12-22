@@ -17,6 +17,7 @@ import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
+import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -135,3 +136,23 @@ for (const a of ende.seasonState.angebote ?? []) {
   (jeRest[gruppe] ??= []).push((a.preis ?? a.betrag) / mw);
 }
 for (const [gruppe, werte] of Object.entries(jeRest)) console.log(`GEZAHLT/MW-REST ${gruppe.padEnd(12)} n=${werte.length} Median ${median(werte).toFixed(2)} Mittel ${(werte.reduce((s, w) => s + w, 0) / werte.length).toFixed(2)} Werte ${werte.map((w) => w.toFixed(2)).join(" ")}`);
+
+// VORVERTRAEGE und Kader unter 12; mit `--vorvertrag` laufen die Vorvertrags-Runden der restlichen Spieltage (nur Buchungsmarken, keine Spiele).
+const zuKlein = ende.teams.filter((t) => ende.rosters.filter((r) => r.teamId === t.teamId).length < 12).map((t) => t.teamId);
+console.log(`KADER unter 12: ${zuKlein.length} ${zuKlein.join(",")}`);
+if (process.argv.includes("--vorvertrag")) {
+  for (let gespielt = mitte + 1; gespielt < gs.season.matchdayIds.length; gespielt += 1) {
+    const jetzt = stand();
+    persistence.saveSingleplayerState(save.saveId, {
+      ...jetzt,
+      gamePhase: "season_active",
+      season: { ...jetzt.season, currentMatchday: gespielt + 1 },
+      matchdayState: { ...jetzt.matchdayState, matchdayId: jetzt.season.matchdayIds[gespielt]!, status: "planning" },
+      seasonState: { ...jetzt.seasonState, matchdayResults: [...bleibt, ...jetzt.season.matchdayIds.slice(mitte, gespielt).map((matchdayId) => ({ seasonId: jetzt.season.id, matchdayId }))] as never },
+    }, { status: save.status });
+    fuehreVorvertraegeAus(input);
+  }
+  const vv: Record<string, number> = {};
+  for (const v of stand().seasonState.vorvertraege ?? []) if (v.seasonId === gs.season.id) vv[v.status] = (vv[v.status] ?? 0) + 1;
+  console.log("VORVERTRAEGE bis Saisonende:", JSON.stringify(vv), "| mit Restlaufzeit 1:", gs.rosters.filter((r) => r.contractLength === 1).length);
+}

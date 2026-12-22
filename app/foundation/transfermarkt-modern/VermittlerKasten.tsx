@@ -16,6 +16,7 @@ export type VermittlerAngebotAnzeige = {
   preisMin: number;
   preisMax: number;
   restSaisons: number;
+  basis?: "verkaufswert";
 };
 
 export type VermittlerAuftragAnzeige = {
@@ -82,10 +83,10 @@ export default function VermittlerKasten(props: {
   }
   if (!angebot) return null;
   return (
-    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den anderen Klubs an (auch Auslandsklubs, wenn der Spielstand welche führt), zu einem Preis am unteren Ende des Marktwerts (heute ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
+    <div className="vorst vermittler" data-testid="tm-vermittler" title={`Der Vermittler bietet ${props.name} im nächsten Fenster (Saisonmitte oder Saisonende) den anderen Klubs an (auch Auslandsklubs, wenn der Spielstand welche führt), zu einem Preis ${angebot.basis === "verkaufswert" ? "knapp unter dem Verkaufswert (Marktwert heute" : "am unteren Ende des Marktwerts (heute"} ${betragC(angebot.mwFix)}). ${pr.Er} geht nur zu einem Team, das Bedarf UND Geld hat und ${pr.ihn} wirklich kauft. Keine Garantie: Findet sich keins, bleibt der Spieler.`}>
       <b>Spielervermittler: {betragC(angebot.preisMin)} bis {betragC(angebot.preisMax)}</b>
       <small>
-        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des Marktwerts (Vertrag <VertragsEnde saison={props.vertragBis} />). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.
+        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % des {angebot.basis === "verkaufswert" ? "Verkaufswerts" : "Marktwerts"} (Vertrag <VertragsEnde saison={props.vertragBis} />). Sucht im nächsten Fenster ein Team, das ihn wirklich nimmt. Keine Garantie.
       </small>
       <div className="akt">
         <button
