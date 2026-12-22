@@ -3287,6 +3287,8 @@ export type RosterEntry = {
    * noch zum ALTEN Gehalt liefen. `getTeamActualSalaryTotal` mischt daraus die Saisonsumme. Zugleich der Beleg
    * „einmal je Spieler und Saison“.
    */
+  /** Regel `vereinslosSofort`: verpflichtet, während der Spieltag schon feststand. Erst ab `matchdayIndex` (1-basiert) einsetzbar und bezahlt. */
+  spielberechtigtAb?: { seasonId: string; matchdayIndex: number } | null;
   inSaisonVerlaengerung?: {
     seasonId: string;
     /** Spieltage, die beim Unterschreiben schon gebucht waren (alt gerechnet). */
@@ -5249,6 +5251,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
   einsatzBoni?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORVERTRAG (22.12., lib/market/vorvertrag.ts): Angebote an Spieler mit auslaufendem Vertrag (laufende Saison). */

@@ -3,6 +3,7 @@
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { vereinslosSofortFensterLage } from "@/lib/market/vereinslos-sofort-lage";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
@@ -259,7 +260,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       // Ohne Zahl bleibt die Plakette weg.
     }
   }
-  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string) {
+  /** Gibt bei Fehlschlag den Anzeigetext zurück, sonst `null`. */
+  async function ladeKaufVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", playerId?: string): Promise<string | null> {
     try {
       const { daten } = await postJson<KaufVormerkAntwort>(
         "/api/transfermarkt/buy-vormerken",
@@ -270,9 +272,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       );
       setKaufVormerk(daten);
       void zaehleVormerkungen();
-      setKaufVormerkFehler(aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? "Vormerken hat nicht geklappt.") : null);
+      const meldung = aktion !== "lesen" && daten.success === false ? (KAUF_VORMERK_GRUND[daten.error ?? ""] ?? "Vormerken hat nicht geklappt.") : null;
+      setKaufVormerkFehler(meldung);
+      return meldung;
     } catch {
       setKaufVormerkFehler("Vormerken hat nicht geklappt.");
+      return "Vormerken hat nicht geklappt.";
     }
   }
   useEffect(() => {
@@ -540,14 +545,17 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const bedarfSchnitt = schnittVorkommen(bedarf);
   const slotsGesamt = Object.values(bedarf).reduce((m, e) => Math.max(m, ...e.auftritte.map((a) => a.nr)), 0);
   const fokusAblöse = fokus ? abloeseFuerKauf(fokus.item) : null;
-  const kannKaufen = Boolean(darfVerwalten && (transferWindow?.canBuy ?? true) && source === "sqlite");
+  // Regel `vereinslosSofort`: bei geschlossenem Fenster darf ein Vertragsloser trotzdem unterschreiben (der Server prüft es genauso).
+  const sofortLage = alterKontext ? vereinslosSofortFensterLage(alterKontext) : ({ moeglich: false } as const);
+  const sofortMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && sofortLage.moeglich);
+  const kannKaufen = Boolean(darfVerwalten && ((transferWindow?.canBuy ?? true) || sofortMoeglich) && source === "sqlite");
   const kaufVormerkenMoeglich = Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft && !(transferWindow?.canBuy ?? true) && kaufVormerk?.regelAktiv && (kaufVormerk.naechstesFenster ?? (kaufVormerk.mittelFensterLiegtVoraus ? "mitte" : null)));
   const vormerkFensterName = kaufVormerk?.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte";
   const kaufSperre = !darfVerwalten
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : props.ligaDraftLaeuft
       ? "Der Liga-Draft läuft: gepickt wird auf der Draft-Seite — fester Vertrag über 1 Saison, ohne Verhandlung."
-    : !(transferWindow?.canBuy ?? true)
+    : !(transferWindow?.canBuy ?? true) && !sofortMoeglich
       ? kaufVormerkenMoeglich
         ? `Kein Fenster offen: Kauf ${vormerkFensterName} vormerkbar, bezahlt wird zum Preis von dann.`
         : `Transferfenster: ${transferWindow?.phaseLabel ?? "geschlossen"}. Gekauft wird im Transferfenster.`
@@ -1069,6 +1077,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             disziplinName={disziplinNamen[disziplin]}
             eignungText={d.text}
             wirkungen={d.wirk}
+            sofort={sofortMoeglich && sofortLage.moeglich ? {
+              abSpieltag: sofortLage.abSpieltag,
+              vormerkFenster: kaufVormerkenMoeglich ? vormerkFensterName : null,
+              onVormerken: () => ladeKaufVormerkung("vormerken", z.item.playerId),
+            } : null}
             disziplinNamen={disziplinNamen}
             cash={cash}
             teamGehalt={teamGehalt}
@@ -1083,7 +1096,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             onAbgeschlossen={async ({ gameStateAfter }) => {
               setDialog(null);
               props.onCloseOfferPanel?.();
-              setHinweis(`${z.item.name} ist verpflichtet.`);
+              setHinweis(sofortMoeglich && sofortLage.moeglich && sofortLage.abSpieltag != null ? `${z.item.name} ist verpflichtet und ab Spieltag ${sofortLage.abSpieltag} einsetzbar.` : `${z.item.name} ist verpflichtet.`);
               await props.onBuyCompleted?.({ teamId, gameStateAfter });
               setFokusId(null);
               setNeuLaden((n) => n + 1);

@@ -58,7 +58,7 @@ const AUFFUELL_KREDIT_SAISONS = 4;
 const AUFFUELL_KREDIT_LUFT_JE_PLATZ = 0.2;
 
 /** Die Vereinslosen, billigstes Gehalt zuerst (nie ein Auslandsspieler). */
-function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string>) {
+export function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string>) {
   const vergeben = new Set<string>([...state.rosters.map((entry) => entry.playerId), ...schattenSpielerIds(state)]);
   return state.players
     .filter((player) => !vergeben.has(player.id) && !ohne.has(player.id))

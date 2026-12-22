@@ -198,11 +198,13 @@ export function ungebuchterAnteil(gameState: Pick<GameState, "season" | "seasonS
  * (`mischeSaisongehalt`) ist in diesem Modus nicht noetig, weil jeder Spieltag sein Gehalt selbst bucht.
  */
 export function gehaltAmSpieltag(
-  entry: Pick<RosterEntry, "inSaisonVerlaengerung">,
+  entry: Pick<RosterEntry, "inSaisonVerlaengerung" | "spielberechtigtAb">,
   seasonId: string,
   aktuell: number,
   matchdayIndex: number,
 ): number {
+  // Regel `vereinslosSofort`: vor der Spielberechtigung wird nichts gezahlt, „nur die restlichen Spieltage“.
+  if (entry.spielberechtigtAb && entry.spielberechtigtAb.seasonId === seasonId && matchdayIndex < entry.spielberechtigtAb.matchdayIndex) return 0;
   const v = entry.inSaisonVerlaengerung;
   if (!v || v.seasonId !== seasonId) return aktuell;
   if (Math.abs(aktuell - v.neuesGehalt) > 0.05) return aktuell;

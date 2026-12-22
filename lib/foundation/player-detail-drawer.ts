@@ -388,7 +388,7 @@ export type PlayerDetailDrawerData = {
     isUnavailable: boolean;
     blocker: "player_injured_unavailable" | null;
     /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): gesetzt, wenn der Spieler wegen Rot oder fuenf Gelber gesperrt ist (nicht verletzt). */
-    gesperrt?: { grund: "rot" | "gelb5" } | null;
+    gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
     lastRoll: {
       fatigueBefore: number;
       riskPercent: number;

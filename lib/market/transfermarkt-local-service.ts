@@ -1,3 +1,4 @@
+import { spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -1686,7 +1687,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
   // S7: enforce the buy transfer window here too, not just at the route — see
   // `isHumanInitiatedTransferSource`'s comment above.
-  if (isHumanInitiatedTransferSource(params.transferSource) && !isTransferBuyPhaseOpen(gameState)) {
+  // Regel `vereinslosSofort`: ein Vertragsloser darf auf Wunsch („Sofort verpflichten“) auch bei geschlossenem Fenster unterschreiben.
+  if (isHumanInitiatedTransferSource(params.transferSource) && !isTransferBuyPhaseOpen(gameState) && !(params.sofort && vereinslosSofortLage(gameState, params.playerId).moeglich)) {
     blockingReasons.push(new TransferWindowClosedError("buy_players", gameState).reason);
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
@@ -3016,7 +3018,8 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   // `isHumanInitiatedTransferSource`'s comment above. Unreachable for the human buy route (which
   // never sets `fastLocalBatch`/`deferPersist`); kept for symmetry with the slow path above so
   // every buy mutation site enforces the same rule.
-  if (isHumanInitiatedTransferSource(params.transferSource) && !isTransferBuyPhaseOpen(gameState)) {
+  // Regel `vereinslosSofort`: ein Vertragsloser darf auf Wunsch („Sofort verpflichten“) auch bei geschlossenem Fenster unterschreiben.
+  if (isHumanInitiatedTransferSource(params.transferSource) && !isTransferBuyPhaseOpen(gameState) && !(params.sofort && vereinslosSofortLage(gameState, params.playerId).moeglich)) {
     blockingReasons.push(new TransferWindowClosedError("buy_players", gameState).reason);
   }
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
@@ -3205,6 +3208,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         currentValue: marketValueReference,
         promisedRole,
         joinedSeasonId: gameState.season.id,
+        ...spielberechtigungFuerNeuzugang(gameState, params.playerId),
       },
     ],
     transferHistory: [
@@ -3341,6 +3345,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         currentValue: marketValueReference,
         promisedRole: preview.promisedRole ?? null,
         joinedSeasonId: save.gameState.season.id,
+        ...spielberechtigungFuerNeuzugang(save.gameState, params.playerId),
       },
     ],
     transferHistory: [
