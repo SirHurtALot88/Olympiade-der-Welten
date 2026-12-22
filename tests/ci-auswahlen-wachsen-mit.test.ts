@@ -99,8 +99,8 @@ describe("Render-Waechter", () => {
   });
 
   it("laeuft im PFLICHT-Job, nicht daneben", () => {
-    // `test-and-smoke` ist der Pflicht-Check. Steht der Schritt im falschen Job, ist er wirkungslos.
-    const pflichtJob = ci.slice(ci.indexOf("  test-and-smoke:"), ci.indexOf("  full-test-suite:"));
+    // `pflicht-tests` haengt am Pflicht-Check `test-and-smoke` (Sammel-Check). Im falschen Job waere der Schritt wirkungslos.
+    const pflichtJob = ci.slice(ci.indexOf("  pflicht-tests:"), ci.indexOf("  full-test-suite:"));
     expect(pflichtJob).toContain("npm run ci:render-waechter");
   });
 });

@@ -1276,8 +1276,12 @@ describe("CI-Weiche für die Kartenschmiede", () => {
     const liste = jobs("ci.yml");
     expect(liste.map(j => j.name)).toContain("kartenschmiede");
     expect(liste.map(j => j.name)).toContain("lec");
-    const ohne = liste.filter(j => !["weiche", "kartenschmiede", "lec"].includes(j.name) && !amGleis(j.rumpf)).map(j => j.name);
+    // Die beiden Sammel-Jobs hängen an ALLEN Jobs (auch an der Weiche) und müssen auch bei reinen Kartenschmiede-PRs
+    // laufen: `test-and-smoke` ist der Pflicht-Check (tests/ci-stufen.test.ts).
+    const sammler = ["volle-pruefung-bestanden", "test-and-smoke"];
+    const ohne = liste.filter(j => !["weiche", "kartenschmiede", "lec", ...sammler].includes(j.name) && !amGleis(j.rumpf)).map(j => j.name);
     expect(ohne).toEqual([]);
+    for (const j of liste.filter(j => sammler.includes(j.name))) expect(j.rumpf).toMatch(/^    needs: \[weiche, /m);
   });
 
   it("die Rangtreue-Schranke im Nightly hängt an der Weiche", () => {

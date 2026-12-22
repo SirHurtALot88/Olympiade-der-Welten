@@ -53,7 +53,12 @@ jobs:
     # umkippt, sobald der naechste Lauf den neuen Standard-Runner zieht.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
     outputs:
+      schon_geprueft: ${{ steps.bereits.outputs.schon_geprueft }}
       nur_kartenschmiede: ${{ steps.pruefe.outputs.nur_kartenschmiede }}
       kartenschmiede_beruehrt: ${{ steps.beruehrt.outputs.kartenschmiede }}
       lec_beruehrt: ${{ steps.beruehrt.outputs.lec }}
@@ -98,6 +103,13 @@ jobs:
           BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
           LABEL: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'volle-ci') }}
         run: bash scripts/ci-umfang.sh "$EREIGNIS" "$BASIS" "$LABEL" | tee -a "$GITHUB_OUTPUT"
+      # MAIN NICHT DOPPELT PRUEFEN (22.12.): ist der gepushte Stand Datei fuer Datei derselbe wie der voll gruen gepruefte
+      # PR-Kopf, fallen auf main die Test-Jobs weg (Bau und Lint bleiben, sie fuellen die Caches fuer die PRs).
+      - id: bereits
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-schon-geprueft.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
 
   # LEC-Cockpit (Lord Enterich Cards): eigene Prüfungen, unabhängig von der Oly-CI. Läuft, sobald
   # apps/LEC oder docs/enterich-cards berührt ist -- auch zusätzlich zur Oly-CI, wenn beides geändert wurde.
@@ -171,8 +183,24 @@ jobs:
             !/docs/design/**/*.gif
             !/docs/design/**/*.mp4
       - uses: ./.github/actions/npm-install
+      # Schnelle Stufe (22.12.): auf PRs ohne volle Pruefung nur die geaenderten Dateien, sonst alles. Eine Aenderung an
+      # eslint.config.* gehoert zum Kern und erzwingt die volle Stufe (scripts/ci-umfang.sh).
       - name: ESLint app/lib/components
-        run: NODE_OPTIONS=--max-old-space-size=6144 npx eslint app lib components --quiet
+        env:
+          BASIS: ${{ needs.weiche.outputs.volle_suite != 'true' && github.event.pull_request.base.sha || '' }}
+        run: |
+          export NODE_OPTIONS=--max-old-space-size=6144
+          if [ -z "$BASIS" ]; then
+            npx eslint app lib components --quiet
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASIS"
+          git diff --name-only --diff-filter=d "$BASIS" HEAD -- app lib components > "$RUNNER_TEMP/geaendert.txt"
+          mapfile -t dateien < <(grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' "$RUNNER_TEMP/geaendert.txt" || true)
+          echo "${#dateien[@]} geaenderte Dateien"
+          if [ "${#dateien[@]}" -gt 0 ]; then
+            npx eslint --quiet --no-warn-ignored "${dateien[@]}"
+          fi
 
   kartenschmiede:
     needs: weiche
@@ -201,9 +229,11 @@ jobs:
   # Der Next-Build steht im Job `build`, die Chromium-Browser-Smokes im Job `browser-smokes` -- alle drei
   # laufen PARALLEL statt hintereinander (vorher ein Job, gemessen 28-34 Minuten, davon Gameplay-Smoke 15:40).
   # Kein Schritt hier braucht Build oder Chromium (nachgeprueft an den Skripten).
-  test-and-smoke:
+  # HIESS BIS 22.12. `test-and-smoke` (die Kommentare oben meinen diesen Job). Der Name gehoert jetzt dem Sammel-Check am
+  # Ende der Datei. Auf PRs ohne volle Pruefung faehrt er nur flow-smoke, Quittungen und Perf-Smoke.
+  pflicht-tests:
     needs: weiche
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' }}
     runs-on: ubuntu-24.04
     # ZEITGRENZE AUF 40 MINUTEN — nachgemessen, nicht geraten (04.09., mehrere unabhaengige Laeufe
     # auf main und offenen PRs). Bei 30 Minuten lag der Job praktisch immer knapp DARUNTER statt
@@ -251,6 +281,8 @@ jobs:
       # eine feste Liste veraltet ab dem ersten neuen Waechter, und genau so eine nicht mitwachsende
       # Auswahl ist die Ursache, die hier behoben wird.
       - run: npm run ci:quelltext-waechter
+        # Auf PRs ohne volle Pruefung laufen diese Waechter in der Auswahl von `full-test-suite` mit, sonst doppelt.
+        if: ${{ needs.weiche.outputs.volle_suite == 'true' }}
       # DIE TESTS, DIE WIRKLICH RENDERN — 21 Dateien, 196 Tests, 15 Sekunden.
       #
       # Hier stand bis eben, der Absturz aus #586 (die Kaufphasen-Warnung warf beim Rendern der
@@ -265,6 +297,8 @@ jobs:
       # kommt in zehn Testdateien vor, alle lesen ihren Quelltext oder pruefen die Logik daneben.
       # Der Schritt ist das Geruest, in das so ein Test gehoert, nicht der Beweis, dass es ihn gibt.
       - run: npm run ci:render-waechter
+        # Auf PRs ohne volle Pruefung laufen diese Waechter in der Auswahl von `full-test-suite` mit, sonst doppelt.
+        if: ${{ needs.weiche.outputs.volle_suite == 'true' }}
       # DIE QUITTUNGEN — kostet Millisekunden und schliesst die Luecke, die Chris am 23.08. gefunden
       # hat: „hast du die anderen bugs auch alle auditiert und geprueft ob sie WIRKLICH gefixt
       # sind?" Der Bugfixing-Lauf verglich Meldungen gegen Quittungsdateien und hielt eine
@@ -317,6 +351,17 @@ jobs:
       - run: npm run build
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+      # KURZER STARTTEST (22.12.): auf kleinen PRs startet sonst kein Job die gebaute App.
+      - name: Starttest (App faehrt hoch und antwortet)
+        if: ${{ needs.weiche.outputs.arena_laufen != 'true' && needs.weiche.outputs.seiten_laufen != 'true' }}
+        env:
+          OLY_TUTORIAL: aus
+          OLY_AUTO_EXPORT_SAVES: "0"
+          OLY_AUTO_EXPORT_PUSH: "0"
+        run: |
+          npm run start > "${RUNNER_TEMP}/start.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          npm run app:check-live -- --startup-retries 90 --startup-delay-ms 2000 || { cat "${RUNNER_TEMP}/start.log"; exit 1; }
 
   # DER SEITEN-WÄCHTER (O29, 13.12.): geht alle Ansichten der Icon-Schiene samt Reitern im echten Browser durch und findet
   # Seitenscroll, gekappten Text, überlappende Karten, Plus/Minus ohne Farbe, rohe IDs/NaN, Konsolenfehler und HTTP >= 400
@@ -329,9 +374,15 @@ jobs:
   # Weiche: auf Pull Requests nur bei berührter Oberfläche (`seiten_laufen`, scripts/ci-umfang.sh), auf main immer.
   seiten-waechter:
     needs: weiche
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # ZWEI TEILE (22.12.): der Lauf ueber alle Ansichten war mit 7,5 bis 9 Minuten einer der laengsten Jobs eines PR.
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2]
+    name: seiten-waechter (Teil ${{ matrix.teil }}/2)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -378,7 +429,7 @@ jobs:
       - name: Seiten-Waechter (nur neue Funde sind rot)
         run: |
           SAVE_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/seiten-save.json", "utf8").replace(/^[^{]*/, "")).saveId)')"
-          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --url http://localhost:3000 --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json
+          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --url http://localhost:3000 --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json --teil "${{ matrix.teil }}/2"
         env:
           ZEIT: ${{ github.event_name == 'pull_request' && '--budget 540000 --ohne-reiter' || '--budget 780000' }}
         timeout-minutes: 15
@@ -386,7 +437,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: seiten-waechter
+          name: seiten-waechter-${{ matrix.teil }}
           path: ${{ runner.temp }}/seiten-waechter
           if-no-files-found: ignore
           retention-days: 7
@@ -397,7 +448,7 @@ jobs:
   # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer.
   browser-smokes:
     needs: weiche
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     # 40 Minuten wie zuvor im Gesamtjob (Begruendung dort: Gameplay-Smoke 15:43-16:02, Schwankung der Installation).
     timeout-minutes: 40
@@ -592,7 +643,7 @@ jobs:
   # tests/setup, tests/helpers, .github/ und scripts/ci-*|fahre-* (Regeln: scripts/ci-umfang.sh).
   full-test-suite:
     needs: weiche
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' }}
     runs-on: ubuntu-24.04
     # ZEITGRENZE 60 -> 35 MINUTEN (22.12.): die 60 waren fuer Shard 1 mit den vier schweren Dateien (38 bis 45
     # Minuten). Die laufen jetzt anderswo, ein Shard braucht rund 10 Minuten.
@@ -626,7 +677,7 @@ jobs:
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-full-suite-shard-${{ matrix.shard }}.sqlite" >> "$GITHUB_ENV"
       - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
-      # EINMAL JE VOLLEM LAUF (22.12.): hier laeuft nur der Rest. Was `test-and-smoke`, `arena-chromium-tests` und
+      # EINMAL JE VOLLEM LAUF (22.12.): hier laeuft nur der Rest. Was `pflicht-tests`, `arena-chromium-tests` und
       # `persistenz-suiten` ohnehin fahren, liefert scripts/ci-testgruppen.ts nicht mit (vorher liefen 571 von 1937
       # Dateien mehrfach, 117 von 306 Testminuten). Damit entfallen auch die vier einzeln gefahrenen schweren Dateien
       # auf Shard 1: Service und Parity laufen im Arena-Job, die beiden eingabe-Dateien in den Persistenz-Suiten.
@@ -682,7 +733,7 @@ jobs:
     needs: weiche
     # Auf Pull Requests nur, wenn Arena/Wertung/Spielablauf/Infrastruktur beruehrt sind (`arena_laufen`, Pfadliste in
     # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer. Ein uebersprungener Job gilt als bestanden.
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # VIER PARALLELE GRUPPEN (05.12. drei, 22.12. vier): die Schritte liefen frueher hintereinander (gemessen
@@ -836,12 +887,12 @@ jobs:
   # Konkurrenzgrenze 2) plus der Batch der restlichen rund 200 Dateien (zuletzt gemessen ca.
   # 16-19 Min., skaliert mit der wachsenden Dateizahl) zusammen nahe an die alten 30 Minuten
   # heranreichen -- 40 laesst echten CI-Varianz-Puffer, nicht nur die neue Bestzeit.
-  # EINMAL JE VOLLEM LAUF (22.12.): `--ohne-anderswo` laesst weg, was `test-and-smoke` und `arena-chromium-tests` schon
+  # EINMAL JE VOLLEM LAUF (22.12.): `--ohne-anderswo` laesst weg, was `pflicht-tests` und `arena-chromium-tests` schon
   # fahren (scripts/ci-testgruppen.ts); `full-test-suite` faehrt umgekehrt keine dieser Persistenz-Dateien mehr. Damit ist
   # dieser Job in einem vollen Lauf der einzige Ort fuer sie. Auf PRs ohne erzwungene Volle wie bisher.
   persistenz-suiten:
     needs: weiche
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # VIER SHARDS (Effizienz-Auftrag 05.12.): gemessen 25-36 Minuten in EINEM Job. Dieselbe Gesamtmenge, jede
@@ -992,3 +1043,30 @@ jobs:
             echo "::error::Das Lockfile wurde wahrscheinlich mit npm < 12 neu erzeugt -- bitte mit npm >= 12 neu generieren (npm install -g npm@12 && npm install --package-lock-only)."
             exit 1
           fi
+
+  # MERKZEICHEN "VOLL GEPRUEFT" (22.12.): laeuft nur, wenn auf einem PR wirklich ALLES gefahren wurde und nichts rot ist.
+  # `scripts/ci-schon-geprueft.sh` sucht auf main nach genau diesem Namen.
+  volle-pruefung-bestanden:
+    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.volle_suite == 'true' && needs.weiche.outputs.arena_laufen == 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "Volle Pruefung bestanden."
+
+  # DER SAMMEL-CHECK (22.12.). Der Regelsatz "main" auf GitHub verlangt genau `test-and-smoke`; Auto-Merge wartete deshalb
+  # nur auf diesen einen Job. Jetzt heisst so der Job, der auf ALLE anderen wartet: uebersprungen ist in Ordnung, rot oder
+  # abgebrochen nicht. `always()`, weil ein uebersprungener Pflicht-Check als bestanden zaehlt. Wer einen Job dazulegt,
+  # traegt ihn in beide `needs`-Listen ein (tests/ci-stufen.test.ts wacht darueber). Die Tests selbst: `pflicht-tests`.
+  test-and-smoke:
+    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter, volle-pruefung-bestanden]
+    if: ${{ always() && github.event.action != 'closed' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Alle Jobs gruen
+        env:
+          ERGEBNISSE: ${{ toJSON(needs) }}
+        run: |
+          echo "$ERGEBNISSE" | jq -r 'to_entries[] | "\(.value.result)  \(.key)"'
+          echo "$ERGEBNISSE" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
