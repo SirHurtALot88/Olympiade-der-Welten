@@ -151,7 +151,7 @@ export function baueArenaHudKontext(input: {
   // VOR DEM SPIELTAG (22.12.): ± und „Heute“ vergleichen mit dem Stand vor dem Spieltag, nicht vor der Disziplin (sonst „▲3“ gegen den Platz nach Disziplin 1).
   const ligaTeams = gameState.teams.filter((t) => ligaTeamIds.size === 0 || ligaTeamIds.has(t.teamId));
   const spieltagGebucht = ligaTeams.some((t) => standings[t.teamId]?.matchdayBaselineId === matchdayId);
-  const vorPaar = spieltagGebucht ? buildStandingsMatchdayRankPair(ligaTeams.map((t) => ({ teamId: t.teamId, teamName: t.name })), standings) : null;
+  const vorPaar = spieltagGebucht ? buildStandingsMatchdayRankPair(ligaTeams.map((t) => ({ teamId: t.teamId, teamName: t.name })), standings, gameState) : null;
   const vorSpieltag = (teamId: string) => {
     const rang = vorPaar?.get(teamId)?.previousRank;
     if (rang == null) return null;

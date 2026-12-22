@@ -1147,6 +1147,7 @@ export default function DisciplineStageArena({
             league: gameState.seasonState?.leagueByTeamId?.[team.teamId] ?? null,
           })),
           canonicalStandings,
+          gameState,
         )
       : null;
     const standings: MatchdayPanelStandingRow[] = results.map((r) => {

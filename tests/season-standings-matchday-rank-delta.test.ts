@@ -181,6 +181,29 @@ describe("Spieltags-Wertung: Vorher-/Nachher-Rang aus derselben Baseline-Rechnun
     }
   });
 
+  it("loest Punktgleichheit wie die Tabelle auf (Diff vor dem Spieltag), nicht nach Name", () => {
+    // Nach Spieltag 3 stand Beta (Diff +6) vor Alpha (Diff -6), beide 90 Punkte.
+    const zeile = (id: string, teamId: string, verhaeltnis: number) => ({ matchdayResultId: id, teamId, disciplineId: "schach", verhaeltnis });
+    const gameState = {
+      seasonState: {
+        seasonId: "s1",
+        matchdayResults: [
+          { id: "r3", seasonId: "s1", matchdayId: "matchday-3", status: "preview_applied" },
+          { id: "r4", seasonId: "s1", matchdayId: "matchday-4", status: "preview_applied" },
+        ],
+        disciplineResults: [zeile("r3", "A", -6), zeile("r3", "B", 6), zeile("r4", "A", 20), zeile("r4", "B", -20)],
+      },
+    } as unknown as Parameters<typeof buildStandingsMatchdayRankPair>[2];
+    const pairs = buildStandingsMatchdayRankPair(
+      teams,
+      { A: standing(92, 90), B: standing(90, 90), C: standing(80, 80) },
+      gameState,
+    );
+    expect(pairs.get("B")?.previousRank).toBe(1);
+    expect(pairs.get("A")?.previousRank).toBe(2);
+    expect(pairs.get("A")?.currentRank).toBe(1);
+  });
+
   it("liefert null ohne jede Baseline — kein erfundener Ausgangsrang", () => {
     const pairs = buildStandingsMatchdayRankPair(teams, {
       A: standing(0, null),
