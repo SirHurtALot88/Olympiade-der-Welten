@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -34,11 +35,8 @@ export type AwardsHoverKontext = {
 function TeamZeichen({ gameState, saison }: { gameState: GameState | null; saison: ReiterSaison }) {
   const team = saison.teamId ? gameState?.teams.find((t) => t.teamId === saison.teamId) ?? null : null;
   const logo = team ? getTeamLogoModel(team).src : null;
-  if (logo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="spa-logo" src={logo} alt="" />;
-  }
-  return <span className="spa-logo spa-logo--code">{saison.teamCode ?? ""}</span>;
+  const kuerzel = <span className="spa-logo spa-logo--code">{saison.teamCode ?? ""}</span>;
+  return logo ? <OptimizedMediaImage className="spa-logo" src={logo} alt="" fallbackLabel={saison.teamCode ?? undefined} loading="eager" fallback={kuerzel} /> : kuerzel;
 }
 
 function tipSaison(k: AwardsHoverKontext, s: ReiterSaison, laeuft: boolean): TipInhalt {
