@@ -182,11 +182,11 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const g of gebuchteKlauseln(gameState)) {
     const v = g.vertrag;
     const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
-    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_bonus" ? "einsatz_bonus" : "einsatz_praemie";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_praemie" ? "einsatz_praemie" : "einsatz_bonus";
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
     const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
     const woher = teamName(v.zahlerTeamId) ?? "einem Team";
-    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
     add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
     if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
   }

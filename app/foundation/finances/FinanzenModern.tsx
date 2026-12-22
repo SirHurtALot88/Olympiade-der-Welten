@@ -44,6 +44,7 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import { SponsorWappen } from "@/components/foundation/sponsor/SponsorWappen";
 
 import ArenaAnsicht from "./ArenaAnsicht";
+import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
 import { vorstandKachel } from "./VorstandKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
@@ -462,6 +463,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
           </span>
         </div>
       ) : null}
+      <OffeneBoni zeilen={m.offeneBoni} />
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Wann" kopf={kopf("wann")} titel="Reihenfolge der Buchungen; Klick sortiert, nochmal klicken dreht die Richtung" />
         <FinKopf text="Art" kopf={kopf("art")} />

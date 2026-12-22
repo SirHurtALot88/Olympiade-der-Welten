@@ -15,6 +15,8 @@ Im Angebotskasten (`AngebotMachen.tsx`, Block `spr-angebot-klauseln`) drei Regle
 
 **Buchung** (`lib/finance/klauseln-buchung.ts`, Hook `bucheKlauselnImAbschluss` im Spieltagsabschluss neben `bucheFaelligeAbloeseRaten`): Verträge in `seasonState.klauselVertraege` (Art `weiterverkauf`, `einsatz_bonus`, `einsatz_praemie`), idempotent über `gebucht` und `erledigt`. Kontobuch/Kontoauszug: neue Arten `weiterverkauf_anteil`, `einsatz_bonus`, `einsatz_praemie` (Transfer-Chronik gruppiert sie; `kontobuch-uns`: Umlauf, die Spieler-Prämie ist eine Senke). Die Kasse darf durch eine Klausel unter 0 gehen (kein Geisterstopp im Abschluss).
 
+**Seit 22.12.:** Bonus je Spieltag mit Einsatz und die Wahl der Schwelle stehen in `einsatz-boni.md` (Stempel `einsatzBoni`).
+
 ## S8: Forderungen des Spielers im Gespräch (`lib/market/spieler-klauseln.ts`)
 
 Im Spielergespräch (S5) fordert ein Spieler **höchstens eine** zusätzliche Bedingung, deterministisch (Hash aus Spieler, Käufer, Saison; kein Würfel):

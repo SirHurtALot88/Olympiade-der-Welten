@@ -11,9 +11,11 @@ import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
-import { KLAUSELN, KLAUSEL_WORT_TEXT, bonusMaxFuer, klauselSaetze } from "@/lib/market/klauseln";
+import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
+import { KLAUSELN, KLAUSEL_WORT_TEXT, klauselSaetze } from "@/lib/market/klauseln";
 import { NEIN_TEXT } from "@/lib/market/spieler-gespraech-text";
 import { SpielerGespraech } from "./SpielerGespraech";
+import { EinsatzBonusRegler } from "./EinsatzBonusRegler";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -66,7 +68,10 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const [weiterverkauf, setWeiterverkauf] = useState(0);
   const [bonusEinsaetze, setBonusEinsaetze] = useState(0);
   const [bonusBetrag, setBonusBetrag] = useState(0);
-  const [klauselWorte, setKlauselWorte] = useState<{ weiterverkauf: keyof typeof KLAUSEL_WORT_TEXT | null; bonus: keyof typeof KLAUSEL_WORT_TEXT | null } | null>(null);
+  // Bonus je Spieltag mit Einsatz (Stempel `einsatzBoni`).
+  const spieltagAktiv = klauselnAktiv && einsatzBoniAktivFuer(gameState, matchdayId);
+  const [spieltagBonus, setSpieltagBonus] = useState({ spieltage: 0, betrag: 0 });
+  const [klauselWorte, setKlauselWorte] = useState<{ weiterverkauf: keyof typeof KLAUSEL_WORT_TEXT | null; bonus: keyof typeof KLAUSEL_WORT_TEXT | null; spieltag?: keyof typeof KLAUSEL_WORT_TEXT | null } | null>(null);
   const [wunsch, setWunsch] = useState<VerhandlungsWunsch | null>(null);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -116,19 +121,21 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
     setWeiterverkauf(laufend?.klauseln?.weiterverkaufProzent ?? 0);
     setBonusEinsaetze(laufend?.klauseln?.einsatzBonus?.einsaetze ?? 0);
     setBonusBetrag(laufend?.klauseln?.einsatzBonus?.betrag ?? 0);
+    setSpieltagBonus(laufend?.klauseln?.spieltagBonus ?? { spieltage: 0, betrag: 0 });
   }, [gegenMarke]); // eslint-disable-line react-hooks/exhaustive-deps
   // Die Klauseln, die der Kasten gerade eingestellt hat (leer = keine); der Server bringt sie in die erlaubte Form und bewertet sie.
   const klauselnEingabe: AngebotKlauseln | null = klauselnAktiv
     ? {
         weiterverkaufProzent: weiterverkauf,
         einsatzBonus: bonusEinsaetze > 0 && bonusBetrag > 0 ? { einsaetze: bonusEinsaetze, betrag: bonusBetrag } : null,
+        ...(spieltagAktiv ? { spieltagBonus: spieltagBonus.spieltage > 0 && spieltagBonus.betrag > 0 ? spieltagBonus : null } : {}),
       }
     : null;
-  const klauselnMarke = `${weiterverkauf}:${bonusEinsaetze}:${bonusBetrag}:${Math.round(gesamt * 10)}`;
+  const klauselnMarke = `${weiterverkauf}:${bonusEinsaetze}:${bonusBetrag}:${spieltagBonus.spieltage}:${spieltagBonus.betrag}:${Math.round(gesamt * 10)}`;
   // Wie viel die Klauseln dem Verkaeufer wert sind, kommt vom Server als WORT (nie als Zahl); kurz gewartet, damit nicht jeder Schritt am Regler einen Aufruf macht.
   useEffect(() => {
     if (!klauselnAktiv || !weg.wunsch || !weg.meinTeamId || weg.meinTeamId === data.teamId) return;
-    if (weiterverkauf <= 0 && !(bonusEinsaetze > 0 && bonusBetrag > 0)) {
+    if (weiterverkauf <= 0 && !(bonusEinsaetze > 0 && bonusBetrag > 0) && !(spieltagBonus.spieltage > 0 && spieltagBonus.betrag > 0)) {
       setKlauselWorte(null);
       return;
     }
@@ -365,41 +372,25 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
                 hinweis="Verkaufst du den Spieler später mit Gewinn (Verkaufspreis minus dein Kaufpreis), bekommt das Team diesen Anteil davon, automatisch. Nie bei Verlust. Gilt fünf Saisons, einmal. Ein Talent mit Aufstiegschancen ist dem Team viel wert, ein alternder Spieler nichts."
                 testId="spielerprofil-angebot-regler-weiterverkauf"
               />
-              <ReglerZeile
-                label="Bonus ab Einsätzen"
-                wert={bonusEinsaetze}
-                min={0}
-                max={KLAUSELN.einsaetzeMax}
-                schritt={KLAUSELN.einsaetzeSchritt}
-                anzeige={bonusEinsaetze === 0 ? "kein Bonus" : `nach ${bonusEinsaetze} Einsätzen`}
-                onChange={(neu) => {
-                  setBonusEinsaetze(neu);
-                  if (neu > 0 && bonusBetrag === 0) setBonusBetrag(KLAUSELN.bonusSchritt * 2);
-                  if (neu === 0) setBonusBetrag(0);
-                }}
-                disabled={reglerZu}
-                hinweis="Hat der Spieler bei dir so viele Einsätze (jede Disziplin zählt), zahlst du dem Team einmal den Bonus. Spielt er nicht, kostet es nichts. Gilt zwei Saisons."
-                testId="spielerprofil-angebot-regler-bonus-einsaetze"
-              />
-              {bonusEinsaetze > 0 ? (
-                <ReglerZeile
-                  label="Bonus"
-                  wert={bonusBetrag}
-                  min={KLAUSELN.bonusSchritt}
-                  max={Math.max(KLAUSELN.bonusSchritt, bonusMaxFuer(marktwert))}
-                  schritt={KLAUSELN.bonusSchritt}
-                  anzeige={`${ohneC(bonusBetrag)} C`}
-                  onChange={setBonusBetrag}
-                  disabled={reglerZu}
-                  testId="spielerprofil-angebot-regler-bonus-betrag"
-                />
-              ) : null}
-              {klauselWorte && (klauselWorte.weiterverkauf || klauselWorte.bonus) ? (
+              {klauselWorte?.weiterverkauf ? (
                 <div className="spr-angebot-klausel-urteil" data-testid="spielerprofil-angebot-klausel-urteil">
-                  {klauselWorte.weiterverkauf ? <span>Den Anteil hält das Team für <b>{KLAUSEL_WORT_TEXT[klauselWorte.weiterverkauf]}</b>.</span> : null}
-                  {klauselWorte.bonus ? <span> Den Bonus hält es für <b>{KLAUSEL_WORT_TEXT[klauselWorte.bonus]}</b>.</span> : null}
+                  <span>Den Anteil hält das Team für <b>{KLAUSEL_WORT_TEXT[klauselWorte.weiterverkauf]}</b>.</span>
                 </div>
               ) : null}
+              <EinsatzBonusRegler
+                einmal={{ einsaetze: bonusEinsaetze, betrag: bonusBetrag }}
+                onEinmal={(neu) => {
+                  setBonusEinsaetze(neu.einsaetze);
+                  setBonusBetrag(neu.betrag);
+                }}
+                jeSpieltag={spieltagBonus}
+                onJeSpieltag={setSpieltagBonus}
+                spieltagAktiv={spieltagAktiv}
+                marktwert={marktwert}
+                disabled={reglerZu}
+                urteilEinmal={klauselWorte?.bonus}
+                urteilSpieltag={klauselWorte?.spieltag}
+              />
             </div>
           ) : null}
             </>
