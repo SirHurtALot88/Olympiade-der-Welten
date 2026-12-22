@@ -144,7 +144,7 @@ export function VitrineTafel({ modell, pronomen }: { modell: AwardsReiterModell;
               className="spa-platz"
               inhalt={{ titel: `${z.label}: noch nicht gewonnen`, fuss: awardDef(z.id)?.kriterium ?? `Gemessen wird: ${z.misst}.` }}
             >
-              <AwardEmblem emblem={AWARD_EMBLEM[z.id] ?? "medaille"} stufe={1} label={z.label} groesse={2.6} aus />
+              <AwardEmblem emblem={AWARD_EMBLEM[z.id] ?? "medaille"} stufe={1} label={z.label} groesse={2.1} aus />
               <small>{z.label}</small>
             </Tip>
           ))}

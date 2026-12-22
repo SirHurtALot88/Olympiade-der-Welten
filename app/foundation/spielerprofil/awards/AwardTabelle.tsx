@@ -108,6 +108,7 @@ export function tipJetzt(k: AwardsHoverKontext, z: AwardZeile): TipInhalt {
         : j.fehlt != null
           ? [{ name: `Fehlt bis Platz ${j.plaetze}`, wert: j.fehlt > 0 ? `${zahlText(j.fehlt, z.stellen)}${z.einheit}` : "gleichauf, Zweitwertung", summe: true }]
           : []),
+      ...(!j.drin && j.grenzeVerdeckt ? [{ name: `Abstand bis Platz ${j.plaetze}`, wert: "verdeckt" }] : []),
     ],
     fuss: nach,
   };
@@ -131,6 +132,8 @@ export function RangKaestchen({ rang, feld }: { rang: number; feld: number }) {
 export function Bahn({ z }: { z: AwardZeile }) {
   const j = z.jetzt;
   if (j.art !== "rang" || j.wert == null) return null;
+  // Ohne eine einzige Vergleichsmarke waere der Balken immer voll und saehe nach „vorne“ aus.
+  if (j.spitze == null && j.grenze == null) return nix;
   const max = Math.max(j.spitze ?? 0, j.grenze ?? 0, j.wert) * 1.06 || 1;
   const anteil = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
   return (
@@ -265,7 +268,7 @@ export function AwardTabelle({
       <Tip className="spa-zelle spa-lauf" inhalt={tipJetzt(kontext, z)}>
         <Abstand z={z} />
       </Tip>
-      <span className="spa-zelle li spa-lauf">
+      <Tip className="spa-zelle li spa-lauf" inhalt={tipJetzt(kontext, z)}>
         <span className="spa-fuehrt">
           {z.jetzt.art === "rang" && z.jetzt.fuehrt ? (
             <>
@@ -275,7 +278,7 @@ export function AwardTabelle({
             z.jetzt.grund ?? ""
           )}
         </span>
-      </span>
+      </Tip>
     </div>
   );
 

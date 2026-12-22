@@ -128,6 +128,8 @@ export type JetztStand = {
   drin: boolean;
   /** Fehlt bis zum letzten Platz, der noch zaehlt. */
   fehlt: number | null;
+  /** Die Grenze zu Platz 3 bzw. 6 haengt an fremden, verdeckbaren Zahlen: weder sie noch der Abstand werden gezeigt. */
+  grenzeVerdeckt: boolean;
   /** Vorsprung auf den ersten Platz ohne Award (nur wenn drin). */
   vorsprung: number | null;
   /** Wert des letzten Platzes, der zaehlt (Platz 3, All-Star: 6, Krone: 1), und des Ersten. */
@@ -361,14 +363,14 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
       if (!(gameState.rosters.find((r) => r.playerId === id)?.salary ?? 0)) return "Ohne Vertrag kein Gehalt.";
       const tage = new Set(buchungen.map((b) => b.spieltag)).size;
       const halb = Math.ceil(Math.max(1, stand.modell.gespielteSpieltage.length) / 2);
-      return tage < halb ? `Mindestens ${halb} Spieltage im Einsatz nötig, bisher ${tage}.` : "Noch keine Player Points.";
+      return tage < halb ? `Erst ab ${halb} Einsatz-Spieltagen, bisher ${tage}.` : "Noch keine Player Points.";
     }
     case "allrounder": {
       const leer = FARBEN.filter((f) => !(ppJeFarbe[f] > 0)).map((f) => FARB_NAME[f]);
       return leer.length ? `Noch keine PP in ${leer.join(", ")}.` : "Noch keine Player Points.";
     }
     case "comeback": {
-      if (!verletzt.some((v) => v.matchdaysMissed >= 3)) return "Keine Verletzung von mindestens 3 Spieltagen in dieser Saison.";
+      if (!verletzt.some((v) => v.matchdaysMissed >= 3)) return "Keine Verletzung ab 3 Spieltagen Dauer.";
       return "Noch keine 5 Einsätze nach der Rückkehr.";
     }
     case "fanliebling":
@@ -385,7 +387,7 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
 }
 
 const leererStand = (art: "aus" | "verdeckt", grund: string, plaetze: number): JetztStand => ({
-  art, rang: null, wert: null, wertText: null, plaetze, drin: false, fehlt: null, vorsprung: null, grenze: null, spitze: null, gebucht: 0, fuehrt: null, grund,
+  art, rang: null, wert: null, wertText: null, plaetze, drin: false, fehlt: null, grenzeVerdeckt: false, vorsprung: null, grenze: null, spitze: null, gebucht: 0, fuehrt: null, grund,
 });
 
 export function baueAwardsReiterModell(
@@ -476,6 +478,8 @@ export function baueAwardsReiterModell(
     const eintrag = liste[idx]!;
     const rang = idx + 1;
     const drin = rang <= plaetze;
+    // Bei verdeckbaren Messgroessen verraten weder Grenze, Abstand noch Spitze fremde Zahlen.
+    const grenzeVerdeckt = Boolean(VERDECKBAR[def.id]) && !liste.slice(plaetze - 1, plaetze).every((x) => k.eigen(x.id));
     return {
       art: "rang",
       rang,
@@ -483,10 +487,10 @@ export function baueAwardsReiterModell(
       wertText: wertText(def, eintrag.wert),
       plaetze,
       drin,
-      fehlt: !drin && grenze != null ? r2(grenze - eintrag.wert) : null,
+      fehlt: !drin && grenze != null && !grenzeVerdeckt ? r2(grenze - eintrag.wert) : null,
+      grenzeVerdeckt,
       vorsprung: drin && liste[plaetze] ? r2(eintrag.wert - liste[plaetze]!.wert) : null,
-      // Bei verdeckbaren Messgroessen verraten weder Grenze noch Spitze fremde Zahlen.
-      grenze: VERDECKBAR[def.id] && !liste.slice(plaetze - 1, plaetze).every((x) => k.eigen(x.id)) ? null : grenze,
+      grenze: grenzeVerdeckt ? null : grenze,
       spitze: oeffentlich(spitze?.wert ?? null),
       gebucht: gebuchtStufe,
       fuehrt,

@@ -183,6 +183,9 @@ describe("Ansichts-Modell des Reiters", () => {
     expect(zeile(ohneTeam, "schnaeppchen").jetzt).toMatchObject({ grenze: null, spitze: null, fuehrt: { wertText: null } });
     const eigen = baue("b", { betrachterTeamId: "T1" });
     expect(zeile(eigen, "schnaeppchen").jetzt.fuehrt!.wertText).toContain("PP je C");
+    // Auch der Abstand bis Platz 3 verraet keine fremde Zahl.
+    expect(zeile(baue("e"), "schnaeppchen").jetzt).toMatchObject({ rang: 5, fehlt: null, grenze: null, grenzeVerdeckt: true });
+    expect(zeile(baue("e", { betrachterTeamId: "T1" }), "schnaeppchen").jetzt).toMatchObject({ rang: 5, grenzeVerdeckt: false, fehlt: expect.any(Number) });
   });
 
   it("Zusammenfassung, Vitrine, Wirkung und Spieltage", () => {

@@ -86,7 +86,7 @@
 .spa-rk { grid-template-columns: minmax(0, 1.55fr) minmax(0, auto) minmax(0, auto) minmax(0, 1fr); }
 .spa-haelt { color: var(--stufe-gruen); font-weight: 700; }
 .spa-weg { color: var(--bc-leise); }
-.spa-rolle { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; max-height: 10.6em; }
+.spa-rolle { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; max-height: 10.9em; }
 .spa-leg { display: flex; gap: 0.8em; margin-left: auto; color: var(--bc-leise); font-size: 0.74em; white-space: nowrap; }
 .spa-leg i { display: inline-block; width: 2px; height: 0.8em; margin-right: 0.3em; vertical-align: -0.1em; }
 .spa-leg i.is-bronze { background: #d08a4e; }
@@ -105,5 +105,6 @@
 .spa-wt { grid-column: 1 / -1; align-self: end; font-weight: 700; font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spa-wt em { margin-left: 0.3em; font-style: normal; font-weight: 500; font-size: 0.8em; color: var(--bc-leise); }
 .spa-vit--leer { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
-.spa-platz { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; min-width: 0; min-height: 0; overflow: hidden; border: 1px dashed var(--bc-linie); border-radius: 0.45em; cursor: help; }
-.spa-platz small { max-width: 100%; padding: 0 0.3em; color: var(--bc-stumm); font-size: 0.68em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spa-platz { display: flex; align-items: center; gap: 0.35em; padding: 0 0.35em; min-width: 0; min-height: 0; overflow: hidden; border: 1px dashed var(--bc-linie); border-radius: 0.45em; cursor: help; }
+.spa-platz small { min-width: 0; color: var(--bc-leise); font-size: 0.68em; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
+.spa-platz .awd-em { flex: none; }
