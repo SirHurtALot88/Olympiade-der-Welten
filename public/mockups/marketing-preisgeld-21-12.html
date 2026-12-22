@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marketing mit eigenen Ansichten, Sponsoren mit TV-Geldern (Mockup 21.12.)</title>
+<!--
+  MARKETING-SEITE NEU UND TV-GELDER-REITER, MOCKUP 21.12. Konzept: docs/design/marketing-preisgeld-konzept-21-12.md.
+  Anlass (Chris, 21.12. 20:45): "Dann moechte ich gerne eine eigene Ansicht haben fuer Fans, Marketing, Verlauf und den Markenbotschafter. Also nicht nur,
+  dass sich rechts das veraendert ... Dass bei Fans sieht man wirklich, dass mit den Fans auch vielleicht eine Entwicklung"; "Gesicht klingt auch irgendwie
+  weird ... Markenbotschafter oder sowas"; "Da fehlt dann uebrigens auch noch ein Reiter mit der Preisgeldverteilung. Also einmal, dass man sieht, wie viel
+  Gelder werden verteilt und wie werden sie verteilt, was ist der Sockelbetrag und was ist der Preisgeldbetrag"; Farb-Partner-Bonustopf "sollte man auch
+  wirklich beibehalten".
+  Kein App-Code, kein PixelLab (0 Generationen): Teamlogo aus public/team-logos/, Portraets aus public/portraits/, Wappen aus public/sprites/sponsoren/.
+  ECHT (Live-Abbild 21.12. 20:40, Spielstand "CF new", Well Done, Saison 1, nach Spieltag 3): Kader, Werbegeld, Passung, Team-Anteil, Fanprofil
+        (marketingTeamUebersicht), Fanbasis je Spieltag, Gruende, Stimmung, Heimspiele, Dauerkarten (holeArenaStand), Fans der 20 Klubs der Liga 1,
+        Sponsorvertrag (Garantie = Sockel), Sponsorziel, Sponsorentermine, Farb-Partner, Ruf (baueSterneUebersicht), Welt-Faktor mit Ausblick
+        (getSeasonEconomyFactorWindow: 1,08 / 1,04 / 0,85 / 1,02 / 1,15), Markenbotschafter-Kandidaten (gesichtKandidaten).
+  GERECHNET (Chris 21.12. 22:26: die LAUFENDE Saison zaehlt mit, Gewichte 5 4 3 2 1 = laufende + vier davor; "CF new" laeuft noch mit dem alten
+        Sponsor-Topf): TV-Gelder fuer diese Liga (40 Klubs, Welt-Faktor 1,08) mit ligageldTeam / ligageldGesamt, Wertung = Tabelle von heute.
+  NICHT MEHR GEZEIGT (Chris 21.12. 22:28): Praemien nach Tabellenrang im Sponsorvertrag, den Tabellenplatz bezahlen die TV-Gelder.
+        Mein Sponsor = Sockel + Sonderziele + Farb-Partner. VORSCHLAG und so beschriftet: Ziel 3 (Werbegeld, Typ aus sponsor-sterne-ziele.ts, Betrag
+        als Beispiel).
+  ENTSCHIEDEN (Chris 22.12. 07:56): TV-Geld je Spieltag nach der aktuellen Tabelle, am letzten Spieltag eine Korrekturbuchung auf die Endtabelle,
+        ihr Stand wird jederzeit gezeigt. Im Mockup gerechnet mit der Annahme: Spieltag 1 nach Ligamitte, Spieltag 2 und 3 nach Platz 16.
+  BEISPIEL (nur mit dem Schalter "Beispiel: 4 Saisons"): die Zeilen Saison 2 bis 4 im Verlauf.
+  SPONSOREN-REITER IM MOCKUP: 1 Mein Sponsor (neu, nimmt "Ziele und Praemien" in sich auf), 2 Vertrag im Detail (bleibt, hier nicht gezeichnet), 3 TV-Gelder (neu).
+  DIAGRAMME werden nach dem Layout in echter Pixelgroesse gezeichnet (zeichne()), deshalb keine verzerrte Schrift bei 1920 und 2560.
+  URL: ?seite=marketing|sponsoren &ansicht=fans|marketing|verlauf|botschafter|sponsor|tv &liga=1|2 &beispiel=1 &still=1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#b45ad8; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#e0637a; --spe:#4fc7b2; --men:#62a0f4; --soc:#ac8af2;
+  --schrift-haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --schrift-zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem; --r-s:.375rem;
+}
+html{font-size:clamp(11px,min(.8333vw,1.4815vh),30px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#020305;color:var(--tinte);font-family:var(--schrift-zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;line-height:1.25}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+img{display:block}
+h2,h3,h4,p{margin:0}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .leise{color:var(--leise)} .gold{color:var(--gold)} .creme{color:var(--creme)} .stumm{color:var(--stumm)}
+.pow{--f:var(--pow)} .spe{--f:var(--spe)} .men{--f:var(--men)} .soc{--f:var(--soc)}
+.re{text-align:right}
+
+.demo{height:2.375rem;display:flex;align-items:center;gap:.5rem;padding:0 .875rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem;margin-right:.25rem}
+.demo a,.demo button{padding:.15rem .6rem;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo .an{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+body.still .demo{display:none}
+
+.app{display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - 2.375rem);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.625rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:2.6rem;height:2.6rem;border-radius:.56rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:.625rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail i{width:2.5rem;height:2.1rem;border-radius:.5rem;display:grid;place-items:center}
+.rail i::after{content:"";width:1.1rem;height:1.1rem;border-radius:.25rem;border:2px solid #2c3648}
+.rail i.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06))}
+.rail i.an::after{border-color:var(--gold)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+.top{flex:none;display:flex;align-items:center;gap:1rem;padding:.55rem 1.25rem .45rem;border-bottom:1px solid var(--linie);background:#080b11}
+.top .ti em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;font-weight:700;color:var(--gold)}
+.top .ti h1{margin:0;font:400 2.1rem/1 var(--schrift-haus);color:#fff}
+.top .sp{flex:1}
+.top .box{padding:.35rem .8rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(12,16,23,.7)}
+.top .box em{display:block;font-style:normal;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.top .box b{font-size:1.25rem;font-weight:700;color:var(--creme)}
+.top .weiter{padding:.6rem 1.6rem;background:var(--gold);color:#17120a;font-weight:700;letter-spacing:.08em;clip-path:polygon(.7rem 0,100% 0,calc(100% - .7rem) 100%,0 100%)}
+
+.hero{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:1.25rem;padding:.7rem 1.25rem 0;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 140% at 30% 0%,rgba(240,195,90,.12),transparent 70%),linear-gradient(90deg,#0b0f16,#06080c 60%)}
+.hk{display:flex;align-items:center;gap:.8rem;padding-bottom:.7rem}
+.hk .crest{width:3.4rem;height:3.4rem;border-radius:.6rem;overflow:hidden;border:2px solid var(--heim);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk em{display:block;font-style:normal;font-size:.74rem;letter-spacing:.16em;font-weight:700;color:var(--gold);white-space:nowrap}
+.hk .sub{margin-top:.25rem;font-size:1rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.hk .sub b{color:var(--creme);font-weight:600}
+.tabs{display:flex;align-items:flex-end;gap:.45rem;min-width:0}
+.dtab{position:relative;flex:1 1 auto;min-width:0;max-width:24rem;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:.65rem;padding:.55rem 1.3rem .6rem 1.1rem;
+  background:rgba(18,24,36,.72);border:1px solid var(--linie);border-bottom:0;clip-path:polygon(.875rem 0,100% 0,calc(100% - .875rem) 100%,0 100%);color:var(--leise)}
+.dtab.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(18,24,36,.92) 70%);color:var(--tinte)}
+.dtab.an::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--gold)}
+.dtab.aus{opacity:.5;cursor:default}
+.dtab .nr{width:2.1rem;height:2.1rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.15rem;font-weight:700;background:rgba(0,0,0,.35);border:1px solid var(--linie);color:var(--creme)}
+.dtab .nr svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dtab.an .nr{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.dtab em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab b{display:block;font:400 1.2rem/1.1 var(--schrift-haus);white-space:nowrap}
+.dtab .w{text-align:right;font-size:1.3rem;font-weight:700;color:var(--creme);white-space:nowrap}
+.dtab .w small{display:block;font-size:.7rem;font-weight:600;color:var(--stumm);letter-spacing:.04em}
+.dtab .neu{display:inline-block;margin-right:.35rem;font-size:.62rem;font-weight:700;letter-spacing:.1em;padding:0 .35rem;border-radius:999px;background:var(--gut);color:#06200f}
+.hr{display:flex;align-items:center;gap:.6rem;padding-bottom:.7rem}
+.kpi{padding:.35rem .8rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(12,16,23,.7);min-width:7rem;text-align:right}
+.kpi em{display:block;font-style:normal;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap}
+.kpi b{display:block;font-size:1.35rem;font-weight:700;line-height:1.1;color:var(--creme);white-space:nowrap}
+
+.sicht{flex:1;min-height:0;padding:.9rem 1.25rem 1rem;display:none;gap:.9rem}
+.sicht.an{display:grid}
+.karte{position:relative;min-width:0;min-height:0;background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.karte > header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.55rem .9rem;border-bottom:1px solid var(--linie)}
+.karte > header h2{font:400 1.3rem/1.1 var(--schrift-haus);color:#fff;white-space:nowrap}
+.inh{flex:1;min-height:0;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.65rem}
+.klein{font-size:.9rem;color:var(--leise);line-height:1.3}
+.klein b{color:var(--creme);font-weight:600}
+.kz{display:grid;gap:.6rem}
+.kz > div{padding:.45rem .7rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28);min-width:0}
+.kz em{display:block;font-style:normal;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap}
+.kz b{display:block;font-size:1.75rem;font-weight:700;line-height:1.1;color:#fff;white-space:nowrap}
+.kz b small{font-size:1rem;color:var(--leise);font-weight:600}
+.kz span{display:block;font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marke{display:inline-flex;align-items:center;padding:.05rem .4rem;border-radius:.25rem;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(244,230,196,.1);color:var(--creme);white-space:nowrap}
+.marke.po{background:rgba(98,211,148,.9);color:#06200f} .marke.ne{background:rgba(255,96,88,.9);color:#2a0705} .marke.leer{background:none;border:1px solid var(--linie-2);color:var(--stumm)}
+.marke.gd{background:var(--gold);color:#17120a}
+.ktag{display:inline-flex;align-items:center;padding:.02rem .4rem;border-radius:.25rem;border:1px solid var(--f);color:var(--f);font-size:.8rem;font-weight:600;background:color-mix(in srgb,var(--f) 12%,transparent)}
+svg text{font-family:var(--schrift-zahl)}
+.zl{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;padding:.2rem 0;border-bottom:1px solid rgba(244,230,196,.07);font-size:.95rem}
+.zl span{color:var(--leise);min-width:0}
+.zl b{font-weight:700;color:var(--creme);white-space:nowrap}
+.zl.su{border-top:1px solid var(--linie-2);border-bottom:0;margin-top:.1rem}
+.zl b.plus{color:var(--gut)} .zl b.minus{color:var(--warn)}
+.zl.su span{color:var(--tinte);font-weight:600}
+
+/* ── Fans ── */
+#s-fans{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.15fr) 25rem;grid-template-rows:minmax(0,1.12fr) minmax(0,1fr)}
+#f-basis{grid-column:1/4} #f-profil{grid-column:4;grid-row:1/3}
+#f-basis .kz{grid-template-columns:repeat(5,minmax(0,1fr))}
+.chart{flex:1 1 0;min-height:0;width:100%;height:0;display:block}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 3.4rem;align-items:center;gap:.5rem;font-size:.95rem;padding:.14rem 0}
+.gr .bk{position:relative;height:.6rem;background:rgba(244,230,196,.07);border-radius:999px}
+.gr .bk i{position:absolute;top:0;bottom:0;border-radius:999px}
+.gr b{text-align:right;font-weight:700}
+.fh{display:grid;grid-template-columns:1.4rem minmax(0,3.6fr) repeat(3,minmax(0,1fr)) 3.4rem;gap:.6rem;align-items:center;padding:.24rem 0;border-bottom:1px solid rgba(244,230,196,.07);font-size:.95rem}
+.fh.kopf{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:var(--leise);font-weight:600;padding:0 0 .2rem}
+.fh.geist{color:var(--stumm);border-bottom:0}
+.fh .geg{font-weight:600;white-space:nowrap;line-height:1.15}
+.fh .geg small{display:block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.fh .au{position:relative;height:1.3rem;border-radius:.2rem;background:rgba(244,230,196,.07);overflow:hidden;font-size:.86rem;font-weight:600;color:var(--tinte)}
+.fh .au i{position:absolute;left:0;top:0;bottom:0;background:rgba(240,195,90,.38)}
+.fh .au.voll i{background:rgba(98,211,148,.45)}
+.fh .au b{position:absolute;inset:0;display:grid;place-items:center;font-weight:600}
+.ton{position:relative;height:.5rem;border-radius:999px;background:linear-gradient(90deg,var(--warn),#39404d 50%,var(--gut));margin:.55rem 0 .2rem}
+.ton u{position:absolute;top:-.35rem;width:.3rem;height:1.2rem;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #000;transform:translateX(-50%)}
+.tonl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--stumm)}
+.lz{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.4rem;align-items:start;padding:.12rem 0;font-size:.82rem}
+.lz em{font-style:normal;color:var(--stumm);letter-spacing:.08em;text-transform:uppercase;font-size:.72rem;padding-top:.1rem}
+.lz span{display:flex;flex-wrap:wrap;gap:.25rem}
+.fb{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 2.2rem;gap:.5rem;align-items:center;padding:.14rem 0}
+.fb b{font-weight:700;color:var(--f)}
+.fb .bk{height:.5rem;border-radius:999px;background:rgba(244,230,196,.07);overflow:hidden}
+.fb .bk i{display:block;height:100%;background:var(--f)}
+.fb span{text-align:right;font-weight:700}
+.sek{border-top:1px solid var(--linie);padding-top:.5rem}
+.sek h4{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:.25rem}
+
+/* ── Marketing ── */
+#s-marketing{grid-template-columns:minmax(0,1fr) 27rem;grid-template-rows:auto minmax(0,1fr)}
+#m-fluss{grid-column:1/3}
+.fluss{display:flex;align-items:stretch;gap:.5rem}
+.fluss .k{flex:1 1 0;min-width:0;padding:.45rem .7rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28)}
+.fluss .k em{display:block;font-style:normal;font-size:.7rem;letter-spacing:.11em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fluss .k b{display:block;font-size:1.6rem;font-weight:700;color:#fff;line-height:1.1;white-space:nowrap}
+.fluss .k span{display:block;font-size:.84rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fluss .k.ziel{border-color:rgba(240,195,90,.55);background:rgba(240,195,90,.08)}
+.fluss .k.ziel b{color:var(--gold)}
+.fluss .k.grau b{color:var(--leise)}
+.fluss .op{flex:none;align-self:center;font-size:1.6rem;font-weight:700;color:var(--stumm);width:1rem;text-align:center}
+.tab{flex:1;min-height:0;display:flex;flex-direction:column}
+.th,.tz{display:grid;grid-template-columns:var(--cols);align-items:center;gap:.7rem;padding:0 .9rem}
+.th{flex:none;height:1.9rem;border-bottom:1px solid var(--linie)}
+.th button{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th button.an{color:var(--gold)}
+.tk{flex:1;min-height:0;display:flex;flex-direction:column}
+.tz{flex:1 1 0;min-height:0;border-bottom:1px solid rgba(244,230,196,.06);border-left:3px solid transparent;cursor:pointer}
+.tz.gew{background:rgba(240,195,90,.08);border-left-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(240,195,90,.45)}
+.tz.su{flex:none;height:2.2rem;background:rgba(0,0,0,.3);border-top:1px solid var(--linie-2);cursor:default;font-weight:700}
+.tz .nm b{display:block;font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tz .nm small{display:flex;gap:.3rem;align-items:center;font-size:.8rem;color:var(--leise);white-space:nowrap}
+.stapel{display:flex;height:.42rem;border-radius:999px;overflow:hidden;background:rgba(244,230,196,.07)}
+.rwz small{font-size:.8rem;color:var(--leise)} .rwz small b{color:var(--creme)}
+.pz{display:flex;align-items:center;gap:.4rem;min-width:0}
+.pz strong{font-size:1.25rem;font-weight:700;white-space:nowrap}
+.pz span{display:flex;gap:.2rem;min-width:0;overflow:hidden}
+.pc{font-style:normal;font-size:.74rem;padding:0 .28rem;border-radius:.2rem;border:1px solid var(--linie);color:var(--leise);white-space:nowrap}
+.pc.po{border-color:rgba(98,211,148,.6);color:var(--gut)} .pc.ne{border-color:rgba(255,96,88,.6);color:var(--warn)}
+.gross{font-size:1.5rem;font-weight:700;color:#fff}
+.aq .bk{height:.36rem;border-radius:999px;background:rgba(244,230,196,.07);overflow:hidden}
+.aq .bk i{display:block;height:100%;background:var(--gold)}
+.aq small{font-size:.8rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.aq small b{color:var(--creme)}
+.zw b{display:block;font-weight:700} .zw small{display:block;font-size:.76rem;color:var(--leise);white-space:nowrap}
+.frage h4{font-size:.95rem;font-weight:700;color:var(--gold);margin-bottom:.1rem}
+#m-detail .zl{font-size:.88rem;padding:.13rem 0}
+
+/* ── Verlauf ── */
+#s-verlauf{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+#v-saison{grid-row:1/3}
+.vt{display:grid;grid-template-columns:3.2rem 4.6rem 5.6rem 3.6rem minmax(0,1fr) minmax(0,1fr) 4rem 4rem;gap:.6rem;align-items:center;padding:.32rem 0;border-bottom:1px solid rgba(244,230,196,.07);font-size:.95rem}
+.vt.kopf{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:var(--leise);font-weight:600;padding:.1rem 0 .3rem}
+.vt .ff{display:flex;height:.55rem;border-radius:999px;overflow:hidden}
+.vt.geist{opacity:.42}
+.chr{display:grid;grid-template-columns:5.2rem minmax(0,1fr) 4.2rem;gap:.6rem;align-items:baseline;padding:.3rem 0;border-bottom:1px solid rgba(244,230,196,.07);font-size:.95rem}
+.chr em{font-style:normal;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.chr span{color:var(--tinte)} .chr span small{color:var(--leise);font-size:.86rem}
+.knopf{padding:.15rem .65rem;border:1px solid var(--linie-2);border-radius:999px;font-size:.82rem;font-weight:600;color:var(--creme)}
+.knopf.an{background:var(--gold);color:#17120a;border-color:var(--gold)}
+
+/* ── Markenbotschafter ── */
+#s-botschafter{grid-template-columns:minmax(0,1fr) 30rem}
+.bz{--cols:minmax(0,1.2fr) 6.6rem 8rem 6.4rem 11rem 8.4rem 6.5rem 4.6rem}
+.bz.tz{flex:1 1 0}
+.bz .sp{display:flex;align-items:center;gap:.7rem;min-width:0}
+.bz .sp img{width:3.2rem;height:3.2rem;border-radius:.5rem;object-fit:cover;border:1px solid var(--linie-2);flex:none}
+.bz .sp b{font:400 1.35rem/1.1 var(--schrift-haus);color:#fff;display:block;white-space:nowrap}
+.bz .sp small{display:flex;gap:.3rem;margin-top:.2rem}
+.bz .tr{border-left:1px solid var(--linie);padding-left:.8rem}
+.poster{position:relative;flex:none;height:15rem;border-radius:var(--r-s);overflow:hidden;border:1px solid rgba(240,195,90,.5)}
+.poster img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(6,8,12,.95))}
+.poster div{position:absolute;left:.8rem;right:.8rem;bottom:.6rem;z-index:1}
+.poster h3{font:400 2rem/1 var(--schrift-haus);color:#fff}
+.hinweis{padding:.45rem .7rem;border:1px solid rgba(240,195,90,.4);border-radius:var(--r-s);background:rgba(240,195,90,.07);font-size:.95rem;color:var(--tinte)}
+.hinweis b{color:var(--gold)}
+
+/* ── Mein Sponsor ── */
+#s-sponsor{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+#sp-leiter{grid-column:1;grid-row:1} #sp-farbe{grid-column:2;grid-row:1/3} #sp-vertrag{grid-column:1;grid-row:2}
+.kz.frei span{white-space:normal;line-height:1.25}
+.leiter{position:relative;height:3.4rem;display:flex;border-radius:var(--r-s);overflow:hidden;border:1px solid var(--linie)}
+.leiter i{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:1.15rem;white-space:nowrap;border-right:2px solid #06080c}
+.leiter .sicher{background:var(--gold);color:#17120a}
+.leiter .offen{background:repeating-linear-gradient(135deg,rgba(240,195,90,.22) 0 .45rem,rgba(240,195,90,.08) .45rem .9rem);color:var(--creme)}
+.leiter .farbe{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--pow) 34%,transparent) 0 .45rem,color-mix(in srgb,var(--pow) 13%,transparent) .45rem .9rem);color:var(--creme)}
+.leiter .extra{background:repeating-linear-gradient(135deg,rgba(172,138,242,.28) 0 .45rem,rgba(172,138,242,.1) .45rem .9rem);color:var(--creme)}
+.stufen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.stufe{padding:.7rem .9rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28);border-top:3px solid var(--linie-2);min-width:0}
+.stufen.drei{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stufe.ok{border-top-color:var(--gut)} .stufe.zi{border-top-color:var(--soc)} .stufe.fa{border-top-color:var(--pow)}
+.stufe em{display:block;font-style:normal;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.stufe.ok em{color:var(--gut)}
+.stufe b{display:block;font-size:1.9rem;font-weight:700;color:#fff;line-height:1.15}
+.stufe strong{display:block;font-size:1.1rem;font-weight:600;color:var(--creme)}
+.stufe span{display:block;font-size:.95rem;color:var(--leise)}
+.chance{height:.32rem;border-radius:999px;background:rgba(244,230,196,.08);margin-top:.3rem;overflow:hidden}
+.chance i{display:block;height:100%;background:var(--gold)}
+.unten{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.4rem}
+.spalte{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+.spalte .zl{font-size:1.05rem;padding:.42rem 0}
+#sp-leiter .inh{gap:.9rem}
+#sp-farbe .inh{gap:.7rem}
+#sp-farbe .fp{padding:.75rem .8rem}
+#sp-farbe .vert div{padding:.5rem .2rem}
+.dz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .8rem;align-items:center;padding:.75rem .9rem;border:1px solid var(--linie);border-left:4px solid var(--f);border-radius:var(--r-s);background:rgba(0,0,0,.28)}
+.dzk b{display:block;font-size:1.05rem;font-weight:700;color:#fff}
+.dzk span{display:block;font-size:.9rem;color:var(--leise)}
+.dz strong{font-size:1.45rem;font-weight:700;color:#fff;white-space:nowrap}
+.dz .zb,.dz .tonl{grid-column:1/3}
+#sp-leiter .dz{padding:.7rem .9rem}
+#sp-leiter .spalte{gap:.75rem}
+.dzk b .vor,.schritt b .vor,.vor{display:inline-block;margin-left:.45rem;font-size:.62rem;font-weight:700;letter-spacing:.1em;padding:0 .4rem;border-radius:999px;border:1px solid var(--acht);color:var(--acht);vertical-align:.1em;line-height:1.5}
+.zb{position:relative;display:flex;height:.6rem;border-radius:999px;margin-top:.45rem}
+.zb i{display:block;height:100%}
+.zb .null{background:rgba(244,230,196,.1);border-radius:999px 0 0 999px}
+.zb .teil{background:linear-gradient(90deg,rgba(172,138,242,.25),var(--soc))}
+.zb .voll{background:var(--gut);border-radius:0 999px 999px 0}
+.zb u{position:absolute;top:-.3rem;width:.3rem;height:1.2rem;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #000;transform:translateX(-50%)}
+.fp{display:grid;grid-template-columns:4.4rem minmax(0,1fr) auto;gap:.7rem;align-items:center;padding:.5rem .7rem;border:1px solid var(--linie);border-left:4px solid var(--f);border-radius:var(--r-s);background:color-mix(in srgb,var(--f) 7%,rgba(0,0,0,.3))}
+.fp.dein{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--f) 60%,transparent)}
+.fp .kz2 b{display:block;font-size:1.5rem;font-weight:700;color:var(--f);line-height:1}
+.fp .kz2 small{font-size:.66rem;letter-spacing:.12em;color:var(--leise);text-transform:uppercase}
+.fp .mi b{display:block;font-size:.98rem;font-weight:600;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp .mi small{display:block;font-size:.82rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp .geld{text-align:right}
+.fp .geld b{display:block;font-size:1.3rem;font-weight:700;color:#fff;white-space:nowrap}
+.fp.aus{opacity:.55}
+.pkt{display:flex;gap:.2rem;margin-top:.35rem}
+.pkt i{font-style:normal;width:1.35rem;height:1.35rem;border-radius:.25rem;display:grid;place-items:center;font-size:.74rem;font-weight:700;background:rgba(244,230,196,.07);color:var(--stumm)}
+.pkt i.geld{background:rgba(240,195,90,.3);color:var(--creme)}
+.pkt i.ich{outline:2px solid #fff;color:#fff}
+.vert{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3rem}
+.vert div{padding:.3rem .2rem;text-align:center;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28)}
+.vert em{display:block;font-style:normal;font-size:.68rem;color:var(--leise);letter-spacing:.08em}
+.vert b{display:block;font-size:1.05rem;font-weight:700;color:var(--creme)}
+.vert span{font-size:.76rem;color:var(--stumm)}
+.vkopf{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 19rem;gap:1rem;align-items:center}
+.vkopf img{width:4.2rem;height:4.2rem;border-radius:.6rem;border:1px solid var(--linie-2);background:#0a0d13;image-rendering:pixelated}
+.vkopf h3{font:400 1.5rem/1.1 var(--schrift-haus);color:#fff}
+.sterne{color:var(--gold);letter-spacing:.1em} .sterne i{font-style:normal;color:rgba(244,230,196,.2)}
+
+/* ── TV-Gelder ── */
+#s-tv{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.topf{display:flex;height:3rem;border-radius:var(--r-s);overflow:hidden;border:1px solid var(--linie)}
+.topf i{display:flex;flex-direction:column;justify-content:center;padding:0 .7rem;font-style:normal;border-right:2px solid #06080c;min-width:0;white-space:nowrap}
+.topf i b{font-size:1.1rem;font-weight:700} .topf i small{font-size:.76rem;opacity:.85}
+.topf .s1{background:#8a7335;color:#fff} .topf .l1{background:var(--gold);color:#17120a}
+.topf .s2{background:#3d5f8f;color:#fff} .topf .l2{background:var(--men);color:#06162b}
+.topfl{display:flex;font-size:.9rem;color:var(--leise)}
+.topfl span b{color:var(--creme)}
+.eigen{display:flex;height:1.5rem;border-radius:var(--r-s);overflow:hidden;border:1px dashed var(--linie-2)}
+.eigen i{display:flex;align-items:center;padding:0 .7rem;font-style:normal;font-size:.85rem;color:var(--creme);background:rgba(172,138,242,.16);white-space:nowrap}
+.tvz{--cols:3.2rem minmax(0,11.5rem) minmax(0,1fr) 4.6rem 5rem 6rem 5.4rem}
+.tvz.tz{cursor:default}
+.tvz.tz.ich{background:rgba(240,195,90,.1);box-shadow:inset 0 0 0 1px rgba(240,195,90,.5);border-left-color:var(--gold)}
+.tvz .kl{display:flex;align-items:center;gap:.45rem;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvz .kl img{width:1.25rem;height:1.25rem;border-radius:.2rem;object-fit:cover;flex:none}
+.tvb{display:flex;height:.7rem;border-radius:.2rem;overflow:hidden;background:rgba(244,230,196,.05)}
+.tvb .so{background:#8a7335} .tvb .le{background:var(--gold)}
+body[data-liga="2"] .tvb .so{background:#3d5f8f} body[data-liga="2"] .tvb .le{background:var(--men)}
+.schritt{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.6rem;align-items:start}
+.schritt .n{width:2rem;height:2rem;border-radius:.5rem;display:grid;place-items:center;font-weight:700;font-size:1.1rem;color:var(--gold);border:1px solid rgba(240,195,90,.5);background:rgba(0,0,0,.35)}
+.schritt b{display:block;font-size:1.02rem;font-weight:700;color:#fff}
+.schritt span{display:block;font-size:.92rem;color:var(--leise);line-height:1.3}
+.schritt span b{display:inline;font-size:inherit;color:var(--creme);font-weight:600}
+.gw5{display:inline-flex;gap:.2rem;vertical-align:middle}
+.gw5 i{font-style:normal;display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:.25rem;background:var(--gold);color:#17120a;font-weight:700;font-size:.9rem}
+.tvgross{font-size:3.2rem;font-weight:700;line-height:1;color:#fff;white-space:nowrap}
+.tvgross.plus{color:var(--gut)} .tvgross.minus{color:var(--warn)}
+.tvoben{grid-column:1/3;min-width:0;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.5fr) minmax(0,1.05fr);gap:.9rem}
+.wskala{position:relative;height:.6rem;border-radius:999px;background:linear-gradient(90deg,var(--warn),#39404d 50%,var(--gut));margin:.35rem 0 .2rem}
+.wskala.gold{background:linear-gradient(90deg,#8a7335,var(--gold))}
+.wskala u{position:absolute;top:-.15rem;width:2px;height:.9rem;background:rgba(255,255,255,.55);transform:translateX(-50%)}
+.wskala i{position:absolute;top:-.3rem;width:.32rem;height:1.2rem;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #000;transform:translateX(-50%)}
+.wjahre{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3rem}
+.wjahre div{padding:.25rem .2rem;text-align:center;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28);min-width:0}
+.wjahre div.jetzt{border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(240,195,90,.45)}
+.wjahre em{display:block;font-style:normal;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.wjahre b{display:block;font-size:1.2rem;font-weight:700;line-height:1.15}
+.wjahre span{display:block;font-size:.72rem;color:var(--stumm);white-space:nowrap}
+#tv-topf .kz{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tv-topf .kz b{font-size:1.5rem}
+.tvgross small{font-size:1.4rem;color:var(--leise)}
+</style>
+</head>
+<body>
+<div class="demo" id="demo"></div>
+<div class="app">
+  <nav class="rail"><div class="logo"><img src="../team-logos/W-D.jpg" alt=""></div><i></i><i></i><i></i><i></i><i></i><i></i><i id="r-mk"></i><i id="r-sp"></i><i></i><i></i></nav>
+  <main>
+    <div class="top">
+      <div class="ti"><em>VEREIN</em><h1 id="seitentitel"></h1></div>
+      <span class="sp"></span>
+      <div class="box"><em>Saison 1 · Spieltag</em><b class="t">4 <small class="leise">/ 20</small></b></div>
+      <div class="box"><em>Kasse</em><b class="t">55,3 C</b></div>
+      <div class="weiter">WEITER · DISZIPLIN 2 SPIELEN</div>
+    </div>
+    <div class="hero" id="hero"></div>
+    <section class="sicht" id="s-fans"></section>
+    <section class="sicht" id="s-marketing"></section>
+    <section class="sicht" id="s-verlauf"></section>
+    <section class="sicht" id="s-botschafter"></section>
+    <section class="sicht" id="s-sponsor"></section>
+    <section class="sicht" id="s-tv"></section>
+  </main>
+</div>
+<script>
+const D = {"team":{"id":"W-D","name":"Well Done","liga":1,"saison":1,"spieltag":4,"spieltage":20,"kasse":55.3},"mk":{"profil":{"teamId":"W-D","name":"Well Done","ton":-0.5555555555555556,"zielgruppe":"Küchenbrigade","mag":{"rassen":["Orc","Dwarf"],"klassen":["Warlord","Berserker"],"traits":["Feisty","Obsessive","Diligent"]},"meidet":{"rassen":["Aqua"],"klassen":[],"traits":["Caring","Lazy"]},"fanfarbe":[6,8,4,2]},"erfolg":{"punkte":0,"grund":"erste Saison, noch kein Teamerfolg","stufe":"keiner"},"werbegeld":2.82,"teamAnteile":1.07,"spielerAnteile":1.75,"teammarke":3.97,"ansKasse":5.36,"mittlAnteil":38,"zeilen":[{"id":"player-1102-sage","name":"Sage","kl":"Mage","ra":"Human","bild":"/portraits/sage.jpg","rating":22.78,"gehalt":2.51,"rest":1,"traits":["Altruistic","Gambler"],"gesicht":false,"moralOhne":60,"e":{"rw":22.2,"le":0.8,"au":18.4,"ty":3,"sch":0,"ton":0.12,"kante":0.23,"pas":0.92,"pK":-0.05,"pT":-0.01,"pTh":0,"pF":-0.01,"thema":[],"m":20.5,"wg":0,"q":43,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Selbstlos +8 · Zocker −3","p":5},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 60 · (Moral − 60) ÷ 4","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-2369-runenhuhn","name":"Runenhuhn","kl":"Tactician","ra":"Animal","bild":"/portraits/runenhuhn.jpg","rating":32.39,"gehalt":3.99,"rest":1,"traits":["Caring","Altruistic","Relaxed","Timid","Mercenary"],"gesicht":false,"moralOhne":60,"e":{"rw":13,"le":6.6,"au":6.4,"ty":0,"sch":0,"ton":0.87,"kante":0.32,"pas":0.75,"pK":-0.04,"pT":-0.11,"pTh":-0.07,"pF":-0.03,"thema":["Fürsorglich −0,5"],"m":9.8,"wg":0,"q":46,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Fürsorglich +5 · Selbstlos +8 · Schüchtern +3 · Käuflich −8","p":8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 60 · (Moral − 60) ÷ 4","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-2268-dorga","name":"Dorga","kl":"Templar","ra":"Dwarf","bild":"/portraits/dorga.jpg","rating":51.82,"gehalt":12,"rest":1,"traits":["Diligent","Ambitious","Fearless","Diva"],"gesicht":true,"moralOhne":68,"e":{"rw":54,"le":22.8,"au":29.2,"ty":2,"sch":0,"ton":-0.23,"kante":0.26,"pas":1.12,"pK":-0.05,"pT":0.03,"pTh":0.15,"pF":-0.01,"thema":["Dwarf +1","Fleißig +0,5"],"m":60.5,"wg":2.37,"q":36,"team":0.86,"ihn":1.51,"moral":9,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Diva −8","p":-12},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 68 · (Moral − 60) ÷ 4","p":2},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-1795-grolok-stonewhisper","name":"Grolok Stonewhisper","kl":"Tactician","ra":"Orc","bild":"/portraits/grolok-stonewhisper.jpg","rating":46.23,"gehalt":7.29,"rest":1,"traits":["Altruistic","Eloquent"],"gesicht":false,"moralOhne":71,"e":{"rw":42,"le":20,"au":22,"ty":0,"sch":0,"ton":1,"kante":0.36,"pas":0.97,"pK":-0.03,"pT":-0.12,"pTh":0.15,"pF":-0.03,"thema":["Orc +1"],"m":40.7,"wg":0.23,"q":49,"team":0.12,"ihn":0.12,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Selbstlos +8","p":8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 71 · (Moral − 60) ÷ 4","p":3},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-0428-geargrinder","name":"Geargrinder","kl":"Tank","ra":"Construct","bild":"/portraits/geargrinder.jpg","rating":40.35,"gehalt":4.67,"rest":1,"traits":["Flexible","Feisty","Mercenary","Obsessive"],"gesicht":false,"moralOhne":62,"e":{"rw":28.8,"le":13,"au":14.8,"ty":1,"sch":0,"ton":-0.25,"kante":0.15,"pas":1.12,"pK":-0.07,"pT":0.03,"pTh":0.15,"pF":0.01,"thema":["Rauflustig +0,5","Besessen +0,5"],"m":32.3,"wg":0.01,"q":31,"team":0,"ihn":0.01,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Käuflich −8","p":-8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 62 · (Moral − 60) ÷ 4","p":1},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-0780-amber","name":"Amber","kl":"Rogue","ra":"Human","bild":"/portraits/amber.jpg","rating":42.17,"gehalt":5.95,"rest":1,"traits":["Flexible","Renegade"],"gesicht":false,"moralOhne":80,"e":{"rw":36.7,"le":15.3,"au":18.4,"ty":3,"sch":0,"ton":-0.47,"kante":0.28,"pas":1.04,"pK":-0.04,"pT":0.06,"pTh":0,"pF":0.03,"thema":[],"m":38.3,"wg":0.14,"q":39,"team":0.06,"ihn":0.08,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Aufsässig −4","p":-4},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 80 · (Moral − 60) ÷ 4","p":5},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-1040-elythra","name":"Elythra","kl":"Mage","ra":"Construct","bild":"/portraits/elythra.jpg","rating":38.97,"gehalt":5.45,"rest":1,"traits":["Caring","Relaxed","Lazy","FaintHearted"],"gesicht":false,"moralOhne":66,"e":{"rw":18.7,"le":12.9,"au":2.8,"ty":3,"sch":0,"ton":0.23,"kante":0.16,"pas":0.74,"pK":-0.07,"pT":-0.03,"pTh":-0.15,"pF":-0.01,"thema":["Fürsorglich −0,5","Faul −0,5"],"m":13.9,"wg":0,"q":45,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Fürsorglich +5","p":5},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 66 · (Moral − 60) ÷ 4","p":2},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-2246-gronkslime","name":"Gronkslime","kl":"Tank","ra":"Construct","bild":"/portraits/gronkslime.jpg","rating":35.54,"gehalt":5.27,"rest":1,"traits":["Flexible","FaintHearted","Mercenary"],"gesicht":false,"moralOhne":61,"e":{"rw":11.9,"le":8.1,"au":2.8,"ty":1,"sch":0,"ton":-0.03,"kante":0.02,"pas":0.92,"pK":-0.1,"pT":0,"pTh":0,"pF":0.01,"thema":[],"m":10.9,"wg":0,"q":30,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Käuflich −8","p":-8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 61 · (Moral − 60) ÷ 4","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-0366-orinex","name":"Orinex","kl":"Warlord","ra":"Construct","bild":"/portraits/orinex.jpg","rating":48,"gehalt":7.98,"rest":1,"traits":["Ambitious","Caring","Loyal","FaintHearted"],"gesicht":false,"moralOhne":66,"e":{"rw":41.3,"le":20.3,"au":16,"ty":5,"sch":0,"ton":0.78,"kante":0.23,"pas":0.86,"pK":-0.05,"pT":-0.09,"pTh":0,"pF":0.01,"thema":["Warlord +0.5","Fürsorglich −0,5"],"m":35.5,"wg":0.06,"q":49,"team":0.03,"ihn":0.03,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Fürsorglich +5 · Treu +8","p":9},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 66 · (Moral − 60) ÷ 4","p":2},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-2299-lamayan","name":"Lamayan","kl":"Tactician","ra":"Human","bild":"/portraits/lamayan.jpg","rating":38.7,"gehalt":4.58,"rest":1,"traits":["Altruistic","Caring","Flexible","FaintHearted","Mercenary"],"gesicht":false,"moralOhne":62,"e":{"rw":22,"le":12,"au":10,"ty":0,"sch":0,"ton":0.84,"kante":0.31,"pas":0.75,"pK":-0.04,"pT":-0.1,"pTh":-0.07,"pF":-0.03,"thema":["Fürsorglich −0,5"],"m":16.6,"wg":0,"q":44,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Selbstlos +8 · Fürsorglich +5 · Käuflich −8","p":5},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 62 · (Moral − 60) ÷ 4","p":1},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-1865-sgt-attin","name":"Sgt Attin","kl":"Tactician","ra":"Human","bild":"/portraits/sgt-attin.jpg","rating":33.13,"gehalt":3.9,"rest":1,"traits":["Loyal","Motivated","Mercenary"],"gesicht":false,"moralOhne":56,"e":{"rw":20.3,"le":6.7,"au":13.6,"ty":0,"sch":0,"ton":0.57,"kante":0.14,"pas":0.83,"pK":-0.07,"pT":-0.07,"pTh":0,"pF":-0.03,"thema":[],"m":16.8,"wg":0,"q":37,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Treu +8 · Käuflich −8","p":0},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 56 · (Moral − 60) ÷ 4","p":-1},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-1881-adam-tricky","name":"Adam Tricky","kl":"Rogue","ra":"Human","bild":"/portraits/adam-tricky.jpg","rating":28.95,"gehalt":3.29,"rest":1,"traits":["Timid","Renegade"],"gesicht":false,"moralOhne":68,"e":{"rw":18,"le":3.8,"au":11.2,"ty":3,"sch":0,"ton":-0.86,"kante":0.29,"pas":1.09,"pK":-0.04,"pT":0.1,"pTh":0,"pF":0.03,"thema":[],"m":19.7,"wg":0,"q":39,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Schüchtern +3 · Aufsässig −4","p":-1},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 68 · (Moral − 60) ÷ 4","p":2},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}},{"id":"player-0389-greybeard","name":"Greybeard","kl":"Tank","ra":"Human","bild":"/portraits/greybeard.jpg","rating":48.18,"gehalt":6.79,"rest":1,"traits":["Caring","Fair","Loyal","Lazy"],"gesicht":false,"moralOhne":68,"e":{"rw":37.5,"le":20.5,"au":16,"ty":1,"sch":0,"ton":0.58,"kante":0.37,"pas":0.76,"pK":-0.03,"pT":-0.07,"pTh":-0.15,"pF":0.01,"thema":["Fürsorglich −0,5","Faul −0,5"],"m":28.6,"wg":0,"q":57,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Fürsorglich +5 · Fair +4 · Treu +8","p":17},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral 68 · (Moral − 60) ÷ 4","p":2},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]}}]},"kand":[{"id":"player-2268-dorga","jetzt":{"rw":54,"le":22.8,"au":29.2,"ty":2,"sch":0,"ton":-0.23,"kante":0.26,"pas":1.12,"pK":-0.05,"pT":0.03,"pTh":0.15,"pF":-0.01,"thema":["Dwarf +1","Fleißig +0,5"],"m":60.5,"wg":1.9,"q":26,"team":0.5,"ihn":1.4,"moral":5,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Diva −8","p":-12},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":54,"le":22.8,"au":29.2,"ty":2,"sch":0,"ton":-0.23,"kante":0.26,"pas":1.12,"pK":-0.05,"pT":0.03,"pTh":0.15,"pF":-0.01,"thema":["Dwarf +1","Fleißig +0,5"],"m":60.5,"wg":2.37,"q":34,"team":0.82,"ihn":1.56,"moral":9,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Diva −8","p":-12},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0.32},{"id":"player-0389-greybeard","jetzt":{"rw":37.5,"le":20.5,"au":16,"ty":1,"sch":0,"ton":0.58,"kante":0.37,"pas":0.76,"pK":-0.03,"pT":-0.07,"pTh":-0.15,"pF":0.01,"thema":["Fürsorglich −0,5","Faul −0,5"],"m":28.6,"wg":0,"q":55,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Fürsorglich +5 · Fair +4 · Treu +8","p":17},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":37.5,"le":20.5,"au":16,"ty":1,"sch":0,"ton":0.58,"kante":0.37,"pas":0.76,"pK":-0.03,"pT":-0.07,"pTh":-0.15,"pF":0.01,"thema":["Fürsorglich −0,5","Faul −0,5"],"m":28.6,"wg":0,"q":63,"team":0,"ihn":0,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Fürsorglich +5 · Fair +4 · Treu +8","p":17},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0},{"id":"player-0366-orinex","jetzt":{"rw":41.3,"le":20.3,"au":16,"ty":5,"sch":0,"ton":0.78,"kante":0.23,"pas":0.86,"pK":-0.05,"pT":-0.09,"pTh":0,"pF":0.01,"thema":["Warlord +0.5","Fürsorglich −0,5"],"m":35.5,"wg":0.06,"q":47,"team":0.03,"ihn":0.03,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Fürsorglich +5 · Treu +8","p":9},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":41.3,"le":20.3,"au":16,"ty":5,"sch":0,"ton":0.78,"kante":0.23,"pas":0.86,"pK":-0.05,"pT":-0.09,"pTh":0,"pF":0.01,"thema":["Warlord +0.5","Fürsorglich −0,5"],"m":35.5,"wg":0.08,"q":55,"team":0.04,"ihn":0.03,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Ehrgeizig −4 · Fürsorglich +5 · Treu +8","p":9},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0.01},{"id":"player-1795-grolok-stonewhisper","jetzt":{"rw":42,"le":20,"au":22,"ty":0,"sch":0,"ton":1,"kante":0.36,"pas":0.97,"pK":-0.03,"pT":-0.12,"pTh":0.15,"pF":-0.03,"thema":["Orc +1"],"m":40.7,"wg":0.23,"q":46,"team":0.11,"ihn":0.13,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Selbstlos +8","p":8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":42,"le":20,"au":22,"ty":0,"sch":0,"ton":1,"kante":0.36,"pas":0.97,"pK":-0.03,"pT":-0.12,"pTh":0.15,"pF":-0.03,"thema":["Orc +1"],"m":40.7,"wg":0.29,"q":54,"team":0.16,"ihn":0.13,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Selbstlos +8","p":8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0.05},{"id":"player-0780-amber","jetzt":{"rw":36.7,"le":15.3,"au":18.4,"ty":3,"sch":0,"ton":-0.47,"kante":0.28,"pas":1.04,"pK":-0.04,"pT":0.06,"pTh":0,"pF":0.03,"thema":[],"m":38.3,"wg":0.14,"q":34,"team":0.05,"ihn":0.09,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Aufsässig −4","p":-4},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":36.7,"le":15.3,"au":18.4,"ty":3,"sch":0,"ton":-0.47,"kante":0.28,"pas":1.04,"pK":-0.04,"pT":0.06,"pTh":0,"pF":0.03,"thema":[],"m":38.3,"wg":0.17,"q":42,"team":0.07,"ihn":0.1,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Aufsässig −4","p":-4},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0.03},{"id":"player-0428-geargrinder","jetzt":{"rw":28.8,"le":13,"au":14.8,"ty":1,"sch":0,"ton":-0.25,"kante":0.15,"pas":1.12,"pK":-0.07,"pT":0.03,"pTh":0.15,"pF":0.01,"thema":["Rauflustig +0,5","Besessen +0,5"],"m":32.3,"wg":0.01,"q":30,"team":0,"ihn":0.01,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Käuflich −8","p":-8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"nicht das Gesicht der Saison","p":0},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"als":{"rw":28.8,"le":13,"au":14.8,"ty":1,"sch":0,"ton":-0.25,"kante":0.15,"pas":1.12,"pK":-0.07,"pT":0.03,"pTh":0.15,"pF":0.01,"thema":["Rauflustig +0,5","Besessen +0,5"],"m":32.3,"wg":0.01,"q":38,"team":0.01,"ihn":0.01,"moral":0,"netz":false,"bau":[{"l":"Persönlichkeit","t":"Käuflich −8","p":-8},{"l":"Vertragslaufzeit","t":"letzte Vertragssaison: er hält sich alles offen","p":-5},{"l":"Werbeklausel","t":"Standard","p":0},{"l":"Moral","t":"Moral unbekannt","p":0},{"l":"Aushängeschild","t":"der Verein führt die Kampagne","p":8},{"l":"Teamerfolg","t":"erste Saison, noch kein Teamerfolg","p":0},{"l":"Kapitän","t":"Grolok Stonewhisper · Strahlkraft 3,4","p":3.4}]},"zusatz":0}],"arena":{"plaetze":{"steh":3950,"sitz":3000,"loge":50},"fanbasis":6436,"fanAnker":6500,"fanStart":6500,"fanVerlauf":[6500,6557,6556,6436],"stimmung":46.82,"serie":-1,"punkte":5,"dauerkarten":{"seasonId":"season-1","stufe":"wenig","anteil":0.2,"plaetze":{"steh":790,"sitz":600,"loge":10},"geld":1.71,"heimspiele":10,"standard":true},"heimspiele":[{"seasonId":"season-1","matchdayId":"matchday-1","matchdayIndex":1,"gegnerId":"B-P","stimmung":50,"fanbasis":6500,"plaetze":{"steh":3950,"sitz":3000,"loge":50},"nachfrage":{"steh":4445,"sitz":3803,"loge":36},"auslastung":{"steh":1,"sitz":1,"loge":0.712},"kasse":{"steh":0.37,"sitz":0.59,"loge":0.03},"zuschlag":{"steh":0.063,"sitz":0.134,"loge":0},"ereignisse":["Saisoneröffnung"],"tickets":0.99},{"seasonId":"season-1","matchdayId":"matchday-3","matchdayIndex":3,"gegnerId":"C-S","stimmung":52.5,"fanbasis":6556,"plaetze":{"steh":3950,"sitz":3000,"loge":50},"nachfrage":{"steh":3071,"sitz":2979,"loge":27},"auslastung":{"steh":0.777,"sitz":0.993,"loge":0.547},"kasse":{"steh":0.27,"sitz":0.52,"loge":0.02},"zuschlag":{"steh":0,"sitz":0,"loge":0},"ereignisse":[],"tickets":0.81}],"fanBilanz":[{"id":"erwartung","label":"Ergebnisse über Erwartung","delta":-33},{"id":"ergebnis","label":"Siege und Punkte","delta":-29.7},{"id":"anker","label":"Abkühlung zur Stammkundschaft","delta":-1.2}],"fanLetzte":{"tag":3,"seasonId":"season-1","delta":-119.70227019681897,"gruende":[{"id":"erwartung","label":"Ergebnisse unter Erwartung","delta":-60.1},{"id":"ergebnis","label":"Niederlagen","delta":-59},{"id":"anker","label":"Abkühlung zur Stammkundschaft","delta":-0.6}]},"kader":{"player-2268-dorga":{"w":0.167,"n":"Dorga"},"player-1040-elythra":{"w":0,"n":"Elythra"},"player-2369-runenhuhn":{"w":0,"n":"Runenhuhn"},"player-0780-amber":{"w":0.011,"n":"Amber"},"player-1795-grolok-stonewhisper":{"w":0.019,"n":"Grolok Stonewhisper"},"player-0389-greybeard":{"w":0,"n":"Greybeard"},"player-0366-orinex":{"w":0.005,"n":"Orinex"},"player-2246-gronkslime":{"w":0,"n":"Gronkslime"},"player-0428-geargrinder":{"w":0.001,"n":"Geargrinder"},"player-2299-lamayan":{"w":0,"n":"Lamayan"},"player-1881-adam-tricky":{"w":0,"n":"Adam Tricky"},"player-1865-sgt-attin":{"w":0,"n":"Sgt Attin"},"player-1102-sage":{"w":0,"n":"Sage"}}},"liga":[{"id":"A-A","name":"Armageddon Aftermath","liga":2,"rang":13,"fans":2454,"fanStart":2500,"stimmung":44,"plaetze":4000,"wg":0.87,"kasse":7.89,"zg":"Endzeit","ton":-1},{"id":"B-B","name":"Blazing Beasts","liga":1,"rang":18,"fans":6193,"fanStart":6500,"stimmung":36,"plaetze":7000,"wg":11.58,"kasse":9.51,"zg":"Rudel","ton":-0.56},{"id":"B-P","name":"Black Panthers","liga":1,"rang":10,"fans":9976,"fanStart":10000,"stimmung":50,"plaetze":11000,"wg":8.5,"kasse":6.11,"zg":"Kennerpublikum","ton":0.67},{"id":"C-C","name":"Cash Creators","liga":2,"rang":14,"fans":5122,"fanStart":5100,"stimmung":52,"plaetze":6000,"wg":2.95,"kasse":3.96,"zg":"Geschäftsleute","ton":0.22},{"id":"C-D","name":"Catch of the Day","liga":1,"rang":12,"fans":8615,"fanStart":8700,"stimmung":44,"plaetze":8500,"wg":4.81,"kasse":6.36,"zg":"Hafenpublikum","ton":0.22},{"id":"C-K","name":"Crownless Kings","liga":1,"rang":4,"fans":7990,"fanStart":7800,"stimmung":51,"plaetze":8000,"wg":16.72,"kasse":11.18,"zg":"Gegenhof","ton":-0.56},{"id":"C-S","name":"Cold Steel","liga":1,"rang":8,"fans":9194,"fanStart":9000,"stimmung":54,"plaetze":10000,"wg":13.46,"kasse":8.6,"zg":"Ehrenfans","ton":1},{"id":"D-L","name":"Dire Legion","liga":2,"rang":2,"fans":2576,"fanStart":2500,"stimmung":56,"plaetze":4000,"wg":4.65,"kasse":7.9,"zg":"Hardliner","ton":-1},{"id":"D-P","name":"Death Peaches","liga":2,"rang":3,"fans":5988,"fanStart":5700,"stimmung":57,"plaetze":6500,"wg":6.73,"kasse":6.4,"zg":"Szene","ton":0.11},{"id":"G-G","name":"Golden Gladiators","liga":1,"rang":13,"fans":8495,"fanStart":8400,"stimmung":53,"plaetze":10500,"wg":6.22,"kasse":3.96,"zg":"Heldenfans","ton":0.78},{"id":"H-R","name":"Hell Raisers","liga":1,"rang":14,"fans":6737,"fanStart":6800,"stimmung":51,"plaetze":7000,"wg":29.64,"kasse":14.27,"zg":"Bösewicht-Fans","ton":-1},{"id":"H-T","name":"Hostile Takeover","liga":2,"rang":5,"fans":2521,"fanStart":2500,"stimmung":54,"plaetze":7000,"wg":8.79,"kasse":5.65,"zg":"Investoren-Szene","ton":-0.89},{"id":"L-B","name":"Late Bloomers","liga":2,"rang":7,"fans":4827,"fanStart":4700,"stimmung":50,"plaetze":5500,"wg":2.03,"kasse":7.5,"zg":"Gartenfreunde","ton":0.78},{"id":"L-D","name":"Loaded Dice","liga":1,"rang":6,"fans":8109,"fanStart":7800,"stimmung":57,"plaetze":8000,"wg":3.82,"kasse":3.48,"zg":"Casino-Stammgäste","ton":-0.78},{"id":"L-K","name":"Lost Kingdom","liga":2,"rang":9,"fans":5032,"fanStart":4900,"stimmung":55,"plaetze":6000,"wg":5.89,"kasse":7.33,"zg":"Gefallener Adel","ton":-0.89},{"id":"L-R","name":"Last Ride","liga":1,"rang":9,"fans":4701,"fanStart":4600,"stimmung":53,"plaetze":8000,"wg":14.76,"kasse":6.28,"zg":"Totenkult","ton":-0.67},{"id":"M-M","name":"Mayhem Mavericks","liga":1,"rang":15,"fans":7114,"fanStart":7400,"stimmung":40,"plaetze":9500,"wg":27.79,"kasse":9.94,"zg":"Ultras","ton":-0.67},{"id":"M-S","name":"Mortal Sin","liga":2,"rang":4,"fans":5990,"fanStart":5700,"stimmung":59,"plaetze":6500,"wg":4.49,"kasse":6.41,"zg":"Familienpublikum","ton":0.44},{"id":"N-N","name":"Nunchuck Ninjas","liga":1,"rang":11,"fans":3959,"fanStart":4000,"stimmung":47,"plaetze":8000,"wg":11.37,"kasse":8.39,"zg":"Schattenfans","ton":-1},{"id":"N-W","name":"Natures Wrath","liga":1,"rang":1,"fans":8185,"fanStart":7800,"stimmung":54,"plaetze":8000,"wg":2.12,"kasse":5.45,"zg":"Naturfreunde","ton":0.56},{"id":"P-C","name":"Pirate Crew","liga":2,"rang":6,"fans":5624,"fanStart":5500,"stimmung":56,"plaetze":6500,"wg":3.53,"kasse":7.24,"zg":"Hafenkneipe","ton":-0.89},{"id":"P-I","name":"Pitch Invaders","liga":2,"rang":16,"fans":5790,"fanStart":5800,"stimmung":47,"plaetze":6500,"wg":1.02,"kasse":8.57,"zg":"Kurve","ton":-0.56},{"id":"P-S","name":"Project Suicide","liga":1,"rang":7,"fans":4736,"fanStart":4600,"stimmung":58,"plaetze":7000,"wg":13.4,"kasse":7.52,"zg":"Außenseiter","ton":-0.33},{"id":"R-C","name":"Royal Court","liga":1,"rang":5,"fans":7927,"fanStart":7800,"stimmung":52,"plaetze":8000,"wg":1.71,"kasse":5.97,"zg":"Hofgesellschaft","ton":0.11},{"id":"R-L","name":"Raging Lunatics","liga":1,"rang":2,"fans":4474,"fanStart":4300,"stimmung":59,"plaetze":7000,"wg":30.76,"kasse":15.23,"zg":"Chaoten","ton":-0.89},{"id":"R-R","name":"Riptide Rivers","liga":2,"rang":15,"fans":5202,"fanStart":5300,"stimmung":43,"plaetze":6500,"wg":0.55,"kasse":8.05,"zg":"Küstenvolk","ton":0},{"id":"S-C","name":"Stronghold Crusaders","liga":1,"rang":17,"fans":6689,"fanStart":6800,"stimmung":47,"plaetze":7000,"wg":14.01,"kasse":11.24,"zg":"Eiferer","ton":-0.67},{"id":"S-E","name":"Side Effects","liga":2,"rang":8,"fans":3092,"fanStart":3100,"stimmung":50,"plaetze":4000,"wg":6.08,"kasse":8.31,"zg":"Labor-Fans","ton":-0.44},{"id":"S-S","name":"Silver Soldiers","liga":1,"rang":20,"fans":7240,"fanStart":7400,"stimmung":43,"plaetze":8500,"wg":0.81,"kasse":3.41,"zg":"Technikfans","ton":0.44},{"id":"T-C","name":"The Chantry","liga":2,"rang":10,"fans":5224,"fanStart":5100,"stimmung":53,"plaetze":6000,"wg":5.7,"kasse":8,"zg":"Gemeinde","ton":0.67},{"id":"T-G","name":"The Giants","liga":2,"rang":20,"fans":2399,"fanStart":2500,"stimmung":43,"plaetze":4000,"wg":11.47,"kasse":9.02,"zg":"Schaulustige","ton":-0.33},{"id":"T-T","name":"Terrible Teachers","liga":2,"rang":11,"fans":4571,"fanStart":4500,"stimmung":53,"plaetze":6500,"wg":0.89,"kasse":3.88,"zg":"Schülerschaft","ton":0},{"id":"U-A","name":"Undercover Agents","liga":2,"rang":12,"fans":3062,"fanStart":3100,"stimmung":45,"plaetze":4000,"wg":1.67,"kasse":7.37,"zg":"Stille Kenner","ton":0.22},{"id":"V-D","name":"Vicious & Delicious","liga":2,"rang":1,"fans":3586,"fanStart":3500,"stimmung":58,"plaetze":4000,"wg":5.36,"kasse":5.97,"zg":"Amazonen-Anhang","ton":-0.22},{"id":"V-V","name":"Vigorous Vikings","liga":2,"rang":18,"fans":2434,"fanStart":2500,"stimmung":44,"plaetze":4000,"wg":7.8,"kasse":8.08,"zg":"Raubzug","ton":-0.89},{"id":"V-W","name":"Vigilante Wranglers","liga":2,"rang":19,"fans":4636,"fanStart":4900,"stimmung":37,"plaetze":6000,"wg":4.94,"kasse":9.49,"zg":"Stadtviertel","ton":0.33},{"id":"W-D","name":"Well Done","liga":1,"rang":16,"fans":6436,"fanStart":6500,"stimmung":47,"plaetze":7000,"wg":2.82,"kasse":5.36,"zg":"Küchenbrigade","ton":-0.56},{"id":"W-L","name":"Wrecking Legionnaires","liga":2,"rang":17,"fans":3834,"fanStart":3900,"stimmung":49,"plaetze":4500,"wg":9.29,"kasse":8.09,"zg":"Veteranen","ton":0.56},{"id":"W-W","name":"Wicked Wizards","liga":1,"rang":19,"fans":4186,"fanStart":4300,"stimmung":43,"plaetze":8000,"wg":10.12,"kasse":7.77,"zg":"Zirkel","ton":-0.56},{"id":"Z-H","name":"Zero Heroes","liga":1,"rang":3,"fans":5143,"fanStart":5000,"stimmung":56,"plaetze":7000,"wg":15.81,"kasse":6.87,"zg":"Zocker","ton":-1}],"sp":{"ruf":{"wert":67,"saison1":true,"teile":[{"key":"beliebtheit","gewicht":0.7,"wert":59.6},{"key":"ambition","gewicht":0.3,"wert":83.4}],"stufe":3,"platz":11,"ligaGroesse":20},"ligaTopf":1206.3,"ligaFaktor":1.08,"farben":[{"farbe":"pow","label":"Power","disziplinen":"Mini DM, Breaking, Gewichtheben, Hockey, TDM","philosophieWert":6,"philosophieRang":10,"kaderRang":8,"rang":8.8,"ligaGroesse":20,"rolle":"hausfarbe","betrag":1,"punkte":0,"platzUnterPartnern":12,"teilnehmer":13,"topf":13},{"farbe":"spe","label":"Speed","disziplinen":"Time Trial, Climbing, Fechten, Spurt, Staffel","philosophieWert":7.68,"philosophieRang":6,"kaderRang":17,"rang":12.6,"ligaGroesse":20,"rolle":null,"betrag":0,"punkte":1,"platzUnterPartnern":null,"teilnehmer":7,"topf":13},{"farbe":"men","label":"Mental","disziplinen":"I Spy, Schach, Takeshi, Tennis, Wettessen","philosophieWert":4.64,"philosophieRang":14,"kaderRang":13,"rang":13.4,"ligaGroesse":20,"rolle":"frei","betrag":1.4,"punkte":3,"platzUnterPartnern":8,"teilnehmer":11,"topf":13},{"farbe":"soc","label":"Social","disziplinen":"Basketball, Battlefield, Eiskunst, Football, Showcase","philosophieWert":1.68,"philosophieRang":18,"kaderRang":12,"rang":14.4,"ligaGroesse":20,"rolle":null,"betrag":0,"punkte":1,"platzUnterPartnern":null,"teilnehmer":9,"topf":13}],"vertrag":{"markeName":"Hyondai Motor Group","parentId":"hyundai-motor-group","profil":{"sterne":4,"hausfarbe":"pow","blick":"erfolg","stufe":"oben","arten":["leistung","praemie"],"laufzeiten":[2,3],"zielTyp":"farbplatz","zielMax":8,"termine":2,"treue":[0,0.5,1],"warum":"Kommt wegen deiner Stärke bei Erfolg. POW ist deine zweitstärkste Farbe."},"art":"praemie","laufzeit":2,"jahr":1,"restSaisons":2,"farben":["pow","men"],"grund":52.1,"garantie":44.3,"erwartung":53.3,"maximum":84.8,"zielrang":12,"erwartungsrang":13,"treue":0,"marken":[{"name":"Soll","rang":12,"quote":0.533,"betrag":8},{"name":"Ueberraschung","rang":7,"quote":0.264,"betrag":10},{"name":"Sensation","rang":3,"quote":0.092,"betrag":22.5}],"raenge":[{"rang":1,"betrag":84.8,"vergleich":58.4},{"rang":2,"betrag":84.8,"vergleich":58.4},{"rang":3,"betrag":84.8,"vergleich":58.4},{"rang":4,"betrag":62.3,"vergleich":58.4},{"rang":5,"betrag":62.3,"vergleich":58.4},{"rang":6,"betrag":62.3,"vergleich":58.4},{"rang":7,"betrag":62.3,"vergleich":58.4},{"rang":8,"betrag":52.3,"vergleich":58.4},{"rang":9,"betrag":52.3,"vergleich":56.8},{"rang":10,"betrag":52.3,"vergleich":55.2},{"rang":11,"betrag":52.3,"vergleich":53.6},{"rang":12,"betrag":52.3,"vergleich":52},{"rang":13,"betrag":44.3,"vergleich":50.4},{"rang":14,"betrag":44.3,"vergleich":48.8},{"rang":15,"betrag":44.3,"vergleich":47.2},{"rang":16,"betrag":44.3,"vergleich":45.6},{"rang":17,"betrag":44.3,"vergleich":45.6},{"rang":18,"betrag":44.3,"vergleich":45.6},{"rang":19,"betrag":44.3,"vergleich":45.6},{"rang":20,"betrag":44.3,"vergleich":45.6}],"vergleichArt":"leistung","altVertrag":false},"ziel":{"typ":"farbplatz","aufgabe":"Werde in POW mindestens 7. deiner Liga.","wasZaehlt":"Dein Platz nach Punkten in den fünf Power-Disziplinen (Mini DM, Breaking, Gewichtheben, Hockey, TDM) gegen alle Teams deiner Liga. Voll bei Platz 7, nichts ab Platz 12.","einfluss":[{"text":"Einsatzliste","ansicht":"lineup"},{"text":"Training","ansicht":"trainingV2"},{"text":"Transfers","ansicht":"marketV2"}],"woSehen":"Hier (Farbpunkte je Spieltag), im Spieltag-Abschluss und auf der Office-Startseite.","einheit":"Platz in POW","kleinerBesser":true,"start":9,"ziel":7,"nullWert":12,"stand":18,"prognose":18,"erfuellung":0,"erfuellungPrognose":0,"zielMax":8,"bonusHeute":0,"bonusPrognose":0,"verlauf":[{"spieltag":1,"wert":18},{"spieltag":2,"wert":18},{"spieltag":3,"wert":18}],"vorlaeufig":false},"praemien":{"rang":16,"zeilen":[{"titel":"Garantie","text":"6,6 C gebucht, 37,7 C folgen je Spieltag","erreicht":true,"betrag":44.3,"nr":0},{"titel":"Soll: Rang 12 oder besser","text":"4 Plätze fehlen · Trefferquote 53 %","erreicht":false,"betrag":8,"nr":1},{"titel":"Überraschung: Rang 7 oder besser","text":"9 Plätze fehlen · Trefferquote 26 %","erreicht":false,"betrag":10,"nr":2},{"titel":"Sensation: Rang 3 oder besser","text":"13 Plätze fehlen · Trefferquote 9 %","erreicht":false,"betrag":22.5,"nr":3}],"tabelle":[{"rang":4,"teamId":"C-K","teamName":"Crownless Kings","punkte":11,"praemie":18,"eigenes":false},{"rang":8,"teamId":"C-S","teamName":"Cold Steel","punkte":9,"praemie":8,"eigenes":false},{"rang":13,"teamId":"G-G","teamName":"Golden Gladiators","punkte":7,"praemie":0,"eigenes":false},{"rang":14,"teamId":"H-R","teamName":"Hell Raisers","punkte":6,"praemie":0,"eigenes":false},{"rang":15,"teamId":"M-M","teamName":"Mayhem Mavericks","punkte":5,"praemie":0,"eigenes":false},{"rang":16,"teamId":"W-D","teamName":"Well Done","punkte":5,"praemie":0,"eigenes":true},{"rang":17,"teamId":"S-C","teamName":"Stronghold Crusaders","punkte":4,"praemie":0,"eigenes":false},{"rang":18,"teamId":"B-B","teamName":"Blazing Beasts","punkte":3,"praemie":0,"eigenes":false}],"standBeiRang":44.3},"hoch":{"garantie":44.3,"variabel":0,"ziel":0,"farbe":2.4,"termine":0,"summe":46.7,"jeSpieltag":2.3,"gebucht":6.6,"vergleich":[{"label":"Dein Vertrag","betrag":46.7,"teile":[{"key":"garantie","betrag":44.3},{"key":"variabel","betrag":0},{"key":"ziel","betrag":0},{"key":"farbe","betrag":2.4},{"key":"termine","betrag":0}]},{"label":"Höchstens","betrag":92.8,"teile":[{"key":"garantie","betrag":44.3},{"key":"variabel","betrag":48.5}]},{"label":"3 Sterne, Fest","betrag":49.6,"teile":[{"key":"garantie","betrag":49.6}]},{"label":"1 Stern, Fest","betrag":46.6,"teile":[{"key":"garantie","betrag":46.6}]}]},"vorstand":{"garantie":44.3,"marken":[0,40.5],"ziel":[0,8],"farbe":2.6,"termine":3},"gebucht":3},"tv":{"faktor":1.08,"l1":{"liga":1,"ligaGroesse":20,"mitte":51.84,"sockel":25.9},"l2":{"liga":2,"ligaGroesse":20,"mitte":25.92,"sockel":13},"teams":[{"teamId":"A-A","name":"Armageddon Aftermath","liga":2,"rang":13,"laufend":26,"wRang":13,"s2":22.5,"sockel":13},{"teamId":"B-B","name":"Blazing Beasts","liga":1,"rang":18,"laufend":51.8,"wRang":18,"s2":31.4,"sockel":25.9},{"teamId":"B-P","name":"Black Panthers","liga":1,"rang":10,"laufend":51.8,"wRang":10,"s2":53.2,"sockel":25.9},{"teamId":"C-C","name":"Cash Creators","liga":2,"rang":14,"laufend":26,"wRang":14,"s2":21.2,"sockel":13},{"teamId":"C-D","name":"Catch of the Day","liga":1,"rang":12,"laufend":51.8,"wRang":12,"s2":47.7,"sockel":25.9},{"teamId":"C-K","name":"Crownless Kings","liga":1,"rang":4,"laufend":51.8,"wRang":4,"s2":69.6,"sockel":25.9},{"teamId":"C-S","name":"Cold Steel","liga":1,"rang":8,"laufend":51.8,"wRang":8,"s2":58.6,"sockel":25.9},{"teamId":"D-L","name":"Dire Legion","liga":2,"rang":2,"laufend":26,"wRang":2,"s2":37.6,"sockel":13},{"teamId":"D-P","name":"Death Peaches","liga":2,"rang":3,"laufend":26,"wRang":3,"s2":36.2,"sockel":13},{"teamId":"G-G","name":"Golden Gladiators","liga":1,"rang":13,"laufend":51.8,"wRang":13,"s2":45,"sockel":25.9},{"teamId":"H-R","name":"Hell Raisers","liga":1,"rang":14,"laufend":51.8,"wRang":14,"s2":42.3,"sockel":25.9},{"teamId":"H-T","name":"Hostile Takeover","liga":2,"rang":5,"laufend":26,"wRang":5,"s2":33.5,"sockel":13},{"teamId":"L-B","name":"Late Bloomers","liga":2,"rang":7,"laufend":26,"wRang":7,"s2":30.7,"sockel":13},{"teamId":"L-D","name":"Loaded Dice","liga":1,"rang":6,"laufend":51.8,"wRang":6,"s2":64.1,"sockel":25.9},{"teamId":"L-K","name":"Lost Kingdom","liga":2,"rang":9,"laufend":26,"wRang":9,"s2":28,"sockel":13},{"teamId":"L-R","name":"Last Ride","liga":1,"rang":9,"laufend":51.8,"wRang":9,"s2":55.9,"sockel":25.9},{"teamId":"M-M","name":"Mayhem Mavericks","liga":1,"rang":15,"laufend":51.8,"wRang":15,"s2":39.5,"sockel":25.9},{"teamId":"M-S","name":"Mortal Sin","liga":2,"rang":4,"laufend":26,"wRang":4,"s2":34.8,"sockel":13},{"teamId":"N-N","name":"Nunchuck Ninjas","liga":1,"rang":11,"laufend":51.8,"wRang":11,"s2":50.5,"sockel":25.9},{"teamId":"N-W","name":"Natures Wrath","liga":1,"rang":1,"laufend":51.8,"wRang":1,"s2":77.7,"sockel":25.9},{"teamId":"P-C","name":"Pirate Crew","liga":2,"rang":6,"laufend":26,"wRang":6,"s2":32.1,"sockel":13},{"teamId":"P-I","name":"Pitch Invaders","liga":2,"rang":16,"laufend":26,"wRang":16,"s2":18.5,"sockel":13},{"teamId":"P-S","name":"Project Suicide","liga":1,"rang":7,"laufend":51.8,"wRang":7,"s2":61.4,"sockel":25.9},{"teamId":"R-C","name":"Royal Court","liga":1,"rang":5,"laufend":51.8,"wRang":5,"s2":66.8,"sockel":25.9},{"teamId":"R-L","name":"Raging Lunatics","liga":1,"rang":2,"laufend":51.8,"wRang":2,"s2":75,"sockel":25.9},{"teamId":"R-R","name":"Riptide Rivers","liga":2,"rang":15,"laufend":26,"wRang":15,"s2":19.8,"sockel":13},{"teamId":"S-C","name":"Stronghold Crusaders","liga":1,"rang":17,"laufend":51.8,"wRang":17,"s2":34.1,"sockel":25.9},{"teamId":"S-E","name":"Side Effects","liga":2,"rang":8,"laufend":26,"wRang":8,"s2":29.4,"sockel":13},{"teamId":"S-S","name":"Silver Soldiers","liga":1,"rang":20,"laufend":51.8,"wRang":20,"s2":25.9,"sockel":25.9},{"teamId":"T-C","name":"The Chantry","liga":2,"rang":10,"laufend":26,"wRang":10,"s2":26.6,"sockel":13},{"teamId":"T-G","name":"The Giants","liga":2,"rang":20,"laufend":26,"wRang":20,"s2":13,"sockel":13},{"teamId":"T-T","name":"Terrible Teachers","liga":2,"rang":11,"laufend":26,"wRang":11,"s2":25.3,"sockel":13},{"teamId":"U-A","name":"Undercover Agents","liga":2,"rang":12,"laufend":26,"wRang":12,"s2":23.9,"sockel":13},{"teamId":"V-D","name":"Vicious & Delicious","liga":2,"rang":1,"laufend":26,"wRang":1,"s2":38.9,"sockel":13},{"teamId":"V-V","name":"Vigorous Vikings","liga":2,"rang":18,"laufend":26,"wRang":18,"s2":15.7,"sockel":13},{"teamId":"V-W","name":"Vigilante Wranglers","liga":2,"rang":19,"laufend":26,"wRang":19,"s2":14.4,"sockel":13},{"teamId":"W-D","name":"Well Done","liga":1,"rang":16,"laufend":51.8,"wRang":16,"s2":36.8,"sockel":25.9},{"teamId":"W-L","name":"Wrecking Legionnaires","liga":2,"rang":17,"laufend":26,"wRang":17,"s2":17.1,"sockel":13},{"teamId":"W-W","name":"Wicked Wizards","liga":1,"rang":19,"laufend":51.8,"wRang":19,"s2":28.6,"sockel":25.9},{"teamId":"Z-H","name":"Zero Heroes","liga":1,"rang":3,"laufend":51.8,"wRang":3,"s2":72.3,"sockel":25.9}],"summeJeKlub":36,"eigenJeKlub":18},"traitName":{"Altruistic":"Selbstlos","Gambler":"Zocker","Caring":"Fürsorglich","Relaxed":"Gelassen","Timid":"Schüchtern","Mercenary":"Käuflich","Diligent":"Fleißig","Ambitious":"Ehrgeizig","Fearless":"Furchtlos","Diva":"Diva","Eloquent":"Redegewandt","Flexible":"Vielseitig","Feisty":"Rauflustig","Obsessive":"Besessen","Renegade":"Aufsässig","Lazy":"Faul","FaintHearted":"Feige","Loyal":"Treu","Motivated":"Motiviert","Fair":"Fair"}};
+const Q = new URLSearchParams(location.search);
+const Z = { seite: Q.get("seite") || "marketing", ansicht: Q.get("ansicht"), liga: Q.get("liga") === "2" ? 2 : 1, beispiel: Q.get("beispiel") === "1", spieler: null, sortM: ["m", -1], sortTv: ["rang", 1] };
+if (!Z.ansicht) Z.ansicht = Z.seite === "sponsoren" ? "tv" : "fans";
+if (["sponsor", "tv"].includes(Z.ansicht)) Z.seite = "sponsoren"; else Z.seite = "marketing";
+if (Q.get("still") === "1") document.body.classList.add("still");
+
+const MINUS = "−";
+const n1 = (v) => (Math.round(v * 10) / 10 < 0 ? MINUS : "") + Math.abs(Math.round(v * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const n2 = (v) => (v < 0 ? MINUS : "") + Math.abs(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n0 = (v) => (Math.round(v) < 0 ? MINUS : "") + Math.abs(Math.round(v)).toLocaleString("de-DE");
+const C = (v) => n1(v) + " C";
+const vz = (v, f = n1) => (v > 0.004 ? "+" : v < -0.004 ? MINUS : "±") + f(Math.abs(v));
+const vzk = (v) => (v > 0.004 ? "plus" : v < -0.004 ? "minus" : "leise");
+const pp = (v) => { const r = Math.round(v * 100); return (r > 0 ? "+" : r < 0 ? MINUS : "±") + Math.abs(r); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const KL_FARBE = { Berserker: "pow", Warlord: "pow", Tank: "pow", Sprinter: "spe", Rogue: "spe", Charger: "spe", Mage: "men", Overseer: "men", Templar: "men", Bard: "soc", Hero: "soc", Badass: "soc", Tactician: "soc" };
+const FARBEN = ["pow", "spe", "men", "soc"], FNAME = ["POW", "SPE", "MEN", "SOC"];
+const tr = (t) => D.traitName[t] || t;
+const ktag = (k) => `<span class="ktag ${KL_FARBE[k] || ""}">${esc(k)}</span>`;
+const tonWort = (t) => (t <= -0.6 ? "Bösewicht-Seite" : t <= -0.2 ? "eher Schurke" : t < 0.2 ? "Mitte" : t < 0.6 ? "eher Liebling" : "Liebling-Seite");
+const L1 = D.liga.filter((t) => t.liga === 1);
+const rangIn = (liste, key, id) => [...liste].sort((a, b) => b[key] - a[key]).findIndex((t) => t.id === id) + 1;
+const name = (id) => (D.liga.find((t) => t.id === id) || {}).name || id;
+const A = D.arena, MK = D.mk, SP = D.sp;
+const botschafter = MK.zeilen.find((z) => z.gesicht);
+const IKON = {
+  fans: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.500c2.800 0 5 2.200 5 5"/></svg>',
+  geld: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg>',
+  uhr: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.700"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>',
+  stern: '<svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100-5.400-2.900-5.400 2.900 1-6.100L3.200 9.500l6.100-.900z"/></svg>',
+};
+
+/* ───────── Kopf ───────── */
+function demo() {
+  const l = (seite, ansicht, text) => `<a class="${Z.ansicht === ansicht ? "an" : ""}" href="?seite=${seite}&ansicht=${ansicht}">${text}</a>`;
+  document.getElementById("demo").innerHTML = `<b>Mockup 21.12.</b>Marketing: ${l("marketing", "fans", "Fans")}${l("marketing", "marketing", "Marketing")}${l("marketing", "verlauf", "Verlauf")}${l("marketing", "botschafter", "Markenbotschafter")}
+    <span style="width:1rem"></span>Sponsoren: ${l("sponsoren", "sponsor", "Mein Sponsor")}${l("sponsoren", "tv", "TV-Gelder")}
+    <span class="welle">Echte Zahlen: Well Done, Saison 1, nach Spieltag 3 (Live-Abbild 21.12.) · TV-Gelder nach neuer Regel gerechnet (laufende Saison zählt mit) · Mein Sponsor ohne Rang-Prämien, Ziel 3 ist ein Vorschlag</span>`;
+}
+function tab(ansicht, eyebrow, titel, symbol, wert, note, extra = "") {
+  return `<button class="dtab${Z.ansicht === ansicht ? " an" : ""}${extra.includes("aus") ? " aus" : ""}" data-ansicht="${extra.includes("aus") ? "" : ansicht}"${extra.includes("aus") ? ' title="bleibt wie heute, nicht Teil dieses Mockups"' : ""}>
+    <span class="nr">${symbol}</span><span><em>${extra.includes("neu") ? '<span class="neu">NEU</span>' : ""}${eyebrow}</em><b>${titel}</b></span><span class="w t">${wert || ""}${note ? `<small>${note}</small>` : ""}</span></button>`;
+}
+function hero() {
+  const mk = Z.seite === "marketing";
+  document.getElementById("seitentitel").textContent = mk ? "Marketing" : "Sponsoren";
+  document.getElementById("r-mk").className = mk ? "an" : ""; document.getElementById("r-sp").className = mk ? "" : "an";
+  const dFans = A.fanbasis - A.fanStart;
+  const tv = D.tv.teams.find((t) => t.teamId === D.team.id);
+  const h = document.getElementById("hero");
+  h.innerHTML = mk
+    ? `<div class="hk"><div class="crest"><img src="../team-logos/W-D.jpg" alt=""></div><div><em>SAISON 1 · KADER · MARKETING</em><div class="sub">Well Done · Fans: <b>${esc(MK.profil.zielgruppe)}</b></div></div></div>
+       <div class="tabs">
+         ${tab("fans", "Fanbasis", "Fans", IKON.fans, n0(A.fanbasis), `${vz(dFans, n0)} seit Start`)}
+         ${tab("marketing", "Werbegeld im Kader", "Marketing", IKON.geld, n1(MK.ansKasse), "C in die Kasse")}
+         ${tab("verlauf", "Geschichte", "Verlauf", IKON.uhr, "1", "Saison")}
+         ${tab("botschafter", `${esc(botschafter.name)} · gewählt`, "Markenbotschafter", IKON.stern, "", "")}
+       </div>
+       <div class="hr"><div class="kpi"><em>Stimmung</em><b class="t">${Math.round(A.stimmung)} <small class="leise" style="font-size:.9rem">von 100</small></b></div></div>`
+    : `<div class="hk"><div class="crest"><img src="../team-logos/W-D.jpg" alt=""></div><div><em>SAISON 1 · LIGA 1 · SPONSOREN</em><div class="sub">Well Done · Sponsor: <b>${esc(SP.vertrag.markeName)}</b></div></div></div>
+       <div class="tabs">
+         ${tab("sponsor", "Auf einen Blick", "Mein Sponsor", "1", C(SP.hoch.summe), "Stand heute", "neu")}
+         ${tab("vertrag", "Bleibt wie heute", "Vertrag im Detail", "2", "", "", "aus")}
+         ${tab("tv", "So verteilt die Liga", "TV-Gelder", "3", C(tv.s2), "Stand heute", "neu")}
+       </div>
+       <div class="hr"><div class="kpi"><em>Weltwirtschaft</em><b class="t"><span class="${vzk(D.tv.faktor - 1)}">×${n2(D.tv.faktor)}</span> <small class="leise" style="font-size:.85rem">${vz((D.tv.faktor - 1) * 100, n0)} % Geld</small></b></div><div class="kpi"><em>Sponsor-Ruf</em><b class="t">${SP.ruf.wert} <span class="sterne" style="font-size:.9rem">★★★<i>★★</i></span></b></div></div>`;
+  h.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => { if (b.dataset.ansicht) { Z.ansicht = b.dataset.ansicht; alles(); } }));
+}
+
+/* ───────── Fans ───────── */
+function zeichne(id, fn) {
+  const el = document.getElementById(id); if (!el) return;
+  const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, b = el.getBoundingClientRect();
+  const W = Math.max(b.width / k, 50), H = Math.max(b.height / k, 50);
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.innerHTML = fn(W, H);
+}
+function fanChart(W, H) {
+  const l = 52, r = 14, o = 30, u = 34;
+  const v = A.fanVerlauf, anker = A.fanAnker;
+  const lo = Math.floor((Math.min(...v, anker) - 150) / 100) * 100, hi = Math.ceil((Math.max(...v, anker) + 150) / 100) * 100;
+  const x = (i) => l + (i / 20) * (W - l - r), y = (w) => o + (1 - (w - lo) / (hi - lo)) * (H - o - u);
+  let s = "";
+  for (let w = lo; w <= hi; w += 100) s += `<line x1="${l}" x2="${W - r}" y1="${y(w)}" y2="${y(w)}" stroke="rgba(244,230,196,.07)"/><text x="${l - 8}" y="${y(w) + 4}" font-size="12" fill="#66738a" text-anchor="end">${n0(w)}</text>`;
+  s += `<rect x="${x(v.length - 1)}" y="${o}" width="${x(20) - x(v.length - 1)}" height="${H - o - u}" fill="rgba(244,230,196,.025)"/>`;
+  s += `<text x="${(x(v.length - 1) + x(20)) / 2}" y="${o + 16}" font-size="13" fill="#66738a" text-anchor="middle" letter-spacing="2">NOCH NICHT GESPIELT</text>`;
+  s += `<line x1="${l}" x2="${W - r}" y1="${y(anker)}" y2="${y(anker)}" stroke="#ac8af2" stroke-dasharray="6 5" stroke-width="1.5"/><text x="${W - r - 4}" y="${y(anker) - 6}" font-size="13" fill="#ac8af2" text-anchor="end">Stammkundschaft ${n0(anker)} · dahin ziehen die Fans langsam zurück</text>`;
+  const pts = v.map((w, i) => `${x(i)},${y(w)}`).join(" ");
+  s += `<polygon points="${x(0)},${H - u} ${pts} ${x(v.length - 1)},${H - u}" fill="rgba(240,195,90,.13)"/><polyline points="${pts}" fill="none" stroke="#f0c35a" stroke-width="3" stroke-linejoin="round"/>`;
+  v.forEach((w, i) => {
+    s += `<circle cx="${x(i)}" cy="${y(w)}" r="5" fill="#06080c" stroke="#f0c35a" stroke-width="3"/>`;
+    if (i > 0) { const d = w - v[i - 1], faellt = i < v.length - 1 && v[i + 1] < w, unten = d < 0 && !faellt; s += `<text x="${x(i)}" y="${y(w) + (unten ? 24 : -13)}" font-size="15" font-weight="700" fill="${d > 0 ? "#62d394" : d < 0 ? "#ff6058" : "#9aa7ba"}" text-anchor="middle">${vz(d, n0)}</text>`; }
+  });
+  const heim = new Set(A.heimspiele.map((h) => h.matchdayIndex));
+  for (let i = 0; i <= 20; i++) {
+    s += `<text x="${x(i)}" y="${H - u + 16}" font-size="13" font-weight="600" fill="${i === v.length - 1 ? "#f0c35a" : "#9aa7ba"}" text-anchor="middle">${i === 0 ? "START" : i}</text>`;
+    if (heim.has(i)) s += `<rect x="${x(i) - 9}" y="${H - 13}" width="18" height="12" rx="3" fill="rgba(240,195,90,.2)" stroke="#f0c35a" stroke-width=".7"/><text x="${x(i)}" y="${H - 3.500}" font-size="10" font-weight="700" fill="#f0c35a" text-anchor="middle">H</text>`;
+  }
+  return s;
+}
+function gruende(liste) {
+  const max = Math.max(...liste.map((g) => Math.abs(g.delta)), 1);
+  return liste.map((g) => `<div class="gr"><span>${esc(g.label.replace("über Erwartung", "gegen die Erwartung"))}</span><span class="bk"><i style="${g.delta < 0 ? "right:50%" : "left:50%"};width:${(Math.abs(g.delta) / max) * 50}%;background:${g.delta < 0 ? "var(--warn)" : "var(--gut)"}"></i></span><b class="t ${vzk(g.delta)}">${vz(g.delta, n0)}</b></div>`).join("");
+}
+function fans() {
+  const d = A.fanbasis - A.fanStart, pl = A.plaetze.steh + A.plaetze.sitz + A.plaetze.loge;
+  const rang = rangIn(L1, "fans", D.team.id), tickets = A.heimspiele.reduce((s, h) => s + h.tickets, 0);
+  const sorted = [...MK.zeilen].sort((a, b) => b.e.pas - a.e.pas), mittel = MK.zeilen.reduce((s, z) => s + z.e.pas, 0) / MK.zeilen.length;
+  const p = MK.profil;
+  const liste = (titel, daten, art) => `<div><div class="gk" style="color:${art === "po" ? "var(--gut)" : "var(--warn)"};margin-bottom:.15rem">${titel}</div>
+    ${[["Rassen", daten.rassen, (x) => x], ["Klassen", daten.klassen, (x) => x], ["Wesenszüge", daten.traits, tr]].map(([n, it, f]) => `<div class="lz"><em>${n}</em><span>${it.length ? it.map((m) => `<span class="marke ${art}">${esc(f(m))}</span>`).join("") : '<span class="marke leer">keine</span>'}</span></div>`).join("")}</div>`;
+  const maxF = Math.max(...L1.map((t) => t.fans));
+  const ligaSort = [...L1].sort((a, b) => b.fans - a.fans);
+  const ligaChart = (W, H) => { let lc = ""; const n = ligaSort.length, bw = W / n, u = 20, o = 18;
+    ligaSort.forEach((t, i) => {
+      const h = (t.fans / maxF) * (H - u - o), ich = t.id === D.team.id;
+      lc += `<rect x="${i * bw + bw * 0.14}" y="${H - u - h}" width="${bw * 0.72}" height="${h}" rx="2" fill="${ich ? "#f0c35a" : "#2c3850"}"><title>${esc(t.name)}: ${n0(t.fans)} Fans</title></rect>`;
+      lc += `<text x="${i * bw + bw / 2}" y="${H - 5}" font-size="${Math.min(11.5, bw * 0.5)}" font-weight="${ich ? 700 : 500}" fill="${ich ? "#f0c35a" : "#9aa7ba"}" text-anchor="middle">${t.id.replace("-", "")}</text>`;
+      if (ich || i === 0 || i === n - 1) lc += `<text x="${i * bw + bw / 2}" y="${H - u - h - 5}" font-size="12.5" font-weight="700" fill="${ich ? "#f0c35a" : "#eef2f8"}" text-anchor="middle">${n1(t.fans / 1000)}k</text>`;
+    });
+    return lc; };
+  document.getElementById("s-fans").innerHTML = `
+  <div class="karte" id="f-basis"><header><h2>Fanbasis diese Saison</h2><span class="gk">Stand nach jedem Spieltag · H = Heimspiel</span></header>
+    <div class="inh">
+      <div class="kz">
+        <div><em>Fans heute</em><b class="t">${n0(A.fanbasis)}</b><span>Start der Saison: ${n0(A.fanStart)}</span></div>
+        <div><em>Seit Saisonstart</em><b class="t ${vzk(d)}">${vz(d, n0)}</b><span>${vz((d / A.fanStart) * 100)} % · letzter Spieltag ${vz(A.fanLetzte.delta, n0)}</span></div>
+        <div><em>Liga 1</em><b class="t">Platz ${rang} <small>von ${L1.length}</small></b><span>Spitze: ${esc(ligaSort[0].name)} ${n0(ligaSort[0].fans)}</span></div>
+        <div><em>Stimmung</em><b class="t">${Math.round(A.stimmung)} <small>von 100</small></b><span>Start 50 · sinkt nach Niederlagen</span></div>
+        <div><em>Stadion</em><b class="t">${n0(pl)} <small>Plätze</small></b><span>${Math.round((A.fanbasis / pl) * 100)} Fans je 100 Plätze · ${n0(A.dauerkarten.plaetze.steh + A.dauerkarten.plaetze.sitz + A.dauerkarten.plaetze.loge)} Dauerkarten</span></div>
+      </div>
+      <svg class="chart" id="f-chart"></svg>
+    </div></div>
+  <div class="karte" id="f-profil"><header><h2>Deine Fans</h2><span class="gk">Wer sie sind</span></header>
+    <div class="inh" style="gap:.5rem">
+      <div><h3 style="font:400 1.9rem/1 var(--schrift-haus);color:#fff">${esc(p.zielgruppe)}</h3>
+        <div class="ton"><u style="left:${50 + p.ton * 50}%"></u></div><div class="tonl"><span>Bösewicht</span><span class="creme">Ton ${vz(p.ton, n2)} · ${tonWort(p.ton)}</span><span>Liebling</span></div></div>
+      <div class="sek">${liste("Fans mögen", p.mag, "po")}</div>
+      <div class="sek">${liste("Fans meiden", p.meidet, "ne")}</div>
+      <div class="sek"><h4>Farbe der Fans</h4>${FARBEN.map((f, i) => `<div class="fb ${f}"><b>${FNAME[i]}</b><span class="bk"><i style="width:${(p.fanfarbe[i] / 12) * 100}%"></i></span><span class="t">${n1(p.fanfarbe[i])}</span></div>`).join("")}
+        <p class="klein" style="margin-top:.2rem">Wie am Saisonstart. Zum Saisonwechsel wandert die Farbe <b>10 bis 20 %</b> in Richtung deines Kaders und deiner Erfolge.</p></div>
+      <div class="sek"><h4>So gut passt dein Kader</h4>
+        <div class="zl"><span>Passung im Mittel (1,00 = neutral)</span><b class="t">×${n2(mittel)}</b></div>
+        <div class="zl"><span>Lieblinge der Fans</span><b>${sorted.slice(0, 3).map((z) => `${esc(z.name.split(" ")[0])} ×${n2(z.e.pas)}`).join(" · ")}</b></div>
+        <div class="zl"><span>Passen nicht</span><b class="minus">${sorted.slice(-3).reverse().map((z) => `${esc(z.name.split(" ")[0])} ×${n2(z.e.pas)}`).join(" · ")}</b></div>
+        <p class="klein" style="margin-top:.25rem">Die Passung entscheidet, wie viel Werbegeld ein Spieler bringt: Reiter <b>Marketing</b>.</p></div>
+    </div></div>
+  <div class="karte"><header><h2>Warum sich die Fans bewegen</h2><span class="gk">Gründe</span></header>
+    <div class="inh" style="gap:.45rem">
+      <div><div class="zl" style="border:0"><span class="gk">Letzter Spieltag (${A.fanLetzte.tag})</span><b class="t ${vzk(A.fanLetzte.delta)}">${vz(A.fanLetzte.delta, n0)} Fans</b></div>${gruende(A.fanLetzte.gruende)}</div>
+      <div class="sek"><div class="zl" style="border:0"><span class="gk">Saison bisher</span><b class="t ${vzk(d)}">${vz(d, n0)} Fans</b></div>${gruende(A.fanBilanz)}</div>
+      <div class="sek"><h4>So gewinnst du Fans</h4><p class="klein">Besser abschneiden, als dein Kader erwarten lässt · Siege und Serien · beliebte Spieler holen und halten · am Saisonende Platz, Titel und Aufstieg. Ohne Anlass kehren die Fans langsam zur <b>Stammkundschaft</b> zurück.</p></div>
+    </div></div>
+  <div class="karte"><header><h2>Im Stadion</h2><span class="gk">Heimspiele</span></header>
+    <div class="inh" style="gap:.3rem">
+      <div class="fh kopf"><span>Tag</span><span>Gegner</span><span>Steh</span><span>Sitz</span><span>Loge</span><span class="re">Tickets</span></div>
+      ${A.heimspiele.map((h) => `<div class="fh"><b class="t gold">${h.matchdayIndex}</b>
+        <span class="geg">${esc(name(h.gegnerId))}${h.ereignisse.length ? `<small>${esc(h.ereignisse[0])}</small>` : ""}</span>
+        ${["steh", "sitz", "loge"].map((k) => `<span class="au${h.auslastung[k] >= 0.999 ? " voll" : ""}"><i style="width:${h.auslastung[k] * 100}%"></i><b class="t">${Math.round(h.auslastung[k] * 100)} %</b></span>`).join("")}
+        <b class="t re">${n2(h.tickets)} C</b></div>`).join("")}
+      <div class="fh geist"><b></b><span class="geg" style="grid-column:2/-1">noch ${A.dauerkarten.heimspiele - A.heimspiele.length} Heimspiele in dieser Saison · grün = ausverkauft</span></div>
+      <span style="flex:1"></span>
+      <div class="zl"><span>Dauerkarten (${Math.round(A.dauerkarten.anteil * 100)} % der Plätze, ${A.dauerkarten.heimspiele} Heimspiele)</span><b class="t">${n2(A.dauerkarten.geld)} C</b></div>
+      <div class="zl su"><span>Tickets und Dauerkarten bisher</span><b class="t gold">${n2(tickets + A.dauerkarten.geld)} C</b></div>
+      <p class="klein">Mehr Fans füllen das Stadion. Sie zählen außerdem zu <b>25 %</b> in den Markenwert, nach dem die eigenen Sponsoren verteilt werden.</p>
+    </div></div>
+  <div class="karte"><header><h2>Fans in Liga 1</h2><span class="gk">20 Klubs</span></header>
+    <div class="inh"><svg class="chart" id="f-liga"></svg><p class="klein">Du liegst mit <b>${n0(A.fanbasis)}</b> Fans auf Platz <b>${rang}</b>. Zum Platz davor fehlen ${n0(ligaSort[rang - 2].fans - A.fanbasis)} Fans (${esc(ligaSort[rang - 2].name)}).</p></div></div>`;
+  zeichne("f-chart", fanChart); zeichne("f-liga", ligaChart);
+}
+
+/* ───────── Marketing ───────── */
+const M_COLS = "minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.9fr) 6.6rem 5.2rem minmax(0,1.5fr) 5.2rem 5.4rem";
+const M_SORT = { name: (z) => z.name, rw: (z) => z.e.rw, pas: (z) => z.e.pas, m: (z) => z.e.m, wg: (z) => z.e.wg, q: (z) => z.e.q, team: (z) => z.e.team, ihn: (z) => z.e.ihn };
+function spielerDetail(z) {
+  const e = z.e, vn = esc(z.name.split(" ")[0]);
+  return `<div class="inh" style="gap:.45rem">
+    <div><span class="gk">${ktag(z.kl)} · ${esc(z.ra)}${z.gesicht ? ' · <span class="marke gd">Markenbotschafter</span>' : ""}</span>
+      <h3 style="font:400 1.7rem/1.1 var(--schrift-haus);color:#fff;margin-top:.15rem">${esc(z.name)}</h3>
+      <div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-top:.25rem">${z.traits.map((t) => `<span class="marke">${esc(tr(t))}</span>`).join("")}</div></div>
+    <div class="frage sek"><h4>1 · Warum fällt ${vn} auf?</h4>
+      <div class="zl"><span>Leistung</span><b class="t">${Math.round(e.le)}</b></div><div class="zl"><span>Ausstrahlung aus den Wesenszügen</span><b class="t">${Math.round(e.au)}</b></div><div class="zl"><span>Typ (Klasse und Rasse)</span><b class="t">${Math.round(e.ty)}</b></div>
+      <div class="zl su"><span>Reichweite</span><b class="t">${Math.round(e.rw)}</b></div></div>
+    <div class="frage sek"><h4>2 · Warum passt ${vn} zu deinen Fans?</h4>
+      <div class="zl"><span>Kante (brav und farblos kostet)</span><b class="t ${vzk(e.pK)}">${pp(e.pK)} %</b></div><div class="zl"><span>Ton gegen den Ton der Fans</span><b class="t ${vzk(e.pT)}">${pp(e.pT)} %</b></div>
+      <div class="zl"><span>Thema: ${e.thema.length ? esc(e.thema.join(" · ")) : "nichts, was die Fans mögen oder meiden"}</span><b class="t ${vzk(e.pTh)}">${pp(e.pTh)} %</b></div><div class="zl"><span>Farbe</span><b class="t ${vzk(e.pF)}">${pp(e.pF)} %</b></div>
+      <div class="zl su"><span>Vermarktbarkeit = ${Math.round(e.rw)} × ${n2(e.pas)}</span><b class="t">${Math.round(e.m)}</b></div></div>
+    <div class="frage sek"><h4>3 · Wie viel davon bekommt das Team?</h4>
+      <div class="zl"><span>Ausgangswert</span><b class="t">40 %</b></div>
+      ${e.bau.filter((b) => b.p !== 0).map((b) => `<div class="zl"><span>${esc(b.l.replace("Aushängeschild", "Markenbotschafter"))}: ${esc(b.t.replace("der Verein führt die Kampagne", "der Verein führt die Kampagne"))}</span><b class="t ${vzk(b.p)}">${vz(b.p, (x) => String(x).replace(".", ","))}</b></div>`).join("")}
+      <div class="zl su"><span>Team-Anteil</span><b class="t">${e.q} %</b></div>
+      <div class="zl"><span>Werbegeld je Saison</span><b class="t">${C(e.wg)}</b></div><div class="zl"><span>davon ans Team</span><b class="t gold">${C(e.team)}</b></div><div class="zl"><span>davon an ${vn} (hebt die Moral${e.moral ? ` um +${e.moral}` : ""})</span><b class="t">${C(e.ihn)}</b></div></div>
+  </div>`;
+}
+function marketing() {
+  const vor = MK.teammarke + MK.teamAnteile, faktor = MK.ansKasse / vor;
+  const rangWg = rangIn(L1, "wg", D.team.id), rangK = rangIn(L1, "kasse", D.team.id);
+  const [key, dir] = Z.sortM;
+  const zeilen = [...MK.zeilen].sort((a, b) => { const x = M_SORT[key](a), y = M_SORT[key](b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; });
+  const gew = MK.zeilen.find((z) => z.id === Z.spieler) || botschafter;
+  const kopf = (k, text, re) => `<button data-sort="${k}" class="${key === k ? "an" : ""}${re ? " re" : ""}">${text}${key === k ? (dir < 0 ? " ▾" : " ▴") : ""}</button>`;
+  const mitWg = MK.zeilen.filter((z) => z.e.wg >= 0.05).length;
+  document.getElementById("s-marketing").innerHTML = `
+  <div class="karte" id="m-fluss"><header><h2>Wohin das Werbegeld geht</h2><span class="gk">je Saison · gebucht je Spieltag als Posten „Marketing“</span></header>
+    <div class="inh" style="gap:.5rem"><div class="fluss">
+      <div class="k"><em>Werbegeld im Kader</em><b class="t">${C(MK.werbegeld)}</b><span>${mitWg} von ${MK.zeilen.length} Spielern bringen etwas</span></div><span class="op">→</span>
+      <div class="k grau"><em>an die Spieler</em><b class="t">${C(MK.spielerAnteile)}</b><span>hebt ihre Moral, nicht die Kasse</span></div><span class="op">·</span>
+      <div class="k"><em>Team-Anteile</em><b class="t">${C(MK.teamAnteile)}</b><span>im Mittel ${MK.mittlAnteil} % vom Werbegeld</span></div><span class="op">+</span>
+      <div class="k"><em>Teammarke</em><b class="t">${C(MK.teammarke)}</b><span>fester Sockel nach Budget-Rang</span></div><span class="op">×</span>
+      <div class="k"><em>Weltlage</em><b class="t">${n2(faktor)}</b><span>Einnahmen-Faktor der Saison</span></div><span class="op">=</span>
+      <div class="k ziel"><em>In deiner Kasse</em><b class="t">${C(MK.ansKasse)}</b><span>${n2(MK.ansKasse / 20)} C je Spieltag</span></div>
+      <div class="k"><em>Liga 1</em><b class="t">Platz ${rangK} <small class="leise" style="font-size:.95rem">von ${L1.length}</small></b><span>Werbegeld im Kader: Platz ${rangWg}</span></div>
+    </div></div></div>
+  <div class="karte"><header><h2>Dein Kader: wer wirbt, und warum</h2><span class="gk">Zeile anklicken · Spalten sortieren</span></header>
+    <div class="tab"><div class="th" style="--cols:${M_COLS}">${kopf("name", "Spieler")}${kopf("rw", "1 · Reichweite")}${kopf("pas", "2 · Passung zu den Fans")}${kopf("m", "Vermarktbar", 1)}${kopf("wg", "Werbegeld", 1)}${kopf("q", "3 · Team-Anteil")}${kopf("team", "ans Team", 1)}${kopf("ihn", "an Spieler", 1)}</div>
+    <div class="tk">${zeilen.map((z) => { const e = z.e; return `<div class="tz${z.id === gew.id ? " gew" : ""}" data-id="${z.id}" style="--cols:${M_COLS}">
+        <span class="nm"><b>${esc(z.name)}</b><small>${ktag(z.kl)} ${esc(z.ra)}${z.gesicht ? ' <span class="marke gd">Botschafter</span>' : ""}</small></span>
+        <span class="rwz"><span class="stapel"><i style="flex:${Math.max(e.le, 0.01)};background:var(--gold)"></i><i style="flex:${Math.max(e.au, 0.01)};background:var(--pow)"></i><i style="flex:${Math.max(e.ty, 0.01)};background:var(--soc)"></i><i style="flex:${Math.max(70 - e.rw, 0.01)};background:transparent"></i></span><small class="t"><b>${Math.round(e.rw)}</b> · ${Math.round(e.le)} · ${Math.round(e.au)} · ${Math.round(e.ty)}</small></span>
+        <span class="pz"><strong class="t">×${n2(e.pas)}</strong><span>${[["Kante", e.pK], ["Ton", e.pT], ["Thema", e.pTh], ["Farbe", e.pF]].map(([n, v]) => `<i class="pc ${v > 0.004 ? "po" : v < -0.004 ? "ne" : ""}">${n} ${pp(v)}</i>`).join("")}</span></span>
+        <span class="gross t re">${Math.round(e.m)}</span>
+        <span class="t re" style="font-weight:700">${e.wg < 0.05 ? '<span class="stumm">0</span>' : C(e.wg)}</span>
+        <span class="aq"><span class="bk"><i style="width:${e.q}%"></i></span><small><b class="t">${e.q} %</b> ${e.bau.filter((b) => b.p !== 0).sort((a, b) => Math.abs(b.p) - Math.abs(a.p)).slice(0, 1).map((b) => esc(b.l === "Persönlichkeit" ? b.t.split(" · ")[0] : b.l.replace("Aushängeschild", "Botschafter") + " " + vz(b.p, (x) => String(x).replace(".", ",")))).join("")}</small></span>
+        <span class="zw re t"><b>${e.team < 0.05 ? '<span class="stumm">0</span>' : C(e.team)}</b></span>
+        <span class="zw re t"><b>${e.ihn < 0.05 ? '<span class="stumm">0</span>' : C(e.ihn)}</b>${e.moral ? `<small class="plus">Moral +${e.moral}</small>` : ""}</span></div>`; }).join("")}</div>
+    <div class="tz su" style="--cols:${M_COLS}"><span>Kader gesamt · ${MK.zeilen.length} Spieler</span><span class="klein" style="grid-column:2/5;font-weight:500"><i style="display:inline-block;width:.6rem;height:.6rem;background:var(--gold);border-radius:2px"></i> Leistung <i style="display:inline-block;width:.6rem;height:.6rem;background:var(--pow);border-radius:2px;margin-left:.5rem"></i> Ausstrahlung <i style="display:inline-block;width:.6rem;height:.6rem;background:var(--soc);border-radius:2px;margin-left:.5rem"></i> Typ</span><span class="t re">${C(MK.werbegeld)}</span><span></span><span class="t re">${C(MK.teamAnteile)}</span><span class="t re">${C(MK.spielerAnteile)}</span></div></div></div>
+  <div class="karte" id="m-detail"><header><h2>Spieler im Detail</h2><span class="gk">Drei Fragen</span></header>${spielerDetail(gew)}</div>`;
+  document.querySelectorAll("#s-marketing .tz[data-id]").forEach((el) => el.addEventListener("click", () => { Z.spieler = el.dataset.id; marketing(); }));
+  document.querySelectorAll("#s-marketing .th button").forEach((el) => el.addEventListener("click", () => { const k = el.dataset.sort; Z.sortM = [k, Z.sortM[0] === k ? -Z.sortM[1] : k === "name" ? 1 : -1]; marketing(); }));
+}
+
+/* ───────── Verlauf ───────── */
+function verlaufChart(W, H) {
+  const l = 112, r = 16, oben = 10, achse = 30, luecke = 14;
+  const x = (i) => l + (i / 20) * (W - l - r);
+  const frei = H - oben - achse - 3 * luecke, teile = [0.4, 0.24, 0.18, 0.18], titel = ["FANS", "STIMMUNG", "MARKETING|IN DIE KASSE", "TICKETS"];
+  let yy = oben; const bahnen = teile.map((t, i) => { const b = [titel[i], yy, frei * t]; yy += frei * t + luecke; return b; });
+  let s = "";
+  const n = A.fanVerlauf.length - 1;
+  s += `<rect x="${x(n)}" y="${oben}" width="${x(20) - x(n)}" height="${H - oben - achse}" fill="rgba(244,230,196,.025)"/>`;
+  for (let i = 0; i <= 20; i++) s += `<line x1="${x(i)}" x2="${x(i)}" y1="${oben}" y2="${H - achse}" stroke="rgba(244,230,196,.05)"/><text x="${x(i)}" y="${H - 9}" font-size="13" font-weight="600" fill="${i === n ? "#f0c35a" : "#9aa7ba"}" text-anchor="middle">${i === 0 ? "START" : i}</text>`;
+  bahnen.forEach(([t, y0, h]) => { t.split("|").forEach((z, i) => { s += `<text x="4" y="${y0 + 16 + i * 14}" font-size="11.5" font-weight="700" fill="#9aa7ba" letter-spacing="1.2">${z}</text>`; }); s += `<line x1="${l}" x2="${W - r}" y1="${y0 + h}" y2="${y0 + h}" stroke="rgba(244,230,196,.14)"/>`; });
+  { const [, y0, h] = bahnen[0], v = A.fanVerlauf, lo = 6300, hi = 6650, y = (w) => y0 + 26 + (1 - (w - lo) / (hi - lo)) * (h - 34);
+    s += `<line x1="${l}" x2="${W - r}" y1="${y(A.fanAnker)}" y2="${y(A.fanAnker)}" stroke="#ac8af2" stroke-dasharray="5 5"/><text x="${W - r - 4}" y="${y(A.fanAnker) - 6}" font-size="12" fill="#ac8af2" text-anchor="end">Stammkundschaft ${n0(A.fanAnker)}</text>`;
+    s += `<polyline points="${v.map((w, i) => `${x(i)},${y(w)}`).join(" ")}" fill="none" stroke="#f0c35a" stroke-width="3" stroke-linejoin="round"/>`;
+    v.forEach((w, i) => { s += `<circle cx="${x(i)}" cy="${y(w)}" r="4.5" fill="#06080c" stroke="#f0c35a" stroke-width="2.5"/><text x="${x(i)}" y="${y(w) + (i > 0 && w < v[i - 1] && !(v[i + 1] < w) ? 22 : -11)}" font-size="13" font-weight="700" fill="#eef2f8" text-anchor="middle">${n0(w)}</text>`; }); }
+  { const [, y0, h] = bahnen[1], pts = [[0, 50], [2, A.heimspiele[1].stimmung], [3, A.stimmung]], y = (w) => y0 + 24 + (1 - (w - 40) / 20) * (h - 32);
+    s += `<line x1="${l}" x2="${W - r}" y1="${y(50)}" y2="${y(50)}" stroke="rgba(244,230,196,.12)" stroke-dasharray="3 5"/><text x="${W - r - 4}" y="${y(50) - 5}" font-size="12" fill="#66738a" text-anchor="end">Startwert 50</text>`;
+    s += `<polyline points="${pts.map(([i, w]) => `${x(i)},${y(w)}`).join(" ")}" fill="none" stroke="#4fc7b2" stroke-width="3" stroke-linejoin="round"/>`;
+    pts.forEach(([i, w]) => { s += `<circle cx="${x(i)}" cy="${y(w)}" r="4.5" fill="#06080c" stroke="#4fc7b2" stroke-width="2.5"/><text x="${x(i)}" y="${y(w) + (i === pts[pts.length - 1][0] && w < 50 ? 22 : -11)}" font-size="13" font-weight="700" fill="#eef2f8" text-anchor="middle">${Math.round(w)}</text>`; }); }
+  { const [, y0, h] = bahnen[2], je = MK.ansKasse / 20, bh = Math.max(h - 30, 12), bb = Math.min(26, (W - l - r) / 20 * 0.6);
+    for (let i = 1; i <= 20; i++) s += `<rect x="${x(i) - bb / 2}" y="${y0 + h - bh}" width="${bb}" height="${bh}" rx="2" fill="${i <= n ? "#f0c35a" : "rgba(240,195,90,.16)"}"/>`;
+    s += `<text x="${x(1) - bb / 2}" y="${y0 + h - bh - 8}" font-size="13" font-weight="700" fill="#f0c35a">${n2(je)} C je Spieltag · ${n2(je * n)} C gebucht</text><text x="${x(20) + bb / 2}" y="${y0 + h - bh - 8}" font-size="13" fill="#9aa7ba" text-anchor="end">noch ${n2(je * (20 - n))} C bis Saisonende</text>`; }
+  { const [, y0, h] = bahnen[3], bb = Math.min(26, (W - l - r) / 20 * 0.6);
+    A.heimspiele.forEach((hs) => { const hh = Math.min(hs.tickets, 1.2) / 1.2 * (h - 22); s += `<rect x="${x(hs.matchdayIndex) - bb / 2}" y="${y0 + h - hh}" width="${bb}" height="${hh}" rx="2" fill="#ac8af2"/><text x="${x(hs.matchdayIndex)}" y="${y0 + h - hh - 6}" font-size="13" font-weight="700" fill="#eef2f8" text-anchor="middle">${n2(hs.tickets)}</text>`; });
+    s += `<text x="${x(20) + bb / 2}" y="${y0 + h - 10}" font-size="13" fill="#9aa7ba" text-anchor="end">nur an Heimspieltagen · dazu ${n2(A.dauerkarten.geld)} C Dauerkarten zum Saisonstart</text>`; }
+  return s;
+}
+function verlauf() {
+  const p = MK.profil, d = A.fanbasis - A.fanStart, meinRang = D.liga.find((t) => t.id === D.team.id).rang;
+  const ff = (f) => `<span class="ff">${f.map((w, i) => `<i style="flex:${w};background:var(--${FARBEN[i]})"></i>`).join("")}</span>`;
+  const echt = [{ s: "S1", lauf: true, platz: `Liga 1 · ${meinRang}.`, fans: A.fanbasis, df: d, st: Math.round(A.stimmung), farbe: p.fanfarbe, bot: botschafter.name, wg: MK.werbegeld, ka: MK.ansKasse }];
+  const bsp = [
+    { s: "S1", platz: "Liga 1 · 16.", fans: 6120, df: -380, st: 44, farbe: [6, 8, 4, 2], bot: "Dorga", wg: 2.8, ka: 5.4 },
+    { s: "S2", platz: "Liga 1 · 11.", fans: 6480, df: 360, st: 52, farbe: [6.3, 7.9, 4.1, 1.7], bot: "Dorga", wg: 4.9, ka: 6.8 },
+    { s: "S3", platz: "Liga 1 · 7.", fans: 7150, df: 670, st: 58, farbe: [6.9, 7.6, 4, 1.5], bot: "Grolok", wg: 8.2, ka: 9.1 },
+    { s: "S4", lauf: true, platz: "Liga 1 · 5.", fans: 7390, df: 240, st: 61, farbe: [7.4, 7.3, 3.9, 1.4], bot: "Grolok", wg: 9.6, ka: 10.3 },
+  ];
+  const zeilen = Z.beispiel ? bsp : echt;
+  const besteHeim = [...A.heimspiele].sort((a, b) => b.tickets - a.tickets)[0], besterWerber = [...MK.zeilen].sort((a, b) => b.e.wg - a.e.wg)[0];
+  const chronik = [
+    ["Saisonstart", `${n0(A.fanStart)} Fans, Stimmung 50, Fanprofil ${esc(p.zielgruppe)}`, ""],
+    ["Vor Tag 1", `<b>${esc(botschafter.name)}</b> wird Markenbotschafter <small>· gewählt von dir, gesperrt bis Saisonende</small>`, ""],
+    ["Spieltag 1", `Heimspiel gegen ${esc(name(A.heimspiele[0].gegnerId))}: ${esc(A.heimspiele[0].ereignisse[0])}, Steh- und Sitzplätze ausverkauft`, A.fanVerlauf[1] - A.fanVerlauf[0]],
+    ["Spieltag 2", "Auswärts, kaum Bewegung", A.fanVerlauf[2] - A.fanVerlauf[1]],
+    ["Spieltag 3", `Heimspiel gegen ${esc(name(A.heimspiele[1].gegnerId))}: Niederlage, Ergebnis unter der Erwartung <small>· Stimmung fällt auf ${Math.round(A.stimmung)}</small>`, A.fanVerlauf[3] - A.fanVerlauf[2]],
+  ];
+  document.getElementById("s-verlauf").innerHTML = `
+  <div class="karte" id="v-saison"><header><h2>Diese Saison, Spieltag für Spieltag</h2><span class="gk">Fans · Stimmung · Geld aus Marketing und Stadion</span></header><div class="inh"><svg class="chart" id="v-chart"></svg></div></div>
+  <div class="karte"><header><h2>Saison für Saison</h2><button class="knopf${Z.beispiel ? " an" : ""}" id="v-bsp">${Z.beispiel ? "Beispielwerte · zurück zum echten Stand" : "Beispiel: 4 Saisons zeigen"}</button></header>
+    <div class="inh" style="gap:0">
+      <div class="vt kopf"><span>Saison</span><span>Platz</span><span>Fans</span><span>Stimm.</span><span>Farbe der Fans</span><span>Markenbotschafter</span><span class="re">Werbegeld</span><span class="re">Kasse</span></div>
+      ${zeilen.map((z) => `<div class="vt"><b class="gold">${z.s}${z.lauf ? " ·" : ""}</b><span>${z.platz}</span><span class="t"><b>${n0(z.fans)}</b> <small class="${vzk(z.df)}">${vz(z.df, n0)}</small></span><span class="t">${z.st}</span>${ff(z.farbe)}<span>${esc(z.bot)}</span><span class="t re">${C(z.wg)}</span><span class="t re gold">${C(z.ka)}</span></div>`).join("")}
+      ${Z.beispiel ? "" : `<div class="vt geist"><b>S2</b><span style="grid-column:2/-1">kommt mit dem Saisonwechsel dazu</span></div>`}
+      <p class="klein" style="margin-top:.5rem">${Z.beispiel ? '<span class="marke gd">Beispielwerte</span> So füllt sich die Liste über die Jahre: mit dem Erfolg kommen Fans, die Farbe der Fans wandert zum Kader, ein neuer Markenbotschafter beginnt bei den Fans von vorn.' : "Je Saison eine Zeile: Platz, Fans am Ende, Stimmung, Farbe der Fans, Markenbotschafter, Werbegeld im Kader und was davon in der Kasse ankam. Die laufende Saison steht oben und ändert sich mit jedem Spieltag."}</p>
+      <div class="sek" style="margin-top:.5rem"><h4>Farbe der Fans</h4><div style="display:flex;gap:1.2rem;font-size:.95rem">${FARBEN.map((f, i) => `<span class="${f}"><b style="color:var(--f)">${FNAME[i]}</b> <span class="t">${n1((Z.beispiel ? bsp[3].farbe : p.fanfarbe)[i])}</span>${Z.beispiel ? ` <small class="${vzk(bsp[3].farbe[i] - bsp[0].farbe[i])}">${vz(bsp[3].farbe[i] - bsp[0].farbe[i])}</small>` : ' <small class="leise">wie am Start</small>'}</span>`).join("")}</div></div>
+      ${Z.beispiel ? "" : `<div class="sek" style="margin-top:.5rem"><h4>Bestmarken des Vereins</h4>
+        <div class="zl"><span>Meiste Fans</span><b class="t">${n0(Math.max(...A.fanVerlauf))} <small class="leise">Saison 1, nach Spieltag ${A.fanVerlauf.indexOf(Math.max(...A.fanVerlauf))}</small></b></div>
+        <div class="zl"><span>Wenigste Fans</span><b class="t">${n0(Math.min(...A.fanVerlauf))} <small class="leise">Saison 1, nach Spieltag ${A.fanVerlauf.indexOf(Math.min(...A.fanVerlauf))}</small></b></div>
+        <div class="zl"><span>Bestes Heimspiel</span><b class="t">${n2(Math.max(...A.heimspiele.map((h) => h.tickets)))} C <small class="leise">Spieltag ${besteHeim.matchdayIndex}${besteHeim.ereignisse[0] ? ", " + esc(besteHeim.ereignisse[0]) : ""}</small></b></div>
+        <div class="zl"><span>Bester Werbeträger</span><b class="t">${esc(besterWerber.name)} <small class="leise">${C(besterWerber.e.wg)} Werbegeld</small></b></div></div>`}
+    </div></div>
+  <div class="karte"><header><h2>Chronik</h2><span class="gk">Was die Fans bewegt hat</span></header>
+    <div class="inh" style="gap:0">${chronik.map(([w, t, dl]) => `<div class="chr"><em>${w}</em><span>${t}</span><b class="t re ${dl === "" ? "" : vzk(dl)}">${dl === "" ? "" : vz(dl, n0)}</b></div>`).join("")}
+      <div class="chr" style="border:0"><em class="leise">Summe</em><span class="leise">seit Saisonstart</span><b class="t re ${vzk(d)}">${vz(d, n0)}</b></div></div></div>`;
+  zeichne("v-chart", verlaufChart);
+  document.getElementById("v-bsp").addEventListener("click", () => { Z.beispiel = !Z.beispiel; verlauf(); });
+}
+
+/* ───────── Markenbotschafter ───────── */
+function botschafterSicht() {
+  const zeile = (id) => MK.zeilen.find((z) => z.id === id);
+  const kand = D.kand.map((k) => { const z = zeile(k.id), gew = z.gesicht; const als = gew ? z.e : k.als; const jq = gew ? als.q - 8 : k.jetzt.q; return { z, gew, jetzt: { ...k.jetzt, q: jq, team: gew ? k.jetzt.wg * jq / 100 : k.jetzt.team }, als }; }).sort((a, b) => b.als.m - a.als.m);
+  const g = kand.find((k) => k.gew), e = g.als;
+  document.getElementById("s-botschafter").innerHTML = `
+  <div class="karte"><header><h2>Markenbotschafter der Saison</h2><span class="gk">einer deiner sechs besten Spieler · einmal je Saison</span></header>
+    <div class="inh" style="padding:.7rem 0 0;gap:.6rem">
+      <div class="hinweis" style="margin:0 .9rem"><b>${esc(g.z.name)} ist dein Markenbotschafter.</b> Gewählt von dir vor dem ersten Spieltag, gesperrt bis Saisonende. Die Tabelle zeigt, was die Wahl bringt und was die anderen fünf gebracht hätten.</div>
+      <div class="tab"><div class="th bz"><button>Spieler (beste sechs)</button><button class="re">Vermarktbar</button><button class="re">Werbegeld ohne</button><button class="re">Team-Anteil</button><button class="re" style="color:var(--gold)">Als Botschafter +25 %</button><button class="re" style="color:var(--gold)">Team-Anteil +8</button><button class="re" style="color:var(--gold)">ans Team</button><button class="re" style="color:var(--gold)">Moral</button></div>
+      <div class="tk">${kand.map((k) => `<div class="tz bz${k.gew ? " gew" : ""}">
+        <span class="sp"><img src="..${k.z.bild}" alt=""><span><b>${esc(k.z.name)}</b><small>${ktag(k.z.kl)}${k.gew ? '<span class="marke gd">Gewählt</span>' : ""}</small></span></span>
+        <span class="gross t re">${Math.round(k.als.m)}</span>
+        <span class="zw re t"><b>${C(k.jetzt.wg)}</b><small>${n2(k.jetzt.wg / 20)} C je Spieltag</small></span>
+        <span class="zw re t"><b>${k.jetzt.q} %</b></span>
+        <span class="zw re t tr"><b class="gold" style="font-size:1.3rem">${C(k.als.wg)}</b><small class="plus">${vz(k.als.wg - k.jetzt.wg, n2)} C</small></span>
+        <span class="zw re t"><b style="font-size:1.3rem">${k.als.q} %</b></span>
+        <span class="zw re t"><b style="font-size:1.3rem">${n2(k.als.team)} C</b><small class="${vzk(k.als.team - k.jetzt.team)}">${vz(k.als.team - k.jetzt.team, n2)} C</small></span>
+        <span class="zw re t"><b class="${k.als.moral ? "plus" : "leise"}" style="font-size:1.3rem">${k.als.moral ? "+" + k.als.moral : "±0"}</b></span></div>`).join("")}</div></div>
+      <p class="klein" style="padding:0 .9rem .6rem">„Ohne“ = der Spieler als normaler Werbeträger. „Als Botschafter“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Nur wer schon Werbegeld bringt, lohnt als Botschafter: bei dir ist das allein ${esc(g.z.name)}.</p>
+    </div></div>
+  <div class="karte"><header><h2>${esc(g.z.name)}</h2><span class="gk">wirbt für die ${esc(MK.profil.zielgruppe)}</span></header>
+    <div class="inh" style="gap:.55rem">
+      <div class="poster"><img src="..${g.z.bild}" alt=""><div><span class="marke gd">Markenbotschafter · Saison 1</span><h3>${esc(g.z.name)}</h3><span class="klein">${ktag(g.z.kl)} ${esc(g.z.ra)} · ${g.z.traits.map(tr).join(" · ")}</span></div></div>
+      <div class="kz" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div><em>Werbegeld</em><b class="t">${C(e.wg)}</b><span>ohne Wahl ${C(g.jetzt.wg)}</span></div>
+        <div><em>Team-Anteil</em><b class="t">${e.q} %</b><span>ohne Wahl ${g.jetzt.q} %</span></div>
+        <div><em>Moral</em><b class="t plus">+${e.moral}</b><span>aus den Werbeverträgen</span></div>
+      </div>
+      <div class="sek"><h4>Warum die Fans ${esc(g.z.name)} mögen</h4>
+        <div class="zl"><span>Passung zur ${esc(MK.profil.zielgruppe)}</span><b class="t">×${n2(e.pas)}</b></div>
+        <div class="zl"><span>Thema: ${esc(e.thema.join(" · "))}</span><b class="t plus">${pp(e.pTh)} %</b></div>
+        <div class="zl"><span>Reichweite (Leistung ${Math.round(e.le)} · Ausstrahlung ${Math.round(e.au)} · Typ ${Math.round(e.ty)})</span><b class="t">${Math.round(e.rw)}</b></div></div>
+      <div class="sek"><h4>Regeln</h4><p class="klein">Wählen kannst du <b>vor dem ersten Spieltag</b>, unter deinen sechs besten Spielern. Ohne Wahl entscheidet die KI für dich. Verkaufst du den Botschafter in der Saison, sinkt die <b>Stimmung um 8</b>. Bei einer Verletzung ruht der Zuschlag. Bleibt derselbe Spieler mehrere Saisons, wachsen die Vorlieben der Fans mit ihm.</p></div>
+    </div></div>`;
+}
+
+/* ───────── Mein Sponsor ───────── */
+function sponsor() {
+  const v = SP.vertrag, h = SP.hoch, ziel = SP.ziel;
+  const zielMax = ziel.zielMax, termMax = SP.vorstand.termine, wgZiel = 4, wgMax = 4, wgStand = MK.werbegeld;
+  const zieleMax = zielMax + termMax + wgMax, farbMax = 2 * SP.farben[0].topf * 0.4, max = v.garantie + zieleMax + farbMax;
+  const meinTv = D.tv.teams.find((t) => t.teamId === D.team.id);
+  const seg = [["sicher", v.garantie, `Sockel ${C(v.garantie)}`], ["extra", zieleMax, `Sonderziele bis +${n1(zieleMax)}`], ["farbe", farbMax, `Farbe bis +${n1(farbMax)}`]];
+  const fp = (f) => { const dein = f.rolle != null; return `<div class="fp ${f.farbe}${dein ? " dein" : " aus"}">
+      <div class="kz2"><b>${f.farbe.toUpperCase()}</b><small>${f.rolle === "hausfarbe" ? "Hausfarbe" : f.rolle === "frei" ? "frei gewählt" : "nicht im Vertrag"}</small></div>
+      <div class="mi"><b>${dein ? `Platz ${f.platzUnterPartnern} von ${f.teilnehmer} Partnern · ${f.punkte} Farbpunkte` : `${f.teilnehmer} Teams teilen diesen Topf`}</b><small>${esc(f.disziplinen)} · dein Kader hier: Platz ${f.kaderRang} von ${f.ligaGroesse}</small>
+        ${dein ? `<div class="pkt">${Array.from({ length: f.teilnehmer }, (_, i) => `<i class="${i < 6 ? "geld" : ""}${i + 1 === f.platzUnterPartnern ? " ich" : ""}">${i + 1}</i>`).join("")}</div>` : ""}</div>
+      <div class="geld">${dein ? `<b class="t">≈ ${C(f.betrag)}</b><small class="klein" style="font-size:.76rem">Stand heute</small>` : `<small class="klein" style="font-size:.8rem">wählbar beim<br>nächsten Vertrag</small>`}</div></div>`; };
+  const topf = SP.farben[0].topf, anteile = [40, 25, 15, 10, 5, 5];
+  document.getElementById("s-sponsor").innerHTML = `
+  <div class="karte" id="sp-leiter"><header><h2>So kommst du an dein Sponsorgeld</h2><span class="gk">Sockel + Sonderziele + Farb-Partner</span></header>
+    <div class="inh" style="gap:.6rem">
+      <div class="kz frei" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div><em>Sicher</em><b class="t gold">${C(v.garantie)}</b><span>der Sockel kommt immer · ${n2(v.garantie / 20)} C je Spieltag</span></div>
+        <div><em>Stand heute</em><b class="t">${C(h.summe)}</b><span>Sockel + Farb-Partner, noch kein Sonderziel erreicht</span></div>
+        <div><em>Höchstens</em><b class="t">${C(max)}</b><span>alle Sonderziele und Platz 1 in beiden Farben</span></div>
+      </div>
+      <div><div class="leiter">${seg.map(([k, b, t]) => `<i class="${k}" style="flex:${b}">${t}</i>`).join("")}</div>
+        <div class="tonl" style="margin-top:.2rem"><span>0 C</span><span>Gold = sicher · gestreift = musst du dir verdienen</span><span>${C(max)}</span></div></div>
+      <div class="stufen drei">
+        <div class="stufe ok"><em>1 · Sockel · sicher</em><b class="t">${C(v.garantie)}</b><strong>Fester Betrag vom Sponsor</strong><span>auch als Letzter, je Spieltag gebucht</span></div>
+        <div class="stufe zi"><em>2 · Sonderziele</em><b class="t">bis +${C(zieleMax)}</b><strong>3 Aufgaben vom Sponsor</strong><span>heute erreicht: ${C(h.ziel + h.termine)}</span></div>
+        <div class="stufe fa"><em>3 · Farb-Partner</em><b class="t">≈ +${C(h.farbe)}</b><strong>Bonustopf POW + MEN</strong><span>bis +${C(farbMax)}, wenn du in beiden Farben vorn bist</span></div>
+      </div>
+      <div class="unten sek">
+        <div class="spalte"><h4>Deine Sonderziele</h4>
+          <div class="dz" style="--f:var(--pow)"><div class="dzk"><b>Ziel 1 · Stark in der Hausfarbe</b><span>${esc(ziel.aufgabe)}</span></div><strong class="t">bis +${C(zielMax)}</strong>
+            <div class="zb"><i class="null" style="width:${((20 - ziel.nullWert) / 19) * 100}%"></i><i class="teil" style="width:${((ziel.nullWert - ziel.ziel) / 19) * 100}%"></i><i class="voll" style="width:${((ziel.ziel - 1) / 19) * 100}%"></i><u style="left:${((20 - ziel.stand) / 19) * 100}%"></u></div>
+            <div class="tonl"><span>Platz 20</span><span class="creme">du bist ${ziel.stand}. in POW · Geld ab Platz ${ziel.nullWert - 1}, voll ab Platz ${ziel.ziel}</span><span>Platz 1</span></div></div>
+          <div class="dz" style="--f:var(--linie-2)"><div class="dzk"><b>Ziel 2 · Sponsorentermine</b><span>Sag alle ${v.profil.termine} Sponsorentermine zu: Spieler abstellen, wenn der Sponsor anfragt.</span></div><strong class="t">bis +${C(termMax)}</strong>
+            <div class="zb">${Array.from({ length: v.profil.termine }, (_, i) => `<i class="null" style="flex:1;border-radius:999px${i ? ";margin-left:.3rem" : ""}"></i>`).join("")}</div>
+            <div class="tonl"><span>0 von ${v.profil.termine} zugesagt</span><span class="creme">noch keine Anfrage</span><span>${v.profil.termine} von ${v.profil.termine}</span></div></div>
+          <div class="dz" style="--f:var(--soc)"><div class="dzk"><b>Ziel 3 · Werbegeld im Kader<span class="vor">VORSCHLAG</span></b><span>Bring das Werbegeld deines Kaders auf ${n1(wgZiel)} C.</span></div><strong class="t">bis +${C(wgMax)}</strong>
+            <div class="zb"><i class="teil" style="width:${(wgStand / wgZiel) * 100}%;border-radius:999px 0 0 999px"></i><i class="null" style="flex:1;border-radius:0 999px 999px 0"></i><u style="left:${(wgStand / wgZiel) * 100}%"></u></div>
+            <div class="tonl"><span>0 C</span><span class="creme">du stehst bei ${C(wgStand)} · mehr dazu auf der Seite Marketing</span><span>${C(wgZiel)}</span></div></div>
+        </div>
+        <div class="spalte"><h4>Wenn heute abgerechnet würde</h4>
+          <div class="zl"><span>Sockel <small class="stumm">${C(h.gebucht)} schon gebucht</small></span><b class="t">${C(h.garantie)}</b></div>
+          <div class="zl"><span>Sonderziele <small class="stumm">noch keins erreicht</small></span><b class="t leise">${C(h.ziel + h.termine)}</b></div>
+          <div class="zl"><span>Farb-Partner <small class="stumm">POW + MEN</small></span><b class="t plus">+${C(h.farbe)}</b></div>
+          <div class="zl su"><span>Dein Sponsorgeld dieser Saison</span><b class="t gold" style="font-size:1.35rem">${C(h.summe)}</b></div>
+          <p class="klein" style="margin-top:.2rem">Der <b>Sockel</b> läuft je Spieltag in die Kasse. Sonderziele und Farb-Partner werden am <b>Saisonende</b> abgerechnet. Der Vorstand plant nur mit dem Sockel.</p>
+          <div class="hinweis"><b>Und der Tabellenplatz?</b> Dafür zahlt nicht mehr der Sponsor, sondern die Liga. Dein Platz ${meinTv.rang} bringt heute <b>${C(meinTv.s2)}</b> TV-Geld: Reiter 3.</div>
+        </div>
+      </div>
+    </div></div>
+  <div class="karte" id="sp-farbe"><header><h2>Farb-Partner: dein Bonustopf</h2><span class="gk">Hausfarbe + eine freie Farbe</span></header>
+    <div class="inh" style="gap:.5rem">
+      <p class="klein">Jede Farbe hat fünf Disziplinen und einen eigenen Topf von <b>${n0(topf)} C</b>. Alle Teams, die diese Farbe im Vertrag haben, teilen ihn am Saisonende nach ihren <b>Farbpunkten</b> (Punkte aus diesen fünf Disziplinen). Wer in seiner Farbe stark ist, verdient extra, egal wo er in der Tabelle steht.</p>
+      ${SP.farben.map(fp).join("")}
+      <div class="sek"><h4>So wird ein Farb-Topf geteilt</h4>
+        <div class="vert">${anteile.map((a, i) => `<div><em>PLATZ ${i + 1}</em><b class="t">${C(topf * a / 100)}</b><span>${a} %</span></div>`).join("")}</div>
+      <p class="klein" style="margin-top:.4rem">Geld gibt es für die <b>besten sechs</b> einer Farbe (golden). Nach drei Spieltagen sind noch viele Teams punktgleich und teilen sich die Plätze, deshalb stehen bei dir schon kleine Beträge. Am Saisonende zählt der echte Platz.</p></div>
+      <div class="sek"><h4>Was du tun kannst</h4><p class="klein">In <b>MEN</b> fehlen dir ${SP.farben[2].platzUnterPartnern - 6} Plätze bis in die Geldränge, in <b>POW</b> ${SP.farben[0].platzUnterPartnern - 6}. Stell in diesen Disziplinen deine Besten auf und trainiere darauf. Die <b>Hausfarbe</b> bringt der Sponsor mit, die zweite Farbe wählst du beim Vertragsabschluss: am besten die, in der dein Kader stark ist.</p></div>
+    </div></div>
+  <div class="karte" id="sp-vertrag"><div class="inh"><div class="vkopf"><img src="../sprites/sponsoren/${v.parentId}.png" alt="">
+      <div><h3>${esc(v.markeName)}</h3><div class="klein"><span class="sterne">★★★★<i>★</i></span> Premium · Jahr <b>${v.jahr} von ${v.laufzeit}</b> · Hausfarbe <b style="color:var(--pow)">POW</b> · ${esc(v.profil.warum)}</div></div>
+      <div class="re klein">Neue Angebote in <b>${v.restSaisons} Saisons</b><br>Dein Ruf <b>${SP.ruf.wert}</b> (Platz ${SP.ruf.platz} der Liga) bestimmt, welche Sterne anklopfen.</div></div></div></div>`;
+}
+
+/* ───────── TV-Gelder ───────── */
+const WELT = [["Saison 1", 1.08, "jetzt"], ["Saison 2", 1.04, "steht fest"], ["Saison 3", 0.85, "Prognose"], ["Saison 4", 1.02, "Prognose"], ["Saison 5", 1.15, "Prognose"]];
+function tv() {
+  const T = D.tv, f = T.faktor, sum = (l, k) => T.teams.filter((t) => t.liga === l).reduce((a, t) => a + t[k], 0);
+  const l1 = sum(1, "laufend"), l2 = sum(2, "laufend"), s1 = sum(1, "sockel"), s2 = sum(2, "sockel"), gesamt = l1 + l2;
+  const ich = T.teams.find((t) => t.teamId === D.team.id), liga = Z.liga, mitte = liga === 1 ? T.l1 : T.l2, meine = ich.liga === 1 ? T.l1 : T.l2;
+  const [key, dir] = Z.sortTv;
+  const g = { name: (t) => t.name, rang: (t) => t.rang, le: (t) => t.s2 - t.sockel, s2: (t) => t.s2 }[key] || ((t) => t.rang);
+  const teams = T.teams.filter((t) => t.liga === liga).sort((a, b) => { const x = g(a), y = g(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || a.rang - b.rang; });
+  const maxG = mitte.sockel + mitte.mitte, schritt = meine.mitte / 19, oben = meine.sockel + meine.mitte;
+  const gespielt = SP.gebucht, gezahlt = ich.laufend / 20 + ((gespielt - 1) * ich.s2) / 20, anspruch = (gespielt * ich.s2) / 20, korrektur = anspruch - gezahlt;
+  const kopf = (k, text, re) => `<button data-sort="${k}" class="${key === k ? "an" : ""}${re ? " re" : ""}">${text}${key === k ? (dir < 0 ? " ▾" : " ▴") : ""}</button>`;
+  const wpos = (x) => ((x - 0.7) / 0.6) * 100;
+  document.body.dataset.liga = String(liga);
+  document.getElementById("s-tv").innerHTML = `
+  <div class="tvoben">
+  <div class="karte" id="tv-welt"><header><h2>Weltwirtschaft</h2><span class="gk">gilt für alle Klubs</span></header>
+    <div class="inh" style="gap:.4rem">
+      <div style="display:flex;align-items:flex-end;gap:.9rem"><div class="tvgross t ${vzk(f - 1)}">×${n2(f)}</div>
+        <div class="klein" style="padding-bottom:.3rem"><b class="${vzk(f - 1)}">${vz((f - 1) * 100, n0)} %</b> auf TV-Gelder und Sponsoren<br>je Klub <b class="t">${C(T.summeJeKlub * f)}</b> statt ${C(T.summeJeKlub)}</div></div>
+      <div><div class="wskala"><u style="left:50%"></u><i style="left:${wpos(f)}%"></i></div>
+        <div class="tonl"><span>Krise ×0,70</span><span>normal ×1,00</span><span>Boom ×1,30</span></div></div>
+      <div class="wjahre">${WELT.map(([n, w, t], i) => `<div class="${i ? "" : "jetzt"}"><em>${n}</em><b class="t ${vzk(w - 1)}">×${n2(w)}</b><span>${t}</span></div>`).join("")}</div>
+      <p class="klein">Wirkt <b>voll</b> auf TV-Gelder und Sponsoren, <b>halb</b> auf Tickets. Marketing fällt in der Krise doppelt.</p>
+    </div></div>
+  <div class="karte" id="tv-topf"><header><h2>Der Topf der Liga</h2><span class="gk">Saison 1 · 40 Klubs</span></header>
+    <div class="inh" style="gap:.4rem">
+      <div class="topfl"><span style="flex:${l1}"><b>Liga 1</b> bekommt <b class="t">${n0(l1)} C</b> · 20 Klubs · im Mittel <b class="t">${C(l1 / 20)}</b></span><span style="flex:${l2}"><b>Liga 2</b> <b class="t">${n0(l2)} C</b> · im Mittel <b class="t">${C(l2 / 20)}</b></span></div>
+      <div class="topf"><i class="s1" style="flex:${s1}"><b class="t">Sockel ${n0(s1)} C</b><small>jeder Klub gleich: ${C(T.l1.sockel)}</small></i><i class="l1" style="flex:${l1 - s1}"><b class="t">Leistung ${n0(l1 - s1)} C</b><small>nach Tabelle: 0 bis ${C(T.l1.mitte)}</small></i><i class="s2" style="flex:${s2}"><b class="t">Sockel ${n0(s2)} C</b><small>je Klub ${C(T.l2.sockel)}</small></i><i class="l2" style="flex:${l2 - s2}"><b class="t">Leistung ${n0(l2 - s2)} C</b><small>0 bis ${C(T.l2.mitte)}</small></i></div>
+      <div class="topfl"><span>TV-Gelder gesamt: <b class="t">${n0(gesamt)} C</b> = ${n0(T.summeJeKlub)} C je Klub × 40 Klubs × Weltwirtschaft ${n2(f)}</span></div>
+      <div class="kz">
+        <div><em>Liga 1 je Klub</em><b class="t">${n1(T.l1.sockel)} bis ${C(T.l1.sockel + T.l1.mitte)}</b><span>Platz 20 bis Platz 1</span></div>
+        <div><em>Liga 2 je Klub</em><b class="t">${n1(T.l2.sockel)} bis ${C(T.l2.sockel + T.l2.mitte)}</b><span>Platz 20 bis Platz 1</span></div>
+        <div><em>Getrennt davon</em><b class="t">${n0(T.eigenJeKlub * 40 * f)} C</b><span>eigene Sponsoren aller Klubs: Reiter 1</span></div>
+      </div>
+    </div></div>
+  <div class="karte"><header><h2>Dein TV-Geld</h2><span class="gk">${esc(D.team.name)} · Liga ${ich.liga} · Platz ${ich.rang}</span></header>
+    <div class="inh" style="gap:.4rem">
+      <div style="display:flex;align-items:flex-end;gap:1rem"><div class="tvgross t">${n1(ich.s2)} <small>C</small></div>
+        <div class="klein" style="padding-bottom:.3rem">Stand heute = Sockel <b class="t">${C(ich.sockel)}</b> + Leistung <b class="t">${C(ich.s2 - ich.sockel)}</b><br>heute <b class="t">${n2(ich.s2 / 20)} C</b> je Spieltag</div></div>
+      <div><div class="wskala gold"><i style="left:${((ich.s2 - meine.sockel) / meine.mitte) * 100}%"></i></div>
+        <div class="tonl"><span>Platz 20: ${C(meine.sockel)}</span><span class="creme">du: Platz ${ich.rang}</span><span>Platz 1: ${C(oben)}</span></div></div>
+      <div class="zl"><span>Jeder Platz besser bringt</span><b class="t plus">+${C(schritt)}</b></div>
+      <div class="zl"><span>Bisher gezahlt <small class="stumm">${gespielt} Spieltage</small></span><b class="t">${C(gezahlt)}</b></div>
+      <div class="zl"><span>Nach der Tabelle von heute stünden dir zu</span><b class="t">${C(anspruch)}</b></div>
+      <div class="zl su" title="Am letzten Spieltag wird auf die Endtabelle abgerechnet. Diese Zeile zeigt immer, was die Korrektur heute ausmachen würde. Spieltag 1 lief noch nach der Ligamitte, deshalb hast du bisher etwas zu viel bekommen."><span>Korrektur am letzten Spieltag <small class="stumm">Stand heute</small></span><b class="t ${vzk(korrektur)}">${vz(korrektur)} C</b></div>
+    </div></div>
+  </div>
+  <div class="karte"><header><h2>Liga ${liga}: Platz für Platz</h2><span style="display:flex;gap:.4rem;align-items:center"><span class="gk">Stand: Tabelle von heute · ändert sich mit jedem Spieltag</span><button class="knopf${liga === 1 ? " an" : ""}" data-liga="1">Liga 1</button><button class="knopf${liga === 2 ? " an" : ""}" data-liga="2">Liga 2</button></span></header>
+    <div class="tab"><div class="th tvz">${kopf("rang", "Platz")}${kopf("name", "Klub")}<button style="cursor:default">Sockel <span style="color:${liga === 1 ? "#8a7335" : "#3d5f8f"}">■</span> + Leistung <span style="color:${liga === 1 ? "var(--gold)" : "var(--men)"}">■</span></button><button class="re" style="cursor:default">Sockel</button>${kopf("le", "Leistung", 1)}${kopf("s2", "Diese Saison", 1)}<button class="re" style="cursor:default">je Spieltag</button></div>
+    <div class="tk">${teams.map((t) => `<div class="tz tvz${t.teamId === D.team.id ? " ich" : ""}">
+        <b class="t" style="color:var(--creme)">${t.rang}.</b><span class="kl"><img src="../team-logos/${t.teamId}.jpg" alt="">${esc(t.name)}</span>
+        <span class="tvb"><i class="so" style="width:${(t.sockel / maxG) * 100}%"></i><i class="le" style="width:${((t.s2 - t.sockel) / maxG) * 100}%"></i></span>
+        <span class="t re leise">${C(t.sockel)}</span><span class="t re">${C(t.s2 - t.sockel)}</span><b class="t re">${C(t.s2)}</b><span class="t re leise">${n2(t.s2 / 20)} C</span></div>`).join("")}</div></div></div>
+  <div class="karte"><header><h2>So wird verteilt</h2><span class="gk">wie in der Bundesliga</span></header>
+    <div class="inh" style="gap:.55rem;justify-content:space-between">
+      <div class="schritt"><span class="n">1</span><div><b>Liga 1 bekommt je Klub doppelt so viel wie Liga 2</b><span>Aus dem Topf gehen zwei Drittel an Liga 1 und ein Drittel an Liga 2.</span></div></div>
+      <div class="schritt"><span class="n">2</span><div><b>Die Hälfte ist der Sockel</b><span>Jeder Klub einer Liga bekommt gleich viel, egal wie er spielt: <b>${C(T.l1.sockel)}</b> in Liga 1, <b>${C(T.l2.sockel)}</b> in Liga 2.</span></div></div>
+      <div class="schritt"><span class="n">3</span><div><b>Die andere Hälfte gibt es für Leistung</b><span>Es zählen die <b>laufende Saison</b> und die vier davor. Die laufende zählt am meisten: <span class="gw5"><i>5</i><i>4</i><i>3</i><i>2</i><i>1</i></span><br>In Saison 1 zählt nur die laufende, in Saison 2 die laufende und Saison 1, und so weiter.</span></div></div>
+      <div class="schritt"><span class="n">4</span><div><b>Der Beste bekommt das Dreifache des Letzten</b><span>Liga 1: <b>${C(T.l1.sockel + T.l1.mitte)}</b> für Platz 1 der Wertung, <b>${C(T.l1.sockel)}</b> für Platz 20. Dazwischen geht es gleichmäßig runter.</span></div></div>
+      <div class="schritt"><span class="n">5</span><div><b>Gezahlt wird je Spieltag nach der Tabelle von heute</b><span>Wer klettert, bekommt ab dem nächsten Spieltag mehr. Am <b>letzten Spieltag</b> gleicht eine <b>Korrekturbuchung</b> auf die Endtabelle aus. Was sie heute ausmachen würde, steht immer oben bei „Dein TV-Geld“.</span></div></div>
+      <div class="hinweis"><b>Auf- und Absteiger:</b> Ein Platz in Liga 2 zählt wie 20 plus Platz. Ein Aufsteiger bringt seine schwächeren Vorjahre mit, aber die laufende Saison zählt am meisten: Wer oben mitspielt, holt schnell auf. Ein Absteiger steht in Liga 2 mit seinen guten Vorjahren weit oben.</div>
+    </div></div>`;
+  document.querySelectorAll("#s-tv [data-liga]").forEach((el) => el.addEventListener("click", () => { Z.liga = Number(el.dataset.liga); tv(); }));
+  document.querySelectorAll("#s-tv .th button[data-sort]").forEach((el) => el.addEventListener("click", () => { const k = el.dataset.sort; Z.sortTv = [k, Z.sortTv[0] === k ? -Z.sortTv[1] : ["name", "rang"].includes(k) ? 1 : -1]; tv(); }));
+}
+
+const SICHT = { fans, marketing, verlauf, botschafter: botschafterSicht, sponsor, tv };
+function alles() {
+  Z.seite = ["sponsor", "tv"].includes(Z.ansicht) ? "sponsoren" : "marketing";
+  demo(); hero();
+  document.querySelectorAll(".sicht").forEach((s) => s.classList.toggle("an", s.id === "s-" + Z.ansicht));
+  SICHT[Z.ansicht]();
+}
+alles();
+let neuZeichnen = 0;
+window.addEventListener("resize", () => { clearTimeout(neuZeichnen); neuZeichnen = setTimeout(alles, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(alles);
+</script>
+</body>
+</html>
