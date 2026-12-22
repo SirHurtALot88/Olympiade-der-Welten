@@ -8,7 +8,7 @@
  *   2. OLY_GELD_DB=/tmp/geld-draft.sqlite npx tsx scripts/schatten/messe-geld-gebiet.ts --welt=alt|neu [--start=AUR:1.2,SOL:1.1,BRU:0.9,VES:0.9] [--tv=3.3,2,0.55,0.3]
  *      Weitere Schalter: `--draft-geld=1.3,1.6` (Faktor Liga 1, Liga 2, nur mit `--draft`, Stempel `draftGeld`), `--kader=alt|neu` (Stempel `auslandKader` fuer die neu angelegte Welt), `--soll=AUR:16.5/14.5,...` (Zielkader je Gebiet fuer diesen Lauf), `--reichtum=liga2:0.6,ruf:0.2,breite:0.1,AUR:1.6,...` (Reichtums-Zahlen der Erstverteilung).
  *      nimmt den Spielstand NACH dem Draft, wirft die Welt weg und legt sie mit dem gewaehlten Stempel neu an (gleicher Draft). `--start` ueberschreibt `LOHN_GEBIET.start`, `--tv` die TV-Vielfachen
- *      (AUR,SOL,BRU,VES) fuer diesen Lauf. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
+ *      (AUR,SOL,BRU,VES) fuer diesen Lauf. `--lohn=alt|neu` (Stempel `auslandLohn`, Lohn je Land) legt die Welt mit diesem Stempel neu an; `--tv-lohn=a,b,c,d` ueberschreibt dessen TV-Vielfache. Olympiade (OLY) in `--start` aendert den Draft selbst und braucht einen neuen Schritt 1.
  * Wegwerf-Datenbank, nichts geht an einen echten Spielstand.
  */
 import { loadEnvConfig } from "@next/env";
@@ -55,10 +55,17 @@ async function main() {
       await new Promise((r) => setTimeout(r, 1000));
     }
   } else {
-    saveId = persistence.listSaves().find((s) => s.name === "Draftmessung")!.saveId;
+    saveId = (persistence.listSaves().find((s) => s.name === "Draftmessung") ?? persistence.listSaves()[0]!).saveId;
   }
   let gs = persistence.getSaveById(saveId)!.gameState;
   const welt = opt("welt");
+  const lohn = opt("lohn");
+  const tvLohn = opt("tv-lohn");
+  const { AUSLAND_TV_LANDLOHN } = await import("@/lib/schatten/schatten-parameter");
+  if (tvLohn) {
+    const [a, b, c, d] = tvLohn.split(",").map(Number);
+    Object.assign(AUSLAND_TV_LANDLOHN, { AUR: a, SOL: b, BRU: c, VES: d });
+  }
   const tv = opt("tv");
   if (tv) {
     const [a, b, c, d] = tv.split(",").map(Number);
@@ -67,13 +74,13 @@ async function main() {
   if (welt) {
     const stempel = { seasonId: gs.season.id, wechsel: [{ ab: null, format: welt }], ursprung: "neu" };
     const kader = opt("kader");
-    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}) } as never };
+    gs = { ...gs, schattenWelt: undefined, seasonState: { ...gs.seasonState, geldGebiet: stempel, ...(lohn ? { auslandLohn: { seasonId: gs.season.id, wechsel: [{ ab: null, format: lohn }], ursprung: "neu" } } : {}), ...(kader ? { auslandKader: { seasonId: gs.season.id, wechsel: [{ ab: null, format: kader }], ursprung: "neu" } } : {}) } as never };
     gs = legeSchattenWeltBeiStart(gs);
     if (!gs.schattenWelt) throw new Error("keine Welt angelegt");
   }
   const ss = gs.seasonState as unknown as Record<string, unknown>;
   console.log("Stempel geldGebiet:", JSON.stringify(ss.geldGebiet ?? null), "| lohnGebiet:", JSON.stringify(ss.lohnGebiet ?? null), "| auslandGeld:", JSON.stringify(ss.auslandGeld ?? null));
-  console.log("LOHN_GEBIET.start:", JSON.stringify(LOHN_GEBIET.start), "| TV:", JSON.stringify(AUSLAND_TV_GEBIET));
+  console.log("LOHN_GEBIET.start:", JSON.stringify(LOHN_GEBIET.start), "| TV:", JSON.stringify(AUSLAND_TV_GEBIET), "| auslandLohn:", JSON.stringify(ss.auslandLohn ?? null), "| TV Lohn je Land:", JSON.stringify(AUSLAND_TV_LANDLOHN));
   const sw = gs.schattenWelt!;
   const mw = new Map(gs.players.map((p) => [p.id, p.marketValue ?? 0] as const));
   const top6 = (ids: string[]) => ids.map((i) => mw.get(i) ?? 0).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
@@ -98,6 +105,22 @@ async function main() {
     const n2 = t2.map((t) => t.spieler.length);
     console.log(`| ${k} | ${f(mittel(n1))} | ${unter12(n1)}/${n1.length} | ${f(mittel(n2))} | ${unter12(n2)}/${n2.length} | ${f(mittel(g), 2)} | ${f(mittel(t1.map((t) => top6(t.spieler.map((v) => v.p)))) / obereHaelfte, 2)} | ${f(mittel(t2.map((t) => top6(t.spieler.map((v) => v.p)))) / obereHaelfte, 2)} | ${f(mittel(sw.teams.filter((t) => t.k === k).map((t) => t.kasse)), 0)} |`);
   }
+  // Gehalt gegen feste Einnahmen je Gebiet und Liga, dazu Gehalt je C Marktwert.
+  const { auslandsEinnahmen } = await import("@/lib/schatten/schatten-kern");
+  const { mitLohnKlassen } = await import("@/lib/schatten/schatten-lohn");
+  const { SCHATTEN_STAMM } = await import("@/lib/schatten/schatten-spielstand");
+  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const fest = mitLohnKlassen(gs, () => auslandsEinnahmen({ teams: sw.teams, stammVon, faktor: 1, topfAlt: sw.topf, modus: "neu", ligageld: sw.ligageld ? {} : null }).plan);
+  console.log("\n| Gebiet/Liga | Gehaltssumme Ø | Gehalt je C MW | feste Einnahmen Ø | Gehalt/fest | Kader Ø |");
+  console.log("|---|---|---|---|---|---|");
+  for (const k of ["AUR", "SOL", "BRU", "VES"] as const)
+    for (const l of [1, 2] as const) {
+      const t = sw.teams.filter((x) => x.k === k && x.liga === l);
+      const g = mittel(t.map((x) => x.spieler.reduce((a, v) => a + v.g, 0)));
+      const m = mittel(t.map((x) => x.spieler.reduce((a, v) => a + (mw.get(v.p) ?? 0), 0)));
+      const e = fest ? mittel(t.map((x) => fest.get(x.id) ?? 0)) : 0;
+      console.log(`| ${k}${l} | ${f(g)} | ${f(g / m, 3)} | ${e ? f(e) : "-"} | ${e ? f((100 * g) / e, 0) + " %" : "-"} | ${f(mittel(t.map((x) => x.spieler.length)))} |`);
+    }
   const ros = new Set(gs.rosters.map((r) => r.playerId));
   const belegt = schattenSpielerIds(gs);
   const alle = [...mw.entries()].sort((a, b) => b[1] - a[1]);

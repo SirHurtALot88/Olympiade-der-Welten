@@ -10,6 +10,9 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
@@ -18,12 +21,16 @@ import { erwartungJeHeimspiel } from "@/lib/arena/arena-guv";
 import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
+import { boniZahlungBisSaisonende, offeneBoniFuer, type OffenerBonus } from "@/lib/finance/einsatz-boni-offen";
+import { abfindungsRatenDerSaison } from "@/lib/finance/abfindungs-raten";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { buildTeamKontoauszug, type KontoauszugZeile, type TeamKontoauszug } from "@/lib/finance/kontoauszug";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
 import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
+import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
 
 export type VerlaufPunkt = {
   id: string;
@@ -73,6 +80,8 @@ export type FinanzSeiteModell = {
   lage: FinanzLage;
   verlauf: VerlaufPunkt[];
   kontoauszug: TeamKontoauszug;
+  /** Offene Einsatz-Boni und -Praemien (zu zahlen oder zu bekommen), Stempel `einsatzBoni`. */
+  offeneBoni: Array<OffenerBonus & { spielerName: string; gegenName: string }>;
   /** Buchungen zum Ende der Vorsaison (Abrechnung, Ziele, Vertragsenden): schon in der Startkasse, in keiner Summe dieser Saison. */
   vorsaisonEnde: KontoauszugZeile[];
   stand: VorstandBudgetStand;
@@ -192,11 +201,21 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
+  // ABFINDUNGSRATEN (22.12.): nicht in der GuV, aber gebucht bzw. offen in der Kasse; die Prognose zieht die ganze Saisonsumme ab (Muster Kredittilgung).
+  const abfindungRaten = jeSpieltag && !saisonendeGebucht ? abfindungsRatenDerSaison(gameState, teamId) : 0;
   // Vorgemerkte Kaeufe (reserviert) und Verkaeufe (Schaetzung): gebucht wird erst im Fenster, die Prognose rechnet sie schon ein.
   const vormerk = vormerkAnzeigeFuer(gameState, teamId);
   const vormerkKauf = saisonendeGebucht ? 0 : vormerk.reserviert;
   const vormerkVerkauf = saisonendeGebucht ? 0 : vormerk.erloesErwartet;
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - vormerkKauf + vormerkVerkauf);
+  // Eine Abgabe ohne Käufer ist eine Auflösung (kostet Abfindung) und heißt auch hier so.
+  const aufloesungen = vormerk.verkaeufe.filter((v) => v.aufloesung).length;
+  const vormerkAbgangText = aufloesungen === 0 ? "Verkäufe" : aufloesungen === vormerk.verkaeufe.length ? "Auflösungen" : "Verkäufe und Auflösungen";
+  // OFFENE BONI (22.12.): was bis Saisonende an Einsatz-Boni noch faellig werden kann, zaehlt als Ausgabe (Hoechstbetrag); eigene Anspruechen zaehlen nicht (ungewiss).
+  const boni = saisonendeGebucht ? 0 : boniZahlungBisSaisonende(gameState, teamId);
+  // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
+  const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
+  const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
@@ -207,8 +226,11 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           ? [{ key: "spieltag_gebucht", label: "Abzüglich: schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
+        ...(abfindungRaten > 0.004 ? [{ key: "abfindungsraten", label: "Raten für aufgelöste Verträge", betrag: r2(-abfindungRaten) }] : []),
         ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
-        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: "Vorgemerkte Verkäufe (Schätzung)", betrag: r2(vormerkVerkauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
+        ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
+        ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -220,10 +242,16 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const heimTage = erwartung1 && arenaAktiv(gameState) ? new Set(heimSpieltage(gameState, teamId)) : null;
   const heimWert = heimTage && heimTage.size > 0 ? erwartungJeHeimspiel(gameState, teamId) : 0;
   const ohneTickets = erwartung1 ? erwartung1.netto - erwartung1.tickets : 0;
+  // TV-SCHLUSSKORREKTUR (22.12.): am letzten Spieltag wird das TV-Geld auf den Anspruch nach Endtabelle ausgeglichen. Ohne den Posten uebersieht die Linie
+  // (und damit `tiefAbHeute`, also der Saison-Kredit) dort eine Delle; das Saisonende selbst (`prognoseEnde`) enthaelt sie schon ueber die GuV.
+  const tvSchluss = saisonendeGebucht ? null : tvKorrekturStand(gameState, teamId);
+  const tvSchlussBetrag = tvSchluss && !tvSchluss.gebucht ? tvSchluss.betrag : 0;
   let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
-      const heuteWert = heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag;
+      const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
+      const tvHeute = p.spieltag === gesamt ? tvSchlussBetrag : 0;
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + tvHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;
@@ -254,6 +282,12 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const lage: FinanzLage =
     kasse < 0
       ? { titel: "Im Minus", ton: "warn", text: "Die Kasse ist negativ. Am Kassensturz kommt der Pflichtkredit." }
+      : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
+        ? {
+            titel: "Kasse reicht nicht bis Saisonende",
+            ton: "warn",
+            text: `Laut Prognose fehlen dir bis Saisonende bis zu ${zahlDe(-tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
+          }
       : !saisonendeGebucht && prognoseEnde < 0
         ? {
             titel: "Saisonende im Minus",
@@ -290,6 +324,10 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     lage,
     verlauf,
     kontoauszug,
+    offeneBoni: offeneBoniFuer(gameState, teamId).map((b) => {
+      const gegen = b.rolle === "zahlt" ? b.vertrag.empfaengerTeamId : b.vertrag.zahlerTeamId;
+      return { ...b, spielerName: b.vertrag.playerName ?? "Spieler", gegenName: gegen ? vereinsName(gameState, gegen) : "den Spieler selbst" };
+    }),
     vorsaisonEnde,
     stand,
     finanzen: f,

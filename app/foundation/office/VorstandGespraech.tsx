@@ -34,6 +34,7 @@ import { bitteKopf, gegenleistungInfo, GEGENLEISTUNGEN_REIHE } from "@/lib/finan
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { C, prozent } from "./office-format";
 import "./vorstand-gespraech.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 const BITTEN: VorstandBitteArt[] = ["sonder", "anzapf", "stufe", "alles", "ziel", "liebling"];
 const PORTRAET = { antreiber: "/portraits/vorstand/antreiber-orc.png", kaufmann: "/portraits/vorstand/kaufmann-dwarf.png", kassenwart: "/portraits/vorstand/kassenwart-construct.png" } as const;
@@ -695,7 +696,7 @@ export function VorstandGespraech({
                       {l.rasse ? <span className="rs"><img src={`/race-icons/${l.rasse}.png`} alt="" />{l.rasse}</span> : null}
                     </div>
                     <dl>
-                      <dt>Vertragsende</dt><dd>Saison {l.vertragBisSaison ?? "—"}</dd>
+                      <dt>Vertrag</dt><dd><VertragsEnde saison={l.vertragBisSaison} /></dd>
                       <dt>Gehalt</dt><dd className="t">{l.gehaltSaison == null ? "—" : C(l.gehaltSaison, 2)} <small>je Saison · {l.gehaltSpieltag == null ? "—" : C(l.gehaltSpieltag, 2)} je Spieltag</small></dd>
                       <dt>Marktwert</dt><dd className="t">{l.marktwert == null ? "—" : C(l.marktwert, 2)}{l.quelle === "marktwert" ? <small> teuerster im Kader</small> : null}</dd>
                     </dl>

@@ -1,5 +1,7 @@
 # Abgabe ohne Käufer = Vertragsauflösung (Stempel `abgabeAufloesung`, 21.12.)
 
+> **22.12.:** Neue Spiele mit Stempel `vertragAufloesen` rechnen 80 % von Restsaison und Folgejahren, ohne Mindestbetrag, und sperren nie an der Kasse (Raten): `vertrag-aufloesen.md`. Das Folgende gilt für Spielstände ohne diesen Stempel.
+
 **Chris, wörtlich (21.12.):** „… dass es nicht so läuft von wegen, ich gebe meinen Spieler ab über den freien Markt, weil sie laufen dann ja nicht aus. Zur Mitte der Saison müsste man die noch rauskaufen und denen das halbe Gehalt geben, wenn sie nicht von einem anderen Club gekauft werden. Ansonsten ist die Alternative, sie natürlich auf dem Platz zu behalten, weil du musst ja den Vertrag auflösen. Sonst bleiben die in dem Slot und sind noch weiter verfügbar. Sonst musst du die Hälfte vom Gehalt zahlen, dann kannst du sie selber rauskicken und freie Leute auf dem Transfermarkt holen. Aber ich verstehe, das heißt, theoretisch, wenn du sehr günstige Leute hast, könntest du tatsächlich immer noch upgraden, weil 20, 25 Millionen Marktwertspieler frei auf dem Markt verfügbar sind nach dem Draft …“
 
 **Anlass (Messlauf):** Im Mittelfenster Saison 1 gaben KI-Teams 133 Spieler an den freien Markt ab, Preis ÷ Marktwert 0,99. Das Geld kam aus dem Nichts (Stempel `marktPreisGleich` deckelt nur auf den Marktwert).

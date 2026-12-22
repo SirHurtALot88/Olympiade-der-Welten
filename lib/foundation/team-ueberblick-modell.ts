@@ -19,6 +19,7 @@ import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management
 import type { OvrSicht } from "@/lib/foundation/ovr-sicht";
 import { achseDerDisziplin, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { baueTransferChronik, chronikArt, saisonNr } from "@/lib/foundation/transfer-chronik";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
@@ -216,7 +217,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       marktwert: p.marketValue,
       gehaltText: endlich(roh) ? (stufe >= 2 ? String(Math.round(roh * 10) / 10).replace(".", ",") : formatSpanne(gehaltsStufe4(roh))) : null,
       restSaisons: p.contractLength,
-      vertragBisSaison: endlich(p.contractLength) && jetzt > 0 ? jetzt + Math.max(1, Math.round(p.contractLength)) - 1 : null,
+      vertragBisSaison: vertragsEndSaisonFuerSpieler(gameState, p.playerId, data.teamId),
       laeuftAus: (p.contractLength ?? 99) <= 1,
       beste6: beste6.has(p.playerId),
     };

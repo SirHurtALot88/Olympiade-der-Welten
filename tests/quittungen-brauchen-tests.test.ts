@@ -77,11 +77,11 @@ describe("Quittungen brauchen Tests", () => {
   it("laeuft im Pflicht-Job mit — sonst waere der Riegel Zierrat", () => {
     const workflow = readFileSync(join(WURZEL, ".github/workflows/ci.yml"), "utf8");
     // Auf die JOB-Ueberschriften schneiden, nicht auf den blossen Namen: „full-test-suite" kommt
-    // auch in den Kommentaren INNERHALB von `test-and-smoke` vor, und ein Schnitt darauf endete
+    // auch in den Kommentaren INNERHALB von `pflicht-tests` vor, und ein Schnitt darauf endete
     // mitten im Job — der Test fiel dann, obwohl die Zeile korrekt eingetragen war.
-    const anfang = workflow.indexOf("\n  test-and-smoke:");
+    const anfang = workflow.indexOf("\n  pflicht-tests:");
     const ende = workflow.indexOf("\n  full-test-suite:");
-    expect(anfang, "Job test-and-smoke nicht gefunden").toBeGreaterThan(-1);
+    expect(anfang, "Job pflicht-tests nicht gefunden").toBeGreaterThan(-1);
     expect(ende, "Job full-test-suite nicht gefunden").toBeGreaterThan(anfang);
     expect(workflow.slice(anfang, ende)).toContain("npm run ci:quittungen");
   });

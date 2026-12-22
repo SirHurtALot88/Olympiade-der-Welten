@@ -23,7 +23,7 @@ export function validateLegacyLineupContext(
     const rosterPlayer = rosterPlayerById.get(entry.playerId);
     if (rosterPlayer?.availabilityBlocker === "player_injured_unavailable") {
       const meldung = rosterPlayer.gesperrt
-        ? `player_injured_unavailable: Player ${entry.playerId} is suspended (cards) and unavailable for this matchday.`
+        ? `player_injured_unavailable: Player ${entry.playerId} ${rosterPlayer.gesperrt.grund === "neuzugang" ? "was signed after this matchday was set and is" : "is suspended (cards) and"} unavailable for this matchday.`
         : `player_injured_unavailable: Player ${entry.playerId} is injured and unavailable until ${rosterPlayer.injuryUntilMatchday ?? "next matchday"}.`;
       /**
        * VERLETZT WAEHREND DIESES SPIELTAGS = derselbe Fall wie ein gesperrter Entwurf (Begruendung

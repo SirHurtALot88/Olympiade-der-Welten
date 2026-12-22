@@ -38,11 +38,13 @@ export function auslandGeldTeile(i: {
   faktor: number;
   /** TV-Vielfaches des Kontinents (Stempel `geldGebiet`); ohne Angabe `AUSLAND_TV_VIELFACHES`. */
   tvVielfaches?: number;
+  /** Liga 2 im Verhaeltnis zu Liga 1 bei TV-Geld und Sponsoren (Stempel `geldVerteilung`); ohne Angabe 0,5. */
+  liga2Anteil?: number;
 }): AuslandGeldTeile {
   const groesse = i.liga === 2 ? i.n2 : i.n1;
   const platz = i.platz ?? (groesse + 1) / 2;
-  const tvMitte = ligageldMitte({ liga: i.liga, n1: i.n1, n2: i.n2, faktor: 1, geldkraft: i.tvVielfaches ?? AUSLAND_TV_VIELFACHES[i.kontinent] });
-  const sponsorMitte = (ligageldMitte({ liga: i.liga, n1: i.n1, n2: i.n2, faktor: 1, geldkraft: 1 }) * AUSLAND_SPONSOR_MITTE) / LIGAGELD.summeJeKlub;
+  const tvMitte = ligageldMitte({ liga: i.liga, n1: i.n1, n2: i.n2, faktor: 1, geldkraft: i.tvVielfaches ?? AUSLAND_TV_VIELFACHES[i.kontinent], liga2Anteil: i.liga2Anteil });
+  const sponsorMitte = (ligageldMitte({ liga: i.liga, n1: i.n1, n2: i.n2, faktor: 1, geldkraft: 1, liga2Anteil: i.liga2Anteil }) * AUSLAND_SPONSOR_MITTE) / LIGAGELD.summeJeKlub;
   const mittelGewicht = i.summeGewicht > 0 && groesse > 0 ? i.summeGewicht / groesse : 1;
   const sponsorPlan = (sponsorMitte * i.gewicht) / mittelGewicht;
   const pufferPlan = AUSLAND_PUFFER_JE_KLUB * (i.liga === 2 ? LIGA2_EINNAHMEN_FAKTOR : 1) * i.gewicht;
@@ -53,6 +55,6 @@ export function auslandGeldTeile(i: {
 }
 
 /** Feste Einnahmen eines Klubs in der Ligamitte bei Weltfaktor 1 (Rahmen der Erstverteilung; Ruf-Gewicht 1 = Mittel). */
-export function auslandFesteEinnahmen(kontinent: KontinentId, liga: 1 | 2, n1: number, n2: number, gewicht = 1, tvVielfaches?: number): number {
-  return auslandGeldTeile({ kontinent, liga, n1, n2, gewicht, summeGewicht: 0, faktor: 1, tvVielfaches }).fest;
+export function auslandFesteEinnahmen(kontinent: KontinentId, liga: 1 | 2, n1: number, n2: number, gewicht = 1, tvVielfaches?: number, liga2Anteil?: number): number {
+  return auslandGeldTeile({ kontinent, liga, n1, n2, gewicht, summeGewicht: 0, faktor: 1, tvVielfaches, liga2Anteil }).fest;
 }

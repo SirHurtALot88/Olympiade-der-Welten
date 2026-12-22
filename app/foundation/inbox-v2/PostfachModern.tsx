@@ -385,7 +385,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "auslands-annehmen",
       label: `An ${ausland.klub} verkaufen`,
-      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
@@ -413,7 +413,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
-      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.`,
+      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${cZahl(angebot.betrag)} C im Fenster`, ton: "p" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
@@ -1147,13 +1147,15 @@ export default function PostfachModern({
     const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
     const wappen = sponsorWappenDerMeldung(gameState, eintrag);
     const istGewaehlt = item.itemId === gewaehlteId;
+    // Chris 22.12.: was unter „Handeln“ offen ist, steht gelb da, nicht wie eine Info (Kritisches bleibt rot).
+    const tun = eintrag.bahn === "handeln" && item.status === "open" && item.severity !== "critical";
     const schwere = item.severity === "critical" ? "ibx-s-k" : item.severity === "warning" ? "ibx-s-w" : "";
     return (
       <div
         key={item.itemId}
         role="button"
         tabIndex={0}
-        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${item.status !== "open" ? " ibx-fertig" : ""}${istPflichtBrief(eintrag) ? " ibx-ev-pflicht" : ""}`}
+        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${tun ? " ibx-tun" : ""}${item.status !== "open" ? " ibx-fertig" : ""}${istPflichtBrief(eintrag) ? " ibx-ev-pflicht" : ""}`}
         onClick={() => waehle(eintrag)}
         onKeyDown={(event) => tastatur(event, eintrag)}
         aria-current={istGewaehlt ? "true" : undefined}
@@ -1303,7 +1305,7 @@ function Brief({
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="ibx-mks">
-            <span className="ibx-mk">{eintrag.bahn === "handeln" ? "Handeln" : "Info"}</span>
+            <span className={`ibx-mk${eintrag.bahn === "handeln" ? " ibx-warn" : ""}`}>{eintrag.bahn === "handeln" ? "Handeln" : "Info"}</span>
             <span className="ibx-mk">{KATEGORIE_WORT[item.category] ?? item.category}</span>
             {eintrag.haelt ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
             {!eintrag.haelt && istAusfallPflicht(item) ? <span className="ibx-mk ibx-krit">Pflicht-Meldung · gelesen</span> : null}

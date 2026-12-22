@@ -366,7 +366,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
         </div>
         <div className="ein-pb">
           <p className="ein-txt">
-            Mit Nebel kennst du von fremden Spielern nur Stufen (10er, 5er, exakt). Scouting-Büro und Merkliste machen sie schärfer. <b>Ohne Nebel</b> sind alle Werte sofort exakt, und es wird nach ihnen sortiert. Gedacht für Tests und für Runden, in denen niemand scouten will. Der Marktwert ist immer exakt sichtbar.
+            Mit Nebel kennst du von fremden Spielern nur Stufen (10er, 5er, exakt). Scouting-Büro und Merkliste machen sie schärfer. <b>Ohne Nebel</b> sind alle Werte sofort exakt, und es wird nach ihnen sortiert. Gedacht für Tests und für Runden, in denen niemand scouten will. Den Marktwert fremder Spieler siehst du in neuen Spielen nur als Spanne.
           </p>
           <div className="ein-ab">
             <b>Was sich ändert</b>

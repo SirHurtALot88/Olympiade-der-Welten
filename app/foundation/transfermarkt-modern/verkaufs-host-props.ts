@@ -27,7 +27,7 @@ export type FoundationMarketSellShellHostProps = {
     "marketSellPreview" | "marketSellSubject" | "playerRatingsById" | "playerSeasonPerformanceMap"
   >;
   closeMarketSellModal: () => void;
-  confirmTransfermarktSell: () => void | Promise<void>;
+  confirmTransfermarktSell: (aufloesen?: boolean) => void | Promise<void>;
   /** Stempel `transferImmer`: Verkauf ausserhalb des Fensters vormerken bzw. die Vormerkung zuruecknehmen. */
   vormerkenTransfer?: (input: {
     art: "verkauf" | "verlaengerung";

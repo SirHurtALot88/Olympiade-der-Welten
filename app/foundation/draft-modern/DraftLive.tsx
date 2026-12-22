@@ -694,7 +694,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
         <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
       </div>
       <span className="sp" />
-      <span className={`schalter${k.nebelAus ? "" : " an"}`} title="Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt. Die Ablöse ist immer exakt. Eine Einstellung des Spielstands.">
+      <span className={`schalter${k.nebelAus ? "" : " an"}`} title="Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt, die Ablöse Fremder ggf. als Spanne. Eine Einstellung des Spielstands.">
         Scouting-Nebel<i />{k.nebelAus ? "aus" : "an"}
       </span>
     </div>
@@ -873,7 +873,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                     {/* Unsichtbarer Platzhalter wie in den anderen Zeilen: ohne ihn rutscht die Marke rechts aus dem Brett. */}
                     {sperrMarke ? <span className="hw">2. Klick: Profil</span> : null}
                     {!sperrMarke && dran ? (
-                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert">Picken</button>
+                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}>Picken</button>
                     ) : null}
                   </>
                 ) : (
@@ -895,7 +895,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             "Scouting-Nebel aus: alle Werte exakt"
           ) : (
             <>
-              <span className="scp s0"><i /><i /></span> unbekannt 10er-Stufe · <span className="scp s1"><i /><i /></span> beobachtet 5er-Stufe · <span className="scp s2"><i /><i /></span> gescoutet exakt · Ablöse immer exakt ·{" "}
+              <span className="scp s0"><i /><i /></span> unbekannt 10er-Stufe · <span className="scp s1"><i /><i /></span> beobachtet 5er-Stufe · <span className="scp s2"><i /><i /></span> gescoutet exakt · Ablöse Fremder ggf. als Spanne ·{" "}
               <b style={{ color: "var(--nebel)" }}>im Nebel nach Stufe sortiert</b>
             </>
           )}
@@ -945,7 +945,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
       ? { playerId: z.item.playerId, name: z.item.name, className: z.item.className, portraitUrl: bild, wert: kandidatWert.schaetzung, text: kandidatWert.text }
       : null;
   const wirkungen: RangWirkung[] = z && k.vorbereitung ? DISZIPLINEN.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(z.sicht, d))) : [];
-  const kasse = baueKasseDraft({ kasse: mein.freigabeAbloese ?? mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z ? preis : null, maxAbloese: mein.maxAbloese });
+  // Verschleierter Preis: kein „frei nach Pick“, die Differenz nennte die genaue Zahl (sie steht erst beim Pick fest).
+  const verschleiert = mwVerschleiert(z?.item.marktwertSpanne);
+  const kasse = baueKasseDraft({ kasse: mein.freigabeAbloese ?? mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z && !verschleiert ? preis : null, maxAbloese: mein.maxAbloese });
   return (
     <section className="pan" id="l-ich" data-testid="draft-mein">
       {z ? (
@@ -985,7 +987,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 style={{ flex: 1 }}
                 disabled={!(mein.darfPicken && !sperre)}
                 onClick={() => void aktionen.pick(z.item.playerId, z.item.name)}
-                title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert"
+                title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}
                 data-testid="draft-mein-picken"
               >
                 {sperre === "abloese"
@@ -993,7 +995,9 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                   : sperre === "gehalt"
                   ? `Gehalt über dem Budget · frei ${betragC(mein.freigabeGehalt)}`
                   : mein.darfPicken
-                    ? `${z.item.name} picken · ${betragC(preis)}`
+                    ? verschleiert
+                      ? `${z.item.name} picken …`
+                      : `${z.item.name} picken · ${betragC(preis)}`
                     : `Ausgewählt · ${mein.picksBisZug != null && mein.picksBisZug > 0 ? `du bist in ${mein.picksBisZug} Picks dran` : "du bist nicht dran"}`}
               </button>
               <button type="button" className="knopf" title="Merkliste" onClick={() => k.toggleWunsch(z.item)}>{k.wunsch.has(z.item.playerId) ? "★" : "☆"}</button>

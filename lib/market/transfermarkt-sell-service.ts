@@ -56,8 +56,27 @@ export type TransfermarktSellParams = {
    * (Restvertrag, Vorstand und Aufstellung laufen unveraendert). Nur der Ausfuehrungsweg der Vormerkung setzt ihn.
    */
   vermittlerPreis?: number;
+  /** Stempel `vertragAufloesen`: der Knopf "Vertrag aufloesen" (jederzeit, ohne Kaeufer, auch ausserhalb der Fenster). */
+  aufloesen?: boolean;
   /** ABLOESE-RATEN (21.12.): nur diese Anzahlung fliesst bei diesem Verkauf sofort in die Kasse, der Rest des Preises kommt als Raten (Ratenplan). */
   abloeseSofort?: number;
+};
+
+/** Was die Aufloesung kostet. Ab Stempel `vertragAufloesen` mit Zahlungsweg: `sofort` aus der Kasse, sonst `raten` je Spielzeit (erste = die naechste gebuchte). */
+export type AufloesungVorschau = {
+  abfindung: number;
+  anteil?: number;
+  jahre?: number[];
+  sofort?: number;
+  raten?: number[] | null;
+  rateJeSpieltag?: number;
+  rateSpieltage?: number;
+  ratenSpaeter?: number;
+  /** "Vertrag bis einschliesslich Saison N". */
+  vertragBisSaison?: number | null;
+  saisonJetzt?: number;
+  /** Pflichtkader des Spielstands (Warnung im Dialog, keine Sperre). */
+  kaderMin?: number;
 };
 
 export type TransfermarktSellPreview = {
@@ -97,7 +116,9 @@ export type TransfermarktSellPreview = {
   buyoutCost?: number | null;
   netProceeds?: number | null;
   /** ABGABE_AUFLOESUNG (21.12.): gesetzt, wenn die Abgabe ohne Kaeufer eine Vertragsaufloesung ist (Erloes 0, `buyoutCost` = Abfindung). */
-  aufloesung?: { abfindung: number } | null;
+  aufloesung?: AufloesungVorschau | null;
+  /** Stempel `vertragAufloesen`: was der Knopf "Vertrag aufloesen" kostet, unabhaengig davon, was der Verkaufsweg daneben bringt. */
+  vertragAufloesung?: AufloesungVorschau | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: LegacyMatchdayReadinessStatus | "unknown" | null;

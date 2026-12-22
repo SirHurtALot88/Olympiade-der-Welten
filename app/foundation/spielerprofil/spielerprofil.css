@@ -328,6 +328,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent .spr-vor h4 { margin: 0 0 0.3em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.1em; color: var(--bc-creme); }
 .spr-ent .spr-vor b { color: var(--bc-tinte); }
 .spr-ent .spr-knreihe { display: flex; gap: 0.5em; }
+.spr-ent .spr-vor .hgx + .spr-knreihe { margin-top: 0.7em; }
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
 /* ---------- Karriere ---------- */
@@ -590,6 +591,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-angebot-interessen li.ist-rivale { color: var(--bc-rot, #e48b8b); }
 .spr-ent .spr-angebot-interessen li.ist-wechselwunsch, .spr-ent .spr-angebot-interessen li.ist-ehrgeiz { color: var(--bc-gruen, #8fd18f); }
 .spr-ent .spr-angebot-paket { display: grid; gap: 0.2em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
+.spr-ent .spr-angebot-hindernis { display: grid; gap: 0.15em; font-weight: 700; }
 .spr-ent .spr-angebot-paket b { font-variant-numeric: tabular-nums; }
 /* VERHANDLUNG (21.12.): Regler, Geduld, Spruch des Verkaeufers. */
 .spr-ent .spr-angebot-kopf { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; }

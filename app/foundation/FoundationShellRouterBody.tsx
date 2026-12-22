@@ -156,6 +156,7 @@ import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennz
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { laufzeitAuswahlText, laufzeitKlammerText } from "@/lib/contracts/vertragsende";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -748,11 +749,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   /** ANGEBOT AN EIN ANDERES TEAM (20.12.): Profil und Kurzprofil bieten ueber den Weg der Shell (aktives Team als Kaeufer). */
   const angebotWeg = {
     meinTeamId: activeManagerTeamId ?? null,
-    vorvertrag: (playerId: string, aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck", daten?: { gehalt?: number; laufzeit?: number; angebotId?: string }) =>
+    vorvertrag: (playerId: string, aktion: "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck", daten?: { gehalt?: number; laufzeit?: number; angebotId?: string; handgeldAufschlag?: number }) =>
       vorvertragAktion(playerId, aktion, daten),
     biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) => bieteFuerSpieler(playerId, betrag, raten, klauseln),
     wunsch: (playerId: string, probe?: { klauseln: import("@/lib/data/olyDataTypes").AngebotKlauseln | null; betrag?: number | null }) => wunschFuerSpieler(playerId, probe),
-    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean }) =>
+    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number }) =>
       spielerGespraechAktion(angebotId, aktion, daten),
     antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) =>
       antworteAngebot(angebotId, antwort as never, betrag, raten, klauseln),
@@ -2181,7 +2182,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   title: art === "verlaengert" ? "Vertrag verlängert" : "Spieler freigegeben",
                   detail:
                     art === "verlaengert"
-                      ? `${name}: ${laufzeit != null ? `${laufzeit} Saison${laufzeit === 1 ? "" : "s"}` : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
+                      ? `${name}: ${laufzeit != null ? laufzeitAuswahlText(gameState, laufzeit) : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
                       : `${name}: ${vkWegAktivFuer(gameState) ? "freigegeben." : "verkauft."}`,
                 });
                 await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
@@ -2758,6 +2759,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               players={gameState.players}
               disciplines={gameState.disciplines}
               drafts={gameState.seasonState.playerGeneratorDrafts ?? []}
+              laufzeitText={(n) => laufzeitKlammerText(gameState, n)}
               teamContexts={playerGeneratorTeamContexts}
               activeTeamId={selectedTeam?.teamId ?? null}
               readOnly={readMeta.readOnly}

@@ -104,6 +104,17 @@ export function kiPruefSpieltag(seasonId: string, teamId: string, playerId: stri
   return von + (h % (bis - von + 1));
 }
 
+/**
+ * Fuer die Oberflaeche: warum „Verlaengern“ bei genau diesem Vertrag mitten in der Saison gesperrt ist (null = nicht gesperrt).
+ * Dieselbe Pruefung wie der Server, damit der Knopf nichts anbietet, was das Fenster dann ablehnt (Saison-1-Draft-Picks).
+ */
+export function verlaengernSperrText(gameState: GameState, entry: RosterEntry | null | undefined): string | null {
+  if (!entry) return null;
+  const gruende = pruefeInSaisonVerlaengerung(gameState, entry, IN_SAISON_MINDEST_LAUFZEIT);
+  if (gruende.length === 0) return null;
+  return gruende.includes("in_season_renewal_already_done") ? "diese Saison schon verlängert" : "erst am Saisonende möglich";
+}
+
 /** Fuer die Oberflaeche: ist „Verlaengern“ gerade zwischen den Spieltagen offen (Schalter an, Spielbetrieb laeuft, nicht durchgespielt)? */
 export function istVerlaengernInSaisonOffen(gameState: GameState): boolean {
   return verlaengerungInSaisonAktiv() && istInSaisonModus(gameState) && !istSaisonDurchgespielt(gameState);

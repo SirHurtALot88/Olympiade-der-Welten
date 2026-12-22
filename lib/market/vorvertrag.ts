@@ -10,6 +10,8 @@ import type { GameLogEntry, GameState, Player, RosterEntry, VorvertragRecord } f
 import { bewerteVertraegeFuerKi, applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import { IN_SAISON_MINDEST_LAUFZEIT, gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
+import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { kaufReserviertGesamt, kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
@@ -45,7 +47,15 @@ export type VorvertragGrund =
   | "laufzeit_passt_nicht"
   | "lehnt_ab";
 
-export type VorvertragWunsch = { gehalt: number | null; laufzeit: number; referenz: number; handgeld: number };
+export type VorvertragWunsch = {
+  gehalt: number | null;
+  laufzeit: number;
+  referenz: number;
+  handgeld: number;
+  /** EXTRA-HANDGELD (22.12.): gibt es den Regler hier, und welchen Anteil des Jahresgehalts verlangt er ohnehin als Handgeld? */
+  aufschlagMoeglich: boolean;
+  handgeldAnteil: number;
+};
 
 export type VorvertragErgebnis =
   | { ok: true; gameState: GameState; angebot: VorvertragRecord }
@@ -55,7 +65,7 @@ function runde(wert: number): number {
   return Math.round(wert * 100) / 100;
 }
 
-function vorschau(gameState: GameState, saveId: string, teamId: string, playerId: string, eingabe: { gehalt?: number; laufzeit?: number }) {
+function vorschau(gameState: GameState, saveId: string, teamId: string, playerId: string, eingabe: { gehalt?: number; laufzeit?: number; aufschlag?: number }) {
   try {
     return previewLocalTransfermarktBuy({
       saveId,
@@ -64,6 +74,7 @@ function vorschau(gameState: GameState, saveId: string, teamId: string, playerId
       playerId,
       ...(eingabe.laufzeit != null ? { contractLength: eingabe.laufzeit } : {}),
       ...(eingabe.gehalt != null ? { offeredSalary: eingabe.gehalt } : {}),
+      ...(eingabe.aufschlag ? { handgeldAufschlag: eingabe.aufschlag } : {}),
       purchasePriceOverride: 0,
       purchasePriceOverrideReason: "vorvertrag",
     });
@@ -78,9 +89,13 @@ function wunschLaufzeit(v: NonNullable<ReturnType<typeof vorschau>>): number {
 }
 
 /** Das Handgeld der bestehenden Regel: der Wechsel ist abloesefrei, also wie bei einem Vertragslosen. */
-function handgeldFuer(gameState: GameState, player: Player, jahresgehalt: number, laufzeit: number) {
+function handgeldInfoFuer(gameState: GameState, player: Player, jahresgehalt: number, laufzeit: number, aufschlag = 0) {
   const ohneKader = { ...gameState, rosters: gameState.rosters.filter((r) => r.playerId !== player.id) };
-  return handgeldBuchung(handgeldFuerKauf(ohneKader, player, { jahresgehalt, laufzeit }));
+  return handgeldFuerKauf(ohneKader, player, { jahresgehalt, laufzeit, aufschlag });
+}
+
+function handgeldFuer(gameState: GameState, player: Player, jahresgehalt: number, laufzeit: number, aufschlag = 0) {
+  return handgeldBuchung(handgeldInfoFuer(gameState, player, jahresgehalt, laufzeit, aufschlag));
 }
 
 /** Seine Wuensche an diesen Klub (nur lesen, fuer das Formular). */
@@ -93,7 +108,15 @@ export function vorvertragWunsch(gameState: GameState, saveId: string, teamId: s
   // Wunschlaufzeit neu rechnen, sonst steht die Zwei-Jahres-Forderung neben „3 Saisons“ (22.12.: 37,7 statt 26,8).
   if (laufzeit == null && v.contractLength !== lz) v = vorschau(gameState, saveId, teamId, playerId, { laufzeit: lz }) ?? v;
   const gehalt = v.expectedSalary != null ? runde(v.expectedSalary) : null;
-  return { gehalt, laufzeit: lz, referenz: runde(v.salary ?? gehalt ?? 0), handgeld: gehalt != null ? (handgeldFuer(gameState, player, gehalt, lz)?.betrag ?? 0) : 0 };
+  const info = gehalt != null ? handgeldInfoFuer(gameState, player, gehalt, lz) : null;
+  return {
+    gehalt,
+    laufzeit: lz,
+    referenz: runde(v.salary ?? gehalt ?? 0),
+    handgeld: info?.betrag ?? 0,
+    aufschlagMoeglich: handgeldAufschlagAktivFuer(gameState),
+    handgeldAnteil: info?.anteil ?? 0,
+  };
 }
 
 /**
@@ -112,7 +135,17 @@ function vorstandGibtGehaltFrei(gameState: GameState, teamId: string, gehalt: nu
 
 export function legeVorvertragAn(
   gameState: GameState,
-  input: { saveId: string; zielTeamId: string; playerId: string; gehalt: number; laufzeit: number; anbieterart?: "mensch" | "ki" },
+  input: {
+    saveId: string;
+    zielTeamId: string;
+    playerId: string;
+    gehalt: number;
+    laufzeit: number;
+    anbieterart?: "mensch" | "ki";
+    /** EXTRA-HANDGELD (Stempel `handgeldAufschlag`): freiwillig mehr Handgeld, um sich abzusetzen. Ohne Regel ignoriert. */
+    handgeldAufschlag?: number;
+    nachgelegt?: boolean;
+  },
 ): VorvertragErgebnis {
   if (!vorvertragFensterOffen(gameState)) return { ok: false, grund: "kein_fenster" };
   const team = gameState.teams.find((t) => t.teamId === input.zielTeamId);
@@ -123,19 +156,27 @@ export function legeVorvertragAn(
   if (eintrag.teamId === input.zielTeamId) return { ok: false, grund: "eigenes_team" };
   const laufzeit = Math.round(input.laufzeit);
   if (!Number.isFinite(input.gehalt) || input.gehalt <= 0 || laufzeit < 1 || laufzeit > 5) return { ok: false, grund: "eingabe_ungueltig" };
-  const meine = vorvertraegeDerSaison(gameState).filter((v) => v.zielTeamId === input.zielTeamId && (v.status === "offen" || v.status === "zugesagt"));
+  // NACHBESSERN (mit dem Extra-Handgeld, 22.12.): ein noch offenes eigenes Angebot wird ersetzt. Alle Prüfungen rechnen ohne das alte; lehnt er das
+  // neue ab, bleibt das alte liegen. Die schon vergangene Bedenkzeit läuft weiter.
+  const aktivHandgeld = handgeldAufschlagAktivFuer(gameState);
+  const altes = aktivHandgeld
+    ? (vorvertragOffeneAngebote(gameState, input.playerId).find((v) => v.zielTeamId === input.zielTeamId) ?? null)
+    : null;
+  const basis = altes ? mitVorvertraegen(gameState, (gameState.seasonState.vorvertraege ?? []).filter((v) => v !== altes)) : gameState;
+  const meine = vorvertraegeDerSaison(basis).filter((v) => v.zielTeamId === input.zielTeamId && (v.status === "offen" || v.status === "zugesagt"));
   if (meine.some((v) => v.playerId === input.playerId)) return { ok: false, grund: "schon_angeboten" };
   if (meine.filter((v) => v.status === "offen").length >= VORVERTRAG.maxOffenJeTeam) return { ok: false, grund: "zu_viele_offene" };
   // Kaderplatz in der kommenden Saison: eigene auslaufende Vertraege zaehlen nicht mit, Zusagen und offene Angebote schon.
-  const bleibt = gameState.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
+  const bleibt = basis.rosters.filter((r) => r.teamId === input.zielTeamId && r.contractLength > 1).length;
   if (bleibt + meine.length + 1 > getTeamPlayerMax(team)) return { ok: false, grund: "kader_voll" };
   const gehalt = runde(input.gehalt);
-  if (!vorstandGibtGehaltFrei(gameState, input.zielTeamId, gehalt)) return { ok: false, grund: "vorstand_gehalt" };
-  const handgeld = handgeldFuer(gameState, player, gehalt, laufzeit);
-  if ((handgeld?.betrag ?? 0) > 0 && handgeld!.betrag > team.cash - kaufReserviertGesamt(gameState, input.zielTeamId) + 1e-9) {
+  if (!vorstandGibtGehaltFrei(basis, input.zielTeamId, gehalt)) return { ok: false, grund: "vorstand_gehalt" };
+  const aufschlag = aktivHandgeld ? aufschlagBetrag(input.handgeldAufschlag) : 0;
+  const handgeld = handgeldFuer(basis, player, gehalt, laufzeit, aufschlag);
+  if ((handgeld?.betrag ?? 0) > 0 && handgeld!.betrag > team.cash - kaufReserviertGesamt(basis, input.zielTeamId) + 1e-9) {
     return { ok: false, grund: "budget_reicht_nicht" };
   }
-  const v = vorschau(gameState, input.saveId, input.zielTeamId, input.playerId, { gehalt, laufzeit });
+  const v = vorschau(basis, input.saveId, input.zielTeamId, input.playerId, { gehalt, laufzeit, aufschlag });
   if (!v) return { ok: false, grund: "nicht_ansprechbar" };
   if (v.verdict !== "accept") {
     const grund: VorvertragGrund =
@@ -144,8 +185,8 @@ export function legeVorvertragAn(
   }
   const referenzGehalt = runde(v.salary ?? v.expectedSalary ?? gehalt);
   const angebot: VorvertragRecord = {
-    id: vorvertragId(gameState, input.zielTeamId, input.playerId),
-    seasonId: gameState.season.id,
+    id: vorvertragId(basis, input.zielTeamId, input.playerId),
+    seasonId: basis.season.id,
     playerId: input.playerId,
     vonTeamId: eintrag.teamId,
     zielTeamId: input.zielTeamId,
@@ -153,13 +194,16 @@ export function legeVorvertragAn(
     gehalt,
     laufzeit,
     handgeld,
+    ...(aufschlag > 0 ? { handgeldAufschlag: aufschlag } : {}),
+    ...(input.nachgelegt ? { nachgelegt: true } : {}),
     referenzGehalt,
-    punkte: vorvertragPunkte(v.acceptanceScore ?? VORVERTRAG.auslandWechselwille, gehalt, referenzGehalt),
-    abschluesse: 0,
-    erstelltSpieltag: gespielteSpieltage(gameState),
+    // Das Extra-Handgeld zählt auch im Vergleich der Angebote wie etwas mehr Gehalt.
+    punkte: vorvertragPunkte(v.acceptanceScore ?? VORVERTRAG.auslandWechselwille, gehalt * (1 + handgeldBonusFuer(aufschlag, gehalt)), referenzGehalt),
+    abschluesse: altes?.abschluesse ?? 0,
+    erstelltSpieltag: altes?.erstelltSpieltag ?? gespielteSpieltage(basis),
     status: "offen",
   };
-  return { ok: true, angebot, gameState: mitVorvertraegen(gameState, [...(gameState.seasonState.vorvertraege ?? []), angebot]) };
+  return { ok: true, angebot, gameState: mitVorvertraegen(basis, [...(basis.seasonState.vorvertraege ?? []), angebot]) };
 }
 
 export function zieheVorvertragZurueck(gameState: GameState, teamId: string, id: string): GameState | null {
@@ -259,19 +303,57 @@ export function kiSprichtAn(gameState: GameState, saveId: string): GameState {
       let wunsch = vorvertragWunsch(aktuell, saveId, team.teamId, eintrag.playerId);
       if (wunsch && wunsch.laufzeit > grenze.maxLaufzeit) wunsch = vorvertragWunsch(aktuell, saveId, team.teamId, eintrag.playerId, grenze.maxLaufzeit);
       if (!wunsch || wunsch.gehalt == null || wunsch.gehalt > wunsch.referenz * grenze.faktor) continue;
-      const ergebnis = legeVorvertragAn(aktuell, {
-        saveId,
-        zielTeamId: team.teamId,
-        playerId: eintrag.playerId,
-        gehalt: wunsch.gehalt,
-        laufzeit: wunsch.laufzeit,
-        anbieterart: "ki",
-      });
+      const angaben = { saveId, zielTeamId: team.teamId, playerId: eintrag.playerId, gehalt: wunsch.gehalt, laufzeit: wunsch.laufzeit, anbieterart: "ki" as const };
+      // EXTRA-HANDGELD in Maßen: nur wenn schon andere werben, ein Zehntel oder Fünftel eines Jahresgehalts, und nur mit dreifacher Deckung.
+      const extra =
+        wunsch.aufschlagMoeglich && vorvertragOffeneAngebote(aktuell, eintrag.playerId).length > 0
+          ? runde(wunsch.gehalt * (saat(`${eintrag.playerId}:${team.teamId}`) % 2 === 0 ? KI_HANDGELD.klein : KI_HANDGELD.gross))
+          : 0;
+      const leistbar = extra > 0 && kiHandgeldLeistbar(aktuell, team, wunsch.gehalt * wunsch.handgeldAnteil + extra);
+      const ergebnis = legeVorvertragAn(aktuell, leistbar ? { ...angaben, handgeldAufschlag: extra } : angaben);
       if (ergebnis.ok) {
         aktuell = ergebnis.gameState;
         break;
       }
     }
+  }
+  return aktuell;
+}
+
+/** Wie großzügig die KI mit dem Extra-Handgeld ist (Anteil eines Jahresgehalts; `deckung`: so oft muss die freie Kasse das ganze Handgeld tragen). */
+export const KI_HANDGELD = { klein: 0.1, gross: 0.2, deckung: 3 } as const;
+
+function kiHandgeldLeistbar(gameState: GameState, team: GameState["teams"][number], handgeld: number, schonReserviert = 0): boolean {
+  return team.cash - (kaufReserviertGesamt(gameState, team.teamId) - schonReserviert) >= handgeld * KI_HANDGELD.deckung;
+}
+
+/**
+ * KI-Klubs legen nach (Stempel `handgeldAufschlag`): liegt ihr offenes Angebot hinten, erhöht ungefähr jeder zweite Klub einmal das Extra-Handgeld,
+ * wenn er es sich leisten kann. Gehalt und Laufzeit bleiben, die Entscheidung fällt nach denselben Punkten wie beim Menschen.
+ */
+export function kiLegtNach(gameState: GameState, saveId: string): GameState {
+  if (!vorvertragFensterOffen(gameState) || !handgeldAufschlagAktivFuer(gameState)) return gameState;
+  let aktuell = gameState;
+  for (const angebot of vorvertraegeDerSaison(gameState)) {
+    if (angebot.status !== "offen" || angebot.anbieterart !== "ki" || angebot.ausland || angebot.nachgelegt) continue;
+    const team = aktuell.teams.find((t) => t.teamId === angebot.zielTeamId);
+    if (!team || !kiAntwortetFuer(aktuell, team.teamId)) continue;
+    const vorn = vorvertragOffeneAngebote(aktuell, angebot.playerId).some((v) => v.zielTeamId !== team.teamId && v.punkte > angebot.punkte);
+    if (!vorn || saat(`nach:${team.teamId}:${angebot.playerId}`) % 2 !== 0) continue;
+    const extra = runde((angebot.handgeldAufschlag ?? 0) + angebot.gehalt * KI_HANDGELD.gross);
+    const bisher = angebot.handgeld?.betrag ?? 0;
+    if (!kiHandgeldLeistbar(aktuell, team, bisher - (angebot.handgeldAufschlag ?? 0) + extra, bisher)) continue;
+    const ergebnis = legeVorvertragAn(aktuell, {
+      saveId,
+      zielTeamId: team.teamId,
+      playerId: angebot.playerId,
+      gehalt: angebot.gehalt,
+      laufzeit: angebot.laufzeit,
+      anbieterart: "ki",
+      handgeldAufschlag: extra,
+      nachgelegt: true,
+    });
+    if (ergebnis.ok) aktuell = ergebnis.gameState;
   }
   return aktuell;
 }
@@ -324,7 +406,7 @@ export function fuehreVorvertraegeAus(input: { saveId: string; persistence: Pers
     ),
   );
   const entschieden = entscheideVorvertraege(gefiltert);
-  const danach = kiSprichtAn(entschieden, input.saveId);
+  const danach = kiSprichtAn(kiLegtNach(entschieden, input.saveId), input.saveId);
   if (danach !== nachKlub.gameState) input.persistence.saveSingleplayerState(input.saveId, danach);
   return true;
 }

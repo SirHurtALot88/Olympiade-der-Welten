@@ -13,6 +13,7 @@ Und dann kann der Spieler sich entscheiden, wenn er noch ein Angebot von seinem 
 - **Angebot:** Gehalt und Laufzeit direkt an den Spieler, keine Ablöse, der alte Klub wird nicht gefragt. Angeboten werden kann nur, was er annehmen würde (Verdikt der
   bestehenden Verhandlung). Handgeld nach der Handgeld-Regel für Vertragslose, gebucht beim Wechsel. Gehaltssperre des Vorstands auf die
   nächste Saison gerechnet: weiterlaufende Verträge + Vorverträge + Angebot ≤ heutiges Gehaltsbudget. Höchstens 3 offene je Team.
+- **Extra-Handgeld und Nachbessern** (Stempel `handgeldAufschlag`): siehe `handgeld.md`. Andere Bieter werden im Kasten und im Postfach genannt.
 - **Entscheidung:** nach 2 Spieltagsabschlüssen, spätestens vor dem letzten Spieltag. Punkte = Wechselwille + 200 × (Gehalt / Marktgehalt − 1); höchste gewinnen.
 - **Eigener Klub:** Mensch verlängert wie gewohnt. Liegt sein Angebot in den Punkten unter dem besten fremden, ist die Verlängerung gesperrt („mehr Gehalt nötig“),
   nach einer Zusage ganz. Draft-Picks dürfen bei fremden Angeboten auch in Saison 1 verlängert werden. KI-Klubs bieten ihre normale Verlängerung dagegen.

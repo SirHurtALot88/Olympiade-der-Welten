@@ -66,7 +66,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
   if (code === "unverkaeuflich") return "der Spieler ist unverkäuflich";
-  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang für alle Teams gesperrt (bis zum Fenster der nächsten Saison)";
+  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang noch gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";
   if (code.includes("roster_full") || code.includes("roster_max")) return "der Kader ist voll";
@@ -82,4 +82,23 @@ export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
   const phase = gameState.gamePhase ?? "season_active";
   if (VOR_DEN_VERTRAEGEN.has(phase)) return true;
   return phase === "season_active" && istSaisonDurchgespielt(gameState);
+}
+
+/**
+ * Der Satz im Verkaufs-Kasten außerhalb eines Fensters. Bei einer Abgabe ohne Käufer (`marktAbgabeFuer`) ist es kein Verkauf zum Wert von
+ * dann, sondern eine Auflösung: kein Erlös, Abfindung. Gezeigt = gebucht.
+ */
+export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; aufloesung: boolean }): string {
+  if (input.aufloesung) {
+    return input.vorgemerkt
+      ? `Vorgemerkt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
+      : `Kein Fenster offen: Auflösung ${input.fenster}. Kein Käufer, kein Erlös, du zahlst die Abfindung.`;
+  }
+  return `${input.vorgemerkt ? "Vorgemerkt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
+}
+
+/** Deutliche Warnung, wenn nach einem Abgang weniger als die Mindestzahl Spieler bleibt. Verkaufen bleibt erlaubt (Chris 24.11.). */
+export function kaderWarnung(kaderVorher: number | null | undefined, minimum: number | null | undefined): string | null {
+  if (kaderVorher == null || minimum == null || kaderVorher - 1 >= minimum) return null;
+  return `Achtung: Danach hast du nur noch ${kaderVorher - 1} Spieler, Minimum sind ${minimum}. Kaufe nach, sonst bleiben Plätze in der Aufstellung frei.`;
 }

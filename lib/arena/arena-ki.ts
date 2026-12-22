@@ -8,7 +8,8 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
-import { bauArenaAus, ausbauErlaubt } from "@/lib/arena/arena-ausbau";
+import { bauArenaAus, ausbauErlaubt, ausbauKosten } from "@/lib/arena/arena-ausbau";
+import { kiBauBezahlbar } from "@/lib/ai/ki-gebaeude-luxus";
 import { bewerteKiArena } from "@/lib/arena/arena-ki-bewertung";
 import type { ArenaBereich } from "@/lib/arena/arena-typen";
 
@@ -33,6 +34,8 @@ export function bauKiArenaBeiSpieltagsabschluss(input: { saveId: string; persist
     ergebnis.teamsGeprueft += 1;
     const bewertung = bewerteKiArena(gs, team.teamId);
     if (!bewertung || Object.keys(bewertung.schritte).length === 0) continue;
+    // Gebaeude als Luxus (Stempel `geldVerteilung`): erst der Kader und ein Puffer.
+    if (!kiBauBezahlbar(gs, team.teamId, ausbauKosten(gs, team.teamId, bewertung.schritte))) continue;
     const r = bauArenaAus(gs, team.teamId, bewertung.schritte, { von: "ki" });
     if (!r.ok) {
       if ((r.reason ?? "").startsWith("vorstand")) ergebnis.vomVorstandGesperrt.push(team.teamId);

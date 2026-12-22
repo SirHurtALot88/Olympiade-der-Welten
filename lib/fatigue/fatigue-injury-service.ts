@@ -403,7 +403,7 @@ export type PlayerAvailabilityView = PlayerAvailabilityStateRecord & {
    * (`isUnavailable` und `blocker` tragen es mit, damit Aufstellung, Wertung und KI ihn ausschliessen), aber NICHT verletzt: `injuryStatus` bleibt, Training laeuft weiter.
    * Nur fuer die Anzeige und die Texte („Gesperrt“ statt „Verletzt“). Fehlt ohne Sperre.
    */
-  gesperrt?: { grund: "rot" | "gelb5" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
 };
 
 export type PlayerAvailabilityViewOptions = {
@@ -992,7 +992,11 @@ export function getPlayerAvailabilityView(
   // KARTEN-SPERRE (16.12.): ein Spieltag Sperre nach Rot bzw. fuenf Gelben; ohne Eintrag im Kartenkonto (Stempel aus) immer null.
   // Auch in der Buchhaltung: wer gesperrt zuschaut, ist nicht gelaufen und erholt sich (die Sperre gilt nur fuer einen Folgespieltag, nie fuer den gerade gebuchten).
   const kartenSperre = sperreFuer(gameState, playerId, matchdayId);
-  const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide || kartenSperre !== null;
+  // Regel `vereinslosSofort`: wer unterschrieben hat, während der Spieltag schon feststand, darf erst ab dem nächsten (wie eine Sperre, nicht wie eine Verletzung).
+  const ab = gameState.rosters.find((entry) => entry.playerId === playerId && entry.teamId === teamId)?.spielberechtigtAb;
+  const neuzugang = Boolean(ab && ab.seasonId === gameState.season.id && currentIndex >= 0 && currentIndex + 1 < ab.matchdayIndex);
+  const sperre = kartenSperre ? { grund: kartenSperre.grund } : neuzugang ? { grund: "neuzugang" as const } : null;
+  const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide || sperre !== null;
   // Ausfallzeit vorbei, aber Erholungsfenster noch offen -> "recovering" (einsatzfähig).
   const inRecoveryWindow =
     hasActiveInjury &&
@@ -1041,7 +1045,7 @@ export function getPlayerAvailabilityView(
     injuryRiskLastRoll: stored?.injuryRiskLastRoll,
     isUnavailable,
     blocker: isUnavailable ? "player_injured_unavailable" : null,
-    ...(kartenSperre ? { gesperrt: { grund: kartenSperre.grund } } : {}),
+    ...(sperre ? { gesperrt: sperre } : {}),
   };
 }
 

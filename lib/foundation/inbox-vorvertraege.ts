@@ -7,7 +7,10 @@
 import type { GameInboxItem, GameState, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { konkurrenzSatz, konkurrenzVorvertrag } from "@/lib/market/konkurrenz";
 import { vorvertraegeDerSaison, vorvertragEntscheidetNach } from "@/lib/market/vorvertrag-lesen";
+import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
+import { pronomen } from "@/lib/text/pronomen";
 import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
 
 export const VORVERTRAG_QUELLE = "vorvertrag";
@@ -76,7 +79,26 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
     if (v.zielTeamId !== teamId) continue;
     const name = spielerName(v.playerId);
     if (v.status === "offen") {
-      items.push(meldung(v, "neu", false, `Angebot an ${name} läuft`, `${name} überlegt: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}.`));
+      const konkurrenz = konkurrenzVorvertrag(gs, teamId, v.playerId);
+      const lauf = `${name} überlegt: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}.`;
+      if (!konkurrenz || delegiert) {
+        items.push(meldung(v, "neu", false, `Angebot an ${name} läuft`, lauf));
+      } else {
+        // KONKURRENZ: eine Aufgabe (Handeln). Neuer Interessent oder ein neues eigenes Angebot = wieder ungelesen.
+        const wege = handgeldAufschlagAktivFuer(gs) ? "Du kannst beim Spieler nachbessern." : "Du kannst zurückziehen und neu bieten.";
+        const satz = konkurrenzSatz(konkurrenz, pronomen(gs.players.find((p) => p.id === v.playerId)));
+        items.push({
+          ...meldung(
+            v,
+            "neu",
+            true,
+            `Konkurrenz um ${name}`,
+            `${satz}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}. ${wege}`,
+          ),
+          itemId: `${VORVERTRAG_QUELLE}:${input.saveId}:${v.id}:neu:${konkurrenz.namen.join("+")}+${konkurrenz.weitere}`,
+          ctaLabel: "Angebot ansehen",
+        });
+      }
     } else if (v.status === "zugesagt" || v.status === "vollzogen") {
       items.push(meldung(v, "neu", false, `${name} kommt zum Saisonende`, `${name} hat unterschrieben (${zahl(v.gehalt)} C je Saison, ablösefrei).`));
     } else if (v.status === "abgelehnt" || v.status === "gescheitert") {

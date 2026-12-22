@@ -99,7 +99,9 @@ export function baueTeamNamen(gs: Pick<GameState, "teams">): TeamNamen {
  */
 export function transferZeilenText(e: TransferHistoryEntry, namen: Map<string, string>, teamName: TeamNamen): string {
   const spieler = e.playerName ?? namen.get(e.playerId) ?? spielerNameAusId(e.playerId);
-  const teile = [spieler, transferQuelleText(e)];
+  // Abgabe ohne Käufer, die Geld kostet, ist eine Auflösung mit Abfindung und kein Verkauf (Stempel `abgabeAufloesung`).
+  const aufgeloest = e.transferType === "sell" && !e.toTeamId && (e.netCashImpact ?? 0) < 0;
+  const teile = [spieler, aufgeloest ? "Vertrag aufgelöst (Abfindung)" : transferQuelleText(e)];
   if (e.transferType === "buy") {
     const von = teamName(e.fromTeamId);
     if (von) teile.push(`von ${von}`);

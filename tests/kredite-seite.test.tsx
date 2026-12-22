@@ -98,7 +98,7 @@ describe("Kredite · die Seite geht mit ihren drei Tafeln auf", () => {
   });
 
   it("Rate gross je Saison, klein je Spieltag, Einheit C", () => {
-    expect(html).toMatch(/Rate je Saison/);
+    expect(html).toMatch(/Rate diese Saison/);
     expect(html).toMatch(/C je Spieltag/);
   });
 

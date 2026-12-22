@@ -132,9 +132,9 @@ const SPERRTEXT: Record<string, string> = {
 };
 
 /** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
-function AusfallZeichen({ gesperrt, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; klasse?: string; testid?: string; hinweis?: string }) {
+function AusfallZeichen({ gesperrt, neuzugang = false, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; neuzugang?: boolean; klasse?: string; testid?: string; hinweis?: string }) {
   return gesperrt ? (
-    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label="Gesperrt" data-bc-tip="Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter" data-testid={testid} />
+    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label={neuzugang ? "Neu verpflichtet" : "Gesperrt"} data-bc-tip={neuzugang ? "Neu verpflichtet: erst ab dem nächsten Spieltag einsetzbar" : "Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter"} data-testid={testid} />
   ) : (
     <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip={hinweis} data-testid={testid}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
@@ -776,7 +776,7 @@ export default function EinsatzlisteModern(props: Props) {
           ).key;
         const wert = wertSlot ? echtZahl(id, wertSlot) : null;
         const grund = asc?.blockReason ?? null;
-        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? "gesperrt (Karte)" : (SPERRTEXT[grund] ?? "gesperrt")) : null;
+        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? (eintrag.player.neuzugang ? "neu verpflichtet" : "gesperrt (Karte)") : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
           id,
           karte: eintrag.player,
@@ -1236,7 +1236,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
-        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} neuzugang={Boolean(karte?.neuzugang)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
         <span
           className="elm-slot__ro"
           role="button"
@@ -1451,7 +1451,7 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
           <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
-          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
     },

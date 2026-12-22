@@ -16,6 +16,15 @@ export const KLAUSELN = {
   /** Hoechster Bonus als Anteil des Marktwerts (mindestens 2 C, damit auch billige Spieler einen Bonus haben koennen). */
   bonusMaxAnteilMw: 0.3,
   bonusMin: 2,
+  /** Bonus je Spieltag mit Einsatz (Stempel `einsatzBoni`): hoechstens so viele Spieltage (5er-Schritte, 0 = kein Bonus), Betrag je Spieltag in 0,1er-Schritten. */
+  spieltageSchritt: 5,
+  spieltageMax: 30,
+  jeSpieltagSchritt: 0.1,
+  /** Hoechster Betrag je Spieltag als Anteil des Marktwerts (mindestens 0,5 C). */
+  jeSpieltagAnteilMw: 0.03,
+  jeSpieltagMin: 0.5,
+  /** Spaeteres Geld zaehlt weniger: je weitere 5 Einsaetze bzw. Zahlungen sinkt der Zeitwert um so viel (nur mit Stempel `einsatzBoni`). */
+  zeitwertJeStufe: 0.02,
   /** Wie lange die Klauseln gelten (in Saisons ab dem Wechsel). */
   weiterverkaufSaisons: 5,
   bonusSaisons: 2,
@@ -36,15 +45,26 @@ export function bonusMaxFuer(marktwert: number): number {
   return Math.floor(roh / KLAUSELN.bonusSchritt) * KLAUSELN.bonusSchritt;
 }
 
+/** Der groesste erlaubte Betrag je Spieltag fuer einen Spieler mit diesem Marktwert, auf 0,1 abgerundet. */
+export function jeSpieltagMaxFuer(marktwert: number): number {
+  const roh = Math.max(KLAUSELN.jeSpieltagMin, (Number.isFinite(marktwert) ? marktwert : 0) * KLAUSELN.jeSpieltagAnteilMw);
+  return Math.floor(roh * 10 + 1e-9) / 10;
+}
+
+/** Zeitwert der `nr`-ten Zahlung bzw. einer Schwelle von `nr` Einsaetzen: je spaeter, desto weniger ist das Geld dem Verkaeufer wert. */
+export function zeitwertFuer(nr: number): number {
+  return KLAUSELN.bonusZeitwert - KLAUSELN.zeitwertJeStufe * Math.max(0, Math.ceil(nr / 5) - 1);
+}
+
 function aufSchritt(wert: number, schritt: number): number {
   return Math.round(wert / schritt) * schritt;
 }
 
 /**
  * Bringt die Klauseln eines Gebots in die erlaubte Form: Anteil 0 bis 30 in 5er-Schritten, Einsaetze 5 bis 30 in 5er-Schritten, Betrag 0,5 bis zum Hoechstwert in 0,5er-Schritten.
- * Nichts Sinnvolles uebrig: `null`. Ohne Marktwert wird der Bonus nicht gedeckelt.
+ * Nichts Sinnvolles uebrig: `null`. Ohne Marktwert wird der Bonus nicht gedeckelt. Den Bonus je Spieltag gibt es nur mit `spieltagErlaubt` (Stempel `einsatzBoni`).
  */
-export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, marktwert: number | null = null): AngebotKlauseln | null {
+export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, marktwert: number | null = null, spieltagErlaubt = false): AngebotKlauseln | null {
   if (!eingabe) return null;
   const roh = Number(eingabe.weiterverkaufProzent);
   const prozent = Number.isFinite(roh) ? Math.max(0, Math.min(KLAUSELN.weiterverkaufMax, aufSchritt(roh, KLAUSELN.weiterverkaufSchritt))) : 0;
@@ -56,13 +76,21 @@ export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, m
     const betrag = Math.min(max, aufSchritt(Number(b.betrag), KLAUSELN.bonusSchritt));
     if (einsaetze > 0 && Number.isFinite(betrag) && betrag > 0) bonus = { einsaetze, betrag: Math.round(betrag * 100) / 100 };
   }
-  if (prozent <= 0 && !bonus) return null;
-  return { ...(prozent > 0 ? { weiterverkaufProzent: prozent } : {}), ...(bonus ? { einsatzBonus: bonus } : {}) };
+  const s = spieltagErlaubt ? eingabe.spieltagBonus : null;
+  let jeSpieltag: AngebotKlauseln["spieltagBonus"] = null;
+  if (s) {
+    const spieltage = Math.max(0, Math.min(KLAUSELN.spieltageMax, aufSchritt(Number(s.spieltage), KLAUSELN.spieltageSchritt)));
+    const max = marktwert != null && marktwert > 0 ? jeSpieltagMaxFuer(marktwert) : Number.POSITIVE_INFINITY;
+    const betrag = Math.min(max, aufSchritt(Number(s.betrag), KLAUSELN.jeSpieltagSchritt));
+    if (spieltage > 0 && Number.isFinite(betrag) && betrag > 0) jeSpieltag = { spieltage, betrag: Math.round(betrag * 100) / 100 };
+  }
+  if (prozent <= 0 && !bonus && !jeSpieltag) return null;
+  return { ...(prozent > 0 ? { weiterverkaufProzent: prozent } : {}), ...(bonus ? { einsatzBonus: bonus } : {}), ...(jeSpieltag ? { spieltagBonus: jeSpieltag } : {}) };
 }
 
 /** Gibt es irgendeine Klausel im Gebot? */
 export function hatKlauseln(klauseln: AngebotKlauseln | null | undefined): boolean {
-  return Boolean(klauseln && ((klauseln.weiterverkaufProzent ?? 0) > 0 || (klauseln.einsatzBonus?.betrag ?? 0) > 0));
+  return Boolean(klauseln && ((klauseln.weiterverkaufProzent ?? 0) > 0 || (klauseln.einsatzBonus?.betrag ?? 0) > 0 || (klauseln.spieltagBonus?.betrag ?? 0) > 0));
 }
 
 /** Die Klauseln als kurze Saetze („20 % vom Gewinn bei einem Weiterverkauf“, „2,5 C nach 10 Einsätzen“); `zahl` formatiert Geld ohne Einheit. */
@@ -71,6 +99,7 @@ export function klauselSaetze(klauseln: AngebotKlauseln | null | undefined, zahl
   const saetze: string[] = [];
   if ((klauseln?.weiterverkaufProzent ?? 0) > 0) saetze.push(`${klauseln!.weiterverkaufProzent} % vom Gewinn bei einem Weiterverkauf`);
   if (klauseln?.einsatzBonus && klauseln.einsatzBonus.betrag > 0) saetze.push(`${zahl(klauseln.einsatzBonus.betrag)} C nach ${klauseln.einsatzBonus.einsaetze} Einsätzen`);
+  if (klauseln?.spieltagBonus && klauseln.spieltagBonus.betrag > 0) saetze.push(`${zahl(klauseln.spieltagBonus.betrag)} C je Spieltag mit Einsatz (höchstens ${klauseln.spieltagBonus.spieltage} Spieltage)`);
   return saetze;
 }
 
