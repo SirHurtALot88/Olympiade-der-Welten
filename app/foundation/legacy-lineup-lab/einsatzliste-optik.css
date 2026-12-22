@@ -529,7 +529,12 @@
 .gg-grp__nm b {
   font: italic 700 16px/1.15 var(--bc-haus);
   color: #fff;
-  white-space: nowrap;
+  /* Zwei Zeilen statt „Mayhem Mav…“; ein einzelnes langes Wort wird von PassendText kleiner gesetzt (22.12.). */
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -835,8 +840,13 @@
 .elm .elm-feld__box[data-links="1"]::after {
   content: "Erwartete Gegner-Aufstellung · Schätzung";
   position: absolute;
-  right: 14px;
-  top: 8px;
+  right: 8px;
+  top: 6px;
+  /* Eigener Grund: die Feldlinien (z. B. die Ziellinie im Zeitfahren) laufen dahinter durch, nicht durch die Schrift (22.12.). */
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0b121a;
+  z-index: 3;
   font-size: clamp(11.5px, 0.7cqw, 15px);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -905,7 +915,9 @@
   flex: 1 0 100%;
   min-width: 0;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.05;
   text-align: center;
 }
@@ -951,8 +963,8 @@
   font-size: clamp(10.5px, 0.6vw, 15px);
   line-height: 1.05;
   white-space: normal;
-  overflow-wrap: break-word;
-  text-overflow: clip;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -963,18 +975,51 @@
 .gg-duell {
   gap: 4px;
 }
+/* Porträt neben Name, Rolle und Zahl untereinander: so bleibt dem Namen die ganze halbe Zeile (22.12.). */
 .gg-duell__l,
 .gg-duell__r {
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 6px;
+  row-gap: 1px;
+  align-content: center;
+}
+.gg-duell__r {
+  grid-template-columns: minmax(0, 1fr) 30px;
+}
+.gg-duell .gg-por {
+  width: 30px;
+  height: 30px;
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  align-self: center;
+}
+.gg-duell__r .gg-por {
+  grid-column: 2;
+}
+.gg-duell__l .gg-duell__nm,
+.gg-duell__l > strong {
+  grid-column: 2;
+}
+.gg-duell__r .gg-duell__nm,
+.gg-duell__r > strong {
+  grid-column: 1;
+}
+.gg-duell .gg-duell__nm {
+  grid-row: 1;
+}
+.gg-duell__l > strong,
+.gg-duell__r > strong {
+  grid-row: 2;
 }
 .gg-duell .gg-por.is-leer {
   display: none;
 }
 .gg-duell__nm b {
-  font-size: 14px;
+  font-size: 14.5px;
   white-space: normal;
-  overflow-wrap: break-word;
-  text-overflow: clip;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1133,6 +1178,13 @@
 .elm .elm-hand .elm-hka__pa {
   display: none;
 }
+/* Block statt Raster: im Raster wurde der Haken zur eigenen Zeile und lag auf der Zahl (22.12.). */
+.elm .elm-hand .elm-hka.is-passt .elm-hka__fa {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+}
 .elm .elm-hand .elm-hka.is-passt .elm-hka__fa::after {
   content: " ✓";
 }
@@ -1210,4 +1262,34 @@
   font-weight: 700;
   color: var(--bc-gold);
   margin-right: 4px;
+}
+
+/* Disziplin-Kacheln bei 1710 (MacBook 15"): kleineres Zeichen, Zeilen brechen um, statt dass die große Zahl den Gegner-Rang überdeckt (22.12.). */
+@media (min-width: 761px) and (max-width: 1800px) {
+  .elm .bc-reiter.has-dk {
+    min-width: 0;
+    gap: 8px;
+    padding-right: 18px;
+  }
+  .elm .bc-reiter.has-dk .bc-reiter__ic {
+    width: 36px;
+    height: 36px;
+  }
+  .elm .bc-reiter.has-dk .bc-reiter__ic img {
+    width: 30px;
+    height: 30px;
+  }
+  /* Die Marken (Kopfstein, Team-Score) brechen um, statt rechts aus der Kachel zu laufen. */
+  .elm .bc-reiter.has-dk .elm-rang__ko {
+    white-space: normal;
+  }
+  /* Beim Gegner nur der Liga-Rang, der Gesamtrang steht im Hover (sonst lief die Zeile in die Punkte). */
+  .elm .bc-reiter.has-dk .elm-rang__geg small {
+    display: none;
+  }
+}
+
+/* Gruppen-Spieltag: die drei Gegner brechen in eine zweite Zeile um, statt in die erwarteten Punkte zu laufen (22.12., Fund W9). */
+.elm .bc-reiter.has-dk .elm-rang__geg {
+  flex-wrap: wrap;
 }

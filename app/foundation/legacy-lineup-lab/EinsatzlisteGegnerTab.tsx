@@ -196,7 +196,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
           <TeamLogo teamId={geschaetzt.gegnerTeamId} name={geschaetzt.gegnerName} />
           <div className="gg-karte__text">
             <span className="bc-gk">{istPod ? "Gegner im Duell-Plan" : "Gegner"} · {geschaetzt.steuerung === "ki" ? "KI" : "Mensch"}</span>
-            <PassendText as="b" mindest={0.7}>{teamLink(geschaetzt.gegnerTeamId, geschaetzt.gegnerName)}</PassendText>
+            <PassendText as="b" mindest={0.7} title={geschaetzt.gegnerName}>{teamLink(geschaetzt.gegnerTeamId, geschaetzt.gegnerName)}</PassendText>
             <span>
               {p.disziplinName} · {rangText(geschaetzt.gegnerTeamId)}
             </span>
@@ -234,7 +234,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
               <div key={z.id} className={`gg-grp${z.wir ? " is-wir" : ""}`}>
                 <span className="gg-grp__n" aria-hidden="true" />
                 <TeamLogo teamId={z.id} name={z.name} />
-                <span className="gg-grp__nm"><PassendText as="b">{teamLink(z.id, z.name)}</PassendText><small>{z.wir ? "Dein Team" : "Gegner"}</small></span>
+                <span className="gg-grp__nm"><PassendText as="b" title={z.name}>{teamLink(z.id, z.name)}</PassendText><small>{z.wir ? "Dein Team" : "Gegner"}</small></span>
                 <span
                   className="gg-grp__w bc-t"
                   title={f ? `${ZAHL.format(f.rest)} von ${ZAHL.format(f.pool)} Pluspunkten der Saison noch ungespielt${f.minus < 0 ? `; offene Minuskarten ${ZAHL.format(f.minus)} kosten am Saisonende Punkte` : ""}` : "Keine Formkarten in dieser Saison"}
@@ -265,7 +265,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-duell__l">
                   {pl.eigenName ? <SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
                   <span className="gg-duell__nm">
-                    <PassendText as="b" mindest={0.75}>{pl.eigenName ? spielerLink(pl.eigenSpielerId, pl.eigenName) : "frei"}</PassendText>
+                    <PassendText as="b" mindest={0.72} title={pl.eigenName ?? undefined}>{pl.eigenName ? spielerLink(pl.eigenSpielerId, pl.eigenName) : "frei"}</PassendText>
                     <small>{pl.kuerzel} · {pl.rolle}</small>
                   </span>
                   <strong className="bc-t">{pl.eigenWert != null ? Math.round(pl.eigenWert) : "–"}</strong>
@@ -276,7 +276,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-duell__r">
                   <strong className="bc-t">{g?.spanne ? `${g.spanne.min}–${g.spanne.max}` : "?"}</strong>
                   <span className="gg-duell__nm">
-                    <PassendText as="b" mindest={0.75}>{g?.spielerName ? spielerLink(g.spielerId, g.spielerName) : "unbekannt"}</PassendText>
+                    <PassendText as="b" mindest={0.72} title={g?.spielerName ?? undefined}>{g?.spielerName ? spielerLink(g.spielerId, g.spielerName) : "unbekannt"}</PassendText>
                     <small title="Derselbe Platz wie links: gleiche Rolle auf beiden Seiten">
                       {pl.kuerzel} · {pl.rolle}
                       {g?.spanne ? ` · Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : " · nicht erkennbar"}
@@ -299,7 +299,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                 <span className="gg-grp__n bc-t">{z.platz}.</span>
                 <TeamLogo teamId={z.teamId} name={z.name} />
                 <span className="gg-grp__nm">
-                  <PassendText as="b">{teamLink(z.teamId, z.name)}</PassendText>
+                  <PassendText as="b" title={z.name}>{teamLink(z.teamId, z.name)}</PassendText>
                   <small>
                     {z.wir ? "Deine Besetzung" : rangText(z.teamId)}
                   </small>
@@ -324,7 +324,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
             <div key={r.teamId} className="gg-grp">
               <span className="gg-grp__n bc-t">{r.rank}.</span>
               <TeamLogo teamId={r.teamId} name={r.teamName} />
-              <span className="gg-grp__nm"><PassendText as="b">{teamLink(r.teamId, r.teamName)}</PassendText><small>{p.disziplinName}-Rang {r.rank}</small></span>
+              <span className="gg-grp__nm"><PassendText as="b" title={r.teamName}>{teamLink(r.teamId, r.teamName)}</PassendText><small>{p.disziplinName}-Rang {r.rank}</small></span>
               <span className="bc-marke is-gelb">RIVALE</span>
             </div>
           ))}
