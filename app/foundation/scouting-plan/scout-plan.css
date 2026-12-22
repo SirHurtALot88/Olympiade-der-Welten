@@ -119,12 +119,18 @@
 .scoutplan .sp-werte>div{padding:calc(var(--u)*.3) calc(var(--u)*.45);background:var(--f2);border:1px solid var(--linie);border-radius:calc(var(--u)*.4);min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.15)}
 .scoutplan .sp-werte .sp-gk{font-size:calc(var(--u)*.64)}
 .scoutplan .sp-geld{font-weight:700;color:var(--creme);white-space:nowrap}
+.scoutplan .sp-spn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.12);min-width:calc(var(--u)*3.1)}
+.scoutplan .sp-spn>i{display:block;position:relative;width:100%;height:calc(var(--u)*.22);background:rgba(255,255,255,.09);border-radius:calc(var(--u)*.12)}
+.scoutplan .sp-spn>i>u{position:absolute;top:0;bottom:0;background:var(--wk-f,var(--creme));border-radius:inherit}
+.scoutplan .sp-spn.geld>i>u{background:var(--creme);opacity:.85}
+.scoutplan .sp-spn.blass>i>u{opacity:.45}
+.scoutplan .sp-attr .sp-spn{align-items:center;min-width:0}.scoutplan .sp-attr .sp-spn>i{display:none}
 .scoutplan .sp-frage{color:var(--stumm);font-weight:700}
 .scoutplan .sp-attr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u)*.25);flex:none}
 .scoutplan .sp-attr>div{display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*.2) calc(var(--u)*.1);background:var(--f2);border:1px solid var(--linie);border-radius:calc(var(--u)*.3)}
 .scoutplan .sp-attr small{font-size:calc(var(--u)*.66);letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
-.scoutplan .sp-dis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.25);flex:1;min-height:0}
-.scoutplan .sp-dis>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:calc(var(--u)*.1) calc(var(--u)*.3);background:var(--f2);border:1px solid var(--linie);border-left:calc(var(--u)*.2) solid var(--stumm);border-radius:calc(var(--u)*.3);min-width:0;min-height:0;overflow:hidden}
+.scoutplan .sp-dis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u)*.25) calc(var(--u)*.3);flex:none;min-height:0}
+.scoutplan .sp-dis>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:calc(var(--u)*.08);padding:calc(var(--u)*.2) calc(var(--u)*.35);background:var(--f2);border:1px solid var(--linie);border-left:calc(var(--u)*.2) solid var(--stumm);border-radius:calc(var(--u)*.3);min-width:0;min-height:0;overflow:hidden}
 .scoutplan .sp-dis>div.pow{border-left-color:var(--pow)}.scoutplan .sp-dis>div.spe{border-left-color:var(--spe)}.scoutplan .sp-dis>div.men{border-left-color:var(--men)}.scoutplan .sp-dis>div.soc{border-left-color:var(--soc)}
 .scoutplan .sp-dis small{font-size:calc(var(--u)*.64);letter-spacing:.04em;text-transform:uppercase;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .scoutplan .wk{font-size:calc(var(--u)*.95)}
@@ -156,5 +162,10 @@
 @media (max-width:1100px){.scoutplan{height:auto;overflow:visible}.scoutplan .sp-buehne.plan,.scoutplan .sp-buehne.mappe{grid-template-columns:minmax(0,1fr)}.scoutplan .sp-tabelle{overflow:auto}}
 /* Die Seite füllt die Fläche selbst: ohne den Rahmen des alten Panels. */
 .foundation-scouting-center-v2-panel:has(> .scoutplan){padding:0;background:none;border:0;box-shadow:none}
+/* Der Scout-Plan füllt den Schirm ohne Seitenscroll: der übliche Fußabstand der Hülle entfällt hier. */
+.scoutplan .sp-geruecht{display:flex;flex-direction:column;gap:calc(var(--u)*.3);min-height:0;overflow:hidden}
+.scoutplan .sp-geruecht>div{display:flex;gap:calc(var(--u)*.5);align-items:center;padding:calc(var(--u)*.35) calc(var(--u)*.5);background:var(--f2);border:1px solid var(--linie);border-radius:calc(var(--u)*.4);font-size:calc(var(--u)*.86);color:var(--leise)}
+.scoutplan .sp-geruecht img{width:calc(var(--u)*2);height:calc(var(--u)*2);object-fit:contain;flex:none}
+.scoutplan .sp-geruecht b{color:#fff}
 /* Der Scout-Plan füllt den Schirm ohne Seitenscroll: der übliche Fußabstand der Hülle entfällt hier. */
 .app-shell:has(.scoutplan){padding-bottom:4px}

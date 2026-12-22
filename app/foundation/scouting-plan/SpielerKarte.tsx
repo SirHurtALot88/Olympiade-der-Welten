@@ -4,7 +4,7 @@
 import type { ScoutPlanBericht } from "@/lib/scouting/scout-plan-ansicht";
 
 import { spielerBild } from "./ScoutPlanSeite";
-import { fitText, Geld, Klasse, Ring, Wert } from "./Werte";
+import { fitText, Geld, Klasse, Ring, POTENZIAL_MAX, Wert, type GeldMax } from "./Werte";
 
 const KURZ: Record<string, string> = {
   power: "POW", health: "HEA", stamina: "STA", intelligence: "INT", awareness: "AWA", determination: "DET",
@@ -12,7 +12,7 @@ const KURZ: Record<string, string> = {
 };
 const BEREICH: Record<string, string> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
-export default function SpielerKarte({ bericht, onOpenPlayer, urteil }: { bericht: ScoutPlanBericht; onOpenPlayer: (id: string) => void; urteil?: boolean }) {
+export default function SpielerKarte({ bericht, onOpenPlayer, urteil, geldMax }: { bericht: ScoutPlanBericht; onOpenPlayer: (id: string) => void; urteil?: boolean; geldMax: GeldMax }) {
   const s = bericht.spieler;
   return (
     <>
@@ -37,9 +37,9 @@ export default function SpielerKarte({ bericht, onOpenPlayer, urteil }: { berich
       ) : null}
       <div className="sp-werte">
         <div><span className="sp-gk">Stärke</span><Wert wert={s.staerke} /></div>
-        <div><span className="sp-gk">Potenzial</span><Wert wert={s.potenzial} /></div>
-        <div><span className="sp-gk">Marktwert C</span><Geld wert={s.marktwert} /></div>
-        <div><span className="sp-gk">Gehalt C</span><Geld wert={s.gehalt} /></div>
+        <div><span className="sp-gk">Potenzial</span><Wert wert={s.potenzial} max={POTENZIAL_MAX} /></div>
+        <div><span className="sp-gk">Marktwert C</span><Geld wert={s.marktwert} max={geldMax.marktwert} /></div>
+        <div><span className="sp-gk">Gehalt C</span><Geld wert={s.gehalt} max={geldMax.gehalt} /></div>
         {(["pow", "spe", "men", "soc"] as const).map((a) => (
           <div key={a}><span className={`sp-gk kf ${a}`}>{a.toUpperCase()}</span><Wert wert={s.achsen[a]} /></div>
         ))}

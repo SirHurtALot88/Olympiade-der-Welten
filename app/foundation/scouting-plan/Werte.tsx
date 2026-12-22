@@ -2,21 +2,50 @@
 
 /** Kleine Anzeige-Bausteine des Scout-Plans: Wert als Spanne oder Zahl (Farbkonzept: Stufe färbt, Spanne gestrichelt), Geld, Ring, Klasse. */
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import { SPANNE_BLASS_AB } from "@/app/foundation/spielerprofil/stufen-anzeige";
 import type { ScoutPlanSpieler, ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
+
+/** Obergrenze der Geld-Balken: aus dem ersten Eindruck des ganzen Felds (dieselbe wie bei den Schiebern). */
+export type GeldMax = { marktwert: number; gehalt: number };
 
 export function spanneText(s: { von: number; bis: number; exakt: boolean }, stellen = 0): string {
   const f = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen });
   return s.exakt ? f(s.von) : `${f(s.von)}–${f(s.bis)}`;
 }
 
-export function Wert({ wert }: { wert: ScoutPlanWert }) {
-  if (!wert) return <span className="sp-frage">?</span>;
-  return <span className={`wk ${wert.klasse}${wert.exakt ? "" : " wk-nebel"}`}>{spanneText(wert)}</span>;
+/** Der kleine Balken unter einer Spanne: wo sie auf der Skala liegt und wie breit sie ist. Er zeigt nichts, was die Zahlen nicht sagen. */
+function Balken({ von, bis, max }: { von: number; bis: number; max: number }) {
+  const anteil = (x: number) => Math.max(0, Math.min(100, (x / Math.max(1, max)) * 100));
+  const breite = Math.max(3, anteil(bis) - anteil(von));
+  return (
+    <i>
+      <u style={{ left: `${Math.min(anteil(von), 100 - breite)}%`, width: `${breite}%` }} />
+    </i>
+  );
 }
 
-export function Geld({ wert }: { wert: { von: number; bis: number; exakt: boolean } }) {
-  return <span className="sp-geld">{spanneText(wert, 1)}</span>;
+/** `max` = Ende der Skala des Balkens (Potenzial reicht bis 120, alles andere bis 100). */
+export function Wert({ wert, max = 100 }: { wert: ScoutPlanWert; max?: number }) {
+  if (!wert) return <span className="sp-frage">?</span>;
+  const blass = !wert.exakt && wert.bis - wert.von >= SPANNE_BLASS_AB;
+  return (
+    <span className={`sp-spn ${wert.klasse}${blass ? " blass" : ""}`}>
+      <span className={`wk ${wert.klasse}${wert.exakt ? "" : " wk-nebel"}`}>{spanneText(wert)}</span>
+      <Balken von={wert.von} bis={wert.bis} max={max} />
+    </span>
+  );
 }
+
+export function Geld({ wert, max }: { wert: { von: number; bis: number; exakt: boolean }; max: number }) {
+  return (
+    <span className="sp-spn geld">
+      <span className="sp-geld">{spanneText(wert, 1)}</span>
+      <Balken von={wert.von} bis={wert.bis} max={max} />
+    </span>
+  );
+}
+
+export const POTENZIAL_MAX = 120;
 
 export function Ring({ prozent, klein }: { prozent: number; klein?: boolean }) {
   return (

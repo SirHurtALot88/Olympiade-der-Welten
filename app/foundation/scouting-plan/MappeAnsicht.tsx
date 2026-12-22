@@ -10,7 +10,7 @@ import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-pl
 
 import { spielerBild } from "./ScoutPlanSeite";
 import SpielerKarte from "./SpielerKarte";
-import { fitText, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
+import { fitText, Geld, Klasse, mitte, Ring, POTENZIAL_MAX, Wert } from "./Werte";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
 
@@ -51,6 +51,7 @@ type Props = {
 
 export default function MappeAnsicht(p: Props) {
   const mappe = useMemo(() => p.ansicht.mappe ?? [], [p.ansicht.mappe]);
+  const geldMax = { marktwert: p.ansicht.marktwertMax, gehalt: p.ansicht.gehaltMax };
   const [filter, setFilter] = useState<string>("alle");
   const [sort, setSort] = useState<{ spalte: Spalte; auf: boolean }>({ spalte: "rang", auf: false });
   const [seite, setSeite] = useState(0);
@@ -160,16 +161,16 @@ export default function MappeAnsicht(p: Props) {
               <span>{s.alter ?? "?"}</span>
               <Ring prozent={s.wissen} klein />
               <span><Wert wert={s.staerke} /></span>
-              <span><Wert wert={s.potenzial} /></span>
+              <span><Wert wert={s.potenzial} max={POTENZIAL_MAX} /></span>
               <span><Wert wert={s.achsen.pow} /></span>
               <span><Wert wert={s.achsen.spe} /></span>
               <span><Wert wert={s.achsen.men} /></span>
               <span><Wert wert={s.achsen.soc} /></span>
-              <Geld wert={s.marktwert} />
+              <Geld wert={s.marktwert} max={geldMax.marktwert} />
               <span className="sp-beste">
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
               </span>
-              <Geld wert={s.gehalt} />
+              <Geld wert={s.gehalt} max={geldMax.gehalt} />
               <span className="sp-fit">{fitText(s).replace("Fit ", "")}</span>
               <span className={`sp-urt ${s.urteil.ton}`}>
                 <b>{s.urteil.wort}</b>
@@ -191,7 +192,7 @@ export default function MappeAnsicht(p: Props) {
         </div>
         <div className="sp-pb">
           {p.ansicht.bericht && p.ansicht.bericht.spieler.id === karte ? (
-            <SpielerKarte bericht={p.ansicht.bericht} onOpenPlayer={p.onOpenPlayer} urteil />
+            <SpielerKarte bericht={p.ansicht.bericht} onOpenPlayer={p.onOpenPlayer} urteil geldMax={geldMax} />
           ) : (
             <p className="sp-leer">{karte ? "Der Scout holt die Akte …" : "Wähle einen Spieler."}</p>
           )}

@@ -15,6 +15,9 @@ import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { scoutAuftragStand, scoutVorDraftGelaufen, scoutVorDraftMoeglich } from "@/lib/scouting/scout-auftraege";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { scoutGeruchtBereichWort } from "@/lib/scouting/scout-geruechte-text";
+import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
 import { scoutKraftBekannte, scoutKraftJeSpieltag, scoutKraftNeuPunkte, scoutWeltstars } from "@/lib/scouting/scout-kraft";
 import { SCOUT_KRAFT_ANTEIL, SCOUT_KRAFT_REGLER, SCOUT_KRAFT_VOR_DRAFT } from "@/lib/scouting/scout-kraft-zahlen";
 import {
@@ -82,6 +85,8 @@ export type ScoutPlanProfilZahlen = {
 };
 
 export type ScoutPlanAnsicht = {
+  /** Was KI-Teams laut Kabine suchen (`scoutGeruechte` aus ihren echten Suchprofilen), neuestes zuerst; vor dem ersten Spieltag leer. */
+  geruechte: Array<{ id: string; teamId: string; team: string; was: string }>;
   /** Alle Spieler außerhalb des eigenen Kaders. */
   pool: number;
   punkte: number;
@@ -198,6 +203,23 @@ function rangVon(r: Rahmen, s: Pick<ScoutPlanSpieler, "klasse" | "rasse" | "alte
   return Math.round(rang * 10) / 10;
 }
 
+// Reihenfolge wie im Entwurf: nach Bereich POW, SPE, MEN, SOC, nicht nach dem Alphabet.
+const BEREICHE = ["power", "speed", "mental", "social"] as const;
+const ACHSEN = ["pow", "spe", "men", "soc"] as const;
+const KLASSEN_FOLGE = ["Berserker", "Warlord", "Tank", "Sprinter", "Rogue", "Charger", "Mage", "Overseer", "Templar", "Bard", "Hero", "Badass", "Tactician"];
+
+/** Innerhalb eines Bereichs bleibt die Reihenfolge des Spiels (stabiles Sortieren). */
+const nachBereichDisziplin = (a: { category: string }, b: { category: string }) => BEREICHE.indexOf(a.category as never) - BEREICHE.indexOf(b.category as never);
+
+function nachBereichKlasse(a: string, b: string): number {
+  const platz = (k: string) => {
+    const achse = klassenAchse(k);
+    const folge = KLASSEN_FOLGE.indexOf(k);
+    return (achse ? ACHSEN.indexOf(achse) : ACHSEN.length) * 100 + (folge < 0 ? 99 : folge);
+  };
+  return platz(a) - platz(b) || a.localeCompare(b, "de");
+}
+
 /**
  * Etwa so viele Spieler bringt ein Profil je Lauf neu auf grob, halb und ganz: dieselbe Reihenfolge wie `verteileScoutKraft` (neu ansehen, dann
  * die Angesehenen halb, dann ganz; was übrig ist, deckt weitere Passende gleich ganz auf). Schon Bekanntes zählt die Vorschau nicht mit.
@@ -295,18 +317,28 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
     bericht = {
       spieler: zeile(gefragt),
       attribute: ATTRIBUTE.map((key) => ({ key, wert: wert(sicht.attribute[key], [...ATTRIBUT_GRENZEN_7], "fest") })),
-      disziplinen: gameState.disciplines.map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
+      disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category, wert: wert(sicht.disziplinen[d.id], rahmen.grenzen.disziplin) })),
     };
   }
 
   const eindruecke = fremde.map(feld.eindruck);
+  const steuerung = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const geruechte = (gameState.seasonState.scoutGeruechte ?? [])
+    .filter((g) => g.seasonId === gameState.season.id && g.teamId !== teamId && (steuerung[g.teamId]?.controlMode ?? "ai") === "ai")
+    .slice(-3)
+    .reverse()
+    .flatMap((g) => {
+      const team = gameState.teams.find((t) => t.teamId === g.teamId);
+      return team ? [{ id: g.id, teamId: g.teamId, team: team.name, was: scoutGeruchtBereichWort(gameState, g) }] : [];
+    });
   return {
+    geruechte,
     pool: fremde.length,
     punkte,
     vorDraft: { moeglich: vorDraft, gelaufen: vorDraftGelaufen, punkte: SCOUT_KRAFT_VOR_DRAFT },
     bekannt: bekannt.size,
-    klassen: [...new Set(fremde.map((p) => p.className))].sort((a, b) => a.localeCompare(b, "de")),
-    disziplinen: gameState.disciplines.map((d) => ({ id: d.id, name: d.name, kategorie: d.category })),
+    klassen: [...new Set(fremde.map((p) => p.className))].sort(nachBereichKlasse),
+    disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category })),
     marktwertMax: Math.ceil(quantil(eindruecke.map((e) => e.mw), 0.99)),
     gehaltMax: Math.ceil(quantil(eindruecke.map((e) => e.gehalt), 0.99)),
     profile,

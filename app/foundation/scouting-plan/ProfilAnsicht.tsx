@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 
 import type { ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
 import { SCOUT_KRAFT_PROFILE_MAX } from "@/lib/scouting/scout-kraft-zahlen";
 import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
 
@@ -141,7 +143,7 @@ export default function ProfilAnsicht(p: Props) {
           ])}
           {zeile("Klasse", "", [
             chip(!profil.klassen?.length, "Alle", () => setze({ klassen: [] }), "kl"),
-            ...ansicht.klassen.map((k) => chip(Boolean(profil.klassen?.includes(k)), k, () => setze({ klassen: um(profil.klassen, k) }), "kl")),
+            ...ansicht.klassen.map((k) => chip(Boolean(profil.klassen?.includes(k)), k, () => setze({ klassen: um(profil.klassen, k) }), `kl ${klassenAchse(k) ?? ""}`)),
           ])}
           <Spanne
             key={`mw-${aktiv.id}-${index}`}
@@ -264,6 +266,19 @@ export default function ProfilAnsicht(p: Props) {
             <b>1 Punkt = 1 % Wissen bei einem Spieler.</b> Deine Profile teilen sich die Scout-Kraft, mit nur einem geht alles dorthin und der Scout
             schaut tiefer. Ist ein Profil fertig, meldet sich der Scout im Postfach. Ein Auftrag kostet kein Geld.
           </p>
+          {ansicht.geruechte.length > 0 ? (
+            <div className="sp-geruecht">
+              <span className="sp-gk">Die anderen Teams scouten auch · Gerüchte</span>
+              {ansicht.geruechte.map((g) => (
+                <div key={g.id}>
+                  <img src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" />
+                  <span>
+                    <b>{g.team}</b> · gesucht: {g.was}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -273,7 +288,7 @@ export default function ProfilAnsicht(p: Props) {
         </div>
         <div className="sp-pb">
           {ansicht.bericht && ansicht.bericht.spieler.id === karteId ? (
-            <SpielerKarte bericht={ansicht.bericht} onOpenPlayer={p.onOpenPlayer} />
+            <SpielerKarte bericht={ansicht.bericht} onOpenPlayer={p.onOpenPlayer} geldMax={{ marktwert: ansicht.marktwertMax, gehalt: ansicht.gehaltMax }} />
           ) : (
             <p className="sp-leer">{karteId ? "Der Scout holt die Akte …" : "Kein Spieler in der Suche."}</p>
           )}
