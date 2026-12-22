@@ -12,6 +12,7 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
@@ -39,6 +40,7 @@ export function transferlisteAktiv(gameState: GameState, matchdayId?: string | n
 
 /** Eintrag gilt nur, solange der Spieler noch auf diesem Kaderplatz dieses Teams steht (Verkauf oder Wechsel macht ihn still ungueltig). */
 function istGueltig(gameState: GameState, eintrag: TransferlisteEintrag): boolean {
+  if (istUnverkaeuflich(gameState, eintrag.playerId)) return false;
   return gameState.rosters.some((r) => r.id === eintrag.activePlayerId && r.teamId === eintrag.teamId && r.playerId === eintrag.playerId);
 }
 
@@ -56,7 +58,7 @@ export function istGelistet(gameState: GameState, teamId: string, activePlayerId
   return transferlisteFuer(gameState, teamId).some((e) => e.activePlayerId === activePlayerId);
 }
 
-export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "liste_voll";
+export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "liste_voll" | "unverkaeuflich";
 
 export type ListeSetzenErgebnis =
   | { ok: true; gameState: GameState; eintrag: TransferlisteEintrag }
@@ -74,6 +76,7 @@ export function setzeAufTransferliste(
   if (!transferlisteAktiv(gameState)) return { ok: false, grund: "regel_aus" };
   const kader = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!kader || kader.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
+  if (istUnverkaeuflich(gameState, kader.playerId)) return { ok: false, grund: "unverkaeuflich" };
   if (istGelistet(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_gelistet" };
   if (transferlisteFuer(gameState, input.teamId).length >= TRANSFERLISTE_MAX) return { ok: false, grund: "liste_voll" };
   const eintrag: TransferlisteEintrag = {
@@ -133,7 +136,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
     .filter((z): z is NonNullable<typeof z> => z != null);
   const nachMwAbsteigend = [...zeilen].sort((a, b) => b.mw - a.mw || a.eintrag.id.localeCompare(b.eintrag.id));
   const kern = new Set(nachMwAbsteigend.slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
-  const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id));
+  const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id) && !istUnverkaeuflich(gameState, z.eintrag.playerId));
 
   const maxAbgabe = Math.max(0, Math.min(TRANSFERLISTE_MAX, zeilen.length - ziele.playerMin));
   const ergebnis: KiListenKandidat[] = [];

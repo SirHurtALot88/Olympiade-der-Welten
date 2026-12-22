@@ -1,5 +1,6 @@
 "use client";
 
+import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useMemo, useState } from "react";
 
@@ -35,6 +36,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
   budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Vormerkungen und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
+  unverkaeuflich: UNVERKAEUFLICH_TEXT,
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang für alle Teams gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
   verhandlung_gesperrt: "Das Team spricht gerade nicht mit dir. Warte ein paar Spieltage.",
@@ -144,6 +146,15 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
     };
   }, [klauselnAktiv, klauselnMarke]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
+  // UNVERKAEUFLICH: statt Regler, Vorschlag und Konkurrenz steht nur dieser Satz.
+  if (istUnverkaeuflich(gameState, data.playerId)) {
+    return (
+      <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
+        <h4>Angebot an {data.teamName ?? "das Team"}</h4>
+        <div className="is-minus" data-testid="spielerprofil-angebot-unverkaeuflich">{UNVERKAEUFLICH_TEXT}</div>
+      </div>
+    );
+  }
 
   const reglerMax = Math.max(aufRaster(Math.max(marktwert, 1) * 3), wunschBetrag != null ? aufRaster(wunschBetrag * 2) : 0, 10);
   const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);

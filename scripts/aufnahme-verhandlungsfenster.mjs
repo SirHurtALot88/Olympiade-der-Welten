@@ -67,6 +67,9 @@ try {
     await knipse("02-genau");
     await oeffne("nebel=1&modus=gebot");
     await knipse("03-gegenforderung-verlauf");
+    await oeffne("nebel=0&nula=1");
+    await knipse("04-unverkaeuflich");
+    await masse("unverkaeuflich");
     bericht.push({ w, h, fehler });
     await ctx.close();
   }

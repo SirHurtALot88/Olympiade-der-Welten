@@ -11,6 +11,7 @@
  * (`fuehreVerkaufsVormerkungenAus`, gerufen nach dem Spieltagsabschluss), laeuft der normale Verkaufsweg zum Preis dieses Zeitpunkts.
  * Je Team getrennt; zurueckgenommen werden darf jederzeit bis dahin.
  */
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
@@ -29,7 +30,8 @@ export type VormerkenAblehnung =
   | "regel_aus"
   | "fenster_offen_direkt_verkaufen"
   | "spieler_nicht_im_team"
-  | "schon_vorgemerkt";
+  | "schon_vorgemerkt"
+  | "unverkaeuflich";
 
 export function vormerkungenFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
   return (gameState.seasonState.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
@@ -48,6 +50,7 @@ export function merkeVerkaufVor(
   if (isTransferSellPhaseOpen(gameState)) return { ok: false, grund: "fenster_offen_direkt_verkaufen" };
   const eintrag = gameState.rosters.find((roster) => roster.id === input.activePlayerId);
   if (!eintrag || eintrag.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
+  if (istUnverkaeuflich(gameState, eintrag.playerId)) return { ok: false, grund: "unverkaeuflich" };
   if (istVorgemerkt(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_vorgemerkt" };
   const vormerkung: VerkaufVormerkung = {
     id: `vormerkung-${input.teamId}-${input.activePlayerId}`,

@@ -1,3 +1,4 @@
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
@@ -1677,6 +1678,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too, not just at the route — see
   // `isHumanInitiatedTransferSource`'s comment above.
   if (isHumanInitiatedTransferSource(params.transferSource) && !isTransferBuyPhaseOpen(gameState)) {
@@ -3004,6 +3006,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too (fast/batch buy path) — see
   // `isHumanInitiatedTransferSource`'s comment above. Unreachable for the human buy route (which
   // never sets `fastLocalBatch`/`deferPersist`); kept for symmetry with the slow path above so
@@ -3747,6 +3750,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (!activePlayer) blockingReasons.push("active_player_not_found");
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
   if (!player) blockingReasons.push("player_not_found");
+  if (activePlayer && istUnverkaeuflich(gameState, activePlayer.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
     blockingReasons.push(
       isSeasonTransitionBookingRunning(gameState)

@@ -38,7 +38,7 @@ Quelle der Entscheide: Konzept `wirtschaftssystem-fable-20-12.md` (Projektordner
 - **Anteil am Verkaufserlös = gleiche Prozente wie die Vorstands-Freigaben** (Stufen nach Vertrauen, siehe `wirtschaft.md`), kein eigener Satz.
 - **TV-Geld ist Sponsorengeld.** Der Sponsor-Topf der Liga deckt die Gehälter, dazu ein fester Überschuss (Modell 25 C je Team in Liga 1, 21 C in Liga 2).
 - **KI-Gebote verteilen sich über die ganze Saison.** Kein Ballen in Spieltag 1 und 2, keine Verdichtung vor Fensterende.
-- **Höchstens 1 Spieler je Team unverkäuflich.**
+- **Höchstens 1 Spieler je Team unverkäuflich.** Gebaut 22.12. für den ersten Fall, Chris wörtlich: „Nula gilt für P-S als unverkäuflich“. Eine Prüfstelle für alle Verkaufs-, Angebots- und Gebotswege: `lib/market/unverkaeuflich.ts` (kein Stempel, weil die Maskottchen-Regel Nula ohnehin zurückholt).
 - **Kredite wie bei uns:** Bank am teuersten, Klubs leihen einander günstiger (auch über Kontinente), Cash Creators für alle offen. Wer Budget braucht, bittet zuerst den Vorstand, dann Kredit, dann Verkauf; das gilt für KI und Mensch gleich. **Investor-Rettung nur am Limit.**
 - **Preise gehen in beide Richtungen** (im Modell im Schnitt 0,92 bis 0,98 × Marktwert); ein Angebot aus einer reichen Liga ist kein Selbstläufer.
 - **Alter gibt es** (Konzept 18.12., Stempel `alterRegel`, Entwicklung `neu6`). Alterung je Rasse und Karriereende nach Leistung kommen noch; der Bibelsatz „Kein Alter“ gilt nicht mehr. **Die Rasse verschiebt nur die Tendenz des Verlaufs** (länger stark, schneller stark, schneller Abbau, Chris 20.12.: z. B. hält ein Voidborn länger), nicht Marktwert und nicht Vertragslänge; der Marktwert folgt weiter den Attributen.

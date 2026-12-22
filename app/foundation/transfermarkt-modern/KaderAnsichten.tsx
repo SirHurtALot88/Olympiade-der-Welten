@@ -103,6 +103,7 @@ const LISTE_GRUND: Record<string, string> = {
   liste_voll: "Die Liste ist voll: höchstens 3 Spieler gleichzeitig.",
   schon_gelistet: "Der Spieler steht schon auf der Liste.",
   spieler_nicht_im_team: "Der Spieler gehört nicht zu diesem Team.",
+  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
 };
 
 function Laufzeit({ n }: { n: number | null }) {

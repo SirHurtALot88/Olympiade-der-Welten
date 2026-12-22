@@ -1,3 +1,4 @@
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { recordSellPreview } from "@/lib/ai/transfer-window-profiler";
 import type {
@@ -1289,6 +1290,7 @@ export async function buildAiTransfermarktSellPreview(params: AiSellPreviewParam
     }
 
     const allCandidates = roster
+      .filter((item) => !istUnverkaeuflich(context.gameState, item.player.id))
       .map((item) =>
         buildCandidate(
           context,

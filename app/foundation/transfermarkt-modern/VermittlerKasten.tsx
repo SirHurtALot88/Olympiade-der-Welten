@@ -32,6 +32,7 @@ export const VERMITTLER_GRUND: Record<string, string> = {
   regel_aus: "Den Spielervermittler gibt es in diesem Spielstand nicht.",
   fenster_offen_direkt_verkaufen: "Das Fenster ist offen: Der Spieler lässt sich direkt verkaufen.",
   spieler_nicht_im_team: "Der Spieler gehört nicht zu diesem Team.",
+  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   verletzt: "Verletzte nimmt der Vermittler nicht.",
   schon_beauftragt: "Der Vermittler ist schon beauftragt.",
   zu_viele: "Höchstens drei Aufträge gleichzeitig.",
