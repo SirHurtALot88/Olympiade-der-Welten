@@ -16,7 +16,7 @@
  */
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -178,7 +178,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
     ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund });
   };
   // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
   [...ausserhalb].filter((z) => !entwicklung.has(z.eintrag.playerId)).reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
   let letzteJahre = 0;

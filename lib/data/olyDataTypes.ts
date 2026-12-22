@@ -5461,6 +5461,8 @@ export type SeasonState = {
   kaderSicherung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */
   kiNotkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_NACHWUCHS (22.12., lib/resolve/ki-nachwuchs.ts): KI-Klubs holen junge Spieler. `ursprung: "neu"` nur in neuen Spielen. */
+  kiNachwuchs?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */
   mindestkaderAusnahme?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_SYMMETRIE (22.12., lib/resolve/kader-symmetrie.ts): Wechselliste der laufenden Saison. */

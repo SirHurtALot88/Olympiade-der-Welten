@@ -576,6 +576,7 @@ services:
       OLY_ERSATZ_DECKEL: ${OLY_ERSATZ_DECKEL:-}
       # ki-notkader (lib/resolve/ki-notkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_NOTKADER: ${OLY_KI_NOTKADER:-}
+      OLY_KI_NACHWUCHS: ${OLY_KI_NACHWUCHS:-}
       OLY_KI_KLUB_WISSEN: ${OLY_KI_KLUB_WISSEN:-}
       OLY_KADER_SICHERUNG: ${OLY_KADER_SICHERUNG:-}
       # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.

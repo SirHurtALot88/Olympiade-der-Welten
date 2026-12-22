@@ -23,6 +23,7 @@ import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import { nachwuchsDarfAnfragen } from "@/lib/ai/ki-nachwuchs";
 import type { AngebotKlauseln, AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState, KaderRolle } from "@/lib/data/olyDataTypes";
 import {
   ABLOESE_ABZINSUNG,
@@ -1125,7 +1126,7 @@ function fuehreEinsAus(
   }
   if (istUnverkaeuflich(snapshot, angebot.playerId)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: UNVERKAEUFLICH_GRUND };
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
-  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
+  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId && !nachwuchsDarfAnfragen(snapshot, angebot.kaeuferTeamId, angebot.playerId)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= (ausland ? rosterMinFuer(kaderMinPlusFuer(snapshot)) : 0)) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   // MEHR_WECHSEL: mehrere Verkaeufe im selben Fenster bringen einen KI-Klub nie unter den Mindestkader.
   if (mehrWechselAktivFuer(snapshot) && !aktuell.tauschAbgangPlayerId && istKiTeam(snapshot, angebot.verkaeuferTeamId) && kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= verkaeuferMindestKader(snapshot)) {

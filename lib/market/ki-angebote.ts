@@ -13,6 +13,7 @@
  */
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { nachwuchsDarfAnfragen } from "@/lib/ai/ki-nachwuchs";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_TRANSFER_QUELLE, angebotVorgangAktiv, kaufReserviertGesamt, kiAntwortetFuer, kiKaeuferAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import { resolveTransferBuyAffordabilityCash } from "@/lib/market/transfermarkt-local-service";
@@ -62,7 +63,7 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
     }
     const kader = stand.rosters.filter((roster) => roster.teamId === gebot.teamId).length;
     // KI-TAUSCH: mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
-    if (kader >= grenze && !gebot.tauschAbgangPlayerId) {
+    if (kader >= grenze && !gebot.tauschAbgangPlayerId && !nachwuchsDarfAnfragen(stand, gebot.teamId, gebot.playerId)) {
       zaehle(bericht, "kader_voll");
       continue;
     }

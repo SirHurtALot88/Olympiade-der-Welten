@@ -1,4 +1,5 @@
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
+import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
@@ -697,6 +698,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // in derselben Liste vor wie der Mensch (gedrosselt, nie beim Klick). Ausgefuehrt wird im naechsten Fenster. Ohne Regel ein No-Op.
   try {
     fuehreKiVormerkenAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // KI_NACHWUCHS (22.12., lib/ai/ai-nachwuchs-service.ts, Stempel `kiNachwuchs`): KI-Klubs holen junge Vereinslose, mit dem Geld und dem Kaderplatz, die nach dem Handel uebrig sind.
+  // Ohne Regel ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreKiNachwuchsAus({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }

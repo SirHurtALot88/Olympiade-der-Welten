@@ -25,7 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
@@ -273,7 +273,7 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
  */
 export function abgabedruckImKader(gameState: GameState, player: Player, rosterEntry: RosterEntry): number {
   // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, rosterEntry.teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, rosterEntry.teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   if (entwicklung.has(player.id)) return 0;
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId && !entwicklung.has(eintrag.playerId));
   if (kader.length === 0) return 0;
