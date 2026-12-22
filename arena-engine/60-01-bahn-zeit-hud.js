@@ -802,8 +802,10 @@
         if(fuehrer){
           if(bahnFuehrenderId==null){ bahnFuehrenderId=fuehrer.id; }
           else if(fuehrer.id!==bahnFuehrenderId && (rennT-bahnFuehrenderSeit)>2){
+            const vorher=LAEUFER.find(x=>x.id===bahnFuehrenderId);
             bahnFuehrenderId=fuehrer.id; bahnFuehrenderSeit=rennT;
-            feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
+            if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle")tkLiveFuehrung(fuehrer,vorher);   // Takeshi-Pool (63-12): kleines Schild
+            else feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
           }
         }
         // TK-1: FALLEN-LOWER-THIRD (Abschnitt 5.3). Sobald (mindestens) ein Laeufer eine
