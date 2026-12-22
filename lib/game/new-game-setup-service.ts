@@ -1020,6 +1020,8 @@ export function createRoomCoopSave(
   const saveName = `Oly Online 4v4 - Raum ${input.roomCode}`;
   const prepared = buildNewGameStateFromBaseline({
     presetId: "online_4v4",
+    // Wie „Neues Spiel“: Battle Mode, damit ein Online-Raum dieselben Regel-Stempel bekommt (22.12.).
+    gameMode: "battle",
     chrisTeamIds: input.chrisTeamIds,
     frankyTeamIds: input.frankyTeamIds,
     saveId,
