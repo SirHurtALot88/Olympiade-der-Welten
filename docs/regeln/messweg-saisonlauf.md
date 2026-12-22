@@ -44,6 +44,7 @@ OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/me
 
 - `--nur-draft`, `--save <id>` (weiter an einem vorhandenen Lauf), `--mess-modus manager`.
 - Immer eine Wegwerf-Datenbank. Cloud: erst `npm ci --ignore-scripts`, dann im Ordner `node_modules/better-sqlite3` `npm run install` und `npx prisma generate`.
+- **Schalter wie auf dem Server (22.12.):** Alle `OLY_…`-Schalter ohne eigenen Wert übernimmt das Skript aus `deploy/hetzner/docker-compose.yml` (`scripts/server-schalter.ts`); bewusste Abweichungen stehen als „ACHTUNG, anders als auf dem Server“ am Anfang des Logs. Anlass: `gehaltsMarkt`, `gehaltsModell` und `vertragsloseAngebot` sind im Code aus, auf dem Server an. Nicht übernommen: Pfade und `OLY_KI_DRAFT_CLAUDE*` (kostet Geld). Werte aus der `.env` auf dem Server sieht das Skript nicht.
 - **Arena-Vorlauf braucht Chromium.** Cloud: `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen, sonst fallen alle Arena-Disziplinen aus (`chromium_start`) und die Spieltage laufen ohne sie.
 - Der Startdraft dauert rund 6,5 Minuten, eine Saison mit Saisonwechsel und KI-Kauflauf rund 23 Minuten (4 Kerne, Cloud).
 - `Transfers seit letztem Punkt` zählt ab dem Start des Skripts; mit `--save` (Weiterlauf) beginnt die Zählung beim Stand des Weiterlaufs. Mehrsaison-Läufe nur nach Chris' Ja (Mess-Regel).

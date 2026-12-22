@@ -19,13 +19,17 @@
  *   Weiter an einem vorhandenen Lauf: `--save <saveId>` (überspringt Anlegen und Draft, Kontrollpunkt 01 entfällt).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
  * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
- * Ohne `OLY_LIGA_FORMAT` setzt das Skript 40 (Server-Standard); `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
+ * Alle `OLY_…`-Schalter ohne eigenen Wert kommen aus der Server-Konfiguration (`scripts/server-schalter.ts`), Abweichungen stehen am Anfang des Logs; `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
  */
 import { mindestkaderAusnahmeFaelle } from "@/lib/resolve/mindestkader-ausnahme";
 import { loadEnvConfig } from "@next/env";
+import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
+for (const a of uebernimmServerSchalter(process.env, ladeServerSchalter())) {
+  console.warn(`ACHTUNG, anders als auf dem Server: ${a.name}=${a.lauf} (Server: ${a.server})`);
+}
 process.env.OLY_LIGA_FORMAT ??= "40";
 process.env.OLY_AUTO_EXPORT_SAVES = "0";
 process.env.OLY_AUTO_EXPORT_PUSH = "0";
