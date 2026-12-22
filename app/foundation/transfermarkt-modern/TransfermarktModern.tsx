@@ -395,7 +395,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „bezahlbar“ = die Topf-Logik des Kaufwegs: Ablöse aus dem Transfertopf UND Gehalt aus dem Gehaltstopf (28.11.); ohne Freigabe-Daten die Kasse.
     if (nurBezahlbar) {
       liste = geld
-        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary }).passt)
+        ? liste.filter((z) => geld.pruefe({ fee: abloeseFuerKauf(z.item), salary: z.item.salary, vereinslosMarktwert: z.item.marketValue }).passt)
         : cash != null
           ? liste.filter((z) => (abloeseFuerKauf(z.item) ?? Infinity) <= cash)
           : liste;
@@ -517,7 +517,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         ? "Referenzmodus: kein Kauf möglich."
         : null;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
-  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus]);
+  const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, vereinslosMarktwert: fokus.item.marketValue }) : null), [geld, fokus]);
   const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary }) : null), [geld, fokus, fokusPruefung]);
   const fokusSperre = fokusPruefung && !fokusPruefung.passt ? fokusPruefung.text : null;
   const ueberKasse = fokusPruefung ? !fokusPruefung.passt : fokusAblöse != null && cash != null && fokusAblöse > cash;

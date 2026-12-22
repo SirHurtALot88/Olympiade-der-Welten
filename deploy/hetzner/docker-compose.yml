@@ -543,6 +543,8 @@ services:
       OLY_VK_WEG: ${OLY_VK_WEG:-}
       # kader-symmetrie (lib/resolve/kader-symmetrie.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KADER_SYMMETRIE: ${OLY_KADER_SYMMETRIE:-}
+      # mindestkader-ausnahme (lib/resolve/mindestkader-ausnahme.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_MINDESTKADER_AUSNAHME: ${OLY_MINDESTKADER_AUSNAHME:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSLOSE_ANGEBOT: ${OLY_VERTRAGSLOSE_ANGEBOT:-neu}
       # laufzeit-tendenz (lib/resolve/laufzeit-tendenz.ts, docs/regeln/laufzeit-tendenz.md): leer = neu (Standard seit 20.12.: Laufzeit als Tendenz statt harter Ablehnung, Fit und Teamruf als Hebel, nur mit OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

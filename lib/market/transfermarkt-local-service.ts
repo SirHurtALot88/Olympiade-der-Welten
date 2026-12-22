@@ -14,6 +14,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1300,6 +1301,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       rosterBefore,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
       ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
@@ -1618,6 +1620,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       rosterBefore: rosterBefore,
       playerMin: teamContext?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
       ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
@@ -2999,6 +3002,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
       ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);

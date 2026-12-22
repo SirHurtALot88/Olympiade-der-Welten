@@ -22,6 +22,7 @@
  * Ohne `OLY_LIGA_FORMAT` setzt das Skript 40 (Server-Standard); `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
  */
+import { mindestkaderAusnahmeFaelle } from "@/lib/resolve/mindestkader-ausnahme";
 import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
@@ -34,6 +35,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterSaisonFuer } from "@/lib/training/entwicklung-alter-tag";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
 const args = process.argv.slice(2);
@@ -48,7 +51,7 @@ const STEMPEL = [
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
   "eigeneSponsoren", "sponsorOhneRang", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
-  "kaufHaltbar", "abgabeAufloesung", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
+  "kaufHaltbar", "abgabeAufloesung", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "mindestkaderAusnahme", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
 ] as const;
 
 type Zeile = Record<string, unknown>;
@@ -205,14 +208,33 @@ async function main() {
       stempelGesetzt: STEMPEL.filter((k) => ss[k] != null), ligaFormat: process.env.OLY_LIGA_FORMAT,
       draft: { status: ss.leagueSetupStatus ?? null, picks: (draft?.verlauf ?? []).filter((e) => e.art === "pick" && e.playerId).length, verlaufEintraege: (draft?.verlauf ?? []).length, historieQuellen: nachZahl(historie as never, "source") },
       unsereLiga1: ligaZeile("liga1"), unsereLiga2: ligaZeile("liga2"), ausland, welt: { spieler: g.players.length, attributSchnitt: attribute, mwSchnitt: r1(mittel([...mw.values()]), 2), ratingSchnitt: r1(mittel(g.players.map((p) => p.rating ?? 0)), 2) },
-      top10, verhandlungsZaehler: ss.verhandlungsZaehler ?? [], angeboteNachStatus: nachZahl(angebote as never, "status"),
+      top10, verhandlungsZaehler: ss.verhandlungsZaehler ?? [], angeboteNachStatus: nachZahl(angebote as never, "status"), angeboteNachGrund: nachZahl((angebote as unknown as Array<{ status?: string; grund?: string | null }>).map((a) => ({ grund: `${a.status}:${a.grund ?? "-"}` })) as never, "grund"),
       transfersSeitLetztemPunkt: { anzahl: neu.length, jeQuelle, jeLigaUndArt: jeLiga, gruende }, ortswechsel: { bewegung, zugangJeOrt: zugang, abgangJeOrt: abgang }, gebaeude: { teams: stufen.length, stufenSummeMittel: r1(mittel(stufen)), stufenSummeMax: stufen.length ? Math.max(...stufen) : 0 },
-      menschlicheTeams: unsere.filter((u) => u.mensch).map((u) => u.teamId), ...extra,
+      ausnahmePruefungen: mindestkaderAusnahmeFaelle().length, ausnahmeTeams: [...new Set(mindestkaderAusnahmeFaelle().map((f) => f.teamId))].length, menschlicheTeams: unsere.filter((u) => u.mensch).map((u) => u.teamId), kleineKader: unsere.filter((u) => u.n < 12 && u.n > 0).map((u) => ({ team: u.teamId, liga: u.liga, kader: u.n, gehalt: r1(u.gehalt), fest: r1(u.fest), kasse: r1(u.kasse) })), ...extra,
     };
     nummer += 1;
     const basis = path.join(ordner, `${String(nummer).padStart(2, "0")}-${label}`);
     fs.writeFileSync(`${basis}.json`, JSON.stringify(ergebnis, null, 1));
     fs.writeFileSync(`${basis}.md`, alsMarkdown(ergebnis));
+    // Je Spieler (Ort, Alter, Summe der zwoelf Attribute, Leistungs-Erwartung der Vorsaison) fuer die Auswertung nach Altersgruppe.
+    fs.writeFileSync(`${basis}-spieler.json`, JSON.stringify(g.players.map((p) => {
+      const st = p.attributeSheetStats as unknown as Record<string, number | null | undefined> | undefined;
+      const summe = ATTRIBUTE.reduce((a, k) => a + (typeof st?.[k] === "number" ? (st![k] as number) : 0), 0);
+      const le = p.leistungsErwartung as unknown as { tage?: number; jeDisziplin?: Record<string, { n: number; summe: number }> } | null | undefined;
+      let n = 0, z = 0;
+      for (const d of Object.values(le?.jeDisziplin ?? {})) { n += d.n; z += d.summe; }
+      // Quellen der laufenden Saison (gebuchte Spieltage): Training z, positive und negative Leistung p, Abbau a, jeweils Summe ueber die Attribute.
+      let tz = 0, pp = 0, pm = 0, ab = 0;
+      const ver = (p.seasonTrainingAccumulator as unknown as { verlauf?: Array<{ s?: string; z?: Record<string, number>; p?: Record<string, number>; a?: Record<string, number> }> } | null | undefined)?.verlauf ?? [];
+      for (const e of ver) {
+        if (e.s !== "t") continue;
+        for (const v of Object.values(e.z ?? {})) tz += v ?? 0;
+        for (const v of Object.values(e.p ?? {})) { if ((v ?? 0) > 0) pp += v!; else pm += -(v ?? 0); }
+        for (const v of Object.values(e.a ?? {})) ab += v ?? 0;
+      }
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return [p.id, ort.get(p.id) ?? "frei", alterVonSpieler(g, p.id), Math.round(summe * 100) / 100, le?.tage ?? 0, n, Math.round(z * 1000) / 1000, r2(tz), r2(pp), r2(pm), r2(ab), (() => { const sa = alterSaisonFuer(g, p); return sa ? [r2(sa.entfaltung), r2(sa.abbau)] : null; })()];
+    })));
     console.log(`KONTROLLPUNKT ${label}: ${basis}.json (Kader L1 ${(ergebnis.unsereLiga1 as Zeile).kaderMittel}, Gehalt/fest L1 ${(ergebnis.unsereLiga1 as Zeile).gehaltZuFestPct} %, Transfers seit letztem Punkt ${neu.length})`);
     return ergebnis;
   }

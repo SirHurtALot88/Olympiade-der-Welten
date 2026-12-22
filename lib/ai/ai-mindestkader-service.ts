@@ -4,6 +4,7 @@ import { resolveSpitzenbedarf } from "@/lib/ai/ki-schonung-reha-regeln";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -34,6 +35,8 @@ export const KI_MINDESTKADER_ERSATZ = 2;
 export const KI_MINDESTKADER_MAX_KAEUFE_JE_TEAM = 4;
 /** So viele Kandidaten (teuerster zuerst) probiert der Kaufweg je Platz, bevor das Team als „duenn“ gemeldet wird. */
 export const KI_MINDESTKADER_MAX_VERSUCHE_JE_PLATZ = 60;
+/** Liegt der freie Gehaltsrahmen darunter, waehlt die KI nach Staerke je Gehalt statt nach dem hoechsten Marktwert. */
+export const KI_MINDESTKADER_ENGER_GEHALTSRAHMEN = 2;
 /** Ein Zukauf darf hoechstens diesen Anteil der Kasse kosten. */
 export const KI_MINDESTKADER_KASSEN_ANTEIL = 0.5;
 
@@ -127,6 +130,12 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
             isPreseasonRepairCandidateEligible({ marketValue: entry.marketValue, teamCash: cash }),
         )
         .sort((links, rechts) => rechts.marketValue - links.marketValue);
+      // Team ohne Luft im Gehaltsrahmen (Stempel `mindestkaderAusnahme` laesst den Kauf trotzdem zu): nicht den teuersten nehmen, sondern gute Eignung bei kleinem Gehalt (Staerke je Gehalt).
+      const rahmen = kaufRahmen(state, teamId);
+      if (rahmen.gedeckelt && rahmen.gehaltFrei <= KI_MINDESTKADER_ENGER_GEHALTSRAHMEN) {
+        const wert = (e: (typeof kandidaten)[number]) => (e.player.rating ?? 0) / ((e.player.salaryDemand ?? e.player.displaySalary ?? 1) + 1);
+        kandidaten.sort((links, rechts) => wert(rechts) - wert(links));
+      }
       if (kandidaten.length === 0) {
         skipReason = "no_affordable_candidate";
         break;
