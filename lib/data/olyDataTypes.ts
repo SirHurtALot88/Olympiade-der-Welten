@@ -4589,6 +4589,8 @@ export type SeasonSnapshotPlayerTeamBreakdownRecord = {
   teamName: string | null;
   appearances: number;
   totalPoints: number | null;
+  /** Nur bei Wechsel in eine andere Liga mitten in der Saison (22.12.): Disziplinen bei diesem Team, damit Liga 1 und 2 trennbar bleiben. */
+  disciplineBreakdown?: Array<Pick<SeasonSnapshotPlayerDisciplineBreakdownRecord, "disciplineId" | "appearances" | "totalContribution" | "laufbahn">>;
 };
 
 export type SeasonSnapshotPlayerPerformanceRecord = {

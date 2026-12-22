@@ -32,7 +32,7 @@ import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save"
 import type { PersistenceService } from "@/lib/persistence/types";
 import { berechneOvrLigaJeSpieler } from "@/lib/season/ovr-liga-festschreiben";
 import { baueKarriereArchiv, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
-import { baueAttributStaende, baueTeamDisziplinBilanz } from "@/lib/season/statistik-nachlass";
+import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiLigawechsel } from "@/lib/season/statistik-nachlass";
 import {
   buildAllTimeTableFromSnapshots,
   resolveSeasonSnapshotTeamRecords,
@@ -717,6 +717,14 @@ function buildSeasonSnapshotRecord(
     }
   })();
 
+  // LIGA 1 / LIGA 2 (22.12.): wer mitten in der Saison die Liga gewechselt hat, bekommt seine Disziplinen zusätzlich je Team.
+  const zeilenMitLigawechsel = mitTeamDisziplinenBeiLigawechsel(
+    playerPerformances,
+    seasonPlayerPerformances,
+    new Map(finalStandings.map((row) => [row.teamId, row.leagueTier] as const)),
+    (entry) => seasonPointsLedger.pointEntriesByPerformanceId.get(entry.id)?.points ?? entry.scoreContribution,
+  );
+
   return {
     snapshotId: buildSnapshotId(seasonId),
     seasonId,
@@ -735,7 +743,7 @@ function buildSeasonSnapshotRecord(
     disciplineResults: structuredClone(seasonDisciplineResults),
     playerDisciplinePerformances: structuredClone(seasonPlayerPerformances),
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
-    playerPerformances,
+    playerPerformances: zeilenMitLigawechsel,
     ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),
     ...(karriereArchiv ? { karriereArchiv } : {}),
     ...(teamDisziplinBilanz ? { teamDisziplinBilanz } : {}),

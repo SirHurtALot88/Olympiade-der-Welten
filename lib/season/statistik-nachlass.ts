@@ -2,16 +2,26 @@
  * WAS EINE SAISON SONST VERLÖRE (22.12., `docs/design/statistik-speicherung-22-12.md`).
  *
  * WARUM: Die neuen Statistik-, Profil- und Award-Seiten zeigen Werte über Jahre. Was am Saisonende nicht am Schnappschuss liegt,
- * ist für immer weg. Zwei Dinge fehlten dort: die Bilanz je Team und Disziplin (die Einzelzeilen fallen beim Verdichten weg,
+ * ist für immer weg. Dort fehlten: die Bilanz je Team und Disziplin (die Einzelzeilen fallen beim Verdichten weg,
  * `rueckblick-kompakt.ts`) und die zwölf Attribute je Spieler am Saisonende (nirgends archiviert).
  *
  * Nur geschrieben, nie in eine Wertung gelesen. Eigene Felder am Schnappschuss, darum überstehen sie das Verdichten.
  * Saisons vor dieser Änderung haben sie nicht.
  */
-import type { AttributStaende, DisciplineResultRecord, GameState, Player, SeasonSnapshotRecord, TeamDisziplinBilanz } from "@/lib/data/olyDataTypes";
+import type {
+  AttributStaende,
+  DisciplineResultRecord,
+  GameState,
+  Player,
+  PlayerDisciplinePerformanceRecord,
+  SeasonSnapshotPlayerPerformanceRecord,
+  SeasonSnapshotRecord,
+  TeamDisziplinBilanz,
+} from "@/lib/data/olyDataTypes";
 import { medaillenSummen } from "@/lib/foundation/leaders-modern";
 import { baueSaisonModell } from "@/lib/medaillen/medaillen-modell";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
+import { computeLaufbahnCountersForPerformances } from "@/lib/season/player-discipline-laufbahn";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { bilanzArtDerZeile } from "@/lib/standings/standings-bilanz";
 import { normalizePlayerAttributes } from "@/lib/training/organic-season-progression";
@@ -48,6 +58,45 @@ export function baueTeamDisziplinBilanz(
     }
   }
   return bilanz;
+}
+
+type Leistung = Parameters<typeof computeLaufbahnCountersForPerformances>[0][number] &
+  Pick<PlayerDisciplinePerformanceRecord, "playerId" | "teamId" | "disciplineId">;
+
+/**
+ * LIGAWECHSEL MITTEN IN DER SAISON: Die Saisonzeile zählt Medaillen und Top-Plätze je Disziplin über beide Teams. Spielten die
+ * in verschiedenen Ligen, ließe sich „ewige Liste nur Liga 1“ später nicht mehr rechnen. Nur für diese Spieler (wenige) stehen die
+ * Disziplinen zusätzlich je Team da; bei allen anderen folgt die Liga aus dem Team der Zeile und `finalStandings[].leagueTier`.
+ */
+export function mitTeamDisziplinenBeiLigawechsel<T extends Leistung>(
+  zeilen: ReadonlyArray<SeasonSnapshotPlayerPerformanceRecord>,
+  leistungen: ReadonlyArray<T>,
+  ligaJeTeam: ReadonlyMap<string, string | null | undefined>,
+  ppVon: (leistung: T) => number,
+): SeasonSnapshotPlayerPerformanceRecord[] {
+  return zeilen.map((zeile) => {
+    const ligen = new Set((zeile.teamBreakdown ?? []).map((t) => ligaJeTeam.get(t.teamId ?? "") ?? null));
+    if (ligen.size < 2) return zeile;
+    return {
+      ...zeile,
+      teamBreakdown: zeile.teamBreakdown!.map((team) => {
+        const jeDisziplin = new Map<string, T[]>();
+        for (const l of leistungen) {
+          if (l.playerId !== zeile.playerId || l.teamId !== team.teamId) continue;
+          jeDisziplin.set(l.disciplineId, [...(jeDisziplin.get(l.disciplineId) ?? []), l]);
+        }
+        return {
+          ...team,
+          disciplineBreakdown: [...jeDisziplin].map(([disciplineId, liste]) => ({
+            disciplineId,
+            appearances: liste.length,
+            totalContribution: rund(liste.reduce((summe, l) => summe + ppVon(l), 0), 1),
+            laufbahn: computeLaufbahnCountersForPerformances(liste),
+          })),
+        };
+      }),
+    };
+  });
 }
 
 function attributeVon(player: Player): number[] | null {

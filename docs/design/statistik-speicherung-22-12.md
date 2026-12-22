@@ -16,6 +16,7 @@ Was nicht gespeichert wird, ist verloren. Grundlage: `main` plus PR #3054 (Zähl
 | Team-Medaillen je Liga und Disziplin (Platz 1 bis 3 mit Wert), Farb-Meister | `seasonSnapshots[].medaillenVergabe` |
 | **Neu:** jedes Team × Disziplin: 3P-2P-U-N, Punkte, Wertung, Verhältnis (also auch Platz 4 bis 40) | `seasonSnapshots[].teamDisziplinBilanz` |
 | **Neu:** zwölf Attribute je Spieler am Saisonende (und zu Beginn, wo es keine Vorsaison gibt) | `seasonSnapshots[].attributStaende` |
+| Liga 1 oder 2: je Saison am Team; Spieler und Awards über ihr Team. **Neu:** bei Ligawechsel mitten in der Saison die Disziplinen je Team | `finalStandings[].leagueTier`, `playerPerformances[].teamBreakdown` |
 | Transfers, Vertragsverlängerungen, gespielte Karten | `transferHistory`, `seasonState.contractEvents`, `kartenKonto` |
 | Verletzungen mit Disziplin und Diagnose (neue Spiele) | `player.injuryHistory` |
 | Frühere Leben: eine Saison bis `fruehere[i].saison` gehört zu Leben `i` | `gameState.playerLifecycle[].fruehere` |
