@@ -7,6 +7,8 @@
  *   Reichweite   = Leistung (0..30) + Ausstrahlung (0..46) + Typ (0..14) + Schub (0..20), höchstens 100
  *   Marketability = Reichweite x Passung (0,6..1,4), höchstens 100
  *   Werbegeld/Saison = Höchstwert x ((Marketability - 30) / 70)^2        (Liga 1: 10 C, Liga 2: 7,5 C)
+ *                      STAR-KURVE (22.12., Stempel `marketingRegel.werbeKurve`, nur neue Spiele): Höchstwert x ((Stärke - 32) / 40)^2 x Marketability / 70
+ *                      (Liga 1: 13,1 C, Liga 2: 9,8 C; nach oben offen). Netz dann 32 / 35 / 38 %, Team-Deckel als weiche Bremse.
  *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..70 % (Stempel `teamAnteilMax`; Spielstand-Stempel vor dem 28.11.: 65 %)
  *   ans Team     = min(Team-Anteil x Werbegeld, 25 % des Saisongehalts)         (Sicherheitsnetz)
  *   an ihn       = Rest, hebt die MORAL (+2/+4/+6/+8 ab 0,5/1,5/3/5 C), geht nie in die Kasse
@@ -62,6 +64,30 @@ export const MARKETING_KONFIG = {
     [0.5, 2],
   ] as Array<[number, number]>,
 } as const;
+
+/**
+ * STAR-KURVE (Chris 22.12.: „Impact für einen Spieler seines Ausmaßes ist deutlich zu gering“). Das Werbegeld folgt zuerst der Stärke (stark gekrümmt),
+ * die Vermarktbarkeit verstärkt oder dämpft es. Geeicht auf dieselbe Werbegeld-Summe der Liga wie die alte Kurve (neue Welt, 40 Teams, 536 Kaderspieler:
+ * 335 C), also Umverteilung statt neues Geld. Keine Obergrenze: ein Ausnahmespieler bringt Ausnahme-Geld.
+ */
+export const WERBE_STAR = {
+  werbeMax: { 1: 13.1, 2: 9.8 } as Record<1 | 2, number>,
+  /** Unter dieser Stärke (Rating) bringt ein Spieler kein Werbegeld. */
+  staerkeAb: 32,
+  /** Stärke über `staerkeAb`, bei der die Star-Stufe 1 erreicht ist. */
+  staerkeSpanne: 40,
+  exponent: 2,
+  /** Vermarktbarkeit, die weder verstärkt noch dämpft. */
+  marketabilityNeutral: 70,
+  klauselNetz: { "-1": 0.32, "0": 0.35, "1": 0.38 } as Record<"-1" | "0" | "1", number>,
+  /** Über `teamAnteileDeckel` zählt jeder weitere C Team-Anteil noch zu diesem Teil (weiche Bremse statt Deckel). */
+  deckelBremse: 0.5,
+} as const;
+
+/** Star-Stufe aus der Stärke: 0 bis 32, 1 bei 72, darüber weiter steigend. */
+export function starStufe(staerke: number): number {
+  return Math.pow(Math.max(0, staerke - WERBE_STAR.staerkeAb) / WERBE_STAR.staerkeSpanne, WERBE_STAR.exponent);
+}
 
 /**
  * Teammarke je Saison in C. `rang` = Budget-Rang im eigenen Ligakreis (1 = reichstes Team), `anzahl` = Teams dieses Kreises. Der Abstand von der
@@ -155,6 +181,8 @@ export type MarketingSpielerEingabe = {
   klausel?: -1 | 0 | 1;
   verletzt?: boolean;
   istGesicht?: boolean;
+  /** Stärke (Rating) des Spielers; nur die Star-Kurve liest sie. */
+  staerke?: number;
 };
 
 export type MarketingTeamEingabe = {
@@ -171,6 +199,8 @@ export type MarketingTeamEingabe = {
    */
   kapitaenPunkte?: number | null;
   kapitaenText?: string | null;
+  /** "star" = Star-Kurve (Stempel `marketingRegel.werbeKurve`); fehlt = Kurve vom 22.11. */
+  werbeKurve?: "star" | null;
 };
 
 export type TeamAnteilBaustein = { id: string; label: string; punkte: number; text: string };
@@ -202,6 +232,10 @@ export type MarketingSpielerErgebnis = {
   teamAnteilGrenze: number;
   bausteine: TeamAnteilBaustein[];
   netzGreift: boolean;
+  /** Das Netz, gegen das gerechnet wurde (Anteil am Saisongehalt, z. B. 0,25 oder 0,35). */
+  netzAnteil: number;
+  /** Nur mit Star-Kurve gesetzt: Stärke und Star-Stufe, aus denen das Werbegeld entsteht (Erklärung auf der Seite). */
+  star: { staerke: number; stufe: number } | null;
   ansTeam: number;
   anIhn: number;
   moralZuschlag: number;
@@ -354,12 +388,16 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
   const marketability = Math.min(100, reichweite * passung);
 
   const verletztHalb = e.verletzt === true;
-  let werbegeld =
-    MARKETING_KONFIG.werbeMax[t.liga] * Math.pow(Math.max(0, marketability - 30) / 70, 2) * (e.istGesicht ? MARKETING_KONFIG.gesichtWerbeFaktor : 1);
+  const star = t.werbeKurve === "star" ? { staerke: e.staerke ?? 0, stufe: starStufe(e.staerke ?? 0) } : null;
+  const grundbetrag = star
+    ? WERBE_STAR.werbeMax[t.liga] * star.stufe * (marketability / WERBE_STAR.marketabilityNeutral)
+    : MARKETING_KONFIG.werbeMax[t.liga] * Math.pow(Math.max(0, marketability - 30) / 70, 2);
+  let werbegeld = grundbetrag * (e.istGesicht ? MARKETING_KONFIG.gesichtWerbeFaktor : 1);
   if (verletztHalb) werbegeld *= 0.5;
   const klauselWirksam = wirksameKlausel(e.klausel, e.traits);
   const anteil = berechneTeamAnteil({ ...e, klausel: klauselWirksam }, t);
-  const netz = MARKETING_KONFIG.klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"] * Math.max(0, e.gehalt);
+  const netzAnteil = (star ? WERBE_STAR : MARKETING_KONFIG).klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"];
+  const netz = netzAnteil * Math.max(0, e.gehalt);
   const nachAnteil = (anteil.prozent / 100) * werbegeld;
   const netzGreift = nachAnteil > netz + 0.005;
   const ansTeam = Math.min(nachAnteil, netz);
@@ -386,6 +424,8 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
     teamAnteilGrenze: anteil.grenze,
     bausteine: anteil.bausteine,
     netzGreift,
+    netzAnteil,
+    star,
     ansTeam,
     anIhn,
     moralZuschlag: moralZuschlagAus(anIhn, e.traits),

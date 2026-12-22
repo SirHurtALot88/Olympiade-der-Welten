@@ -218,7 +218,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
         <div className="fin-kf">
           <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
           <span className="fin-sp" />
-          <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
+          <span>Sicherheitsnetz ({aktuell.jetzt.star ? "32 / 35 / 38" : "22 / 25 / 28"} % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
         </div>
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">

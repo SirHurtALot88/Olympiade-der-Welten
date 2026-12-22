@@ -463,7 +463,9 @@ describe("Schere: Teammarke nach Finanzwert und Deckel der Team-Anteile", () => 
   });
 
   it("der Deckel kuerzt die Team-Anteile auf die Summe und gibt den Rest als Spieler-Anteil (Moral) weiter", () => {
-    const { mit } = fixture();
+    const { mit: neuesSpiel } = fixture();
+    // Harter Deckel = Kurve vom 22.11. (laufende Spielstaende ohne Marke `werbeKurve`); die Star-Kurve bremst stattdessen weich (unten).
+    const mit: GameState = { ...neuesSpiel, seasonState: { ...neuesSpiel.seasonState, marketingRegel: { ...neuesSpiel.seasonState.marketingRegel!, werbeKurve: undefined } } };
     const vorher = marketingTeamUebersicht(mit, TEAM_A);
     const konfig = MARKETING_KONFIG as unknown as { teamAnteileDeckel: number };
     const alt = konfig.teamAnteileDeckel;
@@ -475,6 +477,21 @@ describe("Schere: Teammarke nach Finanzwert und Deckel der Team-Anteile", () => 
       expect(nachher.werbegeld).toBeCloseTo(vorher.werbegeld, 9);
       expect(nachher.spielerAnteile).toBeCloseTo(vorher.spielerAnteile + (vorher.teamAnteile - nachher.teamAnteile), 6);
       for (const z of nachher.zeilen) expect(z.ergebnis.ansTeam + z.ergebnis.anIhn).toBeCloseTo(z.ergebnis.werbegeld, 9);
+    } finally {
+      konfig.teamAnteileDeckel = alt;
+    }
+  });
+
+  it("Star-Kurve: ueber der Schwelle zaehlt jeder weitere C noch zur Haelfte (weiche Bremse)", () => {
+    const { mit } = fixture();
+    const vorher = marketingTeamUebersicht(mit, TEAM_A);
+    const konfig = MARKETING_KONFIG as unknown as { teamAnteileDeckel: number };
+    const alt = konfig.teamAnteileDeckel;
+    try {
+      konfig.teamAnteileDeckel = vorher.teamAnteileVorDeckel / 2;
+      const nachher = marketingTeamUebersicht({ ...mit }, TEAM_A);
+      expect(nachher.deckelGreift).toBe(true);
+      expect(nachher.teamAnteile).toBeCloseTo(vorher.teamAnteileVorDeckel * 0.75, 6);
     } finally {
       konfig.teamAnteileDeckel = alt;
     }

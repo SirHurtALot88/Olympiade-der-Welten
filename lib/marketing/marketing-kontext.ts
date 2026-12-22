@@ -15,7 +15,7 @@ import {
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
 import { awardsWerbewertFuer } from "@/lib/awards/awards-wirkung";
-import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { kapitaensStrahlkraft } from "@/lib/morale/kapitaens-binde";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
@@ -206,6 +206,7 @@ function teamEingabe(gameState: GameState, teamId: string): MarketingTeamEingabe
     erfolgPunkte: erfolg.punkte,
     erfolgGrund: erfolg.grund,
     teamAnteilMax: teamAnteilMaxFuer(gameState),
+    werbeKurve: werbeKurveFuer(gameState),
     ...(kapitaen ? { kapitaenPunkte: kapitaen.punkte, kapitaenText: kapitaen.text } : {}),
   };
 }
@@ -308,6 +309,7 @@ export function marketingSpielerFuer(
       alignment: player.alignment,
       traits: alleTraits(player),
       leistungPerz: perzentilFuer(gameState, teamId, player.id),
+      staerke: Number.isFinite(player.rating) ? player.rating : 0,
       gehalt: jahresgehalt(player, entry),
       moralOhne,
       restlaufzeit: Number.isFinite(entry.contractLength) ? entry.contractLength : null,

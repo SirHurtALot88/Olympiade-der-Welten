@@ -22,8 +22,15 @@ import {
   type TeamErfolg,
 } from "@/lib/marketing/marketing-kontext";
 import { FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
-import { MARKETING_KONFIG, anteile4, moralZuschlagAus, teammarkeAusRang, driftFanfarbe, driftSchritt, type FanProfil, type MarketingSpielerErgebnis } from "@/lib/marketing/marketing-modell";
-import { gueltigerMarketingStempel, marketingAktiv, marketingRegelFuerNeueSaison, marketingSchalter } from "@/lib/marketing/marketing-regel";
+import { MARKETING_KONFIG, WERBE_STAR, anteile4, moralZuschlagAus, teammarkeAusRang, driftFanfarbe, driftSchritt, type FanProfil, type MarketingSpielerErgebnis } from "@/lib/marketing/marketing-modell";
+import {
+  gueltigerMarketingStempel,
+  marketingAktiv,
+  marketingRegelFuerNeueSaison,
+  marketingSchalter,
+  werbeKurveFuer,
+  werbeKurveSchalter,
+} from "@/lib/marketing/marketing-regel";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
 
@@ -83,7 +90,9 @@ export function marketingKaderHash(gameState: GameState, teamId: string): string
     .map(({ entry, player }) => `${player.id}:${entry.contractLength}:${entry.marketingKlausel ?? 0}:${player.rating}:${Math.round((entry.salary ?? 0) * 10)}:${istVerletzt(gameState, player.id, teamId) ? 1 : 0}`)
     .sort()
     .join(",");
-  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader].join("|");
+  // Die Kurve gehoert zum Hash (nur wenn sie gilt, alte Hashes bleiben): nach der Notbremse rechnet die Buchung den Stand neu.
+  const kurve = werbeKurveFuer(gameState);
+  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve] : [])].join("|");
 }
 
 /** Der Marketing-Stand des Teams in der laufenden Saison (egal ob der Kader-Hash noch passt), sonst `null`. */
@@ -133,6 +142,10 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
     return { ...gameState, seasonState: { ...gameState.seasonState, marketingRegel: { ...stempel, notbremse: true } } };
   }
   if (!marketingAktiv(gameState)) return gameState;
+  if (werbeKurveSchalter() === "alt-sofort" && werbeKurveFuer(gameState)) {
+    naechster = { ...gameState, seasonState: { ...gameState.seasonState, marketingRegel: { ...stempel, werbeKurveNotbremse: true } } };
+    gameState = naechster;
+  }
   const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
   // Frische Huelle ohne Stand: alle Lesewege (Perzentil, Moral) rechnen mit den heutigen Werten.
   const live: GameState = { ...gameState, seasonState: { ...gameState.seasonState, marketingStand: null } };
@@ -173,10 +186,14 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id);
   });
   const teamAnteileVorDeckel = zeilen.reduce((s, z) => s + z.ergebnis.ansTeam, 0);
+  // Star-Kurve: weiche Bremse statt Deckel, ueber der Schwelle zaehlt jeder weitere C noch zur Haelfte.
+  const deckel = werbeKurveFuer(gameState)
+    ? MARKETING_KONFIG.teamAnteileDeckel + (teamAnteileVorDeckel - MARKETING_KONFIG.teamAnteileDeckel) * WERBE_STAR.deckelBremse
+    : MARKETING_KONFIG.teamAnteileDeckel;
   const deckelGreift = teamAnteileVorDeckel > MARKETING_KONFIG.teamAnteileDeckel + 1e-9;
   if (deckelGreift) {
     // Deckel (Schere reich/arm): die Team-Anteile werden gleichmaessig gekuerzt, der Rest geht als Spieler-Anteil an die Moral.
-    const faktor = MARKETING_KONFIG.teamAnteileDeckel / teamAnteileVorDeckel;
+    const faktor = deckel / teamAnteileVorDeckel;
     zeilen = zeilen.map((z) => {
       const ansTeam = z.ergebnis.ansTeam * faktor;
       const anIhn = z.ergebnis.werbegeld - ansTeam;
@@ -270,6 +287,7 @@ export function marketingStempelFuerSaisonwechsel(
   if (!alt || alt.regel !== "an" || alt.seasonId !== abgelaufeneSaisonId) {
     // Vorsaison lief ohne Marketing (bestehender Spielstand oder Rueckweg): die Farbe startet frisch bei den Stammdaten.
     return marketingRegelFuerNeueSaison(naechsteSaisonId, teamIds, {
+      werbeKurve: alt?.werbeKurve,
       ...(alt?.verlauf ? { verlauf: alt.verlauf } : {}),
       teamErfolg: erfolgJeTeam(gameState, abgelaufeneSaisonId, teamIds),
     });
@@ -315,7 +333,7 @@ export function marketingStempelFuerSaisonwechsel(
     const liste = verlauf[teamId] ?? [{ seasonId: abgelaufeneSaisonId, farbe: [...vorher] as Fanfarbe, grund: "Start" }];
     verlauf[teamId] = [...liste, { seasonId: naechsteSaisonId, farbe: neu, grund: ergebnis.grund }];
   }
-  return marketingRegelFuerNeueSaison(naechsteSaisonId, teamIds, { fanfarbe, verlauf, teamErfolg, gesichtVorsaison, klassenVorliebe });
+  return marketingRegelFuerNeueSaison(naechsteSaisonId, teamIds, { fanfarbe, verlauf, teamErfolg, gesichtVorsaison, klassenVorliebe, werbeKurve: alt.werbeKurve });
 }
 
 function erfolgJeTeam(gameState: GameState, abgelaufeneSaisonId: string, teamIds: readonly string[]): Record<string, TeamErfolg> {

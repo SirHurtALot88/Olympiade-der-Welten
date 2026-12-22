@@ -211,6 +211,15 @@ Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten
 und Marktwert; auf den Sponsor nur offen über Ruf und Sponsorziel (Sterne-Regel, Chris 07.12., Konzept-Empfehlung 2). Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
 
+### Werbegeld-Star-Kurve (Chris, 22.12.; nur neue Spiele)
+
+Chris am Kauf-Tisch des besten Spielers (0,5 bis 0,7 C ans Team bei 22,3 C Gehalt): „Impact für einen Spieler seines Ausmaßes ist deutlich zu gering“.
+Stempel `marketingRegel.werbeKurve: "star"` (nur beim Anlegen, Abfrage `werbeKurveFuer`), Rückweg `OLY_WERBE_KURVE=alt`, Notbremse `alt-sofort`.
+
+- Werbegeld je Saison = 13,1 C (Liga 2: 9,8 C) × ((Stärke − 32) / 40)² × Vermarktbarkeit / 70; keine Obergrenze (`WERBE_STAR`).
+- Sicherheitsnetz 32 / 35 / 38 % des Gehalts (statt 22 / 25 / 28); Team-Deckel 12 C wird zur weichen Bremse (darüber zählt die Hälfte).
+- Geeicht auf dieselbe Liga-Summe wie die alte Kurve (Umverteilung, kein neues Geld). Rechnung: `scripts/miss-werbegeld.ts` an einem Spielstand.
+
 ## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
 
 Nach dem letzten Spieltag öffnet sich die Feier **einmal je menschlichem Manager von selbst** (überspringbar, danach im Album unter Historie ›

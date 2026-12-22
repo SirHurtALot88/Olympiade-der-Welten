@@ -238,7 +238,7 @@ function KaderTabelle({
             <AnteilZelle z={z} />
             <span className="fin-re mk-gt">
               <b className="bc-t">{z.ergebnis.ansTeam < 0.05 ? "0" : C1(z.ergebnis.ansTeam)}</b>
-              {z.ergebnis.netzGreift ? <small>Netz: {Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % vom Gehalt</small> : z.ergebnis.ansTeam >= 0.05 ? <small>{Math.round((z.ergebnis.ansTeam / Math.max(z.gehalt, 0.1)) * 100)} % vom Gehalt</small> : null}
+              {z.ergebnis.netzGreift ? <small>Netz: {Math.round(z.ergebnis.netzAnteil * 100)} % vom Gehalt</small> : z.ergebnis.ansTeam >= 0.05 ? <small>{Math.round((z.ergebnis.ansTeam / Math.max(z.gehalt, 0.1)) * 100)} % vom Gehalt</small> : null}
             </span>
             <span className="fin-re mk-gs">
               <b className="bc-t">{z.ergebnis.anIhn < 0.05 ? "0" : C1(z.ergebnis.anIhn)}</b>
@@ -273,7 +273,7 @@ function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; 
         <dl>
           <div><dt>Werbegeld im Kader</dt><dd className="bc-t">{C1(u.werbegeld)}</dd></div>
           <div><dt>an die Spieler (Moral)</dt><dd className="bc-t">{C1(u.spielerAnteile)}</dd></div>
-          <div><dt>Team-Anteile{u.deckelGreift ? " (Deckel 12 C)" : ""}</dt><dd className="bc-t">{C1(u.teamAnteile)} <small>({u.mittlererAnteilProzent} %)</small></dd></div>
+          <div><dt>Team-Anteile{u.deckelGreift ? (u.zeilen[0]?.ergebnis.star ? " (Bremse ab 12 C)" : " (Deckel 12 C)") : ""}</dt><dd className="bc-t">{C1(u.teamAnteile)} <small>({u.mittlererAnteilProzent} %)</small></dd></div>
           <div><dt>Teammarke (nach Budget-Rang)</dt><dd className="bc-t">{C1(u.teammarke)}</dd></div>
           {(() => {
             const vorFaktor = u.teammarke + u.teamAnteile;
@@ -393,8 +393,11 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
           </div>
         ))}
         <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+        {e.star ? (
+          <div className="mk-zl"><span>Star-Stufe aus der Stärke {Math.round(e.star.staerke)} (× Vermarktbarkeit {Math.round(e.marketability)})</span><b className="bc-t">{e.star.stufe.toLocaleString("de-DE", { maximumFractionDigits: 2 })}</b></div>
+        ) : null}
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
-        <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
+        <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(e.netzAnteil * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an {pronomen(z).ihn}: {pronomen(z).sein("e")} Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
         <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
         <p className="mk-klein">Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren{u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams ({u.erfolg.grund}).</p>

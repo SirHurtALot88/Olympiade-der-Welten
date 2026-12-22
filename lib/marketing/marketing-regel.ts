@@ -18,6 +18,10 @@
  *   "aus-sofort"           Notbremse: schaltet die WIRKUNG ab (keine Buchung, kein Moral-Zuschlag), auch mitten in der Saison
  *
  * Jeder Rechenweg fragt `marketingAktiv(gameState)`, nie die Variable.
+ *
+ * STAR-KURVE (22.12., `marketingRegel.werbeKurve: "star"`): NUR NEUE SPIELE. Gesetzt allein beim Anlegen (`stempleMarketingBeimAnlegen`), beim
+ * Saisonwechsel fortgefuehrt; ein Spielstand ohne die Marke bekommt sie nie. `OLY_WERBE_KURVE=alt` = Rueckweg (neue Spiele und neue Saisons ohne),
+ * `alt-sofort` = Notbremse (die Buchung spiegelt sie in den Stempel und rechnet den Stand neu).
  */
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
@@ -34,6 +38,13 @@ function leseSchalter(wert: string | undefined): Schalter | null {
   if (w === "aus-sofort" || w === "aus_sofort" || w === "notbremse") return "aus-sofort";
   if (w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off" || w === "alt") return "aus";
   return "an";
+}
+
+/** Schalter der Star-Kurve (nur Server). */
+export function werbeKurveSchalter(): "star" | "alt" | "alt-sofort" {
+  const w = (process.env.OLY_WERBE_KURVE ?? "").trim().toLowerCase();
+  if (w === "alt-sofort" || w === "aus-sofort") return "alt-sofort";
+  return w === "alt" || w === "aus" || w === "0" || w === "off" ? "alt" : "star";
 }
 
 /** Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand. */
@@ -72,6 +83,8 @@ export function marketingRegelFuerNeueSaison(
     teamErfolg?: MarketingStempel["teamErfolg"];
     gesichtVorsaison?: MarketingStempel["gesichtVorsaison"];
     klassenVorliebe?: MarketingStempel["klassenVorliebe"];
+    /** Marke der Vorsaison; der Rueckweg `OLY_WERBE_KURVE` laesst sie fallen. */
+    werbeKurve?: MarketingStempel["werbeKurve"];
   },
 ): MarketingStempel {
   const s = marketingSchalter();
@@ -81,6 +94,7 @@ export function marketingRegelFuerNeueSaison(
     ...(s === "an" ? { version: "klausel-v2" as const, teamAnteilMax: MARKETING_KONFIG.teamAnteilMax } : {}),
     ...(optionen?.gesichtVorsaison ? { gesichtVorsaison: optionen.gesichtVorsaison } : {}),
     ...(optionen?.klassenVorliebe && Object.keys(optionen.klassenVorliebe).length ? { klassenVorliebe: optionen.klassenVorliebe } : {}),
+    ...(optionen?.werbeKurve === "star" && werbeKurveSchalter() === "star" ? { werbeKurve: "star" as const } : {}),
     fanfarbe: optionen?.fanfarbe ?? startFanfarben(teamIds),
     ...(optionen?.verlauf ? { verlauf: optionen.verlauf } : {}),
     ...(optionen?.teamErfolg ? { teamErfolg: optionen.teamErfolg } : {}),
@@ -94,7 +108,8 @@ export function stempleMarketingBeimAnlegen(gameState: GameState): GameState {
   if (gameState.seasonState.marketingRegel?.seasonId === seasonId) return gameState;
   return {
     ...gameState,
-    seasonState: { ...gameState.seasonState, marketingRegel: marketingRegelFuerNeueSaison(seasonId, gameState.teams.map((t) => t.teamId)) },
+    // NEUES SPIEL: der einzige Weg zur Star-Kurve.
+    seasonState: { ...gameState.seasonState, marketingRegel: marketingRegelFuerNeueSaison(seasonId, gameState.teams.map((t) => t.teamId), { werbeKurve: "star" }) },
   };
 }
 
@@ -139,6 +154,12 @@ export function marketingAktiv(gameState: MarketingQuelle): boolean {
 export function werbeklauselAktiv(gameState: MarketingQuelle): boolean {
   if (!marketingAktiv(gameState)) return false;
   return gueltigerMarketingStempel(gameState)?.version === "klausel-v2";
+}
+
+/** Rechnet diese Saison mit der Star-Kurve? EINE Frage fuer alle Rechenstellen. */
+export function werbeKurveFuer(gameState: MarketingQuelle): "star" | null {
+  const stempel = gueltigerMarketingStempel(gameState);
+  return stempel?.werbeKurve === "star" && !stempel.werbeKurveNotbremse ? "star" : null;
 }
 
 /**
