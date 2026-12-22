@@ -1,5 +1,6 @@
 "use client";
 
+import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { useEffect, useState } from "react";
 
@@ -93,7 +94,9 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
     <div className="spr-vor" data-testid="spielerprofil-vorvertrag">
       <h4>Vorvertrag: Wechsel zum Saisonende</h4>
       {istFreigegeben(gameState, eintrag) ? <span data-testid="vorvertrag-freigegeben">Wird nicht verlängert.</span> : null}
-      {zugesagt ? (
+      {zugesagt && zugesagt.bestaetigungOffen && zugesagt.zielTeamId === weg.meinTeamId && weg.abschluss ? (
+        <AbschlussKarteLaden kontext={weg.abschluss.kontext} art="vorvertrag" id={zugesagt.id} onFertig={() => weg.abschluss?.onFertig()} />
+      ) : zugesagt ? (
         <span data-testid="vorvertrag-zugesagt">
           Er hat bei <b>{zugesagt.ausland?.name ?? gameState.teams.find((t) => t.teamId === zugesagt.zielTeamId)?.name ?? zugesagt.zielTeamId}</b> unterschrieben und wechselt zum Saisonende.
         </span>
@@ -185,7 +188,7 @@ export function VorvertragEigen({ data, gameState }: { data: PlayerDetailDrawerD
         <div className="spr-zeile" key={v.id}>
           <span>
             {klub(v)}
-            <small>{v.status === "zugesagt" ? "unterschrieben" : v === beste ? "vorn" : ""}</small>
+            <small>{v.status === "zugesagt" ? (v.bestaetigungOffen ? "noch nicht fest" : "unterschrieben") : v === beste ? "vorn" : ""}</small>
           </span>
           <strong>{zahlText(v.gehalt)}</strong>
         </div>

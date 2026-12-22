@@ -13,7 +13,8 @@
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
-import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
+import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
+import { legeVermittlerAngebote, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import { vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
@@ -42,8 +43,9 @@ function vermittlerBieter(
   gameState: GameState,
   auftraege: ReadonlyArray<{ v: VerkaufVormerkung; angebot: NonNullable<ReturnType<typeof vermittlerAngebotFuer>> }>,
   saveId: string | null,
+  umfrage?: Map<string, VermittlerUmfrage>,
 ): Map<string, VermittlerBieter[]> {
-  const beiUns = vermittlerKaeufer(gameState, auftraege.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin })), saveId);
+  const beiUns = vermittlerKaeufer(gameState, auftraege.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin })), saveId, umfrage);
   const ausland = sucheAuslandsKaeufer(
     gameState,
     auftraege.filter(({ v }) => v.vermittler?.quelle === "mensch").map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin, preisMax: angebot.preisMax })),
@@ -68,9 +70,16 @@ export function fuehreVermittlerAuftraegeAus(input: {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
-  const auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter(
+  let auftraege = (save.gameState.seasonState.verkaufVormerkungen ?? []).filter(
     (v) => v.vermittler && (!input.nur || input.nur.includes(v.activePlayerId)) && !hatZugesagtenWechsel(save.gameState, v.teamId, v.playerId),
   );
+  // VERMITTLER_ANGEBOT (22.12.): wo der Mensch gefragt wird, verkauft das Fenster nichts von selbst; nur weggefallene Auftraege fallen weg.
+  const gefragt = verkauftNurNachZusage(save.gameState);
+  if (gefragt) {
+    auftraege = auftraege.filter(
+      (v) => v.vermittler?.quelle !== "mensch" || !save.gameState.rosters.some((r) => r.id === v.activePlayerId && r.teamId === v.teamId),
+    );
+  }
   if (auftraege.length === 0 || !isTransferSellPhaseOpen(save.gameState)) return [];
 
   // Wer ist noch im Kader, gesund und hat einen Marktwert? Der Rest faellt weg.
@@ -193,13 +202,14 @@ export function sucheVermittlerAngebote(gameState: GameState, saveId: string | n
     .filter((v) => v.vermittler)
     .map((v) => ({ v, angebot: vermittlerAngebotFuer(gameState, v.activePlayerId) }))
     .filter(({ v, angebot }) => Boolean(angebot) && !istVerletzt(gameState, v.playerId, v.teamId));
-  const kaeufer = vermittlerBieter(gameState, gueltig.map(({ v, angebot }) => ({ v, angebot: angebot! })), saveId);
+  const umfrage = new Map<string, VermittlerUmfrage>();
+  const kaeufer = vermittlerBieter(gameState, gueltig.map(({ v, angebot }) => ({ v, angebot: angebot! })), saveId, umfrage);
   const stand = gameState.matchdayState.matchdayId ?? null;
   const neu = liste.map((v) => {
     const treffer = gueltig.find((g) => g.v === v);
     if (!v.vermittler || !treffer) return v;
     const angebote = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_ANGEBOTE);
-    return { ...v, vermittler: { ...v.vermittler, mwFix: treffer.angebot!.mwFix, preisMin: treffer.angebot!.preisMin, preisMax: treffer.angebot!.preisMax, angebote, geprueftAm: stand } };
+    return { ...v, vermittler: { ...v.vermittler, mwFix: treffer.angebot!.mwFix, preisMin: treffer.angebot!.preisMin, preisMax: treffer.angebot!.preisMax, angebote, geprueftAm: stand, umfrage: umfrage.get(v.playerId) ?? null } };
   });
   return { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: neu } };
 }
@@ -208,7 +218,7 @@ export function sucheVermittlerAngebote(gameState: GameState, saveId: string | n
 export function fuehreVermittlerSucheAus(input: { saveId: string; persistence: PersistenceService }): boolean {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return false;
-  const nachher = sucheVermittlerAngebote(save.gameState, input.saveId);
+  const nachher = legeVermittlerAngebote(sucheVermittlerAngebote(save.gameState, input.saveId));
   if (nachher === save.gameState) return false;
   input.persistence.saveSingleplayerState(input.saveId, nachher, { status: save.status });
   return true;

@@ -24,6 +24,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
+import { kaderVerkaufsWarnung } from "@/lib/market/erwarteter-kader";
 import { kaderWarnung, vormerkSatz } from "@/lib/market/vormerk-regel";
 import { betragC, de, jeSpieltag } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
@@ -165,7 +166,9 @@ export default function KaderAnsichten(props: Props) {
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
-  const kaderWarnText = kaderWarnung(vorschau?.rosterBefore, vormerkGameState ? pflichtKaderFuer(vormerkGameState) : props.kaderMin);
+  const kaderWarnText = vormerkGameState
+    ? kaderVerkaufsWarnung(vormerkGameState, teamId, gewaehlt?.playerId ?? null, vorschau?.rosterBefore, pflichtKaderFuer(vormerkGameState))
+    : kaderWarnung(vorschau?.rosterBefore, props.kaderMin);
   // SPIELERVERMITTLER (19.12.): Preisspanne des gewaehlten Spielers und die Vermittler-Auftraege des Teams.
   const vermittlung = useVermittler({
     aktiv: modus === "verkauf" && props.source === "sqlite" && Boolean(gewaehlt),
@@ -206,9 +209,9 @@ export default function KaderAnsichten(props: Props) {
         ),
       );
       setVormerk(daten);
-      if (aktion !== "lesen" && daten.success === false) setVorschauFehler(marktGrundText(daten.error) ?? "Vormerken hat nicht geklappt.");
+      if (aktion !== "lesen" && daten.success === false) setVorschauFehler(marktGrundText(daten.error) ?? "Die Zusage hat nicht geklappt.");
     } catch {
-      setVorschauFehler("Vormerken hat nicht geklappt.");
+      setVorschauFehler("Die Zusage hat nicht geklappt.");
     }
   }
 
@@ -364,7 +367,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel={`${r.name} · Spielerprofil öffnen`} testId="tm-kader-profil-link">{r.name}</NamenLink></b>
-                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "geht" ? "a" : "g"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}<TransferlisteMarke gameState={vormerkGameState} playerId={r.playerId} /></small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={r.race ?? ""}>· {r.race ?? ""}</PassendText>{verletzt && <span className="tag w">verletzt</span>}{(() => { const marke = vormerkMarker?.get(r.activePlayerId); return marke ? <span className={`tag ${marke.art === "verlaengert" ? "g" : marke.art === "offen" ? "go" : "a"}`} title={marke.titel} data-testid="tm-kader-vormerk-marke" data-art={marke.art}>{marke.text}</span> : null; })()}<TransferlisteMarke gameState={vormerkGameState} playerId={r.playerId} /></small>
               </span>
             );
             const pp = (
@@ -432,8 +435,8 @@ export default function KaderAnsichten(props: Props) {
                       <b>{vormerkSatz({ vorgemerkt, fenster: vormerk.naechstesFenster === "wechsel" ? "zum Saisonwechsel" : "zur Saisonmitte", aufloesung: Boolean(vorschau.aufloesung) })}</b>
                       <div className="akt">
                         {vorgemerkt
-                          ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Vormerkung zurücknehmen</button>
-                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung vormerken" : "Zum nächsten Fenster vormerken"}</button>}
+                          ? <button type="button" className="knopf" onClick={() => void ladeVormerkung("zuruecknehmen", gewaehlt.activePlayerId)} data-testid="tm-vormerken-zurueck">Zusage zurücknehmen</button>
+                          : <button type="button" className="knopf haupt" disabled={!props.darfVerwalten} onClick={() => void ladeVormerkung("vormerken", gewaehlt.activePlayerId)} data-testid="tm-vormerken">{vorschau.aufloesung ? "Auflösung zum nächsten Fenster zusagen" : "Verkauf zum nächsten Fenster zusagen"}</button>}
                       </div>
                     </div>
                   );
@@ -455,6 +458,8 @@ export default function KaderAnsichten(props: Props) {
                     busy: vermittlung.busy,
                     beauftragen: vermittlung.beauftragen,
                     zurueck: vermittlung.zurueck,
+                    mitZusage: vermittler.mitZusage,
+                    antworte: vermittlung.antworte,
                   } : null}
                   verletzt={props.verletzt.has(gewaehlt.playerId)}
                   darfVerwalten={props.darfVerwalten}
@@ -487,7 +492,7 @@ export default function KaderAnsichten(props: Props) {
                   <div className="z"><span>Gehalt je Spieltag</span><b className="t">{betragC(jeSpieltag(vorschau?.teamSalaryBefore ?? props.teamGehalt), 2)} → {betragC(jeSpieltag(gehaltDanach), 2)}</b></div>
                   <div className="z"><span>Kader (Minimum {props.kaderMin})</span><b className="t">{vorschau?.rosterBefore ?? "—"} → {vorschau?.rosterBefore != null ? Math.max(0, vorschau.rosterBefore - 1) : "—"}</b></div>
                 </div>
-                <h4>Kaderränge, wenn {gewaehltPr.er} geht</h4>
+                <h4>Kaderränge, wenn der Spieler geht</h4>
                 <KaderraengeListe gameState={vormerkGameState} wirkungen={wirkungen} namen={props.disziplinNamen} teams={Object.keys(props.staerken).length} />
                 {vorschau?.coaching && "headline" in (vorschau.coaching as object) && (
                   <div className="hin">{String((vorschau.coaching as { headline?: string }).headline ?? "")}</div>

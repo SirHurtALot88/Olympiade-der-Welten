@@ -20,6 +20,7 @@ import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
+import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFensterLage, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
@@ -1050,6 +1051,8 @@ type LocalTransfermarktBuyContext = {
   promisedRole: RosterPromisedRole;
   blockingReasons: string[];
   warnings: string[];
+  /** FESTE VERKÄUFE: der Stand nach den sicheren Verkäufen, nur bei einer Einigung fürs Fenster. */
+  fest: ReturnType<typeof standMitFestenVerkaeufen> | null;
 };
 
 type LocalTeamMarketContext = {
@@ -1355,7 +1358,11 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     blockingReasons,
     warnings,
     priorRejectedNegotiation,
+    fest,
   } = context;
+  const rechenStand = fest?.gameState ?? gameState;
+  const rechenKader = Math.max(0, rosterBefore - (fest?.verkaeufe.length ?? 0));
+  const rechenKasse = rechenStand.teams.find((entry) => entry.teamId === params.teamId)?.cash ?? team?.cash ?? 0;
   const negotiationPreview = kaufVerhandlung(params, context);
   const { moeglich: aufschlagMoeglich, betrag: handgeldAufschlag } = kaufHandgeldAufschlag(params, gameState, player);
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
@@ -1400,11 +1407,11 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const handgeldBlocker: string[] = [];
   // VORSTANDS-SPERRE (22.12.): geprueft wird genau das Gehalt, das gebucht wird (erste Saison des Jahresplans), nicht das Grundgehalt.
   const gebuchtesGehalt = gehaltAusJahresplan(festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule, contractSalary ?? salary) ?? 0;
-  const pruefeVorstand = (fee: number) =>
-    pruefeKaufMitKreditSperre(gameState, params.teamId, {
+  const pruefeVorstand = (fee: number, stand: GameState = rechenStand, kader: number = rechenKader) =>
+    pruefeKaufMitKreditSperre(stand, params.teamId, {
       fee,
       salary: gebuchtesGehalt,
-      rosterBefore,
+      rosterBefore: kader,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
       vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
@@ -1418,10 +1425,10 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   }
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
     const frei = resolveControlAwareBuyAffordabilityCash({
-      gameState,
+      gameState: rechenStand,
       teamId: params.teamId,
-      teamCash: team.cash,
-      rosterBefore,
+      teamCash: rechenKasse,
+      rosterBefore: rechenKader,
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
@@ -1436,8 +1443,28 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   for (const blocker of handgeldBlocker) if (!blockingReasons.includes(blocker)) blockingReasons.push(blocker);
   const blockingReasonsMitVerdikt = festkonditionen || zusage ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];
   const canBuy = blockingReasonsMitVerdikt.length === 0;
+  // FESTE VERKÄUFE: hängt der Kauf an ihnen, d. h. ginge er ohne sie an Kasse, Vorstandstopf oder Kader schief?
+  let festeVerkaeufe: TransfermarktBuyPreview["festeVerkaeufe"] = null;
+  if (fest && fest.verkaeufe.length > 0 && team && purchasePrice != null) {
+    const kosten = purchasePrice + handgeldBetrag;
+    const freiOhne = resolveControlAwareBuyAffordabilityCash({ gameState, teamId: params.teamId, teamCash: team.cash, rosterBefore, playerMin: teamIdentity?.playerMin ?? null, seasonId: gameState.season.id, transferSource: params.transferSource, playerId: params.playerId });
+    // Nur wenn er MIT den Verkäufen an Kasse, Topf und Kader durchgeht: sonst hängt er nicht an ihnen, er geht so oder so nicht.
+    const mitGut = ![...blockingReasonsMitVerdikt].some((grund) => grund.startsWith("insufficient_cash") || grund.startsWith("vorstand_") || grund === "roster_limit_reached");
+    const ohneSchlecht =
+      freiOhne < kosten ||
+      !pruefeVorstand(kosten, gameState, rosterBefore).ok ||
+      kaderVollFuerKauf(gameState, params.teamId, params.playerId, rosterBefore + zusagenReserviert(gameState, params.teamId, params.playerId).kader, getTeamPlayerMax(team, teamIdentity));
+    const verkauft = new Set(fest.verkaeufe.map((v) => v.activePlayerId));
+    festeVerkaeufe = {
+      namen: fest.verkaeufe.map((v) => v.name),
+      erloes: roundValue(fest.verkaeufe.reduce((summe, v) => summe + v.erloes, 0), 2),
+      gehalt: roundValue(gameState.rosters.filter((r) => verkauft.has(r.id)).reduce((summe, r) => summe + (r.salary ?? 0), 0), 2),
+      noetig: mitGut && ohneSchlecht,
+    };
+  }
 
   const vorschau: TransfermarktBuyPreview = {
+    festeVerkaeufe,
     canBuy,
     blockingReasons: blockingReasonsMitVerdikt,
     warnings,
@@ -1793,15 +1820,20 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   }
   if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(gameState, params.teamId, rosterBefore, params.playerId, params.fuerFenster === true), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  // FESTE VERKÄUFE (22.12.): eine Einigung fürs Fenster wird gegen den Stand NACH den sicheren Verkäufen geprüft (Kasse, Kader, Töpfe).
+  const fest = params.fuerFenster === true && zusageFensterLage(gameState) != null ? standMitFestenVerkaeufen(gameState, params.teamId) : null;
+  const rechenStand = fest?.gameState ?? gameState;
+  const rechenKader = Math.max(0, rosterBefore - (fest?.verkaeufe.length ?? 0));
+  const rechenKasse = rechenStand.teams.find((entry) => entry.teamId === params.teamId)?.cash ?? team?.cash ?? 0;
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(rechenStand, params.teamId, rechenKader, params.playerId, params.fuerFenster === true), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
     team &&
     purchasePrice != null &&
     resolveControlAwareBuyAffordabilityCash({
-      gameState,
+      gameState: rechenStand,
       teamId: params.teamId,
-      teamCash: team.cash,
-      rosterBefore,
+      teamCash: rechenKasse,
+      rosterBefore: rechenKader,
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
@@ -1867,6 +1899,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     contractShape,
     promisedRole,
     priorRejectedNegotiation,
+    fest,
     blockingReasons,
     warnings,
   };
@@ -2987,6 +3020,30 @@ function kaufpreisMitRueckkehr(gameState: GameState, params: Pick<TransfermarktB
 export function previewLocalTransfermarktBuy(params: TransfermarktBuyParams): TransfermarktBuyPreview {
   const context = resolveLocalTransfermarktBuyContext(params);
   return buildLocalTransfermarktBuyPreviewFromContext(params, context);
+}
+
+/**
+ * Nur Preis und freie Kasse der Kaufvorschau, mit denselben Werten wie `previewLocalTransfermarktBuy` (der Rest der Vorschau:
+ * Verhandlung, Spieler-Info, Vorstandspruefung wird nicht gerechnet). Fuer Abnehmer, die nur diese zwei Zahlen lesen.
+ */
+export function kaufPreisUndKasse(params: TransfermarktBuyParams): Pick<TransfermarktBuyPreview, "purchasePrice" | "cashBefore"> {
+  const { purchasePrice, cashBefore } = resolveLocalTransfermarktBuyContext(params);
+  return { purchasePrice, cashBefore };
+}
+
+/** Nur die Antwort des Spielers (Forderung, Laufzeit, Gehalt, Urteil, Wechselwille), mit denselben Werten wie `previewLocalTransfermarktBuy`. */
+export function kaufAntwortDesSpielers(params: TransfermarktBuyParams) {
+  const context = resolveLocalTransfermarktBuyContext(params);
+  const verhandlung = kaufVerhandlung(params, context);
+  return {
+    contractLength: context.contractLength,
+    salary: context.salary,
+    expectedSalary: verhandlung.expectedSalary,
+    verdict: verhandlung.verdict,
+    acceptanceScore: verhandlung.acceptanceScore,
+    laufzeitForderung: verhandlung.laufzeitForderung ?? null,
+    contractPreference: verhandlung.contractPreference,
+  };
 }
 
 function buildFastLocalYearlySalarySchedule(input: {

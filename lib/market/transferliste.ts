@@ -2,7 +2,8 @@
  * TRANSFERLISTE (Scheibe TL1, 19.12., Konzept `gesamtkonzept.md` Abschnitt 8b, Regel `docs/regeln/transferliste.md`).
  *
  * Jedes Team (Mensch und KI) kann JEDERZEIT eigene Spieler auf die Transferliste setzen und wieder herunternehmen, kostenlos.
- * Menschen ohne Grenze (Chris 22.12.: auch ein Umbruch muss gehen), KI-Teams hoechstens 3.
+ * Ohne Grenze (Chris 22.12.: „man kann doch theoretisch alle auf die liste setzen“); statt einer Grenze reagiert der Spieler
+ * (`lib/morale/listen-stimmung.ts`). Die KI listet nur, wen sie wirklich abgeben will (`kiListenKandidaten`).
  * Die Liste heisst „zu verkaufen“: kein Sofort-Verkauf, verkauft wird weiter nach der festen Regel (vormerken, Ausfuehrung im Fenster;
  * Chris 18.12.). Ein freiwilliger WUNSCHPREIS (Chris 22.12.) sagt, was der Manager haben will: Bieter rechnen mit ihm (zu hoch schreckt
  * ab, niedrig lockt an), eine KI als Verkaeufer nimmt ein Gebot auf oder ueber dem ausgeschriebenen Preis an, ein Mensch entscheidet selbst.
@@ -17,6 +18,7 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
+import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -28,8 +30,6 @@ export type TransferlisteEintrag = NonNullable<SeasonState["transferliste"]>[num
 export type TransferlisteQuelle = TransferlisteEintrag["quelle"];
 export type TransferlisteGrund = NonNullable<TransferlisteEintrag["grund"]>;
 
-/** Hoechstens so viele Spieler je KI-Team (sonst ist der Filter wertlos). Menschen haben keine Grenze (`transferlisteMaxFuer`). */
-export const TRANSFERLISTE_MAX = 3;
 /** Die besten so vielen Spieler (nach Marktwert) zaehlen zum Kern und werden von der KI nie gelistet (Kaderstaerke zaehlt die besten 6). */
 export const TRANSFERLISTE_KERN = 6;
 /** Startwert: so viele Plaetze je Team darf der Grund „letztes Vertragsjahr“ belegen; der dritte bleibt fuer Ueberzaehlige frei. */
@@ -51,11 +51,6 @@ export function alleTransferlisten(gameState: GameState): TransferlisteEintrag[]
   return (gameState.seasonState.transferliste ?? []).filter((e) => istGueltig(gameState, e));
 }
 
-/** Wie viele Spieler darf dieses Team listen? `null` = keine Grenze (Menschen-Teams, Chris 22.12.). */
-export function transferlisteMaxFuer(gameState: GameState, teamId: string): number | null {
-  return steuertKiTeam(gameState, teamId) ? TRANSFERLISTE_MAX : null;
-}
-
 /** Die Liste eines Teams (nur gueltige Eintraege). */
 export function transferlisteFuer(gameState: GameState, teamId: string): TransferlisteEintrag[] {
   return alleTransferlisten(gameState).filter((e) => e.teamId === teamId);
@@ -65,7 +60,7 @@ export function istGelistet(gameState: GameState, teamId: string, activePlayerId
   return transferlisteFuer(gameState, teamId).some((e) => e.activePlayerId === activePlayerId);
 }
 
-export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "liste_voll" | "unverkaeuflich";
+export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "unverkaeuflich";
 
 export type ListeSetzenErgebnis =
   | { ok: true; gameState: GameState; eintrag: TransferlisteEintrag }
@@ -85,8 +80,6 @@ export function setzeAufTransferliste(
   if (!kader || kader.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istUnverkaeuflich(gameState, kader.playerId)) return { ok: false, grund: "unverkaeuflich" };
   if (istGelistet(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_gelistet" };
-  const max = transferlisteMaxFuer(gameState, input.teamId);
-  if (max != null && transferlisteFuer(gameState, input.teamId).length >= max) return { ok: false, grund: "liste_voll" };
   const eintrag: TransferlisteEintrag = {
     id: `transferliste-${input.teamId}-${input.activePlayerId}`,
     teamId: input.teamId,
@@ -149,7 +142,7 @@ export function steuertKiTeam(gameState: GameState, teamId: string): boolean {
 export type KiListenKandidat = { activePlayerId: string; playerId: string; grund: TransferlisteGrund };
 
 /**
- * Wen die KI dieses Teams auf die Liste setzen will, hoechstens 3. Gerechnet, nie gewuerfelt (Konzept 8b Punkt 5, Abschnitt 11):
+ * Wen die KI dieses Teams auf die Liste setzen will (keine feste Grenze, nur die beiden Gruende unten). Gerechnet, nie gewuerfelt (Konzept 8b Punkt 5, Abschnitt 11):
  *   1. Ueberzaehlige ueber dem Wunschkader (`playerOpt`): die schwaechsten (niedrigster Marktwert) ausserhalb des Kerns (beste 6 nach Marktwert).
  *   2. Spieler mit nur noch einer Saison Vertrag ausserhalb des Kerns, die wertvollsten zuerst, hoechstens `TRANSFERLISTE_MAX_LETZTES_JAHR`.
  * Im Abbild (Spieltag 9) steht fast jedes KI-Team genau auf dem Wunschkader; deshalb traegt in der Praxis Grund 2 die Liste.
@@ -171,12 +164,21 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
   const kern = new Set(nachMwAbsteigend.slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
   const ausserhalb = nachMwAbsteigend.filter((z) => !kern.has(z.eintrag.id) && !istUnverkaeuflich(gameState, z.eintrag.playerId));
 
-  const maxAbgabe = Math.max(0, Math.min(TRANSFERLISTE_MAX, zeilen.length - ziele.playerMin));
+  // KADER_AM_WECHSEL (22.12.): gerechnet auf den Kader am Wechseltag, ein Platz darf bis dahin offen sein.
+  const ueberMinimum = kaderAmWechselAktiv(gameState)
+    ? erwarteteKaderIds(gameState, teamId, { mitVielleicht: true }).size - (ziele.playerMin - KI_OFFENE_LUECKEN)
+    : zeilen.length - ziele.playerMin;
+  const maxAbgabe = Math.max(0, ueberMinimum);
   const ergebnis: KiListenKandidat[] = [];
   const nimm = (z: (typeof zeilen)[number], grund: TransferlisteGrund) => {
     if (ergebnis.length >= maxAbgabe || ergebnis.some((e) => e.activePlayerId === z.eintrag.id)) return;
     ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund });
   };
+  // KI_FEHLKAUF (lib/ai/ki-fehlkauf.ts): wer in dieser Saison als Fehlkauf abgegeben wird, bleibt bis zum Wechsel oben auf der Liste.
+  const buch = gameState.seasonState.kiFehlkaufBuch;
+  const fehlkauf = new Set(buch && buch.seasonId === gameState.season.id ? buch.liste.filter((e) => e.teamId === teamId).map((e) => e.playerId) : []);
+  // Er ist schon zugesagt oder angeboten, deshalb zaehlt er nicht gegen die Grenze nach dem Mindestkader.
+  zeilen.filter((z) => fehlkauf.has(z.eintrag.playerId)).forEach((z) => ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund: "fehlkauf" }));
   // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
   const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
@@ -228,4 +230,5 @@ export function kiTransferlisteAbschluss(gameState: GameState, matchdayId?: stri
 export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
   "letztes-jahr": "Nur noch eine Saison Vertrag, der Spieler gehört nicht zum Kern.",
+  fehlkauf: "Fehlkauf: er sitzt draußen oder kostet mehr, als er leistet.",
 };

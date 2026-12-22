@@ -253,7 +253,7 @@ export default function TeamVertraege({
                             {(() => {
                               const marke = vormerkMarker?.get(z.entryId);
                               return marke ? (
-                                <span className={`tsm-tag ${marke.art === "geht" ? "a" : "g"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
+                                <span className={`tsm-tag ${marke.art === "verlaengert" ? "g" : "a"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
                                   {marke.text}
                                 </span>
                               ) : null;

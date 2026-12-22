@@ -134,10 +134,10 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     term: "Transferfenster",
     aliases: ["transferfenster", "fenster", "vormerken", "vormerkung"],
     category: "Finanzen",
-    short: "Gewechselt wird zu zwei Zeitpunkten; verhandeln und vormerken geht auch dazwischen.",
+    short: "Gewechselt wird zu zwei Zeitpunkten; verhandeln und zusagen geht auch dazwischen.",
     meaning:
       "Es gibt zwei Fenster, in der Saisonmitte und beim Saisonwechsel. Mit vereinslosen Spielern verhandelst du auch dazwischen: Ablöse und Gehalt stehen mit der Einigung fest, er kommt im nächsten Fenster. Verkäufe merkst du vor, gebucht wird im nächsten Fenster, ohne Abschlag.",
-    factors: ["Saisonmitte", "Saisonwechsel", "Vormerken dazwischen"],
+    factors: ["Saisonmitte", "Saisonwechsel", "Zusagen dazwischen"],
     usage: "Merke Wunschspieler früh vor, damit du im Fenster nicht in Eile bist.",
   },
   {

@@ -29,6 +29,7 @@ import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline
 import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
 import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -185,6 +186,8 @@ export type VorstellungTafel = {
   k: number;
   /** Siegpunkte dieser Disziplin heute (`siegPunkteFuer`: 3 bei 5 oder 6 Slots und aktiver Regel, sonst 2). */
   siegPunkte: number;
+  /** Playoff-Spiel: keine Tabellenpunkte, zwei Siege gewinnen das Duell. */
+  playoff?: boolean;
   /** "Slot", "Gefecht", "Läufer" ... */
   zeilenName: string;
   /** Hinweis fuer den Fuss, wenn die Zeile mehr als "Slot" bedeutet (Slot i gegen Slot i). */
@@ -635,6 +638,7 @@ export function baueVorstellungsTafel(input: {
     disciplineId,
     k,
     siegPunkte: siegPunkteFuer(gameState, matchdayId, k),
+    playoff: istPlayoffSpieltagId(matchdayId),
     kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,

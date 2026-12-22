@@ -122,6 +122,17 @@ describe("Spielervermittler: Auftrag", () => {
     expect(bucheVermittler(stand, { teamId: "T1", activePlayerId: "r4", quelle: "mensch" })).toEqual({ ok: false, grund: "zu_viele" });
   });
 
+  it("ein verkaufter Spieler zaehlt nicht mehr gegen die Grenze", () => {
+    let stand = spielstand();
+    for (const id of ["r1", "r2", "r3"]) {
+      const e = bucheVermittler(stand, { teamId: "T1", activePlayerId: id, quelle: "mensch" });
+      if (e.ok) stand = e.gameState;
+    }
+    const nachVerkauf = { ...(stand as { rosters: Array<{ id: string }> }), rosters: (stand as { rosters: Array<{ id: string }> }).rosters.filter((r) => r.id !== "r1") } as never;
+    expect(vormerkungenFuer(nachVerkauf, "T1").map((v) => v.activePlayerId)).toEqual(["r2", "r3"]);
+    expect(bucheVermittler(nachVerkauf, { teamId: "T1", activePlayerId: "r4", quelle: "mensch" }).ok).toBe(true);
+  });
+
   it("gebuchter Spielstand behaelt seine Regel bei umgestelltem Schalter", () => {
     const stand = spielstand();
     process.env.OLY_SPIELERVERMITTLER = "alt";

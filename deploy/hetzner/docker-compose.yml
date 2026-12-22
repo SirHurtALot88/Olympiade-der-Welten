@@ -152,6 +152,8 @@ services:
       # PP-Tagesanker (22.11., docs/design/pp-tagesanker-live-22-11.md): leer = neue Saisons bekommen ihn im Stempel;
       # "aus" = Rueckweg (neue Saisons), "aus-sofort" = Notbremse. Wie oben: nach einer Aenderung neu BAUEN.
       OLY_PP_TAGESANKER: ${OLY_PP_TAGESANKER:-}
+      # PP nach Platz im Feld (22.12., lib/resolve/pp-tagesanker.ts): nur neue Spiele. Leer = an, aus = neue Spiele ohne, aus-sofort = Notbremse.
+      OLY_PP_VERTEILUNG: ${OLY_PP_VERTEILUNG:-}
       # Climbing-Format (Canyon live, 18.11., docs/design/climbing-canyon-live-18-11.md): leer = Canyon,
       # "standard" = Abschalt-Schalter (ab dem naechsten gewerteten Spieltag wieder das alte Format; gebuchte
       # Spieltage bleiben, wie sie gebucht sind). Siehe deploy/hetzner/.env.example.
@@ -497,6 +499,7 @@ services:
       OLY_VERLETZUNG_FOLGEN: ${OLY_VERLETZUNG_FOLGEN:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_DRAFT_GEHALT_RAHMEN: ${OLY_DRAFT_GEHALT_RAHMEN:-}
+      OLY_DRAFT_GEHALT_BODEN: ${OLY_DRAFT_GEHALT_BODEN:-}
       # reha-verletzung (lib/resolve/reha-verletzung.ts, nur NEUE Spiele): leer = Reha-Stufe senkt Verletzungsdauer und -chance, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_REHA_VERLETZUNG: ${OLY_REHA_VERLETZUNG:-}
       # vorstand-regler (lib/resolve/vorstand-regler.ts, nur NEUE Spiele): leer = neue Regel (Draft 100 % Freigabe, Umschichten 2:1 mit Bestaetigung), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
@@ -645,10 +648,24 @@ services:
       OLY_ARCHIV: ${OLY_ARCHIV:-}
       # ki-vorstand-verhandlung (lib/resolve/ki-vorstand-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_VORSTAND_VERHANDLUNG: ${OLY_KI_VORSTAND_VERHANDLUNG:-}
+      # listen-stimmung (lib/resolve/listen-stimmung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_LISTEN_STIMMUNG: ${OLY_LISTEN_STIMMUNG:-}
+      # vermittler-angebot (lib/resolve/vermittler-angebot.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERMITTLER_ANGEBOT: ${OLY_VERMITTLER_ANGEBOT:-}
+      # kader-am-wechsel (lib/resolve/kader-am-wechsel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KADER_AM_WECHSEL: ${OLY_KADER_AM_WECHSEL:-}
       # kauf-zusage (lib/resolve/kauf-zusage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAUF_ZUSAGE: ${OLY_KAUF_ZUSAGE:-}
       # ki-geld-nutzen (lib/resolve/ki-geld-nutzen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_GELD: ${OLY_KI_GELD:-}
+      # abschluss-bestaetigung (lib/resolve/abschluss-bestaetigung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ABSCHLUSS_BESTAETIGUNG: ${OLY_ABSCHLUSS_BESTAETIGUNG:-}
+      # ki-fehlkauf (lib/resolve/ki-fehlkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_FEHLKAUF: ${OLY_KI_FEHLKAUF:-}
+      # zeitfahren-echte-karte (lib/resolve/zeitfahren-echte-karte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZEITFAHREN_KARTE: ${OLY_ZEITFAHREN_KARTE:-}
+      # auslands-gm (lib/resolve/auslands-gm.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_GM: ${OLY_AUSLAND_GM:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

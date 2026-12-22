@@ -101,6 +101,7 @@ import "./einsatzliste-optik.css";
 import "./einsatzliste-umbau.css";
 import "./einsatzliste-umbau.css";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -112,6 +113,9 @@ const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumF
 const f1 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : ZAHL.format(wert));
 const f0 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : String(Math.round(wert)));
 /** Vorzeichen erst nach dem Runden: was als 0,0 erscheint, steht ohne Vorzeichen da (nie "−0,0"). */
+/** Im Playoff steht „Playoff“ statt einer Spieltagsnummer, die es im Spielplan nicht gibt. */
+const spieltagName = (spieltag: { id: string; index: number }) => (istPlayoffSpieltagId(spieltag.id) ? "Playoff" : `Spieltag ${spieltag.index}`);
+
 const vz = (wert: number) => {
   const gerundet = Math.round(wert * 10) / 10;
   return `${gerundet > 0 ? "+" : gerundet < 0 ? "−" : ""}${ZAHL.format(Math.abs(gerundet))}`;
@@ -264,6 +268,7 @@ export default function EinsatzlisteModern(props: Props) {
     isReadOnly,
     isBusy,
     isSavingLineup = false,
+    festgelegt = false,
     lineupFlowSummary,
     lineupSaveCta,
     lineupReadyToSave,
@@ -336,6 +341,9 @@ export default function EinsatzlisteModern(props: Props) {
   const [flaechenFehler, setFlaechenFehler] = useState<string[]>([]);
   const toastTimer = useRef<number | null>(null);
   const kannBedienen = !isReadOnly && !isBusy;
+  // Nach der Abgabe ist die Einsatzliste festgelegt; Verteilen und Leeren wuerde der Server nur noch ablehnen.
+  const kannVerteilen = kannBedienen && !festgelegt;
+  const festHinweis = "Schon abgegeben: die Aufstellung ist für diesen Spieltag festgelegt.";
 
   const meldung = useCallback((text: string) => {
     setToast(text);
@@ -611,7 +619,7 @@ export default function EinsatzlisteModern(props: Props) {
       const slot = slots.find((entry) => entry.key === slotKey);
       const ref = rosterRefJeAktiv.get(id);
       if (!slot || !ref) return null;
-      return baueSlotBelastungsVorschau({
+      const vorschau = baueSlotBelastungsVorschau({
         regel: belastungsRegel,
         role: slotRoleByKey.get(slotKey) ?? null,
         attributeStats: ref.attributeStats as Partial<Record<string, number | null>> | null,
@@ -620,8 +628,9 @@ export default function EinsatzlisteModern(props: Props) {
         aktuelleFatigue: ref.fatigue ?? 0,
         quote: context?.verletzungsQuote,
       });
+      return vorschau && context?.ohneNeueVerletzungen ? { ...vorschau, risikoProzent: 0 } : vorschau;
     },
-    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, slotRoleByKey, getDisciplineIntensity],
+    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, context?.ohneNeueVerletzungen, slotRoleByKey, getDisciplineIntensity],
   );
 
   /* ---------------- Aktionen ---------------- */
@@ -665,6 +674,7 @@ export default function EinsatzlisteModern(props: Props) {
   // Gewählt wird nach den Platzwerten MIT Erschöpfungsabzug (Müde nicht einfach setzen); gezeigt wird die echte Stärke.
   const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()], [playerBestSlotSummaryByActivePlayerId]);
   const verteile = (modus: "optimieren" | "auffuellen") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const v = berechneVerteilung({
       modus,
@@ -689,6 +699,7 @@ export default function EinsatzlisteModern(props: Props) {
   };
   /** Leeren: nur die aktive Disziplin (`seite`) oder beide (`alle`); die andere Seite bleibt stehen. */
   const leeren = (was: Seite | "alle") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const { neu, geleert } = leereSlots(slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })), selections, was);
     if (geleert === 0) {
@@ -1721,7 +1732,7 @@ export default function EinsatzlisteModern(props: Props) {
         <div className="elm-prog__h" data-bc-tip={`Erschöpfung: 0 ist frisch, 100 ist leer. Dieser Einsatz kostet ${ZAHL.format(b.last)}${b.zusatzText ? ` (${b.zusatzText})` : ""}, davon holt er ${ZAHL.format(b.aktiveErholung)} gleich wieder auf.`}>
           <div><small>jetzt</small><strong>{f0(b.fatigueVorher)}</strong><em>erschöpft</em></div>
           <i aria-hidden>→</i>
-          <div><small>nach Spieltag {context.matchday.index}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
+          <div><small>nach {spieltagName(context.matchday)}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
           <div className="elm-prog__v"><small>Verletzung heute</small><strong className={risikoTon(b.risikoProzent)}>{f1(b.risikoProzent)} %</strong><em>Risiko</em></div>
         </div>
         {zeilen.length ? (
@@ -1759,7 +1770,7 @@ export default function EinsatzlisteModern(props: Props) {
       <div className="elm-ab elm-team bc-t" data-testid="elm-team-ausblick">
         <span className="bc-gk">
           <span>Ausdauer im Team</span>
-          <span>nach Spieltag {context.matchday.index}</span>
+          <span>nach {spieltagName(context.matchday)}</span>
         </span>
         <div className="elm-team__k" aria-hidden>
           <span>Die fünf auffälligsten</span>
@@ -2224,7 +2235,7 @@ export default function EinsatzlisteModern(props: Props) {
         teamName={context.team.name}
         unterzeile={
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
-            Spieltag {context.matchday.index}
+            {spieltagName(context.matchday)}
             {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
             {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
           </span>
@@ -2255,7 +2266,11 @@ export default function EinsatzlisteModern(props: Props) {
             ) : null,
             marken: (
               <>
-                <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                {istPlayoffSpieltagId(context.matchday.id) ? (
+                  <span className="elm-mk">{liste.length} Plätze · Best of 3, 2 Siege</span>
+                ) : (
+                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                )}
                 {modus ? (
                   <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
                     {wertungsWortEinsatzliste(modus.marke)}
@@ -2272,10 +2287,10 @@ export default function EinsatzlisteModern(props: Props) {
         tun={
           <>
             <div className="elm-kopf__reihe">
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={festgelegt ? festHinweis : `Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
                 <BcIcon name="zauber" /> Lücken füllen
               </button>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip={festgelegt ? festHinweis : "Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)"}>
                 <BcIcon name="krone" /> Beste Aufstellung
               </button>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
@@ -2712,7 +2727,7 @@ export default function EinsatzlisteModern(props: Props) {
 
       <div className="elm-phonebar bc-nurphone">
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kader")}><BcIcon name="team" /> Kader</button>
-        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
+        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kontext")}><BcIcon name="info" /> Rolle</button>
       </div>
 
@@ -2741,10 +2756,10 @@ export default function EinsatzlisteModern(props: Props) {
           <small>echte Stärke zusammen</small>
         </div>
         <span className="elm-leeren bc-nurdesk" role="group" aria-label="Taktik leeren" data-testid="elm-leeren">
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip="Nur die gerade gewählte Disziplin leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip={festgelegt ? festHinweis : "Nur die gerade gewählte Disziplin leeren"}>
             {disziplin(seite)?.displayName ?? seite.toUpperCase()} leeren
           </button>
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip="Beide Disziplinen leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip={festgelegt ? festHinweis : "Beide Disziplinen leeren"}>
             Beide leeren
           </button>
         </span>

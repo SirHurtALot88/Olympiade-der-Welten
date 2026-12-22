@@ -11,7 +11,7 @@
  * Rein, ohne node:-Importe.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { darfAufEntwicklungsplatz, entwicklungsKaderVon, entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { entwicklungsKaderVon, entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -112,11 +112,4 @@ export function klubSuchtNachwuchs(gameState: GameState, teamId: string): boolea
   if (!wunsch || wunsch.plaetze <= 0) return false;
   const groesse = entwicklungsKaderVon(gameState, teamId).groesse + zusagenReserviert(gameState, teamId).kader;
   return groesse >= wunsch.abKader && groesse < wunsch.zielKader;
-}
-
-/**
- * Darf ein Klub mit vollem Normalkader trotzdem um diesen Spieler anfragen? Nur wenn er Nachwuchs sucht und der Spieler jung genug fuer einen freien Entwicklungsplatz ist.
- */
-export function nachwuchsDarfAnfragen(gameState: GameState, teamId: string, playerId: string): boolean {
-  return klubSuchtNachwuchs(gameState, teamId) && darfAufEntwicklungsplatz(gameState, teamId, playerId);
 }

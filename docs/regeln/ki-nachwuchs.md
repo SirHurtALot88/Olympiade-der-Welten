@@ -10,8 +10,7 @@ Nur neue Spiele (`ursprung: "neu"`). Rückweg `OLY_KI_NACHWUCHS=alt`, Notbremse 
 - **Kaderziel:** `playerOpt` + gewollte Talente + Neigung × (16 − `playerOpt`), höchstens 18. Einstieg ab `playerOpt`, mit `kiGeldNutzen` ab 14.
 - **Holen** (`lib/ai/ai-nachwuchs-service.ts`): nach dem Spieltagsabschluss ab Spieltag 2, junge Vereinslose (bis 23) über den normalen Kaufweg; je Klub höchstens einer je Spieltag, ligaweit 10; die Kasse muss zwei Jahresgehälter tragen.
 - **Wissen:** Potenzial nur verrauscht (`ki-nebel.ts`), Marktwert nur als Schätzung (`klub-wissen.ts`).
-- **Angebote an andere Klubs:** ein suchender Klub darf um einen Jungen auch bei vollen 16 Plätzen anfragen.
-- **Führen:** Talente sind die Jungen mit dem kleinsten Marktwert über der Einstiegsgröße (abgeleitet). Sie gelten nicht als überzählig und trainieren hart, solange das Verletzungsrisiko unter 18 % liegt.
+- **Führen:** Talente sind die Jungen mit dem kleinsten Marktwert über der Einstiegsgröße (abgeleitet). Sie gelten nicht als überzählig (auch nicht für `ki-fehlkauf`) und trainieren hart, solange das Verletzungsrisiko unter 18 % liegt.
 - **Ab 24:** der Schutz fällt weg. Wer dann zu den Schwächeren eines zu großen Kaders zählt, geht den normalen Weg (Transferliste, Vermittler, Vertragsende); wer sich entwickelt hat, bleibt.
 
 ## Probe (Kopie, Saisonmitte, 39 KI-Klubs, 8 Spieltage)
@@ -22,7 +21,3 @@ Nur neue Spiele (`ursprung: "neu"`). Rückweg `OLY_KI_NACHWUCHS=alt`, Notbremse 
 | mit `kiGeldNutzen` | 50 | 3 → 21 | 2 → 7 | 0 | 0 |
 
 Kein Saisonlauf. Wirkung über mehrere Saisons (Gehalt, Verkauf mit 24) ist nicht gemessen.
-
-## Offen
-
-- `ki-fehlkauf` (Paket 5) kennt nur die belegten Entwicklungsplätze, nicht die Talente darunter; nach dem Zusammenführen `nachwuchsSchutzIds` dort verwenden.

@@ -21,6 +21,11 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
+  /** GM des Klubs (Stempel `auslandsGm`, `lib/schatten/auslands-gm.ts`); fehlt = ohne GM. */
+  gm?: string;
+  /** Nach einer Entlassung: ab welcher Saison der heutige GM da ist und wer vorher da war. */
+  gmSeit?: number;
+  gmVorher?: string;
   /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
   ausbau?: number;
   /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
