@@ -823,7 +823,7 @@
 
 /* ---------- Einzel-Duelle: Platz gegen Platz, volle Hoehe, grosses Bild links ---------- */
 .elm .elm-feld__box[data-bild="duell"] {
-  --u: clamp(11.5px, min(2cqw, 2.88cqh), 26px);
+  --u: clamp(11.5px, min(2cqw, 2.83cqh), 26px);
 }
 .elm .elm-feld__box[data-bild="duell"][data-n="4"] {
   --u: clamp(11px, min(1.9cqw, 2.3cqh), 22px);
