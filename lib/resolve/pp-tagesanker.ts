@@ -33,7 +33,7 @@
  */
 
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { gueltigerStempel, ppTagesankerSchalter } from "@/lib/resolve/wertungs-skalen";
+import { gueltigerStempel, ppTagesankerSchalter, ppVerteilungSchalter } from "@/lib/resolve/wertungs-skalen";
 
 /** Ziel fuer das Mittel der besten drei des Spieltags, VOR der weichen Kappe. */
 export const PP_TAGESANKER_ZIEL = 5.5;
@@ -57,6 +57,66 @@ export function ppTagesankerFuer(gameState: Parameters<typeof ppSkalaModus>[0], 
   if (ppTagesankerSchalter() === "aus-sofort") return false;
   if (ppSkalaModus(gameState, matchdayId) !== "an") return false;
   return gueltigerStempel(gameState)?.ppTagesanker === true;
+}
+
+/**
+ * PP NACH PLATZ IM FELD (22.12., docs/regeln/wertung-spieler.md): Der Tagesanker allein gleicht nur die Spitze an. Darunter hing die Form
+ * der Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem Motorwechsel veralten (gemessen an drei Testspielen: Mitte
+ * Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `ppTagesverteilung` werden je Disziplin und Spieltag die Werte an fuenf Plaetzen
+ * des Feldes auf feste PP gelegt, dazwischen linear; das Tagesmittel der besten drei liegt wie bisher bei 5,5 vor der weichen Kappe.
+ * Die Reihenfolge der Spieler bleibt, keine Referenz wird gebraucht: neue Motoren, Strecken und Formate stimmen von selbst.
+ * Die Zahlen sind die gemeinsame Verteilung aller zwanzig Disziplinen vorher, die Summe der PP bleibt damit gleich.
+ * @stellschraube PP je Platz im Feld (unten 10 %, unten 25 %, Mitte, oben 25 %, oben 10 %).
+ */
+export const PP_TAGESVERTEILUNG_KNOTEN: ReadonlyArray<readonly [anteil: number, pp: number]> = [
+  [0.1, 0.2],
+  [0.25, 0.5],
+  [0.5, 1.2],
+  [0.75, 2.5],
+  [0.9, 4],
+];
+/** Darunter beschreibt ein Spieltag keine Verteilung: dann gilt nur der Tagesanker. */
+export const PP_TAGESVERTEILUNG_MINDEST_WERTE = 16;
+
+/** Gilt die Tagesverteilung fuer diesen Spieltag? Nur mit Tagesanker, nur mit Stempel, nie mit `OLY_PP_VERTEILUNG=aus-sofort`. */
+export function ppTagesverteilungFuer(gameState: Parameters<typeof ppSkalaModus>[0], matchdayId?: string | null): boolean {
+  if (ppVerteilungSchalter() === "aus-sofort") return false;
+  if (!ppTagesankerFuer(gameState, matchdayId)) return false;
+  return gueltigerStempel(gameState)?.ppTagesverteilung === true;
+}
+
+function quantil(sortiert: readonly number[], anteil: number): number {
+  const i = anteil * (sortiert.length - 1);
+  const unten = Math.floor(i);
+  const oben = Math.min(unten + 1, sortiert.length - 1);
+  return sortiert[unten]! + (sortiert[oben]! - sortiert[unten]!) * (i - unten);
+}
+
+/**
+ * Stuetzpunkte (Wert -> PP vor der weichen Kappe) eines Spieltags: (0,0), die Plaetze aus `PP_TAGESVERTEILUNG_KNOTEN`, die Tagesspitze.
+ * Plaetze mit gleichem Wert (Gleichstaende) fallen heraus, damit die Abbildung streng steigend bleibt. `null` bei zu duennem Feld.
+ */
+function tagesStuetzpunkte(werte: Iterable<number>, spitze: number, ziel: number): Array<[number, number]> | null {
+  const sortiert = [...werte].filter((w) => Number.isFinite(w)).map((w) => Math.max(0, w)).sort((a, b) => a - b);
+  if (sortiert.length < PP_TAGESVERTEILUNG_MINDEST_WERTE) return null;
+  const punkte: Array<[number, number]> = [[0, 0]];
+  for (const [anteil, pp] of PP_TAGESVERTEILUNG_KNOTEN) {
+    const wert = quantil(sortiert, anteil);
+    if (wert > punkte[punkte.length - 1]![0] && wert < spitze) punkte.push([wert, pp]);
+  }
+  punkte.push([spitze, ziel]);
+  return punkte;
+}
+
+/** Linear zwischen den Stuetzpunkten; ueber der Spitze proportional (wie der Tagesanker allein). */
+function ausStuetzpunkten(wert: number, punkte: ReadonlyArray<readonly [number, number]>): number {
+  const [spitze, ziel] = punkte[punkte.length - 1]!;
+  if (wert >= spitze) return (wert * ziel) / spitze;
+  const i = punkte.findIndex(([x]) => wert <= x);
+  if (i <= 0) return 0;
+  const [x0, y0] = punkte[i - 1]!;
+  const [x1, y1] = punkte[i]!;
+  return y0 + ((y1 - y0) * (wert - x0)) / (x1 - x0);
 }
 
 /** Die weiche Kappe (s. Kopfkommentar). Unter dem Knie unveraendert, darueber gegen `max` gestaucht. */
@@ -85,7 +145,14 @@ export function ppVorTagesanker(ungedeckelt: ReadonlyMap<string, number>): Map<s
   return ergebnis;
 }
 
-export type PpTagesankerOptionen = { ziel?: number; topK?: number; knie?: number; max?: number };
+export type PpTagesankerOptionen = {
+  ziel?: number;
+  topK?: number;
+  knie?: number;
+  max?: number;
+  /** `ppTagesverteilungFuer(gameState, matchdayId)`: auch die Plaetze unter der Spitze angleichen. */
+  verteilung?: boolean;
+};
 
 /** Der Tagesanker `A` (Mittel der besten `topK` Werte > 0), `null` ohne positiven Wert. */
 export function ppTagesankerWert(werte: Iterable<number>, topK: number = PP_TAGESANKER_TOP_K): number | null {
@@ -109,9 +176,11 @@ export function verteilePpNachTagesanker(
   const max = optionen.max ?? PP_TAGESANKER_MAX;
   const anker = ppTagesankerWert(ungedeckelt.values(), optionen.topK ?? PP_TAGESANKER_TOP_K);
   const faktor = anker == null ? 0 : ziel / anker;
+  const punkte = optionen.verteilung && anker != null ? tagesStuetzpunkte(ungedeckelt.values(), anker, ziel) : null;
   const ergebnis = new Map<string, number>();
   for (const [spielerId, wert] of ungedeckelt) {
-    ergebnis.set(spielerId, runde2(weicheKappe(Math.max(0, wert) * faktor, knie, max)));
+    const vorKappe = punkte ? ausStuetzpunkten(Math.max(0, wert), punkte) : Math.max(0, wert) * faktor;
+    ergebnis.set(spielerId, runde2(weicheKappe(vorKappe, knie, max)));
   }
   return ergebnis;
 }
