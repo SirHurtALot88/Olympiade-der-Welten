@@ -35,7 +35,7 @@ export const CASH_GRUPPEN_NAME: Record<CashGruppe, string> = {
   gehaelter: "Gehälter",
   gebaeude: "Gebäude",
   kredite: "Kredite",
-  apron: "Apron",
+  apron: "Apron (Gehaltsgrenze)",
   sonstiges: "Sonstiges",
 };
 
