@@ -68,8 +68,10 @@ export type KarriereZeile = {
   spe: number | null;
   men: number | null;
   soc: number | null;
-  /** OVR auf der Skala unserer Liga (Bester von uns = 100). */
+  /** Stärke wie oben im Profil: Mittel der zwölf Attribute, am Anker der Welt gestreckt (100 = echter Schnitt 78). */
   staerke: number | null;
+  /** Derselbe Stand als echter Schnitt (steht im Hover). */
+  staerkeRoh: number | null;
   staerkeStufe: StufenErgebnis | null;
   marktwert: number | null;
   gehalt: number | null;
@@ -112,7 +114,7 @@ export type KarriereStationZeile = {
 
 export type KarriereSpieltag = { spieltag: number; disziplinId: string; pp: number; platz: number | null; von: number };
 
-export type KarriereFruehesLeben = { leben: number; saisonNr: number; alterEnde: number; teamName: string | null; staerke: number };
+export type KarriereFruehesLeben = { leben: number; saisonNr: number; alterEnde: number; teamName: string | null };
 
 export type KarriereDaten = {
   version: 1;

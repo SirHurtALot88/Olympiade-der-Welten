@@ -51,6 +51,7 @@ export function VerlaufTafel({ zeilen }: { zeilen: SichtZeile[] }) {
     { text: "Player Points", rechts: z.pp == null ? "–" : de(z.pp) },
     { text: "PP-Rang", rechts: z.ppRang == null ? "–" : `${z.ppRang} von ${z.ppRangVon}` },
     { text: "Stärke", rechts: z.staerke == null ? "–" : de(z.staerke) },
+    { text: "Echter Schnitt", rechts: z.staerkeRoh == null ? "–" : de(z.staerkeRoh) },
     { text: "Marktwert", rechts: z.mwText ?? "–" },
     { text: "Medaillen", rechts: z.gold == null ? "–" : [`${z.gold} G`, z.silber == null ? null : `${z.silber} S`, z.bronze == null ? null : `${z.bronze} B`, z.podium ? `${z.podium}× Podium` : null].filter(Boolean).join(" · ") },
     { text: "Verpasste Spieltage", rechts: z.verpasst ?? "–" },

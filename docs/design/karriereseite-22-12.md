@@ -148,3 +148,8 @@ Die **bleibende Folge** einer Verletzung aus dem Mockup fehlt: je Verletzung ist
 **Spieler des Spiels** (Spalte SdS, Kachel) zählt die Duelle, in denen er die meisten PP beider Teams holte (beim Mini-DM der Vierergruppe), wie der Stern am Spielende; Gleichstand zählt für alle. Gespeichert je Saison in `karriereArchiv.spielBeste`; Saisons davor zeigen „–“. Die Auszeichnung „Spieler des Spieltags“ im Reiter Awards ist etwas anderes (Tagesbester beider Ligen).
 
 Ab der zehnten Saison (frühere Leben mitgezählt) scrollt nur die Tabelle (`TABELLE_VOLL_AB`).
+
+## Nachbesserung nach der Abnahme (22.12.)
+
+- **Stärke** je Saison ist dieselbe Zahl wie oben im Profil (Mittel der zwölf Attribute, am Anker der Welt gestreckt), nicht der OVR Liga; der echte Schnitt steht im Hover. Abgeschlossene Saisons rechnen mit den Attributen am Saisonende (`playerProgressionEvents`), Ausland und Bank mit dem neuen Feld im `karriereArchiv`; sonst „–“. Frühere Leben zeigen keine Stärke, weil dort nur ein gewichteter Gesamtwert gespeichert ist.
+- **Wechsel aus dem Ausland** zählen mit, auch wenn der Kauf keinen Abgeber nennt oder zwischen zwei Auslandsklubs kein Transfer gebucht wurde (abgeleitet aus den Saisonzeilen).

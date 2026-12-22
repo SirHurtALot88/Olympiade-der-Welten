@@ -13,6 +13,7 @@
 import type { DisciplineResultRecord, GameState, KarriereArchiv } from "@/lib/data/olyDataTypes";
 import type { SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -21,6 +22,9 @@ export const KARRIERE_ARCHIV_VERSION = 1 as const;
 
 const zweiStellen = (x: number) => Math.round(x * 100) / 100;
 const zahlOderNull = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? zweiStellen(x) : null);
+
+/** Echter Schnitt der zwölf Attribute am Saisonende (daraus zeigt die Karriere die Stärke). Unsere eingesetzten Spieler haben ihn in der Entwicklung. */
+const schnittVon = (player: GameState["players"][number] | undefined) => zahlOderNull(player ? mittelDerZwoelfAttribute(player) : null);
 
 /**
  * SPIELER DES SPIELS (wie der Stern am Spielende): wer in einem Duell (eine Disziplin an einem Spieltag, beide Teams; beim
@@ -61,6 +65,7 @@ function auslandZeilen(gameState: GameState, seasonId: string): KarriereArchiv["
   const platzVon = new Map(SCHATTEN_STAMM.map((s, i) => [s.id, plaetze?.[i] || null] as const));
   const ppVon = new Map((wertung?.spieler ?? []).map((z) => [z[0], z] as const));
   const marktwertVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const zeilen: KarriereArchiv["ausland"] = [];
   const erfasst = new Set<string>();
   const zeile = (playerId: string, klubId: string | null, gehalt: number | null) => {
@@ -75,6 +80,7 @@ function auslandZeilen(gameState: GameState, seasonId: string): KarriereArchiv["
       wertung ? pp?.[2] ?? 0 : null,
       zahlOderNull(gehalt),
       zahlOderNull(marktwertVon.get(playerId)),
+      schnittVon(spielerVon.get(playerId)),
     ]);
   };
   for (const team of welt.teams) for (const vertrag of team.spieler) zeile(vertrag.p, team.id, vertrag.g);
@@ -116,7 +122,10 @@ export function baueKarriereArchiv(input: {
   const bank: KarriereArchiv["bank"] = laufend
     ? gameState.rosters
         .filter((r) => !input.mitEinsatz.has(r.playerId))
-        .map((r) => [r.playerId, r.teamId, zahlOderNull(r.salary), zahlOderNull(gameState.players.find((p) => p.id === r.playerId)?.marketValue)])
+        .map((r) => {
+          const player = gameState.players.find((p) => p.id === r.playerId);
+          return [r.playerId, r.teamId, zahlOderNull(r.salary), zahlOderNull(player?.marketValue), schnittVon(player)];
+        })
     : [];
   const wertung = gameState.schattenWelt?.wertung;
   const ausfaelle: KarriereArchiv["ausfaelle"] =

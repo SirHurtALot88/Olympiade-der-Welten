@@ -65,7 +65,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         testId="spielerprofil-karriere-tabelle-saisons"
         className="kr-tabelle"
       >
-        <SaisonTabelle daten={daten} zeilen={zeilen} verdecktStaerke={staerkeVerdeckt} />
+        <SaisonTabelle daten={daten} zeilen={zeilen} />
       </Tafel>
       {erste ? <SpieltageTafel daten={daten} /> : null}
       <div className={`kr-unten${erste ? (geschichte ? " is-vier" : " is-drei") : geschichte ? " is-fuenf" : ""}`}>
