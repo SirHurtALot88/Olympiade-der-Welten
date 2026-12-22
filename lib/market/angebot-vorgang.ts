@@ -46,6 +46,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlungsStandFuer, verhandlungsUrteil, verhandlungsWunsch, type AngebotPaket, type VerhandlungsKontext, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
+import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
@@ -143,8 +144,8 @@ export function spielerGespraechOffen(gameState: GameState, angebot: AngebotVorg
 }
 
 /** Der Preis des Verkaeufers fuer DIESEN Kaeufer (mit Interessen der Gegenseite, wenn der Stempel gilt). Eine Stelle fuer Wunsch und Antwort. */
-function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null) {
-  return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null);
+function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null, mitTausch = false) {
+  return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null, mitTausch);
 }
 
 /** Antwortet die KI fuer dieses Team? KI-Teams immer, menschliche Teams nur mit Bereich Transfers = KI (`isBereichDelegiert`). */
@@ -608,7 +609,7 @@ export function antwortDerVerkaeuferKi(
   mitbieter?: number;
   rivale?: boolean;
 } {
-  const preisOhneKlauseln = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache);
+  const preisOhneKlauseln = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache, Boolean(angebot.tauschAbgangPlayerId));
   if (!preisOhneKlauseln.ok) return { status: "abgelehnt", grund: preisOhneKlauseln.grund === "kein_preis" ? "nicht_zu_haben" : preisOhneKlauseln.grund };
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus sind dem Verkaeufer etwas wert (nach Alter, Potenzial und Kaderrang); so viel weniger Geld verlangt er.
   const klauselWerte =
@@ -966,7 +967,7 @@ function fuehreEinsAus(
     return { angebotId: angebot.id, ergebnis: "gescheitert", grund: genommen.has(angebot.playerId) ? "ueberboten" : "spieler_nicht_mehr_im_kader" };
   }
   const grenze = rosterMaxFuer(kaderPlusFuer(snapshot));
-  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
+  if (kaderGroesse(snapshot, angebot.kaeuferTeamId) >= grenze && !aktuell.tauschAbgangPlayerId) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };
   if (kaderGroesse(snapshot, angebot.verkaeuferTeamId) <= 0) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
   const preis = runde(angebot.betrag);
   // ABLOESE-RATEN (21.12.): jetzt, im offenen Fenster, ist klar, in welche Saison die erste Rate faellt; Sofortbetrag und Saisonanteil rechnen auf diesem Stand.
@@ -991,6 +992,7 @@ function fuehreEinsAus(
       idempotencyKey: `${schluessel}:verkauf`,
     });
     if (!verkauf.activePlayerRemoved) return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "verkauf_nicht_moeglich" };
+    const tausch = fuehreTauschAbgangAus(input, aktuell, schluessel, roster.salary ?? 0);
     const kauf = executeLocalTransfermarktBuy({
       saveId: input.saveId,
       seasonId: snapshot.season.id,
@@ -1011,6 +1013,7 @@ function fuehreEinsAus(
           }
         : {}),
       bypassSoldThisSeasonCooldown: true,
+      ...(tausch.gehaltAbgang > 0 ? { tauschGehalt: tausch.gehaltAbgang } : {}),
       idempotencyKey: `${schluessel}:kauf`,
     });
     if (!kauf.activePlayerCreated) {

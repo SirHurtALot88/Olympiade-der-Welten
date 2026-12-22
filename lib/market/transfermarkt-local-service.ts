@@ -1300,6 +1300,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       rosterBefore,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
   }
@@ -1617,6 +1618,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       rosterBefore: rosterBefore,
       playerMin: teamContext?.playerMin ?? null,
       laufzeit: contractLength,
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -2997,6 +2999,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }

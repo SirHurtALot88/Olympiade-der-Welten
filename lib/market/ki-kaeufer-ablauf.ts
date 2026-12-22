@@ -13,6 +13,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv } from "@/lib/market/angebot-vorgang";
 import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -29,7 +30,9 @@ export function legeKiAngebote(gameState: GameState): GameState {
   for (const gebot of gebote.gebote) {
     if (!istKiTeam(stand, gebot.teamId) || !kiAntwortetFuer(stand, gebot.teamId)) continue;
     // Wie V3 (`ki-angebote.ts`): nicht zu haben oder Kader schon voll heisst kein Angebot.
-    if (gebot.verfuegbarkeit === "nicht-zu-haben" || stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze) continue;
+    if (gebot.verfuegbarkeit === "nicht-zu-haben") continue;
+    // KI-TAUSCH (lib/ai/ki-tausch.ts): mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
+    if (stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze && !gebot.tauschAbgangPlayerId) continue;
     if ((neuJeTeam.get(gebot.teamId) ?? 0) >= KI_KAEUFER.maxNeueJeTeam) continue;
     const roster = stand.rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
     if (!roster) continue;
@@ -57,7 +60,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
       kiZahlung: zb,
     });
     if (!ergebnis.ok) continue;
-    stand = ergebnis.gameState;
+    stand = mitTauschAbgang(ergebnis.gameState, ergebnis.angebot.id, gebot.tauschAbgangPlayerId);
     neuJeTeam.set(gebot.teamId, (neuJeTeam.get(gebot.teamId) ?? 0) + 1);
     if (mensch) anMensch.set(gebot.besitzerTeamId, (anMensch.get(gebot.besitzerTeamId) ?? 0) + 1);
   }
