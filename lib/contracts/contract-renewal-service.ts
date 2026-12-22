@@ -1,4 +1,10 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
+import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
+import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
+import { friereKaufErwartungEin } from "@/lib/board/transfer-bilanz";
+import { waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { createHash, randomUUID } from "node:crypto";
 
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -153,6 +159,8 @@ export type ContractRenewalPreviewRow = {
   recommendedAction: "renew" | "sell_or_replace" | "release" | "manual_decision" | "no_action";
   renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | "laufzeit" | null;
   canRenewEffective: boolean;
+  /** Wuerde die KI ihn verlaengern, wenn nur die Kasse nicht im Weg stuende? (`kader_sicherung`) */
+  willVerlaengern?: boolean;
   decisionReason: string | null;
   marketValue: number | null;
   ovr: number | null;
@@ -1488,6 +1496,7 @@ function buildPreviewRow(input: {
     recommendedAction,
     renewalBlockReason,
     canRenewEffective,
+    willVerlaengern: wouldRenew,
     decisionReason,
     marketValue: roundMoney(marketValue),
     ovr: rating?.ovrNormalized ?? null,
@@ -1701,13 +1710,14 @@ function bestimmeNichtHaltbareVerlaengerungen(
   playersById: Map<string, Player>,
 ): Set<string> {
   const blockiert = new Set<string>();
-  if (!kaufHaltbarAktivFuer(state)) return blockiert;
+  // KADER_SICHERUNG (22.12.): kein Polster entscheidet mehr, ob ein eigener Spieler bleibt.
+  if (!kaufHaltbarAktivFuer(state) || kaderSicherungAktivFuer(state)) return blockiert;
   const jeTeam = new Map<string, RosterEntry[]>();
   for (const entry of state.rosters) jeTeam.set(entry.teamId, [...(jeTeam.get(entry.teamId) ?? []), entry]);
   const pflicht = pflichtKaderFuer(state);
   for (const [teamId, eintraege] of jeTeam) {
     const kandidaten = eintraege.filter((entry) => {
-      if (statusAfterSeasonTick(entry).nextStatus !== "out_of_contract") return false;
+      if (statusAfterSeasonTick(entry).nextStatus !== "out_of_contract" || vorvertragZugesagt(state, entry.playerId)) return false;
       const row = rowsByRosterId.get(entry.id);
       return row?.controlMode === "ai" && row.recommendedAction === "renew" && row.canRenewEffective && !istVerkaufGeplant(kiVerkaufsabsicht, teamId, entry.playerId);
     });
@@ -1717,6 +1727,11 @@ function bestimmeNichtHaltbareVerlaengerungen(
       .filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract")
       .reduce((summe, entry) => summe + (entry.salary ?? 0), 0);
     let kader = eintraege.filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract").length;
+    // VORVERTRAG (22.12.): wer zugesagt hat, kommt dazu und belegt Gehalt und Platz, bevor die eigenen Verlaengerungen gerechnet werden.
+    for (const zusage of vorvertraegeDerSaison(state).filter((v) => v.zielTeamId === teamId && v.status === "zugesagt")) {
+      rechnung += zusage.gehalt;
+      kader += 1;
+    }
     const wert = (entry: RosterEntry) => playersById.get(entry.playerId)?.marketValue ?? entry.currentValue ?? 0;
     for (const entry of [...kandidaten].sort((a, b) => wert(b) - wert(a))) {
       const row = rowsByRosterId.get(entry.id)!;
@@ -1861,9 +1876,55 @@ export function computeSeasonEndContractTick(
    * auslaufendem vertrag").
    */
   const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
+  // VORVERTRAG (22.12.): wer woanders zugesagt hat, wechselt hier direkt; er wird nie verlaengert, nie freigegeben und ist nie vereinslos.
+  const vorvertragVollzogen: VorvertragVollzug[] = [];
+  // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): faellt ein KI-Team durch auslaufende Vertraege unter 11, werden die guenstigsten um ein Jahr verlaengert.
+  // Wer woanders zugesagt hat (Vorvertrag), geht: er zaehlt hier weder als Verbleib noch als Kandidat, beim Ziel-Team zaehlt er als Zugang.
+  const zugaenge = vorvertraegeDerSaison(sourceState)
+    .filter((v) => v.status === "zugesagt" && !v.ausland)
+    .map((v) => ({ rosterId: `vorvertrag:${v.id}`, teamId: v.zielTeamId, bleibt: true, gehaltDanach: v.gehalt, verlaengerungsGehalt: null, nurKasseFehlt: false }));
+  const sicherung = waehleKaderSicherungVerlaengerungen(sourceState, [
+    ...zugaenge,
+    ...sourceState.rosters.map((entry) => {
+      const row = rowsByRosterId.get(entry.id);
+      const laeuftAus = statusAfterSeasonTick(entry).nextStatus === "out_of_contract";
+      if (laeuftAus && vorvertragZugesagt(sourceState, entry.playerId)?.vonTeamId === entry.teamId) {
+        return { rosterId: entry.id, teamId: entry.teamId, bleibt: false, gehaltDanach: 0, verlaengerungsGehalt: null, nurKasseFehlt: false };
+      }
+      const geplant = row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
+      const verlaengertOhnehin =
+        row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
+      const will = row?.morale?.contractIntent;
+      const verweigert = row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
+      const bleibt = !laeuftAus || row?.controlMode === "manual" || Boolean(verlaengertOhnehin);
+      const angebot = laeuftAus && row?.controlMode === "ai" && !geplant && !verweigert ? row.renewalSalaryPreview ?? entry.salary : null;
+      return {
+        rosterId: entry.id,
+        teamId: entry.teamId,
+        bleibt,
+        gehaltDanach: bleibt ? (verlaengertOhnehin ? row?.renewalSalaryPreview ?? entry.salary : entry.salary) : 0,
+        verlaengerungsGehalt: angebot,
+        nurKasseFehlt: row?.renewalBlockReason === "cash_gate" && row.willVerlaengern === true,
+      };
+    }),
+  ]);
   for (const entry of sourceState.rosters) {
     const tick = statusAfterSeasonTick(entry);
     if (tick.nextStatus === "out_of_contract") {
+      const vollzug = vorvertragVollzug(sourceState, entry, {
+        eventId: `contract-event:${randomUUID()}`,
+        timestamp: new Date().toISOString(),
+        controlMode: rowsByRosterId.get(entry.id)?.controlMode ?? null,
+      });
+      if (vollzug) {
+        vorvertragVollzogen.push(vollzug);
+        if (vollzug.eintrag) nextRosters.push(vollzug.eintrag);
+        transferHistory.push(...vollzug.history);
+        contractEvents.push(vollzug.event);
+        const handgeld = vollzug.record.handgeld?.betrag ?? 0;
+        if (handgeld > 0) cashDeltaByTeamId.set(vollzug.record.zielTeamId, (cashDeltaByTeamId.get(vollzug.record.zielTeamId) ?? 0) - handgeld);
+        continue;
+      }
       const row = rowsByRosterId.get(entry.id);
       if (row?.controlMode === "manual") {
         nextRosters.push({
@@ -1889,13 +1950,14 @@ export function computeSeasonEndContractTick(
        */
       const verkaufGeplant =
         row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
-      if (row?.controlMode === "ai" && row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)) {
+      const gesichert = sicherung.has(entry.id);
+      if (row?.controlMode === "ai" && (gesichert || (row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)))) {
         const newSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
-        const contractShape = row.recommendedContractShape ?? "balanced";
+        const contractShape = gesichert ? "balanced" : row.recommendedContractShape ?? "balanced";
         const bridgeRenew =
           row.renewalBlockReason === "heuristic" &&
           (teamReleaseCounts.get(entry.teamId) ?? 0) >= MAX_RELEASES_PER_TEAM_PER_TICK;
-        const renewLength = bridgeRenew ? 1 : row.recommendedLength;
+        const renewLength = gesichert || bridgeRenew ? 1 : row.recommendedLength;
         const nextContractSchedule = buildContractSalarySchedule({
           annualSalary: newSalary,
           contractLength: renewLength,
@@ -1932,7 +1994,7 @@ export function computeSeasonEndContractTick(
             oldLength: normalizeLength(entry.contractLength),
             newLength: renewLength,
             source: "ai_contract_renewal",
-            decisionReason: row.decisionReason,
+            decisionReason: gesichert ? "kader_sicherung" : row.decisionReason,
           }),
         );
         continue;
@@ -2066,10 +2128,17 @@ export function computeSeasonEndContractTick(
       ...sourceState.logs,
     ],
   };
+  let gameStateMitVorvertraegen = vorvertraegeAbschliessen(gameState, vorvertragVollzogen);
+  if (vorvertragVollzogen.some((v) => v.eintrag)) {
+    gameStateMitVorvertraegen = applyDefaultTrainingFieldsToRosteredPlayers(gameStateMitVorvertraegen);
+    for (const v of vorvertragVollzogen) {
+      if (v.eintrag) gameStateMitVorvertraegen = friereKaufErwartungEin(gameStateMitVorvertraegen, v.eintrag.teamId, v.eintrag.playerId);
+    }
+  }
   const relationshipEvents = buildPromisedRoleRelationshipEvents(sourceState);
   const relationshipEventIds = new Set(relationshipEvents.map((event) => event.eventId));
   const gameStateWithRelationshipEvents: GameState = {
-    ...gameState,
+    ...gameStateMitVorvertraegen,
     playerRelationshipEvents: [
       ...relationshipEvents,
       ...(sourceState.playerRelationshipEvents ?? []).filter((event) => !relationshipEventIds.has(event.eventId)),
@@ -2414,8 +2483,12 @@ export function previewContractRenewalAction(input: {
    * Saison-1-Draft-Picks, nicht nach dem letzten Spieltag, Rueckweg `OLY_VERLAENGERUNG_IN_SAISON=0`. Dieselben Regeln
    * fuer Mensch und KI, weil beide hier durchlaufen.
    */
+  // VORVERTRAG (22.12.): liegen fremde Angebote vor, darf auch ein Draft-Pick in Saison 1 dagegen halten (sonst waere er chancenlos).
+  const fremdeAngebote = input.action === "renew" ? vorvertragOffeneAngebote(input.save.gameState, input.playerId).length : 0;
   const inSaisonBlockingReasons =
-    input.action === "renew" && rosterEntry ? pruefeInSaisonVerlaengerung(input.save.gameState, rosterEntry, contractLength) : [];
+    input.action === "renew" && rosterEntry
+      ? pruefeInSaisonVerlaengerung(input.save.gameState, rosterEntry, contractLength).filter((grund) => !(fremdeAngebote > 0 && grund === "in_season_renewal_draft_s1"))
+      : [];
 
   /**
    * FINANZKONZEPT V2: Gehaltserhoehungen bei Verlaengerungen zaehlen gegen den Gehaltstopf des Vorstands. Hart, Mensch und
@@ -2435,6 +2508,10 @@ export function previewContractRenewalAction(input: {
     input.action === "renew" && player && input.marketingKlausel === 1 && werbeklauselAktiv(input.save.gameState) && !klauselErlaubt(1, klauselTraits)
       ? ["werbeklausel_vom_spieler_abgelehnt"]
       : [];
+  const vorvertragSperre =
+    input.action === "renew" && rosterEntry
+      ? vorvertragVerlaengerungsSperre(input.save.gameState, input.playerId, { wechselwille: negotiationPreview?.acceptanceScore, gehalt: neuesGehalt })
+      : null;
   if (input.action === "renew" && rosterEntry && team) {
     const vorstand = pruefeVerlaengerungGegenVorstandFreigabe(input.save.gameState, input.teamId, {
       altesGehalt: rosterEntry.salary ?? 0,
@@ -2451,6 +2528,7 @@ export function previewContractRenewalAction(input: {
       moraleBlockingReasons.length === 0 &&
       vorstandBlockingReasons.length === 0 &&
       inSaisonBlockingReasons.length === 0 &&
+      !vorvertragSperre &&
       verdiktBlockingReasons.length === 0 &&
       klauselBlockingReasons.length === 0,
     saveId: input.save.saveId,
@@ -2494,6 +2572,7 @@ export function previewContractRenewalAction(input: {
         ...verdiktBlockingReasons,
         ...vorstandBlockingReasons,
         ...inSaisonBlockingReasons,
+        ...(vorvertragSperre ? [vorvertragSperre] : []),
         ...klauselBlockingReasons,
       ]),
     ),

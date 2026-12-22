@@ -6,6 +6,7 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { leerText } from "./ausland-leer";
 import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -533,7 +534,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
               </div>
             );
           })}
-          {zeilen.length === 0 ? <div className="spr-leer">Noch kein Einsatz in dieser Saison.</div> : null}
+          {zeilen.length === 0 ? <div className="spr-leer">{leerText(data)}</div> : null}
         </div>
       </Abschnitt>
       <VollerBericht voll="performance" onOpenFull={onOpenFull} />

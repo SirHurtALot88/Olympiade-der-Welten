@@ -119,3 +119,14 @@ export function vertragsentscheidungSperrgruende(gameState: GameState): string[]
   for (const eintrag of offeneVertragsentscheidungen(gameState)) jeTeam.set(eintrag.teamId, (jeTeam.get(eintrag.teamId) ?? 0) + 1);
   return [...jeTeam].map(([teamId, anzahl]) => `${VERTRAGSENTSCHEIDUNG_OFFEN}:${teamId}:${anzahl}`);
 }
+
+/** Der Sperrgrund in Worten: welches Team und welche Spieler noch offen sind. `null`, wenn der Code kein Vertrags-Sperrgrund ist. */
+export function vertragsSperrText(gameState: GameState, code: string): string | null {
+  const [grund, teamId] = code.split(":");
+  if (grund !== VERTRAGSENTSCHEIDUNG_OFFEN || !teamId) return null;
+  const spielerNachId = new Map(gameState.players.map((spieler) => [spieler.id, spieler.name] as const));
+  const namen = offeneVertragsentscheidungen(gameState, teamId).map((eintrag) => spielerNachId.get(eintrag.playerId) ?? eintrag.playerId);
+  if (namen.length === 0) return null;
+  const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.name ?? teamId;
+  return `Noch offen bei ${team}: ${namen.join(", ")}. Je Spieler verlängern oder freigeben.`;
+}

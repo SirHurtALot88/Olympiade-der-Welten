@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * MARKETING im Broadcast-Stil (22.11., Bau nach docs/design/marketing-22-11.md, Runde 3). Vorlage: public/mockups/marketing-22-11.html.
+ * MARKETING im Broadcast-Stil (22.11., docs/design/marketing-22-11.md). Seit 22.12. vier volle Ansichten (Fans, Marketing, Verlauf,
+ * Markenbotschafter; docs/design/marketing-preisgeld-konzept-21-12.md, Mockup public/mockups/marketing-preisgeld-21-12.html).
  * Neu gebaut, nicht in eine alte Seite eingehaengt. NUR der eigene Kader (Chris: „im Marketing brauch ich nur meine eigenen Spieler und
  * wie die sich warum und wie aufs Marketing auswirken“): je Spieler die Zerlegung in drei Schritten, Reichweite, Passung zu den Fans,
  * Team-Anteil. Alle Zahlen kommen aus `marketingTeamUebersicht` (dieselbe Funktion, die die Buchung je Spieltag und die GuV lesen):
@@ -11,75 +12,55 @@
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { holeArenaStand } from "@/lib/arena/arena-stand";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { FARB_NAMEN, FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
+import { gewaehltesAushaengeschild } from "@/lib/marketing/marketing-kontext";
+import { buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
+import { getLeagueOf } from "@/lib/season/league-split";
 import { gueltigerMarketingStempel, marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
-import { marketingTeamUebersicht, type MarketingKaderZeile } from "@/lib/marketing/marketing-team";
+import { marketingTeamUebersicht, type MarketingKaderZeile, type MarketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
+import MarketingFans from "./MarketingFans";
+import { C1, FARB_VAR, MINUS, Marke, ganz, tonKlasse, tonWort, vz, z1 } from "./marketing-bausteine";
 
 import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
 import { MarketingName } from "@/app/foundation/marketing/MarketingName";
-import { KlasseIkon } from "@/app/foundation/ClassIcon";
-import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
-export type MarketingKontextReiter = "fan" | "spieler" | "verlauf";
-export type MarketingAnsicht = "kader" | "gesicht";
+export type MarketingAnsicht = "fans" | "marketing" | "verlauf" | "botschafter";
 
 export type MarketingModernProps = {
   gameState: GameState;
   /** Das aktive Team des Managers (`activeManagerTeamId`); nie ein fremdes. */
   teamId: string | null;
-  startKontext?: MarketingKontextReiter;
+  /** Ansicht beim Oeffnen (Tests, Aufnahmen). */
+  startAnsicht?: MarketingAnsicht;
   /** Vorgewaehlter Spieler (Tests, Aufnahmen). */
   startSpieler?: string | null;
   /** Aushaengeschild waehlen (`POST /api/marketing`); ohne Funktion nur lesen. */
   onAktion?: MarketingAktionFn;
   /** Darf der Aufrufer fuer dieses Team schreiben (eigener Manager)? */
   kannSchreiben?: boolean;
-  startAnsicht?: MarketingAnsicht;
   /** Klick auf einen Spielernamen. */
   onOpenPlayer?: (playerId: string) => void;
 };
 
-const FARB_VAR = ["var(--bc-p1)", "var(--bc-p4)", "var(--bc-p5)", "var(--bc-p6)"];
-const MINUS = "−";
-
-function z1(v: number): string {
-  const r = Math.round(v * 10) / 10;
-  return `${r < 0 ? MINUS : ""}${Math.abs(r).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-}
-const C1 = (v: number) => `${z1(v)} C`;
-function vz(v: number): string {
-  return `${v > 0 ? "+" : v < 0 ? MINUS : "±"}${Math.abs(v).toLocaleString("de-DE", { maximumFractionDigits: 2 })}`;
-}
-/** Beitrag als ganze Prozentpunkte: +12 / −7 / ±0. */
+/** pp: Beitrag als ganze Prozentpunkte: +12 / −7 / ±0. */
 function pp(v: number): string {
   const r = Math.round(v * 100);
   return `${r > 0 ? "+" : r < 0 ? MINUS : "±"}${Math.abs(r)}`;
-}
-const tonKlasse = (v: number) => (v > 0.004 ? "bc-delta bc-plus" : v < -0.004 ? "bc-delta bc-minus" : "bc-delta bc-null");
-
-function tonWort(ton: number): string {
-  if (ton <= -0.6) return "Bösewicht-Seite";
-  if (ton <= -0.2) return "eher Schurke";
-  if (ton < 0.2) return "Mitte";
-  if (ton < 0.6) return "eher Liebling";
-  return "Liebling-Seite";
-}
-
-function Marke({ text, art, ikon }: { text: string; art?: "po" | "ne" | "neu" | "leer"; ikon?: ReactNode }) {
-  return <span className={`mk-marke${art ? ` is-${art}` : ""}`}>{ikon}{text}</span>;
 }
 
 function SortKopf({
@@ -145,22 +126,17 @@ function PassungZelle({ z }: { z: MarketingKaderZeile }) {
 
 function AnteilZelle({ z }: { z: MarketingKaderZeile }) {
   const e = z.ergebnis;
-  const gruende = e.bausteine
-    .filter((b) => b.punkte !== 0)
-    .sort((a, b) => Math.abs(b.punkte) - Math.abs(a.punkte))
-    .slice(0, 2);
+  const gruende = e.bausteine.filter((b) => b.punkte !== 0).sort((a, b) => Math.abs(b.punkte) - Math.abs(a.punkte));
+  const haupt = gruende[0];
+  const kurz = (b: (typeof gruende)[number]) => `${b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`;
   return (
-    <div className="mk-aq">
+    <div className="mk-aq" title={gruende.map((b) => `${kurz(b)}: ${b.text}`).join("\n")}>
       <div className="mk-balken">
         <i style={{ width: `${e.teamAnteilProzent}%` }} />
       </div>
       <div className="mk-aqt">
         <b className="bc-t">{e.teamAnteilProzent} %</b>
-        <small>
-          {gruende.length === 0
-            ? "Standard"
-            : gruende.map((b) => `${b.label === "Persönlichkeit" ? (b.text.split(" · ")[0] ?? b.label) : b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`).join(" · ")}
-        </small>
+        <small>{haupt ? kurz(haupt) : "Standard"}</small>
       </div>
     </div>
   );
@@ -223,12 +199,14 @@ function KaderTabelle({
             data-testid={`mk-zeile-${z.playerId}`}
           >
             <span className="mk-name">
-              <b><MarketingName id={z.playerId} name={z.name} onOpenPlayer={onOpenPlayer} /></b>
+              <span className="mk-nz">
+                <b><MarketingName id={z.playerId} name={z.name} onOpenPlayer={onOpenPlayer} /></b>
+                {z.istGesicht ? <Marke text="BOTSCHAFTER" art="neu" /> : null}
+                {z.ergebnis.verletztHalb ? <Marke text="VERLETZT" art="ne" /> : null}
+              </span>
               <small>
                 <i className="mk-kl" />
                 <KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}
-                {z.istGesicht ? <Marke text="MARKENBOTSCHAFTER" art="neu" /> : null}
-                {z.ergebnis.verletztHalb ? <Marke text="VERLETZT" art="ne" /> : null}
               </small>
             </span>
             <ReichweiteBalken z={z} />
@@ -264,98 +242,58 @@ function KaderTabelle({
   );
 }
 
-function Karten({ u, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number }) {
-  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · Deckel: 15 bis ${grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team`;
+function Kasten({ titel, wert, unten, art, tipp }: { titel: string; wert: string; unten: string; art?: "grau" | "ziel"; tipp?: string }) {
   return (
-    <div className="mk-karten">
-      <section className="mk-karte" aria-label="Wohin das Werbegeld geht">
-        <h3>Wohin das Werbegeld geht</h3>
-        <dl>
-          <div><dt>Werbegeld im Kader</dt><dd className="bc-t">{C1(u.werbegeld)}</dd></div>
-          <div><dt>an die Spieler (Moral)</dt><dd className="bc-t">{C1(u.spielerAnteile)}</dd></div>
-          <div><dt>Team-Anteile{u.deckelGreift ? " (Deckel 12 C)" : ""}</dt><dd className="bc-t">{C1(u.teamAnteile)} <small>({u.mittlererAnteilProzent} %)</small></dd></div>
-          <div><dt>Teammarke (nach Budget-Rang)</dt><dd className="bc-t">{C1(u.teammarke)}</dd></div>
-          {(() => {
-            const vorFaktor = u.teammarke + u.teamAnteile;
-            const faktor = vorFaktor > 0 ? u.ansKasse / vorFaktor : 1;
-            return Math.abs(faktor - 1) > 0.005
-              ? <div><dt data-bc-tip="Teammarke plus Team-Anteile, mit dem Einnahmen-Faktor der Saison malgenommen (Weltlage).">× Einnahmen-Faktor der Saison</dt><dd className="bc-t">{`×${faktor.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</dd></div>
-              : null;
-          })()}
-          <div className="is-su"><dt>in der Kasse je Saison</dt><dd className="bc-t">{C1(u.ansKasse)}</dd></div>
-        </dl>
-      </section>
-      <section className="mk-karte" aria-label="Team-Anteil dynamisch">
-        <h3 data-bc-tip={teamAnteilTipp}>Team-Anteil</h3>
-        <dl>
-          <div><dt>Teamerfolg</dt><dd className="bc-t">{vz(u.erfolg.punkte)} <small>{u.erfolg.grund}</small></dd></div>
-        </dl>
-      </section>
+    <div className={`mk-fk${art ? ` is-${art}` : ""}`} data-bc-tip={tipp}>
+      <em>{titel}</em>
+      <b className="bc-t">{wert}</b>
+      <span>{unten}</span>
     </div>
   );
 }
 
-function Liste({ titel, daten, art }: { titel: string; daten: { rassen: string[]; klassen: string[]; traits: string[] }; art: "po" | "ne" }) {
-  const zeile = (name: string, items: string[], ikon?: (m: string) => ReactNode) => (
-    <div className="mk-lz">
-      <em>{name}</em>
-      <span>{items.length ? items.map((m) => <Marke key={m} text={m.toUpperCase()} art={art} ikon={ikon?.(m)} />) : <Marke text="KEINE" art="leer" />}</span>
-    </div>
-  );
+/** Die Rechenzeile „Wohin das Werbegeld geht“: Werbegeld, davon an die Spieler, Team-Anteile plus Teammarke mal Weltlage gleich Kasse. */
+function Geldfluss({ u, spieltage, grenze, liga }: { u: MarketingTeamUebersicht; spieltage: number; grenze: number; liga: { name: string; rang: number; von: number } | null }) {
+  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen: 15 bis ${grenze} % · Sicherheitsnetz 22 / 25 / 28 % vom Gehalt (je Klausel) · Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C je Team. Teamerfolg der Vorsaison: ${vz(u.erfolg.punkte)} (${u.erfolg.grund}).`;
+  const vorFaktor = u.teammarke + u.teamAnteile;
+  const faktor = vorFaktor > 0 ? u.ansKasse / vorFaktor : 1;
+  const bringen = u.zeilen.filter((z) => z.ergebnis.werbegeld >= 0.05).length;
   return (
-    <div className="mk-liste">
-      <h4>{titel}</h4>
-      {zeile("Rassen", daten.rassen, (m) => <RasseIkon race={m} size="1.2em" />)}
-      {zeile("Klassen", daten.klassen, (m) => <KlasseIkon klasse={m} size="1.2em" />)}
-      {zeile("Wesenszüge", daten.traits.map(traitAnzeige))}
-    </div>
-  );
-}
-
-function FarbeBalken({ farbe, start }: { farbe: Fanfarbe; start: Fanfarbe }) {
-  return (
-    <div className="mk-farbe">
-      {FARB_NAMEN.map((n, i) => {
-        const d = Math.round((farbe[i]! - start[i]!) * 10) / 10;
-        return (
-          <div key={n} className="mk-fz">
-            <b style={{ color: FARB_VAR[i] }}>{n}</b>
-            <span className="mk-fb"><i style={{ width: `${Math.min(100, (farbe[i]! / 12) * 100)}%`, background: FARB_VAR[i] }} /></span>
-            <span className="bc-t">{z1(farbe[i]!)}</span>
-            <small className={tonKlasse(d)}>{Math.abs(d) < 0.05 ? "wie am Start" : `${d > 0 ? "+" : MINUS}${z1(Math.abs(d))} seit dem Start`}</small>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function KontextFan({ u }: { u: ReturnType<typeof marketingTeamUebersicht> }) {
-  const p = u.profil;
-  const achse = 50 + p.ton * 50;
-  const start = FANPROFILE[u.teamId]?.farbeStart ?? ([5, 5, 5, 5] as Fanfarbe);
-  return (
-    <div className="mk-kb" data-testid="mk-kontext-fan">
-      <div className="mk-kopf">
-        <span className="gk">Deine Fans</span>
-        <h3>{p.zielgruppe}</h3>
-        <p className="mk-klein">
-          <span data-bc-tip="Schlechte Manieren sind kein schlechtes Marketing: der Ton dreht nur die Richtung, Kante schlägt die brave Mitte.">Ton {vz(Math.round(p.ton * 100) / 100)} · {tonWort(p.ton)}.</span>
-        </p>
-        <div className="mk-ton"><u style={{ left: `${achse}%` }} /></div>
-        <div className="mk-ton-l"><span>Bösewicht</span><span>Mitte</span><span>Liebling</span></div>
+    <section className="fin-pan mk-fluss" aria-label="Wohin das Werbegeld geht">
+      <div className="fin-pk">
+        <h2>Wohin das Werbegeld geht</h2>
+        <span className="fin-sp" />
+        <span className="fin-hin">Je Saison · gebucht je Spieltag als Posten „Marketing“</span>
       </div>
-      <Liste titel="Fans mögen" daten={p.mag} art="po" />
-      <Liste titel="Fans meiden" daten={p.meidet} art="ne" />
-      <div className="mk-kopf">
-        <span className="gk">Farbe der Fans</span>
-        <FarbeBalken farbe={p.fanfarbe} start={start} />
+      <div className="mk-fluss-zeile">
+        <Kasten titel="Werbegeld im Kader" wert={C1(u.werbegeld)} unten={`${bringen} von ${u.zeilen.length} Spielern bringen etwas`} />
+        <span className="mk-op" aria-hidden="true">→</span>
+        <Kasten titel="An die Spieler" wert={C1(u.spielerAnteile)} unten="hebt ihre Moral, nicht die Kasse" art="grau" />
+        <span className="mk-op" aria-hidden="true">·</span>
+        <Kasten
+          titel="Team-Anteile"
+          wert={C1(u.teamAnteile)}
+          unten={u.deckelGreift ? `Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C greift` : `im Mittel ${u.mittlererAnteilProzent} % vom Werbegeld`}
+          tipp={teamAnteilTipp}
+        />
+        <span className="mk-op" aria-hidden="true">+</span>
+        <Kasten titel="Teammarke" wert={C1(u.teammarke)} unten="fester Sockel nach Budget-Rang" />
+        <span className="mk-op" aria-hidden="true">×</span>
+        <Kasten
+          titel="Weltlage"
+          wert={faktor.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          unten="Einnahmen-Faktor der Saison"
+          tipp="Teammarke plus Team-Anteile, mit dem Einnahmen-Faktor der Saison malgenommen (Weltlage)."
+        />
+        <span className="mk-op" aria-hidden="true">=</span>
+        <Kasten titel="In deiner Kasse" wert={C1(u.ansKasse)} unten={`${(u.ansKasse / spieltage).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C je Spieltag`} art="ziel" />
+        {liga ? <Kasten titel={liga.name} wert={`Platz ${liga.rang} von ${liga.von}`} unten="beim Werbegeld im Kader" /> : null}
       </div>
-    </div>
+    </section>
   );
 }
 
-function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null; u: ReturnType<typeof marketingTeamUebersicht>; onOpenPlayer?: (playerId: string) => void }) {
+function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null; u: MarketingTeamUebersicht; onOpenPlayer?: (playerId: string) => void }) {
   if (!z) return <div className="fin-leer">Wähle links einen Spieler.</div>;
   const e = z.ergebnis;
   const farbe = KLASSEN_FARBE[z.className];
@@ -371,7 +309,7 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         <div className="mk-zl"><span>Leistung (Perzentil × 0,30)</span><b className="bc-t">{Math.round(e.leistung)}</b></div>
         <div className="mk-zl"><span>Ausstrahlung aus den Wesenszügen (10 + 1,2 × {vz(e.traitSumme)})</span><b className="bc-t">{Math.round(e.ausstrahlung)}</b></div>
         <div className="mk-zl"><span>Typ (Klasse und Rasse)</span><b className="bc-t">{Math.round(e.typ)}</b></div>
-        <div className="mk-zl"><span>Schub durch Aktionen</span><b className="bc-t">{Math.round(e.schub)}</b></div>
+        {Math.round(e.schub) !== 0 ? <div className="mk-zl"><span>Schub durch Aktionen</span><b className="bc-t">{Math.round(e.schub)}</b></div> : null}
         <div className="mk-zl is-su"><span>Reichweite</span><b className="bc-t">{Math.round(e.reichweite)}</b></div>
         <p className="mk-klein">Ton {vz(e.ton)} ({tonWort(e.ton)}) · Kante {e.kante.toLocaleString("de-DE")} {e.kante < 0.2 ? "(brav und farblos)" : e.kante >= 0.6 ? "(viel Profil)" : ""}</p>
       </div>
@@ -384,7 +322,7 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         <div className="mk-zl is-su"><span>Passung · Vermarktbarkeit {Math.round(e.reichweite)} × {e.passung.toLocaleString("de-DE")}</span><b className="bc-t">{Math.round(e.marketability)}</b></div>
       </div>
       <div className="mk-frage">
-        <h4>3 · Wie viel davon bekommt das Team?</h4>
+        <h4 data-bc-tip={`Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren${u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams (${u.erfolg.grund}).`}>3 · Wie viel davon bekommt das Team?</h4>
         <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
         {e.bausteine.map((b) => (
           <div className="mk-zl" key={b.id}>
@@ -397,13 +335,12 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an {pronomen(z).ihn}: {pronomen(z).sein("e")} Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
         <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
-        <p className="mk-klein">Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren{u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams ({u.erfolg.grund}).</p>
       </div>
     </div>
   );
 }
 
-function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<typeof marketingTeamUebersicht> }) {
+function KontextVerlauf({ gameState, u }: { gameState: GameState; u: MarketingTeamUebersicht }) {
   const stempel = gueltigerMarketingStempel(gameState);
   const start = FANPROFILE[u.teamId]?.farbeStart ?? ([5, 5, 5, 5] as Fanfarbe);
   const verlauf = stempel?.verlauf?.[u.teamId] ?? [];
@@ -414,7 +351,6 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<
   return (
     <div className="mk-kb" data-testid="mk-kontext-verlauf">
       <div className="mk-kopf">
-        <span className="gk">Farbe der Fans je Saison</span>
         <div className="mk-vl">
           <div className="mk-vh"><span>Saison</span>{FARB_NAMEN.map((n, i) => <b key={n} style={{ color: FARB_VAR[i] }}>{n}</b>)}</div>
           {zeilen.map((r) => (
@@ -429,12 +365,24 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<
   );
 }
 
-export default function MarketingModern({ gameState, teamId, startKontext = "fan", startSpieler = null, onAktion, kannSchreiben = false, startAnsicht = "kader", onOpenPlayer }: MarketingModernProps) {
-  const [kontext, setKontext] = useState<MarketingKontextReiter>(startKontext);
+export default function MarketingModern({ gameState, teamId, startAnsicht = "fans", startSpieler = null, onAktion, kannSchreiben = false, onOpenPlayer }: MarketingModernProps) {
   const [ansicht, setAnsicht] = useState<MarketingAnsicht>(startAnsicht);
   const [wahl, setWahl] = useState<string | null>(startSpieler);
   const aktiv = marketingAktiv(gameState);
   const u = useMemo(() => (teamId ? marketingTeamUebersicht(gameState, teamId) : null), [gameState, teamId]);
+  const liga = useMemo(() => {
+    if (!teamId || !u || ansicht !== "marketing") return null;
+    const meine = getLeagueOf(gameState, teamId);
+    const index = buildMoraleLookupIndex(gameState);
+    const werte = gameState.teams
+      .filter((t) => meine == null || getLeagueOf(gameState, t.teamId) === meine)
+      .map((t) => marketingTeamUebersicht(gameState, t.teamId, index).werbegeld);
+    return {
+      name: meine === "liga1" ? "Liga 1" : meine === "liga2" ? "Liga 2" : "Liga",
+      rang: werte.filter((w) => w > u.werbegeld + 1e-9).length + 1,
+      von: werte.length,
+    };
+  }, [gameState, teamId, u, ansicht]);
 
   if (!teamId || !u) {
     return (
@@ -449,12 +397,14 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
   const teamName = gameState.teams.find((t) => t.teamId === teamId)?.name ?? u.profil.name;
   const saisonNr = gameState.season.id.replace(/\D+/g, "") || gameState.season.id;
+  const spieltage = Math.max(1, gameState.season.matchdayIds?.length ?? 20);
   const gesicht = u.zeilen.find((z) => z.istGesicht) ?? null;
+  const wahlArt = gewaehltesAushaengeschild(gameState, teamId)?.von === "mensch" ? "gewählt" : "KI-Wahl";
   const gewaehlt = u.zeilen.find((z) => z.playerId === wahl) ?? gesicht ?? u.zeilen[0] ?? null;
-  const waehle = (id: string) => {
-    setWahl(id);
-    setKontext("spieler");
-  };
+  const arenaAn = arenaAktiv(gameState);
+  const stand = arenaAn ? holeArenaStand(gameState, teamId) : null;
+  const fanDelta = stand ? Math.round(stand.fanbasis) - Math.round(stand.fanStart ?? stand.fanbasis) : 0;
+  const saisonen = Math.max(1, gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1);
 
   return (
     <div className="bc fin mk" data-testid="marketing-modern">
@@ -465,87 +415,88 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
         dachzeile={<>Saison {saisonNr} · Kader · Marketing{u.vorschau ? <> · <b data-testid="marketing-vorschau">Vorschau</b></> : null}</>}
         untertitel={
           <>
-            {teamName} · Fanprofil <b>{u.profil.zielgruppe}</b> · <b className="bc-t">{C1(u.spielerAnteile)}</b> an die Spieler
+            {teamName} · Fans: <b>{u.profil.zielgruppe}</b>
           </>
         }
         mitte={
           <>
-            <BcReiter aktiv={ansicht === "kader" && kontext === "fan"} onClick={() => { setAnsicht("kader"); setKontext("fan"); }} eyebrow="Fanprofil" titel="Fans" symbol={<BcIcon name="team" />} wert={vz(Math.round(u.profil.ton * 100) / 100)} wertNote="Ton" />
-            <BcReiter aktiv={ansicht === "kader" && kontext === "spieler"} onClick={() => { setAnsicht("kader"); setKontext("spieler"); }} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
-            <BcReiter aktiv={ansicht === "kader" && kontext === "verlauf"} onClick={() => { setAnsicht("kader"); setKontext("verlauf"); }} eyebrow="Farbe der Fans" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(Math.max(1, (gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1)))} wertNote={Math.max(1, (gueltigerMarketingStempel(gameState)?.verlauf?.[teamId]?.length ?? 1)) === 1 ? "Saison" : "Saisons"} />
-            <BcReiter aktiv={ansicht === "gesicht"} onClick={() => setAnsicht("gesicht")} eyebrow="Wahl" titel="Markenbotschafter" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
+            <BcReiter testId="mk-reiter-fans" aktiv={ansicht === "fans"} onClick={() => setAnsicht("fans")} eyebrow={stand ? "Fanbasis" : "Fanprofil"} titel="Fans" symbol={<BcIcon name="team" />} wert={stand ? ganz(stand.fanbasis) : undefined} wertNote={stand ? `${vz(fanDelta)} seit Start` : undefined} />
+            <BcReiter testId="mk-reiter-marketing" aktiv={ansicht === "marketing"} onClick={() => setAnsicht("marketing")} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
+            <BcReiter testId="mk-reiter-verlauf" aktiv={ansicht === "verlauf"} onClick={() => setAnsicht("verlauf")} eyebrow="Geschichte" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(saisonen)} wertNote={saisonen === 1 ? "Saison" : "Saisons"} />
+            <BcReiter testId="mk-gesicht-kopf" aktiv={ansicht === "botschafter"} onClick={() => setAnsicht("botschafter")} eyebrow={gesicht ? `${gesicht.name} · ${wahlArt}` : "Wahl"} titel="Markenbotschafter" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
           </>
         }
         rechts={
-          <div className="fin-hr">
-            <div className="fin-frist" data-testid="mk-gesicht-kopf">
-              <em>Markenbotschafter der Saison</em>
-              <strong className="bc-t">
-                {gesicht ? (
-                  <>
-                    <MarketingName id={gesicht.playerId} name={gesicht.name} onOpenPlayer={onOpenPlayer} /> · {Math.round(gesicht.ergebnis.marketability)}
-                  </>
-                ) : "—"}
-              </strong>
+          stand ? (
+            <div className="fin-hr">
+              <div className="fin-frist" data-testid="mk-stimmung-kopf">
+                <em>Stimmung</em>
+                <strong className="bc-t">{Math.round(stand.stimmung)} <small>von 100</small></strong>
+              </div>
             </div>
-          </div>
+          ) : undefined
         }
       />
-      {ansicht === "gesicht" ? (
+      {!aktiv && ansicht !== "botschafter" ? (
+        <div className="fin-hinweis mk-hinweis" data-testid="mk-nicht-aktiv">
+          <span>
+            <b>Marketing gilt in dieser Saison noch nicht.</b> Ein bestehender Spielstand bekommt Werbegeld, Team-Anteil, Teammarke und den Moral-Zuschlag mit dem nächsten Saisonwechsel. Die Zahlen zeigen, was dein
+            Kader bei den heutigen Fans einbrächte; gebucht wird noch nichts.
+          </span>
+        </div>
+      ) : null}
+      {ansicht === "fans" ? <MarketingFans gameState={gameState} teamId={teamId} u={u} /> : null}
+      {ansicht === "marketing" ? (
+        <div className="fin-work mk-werbung" data-testid="mk-marketing">
+          <Geldfluss u={u} spieltage={spieltage} grenze={teamAnteilMaxFuer(gameState)} liga={liga} />
+          <section className="fin-pan mk-kaderpan" aria-label="Dein Kader">
+            <div className="fin-pk">
+              <h2 data-bc-tip="Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.">Dein Kader: wer wirbt, und warum?</h2>
+              <span className="fin-sp" />
+              <span className="fin-hin">Zeile anklicken · Spalten sortieren</span>
+            </div>
+            <div className="fin-kb">
+              {u.zeilen.length === 0 ? (
+                <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div>
+              ) : (
+                <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={setWahl} onOpenPlayer={onOpenPlayer} />
+              )}
+            </div>
+            <div className="fin-kf">
+              <span><i style={{ background: "var(--bc-gold)" }} />Leistung</span>
+              <span><i style={{ background: "var(--bc-p1)" }} />Ausstrahlung</span>
+              <span><i style={{ background: "var(--bc-p6)" }} />Typ</span>
+              <span className="fin-sp" />
+              <span>Einheit C je Saison · Marktwert und Sponsor bleiben unverändert</span>
+            </div>
+          </section>
+          <aside className="fin-pan mk-detail" aria-label="Spieler im Detail">
+            <div className="fin-pk">
+              <h2>Spieler im Detail</h2>
+              <span className="fin-sp" />
+              <span className="fin-hin">Drei Fragen</span>
+            </div>
+            <div className="fin-kb">
+              <KontextSpieler z={gewaehlt} u={u} onOpenPlayer={onOpenPlayer} />
+            </div>
+          </aside>
+        </div>
+      ) : null}
+      {ansicht === "verlauf" ? (
+        <div className="fin-work mk-verlauf" data-testid="mk-verlauf">
+          <section className="fin-pan" aria-label="Verlauf">
+            <div className="fin-pk">
+              <h2>Farbe der Fans je Saison</h2>
+            </div>
+            <div className="fin-kb">
+              <KontextVerlauf gameState={gameState} u={u} />
+            </div>
+          </section>
+        </div>
+      ) : null}
+      {ansicht === "botschafter" ? (
         <AushaengeschildAnsicht gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} onOpenPlayer={onOpenPlayer} />
-      ) : (
-      <div className="fin-work">
-        <section className="fin-pan" aria-label="Dein Kader">
-          <div className="fin-pk">
-            <h2 data-bc-tip="Dein Kader: wer wirbt, und warum? Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.">Dein Kader</h2>
-            <span className="fin-sp" />
-          </div>
-          <div className="fin-kb">
-            {!aktiv ? (
-              <div className="fin-hinweis" data-testid="mk-nicht-aktiv">
-                <span>
-                  <b>Marketing gilt in dieser Saison noch nicht.</b> Ein bestehender Spielstand bekommt Werbegeld, Team-Anteil, Teammarke und den Moral-Zuschlag mit dem nächsten Saisonwechsel. Die Tabelle
-                  zeigt, was dein Kader bei den heutigen Fans einbrächte; gebucht wird noch nichts.
-                </span>
-              </div>
-            ) : null}
-            {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
-              <>
-                <Karten u={u} grenze={teamAnteilMaxFuer(gameState)} />
-                <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} onOpenPlayer={onOpenPlayer} />
-              </>
-            )}
-          </div>
-          <div className="fin-kf">
-            <span><i style={{ background: "var(--bc-gold)" }} />Leistung</span>
-            <span><i style={{ background: "var(--bc-p1)" }} />Ausstrahlung</span>
-            <span><i style={{ background: "var(--bc-p6)" }} />Typ</span>
-            <span className="fin-sp" />
-            <span>Einheit C je Saison · gebucht je Spieltag als Posten „Marketing“ · Marktwert und Sponsor bleiben unverändert</span>
-          </div>
-        </section>
-        <aside className="fin-pan" aria-label="Kontext">
-          <div className="fin-ktabs" role="tablist">
-            {(
-              [
-                ["fan", "Fanprofil"],
-                ["spieler", "Spieler"],
-                ["verlauf", "Verlauf"],
-              ] as Array<[MarketingKontextReiter, string]>
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={kontext === id} className={kontext === id ? "is-an" : ""} onClick={() => setKontext(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="fin-kb">
-            {kontext === "fan" ? <KontextFan u={u} /> : null}
-            {kontext === "spieler" ? <KontextSpieler z={gewaehlt} u={u} onOpenPlayer={onOpenPlayer} /> : null}
-            {kontext === "verlauf" ? <KontextVerlauf gameState={gameState} u={u} /> : null}
-          </div>
-        </aside>
-      </div>
-      )}
+      ) : null}
     </div>
   );
 }

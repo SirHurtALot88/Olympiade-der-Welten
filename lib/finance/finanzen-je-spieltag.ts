@@ -45,6 +45,8 @@ export type SpieltagTeilsummen = {
   kreditZins: number;
   kreditTilgung: number;
   kreditEingang: number;
+  /** TV-Korrektur des letzten Spieltags (Stempel `tvGeldSpieltag`), darf negativ sein; NICHT in `sponsorBasis`. */
+  tvKorrektur: number;
   cashDelta: number;
   /** Anzahl gebuchter Spieltage dieses Teams in der Saison. */
   anzahl: number;
@@ -115,7 +117,7 @@ export function summeSpieltagBuchungen(
   teamId: string,
   seasonId?: string,
 ): SpieltagTeilsummen {
-  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, cashDelta: 0, anzahl: 0 };
+  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, cashDelta: 0, anzahl: 0 };
   for (const b of spieltagBuchungenDerSaison(gameState, teamId, seasonId)) {
     out.gehalt += b.gehalt;
     out.sponsorBasis += b.sponsorBasis;
@@ -128,6 +130,7 @@ export function summeSpieltagBuchungen(
     out.kreditZins += b.kreditZins ?? 0;
     out.kreditTilgung += b.kreditTilgung ?? 0;
     out.kreditEingang += b.kreditEingang ?? 0;
+    out.tvKorrektur += b.tvKorrektur ?? 0;
     out.cashDelta += b.cashDelta;
     out.anzahl += 1;
   }
@@ -143,6 +146,7 @@ export function summeSpieltagBuchungen(
     kreditZins: runde1(out.kreditZins),
     kreditTilgung: runde1(out.kreditTilgung),
     kreditEingang: runde1(out.kreditEingang),
+    tvKorrektur: runde1(out.tvKorrektur),
     cashDelta: runde1(out.cashDelta),
     anzahl: out.anzahl,
   };
@@ -251,4 +255,31 @@ export function teileJahresbetrag(jahresbetrag: number, n: number, restVorher: n
   const roh = jahresbetrag / n + restVorher;
   const betrag = runde1(roh);
   return { betrag, rest: roh - betrag };
+}
+
+/** Was zum TV-Geld (Stempel `tvGeldSpieltag`) in den Buchungen der Saison steht. */
+export type TvGeldBuchungsStand = {
+  /** Gebuchte Spieltage mit ausgewiesenem TV-Anteil. */
+  spieltage: number;
+  /** Summe dieser TV-Anteile (ohne Korrektur). */
+  summe: number;
+  /** Die gebuchte Korrektur des letzten Spieltags; `null` = noch nicht gebucht. */
+  korrektur: number | null;
+  /** `false`, wenn die Saison auch Spieltage ohne ausgewiesenen TV-Anteil hat (Regel aus- und wieder angeschaltet): dann gibt es keine Korrektur, die Saisonabrechnung gleicht aus. */
+  vollstaendig: boolean;
+};
+
+export function tvGeldBuchungsStand(gameState: Pick<GameState, "season" | "seasonState">, teamId: string, seasonId?: string): TvGeldBuchungsStand {
+  const zeilen = spieltagBuchungenDerSaison(gameState, teamId, seasonId);
+  let spieltage = 0;
+  let summe = 0;
+  let korrektur: number | null = null;
+  for (const b of zeilen) {
+    if (b.tvGeld != null) {
+      spieltage += 1;
+      summe += b.tvGeld;
+    }
+    if (b.tvKorrektur != null) korrektur = (korrektur ?? 0) + b.tvKorrektur;
+  }
+  return { spieltage, summe: runde1(summe), korrektur: korrektur == null ? null : runde1(korrektur), vollstaendig: spieltage === zeilen.length };
 }

@@ -50,6 +50,7 @@ import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
+import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
@@ -488,6 +489,8 @@ export type KaderpflichtStand = {
    * Zuschlag rechnete 11 Plaetze zum Marktmedian, 86 C, auch fuer ein Team mit 31 Einnahmen). `false` ausserhalb des Startdrafts und ohne die Regel.
    */
   draftRahmen?: boolean;
+  /** FESTES DRAFT-BUDGET (22.12.): Mensch im Startdraft, die Toepfe sind der Stand von vor dem ersten Pick (keine Freigabe je fehlendem Platz). */
+  draftFest?: boolean;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
   bisOpt?: boolean;
   text: string | null;
@@ -499,15 +502,28 @@ function imStartdraft(gameState: GameState): boolean {
   return draft != null && draft.status !== "fertig";
 }
 
+/**
+ * FESTES DRAFT-BUDGET (22.12.): Pickt ein MENSCH im laufenden Startdraft, gilt der ganze Draft ueber das Budget von vor dem ersten Pick. Vorher rechnete der Vorstand Zielgehalt und
+ * Kaderpflicht-Freigabe aus den eigenen Picks hoch (Manager-Spiel: Gehaltsbudget 54 -> 378 nach einem Pick; Battle: Ruecklage 21 -> 58, Transfertopf 338 -> 301), die Grenze wuchs mit
+ * den eigenen Ausgaben. Es aendert sich nur noch durch Umschichten oder die Sponsorwahl. KI-Teams rechnen unveraendert (ihr Draft darf sich nicht unbemerkt verschieben).
+ */
+function menschImStartdraft(gameState: GameState, teamId: string): boolean {
+  return (saisonNummer(gameState) ?? 1) <= 1 && imStartdraft(gameState) && gameState.seasonState.ligaDraft!.teams?.[teamId]?.art === "mensch";
+}
+
 /** Platzpreis eines sinnvollen Spielers: Median des freien Marktes (Marktwert und Gehaltsforderung). Wird je Spielerliste einmal gerechnet. */
 const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number; buch?: unknown }>();
-export function platzPreisAusMarkt(gameState: GameState): { fee: number; salary: number } {
+const PLATZPREIS_LEER_CACHE: typeof PLATZPREIS_CACHE = new WeakMap();
+/** `alleFrei` = Markt ohne vergebene Spieler (Stand vor dem ersten Draft-Pick, fuer das feste Draft-Budget), eigener Zwischenspeicher. */
+export function platzPreisAusMarkt(gameState: GameState, alleFrei = false): { fee: number; salary: number } {
   const players = gameState.players ?? [];
-  const cached = PLATZPREIS_CACHE.get(players);
+  const cache = alleFrei ? PLATZPREIS_LEER_CACHE : PLATZPREIS_CACHE;
+  const rosters = alleFrei ? [] : gameState.rosters;
+  const cached = cache.get(players);
   // MARKTWERT-MODELL (21.12.): der Preis eines freien Spielers ist sein Marktwert; das Buch gehoert zum Schluessel.
   const buch = (gameState.seasonState as { marktwertBuch?: unknown } | undefined)?.marktwertBuch ?? null;
-  if (cached && cached.rosterSize === gameState.rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary };
-  const vergeben = new Set(gameState.rosters.map((r) => r.playerId));
+  if (cached && cached.rosterSize === rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary };
+  const vergeben = new Set(rosters.map((r) => r.playerId));
   const fees: number[] = [];
   const salaries: number[] = [];
   for (const pl of players) {
@@ -518,8 +534,8 @@ export function platzPreisAusMarkt(gameState: GameState): { fee: number; salary:
     salaries.push(pl.salaryDemand ?? pl.displaySalary ?? 0);
   }
   const median = (a: number[]) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!);
-  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: gameState.rosters.length, buch };
-  PLATZPREIS_CACHE.set(players, ergebnis);
+  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: rosters.length, buch };
+  cache.set(players, ergebnis);
   return { fee: ergebnis.fee, salary: ergebnis.salary };
 }
 
@@ -702,7 +718,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const praemienPlan = gameState.seasonState?.vorstandPraemien?.[teamId];
   const praemienGebucht = praemienPlan && praemienPlan.seasonId === seasonId ? (praemienPlan.siegGebucht ?? 0) + (praemienPlan.treueGebucht ?? 0) : 0;
   const gehaltsSumme = gehaltsSumme0 + praemienGebucht;
-  const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
+  // FESTES DRAFT-BUDGET: beim Menschen im Startdraft rechnet das Zielgehalt wie vor dem ersten Pick (leerer Kader), nicht aus den eigenen Picks.
+  const draftFest = menschImStartdraft(gameState, teamId);
+  const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: draftFest ? 0 : gehaltsSumme0, rosterCount: draftFest ? 0 : undefined });
   const sponsor = erwarteterSponsorFuerPlanung(gameState, teamId);
   const tvAnteil = topfPlanungTvAnteil(gameState, teamId);
   // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
@@ -854,7 +872,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const sperre = basisNeu ? (dynPunkte != null ? Math.max(basisNeu.sperre, (dynPunkte / 100) * basisNeu.einnahmen) : basisNeu.sperre) : 0;
   const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(sperre, gehaltBudget0)) : gehaltGesamt0;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
-  const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
+  let gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : basisNeu && dynPunkte != null
@@ -887,18 +905,32 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // und hat sein Auffangnetz (`topf_ueberzogen`), nur der QUOTENFREIE Freibetrag auf Marktmedian-Gehalt entfaellt.
   const draftRahmen = gedeckelt && basisNeu != null && draftGehaltRahmenAktivFuer(gameState) && imStartdraft(gameState);
   const zuschlag = (kaderIst >= kaderMin || draftRahmen) && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
+  // FESTES DRAFT-BUDGET: beide Toepfe sind die Zahl von vor dem ersten Pick, also die Basis oder (wenn groesser) die Kaderpflicht-Freigabe eines LEEREN Kaders. Die Freigabe fuer die jeweils
+  // noch fehlenden Plaetze (sie wuchs mit jedem teuren Pick mit) entfaellt; unter dem Pflichtkader bleibt jeder Pick trotzdem moeglich (`pruefeKaufGegenRahmen`).
+  let fest: { transfer: number; gehalt: number } | null = null;
+  if (draftFest && gedeckelt) {
+    const platzLeer = platzPreisAusMarkt(gameState, true);
+    const leer = kaderpflichtZuschlag({ kaderIst: 0, kaderMin, kaderOpt, platzAbloese: platzLeer.fee, platzGehalt: platzLeer.salary, cash: anfangskasse, notruecklage: ruecklageErg.ruecklage, bisOpt });
+    fest = {
+      transfer: Math.max(transferGesamt + umschicht, leer.abloese) - umschicht,
+      gehalt: Math.max(gehaltGesamt - umschicht, draftRahmen ? Math.min(leer.gehalt, basisNeu!.sperre) : leer.gehalt) + umschicht,
+    };
+    transferFrei = transferFreiFuer(fest.transfer);
+    gehaltFrei = Math.max(0, fest.gehalt - gehaltsSumme);
+    gehaltFreiVorUmschicht = Math.max(0, fest.gehalt - umschicht - gehaltsSumme);
+  }
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
-  const basisFreiAbloese = transferFreiVorUmschicht;
+  const basisFreiAbloese = fest ? transferFreiFuer(fest.transfer + umschicht) : transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
   const umschichtWirkungAbloese = transferFrei - transferFreiVorUmschicht;
   const umschichtWirkungGehalt = gehaltFrei - gehaltFreiVorUmschicht;
-  const kpAbloese = Math.max(0, zuschlag.abloese - basisFreiAbloese);
-  const kpGehalt = Math.max(0, zuschlag.gehalt - basisFreiGehalt);
+  const kpAbloese = fest ? Math.max(0, fest.transfer - transferGesamt) : Math.max(0, zuschlag.abloese - basisFreiAbloese);
+  const kpGehalt = fest ? Math.max(0, fest.gehalt - gehaltGesamt) : Math.max(0, zuschlag.gehalt - basisFreiGehalt);
   if (kpAbloese > 0.004) {
-    transferFrei = Math.min(cash, transferFrei + kpAbloese);
+    if (!fest) transferFrei = Math.min(cash, transferFrei + kpAbloese);
     transferGesamt += kpAbloese;
   }
-  if (kpGehalt > 0.004) gehaltFrei += kpGehalt;
+  if (kpGehalt > 0.004 && !fest) gehaltFrei += kpGehalt;
   const kaderpflichtAktiv = kpAbloese > 0.004 || kpGehalt > 0.004;
   const kaderpflichtText = kaderpflichtAktiv
     ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${bisOpt ? kaderOpt : kaderMin}${bisOpt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
@@ -955,6 +987,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
       auffuellGrenze: gedeckelt && basisNeu ? r2(basisNeu.sperre) : undefined,
       draftRahmen: draftRahmen || undefined,
+      draftFest: fest != null || undefined,
       bisOpt,
       text: kaderpflichtText,
     },
@@ -1094,6 +1127,13 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
     abloeseFrei: stand.investition.freiAbloese ?? stand.investition.frei,
     gehaltFrei: stand.gehalt.frei,
     grenzeFuer: (rosterBefore, spentFee, spentSalary) => {
+      // FESTES DRAFT-BUDGET: nur der freie Rest der beiden Toepfe, kein Zuschlag je fehlendem Platz.
+      if (kp.draftFest) {
+        return {
+          fee: Math.max(0, kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee),
+          salary: Math.max(0, kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary),
+        };
+      }
       const z = kaderpflichtZuschlag({
         kaderIst: rosterBefore,
         kaderMin: kp.kaderMin,
@@ -1128,6 +1168,8 @@ export function pruefeKaufGegenVorstandFreigabe(
   // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): Vereinslose bis MW 15 unter dem Mindestkader sind wie der Pflichtkader nie am Gehaltsrahmen gesperrt, solange die Kasse das Gehalt traegt.
   const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, input);
   const rahmenKauf = kaufRahmen(gameState, teamId);
+  // KADER_SICHERUNG (22.12.): Vertragslose holen scheitert nie an Ruecklage oder Budget; nur die Kasse (Kaufweg) und die Kadergrenze gelten.
+  if (vertragsloseOhneRuecklageSperre(gameState, input.vereinslosMarktwert)) return { ok: true, reason: null, stand: rahmenKauf.stand };
   if (ausnahme) {
     // Zaehler fuer den Messlauf: nur Faelle, die OHNE die Ausnahme am Rahmen gescheitert waeren.
     if (!pruefeKaufGegenRahmen(rahmenKauf, teamId, input).ok) mindestkaderAusnahmeZaehlen(teamId, input);
@@ -1236,6 +1278,8 @@ export function pruefeVerlaengerungGegenVorstandFreigabe(
   const erhoehung = input.neuesGehalt - input.altesGehalt;
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   if (!stand.gedeckelt || !(erhoehung > 1e-9)) return { ok: true, reason: null, stand };
+  // KADER_SICHERUNG (22.12.): eigene Spieler verlaengern scheitert nie an Ruecklage oder Budget (Mensch und KI gleich).
+  if (kaderSicherungAktivFuer(gameState)) return { ok: true, reason: null, stand };
   if (erhoehung > stand.gehalt.frei + 1e-9) {
     zaehleSperre("verlaengerung", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };

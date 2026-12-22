@@ -114,7 +114,8 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     expect(start[0]!).toBeLessThan(start[3]!);
     const liste = lauf({ saisons: 1, start: "liste" }).zeilen[0]!.entw.reife;
     expect(Math.abs(liste[0]! - liste[3]!)).toBeLessThan(Math.abs(start[0]! - start[3]!));
-  });
+    // Zwei Laeufe ueber 14 Saisons: allein 8 s, in einer vollen CI-Scheibe ueber 20 s (22.12.).
+  }, 60_000);
 
   it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
     expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);

@@ -11,6 +11,7 @@
  * (`fuehreVerkaufsVormerkungenAus`, gerufen nach dem Spieltagsabschluss), laeuft der normale Verkaufsweg zum Preis dieses Zeitpunkts.
  * Je Team getrennt; zurueckgenommen werden darf jederzeit bis dahin.
  */
+import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
@@ -121,6 +122,8 @@ export function fuehreVerkaufsVormerkungenAus(input: {
       ergebnisse.push({ teamId: vormerkung.teamId, activePlayerId: vormerkung.activePlayerId, ergebnis: "entfallen" });
       continue;
     }
+    // Schon an ein anderes Team zugesagt: nicht an den freien Markt geben. Die Vormerkung bleibt, bis der Wechsel gebucht ist (dann entfaellt sie).
+    if (hatZugesagtenWechsel(aktuell.gameState, vormerkung.teamId, vormerkung.playerId)) continue;
     const verkauf = executeLocalTransfermarktSell({
       saveId: input.saveId,
       seasonId: aktuell.gameState.season.id,
