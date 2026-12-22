@@ -1,3 +1,4 @@
+import { archivNachNeuladen } from "@/lib/foundation/tabs/use-season-archive-load";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -125,5 +126,18 @@ describe("Spielerwertung über Saisons", () => {
       [1, [1], "beendet"],
       [2, [2], "vereinslos"],
     ]);
+  });
+});
+
+describe("Saisonarchiv nach erneutem Laden", () => {
+  const snapshots = [{ seasonId: "season-1" }] as never[];
+  const gemerkt = { key: "a", snapshots };
+  it("setzt das geholte Archiv wieder ein, wenn der Spielstand kompakt neu geladen wurde", () => {
+    expect(archivNachNeuladen({ key: "a", gemerkt, seasonSnapshots: [] })).toBe(snapshots);
+  });
+  it("lässt einen gefüllten Stand und fremde Spielstände in Ruhe", () => {
+    expect(archivNachNeuladen({ key: "a", gemerkt, seasonSnapshots: snapshots })).toBeNull();
+    expect(archivNachNeuladen({ key: "b", gemerkt, seasonSnapshots: [] })).toBeNull();
+    expect(archivNachNeuladen({ key: "a", gemerkt: null, seasonSnapshots: [] })).toBeNull();
   });
 });
