@@ -1,6 +1,8 @@
 import { TransferType, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 
+import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
+import { UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
 import { LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import { LegacyLineupRepository } from "@/lib/lineups/legacy-lineup-repository";
@@ -293,6 +295,9 @@ async function resolveSellContext(
   }
   if (activePlayer && !activePlayer.player) {
     blockingReasons.push("player_not_found");
+  }
+  if (activePlayer && activePlayer.playerId === NULA_PLAYER_ID && activePlayer.teamId === NULA_TEAM_ID) {
+    blockingReasons.push(UNVERKAEUFLICH_GRUND);
   }
 
   const salePrice = normalizeVisibleRosterMoney(

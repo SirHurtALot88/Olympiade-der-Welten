@@ -4,7 +4,7 @@ import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-aren
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
-import { kapitaenArenaAnzeigeFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenArenaZuschlagFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -28,6 +28,7 @@ import KULISSEN_NAMEN from "@/data/generated/arena-kulissen-namen.json";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
 import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -140,7 +141,7 @@ export type VorstellungGegnerAufschluesselung = {
 /** Ein Mutator des Spieltags als Chip: Name, Lage der Liste (nur Farbe) und ob ein eigener Spieler getroffen ist. */
 export type VorstellungMutatorChip = { name: string; lage: "pos" | "neg" | null; treffer: number };
 
-export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null };
+export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null; verletzung?: string | null };
 
 export type VorstellungEigenInfo = {
   /** Gelegte Karten der Seite, z. B. "Rot +2". */
@@ -530,7 +531,7 @@ export function baueVorstellungsTafel(input: {
         eignung: wert.eignung,
         captain: eigen && Boolean(eintrag.isCaptain),
         captainZuschlag: eigen
-          ? kapitaenArenaAnzeigeFuer({
+          ? kapitaenArenaZuschlagFuer({
               gameState,
               isCaptain: eintrag.isCaptain,
               eignung: spieler.disciplineRatings?.[disciplineId],
@@ -563,6 +564,7 @@ export function baueVorstellungsTafel(input: {
             playerId: z.playerId,
             name: spieler?.name ?? z.playerId,
             grund: gesperrt.has(`${team.teamId}::${z.playerId}`) ? ("verletzt" as const) : ("bank" as const),
+            verletzung: gesperrt.has(`${team.teamId}::${z.playerId}`) ? (verletzungsAngabeFuer(gameState, z.playerId)?.kurz ?? null) : null,
             portraitUrl: portraitVon(spieler),
           };
         })

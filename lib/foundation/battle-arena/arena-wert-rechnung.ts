@@ -1,3 +1,5 @@
+import type { InjuryEventRecord } from "@/lib/data/olyDataTypes";
+import { halbiertAmSpieltag } from "@/lib/verletzung/verletzungs-anzeige";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import { BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikator";
@@ -35,7 +37,12 @@ import {
  * NUR LESEN: nichts hier schreibt in den Spielstand oder in den Motor.
  */
 
-export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "kapitaenAusgleich" | "verletzung" | "mutator" | "ausruestung" | "saisonKapitaen";
+export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator" | "ausruestung" | "saisonKapitaen" | "einsatz";
+
+export type ArenaEinsatzStufe = "schonen" | "normal" | "push";
+
+/** Einsatzstufe in Eignungspunkten, Spiegel von `INTENSITAET` im Motor (arena-engine/20-03, `breitPunkteVon`); Test vergleicht beide. */
+export const ARENA_EINSATZ_PUNKTE: Record<ArenaEinsatzStufe, number> = { schonen: -2.5, normal: 0, push: 4 };
 
 export type ArenaWertSchritt = {
   art: ArenaWertSchrittArt;
@@ -52,7 +59,7 @@ export type ArenaWertAufschluesselung = {
   basis: number;
   /** In der Reihenfolge der Anzeige: Form, Moral, Formkarte, Captain, Verletzung, Mutator. Alle sechs, auch mit 0. */
   schritte: ArenaWertSchritt[];
-  /** Eingang in den Motor: `eignungImKader` + `formkanal` + `mutator`. */
+  /** Eingang in den Motor: `eignungImKader` + `formkanal` + `mutator` + Einsatzstufe. */
   arenaWert: number;
   /** Eignung `d` im Kader-Adapter (nach Form, Moral und Verletzung, gerundet wie dort). */
   eignungImKader: number;
@@ -99,8 +106,9 @@ export function kapitaenArenaZuschlagFuer(input: {
 }
 
 /**
- * Captain-Zuschlag, wie ihn der Spieler SIEHT (Dropdown, C-Abzeichen, Tafel, Aufschluesselung): mit dem Stempel `formkartenStaerke` "neu"
- * immer 30 % der Eignung; die Buchung (`kapitaenArenaZuschlagFuer`) gleicht je Disziplin im Motor aus, damit es dort als +30 % wirkt.
+ * Anteil „Kapitän“ ohne Ausgleich: mit dem Stempel `formkartenStaerke` "neu" immer 30 % der Eignung; die Buchung
+ * (`kapitaenArenaZuschlagFuer`) gleicht je Disziplin im Motor aus, damit es dort als +30 % wirkt. Nur noch fuer den Erklaersatz;
+ * die gezeigte Zahl ist ueberall der gebuchte Wert.
  */
 export function kapitaenArenaAnzeigeFuer(input: Parameters<typeof kapitaenArenaZuschlagFuer>[0]): number {
   if (!input.isCaptain || !kapitaenArenaAktiv(input.gameState)) return 0;
@@ -110,8 +118,8 @@ export function kapitaenArenaAnzeigeFuer(input: Parameters<typeof kapitaenArenaZ
 }
 
 /**
- * Captain-Bonus FUER DIE ANZEIGE (Dropdown der Einsatzliste, Meldung nach der Wahl): derselbe Zuschlag, den die Buchung und das C-Abzeichen
- * auf der Karte lesen (`kapitaenArenaZuschlagFuer`), mit der Basis OHNE den eigenen Zuschlag (Eignung aus `disciplineRatings`, nie ein
+ * Captain-Bonus FUER DIE ANZEIGE (Dropdown der Einsatzliste, Meldung nach der Wahl): derselbe GEBUCHTE Zuschlag (mit Ausgleich,
+ * Chris 22.12.), den die Buchung und das C-Abzeichen auf der Karte lesen (`kapitaenArenaZuschlagFuer`), mit der Basis OHNE den eigenen Zuschlag (Eignung aus `disciplineRatings`, nie ein
  * Wert, der den Captain schon enthaelt). Unabhaengig davon, ob der Spieler schon gewaehlt ist. `null`, wenn die Regel nicht wirkt
  * (kein Stempel "an") oder die Eignung fehlt.
  */
@@ -130,11 +138,10 @@ export function kapitaenAnzeigeBonus(input: {
   const heuteVerletzt = Boolean(
     input.matchdayId &&
       (gs.seasonState?.injuryEvents ?? []).some(
-        (e: { matchdayId?: string; teamId?: string; playerId?: string; result?: string }) =>
-          e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && e.result === "injured",
+        (e: InjuryEventRecord) => e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && halbiertAmSpieltag(e),
       ),
   );
-  return kapitaenArenaAnzeigeFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt, matchdayId: input.matchdayId });
+  return kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt, matchdayId: input.matchdayId });
 }
 
 /**
@@ -155,6 +162,8 @@ export function arenaMutatorTreffer(
   return treffer;
 }
 
+const punkte = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const imFach = (name: string) => (name === "Staffel" ? `in der ${name}` : `im ${name}`);
 const prozent = (wert: number) => `${wert > 0 ? "+" : ""}${(Math.round(wert * 10) / 10).toLocaleString("de-DE")} %`;
 
 export function rechneArenaWert(input: {
@@ -167,8 +176,15 @@ export function rechneArenaWert(input: {
   formkarte?: number | null;
   /** Captain-Zuschlag aus `kapitaenArenaZuschlagFuer` (was der Motor bucht). */
   kapitaen?: number | null;
-  /** Sichtbarer Captain-Zuschlag aus `kapitaenArenaAnzeigeFuer` (30 % der Eignung). Fehlt er, zeigt die Aufschluesselung den gebuchten Wert. */
+  /**
+   * Anteil „Kapitän“ ohne Ausgleich aus `kapitaenArenaAnzeigeFuer` (30 % der Eignung). Die Zeile traegt immer den GEBUCHTEN Wert
+   * (Chris 22.12.: ueberall dieselbe Zahl); weicht er ab, nennt ihr Text die Teilung „x Kapitän + y Ausgleich“.
+   */
   kapitaenAnzeige?: number | null;
+  /** Anzeigename der Disziplin fuer diesen Text. */
+  disziplinName?: string | null;
+  /** Einsatzstufe der Seite (wie sie im `place`-Eintrag an den Motor geht). */
+  einsatz?: ArenaEinsatzStufe | null;
   mutatorTreffer?: number | null;
   /** Fuer den Text der Captain-Zeile: Faktor der Disziplin. */
   kapitaenHalbiert?: boolean;
@@ -201,6 +217,7 @@ export function rechneArenaWert(input: {
   const ausruestung = istZahl(input.ausruestung) ? input.ausruestung : 0;
   const saisonKapitaen = istZahl(input.saisonKapitaen) ? input.saisonKapitaen : 0;
   const formkanal = formkarte + kapitaen + ausruestung + saisonKapitaen;
+  const einsatz = input.einsatz ? ARENA_EINSATZ_PUNKTE[input.einsatz] : 0;
   const faktor = input.kapitaenGleich ? KAPITAEN_ANZEIGE_FAKTOR : kapitaenArenaFaktor(input.disciplineId, input.kapitaenGleich);
 
   const schritte: ArenaWertSchritt[] = [
@@ -210,9 +227,11 @@ export function rechneArenaWert(input: {
     {
       art: "kapitaen",
       label: "Kapitän",
-      delta: kapitaenSichtbar,
+      delta: kapitaen,
       text:
-        kapitaenSichtbar !== 0
+        Math.abs(kapitaenAusgleich) >= 0.05
+          ? `${punkte(kapitaenSichtbar)} Kapitän ${kapitaenAusgleich >= 0 ? "+" : "−"} ${punkte(Math.abs(kapitaenAusgleich))} Ausgleich${input.disziplinName ? ` ${imFach(input.disziplinName)}` : ""}`
+          : kapitaen !== 0
           ? `Kapitäns-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ${input.kapitaenGleich ? "+30 %" : "×1,5"})`
           : "kein Kapitäns-Zuschlag",
     },
@@ -224,21 +243,16 @@ export function rechneArenaWert(input: {
     },
     { art: "mutator", label: "Mutator", delta: mutator, text: treffer > 0 ? `${treffer} Treffer × ${BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER.toLocaleString("de-DE")} auf jedes Attribut` : "kein Mutator-Treffer" },
   ];
-  if (Math.abs(kapitaenAusgleich) >= 0.05) {
-    schritte.push({
-      art: "kapitaenAusgleich",
-      label: "Ausgleich",
-      delta: kapitaenAusgleich,
-      text: "Ausgleich dieser Disziplin im Motor, damit der Kapitän dort wie +30 % der Eignung wirkt",
-    });
-  }
   if (ausruestung !== 0) {
     schritte.push({ art: "ausruestung", label: "Ausrüstung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
   }
   if (saisonKapitaen !== 0) {
     schritte.push({ art: "saisonKapitaen", label: "Binde", delta: saisonKapitaen, text: "Saison-Kapitän: Spielplan und Nervenstärke als Form (zusammen höchstens +3,0)" });
   }
-  const arenaWert = eignungImKader + formkanal + mutator;
+  if (einsatz !== 0) {
+    schritte.push({ art: "einsatz", label: "Einsatz", delta: einsatz, text: `${input.einsatz === "push" ? "Vollgas" : "Schonen"} in dieser Disziplin, für jeden Aufgestellten gleich` });
+  }
+  const arenaWert = eignungImKader + formkanal + mutator + einsatz;
   const rolleAufschlag = input.rolle && istZahl(input.rolle.aufschlag) ? input.rolle.aufschlag : null;
   const rolle =
     input.rolle && rolleAufschlag != null
@@ -266,6 +280,6 @@ export function rechneArenaWert(input: {
 export function arenaWertKurztext(a: ArenaWertAufschluesselung): string {
   const z = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const teile = a.schritte.filter((s) => Math.abs(s.delta) >= 0.05).map((s) => `${s.label} ${s.delta > 0 ? "+" : "−"}${z(Math.abs(s.delta))}`);
-  const rolle = a.rolle ? ` · Rolle ${a.rolle.label} ${a.rolle.aufschlag >= 0 ? "+" : "−"}${z(Math.abs(a.rolle.aufschlag))} = im Slot ${z(a.rolle.eignungImSlot)}` : "";
-  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}${rolle}`;
+  const rolle = a.rolle ? [`Rolle ${a.rolle.label} ${a.rolle.aufschlag >= 0 ? "+" : "−"}${z(Math.abs(a.rolle.aufschlag))}`] : [];
+  return [`Stärke ${z(a.basis)}`, ...teile, ...rolle].join(" · ") + ` = echte Stärke ${z(a.rolle?.eignungImSlot ?? a.arenaWert)}`;
 }

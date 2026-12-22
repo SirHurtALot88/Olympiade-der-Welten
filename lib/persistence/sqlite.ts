@@ -52,6 +52,17 @@ function runMigrations(database: Database.Database) {
       FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
     );
 
+    -- AR1 (19.12.): abgeschlossene Saisons je Spielstand, eine Zeile je Saison (gepackt, siehe lib/persistence/saison-archiv.ts).
+    CREATE TABLE IF NOT EXISTS season_archiv (
+      save_id TEXT NOT NULL,
+      season_id TEXT NOT NULL,
+      payload_json BLOB NOT NULL,
+      roh_bytes INTEGER NOT NULL,
+      hash TEXT NOT NULL,
+      PRIMARY KEY (save_id, season_id),
+      FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS matchday_states (
       save_id TEXT PRIMARY KEY,
       payload_json TEXT NOT NULL,

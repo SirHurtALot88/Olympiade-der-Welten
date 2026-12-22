@@ -7,6 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
 import { alterAnzeigeFuerSpieler, type AlterWorte } from "@/lib/alter/alter-anzeige";
 import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBereich, ScoutAuftragStaerke, ScoutAuftragSuche, ScoutFund, ScoutStaerkeStufe } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
@@ -365,7 +366,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     wissensStufe,
     wissenProzent,
     achsen,
-    potenzial: scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen)),
+    potenzial: scoutPotenzialAnzeige(gameState, player.id, scoutPotenzialFuer(gameState, teamId, player, wissenProzent, heuteSpanne(achsen))),
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: player.marketValue ?? null,
     gehalt: player.salaryDemand ?? null,

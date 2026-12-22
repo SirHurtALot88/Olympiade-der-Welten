@@ -76,6 +76,7 @@ export function angebotGrundText(grund: string | null | undefined): string {
   const code = (grund ?? "").trim();
   if (!code) return "";
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
+  if (code === "unverkaeuflich") return "Unverkäuflich: das Team gibt diesen Spieler nie her";
   if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
   if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
   if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";

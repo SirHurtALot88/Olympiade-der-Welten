@@ -9,6 +9,7 @@
  * Der Kader des Kaeufers bleibt gleich gross (1 gegen 1), ein volles Kaeufer-Team darf deshalb auch bieten. Rein, ohne Zustand; je eine Zeile in `kaeufer-gebot.ts`,
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -43,7 +44,7 @@ export function waehleTauschAbgang(
     .filter((eintrag) => eintrag.teamId === teamId)
     .map((eintrag) => ({ eintrag, wert: marktwertFuer(gameState, spielerJeId.get(eintrag.playerId)) }))
     .sort((a, b) => b.wert - a.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1));
-  const passend = eigene.slice(TAUSCH_GESCHUETZT).filter((zeile) => !vergeben.has(zeile.eintrag.playerId) && (zeile.eintrag.salary ?? 0) >= noetig - 1e-9);
+  const passend = eigene.slice(TAUSCH_GESCHUETZT).filter((zeile) => !vergeben.has(zeile.eintrag.playerId) && !istUnverkaeuflich(gameState, zeile.eintrag.playerId) && (zeile.eintrag.salary ?? 0) >= noetig - 1e-9);
   if (passend.length === 0) return null;
   const nachWert = (liste: typeof passend) => [...liste].sort((a, b) => a.wert - b.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1))[0];
   // Erste Wahl: der Verkaeufer kann ihn nehmen; sonst der billigste, der das Gehalt deckt (Ausfuehrung dann notfalls ueber den freien Markt).

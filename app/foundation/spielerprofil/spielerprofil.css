@@ -138,6 +138,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-fb__ersatz img { width: 100%; height: 100%; object-fit: cover; object-position: center 12%; display: block; }
 .spr-fb__ersatz span { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.35em 0.5em; background: rgba(6, 8, 12, 0.85); font-size: 0.78em; color: var(--bc-leise); text-align: center; white-space: normal; line-height: 1.2; }
 .spr-fb__band { position: absolute; left: -12%; right: -12%; top: 62%; padding: 0.4em 0; background: var(--bc-warn); color: #17120a; text-align: center; font-weight: 700; font-size: 1.05em; letter-spacing: 0.14em; text-transform: uppercase; transform: rotate(-5deg); box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.6); z-index: 2; }
+.spr-fb__band small { display: block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.06em; }
 .spr-fb__un { padding: 0 0.9em 0.7em; flex: none; }
 .spr-fb__un h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.2em; line-height: 1; color: #fff; text-shadow: 0 2px 8px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spr-fb__un p { margin: 0.2em 0 0.45em; font-size: 0.98em; color: var(--bc-creme); }
@@ -657,3 +658,6 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
 .spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }
+
+/* V3: Name der Verletzung in der Karriere-Liste */
+.spr-verl-name { color: var(--bc-warn); font-weight: 700; }

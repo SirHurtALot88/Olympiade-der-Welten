@@ -26,6 +26,9 @@ describe("gameplay smoke script contract", () => {
     expect(scriptText).toContain("smoke-arena.png");
     expect(scriptText).toContain("smoke-preseason.png");
     expect(scriptText).toContain("foundation-context-banner");
+    // Das Warten auf die geladene Seite haengt an einer echten Marke (Phase aus dem Spielstand) und darf nicht wieder
+    // stumm auslaufen: bis 22.12. wartete es rund 90 s je Ansicht auf Woerter, die es nicht mehr gab.
+    expect(scriptText).toContain("return chips.some((chip) => /^Phase \\S/.test(chip.textContent ?? \"\")) && Boolean(team?.value);");
     expect(scriptText).toContain('timeoutMs: Number(args.get("timeout-ms") ?? "60000")');
     expect(scriptText).toContain("Boolean(select && !select.disabled)");
     expect(scriptText).toContain('page.route("**/api/media/**"');

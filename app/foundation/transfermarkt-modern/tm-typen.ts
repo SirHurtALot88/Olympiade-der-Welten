@@ -1,5 +1,4 @@
 import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
-import { type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type {
   Discipline,
   GameState,
@@ -73,8 +72,8 @@ export type TransfermarktModernProps = {
   leagueTeamIds?: string[];
   /** Fog of War aus (Spielstand-Einstellung `scenarioMeta.scoutingNebelAus`): exakte Werte, Sortierung nach ihnen. */
   nebelAus?: boolean;
-  /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
-  stufenSchwellen?: StufenSchwellen;
+  /** Stufenfarbe (Farbkonzept, Chris 18./19.12.): Sieben-Stufen-Grenzen je Spalte aus den Kadern der EIGENEN Liga (`scoutStufenGrenzen`). */
+  stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
   /** Verletzte Spieler (nicht einsetzbar, zählen in der Kaderstärke nicht). */
   injuredPlayerIds?: string[];
   /**

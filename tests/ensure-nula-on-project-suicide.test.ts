@@ -62,6 +62,18 @@ describe("ensureNulaOnProjectSuicide", () => {
     expect(gs2).toBe(gs1); // already correct → unchanged reference
   });
 
+  it("moves the fixed end season along, so the contract never runs out, even after five seasons", () => {
+    const g = base();
+    g.season = { id: "season-6" };
+    g.rosters = [
+      { id: "r1", teamId: "P-S", playerId: "player-2311-nula", contractLength: 5, contractEndSeasonNumber: 5, salary: 1, upkeep: 0, joinedSeasonId: "season-1" },
+    ];
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs)[0].contractEndSeasonNumber).toBe(10);
+    expect(cashOf(gs, "P-S")).toBe(100);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
+  });
+
   it("is a no-op when P-S or Nula is absent", () => {
     const noTeam = base();
     noTeam.teams = [{ teamId: "A-A", cash: 50 }];
@@ -70,5 +82,46 @@ describe("ensureNulaOnProjectSuicide", () => {
     const noNula = base();
     noNula.players = [];
     expect(ensureNulaOnProjectSuicide(noNula).rosters).toHaveLength(0);
+  });
+});
+
+const auslandMitNula = () => ({
+  teams: [
+    { id: "AUR-1-01", spieler: [{ p: "player-2311-nula", g: 1, e: 3 }, { p: "player-x", g: 1, e: 3 }] },
+    { id: "AUR-1-02", spieler: [{ p: "player-y", g: 1, e: 3 }] },
+  ],
+});
+const imAusland = (gs: any) => gs.schattenWelt.teams.flatMap((t: any) => t.spieler).filter((v: any) => v.p === "player-2311-nula");
+
+describe("ensureNulaOnProjectSuicide: nie in zwei Kadern", () => {
+  it("takes Nula out of a foreign club even when her P-S contract is already right", () => {
+    const g = ensureNulaOnProjectSuicide(base());
+    g.schattenWelt = auslandMitNula() as any;
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(imAusland(gs)).toHaveLength(0);
+    expect(gs.schattenWelt!.teams[0]!.spieler.map((v) => v.p)).toEqual(["player-x"]);
+    // A new world object, so `schattenSpielerIds` does not answer from its per-object cache.
+    expect(gs.schattenWelt).not.toBe(g.schattenWelt);
+    expect(gs.rosters).toEqual(g.rosters);
+    expect(cashOf(gs, "P-S")).toBe(90);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
+  });
+
+  it("brings her back after a sale abroad without leaving a second copy there", () => {
+    const g = base();
+    g.schattenWelt = auslandMitNula();
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs).map((r: any) => r.teamId)).toEqual(["P-S"]);
+    expect(imAusland(gs)).toHaveLength(0);
+  });
+
+  it("keeps only the P-S entry when she sits in two of our squads", () => {
+    const g = ensureNulaOnProjectSuicide(base());
+    g.rosters = [{ ...g.rosters[0]!, id: "r-fremd", teamId: "A-A" }, ...g.rosters];
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs).map((r: any) => r.teamId)).toEqual(["P-S"]);
+    expect(cashOf(gs, "P-S")).toBe(90);
+    expect(cashOf(gs, "A-A")).toBe(50);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
   });
 });

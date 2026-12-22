@@ -448,7 +448,7 @@ function Teamtafel({ team, disziplinName }: { team: VorstellungTeam; disziplinNa
                       <img src={b.portraitUrl} alt="" />
                     ) : null}
                     {b.name}
-                    <small>{b.grund === "verletzt" ? "verletzt · nicht einsetzbar" : "Bank"}</small>
+                    <small>{b.grund === "verletzt" ? (b.verletzung ?? "verletzt · nicht einsetzbar") : "Bank"}</small>
                   </div>
                 ))}
               </div>

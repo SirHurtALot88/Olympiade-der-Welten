@@ -520,10 +520,10 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Auf- und Abstieg",
     aliases: ["aufstieg", "abstieg", "liga 1", "liga 2", "zwei ligen", "liga-split", "ligen", "aufsteiger", "absteiger"],
     category: "System",
-    short: "Zwei Ligen mit je 20 Teams; drei steigen auf, drei ab.",
+    short: "Zwei Ligen mit je 20 Teams; drei steigen auf und ab, mit Playoff zwei fest und zwei Duelle.",
     meaning:
-      "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab.",
-    factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
+      "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab. Gilt im Spielstand das Auf-/Abstiegs-Playoff, steigen nur die zwei Besten der Liga 2 auf und die zwei Letzten der Liga 1 ab. Dazu spielen Liga 1 Drittletzter und Viertletzter gegen Liga 2 Platz 3 und 4 (Viertletzter gegen 4., Drittletzter gegen 3.), Best of 3 mit ausgelosten Disziplinen; der Sieger spielt nächste Saison in Liga 1.",
+    factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger, mit Playoff: zwei feste plus zwei Duelle", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
     usage: "Rechne in der zweiten Saisonhälfte mit den Linien: wer bei höchstens 4 Punkten je Spieltag (6 bei zwei Disziplinen mit 5 oder 6 Slots) rechnerisch nicht mehr herankommt, ist raus.",
   },
   {

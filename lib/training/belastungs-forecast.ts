@@ -21,6 +21,7 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { getRecoveryTrainingFatigueReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
 import {
@@ -110,6 +111,7 @@ export function berechneBelastungsForecast(input: {
     Math.min(1, 1 - getRecoveryTrainingFatigueReductionPct(getTeamFacilityState(gameState, teamId)) / 100),
   );
   const regel = belastungsRegelFuer(gameState);
+  const quote = verletzungsQuoteWirksam(gameState, aktuell);
   const ausfallJeSpieltag = new Map(fenster.map((id) => [id, bestimmeAusfallSpielerFuerSpieltag(gameState, id).has(player.id)] as const));
 
   const stufen = {} as Record<PlayerTrainingMode, BelastungsStufenForecast>;
@@ -135,11 +137,12 @@ export function berechneBelastungsForecast(input: {
           activeRecovery: aktiveErholung,
           regel,
           slot: regel === "v2" ? { stufe: "medium", resistenz: null } : null,
+          quote,
         });
         konto = projektion.fatigueBeforeRoll;
         schicht = rundeZwei(schicht + anteil);
         const wert = klemme(konto + schicht);
-        punkte.push({ matchdayId, nummer, wert, risiko: getInjuryRiskPercent(wert), ausfall: false });
+        punkte.push({ matchdayId, nummer, wert, risiko: getInjuryRiskPercent(wert, quote), ausfall: false });
       }
       if (isBelastungsPauseNachSpieltag(gameState, matchdayId)) konto = klemme(konto - erholung.normalRecovery);
     }

@@ -125,6 +125,20 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 
 - **Saison-Deckel (Chris, 13.12.; seit „neu4“ 20 statt 30, siehe Korridor oben): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
 
+## KI teilt Kräfte ein (Chris, 22.12.)
+
+Chris, 22.12., wörtlich: „setzt KI immer auf stärke oder versuchen die auch load management zu betreiben? Ich würde amber zb nicht auf dem -20 ausdaure slot lassen sondern sie zu dem -10,7 schieben und die
+paar punkte weniger in kauf nehmen. KI soll nicht perfekt handeln aber ne möglichkeit soll es sein“; „man muss ja nicht mal unbedingt einen ersatz finden sondern amber in nen anderen slot packen hilft
+teliweise auch schon“; „da kann die KI ja auch mit dem erschöpfungs forecast arbeiten“.
+
+- Stempel `seasonState.kiKraefte` (`lib/resolve/ki-kraefte.ts`), **nur neue Spiele**, Rückweg `OLY_KI_KRAEFTE=alt`, Notbremse `alt-sofort`. Zahlen nur in `lib/ai/ki-kraefte-schonen.ts`.
+- Beim Verteilen auf die Plätze kostet eine Last zusätzlich zu `0,25 × Last` das Verletzungsrisiko, das sie in den nächsten 3 Spieltagen bringt (Erschöpfungs-Vorschau des Trainings). Frische kosten
+  nichts extra. Weniger Gewicht am Saisonende, in der wichtigeren Disziplin und beim nachlässigen Manager (Risikofreude des GM plus fester Ausschlag je Team und Saison).
+- **Erst umstellen, dann ersetzen:** Geht der Müde nach dem Umstellen mit höchstens 55 Erschöpfung aus dem Spieltag, wird er nicht gegen die Bank getauscht.
+- Gilt für KI-Teams und delegierte Aufstellungen. „Beste Aufstellung“ für Menschen ist unverändert.
+- Rechenmodell 22.12. (Aufstellungen ohne Buchung, 40 Teams, ein Spielstand, kein Saisonlauf): Saison ab frisch −0,14 % Stärke, −1 % Last, erwartete Erschöpfungs-Verletzungen −10 % (neue Kurve aus
+  PR #2985: rund −7 %, also etwa 260 statt 280 je Saison).
+
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
 Ausrüsten wirkt als flacher Eignungs-Aufschlag (`ausruestungWirkung`, `lib/ausruestung/ausruestung-wirkung.ts`, im Formkanal der Arena-Aufstellung): zwei Plätze je Spieler, ein Teil je Familie, Deckel +8, Regler 1,0 im Stempel `seasonState.ausruestungRegel`, kein Verschleiß, keine Bindung, Sperre ab Abgabe der Einsatzliste (auch zwischen D1 und D2), Captain verdoppelt nichts, verletzt halb; Vorgabe `OLY_AUSRUESTUNG` leer = `attribute` (seit Schritt 2 mit den Seiten, 06.12.; davor `besitz`), Rückweg `OLY_AUSRUESTUNG=besitz|aus|aus-sofort`; „abgegeben“ heißt Status `locked` (blosses Speichern sperrt nicht), die Belegung bei der Buchung steht als Schnappschuss im Spielstand. Alle acht Entscheidungen und die Schritt-1-API: `docs/design/ausruestung-phase2-mockup-06-12.md`.
@@ -215,6 +229,17 @@ Chris, 21.12. (sinngemäß): Das Spektrum von 1 bis 100 besser nutzen, ohne die 
 - **Skala:** Anker `seasonState.staerkeAnker` (`lib/resolve/staerke-anker.ts`), einmal gemessen, wandert nicht mit (Stärken über Jahre vergleichbar). Neu seit 21.12.: `knoten` = Rohmittel an neun Stellen der Welt (Schwächster, p1, p10, p25, Mitte, p75, p90, p99, Bester), stückweise linear auf **6 / 24 / 40 / 50 / 60 / 70 / 80 / 90 / 98**, jenseits der Ränder mit der Steigung des Randstücks weiter (kein Deckel). Rangtreu, Mitte bleibt 60. Live-Abbild: Zehnerstufen vorher 3 1 26 162 485 807 864 489 137 9 1, nachher 2 5 70 222 444 741 746 451 272 31 0 (80er ×2, 90er ×3,4); Zahlen `STAERKE_KNOTEN_ZIELE`.
 - **Laufende Spielstände:** ein Anker ohne `knoten` wird beim Laden einmal neu gemessen (`stempleStaerkeAnker`), danach fest. Rückweg `OLY_STAERKE_SKALA=alt` (Server, nur beim Stempeln gelesen): lineare Fassung (Mitte 60, Bester 100).
 - Potenzial liegt auf derselben Skala; der Erklärtext im Profil nennt die Streckung.
+
+## Potenzial überall wie die Stärke, 100 = Schnitt 78 (Chris, 22.12.)
+
+Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert also in der Anzeige“ und „ok sagen wir 78 ist im AVG die absolute grenze“.
+
+- **Nur Anzeige.** Rechnung, KI, Marktwert, Scouting-Wissen und Wachstum lesen weiter die echten Werte.
+- **Obergrenze:** Echter Attribut-Schnitt 78 ist in der Anzeige 100 (`STAERKE_GRENZE_SCHNITT`), mehr zeigt niemand. Oberhalb des Besten beim Messen (heute 75 → 98) geht es linear auf 100.
+- **Eine Funktion:** `potenzialAnzeigeFuer(gameState, playerId)` (`lib/foundation/potenzial-anzeige.ts`) für Profil, Transfermarkt, Scouting, Spielerliste und Training. Keine Seite streckt selbst.
+- **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
+- Die vier Bereichswerte im Spielerprofil (POW, SPE, MEN, SOC, Kasten und Hover) stehen auf derselben Skala wie die Stärke, der echte Schnitt steht im Hover (Chris, 22.12.: „bitte hier die Stärke auch relativ zeigen“). Einzelne Attribute bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+- Spielerliste: wertende Zahlen im `WertKaestchen` (Skala Absolut; Stärke und Potenzial gemeinsam am Feld der Stärke).
 
 ## Attribut-Skala: echte Attribute (Chris, 22.12.)
 

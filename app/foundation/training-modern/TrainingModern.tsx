@@ -31,6 +31,7 @@ import {
   bestimmeAusfallSpielerFuerSpieltag,
   entpackeTrainingsVerlauf,
 } from "@/lib/training/spieltag-training";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { waehleTopWirkung } from "@/lib/training/training-wirkung";
 import type { SpieltagsTransparenz, TransparenzAttribut } from "@/lib/training/spieltag-training";
 import { getTrainingModePresentation } from "@/lib/training/training-mode-presentation";
@@ -69,6 +70,8 @@ import {
   type SortRichtung,
   type TrainingZeile,
 } from "@/lib/training/training-modern-modell";
+import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
@@ -237,7 +240,11 @@ const BELASTUNG_SKALA = [
   { breite: 20, farbe: "rot" },
 ] as const;
 
+/** Risikokurve des Spielstands (`verletzungsQuoteWirksam`) fuer die Prozentzahlen an den Belastungs-Balken; ohne Anbieter die alte. */
+const VerletzungsQuoteKontext = createContext<VerletzungsQuote>("alt");
+
 function BelastungKaestchen({ wert, ohneHover = false }: { wert: number; ohneHover?: boolean }) {
+  const quote = useContext(VerletzungsQuoteKontext);
   return (
     <WertKaestchen
       wert={wert}
@@ -245,16 +252,17 @@ function BelastungKaestchen({ wert, ohneHover = false }: { wert: number; ohneHov
       grenzen={BELASTUNG_GRENZEN_7}
       wenigerIstBesser
       ohneHover={ohneHover}
-      tip={`Belastung ${zahl(wert)} · ${zonenText(wert)} · Verletzungsrisiko ${zahl(risikoProzent(wert), 1)} %`}
+      tip={`Belastung ${zahl(wert)} · ${zonenText(wert)} · Verletzungsrisiko ${zahl(risikoProzent(wert, quote), 1)} %`}
     />
   );
 }
 
 function Belastung({ fatigue, naechste }: { fatigue: number; naechste?: number }) {
+  const quote = useContext(VerletzungsQuoteKontext);
   return (
     <div
       className="te-bel"
-      data-bc-tip={`Belastung ${zahl(fatigue)} · ${zonenText(fatigue)} · Verletzungsrisiko ${zahl(risikoProzent(fatigue), 1)} %`}
+      data-bc-tip={`Belastung ${zahl(fatigue)} · ${zonenText(fatigue)} · Verletzungsrisiko ${zahl(risikoProzent(fatigue, quote), 1)} %`}
     >
       <div className="te-bel__skala" aria-hidden="true">
         {BELASTUNG_SKALA.map((z) => (
@@ -266,7 +274,7 @@ function Belastung({ fatigue, naechste }: { fatigue: number; naechste?: number }
       <span className="bc-t te-bel__zahl">
         <BelastungKaestchen wert={fatigue} ohneHover />
         {naechste != null ? <em> → {zahl(naechste)}</em> : null}
-        <small> · {zahl(risikoProzent(fatigue), 1)} %</small>
+        <small> · {zahl(risikoProzent(fatigue, quote), 1)} %</small>
       </span>
     </div>
   );
@@ -419,7 +427,7 @@ function TransparenzBlock({ t, rechts }: { t: SpieltagsTransparenz | null; recht
           <>
             <b className="bc-t te-trans__faktor">× {zahl(b.faktor, 2)}</b>
             <small>
-              Rest {zahl(b.luecke, 0)} bis Potenzial {zahl(b.potenzial, 1)}
+              {b.luecke >= 0.5 ? `Rest ${zahl(b.luecke, 0)} bis Potenzial ${zahl(b.potenzial, 1)}` : `am Potenzial ${zahl(b.potenzial, 1)}`}
             </small>
           </>
         ) : (
@@ -649,7 +657,7 @@ function KaderTabelle({
             <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
               <KlasseTag klasse={z.klasse} />
-              {z.gesamt != null ? <span title="Fähigkeit (absolute Skala, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
+              {z.gesamt != null ? <span title="Stärke (Mittel der zwölf Attribute, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
             </small>
           </span>
         </span>
@@ -879,6 +887,7 @@ function ImBlick({
   onDetails?: (id: string, entryId: string) => void;
   onPlan: () => void;
 }) {
+  const quote = useContext(VerletzungsQuoteKontext);
   if (!zeile) {
     return (
       <aside className="te-tafel te-blick">
@@ -918,7 +927,7 @@ function ImBlick({
           <div>
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
-              <KlasseTag klasse={zeile.klasse} /> · Fähigkeit {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
+              <KlasseTag klasse={zeile.klasse} /> · Stärke {zahl(zeile.gesamt, 1)} / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
           </div>
         </div>
@@ -984,7 +993,7 @@ function ImBlick({
           <div className="te-blick__bel">
             <span className="te-gk">
               <Tipp
-                text="Ab 25 beginnt das Verletzungsrisiko (3 % bei 50, 25 % bei 80, 33 % bei 100). Der Pfeil zeigt die Belastung nach dem nächsten Training in dieser Intensität, ohne Einsatz."
+                text={`Ab 25 beginnt das Verletzungsrisiko (${risikoProzent(50, quote)} % bei 50, ${risikoProzent(80, quote)} % bei 80, ${risikoProzent(100, quote)} % bei 100). Der Pfeil zeigt die Belastung nach dem nächsten Training in dieser Intensität, ohne Einsatz.`}
                 rechts
               >
                 Belastung
@@ -1353,7 +1362,7 @@ function SpielerAnsicht({
         <div className="te-blick__plan">
           <span className="te-gk">Entwicklung vor Verkauf</span>
           <div className="te-kv">
-            <span title="Fähigkeit: absolute Skala aus den Kernwerten. Der OVR im Profil und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute → Potenzial</span>
+            <span title="Stärke: Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial. Der OVR im Profil und im Kader ist dagegen auf die Liga bezogen.">Stärke heute → Potenzial</span>
             <b className="bc-t">
               {zahl(zeile.gesamt, 1)} → {zahl(zeile.potenzial, 1)}
             </b>
@@ -1494,7 +1503,7 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, matchdayId],
   );
   const kontext = useMemo(() => baueTrainingsZielKontext(gameState, matchdayId, ausfall), [gameState, matchdayId, ausfall]);
-  const legende = useMemo(() => baueLegende(), []);
+  const legende = useMemo(() => baueLegende({ haerte: trainingsHaerteAktivFuer(gameState) }), [gameState]);
   const zeilen = useMemo(
     () => baueTrainingZeilen({ gameState, rows: playerRows, kontext, ausfall }),
     [gameState, playerRows, kontext, ausfall],
@@ -1549,6 +1558,7 @@ export default function TrainingModern(props: TrainingModernProps) {
     ["plan", "Plan"],
   ];
   return (
+    <VerletzungsQuoteKontext.Provider value={verletzungsQuoteWirksam(gameState, matchdayId)}>
     <LegendeCtx.Provider
       value={{
         offen: legendeOffen,
@@ -1704,6 +1714,7 @@ export default function TrainingModern(props: TrainingModernProps) {
         ) : null}
       </div>
     </LegendeCtx.Provider>
+    </VerletzungsQuoteKontext.Provider>
   );
 }
 

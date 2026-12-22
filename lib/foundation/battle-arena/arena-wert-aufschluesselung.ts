@@ -7,8 +7,10 @@ import {
   kapitaenArenaZuschlagFuer,
   kapitaenArenaAnzeigeFuer,
   rechneArenaWert,
+  type ArenaFormMoralEingang,
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { disziplinAnzeigeName } from "@/lib/lineups/einsatzliste-platzkarte";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
@@ -72,6 +74,12 @@ export function baueArenaWertJeSpieler(input: {
   verletzungsstand?: ArenaVerletzungsstand | null;
   mutatoren?: readonly string[] | null;
   verletzungZeigen?: boolean;
+  /** Form-/Moral-Signale, wenn der Aufrufer die Regeln schon aus dem Spielkontext kennt (Browser); fehlt das Feld, gilt der Server-Schalter. */
+  formMoral?: ReadonlyMap<string, ArenaFormMoralEingang> | null;
+  /** Nur diese Spieler rechnen (Einsatzliste: ein Spieler auf einem Platz). */
+  nurSpielerIds?: ReadonlySet<string> | null;
+  /** Rollenpassung des Spielers auf seinem Platz (nur fuer die Anzeige „echte Stärke“). */
+  rolleFuer?: (spielerId: string) => { label: string; aufschlag: number | null; skala?: number | null } | null;
 }): Map<string, ArenaWertAufschluesselung> {
   const { gameState, teamId, disciplineId, matchdayId } = input;
   const ergebnis = new Map<string, ArenaWertAufschluesselung>();
@@ -81,12 +89,14 @@ export function baueArenaWertJeSpieler(input: {
   const zeigen = input.verletzungZeigen !== false;
   const stand = zeigen ? input.verletzungsstand ?? null : null;
   const aufstellung = buildArenaAufstellung(gameState, teamId, matchdayId, stand);
-  const formMoral = isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
+  const formMoral = input.formMoral !== undefined ? input.formMoral : isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
+  const disziplinName = disziplinAnzeigeName(disciplineId, (gameState.disciplines ?? []).find((d) => d.id === disciplineId)?.name ?? disciplineId);
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const kaderzeile = new Map(gameState.rosters.map((z) => [z.id, z.playerId] as const));
   for (const eintrag of entwurf.entries) {
     if (eintrag.disciplineId !== disciplineId) continue;
     const spielerId = eintrag.activePlayerId ? kaderzeile.get(eintrag.activePlayerId) ?? eintrag.playerId : eintrag.playerId;
+    if (input.nurSpielerIds && !input.nurSpielerIds.has(spielerId)) continue;
     const spieler = spielerVon.get(spielerId);
     const basis = spieler?.disciplineRatings?.[disciplineId];
     if (!spieler || typeof basis !== "number" || !Number.isFinite(basis)) continue;
@@ -124,6 +134,9 @@ export function baueArenaWertJeSpieler(input: {
         kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
         kapitaenGleich: kapitaenGleichFuer(gameState, matchdayId),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),
+        einsatz: platz.intensitaet ?? null,
+        disziplinName,
+        rolle: input.rolleFuer?.(spielerId) ?? null,
       }),
     );
   }

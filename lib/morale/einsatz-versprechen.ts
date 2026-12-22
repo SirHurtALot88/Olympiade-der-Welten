@@ -1,0 +1,98 @@
+/**
+ * VERSPROCHENE EINSAETZE (Chris 22.12.): EINE Sicht auf alle offenen Einsatz-Versprechen eines Teams, fuer die Markierung in der Einsatzliste.
+ * Zwei Quellen, gleich angezeigt:
+ *  - Zusage aus einem Ereignis-Brief (`ereignisBuch.eintraege[].zusage`, Stempel `ereignisse`; abgerechnet in lib/ereignisse/takt.ts),
+ *  - Kaderrolle aus dem Spielergespraech beim Wechsel (`rosters[].rollenVersprechen`, Stempel `verhandlungSpieler`; wirkt ueber die Einsaetze-Forderung auf die Moral).
+ * Reine Anzeige: gezaehlt wird genau wie beim Buchen (Brief: `zusage.stand`; Rolle: Saison-Einsaetze wie in der Moral-Rechnung). Erfuellt oder abgelaufen = weg.
+ */
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/ereignisse/buch";
+import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
+import { DISZIPLINEN_JE_SPIELTAG, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
+
+export type EinsatzVersprechen = {
+  quelle: "brief" | "kaderrolle";
+  playerId: string;
+  /** Noch fehlende Einsaetze (immer > 0). */
+  offen: number;
+  geschafft: number;
+  ziel: number;
+  /** Letzter Spieltag (1-basiert), an dem noch gezaehlt wird. */
+  bisSpieltag: number;
+  /** false: selbst mit jedem moeglichen Einsatz bis `bisSpieltag` nicht mehr ganz zu schaffen. */
+  erreichbar: boolean;
+  /** Woher das Versprechen stammt (Anzeige im Hover). */
+  herkunft: string;
+};
+
+const einsaetzeWort = (n: number) => (n === 1 ? "Einsatz" : "Einsätze");
+
+export function versprechenSatz(v: EinsatzVersprechen): string {
+  return `Versprochen: noch ${v.offen} ${einsaetzeWort(v.offen)} bis Spieltag ${v.bisSpieltag}`;
+}
+
+/** Ein Hover-Text fuer alle offenen Versprechen eines Spielers (das dringendste zuerst). */
+export function versprechenHover(liste: EinsatzVersprechen[]): string {
+  return liste
+    .map((v) => `${versprechenSatz(v)} (${v.herkunft}, ${v.geschafft} von ${v.ziel}${v.erreichbar ? "" : ", nicht mehr ganz zu schaffen"}).`)
+    .join(" ");
+}
+
+/** Offene Versprechen je Spieler-Id des Teams; Listen sind nach Dringlichkeit sortiert. */
+export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Map<string, EinsatzVersprechen[]> {
+  const aus = new Map<string, EinsatzVersprechen[]>();
+  const merke = (v: EinsatzVersprechen) => aus.set(v.playerId, [...(aus.get(v.playerId) ?? []), v]);
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId);
+  const imKader = new Set(kader.map((r) => r.playerId));
+
+  if (ereignisseAktivFuer(gameState)) {
+    const saison = aktuelleSaisonId(gameState);
+    const heute = aktuellerSpieltag(gameState);
+    for (const eintrag of ereignisEintraege(gameState)) {
+      const z = eintrag.zusage;
+      if (!z || eintrag.teamId !== teamId || eintrag.seasonId !== saison || z.status !== "offen") continue;
+      const offen = z.einsaetze - z.stand;
+      if (offen <= 0 || heute > z.bisSpieltag || !imKader.has(z.spielerId)) continue;
+      merke({
+        quelle: "brief",
+        playerId: z.spielerId,
+        offen,
+        geschafft: z.stand,
+        ziel: z.einsaetze,
+        bisSpieltag: z.bisSpieltag,
+        // Ein Spieler steht je Spieltag nur in einer Disziplin.
+        erreichbar: offen <= z.bisSpieltag - heute + 1,
+        herkunft: `Zusage aus „${eintrag.titel}“`,
+      });
+    }
+  }
+
+  if (verhandlungSpielerAktivFuer(gameState)) {
+    const spieltage = resolveSeasonTotalMatchdays(gameState);
+    const gewertet = Math.min(spieltage, (gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).length);
+    for (const eintrag of kader) {
+      const zusage = eintrag.rollenVersprechen;
+      if (!zusage) continue;
+      const ziel = sollEinsaetze(zusage.quote, spieltage);
+      const geschafft = buildPlayerSeasonPerformance(gameState, eintrag.playerId)?.appearances ?? 0;
+      if (geschafft >= ziel || gewertet >= spieltage) continue;
+      const geschlecht = gameState.players.find((p) => p.id === eintrag.playerId)?.gender;
+      merke({
+        quelle: "kaderrolle",
+        playerId: eintrag.playerId,
+        offen: ziel - geschafft,
+        geschafft,
+        ziel,
+        bisSpieltag: spieltage,
+        erreichbar: geschafft + (spieltage - gewertet) * DISZIPLINEN_JE_SPIELTAG >= ziel,
+        herkunft: `beim Wechsel als ${rollenNameFuer(rollenInfo(zusage.rolle).name, geschlecht)} zugesagt`,
+      });
+    }
+  }
+
+  for (const liste of aus.values()) liste.sort((a, b) => a.bisSpieltag - b.bisSpieltag || b.offen - a.offen);
+  return aus;
+}

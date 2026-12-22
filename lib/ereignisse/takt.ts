@@ -7,10 +7,10 @@
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
-import { beantworteEreignis, bucheMoral, istBezahlbar } from "@/lib/ereignisse/anwenden";
+import { beantworteEreignis, bucheMoral, istBezahlbar, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
-import type { EreignisEbene, EreignisEintrag } from "@/lib/ereignisse/typen";
+import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
 export const EREIGNIS_FRIST_SPIELTAGE = 2;
@@ -44,12 +44,36 @@ export function antwortRechtVon(gameState: GameState, team: Team): "mensch" | "d
 const KI_GIBT_GELD_AUS: Partial<Record<string, { optionId: string; abKasse: number }>> = {
   T05: { optionId: "feiern", abKasse: 15 },
   T06: { optionId: "abend", abKasse: 15 },
-  L18: { optionId: "stand", abKasse: 20 },
   L12: { optionId: "mitfeiern", abKasse: 20 },
 };
 
+/** Briefe, deren Folgen vom Spieler abhaengen: hier waehlt die KI die beste Antwort nach genau den Zahlen, die auch der Manager sieht. */
+const KI_RECHNET = new Set(["S16", "L18"]);
+/** Unter dieser Kasse gibt ein KI-Klub dafuer nichts aus. */
+const KI_RECHNET_AB_KASSE = 20;
+
+/** Ein Punkt je Fan-Prozent, halb je Moral-Punkt, zehn je Vertrauens-Punkt, minus zwei je C. */
+export function kiWert(folgen: EreignisFolge[]): number {
+  return folgen.reduce((s, f) => {
+    if (f.art === "fans") return s + f.prozent;
+    if (f.art === "moral") return s + 0.5 * f.punkte * f.spielerIds.length;
+    if (f.art === "vertrauen") return s + 10 * f.punkte;
+    if (f.art === "kasse") return s - 2 * f.betrag;
+    return s;
+  }, 0);
+}
+
 function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  if (KI_RECHNET.has(eintrag.katalogNr)) {
+    // Delegierte Menschen nie mit Geld.
+    const darfZahlen = (o: EreignisOption) => !o.folgen.some((f) => f.art === "kasse") || (!delegierterMensch && (team.cash ?? 0) >= KI_RECHNET_AB_KASSE && istBezahlbar(gameState, team.teamId, o));
+    const wahl = (eintrag.optionen ?? [])
+      .filter(darfZahlen)
+      .map((o) => ({ id: o.id, wert: kiWert(wirkungFuer(gameState, eintrag, o)) }))
+      .sort((a, b) => b.wert - a.wert)[0];
+    if (wahl) return wahl.id;
+  }
   const wunsch = KI_GIBT_GELD_AUS[eintrag.katalogNr];
   const option = eintrag.optionen?.find((o) => o.id === wunsch?.optionId);
   // Nicht jeder reiche KI-Klub macht dasselbe: zwei von drei zahlen (feste Saat, kein Wuerfel).
@@ -64,7 +88,10 @@ function verschlanke(gameState: GameState, eintragId: string): GameState {
     ereignisEintraege(gameState).map((e) => {
       if (e.id !== eintragId) return e;
       const { text: _text, kacheln: _kacheln, optionen: _optionen, ...schlank } = e;
-      return schlank;
+      if (!schlank.antwort) return schlank;
+      // Die kurzen Gruende sind nur Anzeige fuer den Manager.
+      const wirkung = schlank.antwort.wirkung.map((f) => (f.art === "moral" || f.art === "fans" ? { ...f, grund: undefined } : f));
+      return { ...schlank, antwort: { ...schlank.antwort, wirkung } };
     }),
   );
 }

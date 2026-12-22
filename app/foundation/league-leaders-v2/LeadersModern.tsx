@@ -44,6 +44,7 @@ import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 
 import "./leaders-modern.css";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type LeadersSpieltage = {
   verfuegbar: boolean;
@@ -379,7 +380,7 @@ export default function LeadersModern(props: LeadersModernProps) {
             return (
               <div key={s.id} className={`ld-tz${s.teamId === ownTeamId ? " wir" : ""}`} data-testid="leaders-spieler-zeile" onClick={() => onOpenPlayer?.(s.id)}>
                 <span className="rg m t">{rg.get(s.id) ?? "–"}{aktiveLiga !== "alle" && rgA.get(s.id) != null ? <small data-tip={`Rang über beide Ligen: ${rgA.get(s.id)} von ${alleSpieler.length} Spielern`}>{rgA.get(s.id)}/{alleSpieler.length}</small> : null}</span>
-                <span className="ld-sz"><Por s={s} /><b>{s.name}</b>{s.verletzt ? <span className="ld-marke" data-tip="Verletzt: nicht einsetzbar">verl.</span> : null}</span>
+                <span className="ld-sz"><Por s={s} /><b>{s.name}</b>{s.verletzt ? <span className="ld-marke" data-tip={verletztHinweis(gameState, s.id)}>verl.</span> : null}</span>
                 <Klasse klasse={s.klasse} achse={s.klasseAchse} />
                 <TeamZ team={teamVon.get(s.teamId)} kurz />
                 <span className="ld-ppz"><b className="t">{z1(v)}</b><span className="ld-bk" style={{ height: ".55em" }}><i style={{ width: `${max ? (v / max) * 100 : 0}%`, ["--bf" as string]: ber ? FARBE[ber] : "var(--bc-gold)" }} /></span></span>
