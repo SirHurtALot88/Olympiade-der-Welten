@@ -24,7 +24,7 @@
  * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { resolvePlayerEconomyContract, spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
@@ -338,7 +338,7 @@ function poolFuer(spieler: Player[]): PoolTabelle {
   if (gemerkt) return gemerkt;
   const jeId = new Map<string, PoolEintrag>();
   for (const player of spieler) {
-    const wirtschaft = resolvePlayerEconomyContract({ player });
+    const wirtschaft = spielerWirtschaftGemerkt(player);
     jeId.set(player.id, { marktwert: wirtschaft.marketValue ?? Number.NaN, gehalt: wirtschaft.salary ?? Number.NaN });
   }
   const tabelle = baueGehaltskurveTabelle([...jeId.values()]);

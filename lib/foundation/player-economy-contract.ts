@@ -256,6 +256,31 @@ function toGeneratorAttributes(player?: Player | EconomyPlayer | null) {
     : null;
 }
 
+/** Alles am Spieler, das `resolvePlayerEconomyContract` ohne Kadereintrag liest. Aendert sich eins davon, wird neu gerechnet. */
+function spielerEingaben(player: EconomyPlayer): unknown[] {
+  const p = player as Partial<Player> & EconomyPlayer;
+  return [
+    p.id, p.marketValue, p.salaryDemand, p.displayMarketValue, p.displaySalary,
+    p.coreStats, p.disciplineRatings, p.attributeSheetStats, p.traitsPositive, p.traitsNegative,
+  ];
+}
+
+const nurSpielerCache = new WeakMap<object, { eingaben: unknown[]; vertrag: Readonly<PlayerEconomyContract> }>();
+
+/**
+ * `resolvePlayerEconomyContract({ player })`, je Spieler-Objekt gemerkt (22.12., Draft-Tempo): Rangliste und Gehaltskurve rechnen
+ * nach jedem Kauf ueber alle ~3000 Spieler, obwohl sich nur einer geaendert hat. Nur fuer den Aufruf OHNE Kadereintrag und
+ * Ueberschreibungen. Das Ergebnis ist geteilt, also nur lesen.
+ */
+export function spielerWirtschaftGemerkt(player: EconomyPlayer): Readonly<PlayerEconomyContract> {
+  const eingaben = spielerEingaben(player);
+  const gemerkt = nurSpielerCache.get(player);
+  if (gemerkt && gemerkt.eingaben.every((wert, i) => wert === eingaben[i])) return gemerkt.vertrag;
+  const vertrag = resolvePlayerEconomyContract({ player });
+  nurSpielerCache.set(player, { eingaben, vertrag });
+  return vertrag;
+}
+
 export function resolvePlayerEconomyContract(input: {
   playerId?: string | null;
   player?: EconomyPlayer | null;
