@@ -20,6 +20,7 @@ import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 import { deZahl, DiszIcon, grosseDisziplinHinweis, ModusMarke, nurGruppenName, podArt, tippZeilen, Wappen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { formTon } from "@/lib/season/saisonstand-modern-logik";
 
 /* ---------------------------------------------------------------------------------------------- Bausteine */
 
@@ -27,7 +28,7 @@ function Form({ punkte, von, max }: { punkte: Array<{ nr: number; punkte: number
   const tipp = punkte.length ? `Punkte der Spieltage ${punkte[0]!.nr} bis ${punkte[punkte.length - 1]!.nr}\nje Spieltag 0 bis ${formatPunkte(max)}` : `Noch keine Wertung vor Spieltag ${von}`;
   return (
     <span className="spl-fm" data-bc-tip={tipp} tabIndex={0}>
-      {punkte.length === 0 ? <i className="leer">–</i> : punkte.map((p) => <i key={p.nr} className={`f${Math.min(Math.floor(p.punkte), 4)}`}>{formatPunkte(p.punkte)}</i>)}
+      {punkte.length === 0 ? <i className="leer">–</i> : punkte.map((p) => <i key={p.nr} className={`ton-${formTon(p.punkte)}`}>{formatPunkte(p.punkte)}</i>)}
     </span>
   );
 }

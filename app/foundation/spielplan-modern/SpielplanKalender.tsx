@@ -11,6 +11,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { SpTeam } from "@/lib/foundation/spielplan-modell";
 
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { formTon } from "@/lib/season/saisonstand-modern-logik";
 
 import { DiszMarke, Ico, Wappen, type SpKontext } from "./spielplan-teile";
 
@@ -100,7 +101,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 const klassen = [
                   "kz2",
                   w.heim ? "h" : "a",
-                  w.punkte != null ? `q${Math.min(Math.floor(w.punkte), 6)}` : "",
+                  w.punkte != null ? `ton-${formTon(w.punkte)}${w.punkte >= 4 || w.punkte < 1 ? " voll" : ""}` : "",
                   eigen ? "zeile" : blick ? "zb" : "",
                   matt ? "matt" : "",
                   tag.aktuell && !tag.gewertet ? "jetzt" : "",

@@ -160,9 +160,10 @@ export function DiszMarke({ slot, extra, zusatz, erg, tipp, kompakt }: { slot: P
 }
 
 /** Wertungsmodus als Marke: genau "Team-Score" oder "Solo-Duelle"; Vierergruppen tragen "Vierergruppe". */
-/** Hover-Text als kurze Zeilen statt Fließtext (M6): je Satz bzw. Strichpunkt eine Zeile; `.spl` zeigt `\n` als Umbruch. */
+/** Hover-Text als kurze Zeilen statt Fließtext (M6): je Satz eine Zeile; `.spl` zeigt `\n` als Umbruch. */
 export function tippZeilen(text: string): string {
-  return text.replace(/; +/g, "\n").replace(/([^\s]\.) +(?=[A-ZÄÖÜ0-9])/g, "$1\n");
+  // Verhältnisse wie „2 : 2“ bleiben zusammen („2:2“); umbrochen wird nur zwischen ganzen Sätzen.
+  return text.replace(/(\d) : (\d)/g, "$1:$2").replace(/\.?; +je /g, ".\nJe ").replace(/([^\s]\.) +(?=[A-ZÄÖÜ0-9])/g, "$1\n");
 }
 
 export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp"> & Partial<Pick<SpSlot, "podGroesse" | "name">>; kurz?: boolean }) {

@@ -41,7 +41,6 @@ import {
   ligaGroesseAusZeilen,
   bewegungText,
   formAusVerlauf,
-  formGrenzen,
   formPlaetze,
   kaderStaerkeAnteil,
   rangBand,
@@ -334,8 +333,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // Höchste Tagespunkte je Spieltag laut Punkte-Regel des Spielstands: Grenze der Form und „bis N Pkt“.
   const maxJeSpieltag = useMemo(() => (weltQuelle ? tagespunkteMaxJeSpieltag(weltQuelle) : []), [weltQuelle]);
   const formSinnvoll = useMemo(() => istDuellVerlauf(verlauf, maxJeSpieltag), [verlauf, maxJeSpieltag]);
-  const grenzen = useMemo(() => formGrenzen(verlauf, maxJeSpieltag), [verlauf, maxJeSpieltag]);
-  const formVon = useCallback((teamId: string) => (formSinnvoll ? formAusVerlauf(verlauf?.byTeamId[teamId], undefined, grenzen) : []), [verlauf, formSinnvoll, grenzen]);
+  const formVon = useCallback((teamId: string) => (formSinnvoll ? formAusVerlauf(verlauf?.byTeamId[teamId]) : []), [verlauf, formSinnvoll]);
   /** Formpunkte (Karten-Tank) je Team: gezeigt = gebucht, gleiche Quelle wie die Klassik-Ansicht (`buildSeasonFormCardBonusByTeamId`). */
   const formPunkteVon = useCallback(
     (teamId: string) => {
@@ -662,7 +660,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {satz === "sport" && hatWertung ? (
           <>
             <span data-testid="ssm-legende-baender"><i className="ssm-leg ssm-leg--gut" /> POW/SPE/MEN/SOC Rang 1–3 · <i className="ssm-leg ssm-leg--warn" /> 4–6 · <i className="ssm-leg ssm-leg--risk" /> 7–10</span>
-            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form je Spieltag: über die Hälfte der möglichen Punkte · mittel · unter 2</span> : null}
+            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form je Spieltag: ab 3 Punkten · 2 bis unter 3 · unter 2</span> : null}
           </>
         ) : null}
         {onOpenRanks ? <button type="button" className="bc-pan__mehr" onClick={onOpenRanks}>Ranks ›</button> : null}

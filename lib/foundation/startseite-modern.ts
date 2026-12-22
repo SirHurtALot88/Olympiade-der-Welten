@@ -21,7 +21,6 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import {
   bestimmeZone,
   formAusVerlauf,
-  formGrenzen,
   istDuellVerlauf,
   lagesatz,
   restPunkteMax,
@@ -292,7 +291,6 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   const bilanzen = summiereSaisonBilanz(gameState, gameState.season.id);
   const maxJeSpieltag = tagespunkteMaxJeSpieltag(gameState);
   const duellVerlauf = istDuellVerlauf(verlauf, maxJeSpieltag);
-  const grenzen = formGrenzen(verlauf, maxJeSpieltag);
 
   const gesamtSpieltage = gameState.season.matchdayIds.length;
   const gespielteAusVerlauf = verlauf ? verlauf.spieltage.filter((t) => t.played).length : null;
@@ -325,7 +323,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     punkte: r.points ?? 0,
     verhaeltnis: hatWertung ? r.verhaeltnis : null,
     bilanz: bilanzen?.get(r.teamId) ?? null,
-    form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5, grenzen).map((f) => f.ton) : [],
+    form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5).map((f) => f.ton) : [],
     bewegung: hatWertung ? eingabe.bewegungByTeamId?.(r.teamId) ?? null : null,
     zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank, ligaRows.length) : null,
     istEigen: r.teamId === teamId,

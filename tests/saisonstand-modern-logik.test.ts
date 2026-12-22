@@ -123,12 +123,8 @@ describe("Saisonstand modern: Form, Verlauf, Heatmap", () => {
     expect(tagespunkteMaxJeSpieltag(stand(drei))).toEqual([5, 5, 6]);
     expect(tagespunkteMaxJeSpieltag(stand({ ...drei, ...gross }))).toEqual([5, 8, 8]);
   });
-  it("Form-Ton gemessen an dem, was an dem Tag zu holen war", () => {
-    const toene = (max: number, punkte: number[]) => punkte.map((p) => formTon(p, max));
-    expect(toene(4, [0, 1, 2, 3, 4])).toEqual(["n", "n", "u", "s", "s"]);
-    // Zwei 3-Punkte-Disziplinen: ein Sieg und eine Niederlage (3) und zwei Unentschieden (2) bleiben grau.
-    expect(toene(6, [1, 2, 3, 4, 6])).toEqual(["n", "u", "u", "s", "s"]);
-    expect(toene(8, [1.5, 3, 4.5, 5, 8])).toEqual(["n", "u", "u", "s", "s"]);
+  it("Form-Ton: eine Regel überall, grün ab 3, grau 2 bis unter 3, rot unter 2", () => {
+    expect([0, 1, 1.5, 2, 2.5, 3, 4, 8].map((p) => formTon(p))).toEqual(["n", "n", "n", "u", "u", "s", "s", "s"]);
   });
   it("„Noch N Spieltage“ rechnet mit den Höchstpunkten der offenen Spieltage, Zahlen mit Komma", () => {
     expect(restPunkteMax(2, [4, 8, 7.5])).toBe(15.5);

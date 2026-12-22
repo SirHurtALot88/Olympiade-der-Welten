@@ -215,7 +215,7 @@ export type SaisonVerlauf = {
  * Die Höchstpunkte passend zu den Einträgen eines Verlaufs: der Verlauf führt nur gewertete Spieltage, darum wird
  * nach der Spieltag-Nummer zugeordnet, nicht nach der Stelle in der Liste.
  */
-export function formGrenzen(verlauf: SaisonVerlauf | null | undefined, maxJeSpieltag: readonly number[]): number[] {
+function formGrenzen(verlauf: SaisonVerlauf | null | undefined, maxJeSpieltag: readonly number[]): number[] {
   return (verlauf?.spieltage ?? []).map((t) => maxJeSpieltag[t.nummer - 1] ?? Math.max(TAGESPUNKTE_MAX_ALTE_REGEL, ...maxJeSpieltag));
 }
 
@@ -254,27 +254,18 @@ export function formPlaetze(form: ReadonlyArray<{ ton: FormTon; punkte: number }
 }
 
 /**
- * Ton eines Spieltags, gemessen an dem, was an diesem Tag zu holen war (`max`): grün = mehr als die Hälfte plus
- * einen halben Punkt, rot = unter 2 Punkten (nicht einmal zwei Unentschieden), dazwischen grau. Bei der alten
- * Regel (max 4) sind das die bekannten Schwellen 3–4 / 2 / 0–1; mit zwei 3-Punkte-Disziplinen (max 6) bleibt
- * „ein Sieg, eine Niederlage“ (3) grau. Reine Anzeige, keine Wertungsregel.
+ * DIE eine Form-Regel (Start, Saisonstand, Spielplan samt Kalender): grün ab 3 Punkten, grau 2 bis unter 3, rot unter 2.
+ * Reine Anzeige, keine Wertungsregel.
  */
-export function formTon(punkteDesTages: number, max: number = TAGESPUNKTE_MAX_ALTE_REGEL): FormTon {
-  if (punkteDesTages < 2) return "n";
-  return punkteDesTages > max / 2 + 0.5 ? "s" : "u";
+export function formTon(punkteDesTages: number): FormTon {
+  if (punkteDesTages >= 3) return "s";
+  return punkteDesTages >= 2 ? "u" : "n";
 }
 
-/** Form der letzten gespielten Spieltage, ältester zuerst. `grenzen` aus `formGrenzen` (gleiche Reihenfolge wie die Einträge). */
-export function formAusVerlauf(
-  eintraege: readonly VerlaufEintrag[] | undefined | null,
-  anzahl = FORM_ANZAHL,
-  grenzen?: readonly number[],
-): Array<{ ton: FormTon; punkte: number }> {
-  return (eintraege ?? [])
-    .map((e, index) => ({ e, max: grenzen?.[index] }))
-    .filter(({ e }) => e.played && e.tagespunkte != null)
-    .slice(-anzahl)
-    .map(({ e, max }) => ({ ton: formTon(e.tagespunkte ?? 0, max), punkte: e.tagespunkte ?? 0 }));
+/** Form der letzten gespielten Spieltage, ältester zuerst. */
+export function formAusVerlauf(eintraege: readonly VerlaufEintrag[] | undefined | null, anzahl = FORM_ANZAHL): Array<{ ton: FormTon; punkte: number }> {
+  const gespielt = (eintraege ?? []).filter((e) => e.played && e.tagespunkte != null);
+  return gespielt.slice(-anzahl).map((e) => ({ ton: formTon(e.tagespunkte ?? 0), punkte: e.tagespunkte ?? 0 }));
 }
 
 export type VerlaufsLinie = { teamId: string; raenge: Array<number | null>; punkte: Array<number | null> };
