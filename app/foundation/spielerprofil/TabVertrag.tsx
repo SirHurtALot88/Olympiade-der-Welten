@@ -1,7 +1,7 @@
 "use client";
 
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -20,6 +20,7 @@ import { VerhandlungsStart } from "./VerhandlungsFenster";
 import { VorvertragEigen, VorvertragKasten } from "./VorvertragKasten";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 
 /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
@@ -107,6 +108,7 @@ export function TabVertrag({
 }) {
   const eintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   const frei = modell.gameState != null && istFreigegeben(modell.gameState, eintrag);
+  const [frageOffen, setFrageOffen] = useState(false);
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const gespielt = useMemo(() => {
     const gameState = modell.gameState;
@@ -281,17 +283,25 @@ export function TabVertrag({
               <button
                 type="button"
                 className="spr-kn"
-                onClick={() => {
-                  const zurueck = frei;
-                  if (!window.confirm(zurueck ? "Freigabe zurücknehmen? Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Freigeben? Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt.")) return;
-                  void aktionen.angebotWeg?.freigabe?.(eintrag.teamId, data.playerId, zurueck ? "zuruecknehmen" : "freigeben");
-                }}
+                onClick={() => setFrageOffen(true)}
                 data-testid="spielerprofil-freigeben"
               >
                 {frei ? "Zurücknehmen" : "Freigeben"}
               </button>
             ) : null}
             <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
+            {frageOffen && eintrag ? (
+              <Rueckfrage
+                titel={frei ? "Freigabe zurücknehmen?" : "Freigeben?"}
+                text={frei ? "Ein Teil der schlechten Stimmung bleibt, die Forderung steigt." : "Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt."}
+                jaText={frei ? "Zurücknehmen" : "Freigeben"}
+                onJa={() => {
+                  setFrageOffen(false);
+                  void aktionen.angebotWeg?.freigabe?.(eintrag.teamId, data.playerId, frei ? "zuruecknehmen" : "freigeben");
+                }}
+                onNein={() => setFrageOffen(false)}
+              />
+            ) : null}
           </div>
           )}
           <span className="spr-gk">Forderungen</span>
