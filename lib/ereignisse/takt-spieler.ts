@@ -5,15 +5,15 @@
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
-import { aufgestelltAm, saat } from "@/lib/ereignisse/helfer";
+import { aufgestelltAm, ergebnisseAm, saat } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinenAm, standDrin } from "@/lib/ereignisse/katalog-spieler";
 import type { EreignisEintrag, EreignisFolge, EreignisZusage } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 
 /** Seltene Anlaesse gehen vor, damit sie nicht an haeufigeren vorbeirutschen; der Rest kommt in fester, je Team gemischter Reihenfolge. */
-const SELTEN: EreignisNr[] = ["S11", "S01", "S34"];
-const REGULAER: EreignisNr[] = ["S03", "S16", "S05", "S06", "S07", "S26", "S35"];
+const SELTEN: EreignisNr[] = ["S11", "S01", "S34", "S30", "S10", "S20"];
+const REGULAER: EreignisNr[] = ["S03", "S16", "S04", "S05", "S06", "S07", "S08", "S12", "S15", "S18", "S19", "S21", "S26", "S27", "S28", "S29", "S31", "S33", "S35"];
 
 export function spielerKandidaten(ctx: EreignisKontext): EreignisNr[] {
   const platz = `${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}`;
@@ -24,7 +24,7 @@ export function spielerKandidaten(ctx: EreignisKontext): EreignisNr[] {
 /* ---------- KI ---------- */
 
 /** Vorlagen, bei denen die KI nach der Art ihres Sportchefs waehlt (S03 und S16 behalten ihre bisherige Regel). */
-const KI_SPIELER = new Set<string>(["S01", "S05", "S06", "S07", "S11", "S26", "S34", "S35"]);
+const KI_SPIELER = new Set<string>(["S01", "S04", "S05", "S06", "S07", "S11", "S12", "S15", "S18", "S19", "S20", "S21", "S26", "S27", "S28", "S29", "S31", "S34", "S35"]);
 /** So viel muss nach der Ausgabe in der Kasse bleiben. */
 export const KI_KASSEN_POLSTER = 15;
 const KAPITAENSWECHSEL_GEWICHT = 12;
@@ -42,6 +42,8 @@ export function gmWert(folgen: EreignisFolge[], gm: { harmony?: number; populari
     if (f.art === "fans") return s + f.prozent * (0.5 + 1.5 * beliebt);
     if (f.art === "vertrauen") return s + 10 * f.punkte;
     if (f.art === "kasse") return s - f.betrag * (1 + 3 * sparsam);
+    // Ein Vorschuss kommt zurueck: er zaehlt nicht als Ausgabe.
+    if (f.art === "vorschuss") return s + f.betrag * (1 + 3 * sparsam);
     if (f.art === "beziehung") return s + 0.1 * f.paare.reduce((x, p) => x + p.punkte, 0);
     return s;
   }, 0);
@@ -68,6 +70,41 @@ export function spielerKiOption(gameState: GameState, eintrag: EreignisEintrag, 
 }
 
 /* ---------- Zusagen ---------- */
+
+/** „Schonen“: gebrochen, sobald der Spieler im Fenster doch aufgestellt ist; gehalten, wenn das Fenster ohne Einsatz vorbei ist. */
+export function pauseStatus(gameState: GameState, teamId: string, zusage: EreignisZusage, gewertet: number, verfuegbar: boolean): EreignisZusage["status"] {
+  for (let t = zusage.abSpieltag; t <= Math.min(gewertet, zusage.bisSpieltag); t += 1) if (einsatzGezaehlt(gameState, teamId, zusage, t)) return "gebrochen";
+  if (gewertet < zusage.bisSpieltag) return "offen";
+  return verfuegbar ? "gehalten" : "entfallen";
+}
+
+/** Hat eine Disziplin, in der der Spieler im Fenster stand, gewonnen (Punkte ab 2)? */
+export function disziplinGewonnen(gameState: GameState, teamId: string, zusage: EreignisZusage): boolean {
+  for (let t = zusage.abSpieltag; t <= zusage.bisSpieltag; t += 1) {
+    if (ergebnisseAm(gameState, teamId, t).some((r) => (r.teamPoints ?? 0) >= 2 && standDrin(gameState, teamId, zusage.spielerId, t, r.disciplineSide))) return true;
+  }
+  return false;
+}
+
+/** VORSCHUSS (S15): je gewertetem Spieltag eine Rate zurueck; mit dem Saisonende ist der Rest faellig. Jede Rate genau einmal. */
+export function zahleVorschussZurueck(gameState: GameState, gewertet: number): GameState {
+  const saison = aktuelleSaisonId(gameState);
+  let stand = gameState;
+  for (const e of ereignisEintraege(gameState)) {
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art !== "vorschuss") continue;
+      const schon = e.zurueck ?? 0;
+      const faellig = e.seasonId === saison ? Math.min(f.raten, Math.max(0, gewertet - e.antwort!.spieltag + 1)) : f.raten;
+      if (faellig <= schon) continue;
+      // Ueber die Summe gerechnet, damit am Ende genau der Vorschuss zurueck ist und keine Rundung uebrig bleibt.
+      const bis = (n: number) => Math.round(((f.betrag * n) / f.raten) * 100) / 100;
+      const rate = bis(faellig) - bis(schon);
+      stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === e.teamId ? { ...t, cash: Math.round(((t.cash ?? 0) + rate) * 100) / 100 } : t)) };
+      stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zurueck: faellig } : x)));
+    }
+  }
+  return stand;
+}
 
 /** Zaehlt dieser Spieltag fuer die Zusage? Ohne Disziplin reicht jeder Einsatz. */
 export function einsatzGezaehlt(gameState: GameState, teamId: string, zusage: EreignisZusage, spieltag: number): boolean {

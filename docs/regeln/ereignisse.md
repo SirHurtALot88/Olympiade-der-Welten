@@ -61,6 +61,9 @@ Vorlagen in `lib/ereignisse/katalog-spieler.ts` mit eigenen Charakter-Tabellen (
 - **Einsatz-Zusagen:** wer im Fenster verletzt oder gesperrt ist, hat das Wort nicht gebrochen (Zusage entfällt).
 - **Kapitänswechsel:** Der Preis steht als rote Folge im Brief (`art: "regel"`, nur Anzeige); gebucht wird er von der Kapitänsregel.
 - **Nichts tun ist nie die beste Antwort** (22.12.): auch die passive Antwort kostet etwas.
+- **Zweiter Teil** (`katalog-spieler-b.ts`): S04, S08, S10, S12, S15, S18 bis S21, S27 bis S31, S33. „Klar über Erwartung“ heißt: die letzten drei Einsätze liegen mindestens 15 % über dem Grundwert. Berichte (S08, S10, S30, S33) teilen sich den Spieler-Platz mit den Briefen.
+- **Zusage „Schonen“** (S20) ist gehalten, wenn der Spieler NICHT aufgestellt war; **„Ins kalte Wasser“** bucht die Moral nach dem Ausgang der Disziplin. **Vorschuss** (S15) fließt in fünf Raten je Spieltag zurück, der Rest zum Saisonwechsel.
+- Nicht gebaut: S13 (ein Beiname hat keinen Ort im Spiel), S24 (Leiden-System fehlt).
 - Katalogpunkte ohne Mechanik entfallen: keine Liga-Akte, kein Gehaltsabzug beim Spieler, keine Forderung „+5 % später“.
 
 ## Wo was liegt

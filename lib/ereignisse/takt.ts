@@ -12,7 +12,7 @@ import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, kader, saat, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
-import { einsatzGezaehlt, pruefeVersprechen, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
+import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
@@ -217,10 +217,15 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
     // Eine Sperre steht vor ihrem Spieltag im Konto und wird danach abgeraeumt: jeder Abschluss merkt sich, was noch kommt.
     const verhindert = z.verhindert || verhindertZwischen(stand, e.teamId, z.spielerId, gewertet, z.bisSpieltag);
     const status =
-      einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) || (verhindert && gewertet >= z.bisSpieltag) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+      z.bedingung === "pause"
+        ? pauseStatus(stand, e.teamId, z, gewertet, imKader && !verletzt && !verhindert)
+        : einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) || (verhindert && gewertet >= z.bisSpieltag) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
     const zusage = { ...z, stand: einsaetze, status, ...(verhindert ? { verhindert: true } : {}), ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
-    if (status === "gehalten" || status === "gebrochen") stand = bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
+    if (status === "gehalten" || status === "gebrochen") {
+      const punkte = status === "gebrochen" ? z.gebrochen : z.bedingung === "sieg" && !disziplinGewonnen(stand, e.teamId, z) ? (z.verloren ?? 0) : z.gehalten;
+      stand = bucheMoral(stand, [z.spielerId], punkte);
+    }
   }
   return stand;
 }
@@ -262,6 +267,7 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
 export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
   if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
   let stand = rechneZusagenAb(gameState, input.gewertet);
+  stand = zahleVorschussZurueck(stand, input.gewertet);
   stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });

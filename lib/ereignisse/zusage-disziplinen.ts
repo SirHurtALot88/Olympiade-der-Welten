@@ -44,7 +44,7 @@ export function zusageSpieltage(gameState: GameState, input: { teamId: string; p
     const meine = (gameState.seasonState.lineupDrafts ?? [])
       .filter((d) => d.teamId === input.teamId && d.seasonId === gameState.season.id && d.matchdayId === matchdayId)
       .flatMap((d) => d.entries)
-      .filter((e) => (e.activePlayerId || e.playerId) === input.playerId);
+      .filter((e) => e.playerId === input.playerId || e.activePlayerId === input.playerId);
     const dabei = seiten.find((x) => x.erledigt && meine.some((e) => e.disciplineSide === x.side))?.slot?.displayName ?? null;
     const offen: ZusageDisziplin[] = [];
     for (const { slot, erledigt } of seiten) {

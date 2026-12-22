@@ -168,6 +168,8 @@ export function beantworteEreignis(
             spieltage: zusageFolge.spieltage,
             gehalten: zusageFolge.gehalten,
             gebrochen: zusageFolge.gebrochen,
+            ...(zusageFolge.bedingung ? { bedingung: zusageFolge.bedingung } : {}),
+            ...(zusageFolge.verloren != null ? { verloren: zusageFolge.verloren } : {}),
             ...(zusageFolge.disziplinId ? { disziplinId: zusageFolge.disziplinId, disziplinName: zusageFolge.disziplinName } : {}),
             ...zusageZeitraum(gameState, eintrag.teamId, zusageFolge, spieltag),
             status: "offen" as const,

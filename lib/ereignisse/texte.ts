@@ -26,7 +26,11 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `${f.wer} auf die Transferliste`, ton: "n" };
     case "regel":
       return { text: `${f.wer} Moral ${vz(f.punkte)} (${f.dauer})`, ton: f.punkte >= 0 ? "p" : "m" };
+    case "vorschuss":
+      return { text: `kommt in ${f.raten} Raten je Spieltag zurück`, ton: "n" };
     case "zusage":
+      if (f.bedingung === "pause") return { text: `Zusage: am Spieltag ${f.nurSpieltag} nicht aufgestellt (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
+      if (f.bedingung === "sieg") return { text: `Zusage: Einsatz am Spieltag ${f.nurSpieltag} (Disziplin gewonnen Moral ${vz(f.gehalten)}, sonst ${vz(f.verloren ?? 0)}, nicht aufgestellt ${vz(f.gebrochen)})`, ton: "n" };
       return {
         text: `Zusage: ${f.einsaetze === 1 ? "1 Einsatz" : `${f.einsaetze} Einsätze`}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`} (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`,
         ton: "n",

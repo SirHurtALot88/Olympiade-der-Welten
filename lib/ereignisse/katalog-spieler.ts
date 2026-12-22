@@ -35,7 +35,7 @@ export type CharakterRegel = { mag?: Gruende; stoert?: Gruende; neutral: string 
 type Stufen = Record<Wichtigkeit, number>;
 export type CharakterWerte = Record<Haltung, Stufen>;
 
-const w = (ergaenzung: number, stamm: number, star: number): Stufen => ({ ergaenzung, stamm, star });
+export const w = (ergaenzung: number, stamm: number, star: number): Stufen => ({ ergaenzung, stamm, star });
 
 export function haltungNach(p: KaderSpieler, regel: CharakterRegel): { haltung: Haltung; grund: string } {
   const zuege = traitsVon(p.player).sort();
@@ -46,21 +46,21 @@ export function haltungNach(p: KaderSpieler, regel: CharakterRegel): { haltung: 
   return { haltung: "neutral", grund: pro.length ? "ist hin- und hergerissen" : regel.neutral };
 }
 
-function moral(p: KaderSpieler, punkte: number, grund?: string): EreignisFolge {
+export function moral(p: KaderSpieler, punkte: number, grund?: string): EreignisFolge {
   return { art: "moral", spielerIds: [p.id], punkte, wer: p.name, ...(grund ? { grund } : {}) };
 }
 
-function moralNach(ctx: EreignisKontext, p: KaderSpieler, regel: CharakterRegel, werte: CharakterWerte): EreignisFolge {
+export function moralNach(ctx: EreignisKontext, p: KaderSpieler, regel: CharakterRegel, werte: CharakterWerte): EreignisFolge {
   const { haltung, grund } = haltungNach(p, regel);
   return moral(p, werte[haltung][wichtigkeitVon(ctx.gameState, ctx.teamId, p.id)], grund);
 }
 
 /** Kader-Moral ohne die genannten Spieler. */
-function kaderMoral(ctx: EreignisKontext, punkte: number, ohne: string[] = []): EreignisFolge {
+export function kaderMoral(ctx: EreignisKontext, punkte: number, ohne: string[] = []): EreignisFolge {
   return { art: "moral", spielerIds: kader(ctx.gameState, ctx.teamId).map((p) => p.id).filter((id) => !ohne.includes(id)), punkte, wer: "Kader" };
 }
 
-function kachelnZu(ctx: EreignisKontext, p: KaderSpieler): { label: string; wert: string }[] {
+export function kachelnZu(ctx: EreignisKontext, p: KaderSpieler): { label: string; wert: string }[] {
   return [
     { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(ctx.gameState, ctx.teamId, p.id)] },
     { label: "Moral heute", wert: String(Math.round(moralVon(ctx.gameState, p.id))) },
@@ -68,41 +68,41 @@ function kachelnZu(ctx: EreignisKontext, p: KaderSpieler): { label: string; wert
 }
 
 /** Wurde dieser Brief diese Saison schon (an diesen Spieler) geschickt? */
-function schonDa(ctx: EreignisKontext, nr: string, spielerId?: string): boolean {
+export function schonDa(ctx: EreignisKontext, nr: string, spielerId?: string): boolean {
   return ereignisEintraege(ctx.gameState).some((e) => e.katalogNr === nr && e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && (!spielerId || e.spielerId === spielerId));
 }
 
 /** Der wichtigste zuerst, bei Gleichstand die feste Saat. */
-function wichtigste(ctx: EreignisKontext, liste: KaderSpieler[]): KaderSpieler | null {
+export function wichtigste(ctx: EreignisKontext, liste: KaderSpieler[]): KaderSpieler | null {
   const rang: Record<Wichtigkeit, number> = { star: 2, stamm: 1, ergaenzung: 0 };
   const mit = liste.map((p) => ({ p, r: rang[wichtigkeitVon(ctx.gameState, ctx.teamId, p.id)], s: saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.spieltag}|${p.id}`) }));
   mit.sort((a, b) => b.r - a.r || a.s - b.s);
   return mit[0]?.p ?? null;
 }
 
-function spielbereit(ctx: EreignisKontext): KaderSpieler[] {
+export function spielbereit(ctx: EreignisKontext): KaderSpieler[] {
   return kader(ctx.gameState, ctx.teamId).filter((p) => !istVerletzt(ctx.gameState, p.id, ctx.teamId));
 }
 
 /** Kennung des Kaderplatzes (die Transferliste fuehrt ihn, nicht den Spieler). */
-function vertragVon(gameState: EreignisKontext["gameState"], teamId: string, spielerId: string): string {
+export function vertragVon(gameState: EreignisKontext["gameState"], teamId: string, spielerId: string): string {
   return gameState.rosters.find((r) => r.teamId === teamId && r.playerId === spielerId)?.id ?? "";
 }
 
 /** Der Kapitaen, wenn es nicht der Spieler selbst ist. */
-function andererKapitaen(ctx: EreignisKontext, spielerId: string): KaderSpieler | null {
+export function andererKapitaen(ctx: EreignisKontext, spielerId: string): KaderSpieler | null {
   const id = gespeicherterKapitaen(ctx.gameState, ctx.teamId)?.playerId;
   return id && id !== spielerId ? kader(ctx.gameState, ctx.teamId).find((p) => p.id === id) ?? null : null;
 }
 
-const paar = (a: KaderSpieler, b: KaderSpieler, punkte: number): EreignisFolge => ({
+export const paar = (a: KaderSpieler, b: KaderSpieler, punkte: number): EreignisFolge => ({
   art: "beziehung",
   paare: [{ a: a.id, b: b.id, punkte }],
   wer: `${a.name} und ${b.name}`,
 });
 
-function vorlage(nr: string, absender: EreignisVorlage["absender"], baue: (ctx: EreignisKontext) => EreignisBrief | null): EreignisVorlage {
-  return { nr, ebene: "spieler", absender, art: "brief", charakter: [], baue };
+export function vorlage(nr: string, absender: EreignisVorlage["absender"], baue: (ctx: EreignisKontext) => EreignisBrief | null, art: EreignisVorlage["art"] = "brief"): EreignisVorlage {
+  return { nr, ebene: "spieler", absender, art, charakter: [], baue };
 }
 
 /* ---------- S01 Strafe nach Vergehen ---------- */
@@ -361,7 +361,7 @@ export function disziplinenAm(gameState: EreignisKontext["gameState"], spieltag:
 export function standDrin(gameState: EreignisKontext["gameState"], teamId: string, spielerId: string, spieltag: number, side: "d1" | "d2"): boolean {
   const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
   return (gameState.seasonState.lineupDrafts ?? []).some(
-    (d) => d.teamId === teamId && d.seasonId === gameState.seasonState.seasonId && d.matchdayId === matchdayId && d.entries.some((e) => e.disciplineSide === side && (e.activePlayerId || e.playerId) === spielerId),
+    (d) => d.teamId === teamId && d.seasonId === gameState.seasonState.seasonId && d.matchdayId === matchdayId && d.entries.some((e) => e.disciplineSide === side && (e.playerId === spielerId || e.activePlayerId === spielerId)),
   );
 }
 
@@ -502,7 +502,7 @@ const S35 = vorlage("S35", "kabine", (ctx) => {
     const letzte = sortiert[0]!;
     const rest = sortiert.slice(1);
     const schnitt = rest.reduce((s, z) => s + z.finalPlayerScore, 0) / rest.length;
-    const p = imKader.get(letzte.activePlayerId || letzte.playerId);
+    const p = imKader.get(letzte.playerId);
     if (!p || schnitt <= 0 || letzte.finalPlayerScore > schnitt * SCHWACH_ANTEIL) continue;
     const disziplin = gameState.disciplines.find((d) => d.id === spiel.disciplineId)?.name ?? "der letzten Disziplin";
     const kapitaen = andererKapitaen(ctx, p.id);

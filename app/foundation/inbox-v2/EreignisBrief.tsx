@@ -35,6 +35,11 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 
 function merktText(eintrag: EreignisEintrag): string {
   const z = eintrag.zusage;
+  if (z?.bedingung === "pause") {
+    if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
+  }
   if (z) {
     const stand = `${z.stand} von ${z.einsaetze} Einsätzen`;
     if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${stand}.`;
@@ -158,7 +163,7 @@ export default function EreignisBrief({
               // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (offen: ab heute; gewaehlt: solange die Zusage laeuft).
               const zusageFolge = wirkung.find((f) => f.art === "zusage");
               const fenster =
-                zusageFolge?.art !== "zusage"
+                zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause"
                   ? null
                   : offen
                     ? {
