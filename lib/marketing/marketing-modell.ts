@@ -80,8 +80,10 @@ export const WERBE_STAR = {
   exponent: 2,
   /** Vermarktbarkeit, die weder verstärkt noch dämpft. */
   marketabilityNeutral: 70,
-  /** Werbesatz des Teams (Stufe -1 / 0 / +1): Netz als Anteil am Saisongehalt, mal Form. Stark x Ausgewogen = hoechstens 25 %. */
+  /** Werbesatz des Teams (Stufe -1 / 0 / +1): Netz als Anteil am Saisongehalt, mal Form. */
   klauselNetz: { "-1": 0.15, "0": 0.2, "1": 0.24 } as Record<"-1" | "0" | "1", number>,
+  /** Harte Grenze NACH der Form (Chris 22.12.: hoechstens 25 % vom Gehalt, auch in Topform): mehr geht je Spieler nie ans Team. */
+  maxVomGehalt: 0.25,
   /** Moral aller Spieler aus dem Werbesatz (mal Wesenszug-Gewicht: Diva & Co. x1,5, Altruist & Co. x0,5). */
   satzMoral: { "-1": 3, "0": 0, "1": -3 } as Record<"-1" | "0" | "1", number>,
   /** Ab diesem Anteil an der Gehaltssumme zaehlt jeder weitere C Team-Anteil nur noch zum Teil (weiche Bremse statt Deckel). */
@@ -415,8 +417,10 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
   // Der Werbesatz gilt fuers ganze Team: niemand lehnt ihn ab, er schlaegt sich in der Moral nieder.
   const klauselWirksam: Werbeklausel = star ? (e.klausel ?? 0) : wirksameKlausel(e.klausel, e.traits);
   const anteil = berechneTeamAnteil({ ...e, klausel: klauselWirksam }, t);
-  const netzAnteil = (star ? WERBE_STAR : MARKETING_KONFIG).klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"];
-  const netz = netzAnteil * (star?.form ?? 1) * Math.max(0, e.gehalt);
+  const netzStufe = (star ? WERBE_STAR : MARKETING_KONFIG).klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"];
+  // Der wirksame Anteil am Gehalt: in der Star-Kurve mal Form und nie ueber `maxVomGehalt` (auch die Anzeige nennt diese Zahl).
+  const netzAnteil = star ? Math.min(netzStufe * star.form, WERBE_STAR.maxVomGehalt) : netzStufe;
+  const netz = netzAnteil * Math.max(0, e.gehalt);
   const satzMoral = star ? satzMoralAus(klauselWirksam, e.traits) : 0;
   const nachAnteil = (anteil.prozent / 100) * werbegeld;
   const netzGreift = nachAnteil > netz + 0.005;

@@ -109,6 +109,8 @@ export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi,
 }
 
 /** Star-Kurve: der Werbesatz gilt fuers ganze Team und wird im Marketing gewaehlt; hier nur, was der Spieler damit bringt. */
+const mitVorzeichen = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "±0");
+
 export function WerbesatzAnzeige({ geschlecht, zeile }: { geschlecht?: string | null; zeile: KlauselZeile }) {
   const e = zeile.ergebnis;
   if (!e) return null;
@@ -117,10 +119,13 @@ export function WerbesatzAnzeige({ geschlecht, zeile }: { geschlecht?: string | 
       <h4>Werbung</h4>
       <div className="wk-sum">
         <span>
-          Werbesatz deines Teams: <b>{WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}</b> ({e.teamAnteilProzent} % für das Team), festgelegt im Marketing.
+          Werbesatz deines Teams: <b>{WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}</b>, festgelegt im Marketing.
         </span>
         <span>
-          Je Saison ans Team <b className="t">{betragC(e.ansTeam)}</b> · an {pronomen(geschlecht).ihn} <b className="t">{betragC(e.anIhn)}</b> (Moral {e.moralZuschlag >= 0 ? "+" : "−"}{Math.abs(e.moralZuschlag)})
+          Kasse: je Saison <b className="t">{betragC(e.ansTeam)}</b> ans Team ({e.teamAnteilProzent} % vom Werbegeld), <b className="t">{betragC(e.anIhn)}</b> bleiben für {pronomen(geschlecht).ihn}.
+        </span>
+        <span>
+          Moral: <b className="t">{mitVorzeichen(e.moralZuschlag)}</b> aus der Werbung, davon {mitVorzeichen(e.satzMoral)} durch den Satz.
         </span>
       </div>
     </div>

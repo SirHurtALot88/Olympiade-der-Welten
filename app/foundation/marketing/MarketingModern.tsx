@@ -267,7 +267,7 @@ function KaderTabelle({
 
 function Karten({ u, grenze, children }: { u: ReturnType<typeof marketingTeamUebersicht>; grenze: number; children?: ReactNode }) {
   const star = Boolean(u.zeilen[0]?.ergebnis.star);
-  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · ${star ? "Werbesatz" : "Klausel"} · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · ${star ? "Bremse" : "Deckel"}: 15 bis ${grenze} % · ${star ? "15 / 20 / 24 % vom Gehalt (je Werbesatz, mal Form) · ab 10 % der Gehaltssumme zählt die Hälfte" : "22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team"}`;
+  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · ${star ? "Werbesatz" : "Klausel"} · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen · Netz · ${star ? "Bremse" : "Deckel"}: 15 bis ${grenze} % · ${star ? "15 / 20 / 24 % vom Gehalt (je Werbesatz, mal Form, nie über 25 %) · ab 10 % der Gehaltssumme zählt die Hälfte" : "22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team"}`;
   return (
     <div className="mk-karten">
       <section className="mk-karte" aria-label="Wohin das Werbegeld geht">

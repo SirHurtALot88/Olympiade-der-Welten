@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { FANPROFILE } from "@/lib/marketing/marketing-daten";
 import { MARKETING_KONFIG, WERBE_STAR, berechneMarketing, starStufe, type MarketingSpielerEingabe, type MarketingTeamEingabe } from "@/lib/marketing/marketing-modell";
 import { stempleMarketingBeimAnlegen, stempleMarketingNachLaden, werbeKurveFuer } from "@/lib/marketing/marketing-regel";
-import { aktualisiereMarketingStand, marketingKaderHash, marketingStempelFuerSaisonwechsel, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
+import { aktualisiereMarketingStand, marketingJahresbetrag, marketingKaderHash, marketingMoralZuschlag, marketingStempelFuerSaisonwechsel, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { klauselFuerVertrag, klauselZeilen } from "@/lib/marketing/marketing-klausel";
 import { werbeForm, werbeFormFuer } from "@/lib/marketing/werbe-form";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
@@ -36,6 +36,14 @@ describe("Star-Kurve: die Rechnung", () => {
     expect(werte[3]! / werte[1]!).toBeGreaterThan(4);
     expect(starStufe(72)).toBeCloseTo(1);
     expect(starStufe(99)).toBeGreaterThan(2);
+  });
+  it("auch in Topform nie mehr als 25 % vom Gehalt ans Team, in keinem Satz", () => {
+    for (const klausel of [-1, 0, 1] as const) {
+      const e = berechneMarketing({ ...spieler(99, 10), form: 1.25, klausel }, star);
+      expect(e.ansTeam).toBeLessThanOrEqual(2.5 + 1e-9);
+      expect(e.netzAnteil).toBeLessThanOrEqual(WERBE_STAR.maxVomGehalt);
+    }
+    expect(berechneMarketing({ ...spieler(99, 10), form: 1.25, klausel: 1 }, star).ansTeam).toBeCloseTo(2.5);
   });
   it("Netz je Werbesatz 15 / 20 / 24 % vom Gehalt, mal Form (stark und ausgewogen hoechstens 25 %)", () => {
     const e = berechneMarketing(spieler(91, 10), star);
@@ -74,6 +82,28 @@ describe("Werbesatz des Teams", () => {
     expect(u.zeilen.every((z) => z.klausel === 1)).toBe(true);
     // Die Wahl macht den gebuchten Stand ungueltig: die naechste Buchung rechnet mit dem neuen Satz.
     expect(marketingKaderHash(r.gameState, teamId)).not.toBe(marketingKaderHash(gs, teamId));
+  });
+  it("Hin-und-her-Wechsel bringt nichts: Moral und Kasse werden zusammen beim Buchen eingefroren", () => {
+    const basis = neu();
+    const teamId = basis.teams[0]!.teamId;
+    const player = { ...basis.players[0]!, rating: 91, traitsPositive: [], traitsNegative: [] };
+    const eintrag = { id: "r-test", teamId, playerId: player.id, salary: 20, upkeep: 20, contractLength: 3 } as RosterEntry;
+    const gs: GameState = { ...basis, players: [player, ...basis.players.slice(1)], rosters: [...basis.rosters.filter((x) => x.playerId !== player.id), eintrag] };
+    const waehle = (g: GameState, stufe: number) => {
+      const r = waehleWerbesatz(g, teamId, stufe);
+      if (!r.ok) throw new Error(r.reason);
+      return r.gameState;
+    };
+    const gebucht = aktualisiereMarketingStand(waehle(gs, 1), 1);
+    const moral = marketingMoralZuschlag(gebucht, teamId, player.id);
+    const kasse = marketingJahresbetrag(gebucht, teamId);
+    const gewechselt = waehle(gebucht, -1);
+    expect(marketingMoralZuschlag(gewechselt, teamId, player.id)).toBe(moral);
+    expect(marketingJahresbetrag(gewechselt, teamId)).toBe(kasse);
+    // Erst die naechste Buchung nimmt den neuen Satz, und zwar beides zugleich.
+    const naechste = aktualisiereMarketingStand(gewechselt, 2);
+    expect(marketingMoralZuschlag(naechste, teamId, player.id)).toBeGreaterThan(moral);
+    expect(marketingJahresbetrag(naechste, teamId)).toBeLessThan(kasse);
   });
 });
 

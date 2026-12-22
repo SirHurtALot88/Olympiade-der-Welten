@@ -220,7 +220,7 @@ Chris, 22.12., zweite Runde: „bitte aufpassen dass es aber nicht SO viel ist d
 
 - Werbegeld je Saison = 13,1 C (Liga 2: 9,8 C) × ((Stärke − 32) / 40)² × Vermarktbarkeit / 70 × Form; keine Obergrenze (`WERBE_STAR`).
 - **Form** (`lib/marketing/werbe-form.ts`): 0,6 bis 1,25 aus den letzten 5 Spieltagen (Einsätze und Platzierung); ohne Daten 1.
-- **Werbesatz des Teams** (`seasonState.marketingSatz[teamId]`, Abfrage `werbesatzFuer`, jederzeit im Marketing änderbar; KI und delegierte Teams wählen nach Finanzen): Spieler behalten mehr / Ausgewogen / Verein nimmt mehr = Grundanteil 30 / 40 / 50 %, höchstens 15 / 20 / 24 % vom Gehalt (mal Form), Moral +3 / ±0 / −3 (mal Trait-Gewicht). Gilt für alle Spieler; in Verhandlungen nur angezeigt. Die Werbeklausel je Vertrag und ihr Gehaltsauf-/abschlag entfallen in neuen Spielen.
+- **Werbesatz des Teams** (`seasonState.marketingSatz[teamId]`, Abfrage `werbesatzFuer`, jederzeit im Marketing änderbar; KI und delegierte Teams wählen nach Finanzen): Spieler behalten mehr / Ausgewogen / Verein nimmt mehr = Grundanteil 30 / 40 / 50 %, Netz 15 / 20 / 24 % vom Gehalt (mal Form), **harte Grenze 25 % vom Gehalt je Spieler, auch in Topform** (`WERBE_STAR.maxVomGehalt`), Moral +3 / ±0 / −3 (mal Trait-Gewicht). Gilt für alle Spieler; in Verhandlungen nur angezeigt. Kasse und Moral werden zusammen beim Spieltag-Buchen eingefroren (Moral wirkt ab dem folgenden Spieltag), ein Hin-und-her-Wechsel zwischen zwei Buchungen bringt nichts. Die Werbeklausel je Vertrag und ihr Gehaltsauf-/abschlag entfallen in neuen Spielen.
 - Team-Bremse: ab 10 % der Gehaltssumme zählt jeder weitere C Team-Anteil zur Hälfte (statt Deckel 12 C).
 - Rechnung an einem Spielstand: `scripts/miss-werbegeld.ts`.
 

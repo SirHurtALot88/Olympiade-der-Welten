@@ -10,6 +10,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { WERBESATZ_NAMEN, WERBE_STAR, MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
+import { WERBE_FORM } from "@/lib/marketing/werbe-form";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 
 const c1 = (v: number) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
@@ -45,7 +46,7 @@ export default function WerbesatzWahl({ gameState, teamId, onAktion, kannSchreib
           return (
             <button key={stufe} type="button" role="radio" aria-checked={stufe === aktuell} className={stufe === aktuell ? "an" : ""} disabled={!kann} onClick={() => void waehle(stufe)} data-testid={`mk-satz-${stufe}`}>
               <b>{WERBESATZ_NAMEN[k]}</b>
-              <small>Grundanteil {MARKETING_KONFIG.teamAnteilBasis + stufe * MARKETING_KONFIG.klauselPunkte} % · höchstens {Math.round(WERBE_STAR.klauselNetz[k] * 100)} % vom Gehalt</small>
+              <small>Grundanteil {MARKETING_KONFIG.teamAnteilBasis + stufe * MARKETING_KONFIG.klauselPunkte} % · Grenze {Math.round(WERBE_STAR.klauselNetz[k] * 100)} % vom Gehalt, in Topform {Math.round(Math.min(WERBE_STAR.klauselNetz[k] * (WERBE_FORM.unten + WERBE_FORM.mitte + WERBE_FORM.oben), WERBE_STAR.maxVomGehalt) * 100)} %</small>
               <span className="bc-t">{c1(anteile)} fürs Team</span>
               <small>Moral {moral > 0 ? `+${moral}` : moral < 0 ? `−${-moral}` : "±0"}</small>
             </button>
