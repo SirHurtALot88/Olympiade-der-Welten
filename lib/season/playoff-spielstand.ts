@@ -15,8 +15,10 @@ export const playoffDisziplinenDerRunde = (duell: PlayoffArenaDuell, runde: 1 | 
   runde === 1 ? duell.disziplinen.slice(0, 2) : duell.disziplinen.slice(2, 3);
 
 export function findePlayoffRunde(gameState: GameState, matchdayId: string | null | undefined): { duell: PlayoffArenaDuell; runde: 1 | 2 } | null {
+  // Erst die Kennung: ein normaler Spieltag braucht vom Spielstand hier nichts.
+  if (!matchdayId || !istPlayoffSpieltagId(matchdayId)) return null;
   const serie = gameState.seasonState.playoffSerie;
-  if (!matchdayId || !serie || serie.seasonId !== gameState.season.id) return null;
+  if (!serie || serie.seasonId !== gameState.season.id) return null;
   for (const duell of serie.duelle) {
     for (const runde of [1, 2] as const) {
       if (playoffSpieltagId(serie.seasonId, duell.nr, runde) === matchdayId) return { duell, runde };
