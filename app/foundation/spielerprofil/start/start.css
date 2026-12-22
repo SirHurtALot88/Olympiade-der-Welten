@@ -21,7 +21,7 @@
 .sps-kopf.is-verletzt { border-color: rgba(255, 96, 88, 0.5); background: linear-gradient(100deg, rgba(255, 96, 88, 0.14), var(--bc-flaeche-1) 55%); }
 .sps-bildname { display: flex; gap: 0.8em; align-items: stretch; min-width: 0; }
 .sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.32em; min-width: 0; overflow: hidden; }
-.spr .sps-kopf .sps-name { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr .sps-kopf .sps-name { margin: 0 0 -0.16em; padding-bottom: 0.16em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spr .sps-kopf .sps-name.is-m { font-size: 2.05em; }
 .spr .sps-kopf .sps-name.is-l { font-size: 1.62em; }
 .sps-zeile { display: flex; align-items: center; gap: 0.55em; color: var(--bc-leise); font-size: 1em; white-space: nowrap; min-width: 0; }
