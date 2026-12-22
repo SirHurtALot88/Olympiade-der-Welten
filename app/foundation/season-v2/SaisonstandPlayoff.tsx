@@ -4,6 +4,7 @@
  * AUF-/ABSTIEGS-PLAYOFF im Saisonstand (22.12.): vor dem Saisonende die Paarungen nach heutigem Stand, danach je Duell das
  * Ergebnis mit den ausgelosten Disziplinen. Die Daten kommen aus `lib/season/auf-abstieg.ts`, hier wird nichts gerechnet.
  */
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { PlayoffPaarung } from "@/lib/season/auf-abstieg";
 
 export type PlayoffTeamKopf = { teamName: string; teamCode: string | null; logoUrl: string | null };
@@ -28,8 +29,7 @@ export default function SaisonstandPlayoff({
     const stand = p.ergebnis ? (p.ergebnis.siegerTeamId === teamId ? " is-sieger" : " is-verlierer") : "";
     return (
       <button type="button" className={`ssm-po__team${stand}${teamId === eigeneTeamId ? " is-eigen" : ""}`} onClick={() => onTeam(teamId)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {team?.logoUrl ? <img src={team.logoUrl} alt="" /> : <span />}
+        <OptimizedMediaImage className="ssm-po__logo" src={team?.logoUrl} alt="" fallbackLabel={team?.teamCode ?? teamId} />
         <b>{team?.teamName ?? teamId}</b>
         <small>Liga {liga} · {rang}.</small>
       </button>

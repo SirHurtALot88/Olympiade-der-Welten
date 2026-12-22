@@ -14,6 +14,7 @@
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { FeierSzene, legendeZeilen } from "@/app/foundation/saisonende-feier/FeierSzene";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -572,8 +573,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                       const z = feier.zeilen.find((x) => x.teamId === teamId);
                       return (
                         <span className={`sfe-po-team${p.ergebnis?.siegerTeamId === teamId ? " sfe-po-sieger" : ""}${teamId === viewerTeamId ? " sfe-po-ich" : ""}`} title={z?.teamName}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img className="sfe-wap" src={logoFuer(teamId, z?.teamCode ?? teamId)} alt="" />
+                          <OptimizedMediaImage className="sfe-wap" src={logoFuer(teamId, z?.teamCode ?? teamId)} alt="" fallbackLabel={z?.teamCode ?? teamId} />
                           <span><b>{z?.teamName ?? teamId}</b><small>Liga {liga} · {rang}.</small></span>
                         </span>
                       );
