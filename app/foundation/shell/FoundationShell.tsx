@@ -12,8 +12,10 @@ import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing"
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
+import { useTastaturSteuerung } from "@/lib/foundation/use-tastatur-steuerung";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
+import "@/components/foundation/broadcast/hausschrift.css";
 
 type FoundationShellProps = {
   activeView: FoundationViewId;
@@ -50,6 +52,8 @@ type FoundationShellProps = {
    */
   viewTitle?: string | null;
   subNav?: ReactNode;
+  /** Viele Reiter (Spielerprofil, Historie) passen nicht neben die Kennzahlen: sie stehen dann rechts in der zweiten Zeile. */
+  subNavUnten?: boolean;
   children: ReactNode;
   isPending?: boolean;
   activities?: FoundationActivityItem[];
@@ -122,6 +126,7 @@ export default function FoundationShell({
   headerActions,
   breadcrumb,
   subNav,
+  subNavUnten = false,
   children,
   isPending = false,
   activities = [],
@@ -219,6 +224,9 @@ export default function FoundationShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [istArena, arenaVoll, arenaRahmen, verlasseArena]);
 
+  // Tastatursteuerung überall (Chris, 21.12.): Pfeile in Listen, Tab durch die Fenster der Seite.
+  useTastaturSteuerung();
+
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
 
@@ -261,19 +269,23 @@ export default function FoundationShell({
             „Zum Hauptinhalt springen" (Ziel `#foundation-main-content`) direkt auf sie faellt. */}
         {viewTitle ? <h1 className="sr-only">{viewTitle}</h1> : null}
         {/* Regieband (18.11., App-Rahmen modern): EIN Band statt Rahmenzeile + Seitenkopf + Reiterzeile.
-            ZEILE 1 (in jedem Reiter gleich): Ort (Brotkrume/Titel) · Unterreiter · allgemeine Kennzahlen (Kaderstärke, Kaderwert,
-            Gehälter, Cash) · Saison · Suche · Hauptaktion · Taktgeber.
+            ZEILE 1 (Chris 22.12.: auf allen Seiten gleich, feste Lage und Breite): Ort (Brotkrume/Titel, feste Spalte) · allgemeine Kennzahlen
+            (Kaderstärke, Kaderwert, Gehälter, Cash) · Lücke (kurze Unterreiter, seiteneigene Zusatzknöpfe) · Saison · Suche · Taktgeber.
             ZEILE 2: Seiten-Slot, den die Seite über `FoundationBandSlot` füllt (seiteneigene Kennzahlen, Reiter); leer = Zeile entfällt. */}
         <header className="foundation-shell-header fb-band" data-testid="foundation-regieband">
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
-          {subNav ? <div className="fb-reiter">{subNav}</div> : null}
           {kopfKennzahlen && !istArena ? kopfKennzahlen : <div className="fb-kz-platz" aria-hidden="true" />}
+          {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
+          {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
           <div className="foundation-shell-header-actions fb-rechts">
+            {/* Wechselnde Zusätze stehen VOR den festen Teilen: Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
             {nurAnsicht ? (
               <span className="fb-hinweis" data-testid="foundation-band-nur-ansicht" title={nurAnsicht} role="status">
                 Nur Ansicht
               </span>
             ) : null}
+            <InfoSlotTarget />
+            {headerActions}
             {seasonContextLabel ? (
               <button
                 type="button"
@@ -310,8 +322,6 @@ export default function FoundationShell({
                 </svg>
               </button>
             ) : null}
-            <InfoSlotTarget />
-            {headerActions}
             {takt ? <FoundationTaktgeber {...takt} activities={activities} /> : null}
           </div>
           <FoundationBandSlotTarget />

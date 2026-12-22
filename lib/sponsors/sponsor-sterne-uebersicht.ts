@@ -7,6 +7,7 @@
  * `null`, wenn die Sterne-Regel in dieser Saison nicht gilt (dann bleibt die Topf-Seite bzw. die alte Seite zustaendig).
  */
 import { tvGeldDerSaison, type TvGeldDerSaison } from "@/lib/sponsors/tv-geld";
+import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
@@ -203,7 +204,7 @@ function zeilenText(p: SponsorSterneProfil, zielAufgabe: string | null): SterneA
 }
 
 const ZIEL_KURZ: Record<NonNullable<SponsorSterneProfil["zielTyp"]>, string> = {
-  aushaengeschild: "Aushängeschild zum Star machen (PP-Platz in der Liga):",
+  aushaengeschild: "Markenbotschafter zum Star machen (PP-Platz in der Liga):",
   werbegeld: "Werbegeld des Kaders steigern:",
   farbplatz: "In der Hausfarbe vorne landen:",
   entwicklung: "Spieler verbessern (je +2 Attributpunkte):",
@@ -338,28 +339,29 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       altVertrag: !s,
     };
     ziel = sterneZielStand(gameState, contract);
-    const v = sterneVariabel(gameState, teamId);
-    // Vor dem ersten gewerteten Spieltag gibt es keine Farbpunkte (Betrag 0): dann zaehlt dieselbe Erwartung wie auf der Farb-Karte (Summe der zwei Vertrags-Farben).
-    const farbErwartung = r1(farben.filter((f) => vertragFarben.includes(f.farbe)).reduce((s, f) => s + f.betrag, 0));
-    const farbHeute = gebucht.anzahl === 0 ? farbErwartung : (farbVert?.jeTeam[teamId] ?? 0);
+    // Alle Betraege der Hochrechnung aus der einen Rechnung (`sponsorCashStand`, dieselbe wie Finanzen und Team-Profil), ohne TV-Gelder.
+    const stand1 = sponsorCashStand(gameState, teamId);
+    const postenVon = (key: "rang" | "ziel" | "farbe") => stand1.posten.find((x) => x.key === key)?.betrag ?? 0;
     const termineBetrag = r1(
       sponsorTermine(gameState, teamId).filter((x) => x.status === "zugesagt").reduce((sum, x) => sum + x.betrag, 0),
     );
-    const zielHeute = aktiv && ziel ? ziel.bonusHeute : 0;
-    const garantieJahr = r1(vertrag.garantie + t.treue);
+    const zielHeute = postenVon("ziel");
+    const farbHeute = stand1.farbPartner;
+    const garantieJahr = stand1.posten.find((x) => x.key === "sockel")?.betrag ?? r1(vertrag.garantie + t.treue);
+    const variabelHeute = postenVon("rang");
     hochrechnung = {
       garantie: garantieJahr,
-      variabel: v?.variabel ?? 0,
+      variabel: variabelHeute,
       ziel: zielHeute,
       farbe: farbHeute,
       termine: termineBetrag,
-      summe: r1(garantieJahr + (v?.variabel ?? 0) + zielHeute + farbHeute + termineBetrag),
-      jeSpieltag: r1((garantieJahr + (v?.variabel ?? 0) + zielHeute + farbHeute + termineBetrag) / spieltage),
-      gebucht: r1(gebucht.sponsorBasis + gebucht.rangAbschlag),
+      summe: stand1.erwartet,
+      jeSpieltag: r1(stand1.erwartet / spieltage),
+      gebucht: stand1.gebucht,
       vergleich: [],
     };
     hochrechnung.vergleich = [
-      { label: "Dein Vertrag", betrag: hochrechnung.summe, teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: hochrechnung.variabel }, { key: "ziel", betrag: zielHeute }, { key: "farbe", betrag: farbHeute }, { key: "termine", betrag: termineBetrag }] },
+      { label: "Dein Vertrag", betrag: hochrechnung.summe, teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: hochrechnung.variabel }, { key: "ziel", betrag: zielHeute }, { key: "farbe", betrag: farbHeute }] },
       { label: "Höchstens", betrag: r1(vertrag.maximum + t.treue + (ziel?.zielMax ?? 0)), teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: r1(vertrag.maximum - vertrag.garantie + (ziel?.zielMax ?? 0)) }] },
     ];
     if (k) {
@@ -392,7 +394,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       praemien = {
         rang,
         zeilen: [
-          { titel: "Garantie", text: `${zahl(gebucht.sponsorBasis)} C gebucht, ${zahl(Math.max(0, garantieJahr - gebucht.sponsorBasis))} C folgen je Spieltag`, erreicht: true, betrag: garantieJahr, nr: 0 },
+          { titel: "Garantie", text: `${zahl(stand1.sockelGebucht)} C gebucht, ${zahl(Math.max(0, garantieJahr - stand1.sockelGebucht))} C folgen je Spieltag`, erreicht: true, betrag: garantieJahr, nr: 0 },
           ...(art === "praemie"
             ? k.marken.map((m, i) => {
                 const titel = `${m.name === "Ueberraschung" ? "Überraschung" : m.name}: ${m.rang === 1 ? "Meister" : `Rang ${m.rang} oder besser`}`;
@@ -495,7 +497,7 @@ export function sterneKurzstand(gameState: GameState, teamId: string): null | {
     const m = [...t.sterne.marken].sort((a, b) => b.rang - a.rang).find((x) => x.rang < eigen);
     if (m) naechsteMarke = { titel: m.rang === 1 ? "Meister" : `Rang ${m.rang}`, betrag: m.betrag, fehlt: eigen - m.rang };
   }
-  return { markeName: c.name, ziel, rang: rang == null ? null : Math.round(rang), naechsteMarke, garantieGebucht: summeSpieltagBuchungen(gameState, teamId).sponsorBasis };
+  return { markeName: c.name, ziel, rang: rang == null ? null : Math.round(rang), naechsteMarke, garantieGebucht: sponsorCashStand(gameState, teamId).sockelGebucht };
 }
 
 /** Quote einer Rang-Marke fuer Texte ("52 %"), aus derselben Tabelle. */

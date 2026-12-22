@@ -33,7 +33,7 @@ export function StartRolle({
   const wertVon = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile] as const));
   return (
     <Tafel
-      titel="Rolle im Kader"
+      titel={modell.fremdesTeam ? `Rolle bei ${modell.fremdesTeam.kurz}` : "Rolle im Kader"}
       testId="spielerprofil-rolle"
       className="sps-rolle"
       rechts={
@@ -60,7 +60,7 @@ export function StartRolle({
                 mit <b>Stammplatz</b>
               </span>
               <span>
-                Nr. 1 im Kader: <b>{rolle.nummerEins}</b>
+                Nr. 1 {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}: <b>{rolle.nummerEins}</b>
               </span>
             </div>
           </div>
@@ -79,7 +79,7 @@ export function StartRolle({
                             <b>{modell.disziplinLabel(eintrag.disziplinId)}</b>
                             <span>{eintrag.stamm ? (eintrag.nummerEins ? "Stammplatz, Nr. 1" : "Stammplatz") : "Ersatz"}</span>
                           </div>
-                          <div>Platz im Kader: Nr. {eintrag.kaderRang ?? "–"}</div>
+                          <div>Platz {modell.fremdesTeam ? `bei ${modell.fremdesTeam.name}` : "im Kader"}: Nr. {eintrag.kaderRang ?? "–"}</div>
                           <div className="bc-hk__klein">Plätze in der Disziplin: {eintrag.plaetze ?? "–"}</div>
                           <div className="bc-hk__klein">Hell heißt Stammplatz, der Rahmen Nr. 1 im Kader, blass heißt Ersatz.</div>
                         </>

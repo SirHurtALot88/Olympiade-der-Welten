@@ -198,7 +198,7 @@
 .spm-dt.a3 { border-bottom-color: var(--spm-a3); }
 .spm-dt small { font-weight: 500; color: var(--bc-leise); }
 .spm-traits { display: flex; flex-direction: column; gap: 0; line-height: 1.05; align-items: flex-start; min-width: 0; max-width: 100%; }
-.spm-traits em { font-style: normal; font-size: calc(0.72 * var(--spu)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.spm-traits em { font-style: normal; font-size: calc(0.72 * var(--spu)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-bottom: 0.12em; margin-bottom: -0.12em; }
 .spm-traits em.pos { color: var(--bc-gut); }
 .spm-traits em.neg { color: var(--bc-warn); }
 .spm-traits small { font-size: calc(0.64 * var(--spu)); color: var(--bc-stumm); }

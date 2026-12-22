@@ -247,6 +247,8 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dt .spr-fu .spr-sp { flex: 1; }
 .spr-dt .spr-hz { position: absolute; right: 0; top: 0; font-size: 0.6em; font-weight: 700; letter-spacing: 0.1em; padding: 0.05em 0.4em; background: var(--bc-gold); color: #17120a; border-radius: 0 0 0 0.3em; }
 .spr-dt .spr-b6 { color: var(--bc-gold); font-weight: 700; }
+/* Die Zahl sitzt etwas tiefer, damit die TOP-Marke oben rechts sie nicht verdeckt. */
+.spr-dt > strong { position: relative; top: 0.25em; }
 .spr-dd { display: flex; flex-direction: column; gap: 0.5em; flex: 1; min-height: 0; padding: 0.7em 0.9em 0.8em; overflow: hidden auto; }
 .spr-ddk { position: relative; height: 5.6em; border-radius: 0.5em; overflow: hidden; border: 1px solid var(--bc-linie-2); flex: none; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; padding: 0.5em 0.8em; }
 .spr-ddk::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--bild, none) center/cover; image-rendering: pixelated; }
@@ -330,6 +332,11 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-kz.is-kopf > * { font-size: 0.708em; }
 .spr-kz.is-kopf { border-top: 0; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; position: sticky; top: 0; background: var(--bc-flaeche-1); }
 .spr-kz > * { overflow: hidden; text-overflow: ellipsis; }
+/* Lange Spaltenköpfe („PP-Rang Saison“, „Tag · Team“) brechen um, statt abgeschnitten zu werden. */
+.spr-kz.is-kopf { align-items: end; }
+.spr-kz.is-kopf > * { white-space: normal; line-height: 1.15; }
+.spr .awd-lauf.is-kopf { letter-spacing: 0.02em; align-items: end; }
+.spr .awd-lauf.is-kopf > span { white-space: normal; line-height: 1.15; }
 .spr-kz > :nth-child(n + 3) { text-align: right; }
 .spr-kz.is-aktiv { background: linear-gradient(90deg, rgba(240, 195, 90, 0.12), transparent); }
 .spr-story { font-size: 0.95em; line-height: 1.4; color: var(--bc-creme); overflow: hidden auto; }
@@ -544,9 +551,8 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 
 /* Profilkopf im Regieband (Sichtung 16.12.): Name und Team wurden zu „Cam…“ gekürzt, weil sieben Reiter und der Zustand das Band füllten.
    Reiter etwas enger, „Zurück“ nur als Pfeil (Hover sagt es), der Namensblock behält seine Breite, die Marke läuft nicht mehr zu. */
-.fb-band:has(.spr-slot) { gap: 0.5em; }
 .fb-band:has(.spr-slot) .foundation-subnav-item { padding: 0.4em 0.38em; letter-spacing: 0.05em; }
-.fb-band:has(.spr-slot) .fb-rechts { gap: 0.4em; }
+
 .spr-slot .spr-zurueck__text { display: none; }
 .spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 13em !important; min-width: 13em !important; }
 /* Sichtung 19.12.: Der Name schrumpfte bis auf „A“ und das Schild („Söldner …“) lief am Rand aus. Jetzt hat der Name Vorrang (mindestens 5,5 em),

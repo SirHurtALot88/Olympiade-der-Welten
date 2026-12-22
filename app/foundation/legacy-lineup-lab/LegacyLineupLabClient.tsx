@@ -389,6 +389,7 @@ type LegacyLineupLabClientProps = {
   }) => void;
   onOpenNachDemSpieltag?: () => void;
   onOpenTeamForderungen?: () => void;
+  onOpenTeam?: (teamId: string) => void;
   roomContext?: FoundationRoomContext | null;
 };
 
@@ -2700,7 +2701,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         Boolean(playerRow?.activePlayerId) &&
         playerRow?.activePlayerId === captainActivePlayerId;
       const badges = [
-        isCaptain ? "Captain" : null,
+        isCaptain ? "Kapitän" : null,
         teamScore?.formCardStatus === "ready" && (teamScore.formCardModifier ?? 0) !== 0 ? "Formkarte" : null,
         (entry.mutatorPpsBonus ?? 0) > 0 || (entry.mutatorScoreBonus ?? 0) > 0 ? "Mutator" : null,
         (playerRow?.appearances ?? 0) > 0 ? "Fatigue" : null,
@@ -2764,7 +2765,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       nextWarnings.push(...resolvedPreview.validation.warnings);
     }
     if (captainBudgetExceeded) {
-      nextWarnings.push(`Captain-Limit ueberschritten: ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
+      nextWarnings.push(`Kapitäns-Limit überschritten: ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
     }
     if (captains.d1 && !slots.some((slot) => slot.disciplineSide === "d1" && selections[slot.key] === captains.d1)) {
       nextWarnings.push("Captain D1 ohne Slotspieler");
@@ -3015,7 +3016,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       },
       {
         key: "captains",
-        label: "Captain",
+        label: "Kapitän",
         detail: `${captainSeasonUsedWithDraft}/${captainSeasonLimit} Saison · ${captainDraftRemaining} übrig`,
         status: captainBudgetExceeded ? "blocked" : captains.d1 || captains.d2 ? "done" : "open",
       },
@@ -3104,14 +3105,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     if (captainBudgetExceeded) {
       chips.push({
         key: "captain-budget",
-        label: "Captain-Limit",
+        label: "Kapitäns-Limit",
         detail: `${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit} genutzt`,
         tone: "blocked",
       });
     } else if (!captains.d1 || !captains.d2) {
       chips.push({
         key: "captain-open",
-        label: !captains.d1 && !captains.d2 ? "Captains offen" : !captains.d1 ? `${d1Label} Captain offen` : `${d2Label} Captain offen`,
+        label: !captains.d1 && !captains.d2 ? "Kapitäne offen" : !captains.d1 ? `${d1Label} Kapitän offen` : `${d2Label} Kapitän offen`,
         detail: "optional, aber oft ein sauberer Gratis-Boost",
         tone: "warning",
       });
@@ -3298,7 +3299,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (captains[disciplineSide] && !sideSlots.some((slot) => selections[slot.key] === captains[disciplineSide])) {
         next[disciplineSide].push({
           tone: "blocked",
-          label: "Captain ohne Slot",
+          label: "Kapitän ohne Slot",
           detail: "Captain ist gesetzt, aber nicht in dieser Diszi aufgestellt.",
         });
       }
@@ -3422,7 +3423,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         detail: `Nach ${d2Label}-Stärke sortiert.`,
       },
       captain: {
-        label: "Captain",
+        label: "Kapitän",
         detail: "Captain-Wert, Forderungen und Slot-Score zuerst.",
       },
       fatigue: {
@@ -3515,7 +3516,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         relevantDemands.length > 0
           ? relevantDemands
               .slice(0, 2)
-              .map((demand) => (demand.label === "Captain-Rolle" ? "Captain-Wunsch" : `Wunsch ${slot.disciplineName}`))
+              .map((demand) => (demand.label === "Captain-Rolle" ? "Kapitäns-Wunsch" : `Wunsch ${slot.disciplineName}`))
               .join(" · ")
           : null,
     };
@@ -4665,7 +4666,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	      if (loadOptions?.applyToDraft) {
 	        applyAiPreviewToUiDraft(payload.preview, {
 	          confirmOnOverwrite: true,
-	          message: loadOptions.message ?? "AI-Vorschlag geladen und in die Slots uebernommen. Noch nicht gespeichert.",
+	          message: loadOptions.message ?? "KI-Vorschlag geladen und in die Slots übernommen. Noch nicht gespeichert.",
 	        });
 	      }
 	      return payload.preview;
@@ -4834,7 +4835,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         entwurfGedaechtnisRef.current.vergissAlles();
         await loadContext(params, source);
         await handleAiPreviewAllTeams();
-        setMessage(`Batch gespeichert: ${payload.summary.savedTeams} Auto-Teams lokal uebernommen.`);
+        setMessage(`Batch gespeichert: ${payload.summary.savedTeams} Auto-Teams lokal übernommen.`);
       }
     } finally {
       setIsBusy(false);
@@ -4847,7 +4848,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	      openPanel: true,
 	    });
 	    if (previewForTeam) {
-	      setMessage(`${previewForTeam.teamName}: AI-Vorschlag geladen und in die Slots uebernommen. Noch nicht gespeichert.`);
+	      setMessage(`${previewForTeam.teamName}: KI-Vorschlag geladen und in die Slots übernommen. Noch nicht gespeichert.`);
 	    }
 	  }
 
@@ -4867,7 +4868,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         "Aktuelle Auswahl ersetzen? Der AI-Vorschlag fuellt nur den UI-Draft und speichert noch nichts.",
       );
       if (!confirmed) {
-        setMessage("AI-Uebernahme abgebrochen. Aktuelle Auswahl bleibt unverändert.");
+        setMessage("KI-Übernahme abgebrochen. Aktuelle Auswahl bleibt unverändert.");
         return false;
       }
     }
@@ -4880,7 +4881,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     setMatchdayScorePreview(null);
     setVisibleScoreboardSide(null);
     setWarnings(previewToApply.warnings ?? []);
-    setMessage(options?.message ?? "AI-Vorschlag uebernommen – noch nicht gespeichert.");
+    setMessage(options?.message ?? "KI-Vorschlag übernommen – noch nicht gespeichert.");
     return true;
   }
 
@@ -5501,7 +5502,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }));
     if (activePlayerId) {
       const captainInfo = captainCandidateInfoBySide[disciplineSide].find((candidate) => candidate.activePlayerId === activePlayerId) ?? null;
-      const captainName = getCaptainDisplayName(activePlayerId) ?? "Captain";
+      const captainName = getCaptainDisplayName(activePlayerId) ?? "Kapitän";
       const nextCaptainBudget = Math.min(captainSeasonLimit, captainSeasonUsedWithDraft + (captains[disciplineSide] ? 0 : 1));
       const budgetWarning =
         !captains[disciplineSide] && captainDraftRemaining <= 0
@@ -6586,6 +6587,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         spieltagsGegner={spieltagsGegner}
         onOpenNachDemSpieltag={props.onOpenNachDemSpieltag}
         onOpenTeamForderungen={props.onOpenTeamForderungen}
+        onOpenTeam={props.onOpenTeam}
         arenaReady={focusV2ArenaReady}
         onNavigateArena={
           props.onOpenArena

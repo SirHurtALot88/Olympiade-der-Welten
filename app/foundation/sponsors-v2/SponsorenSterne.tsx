@@ -773,13 +773,21 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
           </>
           )}
           {u.ohneRang ? (
-            <div className="st-teile" data-testid="st-ohne-rang-ziele">
+            <div className="st-teile voll" data-testid="st-ohne-rang-ziele">
             <div className="st-teilzeilen">
               <div>
                 <span className="nr">1</span>
                 <span>
                   <b>Marken-Ziel</b>
                   <small>{u.ziel?.aufgabe ?? karte?.zeilen.ziel ?? "keines, keine Auflagen"}</small>
+                  {u.ziel ? (
+                    <>
+                      <small>{u.ziel.wasZaehlt}</small>
+                      <small>
+                        Heute {u.ziel.kleinerBesser ? `Platz ${Math.round(u.ziel.stand)}` : ZIEL_EINHEIT_ZAHL(u.ziel.stand)}, bei Abrechnung heute +{zahlDe(u.ziel.bonusHeute, 1)} C
+                      </small>
+                    </>
+                  ) : null}
                 </span>
                 <b className="bc-t">bis +{zahlDe(profil?.zielMax ?? 0, 1)} C</b>
               </div>
@@ -798,6 +806,20 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   <small>{profil && (profil.treue[1] > 0 || profil.treue[2] > 0) ? `+${zahlDe(profil.treue[1], 1)} C im 2. Jahr, +${zahlDe(profil.treue[2], 1)} C im 3. Jahr mit derselben Marke` : "kein Treuebonus bei dieser Marke"}</small>
                 </span>
                 <b className="bc-t">{v ? `Jahr ${v.jahr} von ${v.laufzeit}` : "ab dem 2. Jahr"}</b>
+              </div>
+              <div>
+                <span className="nr">4</span>
+                <span>
+                  <b>Farb-Partner</b>
+                  {u.farben
+                    .filter((f) => (v ? v.farben.includes(f.farbe) : f.farbe === profil?.hausfarbe))
+                    .map((f) => (
+                      <small key={f.farbe}>
+                        {f.label}: {f.disziplinen} · Platz {Math.round(f.rang)} von {f.ligaGroesse}, heute {zahlDe(f.betrag, 1)} C
+                      </small>
+                    ))}
+                </span>
+                <b className="bc-t">≈ +{zahlDe(farbErwartungVon(u, profil?.hausfarbe), 1)} C</b>
               </div>
             </div>
             </div>
@@ -1023,11 +1045,14 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
   const werte = verlauf.filter((x): x is number => x != null);
   const hoch = Math.max(z.ziel, ...werte, 1);
   const tief = z.kleinerBesser ? 0 : Math.min(0, ...werte);
-  const h = (x: number) => (z.kleinerBesser ? ((z.nullWert - x) / Math.max(1, z.nullWert - 1)) * 100 : ((x - tief) / Math.max(1e-9, hoch - tief)) * 100);
+  // Bei Plätzen reicht die Achse bis zum schlechtesten gezeigten Platz, sonst lägen Säulen wie "17" unter einer Achse, die bei 10 endet.
+  const schlechtester = z.kleinerBesser ? Math.max(0, ...werte) : 0;
+  const unten = schlechtester >= z.nullWert ? schlechtester + 2 : z.nullWert;
+  const h = (x: number) => (z.kleinerBesser ? ((unten - x) / Math.max(1, unten - 1)) * 100 : ((x - tief) / Math.max(1e-9, hoch - tief)) * 100);
   /* Achsenmarken: so steht auch bei wenigen Spieltagen eine lesbare Skala in der Fläche. Bei „Platz“ gilt: Platz 1 oben, das Ziel, die Mitte dazwischen
      und unten der Platz, ab dem es nichts mehr gibt; sonst null, Mitte und Spitze. Marken, die näher als 9 % beieinander liegen, entfallen. */
   const rohMarken = z.kleinerBesser
-    ? [1, Math.round(z.ziel), Math.round((z.ziel + z.nullWert) / 2), Math.round(z.nullWert)]
+    ? [1, Math.round(z.ziel), Math.round(z.nullWert), Math.round(unten), Math.round((z.ziel + z.nullWert) / 2)]
     : [tief, (tief + hoch) / 2, hoch].map((t) => Math.round(t));
   const achsenMarken = Array.from(new Set(rohMarken)).reduce<number[]>((acc, t) => (acc.every((a) => Math.abs(h(a) - h(t)) >= 9) ? [...acc, t] : acc), []);
   return (
@@ -1234,18 +1259,18 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
               </span>
               <b className="bc-t plus">+{zahlDe(h.farbe, 1)} C</b>
             </div>
-            <div>
-              <span>
-                Sponsorentermine<small>{u.termine.filter((t) => t.status === "zugesagt").length} von {u.termine.length} zugesagt</small>
-              </span>
-              <b className="bc-t plus">+{zahlDe(h.termine, 1)} C</b>
-            </div>
             <div className="st-summe">
               <span>
                 Je Saison
                 <small className="bc-t">{zahlDe(h.jeSpieltag, 2)} C je Spieltag</small>
               </span>
               <b className="bc-t">{C(h.summe)}</b>
+            </div>
+            <div title="Zugesagte Termine werden sofort bezahlt und stehen in den Finanzen als Sponsor-Ereignisse, nicht in der Summe oben.">
+              <span>
+                Sponsorentermine extra<small>{u.termine.filter((t) => t.status === "zugesagt").length} von {u.termine.length} zugesagt</small>
+              </span>
+              <b className="bc-t plus">+{zahlDe(h.termine, 1)} C</b>
             </div>
             <span className="st-gk">Im Vergleich</span>
             {h.vergleich.map((x) => (
@@ -1261,7 +1286,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
             ))}
             {offen.length > 0 ? <TerminListe termine={offen} props={props} /> : null}
             <p className="st-hinweis">
-              {u.ohneRang ? "Grau: Sockel. Farbig: Sonderziele, Farb-Partner, Termine." : "Grau: Garantie. Farbig: Prämien bzw. Platzgeld, Ziel, Farb-Partner, Termine."} Gebucht bis heute: <b>{C(h.gebucht)}</b>, der Rest{" "}
+              {u.ohneRang ? "Grau: Sockel. Farbig: Sonderziele, Farb-Partner." : "Grau: Garantie. Farbig: Prämien bzw. Platzgeld, Ziel, Farb-Partner."} Gebucht bis heute: <b>{C(h.gebucht)}</b>, der Rest{" "}
               {u.ohneRang ? "des Sockels" : "der Garantie"} folgt je Spieltag, alles andere am Saisonende.
             </p>
           </>
@@ -1397,7 +1422,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
             <div className="st-vorschau">
               <em>Spieltag-Abschluss · Zeile</em>
               <p>
-                <b>Sponsor +{zahlDe((u.hochrechnung?.garantie ?? 0) / u.spieltage, 1)} C Garantie gebucht</b>
+                <b>Sponsor +{zahlDe((u.hochrechnung?.garantie ?? 0) / u.spieltage, 1)} C {u.ohneRang ? "Sockel" : "Garantie"} gebucht</b>
               </p>
               <p className="st-leise">
                 {z ? `Ziel: ${z.einheit} ${z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)} (+${zahlDe(z.bonusHeute, 1)} C)` : "kein Ziel"}

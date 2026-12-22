@@ -868,7 +868,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         {newLookBreadcrumbData.group}
         {activeView === "teams" && selectedTeam ? <> · {selectedTeam.name}</> : null}
       </span>
-      <strong className="foundation-shell-breadcrumb-crumb is-view">{newLookBreadcrumbData.view}</strong>
+      {/* Die Spalte ist auf jeder Seite gleich breit (Kennzahlen an fester Stelle): lange Seitennamen werden kleiner, nie abgeschnitten. */}
+      <strong className={`foundation-shell-breadcrumb-crumb is-view${newLookBreadcrumbData.view.length > 14 ? " is-lang" : ""}`}>{newLookBreadcrumbData.view}</strong>
     </nav>
   ) : undefined;
 
@@ -1238,6 +1239,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenOffice={() => navigateHomeTab("office")}
         meldungen={homeV2InboxItems}
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
+        subNavUnten={
+          activeView === "playerProfile" ||
+          activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends"
+        }
         subNav={
           activeView === "marketV2" ? (
             // Eine Reiterzeile (Chris): Markt/Verkauf/Verträge/Vorgemerkt wohnen im Seiten-Slot (TransfermarktModern);
@@ -1340,6 +1345,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
             <FoundationSubNav
+              tasten
               className="foundation-shell-subnav"
               items={[
                 { id: "overview", label: "Übersicht" },
@@ -2084,6 +2090,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 scrollToFoundationTarget("team-board-objectives");
               },
               onOpenPlayer: (playerId) => openPlayerDrawerById(playerId),
+              onOpenTeam: (teamId) => openTeamProfileById(teamId),
             }}
             office={{
               homeNextMatchdayStatus,
@@ -2797,6 +2804,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onTeamChange: (teamId) => setActiveManagerTeam(teamId, "manual_select"),
               playerCatalog: gameState.players,
               onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
+              onOpenTeam: (teamId) => openTeamProfileById(teamId),
               onLineupSaved: handleHumanLineupSaved,
               onFormCardPlanSaved: handleFormCardPlanSaved,
               onOpenArena: () => setFoundationView("matchdayArena", setActiveView),
@@ -3137,7 +3145,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : null}
 
           {/* Marketing (22.11.): nur der eigene Kader des AKTIVEN Managers, je Manager getrennt. */}
-          {activeView === "marketing" ? <FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} /> : null}
+          {activeView === "marketing" ? <FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "ausruestung" ? (
             <FoundationAusruestungHost

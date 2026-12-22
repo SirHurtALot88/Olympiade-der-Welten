@@ -222,3 +222,11 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - **Kaderkarte ohne CA/PO-Sterne.** Auswahlliste „Sortieren“ dunkel mit heller Schrift (`color-scheme: dark`).
 - **Hover kurz und tabellarisch:** Zeile je Wert, höchstens eine Zeile Regel (`Tipp` mit `tabelle` in `TrainingModern.tsx`); keine Absatz-Hover.
 - **CSS-Klassen allgemein benannter Seiten immer unter der Seitenwurzel** (`.oly-vst …`); ein loses `.bank img` verkleinerte im Produktionsbau die Porträts der Depth-Chart-Bank (Wächter `tests/achsen-schnitt.test.ts`).
+
+## Tastatursteuerung (Chris, 21.12.)
+
+„Tastatursteuerung überall: Pfeiltasten bewegen die Auswahl in Listen, Tab springt durch die sichtbaren Fenster einer Seite."
+
+- Ein Baustein, keine Kopien je Seite: `lib/foundation/use-tastatur-steuerung.ts` (einmal in der Foundation-Schale). Eine neue Liste markiert nur ihr Fenster: `{...tastenListe(zeilenSelektor, { haupt: true })}`, Seitenspalte `{...tastenBereich()}`, Reiter `{...tastenReiter()}` (`lib/foundation/tastatur-fenster.ts`).
+- ↑/↓ wirkt wie ein Klick auf die Zeile, Enter wie ein Klick auf den Namen (`NamenLink`). Die gewählte Zeile trägt `aria-selected`, `aria-current` oder `is-gewaehlt`.
+- Eingabefelder, Auswahllisten und offene Dialoge behalten ihre Tasten. Leertaste („Weiter") und Esc bleiben, wie sie sind. Arena und Einsatzliste markieren keine Fenster.

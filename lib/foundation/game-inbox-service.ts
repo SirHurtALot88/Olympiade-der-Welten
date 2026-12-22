@@ -1,4 +1,5 @@
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
+import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
@@ -1234,6 +1235,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     if (objective.objectiveId === "vorstand-ruecklage-angezapft") continue;
     // Die Transfer-Bilanz ist kein Ziel, das man verfehlt (siehe lib/board/transfer-bilanz-ziel.ts): ihre Meldung ist die eigene Bilanz-Meldung.
     if (objective.objectiveId === "vorstand-transfer-bilanz") continue;
+    // „Endrang Top 1" der Sterne-Verträge ist ein Platzhalter ohne Geld, kein Ziel: keine Meldung (Sichtung 22.12.).
+    if (istSponsorPlatzhalterZiel(input.gameState, objective)) continue;
     const zielArt = objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel";
     items.push(
       createItem({

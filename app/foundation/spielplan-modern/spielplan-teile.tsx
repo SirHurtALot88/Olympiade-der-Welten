@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { SpAchse, SpielplanModell, SpSlot, SpTeam } from "@/lib/foundation/spielplan-modell";
 import { SP_ACHSE_KURZ } from "@/lib/foundation/spielplan-modell";
+import { DISZIPLIN_KUERZEL, disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 export type SpAnsicht = "saison" | "kalender" | "disziplinen";
 
@@ -24,6 +25,8 @@ export type SpKontext = {
   st: number;
   /** Disziplin-Filter (Id) oder `null`. */
   dFilter: string | null;
+  /** Höchstens erreichbare Punkte je Spieltag (Index 0 = Spieltag 1), aus der Punkte-Regel des Spielstands. */
+  maxJeSpieltag: number[];
   setSt: (nr: number) => void;
   setBlick: (teamId: string) => void;
   setD: (disziplinId: string | null) => void;
@@ -35,31 +38,10 @@ export type SpKontext = {
 };
 
 /** Dreibuchstaben-Kuerzel der Disziplinen (wie im Mockup). */
-export const DISZ_KUERZEL: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BF",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TT",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRK",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "SPY",
-};
+export const DISZ_KUERZEL: Record<string, string> = DISZIPLIN_KUERZEL;
 
 export function kuerzelVon(id: string, name?: string): string {
-  return DISZ_KUERZEL[id] ?? (name ?? id).replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+  return disziplinKuerzelVon(id, name);
 }
 
 /** Zahl mit deutschem Komma. */
@@ -158,6 +140,12 @@ export function DiszMarke({ slot, extra, zusatz, erg, tipp, kompakt }: { slot: P
 }
 
 /** Wertungsmodus als Marke: genau "Team-Score" oder "Solo-Duelle"; Vierergruppen tragen "Vierergruppe". */
+/** Hover-Text als kurze Zeilen statt Fließtext (M6): je Satz eine Zeile; `.spl` zeigt `\n` als Umbruch. */
+export function tippZeilen(text: string): string {
+  // Verhältnisse wie „2 : 2“ bleiben zusammen („2:2“); umbrochen wird nur zwischen ganzen Sätzen.
+  return text.replace(/(\d) : (\d)/g, "$1:$2").replace(/\.?; +je /g, ".\nJe ").replace(/([^\s]\.) +(?=[A-ZÄÖÜ0-9])/g, "$1\n");
+}
+
 export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp"> & Partial<Pick<SpSlot, "podGroesse" | "name">>; kurz?: boolean }) {
   if (slot.pod) {
     const art = podArt(slot);
@@ -170,7 +158,7 @@ export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" 
   }
   if (!slot.modusMarke) return <span className="spl-tag">Duell</span>;
   return (
-    <span className={`spl-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ?? undefined}>
+    <span className={`spl-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ? tippZeilen(slot.modusTipp) : undefined}>
       {kurz ? (slot.modus === "team" ? "T" : "S") : slot.modusMarke}
     </span>
   );

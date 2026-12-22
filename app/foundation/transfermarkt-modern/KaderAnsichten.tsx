@@ -16,7 +16,7 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 
 import { erloesFreigabe } from "@/lib/market/transfermarkt-freigabe";
 import { translateSellBlockingReason } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
-import { nameKlickAuswahlUndProfil, useListenTasten } from "@/app/foundation/shared/klickregel";
+import { nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
@@ -26,6 +26,7 @@ import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
 
 /**
@@ -183,8 +184,6 @@ export default function KaderAnsichten(props: Props) {
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
   const vermittlerAuftrag = gewaehlt ? (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
-  const sortiertIds = useMemo(() => sortiert.map((r) => r.playerId), [sortiert]);
-  useListenTasten({ ids: sortiertIds, gewaehlt: gewaehlt?.playerId ?? null, waehle: setWahl, profil: props.onProfil, aktiv: true });
 
   useEffect(() => {
     setBestaetigen(false);
@@ -352,7 +351,7 @@ export default function KaderAnsichten(props: Props) {
 
   return (
     <div className="vk" data-testid={modus === "verkauf" ? "tm-verkauf" : "tm-vertrag"}>
-      <section className="pan" aria-label={modus === "verkauf" ? "Mein Kader" : "Meine Verträge"}>
+      <section className="pan" aria-label={modus === "verkauf" ? "Mein Kader" : "Meine Verträge"} {...tastenListe('[data-testid="tm-kaderzeile"]', { haupt: true })}>
         <div className="pk">
           <h2>{modus === "verkauf" ? "Mein Kader" : "Verträge"}</h2>
           <span className="sp" />
@@ -417,7 +416,7 @@ export default function KaderAnsichten(props: Props) {
         </div>
       </section>
 
-      <section className="pan" aria-label="Wirkung">
+      <section className="pan" aria-label="Wirkung" {...tastenBereich()}>
         {gewaehlt ? (
           modus === "verkauf" ? (
             <>

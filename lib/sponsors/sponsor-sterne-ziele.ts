@@ -275,14 +275,14 @@ function texte(
   const F = hausfarbe.toUpperCase();
   switch (typ) {
     case "aushaengeschild": {
-      const name = spieler?.name ?? "Dein Aushängeschild";
+      const name = spieler?.name ?? "Dein Markenbotschafter";
       const sein = spieler?.name ? besitzWort(spieler.gender, spieler.name) : "sein";
       return {
         aufgabe: `Mach ${name} zum Star: unter die besten ${l.ziel} PP-Sammler deiner Liga.`,
-        wasZaehlt: `Der Platz deines Aushängeschilds (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
+        wasZaehlt: `Der Platz deines Markenbotschafters (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
         einfluss: [
           { text: "Einsatzliste (Einsätze, starke Disziplinen)", ansicht: "lineup" },
-          { text: "Marketing › Aushängeschild wählen", ansicht: "marketing" },
+          { text: "Marketing › Markenbotschafter wählen", ansicht: "marketing" },
           { text: "Training", ansicht: "trainingV2" },
         ],
         woSehen: "Hier (Platz je Spieltag), im Postfach bei 50 %, bei Erfüllung und bei Gefahr, und in der Rangliste der Spieler.",

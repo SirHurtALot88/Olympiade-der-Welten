@@ -56,6 +56,7 @@ import {
   rangStufe,
   type DuellZelle,
   stehtAufDemSpiel,
+  tagespunkteMaxJeSpieltag,
   type StehtAufDemSpiel,
   teileNachLiga,
   mitLigaRang,
@@ -75,6 +76,7 @@ import { weltGewertetBis, weltKontinente, weltTabelle } from "@/lib/schatten/sch
 import { WeltUmschalter, kontinentEmblem } from "@/app/foundation/welt-ansicht/WeltTeile";
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
+import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -328,7 +330,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     [hatLiga, nachLiga, zeilenFuer],
   );
 
-  const formSinnvoll = useMemo(() => istDuellVerlauf(verlauf), [verlauf]);
+  // Höchste Tagespunkte je Spieltag laut Punkte-Regel des Spielstands: Grenze der Form und „bis N Pkt“.
+  const maxJeSpieltag = useMemo(() => (weltQuelle ? tagespunkteMaxJeSpieltag(weltQuelle) : []), [weltQuelle]);
+  const formSinnvoll = useMemo(() => istDuellVerlauf(verlauf, maxJeSpieltag), [verlauf, maxJeSpieltag]);
   const formVon = useCallback((teamId: string) => (formSinnvoll ? formAusVerlauf(verlauf?.byTeamId[teamId]) : []), [verlauf, formSinnvoll]);
   /** Formpunkte (Karten-Tank) je Team: gezeigt = gebucht, gleiche Quelle wie die Klassik-Ansicht (`buildSeasonFormCardBonusByTeamId`). */
   const formPunkteVon = useCallback(
@@ -603,6 +607,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
+      {...tastenListe('[data-testid="ssm-zeile"]', { haupt: true })}
       titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${ligaGroesse * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{saisonAnzeige(selectedSeasonLabel)}</span>}
       aktionen={
@@ -630,7 +635,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         zeilenKey={(z) => z.teamId}
         onZeile={(z) => waehleTeam(z.teamId)}
         zeilenKlasse={zeilenKlasse}
-        zeilenProps={(z) => ({ "data-team-id": z.teamId, "data-testid": "ssm-zeile" } as never)}
+        zeilenProps={(z) => ({ "data-team-id": z.teamId, "data-testid": "ssm-zeile", "aria-current": z.teamId === kartenTeam?.teamId ? "true" : undefined } as never)}
         leer={<div className="ssm-leer">Keine Teams in dieser Ansicht.</div>}
       />
       <footer className="ssm-legende">
@@ -655,7 +660,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {satz === "sport" && hatWertung ? (
           <>
             <span data-testid="ssm-legende-baender"><i className="ssm-leg ssm-leg--gut" /> POW/SPE/MEN/SOC Rang 1–3 · <i className="ssm-leg ssm-leg--warn" /> 4–6 · <i className="ssm-leg ssm-leg--risk" /> 7–10</span>
-            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form: 3–4 · 2 · 0–1 Punkte je Spieltag</span> : null}
+            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form je Spieltag: ab 3 Punkten · 2 bis unter 3 · unter 2</span> : null}
           </>
         ) : null}
         {onOpenRanks ? <button type="button" className="bc-pan__mehr" onClick={onOpenRanks}>Ranks ›</button> : null}
@@ -680,7 +685,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   );
 
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
-  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend) : [];
+  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag) : [];
 
   const stehtBlock = (liste: StehtAufDemSpiel[]) =>
     liste.length > 0 ? (
@@ -1042,7 +1047,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                 ? `Führt: ${fuehrer.teamCode ?? fuehrer.teamName} · ${zahl(fuehrer.points)} Punkte`
                 : null;
             return (
-              <div className="ssm-liga-wahl" data-testid="ssm-liga-wahl">
+              <div className="ssm-liga-wahl" data-testid="ssm-liga-wahl" {...tastenReiter()}>
                 <BcSeg
                   ariaLabel="Liga wählen"
                   wert={aktiveLiga === "liga2" ? "liga2" : "liga1"}
@@ -1162,12 +1167,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag)) : null}
     </div>
   ) : null;
 
   const kontext = (
-    <aside className="ssm-kontext" aria-label="Teamkarte und Showdown">
+    <aside className="ssm-kontext" aria-label="Teamkarte und Showdown" {...tastenBereich()}>
       <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
         {/* Keine zweite Reiterzeile (Chris, 17./18.12.): Teamkarte und Showdown stehen untereinander im selben Blatt. */}
         <div className="bc-pan__koerper">
@@ -1181,7 +1186,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   return (
     <div className="bc ssm" data-testid="saisonstand-modern" aria-busy={isLoading || undefined}>
       {hero}
-      <nav className="ssm-ansichten" role="tablist" aria-label="Ansicht">
+      <nav className="ssm-ansichten" role="tablist" aria-label="Ansicht" {...tastenReiter()}>
         {ansichtenReiter.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={ansichtJetzt === a.id} className={ansichtJetzt === a.id ? "is-an" : undefined} onClick={() => setAnsicht(a.id)}>
             {a.label}
