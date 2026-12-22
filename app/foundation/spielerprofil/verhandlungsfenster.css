@@ -140,7 +140,8 @@
 .vf .vf-attr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.55)}
 .vf .vf-ax{min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*.12)}
 .vf .vf-ax h4{display:flex;align-items:baseline;gap:calc(var(--u)*.3);margin:0 0 calc(var(--u)*.15);padding-bottom:calc(var(--u)*.15);border-bottom:2px solid var(--ax);font-size:calc(var(--u)*.72);letter-spacing:.14em;color:var(--ax);line-height:1}
-.vf .vf-ax h4 b{margin-left:auto;font:700 calc(var(--u)*1.35)/1 var(--vf-zahl);letter-spacing:0;color:var(--vf-creme);white-space:nowrap}
+.vf .vf-ax h4 .vf-schnitt{margin-left:auto}
+.vf .vf-ax h4 .wk{margin-left:auto;letter-spacing:0;white-space:nowrap;font-size:calc(var(--u)*1.15)}
 .vf .vf-at{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*.3);font-size:calc(var(--u)*.86);color:var(--vf-tinte);min-width:0}
 .vf .vf-at>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .vf .vf-at .wk{flex:none}
@@ -191,7 +192,17 @@
 .vf .vf-saeule u{position:absolute;left:calc(var(--u)*-.35);right:calc(var(--u)*-.35);border-top:2px dashed rgba(244,230,196,.55);text-decoration:none;pointer-events:none;z-index:1}
 .vf .vf-saison em{font-style:normal;font-weight:700;font-size:calc(var(--u)*.85);color:var(--vf-tinte)}
 .vf .vf-saison>span{font-size:calc(var(--u)*.76);white-space:nowrap}
-.vf .vf-gehalt-fuss{font-size:calc(var(--u)*.72);color:var(--vf-stumm)}
+.vf .vf-saeule u.ist-apron1{border-top-color:#f2a03d}
+.vf .vf-saeule u.ist-apron2{border-top-color:#ff6058}
+.vf .vf-gehalt-fuss{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.1) calc(var(--u)*.7);font-size:calc(var(--u)*.76);color:var(--vf-leise)}
+.vf .vf-strich{display:inline-flex;align-items:center;gap:calc(var(--u)*.3);white-space:nowrap}
+.vf .vf-strich i{width:calc(var(--u)*1.2);border-top:2px dashed rgba(244,230,196,.55)}
+.vf .vf-strich.ist-apron1 i{border-top-color:#f2a03d}
+.vf .vf-strich.ist-apron2 i{border-top-color:#ff6058}
+.vf .vf-apron-summe{white-space:nowrap}
+.vf .vf-apron-summe b{color:var(--vf-creme)}
+.vf .vf-apron-summe b.ist-apron1{color:#f2a03d}
+.vf .vf-apron-summe b.ist-apron2{color:#ff6058}
 .vf .vf-unten .vf-fit{align-content:start;min-height:0;overflow:hidden}
 .vf .vf-unten .vf-rgs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .vf .vf-unten .vf-lk em{white-space:normal}

@@ -3,7 +3,7 @@
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { ACHSEN, ATTRIBUT_LABEL, grobBereich } from "@/lib/foundation/spielerprofil-modell";
-import { achseKlasse, zahl } from "./bausteine";
+import { achseKlasse } from "./bausteine";
 import { AttributWert, untergrenzeAusBereich } from "./stufen-anzeige";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
@@ -18,14 +18,15 @@ export function VerhandlungWerte({ data, modell }: { data: PlayerDetailDrawerDat
     <div className="vf-attr" data-testid="verhandlung-attribute">
       {ACHSEN.map((achse) => {
         const karte = (data.axisCards ?? []).find((eintrag) => eintrag.id === achse.id);
-        const schnitt = modell.nebel ? grobBereich(achsenWert(spieler, achse.id), modell.nebelBreite) ?? "?" : zahl(karte?.value ?? achsenWert(spieler, achse.id), 0);
+        // Bereichs-Schnitt im selben Farbschema wie die Attribute (Chris 22.12.); im Nebel Bereich mit gestricheltem Rahmen.
+        const bereich = modell.nebel ? (grobBereich(achsenWert(spieler, achse.id), modell.nebelBreite) ?? "?") : null;
         return (
           <div key={achse.id} className={`vf-ax ${achseKlasse(achse.id)}`}>
             <h4>
               {achse.label}
-              <b className="vf-t" data-testid={`verhandlung-schnitt-${achse.id}`}>
-                {schnitt}
-              </b>
+              <span className="vf-schnitt" data-testid={`verhandlung-schnitt-${achse.id}`}>
+                <AttributWert wert={modell.nebel ? null : (karte?.value ?? achsenWert(spieler, achse.id))} unten={untergrenzeAusBereich(bereich)} text={bereich ?? "?"} />
+              </span>
             </h4>
             {achse.attribute.map((attribut) => {
               const zeile = zeilen.get(attribut);

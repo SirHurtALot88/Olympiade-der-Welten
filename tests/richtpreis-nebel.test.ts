@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 const anzeige = vi.hoisted(() => ({ wert: null as null | { von: number; bis: number; exakt: boolean } }));
 vi.mock("@/lib/marktwert/marktwert-sicht", () => ({ marktwertAnzeigeFuerTeam: () => anzeige.wert }));
 vi.mock("@/lib/marktwert/marktwert-spielstand", () => ({ marktwertFuer: () => 20 }));
+const scouting = vi.hoisted(() => ({ stufe: 0, prozent: 0 }));
+vi.mock("@/lib/scouting/scout-auftraege", () => ({ scoutFundWissensStufe: () => scouting.stufe }));
+vi.mock("@/lib/scouting/scouting-reveal-state", () => ({ getEffectiveRevealConfidence: () => scouting.prozent }));
 
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 
@@ -28,6 +31,18 @@ describe("verschleiereWunsch", () => {
     expect(verschleiereWunsch(stand, "T1", "p1", wunsch)).toBe(wunsch);
     anzeige.wert = null;
     expect(verschleiereWunsch(stand, "T1", "p1", wunsch)).toBe(wunsch);
+  });
+
+  it("voll gescoutet (100 % oder hoechste Stufe): genaue Zahl statt Spanne", () => {
+    anzeige.wert = { von: 19, bis: 21, exakt: false };
+    scouting.prozent = 100;
+    expect(verschleiereWunsch(stand, "T1", "p1", wunsch)).toBe(wunsch);
+    scouting.prozent = 0;
+    scouting.stufe = 5;
+    expect(verschleiereWunsch(stand, "T1", "p1", wunsch)).toBe(wunsch);
+    scouting.stufe = 4;
+    expect(verschleiereWunsch(stand, "T1", "p1", wunsch)).toMatchObject({ richtpreisSpanne: { von: 28.5, bis: 31.5 } });
+    scouting.stufe = 0;
   });
 
   it("Absage bleibt Absage", () => {

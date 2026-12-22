@@ -12,6 +12,7 @@ import { jahresplan } from "@/lib/contracts/vertragswert";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBudgetZeilen, baueGehaltsVorschau, gehaltsAnteilDieseSaison, teamGehaelterJeSaison, wechselStart, type BudgetZeile } from "@/lib/market/gehaltsvorschau";
 import { baueKaderBlick } from "@/lib/market/verhandlung-ueberblick";
+import { areSeasonApronLinesFrozen, getTeamApronSalaryBase, resolveSeasonApronLinesForTeam } from "@/lib/season/apron-service";
 import { geld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import type { VertragsKontext } from "./verhandlung-entwurf";
@@ -40,7 +41,24 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
   const start = useMemo(() => (gameState ? wechselStart(gameState) : null), [gameState]);
   const entwurf = kontext.entwurf;
   const vorschau = team && start ? baueGehaltsVorschau({ team, neu: entwurf, startSaison: start.saison, gehaltFrei: kontext.gehaltFrei }) : null;
-  const hoechstes = vorschau ? Math.max(1, vorschau.rahmenHeute ?? 0, ...vorschau.zeilen.map((zeile) => zeile.gesamt)) : 1;
+  // APRON (Chris 22.12.): die beiden Linien der eigenen Liga nach heutigem Stand, dazu die Summe, die der Apron wirklich zählt.
+  const apron = useMemo(
+    () =>
+      gameState
+        ? {
+            linien: resolveSeasonApronLinesForTeam(gameState, meinTeamId),
+            basis: getTeamApronSalaryBase(gameState, meinTeamId),
+            fest: areSeasonApronLinesFrozen(gameState),
+          }
+        : null,
+    [gameState, meinTeamId],
+  );
+  const apronLinien = apron ? ([["ist-apron1", "1. Apron", apron.linien.line1], ["ist-apron2", "2. Apron", apron.linien.line2]] as const) : [];
+  const apronNachher = apron && entwurf ? apron.basis + entwurf.gehalt : null;
+  const apronText = apron
+    ? `Luxusabgabe der Liga: Wer über der Linie liegt, gibt am Saisonende an die Teams darunter ab. Gezählt wird das verhandelte Gehalt je Saison (Schnitt), nicht die Rate des Zahlungsplans. Stand heute${apron.fest ? "" : ", die Linien können sich noch verschieben"}.`
+    : "";
+  const hoechstes = vorschau ? Math.max(1, vorschau.rahmenHeute ?? 0, apron?.linien.line2 ?? 0, ...vorschau.zeilen.map((zeile) => zeile.gesamt)) : 1;
   // Die Prognose ist dieselbe wie auf der Finanzseite; hier wird nur das neue Geschäft abgezogen.
   const prognose = useMemo(
     () => (gameState ? (buildFinanzSeiteModell(gameState, meinTeamId, buildFinancesViewModel(gameState, meinTeamId))?.prognoseEnde ?? null) : null),
@@ -130,6 +148,9 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
                       </b>
                       <div className="vf-saeule">
                         {vorschau.rahmenHeute != null ? <u style={{ bottom: `${(vorschau.rahmenHeute / hoechstes) * 100}%` }} /> : null}
+                        {apronLinien.map(([klasse, name, wert]) => (
+                          <u key={klasse} className={klasse} data-testid={`verhandlung-kosten-${klasse.slice(4)}`} style={{ bottom: `${(wert / hoechstes) * 100}%` }} title={`${name}: ${geld(wert, 1)}`} />
+                        ))}
                         {zeile.neu > 0 ? <i className="ist-neu" style={{ height: `${(zeile.neu / hoechstes) * 100}%` }} /> : null}
                         <i className="ist-bestand" style={{ height: `${(zeile.bestand / hoechstes) * 100}%` }} />
                       </div>
@@ -145,7 +166,31 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
           ) : (
             <div className="vf-leer">Keine Vertragsdaten.</div>
           )}
-          {vorschau?.rahmenHeute != null ? <div className="vf-gehalt-fuss">Gestrichelt: heutiger Gehaltsrahmen {geld(vorschau.rahmenHeute, 1)}</div> : null}
+          {vorschau ? (
+            <div className="vf-gehalt-fuss" data-testid="verhandlung-kosten-linien">
+              {vorschau.rahmenHeute != null ? (
+                <span className="vf-strich" title="Heutige Verträge plus das Gehalt, das der Vorstand noch freigibt.">
+                  <i /> Gehaltsrahmen {geld(vorschau.rahmenHeute, 1)}
+                </span>
+              ) : null}
+              {apronLinien.map(([klasse, name, wert]) => (
+                <span key={klasse} className={`vf-strich ${klasse}`} title={apronText}>
+                  <i /> {name} {geld(wert, 1)}
+                </span>
+              ))}
+              {apron ? (
+                <span className="vf-apron-summe" title={apronText} data-testid="verhandlung-kosten-apron-summe">
+                  Für den Apron zählt: {zahl(apron.basis, 1)}
+                  {apronNachher != null ? (
+                    <>
+                      {" → "}
+                      <b className={apronNachher > apron.linien.line2 ? "ist-apron2" : apronNachher > apron.linien.line1 ? "ist-apron1" : ""}>{zahl(apronNachher, 1)}</b>
+                    </>
+                  ) : null}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="vf-budget" data-testid="verhandlung-budgets">
