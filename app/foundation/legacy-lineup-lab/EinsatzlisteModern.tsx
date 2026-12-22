@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcHero, HoverKarte, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -46,7 +46,7 @@ import {
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
-import { einsatzVersprechenFuer, versprechenHover, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
+import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
@@ -195,13 +195,28 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
   return f ? FORM_HEX[f] : undefined;
 };
 
-/** Versprochene Einsaetze (22.12.): kleine Marke an Platz und Kaderzeile, Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
-function ZusageMarke({ liste, klasse = "", testid }: { liste: EinsatzVersprechen[] | undefined; klasse?: string; testid: string }) {
+/** Versprochene Einsaetze (22.12.): kleine Marke am Platz und oben am Kader-Bild (kostet keine Zeile), Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
+function ZusageMarke({ liste, klasse = "", testid, zahl = false }: { liste: EinsatzVersprechen[] | undefined; klasse?: string; testid: string; zahl?: boolean }) {
   if (!liste?.length) return null;
   return (
-    <span className={`elm-zusage${klasse ? ` ${klasse}` : ""}`} data-bc-tip={versprechenHover(liste)} data-testid={testid}>
-      Zusage {liste[0]!.offen}×
-    </span>
+    <HoverKarte<HTMLSpanElement>
+      breite={260}
+      inhalt={liste.map((v) => (
+        <div key={v.quelle + v.bisSpieltag + v.herkunft} className="elm-zh">
+          <b>{versprechenSatz(v)}</b>
+          <span>
+            {v.herkunft} · bisher {v.geschafft} von {v.ziel}
+          </span>
+          {v.erreichbar ? null : <span className="elm-zh__knapp">Nicht mehr ganz zu schaffen.</span>}
+        </div>
+      ))}
+    >
+      {(p) => (
+        <span {...p} className={`elm-zusage${klasse ? ` ${klasse}` : ""}`} aria-label={versprechenHover(liste)} data-testid={testid}>
+          Zusage{zahl ? ` ${liste[0]!.offen}×` : ""}
+        </span>
+      )}
+    </HoverKarte>
   );
 }
 
@@ -1423,7 +1438,7 @@ export default function EinsatzlisteModern(props: Props) {
           </span>
         ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
-        {karte ? <ZusageMarke liste={versprochen.get(karte.id)} klasse="elm-zusage--slot" testid={`elm-zusage-slot-${slot.key}`} /> : null}
+        {karte ? <ZusageMarke liste={versprochen.get(karte.id)} klasse="elm-zusage--slot" zahl testid={`elm-zusage-slot-${slot.key}`} /> : null}
         {heuteVerletzt ? (
           <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Eignung und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
             verletzt · ×50 %
@@ -1541,6 +1556,7 @@ export default function EinsatzlisteModern(props: Props) {
       render: (z) => (
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
+          <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
           {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} /> : null}
         </span>
       ),
@@ -1560,7 +1576,6 @@ export default function EinsatzlisteModern(props: Props) {
           </PassendText>
           <span>
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
-            <ZusageMarke liste={versprochen.get(z.karte.id)} testid={`elm-zusage-kader-${z.id}`} />
             {z.platz ? (
               <BcMarke farbe={slotFarbe(slots.find((s) => s.key === z.platz)?.slotIndex ?? 0)} titel={`Steht in ${slotName(z.platz)}`}>
                 {slots.find((s) => s.key === z.platz)?.disciplineSide.toUpperCase()} {kuerzelJeSlot.get(z.platz) ?? ""}

@@ -1754,7 +1754,7 @@ button.elm-pr:hover {
 .elm .elm-wmband.is-solo b { color: var(--bc-akzent, #8ab4ff); }
 .elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl); font-style: normal; opacity: 0.7; }
 
-/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke in der Kaderzeile und unten links am Platz. */
+/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke oben am Kader-Bild und unten links am Platz. */
 .elm .elm-zusage {
   flex: none;
   padding: 0 5px;
@@ -1771,13 +1771,25 @@ button.elm-pr:hover {
   white-space: nowrap;
   cursor: help;
 }
+.elm .elm-zusage--kader {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  height: 13px;
+  padding: 0 3px;
+  font-size: 10px;
+  letter-spacing: 0;
+  z-index: 2;
+}
 .elm .elm-zusage--slot {
   position: absolute;
   left: 8px;
   bottom: -9px;
   z-index: 2;
 }
-/* Der Hover der Marke darf nicht am Rand der Namenszeile abgeschnitten werden. */
-.elm .elm-kz__nm > span:has(.elm-zusage) {
-  overflow: visible;
-}
+.elm-zh { display: flex; flex-direction: column; gap: 2px; white-space: normal; max-width: 340px; }
+.elm-zh + .elm-zh { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--bc-linie); }
+.elm-zh b { color: var(--bc-gold, #f0c35a); }
+.elm-zh span { color: var(--bc-leise); font-size: 12.5px; }
+.elm-zh .elm-zh__knapp { color: var(--bc-minus, #ff6058); }
