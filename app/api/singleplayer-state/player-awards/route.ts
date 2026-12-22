@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { resolvePlayerAttributeVisibility } from "@/lib/foundation/server-player-visibility";
+import { awardsZahlenVerdeckt } from "@/lib/foundation/spielerprofil-awards-sicht";
 import { baueAwardsReiterModell, berechneAwardsSaisonStand, type AwardsSaisonStand } from "@/lib/foundation/spielerprofil-awards-modell";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     while (saisonStaende.size > MERKEN_HOECHSTENS) saisonStaende.delete(saisonStaende.keys().next().value!);
   }
 
-  const verdeckt = resolvePlayerAttributeVisibility({ gameState: save.gameState, playerId, requestingTeamId: teamId }) !== "exact";
+  const verdeckt = awardsZahlenVerdeckt({ gameState: save.gameState, playerId, requestingTeamId: teamId });
   const modell = baueAwardsReiterModell(save.gameState, playerId, { saveId, betrachterTeamId: teamId, verdeckt, saisonStand });
   return NextResponse.json({ ok: true, modell });
 }
