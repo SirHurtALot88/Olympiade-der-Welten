@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
 
@@ -79,6 +80,9 @@ export function GrossesProfil({
   const [pickLaeuft, setPickLaeuft] = useState(false);
   const [pickFehler, setPickFehler] = useState<string | null>(null);
 
+  // W8 (22.12.): nach Kauf, Verkauf oder Verlängerung neu laden, sonst zeigt das offene Blatt weiter den alten Vertrag („vertragslos“).
+  const vertragsStand = vertragsStandVon(gameState, playerId);
+
   useEffect(() => {
     let abgebrochen = false;
     void (async () => {
@@ -109,7 +113,7 @@ export function GrossesProfil({
     };
     // Beim Öffnen laden, nicht bei jedem Draft-Tick (wie das Kurzprofil).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playerId]);
+  }, [playerId, vertragsStand]);
 
   useEffect(() => {
     function beiTaste(e: KeyboardEvent) {

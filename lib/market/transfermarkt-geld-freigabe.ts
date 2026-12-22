@@ -16,6 +16,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
+import { gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
@@ -32,6 +33,8 @@ export type GeldDaten = {
   grund: string;
   gehaltGrund: string;
   kaderpflicht: string | null;
+  /** Freies Gehalt, Budget und Erklaerung wie in Kopfzeile und Finanzen (`gehaltsgeld.ts`). */
+  gehaltsgeld: Gehaltsgeld;
   /** Umschichtung: + = Transfer -> Gehalt (C Jahresgehalt); `von`/`bis` ist der erlaubte Bereich des ABSOLUTEN Werts. */
   umschichtung: { aktuell: number; von: number; bis: number; grenze: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
@@ -111,7 +114,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     gehaltQuote: stand.gehalt.quote,
     grund: stand.grund,
     gehaltGrund: stand.gehalt.grund,
-    kaderpflicht: stand.kaderpflicht.aktiv ? stand.kaderpflicht.text : null,
+    kaderpflicht: stand.kaderpflicht.zuschlagAbloese > 0.004 ? `Kaderplätze: ${c(stand.kaderpflicht.zuschlagAbloese)} Ablöse zusätzlich frei.` : null,
+    gehaltsgeld: gehaltsgeldAusStand(stand, rahmen.pflichtKader),
     umschichtung: {
       aktuell: stand.umschichten.aktuell,
       von: stand.umschichten.moeglichVon,

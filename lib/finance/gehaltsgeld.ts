@@ -1,0 +1,77 @@
+/**
+ * GEHALTSGELD: eine Zahl fuer alle Anzeigen (Rundgang 3, W1, 22.12.). Markt, Kopfzeile, Finanzen/Budgets und Team lesen hier.
+ *
+ * Massstab ist die Kaufsperre (`pruefeKaufGegenRahmen`): `frei` ist genau das Jahresgehalt, das sie dem naechsten Kauf laesst.
+ * Vorher rechneten die Anzeigen `stand.gehalt.gesamt - ausgegeben`. Das stimmt nicht, sobald der Vorstand fuer Kaderplaetze etwas oben
+ * drauf legt: `gesamt` = Budget + Zuschlag, der Zuschlag gilt aber zusaetzlich zur schon bezahlten Gehaltssumme. So stand gleichzeitig
+ * „7,1 frei“ (Markt) und „3,1 darueber“ (Kopfzeile) auf dem Schirm, und das „Budget“ fiel mit dem letzten Pflichtspieler um den Zuschlag.
+ * Hier ist das Budget deshalb ohne Zuschlag, der Zuschlag steht daneben und wird erklaert. Nur Anzeige: die Regel selbst bleibt.
+ */
+import { kaufRahmen, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import type { GameState } from "@/lib/data/olyDataTypes";
+
+export type Gehaltsgeld = {
+  gedeckelt: boolean;
+  /** Summe der laufenden Jahresgehaelter. */
+  gebunden: number;
+  /** Gehaltsbudget des Vorstands OHNE Zuschlag fuer Kaderplaetze. */
+  budget: number;
+  /** Um so viel liegen die Gehaelter ueber dem Budget (sonst 0). */
+  ueber: number;
+  /** Jahresgehalt, das der naechste Kauf kosten darf (dieselbe Zahl wie die Kaufsperre). */
+  frei: number;
+  /** Davon: Zuschlag des Vorstands fuer fehlende Kaderplaetze, nur fuer neue Spieler. */
+  kaderZuschlag: number;
+  /** Unter dem Pflichtkader sperrt der Vorstand keinen Kauf, auch keinen teureren. */
+  ohneSperre: boolean;
+  kader: number;
+  pflicht: number;
+  wunsch: number;
+  /** Ein oder zwei Saetze: warum `frei`, `budget` und `ueber` so aussehen; `null`, wenn es nichts zu erklaeren gibt. */
+  erklaerung: string | null;
+  /** Die Kurzfassung fuer enge Kacheln. */
+  kurz: string | null;
+};
+
+const c = (v: number) => `${(Math.round(v * 10) / 10).toFixed(1).replace(".", ",")} C`;
+const cent = (v: number) => Math.round(v * 100) / 100;
+
+export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: number): Gehaltsgeld {
+  const kp = stand.kaderpflicht;
+  const kaderZuschlag = stand.gedeckelt ? kp.zuschlagGehalt : 0;
+  const gebunden = stand.gehalt.ausgegeben;
+  const budget = cent(stand.gehalt.gesamt - kaderZuschlag);
+  const ueber = gebunden > budget + 0.005 ? cent(gebunden - budget) : 0;
+  const frei = Math.max(0, stand.gehalt.frei);
+  const ohneSperre = stand.gedeckelt && kp.kaderIst < pflichtKader;
+  const basis = { gedeckelt: stand.gedeckelt, gebunden, budget, ueber, frei, kaderZuschlag, ohneSperre, kader: kp.kaderIst, pflicht: pflichtKader, wunsch: kp.kaderOpt };
+  if (!stand.gedeckelt) return { ...basis, erklaerung: null, kurz: null };
+
+  const ueberSatz = ueber > 0 ? `Die Gehälter liegen ${c(ueber)} über dem Budget von ${c(budget)}.` : null;
+  const saetze: string[] = [];
+  let kurz: string | null = null;
+  if (ohneSperre) {
+    if (ueberSatz) saetze.push(ueberSatz);
+    saetze.push(
+      `Dein Kader hat ${kp.kaderIst} von ${pflichtKader} Pflichtspielern: bis dahin sperrt der Vorstand keinen Kauf${kaderZuschlag > 0.004 ? ` und plant ${c(kaderZuschlag)} zusätzliches Gehalt dafür ein` : ""}. Ab dem ${pflichtKader}. Spieler rechnet er neu, dann kann dieser Zuschlag wegfallen.`,
+    );
+    kurz = `Bis zum ${pflichtKader}. Spieler ${kaderZuschlag > 0.004 ? `+${c(kaderZuschlag)} extra und ` : ""}kein Kauf gesperrt, danach rechnet der Vorstand neu.${ueber > 0 ? ` Ohne das ${c(ueber)} über Budget.` : ""}`;
+  } else if (kaderZuschlag > 0.004) {
+    if (ueberSatz) saetze.push(ueberSatz);
+    saetze.push(`Für die Plätze bis zum Wunschkader (${kp.kaderIst} von ${kp.kaderOpt}) gibt der Vorstand trotzdem ${c(kaderZuschlag)} Gehalt nur für neue Spieler frei.`);
+    kurz = `Kader ${kp.kaderIst}/${kp.kaderOpt}: ${c(kaderZuschlag)} extra, nur für neue Spieler.${ueber > 0 ? ` Sonst ${c(ueber)} über Budget.` : ""}`;
+  } else if (ueberSatz) {
+    saetze.push(ueberSatz, "Neue Verträge und Erhöhungen sperrt der Vorstand, verkaufen musst du nicht.");
+    if (kp.bisOpt && kp.kaderIst < kp.kaderOpt && kp.auffuellDeckel === 0) {
+      saetze.push(`Für die Plätze bis zum Wunschkader (${kp.kaderIst} von ${kp.kaderOpt}) gibt er nichts dazu, weil die Gehälter schon über seiner Obergrenze liegen.`);
+      kurz = `Keine neuen Verträge, auch kein Zuschlag bis zum Wunschkader: Gehälter über der Obergrenze.`;
+    } else {
+      kurz = `Über dem Budget: keine neuen Verträge, kein Zwangsverkauf.`;
+    }
+  }
+  return { ...basis, erklaerung: saetze.length > 0 ? saetze.join(" ") : null, kurz };
+}
+
+export function gehaltsgeldFuer(gameState: GameState, teamId: string): Gehaltsgeld {
+  return gehaltsgeldAusStand(kaufRahmen(gameState, teamId).stand, pflichtKaderFuer(gameState));
+}

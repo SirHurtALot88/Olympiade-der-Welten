@@ -75,6 +75,8 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   nachträglich auf KI umgestellt wird (sonst fehlt diesem Team z. B. der Sponsor, Messung 18.11.).
 - **Gehaltsanzeige (Chris, 18.11.):** Wo ein Gehalt in Saison- und Spieltagswert gezeigt wird, steht **groß das Gehalt je
   Saison, klein darunter das je Spieltag.** Nie umgekehrt, nie gleich groß nebeneinander.
+- **Freies Gehaltsgeld (22.12.):** jede Anzeige (Markt, Kopfzeile, Finanzen, Team) liest `lib/finance/gehaltsgeld.ts`; „frei“ ist die
+  Zahl der Kaufsperre, das Budget steht ohne den Zuschlag für Kaderplätze, der wird daneben erklärt. Nie selbst `gesamt − ausgegeben` rechnen.
 - Gesamtkonzept: `docs/design/finanzkonzept-v2-18-11.md` (Chris: „gefällt mir sehr gut … genau so einbauen, nicht integrieren“).
 
 ## Budgetgespräch mit vier Hebeln (Chris, 07.12. und 13.12.)
