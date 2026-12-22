@@ -365,6 +365,8 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
   const teile = u.ruf.saison1
     ? [...u.ruf.teile, { key: "erfolg", gewicht: 0, wert: 0 }, { key: "werbewert", gewicht: 0, wert: 0 }, { key: "ruhm", gewicht: 0, wert: 0 }]
     : u.ruf.teile;
+  // Nach dem Draft hat jede Farbe einen Kader-Platz (wie in der Farb-Karte).
+  const hatKader = u.farben.some((f) => f.kaderRang != null);
   const label: Record<string, string> = { beliebtheit: "Beliebtheit", ambition: "Ambition", erfolg: "Erfolg der Vorsaison", werbewert: "Werbewert des Kaders", ruhm: "Ruhm", verlaesslichkeit: "Verlässlichkeit" };
   return (
     <section className="st-karte">
@@ -396,7 +398,7 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
         <p className="st-hinweis">
           {u.ruf.saison1 ? (
             <>
-              Vor dem Draft gibt es keinen Kader und keinen Rang: der Ruf kommt allein aus der <b>Philosophie deines Teams</b> (Team-Werte plus Anpassung deines GM).{" "}
+              {hatKader ? "In Saison 1 gibt es noch keine Vorsaison" : "Vor dem Draft gibt es keinen Kader und keinen Rang"}: der Ruf kommt allein aus der <b>Philosophie deines Teams</b> (Team-Werte plus Anpassung deines GM).{" "}
             </>
           ) : (
             <>Der Ruf mischt Erfolg, Werbewert deiner Spieler, Beliebtheit, Ruhm und Verlässlichkeit gegenüber Sponsoren. </>
@@ -535,6 +537,8 @@ function AngeboteAnsicht(
   const zusammenfassung = karte ? `${karte.markeName} · ${ART_LABEL[props.artVon(karte)]} · ${props.laufzeitVon(karte)} Saison${props.laufzeitVon(karte) > 1 ? "s" : ""} · ${props.hausfarbe?.toUpperCase() ?? ""} + ${props.zweite?.toUpperCase() ?? ""}` : "Wähle ein Angebot";
   return (
     <div className="st-sicht st-v-angebote" data-testid="sponsor-angebote">
+      {/* Nur die Karten: das Tutorial stellt seine Sprechblase daneben, nicht auf die linke Karte. */}
+      <div className="st-karten" data-testid="sponsor-karten">
       {u.angebote.map((a) => (
         <AngebotKarte
           key={a.offerId}
@@ -555,6 +559,7 @@ function AngeboteAnsicht(
           }}
         />
       ))}
+      </div>
       <div className="st-rechts">
         <RufPanel u={u} />
         <FarbPanel
