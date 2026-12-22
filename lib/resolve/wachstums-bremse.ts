@@ -11,12 +11,16 @@
  * Der Wiedergeburts-Start ist EINZELN umstellbar (er aendert einen Wert von Chris vom 21.12.): `OLY_WIEDERGEBURT_START=alt` schreibt `wiedergeburt: "alt"` in den Stempel
  * (Start wieder 62 bis 80 %, die Bremse bleibt). Wie oben: nur beim Stempeln gelesen, nie von `alt` zurueck.
  *
+ * AUSGLEICH (Chris 22.12.: "dass das durchschnittspotential entsprecend um x% steigt"): liegt der Welt-Schnitt unter seinem Startwert (`weltStart` im Stempel), bekommen Wiedergeborene mehr
+ * Potenzial (`KARRIERE_ZAHLEN.ausgleich`, `lib/alter/karriere-ende.ts`); stimmt der Schnitt wieder, gibt es nichts.
+ *
  * NUR NEUE SPIELE und nur mit `entwicklungsRegel` "neu8" (Messregel: die Wirkung ist nur im Rechenmodell geschaetzt): nur der Weg „neues Spiel“ (`stempleWachstumsBremseNeuesSpiel`) stempelt `neu`;
  * Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`. Rueckweg `OLY_WACHSTUMS_BREMSE=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
  * Abfrage nur `wachstumsBremseAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
+import { gesamtwertVonSpieler } from "@/lib/alter/welt-staerke";
 import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { gesamtwertAusAttributen, wachstumsBremseStart } from "@/lib/training/entwicklung-alter";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -26,7 +30,28 @@ export type WachstumsBremse = "alt" | "neu";
 export type WachstumsBremseWechsel = RegelWechsel<WachstumsBremse>;
 
 /** `ursprung: "neu"` = das Spiel wurde als Wachstumsbremse-Spiel angelegt (einzige Marke, die den Rueckweg von der Dauerregel `alt` unterscheidet). */
-export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu"; wiedergeburt?: "alt" };
+export type WachstumsBremseStempel = RegelStempel<WachstumsBremse> & { ursprung?: "neu"; wiedergeburt?: "alt"; weltStart?: number };
+
+/** Welt-Schnitt der Staerke (alle Spieler, Potenzial-Skala); `null` ohne volle Attributboegen. */
+export function weltSchnittFuer(gameState: Quelle, players: ReadonlyArray<Pick<GameState["players"][number], "attributeSheetStats">>): number | null {
+  let summe = 0;
+  let n = 0;
+  for (const p of players) {
+    const w = gesamtwertVonSpieler(p);
+    if (w == null) continue;
+    summe += gesamtwertAufAlteSkala(gameState as never, w);
+    n += 1;
+  }
+  return n > 0 ? Math.round((summe / n) * 100) / 100 : null;
+}
+
+/** Wie weit die Welt unter ihrem Startwert liegt (0,05 = 5 % darunter); 0 ohne Regel, ohne Startwert oder wenn der Schnitt stimmt. */
+export function weltRueckstandFuer(gameState: Quelle | null | undefined, players: ReadonlyArray<Pick<GameState["players"][number], "attributeSheetStats">>): number {
+  if (!wachstumsBremseAktivFuer(gameState)) return 0;
+  const start = gameState!.seasonState?.wachstumsBremse?.weltStart;
+  const jetzt = weltSchnittFuer(gameState!, players);
+  return start && jetzt != null ? Math.max(0, 1 - jetzt / start) : 0;
+}
 
 export const WACHSTUMS_BREMSE_VORGABE: WachstumsBremse = "neu";
 
@@ -68,7 +93,10 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState
   if (!gameState?.seasonState || !stempel) return gameState;
   const alt = (gameState.seasonState as unknown as { wachstumsBremse?: WachstumsBremseStempel | null }).wachstumsBremse;
   const wiedergeburtAlt = alt?.wiedergeburt === "alt" || (ursprungNeu && wiedergeburtAltVerlangt());
-  const neu: WachstumsBremseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(wiedergeburtAlt ? { wiedergeburt: "alt" as const } : {}) };
+  // Startwert der Welt: beim ersten Stempeln eines Wachstumsbremse-Spiels festgehalten und dann nie mehr geaendert.
+  const spieler = (gameState as unknown as { players?: GameState["players"] }).players;
+  const weltStart = alt?.weltStart ?? (ursprungNeu && spieler ? weltSchnittFuer(gameState as unknown as Quelle, spieler) : null);
+  const neu: WachstumsBremseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(wiedergeburtAlt ? { wiedergeburt: "alt" as const } : {}), ...(weltStart != null ? { weltStart } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, wachstumsBremse: neu } };
 }

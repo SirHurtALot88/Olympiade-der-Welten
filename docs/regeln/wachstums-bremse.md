@@ -16,6 +16,8 @@ Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu":
 
 1. **Die weiche Saisonbremse beginnt früher** (`WACHSTUMS_BREMSE` in `lib/training/entwicklung-alter.ts`): bis 21 Jahre ab 7, bis 23 ab 6, älter ab 5 Netto-Punkten je Saison auf der alten Skala, statt 36 / 27 / 18.
 2. **Wer weit unter seinem Potenzial steht, wird später gebremst**: Start + `jeLuecke` × (Lücke − 15), Lücke in Gesamtwert-Punkten zu Saisonbeginn, `jeLuecke` 1,0 (bis 21) / 0,8 (bis 23) / 0,5 (bis 26) / 0 (älter). Je näher am Potenzial und je älter, desto stärker die Bremse.
+**Welt-Ausgleich** (Chris, 22.12.: „dass das durchschnittspotential entsprecend um x% steigt“): liegt der Welt-Schnitt unter seinem Startwert (`weltStart` im Stempel), steigt das Potenzial der Wiedergeborenen um 2 % je 1 % Rückstand, weich begrenzt bei 15 %, je Spieler gestreut; über Potenzial 95 nichts (`KARRIERE_ZAHLEN.ausgleich`). Der Aufschlag summiert sich nie und endet, sobald der Schnitt stimmt. Modell: Welt-Schnitt nach 10 Wechseln 569 statt 536, nach 20 etwa 600 statt 528; Potenzial ab 95 unverändert.
+
 3. **Wiedergeborene starten bei 50 bis 60 % ihres neuen Potenzials** (`KARRIERE_ZAHLEN.wachstumsBremse`) statt 62 bis 80 %.
 
 Kein Deckel: nach dem Start schrumpft der Zuwachs mit derselben Kurve wie bisher. Gilt für Kader (`saisonRestFuer`, Buchung und Prognose) und Spieler ohne Kader (`entwickleOhneKaderNeu`). Altersabbau, Grundabbau und negative Leistung bleiben unverändert.

@@ -1441,6 +1441,8 @@ export type PlayerPotentialRecord = {
    * auf das aktuelle Modell migriert.
    */
   modelVersion?: number;
+  /** Stempel `wachstumsBremse`: Potenzial-Aufschlag dieses Lebens aus dem Welt-Ausgleich (in `hiddenPotentialScore` enthalten, beim naechsten Leben wieder abgezogen). */
+  wiedergeburtsBonus?: number;
 };
 
 /**
@@ -5209,7 +5211,7 @@ export type SeasonState = {
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
-  wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt" } | null;
+  wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt"; weltStart?: number } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */

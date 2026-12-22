@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  KARRIERE_ZAHLEN,
+import { ausgleichBonus, ausgleichSatz, KARRIERE_ZAHLEN,
   entscheideKarriereEnden,
   fuehreKarriereEndenAus,
   gebeWiedergeburten,
@@ -8,8 +7,7 @@ import {
   karriereBuchVon,
   neueAttribute,
   originalForm,
-  weiterChance,
-} from "@/lib/alter/karriere-ende";
+  weiterChance, } from "@/lib/alter/karriere-ende";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import type { GameState, Player, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 
@@ -327,6 +325,33 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
         expect(anteil(mitBremse.gameState, id)).toBeGreaterThan(KARRIERE_ZAHLEN.wachstumsBremse.startVon - 0.06);
         expect(anteil(mitBremse.gameState, id)).toBeLessThan(KARRIERE_ZAHLEN.wachstumsBremse.startBis + 0.06);
       }
+    });
+
+    it("Welt-Ausgleich: liegt die Welt unter ihrem Start, steigt das Potenzial, ohne sich aufzusummieren", () => {
+      const basis = neu8Saison("neu8");
+      const welt = (weltStart: number) => ({ ...basis, seasonState: { ...basis.seasonState, wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", weltStart } } }) as unknown as GameState;
+      const stimmt = gebeWiedergeburten("save-a", welt(1));
+      const darunter = gebeWiedergeburten("save-a", welt(500));
+      const record = (gs: GameState, id: string) => gs.playerPotential!.find((r) => r.playerId === id)!;
+      let summe = 0;
+      for (const id of darunter.ids) {
+        const a = record(stimmt.gameState, id);
+        const b = record(darunter.gameState, id);
+        expect(a.wiedergeburtsBonus).toBeUndefined();
+        expect(b.hiddenPotentialScore! - (b.wiedergeburtsBonus ?? 0)).toBe(a.hiddenPotentialScore);
+        summe += b.wiedergeburtsBonus ?? 0;
+      }
+      expect(summe).toBeGreaterThan(0);
+    });
+
+    it("Welt-Ausgleich: waechst mit dem Rueckstand, weich begrenzt, die Spitze bekommt nichts", () => {
+      expect(ausgleichSatz(0)).toBe(0);
+      expect(ausgleichSatz(0.02)).toBeGreaterThan(0.03);
+      expect(ausgleichSatz(0.1)).toBeGreaterThan(ausgleichSatz(0.02));
+      expect(ausgleichSatz(0.9)).toBeLessThanOrEqual(KARRIERE_ZAHLEN.ausgleich.hoechstens);
+      expect(ausgleichBonus(95, 0.15, 0.999)).toBe(0);
+      expect(ausgleichBonus(65, 0.1, 0.5)).toBe(7);
+      for (let p = 40; p < 95; p += 1) expect(p + ausgleichBonus(p, KARRIERE_ZAHLEN.ausgleich.hoechstens, 0.999)).toBeLessThanOrEqual(95);
     });
 
     it("Wunderkinder: etwa 0,4 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
