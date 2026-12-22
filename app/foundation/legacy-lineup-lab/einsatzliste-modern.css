@@ -627,8 +627,8 @@
   color: var(--bc-leise);
 }
 .elm-rech {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin-top: 8px;
   background: var(--bc-linie);
@@ -637,6 +637,7 @@
   overflow: hidden;
 }
 .elm-rech div {
+  flex: 1 1 58px;
   background: var(--bc-flaeche-1);
   padding: 5px 4px;
   text-align: center;

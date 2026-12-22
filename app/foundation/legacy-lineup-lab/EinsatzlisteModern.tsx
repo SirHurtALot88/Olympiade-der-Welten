@@ -14,7 +14,7 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, useDeferredValue } from "react";
 
 import { BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -51,23 +51,14 @@ import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorlade
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
-import { berechneSlotAufschlag, type MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
-import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
+import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
-import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
-import {
-  arenaMutatorTreffer,
-  arenaWertKurztext,
-  kapitaenArenaZuschlagFuer,
-  kapitaenArenaAnzeigeFuer,
-  rechneArenaWert,
-  type ArenaWertAufschluesselung,
-} from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { baueEchteStaerke, type EchteStaerke } from "@/lib/lineups/echte-staerke";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
-import { kapitaensFormVorschau, kapitaensKarteAusAuswahl } from "@/lib/morale/kapitaens-form";
 import { beitragText, deltaText, einsatzRechnung, platzTeile } from "@/lib/ausruestung/ausruestung-seite-modell";
 import { ATTRIBUT_LABEL, FAMILIE_BY_ID, SELTENHEIT_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { MiniTeil, SELTENHEIT_FARBE, TeilIcon } from "@/app/foundation/ausruestung/TeilIcon";
@@ -113,6 +104,7 @@ type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? 
 type KandidatEintrag = Props["candidateGroups"][number]["entries"][number];
 
 const SEITEN: readonly Seite[] = ["d1", "d2"];
+const EINSATZ_STUFE: Record<MatchdayIntensityStage, ArenaEinsatzStufe> = { conserve: "schonen", normal: "normal", push: "push" };
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f1 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : ZAHL.format(wert));
 const f0 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : String(Math.round(wert)));
@@ -218,7 +210,6 @@ export default function EinsatzlisteModern(props: Props) {
     activeSlotKey,
     onActiveSlotChange,
     rosterCardByActivePlayerId,
-    slotCandidateSummaryByKey,
     slotPreviewByKey,
     slotRoleByKey,
     slotIssuesByKey,
@@ -242,7 +233,6 @@ export default function EinsatzlisteModern(props: Props) {
     isReadOnly,
     isBusy,
     isSavingLineup = false,
-    matchdayPreviewCards,
     lineupFlowSummary,
     lineupSaveCta,
     lineupReadyToSave,
@@ -250,7 +240,6 @@ export default function EinsatzlisteModern(props: Props) {
     onSaveDraft,
     getDisciplineIntensity,
     onUpdateDisciplineIntensity,
-    disciplineTacticPreviewBySide,
     playerFilter,
     onPlayerFilterChange,
     controlsSlot,
@@ -407,6 +396,114 @@ export default function EinsatzlisteModern(props: Props) {
     }
   }, [activeSlotKey, slots]);
 
+  const rosterRefJeAktiv = useMemo(() => {
+    const jeSpieler = new Map((context?.rosterPlayers ?? []).map((ref) => [ref.id, ref] as const));
+    return new Map((context?.activePlayers ?? []).map((aktiv) => [aktiv.id, jeSpieler.get(aktiv.playerId) ?? null] as const));
+  }, [context?.rosterPlayers, context?.activePlayers]);
+  /* ---------------- ECHTE STÄRKE (Chris 22.12.): eine Rechnung für alle Stellen ---------------- */
+  // `baueEchteStaerke` liest die AKTUELLE Auswahl (auch ungespeichert) durch dieselben Funktionen wie die Arena-Adapter. Die
+  // Verletzung dieses Spieltags zählt erst, wenn sie gebucht ist (vorher hängt der Wurf an der Aufstellung, s. Risiko-Zahl).
+  const gs = context?.gameState ?? null;
+  const eigenTeamId = context?.team.id ?? null;
+  const formMoralSignale = useMemo(() => {
+    const aktiv = context?.formMoralRegeln ? context.formMoralRegeln.formMoral : isFormMoralEnabled();
+    return gs && eigenTeamId && aktiv ? buildFormMoralMultipliers(gs, eigenTeamId, context?.formMoralRegeln?.dosisPct) : null;
+  }, [gs, eigenTeamId, context?.formMoralRegeln]);
+  const mutatorWurf = useMemo(() => {
+    if (!context?.saveId || !context.seasonId || !context.matchdayId) return null;
+    try {
+      return buildMatchdayMutatorTraitsBySide({
+        saveId: context.saveId,
+        seasonId: context.seasonId,
+        matchdayId: context.matchdayId,
+        d1DisciplineId: context.contextMeta?.d1DisciplineId ?? null,
+        d2DisciplineId: context.contextMeta?.d2DisciplineId ?? null,
+      });
+    } catch {
+      return null;
+    }
+  }, [context?.saveId, context?.seasonId, context?.matchdayId, context?.contextMeta?.d1DisciplineId, context?.contextMeta?.d2DisciplineId]);
+  const heuteVerletztGebucht = useMemo(() => {
+    const matchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
+    return new Set(
+      (gs?.seasonState?.injuryEvents ?? [])
+        .filter((e) => e.matchdayId === matchdayId && e.teamId === eigenTeamId && e.result === "injured")
+        .map((e) => e.playerId),
+    );
+  }, [gs, eigenTeamId, context?.matchday?.id, context?.matchdayId]);
+  const stufeD1 = getDisciplineIntensity("d1");
+  const stufeD2 = getDisciplineIntensity("d2");
+  const karteD1a = formCardControlsBySide?.d1 ? formCardControlsBySide.d1.primarySelectedId || null : undefined;
+  const karteD1b = formCardControlsBySide?.d1?.secondarySelectedId || null;
+  const karteD2a = formCardControlsBySide?.d2 ? formCardControlsBySide.d2.primarySelectedId || null : undefined;
+  const karteD2b = formCardControlsBySide?.d2?.secondarySelectedId || null;
+  const echt = useMemo<EchteStaerke | null>(() => {
+    const matchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
+    const seasonId = context?.season?.id ?? context?.seasonId ?? null;
+    if (!gs || !eigenTeamId || !matchdayId || !seasonId) return null;
+    return baueEchteStaerke({
+      gameState: gs,
+      teamId: eigenTeamId,
+      seasonId,
+      matchdayId,
+      slots,
+      auswahl: selections,
+      kapitaene: captains,
+      karten: {
+        d1: karteD1a === undefined ? null : { primaer: karteD1a, sekundaer: karteD1b },
+        d2: karteD2a === undefined ? null : { primaer: karteD2a, sekundaer: karteD2b },
+      },
+      intensitaet: { d1: stufeD1, d2: stufeD2 },
+      mutatoren: mutatorWurf,
+      formMoral: formMoralSignale,
+      heuteVerletzt: heuteVerletztGebucht,
+      spielerIdVon: (aid) => rosterRefJeAktiv.get(aid)?.id ?? rosterCardByActivePlayerId.get(aid)?.id ?? null,
+      attributeVon: (aid) => rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null,
+      rolleVon: (slotKey) => slotRoleByKey.get(slotKey) ?? null,
+    });
+  }, [gs, eigenTeamId, context, slots, selections, captains, karteD1a, karteD1b, karteD2a, karteD2b, stufeD1, stufeD2, mutatorWurf, formMoralSignale, heuteVerletztGebucht, rosterRefJeAktiv, rosterCardByActivePlayerId, slotRoleByKey]);
+  const arenaWertFuer = useCallback(
+    (aid: string | null | undefined, slotKey: string | null | undefined): ArenaWertAufschluesselung | null => (aid && slotKey && echt ? echt(aid, slotKey) : null),
+    [echt],
+  );
+  const echtZahl = useCallback(
+    (aid: string | null | undefined, slotKey: string | null | undefined): number | null => {
+      const a = arenaWertFuer(aid, slotKey);
+      return a ? platzZahl(a) : null;
+    },
+    [arenaWertFuer],
+  );
+  /** Summe der echten Stärke aller Gesetzten einer Seite (Kopf, Fußzeile, Einsatz-Vorschau). */
+  const seitenSumme = useMemo(() => {
+    const ergebnis = {} as Record<Seite, { summe: number | null; anzahl: number }>;
+    for (const sd of SEITEN) {
+      const werte = slotsJeSeite[sd].flatMap((slot) => {
+        const w = echtZahl(selections[slot.key], slot.key);
+        return w != null ? [w] : [];
+      });
+      ergebnis[sd] = { summe: werte.length ? werte.reduce((a, b) => a + b, 0) : null, anzahl: werte.length };
+    }
+    return ergebnis;
+  }, [slotsJeSeite, selections, echtZahl]);
+  /**
+   * Werte je Spieler und Platz für „Beste Aufstellung“, „Lücken füllen“ und die Gold-Markierung: dieselbe Zahl wie auf der Karte.
+   * Alle Paare (etwa 13 × 12) kosten eine halbe Sekunde, deshalb erst nach den Karten (`useDeferredValue`).
+   */
+  const echtSpaeter = useDeferredValue(echt);
+  const slotWerte = useMemo(
+    () =>
+      new Map(
+        [...playerBestSlotSummaryByActivePlayerId].map(([id, liste]) => [
+          id,
+          liste.flatMap((e) => {
+            const a = echtSpaeter?.(id, e.slotKey);
+            return a ? [{ ...e, projectedScore: platzZahl(a) }] : [];
+          }),
+        ]),
+      ),
+    [playerBestSlotSummaryByActivePlayerId, echtSpaeter],
+  );
+
   /* ---------------- Gold (Bestbesetzung) und Gegner-Schätzung ---------------- */
   const verletzte = useMemo(() => {
     const ids = new Set<string>();
@@ -420,11 +517,11 @@ export default function EinsatzlisteModern(props: Props) {
     () =>
       goldPruefung({
         slotKeys: slots.map((slot) => slot.key),
-        slotWerteJeSpieler: playerBestSlotSummaryByActivePlayerId.entries(),
+        slotWerteJeSpieler: slotWerte.entries(),
         nameVon: (id) => rosterCardByActivePlayerId.get(id)?.name ?? id,
         ausgeschlossen: verletzte,
       }),
-    [slots, playerBestSlotSummaryByActivePlayerId, rosterCardByActivePlayerId, verletzte],
+    [slots, slotWerte, rosterCardByActivePlayerId, verletzte],
   );
 
   const gegner = useMemo<GegnerSchaetzung>(() => {
@@ -470,26 +567,23 @@ export default function EinsatzlisteModern(props: Props) {
     },
     [rosterCardByActivePlayerId],
   );
-  const platzWert = useCallback(
-    (id: string, slotKey: string) => playerBestSlotSummaryByActivePlayerId.get(id)?.find((e) => e.slotKey === slotKey)?.projectedScore ?? null,
+  /** Nur für „kann hier spielen“: hat der Spieler überhaupt einen Wert in dieser Disziplin. */
+  const hatWert = useCallback(
+    (id: string, slotKey: string) => playerBestSlotSummaryByActivePlayerId.get(id)?.some((e) => e.slotKey === slotKey) ?? false,
     [playerBestSlotSummaryByActivePlayerId],
   );
   const kannSpielen = useCallback(
     (id: string, slotKey: string) => {
       const slot = slots.find((entry) => entry.key === slotKey);
-      if (!slot || verletzte.has(id) || platzWert(id, slotKey) == null) return false;
+      if (!slot || verletzte.has(id) || !hatWert(id, slotKey)) return false;
       const cap = captainSeite.get(id);
       return !cap || cap === slot.disciplineSide;
     },
-    [slots, verletzte, platzWert, captainSeite],
+    [slots, verletzte, hatWert, captainSeite],
   );
 
   /* ---------------- Belastung je Platz (Last-Vorschau, gezeigt = gebucht) ---------------- */
   const belastungsRegel = context?.belastungsRegel ?? "alt";
-  const rosterRefJeAktiv = useMemo(() => {
-    const jeSpieler = new Map((context?.rosterPlayers ?? []).map((ref) => [ref.id, ref] as const));
-    return new Map((context?.activePlayers ?? []).map((aktiv) => [aktiv.id, jeSpieler.get(aktiv.playerId) ?? null] as const));
-  }, [context?.rosterPlayers, context?.activePlayers]);
   const belastungFuer = useCallback(
     (id: string | null | undefined, slotKey: string | null | undefined): SlotBelastungsVorschau | null => {
       if (!id || !slotKey) return null;
@@ -537,7 +631,7 @@ export default function EinsatzlisteModern(props: Props) {
     [kannBedienen, slots, verletzte, meldung, spielerName, kannSpielen, platzVonSpieler, onAssignPlayer, onApplyAssignments, selections, slotName],
   );
 
-  const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()], [playerBestSlotSummaryByActivePlayerId]);
+  const werteListe = useMemo(() => [...slotWerte.entries()], [slotWerte]);
   const verteile = (modus: "optimieren" | "auffuellen") => {
     if (!kannBedienen || !onApplyAssignments) return;
     const v = berechneVerteilung({
@@ -608,8 +702,8 @@ export default function EinsatzlisteModern(props: Props) {
   }, []);
 
   /* ---------------- Kader ---------------- */
-  const fokusWert = fokusSlot ? slotPreviewByKey.get(fokusSlot.key)?.projected.totalProjected ?? null : null;
   const fokusBesetzer = fokusSlot ? selections[fokusSlot.key] ?? "" : "";
+  const fokusWert = fokusSlot ? echtZahl(fokusBesetzer, fokusSlot.key) : null;
 
   type KaderZeile = {
     id: string;
@@ -633,7 +727,7 @@ export default function EinsatzlisteModern(props: Props) {
         const id = eintrag.player.activePlayerId;
         if (!id || gesehen.has(id)) continue;
         const asc = eintrag.activeSlotCandidate;
-        const wert = fokusSlot ? (platzWert(id, fokusSlot.key) ?? asc?.projectedScore ?? null) : null;
+        const wert = fokusSlot ? echtZahl(id, fokusSlot.key) : null;
         const grund = asc?.blockReason ?? null;
         const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? "gesperrt (Karte)" : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
@@ -652,7 +746,16 @@ export default function EinsatzlisteModern(props: Props) {
       }
     }
     return [...gesehen.values()];
-  }, [candidateGroups, fokusSlot, fokusWert, fokusBesetzer, platzVonSpieler, platzWert, eignung, gold, belastungFuer]);
+  }, [candidateGroups, fokusSlot, fokusWert, fokusBesetzer, platzVonSpieler, echtZahl, eignung, gold, belastungFuer]);
+  /** Freie Spieler für einen Platz, die Besten zuerst (nach der echten Stärke auf genau diesem Platz). */
+  const kandidatenFuer = (slotKey: string) =>
+    kaderZeilen
+      .filter((z) => !z.sperre && (!z.platz || z.platz === slotKey) && kannSpielen(z.id, slotKey))
+      .flatMap((z) => {
+        const a = arenaWertFuer(z.id, slotKey);
+        return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
+      })
+      .sort((a, b) => b.wert - a.wert || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -719,22 +822,31 @@ export default function EinsatzlisteModern(props: Props) {
       return wert != null ? [{ slot, wert }] : [];
     });
     const sum = (zahlen: number[]) => zahlen.reduce((a, b) => a + b, 0);
-    let eigenSchnitt = eigen.length ? sum(eigen.map((e) => e.wert)) / eigen.length : null;
-    let vorschau: number | null = null;
-    if (hoverZeile && fokusSlot && hoverZeile.disz != null && eigenSchnitt != null) {
-      const ohne = eigen.filter((e) => e.slot.key !== fokusSlot.key && selections[e.slot.key] !== hoverZeile.id);
-      const mit = [...ohne.map((e) => e.wert), hoverZeile.disz];
-      vorschau = sum(mit) / mit.length;
-    } else if (hoverZeile && fokusSlot && hoverZeile.disz != null && eigenSchnitt == null) {
-      vorschau = hoverZeile.disz;
-    }
-    if (eigenSchnitt == null && vorschau == null) eigenSchnitt = null;
+    const eigenSchnitt = eigen.length ? sum(eigen.map((e) => e.wert)) / eigen.length : null;
+    // Vorschau: dieselbe Aufstellung, die ein Klick erzeugen würde (mit Tausch, der verdrängte Spieler zählt mit).
+    const neu =
+      hoverZeile && fokusSlot && !hoverZeile.sperre
+        ? setzeMitTausch(selections, fokusSlot.key, hoverZeile.id, (verdraengter, frei) => kannSpielen(verdraengter, frei))
+        : null;
+    const schnittVon = (belegung: Record<string, string | null | undefined>, wertVon: (id: string, slotKey: string) => number | null) => {
+      const werte = liste.flatMap((slot) => {
+        const id = belegung[slot.key];
+        const wert = id ? wertVon(id, slot.key) : null;
+        return wert != null ? [wert] : [];
+      });
+      return werte.length ? sum(werte) / werte.length : null;
+    };
+    const vorschau = neu ? schnittVon(neu, (id) => eignung(id, seite)) : null;
+    // Echte Stärke auf dem jeweiligen Platz (die große Zahl); der Balken vergleicht weiter nur die Stärke, weil vom Gegner
+    // weder Form noch Karten, Kapitän oder Rolle bekannt sind.
+    const echtSchnitt = schnittVon(selections, echtZahl);
+    const echtVorschau = neu ? schnittVon(neu, echtZahl) : null;
     const gegnerSeite = gegner.status === "geschaetzt" ? gegner.seiten[seite] ?? null : null;
     const spannen = gegnerSeite?.slots.flatMap((s) => (s.spanne ? [s.spanne] : [])) ?? [];
     const gMin = podSchnitt ? podSchnitt.min : spannen.length ? sum(spannen.map((s) => s.min)) / spannen.length : gegnerSeite?.schnitt?.min ?? null;
     const gMax = podSchnitt ? podSchnitt.max : spannen.length ? sum(spannen.map((s) => s.max)) / spannen.length : gegnerSeite?.schnitt?.max ?? null;
-    return { eigenSchnitt, vorschau, gMin, gMax, gMid: gMin != null && gMax != null ? (gMin + gMax) / 2 : null };
-  }, [slotsJeSeite, seite, selections, eignung, hoverZeile, fokusSlot, gegner, podSchnitt]);
+    return { eigenSchnitt, vorschau, echtSchnitt, echtVorschau, gMin, gMax, gMid: gMin != null && gMax != null ? (gMin + gMax) / 2 : null };
+  }, [slotsJeSeite, seite, selections, eignung, echtZahl, hoverZeile, fokusSlot, gegner, podSchnitt, kannSpielen]);
 
   /* ---------------- Prüfung ---------------- */
   const blockierend = useMemo(() => errors.filter((code) => code !== "lineup_draft_is_locked"), [errors]);
@@ -833,9 +945,7 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---------------- Rendern ---------------- */
   /* ---------------- Form + Moral (18.11.) ---------------- */
-  const gs = context?.gameState ?? null;
   // Rang des EIGENEN Teams je Disziplin (Kopf): vor der Wertung Kaderstärke, danach Saisonrang; Liga groß, alle klein.
-  const eigenTeamId = context?.team.id ?? null;
   const diszIdD1 = disziplin("d1")?.disciplineId ?? null;
   const diszRangD1 = useMemo<DisziRang | null>(() => (gs && eigenTeamId && diszIdD1 ? berechneDisziRang(gs, eigenTeamId, diszIdD1) : null), [gs, eigenTeamId, diszIdD1]);
   const diszIdD2 = disziplin("d2")?.disciplineId ?? null;
@@ -943,36 +1053,6 @@ export default function EinsatzlisteModern(props: Props) {
   const kartenFuerSpieler = (sd: Seite, playerId: string | undefined) =>
     playerId ? kartenWirkungJeSeite[sd]?.spieler.find((x) => x.playerId === playerId)?.zerlegung ?? null : null;
 
-  /* ---------------- Arena-Wert je Platz (29.11., docs/design/verletzung-transparenz-28-11.md) ---------------- */
-  // Dieselbe Rechnung wie die Adapter, die den Motor fuettern (`rechneArenaWert`): Basis -> Form -> Moral -> Formkarte -> Captain
-  // -> Verletzung -> Mutator. Die Einsatzliste rechnet mit der AKTUELLEN Auswahl (auch ungespeichert); die Verletzung dieses
-  // Spieltags erst, wenn sie gebucht ist (vorher haengt der Wurf an der Aufstellung und wird nicht verraten, s. Risiko-Zahl).
-  const formMoralSignale = useMemo(() => {
-    const aktiv = context?.formMoralRegeln ? context.formMoralRegeln.formMoral : isFormMoralEnabled();
-    return gs && eigenTeamId && aktiv ? buildFormMoralMultipliers(gs, eigenTeamId, context?.formMoralRegeln?.dosisPct) : null;
-  }, [gs, eigenTeamId, context?.formMoralRegeln]);
-  const mutatorWurf = useMemo(() => {
-    if (!context?.saveId || !context.seasonId || !context.matchdayId) return null;
-    try {
-      return buildMatchdayMutatorTraitsBySide({
-        saveId: context.saveId,
-        seasonId: context.seasonId,
-        matchdayId: context.matchdayId,
-        d1DisciplineId: context.contextMeta?.d1DisciplineId ?? null,
-        d2DisciplineId: context.contextMeta?.d2DisciplineId ?? null,
-      });
-    } catch {
-      return null;
-    }
-  }, [context?.saveId, context?.seasonId, context?.matchdayId, context?.contextMeta?.d1DisciplineId, context?.contextMeta?.d2DisciplineId]);
-  const heuteVerletztGebucht = useMemo(() => {
-    const matchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
-    return new Set(
-      (gs?.seasonState?.injuryEvents ?? [])
-        .filter((e) => e.matchdayId === matchdayId && e.teamId === eigenTeamId && e.result === "injured")
-        .map((e) => e.playerId),
-    );
-  }, [gs, eigenTeamId, context?.matchday?.id, context?.matchdayId]);
   // AUSRUESTUNG (Phase 2, 06.12.): der flache Eignungs-Aufschlag der getragenen Teile, aus DERSELBEN Funktion, die der Arena-Adapter in den
   // Formkanal bucht (`ausruestungWirkung`, gleicher Spieltag, gleiche Verletzungs-Halbierung). Ohne Teile 0: nichts aendert sich.
   const ausruestungMatchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
@@ -980,64 +1060,6 @@ export default function EinsatzlisteModern(props: Props) {
     gs && eigenTeamId && gs.ausruestung
       ? ausruestungWirkung(gs, eigenTeamId, playerId, disziplinId, ausruestungMatchdayId, { verletzt: heuteVerletztGebucht.has(playerId) })
       : null;
-  // SAISON-KAPITAEN (07.12., lib/morale/kapitaens-form.ts): Spielplan + Nervenstaerke als Form, aus DERSELBEN Rechnung wie der Arena-Adapter,
-  // hier mit der aktuellen (auch ungespeicherten) Auswahl und Kartenwahl. Regel "alt": null, nichts aendert sich.
-  const kapitaensFormJeSeite = useMemo(() => {
-    const ergebnis = {} as Record<Seite, ReturnType<typeof kapitaensFormVorschau>>;
-    const md = ausruestungMatchdayId;
-    const karte = kapitaensKarteAusAuswahl(
-      {
-        d1: [formCardControlsBySide?.d1?.primarySelectedId, formCardControlsBySide?.d1?.secondarySelectedId],
-        d2: [formCardControlsBySide?.d2?.primarySelectedId, formCardControlsBySide?.d2?.secondarySelectedId],
-      },
-      context?.formCards ?? [],
-    );
-    for (const sd of SEITEN) {
-      const d = (sd === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
-      const aufgestellt = slots
-        .filter((slot) => slot.disciplineSide === sd)
-        .map((slot) => selections[slot.key])
-        .filter((aid): aid is string => Boolean(aid))
-        .map((aid) => rosterCardByActivePlayerId.get(aid)?.id)
-        .filter((id): id is string => Boolean(id));
-      ergebnis[sd] = gs && eigenTeamId && md && d ? kapitaensFormVorschau({ gameState: gs, teamId: eigenTeamId, matchdayId: md, disciplineId: d.disciplineId, side: sd, aufgestellt, karte }) : null;
-    }
-    return ergebnis;
-  }, [gs, eigenTeamId, ausruestungMatchdayId, formCardControlsBySide, context, slots, selections, rosterCardByActivePlayerId]);
-  const arenaWertFuer = (aid: string | null | undefined, slotKey: string | null | undefined): ArenaWertAufschluesselung | null => {
-    if (!aid || !slotKey || !gs) return null;
-    const slot = slots.find((entry) => entry.key === slotKey);
-    const ref = rosterRefJeAktiv.get(aid);
-    const spieler = ref ? gs.players.find((p) => p.id === ref.id) : null;
-    const basis = slot && spieler ? spieler.disciplineRatings?.[slot.disciplineId] : null;
-    if (!slot || !spieler || typeof basis !== "number" || !Number.isFinite(basis)) return null;
-    const heuteVerletzt = heuteVerletztGebucht.has(spieler.id);
-    const w = kartenWirkungJeSeite[slot.disciplineSide];
-    const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
-    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
-    const kapitaenAnzeige = kapitaenArenaAnzeigeFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt, matchdayId: context?.matchday?.id ?? context?.matchdayId ?? null });
-    return rechneArenaWert({
-      disciplineId: slot.disciplineId,
-      basis,
-      formMoral: formMoralSignale?.get(spieler.id) ?? null,
-      heuteVerletzt,
-      formkarte: w?.buchung.gebucht && z ? z.summe : 0,
-      kapitaen,
-      kapitaenAnzeige,
-      kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
-      kapitaenGleich: kapitaenGleichFuer(gs, context?.matchday?.id ?? context?.matchdayId ?? null),
-      mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
-      ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
-      saisonKapitaen: kapitaensFormJeSeite[slot.disciplineSide]?.jeSpieler.get(spieler.id)?.summe ?? 0,
-      // Rollenpassung (07.12.): derselbe Slot-Aufschlag, den der Motor selbst auf die Eignung legt (Football x 0,35).
-      rolle: (() => {
-        const rolle = slotRoleByKey.get(slot.key) ?? null;
-        if (!rolle) return null;
-        const skala = slot.disciplineId === "football" ? VORSTELLUNG_FOOTBALL_SLOT_SKALA : 1;
-        return { label: rollenName(rolle.label), aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
-      })(),
-    });
-  };
 
   // Waffen-Blatt (Breaking): Escape oder Klick daneben schliesst es.
   useEffect(() => {
@@ -1091,13 +1113,13 @@ export default function EinsatzlisteModern(props: Props) {
     const kosten = id ? gold.kostenVon(id, slot.key) : null;
     const istGold = id !== "" && kosten != null && kosten <= GOLD_TOLERANZ;
     const verschenkt = id !== "" && kosten != null && kosten > GOLD_TOLERANZ;
-    const bester = !id ? slotCandidateSummaryByKey.get(slot.key)?.topCandidates[0] ?? null : null;
+    const bester = !id ? kandidatenFuer(slot.key)[0] ?? null : null;
     const ist = fokusSlot?.key === slot.key;
     const paar = staffelPaar.get(slot.key);
     const eigeneLast = id ? belastungFuer(id, slot.key) : null;
     // Arena-Wert (29.11.): dieselbe Rechnung wie die Adapter; der Captain-Zuschlag ist darin der Schritt "kapitaen" (gezeigt = gebucht).
     const arenaWert = id ? arenaWertFuer(id, slot.key) : null;
-    const zahl = arenaWert ? platzZahl(arenaWert) : vorschau?.projected.totalProjected ?? null;
+    const zahl = arenaWert ? platzZahl(arenaWert) : null;
     const bausteine = arenaWert ? platzBausteine(arenaWert) : [];
     const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
     const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
@@ -1113,7 +1135,8 @@ export default function EinsatzlisteModern(props: Props) {
     const fm = id ? fmVon(id) : null;
     const vsKarte = vorschauId ? rosterCardByActivePlayerId.get(vorschauId) ?? null : null;
     const vsLast = vorschauId ? belastungFuer(vorschauId, slot.key) : null;
-    const vsWert = vorschauId ? platzWert(vorschauId, slot.key) : null;
+    const vsAufschluesselung = vorschauId && kannSpielen(vorschauId, slot.key) ? arenaWertFuer(vorschauId, slot.key) : null;
+    const vsWert = vsAufschluesselung ? platzZahl(vsAufschluesselung) : null;
     const vsSpielbar = vorschauId ? kannSpielen(vorschauId, slot.key) : false;
     const warum = () => {
       setWarumId(id);
@@ -1220,14 +1243,14 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className={`elm-slot__zahl${heuteVerletzt ? " is-verl" : ""}`}
                 data-testid={`elm-arenawert-${slot.key}`}
-                data-bc-tip={arenaWert ? `Echte Stärke (was die Arena einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.` : undefined}
+                data-bc-tip={arenaWert ? `${arenaWertKurztext(arenaWert)}. Damit rechnet die Arena. Klick: Aufschlüsselung.` : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
                   warum();
                 }}
               >
                 <strong className="bc-t">{f1(zahl)}</strong>
-                <small>{arenaWert ? "echte Stärke" : "Stärke"}</small>
+                <small>echte Stärke</small>
               </button>
             </span>
             {bausteine.length > 0 ? (
@@ -1278,13 +1301,13 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={`Beste Besetzung: ${bester.name} ${f1(bester.projectedScore)}. ${bester.fitDetail}`}
+                data-bc-tip={`Beste Besetzung: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onAssignPlayer(slot.key, bester.activePlayerId);
+                  onAssignPlayer(slot.key, bester.id);
                 }}
               >
-                <span className="elm-slot__tz bc-t">{f1(bester.projectedScore)}</span> <b>{bester.name}</b>
+                <span className="elm-slot__tz bc-t">{f1(bester.wert)}</span> <b>{bester.name}</b>
               </button>
             ) : (
               <span className="elm-slot__tipp">Kein Spieler mit Wert</span>
@@ -1295,11 +1318,11 @@ export default function EinsatzlisteModern(props: Props) {
           <span
             className={`elm-vs${vsSpielbar ? "" : " is-aus"}`}
             data-testid={`elm-vs-${slot.key}`}
-            data-bc-tip={`${vsKarte.name} auf ${slotName(slot.key)}${vsSpielbar ? `: Stärke ${f1(vsWert)}, Ausdauerkosten ${vsLast ? ZAHL.format(vsLast.last) : "–"}${vsLast?.zusatzText ? ` (${vsLast.zusatzText})` : ""}` : ": nicht einsetzbar"}`}
+            data-bc-tip={`${vsKarte.name} auf ${slotName(slot.key)}${vsSpielbar && vsAufschluesselung ? `: ${arenaWertKurztext(vsAufschluesselung)}. Ausdauerkosten ${vsLast ? ZAHL.format(vsLast.last) : "–"}${vsLast?.zusatzText ? ` (${vsLast.zusatzText})` : ""}` : ": nicht einsetzbar"}`}
           >
             {vsSpielbar ? (
               <>
-                <span className="elm-vs__w bc-t"><small>Stärke</small>{f1(vsWert)}</span>
+                <span className="elm-vs__w bc-t"><small>echte Stärke</small>{f1(vsWert)}</span>
                 <span className="elm-vs__l bc-t"><small>Ausdauer</small><LastZahl b={vsLast} verbrauch /></span>
                 {vsLast?.teile && vsLast.teile.zusatz !== 0 ? (
                   <span className={`elm-vs__t is-${vsLast.ton} bc-t`}>{vz(vsLast.teile.zusatz)}</span>
@@ -1412,13 +1435,16 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "platz",
-      kopf: <span className="elm-kopf2" data-bc-tip="Stärke auf dem gewählten Platz. Formkarten, Kapitän und Ausrüstung sind in dieser Zahl noch nicht eingerechnet. Die kleine Zahl vergleicht grob mit dem Spieler, der dort gerade steht.">Echte Stärke</span>,
+      kopf: <span className="elm-kopf2" data-bc-tip="Echte Stärke auf dem gewählten Platz: die Zahl, die die Arena einsetzt (mit Form, Moral, gelegter Karte, Kapitän, Einsatz und Rolle; ohne Erschöpfung). Die kleine Zahl ist der Abstand zum Spieler, der dort steht.">Echte Stärke</span>,
       breite: "46px",
       rechts: true,
       onKopf: () => klickSort("platz"),
       aktiv: sortKey === "platz",
       render: (z) => (
-        <span className="elm-kz__sw bc-t">
+        <span className="elm-kz__sw bc-t" data-bc-tip={(() => {
+          const a = fokusSlot ? arenaWertFuer(z.id, fokusSlot.key) : null;
+          return a ? `${z.karte.name} auf ${slotName(fokusSlot!.key)}: ${arenaWertKurztext(a)}` : undefined;
+        })()}>
           <strong>{f1(z.wert)}</strong>
           {z.delta != null ? <small className={z.delta > 0 ? "bc-delta bc-plus" : z.delta < 0 ? "bc-delta bc-minus" : "bc-delta bc-null"}>{vz(z.delta)}</small> : null}
         </span>
@@ -1582,7 +1608,8 @@ export default function EinsatzlisteModern(props: Props) {
     const wert = fokusKarte?.attributeStats?.[key];
     return typeof wert === "number" ? wert : null;
   };
-  const topKandidaten = fokusSlot ? slotCandidateSummaryByKey.get(fokusSlot.key)?.topCandidates.slice(0, 5) ?? [] : [];
+  const topKandidaten = fokusSlot ? kandidatenFuer(fokusSlot.key).slice(0, 5) : [];
+  const fokusEcht = fokusSlot ? arenaWertFuer(fokusKarte?.activePlayerId, fokusSlot.key) : null;
 
   const rolleTab = fokusSlot ? (
     <>
@@ -1645,13 +1672,12 @@ export default function EinsatzlisteModern(props: Props) {
                 <span><KlasseIkon klasse={fokusKarte.className} />{fokusKarte.className ?? ""}</span>
               </div>
             </div>
-            {fokusVorschau ? (
-              <div className="elm-rech bc-t" data-bc-tip="Rechenweg des Platzwerts">
-                <div><small>Stärke</small><strong>{f1(fokusVorschau.baseScore)}</strong></div>
-                <div><small>Rolle</small><strong>{vz(fokusVorschau.roleModifier ?? 0)}</strong></div>
-                <div><small>Einsatz</small><strong>{vz((fokusVorschau.intensityModifier ?? 0) + (fokusVorschau.rivalryPressureModifier ?? 0))}</strong></div>
-                <div><small>Ausdauer</small><strong>{vz(fokusVorschau.fatigueModifier ?? 0)}</strong></div>
-                <div className="su"><small>Platz</small><strong>{f1(fokusVorschau.totalProjected)}</strong></div>
+            {fokusEcht ? (
+              <div className="elm-rech bc-t" data-testid="elm-rech" data-bc-tip={`Woraus die echte Stärke besteht: ${arenaWertKurztext(fokusEcht)}`}>
+                {platzBausteine(fokusEcht).map((b) => (
+                  <div key={b.id} data-bc-tip={b.satz}><small>{b.wort}</small><strong>{b.id === "staerke" ? f1(b.wert) : vz(b.wert)}</strong></div>
+                ))}
+                <div className="su"><small>echte Stärke</small><strong>{f1(platzZahl(fokusEcht))}</strong></div>
               </div>
             ) : null}
           </>
@@ -1745,15 +1771,15 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="bc-gk">Beste Kandidaten</span>
         {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
         {topKandidaten.map((k, index) => (
-          <button key={k.activePlayerId} type="button" className="elm-kand" disabled={!kannBedienen} onClick={() => setzeAuf(fokusSlot.key, k.activePlayerId)} data-bc-tip={k.fitDetail}>
+          <button key={k.id} type="button" className="elm-kand" disabled={!kannBedienen} onClick={() => setzeAuf(fokusSlot.key, k.id)} data-bc-tip={k.erklaerung}>
             <span className="bc-t bc-null">{index + 1}</span>
-            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.activePlayerId)?.portraitUrl} name={k.name} />
+            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
             <b>
-              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.activePlayerId)?.id ?? k.activePlayerId, k.activePlayerId)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
                 {k.name}
               </NamenLink>
             </b>
-            <strong className="bc-t">{f1(k.projectedScore)}</strong>
+            <strong className="bc-t">{f1(k.wert)}</strong>
           </button>
         ))}
         <div className="elm-akt">
@@ -1792,7 +1818,7 @@ export default function EinsatzlisteModern(props: Props) {
             {(() => {
               const platz = platzVonSpieler.get(waehle);
               const aw = platz ? arenaWertFuer(waehle, platz) : null;
-              return aw ? <ArenaWertBlock a={aw} disziplinName={disziplinNameVon(aw.disciplineId)} platzWert={platz ? slotPreviewByKey.get(platz)?.projected.totalProjected ?? null : null} /> : null;
+              return aw ? <ArenaWertBlock a={aw} disziplinName={disziplinNameVon(aw.disciplineId)} /> : null;
             })()}
             <WarumBlock a={a} ursachen={ursachenVon(waehle)} disziplinName={disziplinNameVon} onProfil={() => setProfilBlatt(waehle)} />
             <hr style={{ borderColor: "var(--bc-linie)", margin: "12px 0" }} />
@@ -1955,7 +1981,6 @@ export default function EinsatzlisteModern(props: Props) {
   const powerSteuerung = teamPowerControlsBySide?.[seite] ?? null;
   const captainEintraege = captainSelectEntriesBySide[seite] ?? [];
   const captainInfo = new Map((captainInfoBySide[seite] ?? []).map((info) => [info.activePlayerId, info] as const));
-  const tacticVorschau = disciplineTacticPreviewBySide?.[seite] ?? null;
 
   // Feld als Raster (Umbau 22.12.): Einzel-Duelle mit hoechstens vier Plaetzen stehen Platz gegen Platz, sonst eigene Karten im Raster, Gegner kompakt darunter.
   const platzZahlSeite = slotsJeSeite[seite].length;
@@ -1967,8 +1992,8 @@ export default function EinsatzlisteModern(props: Props) {
   // Spielfläche (PixelLab, 18.11.): je Disziplin ein ruhiges Bild unter den Linien; fehlt die Datei, bleibt der Vollton.
   const flaecheId = dSeite?.disciplineId ?? null;
   const flaecheUrl = flaecheId && !flaechenFehler.includes(flaecheId) ? `/sprites/einsatzliste-flaechen/${flaecheId}.jpg` : null;
-  const ges = (matchdayPreviewCards.d1Projected ?? 0) + (matchdayPreviewCards.d2Projected ?? 0);
-  const gesamtOffen = matchdayPreviewCards.d1Projected == null && matchdayPreviewCards.d2Projected == null;
+  const ges = (seitenSumme.d1.summe ?? 0) + (seitenSumme.d2.summe ?? 0);
+  const gesamtOffen = seitenSumme.d1.summe == null && seitenSumme.d2.summe == null;
 
   // Pause-Hinweis (07.12., Chris): die Statuszeile in der Mitte entfaellt, der Text haengt als Tooltip an der Spieltag-Anzeige im Kopf.
   const pauseHinweis = (() => {
@@ -2002,7 +2027,7 @@ export default function EinsatzlisteModern(props: Props) {
           const d = disziplin(s);
           if (!d) return [];
           const liste = slotsJeSeite[s];
-          const projiziert = s === "d1" ? matchdayPreviewCards.d1Projected : matchdayPreviewCards.d2Projected;
+          const zusammen = seitenSumme[s].summe;
           const besetzt = liste.filter((slot) => selections[slot.key]).length;
           const punkte = siegPunkteFuer(context.gameState, context.matchday.id, liste.length);
           const modus = props.wertungsModusBySide?.[s] ?? null;
@@ -2033,8 +2058,8 @@ export default function EinsatzlisteModern(props: Props) {
                 {rangMarke(s === "d1" ? diszRangD1 : diszRangD2, (s === "d1" ? d1Rank : d2Rank) ?? null, gegnerRaengeJeSeite[s])}
               </>
             ),
-            wert: projiziert != null ? f0(projiziert) : "–",
-            wertNote: !w ? "erwartet" : w.karten.length === 0 ? "erwartet · ohne Karte" : w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht",
+            wert: zusammen != null ? f0(zusammen) : "–",
+            wertNote: !w ? "echte Stärke" : w.karten.length === 0 ? "echte Stärke · ohne Karte" : w.buchung.gebucht ? `echte Stärke · Karten ${vz(w.teamSumme)}` : "echte Stärke · Karte zählt hier nicht",
           }];
         })}
         tun={
@@ -2168,7 +2193,9 @@ export default function EinsatzlisteModern(props: Props) {
                 onWahl={(id) => onUpdateDisciplineIntensity(seite, id)}
                 optionen={STUFEN.map((st) => ({
                   ...st,
-                  titel: tacticVorschau ? `${st.label}: projiziert ${f1(tacticVorschau[st.id])}` : st.label,
+                  titel: seitenSumme[seite].summe != null
+                    ? `${st.label}: echte Stärke zusammen ${f1(seitenSumme[seite].summe! + (ARENA_EINSATZ_PUNKTE[EINSATZ_STUFE[st.id]] - ARENA_EINSATZ_PUNKTE[EINSATZ_STUFE[stufe]]) * seitenSumme[seite].anzahl)}`
+                    : st.label,
                 }))}
               />
             </div>
@@ -2309,9 +2336,10 @@ export default function EinsatzlisteModern(props: Props) {
 
           <div className="elm-fk">
             <div className="elm-waage" data-testid="elm-waage">
-              <div className="elm-waage__z bc-t">
-                <small>Wir · Ø Stärke</small>
-                {f0(waage.vorschau ?? waage.eigenSchnitt)}
+              <div className="elm-waage__z bc-t" data-testid="elm-waage-wir" data-bc-tip="Groß: Schnitt der echten Stärke auf euren Plätzen (mit Form, Karten, Kapitän und Rolle). Klein: die reine Stärke. Nur die vergleicht der Balken mit dem Gegner.">
+                <small>Wir · Ø echte Stärke</small>
+                {f0(waage.echtVorschau ?? waage.echtSchnitt)}
+                <small>Balken: Stärke {f0(waage.vorschau ?? waage.eigenSchnitt)}</small>
               </div>
               <div>
                 {(() => {
@@ -2322,23 +2350,24 @@ export default function EinsatzlisteModern(props: Props) {
                   const lo = waage.gMax != null ? (wir / (wir + waage.gMax)) * 100 : anteil;
                   const hi = waage.gMin != null ? (wir / (wir + waage.gMin)) * 100 : anteil;
                   return (
-                    <div className="elm-waage__bar" role="img" aria-label={`Wir ${f0(wir)} gegen Gegner ${f0(g)}`} data-bc-tip="Schraffierte Fläche = Schwankungsbreite der Schätzung">
+                    <div className="elm-waage__bar" role="img" aria-label={`Nur Stärke: wir ${f0(wir)} gegen Gegner ${f0(g)}`} data-bc-tip="Der Balken vergleicht nur die Stärke: Form, Karten, Kapitän und Rolle des Gegners kennt man nicht. Schraffierte Fläche = Schwankungsbreite der Schätzung.">
                       <i style={{ width: `${anteil}%` }} />
                       <u style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
                     </div>
                   );
                 })()}
                 <div className="elm-waage__txt">
-                  <span>
-                    {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
-                  </span>
-                  <span>
-                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(fokusSlot?.key ?? "")}</span> : null}
-                  </span>
+                  {waage.vorschau != null && hoverZeile ? (
+                    <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(fokusSlot?.key ?? "")}</span>
+                  ) : (
+                    <span>
+                      {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="elm-waage__z is-g bc-t">
-                <small>Gegner</small>
+                <small>Gegner · nur Stärke</small>
                 {waage.gMin != null && waage.gMax != null ? `${f0(waage.gMin)}–${f0(waage.gMax)}` : "–"}
               </div>
             </div>
@@ -2396,10 +2425,10 @@ export default function EinsatzlisteModern(props: Props) {
                             <span
                               key={slot.key}
                               className={`elm-vsl__p${ok ? "" : " is-aus"}${selections[slot.key] === vorschauId ? " is-hier" : ""}`}
-                              data-bc-tip={`${slotName(slot.key)}: ${ok ? `Stärke ${f1(platzWert(vorschauId, slot.key))}, Ausdauerkosten ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
+                              data-bc-tip={`${slotName(slot.key)}: ${ok ? `echte Stärke ${f1(echtZahl(vorschauId, slot.key))}, Ausdauerkosten ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
                             >
                               <BcMarke farbe={slotFarbe(slot.slotIndex)}>{rollenZeile(slot.key)}</BcMarke>
-                              <b className="bc-t">{ok ? f1(platzWert(vorschauId, slot.key)) : "–"}</b>
+                              <b className="bc-t">{ok ? f1(echtZahl(vorschauId, slot.key)) : "–"}</b>
                               {ok ? <LastZahl b={b} /> : null}
                             </span>
                           );
@@ -2480,7 +2509,7 @@ export default function EinsatzlisteModern(props: Props) {
         </div>
         <div className="elm-ges bc-nurdesk">
           <strong className="bc-t">{gesamtOffen ? "–" : f0(ges)}</strong>
-          <small>Spieltag erwartet</small>
+          <small>echte Stärke zusammen</small>
         </div>
         <span className="elm-leeren bc-nurdesk" role="group" aria-label="Taktik leeren" data-testid="elm-leeren">
           <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip="Nur die gerade gewählte Disziplin leeren">

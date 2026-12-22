@@ -754,6 +754,12 @@
 }
 .elm .elm-vs small {
   color: #5b5236;
+  letter-spacing: 0;
+}
+/* Enger, sonst ragt das Band auf schmalen Karten an beiden Seiten hinaus. */
+.elm .elm-vs {
+  gap: 4px;
+  padding-inline: 0.3em;
 }
 .elm .elm-vs__w {
   color: #17120a;
@@ -1127,6 +1133,22 @@
     height: 0.24em;
   }
 }
+/* Raster (Chris 22.12.): größeres Spielerbild. Die Höhe dafür kommt aus den Abständen der Karte, damit nichts rollt. */
+@media (min-width: 761px) {
+  .elm .elm-raster > .elm-slot {
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    row-gap: 0.2em;
+    padding-top: 0.25em;
+    padding-bottom: 0.35em;
+  }
+  .elm .elm-raster > .elm-slot .elm-slot__por {
+    width: 6.5em;
+    height: 6.5em;
+  }
+  .elm .elm-raster .elm-slot__ro {
+    min-height: 1.2em;
+  }
+}
 @media (min-width: 761px) and (max-width: 1800px) {
   .elm .elm-mk {
     letter-spacing: 0;
@@ -1142,11 +1164,11 @@
 }
 @media (min-width: 761px) and (max-width: 1800px) {
   .elm .elm-raster > .elm-slot {
-    grid-template-columns: 5em minmax(0, 1fr);
+    grid-template-columns: 5.85em minmax(0, 1fr);
   }
   .elm .elm-raster > .elm-slot .elm-slot__por {
-    width: 5em;
-    height: 5em;
+    width: 5.85em;
+    height: 5.85em;
   }
   /* Schmale Karte: „echte Staerke“ unter die Zahl, sonst stoesst sie bei dreistelligen Werten an den Rand. */
   .elm .elm-raster .elm-slot__zahl {
