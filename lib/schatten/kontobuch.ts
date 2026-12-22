@@ -27,6 +27,9 @@ export type KontoArt =
   | "verwaltung"
   | "zinsen"
   | "handgeld"
+  | "kredit_aufnahme"
+  | "kredit_zins"
+  | "kredit_tilgung"
   | "abfindung"
   | "gebaeude_bau"
   | "gebaeude_unterhalt"
@@ -45,6 +48,9 @@ export const KONTO_ARTEN: Record<KontoArt, { klasse: KontoKlasse; loch: boolean;
   verwaltung: { klasse: "senke", loch: false, text: "Verwaltung" },
   zinsen: { klasse: "senke", loch: false, text: "Zinsen auf Schulden" },
   handgeld: { klasse: "senke", loch: false, text: "Handgeld an Spieler aus dem freien Pool" },
+  kredit_aufnahme: { klasse: "quelle", loch: false, text: "Bankkredit aufgenommen (Stempel kaderSicherung)" },
+  kredit_zins: { klasse: "senke", loch: false, text: "Kreditzins an die Bank" },
+  kredit_tilgung: { klasse: "senke", loch: false, text: "Kredittilgung an die Bank" },
   abfindung: { klasse: "senke", loch: false, text: "Abfindung an einen Spieler mit laufendem Vertrag, den der Klub loswird (Stempel geldKreislauf)" },
   gebaeude_bau: { klasse: "senke", loch: false, text: "Ausbaustufe gebaut (Stempel geldVerteilung)" },
   gebaeude_unterhalt: { klasse: "senke", loch: false, text: "Unterhalt und Pflege des Ausbaus" },

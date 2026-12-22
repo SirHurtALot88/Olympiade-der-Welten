@@ -2527,6 +2527,8 @@ export type LoanRecord = {
   originatedSeasonId: string;
   status: "active" | "paid" | "defaulted";
   missedPayments: number;
+  /** SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit bis Saisonende (deckt die Prognose); fehlt = anderer Zweck. */
+  zweck?: "saison";
   /**
    * RATEN JE SPIELTAG (22.11., lib/finance/kredit-raten.ts, Stempel `seasonState.kreditRegel`): Anzahl der Spieltage je Saison, auf die
    * sich die Rate verteilt (der Nenner). Gesetzt = der Kredit wird je Spieltag getilgt; fehlt = Rate am Saisonende (alter Weg).
@@ -5259,6 +5261,8 @@ export type SeasonState = {
   tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SAISON_KREDIT (22.12., lib/resolve/saison-kredit.ts): Wechselliste der laufenden Saison. */
+  saisonKredit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_DIREKTKAUF (22.12., lib/resolve/ausland-direktkauf.ts): Wechselliste der laufenden Saison. */
   auslandDirektkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DIREKT_AUSLAND (22.12., lib/resolve/ki-direkt-ausland.ts): Wechselliste der laufenden Saison. */

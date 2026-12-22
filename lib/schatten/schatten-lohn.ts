@@ -12,6 +12,7 @@ import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { mitLohnKurve, mitSchattenLaufzeitPlan } from "./schatten-kern";
 
 /** GEHALT_PUFFER gilt im Ausland wie bei unseren KI-Klubs erst ab Saison 2 (Saison 1 ist die Erstverteilung). */
@@ -31,6 +32,6 @@ export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "season
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), geldVerteilungAktivFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), geldVerteilungAktivFuer(gameState), kaderSicherungAktivFuer(gameState)),
   );
 }

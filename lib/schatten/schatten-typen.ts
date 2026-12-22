@@ -22,7 +22,12 @@ export type SchattenTeam = {
   spieler: SchattenVertrag[];
   /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
   ausbau?: number;
+  /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
+  kredite?: SchattenKredit[];
 };
+
+/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {

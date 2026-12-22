@@ -845,12 +845,17 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const umschicht = gedeckelt ? Math.max(-maxHinZuTransfer, Math.min(maxHinZuGehalt, zustand.umschichtung)) : 0;
   transferGesamt -= umschicht * verhaeltnis;
 
+  const saisonKreditReserve = (gameState.seasonState?.loans ?? [])
+    .filter((l) => l.borrowerTeamId === teamId && l.zweck === "saison" && l.originatedSeasonId === seasonId && l.status === "active")
+    .reduce((summe, l) => summe + l.principalOutstanding, 0);
   const transferFreiFuer = (gesamt: number): number => {
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
     }
+    // SAISON_KREDIT (22.12.): das fuer Gehaelter geliehene Geld dieser Saison ist nicht fuer Abloesen oder Gebaeude da.
+    if (saisonKreditReserve > 0) frei = Math.min(frei, Math.max(0, cash - saisonKreditReserve));
     return frei;
   };
   let transferFrei = transferFreiFuer(transferGesamt);
