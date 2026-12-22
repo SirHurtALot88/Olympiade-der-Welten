@@ -1,3 +1,4 @@
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -1862,6 +1863,11 @@ export function computeSeasonEndContractTick(
    */
   const nichtHaltbar = bestimmeNichtHaltbareVerlaengerungen(sourceState, rowsByRosterId, kiVerkaufsabsicht, playersById);
   for (const entry of sourceState.rosters) {
+    // UNVERKAEUFLICH (Nula bei P-S): ihr Vertrag altert nicht aus, die Endsaison rueckt mit jeder Saison eine weiter.
+    if (istUnverkaeuflich(sourceState, entry.playerId)) {
+      nextRosters.push(entry.contractEndSeasonNumber == null ? entry : { ...entry, contractEndSeasonNumber: entry.contractEndSeasonNumber + 1 });
+      continue;
+    }
     const tick = statusAfterSeasonTick(entry);
     if (tick.nextStatus === "out_of_contract") {
       const row = rowsByRosterId.get(entry.id);

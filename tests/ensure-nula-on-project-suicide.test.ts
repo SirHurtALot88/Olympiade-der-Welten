@@ -62,6 +62,18 @@ describe("ensureNulaOnProjectSuicide", () => {
     expect(gs2).toBe(gs1); // already correct → unchanged reference
   });
 
+  it("moves the fixed end season along, so the contract never runs out, even after five seasons", () => {
+    const g = base();
+    g.season = { id: "season-6" };
+    g.rosters = [
+      { id: "r1", teamId: "P-S", playerId: "player-2311-nula", contractLength: 5, contractEndSeasonNumber: 5, salary: 1, upkeep: 0, joinedSeasonId: "season-1" },
+    ];
+    const gs = ensureNulaOnProjectSuicide(g);
+    expect(nulaEntry(gs)[0].contractEndSeasonNumber).toBe(10);
+    expect(cashOf(gs, "P-S")).toBe(100);
+    expect(ensureNulaOnProjectSuicide(gs)).toBe(gs);
+  });
+
   it("is a no-op when P-S or Nula is absent", () => {
     const noTeam = base();
     noTeam.teams = [{ teamId: "A-A", cash: 50 }];

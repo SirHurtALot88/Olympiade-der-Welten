@@ -1,4 +1,5 @@
 import type { GameState, RosterEntry, Team, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { endSaisonFuerNeuenVertrag } from "@/lib/contracts/vertragslaufzeit";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
 /** Sonderregel/Easter-Egg: Nula ist das Maskottchen von Project Suicide. */
@@ -98,11 +99,15 @@ export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
   if (!nula) return gameState;
 
   const existing = gameState.rosters.find((entry) => entry.playerId === NULA_PLAYER_ID);
+  // ENDSAISON: die Laufzeit allein reicht nicht, `contractEndSeasonNumber` ist eine feste Saisonnummer und liefe sonst nach fuenf Saisons ab.
+  const zielEnde = endSaisonFuerNeuenVertrag(gameState, NULA_MAX_CONTRACT_LENGTH);
+
   // „Schon richtig" heisst jetzt AUCH: das Gehalt traegt bereits den Heimrabatt. Ohne diese
   // Bedingung liefe der Transform bei einem Bestandsspielstand ins No-op und der Rabatt kaeme nie an.
   const alreadyCorrect =
     existing?.teamId === NULA_TEAM_ID &&
     (existing.contractLength ?? 0) >= NULA_MAX_CONTRACT_LENGTH &&
+    (zielEnde == null || existing.contractEndSeasonNumber == null || existing.contractEndSeasonNumber >= zielEnde) &&
     Math.abs((existing.salary ?? 0) - nulaHeimGehalt(nula.salaryDemand)) < 0.005;
   if (alreadyCorrect) return gameState;
 
@@ -116,6 +121,7 @@ export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
         ? {
             ...entry,
             contractLength: NULA_MAX_CONTRACT_LENGTH,
+            ...(zielEnde == null ? {} : { contractEndSeasonNumber: zielEnde }),
             contractStatus: "active" as const,
             salary: nulaHeimGehalt(nula.salaryDemand),
             negotiatedAnnualSalary: nulaHeimGehalt(nula.salaryDemand),
@@ -140,6 +146,7 @@ export function ensureNulaOnProjectSuicide(gameState: GameState): GameState {
     teamId: NULA_TEAM_ID,
     playerId: NULA_PLAYER_ID,
     contractLength: NULA_MAX_CONTRACT_LENGTH,
+    ...(zielEnde == null ? {} : { contractEndSeasonNumber: zielEnde }),
     contractStatus: "active",
     salary: nulaHeimGehalt(nula.salaryDemand),
     // UNTERSCHRIFTSPFAD: der feste Nula-Vertrag, ebenfalls zum Heimrabatt.
