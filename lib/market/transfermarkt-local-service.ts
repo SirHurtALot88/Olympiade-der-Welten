@@ -15,6 +15,7 @@ import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
+import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1293,6 +1294,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
@@ -1467,8 +1469,10 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   playerMin: number | null;
   seasonId: string;
   transferSource: string | null | undefined;
+  playerId: string;
 }) {
-  if (isHumanControlledBuyTeam(input.gameState, input.teamId)) {
+  // KADER_SICHERUNG (22.12.): fuer Vertragslose haelt auch die KI keinen Puffer zurueck, die ganze Kasse zaehlt.
+  if (isHumanControlledBuyTeam(input.gameState, input.teamId) || vertragsloseOhneRuecklageSperre(input.gameState, vereinslosMarktwertFuer(input.gameState, input.playerId))) {
     return roundValue(Math.max(0, input.teamCash), 2);
   }
   return resolveTransferBuyAffordabilityCash(input);
@@ -1608,6 +1612,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
@@ -2988,6 +2993,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < purchasePrice
   ) {
     blockingReasons.push("insufficient_cash");
@@ -3016,6 +3022,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetragFast) blockingReasons.push("insufficient_cash_handgeld");
   }
