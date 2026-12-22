@@ -9,7 +9,8 @@ import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { ergebnisseAm, saat } from "@/lib/ereignisse/helfer";
 import { EREIGNIS_VORLAGEN, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
-import { WELT_MELDUNGEN, type WeltFenster } from "@/lib/ereignisse/katalog-liga-welt";
+import { WELT_MELDUNGEN, type WeltFenster, type WeltMeldung } from "@/lib/ereignisse/katalog-liga-welt";
+import { WELT_MELDUNGEN_ZWEI, besteBericht, besteDerHalbserie } from "@/lib/ereignisse/katalog-welt-zwei";
 import type { EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /* ---------- Liga ---------- */
@@ -25,9 +26,10 @@ export function ligaLagen(saveId: string, seasonId: string, halbserie: 1 | 2): E
 /* ---------- Welt ---------- */
 
 /** Reihenfolge = Wichtigkeit; die erste Meldung gibt dem Brief den Aufmacher. */
-const WELT_REIHENFOLGE = ["W01", "W02", "W03", "W12", "W09", "W08", "W04"] as const;
+const WELT_REIHENFOLGE = ["W01", "W02", "W03", "W12", "W14", "W07", "W10", "W09", "W08", "W16", "W11", "W13", "W04", "W15"] as const;
+const ALLE_MELDUNGEN: Record<string, WeltMeldung> = { ...WELT_MELDUNGEN, ...WELT_MELDUNGEN_ZWEI };
 const FENSTER: Record<string, WeltFenster[]> = { W01: ["start"], W02: ["start"], W04: ["start"] };
-const fensterVon = (nr: string) => FENSTER[nr] ?? WELT_MELDUNGEN[nr]!.fenster;
+const fensterVon = (nr: string) => FENSTER[nr] ?? ALLE_MELDUNGEN[nr]!.fenster;
 
 export type WeltZustellung = {
   nr: string;
@@ -52,16 +54,16 @@ function faelligeWelt(gameState: GameState, ctx: EreignisKontext): Array<{ nr: s
   if (ctx.spieltag <= 2) offeneFenster.add("start").add("anlass");
   else {
     if (ctx.spieltag >= mitte && !bisher.some((e) => e.spieltag >= mitte && teileVon(e).some((nr) => fensterVon(nr).includes("mitte")))) offeneFenster.add("mitte");
-    if (!bisher.some((e) => teileVon(e).every((nr) => fensterVon(nr).includes("anlass")))) offeneFenster.add("anlass");
+    if (!bisher.some((e) => e.spieltag > 2 && teileVon(e).every((nr) => fensterVon(nr).includes("anlass")))) offeneFenster.add("anlass");
   }
 
   const gesammelt: Array<{ nr: string; brief: EreignisBrief }> = [];
   const hatWahl = (b: EreignisBrief) => b.optionen.length > 1;
   for (const nr of WELT_REIHENFOLGE) {
     if (schon.has(nr) || !fensterVon(nr).some((f) => offeneFenster.has(f))) continue;
-    // Eine Boersen-Schlagzeile ersetzt den Konjunktur-Hinweis.
-    if (nr === "W04" && gesammelt.some((g) => g.nr === "W01" || g.nr === "W02")) continue;
-    const brief = WELT_MELDUNGEN[nr] ? WELT_MELDUNGEN[nr]!.baue(ctx) : EREIGNIS_VORLAGEN[nr as EreignisNr].baue(ctx);
+    // Eine Boersen-Schlagzeile oder der Kaufrausch ersetzt den Konjunktur-Hinweis.
+    if (nr === "W04" && gesammelt.some((g) => g.nr === "W01" || g.nr === "W02" || g.nr === "W13")) continue;
+    const brief = ALLE_MELDUNGEN[nr] ? ALLE_MELDUNGEN[nr]!.baue(ctx) : EREIGNIS_VORLAGEN[nr as EreignisNr].baue(ctx);
     if (!brief) continue;
     // Nur EINE Entscheidung je Brief; eine zweite Meldung mit Wahl wartet auf den naechsten Spieltag.
     if (hatWahl(brief) && gesammelt.some((g) => hatWahl(g.brief))) continue;
@@ -114,40 +116,50 @@ export function kiWahlLigaWelt(eintrag: EreignisEintrag, team: Team, recht: "men
 
 const nachtragId = (e: EreignisEintrag) => `${e.id}:nachtrag`;
 
-function bucheNachtrag(gameState: GameState, e: EreignisEintrag, input: { titel: string; text: string; folgen: EreignisFolge[]; saveId: string; spieltag: number }): GameState {
-  const nachtrag: EreignisEintrag = {
-    id: nachtragId(e),
-    katalogNr: e.katalogNr,
-    ebene: e.ebene,
-    absender: e.absender,
+type Bericht = Pick<EreignisEintrag, "id" | "katalogNr" | "ebene" | "absender" | "platz" | "teamId" | "titel"> &
+  Partial<Pick<EreignisEintrag, "teile" | "spielerId" | "kacheln">> & { text: string[]; folgen: EreignisFolge[]; saveId: string; spieltag: number };
+
+/** Ein Bericht, dessen Folgen sofort gebucht sind; er zaehlt nicht als neuer Brief. */
+function bucheBericht(gameState: GameState, input: Bericht): GameState {
+  const { folgen, saveId, ...rest } = input;
+  const bericht: EreignisEintrag = {
+    ...rest,
+    kacheln: rest.kacheln ?? [],
     art: "bericht",
     nachtrag: true,
     pflicht: false,
-    teamId: e.teamId,
-    seasonId: e.seasonId,
-    spieltag: input.spieltag,
+    seasonId: gameState.seasonState.seasonId,
     matchdayId: gameState.season.matchdayIds?.[input.spieltag - 1] ?? "",
-    platz: e.platz,
-    titel: input.titel,
-    text: [input.text],
-    kacheln: [],
-    optionen: [{ id: "nachtrag", label: "Nachtrag", detail: "", zwang: true, folgen: input.folgen }],
+    optionen: [{ id: "nachtrag", label: "Nachtrag", detail: "", zwang: true, folgen }],
     standardOptionId: "nachtrag",
     fristSpieltage: null,
   };
-  const mit = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), nachtrag]);
-  const gebucht = beantworteEreignis(mit, { eintragId: nachtrag.id, optionId: "nachtrag", von: "ki", saveId: input.saveId, spieltag: input.spieltag }).gameState;
+  const mit = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), bericht]);
+  const gebucht = beantworteEreignis(mit, { eintragId: bericht.id, optionId: "nachtrag", von: "ki", saveId, spieltag: input.spieltag }).gameState;
   // Bei KI-Klubs bleibt nur die Buchung stehen (Spielstand-Groesse).
-  const fuehrtKi = (gameState.seasonState.teamControlSettings?.[e.teamId]?.controlMode ?? "ai") === "ai";
+  const fuehrtKi = (gameState.seasonState.teamControlSettings?.[input.teamId]?.controlMode ?? "ai") === "ai";
   if (!fuehrtKi) return gebucht;
   return mitEreignisBuch(
     gebucht,
     ereignisEintraege(gebucht).map((x) => {
-      if (x.id !== nachtrag.id) return x;
+      if (x.id !== bericht.id) return x;
       const { text: _t, kacheln: _k, optionen: _o, ...schlank } = x;
       return schlank;
     }),
   );
+}
+
+function bucheNachtrag(gameState: GameState, e: EreignisEintrag, input: { titel: string; text: string; folgen: EreignisFolge[]; saveId: string; spieltag: number }): GameState {
+  return bucheBericht(gameState, {
+    ...input,
+    id: nachtragId(e),
+    katalogNr: e.katalogNr,
+    ebene: e.ebene,
+    absender: e.absender,
+    platz: e.platz,
+    teamId: e.teamId,
+    text: [input.text],
+  });
 }
 
 const rund = (x: number) => Math.round(x * 100) / 100;
@@ -157,6 +169,45 @@ const rund = (x: number) => Math.round(x * 100) / 100;
  * `naechster` = der Spieltag, vor dem der Nachtrag im Postfach liegt (`null` am Saisonende).
  */
 export function rechneLigaWeltAb(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
+  return rechneNachtraegeAb(bucheBeste(gameState, input), input);
+}
+
+/** Nach dem letzten Spieltag einer Halbserie: ein Bericht je Klub (L03, L24). Zaehlt nicht als Brief. */
+function bucheBeste(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  const halbserie = input.gewertet === Math.floor(laenge / 2) ? 1 : input.gewertet === laenge ? 2 : null;
+  if (!halbserie) return gameState;
+  const saison = aktuelleSaisonId(gameState);
+  const beste = besteDerHalbserie(gameState, halbserie);
+  if (!beste) return gameState;
+  const spieltag = input.naechster ?? input.gewertet;
+  const vorhanden = new Set(ereignisEintraege(gameState).map((e) => e.id));
+  let stand = gameState;
+  for (const team of gameState.teams) {
+    const id = `${saison}:${team.teamId}:L24:${halbserie}`;
+    if (vorhanden.has(id) || !gameState.rosters.some((r) => r.teamId === team.teamId)) continue;
+    const b = besteBericht(stand, team.teamId, halbserie, beste);
+    stand = bucheBericht(stand, {
+      id,
+      katalogNr: "L24",
+      teile: ["L24", "L03"],
+      ebene: "liga",
+      absender: "liga_zeitung",
+      platz: "liga",
+      teamId: team.teamId,
+      spielerId: b.spielerId,
+      titel: b.titel,
+      text: b.text,
+      kacheln: b.kacheln,
+      folgen: b.folgen,
+      saveId: input.saveId,
+      spieltag,
+    });
+  }
+  return stand;
+}
+
+function rechneNachtraegeAb(gameState: GameState, input: { saveId: string; gewertet: number; naechster: number | null }): GameState {
   const saison = aktuelleSaisonId(gameState);
   const vorhanden = new Set(ereignisEintraege(gameState).map((e) => e.id));
   const offen = ereignisEintraege(gameState).filter((e) => e.seasonId === saison && !e.nachtrag && e.antwort && !vorhanden.has(nachtragId(e)));

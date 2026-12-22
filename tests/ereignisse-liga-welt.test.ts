@@ -265,7 +265,7 @@ describe("Welt-Meldungen", () => {
 
   it("W08 nennt die Meister der Vorsaison, nicht die von frueher", () => {
     const gs = welt();
-    expect(weltBriefFuer(gs, ctx(gs, "mensch", 2))!.brief.text.join(" ")).toContain(`In ${gebietName(AUSLAND.kontinent)} holte`);
+    expect(weltBriefFuer(gs, ctx(gs, "mensch", 2))!.brief.text.join(" ")).toContain(`in ${gebietName(AUSLAND.kontinent)} holte der Klub`);
     const alt = welt({}, "season-3");
     expect(weltBriefFuer(alt, ctx(alt, "mensch", 2))?.teile ?? []).not.toContain("W08");
   });
@@ -296,5 +296,131 @@ describe("Welt-Meldungen", () => {
     expect(new Set(teile).size).toBe(teile.length);
     expect(eigene.every((e) => e.pflicht)).toBe(true);
     expect(eigene.some(istOffen)).toBe(true);
+  });
+});
+
+describe("Welt-Meldungen Teil 2", () => {
+  const ZWEITER = KLUBS.find((k) => k.kontinent !== AUSLAND.kontinent)!;
+  const welt = (extra: Record<string, unknown> = {}, oben: Record<string, unknown> = {}): GameState => {
+    const basis = spielstand();
+    return {
+      ...basis,
+      season: { ...basis.season, id: "season-2" },
+      schattenWelt: {
+        teams: [
+          { id: AUSLAND.id, k: AUSLAND.kontinent, liga: AUSLAND.ligaStufe, kasse: 100, spieler: [1, 2, 3, 4].map((i) => ({ p: `aus-p${i}` })) },
+          { id: ZWEITER.id, k: ZWEITER.kontinent, liga: ZWEITER.ligaStufe, kasse: 10, spieler: [] },
+        ],
+      },
+      seasonState: { ...basis.seasonState, seasonId: "season-2", ereignisse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" }, ...extra },
+      ...oben,
+    } as unknown as GameState;
+  };
+  const brief2 = (gs: GameState, tag = 2, teamId = "mensch") => weltBriefFuer(gs, ctx(gs, teamId, tag));
+  const textVon = (gs: GameState, tag = 2) => brief2(gs, tag)!.brief.text.join(" ");
+  const wechsel = (von: string, zu: string, playerId = "aus-p4") => ({ angebote: [{ id: "a1", seasonId: "season-2", status: "ausgefuehrt", verkaeuferTeamId: von, kaeuferTeamId: zu, playerId }] });
+
+  it("W07 meldet Wechsel ueber die Grenze, aber keine innerhalb unserer Liga", () => {
+    expect(textVon(welt(wechsel("ki", AUSLAND.id)))).toContain(`Auslandsstar 4 wechselt vom Klub Klub ki zum Klub ${AUSLAND.name}.`);
+    expect(brief2(welt(wechsel("ki", "mensch")))!.teile).not.toContain("W07");
+  });
+
+  it("W10 nur beim Klub mit alten Freunden, die Moral +2 bekommen", () => {
+    const beziehungen = { spielerBeziehungen: { version: 1, von: { "mensch-p1": { "aus-p4": { laufend: 40, narbe: 0 } } } } };
+    const gs = welt({ ...wechsel(AUSLAND.id, "ki"), ...beziehungen });
+    expect(brief2(gs)!.teile).toContain("W10");
+    expect(brief2(gs, 2, "delegiert")!.teile).not.toContain("W10");
+    const mitBrief = ziehEreignisse(amTag(gs, 2), { saveId: SAVE, spieltag: 2 });
+    const eigener = ereignisEintraege(mitBrief).find((e) => e.teamId === "mensch" && e.platz === "welt" && e.pflicht)!;
+    const gelesen = beantworteEreignis(mitBrief, { eintragId: eigener.id, optionId: eigener.standardOptionId!, von: "mensch", saveId: SAVE }).gameState;
+    const wirkung = ereignisEintraege(gelesen).find((e) => e.id === eigener.id)!.antwort!.wirkung;
+    expect(wirkung).toContainEqual(expect.objectContaining({ art: "moral", punkte: 2, spielerIds: ["mensch-p1"] }));
+  });
+
+  it("W11 nennt nur das Gebiet, nie Namen oder Zahlen, und nur bei auffaellig vielen Talenten", () => {
+    const lauf = (playerId: string, entwicklung: string) => ({ playerId, alterBasis: 17, basisSaison: 2, leben: 2, entwicklung, verlauf: "regel", abbauStart: 30, abbauTempo: 0.05, karriereEnde: 36 });
+    const viele = welt({}, { playerLifecycle: [1, 2, 3].map((i) => lauf(`aus-p${i}`, "wunder")) });
+    const meldung = brief2(viele)!;
+    expect(meldung.teile).toContain("W11");
+    const text = meldung.brief.text.join(" ");
+    expect(text).toContain(`das Gebiet ${gebietName(AUSLAND.kontinent)}`);
+    expect(text).not.toContain("Auslandsstar");
+    const wenige = welt({}, { playerLifecycle: [lauf("aus-p1", "wunder"), lauf("aus-p2", "normal")] });
+    expect(brief2(wenige)!.teile).not.toContain("W11");
+  });
+
+  it("W13 ersetzt bei klarem Vorsprung den Konjunktur-Hinweis", () => {
+    const boom = { seasonEconomyFactors: [{ seasonId: "season-2", horizonIndex: 0, factor: 1.1 }] };
+    expect(brief2(welt(boom))!.teile).toContain("W13");
+    expect(brief2(welt(boom))!.teile).not.toContain("W04");
+    expect(brief2(welt())!.teile).not.toContain("W13");
+    const gleich = welt(boom);
+    gleich.schattenWelt!.teams[1]!.kasse = 95;
+    expect(brief2(gleich)!.teile).toEqual(expect.arrayContaining(["W04"]));
+    expect(brief2(gleich)!.teile).not.toContain("W13");
+  });
+
+  it("W14 nur bei einer langen Verletzung eines Auslandsstars", () => {
+    const mit = (dauer: number) => {
+      const gs = welt();
+      gs.schattenWelt!.wertung = { version: 1, saison: 2, bisSpieltag: 5, tabelle: [], duelle: [], pp: [], verletzungen: [["aus-p4", 5, dauer, "Kreuzbandriss"]] } as never;
+      return brief2(gs, 6);
+    };
+    expect(mit(5)!.brief.text.join(" ")).toContain("Auslandsstar 4");
+    expect(mit(1)?.teile ?? []).not.toContain("W14");
+  });
+
+  it("W15 kommt, wenn ein frueherer Spieler im Ausland Meister wurde", () => {
+    const gs = welt({}, { transferHistory: [{ playerId: "aus-p1", fromTeamId: "mensch", transferType: "sell" }] });
+    gs.schattenWelt!.wertung = { version: 1, saison: 2, bisSpieltag: 0, tabelle: [], duelle: [], pp: [], vorsaison: { saison: 1, platz: KLUBS.map(() => 1) } } as never;
+    expect(brief2(gs)!.teile).toContain("W15");
+    expect(brief2(gs)!.brief.text.join(" ")).toContain("Auslandsstar 1, früher bei euch");
+    expect(brief2(gs, 2, "ki")!.teile).not.toContain("W15");
+  });
+
+  it("W16 zeigt Raenge und Namen, keine Kontostaende", () => {
+    const meldung = brief2(welt())!;
+    expect(meldung.teile).toContain("W16");
+    const text = meldung.brief.text.join(" ");
+    expect(text).toContain("Ihr steht auf Platz");
+    expect(text).not.toMatch(/[0-9] C\b/);
+  });
+});
+
+describe("L03/L24 Die Besten der Halbserie", () => {
+  const mitSpieltag = (): GameState => {
+    const basis = spielstand();
+    const leistung = (teamId: string, playerId: string, wert: number, rang: number) => ({
+      id: `r1:${playerId}`, matchdayResultId: "r1", teamId, playerId, activePlayerId: null, disciplineId: "d", disciplineSide: "d1", slotIndex: rang - 1,
+      baseValue: wert, finalPlayerScore: wert, scoreContribution: wert, rankInTeam: rang,
+    });
+    return {
+      ...basis,
+      disciplines: [{ id: "d", name: "Disziplin", category: "power" }],
+      seasonState: {
+        ...basis.seasonState,
+        matchdayResults: [{ id: "r1", matchdayId: TAGE[0], seasonId: "season-1", status: "preview_applied" }],
+        disciplineResults: ["mensch", "ki"].map((teamId) => ({ id: teamId, matchdayResultId: "r1", matchdayId: TAGE[0], disciplineId: "d", disciplineSide: "d1", teamId, totalScore: 100, teamPoints: 2, rank: 1 })),
+        playerDisciplinePerformances: [...[1, 2, 3, 4].map((i) => leistung("mensch", `mensch-p${i}`, 60 - i, i)), ...[1, 2, 3, 4].map((i) => leistung("ki", `ki-p${i}`, 40 - i, i))],
+      },
+    } as unknown as GameState;
+  };
+
+  it("nach dem letzten Spieltag der Halbserie ein Bericht je Klub, Moral +3 nur fuer die eigenen Geehrten, nur einmal", () => {
+    const lauf = (gs: GameState) => ereignisseNachSpieltag(amTag(gs, 10), { saveId: SAVE, gewertet: 10, naechster: 11 });
+    const gs = lauf(mitSpieltag());
+    const berichte = ereignisEintraege(gs).filter((e) => e.katalogNr === "L24");
+    expect(berichte.map((e) => e.teamId).sort()).toEqual([...TEAMS].sort());
+    const moralVon = (teamId: string) => berichte.find((e) => e.teamId === teamId)!.antwort!.wirkung.flatMap((f) => (f.art === "moral" ? [[f.punkte, f.spielerIds.length]] : []));
+    const geehrt = moralVon("mensch")[0]!;
+    expect(geehrt[0]).toBe(3);
+    expect(geehrt[1]! + (moralVon("ki")[0]?.[1] ?? 0)).toBe(6);
+    expect(moralVon("delegiert")).toEqual([]);
+    expect(ereignisEintraege(lauf(gs)).filter((e) => e.katalogNr === "L24")).toHaveLength(3);
+  });
+
+  it("mitten in der Halbserie kommt nichts", () => {
+    const gs = ereignisseNachSpieltag(amTag(mitSpieltag(), 5), { saveId: SAVE, gewertet: 5, naechster: 6 });
+    expect(ereignisEintraege(gs).some((e) => e.katalogNr === "L24")).toBe(false);
   });
 });

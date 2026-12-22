@@ -196,7 +196,7 @@ export default function EreignisBrief({
           </>
         )}
 
-        {eintrag.art === "bericht" && eintrag.antwort ? (
+        {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
           <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">
             <b>Schon gebucht</b>
             <span className="ibx-fo">

@@ -68,7 +68,20 @@ Vorlagen in `lib/ereignisse/katalog-liga-welt.ts`.
 | W09 | Ein Auslandsklub braucht Geld. Auswahl und Anzeige der drei Spieler nur mit dem, was der Klub sieht (Marktwert, fremd als Spanne). | „Gelesen“ genügt, „Alle drei merken“ ist freiwillig |
 | W12 | Eine Größe im Ausland hört nach der Saison auf, nach der Mitte | nur Nachricht |
 
-L12, L18, W01, W02 und W04 stehen in `katalog.ts`.
+Weitere Welt-Meldungen und die Besten der Halbserie in `lib/ereignisse/katalog-welt-zwei.ts`, alle ohne Wahl.
+
+| Nr. | Worum es geht | Wann und Folgen |
+|---|---|---|
+| L03, L24 | Ein Bericht je Halbserie: die besten sechs nach PP, Spieler der Halbserie, wer am meisten geholfen hat | nach dem letzten Spieltag der Halbserie, Moral +3 für die eigenen Geehrten |
+| W07 | Einer der 60 wertvollsten Spieler wechselt zwischen unserer Liga und dem Ausland | bei Anlass |
+| W10 | Heimkehr aus dem Ausland, nur beim Klub mit Freunden des Heimkehrers | Moral +2 für die Freunde |
+| W11 | Auffällig viele Talente unter den Wiedergeburten, nur Gebiet, nie Namen oder Zahlen | Saisonstart |
+| W13 | Nach einem Boom (Faktor ab 1,05) hat ein Gebiet viel mehr Kasse als die anderen; ersetzt W04 | Start oder Mitte |
+| W14 | Ein Auslandsstar fehlt drei Spieltage oder länger | bei Anlass |
+| W15 | Ein früherer Spieler ist im Ausland Meister geworden | Saisonstart |
+| W16 | Die reichsten Klubs der Welt (nur Ränge und Namen) | Saisonstart ab Saison 2 |
+
+W17, W19 und W20 sind nicht gebaut (keine Daten). L12, L18, W01, W02 und W04 stehen in `katalog.ts`.
 
 ## Wo was liegt
 

@@ -289,7 +289,7 @@ const W08: WeltMeldung = {
     return {
       titel: "Die Meister der Welten stehen fest",
       text: [
-        `Auch in den Auslandsligen ist die Saison vorbei. ${aufzaehlung(meister.map((m) => `In ${gebietName(m.kontinent)} holte ${m.name} den Titel`))}.`,
+        `Auch in den Auslandsligen ist die Saison vorbei: ${aufzaehlung(meister.map((m) => `in ${gebietName(m.kontinent)} holte der Klub ${m.name} den Titel`))}.`,
       ],
       kacheln: meister.slice(0, 3).map((m) => ({ label: `Meister in ${gebietName(m.kontinent)}`, wert: m.name })),
       optionen: [zuKenntnis],
