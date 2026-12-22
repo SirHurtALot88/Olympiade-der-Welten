@@ -156,7 +156,7 @@ export default function KaderAnsichten(props: Props) {
   const schluessel = useRef<string>("");
   // VERKAUF VORMERKEN (Stempel `transferMitte`): ausserhalb des Fensters geht ein Spieler erst zum naechsten Fenster (zum Wert dann).
   const [vormerk, setVormerk] = useState<VormerkAntwort | null>(null);
-  // TRANSFERLISTE (TL1): eigene Liste des Teams, hoechstens 3, nur ein Signal; jederzeit setz- und entfernbar.
+  // TRANSFERLISTE (TL1): eigene Liste des Teams, ohne Grenze; jederzeit setz- und entfernbar.
   // SPIELERVERMITTLER (19.12.): Preisspanne des gewaehlten Spielers und die Vermittler-Auftraege des Teams.
   const [vermittler, setVermittler] = useState<VermittlerAntwort | null>(null);
   const [vermittlerBusy, setVermittlerBusy] = useState(false);

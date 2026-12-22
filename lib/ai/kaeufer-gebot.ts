@@ -607,7 +607,9 @@ export function vermittlerKaeufer(
   }
   const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
+    // Der Klub prueft mit dem Preis des Vermittlers, nicht mit dem (viel hoeheren) Richtpreis: sonst faellt jeder heraus, der den vollen Preis
+    // nicht zahlen koennte, obwohl er den Vermittlerpreis locker haette.
+    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null, new Map(fremde.map((z) => [`${z.eintrag.teamId}:${z.spieler.id}`, preisMinJeSpieler.get(z.spieler.id)!] as const)));
     if (!team) continue;
     for (const ziel of team.ziele) {
       const preisMin = preisMinJeSpieler.get(ziel.playerId);

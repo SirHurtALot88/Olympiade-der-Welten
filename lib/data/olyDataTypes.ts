@@ -5364,6 +5364,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Wie gelistete Spieler es aufgenommen haben (lib/morale/listen-stimmung.ts). */
+  listenStimmungen?: import("@/lib/morale/listen-stimmung").ListenStimmungEintrag[];
+  /** LISTEN_STIMMUNG (22.12., lib/resolve/listen-stimmung.ts): Wechselliste der laufenden Saison. */
+  listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */
@@ -5739,7 +5743,7 @@ export type SeasonState = {
   }>;
   /**
    * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. Kein
-   * Sofort-Verkauf; verkauft wird weiter im Fenster. Mensch ohne Grenze und mit freiwilligem Wunschpreis (22.12.), KI hoechstens 3, je Team
+   * Sofort-Verkauf; verkauft wird weiter im Fenster. ohne Grenze, Mensch mit freiwilligem Wunschpreis (22.12.), je Team
    * getrennt, jederzeit setz- und entfernbar. Die KI traegt im Spieltagsabschluss ein (nie beim Klick). Eintraege ohne passenden Kaderplatz zaehlen nicht (werden still verworfen).
    */
   transferliste?: Array<{

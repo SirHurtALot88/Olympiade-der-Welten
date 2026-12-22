@@ -557,6 +557,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   antworteAngebot,
   bieteFuerSpieler,
   schreibeTransferliste,
+  ladeListenVorschau,
   spielerGespraechAktion,
   vorvertragAktion,
   freigabeAktion,
@@ -2319,6 +2320,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               gameState={gameState}
               playerId={transferlisteSpielerId}
               onSchreiben={schreibeTransferliste}
+              ladeVorschau={ladeListenVorschau}
               onClose={() => setTransferlisteSpielerId(null)}
             />
           ) : null}
