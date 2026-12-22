@@ -15,7 +15,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
-import { preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
+import { preisMitAufschlagNormal, preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { gueltigerWunschpreis, istGelistet, listenEintragFuer } from "@/lib/market/transferliste";
 
 export type VerkaeuferPreis =
@@ -49,6 +50,7 @@ export function verkaeuferPreis(
   if (!erg) return { ok: false, grund: "kein_preis" };
   if (erg.ergebnis.abloesefrei) return { ok: false, grund: "vertrag_endet" };
   const normal = erg.ergebnis.richtpreis;
+  const neuerNormalpreis = normalPreisAktivFuer(gameState);
   let richtpreis = normal;
   let sicht: KvSicht | null = null;
   if (kaeuferVerfuegbarkeitAktiv(gameState)) {
@@ -60,7 +62,9 @@ export function verkaeuferPreis(
         !sicht.zuHaben && sicht.abgabedruck > 0
           ? abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, abgabedruck: 0, ...faktoren })?.ergebnis.richtpreis ?? normal
           : normal;
-      richtpreis = kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
+      // NORMALPREIS: der Aufpreis „nicht gelistet“ entfaellt, wo der Aufschlag fuer Wichtigkeit dieselbe Aussage traegt (sonst zaehlte sie doppelt).
+      richtpreis =
+        neuerNormalpreis && wichtigZaehlt && !sicht.zuHaben ? ohneDruck : kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
   }
   // WUNSCHPREIS (22.12.): wer einen nennt, verlangt den, nicht den gerechneten Richtpreis (Bedeutung, Interessen und Druck sind darin schon sein Urteil).
@@ -69,6 +73,11 @@ export function verkaeuferPreis(
   const wichtigkeit = wichtigZaehlt
     ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true || istFreigegeben(gameState, rosterEntry) })
     : null;
-  if (wichtigkeit) richtpreis = preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
+  if (wichtigkeit) {
+    const f = erg.ergebnis.faktoren;
+    richtpreis = neuerNormalpreis
+      ? preisMitAufschlagNormal(richtpreis, erg.ergebnis.marktwert * f.wechselwunsch * f.nachfrage, wichtigkeit, erg.ergebnis.marktwert)
+      : preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
+  }
   return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };
 }

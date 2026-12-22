@@ -62,6 +62,7 @@ import { gelaufenerGehaltsAnteil } from "@/lib/schatten/gehalt-anteil";
 import { AUSLAND_LISTE_MITGEHEN, gebotAufListe, gelisteteFuerAusland } from "@/lib/schatten/auslands-transferliste";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
+import { vertragsLageFaktor } from "@/lib/market/abloese-modell";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { angebotsGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/market/spieler-zustimmung";
@@ -162,7 +163,7 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   if (rang > 6) return "annehmen";
   if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
-  const basis = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw;
+  const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);
   // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
   const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId, willAbgeben: istFreigegeben(gameState, eintrag) })?.faktor ?? 1) : 1;
   const schwelle = basis * Math.min(WICHTIGKEIT.auslandFaktorMax, Math.max(1, faktor));
@@ -170,6 +171,8 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
 }
 
 type KlubKontext = {
+  /** NORMALPREIS: Faktor der Vertragslage (1 = voll). */
+  lage: number;
   team: SchattenTeam;
   stamm: SchattenTeamStamm;
   /** Plan-Einnahmen fuer die Gehaltsgrenze (`auslandsPlanEinnahmen`). */
@@ -247,7 +250,8 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
   // Mutig (Stempel `kiDirektAusland`): wer es bezahlen kann, faengt ueber dem Marktwert an.
   const boden = runde(e.mw * e.preisBodenMw);
   if (boden > betrag && kaufPruefung(e, boden).ok) betrag = boden;
-  return { betrag, luecke, breite };
+  // NORMALPREIS: laeuft der Vertrag aus, zahlt auch das Ausland nur, was die Vertragslage hergibt.
+  return { betrag: e.lage < 1 ? runde(betrag * e.lage) : betrag, luecke, breite };
 }
 
 /**
@@ -291,7 +295,7 @@ export function sucheAuslandsKaeufer(
         const stamm = stammVon.get(team.id);
         if (!stamm) continue;
         const gehalt = angebotsGehaltAusSpielstand(gameState, spieler, eintrag, team.k);
-        const klub: KlubKontext = { ...rahmen, team, stamm, einnahmenPlan: plan.get(team.id), mw: fremd(team.id, spieler.id) ?? marktwertFuer(gameState, spieler), vk, gehalt, spielerId: spieler.id };
+        const klub: KlubKontext = { ...rahmen, team, stamm, einnahmenPlan: plan.get(team.id), mw: fremd(team.id, spieler.id) ?? marktwertFuer(gameState, spieler), vk, gehalt, spielerId: spieler.id, lage: vertragsLageFaktor(gameState, eintrag) };
         const schaetzung = klubSchaetzung(klub);
         if (!schaetzung) continue;
         // Der Vermittler verkauft in seiner Spanne: wer mehr schaetzt, zahlt ihr oberes Ende; wer deutlich darunter liegt, nimmt ihn nicht.
@@ -438,6 +442,7 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       }
       const boden = runde(gesehen * regeln.preisBodenMw);
       if (boden > betrag && passt(boden).ok) betrag = boden;
+      betrag = runde(betrag * vertragsLageFaktor(gameState, eintrag));
       const angebot = baueAngebot({ gameState, fenster, eintrag, mw, kaeuferId: team.id, betrag, vk, restgehalt: runde(vkEintrag?.buyoutCost ?? 0), luecke, gehalt, vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId, kader: team.spieler, saison, mw: (id) => mwVon(id) ?? 0 }), bedarf });
       neu.push(angebot);
       vormerken(angebot);
@@ -613,7 +618,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
       // Was DIESER Klub ueber den Spieler weiss (`fremde-werte.ts`).
       const gesehen = fremd(welt1.id, spieler.id) ?? kandidat.mw;
       const gehalt = angebotsGehaltFuerKlub({ markt, forderung, k: welt1.k, gehaltJetzt: kandidat.eintrag.salary, ausnahme });
-      const klub: KlubKontext = { team: welt1, stamm, einnahmenPlan: plan.get(welt1.id), mw: gesehen, vk, mwVon, unserBestes6: bezug, bremse, preisNeu, vkWeg, markt, gehalt, spielerId: spieler.id, preisBodenMw: regeln.preisBodenMw };
+      const klub: KlubKontext = { team: welt1, stamm, einnahmenPlan: plan.get(welt1.id), mw: gesehen, vk, mwVon, unserBestes6: bezug, bremse, preisNeu, vkWeg, markt, gehalt, spielerId: spieler.id, preisBodenMw: regeln.preisBodenMw, lage: vertragsLageFaktor(gameState, kandidat.eintrag) };
       const schaetzung = klubSchaetzung(klub);
       if (!schaetzung) continue;
       let { betrag, luecke } = schaetzung;

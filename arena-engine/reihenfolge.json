@@ -1007,10 +1007,17 @@
     },
     {
       "datei": "63-11-takeshi-mechanik.js",
-      "anker": "  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
+      "anker": "  // TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi-Mechanik (hash-aus, Scheibe 3a, reine Rechnung): tkPoolRennen (Wellen, Stationen O01 bis O04 je Laeufer: Zeit, Versuche, Nerven, Wartezeit, Hilfe, Weg, Zielzeit, Platz), Adapter tkPoolLaeufer, Stempel-Leser tkPoolAn, Sonden sondenTkPool (tkPoolRennen, tkPoolKarte)"
+    },
+    {
+      "datei": "63-12-takeshi-live.js",
+      "anker": "  // ==================== TAKESHI POOL: LIVE-RENNEN",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Pool live (Scheibe 6, nur mit Stempel takeshiPool=pool): Rechnung beim Rennbau, Uhr/Ziel/Punkte aus demselben Ergebnis, Iso-Zeichnung je Welle"
     },
     {
       "datei": "61-15-takeshi-iso-welt.js",
@@ -1021,7 +1028,7 @@
     },
     {
       "datei": "61-16-takeshi-iso-zeitplan.js",
-      "anker": "  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
+      "anker": "  // TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi Iso-Zeitplan (hash-aus, Scheibe 2): Fegearm-Takt, Spuren der acht Laeufer durch Fegearm, Gabelung, Kanone, Mauer, Ziel, Regie-Spur, Plan-Pruefung"

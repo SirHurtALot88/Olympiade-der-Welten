@@ -1,4 +1,4 @@
-  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2, 18.12.): reine Rechnung der gestellten Probe, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte, nichts beim Laden; zaehlt nicht zum Motor-Hash.
+  // TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2, 18.12.): gestellte Probe plus Fegearm-Geometrie (TKI_FEG, tkiFegDurchgang), die die Pool-Rechnung (63-11) benutzt; darum im Motor-Hash.
   // ==================== TAKESHI: ZEITPLAN DER GESTELLTEN PROBE (Fegearm, Gabelung, Kanone, Mauer, Ziel) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md (Scheibe 2). Dieses Modul legt fest, wer zu welcher Zeit wo steht; gezeichnet wird in 61-15 (Welt, Figuren)
   // und 61-17 (Stationen). Es BUCHT NICHTS: keine Zeit je Station aus Werten, keine Wertung, kein Chassis (die Mechanik kommt in Scheibe 3).
@@ -506,4 +506,3 @@
       kontakte:p.kontakte.slice(0,60),tempo:p.tempo.slice(0,30),feg:tkiFegPruefen(plan,1240,470),extra:JSON.parse(JSON.stringify(plan.extra)),kamera:plan.kamera.map(a=>a.map(v=>+v.toFixed(1))),
       enden:plan.spuren.map(sp=>+sp.K[sp.K.length-1].t.toFixed(1))};
   }
-  // </hash-aus>

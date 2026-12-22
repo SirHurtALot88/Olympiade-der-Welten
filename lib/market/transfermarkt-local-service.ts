@@ -73,6 +73,7 @@ import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
 import { aufloesungsKostenFuer, istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { ersteRateFuer, legeAbfindungsPlanAn, zahlungFuer } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
@@ -1092,7 +1093,8 @@ function getLocalMarketContextKey(save: ReturnType<typeof resolveLocalSave>["sav
  * (`getLocalMarketContextKey`) summiert und sortiert die Daten aller ~3000 Spieler und kostete ~70 ms je KI-Pick — gut die
  * Haelfte der Rechenzeit eines Picks. Im Draft bringt jeder Kauf einen neuen Spielstand mit neuem Inhalt, der Zwischenspeicher
  * trifft also nie; ein je Objekt eindeutiger Schluessel liefert dieselben Ergebnisse (Treffer nur fuer genau diesen Stand, wie
- * der Inhaltsschluessel) und der Kontext landet nicht im Zwischenspeicher.
+ * der Inhaltsschluessel) und der Kontext landet nicht im Zwischenspeicher. 22.12.: gilt fuer JEDEN Kauf im Laufkontext, auch
+ * den Blocklauf (dort kostete der Inhaltsschluessel rund 14 % der Draftzeit).
  */
 const localRunContextKeyCache = new WeakMap<GameState, string>();
 let localRunContextKeyCounter = 0;
@@ -1629,8 +1631,8 @@ function verhandlungsGedaechtnis(
 function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): LocalTransfermarktBuyContext {
   const runContext = getLocalRunContext(params);
   const save = runContext?.save ?? resolveLocalSave(params.saveId).save;
-  // Draft-Kaeufe (Festkonditionen) im Laufkontext: Schluessel je Objekt statt je Inhalt, s. `getLocalRunContextKey`.
-  const marketContext = buildLocalMarketContext(save, { ohneInhaltsSchluessel: runContext != null && params.draftFestkonditionen === true });
+  // Kaeufe im Laufkontext (Draft Pick fuer Pick UND Blocklauf, KI-Fenster): Schluessel je Objekt statt je Inhalt, s. `getLocalRunContextKey`.
+  const marketContext = buildLocalMarketContext(save, { ohneInhaltsSchluessel: runContext != null });
   const { gameState } = marketContext;
   const teamContext = marketContext.teamContextsById.get(params.teamId) ?? null;
   const team = teamContext?.team ?? null;
@@ -3938,7 +3940,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (aufloesung) {
     warnings.push(
       aufloesung.abfindung > 0
-        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst ${aufloesung.anteil != null ? `${Math.round(aufloesung.anteil * 100)} % des Restgehalts` : "die Hälfte des Restgehalts"} als Abfindung (${formatTransfermarktCurrency(aufloesung.abfindung)}) und bekommst kein Geld.`
         : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
     );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
