@@ -1,6 +1,6 @@
 # Karriereseite im Spielerprofil (Entwurf, 22.12.)
 
-**Stand:** nur Mockup, nichts im Spiel gebaut. Mockup `public/mockups/karriereseite-22-12.html`
+**Stand:** Mockup, von Chris am 22.12. gutgeheißen („das ist wirklich gut geworden“), Bau im Thread „Neue Karriereseite ins Spiel bauen“. Seine Rückmeldung steht in Abschnitt 1a. Mockup `public/mockups/karriereseite-22-12.html`
 (`?fall=viele|erste`, `?quelle=1` markiert die Herkunft jeder Spalte, `?grafik=pp|rang|staerke|mw|medaillen`).
 Alle Zahlen im Mockup sind Beispielwerte, auch der Text der Tafel „Geschichte“. Bilder: `/mnt/project-files/karriereseite/`.
 
@@ -9,6 +9,17 @@ Alle Zahlen im Mockup sind Beispielwerte, auch der Text der Tafel „Geschichte�
 > „… das mit den Medaillen finde ich super wichtig, dass das in der Karriereseite getrackt wird, damit man sehen kann, wie gut war der Spieler über die Seasons. … dass die Karriereseite vom Spieler nochmal neu modelliert werden soll, beziehungsweise die Tabelle viel mehr gefüllt. … wirklich coole Stats reinbringt, die man über die Jahre sehr gut miteinander vergleichen kann, was die Performance von den Spielern hervorhebt, Verletzungen und so weiter.“
 
 Dazu aus derselben Nachricht: Gold, Silber, Bronze und zusätzlich Top 10, Top 25, Top 50 als Zähler im Profil. Die neuen MVS-Punkte und das Speichern der Zähler baut der Thread „MVS auf zwei Ligen anpassen“; dieser Entwurf rechnet mit seinen Werten.
+
+## 1a. Chris' Rückmeldung zum Mockup (22.12., 20:15 UTC)
+
+Für den Bau, über das Mockup hinaus:
+
+- **Welt ergänzen:** „Vorne fehlt mir noch, in welcher Welt das ist. Weil du hast zwar Liga drin, aber wir haben ja jetzt unterschiedliche Welten.“ Also eine Spalte Welt vor der Liga.
+- **Hover mit Auflistung:** „Wäre cool, wenn man einfach immer mit dem Hovern dann so eine Auflistung bekommt, was dahinter steckt.“ Gilt für Awards, Spieler des Spieltags und die übrigen Zähler.
+- **Verletzungsliste scrollbar:** „wie so eine kleine Historie, da müsste man dann auch scrollen können“. Nur die Liste scrollt, nie die Seite.
+- **Verlauf:** Standard bleibt PP („ich glaube, so ist es schon gut“), Marktwert bleibt als Umschalter.
+- **Beispielwerte:** 38 Einsätze in einer Saison mit 20 Spieltagen sind zu viel; das ist nur ein Fehler der Beispieldaten, kein Wunsch.
+- Ausdrücklich gelobt: Unterstreichung des Bestwerts, Disziplinen der Laufbahn mit Ø Platz und bestem Platz, PP je Bereich, Verletzungsjahr im Zusammenhang mit Stärke und Marktwert, Support.
 
 ## 2. Frühere Wünsche, die eingebaut sind
 
@@ -81,7 +92,7 @@ Nicht gefunden wurden Wünsche zur Karriereseite zwischen 19.12. abends und 22.1
 | Bestwert der Laufbahn je Spalte, Summen, Ø je Saison, Bestmarken | aus den Zeilen |
 | Veränderung von Stärke und Marktwert | Differenz zur Vorsaison |
 
-**C. Muss neu gespeichert werden** (im Mockup mit `?quelle=1` pink markiert)
+**C. Muss neu gespeichert werden** (im Mockup mit `?quelle=1` pink markiert). Nachtrag 22.12. abends: Die Medaillen- und Top-Zähler baut PR 3054 („MVS auf zwei Ligen anpassen“): je Saison und Disziplin in `disciplineBreakdown[].laufbahn` als `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` (Stufen enthalten die besseren Plätze); `baueKarriereStart` liefert je Saison `plaetze` und `medaillen`, Hover-Text `PLATZ_ERKLAERUNG`. Fehlt `top50`, ist die Saison älter, dann gibt es nur `siege`, `podien` und Top 10. Karten und Verlängerungen je Saison fehlen weiter.
 
 | Wert | Stand heute |
 |---|---|
