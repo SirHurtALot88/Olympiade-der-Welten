@@ -144,6 +144,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
+| Start-Ziele: Vorstand, Sponsor, Scouting vor dem Draft (`OLY_START_ZIELE`, nur neue Spiele) | `docs/regeln/start-ziele.md` | Spielstart, Vorstandsziele, Sponsorziele vor dem Draft |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |

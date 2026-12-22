@@ -269,6 +269,11 @@ function AngebotKarte({
       <div className="st-marken">
         <span className={`st-pille farbe ${p.hausfarbe}`}>Hausfarbe {p.hausfarbe.toUpperCase()}</span>
         <span className="st-pille">achtet auf {BLICK_LABEL[p.blick]}</span>
+        {a.vorstandBereich ? (
+          <span className={`st-pille vorstand${a.vorstandBereich.passt ? " passt" : ""}`} data-testid="st-vorstand-passung">
+            {a.vorstandBereich.passt ? "passt zum Vorstandsziel" : `Vorstand will ${a.vorstandBereich.name}`}
+          </span>
+        ) : null}
       </div>
       <div className="st-geld">
         <div className="zeile">

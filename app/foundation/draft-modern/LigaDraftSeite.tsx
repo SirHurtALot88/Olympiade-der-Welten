@@ -12,6 +12,7 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
+import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
@@ -410,6 +411,8 @@ export default function LigaDraftSeite({
   ];
 
   const stil = hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as CSSProperties) : undefined;
+  /* START-ZIELE (22.12.): wonach gekauft wird, bleibt beim Draften sichtbar. */
+  const startZiel = mein ? startZielFuer(gameState, mein.teamId) : null;
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
@@ -418,6 +421,9 @@ export default function LigaDraftSeite({
         ...(mein
           ? [
               { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
+              ...(startZiel
+                ? [{ id: "ziel", label: "Vorstandsziel", gross: `Top ${startZiel.rang}`, klein: `${START_ZIEL_BEREICH_NAME[startZiel.bereich]} Top ${startZiel.bereichRang}`, titel: `Der Vorstand erwartet Gesamtrang ${startZiel.rang} oder besser und in ${START_ZIEL_BEREICH_NAME[startZiel.bereich]} einen Platz unter den besten ${startZiel.bereichRang}.`, testId: "draft-kachel-ziel" }]
+                : []),
               { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
             ]
           : []),

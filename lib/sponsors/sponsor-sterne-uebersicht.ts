@@ -31,7 +31,8 @@ import {
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { ANGEBOTS_REIHENFOLGE, kiSterneWahl, sterneAngebotRechnung, type SterneKiWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { farbStaerkeAlle, rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
-import { FARB_DISZIPLINEN, farbPunkteVon, type SterneZielStand } from "@/lib/sponsors/sponsor-sterne-ziele";
+import { FARB_DISZIPLINEN, farbPunkteVon, zielLatte, type SterneZielStand } from "@/lib/sponsors/sponsor-sterne-ziele";
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { SPONSOR_FARBE_LABEL } from "@/lib/sponsors/sponsor-topf-modell";
 import { istErsteSaison, ligaGroesseVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import {
@@ -82,6 +83,8 @@ export type SterneAngebotKarte = {
   marken: SponsorPraemienMarke[];
   konditionen: SterneKonditionen;
   zeilen: { ziel: string; laufzeit: string; treue: string; termine: string };
+  /** START-ZIELE (22.12.): liegt die Hausfarbe im Bereichsziel des Vorstands? `null` ohne die Regel. */
+  vorstandBereich?: { passt: boolean; name: string; rang: number } | null;
 };
 
 export type SterneFarbZeile = {
@@ -266,6 +269,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
   const offers = contract ? [] : getTeamSponsorOffers(gameState, teamId).filter((o) => o.sponsorSterne);
   const reihen = (o: (typeof offers)[number]) => ANGEBOTS_REIHENFOLGE.indexOf(o.sponsorSterne!.stufe);
   const kiWahl = offers.length ? kiSterneWahl(gameState, teamId, offers) : null;
+  const startZiel = startZielFuer(gameState, teamId);
   const angebote: SterneAngebotKarte[] = [...offers]
     .sort((a, b) => reihen(a) - reihen(b))
     .map((o) => {
@@ -297,7 +301,16 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
         alleRaenge: Object.fromEntries(p.arten.map((art) => [art, Array.from({ length: n }, (_, i) => sterneAuszahlung(k, art, i + 1))])),
         marken: k.marken,
         konditionen: k,
-        zeilen: zeilenText(p, p.zielTyp ? ZIEL_KURZ[p.zielTyp] : null),
+        zeilen: zeilenText(
+          p,
+          // START-ZIELE: beim Farbziel steht der verlangte Platz schon vor der Unterschrift da.
+          p.zielTyp === "farbplatz" && startZiel
+            ? `In ${SPONSOR_FARBE_LABEL[p.hausfarbe]} mindestens Farb-Platz ${zielLatte(gameState, teamId, "farbplatz", p.hausfarbe, p.termine).ziel} erreichen:`
+            : p.zielTyp
+              ? ZIEL_KURZ[p.zielTyp]
+              : null,
+        ),
+        vorstandBereich: startZiel ? { passt: p.hausfarbe === startZiel.bereich, name: SPONSOR_FARBE_LABEL[startZiel.bereich], rang: startZiel.bereichRang } : null,
       };
     });
 

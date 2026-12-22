@@ -663,6 +663,8 @@ services:
       OLY_ZEITFAHREN_KARTE: ${OLY_ZEITFAHREN_KARTE:-}
       # auslands-gm (lib/resolve/auslands-gm.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_GM: ${OLY_AUSLAND_GM:-}
+      # start-ziele (lib/resolve/start-ziele.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_START_ZIELE: ${OLY_START_ZIELE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
