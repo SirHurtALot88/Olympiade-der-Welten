@@ -82,7 +82,7 @@ function budget() {
     ${zeilen([["Vertrauen 5,5 mal 1,25", "+6,9"], ["Bitten über den Vorschlag hinaus", "0,0"], ["So viel Luft hattest du", "+6,9 Punkte", "gut"]])}
     <div class="luft"></div>
     <div class="zw"><span class="ul">Was das Ziel fürs Vertrauen heißt</span><small>Ziel Platz 8</small></div>
-    ${zeilen([["Ziel erreicht", "+0,50", "gut"], ["Ziel verfehlt", "−0,40", "schlecht"], ["Nächste Stufe der Freigabe", "ab 7,5"]])}
+    ${zeilen([["Platz 8, das Ziel", "+0,7", "gut"], ["Platz 13, wo du heute stehst", "+0,1", "gut"], ["Platz 20", "−0,7", "schlecht"], ["Jeder Platz", "±0,12"]])}
     <div class="luft"></div>
     <div class="zw"><span class="ul">Wo du heute stehst</span><small>nach Spieltag 4</small></div>
     <div class="zwei eins">
@@ -90,13 +90,13 @@ function budget() {
       <div class="box"><span class="ul">Gehaltstopf</span><b>73,7<small>von 81,4 C gebunden</small></b><div class="fuell"><i style="width:${73.7 / 81.4 * 100}%;background:var(--stufe-blau)"></i></div><span>Frei <b>7,7 C</b> je Saison</span></div>
     </div>
     <div class="luft"></div>
-    <div class="zw"><span class="ul">Kader</span><small>13 Spieler · Pflicht 12 · Platz für 16</small></div>
-    <div class="plaetze">${Array.from({ length: 16 }, (_, i) => `<i class="${i < 13 ? "an" : ""} ${i === 11 ? "pflicht" : ""}"></i>`).join("")}</div>
-    <p class="kl" style="margin-top:.4rem">Mit 7,7 C freiem Gehalt passt noch <b>ein weiterer Spieler</b> zum üblichen Gehalt in den Kader.</p>
+    <div class="zw"><span class="ul">Kader</span><small>13 Spieler · mindestens 12 · voll sind 18</small></div>
+    <div class="plaetze">${Array.from({ length: 18 }, (_, i) => `<i class="${i < 13 ? "an" : ""} ${i === 11 ? "pflicht" : ""} ${i >= 16 ? "jung" : ""}"></i>`).join("")}</div>
+    <p class="kl" style="margin-top:.4rem">Fünf Plätze sind frei, die letzten zwei nur für Spieler bis 23. Mit 7,7 C freiem Gehalt passt noch <b>ein weiterer Spieler</b> zum üblichen Gehalt.</p>
     <div class="luft rest"></div>
     <div class="warum" style="border-color:var(--stufe-blau);background:rgba(92,208,255,.06)"><b>Die Vereinbarung steht.</b> Neu verhandeln kannst du erst wieder im Transferfenster nach Spieltag 10.</div>
   </section>`;
-  const VER = [["Freigabe", "90 % Transfer · 90 % Gehalt", "aus dem Vertrauen 5,5"], ["Saisonziel", "Platz 8 von 20", "erreicht +0,50 · verfehlt −0,40 Vertrauen"], ["Rücklage", "27,7 C · normal", "unterschreiten kostet Vertrauen, sperrt aber nichts"], ["Gehaltsrahmen", "wie vorgeschlagen", "freiwillige Zusage, kein Deckel, kein Geldabzug"], ["Geld für Gebäude", "alles in den Kader", "nichts ist zweckgebunden"], ["Zusagen", "keine weiteren", ""], ["Geführt von", "dir selbst", "Gibst du den Bereich ab, führt die KI dasselbe Gespräch nach derselben Regel."]];
+  const VER = [["Freigabe", "90 % Transfer · 90 % Gehalt", "aus dem Vertrauen 5,5"], ["Saisonziel", "Platz 8 von 20", "Vertrauen nach Platz: Platz 8 bringt +0,7, Platz 13 +0,1, Platz 20 kostet 0,7"], ["Rücklage", "27,7 C · normal", "unterschreiten kostet Vertrauen, sperrt aber nichts"], ["Gehaltsrahmen", "wie vorgeschlagen", "freiwillige Zusage, kein Deckel, kein Geldabzug"], ["Geld für Gebäude", "alles in den Kader", "nichts ist zweckgebunden"], ["Zusagen", "keine weiteren", ""], ["Geführt von", "dir selbst", "Gibst du den Bereich ab, führt die KI dasselbe Gespräch nach derselben Regel."]];
   const mitte = `<section class="tafel">
     <header><h2>Vereinbarung für Saison 1</h2><small>unterschrieben vor dem Draft</small><span class="chip gut" style="margin-left:auto">✓ Vereinbart</span></header>
     <div class="oben3">

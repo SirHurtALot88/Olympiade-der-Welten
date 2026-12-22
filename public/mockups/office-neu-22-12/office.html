@@ -29,8 +29,8 @@ const vt = (x) => `<span class="vt ${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${v
 // ---------- Vorstandsziele (Felder wie im Spiel: Bereich, Laufzeit, Stand, Soll, Lage, Vertrauen bei erfüllt und verfehlt) ----------
 const ZIELE = [
   { ber: "Sport", lauf: "Diese Saison", lage: "warn", titel: "Die Erwartung übertreffen", text: "Dein Kader ist der dreizehntstärkste der Liga. Der Vorstand will trotzdem <b>Platz 8 oder besser</b>.",
-    art: "rang", ist: 13, soll: 8, rest: "Noch 5 Plätze", rest2: "4 Punkte hinter Platz 8 · 16 Spieltage Zeit", plus: 0, minus: 0,
-    tip: tip("Die Erwartung übertreffen", [["Erwartung nach Kaderstärke", "Platz 13 von 20"], ["Ziel des Vorstands", "Platz 8 oder besser"], ["Heute", "Platz 13 · 7 Punkte"], ["Platz 8 heute", "Black Panthers · 11 Punkte"], ["Noch zu holen", "bis 77 Punkte"], ["Lage", "gefährdet", true]], "Rechnerisch gut erreichbar, heute aber darunter. Gezählt wird der Platz nach Spieltag 20.") },
+    art: "rang", ist: 13, soll: 8, rest: "Noch 5 Plätze", rest2: "4 Punkte hinter Platz 8 · 16 Spieltage Zeit", plus: 0.7, minus: -0.7, heute: 0.1, stufen: [["Platz 8", 0.7], ["Platz 13", 0.1], ["Platz 20", -0.7]],
+    tip: tip("Die Erwartung übertreffen", [["Erwartung nach Kaderstärke", "Platz 13 von 20"], ["Ziel des Vorstands", "Platz 8 oder besser"], ["Heute", "Platz 13 · 7 Punkte"], ["Platz 8 heute", "Black Panthers · 11 Punkte"], ["Lage", "gefährdet", true], ["Vertrauen bei Platz 1", "+1,5"], ["Vertrauen bei Platz 8", "+0,7"], ["Vertrauen bei Platz 13", "+0,1"], ["Vertrauen bei Platz 17", "−0,4"], ["Vertrauen bei Platz 20", "−0,7"]], "Gebucht wird nach deinem Platz am Saisonende. Jeder Platz besser als die Erwartung bringt 0,12 Vertrauen, jeder schlechtere kostet 0,12.") },
   { ber: "Sport", lauf: "Diese Saison", frei: true, lage: "gut", titel: "Ein Spieler dreimal unter den besten 20", text: "Einer deiner Spieler soll an <b>drei Spieltagen</b> unter die besten 20 der Liga kommen.",
     art: "zahl", ist: 2, soll: 3, rest: "Noch 1 Mal", rest2: "Elythra war schon zweimal dabei", plus: 0.3, minus: 0,
     tip: tip("Ein Spieler dreimal unter den besten 20", [["Elythra · Spieltag 2", "Rang 12"], ["Elythra · Spieltag 4", "Rang 7"], ["Amber · Spieltag 1", "Rang 18"], ["Bester Stand", "2 von 3", true]], "Freiwilliges Ziel: Wer es verfehlt, verliert kein Vertrauen. Gezählt wird der Rang nach Player Points am Spieltag.") },
@@ -56,7 +56,7 @@ const zielZeile = (z) => `<div class="zr ${z.lage}"><i></i>
     <h3>${z.titel}</h3><p>${z.text}</p>${z.bild ? "</div>" : ""}</div>
   <div class="zf">${fortschritt(z)}<div class="rest">${z.rest}<small>${z.rest2}</small></div></div>
   <div class="zs">${z.wort ? `<b class="wort">${z.wort}</b>` : `<b>${z.art === "zahl" ? `${z.ist} / ${z.soll}` : `${z.ist}.`}</b><small>${z.art === "zahl" ? "von drei" : `Soll ${z.soll}.`}</small>`}</div>
-  <div class="zv"><span>Erfüllt</span>${vt(z.plus)}<span>Verfehlt</span>${vt(z.minus)}</div>
+  <div class="zv">${z.stufen ? z.stufen.map(([a, x]) => `<span>${a}</span>${vt(x)}`).join("") : `<span>Erfüllt</span>${vt(z.plus)}<span>Verfehlt</span>${vt(z.minus)}`}</div>
 </div>`;
 
 // ---------- Vertrauen: Halbkreis mit den fünf Stufen ----------
@@ -69,7 +69,7 @@ function uhr(v) {
     ${[0, 1.5, 3, 5, 7.5, 10].map((x) => { const [tx, ty] = pt(x, r + 17); return `<text x="${tx}" y="${+ty + 3}">${de(x, x % 1 ? 1 : 0)}</text>`; }).join("")}
     <line x1="${m1x}" y1="${m1y}" x2="${m2x}" y2="${m2y}" stroke="var(--creme)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 }
-const SUM = { plus: ZIELE.reduce((a, z) => a + z.plus, 0), minus: ZIELE.reduce((a, z) => a + z.minus, 0), heute: ZIELE.reduce((a, z) => a + (z.lage === "gut" ? z.plus : z.minus), 0) };
+const SUM = { plus: ZIELE.reduce((a, z) => a + z.plus, 0), minus: ZIELE.reduce((a, z) => a + z.minus, 0), heute: ZIELE.reduce((a, z) => a + (z.heute ?? (z.lage === "gut" ? z.plus : z.minus)), 0) };
 const freigabeBei = (x) => STUFEN.find(([a]) => x >= a)[2];
 const aufKurs = ZIELE.filter((z) => z.lage === "gut").length;
 
@@ -113,7 +113,7 @@ function vorstand() {
   </section>`;
 
   const ende = (x) => V.wert + x;
-  const abr = (titel, x, an) => `<div class="box ${an ? "an" : ""}"${tip(titel, [...ZIELE.map((z) => [z.titel, vz(titel === "Alle erfüllt" ? z.plus : titel === "Alle verfehlt" ? z.minus : z.lage === "gut" ? z.plus : z.minus)]), ["Vertrauen heute", de(V.wert)], ["Vertrauen am Saisonende", de(ende(x)), true]], `Freigabe in der nächsten Saison: ${freigabeBei(ende(x))} %.`)}><span class="ul">${titel}</span><b>${de(ende(x))}<small class="${x > 0 ? "gut" : x < 0 ? "schlecht" : ""}">${vz(x)}</small></b><span>Freigabe danach <b style="display:inline;font-size:inherit" class="${freigabeBei(ende(x)) < V.freigabe ? "warn" : ""}">${freigabeBei(ende(x))} %</b></span></div>`;
+  const abr = (titel, x, an) => `<div class="box ${an ? "an" : ""}"${tip(titel, [...ZIELE.map((z) => [z.titel, vz(titel === "Alle erfüllt" ? z.plus : titel === "Alle verfehlt" ? z.minus : z.heute ?? (z.lage === "gut" ? z.plus : z.minus))]), ["Vertrauen heute", de(V.wert)], ["Vertrauen am Saisonende", de(ende(x)), true]], `Freigabe in der nächsten Saison: ${freigabeBei(ende(x))} %.`)}><span class="ul">${titel}</span><b>${de(ende(x))}<small class="${x > 0 ? "gut" : x < 0 ? "schlecht" : ""}">${vz(x)}</small></b><span>Freigabe danach <b style="display:inline;font-size:inherit" class="${freigabeBei(ende(x)) < V.freigabe ? "warn" : ""}">${freigabeBei(ende(x))} %</b></span></div>`;
   const mitte = `<section class="tafel">
     <header><h2>Vorstandsziele</h2><small>Saison 1 · abgerechnet nach Spieltag 20</small>
       <span class="chip gut" style="margin-left:auto"${tip("Ziele passen zusammen", [["Geprüfte Paare", "10"], ["Widersprüche", "0", true]], "Kein Ziel verlangt, was ein anderes verbietet.")}>✓ Ohne Widerspruch</span>

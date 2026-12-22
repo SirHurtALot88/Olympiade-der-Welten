@@ -179,7 +179,7 @@
 .rsum b { font-size: 3.3rem; line-height: 1; font-weight: 700; }
 .rsum small { font-size: 1.1rem; color: var(--leise); font-weight: 600; }
 .rech .kl { margin-top: .3rem; }
-.plaetze { display: grid; grid-template-columns: repeat(16, 1fr); gap: .3rem; height: 1.3rem; flex: none; }
+.plaetze { display: grid; grid-template-columns: repeat(18, 1fr); gap: .3rem; height: 1.3rem; flex: none; }
 .plaetze i { border-radius: .15rem; background: #222a3a; }
 .plaetze i.an { background: var(--stufe-gruen); }
 .plaetze i.pflicht { box-shadow: .25rem 0 0 -.05rem var(--grund), .4rem 0 0 -.05rem var(--creme); }
@@ -247,3 +247,4 @@
 .passt .fuell { margin: 0; position: relative; overflow: visible; }
 .passt .fuell u { position: absolute; top: -.28rem; bottom: -.28rem; width: 2px; background: var(--tinte); }
 .passt b.schlecht { color: var(--stufe-rot); }
+.plaetze i.jung { background: none; border: 1px dashed var(--linie-2); }

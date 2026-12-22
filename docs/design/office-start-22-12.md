@@ -86,6 +86,8 @@ Wert, bevor man sie öffnet.
   die Stimmung aller Spieler mit dem Grund, und was die Binde Spieltag für Spieltag bewirkt hat. Die alten „Front Office Notizen“
   wandern auf die Startseite unter „Was zu tun ist“.
 
+Ein voller Kader hat 18 Plätze: 16 und zwei für Spieler bis 23. Zwölf ist das Minimum.
+
 Anrede und Fürwörter kommen immer vom Spieler. Dorga ist eine Frau: „Der Vorstand hängt an Dorga. Sie soll bis zum Saisonende im
 Kader bleiben.“
 
@@ -99,7 +101,8 @@ Sechs Kacheln (Tabelle, nächstes Spiel, zu tun, Sponsorziel, Form, Verletzte), 
 - **Kasse:** der Stand nach jedem Spieltag als Linie. Durchgezogen ist, was war, gestrichelt die Hochrechnung bis zum Saisonende,
   dazu die Linie der Notrücklage. Der Hover zeigt je Spieltag Einnahmen und Gehälter.
 - **Sponsorziel:** das Ziel als Satz, eine Rangleiste mit Zielbereich und die Prämien nach Tabellenplatz.
-- **Tabelle:** der Ausschnitt rund um das eigene Team, mit Tabellenführer, Ziel des Vorstands, nächstem Gegner und Abstiegsplatz.
+- **Tabelle:** der Ausschnitt rund um das eigene Team, mit Tabellenführer, Ziel des Vorstands, nächstem Gegner, Relegation
+  (Platz 17 und 18 gegen Platz 4 und 3 der Liga 2) und Abstieg (Platz 19 und 20), nach `lib/season/aufstieg-playoff.ts`.
 - **Form:** die letzten vier Spieltage, der letzte im Einzelnen, und wer im Kader im Aufwind oder im Tief ist.
 - **Verletzte und Belastung:** wer fehlt und bis wann, darunter die am meisten belasteten Spieler.
 - **Leiste unten:** der Rang der eigenen Kaderstärke in allen 20 Disziplinen. Die Disziplinen des nächsten Spieltags sind markiert.
@@ -127,7 +130,8 @@ Spiel nie ein fester Name.
 
 ## 7. Wo der Entwurf vom Spiel abweicht
 
-1. **Abrechnung der Ziele.** Der Entwurf zählt in „Bleibt es wie heute“ jedes Ziel, das auf Kurs ist, als erfüllt (5,5 wird 6,1).
+1. **Abrechnung der Ziele.** Der Entwurf zählt in „Bleibt es wie heute“ jedes Ziel, das auf Kurs ist, als erfüllt, und das
+   Saisonziel mit dem heutigen Platz (5,5 wird 6,2).
    Das Spiel zählt heute nur entschiedene Ziele und solche, die als gefährdet gespeichert sind (`office-modell.ts` ab Zeile 255,
    im Spielstand +0,2). Entscheidung des Koordinators: Der Entwurf bleibt so, das Spiel wird beim Einbau angepasst.
 2. **Bilanz ab Spieltag 1.** Das Spiel zeigt die Bilanz erst nach dem ersten Urteil. Der Entwurf zeigt den laufenden Stand mit
@@ -140,11 +144,17 @@ Spiel nie ein fester Name.
 
 ## 8. Offene Punkte
 
-- **Ziel „Die Erwartung übertreffen“ zeigt ±0 fürs Vertrauen.** Die Budget-Ansicht nennt für dasselbe Saisonziel +0,50 bei
-  erreicht und −0,40 bei verfehlt. Vermutlich wird die Wirkung über die Vereinbarung gebucht und steht deshalb beim Ziel mit ±0.
-  Die Abrechnung im Entwurf (4,7, 6,1, 6,6) enthält diese ±0,5 nicht. Der Koordinator prüft das getrennt.
+- **Vertrauen fürs Saisonziel, geklärt am 23.12.** Gebucht wird nach dem Platz am Saisonende: 0,1 plus 0,12 je Platz, den das
+  Team besser steht als die Erwartung nach Kaderstärke (`getExpectationRankObjective`,
+  `lib/board/team-season-objectives-service.ts` ab Zeile 680). Für Well Done (Erwartung Platz 13): Platz 8 bringt +0,7, Platz 13
+  +0,1, Platz 20 kostet 0,7. Vorstand und Budget zeigen jetzt diese Werte. Zwei Fehler im Spiel, beim Einbau zu beheben:
+  Das Office zeigt für dieses Ziel ±0 (`lib/finance/office-modell.ts`, Zeilen 196 und 197). Das Budget-Gespräch zeigt für die
+  Stufe „Ziel des Vorstands“ +0,50 und −0,40 (`AMBITION_FOLGE`), dafür gibt es keine Buchung, es ist nur Anzeige. Die anderen
+  Stufen (höher, tiefer, alles) buchen eigene Ziele zusätzlich.
+- **Nebenbefund, ungeprüft:** `calculateBoardConfidence` rechnet die Ziel-Wirkungen schon laufend ein, die Abrechnung am
+  Saisonende addiert sie erneut auf den gespeicherten Wert. Das könnte doppelt buchen und gehört vor dem Einbau geprüft.
 - **„Punkte heute“ auf der Startseite.** Climbing hat 6 Plätze und Showcase 5, nach der Drei-Punkte-Regel wären 6 Punkte zu holen.
-  Die Startseite im Spielstand nennt 5. Bitte beim Einbau prüfen.
+  Die Startseite im Spielstand nennt 5. Laut Koordinator sind 6 richtig, das Spiel wird beim Bau korrigiert.
 - **MacBook (1710 × 1112).** Der Schirm ist höher als 16:9. Tabellen und Listen wachsen mit, in einigen Seitenspalten bleibt
   trotzdem Luft. Beim Einbau die Zeilenhöhe dort mitwachsen lassen.
 - **Kacheln der anderen Seiten.** Für Transfermarkt und Spielerprofil sind nur Kopf und Kachelreihe gezeigt, nicht die Seiten.
