@@ -4755,12 +4755,12 @@ export type SeasonSnapshotAwardRecord = {
 /** Siehe `lib/season/karriere-archiv.ts`. Kompakte Felder, weil es je Saison rund 2.200 Einträge sind. */
 export type KarriereArchiv = {
   version: 1;
-  /** [Spieler, Auslandsklub (oder null), Platz des Klubs, PP, Einsätze, Gehalt, Marktwert]; `null` = unbekannt. */
-  ausland: Array<[string, string | null, number | null, number | null, number | null, number | null, number | null]>;
+  /** [Spieler, Auslandsklub (oder null), Platz des Klubs, PP, Einsätze, Gehalt, Marktwert, Attribut-Schnitt]; `null` = unbekannt. */
+  ausland: Array<[string, string | null, number | null, number | null, number | null, number | null, number | null, (number | null)?]>;
   /** Verletzungen im Ausland: [Spieler, Spieltag, Ausfall in Spieltagen, Diagnose]. */
   ausfaelle: Array<[string, number, number, string | null]>;
-  /** Kaderspieler unserer Teams ohne einen Einsatz: [Spieler, Team, Gehalt, Marktwert]. */
-  bank: Array<[string, string, number | null, number | null]>;
+  /** Kaderspieler unserer Teams ohne einen Einsatz: [Spieler, Team, Gehalt, Marktwert, Attribut-Schnitt]. */
+  bank: Array<[string, string, number | null, number | null, (number | null)?]>;
   /** Podest-Plätze: [Spieler, Spieltag, Disziplin, Platz 1 bis 3]. */
   podeste: Array<[string, number, string, number]>;
   /** Spieler des Spiels (meiste PP eines Duells): [Spieler, Spieltag, Disziplin]. */

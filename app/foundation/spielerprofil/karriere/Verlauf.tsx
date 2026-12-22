@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { Tafel } from "@/app/foundation/spielerprofil/bausteine";
 import { platzStufe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import type { StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -51,6 +52,7 @@ export function VerlaufTafel({ zeilen }: { zeilen: SichtZeile[] }) {
     { text: "Player Points", rechts: z.pp == null ? "–" : de(z.pp) },
     { text: "PP-Rang", rechts: z.ppRang == null ? "–" : `${z.ppRang} von ${z.ppRangVon}` },
     { text: "Stärke", rechts: z.staerke == null ? "–" : de(z.staerke) },
+    { text: "Echter Schnitt", rechts: z.staerkeRoh == null ? "–" : de(z.staerkeRoh) },
     { text: "Marktwert", rechts: z.mwText ?? "–" },
     { text: "Medaillen", rechts: z.gold == null ? "–" : [`${z.gold} G`, z.silber == null ? null : `${z.silber} S`, z.bronze == null ? null : `${z.bronze} B`, z.podium ? `${z.podium}× Podium` : null].filter(Boolean).join(" · ") },
     { text: "Verpasste Spieltage", rechts: z.verpasst ?? "–" },
@@ -96,10 +98,7 @@ export function VerlaufTafel({ zeilen }: { zeilen: SichtZeile[] }) {
                 {x == null ? null : <i className={z.laeuft ? "is-lauf" : undefined} style={{ height: `${Math.max(2, hoehe(z, x) * 0.84)}%`, background: farbe(erg) }} />}
               </span>
               <span className="kr-saeule__lab">
-                {z.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={z.logoUrl} alt="" />
-                ) : null}
+                {z.logoUrl ? <OptimizedMediaImage className="kr-saeule__wappen" src={z.logoUrl} alt="" fallback={<></>} /> : null}
                 S{z.saisonNr}
               </span>
               <span className="kr-saeule__aus">{z.verpasst ? `✚ ${z.verpasst}${eng ? "" : " ST"}` : ""}</span>

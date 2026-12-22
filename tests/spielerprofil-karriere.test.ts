@@ -106,6 +106,27 @@ describe("Karriereseite: Modell", () => {
     expect(d.zeilen[1]).toMatchObject({ saisonNr: 2, ort: "unbekannt", teamId: null, einsaetze: null, pp: null, gold: null, verletzungen: null });
   });
 
+  it("Stärke wie oben im Profil, der echte Schnitt daneben; alte Saison aus dem Stand am Saisonende, sonst „–“", () => {
+    const namen = ["power", "health", "determination", "stamina", "speed", "dexterity", "awareness", "intelligence", "will", "charisma", "spirit", "torment"];
+    const alle = (w: number) => Object.fromEntries(namen.map((n) => [n, w]));
+    const basisStand = stand([ausland, alt], {
+      players: [{ id: "a", name: "A", marketValue: 30, injuryHistory: [], attributeSheetStats: alle(60) }],
+      playerProgressionEvents: [{ eventId: "e", playerId: "a", seasonId: "season-2", timestamp: "1", progressionSnapshotAfter: { attributes: alle(50) } }],
+    });
+    (basisStand.seasonState as Record<string, unknown>).staerkeAnker = { median: 50, best: 75 };
+    const d = baueKarriereSeite(basisStand, "a", { ledger: LEDGER as never })!;
+    expect(d.zeilen.map((z) => [z.staerkeRoh, z.staerke])).toEqual([[null, null], [50, 60], [60, 76]]);
+  });
+
+  it("Kauf aus dem Ausland ohne genannten Abgeber zählt als Wechsel vom Auslandsklub", () => {
+    const kauf = { id: "k", playerId: "a", seasonId: "season-2", matchdayId: "matchday-1", transferType: "buy", fromTeamId: null, toTeamId: "T", fee: 0 };
+    const d = baueKarriereSeite(stand([ausland, alt], { transferHistory: [kauf] }), "a", { ledger: LEDGER as never })!;
+    const wechsel = d.stationen.filter((s) => s.art === "wechsel");
+    expect(wechsel).toHaveLength(1);
+    expect(wechsel[0]).toMatchObject({ saisonNr: 2, titel: "Wechsel" });
+    expect(wechsel[0]!.zusatz).toContain("→ Team T");
+  });
+
   it("vor dem ersten Spieltag gibt es noch keinen MVS und keinen PP-Rang", () => {
     const ratings = new Map([["a", { mvs: 0, mvsRank: 1, ppsSeasonRank: 1 }]]);
     const d = baueKarriereSeite(stand([]), "a", { ledger: [], ratingsById: ratings as never })!;
@@ -121,14 +142,14 @@ describe("Karriereseite: Archiv am Saisonende", () => {
 
   it("ohne Auslandswertung sind PP und Einsätze unbekannt, mit Wertung ist „nicht gespielt“ eine 0", () => {
     const ohne = baueKarriereArchiv({ gameState: stand([], welt()), seasonId: "season-3", ledger: [], mitEinsatz: new Set() });
-    expect(ohne.ausland).toEqual([["a", KLUB, null, null, null, 2, 30]]);
+    expect(ohne.ausland).toEqual([["a", KLUB, null, null, null, 2, 30, null]]);
     const mit = baueKarriereArchiv({
       gameState: stand([], welt({ wertung: { saison: 3, bisSpieltag: 0, spieler: [], tabelle: [], verletzungen: [] } })),
       seasonId: "season-3",
       ledger: [],
       mitEinsatz: new Set(),
     });
-    expect(mit.ausland).toEqual([["a", KLUB, null, 0, 0, 2, 30]]);
+    expect(mit.ausland).toEqual([["a", KLUB, null, 0, 0, 2, 30, null]]);
   });
 
   it("nach dem Jahresabschluss der Welt wird nichts geraten, und ein Neubau behält den alten Stand", () => {
@@ -141,7 +162,7 @@ describe("Karriereseite: Archiv am Saisonende", () => {
   it("Podeste und Bank; das Archiv übersteht das Verdichten alter Saisons", () => {
     const archiv = baueKarriereArchiv({ gameState: stand([]), seasonId: "season-3", ledger: [...LEDGER, eintrag("matchday-2", 3, 1)] as never, mitEinsatz: new Set() });
     expect(archiv.podeste).toEqual([["a", 1, "zeitfahren", 1], ["a", 2, "zeitfahren", 3]]);
-    expect(archiv.bank).toEqual([["a", "T", 5, 30]]);
+    expect(archiv.bank).toEqual([["a", "T", 5, 30, null]]);
     expect(verdichteSchnappschuss(schnappschuss(2, { karriereArchiv: archiv })).karriereArchiv).toEqual(archiv);
   });
 });

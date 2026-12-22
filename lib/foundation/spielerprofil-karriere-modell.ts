@@ -9,7 +9,7 @@
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { resolveArchivedSeasonPlayerMarketValue } from "@/lib/foundation/player-display-market-value";
 import { schnappschuesseFuerSpielerhistorie } from "@/lib/foundation/player-discipline-rank-core";
@@ -36,7 +36,9 @@ import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
 import { buildHistoricalLeagueTierLookup } from "@/lib/season/league-history";
-import { berechneOvrLigaJeSpieler, leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
+import { leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { buildPlayerSupport } from "@/lib/season/player-support";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
@@ -253,9 +255,21 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   for (const id of Object.keys(kontoSpieler?.saisons ?? {})) belege.push(parseSeasonNumber(id));
   const ersteNr = Math.max(fruehesEnde + 1, Math.min(...belege.filter((n) => n >= 1 && n <= aktNr)));
 
-  const ovrAktuell = berechneOvrLigaJeSpieler(gameState, ratings as Map<string, PlayerRatingContractRow>);
-  const ovrFeld = [...ovrAktuell.values()];
-  const staerkeStufe = (wert: number | null): StufenErgebnis | null => (wert == null ? null : stufeFuer({ wert, skala: "absolut", feld: ovrFeld }));
+  // STÄRKE wie oben im Profil (Mittel der zwölf Attribute, am Anker der Welt gestreckt); der echte Schnitt steht im Hover.
+  const skala = staerkeSkalaFuer(gameState);
+  const staerkeStufe = (wert: number | null): StufenErgebnis | null => (wert == null || !skala ? null : stufeFuer({ wert, skala: "absolut", feld: skala.feld }));
+  /** Echter Attribut-Schnitt am Ende einer abgeschlossenen Saison: aus der Entwicklung am Saisonende, sonst aus dem Archiv (Ausland, Bank). */
+  const schnittAmEnde = (nr: number): number | null => {
+    const ereignis = [...(gameState.playerProgressionEvents ?? [])]
+      .filter((e) => e.playerId === playerId && parseSeasonNumber(e.seasonId) === nr)
+      .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
+      .pop();
+    const stand = ereignis?.progressionSnapshotAfter?.attributes ?? ereignis?.progressionSnapshotBefore?.attributes;
+    const ausEreignis = stand ? mittelDerZwoelfAttribute({ attributeSheetStats: stand as Player["attributeSheetStats"] }) : null;
+    if (ausEreignis != null) return ausEreignis;
+    const archiv = snapshots.get(nr)?.karriereArchiv;
+    return archiv?.ausland.find((a) => a[0] === playerId)?.[7] ?? archiv?.bank.find((b) => b[0] === playerId)?.[4] ?? null;
+  };
   const ligaLookup = buildHistoricalLeagueTierLookup(gameState);
   const ligaKurz = (seasonId: string, teamId: string | null): "L1" | "L2" | null => {
     const stufe = teamId ? ligaLookup(seasonId, teamId) : null;
@@ -349,6 +363,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       men: null,
       soc: null,
       staerke: null,
+      staerkeRoh: null,
       staerkeStufe: null,
       marktwert: null,
       gehalt: null,
@@ -359,9 +374,10 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     };
   };
 
-  const mitStaerke = (z: KarriereZeile, wert: number | null): KarriereZeile => {
-    z.staerke = wert;
-    z.staerkeStufe = staerkeStufe(wert);
+  const mitStaerke = (z: KarriereZeile, schnitt: number | null): KarriereZeile => {
+    z.staerkeRoh = schnitt == null || !skala ? null : zehntel(schnitt);
+    z.staerke = schnitt == null || !skala ? null : zehntel(skala.relativ(schnitt));
+    z.staerkeStufe = staerkeStufe(z.staerke);
     return z;
   };
 
@@ -370,7 +386,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     const zeilen: KarriereZeile[] = [];
     const inLiga = Boolean(kader) || eigene.length > 0;
     const imAusland = Boolean(weltKlub) || Boolean(weltPp);
-    const ovr = ovrAktuell.get(playerId) ?? null;
+    const schnittHeute = mittelDerZwoelfAttribute(player);
     if (inLiga) {
       const teamId = kader?.teamId ?? eigene[eigene.length - 1]?.teamId ?? null;
       const z = basis(aktNr, "liga", teamId);
@@ -401,7 +417,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       const vertrag = resolvePlayerEconomyContract({ playerId, player, rosterEntry: kader });
       z.marktwert = zahl(vertrag.marketValue);
       z.gehalt = kader ? zahl(vertrag.salary ?? kader.salary) : null;
-      mitStaerke(z, ovr);
+      mitStaerke(z, schnittHeute);
       zeilen.push(z);
     }
     if (imAusland) {
@@ -414,7 +430,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.pp = wertung ? zehntel(weltPp?.[1] ?? 0) : null;
       z.gehalt = zahl(weltVertrag?.g);
       z.marktwert = inLiga ? null : zahl(player.marketValue);
-      mitStaerke(z, inLiga ? null : ovr);
+      mitStaerke(z, inLiga ? null : schnittHeute);
       // Zurückgeholt: die Auslandsmonate liegen vor denen bei uns, sonst danach.
       if (weltKlub) zeilen.push(z);
       else zeilen.unshift(z);
@@ -425,7 +441,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.pp = 0;
       Object.assign(z, nullPlaetze, bereiche([]));
       z.marktwert = zahl(player.marketValue);
-      mitStaerke(z, ovr);
+      mitStaerke(z, schnittHeute);
       zeilen.push(z);
     }
     return zeilen;
@@ -439,7 +455,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     const bank = archiv?.bank.find((b) => b[0] === playerId) ?? null;
     const ausland = archiv?.ausland.find((a) => a[0] === playerId) ?? null;
     const zeilen: KarriereZeile[] = [];
-    const ovr = snapshot ? leseOvrLiga(snapshot, playerId) : null;
+    const schnitt = schnittAmEnde(nr);
     const records = snapshot ? resolveSeasonSnapshotTeamRecords(snapshot) : [];
     const platzVon = (teamId: string | null) => zahl(records.find((t) => t.teamId === teamId)?.rank);
     const marktwert = (snapshotWert: number | null) =>
@@ -475,7 +491,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.beste = row.bestDisciplineId ? { id: row.bestDisciplineId, label: row.bestDisciplineLabel ?? disziplinById.get(row.bestDisciplineId)?.name ?? row.bestDisciplineId } : null;
       z.marktwert = marktwert(row.marketValue ?? null);
       z.gehalt = zahl(row.salary);
-      mitStaerke(z, ovr);
+      mitStaerke(z, schnitt);
       zeilen.push(z);
     } else if (bank) {
       const z = basis(nr, "liga", bank[1]);
@@ -485,7 +501,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       Object.assign(z, nullPlaetze, bereiche([]));
       z.gehalt = zahl(bank[2]);
       z.marktwert = marktwert(bank[3]);
-      mitStaerke(z, ovr);
+      mitStaerke(z, schnitt);
       zeilen.push(z);
     }
 
@@ -498,7 +514,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.gehalt = zahl(gehalt);
       if (zeilen.length === 0) {
         z.marktwert = zahl(wert);
-        mitStaerke(z, ovr);
+        mitStaerke(z, schnitt);
         zeilen.push(z);
       } else if (klubId && zeilen[0]!.teamId && transfersGeordnet.some((t) => transferNr(t) === nr && t.fromTeamId === klubId)) {
         zeilen.unshift(z);
@@ -531,7 +547,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.verpasst = null;
     }
     if (snapshot) z.marktwert = marktwert(null);
-    mitStaerke(z, ovr);
+    mitStaerke(z, schnitt);
     return [z];
   };
 
@@ -596,6 +612,27 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       draft,
       sortierung: nr * 1000 + (spieltag ?? 0),
     });
+  }
+  /* Wechsel von und zu Auslandsklubs: der Kauf beim Pool nennt oft keinen Abgeber, und zwischen den Auslandsklubs gibt es keinen
+     Transfer-Eintrag. Die Saisonzeilen zeigen den Wechsel trotzdem, dann steht er hier und zählt mit. */
+  let vorher: KarriereZeile | null = null;
+  for (const z of zeilen) {
+    if (z.ort === "frei" || z.ort === "unbekannt") vorher = null;
+    if (!z.teamId || (z.ort !== "liga" && z.ort !== "ausland")) continue;
+    const von = vorher;
+    vorher = z;
+    if (!von?.teamId || von.teamId === z.teamId || (von.ort !== "ausland" && z.ort !== "ausland")) continue;
+    const eintrag = transfers.find(
+      (t) => [von.saisonNr, z.saisonNr].includes(transferNr(t)) && t.toTeamId === z.teamId && (!t.fromTeamId || t.fromTeamId === von.teamId),
+    );
+    if (eintrag?.fromTeamId) continue;
+    if (!eintrag && transfers.some((t) => [von.saisonNr, z.saisonNr].includes(transferNr(t)) && t.fromTeamId === von.teamId && t.transferType === "sell")) continue;
+    const zusatz = [`${teamName(von.teamId)} → ${teamName(z.teamId)}`, betrag(eintrag?.fee)].filter(Boolean).join(" · ");
+    const station = eintrag ? stationen.find((s) => s.id === eintrag.id) : null;
+    if (station) Object.assign(station, { art: "wechsel", titel: "Wechsel", zusatz });
+    else {
+      stationen.push({ id: `wechsel-${z.saisonNr}-${z.teamId}`, art: "wechsel", stufe: null, titel: "Wechsel", zusatz, saisonNr: z.saisonNr, spieltag: null, draft: false, sortierung: z.saisonNr * 1000 });
+    }
   }
   for (const e of gameState.seasonState.contractEvents ?? []) {
     if (e.playerId !== playerId) continue;
@@ -665,7 +702,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       }))
       .filter((t) => t.spieltag > 0)
       .sort((a, b) => a.spieltag - b.spieltag),
-    fruehere: fruehere.map((f) => ({ leben: f.leben, saisonNr: f.saison, alterEnde: f.alterEnde, teamName: teamName(f.teamId), staerke: f.staerke })),
+    fruehere: fruehere.map((f) => ({ leben: f.leben, saisonNr: f.saison, alterEnde: f.alterEnde, teamName: teamName(f.teamId) })),
     ersteSaison: istErsteSaison(gameState, playerId),
     geschichte: player.flavorDe?.trim() || null,
   };

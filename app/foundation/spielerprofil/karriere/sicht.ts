@@ -32,6 +32,7 @@ export function sichtZeilen(zeilen: ReadonlyArray<KarriereZeile>, regeln: Sichtr
       alter: regeln.alterVerdeckt ? null : z.alter,
       staerke: regeln.staerkeVerdeckt ? null : z.staerke,
       staerkeStufe: regeln.staerkeVerdeckt ? null : z.staerkeStufe,
+      staerkeRoh: regeln.staerkeVerdeckt ? null : z.staerkeRoh,
       staerkeVerdeckt: regeln.staerkeVerdeckt,
       gehalt: regeln.gehaltVerdeckt ? null : z.gehalt,
       gehaltVerdeckt: regeln.gehaltVerdeckt,

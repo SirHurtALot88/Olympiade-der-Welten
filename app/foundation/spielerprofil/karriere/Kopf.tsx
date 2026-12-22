@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getClassColorClassName } from "@/app/foundation/classVisuals";
 import { AwardZeichen, MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil/start/Zeichen";
@@ -65,12 +66,7 @@ export function KarriereKopf({ data, daten, zeilen, alter }: { data: PlayerDetai
   return (
     <section className="kr-kopf" data-testid="spielerprofil-karriere-kopf">
       <div className="kr-wer">
-        {data.portraitUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="kr-bild" src={data.portraitUrl} alt="" />
-        ) : (
-          <span className="kr-bild" aria-hidden="true" />
-        )}
+        <OptimizedMediaImage className="kr-bild" src={data.portraitUrl} alt="" fallbackLabel={data.name} fallback={<span className="kr-bild" aria-hidden="true" />} />
         <div className="kr-wer__text">
           <PassendText as="span" mindest={0.6} className="kr-name">
             {data.name}

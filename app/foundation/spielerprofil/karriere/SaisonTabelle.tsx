@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { AwardZeichen, MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil/start/Zeichen";
 import { PassendText } from "@/components/foundation/PassendText";
 import { kaestchenKlasse, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -246,10 +247,7 @@ const SPALTEN: Spalte[] = [
     sort: (z) => z.teamName,
     zelle: (z) => (
       <Tipp inhalt={teamHover(z)} klasse="kr-team" ausrichtung="links">
-        {z.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="kr-wappen" src={z.logoUrl} alt="" />
-        ) : null}
+        {z.logoUrl ? <OptimizedMediaImage className="kr-wappen" src={z.logoUrl} alt="" fallbackLabel={z.teamName?.slice(0, 2).toUpperCase()} /> : null}
         <PassendText as="span" mindest={0.7} className="kr-passt">
           {z.teamName ?? (z.ort === "frei" ? "ohne Verein" : "–")}
           {z.teamTeile ? <small> +{z.teamTeile.length - 1}</small> : null}
@@ -432,7 +430,7 @@ const SPALTEN: Spalte[] = [
     kopf: "Stärke",
     breite: 6.3,
     neu: true,
-    erklaerung: "Stärke am Saisonende auf unserer Liga-Skala (der Beste unserer Liga steht bei 100), mit Veränderung zur Vorsaison",
+    erklaerung: "Stärke wie oben im Profil, am Saisonende bzw. heute, mit Veränderung zur Vorsaison. 100 entspricht einem echten Attribut-Schnitt von 78",
     sort: (z) => z.staerke,
     best: { wert: (z) => z.staerke, richtung: 1 },
     zelle: (z, c) => (
@@ -440,7 +438,7 @@ const SPALTEN: Spalte[] = [
         inhalt={
           <Liste
             titel={`Stärke · ${saisonKurz(z)}`}
-            hinweis={z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? vorErfassung : `Auf der Skala unserer Liga: der Beste steht bei 100. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
+            hinweis={z.staerkeVerdeckt ? "Erst nach dem Scouting sichtbar." : z.staerke == null ? vorErfassung : `Echter Schnitt der 12 Attribute: ${de(z.staerkeRoh)}. ${z.laeuft ? "Stand heute." : "Stand am Saisonende."}`}
           />
         }
       >
@@ -594,7 +592,7 @@ const BREITE = SPALTEN.reduce((s, sp) => s + sp.breite, 0);
 /** Ab so vielen Zeilen scrollt nur die Tabelle; Kopf und Summen bleiben stehen (Chris: nie die Seite). */
 export const TABELLE_VOLL_AB = 10;
 
-export function SaisonTabelle({ daten, zeilen, verdecktStaerke }: { daten: KarriereDaten; zeilen: SichtZeile[]; verdecktStaerke: boolean }) {
+export function SaisonTabelle({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
   const [sort, setSort] = useState<{ k: string; auf: boolean }>({ k: "s", auf: false });
   const ctx = useMemo<Ctx>(() => {
     const vorige = new Map<string, SichtZeile | null>();
@@ -668,7 +666,7 @@ export function SaisonTabelle({ daten, zeilen, verdecktStaerke }: { daten: Karri
           {daten.fruehere.map((f) => (
             <tr key={`leben-${f.leben}`} className="is-leben">
               <td colSpan={SPALTEN.length}>
-                Früheres Leben {f.leben} · bis S{f.saisonNr}, {f.alterEnde} Jahre{f.teamName ? ` · ${f.teamName}` : ""} · Stärke {verdecktStaerke ? "–" : de(f.staerke)}
+                Früheres Leben {f.leben} · bis S{f.saisonNr}, {f.alterEnde} Jahre{f.teamName ? ` · ${f.teamName}` : ""}
               </td>
             </tr>
           ))}

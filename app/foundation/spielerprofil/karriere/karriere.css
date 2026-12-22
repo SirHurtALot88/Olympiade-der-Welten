@@ -63,7 +63,9 @@
 .spr .kr-st th button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 0.15em; cursor: pointer; white-space: nowrap; }
 .spr .kr-st th[aria-sort] button { color: var(--bc-tinte); }
 .kr-st th button i { font-style: normal; font-size: 0.7em; }
-.kr-st th .sps-sym { width: 1.35em; height: 1.35em; }
+.kr-st th .sps-sym { width: 1.15em; height: 1.15em; }
+/* Luft unter der Linie der Gruppenüberschrift, damit die Medaillen nicht hineinragen. */
+.kr-st thead tr:not(.kr-gruppen) th { padding-top: 0.35em; }
 .kr-streifen { display: inline-block; width: 0.22em; height: 0.9em; border-radius: 0.1em; margin-right: 0.3em; }
 .kr-st .is-li { text-align: left; }
 .kr-st .is-mi { text-align: center; }
