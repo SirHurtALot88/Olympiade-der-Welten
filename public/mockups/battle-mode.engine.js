@@ -5354,11 +5354,9 @@
   // Requisiten). Reine Canvas-Primitiven (Bordmittel, wie Hantel/Kufe/Schlaeger): eine duenne
   // helle Klinge, ein kurzer dunkler Griff, eine Glocke (Parierteller) am Ankerpunkt — bewusst
   // KEIN ovaler Rahmen wie beim Tennisschlaeger, ein Degen ist keine Saitenflaeche.
-  let fechtDegenNeigung=0, fechtDegenAus=false, fechtDegenFang=null;   // Iso-Planke (46-10): Klinge folgt der schraegen Bahn (rad, 0 = alte Bahn); wartende Fechter auf der Galerie ohne Degen
+  let fechtDegenNeigung=0, fechtDegenAus=false;   // Iso-Planke (46-10): Klinge folgt der schraegen Bahn (rad, 0 = alte Bahn); wartende Fechter auf der Galerie ohne Degen
   function zeichneDegen(ctx,x,y,s,richtung,phase){
     if(fechtDegenAus)return;
-    // Iso-Planke (46-10): die Buehne zeichnet die Klingen selbst (sie muessen sich treffen) und fragt hier nur Hand und Groesse ab
-    if(fechtDegenFang){ const m=ctx.getTransform(), p0=m.transformPoint(new DOMPoint(x,y)), p1=m.transformPoint(new DOMPoint(x+s,y)); fechtDegenFang.x=p0.x; fechtDegenFang.y=p0.y; fechtDegenFang.s=Math.hypot(p1.x-p0.x,p1.y-p0.y); return {kx:x,ky:y}; }
     const p=FECHTEN_PHASEN[phase]||FECHTEN_PHASEN.engarde;
     const blick=richtung===3?1:richtung===1?-1:0;
     const eff=blick||1;
@@ -48054,7 +48052,7 @@
     GARDE:55,M:1.25/55,                                  // Einheiten der Regie (stepFechten) -> Meter: En-garde 2,5 m
     SETZEN:0.5,STURZ:4.0,
     WACKEL:0.3,PLATSCH:1.15,HALT:2.6,                      // Sturz: wackeln, fallen, Aufschlag, Kamera haelt, ab HALT zurueck
-    EIN:2.2,WORT:2.6,SCHLAG:0.65,ENDE:3.0});
+    EIN:2.2,SCHLAG:0.65,ENDE:3.0,SPIEL_MAX:290});   // SPIEL_MAX: bis dahin (Sim-s) werden Wortgefechte in voller Laenge ausgespielt
   let fiQa=null;                                          // "flach" = alte Bahn (nur Sichtpruefung)
   const fiSt={bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,kam:null,letzteT:null,marken:new WeakMap(),funken:[],hand:new WeakMap(),stoesse:new Map(),mess:[],gemessen:new WeakSet(),kontakt:[null,null]};
   const FI_BILDER=Object.freeze({
@@ -48111,14 +48109,33 @@
     return {...e,st:(ra&&PLANKE_RUNDE.get(ra))||null,vorSt:(vr&&PLANKE_RUNDE.get(vr))||null};
   }
   const fiSturz=(pa)=>(pa&&pa.st&&pa.st.wort.durchgang)||0;           // +1 Heim gewinnt den Durchgang, -1 Gast
-  const fiVoll=(pa)=>!!(pa&&pa.st)&&!pa.st.ohneWort&&(pa.r===0||!!pa.st.wort.umschlag||!!pa.st.wort.durchgang);
+  const fiWortKandidat=(pa)=>!!(pa&&pa.st)&&!pa.st.ohneWort&&(pa.r===0||!!pa.st.wort.umschlag||!!pa.st.wort.durchgang);
+  // Lesezeit je Blase (Chris, 22.12.: die Sprueche waren zu kurz): 2,5 s, lange Saetze bekommen mehr, hoechstens 4,6 s.
+  const fiLesezeit=(s)=>Math.min(4.6,2.5+Math.max(0,String(s||"").length-45)*0.045);
+  const fiWortTeile=(pa)=>{ const w=pa.st.wort, spott=fiLesezeit(w.spott), antwort=fiLesezeit(w.antwort); return {spott,antwort,L:spott+antwort+0.2}; };
+  // Damit ein Spiel nicht zu lang wird, laufen nur die besten Wortgefechte in voller Laenge (Durchgang vor Gefechtsbeginn vor umgeschlagenem Treffer, dann die
+  // fruehesten); die uebrigen zeigen nur die kurze Marke "Wort" am Gewinner. Einmal je Warteschlange bestimmt, reine Anzeige.
+  function fiWortWahl(){
+    const li=fiListe(); if(li.voll)return li.voll;
+    const voll=li.voll=new Set(); let zeit=FI.ENDE+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE;
+    const kand=[];
+    for(let p=0;p<li.paare.length;p++){
+      const pa=fiPaar(p), vor=fiPaar(p-1); if(!pa)continue;
+      zeit+=fiSchlag()+(vor?fiSetzen():0)+(fiSturz(vor)?FI.STURZ:0)+(pa.neu?(pa.r===0?FI.EIN:FI.EIN*0.7):0);
+      if(fiWortKandidat(pa))kand.push({p,rang:fiSturz(pa)?3:pa.r===0?2:1,dauer:fiWortTeile(pa).L});
+    }
+    kand.sort((a,b)=>b.rang-a.rang||a.p-b.p);
+    for(const k of kand){ if(voll.size>=4&&zeit+k.dauer>FI.SPIEL_MAX)continue; voll.add(k.p); zeit+=k.dauer; }
+    return voll;
+  }
+  const fiVoll=(pa)=>fiWortKandidat(pa)&&fiWortWahl().has(pa.p);
   const fiFrontVor=(pa)=>pa&&pa.vorSt?pa.vorSt.front:0;
   const fiStandVor=(pa)=>pa&&pa.vorSt?{dgE:pa.vorSt.dgE,dgG:pa.vorSt.dgG}:{dgE:0,dgG:0};
   const fiStandNach=(pa)=>pa&&pa.st?{dgE:pa.st.dgE,dgG:pa.st.dgG}:{dgE:0,dgG:0};
   // Teile der Pause VOR dem Heim-Stoss des Paars p: Setzen (Front rueckt), Sturz, Einsprung (Paar kommt auf die Planke), Wort (nur wenn es etwas bewegt).
   function fiTeile(p){
     const pa=fiPaar(p), vor=fiPaar(p-1);
-    const setzen=vor?fiSetzen():0, sturz=fiSturz(vor)?FI.STURZ:0, ein=(pa&&pa.neu)?(pa.r===0?FI.EIN:FI.EIN*0.7):0, wort=fiVoll(pa)?FI.WORT:0;
+    const setzen=vor?fiSetzen():0, sturz=fiSturz(vor)?FI.STURZ:0, ein=(pa&&pa.neu)?(pa.r===0?FI.EIN:FI.EIN*0.7):0, wort=fiVoll(pa)?fiWortTeile(pa).L:0;
     return {setzen,sturz,ein,wort,L:setzen+sturz+ein+wort};
   }
   // Wartezeit bis zur naechsten Enthuellung (44-01 und fechtenStaffelBauen lesen sie).
@@ -48137,7 +48154,7 @@
   // Die Lage in diesem Bild.
   function fiLage(){
     const q=buehneZeiger, P=fiPaare(); if(!P)return null;
-    const L={q,p:0,phase:"wort",e:0,teile:null,front:0,ziel:0,sturz:0,sturzT:-1,einT:1,wortT:-1,wortL:FI.WORT,setzT:1,dg:{dgE:0,dgG:0},paar:null,vor:null,fertig:false};
+    const L={q,p:0,phase:"wort",e:0,teile:null,front:0,ziel:0,sturz:0,sturzT:-1,einT:1,wortT:-1,wortL:1,setzT:1,dg:{dgE:0,dgG:0},paar:null,vor:null,fertig:false};
     if(q%2===1){                                            // Heim-Stoss enthuellt, Gast folgt
       L.p=(q-1)/2; L.phase="schlag"; L.e=fiSchlag()-Math.max(0,buehneAkt);
       L.paar=fiPaar(L.p); if(!L.paar)return null;
@@ -48175,6 +48192,30 @@
   const fiLerp=(a,b,t)=>a+(b-a)*t;
   const fiSanft=(t)=>{ const q=Math.max(0,Math.min(1,t)); return q*q*(3-2*q); };
   const fiK=(v,a,b)=>v<a?a:v>b?b:v;
+
+  // ---------------- Gezeigter Stand: EINE Quelle fuer Tafel, Karten und Kopf der Seite (nur Anzeige) ----------------
+  // Gebucht wird beim Enthuellen, das Bild zeigt den Stoss erst danach. Karten und Kopf lesen deshalb denselben Zeitpunkt wie die Tafel auf der Leinwand:
+  // ein Paar zaehlt erst, wenn seine Stoesse gelaufen sind (Setzen), ein Durchgang erst nach dem Aufschlag in der Lava.
+  function fechtIsoGezeigt(){
+    const L=fiLage(); if(!L)return null;
+    const planke=fechtenPlankeAktiv(), ok=BUEHNE_ART.fechten.erfolgWort, liste=fiListe();
+    const bis=(L.phase==="setzen"||L.phase==="sturz"||L.phase==="ende")?L.paar.p:L.p-1;   // beim Setzen/Sturz zeigt die Buehne noch das vorige Paar (L.paar)
+    const zahl=(u,r)=>{ let n=0; for(let i=0;i<=r;i++){ const x=u.runden[i]; if(x){ if(x.ereignis===ok)n++; if(x.mensurTreffer)n++; } } return n; };
+    const bretter=new Map();
+    for(const [g,ge] of liste.gefechte.entries()){
+      let letzt=null; for(let p=0;p<=bis&&p<liste.paare.length;p++)if(liste.paare[p].bout===g)letzt=liste.paare[p];
+      const jetzt=!!L.paar&&L.paar.bout===g;
+      const h=letzt?zahl(letzt.a,letzt.r):0, gast=letzt?zahl(letzt.b,letzt.r):0;
+      const st=letzt?fiPaar(letzt.p).st:null;
+      const dg=jetzt?L.dg:(st?{dgE:st.dgE,dgG:st.dgG}:{dgE:0,dgG:0});
+      const front=st?st.front:0;
+      const wertH=planke?dg.dgE*100+Math.max(0,front):h, wertG=planke?dg.dgG*100+Math.max(0,-front):gast;
+      bretter.set(ge.a.rubberIdx??ge.a.brett,{nr:g+1,treffer:[h,gast],durchgaenge:[dg.dgE,dg.dgG],anzeige:planke?[dg.dgE,dg.dgG]:[h,gast],
+        einheit:planke?"Durchg.":"Treffer",vorn:wertH>wertG?1:wertH<wertG?0:0.5,begonnen:!!letzt||jetzt,aktuell:jetzt&&!L.fertig,
+        fertig:!!letzt&&letzt.p===ge.letztes&&!(jetzt&&L.phase==="sturz"&&L.sturzT<FI.PLATSCH)});
+    }
+    return {bretter,anzahl:liste.gefechte.length,planke};
+  }
 
   // ---------------- Projektion und gebackener Raum ----------------
   function fiKr(zoom,cx,cy,cz,ax,ay){
@@ -48265,29 +48306,59 @@
   }
 
   // ---------------- Figuren ----------------
+  // Wo ist bei DIESER Figur die Hand? Die Figur wird allein (ohne Degen) auf eine Hilfsleinwand gezeichnet; die vorderste deckende Stelle auf Brust-/Huefthoehe
+  // ist die Faust (bzw. Pranke, Tentakelspitze). Duenne Auslaeufer (Lauf einer Waffe im Bild, Fluegelspitze) zaehlen nicht: es braucht eine faustdicke Stelle. Gemessen je Bild, also folgt die Klinge jeder Pose. Masse in Figur-Einheiten ueber dem Fusspunkt.
+  const FI_MASS=Object.freeze({B:300,H:300,X:150,Y:230,K:3});
+  function fiHandMessen(u,dir){
+    try{
+      if(!fiSt.mass){ const c=document.createElement("canvas"); c.width=FI_MASS.B; c.height=FI_MASS.H; fiSt.mass=c; fiSt.massG=c.getContext("2d",{willReadFrequently:true}); }
+      const g=fiSt.massG, {B,H,X,Y,K}=FI_MASS; if(!g||typeof g.getImageData!=="function")return null;
+      g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,B,H); g.imageSmoothingEnabled=false; g.translate(X,Y); g.scale(K,K);
+      const aus=fechtDegenAus; fechtDegenAus=true; try{ zeichneSprite(g,u,0,-19,true); }finally{ fechtDegenAus=aus; }
+      const d=g.getImageData(0,0,B,H).data, deckt=(x,y)=>d[(y*B+x)*4+3]>200;
+      let oben=-1; for(let y=0;y<Y&&oben<0;y++){ let n=0; for(let x=0;x<B;x++)if(deckt(x,y)&&++n>3){ oben=y; break; } }
+      if(oben<0)return null;
+      const hoch=Math.max(24,Math.min(Y,Y-oben)), y0=Math.max(0,Math.round(Y-hoch*0.60)), y1=Math.round(Y-hoch*0.34);
+      let kante=null;
+      for(let i=0;i<B&&kante==null;i++){ const x=dir>0?B-1-i:i; let n=0; for(let y=y0;y<=y1;y++)if(deckt(x,y))n++; if(n>=10)kante=x; }
+      if(kante==null)return null;
+      let sy=0, n=0; for(let k=0;k<=9;k++){ const x=kante-dir*k; for(let y=y0;y<=y1;y++)if(x>=0&&x<B&&deckt(x,y)){ sy+=y; n++; } }
+      return {dx:(kante-dir*7-X)/K, dy:(sy/n-Y)/K, hoch:hoch/K};
+    }catch(e){ return null; }
+  }
   // Ein Fechter auf der Buehne: Fusspunkt (x,y,z) in Metern, Blick (0 hinten, 1 links, 2 vorn, 3 rechts), Sicht-Objekt mit Pose. `dreh` und `alpha` nur beim Sturz.
+  // `nurHand` zeichnet die Figur ein zweites Mal nur im Kreis um die Hand: die Faust liegt UEBER dem Griff.
   function fiFigur(kr,d){
     const b=fiP(kr,d.x,d.y,d.z), u=d.sicht, s=kr.fig;
-    if(d.schatten!==false&&(d.z||0)>-0.05){ const sb=fiP(kr,d.x,d.y,0); ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(sb[0],sb[1],s*17,s*6,0,0,6.2832); ctx.fill(); }
-    if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=Math.max(1.5,s*1.6); ctx.beginPath(); ctx.ellipse(b[0],b[1],s*19,s*7.5,0,0,6.2832); ctx.stroke(); }
+    if(!d.nurHand&&d.schatten!==false&&(d.z||0)>-0.05){ const sb=fiP(kr,d.x,d.y,0); ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(sb[0],sb[1],s*17,s*6,0,0,6.2832); ctx.fill(); }
+    if(!d.nurHand&&d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=Math.max(1.5,s*1.6); ctx.beginPath(); ctx.ellipse(b[0],b[1],s*19,s*7.5,0,0,6.2832); ctx.stroke(); }
     const vx0=u.vx, vy0=u.vy, sp=d.geht?12:2.9;
-    const basis=d.fang&&typeof ctx.getTransform==="function"&&typeof DOMPoint==="function"?ctx.getTransform():null, fang=basis?{}:null;
     u.vx=d.blick===1?-sp:d.blick===3?sp:0; u.vy=d.blick===0?-sp:d.blick===2?sp:0;
+    if(d.fang&&!d.nurHand){
+      const m=fiHandMessen(u,d.blick===1?-1:1);
+      if(m){
+        let {dx,dy}=m;
+        if(d.dreh){ const c=Math.cos(d.dreh), sn=Math.sin(d.dreh), ry=dy+19, x=dx*c-ry*sn; dy=dx*sn+ry*c-19; dx=x; }
+        // Klingengroesse nach der Figur (geglaettet, damit sie im Lauf nicht pumpt)
+        const soll=fiK(m.hoch/46,0.7,1.35), alt=fiSt.hand.get(d.wer);
+        fiSt.hand.set(d.wer,{dx,dy,z:alt?alt.z+(soll-alt.z)*0.15:soll});
+      }
+    }
     ctx.save();
+    if(d.nurHand){ ctx.beginPath(); ctx.arc(d.nurHand[0],d.nurHand[1],d.nurHand[2],0,6.2832); ctx.clip(); }
     if(d.schnitt!=null){ ctx.beginPath(); ctx.rect(0,0,W,d.schnitt); ctx.clip(); }      // versinkt: nur, was ueber der Lava ist
     ctx.globalAlpha=d.alpha==null?1:d.alpha;
     ctx.translate(b[0],b[1]);
     if(d.dreh){ ctx.translate(0,-19*s); ctx.rotate(d.dreh); ctx.translate(0,19*s); }
     ctx.scale(s,s);
-    fechtDegenNeigung=d.neigung||0; fechtDegenAus=!!d.ohneDegen; fechtDegenFang=fang;
-    try{ zeichneSprite(ctx,u,0,-19,true); }finally{ fechtDegenNeigung=0; fechtDegenAus=false; fechtDegenFang=null; ctx.restore(); u.vx=vx0; u.vy=vy0; }
-    if(fang&&fang.x!=null){ const inv=basis.inverse(), h=inv.transformPoint(new DOMPoint(fang.x,fang.y)), sk=Math.hypot(basis.a,basis.b)||1; fiSt.hand.set(d.wer,{dx:(h.x-b[0])/s,dy:(h.y-b[1])/s,z:fang.s/sk/s}); }
+    fechtDegenNeigung=d.neigung||0; fechtDegenAus=!!d.ohneDegen||!!d.fang;
+    try{ zeichneSprite(ctx,u,0,-19,true); }finally{ fechtDegenNeigung=0; fechtDegenAus=false; ctx.restore(); u.vx=vx0; u.vy=vy0; }
     return b;
   }
 
   // ---------------- Klingen: Treffer und Paraden muessen sich beruehren ----------------
   const fiHandVon=(u,side)=>fiSt.hand.get(u)||{dx:side?-8:8,dy:-21,z:1};
-  const fiLaenge=(z,f)=>30*z*f;                                   // Klingenlaenge in Figur-Einheiten (wie zeichneDegen)
+  const fiLaenge=(z,f)=>30*z*f;                                   // Klingenlaenge in Figur-Einheiten
   const fiKoerper=(z)=>({y:-(19+4*z),rx:9*z,ry:17*z});             // Rumpf in Figur-Einheiten ueber dem Fusspunkt
   // Die Stoesse aus der Regie mitschreiben (z.akt wird kurz nach dem Treffer geraeumt, die Klinge soll aber sichtbar anliegen).
   function fiStoesse(za,zb){
@@ -48331,14 +48402,14 @@
       let dw=w1-A.w; while(dw>Math.PI)dw-=6.2832; while(dw<-Math.PI)dw+=6.2832;
       A.w+=dw*st.e; A.len=fiLerp(A.len,fiLaenge(A.z,1.16)*fig,st.e); A.stoss=st;
     }
-    // Parade: der Verteidiger fuehrt die Hand tief nach vorn, seine Klinge schneidet die Angriffsklinge von unten (deutlich gekreuzt)
+    // Parade: die Hand bleibt an der Figur. Der Verteidiger stellt die Klinge schraeg auf, die Angriffsklinge laeuft hinein (deutlich gekreuzt).
     for(const i of [0,1]){
       const st=stoss[i], A=k[i], B=k[1-i]; if(!st||st.erfolg||st.abwehr!=="parade"||!A||!B||stoss[1-i])continue;
-      const Q=[A.H[0]+Math.cos(A.w)*A.len*0.7,A.H[1]+Math.sin(A.w)*A.len*0.7], S=B.z*fig, vor=i?-1:1;
-      const H=[Q[0]+vor*8*S,Q[1]+12*S], tip=[Q[0]-vor*13*S,Q[1]-20*S];
-      const h=[fiLerp(B.H[0],H[0],st.e),fiLerp(B.H[1],H[1],st.e)], alt=[B.H[0]+Math.cos(B.w)*B.len,B.H[1]+Math.sin(B.w)*B.len];
-      const t=[fiLerp(alt[0],tip[0],st.e),fiLerp(alt[1],tip[1],st.e)];
-      B.H=h; B.w=Math.atan2(t[1]-h[1],t[0]-h[0]); B.len=Math.hypot(t[0]-h[0],t[1]-h[1]); A.kreuz=Q;
+      const S=B.z*fig, vor=i?1:-1;                                                       // vom Verteidiger zum Angreifer
+      const wp=Math.atan2(-Math.sin(0.96),vor*Math.cos(0.96)), P=[B.H[0]+Math.cos(wp)*17*S,B.H[1]+Math.sin(wp)*17*S];
+      let dv=wp-B.w; while(dv>Math.PI)dv-=6.2832; while(dv<-Math.PI)dv+=6.2832; B.w+=dv*st.e; B.len=fiLerp(B.len,27*S,st.e);
+      let da=Math.atan2(P[1]-A.H[1],P[0]-A.H[0])-A.w; while(da>Math.PI)da-=6.2832; while(da<-Math.PI)da+=6.2832; A.w+=da*st.e;
+      A.len=fiLerp(A.len,Math.min(46*A.z*fig,Math.hypot(P[0]-A.H[0],P[1]-A.H[1])+7*S),st.e); A.kreuz=P;
     }
     fiSt.kontakt=[null,null];
     for(const i of [0,1]){
@@ -48352,6 +48423,7 @@
       ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(T0[0],T0[1],Math.max(1,0.95*S),0,6.2832); ctx.fill();
       ctx.restore();
     }
+    for(const i of [0,1]){ const A=k[i], P=pos[i]; if(A&&P&&P.h)fiFigur(kr,{...P.h,nurHand:[A.H[0],A.H[1],Math.max(3,3.4*fig)]}); }
     for(const i of [0,1]){
       const st=stoss[i], A=k[i], B=k[1-i], PB=pos[1-i]; if(!st||!A||!B||!PB)continue;
       fiSt.kontakt[i]=st.erfolg?A.spitze:(A.kreuz||A.spitze);
@@ -48405,7 +48477,7 @@
   function fiHud(L,farben,kurz){
     const n=BUEHNE_ART.fechten.rundenN, pa=L.paar, bouts=fiListe().gefechte.length, planke=fechtenPlankeAktiv();
     const mw=380, mx=W/2-mw/2, HH=planke?76:62;
-    ctx.save(); ctx.translate(0,96);                          // unter den Vereinsschildern und dem Spielstand der Seite (Kasten samt "Gefechte vorn")
+    ctx.save(); ctx.translate(0,fiImHud()?6:96);              // App: oberer Rand, direkt unter dem Spielstand; Motorseite: unter Vereinsschildern und Spielstand
     ctx.fillStyle="rgba(14,9,8,.86)"; ctx.fillRect(mx,4,mw,HH); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(mx,4,mw,HH);
     ctx.textBaseline="middle";
     ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,13);
@@ -48420,7 +48492,7 @@
       ctx.textAlign="center"; ctx.font=fiZahl(9.5,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"SCHLUND":["I","II","III","IV","V"][k+2],x+zw/2,54.5,zw-6);
     }
     if(planke){                                              // Gunst der Menge: Heim fuellt nach links, Gast nach rechts
-      const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=L.wortL*0.52):L.phase!=="ein";
+      const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=fiWortTeile(pa).spott):L.phase!=="ein";
       const gunst=zeigt?(pa.st?pa.st.wort.gunst:0):(pa.vorSt?pa.vorSt.wort.gunst:0);
       ctx.textAlign="right"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText(gunst===0?"Gunst: niemand vorn":"Gunst: "+(gunst>0?kurz[0]:kurz[1])+" +"+Math.abs(gunst),mx+mw-8,13);
       const pw=(mw-16)/10;
@@ -48429,10 +48501,13 @@
     }
     ctx.restore();
   }
+  // Laeuft die Buehne in der App unter dem HUD der Seite? Dann gibt es oben keine Motor-Schilder, die Tafel darf an den Rand.
+  function fiImHud(){ try{ return !!(typeof cv!=="undefined"&&cv&&cv.closest&&cv.closest('[data-hud-erlebnis="1"]')); }catch(e){ return false; } }
   function fiBanner(titel,unter,farbe,a){
+    const y=fiImHud()?386:186;                                // App: unten ueber der Lava -- oben stehen Sieger und Tafel, in der Mitte faellt die Figur
     ctx.save(); ctx.globalAlpha=a;
-    ctx.fillStyle="rgba(14,8,6,.9)"; ctx.fillRect(W/2-230,186,460,66); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.strokeRect(W/2-230,186,460,66);
-    fiText(titel,W/2,208,"#fbe9b4",26,"800"); ctx.font=fiZahl(15,"700"); ctx.textAlign="center"; ctx.fillStyle="#f2e9d8"; ctx.fillText(unter,W/2,237);
+    ctx.fillStyle="rgba(14,8,6,.9)"; ctx.fillRect(W/2-230,y,460,66); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.strokeRect(W/2-230,y,460,66);
+    fiText(titel,W/2,y+22,"#fbe9b4",26,"800"); ctx.font=fiZahl(15,"700"); ctx.textAlign="center"; ctx.fillStyle="#f2e9d8"; ctx.fillText(unter,W/2,y+51);
     ctx.restore();
   }
 
@@ -48541,7 +48616,7 @@
     { const p0=fiP(kr,frontX,F.Y0-0.05,0), p1=fiP(kr,frontX,F.Y1+0.05,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.strokeStyle="rgba(255,226,140,.55)"; ctx.lineWidth=kr.T*0.14; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.strokeStyle="#fff3c4"; ctx.lineWidth=kr.T*0.035; ctx.stroke(); ctx.restore();
       const fl=fiBild("fackel"); if(fl){ const fr=Math.floor(jetztMs()/95)%9, w=kr.T*0.36; for(const p of [p0]){ ctx.drawImage(fl,fr*32,0,32,64,p[0]-w/2,p[1]-w*1.9,w,w*2); } } }
     // Publikum auf der Galerie; die Seite, die gerade gewinnt, jubelt
-    const jubelSeite=L.sturz?(L.sturz>0?0:1):(pa.st&&((L.phase==="wort"&&fiVoll(pa)&&L.wortT>L.wortL*0.52)))?pa.st.wort.sieger:(za.funkeT>0&&za.funkeArt==="koerper")?0:(zb.funkeT>0&&zb.funkeArt==="koerper")?1:null;
+    const jubelSeite=L.sturz?(L.sturz>0?0:1):(pa.st&&L.phase==="wort"&&fiVoll(pa)&&L.wortT>fiWortTeile(pa).spott)?pa.st.wort.sieger:(za.funkeT>0&&za.funkeArt==="koerper")?0:(zb.funkeT>0&&zb.funkeArt==="koerper")?1:null;
     for(let reihe=0;reihe<2;reihe++)for(let x=-10.9+reihe*0.9,i=0;x<40;x+=1.85,i++){
       if(x>13.4&&x<16.8&&reihe===0)continue;
       const seite=x<15?0:1, jub=jubelSeite===seite, v=kernHash(i,reihe,11)<0.5;
@@ -48640,10 +48715,10 @@
     if(st&&L.phase==="wort"&&fiVoll(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
       const w=st.wort, sp=w.sprecher, ko=1-sp;
       {
-        const teil=L.wortT/L.wortL, A=pos[sp], B=pos[ko];
-        if(teil<0.5&&A)fiBlase(A.b[0],A.b[1]-52*fig,w.spott,farben[sp],haupt[sp].u.n.toUpperCase()+" SPOTTET",false,Math.min(1,L.wortT/0.2),sp);
-        else if(B)fiBlase(B.b[0],B.b[1]-52*fig,w.antwort,farben[ko],haupt[ko].u.n.toUpperCase()+(w.konter?" KONTERT":""),!w.konter,Math.min(1,(L.wortT-L.wortL*0.5)/0.2),ko);
-        if(teil>=0.62&&pos[w.sieger]&&pos[1-w.sieger]){
+        const wt=fiWortTeile(pa), A=pos[sp], B=pos[ko];
+        if(L.wortT<wt.spott&&A)fiBlase(A.b[0],A.b[1]-52*fig,w.spott,farben[sp],haupt[sp].u.n.toUpperCase()+" SPOTTET",false,Math.min(1,L.wortT/0.2),sp);
+        else if(B)fiBlase(B.b[0],B.b[1]-52*fig,w.antwort,farben[ko],haupt[ko].u.n.toUpperCase()+(w.konter?" KONTERT":""),!w.konter,Math.min(1,(L.wortT-wt.spott)/0.2),ko);
+        if(L.wortT>=wt.spott+0.6&&pos[w.sieger]&&pos[1-w.sieger]){
           const g=pos[w.sieger].b, v=pos[1-w.sieger].b;
           fiText("WORT GEWONNEN",g[0],g[1]+fig*33,"#8fe6a8",15,"800"); fiText("aus dem Takt",v[0]+Math.sin(jetztMs()/60)*3,v[1]+fig*33,"#ff9a7a",14,"800");
         }
@@ -48652,7 +48727,8 @@
     // Banner: Durchgang, Gefechtsende
     if(L.sturz&&L.sturzT>FI.PLATSCH+0.35&&L.sturzT<FI.HALT+1.2){ const s=L.sturz>0?0:1; fiBanner("DURCHGANG FÜR "+pa[s?"b":"a"].n.toUpperCase(),haupt[1-s].u.n+" stürzt von der Planke in den Schlund",farben[s],Math.min(1,(L.sturzT-FI.PLATSCH-0.35)/0.25)); }
     else if(L.phase==="ein"){ fiBanner(a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r>0?" · weiter ab Gang "+(pa.r+1):fechtenPlankeAktiv()?" · drei Schritte bis zum Durchgang":" · wer mehr Treffer setzt, gewinnt"),'#d9a94a',Math.min(1,L.einT*5)); }
-    fiHud(L,farben,kurz);
+    // App: beim Sturz hat er Vorrang, die Tafel tritt zurueck (sie laege ueber dem Sieger auf der Planke).
+    if(!(fiImHud()&&L.sturz&&L.sturzT>=0))fiHud(L,farben,kurz);
   }
   // Halbzeit-Tafel: die Durchgaenge beider Seiten aus allen Gefechten bisher (Brettsiege gibt es erst am Ende).
   function fechtHalbzeitTafel(){
@@ -83365,6 +83441,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // bleibt die dritte, kleinste Zeile. Ohne Titel exakt das alte Bild.
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
+    // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
+    if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="entschieden"&&kind!=="endstand")return;
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner
@@ -86816,6 +86894,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
             dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
+        // FECHTEN ISO (22.12.): Karten und Kopf zeigen denselben Stand zum selben Zeitpunkt wie die Gefecht-Tafel auf der Leinwand (fechtIsoGezeigt).
+        const G=art.fechten&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()?fechtIsoGezeigt():null;
+        if(G){
+          basis.duelle=basis.duelle.map(d=>{ const z=G.bretter.get(d.brett); if(!z)return d;
+            return {...d, wort:"Gefecht", label:"Gefecht "+z.nr, status:z.fertig?"fertig":z.begonnen?"live":"offen", dran:z.aktuell, stand:z.begonnen?z.anzeige:null,
+              einheit:z.einheit, punkte:z.begonnen?z.vorn:null}; });
+          basis.ohneEinblender=true;   // eine grosse Einblendung zur Zeit: Tafel, Beginn und Sturz auf der Leinwand haben Vorrang, "Laeuft nicht"/"On Fire" steht an der Karte
+          const alle=[...G.bretter.values()];
+          const summe=(s)=>wmAnders(disc)?alle.reduce((x,z)=>x+z.treffer[s],0):alle.reduce((x,z)=>x+(z.begonnen?(s?1-z.vorn:z.vorn):0),0);
+          if(!done){ basis.seiten=[summe(0),summe(1)]; }   // am Ende steht der gebuchte Stand
+        }
       }
       return basis;
     }

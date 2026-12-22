@@ -561,6 +561,7 @@ export default function ArenaHudErlebnis({
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
+      wurzel.setAttribute("data-hud-disc", s.disc ?? "");
       // Spielerkarten links und rechts liegen ALS OVERLAY auf der vollen Leinwand (Chris 29.11.), ein-/ausblendbar (Taste S).
       wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0);
       if (!overlay || !overlay.isConnected || overlay.parentElement !== frame) {
@@ -639,6 +640,7 @@ export default function ArenaHudErlebnis({
       w?.removeAttribute("data-hud-erlebnis");
       w?.removeAttribute("data-hud-karten");
       w?.removeAttribute("data-hud-einb");
+      w?.removeAttribute("data-hud-disc");
     };
   }, [container]);
 
@@ -1079,8 +1081,8 @@ export default function ArenaHudErlebnis({
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
         const nr = sortierteDuelle!.indexOf(duell) + 1;
-        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" ? " · läuft" : "";
-        x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `Duell ${nr}`}${ergebnis}`;
+        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
+        x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `${duell.wort ?? "Duell"} ${nr}`}${ergebnis}`;
         x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
       } else if (x.zf && stand.zf) {
         // ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12.): Abstand zum Vordermann mit Namen statt Impact-Anteil. Live-Platz und Zeit kommen aus der
@@ -1459,7 +1461,7 @@ export default function ArenaHudErlebnis({
           const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
           return (
             <div key={d.brett} className={`pip ${kl}`}>
-              <small>{d.status === "live" ? (d.label ? `${d.label} · läuft` : "läuft") : d.status === "offen" ? (d.label ?? `Duell ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
               <span className="st t" title={d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : undefined}>{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
@@ -1539,7 +1541,7 @@ export default function ArenaHudErlebnis({
         {icon ? <img src={icon} alt="" /> : null}
         {discName}
       </span>
-      <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : stand.duellText ? stand.duellText : istDuellBild && stand.duelle ? (() => { const d = stand.duelle!; const j = d.findIndex((x) => x.dran); const i = j >= 0 ? j : d.findIndex((x) => x.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${d.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
+      <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : stand.duellText ? stand.duellText : istDuellBild && stand.duelle ? (() => { const d = stand.duelle!; const j = d.findIndex((x) => x.dran); const i = j >= 0 ? j : d.findIndex((x) => x.status === "live"); return i >= 0 ? `${d[i]!.wort ?? "Duell"} ${i + 1} von ${d.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
       <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : replayUntertitel ? replayUntertitel : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
     </div>
   );
@@ -1929,7 +1931,7 @@ export default function ArenaHudErlebnis({
         : null}
       {regieAn && !istPod ? <ArenaHudRegie /> : null}
 
-      {einb && einblender ? (
+      {einb && einblender && !stand.ohneEinblender ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
           <Por src={einb.portrait} name={einb.n} />
           <b>{einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>

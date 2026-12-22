@@ -1042,6 +1042,17 @@
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
             dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
+        // FECHTEN ISO (22.12.): Karten und Kopf zeigen denselben Stand zum selben Zeitpunkt wie die Gefecht-Tafel auf der Leinwand (fechtIsoGezeigt).
+        const G=art.fechten&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()?fechtIsoGezeigt():null;
+        if(G){
+          basis.duelle=basis.duelle.map(d=>{ const z=G.bretter.get(d.brett); if(!z)return d;
+            return {...d, wort:"Gefecht", label:"Gefecht "+z.nr, status:z.fertig?"fertig":z.begonnen?"live":"offen", dran:z.aktuell, stand:z.begonnen?z.anzeige:null,
+              einheit:z.einheit, punkte:z.begonnen?z.vorn:null}; });
+          basis.ohneEinblender=true;   // eine grosse Einblendung zur Zeit: Tafel, Beginn und Sturz auf der Leinwand haben Vorrang, "Laeuft nicht"/"On Fire" steht an der Karte
+          const alle=[...G.bretter.values()];
+          const summe=(s)=>wmAnders(disc)?alle.reduce((x,z)=>x+z.treffer[s],0):alle.reduce((x,z)=>x+(z.begonnen?(s?1-z.vorn:z.vorn):0),0);
+          if(!done){ basis.seiten=[summe(0),summe(1)]; }   // am Ende steht der gebuchte Stand
+        }
       }
       return basis;
     }
