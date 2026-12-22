@@ -1076,28 +1076,49 @@ export default function EinsatzlisteModern(props: Props) {
     if (!box) return;
     // Zweireihige Leisten (Platzkarten ohne data-bx, Position per CSS-Prozent): zwei Reihen untereinander, ohne Figuren, die Karten
     // so weit verkleinert, dass die untere Reihe die obere nicht ueberdeckt (Ausruestung 06.12.: Safe Lift / Grip Anchor ueber Amarie / Zynara).
+    // GEGNER-SCHILDCHEN (22.12.): sie duerfen weder einander noch eine eigene Karte verdecken. Geteiltes Feld: links die eigenen Karten,
+    // rechts daneben die Schildchen im selben Raster; reicht die Breite nicht fuer drei Karten (1710), werden es zwei Spalten. Sonst
+    // (Wettessen) sitzt das Schildchen direkt unter der eigenen Karte.
     const reihige = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot:not([data-bx])"));
     if (reihige.length >= 2) {
       box.dataset.eng = "1";
       reihige.forEach((k) => k.style.setProperty("--z", "1"));
       const hoehe = box.clientHeight;
+      const breite = box.clientWidth;
       const hn = Math.max(...reihige.map((k) => k.offsetHeight));
+      const kw = Math.max(...reihige.map((k) => k.offsetWidth));
       if (!hoehe || !hn) return;
+      const links = box.dataset.links === "1";
+      const geister = reihige.map((k) => box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`));
+      const unten = !links && geister.some(Boolean);
+      let sp = Math.ceil(reihige.length / 2);
+      if (links && sp * kw + (sp - 1) * 8 > breite * 0.58) sp = 2;
+      const zeilen = Math.ceil(reihige.length / sp);
+      if (unten) geister.forEach((g) => { if (g) g.style.maxWidth = `${kw}px`; });
+      const extra = unten ? Math.max(0, ...geister.map((g) => g?.offsetHeight ?? 0)) + 4 : 0;
       const hinw = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
       const frei = hoehe - hinw - FELD_KOPF - 4;
-      const z = Math.max(0.6, Math.min(1, (frei - 6) / (2 * hn)));
+      const z = Math.max(0.6, Math.min(1, (frei - (zeilen - 1) * 6 - zeilen * extra) / (zeilen * hn)));
       const ch = hn * z;
-      const zeile1 = FELD_KOPF + ch / 2;
-      const zeile2 = zeile1 + ch + 6;
-      const sp = Math.ceil(reihige.length / 2);
-      const links = box.dataset.links === "1";
+      const cw = kw * z;
+      // Die Spalte der Gegner-Schildchen beginnt rechts neben der rechtesten eigenen Karte.
+      const gegnerAb = 6 + sp * cw + (sp - 1) * 8 + 8;
+      const spalte = (breite - 6 - gegnerAb - (sp - 1) * 6) / sp;
       reihige.forEach((k, i) => {
-        const y = i < sp ? zeile1 : zeile2;
+        const y = FELD_KOPF + ch / 2 + Math.floor(i / sp) * (ch + extra + 6);
         k.style.top = `${y}px`;
         k.style.setProperty("--z", String(z));
+        const geist = geister[i];
         if (links) {
-          const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
-          if (geist) geist.style.top = `${geistHoehe(geist, y)}px`;
+          k.style.left = `${6 + cw / 2 + (i % sp) * (cw + 8)}px`;
+          if (geist) {
+            geist.style.maxWidth = `${Math.floor(Math.min(spalte, cw))}px`;
+            geist.style.left = `${gegnerAb + spalte / 2 + (i % sp) * (spalte + 6)}px`;
+            geist.style.top = `${geistHoehe(geist, y)}px`;
+          }
+        } else if (geist) {
+          geist.style.left = `${k.offsetLeft}px`;
+          geist.style.top = `${y + ch / 2 + 4 + geist.offsetHeight / 2}px`;
         }
       });
       return;
@@ -1214,8 +1235,16 @@ export default function EinsatzlisteModern(props: Props) {
         if (geist) {
           geist.style.left = `${Math.min(W - 70, ergebnis.pos[i]!.x + W * 0.5)}px`;
           geist.style.top = `${geistHoehe(geist, ergebnis.pos[i]!.y)}px`;
-          // Schmale Gegner-Kachel: höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
-          if (geist.dataset.schmal === "1") geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
+          // Gegner-Kachel höchstens so breit wie die Karte gegenüber, Nachbarn überdecken sich nicht.
+          geist.style.maxWidth = `${Math.max(72, Math.round(w * ergebnis.z))}px`;
+        }
+      } else if (box.dataset.feld === "tafel") {
+        // Wettessen: Gegner direkt unter der eigenen Karte, sonst verschwindet das Schildchen dahinter (22.12.).
+        const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
+        if (geist) {
+          geist.style.maxWidth = `${Math.round(w * ergebnis.z)}px`;
+          geist.style.left = `${ergebnis.pos[i]!.x}px`;
+          geist.style.top = `${ergebnis.pos[i]!.y + (h * ergebnis.z) / 2 + 4 + geist.offsetHeight / 2}px`;
         }
       }
     });
@@ -2542,12 +2571,9 @@ export default function EinsatzlisteModern(props: Props) {
                     const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
                     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
                     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
-                    // Viele Plätze (mehr als drei je Seite) auf geteiltem Feld: die Gegner-Kachel wird zweizeilig (Name über Klasse und Spanne),
-                    // damit sie schmal bleibt; `data-schmal` schaltet das in der CSS, `entzerre` begrenzt die Breite auf die Kartenbreite des Gegenübers (Runde 5: Kacheln überlappten).
                     const gPos = geisterPos(slot, platz.gegner);
-                    const schmal = geteiltFeld && slotsJeSeite[seite].length > 3;
                     return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} data-schmal={schmal ? "1" : undefined} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": gPos.x, "--y": gPos.y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
                         {geteiltFeld ? null : <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />}
                         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
                         <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
