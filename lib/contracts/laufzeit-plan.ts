@@ -1,20 +1,20 @@
 /**
  * LAUFZEIT-PLAN DER KI (Stempel `laufzeitPlan`, Chris 22.12., Doku `docs/regeln/laufzeit-plan.md`). Reine Rechnung: wie lange ein KI-Klub einen Vertrag gibt.
  *
- * Zwei Schritte: (1) die Rolle legt eine Spanne mit Wunschlaenge fest (Leistungstraeger und Talente lang, unsichere, aeltere und Ergaenzungsspieler kurz); (2) innerhalb der Spanne
+ * Zwei Schritte: (1) die Rolle legt eine Spanne mit Wunschlaenge fest (Leistungstraeger bis 30 und echte Talente lang, aeltere, unsichere und Ergaenzungsspieler kurz); (2) innerhalb der Spanne
  * nimmt der Klub die Laenge, deren Endsaison noch am wenigsten belegt ist, damit nie der halbe Kader auf einmal ausläuft.
  *
  * Ausserdem der kleine Gehaltsnachlass fuer lange Vertraege, gleich fuer Mensch und KI (Chris: „nicht mehr so krass“).
  */
 
 export const LAUFZEIT_PLAN = {
-  /** Bis zu diesem Alter gilt ein Spieler als Talent (wenn er zum Kern gehoert oder Aufwaertstrend hat). */
+  /** Bis zu diesem Alter kann ein Spieler ein Talent sein (nur mit klarem Potenzial). */
   TALENT_ALTER: 23,
-  /** Ab diesem Alter noch gebunden, aber nicht mehr ganz lang. */
-  SPAET_ALTER: 29,
-  /** Ab diesem Alter nur noch kurz. */
+  /** Klares Potenzial: so weit liegt das Potenzial ueber der heutigen Staerke, gemessen am Schnitt der Welt (etwa die obersten 30 % der bis 23-Jaehrigen). */
+  TALENT_POTENZIAL_AB: 15,
+  /** Ab diesem Alter nur noch kurz (Leistungstraeger genau 2 Saisons). */
   ALT_ALTER: 31,
-  /** Ab diesem Alter in der Regel nur eine Saison. */
+  /** Ab diesem Alter eine Saison. */
   SEHR_ALT_ALTER: 34,
   /** Rang im Kader nach Marktwert: bis hier Leistungstraeger, bis `STAMM_RANG` Stammspieler, darunter Ergaenzung. */
   TRAEGER_RANG: 6,
@@ -39,24 +39,22 @@ export type LaufzeitPlanSpieler = {
   alter: number | null;
   /** 1 = staerkster Spieler des Kaders nach Marktwert. */
   rang: number;
+  /** Klares Potenzial (`TALENT_POTENZIAL_AB`); zaehlt nur bis `TALENT_ALTER`. */
+  klaresPotenzial?: boolean;
   /** Entwicklungserwartung (Vertragswert), `null` wenn unbekannt. */
   erwartung?: "besser" | "gleich" | "schlechter" | null;
 };
 
 export function laufzeitBand(spieler: LaufzeitPlanSpieler): LaufzeitBand {
   const alter = spieler.alter ?? LAUFZEIT_PLAN.ALTER_OHNE_ANGABE;
-  if (alter >= LAUFZEIT_PLAN.SEHR_ALT_ALTER) return { rolle: "alt", min: 1, ziel: 1, max: 2 };
-  if (alter >= LAUFZEIT_PLAN.ALT_ALTER) return { rolle: "alt", min: 1, ziel: 2, max: 2 };
+  const traeger = spieler.rang <= LAUFZEIT_PLAN.TRAEGER_RANG;
+  if (alter >= LAUFZEIT_PLAN.SEHR_ALT_ALTER) return { rolle: "alt", min: 1, ziel: 1, max: 1 };
+  if (alter >= LAUFZEIT_PLAN.ALT_ALTER) return { rolle: "alt", min: traeger ? 2 : 1, ziel: 2, max: 2 };
+  if (traeger) return { rolle: "traeger", min: 4, ziel: 4, max: 5 };
   if (spieler.erwartung === "schlechter") return { rolle: "unsicher", min: 1, ziel: 2, max: 2 };
-  if (alter <= LAUFZEIT_PLAN.TALENT_ALTER && (spieler.rang <= LAUFZEIT_PLAN.STAMM_RANG || spieler.erwartung === "besser")) {
-    return { rolle: "talent", min: 3, ziel: 4, max: 5 };
-  }
-  if (alter <= LAUFZEIT_PLAN.TALENT_ALTER) return { rolle: "talent", min: 2, ziel: 3, max: 4 };
-  if (spieler.rang <= LAUFZEIT_PLAN.TRAEGER_RANG) {
-    return alter >= LAUFZEIT_PLAN.SPAET_ALTER ? { rolle: "traeger", min: 2, ziel: 3, max: 4 } : { rolle: "traeger", min: 3, ziel: 4, max: 5 };
-  }
+  if (alter <= LAUFZEIT_PLAN.TALENT_ALTER && spieler.klaresPotenzial) return { rolle: "talent", min: 3, ziel: 4, max: 4 };
   if (spieler.rang <= LAUFZEIT_PLAN.STAMM_RANG) return { rolle: "stamm", min: 2, ziel: 3, max: 4 };
-  return { rolle: "ergaenzung", min: 1, ziel: 2, max: 3 };
+  return { rolle: "ergaenzung", min: 1, ziel: 2, max: 2 };
 }
 
 /**

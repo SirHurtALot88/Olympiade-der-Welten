@@ -166,7 +166,7 @@ function aktuelleStaerke(player: Player): number {
   return (werte[0]! + werte[1]! + werte[2]!) / 3;
 }
 
-function potenzialAbstand(gameState: GameState, player: Player): number | null {
+export function potenzialAbstand(gameState: GameState, player: Player): number | null {
   const pot = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
   if (pot == null) return null;
   const quelle = (gameState.playerPotential ?? []) as object;

@@ -17,23 +17,19 @@ afterEach(() => {
 });
 
 describe("laufzeitBand", () => {
-  it("bindet Leistungstraeger und Talente lang", () => {
-    expect(laufzeitBand({ alter: 26, rang: 2 })).toMatchObject({ rolle: "traeger", min: 3, max: 5 });
-    expect(laufzeitBand({ alter: 20, rang: 8 })).toMatchObject({ rolle: "talent", min: 3, max: 5 });
-    expect(laufzeitBand({ alter: 22, rang: 12, erwartung: "besser" }).rolle).toBe("talent");
+  it("bindet Leistungstraeger bis 30 und echte Talente lang", () => {
+    for (const alter of [20, 26, 30]) expect(laufzeitBand({ alter, rang: 2 })).toMatchObject({ rolle: "traeger", min: 4, max: 5 });
+    expect(laufzeitBand({ alter: 26, rang: 6, erwartung: "schlechter" }).rolle).toBe("traeger");
+    expect(laufzeitBand({ alter: 20, rang: 12, klaresPotenzial: true })).toMatchObject({ rolle: "talent", min: 3, max: 4 });
   });
-  it("haelt unsichere, aeltere und Ergaenzungsspieler kurz", () => {
-    for (const s of [
-      { alter: 34, rang: 1 },
-      { alter: 32, rang: 3 },
-      { alter: 26, rang: 2, erwartung: "schlechter" as const },
-    ]) {
-      expect(laufzeitBand(s).max).toBeLessThanOrEqual(2);
-    }
-    // Ergaenzung: Wunsch zwei Saisons, drei nur, wenn die naechsten Jahre voll sind.
-    expect(laufzeitBand({ alter: 26, rang: 13 })).toMatchObject({ rolle: "ergaenzung", ziel: 2, max: 3 });
-    // Junge Spieler ohne Stammplatz bleiben mittellang.
-    expect(laufzeitBand({ alter: 21, rang: 13 })).toMatchObject({ rolle: "talent", ziel: 3 });
+  it("haelt Alte, Unsichere und Ergaenzung kurz", () => {
+    expect(laufzeitBand({ alter: 31, rang: 1 })).toMatchObject({ min: 2, max: 2 });
+    expect(laufzeitBand({ alter: 34, rang: 1 })).toMatchObject({ min: 1, max: 1 });
+    expect(laufzeitBand({ alter: 32, rang: 12 })).toMatchObject({ min: 1, max: 2 });
+    expect(laufzeitBand({ alter: 26, rang: 8, erwartung: "schlechter" })).toMatchObject({ rolle: "unsicher", max: 2 });
+    // Ergaenzung ohne klares Potenzial: hoechstens zwei Saisons, egal wie jung.
+    for (const alter of [19, 23, 26, 30]) expect(laufzeitBand({ alter, rang: 10 })).toMatchObject({ rolle: "ergaenzung", min: 1, max: 2 });
+    expect(laufzeitBand({ alter: 26, rang: 12, klaresPotenzial: true }).rolle).toBe("ergaenzung");
   });
 });
 
@@ -47,6 +43,8 @@ describe("waehleStaffelLaufzeit", () => {
   });
   it("haelt sich an die erlaubten Laengen", () => {
     expect(waehleStaffelLaufzeit(traeger, new Map(), [1, 2])).toBe(2);
+    // Will der Spieler nur anderes, gilt die naechste Laenge, die er unterschreibt.
+    expect(waehleStaffelLaufzeit(traeger, new Map(), [3])).toBe(3);
     expect(waehleStaffelLaufzeit(laufzeitBand({ alter: 35, rang: 1 }), new Map(), [3, 4])).toBe(3);
   });
   it("verteilt einen ganzen Kader, der gleichzeitig auslaeuft", () => {
@@ -101,10 +99,10 @@ describe("Ausland", () => {
     const ohne = zufall(7);
     laufzeitFuerKlub(ohne, eingabe);
     const mit = zufall(7);
-    mitSchattenLaufzeitPlan(() => 34, () => laufzeitFuerKlub(mit, eingabe));
+    mitSchattenLaufzeitPlan(() => ({ alter: 34, klaresPotenzial: false }), () => laufzeitFuerKlub(mit, eingabe));
     expect(mit()).toBe(ohne());
   });
   it("haelt Alte kurz", () => {
-    expect(mitSchattenLaufzeitPlan(() => 35, () => laufzeitFuerKlub(zufall(3), eingabe))).toBeLessThanOrEqual(2);
+    expect(mitSchattenLaufzeitPlan(() => ({ alter: 35, klaresPotenzial: false }), () => laufzeitFuerKlub(zufall(3), eingabe))).toBe(1);
   });
 });

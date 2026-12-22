@@ -4,8 +4,8 @@
  */
 import { getTransferControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler } from "@/lib/contracts/laufzeit-plan";
-import { vertragsPlanAktiv, vertragswertSpieler } from "@/lib/contracts/vertragswert-spielstand";
+import { LAUFZEIT_PLAN, laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler } from "@/lib/contracts/laufzeit-plan";
+import { potenzialAbstand, vertragsPlanAktiv, vertragswertSpieler } from "@/lib/contracts/vertragswert-spielstand";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
@@ -16,6 +16,9 @@ function istKiKlub(gameState: GameState, teamId: string): boolean {
   const modus = getTransferControlSettings(gameState, teamId)?.controlMode;
   return modus != null ? modus === "ai" : !gameState.teams.find((t) => t.teamId === teamId)?.humanControlled;
 }
+
+/** Klares Potenzial (echtes Talent): dieselbe Messung fuer unsere Klubs, Kaeufe und das Ausland. */
+export const hatKlaresPotenzial = (gameState: GameState, player: Player) => (potenzialAbstand(gameState, player) ?? 0) >= LAUFZEIT_PLAN.TALENT_POTENZIAL_AB;
 
 const marktwert = (player: Player | null | undefined) => player?.marketValue ?? player?.displayMarketValue ?? 0;
 
@@ -51,7 +54,7 @@ export function kiLaufzeitPlanFuerKauf(
   const enden = new Map<number, number>();
   for (const entry of kader) mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
   const rang = raenge([{ id: player.id, wert: marktwert(player) }, ...kader.map((r) => ({ id: r.playerId, wert: marktwert(spieler.get(r.playerId)) }))]).get(player.id)!;
-  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung }), enden };
+  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player) }), enden };
 }
 
 const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPlan>>>();
@@ -87,6 +90,7 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
       const band = laufzeitBand({
         alter: alterVonSpieler(gameState, entry.playerId),
         rang: rang.get(entry.playerId)!,
+        klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false,
         erwartung: player && mitErwartung ? vertragswertSpieler(gameState, teamId, player, { bekannt: true }).erwartung.stufe : null,
       });
       plan.set(entry.playerId, { band, enden: new Map(enden) });

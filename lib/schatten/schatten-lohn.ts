@@ -3,6 +3,7 @@
  * Mit alten Lohnklassen ist die Kurve `null` und alles bleibt wie bisher. Synchron und verschachtelbar (siehe `mitLohnKurve`).
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { hatKlaresPotenzial } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from "@/lib/contracts/gehaltskurve";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
@@ -13,8 +14,15 @@ import { mitLohnKurve, mitSchattenLaufzeitPlan } from "./schatten-kern";
 
 export function mitLohnKlassen<T>(gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "playerLifecycle" | "scenarioMeta">>, arbeit: () => T): T {
   // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): das Ausland waehlt Laufzeiten nach denselben Regeln wie unsere KI-Klubs.
-  const alter = laufzeitPlanAktivFuer(gameState) ? (id: string) => alterVonSpieler(gameState, id) : null;
-  return mitSchattenLaufzeitPlan(alter, () =>
+  let spieler: Map<string, GameState["players"][number]> | null = null;
+  const info = laufzeitPlanAktivFuer(gameState)
+    ? (id: string) => {
+        spieler ??= new Map(gameState.players.map((p) => [p.id, p] as const));
+        const player = spieler.get(id);
+        return { alter: alterVonSpieler(gameState, id), klaresPotenzial: player ? hatKlaresPotenzial(gameState as GameState, player) : false };
+      }
+    : null;
+  return mitSchattenLaufzeitPlan(info, () =>
     mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState)),
   );
 }

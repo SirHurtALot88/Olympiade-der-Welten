@@ -486,15 +486,16 @@ export function laufzeitZiehen(rng: () => number): number {
   return LAUFZEIT_GEWICHTE[LAUFZEIT_GEWICHTE.length - 1]![0];
 }
 
-/** LAUFZEIT-PLAN (Stempel `laufzeitPlan`): liefert das Alter eines Spielers, solange der Kern-Aufruf laeuft; `null` = die alte Zufallsziehung. */
-let aktiveLaufzeitAlter: ((spielerId: string) => number | null) | null = null;
-export function mitSchattenLaufzeitPlan<T>(alter: ((spielerId: string) => number | null) | null, arbeit: () => T): T {
-  const alt = aktiveLaufzeitAlter;
-  aktiveLaufzeitAlter = alter;
+/** LAUFZEIT-PLAN (Stempel `laufzeitPlan`): liefert Alter und Potenzial eines Spielers, solange der Kern-Aufruf laeuft; `null` = die alte Zufallsziehung. */
+export type SchattenLaufzeitSpieler = (spielerId: string) => { alter: number | null; klaresPotenzial: boolean };
+let aktiveLaufzeitSpieler: SchattenLaufzeitSpieler | null = null;
+export function mitSchattenLaufzeitPlan<T>(spieler: SchattenLaufzeitSpieler | null, arbeit: () => T): T {
+  const alt = aktiveLaufzeitSpieler;
+  aktiveLaufzeitSpieler = spieler;
   try {
     return arbeit();
   } finally {
-    aktiveLaufzeitAlter = alt;
+    aktiveLaufzeitSpieler = alt;
   }
 }
 
@@ -507,7 +508,7 @@ export function laufzeitFuerKlub(
   input: { spielerId: string; kader: ReadonlyArray<{ p: string; e: number }>; saison: number; mw: (id: string) => number },
 ): number {
   const gewuerfelt = laufzeitZiehen(rng);
-  if (!aktiveLaufzeitAlter) return gewuerfelt;
+  if (!aktiveLaufzeitSpieler) return gewuerfelt;
   const andere = input.kader.filter((v) => v.p !== input.spielerId);
   const wert = input.mw(input.spielerId);
   const rang = 1 + andere.filter((v) => input.mw(v.p) > wert).length;
@@ -516,7 +517,7 @@ export function laufzeitFuerKlub(
     const offset = v.e - input.saison;
     if (offset >= 1) enden.set(offset, (enden.get(offset) ?? 0) + 1);
   }
-  return waehleStaffelLaufzeit(laufzeitBand({ alter: aktiveLaufzeitAlter(input.spielerId), rang }), enden);
+  return waehleStaffelLaufzeit(laufzeitBand({ ...aktiveLaufzeitSpieler(input.spielerId), rang }), enden);
 }
 
 export function runde(wert: number): number {

@@ -8,15 +8,18 @@ Rechnung in `lib/contracts/laufzeit-plan.ts`, Anschluss an den Spielstand in `li
 
 **Laufzeit nach Rolle** (Rang = Marktwert im eigenen Kader, Zahlen in `LAUFZEIT_PLAN`):
 
-| Wer | Spanne | Wunsch |
+| Wer | Saisons | Wunsch |
 |---|---|---|
-| Talent (bis 23, Stammkraft oder Aufwärtstrend) | 3–5 | 4 |
-| Junger Spieler ohne Stammplatz (bis 23) | 2–4 | 3 |
-| Leistungsträger (Rang 1–6) | 3–5 (ab 29: 2–4) | 4 (3) |
+| Leistungsträger (Rang 1–6) bis 30 | 4–5 | 4 |
+| Leistungsträger 31 bis 33 | 2 | 2 |
+| Alle ab 34 | 1 | 1 |
+| Übrige 31 bis 33 | 1–2 | 2 |
+| Unsicher (Entwicklung „schlechter“, nicht Leistungsträger) | 1–2 | 2 |
+| Echtes Talent (bis 23, klares Potenzial) | 3–4 | 4 |
 | Stammspieler (Rang 7–9) | 2–4 | 3 |
-| Ergänzung (ab Rang 10) | 1–3 | 2 |
-| Unsicher (Entwicklung „schlechter“) | 1–2 | 2 |
-| Alt (ab 31) | 1–2 | 2 (ab 34: 1) |
+| Ergänzung (ab Rang 10), egal wie jung | 1–2 | 2 |
+
+Klares Potenzial heißt: das Potenzial liegt mindestens 15 Punkte weiter über der heutigen Stärke als im Schnitt der Welt (etwa die obersten 30 % der bis 23-Jährigen). Will oder kann der Spieler das nicht, entscheidet wie bisher die Verhandlung: es gilt die nächste Länge, die er unterschreibt.
 
 **Verteilung:** Innerhalb der Spanne nimmt der Klub das Jahr, in dem noch am wenigsten Verträge enden. Bei Verlängerungen werden die auslaufenden Verträge in Rang-Reihenfolge vergeben. Kasse eng, Moral-Grenze und die Laufzeit-Forderung des Spielers gelten weiter.
 
@@ -30,13 +33,19 @@ Rechnung in `lib/contracts/laufzeit-plan.ts`, Anschluss an den Spielstand in `li
 
 ## Probe (22.12., Kopie des Spielstands aus Lauf 7, Ende Saison 4, nur dieser eine Saisonwechsel)
 
-| | vorher | nachher |
-|---|---|---|
-| Verlängerungen (von 122 auslaufenden) | 95 | 92 |
-| Ø Laufzeit 31 und älter | 2,55 | 1,65 |
-| Ø Laufzeit bis 23 | 2,45 | 3,76 |
-| Ø Laufzeit 24–28 | 2,81 | 3,33 |
-| Gehaltssumme der Verlängerten | 447,6 | 453,0 |
-| Ausland: größter Jahrgang je Klub (Ø / höchster) | 42 % / 73 % | 37 % / 64 % |
+Ø neue Laufzeit der Verlängerten in Saisons:
 
-Ein Rechenmodell über zehn Saisons (ohne Verkäufe, alle verlängert) ergibt etwa 5 von 14 auslaufende Verträge je Jahr, Spanne meist 4 bis 6. Kein Saisonlauf, keine Messung des Geldes über mehrere Jahre.
+| Gruppe | vorher | nachher |
+|---|---|---|
+| Leistungsträger bis 30 | 2,29 | 3,88 |
+| Leistungsträger ab 31 | 2,64 | 1,50 |
+| Kaderplatz 7–9 | 2,81 | 1,93 |
+| Kaderplatz 10 und tiefer | 2,58 | 1,87 |
+| Echte Talente ab Platz 10 (nur 3 Fälle) | 2,67 | 3,67 |
+| alle | 2,56 | 2,32 |
+| Verlängerungen (von 122 auslaufenden) | 95 | 91 |
+| Gehaltssumme der Verlängerten | 447,6 | 469,0 |
+| Je Team laufen in der nächsten Saison aus | 5,4 | 5,8 |
+| Teams mit mindestens halbem Kader in einem Jahr (von 32) | 8 | 16 |
+
+Ein Rechenmodell über zwanzig Saisons (ohne Verkäufe, alle verlängert, rund ein Drittel 31 und älter) ergibt eingeschwungen etwa 6 von 14 auslaufende Verträge je Jahr und in knapp der Hälfte der Teams mindestens 7 Enden im selben Jahr. Das folgt aus den kurzen Spannen selbst, die Verteilung kann daran wenig ändern. Kein Saisonlauf, keine Messung des Geldes über mehrere Jahre.
