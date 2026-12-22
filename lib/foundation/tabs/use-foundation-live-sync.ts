@@ -241,10 +241,10 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
             ? "Aufstellung bestätigt"
             : event.type === "transfer_completed"
               ? "Transfer abgeschlossen"
-              : "Room-Aktion";
+              : "Aktion im Raum";
       setRoomActivityNotice({
         title: `${actorName}: ${actionLabel}`,
-        detail: affectedViews.length > 0 ? `Betroffene Views: ${affectedViews.join(", ")}` : "Save wurde im Hintergrund synchronisiert.",
+        detail: "Dein Stand wurde im Hintergrund aktualisiert.",
       });
 
       void (async () => {

@@ -1778,7 +1778,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                     </span>
                   ) : null}
                   <a className="secondary-button inline-button foundation-room-chip-link" href={`/room/${roomContext.roomCode}`}>
-                    Zur Room-Ansicht
+                    Zum Raum
                   </a>
                 </div>
                 {roomActivityNotice ? (
