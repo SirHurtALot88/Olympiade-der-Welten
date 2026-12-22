@@ -2,6 +2,7 @@ import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { isFiniteNumber } from "@/lib/foundation/foundation-number-utils";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { tabellenRegel } from "@/lib/foundation/historie-modern";
+import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import { buildHistoricalLeagueTierLookup, getLeagueLevel, toLeagueSpanningPosition } from "@/lib/season/league-history";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import { buildAllTimeTableFromSnapshots, resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
@@ -357,7 +358,10 @@ export function buildAllTimeTableModel(input: BuildAllTimeTableModelInput): AllT
         if (folge > liga) relegations += 1;
         return;
       }
-      const regel = tabellenRegel(liga, season.rank, ligaGroesseFuer(gameState));
+      const regel = tabellenRegel(liga, season.rank, ligaGroesseFuer(gameState), {
+        teamId: team.teamId,
+        duelle: snapshots.find((s) => s.seasonId === season.seasonId)?.playoff ?? playoffErgebnisFuer(gameState, season.seasonId),
+      });
       if (regel.aufstieg) promotions += 1;
       if (regel.abstieg) relegations += 1;
     });

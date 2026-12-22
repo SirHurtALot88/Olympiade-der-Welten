@@ -63,15 +63,21 @@ describe("Stärke-Anker", () => {
       expect(staerkeAufSkala(a.best, a)).toBeCloseTo(98, 6);
     });
 
-    it("ist rangtreu (streng wachsend) und läuft jenseits der Ränder ohne Kappung weiter", () => {
+    it("ist rangtreu, läuft nach unten ungekappt weiter und endet oben beim Schnitt 78 mit 100 (Chris, 22.12.)", () => {
       const a = messeStaerkeAnker(gs)!;
       let vorher = -Infinity;
       for (let roh = 10; roh <= 90; roh += 0.5) {
         const v = staerkeAufSkala(roh, a);
-        expect(v).toBeGreaterThan(vorher);
+        if (v < 100) expect(v).toBeGreaterThan(vorher);
+        expect(v).toBeLessThanOrEqual(100);
         vorher = v;
       }
-      expect(staerkeAufSkala(a.best + 10, a)).toBeGreaterThan(98);
+      // Anker wie in einem echten neuen Spiel (Bester 75): 75 ist 98, ab 78 steht 100
+      const echt = { median: 50.5, best: 75, knoten: [14, 32, 40, 45, 50.5, 55.5, 60, 67, 75] };
+      expect(staerkeAufSkala(75, echt)).toBeCloseTo(98, 6);
+      expect(staerkeAufSkala(76.5, echt)).toBeCloseTo(99, 6);
+      expect(staerkeAufSkala(78, echt)).toBeCloseTo(100, 6);
+      expect(staerkeAufSkala(90, echt)).toBe(100);
       expect(staerkeAufSkala(a.knoten![0]! - 10, a)).toBeLessThan(6);
     });
 

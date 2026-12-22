@@ -156,13 +156,16 @@ describe("Vorschau = Buchung (gezeigt = gebucht)", () => {
     expect(buildArenaAufstellung(leer, "T-H1", "s1-md-1")["Name p1"]!.form).toBe(0);
   });
 
-  it("die Einsatzliste liest den Aufschlag aus derselben Funktion (Quelltext: ein Aufruf von ausruestungWirkung im Arena-Wert)", async () => {
+  it("die Einsatzliste liest den Aufschlag aus derselben Funktion (Quelltext: die echte Staerke laeuft durch die Arena-Aufschluesselung)", async () => {
     const { readFileSync } = await import("node:fs");
-    const quelle = readFileSync("app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx", "utf8");
-    expect(quelle).toContain("ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0");
-    expect(quelle.match(/ausruestungWirkung\(/g)?.length).toBeGreaterThanOrEqual(1);
-    // Der Aufschlag wird in der Vorschau-Rechnung genau einmal addiert: im Formkanal von rechneArenaWert, nicht zusaetzlich irgendwo sonst.
-    expect(quelle.match(/ausruestung: ausruestungVon/g)?.length).toBe(1);
+    const liste = readFileSync("app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx", "utf8");
+    const rechnung = readFileSync("lib/lineups/echte-staerke.ts", "utf8");
+    const aufschluesselung = readFileSync("lib/foundation/battle-arena/arena-wert-aufschluesselung.ts", "utf8");
+    expect(liste).toContain("baueEchteStaerke(");
+    expect(rechnung).toContain("baueArenaWertJeSpieler(");
+    // Der Aufschlag wird genau einmal addiert: im Formkanal von rechneArenaWert, gelesen aus ausruestungWirkung wie beim Adapter.
+    expect(aufschluesselung.match(/ausruestungWirkung\(/g)?.length).toBe(1);
+    expect(rechnung).not.toContain("ausruestung");
   });
 
   it("Lager nach Nutzen fuer den gewaehlten Spieler sortiert, Familie-Blockade markiert", () => {

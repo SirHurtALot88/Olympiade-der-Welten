@@ -435,11 +435,11 @@ export function FormMoralProfil({
 }
 
 /**
- * ARENA-WERT IN DIESER DISZIPLIN (29.11., docs/design/verletzung-transparenz-28-11.md): Basis-Eignung -> Form -> Moral -> Formkarte
+ * ARENA-WERT (mit Rolle: echte Stärke) IN DIESER DISZIPLIN (29.11., docs/design/verletzung-transparenz-28-11.md): Basis-Eignung -> Form -> Moral -> Formkarte
  * -> Captain -> Verletzung -> Mutator -> Arena-Wert, aus `rechneArenaWert` (dieselbe Rechnung wie die Adapter, die den Motor
  * fuettern). Summe der Zeilen = Arena-Wert. Der Slot-Aufschlag der Rolle kommt im Motor dazu.
  */
-export function ArenaWertBlock({ a, disziplinName, platzWert }: { a: ArenaWertAufschluesselung; disziplinName: string; platzWert?: number | null }) {
+export function ArenaWertBlock({ a, disziplinName }: { a: ArenaWertAufschluesselung; disziplinName: string }) {
   return (
     <div className="fm-aw" data-testid="elm-arenawert-block">
       <div className="fm-aw__kopf">
@@ -477,18 +477,9 @@ export function ArenaWertBlock({ a, disziplinName, platzWert }: { a: ArenaWertAu
                 <td>{vz(a.rolle.aufschlag)}</td>
               </tr>
               <tr data-testid="elm-arenawert-imslot">
-                <td>Eignung im Slot (setzt die Simulation ein)</td>
+                <td>Echte Stärke auf diesem Platz (setzt die Simulation ein)</td>
                 <td>{ZAHL.format(a.rolle.eignungImSlot)}</td>
               </tr>
-              {platzWert != null && Math.abs(platzWert - a.rolle.eignungImSlot) >= 0.05 ? (
-                <tr className="is-null" data-testid="elm-arenawert-platzwert" title="Die große Zahl auf der Karte ist die Punkte-Prognose des Platzes: Eignung im Slot plus Intensität, abzüglich Erschöpfung und Karten-/Kapitäns-Anteil der Prognose.">
-                  <td>
-                    Platzwert der Karte (Prognose)
-                    <small>Eignung im Slot {vz(platzWert - a.rolle.eignungImSlot)}: Intensität, Erschöpfung und die Prognose-Anteile der Seite</small>
-                  </td>
-                  <td>{ZAHL.format(platzWert)}</td>
-                </tr>
-              ) : null}
             </>
           ) : null}
         </tfoot>

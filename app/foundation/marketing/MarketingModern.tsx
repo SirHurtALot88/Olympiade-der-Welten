@@ -12,7 +12,7 @@
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
@@ -25,11 +25,12 @@ import { gewaehltesAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { gueltigerMarketingStempel, marketingAktiv } from "@/lib/marketing/marketing-regel";
-import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
+import { MARKETING_KONFIG, WERBE_STAR, satzMoralGrundText } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht, type MarketingKaderZeile, type MarketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
-import { teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import WerbesatzWahl from "./WerbesatzWahl";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
 import MarketingFans from "./MarketingFans";
 import { C1, FARB_VAR, MINUS, Marke, ganz, tonKlasse, tonWort, vz, z1 } from "./marketing-bausteine";
@@ -124,8 +125,35 @@ function PassungZelle({ z }: { z: MarketingKaderZeile }) {
   );
 }
 
-function AnteilZelle({ z }: { z: MarketingKaderZeile }) {
+const moralZahl = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `${MINUS}${Math.abs(x)}` : "±0");
+
+/** Star-Kurve: der Satz ist bei allen gleich, die Grenze vom Gehalt kann ihn senken; die Wesenszuege wirken auf die Moral. */
+function SatzZelle({ z, bremse }: { z: MarketingKaderZeile; bremse: boolean }) {
   const e = z.ergebnis;
+  const grund = satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende);
+  const marken = (
+    <>
+      {e.netzGreift ? <Marke text="GEDECKELT" /> : null} {bremse && e.ansTeam > 0 ? <Marke text="TEAMBREMSE" /> : null}
+    </>
+  );
+  // Genau zwei Zeilen, damit der Kader ohne Rollen steht; die Wesenszuege dahinter nennen Tipp und „Spieler im Detail“.
+  return (
+    <div className="mk-aq mk-satzzelle" title={grund ?? undefined}>
+      <div className="mk-aqt">
+        <b className="bc-t">{e.teamAnteilProzent} %</b>
+        <small>
+          Grenze {Math.round(e.netzAnteil * 100)} % · Moral {moralZahl(e.satzMoral)}
+          <br />
+          {grund ? grund.split(":")[0] : null} {marken}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+function AnteilZelle({ z, bremse }: { z: MarketingKaderZeile; bremse: boolean }) {
+  const e = z.ergebnis;
+  if (e.star) return <SatzZelle z={z} bremse={bremse} />;
   const gruende = e.bausteine.filter((b) => b.punkte !== 0).sort((a, b) => Math.abs(b.punkte) - Math.abs(a.punkte));
   const haupt = gruende[0];
   const kurz = (b: (typeof gruende)[number]) => `${b.label} ${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`;
@@ -149,8 +177,11 @@ function KaderTabelle({
   gewaehlt,
   onWahl,
   onOpenPlayer,
+  bremse,
 }: {
   zeilen: MarketingKaderZeile[];
+  /** Die weiche Team-Bremse kuerzt gerade die Team-Anteile (Star-Kurve). */
+  bremse: boolean;
   gewaehlt: string | null;
   onWahl: (id: string) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -163,7 +194,7 @@ function KaderTabelle({
       passung: { wert: (z) => z.ergebnis.passung },
       m: { wert: (z) => z.ergebnis.marketability },
       wg: { wert: (z) => z.ergebnis.werbegeld },
-      q: { wert: (z) => z.ergebnis.teamAnteilProzent },
+      q: { wert: (z) => (z.ergebnis.star ? z.ergebnis.satzMoral : z.ergebnis.teamAnteilProzent) },
       gt: { wert: (z) => z.ergebnis.ansTeam },
       gs: { wert: (z) => z.ergebnis.anIhn },
     },
@@ -183,7 +214,7 @@ function KaderTabelle({
         <SortKopf text="2 · Passung zu den Fans" kopf={kopf("passung")} />
         <SortKopf text="Vermarktbarkeit" kopf={kopf("m")} re />
         <SortKopf text="Werbegeld" kopf={kopf("wg")} re />
-        <SortKopf text="3 · Team-Anteil" kopf={kopf("q")} />
+        <SortKopf text={zeilen[0]?.ergebnis.star ? "3 · Satz · Grenze · Moral" : "3 · Team-Anteil"} kopf={kopf("q")} />
         <SortKopf text="ans Team" kopf={kopf("gt")} re />
         <SortKopf text="an Spieler" kopf={kopf("gs")} re />
       </div>
@@ -213,10 +244,10 @@ function KaderTabelle({
             <PassungZelle z={z} />
             <strong className="bc-t fin-re mk-m">{Math.round(z.ergebnis.marketability)}</strong>
             <span className="bc-t fin-re mk-wg">{z.ergebnis.werbegeld < 0.05 ? <span className="bc-null">0</span> : C1(z.ergebnis.werbegeld)}</span>
-            <AnteilZelle z={z} />
+            <AnteilZelle z={z} bremse={bremse} />
             <span className="fin-re mk-gt">
               <b className="bc-t">{z.ergebnis.ansTeam < 0.05 ? "0" : C1(z.ergebnis.ansTeam)}</b>
-              {z.ergebnis.netzGreift ? <small>Netz: {Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % vom Gehalt</small> : z.ergebnis.ansTeam >= 0.05 ? <small>{Math.round((z.ergebnis.ansTeam / Math.max(z.gehalt, 0.1)) * 100)} % vom Gehalt</small> : null}
+              {z.ergebnis.netzGreift && !z.ergebnis.star ? <small>Netz: {Math.round(z.ergebnis.netzAnteil * 100)} % vom Gehalt</small> : z.ergebnis.ansTeam >= 0.05 ? <small>{Math.round((z.ergebnis.ansTeam / Math.max(z.gehalt, 0.1)) * 100)} % vom Gehalt</small> : null}
             </span>
             <span className="fin-re mk-gs">
               <b className="bc-t">{z.ergebnis.anIhn < 0.05 ? "0" : C1(z.ergebnis.anIhn)}</b>
@@ -253,8 +284,13 @@ function Kasten({ titel, wert, unten, art, tipp }: { titel: string; wert: string
 }
 
 /** Die Rechenzeile „Wohin das Werbegeld geht“: Werbegeld, davon an die Spieler, Team-Anteile plus Teammarke mal Weltlage gleich Kasse. */
-function Geldfluss({ u, spieltage, grenze, liga }: { u: MarketingTeamUebersicht; spieltage: number; grenze: number; liga: { name: string; rang: number; von: number } | null }) {
-  const teamAnteilTipp = `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen: 15 bis ${grenze} % · Sicherheitsnetz 22 / 25 / 28 % vom Gehalt (je Klausel) · Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C je Team. Teamerfolg der Vorsaison: ${vz(u.erfolg.punkte)} (${u.erfolg.grund}).`;
+function Geldfluss({ u, spieltage, grenze, liga, children }: { u: MarketingTeamUebersicht; spieltage: number; grenze: number; liga: { name: string; rang: number; von: number } | null; children?: ReactNode }) {
+  const star = Boolean(u.zeilen[0]?.ergebnis.star);
+  const satz = u.zeilen[0]?.ergebnis.teamAnteilProzent ?? 0;
+  const satzText = u.mittlererAnteilProzent === satz ? `Satz ${satz} % bei allen` : `Satz ${satz} %, wirksam ${u.mittlererAnteilProzent} %`;
+  const teamAnteilTipp = star
+    ? `Team-Anteil: der Werbesatz des Teams, bei jedem Spieler gleich. Je Spieler höchstens die Grenze vom Gehalt (15 / 20 / 24 % je Satz, mal Form, nie über 25 %). Über ${Math.round(WERBE_STAR.teamBremseAnteil * 100)} % der Gehaltssumme zählt jeder weitere C nur halb.`
+    : `Team-Anteil: dynamisch. Ausgangswert ${MARKETING_KONFIG.teamAnteilBasis} % · Persönlichkeit ±20 · Klausel · Laufzeit ±10 · ±5 · Moral · Markenbotschafter ±5 · +8 · Grenzen: 15 bis ${grenze} % · Sicherheitsnetz 22 / 25 / 28 % vom Gehalt (je Klausel) · Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C je Team. Teamerfolg der Vorsaison: ${vz(u.erfolg.punkte)} (${u.erfolg.grund}).`;
   const vorFaktor = u.teammarke + u.teamAnteile;
   const faktor = vorFaktor > 0 ? u.ansKasse / vorFaktor : 1;
   const bringen = u.zeilen.filter((z) => z.ergebnis.werbegeld >= 0.05).length;
@@ -262,6 +298,7 @@ function Geldfluss({ u, spieltage, grenze, liga }: { u: MarketingTeamUebersicht;
     <section className="fin-pan mk-fluss" aria-label="Wohin das Werbegeld geht">
       <div className="fin-pk">
         <h2>Wohin das Werbegeld geht</h2>
+        {children}
         <span className="fin-sp" />
         <span className="fin-hin">Je Saison · gebucht je Spieltag als Posten „Marketing“</span>
       </div>
@@ -273,7 +310,7 @@ function Geldfluss({ u, spieltage, grenze, liga }: { u: MarketingTeamUebersicht;
         <Kasten
           titel="Team-Anteile"
           wert={C1(u.teamAnteile)}
-          unten={u.deckelGreift ? `Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C greift` : `im Mittel ${u.mittlererAnteilProzent} % vom Werbegeld`}
+          unten={star ? (u.deckelGreift ? `${satzText} · Bremse greift` : satzText) : u.deckelGreift ? `Deckel ${MARKETING_KONFIG.teamAnteileDeckel} C greift` : `im Mittel ${u.mittlererAnteilProzent} % vom Werbegeld`}
           tipp={teamAnteilTipp}
         />
         <span className="mk-op" aria-hidden="true">+</span>
@@ -322,19 +359,35 @@ function KontextSpieler({ z, u, onOpenPlayer }: { z: MarketingKaderZeile | null;
         <div className="mk-zl is-su"><span>Passung · Vermarktbarkeit {Math.round(e.reichweite)} × {e.passung.toLocaleString("de-DE")}</span><b className="bc-t">{Math.round(e.marketability)}</b></div>
       </div>
       <div className="mk-frage">
-        <h4 data-bc-tip={`Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren${u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams (${u.erfolg.grund}).`}>3 · Wie viel davon bekommt das Team?</h4>
-        <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
-        {e.bausteine.map((b) => (
-          <div className="mk-zl" key={b.id}>
-            <span>{b.label}: {b.text}</span>
-            <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
-          </div>
-        ))}
-        <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+        <h4 data-bc-tip={e.star ? `Verletzte zählen zur Hälfte. Kasse und Moral werden bei jedem Spieltag zusammen festgehalten${u.vorschau ? " (Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand)" : ""}; je Spieltag wird ein Zwanzigstel gebucht.` : `Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren${u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams (${u.erfolg.grund}).`}>3 · Wie viel davon bekommt das Team?</h4>
+        {e.star ? (
+          <>
+            <div className="mk-zl"><span>Werbesatz des Teams, bei allen gleich</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+            <div className="mk-zl"><span>Grenze vom Gehalt{e.netzGreift ? " (gedeckelt)" : ""}</span><b className="bc-t">{Math.round(e.netzAnteil * 100)} %</b></div>
+            <div className="mk-zl"><span>Moral durch den Satz{satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende) ? ` (${satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende)})` : ""}</span><b className="bc-t">{moralZahl(e.satzMoral)}</b></div>
+          </>
+        ) : (
+          <>
+            <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
+            {e.bausteine.map((b) => (
+              <div className="mk-zl" key={b.id}>
+                <span>{b.label}: {b.text}</span>
+                <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
+              </div>
+            ))}
+            <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+          </>
+        )}
+        {e.star ? (
+          <>
+            <div className="mk-zl"><span>Star-Stufe aus der Stärke {Math.round(e.star.staerke)} (× Vermarktbarkeit {Math.round(e.marketability)})</span><b className="bc-t">{e.star.stufe.toLocaleString("de-DE", { maximumFractionDigits: 2 })}</b></div>
+            <div className="mk-zl"><span>Form der letzten Spieltage (Einsätze und Plätze)</span><b className="bc-t">{Math.round(e.star.form * 100)} %</b></div>
+          </>
+        ) : null}
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
-        <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
+        <div className="mk-zl"><span>ans Team{e.netzGreift && !e.star ? ` (Sicherheitsnetz: höchstens ${Math.round(e.netzAnteil * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an {pronomen(z).ihn}: {pronomen(z).sein("e")} Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
-        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
+        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag !== 0 ? <><BcMoralGesicht wert={Math.max(0, Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag))} groesse={16} /> {e.moralZuschlag > 0 ? "+" : MINUS}{Math.abs(e.moralZuschlag)}</> : "±0"}</b></div>
       </div>
     </div>
   );
@@ -448,7 +501,9 @@ export default function MarketingModern({ gameState, teamId, startAnsicht = "fan
       {ansicht === "fans" ? <MarketingFans gameState={gameState} teamId={teamId} u={u} /> : null}
       {ansicht === "marketing" ? (
         <div className="fin-work mk-werbung" data-testid="mk-marketing">
-          <Geldfluss u={u} spieltage={spieltage} grenze={teamAnteilMaxFuer(gameState)} liga={liga} />
+          <Geldfluss u={u} spieltage={spieltage} grenze={teamAnteilMaxFuer(gameState)} liga={liga}>
+            {werbeKurveFuer(gameState) && aktiv ? <WerbesatzWahl gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} /> : null}
+          </Geldfluss>
           <section className="fin-pan mk-kaderpan" aria-label="Dein Kader">
             <div className="fin-pk">
               <h2 data-bc-tip="Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.">Dein Kader: wer wirbt, und warum?</h2>
@@ -459,7 +514,7 @@ export default function MarketingModern({ gameState, teamId, startAnsicht = "fan
               {u.zeilen.length === 0 ? (
                 <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div>
               ) : (
-                <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={setWahl} onOpenPlayer={onOpenPlayer} />
+                <KaderTabelle zeilen={u.zeilen} bremse={u.deckelGreift} gewaehlt={gewaehlt?.playerId ?? null} onWahl={setWahl} onOpenPlayer={onOpenPlayer} />
               )}
             </div>
             <div className="fin-kf">

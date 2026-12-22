@@ -25,7 +25,17 @@ export const SAVE_SCOPED_COLLECTION_TABLES = [
   "game_logs",
 ] as const;
 
+/**
+ * AR1: ausgelagerte Saisons (`season_archiv`). Gehoeren zum Hauptspielstand und werden mit ihm kopiert. Ein Abbild von VOR AR1 hat die Tabelle nicht:
+ * dann gilt sie als leer (und die Zielzeilen werden geleert), ohne dass der Schema-Vergleich meckert.
+ */
+export const SAVE_SCOPED_ARCHIV_TABLE = "season_archiv" as const;
+
 export const ALL_SAVE_SCOPED_TABLES = ["saves", ...SAVE_SCOPED_SINGLETON_TABLES, ...SAVE_SCOPED_COLLECTION_TABLES] as const;
+
+function tableExists(db: Database.Database, table: string) {
+  return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
+}
 
 export type SaveDbSnapshot = {
   saveId: string;
@@ -120,6 +130,19 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
       }
     }
 
+    const archivInQuelle = tableExists(source, SAVE_SCOPED_ARCHIV_TABLE);
+    const archivInZiel = tableExists(target, SAVE_SCOPED_ARCHIV_TABLE);
+    if (archivInQuelle && archivInZiel) {
+      const sourceSig = tableColumnSignature(source, SAVE_SCOPED_ARCHIV_TABLE);
+      const targetSig = tableColumnSignature(target, SAVE_SCOPED_ARCHIV_TABLE);
+      if (sourceSig !== targetSig) {
+        throw new Error(`Schema mismatch on table "${SAVE_SCOPED_ARCHIV_TABLE}" — refusing to copy.\n  source: ${sourceSig}\n  target: ${targetSig}`);
+      }
+    }
+    if (archivInQuelle && !archivInZiel) {
+      throw new Error(`Target has no table "${SAVE_SCOPED_ARCHIV_TABLE}" but the source does — refusing to copy (archived seasons would be lost).`);
+    }
+
     const sourceSaveRow = source.prepare("SELECT * FROM saves WHERE save_id = ?").get(saveId) as Record<string, unknown> | undefined;
     if (!sourceSaveRow) {
       throw new Error(`Source save ${saveId} not found in ${sourceDbPath}.`);
@@ -143,6 +166,9 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
     const targetStatusRow = target.prepare("SELECT status FROM saves WHERE save_id = ?").get(saveId) as { status: string } | undefined;
 
     const copyTransaction = target.transaction(() => {
+      if (archivInZiel) {
+        target.prepare(`DELETE FROM ${SAVE_SCOPED_ARCHIV_TABLE} WHERE save_id = ?`).run(saveId);
+      }
       for (const table of SAVE_SCOPED_COLLECTION_TABLES) {
         target.prepare(`DELETE FROM ${table} WHERE save_id = ?`).run(saveId);
       }
@@ -171,6 +197,16 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
           .run({ ...row, save_id: saveId });
       }
 
+      if (archivInQuelle) {
+        const archivZeilen = source.prepare(`SELECT * FROM ${SAVE_SCOPED_ARCHIV_TABLE} WHERE save_id = ?`).all(saveId) as Array<Record<string, unknown>>;
+        for (const row of archivZeilen) {
+          const columns = Object.keys(row).filter((column) => column !== "save_id");
+          target
+            .prepare(`INSERT INTO ${SAVE_SCOPED_ARCHIV_TABLE} (save_id, ${columns.join(", ")}) VALUES (@save_id, ${columns.map((column) => `@${column}`).join(", ")})`)
+            .run({ ...row, save_id: saveId });
+        }
+      }
+
       for (const table of SAVE_SCOPED_COLLECTION_TABLES) {
         const rows = source.prepare(`SELECT * FROM ${table} WHERE save_id = ?`).all(saveId) as Array<Record<string, unknown>>;
         if (rows.length === 0) continue;
@@ -185,6 +221,13 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
     });
     copyTransaction();
 
+    if (archivInZiel) {
+      const sourceRows = archivInQuelle ? rowCount(source, SAVE_SCOPED_ARCHIV_TABLE, saveId) : 0;
+      const targetRows = rowCount(target, SAVE_SCOPED_ARCHIV_TABLE, saveId);
+      if (sourceRows !== targetRows) {
+        throw new Error(`Row-count mismatch after overwrite in "${SAVE_SCOPED_ARCHIV_TABLE}": source=${sourceRows}, target=${targetRows}`);
+      }
+    }
     for (const table of ALL_SAVE_SCOPED_TABLES) {
       const sourceRows = table === "saves" ? 1 : rowCount(source, table, saveId);
       const targetRows = table === "saves" ? 1 : rowCount(target, table, saveId);

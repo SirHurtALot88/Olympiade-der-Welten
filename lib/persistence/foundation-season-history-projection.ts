@@ -33,6 +33,7 @@ import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import type { AwardsVergabe } from "@/lib/awards/awards-typen";
 import type { MedaillenZeile } from "@/lib/medaillen/medaillen-typen";
 import type {
+  LeagueMovementPlayoffRecord,
   GameState,
   SeasonSnapshotPlayerPerformanceRecord,
   SeasonSnapshotRecord,
@@ -204,6 +205,8 @@ export type FoundationSeasonHistoryEntry = {
    * weil das Album in der Historie und die Feier sie im Browser brauchen; der volle Schnappschuss kommt nie dorthin. Fehlt das Feld: keine Feier.
    */
   erinnerungsfotos?: ErinnerungsFoto[];
+  /** AUFSTIEG_PLAYOFF (22.12.): die Duelle der Saison; vorhanden heißt, die Saison lief mit der Playoff-Regel. */
+  playoff?: LeagueMovementPlayoffRecord[];
   /**
    * AWARDS UND MEDAILLEN DER SAISON (29.11.), schlank: nur die Zeilen, die Profil, Teamansicht und Historie zeigen (ohne Moral, Geld, Wirkung).
    * Optional: Saisons vor dem 29.11. und Saisons mit ausgeschalteter Regel tragen sie nicht (fehlt = keine Vergabe, nie „null Awards").
@@ -361,6 +364,7 @@ export function projiziereSaisonHistorie(
     })),
     players: getSnapshotPlayerPerformances(snapshot).map(projiziereSpieler),
     ...(snapshot.erinnerungsfotos && snapshot.erinnerungsfotos.length > 0 ? { erinnerungsfotos: snapshot.erinnerungsfotos } : {}),
+    ...(snapshot.playoff ? { playoff: snapshot.playoff } : {}),
     ...(snapshot.awardsVergabe ? { awards: { spieler: snapshot.awardsVergabe.spieler, tage: snapshot.awardsVergabe.tage } } : {}),
     ...(snapshot.medaillenVergabe ? { medaillen: snapshot.medaillenVergabe.medaillen } : {}),
     transfers: (snapshot.transferSnapshots ?? []).map((entry) => ({
@@ -483,6 +487,7 @@ export function alsSchnappschussErsatz(
     status: (eintrag.status as SeasonSnapshotRecord["status"]) ?? undefined,
     entryRosterPatchedAt: eintrag.entryRosterPatchedAt,
     ...(eintrag.erinnerungsfotos && eintrag.erinnerungsfotos.length > 0 ? { erinnerungsfotos: eintrag.erinnerungsfotos } : {}),
+    ...(eintrag.playoff ? { playoff: eintrag.playoff } : {}),
     finalStandings: eintrag.teams.map((team) => {
       const liga = nachTeamId.get(team.teamId) ?? null;
       return {

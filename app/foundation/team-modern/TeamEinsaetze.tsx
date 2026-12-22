@@ -21,6 +21,7 @@ import { de } from "../transfermarkt-modern/tm-format";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { kurz } from "./TeamDepthChart";
 import "./team-einsaetze.css";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type TeppichSpieler = { id: string; name: string; className: string | null; verletzt: boolean };
 
@@ -237,7 +238,7 @@ export default function TeamEinsaetze({
                     {sp.name}
                   </NamenLink>
                 </span>
-                {sp.verletzt ? <em className="tte-verl" title="verletzt">+</em> : null}
+                {sp.verletzt ? <em className="tte-verl" title={verletztHinweis(gameState, sp.id, "verletzt")}>+</em> : null}
               </div>
               <div className="tte-tage">
                 {tage.map((paar) => (

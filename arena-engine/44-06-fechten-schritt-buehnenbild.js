@@ -731,6 +731,7 @@
     if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
     duellQueueNacheinander=true;
     buehneBlockGrenzenBauen(art);
+    if(fechtPlankeTaktAktiv())buehneAkt=fechtPlankeTakt();   // 22.12.: Iso-Planke (46-10): erst Einsprung und Wort, dann der erste Stoss
     return;
   }
 

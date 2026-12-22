@@ -13,6 +13,7 @@ import type {
   TransferHistoryEntry,
 } from "@/lib/data/olyDataTypes";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { kaderOptUntergrenze } from "@/lib/resolve/kader-regel";
 
 export const GM_INFLUENCE_PCT = 30;
 export const GM_WILDCARD_ASSIGNMENT_CHANCE_PCT = 7;
@@ -503,7 +504,8 @@ function clampAxis(value: number) {
 
 function clampPlayerOpt(value: number, kaderPlus = 0, kaderMinExtra = 0) {
   // Kader-Regel (29.11., lib/resolve/kader-regel.ts): Minimum und Maximum der Klammer verschieben sich mit der Saison-Regel.
-  return Math.max(8 + kaderPlus + kaderMinExtra, Math.min(14 + kaderPlus, Math.round(value)));
+  // Mindestkader 12: das Ziel der KI liegt nie unter 14, auch nicht durch den GM-Nachlass.
+  return Math.max(kaderOptUntergrenze(kaderPlus, kaderMinExtra), Math.min(14 + kaderPlus, Math.round(value)));
 }
 
 function clampBiasValue(value: number) {

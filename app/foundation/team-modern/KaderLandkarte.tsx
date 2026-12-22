@@ -27,6 +27,7 @@ export type LandkartenEintrag = LandkartenSpieler & {
   vertragRest: number | null;
   mw: number | null;
   verletzt: boolean;
+  verletzungText?: string | null;
 };
 
 const zahl = (v: number, stellen = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
@@ -231,7 +232,7 @@ function LandkartenHover({ s, eigenesTeam }: { s: LandkartenEintrag; eigenesTeam
         {s.verletzt ? (
           <>
             <span>Zustand</span>
-            <strong className="kl-hk-verl">verletzt, nicht einsetzbar</strong>
+            <strong className="kl-hk-verl">{s.verletzungText ?? "verletzt, nicht einsetzbar"}</strong>
           </>
         ) : null}
       </div>

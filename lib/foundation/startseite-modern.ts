@@ -9,6 +9,8 @@
  *
  * React-frei, damit Papierform-Regel, Ampel, Liga-Tabelle und Saisonbilanz ohne Rendering prüfbar sind.
  */
+import { playoffErgebnisFuer, playoffSatz } from "@/lib/season/auf-abstieg";
+import { mitPlayoffRegel } from "@/lib/season/playoff-anzeige";
 import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -183,6 +185,8 @@ export type Saisonbilanz = {
 
 export type StartseiteDaten = {
   ligaTier: LeagueTier | null;
+  /** Regel `aufstiegPlayoff` = "neu" (2 feste Auf-/Absteiger plus Playoff). */
+  mitPlayoff: boolean;
   ligaName: string;
   zeilen: LigaZeile[];
   eigene: LigaZeile | null;
@@ -282,6 +286,15 @@ function eigeneSeite(d: SpieltagsPaarung["disziplinen"][number], heim: boolean):
   };
 }
 
+/** „Playoff: Aufstieg" usw., sobald das Duell des Teams festgeschrieben ist. */
+function playoffWort(gameState: GameState, teamId: string): string {
+  const duell = playoffErgebnisFuer(gameState, gameState.season.id)?.find((d) => d.liga1TeamId === teamId || d.liga2TeamId === teamId);
+  if (!duell) return ZONEN_MARKE_ENDE.playoff;
+  const gewonnen = duell.siegerTeamId === teamId;
+  if (duell.liga1TeamId === teamId) return gewonnen ? "Playoff: Klassenerhalt" : "Playoff: Abstieg";
+  return gewonnen ? "Playoff: Aufstieg" : "Playoff verloren";
+}
+
 /* ------------------------------------------------------------------ Hauptfunktion */
 
 export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDaten {
@@ -304,6 +317,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   const hatWertung = gespielteSpieltage > 0;
 
   /* ---- Liga-Tabelle */
+  const mitPlayoff = tier != null && mitPlayoffRegel(gameState);
   const ligaRows = rows.filter((r) => (tier ? r.leagueTier === tier : true));
   const gegnerIdVorab = ((): string | null => {
     const id = gameState.season.matchdayIds[Math.min(gespielteSpieltage, gesamtSpieltage - 1)];
@@ -325,7 +339,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     bilanz: bilanzen?.get(r.teamId) ?? null,
     form: duellVerlauf ? formAusVerlauf(verlauf?.byTeamId[r.teamId], 5).map((f) => f.ton) : [],
     bewegung: hatWertung ? eingabe.bewegungByTeamId?.(r.teamId) ?? null : null,
-    zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank, ligaRows.length) : null,
+    zone: hatWertung || saisonEnde ? bestimmeZone(r.leagueTier, r.rank, ligaRows.length, mitPlayoff) : null,
     istEigen: r.teamId === teamId,
     istGegner: r.teamId === gegnerIdVorab,
   }));
@@ -336,9 +350,11 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
 
   const ligaFuerLage = zeilen.map((z) => ({ teamId: z.teamId, teamName: z.name, rank: z.rang, points: z.punkte, leagueTier: tier }));
   const lageZeile = eigene ? { teamId: eigene.teamId, teamName: eigene.name, rank: eigene.rang, points: hatWertung ? eigene.punkte : null, leagueTier: tier } : null;
-  const lage = lageZeile ? lagesatz(lageZeile, ligaFuerLage) : "";
+  // Nach dem Saisonende zaehlt der Ausgang des Duells, nicht mehr der Abstand zum Platz davor.
+  const duellSatz = saisonEnde && mitPlayoff ? playoffSatz(teamId, playoffErgebnisFuer(gameState, gameState.season.id)) : null;
+  const lage = duellSatz ?? (lageZeile ? lagesatz(lageZeile, ligaFuerLage, mitPlayoff) : "");
   const verbleibend = Math.max(0, gesamtSpieltage - gespielteSpieltage);
-  const aufDemSpiel = lageZeile && hatWertung && !saisonEnde ? stehtAufDemSpiel({ ...lageZeile, points: eigene?.punkte ?? null }, ligaFuerLage, verbleibend, maxJeSpieltag) : [];
+  const aufDemSpiel = lageZeile && hatWertung && !saisonEnde ? stehtAufDemSpiel({ ...lageZeile, points: eigene?.punkte ?? null }, ligaFuerLage, verbleibend, maxJeSpieltag, mitPlayoff) : [];
 
   /* ---- Kaderstärke je Disziplin */
   const staerke = eingabe.staerkeZeilen ?? buildTeamDisciplineRankRowsFromGameState(gameState, gameState.disciplines);
@@ -534,7 +550,8 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     }
     bilanzEnde = {
       rang: eigene.rang,
-      wort: eigene.zone ? ZONEN_MARKE_ENDE[eigene.zone] : null,
+      // Playoff-Platz am Saisonende: das Ergebnis des Duells statt nur „Playoff".
+      wort: eigene.zone === "playoff" ? playoffWort(gameState, teamId) : eigene.zone ? ZONEN_MARKE_ENDE[eigene.zone] : null,
       punkte: eigene.punkte,
       bilanz: eigene.bilanz,
       verhaeltnis: eigene.verhaeltnis,
@@ -557,6 +574,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
 
   return {
     ligaTier: tier,
+    mitPlayoff,
     ligaName: ligaName(tier),
     zeilen,
     eigene,

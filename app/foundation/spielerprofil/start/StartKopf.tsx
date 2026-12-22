@@ -62,28 +62,33 @@ function bisText(sp: StaerkePotenzial): string {
  * Zahlen als Kästchen nach festen Grenzen 0 bis 100 (Farbkonzept, wie die Attribute-Tafel); bei verdeckter Decke zählt die Untergrenze
  * der Spanne für die Farbe, nie ein wahrer Wert. Der OVR der Liga ist etwas anderes und steht nur als Hinweis darunter.
  */
-function PotenzialKarte({ sp, ovr, felder }: { sp: StaerkePotenzial; ovr: number | null; felder: StartFelder }) {
-  const zeilen = sp.bereiche.filter((b) => b.heute != null && b.max != null);
+function PotenzialKarte({ sp, ovr, felder, relativ }: { sp: StaerkePotenzial; ovr: number | null; felder: StartFelder; relativ: (roh: number) => number }) {
+  const zeilen = sp.bereiche.filter((b) => b.heute != null);
   return (
     <>
       <div className="bc-hk__kopf">
         <b>{`Stärke heute ${zahl(sp.staerke, 1)} · Potenzial bis ${bisText(sp)}`}</b>
-        <span className="wk-schild">Bereiche: Mittel der Attribute</span>
+        <span className="wk-schild">Bereiche relativ wie die Stärke</span>
       </div>
       {zeilen.map((b) => {
-        const heute = b.heute!;
-        const max = b.max!;
+        const heute = relativ(b.heute!);
+        const max = b.max != null ? relativ(b.max) : null;
+        const maxBis = max != null && b.maxBis != null && Math.round(relativ(b.maxBis)) > Math.round(max) ? relativ(b.maxBis) : null;
         return (
           <div key={b.id} className="bc-hk__zeile breit sps-pz" data-testid={`spielerprofil-potenzial-${b.id}`} style={{ ["--sf-farbe" as string]: `var(--spr-${b.id})` }}>
             <span>{b.label}</span>
             <span className="bc-hk__balken sps-pb">
-              <i className="max" style={{ width: `${Math.min(100, max)}%` }} />
+              {max != null ? <i className="max" style={{ width: `${Math.min(100, max)}%` }} /> : null}
               <i style={{ width: `${Math.min(100, heute)}%` }} />
             </span>
             <WertKaestchen wert={heute} skala="fest" ohneHover text={zahl(heute, 0)} />
             <span className="sps-pz__max">
-              <small>bis</small>
-              <WertKaestchen wert={max} skala="fest" ohneHover text={b.maxBis != null ? `${zahl(max, 0)}–${zahl(b.maxBis, 0)}` : zahl(max, 0)} />
+              {max != null ? (
+                <>
+                  <small>bis</small>
+                  <WertKaestchen wert={max} skala="fest" ohneHover text={maxBis != null ? `${zahl(max, 0)}–${zahl(maxBis, 0)}` : zahl(max, 0)} />
+                </>
+              ) : null}
             </span>
           </div>
         );
@@ -103,10 +108,10 @@ function PotenzialKarte({ sp, ovr, felder }: { sp: StaerkePotenzial; ovr: number
         </div>
       ) : null}
       <div className="bc-hk__klein" data-hover="potenzial-karte">
-        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}{sp.skala?.gestreckt === false ? "Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100, ohne Kappung. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen." : "Spielern der Welt gemessen und rangtreu gestreckt: die Mitte aller Spieler liegt bei 60, die breite Mitte etwa von 40 bis 80, der Schwächste nahe 5 und der Beste nahe 100, ohne Kappung. Wer mehr Attributpunkte hat, hat die höhere Stärke; wie viele Punkte ein Spieler braucht, ändert sich nicht, nur der Sprung wirkt größer. Eine Stärke ist nicht der OVR der Liga."}
+        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}{sp.skala?.gestreckt === false ? "Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen." : "Spielern der Welt gemessen und rangtreu gestreckt: die Mitte aller Spieler liegt bei 60, die breite Mitte etwa von 40 bis 80, der Schwächste nahe 5 und der Beste nahe 100. Wer mehr Attributpunkte hat, hat die höhere Stärke; wie viele Punkte ein Spieler braucht, ändert sich nicht, nur der Sprung wirkt größer. Eine Stärke ist nicht der OVR der Liga."}
       </div>
       <div className="bc-hk__klein" data-hover="potenzial-karte">
-        Potenzial: was der Spieler nach seinem Potenzialwert aus den Obergrenzen der Attribute erreicht{sp.potenzialRoh != null ? ` (roh ${zahl(sp.potenzialRoh, 1)})` : ""}. Die Obergrenzen werden dafür gestaucht, denn nicht jeder erreicht alle auf einmal. Es liegt nie unter der Stärke und ist nicht gedeckelt. POW, SPE, MEN und SOC zeigen das einfache Mittel ihrer drei Attribute, ungestreckt.
+        Potenzial: was der Spieler nach seinem Potenzialwert aus den Obergrenzen der Attribute erreicht{sp.potenzialRoh != null ? ` (roh ${zahl(sp.potenzialRoh, 1)})` : ""}. Die Obergrenzen werden dafür gestaucht, denn nicht jeder erreicht alle auf einmal. Es liegt nie unter der Stärke. 100 entspricht einem Attribut-Schnitt von 78, mehr kann niemand erreichen. POW, SPE, MEN und SOC stehen auf derselben Skala wie die Stärke{zeilen.length ? `; echte Schnitte heute: ${zeilen.map((b) => `${b.label} ${zahl(b.heute, 0)}`).join(", ")}` : ""}.
       </div>
       {ovr != null ? <div className="bc-hk__klein" data-hover="potenzial-karte">Der OVR ({zahl(ovr, 1)}) ist etwas anderes: er vergleicht den Spieler mit allen anderen und hängt an PP und Form der Saison.</div> : null}
     </>
@@ -207,7 +212,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
           )}
           {sp.staerke != null && sp.potenzial != null ? (
-            <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} />}>
+            <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} relativ={modell.staerkeRelativ} />}>
               {(p) => (
                 <em {...p} tabIndex={0} className="sps-bis" data-testid="spielerprofil-potenzial-bis">
                   {sp.luft != null && sp.luft >= 0.05 ? `bis ${bisText(sp)}` : "am Limit"}

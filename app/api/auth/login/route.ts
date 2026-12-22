@@ -3,8 +3,24 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 
-import { isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
+import {
+  anmeldeBremse,
+  bekanntesGeraet,
+  geraetCookieName,
+  herkunftAus,
+  neuesGeraetCookie,
+  type Anmeldeversuch,
+} from "@/lib/auth/anmelde-bremse";
+import { getAuthUserConfig, getSessionSecret, isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
+import { sessionCookieOptions } from "@/lib/auth/session-cookie";
+
+const GERAET_MERKEN_SEKUNDEN = 60 * 60 * 24 * 365;
+
+function pausenText(sekunden: number): string {
+  if (sekunden < 120) return `${sekunden} Sekunden`;
+  return `${Math.ceil(sekunden / 60)} Minuten`;
+}
 
 export async function POST(request: Request) {
   // Phase-1-Login ist standardmaessig AUS: solange OLY_AUTH_ENABLED nicht "1"
@@ -24,10 +40,30 @@ export async function POST(request: Request) {
   const username = typeof body.username === "string" ? body.username : "";
   const password = typeof body.password === "string" ? body.password : "";
 
+  // Unbekannte Namen teilen sich einen Zaehler. Zwischen Pruefen und Zaehlen darf kein `await` stehen,
+  // sonst kaemen gleichzeitige Versuche an der Bremse vorbei.
+  const konto = getAuthUserConfig(username)?.username ?? "unbekannt";
+  const geheimnis = getSessionSecret();
+  const versuch: Anmeldeversuch = {
+    konto,
+    herkunft: herkunftAus(request.headers),
+    geraet: bekanntesGeraet(request.headers.get("cookie"), konto, geheimnis),
+  };
+
+  const warten = anmeldeBremse.wartezeitSekunden(versuch);
+  if (warten > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Zu viele Fehlversuche. Bitte in ${pausenText(warten)} erneut versuchen.` },
+      { status: 429, headers: { "Retry-After": String(warten) } },
+    );
+  }
+
   const user = verifyCredentials(username, password);
   if (!user) {
+    anmeldeBremse.fehlversuch(versuch);
     return NextResponse.json({ ok: false, error: "Falscher Benutzer oder falsches Passwort." }, { status: 401 });
   }
+  anmeldeBremse.erfolg(versuch);
 
   const sessionCreated = await createSession(user.username);
   if (!sessionCreated) {
@@ -38,8 +74,16 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
+  const antwort = NextResponse.json({
     ok: true,
     user: { username: user.username, displayName: user.displayName, ownerId: user.ownerId },
   });
+  if (geheimnis && !versuch.geraet) {
+    antwort.cookies.set(geraetCookieName(user.username), neuesGeraetCookie(user.username, geheimnis), {
+      ...sessionCookieOptions(),
+      path: "/api/auth",
+      maxAge: GERAET_MERKEN_SEKUNDEN,
+    });
+  }
+  return antwort;
 }

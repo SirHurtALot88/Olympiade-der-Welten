@@ -513,6 +513,9 @@
       namen=[a?a.n:VEREIN[0].name,b?b.n:VEREIN[1].name];
       // Mannschaft: derselbe laufende Stand wie im Kopf (buehneDuellStandText()).
       unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
+    } else if(art.fechten&&fechtIsoAktiv()){
+      const t=fechtHalbzeitTafel(); titel=t.titel; stand=t.stand; unter=t.unter; namen=[VEREIN[0].name,VEREIN[1].name];
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+". "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")

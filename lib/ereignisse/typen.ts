@@ -13,9 +13,10 @@ export type EreignisZusageVorgabe = { einsaetze: number; spieltage: number; geha
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
   | { art: "kasse"; betrag: number; an: string }
-  | { art: "moral"; spielerIds: string[]; punkte: number; wer: string }
+  /** `grund` = kurzer Satzteil, warum es diesen Spieler so trifft (lib/ereignisse/charakter.ts). */
+  | { art: "moral"; spielerIds: string[]; punkte: number; wer: string; grund?: string }
   | { art: "vertrauen"; punkte: number }
-  | { art: "fans"; prozent: number }
+  | { art: "fans"; prozent: number; grund?: string }
   | { art: "vormerken"; spielerId: string; wer: string }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
 

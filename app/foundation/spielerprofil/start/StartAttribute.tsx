@@ -26,18 +26,20 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
   const zeilen = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
   const reihenfolge = ["pow", "men", "spe", "soc"] as const;
   return (
-    <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Fest 0 bis 100" />} testId="spielerprofil-attribute" className="sps-attribute">
+    <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Bereiche relativ · Attribute echt" />} testId="spielerprofil-attribute" className="sps-attribute">
       <div className="sps-vier">
         {reihenfolge.map((id) => {
           const achse = ACHSEN.find((a) => a.id === id)!;
           // Kopf = Mittel der drei Attribute der Gruppe (Chris, 20.12.), nicht der gespeicherte Kernwert der Achse, der davon abweichen kann.
           const attributWerte = achse.attribute.map((attribut) => zeilen.get(attribut)?.value ?? null);
           const kopfWert = attributWerte.every((w): w is number => w != null && Number.isFinite(w)) ? attributWerte.reduce((a, b) => a + b, 0) / attributWerte.length : null;
+          // Der Bereich steht wie die Stärke oben relativ zur Welt (Chris, 22.12.), sonst passen die vier Zahlen nicht zu ihr.
+          const kopfRelativ = kopfWert == null ? null : modell.staerkeRelativ(kopfWert);
           return (
             <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
               <div className="sps-gh">
                 <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
-                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfWert} skala="fest" feldName="Fest 0 bis 100" tip="Mittel der drei Attribute" text={zahl(kopfWert, 0)} />}
+                {modell.nebel ? <b className="spr-t is-stumm">?</b> : <WertKaestchen wert={kopfRelativ} skala="fest" feldName="Fest 0 bis 100" tip={kopfWert == null ? undefined : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`} text={zahl(kopfRelativ, 0)} />}
               </div>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

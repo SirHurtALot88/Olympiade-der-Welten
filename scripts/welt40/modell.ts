@@ -15,6 +15,7 @@ import { weiterChance } from "@/lib/alter/karriere-ende";
 import { ziehVerdeckterVerlauf } from "@/lib/alter/lebenslauf";
 import { berechneHandgeld } from "@/lib/contracts/handgeld";
 import { abloeseKern } from "@/lib/market/abloese-modell";
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import { computeApronSettlement } from "@/lib/season/apron-service";
 import {
   altersAbbauSaisonNetto,
@@ -517,7 +518,7 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
           const s = beiUns ? unsere[Math.floor(u() * unsere.length)]! : spieler[Math.floor(u() * spieler.length)]!;
           if (s.klub < 0 || s.klub === k.nr || s.staerke <= minBesser || (beste && s.staerke <= beste.s.staerke)) continue;
           const ab = klubs[s.klub]!;
-          if (ab.kader.length <= 11 || (verkauftJe.get(ab.nr) ?? 0) >= 3) continue;
+          if (ab.kader.length <= MINDESTKADER || (verkauftJe.get(ab.nr) ?? 0) >= 3) continue;
           const stammRang = ab.kader.filter((x) => x.staerke > s.staerke).length;
           const richtpreis = abloeseKern({ marktwert: s.mw, bracketFaktor: 1, restSaisons: Math.max(0.5, s.jahre - 0.5), jahresgehalt: s.gehalt }).richtpreis;
           // Stammspieler gibt ein Klub nur gegen Aufschlag her, Klubs in Not auch ohne.
@@ -551,14 +552,14 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
     }
   };
 
-  /** Niemand unter 11: die besten bezahlbaren Vertragslosen, notfalls auf Kredit. */
+  /** Niemand unter dem Mindestkader: die besten bezahlbaren Vertragslosen, notfalls auf Kredit. */
   const fuelleAuf = () => {
     const frei = spieler.filter((s) => s.klub < 0).sort((a, b) => b.staerke - a.staerke);
     let runde = true;
     while (runde) {
       runde = false;
       for (const k of klubs) {
-        if (k.kader.length >= 11) continue;
+        if (k.kader.length >= MINDESTKADER) continue;
         const grenze = gehaltSumme(k) < festVon(k, faktor) ? Infinity : 12;
         const i = frei.findIndex((s) => s.klub < 0 && s.mw <= grenze);
         const s = i >= 0 ? frei[i]! : frei.find((x) => x.klub < 0);
@@ -754,7 +755,7 @@ export function simuliere(start: Start, regeln: Regeln, saisons: number, seed: n
         const deckel = deckelVon(k);
         const leisten = deckel != null ? rest <= fest * deckel * (k.land === "OLY" ? 1 : 1.05) + (k.land === "OLY" ? Math.max(0, k.kasse) * 0.3 : 0) : rest <= fest * 1.15 + Math.max(0, k.kasse) * 0.3;
         const ruecklageOk = !regeln.verlaengernBrauchtRuecklage || k.kasse >= 0.2 * rest;
-        const noetig = k.kader.length <= 11 && !regeln.verlaengernBrauchtRuecklage;
+        const noetig = k.kader.length <= MINDESTKADER && !regeln.verlaengernBrauchtRuecklage;
         const will = i < 15 && u() < 0.93;
         if ((will && leisten && ruecklageOk) || noetig) {
           s.jahre = jahre;

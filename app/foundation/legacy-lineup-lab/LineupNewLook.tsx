@@ -495,13 +495,6 @@ function getNlSlotReadiness(projected: number | null, topPickScore: number | nul
 }
 
 /**
- * Obergrenze der Risiko-Meter-Skala: das Maximum, das das Modell ueberhaupt hergibt
- * (Risiko bei Fatigue 100). Aus der ECHTEN Kurve abgeleitet statt hart codiert, damit
- * eine Rebalancierung der Anker die Skala automatisch mitzieht.
- */
-const MAX_MATCHDAY_INJURY_RISK_PERCENT = getInjuryRiskPercent(100);
-
-/**
  * Ton fuer das Einsatz-Verletzungsrisiko eines aufgestellten Spielers, abgeleitet aus dem
  * Band des ECHTEN Modells (`bandLabel` aus projectMatchdayInjuryRisk) statt aus eigenen
  * Prozent-Schwellen — sonst haette die Anzeige eine zweite, driftende Risikoskala.
@@ -1174,6 +1167,8 @@ export default function LineupNewLook({
   teamPowerControlsBySide,
   onAssignTeamPower,
 }: LineupNewLookProps) {
+  // Obergrenze der Risiko-Meter-Skala: das Maximum der Kurve dieses Spielstands (Risiko bei Fatigue 100), damit eine Rebalancierung die Skala mitzieht.
+  const maxInjuryRiskPercent = getInjuryRiskPercent(100, context?.verletzungsQuote);
   const [hoveredCandidateId, setHoveredCandidateId] = useState<string | null>(null);
   // Compare-Tray (Feature 3): angehefteter Kandidat A; hovert man einen anderen
   // (B), zeigt das Fokus-Panel A vs B (Radar-Overlay + Range + Delta).
@@ -2426,10 +2421,10 @@ export default function LineupNewLook({
                     // nur dem, der sie schon hat.
                     label={`Verl.-Risiko · F ${formatNlNumber(fatigue ?? 0, 0)}→${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)}`}
                     value={injuryProjection.riskPercent}
-                    max={MAX_MATCHDAY_INJURY_RISK_PERCENT}
+                    max={maxInjuryRiskPercent}
                     tone={getNlInjuryProjectionTone(injuryProjection.bandLabel)}
                     format={(current) => `${formatNlNumber(current, 1)} %`}
-                    title={`Verletzungsrisiko dieses Einsatzes: ${formatNlNumber(injuryProjection.riskPercent, 1)} % — gewürfelt bei Fatigue ${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)} (aktuell ${formatNlNumber(fatigue ?? 0, 0)} + Einsatz-Last ${formatNlNumber(injuryProjection.matchdayLoad, 0)}). Skala bis ${formatNlNumber(MAX_MATCHDAY_INJURY_RISK_PERCENT, 0)} % (Modell-Maximum bei Fatigue 100). Ein Restrisiko besteht bei jedem Einsatz, 0 % gibt es nicht. Verletzungen entstehen nur so — nicht durch Gegner.`}
+                    title={`Verletzungsrisiko dieses Einsatzes: ${formatNlNumber(injuryProjection.riskPercent, 1)} % — gewürfelt bei Fatigue ${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)} (aktuell ${formatNlNumber(fatigue ?? 0, 0)} + Einsatz-Last ${formatNlNumber(injuryProjection.matchdayLoad, 0)}). Skala bis ${formatNlNumber(maxInjuryRiskPercent, 0)} % (Modell-Maximum bei Fatigue 100). Ein Restrisiko besteht bei jedem Einsatz, 0 % gibt es nicht. Verletzungen entstehen nur so — nicht durch Gegner.`}
                   />
                 ) : null}
 

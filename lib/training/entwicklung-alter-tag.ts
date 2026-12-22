@@ -10,6 +10,8 @@ import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
+import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
+import { WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import {
   ALTERSABBAU_BODEN,
@@ -23,6 +25,7 @@ import {
   gesamtwertAusAttributen,
   verteileAltersAbbau,
   verteileEntfaltung,
+  WELT_GRUND_NEU8,
 } from "@/lib/training/entwicklung-alter";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { resolveSeasonTotalMatchdaysForProgression } from "@/lib/training/organic-season-progression";
@@ -139,6 +142,27 @@ export function entfaltungTag(input: { gameState: GameState; player: Player; mod
   const quote = einsatzQuoteFuer(input.gameState, input.player, input.spieltagId);
   const einsatz = quote == null ? 1 : einsatzFaktor(quote);
   return verteileEntfaltung((s.entfaltung / tage) * input.modusFaktor * einsatz, wert, input.deckel);
+}
+
+/**
+ * TALENT UND ALTER IM KADER (22.12., nur mit Stempel `wachstumsBremse`): ersetzt die Entfaltung des Tages. Gewichtet wird Entfaltung plus die Grundentwicklung nach der
+ * Luecke zum Potenzial, die Spieler ohne Team bekommen (`weltGrundNetto`, ohne Zufall). Kaderspieler wachsen nie langsamer als ein gleich alter, gleich begabter Spieler
+ * ohne Team: liegt das gewichtete Talent darunter, wird es angehoben (`WACHSTUMS_QUELLEN`). Die Wachstumskurve bremst beide danach gleich. `null` ohne Regel.
+ */
+export function kaderTalentTag(input: { gameState: GameState; player: Player; jetzt: Attribute; deckel: Attribute; training: Attribute; entfaltung: Attribute; spieltagId?: string | null }): Attribute | null {
+  if (!wachstumsBremseAktivFuer(input.gameState, input.spieltagId ?? null) || entwicklungAlterStufeFuer(input.gameState) !== "neu8") return null;
+  const s = alterSaisonFuer(input.gameState, input.player);
+  if (!s) return null;
+  const tage = Math.max(1, resolveSeasonTotalMatchdaysForProgression(input.gameState));
+  const potenzial = resolvePlayerPotentialRecordForProgression({ gameState: input.gameState, player: input.player })?.hiddenPotentialScore;
+  const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAufAlteSkala(input.gameState, gesamtwertAusAttributen(s.start))) : 0;
+  const grund = (attributSkalaFaktorFuer(input.gameState) * (WELT_GRUND_NEU8.mittel + WELT_GRUND_NEU8.jeLuecke * luecke)) / tage;
+  const summe = (w: Attribute) => Object.values(w).reduce((x: number, y) => x + (y ?? 0), 0);
+  const ohneTeam = s.entfaltung / tage + grund;
+  const menge = Math.max(WACHSTUMS_QUELLEN.talent * (summe(input.entfaltung) + grund), ohneTeam - WACHSTUMS_QUELLEN.bodenTraining * summe(input.training));
+  const wert: Attribute = {};
+  for (const a of PROGRESSION_ATTRIBUTE_ORDER) wert[a] = (input.jetzt[a] ?? 0) + (input.training[a] ?? 0);
+  return verteileEntfaltung(menge, wert, input.deckel);
 }
 
 /** Altersabbau EINES Spieltags je Attribut (>= 0): Saison-Betrag / Spieltage, nach Koerper-Gewicht verteilt (Basis: aktueller Stand). */

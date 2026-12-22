@@ -26,13 +26,15 @@ function spielstand(angebote: unknown[]): GameState {
     matchdayState: { matchdayId: "season-1-matchday-13", status: "planning" },
     seasonState: { seasonId: "season-1", angebotVorgang: stempel(), abloeseRaten: stempel({ ursprung: "neu" }), verhandlungGeduld: stempel({ ursprung: "neu" }), angebote },
     teams: [{ teamId: "M1", name: "Death Peaches", cash: 120 }, { teamId: "V1", name: "Eisenfaust FC", cash: 80 }],
-    rosters: [...meine.map((p) => ({ teamId: "M1", playerId: p.id })), { teamId: "V1", playerId: "p1" }],
+    rosters: [...meine.map((p) => ({ teamId: "M1", playerId: p.id })), { teamId: "V1", playerId: "p1" }, ...(nula ? [{ teamId: "P-S", playerId: "player-2311-nula" }] : [])],
     players: [...meine, ...fremde],
     disciplines: DISZ.map(([id, , category]) => ({ id, category })),
   } as unknown as GameState;
 }
 
 const nebel = new URLSearchParams(location.search).get("nebel") !== "0";
+/** `nula=1`: derselbe Aufbau mit Nula bei Project Suicide (unverkäuflich). */
+const nula = new URLSearchParams(location.search).get("nula") === "1";
 const daten = {
   playerId: "p1", name: "Red Reaper", portraitUrl: "/portraits/a-kalya.jpg", teamId: "V1", teamName: "Eisenfaust FC", className: "Berserker", race: "Orc", gender: "m",
   marketValue: 62, marktwertSpanne: nebel ? { von: 56, bis: 68, exakt: false } : { von: 62, bis: 62, exakt: true }, salary: 14.2, contractLength: 2,
@@ -63,6 +65,7 @@ function Wurzel() {
   const antwort = { ok: true, richtpreis: 69.4, wunsch: { betrag: 70, sofort: 70, raten: 0 }, lage: "normal", satz: 0.18, geduld: 100, sperreRest: 0, vorliebe: "cash", hinweis: "Uns wäre Geld jetzt lieber.", paket: { gehalt: 9.4, laufzeit: 3, handgeld: 3.8, handgeldKlasse: "star", kasseFrei: 120, rahmen: { abloeseFrei: 90, gehaltFrei: 12 }, unterPflichtkader: false } } as unknown as VerhandlungsWunsch;
   const weg = { meinTeamId: "M1", biete: async () => ({ ok: true, reason: null }), wunsch: async () => antwort, antworte: async () => ({ ok: true, reason: null }) };
   document.title = "harness-bereit";
-  return <VerhandlungsFenster data={daten} gameState={spielstand(angebote)} modell={modell} weg={weg} onZu={() => undefined} />;
+  const gezeigt = nula ? ({ ...daten, playerId: "player-2311-nula", name: "Nula", teamId: "P-S", teamName: "Project Suicide", gender: "f" } as PlayerDetailDrawerData) : daten;
+  return <VerhandlungsFenster data={gezeigt} gameState={spielstand(angebote)} modell={modell} weg={weg} onZu={() => undefined} />;
 }
 createRoot(document.getElementById("wurzel")!).render(<Wurzel />);

@@ -6,6 +6,7 @@
  *   2. Direkt nach dem letzten Spieltag, bevor es einen Schnappschuss gibt (die Feier oeffnet sich von selbst): `baueErinnerungsfotosLive`.
  * Beide lesen Tabelle, Kader und Punkte aus denselben Quellen (`seasonState.standings`, `gameState.rosters`, `buildSeasonPointsLedger`).
  */
+import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import type { GameState, SeasonSnapshotTeamRecord } from "@/lib/data/olyDataTypes";
 import { feierAktiv } from "@/lib/feier/feier-regel";
 import type { ErinnerungsFoto, FeierKaderSpieler, FeierTabellenZeile } from "@/lib/feier/feier-typen";
@@ -95,6 +96,7 @@ export function erinnerungsfotosFuerSnapshot(
     tabelle: feierTabelleAusSchnappschuss(endtabelle),
     kader: feierKaderFuer(gameState, ledger),
     menschlicheTeamIds: menschlicheTeams(gameState),
+    playoff: playoffErgebnisFuer(gameState, seasonId),
   });
 }
 
@@ -108,5 +110,6 @@ export function baueErinnerungsfotosLive(gameState: GameState): ErinnerungsFoto[
     tabelle: feierTabelleAusStandings(gameState),
     kader: feierKaderFuer(gameState, buildSeasonPointsLedger(gameState, seasonId)),
     menschlicheTeamIds: menschlicheTeams(gameState),
+    playoff: playoffErgebnisFuer(gameState, seasonId),
   });
 }

@@ -34,29 +34,6 @@
   font-size: 15px;
 }
 
-/* Hero: Reiter dürfen nicht schrumpfen, bis die Zahl abgeschnitten wird. */
-.elm .bc-hero {
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  /* Kulisse der Disziplin: nur eine Ahnung, kein Bild (Chris 18.11.: „nicht aufdringlich“). */
-  --bc-kul-deckkraft: 0.55;
-}
-.elm .bc-hero__kul:not(.is-farbe) {
-  filter: blur(18px) saturate(1.1);
-}
-.elm .bc-hero__mitte {
-  justify-content: flex-start;
-}
-.elm .bc-reiter {
-  min-width: 250px;
-  padding-right: 34px;
-}
-.elm .bc-reiter__wert {
-  min-width: 58px;
-}
-.elm .bc-hero__sub {
-  white-space: normal;
-}
-
 /* ---------- Kader ---------- */
 .elm-such {
   display: flex;
@@ -232,6 +209,12 @@
   font-weight: 600;
   text-transform: uppercase;
 }
+.elm-waage__z small.elm-waage__boni {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .elm-waage__bar {
   position: relative;
   height: 12px;
@@ -277,28 +260,6 @@
   font-weight: 700;
 }
 
-/* ---------- Feld und Platzkarten ---------- */
-.elm-pitchw {
-  flex: 1;
-  min-height: 0;
-  padding: 10px 12px;
-  display: flex;
-}
-.elm-feld__box {
-  position: relative;
-  flex: 1;
-  min-height: 280px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--bc-linie);
-  background: #10151d;
-}
-.elm-feld__svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
 .elm-hinw {
   position: absolute;
   left: 10px;
@@ -318,192 +279,7 @@
   width: 1.1em;
   height: 1.1em;
 }
-.elm-slot {
-  position: absolute;
-  left: calc(var(--x) * 100%);
-  top: calc(var(--y) * 100%);
-  transform: translate(-50%, -50%);
-  width: var(--w, clamp(150px, 21%, 210px));
-  min-width: 140px;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  column-gap: 8px;
-  row-gap: 1px;
-  align-items: center;
-  padding: 0 7px 6px 9px;
-  border-radius: 8px;
-  background: rgba(8, 11, 16, 0.92);
-  border: 1px solid var(--bc-linie-2);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-  text-align: left;
-  transition: box-shadow 0.15s, border-color 0.15s;
-  cursor: pointer;
-}
-.elm-slot::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  border-radius: 8px 0 0 8px;
-  background: var(--pc);
-}
-.elm-slot:hover {
-  border-color: var(--bc-creme);
-  z-index: 4;
-}
-.elm-slot.is-gew {
-  border-color: var(--bc-gold);
-  box-shadow: 0 0 0 2px var(--bc-gold), 0 0 26px rgba(240, 195, 90, 0.35);
-  z-index: 3;
-}
-.elm-slot.is-ziel {
-  border-color: var(--bc-gut);
-  box-shadow: 0 0 0 2px var(--bc-gut);
-}
-.elm-slot.is-offen {
-  border-style: dashed;
-  background: rgba(8, 11, 16, 0.75);
-}
-.elm-slot.is-fehl {
-  border-color: var(--bc-warn);
-  box-shadow: 0 0 0 2px var(--bc-warn);
-}
-.elm-slot__ro {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin: 0 -7px 5px -5px;
-  padding: 0 7px 0 5px;
-  border-bottom: 1px solid var(--bc-linie);
-  background: color-mix(in srgb, var(--pc) 16%, transparent);
-  border-radius: 0 8px 0 0;
-  font-size: 11.5px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--bc-tinte);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-}
-/* Platzfarbe als schmaler Streifen vor dem Rollennamen (statt Kuerzel). */
-.elm-slot__pf {
-  flex: none;
-  width: 4px;
-  height: 13px;
-  border-radius: 2px;
-  background: var(--pc);
-}
-.elm-slot__ro span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.elm-slot__por {
-  grid-column: 1;
-  grid-row: 2 / 4;
-  width: 44px;
-  height: 44px;
-  border-radius: 7px;
-  overflow: hidden;
-  border: 2px solid var(--pc);
-  background: #111;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  color: var(--pc);
-  position: relative;
-}
-.elm-slot__por img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.elm-slot__nm {
-  grid-column: 2;
-  min-width: 0;
-  font: italic 700 14.5px/1.2 var(--bc-haus);
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.elm-slot__ze {
-  grid-column: 2;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  line-height: 1;
-}
-.elm-slot__ze strong {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--bc-creme);
-}
-.elm-slot__ze .pg {
-  font-size: 13px;
-  font-weight: 700;
-}
-.elm-slot__ze .bc-last {
-  flex: 1;
-  height: 4px;
-}
-.elm-slot__raute {
-  position: absolute;
-  right: -6px;
-  top: -6px;
-  width: 16px;
-  height: 16px;
-  background: var(--bc-gold);
-  transform: rotate(45deg);
-  border: 2px solid #0b0d12;
-  border-radius: 2px;
-}
-.elm-slot__raute.is-leer {
-  background: none;
-  border-color: var(--bc-gold);
-}
-.elm-slot__cap {
-  position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: var(--bc-creme);
-  color: #17120a;
-  font-size: 12px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  border: 2px solid #0b0d12;
-}
-.elm-slot__weg {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  display: none;
-  place-items: center;
-  font-size: 12px;
-  color: var(--bc-leise);
-  background: var(--bc-flaeche-3);
-}
-.elm-slot:hover .elm-slot__weg,
-.elm-slot.is-gew .elm-slot__weg {
-  display: grid;
-}
-.elm-slot__weg:hover {
-  color: #fff;
-  background: var(--bc-warn);
-}
+
 .elm-slot__tipp {
   grid-column: 2;
   font-size: 13px;
@@ -529,40 +305,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   vertical-align: bottom;
-}
-.elm-slot__lf {
-  position: absolute;
-  left: 8px;
-  top: -11px;
-  padding: 0 5px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--bc-creme);
-  color: #17120a;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.elm-geist {
-  position: absolute;
-  left: calc(var(--x) * 100%);
-  top: calc(var(--y) * 100%);
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(8, 11, 16, 0.72);
-  border: 1px dashed rgba(69, 176, 201, 0.6);
-  font-size: 13px;
-  color: var(--bc-leise);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.elm-geist b {
-  color: var(--bc-gast);
-  font-weight: 600;
 }
 
 /* ---------- Taktik-Leiste ---------- */
@@ -890,37 +632,74 @@
   font-size: 13.5px;
   color: var(--bc-leise);
 }
-.elm-rech {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1px;
+/* Erschöpfungs-Vorschau rechts (22.12.) */
+.elm-prog {
   margin-top: 8px;
-  background: var(--bc-linie);
+  padding: 7px 8px 8px;
   border: 1px solid var(--bc-linie);
   border-radius: 7px;
-  overflow: hidden;
-}
-.elm-rech div {
   background: var(--bc-flaeche-1);
-  padding: 5px 4px;
+}
+.elm-prog__h {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.elm-prog__h > i {
+  font-style: normal;
+  color: var(--bc-stumm);
+  padding-bottom: 14px;
+}
+.elm-prog__h > div {
   text-align: center;
 }
-.elm-rech small {
+.elm-prog__h .elm-prog__v {
+  margin-left: auto;
+}
+.elm-prog small {
   display: block;
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bc-stumm);
 }
-.elm-rech strong {
-  font-size: 18px;
+.elm-prog__h strong {
+  display: block;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.1;
 }
-.elm-rech .su {
-  background: var(--bc-flaeche-3);
+.elm-prog__h em {
+  display: block;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--bc-leise);
 }
-.elm-rech .su strong {
-  color: var(--bc-gold);
+.elm-prog__t {
+  display: grid;
+  gap: 3px 8px;
+  align-items: baseline;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--bc-linie);
+}
+.elm-prog__t > span {
+  font-size: 13px;
+  color: var(--bc-leise);
+}
+.elm-prog__t > small {
+  text-align: right;
+}
+.elm-prog__t > b {
+  font-size: 17px;
+  text-align: right;
+  white-space: nowrap;
+}
+.elm-prog__t > b em {
+  font-style: normal;
+  font-size: 12px;
+  margin-left: 6px;
 }
 .elm-kand {
   display: grid;
@@ -1154,64 +933,20 @@ button.elm-pr:hover {
     border-width: 0;
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
-  .elm .bc-hero {
-    --bc-kul-deckkraft: 0.34;
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px 10px 0;
-    background: var(--bc-grund);
-  }
-  .elm .bc-hero__kopf {
-    padding: 0;
-    gap: 10px;
-  }
-  .elm .bc-hero__crest {
-    width: 40px;
-    height: 40px;
-    border-width: 1px;
-  }
-  .elm .bc-hero__titel {
-    font-size: 20px;
-  }
-  .elm .bc-hero__sub {
-    font-size: 13px;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .elm .bc-hero__rechts {
-    display: none;
-  }
-  .elm .bc-hero__mitte {
-    gap: 4px;
-  }
-  .elm .bc-reiter {
-    padding: 6px 12px 7px;
-    gap: 7px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  }
-  .elm .bc-reiter__ic {
-    display: none;
-  }
-  .elm .bc-reiter__ti {
-    font-size: 15px;
-  }
-  .elm .bc-reiter__ey {
-    font-size: 10px;
-  }
-  .elm .bc-reiter__wert strong {
-    font-size: 20px;
-  }
-  .elm .bc-reiter__wert span {
-    display: none;
-  }
-  .elm .bc-reiter__strich i {
-    width: 9px;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   .elm-work {
     display: block;
     height: auto;
@@ -1225,73 +960,26 @@ button.elm-pr:hover {
   .elm-waage__z {
     font-size: 24px;
   }
-  .elm-waage__txt span:nth-child(2),
-  .elm-fk .elm-wz {
+  .elm-waage__txt span:nth-child(2) {
     display: none !important;
   }
-  .elm .bc-reiter {
-    min-width: 0;
-    padding-right: 26px;
-  }
-  .elm .bc-hero__mitte {
-    overflow-x: auto;
-  }
-  .elm-pitchw {
-    padding: 8px;
-  }
-  .elm-feld__box {
-    height: 360px;
-    flex: none;
-    width: 100%;
-  }
-  .elm-hinw,
-  .elm-geist {
+  
+  
+  
+  
+  .elm-hinw {
     display: none;
   }
-  .elm-slot {
-    left: calc(var(--x2, var(--x)) * 100%);
-    width: 27%;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0 5px 5px 9px;
-  }
-  .elm-slot__por {
-    grid-column: auto;
-    grid-row: auto;
-    width: 26px;
-    height: 26px;
-    position: absolute;
-    right: 4px;
-    top: 3px;
-    border-width: 1px;
-    font-size: 13px;
-  }
-  .elm-slot__ro {
-    height: 32px;
-    font-size: 10px;
-    margin-bottom: 3px;
-    padding-right: 34px;
-  }
-  .elm-slot__nm,
-  .elm-slot__ze,
+  
+  
+  
   .elm-slot__tipp {
     grid-column: 1;
   }
-  .elm-slot__nm {
-    font-size: 13px;
-  }
-  .elm-slot__ze strong {
-    font-size: 18px;
-  }
-  .elm-slot__ze .bc-last,
-  .elm-slot__weg {
-    display: none !important;
-  }
-  .elm-slot__lf {
-    font-size: 9.5px;
-    height: 14px;
-    top: -8px;
-  }
+  
+  
+  
+  
   .elm-tak {
     padding: 8px 10px 12px;
   }
@@ -1349,11 +1037,6 @@ button.elm-pr:hover {
     min-height: 58px;
   }
 }
-@media (max-width: 760px) {
-  .elm-pitchw .elm-ghosts-aus {
-    display: none;
-  }
-}
 
 /* Moderne Ansicht: die Panel-Hülle der Shell tritt zurück (Titel bleibt für Screenreader und Tests). */
 .panel.foundation-lineup-panel.foundation-lineup-panel--bc {
@@ -1405,10 +1088,7 @@ button.elm-pr:hover {
 }
 
 /* Vorschau im Platz: was der gezogene / überfahrene Spieler hier hätte. */
-/* Schwebt als Etikett über der Platzkarte, damit beim Ziehen nichts im Feld verrutscht. */
-.elm-slot.has-vs {
-  z-index: 5;
-}
+
 .elm-vs {
   position: absolute;
   left: 2px;
@@ -1666,52 +1346,6 @@ button.elm-pr:hover {
   .elm-waffen__blatt { position: static; box-shadow: none; }
   .elm-waffen__raster { grid-template-columns: minmax(0, 1fr); }
 }
-/* Verletzung + Arena-Wert am Platz (29.11., docs/design/verletzung-transparenz-28-11.md) */
-.elm-slot__verl {
-  position: absolute;
-  right: 14px;
-  top: -11px;
-  padding: 0 6px;
-  height: 16px;
-  border-radius: 3px;
-  background: #c8453d;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  z-index: 2;
-}
-.elm-aw {
-  padding: 0 5px;
-  height: 18px;
-  border-radius: 4px;
-  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
-  background: rgba(8, 11, 17, 0.6);
-  color: var(--bc-creme, #f4e6c4);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-}
-.elm-aw:hover { border-color: var(--bc-gold, #f0c35a); color: var(--bc-gold, #f0c35a); }
-.elm-aw.is-verl { border-color: rgba(255, 96, 88, 0.75); color: #ff8b84; }
-/* Captain mit Arena-Zuschlag: Pille statt Kreis, sonst laeuft „C +x“ aus dem 19-px-Kreis. */
-.elm-slot__cap.has-zahl {
-  width: auto;
-  padding: 0 5px;
-  border-radius: 10px;
-  white-space: nowrap;
-  font-size: 11px;
-}
-.elm-slot__cap.has-zahl { top: -11px; }
-
-/* FORMAT JE SPIEL (29.11.): „Hockey · Shootout“ im Reiter; eine Variante in Gold. */
-.elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
-.elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }
-.elm .elm-ti-lang { font-size: 0.8em; letter-spacing: -0.01em; }
 
 /* Sichtprüfung 07.12.: Ausrüstung und „bringt“ stehen übereinander in einer Spalte, der Spielername behält Platz. */
 .elm-ausr-zelle {
@@ -1747,10 +1381,6 @@ button.elm-pr:hover {
   line-height: 1.05;
 }
 
-/* WERTUNGSMODUS (O12, 13.12.): Marke je Disziplin im Reiterkopf. Team grün, Solo blau (wie die Aufstellungs-Marke der klassischen Ansicht). */
-.elm .elm-wm { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; white-space: nowrap; color: var(--bc-gut, #7ad19b); }
-.elm .elm-wm.is-solo { color: var(--bc-akzent, #8ab4ff); }
-
 /* Wertungsart sichtbar (16.12.): Zeile über dem Feld, Team grün, Solo blau; die Folgezeile (was ein Schwacher kostet) hervorgehoben. */
 
 /* Wertungsart als kleine Marke mit Hover (statt fester Erklärzeile). */
@@ -1760,3 +1390,41 @@ button.elm-pr:hover {
 .elm .elm-wmband b { font: 700 1em/1 var(--schrift-zahl); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-gut, #7ad19b); }
 .elm .elm-wmband.is-solo b { color: var(--bc-akzent, #8ab4ff); }
 .elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl); font-style: normal; opacity: 0.7; }
+
+/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke oben am Kader-Bild und in der Kopfzeile der Platzkarte. */
+.elm .elm-zusage {
+  flex: none;
+  padding: 0 5px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+  border: 1px solid var(--bc-gold, #f0c35a);
+  background: #2a2112;
+  color: var(--bc-gold, #f0c35a);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: help;
+}
+.elm .elm-zusage--kader {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  height: 13px;
+  padding: 0 3px;
+  font-size: 10px;
+  letter-spacing: 0;
+  z-index: 2;
+}
+.elm .elm-zusage--slot {
+  position: relative;
+  z-index: 2;
+}
+.elm-zh { display: flex; flex-direction: column; gap: 2px; white-space: normal; max-width: 340px; }
+.elm-zh + .elm-zh { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--bc-linie); }
+.elm-zh b { color: var(--bc-gold, #f0c35a); }
+.elm-zh span { color: var(--bc-leise); font-size: 12.5px; }
+.elm-zh .elm-zh__knapp { color: var(--bc-minus, #ff6058); }
