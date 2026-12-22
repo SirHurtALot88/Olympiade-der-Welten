@@ -399,7 +399,7 @@ function buildCaptainDemand(input: {
     playerId: input.player.id,
     type: "captaincy",
     label: "Captain-Rolle",
-    detail: `${input.player.name} fordert Captain nur fuer dieses Star-Fenster: ${top.discipline.name} ${round(top.score, 0)} Punkte, #${candidate.disciplineRank} im Team, Abstand ${round(candidate.gapToNextBest, 1)}.`,
+    detail: `${input.player.name} will nur für dieses Star-Fenster Kapitän sein: ${top.discipline.name} ${round(top.score, 0)} Punkte, #${candidate.disciplineRank} im Team, Abstand ${round(candidate.gapToNextBest, 1)}.`,
     targetDisciplineId: top.discipline.id,
     targetDisciplineName: top.discipline.name,
     targetCategory: top.discipline.category,

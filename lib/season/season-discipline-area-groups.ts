@@ -1,4 +1,5 @@
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
+import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 
 export type SeasonDisciplineAreaId = "pow" | "spe" | "men" | "soc";
 
@@ -24,28 +25,6 @@ export type SeasonDisciplineKey =
   | "eiskunst"
   | "showcase";
 
-export const SEASON_DISCIPLINE_LABELS: Record<SeasonDisciplineKey, string> = {
-  tdm: "TDM",
-  mini_dm: "MIN",
-  gewichtheben: "GEW",
-  hockey: "HOC",
-  breaking: "BRE",
-  staffel: "STA",
-  time_trial: "TIT",
-  spurt: "SPU",
-  climbing: "CLI",
-  fechten: "FEC",
-  schach: "SCH",
-  takeshi: "TAK",
-  tennis: "TEN",
-  i_spy: "ISP",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  battlefield: "BAT",
-  eiskunst: "EIS",
-  showcase: "SHO",
-};
 
 /**
  * Fixed roster size per discipline — how many players contest each discipline.
@@ -153,6 +132,11 @@ export const SEASON_DISCIPLINE_KEY_TO_CATALOG_ID: Record<SeasonDisciplineKey, st
   eiskunst: "eiskunstlauf",
   showcase: "showcase",
 };
+
+/** Spaltenkopf je Disziplin, aus der einen Kürzel-Tabelle (`lib/ui/disziplin-kuerzel.ts`). */
+export const SEASON_DISCIPLINE_LABELS = Object.fromEntries(
+  (Object.entries(SEASON_DISCIPLINE_KEY_TO_CATALOG_ID) as Array<[SeasonDisciplineKey, string]>).map(([key, id]) => [key, disziplinKuerzelVon(id)]),
+) as Record<SeasonDisciplineKey, string>;
 
 /**
  * Wie `SEASON_DISCIPLINE_AREA_GROUPS`, aber sortiert nach der TATSAECHLICH fuer DIESE Saison

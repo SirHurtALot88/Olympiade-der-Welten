@@ -1330,3 +1330,9 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Legende unter den Tabellen (22.12.): Abstand zum Rand, sonst wird „Skala 0 bis …“ abgeschnitten. */
+.te-tafel > .sb-legende {
+  flex: none;
+  padding: 4px 14px 6px;
+}
