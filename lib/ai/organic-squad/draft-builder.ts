@@ -251,6 +251,11 @@ export type OrganicSquadPlanInput = {
    */
   draftSeed?: string | null;
   /**
+   * PREISAUSKUNFT (KI_KLUB_WISSEN, Chris 22.12.): die Kandidaten stehen mit dem GESCHÄTZTEN Marktwert im Pool. Wie der Mensch darf das Team vor dem
+   * Kauf den genauen Preis erfragen: `organicBuyStep` fragt ihn für die Kandidaten, die es wirklich kaufen würde, und bewertet damit neu. Fehlt = echte Preise.
+   */
+  preisErfragen?: (playerId: string) => number;
+  /**
    * Optional EXPLICIT role-composition plan (flag-gated OLY_DRAFT_COMPOSE — see draft-adapter.ts /
    * composition-plan.ts deriveCompositionCounts). When set, this PURE builder tracks `boughtTiers`
    * (initialized from startingSquad's tier counts, incremented after every buy) and feeds
@@ -308,6 +313,14 @@ function price(player: OrganicPlayerView): number {
   return Math.max(0, player.marketValue);
 }
 
+/**
+ * Preis für die RESERVE (billigste Plätze). Rechnet das Team mit geschätzten Preisen (KI_KLUB_WISSEN), gilt hier der echte Preis: die Summe der
+ * billigsten Plätze sieht auch der Mensch (`pflichtReserve`). Aus Schätzungen läge sie systematisch zu tief und dem Team fehlte am Ende das Geld.
+ */
+function reservePreis(player: OrganicPlayerView): number {
+  return Math.max(0, player.reservePreis ?? player.marketValue);
+}
+
 /** KAUF HALTBAR: so viel Polster bindet das Gehalt des Kandidaten ueber die Laufzeit (Teil ueber den festen Einnahmen, ab dem zweiten Jahr). 0 ohne `economy.haltbarKauf`. */
 function haltbarBedarf(input: OrganicSquadPlanInput, salaryTotal: number, player: OrganicPlayerView): number {
   const h = input.economy.haltbarKauf;
@@ -329,7 +342,7 @@ function kaufKosten(player: OrganicPlayerView): number {
  */
 function cheapestPriceSum(pool: OrganicPlayerView[], count: number): number {
   if (count <= 0) return 0;
-  const prices = pool.map(price).sort((left, right) => left - right);
+  const prices = pool.map(reservePreis).sort((left, right) => left - right);
   let sum = 0;
   for (let i = 0; i < count && i < prices.length; i += 1) sum += prices[i];
   return sum;
@@ -366,7 +379,7 @@ const GEHALT_PLATZ_RESERVE_ANTEIL = 0.6;
 function cheapestSalarySum(pool: OrganicPlayerView[], count: number): number {
   if (count <= 0) return 0;
   return [...pool]
-    .sort((left, right) => price(left) - price(right))
+    .sort((left, right) => reservePreis(left) - reservePreis(right))
     .slice(0, count)
     .reduce((sum, p) => sum + Math.max(0, p.salary), 0);
 }
@@ -440,6 +453,8 @@ export type OrganicPlanStepState = {
   spentSalary: number;
   /** Gekaufte Stufen (nur bei `composition`), sonst `null`. */
   boughtTiers: Record<MarketBracketLane, number> | null;
+  /** Spieler, deren genauen Preis das Team schon erfragt hat (nur mit `preisErfragen`). */
+  erfragt?: Set<string>;
 };
 
 export type OrganicBuyStepCandidate = {
@@ -610,13 +625,13 @@ export function kaderplanRahmen(input: OrganicSquadPlanInput, step: OrganicPlanS
   const remainingToMinAfterBuy = Math.max(0, rosterMin - (squad.length + 1));
   const reserveForMin = cheapestPriceSum(pool, remainingToMinAfterBuy);
   const reserveSalaryForMin = cheapestSalarySum(pool, remainingToMinAfterBuy);
-  const sortiertePreise = input.economy.platzPreise ?? pool.map(price).sort((left, right) => left - right);
+  const sortiertePreise = input.economy.platzPreise ?? pool.map(reservePreis).sort((left, right) => left - right);
   let billigster: OrganicPlayerView | null = null;
-  for (const candidate of pool) if (billigster == null || price(candidate) < price(billigster)) billigster = candidate;
-  const billigsterPreis = billigster ? price(billigster) : 0;
+  for (const candidate of pool) if (billigster == null || reservePreis(candidate) < reservePreis(billigster)) billigster = candidate;
+  const billigsterPreis = billigster ? reservePreis(billigster) : 0;
   const voll = Math.max(0, optTarget - (squad.length + 1));
   const aktuellePaare: PreisGehalt[] = pool
-    .map((candidate) => ({ preis: price(candidate), gehalt: Math.max(0, candidate.salary) }))
+    .map((candidate) => ({ preis: reservePreis(candidate), gehalt: Math.max(0, candidate.salary) }))
     .sort((left, right) => left.preis - right.preis);
   const aktuellePreise = aktuellePaare.map((paar) => paar.preis);
   // Billigster Spieler ab Platzpreis, der JETZT im Pool liegt (nicht die nackte 12): im Einzelschritt sind die 12,0er spaet
@@ -749,6 +764,42 @@ export function kaderplanProtokoll(
  * ändert ihn nicht — den Kauf wendet `applyOrganicBuyStep` an.
  */
 export function organicBuyStep(
+  input: OrganicSquadPlanInput,
+  step: OrganicPlanStepState,
+  options?: { topN?: number },
+): OrganicBuyStepResult {
+  if (!input.preisErfragen) return bewerteSchritt(input, step, options);
+  // Gleich eine längere Liste anfragen (wie der Mensch, der mehrere Kandidaten anklickt): spart fast immer eine zweite Bewertungsrunde.
+  const topN = Math.max(1, Math.floor(options?.topN ?? 1));
+  const liste = { topN: Math.max(topN, PREIS_FRAGE_JE_RUNDE) };
+  let ergebnis = bewerteSchritt(input, step, liste);
+  const erfragt = (step.erfragt ??= new Set<string>());
+  const rosterMin = input.economy.rosterMin ?? ROSTER_MIN;
+  for (let runde = 0; runde < PREIS_FRAGE_RUNDEN_MAX; runde += 1) {
+    let fragen = [...(ergebnis.best ? [ergebnis.best.playerId] : []), ...ergebnis.top.map((eintrag) => eintrag.playerId)].filter((id) => !erfragt.has(id));
+    // Nichts leistbar nach der Schätzung, aber noch unter dem Minimum: bei den billigsten nachfragen, die Schätzung kann zu hoch liegen.
+    if (!ergebnis.best && step.squad.length < rosterMin) {
+      fragen = step.pool.filter((view) => !erfragt.has(view.playerId)).sort((a, b) => price(a) - price(b)).slice(0, PREIS_FRAGE_JE_RUNDE).map((view) => view.playerId);
+    }
+    if (fragen.length === 0) break;
+    const neu = new Set(fragen);
+    for (const id of fragen) erfragt.add(id);
+    for (let i = 0; i < step.pool.length; i += 1) {
+      const view = step.pool[i]!;
+      if (neu.has(view.playerId)) step.pool[i] = { ...view, marketValue: input.preisErfragen(view.playerId) };
+    }
+    ergebnis = bewerteSchritt(input, step, liste);
+  }
+  // Wer `topN` 1 wollte, bekommt wie ohne Preisauskunft nur `best` in der Liste.
+  return { ...ergebnis, top: ergebnis.top.slice(0, topN) };
+}
+
+/** Höchstens so oft fragt ein Schritt nach und bewertet neu (jede Runde erfragt neue Preise, es endet auch ohne diese Schranke). */
+const PREIS_FRAGE_RUNDEN_MAX = 8;
+/** So viele Kandidaten fragt ein Team je Runde an (die besten bzw. unter dem Minimum die billigsten). */
+const PREIS_FRAGE_JE_RUNDE = 15;
+
+function bewerteSchritt(
   input: OrganicSquadPlanInput,
   step: OrganicPlanStepState,
   options?: { topN?: number },

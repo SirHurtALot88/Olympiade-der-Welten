@@ -1,5 +1,6 @@
 import { getPrevSeasonInjuryCount } from "@/lib/ai/ai-team-management-preview-service";
 import { isPreseasonRepairCandidateEligible } from "@/lib/ai/chunked-redraft-topup-service";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -149,6 +150,8 @@ export function applyAiInjuryDepthTopup(input: {
       }
 
       const rosteredPlayerIds = new Set(iterationState.rosters.map((entry) => entry.playerId));
+      // KI_KLUB_WISSEN: „der billigste“ nach der Schätzung des Teams; ob die Kasse reicht, prüft weiter der echte Preis.
+      const wissen = klubWissenFuer(iterationState, teamId);
       const cheapestAffordable = iterationState.players
         .filter((player) => !rosteredPlayerIds.has(player.id))
         .map((player) => ({
@@ -163,7 +166,8 @@ export function applyAiInjuryDepthTopup(input: {
               teamCash: team.cash ?? 0,
             }),
         )
-        .sort((left, right) => left.marketValue - right.marketValue)[0];
+        .map((candidate) => ({ ...candidate, geschaetzt: wissen ? wissen.spieler(candidate.player).marktwert : candidate.marketValue }))
+        .sort((left, right) => left.geschaetzt - right.geschaetzt)[0];
 
       if (!cheapestAffordable) {
         skipReason = "no_affordable_cheap_candidate";

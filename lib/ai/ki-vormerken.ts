@@ -25,6 +25,7 @@ import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
 export const KI_VORMERKEN_NEU_JE_LAUF = 2;
 export const KI_VORMERKEN_OFFEN_MAX = 3;
@@ -115,7 +116,13 @@ export function planeKiVormerkungen(
     }
     // Entwicklungsplatz: hoechstens eine offene Entwicklungs-Vormerkung je Team, Preisabfragen zaehlen mit.
     if (freieJunge.length > 0 && !eigene.some((zeile) => zeile.zweck === "entwicklung") && neuHier < KI_VORMERKEN_NEU_JE_LAUF) {
-      const wuensche = entwicklungsWuensche(gameState, team.teamId, freieJunge, eigene.length + menschlicheDesTeams.size);
+      const klubWissen = klubWissenFuer(gameState, team.teamId);
+      const wuensche = entwicklungsWuensche(
+        gameState,
+        team.teamId,
+        klubWissen ? () => freieJungeSpieler(gameState, besetzt, klubWissen) : freieJunge,
+        eigene.length + menschlicheDesTeams.size,
+      );
       let entwPruefen = 0;
       for (const playerId of wuensche) {
         if (entwPruefen >= KI_ENTWICKLUNG_PRUEFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX + KI_ENTWICKLUNG_PRUEFEN_MAX) break;
