@@ -676,10 +676,11 @@ export default function FoundationBattleArenaHost({
     const kaderByIndex = [miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3];
     const eintraege = miniDmPod.teamIds.map((teamId, index) => ({
       name: teams.find((t) => t.teamId === teamId)?.name ?? teamId,
+      kurz: gameState.teams.find((t) => t.teamId === teamId)?.shortCode ?? null,
       kader: kaderByIndex[index] ?? [],
     }));
     return eintraege.every((e) => e.kader.length > 0) ? eintraege : null;
-  }, [miniDmPod, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
+  }, [miniDmPod, gameState.teams, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
 
   // DIE ECHTE KADERGROESSE k (2..6) DIESES MINI-DM-SPIELTAGS — dieselbe Funktion, die
   // `lib/resolve/mini-dm-ffa-matchday.ts` fuer die ZAEHLENDE Buchung aufruft (jetzt verschoben

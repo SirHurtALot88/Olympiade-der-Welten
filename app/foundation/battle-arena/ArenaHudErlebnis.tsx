@@ -1401,6 +1401,11 @@ export default function ArenaHudErlebnis({
   const icon = getDisciplineIconSrc(disc);
   const istDuellBild = !!stand.duelle || mass.art === "duell";
 
+  // Mini-DM: die echte Rundenzahl (2 bis 6, je nach Kadergroesse) aus der Paarungsliste des Motors, das Finale zaehlt extra.
+  const mdPaarungen = stand.pod?.art === "mini-dm" ? stand.pod.paarungen ?? [] : [];
+  const mdRunden = mdPaarungen.filter((p) => p.titel.startsWith("Runde")).length;
+  const mdFinale = mdPaarungen.some((p) => p.titel === "Finale");
+
   // Wertungsbild
   let viz: ReactNode = null;
   if (istPod) {
@@ -1442,7 +1447,7 @@ export default function ArenaHudErlebnis({
         ))}
       </div>
     ) : (
-      <div className="podleer">Vier-Ecken-Kampf · Punkte und Paarungen (Runde 1 bis 6): Tab halten</div>
+      <div className="podleer">Vier-Ecken-Kampf · Punkte und Paarungen{mdRunden ? ` (${mdRunden} Runden${mdFinale ? " und Finale" : ""})` : ""}: Tab halten</div>
     );
   } else if (stand.showcase) {
     // SHOWCASE, DOPPELBUEHNE (Nachbesserung S2, 18.12.): eine Kachel je Runde (so viele wie die groesste Teamgroesse, nichts auf zwei Teams oder sechs Kacheln festgelegt): die beiden Acts und die Gunst der Runde,
@@ -1563,7 +1568,7 @@ export default function ArenaHudErlebnis({
         {discName}
       </span>
       <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : stand.duellText ? stand.duellText : istDuellBild && stand.duelle ? (() => { const d = stand.duelle!; const j = d.findIndex((x) => x.dran); const i = j >= 0 ? j : d.findIndex((x) => x.status === "live"); return i >= 0 ? `${d[i]!.wort ?? "Duell"} ${i + 1} von ${d.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
-      <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : replayUntertitel ? replayUntertitel : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
+      <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? (mdRunden ? `${mdRunden} Runden · eine je Rolle` : "eine Runde je Rolle") : replayUntertitel ? replayUntertitel : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
     </div>
   );
 

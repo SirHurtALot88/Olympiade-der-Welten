@@ -59037,7 +59037,7 @@
       g.globalAlpha=1-q*q*q;
       g.font="700 "+(f.gross?27:18)+"px 'Barlow Condensed',sans-serif"; g.lineWidth=4.5; g.strokeStyle="rgba(6,9,14,.92)";
       const txt=MDI_TEXT[f.text]||f.text, b=g.measureText(txt).width+6, h=f.gross?26:19, grund=p[1]-(Z.unten?40:94);
-      const wahl=bfiFrei([0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]),b,h,belegt);
+      const wahl=mdiFrei([0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]),b,h,belegt);
       belegt.push(wahl.r);
       const y=Math.max(16,wahl.y-q*14);
       g.strokeText(txt,wahl.x,y); g.fillStyle=f.farbe; g.fillText(txt,wahl.x,y);
@@ -59094,6 +59094,18 @@
     });
     g.restore();
   }
+  // Erster freie Platz unter den Kandidaten, sonst der mit der kleinsten Ueberdeckung; Rand = die Leinwand dieser Buehne (1240x470)
+  function mdiFrei(kandidaten,breite,hoehe,belegt){
+    let best=null, bm=Infinity;
+    for(const [x,y] of kandidaten){
+      const r={x0:x-breite/2,x1:x+breite/2,y0:y-hoehe/2,y1:y+hoehe/2};
+      let m=(r.x0<2||r.x1>1238||r.y0<2||r.y1>468)?1e7:0;
+      for(const q of belegt)if(bfiSchneidet(r,q))m+=(Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0))*(Math.min(r.y1,q.y1)-Math.max(r.y0,q.y0));
+      if(m<bm){ bm=m; best={x,y,r,m}; }
+      if(m===0)break;
+    }
+    return best;
+  }
   function mdiNamen(g,liste,z,now,S,zoom,H){
     const belegt=[{x0:970,x1:1240,y0:0,y1:60}].concat(MDI_KARTEN.map(p=>({x0:p.x,x1:p.x+MDI_KB,y0:p.y,y1:p.y+MDI_KH})));
     const figH=HOEHEN_BEZUG*MDI_FIG*zoom, figB=46*zoom;
@@ -59108,7 +59120,7 @@
       const k=e.k, q=S(e.x,e.y), c=H.farben[k.side];
       g.font="700 15px 'Barlow Condensed',sans-serif";
       const txt=mdiKuerzen(g,k.n,150), b=Math.max(56,g.measureText(txt).width+14), h=19;
-      const wahl=bfiFrei(e.unten?[[q[0],q[1]+17],[q[0],q[1]+4],[q[0]+figH/2,q[1]],[q[0]-figH/2,q[1]],[q[0],q[1]+36]]:[[q[0],q[1]+17],[q[0],q[1]-figH-14],[q[0]+figB/2+b/2+2,q[1]-14],[q[0]-figB/2-b/2-2,q[1]-14],[q[0],q[1]+36],[q[0]+figB/2+b/2+2,q[1]+14],[q[0]-figB/2-b/2-2,q[1]+14],[q[0],q[1]-figH-36]],b,h+4,belegt);
+      const wahl=mdiFrei(e.unten?[[q[0],q[1]+17],[q[0],q[1]+4],[q[0]+figH/2,q[1]],[q[0]-figH/2,q[1]],[q[0],q[1]+36]]:[[q[0],q[1]+17],[q[0],q[1]-figH-14],[q[0]+figB/2+b/2+2,q[1]-14],[q[0]-figB/2-b/2-2,q[1]-14],[q[0],q[1]+36],[q[0]+figB/2+b/2+2,q[1]+14],[q[0]-figB/2-b/2-2,q[1]+14],[q[0],q[1]-figH-36]],b,h+4,belegt);
       belegt.push(wahl.r);
       bfiPille(wahl.x,wahl.y,b,h,c,txt,e.unten?"#9aa3b2":"#fff",g);
       if(!e.unten){
@@ -59116,12 +59128,21 @@
         g.fillStyle="rgba(6,9,14,.9)"; g.fillRect(wahl.x-b/2,wahl.y+h/2,b,5);
         g.fillStyle=k.angeschlagen?"#ffb26b":c; g.fillRect(wahl.x-b/2+1,wahl.y+h/2+1,(b-2)*anteil,3);
       }
+    }
+    for(const e of liste){
+      const k=e.k, q=S(e.x,e.y), c=H.farben[k.side];
       // Rundenpunkte und Endplatz ueber der Figur
       const erg=z.rundeErg&&z.rundeErg.teams.find(t=>t.side===k.side), ende=z.ende&&z.ende.find(t=>t.side===k.side);
       const marke=ende?"Platz "+ende.eventPlatz:erg?"+"+erg.rundenPunkte+(erg.rundenPunkte===1?" Punkt":" Punkte"):"";
       if(marke){
         g.font="700 19px 'Barlow Condensed',sans-serif";
-        const mb=g.measureText(marke).width+14, m=bfiFrei([[q[0],q[1]-(e.unten?46:figH+14)],[q[0],q[1]-figH-38],[q[0]+figB/2+mb/2+4,q[1]-figH*0.6],[q[0]-figB/2-mb/2-4,q[1]-figH*0.6]],mb,23,belegt);
+        const mb=g.measureText(marke).width+14;
+        // Liegende: das Schild bleibt dicht an der Figur (darueber, unter dem Namen oder daneben), nicht weit oben ueber anderen
+        const orte=e.unten?[[q[0],q[1]-figB*0.7-18],[q[0],q[1]+48],[q[0]-mb/2-14,q[1]-figB*0.7-16],[q[0]+mb/2+14,q[1]-figB*0.7-16],[q[0]+figH/2+mb/2+6,q[1]-10],[q[0]-figH/2-mb/2-6,q[1]-10],[q[0],q[1]-figH-38]]
+          :[[q[0],q[1]-figH-14],[q[0],q[1]-figH-38],[q[0]+figB/2+mb/2+4,q[1]-figH*0.6],[q[0]-figB/2-mb/2-4,q[1]-figH*0.6]];
+        // Rand (mb+10 x 28), damit sich zwei Schilder nicht beruehren; ein naher Platz mit kleiner Ueberdeckung geht vor einem freien weit weg
+        let m=null, mw=Infinity;
+        for(const o of orte){ const c2=mdiFrei([o],mb+10,28,belegt), w=c2.m+10*Math.hypot(o[0]-q[0],o[1]-(q[1]-20)); if(w<mw){ mw=w; m=c2; } }
         belegt.push(m.r); bfiPille(m.x,m.y,mb,22,c,marke,"#ffd36b",g);
       }
     }
@@ -98618,7 +98639,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function mdffaTeamEintraege(){
     if(mdffaTeamEintraegeSindEcht())
-      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kader:mitKit(t.kader)}));
+      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kurz:t.kurz||null,kader:mitKit(t.kader)}));
     const halb=(arr,label)=>{
       const mitte=Math.max(1,Math.ceil(arr.length/2));
       const a=arr.slice(0,mitte),b=arr.slice(mitte);
@@ -98781,6 +98802,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const karte=el("div","mdffa-team mdffa-c"+side+" mdffa-wartet");
       karte.appendChild(el("div","mdffa-eck",ECKEN[side]));
       karte.appendChild(el("div","mdffa-name",eintraege[side].name));
+      // KURZE KARTE IM HUD (22.12.): dort stehen nur Kuerzel, Punkte und Kaempfer, alles Uebrige im Hover.
+      karte.appendChild(el("div","mdffa-kurz",eintraege[side].kurz||String(eintraege[side].name).split(/\s+/).map(w=>w.charAt(0)).join("").slice(0,3).toUpperCase()));
+      if(karte.addEventListener)karte.addEventListener("pointerenter",()=>{
+        karte.title=Array.from(karte.children).filter(e=>!e.hidden&&e.className!=="mdffa-kurz")
+          .map(e=>Array.from(e.childNodes).map(n=>(n.textContent||"").trim()).filter(Boolean).join(" ")).filter(Boolean).join(" · ");
+      });
       const punkte=el("div","mdffa-punkte","–");
       punkte.appendChild(el("em",null,"wartet auf Runde 1"));
       karte.appendChild(punkte);
