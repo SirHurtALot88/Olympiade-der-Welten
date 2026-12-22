@@ -540,10 +540,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
     </>
   );
   // Form, Karte und Kapitän im Hinweis sind die gebuchten Werte (nicht die Vorschau-Schätzung der Seiten-Summen).
-  const zerlegung = useMemo(
-    () => [d1.id, d2.id].map((disciplineId) => zerlegungJeTeam({ gameState, preview, matchdayId, disciplineId })),
-    [gameState, preview, matchdayId, d1.id, d2.id],
-  );
+  const zerlegung = [d1.id, d2.id].map((disciplineId) => zerlegungJeTeam({ gameState, preview, matchdayId, disciplineId }));
   const zellTitel = (t: Team, i: 0 | 1) => {
     const s = i === 0 ? t.zeile.d1 : t.zeile.d2;
     const karten = t.karten[i].length
