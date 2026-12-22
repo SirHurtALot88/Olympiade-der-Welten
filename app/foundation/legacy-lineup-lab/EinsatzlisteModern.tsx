@@ -112,10 +112,10 @@ const EINSATZ_STUFE: Record<MatchdayIntensityStage, ArenaEinsatzStufe> = { conse
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f1 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : ZAHL.format(wert));
 const f0 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : String(Math.round(wert)));
-/** Vorzeichen erst nach dem Runden: was als 0,0 erscheint, steht ohne Vorzeichen da (nie "−0,0"). */
 /** Im Playoff steht „Playoff“ statt einer Spieltagsnummer, die es im Spielplan nicht gibt. */
 const spieltagName = (spieltag: { id: string; index: number }) => (istPlayoffSpieltagId(spieltag.id) ? "Playoff" : `Spieltag ${spieltag.index}`);
 
+/** Vorzeichen erst nach dem Runden: was als 0,0 erscheint, steht ohne Vorzeichen da (nie "−0,0"). */
 const vz = (wert: number) => {
   const gerundet = Math.round(wert * 10) / 10;
   return `${gerundet > 0 ? "+" : gerundet < 0 ? "−" : ""}${ZAHL.format(Math.abs(gerundet))}`;
@@ -620,7 +620,7 @@ export default function EinsatzlisteModern(props: Props) {
       const slot = slots.find((entry) => entry.key === slotKey);
       const ref = rosterRefJeAktiv.get(id);
       if (!slot || !ref) return null;
-      const vorschau = baueSlotBelastungsVorschau({
+      return baueSlotBelastungsVorschau({
         regel: belastungsRegel,
         role: slotRoleByKey.get(slotKey) ?? null,
         attributeStats: ref.attributeStats as Partial<Record<string, number | null>> | null,
@@ -629,9 +629,8 @@ export default function EinsatzlisteModern(props: Props) {
         aktuelleFatigue: ref.fatigue ?? 0,
         quote: context?.verletzungsQuote,
       });
-      return vorschau && context?.ohneNeueVerletzungen ? { ...vorschau, risikoProzent: 0 } : vorschau;
     },
-    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, context?.ohneNeueVerletzungen, slotRoleByKey, getDisciplineIntensity],
+    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, slotRoleByKey, getDisciplineIntensity],
   );
 
   /* ---------------- Aktionen ---------------- */

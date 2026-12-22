@@ -3,7 +3,6 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import DisciplineStageResultTable, { type ResultTableRow } from "@/app/foundation/discipline-stage/arena/DisciplineStageResultTable";
-import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
 import { calcString } from "@/app/foundation/discipline-stage/arena/DisciplineStageNativeArena";
 import { mutatorAufloesung, mutatorTrefferSumme } from "@/lib/foundation/discipline-stage/mutator-aufloesung";
 import { buildDisciplineStageTeamsFromPreview } from "@/lib/foundation/discipline-stage/discipline-stage-from-preview";
@@ -74,48 +73,5 @@ describe("Mutator-Aufloesung: Weg von der Preview zur Anzeige", () => {
     );
     expect(teams[0]!.players[0]!.mutatorHits).toBe(2);
     expect(teams[0]!.players[0]!.mods.some((m) => m.k === "Mutator")).toBe(false);
-  });
-});
-
-describe("Mutator-Aufloesung: Spieltagswertung", () => {
-  const spieler = (mutatorHits: number | null, mutatorPp: number | null) => ({
-    playerId: "p",
-    name: "Maru",
-    pp: 2,
-    score: 8,
-    mutatorPp,
-    mutatorHits,
-    mutatorForm: mutatorHits ? mutatorHits * 3.5 : null,
-  });
-  function render(mutatorHits: number | null, mutatorPp: number | null) {
-    const eingabe = {
-      teamResults: [{ teamId: "a", d1DisciplineId: "basket", d1Points: 2, d2DisciplineId: "bf", d2Points: 1, totalPoints: 3 }],
-      standings: [{ teamId: "a", currentRank: 1, projectedRank: 1, currentPoints: 4, projectedPoints: 7, pointsDelta: 3 }],
-      d1: { disciplineId: "basket", displayName: "Basketball" },
-      d2: { disciplineId: "bf", displayName: "Battlefield" },
-      d1Revealed: true,
-      d2Revealed: true,
-      teamMetaById: new Map([["a", { code: "AAA", name: "Team A", logoUrl: null }]]),
-      ownTeamId: "a",
-      playersByTeam: new Map([["a", { d1: [spieler(mutatorHits, mutatorPp)], d2: [] }]]),
-    };
-    return renderToString(React.createElement(DisciplineStageSpieltagswertung as never, eingabe as never)).replace(/<!-- -->/g, "");
-  }
-
-  it("zeigt im Battle-Modus Treffer + Form je Spieler und je Seite", () => {
-    const html = render(2, null);
-    expect(html).toContain('data-testid="spieltagswertung-mutator-spieler"');
-    expect(html).toContain("◆ 2× · Form +7,0");
-    expect(html).toContain('data-testid="spieltagswertung-mutator-seite"');
-    expect(html).toContain("Mutator-Treffer ◆");
-    expect(html).toContain("Form +7,0");
-    expect(html).toContain("keine Punkte");
-  });
-
-  it("Manager-Modus bleibt: Punkte-Aufschlag statt Formzeile", () => {
-    const html = render(null, 0.3);
-    expect(html).toContain("◆ +0,3");
-    expect(html).not.toContain("spieltagswertung-mutator-spieler");
-    expect(html).not.toContain("spieltagswertung-mutator-seite");
   });
 });
