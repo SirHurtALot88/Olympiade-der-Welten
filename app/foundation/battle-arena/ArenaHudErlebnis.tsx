@@ -1566,6 +1566,9 @@ export default function ArenaHudErlebnis({
 
   const karte = (x: SpielerModell) => {
     const plusMinus = x.zustand === "fire" ? "fire" : x.zustand === "kalt" ? "kalt" : x.delta >= HUD_ZUSTAND_REGEL.stark ? "plus" : x.delta <= HUD_ZUSTAND_REGEL.schwach ? "minus" : "";
+    // Delta zur Erwartung: gruen, rot, neutral bei 0 (und solange der Spieler noch wartet). fire/kalt faerbt die Karte selbst.
+    const deltaZehntel = x.wartet ? 0 : Math.round(x.delta * 10);
+    const deltaFarbe = deltaZehntel > 0 ? "plus" : deltaZehntel < 0 ? "minus" : "null";
     // PROFIL KAMPF: alle Karten gleich gross (sechs je Seite), mit Rolle, Slot, Ausschaltungen und Support.
     const k = kampfAn ? kampfJeKey.get(String(x.key)) ?? null : null;
     const rolle = k ? kampfRolleVon(k.rolle) : null;
@@ -1659,7 +1662,7 @@ export default function ArenaHudErlebnis({
         <span className="im">
           <small>{x.gebucht ? "PP" : "Impact"}</small>
           <b className="t">{de1(x.impact)}</b>
-          <em className="t">{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+          <em className={`t ${deltaFarbe}`}>{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
         </span>
         )}
         <span className="ib">
