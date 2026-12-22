@@ -157,7 +157,10 @@ export const TM_SPALTEN: SpaltenDef[] = [
   { id: "ak", standard: 9.8, min: 8, max: 18 },
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
-const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
+// Schmalere Zeilen-Knöpfe (22.12.): sonst fehlt bei 2560 rund 1u, und „Kaderrang“ samt „Verhandeln“ fällt aus der Liste.
+const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) =>
+  d.id === "abl" ? [d, { id: "sn", standard: 3.8, min: 3.8, max: 9 }] : d.id === "ak" ? [{ ...d, standard: 9.2 }] : [d],
+);
 /** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. */
 const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => (d.id === "ax" ? { ...d, standard: 8.6, min: 8.6 } : d));
 const TM_SPALTEN_SPANNEN = mitSpannenBreite(TM_SPALTEN);
