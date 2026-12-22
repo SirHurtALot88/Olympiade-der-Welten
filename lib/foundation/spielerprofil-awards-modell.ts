@@ -212,8 +212,6 @@ type Kontext = {
   teamName: (teamId: string | null | undefined) => string | null;
 };
 
-const nurSieger = (def: ZeilenDef) => def.art === "krone" || def.art === "pokal";
-
 const leereZelle = (grund: string, team: string | null = null): Zelle => ({
   art: "leer", stufe: 0, rang: null, wert: null, wertText: null, team, vergleich: null, wirkung: null, begruendung: null, grund,
 });
