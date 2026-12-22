@@ -50,6 +50,7 @@ import {
   buildTeamMoraleMap,
   declineContractDissolution,
   DISSOLUTION_MORALE_THRESHOLD,
+  offeneFolgejahre,
   type ContractDissolutionOffer,
 } from "@/lib/morale/contract-dissolution-service";
 
@@ -450,7 +451,7 @@ export function applyAiContractDissolutions(input: {
         offer,
         marketValue,
         salary: rosterEntry.salary ?? 0,
-        remainingYears: Math.max(0, (rosterEntry.contractLength ?? 0) - 1),
+        remainingYears: offeneFolgejahre(gameState, rosterEntry.contractLength),
         purchasePrice:
           typeof rosterEntry.purchasePrice === "number" && Number.isFinite(rosterEntry.purchasePrice)
             ? rosterEntry.purchasePrice

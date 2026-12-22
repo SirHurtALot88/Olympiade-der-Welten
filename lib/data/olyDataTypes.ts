@@ -2387,6 +2387,16 @@ export type SpieltagFinanzBuchung = {
   kreditTilgung?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
+  /**
+   * TV-GELD JE SPIELTAG (22.12., Stempel `seasonState.tvGeldSpieltag`): der TV-Anteil (Ligageld), der IN `sponsorBasis` steckt (kein eigener Zufluss, nur "davon"), nach der Tabelle
+   * nach diesem Spieltag. Fehlt ohne die Regel.
+   */
+  tvGeld?: number;
+  /**
+   * TV-KORREKTUR (nur die Buchung des letzten Spieltags): Anspruch nach Endtabelle minus Summe aller `tvGeld` der Saison, darf negativ sein, in `cashDelta` enthalten (NICHT in
+   * `sponsorBasis`). Ab hier steht das TV-Geld der Saison fest.
+   */
+  tvKorrektur?: number;
   rest: {
     gehalt: number;
     sponsorBasis: number;
@@ -2394,6 +2404,7 @@ export type SpieltagFinanzBuchung = {
     gebaeudeUnterhalt: number;
     marketing?: number;
     tickets?: number;
+    tvGeld?: number;
   };
   createdAt: string;
 };
@@ -2949,6 +2960,32 @@ export type TeamRelationshipEventRecord = {
   reason: "rivalry_win" | "rivalry_loss" | "rivalry_close_finish" | "ally_shared_success" | "manual_adjustment";
   source: "matchday_result" | "manual" | "system_preview";
   createdAt: string;
+};
+
+/**
+ * VORVERTRAG (22.12., Stempel `vorvertrag`, lib/market/vorvertrag.ts): Angebot an einen Spieler, dessen Vertrag am Saisonende auslaeuft. `zugesagt` = er wechselt beim
+ * Saisonwechsel abloesefrei zum Ziel (nie vereinslos). `punkte` entscheidet zwischen mehreren Angeboten und dem eigenen Klub.
+ */
+export type VorvertragRecord = {
+  id: string;
+  seasonId: string;
+  playerId: string;
+  vonTeamId: string;
+  /** Team der Olympiade, oder mit `ausland` die Kennung eines Auslandsklubs. */
+  zielTeamId: string;
+  ausland?: { name: string; mw: number } | null;
+  anbieterart: "mensch" | "ki";
+  gehalt: number;
+  laufzeit: number;
+  handgeld: { betrag: number; proJahr: number; laufzeit: number } | null;
+  referenzGehalt: number;
+  punkte: number;
+  /** Spieltagsabschluesse seit dem Angebot. */
+  abschluesse: number;
+  erstelltSpieltag: number;
+  status: "offen" | "zugesagt" | "abgelehnt" | "zurueckgezogen" | "vollzogen" | "gescheitert";
+  grund?: string;
+  entschiedenSpieltag?: number;
 };
 
 export type ContractEventRecord = {
@@ -5210,14 +5247,26 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORVERTRAG (22.12., lib/market/vorvertrag.ts): Angebote an Spieler mit auslaufendem Vertrag (laufende Saison). */
+  vorvertraege?: VorvertragRecord[];
+  /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */
+  vorvertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABGANGS_REGELN (22.12., lib/resolve/abgangs-regeln.ts): Wechselliste der laufenden Saison. */
+  abgangsRegeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TV_GELD_SPIELTAG (22.12., lib/resolve/tv-geld-spieltag.ts): Wechselliste der laufenden Saison. */
+  tvGeldSpieltag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */
   ereignisBuch?: import("@/lib/ereignisse/typen").EreignisBuch | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_DIREKTKAUF (22.12., lib/resolve/ausland-direktkauf.ts): Wechselliste der laufenden Saison. */
+  auslandDirektkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
   ersatzDeckel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KADER_SICHERUNG (22.12., lib/resolve/kader-sicherung.ts): Wechselliste der laufenden Saison. */
+  kaderSicherung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */
   kiNotkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */

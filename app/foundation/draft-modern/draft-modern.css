@@ -160,6 +160,8 @@
 .drf .gef.g1 { color:var(--tinte) }
 .drf .gef.g2 { color:#17120a;background:var(--acht) }
 .drf .gef.g3 { color:#fff;background:var(--warn) }
+.drf .db .mz .re.nicht b { color:var(--warn) }
+.drf .kost strong.minus { color:var(--warn) }
 .drf .fl .dk20 { display:flex;gap:calc(.16 * var(--u)) }
 .drf .fl .dk20 :is(a,button) { min-width:calc(2.05 * var(--u));height:calc(1.6 * var(--u));display:grid;place-items:center;border-radius:calc(.25 * var(--u));border:1px solid var(--linie);font-size:calc(.7 * var(--u));font-weight:700;color:var(--leise);background:var(--flaeche-2) }
 .drf .fl .dk20 :is(a,button):hover { color:var(--tinte);border-color:var(--linie-2) }

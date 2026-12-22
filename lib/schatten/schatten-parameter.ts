@@ -180,6 +180,8 @@ export const AUSLAND_WELLE_SPIELTAG = 3;
 export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
 /** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
 export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
+/** Stempel `abgangsRegeln`: ein Mensch darf immer verkaufen, unter so vielen Spielern wird nur gewarnt. */
+export const AUSLAND_KADER_WARNUNG_UNTER = 11;
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;

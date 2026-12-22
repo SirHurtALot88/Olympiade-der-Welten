@@ -4,6 +4,8 @@
  * die Angebote in `lib/schatten/auslands-angebote.ts`; Regel und Stempel in `lib/resolve/auslands-angebote.ts`.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
+import { AUSLAND_KADER_WARNUNG_UNTER } from "@/lib/schatten/schatten-parameter";
 import { lockungsFolge, verweigerungsFolge, wechsellustFaktor } from "@/lib/schatten/auslands-moral";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
@@ -31,14 +33,22 @@ const ENTFALLEN_GRUND: Record<string, string> = {
   kaeufer_gehalt: "Der Klub kann das Gehalt inzwischen nicht mehr zahlen.",
 };
 
+/** Warnsatz, wenn der Kader nach diesem Verkauf zu duenn wird (Stempel `abgangsRegeln`); sonst leer. */
+export function auslandsKaderWarnung(kaderDanach: number | null | undefined): string {
+  return kaderDanach != null && kaderDanach < AUSLAND_KADER_WARNUNG_UNTER
+    ? `Achtung: Danach hast du nur noch ${kaderDanach} Spieler.`
+    : "";
+}
+
 /** Titel und Text der Meldung. Nur Fakten; was ein Wert heisst, steht in der Hover-Erklaerung (`auslandsAngebotHover`). */
-export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord): { titel: string; text: string } {
+export function auslandsAngebotTexte(spielerName: string, a: AuslandsAngebotRecord, kaderDanach?: number | null): { titel: string; text: string } {
   const bedingungen = `${a.kaeuferName} (${a.kontinentName}) bietet ${zahl(a.betrag)} C für ${spielerName}. ${a.preisRegel === "neu" ? `Der Marktwert liegt bei ${zahl(a.mw)} C.` : `Dein Verkaufswert liegt bei ${zahl(a.vk)} C.`} Gehalt dort ${zahl(a.gehaltDort)} C je Saison, bei dir ${zahl(a.gehaltJetzt)} C.`;
-  if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: bedingungen };
+  const warnung = auslandsKaderWarnung(kaderDanach);
+  if (a.status === "offen") return { titel: `Angebot aus dem Ausland für ${spielerName}`, text: `${bedingungen} ${warnung}`.trim() };
   const wer = a.entscheidung === "ki" ? "Die KI hat für dein Team" : "Du hast";
   const ausgang =
     a.status === "angenommen"
-      ? `${wer} angenommen. Der Wechsel läuft im Fenster zur Saisonmitte.`
+      ? `${wer} angenommen. Der Wechsel läuft im Fenster zur Saisonmitte. ${warnung}`.trim()
       : a.status === "abgelehnt"
         ? `${wer} abgelehnt. ${spielerName} bleibt.`
         : a.status === "verfallen"
@@ -64,6 +74,8 @@ export type AuslandsAngebotHoverDaten = {
   /** Moral-Abzug (vor der Streckung) bei Ablehnen und die Lockung, solange es offen ist; 0 = kostet nichts. */
   moralAblehnen: number;
   lockung: number;
+  /** Stempel `abgangsRegeln`: Spieler im Kader nach diesem Verkauf, nur gesetzt, solange das Angebot laeuft und es unter die Warngrenze geht. */
+  kaderDanach?: number;
 };
 
 export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngebotRecord): AuslandsAngebotHoverDaten {
@@ -72,7 +84,10 @@ export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngeb
   const frueher = (gameState.seasonState.auslandsAngebotListe ?? []).filter(
     (x) => x.seasonId === a.seasonId && x.playerId === a.playerId && x.id !== a.id && (x.status === "abgelehnt" || x.status === "verfallen"),
   ).length;
+  const laeuft = a.status === "offen" || a.status === "angenommen";
+  const kaderDanach = laeuft && abgangsRegelnAktivFuer(gameState) ? gameState.rosters.filter((r) => r.teamId === a.teamId).length - 1 : null;
   return {
+    ...(kaderDanach != null && kaderDanach < AUSLAND_KADER_WARNUNG_UNTER ? { kaderDanach } : {}),
     spieler: spieler?.name ?? "Der Spieler",
     klub: a.kaeuferName,
     betrag: a.betrag,
@@ -101,7 +116,7 @@ export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
     gehalt: d.gehaltDort > d.gehaltJetzt * 1.25
       ? `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. So ein Abstand macht ihn wechselwillig: solange das Angebot offen ist, sinkt seine Moral${d.lockung > 0 ? ` um etwa ${zahl(d.lockung)}` : ""}.`
       : `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. Das lockt ihn nicht, er bleibt auch ohne Wechsel gelassen.`,
-    annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C${d.restgehalt > 0.005 ? " nach Restgehalt" : ""}. Pro Team und Jahr geht höchstens ein Spieler ins Ausland.`,
+    annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C${d.restgehalt > 0.005 ? " nach Restgehalt" : ""}. Pro Team und Jahr geht höchstens ein Spieler ins Ausland.${d.kaderDanach != null ? ` ${auslandsKaderWarnung(d.kaderDanach)}` : ""}`,
     ablehnen:
       d.moralAblehnen > 0
         ? `${d.spieler} bleibt, ist aber verärgert: seine Moral sinkt um etwa ${zahl(d.moralAblehnen)} und erholt sich über sechs Spieltage. Je ehrgeiziger, desto stärker, je treuer, desto weniger. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`

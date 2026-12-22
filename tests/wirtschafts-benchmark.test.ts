@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ECHT_ODER_SCHALTER, fuehreBenchmarkAus, gini, ladeSpielerliste } from "../scripts/wirtschafts-benchmark/modell";
 
 // Kurzversion des Wirtschafts-Benchmarks (Chris, 20.12.): 3 Saisons, 200 Klubs, ein paar Sekunden. Der Test hält das Skript lauffähig, wenn
 // sich ein Regelmodul in lib/ ändert (er läuft über den Modulgraph mit). Regel: docs/regeln/wirtschafts-benchmark.md.
+// ZEITGRENZE (22.12.): die Faelle rechnen reine Simulation, die groessten brauchen allein rund 11 s. Auf einem CI-Runner,
+// auf dem andere Testdateien mitlaufen, riss der Standard von 20 s ("Generationen" auf main).
+vi.setConfig({ testTimeout: 90_000 });
+
 const roh = ladeSpielerliste();
 const lauf = (extra = {}) => fuehreBenchmarkAus({ saisons: 3, seed: 5, ...extra }, roh);
 
@@ -114,7 +118,8 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     expect(start[0]!).toBeLessThan(start[3]!);
     const liste = lauf({ saisons: 1, start: "liste" }).zeilen[0]!.entw.reife;
     expect(Math.abs(liste[0]! - liste[3]!)).toBeLessThan(Math.abs(start[0]! - start[3]!));
-  });
+    // Zwei Laeufe ueber 14 Saisons: allein 8 s, in einer vollen CI-Scheibe ueber 20 s (22.12.).
+  }, 60_000);
 
   it("Gini: gleich verteilt = 0, alles bei einem = fast 1", () => {
     expect(gini([5, 5, 5, 5])).toBeCloseTo(0, 6);

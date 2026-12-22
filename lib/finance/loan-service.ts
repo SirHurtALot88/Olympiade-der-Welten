@@ -16,6 +16,8 @@ import {
 import { parseSeasonNumber } from "@/lib/season/transfer-standings-balance";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { resolveTeamLiquidityBufferTarget } from "@/lib/ai/planner-cash-buffer-policy";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -1058,12 +1060,21 @@ export type InsolvencyBackstopResult = {
  *
  * Für das Saisonende gibt es `collectNegativeCashTeams` — feststellen statt ausgleichen.
  */
+/** Menschliches Team, das Kaeufe, Verkaeufe und Vertraege selbst fuehrt (nicht an die KI delegiert). */
+export function entscheidetUeberGeldSelbst(gameState: GameState, teamId: string): boolean {
+  const kontrolle = getTeamControlSettings(gameState, teamId);
+  return kontrolle?.controlMode === "manual" && !isBereichDelegiert(kontrolle, "transfers");
+}
+
 export function applyInsolvencyBackstop(input: { gameState: GameState; saveId: string }): InsolvencyBackstopResult {
   let gameState = input.gameState;
   const emergencyLoans: Array<{ teamId: string; principal: number }> = [];
   const warnings: string[] = [];
+  // Stempel `abgangsRegeln`: wer selbst entscheidet, bekommt keinen Kredit aufgedraengt, sondern eine Meldung im Postfach (`kasse_minus`).
+  const nurKi = abgangsRegelnAktivFuer(input.gameState);
 
   for (const team of input.gameState.teams) {
+    if (nurKi && entscheidetUeberGeldSelbst(input.gameState, team.teamId)) continue;
     const current = gameState.teams.find((entry) => entry.teamId === team.teamId);
     if (!current || current.cash >= -0.01) continue;
     const shortfall = roundCash(-current.cash);

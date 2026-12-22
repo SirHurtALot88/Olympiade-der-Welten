@@ -26,34 +26,11 @@
  * feste Liste veraltet ab dem ersten neuen Render-Test — und dann fehlt genau er im Tor.
  */
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 
-const TEST_ORDNER = join(process.cwd(), "tests");
-const SIGNATUREN = ["@testing-library/react", "renderToStaticMarkup", "renderToString"];
+import { renderWaechter } from "./ci-testgruppen";
 
-function sammleTestdateien(ordner: string): string[] {
-  const treffer: string[] = [];
-  for (const eintrag of readdirSync(ordner)) {
-    const pfad = join(ordner, eintrag);
-    if (statSync(pfad).isDirectory()) {
-      treffer.push(...sammleTestdateien(pfad));
-      continue;
-    }
-    if (eintrag.endsWith(".test.ts") || eintrag.endsWith(".test.tsx")) {
-      treffer.push(pfad);
-    }
-  }
-  return treffer;
-}
-
-const waechter = sammleTestdateien(TEST_ORDNER)
-  .filter((pfad) => {
-    const inhalt = readFileSync(pfad, "utf8");
-    return SIGNATUREN.some((signatur) => inhalt.includes(signatur));
-  })
-  .map((pfad) => pfad.slice(process.cwd().length + 1))
-  .sort();
+// Die Erkennung steht in scripts/ci-testgruppen.ts: die volle Suite muss dieselbe Liste kennen, um sie auslassen zu können.
+const waechter = renderWaechter();
 
 if (waechter.length === 0) {
   // Nicht stillschweigend „grün" melden: eine leere Auswahl heisst, dass die Erkennung kaputt ist,

@@ -1,4 +1,6 @@
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
@@ -630,6 +632,20 @@ async function executeAiPreseasonBackgroundWork(input: {
         ...ausgleich.warnings,
         ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
       );
+    }
+
+    // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): nach Fenster und Kassensturz haelt jedes KI-Team 11 Spieler, notfalls mit Kredit --
+    // sonst ginge es unterbesetzt in den ersten Spieltag nach dem Fenster (der Aufruf nach dem Spieltagswechsel kaeme zu spaet).
+    const sicherungsSave = persistence.getSaveById(saveId);
+    if (sicherungsSave && kaderSicherungAktivFuer(sicherungsSave.gameState)) {
+      const sicherung = fuelleKiNotkader({ saveId, persistence });
+      for (const eintrag of sicherung.teams) {
+        kreditNotizen.push(
+          `kader_sicherung:${eintrag.teamId}:${eintrag.rosterBefore}->${eintrag.rosterBefore + eintrag.boughtPlayerIds.length}` +
+            (eintrag.kredit ? `:${eintrag.kredit.art}:${eintrag.kredit.betrag}` : "") +
+            (eintrag.skipReason ? `:${eintrag.skipReason}` : ""),
+        );
+      }
     }
 
     /**

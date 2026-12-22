@@ -42,7 +42,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
@@ -348,7 +348,7 @@ export default function LigaDraftSeite({
     if (draft.hintergrund) return { label: "KI pickt fertig …", title: "Die KI-Teams picken im Hintergrund", statusClass: "is-blocked", onClick: () => {} };
     if (mein?.darfPicken && mein.amZug) {
       const z = wahl ? zeilenById.get(wahl) : undefined;
-      const ok = z && (z.item.marketValue ?? 0) <= mein.maxAbloese + 1e-9;
+      const ok = z && !draftSperre(mein, z.item.marketValue ?? 0, z.item.salary ?? 0);
       return ok && z
         ? { label: `${z.item.name} picken`, title: `Du bist dran · kein Zeitlimit · ${betragC(z.item.marketValue)}`, statusClass: "is-ready", onClick: () => void aktionen.pick(z.item.playerId, z.item.name) }
         : { label: "Spieler wählen", title: "Du bist dran · kein Zeitlimit", statusClass: "is-blocked", onClick: () => {} };

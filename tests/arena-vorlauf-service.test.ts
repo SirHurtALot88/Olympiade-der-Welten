@@ -14,7 +14,7 @@
  * konstruierten Contexts) — Gewichtheben (`D1_ARENA`-Analog hier: die erste arena-aufgeloeste
  * Disziplin, die der Spielplan dem ersten Spieltag zuweist) ist arena-aufgeloest.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -29,6 +29,7 @@ import { invalidateLocalTransfermarktCachesForSave } from "@/lib/market/transfer
 import type { ArenaFixtureResult, RunArenaFixturesOptions } from "@/lib/battle/arena-headless-runner";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildHarmlosenMiniDmFfaFakeRunner, buildHarmlosenBattlefieldPodFakeRunner, buildHarmlosenBahnPodFakeRunner } from "@/tests/helpers/mini-dm-ffa-battle-save";
+import { kopieMitEigenerSaveId } from "@/tests/helpers/kopie-eines-saves";
 
 /**
  * CI-FIX (25.10., dedizierte Root-Cause-Untersuchung der Mini-DM-CI-Flakiness): diese Datei faket
@@ -80,6 +81,10 @@ import { buildHarmlosenMiniDmFfaFakeRunner, buildHarmlosenBattlefieldPodFakeRunn
  */
 const MAX_SAVE_VERSUCHE = 8;
 
+function istArenaOhnePod(id: string | undefined): id is string {
+  return id != null && ARENA_RESOLVED_DISCIPLINE_IDS.has(id) && !isViererPodDiscipline(id);
+}
+
 async function bauFrischenBattleSaveMitVollemFeld() {
   const verworfen: string[] = [];
   for (let versuch = 1; versuch <= MAX_SAVE_VERSUCHE; versuch += 1) {
@@ -90,6 +95,14 @@ async function bauFrischenBattleSaveMitVollemFeld() {
     const preview = previewNewGameSetup(input);
     const angelegt = applyNewGameSetup({ ...input, confirmToken: preview.confirmToken }, persistence, { ownerId: null });
     const saveId = angelegt.save.saveId;
+    // Der Spielplan steht schon beim Anlegen fest. Ein Save ohne passende Disziplin an Spieltag 1 wird deshalb VOR dem
+    // Draft verworfen (22.12.): vorher kostete jeder Fehlversuch einen ganzen Draft und sprengte die Zeitgrenze.
+    const angelegterStand = persistence.getSaveById(saveId)!.gameState;
+    const geplant = (angelegterStand.seasonState.disciplineSchedule ?? []).find((e) => e.matchdayId === angelegterStand.matchdayState.matchdayId);
+    if (![geplant?.discipline1?.disciplineId, geplant?.discipline2?.disciplineId].some(istArenaOhnePod)) {
+      verworfen.push(`${versuch}: ${geplant?.discipline1?.disciplineId ?? "?"}/${geplant?.discipline2?.disciplineId ?? "?"}`);
+      continue;
+    }
     await fuehreLigaSetupDraftAus({
       persistence,
       saveId,
@@ -118,9 +131,7 @@ async function bauFrischenBattleSaveMitVollemFeld() {
     // Pod-Tagen ueber einen eigenen Pod-Pfad mit eigenen (harmlosen) Fake-Runnern, nicht ueber den
     // hier bewusst werfenden runArenaFixturesImpl -- dieser Test prueft gezielt den Ausfall-Pfad
     // des Duells, deshalb muessen alle Vierer-Pod-Disziplinen ausgeschlossen werden.
-    const arenaDisciplineIds = [d1, d2].filter(
-      (id): id is string => id != null && ARENA_RESOLVED_DISCIPLINE_IDS.has(id) && !isViererPodDiscipline(id),
-    );
+    const arenaDisciplineIds = [d1, d2].filter(istArenaOhnePod);
     if (arenaDisciplineIds.length === 0) {
       // Verworfener Versuch -- ohne dieses Aufraeumen bleibt der (mehrere MB grosse) Markt-
       // Kontext-Cache-Eintrag dieses Saves fuer immer im Prozess stehen (s. Kopfkommentar).
@@ -146,11 +157,24 @@ async function bauFrischenBattleSaveMitVollemFeld() {
   );
 }
 
+let vorlage: Awaited<ReturnType<typeof bauFrischenBattleSaveMitVollemFeld>>;
+
+// Ein Draft fuer die ganze Datei, je Fall eine eigene Kopie (s. tests/helpers/kopie-eines-saves.ts).
+beforeAll(async () => {
+  vorlage = await bauFrischenBattleSaveMitVollemFeld();
+  invalidateLocalTransfermarktCachesForSave(vorlage.scope.saveId);
+}, 600_000);
+
+function frischerSpieltag() {
+  const saveId = kopieMitEigenerSaveId(vorlage.persistence, vorlage.scope.saveId);
+  return { ...vorlage, scope: { ...vorlage.scope, saveId } };
+}
+
 describe("Arena-Vorlauf-Service · Ausfall-Probe (Plan Abschnitt 6.2 #3)", () => {
   it(
     "ein durchgehend werfender Runner fuehrt zu arenaAusfall statt einer stillen Bruecke",
     async () => {
-      const { persistence, scope, arenaDisciplineId } = await bauFrischenBattleSaveMitVollemFeld();
+      const { persistence, scope, arenaDisciplineId } = frischerSpieltag();
       const snapshot = ensureMatchdayResolveSnapshot(scope, persistence);
       expect(snapshot).not.toBeNull();
 
@@ -184,7 +208,7 @@ describe("Arena-Vorlauf-Service · Ausfall-Probe (Plan Abschnitt 6.2 #3)", () =>
       }
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
     },
-    420_000, // bis zu 3 Setup-Versuche (Review-Fund #1273) + echtes Chromium
+    420_000,
   );
 });
 
@@ -192,7 +216,7 @@ describe("Arena-Vorlauf-Service · Koop/Doppellauf (Plan Abschnitt 6.2 #5)", () 
   it(
     "zwei fast gleichzeitige Vorlauf-Anstoesse mit derselben Signatur rufen den Runner nur einmal je Liga auf",
     async () => {
-      const { persistence, scope, arenaDisciplineCount } = await bauFrischenBattleSaveMitVollemFeld();
+      const { persistence, scope, arenaDisciplineCount } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       let aufrufe = 0;
@@ -239,7 +263,7 @@ describe("Arena-Vorlauf-Service · Koop/Doppellauf (Plan Abschnitt 6.2 #5)", () 
       expect(aufrufe).toBeLessThanOrEqual(arenaDisciplineCount * 2);
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
     },
-    420_000, // bis zu 3 Setup-Versuche (Review-Fund #1273) + echtes Chromium
+    420_000,
   );
 });
 
@@ -256,7 +280,7 @@ describe("Arena-Vorlauf-Service · B1 (Opus-Review, kritisch): automatische Wied
   it(
     "ein Runner, der beim ERSTEN Aufruf wirft und danach klappt, endet in EINEM Aufruf als 'ready' -- nie wird ein 'failed' persistiert",
     async () => {
-      const { persistence, scope } = await bauFrischenBattleSaveMitVollemFeld();
+      const { persistence, scope } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       let aufrufe = 0;
@@ -299,13 +323,13 @@ describe("Arena-Vorlauf-Service · B1 (Opus-Review, kritisch): automatische Wied
       }
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
     },
-    420_000, // bis zu 3 Setup-Versuche (Review-Fund #1273) + echtes Chromium
+    420_000,
   );
 
   it(
     "ein durchgehend werfender Runner endet NACH der internen Wiederholung endgueltig als 'failed' -- 10 weitere Aufrufe (Kickoff/Auto-Run/Buehne) loesen KEINEN weiteren Runner-Aufruf mehr aus und buchen stattdessen die markierte Bruecke",
     async () => {
-      const { persistence, scope, arenaDisciplineCount } = await bauFrischenBattleSaveMitVollemFeld();
+      const { persistence, scope, arenaDisciplineCount } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       let aufrufeGesamt = 0;
@@ -360,7 +384,7 @@ describe("Arena-Vorlauf-Service · B1 (Opus-Review, kritisch): automatische Wied
       expect(previewToBook.source).toBe("snapshot");
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
     },
-    420_000, // bis zu 3 Setup-Versuche (Review-Fund #1273) + echtes Chromium
+    420_000,
   );
 });
 
@@ -368,7 +392,7 @@ describe("Arena-Vorlauf-Service · B3 (Opus-Review, kritisch): arenaEingabeHash-
   it(
     "ein Snapshot, dessen Arena-Eingaben sich nach einem erfolgreichen Vorlauf geaendert haben, wird beim Buchen als Divergenz erkannt (nicht als stille Bruecke gebucht)",
     async () => {
-      const { persistence, scope } = await bauFrischenBattleSaveMitVollemFeld();
+      const { persistence, scope } = frischerSpieltag();
       ensureMatchdayResolveSnapshot(scope, persistence);
 
       const erfolgreicherRunner = async (
@@ -436,6 +460,6 @@ describe("Arena-Vorlauf-Service · B3 (Opus-Review, kritisch): arenaEingabeHash-
       expect(previewNachMutation.source).toBe("live");
       invalidateLocalTransfermarktCachesForSave(scope.saveId); // s. Kopfkommentar: CI-OOM-Fix
     },
-    420_000, // bis zu 3 Setup-Versuche (Review-Fund #1273) + echtes Chromium
+    420_000,
   );
 });
