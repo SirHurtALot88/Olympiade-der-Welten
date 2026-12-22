@@ -2,11 +2,12 @@
  * SPIELERPROFIL, STÄRKE UND POTENZIAL (20.12.): beides aus den zwölf Attributen, auf EINER Skala (Chris, 20.12.).
  *
  * - Stärke = Mittel der zwölf Attribute heute, am Anker der Welt gemessen (`lib/resolve/staerke-anker.ts`): die Mitte aller Spieler ist 60.
- *   Gestreckte Fassung (21.12.): rangtreu nach oben und unten gespreizt (p10 40, p90 80, Schwächster etwa 6, Bester etwa 98, ohne Kappung);
- *   alte Fassung: der Beste 100, linear. Sonst bräuchte ein Spieler in allen Attributen 100, damit er 100 hat.
+ *   Gestreckte Fassung (21.12.): rangtreu nach oben und unten gespreizt (p10 40, p90 80, Schwächster etwa 6, Bester etwa 98);
+ *   alte Fassung: der Beste 100, linear. Nach oben Ende bei 100 = echter Schnitt 78 (22.12.). Sonst bräuchte ein Spieler in allen Attributen 100, damit er 100 hat.
  * - Potenzial = was der Spieler nach dem Potenzialwert des Spiels (Fähigkeitsskala) aus seinen Decken wirklich erreicht: jede Decke wird um
  *   t = (Potenzial − Gesamtwert) ÷ (Gesamtwert über die Decken − Gesamtwert) gestaucht (mindestens 0), Potenzial je Attribut = Wert + t × (Decke − Wert).
- *   Das reine Mittel der Decken läge im Schnitt 18 Punkte zu hoch. Das Potenzial liegt nie unter der Stärke und wird nicht gedeckelt.
+ *   Das reine Mittel der Decken läge im Schnitt 18 Punkte zu hoch. Das Potenzial liegt nie unter der Stärke und endet wie sie bei 100.
+ *   Die gezeigten Kopfzahlen kommen aus `lib/foundation/potenzial-anzeige.ts` (dieselben in allen Listen und Tabellen).
  * - Die Bereiche POW, SPE, MEN, SOC zeigen das reine Mittel ihrer drei Attribute, nicht gestreckt (sonst verlassen sie die Skala).
  * - Der OVR der Liga ist etwas anderes (genormt aus der Leistung, hängt an PP und Form) und steht getrennt daneben. Beide sind nur
  *   berechnete Anzeigewerte, nichts davon wird gespeichert (nur der Anker liegt im Spielstand).
@@ -19,7 +20,7 @@
  */
 import type { GameState, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
-import { mittelDerZwoelfAttribute, staerkeAnkerFuer, staerkeAufSkala, type StaerkeAnker } from "@/lib/resolve/staerke-anker";
+import { mittelDerZwoelfAttribute, staerkeAnkerFuer, staerkeAufSkala, STAERKE_GRENZE_SCHNITT, type StaerkeAnker } from "@/lib/resolve/staerke-anker";
 
 /* ------------------------------------------------------------------ Potenzial je Bereich */
 
@@ -217,6 +218,26 @@ export function baueStaerkePotenzial(
   const potenzial = Math.max(auf(potenzialRoh), staerke);
   const bis = Math.max(auf(obenRoh), potenzial);
   return { ...leer, bereiche, potenzialRoh, potenzial, potenzialBis: bis - potenzial >= 0.05 ? bis : null, luft: Math.max(0, potenzial - staerke) };
+}
+
+/**
+ * Setzt die Kopfzahlen aus der gemeinsamen Anzeige (`potenzial-anzeige.ts`) ein, damit Profil, Listen und Tabellen dasselbe zeigen:
+ * ganze Punkte, 100 = Schnitt 78. `genau` ist das ungerundete Potenzial bei vollem Wissen.
+ */
+export function mitPotenzialKopf(
+  sp: StaerkePotenzial,
+  kopf: { von: number; bis: number; exakt: boolean } | null,
+  genau: number | null,
+): StaerkePotenzial {
+  if (!kopf || sp.staerke == null) return sp;
+  const potenzial = Math.max(kopf.exakt && genau != null ? genau : kopf.von, sp.staerke);
+  return {
+    ...sp,
+    potenzial,
+    potenzialRoh: sp.potenzialRoh != null ? Math.min(STAERKE_GRENZE_SCHNITT, sp.potenzialRoh) : null,
+    potenzialBis: kopf.exakt ? null : Math.max(kopf.bis, potenzial),
+    luft: Math.max(0, potenzial - sp.staerke),
+  };
 }
 
 type AttributWerteZahl = Parameters<typeof gesamtwertAusAttributen>[0];

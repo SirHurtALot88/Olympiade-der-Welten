@@ -70,6 +70,7 @@ import { abloeseFuerKauf, forderungAnzeige, teamAnzeige, vertragAnzeige } from "
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
+import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
@@ -398,7 +399,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   );
 
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
-  const zeilen = useMemo<Zeile[]>(() => feed.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [feed.items, nebelAus]);
+  // Potenzial-Spanne auf der gemeinsamen Anzeige-Skala (100 = Schnitt 78, `potenzial-anzeige.ts`), dieselbe wie im Profil.
+  const zeilen = useMemo<Zeile[]>(() => feed.items.map((roh) => {
+    const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
+    const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
+    return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+  }), [feed.items, nebelAus, alterKontext]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
   const auftragsFunde = useMemo(() => new Set(props.scoutingAuftragFundIds ?? []), [props.scoutingAuftragFundIds]);
   const cash = feed.teamContext?.teamCash ?? team?.cash ?? null;
@@ -1182,7 +1188,7 @@ function FokusSpieler(props: {
   const pp = erwartetePpSpanne(wert);
   const kandidat: KandidatEintrag | null = wert && wert.schaetzung != null ? { playerId: it.playerId, name: it.name, className: it.className, portraitUrl: bild, wert: wert.schaetzung, text: wert.text } : null;
   const vertrag = vertragAnzeige(it);
-  const potenzial = it.potentialRange ? `${it.potentialRange.min}–${it.potentialRange.max}` : "—";
+  const potenzial = it.potentialRange ? anzeigeText({ von: it.potentialRange.min, bis: it.potentialRange.max, exakt: it.potentialRange.min === it.potentialRange.max }) : "—";
 
   return (
     <>

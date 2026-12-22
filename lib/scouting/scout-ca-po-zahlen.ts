@@ -1,5 +1,5 @@
 /**
- * SCOUTING: CA und PO als ZAHLEN statt Sterne (Chris, 19.12.: „sterne durch CA PO in zahlen ersetzen“).
+ * SCOUTING: Stärke (CA) und Potenzial (PO) als ZAHLEN statt Sterne (Chris, 19.12.: „sterne durch CA PO in zahlen ersetzen“).
  *
  * Reine Anzeige, keine Wertung. Dieselben Zahlen wie auf der Aufträge-Seite: CA ist die heutige Stärke aus den vier Achsen
  * (`computeCurrentAbilityScore`, 0 bis 100), PO die Potenzial-Spanne (`scout-potenzial.ts`). Der Nebel bleibt: CA wird nach der
@@ -7,6 +7,7 @@
  * (Stufe 0 etwa 30 Punkte breit, ab 95 % genau). Ohne Potenzialwert im Spielstand bleibt `poText` leer, dann gilt die alte Anzeige.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { sichtbarerBereich } from "@/lib/scouting/scout-auftraege";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
@@ -24,5 +25,16 @@ export function scoutCaPoZahlen(input: { gameState: GameState; player: Player; s
     caText = bereich.exakt ? String(bereich.von) : `${bereich.von}–${bereich.bis}`;
   }
   const spanne = potenzialSpanneFuerSpieler(input.gameState, input.player, wissen);
-  return { caText, poText: spanne ? potenzialText(spanne) : null };
+  // Beide Zahlen auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`, 22.12.); der Nebel bleibt der von oben.
+  const anzeige = potenzialAnzeigeFuer(input.gameState, input.player.id);
+  if (!anzeige) return { caText, poText: spanne ? potenzialText(spanne) : null };
+  let staerkeMin = 0;
+  if (heute != null) {
+    const bereich = sichtbarerBereich(Math.round(heute), stufe, isScoutingNebelAus(input.gameState));
+    const staerke = anzeige.staerkeSpanne(bereich.von, bereich.bis);
+    caText = anzeigeText(staerke);
+    staerkeMin = staerke.bis;
+  }
+  const potenzial = spanne ? anzeige.potenzialSpanne(spanne.von, spanne.bis, staerkeMin) : null;
+  return { caText, poText: potenzial ? anzeigeText(potenzial) : null };
 }
