@@ -328,6 +328,9 @@ export const AUSLAND_TV_GEBIET: Record<KontinentId, number> = { AUR: 3.3, SOL: 2
  */
 // @stellschraube
 export const AUSLAND_TV_LANDLOHN: Record<KontinentId, number> = { AUR: 4.5, SOL: 2.8, BRU: 0.75, VES: 0.5 };
+/** ABSAGE BEI DER VERLAENGERUNG (Stempel `auslandLohn`): ab diesem Vielfachen des Schnitts der besten sechs seines Klubs ist ein Spieler ihm "deutlich voraus". */
+// @stellschraube
+export const LAND_ABSAGE_UEBER_KLUB = 1.25;
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */

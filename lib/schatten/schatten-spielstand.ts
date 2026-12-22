@@ -352,6 +352,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         selbstAngebot: selbstAngebotAuslandFuer(gameState),
         buchung: auslandBuchungFuer(gameState),
         passung: baueSchattenPassung(gameState),
+        absagen: ergebnis.absagen,
       });
     }
     return weltNeu;
