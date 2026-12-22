@@ -1,0 +1,100 @@
+/* MOCKUP, kein Spielcode. Eigene Bausteine der Saisonstand-Seiten (22.12.); Grundstil in basis.css und listen.css (Kopien aus den Bestenlisten). */
+.top .reiter a.sprung { color: var(--stumm); border-left: 1px solid var(--linie); padding-left: 1rem; }
+.welt { border: 1px solid var(--linie); border-radius: .4rem; padding: .35rem .7rem; font-size: .85rem; font-weight: 600; color: var(--leise); white-space: nowrap; }
+.welt i { font-style: normal; color: var(--stumm); margin-left: .25rem; }
+.haupt { grid-template-columns: minmax(0, 1fr) 34rem; }
+.rechts { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .7rem; min-height: 0; min-width: 0; }
+.tip { max-width: 36rem; }
+.tip img.wp { width: 1.1rem; height: 1.1rem; }
+.kk > div:last-child { min-width: 0; }
+.kk .solo { grid-column: 1 / -1; }
+.kk b img.di { width: 1.25rem; height: 1.25rem; filter: brightness(1.6); vertical-align: -.15rem; margin-right: .2rem; }
+.kk b.zwei { font-size: 1.2rem; line-height: 1.3; }
+
+/* Tabelle */
+.st.tab { grid-template-columns: var(--sp); font-size: 1rem; }
+.st.tab .z { cursor: pointer; }
+.st.tab .z > span { position: relative; }
+.st.tab .z.mein > span { background: rgba(240,195,90,.1); }
+.st.tab .z.wahl > span { box-shadow: inset 0 1px 0 var(--linie-2), inset 0 -1px 0 var(--linie-2); }
+.st.tab .z.wahl:not(.mein) > span { background: rgba(244,230,196,.05); }
+.st.tab .z.trenn > span { border-top: 1px dashed var(--zf); }
+.st.tab .z > span.hs { background-image: linear-gradient(rgba(244,230,196,.045), rgba(244,230,196,.045)); }
+.rgz { font-weight: 700; font-size: 1.08rem; color: var(--tinte); }
+.rgz::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--zf, transparent); }
+.zo-meister { --zf: var(--m-gold); } .zo-rel { --zf: var(--stufe-orange); } .zo-ab { --zf: var(--stufe-rot); } .zo-auf { --zf: var(--stufe-gruen); } .zo-relauf { --zf: var(--stufe-blau); }
+.wx { font-size: .82rem; font-weight: 700; }
+.tm img.wp { width: 1.55rem; height: 1.55rem; border-radius: .25rem; margin-right: .5rem; }
+.tm b { font-weight: 600; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; }
+.z.mein .tm b { color: var(--creme); font-weight: 700; }
+.mk { font-style: normal; flex: none; margin-left: .45rem; border: 1px solid var(--linie-2); border-radius: .2rem; font-size: .6rem; font-weight: 700; letter-spacing: .08em; padding: .08rem .3rem; color: var(--leise); text-transform: uppercase; }
+.mk.du { background: var(--gold); border-color: var(--gold); color: #1a1408; }
+.mk.mensch { color: var(--creme); }
+.pk { font-size: 1.28rem; font-weight: 700; }
+.p3 { color: var(--stufe-gruen); font-weight: 700; }
+.fb { display: inline-flex; gap: .14rem; }
+.fb i { width: 1.12rem; height: 1.12rem; border-radius: .18rem; display: grid; place-items: center; font-style: normal; font-size: .76rem; font-weight: 700; border: 1.5px solid transparent; }
+.fb i.g { background: var(--stufe-gruen); color: var(--stufe-dunkel); }
+.fb i.m { border-color: rgba(244,230,196,.28); color: var(--creme); }
+.fb i.r { border-color: var(--stufe-rot); color: var(--stufe-rot); background: rgba(238,69,64,.12); }
+.vls { width: 6rem; height: 1.75rem; display: block; overflow: visible; }
+.st.tab .wk { font-size: .92rem; min-width: 2.1em; }
+.st.tab .kp > span.gruen { color: var(--stufe-gruen); }
+.st.tab .gr > span { font-size: .64rem; letter-spacing: .16em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+
+/* Das Rennen: Punkteleiste */
+.leiste { position: relative; height: var(--h); margin: .1rem .2rem 0; flex: none; }
+.leiste .lo { position: absolute; width: 1.62rem; height: 1.62rem; cursor: pointer; border-radius: .25rem; background: center/cover; border: 1.5px solid rgba(244,230,196,.22); }
+.leiste .lo.zo { border-color: var(--zf); }
+.leiste .lo.mein { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(240,195,90,.45); z-index: 2; }
+.leiste .lo.wahl { box-shadow: 0 0 0 2px var(--creme); z-index: 3; }
+.leiste .ax { position: absolute; left: 0; right: 0; bottom: 1.25rem; height: 3px; border-radius: 2px; background: rgba(244,230,196,.16); }
+.leiste .ax i { position: absolute; top: 0; bottom: 0; background: var(--zf); border-radius: 2px; opacity: .85; }
+.leiste .tk { position: absolute; bottom: 0; transform: translateX(-50%); font-size: .74rem; color: var(--stumm); font-weight: 600; }
+.leiste .tk::before { content: ""; position: absolute; left: 50%; bottom: 1.1rem; height: .4rem; border-left: 1px solid rgba(244,230,196,.3); }
+.leiste .zn { position: absolute; bottom: 0; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--zf); white-space: nowrap; background: var(--tafel); padding: 0 .25rem; }
+
+/* Nächster Spieltag: alle Paarungen */
+.sp { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) 1.9rem 6.2rem 1.9rem minmax(0, 1fr) 2.2rem; flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); font-size: .97rem; }
+.sp > div { display: contents; }
+.sp .p > span { display: flex; align-items: center; min-width: 0; white-space: nowrap; border-top: 1px solid rgba(244,230,196,.07); cursor: pointer; }
+.sp .p:first-child > span { border-top-color: transparent; }
+.sp .p.haupt-p > span { background: rgba(240,195,90,.1); }
+.sp .p.luft > span { border-top: 1px solid var(--linie-2); }
+.sp .p .nl { justify-content: flex-end; padding-right: .45rem; }
+.sp .p .nr { padding-left: .45rem; }
+.sp .p b { font-weight: 600; }
+.sp .p .ich b { color: var(--gold); }
+.sp .p .kon { color: var(--creme); }
+.sp .p .nr.kon::after { content: "●"; font-size: .5rem; color: var(--gold); margin-left: .35rem; }
+.sp .p .nl.kon::before { content: "●"; font-size: .5rem; color: var(--gold); margin-right: .35rem; }
+.sp .p .rl { justify-content: flex-start; } .sp .p .rr { justify-content: flex-end; }
+.sp .p .wk { font-size: .8rem; min-width: 2.1em; padding: 0 .2em; }
+.sp .p img.wp { width: 1.55rem; height: 1.55rem; }
+.sp .p .mi { justify-content: center; }
+.tor { display: grid; grid-template-columns: 1fr .95rem 1fr; gap: .08rem .25rem; align-items: center; width: 100%; padding: 0 .3rem; }
+.tor img { width: .95rem; height: .95rem; object-fit: contain; filter: brightness(1.7); display: block; }
+.tor i { height: .42rem; border-radius: .2rem; background: rgba(244,230,196,.09); display: flex; }
+.tor i.li { justify-content: flex-end; }
+.tor i u { height: 100%; border-radius: .2rem; background: rgba(244,230,196,.62); }
+.tor i u.gut { background: var(--stufe-gruen); } .tor i u.schlecht { background: var(--stufe-rot); }
+
+/* Gewähltes Team: Lage und Restprogramm */
+.tk-kopf { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; flex: none; }
+.tk-kopf img { width: 2.2rem; height: 2.2rem; border-radius: .35rem; border: 1px solid var(--linie-2); }
+.tk-kopf h2 { line-height: 1; } .tk-kopf small { color: var(--leise); font-size: .88rem; white-space: nowrap; display: block; margin-top: .15rem; }
+.tk-kopf .schild { cursor: pointer; }
+.bm b .wk { font-size: .9rem; margin-left: .3rem; vertical-align: .1rem; }
+.rp-kopf { display: flex; align-items: center; gap: .5rem; margin: .55rem 0 .3rem; flex: none; white-space: nowrap; }
+.rp-kopf span { margin-left: auto; color: var(--leise); font-size: .88rem; display: flex; align-items: center; gap: .35rem; }
+.rp-kopf span b { color: var(--tinte); }
+.rp-kopf .wk { font-size: .82rem; }
+.rp { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; flex: none; }
+.rp > div { border: 1px solid var(--linie); border-radius: .35rem; padding: .28rem .2rem .3rem; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: .2rem .35rem; cursor: help; }
+.rp > div.als { border-color: rgba(240,195,90,.5); background: rgba(240,195,90,.07); }
+.rp .st-nr { grid-column: 1 / -1; justify-self: center; font-size: .64rem; letter-spacing: .12em; font-weight: 700; color: var(--stumm); }
+.rp img.wp { width: 1.7rem; height: 1.7rem; border-radius: .3rem; }
+.rp .wk { font-size: .82rem; min-width: 2em; }
+.rp .dz { grid-column: 1 / -1; justify-self: center; display: flex; gap: .45rem; }
+.rp .dz span { display: flex; align-items: center; font-size: .6rem; line-height: 1; gap: .08rem; }
+.rp .dz img { width: 1rem; height: 1rem; object-fit: contain; filter: brightness(1.6); }
