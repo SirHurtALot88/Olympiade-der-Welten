@@ -50,7 +50,7 @@ export default function VerlaengerungsTischHost(props: {
         saveId={props.saveId}
         seasonId={gameState.season.id}
         teamId={subjekt.teamId}
-        teamKuerzel={team?.shortCode ?? ""}
+        teamName={team?.name ?? team?.shortCode ?? ""}
         source={props.source}
         controlMode={props.controlMode}
         roomContext={props.roomContext}

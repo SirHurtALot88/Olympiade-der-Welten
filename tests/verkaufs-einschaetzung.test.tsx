@@ -165,7 +165,7 @@ describe("Verhandlungstisch Verlängerung: Lücken laut Mockup", () => {
     saveId: "s",
     seasonId: "season-1",
     teamId: "t1",
-    teamKuerzel: "T1",
+    teamName: "Team Eins",
     source: "sqlite",
     controlMode: null,
     roomContext: null,

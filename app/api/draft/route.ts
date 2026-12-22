@@ -359,7 +359,9 @@ export async function POST(request: Request) {
 
     const save = persistence.getSaveById(saveId);
     const ansicht = save
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12 })
+      ? // Ganzer Verlauf wie beim GET der Seite: aus diesem Stand rechnet die Ergebnis-Ansicht (Pick-Nummer, Ablöse). Mit dem
+        // Standard (letzte 40) fehlten die eigenen Picks, sobald der letzte Pick per POST kam (dann lädt nichts mehr nach).
+        baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0 })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };
