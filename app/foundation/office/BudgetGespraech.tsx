@@ -28,7 +28,8 @@ import {
 } from "@/lib/finance/vorstand-budget-gespraech";
 import { AMBITION_NAME, INVESTITION_NAME } from "@/lib/finance/budget-hebel-tabellen";
 import { CHARAKTER_TEXT, VERHANDLUNG_VERTRAUEN_FAKTOR, gespraechCharakter, verhandlungNeuFuer } from "@/lib/finance/vorstand-gespraech";
-import { vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { pflichtKaderFuer, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { UMSCHICHT_GRENZE_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { C, prozent, vz, zahl } from "./office-format";
@@ -44,7 +45,6 @@ const PORTRAET = {
 } as const;
 
 const STUFEN_NAME: Record<string, string> = { hoch: "hoch", standard: "Standard", niedrig: "niedrig", knapp: "knapp", sparauflage: "Sparauflage" };
-const PFLICHT = 8;
 const SPIELTAGE = 20;
 const f1 = (v: number) => zahl(v, 1);
 
@@ -74,6 +74,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const u = useMemo(() => beurteileBudgetWahl(gameState, teamId, wahl), [gameState, teamId, wahl]);
   const v0 = useMemo(() => beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
+  // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
+  const pflicht = pflichtKaderFuer(gameState);
+  const maxKader = kaderGrenzenFuer(gameState).maximum;
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const ch = gespraechCharakter(gameState, teamId);
@@ -109,9 +112,9 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const platzGeh = Math.max(0.1, u.standVorschlag.kaderpflicht.platzGehalt);
   const nT = sA.investition.gesamt / platzFee;
   const nG = sA.gehalt.gesamt / platzGeh;
-  const kader = Math.min(14, Math.floor(Math.min(nT, nG) + 1e-9));
-  const kaderV0 = Math.min(14, Math.floor(Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh) + 1e-9));
-  const kaderZiel = Math.max(PFLICHT, Math.min(14, Math.round(identity?.playerOpt ?? 11)));
+  const kader = Math.min(maxKader, Math.floor(Math.min(nT, nG) + 1e-9));
+  const kaderV0 = Math.min(maxKader, Math.floor(Math.min(v0.stand.investition.gesamt / platzFee, v0.stand.gehalt.gesamt / platzGeh) + 1e-9));
+  const kaderZiel = Math.max(pflicht, Math.min(maxKader, Math.round(identity?.playerOpt ?? pflicht)));
 
   const titel: Array<[string, string, string]> = [
     ["Lage", prozent(u.quoteBasis), "Freigabe"],
@@ -352,7 +355,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <div><span>Folge im nächsten Jahr</span><b>neue Freigabe-Stufe</b></div>
               </div>
             </div>
-            <div className="neu"><b>Neu ab Saison 1:</b> beide Töpfe gelten vom ersten Pick an, für Mensch und KI gleich. Der Pflichtkader von {PFLICHT} ist nie gesperrt.</div>
+            <div className="neu"><b>Neu ab Saison 1:</b> beide Töpfe gelten vom ersten Pick an, für Mensch und KI gleich. Der Pflichtkader von {pflicht} ist nie gesperrt.</div>
           </div>
         </div>
       </div>
@@ -520,7 +523,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <dt>Zusagen</dt><dd>{u.urteil === "zustimmung" && u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).length ? u.wirksam.zusagen.filter((a) => !(u.hebel && a === "deckel")).map((a) => BUDGET_ZUSAGE_TEXT[a]).join(" · ") : "keine weiteren"}{u.folge.sofort ? <small>Vertrauen bei der nächsten Festlegung: {vz(u.folge.sofort, 2)}</small> : null}</dd>
                 <dt>Geführt von</dt><dd>{stempel ? (stempel.gefuehrtVon === "mensch" ? "dir (Mensch)" : stempel.gefuehrtVon === "ki" ? "der KI" : "dem Vorschlag des Vorstands") : "dir (Mensch)"}<small>delegiert führt die KI dasselbe Gespräch nach derselben Regel</small></dd>
               </dl>
-              <div className="gilt"><b className="plus">Gezeigt = gebucht.</b> Planer, Draft und Kaufsperre lesen genau diese Zahlen (<span className="t">kaufRahmen</span>). Der Pflichtkader von {PFLICHT} ist nie gesperrt. Nachverhandeln: zwei Gespräche in der Saison.</div>
+              <div className="gilt"><b className="plus">Gezeigt = gebucht.</b> Planer, Draft und Kaufsperre lesen genau diese Zahlen (<span className="t">kaufRahmen</span>). Der Pflichtkader von {pflicht} ist nie gesperrt. Nachverhandeln: zwei Gespräche in der Saison.</div>
             </div>
           </div>
         </div>
@@ -566,10 +569,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         </div>
         <div className="kader">
           <span className="gk">Kader-Ausblick · Marktpreise ({C(platzFee, 1)} Ablöse, {C(platzGeh, 1)} Gehalt)</span>
-          <div className="plaetze">{Array.from({ length: 14 }, (_, i) => <i key={i} className={`${i < kader ? "voll" : ""}${i < PFLICHT ? " pflicht" : ""}${i === kaderZiel - 1 ? " ziel" : ""}`} />)}</div>
+          <div className="plaetze" style={{ gridTemplateColumns: `repeat(${maxKader},1fr)` }}>{Array.from({ length: maxKader }, (_, i) => <i key={i} className={`${i < kader ? "voll" : ""}${i < pflicht ? " pflicht" : ""}${i === kaderZiel - 1 ? " ziel" : ""}`} />)}</div>
           <p>
-            Reicht für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {PFLICHT}, Ziel {kaderZiel}). Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.
-            {kader < PFLICHT ? <b style={{ color: "var(--gut)" }}> Der Pflichtkader von {PFLICHT} ist trotzdem frei.</b> : null}
+            Reicht für etwa <b className="t" style={{ color: "var(--tinte)" }}>{kader} Spieler</b> (Pflicht {pflicht}, Ziel {kaderZiel}). Es bindet der <b style={{ color: nT < nG ? "var(--heim)" : "var(--gast)" }}>{nT < nG ? "Transfertopf" : "Gehaltstopf"}</b>: Ablösen für {f1(nT)}, Gehälter für {f1(nG)} Spieler.
+            {kader < pflicht ? <b style={{ color: "var(--gut)" }}> Der Pflichtkader von {pflicht} ist trotzdem frei.</b> : null}
           </p>
         </div>
         <div className="gegen-v">

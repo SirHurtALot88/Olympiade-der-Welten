@@ -1,4 +1,4 @@
-# Kader-Sicherung: kein KI-Team unter 11 (Chris, 22.12.)
+# Kader-Sicherung: kein KI-Team unter dem Mindestkader (Chris, 22.12.; seit 10:38 sind es 12, `kader-minimum.md`)
 
 **Wortlaut:** „Du musst dafür sorgen dass kein team unter 11 fällt, wieso ist das passiert? Krise hin oder her man hat doch andere Möglichkeiten wie Kredite usw?“
 **Nachtrag 06:23:** „Die KI durfte nur verlängern, wenn danach noch Rücklage übrig ist. Das ist ja auch ein Trugschluss. Neue Spieler kaufen, ja, aber Vertragslose holen oder eigene verlängern darf davon niemals geblockt sein … genau für solche Situationen sind ja eben auch die Kredite da.“
