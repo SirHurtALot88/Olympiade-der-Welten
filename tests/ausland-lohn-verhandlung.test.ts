@@ -33,6 +33,8 @@ function abschluss(kontinent: KontinentId, treu: boolean, seed: string) {
     false,
     false,
     false,
+    false,
+    false,
     landLohn(treu),
   );
   return ergebnis.welt.teams[0]!.spieler.find((v) => v.p === "star");
