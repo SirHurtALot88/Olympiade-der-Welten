@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  KARRIERE_ZAHLEN,
+import { KARRIERE_ZAHLEN,
   entscheideKarriereEnden,
   fuehreKarriereEndenAus,
   gebeWiedergeburten,
@@ -8,8 +7,7 @@ import {
   karriereBuchVon,
   neueAttribute,
   originalForm,
-  weiterChance,
-} from "@/lib/alter/karriere-ende";
+  weiterChance, } from "@/lib/alter/karriere-ende";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import type { GameState, Player, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 
@@ -314,6 +312,41 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
         expect(start / pot).toBeGreaterThan(KARRIERE_ZAHLEN.neu8.startVon - 0.06);
         expect(start / pot).toBeLessThan(KARRIERE_ZAHLEN.neu8.startBis + 0.06);
       }
+    });
+
+    it("Stempel wachstumsBremse: Start bei 62 bis 68 % des Grundschnitts aus der Datenbank, Profil +-5 % (Chris 22.12.)", () => {
+      const grund = Object.fromEntries(ATTR.map((a, i) => [a, 60 + (i % 3) * 12])) as Record<(typeof ATTR)[number], number>;
+      const grundSchnitt = gesamtwertAusAttributen(grund as never);
+      const basis = neu8Saison("neu8");
+      const N = 200;
+      const ids = Array.from({ length: N }, (_, i) => `g${i}`);
+      const mit = {
+        ...basis,
+        players: [...basis.players, ...ids.map((id) => spieler(id, 90))],
+        playerLifecycle: [...basis.playerLifecycle!, ...ids.map((id) => lauf(id, 36, 34))],
+        playerPotential: [...basis.playerPotential!, ...ids.map((id) => ({ playerId: id, potentialBand: "medium", hiddenPotentialScore: 99, confidence: 1, source: "generated" }))],
+        playerBaselines: ids.map((playerId) => ({ playerId, attributes: grund })),
+        seasonState: {
+          ...basis.seasonState,
+          wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((playerId) => ({ playerId, ende: true, alter: 36, teamId: null })) },
+        },
+      } as unknown as GameState;
+      const { gameState, ids: alle } = gebeWiedergeburten("save-a", mit);
+      const geboren = ids.filter((id) => alle.includes(id));
+      expect(geboren.length).toBeGreaterThan(50);
+      const { startVon, startBis } = KARRIERE_ZAHLEN.wachstumsBremse;
+      let summe = 0;
+      for (const id of geboren) {
+        const sheet = gameState.players.find((p) => p.id === id)!.attributeSheetStats as Record<string, number>;
+        const anteil = gesamtwertAusAttributen(sheet as never) / grundSchnitt;
+        expect(anteil).toBeGreaterThanOrEqual(startVon - 0.005);
+        expect(anteil).toBeLessThanOrEqual(startBis + 0.005);
+        summe += anteil;
+        // Profil: jedes Attribut bleibt beim Anteil des Spielers, +-5 % (nach dem Nachziehen auf den Schnitt hoechstens doppelt).
+        for (const a of ATTR) expect(Math.abs(sheet[a]! / grund[a] / anteil - 1)).toBeLessThan(0.11);
+      }
+      expect(summe / geboren.length).toBeCloseTo(0.65, 2);
     });
 
     it("Wunderkinder: etwa 0,4 % der Wiedergeburten mit Potenzial 90 bis 99, alle anderen eng, unter neu7 nie", () => {
