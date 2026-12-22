@@ -918,7 +918,6 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
                   ? "optional"
                   : "warning",
       targetView: "lineup",
-      targetPanel: "form-board",
       teamId: activeTeamId,
       optional: formCardsRequired && hasFormCardPool && !hasFormCardSelections,
       blockers: !hasActiveTeam

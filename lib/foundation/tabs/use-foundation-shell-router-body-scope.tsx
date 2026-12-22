@@ -1048,7 +1048,7 @@ export function useFoundationShellRouterBodyScope({
     setRoomLiveState, roomActivityNotice, setRoomActivityNotice, activeSaveName, setActiveSaveName, isSaveBusy, setIsSaveBusy, readMeta, setReadMeta, selectedTeamId,
     setSelectedTeamId, activeManagerTeamSource, setActiveManagerTeamSource, activeOwnerId, setActiveOwnerId, teamContextFilter, setTeamContextFilter, activeManagerTeamWarning, setActiveManagerTeamWarning, activeView,
     setActiveView, homeV2Tab, setHomeV2Tab, prizeFinanceTab, setPrizeFinanceTab, playerProfileTab, setPlayerProfileTab, playerProfileData, setPlayerProfileData, playerProfileLoading,
-    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
+    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardView,
     setLineupDraftBoardView, scoutingCenterTab, setScoutingCenterTab, scoutingReportSelectedPlayerId, setScoutingReportSelectedPlayerId, showCommandPalette, setShowCommandPalette, commandSearch, setCommandSearch, showExtendedTeamPanels, setShowExtendedTeamPanels, showGameFlowPanel,
     setShowGameFlowPanel, inboxCategoryFilter, setInboxCategoryFilter, inboxIncludeDone, setInboxIncludeDone, inboxIncludeDismissed, setInboxIncludeDismissed, selectedMatchdaySummaryId, setSelectedMatchdaySummaryId, teamSettingsSearch,
     setTeamSettingsSearch, showTeamDisciplines, setShowTeamDisciplines, selectedTeamDetailTab, setSelectedTeamDetailTab, showTeamContractPreviewRows, setShowTeamContractPreviewRows, teamRosterFocusMode,
@@ -7524,9 +7524,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
-      if (targetPanel === "form-board") {
-        setLineupDraftBoardViewRequest("formBoard");
-      }
+      setLineupDraftBoardView("lineup");
     }
     if (targetPanel === "season-briefing") {
       setFoundationView("homeV2", setActiveView);
@@ -7866,9 +7864,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
-      if (panel === "form-board") {
-        setLineupDraftBoardViewRequest("formBoard");
-      }
+      setLineupDraftBoardView("lineup");
     }
     const focusPlayerId =
       item.playerId ??
@@ -13842,7 +13838,6 @@ export function useFoundationShellRouterBodyScope({
     retryLeagueSetup,
     retryMarketSellPreview,
     lineupDraftBoardView,
-    lineupDraftBoardViewRequest,
     lineupFocusRequestKey,
     playoffAnsichtOffen,
     setPlayoffAnsichtOffen,
@@ -14123,7 +14118,6 @@ export function useFoundationShellRouterBodyScope({
     setInboxIncludeDone,
     setInboxV2SelectedItemId,
     setLineupDraftBoardView,
-    setLineupDraftBoardViewRequest,
     setMarketFocusPlayerId,
     setMarketSellRiskAcknowledged,
     setMatchdayAutoRunIncludeWarningLineups,

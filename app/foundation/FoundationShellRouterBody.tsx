@@ -524,7 +524,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   retryLeagueSetup,
   retryMarketSellPreview,
   lineupDraftBoardView,
-  lineupDraftBoardViewRequest,
   lineupFocusRequestKey,
   playoffAnsichtOffen,
   setPlayoffAnsichtOffen,
@@ -704,7 +703,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   setInboxIncludeDone,
   setInboxV2SelectedItemId,
   setLineupDraftBoardView,
-  setLineupDraftBoardViewRequest,
   setMarketSellRiskAcknowledged,
   setPlayerClassFilter,
   setPlayerProfileData,
@@ -1372,15 +1370,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               className="foundation-shell-subnav"
               items={[
                 { id: "lineup", label: "Taktik" },
-                { id: "formBoard", label: "Formplan" },
                 { id: "formBilanz", label: "Form-Bilanz" },
               ]}
-              activeId={lineupDraftBoardViewRequest ?? lineupDraftBoardView}
+              activeId={lineupDraftBoardView}
               onSelect={(id) => {
-                const nextView = id === "formBoard" ? "formBoard" : id === "formBilanz" ? "formBilanz" : "lineup";
+                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
                 setLineupDraftBoardView(nextView);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               }}
             />
           ) : activeView === "inboxV2" ? (
@@ -2901,16 +2897,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               defaultTeamId: activeManagerTeamId,
               highlightMissingSlots: Boolean(lineupFocusRequestKey),
               focusMissingRequestKey: lineupFocusRequestKey,
-              draftBoardView: lineupDraftBoardViewRequest ?? lineupDraftBoardView,
+              draftBoardView: lineupDraftBoardView,
               onDraftBoardViewChange: (view) => {
                 setLineupDraftBoardView(view);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               },
               formBilanzSlot: <FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />,
               shellControlledDraftBoardView: true,
-              initialDraftBoardView: lineupDraftBoardViewRequest ?? undefined,
-              onDraftBoardViewApplied: () => setLineupDraftBoardViewRequest(null),
               activeOwnerId: effectiveActiveOwnerId,
               manageableTeamIds: foundationManageableTeamIds,
               onTeamChange: (teamId) => setActiveManagerTeam(teamId, "manual_select"),
