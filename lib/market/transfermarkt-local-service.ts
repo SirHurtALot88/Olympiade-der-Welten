@@ -9,6 +9,8 @@ import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielsta
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
+import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
+import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -1192,8 +1194,16 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
+  // EXTRA-HANDGELD (Stempel `handgeldAufschlag`): nur dort, wo es Handgeld gibt (Vertragslose und Vorvertrag, nie auf eine Ablöse).
+  const aufschlagMoeglich =
+    params.draftFestkonditionen !== true &&
+    player != null &&
+    handgeldAufschlagAktivFuer(gameState) &&
+    (params.purchasePriceOverrideReason === "vorvertrag" || (!params.klubAbloese && !gameState.rosters.some((entry) => entry.playerId === player.id)));
+  const handgeldAufschlag = aufschlagMoeglich ? aufschlagBetrag(params.handgeldAufschlag) : 0;
   const negotiationCacheKey = [
     marketContext.cacheKey,
+    handgeldAufschlag > 0 ? `hga${handgeldAufschlag}` : "-",
     params.teamId,
     params.playerId,
     contractLength,
@@ -1241,6 +1251,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       laufzeitFenster: laufzeitFensterKauf,
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
+      handgeldAufschlag,
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1282,7 +1293,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
    */
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
-  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
+  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese, aufschlag: handgeldAufschlag }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
@@ -1295,7 +1306,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
     });
-    if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
+    // Ein freiwilliges Extra muss immer gedeckt sein, auch wenn schon die Kasse ohne Handgeld nicht reicht.
+    if ((frei >= purchasePrice || handgeldAufschlag > 0) && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetrag,
       salary: contractSalary ?? salary ?? 0,
@@ -1360,6 +1372,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       player && team && isHumanInitiatedTransferSource(params.transferSource) ? baueVerhandlungsInfo({ gameState, viewerTeamId: params.teamId, player }) : null,
     laufzeitForderung: negotiationPreview.laufzeitForderung ?? null,
     handgeld,
+    handgeldAufschlagMoeglich: aufschlagMoeglich,
+    handgeldBonus: aufschlagMoeglich ? handgeldBonusFuer(handgeldAufschlag, negotiationPreview.offeredSalary) : 0,
     forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,
     klausel: klauselVorschau,
     offerRatio: negotiationPreview.offerRatio,

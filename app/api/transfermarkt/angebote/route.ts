@@ -59,6 +59,8 @@ type Body = {
   /** VERHANDLUNG-SPIELER: Gehalt je Saison, Laufzeit in Saisons und Kaderrolle des Gebots an den Spieler. */
   gehalt?: number;
   laufzeit?: number;
+  /** Vorvertrag: freiwilliges Extra-Handgeld in C (nur mit Stempel `handgeldAufschlag`). */
+  handgeldAufschlag?: number;
   rolle?: string;
   /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
   klausel?: boolean;
@@ -147,7 +149,7 @@ export async function POST(request: Request) {
     if (aktion === "vorvertrag_bieten" || aktion === "vorvertrag_zurueck") {
       let naechster: typeof gameState;
       if (aktion === "vorvertrag_bieten") {
-        const angelegt = legeVorvertragAn(gameState, { saveId, zielTeamId: teamId, playerId: body.playerId?.trim() ?? "", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit) });
+        const angelegt = legeVorvertragAn(gameState, { saveId, zielTeamId: teamId, playerId: body.playerId?.trim() ?? "", gehalt: Number(body.gehalt), laufzeit: Number(body.laufzeit), handgeldAufschlag: Number(body.handgeldAufschlag) || 0 });
         if (!angelegt.ok) return NextResponse.json({ success: false, error: angelegt.grund, erwartet: angelegt.erwartet ?? null }, { status: 409 });
         naechster = angelegt.gameState;
       } else {

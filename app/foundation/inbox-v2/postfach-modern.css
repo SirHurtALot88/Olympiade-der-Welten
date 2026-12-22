@@ -219,6 +219,9 @@
 .ibx .ibx-ml.ibx-s-k .ibx-av {border-color:var(--warn)}
 .ibx .ibx-ml.ibx-s-k .ibx-av svg {color:var(--warn)}
 .ibx .ibx-ml.ibx-s-w .ibx-av svg {color:var(--acht)}
+/* Handeln steht gelb da (Chris 22.12.): Balken links plus leichter Grund; die gewählte Zeile behält ihren Goldrahmen. */
+.ibx .ibx-ml.ibx-tun {border-color:rgba(243,181,74,.55);box-shadow:inset calc(.24 * var(--ibx-u)) 0 0 var(--acht);background:linear-gradient(90deg,rgba(243,181,74,.16),var(--flaeche-2) 70%)}
+.ibx .ibx-ml.ibx-tun.ibx-an {border-color:var(--gold)}
 .ibx .ibx-ml .ibx-mt {min-width:0}
 .ibx .ibx-ml .ibx-ko {display:flex;align-items:center;gap:calc(.4 * var(--ibx-u));font-size:calc(.7 * var(--ibx-u));letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--stumm);white-space:nowrap}
 .ibx .ibx-ml .ibx-ko .ibx-wer {color:var(--leise)}

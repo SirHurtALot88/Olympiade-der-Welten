@@ -10,7 +10,9 @@
  */
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
+import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { pronomen } from "@/lib/text/pronomen";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 
@@ -37,13 +39,18 @@ function basis(input: Eingabe) {
   };
 }
 
-function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeufer" | "kaeufer"): GameInboxItem {
+/** Mein Angebot liegt noch beim Klub, aber ein anderer ist auch dran: das ist eine Aufgabe (Handeln), nicht nur Info. */
+function konkurrenzUm(gameState: GameState, teamId: string, angebot: AngebotVorgangRecord): Konkurrenz | null {
+  return angebot.status === "offen" ? konkurrenzAngebot(gameState, teamId, angebot.playerId, angebot.verkaeuferTeamId) : null;
+}
+
+function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeufer" | "kaeufer", konkurrenz: Konkurrenz | null = null): GameInboxItem {
   const spieler = input.gameState.players.find((p) => p.id === angebot.playerId);
   const name = spieler?.name ?? "Spieler";
   const kaeufer = teamName(input.gameState, angebot.kaeuferTeamId);
   const verkaeufer = teamName(input.gameState, angebot.verkaeuferTeamId);
   const marktwert = spieler?.marketValue ?? 0;
-  const offen = rolle === "verkaeufer" ? angebot.status === "offen" : angebot.status === "gegenforderung";
+  const offen = rolle === "verkaeufer" ? angebot.status === "offen" : angebot.status === "gegenforderung" || konkurrenz != null;
   // ABLOESE-RATEN: mit Raten steht die Zahlweise im Text („30 C sofort + 40 C in 3 Raten“), ohne bleibt es beim Betrag.
   const gebot = gebotText(angebot, zahl);
   const gegenZeile = gegenText(angebot, zahl);
@@ -55,6 +62,9 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
     text = offen
       ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
+  } else if (konkurrenz) {
+    titel = `Konkurrenz um ${name}`;
+    text = `${konkurrenzSatz(konkurrenz, pronomen(spieler))}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot von ${gebot} liegt bei ${verkaeufer}.`;
   } else if (offen) {
     titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
     text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.`;
@@ -65,7 +75,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   return {
     ...basis(input),
     status: offen ? ("open" as const) : ("done" as const),
-    itemId: `${ANGEBOT_QUELLE}:${input.saveId}:${angebot.id}:${rolle}:${angebot.status}`,
+    // Kommt ein weiterer Interessent dazu, ist die Meldung wieder ungelesen.
+    itemId: `${ANGEBOT_QUELLE}:${input.saveId}:${angebot.id}:${rolle}:${angebot.status}${konkurrenz ? `:k${konkurrenz.namen.join("+")}+${konkurrenz.weitere}` : ""}`,
     category: "transfer" as const,
     severity: "info" as const,
     playerId: angebot.playerId,
@@ -103,11 +114,17 @@ export function buildAngebotMeldungen(input: Eingabe): GameInboxItem[] {
   const alsKaeufer = angeboteVonKaeufer(gs, teamId);
   const offeneV = alsVerkaeufer.filter((a) => a.status === "offen");
   const offeneK = alsKaeufer.filter((a) => a.status === "gegenforderung");
+  const umkaempft = new Map<AngebotVorgangRecord, Konkurrenz>();
+  for (const a of delegiert ? [] : alsKaeufer) {
+    const k = konkurrenzUm(gs, teamId, a);
+    if (k) umkaempft.set(a, k);
+  }
   const erledigtV = alsVerkaeufer.filter((a) => a.status !== "offen").slice(0, ERLEDIGT_MAX);
-  const erledigtK = alsKaeufer.filter((a) => a.status !== "gegenforderung" && a.status !== "zurueckgenommen").slice(0, ERLEDIGT_MAX);
+  const erledigtK = alsKaeufer.filter((a) => a.status !== "gegenforderung" && a.status !== "zurueckgenommen" && !umkaempft.has(a)).slice(0, ERLEDIGT_MAX);
   return [
     ...offeneV.map((a) => eintrag(input, a, "verkaeufer")),
     ...offeneK.map((a) => eintrag(input, a, "kaeufer")),
+    ...[...umkaempft].map(([a, k]) => eintrag(input, a, "kaeufer", k)),
     ...erledigtV.map((a) => eintrag(input, a, "verkaeufer")),
     ...erledigtK.map((a) => eintrag(input, a, "kaeufer")),
   ];

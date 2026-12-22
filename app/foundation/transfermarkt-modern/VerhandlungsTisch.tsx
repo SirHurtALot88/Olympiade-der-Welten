@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { HandgeldExtra } from "./HandgeldExtra";
+
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
@@ -248,6 +250,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
+  // EXTRA-HANDGELD (22.12.): nur beim Kauf; der Server sagt, ob es hier eins gibt (`handgeldAufschlagMoeglich`).
+  const [extraHandgeld, setExtraHandgeld] = useState(0);
   const [manuell, setManuell] = useState(false);
   // Werbeklausel (23.11.): `null` = noch nicht selbst gewählt (dann gilt Standard bzw. die KI-Wahl des delegierten Bereichs).
   const [klausel, setKlausel] = useState<Werbeklausel | null>(null);
@@ -283,6 +287,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ...(form != null ? { contractShape: form } : {}),
                   ...(gehalt != null ? { offeredSalary: gehalt } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                  ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
                   dryRun: true,
                   source,
                 },
@@ -327,7 +332,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       abbruch.abort();
     };
     // gehalt bewusst nur nach manuellem Eingriff als Auslöser
-  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const neg = stand?.neg ?? {};
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
@@ -481,6 +486,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(form != null ? { contractShape: form } : {}),
                 ...(angebot != null ? { offeredSalary: angebot } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
                 dryRun: false,
                 source,
               },
@@ -721,6 +727,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                   }}
                 />
               </div>
+              {modus === "kauf" && neg.handgeldAufschlagMoeglich ? (
+                <HandgeldExtra
+                  wert={extraHandgeld}
+                  max={forderung ?? angebot ?? 1}
+                  bonus={neg.handgeldBonus ?? 0}
+                  gesperrt={beschaeftigt}
+                  onAendern={(w) => {
+                    setExtraHandgeld(w);
+                    setAntwort(null);
+                  }}
+                />
+              ) : null}
               <div className="zwei">
                 <div>
                   <h4>Laufzeit</h4>

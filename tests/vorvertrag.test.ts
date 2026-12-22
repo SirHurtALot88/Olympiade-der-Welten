@@ -25,7 +25,9 @@ import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
 import { haeltSpieltagAuf } from "@/lib/foundation/inbox-postfach";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
 import { vorvertragAltersGrenze } from "@/lib/market/vorvertrag-alter";
-import { entscheideVorvertraege, faelligeSpieler, legeVorvertragAn, vergeheAbschluss } from "@/lib/market/vorvertrag";
+import { entscheideVorvertraege, faelligeSpieler, kiLegtNach, legeVorvertragAn, vergeheAbschluss } from "@/lib/market/vorvertrag";
+import { konkurrenzSatz, konkurrenzVorvertrag } from "@/lib/market/konkurrenz";
+import { pronomen } from "@/lib/text/pronomen";
 import {
   legeAuslandVorvertragAn,
   vorvertragFensterOffen,
@@ -148,6 +150,102 @@ describe("vorvertrag: Angebot", () => {
     const mit = legeAuslandVorvertragAn(zustand(12), { ...basis, gehalt: 8 });
     expect(mit.seasonState.vorvertraege).toHaveLength(1);
     expect(mit.seasonState.vorvertraege?.[0]).toMatchObject({ zielTeamId: "w1", ausland: { name: "Klub Fern", mw: 30 }, status: "offen" });
+  });
+});
+
+describe("vorvertrag: Extra-Handgeld und Nachbessern", () => {
+  const eingabe = { saveId: "s", zielTeamId: "B", playerId: "p1", gehalt: 6, laufzeit: 3 };
+  const mitRegel = (gs: GameState) => {
+    (gs.seasonState as Record<string, unknown>).handgeldRegel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] };
+    (gs.seasonState as Record<string, unknown>).handgeldAufschlag = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] };
+    return gs;
+  };
+
+  it("zaehlt in Kasse und Punkten, ein neues Angebot ersetzt das alte und behaelt die Bedenkzeit", () => {
+    const gesehen: unknown[] = [];
+    dienst.vorschau = (p) => {
+      gesehen.push(p.handgeldAufschlag);
+      return { verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 };
+    };
+    const ohne = legeVorvertragAn(mitRegel(zustand(12)), eingabe);
+    expect(ohne.ok).toBe(true);
+    if (!ohne.ok) return;
+    const vergangen = vergeheAbschluss(ohne.gameState);
+    const mit = legeVorvertragAn(vergangen, { ...eingabe, handgeldAufschlag: 4 });
+    expect(mit.ok).toBe(true);
+    if (!mit.ok) return;
+    expect(gesehen.at(-1)).toBe(4);
+    expect(mit.gameState.seasonState.vorvertraege).toHaveLength(1);
+    expect(mit.angebot.handgeldAufschlag).toBe(4);
+    expect(mit.angebot.handgeld?.betrag).toBe((ohne.angebot.handgeld?.betrag ?? 0) + 4);
+    expect(mit.angebot.punkte).toBeGreaterThan(ohne.angebot.punkte);
+    expect(mit.angebot.abschluesse).toBe(1);
+    expect(vorvertragHandgeldReserviert(mit.gameState, "B")).toBe(mit.angebot.handgeld?.betrag);
+  });
+
+  it("muss gedeckt sein; lehnt er das neue ab, bleibt das alte liegen", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    expect(legeVorvertragAn(mitRegel(zustand(12)), { ...eingabe, handgeldAufschlag: 500 })).toMatchObject({ ok: false, grund: "budget_reicht_nicht" });
+    const erstes = legeVorvertragAn(mitRegel(zustand(12)), eingabe);
+    expect(erstes.ok).toBe(true);
+    if (!erstes.ok) return;
+    dienst.vorschau = () => ({ verdict: "counter_money", acceptanceScore: 60, expectedSalary: 9, salary: 5 });
+    expect(legeVorvertragAn(erstes.gameState, { ...eingabe, gehalt: 5 })).toMatchObject({ ok: false, grund: "gehalt_zu_niedrig" });
+    expect(erstes.gameState.seasonState.vorvertraege).toHaveLength(1);
+  });
+
+  it("ohne Stempel: kein Extra und kein Nachbessern", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    const erstes = legeVorvertragAn(zustand(12), { ...eingabe, handgeldAufschlag: 4 });
+    expect(erstes.ok).toBe(true);
+    if (!erstes.ok) return;
+    expect(erstes.angebot.handgeldAufschlag).toBeUndefined();
+    expect(legeVorvertragAn(erstes.gameState, eingabe)).toMatchObject({ ok: false, grund: "schon_angeboten" });
+  });
+
+  it("die KI legt hoechstens einmal nach, nur wenn sie hinten liegt und dreifach gedeckt ist", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    const liste = [
+      record({ id: "v1", playerId: "p2", vonTeamId: "B", zielTeamId: "A", punkte: 90, anbieterart: "ki", gehalt: 6 }),
+      record({ id: "v2", playerId: "p2", vonTeamId: "B", zielTeamId: "w1", punkte: 120, ausland: { name: "Klub Fern", mw: 30 }, anbieterart: "ki" }),
+    ];
+    const gs = mitRegel(zustand(12, liste));
+    const nach = kiLegtNach(gs, "s");
+    const a = nach.seasonState.vorvertraege?.find((v) => v.zielTeamId === "A");
+    // Ob dieser Klub nachlegt, haengt am festen Los (rund jeder zweite); wenn ja, dann genau einmal.
+    if (a?.nachgelegt) {
+      expect(a.handgeldAufschlag).toBeGreaterThan(0);
+      expect(kiLegtNach(nach, "s")).toBe(nach);
+    } else {
+      expect(nach).toBe(gs);
+    }
+    const arm = mitRegel(zustand(12, liste));
+    arm.teams[0] = { ...arm.teams[0]!, cash: 1 };
+    expect(kiLegtNach(arm, "s").seasonState.vorvertraege).toEqual(liste);
+  });
+});
+
+describe("vorvertrag: Konkurrenz", () => {
+  const liste = () => [
+    record({ id: "v1", playerId: "p1", vonTeamId: "A", zielTeamId: "B", punkte: 100, gehalt: 6, anbieterart: "mensch" }),
+    record({ id: "v2", playerId: "p1", vonTeamId: "A", zielTeamId: "w1", punkte: 130, gehalt: 9, ausland: { name: "Klub Fern", mw: 30 }, anbieterart: "ki" }),
+  ];
+
+  it("nennt Klubs, verraet nie ihren Betrag und sagt, wer vorn liegt", () => {
+    const k = konkurrenzVorvertrag(zustand(12, liste()), "B", "p1")!;
+    expect(k).toMatchObject({ namen: ["Klub Fern"], weitere: 0, andereVorn: true, tendenz: "Ein anderes Angebot liegt höher." });
+    expect(JSON.stringify(k)).not.toContain("9");
+    expect(konkurrenzSatz(k, pronomen("f"))).toBe("Klub Fern bietet auch für sie.");
+    expect(konkurrenzVorvertrag(zustand(12, liste().slice(0, 1)), "B", "p1")).toBeNull();
+  });
+
+  it("macht aus dem eigenen Angebot eine Aufgabe unter Handeln", () => {
+    const gs = zustand(12, liste());
+    const m = buildVorvertragMeldungen({ saveId: "s", gameState: gs, team: gs.teams[1]!, createdAt: "jetzt" }).find((x) => x.playerId === "p1")!;
+    expect([m.status, m.title, resolveInboxLane(m), haeltSpieltagAuf(m)]).toEqual(["open", "Konkurrenz um p1", "act", false]);
+    const allein = zustand(12, liste().slice(0, 1));
+    const still = buildVorvertragMeldungen({ saveId: "s", gameState: allein, team: allein.teams[1]!, createdAt: "jetzt" }).find((x) => x.playerId === "p1")!;
+    expect(still.status).toBe("done");
   });
 });
 

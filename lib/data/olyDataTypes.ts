@@ -2965,6 +2965,10 @@ export type VorvertragRecord = {
   gehalt: number;
   laufzeit: number;
   handgeld: { betrag: number; proJahr: number; laufzeit: number } | null;
+  /** EXTRA-HANDGELD (22.12., Stempel `handgeldAufschlag`): der freiwillige Teil in `handgeld.betrag`. */
+  handgeldAufschlag?: number;
+  /** Die KI hat hier schon einmal nachgelegt (hoechstens einmal je Angebot). */
+  nachgelegt?: boolean;
   referenzGehalt: number;
   punkte: number;
   /** Spieltagsabschluesse seit dem Angebot. */
@@ -5236,6 +5240,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORVERTRAG (22.12., lib/market/vorvertrag.ts): Angebote an Spieler mit auslaufendem Vertrag (laufende Saison). */
   vorvertraege?: VorvertragRecord[];
+  /** EXTRA-HANDGELD (22.12., lib/resolve/handgeld-aufschlag.ts): Wechselliste der laufenden Saison. */
+  handgeldAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */
   vorvertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */

@@ -34,6 +34,8 @@ type BuyRequestBody = {
   contractLength?: number;
   contractShape?: ContractShape;
   offeredSalary?: number;
+  /** Extra-Handgeld in C (nur Vertragslose, nur mit Stempel `handgeldAufschlag`). */
+  handgeldAufschlag?: number;
   /** Werbeklausel (23.11.): -1 / 0 / 1. */
   marketingKlausel?: number | null;
   /** Optionaler Idempotenz-Schlüssel: verhindert Doppelbuchung bei Doppelklick/Retry. */
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
       contractLength: body.contractLength,
       contractShape: body.contractShape,
       offeredSalary: body.offeredSalary,
+      handgeldAufschlag: typeof body.handgeldAufschlag === "number" && Number.isFinite(body.handgeldAufschlag) && body.handgeldAufschlag > 0 ? body.handgeldAufschlag : undefined,
       marketingKlausel: body.marketingKlausel === -1 ? (-1 as const) : body.marketingKlausel === 0 ? (0 as const) : body.marketingKlausel === 1 ? (1 as const) : null,
       // Schickt der Client denselben Schlüssel erneut (Doppelklick/Retry), wird der Kauf
       // nicht ein zweites Mal gebucht — siehe `executeLocalTransfermarktBuy`.

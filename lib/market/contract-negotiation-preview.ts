@@ -40,6 +40,7 @@ import { getTransfermarktScoutingRecruitmentBonus } from "@/lib/market/transferm
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { loadPlayerFormulaSources } from "@/lib/player-formulas/formula-source-loader";
 import { getCanonicalSeasonLabelAtOffset } from "@/lib/season/season-label";
+import { handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { pronomen } from "@/lib/text/pronomen";
 import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
@@ -97,6 +98,12 @@ type NegotiationPreviewInput = {
    * uebersteuert er das Verdikt zu "reject_affront", unabhaengig von den Schwellen-Baendern.
    */
   affrontRetreat?: boolean;
+  /**
+   * EXTRA-HANDGELD (22.12., Stempel `handgeldAufschlag`): freiwillig mehr Handgeld, um sich von anderen Klubs abzusetzen. Zählt für die
+   * Zusage wie etwas mehr Gehalt, mit abnehmender Wirkung (`lib/market/handgeld-aufschlag.ts`). Nur dort gesetzt, wo es Handgeld gibt;
+   * ohne Wert rechnet die Vorschau exakt wie vorher.
+   */
+  handgeldAufschlag?: number | null;
   /**
    * Trotz-Aufschlag aus dem gespeicherten Draft (verhandlung-rework.md Abschnitt 9.1), Anteil.
    * Wirkt SOFORT auf die Forderung dieser Runde — er ist das Ergebnis eines früheren Klicks
@@ -2408,6 +2415,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       reason: "Kleiner deterministischer Verhandlungsfaktor fuer Varianz.",
     });
 
+    // EXTRA-HANDGELD: alle Geld-Vergleiche laufen in „gefühltem Gehalt" (Angebot × f); genannte Gehälter werden am Ende zurückgerechnet.
+    const hgFaktor = 1 + handgeldBonusFuer(input.handgeldAufschlag, offeredSalary);
     if (offerRatio >= 1.1) {
       reasons.push("Angebot liegt deutlich ueber dem Erwartungsgehalt.");
     } else if (offerRatio >= 1) {
@@ -2415,6 +2424,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     } else {
       warnings.push("offer_below_expected_salary");
     }
+    if (hgFaktor > 1) reasons.push(`Das Extra-Handgeld zaehlt fuer ${pr.ihn} wie ${((hgFaktor - 1) * 100).toFixed(1).replace(".", ",")} % mehr Gehalt.`);
 
     // --- Achse A: Wechselwille W (verhandlung-rework.md Abschnitt 1) ---
     // NUR diese neun Keys (acht Faktoren, ambition_match/mismatch teilen sich einen Faktor)
@@ -2474,8 +2484,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     // D' — die Forderung, gegen die diese Runde gerechnet wird; sie traegt den bereits
     // verhandelten Aufschlag schon (oben, vor `offerRatio`, angebracht).
     const D = expectedSalary;
-    const O = offeredSalary;
-    const r = offerRatio;
+    const O = offeredSalary * hgFaktor;
+    const r = offerRatio * hgFaktor;
     const priorSurcharge = appliedDefianceSurchargePct;
     // D0 — die Forderung OHNE jeden Aufschlag. Der Ausloeser misst gegen sie; gegen die bereits
     // erhoehte Forderung gemessen wuerde der Aufschlag seinen eigenen Ausloeser verschieben und
@@ -2515,10 +2525,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       );
     }
 
-    rejectThresholdSalary = roundMoney(D * rReject, 2);
-    moneyThresholdSalary = roundMoney(D * rMoney, 2);
-    acceptThresholdSalary = roundMoney(D * rFull, 2);
-    prideCapSalary = roundMoney(D * pride, 2);
+    rejectThresholdSalary = roundMoney((D * rReject) / hgFaktor, 2);
+    moneyThresholdSalary = roundMoney((D * rMoney) / hgFaktor, 2);
+    acceptThresholdSalary = roundMoney((D * rFull) / hgFaktor, 2);
+    prideCapSalary = roundMoney((D * pride) / hgFaktor, 2);
 
     // --- Verdikt (Abschnitt 2.2) — Reihenfolge IST die Entscheidung, kein Vergleich von drei
     // Prozentwerten (das war Defekt 3: argmax ohne echten Mittelbereich). ---
@@ -2593,8 +2603,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         // Anti-Exploit-Term (+0,9 x Lowball-Tiefe) hebt fast exakt auf, was der Nutzer drauflegt.
         // Eine Formel ohne Vorrunde kann Entgegenkommen prinzipiell nicht belohnen. Deshalb
         // bekommt das Gegenangebot hier ein Gedaechtnis — sein letztes Wort aus dem Draft.
-        const lastCounter = input.lastCounterSalary ?? null;
-        const lastOffer = input.lastNegotiatedSalary ?? null;
+        const lastCounter = input.lastCounterSalary != null ? input.lastCounterSalary * hgFaktor : null;
+        const lastOffer = input.lastNegotiatedSalary != null ? input.lastNegotiatedSalary * hgFaktor : null;
         const step = lastOffer != null ? O - lastOffer : 0;
         const hasRealStep = lastCounter != null && lastOffer != null && step >= DEFIANCE_MIN_STEP_RATIO * D0;
 
@@ -2649,6 +2659,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           reasons.push(`Ihr seid ${pr.ihm} entgegengekommen — der Rest ist ${pr.ihm} zu klein, um noch zu verhandeln.`);
         } else {
           verdict = "counter_money";
+          // Genannt wird echtes Gehalt: bei gleichem Extra-Handgeld reicht entsprechend weniger.
+          counterSalary = roundMoney(counterSalary / hgFaktor, 2);
           reasons.push(
             concededFromLastCounter
               ? `Ihr seid ${pr.ihm} entgegengekommen — ${pr.er} geht mit und senkt ${pr.sein("e")} Forderung auf ${counterSalary}.`
@@ -2659,7 +2671,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     }
 
     const normalized = calculateNegotiationChances({
-      offerRatio,
+      offerRatio: r,
       rReject,
       rFull,
       teamFit,

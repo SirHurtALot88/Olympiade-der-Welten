@@ -37,6 +37,21 @@ Chris: „Keine Ablöse, kein Handgeld“ (und umgekehrt: wer ablösefrei kommt,
 - **Vorstand und Prüfung**: `vorstand-budgetfreigabe.ts` zählt Handgeld als Ausgabe der Saison, `transfer-finance-audit.ts` rechnet es in die Kassenabstimmung.
 - **Nicht** betroffen: Liga-Draft (Festkonditionen), Verlängerungen (kein Handgeld), Verkauf.
 
+## Extra-Handgeld (Stempel `handgeldAufschlag`, 22.12.)
+
+Chris: „müsste man in Verhandlungen nicht das Handgeld auch anpassen können, um sich abzusetzen von Konkurrenten?“
+
+- **Wo:** überall, wo es Handgeld gibt (Vertragslose kaufen, Vorvertrag). Nie auf eine Ablöse, nie bei Verlängerungen, nie im Liga-Draft.
+- **Wirkung:** zählt für die Zusage wie etwas mehr Gehalt, abnehmend: `8 % × (1 − e^(−Extra / (0,3 × Jahresgehalt)))` (`lib/market/handgeld-aufschlag.ts`, ungemessener Vorschlag). Ersetzt Gehalt, Rolle und Ansehen nicht.
+- **Geld:** kommt auf das normale Handgeld oben drauf, muss gedeckt sein, fließt bei Unterschrift (Vorvertrag: reserviert, gezahlt beim Wechsel) und läuft wie jedes Handgeld in die Apron-Basis.
+- **Nachbessern:** ein offenes Vorvertrag-Angebot kann durch ein neues ersetzt werden (Bedenkzeit läuft weiter; wird das neue abgelehnt, bleibt das alte).
+- **KI:** nach denselben Regeln, in Maßen (`KI_HANDGELD`): beim Ansprechen nur, wenn schon andere werben, und höchstens einmal nachlegen, wenn sie hinten liegt; immer mit dreifacher Deckung.
+- **Stempel:** `seasonState.handgeldAufschlag` (`lib/resolve/handgeld-aufschlag.ts`), nur neue Spiele, setzt die Handgeld-Regel voraus. Rückweg `OLY_HANDGELD_AUFSCHLAG=alt`, Notbremse `alt-sofort`. Keine Messung.
+
+## Konkurrenz sichtbar (alle Spielstände, reine Anzeige)
+
+`lib/market/konkurrenz.ts`: nur echte Interessenten (offene Vorverträge, offene Angebote, KI-Gebote der Saison, Kauf-Vormerkungen). Klubnamen, wo der Spielstand sie nennt, sonst „zwei weitere Klubs sind dran“; Beträge bleiben verdeckt, es gibt nur eine Tendenz. Gezeigt im Vorvertrag-Kasten, beim Angebot an einen Klub, am freien Spieler im Markt und als Aufgabe im Postfach (gelb unter „Handeln“).
+
 ## Wunschlaufzeit je Stärke
 
 `laufzeitFensterFuer` verschiebt das Wunschprofil nach Marktklasse, bevor das Fenster (Wunsch, Mindest, Höchst) entsteht (nur mit Stempel):
