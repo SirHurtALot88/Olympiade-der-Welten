@@ -9,6 +9,7 @@
  *    rechnet das HUD nichts mehr dazu).
  *  - Die gebuchten Spieler-PP beider Teams des eigenen Spiels (`entries[].pointsAwarded`), fuer den Endwert der Karten.
  */
+import { tagesErwartungsGrundlage } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
@@ -283,10 +284,7 @@ export function baueArenaHudKontext(input: {
       teamIds: eigeneGruppe ? eigeneGruppe.teamIds : [input.heimTeamId, input.gastTeamId],
       ownTeamId: input.ownTeamId ?? null,
     }),
-    eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    ...tagesErwartungsGrundlage(disziplin?.teamResults),
     ppKurve: disziplin?.ppTagesKurve ?? null,
-    tagesPp: (disziplin?.teamResults ?? []).flatMap((z) =>
-      (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : [])),
-    ),
   };
 }

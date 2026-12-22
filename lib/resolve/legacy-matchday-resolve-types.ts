@@ -1,5 +1,6 @@
 import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
+import type { EinsatzWertTeile } from "@/lib/data/olyDataTypes";
 import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
@@ -77,6 +78,9 @@ export type PlayerPerformancePreview = {
   isTop10: boolean;
   isMvpCandidate: boolean;
   storyWeight?: number;
+  /** Erwartete PP und Zerlegung des Wettkampfwerts (s. `PlayerDisciplinePerformanceRecord`); reine Anzeige, nur in Battle-Saves. */
+  erwartetePp?: number;
+  wertTeile?: EinsatzWertTeile;
 };
 
 export type DisciplineHighlightCandidate = {

@@ -25,6 +25,7 @@ import {
   erwartungImNebel,
   eignungsLage,
   erwartungAusEignung,
+  erwartungImSpieltag,
   erwartungMitMindestwert,
   typischerTagesFaktor,
   tagesPpQuantile,
@@ -957,7 +958,8 @@ export default function ArenaHudErlebnis({
       const rho = rangtreueFuer(disc);
       const ausReferenz = quantile ? erwartungAusEignung({ lage, rho, quantile, ppAusWert: (w) => ppAusWert(w, torwart) }) : { pp: 0, wert: 0 };
       // Gebuchter Spieltag: PP aus dessen Verteilung; `wert` (Rohwert fuer die Hochrechnung) bleibt aus der Referenz.
-      const pp = tagQuantile ? erwartungAusEignung({ lage, rho, quantile: tagQuantile, ppAusWert: (w) => w }).pp : ausReferenz.pp;
+      // Gebuchter Spieltag: dieselbe Funktion wie die Buchung (`erwartetePp`, gezeigt = gebucht).
+      const pp = tagQuantile ? erwartungImSpieltag({ disciplineId: disc, eignung, gruppe, tagQuantile }) : ausReferenz.pp;
       // Anzeige-Erwartung mit Mindestwert (Chris, 13.12.: von keinem Spieler erwartet man 0).
       const e = erwartungMitMindestwert({ pp, wert: ausReferenz.wert });
       erwartungCache.current.set(schluessel, e);

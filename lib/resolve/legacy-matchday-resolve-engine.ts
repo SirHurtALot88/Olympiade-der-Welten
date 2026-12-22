@@ -55,6 +55,8 @@ import { BATTLEFIELD_DISCIPLINE_ID, isViererPodDiscipline, MINI_DM_DISCIPLINE_ID
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { baueErgebnisTeilePps } from "@/lib/resolve/ergebnis-teile";
 import { baueErgebnisTeileArena } from "@/lib/resolve/ergebnis-teile-arena";
+import { packeEinsatzWertTeile, type EinsatzKartenSeite, type EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
+import { erwartungImSpieltag, tagesErwartungsGrundlage, tagesPpQuantile } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
@@ -429,6 +431,8 @@ export function buildLegacyMatchdayResolvePreview(
    * defensiv beim bisherigen PPS-Pfad.
    */
   const isBattleModeArenaEligible = Boolean(base.gameState && isBattleModeSave(base.gameState));
+  /** Gespielte Formkarten je `teamId|d1/d2`, für die Zerlegung je Einsatz (`einsatz-wert-teile.ts`). */
+  const einsatzKarten = new Map<string, EinsatzKartenSeite>();
   /**
    * PPS-DUELL-BRUECKE (docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md): in einem
    * Battle-Save ist das Fixture des Spieltags die Einheit JEDER Disziplin. Wer an diesem Spieltag
@@ -579,6 +583,9 @@ export function buildLegacyMatchdayResolvePreview(
             slotRoleModifier,
             slotRoleModifierByPlayerId: slotRoleBreakdown.byPlayerId,
             ...(() => {
+          const disziplinFarbe = getFormCardColorForDisciplineCategory(
+            context.disciplines.find((discipline) => discipline.id === meta.disciplineId)?.category,
+          );
           const kartenFormResult = calculateFormModifierForSide({
             // Plan schlaegt Entwurf: was im Auswahlfeld steht, wird auch gerechnet.
             modifiers: resolveEffectiveLineupModifiers({
@@ -589,9 +596,7 @@ export function buildLegacyMatchdayResolvePreview(
               matchdayId: context.contextMeta.matchdayId,
             }),
             disciplineSide: meta.disciplineSide,
-            disciplineColor: getFormCardColorForDisciplineCategory(
-              context.disciplines.find((discipline) => discipline.id === meta.disciplineId)?.category,
-            ),
+            disciplineColor: disziplinFarbe,
             playerCount: sideEntries.length,
             formCards: context.formCards ?? [],
             players: buildFormkartenPlayers({
@@ -601,6 +606,12 @@ export function buildLegacyMatchdayResolvePreview(
               formMoral: context.formMoralRegeln?.formMoral,
             }),
             farbregel: farbregelAusRegeln(context.formMoralRegeln),
+          });
+          // Gespielte Karten je Team-Seite merken (Einsatzzeile im Spielerprofil), reine Nachlese.
+          einsatzKarten.set(`${context.team.id}|${meta.disciplineSide}`, {
+            karten: kartenFormResult.karten,
+            disziplinFarbe: disziplinFarbe ? disziplinFarbe.toLowerCase() : null,
+            jeSpieler: kartenFormResult.formByPlayerId,
           });
           // MUTATOR ORGANISCH IM BATTLE-MODUS (29.09., lib/battle/battle-mutator-organisch.ts):
           // simuliert die Arena-Engine das Ergebnis DIESES Teams in DIESER Disziplin (Battle-Save
@@ -805,6 +816,8 @@ export function buildLegacyMatchdayResolvePreview(
   };
 
   const disciplinePreviews: DisciplineResolvePreview[] = Array.from(disciplineBuckets.entries()).map(([disciplineId, bucket]) => {
+    // EINSATZ-ZUSATZ (Reiter „Leistung“): Werte je Spieler aus derselben Warum-Zerlegung wie `teile`, nur Battle-Saves, reine Nachlese.
+    const einsatzWerte = new Map<string, EinsatzWertRoh>();
     const rawTeamResults = bucket.map(({ context, side, score }) => ({
         teamId: context.team.id,
         teamName: context.team.name,
@@ -1133,6 +1146,8 @@ export function buildLegacyMatchdayResolvePreview(
               : [];
         const mitSpielern = [item.teamId, ...gegenIds].some((id) => istMenschenTeam(base.gameState, id));
         const ausDerSimulation = arenaOverride != null || miniDmPod?.quelle === "bahn" || miniDmPod?.quelle === "ffa";
+        const arenaJeSpieler = new Map<string, EinsatzWertRoh>();
+        const ppsJeSpieler = new Map<string, EinsatzWertRoh>();
         const arena =
           ausDerSimulation && base.gameState
             ? baueErgebnisTeileArena({
@@ -1143,9 +1158,10 @@ export function buildLegacyMatchdayResolvePreview(
                 plaetze: eigen.legacyScorePlayerCount ?? eigen.score.requiredPlayers ?? item.entries.length,
                 eintraege: item.entries,
                 mitSpielern,
+                jeSpieler: arenaJeSpieler,
               })
             : null;
-        return (
+        const ergebnis =
           arena ??
           baueErgebnisTeilePps({
             eintraege: eigen.score.entries,
@@ -1153,8 +1169,10 @@ export function buildLegacyMatchdayResolvePreview(
             kapitaen: item.captainBonus,
             gesamt: item.score,
             mitSpielern,
-          })
-        );
+            jeSpieler: ppsJeSpieler,
+          });
+        for (const [playerId, roh] of arena ? arenaJeSpieler : ppsJeSpieler) einsatzWerte.set(`${item.teamId}|${item.disciplineSide}|${playerId}`, roh);
+        return ergebnis;
       })();
       return {
         ...item,
@@ -1565,12 +1583,45 @@ export function buildLegacyMatchdayResolvePreview(
       });
     }
 
-    const topPlayers = rankDescending(rawPlayerEntries, (entry) => entry.finalPlayerScore).map<PlayerPerformancePreview>(({ item, rank }) => ({
-      ...item,
-      rankInDiscipline: rank,
-      isTop10: rank <= 10,
-      isMvpCandidate: rank === 1,
-    }));
+    // ERWARTUNG JE EINSATZ (Reiter „Leistung“): dieselbe Funktion wie HUD/Spielende, auf den gebuchten Motor-PP dieses Spieltags.
+    // Nur Battle-Saves mit Motor-Spieltag; ohne genug Einsätze bleibt das Feld weg (Anzeige „–“).
+    const erwartung = (() => {
+      if (!isBattleModeArenaEligible || !base.gameState) return null;
+      const grundlage = tagesErwartungsGrundlage(teamResultsRanked);
+      const tagQuantile = tagesPpQuantile(grundlage.tagesPp);
+      if (!tagQuantile) return null;
+      const eignungVon = new Map(base.gameState.players.map((p) => [p.id, p.disciplineRatings?.[disciplineId]] as const));
+      const gruppe = grundlage.eingesetzteIds.map((id) => eignungVon.get(id)).filter((w): w is number => typeof w === "number" && Number.isFinite(w));
+      if (gruppe.length < 4) return null;
+      return (playerId: string) => {
+        const e = eignungVon.get(playerId);
+        const pp = erwartungImSpieltag({ disciplineId, eignung: typeof e === "number" && Number.isFinite(e) ? e : null, gruppe, tagQuantile });
+        return Math.round(pp * 100) / 100;
+      };
+    })();
+    const formVorher = new Map((base.gameState?.playerFormState ?? []).map((z) => [z.playerId, z.form] as const));
+
+    const topPlayers = rankDescending(rawPlayerEntries, (entry) => entry.finalPlayerScore).map<PlayerPerformancePreview>(({ item, rank }) => {
+      const roh = einsatzWerte.get(`${item.teamId}|${item.disciplineSide}|${item.playerId}`);
+      return {
+        ...item,
+        rankInDiscipline: rank,
+        isTop10: rank <= 10,
+        isMvpCandidate: rank === 1,
+        ...(erwartung ? { erwartetePp: erwartung(item.playerId) } : {}),
+        ...(roh
+          ? {
+              wertTeile: packeEinsatzWertTeile(roh, {
+                playerId: item.playerId,
+                basisDerZeile: item.baseValue,
+                finalPlayerScore: item.finalPlayerScore,
+                formVorher: formVorher.get(item.playerId),
+                karten: einsatzKarten.get(`${item.teamId}|${item.disciplineSide}`),
+              }),
+            }
+          : {}),
+      };
+    });
 
     const highlightCandidates: DisciplineHighlightCandidate[] = [];
     const bestPlayer = topPlayers[0];

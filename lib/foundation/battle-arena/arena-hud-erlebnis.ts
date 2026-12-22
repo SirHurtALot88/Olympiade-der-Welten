@@ -516,6 +516,36 @@ export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
 }
 
 /**
+ * ERWARTUNG EINES EINSATZES AN EINEM GEBUCHTEN SPIELTAG: die EINE Funktion für Arena-HUD, Spielende und die Buchung
+ * (`erwartetePp` an der Einsatzzeile). Lage der Eignung unter allen Eingesetzten der Disziplin an dem Tag, gelesen in den gebuchten
+ * PP dieses Tages (`tagesPpQuantile`), mindestens `HUD_ERWARTUNG_MINDEST_PP`. Unbekannte Eignung zählt als Mitte.
+ */
+export function erwartungImSpieltag(input: {
+  disciplineId: string;
+  eignung: number | null;
+  gruppe: readonly number[];
+  tagQuantile: ReadonlyArray<readonly [number, number]>;
+}): number {
+  const lage = input.eignung == null ? 0.5 : eignungsLage(input.eignung, input.gruppe);
+  const { pp } = erwartungAusEignung({ lage, rho: rangtreueFuer(input.disciplineId), quantile: input.tagQuantile, ppAusWert: (w) => w });
+  return erwartungMitMindestwert({ pp, wert: 0 }).pp;
+}
+
+/**
+ * Wer an dem Spieltag in der Disziplin eingesetzt war und welche Motor-PP dort gebucht werden, aus den Team-Zeilen der Vorschau.
+ * HUD-Kontext und Buchung lesen dieselbe Funktion (`erwartungImSpieltag`).
+ */
+export function tagesErwartungsGrundlage(
+  teamResults: ReadonlyArray<{ entries?: ReadonlyArray<{ playerId?: string | null; pointsAwarded?: number | null; arenaBoxscoreImpactApplied?: boolean }> | null }> | null | undefined,
+): { eingesetzteIds: string[]; tagesPp: number[] } {
+  const zeilen = teamResults ?? [];
+  return {
+    eingesetzteIds: [...new Set(zeilen.flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    tagesPp: zeilen.flatMap((z) => (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : []))),
+  };
+}
+
+/**
  * LAUFENDER IMPACT AUF DER SKALA DES SPIELTAGS (22.12.): der hochgerechnete Rohwert wird an seiner Stelle in der gezogenen
  * Rohwert-Verteilung in die PP des Spieltags uebersetzt. Beim Anpfiff steht er genau auf der Erwartung (kein „alle unter Wert“
  * durch Rechenversatz), mit dem Fortschritt geht dieser Ausgleich auf null. Am Ende ersetzt ihn ohnehin der gebuchte Wert.

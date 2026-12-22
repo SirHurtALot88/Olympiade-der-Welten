@@ -419,6 +419,20 @@ describe("season snapshot service", () => {
     expect(result.warnings.some((warning) => warning.includes("Missing cash apply logs"))).toBe(false);
   });
 
+  it("archiviert die Zusatzfelder des Reiters Leistung nicht (nur laufende Saison)", () => {
+    const gameState = createGameState();
+    for (const row of gameState.seasonState.playerDisciplinePerformances!) {
+      row.erwartetePp = 3.1;
+      row.wertTeile = { w: 60, f: 2 };
+    }
+    const snapshot = buildSeasonSnapshot(gameState);
+
+    expect(snapshot.playerDisciplinePerformances).toHaveLength(2);
+    expect(snapshot.playerDisciplinePerformances!.some((row) => "erwartetePp" in row || "wertTeile" in row)).toBe(false);
+    // Der laufende Spielstand behaelt sie.
+    expect(gameState.seasonState.playerDisciplinePerformances![0]!.erwartetePp).toBe(3.1);
+  });
+
   it("creates a local snapshot only after explicit confirm", () => {
     const { save, persistence } = createPersistenceMock();
 
