@@ -97,7 +97,7 @@ export default function KaderLandkarte({
   const devBreite = layout ? Math.max(0, Math.min(mass!.breite, layout.xVon(ENTWICKLUNGS_ALTER_MAX + 0.5))) : 0;
 
   return (
-    <div className="kl" data-testid="kader-landkarte">
+    <div className="kl-karte" data-testid="kader-landkarte">
       <ul className="kl-legende" aria-label="Legende">
         <li>
           <i className="kl-leg-kreis" aria-hidden />

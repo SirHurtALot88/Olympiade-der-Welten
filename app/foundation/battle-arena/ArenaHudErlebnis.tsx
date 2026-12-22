@@ -60,7 +60,7 @@ import {
 import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-control-settings";
 import { baueLiveSpieltag, baueLiveTabelle } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import type { ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
-import { arenaPpsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
+import { arenaErwartungsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { arenaKernAktivFuer } from "@/lib/resolve/arena-kern";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -907,7 +907,7 @@ export default function ArenaHudErlebnis({
   // Impact UND Erwartung auf derselben Skala (typischer Faktor der Disziplin), sonst lag die Erwartung 30 bis 40 % zu niedrig.
   const tagesanker = useMemo(() => ppTagesankerFuer(gameState, matchdayId), [gameState, matchdayId]);
   const feldQuantile = useMemo(
-    () => arenaPpsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
+    () => arenaErwartungsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
     [disc, playerCount, regel, dauerFaktor],
   );
   const ppUngedeckelt = useCallback(
@@ -937,7 +937,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor);
+      const quantile = arenaErwartungsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor);
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       // Anzeige-Erwartung mit Mindestwert (Chris, 13.12.: von keinem Spieler erwartet man 0); `wert` bleibt der reine Rohwert.
       const e = erwartungMitMindestwert(
