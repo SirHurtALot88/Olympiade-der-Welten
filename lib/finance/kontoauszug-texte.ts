@@ -27,7 +27,26 @@ const TRANSFER_QUELLE: Record<string, string> = {
   contract_dissolution_accepted: "Vertragsauflösung",
   contract_dissolution_offer: "Vertragsauflösung",
   manual_player_release: "Entlassung",
+  // Automatik (Saisonlauf, KI, Admin): die internen Namen stehen auch in schon gespeicherten Buchungen.
+  admin_preseason_minimum_roster_refill_buy: "Kader aufgefüllt vor Saisonstart",
+  admin_contract_minimum_roster_refill_buy: "Kader aufgefüllt nach Vertragsende",
+  admin_preseason_cash_recovery_sell: "Verkauf für die Kasse vor Saisonstart",
+  preseason_proactive_cash_recovery_sell: "Verkauf für die Kasse vor Saisonstart",
+  season1_autoprep_topup: "Kader aufgefüllt vor Saisonstart",
+  ai_preseason_finance_emergency_buy: "Notkauf vor Saisonstart",
+  emergency_negative_cash_liquidation: "Notverkauf (Kasse im Minus)",
+  full_churn_roster_sell: "Verkauf (Kaderumbau)",
+  angebot_vorgang: "Transfer nach Angebot",
+  auslandsangebot: "Angebot aus dem Ausland",
+  spielervermittler: "Über den Spielervermittler",
+  verkauf_vormerkung: "Vorgemerkter Verkauf",
 };
+
+/** Zusätze, die der Saisonlauf an eine Quelle hängt (`…_refill_buy_funding_sell`). */
+const QUELLE_ZUSATZ: Array<[string, string]> = [
+  ["_emergency_depth_signing", "Notverpflichtung für den Kader"],
+  ["_funding_sell", "Verkauf, um den Kader aufzufüllen"],
+];
 
 const TRANSFER_ART: Record<TransferHistoryEntry["transferType"], string> = {
   buy: "Kauf",
@@ -44,7 +63,8 @@ export function lesbarerSchluessel(roh: string | null | undefined, rueckfall = "
 
 export function transferQuelleText(e: Pick<TransferHistoryEntry, "source" | "transferType">): string {
   const q = e.source ?? "";
-  return TRANSFER_QUELLE[q] ?? (q ? lesbarerSchluessel(q) : TRANSFER_ART[e.transferType]);
+  const zusatz = QUELLE_ZUSATZ.find(([ende]) => q.endsWith(ende));
+  return TRANSFER_QUELLE[q] ?? zusatz?.[1] ?? (q ? lesbarerSchluessel(q) : TRANSFER_ART[e.transferType]);
 }
 
 /** Namen-Nachschlagetabelle (Spielerliste des Spielstands, Verlauf als Zweitquelle für entlassene/verkaufte Spieler). */
