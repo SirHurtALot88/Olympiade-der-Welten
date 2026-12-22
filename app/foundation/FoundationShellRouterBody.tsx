@@ -3,7 +3,7 @@
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
-import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { saisonstandPlayoff } from "@/lib/season/playoff-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { freigabeRueckfrage } from "@/lib/contracts/freigabe-text";
@@ -2988,7 +2988,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                  fiel die abgeschlossene Saison des Spielstands in den Zweig „Saison läuft" —
                  direkt unter der Ueberschrift „Saison abgeschlossen". */
               isSeasonEnded={isSeasonEndPhase(gameState.gamePhase)}
-              aufstiegPlayoff={aufstiegPlayoffFuer(gameState) === "neu"}
+              {...saisonstandPlayoff(gameState, seasonOverviewSeasonId, isViewingArchivedSeason)}
               seasonOptions={seasonOverviewOptions}
               selectedTeamSummary={seasonV2SelectedTeamSummary}
               leaderTeam={seasonV2LeaderTeam}

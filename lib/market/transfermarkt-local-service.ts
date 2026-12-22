@@ -1,5 +1,6 @@
 import { spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -121,7 +122,8 @@ import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-
 import type { AiNeedSummary } from "@/lib/ai/types";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt } from "@/lib/marketing/marketing-modell";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
+import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import type {
   TransfermarktBuyExecuteResult,
   TransfermarktBuyParams,
@@ -1330,7 +1332,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const klauselAktiv = werbeklauselAktiv(gameState) && !festkonditionen && player != null;
   const klauselTraits = player ? alleTraitsVon(player) : [];
   const klauselGewaehlt = klauselAktiv && player ? klauselFuerVertrag(gameState, params.teamId, player, params.marketingKlausel) : 0;
-  const klauselBlocker = klauselAktiv && params.marketingKlausel === 1 && !klauselErlaubt(1, klauselTraits) ? ["werbeklausel_vom_spieler_abgelehnt"] : [];
+  const teamSatz = klauselAktiv && werbeKurveFuer(gameState) ? werbesatzFuer(gameState, params.teamId) : null;
+  const klauselBlocker = teamSatz == null && klauselAktiv && params.marketingKlausel === 1 && !klauselErlaubt(1, klauselTraits) ? ["werbeklausel_vom_spieler_abgelehnt"] : [];
   const contractSalary = contractSalaryBasis != null && klauselAktiv ? gehaltMitKlausel(contractSalaryBasis, klauselGewaehlt, klauselTraits) : contractSalaryBasis;
   const klauselFaktor = contractSalaryBasis != null && contractSalaryBasis > 0 && contractSalary != null ? contractSalary / contractSalaryBasis : 1;
   const klauselSchedule =
@@ -1340,7 +1343,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const klauselVorschau =
     klauselAktiv && player && contractSalaryBasis != null
       ? {
-          gewaehlt: klauselGewaehlt,
+          gewaehlt: teamSatz ?? klauselGewaehlt,
+          ...(teamSatz != null ? { teamSatz: true as const } : {}),
           zeilen: klauselZeilen(gameState, params.teamId, player, contractSalaryBasis, contractLength, null, true),
           ...klauselTraitInfo(player),
         }
@@ -1723,6 +1727,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too, not just at the route — see
   // `isHumanInitiatedTransferSource`'s comment above.
   // Regel `vereinslosSofort`: ein Vertragsloser darf auf Wunsch („Sofort verpflichten“) auch bei geschlossenem Fenster unterschreiben.
@@ -3066,6 +3071,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too (fast/batch buy path) — see
   // `isHumanInitiatedTransferSource`'s comment above. Unreachable for the human buy route (which
   // never sets `fastLocalBatch`/`deferPersist`); kept for symmetry with the slow path above so
@@ -3389,7 +3395,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         // Maßgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das verhandelte Jahresgehalt steht in `negotiatedAnnualSalary`.
         salary: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
         upkeep: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
-        ...(preview.klausel ? { marketingKlausel: preview.klausel.gewaehlt } : {}),
+        ...(preview.klausel && !preview.klausel.teamSatz ? { marketingKlausel: preview.klausel.gewaehlt } : {}),
         // UNTERSCHRIFTSPFAD: Transferkauf und Free-Agent-Signing, Mensch wie KI (alle
         // `executeLocalTransfermarktBuy`-Aufrufer). Das VERHANDELTE Gehalt ist `offeredSalary` —
         // faellt es weg, ist es das Formel-Gehalt, weil dann nicht verhandelt wurde.
@@ -3836,6 +3842,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   // VORVERTRAG (22.12.): wer woanders zugesagt hat, geht zum Saisonende abloesefrei und kann nicht mehr verkauft werden.
   if (activePlayer && vorvertragZugesagt(gameState, activePlayer.playerId)) blockingReasons.push("vorvertrag_unterschrieben");
   if (!player) blockingReasons.push("player_not_found");
+  if (activePlayer && istUnverkaeuflich(gameState, activePlayer.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   if (params.aufloesen && !aufloesenImmer) blockingReasons.push("aufloesung_nicht_moeglich");
   // Vertrag aufloesen geht jederzeit (Chris 22.12.); gesperrt nur, solange die Saisonwechsel-Buchung selbst laeuft.
   const fensterZu = params.aufloesen

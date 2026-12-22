@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
@@ -77,7 +78,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
           <div className="vf-rechts">
             {/* Platz für Handgeld-Regler und Konkurrenten (eigene Komponenten hier hineinsetzen). */}
             <div className="vf-zusatz" data-testid="verhandlung-zusatz" />
-            {meine.length === 0 ? <div className="vf-leer">Noch kein Gebot abgegeben.</div> : null}
+            {meine.length === 0 ? <div className="vf-leer">{istUnverkaeuflich(gameState, data.playerId) ? "Kein Gebot möglich." : "Noch kein Gebot abgegeben."}</div> : null}
             {meine.map((angebot) => (
               <div key={angebot.id} className="vf-runde-z" data-testid="verhandlung-verlauf-zeile">
                 <small>Runde {angebot.runde ?? 1}</small>
@@ -118,7 +119,7 @@ export function VerhandlungsStart({ data, gameState, modell, weg }: { data: Play
         Verhandeln
       </button>
       <span>
-        {laufend ? `Dein Gebot: ${gebotText(laufend, ohneC)}, ${ANGEBOT_STATUS_TEXT[laufend.status]}.` : `Ein Angebot an ${data.teamName ?? "das Team"}: Ablöse, Zahlweise und Paket in einem Fenster.`}
+        {istUnverkaeuflich(gameState, data.playerId) ? UNVERKAEUFLICH_TEXT : laufend ? `Dein Gebot: ${gebotText(laufend, ohneC)}, ${ANGEBOT_STATUS_TEXT[laufend.status]}.` : `Ein Angebot an ${data.teamName ?? "das Team"}: Ablöse, Zahlweise und Paket in einem Fenster.`}
       </span>
       {offen ? <VerhandlungsFenster data={data} gameState={gameState} modell={modell} weg={weg} onZu={() => setOffen(false)} /> : null}
     </div>

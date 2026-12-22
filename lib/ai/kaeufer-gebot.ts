@@ -16,6 +16,7 @@
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { ersatzDeckelAktivFuer } from "@/lib/resolve/ersatz-deckel";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
@@ -329,7 +330,7 @@ export function berechneKaeuferGebote(
   else {
     for (const eintrag of gameState.rosters) {
       const spieler = spielerJeId.get(eintrag.playerId);
-      if (spieler) fremde.push({ spieler, eintrag });
+      if (spieler && !istUnverkaeuflich(gameState, spieler.id)) fremde.push({ spieler, eintrag });
     }
   }
   const kiTeamIds = gameState.teams
@@ -550,7 +551,7 @@ export function vermittlerKaeufer(
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
-    if (!preisMinJeSpieler.has(eintrag.playerId)) continue;
+    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag });
   }

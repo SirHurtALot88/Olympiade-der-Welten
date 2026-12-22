@@ -138,8 +138,6 @@
 .spm-tr .c.nm { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 .spm-tr .nm b { font: 400 calc(1.3 * var(--spu)) / 1.05 var(--bc-haus); color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .spm-tr .nm small { display: flex; align-items: center; gap: calc(0.5 * var(--spu)); font-size: calc(0.78 * var(--spu)); color: var(--bc-leise); }
-.spm-tr .t.gr { font-size: calc(1.35 * var(--spu)); color: var(--bc-creme); }
-.spm-tr .t.gr.nb { font-size: calc(0.86 * var(--spu)); padding: 0.1em 0.3em; border: 1px dashed rgba(154, 167, 186, 0.45); border-radius: 0.2em; color: var(--bc-leise); }
 .spm-wahl { width: calc(1.1 * var(--spu)); height: calc(1.1 * var(--spu)); display: grid; place-items: center; border: 1px solid var(--bc-linie-2); border-radius: 0.2em; font-style: normal; font-size: calc(0.8 * var(--spu)); color: transparent; }
 .spm-wahl.an { background: var(--bc-gold); color: #17120a; border-color: var(--bc-gold); }
 .spm-stern { background: none; border: 0; padding: 0; color: var(--bc-stumm); font-size: calc(1.15 * var(--spu)); line-height: 1; }
@@ -209,11 +207,6 @@
 .spm .e20 { grid-template-columns: repeat(20, minmax(0, 1fr)); }
 .spm .a12 { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: calc(0.18 * var(--spu)); }
 .spm .ax4 > i, .spm .zl i { font-style: normal; text-align: center; font-size: calc(0.9 * var(--spu)); font-weight: 600; border-radius: calc(0.15 * var(--spu)); padding: calc(0.14 * var(--spu)) 0; min-width: 0; overflow: hidden; display: block; color: var(--bc-tinte); }
-.spm .ax4 > i.h { color: #1b1408; font-weight: 700; }
-.spm .ax4 > i.h.a0 { background: var(--spm-a0); }
-.spm .ax4 > i.h.a1 { background: var(--spm-a1); }
-.spm .ax4 > i.h.a2 { background: var(--spm-a2); }
-.spm .ax4 > i.h.a3 { background: var(--spm-a3); }
 .spm i.nbz { font-size: calc(0.68 * var(--spu)); color: var(--bc-leise); border: 1px dashed rgba(154, 167, 186, 0.35); padding: calc(0.2 * var(--spu)) 0; }
 .spm i.nul { color: var(--bc-stumm); }
 .spm .zl i.gew { outline: 1px solid var(--bc-gold); }
@@ -316,11 +309,8 @@
 .spm-leg i.bdl { border-radius: 0; width: calc(0.35 * var(--spu)); height: calc(0.9 * var(--spu)); background: repeating-linear-gradient(135deg, var(--bc-leise) 0 2px, transparent 2px 4px); }
 .spm-sr .pl strong small { font-size: 0.62em; color: var(--bc-leise); font-weight: 600; }
 
-/* Stufenfarbe (07.12.): die führende Achse bleibt markiert, aber als Unterstrich in der Achsenfarbe; die Zahl trägt die Stufenfarbe. */
-.spm .ax4 > i.h[class*="sf-"] { background: transparent; font-weight: 700; }
-.spm .ax4 > i.h.a0[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a0); }
-.spm .ax4 > i.h.a1[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a1); }
-.spm .ax4 > i.h.a2[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a2); }
-.spm .ax4 > i.h.a3[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a3); }
+/* Wert-Kästchen (Farbkonzept) in den engen Zellen: füllen die Spalte, nie breiter als sie. */
+.spm .ax4 > i .wk, .spm .zl i .wk { display: flex; width: 100%; min-width: 0; padding: 0; }
+.spm-tr .wk.spm-wk-gr { font-size: calc(1.2 * var(--spu)); min-width: 2.3em; }
 /* Vertragsende als Text statt Balken-Zählung (22.12.) */
 .spm-pips.spm-vt { align-items: center; gap: 0.35em; white-space: nowrap; }

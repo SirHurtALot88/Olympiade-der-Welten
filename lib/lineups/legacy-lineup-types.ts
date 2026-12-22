@@ -1,3 +1,4 @@
+import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import type { BelastungsRegelVersion } from "@/lib/fatigue/belastung-regel";
@@ -100,6 +101,11 @@ export type LegacyBelastungsBasisRef = {
   aktiveErholung: number;
   /** Grundlast der alten Regel (MATCHDAY_FATIGUE_LOAD). */
   altGrundlast: number;
+  /** Nur für den Ausblick der Einsatzliste: Erholung eines spielfreien Spieltags (Reha-Zentrum, Trainingsmodus). */
+  bankErholung?: number;
+  /** Trainingsanteil in der Erschöpfung (bleibt beim Pausieren stehen) und sein Zuwachs je Spieltag. */
+  trainingsSchicht?: number;
+  trainingsZuwachs?: number;
 };
 
 export type LegacyRosterPlayerRef = {
@@ -411,6 +417,8 @@ export type LegacyLineupLoadedContext = LegacyLineupRepositoryContext & {
    * Stufe und Resistenz. Fehlt = "alt" (16 je Einsatz). Die Einsatzliste rechnet damit die Slot-Vorschau.
    */
   belastungsRegel?: BelastungsRegelVersion;
+  /** Risikokurve der Verletzungen durch Erschoepfung (`verletzungsQuoteWirksam`), damit die Vorschau je Platz dieselbe wie der Wurf rechnet. */
+  verletzungsQuote?: VerletzungsQuote;
   /** Pause nach Spieltag 10 (nur v2): wann sie liegt und ob sie schon gebucht ist. */
   belastungsPause?: LegacyBelastungsPauseRef | null;
   lineupStrategy?: AiLineupStrategy;

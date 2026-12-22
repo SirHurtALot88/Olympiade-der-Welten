@@ -423,6 +423,8 @@ export type TrainingsSpieltagEintrag = {
   q?: "m" | "k";
   /** Intensitaet. */
   i?: "leicht" | "mittel" | "hart";
+  /** Trainingshaerte (22.12.): der Spieler war an diesem Spieltag muede (hartes Training zaehlte wie mittleres); fehlt = nicht muede oder Regel aus. */
+  k?: true;
   /** Gebuchter Zuwachs je Attribut (nur Werte ungleich 0), nach Decke. */
   z?: Partial<Record<PlayerGeneratorAttributeName, number>>;
   /**
@@ -2511,7 +2513,8 @@ export type LeagueMovementPlayoffRecord = {
   liga1Rang: number;
   liga2TeamId: string;
   liga2Rang: number;
-  spiele: Array<{ disziplinId: string; siegerTeamId: string }>;
+  /** `staerkeLiga1/2`: Kaderstärke beider Teams in der Disziplin beim Festschreiben (seit 22.12., ältere Protokolle ohne). */
+  spiele: Array<{ disziplinId: string; siegerTeamId: string; staerkeLiga1?: number; staerkeLiga2?: number }>;
   siegerTeamId: string;
 };
 
@@ -3148,8 +3151,23 @@ export type InjuryEventRecord = {
   riskPercent: number;
   roll: number;
   result: "healthy" | "injured";
-  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1` (der einzige je geschriebene Wert). */
-  unavailableForMatchdays?: 1;
+  /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1`. Ab Stempel `verletzungsFolgen` auch laenger (Einsatzverletzung: Ausfall-Spieltage). */
+  unavailableForMatchdays?: number;
+  /**
+   * VERLETZUNGS_FOLGEN (V1, 21.12., lib/verletzung/): nur bei einer Verletzung unter Stempel `verletzungsFolgen` = "neu". Fehlen sie, ist es die alte Ausdauerverletzung.
+   * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
+   * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
+   */
+  ursache?: "ausdauer" | "einsatz";
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  art?: string;
+  /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
+  diagnose?: string;
+  /** V3: reine Einsatzverletzung, die Leistung an diesem Spieltag wurde NICHT halbiert (`halbiertAmSpieltag`). */
+  ohneAbzug?: true;
+  disziplinId?: string | null;
+  moment?: number;
+  ueberhangSpieltage?: number;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
   injuryRecovery?: number | null;
@@ -3164,6 +3182,13 @@ export type InjuryEventRecord = {
 };
 
 export type PlayerInjuryHistoryRecord = {
+  /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
+  diagnose?: string;
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  ursache?: "ausdauer" | "einsatz";
+  disziplinId?: string | null;
+  /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
+  ohneAbzug?: true;
   eventId: string;
   seasonId: string;
   seasonName?: string;
@@ -4697,6 +4722,8 @@ export type SeasonSnapshotRecord = {
    * ERINNERUNGSFOTOS dieser Saison (29.11., lib/feier/): Datensaetze, keine Bilder. Beim Saisonabschluss geschrieben, wenn die Feier-Regel der
    * Saison "an" war; fehlt das Feld, gab es keine Feier. Ein Foto zeigt eine Figur, sobald es sie gibt (beim Zeichnen gilt der aktuelle Index).
    */
+  /** AUFSTIEG_PLAYOFF (22.12.): die Duelle dieser Saison. Vorhanden heißt: diese Saison lief mit der Playoff-Regel. */
+  playoff?: LeagueMovementPlayoffRecord[];
   erinnerungsfotos?: ErinnerungsFoto[];
   /** Die Award-Vergabe mit Stufen (29.11., lib/awards): additiv, Altstaende tragen sie nicht. */
   awardsVergabe?: AwardsVergabe | null;
@@ -5306,10 +5333,20 @@ export type SeasonState = {
   kiOhneTausch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WECHSEL_GEHALT (22.12., lib/resolve/wechsel-gehalt.ts): Wechselliste der laufenden Saison. */
   wechselGehalt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** VERLETZUNGS_FOLGEN (21.12., lib/resolve/verletzungs-folgen.ts): Wechselliste der laufenden Saison. */
+  verletzungsFolgen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** REHA_VERLETZUNG (21.12., lib/resolve/reha-verletzung.ts): Wechselliste der laufenden Saison. */
+  rehaVerletzung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE (22.12., lib/resolve/ereignisse.ts): Wechselliste der laufenden Saison. */
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */
   ereignisBuch?: import("@/lib/ereignisse/typen").EreignisBuch | null;
+  /** VERLETZUNGS_QUOTE (22.12., lib/resolve/verletzungs-quote.ts): Wechselliste der laufenden Saison. */
+  verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
+  trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
+  wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; wiedergeburt?: "alt" } | null;
   /** VERTRAGSENDE_OHNE_GELD (22.12., lib/resolve/vertragsende-ohne-geld.ts): Wechselliste der laufenden Saison. */
   vertragsendeOhneGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
@@ -5330,6 +5367,8 @@ export type SeasonState = {
   kiAngebote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_TRAINING (21.12., lib/resolve/kader-training.ts): Wechselliste der laufenden Saison. */
   kaderTraining?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_KRAEFTE (22.12., lib/resolve/ki-kraefte.ts): Wechselliste der laufenden Saison, nur neue Spiele (`ursprung: "neu"`). */
+  kiKraefte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VK_WEG (21.12., lib/resolve/vk-weg.ts): Wechselliste der laufenden Saison. */
   vkWeg?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** HANDGELD_NUR_FREI (21.12., lib/resolve/handgeld-nur-frei.ts): Wechselliste der laufenden Saison. */
@@ -5404,6 +5443,8 @@ export type SeasonState = {
   auslandGehaltWelt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORSTAND_GEHALT_BASIS (21.12., lib/resolve/vorstand-gehalt-basis.ts): Wechselliste der laufenden Saison. */
   vorstandGehaltBasis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** WERBESATZ je Team (22.12., Star-Kurve): -1 Spieler behalten mehr, 0 ausgewogen, 1 Verein nimmt mehr; fehlt = KI-Wahl bzw. ausgewogen. */
+  marketingSatz?: Record<string, -1 | 0 | 1> | null;
   /** EIGENE_SPONSOREN (21.12., lib/resolve/eigene-sponsoren.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde mit festem eigenem Sponsor-Topf angelegt. */
   eigeneSponsoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR OHNE RANG-PRAEMIEN (21.12., Chris; `lib/resolve/sponsor-ohne-rang.ts`): `neu` = Sockel-Vertraege plus Sonderziele, kein Platzgeld/Praemien-Marken (der Tabellenplatz zahlt das Ligageld). Nur neue Spiele. */
@@ -5574,6 +5615,8 @@ export type SeasonState = {
   transferWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_TEMPO (18.12., lib/resolve/scout-tempo.ts): Wechselliste der laufenden Saison. */
   scoutTempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" | "schnell" }> } | null;
+  /** ARCHIV_SAISONS (19.12., lib/resolve/archiv-saisons.ts): Wechselliste der laufenden Saison. */
+  archivSaisons?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ARENA_START (18.12., lib/resolve/arena-start.ts): Wechselliste der laufenden Saison. */
   arenaStart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_MITTE (18.12., lib/resolve/transfer-mitte.ts): Wechselliste der laufenden Saison. */
@@ -5738,6 +5781,8 @@ export type SeasonState = {
   fechtenPlanke?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STRECKEN_ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_STRECKEN_ABSCHNITTE=aus. */
   streckenAbschnitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "abschnitte" }> } | null;
+  /** KI_VORSTAND_VERHANDLUNG (14.12., lib/resolve/ki-vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
+  kiVorstandVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZEITFAHREN_RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): Wechselliste der laufenden Saison; Standard aus, Rueckweg OLY_ZEITFAHREN_RUNDFAHRT=aus. */
   zeitfahrenRundfahrt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "aus" | "rundfahrt" }> } | null;
   /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */
@@ -5856,6 +5901,10 @@ export type SeasonState = {
     version?: "klausel-v2";
     /** Obergrenze des Team-Anteils in % (28.11.: 70). Fehlt = Stempel aus der Zeit davor, Grenze 65 bis zum naechsten Saisonwechsel. */
     teamAnteilMax?: number;
+    /** STAR-KURVE (22.12., nur neue Spiele): Werbegeld folgt der Staerke, Netz 32/35/38 %, Team-Deckel weich. Fehlt = Kurve vom 22.11. */
+    werbeKurve?: "star";
+    /** Notbremse `OLY_WERBE_KURVE=alt-sofort`, von der Buchung gespiegelt: die Saison rechnet mit der alten Kurve. */
+    werbeKurveNotbremse?: boolean;
     /** Aushaengeschild der VORSAISON je Team (Spieler-Id), beim Saisonwechsel geschrieben: zweimal derselbe in Folge laesst die Klasse in die Vorlieben der Fans wachsen. */
     gesichtVorsaison?: Record<string, string>;
     /** Gewachsene Fan-Vorliebe je Team: eine Klasse, die zu den „Fans moegen“ zaehlt (ein Zugang je Team, ein neuer ersetzt den frueheren). */
@@ -5886,6 +5935,9 @@ export type SeasonState = {
       leistungPerz: Record<string, number>;
       /** Moral-Zuschlag je Spieler (nach Deckel). */
       moralZuschlag: Record<string, number>;
+      /** Star-Kurve: Form-Faktor je Spieler und die Zahl der gewerteten Spieltage, zu denen er gehoert. */
+      form?: Record<string, number>;
+      formStand?: number;
     }
   > | null;
   /** Manager-Wahl des Aushaengeschilds je Team und Saison (optional; ohne Eintrag gilt die KI-Regel). */
@@ -6101,6 +6153,8 @@ export type SeasonState = {
    * (siehe `foundation-field-race-projection`). Wird nie zurueckgeschrieben.
    */
   foundationFieldRace?: FoundationFieldRaceProjection;
+  /** Nur im Browser (kompakter Spielstand, nie gespeichert): je Spieler echter Attribut-Schnitt heute und erreichbar (`potenzial-anzeige.ts`). */
+  foundationPotenzialAnzeige?: Record<string, [schnitt: number, erreichbar: number | null]>;
   /**
    * HIER STANDEN FUENF WEITERE PROJEKTIONEN — `foundationFormCardBonus`, `foundationRecordBook`,
    * `foundationDisciplineTally`, `foundationMatchdayPoints`, `foundationPpAreaFormBonus`. Sie sind
@@ -6160,6 +6214,11 @@ export type SeasonState = {
    * Battle-Mode-Saves mit aktivem Liga-Split befüllt.
    */
   leagueMovementLogs?: LeagueMovementLogRecord[];
+  /**
+   * AUFSTIEG_PLAYOFF (22.12.): die zwei Duelle, festgeschrieben am letzten Spieltag (`schreibePlayoffErgebnisFest`). Der Auf-/Abstieg im
+   * Saisonwechsel übernimmt genau dieses Ergebnis, auch wenn sich bis dahin Kader geändert haben (gezeigt = gebucht).
+   */
+  aufstiegPlayoffErgebnis?: { seasonId: string; duelle: LeagueMovementPlayoffRecord[] } | null;
   /**
    * Migrationsmarker fuer den Liga-Split, nach dem Muster von `sponsorLadderMigrationVersion` oben
    * (Plan-Abschnitt 8). Optional, von keinem heutigen Code gesetzt oder gelesen.

@@ -14,7 +14,7 @@
  *  - In dieser Scheibe läuft jedes Duell in der Schnell-Wertung, auch mit menschlichen Teams (die Arena-Variante kommt
  *    später). Das Ergebnis steht im Saisonwechsel vor dem Transferfenster, weil Liga und Ruf an der Liga hängen.
  *
- * Reine Funktionen, schreiben nichts. Zahlen sind Startwerte, nicht gemessen.
+ * Reine Funktionen, schreiben nichts. Zahlen sind Startwerte, nicht gemessen. Wer auf-/absteigt, fragt `lib/season/auf-abstieg.ts`.
  */
 import type { GameState, LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
@@ -192,7 +192,7 @@ export function playoffFuerProtokoll(duelle: readonly PlayoffDuell[]): LeagueMov
     liga1Rang: d.liga1.rank,
     liga2TeamId: d.liga2.teamId,
     liga2Rang: d.liga2.rank,
-    spiele: d.spiele.map((s) => ({ disziplinId: s.disziplinId, siegerTeamId: s.siegerTeamId })),
+    spiele: d.spiele.map((s) => ({ disziplinId: s.disziplinId, siegerTeamId: s.siegerTeamId, staerkeLiga1: s.staerkeLiga1, staerkeLiga2: s.staerkeLiga2 })),
     siegerTeamId: d.siegerTeamId,
   }));
 }

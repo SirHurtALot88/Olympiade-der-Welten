@@ -13,6 +13,7 @@
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
 import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -55,7 +56,7 @@ export function tauschKandidaten(gameState: GameState, teamId: string) {
     .map((eintrag) => ({ eintrag, wert: marktwertFuer(gameState, spielerJeId.get(eintrag.playerId)) }))
     .sort((a, b) => b.wert - a.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1))
     .slice(TAUSCH_GESCHUETZT)
-    .filter((zeile) => !gewechselt.has(zeile.eintrag.playerId))
+    .filter((zeile) => !gewechselt.has(zeile.eintrag.playerId) && !istUnverkaeuflich(gameState, zeile.eintrag.playerId))
     .sort((a, b) => a.wert - b.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1));
 }
 

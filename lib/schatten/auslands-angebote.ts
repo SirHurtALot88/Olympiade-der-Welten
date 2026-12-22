@@ -24,6 +24,7 @@ import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
 import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameLogEntry, GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -205,7 +206,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const spieler = spielerVon.get(eintrag.playerId);
     const spielerMw = spieler ? marktwertFuer(gameState, spieler) : 0;
     if (!spieler || spielerMw < schwelle) continue;
-    if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id)) continue;
+    if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id)) continue;
     if ((deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= regeln.angeboteJeTeam) continue;
     if ((deckel.jeTeam.get(eintrag.teamId) ?? 0) >= regeln.verkaufJeTeam) continue;
     if (verkaufSperrtKader(gameState, eintrag.teamId, kaderGroesse.get(eintrag.teamId) ?? 0)) continue;
@@ -425,6 +426,7 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
     const fertig: AuslandsAngebotRecord = { ...angebot, status: "entfallen", entschiedenSpieltag: gebucht, entscheidung: wer, grund };
     return { ok: false, reason: grund, gameState: ersetze(gameState, fertig), angebot: fertig };
   };
+  if (istUnverkaeuflich(gameState, angebot.playerId)) return entfallen(UNVERKAEUFLICH_GRUND);
   const deckel = auslandsDeckel(gameState, angebot.fenster);
   const erlaubt = deckelErlaubt(gameState, deckel, angebot.teamId, angebot.betrag);
   if (!erlaubt.ok) return entfallen(erlaubt.grund);
@@ -503,6 +505,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
   if (!eintrag) return entfalle("spieler_nicht_mehr_im_kader");
+  if (istUnverkaeuflich(gs, eintrag.playerId)) return entfalle(UNVERKAEUFLICH_GRUND);
   // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
   const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
   if (!selbstVerkauft && verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");

@@ -1,3 +1,4 @@
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
@@ -89,7 +90,8 @@ import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen, type KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt, type Werbeklausel } from "@/lib/marketing/marketing-modell";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { moralOhneWerbung } from "@/lib/morale/player-morale-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
@@ -225,7 +227,7 @@ export type ContractActionPreview = {
   warnings: string[];
   blockingReasons: string[];
   /** Werbeklausel (23.11.): die drei Zeilen der Verhandlung samt gewaehlter Stufe und dem Gehalt, das unterschrieben wuerde; `null` ohne Regel. */
-  klausel?: { gewaehlt: Werbeklausel; basisGehalt: number; gehalt: number; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; basisGehalt: number; gehalt: number; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
 };
 
 export type ContractInSaisonVorschau = {
@@ -1893,6 +1895,11 @@ export function computeSeasonEndContractTick(
     }),
   ]);
   for (const entry of sourceState.rosters) {
+    // UNVERKAEUFLICH (Nula bei P-S): ihr Vertrag altert nicht aus, die Endsaison rueckt mit jeder Saison eine weiter.
+    if (istUnverkaeuflich(sourceState, entry.playerId)) {
+      nextRosters.push(entry.contractEndSeasonNumber == null ? entry : { ...entry, contractEndSeasonNumber: entry.contractEndSeasonNumber + 1 });
+      continue;
+    }
     // Gerade unterschrieben: der Vertrag bleibt, wie er ist — Laufzeit, Gehaltsplan und Status zaehlen schon ab der kommenden Saison.
     if (istVorDerAlterungUnterschrieben(sourceState, entry)) {
       nextRosters.push(entry);
@@ -2404,6 +2411,7 @@ export function previewContractRenewalAction(input: {
     !rosterEntry ? "player_not_on_team_roster" : null,
     !renewalEligible ? "renewal_only_allowed_at_contract_end" : null,
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
+    input.action === "release" && istUnverkaeuflich(input.save.gameState, input.playerId) ? "unverkaeuflich" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.
@@ -2568,7 +2576,8 @@ export function previewContractRenewalAction(input: {
     klausel:
       input.action === "renew" && player && rosterEntry && werbeklauselAktiv(input.save.gameState)
         ? {
-            gewaehlt: klauselGewaehlt,
+            gewaehlt: werbeKurveFuer(input.save.gameState) ? werbesatzFuer(input.save.gameState, input.teamId) : klauselGewaehlt,
+            ...(werbeKurveFuer(input.save.gameState) ? { teamSatz: true as const } : {}),
             basisGehalt,
             gehalt: neuesGehalt,
             zeilen: klauselZeilen(input.save.gameState, input.teamId, player, basisGehalt, contractLength, moralOhneWerbung(input.save.gameState, player.id, input.teamId), false),

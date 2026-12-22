@@ -123,6 +123,10 @@
 .fb-band .fb-reiter.is-unten .foundation-subnav {
   flex-wrap: nowrap;
 }
+/* Neben einem Seiten-Slot duerfen die Reiter die zweite Zeile nicht hoeher machen als er (sonst 1 px Seitenscroll bei 1710). */
+.foundation-shell.app-shell .fb-band .fb-reiter.is-unten:has(~ .fb-slot:not(:empty)) .foundation-subnav-item {
+  padding-block: 0.3em;
+}
 .fb-band .fb-reiter.is-unten ~ .fb-slot {
   flex: 1 1 0;
   padding-top: 0;

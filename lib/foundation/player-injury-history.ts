@@ -70,6 +70,9 @@ export function injuryEventToPlayerHistoryRecord(
     matchdaysMissed: event.unavailableForMatchdays ?? 1,
     injuryRecoveryPct,
     timestamp: event.timestamp,
+    ...(event.diagnose
+      ? { diagnose: event.diagnose, schwere: event.schwere, ursache: event.ursache, disziplinId: event.disziplinId ?? null, ...(event.ohneAbzug ? { ohneAbzug: true as const } : {}) }
+      : {}),
   };
 }
 

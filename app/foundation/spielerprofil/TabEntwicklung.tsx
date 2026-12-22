@@ -65,7 +65,6 @@ export function TabEntwicklung({
 }) {
   const insight = data.developmentInsight;
   const nebel = modell.nebel;
-  const spanne = insight?.potentialRangeDisplay ?? null;
   const decke = new Map(data.attributeCeilingPreview.map((zeile) => [zeile.attribute as string, zeile] as const));
   const stats = new Map(data.attributeStats.map((zeile) => [zeile.key, zeile] as const));
   const attribute = ACHSEN.flatMap((achse) => achse.attribute);
@@ -96,13 +95,13 @@ export function TabEntwicklung({
     <div className="spr-tab spr-t-entwicklung" data-testid="spielerprofil-tab-entwicklung">
       <Tafel titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerprofil-potenzial">
         <div className="spr-pot">
-          <strong className="spr-t">{zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+          <strong className="spr-t">{modell.potenzialReiter.staerke ?? "?"}</strong>
           <div>
-            <small title="Fähigkeit: absolute Skala aus den Kernwerten, der Maßstab für das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen.">Fähigkeit heute</small>
+            <small title="Stärke: Mittel der zwölf Attribute, dieselbe Skala wie das Potenzial. Der OVR im Kopf und im Kader ist dagegen auf die Liga bezogen.">Stärke heute</small>
             <small>
               Potenzial{" "}
               <b className="is-ziel" style={{ color: "var(--bc-gold)" }}>
-                {spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "unbekannt"}
+                {modell.potenzialReiter.potenzial ?? "unbekannt"}
               </b>
             </small>
           </div>
@@ -121,7 +120,7 @@ export function TabEntwicklung({
         </div>
         <div className="spr-zeile">
           <span>Lücke zum Potenzial</span>
-          <strong className="spr-t">{vorzeichen(insight?.developmentGap ?? null, 0)}</strong>
+          <strong className="spr-t">{vorzeichen(modell.potenzialReiter.luecke, 0)}</strong>
         </div>
         {insight ? <div className="spr-hinweis">{insight.recommendation}</div> : null}
         {nebel ? <NebelBand>Das Potenzial ist nur als Spanne bekannt; je mehr gescoutet ist, desto enger wird sie.</NebelBand> : null}
@@ -269,7 +268,11 @@ export function TabEntwicklung({
               <div key={zeile.eventId} className="spr-zeile">
                 <span>
                   {saisonAnzeige(zeile.seasonName ?? zeile.seasonId)} · {zeile.matchdayLabel ?? zeile.matchdayId}
-                  <small>{zeile.disciplines.map((disziplin) => disziplin.name).join(", ") || "ohne Einsatz"}</small>
+                  <small>
+                    {zeile.diagnose ? <b className="spr-verl-name">{zeile.diagnose}</b> : null}
+                    {zeile.diagnose ? " · " : ""}
+                    {zeile.disciplines.map((disziplin) => disziplin.name).join(", ") || "ohne Einsatz"}
+                  </small>
                 </span>
                 <strong className="spr-t">{zeile.matchdaysMissed} Spieltag{zeile.matchdaysMissed === 1 ? "" : "e"}</strong>
               </div>

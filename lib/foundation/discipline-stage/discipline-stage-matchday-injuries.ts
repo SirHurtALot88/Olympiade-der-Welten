@@ -43,6 +43,8 @@ export type SpieltagsVerletzterSpieler = {
   playerName: string;
   /** Wie viele Spieltage der Ausfall dauert (aus der Buchung, nicht geschaetzt). */
   matchdaysMissed: number;
+  /** V3: Name der Verletzung, fehlt bei älteren Einträgen. */
+  diagnose?: string;
 };
 
 export type SpieltagsVerletzungsMarke = {
@@ -98,6 +100,7 @@ export function buildMatchdayInjuryMarks(
       playerId: event.playerId,
       playerName: namensregister.get(event.playerId) ?? event.playerId,
       matchdaysMissed: buchung.matchdaysMissed,
+      ...(buchung.diagnose ? { diagnose: buchung.diagnose } : {}),
     };
   };
 
@@ -140,7 +143,7 @@ export function beschreibeSpieltagsVerletzungsMarke(marke: SpieltagsVerletzungsM
   if (marke.zugezogen.length > 0) {
     teile.push(
       `An diesem Spieltag verletzt: ${marke.zugezogen
-        .map((spieler) => `${spieler.playerName} (fällt ${spieler.matchdaysMissed} Spieltag${spieler.matchdaysMissed === 1 ? "" : "e"} aus)`)
+        .map((spieler) => `${spieler.playerName} (${spieler.diagnose ? `${spieler.diagnose}, ` : ""}fällt ${spieler.matchdaysMissed} Spieltag${spieler.matchdaysMissed === 1 ? "" : "e"} aus)`)
         .join(", ")}`,
     );
   }

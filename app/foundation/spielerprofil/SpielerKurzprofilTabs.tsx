@@ -256,6 +256,7 @@ export function ReiterUeberblick({ data, modell, onOpenFull }: Gemeinsam & { onO
       <FormMoral data={data} modell={modell} />
       {verletzt ? (
         <div className="spr-dr-hinweis is-rot" data-testid="spielerkurzprofil-verletzt">
+          {modell.verletzung.angabe ? `${modell.verletzung.angabe.satz}. ` : ""}
           {modell.verletzung.halbeDisziplinen.length > 0
             ? `In ${modell.verletzung.halbeDisziplinen.map((d) => d.name).join(", ")} zählte beim Verletzungsspiel nur die Hälfte (× 50 %).`
             : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen, solange ${pronomen(data.gender).er} verletzt ist.`}
@@ -335,7 +336,6 @@ export function ReiterEntwicklung({
   onOpenFull,
 }: Gemeinsam & { entwicklung: KurzEntwicklung | null; eigener: boolean; onOpenFull: (tab?: PlayerProfileTabId) => void }) {
   const insight = data.developmentInsight;
-  const spanne = insight?.potentialRangeDisplay ?? null;
   const nebel = modell.nebel;
   const aenderungen = nebel
     ? []
@@ -348,12 +348,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+            <strong className="spr-t">{modell.potenzialReiter.staerke ?? "?"}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
+            <strong className="spr-t is-gold">{modell.potenzialReiter.potenzial ?? "?"}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>

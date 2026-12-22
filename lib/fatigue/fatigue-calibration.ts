@@ -88,6 +88,29 @@ export const FATIGUE_INJURY_RISK_ANCHORS = [
 ] as const;
 
 /**
+ * HOEHERE QUOTE (Chris 22.12., Stempel `verletzungsQuote`, `lib/resolve/verletzungs-quote.ts`): „bei 2 ligen muessten die verletzungen fast doppelt so hoch sein also eher 250-300“,
+ * dazu „irgendwo zwischen fussball und rugby, tendenz richtung rugby“. Gegen die 134 bis 173 je Saison der alten Kurve (40 Teams) rund 1,75-fach.
+ * Bis 25 bleibt das Risiko 0 %. Der Anker bei 50 steigt von 3 auf 7 % (das loest die aeltere Vorgabe „bis 50 nur 2-3 %“ ab), oben 33 und 45 statt 25 und 33;
+ * weiter monoton, kein Deckel, am Saisonende deutlich mehr als am Anfang.
+ *
+ * @stellschraube Haeufigkeit der Verletzungen durch Erschoepfung.
+ */
+export const FATIGUE_INJURY_RISK_ANCHORS_NEU = [
+  { fatigue: 0, riskPercent: 0 },
+  { fatigue: 25, riskPercent: 0 },
+  { fatigue: 50, riskPercent: 8 },
+  { fatigue: 80, riskPercent: 35 },
+  { fatigue: 100, riskPercent: 47 },
+] as const;
+
+/** Welche Risikokurve gilt: `alt` (bis 22.12.) oder `neu`. Die Wahl steht im Spielstand (`verletzungsQuoteWirksam`), nie in einer Prozessvariable. */
+export type VerletzungsQuote = "alt" | "neu";
+
+export function getInjuryRiskAnchors(quote: VerletzungsQuote = "alt"): ReadonlyArray<{ fatigue: number; riskPercent: number }> {
+  return quote === "neu" ? FATIGUE_INJURY_RISK_ANCHORS_NEU : FATIGUE_INJURY_RISK_ANCHORS;
+}
+
+/**
  * Die Grenze bei 25 gilt auch für die Bänder — sonst sagt die Anzeige etwas anderes als die Rechnung.
  *
  * Vorher hieß 0–29 „kein Risiko", während bei 29 real 4,83 % anlagen. Das Spiel hat dem Spieler also
@@ -142,11 +165,12 @@ export function getCombinedFatigueInjuryPerformanceMultiplier(
   );
 }
 
-export function getInjuryRiskPercent(fatigue: number | null | undefined) {
+export function getInjuryRiskPercent(fatigue: number | null | undefined, quote: VerletzungsQuote = "alt") {
   const normalized = clampFatigue(fatigue);
-  for (let index = 0; index < FATIGUE_INJURY_RISK_ANCHORS.length - 1; index += 1) {
-    const left = FATIGUE_INJURY_RISK_ANCHORS[index];
-    const right = FATIGUE_INJURY_RISK_ANCHORS[index + 1];
+  const anchors = getInjuryRiskAnchors(quote);
+  for (let index = 0; index < anchors.length - 1; index += 1) {
+    const left = anchors[index]!;
+    const right = anchors[index + 1]!;
     if (normalized < left.fatigue || normalized > right.fatigue) {
       continue;
     }
@@ -156,16 +180,16 @@ export function getInjuryRiskPercent(fatigue: number | null | undefined) {
     const progress = (normalized - left.fatigue) / (right.fatigue - left.fatigue);
     return roundValue(left.riskPercent + (right.riskPercent - left.riskPercent) * progress, 2);
   }
-  return FATIGUE_INJURY_RISK_ANCHORS[FATIGUE_INJURY_RISK_ANCHORS.length - 1]?.riskPercent ?? 0;
+  return anchors[anchors.length - 1]?.riskPercent ?? 0;
 }
 
-export function getInjuryRiskBand(fatigue: number | null | undefined): InjuryRiskBand {
+export function getInjuryRiskBand(fatigue: number | null | undefined, quote: VerletzungsQuote = "alt"): InjuryRiskBand {
   const normalized = clampFatigue(fatigue);
   const band =
     injuryRiskBands.find((entry) => normalized >= entry.min && normalized <= entry.max) ?? injuryRiskBands[0];
   return {
     ...band,
-    riskPercent: getInjuryRiskPercent(normalized),
+    riskPercent: getInjuryRiskPercent(normalized, quote),
   };
 }
 

@@ -78,8 +78,10 @@ export type HudMotorDuell = {
   weniger?: boolean;
   /** Hockey-Shootout (29.11.): Beschriftung des Duells („Schütze 2“, „Torwart · Gegentore“). */
   label?: string;
-  /** Gewichtheben (06.12.): Einheit des Standes („Sinclair“): die Bühne zeigt kg der Größe, gebucht wird die normierte Summe. */
+  /** Gewichtheben (06.12.): Einheit des Standes („Sinclair“): die Bühne zeigt kg der Größe, gebucht wird die normierte Summe. Fechten: „Durchg.“ bzw. „Treffer“. */
   einheit?: string;
+  /** Wort fuer das Duell auf Karte und Kopf, sonst „Duell“ (Fechten: „Gefecht“, wie auf der Leinwand). */
+  wort?: string;
 };
 
 /**
@@ -225,6 +227,8 @@ export type HudMotorStand = {
   fortschritt: number;
   /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
   seiten: [number, number] | null;
+  /** Fechten: die grossen Einblendungen kommen von der Leinwand (Tafel, Gefecht-Beginn, Sturz); die Seite zeigt keinen eigenen Einblender. */
+  ohneEinblender?: boolean;
   /** Bahn: die Zeitsummen beider Seiten als Text („7:02,2 gegen 5:21,4“, Hochrechnung waehrend des Rennens). */
   zusatz: string | null;
   /** Zeitfahren (Einzelstart): Rangband, Live-Platz, Abstaende, Messpunkt-Bestzeiten; fehlt in allen anderen Disziplinen. */

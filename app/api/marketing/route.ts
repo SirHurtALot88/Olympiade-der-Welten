@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { waehleAushaengeschild } from "@/lib/marketing/marketing-aushaengeschild";
+import { waehleWerbesatz } from "@/lib/marketing/werbesatz-wahl";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -13,9 +14,10 @@ type MarketingBody = {
   saveId?: string;
   seasonId?: string;
   teamId?: string;
-  /** "aushaengeschild" { playerId } */
+  /** "aushaengeschild" { playerId } | "werbesatz" { stufe } */
   aktion?: unknown;
   playerId?: unknown;
+  stufe?: unknown;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -44,7 +46,9 @@ export async function POST(request: Request) {
     if (source === "prisma") {
       return NextResponse.json({ ok: false, reason: "prisma_read_only", meldung: "Nur lesbar." }, { status: 409 });
     }
-    if (!saveId || !teamId || aktion !== "aushaengeschild" || !playerId) {
+    const stufe = typeof body.stufe === "number" ? body.stufe : Number.NaN;
+    const istSatz = aktion === "werbesatz" && Number.isFinite(stufe);
+    if (!saveId || !teamId || !(istSatz || (aktion === "aushaengeschild" && playerId))) {
       return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
     }
 
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: writeAuth.reason, meldung: "Dieses Team gehoert dir nicht." }, { status: writeAuth.status });
     }
 
-    const r = waehleAushaengeschild(save.gameState, teamId, playerId);
+    const r = istSatz ? waehleWerbesatz(save.gameState, teamId, stufe) : waehleAushaengeschild(save.gameState, teamId, playerId);
     if (!r.ok) return NextResponse.json({ ok: false, reason: r.reason, meldung: r.meldung }, { status: 400 });
     persistence.saveSingleplayerState(saveId, r.gameState);
     notifyRoomGameplayWrite(writeAuth, {
@@ -86,7 +90,7 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    return NextResponse.json({ ok: true, reason: null, meldung: "Der Markenbotschafter steht bis Saisonende fest." });
+    return NextResponse.json({ ok: true, reason: null, meldung: istSatz ? "Der Werbesatz gilt ab sofort für dein ganzes Team." : "Der Markenbotschafter steht bis Saisonende fest." });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

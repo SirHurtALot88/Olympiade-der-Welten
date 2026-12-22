@@ -149,6 +149,8 @@ export function translateSellBlockingReason(reason: string): string {
       return "Kader-Eintrag nicht gefunden — Verkauf aktuell nicht möglich.";
     case "active_player_not_in_team":
       return "Der Spieler steht nicht (mehr) in diesem Kader.";
+    case "unverkaeuflich":
+      return "Unverkäuflich: Project Suicide gibt Nula nie her.";
     case "active_player_not_active":
       return "Der Spieler ist nicht (mehr) aktiv im Kader.";
     case "sale_price_missing":

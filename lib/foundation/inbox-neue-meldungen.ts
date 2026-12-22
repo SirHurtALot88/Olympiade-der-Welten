@@ -20,6 +20,7 @@
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
+import { ereignisMoralSeitSpieltag } from "@/lib/ereignisse/buch";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -110,7 +111,14 @@ export function buildMoralGekippt(input: NeueMeldungenInput): GameInboxItem[] {
     const spieler = input.playerById.get(moral.playerId);
     if (!spieler) continue;
     const schlimmsterGrund = [...(moral.reasons ?? [])].sort((a, b) => a.valueDelta - b.valueDelta)[0];
-    const grund = schlimmsterGrund && schlimmsterGrund.valueDelta < 0 ? ` Größter Abzug: ${schlimmsterGrund.label}.` : "";
+    // Kommt mindestens die Haelfte des Abfalls aus frisch beantworteten Ereignis-Briefen, ist das der Grund.
+    const ereignis = ereignisMoralSeitSpieltag(input.gameState, moral.playerId);
+    const ausEreignis = ereignis.titel != null && -ereignis.punkte >= (moral.vorher.morale - moral.morale) / 2;
+    const grund = ausEreignis
+      ? ` Größter Abzug: deine Antwort auf „${ereignis.titel}“.`
+      : schlimmsterGrund && schlimmsterGrund.valueDelta < 0
+        ? ` Größter Abzug: ${schlimmsterGrund.label}.`
+        : "";
     items.push({
       ...basis(input),
       itemId: `moral_gekippt:${input.saveId}:${input.gameState.season.id}:${input.team.teamId}:${moral.playerId}:${moral.vorher.matchdayId}:${jetzt.id}`,

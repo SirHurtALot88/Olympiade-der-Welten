@@ -105,7 +105,7 @@ Chris 20.12.: Das Ausland muss getrackt werden (keine 40er-Kader, nicht alle Sta
 begrenzt durch Wirtschaft statt feste Kappe). `lib/schatten/schatten-bilanz.ts` MISST nur (liest die Welt, schreibt nichts); Test `tests/schatten-bilanz.test.ts`, Skript
 `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/schatten/bilanz.ts [--saison] [--top=100,300] [--json]` (Code 1 bei hartem Verstoß; `--saison` rechnet EIN Saisonende im Speicher).
 - **Hart:** Spieler doppelt oder zugleich bei uns, Klub über dem Höchstkader unserer Teams (16 mit „plus2“, `WAECHTER_KADER_MAX`), Gehalt über Einnahmen, Kasse unter −0,6 × Einnahmen.
-- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 10, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
+- **Hinweise:** Top-6-Kappe, Deckel der Angebote an uns (6/3 %), Kader unter Pflichtkader 12, ein Kontinent über 50 % der Top 100/300, unser Anteil an der Spitze unter der Hälfte des Platzanteils, Spitzenspieler ohne Verein.
 - Bestandsaufnahme, Messwerte und Vorschlag dynamische Leitplanken: `/mnt/project-files/transferwelt/ausland-wirtschaftssystem-konzept-20-12.md`. Die Zahlen KADER_ZIEL 14/12, Kappe und Deckel sind NICHT geändert.
 
 ## Kontobuch und Wächter „Geld bleibt erhalten“ (W0, 20.12.2026)

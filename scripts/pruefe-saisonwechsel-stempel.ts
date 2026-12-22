@@ -39,6 +39,7 @@ import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-reg
 import { vorstandVerhandlungFuer } from "@/lib/resolve/vorstand-verhandlung";
 import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
+import { kiVorstandVerhandlungFuer } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -157,6 +158,7 @@ import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
+import { verletzungsQuoteFuer } from "@/lib/resolve/verletzungs-quote";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
@@ -170,6 +172,9 @@ import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
 import { auslandLohnFuer } from "@/lib/resolve/ausland-lohn";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
+import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
+import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
+import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
@@ -180,6 +185,8 @@ import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
+import { verletzungsFolgenFuer } from "@/lib/resolve/verletzungs-folgen";
+import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
@@ -228,6 +235,7 @@ import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { transferImmerFuer } from "@/lib/resolve/transfer-immer";
+import { archivSaisonsFuer } from "@/lib/resolve/archiv-saisons";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
@@ -370,6 +378,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tvGeldSpieltag", "tvGeldSpieltag", tvGeldSpieltagFuer(gs, md)),
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
+    z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
@@ -383,6 +392,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),
     z("auslandLohn", "auslandLohn", auslandLohnFuer(gs, md)),
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
+    z("kiKraefte", "kiKraefte", kiKraefteFuer(gs, md)),
+    z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),
+    z("trainingsHaerte", "trainingsHaerte", trainingsHaerteFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
@@ -441,6 +453,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("schattenBremse", "schattenBremse", schattenBremseFuer(gs, md)),
     z("auslandNiveau", "auslandNiveau", auslandNiveauFuer(gs, md)),
     z("karriereEnde", "karriereEnde", karriereEndeFuer(gs, md)),
+    z("verletzungsFolgen", "verletzungsFolgen", verletzungsFolgenFuer(gs, md)),
+    z("rehaVerletzung", "rehaVerletzung", rehaVerletzungFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),
@@ -466,6 +480,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("transferImmer", "transferImmer", transferImmerFuer(gs, md)),
     z("kiVormerken", "kiVormerken", kiVormerkenFuer(gs, md)),
     z("angebotVorgang", "angebotVorgang", angebotVorgangFuer(gs, md)),
+    z("archivSaisons", "archivSaisons", archivSaisonsFuer(gs, md)),
     z("startVertrauen", "startVertrauen", startVertrauenFuer(gs, md)),
     z("kiMindestkader", "kiMindestkader", kiMindestkaderFuer(gs, md)),
     z("kiDraftStory", "kiDraftStory", kiDraftStoryFuer(gs, md)),
@@ -514,6 +529,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandVerhandlung", "vorstandVerhandlung", vorstandVerhandlungFuer(gs, md)),
     z("vorstandBaufreigabe", "vorstandBaufreigabe", vorstandBaufreigabeFuer(gs, md)),
     z("kiKreditAnfrage", "kiKreditAnfrage", kiKreditAnfrageFuer(gs, md)),
+    z("kiVorstandVerhandlung", "kiVorstandVerhandlung", kiVorstandVerhandlungFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

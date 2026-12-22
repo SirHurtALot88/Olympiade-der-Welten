@@ -71,6 +71,7 @@ import { abloeseFuerKauf, forderungAnzeige, marktKaufEinstieg, teamAnzeige, vert
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
+import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
 import VormerkListe from "./VormerkListe";
@@ -81,12 +82,14 @@ import { useWunschGehaelter, type MarktZeileMitWunsch } from "./wunsch-gehalt";
 import { betragC, begrenze, de, jeSpieltag, mwSortWert, mwSpanneText, mwVerschleiert, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
 import { PassendText } from "@/components/foundation/PassendText";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import { bisEinschlText, laufzeitAuswahlText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -208,6 +211,7 @@ const KAUF_VORMERK_GRUND: Record<string, string> = {
   kein_kauffenster_mehr_in_dieser_saison: "In dieser Saison kommt kein Kauffenster mehr. Gekauft wird wieder zum Saisonstart.",
   spieler_nicht_frei: "Der Spieler ist nicht mehr frei.",
   schon_vorgemerkt: "Der Spieler ist schon vorgemerkt.",
+  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis das Fenster der nächsten Saison offen ist.",
   budget_reicht_nicht: "Das Budget reicht nicht: Preis von heute, abzüglich dessen, was für andere Vormerkungen schon reserviert ist.",
 };
@@ -436,7 +440,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   );
 
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
-  const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [gehaelter.items, nebelAus]);
+  // Potenzial-Spanne auf der gemeinsamen Anzeige-Skala (100 = Schnitt 78, `potenzial-anzeige.ts`), dieselbe wie im Profil.
+  const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
+    const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
+    const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
+    return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
+  }), [gehaelter.items, nebelAus, alterKontext]);
   const merkliste = useMemo(() => new Set(props.wishlistPlayerIds ?? []), [props.wishlistPlayerIds]);
   const auftragsFunde = useMemo(() => new Set(props.scoutingAuftragFundIds ?? []), [props.scoutingAuftragFundIds]);
   const cash = feed.teamContext?.teamCash ?? team?.cash ?? null;
@@ -611,8 +620,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     () =>
       rosterRows
         .filter((r) => r.teamId === teamId)
-        .map((r) => ({ playerId: r.playerId, name: r.name, className: r.className, portraitUrl: r.portraitUrl ?? null, wert: r.disciplineRatings?.[disziplin] ?? null, verletzt: verletzt.has(r.playerId) })),
-    [rosterRows, teamId, disziplin, verletzt],
+        .map((r) => ({ playerId: r.playerId, name: r.name, className: r.className, portraitUrl: r.portraitUrl ?? null, wert: r.disciplineRatings?.[disziplin] ?? null, verletzt: verletzt.has(r.playerId), verletzungText: verletzt.has(r.playerId) ? verletztHinweis(alterKontext, r.playerId, "verletzt") : null })),
+    [rosterRows, teamId, disziplin, verletzt, alterKontext],
   );
   const eigeneFuerPanelAnzahl = eigeneFuerPanel.length;
   const kasseAnsicht = baueKasseMarkt({
@@ -904,15 +913,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
-                      <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
+                      <WertKaestchen wert={wert?.von ?? null} text={eignungText(z.sicht, disziplin)} nebel={!!wert && !wert.exakt} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" ohneHover />
                       <span className="bal">
-                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}
+                        <WertBalken ueber wert={wert?.von ?? null} laenge={wert?.schaetzung ?? null} skala="liga" grenzen={props.stufenGrenzen?.[spalteDisziplin(disziplin)] ?? null} feldName="deiner Liga" />
+                        {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : null}
                       </span>
                     </span>
                     <span className="ax t">
                       {MARKT_ACHSEN.map((a) => {
                         const s = z.sicht.achsen[a];
-                        return <i key={a} className={`${s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} ${stufenKlasseFuer(s.summe, a, props.stufenSchwellen)}`.trim()} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                        return <WertKaestchen key={a} wert={s.summe} text={s.anzeige ?? "?"} nebel={!s.exakt} skala="liga" grenzen={props.stufenGrenzen?.[a] ?? null} feldName="deiner Liga" tip={`${ACHSEN_LABEL[a]}-Summe`} ohneHover />;
                       })}
                     </span>
                     <FitZelle item={it} />
@@ -1184,7 +1194,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           disziplinIds={DISZIPLINEN}
           disziplinNamen={disziplinNamen}
           vorbereitung={vorbereitung}
-          stufenSchwellen={props.stufenSchwellen}
+          stufenGrenzen={props.stufenGrenzen}
+          bildUrl={bildUrlVon}
           disziplin={disziplin}
           kulisse={kulisse}
           cash={cash}
@@ -1257,7 +1268,7 @@ function FokusSpieler(props: {
   const kandidat: KandidatEintrag | null = wert && wert.schaetzung != null ? { playerId: it.playerId, name: it.name, className: it.className, portraitUrl: bild, wert: wert.schaetzung, text: wert.text } : null;
   const vertrag = vertragAnzeige(it);
   const gameState = useFoundationStateOptional()?.gameState ?? null;
-  const potenzial = it.potentialRange ? `${it.potentialRange.min}–${it.potentialRange.max}` : "—";
+  const potenzial = it.potentialRange ? anzeigeText({ von: it.potentialRange.min, bis: it.potentialRange.max, exakt: it.potentialRange.min === it.potentialRange.max }) : "—";
 
   return (
     <>

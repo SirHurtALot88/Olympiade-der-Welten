@@ -590,6 +590,7 @@ function wende(
   gameState: GameState,
   teamId: string,
   antrag: GespraechAntrag,
+  quelle: "mensch" | "ki" = "mensch",
 ): { ok: boolean; gameState: GameState; meldung: string; reason: string | null } {
   switch (antrag.bitte) {
     case "stufe": {
@@ -618,7 +619,7 @@ function wende(
       return { ok: r.ok, gameState: r.gameState, meldung: r.meldung, reason: r.reason };
     }
     case "alles": {
-      const r = beantrageAlleAufEineKarte(gameState, teamId, "mensch", "Im Gespräch mit dem Vorstand vereinbart.");
+      const r = beantrageAlleAufEineKarte(gameState, teamId, quelle, "Im Gespräch mit dem Vorstand vereinbart.");
       return { ok: r.ok, gameState: r.gameState, meldung: r.meldung, reason: r.reason };
     }
     case "ziel": {
@@ -716,8 +717,8 @@ export function formalFehlerImAntrag(gameState: GameState, teamId: string, antra
 }
 
 /** Der Antrag: verbraucht ein Gespraech (ausser in Runde 2 eines Gegenangebots) und wendet bei Zustimmung die Wirkung an. */
-export function stelleGespraechAntrag(gameState: GameState, teamId: string, antrag: GespraechAntrag): GespraechErgebnis {
-  if (vorstandGespraechNeuFuer(gameState)) return stelleGespraechAntragNeu(gameState, teamId, antrag);
+export function stelleGespraechAntrag(gameState: GameState, teamId: string, antrag: GespraechAntrag, quelle: "mensch" | "ki" = "mensch"): GespraechErgebnis {
+  if (vorstandGespraechNeuFuer(gameState)) return stelleGespraechAntragNeu(gameState, teamId, antrag, quelle);
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const z0 = lesVorstandGespraech(gameState, teamId);
   if (!stand.gedeckelt) return ergebnis(gameState, false, "nicht_aktiv", "Vor Saison 2 ist alles freigegeben: es gibt nichts zu verhandeln.", null);
@@ -782,7 +783,7 @@ export function stelleGespraechAntrag(gameState: GameState, teamId: string, antr
  *  - Gebunden wird nur, was der Vorstand braucht; der Rest geht zurueck (`GespraechErgebnis.zurueckgegeben`).
  *  - Ziel tauschen bucht das gewaehlte Ersatzangebot, „Zusatzziel" und „Zweites Gespraech abgeben" sind Gegenleistungen.
  */
-function stelleGespraechAntragNeu(gameState: GameState, teamId: string, antrag: GespraechAntrag): GespraechErgebnis {
+function stelleGespraechAntragNeu(gameState: GameState, teamId: string, antrag: GespraechAntrag, quelle: "mensch" | "ki" = "mensch"): GespraechErgebnis {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const z0 = lesVorstandGespraech(gameState, teamId);
   if (!stand.gedeckelt) return ergebnis(gameState, false, "nicht_aktiv", "Vor Saison 2 ist alles freigegeben: es gibt nichts zu verhandeln.", null);
@@ -801,7 +802,7 @@ function stelleGespraechAntragNeu(gameState: GameState, teamId: string, antrag: 
   if (einschaetzung.sperre) {
     return ergebnis(gameState, false, "gesperrt", `Der Vorstand lehnt ab: ${einschaetzung.sperre} Das hat kein Gespräch gekostet.`, null);
   }
-  if (einschaetzung.urteil === "zustimmung") return vereinbareNeu(gameState, teamId, antrag, einschaetzung, gueltigeZusagen, runde);
+  if (einschaetzung.urteil === "zustimmung") return vereinbareNeu(gameState, teamId, antrag, einschaetzung, gueltigeZusagen, runde, quelle);
   if (einschaetzung.urteil === "gegenangebot" && runde < GESPRAECH_RUNDEN) {
     const offen: VorstandGespraechOffen = {
       bitte: antrag.bitte,
@@ -830,12 +831,13 @@ function vereinbareNeu(
   einschaetzung: GespraechEinschaetzung,
   gueltigeZusagen: VorstandZusageArt[],
   runde: number,
+  quelle: "mensch" | "ki" = "mensch",
 ): GespraechErgebnis {
   const z0 = lesVorstandGespraech(gameState, teamId);
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   // Das Zusatzziel steht VOR der Wirkung fest (sonst kaeme das getauschte Ziel als „Zusatzziel“ zurueck): gezeigt = gebucht.
   const zusatzId = zusatzZielFuer(gameState, teamId, antrag)?.objectiveId;
-  const w = wende(schreibeGespraech(gameState, teamId, { ...z0, offen: null }), teamId, antrag);
+  const w = wende(schreibeGespraech(gameState, teamId, { ...z0, offen: null }), teamId, antrag, quelle);
   if (!w.ok) {
     // Die Wirkfunktion hat abgelehnt (Systemablehnung): der Spielstand bleibt, auch ein offenes Gegenangebot, nichts verbraucht.
     return ergebnis(gameState, false, w.reason ?? "wirkung_abgelehnt", `${w.meldung} Das hat kein Gespräch gekostet.`, null);

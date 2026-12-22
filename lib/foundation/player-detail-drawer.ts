@@ -1,5 +1,6 @@
 import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -2553,7 +2554,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     input.gameState.matchdayState.matchdayId,
   );
   const recovery = playerTeamId ? calculateTeamRecovery(input.gameState, playerTeamId) : null;
-  const injuryRiskBand = getInjuryRiskBand(availability.fatigue ?? player.fatigue ?? 0);
+  const injuryRiskBand = getInjuryRiskBand(availability.fatigue ?? player.fatigue ?? 0, verletzungsQuoteWirksam(input.gameState, input.gameState.matchdayState.matchdayId));
   const performancePenaltyPercent = getFatiguePerformancePenaltyPercent(availability.fatigue ?? player.fatigue ?? 0);
   // Vorgezogen (statt inline im Return-Objekt), damit `buildAxisCards` die
   // All-Time-PPs je Achse aus denselben Diszi-Werten summieren kann, die
@@ -3153,8 +3154,8 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
       injuryStatus: rosterPlayer?.injuryStatus ?? "healthy",
       injuryUntilMatchday: rosterPlayer ? rosterPlayer.injuryUntilMatchday ?? null : null,
       injuryRiskPercent: rosterPlayer?.injuryRiskPercent ?? 0,
-      injuryRiskBand: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0).label : "none",
-      injuryRiskLabel: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0).uiLabel : "kein Risiko",
+      injuryRiskBand: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0, verletzungsQuoteWirksam(input.context.gameState)).label : "none",
+      injuryRiskLabel: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0, verletzungsQuoteWirksam(input.context.gameState)).uiLabel : "kein Risiko",
       performancePenaltyPercent: getFatiguePerformancePenaltyPercent(
         rosterPlayer?.fatigue ?? catalogPlayer?.fatigue ?? 0,
       ),

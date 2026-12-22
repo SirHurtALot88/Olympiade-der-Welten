@@ -21,4 +21,4 @@ Stempel `seasonState.vorstandVerhandlung` (Modul `lib/resolve/vorstand-verhandlu
 Vertrauen 2 bis 9,4, Mitte 6,5; 17 Antreiber, 8 Kaufleute, 7 Kassenwarte. Ohne Gegenleistung durchgekommen (vorher → neu): Ziel tauschen 20 → 11 (von 22 mit Ziel), Lieblingsspieler 26 → 10 (von 32), Sonderbudget 16 → 5 (von 22 mit Vorbehalt), Freigabe anheben 4 → 0 (von 22). Alles auf eine Karte und Anzapfen waren im Abbild gesperrt (Saison 1, kein Transferfenster).
 
 ## Nicht gebaut
-KI-Teams, die selbst beim Vorstand verhandeln (sie buchen heute ohne Preis, `entscheideKiVorstandMassnahmen`): eigener Thread. Preise im geführten Budget-Gespräch für Rücklage, Gehaltsrahmen, Investition.
+KI-Teams, die selbst beim Vorstand verhandeln: seit 14.12. gebaut, siehe `docs/design/ki-vorstand-verhandlung-14-12.md` (Stempel `kiVorstandVerhandlung`). Preise im geführten Budget-Gespräch für Rücklage, Gehaltsrahmen, Investition.

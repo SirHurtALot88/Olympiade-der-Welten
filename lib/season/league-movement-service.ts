@@ -7,10 +7,9 @@
  * setzt NUR den mechanischen Rahmen um, der dort bereits als entschieden/gebaut dokumentiert ist:
  *
  *   - 3 Auf-/Absteiger je Saisonübergang (`RELEGATION_COUNT`, `lib/season/league-split.ts`).
- *   - Liga-2-Rang 1..RELEGATION_COUNT steigt auf, Liga-1-Rang (LEAGUE_SIZE-RELEGATION_COUNT+1)..
- *     LEAGUE_SIZE steigt ab — ein einfacher Tausch, keine Relegations-/Playoff-Variante (diese
- *     Lesart war am 17.10. noch nicht ausdrücklich bestätigt, s. Vorbereitungsdokument Abschnitt 1,
- *     ist aber Teil des Task-158-Auftrags vom 18.10. als "confirmed default").
+ *   - Regel "alt": Liga-2-Rang 1..RELEGATION_COUNT steigt auf, die letzten RELEGATION_COUNT der Liga 1 ab.
+ *     Regel "neu" (Stempel `aufstiegPlayoff`, noch nicht Vorgabe): 2 feste Auf-/Absteiger plus zwei Playoff-Duelle
+ *     (`lib/season/aufstieg-playoff.ts`), am letzten Spieltag festgeschrieben.
  *   - Endrang = Punkte, dann Punkteverhältnis als Tiebreaker (bereits gebaut, s.
  *     `lib/standings/saisonstand-punkte-nachbuchung.ts`).
  *
@@ -96,10 +95,59 @@ function buildTierRankedTeams(gameState: GameState, tier: LeagueTier): RankedTea
 }
 
 /**
+ * Die am letzten Spieltag festgeschriebenen Duelle dieser Saison; `null`, wenn es keine gibt oder sie nicht (mehr) zur Tabelle passen
+ * (dann wird frisch gerechnet).
+ */
+function festgeschriebeneDuelle(gameState: GameState, liga1: readonly RankedTeam[], liga2: readonly RankedTeam[]): PlayoffDuell[] | null {
+  const fest = gameState.seasonState.aufstiegPlayoffErgebnis;
+  if (!fest || fest.seasonId !== gameState.season.id || fest.duelle.length === 0) return null;
+  const duelle: PlayoffDuell[] = [];
+  for (const d of fest.duelle) {
+    const team1 = liga1[d.liga1Rang - 1];
+    const team2 = liga2[d.liga2Rang - 1];
+    if (team1?.teamId !== d.liga1TeamId || team2?.teamId !== d.liga2TeamId) return null;
+    const spiele = d.spiele.map((s) => ({
+      disziplinId: s.disziplinId,
+      disziplinName: gameState.disciplines?.find((x) => x.id === s.disziplinId)?.name ?? s.disziplinId,
+      staerkeLiga1: s.staerkeLiga1 ?? 0,
+      staerkeLiga2: s.staerkeLiga2 ?? 0,
+      siegerTeamId: s.siegerTeamId,
+    }));
+    duelle.push({
+      nr: d.nr,
+      liga1: team1,
+      liga2: team2,
+      spiele,
+      siegeLiga1: spiele.filter((s) => s.siegerTeamId === team1.teamId).length,
+      siegeLiga2: spiele.filter((s) => s.siegerTeamId === team2.teamId).length,
+      siegerTeamId: d.siegerTeamId,
+      verliererTeamId: d.siegerTeamId === team1.teamId ? team2.teamId : team1.teamId,
+    });
+  }
+  return duelle;
+}
+
+/**
+ * SCHREIBT DIE DUELLE AM LETZTEN SPIELTAG FEST (22.12.): ab dann stehen Paarungen und Ergebnis im Spielstand, Saisonstand und Feier zeigen
+ * sie, und der Saisonwechsel bucht genau sie. Ohne Playoff-Regel, ohne Liga-Split oder nach gebuchtem Auf-/Abstieg: derselbe Zustand.
+ */
+export function schreibePlayoffErgebnisFest(gameState: GameState): GameState {
+  if (!isLeagueSplitActive(gameState) || aufstiegPlayoffFuer(gameState) !== "neu") return gameState;
+  const seasonId = gameState.season.id;
+  if (findLeagueMovementLog(gameState, seasonId)) return gameState;
+  const { playoff } = computeLeagueMovement(gameState, { frischRechnen: true });
+  if (!playoff || playoff.length === 0) return gameState;
+  return {
+    ...gameState,
+    seasonState: { ...gameState.seasonState, aufstiegPlayoffErgebnis: { seasonId, duelle: playoffFuerProtokoll(playoff) } },
+  };
+}
+
+/**
  * Berechnet die neue Liga-Zuordnung — reine Funktion, schreibt nichts. `applyLeagueMovement`
  * unten übernimmt das Schreiben in `seasonState.leagueByTeamId`.
  */
-export function computeLeagueMovement(gameState: GameState): LeagueMovementResult {
+export function computeLeagueMovement(gameState: GameState, options: { frischRechnen?: boolean } = {}): LeagueMovementResult {
   if (!isLeagueSplitActive(gameState)) {
     return { applicable: false, leagueByTeamId: null, promoted: [], relegated: [], warnings: [] };
   }
@@ -121,11 +169,9 @@ export function computeLeagueMovement(gameState: GameState): LeagueMovementResul
   let promotedTeams: RankedTeam[];
   let relegatedTeams: RankedTeam[];
   if (mitPlayoff) {
-    playoff = berechnePlayoffDuelle(
-      gameState,
-      liga1.map((t) => ({ teamId: t.teamId, teamName: t.teamName, rank: t.rank })),
-      liga2.map((t) => ({ teamId: t.teamId, teamName: t.teamName, rank: t.rank })),
-    );
+    // Am letzten Spieltag festgeschrieben? Dann genau dieses Ergebnis buchen, nicht mit den Kadern von heute neu rechnen.
+    playoff =
+      (options.frischRechnen ? null : festgeschriebeneDuelle(gameState, liga1, liga2)) ?? berechnePlayoffDuelle(gameState, liga1, liga2);
     const aufSieger = new Set(playoff.filter((d) => d.siegerTeamId === d.liga2.teamId).map((d) => d.liga2.teamId));
     const abVerlierer = new Set(playoff.filter((d) => d.siegerTeamId === d.liga2.teamId).map((d) => d.liga1.teamId));
     promotedTeams = liga2.filter((t, i) => i < PLAYOFF_FEST || aufSieger.has(t.teamId));
