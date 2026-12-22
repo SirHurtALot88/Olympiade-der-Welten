@@ -112,3 +112,9 @@ export function computeBorrowingCapacity(input: {
     CAPACITY_CASH_SHARE * Math.max(0, input.cash) + CAPACITY_MARKET_VALUE_SHARE * Math.max(0, input.marketValueTotal);
   return roundCash(Math.max(0, teamwertCap - Math.max(0, input.currentOutstandingDebt)));
 }
+
+/**
+ * SAISON_KREDIT: eine Aufstockung geht nur, solange die Jahresraten ALLER Kredite danach hoechstens diesen Anteil der festen Planeinnahmen belegen
+ * (doppelt so viel wie beim freiwilligen Kredit), sonst waechst der Kredit unbegrenzt. Das Auffuellen auf den Mindestkader ist ausgenommen. `@stellschraube`
+ */
+export const SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE = 0.4;
