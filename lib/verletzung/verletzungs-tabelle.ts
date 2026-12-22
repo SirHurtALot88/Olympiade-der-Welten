@@ -35,10 +35,10 @@ export type SchwereZeile = {
 };
 
 export const SCHWERE: Record<VerletzungsSchwere, SchwereZeile> = {
-  leicht: { dauerMin: 1, dauerMax: 1, anteil: 0.4, pSchaden: 0, anteilPrimaer: 0, erholungSpieltage: 0 },
-  mittel: { dauerMin: 2, dauerMax: 3, anteil: 0.33, pSchaden: 0.12, anteilPrimaer: 0.08, erholungSpieltage: 10 },
-  schwer: { dauerMin: 4, dauerMax: 8, anteil: 0.2, pSchaden: 0.4, anteilPrimaer: 0.21, erholungSpieltage: 10 },
-  sehr_schwer: { dauerMin: 9, dauerMax: 16, anteil: 0.07, pSchaden: 0.75, anteilPrimaer: 0.42, erholungSpieltage: 20 },
+  leicht: { dauerMin: 1, dauerMax: 1, anteil: 0.7, pSchaden: 0, anteilPrimaer: 0, erholungSpieltage: 0 },
+  mittel: { dauerMin: 2, dauerMax: 3, anteil: 0.235, pSchaden: 0.12, anteilPrimaer: 0.08, erholungSpieltage: 10 },
+  schwer: { dauerMin: 4, dauerMax: 8, anteil: 0.05, pSchaden: 0.4, anteilPrimaer: 0.21, erholungSpieltage: 10 },
+  sehr_schwer: { dauerMin: 9, dauerMax: 16, anteil: 0.015, pSchaden: 0.75, anteilPrimaer: 0.42, erholungSpieltage: 20 },
 };
 
 /** Ab V4: das Zweitattribut verliert die Haelfte des Primaerverlusts; die Haelfte des Verlusts kommt zurueck, die andere bleibt als Narbe; Streuung des Zufallsfaktors (Log-Normal). */
@@ -51,17 +51,16 @@ export const NACH_DEM_MOMENT: Record<VerletzungsSchwere, number> = { leicht: 0.5
 
 export type GefahrStufe = "hoch" | "mittel" | "niedrig";
 
-/** Einsatzverletzung je Einsatz, Grundwert vor dem Haeufigkeitsfaktor (Papier Abschnitt 3): 1,2 / 0,45 / 0,08 Prozent. */
-export const GEFAHR_JE_EINSATZ: Record<GefahrStufe, number> = { hoch: 0.012, mittel: 0.0045, niedrig: 0.0008 };
-
 /**
- * Faktor auf den Grundwert, GEEICHT AM ZIEL „55 Einsatzverletzungen je Saison in der Liga mit 40 Teams“ = 1,375 je Team und Saison (Papier Fassung 3, Chris 21.12.: Haeufigkeit nur etwas niedriger
- * als in Fassung 1, daneben bleibt die Ausdauerverletzung). Der Faktor 2 aus dem Papier war an der Einsatzmischung des Abbilds gerechnet (vier Spieltage, fuenfmal wiederholt); der echte
- * Spielplan hat 20 Spieltage mit allen 20 Disziplinen je zweimal und viele Hochrisiko-Plaetze (TDM, Mini-DM, Battlefield, Hockey, Takeshi), dort ergab der Faktor 2 rechnerisch 2,16 je Team
- * (86 in 40 Teams) statt 1,4. Die Eichung 1,3 ergibt 1,40 je Team (56 in 40 Teams) bei neutraler Erschoepfung; Test `tests/verletzungs-folgen-wurf.test.ts` haelt das fest.
- * Keine Messung am echten Spiel (nur nach Chris' Ja).
+ * Einsatzverletzung je Einsatz, Grundwert vor Erschoepfung, Intensitaet und Reha: 10 / 3 / 0,2 Prozent (22.12.).
+ * Vorgabe: zusammen mit der Ausdauerverletzung rund 8 Prozent je Einsatz („zwischen Fussball und Rugby, Tendenz Rugby“, Chris 22.12.); der Zuwachs kommt fast nur aus leichten Faellen
+ * (Anteile in `SCHWERE`), schwer und sehr schwer zusammen hoechstens rund 0,4 je Team und Saison. Loest 1,2 / 0,45 / 0,08 Prozent mal 1,3 ab (rund 56 je Saison in 40 Teams, jetzt rund 240).
+ * Nur Rechnung (vereinfachtes Modell: 7,9 % je Einsatz, 0,35 schwere je Team und Saison), kein Messlauf.
  */
-export const HAEUFIGKEIT_FAKTOR = 1.3;
+export const GEFAHR_JE_EINSATZ: Record<GefahrStufe, number> = { hoch: 0.1, mittel: 0.03, niedrig: 0.002 };
+
+/** Master-Schraube auf alle drei Grundwerte; 1 = Tabelle wie oben. Test `tests/verletzungs-folgen-wurf.test.ts` haelt die Eichung fest. */
+export const HAEUFIGKEIT_FAKTOR = 1;
 
 export const GEFAHR_STUFE_JE_DISZIPLIN: Record<string, GefahrStufe> = {
   tdm: "hoch",

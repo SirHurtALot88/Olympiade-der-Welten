@@ -52,10 +52,10 @@ describe("Einsatzverletzung: Tabelle", () => {
     expect(SCHWERE.leicht.pSchaden).toBe(0);
   });
 
-  it("Gefahr je Disziplin: Faktor 1,3 auf 1,2 / 0,45 / 0,08 Prozent; unbekannte Disziplin wuerfelt nie", () => {
-    expect(gefahrJeEinsatz("tdm")).toBeCloseTo(0.0156, 10);
-    expect(gefahrJeEinsatz("basketball")).toBeCloseTo(0.00585, 10);
-    expect(gefahrJeEinsatz("showcase")).toBeCloseTo(0.00104, 10);
+  it("Gefahr je Disziplin: 10 / 3 / 0,2 Prozent; unbekannte Disziplin wuerfelt nie", () => {
+    expect(gefahrJeEinsatz("tdm")).toBeCloseTo(0.1, 10);
+    expect(gefahrJeEinsatz("basketball")).toBeCloseTo(0.03, 10);
+    expect(gefahrJeEinsatz("showcase")).toBeCloseTo(0.002, 10);
     expect(gefahrJeEinsatz("gibt-es-nicht")).toBe(0);
     expect(gefahrJeEinsatz(null)).toBe(0);
     expect(Object.keys(GEFAHR_STUFE_JE_DISZIPLIN)).toHaveLength(20);
@@ -85,13 +85,13 @@ describe("Einsatzverletzung: Modelltest gegen mc2.py", () => {
   const N = 200_000;
   const treffer = ziehe(N);
 
-  it("Haeufigkeit in einer hohen Disziplin: 1,56 Prozent je Einsatz", () => {
+  it("Haeufigkeit in einer hohen Disziplin: 10 Prozent je Einsatz", () => {
     const rate = treffer.length / N;
-    expect(rate).toBeGreaterThan(0.0145);
-    expect(rate).toBeLessThan(0.0167);
+    expect(rate).toBeGreaterThan(0.097);
+    expect(rate).toBeLessThan(0.103);
   });
 
-  it("Eichung am Ziel: im echten 20-Spieltage-Plan etwa 1,4 Einsatzverletzungen je Team und Saison (Papier: 55 in 40 Teams)", () => {
+  it("Eichung am Ziel: im echten 20-Spieltage-Plan bei neutraler Erschoepfung etwa 8,3 Einsatzverletzungen je Team und Saison", () => {
     // Plaetze je Disziplin und Seite in Saison 1 eines neuen Spiels (20 Spieltage, jede Disziplin zweimal), gelesen aus dem Spielplan.
     const plan = "climbing:5 basketball:6 breaking:4 time-trial:3 tdm:5 speed-schach:6 fechten:4 tennis:2 staffel:6 hockey:6 showcase:3 football:4 takeshis-castle:4 spurt:2 battlefield:2 mini-dm:3 eiskunstlauf:5 gewichtheben:2 i-spy:3 wettessen:5 football:2 showcase:5 eiskunstlauf:3 spurt:5 wettessen:2 mini-dm:6 battlefield:6 gewichtheben:5 breaking:3 basketball:4 takeshis-castle:6 hockey:4 i-spy:4 staffel:4 fechten:2 tennis:5 climbing:3 time-trial:6 speed-schach:3 tdm:2";
     let jeTeam = 0;
@@ -99,28 +99,27 @@ describe("Einsatzverletzung: Modelltest gegen mc2.py", () => {
       const [id, plaetze] = eintrag.split(":");
       jeTeam += Number(plaetze) * einsatzRisiko({ disziplinId: id, erschoepfung: 50, intensitaet: "normal" });
     }
-    expect(jeTeam).toBeGreaterThan(1.3);
-    expect(jeTeam).toBeLessThan(1.5);
-    expect(jeTeam * 40).toBeGreaterThan(52);
-    expect(jeTeam * 40).toBeLessThan(60);
+    // Neutral (Erschoepfung 50, ohne Reha) liegt ueber dem Spielwert: im Spiel sind die Spieler frischer und haben Reha, dann rund 6 je Team (240 in 40 Teams).
+    expect(jeTeam).toBeGreaterThan(8);
+    expect(jeTeam).toBeLessThan(8.7);
   });
 
-  it("Anteile der Schweren: 40 / 33 / 20 / 7 Prozent (je mit einem Prozentpunkt Luft)", () => {
+  it("Anteile der Schweren: 70 / 23,5 / 5 / 1,5 Prozent", () => {
     const anteil = (name: string) => treffer.filter((w) => w.schwere === name).length / treffer.length;
-    expect(Math.abs(anteil("leicht") - 0.4)).toBeLessThan(0.02);
-    expect(Math.abs(anteil("mittel") - 0.33)).toBeLessThan(0.02);
-    expect(Math.abs(anteil("schwer") - 0.2)).toBeLessThan(0.02);
-    expect(Math.abs(anteil("sehr_schwer") - 0.07)).toBeLessThan(0.012);
+    expect(Math.abs(anteil("leicht") - 0.7)).toBeLessThan(0.02);
+    expect(Math.abs(anteil("mittel") - 0.235)).toBeLessThan(0.02);
+    expect(Math.abs(anteil("schwer") - 0.05)).toBeLessThan(0.008);
+    expect(Math.abs(anteil("sehr_schwer") - 0.015)).toBeLessThan(0.004);
   });
 
-  it("Dauer: immer in der Spanne der Schwere, im Mittel etwa 3,3 Spieltage", () => {
+  it("Dauer: immer in der Spanne der Schwere, im Mittel etwa 1,8 Spieltage", () => {
     for (const w of treffer) {
       expect(w.dauer).toBeGreaterThanOrEqual(SCHWERE[w.schwere].dauerMin);
       expect(w.dauer).toBeLessThanOrEqual(SCHWERE[w.schwere].dauerMax);
     }
     const mittel = treffer.reduce((s, w) => s + w.dauer, 0) / treffer.length;
-    expect(mittel).toBeGreaterThan(3.1);
-    expect(mittel).toBeLessThan(3.5);
+    expect(mittel).toBeGreaterThan(1.65);
+    expect(mittel).toBeLessThan(1.9);
     // Alle Werte einer Spanne kommen vor (kein Klumpen).
     const sehrSchwer = new Set(treffer.filter((w) => w.schwere === "sehr_schwer").map((w) => w.dauer));
     expect(sehrSchwer.size).toBe(8);
@@ -154,12 +153,12 @@ describe("Einsatzverletzung: Faktoren verschieben, ohne zu deckeln", () => {
     const schwach = schwerAnteil({ health: 20 });
     const normal = schwerAnteil({ health: 50 });
     const stark = schwerAnteil({ health: 80 });
-    expect(schwach).toBeGreaterThan(normal + 0.04);
-    expect(stark).toBeLessThan(normal - 0.03);
+    expect(schwach).toBeGreaterThan(normal * 1.25);
+    expect(stark).toBeLessThan(normal * 0.8);
   });
 
   it("hohes Alter schiebt die Schwere nach oben, Erschoepfung die Haeufigkeit und die Schwere", () => {
-    expect(schwerAnteil({ alter: 38 })).toBeGreaterThan(schwerAnteil({ alter: 28 }) + 0.04);
+    expect(schwerAnteil({ alter: 38 })).toBeGreaterThan(schwerAnteil({ alter: 28 }) * 1.12);
     expect(ziehe(N, { erschoepfung: 95 }).length).toBeGreaterThan(ziehe(N, { erschoepfung: 5 }).length * 1.5);
     expect(schwerAnteil({ erschoepfung: 95 })).toBeGreaterThan(schwerAnteil({ erschoepfung: 5 }));
   });
