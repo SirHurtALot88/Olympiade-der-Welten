@@ -1194,18 +1194,12 @@ export default function EinsatzlisteModern(props: Props) {
         </span>
         {karte ? (
           <>
-            <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
-            <span className="elm-slot__wer">
-              <PassendText mindest={0.55} className="elm-slot__nm" data-bc-tip={karte.name}>
-                <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
-                  {karte.name}
-                </NamenLink>
-              </PassendText>
+            <span className="elm-slot__bild">
+              <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
               <span className="elm-slot__kl">
                 {karte.className ? (
                   <span className="elm-kl" style={{ "--kl": klassenFarbeVon(karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${karte.className}`}>
-                    <KlasseIkon klasse={karte.className} size="1.1em" />
-                    <span className="elm-kl__t">{karte.className}</span>
+                    <KlasseIkon klasse={karte.className} size="1.25em" />
                   </span>
                 ) : null}
                 {fm ? (
@@ -1214,6 +1208,13 @@ export default function EinsatzlisteModern(props: Props) {
                   </button>
                 ) : null}
               </span>
+            </span>
+            <span className="elm-slot__wer">
+              <PassendText mindest={0.55} className="elm-slot__nm" data-bc-tip={karte.name}>
+                <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="elm-slot-name">
+                  {karte.name}
+                </NamenLink>
+              </PassendText>
               <button
                 type="button"
                 className={`elm-slot__zahl${heuteVerletzt ? " is-verl" : ""}`}
@@ -1248,21 +1249,19 @@ export default function EinsatzlisteModern(props: Props) {
                 })}
               </span>
             ) : null}
-            <span className="elm-slot__fuss">
-              <span className={`elm-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
-                <i style={{ width: `${jetzt}%` }} />
-                <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
+            <span className="elm-vital">
+              <span className="elm-vital__k" data-testid={`elm-ausdauer-${slot.key}`}>
+                <small>Ausdauer</small>
+                <b>{eigeneLast ? <LastZahl b={eigeneLast} /> : "–"}</b>
+                <span className={`elm-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
+                  <i style={{ width: `${jetzt}%` }} />
+                  <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
+                </span>
               </span>
-              {eigeneLast ? (
-                <span className="elm-slot__aus">
-                  Ausdauer <LastZahl b={eigeneLast} />
-                </span>
-              ) : null}
-              {risiko ? (
-                <span className={`elm-slot__ris${risiko.riskPercent >= 5 ? " is-hoch" : ""}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
-                  {risiko.riskPercent >= 5 ? "⚠ " : ""}Risiko {f1(risiko.riskPercent)} %
-                </span>
-              ) : null}
+              <span className={`elm-vital__k${risiko && risiko.riskPercent >= 5 ? " is-hoch" : ""}`} data-testid={`elm-risiko-${slot.key}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
+                <small>Verletzung</small>
+                <b className="bc-t">{risiko ? `${risiko.riskPercent >= 5 ? "⚠ " : ""}${f1(risiko.riskPercent)} %` : "–"}</b>
+              </span>
             </span>
           </>
         ) : (

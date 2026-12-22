@@ -369,6 +369,10 @@
   grid-template-columns: repeat(var(--sp, 2), minmax(0, calc(var(--u) * 24)));
   justify-content: center;
 }
+/* Breaking: die Zeile „Waffen je Gang“ nimmt Hoehe weg, die Karten werden etwas kleiner statt zu rollen. */
+.elm .elm-feld:has(.elm-waffen) .elm-feld__box[data-n="6"] {
+  --u: clamp(11px, min(2.15cqw, 2.65cqh), 26px);
+}
 .elm .elm-feld__box[data-n="7"],
 .elm .elm-feld__box[data-n="8"] {
   --u: clamp(11px, min(1.6cqw, 2.2cqh), 22px);
@@ -492,8 +496,15 @@
   color: #fff;
   background: var(--bc-warn);
 }
-.elm .elm-slot__por {
+.elm .elm-slot__bild {
   grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  min-width: 0;
+}
+.elm .elm-slot__por {
   position: relative;
   display: grid;
   place-items: center;
@@ -533,22 +544,16 @@
 .elm .elm-slot__kl {
   display: flex;
   align-items: center;
-  gap: 0.45em;
-  min-width: 0;
-  font-size: 0.9em;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 0.78em;
   font-weight: 700;
   white-space: nowrap;
 }
 .elm .elm-slot__kl .elm-kl {
   display: inline-flex;
   align-items: center;
-  gap: 0.28em;
   color: var(--kl);
-  min-width: 0;
-}
-.elm .elm-slot__kl .elm-kl__t {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .elm .elm-slot__kl .fm-wz {
   padding: 0;
@@ -632,22 +637,61 @@
 .elm .elm-bau__k.is-basis b {
   color: #fff;
 }
-.elm .elm-slot__fuss {
+.elm .elm-vital {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35em;
   min-width: 0;
-  font-size: 0.85em;
-  font-weight: 600;
-  color: var(--bc-leise);
+}
+.elm .elm-vital__k {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  column-gap: 0.4em;
+  row-gap: 0.2em;
+  min-width: 0;
+  padding: 0.25em 0.45em 0.3em;
+  border-radius: 0.4em;
+  background: var(--bc-flaeche-2);
   white-space: nowrap;
+}
+.elm .elm-vital__k small {
+  grid-column: 1 / -1;
+  font-size: max(9px, 0.68em);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+}
+.elm .elm-vital__k b {
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+}
+.elm .elm-vital__k b .elm-lz {
+  font-size: 1em;
+  padding: 0 0.3em;
+}
+/* Erschoepfungsbalken ueber die ganze Breite des Kaestchens. */
+.elm .elm-vital__k .elm-ersch {
+  grid-column: 1 / -1;
+  height: 0.4em;
+}
+.elm .elm-vital__k.is-hoch {
+  background: color-mix(in srgb, var(--bc-warn) 22%, var(--bc-flaeche-2));
+  box-shadow: inset 0 0 0 1px var(--bc-warn);
+}
+.elm .elm-vital__k.is-hoch b {
+  color: #ff8b84;
 }
 .elm .elm-ersch {
   --ef: var(--bc-gut);
   position: relative;
-  flex: 1;
-  min-width: 2em;
+  min-width: 1.5em;
   height: 0.55em;
   overflow: hidden;
   border-radius: 99px;
@@ -671,14 +715,6 @@
 }
 .elm .elm-ersch u {
   background: repeating-linear-gradient(115deg, var(--ef) 0 3px, transparent 3px 6px);
-}
-.elm .elm-slot__aus .elm-lz {
-  font-size: 1em;
-  padding: 0.05em 0.35em;
-}
-.elm .elm-slot__ris.is-hoch {
-  color: var(--bc-warn);
-  font-weight: 700;
 }
 .elm .elm-slot__leer {
   grid-column: 1 / -1;
@@ -842,41 +878,50 @@
   align-items: stretch;
 }
 .elm .elm-duell .elm-slot {
-  grid-template-columns: 8.6em minmax(0, 1fr);
+  grid-template-columns: 8.6em minmax(0, 1fr) auto;
   grid-template-rows: auto auto auto auto;
-  row-gap: 0.3em;
+  grid-template-areas:
+    "bild ro ro"
+    "bild nm zahl"
+    "bild vital zahl"
+    "bild bau bau";
+  row-gap: 0.35em;
   padding-bottom: 0.45em;
 }
-.elm .elm-duell .elm-slot > * {
-  grid-column: 2;
+.elm .elm-duell .elm-slot.is-offen {
+  grid-template-areas: "ro ro ro" "leer leer leer" "leer leer leer" "leer leer leer";
 }
-.elm .elm-duell .elm-slot > .elm-slot__por {
-  grid-column: 1;
-  grid-row: 1 / -1;
+.elm .elm-duell .elm-slot > .elm-slot__ro {
+  grid-area: ro;
+}
+.elm .elm-duell .elm-slot > .elm-slot__bild {
+  grid-area: bild;
   align-self: center;
+}
+.elm .elm-duell .elm-slot__por {
   width: 8.6em;
   height: 8.6em;
 }
 .elm .elm-duell .elm-slot > .elm-slot__leer {
-  grid-column: 1 / -1;
+  grid-area: leer;
 }
-.elm .elm-duell .elm-slot > .elm-vs {
-  grid-column: 1 / -1;
+.elm .elm-duell .elm-slot > .elm-bau {
+  grid-area: bau;
+}
+.elm .elm-duell .elm-slot > .elm-vital {
+  grid-area: vital;
+  grid-template-columns: repeat(2, minmax(0, 11em));
 }
 .elm .elm-duell .elm-slot__wer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "nm zahl" "kl zahl";
-  align-content: center;
-  column-gap: 0.6em;
-  row-gap: 0.4em;
+  display: contents;
 }
 .elm .elm-duell .elm-slot__nm {
   grid-area: nm;
+  align-self: center;
   font-size: 1.6em;
 }
 .elm .elm-duell .elm-slot__kl {
-  grid-area: kl;
+  font-size: 0.95em;
 }
 .elm .elm-duell .elm-slot__zahl {
   grid-area: zahl;
@@ -1022,6 +1067,50 @@
 }
 
 /* ---------- schmale Fenster ---------- */
+/* Raster (sechs und mehr Plaetze): Klasse und Moral als kleines Schild auf dem Bild. So passt die Karte ohne Rollen. */
+.elm .elm-raster .elm-slot__bild {
+  position: relative;
+  align-self: start;
+}
+.elm .elm-raster .elm-slot__kl {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 0 0.3em;
+  border-radius: 0.35em;
+  background: rgba(6, 9, 14, 0.86);
+  z-index: 3;
+}
+/* Die kleine Pixel-Figur weicht nach oben, unten liegt das Schild. */
+.elm .elm-raster .elm-slot__bild .elm-kreis__fig.is-klein {
+  top: 1px;
+  bottom: auto;
+}
+/* Eine Zeile nur auf breiten Schirmen; schmal stehen Wort und Zahl untereinander (mehr Platz in der Hoehe). */
+@media (min-width: 1801px) {
+  .elm .elm-raster .elm-vital {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25em;
+  }
+  .elm .elm-raster .elm-vital__k {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3em;
+    padding: 0.12em 0.3em 0.36em;
+  }
+  .elm .elm-raster .elm-vital__k b {
+    font-size: 1.3em;
+  }
+  .elm .elm-raster .elm-vital__k .elm-ersch {
+    position: absolute;
+    left: 0.3em;
+    right: 0.3em;
+    bottom: 0.14em;
+    height: 0.24em;
+  }
+}
 @media (min-width: 761px) and (max-width: 1800px) {
   .elm .elm-mk {
     letter-spacing: 0;
@@ -1039,7 +1128,7 @@
   .elm .elm-raster > .elm-slot {
     grid-template-columns: 5em minmax(0, 1fr);
   }
-  .elm .elm-raster > .elm-slot > .elm-slot__por {
+  .elm .elm-raster > .elm-slot .elm-slot__por {
     width: 5em;
     height: 5em;
   }
@@ -1104,7 +1193,6 @@
     flex-basis: 100%;
   }
   .elm .elm-dz .elm-fv,
-  .elm .elm-slot:not(:only-child) .elm-kl__t,
   .elm .elm-slot__zahl small {
     display: none;
   }
@@ -1126,12 +1214,16 @@
   .elm .elm-duell .elm-slot {
     grid-template-columns: 5em minmax(0, 1fr);
   }
-  .elm .elm-duell .elm-slot > .elm-slot__por,
+  .elm .elm-duell .elm-slot__por,
   .elm .elm-duell .elm-geist__por {
     width: 5em;
     height: 5em;
   }
   .elm .elm-gegnerreihe {
     display: none;
+  }
+  .elm .elm-hand__kopf {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 }
