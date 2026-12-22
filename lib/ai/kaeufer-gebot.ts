@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -222,11 +223,13 @@ function bereiteTeamVor(
   // KB1b: der eine Gelegenheitskauf je Team und Saison, nur mit freiem Kaderplatz (Konzept 8c).
   const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && (kaderGroesse.get(teamId) ?? 0) < rosterMaxFuer(kaderPlusFuer(gameState));
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
+  // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
+  const spezialist = spezialistGewichtFuer(gameState, teamId);
   // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
     (view) => istAuslandKlubId(eintragJeSpieler.get(view.playerId)?.eintrag.teamId),
-    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand)),
+    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand) * spezialist(view.playerId)),
   );
   for (const kandidat of kandidatenViews) {
     const zeile = eintragJeSpieler.get(kandidat.playerId);
@@ -316,7 +319,7 @@ function bereiteTeamVor(
       ...(gewusst && gewusst.lernSpielraum > 0 && gewusst.marktwert > 0 ? { lern: { spielraum: gewusst.lernSpielraum, forderungBis: (richtpreis * gewusst.bis) / gewusst.marktwert } } : {}),
     });
   }
-  ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
+  ziele.sort((a, b) => b.vorsprung * spezialist(b.playerId) - a.vorsprung * spezialist(a.playerId) || (a.playerId < b.playerId ? -1 : 1));
   return {
     teamId,
     zustand,
