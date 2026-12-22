@@ -102,6 +102,8 @@ export function standMitFestenVerkaeufen(gameState: GameState, teamId: string): 
       ...gameState,
       teams: gameState.teams.map((t) => (t.teamId === teamId ? { ...t, cash: r2((t.cash ?? 0) + summe) } : t)),
       rosters: gameState.rosters.filter((r) => !weg.has(r.id)),
+      // Die Vormerkung ist damit verbraucht, sonst zöge `kaderMitZusagen` denselben Platz ein zweites Mal ab.
+      seasonState: { ...gameState.seasonState, verkaufVormerkungen: (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => !(v.teamId === teamId && verkaeufe.some((f) => f.playerId === v.playerId))) },
       transferHistory: [...(gameState.transferHistory ?? []), ...buchungen],
     },
   };

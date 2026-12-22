@@ -17,6 +17,7 @@
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
+import { festeVerkaeufeFuer } from "@/lib/market/feste-verkaeufe";
 import { istMittelFensterOffen, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen, wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
@@ -28,7 +29,7 @@ import {
   kaufZusageAktiv,
   naechstesKaufFenster,
   zugesagtAnderswo,
-  ZUGESAGT_ANDERSWO_GRUND,
+  ZUGESAGT_ANDERSWO_GRUND, ZUSAGE_GEPLATZT_KENNUNG,
   type KaufZusageKonditionen,
 } from "@/lib/market/kauf-zusage";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -173,7 +174,15 @@ export type KaufVormerkungAusfuehrung = {
  * einer Zeile im Verlauf entfallen (bis zum naechsten Kauffenster waere sie vom Marktwert und vom Kader her ohnehin veraltet).
  * Vormerkungen aus frueheren Saisons fallen still weg. Ohne offenes Fenster oder ohne Vormerkung passiert nichts.
  */
-export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: PersistenceService }): KaufVormerkungAusfuehrung[] {
+export function fuehreKaufVormerkungenAus(input: {
+  saveId: string;
+  persistence: PersistenceService;
+  /**
+   * FESTE VERKÄUFE (22.12.): angenommene Angebote laufen erst NACH den Vormerkungen. „vor_angeboten“ lässt deshalb die Einigungen eines
+   * Teams liegen, das noch auf so einen Verkauf wartet; „nach_angeboten“ holt genau diese nach.
+   */
+  durchgang?: "vor_angeboten" | "nach_angeboten";
+}): KaufVormerkungAusfuehrung[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   const unsortiert = save.gameState.seasonState.kaufVormerkungen ?? [];
@@ -181,7 +190,13 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
   // bei Gleichstand der Mensch vor der KI, dann die Reihenfolge der Vormerkung. Ohne den Stempel bleibt die Reihenfolge wie vorher.
   const nachGebot = kiVormerkenFuer(save.gameState) === "neu" && transferImmerAktiv(save.gameState) ? sortiereNachGebot(unsortiert) : unsortiert;
   // KAUF_ZUSAGE: Einigungen zuerst, sie sind vergeben (eine blosse Vormerkung anderer kommt nie dazwischen).
-  const offene = [...nachGebot.filter((v) => v.zusage), ...nachGebot.filter((v) => !v.zusage)];
+  const alle = [...nachGebot.filter((v) => v.zusage), ...nachGebot.filter((v) => !v.zusage)];
+  const offene =
+    input.durchgang === "nach_angeboten"
+      ? alle.filter((v) => v.zusage)
+      : input.durchgang === "vor_angeboten"
+        ? alle.filter((v) => !(v.zusage && festeVerkaeufeFuer(save.gameState, v.teamId).some((f) => f.quelle !== "vormerkung")))
+        : alle;
   // Ausgefuehrt wird, sobald ein Kauffenster offen ist: Saisonmitte oder Saisonwechsel (Station nach den Vertraegen, Stempel `transferWechsel`).
   if (offene.length === 0 || !(istMittelFensterOffen(save.gameState) || istWechselFensterOffen(save.gameState))) return [];
 
@@ -260,7 +275,10 @@ export function fuehreKaufVormerkungenAus(input: { saveId: string; persistence: 
       const team = nachher.gameState.teams.find((t) => t.teamId === e.teamId);
       const wer = `${spieler?.name ?? "Spieler"} (${team?.name ?? e.teamId})`;
       return {
-        id: `kaufvormerkung-log-${e.teamId}-${e.playerId}-${Date.now()}`,
+        // Eine geplatzte Einigung bekommt zusätzlich eine Postfach-Meldung (`buildZusageGeplatztMeldungen` liest diese Kennung).
+        id: zusageTeamVormerkungen.has(`${e.teamId}:${e.playerId}`) && e.ergebnis !== "gekauft"
+          ? `${ZUSAGE_GEPLATZT_KENNUNG}${nachher.gameState.season.id}--${e.teamId}--${e.playerId}-${Date.now()}`
+          : `kaufvormerkung-log-${e.teamId}-${e.playerId}-${Date.now()}`,
         type: "transfer" as const,
         message: zusageTeamVormerkungen.has(`${e.teamId}:${e.playerId}`)
           ? e.ergebnis === "gekauft"

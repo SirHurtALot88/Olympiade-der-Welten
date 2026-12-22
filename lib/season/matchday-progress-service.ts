@@ -655,7 +655,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // VORGEMERKTE KAEUFE (18.12., lib/market/kauf-vormerkung.ts): im Fenster zur Saisonmitte, nach den Verkaeufen (Kasse) und vor der KI.
   try {
-    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten" });
   } catch {
     // Wie oben.
   }
@@ -705,6 +705,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // Ohne Regel oder Welt ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
+  } catch {
+    // Wie oben.
+  }
+  // FESTE VERKÄUFE (22.12.): Einigungen, die auf einen angenommenen Verkauf gewartet haben, jetzt wo er gebucht ist.
+  try {
+    fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "nach_angeboten" });
   } catch {
     // Wie oben.
   }

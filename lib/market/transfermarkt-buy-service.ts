@@ -117,6 +117,8 @@ export type TransfermarktBuyParams = {
 };
 
 export type TransfermarktBuyPreview = {
+  /** FESTE VERKÄUFE (22.12.): sichere Verkäufe, mit denen die Einigung gerechnet ist; `noetig` = ohne sie ginge sie nicht. */
+  festeVerkaeufe?: { namen: string[]; erloes: number; noetig: boolean } | null;
   canBuy: boolean;
   blockingReasons: string[];
   warnings: string[];

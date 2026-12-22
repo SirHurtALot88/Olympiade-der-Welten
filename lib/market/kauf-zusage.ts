@@ -28,6 +28,9 @@ export type ZusageVertrag = {
 /** Sperrgrund im Kaufweg: ein anderes Team hat sich mit ihm schon geeinigt. */
 export const ZUGESAGT_ANDERSWO_GRUND = "player_zugesagt_anderswo";
 
+/** Anfang der Verlaufs-Kennung einer geplatzten Einigung; danach `<saison>--<team>--<spieler>-<zeit>`. Das Postfach liest sie. */
+export const ZUSAGE_GEPLATZT_KENNUNG = "kaufzusage-geplatzt-";
+
 type Vormerkung = NonNullable<GameState["seasonState"]["kaufVormerkungen"]>[number];
 
 /** Welches Kauffenster führt eine Vormerkung von jetzt an als nächstes aus? `null`: keines mehr in dieser Saison. */

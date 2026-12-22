@@ -17,6 +17,7 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
@@ -357,6 +358,25 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
   });
 }
 
+/** FESTE VERKÄUFE (22.12.): eine geplatzte Einigung (z. B. weil der Verkauf, an dem sie hing, nicht kam) steht in dieser Saison im Postfach. */
+export function buildZusageGeplatztMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  const anfang = `${ZUSAGE_GEPLATZT_KENNUNG}${input.gameState.season.id}--${input.team.teamId}--`;
+  return (input.gameState.logs ?? [])
+    .filter((log) => log.id.startsWith(anfang))
+    .map((log) => ({
+      ...basis(input),
+      itemId: `${log.id}:${input.saveId}`,
+      category: "transfer" as const,
+      severity: "warning" as const,
+      title: "Zugesagter Wechsel geplatzt",
+      description: log.message,
+      ctaLabel: "Zum Markt",
+      targetView: "transfermarkt",
+      targetParams: { team: input.team.teamId },
+      source: "kauf_zusage",
+    }));
+}
+
 /** Quelle der Meldung zur Kasse im Minus. */
 export const KASSE_MINUS_QUELLE = "kasse_minus";
 
@@ -425,6 +445,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
     ...buildAuslandsAngebotMeldungen(input),
+    ...buildZusageGeplatztMeldungen(input),
     ...buildAngebotMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
     ...buildVorvertragMeldungen(input),

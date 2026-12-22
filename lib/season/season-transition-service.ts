@@ -773,7 +773,7 @@ export async function advanceSeasonTransitionStep(
   let gameStateNachFensterOeffnung = gameStateNachVormerkung;
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
-      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten" });
       // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
       const angebotsWechsel = [...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false }), ...fuehreNachrueckRunden({ saveId: save.saveId, persistence })];
       // AUSLAND_MARKT (22.12.): wie im Spieltagsabschluss schauen danach die KI-Klubs ins Ausland, und die Auslandsklubs bieten fuer unsere Spieler.
@@ -785,6 +785,8 @@ export async function advanceSeasonTransitionStep(
           auslandsWechsel += fuehreAuslandsWechselFensterAus({ saveId: save.saveId, persistence }).neu;
         });
       }
+      // FESTE VERKÄUFE (22.12.): Einigungen, die auf einen angenommenen Verkauf gewartet haben, jetzt wo er gebucht ist.
+      ausfuehrungen.push(...fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "nach_angeboten" }));
       if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0 || auslandsWechsel > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }

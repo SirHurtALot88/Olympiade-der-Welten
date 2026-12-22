@@ -1169,7 +1169,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             teamGehalt={teamGehalt}
             kader={kader}
             kaderMin={kaderMin}
-            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
+            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash + (zusageFenster ? (geld?.daten.festeVerkaeufe?.erloes ?? 0) : 0) ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
             geld={geld}
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}

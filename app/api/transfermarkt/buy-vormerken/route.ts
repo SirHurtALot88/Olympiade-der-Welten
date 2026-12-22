@@ -118,7 +118,7 @@ export async function POST(request: Request) {
       if (!zusage) {
         return NextResponse.json({ success: false, error: vorschau.blockingReasons[0] ?? "kauf_nicht_moeglich", ...antwortLesen(gameState) }, { status: 409 });
       }
-      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, marktwert: vorschau.currentValue ?? null, kasse: vorschau.cashBefore ?? null, zusage });
+      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, marktwert: vorschau.currentValue ?? null, kasse: vorschau.cashBefore == null ? null : vorschau.cashBefore + (vorschau.festeVerkaeufe?.erloes ?? 0), zusage });
       if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
       naechsterStand = ergebnis.gameState;
     } else if (aktion === "vormerken") {

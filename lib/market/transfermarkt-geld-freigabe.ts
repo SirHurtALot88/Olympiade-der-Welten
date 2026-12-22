@@ -13,6 +13,7 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
+import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -42,6 +43,8 @@ export type GeldDaten = {
   umschichtung: { aktuell: number; von: number; bis: number; grenze: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
   apron?: ApronAnzeige | null;
+  /** FESTE VERKÄUFE (22.12.): mit diesen sicheren Verkäufen ist die Freigabe gerechnet (nur bei Einigungen fürs Fenster). */
+  festeVerkaeufe?: { namen: string[]; erloes: number } | null;
 };
 
 export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean };
@@ -98,8 +101,11 @@ function aufrunden(wert: number, schritt: number, richtung: 1 | -1): number {
 }
 
 /** Baut die Tafel „Geld & Freigabe“ für EIN Team aus dem Spielstand. Das Team kommt vom Aufrufer (aktiver Manager), nie geraten. */
-export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFreigabe {
-  const rahmen: KaufRahmen = kaufRahmen(gameState, teamId);
+export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?: { mitFestenVerkaeufen?: boolean }): GeldFreigabe {
+  // FESTE VERKÄUFE: geprüft wird wie im Kaufweg gegen den Stand nach den sicheren Verkäufen; `daten.kasse` bleibt die echte Kasse.
+  const rechnen = (stand: GameState) => (optionen?.mitFestenVerkaeufen ? standMitFestenVerkaeufen(stand, teamId) : { gameState: stand, verkaeufe: [] });
+  const { gameState: rechen, verkaeufe } = rechnen(gameState);
+  const rahmen: KaufRahmen = kaufRahmen(rechen, teamId);
   const stand = rahmen.stand;
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   // KAUF_ZUSAGE: was für zugesagte Neuzugänge festgehalten ist, ist nicht mehr frei (dieselbe Rechnung wie der Kaufweg).
@@ -130,10 +136,11 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       verhaeltnis: stand.umschichten.verhaeltnis,
     },
     apron: apronAnzeige(gameState, teamId),
+    festeVerkaeufe: verkaeufe.length > 0 ? { namen: verkaeufe.map((v) => v.name), erloes: Math.round(verkaeufe.reduce((summe, v) => summe + v.erloes, 0) * 100) / 100 } : null,
   };
   function pruefeRahmen(r: KaufRahmen, eingabe: KaufEingabe): KaufPruefung {
     const kaderIst = r.stand.kaderpflicht.kaderIst + gebunden.kader;
-    const kasseJetzt = (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - gebunden.kasse;
+    const kasseJetzt = (rechen.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - gebunden.kasse;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
@@ -217,7 +224,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     for (let runde = 0; runde < 8; runde += 1) {
       const r = setzeUmschichtung(gameState, teamId, ziel);
       if (!r.ok) return keine(r.reason === "ueber_der_grenze" ? grenzText() : r.meldung);
-      const p2 = pruefeRahmen(kaufRahmen(r.gameState, teamId), eingabe);
+      const p2 = pruefeRahmen(kaufRahmen(rechnen(r.gameState).gameState, teamId), eingabe);
       if (p2.passt) {
         const delta = r1(ziel - u0);
         const von = richtung > 0 ? "dem Transfertopf in den Gehaltstopf" : "dem Gehaltstopf in den Transfertopf";
