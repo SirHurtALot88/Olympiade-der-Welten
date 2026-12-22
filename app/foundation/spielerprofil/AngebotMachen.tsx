@@ -4,16 +4,21 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { AngebotKlauseln, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText, gegenZahlweise, zahlweiseText } from "@/lib/market/angebot-lesen";
 import { REGLER, VERHANDLUNG, aufRaster, verhandlungsAbstand, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
+import { KLAUSELN, KLAUSEL_WORT_TEXT, bonusMaxFuer, klauselSaetze } from "@/lib/market/klauseln";
+import { NEIN_TEXT } from "@/lib/market/spieler-gespraech-text";
+import { SpielerGespraech } from "./SpielerGespraech";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { vormerkGrundText } from "@/lib/market/vormerk-regel";
-import { geld } from "./bausteine";
+import { geld, marktwertGeld } from "./bausteine";
 import type { AngebotWeg } from "./TabVertrag";
 import { GeduldPunkte, ReglerZeile } from "./VerhandlungRegler";
 
@@ -56,6 +61,12 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const [gesamt, setGesamt] = useState<number>(marktwert > 0 ? aufRaster(marktwert) : 0);
   const [raten, setRaten] = useState(0);
   const [sofort, setSofort] = useState<number>(0);
+  // KLAUSELN (S7, Stempel `verhandlungKlauseln`): Weiterverkaufsanteil in 5-%-Schritten (nur vom Gewinn) und Einsatz-Bonus (nach X Einsaetzen, Betrag in 0,5er-Schritten).
+  const klauselnAktiv = verhandlungKlauselnAktivFuer(gameState, matchdayId);
+  const [weiterverkauf, setWeiterverkauf] = useState(0);
+  const [bonusEinsaetze, setBonusEinsaetze] = useState(0);
+  const [bonusBetrag, setBonusBetrag] = useState(0);
+  const [klauselWorte, setKlauselWorte] = useState<{ weiterverkauf: keyof typeof KLAUSEL_WORT_TEXT | null; bonus: keyof typeof KLAUSEL_WORT_TEXT | null } | null>(null);
   const [wunsch, setWunsch] = useState<VerhandlungsWunsch | null>(null);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -68,6 +79,9 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const gegen = laufend?.status === "gegenforderung" ? gegenZahlweise(laufend) : null;
   const nachbessern = verhandlung && laufend?.status === "gegenforderung" && !laufend.letztes;
   const nurAntworten = verhandlung && laufend?.status === "gegenforderung" && Boolean(laufend.letztes);
+  // VERHANDLUNG-SPIELER (S5): die Klubs sind einig; mit Stempel redet jetzt der Spieler mit (Gehalt, Laufzeit, Kaderrolle).
+  const klubsEinig = verhandlung && laufend?.status === "angenommen";
+  const spielerRedet = klubsEinig && verhandlungSpielerAktivFuer(gameState, matchdayId) && Boolean(weg.spieler);
 
   // Wunschvorschlag des Verkaeufers holen (nur lesen); neu holen, wenn sich der Vorgang aendert (Geduld und Sperre aendern sich mit jeder Antwort).
   const vorgangsMarke = `${letztes?.id ?? ""}:${letztes?.status ?? ""}:${letztes?.runde ?? 0}:${gameState.season.currentMatchday}`;
@@ -98,7 +112,37 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
     setGesamt(gegen.betrag);
     setRaten(gegen.raten);
     setSofort(gegen.sofort);
+    // Die Klauseln des Gebots bleiben stehen, bis der Spieler sie schiebt.
+    setWeiterverkauf(laufend?.klauseln?.weiterverkaufProzent ?? 0);
+    setBonusEinsaetze(laufend?.klauseln?.einsatzBonus?.einsaetze ?? 0);
+    setBonusBetrag(laufend?.klauseln?.einsatzBonus?.betrag ?? 0);
   }, [gegenMarke]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Die Klauseln, die der Kasten gerade eingestellt hat (leer = keine); der Server bringt sie in die erlaubte Form und bewertet sie.
+  const klauselnEingabe: AngebotKlauseln | null = klauselnAktiv
+    ? {
+        weiterverkaufProzent: weiterverkauf,
+        einsatzBonus: bonusEinsaetze > 0 && bonusBetrag > 0 ? { einsaetze: bonusEinsaetze, betrag: bonusBetrag } : null,
+      }
+    : null;
+  const klauselnMarke = `${weiterverkauf}:${bonusEinsaetze}:${bonusBetrag}:${Math.round(gesamt * 10)}`;
+  // Wie viel die Klauseln dem Verkaeufer wert sind, kommt vom Server als WORT (nie als Zahl); kurz gewartet, damit nicht jeder Schritt am Regler einen Aufruf macht.
+  useEffect(() => {
+    if (!klauselnAktiv || !weg.wunsch || !weg.meinTeamId || weg.meinTeamId === data.teamId) return;
+    if (weiterverkauf <= 0 && !(bonusEinsaetze > 0 && bonusBetrag > 0)) {
+      setKlauselWorte(null);
+      return;
+    }
+    let weiter = true;
+    const timer = setTimeout(() => {
+      void weg.wunsch?.(data.playerId, { klauseln: klauselnEingabe, betrag: gesamt }).then((antwort) => {
+        if (weiter && antwort?.ok) setKlauselWorte(antwort.klauselWorte ?? null);
+      });
+    }, 250);
+    return () => {
+      weiter = false;
+      clearTimeout(timer);
+    };
+  }, [klauselnAktiv, klauselnMarke]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
 
   const reglerMax = Math.max(aufRaster(Math.max(marktwert, 1) * 3), wunschBetrag != null ? aufRaster(wunschBetrag * 2) : 0, 10);
@@ -136,8 +180,8 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
       const betrag = Math.round(gesamt * 100) / 100;
       const antwort =
         nachbessern && laufend && weg.antworte
-          ? await weg.antworte(laufend.id, "nachbessern", betrag, ratenParam)
-          : await weg.biete(data.playerId, betrag, ratenParam);
+          ? await weg.antworte(laufend.id, "nachbessern", betrag, ratenParam, klauselnAktiv ? klauselnEingabe : undefined)
+          : await weg.biete(data.playerId, betrag, ratenParam, klauselnEingabe);
       setMeldung(
         antwort.ok
           ? { ok: true, text: verhandlung ? "Gebot abgegeben." : "Angebot abgegeben. Das Team antwortet im nächsten Spieltagsabschluss, das Geld ist reserviert." }
@@ -193,6 +237,26 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           ))}
         </ul>
       ) : null}
+      {verhandlung && wunsch?.ok && wunsch.ausstieg ? (
+        <div className="spr-angebot-ausstieg" data-testid="spielerprofil-angebot-ausstieg" title="Seine Ausstiegsklausel: Wer mindestens so viel auf einen Schlag bietet, holt ihn ohne Verhandlung mit dem Team. Danach redet er selbst mit.">
+          <span>
+            {pronomen(data.gender).Er} hat eine Ausstiegsklausel über <b>{geld(wunsch.ausstieg.betrag, 1)}</b>. Wer so viel sofort bietet, holt {pronomen(data.gender).ihn} ohne Verhandlung.
+          </span>
+          <button
+            type="button"
+            className="spr-kn is-gold"
+            disabled={reglerZu || (gesamt === wunsch.ausstieg.betrag && raten === 0)}
+            onClick={() => {
+              setGesamt(wunsch.ausstieg!.betrag);
+              setRaten(0);
+              setSofort(0);
+            }}
+            data-testid="spielerprofil-angebot-ausstieg-ziehen"
+          >
+            Klausel ziehen
+          </button>
+        </div>
+      ) : null}
       {paket ? (
         <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt (und, wenn es eines gibt, das Handgeld) kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
           <span>
@@ -229,10 +293,13 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
         <>
           {laufend && verhandlung ? (
             <div data-testid="spielerprofil-angebot-laufend">
-              Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>, {liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
+              Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>,{" "}
+              {klubsEinig ? "die Klubs sind sich einig, der Wechsel läuft im Transferfenster" : liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
+              {klauselSaetze(laufend.klauseln, ohneC).length > 0 ? <span data-testid="spielerprofil-angebot-laufend-klauseln"> Dazu: {klauselSaetze(laufend.klauseln, ohneC).join(", ")}.</span> : null}
             </div>
           ) : null}
-          {gesperrt || nichtZuHaben ? null : (
+          {spielerRedet && laufend ? <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} /> : null}
+          {gesperrt || nichtZuHaben || klubsEinig ? null : (
             <>
           <ReglerZeile
             label={ratenAktiv && raten > 0 ? "Gesamtpreis" : "Dein Gebot"}
@@ -277,6 +344,57 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
               ) : null}
             </>
           ) : null}
+          {klauselnAktiv ? (
+            <div className="spr-angebot-klauseln" data-testid="spielerprofil-angebot-klauseln" title="Neben dem Geld kannst du dem Team etwas anbieten, das später zählt: einen Anteil am Gewinn, wenn du den Spieler weiterverkaufst, oder einen Bonus, wenn er oft genug spielt. Wie viel das Team davon hält, hängt von Alter, Potenzial und seinem Platz in deinem Kader ab.">
+              <ReglerZeile
+                label="Weiterverkauf"
+                wert={weiterverkauf}
+                min={0}
+                max={KLAUSELN.weiterverkaufMax}
+                schritt={KLAUSELN.weiterverkaufSchritt}
+                anzeige={weiterverkauf === 0 ? "kein Anteil" : `${weiterverkauf} % vom Gewinn`}
+                onChange={setWeiterverkauf}
+                disabled={reglerZu}
+                hinweis="Verkaufst du den Spieler später mit Gewinn (Verkaufspreis minus dein Kaufpreis), bekommt das Team diesen Anteil davon, automatisch. Nie bei Verlust. Gilt fünf Saisons, einmal. Ein Talent mit Aufstiegschancen ist dem Team viel wert, ein alternder Spieler nichts."
+                testId="spielerprofil-angebot-regler-weiterverkauf"
+              />
+              <ReglerZeile
+                label="Bonus ab Einsätzen"
+                wert={bonusEinsaetze}
+                min={0}
+                max={KLAUSELN.einsaetzeMax}
+                schritt={KLAUSELN.einsaetzeSchritt}
+                anzeige={bonusEinsaetze === 0 ? "kein Bonus" : `nach ${bonusEinsaetze} Einsätzen`}
+                onChange={(neu) => {
+                  setBonusEinsaetze(neu);
+                  if (neu > 0 && bonusBetrag === 0) setBonusBetrag(KLAUSELN.bonusSchritt * 2);
+                  if (neu === 0) setBonusBetrag(0);
+                }}
+                disabled={reglerZu}
+                hinweis="Hat der Spieler bei dir so viele Einsätze (jede Disziplin zählt), zahlst du dem Team einmal den Bonus. Spielt er nicht, kostet es nichts. Gilt zwei Saisons."
+                testId="spielerprofil-angebot-regler-bonus-einsaetze"
+              />
+              {bonusEinsaetze > 0 ? (
+                <ReglerZeile
+                  label="Bonus"
+                  wert={bonusBetrag}
+                  min={KLAUSELN.bonusSchritt}
+                  max={Math.max(KLAUSELN.bonusSchritt, bonusMaxFuer(marktwert))}
+                  schritt={KLAUSELN.bonusSchritt}
+                  anzeige={`${ohneC(bonusBetrag)} C`}
+                  onChange={setBonusBetrag}
+                  disabled={reglerZu}
+                  testId="spielerprofil-angebot-regler-bonus-betrag"
+                />
+              ) : null}
+              {klauselWorte && (klauselWorte.weiterverkauf || klauselWorte.bonus) ? (
+                <div className="spr-angebot-klausel-urteil" data-testid="spielerprofil-angebot-klausel-urteil">
+                  {klauselWorte.weiterverkauf ? <span>Den Anteil hält das Team für <b>{KLAUSEL_WORT_TEXT[klauselWorte.weiterverkauf]}</b>.</span> : null}
+                  {klauselWorte.bonus ? <span> Den Bonus hält es für <b>{KLAUSEL_WORT_TEXT[klauselWorte.bonus]}</b>.</span> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
             </>
           )}
           {warnung ? (
@@ -290,8 +408,8 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
             </div>
           ) : null}
           <div className="spr-angebot-zeile">
-            <small>Marktwert {geld(marktwert, 1)}</small>
-            {nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
+            <small>Marktwert {marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</small>
+            {klubsEinig ? null : nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
               <>
                 <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
                   Angebot annehmen
@@ -311,6 +429,11 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
               </button>
             )}
           </div>
+          {letztes && !angebotLebt(letztes) && letztes.grund === "spieler_nein" ? (
+            <blockquote className="spr-angebot-spruch is-geplatzt" data-testid="spielerprofil-angebot-spieler-nein">
+              {NEIN_TEXT[letztes.spieler?.neinGrund ?? "geld"]}
+            </blockquote>
+          ) : null}
           {letztes && !angebotLebt(letztes) ? (
             <div data-testid="spielerprofil-angebot-letztes">
               Dein letztes Gebot ({geld(letztes.betrag, 1)}): {ANGEBOT_STATUS_TEXT[letztes.status]}

@@ -77,6 +77,7 @@ import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
+import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import "./team-modern.css";
 import "./team-ansichten.css";
 
@@ -868,6 +869,7 @@ export default function TeamModern(props: TeamModernProps) {
       <div className="tsm-koerper">
         {reiterTab === "roster" ? (
           <BcPanel
+            {...tastenListe('[data-testid="team-karte"], [data-testid="team-liste"] tbody tr', { haupt: true })}
             className="tsm-kader"
             titel="Kader"
             kopfInhalt={

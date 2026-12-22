@@ -247,6 +247,8 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-dt .spr-fu .spr-sp { flex: 1; }
 .spr-dt .spr-hz { position: absolute; right: 0; top: 0; font-size: 0.6em; font-weight: 700; letter-spacing: 0.1em; padding: 0.05em 0.4em; background: var(--bc-gold); color: #17120a; border-radius: 0 0 0 0.3em; }
 .spr-dt .spr-b6 { color: var(--bc-gold); font-weight: 700; }
+/* Die Zahl sitzt etwas tiefer, damit die TOP-Marke oben rechts sie nicht verdeckt. */
+.spr-dt > strong { position: relative; top: 0.25em; }
 .spr-dd { display: flex; flex-direction: column; gap: 0.5em; flex: 1; min-height: 0; padding: 0.7em 0.9em 0.8em; overflow: hidden auto; }
 .spr-ddk { position: relative; height: 5.6em; border-radius: 0.5em; overflow: hidden; border: 1px solid var(--bc-linie-2); flex: none; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; padding: 0.5em 0.8em; }
 .spr-ddk::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--bild, none) center/cover; image-rendering: pixelated; }
@@ -330,6 +332,11 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-kz.is-kopf > * { font-size: 0.708em; }
 .spr-kz.is-kopf { border-top: 0; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; position: sticky; top: 0; background: var(--bc-flaeche-1); }
 .spr-kz > * { overflow: hidden; text-overflow: ellipsis; }
+/* Lange Spaltenköpfe („PP-Rang Saison“, „Tag · Team“) brechen um, statt abgeschnitten zu werden. */
+.spr-kz.is-kopf { align-items: end; }
+.spr-kz.is-kopf > * { white-space: normal; line-height: 1.15; }
+.spr .awd-lauf.is-kopf { letter-spacing: 0.02em; align-items: end; }
+.spr .awd-lauf.is-kopf > span { white-space: normal; line-height: 1.15; }
 .spr-kz > :nth-child(n + 3) { text-align: right; }
 .spr-kz.is-aktiv { background: linear-gradient(90deg, rgba(240, 195, 90, 0.12), transparent); }
 .spr-story { font-size: 0.95em; line-height: 1.4; color: var(--bc-creme); overflow: hidden auto; }
@@ -623,3 +630,25 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-slot--start .spr-seg button { padding: 0.24em 0.5em; font-size: 0.72em; }
 .spr-slot .vgl-knopf { max-width: 7.5em; }
 .spr-slot .spr-blaettern--start { gap: 0.3em; }
+
+/* VERHANDLUNG-SPIELER (S5, 21.12.): Spielergespraech im Angebotskasten, Kaderrollen als sechs Karten */
+.spr-ent .spr-gespraech { display: flex; flex-direction: column; gap: 0.4em; padding: 0.5em 0.7em; border: 1px solid var(--bc-linie-2); border-left: 3px solid var(--bc-gold, #d9b45a); background: var(--bc-flaeche-2, var(--bc-flaeche)); border-radius: 0.35em; }
+.spr-ent .spr-rollen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35em; }
+.spr-ent .spr-rolle { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1em; padding: 0.35em 0.4em; text-align: left; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche); color: var(--bc-tinte); cursor: pointer; font-family: var(--schrift-zahl); }
+.spr-ent .spr-rolle b { max-width: 100%; font-family: var(--schrift-haus); font-size: 0.7em; letter-spacing: -0.01em; overflow-wrap: anywhere; line-height: 1.25; }
+.spr-ent .spr-rolle small { font-size: 0.8em; color: var(--bc-leise); }
+.spr-ent .spr-rolle small.is-plus { color: var(--bc-gruen, #8fd18f); }
+.spr-ent .spr-rolle small.is-minus { color: var(--bc-rot, #e48b8b); }
+.spr-ent .spr-rolle.ist-erwartet { border-style: dashed; }
+.spr-ent .spr-rolle.ist-gewaehlt { border-color: var(--bc-gold, #d9b45a); box-shadow: inset 0 0 0 1px var(--bc-gold, #d9b45a); background: var(--bc-flaeche-3, var(--bc-flaeche)); }
+.spr-ent .spr-rolle:disabled { opacity: 0.6; cursor: default; }
+
+/* KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Angebotskasten, Regler wie die Ablöse, Urteil als Wort. */
+.spr-angebot-klauseln { display: grid; gap: 4px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.14); }
+.spr-angebot-klausel-urteil { font-size: 0.82em; opacity: 0.9; }
+
+.spr-ent .spr-angebot-ausstieg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5em; padding: 0.35em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); font-size: 0.95em; }
+.spr-ent .spr-gespraech-forderung { display: grid; gap: 0.3em; padding: 0.4em 0.6em; border-left: 2px solid var(--bc-gold, #d9b45a); }
+.spr-ent .spr-gespraech-forderung-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.spr-ent .spr-gespraech-forderung small.is-plus { color: var(--bc-gruen, #7fcf8e); }
+.spr-ent .spr-gespraech-forderung small.is-minus { color: var(--bc-rot, #e48b8b); }

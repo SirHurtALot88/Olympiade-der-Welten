@@ -300,7 +300,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
       label: POSTEN_LABEL.medaillen,
       amount: round2(num(parts.medaillenCash)),
       counted: true,
-      note: "Disziplin-Medaillen und Farb-Meister (aus dem Rangprämien-Topf)",
+      note: "Disziplin-Medaillen und Farb-Meister (zahlt die Liga)",
     },
     {
       key: "apron",

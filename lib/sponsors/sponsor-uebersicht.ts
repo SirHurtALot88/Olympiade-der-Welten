@@ -11,7 +11,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { summeSpieltagBuchungen, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { resolveSeasonGuvForTeam } from "@/lib/finance/season-guv-resolver";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
-import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import {
   SPONSOR_FARBEN,
@@ -41,6 +41,7 @@ import {
 } from "@/lib/sponsors/sponsor-topf-buchung";
 import { fuelleFehlendeVertraege } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { sponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
+import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
 export type UebersichtZeile = {
@@ -237,11 +238,17 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
                 return { alterAnker: alt, neuBeiErwartung: neu, differenz: alt == null ? null : runde1(neu - alt) };
               })()
             : null,
-        hochrechnung: {
-          saison: runde1(grundJahr + leistungHeute + farbHeute + ziel.betrag),
-          jeSpieltag: runde1((grundJahr + leistungHeute + farbHeute + ziel.betrag) / n),
-          gebucht: runde1(gebucht.sponsorBasis + gebucht.rangAbschlag),
-        },
+        // Sterne-Vertraege (Team-Profil): dieselbe Rechnung wie Sponsorenseite und Finanzen, ohne TV-Gelder.
+        hochrechnung: sponsorSterneAktiv(gameState)
+          ? (() => {
+              const s = sponsorCashStand(gameState, teamId);
+              return { saison: s.erwartet, jeSpieltag: runde1(s.erwartet / n), gebucht: s.gebucht };
+            })()
+          : {
+              saison: runde1(grundJahr + leistungHeute + farbHeute + ziel.betrag),
+              jeSpieltag: runde1((grundJahr + leistungHeute + farbHeute + ziel.betrag) / n),
+              gebucht: runde1(gebucht.sponsorBasis + gebucht.rangAbschlag),
+            },
       }
     : null;
 

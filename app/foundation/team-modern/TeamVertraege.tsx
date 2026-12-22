@@ -30,6 +30,7 @@ import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/We
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
+import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { de } from "../transfermarkt-modern/tm-format";
 
 export type VertragsZeile = {
@@ -179,7 +180,7 @@ export default function TeamVertraege({
           </>
         }
       >
-        <div className="tsm-liste" data-testid="team-vertraege-tabelle">
+        <div className="tsm-liste" data-testid="team-vertraege-tabelle" {...tastenListe('[data-testid="team-vertrag-zeile"]', { haupt: true })}>
           <table>
             <thead>
               <tr>

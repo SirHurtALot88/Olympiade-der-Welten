@@ -12,12 +12,18 @@ import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing"
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
+import { useTastaturSteuerung } from "@/lib/foundation/use-tastatur-steuerung";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 import "@/components/foundation/broadcast/hausschrift.css";
 
 type FoundationShellProps = {
   activeView: FoundationViewId;
+  /**
+   * Schlüssel des Inhalts, wenn er NICHT an der Ansicht hängt (Draft-Seite): sonst baut jeder Ansichtswechsel die Seite neu auf
+   * und sie steht wieder auf „Draft wird geladen …“.
+   */
+  inhaltSchluessel?: string | null;
   onNavigate: (view: FoundationViewId) => void;
   onPrefetchView?: (view: FoundationViewId) => void;
   attentionByViewId?: FoundationNavAttentionMap;
@@ -109,6 +115,7 @@ function buildSeasonContextLabel(
 
 export default function FoundationShell({
   activeView,
+  inhaltSchluessel,
   onNavigate,
   onPrefetchView,
   attentionByViewId,
@@ -217,6 +224,9 @@ export default function FoundationShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [istArena, arenaVoll, arenaRahmen, verlasseArena]);
 
+  // Tastatursteuerung überall (Chris, 21.12.): Pfeile in Listen, Tab durch die Fenster der Seite.
+  useTastaturSteuerung();
+
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
 
@@ -319,7 +329,7 @@ export default function FoundationShell({
         {/* key={activeView}: der Content-Wrapper wird bei jedem echten View-Wechsel neu gemountet, damit der
             gestaffelte Einstieg (`foundation-view-enter`, Kinder steigen nacheinander auf) erneut spielt.
             Reduced-Motion schaltet das per CSS ab. */}
-        <div key={activeView} className="foundation-shell-content foundation-view-enter">
+        <div key={inhaltSchluessel ?? activeView} className="foundation-shell-content foundation-view-enter">
           {children}
         </div>
       </div>

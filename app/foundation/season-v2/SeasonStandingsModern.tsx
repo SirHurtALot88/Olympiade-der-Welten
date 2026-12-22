@@ -75,6 +75,7 @@ import { weltGewertetBis, weltKontinente, weltTabelle } from "@/lib/schatten/sch
 import { WeltUmschalter, kontinentEmblem } from "@/app/foundation/welt-ansicht/WeltTeile";
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
+import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -603,6 +604,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
+      {...tastenListe('[data-testid="ssm-zeile"]', { haupt: true })}
       titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? `Gesamt · Platz 1 bis ${ligaGroesse * 2}` : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{saisonAnzeige(selectedSeasonLabel)}</span>}
       aktionen={
@@ -630,7 +632,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         zeilenKey={(z) => z.teamId}
         onZeile={(z) => waehleTeam(z.teamId)}
         zeilenKlasse={zeilenKlasse}
-        zeilenProps={(z) => ({ "data-team-id": z.teamId, "data-testid": "ssm-zeile" } as never)}
+        zeilenProps={(z) => ({ "data-team-id": z.teamId, "data-testid": "ssm-zeile", "aria-current": z.teamId === kartenTeam?.teamId ? "true" : undefined } as never)}
         leer={<div className="ssm-leer">Keine Teams in dieser Ansicht.</div>}
       />
       <footer className="ssm-legende">
@@ -1042,7 +1044,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                 ? `Führt: ${fuehrer.teamCode ?? fuehrer.teamName} · ${zahl(fuehrer.points)} Punkte`
                 : null;
             return (
-              <div className="ssm-liga-wahl" data-testid="ssm-liga-wahl">
+              <div className="ssm-liga-wahl" data-testid="ssm-liga-wahl" {...tastenReiter()}>
                 <BcSeg
                   ariaLabel="Liga wählen"
                   wert={aktiveLiga === "liga2" ? "liga2" : "liga1"}
@@ -1167,7 +1169,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   ) : null;
 
   const kontext = (
-    <aside className="ssm-kontext" aria-label="Teamkarte und Showdown">
+    <aside className="ssm-kontext" aria-label="Teamkarte und Showdown" {...tastenBereich()}>
       <BcSheet offen={blattOffen} onSchliessen={() => setBlattOffen(false)} titel={kartenTeam?.teamName ?? "Team"} className="ssm-blatt">
         {/* Keine zweite Reiterzeile (Chris, 17./18.12.): Teamkarte und Showdown stehen untereinander im selben Blatt. */}
         <div className="bc-pan__koerper">
@@ -1181,7 +1183,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   return (
     <div className="bc ssm" data-testid="saisonstand-modern" aria-busy={isLoading || undefined}>
       {hero}
-      <nav className="ssm-ansichten" role="tablist" aria-label="Ansicht">
+      <nav className="ssm-ansichten" role="tablist" aria-label="Ansicht" {...tastenReiter()}>
         {ansichtenReiter.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={ansichtJetzt === a.id} className={ansichtJetzt === a.id ? "is-an" : undefined} onClick={() => setAnsicht(a.id)}>
             {a.label}
