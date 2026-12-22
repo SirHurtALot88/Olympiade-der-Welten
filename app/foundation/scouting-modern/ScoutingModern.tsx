@@ -18,9 +18,11 @@ import DisciplineIcon from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatScoutedImpactDelta } from "@/lib/market/transfermarkt-scouting";
+import type { GescouteterSpieler } from "@/lib/scouting/scout-uebersicht-gescoutet";
 import type { ScoutVerdict } from "@/lib/scouting/scout-verdict-service";
 import type { ScoutingReportData } from "@/lib/scouting/scouting-report-service";
 
@@ -31,6 +33,7 @@ import type {
 } from "./scouting-modern-types";
 import "./scouting-modern.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -184,6 +187,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
     onOpenFacilities,
     onOpenPlayer,
     queueEntries = [],
+    gescoutete = [],
     focusEtaLabel = null,
     wishlistSlotLimit = null,
     onReorderQueue,
@@ -298,7 +302,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Office */
   const office = (
-    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro">
+    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro" {...tastenBereich()}>
       <div className="scm-pk">
         <h2>Scouting-Büro</h2>
         <span className="sp" />
@@ -402,7 +406,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-queue-row"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <small title="Die Wunschliste ist die Scouting-Liste. Die Merkliste (Stern) ist ein eigenes Lesezeichen je Manager.">Reihenfolge = Priorität</small>
@@ -426,6 +430,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               <span />
               <span />
               {kopf("name", "Spieler")}
+              <span>Team</span>
               {kopf("status", "Status")}
               {kopf("intel", "Intel")}
               {kopf("stufe", "Stufe")}
@@ -447,6 +452,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     key={e.playerId}
                     role="button"
                     tabIndex={0}
+                    aria-current={sel ? "true" : undefined}
                     className={`scm-wz${sel ? " an" : ""}${s.id === "wartet" ? " wa" : ""}`}
                     onClick={() => waehle(e.playerId)}
                     onKeyDown={(ev) => {
@@ -487,9 +493,14 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     </span>
                     <Portrait id={e.playerId} name={e.playerName} />
                     <span className="nm">
-                      <b>{e.playerName}</b>
+                      <b>
+                        <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-name">
+                          {e.playerName}
+                        </NamenLink>
+                      </b>
                       <KlasseZeile klasse={e.className} rasse={e.race} />
                     </span>
+                    <span className="tm" title={e.teamName ? `Spielt gerade bei ${e.teamName}` : "Zurzeit ohne Team"}>{e.teamName ?? "ohne Team"}</span>
                     <span>
                       <Mk klasse={s.klasse}>{s.label}</Mk>
                     </span>
@@ -516,6 +527,90 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               {wishlistSlotLimit != null ? `${belegt} von ${wishlistSlotLimit} Slots belegt. ` : ""}Die Liste ist unbegrenzt; fertig gescoutete geben ihren Slot an den nächsten ab.
               {!umordnen ? " Umordnen geht nur in der Sortierung „#“ aufsteigend." : ""} Top-6: Wirkung auf den Schnitt deiner sechs Besten, sobald der Report des Spielers geladen ist (Zeile anklicken).
             </p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+
+
+  /* ---- Gescoutete Spieler außerhalb der Wunschliste (21.12., Chris) */
+  const ART_MARKE: Record<GescouteterSpieler["art"], { label: string; klasse: string; tipp: string }> = {
+    fund: { label: "Fund", klasse: "p", tipp: "Fund eines Auftrags: passt zum Ziel" },
+    knapp: { label: "Knapp", klasse: "g", tipp: "Knapp daneben: erfüllt den Auftrag nicht ganz" },
+    kurz: { label: "Kurzbericht", klasse: "", tipp: "Vom Scout gesichtet, passt nicht zum Auftrag; das Wissen bleibt" },
+    wunschliste: { label: "Beobachtet", klasse: "n", tipp: "Früher auf der Wunschliste" },
+    allgemein: { label: "Allgemein", klasse: "n", tipp: "Das Büro sucht nebenher selbst, ohne Auftrag" },
+  };
+  const gescoutetPanel = (
+    <section className="scm-pan scm-pan-gz" data-testid="scouting-gescoutete" aria-label="Gescoutete Spieler" {...tastenListe('[data-testid="scouting-gescoutet-zeile"]', { klickOeffnet: true })}>
+      <div className="scm-pk">
+        <h2>Gescoutet</h2>
+        <small title="Alle Spieler, die ein Scout gesichtet hat und die nicht auf der Wunschliste stehen. Die Quelle sagt, aus welchem Auftrag der Spieler kommt.">
+          aus Aufträgen und allgemeiner Suche
+        </small>
+        <span className="sp" />
+        <span className="zz">{gescoutete.length}</span>
+      </div>
+      <div className="scm-pb scm-pb-tab">
+        {gescoutete.length === 0 ? (
+          <div className="scm-leer" data-testid="scouting-gescoutete-leer">
+            <h3>Noch niemand gescoutet</h3>
+            <p>Sobald ein Auftrag oder das Büro einen Spieler sichtet, steht er hier mit seiner Quelle.</p>
+          </div>
+        ) : (
+          <>
+            <div className="scm-wz scm-gz kopf">
+              <span />
+              <span>Spieler</span>
+              <span>Team</span>
+              <span>Quelle</span>
+              <span>Art</span>
+              <span>Intel</span>
+              <span>Stufe</span>
+              <span className="r">Marktwert</span>
+            </div>
+            <div className="scm-wl" data-testid="scouting-gescoutete-liste">
+              {gescoutete.map((g) => {
+                const marke = ART_MARKE[g.art];
+                return (
+                  <div
+                    key={g.playerId}
+                    role="button"
+                    tabIndex={0}
+                    className="scm-wz scm-gz"
+                    onClick={() => onOpenPlayer(g.playerId)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        onOpenPlayer(g.playerId);
+                      }
+                    }}
+                    data-testid="scouting-gescoutet-zeile"
+                    data-player-id={g.playerId}
+                  >
+                    <Portrait id={g.playerId} name={g.playerName} />
+                    <span className="nm">
+                      <b>{g.playerName}</b>
+                      <KlasseZeile klasse={g.className} rasse={g.race} />
+                    </span>
+                    <span className="tm" title={g.teamName ? `Spielt gerade bei ${g.teamName}` : "Zurzeit ohne Team"}>{g.teamName ?? "ohne Team"}</span>
+                    <span className="qu" title={g.quelle}>{g.quelle}</span>
+                    <span>
+                      <span title={marke.tipp}><Mk klasse={marke.klasse}>{marke.label}</Mk></span>
+                    </span>
+                    <span className="in">
+                      <span className="bal">
+                        <i className="b" style={{ width: `${scoutingNebelAus ? 100 : g.certainty}%` }} />
+                      </span>
+                      <b className="bc-t">{scoutingNebelAus ? "exakt" : `${g.certainty} %`}</b>
+                    </span>
+                    <St5 n={scoutingNebelAus ? 5 : g.effectiveScoutingLevel} />
+                    <span className="z bc-t">{g.marketValue != null ? formatTransfermarktCurrency(g.marketValue) : "—"}</span>
+                  </div>
+                );
+              })}
+            </div>
           </>
         )}
       </div>
@@ -604,7 +699,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   };
 
   const kurzprofil = (
-    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil">
+    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(gewaehlt)}
@@ -677,7 +772,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Report-Ansicht */
   const mini = (
-    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste">
+    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-mini"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <span className="sp" />
@@ -689,10 +784,14 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {queueEntries.map((e) => {
           const s = statusVon(e);
           return (
-            <button key={e.playerId} type="button" className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
+            <button key={e.playerId} type="button" data-testid="scouting-mini" aria-current={gewaehlt?.playerId === e.playerId ? "true" : undefined} className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
               <Portrait id={e.playerId} name={e.playerName} />
               <span>
-                <b>{e.playerName}</b>
+                <b>
+                  <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-mini-name">
+                    {e.playerName}
+                  </NamenLink>
+                </b>
                 <small>
                   {s.label} · {scoutingNebelAus ? "exakt" : `${e.certainty} %`}
                 </small>
@@ -708,7 +807,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   const r = reportGewaehlt;
   const delta = (d: number | null | undefined) => (r ? formatScoutedImpactDelta(d, r.certainty, (v, nk = 1) => de(v, nk)) : "—");
   const bericht = (
-    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report">
+    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(
@@ -904,7 +1003,10 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {ansicht === "uebersicht" ? (
           <>
             {office}
-            {liste}
+            <div className="scm-mitte">
+              {liste}
+              {gescoutetPanel}
+            </div>
             {kurzprofil}
           </>
         ) : (

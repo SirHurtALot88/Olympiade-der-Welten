@@ -254,7 +254,7 @@ export function KartenMarke({ alle, traeger, form, farbe, grund, gegen = 0 }: { 
       <b className="fm-kmarke__sum t">{vz(summe)}</b>
       {traeger !== 0 ? <i className="fm-kmarke__tr t" style={{ color: farbe ? FORM_HEX[farbe] : undefined }}>{vz(traeger)}</i> : null}
       {form !== 0 ? <i className="fm-kmarke__fo t">{vz(form)}</i> : null}
-      {gegen !== 0 ? <i className="fm-kmarke__ge t" data-testid="fm-kmarke-gegen" title="Gegenfarbe: Abzug (Pluskarte) bzw. Entlastung (Minuskarte) fuer Spieler der Gegenfarbe">Gegenf. {vz(gegen)}</i> : null}
+      {gegen !== 0 ? <i className="fm-kmarke__ge t" data-testid="fm-kmarke-gegen" title="Gegenfarbe: Abzug (Pluskarte) bzw. Entlastung (Minuskarte) für Spieler der Gegenfarbe">Gegenf. {vz(gegen)}</i> : null}
     </span>
   );
 }
@@ -481,7 +481,7 @@ export function ArenaWertBlock({ a, disziplinName, platzWert }: { a: ArenaWertAu
                 <td>{ZAHL.format(a.rolle.eignungImSlot)}</td>
               </tr>
               {platzWert != null && Math.abs(platzWert - a.rolle.eignungImSlot) >= 0.05 ? (
-                <tr className="is-null" data-testid="elm-arenawert-platzwert" title="Die große Zahl auf der Karte ist die Punkte-Prognose des Platzes: Eignung im Slot plus Intensität, abzüglich Erschöpfung und Karten-/Captain-Anteil der Prognose.">
+                <tr className="is-null" data-testid="elm-arenawert-platzwert" title="Die große Zahl auf der Karte ist die Punkte-Prognose des Platzes: Eignung im Slot plus Intensität, abzüglich Erschöpfung und Karten-/Kapitäns-Anteil der Prognose.">
                   <td>
                     Platzwert der Karte (Prognose)
                     <small>Eignung im Slot {vz(platzWert - a.rolle.eignungImSlot)}: Intensität, Erschöpfung und die Prognose-Anteile der Seite</small>

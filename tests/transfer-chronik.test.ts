@@ -74,7 +74,7 @@ describe("Transferchronik: Saisons und Kasse", () => {
   it("Käufe des Startkaders vor Saison 1 heißen Draft, spätere Käufe bleiben Kauf", () => {
     const c = baueTransferChronik(spielstand(), "t1", true);
     expect(chronikArt(c[0]!.zeilen[0]!)).toBe("Draft");
-    expect(chronikFenster(c[0]!.zeilen[0]!, 10)).toBe("Vor");
+    expect(chronikFenster(c[0]!.zeilen[0]!, 10)).toBe("Vor Saison");
     expect(chronikArt(c[1]!.zeilen.find((z) => z.art === "zugang")!)).toBe("Kauf");
   });
 
@@ -138,10 +138,10 @@ describe("Transferchronik: Art, Fenster, Herkunft", () => {
     expect(chronikArt(z({ art: "vertragsende" }))).toBe("Vertragsende");
   });
   it("Fenster Vor, Mitte, Nach oder Spieltag", () => {
-    expect(chronikFenster(z({ spieltag: 1 }), 10)).toBe("Vor");
+    expect(chronikFenster(z({ spieltag: 1 }), 10)).toBe("Vor Saison");
     expect(chronikFenster(z({ spieltag: 11 }), 10)).toBe("Mitte · ST 10");
     expect(chronikFenster(z({ spieltag: 6 }), 10)).toBe("ST 6");
-    expect(chronikFenster(z({ art: "vertragsende", spieltag: 20 }), 10)).toBe("Nach");
+    expect(chronikFenster(z({ art: "vertragsende", spieltag: 20 }), 10)).toBe("Nach Saison");
     expect(chronikFensterSortierwert(z({ spieltag: 6 }))).toBeLessThan(chronikFensterSortierwert(z({ art: "vertragsende" })));
     expect(chronikFensterSortierwert(z({ saisonId: "season-2", spieltag: 1 }))).toBeGreaterThan(chronikFensterSortierwert(z({ art: "vertragsende" })));
   });

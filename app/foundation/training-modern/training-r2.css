@@ -90,11 +90,14 @@
 .tr2 .kz.verl .po img {filter:grayscale(1) brightness(.6)}
 .tr2 .kz .nm {min-width:0}
 .tr2 .kz .nm b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:italic 700 calc(var(--u)*1.08)/1.05 var(--bc-haus);color:#fff;white-space:normal;overflow:hidden}
-.tr2 .kz .nm span {font-size:calc(var(--u)*.8);color:var(--c);font-weight:700;letter-spacing:.04em;white-space:nowrap}
-.tr2 .kz .nm span i {font-style:normal;color:var(--leise);font-weight:500}
+.tr2 .kz .nm > span {font-size:calc(var(--u)*.8);color:var(--c);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.tr2 .kz .nm > span {display:flex;align-items:center;column-gap:.3em;min-width:0}
+.tr2 .kz .nm > span > :first-child {min-width:0;overflow:hidden;flex:0 1 auto}
+.tr2 .kz .nm > span > i {flex:none}
+.tr2 .kz .nm > span i {font-style:normal;color:var(--leise);font-weight:500}
 .tr2 .kz .zi {min-width:0;font-size:calc(var(--u)*.9);line-height:1.1;white-space:nowrap}
 .tr2 .kz .zi b {display:block;color:var(--c);font-weight:700;overflow:hidden;text-overflow:ellipsis}
-.tr2 .kz .zi span {font-size:calc(var(--u)*.76);color:var(--leise)}
+.tr2 .kz .zi span {display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*.76);color:var(--leise)}
 .tr2 .kz .dz {text-align:right;font-size:calc(var(--u)*1.15);font-weight:700}
 .tr2 .kz .dz small {display:block;font-size:calc(var(--u)*.68);font-weight:600;color:var(--stumm);letter-spacing:.06em}
 .tr2 .vl {display:flex;flex-direction:column;gap:calc(var(--u)*.12);min-width:0}

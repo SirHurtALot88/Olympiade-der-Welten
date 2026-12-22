@@ -32,9 +32,9 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
   },
   {
     id: "marketing.gesicht", art: "I", ziel: t("mk-gesicht-kopf"), ansichten: ["marketing"],
-    titel: "Das Gesicht der Saison",
-    was: "Ein Spieler unter deinen besten sechs wirbt als Aushängeschild stärker für das Team. Er bringt mehr Werbegeld und hebt die Moral.",
-    tust: "Im Reiter „Gesicht“ eine Zeile anklicken und rechts bestätigen. Wer nicht wählt, bekommt die Wahl der KI.",
+    titel: "Der Markenbotschafter der Saison",
+    was: "Ein Spieler unter deinen besten sechs wirbt als Markenbotschafter stärker für das Team. Er bringt mehr Werbegeld und hebt die Moral.",
+    tust: "Im Reiter „Markenbotschafter“ eine Zeile anklicken und rechts bestätigen. Wer nicht wählt, bekommt die Wahl der KI.",
     wirkt: "Die Wahl gilt bis zum Saisonende. Steht am Reiter „ab Saisonwechsel“, zählt sie erst ab dann.",
   },
 

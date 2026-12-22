@@ -14,8 +14,8 @@
  *   gerade Linien. Kein Abschlag für Laufzeit darüber.
  * - ABGABEDRUCK gilt nur für ÜBERZÄHLIGE (Kader über dem Wunschkader und nicht unter den besten 6): Abschlag −10 % − 40 % × A. Letztes
  *   Vertragsjahr, Wechselwunsch und knappe Kasse drücken den Preis nicht. Die Transferliste hat keinen Grundabschlag (Faktor 1,00).
- * - NACHFRAGE (0,90 bis 1,40) und WECHSELWUNSCH (0,75) sind als Eingänge da, aber im Spiel gibt es noch keine Interessenten und
- *   keinen öffentlichen Wechselwunsch. Bis dahin gelten die neutralen Werte 1,00; die Anzeige sagt das offen.
+ * - NACHFRAGE (0,90 bis 1,40) und WECHSELWUNSCH (0,75) sind Eingänge. Ohne Stempel `verhandlungInteressen` stehen sie auf neutral 1,00. Mit ihm füttert
+ *   `lib/market/angebot-interessen.ts` sie im Kaufangebot: Mitbieter und Rivale heben die Nachfrage, Unzufriedenheit des Spielers senkt den Preis (Zahl statt `true`).
  * - GEHALT: Untergrenze 35 % der Restgehälter (ein teurer langer Vertrag ist nie billig zu lösen).
  * - DECKEL: 0,5 bis 2,0 × Marktwert bei zwei und mehr Saisons Rest; darunter fällt die Untergrenze auf 0,10 × Marktwert.
  * - NORMIERUNG (8a, W1b): Formel-Ebene etwa 0,96 × Marktwert bei mindestens einer Saison Rest ohne Druck und Wechselwunsch; tatsächlich Verkaufte
@@ -91,10 +91,10 @@ export type AbloeseEingabe = {
   restSaisons: number;
   /** Jahresgehalt, für die Untergrenze 35 % der Restgehälter; `null` ohne Angabe. */
   jahresgehalt?: number | null;
-  /** Neutral 1,00, solange es keine echten Interessenten gibt. */
+  /** Neutral 1,00; im Kaufangebot mit Stempel `verhandlungInteressen` aus Mitbietern und Rivalen. */
   nachfrage?: number;
-  /** Öffentlicher Wechselwunsch (gibt es im Spiel noch nicht). */
-  wechselwunsch?: boolean;
+  /** Wechselwunsch des Spielers: `true` = fester Faktor 0,75, Zahl = abgestufter Faktor (nur mit Stempel `verhandlungInteressen`). */
+  wechselwunsch?: boolean | number;
   /** Abgabedruck A von 0 bis 1 (nur Überzählige, siehe `abgabedruckUeberzaehlig`); 0 oder fehlend = kein Druck. */
   abgabedruck?: number;
 };
@@ -135,7 +135,8 @@ export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
   const vertrag = abloeseVertragFaktor(eingabe.restSaisons);
   const bracketVoll = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
   const bracket = 1 + (eingabe.bracketStaerke ?? ABLOESE_BRACKET_STAERKE) * (bracketVoll - 1);
-  const wechselwunsch = eingabe.wechselwunsch ? ABLOESE_WECHSELWUNSCH_FAKTOR : 1;
+  // Zahl = abgestufter Faktor (VERHANDLUNG-INTERESSEN: unzufrieden 0,85, will weg 0,75, Ehrgeiz 0,93); `true` = der feste Faktor 0,75.
+  const wechselwunsch = typeof eingabe.wechselwunsch === "number" ? Math.min(1, Math.max(0.5, eingabe.wechselwunsch)) : eingabe.wechselwunsch ? ABLOESE_WECHSELWUNSCH_FAKTOR : 1;
   const druck = Math.min(1, Math.max(0, eingabe.abgabedruck ?? 0));
   const abgabedruck = druck > 0 ? ABLOESE_ABGABE_GRUND - ABLOESE_ABGABE_SPANNE * druck : 1;
   const rest = Math.max(0, eingabe.restSaisons);
@@ -212,7 +213,7 @@ export function abloeseFuer(
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number },
 ): AbloeseErgebnis | null {
   return abloeseFuerMitStufe(gameState, player, rosterEntry, options)?.ergebnis ?? null;
 }
@@ -225,7 +226,7 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean; ohneStempel?: boolean; abgabedruck?: number },
+  options?: { saveId?: string | null; nachfrage?: number; wechselwunsch?: boolean | number; ohneStempel?: boolean; abgabedruck?: number },
 ): { ergebnis: AbloeseErgebnis; stufe: number | null } | null {
   if (!options?.ohneStempel && !abloeseAnzeigeAktiv(gameState)) return null;
   const economy = preisVertragFuer(gameState, player, rosterEntry);
@@ -285,7 +286,7 @@ export function abloeseHoverText(e: AbloeseErgebnis): string {
   return [
     `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
     "Der Vertrag wirkt erst unter einer Saison Rest; Abgabedruck gibt es nur für Überzählige im Kader.",
-    "Nachfrage und Wechselwunsch stehen auf neutral, solange es dafür noch keine Daten im Spiel gibt.",
+    "In dieser Ansicht stehen Nachfrage und Wechselwunsch auf neutral; im Kaufangebot (Stempel verhandlungInteressen) zählen Mitbieter, Rivalen und der Wechselwunsch des Spielers.",
     e.begrenztDurch ? GRUND_TEXT[e.begrenztDurch] : "",
     "Nur eine Orientierung: gekauft und verkauft wird weiter zum bisherigen Preis.",
   ]

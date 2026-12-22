@@ -251,14 +251,15 @@ export function verkaeuferRatenUrteil(
  * schlechter als bei Sofortzahlung. Passt auch 5 Raten nicht, gibt es kein Gebot (null).
  */
 export function kiRatenGebot(
-  gameState: Pick<GameState, "season" | "matchdayState">,
+  gameState: GameState,
   eingabe: { preis: number; kasseFrei: number; jahresRahmen: number; satz: number },
 ): { betrag: number; sofort: number; raten: number } | null {
   const preis = r2(eingabe.preis);
   const kasse = Math.max(0, eingabe.kasseFrei);
   if (kasse >= preis - 1e-9) return { betrag: preis, sofort: preis, raten: 0 };
   const rahmen = Math.max(0, eingabe.jahresRahmen);
-  const wartezeitErste = Math.max(0, ersteRateSaisonJetzt(gameState) - abloeseSaisonNr(gameState.season.id));
+  // ZEITVERSATZ-FIX (S6): die erste Rate faellt dort, wo der Kauf wirklich ausgefuehrt wird (`ersteRateSaisonFuerAngebot`), nicht dort, wo das Gebot gerade entsteht.
+  const wartezeitErste = Math.max(0, ersteRateSaisonFuerAngebot(gameState) - abloeseSaisonNr(gameState.season.id));
   const sofort = r2(kasse * 0.5);
   for (let n = 1; n <= ABLOESE_RATEN_MAX; n += 1) {
     const ratenSumme = r2((preis - sofort) / ratenFaktor(n, eingabe.satz, wartezeitErste));

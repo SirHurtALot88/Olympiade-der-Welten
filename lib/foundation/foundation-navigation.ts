@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 
+import { teamParamBeimWechsel } from "@/lib/foundation/foundation-navigation-history";
 import { syncFoundationUrlState } from "@/lib/foundation/foundation-url-state";
 import {
   getDefaultFoundationViewTarget,
@@ -37,7 +38,7 @@ export function setFoundationView(
     setActiveView(targetView);
     const currentSearchParams =
       typeof window !== "undefined" ? new URL(window.location.href).searchParams : null;
-    const team = currentSearchParams?.get("team") ?? null;
+    const team = teamParamBeimWechsel(currentSearchParams, targetView);
     // Preserve the pinned saveId across in-app navigation -- otherwise every
     // top-level nav click (Home, Season, Markt, ...) would silently drop it
     // and later reloads would fall back to the global active save.

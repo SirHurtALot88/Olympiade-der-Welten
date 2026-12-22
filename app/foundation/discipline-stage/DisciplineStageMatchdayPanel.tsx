@@ -293,7 +293,7 @@ function SideModifierChips({ side, label }: { side: MatchdayTeamSideModifiers | 
             border: "1px solid color-mix(in srgb, var(--nl-gold) 45%, transparent)",
           }}
         >
-          © {side.captainName ?? "Captain"}
+          © {side.captainName ?? "Kapitän"}
         </span>
       ) : null}
       {side.formCardLabel != null ? (
@@ -956,7 +956,7 @@ export default function DisciplineStageMatchdayPanel({
             versprach „Rang vor → nach dem Spieltag" eine Bewegung, die an der Rang-Spalte nie
             existierte (dort stand das Modifikator-Δ aus #474). */}
         <div style={{ fontSize: 11.5, color: "var(--nl-mut)" }}>
-          S-Rang: Saisonrang <b style={{ color: "var(--nl-ink)" }}>vor</b> → <b style={{ color: "var(--nl-ink)" }}>nach</b> dem Spieltag · PP-Rang: nur dieser Spieltag, nach der <b style={{ color: "var(--nl-ink)" }}>Gesamt</b>-Spalte (Punkte + Mutator) — das Spieltags-Ergebnis ordnet nach den <b style={{ color: "var(--nl-ink)" }}>gebuchten Punkten</b> und kann deshalb abweichen · <b style={{ color: "var(--nl-ink)" }}>Mod ▲▼</b> = Plätze durch Fatigue, Form, Captain &amp; Mutatoren · <span style={{ color: "var(--nl-warn)" }}>◆ {mutText.legende}</span> dem Spieler gutgeschrieben
+          S-Rang: Saisonrang <b style={{ color: "var(--nl-ink)" }}>vor</b> → <b style={{ color: "var(--nl-ink)" }}>nach</b> dem Spieltag · PP-Rang: nur dieser Spieltag, nach der <b style={{ color: "var(--nl-ink)" }}>Gesamt</b>-Spalte (Punkte + Mutator) — das Spieltags-Ergebnis ordnet nach den <b style={{ color: "var(--nl-ink)" }}>gebuchten Punkten</b> und kann deshalb abweichen · <b style={{ color: "var(--nl-ink)" }}>Mod ▲▼</b> = Plätze durch Fatigue, Form, Kapitän &amp; Mutatoren · <span style={{ color: "var(--nl-warn)" }}>◆ {mutText.legende}</span> dem Spieler gutgeschrieben
         </div>
       </div>
 
@@ -1042,8 +1042,8 @@ export default function DisciplineStageMatchdayPanel({
             )}
             {sortButton(
               "captain",
-              "Captain-Score",
-              "Beitrag des eingesetzten Captains zum SCORE der aufgedeckten Disziplinen — dieselbe Einheit wie Form-Score, nicht Punkte. Auch diese Zahl laesst sich nicht zur Punkte-Spalte addieren; sie zeigt, was die Captain-Entscheidung im Score gebracht hat. Steht kein Captain in der Diszi, bleibt die Zelle leer.",
+              "Kapitäns-Score",
+              "Beitrag des eingesetzten Kapitäns zum SCORE der aufgedeckten Disziplinen — dieselbe Einheit wie Form-Score, nicht Punkte. Auch diese Zahl laesst sich nicht zur Punkte-Spalte addieren; sie zeigt, was die Kapitäns-Entscheidung im Score gebracht hat. Steht kein Kapitän in der Diszi, bleibt die Zelle leer.",
             )}
             {sortButton("mutator", "◆ Mutator", mutText.spalteTitel)}
             {sortButton("total", "Gesamt", mutText.gesamtTitel)}
@@ -1137,7 +1137,7 @@ export default function DisciplineStageMatchdayPanel({
                     return (
                       <span
                         title={
-                          `Δ Modifikatoren — ohne Fatigue, Captain, Formkarten und Mutatoren waere dieses Team ` +
+                          `Δ Modifikatoren — ohne Fatigue, Kapitän, Formkarten und Mutatoren waere dieses Team ` +
                           `im Tagesranking auf Rang ${mod.baseRank} gelandet — ${hoch ? "gutgemacht" : "verloren"}: ` +
                           `${Math.abs(mod.rankDelta)} ${Math.abs(mod.rankDelta) === 1 ? "Platz" : "Plaetze"}. ` +
                           `Kein Saisonrang: die Saisonrang-Bewegung steht in der S-Rang-Spalte.`
@@ -1356,8 +1356,8 @@ export default function DisciplineStageMatchdayPanel({
                 <div
                   title={
                     row.captainPp === 0
-                      ? "Kein Captain in den aufgedeckten Disziplinen"
-                      : `Captain-Beitrag zum Score: ${scoreText(row.captainPp)} — SCORE, nicht Punkte. Er hat den Rang in der Disziplin verschoben; die Punkte-Spalte daneben ist das Ergebnis dieses Rangs, keine Summe aus beidem.`
+                      ? "Kein Kapitän in den aufgedeckten Disziplinen"
+                      : `Kapitäns-Beitrag zum Score: ${scoreText(row.captainPp)} — SCORE, nicht Punkte. Er hat den Rang in der Disziplin verschoben; die Punkte-Spalte daneben ist das Ergebnis dieses Rangs, keine Summe aus beidem.`
                   }
                   style={{
                     gridColumn: COL.captain,

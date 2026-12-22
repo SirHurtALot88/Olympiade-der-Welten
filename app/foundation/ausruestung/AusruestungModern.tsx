@@ -19,6 +19,7 @@ import {
   type CSSProperties,
 } from "react";
 
+import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -252,6 +253,14 @@ export default function AusruestungModern({
       data-testid="ausruestung-modern"
       data-ansicht={ansicht}
     >
+      <FoundationSeitenKennzahlen
+        testId="ausruestung-kennzahlen"
+        kacheln={[
+          { id: "ruhm", label: "Ruhm", gross: team.ruhm, klein: "Konto", titel: "Ruhm des Teams: die Währung für Truhen und Shop.", onKlick: () => setAnsicht("ruhm"), testId: "ausruestung-kachel-ruhm" },
+          { id: "lager", label: "Lager", gross: belegt, klein: `von ${LAGER_PLAETZE} Plätzen`, titel: "Belegte Plätze im Lager.", warnt: belegt >= LAGER_PLAETZE, onKlick: () => setAnsicht("ausruesten"), testId: "ausruestung-kachel-lager" },
+          { id: "teile", label: "Teile", gross: team.teile, klein: "Material", titel: "Teile aus zerlegter Ausrüstung.", testId: "ausruestung-kachel-teile" },
+        ]}
+      />
       <BcHero
         wappen={wappen}
         wappenAlt={teamEintrag.name}
@@ -278,8 +287,6 @@ export default function AusruestungModern({
               eyebrow="Konto und Shop"
               titel="Ruhm & Truhen"
               symbol={<BcIcon name="karte" />}
-              wert={`${team.ruhm}`}
-              wertNote="Ruhm"
             />
             <BcReiter
               aktiv={ansicht === "ausruesten"}
@@ -310,17 +317,6 @@ export default function AusruestungModern({
                   <span>{d.name}</span>
                 </div>
               ))}
-              <div className="ausr2-kachel">
-                <strong>
-                  {belegt}
-                  <small> / {LAGER_PLAETZE}</small>
-                </strong>
-                <span>Lager</span>
-              </div>
-              <div className="ausr2-kachel">
-                <strong>{team.teile}</strong>
-                <span>Teile</span>
-              </div>
             </div>
           ) : null
         }

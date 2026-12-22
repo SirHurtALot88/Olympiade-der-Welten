@@ -31,8 +31,8 @@ describe("ligageld: Stempel, nur neue Spiele, Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = wertung (Bundesliga pur), neu/preisgeld = Preisgeld, alt/aus/alt-sofort = alt", () => {
-    expect(ligageldSchalter()).toBe("wertung");
+  it("Schalter: leer = laufend (Bundesliga mit laufender Saison), wertung = nur Vorjahre, neu/preisgeld = Preisgeld, alt/aus/alt-sofort = alt", () => {
+    expect(ligageldSchalter()).toBe("laufend");
     process.env.OLY_LIGAGELD = "alt";
     expect(ligageldSchalter()).toBe("alt");
     process.env.OLY_LIGAGELD = "alt-sofort";
@@ -42,8 +42,12 @@ describe("ligageld: Stempel, nur neue Spiele, Rueckweg", () => {
     process.env.OLY_LIGAGELD = "Preisgeld";
     expect(ligageldSchalter()).toBe("neu");
     process.env.OLY_LIGAGELD = "irgendwas";
-    expect(ligageldSchalter()).toBe("wertung");
+    expect(ligageldSchalter()).toBe("laufend");
+    process.env.OLY_LIGAGELD = "laufend";
+    expect(ligageldSchalter()).toBe("laufend");
     process.env.OLY_LIGAGELD = "wertung";
+    expect(ligageldSchalter()).toBe("wertung");
+    process.env.OLY_LIGAGELD = "vorjahre";
     expect(ligageldSchalter()).toBe("wertung");
   });
 
@@ -51,14 +55,43 @@ describe("ligageld: Stempel, nur neue Spiele, Rueckweg", () => {
     expect(ligageldGilt("alt")).toBe(false);
     expect(ligageldGilt("neu")).toBe(true);
     expect(ligageldGilt("wertung")).toBe(true);
+    expect(ligageldGilt("laufend")).toBe(true);
   });
 
-  it("neues Spiel: Stempel wertung ab Saisonbeginn mit Marke, idempotent", () => {
+  it("neues Spiel: Stempel laufend ab Saisonbeginn mit Marke, idempotent", () => {
     const gs = stempleLigageldNeuesSpiel(spielstand());
-    expect(gs.seasonState.ligageld).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "wertung" }], ursprung: "wertung" });
+    expect(gs.seasonState.ligageld).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "laufend" }], ursprung: "laufend" });
     expect(stempleLigageldNeuesSpiel(gs)).toBe(gs);
     expect(stempleLigageld(gs)).toBe(gs);
-    expect(ligageldFuer(gs, "season-1-md-1")).toBe("wertung");
+    expect(ligageldFuer(gs, "season-1-md-1")).toBe("laufend");
+  });
+
+  it("neues Spiel mit Schalter wertung: Stempel wertung (nur Vorjahre) mit Marke wertung", () => {
+    process.env.OLY_LIGAGELD = "wertung";
+    const gs = stempleLigageldNeuesSpiel(spielstand());
+    expect(gs.seasonState.ligageld).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "wertung" }], ursprung: "wertung" });
+  });
+
+  it("nur neue Spiele: ein wertung-Spiel schaltet nie auf laufend, auch wenn der Standard laufend heisst; ein Preisgeld-Spiel bleibt beim Preisgeld", () => {
+    process.env.OLY_LIGAGELD = "wertung";
+    const w1 = stempleLigageldNeuesSpiel(spielstand());
+    process.env.OLY_LIGAGELD = "neu";
+    const n1 = stempleLigageldNeuesSpiel(spielstand());
+    delete process.env.OLY_LIGAGELD;
+    expect(ligageldFuer(w1, "season-1-md-1")).toBe("wertung");
+    const w2 = stempleLigageld(spielstand([], 2, { ligageld: w1.seasonState.ligageld }));
+    expect(w2.seasonState.ligageld).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "wertung" }], ursprung: "wertung" });
+    const n2 = stempleLigageld(spielstand([], 2, { ligageld: n1.seasonState.ligageld }));
+    expect(ligageldFuer(n2, "season-2-md-1")).toBe("neu");
+  });
+
+  it("ein laufend-Spiel darf per Schalter auf wertung zurueck (ab dem naechsten gewerteten Spieltag)", () => {
+    const gs = stempleLigageldNeuesSpiel(spielstand());
+    process.env.OLY_LIGAGELD = "wertung";
+    const zurueck = stempleLigageld({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as never);
+    expect(ligageldFuer(zurueck, "season-1-md-1")).toBe("laufend");
+    expect(ligageldFuer(zurueck, "season-1-md-2")).toBe("wertung");
+    expect(zurueck.seasonState.ligageld?.ursprung).toBe("laufend");
   });
 
   it("neues Spiel mit Schalter neu: Preisgeld-Stempel mit Marke neu (Rueckweg bleibt erhalten)", () => {
@@ -81,13 +114,13 @@ describe("ligageld: Stempel, nur neue Spiele, Rueckweg", () => {
     expect(ligageldFuer(mitten, "season-1-md-2")).toBe("neu");
   });
 
-  it("ein wertung-Spiel darf per Schalter auf Preisgeld zurueck (ab dem naechsten gewerteten Spieltag) und wieder auf wertung", () => {
+  it("ein laufend-Spiel darf per Schalter auf Preisgeld zurueck (ab dem naechsten gewerteten Spieltag) und wieder auf laufend", () => {
     const gs = stempleLigageldNeuesSpiel(spielstand());
     process.env.OLY_LIGAGELD = "neu";
     const zurueck = stempleLigageld({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as never);
-    expect(ligageldFuer(zurueck, "season-1-md-1")).toBe("wertung");
+    expect(ligageldFuer(zurueck, "season-1-md-1")).toBe("laufend");
     expect(ligageldFuer(zurueck, "season-1-md-2")).toBe("neu");
-    expect(zurueck.seasonState.ligageld?.ursprung).toBe("wertung");
+    expect(zurueck.seasonState.ligageld?.ursprung).toBe("laufend");
   });
 
   it("neues Spiel bei gesetztem Rueckweg: bleibt alt, auch wenn der Schalter spaeter wieder neu heisst", () => {
@@ -110,24 +143,24 @@ describe("ligageld: Stempel, nur neue Spiele, Rueckweg", () => {
     }
   });
 
-  it("Saisonwechsel: ein neues Spiel fuehrt wertung fort (Marke wandert mit)", () => {
+  it("Saisonwechsel: ein neues Spiel fuehrt laufend fort (Marke wandert mit)", () => {
     const s1 = stempleLigageldNeuesSpiel(spielstand());
     const s2 = stempleLigageld(spielstand([], 2, { ligageld: s1.seasonState.ligageld }));
-    expect(s2.seasonState.ligageld).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "wertung" }], ursprung: "wertung" });
-    expect(ligageldFuer(s2, "season-2-md-1")).toBe("wertung");
+    expect(s2.seasonState.ligageld).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "laufend" }], ursprung: "laufend" });
+    expect(ligageldFuer(s2, "season-2-md-1")).toBe("laufend");
   });
 
   it("Rueckweg mitten in der Saison: Gebuchtes bleibt neu, ab dem naechsten Spieltag alt; danach wieder neu", () => {
     const gs = stempleLigageldNeuesSpiel(spielstand());
     process.env.OLY_LIGAGELD = "alt";
     const zurueck = stempleLigageld({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "season-1-md-1" }] } } as never);
-    expect(ligageldFuer(zurueck, "season-1-md-1")).toBe("wertung");
+    expect(ligageldFuer(zurueck, "season-1-md-1")).toBe("laufend");
     expect(ligageldFuer(zurueck, "season-1-md-2")).toBe("alt");
-    expect(zurueck.seasonState.ligageld?.ursprung).toBe("wertung");
+    expect(zurueck.seasonState.ligageld?.ursprung).toBe("laufend");
     delete process.env.OLY_LIGAGELD;
     const wieder = stempleLigageld({ ...zurueck, seasonState: { ...zurueck.seasonState, matchdayResults: [...zurueck.seasonState.matchdayResults, { seasonId: "season-1", matchdayId: "season-1-md-2" }] } } as never);
     expect(ligageldFuer(wieder, "season-1-md-2")).toBe("alt");
-    expect(ligageldFuer(wieder, "season-1-md-3")).toBe("wertung");
+    expect(ligageldFuer(wieder, "season-1-md-3")).toBe("laufend");
   });
 
   it("Spielstand ohne Saisonzustand wird nicht gestempelt", () => {

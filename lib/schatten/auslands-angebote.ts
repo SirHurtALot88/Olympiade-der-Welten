@@ -43,6 +43,7 @@ import { kontoSaison } from "@/lib/schatten/kontobuch";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { auslandsKiAnnahmeSchwelle, auslandsPreisFuerSpieler, lueckenNutzen } from "@/lib/schatten/auslands-preis";
 import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
@@ -128,7 +129,7 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   if (rang > 6) return "annehmen";
   if (eintrag.contractLength <= 1) return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
-  const schwelle = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw) : 1.4 * angebot.mw;
+  const schwelle = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw;
   return angebot.betrag >= schwelle ? "annehmen" : "ablehnen";
 }
 
@@ -206,12 +207,12 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState): WellenErgebnis {
       if (preisNeu) {
         // Preis dynamisch aus MW, Spanne und Luecke (Stempel auslandsPreis): erst mit dem Grundpreis pruefen (wer geht fuer ihn?), dann mit dem vollen.
         const sicht = bereiteKaeufer({ team: welt1, stamm, mwVon, unserBestes6: bezug, bremse });
-        const grundPreis = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, 0));
+        const grundPreis = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, 0, vkWegAktivFuer(gameState)));
         const grund = pruefeKaufMitSicht(sicht, kandidat.mw, grundPreis);
         if (!grund.ok) continue;
         const rest = sicht.aufsteigend.filter((v) => v.p !== grund.ersetzt).map((v) => v.mw);
         luecke = lueckenNutzen(rest, kandidat.mw);
-        const voll = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, luecke));
+        const voll = runde(auslandsPreisFuerSpieler(kandidat.mw, welt1.k, luecke, vkWegAktivFuer(gameState)));
         betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, kandidat.mw, voll).ok ? voll : grundPreis;
         if (betrag === grundPreis) luecke = 0;
       } else {
@@ -365,6 +366,8 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     teamId: angebot.teamId,
     activePlayerId: angebot.activePlayerId,
     transferSource: "auslandsangebot",
+    // Der Klub ist der Kaeufer: ohne zugesagten Preis buchte der Verkauf als Abgabe an den freien Markt (Stempel `abgabeAufloesung`: Abfindung obendrauf).
+    vermittlerPreis: angebot.betrag,
     idempotencyKey: `auslandsangebot:${angebot.id}`,
     localRunContext: ctx,
     deferPersist: true,

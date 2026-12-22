@@ -434,7 +434,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
             <span>
               <b style={{ font: "600 calc(1.5 * var(--u)) var(--zahl)", color: "var(--tinte)" }}>So geht es</b>
             </span>
-            <span className="ausr2-umbruch">Teil im Lager anklicken zeigt den Vergleich vorher und nachher; ziehen Sie es auf einen Platz oder Spieler, um es anzulegen. Pfeil hoch/runter blättert durch die Spieler. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen. Gesperrt wird erst mit „Abgeben“ der Einsatzliste, Speichern genügt nicht.</span>
+            <span className="ausr2-umbruch">Teil im Lager anklicken zeigt den Vergleich vorher und nachher; zieh es auf einen Platz oder Spieler, um es anzulegen. Pfeil hoch/runter blättert durch die Spieler. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen. Gesperrt wird erst mit „Abgeben“ der Einsatzliste, Speichern genügt nicht.</span>
           </span>
         </div>
       );

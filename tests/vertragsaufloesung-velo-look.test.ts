@@ -53,7 +53,7 @@ describe("Der Verzicht wird gezeigt, nicht nur beziffert", () => {
 
   it("stellt den Netto-Betrag voran, nicht den Bruttopreis", () => {
     const netto = KARTE.indexOf("teams-dissolution-net");
-    const brutto = KARTE.indexOf("Verkaufspreis");
+    const brutto = KARTE.indexOf("} Preis");
     expect(netto).toBeGreaterThan(0);
     expect(netto).toBeLessThan(brutto);
   });

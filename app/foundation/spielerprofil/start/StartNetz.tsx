@@ -20,6 +20,7 @@ import {
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { maxEignungJeDisziplin } from "@/lib/foundation/disziplin-max-potenzial";
 import { medianWert } from "@/lib/foundation/spielerprofil-start-modell";
 import { stufe7GrenzenAusFeld, stufeFuer } from "@/lib/foundation/stufen-farbe";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
@@ -95,6 +96,10 @@ export type NetzReferenz = {
 export type NetzDaten = NetzReferenz & {
   a: Seite;
   ecken: Ecke[];
+  /** Eckwerte beim maximalen Potenzial (alle Obergrenzen erreicht); nur bei voll gescoutetem Spieler (Chris, 21.12.), sonst `null`. */
+  maxWerte: Array<number | null> | null;
+  /** Vergleichsspieler (Wahl oben im Profil); gesetzt, entfällt die Linie des maximalen Potenzials. */
+  b: Seite | null;
   /** Stärkste Ecke des Spielers (Standardwahl). */
   staerksteEcke: NetzGruppeId;
 };
@@ -121,15 +126,27 @@ export function useNetzReferenz(data: PlayerDetailDrawerData, modell: Spielerpro
   }, [aktiv, data.disciplineValues, gameState, felder.skala, netzFelder]);
 }
 
-export function useNetzDaten(data: PlayerDetailDrawerData, modell: SpielerprofilModell, felder: StartFelder, aktiv: boolean): NetzDaten | null {
+export function useNetzDaten(
+  data: PlayerDetailDrawerData,
+  modell: SpielerprofilModell,
+  felder: StartFelder,
+  aktiv: boolean,
+  gegnerSeite: Seite | null = null,
+): NetzDaten | null {
   const referenz = useNetzReferenz(data, modell, felder, aktiv);
+  const gameState = modell.gameState;
+  const maxJeDisziplin = useMemo(
+    () => (aktiv && gameState && !modell.nebel && !gegnerSeite ? maxEignungJeDisziplin(gameState, data.playerId, data.attributeCeilingPreview ?? []) : null),
+    [aktiv, gameState, modell.nebel, gegnerSeite, data.playerId, data.attributeCeilingPreview],
+  );
   return useMemo(() => {
     if (!aktiv || !referenz) return null;
     const a = seiteAusProfil(data, modell);
     const ecken = eckenFuer(a);
     const staerkste = ecken.reduce((beste, e) => ((e.wert ?? -1) > (beste.wert ?? -1) ? e : beste), ecken[0]!);
-    return { ...referenz, a, ecken, staerksteEcke: staerkste.gruppe.id };
-  }, [aktiv, referenz, data, modell]);
+    const maxWerte = maxJeDisziplin ? NETZ_GRUPPEN.map((gruppe) => eckWert(gruppe, (id) => maxJeDisziplin.get(id), 0)) : null;
+    return { ...referenz, a, ecken, staerksteEcke: staerkste.gruppe.id, maxWerte, b: gegnerSeite };
+  }, [aktiv, referenz, data, modell, maxJeDisziplin, gegnerSeite]);
 }
 
 /* ------------------------------------------------------------------ Kästchen einer Ecke */
@@ -229,6 +246,8 @@ function NetzBild({
             data-testid="spielerprofil-netz-band"
           />
         ) : null}
+        {!nebel && daten.maxWerte ? <polygon points={netzPunkte(daten.maxWerte, RADIUS, MITTE)} className="sps-nz__linie-max" data-testid="spielerprofil-netz-max" /> : null}
+        {daten.b ? <polygon points={netzPunkte(eckenFuer(daten.b).map((e) => e.wert), RADIUS, MITTE)} className="sps-nz__linie-b" data-testid="spielerprofil-netz-gegner" /> : null}
         {!nebel ? <polygon points={netzPunkte(werteA, RADIUS, MITTE)} className="sps-nz__linie-a" /> : null}
         {!nebel
           ? ecken.map((e) => {
@@ -238,9 +257,23 @@ function NetzBild({
             })
           : null}
       </svg>
-      {hatMittel ? (
+      {hatMittel || daten.maxWerte || daten.b ? (
         <span className="sps-nz__legende">
-          <u aria-hidden /> Mitte {modellLigaName}
+          {hatMittel ? (
+            <span>
+              <u aria-hidden /> Mitte {modellLigaName}
+            </span>
+          ) : null}
+          {daten.maxWerte ? (
+            <span className="is-max" title="Eignung, wenn jedes Attribut seine Obergrenze erreicht (nur beim voll gescouteten Spieler)">
+              <u aria-hidden /> Maximales Potenzial
+            </span>
+          ) : null}
+          {daten.b ? (
+            <span className="is-b">
+              <u aria-hidden /> {daten.b.name}
+            </span>
+          ) : null}
         </span>
       ) : null}
       {ecken.map((e) => {
@@ -251,7 +284,7 @@ function NetzBild({
           <button
             key={e.gruppe.id}
             type="button"
-            className={`sps-nz__ecke is-${seite}${aktivId === e.gruppe.id ? " is-aktiv" : ""}`}
+            className={`sps-nz__ecke is-${seite}${e.index % 2 === 1 ? ` is-schraeg-${e.index === 1 || e.index === 7 ? "o" : "u"}` : ""}${aktivId === e.gruppe.id ? " is-aktiv" : ""}`}
             style={{ left: `${(L[0] / BREITE) * 100}%`, top: `${(L[1] / HOEHE) * 100}%` }}
             data-testid={`netz-ecke-${e.gruppe.id}`}
             aria-label={`${e.gruppe.name}: ${e.wert == null ? "kein Wert" : e.breite > 0 ? nebelBereichText(e.wert, e.breite) : zahl(e.wert, 0)}`}
@@ -359,7 +392,7 @@ function EckenBalken({
                 <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.35em" rand="0" />
               </span>
               <span className="sps-nz__dname">{zeile.label}</span>
-              {rang != null ? <span className="sps-nz__dinfo">Nr. {rang} im Kader</span> : null}
+              {rang != null ? <span className="sps-nz__dinfo">Nr. {rang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
             </div>
           );
         })}

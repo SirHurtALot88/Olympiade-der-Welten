@@ -10,6 +10,7 @@
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { PassendText } from "@/components/foundation/PassendText";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import {
   useMemo,
   useState,
@@ -259,7 +260,9 @@ function Kaderliste({
   offeneWuensche,
   onWuensche,
   gesperrt,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   offeneWuensche: number;
   onWuensche: () => void;
   gesperrt: boolean;
@@ -385,11 +388,18 @@ function Kaderliste({
                 ) : null}
               </span>
               <span className="nm">
-                <PassendText as="b" mindest={0.8}>{z.name}</PassendText>
+                <PassendText as="b" mindest={0.8}>
+                  {onDetails ? (
+                    <NamenLink als="span" onOpen={() => onDetails(z.playerId, z.row.entryId)} titel={`${z.name} · Spielerprofil öffnen`} testId="training-plan-spielername">
+                      {z.name}
+                    </NamenLink>
+                  ) : (
+                    z.name
+                  )}
+                </PassendText>
                 <span>
                   <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>
-                    ·{" "}
                     {z.verletzt
                       ? "verletzt"
                       : (MODI.find((m) => m.id === modus)?.name ?? "")}
@@ -913,7 +923,9 @@ function Vorschau({
   gesperrt,
   anzahlAenderungen,
   bind,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeile: TrainingZeile;
   gameState: GameState;
   heatmap: ReturnType<typeof baueZielHeatmap>;
@@ -1066,7 +1078,15 @@ function Vorschau({
             ) : null}
           </span>
           <div style={{ minWidth: 0 }}>
-            <h3>{zeile.name}</h3>
+            <h3>
+              {onDetails ? (
+                <NamenLink als="span" onOpen={() => onDetails(zeile.playerId, zeile.row.entryId)} titel={`${zeile.name} · Spielerprofil öffnen`}>
+                  {zeile.name}
+                </NamenLink>
+              ) : (
+                zeile.name
+              )}
+            </h3>
             <div className="kl2">
               <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
@@ -1808,7 +1828,9 @@ export default function PlanR2({
   setEntwurf,
   onUebernehmen,
   gesperrt,
+  onDetails,
 }: {
+  onDetails?: (id: string, entryId: string) => void;
   zeilen: TrainingZeile[];
   gewaehlt: string | null;
   onWahl: (id: string) => void;
@@ -1912,6 +1934,7 @@ export default function PlanR2({
         bind={bind}
         vorliebenAktiv={vorliebenAktiv}
         gesperrt={gesperrt}
+        onDetails={onDetails}
         offeneWuensche={offeneWuensche}
         onWuensche={() =>
           setEntwurf((alt) => {
@@ -1970,6 +1993,7 @@ export default function PlanR2({
           gesperrt={gesperrt}
           anzahlAenderungen={anzahlAenderungen}
           bind={bind}
+          onDetails={onDetails}
         />
       )}
       {box}

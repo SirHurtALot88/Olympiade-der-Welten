@@ -39,3 +39,24 @@ describe("Auslandspreis dynamisch: Kurve", () => {
     expect(auslandsKiAnnahmeSchwelle(100)).toBeGreaterThan(100);
   });
 });
+
+describe("Auslandspreis ohne Bracket (Stempel vkWeg, Chris 21.12.)", () => {
+  it("die Spanne faellt stetig mit dem Marktwert, ohne Stufen, mit denselben Eckwerten wie die alte Tabelle", () => {
+    const mws = [5, 12, 20, 30, 50, 80, 100, 150];
+    const spannen = mws.map((m) => auslandsSpanne(m, true));
+    for (let i = 1; i < spannen.length; i += 1) expect(spannen[i]!).toBeLessThanOrEqual(spannen[i - 1]!);
+    expect(1 + auslandsSpanne(12, true) / 0.8).toBeCloseTo(1.5, 5);
+    expect(1 + auslandsSpanne(100, true) / 0.8).toBeCloseTo(1.2, 5);
+    expect(1 + auslandsSpanne(150, true) / 0.8).toBeCloseTo(1.2, 5);
+    // stetig: kein Sprung an den alten Stufengrenzen
+    for (let m = 6; m < 120; m += 1) expect(Math.abs(auslandsSpanne(m + 1, true) - auslandsSpanne(m, true))).toBeLessThan(0.02);
+  });
+
+  it("Preis und KI-Schwelle liegen ueber dem MW, die Luecke hebt den Preis", () => {
+    const grund = auslandsPreisFuerSpieler(30, "AUR", 0, true);
+    const luecke = auslandsPreisFuerSpieler(30, "AUR", 1, true);
+    expect(grund).toBeGreaterThan(30);
+    expect(luecke).toBeGreaterThan(grund);
+    expect(auslandsKiAnnahmeSchwelle(30, true)).toBeGreaterThan(30);
+  });
+});

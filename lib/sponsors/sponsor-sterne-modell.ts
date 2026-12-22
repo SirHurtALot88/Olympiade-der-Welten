@@ -81,6 +81,22 @@ export const SPONSOR_STERNE = {
   terminBetrag: 1.5,
 } as const;
 
+/**
+ * SPONSOR OHNE RANG-PRAEMIEN (21.12., Stempel `sponsorOhneRang`, `lib/sponsors/sponsor-ohne-rang.ts`): jeder Vertrag ist ein Sockel-Vertrag (Art `fest`); das Rang-Geld wandert zur Haelfte
+ * in den Sockel (er ist jetzt sicher) und zur Haelfte in die Sonderziele. `zielMax` ist der neue Hoechstbetrag des Marken-Ziels je Stern (C je Saison, ohne Sponsorentermine, die extra
+ * zaehlen): Bisher 4 / 6 / 8 / 10 C. Das Rang-Geld ist je Stern verschieden gross (Anteil an G: 2 Sterne 6 %, 3 Sterne 9 %, 4 Sterne 12 %, 5 Sterne 14 %: Platzgeld +-4 Plaetze x 3 %, Praemien-Marken
+ * 17 %; Stufe 1 hatte nie Rang-Geld). Bei G um 44 C (Liga 1) sind das 2,6 / 4,0 / 5,3 / 6,2 C. Die Haelfte davon steckt bei Plan 50 % der Ziel-Erfuellung in einem Zuschlag von je Rang-Geld x 1 auf den
+ * Hoechstbetrag (+3 / +4 / +5 / +6 C): 7 / 10 / 13 / 16 C. Der Topf bleibt gleich gross: die Ziel-Reserve nimmt `berechneTopf` vorab heraus, der Sockel ist der Rest des Hauptsponsor-Topfs.
+ */
+export const SPONSOR_OHNE_RANG = {
+  zielMax: { 1: 0, 2: 7, 3: 10, 4: 13, 5: 16 } as Record<SponsorSterne, number>,
+} as const;
+
+/** Ziel-Hoechstbetrag einer Stern-Stufe; mit `ohneRang` (Stempel `sponsorOhneRang`) die hoehere Tabelle. */
+export function zielMaxFuer(sterne: SponsorSterne, ohneRang = false): number {
+  return ohneRang ? SPONSOR_OHNE_RANG.zielMax[sterne] : SPONSOR_STERNE.stufen[sterne].zielMax;
+}
+
 export const STERNE_LISTE: readonly SponsorSterne[] = [1, 2, 3, 4, 5];
 export const BLICK_LABEL: Record<SponsorBlick, string> = {
   erfolg: "Erfolg",
@@ -120,8 +136,9 @@ export function markenProfilVon(parentId: string | null | undefined): SponsorMar
   return { sterne: 3, hausfarbe: farben[Math.floor(h * 4) % 4]!, blick: "treue" };
 }
 
-/** Die Vertragsarten einer Marke. 3 Sterne: Leistung plus Fest (Solidität, Treue, Entwicklung) oder Praemie (Erfolg, Werbewert). */
-export function artenFuer(sterne: SponsorSterne, blick: SponsorBlick): SponsorVertragsart[] {
+/** Die Vertragsarten einer Marke. Mit `ohneRang` (Stempel `sponsorOhneRang`) nur der Sockel-Vertrag `fest`. 3 Sterne: Leistung plus Fest (Solidität, Treue, Entwicklung) oder Praemie (Erfolg, Werbewert). */
+export function artenFuer(sterne: SponsorSterne, blick: SponsorBlick, ohneRang = false): SponsorVertragsart[] {
+  if (ohneRang) return ["fest"];
   if (sterne !== 3) return [...SPONSOR_STERNE.stufen[sterne].arten];
   return blick === "erfolg" || blick === "werbewert" ? ["leistung", "praemie"] : ["fest", "leistung"];
 }
@@ -156,7 +173,7 @@ export function treueBonusSterne(profil: Pick<SponsorSterneProfil, "treue">, jah
 }
 
 /** Das vollstaendige Profil eines Angebots dieser Marke auf einer Angebotsstufe. */
-export function sterneProfil(parentId: string | null | undefined, stufe: SponsorAngebotsStufe, warum: string): SponsorSterneProfil {
+export function sterneProfil(parentId: string | null | undefined, stufe: SponsorAngebotsStufe, warum: string, ohneRang = false): SponsorSterneProfil {
   const m = markenProfilVon(parentId);
   const s = SPONSOR_STERNE.stufen[m.sterne];
   return {
@@ -164,10 +181,10 @@ export function sterneProfil(parentId: string | null | undefined, stufe: Sponsor
     hausfarbe: m.hausfarbe,
     blick: m.blick,
     stufe,
-    arten: artenFuer(m.sterne, m.blick),
+    arten: artenFuer(m.sterne, m.blick, ohneRang),
     laufzeiten: [...s.laufzeiten],
     zielTyp: zielTypFuer(m.sterne, m.blick),
-    zielMax: s.zielMax,
+    zielMax: zielMaxFuer(m.sterne, ohneRang),
     termine: s.termine,
     treue: [...s.treue] as [number, number, number],
     warum,

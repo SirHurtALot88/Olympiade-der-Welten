@@ -1,10 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Discipline, GameState } from "@/lib/data/olyDataTypes";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf, ppAusBereichen } from "@/lib/foundation/team-reiter-modell";
 import type { UeberblickKaderZeile } from "@/lib/foundation/team-ueberblick-modell";
+
+// Punkte-Ledger der laufenden Saison: die Spieler-PP je Einsatz und Team (die Rechnung selbst prüft ihr eigener Test).
+const ledger = vi.hoisted(() => ({ pointEntries: [] as Array<{ teamId: string; disciplineId: string; points: number }> }));
+vi.mock("@/lib/foundation/get-season-derivations", async (original) => ({
+  ...(await original<typeof import("@/lib/foundation/get-season-derivations")>()),
+  getSeasonPointsLedger: () => ledger,
+}));
 
 const disziplinen = [
   { id: "tdm", name: "TDM", category: "power" },
@@ -139,17 +146,30 @@ describe("Teamprofil F4: Finanzen und Transfers", () => {
 });
 
 describe("Teamprofil: PP nach Bereichen (Verlauf)", () => {
-  it("Archiv liefert die Aufteilung je Saison, die laufende Saison kommt aus dem Saisonstand", () => {
+  it("zeigt echte Spieler-PP (Archivzeilen bzw. Punkte-Ledger), nie die Tabellenpunkte", () => {
     const gs = spielstand();
-    const hist = gs.seasonState.foundationSeasonHistory as unknown as Array<{ teams: Array<Record<string, unknown>> }>;
-    hist[0]!.teams[0]!.disciplinePointsByArea = { pow: 40.04, spe: 30, men: 20, soc: 10 };
-    hist[1]!.teams[0]!.disciplinePointsByArea = { pow: null, spe: null, men: null, soc: null };
-    const rows = [zeile("t1", 1, 18, 100), { ...zeile("t2", 2, 12, 80), ppsPow: 5, ppsSpe: 4, ppsMen: 3, ppsSoc: 2 } as unknown as TeamManagementSnapshotRow];
+    const hist = gs.seasonState.foundationSeasonHistory as unknown as Array<{ teams: Array<Record<string, unknown>>; players?: Array<Record<string, unknown>> }>;
+    // Tabellenpunkte der Teamzeile und der Saisonstand-Zeile dürfen nirgends auftauchen.
+    hist[0]!.teams[0]!.disciplinePointsByArea = { pow: 8, spe: 9.5, men: 12, soc: 6 };
+    hist[0]!.players = [
+      { playerId: "a", teamId: "t2", powPoints: 25.04, spePoints: 30, menPoints: 20, socPoints: 4 },
+      { playerId: "b", teamId: "t2", powPoints: 15, spePoints: 0, menPoints: null, socPoints: 6 },
+      { playerId: "c", teamId: "t1", powPoints: 99, spePoints: 99, menPoints: 99, socPoints: 99 },
+    ];
+    ledger.pointEntries = [
+      { teamId: "t2", disciplineId: "tdm", points: 5.2 },
+      { teamId: "t2", disciplineId: "tdm", points: 4.8 },
+      { teamId: "t2", disciplineId: "tennis", points: 4 },
+      { teamId: "t1", disciplineId: "tennis", points: 50 },
+    ];
+    const rows = [zeile("t1", 1, 18, 100), { ...zeile("t2", 2, 12, 80), ppsPow: 3, ppsSpe: 2, ppsMen: 0, ppsSoc: 0 } as unknown as TeamManagementSnapshotRow];
     const v = baueTeamVerlauf({ gameState: gs, data, standRows: rows, viewerOwnerId: null });
+    ledger.pointEntries = [];
     expect(v.saisons[0]!.pp).toEqual({ gesamt: 100, pow: 40, spe: 30, men: 20, soc: 10 });
-    // Altes Archiv ohne Aufteilung: ehrlich leer, nichts erfunden.
+    // Altes Archiv ohne Spielerzeilen: ehrlich leer, nichts erfunden.
     expect(v.saisons[1]!.pp).toBeNull();
-    expect(v.saisons[2]!.pp).toEqual({ gesamt: 14, pow: 5, spe: 4, men: 3, soc: 2 });
+    expect(v.saisons[2]!.pp).toEqual({ gesamt: 14, pow: 10, spe: 4, men: 0, soc: 0 });
+    expect(v.saisons[2]!.ppRang).toMatchObject({ gesamt: 2, pow: 1, spe: 2 });
   });
 
   it("ppAusBereichen: ohne einen einzigen Punkt keine Aufteilung", () => {

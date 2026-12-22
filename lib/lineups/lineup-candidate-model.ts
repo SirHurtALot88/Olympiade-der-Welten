@@ -9,6 +9,7 @@
 // ist genau das jetzt mit einer festen Fixture ueber `vitest` (node-Umgebung, kein
 // jsdom) direkt pruefbar. Siehe tests/lineup-candidate-model.test.ts.
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { getFatiguePerformancePenaltyPercent, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import {
@@ -305,7 +306,7 @@ export function buildSlotFitExplanation(
         ? `Slot ${formatDecimalScore(projected.totalProjected, 1)}`
         : "Slot offen";
   const summary = role
-    ? `${role.label}: ${attributeLine} · ${roleDeltaText}`
+    ? `${rollenName(role.label)}: ${attributeLine} · ${roleDeltaText}`
     : `${attributeLine} · ${roleDeltaText}`;
   const detailParts = [
     roleClassFit ? "Klassenfit" : role?.classHints?.length ? `Off-Role gegen ${role.classHints.join(" / ")}` : null,
@@ -438,7 +439,7 @@ export function getTeamdeckCandidateGroupMeta(groupKey: TeamdeckCandidateQuality
       // Zeichen, mit dem die Kaderkarte Verletzte markiert.
       return {
         label: "🩹 Verletzt — faellt aus",
-        description: "Steht fuer diesen Spieltag nicht zur Verfuegung.",
+        description: "Steht für diesen Spieltag nicht zur Verfügung.",
         tone: "blocked" as const,
         order: 2,
       };
@@ -1067,7 +1068,7 @@ export function buildTeamdeckCandidateEntries(input: {
          * „recovering" gehoert bewusst NICHT dazu: wer zurueck ist, darf spielen.
          */
         groupKey = "injured";
-        detail = player.gesperrt ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : "Verletzt — steht fuer diesen Spieltag nicht zur Verfuegung.";
+        detail = player.gesperrt ? "Gesperrt (Karten) — steht für diesen Spieltag nicht zur Verfügung." : "Verletzt — steht für diesen Spieltag nicht zur Verfügung.";
         shortReason = player.gesperrt ? "Gesperrt" : "Verletzt";
       } else if (isElevatedFatigue(player.fatigueCount)) {
         groupKey = "fatigue";

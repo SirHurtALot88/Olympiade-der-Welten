@@ -298,6 +298,21 @@ describe("contract renewal service", () => {
     expect(preview.rows[0]?.renewalSalaryPreview).toBeGreaterThan(0);
   });
 
+  it("nennt in der Freigabe-Vorschau genau den Betrag, der gebucht wird", () => {
+    // Fehler-Rundgang 3, W2: die Rückfrage sagte „ablösefrei", gebucht wurden 8,41 C. Die Rückfrage liest `exitValue` der Vorschau.
+    const player = createPlayer("p1");
+    const save = createSave(createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "out_of_contract", currentValue: 32 })] }));
+    const persistence = createPersistenceMock();
+    const teamId = save.gameState.rosters[0]!.teamId;
+    const preview = previewContractRenewalAction({ save, teamId, playerId: "p1", action: "release" });
+
+    applyContractRenewalAction({ save, teamId, playerId: "p1", action: "release", confirmToken: preview.confirmToken, persistence, source: "manual_player_release" });
+    const savedGameState = vi.mocked(persistence.saveSingleplayerState).mock.calls[0]?.[1];
+
+    expect(preview.exitValue).toBeGreaterThan(0);
+    expect(savedGameState?.seasonState.contractEvents?.at(-1)?.exitValue).toBe(preview.exitValue);
+  });
+
   it("decrements contract length at season end and keeps active roster entries", () => {
     const player = createPlayer("p1");
     const save = createSave(createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 3 })] }));

@@ -8,6 +8,7 @@ import {
   type SpecialistWingVariant,
 } from "@/lib/facilities/facility-catalog";
 import { clampFacilityCondition, getFacilityEfficiencyPct } from "@/lib/facilities/facility-condition";
+import { einnahmeBeliebtheitSkaliert, fanartikelBetragFuerStufe, fanartikelWirkungText, fanartikelFanFaktor, gebaeudeArtenAktivFuer, GEBAEUDE_ARTEN } from "@/lib/resolve/gebaeude-arten";
 import { legeLeihgabenUeberBestand, type SponsorLeihgabe } from "@/lib/sponsor/sponsor-leih-overlay";
 import {
   DEVELOPMENT_ROUTE_BONUS_BASE_PCT,
@@ -66,12 +67,40 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
    * Rueckfall ein Loeschvorgang — und ein vergessener oder halb ausgefuehrter Loeschvorgang
    * verschenkt ein Gebaeude auf Dauer.
    */
+  // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand ist der Fanshop ein Fanartikel-Gebaeude; der Fan-Faktor haengt am Team und wird hier bei jedem Lesen abgeleitet (nie gespeichert).
+  const fanartikelFaktor = gebaeudeArtenAktivFuer(gameState) ? fanartikelFanFaktor(gameState, teamId) : undefined;
   const leihgaben = gameState.seasonState.sponsorLeihgabenByTeamId?.[teamId] ?? [];
   if (leihgaben.length === 0) {
-    return { facilities };
+    return fanartikelFaktor == null ? { facilities } : { facilities, fanartikelFaktor };
   }
 
-  return legeLeihgabenUeberBestand({ facilities }, leihgaben as SponsorLeihgabe[]);
+  const mitLeihe = legeLeihgabenUeberBestand({ facilities }, leihgaben as SponsorLeihgabe[]);
+  return fanartikelFaktor == null ? mitLeihe : { ...mitLeihe, fanartikelFaktor };
+}
+
+/**
+ * GRUND-EINNAHME eines Gebaeudes auf `level` (C je Saison, vor Zustand, Beliebtheit und Liga-Rabatt): EINE Stelle fuer Buchung, Vorschau, KI-Plan und Anzeige.
+ * Im Regelstand `gebaeudeArten` (Sammlung traegt `fanartikelFaktor`) zahlt der Fanshop die kleinen Fanartikel-Betraege mal Fan-Faktor, sonst steht der Katalog.
+ */
+export function facilityBaseIncome(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): number {
+  if (facilityId === "fan_shop" && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelBetragFuerStufe(level, teamFacilities.fanartikelFaktor);
+  return getFacilityLevelDefinition(facilityId, level)?.seasonIncome ?? 0;
+}
+
+/** Wirkungstext einer Stufe fuer Karten und Vorschau: im Regelstand `gebaeudeArten` traegt der Fanshop den Fanartikel-Text, sonst steht der Katalogtext. */
+export function facilityEffectText(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId, level: number): string | null {
+  if (facilityId === "fan_shop" && level > 0 && typeof teamFacilities?.fanartikelFaktor === "number") return fanartikelWirkungText(level);
+  return getFacilityLevelDefinition(facilityId, level)?.effectDescription ?? null;
+}
+
+/** Fanbindung (Fanartikel-Gebaeude): Faktor auf den Abkuehl-Schwund der Fanbasis je Spieltag, 1 = keine Bremse (alter Regelstand oder kein Fanshop). */
+export function fanSchwundFaktor(gameState: GameState, teamId: string): number {
+  if (!gebaeudeArtenAktivFuer(gameState)) return 1;
+  const sammlung = getTeamFacilityState(gameState, teamId);
+  const stufe = getFacilityLevel(sammlung, "fan_shop");
+  if (stufe <= 0) return 1;
+  const wirkung = (GEBAEUDE_ARTEN.schwundBremseJeStufe * stufe * getFacilityEfficiency(sammlung, "fan_shop").efficiencyPct) / 100;
+  return Math.max(0, 1 - wirkung);
 }
 
 export function getFacilityLevel(teamFacilities: TeamFacilityCollection | null | undefined, facilityId: FacilityId) {
@@ -144,12 +173,8 @@ export function calculateFacilityIncome(
     FACILITY_CATALOG.reduce((sum, facility) => {
       const level = getFacilityLevel(teamFacilities, facility.facilityId);
       const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-      const popularityFactor = facility.facilityId === "arena_upgrade" ? arenaPopularityFactor : 1;
-      return (
-        sum +
-        ((getFacilityLevelDefinition(facility.facilityId, level)?.seasonIncome ?? 0) * efficiencyPct * popularityFactor) /
-          100
-      );
+      const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
+      return sum + (facilityBaseIncome(teamFacilities, facility.facilityId, level) * efficiencyPct * popularityFactor) / 100;
     }, 0) * incomeFaktor,
   );
 }

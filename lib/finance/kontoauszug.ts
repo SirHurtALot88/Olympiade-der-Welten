@@ -12,7 +12,9 @@
  */
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
+import { gebuchteKlauseln } from "@/lib/finance/klauseln-buchung";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
@@ -29,6 +31,10 @@ export type KontoauszugArt =
   | "transfer_verkauf"
   /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
   | "abloese_rate"
+  /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
+  | "weiterverkauf_anteil"
+  | "einsatz_bonus"
+  | "einsatz_praemie"
   | "vertragsende_abloese"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
@@ -169,6 +175,19 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     add(g.plan.verkaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
   }
 
+  // 1c) KLAUSELN (S7/S8): Weiterverkaufsanteil und Einsatz-Bonus je eine Zeile beim Zahler (−) und beim Empfaenger (+); die Einsatzpraemie nur beim Zahler (an den Spieler).
+  for (const g of gebuchteKlauseln(gameState)) {
+    const v = g.vertrag;
+    const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_bonus" ? "einsatz_bonus" : "einsatz_praemie";
+    const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
+    const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
+    const woher = teamName(v.zahlerTeamId) ?? "einem Team";
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
+    if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
+  }
+
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).
   const hatRangAbschlaege = new Set(
     (gameState.seasonState.spieltagFinanzen ?? []).filter((b) => (b.rangAbschlag ?? 0) !== 0).map((b) => `${b.seasonId}:${b.teamId}`),
@@ -191,10 +210,12 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
 
   // 2b) FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis, Gebaeude-Einnahme und -Unterhalt je gespieltem Spieltag, eine
   //     Zeile je Fluss. Quelle ist das Ledger `spieltagFinanzen`; der Saisonabschluss bucht davon nichts mehr doppelt.
+  // Unter dem Ligageld traegt die Spieltags-Sponsorzeile auch die TV-Gelder.
+  const mitTvGeld = ligageldAktiv(gameState);
   for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
     const basis = { seasonId: b.seasonId, matchdayId: b.matchdayId, phase: "saison" as const, quelle: "spieltagFinanzen", zeit: b.createdAt };
     add(b.teamId, { ...basis, art: "gehalt_spieltag", text: `Gehalt Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.gehalt });
-    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
     add(b.teamId, {
       ...basis, art: "rang_abschlag_spieltag",
       text: `Rangprämie Abschlag Spieltag ${b.matchdayIndex}/${b.matchdayCount}${b.rang != null ? ` (Platz ${b.rang})` : ""}`,

@@ -45,6 +45,10 @@
 .rr .ausr2-wer small u{text-decoration:none;color:var(--ac);font-weight:600}
 .rr .ausr2-wer small em{font-style:normal;color:var(--gold);font-weight:600}
 .rr .ausr2-kad .ausr2-th,.rr .ausr2-kad .ausr2-tz{grid-template-columns:minmax(0,1fr) calc(8.6 * var(--u)) calc(4.6 * var(--u)) calc(4.6 * var(--u))}
+/* Kaderzeile: Name und Klassen-Schild muessen ganz hineinpassen; Zeilen werden nie kleiner als ihr Inhalt, sonst rollt die Liste. */
+.rr .ausr2-tz.ausr2-kad{flex:1 0 auto}
+.rr .ausr2-kad .ausr2-wer small{line-height:1.15;margin-top:0}
+.rr .ausr2-kad .ausr2-wer small [data-testid="klasse-farbe"]{line-height:1.2 !important}
 .rr .ausr2-mini{display:flex;gap:calc(.4 * var(--u));justify-content:flex-end;align-items:center}
 .rr .ausr2-mini i{width:calc(2.4 * var(--u));height:calc(2.4 * var(--u));border-radius:calc(.5 * var(--u));border:1px dashed rgba(244,230,196,.42);display:grid;place-items:center;flex:none}
 .rr .ausr2-mini i.ausr2-voll{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 16%,var(--flaeche-2))}

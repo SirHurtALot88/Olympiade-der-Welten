@@ -1,15 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-
-import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 
 /**
- * KOPFKACHELN DER TEAM-SEITE (Chris 18.12.): Kaderstärke, Kaderwert und Gehälter sind Knöpfe. Klick springt zur Vergleichsseite
- * (Kaderstärke → Ranks, Spieler; Kaderwert und Gehälter → Alle Teams, passend sortiert), Hover zeigt die Spieler des Teams
- * mit dem Wert, absteigend sortiert. Die Kachel selbst hat einen `clip-path` (Schrägkanten), darum hängt die Karte als
- * `HoverKarte` an der Seitenwurzel und wird nie abgeschnitten.
+ * HOVER-KARTE DER KENNZAHL-KACHELN (Chris 18.12.): die Spieler des Teams mit dem Wert, absteigend sortiert. Die Kacheln selbst stehen
+ * seit 22.12. im Regieband (`KennzahlKachel`), für Zeile 1 und die Seiten-Kennzahlen in Zeile 2 dieselbe.
  */
 
 export type KennzahlZeile = {
@@ -17,6 +12,8 @@ export type KennzahlZeile = {
   name: string;
   /** Sortier- und Balkenwert; `null` = nicht sichtbar (Nebel), landet unten. */
   wert: number | null;
+  /** Wert für die Stufenfarbe, wenn er vom Balkenwert abweicht (Gehalt: C je OVR-Punkt, Balken = Gehalt). */
+  stufenWert?: number | null;
   /** Gezeigte Zahl (schon formatiert). */
   text: string;
   verletzt?: boolean;
@@ -29,6 +26,8 @@ export type KennzahlKarte = {
   zeilen: KennzahlZeile[];
   /** Vergleichsfeld „Liga“ (beste sechs je Kader der eigenen Liga, `ligaFeldJeKader`); ohne Feld neutral, nichts erfunden. */
   feld?: ReadonlyArray<number> | null;
+  /** Kosten-Skala: kleiner Wert ist gut (Rang 1 = günstigster). */
+  wenigerIstBesser?: boolean;
   /** Name der Liga im Schild und in der Hover-Karte, zum Beispiel „Liga 1“. */
   feldName?: string;
   /** Erklärzeile unten (z. B. Nebel). */
@@ -54,47 +53,16 @@ export function ListenKarte({ karte }: { karte: KennzahlKarte }) {
             {z.verletzt ? " · verletzt" : ""}
           </span>
           {karte.feld ? (
-            <WertBalken wert={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} />
+            <WertBalken wert={z.stufenWert ?? z.wert} laenge={z.wert} max={max} skala="liga" feld={karte.feld} feldName={karte.feldName} wenigerIstBesser={karte.wenigerIstBesser} />
           ) : (
             <span className="bc-hk__balken">
               <i style={{ width: `${max > 0 && z.wert != null ? Math.max(3, (z.wert / max) * 100) : 0}%` }} />
             </span>
           )}
-          {karte.feld ? <WertKaestchen wert={z.wert} skala="liga" feld={karte.feld} feldName={karte.feldName} text={z.text} /> : <span className="bc-t">{z.text}</span>}
+          {karte.feld ? <WertKaestchen wert={z.stufenWert ?? z.wert} skala="liga" feld={karte.feld} feldName={karte.feldName} text={z.text} wenigerIstBesser={karte.wenigerIstBesser} /> : <span className="bc-t">{z.text}</span>}
         </div>
       ))}
       {karte.fuss ? <div className="bc-hk__klein">{karte.fuss}</div> : null}
     </>
-  );
-}
-
-export function Kennzahl({
-  label,
-  gross,
-  klein,
-  titel,
-  karte,
-  onKlick,
-  testId,
-}: {
-  label: string;
-  gross: ReactNode;
-  klein: ReactNode;
-  /** Kurzer Text für Screenreader und als Fallback, wenn keine Karte da ist. */
-  titel: string;
-  karte: KennzahlKarte | null;
-  onKlick?: () => void;
-  testId: string;
-}) {
-  return (
-    <HoverKarte<HTMLButtonElement> inhalt={karte ? <ListenKarte karte={karte} /> : null} ausrichtung="links">
-      {(p) => (
-        <button type="button" className="tsm-kpi" {...p} onClick={onKlick} aria-label={titel} data-testid={testId}>
-          <small>{label}</small>
-          <strong className="bc-t">{gross}</strong>
-          <span className="bc-t">{klein}</span>
-        </button>
-      )}
-    </HoverKarte>
   );
 }

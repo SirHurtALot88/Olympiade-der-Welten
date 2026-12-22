@@ -27,6 +27,7 @@ import { useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import type { ProfilSkala } from "./start/start-felder";
+import { GegnerWahl } from "./vergleich/GegnerWahl";
 import "./spielerprofil.css";
 
 export type SpielerprofilSeiteProps = {
@@ -73,10 +74,11 @@ export default function SpielerprofilSeite({
   useEffect(() => {
     merkeAngesehen(betrachterTeamId, data.playerId);
   }, [betrachterTeamId, data.playerId]);
-  // Skala der Startseite (Mockup 19.12.): Absolut ist der Standard, der Schalter sitzt im Regieband.
-  const [skala, setSkala] = useState<ProfilSkala>("absolut");
+  // Skala der Startseite: beim Öffnen steht sie auf relativ (Liga), nicht auf Absolut (Chris, 21.12.); der Schalter sitzt im Regieband.
+  const [skala, setSkala] = useState<ProfilSkala>("liga");
   // Vergleichsspieler des Reiters „Vergleich“ (nur lokal, ohne Wahl schlägt der Reiter einen vor).
   const [vergleichId, setVergleichId] = useState<string | null>(null);
+  const vergleichName = vergleichId && modell.gameState ? modell.gameState.players.find((p) => p.id === vergleichId)?.name ?? null : null;
   const merken = useSpielerMerken(data.playerId, ownerId);
   const position = modell.kaderIds.indexOf(data.playerId);
   const vorher = position > 0 ? modell.kaderIds[position - 1] : null;
@@ -107,7 +109,7 @@ export default function SpielerprofilSeite({
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
 
   return (
-    <div className="bc spr" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+    <div className={`bc spr${activeTab === "overview" ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
@@ -123,21 +125,34 @@ export default function SpielerprofilSeite({
                 <BcIcon name="auf" />
               </button>
               {position >= 0 ? (
-                <span className="spr-blaettern__stand">
-                  <b>{position + 1}</b> von {modell.kaderIds.length} im Kader
+                <span className="spr-blaettern__stand" title="Platz im Kader">
+                  <b>{position + 1}</b> von {modell.kaderIds.length}
                 </span>
               ) : null}
               <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
                 <BcIcon name="ab" />
               </button>
             </span>
-            <span className="spr-gk">Skala</span>
+            {/* Chris 21.12.: oben steht die Wahl des Vergleichsspielers (Dropdown); die Skala der Farben bleibt dahinter. */}
+            {modell.gameState ? (
+              <span className="spr-vgl-wahl" data-testid="spielerprofil-vergleich-wahl">
+                <GegnerWahl
+                  gameState={modell.gameState}
+                  betrachterTeamId={betrachterTeamId}
+                  ausser={data.playerId}
+                  gegnerId={vergleichId}
+                  onWaehle={setVergleichId}
+                  onLoesche={() => setVergleichId(null)}
+                  beschriftung={vergleichName ?? "Vergleich"}
+                />
+              </span>
+            ) : null}
             <div className="spr-seg" role="group" aria-label="Skala der Farben" data-testid="spielerprofil-skala">
-              <button type="button" className={skala === "absolut" ? "is-an" : undefined} aria-pressed={skala === "absolut"} onClick={() => setSkala("absolut")} title="Vergleich mit allen Spielern im Spiel">
-                Absolut
-              </button>
-              <button type="button" className={skala === "liga" ? "is-an" : undefined} aria-pressed={skala === "liga"} onClick={() => setSkala("liga")} title="Vergleich mit den besten sechs je Kader der eigenen Liga">
+              <button type="button" className={skala === "liga" ? "is-an" : undefined} aria-pressed={skala === "liga"} onClick={() => setSkala("liga")} title="Skala der Farben: Vergleich mit den besten sechs je Kader der eigenen Liga">
                 {modell.liga?.name ?? "Liga"}
+              </button>
+              <button type="button" className={skala === "absolut" ? "is-an" : undefined} aria-pressed={skala === "absolut"} onClick={() => setSkala("absolut")} title="Skala der Farben: Vergleich mit allen Spielern im Spiel">
+                Absolut
               </button>
             </div>
             {merken.verfuegbar && !aktionen.steuerbar ? (
@@ -220,6 +235,7 @@ export default function SpielerprofilSeite({
           data={data}
           modell={modell}
           skala={skala}
+          gegnerId={vergleichId && vergleichId !== data.playerId ? vergleichId : null}
           onTab={onTabChange}
           onDepthChart={onOpenTeamTab && data.teamId ? () => onOpenTeamTab(data.teamId!, "depth") : undefined}
           onOpenDisziplin={(id) => {
@@ -233,7 +249,7 @@ export default function SpielerprofilSeite({
       {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} /> : null}
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
       {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
-      {activeTab === "career" ? <TabKarriere data={data} /> : null}
+      {activeTab === "career" ? <TabKarriere data={data} modell={modell} /> : null}
       {activeTab === "achievements" ? <TabAchievements data={data} /> : null}
       {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} charakter={modell.charakter} beziehungen={beziehungen} onOpenPlayer={onNavigatePlayer} /> : null}
       {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} /> : null}

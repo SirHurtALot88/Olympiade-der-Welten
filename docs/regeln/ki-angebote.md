@@ -1,0 +1,28 @@
+# KI-Angebote zwischen Teams (V3, Chris 21.12.)
+
+**Chris, wörtlich (21.12.):** „Wenn alles über einen freien Markt läuft, dann läuft ja irgendwas falsch. Weil es muss ja einen direkten Handel zwischen den Teams geben … dass der direkt vom anderen Team rüber wechselt.“ Vorlage: Chris 19.12. „KI kann auch immer Angebote machen und erhalten und annehmen … GENAU wie der Spieler“ (`docs/regeln/angebote.md`).
+
+## Ursache in einfachen Worten
+Die KI-Teams rechneten seit dem 19.12. ihre Gebote auf Spieler anderer Teams aus (`seasonState.kiGebote`, `docs/regeln/kaeufer-gebot.md`), aber **nichts hat diese Gebote je gebucht**: der Angebots-Vorgang (V1) kannte nur den Menschen als Käufer, V3 fehlte. Die KI hat deshalb nur am freien Markt gekauft (Kauf der Freien, Vormerken freier Wunschziele), und ihre Abgaben gingen an den freien Markt (Vermittler, Verkaufswunsch). Im Ein-Saison-Test stand der Verhandlungszähler bei 0; direkte Wechsel gab es nur über den Spielervermittler (13 + 2 + 1 gegenüber über 250 Wechseln über den freien Markt).
+
+## Regel
+Stempel `seasonState.kiAngebote` (`lib/resolve/ki-angebote.ts`, `kiAngeboteAktivFuer(gameState)`), **nur neue Spiele** (nur der Weg „neues Spiel“ stempelt `neu`, Laden und Saisonwechsel schalten nie von `alt` auf `neu`), Rückweg `OLY_KI_ANGEBOTE=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Wirkt nur, wenn `angebotVorgang` (und damit `verhandlungRegel` „neu“ und `transferImmer`) gilt und die Gebote gerechnet werden (`kaeuferGebot`).
+- **Anlegen** (`lib/market/ki-angebote.ts`, `fuehreKiAngeboteAus`, Hook im Spieltagsabschluss VOR `fuehreAngeboteAus`): aus den geltenden Geboten (`kiGebote`, nur die des laufenden Spieltags, also nach dem mittleren und dem letzten Spieltag) legt jedes KI-Team echte Angebote an (`legeAngebotAn`, `anbieterart: "ki"`, Betrag = Gebot). Überspringen: nicht zu haben, Kader voll, schon heute angeboten, Gebot über dem Ausgebbaren (dieselbe Liquiditätsreserve wie beim Kauf im Fenster, `resolveTransferBuyAffordabilityCash` minus Reserviertes), sonst der Grund aus `legeAngebotAn` (3 offene je Käufer, Vorstandsrahmen, Verkaufssperre). Menschen-Teams als Käufer nie.
+- **Antworten:** der Verkäufer antwortet wie in V1 (KI sofort ohne Würfel, Mensch im Postfach, Frist 2 Abschlüsse; delegierte Menschen: die KI). Eine **Gegenforderung an einen KI-Käufer** beantwortet er im selben Durchgang: annehmen bis zu seiner Zahlungsbereitschaft (`kiGrenze` = Zahlungsbereitschaft aus dem Gebot), sonst ablehnen; reicht die Kasse nicht, verfällt der Vorgang mit Grund.
+- **Ausführen:** unverändert V1: nur im offenen Fenster, Höchstgebot zuerst, zwei echte Buchungen, Rückgabe per Snapshot.
+- **An Menschen:** ein Gebot auf einen Spieler eines Menschen-Teams wird ein Angebot in dessen Postfach (Annehmen, Gegenfordern, Ablehnen).
+
+## Zusammen mit `kiKaeufer` (S6, `ki-kaeufer.md`)
+Beide Regeln machen KI-Angebote aus denselben Geboten, deshalb liegt S6 darüber, nie beides:
+- **beide neu** (neues Spiel): der Klub verhandelt wie in S6, der Weg oben legt nichts an.
+- **`OLY_KI_KAEUFER=alt`:** zurück auf den einfachen Weg oben (Gebot, ja oder nein).
+- **`OLY_KI_ANGEBOTE=alt`:** kein KI-Klub bietet auf Spieler anderer Teams, auf keinem der beiden Wege.
+
+## Probe 21.12. (Kopie des Live-Abbilds, Spieltag 10, `scripts/probe-ki-angebote.ts`, keine Messung)
+11 Gebote von 11 Teams, alle 11 als Angebot angelegt. Nach Antwort und Fenster: 8 Wechsel direkt von Team zu Team ausgeführt, 2 gescheitert am Gehaltsbudget des Vorstands (`vorstand_gehalt`, das Gehalt wird erst beim Wechsel geprüft), 1 an einen Menschen offen im Postfach. Summe aller Kassen −36,5 C durch Restgehalt-Abzug beim Verkauf (die bekannte Senke), sonst nichts aus dem Nichts.
+
+## Noch nicht gebaut / offen
+- Ohne `kiKaeufer` verhandelt der KI-Käufer nicht nach: Gegenforderung ≤ Grenze annehmen, sonst Absage.
+- Gehaltsbudget des Vorstands vor dem Anlegen prüfen (der Versuch über `angebotPaketFuer` traf die Fälle nicht, die Ursache liegt im Zeitpunkt der Prüfung).
+- Die KI verkauft weiter auch an den freien Markt (Vermittler, Verkaufswunsch); wie stark der direkte Handel den freien Markt ersetzt, zeigt erst ein Ein-Saison-Test nach Chris' Ja (Zähler `seasonState.verhandlungsZaehler`, Wechselquellen `angebot_vorgang` in der Transferhistorie).
+- Tutorial-Satz: kein Tutorial-Satz betroffen.

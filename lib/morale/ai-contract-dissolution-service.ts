@@ -284,7 +284,8 @@ export function decideAiContractDissolution(input: {
 
   // VERKAUF OHNEHIN GEPLANT (24.11.): Behalten steht gar nicht zur Wahl — die Frage ist nur, WIE er geht. Die Aufloesung
   // ist der billigere Weg (Teilverzicht auf den Rest-Buyout), also wird sie angenommen. Die Pleite-Wache oben gilt weiter.
-  if (input.renewal?.verkaufGeplant === true) {
+  // Nicht ohne Erloes (Stempel `aufloesungOhneMarktwert`): dann ist der Verkauf nicht gleich viel wert, die Abwaegung unten entscheidet mit dem neuen Betrag.
+  if (input.renewal?.verkaufGeplant === true && !offer.ohneMarktwert) {
     return {
       ...basis,
       decision: "accepted",

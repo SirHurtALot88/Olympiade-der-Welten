@@ -1,3 +1,5 @@
+import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
+
 /**
  * Format-Helfer der neuen Markt-Seite. Einheit überall „C" (Chris, 18.11.), deutsche Kommas.
  */
@@ -55,28 +57,7 @@ export function rangText(best: number, schlecht: number): string {
   return best === schlecht ? `${best}.` : `${best}.–${schlecht}.`;
 }
 
-export const DISZIPLIN_KURZ: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BF",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TT",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRE",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "ISP",
-};
+export const DISZIPLIN_KURZ: Record<string, string> = DISZIPLIN_KUERZEL;
 
 export const ATTRIBUT_LABEL_DE: Record<string, string> = {
   power: "Power",

@@ -20,7 +20,10 @@
 // Bewusst als eigener Dienst und als reine GameState-Transformation: der Verkaufspfad in
 // `transfermarkt-local-service.ts` ist ueber 3000 Zeilen und traegt Transferfenster,
 // Wiederkauf-Sperren, Board-Reaktionen und Scouting-Sichten mit sich — nichts davon gilt
-// hier. Die PREISRECHNUNG wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
+// hier.
+//
+// STEMPEL `aufloesungOhneMarktwert` (22.12., neue Spiele): kein Klub kauft den Spieler, also gibt es keinen Erloes. Das Team zahlt nur den nicht erlassenen Teil
+// des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
@@ -30,6 +33,7 @@ import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermark
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { istVertragAmAuslaufen } from "@/lib/contracts/roster-contract-status";
+import { aufloesungOhneMarktwertAktivFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
 
 /** Moral-Schwelle, ab der ein Spieler ueber einen Wechsel nachdenkt (siehe getContractIntent). */
 export const DISSOLUTION_MORALE_THRESHOLD = 34;
@@ -67,6 +71,14 @@ export type ContractDissolutionOffer = {
   remainingContractLength: number;
   /** Hat der Spieler in einer frueheren Saison schon einmal gefragt? */
   previouslyDeclined: boolean;
+  /** Stempel `aufloesungOhneMarktwert`: die Annahme bringt keinen Erloes (`salePrice` 0), sie kostet nur `payableBuyout`. */
+  ohneMarktwert?: boolean;
+  /** `false`, wenn die Kasse den zahlbaren Rest nicht traegt (nur mit `ohneMarktwert`): dann bleibt der Spieler. */
+  kasseReicht?: boolean;
+  /** Senkt eine Ablehnung wirklich die Moral? Nur mit gespeicherter Moral-Zeile (siehe `declineContractDissolution`). */
+  moralSinkt?: boolean;
+  /** Die staerksten Gruende der Unzufriedenheit, fuer die Anzeige (vom Lese-Dienst ergaenzt). */
+  gruende?: string[];
 };
 
 export type ContractDissolutionRecord = {
@@ -184,11 +196,18 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
       waiverShare: priced.waiverShare,
       remainingContractLength: rosterEntry.contractLength ?? 0,
       previouslyDeclined: zuvorAbgelehnt,
+      moralSinkt: (input.gameState.playerMoraleState ?? []).some((entry) => entry.playerId === player.id && entry.teamId === input.teamId && entry.morale !== 0),
+      ...(priced.ohneMarktwert
+        ? { ohneMarktwert: true, kasseReicht: aufloesungKasseReicht(input.gameState, input.teamId, priced.payableBuyout) }
+        : {}),
     });
   }
 
   // Teuerster Abgang zuerst — das ist die Entscheidung, die am meisten weh tut.
-  return offers.sort((left, right) => right.salePrice - left.salePrice || left.playerId.localeCompare(right.playerId));
+  return offers.sort(
+    (left, right) =>
+      right.salePrice - left.salePrice || right.payableBuyout - left.payableBuyout || left.playerId.localeCompare(right.playerId),
+  );
 }
 
 /**
@@ -265,6 +284,12 @@ export function resolveDissolutionWaiverShare(input: {
   return clamp(grundVerzicht * charakterFaktor + zweiteAnfrage, DISSOLUTION_WAIVER_MIN, DISSOLUTION_WAIVER_MAX);
 }
 
+/** Traegt die Kasse den zahlbaren Rest? Ein Rest von 0 geht immer, auch bei Kasse im Minus (wie bei der Abgabe ohne Kaeufer). */
+export function aufloesungKasseReicht(gameState: GameState, teamId: string, payableBuyout: number): boolean {
+  const kasse = gameState.teams.find((team) => team.teamId === teamId)?.cash ?? 0;
+  return !(payableBuyout > 0 && kasse < payableBuyout);
+}
+
 /**
  * Preis der Aufloesung. Nutzt dieselbe Rechnung wie der regulaere Verkauf, damit das
  * Angebot nicht von der VK-Spalte in der Spielerliste abweicht.
@@ -274,11 +299,22 @@ export function priceDissolution(
   player: Player,
   rosterEntry: RosterEntry,
   options?: { morale?: number; previouslyDeclined?: boolean },
-): { salePrice: number; openBuyout: number; waivedBuyout: number; payableBuyout: number; waiverShare: number } | null {
-  const economy = resolvePlayerEconomyContract({ player, rosterEntry });
-  const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry);
-  const salePrice = breakdown.salePrice ?? economy.marketValue ?? null;
-  if (salePrice == null || salePrice <= 0) return null;
+): {
+  salePrice: number;
+  openBuyout: number;
+  waivedBuyout: number;
+  payableBuyout: number;
+  waiverShare: number;
+  ohneMarktwert: boolean;
+} | null {
+  const ohneMarktwert = aufloesungOhneMarktwertAktivFuer(gameState);
+  let salePrice: number | null = 0;
+  if (!ohneMarktwert) {
+    const economy = resolvePlayerEconomyContract({ player, rosterEntry });
+    const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry);
+    salePrice = breakdown.salePrice ?? economy.marketValue ?? null;
+    if (salePrice == null || salePrice <= 0) return null;
+  }
 
   // Der offene Rest-Buyout wie beim regulaeren Verkauf: das laufende Vertragsjahr ist zum
   // Saisonende gespielt, uebrig bleiben die Folgejahre.
@@ -299,6 +335,7 @@ export function priceDissolution(
     waivedBuyout,
     payableBuyout,
     waiverShare: Number(waiverShare.toFixed(4)),
+    ohneMarktwert,
   };
 }
 
@@ -332,6 +369,10 @@ type DecisionInput = {
  */
 export function acceptContractDissolution(input: DecisionInput): GameState {
   const { gameState, offer } = input;
+  // Stempel `aufloesungOhneMarktwert`: reicht die Kasse nicht, passiert nichts — der Spieler bleibt, ohne Log-Eintrag und ohne Moral-Abzug.
+  if (offer.ohneMarktwert && !aufloesungKasseReicht(gameState, offer.teamId, offer.payableBuyout)) {
+    return gameState;
+  }
 
   const kassenwirkung = roundMoney(offer.salePrice - (offer.payableBuyout ?? 0));
   const teams = gameState.teams.map((team) =>
@@ -361,7 +402,13 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
     buyoutCost: offer.payableBuyout ?? 0,
     netCashImpact: kassenwirkung,
     salary: roundMoney(rosterEntry?.salary ?? 0),
-    marketValue: offer.salePrice,
+    // Ohne Erloes traegt die Historie trotzdem den Marktwert des Spielers (nicht 0).
+    marketValue: offer.ohneMarktwert
+      ? resolvePlayerEconomyContract({
+          player: gameState.players.find((player) => player.id === offer.playerId) ?? null,
+          rosterEntry: rosterEntry ?? null,
+        }).marketValue ?? 0
+      : offer.salePrice,
     remainingContractLength: 0,
     happenedAt: input.decidedAt,
   };

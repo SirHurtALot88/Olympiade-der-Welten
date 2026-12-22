@@ -179,7 +179,7 @@ export type PruefZiel =
 
 /** Beschriftung des Knopfs je Ziel (der Platz-Knopf bleibt „Zum Platz ›"). */
 export function pruefZielText(ziel: PruefZiel): string {
-  if (ziel.art === "captain") return "Zum Captain ›";
+  if (ziel.art === "captain") return "Zum Kapitän ›";
   if (ziel.art === "kader") return "Zum Kader ›";
   if (ziel.art === "team") return "Zur Teamseite ›";
   if (ziel.reiter === "karten") return "Zur Karte ›";
@@ -221,8 +221,8 @@ export function bauePruefsaetze(input: {
         saetze.push({ id: item.key, ton: "fehler", satz: `Ein Spieler steht doppelt in der Liste (${item.detail}). Pro Spieltag zählt jeder Spieler nur einmal.`, code: "duplicate_player_usage", slotKey: ersterDoppelt });
         break;
       case "captain":
-        if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `Das Captain-Limit der Saison ist ausgeschöpft (${item.detail}).`, ziel: captainMit });
-        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Für diesen Spieltag ist kein Captain gesetzt. Das ist erlaubt, kostet aber den Captain-Bonus. Der Saison-Kapitän der Teamseite ist ein eigener Posten und zählt hier nicht.", ziel: captainOhne });
+        if (blocked) saetze.push({ id: item.key, ton: "fehler", satz: `Das Kapitäns-Limit der Saison ist ausgeschöpft (${item.detail}).`, ziel: captainMit });
+        else if (warning) saetze.push({ id: item.key, ton: "hinweis", satz: "Für diesen Spieltag ist kein Kapitän gesetzt. Das ist erlaubt, kostet aber den Kapitäns-Bonus. Der Saison-Kapitän der Teamseite ist ein eigener Posten und zählt hier nicht.", ziel: captainOhne });
         break;
       case "form-source":
         saetze.push({ id: item.key, ton: "hinweis", satz: "Es ist keine Formkarte der Saison mehr verfügbar.", ziel: { art: "reiter", reiter: "karten" } });

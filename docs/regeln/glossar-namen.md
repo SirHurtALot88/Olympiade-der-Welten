@@ -75,6 +75,7 @@
 | `scouting_office` | Scouting Office, „Office-Stufe“ | Scouting-Büro, „Büro-Stufe“ |
 | `analytics_room` | Analytics Room | Lagezentrum |
 | `fan_shop` | Fan Shop | Fanshop |
+| `marketing_center` | Marketing-Center, Marketing-Zentrale | Marketing-Zentrale (nur neue Spiele, Stempel `gebaeudeArten`) |
 | `arena_upgrade` | Arena Upgrade | Arena-Ausbau (altes Gebäude, von der Arena mit Platzarten abgelöst) |
 | `academy` | Academy | Akademie |
 | `specialist_wing` | Specialist Wing | Spezialtrakt |

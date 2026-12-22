@@ -2,10 +2,12 @@
 
 /**
  * TUTORIAL-OVERLAY (13.12.): Abdunkeln mit Loch, Rahmen (Musst du / Kannst du / Gut zu wissen) und Sprechblase. Reine Anzeige-Schicht ueber der Seite:
- * sie liest nur die Lage des Ziels, schreibt nichts in den Spielstand und greift nicht in die Wertung. Vier unsichtbare Sperrflaechen halten Klicks
- * ausserhalb des Ziels ab; das Ziel selbst bleibt anklickbar (bei Pflicht-Schritten hoert die Tour auf diesen Klick, er landet ganz normal auf der Seite).
+ * sie liest nur die Lage des Ziels, schreibt nichts in den Spielstand und greift nicht in die Wertung. Das Abdunkeln faengt KEINE Klicks ab
+ * (21.12.): Seite, Seitenleiste und der gelbe WEITER-Knopf bleiben immer bedienbar, die Tour sperrt nie. Bei Pflicht-Schritten hoert sie auf den
+ * Klick ins Ziel (er landet ganz normal auf der Seite).
  *
- * Die Leertaste gehoert dem Spiel, aber nicht unter einer offenen Blase: sie wuerde sonst den gelben WEITER-Knopf der Seite darunter ausloesen.
+ * Leertaste: bei „Kannst du“ und „Gut zu wissen“ blaettert sie die Tour weiter (sonst wuerde sie unbemerkt den gelben Knopf ausloesen); bei
+ * „Musst du“ bleibt sie beim Spiel.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +33,8 @@ export type TutorialOverlayProps = {
   /** Wie viele Schritte schon gezeigt wurden (Punkte in der Fuss-Leiste). */
   gezeigtImKapitel: ReadonlySet<string>;
   schrittIds: readonly string[];
+  /** Nach diesem Schritt kommt hier keiner mehr: der Knopf heisst dann „Fertig“. */
+  letzter: boolean;
   onWeiter: () => void;
   onZurueck: () => void;
   onSpaeter: () => void;
@@ -138,13 +142,15 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const t = event.target as HTMLElement | null;
       const imText = Boolean(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) && !t.closest("[data-tut-blase]"));
+      if (imText) return;
       if (event.code === "Space") {
-        if (imText) return;
+        const aufSeitenKnopf = Boolean(t && t.closest("button, a, [role=\"link\"]") && !t.closest("[data-tut-blase]"));
+        if (schritt.art === "P" || aufSeitenKnopf) return;
         event.preventDefault();
         event.stopPropagation();
+        if (!event.repeat) handler.current.onWeiter();
         return;
       }
-      if (imText) return;
       const aufKnopf = Boolean(t && t.closest("button, a") && !t.closest("[data-tut-blase]"));
       if (event.key === "ArrowRight" || (event.key === "Enter" && !aufKnopf)) {
         if (schritt.art !== "P") {
@@ -178,10 +184,6 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
 
   return createPortal(
     <div className={`tut-wurzel tut-tour ${klasse}`} data-testid="tutorial-overlay" data-tutorial-schritt={schritt.id} data-tutorial-art={schritt.art}>
-      <div className="tut-sperre" style={{ left: 0, top: 0, width: vw, height: ly }} />
-      <div className="tut-sperre" style={{ left: 0, top: lb, width: vw, height: Math.max(0, vh - lb) }} />
-      <div className="tut-sperre" style={{ left: 0, top: ly, width: lx, height: lb - ly }} />
-      <div className="tut-sperre" style={{ left: lr, top: ly, width: Math.max(0, vw - lr), height: lb - ly }} />
       <div className="tut-ring" data-testid="tutorial-rahmen" style={{ left: lx, top: ly, width: lr - lx, height: lb - ly }} />
       <div
         ref={blaseRef}
@@ -205,8 +207,12 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
         </div>
         <h3>{schritt.titel}</h3>
         <dl>
-          <dt>Was ist das</dt>
-          <dd>{schritt.was}</dd>
+          {schritt.was ? (
+            <>
+              <dt>Was ist das</dt>
+              <dd>{schritt.was}</dd>
+            </>
+          ) : null}
           <dt>Was tust du</dt>
           <dd>{schritt.tust}</dd>
           <dt>Was bewirkt es</dt>
@@ -226,7 +232,7 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
           {schritt.art === "P" ? (
             <button type="button" className="tut-btn" onClick={onSpaeter} data-testid="tutorial-spaeter" title="Die Tour geht weiter, die Aufgabe bleibt im Taktgeber offen">Später</button>
           ) : (
-            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">Weiter</button>
+            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">{props.letzter ? "Fertig" : "Weiter"}</button>
           )}
         </div>
         <div className="tut-ende">

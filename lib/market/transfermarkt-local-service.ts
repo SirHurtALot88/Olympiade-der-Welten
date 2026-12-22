@@ -14,6 +14,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1184,7 +1185,10 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   const laufzeitFensterKauf =
     params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId });
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
-  const gehaltskurveFaktorKauf = params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player);
+  // VERHANDLUNG-SPIELER (S5): das versprochene Rollen-Gewicht skaliert die Forderung (nicht das Gebot); begrenzt auf 0,85 bis 1,6 (Reserve statt Star = +50 %).
+  const rollenFaktorKauf =
+    params.draftFestkonditionen === true || typeof params.rollenFaktor !== "number" || !Number.isFinite(params.rollenFaktor) ? 1 : Math.min(1.6, Math.max(0.85, params.rollenFaktor));
+  const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });
   const negotiationCacheKey = [
@@ -1277,7 +1281,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
    */
   // HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift, sofort aus der Kasse, nie ueber die freie Kasse hinaus und durch die
   // Vorstands-Freigabe wie die Ablöse. Draft-Festkonditionen sind ausgenommen.
-  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength }) : null;
+  const handgeld = !festkonditionen && player ? handgeldFuerKauf(gameState, player, { jahresgehalt: contractSalary ?? salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetrag = handgeld?.betrag ?? 0;
   const handgeldBlocker: string[] = [];
   if (team && handgeldBetrag > 0 && purchasePrice != null) {
@@ -1297,6 +1301,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       rosterBefore,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason && !blockingReasons.includes(vorstand.reason)) handgeldBlocker.push(vorstand.reason);
   }
@@ -1581,7 +1587,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterBefore, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
@@ -1614,6 +1620,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       rosterBefore: rosterBefore,
       playerMin: teamContext?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -2959,7 +2967,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
@@ -2985,7 +2993,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
     blockingReasons.push("insufficient_cash");
   }
   // HANDGELD (H1): auch der KI-Schnellkauf zahlt es (Mensch und KI gleich); Draft-Festkonditionen sind ausgenommen.
-  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength }) : null;
+  const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetragFast = handgeldFast?.betrag ?? 0;
   if (team && purchasePrice != null && salary != null) {
     const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
@@ -2994,6 +3002,8 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       rosterBefore: rosterEntries.length,
       playerMin: teamIdentity?.playerMin ?? null,
       laufzeit: contractLength,
+      vereinslosMarktwert: vereinslosMarktwertFuer(gameState, params.playerId),
+      ...(params.tauschGehalt ? { tauschGehalt: params.tauschGehalt } : {}),
     });
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -3455,8 +3465,8 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
    * gefilterte Ergebnis: „hoechster Spieltag einer Saison" ist sonst nur so gut wie der
    * Ausschnitt, und genau davor warnt das Modul selbst.
    *
-   * `contract_exit` bleibt, wo es ist (nur `phase === "manual_transfer_window"` wandert) —
-   * ein auslaufender Vertrag ist kein Transfer.
+   * `contract_exit` am Saisonende wandert seit 22.12. mit (`transfer-window-zuordnung`): er gehört
+   * ins selbe Fenster wie die Saisonende-Verkäufe.
    */
   const letzteSpieltageJeSaison = ermittleLetzteSpieltageJeSaison(gameState.transferHistory);
   // Liga-Split (docs/design/liga-split-plan.md, Abschnitt 5, "Wichtiger Fund"): `schedule.length`

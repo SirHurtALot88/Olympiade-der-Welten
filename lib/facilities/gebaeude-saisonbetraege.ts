@@ -4,11 +4,11 @@
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import {
   FACILITY_CATALOG,
-  getFacilityLevelDefinition,
   type FacilityId,
 } from "@/lib/facilities/facility-catalog";
 import {
   calculateFacilitySeasonUpkeep,
+  facilityBaseIncome,
   FACILITY_INCOME_FAKTOR_JE_LIGA,
   getFacilityEfficiency,
   getFacilityLevel,
@@ -17,6 +17,7 @@ import {
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { arenaUnterhaltDerSaison, ohneAltesArenaGebaeude } from "@/lib/arena/arena-gebaeude";
+import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 
 export type FacilitySeasonEndFinanceFacilityRow = {
   facilityId: FacilityId;
@@ -62,10 +63,9 @@ export function buildRows(
     const rawLevel = getRawFacilityLevel(teamFacilities, facility.facilityId);
     const effectLevel = getFacilityLevel(teamFacilities, facility.facilityId);
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-    const definition = getFacilityLevelDefinition(facility.facilityId, effectLevel);
     const enabled = Boolean(state?.enabled) && rawLevel > 0;
     // Arena-Einnahme = Basis × Beliebtheit(Team). Alle anderen Gebäude flach.
-    const popularityFactor = facility.facilityId === "arena_upgrade" ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
     return {
       facilityId: facility.facilityId,
       label: facility.label,
@@ -74,7 +74,7 @@ export function buildRows(
       upkeep: calculateFacilitySeasonUpkeep(facility.facilityId, teamFacilities),
       // Liga-2-Rabatt wirkt NACH der Effekt-/Effizienzrechnung (Stufe, Zustand, Beliebtheit bleiben
       // fuer beide Ligen identisch) — reines Kuerzen des Endergebnisses, wie von Chris gefordert.
-      income: roundValue((((definition?.seasonIncome ?? 0) * efficiencyPct * popularityFactor) / 100) * incomeFaktor),
+      income: roundValue(((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100) * incomeFaktor),
       status: rawLevel <= 0 ? "not_built" : enabled ? "enabled" : "disabled",
       warning: !enabled && rawLevel > 0 ? state?.disabledReason ?? "facility_disabled" : null,
     } satisfies FacilitySeasonEndFinanceFacilityRow;

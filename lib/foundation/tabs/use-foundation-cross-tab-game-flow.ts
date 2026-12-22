@@ -309,6 +309,11 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId === "confirm_lineup" ||
       gameFlowActionStep.stepId === "open_arena" ||
       gameFlowActionStep.stepId === "run_reveal" ||
+      // Nach dem Spieltag (M3, 22.12.): Nur Start und Inbox bauen Postfach-Eintraege. Ohne diese
+      // beiden Schritte hiess der Weiter-Knopf dort „Board-Ziel retten" und ueberall sonst
+      // „Disziplin 2 spielen", bei exakt gleichem Stand.
+      gameFlowActionStep.stepId === "review_matchday_results" ||
+      gameFlowActionStep.stepId === "open_season_standings" ||
       gameFlowActionStep.stepId === "check_training" ||
       gameFlowActionStep.stepId === "advance_to_next_matchday" ||
       gameFlowActionStep.stepId === "scouting_facilities" ||

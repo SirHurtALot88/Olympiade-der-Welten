@@ -13,11 +13,13 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { ersatzDeckelAktivFuer } from "@/lib/resolve/ersatz-deckel";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -80,6 +82,10 @@ type Ziel = {
   deckelPreis: number;
   view: OrganicPlayerView;
   disziplinId: string | null;
+  /** KI-TAUSCH: der Gehaltsrahmen reicht nur mit einem Abgang (gewaehlt erst bei der Nennung). */
+  tausch: boolean;
+  /** KI-TAUSCH: das Gehalt, das der Verkaeufer mit dem Ziel abgibt (sein Rahmen nach dem Abgang). */
+  besitzerGehalt: number;
 };
 
 type TeamRechnung = {
@@ -89,6 +95,9 @@ type TeamRechnung = {
   budget: KbBudget;
   ziele: Ziel[];
   wissen: (playerId: string) => number;
+  /** KI-TAUSCH: freier Gehaltsrahmen des Teams (`null` = nicht gedeckelt) und schon vergebene Abgaenge dieses Abschlusses. */
+  gehaltFrei: number | null;
+  abgaengeVergeben: Set<string>;
 };
 
 export type KaeuferGeboteErgebnis = {
@@ -157,7 +166,10 @@ function bereiteTeamVor(
     if (!zeile) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= rosterMin) continue;
-    if (gehaltFrei != null && view.salary > gehaltFrei) continue;
+    // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
+    const brauchtTausch = gehaltFrei != null && view.salary > gehaltFrei;
+    // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
+    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && istKiTeam(gameState, zeile.eintrag.teamId) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei, new Set(), verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0)) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     if (!(buyUtility({ ...view, preisAbloese: 0.1 * view.marketValue }, zustand) > stoppGelegenheit)) continue;
     const richtpreisErgebnis = abloeseFuerMitStufe(gameState, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -201,6 +213,8 @@ function bereiteTeamVor(
       deckelPreis: richtpreisErgebnis.ergebnis.marktwert * kbDeckelFaktor(stufe),
       view,
       disziplinId: besteDisziplin(zustand, view),
+      tausch: brauchtTausch,
+      besitzerGehalt: zeile.eintrag.salary ?? 0,
     });
   }
   ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
@@ -211,6 +225,8 @@ function bereiteTeamVor(
     budget,
     ziele,
     wissen: (playerId) => (sichtKontext ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : 1),
+    gehaltFrei: gehaltFrei ?? null,
+    abgaengeVergeben: new Set<string>(),
   };
 }
 
@@ -250,7 +266,7 @@ export function berechneKaeuferGebote(
   const kv: KvLauf | null = kvAn ? { cache: neuerKvCache(gameState), gelegenheitSchonGenutzt: schonGenutzt } : null;
   const gelegenheitTeams = new Set<string>(schonGenutzt);
 
-  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null };
+  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null };
   const nennungenJeSpieler = new Map<string, Nennung[]>();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv);
@@ -282,21 +298,29 @@ export function berechneKaeuferGebote(
           const nAlt = freiN(alt);
           if (nAlt != null) alternativen.push({ n: nAlt, preis: alt.richtpreis });
         }
-        const ersatz = kvErsatzGrenze(n, alternativen);
+        const ersatz = kvErsatzGrenze(n, alternativen, ersatzDeckelAktivFuer(gameState));
         grenze = ersatz.grenze;
         if (ersatz.ersatz) ersatzGrenze = ersatz.grenze;
       }
       const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
       const zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
       if (zb == null) continue;
+      // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
+      let abgang: string | null = null;
+      if (ziel.tausch) {
+        const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? 0, team.abgaengeVergeben, verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt));
+        if (!wahl) continue;
+        abgang = wahl.playerId;
+      }
       const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
       // Reservierung: was im Gebot steckt, ist ausgegeben (gerechnet mit dem Allein-Gebot; im Wettstreit hebt es nur bis zur ZB, die selbst im Rest liegt).
       if (!team.budget.reserviere(kbGebot(ziel.richtpreis, zb, KB_EIFER_ALLEIN, wissensgrad))) continue;
       genannt += 1;
+      if (abgang) team.abgaengeVergeben.add(abgang);
       if (ziel.gelegenheit) gelegenheitGenommen = true;
       if (ersatzGrenze != null && zb >= ersatzGrenze - 0.005) ersatzGriff += 1;
       const liste = nennungenJeSpieler.get(ziel.playerId) ?? [];
-      liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze });
+      liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze, abgang });
       nennungenJeSpieler.set(ziel.playerId, liste);
     }
   }
@@ -337,6 +361,7 @@ export function berechneKaeuferGebote(
             ersatzGrenze: sieger.ersatzGrenze,
           }
         : {}),
+      ...(sieger.abgang ? { tauschAbgangPlayerId: sieger.abgang } : {}),
     });
     if (sieger.ziel.gelegenheit) gelegenheitTeams.add(sieger.team.teamId);
   }

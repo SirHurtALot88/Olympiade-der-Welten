@@ -138,6 +138,8 @@ export function verhandlungsKontext(eingabe: {
   playerId: string;
   seasonId: string;
   druck: boolean;
+  /** VERHANDLUNG-INTERESSEN: Faktor auf den Spielraum (Mitbieter, Rivale: der Verkaeufer gibt weniger nach); fehlt = 1. */
+  spielraumFaktor?: number;
 }): VerhandlungsKontext {
   const lage = verkaeuferKassenlage(eingabe.kasse, eingabe.jahresgehalt);
   if (!eingabe.neu) return { neu: false, lage, vorliebe: "neutral", satz: abzinsungssatz(lage), spielraum: VERHANDLUNG.annehmenBis, richtpreis: eingabe.richtpreis };
@@ -148,7 +150,7 @@ export function verhandlungsKontext(eingabe: {
     lage,
     vorliebe,
     satz: Math.round(abzinsungssatz(lage) * faktor * 10000) / 10000,
-    spielraum: spielraumFuer({ lage, druck: eingabe.druck, verkaeuferTeamId: eingabe.verkaeuferTeamId, kaeuferTeamId: eingabe.kaeuferTeamId, playerId: eingabe.playerId, seasonId: eingabe.seasonId }),
+    spielraum: Math.max(SPIELRAUM.min, Math.round(spielraumFuer({ lage, druck: eingabe.druck, verkaeuferTeamId: eingabe.verkaeuferTeamId, kaeuferTeamId: eingabe.kaeuferTeamId, playerId: eingabe.playerId, seasonId: eingabe.seasonId }) * (eingabe.spielraumFaktor ?? 1) * 10000) / 10000),
     richtpreis: eingabe.richtpreis,
   };
 }
@@ -184,6 +186,12 @@ export type VerhandlungsWunsch =
       hinweis?: string | null;
       /** S1: was der Spieler bei diesem Wechsel wollen wuerde (Gehalt, Laufzeit, Handgeld) und was der Vorstand des Kaeufers freigibt; nur von der Route gefuellt. */
       paket?: AngebotPaket | null;
+      /** VERHANDLUNG-INTERESSEN: die Saetze zu Mitbietern, Rivale und Wechselwunsch dieses Geschaefts (ohne Zahlen); leer ohne Stempel. */
+      interessen?: Array<{ art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz"; text: string }>;
+      /** VERHANDLUNG-KLAUSELN (S7): WORTE (nie Zahlen), wie viel dem Verkaeufer die gerade eingestellten Klauseln wert sind; nur wenn der Kasten sie angefragt hat. */
+      klauselWorte?: { weiterverkauf: "kaum" | "etwas" | "spuerbar" | "viel" | null; bonus: "kaum" | "etwas" | "spuerbar" | "viel" | null };
+      /** VERHANDLUNG-KLAUSELN (S8): der Spieler hat eine gueltige Ausstiegsklausel; wer mindestens `betrag` sofort bietet, holt ihn ohne Verhandlung (bis Saison `bisSaisonNr`). */
+      ausstieg?: { betrag: number; bisSaisonNr: number };
     }
   | { ok: false; grund: string; sperreRest?: number };
 
