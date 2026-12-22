@@ -301,12 +301,8 @@
 .drf .ek .mt { overflow: hidden; }
 /* Seiten-Slot im Regieband (liegt per Portal außerhalb von .tmk) */
 .drf-kpis { display: flex; gap: .5em; align-items: center; }
-.drf-kpi { display: flex; flex-direction: column; justify-content: center; padding: .3em .9em .35em 1em; background: rgba(14,19,29,.82); border: 1px solid rgba(244,230,196,.13); clip-path: polygon(.75em 0, 100% 0, calc(100% - .75em) 100%, 0 100%); line-height: 1; white-space: nowrap; }
 .drf-kpis .knopf { height: 2.2em; padding: 0 1em; border-radius: .4em; border: 1px solid rgba(244,230,196,.22); background: #161d2a; color: #f4e6c4; font: 700 .85em var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
 .drf-kpis .knopf:hover { border-color: #f0c35a; color: #fff; }
-.drf-kpi span { font: 600 .62em var(--schrift-zahl); letter-spacing: .14em; text-transform: uppercase; color: #9aa7ba; }
-.drf-kpi strong { font: 700 1.5em var(--schrift-zahl); color: #f4e6c4; font-variant-numeric: tabular-nums; }
-.drf-kpi strong small { font-weight: 500; font-size: .5em; color: #9aa7ba; }
 /* Meldungen */
 .drf-meld { position: fixed; z-index: 80; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 340px; }
 .drf-mb { display: flex; flex-direction: column; padding: 10px 14px; background: rgba(12,16,23,.97); border: 1px solid rgba(244,230,196,.3); border-left: 4px solid #f0c35a; border-radius: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.6); animation: drf-rein .3s both; }

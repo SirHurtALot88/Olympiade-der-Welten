@@ -65,7 +65,7 @@ describe("foundation home v2 ui contract", () => {
     }
     expect(fileText).toContain("HomeModern");
     // Hauptaktion und Kopf-Kacheln stehen im Regieband des App-Rahmens (Slot), nicht doppelt im Seitenkopf.
-    expect(fileText).toContain("FoundationBandSlot");
+    expect(fileText).toContain("FoundationSeitenKennzahlen");
     expect(fileText).not.toContain("onContinue");
     expect(fileText).toContain("onOpenBoardObjectives");
     expect(fileText).not.toContain("home-v2-quick-nav");
