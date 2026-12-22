@@ -22,9 +22,13 @@ import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+<<<<<<< HEAD
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { kiTauschAktivFuer, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+=======
+import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
+>>>>>>> origin/claude/project-thread-sxokwh
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -95,6 +99,8 @@ type Ziel = {
   besitzerGehalt: number;
   /** MEHR_WECHSEL: sein Verein gaebe ihn nicht her; nur ein Gebot ueber Wert kommt in Frage. */
   nurUeberWert: boolean;
+  /** MEHR_WECHSEL: Gebot nach einer Absage, so viel mindestens (sonst `null`). */
+  nachlegen: number | null;
 };
 
 type TeamRechnung = {
@@ -158,22 +164,35 @@ function bereiteTeamVor(
   if (kandidaten.length === 0) return null;
   const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);
   const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null, marktModus: true });
-  const plan = frame.planInput;
+  // MEHR_WECHSEL (Chris 22.12.: „man darf nicht zaghaft sein“): Grenze ist das Geld in der Kasse bis auf einen kleinen Sockel und die Sperre des Vorstands, die im
+  // Gehaltsrahmen schon steckt; der zusaetzliche Planpuffer (Anteil der Gehaltssumme) faellt beim Bieten weg.
+  const mehr = mehrWechselAktivFuer(gameState);
+  const plan = mehr
+    ? { ...frame.planInput, economy: { ...frame.planInput.economy, cashBuffer: Math.min(frame.planInput.economy.cashBuffer ?? 0, MW_PARAMETER.ruecklageSockel) } }
+    : frame.planInput;
   const zustand = buildStepTeamState(plan, createOrganicPlanStepState(plan));
   const stopp = stopUtility(zustand);
   // KAUFBUDGET aus der Bilanz: Kasse über der Rücklage, begrenzt vom freien Investitionstopf des Vorstands (Konzept 8c, Deckel 1 und 2).
   const kasse = Math.max(0, plan.economy.cash - (plan.economy.cashBuffer ?? 0));
   const frei = plan.economy.feeCap != null ? Math.min(kasse, plan.economy.feeCap) : kasse;
   // MEHR_WECHSEL: die Rechnung laeuft im Fenster mehrfach; was schon in Angeboten und Vormerkungen steckt, ist ausgegeben.
-  const mehr = mehrWechselAktivFuer(gameState);
   const reserviert = mehr
     ? angebotReserviert(gameState, teamId) + (gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId).reduce((s, v) => s + Math.max(0, v.reserviert ?? 0), 0)
     : 0;
   const budget = new KbBudget(Math.max(0, frei - reserviert));
   // MEHR_WECHSEL: ein Klub bietet nie zweimal in derselben Saison fuer denselben Spieler; so rueckt er beim naechsten Lauf aufs naechstbeste Ziel.
-  const schonVersucht = new Set(mehr ? (gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId).map((a) => a.playerId) : []);
+  // Ausnahme NACHLEGEN: wurde genau ein Gebot abgelehnt, darf er noch einmal, dann deutlich hoeher.
+  const bisher = new Map<string, Array<{ status: string; betrag: number }>>();
+  for (const a of mehr ? gameState.seasonState.angebote ?? [] : []) {
+    if (a.seasonId !== gameState.season.id || a.kaeuferTeamId !== teamId) continue;
+    bisher.set(a.playerId, [...(bisher.get(a.playerId) ?? []), a]);
+  }
+  const nachlegbar = new Map<string, number>();
+  for (const [playerId, liste] of bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
+  const schonVersucht = new Set([...bisher.keys()].filter((playerId) => !nachlegbar.has(playerId)));
   const gehaltFrei = plan.economy.salaryCap;
   const rosterMin = plan.economy.rosterMin ?? 0;
+  const gewechselt = schonGewechselt(gameState);
   const eintragJeSpieler = new Map(fremde.map((zeile) => [zeile.spieler.id, zeile] as const));
   const sichtKontext = baueKiSichtKontext(gameState, teamId);
   const ziele: Ziel[] = [];
@@ -193,7 +212,7 @@ function bereiteTeamVor(
   );
   for (const view of kandidatenViews) {
     const zeile = eintragJeSpieler.get(view.playerId);
-    if (!zeile || schonVersucht.has(view.playerId)) continue;
+    if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= (mehr ? Math.max(rosterMin, MW_PARAMETER.mindestKader) : rosterMin)) continue;
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
@@ -227,6 +246,12 @@ function bereiteTeamVor(
         ? Math.round(MW_PARAMETER.ueberWert * richtpreisErgebnis.ergebnis.marktwert * 100) / 100
         : kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
+    const abgelehnt = nachlegbar.get(view.playerId);
+    const nachlegen =
+      abgelehnt == null
+        ? null
+        : Math.round(Math.max(richtpreis, MW_PARAMETER.nachlegenWert * richtpreisErgebnis.ergebnis.marktwert, MW_PARAMETER.nachlegenSchritt * abgelehnt) * 100) / 100;
+    if (nachlegen != null) richtpreis = nachlegen;
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
@@ -257,6 +282,7 @@ function bereiteTeamVor(
       volltausch,
       besitzerGehalt: zeile.eintrag.salary ?? 0,
       nurUeberWert,
+      nachlegen,
     });
   }
   ziele.sort((a, b) => b.vorsprung - a.vorsprung || (a.playerId < b.playerId ? -1 : 1));
@@ -350,9 +376,19 @@ export function berechneKaeuferGebote(
         if (ziel.gelegenheit && stand.gelegenheit) continue;
         geprueft += 1;
         // MEHR_WECHSEL, UEBER WERT: ein reicher Klub bietet fuer seine besten Ziele klar ueber Marktwert.
-        const preisUeber = Math.round(MW_PARAMETER.ueberWert * ziel.marktwert * 100) / 100;
+        // Nachlegen nach einer Absage zaehlt wie ein Gebot ueber Wert (Eroeffnung gleich beim vollen Betrag), auch gegenueber Menschen.
+        const preisUeber = ziel.nachlegen ?? Math.round(MW_PARAMETER.ueberWert * ziel.marktwert * 100) / 100;
         const ueberWert =
+<<<<<<< HEAD
           mehr && preisUeber > 0 && stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId));
+=======
+          mehr &&
+          preisUeber > 0 &&
+          (ziel.nachlegen != null
+            ? team.budget.rest >= preisUeber
+            : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && istKiTeam(gameState, ziel.besitzerTeamId));
+        if (ziel.nachlegen != null && !ueberWert) continue;
+>>>>>>> origin/claude/project-thread-sxokwh
         if (ziel.nurUeberWert && !ueberWert) continue;
         let grenze = Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;

@@ -76,7 +76,7 @@ export function fuehreTauschAbgangAus(
     } catch {
       // weiter zur zweiten Wahl, nach Rueckkehr zum Stand davor
     }
-    input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status });
+    input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status, restoresPreviousState: true });
   }
 
   // MEHR_WECHSEL: der Verkaeufer bekommt nichts zurueck; dann darf er nicht unter den Mindestkader fallen.
@@ -120,7 +120,7 @@ export function fuehreTauschAbgangAus(
       } catch {
         // naechster Interessent, nach Rueckkehr zum Stand davor
       }
-      input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status });
+      input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status, restoresPreviousState: true });
     }
   }
 
