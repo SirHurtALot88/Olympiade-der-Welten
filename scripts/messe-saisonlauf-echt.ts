@@ -18,6 +18,8 @@
  *   OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/messe-saisonlauf-echt.ts [--saisons 1] [--ordner outputs/saisonlauf]
  *   Weiter an einem vorhandenen Lauf: `--save <saveId>` (überspringt Anlegen und Draft, Kontrollpunkt 01 entfällt).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
+ *   `--save <Id> --ab-saison 2 --saisons 3`: an einem Stand nach Saison 1 weiterspielen (Saisons 2 und 3). `--sichern <Ordner>`: Spielstand laufend gepackt dorthin.
+ *   Claude: `--claude --claude-je-liga 6 --claude-je-auslandsliga 4 --claude-kassenbuch <Datei> --claude-deckel-usd 15`, harte Grenze je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
  * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
  * Alle `OLY_…`-Schalter ohne eigenen Wert kommen aus der Server-Konfiguration (`scripts/server-schalter.ts`), Abweichungen stehen am Anfang des Logs; `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
@@ -37,6 +39,9 @@ process.env.OLY_APP_SQLITE_PATH ??= `/tmp/saisonlauf-${Date.now()}.sqlite`;
 
 import fs from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
+
+import Database from "better-sqlite3";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -330,6 +335,25 @@ async function main() {
     persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, teamControlSettings: neu as never } }, {} as never);
   }
 
+  // Zaehler (Vertraege, Angebote, Transfers) und laufende Sicherung: nur lesend.
+  const { erstelleZaehler } = await import("./claude-mitspieler/zaehler");
+  const zaehle = erstelleZaehler(saveId!, ordner);
+  const erfasse = (label: string) => zaehle(persistence.getSaveById(saveId!)!.gameState, label);
+  const sicherOrdner = opt("sichern");
+  const sichere = async (name: string) => {
+    if (!sicherOrdner) return;
+    fs.mkdirSync(sicherOrdner, { recursive: true });
+    const tmp = `/tmp/sicherung-${process.pid}.sqlite`;
+    fs.rmSync(tmp, { force: true });
+    const db = new Database(process.env.OLY_APP_SQLITE_PATH!, { readonly: true });
+    await db.backup(tmp);
+    db.close();
+    fs.writeFileSync(path.join(sicherOrdner, `${name}.sqlite.gz`), gzipSync(fs.readFileSync(tmp), { level: 4 }));
+    fs.rmSync(tmp, { force: true });
+    fs.writeFileSync(path.join(sicherOrdner, "stand.json"), JSON.stringify({ saveId, letzter: name, zeit: new Date().toISOString() }));
+  };
+  erfasse(opt("save") ? "fortsetzung" : "nach-draft");
+
   // `--claude`: Claude spielt fuer ausgewaehlte Klubs mit (scripts/claude-mitspieler/). `--claude-attrappe` = ohne API.
   let mitspieler: import("./claude-mitspieler/mitspieler").Mitspieler | null = null;
   if (args.includes("--claude")) {
@@ -340,12 +364,17 @@ async function main() {
       ordner: path.join(ordner, "claude"),
       attrappe: args.includes("--claude-attrappe"),
       deckelUsd: Number(opt("claude-deckel-usd", "9")),
+      kassenbuch: opt("claude-kassenbuch") ?? undefined,
+      jeLiga: Number(opt("claude-je-liga", "3")),
+      jeAuslandsliga: Number(opt("claude-je-auslandsliga", "2")),
     });
     if (!opt("save") || args.includes("--claude-start")) await mitspieler.saisonstart();
     else mitspieler.nachKauflauf();
+    erfasse("claude-start");
   }
+  await sichere("0-start");
 
-  for (let s = 1; s <= saisonen; s += 1) {
+  for (let s = Number(opt("ab-saison", "1")); s <= saisonen; s += 1) {
     const sStart = Date.now();
     const vor = persistence.getSaveById(saveId)!.gameState;
     const seasonId = vor.season.id;
@@ -385,6 +414,8 @@ async function main() {
         console.log(`Fenster Saisonmitte nach ${matchdayId}: ${st}, ${sek(tM)} s`);
         kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
       }
+      erfasse(`s${s}-spieltag-${tage}`);
+      if (tage % 5 === 0) await sichere(`s${s}-spieltag`);
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
 
@@ -393,11 +424,14 @@ async function main() {
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
     kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+    erfasse(`s${s}-saisonende`);
 
     if (mitspieler) {
       await mitspieler.saisonende();
       mitspieler.berichte();
+      erfasse(`s${s}-nach-claude-ende`);
     }
+    await sichere(`s${s}-ende`);
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -417,6 +451,7 @@ async function main() {
       console.log(`Verlängern: ${res.applied ? `ok (${res.renewedPlayers} verlängert, ${res.releasedPlayers} frei)` : `nicht angewandt ${res.blockingReasons.join(", ")}`}`);
     }
     mitspieler?.vorSaisonwechsel();
+    erfasse(`s${s}-nach-verlaengern`);
     save = persistence.getSaveById(saveId)!;
     vorschau = await buildPreSeasonWorkflowPreview(save, persistence);
     const setup = vorschau.steps.find((x) => x.stepId === "next_season_setup");
@@ -424,7 +459,9 @@ async function main() {
     if (!gesetzt.applied) throw new Error(`Saisonwechsel nicht angewandt: ${gesetzt.blockingReasons.join(", ")}`);
     laufzeiten.push({ schritt: `S${s} Kette, Verlängern, Saisonwechsel`, sek: sek(tKette) });
 
+    erfasse(`s${s + 1}-nach-wechsel`);
     if (mitspieler) await mitspieler.saisonstart();
+    erfasse(`s${s + 1}-nach-claude-start`);
     const tKauf = Date.now();
     const kickoff = starteKiSaisonstartKaufLaufImHintergrund({ saveId, scope: { room: null, participant: null, activeOwnerId: null }, logPrefix: "[saisonlauf]", persistence });
     let kauflauf: Zeile = { gestartet: kickoff.gestartet, grund: kickoff.grund };
@@ -437,6 +474,8 @@ async function main() {
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
     mitspieler?.nachKauflauf();
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
+    erfasse(`s${s + 1}-start`);
+    await sichere(`s${s + 1}-start`);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
   // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).
