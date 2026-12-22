@@ -21,7 +21,7 @@ const FENSTER_TEXT = { jetzt: "kommt sofort", mitte: "kommt zur Saisonmitte", we
 const BUDGET_TEXT: Record<BudgetZeile["id"], { wort: string; hilfe: string }> = {
   kasse: { wort: "Freie Kasse", hilfe: "Dein Geld heute, ohne das, was für andere Gebote reserviert ist. Nachher fehlen Ablöse und Handgeld dieser Saison." },
   transfer: { wort: "Transferbudget", hilfe: "So viel gibt der Vorstand in dieser Saison noch für Ablösen frei." },
-  gehalt: { wort: "Gehaltsbudget", hilfe: "So viel Gehalt je Saison gibt der Vorstand noch frei." },
+  gehalt: { wort: "Gehaltsbudget", hilfe: "So viel Gehalt gibt der Vorstand noch frei. Gezählt wird sein Gehalt im ersten Vertragsjahr, bei „Vorne mehr“ also mehr als im Schnitt." },
   bonus: { wort: "Bonus, wenn er spielt", hilfe: "So viel zahlst du dem abgebenden Klub höchstens zusätzlich, je nachdem wie oft er spielt. Spielt er nicht, kostet es nichts." },
   saisonende: { wort: "Kasse am Saisonende", hilfe: "Die Prognose der Finanzseite. Nachher abzüglich Ablöse, Handgeld, dem Gehalt, das in dieser Saison noch fällig wird, und dem vollen Bonus (Höchstfall)." },
 };
@@ -46,6 +46,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
     () => (gameState ? (buildFinanzSeiteModell(gameState, meinTeamId, buildFinancesViewModel(gameState, meinTeamId))?.prognoseEnde ?? null) : null),
     [gameState, meinTeamId],
   );
+  const gehaltErsteSaison = entwurf ? (jahresplan(entwurf.gehalt, entwurf.laufzeit, entwurf.form)[0] ?? entwurf.gehalt) : null;
   const budget =
     gameState && kontext.geld && start
       ? baueBudgetZeilen({
@@ -53,9 +54,9 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
           summe: kontext.geld.summe,
           transferFrei: kontext.geld.transferFrei,
           gehaltFrei: kontext.gehaltFrei,
-          gehalt: entwurf?.gehalt ?? null,
+          gehalt: gehaltErsteSaison,
           prognoseEnde: prognose,
-          gehaltDieseSaison: entwurf ? (jahresplan(entwurf.gehalt, entwurf.laufzeit, entwurf.form)[0] ?? 0) * gehaltsAnteilDieseSaison(gameState, start.fenster) : 0,
+          gehaltDieseSaison: (gehaltErsteSaison ?? 0) * gehaltsAnteilDieseSaison(gameState, start.fenster),
           bonusMax: kontext.bonusMax ?? 0,
         })
       : [];

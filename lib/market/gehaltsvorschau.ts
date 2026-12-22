@@ -91,7 +91,7 @@ export type BudgetZeile = { id: "kasse" | "transfer" | "gehalt" | "bonus" | "sai
 
 /**
  * Die Töpfe vor und nach der Verpflichtung: freie Kasse und Transferbudget verlieren Ablöse plus Handgeld, das Gehaltsbudget das
- * Jahresgehalt, die Kasse am Saisonende (Prognose der Finanzseite) zusätzlich den Gehaltsanteil dieser Saison und den vollen Bonus
+ * Gehalt des ersten Vertragsjahres (so prüft auch der Vorstand), die Kasse am Saisonende (Prognose der Finanzseite) zusätzlich den Gehaltsanteil dieser Saison und den vollen Bonus
  * (Höchstfall: er zählt nur, wenn der Spieler spielt).
  * Eine Zeile ohne Zahl (kein Deckel, keine Prognose) entfällt.
  */

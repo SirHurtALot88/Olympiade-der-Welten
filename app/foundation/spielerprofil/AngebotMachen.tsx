@@ -1,5 +1,6 @@
 "use client";
 
+import { jahresplan } from "@/lib/contracts/vertragswert";
 import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useMemo, useState } from "react";
 
@@ -120,6 +121,8 @@ export function AngebotMachen({
           quelle: "wunsch",
         }
       : null;
+  // Der Vorstand prüft das Gehalt des ersten Vertragsjahres (nach Zahlungsplan), nicht den Schnitt.
+  const gehaltErsteSaison = entwurf ? (jahresplan(entwurf.gehalt, entwurf.laufzeit, entwurf.form)[0] ?? entwurf.gehalt) : (paket?.gehalt ?? 0);
   const entwurfMarke = entwurf ? `${entwurf.gehalt}:${entwurf.laufzeit}:${entwurf.form}:${entwurf.quelle}` : "";
   const gehaltFrei = paket?.rahmen?.gehaltFrei ?? null;
   const unterPflichtkader = paket?.unterPflichtkader ?? false;
@@ -235,7 +238,7 @@ export function AngebotMachen({
   const gegenZuTeuer = Boolean(gegen) && kasseVerfuegbar != null && gegenDieseSaison > kasseVerfuegbar + 1e-9;
   const gebotZuTeuer = kasseVerfuegbar != null && abloeseDieseSaison > kasseVerfuegbar + 1e-9;
   const vorstandTransferOk = !paket?.rahmen || paket.unterPflichtkader || paketSumme <= paket.rahmen.abloeseFrei + 1e-9;
-  const vorstandGehaltOk = !paket?.rahmen || paket.unterPflichtkader || paket.gehalt <= paket.rahmen.gehaltFrei + 1e-9;
+  const vorstandGehaltOk = !paket?.rahmen || paket.unterPflichtkader || gehaltErsteSaison <= paket.rahmen.gehaltFrei + 1e-9;
   const spruch = letztes && !laufend ? verkaeuferSpruch(letztes, ohneC) : laufend ? verkaeuferSpruch(laufend, ohneC) : null;
 
   async function abschicken() {
@@ -338,7 +341,7 @@ export function AngebotMachen({
           </span>
           {gueltig ? (
             <span data-testid="spielerprofil-angebot-paket-summe">
-              Diese Saison: Ablöse {geld(abloeseDieseSaison, 1)}{paket.handgeld > 0 ? ` + Handgeld ${geld(paket.handgeld, 1)}` : ""} = <b>{geld(paketSumme, 1)}</b>, dazu {geld(paket.gehalt, 1)} Gehalt
+              Diese Saison: Ablöse {geld(abloeseDieseSaison, 1)}{paket.handgeld > 0 ? ` + Handgeld ${geld(paket.handgeld, 1)}` : ""} = <b>{geld(paketSumme, 1)}</b>, dazu {geld(gehaltErsteSaison, 1)} Gehalt im ersten Vertragsjahr
             </span>
           ) : null}
         </div>
