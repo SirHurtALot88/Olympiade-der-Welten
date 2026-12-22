@@ -36,6 +36,7 @@ import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermark
 import { abloeseBracketAktivFuer } from "@/lib/resolve/abloese-bracket";
 import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 
 /** Stützpunkte des Vertrags-Faktors (N12): Restlaufzeit in Saisons gegen Faktor, gerade Linien dazwischen, ab 1 Saison 1,00. */
 export const ABLOESE_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -67,8 +68,7 @@ function runde(wert: number, stellen: number) {
 }
 
 /** Der Vertrags-Faktor zu einer Restlaufzeit in Saisons (stetig, steigt mit der Restlaufzeit). */
-export function abloeseVertragFaktor(restSaisons: number): number {
-  const s = ABLOESE_VERTRAG_STUETZEN;
+export function abloeseVertragFaktor(restSaisons: number, s: ReadonlyArray<readonly [number, number]> = ABLOESE_VERTRAG_STUETZEN): number {
   if (!(restSaisons > 0)) return 0;
   if (restSaisons >= s[s.length - 1][0]) return s[s.length - 1][1];
   for (let i = 1; i < s.length; i += 1) {
@@ -81,7 +81,20 @@ export function abloeseVertragFaktor(restSaisons: number): number {
   return 1;
 }
 
+/**
+ * NORMALPREIS (Stempel `normalPreis`): Vertragslage gegen Verkaufswert. Ab zwei Saisons Rest voller Marktwert, zu Beginn des letzten Vertragsjahrs 75 %, zur Saisonmitte 50 %,
+ * danach gerade Linie auf 0 (dann ist er abloesefrei).
+ */
+export const NORMAL_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [0.5, 0.5],
+  [1, 0.75],
+  [2, 1],
+];
+
 export type AbloeseEingabe = {
+  /** NORMALPREIS: die neue Vertragslage statt der alten Stuetzen. */
+  normal?: boolean;
   marktwert: number;
   /** Heutiger Verkaufsfaktor (Bracket-Rang), 1 ohne Rang. */
   bracketFaktor: number;
@@ -126,13 +139,15 @@ export type AbloeseErgebnis = {
   abloesefrei: boolean;
   /** Reine Faktorenrechnung vor Untergrenze und Deckel. */
   rohpreis: number;
+  /** NORMALPREIS: nach der neuen Regel gerechnet. */
+  normal?: boolean;
 };
 
 /** Der Richtpreis aus fertigen Zahlen. Rein, ohne Spielstand. */
 export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
   const marktwert = Math.max(0, eingabe.marktwert);
   const nachfrage = Math.min(ABLOESE_NACHFRAGE_MAX, Math.max(ABLOESE_NACHFRAGE_MIN, eingabe.nachfrage ?? ABLOESE_NACHFRAGE_NEUTRAL));
-  const vertrag = abloeseVertragFaktor(eingabe.restSaisons);
+  const vertrag = abloeseVertragFaktor(eingabe.restSaisons, eingabe.normal ? NORMAL_VERTRAG_STUETZEN : ABLOESE_VERTRAG_STUETZEN);
   const bracketVoll = eingabe.bracketFaktor > 0 ? eingabe.bracketFaktor : 1;
   const bracket = 1 + (eingabe.bracketStaerke ?? ABLOESE_BRACKET_STAERKE) * (bracketVoll - 1);
   // Zahl = abgestufter Faktor (VERHANDLUNG-INTERESSEN: unzufrieden 0,85, will weg 0,75, Ehrgeiz 0,93); `true` = der feste Faktor 0,75.
@@ -172,6 +187,7 @@ export function abloeseKern(eingabe: AbloeseEingabe): AbloeseErgebnis {
     begrenztDurch,
     abloesefrei: false,
     rohpreis: runde(rohpreis, 2),
+    ...(eingabe.normal ? { normal: true } : {}),
   };
 }
 
@@ -236,10 +252,12 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
   const rest = restSaisonenMitBruchteil(gameState, rosterEntry);
   if (rest == null) return null;
   const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry, { saveId: options?.saveId ?? null });
+  const normal = normalPreisAktivFuer(gameState);
   const ergebnis = abloeseKern({
+    normal,
     marktwert,
     bracketFaktor: breakdown.saleFactor ?? 1,
-    bracketStaerke: abloeseBracketAktivFuer(gameState) ? 0 : undefined,
+    bracketStaerke: normal || abloeseBracketAktivFuer(gameState) ? 0 : undefined,
     restSaisons: rest,
     jahresgehalt: economy.annualSalary ?? economy.salary,
     nachfrage: options?.nachfrage,
@@ -279,13 +297,43 @@ const GRUND_TEXT: Record<Exclude<AbloeseBegrenzung, null>, string> = {
   restgehalt: "Auf 35 % der Restgehälter angehoben (langer, teurer Vertrag).",
 };
 
+/**
+ * NORMALPREIS: Faktor der Vertragslage fuer diesen Kaderspieler (1 ohne Regel). Eine Stelle fuer Wege, die nicht ueber `abloeseFuer` rechnen (Ausland).
+ */
+export function vertragsLageFaktor(gameState: GameState, rosterEntry: Pick<RosterEntry, "contractLength" | "contractEndSeasonNumber">): number {
+  if (!normalPreisAktivFuer(gameState)) return 1;
+  const rest = restSaisonenMitBruchteil(gameState, rosterEntry);
+  return rest == null ? 1 : abloeseVertragFaktor(rest, NORMAL_VERTRAG_STUETZEN);
+}
+
+export type PreisGrund = { art: "vertrag" | "druck" | "wechselwunsch" | "nachfrage" | "wichtigkeit"; text: string; prozent: number };
+
+/** Warum der Verkaufswert vom Marktwert abweicht, kurz und mit Prozent (nur Abweichungen). Reihenfolge wie gerechnet. */
+export function preisGruende(e: Pick<AbloeseErgebnis, "faktoren" | "restSaisons">): PreisGrund[] {
+  const f = e.faktoren;
+  const zeilen: Array<[PreisGrund["art"], string, number]> = [
+    ["vertrag", e.restSaisons <= 1 ? "Vertrag läuft bald aus" : "Vertrag nur noch kurz", f.vertrag],
+    ["druck", "Verein will ihn abgeben", f.abgabedruck],
+    ["wechselwunsch", "Spieler will weg", f.wechselwunsch],
+    ["nachfrage", "Mehrere Klubs wollen ihn", f.nachfrage],
+  ];
+  return zeilen.map(([art, text, faktor]) => ({ art, text, prozent: Math.round((faktor - 1) * 100) })).filter((z) => z.prozent !== 0);
+}
+
 /** Hover-Text mit allen Faktoren (Konzept 8: „die Ablöse zeigt ihre Faktoren per Hover“). Deutsches Zahlenformat, Einheit C. */
 export function abloeseHoverText(e: AbloeseErgebnis, endSaison?: number | null): string {
   const z = (n: number, s = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: s, maximumFractionDigits: s });
   if (e.abloesefrei) return `Der Vertrag läuft aus: ablösefrei, es kommt nichts zurück. Marktwert ${z(e.marktwert, 1)} C.`;
+  if (e.normal) {
+    const gruende = preisGruende(e).map((g) => `${g.text} ${g.prozent > 0 ? "+" : "−"}${Math.abs(g.prozent)} %`);
+    return [
+      `Verkaufswert heute ${z(e.richtpreis, 1)} C. Marktwert ${z(e.marktwert, 1)} C${gruende.length ? `: ${gruende.join(", ")}` : ", ohne Abzug"}.`,
+      "Für Spieler, an denen ein Klub hängt, verlangt er mehr.",
+    ].join(" ");
+  }
   const rest = e.restSaisons >= 1 ? `${z(e.restSaisons, 1)} Saisons` : `${z(e.restSaisons, 1)} Saison`;
   return [
-    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${endSaison != null ? `bis einschl. S${endSaison}, gerechnet mit ${rest} Rest` : `${rest} Rest`}) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
+    `Verkaufswert heute ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${endSaison != null ? `bis einschl. S${endSaison}, gerechnet mit ${rest} Rest` : `${rest} Rest`}) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
     "Der Vertrag wirkt erst unter einer Saison Rest; Abgabedruck gibt es nur für Überzählige im Kader.",
     "In dieser Ansicht stehen Nachfrage und Wechselwunsch auf neutral; im Kaufangebot (Stempel verhandlungInteressen) zählen Mitbieter, Rivalen und der Wechselwunsch des Spielers.",
     e.begrenztDurch ? GRUND_TEXT[e.begrenztDurch] : "",

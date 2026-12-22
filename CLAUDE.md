@@ -153,6 +153,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
+| Normalpreis zwischen Klubs = Marktwert, Vertragslage, „Verkaufswert heute“ (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 | Notreserve, Vorstands-Rücklage, KI-Puffer | `docs/regeln/not-reserve.md` | Kasse, Rücklage, Quote, Verkaufserlös |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md` | Angebote, Menge |

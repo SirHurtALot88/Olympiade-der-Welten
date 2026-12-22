@@ -7,7 +7,7 @@
  *  - Brücke ohne Wegwechsel, Räuberleiter nur mit Helfer zur selben Zeit (Helferpunkt), Seil nie von zwei zugleich;
  *  - Kanone nie zweimal dieselbe Figur in Folge und nur in der zweiten Streckenhälfte;
  *  - kein Power/Spirit-Anteil, Eignung monoton, starker Läufer im Mittel schneller als schwacher;
- *  - Modul eingeklammert (`hash-aus`), kein `rr()`, kein `Math.random`, nichts an Läuferobjekten.
+ *  - Modul zählt zum Motor-Hash (seit Scheibe 6 entscheidet es das Rennen), kein `rr()`, kein `Math.random`, nichts an Läuferobjekten.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -126,9 +126,8 @@ describe("Takeshi-Mechanik: Daten und Funktionen", () => {
     }
   });
 
-  it("Modul ist eingeklammert und fasst weder rr() noch Math.random an", () => {
-    expect(MECHANIK).toMatch(/^ {2}\/\/ <hash-aus> /);
-    expect(MECHANIK.trimEnd().endsWith("// </hash-aus>")).toBe(true);
+  it("Modul zaehlt zum Motor-Hash und fasst weder rr() noch Math.random an", () => {
+    expect(MECHANIK).not.toContain("hash-aus>");
     const code = MECHANIK.split("\n").filter((z) => !z.trim().startsWith("//")).join("\n");
     expect(code).not.toMatch(/\brr\(/);
     expect(code).not.toMatch(/Math\.random/);

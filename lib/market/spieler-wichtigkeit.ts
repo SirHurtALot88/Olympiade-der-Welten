@@ -19,6 +19,7 @@ import { LUECKE_UNVERZICHTBAR, NIVEAU_ABSTAND, NIVEAU_MINDEST } from "@/lib/mark
 import { FEHLPLATZ_WERT, KADER_TOP_ANZAHL } from "@/lib/market/transfermarkt-kaderstaerke";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { pronomen } from "@/lib/text/pronomen";
 
 export type WichtigkeitStufe = "leistungstraeger" | "stamm" | "rotation" | "ergaenzung";
@@ -56,6 +57,8 @@ export const WICHTIGKEIT = {
   auslandFaktorMax: 1.15,
   /** Nie mehr als so viel Aufschlag und nie ueber diesem Vielfachen des Marktwerts (sofern der Richtpreis nicht schon hoeher liegt): jeder bleibt kaeuflich. */
   faktorMax: 2.6,
+  /** NORMALPREIS: Vielfaches des Marktwerts (Basis ist der Marktwert selbst, eine Ergaenzung kostet den Normalpreis). */
+  faktorNormal: { leistungstraeger: 2.5, stamm: 1.35, rotation: 1.1, ergaenzung: 1 } as Record<WichtigkeitStufe, number>,
   bremseAbMarktwert: 2.5,
   bremseStaerke: 0.25,
 } as const;
@@ -166,12 +169,13 @@ export function restAnteil(restSaisonen: number): number {
 export type WichtigkeitDaempfer = { restSaisonen: number; wechsel: "keiner" | "unzufrieden" | "willWeg" | "ehrgeiz"; kasse: "geldnot" | "knapp" | "sonst"; saisonziel: boolean; willAbgeben: boolean };
 
 /** Das Vielfache des Richtpreises aus Stufe und Daempfern. */
-export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfer): number {
-  let aufschlag = WICHTIGKEIT.faktor[stufe] - 1;
+export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfer, normal = false): number {
+  let aufschlag = (normal ? WICHTIGKEIT.faktorNormal : WICHTIGKEIT.faktor)[stufe] - 1;
   if (aufschlag > 0) {
-    if (d.willAbgeben) aufschlag *= WICHTIGKEIT.willAbgeben;
+    // NORMALPREIS: wer ihn abgeben will, verlangt keinen Aufschlag; die Vertragslage steckt schon im Grundpreis.
+    if (d.willAbgeben) aufschlag *= normal ? 0 : WICHTIGKEIT.willAbgeben;
     if (d.saisonziel && (stufe === "leistungstraeger" || stufe === "stamm")) aufschlag *= WICHTIGKEIT.saisonzielPlus;
-    aufschlag *= restAnteil(d.restSaisonen);
+    if (!normal) aufschlag *= restAnteil(d.restSaisonen);
     if (d.wechsel === "willWeg") aufschlag *= WICHTIGKEIT.willWeg;
     else if (d.wechsel === "unzufrieden") aufschlag *= WICHTIGKEIT.unzufrieden;
     if (d.kasse === "geldnot") aufschlag *= WICHTIGKEIT.geldnot;
@@ -184,6 +188,17 @@ export function wichtigkeitFaktor(stufe: WichtigkeitStufe, d: WichtigkeitDaempfe
 export function preisMitWichtigkeit(richtpreis: number, marktwert: number, faktor: number): number {
   const schwelle = Math.max(richtpreis, marktwert * WICHTIGKEIT.bremseAbMarktwert);
   return Math.round(weicheBremse(richtpreis * faktor, schwelle, WICHTIGKEIT.bremseStaerke) * 100) / 100;
+}
+
+/**
+ * NORMALPREIS: die Forderung mit Aufschlag. Bei Stamm und Leistungstraeger sitzt er auf dem Marktwert (der Verein haengt an ihm, die Vertragslage senkt nur den Grundpreis),
+ * bei Rotation und Ergaenzung auf dem Grundpreis selbst. Weiche Bremse wie bei `preisMitWichtigkeit`.
+ */
+export function preisMitAufschlagNormal(grundpreis: number, marktwertGedrueckt: number, w: Pick<Wichtigkeit, "stufe" | "faktor">, marktwert: number): number {
+  const basis = w.stufe === "leistungstraeger" || w.stufe === "stamm" ? Math.max(grundpreis, marktwertGedrueckt) : grundpreis;
+  const roh = grundpreis + (w.faktor - 1) * basis;
+  const schwelle = Math.max(grundpreis, marktwert * WICHTIGKEIT.bremseAbMarktwert);
+  return Math.round(weicheBremse(roh, schwelle, WICHTIGKEIT.bremseStaerke) * 100) / 100;
 }
 
 /** Titelrennen oder Abstiegskampf in der eigenen Liga (ohne Tabelle oder ohne Punkte: nein). */
@@ -226,7 +241,8 @@ export function wichtigkeitFuer(gameState: GameState, eingabe: WichtigkeitEingab
     saisonziel: kaempftUmEtwas(gameState, teamId),
     willAbgeben: eingabe.willAbgeben === true,
   };
-  return { stufe, punktwert: Math.round(punktwert * 100) / 100, faktor: wichtigkeitFaktor(stufe, daempfer), satz: wichtigkeitSatz(gameState, playerId, stufe, { ...zeile, liebling, kapitaen }, daempfer) };
+  const normal = normalPreisAktivFuer(gameState);
+  return { stufe, punktwert: Math.round(punktwert * 100) / 100, faktor: wichtigkeitFaktor(stufe, daempfer, normal), satz: wichtigkeitSatz(gameState, playerId, stufe, { ...zeile, liebling, kapitaen }, daempfer, normal) };
 }
 
 function wichtigkeitSatz(
@@ -235,9 +251,10 @@ function wichtigkeitSatz(
   stufe: WichtigkeitStufe,
   z: SpielerZeile & { liebling: boolean; kapitaen: boolean },
   d: WichtigkeitDaempfer,
+  normal: boolean,
 ): string {
   const pr = pronomen(gameState.players.find((p) => p.id === playerId));
-  if (d.willAbgeben) return `Der Klub hat ${pr.ihn} übrig und verlangt nur wenig mehr.`;
+  if (d.willAbgeben) return normal ? `Der Klub hat ${pr.ihn} übrig und verlangt keinen Aufschlag.` : `Der Klub hat ${pr.ihn} übrig und verlangt nur wenig mehr.`;
   const merkmale: string[] = [];
   if (z.punkteRang != null && z.punkteRang <= 3) merkmale.push(`Nummer ${z.punkteRang} nach Punkten`);
   else if (z.wertRang <= 3) merkmale.push(`Nummer ${z.wertRang} im Kader nach Marktwert`);
@@ -252,10 +269,12 @@ function wichtigkeitSatz(
         ? `${pr.Er} ist dort Stammkraft${klammer}, dafür will der Klub deutlich mehr.`
         : stufe === "rotation"
           ? `${pr.Er} gehört dort zur Rotation${klammer}, der Klub will einen Aufpreis.`
-          : `${pr.Er} ist dort nur Ergänzung, ein kleinerer Aufpreis reicht.`;
+          : normal
+            ? `${pr.Er} ist dort nur Ergänzung, der Klub verlangt keinen Aufschlag.`
+            : `${pr.Er} ist dort nur Ergänzung, ein kleinerer Aufpreis reicht.`;
   const mildert: string[] = [];
   if (stufe !== "ergaenzung" && stufe !== "rotation") {
-    if (d.restSaisonen <= 1) mildert.push("der Vertrag läuft bald aus");
+    if (d.restSaisonen <= 1 && !normal) mildert.push("der Vertrag läuft bald aus");
     if (d.wechsel === "willWeg" || d.wechsel === "unzufrieden") mildert.push(`${pr.er} will weg`);
     if (d.kasse !== "sonst") mildert.push("der Klub braucht Geld");
   }
