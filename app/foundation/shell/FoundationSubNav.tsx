@@ -1,5 +1,7 @@
 "use client";
 
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
+
 export type FoundationSubNavItem = {
   id: string;
   label: string;
@@ -18,9 +20,11 @@ type FoundationSubNavProps = {
   activeId: string;
   onSelect: (id: string) => void;
   className?: string;
+  /** Die Reiter sind ein Fenster der Tastatursteuerung (Tab, ←/→). Nicht in Einsatzliste und Arena: dort bleiben die Tasten, wie sie sind. */
+  tasten?: boolean;
 };
 
-export default function FoundationSubNav({ items, activeId, onSelect, className = "" }: FoundationSubNavProps) {
+export default function FoundationSubNav({ items, activeId, onSelect, className = "", tasten = false }: FoundationSubNavProps) {
   if (items.length === 0) return null;
 
   return (
@@ -28,6 +32,7 @@ export default function FoundationSubNav({ items, activeId, onSelect, className 
       className={`foundation-subnav${className ? ` ${className}` : ""}`}
       data-testid="foundation-subnav"
       aria-label="Unterreiter"
+      {...(tasten ? tastenReiter() : {})}
     >
       {items.map((item) => (
         <button

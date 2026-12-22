@@ -33,6 +33,7 @@ import type {
 } from "./scouting-modern-types";
 import "./scouting-modern.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -301,7 +302,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Office */
   const office = (
-    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro">
+    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro" {...tastenBereich()}>
       <div className="scm-pk">
         <h2>Scouting-Büro</h2>
         <span className="sp" />
@@ -405,7 +406,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-queue-row"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <small title="Die Wunschliste ist die Scouting-Liste. Die Merkliste (Stern) ist ein eigenes Lesezeichen je Manager.">Reihenfolge = Priorität</small>
@@ -451,6 +452,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     key={e.playerId}
                     role="button"
                     tabIndex={0}
+                    aria-current={sel ? "true" : undefined}
                     className={`scm-wz${sel ? " an" : ""}${s.id === "wartet" ? " wa" : ""}`}
                     onClick={() => waehle(e.playerId)}
                     onKeyDown={(ev) => {
@@ -541,7 +543,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
     allgemein: { label: "Allgemein", klasse: "n", tipp: "Das Büro sucht nebenher selbst, ohne Auftrag" },
   };
   const gescoutetPanel = (
-    <section className="scm-pan scm-pan-gz" data-testid="scouting-gescoutete" aria-label="Gescoutete Spieler">
+    <section className="scm-pan scm-pan-gz" data-testid="scouting-gescoutete" aria-label="Gescoutete Spieler" {...tastenListe('[data-testid="scouting-gescoutet-zeile"]', { klickOeffnet: true })}>
       <div className="scm-pk">
         <h2>Gescoutet</h2>
         <small title="Alle Spieler, die ein Scout gesichtet hat und die nicht auf der Wunschliste stehen. Die Quelle sagt, aus welchem Auftrag der Spieler kommt.">
@@ -697,7 +699,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   };
 
   const kurzprofil = (
-    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil">
+    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(gewaehlt)}
@@ -770,7 +772,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Report-Ansicht */
   const mini = (
-    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste">
+    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-mini"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <span className="sp" />
@@ -782,7 +784,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {queueEntries.map((e) => {
           const s = statusVon(e);
           return (
-            <button key={e.playerId} type="button" className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
+            <button key={e.playerId} type="button" data-testid="scouting-mini" aria-current={gewaehlt?.playerId === e.playerId ? "true" : undefined} className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
               <Portrait id={e.playerId} name={e.playerName} />
               <span>
                 <b>
@@ -805,7 +807,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   const r = reportGewaehlt;
   const delta = (d: number | null | undefined) => (r ? formatScoutedImpactDelta(d, r.certainty, (v, nk = 1) => de(v, nk)) : "—");
   const bericht = (
-    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report">
+    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(

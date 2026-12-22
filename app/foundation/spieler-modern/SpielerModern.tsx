@@ -64,6 +64,7 @@ import "./spieler-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
+import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 export type SpielerModernProps = {
   /** Verzeichnis-Zeilen der Shell. Die Seite filtert selbst, sie setzt Umfang, Team und Klasse der Shell auf "alle". */
@@ -924,7 +925,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   );
 
   const tabelle = (
-    <div className="spm-tab" data-testid="spieler-tabelle" data-satz={satz}>
+    <div className="spm-tab" data-testid="spieler-tabelle" data-satz={satz} {...tastenListe('[data-testid="spieler-zeile"]', { haupt: true })}>
       <div className="spm-th" style={{ gridTemplateColumns: gitter }} role="row">
         <span />
         {kopfZelle("stern", "★", "Merkliste")}
@@ -1228,7 +1229,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     <div className="bc spm" ref={wurzelRef} data-testid="spieler-modern" data-ansicht={ansicht} data-nebel={nebelAus ? "aus" : "an"}>
       <header className="spm-kopf">
         <span className="spm-dach">Team › {dachText}</span>
-        <nav className="spm-reiter" aria-label="Umfang">
+        <nav className="spm-reiter" aria-label="Umfang" {...tastenReiter()}>
             {umfangOptionen.map((u) => (
               <button key={u.id} type="button" role="tab" aria-selected={umfang === u.id} className={umfang === u.id ? "is-an" : undefined} data-testid={`spieler-umfang-${u.id}`} onClick={() => { setUmfang(u.id); setBlatt(0); }}>
                 {u.text}
@@ -1246,7 +1247,7 @@ export default function SpielerModern(props: SpielerModernProps) {
 
       <div className={`spm-koerper${filterZu ? " fzu" : ""}`}>
         {!filterZu ? (
-          <aside className="spm-filter" data-testid="spieler-filter" aria-label="Filter">
+          <aside className="spm-filter" data-testid="spieler-filter" aria-label="Filter" {...tastenBereich()}>
             <header>
               <h2>Filter</h2>
               <button type="button" onClick={alleZuruecksetzen}>zurücksetzen</button>

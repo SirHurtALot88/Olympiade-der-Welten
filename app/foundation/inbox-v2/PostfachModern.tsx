@@ -52,6 +52,7 @@ import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
 import "./postfach-modern.css";
 
@@ -755,7 +756,7 @@ export default function PostfachModern({
       </FoundationBandSlot>
 
       {/* ---------------- Postfach (links) */}
-      <section className="ibx-pan" aria-label="Postfach">
+      <section className="ibx-pan" aria-label="Postfach" {...tastenBereich()}>
         <header className="ibx-pk">
           <h2>Postfach</h2>
           <span className="ibx-sp" />
@@ -888,7 +889,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Handeln */}
-      <section className="ibx-pan ibx-bahn ibx-act" aria-label="Handeln" data-testid="postfach-bahn-handeln">
+      <section className="ibx-pan ibx-bahn ibx-act" aria-label="Handeln" data-testid="postfach-bahn-handeln" {...tastenListe('[data-testid="postfach-meldung"]', { eigenesEnter: true })}>
         <header className="ibx-pk">
           <span className="ibx-bi">
             <Sym name="warn" />
@@ -925,7 +926,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Info */}
-      <section className="ibx-pan ibx-bahn ibx-inf" aria-label="Info" data-testid="postfach-bahn-info">
+      <section className="ibx-pan ibx-bahn ibx-inf" aria-label="Info" data-testid="postfach-bahn-info" {...tastenListe('[data-testid="postfach-meldung"]', { eigenesEnter: true })}>
         <header className="ibx-pk">
           <span className="ibx-bi">
             <Sym name="auge" />
@@ -962,7 +963,7 @@ export default function PostfachModern({
       </section>
 
       {/* ---------------- Brief */}
-      <section className="ibx-pan" aria-label="Brief" data-testid="postfach-brief">
+      <section className="ibx-pan" aria-label="Brief" data-testid="postfach-brief" {...tastenBereich()}>
         {gewaehlterEintrag ? (
           <Brief
             eintrag={gewaehlterEintrag}

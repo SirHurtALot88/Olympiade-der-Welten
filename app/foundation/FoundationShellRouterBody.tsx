@@ -1336,6 +1336,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
             <FoundationSubNav
+              tasten
               className="foundation-shell-subnav"
               items={[
                 { id: "overview", label: "Übersicht" },

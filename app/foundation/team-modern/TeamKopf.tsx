@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { BcIcon } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 export type TeamReiterId = "roster" | "depth" | "einsaetze" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
 
@@ -37,7 +38,7 @@ export default function TeamKopf({
   kurz?: Partial<Record<TeamReiterId, TeamKachelKurz>>;
 }) {
   return (
-    <nav className="tsm-reiter" aria-label="Team-Bereiche" data-testid="team-kacheln">
+    <nav className="tsm-reiter" aria-label="Team-Bereiche" data-testid="team-kacheln" {...tastenReiter()}>
       {TEAM_REITER.map((r) => {
         const k = kurz?.[r.id];
         return (
