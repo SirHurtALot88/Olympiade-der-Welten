@@ -197,11 +197,14 @@ export function bucheKartenNachSpieltag<T extends KartenBuchbar>(gameState: T, q
   }
   if (!veraendert) return gameState;
   // Aufraeumen: was schon abgesessen ist (Spieltag liegt vor dem gebuchten) oder aus einer fruehen Saison stammt, fliegt aus der Liste; der Zaehler `sperren` bleibt.
+  // Abgesessen ist die Sperre des gebuchten Spieltags erst mit Disziplin 2: nach Disziplin 1 allein laeuft der Spieltag noch, und der Gesperrte
+  // waere sonst fuer Disziplin 2 wieder einsetzbar (und der Arena-Vorlauf passte nicht mehr).
+  const erledigtBis = seiten.includes("d2") ? index : index - 1;
   const sperren = konto.sperren.filter((s) => {
     if (s.sperreSaisonId === null) return s.gebuchtSaisonId === seasonId;
     if (s.sperreSaisonId !== seasonId) return false;
     const i = ids.indexOf(s.sperreMatchdayId ?? "");
-    return i < 0 || i > index;
+    return i < 0 || i > erledigtBis;
   });
   return { ...gameState, seasonState: { ...gameState.seasonState, kartenKonto: { ...konto, sperren, gebucht: [...gebucht] } } };
 }
