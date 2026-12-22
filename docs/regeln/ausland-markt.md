@@ -24,7 +24,8 @@ Vertragsende stehen (`SchattenVertrag.f`, der Jahresabschluss gleicht es nicht a
 - Normale Forderung: `lib/contracts/normale-forderung.ts` (Grundforderung, Gehaltskurve, Aufschläge ohne Teambezug).
 - Lohnfaktor je Land: `lib/schatten/lohn-land.ts`, heute überall 1. Die Zahlen legt der Thread „Ausland nach denselben Regeln spielen lassen“ fest.
 - Spieler, die schon im Ausland sind, werden nicht angehoben.
-- Ausnahme Handel im Ausland: wer beim Käufer ersetzt und weiterverkauft wird, wechselt wie bisher (er verliert seinen Platz).
+- Wer bei seinem Klub ersetzt und weiterverkauft wird, braucht keinen Aufschlag (er verliert seinen Platz), verdient beim neuen Klub aber nie weniger als vorher.
+- Vertragslose (Vertrag ausgelaufen) haben keine Untergrenze.
 
 ## Kauf nach Rolle (`lib/schatten/kauf-rolle.ts`)
 

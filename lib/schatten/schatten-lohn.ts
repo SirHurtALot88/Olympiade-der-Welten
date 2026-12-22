@@ -9,9 +9,9 @@ import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielsta
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
-import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { auslandGehaltWeltAktivFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandKaderAktivFuer } from "@/lib/resolve/ausland-kader";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
 import { auslandLohnAktivFuer } from "@/lib/resolve/ausland-lohn";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
@@ -37,7 +37,7 @@ function landLohnAus(gameState: GameState): LandLohn {
       if (jeMw === null) {
         const werte: number[] = [];
         for (const spieler of gameState.players) {
-          const mw = marktwertFuer(gameState, spieler);
+          const mw = spieler.marketValue ?? 0;
           if (!(mw > 0) || mw > FUELL_BIS_MW) continue;
           const f = forderung(spieler.id);
           if (f > 0) werte.push(f / mw);
@@ -61,5 +61,5 @@ function landLohnAus(gameState: GameState): LandLohn {
 }
 
 export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
-  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null);
+  return mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null);
 }
