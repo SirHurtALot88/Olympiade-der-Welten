@@ -19,6 +19,7 @@ import SpielplanDisziplinen from "./SpielplanDisziplinen";
 import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
 import { Wappen, type SpAnsicht, type SpKontext } from "./spielplan-teile";
+import { tagespunkteMaxJeSpieltag } from "@/lib/season/saisonstand-modern-logik";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import { useWeltWahl } from "@/lib/foundation/welt-wahl";
 import { weltKontinente, weltTabelle, type WeltId } from "@/lib/schatten/schatten-anzeige";
@@ -138,7 +139,9 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     [dFilter, modell, st],
   );
 
+  const maxJeSpieltag = useMemo(() => tagespunkteMaxJeSpieltag(gameState), [gameState]);
   const ctx: SpKontext = {
+    maxJeSpieltag,
     modell,
     ownTeamId,
     liga,

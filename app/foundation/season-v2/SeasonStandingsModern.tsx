@@ -56,6 +56,7 @@ import {
   rangStufe,
   type DuellZelle,
   stehtAufDemSpiel,
+  tagespunkteMaxJeSpieltag,
   type StehtAufDemSpiel,
   teileNachLiga,
   mitLigaRang,
@@ -329,7 +330,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     [hatLiga, nachLiga, zeilenFuer],
   );
 
-  const formSinnvoll = useMemo(() => istDuellVerlauf(verlauf), [verlauf]);
+  // Höchste Tagespunkte je Spieltag laut Punkte-Regel des Spielstands: Grenze der Form und „bis N Pkt“.
+  const maxJeSpieltag = useMemo(() => (weltQuelle ? tagespunkteMaxJeSpieltag(weltQuelle) : []), [weltQuelle]);
+  const formSinnvoll = useMemo(() => istDuellVerlauf(verlauf, maxJeSpieltag), [verlauf, maxJeSpieltag]);
   const formVon = useCallback((teamId: string) => (formSinnvoll ? formAusVerlauf(verlauf?.byTeamId[teamId]) : []), [verlauf, formSinnvoll]);
   /** Formpunkte (Karten-Tank) je Team: gezeigt = gebucht, gleiche Quelle wie die Klassik-Ansicht (`buildSeasonFormCardBonusByTeamId`). */
   const formPunkteVon = useCallback(
@@ -657,7 +660,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         {satz === "sport" && hatWertung ? (
           <>
             <span data-testid="ssm-legende-baender"><i className="ssm-leg ssm-leg--gut" /> POW/SPE/MEN/SOC Rang 1–3 · <i className="ssm-leg ssm-leg--warn" /> 4–6 · <i className="ssm-leg ssm-leg--risk" /> 7–10</span>
-            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form: 3–4 · 2 · 0–1 Punkte je Spieltag</span> : null}
+            {formSinnvoll ? <span><span className="ssm-form ssm-form--leg"><i className="is-s" /><i className="is-u" /><i className="is-n" /></span> Form je Spieltag: ab 3 Punkten · 2 bis unter 3 · unter 2</span> : null}
           </>
         ) : null}
         {onOpenRanks ? <button type="button" className="bc-pan__mehr" onClick={onOpenRanks}>Ranks ›</button> : null}
@@ -682,7 +685,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   );
 
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
-  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend) : [];
+  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, maxJeSpieltag) : [];
 
   const stehtBlock = (liste: StehtAufDemSpiel[]) =>
     liste.length > 0 ? (
@@ -1164,7 +1167,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <div className="ssm-showdown" data-testid="ssm-showdown">
       <h3 className="bc-gk" title="Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
-      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
+      {eigene && kartenTeam?.teamId !== eigene.teamId ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, maxJeSpieltag)) : null}
     </div>
   ) : null;
 

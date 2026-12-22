@@ -10,6 +10,7 @@ import type { SpTag } from "@/lib/foundation/spielplan-modell";
 
 import { NamenLink } from "@/components/foundation/broadcast";
 import { deZahl, DiszMarke, podArt, Wappen, type SpKontext } from "./spielplan-teile";
+import { formatPunkte } from "@/lib/standings/punkte-format";
 
 const FENSTER = 8;
 /** Mehr Zeilen passen nicht in die Tafel. Die grosse Staffel gibt halbe Punkte bis 4,5 und macht aus fuenf Zeilen ueber zwanzig; dann bleiben die um die Prognose. */
@@ -53,7 +54,7 @@ export default function SpielplanLage({
             z.team.name
           )}
         </span>
-        <span className="p bc-t">{z.punkte}</span>
+        <span className="p bc-t">{formatPunkte(z.punkte)}</span>
         {tag.gewertet ? (
           <span className={`ab bc-t ${z.bew > 0 ? "auf" : z.bew < 0 ? "ru" : ""}`} data-bc-tip="Veränderung gegenüber dem Spieltag davor" tabIndex={0}>
             {z.bew > 0 ? `▲ ${z.bew}` : z.bew < 0 ? `▼ ${-z.bew}` : "–"}
@@ -61,10 +62,10 @@ export default function SpielplanLage({
         ) : (
           <>
             <span className="ab bc-t" data-bc-tip="Abstand zu dir in Punkten" tabIndex={0}>
-              {ich ? "" : abst > 0 ? `+${abst}` : abst < 0 ? `−${-abst}` : "±0"}
+              {ich ? "" : abst > 0 ? `+${formatPunkte(abst)}` : abst < 0 ? `−${formatPunkte(-abst)}` : "±0"}
             </span>
             <span className="erw bc-t" data-bc-tip="Erwartete Punkte am Saisonende, wenn überall der Favorit gewinnt und knappe Spiele unentschieden enden" tabIndex={0}>
-              {ende.get(z.team.teamId) ?? "–"}
+              {ende.has(z.team.teamId) ? formatPunkte(ende.get(z.team.teamId)!) : "–"}
             </span>
           </>
         )}
@@ -87,13 +88,13 @@ export default function SpielplanLage({
         <div className="spl-pk">
           <h2>Was auf dem Spiel steht</h2>
           <span className="sp" />
-          <span className="spl-info" data-bc-tip={`Für jede mögliche Punktzahl dieses Spieltags (0 bis zum Maximum): dein Punktestand danach und der beste bis schlechteste Tabellenplatz, je nachdem wie die anderen spielen.${gekappt ? " Mit der großen Staffel gibt es sehr viele mögliche Punktzahlen (halbe Punkte); gezeigt sind die sieben um die Prognose." : ""}`} tabIndex={0} aria-label="Erklärung">
+          <span className="spl-info" data-bc-tip={`Je Punktzahl heute:\ndein Stand danach\nbester bis schlechtester Platz${gekappt ? "\n(die sieben um die Prognose)" : ""}`} tabIndex={0} aria-label="Erklärung">
             i
           </span>
         </div>
         <div className="in">
           {stake.map((z) => (
-            <div key={z.punkte} className={`lz${z.punkte === erwPunkte ? " erwz" : ""}`} data-bc-tip={z.punkte === erwPunkte ? `Gestrichelt: die Prognose rechnet für diesen Spieltag mit ${z.punkte} Punkten.` : undefined}>
+            <div key={z.punkte} className={`lz${z.punkte === erwPunkte ? " erwz" : ""}`} data-bc-tip={z.punkte === erwPunkte ? `Gestrichelt = Prognose\n${formatPunkte(z.punkte)} Punkte` : undefined}>
               <span className={`pp f${Math.min(Math.floor(z.punkte), 4)}`}>{deZahl(z.punkte, Number.isInteger(z.punkte) ? 0 : 1)} P</span>
               <span className="ges bc-t">{z.gesamt}</span>
               <span className="sk" style={{ gridTemplateColumns: `repeat(${FENSTER}, 1fr)` }}>

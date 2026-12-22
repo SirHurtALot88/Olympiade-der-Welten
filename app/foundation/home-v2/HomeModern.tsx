@@ -35,6 +35,7 @@ import { formatPunkte } from "@/lib/standings/punkte-format";
 import { RELEGATION_COUNT } from "@/lib/season/league-split";
 import "./home-modern.css";
 import { PassendText } from "@/components/foundation/PassendText";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { siegRegelKurz } from "@/lib/resolve/drei-punkte";
@@ -65,6 +66,20 @@ function FormKaestchen({ form, anzahl = 5 }: { form: readonly string[]; anzahl?:
         return <i key={i} className={c === "s" ? "" : c === "u" ? "hm-u" : c === "n" ? "hm-n" : "hm-x"} />;
       })}
     </span>
+  );
+}
+
+/**
+ * Teamname als Link ins Teamprofil (Chris, 21.12.). `span`: der Name steckt schon in einem Knopf (Tabellenzeile, Karte).
+ * Ohne Öffner oder ohne Team-Kennung bleibt es reiner Text.
+ */
+function TeamName({ p, teamId, span, className, children }: { p: HomeV2ClientProps; teamId: string | null | undefined; span?: boolean; className?: string; children: ReactNode }) {
+  const oeffne = p.onOpenTeam;
+  if (!oeffne || !teamId) return <span className={className}>{children}</span>;
+  return (
+    <NamenLink onOpen={() => oeffne(teamId)} titel="Teamprofil öffnen" als={span ? "span" : "knopf"} className={className}>
+      {children}
+    </NamenLink>
   );
 }
 
@@ -173,7 +188,7 @@ function Kopf({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
 
 /* ------------------------------------------------------------------------------------- Spieltag-Karte */
 
-function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: string; onOpen: () => void }) {
+function KarteDuell({ p, k, ligaName, onOpen }: { p: HomeV2ClientProps; k: SpieltagsKarte; ligaName: string; onOpen: () => void }) {
   const bildStil = k.bild ? ({ "--bild": `url("${k.bild}")` } as CSSProperties) : undefined;
   const vierer = k.art === "vierer";
   const mx = Math.max(1, ...k.gruppe.map((g) => g.staerke));
@@ -199,7 +214,7 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
             {k.gruppe.map((g) => (
               <div key={g.teamId} className={g.istEigen ? "hm-wir" : ""}>
                 <Wappen url={g.logoUrl} initials={g.logoInitials} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</span>
+                <span className="hm-pn"><TeamName p={p} teamId={g.teamId} span>{g.name}</TeamName></span>
                 <span className="hm-bn"><i style={{ width: `${((g.staerke / mx) * 100).toFixed(0)}%` }} /></span>
                 <b className="hm-t">{g.rang ? `#${g.rang}` : "–"}</b>
               </div>
@@ -300,12 +315,12 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
           <div className="hm-match">
             <div className="hm-s">
               <Wappen url={p.teamLogoUrl} initials={p.teamLogoInitials} />
-              <div><b>{p.teamName}</b><small className="hm-t">{unterEigen}</small></div>
+              <div><b><TeamName p={p} teamId={eigen?.teamId}>{p.teamName}</TeamName></b><small className="hm-t">{unterEigen}</small></div>
             </div>
             <span className="hm-vs">vs</span>
             <div className="hm-s hm-g">
               <Wappen url={g.logoUrl} initials={g.logoInitials} />
-              <div><b>{g.name}</b><small className="hm-t">{unterGegner}</small></div>
+              <div><b><TeamName p={p} teamId={g.teamId}>{g.name}</TeamName></b><small className="hm-t">{unterGegner}</small></div>
             </div>
           </div>
         ) : (
@@ -314,7 +329,7 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
         {n && n.karten.length > 0 ? (
           <div className="hm-dzs">
             {n.karten.map((k) => (
-              <KarteDuell key={k.disciplineId} k={k} ligaName={sd.ligaName} onOpen={p.onOpenLineup} />
+              <KarteDuell key={k.disciplineId} p={p} k={k} ligaName={sd.ligaName} onOpen={p.onOpenLineup} />
             ))}
           </div>
         ) : (
@@ -322,11 +337,11 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
         )}
         <div className="hm-spiel">
           <span className="hm-gk">Auf dem Spiel</span>
-          <span>Punkte heute<b className="hm-t">bis 4</b></span>
+          {sd.punkteHeuteMax != null ? <span>Punkte heute<b className="hm-t">bis {formatPunkte(sd.punkteHeuteMax)}</b></span> : null}
           {sd.aufDemSpiel.filter((a) => a.id !== "rest").map((a) => (
             <span key={a.id}>{a.label}<b className="hm-t">{a.wert}</b></span>
           ))}
-          <span>Noch {verbleibend} {verbleibend === 1 ? "Spieltag" : "Spieltage"}<b className="hm-t">bis {verbleibend * 4} Pkt</b></span>
+          <span>Noch {verbleibend} {verbleibend === 1 ? "Spieltag" : "Spieltage"}<b className="hm-t">bis {formatPunkte(sd.punkteRestMax)} Pkt</b></span>
         </div>
       </div>
     </section>
@@ -335,19 +350,19 @@ function SpieltagKarte({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten })
 
 /* ------------------------------------------------------------------------------------- Tabelle */
 
-function TabellenZeile({ z, index, onOpen }: { z: LigaZeile; index: number; onOpen: () => void }) {
+function TabellenZeile({ p, z, index }: { p: HomeV2ClientProps; z: LigaZeile; index: number }) {
   const r = z.rang ?? index + 1;
   const auf = z.rang != null && (z.zone === "aufstieg" || z.zone === "titel");
   const ab = z.rang != null && z.zone === "abstieg";
   const klassen = ["hm-tz", auf ? "hm-auf" : "", ab ? "hm-ab" : "", z.istEigen ? "hm-wir" : ""].filter(Boolean).join(" ");
   const bew = z.bewegung;
   return (
-    <button type="button" className={klassen} onClick={onOpen} data-rang={r}>
+    <button type="button" className={klassen} onClick={p.onOpenSeason} data-rang={r}>
       <span>{z.rang != null ? `${z.rang}.` : "–"}</span>
       <span className={ton(bew)}>{bew ? `${bew > 0 ? "▲" : "▼"}${Math.abs(bew)}` : "–"}</span>
       <span className="hm-tm">
         <Wappen url={z.logoUrl} initials={z.logoInitials} />
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{z.name}</span>
+        <TeamName p={p} teamId={z.teamId} span>{z.name}</TeamName>
         {z.istEigen ? <span className="hm-du">DU</span> : z.istGegner ? <span className="hm-gg">GEGNER</span> : null}
       </span>
       <span data-bc-tip="Siege mit 3 Punkten – Siege mit 2 Punkten – Unentschieden – Niederlagen in Disziplin-Duellen">{z.bilanz ? sunText(z.bilanz) : "0-0-0-0"}</span>
@@ -372,7 +387,7 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
           <span>#</span><span>±</span><span>Team</span><span data-bc-tip="Siege mit 3 Punkten – Siege mit 2 Punkten – Unentschieden – Niederlagen, gezählt in Disziplin-Duellen">3P-2P-U-N</span><span>Verh.</span><span>Form</span><span>Pkt</span>
         </div>
         {sd.zeilen.map((z, i) => (
-          <TabellenZeile key={z.teamId} z={z} index={i} onOpen={p.onOpenSeason} />
+          <TabellenZeile key={z.teamId} p={p} z={z} index={i} />
         ))}
       </div>
       <div className="hm-tfuss">
@@ -501,7 +516,7 @@ function Kader({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) 
                 ) : null}
                 <span className="hm-rg hm-t">{i + 1}</span>
                 <span className="hm-un">
-                  <PassendText as="b" mindest={0.72}>{pl.name}</PassendText>
+                  <PassendText as="b" mindest={0.62}><NamenLink als="span" titel="Spielerprofil öffnen" onOpen={() => p.onOpenPlayer(pl.playerId)}>{pl.name}</NamenLink></PassendText>
                   <small>{pl.className || pl.race ? <><KlassenIkon klasse={pl.className} />{[pl.className, pl.race].filter(Boolean).join(" · ")}</> : pl.contractLength != null ? `Vertrag ${pl.contractLength} ${pl.contractLength === 1 ? "Jahr" : "Jahre"}` : "\u00a0"}</small>
                   <span className="hm-ov hm-t">
                     <strong>{pl.playerOvr != null ? ZAHL.format(pl.playerOvr) : "–"}</strong>
@@ -612,7 +627,7 @@ function Disziplinen({ sd }: { sd: StartseiteDaten }) {
 
 /* ------------------------------------------------------------------------------------- Meldungsband */
 
-function Band({ sd }: { sd: StartseiteDaten }) {
+function Band({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
   const l = sd.letzterSpieltag;
   const teile: ReactNode[] = [];
   if (l) {
@@ -637,7 +652,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
         ) : null}
         {sd.spielerDesTages ? (
           <>
-            {" "}· <span title="Bester Spieler deines Teams am letzten gewerteten Spieltag. Der Liga-MVP je Spieltag steht in der Bestenliste.">Dein Spieler des Tages</span>: <b>{sd.spielerDesTages.name}</b> {sd.spielerDesTages.formStufe != null ? <BcFormPfeil stufe={sd.spielerDesTages.formStufe} /> : null}
+            {" "}· <span title="Bester Spieler deines Teams am letzten gewerteten Spieltag. Der Liga-MVP je Spieltag steht in der Bestenliste.">Dein Spieler des Tages</span>: <b><NamenLink titel="Spielerprofil öffnen" onOpen={() => p.onOpenPlayer(sd.spielerDesTages!.playerId)}>{sd.spielerDesTages.name}</NamenLink></b> {sd.spielerDesTages.formStufe != null ? <BcFormPfeil stufe={sd.spielerDesTages.formStufe} /> : null}
           </>
         ) : null}
       </span>,
@@ -646,7 +661,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
   if (sd.tabellenfuehrer && sd.eigene) {
     teile.push(
       sd.tabellenfuehrer.name !== sd.eigene.name ? (
-        <span key="fuehrer">{sd.tabellenfuehrer.name} führt mit <b>{formatPunkte(sd.tabellenfuehrer.punkte)} Pkt</b></span>
+        <span key="fuehrer"><TeamName p={p} teamId={sd.tabellenfuehrer.teamId}>{sd.tabellenfuehrer.name}</TeamName> führt mit <b>{formatPunkte(sd.tabellenfuehrer.punkte)} Pkt</b></span>
       ) : (
         <span key="fuehrer">Du führst mit <b>{formatPunkte(sd.tabellenfuehrer.punkte)} Pkt</b></span>
       ),
@@ -721,7 +736,7 @@ export default function HomeModern(props: HomeV2ClientProps) {
           <Kader p={props} sd={sd} />
           <FinanzenKachel p={props} sd={sd} />
           <Disziplinen sd={sd} />
-          <Band sd={sd} />
+          <Band p={props} sd={sd} />
         </div>
       ) : (
         <div className="hm-raster">

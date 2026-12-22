@@ -25,6 +25,8 @@ export type SpKontext = {
   st: number;
   /** Disziplin-Filter (Id) oder `null`. */
   dFilter: string | null;
+  /** Höchstens erreichbare Punkte je Spieltag (Index 0 = Spieltag 1), aus der Punkte-Regel des Spielstands. */
+  maxJeSpieltag: number[];
   setSt: (nr: number) => void;
   setBlick: (teamId: string) => void;
   setD: (disziplinId: string | null) => void;
@@ -138,6 +140,12 @@ export function DiszMarke({ slot, extra, zusatz, erg, tipp, kompakt }: { slot: P
 }
 
 /** Wertungsmodus als Marke: genau "Team-Score" oder "Solo-Duelle"; Vierergruppen tragen "Vierergruppe". */
+/** Hover-Text als kurze Zeilen statt Fließtext (M6): je Satz eine Zeile; `.spl` zeigt `\n` als Umbruch. */
+export function tippZeilen(text: string): string {
+  // Verhältnisse wie „2 : 2“ bleiben zusammen („2:2“); umbrochen wird nur zwischen ganzen Sätzen.
+  return text.replace(/(\d) : (\d)/g, "$1:$2").replace(/\.?; +je /g, ".\nJe ").replace(/([^\s]\.) +(?=[A-ZÄÖÜ0-9])/g, "$1\n");
+}
+
 export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp"> & Partial<Pick<SpSlot, "podGroesse" | "name">>; kurz?: boolean }) {
   if (slot.pod) {
     const art = podArt(slot);
@@ -150,7 +158,7 @@ export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" 
   }
   if (!slot.modusMarke) return <span className="spl-tag">Duell</span>;
   return (
-    <span className={`spl-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ?? undefined}>
+    <span className={`spl-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ? tippZeilen(slot.modusTipp) : undefined}>
       {kurz ? (slot.modus === "team" ? "T" : "S") : slot.modusMarke}
     </span>
   );
