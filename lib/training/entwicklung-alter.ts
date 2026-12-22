@@ -154,15 +154,31 @@ export function bremseStartNeu7(alter: number, stufe: AlterStufe = "neu7"): numb
 /** "neu8" (Stellschraube 3): die weiche Bremse beginnt x1,5 spaeter (36 / 27 / 18 statt 24 / 18 / 12), Schub-Talente werden spaeter gebremst. */
 export const BREMSE_MUL_NEU8 = 1.5;
 
-/** Tagesfaktor der weichen Bremse aus dem bisherigen Netto der Saison (1 bis zum Start, danach 1 / (1 + Ueberschuss / Start)). */
-export function bremseFaktorNeu7(nettoBisher: number, alter: number, stufe: AlterStufe = "neu7"): number {
-  const start = bremseStartNeu7(alter, stufe);
+/**
+ * WACHSTUMSBREMSE (22.12., Stempel `wachstumsBremse`, `lib/resolve/wachstums-bremse.ts`, Doku `docs/regeln/wachstums-bremse.md`): Beginn derselben weichen Bremse frueher,
+ * (bis Alter, Netto je Saison auf der alten Skala), der letzte Eintrag gilt fuer alle Aelteren. Ein Regler je Zeile, kein Deckel.
+ */
+export const WACHSTUMS_BREMSE: { start: Array<[bisAlter: number, start: number]> } = {
+  start: [
+    [21, 7],
+    [23, 6],
+    [Infinity, 5],
+  ],
+};
+
+/** Beginn der weichen Bremse mit dem Stempel `wachstumsBremse` (siehe `WACHSTUMS_BREMSE`). */
+export function wachstumsBremseStart(alter: number): number {
+  for (const [bis, start] of WACHSTUMS_BREMSE.start) if (alter <= bis) return start;
+  return WACHSTUMS_BREMSE.start[WACHSTUMS_BREMSE.start.length - 1]![1];
+}
+
+/** Tagesfaktor der weichen Bremse aus dem bisherigen Netto der Saison (1 bis zum Start, danach 1 / (1 + Ueberschuss / Start)). `start` nur mit Stempel `wachstumsBremse`. */
+export function bremseFaktorNeu7(nettoBisher: number, alter: number, stufe: AlterStufe = "neu7", start: number = bremseStartNeu7(alter, stufe)): number {
   return nettoBisher <= start ? 1 : 1 / (1 + (nettoBisher - start) / start);
 }
 
 /** Saisonsumme nach der weichen Bremse, wenn ungebremst `netto` herauskaeme (gleiche Kurve wie der Tagesfaktor, geschlossen gerechnet; fuer den Benchmark). */
-export function bremseWeichNeu7(netto: number, alter: number, stufe: AlterStufe = "neu7"): number {
-  const start = bremseStartNeu7(alter, stufe);
+export function bremseWeichNeu7(netto: number, alter: number, stufe: AlterStufe = "neu7", start: number = bremseStartNeu7(alter, stufe)): number {
   return netto <= start ? netto : start + start * (Math.sqrt(1 + (2 * (netto - start)) / start) - 1);
 }
 

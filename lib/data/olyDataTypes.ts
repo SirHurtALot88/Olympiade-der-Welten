@@ -5208,6 +5208,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
+  wachstumsBremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ERSATZ_DECKEL (22.12., lib/resolve/ersatz-deckel.ts): Wechselliste der laufenden Saison. */
   ersatzDeckel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */

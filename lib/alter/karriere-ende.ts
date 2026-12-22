@@ -21,6 +21,7 @@ import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTEN
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
+import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -66,6 +67,8 @@ export const KARRIERE_ZAHLEN = {
    * bleibt stabil), Start 62 bis 80 % des neuen Potenzials. Andere Regeln: die Zahlen oben.
    */
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
+  /** Stempel `wachstumsBremse` (22.12.): naeher am Potenzial starten, damit die staerkere Saisonbremse die Welt nicht schrumpfen laesst. */
+  wachstumsBremse: { startVon: 0.7, startBis: 0.86 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -315,7 +318,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const z = KARRIERE_ZAHLEN;
   // „neu8“: Original-Form und engere Potenziale (Rueckweg OLY_ENTWICKLUNG=neu7 = die alten Zahlen und der Endstand als Form).
   const neu8 = entwicklungsRegelFuer(gameState) === "neu8";
-  const zahlen = neu8 ? { ...z, ...z.neu8 } : z;
+  const zahlen = neu8 ? { ...z, ...z.neu8, ...(wachstumsBremseAktivFuer(gameState as never) ? z.wachstumsBremse : {}) } : z;
 
   const neuePlayers = new Map<string, Player>();
   const neueLaeufe = new Map<string, PlayerLifecycleRecord>();

@@ -14,6 +14,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { entwicklungAlterStufeFuer, entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
+import { wachstumsBremseStartFuer } from "@/lib/resolve/wachstums-bremse";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
 import { alterSaisonFuer, deckelNachAlterFuer } from "@/lib/training/entwicklung-alter-tag";
@@ -140,7 +141,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7") : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(neu7 && alter ? bremseFaktorNeu7(bisher / skala, alter.alter, stufe === "neu8" ? "neu8" : "neu7", wachstumsBremseStartFuer(gameState, alter.alter, input.spieltagId ?? null)) : saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**
