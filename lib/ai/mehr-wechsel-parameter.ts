@@ -17,7 +17,7 @@ export const MW_PARAMETER = {
   /** UEBER WERT (Chris 22.12.: „60 fuer einen 50er“): so weit ueber Marktwert. */
   ueberWert: 1.2,
   /** Wer fuer so viele solche Preise Geld frei hat, gilt als reich. */
-  reichAbVielfachem: 2,
+  reichAbVielfachem: 1,
   /** Ueber-Wert-Gebote je Klub und Rechnung. */
   ueberWertJeKlub: 2,
   /** Kein abgebender Klub faellt unter diesen Kader. */
@@ -30,4 +30,10 @@ export const MW_PARAMETER = {
   auslandNurBesserAb: 14,
   auslandBesserFaktor: 1.3,
   auslandZweitkaufUnter: 14,
+  /** MUT (Chris 22.12.: „man darf nicht zaghaft sein“): beim Bieten bleibt nur dieser Sockel in der Kasse (vorher 0,35 x Gehaltssumme). Die Sperre des Vorstands gilt weiter. */
+  ruecklageSockel: 5,
+  /** NACHLEGEN: nach einer Absage bietet der Klub denselben Spieler noch einmal, mindestens so weit ueber Marktwert ... */
+  nachlegenWert: 1.35,
+  /** ... und mindestens so viel mehr als beim abgelehnten Gebot. Genau ein Mal je Spieler und Saison. */
+  nachlegenSchritt: 1.15,
 } as const;

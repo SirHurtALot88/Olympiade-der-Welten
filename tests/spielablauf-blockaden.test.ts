@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { buildTeamObjectiveOverview, refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { baueTaktPlan, entscheideLeertaste } from "@/lib/foundation/foundation-takt-plan";
 import { buildGameInboxItems, getPrimaryInboxTask, schwereFuerWeiter } from "@/lib/foundation/game-inbox-service";
@@ -98,6 +99,11 @@ function vorstandsMeldung(): GameInboxItem {
   return item!;
 }
 
+/** Dieselbe Meldung als endgültig verfehltes Ziel (kritisch). */
+function verfehlteMeldung(): GameInboxItem {
+  return { ...vorstandsMeldung(), severity: "critical", title: "Vorstandsziel verfehlt: Heimsiege" };
+}
+
 function planFuer(item: GameInboxItem) {
   return baueTaktPlan({
     steps: [],
@@ -111,24 +117,26 @@ function planFuer(item: GameInboxItem) {
 describe("Vorstandsziel: Meldung, keine Pflicht", () => {
   it("bleibt als Meldung im Postfach", () => {
     const item = vorstandsMeldung();
-    expect(item.title).toBe("Vorstandsziel verfehlt: Vorstandsvertrauen wiederherstellen");
+    // Das Vertrauen kann wieder steigen: unter der Marke heißt „gefährdet“, nicht „verfehlt“. Zahlen mit Komma.
+    expect(item.title).toBe("Vorstandsziel gefährdet: Vorstandsvertrauen wiederherstellen");
+    expect(item.description).toContain("Aktuell 3,4 · Ziel 5");
     expect(item.status).toBe("open");
   });
 
   it("Leertaste geht weiter statt zur Teamseite zu springen", () => {
-    const plan = planFuer(vorstandsMeldung());
+    const plan = planFuer(verfehlteMeldung());
     expect(plan.kritisch).toHaveLength(0);
     expect(entscheideLeertaste({ textZiel: false, dialogOffen: false, eigeneLeertaste: false, deaktiviert: false, anzahlKritisch: plan.kritisch.length })).toBe("weiter");
   });
 
   it("der Weiter-Knopf nimmt sie nicht als nächste Aufgabe (auch Sponsor-Ziele und „gefährdet“ nicht)", () => {
-    const item = vorstandsMeldung();
+    const item = verfehlteMeldung();
     expect(getPrimaryInboxTask([item])).toBeNull();
     expect(getPrimaryInboxTask([{ ...item, severity: "warning", title: "Sponsor-Ziel gefährdet: Heimsiege" }])).toBeNull();
   });
 
   it("steht im Postfach nicht unter „Hält den Spieltag auf“", () => {
-    expect(haeltSpieltagAuf(vorstandsMeldung())).toBe(false);
+    expect(haeltSpieltagAuf(verfehlteMeldung())).toBe(false);
   });
 
   it("was Handeln verlangt, sperrt weiter (Verletzter in der Aufstellung)", () => {
@@ -136,5 +144,34 @@ describe("Vorstandsziel: Meldung, keine Pflicht", () => {
     expect(planFuer(verletzt).kritisch).toHaveLength(1);
     expect(haeltSpieltagAuf(verletzt)).toBe(true);
     expect(getPrimaryInboxTask([verletzt])?.itemId).toBe("player_health:x");
+  });
+});
+
+describe("„Vorstandsvertrauen wiederherstellen“ liest den Wert live", () => {
+  /** Das Ziel wurde bei 3,4 vergeben und gespeichert; danach steht das Vertrauen bei 5,8. */
+  function erholt(): GameState {
+    const vergeben = refreshTeamObjectiveState(stand());
+    return {
+      ...vergeben,
+      seasonState: {
+        ...vergeben.seasonState,
+        boardConfidence: { ...vergeben.seasonState.boardConfidence, "H-1": { teamId: "H-1", value: 5.8, pressure: 5.2, warnings: [] } },
+      },
+    };
+  }
+  const ziel = (gameState: GameState) =>
+    buildTeamObjectiveOverview(gameState).objectives.find((o) => o.teamId === "H-1" && o.objectiveId === "board-confidence-budget-cut");
+
+  it("ab 5 erfüllt, mit dem aktuellen Wert, ohne Meldung", () => {
+    const gameState = erholt();
+    expect(ziel(gameState)).toMatchObject({ status: "completed", currentValue: 5.8 });
+    const items = buildGameInboxItems({ gameState, saveId: "s", activeTeamId: "H-1" });
+    expect(items.some((entry) => entry.itemId.includes("board-confidence-budget-cut"))).toBe(false);
+  });
+
+  it("ohne früheres Ziel entsteht bei 5,8 keines", () => {
+    const neu = stand();
+    neu.seasonState.boardConfidence!["H-1"]!.value = 5.8;
+    expect(ziel(neu)).toBeUndefined();
   });
 });
