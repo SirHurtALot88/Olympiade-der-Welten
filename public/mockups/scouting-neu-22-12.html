@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scouting neu (Mockup 22.12.)</title>
+<!--
+  SCOUTING NEU (Fable, 22.12.). Vom Suchprofil vor dem Draft bis zum Scout-Bericht nach jedem Spieltag.
+  Konzept, Regeln, Zahlen, Vorschlaege und offene Fragen: docs/design/scouting-neu-konzept-22-12.md
+  ECHT: alle 2.984 Spieler des Katalogs mit Klasse, Rasse, zwoelf Attributen, zwanzig Disziplinwerten, Staerke, Marktwert, Gehalt;
+        Alter aus dem Lebenslauf-Generator; Team-Fit und Soeldner fuer Well Done (W-D) mit der Draft-Regel (Fit ab 0 oder Soeldner);
+        Philosophie von Well Done (lib/foundation/team-strategy-profiles.ts); Gewichte der Disziplinen; Portraets.
+        Alle Zaehler, Spannen, Mappen und Urteile werden live aus diesen Daten gerechnet (scouting-neu-22-12-daten.js).
+  ANGENOMMEN: Potenzial (der Katalog traegt nur Staerke + 4, das echte entsteht je Spielstand), Vorgabe des Vorstands (12 C Gehalt je Spieler),
+        8.000 Punkte Scout-Reise und 800 Punkte Draft-Reserve, Punkte je Spieltag (Thread "Scouting mit Punkten und Vergessen bauen"),
+        welche Spieler andere Teams im Draft schon geholt haben, die Geruechte der anderen Teams.
+  URL: ?ansicht=plan|mappe|draft|spieltag|buero  ?beispiel=1 (zwei Beispielprofile) ?still=1 (ohne Mockup-Leiste)  ?echt=1 (echte Werte einblenden)
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --stufe-blau:#5cd0ff; --stufe-gruen:#62d394; --stufe-gelb:#f0dc50; --stufe-orange:#f79a3e; --stufe-rot:#ee4540;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.demo{position:relative;z-index:90;height:2.25rem;display:flex;align-items:center;gap:.7rem;padding:0 .9rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .6rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.demo .sp{flex:1}
+.demo a.echt{border-color:rgba(98,211,148,.5);color:var(--gut)}
+.demo a.echt.an{background:var(--gut);color:#06140c;border-color:var(--gut)}
+body.still .demo{display:none}
+
+.app{--kopf:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--kopf));background:var(--grund)}
+body.still .app{--kopf:0rem}
+.rail{display:flex;flex-direction:column;gap:.5rem;padding:.6rem;background:#080b11;border-right:1px solid var(--linie);overflow:hidden;align-items:center}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;overflow:hidden;border:1px solid var(--heim);margin-bottom:.5rem;flex:none}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail i{width:1.5rem;height:1.5rem;border-radius:.35rem;border:1px solid var(--linie-2);opacity:.45;flex:none}
+.rail i.an{background:var(--gold);border-color:var(--gold);opacity:1;box-shadow:0 0 .7rem rgba(240,195,90,.6)}
+.rechts{display:grid;grid-template-rows:4.5rem minmax(0,1fr);min-width:0;min-height:0}
+
+/* REGIEBAND */
+.band{position:relative;z-index:40;display:flex;align-items:center;gap:.9rem;height:4.5rem;padding:0 1rem 0 1.25rem;border-bottom:1px solid var(--linie);white-space:nowrap;background:linear-gradient(90deg,#0a0d13,#0e131c 60%,#0a0d13)}
+.ort em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);height:1rem}
+.ort em span{color:var(--stumm)}
+.ort h1{margin:.1rem 0 0;font:400 1.95rem/1.05 var(--haus);color:#fff}
+.weg{display:flex;align-items:center;gap:.3rem;margin-left:.8rem}
+.weg a{display:flex;align-items:center;gap:.45rem;height:2.4rem;padding:0 .9rem 0 .7rem;border:1px solid var(--linie);background:rgba(14,19,29,.8);font-size:.9rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%)}
+.weg a u{text-decoration:none;display:grid;place-items:center;width:1.3rem;height:1.3rem;border-radius:50%;background:rgba(255,255,255,.1);font-weight:700;font-size:.82rem;color:var(--creme)}
+.weg a.an{background:linear-gradient(180deg,rgba(240,195,90,.28),rgba(240,195,90,.1));color:var(--creme);border-color:var(--gold)}
+.weg a.an u{background:var(--gold);color:#17120a}
+.slot{flex:1;min-width:0;display:flex;justify-content:center;gap:.45rem}
+.kpi{padding:.38rem 1.05rem .42rem 1.1rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.kpi .gk{font-size:.64rem;display:block}
+.kpi strong{display:flex;align-items:baseline;gap:.3rem;font-size:1.5rem;line-height:1.6rem;font-weight:700;color:var(--creme)}
+.kpi strong small{font-weight:500;font-size:.8rem;color:var(--leise)}
+.kpi.frisch{border-top:2px solid var(--gut)} .kpi.frisch strong{color:var(--gut)}
+.tb{height:2.6rem;padding:0 1.5rem;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;font-size:1.02rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%);flex:none}
+.tb.zwei{background:rgba(14,19,29,.9);color:var(--creme);border:1px solid var(--linie-2)}
+
+/* BUEHNE */
+.buehne{display:grid;gap:.72rem;padding:.8rem 1rem;min-height:0;height:100%}
+.buehne.plan{grid-template-columns:minmax(0,1fr) 27rem 29.5rem}
+.buehne.mappe{grid-template-columns:minmax(0,1fr) 29.5rem}
+.buehne.stag{grid-template-columns:25rem minmax(0,1fr) 30rem}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;min-width:0;min-height:0}
+.pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.9rem;flex:none;white-space:nowrap}
+.pk h2{margin:0;font:400 1.3rem/1 var(--haus);color:var(--creme)}
+.pk small{font-size:.88rem;color:var(--leise)}
+.pk .sp{flex:1}
+.marke{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.14rem .5rem;border-radius:.2rem;border:1px solid var(--linie-2);color:var(--creme);white-space:nowrap}
+.marke.gold{background:rgba(240,195,90,.14);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.marke.gut{background:rgba(98,211,148,.13);color:var(--gut);border-color:rgba(98,211,148,.5)}
+.marke.blau{background:rgba(69,176,201,.14);color:var(--gast);border-color:rgba(69,176,201,.5)}
+.marke.rot{background:rgba(255,96,88,.12);color:var(--warn);border-color:rgba(255,96,88,.5)}
+.marke.grau{color:var(--leise)}
+.pb{padding:.75rem .9rem;flex:1;min-height:0;display:flex;flex-direction:column;gap:.62rem}
+
+/* PROFIL-REITER + TAGS */
+.preiter{display:flex;gap:.4rem;flex:none}
+.preiter a{display:flex;flex-direction:column;justify-content:center;gap:.05rem;height:3.3rem;padding:0 .9rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2);min-width:11rem}
+.preiter a b{font:400 1.12rem/1.1 var(--haus);color:var(--leise)}
+.preiter a small{font-size:.8rem;color:var(--stumm)}
+.preiter a.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.14),rgba(18,24,36,.9) 70%)}
+.preiter a.an b{color:#fff} .preiter a.an small{color:var(--leise)}
+.preiter a{position:relative}
+.preiter a.neu{min-width:0;border-style:dashed;align-items:center;color:var(--leise);font-weight:600;font-size:.9rem;padding:0 .7rem}
+.preiter a.neu:hover{color:var(--creme);border-color:var(--linie-2)}
+.preiter a i[data-weg]{position:absolute;right:.3rem;top:.2rem;width:1.1rem;height:1.1rem;display:grid;place-items:center;font-style:normal;font-size:.9rem;color:var(--stumm);border-radius:50%}
+.preiter a i[data-weg]:hover{color:#fff;background:rgba(255,255,255,.12)}
+.jetag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.jetag div{padding:.3rem .2rem;text-align:center;background:rgba(0,0,0,.25);border:1px solid var(--linie);border-radius:.35rem}
+.jetag small{display:block;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise)}
+.jetag b{font-size:1.5rem;line-height:1.6rem;color:var(--creme)}
+.wissen.sai{grid-template-columns:minmax(0,1fr);gap:.45rem}
+.bue.wahl div{cursor:pointer}
+.grp{display:grid;grid-template-columns:7.6rem minmax(0,1fr);gap:.5rem;align-items:start;flex:none}
+.grp>span{padding-top:.32rem;line-height:1.15}
+.grp>span small{display:block;letter-spacing:0;text-transform:none;font-size:.74rem;color:var(--stumm);font-weight:500;margin-top:.1rem}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem}
+.tag{display:inline-flex;align-items:center;gap:.3rem;height:1.72rem;padding:0 .62rem;border-radius:.9rem;background:rgba(255,255,255,.045);border:1px solid var(--linie);font-size:.92rem;font-weight:600;color:var(--leise);white-space:nowrap;user-select:none}
+.tag:hover{border-color:var(--linie-2);color:var(--tinte)}
+.tag.an{background:var(--gold);border-color:var(--gold);color:#17120a}
+.tag.pow{border-color:rgba(255,122,110,.5);color:var(--pow)} .tag.pow.an{background:var(--pow);color:#1a0806;border-color:var(--pow)}
+.tag.spe{border-color:rgba(95,214,138,.5);color:var(--spe)} .tag.spe.an{background:var(--spe);color:#06140c;border-color:var(--spe)}
+.tag.men{border-color:rgba(111,176,255,.5);color:var(--men)} .tag.men.an{background:var(--men);color:#06101c;border-color:var(--men)}
+.tag.soc{border-color:rgba(243,207,90,.5);color:var(--soc)} .tag.soc.an{background:var(--soc);color:#17120a;border-color:var(--soc)}
+.tag.kl{height:1.5rem;font-size:.84rem;padding:0 .5rem}
+.regler{display:grid;grid-template-columns:minmax(0,1fr) 6.6rem;gap:.7rem;align-items:center}
+.regler output{font-size:1rem;font-weight:700;color:var(--creme);text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:1.4rem;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:.4rem;background:rgba(255,255,255,.12);transform:skewX(-14deg)}
+input[type=range]::-moz-range-track{height:.4rem;background:rgba(255,255,255,.12)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.8rem;height:1.3rem;background:var(--gold);margin-top:-.45rem;border-radius:.15rem;box-shadow:0 0 .5rem rgba(240,195,90,.6)}
+input[type=range]::-moz-range-thumb{width:.8rem;height:1.3rem;background:var(--gold);border:0;border-radius:.15rem}
+.zwei{position:relative;height:1.4rem}
+.zwei input{position:absolute;left:0;top:0;pointer-events:none}
+.zwei input::-webkit-slider-thumb{pointer-events:auto}
+.zwei input::-moz-range-thumb{pointer-events:auto}
+.zwei input+input::-webkit-slider-runnable-track{background:transparent}
+.zwei input+input::-moz-range-track{background:transparent}
+.hinweis{font-size:.86rem;line-height:1.3;color:var(--leise);margin:0}
+.hinweis b{color:var(--creme);font-weight:600}
+.regelzeile{display:flex;gap:.6rem;align-items:center;padding:.5rem .7rem;border:1px dashed var(--linie-2);border-radius:.5rem;font-size:.88rem;color:var(--leise);flex:none}
+.regelzeile b{color:var(--creme);font-weight:600}
+
+.vor{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.4rem;overflow:hidden}
+.vor div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55rem;align-items:center;padding:.35rem .5rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem;min-height:0;overflow:hidden}
+.vor img{height:100%;max-height:4.2rem;min-height:2.6rem;aspect-ratio:1;border-radius:.35rem;object-fit:cover;object-position:center 18%}
+.vor b{display:block;font:400 1.05rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vor small{display:flex;gap:.3rem;align-items:center;font-size:.8rem;color:var(--leise);white-space:nowrap;margin:.12rem 0 .16rem}
+.vor .kz{height:1.05rem;font-size:.68rem;padding:0 .3rem}
+.vor .spn b{display:inline-block;font:700 1rem/1.2 var(--zahl);overflow:visible}
+/* TRICHTER */
+.tri{display:flex;flex-direction:column;gap:.28rem;flex:none}
+.tri .z{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.6rem;padding:.34rem .7rem;background:var(--flaeche-2);border:1px solid var(--linie);border-left:.22rem solid var(--stumm)}
+.tri .z span{font-size:.92rem;color:var(--leise)}
+.tri .z span small{display:block;font-size:.78rem;color:var(--stumm)}
+.tri .z b{font-size:1.55rem;line-height:1.5rem;font-weight:700;color:var(--creme)}
+.tri .z b small{font-size:.8rem;color:var(--leise);font-weight:500;margin-right:.25rem}
+.tri .z.a{margin:0 0 0 0}.tri .z.b{margin:0 .8rem;border-left-color:var(--gast)}.tri .z.c{margin:0 1.6rem;border-left-color:var(--gut)}
+.tri .z.d{margin:0 2.4rem;border-left-color:var(--gold);background:linear-gradient(90deg,rgba(240,195,90,.14),var(--flaeche-2))}
+.bt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:center;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise);flex:none}
+.wissen{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.8rem;align-items:center;padding:.6rem .7rem;border:1px solid var(--gold);border-radius:.55rem;background:linear-gradient(180deg,rgba(240,195,90,.1),rgba(18,24,36,.9));flex:none}
+.ring{--w:50;position:relative;width:5.4rem;height:5.4rem;border-radius:50%;background:conic-gradient(var(--sf,var(--gold)) calc(var(--w)*1%),rgba(255,255,255,.1) 0);display:grid;place-items:center}
+.ring::before{content:"";position:absolute;inset:.5rem;border-radius:50%;background:#10151f}
+.ring b{position:relative;font-size:1.6rem;font-weight:700;color:var(--creme)}
+.ring b small{font-size:.8rem;color:var(--leise)}
+.ring.kl{width:2.1rem;height:2.1rem}.ring.kl::before{inset:.24rem}.ring.kl b{font-size:.78rem}
+.wissen ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.18rem;font-size:.92rem;color:var(--leise)}
+.wissen ul b{color:var(--creme);font-weight:700}
+.kraft{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;align-items:center;font-size:.9rem;color:var(--leise);flex:none}
+.kraft .bn{grid-column:1/3;height:.6rem;display:flex;gap:.12rem;transform:skewX(-14deg)}
+.kraft .bn i{display:block;height:100%}
+.stufen{display:flex;gap:.25rem}
+.stufen a{height:1.5rem;padding:0 .55rem;border:1px solid var(--linie);border-radius:.3rem;font-size:.84rem;font-weight:600;color:var(--leise);display:flex;align-items:center}
+.stufen a.an{background:var(--creme);color:#17120a;border-color:var(--creme)}
+.warn{padding:.45rem .65rem;border:1px solid rgba(243,181,74,.55);background:rgba(243,181,74,.09);border-radius:.45rem;font-size:.88rem;color:var(--acht);line-height:1.25;flex:none}
+
+/* SPANNE */
+.spn{display:inline-flex;flex-direction:column;gap:.12rem;min-width:3.6rem}
+.spn b{font-size:1rem;font-weight:700;color:var(--creme);line-height:1.05;white-space:nowrap}
+.spn.blass b{color:#b9bfca;font-weight:600}
+.spn.fest b{color:#fff}
+.spn i{position:relative;display:block;height:.26rem;background:rgba(255,255,255,.09);border-radius:.13rem}
+.spn i u{position:absolute;top:0;bottom:0;background:var(--creme);border-radius:.13rem;opacity:.85}
+.spn.blass i u{opacity:.4}
+.spn i em{position:absolute;top:-.2rem;bottom:-.2rem;width:.16rem;background:var(--gut);box-shadow:0 0 .35rem var(--gut);display:none}
+body.echt .spn i em{display:block}
+.spn .w{display:none;font-size:.72rem;color:var(--gut);font-weight:700;line-height:.8rem}
+body.echt .spn .w{display:block}
+/* FARBKONZEPT (docs/regeln/farbkonzept.md): Stufe = Farbe der Zahl und des Balkens, Kennfarbe nur an Etikett und Streifen.
+   Spanne: gestrichelter Rahmen, Farbe nach der Mitte der Spanne (Chris, 22.12.). Genauer Wert: Kaestchen-Art C. */
+.s1{--sf:var(--stufe-blau)}.s2,.s3{--sf:var(--stufe-gruen)}.s4{--sf:var(--stufe-gelb)}.s5,.s6{--sf:var(--stufe-orange)}.s7{--sf:var(--stufe-rot)}
+.spn.sf b{color:var(--sf);align-self:flex-start;padding:0 .24rem;border:1px solid transparent;border-radius:.2rem}
+.spn.sf.nebel b{border:1px dashed color-mix(in srgb,var(--sf) 60%,transparent)}
+.spn.sf.blass b{color:color-mix(in srgb,var(--sf) 80%,#8892a2)}
+.spn.sf.fest.s1 b,.spn.sf.fest.s2 b,.spn.sf.fest.s6 b,.spn.sf.fest.s7 b{background:var(--sf);color:#0a0e15}
+.spn.sf.fest.s3 b,.spn.sf.fest.s5 b{border-color:var(--sf)}
+.spn.sf i u{background:var(--sf)}
+.kf.pow{color:var(--pow)!important}.kf.spe{color:var(--spe)!important}.kf.men{color:var(--men)!important}.kf.soc{color:var(--soc)!important}
+.spn.bd .spn{min-width:0}
+
+/* BEISPIELKARTE / DETAIL */
+.kopf{display:grid;grid-template-columns:5.2rem minmax(0,1fr) auto;gap:.75rem;align-items:center;flex:none}
+.kopf img{width:5.2rem;height:5.2rem;border-radius:.5rem;object-fit:cover;object-position:center 18%;border:1px solid var(--linie-2)}
+.kopf h3{margin:0;font:400 1.5rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf p{margin:.2rem 0 0;display:flex;gap:.35rem;align-items:center;font-size:.9rem;color:var(--leise);white-space:nowrap}
+.kz{display:inline-flex;align-items:center;height:1.3rem;padding:0 .45rem;border-radius:.25rem;border:1px solid currentColor;font-size:.78rem;font-weight:700;letter-spacing:.04em}
+.kz.pow{color:var(--pow)}.kz.spe{color:var(--spe)}.kz.men{color:var(--men)}.kz.soc{color:var(--soc)}
+.werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;flex:none}
+.werte>div{padding:.4rem .5rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.4rem;min-width:0}
+.werte .gk{display:block;font-size:.64rem;margin-bottom:.18rem}
+.attr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.25rem;flex:none}
+.attr div{padding:.24rem .1rem .2rem;text-align:center;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.3rem}
+.attr div small{display:block;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--stumm)}
+.attr div b{font-size:1.05rem;color:var(--stumm);font-weight:700}
+.attr div.wk small{color:var(--leise)}
+.attr div.wk b{display:inline-block;color:var(--sf);padding:0 .2rem;border:1px solid transparent;border-radius:.2rem;line-height:1.25}
+.attr div.wk.nebel b{border:1px dashed color-mix(in srgb,var(--sf) 60%,transparent);font-size:.84rem;line-height:1.56}
+.attr div.wk.fest.s1 b,.attr div.wk.fest.s2 b,.attr div.wk.fest.s6 b,.attr div.wk.fest.s7 b{background:var(--sf);color:#0a0e15}
+.attr div.wk.fest.s3 b,.attr div.wk.fest.s5 b{border-color:var(--sf)}
+.attr .w{display:none;font-size:.66rem;color:var(--gut);font-weight:700;line-height:.8rem}
+body.echt .attr .w{display:block}
+.dis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.22rem .3rem;flex:none}
+.dis div{display:flex;flex-direction:column;gap:.08rem;padding:.2rem .32rem;border-radius:.28rem;background:var(--flaeche-2);border-left:.16rem solid var(--stumm);min-width:0}
+.dis div small{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);white-space:nowrap;overflow:hidden}
+.dis .spn{min-width:0}.dis .spn b{font-size:.9rem}
+.dis .pow{border-left-color:var(--pow)}.dis .spe{border-left-color:var(--spe)}.dis .men{border-left-color:var(--men)}.dis .soc{border-left-color:var(--soc)}
+.urteil{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6rem;align-items:start;padding:.55rem .65rem;border:1px solid rgba(69,176,201,.45);border-radius:.5rem;background:rgba(69,176,201,.07);flex:none}
+.urteil p{margin:0;font-size:.92rem;line-height:1.28;color:var(--tinte)}
+.urteil p small{display:block;color:var(--leise);font-size:.82rem;margin-top:.15rem}
+.gr{display:flex;flex-direction:column;gap:.32rem;flex:1;min-height:0;overflow:hidden}
+.gr .g{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem;align-items:center;padding:.36rem .55rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.4rem;font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.gr .g img{width:1.7rem;height:1.7rem;border-radius:.3rem;object-fit:cover}
+.gr .g b{color:var(--creme);font-weight:600}
+.akt{display:flex;gap:.5rem;flex:none}
+.akt .tb{flex:1;height:2.4rem;font-size:.92rem;padding:0 .6rem}
+
+/* MAPPE-TABELLE */
+.fz{display:flex;align-items:center;gap:.35rem;padding:.45rem .9rem;border-bottom:1px solid var(--linie);flex:none;white-space:nowrap}
+.fz .sp{flex:1}
+.tab{flex:1;min-height:0;display:flex;flex-direction:column}
+.zr,.zk{display:grid;grid-template-columns:1.6rem 2.9rem minmax(0,10.6rem) 2rem 2.5rem 3.9rem 3.9rem 3.5rem 3.5rem 3.5rem 3.5rem 5.1rem 5.3rem 4.4rem 2.5rem minmax(0,1fr);gap:0 .45rem;align-items:center;padding:0 .9rem}
+.zk{height:1.75rem;border-bottom:1px solid var(--linie);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--stumm);flex:none}
+.zk a{color:inherit}.zk a.an{color:var(--gold)}
+.zr{position:relative;height:calc((100% - 0rem)/12);min-height:0;border-bottom:1px solid rgba(244,230,196,.07);cursor:pointer}
+.zeilen{flex:1;min-height:0;display:flex;flex-direction:column}
+.zr:hover{background:rgba(255,255,255,.03)}
+.zr.an{background:linear-gradient(90deg,rgba(240,195,90,.13),rgba(240,195,90,.02))}
+.zr.an::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.2rem;background:var(--gold)}
+.zr .st{font-size:1.15rem;color:var(--stumm);text-align:center}.zr .st.an{color:var(--gold)}
+.zr img{width:2.9rem;height:2.9rem;border-radius:.35rem;object-fit:cover;object-position:center 18%;border:1px solid var(--linie)}
+.zr .nm{min-width:0}
+.zr .nm b{display:block;font:400 1.14rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zr .nm span{display:flex;gap:.3rem;align-items:center;font-size:.8rem;color:var(--leise);white-space:nowrap;margin-top:.12rem}
+.zr .nm .kz{height:1.1rem;font-size:.7rem;padding:0 .35rem}
+.zr .al{font-size:1rem;font-weight:700;color:var(--creme)}
+.zr .al small{display:block;font-size:.7rem;color:var(--stumm);font-weight:500}
+.zr .wi{display:flex;align-items:center;gap:.35rem}
+.zr .fit{font-size:1rem;font-weight:700}
+.zr .fit small{display:block;font-size:.66rem;letter-spacing:.08em;color:var(--acht)}
+.zr .ur{min-width:0;display:flex;flex-direction:column;gap:.14rem}
+.zr .ur .marke{align-self:flex-start}
+.zr .ur p{margin:0;font-size:.86rem;line-height:1.16;color:var(--leise);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.zr.wegg{opacity:.42}.zr.wegg .nm b{text-decoration:line-through;color:var(--leise)}
+.fuss{display:flex;align-items:center;gap:.8rem;height:2.2rem;padding:0 .9rem;border-top:1px solid var(--linie);font-size:.86rem;color:var(--leise);flex:none;white-space:nowrap}
+.fuss .sp{flex:1}
+.fuss a{padding:.1rem .6rem;border:1px solid var(--linie);border-radius:.3rem;color:var(--creme);font-weight:700}
+
+/* SPIELTAG */
+.posten{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .6rem;padding:.5rem .65rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem;flex:none}
+.posten b{font-size:1rem;color:var(--creme);font-weight:600}
+.posten strong{font-size:1.25rem;color:var(--gold);font-weight:700;grid-row:1/3;grid-column:2;align-self:center}
+.posten small{font-size:.84rem;color:var(--leise);line-height:1.2}
+.hl{display:grid;grid-template-columns:5.6rem minmax(0,1fr) 19rem;gap:.9rem;align-items:center;padding:.55rem .7rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.5rem;border-left:.25rem solid var(--stumm);flex:1;min-height:0}
+.hl img{width:5.6rem;height:5.6rem;border-radius:.4rem;object-fit:cover;object-position:center 18%}
+.hl>div:nth-child(2){min-width:0}
+.hl h4{margin:0;font:400 1.2rem/1.1 var(--haus);color:#fff;display:flex;gap:.5rem;align-items:center;white-space:nowrap}
+.hl p{margin:.18rem 0 0;font-size:.9rem;color:var(--leise);line-height:1.25}
+.hl .vn{display:grid;grid-template-columns:4.6rem 4.6rem 1rem 4.6rem auto;gap:.3rem .5rem;align-items:center;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap}
+.hl .vn .ring{grid-row:1/4;grid-column:5}
+.bue{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.25rem;flex:none}
+.bue div{padding:.3rem .2rem;text-align:center;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.3rem}
+.bue div small{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm)}
+.bue div b{font-size:1.02rem;color:var(--creme)}
+.bue div.an{border-color:var(--gold);background:rgba(240,195,90,.1)}
+.vb{display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.35rem .55rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem;flex:none}
+.vb img{width:2.4rem;height:2.4rem;border-radius:.3rem;object-fit:cover;object-position:center 18%}
+.vb b{display:block;font:400 1.02rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb small{font-size:.82rem;color:var(--leise);white-space:nowrap}
+.vb a{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(240,195,90,.5);border-radius:.3rem;padding:.2rem .5rem;white-space:nowrap}
+.tipp .lb{display:flex;flex-direction:column;gap:.1rem}
+.hl.hoch{border-left-color:var(--gut)}.hl.tief{border-left-color:var(--warn)}.hl.gold{border-left-color:var(--gold)}.hl.blau{border-left-color:var(--gast)}
+.tipp{display:grid;grid-template-columns:3.6rem minmax(0,1fr) auto;gap:.65rem;align-items:center;padding:.5rem .6rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2);flex:none;cursor:pointer}
+.tipp:hover{border-color:var(--gold)}
+.tipp.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.14),rgba(18,24,36,.9))}
+.tipp.aus{opacity:.4;cursor:default}
+.tipp img{width:3.6rem;height:3.6rem;border-radius:.4rem;object-fit:cover;object-position:center 18%}
+.tipp h4{margin:0;font:400 1.15rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tipp p{margin:.15rem 0 0;font-size:.84rem;color:var(--leise);display:flex;gap:.7rem;white-space:nowrap}
+.fuenf{display:grid;grid-template-columns:4.6rem repeat(5,minmax(0,1fr));gap:.2rem .3rem;font-size:.9rem;flex:none}
+.fuenf span{padding:.22rem .3rem;text-align:center;background:var(--flaeche-2);border-radius:.25rem;color:var(--creme);font-weight:700}
+.fuenf span.k{background:none;text-align:left;color:var(--leise);font-weight:600;font-size:.8rem;padding-left:0}
+.fuenf span.h{background:none;color:var(--stumm);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+.fuenf span.g{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>Mockup · Scouting neu</b>
+  <a data-ans="plan">1 Suchprofil vor dem Draft</a>
+  <a data-ans="mappe">2 Scout-Mappe</a>
+  <a data-ans="draft">3 Im Draft</a>
+  <a data-ans="spieltag">4 Nach dem Spieltag</a>
+  <a data-ans="buero">5 Aufträge in der Saison</a>
+  <span class="sp"></span>
+  <span>Nur im Mockup:</span>
+  <a class="echt" id="echtKnopf">echte Werte einblenden (grüner Strich)</a>
+</div>
+<div class="app">
+  <nav class="rail">
+    <span class="logo"><img src="../team-logos/W-D.jpg" alt=""></span>
+    <i></i><i></i><i></i><i class="an"></i><i></i><i></i><i></i>
+  </nav>
+  <div class="rechts">
+    <header class="band" id="band"></header>
+    <main id="haupt" style="min-height:0"></main>
+  </div>
+</div>
+<script src="scouting-neu-22-12-daten.js"></script>
+<script>
+"use strict";
+/* ===================== DATEN ===================== */
+const D = window.SVD_DATEN;
+const TEAM = "Well Done";
+const ATT_KURZ = ["POW","HEA","DET","STA","SPD","DEX","AWA","INT","WIL","CHA","SPI","TOR"];
+const SAEULE_ATT = [[0,1,3],[4,5,6],[7,6,2,8],[9,10,11]];
+const SAEULEN = ["pow","spe","men","soc"], SAEULEN_L = ["POW","SPE","MEN","SOC"];
+const DZ_KURZ = ["TDM","MDM","BF","GEW","CLI","STA","TT","SPU","TEN","HOC","SHO","SCH","TAK","BRE","WET","BAS","FOO","EIS","FEC","ISP"];
+const DZ_NAME = ["TDM","Mini DM","Battlefield","Gewichtheben","Climbing","Staffel","Zeitfahren","Spurt","Tennis","Hockey","Showcase","Schach","Takeshi","Breaking","Wettessen","Basketball","Football","Eiskunstlauf","Fechten","I Spy"];
+const DZ_FARBE = ["pow","pow","soc","pow","spe","spe","spe","spe","men","pow","soc","men","men","pow","men","soc","soc","soc","spe","men"];
+const DZ_REIHE = [0,1,3,9,13, 5,6,7,4,18, 11,12,8,19,14, 15,16,2,17,10];
+const KL_ACHSE = {Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+const KLASSEN = Object.keys(KL_ACHSE);
+const RASSE_DE = {Human:"Mensch",Demon:"Dämon",Construct:"Konstrukt",Animal:"Tier",Plant:"Pflanze",Dwarf:"Zwerg",Divine:"Göttlich",Alien:"Alien",Dragon:"Drache",Lizard:"Echse",Elf:"Elf",Tauren:"Taure",Orc:"Ork",Aqua:"Wasserwesen",Goblin:"Goblin",Voidborn:"Leerengeborener",Gnom:"Gnom",Mutant:"Mutant"};
+/* Philosophie Well Done (echt, team-strategy-profiles.ts) */
+const PHIL = {gernKlasse:["Warlord","Berserker","Sprinter","Tactician"], gernRasse:["Orc","Dwarf","Goblin"], meidenRasse:["Lizard","Tauren","Animal","Aqua"]};
+const VORSTAND_GEHALT = 12; /* angenommen */
+const REISE_PUNKTE = 8000, RESERVE_START = 800;
+const ANDERE = ["Side Effects","Crownless Kings","Catch of the Day","Loaded Dice","Hostile Takeover","Late Bloomers","Pitch Invaders","Death Peaches","Black Panthers","Armageddon","Terrible Teachers","Zero Heroes","Mavericks","Giants"];
+
+function h(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}x^=x>>>15;x=Math.imul(x,2246822519);x^=x>>>13;return ((x>>>0)%1000003)/1000003;}
+const P = D.spieler.map((z,i)=>{
+  const alter=z[4], st=z[5];
+  const luft = alter<=20?6+h("pot"+i)*18 : alter<=23?3+h("pot"+i)*13 : alter<=27?1+h("pot"+i)*8 : h("pot"+i)*3;
+  return {i, bild:z[0], name:z[1], kl:z[2], ra:z[3], alter, st, pot:Math.min(99,Math.round(st+luft)), mw:z[7], geh:z[8], fit:z[9], merc:z[10], at:z[11], dz:z[12], sa:z[13]};
+});
+
+/* ===================== NEBEL =====================
+   Zufallsschnitt: Ohne Wissen liegt der wahre Wert in einem Feld fester Breite (20, Potenzial 30) mit zufaelligem Versatz.
+   Mit mehr Wissen wird das Feld an einer vorher gezogenen, vom wahren Wert unabhaengigen Stelle geteilt; gezeigt wird das Stueck,
+   in dem der wahre Wert liegt. So liegt er ueberall im Stueck gleich wahrscheinlich, die Spanne wird nur enger und springt nie,
+   und aus zwei Staenden laesst sich nichts zurueckrechnen (kein fester Anteil, keine feste Mitte). */
+function feld(wahr, breite, key){ const b=breite, phi=Math.floor(h(key)*b); const lo=Math.floor((wahr-phi)/b)*b+phi; return [Math.max(1,lo), lo+b]; }
+function schneide(wahr, lo, hi, ziel, key, stetig){
+  let n=1;
+  while(hi-lo>ziel+1e-9 && n<16){
+    const u=lo+(0.25+0.5*h(key+"_"+n))*(hi-lo), c=stetig?u:Math.round(u);
+    if(!stetig&&(c<=lo||c>=hi)) break;
+    if(wahr<c||(wahr===c&&h(key+"g"+n)<0.5)) hi=c; else lo=c; n++;
+  }
+  return [lo,hi];
+}
+function spanne(wahr, start, ziel, key){ if(ziel<1) return [wahr,wahr]; const f=feld(wahr,start,key); return schneide(wahr,f[0],f[1],ziel,key,false); }
+function spanneGeld(wahr, startF, zielF, key){ const s=Math.log(startF), phi=h(key)*s, lw=Math.log(wahr), lo=Math.floor((lw-phi)/s)*s+phi; const r=schneide(lw,lo,lo+s,Math.log(zielF),key,true); return [Math.exp(r[0]),Math.exp(r[1])]; }
+function reihenfolge(p, fokus){ /* in welcher Reihenfolge der Scout die zwoelf Attribute aufdeckt: erst das Gesuchte, dann der Rest */
+  const rest=[...Array(12).keys()].sort((a,b)=>h("ord"+p.i+"_"+a)-h("ord"+p.i+"_"+b));
+  const vorn=(fokus||[]).filter((v,j,arr)=>arr.indexOf(v)===j);
+  return [...vorn, ...rest.filter(a=>!vorn.includes(a))];
+}
+const sichtCache=new Map();
+function sicht(p, w, fokus, nurGesehen){ /* nurGesehen: Duell, es werden nur Attribute klarer, nicht Potenzial und Preis */
+  w=Math.max(0,Math.min(100,Math.round(w)));
+  const ck=p.i+"|"+w+"|"+(fokus||[]).join(",")+(nurGesehen?"d":""); if(sichtCache.has(ck)) return sichtCache.get(ck);
+  /* Je Attribut drei Zustaende: 0 = "?", 1 = Spanne (20 breit), 2 = genau. Erst bekommt jedes Attribut in Suchreihenfolge eine Spanne
+     (bis 50 % Wissen), dann wird eins nach dem anderen genau (bis 100 %). Ein "?" zaehlt voll, eine Spanne halb fuer die Breite von Staerke, Bereich, Disziplin. */
+  const ord=reihenfolge(p,fokus), schritte=Math.round(24*w/100), wp=nurGesehen?0:w, zu=new Array(12).fill(0);
+  ord.forEach((a,j)=>{ zu[a]= schritte>=13+j?2 : schritte>=j+1?1 : 0; });
+  const off=a=>zu[a]===2?0:zu[a]===1?0.5:1, k=zu.filter(z=>z===2).length, ks=zu.filter(z=>z===1).length;
+  const bekannt=new Set(zu.map((z,a)=>z===2?a:-1).filter(a=>a>=0));
+  const at=p.at.map((v,a)=>zu[a]===2?[v,v]:zu[a]===1?spanne(v,20,20,"at"+a+"_"+p.i):null);
+  const st=spanne(p.st, 20, 20*zu.reduce((x,z,a)=>x+off(a),0)/12, "st"+p.i);
+  let pot=spanne(p.pot, 30, 30-23*wp/100, "po"+p.i);
+  pot=[Math.max(pot[0],st[0]),Math.max(pot[1],st[1])]; /* Potenzial liegt nie unter der Staerke */
+  const sa=SAEULE_ATT.map((a,x)=>spanne(p.sa[x], 20, 20*a.reduce((y,q)=>y+off(q),0)/a.length, "sa"+x+"_"+p.i));
+  const dz=D.gewichte.map((g,d)=>{let sum=0,offen=0; g.forEach((gw,a)=>{sum+=gw; offen+=gw*off(a);}); return spanne(p.dz[d], 20, 20*offen/sum, "dz"+d+"_"+p.i);});
+  const zf=1.05+0.9*(1-wp/100);
+  const mw=spanneGeld(p.mw, 1.95, zf, "mw"+p.i), geh=spanneGeld(p.geh, 1.95, zf, "ge"+p.i);
+  const r={w,k,ks,zu,at,bekannt,ord,st,pot,sa,dz,mw,geh}; sichtCache.set(ck,r); return r;
+}
+const mitte=v=>(v[0]+v[1])/2;
+/* Stufen nach Farbkonzept: Skala "Absolut" = Verteilung aller Spieler (10/20/30/70/80/90 %), Attribute fest 80/70/60/45/38/30. */
+const quantil=(arr,q)=>{const x=[...arr].sort((a,b)=>a-b); return x[Math.min(x.length-1,Math.floor(q*x.length))];};
+const grenzen=arr=>[0.9,0.8,0.7,0.3,0.2,0.1].map(q=>quantil(arr,q));
+const G={st:grenzen(P.map(p=>p.st)), pot:grenzen(P.map(p=>p.pot)), sa:[0,1,2,3].map(x=>grenzen(P.map(p=>p.sa[x]))), dz:D.gewichte.map((g,d)=>grenzen(P.map(p=>p.dz[d]))), at:[80,70,60,45,38,30]};
+const stufe=(w,g)=> w>=g[0]?1:w>=g[1]?2:w>=g[2]?3:w>=g[3]?4:w>=g[4]?5:w>=g[5]?6:7;
+const gesehen=s=>`${s.k+s.ks} von 12 Werten gesehen${s.k?`, ${s.k} genau`:""}`;
+/* Erster Eindruck (0 % Wissen): das, was jeder in der Liste sieht. Suche, Zaehler und Vorauswahl rechnen NUR damit. */
+const E = P.map(p=>{const s=sicht(p,0,null); return {st:mitte(s.st),pot:mitte(s.pot),sa:s.sa.map(mitte),dz:s.dz.map(mitte),mw:mitte(s.mw),geh:mitte(s.geh)};});
+const wertJeGehalt = P.map((p,i)=>E[i].st/Math.max(1,E[i].geh)).sort((a,b)=>a-b);
+const SCHNAEPPCHEN_AB = wertJeGehalt[Math.floor(wertJeGehalt.length*0.66)];
+
+/* ===================== ZUSTAND ===================== */
+const ALTER = [["U21",18,20],["21–23",21,23],["24–27",24,27],["28–31",28,31],["Ü32",32,99]];
+const TYPEN = [["sofort","Sofort stark"],["potenzial","Hohes Potenzial"],["schnapp","Schnäppchen"],["merc","Söldner"]];
+const BUERO=[500,600,750,900,1100,1300];
+function profilTeile(pr){ const t=[]; [...pr.alter].sort().forEach(a=>t.push(ALTER[a][0])); TYPEN.forEach(x=>{if(pr.typ.has(x[0])) t.push(x[1]);}); [...pr.saeule].sort().forEach(x=>t.push(SAEULEN_L[x])); DZ_REIHE.forEach(d=>{if(pr.disz.has(d)) t.push(DZ_NAME[d]);}); KLASSEN.forEach(k=>{if(pr.klasse.has(k)) t.push(k);}); return t; }
+const profilKurz=pr=>{const t=profilTeile(pr); return !t.length?"Alle Spieler":t.length>1?t[0]+" +"+(t.length-1):t[0];};
+const profilLang=pr=>{const t=profilTeile(pr); return !t.length?"Alle Spieler":t.length>3?t.slice(0,3).join(" · ")+" +"+(t.length-3):t.join(" · ");};
+const kopie=pr=>Object.assign({},pr,{alter:new Set(pr.alter),saeule:new Set(pr.saeule),disz:new Set(pr.disz),klasse:new Set(pr.klasse),typ:new Set(pr.typ),mw:[...pr.mw]});
+function neuesProfil(vor){ return Object.assign({t:65, alter:new Set(), saeule:new Set(), disz:new Set(), klasse:new Set(), typ:new Set(), mw:[0,115], gehBis:28, fitAb:0, auchUnwillige:false, n:120, kraft:2}, vor||{}); }
+const Z = {
+  ansicht:"plan", aktiv:0, echt:false, buero:0, bspW:null,
+  profile:[ neuesProfil() ], /* kein vorgefertigtes Profil (Chris, 22.12.): man startet leer und klickt sich seins zusammen */
+  mappe:null, wahl:null, filter:"alle", sort:"urteil", blatt:0, fav:new Set(), reserve:RESERVE_START, extra:new Map(), tipp:null,
+};
+const q=new URLSearchParams(location.search);
+if(q.get("ansicht")) Z.ansicht=q.get("ansicht");
+if(q.get("beispiel")==="1"){ Z.profile=[neuesProfil({alter:new Set([0,1]),typ:new Set(["potenzial"]),mw:[0,45],n:140}), neuesProfil({alter:new Set([4]),typ:new Set(["schnapp"]),gehBis:9,n:90})]; }
+if(q.get("still")==="1") document.body.classList.add("still");
+if(q.get("echt")==="1") Z.echt=true;
+
+/* ===================== SUCHE ===================== */
+function passt(p, pr){
+  const e=E[p.i];
+  if(pr.alter.size && ![...pr.alter].some(a=>p.alter>=ALTER[a][1]&&p.alter<=ALTER[a][2])) return false;
+  if(pr.saeule.size && ![...pr.saeule].some(x=>e.sa[x]>=58)) return false;
+  if(pr.disz.size && ![...pr.disz].some(d=>e.dz[d]>=62)) return false;
+  if(pr.klasse.size && !pr.klasse.has(p.kl)) return false;
+  if(pr.typ.size){ const ok=[...pr.typ].some(t=> t==="sofort"?e.st>=52 : t==="potenzial"?e.pot-e.st>=9 : t==="schnapp"?e.st/Math.max(1,e.geh)>=SCHNAEPPCHEN_AB : p.merc===1); if(!ok) return false; }
+  if(e.mw<pr.mw[0]||e.mw>pr.mw[1]) return false;
+  if(e.geh>pr.gehBis) return false;
+  return true;
+}
+const kommt=(p,pr)=> pr.auchUnwillige || p.fit>=pr.fitAb || p.merc===1;
+function zielwert(p, pr){ const e=E[p.i]; const teile=[]; pr.saeule.forEach(x=>teile.push(e.sa[x])); pr.disz.forEach(d=>teile.push(e.dz[d]));
+  if(pr.typ.has("potenzial")) teile.push(e.pot+4); if(pr.typ.has("schnapp")) teile.push(e.st+8*e.st/Math.max(1,e.geh)/SCHNAEPPCHEN_AB);
+  if(!teile.length) teile.push(e.st); return teile.reduce((a,b)=>a+b,0)/teile.length + (p.fit>0?Math.min(4,p.fit/3):0); }
+function fokusVon(pr){ const gw=new Array(12).fill(0); pr.saeule.forEach(x=>SAEULE_ATT[x].forEach(a=>gw[a]+=30)); pr.disz.forEach(d=>D.gewichte[d].forEach((g,a)=>gw[a]+=g));
+  return gw.map((g,a)=>[g,a]).filter(v=>v[0]>0).sort((a,b)=>b[0]-a[0]).map(v=>v[1]); }
+function rechneSaison(pr){ /* Saison: Punkte je Spieltag statt einmaliger Reise. Regler tief/breit teilt sie auf neue (25 %), halbe (50 %) und ganze (100 %) Sichtungen. */
+  const alle=P.filter(p=>passt(p,pr)), will=alle.filter(p=>kommt(p,pr));
+  const summe=Z.profile.reduce((a,b)=>a+b.kraft,0), punkte=Math.round(BUERO[Z.buero]*pr.kraft/summe);
+  const g=0.9*pr.t/100, hz=(1-g)/2, grob=punkte*g/25, halb=punkte*hz/25, ganz=punkte*hz/50;
+  return {alle, will, punkte, grob, halb, ganz, tage: grob>=0.5?Math.ceil(will.length/grob):null};
+}
+function rechne(pr){
+  const alle=P.filter(p=>passt(p,pr)); const will=alle.filter(p=>kommt(p,pr));
+  const summe=Z.profile.reduce((a,b)=>a+b.kraft,0); const punkte=Math.round(REISE_PUNKTE*pr.kraft/summe);
+  const n=Math.min(pr.n, will.length); const wissen=n?Math.min(100,Math.floor(punkte/n)):0;
+  return {alle, will, punkte, n, wissen, uebrig: n?Math.max(0,punkte-n*100):punkte};
+}
+const etwa=n=> n<10?"unter 10" : n<100?"etwa "+Math.round(n/5)*5 : "etwa "+(Math.round(n/10)*10).toLocaleString("de-DE");
+function baueMappe(){
+  const m=new Map();
+  const setze=(p,w,quelle,fokus)=>{const alt=m.get(p.i); if(alt){alt.w=Math.min(100,Math.max(alt.w,w)+Math.round(Math.min(alt.w,w)/2)); alt.quellen.push(quelle);} else m.set(p.i,{p,w,quellen:[quelle],fokus});};
+  Z.profile.forEach((pr,x)=>{const r=rechne(pr); const fokus=fokusVon(pr); [...r.will].sort((a,b)=>zielwert(b,pr)-zielwert(a,pr)).slice(0,r.n).forEach(p=>setze(p,r.wissen,x,fokus));});
+  /* Hausbekannte: jedes Team kennt zum Start rund 40 Spieler grob, passend zur Philosophie und teils zufaellig */
+  [...P].filter(p=>p.fit>=3||PHIL.gernKlasse.includes(p.kl)).sort((a,b)=>(b.fit+h("haus"+b.i)*14)-(a.fit+h("haus"+a.i)*14)).slice(0,40).forEach(p=>setze(p,25,"haus",null));
+  Z.mappe=m; Z.extra=new Map(); Z.reserve=RESERVE_START; Z.fav=new Set(); Z.blatt=0; Z.wahl=null; Z.tipp=null;
+}
+const wissenVon=e=>Math.min(100,e.w+(Z.extra.get(e.p.i)||0));
+const sichtVon=e=>sicht(e.p, wissenVon(e), e.fokus);
+
+/* ===================== SCOUT-URTEIL ===================== */
+function urteil(e){
+  const p=e.p, s=sichtVon(e), w=wissenVon(e), st=mitte(s.st), pot=mitte(s.pot), geh=mitte(s.geh);
+  const bd=s.dz.map((v,d)=>[mitte(v),d]).sort((a,b)=>b[0]-a[0])[0], dn=DZ_NAME[bd[1]];
+  const un = w<45?" Noch unsicher.":"", rasse=RASSE_DE[p.ra]||p.ra, v=Math.floor(h("urt"+p.i)*3), g=geh.toFixed(1).replace(".",",");
+  const pl=st/Math.max(1,geh), gern=PHIL.gernKlasse.includes(p.kl);
+  if(PHIL.meidenRasse.includes(p.ra)&&!p.merc) return {k:"rot", t:"Passt nicht zu uns", s:`${rasse} steht bei uns auf der Karte, nicht in der Brigade.`};
+  if(w<20) return {k:"grau", t:"Zu wenig gesehen", s:`Erst ${s.k+s.ks} von 12 Werten gesehen. Stärke irgendwo von ${s.st[0]} bis ${s.st[1]}.`};
+  if(geh>VORSTAND_GEHALT+1) return {k:"rot", t:"Zu teuer für uns", s:`Fordert wohl um ${Math.round(geh)} C. Der Vorstand gibt höchstens ${VORSTAND_GEHALT} C je Spieler frei.`};
+  if(p.alter<=23&&pot-st>=10) return st>=44
+    ? {k:"blau", t:"Talent", s:[`Mit ${p.alter} schon brauchbar und kann noch gut ${Math.round(pot-st)} Punkte zulegen.`,`Jung, hungrig, stark in ${dn}. In zwei Saisons ein Stammspieler.`,`Kann um ${Math.round(pot-st)} Punkte wachsen, wenn er Einsätze bekommt.`,`Der beste junge ${p.kl} in dieser Suche. Um ${g} C Gehalt.`,`Heute schon gut in ${dn}, morgen überall. Früh sichern.`,`Viel Luft nach oben, aber auch andere haben ihn gesehen.`][Math.floor(h("urt2"+p.i)*6)]+un}
+    : {k:"blau", t:"Rohdiamant", s:[`Heute noch schwach, aber mit ${p.alter} ist viel Luft nach oben.`,`Braucht Geduld und Training. Billig zu haben (um ${g} C).`,`Für die Zukunft. In dieser Saison hilft er uns kaum.`][v]+un};
+  if(st>=54&&gern&&geh<=10) return {k:"gold", t:"Unbedingt holen", s:[`${p.kl}, wie wir ihn suchen. Viel Können für um ${g} C Gehalt.`,`Genau unser Posten, und stark in ${dn}. Früh picken.`,`Bezahlt wird für Können, nie für den Namen. Der hier kann was.`][v]+un};
+  if(st>=56) return {k:"gut", t:"Stammspieler", s:[`Hilft sofort, Stärke um ${Math.round(st)}. Nicht billig, aber im Rahmen.`,`Einer für die ersten Sechs, vor allem in ${dn}.`,`Solide in fast allem. Kein Risiko, kein Schnäppchen.`][v]+un};
+  if(bd[0]>=68) return {k:"gut", t:"Spezialist", s:[`In ${dn} einer für die vorderen Plätze, sonst Durchschnitt.`,`Den holst du für ${dn} und für nichts anderes.`,`${dn} kann er richtig gut (${s.dz[bd[1]][0]} bis ${s.dz[bd[1]][1]}).`][v]+un};
+  if(pl>=SCHNAEPPCHEN_AB&&st>=45) return {k:"gut", t:"Guter Preis", s:(p.alter>=32?[`Mit ${p.alter} keiner für viele Saisons, aber für um ${g} C ein Geschenk.`,`Alter Hase für kleines Geld. Hilft ein, zwei Saisons.`,`Erfahren und billig. In ${dn} noch richtig brauchbar.`]:[`Viel Stärke für wenig Gehalt (um ${g} C).`,`Günstiger Posten für die Breite, brauchbar in ${dn}.`,`Kostet wenig und passt zu uns. Späte Runde.`])[v]+un};
+  if(p.merc) return {k:"grau", t:"Söldner", s:`Kommt für Geld zu jedem, auch zu uns. Sportlich nur Ergänzung.`+un};
+  if(st<42) return {k:"grau", t:"Kaderfüller", s:[`Reicht für die Bank. Für einen frühen Pick zu wenig.`,`Billig, aber er macht uns nirgends besser.`,`Nur wenn am Ende noch ein Platz frei ist.`][v]+un};
+  return {k:"grau", t:"Nur Ergänzung", s:[`Kein Fehler, aber auch keiner für einen frühen Pick.`,`Ordentlich in ${dn}, mehr nicht.`,`Durchschnitt. Es gibt bessere für das Geld.`][v]+un};
+}
+function scoutRang(e){ const p=e.p, s=sichtVon(e), st=mitte(s.st), pot=mitte(s.pot), geh=mitte(s.geh), pl=st/Math.max(1,geh)/SCHNAEPPCHEN_AB;
+  return st + (p.alter<=23?0.25*Math.max(0,pot-st):0) + (PHIL.gernKlasse.includes(p.kl)?3:0) + Math.max(-4,Math.min(4,p.fit/3)) + 6*Math.max(-1,Math.min(1,pl-1)) - (geh>VORSTAND_GEHALT+1?15:0) - (PHIL.meidenRasse.includes(p.ra)?20:0) - (wissenVon(e)<20?5:0); }
+
+/* ===================== BAUSTEINE ===================== */
+const bild=p=>`<img loading="lazy" src="../portraits/${p.bild||"README.md"}" alt="">`;
+function spn(v, wahr, max, g, nachkomma){
+  const f=x=>nachkomma?x.toFixed(1).replace(".",","):Math.round(x), br=v[1]-v[0], fest=f(v[0])===f(v[1]);
+  const txt=fest?f(v[0]):`${f(v[0])}–${f(v[1])}`, pr=x=>Math.max(0,Math.min(100,x/max*100));
+  const blass=!nachkomma&&br>=14?" blass":"", sn=g?stufe(mitte(v),g):0;
+  return `<span class="spn${fest?" fest":" nebel"+blass}${sn?" sf s"+sn:""}"><b class="t">${txt}</b><i><u style="left:${pr(v[0])}%;width:${Math.max(1.5,pr(v[1])-pr(v[0]))}%"></u><em style="left:${pr(wahr)}%"></em></i><span class="w t">echt ${f(wahr)}</span></span>`;
+}
+const kz=p=>`<span class="kz ${KL_ACHSE[p.kl]}">${p.kl}</span>`;
+const ring=(w,klein)=>`<span class="ring${klein?" kl":""} s${w>=90?1:w>=60?2:w>=35?4:w>=15?5:7}" style="--w:${w}"><b class="t">${w}${klein?"":"<small> %</small>"}</b></span>`;
+function spielerKarte(e, mitUrteil){
+  const p=e.p, s=sichtVon(e), w=wissenVon(e), u=urteil(e);
+  return `
+  <div class="kopf">${bild(p)}<div><h3>${p.name}</h3><p>${kz(p)}<span>${RASSE_DE[p.ra]||p.ra} · ${p.alter} Jahre</span></p><p>${p.merc?"Söldner":"Fit "+(p.fit>0?"+":"")+p.fit} · ${gesehen(s)}</p></div>${ring(w)}</div>
+  ${mitUrteil?`<div class="urteil"><span class="marke ${u.k}">${u.t}</span><p>„${u.s}“<small>Dein Chefscout, nach bestem Wissen, den Vorgaben des Vorstands und unserer Art zu spielen.</small></p></div>`:""}
+  <div class="werte">
+    <div><span class="gk">Stärke</span>${spn(s.st,p.st,100,G.st)}</div>
+    <div><span class="gk">Potenzial</span>${spn(s.pot,p.pot,100,G.pot)}</div>
+    <div><span class="gk">Marktwert C</span>${spn(s.mw,p.mw,115,"",true)}</div>
+    <div><span class="gk">Gehalt C</span>${spn(s.geh,p.geh,28,"",true)}</div>
+    ${SAEULEN.map((x,j)=>`<div><span class="gk kf ${x}">${SAEULEN_L[j]}</span>${spn(s.sa[j],p.sa[j],100,G.sa[j])}</div>`).join("")}
+  </div>
+  <div class="attr">${ATT_KURZ.map((n,a)=>{const v=s.at[a]; if(!v) return `<div><small>${n}</small><b class="t">?</b></div>`; const fest=v[0]===v[1]; return `<div class="wk ${fest?"fest":"nebel"} s${stufe(mitte(v),G.at)}"><small>${n}</small><b class="t">${fest?v[0]:v[0]+"–"+v[1]}</b>${fest?"":`<span class="w t">echt ${p.at[a]}</span>`}</div>`;}).join("")}</div>
+  <div class="dis">${DZ_REIHE.map(d=>`<div class="${DZ_FARBE[d]}"><small>${DZ_NAME[d]}</small>${spn(s.dz[d],p.dz[d],100,G.dz[d])}</div>`).join("")}</div>`;
+}
+
+/* ===================== ANSICHT 1: SUCHPROFIL ===================== */
+function zeigePlan(){
+  const saison=Z.ansicht==="buero", pr=Z.profile[Z.aktiv], r=rechne(pr), rs=rechneSaison(pr), rz=x=>Math.round(x).toLocaleString("de-DE");
+  const alleChip=k=>`<a class="tag${pr[k].size===0?" an":""}" data-alle="${k}">Alle</a>`;
+  const tg=(an,txt,daten,kl)=>`<a class="tag${kl?" "+kl:""}${an?" an":""}" ${daten}>${txt}</a>`;
+  const summeKraft=Z.profile.reduce((a,b)=>a+b.kraft,0);
+  const farben=["var(--gold)","var(--gast)","var(--gut)"];
+  const schr=Math.round(24*r.wissen/100), nGes=Math.min(12,schr), nGenau=Math.max(0,schr-12);
+  const stBreite=Math.round(20*(1-schr/24)), fehl=stBreite>5?Math.round((1-5/stBreite)**2/2*100):0;
+  const pool=[...r.will].sort((a,b)=>zielwert(b,pr)-zielwert(a,pr));
+  const bspStufen=saison?[[0,"neu"],[25,"grob"],[50,"halb"],[100,"ganz"]]:[[0,"vorher"],[r.wissen,"nach der Suche"]];
+  const bspW=bspStufen.some(x=>x[0]===Z.bspW)?Z.bspW:(saison?25:r.wissen);
+  const bsp=pool.length?{p:pool[Math.min(2,pool.length-1)], w:bspW, fokus:fokusVon(pr), quellen:[Z.aktiv]}:null;
+  const gesamt=Z.profile.map(rechne);
+  let warn="";
+  if(saison){ if(r.will.length<25) warn=`Nur ${etwa(r.will.length)} Spieler passen. Der Scout ist damit schnell durch und hat dann nichts mehr zu tun. Nimm ein Etikett weg oder leg ein zweites Profil an.`; }
+  else if(r.will.length<25) warn=`Nur ${etwa(r.will.length)} Spieler kämen in Frage. Für einen Kader brauchst du mindestens 12. Nimm ein Etikett weg oder leg ein zweites Profil an.`;
+  else if(r.uebrig>0) warn=`Der Scout schafft alle ${r.n} ganz und hat ${r.uebrig.toLocaleString("de-DE")} Punkte übrig. Lass ihn mehr Spieler ansehen, sonst geht die Kraft an deine anderen Profile.`;
+  else if(r.wissen<15) warn=`Sehr breit: Du kennst jeden nur zu ${r.wissen} %. Das reicht, um Nieten auszusortieren, nicht um zwei gute Spieler zu unterscheiden.`;
+  document.getElementById("haupt").innerHTML=`<div class="buehne plan">
+  <section class="pan"><div class="pk"><h2>${saison?"Was sollen deine Scouts suchen?":"Was soll dein Scout suchen?"}</h2><small>Etiketten anklicken. In einer Zeile gilt „oder“ (mehr Auswahl), zwischen den Zeilen „und“ (engere Suche).</small></div>
+  <div class="pb">
+    <div class="preiter">${Z.profile.map((x,j)=>`<a class="${j===Z.aktiv?"an":""}" data-profil="${j}"><b>Profil ${j+1}</b><small>${profilKurz(x)} · ${saison?rz(rechneSaison(x).punkte)+" Punkte je Spieltag":gesamt[j].n+" Spieler · je "+gesamt[j].wissen+" %"}</small>${Z.profile.length>1?`<i data-weg="${j}" title="Profil löschen">×</i>`:""}</a>`).join("")}${Z.profile.length<3?`<a class="neu" data-neu="1">+ leeres Profil</a><a class="neu" data-dup="1">⧉ dieses Profil duplizieren</a>`:""}</div>
+    <div class="grp"><span class="gk">Alter</span><div class="tags">${alleChip("alter")}${ALTER.map((a,j)=>tg(pr.alter.has(j),a[0],`data-set="alter" data-wert="${j}"`)).join("")}</div></div>
+    <div class="grp"><span class="gk">Art<small>erster Eindruck, kann täuschen</small></span><div class="tags">${alleChip("typ")}${TYPEN.map(t=>tg(pr.typ.has(t[0]),t[1],`data-set="typ" data-wert="${t[0]}"`)).join("")}</div></div>
+    <div class="grp"><span class="gk">Stark in<small>Bereich</small></span><div class="tags">${alleChip("saeule")}${SAEULEN.map((x,j)=>tg(pr.saeule.has(j),SAEULEN_L[j],`data-set="saeule" data-wert="${j}"`,x)).join("")}</div></div>
+    <div class="grp"><span class="gk">Disziplin<small>stark in einer davon</small></span><div class="tags">${alleChip("disz").replace('class="tag','class="tag kl')}${DZ_REIHE.map(d=>tg(pr.disz.has(d),DZ_NAME[d],`data-set="disz" data-wert="${d}"`,DZ_FARBE[d]+" kl")).join("")}</div></div>
+    <div class="grp"><span class="gk">Klasse</span><div class="tags">${alleChip("klasse").replace('class="tag','class="tag kl')}${KLASSEN.map(k=>tg(pr.klasse.has(k),k,`data-set="klasse" data-wert="${k}"`,KL_ACHSE[k]+" kl")).join("")}</div></div>
+    <div class="grp"><span class="gk">Marktwert<small>geschätzt</small></span><div class="regler"><div class="zwei"><input type="range" min="0" max="115" step="5" value="${pr.mw[0]}" data-reg="mw0"><input type="range" min="0" max="115" step="5" value="${pr.mw[1]}" data-reg="mw1"></div><output class="t">${pr.mw[0]} bis ${pr.mw[1]>=115?"115+":pr.mw[1]} C</output></div></div>
+    <div class="grp"><span class="gk">Gehalt<small>geschätzt, je Saison</small></span><div class="regler"><input type="range" min="2" max="28" step="1" value="${pr.gehBis}" data-reg="geh"><output class="t">bis ${pr.gehBis>=28?"28+":pr.gehBis} C</output></div></div>
+    <div class="grp"><span class="gk">Wechsel<small>wer käme zu uns</small></span><div class="tags">${[[0,"Fit ab 0"],[3,"Fit ab +3"],[6,"Fit ab +6"]].map(f=>tg(!pr.auchUnwillige&&pr.fitAb===f[0],f[1],`data-fit="${f[0]}"`)).join("")}${tg(pr.auchUnwillige,"Alle, auch Unwillige",`data-unwillig="1"`)}</div></div>
+    <span class="gk" style="margin-top:.2rem">Die ersten ${Math.min(12,pool.length)} auf der Liste deines Scouts · erster Eindruck, noch 0 % Wissen</span>
+    <div class="vor">${pool.slice(0,12).map(p=>{const s0=sicht(p,0,null); return `<div>${bild(p)}<span><b${p.name.length>11?' style="font-size:.86rem"':""}>${p.name}</b><small>${kz(p)}${p.alter} J. · ${p.merc?"Söldner":"Fit "+(p.fit>0?"+":"")+p.fit}</small>${spn(s0.st,p.st,100,G.st)}</span></div>`;}).join("")}</div>
+    <p class="regelzeile"><span>Die Suche rechnet nur mit dem <b>ersten Eindruck</b>, den jeder sieht. Auch „Sofort stark“, „Hohes Potenzial“ und „Schnäppchen“ sind nur dieser erste Eindruck: Der Scout kann sich irren, verraten wird nichts. Darum sind alle Zahlen rechts Schätzungen („etwa“).</span></p>
+  </div></section>
+
+  <section class="pan"><div class="pk"><h2>Breit oder tief?</h2><span class="sp"></span><span class="marke gold">Profil ${Z.aktiv+1}</span></div>
+  <div class="pb">${saison?`
+    <div class="tri">
+      <div class="z a"><span>Spieler in der Welt</span><b class="t">2.984</b></div>
+      <div class="z b"><span>passen ins Profil</span><b class="t">${etwa(rs.alle.length)}</b></div>
+      <div class="z c"><span>davon kämen zu ${TEAM}<small>Fit und Söldner</small></span><b class="t">${etwa(rs.will.length)}</b></div>
+      <div class="z d"><span>sieht dein Scout neu<small>je Spieltag, die Besten nach erstem Eindruck</small></span><b class="t">${rz(rs.grob)}</b></div>
+    </div>
+    <div class="bt"><span>tief</span><input type="range" min="0" max="100" step="5" value="${pr.t}" data-reg="t"><span>breit</span></div>
+    <div class="wissen sai"><div class="jetag"><div><small>neu · grob 25 %</small><b class="t">${rz(rs.grob)}</b></div><div><small>halb · 50 %</small><b class="t">${rz(rs.halb)}</b></div><div><small>ganz · 100 %</small><b class="t">${rz(rs.ganz)}</b></div></div><ul>
+      <li>So viele Spieler aus diesem Profil schafft dein Scout <b>je Spieltag</b>.</li>
+      <li>Nach 10 Spieltagen: <b>${rz(rs.grob*10)} grob, ${rz(rs.halb*10)} halb, ${rz(rs.ganz*10)} ganz</b>.</li>
+      <li>${rs.tage?`Alle ${etwa(rs.will.length)} Passenden einmal gesehen nach etwa <b>${rs.tage} Spieltagen</b>.`:"So tief sieht er keine neuen Spieler mehr an, er vertieft nur die bekannten."}</li></ul></div>
+    ${warn?`<div class="warn">${warn}</div>`:""}
+    <div class="kraft"><span class="gk">Scouting-Punkte je Spieltag: ${rz(BUERO[Z.buero])}</span><span class="t">${rz(rs.punkte)} für dieses Profil</span>
+      <div class="bn">${Z.profile.map((x,j)=>`<i style="width:${x.kraft/summeKraft*100}%;background:${farben[j]};opacity:${j===Z.aktiv?1:.45}"></i>`).join("")}</div>
+      <span>Anteil dieses Profils</span><div class="stufen">${[[1,"wenig"],[2,"normal"],[3,"viel"]].map(k=>`<a class="${pr.kraft===k[0]?"an":""}" data-kraft="${k[0]}">${k[1]}</a>`).join("")}</div>
+    </div>
+    <p class="hinweis"><b>Punkte statt einzelner Scouts.</b> Du weist keinen Scout mehr zu. Deine Profile teilen sich die Punkte gleichmäßig, mit weniger Profilen wird tiefer gescoutet. Sterne in der Mappe gehen immer vor.</p>
+    <div class="gr"><span class="gk">Scouting-Büro · Stufe anklicken zum Ausprobieren</span>
+      <div class="bue wahl">${BUERO.map((x,j)=>`<div class="${j===Z.buero?"an":""}" data-buero="${j}"><small>Stufe ${j}</small><b class="t">${rz(x)}</b></div>`).join("")}</div>
+      <p class="hinweis">Jede Stufe bringt mehr Punkte je Spieltag. Mit <b>Stufe ${Z.buero}</b> lernst du in 10 Spieltagen bis zu <b>${rz(BUERO[Z.buero]/10)} Spieler ganz</b> kennen oder <b>${rz(BUERO[Z.buero]*10/25)} Spieler grob</b>. Wen du 10 Spieltage nicht ansiehst, der verblasst langsam wieder.</p>
+      <p class="hinweis">Gegner aus deinen Duellen kommen gratis dazu (+15 % je Spiel).</p>
+    </div>`:`
+    <div class="tri">
+      <div class="z a"><span>Spieler im Draft</span><b class="t">2.984</b></div>
+      <div class="z b"><span>passen ins Profil</span><b class="t">${etwa(r.alle.length)}</b></div>
+      <div class="z c"><span>davon kämen zu ${TEAM}<small>Fit und Söldner</small></span><b class="t">${etwa(r.will.length)}</b></div>
+      <div class="z d"><span>sieht sich dein Scout an<small>die Besten nach erstem Eindruck</small></span><b class="t">${r.n}</b></div>
+    </div>
+    <div class="bt"><span>tief</span><input type="range" min="20" max="${Math.max(40,Math.min(600,Math.ceil(r.will.length/10)*10))}" step="10" value="${Math.min(pr.n,Math.max(40,r.will.length))}" data-reg="n"><span>breit</span></div>
+    <div class="wissen">${ring(r.wissen)}<ul>
+      <li>So gut kennst du danach <b>jeden</b> dieser ${r.n} Spieler.</li>
+      <li><b>${nGes} von 12</b> Werten gesehen${nGenau?`, ${nGenau} davon genau`:""}. ${stBreite<1?"Stärke <b>genau bekannt</b>.":`Stärke-Spanne höchstens <b>${stBreite} Punkte</b> breit.`}</li>
+      <li>Zwei Spieler, 5 Punkte auseinander: Du greifst in <b>${fehl} von 100</b> Fällen zum Falschen.</li></ul></div>
+    ${warn?`<div class="warn">${warn}</div>`:""}
+    <div class="kraft"><span class="gk">Scout-Kraft vor dem Draft: 8.000 Punkte</span><span class="t">${r.punkte.toLocaleString("de-DE")} für dieses Profil</span>
+      <div class="bn">${Z.profile.map((x,j)=>`<i style="width:${x.kraft/summeKraft*100}%;background:${farben[j]};opacity:${j===Z.aktiv?1:.45}"></i>`).join("")}</div>
+      <span>Anteil dieses Profils</span><div class="stufen">${[[1,"wenig"],[2,"normal"],[3,"viel"]].map(k=>`<a class="${pr.kraft===k[0]?"an":""}" data-kraft="${k[0]}">${k[1]}</a>`).join("")}</div>
+    </div>
+    <p class="hinweis"><b>1 Punkt = 1 % Wissen bei einem Spieler.</b> Deine Profile teilen sich die Scout-Kraft gleichmäßig. Mit nur einem Profil geht alles dorthin und der Scout schaut tiefer. Dazu kommen 800 Punkte Reserve für den Draft.</p>
+    <div class="gr"><span class="gk">Die anderen 39 Teams scouten gerade auch · Gerüchte</span>
+      <div class="g"><img src="../team-logos/S-E.jpg" alt=""><span><b>Side Effects</b> suchen junge Tüftler, sehr breit</span></div>
+      <div class="g"><img src="../team-logos/L-D.jpg" alt=""><span><b>Loaded Dice</b> setzen alles auf wenige Söldner</span></div>
+      <div class="g"><img src="../team-logos/C-K.jpg" alt=""><span><b>Crownless Kings</b> sehen sich POW-Veteranen an</span></div>
+    </div>`}
+  </div></section>
+
+  <section class="pan"><div class="pk"><h2>Ein Spieler aus der Suche</h2><span class="sp"></span><span class="marke grau">Skala Absolut</span></div>
+  <div class="pb"><div class="stufen" style="flex:none"><span class="gk" style="align-self:center;margin-right:.3rem">Wissen</span>${bspStufen.map(x=>`<a class="${x[0]===bspW?"an":""}" data-bsp="${x[0]}">${x[1]} · ${x[0]} %</a>`).join("")}</div>${bsp?spielerKarte(bsp,false):`<p class="hinweis">Zu diesem Profil passt niemand.</p>`}
+    <p class="hinweis">${bspW===0?"<b>Vor der Suche:</b> alles 20 Punkte breit, Potenzial 30, jeder Einzelwert ein „?“.":saison?"<b>So kennst du ihn bei diesem Wissen.</b>":"<b>So kennst du ihn nach der Suche.</b>"} Ein Wert geht von „?“ über eine Spanne (gestrichelt) zur genauen Zahl. Die Farbe folgt der Mitte der Spanne, der wahre Wert kann überall darin liegen. Der Scout schaut zuerst auf das, was du suchst.</p>
+    <span class="sp" style="flex:1"></span>
+    <div class="akt">${saison?`<a class="tb zwei" data-ans="spieltag">Chefscout wählt selbst</a><a class="tb" data-ans="spieltag">Aufträge speichern ▸</a>`:`<a class="tb zwei" data-chef="1">Scout wählt selbst</a><a class="tb" data-los="1">Scouts losschicken ▸</a>`}</div>
+  </div></section></div>`;
+}
+
+/* ===================== ANSICHT 2+3: MAPPE / DRAFT ===================== */
+function wegInfo(e){ const p=e.p, z=h("weg"+p.i); const chance=0.07+Math.max(0,(E[p.i].st-40))/160; if(z>chance) return null; return {team:ANDERE[Math.floor(h("wt"+p.i)*ANDERE.length)], runde:1+Math.floor(h("wr"+p.i)*6)}; }
+function mappeListe(){
+  const draft=Z.ansicht==="draft";
+  let l=[...Z.mappe.values()].map(e=>({e, u:urteil(e), s:sichtVon(e), w:wissenVon(e), weg:draft?wegInfo(e):null}));
+  if(Z.filter==="fav") l=l.filter(x=>Z.fav.has(x.e.p.i)); else if(Z.filter==="haus") l=l.filter(x=>x.e.quellen.includes("haus")); else if(Z.filter!=="alle") l=l.filter(x=>x.e.quellen.includes(+Z.filter));
+  const wert={urteil:x=>scoutRang(x.e), wissen:x=>x.w, st:x=>mitte(x.s.st), pot:x=>mitte(x.s.pot), mw:x=>mitte(x.s.mw), geh:x=>-mitte(x.s.geh), fit:x=>x.e.p.fit, alter:x=>-x.e.p.alter, name:x=>0}[Z.sort];
+  l.sort((a,b)=> wert(b)-wert(a) || a.e.p.name.localeCompare(b.e.p.name));
+  return l;
+}
+function zeigeMappe(){
+  if(!Z.mappe) baueMappe();
+  const draft=Z.ansicht==="draft", l=mappeListe(), JE=12, blaetter=Math.max(1,Math.ceil(l.length/JE)); Z.blatt=Math.min(Z.blatt,blaetter-1);
+  const seite=l.slice(Z.blatt*JE,Z.blatt*JE+JE);
+  if(!Z.wahl||!Z.mappe.has(Z.wahl)) Z.wahl=seite.length?seite[0].e.p.i:null;
+  const wahl=Z.wahl!=null?Z.mappe.get(Z.wahl):null;
+  const kopf=(k,t)=>`<a data-sort="${k}" class="${Z.sort===k?"an":""}">${t}${Z.sort===k?" ▾":""}</a>`;
+  const fl=(k,t)=>`<a class="tag${Z.filter===String(k)?" an":""}" data-filter="${k}">${t}</a>`;
+  const zahl=k=>[...Z.mappe.values()].filter(e=>k==="fav"?Z.fav.has(e.p.i):e.quellen.includes(k)).length;
+  const wegW=wahl&&draft?wegInfo(wahl):null;
+  document.getElementById("haupt").innerHTML=`<div class="buehne mappe">
+  <section class="pan"><div class="pk"><h2>${draft?"Draft-Brett":"Deine Scout-Mappe"}</h2><small>${draft?"Runde 7 von 18 · deine Mappe ist die Standardliste, alle anderen 2.379 freien Spieler bleiben mit breiter Spanne pickbar":"Das ist dein Wissensvorsprung für den Draft. Jeder Spieler mit Urteil deines Chefscouts."}</small></div>
+    <div class="fz">${fl("alle","Ganze Mappe · "+Z.mappe.size)}${Z.profile.map((x,j)=>fl(j,"Profil "+(j+1)+" · "+zahl(j))).join("")}${fl("haus","Hausbekannte · "+zahl("haus"))}${fl("fav","★ Favoriten · "+Z.fav.size)}<span class="sp"></span>${draft?`<span class="marke rot">durchgestrichen = schon weg</span>`:""}<span class="marke grau">Farbe = Stufe nach der Mitte · gestrichelt = Spanne · Skala Absolut</span></div>
+    <div class="tab"><div class="zk"><span></span><span></span>${kopf("name","Spieler")}${kopf("alter","Alter")}${kopf("wissen","Wissen")}${kopf("st","Stärke")}${kopf("pot","Potenzial")}<span class="kf pow">POW</span><span class="kf spe">SPE</span><span class="kf men">MEN</span><span class="kf soc">SOC</span>${kopf("mw","Marktwert")}<span>Beste Disziplin</span>${kopf("geh","Gehalt")}${kopf("fit","Fit")}${kopf("urteil","Urteil des Scouts")}</div>
+    <div class="zeilen">${seite.map(x=>{const p=x.e.p,s=x.s; const bd=s.dz.map((v,d)=>[mitte(v),d]).sort((a,b)=>b[0]-a[0])[0][1];
+      return `<div class="zr${p.i===Z.wahl?" an":""}${x.weg?" wegg":""}" data-wahl="${p.i}">
+        <a class="st${Z.fav.has(p.i)?" an":""}" data-fav="${p.i}">${Z.fav.has(p.i)?"★":"☆"}</a>${bild(p)}
+        <div class="nm"><b${p.name.length>15?' style="font-size:.96rem"':""}>${p.name}</b><span>${kz(p)}${RASSE_DE[p.ra]||p.ra}</span></div>
+        <div class="al t">${p.alter}</div><div class="wi">${ring(x.w,true)}</div>
+        ${spn(s.st,p.st,100,G.st)}${spn(s.pot,p.pot,100,G.pot)}${SAEULEN.map((k,j)=>spn(s.sa[j],p.sa[j],100,G.sa[j])).join("")}
+        ${spn(s.mw,p.mw,115,"",true)}
+        <span class="spn bd"><span class="gk kf ${DZ_FARBE[bd]}" style="font-size:.62rem">${DZ_NAME[bd]}</span>${spn(s.dz[bd],p.dz[bd],100,G.dz[bd])}</span>
+        ${spn(s.geh,p.geh,28,"",true)}
+        <div class="fit t" style="color:${p.fit<0?"var(--warn)":"var(--gut)"}">${p.fit>0?"+":""}${p.fit}${p.merc?"<small>SÖLDNER</small>":""}</div>
+        <div class="ur">${x.weg?`<span class="marke rot">Schon weg</span><p>Runde ${x.weg.runde}, geholt von ${x.weg.team}.</p>`:`<span class="marke ${x.u.k}">${x.u.t}</span><p>${x.u.s}</p>`}</div></div>`;}).join("")}${"<div class='zr' style='cursor:default;border:0'></div>".repeat(Math.max(0,JE-seite.length))}</div></div>
+    <div class="fuss"><span>${l.length} Spieler · sortiert wird nach der Mitte der Spanne, das verrät nichts</span><span class="sp"></span><a data-blatt="-1">‹</a><span class="t">Blatt ${Z.blatt+1} / ${blaetter}</span><a data-blatt="1">›</a></div>
+  </section>
+  <section class="pan"><div class="pk"><h2>${draft?"Vor dem Pick":"Spielerbericht"}</h2><span class="sp"></span><span class="marke gold t">Reserve ${Z.reserve} Punkte</span></div>
+  <div class="pb">${wahl?spielerKarte(wahl,true):""}
+    <span style="flex:1"></span>
+    ${wahl?(wegW?`<p class="hinweis">Schon weg: <b>${wegW.team}</b> haben ihn in Runde ${wegW.runde} geholt. Dein Wissen über ihn behältst du für später.</p>`:
+    `<div class="akt"><a class="tb zwei" data-probe="${wahl.p.i}">${wissenVon(wahl)>=100?"Voll bekannt":draft?`Probetraining · ${Math.min(Z.reserve,100-wissenVon(wahl))} Punkte`:`Genauer ansehen · ${Math.min(Z.reserve,Math.min(25,100-wissenVon(wahl)))} Punkte`}</a>${draft?`<a class="tb" data-pick="1">Picken · Preis anfragen</a>`:`<a class="tb" data-zumdraft="1">Zum Draft ▸</a>`}</div>
+    ${draft&&h("ger"+wahl.p.i)<0.5?`<div class="warn">Gerücht: Auch <b>${ANDERE[Math.floor(h("g1"+wahl.p.i)*ANDERE.length)]}</b> haben ihn in ihrer Mappe. Lange bleibt er nicht.</div>`:""}
+    <p class="hinweis">${draft?"Ein Probetraining bringt den Spieler sofort auf 100 %. Wer schon halb bekannt ist, kostet nur die Hälfte. Den genauen Preis nennt der Spieler erst, wenn du ihn wirklich holst.":"Aus der Reserve kannst du einzelne Spieler jetzt oder im Draft genauer ansehen."}</p>`):""}
+  </div></section></div>`;
+}
+
+/* ===================== ANSICHT 4: NACH DEM SPIELTAG ===================== */
+function zeigeSpieltag(){
+  if(!Z.mappe) baueMappe();
+  const kand=[...Z.mappe.values()].filter(e=>e.quellen[0]!=="haus").map(e=>({p:e.p,w:30,fokus:e.fokus,quellen:e.quellen})).filter(e=>{ const s=sicht(e.p,e.w,e.fokus); return s.st[1]-s.st[0]>=9; });
+  const lage=e=>{const s=sicht(e.p,e.w,e.fokus); return (e.p.st-s.st[0])/Math.max(1,s.st[1]-s.st[0]);};
+  const hoch=[...kand].sort((a,b)=>lage(b)-lage(a))[0], tief=[...kand].sort((a,b)=>lage(a)-lage(b))[0];
+  const schnapp=[...kand].filter(e=>e!==hoch&&e!==tief).sort((a,b)=>(b.p.st/b.p.geh)-(a.p.st/a.p.geh))[0];
+  const duell=[...P].filter(p=>p.st>=50&&p.st<=64&&!Z.mappe.has(p.i)).sort((a,b)=>h("du"+a.i)-h("du"+b.i))[0];
+  const karte=(e,kl,titel,marke,text,nachW,duell)=>{ if(!e) return ""; const v=sicht(e.p,e.w,e.fokus), n=sicht(e.p,nachW,e.fokus,duell);
+    return `<div class="hl ${kl}">${bild(e.p)}<div><h4>${e.p.name}<span class="marke ${marke}">${titel}</span></h4><p>${text(v,n)}</p></div><div class="vn">${[["Stärke",v.st,n.st,e.p.st,100,false,G.st],duell?["Hockey",v.dz[9],n.dz[9],e.p.dz[9],100,false,G.dz[9]]:["Potenzial",v.pot,n.pot,e.p.pot,100,false,G.pot],["Gehalt",v.geh,n.geh,e.p.geh,28,true,null]].map((z,j)=>`<span>${z[0]}</span>${spn(z[1],z[3],z[4],z[6],z[5]).replace('class="spn','class="spn blass')}<span>▸</span>${spn(z[2],z[3],z[4],z[6],z[5])}${j===0?ring(nachW,true):""}`).join("")}</div></div>`; };
+  const pr0=Z.profile[0]; const fok=fokusVon(pr0);
+  const verbl=[...Z.mappe.values()].filter(e=>e.quellen.includes("haus")).sort((a,b)=>h("vb"+a.p.i)-h("vb"+b.p.i)).slice(0,3);
+  const tipps=[...P].filter(p=>!Z.mappe.has(p.i)&&passt(p,pr0)&&kommt(p,pr0)).sort((a,b)=>zielwert(b,pr0)-zielwert(a,pr0)).slice(0,3);
+  document.getElementById("haupt").innerHTML=`<div class="buehne stag">
+  <section class="pan"><div class="pk"><h2>Heute gearbeitet</h2><span class="sp"></span><span class="marke gold t">500 Punkte</span></div>
+  <div class="pb">
+    <div class="posten"><b>12 neue Spieler grob gesehen</b><strong class="t">300</strong><small>aus deinen Profilen, jeder auf 25 %</small></div>
+    <div class="posten"><b>4 Spieler halb bekannt</b><strong class="t">100</strong><small>die Besten der letzten Tage auf 50 %</small></div>
+    <div class="posten"><b>2 Favoriten ganz bekannt</b><strong class="t">100</strong><small>deine ★ zuerst, waren schon bei 50 %</small></div>
+    <div class="posten"><b>Duell gegen Loaded Dice</b><strong class="t">gratis</strong><small>8 eingesetzte Gegner, jeder +15 %. Du siehst nur die Werte, die in Hockey und Schach zählen.</small></div>
+    <div class="posten"><b>3 Spieler verblassen</b><strong class="t" style="color:var(--acht)">−2 %</strong><small>seit 10 Spieltagen nicht gesehen. Auffrischen kostet nur die Lücke.</small></div>
+    <span class="gk" style="margin-top:.3rem">So wächst dein Wissen · Spieltag 1 bis 5 · ohne Büro</span>
+    <div class="fuenf"><span class="h"></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span>
+      <span class="k">grob</span><span class="t">12</span><span class="t">24</span><span class="t">36</span><span class="t">48</span><span class="t">60</span>
+      <span class="k">halb</span><span class="t">4</span><span class="t">8</span><span class="t">12</span><span class="t">16</span><span class="t">20</span>
+      <span class="k">ganz</span><span class="t g">2</span><span class="t g">4</span><span class="t g">6</span><span class="t g">8</span><span class="t g">10</span>
+      <span class="k">Gegner</span><span class="t">8</span><span class="t">16</span><span class="t">24</span><span class="t">32</span><span class="t">40</span></div>
+    <span class="gk" style="margin-top:.3rem">Punkte je Spieltag nach Stufe des Scouting-Büros</span>
+    <div class="bue">${[500,600,750,900,1100,1300].map((x,j)=>`<div class="${j===0?"an":""}"><small>Stufe ${j}</small><b class="t">${x.toLocaleString("de-DE")}</b></div>`).join("")}</div>
+    <p class="hinweis">Mit <b>Büro Stufe 5</b> kennst du nach 5 Spieltagen 156 Spieler grob, 52 halb und 26 ganz. Eine enge Suche mit 60 Passenden ist dann nach 10 Spieltagen komplett bekannt.</p>
+    <span style="flex:1"></span>
+    <p class="regelzeile"><span><b>Kein Klicken nötig:</b> Die Punkte verteilt dein Chefscout nach deinen Profilen und Sternen. Einzelne Scouts weist du nicht mehr zu.</span></p>
+  </div></section>
+  <section class="pan"><div class="pk"><h2>Was dein Scout heute gefunden hat</h2><small>Die drei wichtigsten Meldungen, der Rest steht in der Mappe.</small></div>
+  <div class="pb">
+    ${karte(hoch,"hoch","Besser als gedacht","gut",(v,n)=>`War nur grob bekannt (${v.st[0]} bis ${v.st[1]}). Jetzt ist klar: Er liegt am oberen Rand. Dein Scout rät, ihn auf die Wunschliste zu setzen.`,Math.min(100,(hoch?hoch.w:0)+50))}
+    ${karte(tief,"tief","Enttäuschung","rot",(v,n)=>`Die Spanne ließ auf mehr hoffen. Der echte Wert liegt ganz unten. Gut, dass du noch kein Angebot gemacht hast.`,Math.min(100,(tief?tief.w:0)+50))}
+    ${karte(schnapp,"gold","Schnäppchen","gold",(v,n)=>`Fordert wohl nur um ${mitte(n.geh).toFixed(1).replace(".",",")} C Gehalt. Für das Geld findet dein Scout keinen Besseren.`,Math.min(100,(schnapp?schnapp.w:0)+25))}
+    ${duell?karte({p:duell,w:0,fokus:D.gewichte[9].map((g,a)=>[g,a]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]),quellen:[]},"blau","Im Duell aufgefallen","blau",(v,n)=>`Hat gegen dich in Hockey gespielt. Du hast gesehen, was in Hockey zählt. Preis und Potenzial bleiben offen.`,15,true):""}
+  </div></section>
+  <section class="pan"><div class="pk"><h2>Tipp des Tages</h2><span class="sp"></span><span class="marke blau">einer von dreien</span></div>
+  <div class="pb">
+    <p class="hinweis">Dein Scout hat drei Namen aufgeschnappt und Zeit für <b>einen</b>. Wen soll er sich morgen genau ansehen? Wählst du nicht, entscheidet er selbst. Der Spieltag wartet nie darauf.</p>
+    ${tipps.map(p=>{const an=Z.tipp===p.i, aus=Z.tipp!=null&&!an, s=sicht(p,an?60:0,fok); return `<div class="tipp${an?" an":""}${aus?" aus":""}" data-tipp="${p.i}">${bild(p)}<div><h4>${p.name}</h4><p>${kz(p)}<span>${p.alter} J.</span><span>Fit ${p.fit>0?"+":""}${p.fit}</span></p></div><div style="display:flex;gap:.6rem;align-items:center"><span class="lb"><span class="gk" style="font-size:.6rem">Stärke</span>${spn(s.st,p.st,100,G.st)}</span><span class="lb"><span class="gk" style="font-size:.6rem">Potenzial</span>${spn(s.pot,p.pot,100,G.pot)}</span>${ring(an?60:0,true)}</div></div>`;}).join("")}
+    ${Z.tipp!=null?`<div class="urteil"><span class="marke gut">60 %</span><p>Angesehen. Die Spannen sind enger geworden, und der echte Wert lag nicht in der Mitte.<small>Im Mockup zeigt der grüne Strich oben, wo er wirklich liegt.</small></p></div>`:""}
+    <span class="gk" style="margin-top:.4rem">Verblasst · seit 10 Spieltagen nicht gesehen</span>
+    ${verbl.map(e=>{const w0=48+Math.floor(h("vw"+e.p.i)*45); return `<div class="vb">${bild(e.p)}<div><b>${e.p.name}</b><small>Wissen ${w0} % ▸ ${w0-2} %</small></div><a>auffrischen · ${100-(w0-2)} Punkte</a></div>`;}).join("")}
+    <span style="flex:1"></span>
+    <span class="gk">Deine Profile laufen als Aufträge weiter</span>
+    ${Z.profile.map((x,j)=>{const r=rechne(x); return `<div class="posten"><b>Profil ${j+1} · ${profilLang(x)}</b><strong class="t" style="font-size:1rem;color:var(--leise)">${etwa(r.will.filter(p=>{const e=Z.mappe.get(p.i);return !e||e.w<100;}).length)} offen</strong><small>dieselben Etiketten wie vor dem Draft, jederzeit änderbar</small></div>`;}).join("")}
+    <div class="akt"><a class="tb zwei" data-ans="buero">Profile und Punkte ändern ▸</a></div>
+  </div></section></div>`;
+}
+
+/* ===================== RAHMEN ===================== */
+function zeigeBand(){
+  const a=Z.ansicht, m=Z.mappe, voll=m?[...m.values()].filter(e=>wissenVon(e)>=100).length:0;
+  const titel={plan:["Neues Spiel · vor dem Draft","Scout-Plan"],mappe:["Neues Spiel · vor dem Draft","Scout-Mappe"],draft:["Draft · Runde 7 von 18","Du bist dran"],spieltag:["Saison 1 · nach Spieltag 3","Scout-Bericht"],buero:["Saison 1 · Scouting-Büro","Scout-Aufträge"]}[a];
+  const kpis = a==="plan" ? `<div class="kpi"><span class="gk">Scout-Kraft</span><strong class="t">8.000<small>Punkte</small></strong></div><div class="kpi"><span class="gk">Profile</span><strong class="t">${Z.profile.length}<small>von 3</small></strong></div><div class="kpi"><span class="gk">In der Mappe</span><strong class="t">${Z.profile.map(rechne).reduce((s,r)=>s+r.n,0)+40}<small>Spieler</small></strong></div><div class="kpi frisch"><span class="gk">Reserve für den Draft</span><strong class="t">800<small>Punkte</small></strong></div>`
+   : a==="buero" ? `<div class="kpi"><span class="gk">Punkte je Spieltag</span><strong class="t">${BUERO[Z.buero].toLocaleString("de-DE")}</strong></div><div class="kpi"><span class="gk">Scouting-Büro</span><strong class="t">Stufe ${Z.buero}</strong></div><div class="kpi"><span class="gk">Profile</span><strong class="t">${Z.profile.length}<small>von 3</small></strong></div><div class="kpi frisch"><span class="gk">Ganz bekannt in 10 Spieltagen</span><strong class="t">${Math.round(BUERO[Z.buero]/10)}<small>Spieler</small></strong></div>`
+   : a==="spieltag" ? `<div class="kpi"><span class="gk">Punkte je Spieltag</span><strong class="t">500<small>ohne Büro</small></strong></div><div class="kpi"><span class="gk">Mit Büro Stufe 5</span><strong class="t">1.300</strong></div><div class="kpi frisch"><span class="gk">Heute neu</span><strong class="t">12<small>Spieler</small></strong></div><div class="kpi"><span class="gk">Voll bekannt</span><strong class="t">${voll+6}</strong></div>`
+   : `<div class="kpi"><span class="gk">In der Mappe</span><strong class="t">${m?m.size:0}<small>Spieler</small></strong></div><div class="kpi"><span class="gk">Voll bekannt</span><strong class="t">${voll}</strong></div><div class="kpi"><span class="gk">Favoriten</span><strong class="t">${Z.fav.size}</strong></div><div class="kpi frisch"><span class="gk">Reserve</span><strong class="t">${Z.reserve}<small>Punkte</small></strong></div>`;
+  document.getElementById("band").innerHTML=`<div class="ort"><em>${TEAM} <span>· ${titel[0]}</span></em><h1>${titel[1]}</h1></div>
+  <div class="weg"><a data-ans="plan" class="${a==="plan"?"an":""}"><u>1</u>Suchprofil</a><a data-ans="mappe" class="${a==="mappe"?"an":""}"><u>2</u>Scout-Mappe</a><a data-ans="draft" class="${a==="draft"?"an":""}"><u>3</u>Draft</a><a data-ans="spieltag" class="${a==="spieltag"?"an":""}"><u>4</u>Bericht</a><a data-ans="buero" class="${a==="buero"?"an":""}"><u>5</u>Aufträge</a></div>
+  <div class="slot">${kpis}</div>`;
+  document.querySelectorAll(".demo a[data-ans]").forEach(x=>x.classList.toggle("an",x.dataset.ans===a));
+  document.body.classList.toggle("echt",Z.echt); document.getElementById("echtKnopf").classList.toggle("an",Z.echt);
+}
+function zeige(){ zeigeBand(); ({plan:zeigePlan,buero:zeigePlan,mappe:zeigeMappe,draft:zeigeMappe,spieltag:zeigeSpieltag}[Z.ansicht]||zeigePlan)(); if(Z.ansicht!=="plan") zeigeBand(); }
+
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("[data-ans],[data-weg],[data-dup],[data-alle],[data-bsp],[data-buero],[data-set],[data-profil],[data-neu],[data-fit],[data-unwillig],[data-kraft],[data-los],[data-chef],[data-sort],[data-filter],[data-blatt],[data-fav],[data-wahl],[data-probe],[data-zumdraft],[data-pick],[data-tipp],#echtKnopf"); if(!t) return;
+  const d=t.dataset, pr=Z.profile[Z.aktiv];
+  if(t.id==="echtKnopf") Z.echt=!Z.echt;
+  else if(d.ans){ Z.ansicht=d.ans; Z.blatt=0; Z.bspW=null; }
+  else if(d.weg!=null){ Z.profile.splice(+d.weg,1); Z.aktiv=Math.min(Z.aktiv,Z.profile.length-1); Z.mappe=null; }
+  else if(d.dup){ if(Z.profile.length<3){ Z.profile.push(kopie(pr)); Z.aktiv=Z.profile.length-1; Z.mappe=null; } }
+  else if(d.alle){ pr[d.alle].clear(); Z.mappe=null; }
+  else if(d.bsp!=null){ Z.bspW=+d.bsp; }
+  else if(d.buero!=null){ Z.buero=+d.buero; }
+  else if(d.set){ const s=pr[d.set], w=(d.set==="typ"||d.set==="klasse")?d.wert:+d.wert; s.has(w)?s.delete(w):s.add(w); Z.mappe=null; }
+  else if(d.profil){ Z.aktiv=+d.profil; }
+  else if(d.neu){ if(Z.profile.length<3) Z.profile.push(neuesProfil()); Z.aktiv=Z.profile.length-1; Z.mappe=null; }
+  else if(d.fit){ pr.fitAb=+d.fit; pr.auchUnwillige=false; Z.mappe=null; }
+  else if(d.unwillig){ pr.auchUnwillige=!pr.auchUnwillige; Z.mappe=null; }
+  else if(d.kraft){ pr.kraft=+d.kraft; Z.mappe=null; }
+  else if(d.los||d.chef){ baueMappe(); Z.ansicht="mappe"; }
+  else if(d.sort){ Z.sort=d.sort; Z.blatt=0; }
+  else if(d.filter){ Z.filter=d.filter; Z.blatt=0; Z.wahl=null; }
+  else if(d.blatt){ Z.blatt=Math.max(0,Z.blatt+ +d.blatt); Z.wahl=null; }
+  else if(d.fav){ const i=+d.fav; Z.fav.has(i)?Z.fav.delete(i):Z.fav.add(i); ev.stopPropagation(); }
+  else if(d.probe){ const i=+d.probe, e=Z.mappe.get(i), w=wissenVon(e); const kosten=Math.min(Z.reserve, Z.ansicht==="draft"?100-w:Math.min(25,100-w)); if(kosten>0){ Z.extra.set(i,(Z.extra.get(i)||0)+kosten); Z.reserve-=kosten; } }
+  else if(d.zumdraft){ Z.ansicht="draft"; Z.blatt=0; }
+  else if(d.pick){ return; }
+  else if(d.tipp){ if(Z.tipp==null) Z.tipp=+d.tipp; }
+  else if(d.wahl){ Z.wahl=+d.wahl; }
+  zeige();
+});
+document.addEventListener("input",ev=>{
+  const r=ev.target.dataset.reg; if(!r) return; const pr=Z.profile[Z.aktiv], v=+ev.target.value;
+  if(r==="mw0") pr.mw[0]=Math.min(v,pr.mw[1]-5); else if(r==="mw1") pr.mw[1]=Math.max(v,pr.mw[0]+5); else if(r==="geh") pr.gehBis=v; else if(r==="n") pr.n=v; else if(r==="t") pr.t=v;
+  Z.mappe=null; clearTimeout(window.__t); window.__t=setTimeout(()=>{const f=r; zeige(); const el=document.querySelector(`[data-reg="${f}"]`); if(el) el.focus();},60);
+});
+zeige();
+</script>
+</body>
+</html>
