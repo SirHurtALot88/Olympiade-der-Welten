@@ -22,6 +22,8 @@
   //   stellung(u)            null oder {x,y}              Leinwandpunkt, an dem die Figur GEZEIGT wird (kleine Lesbarkeits-Korrektur)
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
   //   figur(kr,u,px,py,zeichnen) optional: die Figur mit eigenem Geraet rahmen (Hockey zeichnet den Schlaeger selbst)
+  //   ganz()                 optional: [[schluessel,x,y]] Figuren, die nie angeschnitten sein duerfen
+  //   schnell                optional: Kamera-Rate, solange Verlangtes ausserhalb des Bildes liegt
   //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
   // Standard ist AN (seit 22.12.). Rueckweg auf die alte Ansicht: ?feldiso=0, localStorage "olyFeldIso"="0" oder die Sonde feldBild("alt").
@@ -51,18 +53,35 @@
 
   // ---- Kamera --------------------------------------------------------------------------------------------
   const FELD_ISO_RAND={seite:70,oben:112,unten:44};   // Bildpunkte, die um die Fusspunkte frei bleiben (Figur, Marke, Schild)
+  let feldIsoGanzMerk=new WeakMap();   // Schluessel -> Spielzeit, zu der er zuletzt angeschnitten waere (nur Anzeige)
+  let feldIsoBildPunkte=[];            // Fusspunkte der Figuren im letzten Bild, nach der Entzerrung (nur Anzeige)
+  let feldIsoWortOrte=[];              // Kaestchen der Ausrufe im laufenden Bild: je Stelle hoechstens einer (nur Anzeige)
+  const feldIsoWortFrei=(x,y,w)=>!feldIsoWortOrte.some(o=>Math.abs(o.x-x)<(o.w+w)/2+6&&Math.abs(o.y-y)<28);
   function feldIsoKamera(cfg){
-    const ans=KERN_ANSICHTEN.raute, m=cfg.mass(), mx=m.mx, my=m.my, punkte=cfg.passen?cfg.passen():null;
+    const ans=KERN_ANSICHTEN.raute, m=cfg.mass(), mx=m.mx, my=m.my, punkte=cfg.passen?cfg.passen():null, R=cfg.rand||FELD_ISO_RAND;
     let T=cfg.T, zx, zy, bildMitte=cfg.bildMitte||0.55;
-    if(punkte&&punkte.length){
-      // Umriss in Bodeneinheiten (T=1), daraus Zoom und Mitte
+    // Umriss der Punkte in Bodeneinheiten (T=1), daraus Zoom und Mitte
+    const fassen=(liste)=>{
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
-      for(const [x,y] of punkte){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      const R=cfg.rand||FELD_ISO_RAND;
+      for(const [x,y] of liste){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
       T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(W-2*R.seite)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
       bildMitte=(R.oben+(H-R.oben-R.unten)/2)/H;
+    };
+    // wo ein Leinwandpunkt der Simulation mit Kamera (x,y,T) im Bild liegt
+    const imBild=(x,y,kx,ky,kT)=>[W/2+kT*(ans.a*(x-kx)*mx+ans.c*(y-ky)*my), H*bildMitte+kT*(ans.b*(x-kx)*mx+ans.d*(y-ky)*my)];
+    if(punkte&&punkte.length){
+      fassen(punkte);
+      // cfg.ganz(): [[schluessel,x,y]] - Figuren, die nie halb abgeschnitten sein duerfen (Torwarte): waeren sie es, kommen sie ganz ins Bild.
+      const dazu=[];
+      for(const [wer,x,y] of (cfg.ganz?cfg.ganz():[])){
+        const [sx,sy]=imBild(x,y,zx,zy,T), hoch=92*(cfg.fig||1)*Math.sqrt(T/cfg.T), alt=feldIsoGanzMerk.get(wer);
+        const angeschnitten=sx>-20&&sx<W+20&&sy>6&&sy-hoch<4;   // nur der Kopf oben unter der Anzeige abgeschnitten
+        if(angeschnitten)feldIsoGanzMerk.set(wer,fsT);
+        if(angeschnitten||(alt!=null&&fsT>=alt&&fsT-alt<1.5))dazu.push([x,y]);
+      }
+      if(dazu.length)fassen(punkte.concat(dazu));
     } else if(cfg.ziel){
       const z=cfg.ziel(), g=cfg.grenzen();
       zx=Math.max(g.x0,Math.min(g.x1,z.x)); zy=Math.max(g.y0,Math.min(g.y1,z.y));
@@ -71,7 +90,9 @@
     const dt=s?fsT-s.t:0;
     if(!s||s.d!==feldspielDisc||dt<0||dt>1.5)s=feldIsoKameraStand={d:feldspielDisc,x:zx,y:zy,T,t:fsT};
     else{
-      const d=cfg.daempfung||3, a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
+      // cfg.schnell: liegt etwas Verlangtes ausserhalb des Bildes (langer Pass), faehrt die Kamera sofort hin.
+      const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<R.seite*0.5||sx>W-R.seite*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
+      const d=draussen?cfg.schnell:(cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
       s.x+=(zx-s.x)*a; s.y+=(zy-s.y)*a; s.T+=(T-s.T)*az; s.t=fsT;
     }
     T=s.T;
@@ -119,15 +140,18 @@
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
-  function feldIsoEntzerren(punkte,abstand,qx,qy){
+  // `frei` (Hockey): ohne Anspiellinie darf in jede Richtung geschoben werden; uebereinander stehende Figuren zaehlen enger.
+  function feldIsoEntzerren(punkte,abstand,qx,qy,frei){
     const g=punkte.map(p=>Math.min(FELD_ISO_MAX_GROESSE,Math.max(0.85,groesseFaktor(p.u.groesse))));
     for(let lauf=0;lauf<10;lauf++){
       let bewegt=false;
       for(let i=0;i<punkte.length;i++)for(let j=i+1;j<punkte.length;j++){
-        const a=punkte[i], b=punkte[j], min=abstand*(g[i]+g[j])/2, dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+        const a=punkte[i], b=punkte[j], min=abstand*(g[i]+g[j])/2, dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,frei?dy*0.85:dy);
         if(d>=min)continue;
-        const seite=(dx*qx+dy*qy)<0?-1:1, schub=(min-d)*0.3*seite;
-        a.x-=qx*schub; a.y-=qy*schub; b.x+=qx*schub; b.y+=qy*schub; bewegt=true;
+        let rx=qx, ry=qy, seite=(dx*qx+dy*qy)<0?-1:1;
+        if(frei&&d>4){ const l=Math.hypot(dx,dy); rx=dx/l; ry=dy/l; seite=1; }
+        const schub=(min-d)*0.3*seite;
+        a.x-=rx*schub; a.y-=ry*schub; b.x+=rx*schub; b.y+=ry*schub; bewegt=true;
       }
       if(!bewegt)break;
     }
@@ -175,7 +199,7 @@
       const z=cfg.stellung?cfg.stellung(u):null, p=kernPunkt(kr,z?z.x:u.x,z?z.y:u.y);
       punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1]});
     }
-    { const n=Math.hypot(kr.m[2],kr.m[3])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[2]/n,kr.m[3]/n); }
+    { const n=Math.hypot(kr.m[2],kr.m[3])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[2]/n,kr.m[3]/n,cfg.frei); }
     const ballJetzt=cfg.ball?cfg.ball(kr):null;
     const dinge=(cfg.dinge?cfg.dinge(kr):[]).slice(), schilder=[];
     for(const q of punkte){
@@ -187,17 +211,18 @@
       q.px=q.x0+alt.x; q.py=q.y0+alt.y;
     }
     const traegerId=ballJetzt?ballJetzt.traeger:null;
+    feldIsoBildPunkte=punkte;
     for(const q of punkte)q.pose=cfg.pose?cfg.pose(q.u):null;
     const paar=punkte.filter(q=>q.pose);
     // Der Zugreifer steht neben dem Gefallenen, nicht in ihm: beide bleiben erkennbar.
     for(const q of paar){
       if(!q.pose.angriff)continue;
-      const o=paar.find(p=>p.u===q.pose.angriff); if(!o)continue;
+      const o=punkte.find(p=>p.u===q.pose.angriff); if(!o)continue;
       const seite=q.px<o.px?-1:1;
       if(Math.abs(q.px-o.px)<46*kr.fig){ q.px=o.px+seite*46*kr.fig; q.py=o.py-6; }
     }
     for(const q of punkte){
-      if(!q.pose||!q.pose.sturz)continue;
+      if(!q.pose||!q.pose.sturz||q.pose.seite)continue;   // die Disziplin darf die Fallrichtung vorgeben (Hockey: an der Bande ins Eis)
       const a=punkte.find(p=>p.pose&&p.pose.angriff===q.u);
       q.pose.seite=a&&a.px>q.px?-1:1;
     }
@@ -206,7 +231,7 @@
       const n=Math.hypot(kr.m[2],kr.m[3])||1, qx=kr.m[2]/n, qy=kr.m[3]/n;
       const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig;
       for(const q of punkte){
-        if(q.pose)continue;
+        if(q.pose||paar.some(o=>o.pose.angriff===q.u))continue;   // wer angegriffen wird, bleibt am Zweikampf (auch ohne eigene Pose)
         const dx=q.px-mx, dy=q.py-my, d=Math.hypot(dx,dy*(dy>0?0.75:1)); if(d>=frei)continue;   // davor (naeher an der Kamera) braucht es mehr Platz
         const seite=(dx*qx+dy*qy)<0?-1:1;
         q.px+=qx*seite*(frei-d); q.py+=qy*seite*(frei-d);
@@ -220,8 +245,8 @@
       // Steht diese Figur im Bild vor einer anderen, wird sie durchscheinend: niemand verschwindet ganz hinter ihr.
       const verdeckt=punkte.some(o=>o!==q&&o.py<py&&py-o.py<56*kr.fig&&Math.abs(o.px-px)<32*kr.fig);
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
-      const stoert=!q.pose&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
-      const alpha=q.pose?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
+      const stoert=!q.pose&&!paar.some(o=>o.pose.angriff===q.u)&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
+      const alpha=q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       const figur=()=>feldIsoFigur(kr,q.u,px,py,true,q.pose);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
@@ -237,13 +262,17 @@
     for(const d of dinge)d.zeichne();
     feldIsoSchilder(schilder);
 
-    for(const f of floats){
+    // Ausrufe: je Stelle hoechstens einer, der juengere gewinnt (rueckwaerts durch die Liste).
+    feldIsoWortOrte=[];
+    for(let i=floats.length-1;i>=0;i--){
+      const f=floats[i];
       if(f._spieler==null)continue;
       const q=punkte.find(p=>p.u.id===f._spieler); if(!q)continue;
-      ctx.globalAlpha=Math.max(0,f.life);
-      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
       ctx.font=(f._gross?"800 22px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
-      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=cfg.wort?cfg.wort(f.txt):f.txt;
+      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=cfg.wort?cfg.wort(f.txt):f.txt, w=ctx.measureText(txt).width;
+      if(!feldIsoWortFrei(q.px,fy,w))continue;
+      feldIsoWortOrte.push({x:q.px,y:fy,w});
+      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
       ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6)); ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=4; ctx.strokeText(txt,q.px,fy);
       ctx.fillText(txt,q.px,fy);
       ctx.globalAlpha=1;
