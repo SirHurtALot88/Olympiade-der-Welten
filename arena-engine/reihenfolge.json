@@ -666,6 +666,15 @@
       "inhalt": "Fechten: isometrische Planke ueber dem Schlund (Wortgefecht-Blasen, Front, Gunst, Durchgangs-Sturz, Kamera, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-14-eiskunstlauf-iso.js",
+      "anker": "  // <hash-aus> EISKUNSTLAUF ISO",
+      "davor": 0,
+      "disziplinen": [
+        "eiskunstlauf"
+      ],
+      "inhalt": "Eiskunstlauf Basisfassung auf der gemalten Iso-Buehne (22.12.): Eishalle, Publikum, Kampfgericht, Kiss-and-Cry, Figuren mit Sprung/Pirouette/Sturz, Kamera, Tafeln. Nur Anzeige (hash-aus), Rueckweg ?eisiso=0."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,

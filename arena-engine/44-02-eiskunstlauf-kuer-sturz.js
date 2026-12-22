@@ -972,5 +972,8 @@
       const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
       return eiskunstlaufProgramm(u);
     },
+    // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
+    eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
+    // </hash-aus>
   }; }
 

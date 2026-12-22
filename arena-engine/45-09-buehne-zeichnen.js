@@ -15,6 +15,9 @@
     // dasselbe else-if-Muster wie Heben/Eiskunstlauf, s. bodenShowcase() oben.
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, D2.a): genau die weitere
     // else-if-Zeile, die der Kommentar oben ankuendigt -- s. bodenWettessen() oben.
+    // <hash-aus> Eiskunstlauf auf der Iso-Buehne (46-14), nur Anzeige
+    if(art.duett&&typeof eisIsoAktiv==="function"&&eisIsoAktiv())eisIsoBoden(); else
+    // </hash-aus>
     if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
@@ -56,6 +59,9 @@
     // zeichneDuett() unten. Die verbleibende Nicht-Heben/Nicht-Schach/Nicht-Breaking/
     // Nicht-Tennis/Nicht-Fechten/Nicht-Wettessen/Nicht-Showcase-Buehne (I-Spy) durchlaeuft
     // den generischen Zweig darunter weiterhin unveraendert.
+    // <hash-aus> Eiskunstlauf auf der Iso-Buehne (46-14), nur Anzeige
+    if(art.duett&&typeof eisIsoAktiv==="function"&&eisIsoAktiv()){ eisIsoZeichnen(art); return; }
+    // </hash-aus>
     if(art.duett){ zeichneDuett(art); return; }
     // I-SPY (PR 3, Buehnenbild/Bewegung/Lupe, Konzept 5): eigener Zweig, exklusiv auf
     // `art.schatzsuche` gegated (s. BUEHNE_ART["i-spy"]) — dasselbe Muster wie die sechs
