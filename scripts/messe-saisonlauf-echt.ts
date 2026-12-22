@@ -187,7 +187,7 @@ async function main() {
     // Vor dem Draft ist jeder Kader leer: erst pruefen, wenn gedraftet ist.
     for (const t of klubs) {
       if (t.kasse < -0.005) meldeZeile({ art: "kasse_unter_0", ...kopfZeile, team: t.id, ausland: t.ausland, betrag: r1(t.kasse, 2) });
-      if (t.n < 11) meldeZeile({ art: "kader_unter_11", ...kopfZeile, team: t.id, ausland: t.ausland, kader: t.n });
+      if (t.n < 12) meldeZeile({ art: "kader_unter_12", ...kopfZeile, team: t.id, ausland: t.ausland, kader: t.n });
     }
     for (const [spieler, teams] of wo) if (teams.length > 1) meldeZeile({ art: "spieler_in_zwei_klubs", ...kopfZeile, spieler, teams });
     const ss = g.seasonState;

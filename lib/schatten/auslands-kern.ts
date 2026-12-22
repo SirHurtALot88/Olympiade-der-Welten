@@ -240,7 +240,7 @@ export type HandelErgebnis = {
  * Verkaeufers. Jeder Klub kauft hoechstens einmal und verkauft hoechstens einmal je Runde. Genau einmal je Kennung.
  *
  * MEHR_WECHSEL (Stempel `mehrWechsel`): keine feste Zahl an Kaeufern mehr. Jeder Klub mit Geld kauft, in mehreren Durchgaengen (je Durchgang hoechstens einmal), bis niemand mehr kann; die Menge
- * folgt aus Kasse, Gehalt, Kaderplatz und Passung. Kein Verkaeufer faellt unter 11, ab 14 Spielern zaehlt nur eine echte Verbesserung; der weitervermittelte Ersetzte ist ein eigener Wechsel.
+ * folgt aus Kasse, Gehalt, Kaderplatz und Passung. Kein Verkaeufer faellt unter 12, ab 14 Spielern zaehlt nur eine echte Verbesserung; der weitervermittelte Ersetzte ist ein eigener Wechsel.
  */
 export function schattenHandelsrunde(input: {
   welt: SchattenWeltDaten;

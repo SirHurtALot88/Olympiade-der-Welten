@@ -43,7 +43,7 @@ import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-reg
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
-import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer, MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
@@ -471,6 +471,9 @@ export type KaderpflichtStand = {
   /** Platzpreis (Ablose / Jahresgehalt) eines sinnvollen Spielers aus dem Markt. */
   platzAbloese: number;
   platzGehalt: number;
+  /** Preis des billigen zwoelften Platzes (Mindestkader 12). */
+  billigAbloese?: number;
+  billigGehalt?: number;
   /** Was der Vorstand ZUSAETZLICH zum Rahmen nach Quote freigibt (C Ablose, C Jahresgehalt). */
   zuschlagAbloese: number;
   zuschlagGehalt: number;
@@ -521,18 +524,25 @@ function menschImStartdraft(gameState: GameState, teamId: string): boolean {
   return (saisonNummer(gameState) ?? 1) <= 1 && imStartdraft(gameState) && gameState.seasonState.ligaDraft!.teams?.[teamId]?.art === "mensch";
 }
 
+/**
+ * MINDESTKADER 12 (22.12.): der zwoelfte Platz ist ein billiger Vertragsloser, kein Spieler zum Marktmedian -- sonst hebt jeder Pflichtplatz mehr die
+ * freigegebene Gehaltssumme ueber die Einnahmen (Liga 2). Preis: unteres Zehntel der freien Spieler. Bis zum elften Platz bleibt alles beim Median.
+ */
+const PLATZ_BILLIG_AB_SPIELER = MINDESTKADER - 1;
+const PLATZ_BILLIG_QUANTIL = 0.1;
+
 /** Platzpreis eines sinnvollen Spielers: Median des freien Marktes (Marktwert und Gehaltsforderung). Wird je Spielerliste einmal gerechnet. */
-const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number; buch?: unknown }>();
+const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; billigFee: number; billigSalary: number; rosterSize: number; buch?: unknown }>();
 const PLATZPREIS_LEER_CACHE: typeof PLATZPREIS_CACHE = new WeakMap();
 /** `alleFrei` = Markt ohne vergebene Spieler (Stand vor dem ersten Draft-Pick, fuer das feste Draft-Budget), eigener Zwischenspeicher. */
-export function platzPreisAusMarkt(gameState: GameState, alleFrei = false): { fee: number; salary: number } {
+export function platzPreisAusMarkt(gameState: GameState, alleFrei = false): { fee: number; salary: number; billigFee: number; billigSalary: number } {
   const players = gameState.players ?? [];
   const cache = alleFrei ? PLATZPREIS_LEER_CACHE : PLATZPREIS_CACHE;
   const rosters = alleFrei ? [] : gameState.rosters;
   const cached = cache.get(players);
   // MARKTWERT-MODELL (21.12.): der Preis eines freien Spielers ist sein Marktwert; das Buch gehoert zum Schluessel.
   const buch = (gameState.seasonState as { marktwertBuch?: unknown } | undefined)?.marktwertBuch ?? null;
-  if (cached && cached.rosterSize === rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary };
+  if (cached && cached.rosterSize === rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary, billigFee: cached.billigFee, billigSalary: cached.billigSalary };
   const vergeben = new Set(rosters.map((r) => r.playerId));
   const fees: number[] = [];
   const salaries: number[] = [];
@@ -543,10 +553,10 @@ export function platzPreisAusMarkt(gameState: GameState, alleFrei = false): { fe
     fees.push(mv);
     salaries.push(pl.salaryDemand ?? pl.displaySalary ?? 0);
   }
-  const median = (a: number[]) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!);
-  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: rosters.length, buch };
+  const quantil = (a: number[], anteil: number) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length * anteil)]!);
+  const ergebnis = { fee: quantil(fees, 0.5), salary: quantil(salaries, 0.5), billigFee: quantil(fees, PLATZ_BILLIG_QUANTIL), billigSalary: quantil(salaries, PLATZ_BILLIG_QUANTIL), rosterSize: rosters.length, buch };
   cache.set(players, ergebnis);
-  return { fee: ergebnis.fee, salary: ergebnis.salary };
+  return { fee: ergebnis.fee, salary: ergebnis.salary, billigFee: ergebnis.billigFee, billigSalary: ergebnis.billigSalary };
 }
 
 /**
@@ -567,6 +577,9 @@ export function kaderpflichtZuschlag(input: {
   notruecklage: number;
   /** Stempel `quote: alt` (Spielstaende vor dem 22.11.): Plaetze bis Opt aus der Kasse ueber der Notruecklage, ohne Quote. */
   bisOpt?: boolean;
+  /** Preis des billigen zwoelften Platzes (Mindestkader 12). Fehlt er, rechnet jeder Pflichtplatz zum Platzpreis. */
+  billigAbloese?: number;
+  billigGehalt?: number;
 }): { abloese: number; gehalt: number } {
   const fehltMin = Math.max(0, input.kaderMin - input.kaderIst);
   const fehltOpt = Math.max(0, input.kaderOpt - input.kaderIst);
@@ -577,9 +590,15 @@ export function kaderpflichtZuschlag(input: {
     };
   }
   if (fehltMin > 0) {
+    // Nur mit Mindestkader 12: die Plaetze jenseits des elften Spielers sind billige Vertragslose.
+    const billigPlaetze =
+      input.kaderMin >= MINDESTKADER && input.billigGehalt != null && input.billigAbloese != null
+        ? Math.max(0, input.kaderMin - Math.max(input.kaderIst, PLATZ_BILLIG_AB_SPIELER))
+        : 0;
+    const voll = fehltMin - billigPlaetze;
     return {
-      abloese: Math.max(0, Math.min(Math.max(0, input.cash), fehltMin * input.platzAbloese)),
-      gehalt: fehltMin * input.platzGehalt,
+      abloese: Math.max(0, Math.min(Math.max(0, input.cash), voll * input.platzAbloese + billigPlaetze * (input.billigAbloese ?? 0))),
+      gehalt: voll * input.platzGehalt + billigPlaetze * (input.billigGehalt ?? 0),
     };
   }
   return { abloese: 0, gehalt: 0 };
@@ -932,9 +951,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // frei wie unter der alten Quote-Regel -- aus der Kasse UEBER der Notruecklage (Ruecklage nach Finanzwert bleibt geschuetzt), Gehalt
   // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne die Regel immer `quoteAlt`.
   const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
-  const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
+  const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0, billigFee: 0, billigSalary: 0 };
   const zuschlagRoh = gedeckelt
-    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
+    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, billigAbloese: platz.billigFee, billigGehalt: platz.billigSalary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
   // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
   // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
@@ -948,7 +967,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   let fest: { transfer: number; gehalt: number } | null = null;
   if (draftFest && gedeckelt) {
     const platzLeer = platzPreisAusMarkt(gameState, true);
-    const leer = kaderpflichtZuschlag({ kaderIst: 0, kaderMin, kaderOpt, platzAbloese: platzLeer.fee, platzGehalt: platzLeer.salary, cash: anfangskasse, notruecklage: ruecklageErg.ruecklage, bisOpt });
+    const leer = kaderpflichtZuschlag({ kaderIst: 0, kaderMin, kaderOpt, platzAbloese: platzLeer.fee, platzGehalt: platzLeer.salary, billigAbloese: platzLeer.billigFee, billigGehalt: platzLeer.billigSalary, cash: anfangskasse, notruecklage: ruecklageErg.ruecklage, bisOpt });
     fest = {
       transfer: Math.max(transferGesamt + umschicht, leer.abloese) - umschicht,
       gehalt: Math.max(gehaltGesamt - umschicht, draftRahmen ? Math.min(leer.gehalt, basisNeu!.sperre) : leer.gehalt) + umschicht,
@@ -1015,6 +1034,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       kaderOpt,
       platzAbloese: r2(platz.fee),
       platzGehalt: r2(platz.salary),
+      billigAbloese: r2(platz.billigFee),
+      billigGehalt: r2(platz.billigSalary),
       zuschlagAbloese: r2(kpAbloese),
       zuschlagGehalt: r2(kpGehalt),
       basisFreiAbloese: r2(basisFreiAbloese),
@@ -1181,6 +1202,8 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         kaderOpt: kp.kaderOpt,
         platzAbloese: kp.platzAbloese,
         platzGehalt: kp.platzGehalt,
+        billigAbloese: kp.billigAbloese,
+        billigGehalt: kp.billigGehalt,
         cash: cash - spentFee,
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,

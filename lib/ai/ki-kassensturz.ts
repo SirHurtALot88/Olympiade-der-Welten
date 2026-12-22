@@ -26,6 +26,8 @@ import { resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { applyInsolvencyBackstop, buildLoanOffers, originateLoan } from "@/lib/finance/loan-service";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 
@@ -141,7 +143,8 @@ export function fuehreKiKassensturzAus(input: {
       for (const { entry } of kandidaten) {
         const jetzt = lese();
         if (!jetzt || kasse(jetzt.gameState, team.teamId) >= -0.01) break;
-        if (kader <= KASSENSTURZ_NOTVERKAUF_KADER_MIN) break;
+        // Mindestkader 12: auch der Notverkauf geht nicht unter den Pflichtkader des Spielstands (Spielstaende ohne Zusatzplaetze behalten die 8).
+        if (kader <= (kaderMinExtraFuer(jetzt.gameState) > 0 ? pflichtKaderFuer(jetzt.gameState) : KASSENSTURZ_NOTVERKAUF_KADER_MIN)) break;
         const verkauf = executeLocalTransfermarktSell({
           saveId: input.saveId,
           seasonId: input.seasonId,
