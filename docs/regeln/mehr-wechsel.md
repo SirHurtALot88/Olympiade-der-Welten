@@ -8,7 +8,7 @@
 2. **Nachrücken:** wer überboten wird, nimmt in derselben Rechnung das nächstbeste Ziel (3 Runden); nach den Wechseln im offenen Fenster folgen bis zu 2 weitere Runden (`lib/ai/mehr-wechsel-runden.ts`).
 3. **Über Wert:** wer einen solchen Preis frei hat (Chris' Beispiel: 60 für einen 50er mit genau 60 in der Hand), bietet für bis zu 2 Ziele 1,2 × Marktwert. Ein KI-Verkäufer nimmt das an, auch wenn er den Spieler sonst nicht hergäbe.
 4. **Volle Klubs:** der Abgang ist fest an den Kauf gekoppelt, in dieser Reihenfolge: Tausch mit dem Verkäufer, Direktverkauf an einen dritten KI-Klub, sonst Auflösung gegen Abfindung (nur wenn Ablöse und Rücklage danach noch reichen). Scheitert der Kauf, ist alles zurück.
-5. **Mindestkader:** kein abgebender KI-Klub fällt unter 11.
+5. **Mindestkader:** kein abgebender KI-Klub fällt unter 12.
 6. **Ausland:** keine feste Zahl an Käufern mehr (vorher jeder achte, 20 je Fenster). Alle mit Geld kaufen, bis zu 2 Durchgänge (ein zweiter Kauf nur bei weniger als 14 Spielern), je Klub höchstens 2 direkte Verkäufe je Runde; ab 14 Spielern zählt nur eine echte Verbesserung (30 %). Gemessen an einem Fenster: 236 Wechsel statt 20 (ohne diese Bremsen waren es 570, weit über der Zielgröße). Der weitervermittelte Ersetzte zählt als eigener Wechsel.
 
 7. **Ein Wechsel je Saison:** wer in dieser Saison schon abgegeben wurde, ist für unsere KI-Klubs weder Ziel noch Tausch-Abgang.

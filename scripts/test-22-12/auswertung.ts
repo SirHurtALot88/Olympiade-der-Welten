@@ -666,13 +666,13 @@ const meldungen = (() => {
 const kurz = (s: string) => s.replace("ablösefrei (Vertragsende)", "Vertragsende");
 // ---------- Fehlerliste ----------
 const minusTage = jeKlubZusammen("kasse_unter_0", (t) => t.betrag!);
-const kleinTage = jeKlubZusammen("kader_unter_11", (t) => t.kader!);
+const kleinTage = jeKlubZusammen("kader_unter_12", (t) => t.kader!);
 const kontoFehler = punkte.flatMap((a, i) => (a?.konto?.verstoesse ?? []).map((v) => `${PUNKT_TEXT[i]}: ${v}`));
 const geprueft = tage?.filter((t) => t.art === "geprueft") ?? [];
 const KEINE = "Keine gefunden.";
 const liste = (l: string[], grenze = 40) => (l.length ? [...l.slice(0, grenze).map((x) => `- ${x}`), ...(l.length > grenze ? [`- … und ${l.length - grenze} weitere`] : [])] : [KEINE]);
 const jePunktMinus = kasseJePunkt.flatMap((l) => l ?? []);
-const jePunktKlein = punkte.flatMap((a, i) => (a ? klubs(a).filter((k) => k.ids.length < 11).map((k) => `${PUNKT_TEXT[i]}: ${k.name} mit ${k.ids.length} Spielern`) : []));
+const jePunktKlein = punkte.flatMap((a, i) => (a ? klubs(a).filter((k) => k.ids.length < 12).map((k) => `${PUNKT_TEXT[i]}: ${k.name} mit ${k.ids.length} Spielern`) : []));
 const geprueftText = tage ? `Geprüft: ${punkte.filter(Boolean).length} Stände und ${geprueft.length} Prüfungen je Spieltag/Kontrollpunkt.` : `Geprüft: ${punkte.filter(Boolean).length} Stände. JE SPIELTAG NICHT GEPRÜFT (${tagDatei} fehlt).`;
 const fehlerMd = [
   `# Fehlerliste Lauf ${lauf}`,
@@ -680,8 +680,8 @@ const fehlerMd = [
   "",
   "## Kasse unter 0",
   ...liste([...minusTage.map((x) => `${x.saison} ${x.team}: ${x.mal}× im Minus, zuerst ${x.erster}, tiefstens ${x.schlimmster} C`), ...jePunktMinus.map((x) => `Stand ${x.punkt}: ${x.team} ${x.betrag} C`)], 80),
-  "## Kader unter 11",
-  ...liste([...kleinTage.map((x) => `${x.saison} ${x.team}: ${x.mal}× unter 11, zuerst ${x.erster}, kleinster Kader ${x.schlimmster}`), ...jePunktKlein.map((x) => `Stand ${x}`)], 80),
+  "## Kader unter 12",
+  ...liste([...kleinTage.map((x) => `${x.saison} ${x.team}: ${x.mal}× unter 12, zuerst ${x.erster}, kleinster Kader ${x.schlimmster}`), ...jePunktKlein.map((x) => `Stand ${x}`)], 80),
   "## Doppelte Buchungen (Spieler, Betrag, Team, Spieltag)",
   ...liste(doppelteBuchungen),
   "## Kasse ungleich Kontoauszug",
