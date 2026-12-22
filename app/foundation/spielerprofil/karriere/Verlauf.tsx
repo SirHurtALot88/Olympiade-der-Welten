@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { Tafel } from "@/app/foundation/spielerprofil/bausteine";
 import { platzStufe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import type { StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -97,10 +98,7 @@ export function VerlaufTafel({ zeilen }: { zeilen: SichtZeile[] }) {
                 {x == null ? null : <i className={z.laeuft ? "is-lauf" : undefined} style={{ height: `${Math.max(2, hoehe(z, x) * 0.84)}%`, background: farbe(erg) }} />}
               </span>
               <span className="kr-saeule__lab">
-                {z.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={z.logoUrl} alt="" />
-                ) : null}
+                {z.logoUrl ? <OptimizedMediaImage className="kr-saeule__wappen" src={z.logoUrl} alt="" fallback={<></>} /> : null}
                 S{z.saisonNr}
               </span>
               <span className="kr-saeule__aus">{z.verpasst ? `✚ ${z.verpasst}${eng ? "" : " ST"}` : ""}</span>

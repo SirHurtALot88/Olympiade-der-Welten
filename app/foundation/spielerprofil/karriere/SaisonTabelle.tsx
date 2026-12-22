@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { AwardZeichen, MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil/start/Zeichen";
 import { PassendText } from "@/components/foundation/PassendText";
 import { kaestchenKlasse, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -246,10 +247,7 @@ const SPALTEN: Spalte[] = [
     sort: (z) => z.teamName,
     zelle: (z) => (
       <Tipp inhalt={teamHover(z)} klasse="kr-team" ausrichtung="links">
-        {z.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="kr-wappen" src={z.logoUrl} alt="" />
-        ) : null}
+        {z.logoUrl ? <OptimizedMediaImage className="kr-wappen" src={z.logoUrl} alt="" fallbackLabel={z.teamName?.slice(0, 2).toUpperCase()} /> : null}
         <PassendText as="span" mindest={0.7} className="kr-passt">
           {z.teamName ?? (z.ort === "frei" ? "ohne Verein" : "–")}
           {z.teamTeile ? <small> +{z.teamTeile.length - 1}</small> : null}
