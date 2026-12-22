@@ -1081,6 +1081,22 @@
   background: rgba(6, 9, 14, 0.86);
   z-index: 3;
 }
+/* Das Schild bleibt ganz im Bild: kleinere Zeichen, wenig Abstand. */
+.elm .elm-raster .elm-slot__kl {
+  max-width: calc(100% - 4px);
+  left: 2px;
+  gap: 0.15em;
+  padding: 0 0.15em;
+  font-size: 0.74em;
+}
+.elm .elm-raster .elm-slot__kl .fm-marke {
+  gap: 0.1em;
+  font-size: inherit;
+}
+.elm .elm-raster .elm-slot__kl .fm-marke svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 /* Die kleine Pixel-Figur weicht nach oben, unten liegt das Schild. */
 .elm .elm-raster .elm-slot__bild .elm-kreis__fig.is-klein {
   top: 1px;

@@ -157,7 +157,7 @@ function Por({ url, name, klasse }: { url?: string | null; name: string; klasse:
 }
 
 /** Ausdauerkosten-Zahl mit Farbton des Widerstands (grün ab der Schwelle, gelb knapp darunter, rot nahe am Deckel). */
-function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: boolean }) {
+function LastZahl({ b, gross, verbrauch }: { b: SlotBelastungsVorschau | null; gross?: boolean; verbrauch?: boolean }) {
   if (!b) return null;
   const titel =
     b.regel === "v2" && b.teile
@@ -165,6 +165,7 @@ function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: bool
       : `Ausdauerkosten ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Wesenszug × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Widerstand gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
   return (
     <span className={`elm-lz is-${b.ton}${gross ? " is-gross" : ""} bc-t`} data-bc-tip={titel} data-testid="elm-last-zahl">
+      {verbrauch && b.last > 0 ? "−" : ""}
       {ZAHL.format(b.last)}
     </span>
   );
@@ -1250,9 +1251,13 @@ export default function EinsatzlisteModern(props: Props) {
               </span>
             ) : null}
             <span className="elm-vital">
-              <span className="elm-vital__k" data-testid={`elm-ausdauer-${slot.key}`}>
+              <span
+                className="elm-vital__k"
+                data-testid={`elm-ausdauer-${slot.key}`}
+                data-bc-tip={eigeneLast ? `Verbrauch dieses Einsatzes: ${ZAHL.format(eigeneLast.last)} Ausdauer. Erschöpfung vorher ${Math.round(eigeneLast.fatigueVorher)}, nachher ${Math.round(eigeneLast.fatigueNachher)}.` : undefined}
+              >
                 <small>Ausdauer</small>
-                <b>{eigeneLast ? <LastZahl b={eigeneLast} /> : "–"}</b>
+                <b>{eigeneLast ? <LastZahl b={eigeneLast} verbrauch /> : "–"}</b>
                 <span className={`elm-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
                   <i style={{ width: `${jetzt}%` }} />
                   <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
@@ -1295,7 +1300,7 @@ export default function EinsatzlisteModern(props: Props) {
             {vsSpielbar ? (
               <>
                 <span className="elm-vs__w bc-t"><small>Stärke</small>{f1(vsWert)}</span>
-                <span className="elm-vs__l bc-t"><small>Ausdauer</small><LastZahl b={vsLast} /></span>
+                <span className="elm-vs__l bc-t"><small>Ausdauer</small><LastZahl b={vsLast} verbrauch /></span>
                 {vsLast?.teile && vsLast.teile.zusatz !== 0 ? (
                   <span className={`elm-vs__t is-${vsLast.ton} bc-t`}>{vz(vsLast.teile.zusatz)}</span>
                 ) : null}
