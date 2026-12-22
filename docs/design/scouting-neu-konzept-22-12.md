@@ -1,10 +1,25 @@
 # Scouting neu: Konzept (22.12.)
 
-Stand: Entwurf von Fable nach Chris' Vorgaben vom 22.12. **Nichts davon ist gebaut.** Gebaut wird erst nach Chris' „bau das“.
-Klickbarer Entwurf: `public/mockups/scouting-neu-22-12.html` (vier Ansichten, echte Spieler aus dem Katalog, Team im Beispiel: Well Done).
+Stand: Entwurf von Fable nach Chris' Vorgaben vom 22.12. **Chris hat das Konzept am 22.12. abgenommen** („geiles Konzept ist abgenommen“) und dabei die Punkte im Abschnitt „Chris' Rückmeldung vom 22.12.“ ergänzt; sie sind unten eingearbeitet. **Gebaut ist davon noch nichts**, der Bau läuft in eigenen Aufträgen.
+Klickbarer Entwurf: `public/mockups/scouting-neu-22-12.html` (fünf Ansichten, echte Spieler aus dem Katalog, Team im Beispiel: Well Done).
 Bezug: `docs/design/spiel-bibel.md` (Abschnitt „Scouting“: Nebel statt Zahl; „Die KI spielt nach denselben Regeln und mit derselben Information wie der Mensch“; „Entscheiden statt Mikromanagement“; keine harten Deckel).
 
 Was von Chris stammt, steht ohne Zusatz da. Was ich dazugedacht habe, trägt **Vorschlag** und eine Nummer, damit Chris jeden Punkt einzeln annehmen oder streichen kann. Zahlen sind Startwerte, die Absicht gilt.
+
+## Chris' Rückmeldung vom 22.12. (eingearbeitet)
+
+- **Keine vorgefertigten Profile.** Man startet mit einem leeren Profil und klickt es sich zusammen.
+- **Bis zu drei Profile, gleichmäßig gescoutet.** Wer weniger anlegt, dessen Scouts schauen tiefer. Der Anteil je Profil (wenig, normal, viel) bleibt als Feinschraube.
+- **„Alle“ als Auswahl**, wo es Sinn ergibt (Alter, Art, Bereich, Disziplin, Klasse, Wechsel).
+- **Profil duplizieren**, um nur einzelne Punkte zu ändern.
+- **Mehrere Etiketten in einer Zeile heißen „eins davon“.**
+- **Farben nach dem Farbkonzept** bei Attributen und Eignung. Eine Spanne bekommt die Farbe ihrer Mitte, „30 bis 60“ also wie eine 45.
+- **Noten F bis S+ sind alt.** Ein ungesehener Wert zeigt „?“, danach die Spanne, am Ende die Zahl.
+- **„Art“ (Sofort stark, Hohes Potenzial, Schnäppchen, Söldner) darf nicht spoilern.** Sie rechnet nur mit dem ersten Eindruck.
+- **Dasselbe Prinzip in der Saison:** Man verteilt Scouting-Punkte auf Profile und weist keine einzelnen Scouts mehr zu. Das Scouting-Büro wird daran angepasst.
+- **Vergessen passt.** Offen ist die Rechnung, wie viele Spieler man je Büro-Stufe nach 1, 3, 5 und 10 Saisons kennt (kommt aus dem Thread „Scouting mit Punkten und Vergessen bauen“).
+- **Weltstars** kennt jeder zu 25 bis 30 %, nicht zu 50 %.
+- **Probetraining** gibt es vor dem Draft mit jedem, in der Saison nur mit Vereinslosen, weil die meisten Spieler dann bei anderen Teams sind.
 
 ## Das Ganze in fünf Sätzen
 
@@ -16,7 +31,9 @@ Was von Chris stammt, steht ohne Zusatz da. Was ich dazugedacht habe, trägt **V
 
 ## Die Grundregeln
 
-**Wissen in Prozent.** Jeder Spieler hat zwölf Werte (Power, Health und so weiter). Bei 0 % kennt dein Team keinen davon, bei 50 % sechs, bei 100 % alle zwölf. Der Scout schaut zuerst auf die Werte, die zu deiner Suche passen: Wer nach Hockey sucht, sieht zuerst, was im Hockey zählt.
+**Wissen in Prozent.** Jeder Spieler hat zwölf Werte (Power, Health und so weiter). Jeder Wert geht in drei Schritten auf: erst „?“, dann eine Spanne, dann die genaue Zahl. Bei 0 % sind alle zwölf ein „?“, bei 50 % haben alle zwölf eine Spanne, bei 100 % sind alle genau. Der Scout schaut zuerst auf die Werte, die zu deiner Suche passen: Wer nach Hockey sucht, sieht zuerst, was im Hockey zählt. Die alten Noten F bis S+ gibt es bei Fremden nicht mehr.
+
+**Farben.** Zahlen und Balken tragen die Stufenfarbe aus dem Farbkonzept (Blau ist das Beste, dann Grün, Gelb, Orange, Rot), verglichen mit allen Spielern. Eine Spanne ist gestrichelt umrandet und bekommt die Farbe ihrer Mitte. Das ist nur Anzeige, der wahre Wert liegt weiter überall in der Spanne gleich oft. Rot, Grün, Blau und Gold für POW, SPE, MEN und SOC stehen nur an Beschriftungen und Streifen, nie auf der Zahl.
 
 **Spannen.** Ohne Wissen ist die Spanne 20 Punkte breit (Stärke, jede der 20 Disziplinen, POW/SPE/MEN/SOC), beim Potenzial 30. Mit jedem gesehenen Wert wird sie enger. Eine Disziplin wird genau dann eng, wenn die Werte bekannt sind, die in ihr zählen. Bei 100 % steht die genaue Zahl da, nur beim Potenzial bleibt ein Rest von 7 Punkten (wie heute).
 
@@ -30,7 +47,9 @@ Was von Chris stammt, steht ohne Zusatz da. Was ich dazugedacht habe, trägt **V
 
 Die Reihenfolge ist die, die Chris genannt hat: Fragerunde, dann sofort der Pool, dann der Draft unserer 40 Teams, erst danach das Ausland. Das Spiel macht das heute schon so (siehe „Geprüft im Code“).
 
-**1. Suchprofil (Ansicht 1 im Entwurf).** Du klickst Etiketten an: Alter (U21, 21–23, 24–27, 28–31, Ü32), Art (Sofort stark, Hohes Potenzial, Schnäppchen, Söldner), stark in POW/SPE/MEN/SOC, Disziplin, Klasse, dazu Regler für Marktwert und Gehalt und die Frage, ab welchem Fit einer zu dir käme. In einer Zeile gilt „oder“, zwischen den Zeilen „und“. Bis zu drei Profile nebeneinander, zum Beispiel „Junge Talente“ und „Günstige Veteranen“.
+**1. Suchprofil (Ansicht 1 im Entwurf).** Du startest mit einem leeren Profil („Alle Spieler“) und klickst Etiketten an: Alter (U21, 21–23, 24–27, 28–31, Ü32), Art (Sofort stark, Hohes Potenzial, Schnäppchen, Söldner), stark in POW/SPE/MEN/SOC, Disziplin, Klasse, dazu Regler für Marktwert und Gehalt und die Frage, ab welchem Fit einer zu dir käme. Jede Zeile hat „Alle“. In einer Zeile gilt „eins davon“, zwischen den Zeilen „und“. Es gibt bis zu drei Profile. Sie teilen sich die Scout-Kraft gleichmäßig, mit weniger Profilen schaut der Scout tiefer. Ein Profil lässt sich duplizieren, wenn nur ein Punkt anders sein soll, zum Beispiel einmal U23 mit hohem Potenzial und einmal Ü32 als Schnäppchen.
+
+Die „Art“ verrät nichts: Sie rechnet wie die ganze Suche nur mit dem ersten Eindruck, den jeder hat. Ein Spieler mit dem Etikett „Hohes Potenzial“ kann sich als Niete herausstellen.
 
 Rechts läuft bei jedem Klick ein Trichter mit:
 
@@ -50,7 +69,11 @@ Die Zahlen im Trichter sind Schätzungen aus dem ersten Eindruck, den jeder hat,
 
 ## In der Saison
 
-**Der Scout arbeitet nach jedem Spieltag** (Ansicht 4). Die Profile von vor dem Draft laufen als Aufträge weiter und lassen sich jederzeit ändern. Die Punkte je Spieltag hängen am Scouting-Büro (Zahlen aus dem Thread „Scouting mit Punkten und Vergessen bauen“):
+**Derselbe Bildschirm wie vor dem Draft** (Ansicht 5 „Aufträge“). Die Profile von vor dem Draft laufen als Aufträge weiter und lassen sich jederzeit ändern. Statt einer einmaligen Reise gibt es Punkte je Spieltag. **Du weist keine einzelnen Scouts mehr zu**, du verteilst nur die Punkte auf deine bis zu drei Profile. Der Regler „tief oder breit“ sagt, ob der Scout lieber viele neue Spieler grob ansieht oder wenige ganz. In der Mitte sind das ohne Büro 12 neue grob, 4 halb und 2 ganz je Spieltag.
+
+**Das Scouting-Büro** wird dafür umgebaut: Jede Stufe bringt mehr Punkte je Spieltag, mehr nicht. Damit entfallen das Zuweisen einzelner Scouts, das Scout-Tempo und der Preis je zusätzlichem Auftrag (heute: erster gratis, jeder weitere kostet je Spieltag). Der letzte Punkt ist meine Folgerung und noch nicht von Chris bestätigt: Bei drei Profilen, die sich dieselben Punkte teilen, sind die Punkte selbst der Preis.
+
+**Der Scout arbeitet nach jedem Spieltag** (Ansicht 4 „Bericht“). Die Punkte je Spieltag hängen am Scouting-Büro (Zahlen aus dem Thread „Scouting mit Punkten und Vergessen bauen“):
 
 | Büro-Stufe | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
@@ -98,9 +121,9 @@ Jeder Mensch hat seine eigene Mappe, seine eigenen Profile und sein eigenes Wiss
 
 Jeder Punkt lässt sich einzeln streichen, ohne dass der Rest wackelt.
 
-- **Vorschlag 1, Draft-Reserve und Probetraining:** 800 Punkte hebst du dir für den Draft auf. Bist du dran und unsicher, lädst du einen Spieler zum Probetraining ein und siehst ihn sofort ganz. Wer schon halb bekannt ist, kostet die Hälfte. Das sind etwa 10 bis 15 sichere Blicke für 16 Picks, man muss also wählen.
+- **Vorschlag 1, Draft-Reserve und Probetraining:** 800 Punkte hebst du dir für den Draft auf. Bist du dran und unsicher, lädst du einen Spieler zum Probetraining ein und siehst ihn sofort ganz. Wer schon halb bekannt ist, kostet die Hälfte. Das sind etwa 10 bis 15 sichere Blicke für 16 Picks, man muss also wählen. **Chris, 22.12.:** In der Saison ist das schwierig, weil die meisten bei anderen Teams sind. Darum gilt: vor und im Draft mit jedem, in der Saison nur mit Vereinslosen.
 - **Vorschlag 2, Hausbekannte:** Jedes Team kennt von Anfang an rund 40 Spieler zu 25 %, die zu seiner Philosophie passen (jedes Team andere). So ist die Mappe nie leer, auch wenn jemand die Fragerunde überspringt.
-- **Vorschlag 3, Weltstars kennt jeder halb:** Die etwa 50 größten Namen der Welt sind für alle zu 50 % bekannt. Tyrael muss niemand entdecken, aber ob er wirklich noch so gut ist, weiß nur, wer hinschaut.
+- **Vorschlag 3, Weltstars kennt jeder ein Stück (Chris, 22.12.: 25 bis 30 %):** Die etwa 50 größten Namen der Welt sind für alle zu 25 bis 30 % bekannt. Tyrael muss niemand entdecken, aber ob er wirklich noch so gut ist, weiß nur, wer hinschaut.
 - **Vorschlag 4, Tipp des Tages:** Nach jedem Spieltag nennt der Scout drei aufgeschnappte Namen, du wählst einen, den er sich genau ansieht (60 %). Wählst du nicht, wählt er.
 - **Vorschlag 5, Gerüchte:** Vor dem Draft und in der Saison hörst du, was andere Teams suchen („Loaded Dice setzen alles auf wenige Söldner“) und siehst in der Mappe eine Marke „auch ein anderes Team hat ihn in der Mappe“. Das macht den Draft spannender und kostet keine Klicks.
 - **Vorschlag 6, Trefferquote am Saisonende:** Ein Satz im Saisonrückblick: „Dein Scout lag bei 7 von 10 Empfehlungen richtig.“ Gibt dem Büro-Ausbau ein Gesicht.
@@ -115,11 +138,11 @@ Jeder Punkt lässt sich einzeln streichen, ohne dass der Rest wackelt.
 
 - Wenn der Chefscout alles allein macht, wird Scouting zum Bericht, den man wegklickt. Dagegen stehen die drei echten Entscheidungen: Suchprofil, Sterne, Tipp des Tages. Fällt eine davon weg, sollte die Freude über Funde das tragen (deshalb nur wenige, starke Meldungen).
 - Bei 0 % sehen sich alle Spieler ähnlich („40 bis 60“). Eine lange Tabelle voller breiter Spannen liest niemand. Deshalb sortiert die Mappe nach dem Scout-Urteil und nicht nach einer Zahl.
-- Ohne Büro hält ein Team rund 250 Spieler frisch (jeder verblasste Spieler kostet 2 Punkte je Spieltag, 500 Punkte gibt es). Das ist eine weiche Grenze und so gewollt, aber wenn Chris an Pools von 800 bis 1.600 denkt, fühlt sich Stufe 0 eng an. Vorschlag 10 entschärft das.
+- Wie viele Spieler ein Team auf Dauer frisch hält, hängt an einer Feinheit des Vergessens: Kostet jeder Spieltag ohne Blick 2 %, sind es ohne Büro rund 250 Spieler. Startet ein kurzer Blick die 10 Spieltage neu, sind es viel mehr. Chris hat das Vergessen bestätigt und will die Rechnung sehen (wie viele kennt man je Stufe nach 1, 3, 5 und 10 Saisons). Sie kommt aus dem Rechenkern-Thread.
 
 **Wo es zu viel Klickerei wird**
 
-- Drei Profile mit je 50 Etiketten sind beim ersten Spiel viel. Darum gibt es zwei vorgeschlagene Profile aus der Team-Philosophie und den Knopf „Scout wählt selbst“.
+- Drei Profile mit je 50 Etiketten sind beim ersten Spiel viel. Darum startet man mit einem leeren Profil, das schon für sich funktioniert, es gibt „Duplizieren“ und den Knopf „Scout wählt selbst“. Vorgefertigte Profile gibt es nicht (Chris, 22.12.).
 - Verblasste Spieler einzeln auffrischen wäre Fleißarbeit. Das macht der Chefscout für alle Spieler mit Stern von selbst, der Knopf ist nur für Ausnahmen.
 - Im Draft 16-mal über Probetraining nachdenken ist in Ordnung, solange die Reserve klein bleibt. Mit 3.000 Punkten Reserve würde man jeden Pick prüfen und der Nebel wäre weg.
 
@@ -135,10 +158,13 @@ Jeder Punkt lässt sich einzeln streichen, ohne dass der Rest wackelt.
 
 ## Offene Fragen an Chris
 
-1. Heute sieht man bei Fremden die Noten F bis S+ für alle zwölf Werte. Im Konzept steht dort „?“ bis der Scout den Wert gesehen hat. Passt das?
-2. Die Zeilen-Regel im Suchprofil: in einer Zeile „oder“, zwischen den Zeilen „und“. Die heutige Auftragssuche verlangt bei POW/SPE/MEN/SOC alle angeklickten zugleich. Ich würde überall „oder“ nehmen, weil es sich leichter liest.
-3. Welche der zehn Vorschläge sollen rein, welche raus?
-4. Tempo des Vergessens (2 % je Spieltag nach 10 Spieltagen): zu schnell, wenn ein Team ohne Büro dadurch nur rund 250 Spieler frisch hält?
+Entschieden am 22.12.: „?“ statt Noten F bis S+, „eins davon“ in einer Zeile, Vergessen wie vorgeschlagen, Weltstars 25 bis 30 %, Probetraining in der Saison nur mit Vereinslosen.
+
+Noch offen:
+
+1. Welche der übrigen Vorschläge sollen rein (2, 4 bis 10)?
+2. Fällt der Preis je zusätzlichem Auftrag weg, wenn sich die Profile ohnehin dieselben Punkte teilen?
+3. Bleibt es bei drei Profilen auf jeder Büro-Stufe, oder bringt eine hohe Stufe ein viertes?
 
 ## Geprüft im Code
 
@@ -156,10 +182,13 @@ Jeder Punkt lässt sich einzeln streichen, ohne dass der Rest wackelt.
 ## Anhang für den Bau
 
 - **Verfahren „Zufallsschnitt“ für jede Spanne:** Bei 0 % liegt der wahre Wert in einer Zelle fester Breite, deren Raster je Spieler und Wert zufällig verschoben ist (Saat aus Spielstand, Team, Spieler, Wert). Für mehr Wissen wird die Zelle an einem **vorab gezogenen, vom wahren Wert unabhängigen** Punkt geteilt (zwischen 25 und 75 % der Zelle); gezeigt wird das Stück, in dem der wahre Wert liegt; wiederholen, bis die Zielbreite erreicht ist. Folgen: wahrer Wert gleichverteilt, Spannen verschachtelt (schrumpfen nur), aus zwei Ständen nichts rückrechenbar. Geld im Logarithmus. Code im Mockup: `feld`, `schneide`, `spanne`, `spanneGeld`.
-- **Zielbreiten:** Stärke 20 × (1 − bekannte Werte / 12); Disziplin 20 × Gewichtsanteil der unbekannten Werte; Säulen ebenso über ihre drei Werte; Potenzial 30 − 23 × Wissen; Geld Verhältnis 1,95 bei 0 % bis 1,05 bei 100 %.
+- **Attribute in drei Zuständen:** „?“ (zählt voll), Spanne 20 breit (zählt halb), genau (zählt nicht). Bis 50 % Wissen bekommt jedes Attribut in Suchreihenfolge eine Spanne, bis 100 % wird eins nach dem anderen genau (24 Schritte).
+- **Zielbreiten:** Stärke 20 × Mittel der Zählwerte; Disziplin 20 × nach Gewicht gemittelte Zählwerte; Säulen ebenso über ihre Werte; Potenzial 30 − 23 × Wissen; Geld Verhältnis 1,95 bei 0 % bis 1,05 bei 100 %.
 - **Falle:** Spannen der Disziplinen nicht aus den Spannen der Werte aufsummieren. Dann rutscht der wahre Wert zur Mitte (Summen vieler Zufallszahlen). Lage je gezeigtem Wert eigens ziehen.
 - **Wächter-Test:** über den ganzen Katalog je Wissensstufe zählen, in welchem Fünftel der Spanne der wahre Wert liegt (Soll je rund 20 %), und prüfen, dass jede engere Spanne in der weiteren liegt. Messwerte im Entwurf: 0 % 19/21/20/21/19, 25 % 21/19/21/20/19, 50 % 20/20/20/21/20; bei sehr engen Spannen (3 bis 4 breit) stören ganze Zahlen (75 %: 15/25/16/26/18).
 - **Schätzzahlen im Trichter** nur aus der 0-%-Sicht rechnen und runden (ab 100 auf Zehner, unter 10 als „unter 10“).
 - **KI und Mensch dieselbe Funktion** (`lib/scouting/klub-wissen.ts` laut Thread „KI nur Gescoutetes sehen lassen“), Stempel nach Regel-Stempel-Muster, nur neue Spiele.
 - **Mehrspieler:** Wissen, Profile, Sterne, Reserve je Team; Schreibwege über `authorizeServerRoomWrite`; delegierbar (`isBereichDelegiert`).
-- **Mockup-Aufruf:** `?ansicht=plan|mappe|draft|spieltag`, `?echt=1` blendet die wahren Werte als grünen Strich ein (nur zum Prüfen). Daten neu erzeugen: `npx tsx scripts/mockup-scouting-vor-draft-daten.ts W-D /tmp/svd-daten.json`.
+- **Farbe:** Stufe über `lib/foundation/stufen-farbe.ts` (Skala Absolut, Attribute fest), bei Spannen nach der Mitte der Spanne (Chris, 22.12.; das Farbkonzept nennt bisher die Untergrenze, `docs/regeln/farbkonzept.md` Abschnitt 7 ist beim Bau nachzuziehen). Spanne gestrichelt und nie gefüllt, genaue Zahl in Kästchen-Art C. Kennfarben nur an Etikett und Streifen.
+- **Saison-Regler tief/breit:** Anteil für neue Spieler = 0,9 × Reglerstand, der Rest je zur Hälfte auf „halb“ und „ganz“; bei Reglerstand zwei Drittel ergibt das die 60/20/20 aus dem Nachbar-Thread.
+- **Mockup-Aufruf:** `?ansicht=plan|mappe|draft|spieltag|buero`, `?beispiel=1` legt zwei Beispielprofile an, `?echt=1` blendet die wahren Werte als grünen Strich ein (nur zum Prüfen). Daten neu erzeugen: `npx tsx scripts/mockup-scouting-vor-draft-daten.ts W-D /tmp/svd-daten.json`.
