@@ -9,6 +9,7 @@
  * gebucht“); gelegt wird über denselben Weg wie vorher die Dropdowns (`onWahl` → Formplan-Speicherung).
  * Es wird nichts neu gerechnet.
  */
+import { PassendText } from "@/components/foundation/PassendText";
 import { formkartenReihen } from "@/lib/lineups/einsatzliste-platzkarte";
 import type { KartenWirkung } from "@/lib/lineups/formkarten-wirkung";
 import { FARB_NAME } from "@/app/foundation/legacy-lineup-lab/FormMoralBausteine";
@@ -82,6 +83,7 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
               {karten.map((k) => {
                 const nr = k.id === primaryId ? "1" : k.id === secondaryId ? "2" : null;
                 const waehlbar = nr != null || primaryFrei.has(k.id) || (k.wert > 0 && secondaryFrei.has(k.id));
+                const tipp = `${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}: ${k.passt ? "passt zur Disziplin-Farbe" : "fremde Farbe, halber Wert für alle"}; Farbbonus nur für Spieler, deren Klasse ${FARB_NAME[k.farbe] ?? k.farbe} ist. Im Team ${vz(k.teamSumme, 1)} Punkte${nr === "1" ? " (Primär)" : nr === "2" ? " (Sekundär)" : ""}. Klick legt oder nimmt zurück.`;
                 return (
                   <button
                     key={k.id}
@@ -91,11 +93,11 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
                     disabled={gesperrt || wartet || !waehlbar}
                     aria-pressed={nr != null}
                     data-testid={`elm-hka-${k.id}`}
-                    title={`${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}: ${k.passt ? "passt zur Disziplin-Farbe" : "fremde Farbe, halber Wert für alle"}; Farbbonus nur für Spieler, deren Klasse ${FARB_NAME[k.farbe] ?? k.farbe} ist. Im Team ${vz(k.teamSumme, 1)} Punkte${nr === "1" ? " (Primär)" : nr === "2" ? " (Sekundär)" : ""}. Klick legt oder nimmt zurück.`}
+                    title={tipp}
                     onClick={() => klick(k.id, k.wert)}
                   >
                     <strong className="bc-t">{vz(k.wert)}</strong>
-                    <span className="elm-hka__vo">{kachelName(k.spielerName)}</span>
+                    <PassendText className="elm-hka__vo" mindest={0.55} title={tipp}>{kachelName(k.spielerName)}</PassendText>
                     {nr ? <i className="elm-hka__nr">{nr}</i> : null}
                   </button>
                 );
