@@ -149,9 +149,9 @@
   gap: 0.5em;
 }
 .tl-knopf.is-haupt {
-  background: #7fdcf2;
-  border-color: #7fdcf2;
-  color: #06121a;
+  background: var(--bc-gold);
+  border-color: var(--bc-gold);
+  color: #17120a;
 }
 .tl-knopf.is-weg {
   color: var(--bc-warn);

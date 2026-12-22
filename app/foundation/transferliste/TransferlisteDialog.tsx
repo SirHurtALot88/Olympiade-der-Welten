@@ -142,7 +142,7 @@ export function TransferlisteDialog({
   }
 
   const vorschlaege: Array<{ name: string; wert: number | null }> = [
-    ...(ueblich != null ? [{ name: "Üblich", wert: ueblich }] : []),
+    ...(ueblich != null ? [{ name: "Verkaufswert", wert: ueblich }] : []),
     ...(marktwert > 0 ? [{ name: "Marktwert", wert: marktwert }, { name: "+25 %", wert: marktwert * 1.25 }] : []),
     { name: "Preis offen", wert: null },
   ];
@@ -170,7 +170,7 @@ export function TransferlisteDialog({
             <dd className="bc-t">{marktwert > 0 ? preisText(marktwert) : "—"}</dd>
           </div>
           <div title="Die Ablöse, mit der die KI-Klubs ohne Wunschpreis rechnen (Vertrag, Stärke, Nachfrage).">
-            <dt>Übliche Ablöse</dt>
+            <dt>Verkaufswert heute</dt>
             <dd className="bc-t">{abloese?.abloesefrei ? "ablösefrei" : ueblich != null ? preisText(ueblich) : "—"}</dd>
           </div>
         </dl>

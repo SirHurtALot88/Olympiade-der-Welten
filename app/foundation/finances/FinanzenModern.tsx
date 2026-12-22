@@ -1517,10 +1517,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <div
               className="fin-rek"
               key={`v-${v.activePlayerId}`}
-              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung vorgemerkt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
+              data-bc-tip={v.lage === "zugesagt" ? `Angebot angenommen, läuft ${v.fensterText}.` : v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung vorgemerkt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
             >
               <span>
-                <b>{v.vermittler ? "Vermittler" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
+                <b>{v.lage === "sucht" ? "Vermittler sucht" : v.lage === "angebot" ? "Angebot" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
               </span>
               <strong className="bc-t">
                 {v.erloesSchaetzung != null ? <Delta wert={v.erloesSchaetzung} suffix="C" schwelle={0.05} /> : v.vermittler ? `${zahl(v.vermittler.preisMin)}–${zahl(v.vermittler.preisMax)}` : "–"}

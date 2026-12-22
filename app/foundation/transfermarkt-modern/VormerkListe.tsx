@@ -37,7 +37,7 @@ export default function VormerkListe(props: {
         schreibKontext({ saveId: props.saveId, teamId: props.teamId, source: "sqlite", ...body }, { teamId: props.teamId, controlMode: props.controlMode, roomContext: props.roomContext }),
       );
       setDaten(antwort);
-      props.onAnzahl?.(antwort.zeilen?.length ?? 0);
+      props.onAnzahl?.(antwort.zeilen?.filter((z) => !z.offen).length ?? 0);
     },
     [props],
   );
@@ -106,7 +106,7 @@ export default function VormerkListe(props: {
                 <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : ART_TEXT[z.art]}</span>
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
-                <span className="vml-wann">{z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
+                <span className="vml-wann">{z.offen ? "noch nicht zugesagt" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>
                 <span className="vml-betrag t">{z.reserviert != null ? `reserviert ${betragC(z.reserviert)}` : ""}</span>
                 <span className="sp" />

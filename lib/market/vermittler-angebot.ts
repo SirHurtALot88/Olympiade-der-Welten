@@ -10,8 +10,11 @@ import type { AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { angebotVorgangAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import { angebotLebt, hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { vermittlerAktiv } from "@/lib/market/spielervermittler";
+import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { legeVermittlerAuslandsAngebot } from "@/lib/schatten/auslands-angebote";
 import { vermittlerAngebotRegelFuer as stempelFuer } from "@/lib/resolve/vermittler-angebot";
+
+export { vermittlerAngebotStand };
 
 /** Gilt „erst fragen, dann verkaufen“? Nur zusammen mit dem Vermittler und dem Angebots-Vorgang (sonst gibt es kein Annehmen). */
 export function verkauftNurNachZusage(gameState: GameState): boolean {
@@ -27,21 +30,6 @@ const auslandEigene = (gameState: GameState, teamId: string, playerId: string) =
   (gameState.seasonState.auslandsAngebotListe ?? []).filter(
     (a) => a.verkaufsweg?.art === "vermittler" && a.seasonId === gameState.season.id && a.teamId === teamId && a.playerId === playerId,
   );
-
-/** Was gerade zu diesem Auftrag laeuft: ein offenes Angebot im Postfach oder eine Zusage. */
-export function vermittlerAngebotStand(
-  gameState: GameState,
-  teamId: string,
-  playerId: string,
-): { status: "offen" | "angenommen"; klubId: string; klubName: string; betrag: number } | null {
-  const angebot = eigene(gameState, teamId, playerId).find((a) => a.status === "offen" || a.status === "angenommen");
-  if (angebot) {
-    const klubName = gameState.teams.find((t) => t.teamId === angebot.kaeuferTeamId)?.name ?? angebot.kaeuferTeamId;
-    return { status: angebot.status as "offen" | "angenommen", klubId: angebot.kaeuferTeamId, klubName, betrag: angebot.betrag };
-  }
-  const dort = auslandEigene(gameState, teamId, playerId).find((a) => a.status === "offen" || a.status === "angenommen");
-  return dort ? { status: dort.status as "offen" | "angenommen", klubId: dort.kaeuferId, klubName: `${dort.kaeuferName} (Ausland)`, betrag: dort.betrag } : null;
-}
 
 /**
  * Fuer jeden Auftrag eines Menschen ohne laufendes Angebot das beste neue ins Postfach legen (aus `vermittler.angebote`, beste zuerst).
