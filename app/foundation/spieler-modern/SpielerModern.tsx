@@ -55,6 +55,7 @@ import {
   passtFilter,
   streuHoehe,
   vertragsKlasse,
+  vertragsKlasseText,
   verletzungSpieltage,
   type SpielerFilter,
   type SpielerZeile,
@@ -144,6 +145,7 @@ import {
   stufenKlasseFuer,
   type StufenSchwellen,
 } from "@/lib/foundation/stufen-farbe";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -557,7 +559,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   filter.rassen.forEach((k) => aktiveFilter.push({ id: `ra-${k}`, text: k, weg: () => umschalten("rassen", k) }));
   filter.teams.forEach((k) => aktiveFilter.push({ id: `tm-${k}`, text: gameState.teams.find((t) => t.teamId === k)?.name ?? k, weg: () => umschalten("teams", k) }));
   if (filter.mwKlasse != null) aktiveFilter.push({ id: "mw", text: `Marktwert ${MW_KLASSEN[filter.mwKlasse]![2]} C`, weg: () => setzeFilter({ mwKlasse: null }) });
-  if (filter.vertrag != null) aktiveFilter.push({ id: "vt", text: `Vertrag: ${VERTRAG_KLASSEN.find((v) => v[0] === filter.vertrag)?.[1]}`, weg: () => setzeFilter({ vertrag: null }) });
+  if (filter.vertrag != null) aktiveFilter.push({ id: "vt", text: `Vertrag: ${vertragsKlasseText(filter.vertrag, gameState)}`, weg: () => setzeFilter({ vertrag: null }) });
   if (filter.disziplin != null)
     aktiveFilter.push({
       id: "dz",
@@ -662,14 +664,12 @@ export default function SpielerModern(props: SpielerModernProps) {
   };
 
   const vertragZelle = (z: SpielerZeile) => {
-    if (z.rest == null) return <span className="spm-zu">–</span>;
-    const aus = vertragLaeuftAus(z.rest);
+    if (z.vertragBis == null) return <span className="spm-zu">–</span>;
+    const aus = z.rest != null && vertragLaeuftAus(z.rest);
     return (
-      <span className="spm-pips" title={aus ? "Vertrag läuft aus (Restlaufzeit 0, öffentlich)" : `Noch ${z.rest} ${z.rest === 1 ? "Saison" : "Saisons"} (öffentlich)`}>
+      <span className="spm-pips spm-vt" title={aus ? "Vertrag läuft aus (öffentlich)" : "Letzte Vertragssaison (öffentlich)"}>
         {aus ? <i className="w" /> : null}
-        {[1, 2, 3, 4].map((i) => (
-          <i key={i} className={i <= z.rest! ? "v" : undefined} />
-        ))}
+        <VertragsEnde saison={z.vertragBis} />
       </span>
     );
   };
@@ -803,7 +803,7 @@ export default function SpielerModern(props: SpielerModernProps) {
       },
     },
     geh: { key: "geh", titel: "Gehalt / Saison", breite: W(6), rechts: true, tip: "Groß je Saison, klein je Spieltag. Fremde Spieler im Nebel in Vierer-Stufen, freie Spieler: Forderung.", zelle: gehaltZelle },
-    vt: { key: "vt", titel: "Vertrag", breite: W(3.8), tip: "Restlaufzeit in Saisons. Öffentlich.", zelle: vertragZelle },
+    vt: { key: "vt", titel: "Vertrag", breite: W(6.4), tip: "Letzte Vertragssaison. Öffentlich.", zelle: vertragZelle },
     traits: { key: "traits", titel: "Wesenszüge", breite: `minmax(${W(7)},0.9fr)`, tip: "Positive Wesenszüge grün, negative rot (öffentlich)", zelle: traitsZelle },
     ppbar: {
       key: "ppe", titel: "PP je Einsatz · Top ≈ 5", breite: W(10), tip: "Balken bis 5 = Zielmarke der PP-Skala",
@@ -1323,9 +1323,9 @@ export default function SpielerModern(props: SpielerModernProps) {
                 <div className="histx">{MW_KLASSEN.map((k) => <span key={k[2]}>{k[2]}</span>)}</div>
               </section>
               <section>
-                <h4>Vertrag <small>Restlaufzeit</small></h4>
+                <h4>Vertrag <small>Vertragsende</small></h4>
                 <div className="ch">
-                  {VERTRAG_KLASSEN.map(([v, t]) => chip(filter.vertrag === v, <>{t} <small>{zaehle("vt", (z) => vertragsKlasse(z.rest) === v)}</small></>, () => setzeFilter({ vertrag: filter.vertrag === v ? null : v }), t))}
+                  {VERTRAG_KLASSEN.map(([v]) => [v, vertragsKlasseText(v, gameState)] as const).map(([v, t]) => chip(filter.vertrag === v, <>{t} <small>{zaehle("vt", (z) => vertragsKlasse(z.rest) === v)}</small></>, () => setzeFilter({ vertrag: filter.vertrag === v ? null : v }), t))}
                 </div>
               </section>
               <section>

@@ -50,7 +50,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const beschaeftigt = props.busy && preview != null;
   useEscSchliesst(!beschaeftigt, props.onSchliessen);
 
-  const { info, besteDisziplin, bild, gehalt, laufzeit, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
+  const { info, besteDisziplin, bild, gehalt, laufzeit, vertragBis, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
   const restgehalt = preview?.buyoutCost ?? 0;
   const netto = preview?.netProceeds ?? preis;
   const zumMw = preis != null && mw != null ? preis - mw : null;
@@ -99,7 +99,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           </div>
           <div className="dg">
             {/* Spieler und Vertrag heute */}
-            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg />
+            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} vertragBis={vertragBis} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg />
             {/* Leistung und Zustand */}
             <LeistungsSpalte info={info} modus="verl" laedt={false} />
             {/* Verkauf jetzt */}

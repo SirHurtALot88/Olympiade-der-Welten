@@ -11,6 +11,8 @@ import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { baueKaderBlick, einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
@@ -199,11 +201,11 @@ export function VerhandlungUeberblick({ data, modell, meinTeamId }: { data: Play
             text="Du übernimmst nicht diesen Vertrag, sondern handelst im Fenster einen neuen aus."
           />
           <Kennzahl
-            label="Läuft noch"
-            wert={data.contractLength != null ? `${data.contractLength} ${data.contractLength === 1 ? "Saison" : "Saisons"}` : "—"}
+            label="Vertrag"
+            wert={<VertragsEnde saison={vertragsEndSaisonFuerSpieler(gameState, data.playerId, data.teamId)} zweiteilig />}
             sub="beim alten Klub"
             wort
-            titel="Restlaufzeit"
+            titel="Letzte Vertragssaison"
             text="Am Vertragsende wäre er ablösefrei. Bis dahin kostet er Ablöse."
           />
           <Kennzahl

@@ -12,6 +12,7 @@
  */
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { stufenSchwellenAusPool, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
+import { transferVertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 /** „Saison 2“ aus der Saison-Kennung (`season-2`); sonst der Name. Deutsch, wie die ganze App. */
 export function saisonText(seasonId: string | null | undefined, seasonName?: string | null): string {
@@ -146,6 +147,8 @@ export type TransferZeile = {
   netto: number | null;
   gehalt: number;
   laufzeit: number;
+  /** Letzte Vertragssaison laut Buchung (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mwDamals: number;
   weg: string;
   happenedAt: string;
@@ -194,6 +197,7 @@ export function transferZeilen(gameState: GameState, teamId: string, seasonId?: 
       netto: t.netCashImpact ?? (t.buyoutCost != null ? t.fee - t.buyoutCost : null),
       gehalt: t.salary,
       laufzeit: t.remainingContractLength,
+      vertragBis: transferVertragsEndSaison(t, gameState.season?.matchdayIds?.length),
       mwDamals: t.marketValue,
       weg: wegText(t.source, t.phase),
       happenedAt: t.happenedAt,

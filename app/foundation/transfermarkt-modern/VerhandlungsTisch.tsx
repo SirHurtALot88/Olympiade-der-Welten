@@ -32,6 +32,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { angebotAmTisch } from "./tisch-angebot";
+import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -131,7 +132,7 @@ type Stand = {
   /** Nur Verlaengerung: hoechste Laufzeit, die die Moral zulaesst (`null` = keine Grenze). */
   moralLimit: number | null;
   /** Nur Verlaengerung mitten in der Saison: ab wann und mit welchem Gehalt je Spieltag. */
-  inSaison: { abSpieltag: number; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
+  inSaison: { abSpieltag: number; endSaisonNummer?: number | null; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
 };
 
 type Antwort = {
@@ -247,7 +248,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const { modus, saveId, seasonId, teamId, source, controlMode, roomContext, playerId, name } = props;
   const pr = pronomen(props.geschlecht);
   // VK entfaellt (Chris 21.12.): kein Verkaufswert in der Oberflaeche; "ablösefrei" nur, wo der Stempel `vkWeg` die Rechnung stellt.
-  const vkWeg = vkWegAktivFuer(useFoundationStateOptional()?.gameState ?? null);
+  const gameState = useFoundationStateOptional()?.gameState ?? null;
+  const vkWeg = vkWegAktivFuer(gameState);
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -372,7 +374,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
+        text: `${name} will mindestens ${laufzeitKlammerText(gameState, lz.mindest)} oder geht.${modus === "verl" ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -410,7 +412,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         art: "gegen",
         titel: "Beim Gehalt einig, Vertrag noch nicht",
         text: b
-          ? `${name} will ${b.contractLength} Saison${b.contractLength === 1 ? "" : "s"} und die Form „${CONTRACT_SHAPE_LABELS[b.contractShape]}“.`
+          ? `${name} will ${laufzeitKlammerText(gameState, b.contractLength)} und die Form „${CONTRACT_SHAPE_LABELS[b.contractShape]}“.`
           : `${name} will eine andere Laufzeit oder Form.`,
         gegenBedingungen: b,
       });
@@ -751,7 +753,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                           className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
+                          title={ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -759,9 +761,12 @@ export default function VerhandlungsTisch(props: TischProps) {
                       );
                     })}
                   </div>
+                  {(laenge ?? wunschLaenge) != null ? (
+                    <div className="lz-wahl" data-testid="tisch-laufzeit-ende">{laufzeitAuswahlText(gameState, (laenge ?? wunschLaenge)!)}</div>
+                  ) : null}
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
-                      {laufzeitForderungSatz(stand.laufzeit)}
+                      {laufzeitForderungSatz(stand.laufzeit, gameState)}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
@@ -819,7 +824,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {antwort.mindestLaufzeit != null && (
                     <span className="antw-wahl">
                       <button type="button" className="knopf klein" onClick={() => { setLaenge(antwort.mindestLaufzeit ?? null); setAntwort(null); }} data-testid="tisch-mindest-anbieten">
-                        {antwort.mindestLaufzeit} {antwort.mindestLaufzeit === 1 ? "Saison" : "Saisons"} anbieten
+                        {laufzeitKlammerText(gameState, antwort.mindestLaufzeit)} anbieten
                       </button>
                       {modus === "verl" && (
                         <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
@@ -850,7 +855,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div className="z"><span>Kasse heute</span><b className="t">{betragC(props.cash)}</b></div>
                   <div className="z"><span>Ablöse</span><b className="t minus">−{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
                   {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
-                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld)}>
+                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld, gameState ? neuerVertragEndSaison(gameState, stand.neg.handgeld.laufzeit) : null)}>
                       <span>Handgeld bei Unterschrift</span>
                       <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
                     </div>
@@ -870,7 +875,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </div>
                   {stand?.inSaison ? (
                     <div className="hin a" data-testid="tisch-in-saison">
-                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonLabel ? `, läuft bis Ende ${stand.inSaison.endSaisonLabel}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
+                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
                     </div>
                   ) : (
                     <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann{vkWeg ? " ablösefrei" : ""}.</div>

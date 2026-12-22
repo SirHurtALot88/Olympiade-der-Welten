@@ -138,7 +138,7 @@ describe("Vertrag: die eine Auslauf-Regel der App", () => {
     expect(vertragsKlasse(2)).toBe(2);
     expect(vertragsKlasse(5)).toBe(3);
     expect(vertragsKlasse(null)).toBeNull();
-    expect(VERTRAG_KLASSEN.map((v) => v[1])).toEqual(["läuft aus", "+1 Saison", "+2 Saisons", "später"]);
+    expect(VERTRAG_KLASSEN.map((v) => v[1])).toEqual(["läuft aus", "nächstes Ende", "übernächstes Ende", "später"]);
   });
 });
 

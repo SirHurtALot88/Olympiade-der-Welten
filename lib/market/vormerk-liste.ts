@@ -10,6 +10,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 
 export type VormerkArt = "kauf" | "verkauf" | "verlaengerung" | "angebot";
 
@@ -106,7 +107,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       portraitUrl: portraitUrl(gameState, l.playerId),
       fensterText: "mit den Verträgen zum Saisonende",
       reserviert: null,
-      detail: `${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}`,
+      detail: laufzeitAuswahlText(gameState, l.laufzeit, naechsteSaisonNummer(gameState)),
       vorgemerktAm: l.vorgemerktAm,
     });
   }

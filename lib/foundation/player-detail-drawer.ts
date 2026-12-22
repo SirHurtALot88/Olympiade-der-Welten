@@ -176,6 +176,7 @@ import {
 } from "@/lib/training/training-levelup-service";
 import type { PlayerProgressionForecast } from "@/lib/training/training-plan-types";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 type PlayerDrawerAxisCard = {
   id: "pow" | "spe" | "men" | "soc";
@@ -2808,7 +2809,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       // Richtpreis der Ablöse (P1a): wie der Verkaufswert nur für den eigenen Spieler; Fremde zeigen nur den Marktwert.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry))
+          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry), vertragsEndSaison(input.gameState, rosterEntry))
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),

@@ -24,15 +24,17 @@ export function spielerSpruch(
   formatiereGehalt: (gehalt: number) => string,
   /** Geschlecht des Spielers (m/f/n): die Rolle steht in seiner Form („Stammspielerin“). */
   gender?: string | null,
+  /** Wie eine geforderte Länge genannt wird; die Oberfläche hängt das Vertragsende an. */
+  laufzeitText: (n: number) => string = jahre,
 ): string | null {
   if (antwort === "zusage") return rolle ? `Abgemacht. Ich komme als ${rollenNameFuer(rollenInfo(rolle).name, gender)}.` : "Abgemacht.";
   if (antwort === "lowball") return "Das ist nicht dein Ernst. Komm mit einer Zahl wieder, über die man reden kann.";
-  if (antwort === "zu_kurz") return gegen?.laufzeit ? `So kurz binde ich mich nicht. Mindestens ${jahre(gegen.laufzeit)}.` : "So kurz binde ich mich nicht.";
+  if (antwort === "zu_kurz") return gegen?.laufzeit ? `So kurz binde ich mich nicht. Mindestens ${laufzeitText(gegen.laufzeit)}.` : "So kurz binde ich mich nicht.";
   if (antwort === "nein") return NEIN_TEXT[neinGrund ?? "geld"];
   if (antwort === "gegen" && gegen) {
     if (gegen.gehalt != null) return `Für ${formatiereGehalt(gegen.gehalt)} je Saison bin ich dabei.`;
     const form: ContractShape | null = gegen.form;
-    return `${gegen.laufzeit ? jahre(gegen.laufzeit) : "Diese Laufzeit"}${form ? ` und „${CONTRACT_SHAPE_LABELS[form]}“` : ""}, dann reden wir.`;
+    return `${gegen.laufzeit ? laufzeitText(gegen.laufzeit) : "Diese Laufzeit"}${form ? ` und „${CONTRACT_SHAPE_LABELS[form]}“` : ""}, dann reden wir.`;
   }
   return null;
 }

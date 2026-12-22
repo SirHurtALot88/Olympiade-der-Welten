@@ -868,7 +868,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                     {teuer ? (
                       <span className="tag w" title="sprengt die Kasse samt Reserve für die Pflichtplätze">zu teuer</span>
                     ) : dran ? (
-                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert">Picken</button>
+                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}>Picken</button>
                     ) : null}
                   </>
                 ) : (
@@ -980,7 +980,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 style={{ flex: 1 }}
                 disabled={!(mein.darfPicken && !teuer)}
                 onClick={() => void aktionen.pick(z.item.playerId, z.item.name)}
-                title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert"
+                title={`Draft-Vertrag: ${k.draftVertrag}, Gehalt wie angezeigt, Ablöse = Marktwert`}
                 data-testid="draft-mein-picken"
               >
                 {teuer

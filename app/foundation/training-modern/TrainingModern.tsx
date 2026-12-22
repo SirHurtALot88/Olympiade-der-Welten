@@ -79,6 +79,7 @@ import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute"
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -1362,8 +1363,7 @@ function SpielerAnsicht({
             <div className="te-kv">
               <span>Vertrag</span>
               <b className="bc-t">
-                noch {zeile.row.economy.contractLength} Saison
-                {zeile.row.economy.contractLength === 1 ? "" : "en"}
+                <VertragsEnde saison={zeile.row.economy.vertragBisSaison} />
               </b>
             </div>
           ) : null}

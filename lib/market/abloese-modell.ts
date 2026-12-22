@@ -279,12 +279,12 @@ const GRUND_TEXT: Record<Exclude<AbloeseBegrenzung, null>, string> = {
 };
 
 /** Hover-Text mit allen Faktoren (Konzept 8: „die Ablöse zeigt ihre Faktoren per Hover“). Deutsches Zahlenformat, Einheit C. */
-export function abloeseHoverText(e: AbloeseErgebnis): string {
+export function abloeseHoverText(e: AbloeseErgebnis, endSaison?: number | null): string {
   const z = (n: number, s = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: s, maximumFractionDigits: s });
   if (e.abloesefrei) return `Der Vertrag läuft aus: ablösefrei, es kommt nichts zurück. Marktwert ${z(e.marktwert, 1)} C.`;
   const rest = e.restSaisons >= 1 ? `${z(e.restSaisons, 1)} Saisons` : `${z(e.restSaisons, 1)} Saison`;
   return [
-    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${rest} Rest) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
+    `Richtpreis ${z(e.richtpreis, 1)} C = Marktwert ${z(e.marktwert, 1)} C × ${e.faktoren.bracket === 1 && e.bracketVoll !== 1 ? "(kein Bracket im Preis)" : `Bracket ${z(e.faktoren.bracket)} (halbe Spreizung des Faktors ${z(e.bracketVoll)})`} × Vertrag ${z(e.faktoren.vertrag)} (${endSaison != null ? `bis einschl. S${endSaison}, gerechnet mit ${rest} Rest` : `${rest} Rest`}) × Abgabedruck ${z(e.faktoren.abgabedruck)} × Nachfrage ${z(e.faktoren.nachfrage)} × Wechselwunsch ${z(e.faktoren.wechselwunsch)}.`,
     "Der Vertrag wirkt erst unter einer Saison Rest; Abgabedruck gibt es nur für Überzählige im Kader.",
     "In dieser Ansicht stehen Nachfrage und Wechselwunsch auf neutral; im Kaufangebot (Stempel verhandlungInteressen) zählen Mitbieter, Rivalen und der Wechselwunsch des Spielers.",
     e.begrenztDurch ? GRUND_TEXT[e.begrenztDurch] : "",
@@ -297,7 +297,7 @@ export function abloeseHoverText(e: AbloeseErgebnis): string {
 /** Die schlanke, serialisierbare Fassung für Oberfläche und API. */
 export type AbloeseAnzeige = Pick<AbloeseErgebnis, "richtpreis" | "marktwert" | "faktoren" | "restSaisons" | "begrenztDurch" | "abloesefrei"> & { hover: string };
 
-export function abloeseAnzeige(e: AbloeseErgebnis | null): AbloeseAnzeige | null {
+export function abloeseAnzeige(e: AbloeseErgebnis | null, endSaison?: number | null): AbloeseAnzeige | null {
   if (!e) return null;
   return {
     richtpreis: e.richtpreis,
@@ -306,6 +306,6 @@ export function abloeseAnzeige(e: AbloeseErgebnis | null): AbloeseAnzeige | null
     restSaisons: e.restSaisons,
     begrenztDurch: e.begrenztDurch,
     abloesefrei: e.abloesefrei,
-    hover: abloeseHoverText(e),
+    hover: abloeseHoverText(e, endSaison),
   };
 }

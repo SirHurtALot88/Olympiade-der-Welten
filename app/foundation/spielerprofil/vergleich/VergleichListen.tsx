@@ -17,6 +17,8 @@ import {
   type DiffSortierung,
 } from "@/lib/foundation/spielerprofil-vergleich-modell";
 import { marktwertGeld, Tafel, geld, zahl } from "../bausteine";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { AttributWert, untergrenzeAusBereich } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { FeldKaestchen, type StartFelder } from "../start/start-felder";
@@ -215,7 +217,12 @@ function markZeilen(a: Spieler, b: Spieler): Zeile[] {
   const mwVerdeckt = [a, b].some((s) => s.data.marktwertSpanne && !s.data.marktwertSpanne.exakt);
   zeilen.push({ id: "marktwert", label: "Marktwert", a: spanneZelle(a), b: spanneZelle(b), diff: mwVerdeckt ? null : vergleichDiff(a.data.marketValue, b.data.marketValue, { stellen: 1, art: "mehr" }), tip: "Mehr ist grün" });
   zeile("gehalt", "Gehalt je Saison", a.data.salary, b.data.salary, 2, "weniger", (w) => geldZelle(w, 2), "Weniger Gehalt ist grün");
-  zeile("vertrag", "Vertrag", a.data.contractLength, b.data.contractLength, 0, "neutral", (w) => <Zahl wert={w} zusatz={w === 1 ? " Saison" : " Saisons"} />, "Laufzeit, keine Wertung");
+  const vertragZelle = (s: Spieler) => (
+    <b className="vgl-zahl">
+      <VertragsEnde saison={vertragsEndSaisonFuerSpieler(s.modell.gameState, s.data.playerId, s.data.teamId)} />
+    </b>
+  );
+  zeilen.push({ id: "vertrag", label: "Vertrag", a: vertragZelle(a), b: vertragZelle(b), diff: null, tip: "Letzte Vertragssaison, keine Wertung" });
   zeile("kaufpreis", "Gekauft für", a.data.purchasePrice, b.data.purchasePrice, 1, "neutral", (w) => geldZelle(w, 1), "Keine Wertung");
   return zeilen;
 }

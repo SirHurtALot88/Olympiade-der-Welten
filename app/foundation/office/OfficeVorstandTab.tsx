@@ -18,6 +18,7 @@ import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
 import { stufeFuerVertrauen, ALLES_PUFFER_ANTEIL, vorstandBereichText, vorstandStufenBereiche } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { VorstandBitteArt } from "@/lib/data/olyDataTypes";
 import { C, prozent, vz, vzKlasse, zahl } from "./office-format";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 const STATUS_TEXT: Record<OfficeZiel["status"], string> = {
   completed: "Erfüllt",
@@ -123,7 +124,7 @@ function Zielkarte({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
             <b className="off-liebling__name">{liebling.name}</b>
             <small>
               {liebling.className ?? ""}
-              {liebling.vertragBisSaison != null ? ` · Vertrag bis Ende Saison ${liebling.vertragBisSaison}` : ""}
+              {liebling.vertragBisSaison != null ? ` · Vertrag ${bisEinschlText(liebling.vertragBisSaison)}` : ""}
               {` · ${liebling.quelle === "vorsaison" ? "Bester der Vorsaison" : liebling.quelle === "marktwert" ? "Teuerster im Kader (Saisonstart)" : "Bester dieser Saison"}, PP ${zahl(liebling.pp, 1)}`}
             </small>
           </div>

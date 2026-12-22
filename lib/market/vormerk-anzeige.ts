@@ -14,6 +14,7 @@ import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-co
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
+import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -172,13 +173,13 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
 /** Spieler-Marker fuer Kader-Listen: „geht“ (Verkauf vorgemerkt), „verlängert“ (Verlängerung vorgemerkt) je Kader-Eintrag. */
 export type VormerkMarker = { art: "geht" | "verlaengert"; text: string; titel: string };
 
-export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige): Map<string, VormerkMarker> {
+export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: GameState): Map<string, VormerkMarker> {
   const karte = new Map<string, VormerkMarker>();
   for (const l of anzeige.verlaengerungen) {
     karte.set(l.activePlayerId, {
       art: "verlaengert",
       text: "bleibt",
-      titel: `Verlängerung vorgemerkt: ${l.laufzeit} ${l.laufzeit === 1 ? "Saison" : "Saisons"}, läuft mit den Verträgen zum Saisonende.`,
+      titel: `Verlängerung vorgemerkt: ${laufzeitAuswahlText(gameState, l.laufzeit, naechsteSaisonNummer(gameState))}; läuft mit den Verträgen zum Saisonende.`,
     });
   }
   for (const v of anzeige.verkaeufe) {

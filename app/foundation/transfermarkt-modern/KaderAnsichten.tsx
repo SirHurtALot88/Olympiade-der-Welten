@@ -28,6 +28,11 @@ import type { TransfermarktV2RosterRow } from "./tm-typen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import VermittlerKasten, { VERMITTLER_GRUND, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -105,13 +110,8 @@ const LISTE_GRUND: Record<string, string> = {
   spieler_nicht_im_team: "Der Spieler gehört nicht zu diesem Team.",
 };
 
-function Laufzeit({ n }: { n: number | null }) {
-  const wert = n ?? 0;
-  return (
-    <span className={`lz${wert <= 1 ? " kurz" : ""}`} title={`${wert} Saison${wert === 1 ? "" : "s"} Restlaufzeit`}>
-      {[1, 2, 3, 4].map((i) => <i key={i} className={i <= wert ? "" : "o"} />)}
-    </span>
-  );
+function Laufzeit({ n, bis }: { n: number | null; bis: number | null }) {
+  return <VertragsEnde saison={bis} className={`lz-ende t${(n ?? 0) <= 1 ? " kurz" : ""}`} />;
 }
 
 /** Sortierbarer Spaltenkopf der Kader-Tabellen: Klick sortiert, nochmal klicken dreht die Richtung. */
@@ -142,7 +142,7 @@ export default function KaderAnsichten(props: Props) {
   const { modus, teamId } = props;
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): dieselbe Rechenstelle wie Chronik und Finanzen, nur das eigene Team.
   const vormerkGameState = useFoundationStateOptional()?.gameState ?? null;
-  const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId)) : null), [vormerkGameState, teamId]);
+  const vormerkMarker = useMemo(() => (vormerkGameState ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(vormerkGameState, teamId), vormerkGameState) : null), [vormerkGameState, teamId]);
   // Sofortige Anzeige (Auftrag 0c): ein verkaufter Spieler verschwindet aus der Liste, sobald der Server bestaetigt hat —
   // das Nachladen des ganzen Spielstands laeuft danach im Hintergrund und ersetzt diese Zeilen ohnehin.
   const [verkaufteIds, setVerkaufteIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -345,6 +345,8 @@ export default function KaderAnsichten(props: Props) {
     return jahre;
   }, [rosterRows]);
   const lastMax = Math.max(1, ...last);
+  // Erste Saison der Säulen: nach der Saisonende-Alterung zählt der Countdown ab der kommenden Saison.
+  const lastBasis = vormerkGameState ? (hasSeasonEndContractTickApplied(vormerkGameState) ? ersteGedeckteSaisonNummer(vormerkGameState) : getCurrentSeasonNumber(vormerkGameState)) : null;
   const auslaufend = sortiert.filter((r) => (r.contractLength ?? 0) <= 1);
 
   const kopfSpalten = modus === "verkauf";
@@ -361,11 +363,11 @@ export default function KaderAnsichten(props: Props) {
           <div className="mz kopf">
             {kopfSpalten ? (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span /><SK k={kopf("laufzeit")}>Restlaufzeit</SK>
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("stamm")}>Stamm in</SK><SK k={kopf("mw")} re>Marktwert</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><SK k={kopf("pp")}>Saison-PP</SK><span /><SK k={kopf("laufzeit")}>Vertrag</SK>
               </>
             ) : (
               <>
-                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span /><SK k={kopf("laufzeit")}>Laufzeit</SK><SK k={kopf("status")}>Status</SK><span />
+                <span /><SK k={kopf("name")}>Spieler</SK><SK k={kopf("pp")}>Saison-PP</SK><SK k={kopf("gehalt")} re>je Saison</SK><SK k={kopf("gehalt")} re>je Spieltag</SK><span /><SK k={kopf("laufzeit")}>Vertrag</SK><SK k={kopf("status")}>Status</SK><span />
               </>
             )}
           </div>
@@ -397,7 +399,7 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     {pp}
                     <span />
-                    <Laufzeit n={r.contractLength} />
+                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                   </>
                 ) : (
                   <>
@@ -405,7 +407,7 @@ export default function KaderAnsichten(props: Props) {
                     <span className="re"><b className="t">{de(r.salary ?? 0, 1)}</b></span>
                     <span className="re klein">{de(jeSpieltag(r.salary) ?? 0, 2)}</span>
                     <span />
-                    <Laufzeit n={r.contractLength} />
+                    <Laufzeit n={r.contractLength} bis={vertragsEndSaisonFuerSpieler(vormerkGameState, r.playerId, teamId)} />
                     <span><span className={`tag ${aus ? "a" : "g"}`}>{aus ? "läuft aus" : "läuft"}</span></span>
                     <button type="button" className="knopf klein" disabled={!props.darfVerwalten} onClick={(e) => { e.stopPropagation(); props.onVerlaengern(r.playerId); }} data-testid="tm-verlaengern">Verlängern</button>
                   </>
@@ -466,6 +468,7 @@ export default function KaderAnsichten(props: Props) {
                     name={gewaehlt.name}
                     gender={gewaehltPr.key}
                     angebot={vermittler.angebot ?? null}
+                    vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
                     auftrag={vermittlerAuftrag}
                     anzahl={(vermittler.auftraege ?? []).length}
                     max={vermittler.max ?? 3}
@@ -541,7 +544,7 @@ export default function KaderAnsichten(props: Props) {
                     <div key={i}>
                       <b className="t">{de(summe, 1)}</b>
                       <i style={{ height: `${(summe / lastMax) * 100}%` }} />
-                      <span>{i === 0 ? "diese" : `in ${i}`}</span>
+                      <span>{lastBasis != null ? `S${lastBasis + i}` : i === 0 ? "diese" : `+${i}`}</span>
                     </div>
                   ))}
                 </div>
