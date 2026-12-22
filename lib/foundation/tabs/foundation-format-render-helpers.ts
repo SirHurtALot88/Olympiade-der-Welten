@@ -470,6 +470,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   recently_sold_same_preseason_override: "Rückkauf-Sperre der Preseason per Admin-Freigabe umgangen.",
   retreat_after_counter_affront: "Nach dem Affront zieht sich der Spieler aus der Verhandlung zurück.",
   roster_limit_reached: "Kader ist bereits voll (Entwicklungsplätze nur für Spieler bis 23).",
+  player_zugesagt_anderswo: "Er hat sich schon mit einem anderen Klub geeinigt.",
   salary_demand_missing: "Gehaltsforderung fehlt.",
   salary_source_missing: "Gehaltsbasis fehlt.",
   sale_price_missing: "Verkaufspreis fehlt.",
