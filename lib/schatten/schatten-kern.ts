@@ -1057,18 +1057,18 @@ export function erzeugeSchattenWelt(input: {
       kontinent: (t) => t.stamm.kontinent,
     });
   }
-  // BESTE FREIE ZUERST (Stempel `auslandBesteFreie`): aus dem vorhandenen Gehaltsrahmen, ohne neues Geld.
+  // BESTE FREIE ZUERST (Stempel `auslandBesteFreie`): Gehaltssumme bis zum Saison-Plan (`rahmen / GEHALT_ANTEIL_FUELLEN`, gut 11 % ueber den festen Einnahmen, aus der Kasse); mit dem blossen Rahmen blieben die Guten liegen.
   if (aktiveBesteFreie && aktiverLandLohn && neu) {
     const belegt = new Set(arbeit.flatMap((t) => t.kader.map((e) => e.p)));
     const lohnVon = (t: Arbeit, e: { p: string; mw: number; auf: number }) => gehaltZiel(e.mw, t.stamm.kontinent, e.p) * (1 + e.auf);
     tauscheAufBesteFreie({
       teams: arbeit,
       frei: input.pool.filter((x) => !belegt.has(x.id)),
-      rest: (t) => t.rahmen - t.gehalt,
+      rest: (t) => t.rahmen / GEHALT_ANTEIL_FUELLEN - t.gehalt,
       kennung: (t) => t.stamm.id,
       // Der Kader ist nach Staerke geordnet, der letzte ist der schwaechste.
       schwaechster: (t) => (t.kader.length > 0 ? { id: t.kader[t.kader.length - 1]!.p, mw: t.kader[t.kader.length - 1]!.mw } : null),
-      passt: (t, x) => t.gehalt - lohnVon(t, t.kader[t.kader.length - 1]!) + gehaltZiel(x.mw, t.stamm.kontinent, x.id) <= t.rahmen,
+      passt: (t, x) => t.gehalt - lohnVon(t, t.kader[t.kader.length - 1]!) + gehaltZiel(x.mw, t.stamm.kontinent, x.id) <= t.rahmen / GEHALT_ANTEIL_FUELLEN,
       tausche: (t, x) => {
         t.gehalt -= lohnVon(t, t.kader.pop()!);
         einsetzen(t, x);
@@ -1611,7 +1611,7 @@ export function schattenNachruecken(input: {
   tauscheAufBesteFreie({
     teams: nachruecken.teams,
     frei: input.freiePool.filter((x) => !vergeben.has(x.id)),
-    rest: (t) => GEHALT_ANTEIL_FUELLEN * planVon(t) + pufferRaum(t.kasse, summe(t), 0, gmReserve(t)) - summe(t),
+    rest: (t) => planVon(t) + pufferRaum(t.kasse, summe(t), 0, gmReserve(t)) - summe(t),
     kennung: (t) => t.id,
     schwaechster,
     passt: (t, x, alt) => {
@@ -1620,7 +1620,7 @@ export function schattenNachruecken(input: {
       const ohne = summe(t) - vertrag.g;
       return (
         input.absagen?.get(x.id) !== t.id &&
-        ohne + gehalt <= GEHALT_ANTEIL_FUELLEN * planVon(t) + pufferRaum(t.kasse, ohne, 0, gmReserve(t)) &&
+        ohne + gehalt <= planVon(t) + pufferRaum(t.kasse, ohne, 0, gmReserve(t)) &&
         handgeldVon(x.id, gehalt) <= t.kasse + handgeldVon(alt.id, vertrag.g) + 0.3 * planVon(t)
       );
     },
