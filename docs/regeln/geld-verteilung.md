@@ -6,6 +6,7 @@ Baut auf `gehaltPuffer` (`docs/regeln/gehalt-puffer.md`) auf.
 ## Chris 22.12. (wörtlich, Auszug)
 
 - „Oder dass wir zumindest das bei den 2 schwachen Ligen die Schere ändern müssen. Weil wenn die da auch auf 2:1 steht, könntest du die ja da auf quasi 2:1,5 anpassen.“
+- „2:1,5 umsetzen in den Ligen“ (08:07, zum Zwischenstand des 40-Saisons-Modells)
 - „Und wenn TV-Geld für Aurelien generell zu hoch ist, kannst du da ja beim Faktor nochmal 0,1 sonst runterregeln.“
 - „Gebäude sind ja gefühlt, oder sollten es eher sein, wie so eine Art Luxusgut. Wenn man sein Team versorgt hat, dann kann man das auch machen.“
 - „Ich würde jetzt erwarten, dass die großen Teams, die so viel Kohle auf dem Konto haben, dass die auf jeden Fall in Gebäude investieren. […] Und die kleinen Teams […] sollen lieber keine Gebäude bauen oder nur sehr selektiv und sich erstmal einen kleinen Geldpuffer zur Seite legen.“
@@ -16,7 +17,7 @@ Vorher galt überall 2:1 (unsere Liga und alle vier Länder). Geändert werden d
 
 | Land | vorher | nachher | Herkunft |
 |---|---|---|---|
-| Olympiade (unsere Liga) | 2:1 | 2:1,25 | von Chris bestätigt (22.12., über den Koordinator) |
+| Olympiade (unsere Liga) | 2:1 | 2:1,5 | Chris 22.12. 08:07: „2:1,5 umsetzen in den Ligen“ |
 | Aurelien, Solmara | 2:1 | 2:1 | bleibt |
 | Brumeval, Vesperia | 2:1 | 2:1,5 | Chris 22.12. |
 
@@ -49,7 +50,7 @@ Feste Einnahmen je Klub und Saison in C, Weltfaktor 1, Ligamitte (TV + Sponsoren
 
 | Land | vorher Liga 1 | vorher Liga 2 | nachher Liga 1 | nachher Liga 2 |
 |---|---|---|---|---|
-| Olympiade | 72,0 | 36,0 | 66,5 | 41,5 |
+| Olympiade | 72,0 | 36,0 | 61,7 | 46,3 |
 | Aurelien | 182,4 | 91,2 | 177,6 | 88,8 |
 | Solmara | 120,0 | 60,0 | 120,0 | 60,0 |
 | Brumeval | 50,4 | 25,2 | 43,2 | 32,4 |
