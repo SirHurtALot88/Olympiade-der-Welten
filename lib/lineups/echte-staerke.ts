@@ -84,7 +84,9 @@ export function standMitSpielerAufPlatz(e: EchteStaerkeEingabe, activePlayerId: 
     };
   }
   const entwurf: LineupDraft = {
-    lineupId: alt?.lineupId ?? e.lineupId ?? "",
+    // Nie leer: die Kartenrechnung nimmt den EIGENEN Entwurf über seine Id aus den „schon gespielten“ Karten heraus. Mit leerer
+    // Id zählte die gelegte Karte vor der Abgabe als verbraucht und stand auf keinem Platz (Spieltest 22.12.: „Karten 0,0“).
+    lineupId: alt?.lineupId || e.lineupId || "vorschau-entwurf",
     saveId: alt?.saveId ?? "",
     seasonId: e.seasonId,
     matchdayId: e.matchdayId,

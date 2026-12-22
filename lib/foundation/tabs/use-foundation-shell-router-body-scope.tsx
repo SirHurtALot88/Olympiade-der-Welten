@@ -7832,6 +7832,13 @@ export function useFoundationShellRouterBodyScope({
       setShowGameFlowPanel(false);
       return;
     }
+    if (panel === "sponsor-choice") {
+      // Sponsor-Meldungen ("Termin beantworten", "Sponsor wählen", ...) gehören auf die Sponsorenseite, nicht auf die Teamseite (Spieltest 22.12.).
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
+      openPrizeFinanceView({ push: true });
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
       if (panel === "form-board") {

@@ -16,6 +16,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import {
   BUDGET_VORSCHLAG,
+  budgetStartWahl,
   BUDGET_ZUSAGE_TEXT,
   beurteileBudgetWahl,
   budgetTisch,
@@ -67,7 +68,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const stempel = lesBudgetVereinbarung(gameState, teamId);
   const gekauft = kaeufeDieserSaison(gameState, teamId) > 0;
   const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : 1);
-  const [wahl, setWahl] = useState<BudgetWahl>(BUDGET_VORSCHLAG);
+  const [wahl, setWahl] = useState<BudgetWahl>(() => budgetStartWahl(gameState, teamId));
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 
@@ -361,7 +362,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       </div>
       <div className="fuss" data-testid="budget-weg">
         <span className="hin">Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte.</span><span className="sp" />
-        <button type="button" className="btn" onClick={() => { setWahl(BUDGET_VORSCHLAG); setSchritt(3); }}>Vorschlag annehmen</button>
+        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setSchritt(3); }}>Vorschlag annehmen</button>
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
       </div>
     </>

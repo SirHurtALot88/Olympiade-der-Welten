@@ -187,6 +187,17 @@ describe("Einsatzliste: echte Stärke = Arena-Wert", () => {
     }
   });
 
+  it("vor der Abgabe (kein gespeicherter Entwurf) zählt die gelegte Karte schon auf jedem Platz (Spieltest 22.12.)", () => {
+    const ohneEntwurf: GameState = { ...gameState, seasonState: { ...gameState.seasonState, lineupDrafts: gameState.seasonState.lineupDrafts!.filter((d) => d !== entwurf) } };
+    const rechner = baueEchteStaerke({ ...eingabe, gameState: ohneEntwurf });
+    for (const slot of slots) {
+      const aid = auswahl[slot.key]!;
+      const karte = (a: ReturnType<typeof rechner>) => a!.schritte.find((s) => s.art === "formkarte")!.delta;
+      expect(karte(rechner(aid, slot.key)), slot.key).toBeCloseTo(karte(echt(aid, slot.key)), 6);
+      expect(karte(rechner(aid, slot.key)), slot.key).toBeGreaterThan(0);
+    }
+  });
+
   it("die Einsatzstufen sind die des Motors (arena-engine/20-03)", () => {
     const motor = readFileSync("arena-engine/20-03-kern-slots-traits-mutator-formkarten.js", "utf8");
     const block = motor.slice(motor.indexOf("const INTENSITAET={"), motor.indexOf("let STUFE="));

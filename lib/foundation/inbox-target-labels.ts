@@ -59,7 +59,7 @@ const PANEL_LABELS: Record<string, string> = {
   roster: "Kader",
   "season-end-development": "Entwicklung",
   "season-review": "Saisonrückblick",
-  "sponsor-choice": "Sponsor",
+  "sponsor-choice": "Sponsoren",
   "training-plan": "Trainingsplan",
   "transfer-bilanz": "Transfer-Bilanz",
 };
