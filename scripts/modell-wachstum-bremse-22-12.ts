@@ -72,6 +72,8 @@ function main() {
     WACHSTUMS_KURVE.ausnahme.ziel = ziel;
     (KARRIERE_ZAHLEN.wachstumsBremse as { wunderChance?: number }).wunderChance = chance;
   }
+  // Eichhilfe: ueberschreibt den Regler `hebung` der Foerderung (nur in diesem Prozess).
+  if (process.argv.includes("--foerderung")) WACHSTUMS_KURVE.foerderung.hebung = Number(arg("--foerderung", "1"));
   const verlaufPotenzial = Number(arg("--verlauf", "0"));
   let kohorte: string[] = [];
   const weg: string[] = [];
