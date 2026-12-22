@@ -362,6 +362,10 @@ export default function FoundationMarketV2ShellHost({
           }
           bumpMarketReloadToken();
         },
+        onZusage: async () => {
+          await loadSave(activeSaveId);
+          bumpMarketReloadToken();
+        },
         onSell: (payload) => {
           void openMarketSellModal({
             activePlayerId: payload.activePlayerId,
