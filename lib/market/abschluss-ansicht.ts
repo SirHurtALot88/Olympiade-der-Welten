@@ -6,6 +6,7 @@ import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertr
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { offeneBestaetigungenFuer, type OffeneBestaetigung } from "@/lib/market/abschluss-bestaetigung";
+import { apronKaufWarnung, type ApronWarnung } from "@/lib/market/apron-warnung";
 import { abschlussProfilFuer, kaderVon, kasseVon, r2, verkaufsFolgen, type AbschlussProfil } from "@/lib/market/abschluss-profil";
 import { gebotText } from "@/lib/market/angebot-lesen";
 import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
@@ -32,6 +33,8 @@ export type AbschlussAnsicht = AbschlussProfil & {
   kaderDanach: number;
   /** „sofort“, „zur Saisonmitte“, „zum Saisonwechsel“ oder „zum Saisonende“. */
   wann: string;
+  /** Apron-Warnung zu diesem Zugang (Hinweis, keine Sperre); `null`, wenn keine Linie berührt wird. */
+  apron?: ApronWarnung | null;
 };
 
 function fensterWann(gameState: GameState): { text: string; naechsteSaison: boolean } {
@@ -39,6 +42,19 @@ function fensterWann(gameState: GameState): { text: string; naechsteSaison: bool
   if (istWechselFensterOffen(gameState)) return { text: "sofort", naechsteSaison: false };
   const fenster = naechstesKaufFenster(gameState);
   return { text: fenster ? VORMERK_FENSTER_ZU[fenster] : "im nächsten Fenster", naechsteSaison: fenster === "wechsel" };
+}
+
+/** Apron-Warnung zum Zugang: ohne die eigene Einigung mitgezählt (sie wird gerade bestätigt), bemessen am verhandelten Jahresgehalt. */
+function apronFuer(gameState: GameState, offen: OffeneBestaetigung, ansicht: AbschlussAnsicht): ApronWarnung | null {
+  if (ansicht.rolle !== "kaeufer" || ansicht.gehalt == null) return null;
+  const gehalt = offen.art === "zusage" ? offen.zusage.zusage!.gehalt : ansicht.gehalt;
+  const handgeldProJahr =
+    offen.art === "zusage"
+      ? (offen.zusage.zusage!.handgeld?.proJahr ?? null)
+      : offen.art === "vorvertrag"
+        ? (offen.vorvertrag.handgeld?.proJahr ?? null)
+        : null;
+  return apronKaufWarnung(gameState, ansicht.teamId, { playerId: ansicht.playerId, gehalt, handgeldProJahr });
 }
 
 function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetigung): AbschlussAnsicht | null {
@@ -127,6 +143,6 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
 export function abschlussAnsichten(gameState: GameState, saveId: string, teamId: string): AbschlussAnsicht[] {
   return offeneBestaetigungenFuer(gameState, teamId).flatMap((offen) => {
     const ansicht = ansichtVon(gameState, saveId, offen);
-    return ansicht ? [ansicht] : [];
+    return ansicht ? [{ ...ansicht, apron: apronFuer(gameState, offen, ansicht) }] : [];
   });
 }
