@@ -19,7 +19,7 @@ Code: `lib/contracts/ki-verlaengerung-in-saison.ts`, `verlaengerung-in-saison.ts
 **Chris, 22.12.:** „man kann spieler auch freigeben, das bedeutet team und spieler wissen dass der vertrag nicht verlängert wird“.
 
 - Nur im letzten Vertragsjahr und während der Saison. Der Kadereintrag trägt `nichtVerlaengern` (Saison, Team); verlängern ist gesperrt, am Saisonende geht er ohne Rückfrage.
-- Andere Klubs dürfen sofort mit ihm reden (Vorvertrag, auch vor der Saisonmitte). Die Marke „Vertrag läuft aus“ sieht jeder.
+- Andere Klubs dürfen sofort mit ihm reden (Vorvertrag, auch vor der Saisonmitte). Die Marke „Wird nicht verlängert“ sieht jeder.
 - Moral: unter den sechs Wertvollsten −14, Plätze 7 bis 9 −9, sonst −2. Loyal, ehrgeizig und Diva mehr, Söldner und ab 34 weniger, höchstens −22.
 - Zurücknehmen geht, solange er nirgends unterschrieben hat: die halbe Strafe bleibt bis Saisonende, die Forderung steigt (wie nach einer geplatzten Verhandlung).
 - KI-Klubs geben frei, wen sie aus Wertgründen nicht behalten wollen: nie einen der sechs Wertvollsten, nie wegen leerer Kasse, nie unter 14 Spielern.

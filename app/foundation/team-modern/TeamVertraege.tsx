@@ -248,7 +248,7 @@ export default function TeamVertraege({
                             })()}
                             {frei ? (
                               <span className="tsm-tag a" style={{ marginLeft: 8 }} title="Der Klub verlängert nicht. Andere Klubs dürfen schon mit ihm reden." data-testid="team-vertrag-freigabe-marke">
-                                Vertrag läuft aus
+                                Wird nicht verlängert
                               </span>
                             ) : null}
                           </b>

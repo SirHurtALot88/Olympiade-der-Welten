@@ -244,7 +244,7 @@ export function TabVertrag({
           ) : null}
           {frei ? (
             <span className="spr-marke" data-testid="spielerprofil-freigabe-marke">
-              Vertrag läuft aus: der Klub verlängert nicht
+              Wird nicht verlängert
             </span>
           ) : null}
           {/* Bei Spielern anderer Teams gibt es nichts zu verlängern oder zu verkaufen: keine ausgegrauten Knöpfe. */}
@@ -262,7 +262,7 @@ export function TabVertrag({
             </button>
             <button
               type="button"
-              className="spr-kn"
+              className="spr-kn is-verkauf"
               disabled={!aktionen.darfHandeln || vertragslos}
               onClick={aktionen.onVerkaufen}
               title={aktionen.grundGesperrt ?? "Verkauf prüfen"}

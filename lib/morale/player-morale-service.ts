@@ -988,7 +988,7 @@ function computePlayerMorale(input: {
   const freigabe = freigabeMoralPunkte(gameState, rosterEntry, player);
   if (freigabe !== 0) {
     morale += freigabe;
-    addReason(reasons, "vertrag_wird_nicht_verlaengert", "Verein verlängert nicht", freigabe, "contract");
+    addReason(reasons, "vertrag_wird_nicht_verlaengert", "Wird nicht verlängert", freigabe, "contract");
   }
   const relativeContext = buildRelativePlayerContext({
     gameState,
