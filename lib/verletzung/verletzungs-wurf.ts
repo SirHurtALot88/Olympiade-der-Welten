@@ -12,6 +12,7 @@
  * Der Attributschaden selbst folgt erst in V4; V1 liefert nur Schwere, Dauer, Art und Moment.
  */
 import { zieheArt, type VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
+import { zieheAusdauerDiagnose, zieheDiagnose } from "@/lib/verletzung/verletzungs-diagnosen";
 import { rehaChanceFaktor, rehaDauer } from "@/lib/verletzung/verletzungs-reha";
 import {
   MOMENT_AUSDAUER,
@@ -55,6 +56,8 @@ export type EinsatzWurfErgebnis =
       /** Dauer ohne Reha-Minderung (gleich `dauer`, wenn keine Reha wirkt). */
       dauerOhneReha: number;
       art: VerletzungsArt;
+      /** V3: Name der Verletzung (`verletzungs-diagnosen.ts`), passend zu Art, Schwere und Dauer ohne Reha. */
+      diagnose: string;
       disziplinId: string;
       /** Anteil der Disziplin (0 bis 1), an dem es geschah. */
       moment: number;
@@ -125,7 +128,8 @@ export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErge
   const art = zieheArt(e.disziplinId, wurfZahl(saat, "art"));
   if (!art) return { verletzt: false, risikoProzent };
   const moment = MOMENT_EINSATZ.von + wurfZahl(saat, "moment") * (MOMENT_EINSATZ.bis - MOMENT_EINSATZ.von);
-  return { verletzt: true, risikoProzent, schwere, dauer, dauerOhneReha, art, disziplinId: e.disziplinId, moment: Math.round(moment * 1000) / 1000 };
+  const diagnose = zieheDiagnose({ art, schwere, dauer: dauerOhneReha, disziplinId: e.disziplinId }, wurfZahl(saat, "diagnose")).name;
+  return { verletzt: true, risikoProzent, schwere, dauer, dauerOhneReha, art, diagnose, disziplinId: e.disziplinId, moment: Math.round(moment * 1000) / 1000 };
 }
 
 /**
@@ -135,4 +139,9 @@ export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErge
 export function ausdauerMoment(e: Pick<EinsatzWurfEingabe, "saveId" | "seasonId" | "matchdayId" | "playerId">): number {
   const u = wurfZahl(saatVon(e, "ausdauer"), "moment");
   return Math.round((MOMENT_AUSDAUER.von + MOMENT_AUSDAUER.spanne * Math.sqrt(u)) * 1000) / 1000;
+}
+
+/** V3: Name einer Ausdauerverletzung, fest je Spieler und Spieltag. */
+export function ausdauerDiagnose(e: Pick<EinsatzWurfEingabe, "saveId" | "seasonId" | "matchdayId" | "playerId" | "disziplinId">): string {
+  return zieheAusdauerDiagnose(e.disziplinId, wurfZahl(saatVon(e, "ausdauer"), "diagnose")).name;
 }

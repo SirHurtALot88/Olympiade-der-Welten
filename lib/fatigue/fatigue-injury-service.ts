@@ -49,7 +49,8 @@ import { rehaMinderungWirktFuer } from "@/lib/resolve/reha-verletzung";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
-import { ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
+import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
+import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -1465,7 +1466,7 @@ export function ermittleArenaVerletzungsstand(input: {
     const gebuchteWuerfe = new Map<MatchdayInjuryRollKey, InjuryEventRecord["result"]>();
     for (const event of gameState.seasonState.injuryEvents ?? []) {
       if (event.seasonId !== seasonId || event.matchdayId !== matchdayId) continue;
-      gebuchteWuerfe.set(buildMatchdayUseKey(event.teamId, event.playerId), event.result);
+      gebuchteWuerfe.set(buildMatchdayUseKey(event.teamId, event.playerId), halbiertAmSpieltag(event) ? "injured" : "healthy");
     }
     const rollMap = buildMatchdayInjuryRollMap({ gameState, saveId, seasonId, matchdayId, isMatchdayReplay });
     for (const [key, roll] of rollMap.entries()) {
@@ -1499,8 +1500,10 @@ function buildInjuryHighlight(event: InjuryEventRecord, playerName: string, matc
     shortSummary:
       event.result === "injured"
         ? event.ursache === "einsatz" && event.art && event.schwere
-          ? `${playerName} verletzt sich: ${ARTEN[event.art as keyof typeof ARTEN]?.name ?? event.art}, ${SCHWERE_NAME[event.schwere]}, ${event.unavailableForMatchdays ?? 1} Spieltage Ausfall.`
-          : `${playerName} verletzt sich nach Überlastung.`
+          ? `${playerName} verletzt sich: ${event.diagnose ?? ARTEN[event.art as keyof typeof ARTEN]?.name ?? event.art}, ${SCHWERE_NAME[event.schwere]}, ${spieltageText(event.unavailableForMatchdays ?? 1)} Ausfall.`
+          : event.diagnose
+            ? `${playerName} verletzt sich nach Überlastung: ${event.diagnose}.`
+            : `${playerName} verletzt sich nach Überlastung.`
         : `${playerName} übersteht den Injury-Risk-Roll.`,
     payload: {
       fatigueBefore: event.fatigueBefore,
@@ -1969,6 +1972,8 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
               ursache: "einsatz",
               schwere: einsatz.schwere,
               art: einsatz.art,
+              diagnose: einsatz.diagnose,
+              ...(ausdauerVerletzt ? {} : { ohneAbzug: true as const }),
               disziplinId: einsatz.disziplinId,
               moment: einsatz.moment,
               ...(ende.ueberhang > 0 ? { ueberhangSpieltage: ende.ueberhang } : {}),
@@ -1977,6 +1982,13 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
               ursache: "ausdauer",
               schwere: "leicht",
               disziplinId: disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1"),
+              diagnose: ausdauerDiagnose({
+                saveId: input.saveId,
+                seasonId: input.seasonId,
+                matchdayId: input.matchdayId,
+                playerId: use.playerId,
+                disziplinId: disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1"),
+              }),
               moment: ausdauerMoment({ saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId, playerId: use.playerId }),
             }
         : {};

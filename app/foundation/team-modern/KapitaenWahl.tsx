@@ -31,6 +31,7 @@ import { kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 
 import "./kapitaen.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 type Portrait = { src: string | null; initials: string };
 
@@ -296,7 +297,7 @@ function Detail({
           <div className="zeile">
             <KlasseMarke player={x.player} />
             <span className="kpt-rolle">{x.rolleName}</span>
-            {x.verletzt ? <span className="kpt-trait n">verletzt</span> : null}
+            {x.verletzt ? <span className="kpt-trait n" title={verletztHinweis(gameState, x.player.id, "verletzt")}>verletzt</span> : null}
           </div>
           <div className="zeile">
             <TraitChips player={x.player} />

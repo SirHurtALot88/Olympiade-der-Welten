@@ -82,6 +82,7 @@ import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import "./team-modern.css";
 import "./team-ansichten.css";
+import { verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type TeamModernTab = TeamReiterId | "portraits";
 
@@ -193,6 +194,8 @@ type KartenSpieler = {
   rest: number;
   fm: FormMoralAnzeige | null;
   verletzt: boolean;
+  /** V3: Name, Ursache und Restdauer als Hover-Text (nur bei Verletzten). */
+  verletztText?: string;
   muede: boolean;
   stufe: NebelStufe;
   /** Alter in Jahren (Regel `alterRegel`); `null`, solange es keins gibt. */
@@ -332,6 +335,7 @@ export default function TeamModern(props: TeamModernProps) {
         rest: entry.contractLength,
         fm,
         verletzt: verletzt.has(player.id),
+        verletztText: verletzt.has(player.id) ? verletztHinweis(gameState, player.id) : undefined,
         muede: fatigue != null && fatigue >= MUEDE_AB,
         stufe,
         alter: alterVonSpieler(gameState, player.id),
@@ -382,6 +386,7 @@ export default function TeamModern(props: TeamModernProps) {
         vertragRest: s.rest,
         mw: s.mw,
         verletzt: s.verletzt,
+        verletzungText: s.verletztText ?? null,
       })),
     [sortiert],
   );
@@ -560,7 +565,7 @@ export default function TeamModern(props: TeamModernProps) {
               ) : null}
               {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
               {s.verletzt ? (
-                <span className="tsm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %">
+                <span className="tsm-tag w" title={verletzungsAngabeFuer(gameState, player.id) ? s.verletztText : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"}>
                   verletzt
                 </span>
               ) : s.muede ? (
@@ -704,7 +709,7 @@ export default function TeamModern(props: TeamModernProps) {
     summe: meinLiga ? `Rang ${meinLiga.totalRank}.` : undefined,
     feld: ligaFeldOvr,
     feldName,
-    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.ovr, text: s.ovr != null ? de(s.ovr, 0) : "?", verletzt: s.verletzt })),
+    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.ovr, text: s.ovr != null ? de(s.ovr, 0) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
     fuss: "Die Kaderstärke selbst ist das Mittel der besten 6 je Disziplin; hier der Gesamtwert je Spieler.",
   };
   const kaderwertKarte: KennzahlKarte = {
@@ -712,13 +717,13 @@ export default function TeamModern(props: TeamModernProps) {
     summe: de(mwSumme),
     feld: ligaFeldMw,
     feldName,
-    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.mw, text: s.mw != null ? de(s.mw) : "?", verletzt: s.verletzt })),
+    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.mw, text: s.mw != null ? de(s.mw) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
   };
   const gehaltKarte: KennzahlKarte = eigenesTeam
     ? {
         titel: "Gehalt je Spieler und Saison",
         summe: gehaltSumme != null ? de(gehaltSumme) : undefined,
-        zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.gehalt, text: s.gehalt != null ? de(s.gehalt) : "?", verletzt: s.verletzt })),
+        zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.gehalt, text: s.gehalt != null ? de(s.gehalt) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
       }
     : {
         titel: "Gehalt je Spieler",
@@ -1364,7 +1369,7 @@ function ListenAnsicht({
               ) : null}
               <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}>{s.rest} S</td>
               <td>
-                {s.verletzt ? <span className="tsm-tag w">verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
+                {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
                 {!s.verletzt && !s.muede && !forderungen.get(s.id) ? "—" : null}
               </td>

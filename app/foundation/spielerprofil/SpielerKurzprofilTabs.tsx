@@ -253,6 +253,7 @@ export function ReiterUeberblick({ data, modell, onOpenFull }: Gemeinsam & { onO
       <FormMoral data={data} modell={modell} />
       {verletzt ? (
         <div className="spr-dr-hinweis is-rot" data-testid="spielerkurzprofil-verletzt">
+          {modell.verletzung.angabe ? `${modell.verletzung.angabe.satz}. ` : ""}
           {modell.verletzung.halbeDisziplinen.length > 0
             ? `In ${modell.verletzung.halbeDisziplinen.map((d) => d.name).join(", ")} zählte beim Verletzungsspiel nur die Hälfte (× 50 %).`
             : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen, solange ${pronomen(data.gender).er} verletzt ist.`}

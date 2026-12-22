@@ -12,7 +12,7 @@
 |---|---|---|
 | V1 | Schwere, Dauer, Art, Moment (nur Rechnung) | gebaut |
 | V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | offen |
-| V3 | Art und Anzeige (Inbox, Profil, Kommentar, Glossar) | offen |
+| V3 | Benannte Verletzungen und Anzeige (Inbox, Profil, Listen) | gebaut (Arena-Kommentar folgt mit V9) |
 | V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
 | V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
 | V5, V6, V8 bis V10 | Marktwert/Potenzial, Anfälligkeit, KI-Bewertung von Reha, Wächter, Zeitfahren und TDM im Bild | offen |
@@ -28,7 +28,17 @@
 - **Nicht in V1:** der Moment wirkt noch nicht auf die Wertung (V2), kein Attributschaden (V4), keine Anzeige außer dem Kommentartext des Highlights (V3). Die Einsatzverletzung steht deshalb **nicht** in der Roll-Map (`buildMatchdayInjuryRollMap`): sonst würde der alte 50-%-Abzug in der ganzen Disziplin plötzlich auch sie treffen (genau das „zu hart“, das V2 behebt). V2 hängt sie dort ein.
 - **Der Fingerabdruck der Wertung bewegt sich in V1 nicht** (er läuft über die Arena-Engine, V1 ändert nur die Buchung nach dem Spieltag).
 
+## V3: benannte Verletzungen (Chris 22.12.: „beispielhafte Verletzungen mit passender Ausfalllänge“, Richtung Rugby)
+
+- **Liste:** `lib/verletzung/verletzungs-diagnosen.ts`. Je Art und Schwere mindestens vier Namen, jeder mit eigener Spanne innerhalb der Schwere (leicht 1, mittel 2 bis 3, schwer 4 bis 8, sehr schwer 9 bis 16), einzelne nur in bestimmten Disziplinen (z. B. Leistenbruch nur Gewichtheben). Ausdauerverletzungen haben eigene Listen (Körper, Kopf, Wettessen).
+- **Wahl:** erst Art, Schwere, Dauer wie in V1, dann ein Name, dessen Spanne die Dauer ohne Reha enthält. Fest je Saat, gespeichert als `diagnose` am Ereignis (gezeigt = gebucht). Die Liste ändert keine Häufigkeit und keine Dauer.
+- **Marken ohne Wirkung:** `chronisch` und `leiden` (IDs aus `lib/leiden`), für die Leiden-Schritte.
+- **Anzeige:** eine Quelle `lib/verletzung/verletzungs-anzeige.ts` (`verletzungsAngabeFuer`: Name, Schwere, Ursache, Restdauer). Ohne Namen (alter Regelstand) bleiben die bisherigen Texte.
+- **„× 50 %“:** eine reine Einsatzverletzung trägt `ohneAbzug`; die Leistung an ihrem Spieltag ist nicht halbiert (bis V2). Jede Anzeige fragt `halbiertAmSpieltag`.
+
 ## Wächter
+
+`tests/verletzungs-diagnosen.test.ts` (Spannen, Abdeckung, Anzeige, keine Halbierungs-Anzeige bei Einsatzverletzung).
 
 `tests/verletzungs-folgen-wurf.test.ts` (Modelltest gegen `mc2.py`: Häufigkeit, Schwereanteile, mittlere Dauer 3,3, Mischung der Arten, Faktoren), `tests/verletzungs-folgen-buchung.test.ts` (Buchung, Sperre folgt der Dauer, Replay, Notbremse), `tests/verletzungs-folgen-stempel.test.ts`, `tests/verletzungs-folgen-rundreise.test.ts`.
 

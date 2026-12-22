@@ -44,6 +44,7 @@ import {
 import { duellPunkteJeDisziplin } from "@/lib/season/saisonstand-modern-logik";
 
 import "./ranks-modern.css";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type RanksSpieltage = {
   verfuegbar: boolean;
@@ -671,7 +672,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                     <span className="po">{z.initials}</span>
                   )}
                   <b>{z.name}</b>
-                  {z.verletzt ? <span className="rk-marke" data-tip="Verletzt: nicht einsetzbar">verl.</span> : null}
+                  {z.verletzt ? <span className="rk-marke" data-tip={verletztHinweis(gameState, z.id)}>verl.</span> : null}
                 </span>
                 <Klasse klasse={z.klasse} achse={z.klasseAchse} />
                 <span className="leise" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

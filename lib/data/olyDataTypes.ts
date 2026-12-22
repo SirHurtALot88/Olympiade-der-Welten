@@ -3107,6 +3107,10 @@ export type InjuryEventRecord = {
   ursache?: "ausdauer" | "einsatz";
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   art?: string;
+  /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
+  diagnose?: string;
+  /** V3: reine Einsatzverletzung, die Leistung an diesem Spieltag wurde NICHT halbiert (`halbiertAmSpieltag`). */
+  ohneAbzug?: true;
   disziplinId?: string | null;
   moment?: number;
   ueberhangSpieltage?: number;
@@ -3124,6 +3128,13 @@ export type InjuryEventRecord = {
 };
 
 export type PlayerInjuryHistoryRecord = {
+  /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
+  diagnose?: string;
+  schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
+  ursache?: "ausdauer" | "einsatz";
+  disziplinId?: string | null;
+  /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
+  ohneAbzug?: true;
   eventId: string;
   seasonId: string;
   seasonName?: string;

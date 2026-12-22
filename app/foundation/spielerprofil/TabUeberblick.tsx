@@ -168,8 +168,12 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
         <span className="spr-gk">Einsatzfähigkeit</span>
         <div className="spr-zk__gross">
           <div>
-            <b>Verletzt</b>
-            <small>nicht einsetzbar{v.nochSpieltage != null ? ` · noch ${v.nochSpieltage} ${v.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : ""}</small>
+            <b data-testid="spielerprofil-verletzung-name">{v.angabe ? v.angabe.diagnose : "Verletzt"}</b>
+            <small>
+              {v.angabe
+                ? `${v.angabe.schwereName} · nicht einsetzbar · ${v.angabe.restText}`
+                : `nicht einsetzbar${v.nochSpieltage != null ? ` · noch ${v.nochSpieltage} ${v.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : ""}`}
+            </small>
           </div>
         </div>
         <div className="spr-tage" aria-label="Ausfall bis zur Rückkehr">
@@ -179,9 +183,12 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
           <i className="is-da">zurück</i>
         </div>
         <div className="spr-zk__fuss">
+          {v.angabe ? `${v.angabe.ursacheText}. ` : ""}
           {v.halbeDisziplinen.length > 0
             ? `Im Spiel der Verletzung zählte in ${v.halbeDisziplinen.map((d) => d.name).join(", ")} nur die Hälfte (× 50 %).`
-            : v.bisSpieltag
+            : v.angabe
+              ? ""
+              : v.bisSpieltag
               ? `Ausfall bis ${v.bisSpieltag}.`
               : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen.`}
         </div>

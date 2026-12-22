@@ -56,6 +56,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
 import "./postfach-modern.css";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
 
@@ -505,8 +506,10 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
   if (item.source === "player_health_injury" && spieler && item.teamId) {
     const sicht = getPlayerAvailabilityView(gameState, spieler.id, item.teamId, gameState.matchdayState.matchdayId);
     const index = gameState.season.matchdayIds?.findIndex((id) => id === sicht.injuryUntilMatchday) ?? -1;
+    const angabe = verletzungsAngabeFuer(gameState, spieler.id);
     return [
-      { titel: "Fehlt bis", wert: index >= 0 ? `Spieltag ${index + 1}` : "offen", unter: "einsatzbereit danach" },
+      ...(angabe ? [{ titel: "Diagnose", wert: angabe.diagnose, unter: `${angabe.schwereName} · ${angabe.ursacheText}` }] : []),
+      { titel: "Fehlt bis", wert: index >= 0 ? `Spieltag ${index + 1}` : "offen", unter: angabe ? angabe.restText : "einsatzbereit danach" },
       { titel: "Risiko beim Einsatz", wert: sicht.injuryRiskLastRoll ? `${sicht.injuryRiskLastRoll.riskPercent} %` : "—", unter: "letzter Wurf" },
       { titel: "Belastung", wert: Math.round(sicht.fatigue), unter: "Gesamt aus Spielen und Training" },
     ];
@@ -516,7 +519,11 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     const art = p.art === "sperre" ? "sperre" : "verletzung";
     const tage = typeof p.spieltage === "number" ? p.spieltage : 1;
     return [
-      { titel: art === "sperre" ? "Grund" : "Ursache", wert: typeof p.grund === "string" ? p.grund : "—", unter: art === "sperre" ? "Schiedsrichter" : "Teamarzt" },
+      {
+        titel: art === "sperre" ? "Grund" : typeof p.details === "string" ? "Diagnose" : "Ursache",
+        wert: typeof p.grund === "string" ? p.grund : "—",
+        unter: art === "sperre" ? "Schiedsrichter" : typeof p.details === "string" ? p.details : "Teamarzt",
+      },
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];

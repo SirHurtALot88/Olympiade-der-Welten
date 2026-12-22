@@ -1,3 +1,5 @@
+import type { InjuryEventRecord } from "@/lib/data/olyDataTypes";
+import { halbiertAmSpieltag } from "@/lib/verletzung/verletzungs-anzeige";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import { BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikator";
@@ -130,8 +132,7 @@ export function kapitaenAnzeigeBonus(input: {
   const heuteVerletzt = Boolean(
     input.matchdayId &&
       (gs.seasonState?.injuryEvents ?? []).some(
-        (e: { matchdayId?: string; teamId?: string; playerId?: string; result?: string }) =>
-          e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && e.result === "injured",
+        (e: InjuryEventRecord) => e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && halbiertAmSpieltag(e),
       ),
   );
   return kapitaenArenaAnzeigeFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt, matchdayId: input.matchdayId });
