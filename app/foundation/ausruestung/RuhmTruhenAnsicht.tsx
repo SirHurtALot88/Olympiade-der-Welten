@@ -387,16 +387,25 @@ export default function RuhmTruhenAnsicht({
       </div>
 
       {/* ---------- Mitte: Truhen, Teile, Lager ---------- */}
-      <div className="sp-col">
-        <section className="pan rest" aria-label="Truhen">
+      <div className="sp-col mitte">
+        <section className="pan truhen" aria-label="Truhen">
           <div className="pk">
             <h2>Truhen</h2>
-            <span className="hin">
-              drei Funde, einer bleibt · Chance je Fund
-              {sicht.regel2 ? " · Episch fällt ab sofort" : ""}
-            </span>
-            <span className="sp" />
-            <span className="marke gold">nur für Ruhm · nie für Geld</span>
+            {/* Die Meldung nach dem Oeffnen steht in der Kopfzeile: eine eigene Zeile drunter wuerde die Truhen stauchen. */}
+            {meldung ? (
+              <span className="hin meld" role="status" title={meldung}>
+                {meldung}
+              </span>
+            ) : (
+              <>
+                <span className="hin">
+                  drei Funde, einer bleibt · Chance je Fund
+                  {sicht.regel2 ? " · Episch fällt ab sofort" : ""}
+                </span>
+                <span className="sp" />
+                <span className="marke gold">nur für Ruhm · nie für Geld</span>
+              </>
+            )}
           </div>
           <div className="shop">
             {sicht.karten.map((k) => {
@@ -515,15 +524,14 @@ export default function RuhmTruhenAnsicht({
               );
             })}
           </div>
-          {meldung ? (
-            <div className="kf" role="status">
-              <span>{meldung}</span>
-            </div>
-          ) : null}
         </section>
 
         {sicht.regel2 ? (
-          <section className="pan fest" aria-label="Teile">
+          <section
+            className="pan fest"
+            aria-label="Teile"
+            title="Teile kommen aus den zwei Funden, die du nicht nimmst, und vom Zerlegen. Beim Öffnen dazuzahlen: die bessere Truhe zum Preis der kleineren."
+          >
             <div className="pk">
               <h2>Teile: Truhe aufwerten</h2>
               <span className="hin">erste Verwendung der Teile</span>
@@ -574,11 +582,6 @@ export default function RuhmTruhenAnsicht({
                   );
                 })}
               </div>
-              <p>
-                Teile kommen aus den zwei Funden, die du nicht nimmst, und vom
-                Zerlegen. Beim Öffnen dazuzahlen: die bessere Truhe zum Preis
-                der kleineren.
-              </p>
             </div>
           </section>
         ) : null}
@@ -590,7 +593,7 @@ export default function RuhmTruhenAnsicht({
             </h2>
             <span className="hin">
               {belegt
-                ? "im Reiter Lager im Detail"
+                ? "im Reiter Ausrüsten im Detail"
                 : "noch leer: Truhen füllen es"}
             </span>
             <span className="sp" />
