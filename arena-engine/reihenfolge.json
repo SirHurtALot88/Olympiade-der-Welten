@@ -870,6 +870,15 @@
       "inhalt": "Football Iso (22.12., hash-aus): Stadion, Feld, Linien, Torpfosten, Ball, Schiedsrichter auf der Feld-Iso-Buehne"
     },
     {
+      "datei": "61-32-hockey-iso.js",
+      "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "hockey"
+      ],
+      "inhalt": "Hockey Iso (22.12., hash-aus): Halle, Eis, Bande, Tore, Strafbank, Puck, Aktionen auf der Feld-Iso-Buehne; Lesesonde hockeyIsoStand"
+    },
+    {
       "datei": "62-01-bahn-art-kopf.js",
       "anker": "  // SPURT — ein Rennen, kein Kampf.",
       "davor": 1,

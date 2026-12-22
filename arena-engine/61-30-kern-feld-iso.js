@@ -21,6 +21,9 @@
   //   pose(u)                null oder {sturz:true} | {angriff:Zielfigur}: was die Rechnung gerade mit dieser Figur tut (nur Bild)
   //   stellung(u)            null oder {x,y}              Leinwandpunkt, an dem die Figur GEZEIGT wird (kleine Lesbarkeits-Korrektur)
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
+  //   figur(kr,u,px,py,zeichnen) optional: die Figur mit eigenem Geraet rahmen (Hockey zeichnet den Schlaeger selbst)
+  //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
+  //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
   // Standard ist AN (seit 22.12.). Rueckweg auf die alte Ansicht: ?feldiso=0, localStorage "olyFeldIso"="0" oder die Sonde feldBild("alt").
   const FELD_ISO_BUEHNEN=Object.create(null);
   function feldIsoAnmelden(d,cfg){ FELD_ISO_BUEHNEN[d]=cfg; }
@@ -55,7 +58,7 @@
       // Umriss in Bodeneinheiten (T=1), daraus Zoom und Mitte
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,y] of punkte){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      const R=FELD_ISO_RAND;
+      const R=cfg.rand||FELD_ISO_RAND;
       T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(W-2*R.seite)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
@@ -103,12 +106,13 @@
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
   function feldIsoFigur(kr,u,px,py,spieler,pose){
     const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,down:u.down,vizSturz:u.vizSturz,lunge:u.lunge,tgt:u.tgt};
+    const hatteSturzFeld=Object.prototype.hasOwnProperty.call(u,"vizSturz");   // Hockey legt das Feld unsichtbar an (31-02): kein neues Feld hinterlassen
     u.vx=s.dx; u.vy=s.dy;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; if(pixelFigurBereit(u.n))u.vizSturz=true; else u.down=true; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
     try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
-    finally { u.vx=alt.vx; u.vy=alt.vy; u.down=alt.down; u.vizSturz=alt.vizSturz; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    finally { u.vx=alt.vx; u.vy=alt.vy; u.down=alt.down; if(hatteSturzFeld)u.vizSturz=alt.vizSturz; else delete u.vizSturz; u.lunge=alt.lunge; u.tgt=alt.tgt; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -210,7 +214,8 @@
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
       const alpha=q.pose?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
-      dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; feldIsoFigur(kr,q.u,px,py,true,q.pose); ctx.restore(); }});
+      const figur=()=>feldIsoFigur(kr,q.u,px,py,true,q.pose);
+      dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
     if(ballJetzt){
@@ -218,7 +223,7 @@
       const tr=traegerId!=null?punkte.find(q=>q.u.id===traegerId):null;
       let [px,py]=kernPunkt(kr,ballJetzt.x,ballJetzt.y);
       if(tr){ px=tr.px+11*kr.fig; py=tr.py; }
-      dinge.push({t:tr&&tr.pose?py+1001:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr)});
+      dinge.push({t:cfg.ballOben?1e6:tr&&tr.pose?py+1001:py+0.4,zeichne:()=>ballJetzt.zeichne(kr,px,py,!!tr)});
     }
     dinge.sort((a,b)=>a.t-b.t);
     for(const d of dinge)d.zeichne();
@@ -230,16 +235,16 @@
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
       ctx.font=(f._gross?"800 22px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
-      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20;
-      ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6)); ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=4; ctx.strokeText(f.txt,q.px,fy);
-      ctx.fillText(f.txt,q.px,fy);
+      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=cfg.wort?cfg.wort(f.txt):f.txt;
+      ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6)); ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=4; ctx.strokeText(txt,q.px,fy);
+      ctx.fillText(txt,q.px,fy);
       ctx.globalAlpha=1;
     }
     // Ausrufe ohne Figur (z. B. Field Goal) oben in der Mitte
     for(const f of floats){
       if(f._spieler!=null||!f._gross)continue;
       ctx.globalAlpha=Math.max(0,Math.min(1,f.life)); ctx.fillStyle=css("--warn"); ctx.textAlign="center";
-      ctx.font="800 30px 'RaniraSeason',Georgia,serif"; ctx.fillText(f.txt,W/2,44); ctx.globalAlpha=1;
+      ctx.font="800 30px 'RaniraSeason',Georgia,serif"; ctx.fillText(cfg.wort?cfg.wort(f.txt):f.txt,W/2,44); ctx.globalAlpha=1;
     }
     if(cfg.marken)cfg.marken(kr,punkte);
     ctx.restore();

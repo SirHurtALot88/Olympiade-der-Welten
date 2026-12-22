@@ -65,7 +65,13 @@
     {x:44,y:47}, // vorn
     {x:43,y:45}  // rechts — die vordere Hand im Profil
   ];
+  // <hash-aus>
+  let hkIsoEigenerStock=false;
+  // </hash-aus>
   function zeichneHockeyschlaeger(ctx,x,y,s,richtung,phase){
+    // <hash-aus> Hockey-Iso (61-32) zeichnet den Schlaeger selbst, in der Hand und in Laufrichtung; reine Anzeige.
+    if(hkIsoEigenerStock)return null;
+    // </hash-aus>
     // "quer" (s. HOCKEY_PHASEN-Kommentar): x/y ist hier NICHT das Griffende wie bei den drei
     // gegriffenen Posen, sondern die MITTE des Schafts (Mund/Schnabel) — sonst haengt der
     // Stock einseitig heraus statt symmetrisch quer zu liegen. Deshalb startet der Schaft
