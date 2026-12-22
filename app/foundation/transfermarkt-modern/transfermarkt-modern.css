@@ -98,9 +98,10 @@
 .tmk .vk-weg-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.5 * var(--u))}
 .tmk .vk-weg-kopf em{font-style:normal;color:var(--leise);font-size:calc(.78 * var(--u))}
 .tmk .vorst.vk-weg strong{font-size:calc(1.35 * var(--u));color:var(--tinte);line-height:1.1}
-.tmk .vorst.vk-weg small.minus{color:var(--warn)}
-.tmk .vorst.vk-weg small.plus{color:var(--gut)}
+.tmk .vorst small.minus{color:var(--warn)}
+.tmk .vorst small.plus{color:var(--gut)}
 .tmk .vorst.vk-weg .akt{margin-top:calc(.15 * var(--u))}
+.tmk [data-testid="tm-vermittler-beauftragt"] .akt{margin-top:calc(.35 * var(--u))}
 .tmk .vorst.ok{border-color:rgba(98,211,148,.4);border-left-color:var(--gut);background:rgba(98,211,148,.06)}
 .tmk .vorst.ok b{color:var(--gut)}
 .tmk .vorst.rot{border-color:rgba(255,96,88,.5);border-left-color:var(--warn);background:rgba(255,96,88,.08)}

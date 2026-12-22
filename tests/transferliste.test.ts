@@ -1,12 +1,11 @@
 /**
- * TL1: Transferliste. Menschen listen ohne Grenze und mit freiwilligem Wunschpreis, KI-Teams hoechstens 3. Die Regel gilt nur bei
+ * TL1: Transferliste. Menschen listen ohne Grenze und mit freiwilligem Wunschpreis, die KI nur, wen sie abgeben will. Die Regel gilt nur bei
  * Oberschalter `OLY_VERHANDLUNG=neu` UND eigenem Stempel; die KI traegt im Spieltagsabschluss ein; Schnaeppchen = Richtpreis ÷ Marktwert.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import {
-  TRANSFERLISTE_MAX,
   alleTransferlisten,
   gueltigerWunschpreis,
   istGelistet,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/market/transferliste";
 import { ausgeschriebenerPreis, eigeneTransferliste, gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
+import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 
 const ENV = ["OLY_VERHANDLUNG", "NEXT_PUBLIC_OLY_VERHANDLUNG", "OLY_TRANSFERLISTE", "NEXT_PUBLIC_OLY_TRANSFERLISTE"] as const;
@@ -74,30 +74,17 @@ describe("Transferliste: Regel, Liste, Mehrspieler", () => {
     let { gs, teamId } = mitMenschTeam(spielstand());
     const eigene = gs.rosters.filter((r) => r.teamId === teamId);
     expect(transferlisteAktiv(gs)).toBe(true);
-    expect(eigene.length).toBeGreaterThan(TRANSFERLISTE_MAX);
+    expect(eigene.length).toBeGreaterThan(3);
     for (const r of eigene) {
       const ergebnis = setzeAufTransferliste(gs, { teamId, activePlayerId: r.id, quelle: "mensch" });
       expect(ergebnis.ok).toBe(true);
       if (ergebnis.ok) gs = ergebnis.gameState;
     }
     expect(transferlisteFuer(gs, teamId)).toHaveLength(eigene.length);
-    expect(eigeneTransferliste(gs, teamId).max).toBeNull();
     expect(setzeAufTransferliste(gs, { teamId, activePlayerId: eigene[0].id, quelle: "mensch" })).toEqual({ ok: false, grund: "schon_gelistet" });
     gs = nimmVonTransferliste(gs, teamId, eigene[0].id);
     expect(istGelistet(gs, teamId, eigene[0].id)).toBe(false);
     expect(nimmVonTransferliste(gs, teamId, eigene[0].id)).toBe(gs);
-  });
-
-  it("KI-Teams bleiben bei höchstens 3", () => {
-    process.env.OLY_VERHANDLUNG = "neu";
-    let gs = spielstand();
-    const teamId = teamsMitKader(gs, 32).find((id) => steuertKiTeam(gs, id))!;
-    const eigene = gs.rosters.filter((r) => r.teamId === teamId);
-    for (const r of eigene.slice(0, TRANSFERLISTE_MAX)) {
-      const ergebnis = setzeAufTransferliste(gs, { teamId, activePlayerId: r.id, quelle: "ki" });
-      if (ergebnis.ok) gs = ergebnis.gameState;
-    }
-    expect(setzeAufTransferliste(gs, { teamId, activePlayerId: eigene[TRANSFERLISTE_MAX].id, quelle: "ki" })).toEqual({ ok: false, grund: "liste_voll" });
   });
 
   it("Wunschpreis: gerundet gespeichert, änderbar, „Preis offen“ möglich; er ist der ausgeschriebene Preis", () => {
@@ -177,12 +164,12 @@ describe("Transferliste: KI trägt Überzählige ein (Spieltagsabschluss)", () =
     }
   });
 
-  it("nur KI-Teams, höchstens 3 je Team, nie unter den Mindestkader, nie aus dem Kern", () => {
+  it("nur KI-Teams, nur wen sie abgeben will, nie unter den Mindestkader, nie aus dem Kern", () => {
     const gs = spielstand();
     const nachher = kiTransferlisteAbschluss(gs);
     for (const team of gs.teams) {
       const liste = transferlisteFuer(nachher, team.teamId);
-      expect(liste.length).toBeLessThanOrEqual(TRANSFERLISTE_MAX);
+      expect(liste.length).toBeLessThanOrEqual(Math.max(0, gs.rosters.filter((r) => r.teamId === team.teamId).length - resolvePlannerRosterTargets(gs, team.teamId).playerOpt) + 2);
       if (!steuertKiTeam(gs, team.teamId)) {
         expect(liste).toHaveLength(0);
         continue;

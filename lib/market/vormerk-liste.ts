@@ -11,6 +11,7 @@ import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
@@ -144,15 +145,16 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     });
   }
   for (const v of vormerkungenFuer(gameState, teamId)) {
-    // Ist er inzwischen an einen Klub verkauft, steht nur diese Zeile da.
-    if (!v.vermittler && perAngebotVerkauft.has(v.playerId)) continue;
+    // Ist er inzwischen an einen Klub verkauft (auch über den Vermittler), steht nur diese Zeile da.
+    if (perAngebotVerkauft.has(v.playerId)) continue;
     const kader = v.vermittler ? undefined : gameState.rosters.find((eintrag) => eintrag.id === v.activePlayerId);
     const aufloesung = kader ? marktAbgabeFuer(gameState, kader) : null;
+    const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
     zeilen.push({
       id: v.id,
-      gruppe: v.vermittler ? "ohne_kaeufer" : "zugesagt",
-      klub: v.vermittler ? "Vermittler sucht" : aufloesung ? "ohne Käufer" : "an den Markt",
-      betrag: v.vermittler ? null : aufloesung ? -aufloesung.abfindung : erloesVon(v.playerId),
+      gruppe: v.vermittler ? (stand ? "offen" : "ohne_kaeufer") : "zugesagt",
+      klub: v.vermittler ? (stand ? `an ${stand.klubName}` : "Vermittler sucht") : aufloesung ? "ohne Käufer" : "an den Markt",
+      betrag: v.vermittler ? (stand ? stand.betrag : null) : aufloesung ? -aufloesung.abfindung : erloesVon(v.playerId),
       art: "verkauf",
       aufloesung: Boolean(aufloesung),
       teamId,
@@ -162,7 +164,9 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       portraitUrl: portraitUrl(gameState, v.playerId),
       fensterText: VORMERK_FENSTER_ZU[verkaufFenster],
       reserviert: null,
-      detail: aufloesung
+      detail: v.vermittler
+        ? !stand ? "Vermittler sucht" : `${stand.status === "offen" ? "Angebot im Postfach" : "Zugesagt"}: ${stand.klubName}, ${deZahl(stand.betrag)} C`
+        : aufloesung
         ? `Kein Käufer: Vertrag wird aufgelöst, kein Erlös, Abfindung etwa ${deZahl(aufloesung.abfindung)} C`
         : v.marktwertDamals != null ? `Wert bei der Planung ${deZahl(v.marktwertDamals)} C` : null,
       vorgemerktAm: v.vorgemerktAm,

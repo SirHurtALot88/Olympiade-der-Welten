@@ -15,6 +15,7 @@ import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
+import { zieheVermittlerAngeboteZurueck } from "@/lib/market/vermittler-angebot";
 import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
 import { executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -35,7 +36,8 @@ export type VormerkenAblehnung =
   | "unverkaeuflich";
 
 export function vormerkungenFuer(gameState: GameState, teamId: string): VerkaufVormerkung[] {
-  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId);
+  // Wer das Team schon verlassen hat (z. B. ueber ein angenommenes Angebot), ist nicht mehr vorgemerkt.
+  return (gameState.seasonState.verkaufVormerkungen ?? []).filter((eintrag) => eintrag.teamId === teamId && gameState.rosters.some((r) => r.id === eintrag.activePlayerId));
 }
 
 export function istVorgemerkt(gameState: GameState, teamId: string, activePlayerId: string): boolean {
@@ -79,9 +81,10 @@ export function merkeVerkaufVor(
 export function nimmVormerkungZurueck(gameState: GameState, teamId: string, activePlayerId: string): GameState {
   if (!istVorgemerkt(gameState, teamId, activePlayerId)) return gameState;
   return {
-    ...gameState,
+    // Mit dem Auftrag endet auch ein noch unbeantwortetes Angebot des Vermittlers (eine Zusage bleibt).
+    ...zieheVermittlerAngeboteZurueck(gameState, teamId, activePlayerId),
     seasonState: {
-      ...gameState.seasonState,
+      ...zieheVermittlerAngeboteZurueck(gameState, teamId, activePlayerId).seasonState,
       verkaufVormerkungen: (gameState.seasonState.verkaufVormerkungen ?? []).filter(
         (eintrag) => !(eintrag.teamId === teamId && eintrag.activePlayerId === activePlayerId),
       ),

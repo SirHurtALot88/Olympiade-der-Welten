@@ -76,13 +76,13 @@ describe("vormerkAnzeigeFuer", () => {
     expect(vormerkAnzeigeFuer(spielstand(), "T3").anzahl).toBe(0);
   });
 
-  it("Vermittler-Verkauf: Spanne, kein erwarteter Erloes; Gehalt faellt mit dem Abgang weg, Zugang kommt dazu", () => {
+  it("Vermittler-Verkauf: Spanne, kein erwarteter Erloes; solange er sucht, faellt noch kein Gehalt weg", () => {
     const a = vormerkAnzeigeFuer(spielstand(), "T1");
     expect(a.verkaeufe).toHaveLength(1);
     expect(a.verkaeufe[0]!.vermittler).toEqual({ preisMin: 11, preisMax: 15 });
     expect(a.verkaeufe[0]!.erloesSchaetzung).toBeNull();
     expect(a.erloesErwartet).toBe(0);
-    expect(a.gehaltAbgang).toBe(4);
+    expect(a.gehaltAbgang).toBe(0);
     expect(a.gehaltZugang).toBeGreaterThan(0);
     expect(a.verlaengerungen).toEqual([{ activePlayerId: "r2", playerId: "p-eigen2", name: "Eigen Zwei", laufzeit: 3 }]);
   });
@@ -117,9 +117,9 @@ describe("vormerkAnzeigeFuer", () => {
     }
   });
 
-  it("Marker je Kader-Eintrag: geht und bleibt", () => {
+  it("Marker je Kader-Eintrag: Vermittler sucht und bleibt", () => {
     const marker = vormerkMarkerNachEintrag(vormerkAnzeigeFuer(spielstand(), "T1"));
-    expect(marker.get("r1")?.art).toBe("geht");
+    expect(marker.get("r1")).toMatchObject({ art: "offen", text: "Vermittler sucht" });
     expect(marker.get("r1")?.titel).toContain("Vermittler");
     expect(marker.get("r2")?.art).toBe("verlaengert");
     expect(marker.get("r3")).toBeUndefined();

@@ -1062,7 +1062,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 />
               ) : null}
               {modus === "verl" && props.raengeWennErGeht && props.raengeWennErGeht.length > 0 && (<>
-              <h4>Kaderränge, wenn {pr.er} geht</h4>
+              <h4>Kaderränge, wenn der Spieler geht</h4>
               <div className="rw" data-testid="tisch-raenge-abgang">
                 {props.raengeWennErGeht
                   .filter((w) => w.nachherBest !== w.vorher)

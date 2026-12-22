@@ -13,6 +13,7 @@ import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
+import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
@@ -47,6 +48,8 @@ export type VormerkVerkauf = {
   gehalt: number;
   fenster: VormerkFenster;
   fensterText: string;
+  /** Vermittler: er sucht noch, ein Angebot wartet auf die Antwort, oder es ist zugesagt. `null` ohne Vermittler. */
+  lage: "sucht" | "angebot" | "zugesagt" | null;
   /** Spielervermittler: kein garantierter Verkauf, nur eine Spanne. */
   vermittler: { preisMin: number; preisMax: number } | null;
 };
@@ -133,7 +136,11 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const spieler = nameVon(v.playerId);
     let erloes: number | null = null;
     const aufloesung = !v.vermittler && eintrag ? marktAbgabeFuer(gameState, eintrag) : null;
-    if (aufloesung) {
+    const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
+    const lage: VormerkVerkauf["lage"] = !v.vermittler ? null : !stand ? "sucht" : stand.status === "offen" ? "angebot" : "zugesagt";
+    if (lage === "zugesagt") {
+      erloes = stand!.betrag;
+    } else if (aufloesung) {
       erloes = -aufloesung.abfindung;
     } else if (!v.vermittler && eintrag && spieler) {
       try {
@@ -148,6 +155,7 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
       playerId: v.playerId,
       name: spieler?.name ?? "Spieler",
       marktwertDamals: v.marktwertDamals ?? null,
+      lage,
       erloesSchaetzung: erloes != null ? r2(erloes) : null,
       aufloesung,
       gehalt: r2(eintrag?.salary ?? 0),
@@ -173,15 +181,25 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     reserviert,
     erloesErwartet: r2(verkaeufe.reduce((summe, v) => summe + (v.erloesSchaetzung ?? 0), 0)),
     gehaltZugang: r2(kaeufe.reduce((summe, k) => summe + (k.gehaltSchaetzung ?? 0), 0)),
-    gehaltAbgang: r2(verkaeufe.reduce((summe, v) => summe + v.gehalt, 0)),
+    gehaltAbgang: r2(verkaeufe.filter(gehtSicher).reduce((summe, v) => summe + v.gehalt, 0)),
     kasse,
     frei: kasse != null ? Math.max(0, r2(kasse - reserviert)) : null,
     anzahl: kaeufe.length + verkaeufe.length + verlaengerungen.length,
   };
 }
 
+/** Geht der Spieler (vorgemerkt oder zugesagt)? Ein Auftrag, zu dem noch gesucht oder gefragt wird, zaehlt nicht. */
+export function gehtSicher(v: Pick<VormerkVerkauf, "lage">): boolean {
+  return v.lage == null || v.lage === "zugesagt";
+}
+
+/** Das Wort an der Marke bzw. Zeile: „geht“ erst nach der Zusage. */
+export function verkaufsWort(v: Pick<VormerkVerkauf, "lage">): "geht" | "Vermittler sucht" | "Angebot" {
+  return v.lage === "sucht" ? "Vermittler sucht" : v.lage === "angebot" ? "Angebot" : "geht";
+}
+
 /** Spieler-Marker fuer Kader-Listen: „geht“ (Verkauf vorgemerkt), „verlängert“ (Verlängerung vorgemerkt) je Kader-Eintrag. */
-export type VormerkMarker = { art: "geht" | "verlaengert"; text: string; titel: string };
+export type VormerkMarker = { art: "geht" | "offen" | "verlaengert"; text: string; titel: string };
 
 export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: GameState): Map<string, VormerkMarker> {
   const karte = new Map<string, VormerkMarker>();
@@ -194,10 +212,14 @@ export function vormerkMarkerNachEintrag(anzeige: VormerkAnzeige, gameState: Gam
   }
   for (const v of anzeige.verkaeufe) {
     karte.set(v.activePlayerId, {
-      art: "geht",
-      text: "geht",
-      titel: v.vermittler
-        ? `Vermittler beauftragt: geht ${v.fensterText}, wenn sich ein Team findet (kein garantierter Verkauf).`
+      art: gehtSicher(v) ? "geht" : "offen",
+      text: verkaufsWort(v),
+      titel: v.lage === "sucht"
+        ? "Vermittler beauftragt: er sucht einen Klub (kein garantierter Verkauf)."
+        : v.lage === "angebot"
+        ? "Der Vermittler hat ein Angebot gebracht: nimm es im Postfach an oder lehne es ab."
+        : v.lage === "zugesagt"
+        ? `Zugesagt: geht ${v.fensterText}.`
         : v.aufloesung
           ? `Auflösung zugesagt: geht ${v.fensterText} ohne Erlös, Abfindung etwa ${v.aufloesung.abfindung.toFixed(1).replace(".", ",")} C. Bis dahin spielt er weiter.`
           : `Verkauf zugesagt: geht ${v.fensterText} zum dann gültigen Wert. Bis dahin spielt er weiter.`,

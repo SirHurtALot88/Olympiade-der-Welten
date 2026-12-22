@@ -80,7 +80,7 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
-import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
+import { vormerkAnzeigeFuer, gehtSicher } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
@@ -751,7 +751,7 @@ export default function TeamModern(props: TeamModernProps) {
 
   // VORGEMERKTE TRANSFERS (Stempel `transferImmer`): nur das eigene Team, dieselbe Rechenstelle wie Chronik, Finanzen und Kader.
   const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
-  const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.length : 0;
+  const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.filter(gehtSicher).length : 0;
 
   /* ZWEITE KOPFZEILE (Chris 21.12.): Dachzeile, Stern und die Kennzahlen des Reiters im Regieband, höchstens 5.
    * Fremdes Team: Zeile 1 zeigt das eigene, darum stehen hier immer Stärke, Wert und Gehälter des fremden (mit Nebel). */

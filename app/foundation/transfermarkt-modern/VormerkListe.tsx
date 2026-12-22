@@ -124,7 +124,7 @@ export default function VormerkListe(props: {
                 <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
                 <b className="vml-name">{z.spielerName}</b>
                 <span className="vml-klub">{z.klub ?? ""}</span>
-                <span className="vml-wann">{z.gruppe === "ohne_kaeufer" ? "erst mit Käufer" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
+                <span className="vml-wann">{z.gruppe === "ohne_kaeufer" ? "erst mit Käufer" : z.gruppe === "offen" && z.art === "verkauf" ? "noch nicht zugesagt" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>
                 <span className="vml-betrag t">{z.betrag == null ? "" : z.betrag >= 0 ? `+${betragC(z.betrag)}` : minusText(-z.betrag)}</span>
                 <span className="sp" />
