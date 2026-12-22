@@ -10,6 +10,7 @@ import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
+import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 
 const rund = (x: number, stellen = 2) => Math.round(x * 10 ** stellen) / 10 ** stellen;
 
@@ -32,6 +33,17 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
     if (f.art === "moral" && f.punkte > 0) return [{ ...f, punkte: rund(f.punkte * faktor, 1) }];
     return [f];
   });
+}
+
+/** Welche Spieltage (1-basiert, inklusive) zaehlt eine Zusage, die heute gegeben wird? EINE Frage fuer Buchung und Brief. */
+export function zusageFenster(gameState: GameState, spieltage: number, abSpieltag = aktuellerSpieltag(gameState)): { abSpieltag: number; bisSpieltag: number } {
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  // Ist der laufende Spieltag schon ganz gewertet, beginnt die Zusage erst beim naechsten: alle zugesagten Spieltage muessen noch spielbar sein.
+  const matchdayId = gameState.season.matchdayIds?.[abSpieltag - 1];
+  const stand = matchdayId ? getMatchdayScoringProgress(gameState, matchdayId) : null;
+  const durch = !!stand && (stand.d1.scored || stand.d2.scored) && (!stand.d1.required || stand.d1.scored) && (!stand.d2.required || stand.d2.scored);
+  const ab = durch && abSpieltag < laenge ? abSpieltag + 1 : abSpieltag;
+  return { abSpieltag: ab, bisSpieltag: Math.min(laenge, ab + spieltage - 1) };
 }
 
 export function kostenVon(folgen: EreignisFolge[]): number {
@@ -125,7 +137,6 @@ export function beantworteEreignis(
   const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
-  const laenge = gameState.season.matchdayIds?.length || 20;
   const beantwortet: EreignisEintrag = {
     ...eintrag,
     antwort: { optionId: option.id, von: input.von, spieltag, wirkung, ...(option.geste ? { geste: option.geste } : {}) },
@@ -137,8 +148,7 @@ export function beantworteEreignis(
             spieltage: zusageFolge.spieltage,
             gehalten: zusageFolge.gehalten,
             gebrochen: zusageFolge.gebrochen,
-            abSpieltag: spieltag,
-            bisSpieltag: Math.min(laenge, spieltag + zusageFolge.spieltage - 1),
+            ...zusageFenster(gameState, zusageFolge.spieltage, spieltag),
             status: "offen" as const,
             stand: 0,
           },
