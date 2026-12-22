@@ -2,6 +2,7 @@
  * VORVERTRAG, LESEN (22.12., Doku `docs/regeln/vorvertrag.md`): reine Fragen an `seasonState.vorvertraege`. Ohne schwere Abhaengigkeiten, damit
  * Verlaengerung, Verkauf, Auslandsangebote und Postfach sie benutzen koennen.
  */
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import type { GameState, RosterEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -36,6 +37,15 @@ export function vorvertragFensterOffen(gameState: GameState): boolean {
   const mitte = mittelSpieltagNummer(gameState);
   const gespielt = gespielteSpieltage(gameState);
   return mitte != null && gespielt >= mitte && gespielt < gesamtSpieltage(gameState);
+}
+
+/**
+ * Im letzten Vertragsjahr (oder nach einer Zusage) gibt es keine Abloese-Einigung mehr, der Weg ist der Vorvertrag.
+ * Ausnahme Auslandsklubs: dort kann der Mensch noch niemanden direkt ansprechen, das Gebot mit Abloese bleibt der einzige Weg.
+ */
+export function nurNochAbloesefrei(gameState: GameState, roster: { playerId: string; teamId: string; contractLength?: number | null }): boolean {
+  if (istAuslandKlubId(roster.teamId)) return false;
+  return (roster.contractLength === 1 && vorvertragAktivFuer(gameState)) || vorvertragZugesagt(gameState, roster.playerId) != null;
 }
 
 export function vorvertraegeDerSaison(gameState: GameState): VorvertragRecord[] {

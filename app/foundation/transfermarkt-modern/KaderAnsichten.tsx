@@ -508,7 +508,7 @@ export default function KaderAnsichten(props: Props) {
                   <div className="z"><span>gegen Kaufpreis</span><b className={`t ${(vorschau?.profit ?? 0) < 0 ? "minus" : "plus"}`}>{vorschau?.profit != null ? `${vorschau.profit >= 0 ? "+" : "−"}${de(Math.abs(vorschau.profit), 1)} C` : "—"}</b></div>
                   {vorschau?.abloese ? (
                     <div className="z richtpreis" title={vorschau.abloese.hover} data-testid="tm-verkauf-richtpreis">
-                      <span>Richtpreis Ablöse<small>Anzeige</small></span>
+                      <span>Verkaufswert heute<small>Anzeige</small></span>
                       <b className="t">{vorschau.abloese.abloesefrei ? "ablösefrei" : betragC(vorschau.abloese.richtpreis)}</b>
                     </div>
                   ) : null}

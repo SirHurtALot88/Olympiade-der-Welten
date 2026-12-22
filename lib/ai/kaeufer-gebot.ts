@@ -20,6 +20,7 @@ import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
 import { ersatzDeckelAktivFuer } from "@/lib/resolve/ersatz-deckel";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
@@ -34,7 +35,8 @@ import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKan
 import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import { klubWissenFuer, type KlubWissenParameter } from "@/lib/scouting/klub-wissen";
-import { einstiegsGebot } from "@/lib/ai/kaeufer-einstieg";
+import { EINSTIEG, einstiegsGebot, letztesJahrGebot } from "@/lib/ai/kaeufer-einstieg";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kaeuferEinstiegAktivFuer } from "@/lib/resolve/kaeufer-einstieg";
 import {
   KB_MAX_GEBOTE_JE_TEAM,
@@ -49,7 +51,7 @@ import {
   type KbBieter,
 } from "@/lib/ai/kaeufer-gebot-kern";
 import type { GameState, KiGebot, Player, RosterEntry } from "@/lib/data/olyDataTypes";
-import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { abloeseFuerMitStufe, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import {
   KV_MAX_ALTERNATIVEN,
   KV_N_OBERGRENZE_MW,
@@ -107,6 +109,8 @@ type Ziel = {
   nurUeberWert: boolean;
   /** MEHR_WECHSEL: Gebot nach einer Absage, so viel mindestens (sonst `null`). */
   nachlegen: number | null;
+  /** NORMALPREIS: nur im letzten Vertragsjahr gesetzt, der Grundpreis (Vertragslage schon drin), ueber den er kaum geht. */
+  letztesJahr?: number;
   /** KI_KLUB_WISSEN: Faktor auf das erste Gebot (unter 1, wenn er den Preis nicht kennt). */
   eroeffnungFaktor?: number;
   /** KI_KLUB_WISSEN: Spielraum zum Nachlegen und die teuerste Forderung, die noch in seine Spanne passt. */
@@ -180,6 +184,7 @@ function bereiteTeamVor(
   const identity = gameState.teamIdentities.find((eintrag) => eintrag.teamId === teamId);
   // KI_KLUB_WISSEN: was dieser Klub ueber die Kandidaten weiss (`null` = echte Werte).
   const klubWissen = klubWissenFuer(gameState, teamId, wissenParameter);
+  const neuerNormalpreis = normalPreisAktivFuer(gameState);
   const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null, marktModus: true, marktwertSicht: klubWissen ? (spieler) => klubWissen.spieler(spieler).marktwert : undefined });
   // MEHR_WECHSEL (Chris 22.12.: „man darf nicht zaghaft sein“): Grenze ist das Geld in der Kasse bis auf einen kleinen Sockel und die Sperre des Vorstands, die im
   // Gehaltsrahmen schon steckt; der zusaetzliche Planpuffer (Anteil der Gehaltssumme) faellt beim Bieten weg.
@@ -274,10 +279,16 @@ function bereiteTeamVor(
         : richtpreisNormal;
       richtpreis = nurUeberWert
         ? Math.round(MW_PARAMETER.ueberWert * marktwert * 100) / 100
-        : kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
+        : neuerNormalpreis && !sicht.zuHaben
+          ? ohneDruck
+          : kvVerfuegbarkeitPreis({ richtpreis: richtpreisNormal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
     // Zu hoch: faellt an Budget oder Nutzen heraus. Niedrig: mehr Teams wollen ihn (und die Gelegenheits-Schwelle sinkt). Ohne: eigene Schaetzung.
     if (wunsch != null) richtpreis = wunsch;
+    // NORMALPREIS: auslaufender Vertrag, dann weder „ueber Wert“ noch ein Ziel, das der Verein nicht hergibt.
+    const rest = neuerNormalpreis ? restSaisonenMitBruchteil(verkaeuferStand, zeile.eintrag) : null;
+    const letztesJahr = rest != null && rest <= 1;
+    if (letztesJahr && nurUeberWert) continue;
     const abgelehnt = nachlegbar.get(view.playerId);
     const nachlegen =
       abgelehnt == null
@@ -315,6 +326,7 @@ function bereiteTeamVor(
       besitzerGehalt: zeile.eintrag.salary ?? 0,
       nurUeberWert,
       nachlegen,
+      ...(letztesJahr ? { letztesJahr: richtpreisNormal } : {}),
       ...(gewusst ? { eroeffnungFaktor: gewusst.eroeffnungFaktor } : {}),
       ...(gewusst && gewusst.lernSpielraum > 0 && gewusst.marktwert > 0 ? { lern: { spielraum: gewusst.lernSpielraum, forderungBis: (richtpreis * gewusst.bis) / gewusst.marktwert } } : {}),
     });
@@ -363,7 +375,8 @@ export function berechneKaeuferGebote(
   else {
     for (const eintrag of gameState.rosters) {
       const spieler = spielerJeId.get(eintrag.playerId);
-      if (spieler && !istUnverkaeuflich(gameState, spieler.id)) fremde.push({ spieler, eintrag });
+      // Letztes Vertragsjahr (Vorvertrag): kein Gebot mit Abloese moeglich, also auch kein Ziel.
+      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
   const kiTeamIds = gameState.teams
@@ -426,6 +439,7 @@ export function berechneKaeuferGebote(
         const preisUeber = ziel.nachlegen ?? Math.round(MW_PARAMETER.ueberWert * ziel.marktwert * 100) / 100;
         const ueberWert =
           mehr &&
+          ziel.letztesJahr == null &&
           preisUeber > 0 &&
           (ziel.nachlegen != null
             ? team.budget.rest >= preisUeber
@@ -548,6 +562,11 @@ export function berechneKaeuferGebote(
         const roh = gebote[gebote.length - 1]!;
         gebote[gebote.length - 1] = einstiegsGebot(roh, { rang: sieger.team.ziele.findIndex((z) => z.playerId === playerId), stufe: sieger.ziel.stufe, wissensgrad: sieger.wissensgrad });
       }
+      // NORMALPREIS: im letzten Vertragsjahr kaum mehr als die Vertragslage; ein kleiner Aufschlag nur, wenn er ihn dringend braucht oder ein anderer mitbietet.
+      if (sieger.ziel.letztesJahr != null) {
+        const rang = sieger.team.ziele.findIndex((z) => z.playerId === playerId);
+        gebote[gebote.length - 1] = letztesJahrGebot(gebote[gebote.length - 1]!, { grundpreis: sieger.ziel.letztesJahr, dringend: ergebnis.mitbieter > 0 || (rang >= 0 && rang < EINSTIEG.dringendBis) });
+      }
       if (sieger.ziel.gelegenheit) gelegenheitTeams.add(sieger.team.teamId);
     }
   }
@@ -604,7 +623,7 @@ export function vermittlerKaeufer(
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
-    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId)) continue;
+    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || nurNochAbloesefrei(gameState, eintrag)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag });
   }
