@@ -58,7 +58,7 @@ import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { lohnFaktorLand } from "@/lib/schatten/lohn-land";
 import { fremdeWerte } from "@/lib/schatten/fremde-werte";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
-import { auslandsEinnahmen, gehaltZiel, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, landLohnWirkt, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
 import { auslandsBietRegeln } from "@/lib/schatten/auslands-regeln";
@@ -227,28 +227,28 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
       const gesehen = fremd(welt1.id, spieler.id) ?? kandidat.mw;
       let betrag = runde(vk * AUSLAND_PREIS_AUFSCHLAG[welt1.k]);
       let luecke: number | undefined;
-      const gehalt = markt ? runde(angebotsGehaltBeimWechsel({ ueblich: forderung * lohnFaktorLand(welt1.k), gehaltJetzt: kandidat.eintrag.salary, ausnahme })) : undefined;
+      const gehalt = markt ? runde(angebotsGehaltBeimWechsel({ ueblich: forderung * lohnFaktorLand(welt1.k, landLohnWirkt()), gehaltJetzt: kandidat.eintrag.salary, ausnahme })) : undefined;
       let breite = false;
       if (preisNeu) {
         // Preis dynamisch aus MW, Spanne und Luecke (Stempel auslandsPreis): erst mit dem Grundpreis pruefen (wer geht fuer ihn?), dann mit dem vollen.
         const sicht = bereiteKaeufer({ team: welt1, stamm, mwVon, unserBestes6: bezug, bremse, markt });
         const grundPreis = runde(auslandsPreisFuerSpieler(gesehen, welt1.k, 0, vkWegAktivFuer(gameState)));
-        const grund = pruefeKaufMitSicht(sicht, gesehen, grundPreis, gehalt);
+        const grund = pruefeKaufMitSicht(sicht, gesehen, grundPreis, gehalt, spieler.id);
         if (!grund.ok) continue;
         const rest = sicht.aufsteigend.filter((v) => v.p !== grund.ersetzt).map((v) => v.mw);
         // Aufschlag nur fuer einen Stammspieler; fuer die Breite zahlt der Klub den Grundpreis.
         breite = markt && kaufRolle(rest, gesehen) === "breite";
         luecke = breite ? 0 : lueckenNutzen(rest, gesehen);
         const voll = runde(auslandsPreisFuerSpieler(gesehen, welt1.k, luecke, vkWegAktivFuer(gameState)));
-        betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, gesehen, voll, gehalt).ok ? voll : grundPreis;
+        betrag = voll > grundPreis && pruefeKaufMitSicht(sicht, gesehen, voll, gehalt, spieler.id).ok ? voll : grundPreis;
         if (betrag === grundPreis) luecke = 0;
       } else {
-        const pruefung = pruefeKauf({ team: welt1, stamm, mw: gesehen, preis: betrag, mwVon, unserBestes6: bezug, bremse, markt, gehalt });
+        const pruefung = pruefeKauf({ team: welt1, stamm, mw: gesehen, preis: betrag, mwVon, unserBestes6: bezug, bremse, markt, gehalt, spielerId: spieler.id });
         if (!pruefung.ok) continue;
       }
       // Mutig (Stempel `kiDirektAusland`): wer es bezahlen kann, faengt ueber dem Marktwert an.
       const boden = runde(gesehen * regeln.preisBodenMw);
-      if (boden > betrag && pruefeKauf({ team: welt1, stamm, mw: gesehen, preis: boden, mwVon, unserBestes6: bezug, bremse, markt, gehalt }).ok) betrag = boden;
+      if (boden > betrag && pruefeKauf({ team: welt1, stamm, mw: gesehen, preis: boden, mwVon, unserBestes6: bezug, bremse, markt, gehalt, spielerId: spieler.id }).ok) betrag = boden;
       const wert = betrag * (0.9 + 0.2 * rng()) * (breite ? 0.85 : 1);
       if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert, luecke, gehalt };
     }
@@ -271,7 +271,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
       ...(preisNeu ? { preisRegel: "neu" as const, luecke: beste.luecke ?? 0 } : {}),
       restgehalt: runde(vkEintrag?.buyoutCost ?? 0),
       mw: kandidat.mw,
-      gehaltDort: beste.gehalt ?? runde(gehaltZiel(kandidat.mw, kaeufer.k)),
+      gehaltDort: beste.gehalt ?? runde(gehaltZiel(kandidat.mw, kaeufer.k, kandidat.eintrag.playerId)),
       ...(beste.gehalt != null ? { gehaltFest: true } : {}),
       ...(fenster ? { fenster } : {}),
       gehaltJetzt: runde(kandidat.eintrag.salary),
@@ -352,7 +352,7 @@ function pruefeKaeuferJetztRoh(gameState: GameState, angebot: AuslandsAngebotRec
   const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
   const mwVon = mwFunktion(gameState);
   if (!team || !stamm) return { ok: false as const, grund: "kasse" as const };
-  return pruefeKauf({ team, stamm, mw: mwVon(angebot.playerId) ?? angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(gameState), bremse: schattenBremseFuer(gameState), markt: auslandMarktAktivFuer(gameState), gehalt: angebot.gehaltFest ? angebot.gehaltDort : undefined });
+  return pruefeKauf({ spielerId: angebot.playerId, team, stamm, mw: mwVon(angebot.playerId) ?? angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(gameState), bremse: schattenBremseFuer(gameState), markt: auslandMarktAktivFuer(gameState), gehalt: angebot.gehaltFest ? angebot.gehaltDort : undefined });
 }
 
 /** Antwort des Menschen. `teamId` ist das Team, fuer das der Aufrufer schreiben darf (die Route prueft den Besitz). */
@@ -441,7 +441,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   let welt = g.schattenWelt;
   if (welt && weltTeam) {
     const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
-    const probe = stamm ? pruefeKauf({ team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g), markt: auslandMarktAktivFuer(g), gehalt: angebot.gehaltFest ? angebot.gehaltDort : undefined }) : null;
+    const probe = stamm ? pruefeKauf({ spielerId: angebot.playerId, team: weltTeam, stamm, mw: angebot.mw, preis: angebot.betrag, mwVon, unserBestes6: unserBestes6Von(g), bremse: schattenBremseFuer(g), markt: auslandMarktAktivFuer(g), gehalt: angebot.gehaltFest ? angebot.gehaltDort : undefined }) : null;
     // AUSLANDS-DIREKTKAUF: wer mit uns vereinbart ist, wird nicht ersetzt.
     const ersetzt = probe && probe.ok && !vorgemerkteAuslandSpieler(g).has(probe.ersetzt ?? "") ? probe.ersetzt : null;
     kontoSaison(parseSeasonNumber(g.season.id));

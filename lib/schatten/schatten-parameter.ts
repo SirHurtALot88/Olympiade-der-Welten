@@ -322,6 +322,12 @@ export const AUSLAND_TV_VIELFACHES: Record<KontinentId, number> = { AUR: 2.1, SO
  * Lohn je Gebiet (Hoehe und Aufschlag) die Gehaelter an dieses Geld bindet.
  */
 export const AUSLAND_TV_GEBIET: Record<KontinentId, number> = { AUR: 3.3, SOL: 2.0, BRU: 0.55, VES: 0.3 };
+/**
+ * TV-GELD ZUM LOHN JE LAND (22.12., Stempel `auslandLohn`): die Loehne sind jetzt unsere Forderung mal Landesfaktor (`lohn-land.ts`), also deutlich hoeher als vorher.
+ * Ohne mehr Geld gehen im Modell 7 bis 8 Klubs je Saison pleite. Ersetzt die TV-Vielfachen der anderen Stufen, solange die Regel gilt.
+ */
+// @stellschraube
+export const AUSLAND_TV_LANDLOHN: Record<KontinentId, number> = { AUR: 4.5, SOL: 2.8, BRU: 0.75, VES: 0.5 };
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */
