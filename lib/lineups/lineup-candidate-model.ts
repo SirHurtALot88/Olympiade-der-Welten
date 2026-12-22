@@ -9,6 +9,7 @@
 // ist genau das jetzt mit einer festen Fixture ueber `vitest` (node-Umgebung, kein
 // jsdom) direkt pruefbar. Siehe tests/lineup-candidate-model.test.ts.
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { getFatiguePerformancePenaltyPercent, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import {
@@ -305,7 +306,7 @@ export function buildSlotFitExplanation(
         ? `Slot ${formatDecimalScore(projected.totalProjected, 1)}`
         : "Slot offen";
   const summary = role
-    ? `${role.label}: ${attributeLine} · ${roleDeltaText}`
+    ? `${rollenName(role.label)}: ${attributeLine} · ${roleDeltaText}`
     : `${attributeLine} · ${roleDeltaText}`;
   const detailParts = [
     roleClassFit ? "Klassenfit" : role?.classHints?.length ? `Off-Role gegen ${role.classHints.join(" / ")}` : null,

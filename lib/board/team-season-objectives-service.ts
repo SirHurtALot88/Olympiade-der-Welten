@@ -1,4 +1,5 @@
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import type {
@@ -97,6 +98,8 @@ export type TeamSeasonObjectiveSettlementRow = {
   boardConfidenceDelta: number;
   visibleResult: "plus" | "minus" | "neutral";
   reason: string;
+  /** Zielwert des Ziels (beim Lieblingsspieler die Spieler-Id), nur für die Anzeige. */
+  targetValue?: unknown;
 };
 
 export type TeamSeasonObjectiveSettlement = {
@@ -2817,6 +2820,8 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   const toepfeS1 = toepfeAbSaison1(gameState) && !startVertrauenNeutralFuer(gameState);
   const neutralPreseasonBoard = !toepfeS1 && isSeasonOnePreseasonNeutralBoard(gameState);
   const initialSeason = !toepfeS1 && (resolveSeasonNumberFromState(gameState) ?? 1) === 1;
+  // Nach der Abrechnung gilt ihr Stand (W4): die Ziele der abgerechneten Saison werden nicht neu erzeugt.
+  const abgerechnet = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === gameState.season.id)?.payload.ziele ?? [];
 
   for (const team of gameState.teams) {
     const row = rowsByTeamId.get(team.teamId);
@@ -2827,8 +2832,10 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
 
     const identity = gameState.teamIdentities.find((entry) => entry.teamId === team.teamId) ?? null;
     const profile = getTeamStrategyProfile(gameState, team.teamId);
-    const generation = buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile });
-    const teamObjectives = mergeStoredTeamObjectives({ gameState, teamId: team.teamId, generation });
+    const festgeschrieben = abgerechnet.filter((ziel) => ziel.teamId === team.teamId);
+    const teamObjectives = festgeschrieben.length > 0
+      ? festgeschrieben
+      : mergeStoredTeamObjectives({ gameState, teamId: team.teamId, generation: buildTeamObjectives({ gameState, team, row, rowsByTeamId, identity, profile }) });
     objectives.push(...teamObjectives);
     const storedBoard = gameState.seasonState.boardConfidence?.[team.teamId] ?? null;
     const previousSeasonBoard = gameState.seasonState.previousSeasonBoardConfidence?.[team.teamId] ?? null;
@@ -2900,6 +2907,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
       boardConfidenceDelta: roundValue(boardConfidenceDelta, 2),
       visibleResult,
       reason: `${objective.status}: ${String(objective.currentValue ?? "—")} / ${String(objective.targetValue ?? "—")}`,
+      targetValue: objective.targetValue ?? null,
     };
   });
 
@@ -3001,6 +3009,10 @@ export function applyTeamSeasonObjectiveRewards(
     };
   });
 
+  // Festschreiben, was abgerechnet wurde, für die menschlichen Teams (nur sie sehen den Rückblick ihrer Ziele).
+  const controlSettings = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const abgerechneteZiele = buildTeamObjectiveOverview(gameState).objectives.filter((ziel) => controlSettings[ziel.teamId]?.controlMode === "manual");
+
   const nextBoardConfidence = { ...(gameState.seasonState.boardConfidence ?? {}) };
   for (const [teamId, summary] of Object.entries(settlement.byTeamId)) {
     if (!summary || summary.boardConfidenceDelta === 0) {
@@ -3042,6 +3054,7 @@ export function applyTeamSeasonObjectiveRewards(
                 .filter((summary) => summary.cashDelta !== 0)
                 .map((summary) => [summary.teamId, summary.cashDelta] as const),
             ),
+            ...(abgerechneteZiele.length > 0 ? { ziele: abgerechneteZiele } : {}),
           },
           createdAt: new Date().toISOString(),
         },

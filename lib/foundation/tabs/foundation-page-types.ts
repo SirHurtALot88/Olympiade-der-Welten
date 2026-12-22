@@ -416,6 +416,8 @@ export type ContractRenewalApiResponse = {
     warnings: string[];
     blockingReasons: string[];
     negotiationPreview?: ContractRenewalNegotiationPreviewPayload | null;
+    /** Freigeben: der Betrag, der gebucht wird (0 = ablösefrei). */
+    exitValue?: number | null;
     morale?: ContractRenewalMoralePayload | null;
     moraleAdjustedExpectedSalary?: number | null;
     /** Nur bei einer Verlängerung mitten in der Saison: ab wann, bis wann, alt gegen neu (je Saison groß, je Spieltag klein). */

@@ -689,6 +689,12 @@ export type ObjectiveRewardApplyLogRecord = {
      * Ältere Spielstände führen das Feld nicht; fehlend heisst „nicht protokolliert", nicht „null".
      */
     cashDeltaByTeamId?: Record<string, number>;
+    /**
+     * Die Ziele der menschlichen Teams, wie sie abgerechnet wurden (Rundgang 3, W4). Nach der Abrechnung werden sie nicht mehr neu berechnet:
+     * die Entwicklung beim Saisonwechsel verschob sonst Zielhöhen („Top 7“ wurde „Top 6“) und Zählstände des schon gebuchten Saisonendes.
+     * Ältere Belege führen das Feld nicht; dann wird wie früher gerechnet.
+     */
+    ziele?: TeamSeasonObjectiveRecord[];
   };
   createdAt: string;
 };
