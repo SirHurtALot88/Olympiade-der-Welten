@@ -165,9 +165,7 @@ export function breitenMitBild(breiten: Record<string, number>, defs: SpaltenDef
 }
 /** Reicht der Platz auch ohne „Kaderrang“ und Zeilen-Knöpfe nicht (MacBook mit Spannen und „Schnäppchen“), geben diese Spalten nach, damit „Gehalt“ rechts nicht abgeschnitten wird. */
 const TM_EINPASSEN = [
-  { id: "team", boden: 3.4 },
   { id: "nm", boden: 9 },
-  { id: "eg", boden: 4.5 },
   { id: "geh", boden: 3.9 },
   { id: "abl", boden: 3.8 },
   { id: "por", boden: 2.7 },
@@ -427,7 +425,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   // SCHMALE LISTE (1710, Spalte „Schnäppchen“ sichtbar): passen nicht alle Spalten hinein, fallen „Kaderrang“ und die Zeilen-Knöpfe weg, statt dass
   // Gehalt rechts abgeschnitten wird. Beides steht für den gewählten Spieler rechts. Reicht auch das nicht, werden Spalten schmaler (TM_EINPASSEN),
-  // aber nur solche, die niemand selbst verstellt hat. Der Platz wird in u gemessen (Lineal von 10 u).
+  // aber nur solche, die niemand selbst verstellt hat („Groß“ darf zuletzt bis 4,6 u nachgeben). Der Platz wird in u gemessen (Lineal von 10 u).
   const [tabelle, setTabelle] = useState<HTMLDivElement | null>(null);
   const [lineal, setLineal] = useState<HTMLDivElement | null>(null);
   const [platzU, setPlatzU] = useState<number | null>(null);
@@ -449,9 +447,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const eng = platzU != null && mindestBreiteU(spaltenDefs, bildBreiten, 0.45, 1.4) > platzU;
   const tmDefs = spaltenDefs.filter((d) => !eng || (d.id !== "rang" && d.id !== "ak"));
   const unverstellt = TM_EINPASSEN.filter((s) => spalten.breiten[s.id] === spaltenDefs.find((d) => d.id === s.id)?.standard);
-  const tmBreiten = eng ? einpassen(tmDefs, bildBreiten, platzU, unverstellt, 0.35, 1.4) : bildBreiten;
+  const tmBreiten = eng ? einpassen(tmDefs, bildBreiten, platzU, [...unverstellt, { id: "por", boden: 4.6 }], 0.28, 1.4) : bildBreiten;
   const tmVorlage = gridVorlage(tmDefs, tmBreiten);
-  const tmMinBreite = eng ? mindestBreiteU(tmDefs, tmBreiten, 0.35) : bildMinBreite;
+  const tmMinBreite = eng ? mindestBreiteU(tmDefs, tmBreiten, 0.28) : bildMinBreite;
 
   // Von außen geöffnete Deals (Hauptaktion im Kopf, Spieler-Drawer, Scouting): Fokus-Spieler + Angebots-Panel.
   useEffect(() => {

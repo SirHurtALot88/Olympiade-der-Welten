@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import { VorschauKarte } from "@/app/foundation/shared/PortraetVorschau";
 import {
   begrenzeBreite,
+  einpassen,
   gridVorlage,
   ladeBreiten,
+  mindestBreiteU,
   speichereBreiten,
   spaltenSchluessel,
   standardBreiten,
@@ -99,6 +101,26 @@ describe("Bildstufen im Transfermarkt", () => {
     expect(breitenMitBild({ ...basis, por: 4.2 }, TM_SPALTEN).nm).toBeCloseTo(nm.standard - 1.5);
     expect(breitenMitBild({ ...basis, por: 9 }, TM_SPALTEN).nm).toBe(nm.min);
     expect(breitenMitBild({ ...basis, por: 6.2, nm: 15 }, TM_SPALTEN).nm).toBe(15);
+  });
+});
+
+describe("Schmale Liste: Spalten geben nach", () => {
+  const basis = standardBreiten(TM_SPALTEN);
+  const voll = mindestBreiteU(TM_SPALTEN, basis);
+  const stufen = [{ id: "nm", boden: 9 }, { id: "geh", boden: 3.9 }];
+
+  it("nimmt der Reihe nach nur so viel weg wie nötig", () => {
+    expect(einpassen(TM_SPALTEN, basis, voll, stufen)).toEqual(basis);
+    const knapp = einpassen(TM_SPALTEN, basis, voll - 1, stufen);
+    expect(knapp.geh).toBe(basis.geh);
+    expect(mindestBreiteU(TM_SPALTEN, knapp)).toBeLessThanOrEqual(voll - 1);
+  });
+
+  it("geht nie unter den Boden und verbreitert keine schmalere Spalte", () => {
+    const eng = einpassen(TM_SPALTEN, basis, 10, stufen);
+    expect(eng.nm).toBe(9);
+    expect(eng.geh).toBe(3.9);
+    expect(einpassen(TM_SPALTEN, { ...basis, nm: 8 }, 10, stufen).nm).toBe(8);
   });
 });
 

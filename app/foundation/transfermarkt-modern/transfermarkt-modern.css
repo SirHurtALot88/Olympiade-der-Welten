@@ -783,7 +783,7 @@
 .tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
 /* Lange Teamnamen brechen in zwei Zeilen um statt „Terrible Teach…“; in der schmalen Liste zusätzlich engere Spaltenabstände. */
 .tmk .mz .team b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.05;overflow-wrap:anywhere}
-.tmk .mt.sl.sl.eng .mz{gap:calc(.35 * var(--u))}
+.tmk .mt.sl.sl.eng .mz{gap:calc(.28 * var(--u))}
 .tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
 .tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
 .tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}
