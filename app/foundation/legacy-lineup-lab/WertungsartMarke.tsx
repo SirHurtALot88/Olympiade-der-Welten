@@ -7,6 +7,7 @@
  * die Marke mit dem Namen der Wertungsart; die Sätze (dieselben wie im Arena-HUD, `wertungsModusAnzeige`:
  * Erklärung, Remis, was ein schwacher Spieler kostet) erscheinen beim Darüberfahren oder per Tastatur-Fokus.
  */
+import { wertungsWortEinsatzliste } from "@/lib/lineups/einsatzliste-anzeige";
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 
 export function WertungsartMarke({ modus }: { modus: WertungsModusAnzeige }) {
@@ -19,7 +20,7 @@ export function WertungsartMarke({ modus }: { modus: WertungsModusAnzeige }) {
         data-bc-tip={[modus.erklaerung, modus.remis, modus.folge].filter(Boolean).join(" ")}
         tabIndex={0}
       >
-        <b>{modus.titel}</b>
+        <b>{wertungsWortEinsatzliste(modus.titel)}</b>
         <i aria-hidden="true">i</i>
       </span>
     </div>

@@ -385,3 +385,11 @@ export function glyphenTon(glyphe: Glyphe): "gut" | "neutral" | "schlecht" {
  */
 // Die Tabelle liegt seit 20.12. zentral in `lib/ui/attribut-kuerzel.ts` (eine Kurzform für die ganze App).
 export { attributKuerzel } from "@/lib/ui/attribut-kuerzel";
+
+/**
+ * Die Wertungsart in den Wörtern der Einsatzliste (Konzept 21.12., Abschnitt 3): „Team-Wertung“ und „Einzel-Duelle“.
+ * Spielplan und Arena zeigen noch die Marken aus `lib/resolve/wertungs-modus.ts`.
+ */
+export function wertungsWortEinsatzliste(marke: string): string {
+  return marke.replace("Team-Score", "Team-Wertung").replace("Solo-Duelle", "Einzel-Duelle");
+}
