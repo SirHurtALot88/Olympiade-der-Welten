@@ -18,7 +18,8 @@ import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
@@ -154,6 +155,7 @@ export default function TeamVertraege({
   };
 
   const budget = useMemo(() => (eigenesTeam ? berechneVorstandBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
+  const gehalt = budget ? gehaltsgeldAusStand(budget, pflichtKaderFuer(gameState)) : null;
   const formMix = useMemo(() => {
     const zaehler = new Map<string, number>();
     for (const e of gameState.rosters.filter((r) => r.teamId === team.teamId)) {
@@ -374,10 +376,11 @@ export default function TeamVertraege({
                 <span>Gehaltstopf je Saison</span>
               </div>
               <div className="tsv-bal g" title={budget.gehalt.grund}>
-                <i style={{ width: `${budget.gehalt.gesamt > 0 ? Math.max(0, Math.min(100, (budget.gehalt.ausgegeben / budget.gehalt.gesamt) * 100)) : 0}%` }} />
+                <i style={{ width: `${gehalt && gehalt.budget > 0 ? Math.max(0, Math.min(100, (gehalt.gebunden / gehalt.budget) * 100)) : 0}%` }} />
               </div>
-              <small className="tsv-bn">
-                Gebunden {de(budget.gehalt.ausgegeben)} von {de(budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
+              <small className="tsv-bn" title={gehalt?.erklaerung ?? undefined}>
+                Gebunden {de(budget.gehalt.ausgegeben)} von {de(gehalt?.budget ?? budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
+                {gehalt?.gedeckelt ? ` Frei für den nächsten Kauf: ${de(gehalt.frei)} C.` : ""}
               </small>
               <div className="tsv-bz">
                 <span>Vertragsmix</span>

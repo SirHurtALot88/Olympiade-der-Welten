@@ -12,6 +12,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { getRosterEntryDisplayMarketValue, getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
@@ -49,6 +50,8 @@ export type KopfKennzahlen = {
   gehaltFrei: number | null;
   /** Gehälter über dem Gehaltsbudget (derselbe Wert wie auf der Finanzseite); `null` = im Budget oder kein Deckel. */
   gehaltUeber: number | null;
+  /** Erklaerung zum freien Gehalt (Kaderplaetze, ueber dem Budget), aus `gehaltsgeld.ts`. */
+  gehaltHinweis: string | null;
 };
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -105,6 +108,7 @@ export function baueKopfKennzahlen(input: {
   }));
 
   const rahmen = kaufRahmen(gameState, teamId);
+  const gehalt = gehaltsgeldAusStand(rahmen.stand, rahmen.pflichtKader);
   return {
     teamId,
     ligaName,
@@ -120,7 +124,8 @@ export function baueKopfKennzahlen(input: {
     feldMw: ligaFeldJeKader(gameState, teamId, mwVon),
     feldGehaltJeOvr,
     transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
-    gehaltFrei: rahmen.gedeckelt && endlich(rahmen.gehaltFrei) ? rahmen.gehaltFrei : null,
-    gehaltUeber: rahmen.gedeckelt && rahmen.stand.gehalt.ausgegeben > rahmen.stand.gehalt.gesamt + 0.005 ? rahmen.stand.gehalt.ausgegeben - rahmen.stand.gehalt.gesamt : null,
+    gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? gehalt.frei : null,
+    gehaltUeber: rahmen.gedeckelt && gehalt.frei <= 0.004 && gehalt.ueber > 0 ? gehalt.ueber : null,
+    gehaltHinweis: gehalt.erklaerung,
   };
 }

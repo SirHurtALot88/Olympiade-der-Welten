@@ -12,6 +12,8 @@
  *   nur mit den öffentlichen Ablösen, weil der Server die Kassenprotokolle dafür nicht ausliefert (Entscheidung a, `nebel-kasse-filter.ts`).
  * Mehrspieler: „fremd“ heißt „der Betrachter darf das Team nicht steuern“, der Besitzer kommt vom Aufrufer.
  */
+import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   gespielteSpieltage,
   gesamtSpieltage,
@@ -734,7 +736,8 @@ function baueFinKopf(
       einAus = { nr: laufend.nr, laufend: true, ein: r1(m.einnahmenBisher), aus: r1(Math.abs(m.ausgabenBisher)) };
       transferBudget = topfOk(m.stand.investition, m.stand.gedeckelt);
       gehaltWert = r1(m.gehaltSaison);
-      gehaltBudget = m.stand.gedeckelt && m.stand.gehalt.gesamt > 0 ? r1(m.stand.gehalt.gesamt) : null;
+      const gehalt = gehaltsgeldAusStand(m.stand, pflichtKaderFuer(gameState));
+      gehaltBudget = gehalt.gedeckelt && gehalt.budget > 0 ? r1(gehalt.budget) : null;
     } else if (endlich(laufend.kasse.hoehe)) {
       // Fremdes Team: nur ein Punkt in der Spanne der Stufe, keine Prognose, keine Vorstands-Zahlen.
       const gesp = laufend.gespielt ?? 0;
