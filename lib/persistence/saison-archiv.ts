@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import zlib from "node:zlib";
 
 import type Database from "better-sqlite3";
@@ -26,6 +28,10 @@ import { blobAblageModus, dekodiereJsonSpalte } from "@/lib/persistence/blob-abl
  * entscheidet nur, was BEIM SCHREIBEN passiert: "neu" lagert aus, "alt" holt alles zurueck in den Hauptspielstand
  * und leert die Archiv-Zeilen. Nie auf ein Image von vor AR1 zurueckgehen, solange ausgelagerte Saisons liegen
  * (erst `OLY_ARCHIV=alt` setzen und einmal speichern lassen).
+ *
+ * SICHERUNG VOR DEM ERSTEN ARCHIVIEREN: weil es danach kein einfaches Zurueck auf ein aelteres Image gibt,
+ * wird je Spielstand einmal vor der ersten Auslagerung die ganze Datenbank nach `sicherungen/` neben der
+ * Datenbank kopiert (`sichereVorErstemArchivieren`). Gelingt die Kopie nicht, wird nicht ausgelagert.
  *
  * NUR BEI BEDARF: der Kopf-Lesepfad (`readSaveSliceHeadProjection`, Ableitungs-Projektion) liest nur den
  * Hauptspielstand und fasst `season_archiv` nicht an. Die volle Materialisierung (`getSaveById`) holt die
@@ -93,6 +99,47 @@ export function seasonStateOhneArchiv(seasonState: SeasonState): SeasonState {
     return seasonState;
   }
   return { ...ohneMarke(seasonState as SeasonStateImBlob), seasonSnapshots: [] };
+}
+
+/** Unterordner neben der Datenbank fuer die Sicherungen vor dem ersten Archivieren. */
+export const ARCHIV_SICHERUNGS_ORDNER = "sicherungen";
+
+/**
+ * VOR DEM ERSTEN ARCHIVIEREN eines bestehenden Spielstands: Kopie der ganzen Datenbank (`VACUUM INTO`,
+ * in sich stimmig, auch mit offenem WAL), in der die Saisons noch im Hauptspielstand stehen.
+ * Muss AUSSERHALB der Speicher-Transaktion laufen. `true` = es darf ausgelagert werden (Sicherung angelegt,
+ * oder keine noetig: schon archiviert bzw. ganz neuer Spielstand). `false` = Sicherung nicht moeglich
+ * (z. B. Platte voll), dann bleiben die Saisons im Hauptspielstand und der naechste Speichervorgang
+ * versucht es wieder.
+ */
+export function sichereVorErstemArchivieren(
+  database: Database.Database,
+  saveId: string,
+  datenbankPfad: string,
+  jetzt = new Date(),
+): boolean {
+  const schonArchiviert = database.prepare(`SELECT 1 FROM ${SAISON_ARCHIV_TABELLE} WHERE save_id = ? LIMIT 1`).get(saveId);
+  const bestehenderStand = database.prepare("SELECT 1 FROM saves WHERE save_id = ?").get(saveId);
+  if (schonArchiviert || !bestehenderStand) {
+    return true;
+  }
+  const ordner = path.join(path.dirname(datenbankPfad), ARCHIV_SICHERUNGS_ORDNER);
+  const name = `vor-saison-archiv-${saveId.replace(/[^A-Za-z0-9_-]/g, "_")}-${jetzt.toISOString().replace(/[:.]/g, "-")}.sqlite`;
+  const ziel = path.join(ordner, name);
+  try {
+    fs.mkdirSync(ordner, { recursive: true });
+    database.prepare("VACUUM INTO ?").run(ziel);
+    console.log(`[saison-archiv] Sicherung vor dem ersten Archivieren: ${ziel}`);
+    return true;
+  } catch (fehler) {
+    try {
+      fs.rmSync(ziel, { force: true }); // halbe Kopie wegraeumen
+    } catch {
+      // Der Ordner selbst ist unbrauchbar, dann liegt dort auch keine halbe Kopie.
+    }
+    console.warn(`[saison-archiv] Sicherung fehlgeschlagen, Saisons bleiben im Hauptspielstand (${saveId}):`, fehler);
+    return false;
+  }
 }
 
 export type ArchivSchreibErgebnis = {

@@ -11,7 +11,7 @@ import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state
 import { overwriteSaveFromSourceDb } from "@/lib/persistence/overwrite-save-from-source-db";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { istGepackteZeile } from "@/lib/persistence/blob-ablage";
-import { ARCHIV_MARKE, schreibeArchivSaisons } from "@/lib/persistence/saison-archiv";
+import { ARCHIV_MARKE, ARCHIV_SICHERUNGS_ORDNER, schreibeArchivSaisons, sichereVorErstemArchivieren } from "@/lib/persistence/saison-archiv";
 import { readSaveSliceHeadProjection } from "@/lib/persistence/save-projection-read";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
 import { closeDatabaseForMaintenance, getDatabase, resetDatabaseForTests } from "@/lib/persistence/sqlite";
@@ -189,5 +189,52 @@ describe("AR1 Saison-Archiv: Speichern und Laden", () => {
     invalidateSaveSessionCache();
     expect(archivZeilen(saveId).map((z) => z.season_id)).toEqual(["season-1", "season-2"]);
     expect(createPersistenceService().getSaveById(saveId)!.gameState.seasonState.seasonSnapshots).toEqual(original);
+  });
+});
+
+describe("AR1 Saison-Archiv: Sicherung vor dem ersten Archivieren", () => {
+  function eigeneDatenbank() {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "oly-archiv-sicherung-"));
+    process.env.OLY_APP_SQLITE_PATH = path.join(tempDir, "oly-app.sqlite");
+    resetDatabaseForTests();
+  }
+  const sicherungen = () => {
+    const ordner = path.join(tempDir, ARCHIV_SICHERUNGS_ORDNER);
+    return fs.existsSync(ordner) ? fs.readdirSync(ordner).map((name) => path.join(ordner, name)) : [];
+  };
+
+  it("legt genau eine Kopie an, in der die Saisons noch im Hauptspielstand stehen", () => {
+    eigeneDatenbank();
+    process.env.OLY_ARCHIV = "alt";
+    const { persistence, saveId } = speichere([schnappschuss("season-1")]);
+    expect(sicherungen()).toEqual([]);
+
+    delete process.env.OLY_ARCHIV;
+    // Der Stempel wechselt erst am naechsten Spieltag; hier direkt entfernt, dann gilt die Vorgabe "neu".
+    const gameState = persistence.getSaveById(saveId)!.gameState;
+    gameState.seasonState.archivSaisons = undefined;
+    persistence.saveSingleplayerState(saveId, gameState);
+
+    expect(archivZeilen(saveId).map((z) => z.season_id)).toEqual(["season-1"]);
+    expect(sicherungen()).toHaveLength(1);
+
+    const kopie = new Database(sicherungen()[0]!, { readonly: true });
+    const roh = kopie.prepare("SELECT payload_json FROM season_states WHERE save_id = ?").get(saveId) as { payload_json: string | Buffer };
+    const text = typeof roh.payload_json === "string" ? roh.payload_json : zlib.gunzipSync(roh.payload_json).toString("utf8");
+    expect((JSON.parse(text) as { seasonSnapshots: unknown[] }).seasonSnapshots).toHaveLength(1);
+    expect(kopie.prepare("SELECT COUNT(*) AS n FROM season_archiv").get()).toEqual({ n: 0 });
+    kopie.close();
+
+    persistence.saveSingleplayerState(saveId, persistence.getSaveById(saveId)!.gameState);
+    expect(sicherungen()).toHaveLength(1);
+  });
+
+  it("ohne moegliche Sicherung wird nicht ausgelagert", () => {
+    eigeneDatenbank();
+    process.env.OLY_ARCHIV = "alt";
+    const { saveId } = speichere([schnappschuss("season-1")]);
+    // Eine Datei am Platz des Ordners: die Kopie kann nicht geschrieben werden.
+    fs.writeFileSync(path.join(tempDir, ARCHIV_SICHERUNGS_ORDNER), "belegt");
+    expect(sichereVorErstemArchivieren(getDatabase(), saveId, process.env.OLY_APP_SQLITE_PATH!)).toBe(false);
   });
 });

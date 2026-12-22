@@ -51,7 +51,7 @@ import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
 import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
-import { holeArchivSaisons, schreibeArchivSaisons } from "@/lib/persistence/saison-archiv";
+import { holeArchivSaisons, schreibeArchivSaisons, sichereVorErstemArchivieren } from "@/lib/persistence/saison-archiv";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
 import { stempleFormkartenRegelNachLaden } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelNachLaden } from "@/lib/resolve/sponsor-regel";
@@ -201,7 +201,7 @@ import { withNegotiatedSalaryBenchmark } from "@/lib/contracts/negotiated-salary
 import { entferneRollenEtikettNachLaden } from "@/lib/contracts/rollen-etikett-entfernen";
 import { createGameStateFromSeed } from "@/lib/data/dataAdapter";
 import { hydrateGameStateMedia } from "@/lib/data/mediaHydration";
-import { getDatabase } from "@/lib/persistence/sqlite";
+import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
@@ -2037,6 +2037,13 @@ function createPersistedSaveRecord(input: {
     transferHistoryCount,
   });
 
+  // AR1: vor dem ersten Auslagern eines bestehenden Stands die Datenbank sichern (ausserhalb der Transaktion, `VACUUM INTO`);
+  // ohne Sicherung wird nicht ausgelagert.
+  const saisonsAuslagern =
+    archivSaisonsFuer(guardedGameState) === "neu" &&
+    ((guardedGameState.seasonState.seasonSnapshots?.length ?? 0) === 0 ||
+      sichereVorErstemArchivieren(database, input.saveId, getDatabasePath()));
+
   const transaction = database.transaction(() => {
     upsertSave.run({
       saveId: input.saveId,
@@ -2055,12 +2062,7 @@ function createPersistedSaveRecord(input: {
 
     replaceSingleton("seasons", input.saveId, guardedGameState.season);
     // AR1: abgeschlossene Saisons je Zeile in `season_archiv` statt bei jedem Speichern im Hauptspielstand (Stempel `archivSaisons`, Rueckweg OLY_ARCHIV=alt).
-    const archivGeschrieben = schreibeArchivSaisons(
-      database,
-      input.saveId,
-      guardedGameState.seasonState,
-      archivSaisonsFuer(guardedGameState) === "neu",
-    );
+    const archivGeschrieben = schreibeArchivSaisons(database, input.saveId, guardedGameState.seasonState, saisonsAuslagern);
     replaceSingleton("season_states", input.saveId, archivGeschrieben.seasonState);
     replaceSingleton("matchday_states", input.saveId, guardedGameState.matchdayState);
     const transition = guardedGameState.seasonTransition;
