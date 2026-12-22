@@ -7,7 +7,7 @@ import type { AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { pronomen } from "@/lib/text/pronomen";
 
 import { betragC, de } from "./tm-format";
-import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige } from "./VermittlerKasten";
+import VermittlerKasten, { gegenKaufpreis, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /**
  * VERKAUFEN, ZWEI WEGE (Chris 22.12.: „ich verstehe den ganzen rechenweg nicht“): Marktwert und Kaufpreis, darunter nur die zwei Wege, die es
@@ -64,6 +64,9 @@ export default function VerkaufsWege(props: {
     busy: boolean;
     beauftragen: () => void;
     zurueck: () => void;
+    /** Stempel `vermittlerAngebot`: erst Angebot, dann Annehmen. */
+    mitZusage?: boolean;
+    antworte: (antwort: "annehmen" | "ablehnen", angebot: VermittlerImPostfach) => void;
   } | null;
   verletzt: boolean;
   darfVerwalten: boolean;
@@ -98,6 +101,8 @@ export default function VerkaufsWege(props: {
           busy={v.busy}
           onBeauftragen={v.beauftragen}
           onZurueck={v.zurueck}
+          mitZusage={v.mitZusage}
+          onAntwort={v.antworte}
         />
       ) : null}
       {abloese || liste ? (

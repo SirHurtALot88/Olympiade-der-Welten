@@ -625,7 +625,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben: der Spieltagswechsel steht bereits.
   }
-  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ihre Ueberzaehligen ein, hoechstens 3 je Team; nie beim Klick.
+  // TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): die KI-Teams tragen ein, wen sie abgeben wollen; nie beim Klick.
   // Ohne aktive Regel ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
     fuehreKiTransferlisteAus({ saveId: save.saveId, persistence });

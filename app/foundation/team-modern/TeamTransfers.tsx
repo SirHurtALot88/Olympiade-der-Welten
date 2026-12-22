@@ -11,6 +11,7 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import { verkaufsWort } from "@/lib/market/vormerk-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
 import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
@@ -253,10 +254,11 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "abgang" as const,
       name: x.name,
       wann: x.fensterText,
-      text: x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung vorgemerkt" : "Verkauf vorgemerkt",
-      betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
-      titel: x.vermittler
-        ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
+      wort: verkaufsWort(x),
+      text: x.lage === "zugesagt" ? "Angebot angenommen" : x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung vorgemerkt" : "Verkauf vorgemerkt",
+      betrag: x.vermittler && x.lage !== "zugesagt" ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
+      titel: x.lage === "sucht" || x.lage === "angebot"
+        ? `${x.name}: der Vermittler sucht bzw. hat gefragt. Verkauft wird nur mit deiner Zusage.`
         : x.aufloesung
           ? `${x.name}: Auflösung vorgemerkt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
           : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
@@ -274,7 +276,7 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       <ul className="tch-vm">
         {zeilen.map((z) => (
           <li key={z.id} {...wahl.zeile(z.id, `tch-vm-${z.art}`)} title={z.titel} data-testid="team-transfer-vorgemerkt-zeile">
-            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
+            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "wort" in z ? z.wort : "geht"}</span>
             <b className="tch-vm-nm">
               <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-vorgemerkt-name">
                 {z.name}

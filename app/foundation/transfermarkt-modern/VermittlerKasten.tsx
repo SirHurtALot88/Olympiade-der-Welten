@@ -21,6 +21,8 @@ export type VermittlerAngebotAnzeige = {
   basis?: "marktwert" | "verkaufswert";
 };
 
+export type VermittlerImPostfach = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubName: string; betrag: number };
+
 export type VermittlerAuftragAnzeige = {
   activePlayerId: string;
   preisMin?: number;
@@ -30,6 +32,11 @@ export type VermittlerAuftragAnzeige = {
   /** Echte Klubs (KI-Teams und Ausland) mit Bedarf und Geld, beste zuerst (innerhalb eines Spieltags nach dem Beauftragen geholt). */
   angebote?: Array<{ teamId: string; teamName: string; preis: number }>;
   geprueftAm?: string | null;
+  /** Untergrenze des Preises heute (steht schon oben) und die Antworten der gefragten Klubs. */
+  umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number } | null;
+  /** Mit Zusage: verkauft wird nur, was du im Postfach annimmst. */
+  mitZusage?: boolean;
+  imPostfach?: VermittlerImPostfach | null;
 };
 
 /** „−17,1 bis −15,6 C gegen den Kaufpreis“; `null` ohne Kaufpreis. */
@@ -50,6 +57,19 @@ export const VERMITTLER_GRUND: Record<string, string> = {
   kein_marktwert: "Für diesen Spieler gibt es keinen Marktwert.",
 };
 
+/** Wen er gefragt hat und woran es lag, in einem bis zwei Saetzen. */
+function umfrageSatz(auftrag: VermittlerAuftragAnzeige, pr: ReturnType<typeof pronomen>): string {
+  const namen = (auftrag.angebote ?? []).map((a) => a.teamName);
+  if (namen.length > 0) return `Interesse hatten ${namen.join(", ")}. Ein neues Angebot liegt noch nicht vor.`;
+  const u = auftrag.umfrage;
+  if (!u || u.gefragt === 0) return "Er fragt die Klubs bis zum nächsten Spieltag.";
+  const gruende = [
+    ...(u.ohneBedarf > 0 ? [`${u.ohneBedarf} ${u.ohneBedarf === 1 ? "braucht" : "brauchen"} ${pr.ihn} nicht`] : []),
+    ...(u.ohneGeld > 0 ? [`${u.ohneGeld} ${u.ohneGeld === 1 ? "kann" : "können"} mindestens ${betragC(auftrag.preisMin ?? 0)} nicht zahlen`] : []),
+  ];
+  return `Er hat ${u.gefragt} Klubs gefragt${gruende.length ? `: ${gruende.join(", ")}` : ", keiner will"}.`;
+}
+
 export default function VermittlerKasten(props: {
   name: string;
   /** Geschlecht des Spielers für die Pronomen in den Texten. */
@@ -61,6 +81,8 @@ export default function VermittlerKasten(props: {
   /** „zur Saisonmitte (Spieltag 10)“; `null` = das Fenster ist jetzt offen, dann verkauft er sofort. */
   wechselZeit: string | null;
   auftrag: VermittlerAuftragAnzeige | null;
+  /** Der Vermittler verkauft nur mit Zusage aus dem Postfach. */
+  mitZusage?: boolean;
   anzahl: number;
   max: number;
   verletzt: boolean;
@@ -68,6 +90,7 @@ export default function VermittlerKasten(props: {
   busy: boolean;
   onBeauftragen: () => void;
   onZurueck: () => void;
+  onAntwort: (antwort: "annehmen" | "ablehnen", angebot: VermittlerImPostfach) => void;
 }) {
   const { angebot, auftrag } = props;
   const pr = pronomen(props.gender);
@@ -75,6 +98,35 @@ export default function VermittlerKasten(props: {
   const prozent = (f: number) => Math.round(f * 100);
   const [bestaetigen, setBestaetigen] = useState(false);
   useEffect(() => setBestaetigen(false), [props.name]);
+  if (auftrag?.mitZusage) {
+    const da = auftrag.imPostfach;
+    const abstand = da ? gegenKaufpreis(da.betrag, da.betrag, props.kaufpreis) : null;
+    return (
+      <div className="vorst ok" data-testid="tm-vermittler-beauftragt">
+        <b>{da ? (da.status === "offen" ? `Angebot: ${da.klubName} zahlt ${betragC(da.betrag)}` : `Abgemacht: ${da.klubName} für ${betragC(da.betrag)}`) : "Vermittler beauftragt"}</b>
+        {abstand ? <small className={`t ${abstand.minus ? "minus" : "plus"}`} data-testid="tm-vermittler-abstand">{abstand.text}</small> : null}
+        <small data-testid={da ? "tm-vermittler-angebote" : "tm-vermittler-keine-angebote"}>
+          {da
+            ? da.status === "offen"
+              ? `Bei Zusage wechselt der Spieler ${props.wechselZeit ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
+              : `Der Spieler wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
+            : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}
+        </small>
+        {/* Eine Zusage steht: die laesst sich nicht mehr zuruecknehmen. */}
+        {da?.status === "angenommen" ? null : (
+          <div className="akt">
+            {da ? (
+              <>
+                <button type="button" className="knopf haupt" disabled={!props.darfVerwalten || props.busy} onClick={() => props.onAntwort("annehmen", da)} data-testid="tm-vermittler-annehmen">Annehmen</button>
+                <button type="button" className="knopf" disabled={!props.darfVerwalten || props.busy} onClick={() => props.onAntwort("ablehnen", da)} data-testid="tm-vermittler-ablehnen">Ablehnen</button>
+              </>
+            ) : null}
+            <button type="button" className="knopf" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vermittler-zurueck">Auftrag zurücknehmen</button>
+          </div>
+        )}
+      </div>
+    );
+  }
   if (auftrag) {
     const liste = auftrag.angebote ?? [];
     return (
@@ -97,17 +149,21 @@ export default function VermittlerKasten(props: {
   }
   if (!angebot) return null;
   const jetzt = props.wechselZeit == null;
+  // Mit Zusage (Chris 22.12.) verkauft er nie von selbst: erst das Angebot, dann ein Klick.
+  const mitZusage = props.mitZusage === true;
   const unterschied = gegenKaufpreis(angebot.preisMin, angebot.preisMax, props.kaufpreis);
   const aufVerkaufswert = angebot.basis === "verkaufswert";
   const anteil = aufVerkaufswert ? "des Verkaufswerts" : "des Marktwerts";
-  const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). ${pr.Er} geht nur zu einem Klub, der ${pr.ihn} braucht und bezahlen kann; findet sich keiner, bleibt ${pr.er} hier.`;
+  const erklaerung = `Der Vermittler ist der schnelle, bequeme Weg und zahlt deshalb weniger (${prozent(angebot.faktorMin)} bis ${prozent(angebot.faktorMax)} % ${anteil}). Der Spieler geht nur zu einem Klub mit Bedarf und Geld; findet sich keiner, bleibt der Spieler hier.`;
   return (
     <div className="vorst vk-weg vermittler" data-testid="tm-vermittler" title={erklaerung}>
       <span className="vk-weg-kopf"><b>Spielervermittler</b><em>schnell und bequem</em></span>
       <strong className="t">{betragC(angebot.preisMin)} bis {betragC(angebot.preisMax)}</strong>
       {unterschied ? <small className={`t ${unterschied.minus ? "minus" : "plus"}`}>{unterschied.text}</small> : null}
       <small>
-        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % {anteil}. {jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, ${pr.er} geht ${props.wechselZeit}.`} Keine Garantie.
+        {prozent(angebot.faktorMin)} bis {prozent(angebot.faktorMax)} % {anteil}. {mitZusage
+          ? jetzt ? "Du bekommst ein Angebot mit Klub und Betrag und entscheidest selbst." : `Du bekommst ein Angebot und entscheidest selbst, Wechsel ${props.wechselZeit}.`
+          : jetzt ? "Verkauft sofort an einen Klub, der zahlt." : `Er sucht einen Klub, der Spieler wechselt ${props.wechselZeit}.`} Keine Garantie.
       </small>
       <div className="akt">
         {bestaetigen ? (
@@ -121,10 +177,10 @@ export default function VermittlerKasten(props: {
             className={`knopf${props.verletzt || voll ? " zu" : ""}`}
             disabled={!props.darfVerwalten || props.verletzt || voll || props.busy}
             title={props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : undefined}
-            onClick={jetzt ? () => setBestaetigen(true) : props.onBeauftragen}
+            onClick={jetzt && !mitZusage ? () => setBestaetigen(true) : props.onBeauftragen}
             data-testid="tm-vermittler-knopf"
           >
-            {jetzt ? "Jetzt verkaufen lassen" : "Vermittler beauftragen"}
+            {jetzt && !mitZusage ? "Jetzt verkaufen lassen" : "Vermittler beauftragen"}
           </button>
         )}
       </div>

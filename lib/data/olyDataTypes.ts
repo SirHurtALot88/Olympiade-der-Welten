@@ -3837,6 +3837,8 @@ export type AngebotVorgangRecord = {
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
   klauseln?: AngebotKlauseln | null;
+  /** VERMITTLER_ANGEBOT (22.12.): vom Spielervermittler geholt; der Mensch nimmt an oder lehnt ab (keine Gegenforderung). */
+  vermittler?: boolean;
   /** KI_KAEUFER (S6): Zahlungsbereitschaft des KI-Kaeufers in Sofortgeld (aus `kiGebote`); damit antwortet er auf Gegenforderungen. Fehlt bei Angeboten von Menschen. */
   kiZahlung?: number | null;
   /** KI_KLUB_WISSEN: hoechster Preis, den der Klub zahlt, nachdem er die Forderung kennt (er hatte zu niedrig geschaetzt). */
@@ -5391,6 +5393,12 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERMITTLER_ANGEBOT (22.12., lib/resolve/vermittler-angebot.ts): Wechselliste der laufenden Saison. */
+  vermittlerAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Wie gelistete Spieler es aufgenommen haben (lib/morale/listen-stimmung.ts). */
+  listenStimmungen?: import("@/lib/morale/listen-stimmung").ListenStimmungEintrag[];
+  /** LISTEN_STIMMUNG (22.12., lib/resolve/listen-stimmung.ts): Wechselliste der laufenden Saison. */
+  listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5762,6 +5770,8 @@ export type SeasonState = {
      * Die Felder sind die Spanne zum Zeitpunkt des Beauftragens (Anzeige); gerechnet wird im Fenster mit dem dann gueltigen Marktwert.
      */
     vermittler?: {
+      /** Wen der Vermittler zuletzt gefragt hat und woran es lag (lib/ai/kaeufer-gebot.ts). */
+      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number } | null;
       mwFix: number;
       faktorMin: number;
       faktorMax: number;
@@ -5776,7 +5786,7 @@ export type SeasonState = {
   }>;
   /**
    * TRANSFERLISTE (19.12., lib/market/transferliste.ts, Stempel `transferlisteRegel`, Konzept 8b): Spieler, die ein Team abgeben will. Kein
-   * Sofort-Verkauf; verkauft wird weiter im Fenster. Mensch ohne Grenze und mit freiwilligem Wunschpreis (22.12.), KI hoechstens 3, je Team
+   * Sofort-Verkauf; verkauft wird weiter im Fenster. ohne Grenze, Mensch mit freiwilligem Wunschpreis (22.12.), je Team
    * getrennt, jederzeit setz- und entfernbar. Die KI traegt im Spieltagsabschluss ein (nie beim Klick). Eintraege ohne passenden Kaderplatz zaehlen nicht (werden still verworfen).
    */
   transferliste?: Array<{

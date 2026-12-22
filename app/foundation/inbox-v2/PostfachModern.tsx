@@ -413,16 +413,19 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
-      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+      detail: item.targetParams.vermittler
+        ? `${cZahl(angebot.betrag)} C vom Vermittler. ${item.targetParams.gewinnText ?? ""} Der Wechsel läuft ${item.targetParams.wann}.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`
+        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${cZahl(angebot.betrag)} C im Fenster`, ton: "p" },
+        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C im Fenster`, ton: "p" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
       ],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
       art: "angebot-annehmen",
     });
-    aktionen.push({
+    // Beim Vermittler gibt es nur Annehmen oder Ablehnen.
+    if (!item.targetParams.vermittler) aktionen.push({
       id: "angebot-gegenfordern",
       label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
@@ -437,7 +440,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       detail: `${angebot.spieler} bleibt.`,
       folgen: [{ text: "Keine Folgen", ton: "n" }],
       gilt: "Gilt sofort",
-      hover: "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
+      hover: item.targetParams.vermittler ? "Du lehnst ab. Der Vermittler sucht weiter, aber nicht mehr bei diesem Klub." : "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
       art: "angebot-ablehnen",
     });
   }

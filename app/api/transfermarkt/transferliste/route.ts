@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { eigeneTransferliste } from "@/lib/market/transferliste-markt";
+import { bucheListenStimmung, listenVorschau } from "@/lib/market/listen-reaktion";
 import { istGelistet, nimmVonTransferliste, setzeAufTransferliste, setzeWunschpreis } from "@/lib/market/transferliste";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -46,7 +47,11 @@ export async function POST(request: Request) {
     if (!save) return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
     const gameState = save.gameState;
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...eigeneTransferliste(gameState, teamId) });
+    if (aktion === "lesen") {
+      // Mit Spieler: dazu die Vorschau „wie nimmt er es auf“ (hier gerechnet, weil dem Browser die Marktwerte fehlen).
+      const vorschau = activePlayerId ? gameState.rosters.find((r) => r.id === activePlayerId && r.teamId === teamId) : null;
+      return NextResponse.json({ success: true, ...eigeneTransferliste(gameState, teamId), reaktion: vorschau ? listenVorschau(gameState, teamId, vorschau.playerId) : null });
+    }
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
@@ -82,6 +87,7 @@ export async function POST(request: Request) {
     } else {
       naechsterStand = nimmVonTransferliste(gameState, teamId, activePlayerId);
     }
+    naechsterStand = bucheListenStimmung(gameState, naechsterStand);
     if (naechsterStand !== gameState) persistence.saveSingleplayerState(saveId, naechsterStand, { status: save.status });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

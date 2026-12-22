@@ -607,6 +607,30 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
   return spieltagNr === Math.floor(anzahlSpieltage / 2) || spieltagNr === anzahlSpieltage;
 }
 
+/** Was der Vermittler bei den Klubs gehoert hat (Anzeige): gefragt, davon ohne Bedarf bzw. ohne Geld. Wer uebrig ist, bietet. */
+export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number };
+
+function zaehleUmfrage(
+  umfrage: Map<string, VermittlerUmfrage>,
+  gameState: GameState,
+  teamId: string,
+  team: TeamRechnung | null,
+  preisMinJeSpieler: ReadonlyMap<string, number>,
+) {
+  for (const [playerId, preisMin] of preisMinJeSpieler) {
+    if (gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) continue;
+    const u = umfrage.get(playerId) ?? { gefragt: 0, ohneBedarf: 0, ohneGeld: 0 };
+    u.gefragt += 1;
+    const ziel = team?.ziele.find((z) => z.playerId === playerId);
+    const bietet = team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false;
+    if (!bietet) {
+      if (team && team.budget.rest < preisMin) u.ohneGeld += 1;
+      else u.ohneBedarf += 1;
+    }
+    umfrage.set(playerId, u);
+  }
+}
+
 /**
  * SPIELERVERMITTLER (19.12.): wer von den KI-Teams will diese Spieler WIRKLICH, zu mindestens `preisMin`? Rein (schreibt nichts).
  * Je KI-Team (nie ein Menschen-Team, nie das Verkaeuferteam) laeuft dieselbe Rechnung wie bei den Geboten (Bedarf ueber `buyUtility` gegen
@@ -619,6 +643,8 @@ export function vermittlerKaeufer(
   gameState: GameState,
   ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
   saveId: string | null = null,
+  /** Wird gefuellt: je Spieler, wie viele Klubs gefragt wurden und woran es bei den uebrigen lag. */
+  umfrage?: Map<string, VermittlerUmfrage>,
 ): Map<string, Array<{ teamId: string; zb: number }>> {
   const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
   if (ziele.length === 0) return ergebnis;
@@ -632,6 +658,7 @@ export function vermittlerKaeufer(
   const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
+    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler);
     if (!team) continue;
     for (const ziel of team.ziele) {
       const preisMin = preisMinJeSpieler.get(ziel.playerId);

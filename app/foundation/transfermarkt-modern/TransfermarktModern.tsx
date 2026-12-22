@@ -271,11 +271,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [vormerkAnzahl, setVormerkAnzahl] = useState(0);
   async function zaehleVormerkungen() {
     try {
-      const { daten } = await postJson<{ zeilen?: unknown[] }>(
+      const { daten } = await postJson<{ zeilen?: Array<{ offen?: boolean }> }>(
         "/api/transfermarkt/vormerkungen",
         schreibKontext({ saveId: defaultSaveId, teamId, aktion: "lesen", source }, { teamId, controlMode, roomContext: props.roomContext }),
       );
-      setVormerkAnzahl(daten.zeilen?.length ?? 0);
+      setVormerkAnzahl(daten.zeilen?.filter((z) => !z.offen).length ?? 0);
     } catch {
       // Ohne Zahl bleibt die Plakette weg.
     }

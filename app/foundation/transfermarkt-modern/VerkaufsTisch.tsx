@@ -171,6 +171,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                         busy: vermittlung.busy,
                         beauftragen: vermittlung.beauftragen,
                         zurueck: vermittlung.zurueck,
+                        mitZusage: vermittler.mitZusage,
+                        antworte: vermittlung.antworte,
                       } : null}
                       verletzt={istVerletzt(gameState, subject.playerId, teamId)}
                       darfVerwalten={!props.readOnly}
