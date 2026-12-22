@@ -43,6 +43,8 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   gehalt_und_sponsor_saisonende: { klasse: "netto", loch: false, text: "Gehalt und Sponsor netto (Saisonende)" },
   gehalt_spieltag: { klasse: "senke", loch: false, text: "Gehälter" },
   sponsor_basis_spieltag: { klasse: "quelle", loch: false, text: "Sponsor-Basis" },
+  tv_geld_spieltag: { klasse: "quelle", loch: false, text: "TV-Gelder" },
+  tv_korrektur_spieltag: { klasse: "quelle", loch: false, text: "TV-Gelder Korrektur" },
   rang_abschlag_spieltag: { klasse: "quelle", loch: false, text: "Rangprämie Abschläge" },
   rang_schlussausgleich: { klasse: "quelle", loch: false, text: "Rangprämie Schlussausgleich" },
   gebaeude_einnahme_spieltag: { klasse: "quelle", loch: false, text: "Gebäude-Einnahmen" },
