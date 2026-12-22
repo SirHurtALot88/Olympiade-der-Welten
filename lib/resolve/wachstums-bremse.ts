@@ -18,7 +18,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
-import { zielNetto, zielZuwachs } from "@/lib/training/wachstums-kurve";
+import { wachstumsZiel, type WachstumsZiel } from "@/lib/training/wachstums-kurve";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type WachstumsBremse = "alt" | "neu";
@@ -109,7 +109,7 @@ export function wachstumsBremseAktivFuer(gameState: Quelle | null | undefined, m
 }
 
 type BremsSpieler = { playerId: string; alter: number; saisonStart: Partial<Record<string, number>> };
-type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle">;
+type BremsQuelle = Quelle & Pick<GameState, "playerBaselines" | "playerLifecycle" | "playerPotential">;
 
 /** Grundschnitt der zwoelf Attribute aus der Datenbank (`playerBaselines`, ungestreckt); `null` ohne vollen Bogen. */
 export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): number | null {
@@ -117,14 +117,19 @@ export function grundSchnittFuer(gameState: BremsQuelle, playerId: string): numb
   return grund ? gesamtwertAusAttributen(grund as never) : null;
 }
 
-/** Ziel-Zuwachs der Saison (Netto, alte Skala) aus der Wachstumskurve; `undefined` ohne Regel oder Grundwerte (dann gilt die neu8-Bremse). */
-export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): number | undefined {
+/** Anteil und Tempo der Saison aus der Wachstumskurve; `undefined` ohne Regel oder Grundwerte (dann gilt die neu8-Bremse). */
+export function wachstumsZielFuer(gameState: BremsQuelle | null | undefined, spieler: BremsSpieler, matchdayId?: string | null): WachstumsZiel | undefined {
   if (!wachstumsBremseAktivFuer(gameState, matchdayId)) return undefined;
   const grund = grundSchnittFuer(gameState!, spieler.playerId);
   if (grund == null) return undefined;
-  const talent = gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung;
-  const zuwachs = zielZuwachs(gesamtwertAusAttributen(spieler.saisonStart as never), spieler.alter, grund, talent);
-  return zielNetto(zuwachs, attributSkalaFaktorFuer(gameState as never));
+  return wachstumsZiel({
+    schnitt: gesamtwertAusAttributen(spieler.saisonStart as never),
+    alter: spieler.alter,
+    grund,
+    talent: gameState!.playerLifecycle?.find((l) => l.playerId === spieler.playerId)?.entwicklung,
+    potenzial: gameState!.playerPotential?.find((r) => r.playerId === spieler.playerId)?.hiddenPotentialScore,
+    skala: attributSkalaFaktorFuer(gameState as never),
+  });
 }
 
 /** Gilt der Wiedergeburts-Start der Wachstumsbremse (62 bis 68 % des Grundschnitts)? Nur mit ihr und solange der Stempel nicht `wiedergeburt: "alt"` traegt. */

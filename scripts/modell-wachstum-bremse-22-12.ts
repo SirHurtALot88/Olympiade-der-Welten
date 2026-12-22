@@ -18,6 +18,7 @@ import { gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/at
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { KARRIERE_ZAHLEN } from "@/lib/alter/karriere-ende";
+import { WACHSTUMS_KURVE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 
 const ATTR = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
@@ -53,6 +54,12 @@ function main() {
   karriere.startBis = Number(arg("--start-bis", String(karriere.startBis)));
   const wunder = KARRIERE_ZAHLEN.wunder as unknown as { chance: number; von: number; bis: number };
   const wunderAlt = { ...wunder };
+  const ausnahme = arg("--ausnahme", "");
+  if (ausnahme) {
+    const [ziel, chance] = ausnahme.split(",").map(Number) as [number, number];
+    WACHSTUMS_KURVE.ausnahme.ziel = ziel;
+    (KARRIERE_ZAHLEN.wachstumsBremse as { wunderChance?: number }).wunderChance = chance;
+  }
   const verlaufPotenzial = Number(arg("--verlauf", "0"));
   let kohorte: string[] = [];
   const weg: string[] = [];
@@ -71,7 +78,7 @@ function main() {
   const verteilung: number[][] = [];
   const messe = (s: GameState) => {
     const l = s.players.map((p) => summe12(p) / 12);
-    verteilung.push([r(mittel(l)), r(Math.max(...l)), l.filter((x) => x >= 70).length, l.filter((x) => x >= 75).length, l.filter((x) => x >= 80).length, l.filter((x) => x > 80).length]);
+    verteilung.push([r(mittel(l)), r(Math.max(...l)), l.filter((x) => x >= 70).length, l.filter((x) => x >= 75).length, l.filter((x) => x >= 75 && x <= 80).length, l.filter((x) => x > 80).length]);
   };
   messe(g);
   for (let k = 0; k < saisons; k += 1) {
@@ -93,6 +100,10 @@ function main() {
       zeile(g);
     }
     messe(g);
+    if (process.env["WACHSTUM_HOCH"]) for (const p of g.players) if (summe12(p) / 12 > 80) {
+      const l = (g.playerLifecycle ?? []).find((x) => x.playerId === p.id);
+      console.error("hoch", k + 1, p.name, r(summe12(p) / 12), "leben", l?.leben, "alter", alterVonSpieler(g, p.id), l?.entwicklung);
+    }
     const d = new Map(g.players.map((p) => [p.id, summe12(p) - vorher.get(p.id)!] as const));
     const weiter = g.players.filter((p) => !enden.has(p.id));
     const zuwachs = weiter.map((p) => d.get(p.id)!);
@@ -108,8 +119,8 @@ function main() {
         `${r((100 * zuwachs.filter((x) => x > 30).length) / zuwachs.length, 0)}%`, `${r((100 * zuwachs.filter((x) => x > 50).length) / zuwachs.length, 0)}%`, enden.size, r(verlust, 0)].join(" | "),
     );
   }
-  console.log("Schnitt der zwoelf Attribute je Spieler: Wechsel | Weltschnitt | hoechster | ab 70 | ab 75 | ab 80 | ueber 80");
-  verteilung.forEach((z, i) => [0, 1, 5, 10, 20, 30, 40].includes(i) && console.log([i, ...z].join(" | ")));
+  console.log("Schnitt der zwoelf Attribute je Spieler: Wechsel | Weltschnitt | hoechster | ab 70 | ab 75 | 75 bis 80 | ueber 80");
+  verteilung.forEach((z, i) => [0, 1, 5, 10, 20, 25, 30, 35, 40, 45, 50, 60].includes(i) && console.log([i, ...z].join(" | ")));
   console.log("Normale (nie wiedergeboren): Schnitt | <=20 | 21-23 | 24-27 | 28-30 | 31-32 | 33+ | Anzahl");
   normal.forEach((z, i) => console.log(`Wechsel ${i + 1} | ${z.join(" | ")}`));
   if (weg.length) console.log(`Verlauf Potenzial ${verlaufPotenzial} (${kohorte.length} Spieler): Alter | Staerke (Potenzial-Skala) Mittel | p10 | p90 | angezeigte Staerke; Potenzial ${verlaufPotenzial} wird angezeigt als ${r(gesamtwertAufNeueSkala(g, verlaufPotenzial))}\n${weg.join("\n")}`);

@@ -69,9 +69,9 @@ export const KARRIERE_ZAHLEN = {
   neu8: { potenzialZug: 0.5, potenzialStreuung: 10, startVon: 0.62, startBis: 0.8 },
   /**
    * Stempel `wachstumsBremse` (22.12., Chris: "der start AVG von wiedergeburten liegt bei ca 65% toleranz 62-68"): Anteil am GRUNDSCHNITT aus der Datenbank
-   * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne.
+   * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne. `wunderChance`: Wunderkinder (Potenzial 90 bis 99) sind die Ausnahmetalente der Wachstumskurve und darum etwas haeufiger als ohne die Regel.
    */
-  wachstumsBremse: { startVon: 0.62, startBis: 0.68, attributStreuungProzent: 5 },
+  wachstumsBremse: { startVon: 0.62, startBis: 0.68, attributStreuungProzent: 5, wunderChance: 0.03 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -348,7 +348,8 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const rnd = strom(hash(`${saveId}:wiedergeburt:${buch.saison}:${e.playerId}`));
     const altPotenzial = potenzialVon.get(e.playerId)?.hiddenPotentialScore ?? gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(alteAttribute)) + 15;
     const neuPotenzialNormal = runde(klemme(altPotenzial + zahlen.potenzialZug * (schnitt - altPotenzial) + (rnd() * 2 - 1) * zahlen.potenzialStreuung, z.potenzialMin, z.potenzialMax), 0);
-    const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < z.wunder.chance;
+    const wunderChance = grundVon ? z.wachstumsBremse.wunderChance : z.wunder.chance;
+    const wunder = neu8 && strom(hash(`${saveId}:wunderkind:${buch.saison}:${e.playerId}`))() < wunderChance;
     const neuPotenzial = wunder
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
       : neuPotenzialNormal;

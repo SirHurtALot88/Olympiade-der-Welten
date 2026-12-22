@@ -3,59 +3,74 @@
  * Chris 22.12.: "max target 5 staerke pro season fuer ausnahmetalente 4 sind stark 3 sind gut aber hinten raus muesste es auch mal wieder runter gehen" und
  * "dass der schnitt der reinen attribute nicht 80 irgendwann uebersteigt". Mass ist der Schnitt der zwoelf Attribute.
  *
- * Die Zielhoehe haengt am Grundschnitt aus der Datenbank und an der Talentart, ueber `weichAb` wird sie weich und erreicht `ende` nie. Der Zuwachs je Saison ist
- * `k` x Luecke zur Zielhoehe, weich begrenzt durch das Tempo. Daraus entsteht nur der BEGINN der weichen Saisonbremse: kein Deckel, viel Training kommt darueber.
- * Der Altersabbau bleibt der von "neu8".
+ * Jeder Spieler hat eine Zielhoehe aus dem Grundschnitt der Datenbank, der Talentart und (nur Ausnahmetalente) dem Potenzial; sie bleibt unter `ende`; in der Buchung kommt der Schnitt damit nicht dauerhaft ueber 80. Vom Zuwachs aus Training und
+ * Einsatz kommt der Anteil `q` aus dem Abstand zur Zielhoehe an: viel Training bringt anteilig mehr, nahe an der Zielhoehe wird es wenig. Darueber liegt eine weiche Grenze
+ * beim Tempo je Saison (Talent und Zielhoehe: etwa 3 gut, 4 stark, 5 Ausnahme), kein Deckel. Der Altersabbau bleibt der von "neu8".
  */
 export const WACHSTUMS_KURVE = {
-  k: 0.24,
-  /** Zielhoehe = Grundschnitt x `faktor` x Talent + `aufstieg` x (`aufstiegBis` - Grundschnitt) fuer schwache Grundwerte. */
-  ziel: { faktor: 1.12, aufstieg: 0.4, aufstiegBis: 60, weichAb: 78, ende: 80 },
-  /** Hoechstes Tempo (Schnitt je Saison) und sein Anteil nach Alter [bis Alter, Anteil]; ab 30 kein Ziel-Zuwachs. */
-  tempo: 5,
-  tempoAlter: [[23, 1], [26, 0.8], [29, 0.6], [Infinity, 0]] as ReadonlyArray<readonly [number, number]>,
+  /** Zielhoehe = Grundschnitt x `faktor` x Talent + `aufstieg` x (`aufstiegBis` - Grundschnitt) fuer schwache Grundwerte, ab `weichAb` weich gegen `ende`. */
+  ziel: { faktor: 1.14, aufstieg: 0.8, aufstiegBis: 60, weichAb: 79, ende: 82 },
+  /** Ausnahmetalente: Potenzial ab `abPotenzial` hebt die Zielhoehe auf mindestens `ziel`. */
+  ausnahme: { abPotenzial: 90, ziel: 79.5 },
+  /** Ankommender Anteil: (Abstand zur Zielhoehe / `spanne`) hoch `form`, zwischen `rest` (kein Deckel) und `hoechstens`; ab `bisAlter` + 1 nur noch `rest`. */
+  anteil: { spanne: 22, form: 0.75, hoechstens: 1, rest: 0.01, bisAlter: 29 },
+  /**
+   * Weiche Grenze des Tempos (Schnitt je Saison, Talentart obenauf): voll bei Zielhoehe ab `vollAb`, darunter anteilig bis `mindestens`; dazu der Anteil nach Alter [bis Alter, Anteil].
+   * Nahe an der Zielhoehe hoechstens `jeAbstand` x Abstand (mindestens `nahMindestens`).
+   * Frei bis `frei` x Tempo, dann ausgleitend auf (`frei` + `weite`) x Tempo; darueber bleibt `rest` vom Zuwachs.
+   */
+  tempo: { jeSaison: 4, frei: 0.85, weite: 0.25, rest: 0.02, vollAb: 78, mindestens: 0.7, jeAbstand: 0.35, nahMindestens: 0.3, alter: [[23, 1], [26, 0.8], [Infinity, 0.6]] as ReadonlyArray<readonly [number, number]> },
   /** Talentart: [Faktor auf die Zielhoehe, Faktor auf das Tempo]. */
-  talent: { wunder: [1.02, 1.2], blitz: [1.01, 1.1], schnell: [1, 1.05], normal: [1, 1], langsam: [0.99, 0.85], stockend: [0.97, 0.7] } as Record<string, readonly [number, number]>,
-  /** Weiche Saisonbremse um den Ziel-Zuwachs: frei bis `frei` x Ziel, dann ausgleitend auf `ende` x Ziel; darueber bleibt `rest` vom ungebremsten Zuwachs (kein Deckel). */
-  bremse: { frei: 0.3, ende: 1.1, rest: 0.03, mindest: 0.1 },
+  talent: { wunder: [1.04, 1.2], blitz: [1.02, 1.1], schnell: [1.01, 1.05], normal: [1, 1], langsam: [0.99, 0.85], stockend: [0.97, 0.7] } as Record<string, readonly [number, number]>,
 };
 
 const talentVon = (talent: string | null | undefined): readonly [number, number] => WACHSTUMS_KURVE.talent[talent ?? "normal"] ?? WACHSTUMS_KURVE.talent.normal!;
 
-/** Die Hoehe, auf die ein Spieler bei guter Foerderung zulaeuft (Schnitt der zwoelf Attribute, immer unter `ende`). */
-export function zielSchnitt(grund: number, talent?: string | null): number {
+/** Die Hoehe, auf die ein Spieler zulaeuft (Schnitt der zwoelf Attribute, immer unter `ende`). */
+export function zielSchnitt(grund: number, talent?: string | null, potenzial?: number | null): number {
   const { faktor, aufstieg, aufstiegBis, weichAb, ende } = WACHSTUMS_KURVE.ziel;
-  const roh = grund * faktor * talentVon(talent)[0] + aufstieg * Math.max(0, aufstiegBis - grund);
+  const basis = grund * faktor * talentVon(talent)[0] + aufstieg * Math.max(0, aufstiegBis - grund);
+  const roh = (potenzial ?? 0) >= WACHSTUMS_KURVE.ausnahme.abPotenzial ? Math.max(basis, WACHSTUMS_KURVE.ausnahme.ziel) : basis;
   return roh <= weichAb ? roh : weichAb + (ende - weichAb) * (1 - Math.exp(-(roh - weichAb) / (ende - weichAb)));
 }
 
-/** Ziel-Zuwachs des Schnitts in einer Saison (0 ab der Zielhoehe und ab 30 Jahren). */
-export function zielZuwachs(schnitt: number, alter: number, grund: number, talent?: string | null): number {
-  const anteil = (WACHSTUMS_KURVE.tempoAlter.find(([bis]) => alter <= bis) ?? WACHSTUMS_KURVE.tempoAlter.at(-1)!)[1];
-  const x = WACHSTUMS_KURVE.k * Math.max(0, zielSchnitt(grund, talent) - schnitt);
-  const t = WACHSTUMS_KURVE.tempo * anteil * talentVon(talent)[1];
-  return x <= 0 || t <= 0 ? 0 : Math.pow(Math.pow(x, -4) + Math.pow(t, -4), -0.25);
+/** Was die Kurve einem Spieler fuer die Saison vorgibt. */
+export type WachstumsZiel = {
+  /** Ankommender Anteil am Zuwachs aus Training und Einsatz. */
+  anteil: number;
+  /** Weiche Tempogrenze als Netto der zwoelf Attribute je Saison (alte Skala). */
+  tempo: number;
+};
+
+/** Anteil und Tempo einer Saison; `skala` = Streckungsfaktor der Attribute. */
+export function wachstumsZiel(input: { schnitt: number; alter: number; grund: number; talent?: string | null; potenzial?: number | null; skala: number }): WachstumsZiel {
+  const { spanne, form, hoechstens, rest, bisAlter } = WACHSTUMS_KURVE.anteil;
+  const ziel = zielSchnitt(input.grund, input.talent, input.potenzial);
+  const abstand = ziel - input.schnitt;
+  const anteil = input.alter > bisAlter ? rest : Math.max(rest, Math.min(hoechstens, Math.pow(Math.max(0, abstand) / spanne, form)));
+  const { jeSaison, alter, vollAb, mindestens, jeAbstand, nahMindestens } = WACHSTUMS_KURVE.tempo;
+  const nachAlter = (alter.find(([bis]) => input.alter <= bis) ?? alter.at(-1)!)[1];
+  const nachHoehe = Math.max(mindestens, Math.min(1, ziel / vollAb));
+  // Nahe an der Zielhoehe wird auch das Tempo klein, sonst traegt viel Zuwachs (Potenzial 99) glatt darueber hinaus.
+  const schnittJeSaison = Math.min(jeSaison * nachAlter * nachHoehe * talentVon(input.talent)[1], Math.max(nahMindestens, jeAbstand * Math.max(0, abstand)));
+  return { anteil, tempo: (12 * schnittJeSaison) / input.skala };
 }
 
-/** Ziel-Zuwachs als Netto der zwoelf Attribute je Saison in der alten Skala (mindestens `mindest`); `skala` = Streckungsfaktor der Attribute. */
-export function zielNetto(zuwachs: number, skala: number): number {
-  return Math.max(WACHSTUMS_KURVE.bremse.mindest, (12 * zuwachs) / skala);
-}
-
-/** Tagesfaktor der Bremse aus dem bisherigen Netto der Saison (1 bis `frei` x Ziel). */
-export function kurvenFaktor(nettoBisher: number, ziel: number): number {
-  const { frei, ende, rest } = WACHSTUMS_KURVE.bremse;
-  const s = frei * ziel;
-  return nettoBisher <= s ? 1 : Math.max(rest, 1 - (nettoBisher - s) / ((ende - frei) * ziel));
+/** Tagesfaktor aus dem bisherigen Netto der Saison. */
+export function kurvenFaktor(nettoBisher: number, ziel: WachstumsZiel): number {
+  const { frei, weite, rest } = WACHSTUMS_KURVE.tempo;
+  const s = frei * ziel.tempo;
+  return ziel.anteil * (nettoBisher <= s ? 1 : Math.max(rest, 1 - (nettoBisher - s) / (weite * ziel.tempo)));
 }
 
 /** Saisonsumme nach der Bremse, wenn ungebremst `netto` herauskaeme (dieselbe Kurve wie der Tagesfaktor, geschlossen gerechnet). */
-export function kurvenWeich(netto: number, ziel: number): number {
-  const { frei, ende, rest } = WACHSTUMS_KURVE.bremse;
-  const s = frei * ziel;
-  if (netto <= s) return netto;
-  const t = (ende - frei) * ziel;
-  const x = netto - s;
+export function kurvenWeich(netto: number, ziel: WachstumsZiel): number {
+  const { frei, weite, rest } = WACHSTUMS_KURVE.tempo;
+  const y = ziel.anteil * netto;
+  const s = frei * ziel.tempo;
+  if (y <= s) return y;
+  const t = weite * ziel.tempo;
+  const x = y - s;
   const knick = -t * Math.log(rest);
   return x <= knick ? s + t * (1 - Math.exp(-x / t)) : s + t * (1 - rest) + rest * (x - knick);
 }
