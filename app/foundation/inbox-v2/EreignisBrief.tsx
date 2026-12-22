@@ -7,6 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { NamenLink } from "@/components/foundation/broadcast";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
@@ -82,12 +83,7 @@ export default function EreignisBrief({
     <>
       <header className={`ibx-bk${eintrag.pflicht && offen ? " ibx-ev-pflicht" : ""}`}>
         <span className="ibx-gr2">
-          {portrait ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={portrait} alt="" />
-          ) : (
-            symbol
-          )}
+          <OptimizedMediaImage src={portrait} alt="" className="ibx-ev-portraet" fallback={symbol} />
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="ibx-mks">
