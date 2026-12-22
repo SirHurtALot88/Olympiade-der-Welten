@@ -9,7 +9,6 @@
 #                         läuft die Auswahl (betroffene Tests + Wächter, scripts/ci-pr-testauswahl.ts).
 #   arena_laufen  true  = Chromium-Arena-Tests und Browser-Smokes. Auf PRs nur, wenn Arena, Wertung,
 #                         Spielablauf oder die Infrastruktur berührt sind.
-#   docker_laufen true  = Image-Probe (Docker-Build mit Chromium). Auf PRs nur bei Dockerfile/deploy/Paketen.
 #
 #   seiten_laufen true  = Seiten-Wächter (scripts/seiten-waechter.mjs, Browser über alle Ansichten, O29). Auf PRs nur, wenn
 #                         Oberfläche (App, Komponenten, Foundation-Lib, Bilder/Schrift/Mockups), der Wächter selbst oder die
@@ -33,10 +32,8 @@ ARENA='^(public/mockups/battle-mode|public/sprites/(arena|kulissen)/|lib/(battle
 # Oberfläche: was der Seiten-Wächter am Prod-Build sehen kann (Seiten, Komponenten, Foundation-Lib, Schrift/Bilder, Wächter + Altlasten).
 SEITEN='^(app/|components/|lib/foundation/|public/(fonts|sprites|mockups|icons)/|scripts/seiten-waechter)'
 
-DOCKER='^(Dockerfile|\.dockerignore|deploy/|package(-lock)?\.json|\.github/workflows/ci\.yml)'
-
 if [[ "$ereignis" != "pull_request" ]]; then
-  printf 'volle_suite=true\narena_laufen=true\ndocker_laufen=true\nseiten_laufen=true\n'
+  printf 'volle_suite=true\narena_laufen=true\nseiten_laufen=true\n'
   exit 0
 fi
 
@@ -45,12 +42,10 @@ beruehrt() { bash "$(dirname "$0")/ci-beruehrt.sh" "$basis" "$1" "$kopf"; }
 if [[ "$label" == "true" ]]; then
   volle=true
   arena=true
-  docker=true
   seiten=true
 else
   volle="$(beruehrt "$INFRA")"
   arena="$(beruehrt "$ARENA")"
-  docker="$(beruehrt "$DOCKER")"
   seiten="$(beruehrt "$SEITEN")"
   # Infrastruktur berührt = alles prüfen, auch die Chromium-Seite.
   if [[ "$volle" == "true" ]]; then
@@ -59,4 +54,4 @@ else
   fi
 fi
 
-printf 'volle_suite=%s\narena_laufen=%s\ndocker_laufen=%s\nseiten_laufen=%s\n' "$volle" "$arena" "$docker" "$seiten"
+printf 'volle_suite=%s\narena_laufen=%s\nseiten_laufen=%s\n' "$volle" "$arena" "$seiten"

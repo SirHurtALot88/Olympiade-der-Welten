@@ -86,15 +86,14 @@
  * 574,0s Wall-Clock statt der seriellen Summe, alle vier Dateien gruen, kein OOM-Kill.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+
+import { gruppenVollerLauf, persistenzDateien } from "./ci-testgruppen";
 
 // s. CI-TIMEOUT-FUND oben: 2 gleichzeitige `npx vitest run`-Prozesse heben fast den ganzen
 // Zeitgewinn einer vollen Viererparallelitaet, ohne deren gemessenes OOM-Risiko einzugehen.
 const KONKURRENZGRENZE = 2;
-
-const TEST_ORDNER = join(process.cwd(), "tests");
-const SIGNATUREN = ["lib/persistence/", "createPersistenceService", "OLY_APP_SQLITE_PATH"];
 
 // s. CI-OOM-FUND oben -- jede dieser Dateien baut (mehrfach) einen vollen 32-Team-Liga-Draft auf
 // und laeuft deshalb in einem EIGENEN Prozess, nicht im gemeinsamen Batch.
@@ -105,28 +104,7 @@ const SCHWERE_DATEIEN = [
   "tests/arena-eingabe-stabil.test.ts",
 ];
 
-function sammleTestdateien(ordner: string): string[] {
-  const treffer: string[] = [];
-  for (const eintrag of readdirSync(ordner)) {
-    const pfad = join(ordner, eintrag);
-    if (statSync(pfad).isDirectory()) {
-      treffer.push(...sammleTestdateien(pfad));
-      continue;
-    }
-    if (eintrag.endsWith(".test.ts") || eintrag.endsWith(".test.tsx")) {
-      treffer.push(pfad);
-    }
-  }
-  return treffer;
-}
-
-const suiten = sammleTestdateien(TEST_ORDNER)
-  .filter((pfad) => {
-    const inhalt = readFileSync(pfad, "utf8");
-    return SIGNATUREN.some((signatur) => inhalt.includes(signatur));
-  })
-  .map((pfad) => pfad.slice(process.cwd().length + 1))
-  .sort();
+const suiten = persistenzDateien();
 
 if (suiten.length === 0) {
   // Nicht stillschweigend „grün" melden: eine leere Auswahl heisst, dass die Erkennung kaputt ist,
@@ -148,16 +126,22 @@ if (fehlendeSchwereDateien.length > 0) {
 
 // SHARDS (Effizienz-Auftrag 05.12.): `--shard=i/n` (oder PERSISTENZ_SHARD=i/n) teilt dieselbe Gesamtmenge
 // auf n parallele CI-Jobs auf. Jede Datei landet in GENAU einem Shard, kein Test entfaellt. Verteilt wird
-// greedy (schwerste zuerst auf den jeweils leichtesten Shard); als Gewicht dient fuer die vier
-// SCHWERE_DATEIEN die in ci.yml gemessene Laufzeit (Minuten), fuer alle anderen die Dateigroesse,
-// skaliert auf ungefaehr 14 Minuten Gesamtgewicht (gemessen: der Batch der leichten Suiten).
-// Ohne Angabe laeuft alles, wie bisher.
+// greedy (schwerste zuerst auf den jeweils leichtesten Shard). Gewicht: Testminuten. Fuer die grossen Dateien
+// die in CI gemessene Laufzeit (22.12., Run 51035688821), fuer alle anderen die Dateigroesse, skaliert auf die
+// gemessene Summe ihrer Laufzeiten. Ohne Angabe laeuft alles.
 const SCHWERE_GEWICHT: Record<string, number> = {
   "tests/arena-vorlauf-service.test.ts": 8.4,
   "tests/arena-vorlauf-parity.test.ts": 1.7,
-  "tests/arena-eingabe-instabil.test.ts": 1.8,
-  "tests/arena-eingabe-stabil.test.ts": 1.7,
+  "tests/arena-eingabe-instabil.test.ts": 4.1,
+  "tests/arena-eingabe-stabil.test.ts": 4.0,
+  "tests/arena-vorlauf-mini-dm-ffa.test.ts": 5.0,
+  "tests/matchday-auto-run-service.test.ts": 4.7,
+  "tests/arena-quick-sim-vorlauf.test.ts": 4.3,
+  "tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts": 4.1,
+  "tests/singleplayer-state.test.ts": 2.2,
+  "tests/season-one-long-run-market-buy.test.ts": 2.1,
 };
+const LEICHTE_MINUTEN = 45;
 
 function waehleShard(alle: string[]): string[] {
   const angabe = process.argv.find((a) => a.startsWith("--shard="))?.slice("--shard=".length) ?? process.env.PERSISTENZ_SHARD;
@@ -172,8 +156,8 @@ function waehleShard(alle: string[]): string[] {
   const leichte = alle.filter((datei) => !(datei in SCHWERE_GEWICHT));
   const groessen = leichte.map((datei) => statSync(join(process.cwd(), datei)).size);
   const summe = groessen.reduce((a, b) => a + b, 0) || 1;
-  const gewichte = new Map<string, number>(leichte.map((datei, i) => [datei, (groessen[i] / summe) * 14]));
-  for (const [datei, minuten] of Object.entries(SCHWERE_GEWICHT)) gewichte.set(datei, minuten);
+  const gewichte = new Map<string, number>(leichte.map((datei, i) => [datei, (groessen[i] / summe) * LEICHTE_MINUTEN]));
+  for (const datei of alle) if (datei in SCHWERE_GEWICHT) gewichte.set(datei, SCHWERE_GEWICHT[datei]!);
   const reihenfolge = [...alle].sort((a, b) => gewichte.get(b)! - gewichte.get(a)! || a.localeCompare(b));
   const last = new Array<number>(anzahl).fill(0);
   const zuordnung = new Map<string, number>();
@@ -183,7 +167,7 @@ function waehleShard(alle: string[]): string[] {
     zuordnung.set(datei, ziel);
     last[ziel] += gewichte.get(datei)!;
   }
-  console.log(`Persistenz-Shard ${nr + 1}/${anzahl}: Last je Shard (Minuten, geschaetzt) ${last.map((l) => l.toFixed(1)).join(" / ")}`);
+  console.log(`Persistenz-Shard ${nr + 1}/${anzahl}: Last je Shard (Testminuten, geschaetzt) ${last.map((l) => l.toFixed(1)).join(" / ")}`);
   return alle.filter((datei) => zuordnung.get(datei) === nr);
 }
 
@@ -191,6 +175,10 @@ function waehleShard(alle: string[]): string[] {
 // eine Testdatei (Ausgabe von `ci-pr-testauswahl.ts --persistenz`); gefahren wird der Schnitt mit der Erkennung oben.
 // Ohne den Schalter (main, Dispatch, Label volle-ci, Infrastruktur) laufen wie bisher alle.
 const auswahlDatei = process.argv.find((a) => a.startsWith("--auswahl="))?.slice("--auswahl=".length);
+// `--ohne-anderswo` (22.12.): in einem vollen Lauf fahren `test-and-smoke` und `arena-chromium-tests` einen Teil dieser
+// Dateien schon (scripts/ci-testgruppen.ts). Ohne den Schalter (lokal, PR-Auswahl) bleibt es bei allen.
+const grundmenge = process.argv.includes("--ohne-anderswo") ? gruppenVollerLauf().persistenz : suiten;
+
 const gewaehlteSuiten = auswahlDatei
   ? (() => {
       const gewuenscht = new Set(
@@ -199,9 +187,9 @@ const gewaehlteSuiten = auswahlDatei
           .map((zeile) => zeile.trim())
           .filter(Boolean),
       );
-      return suiten.filter((datei) => gewuenscht.has(datei));
+      return grundmenge.filter((datei) => gewuenscht.has(datei));
     })()
-  : suiten;
+  : grundmenge;
 
 const meineSuiten = waehleShard(gewaehlteSuiten);
 const meineSchwere = SCHWERE_DATEIEN.filter((datei) => meineSuiten.includes(datei));
