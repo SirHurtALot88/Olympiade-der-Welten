@@ -19,7 +19,7 @@ import { AlterWorteChips } from "./AlterWorte";
 import { alterHinweis } from "@/lib/alter/alter-anzeige";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
 import { TabAchievements } from "./TabAchievements";
-import { TabLeistung } from "./TabLeistung";
+import { TabLeistung } from "./leistung/TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
@@ -44,6 +44,8 @@ export type SpielerprofilSeiteProps = {
   onOpenTeam?: (teamId: string) => void;
   /** Öffnet einen Reiter der Team-Seite (Depth Chart in „Rolle im Kader“); fehlt er, fehlt der Knopf. */
   onOpenTeamTab?: (teamId: string, tab: "depth") => void;
+  /** Öffnet die Bestenliste der Liga (Reiter „Leistung“); fehlt er, fehlt der Knopf. */
+  onOpenBestenliste?: () => void;
   training: TrainingSteuerung;
   aktionen: VertragsAktionen;
   ownerId?: string | null;
@@ -66,6 +68,7 @@ export default function SpielerprofilSeite({
   onNavigatePlayer,
   onOpenTeam,
   onOpenTeamTab,
+  onOpenBestenliste,
   training,
   aktionen,
   ownerId,
@@ -259,7 +262,7 @@ export default function SpielerprofilSeite({
         />
       ) : null}
       {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={startDisziplin} /> : null}
-      {activeTab === "performance" ? <TabLeistung data={data} modell={modell} /> : null}
+      {activeTab === "performance" ? <TabLeistung data={data} modell={modell} onOpenPlayer={onNavigatePlayer} onOpenBestenliste={onOpenBestenliste} /> : null}
       {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} /> : null}
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
       {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
