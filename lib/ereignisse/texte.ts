@@ -26,8 +26,11 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `${f.wer} auf die Merkliste`, ton: "n" };
     case "rate":
       return { text: `später −${f.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C ${f.an}`, ton: "m" };
-    case "duellwette":
-      return { text: `Sieg gegen ${f.gegner}: Kader Moral ${vz(f.moralSieg)}${f.fansSieg ? `, Fans ${vz(f.fansSieg)} %` : ""}. Niederlage: Moral ${vz(f.moralNiederlage)}`, ton: "n" };
+    case "duellwette": {
+      const fans = (x: number | undefined) => (x ? `, Fans ${vz(x)} %` : "");
+      const sieg = f.moralSieg ? `Sieg gegen ${f.gegner}: Kader Moral ${vz(f.moralSieg)}${fans(f.fansSieg)}. Niederlage: ` : `Niederlage gegen ${f.gegner}: Kader `;
+      return { text: `${sieg}Moral ${vz(f.moralNiederlage)}${fans(f.fansNiederlage)}`, ton: f.moralSieg ? "n" : "m" };
+    }
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "zusage":

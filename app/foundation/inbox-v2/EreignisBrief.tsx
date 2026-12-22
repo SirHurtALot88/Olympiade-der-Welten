@@ -79,7 +79,7 @@ export default function EreignisBrief({
   const restFrist = eintrag.fristSpieltage == null ? null : Math.max(0, eintrag.spieltag + eintrag.fristSpieltage - aktuellerSpieltag(gameState));
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
-  const antworten = liga && !offen ? ligaAntworten(gameState, eintrag) : null;
+  const antworten = liga && !offen && !eintrag.info ? ligaAntworten(gameState, eintrag) : null;
 
   return (
     <>
@@ -195,6 +195,23 @@ export default function EreignisBrief({
             })}
           </>
         )}
+
+        {eintrag.info && offen
+          ? (eintrag.optionen ?? []).slice(0, 1).map((option) => (
+              <button key={option.id} type="button" className="ibx-wahl" onClick={() => onAntwort(eintrag.id, option.id)} disabled={schreibgeschuetzt} data-testid={`ereignis-option-${option.id}`}>
+                <b>{option.label}</b>
+                <small>{option.detail}</small>
+                <span className="ibx-fo">
+                  {folgenMarkenVon(wirkungFuer(gameState, eintrag, option)).map((m) => (
+                    <i key={m.text} className={`ibx-${m.ton}`}>
+                      {m.text}
+                    </i>
+                  ))}
+                </span>
+                <span className="ibx-ar">Merken ›</span>
+              </button>
+            ))
+          : null}
 
         {eintrag.art === "bericht" && eintrag.antwort ? (
           <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">

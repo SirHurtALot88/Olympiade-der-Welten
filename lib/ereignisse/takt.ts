@@ -11,7 +11,7 @@ import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { beantworteEreignis, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
-import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
+import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer, weltInfoFuer } from "@/lib/ereignisse/takt-liga-welt";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 /** So viele Spieltage bleibt ein Brief offen, dann gilt die Standardantwort. */
@@ -135,7 +135,7 @@ export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: Er
 function legeBriefEin(
   gameState: GameState,
   ctx: EreignisKontext,
-  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[] },
+  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[]; info?: boolean },
   brief: EreignisBrief,
   platz: EreignisEbene,
   team: Team,
@@ -151,6 +151,7 @@ function legeBriefEin(
     art: vorlage.art,
     pflicht: vorlage.art === "schlagzeile",
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
+    ...(vorlage.info ? { info: true } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
     seasonId: ctx.seasonId,
@@ -166,7 +167,8 @@ function legeBriefEin(
   };
   let stand = mitEreignisBuch(gameState, [...ereignisEintraege(gameState), eintrag]);
   const recht = antwortRechtVon(gameState, team);
-  if (vorlage.art === "bericht" || recht !== "mensch") {
+  // Ein Info-Knopf bleibt beim Menschen stehen.
+  if ((vorlage.art === "bericht" && !vorlage.info) || recht !== "mensch") {
     const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
     stand = antwort.gameState;
     if (recht === "ki") stand = verschlanke(stand, eintrag.id);
@@ -177,7 +179,10 @@ function legeBriefEin(
 /** Die Briefe eines Teams fuer den Spieltag `ctx.spieltag`: hoechstens einer. */
 function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): GameState {
   const laenge = gameState.season.matchdayIds?.length || 20;
-  const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && !e.nachtrag);
+  // Die Info-Meldung aus der Welt kommt zusaetzlich und belegt weder den Spieltag noch einen Platz.
+  const info = weltInfoFuer(gameState, ctx);
+  if (info) gameState = legeBriefEin(gameState, ctx, { nr: info.nr, ebene: "welt", absender: "liga_zeitung", art: "bericht", teile: info.teile, info: true }, info.brief, "welt", team);
+  const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && !e.nachtrag && !e.info);
   if (eigene.some((e) => e.spieltag === ctx.spieltag)) return gameState;
 
   // Welt zuerst: alle faelligen Meldungen des Spieltags in EINEM Pflicht-Brief (takt-liga-welt.ts). Ein Einbruch mitten in der Saison (W05) ist nicht gebaut.

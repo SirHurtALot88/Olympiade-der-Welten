@@ -21,7 +21,8 @@ export function buildEreignisMeldungen(input: { saveId: string; gameState: GameS
   return gelesen
     .filter((e) => e.seasonId === saison && e.teamId === input.teamId)
     .map((e) => {
-      const offen = istOffen(e);
+      // Eine Info-Meldung verlangt nichts, auch wenn ihr Knopf noch offen ist.
+      const offen = istOffen(e) && !e.info;
       // Gerade beantwortet oder frischer Bericht: bleibt bis zum naechsten Spieltag im Posteingang, danach Erledigt.
       const frisch = e.art === "bericht" ? e.spieltag >= heute : (e.antwort?.spieltag ?? 0) >= heute;
       return {

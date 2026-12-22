@@ -16,6 +16,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { STADT, kader, kassenKachel, saat, teamName } from "@/lib/ereignisse/helfer";
 import type { EreignisBrief, EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisOption } from "@/lib/ereignisse/typen";
+import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
 import type { SchattenKontinentStamm, SchattenTeamStamm } from "@/lib/schatten/schatten-typen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -27,7 +28,6 @@ const KONTINENTE = (schattenTeamsJson as unknown as { kontinente: SchattenKontin
 const klubStamm = (id: string) => STAMM.find((s) => s.id === id) ?? null;
 export const gebietName = (k: string) => KONTINENTE.find((x) => x.id === k)?.name ?? k;
 
-const zahl2 = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const aufzaehlung = (teile: string[]) => (teile.length <= 1 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}`);
 const zuKenntnis: EreignisOption = { id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] };
 
@@ -148,14 +148,23 @@ const L19: EreignisVorlage = {
         ...(eigen != null && fremd != null ? [{ label: "Tabellenplätze", wert: `${eigen}. gegen ${fremd}.` }] : []),
       ],
       optionen: [
-        { id: "sticheln", label: "Zurücksticheln", detail: "Deine Antwort steht morgen in allen Blättern.", folgen: [{ art: "moral", spielerIds: alle, punkte: 2, wer: "Kader" }, { art: "fans", prozent: 1 }] },
+        {
+          id: "sticheln",
+          label: "Zurücksticheln",
+          detail: "Deine Antwort steht morgen in allen Blättern. Verliert ihr danach das Duell nach Punkten, fällt sie euch auf die Füße.",
+          folgen: [
+            { art: "moral", spielerIds: alle, punkte: 2, wer: "Kader" },
+            { art: "fans", prozent: 1 },
+            { art: "duellwette", spielerIds: alle, gegnerId, gegner, spieltag, moralSieg: 0, fansSieg: 0, moralNiederlage: -3, fansNiederlage: arenaAktiv(gameState) ? -1 : 0 },
+          ],
+        },
         {
           id: "platz",
           label: "Auf dem Platz antworten",
           detail: "Holt ihr an diesem Spieltag mehr Punkte als der Gegner, feiert die Kabine. Holt ihr weniger, drückt es die Stimmung.",
           folgen: [{ art: "duellwette", spielerIds: alle, gegnerId, gegner, spieltag, moralSieg: 4, fansSieg: arenaAktiv(gameState) ? 2 : 0, moralNiederlage: -2 }],
         },
-        { id: "schweigen", label: "Schweigen", detail: "Ihr lasst die Ansage stehen.", folgen: [] },
+        { id: "schweigen", label: "Schweigen", detail: "Ihr lasst die Ansage stehen. Das gefällt nicht jedem in der Kabine.", folgen: [{ art: "moral", spielerIds: alle, punkte: -1, wer: "Kader" }] },
       ],
       standardOptionId: "schweigen",
       fristSpieltage: 1,
@@ -163,23 +172,29 @@ const L19: EreignisVorlage = {
   },
 };
 
-/** Das groesste Talent ohne Vertrag bei uns (hoechstens 19 Jahre), fuer alle Klubs dasselbe. */
-export function wunderkindDerSaison(gameState: GameState): { player: Player; alter: number; wo: string } | null {
+/**
+ * Der Name aus dem Geruecht (ohne Vertrag bei uns, hoechstens 19 Jahre), fuer alle Klubs derselbe. Meist ist es das groesste Talent,
+ * in etwa jedem dritten Fall (feste Saat) eines aus der unteren Haelfte. Der Brief sieht in beiden Faellen gleich aus.
+ */
+export function wunderkindDerSaison(gameState: GameState, saatText: string): { player: Player; alter: number; wo: string; echt: boolean } | null {
   const gebunden = new Set(gameState.rosters.map((r) => r.playerId));
   const ausland = new Map((gameState.schattenWelt?.teams ?? []).flatMap((t) => (t.spieler ?? []).map((v) => [v.p, t.k] as const)));
   const potenzial = new Map((gameState.playerPotential ?? []).map((r) => [r.playerId, r.hiddenPotentialScore]));
-  let bester: { player: Player; alter: number; wo: string; wert: number } | null = null;
+  const junge: Array<{ player: Player; alter: number; wert: number }> = [];
   for (const player of gameState.players) {
-    if (gebunden.has(player.id)) continue;
     const wert = potenzial.get(player.id);
-    if (wert == null) continue;
-    if (bester && (wert < bester.wert || (wert === bester.wert && player.id > bester.player.id))) continue;
+    if (gebunden.has(player.id) || wert == null) continue;
     const alter = alterVonSpieler(gameState, player.id);
-    if (alter == null || alter > 19) continue;
-    const k = ausland.get(player.id);
-    bester = { player, alter, wert, wo: k ? `in ${gebietName(k)}` : "unter den Vereinslosen" };
+    if (alter != null && alter <= 19) junge.push({ player, alter, wert });
   }
-  return bester;
+  if (!junge.length) return null;
+  junge.sort((a, b) => b.wert - a.wert || a.player.id.localeCompare(b.player.id));
+  const wurf = saat(`${saatText}|geruecht`);
+  const echt = junge.length === 1 || wurf % 3 !== 0;
+  const mitte = Math.ceil(junge.length / 2);
+  const { player, alter } = echt ? junge[0]! : junge[mitte + (Math.floor(wurf / 3) % (junge.length - mitte))]!;
+  const k = ausland.get(player.id);
+  return { player, alter, echt, wo: k ? `in ${gebietName(k)}` : "unter den Vereinslosen" };
 }
 
 const L08: EreignisVorlage = {
@@ -189,7 +204,7 @@ const L08: EreignisVorlage = {
   art: "brief",
   charakter: [],
   baue: (ctx) => {
-    const w = wunderkindDerSaison(ctx.gameState);
+    const w = wunderkindDerSaison(ctx.gameState, `${ctx.saveId}|${ctx.seasonId}`);
     if (!w) return null;
     return {
       spielerId: w.player.id,
@@ -217,12 +232,24 @@ export const LIGA_WELT_VORLAGEN = { L08, L11, L13, L19 } as const;
 
 /** Wann eine Welt-Meldung kommen darf: Saisonstart, nach der Saisonmitte oder bei Anlass. */
 export type WeltFenster = "start" | "mitte" | "anlass";
-export type WeltMeldung = { nr: string; fenster: WeltFenster[]; baue: (ctx: EreignisKontext) => EreignisBrief | null };
+/** `info`: kommt allein unter „Info“, ohne Pflicht und Frist; die Antwort ist nur ein Knopf. */
+export type WeltMeldung = { nr: string; fenster: WeltFenster[]; info?: boolean; baue: (ctx: EreignisKontext) => EreignisBrief | null };
 
 /** Mittel der Prognose fuer die uebernaechste Saison und danach. */
 export function ausblickVon(faktoren: ReadonlyArray<{ horizonIndex: number; factor: number }>): number | null {
   const spaeter = faktoren.filter((f) => f.horizonIndex >= 2);
   return spaeter.length ? spaeter.reduce((s, f) => s + f.factor, 0) / spaeter.length : null;
+}
+
+/** Weltfaktor als Einnahmen gegenueber der laufenden Saison (grob 1:1, `docs/regeln/welt-boerse.md`). */
+const prozentUnterschied = (faktor: number, heute: number) => Math.round((faktor / heute - 1) * 100);
+function einnahmenGegenHeute(faktor: number, heute: number): string {
+  const p = prozentUnterschied(faktor, heute);
+  return p === 0 ? "etwa so hohen Einnahmen wie heute" : `rund ${Math.abs(p)} % ${p > 0 ? "mehr" : "weniger"} Einnahmen als heute`;
+}
+function prozentGegenHeute(faktor: number, heute: number): string {
+  const p = prozentUnterschied(faktor, heute);
+  return p === 0 ? "wie heute" : `${p > 0 ? "+" : "−"}${Math.abs(p)} %`;
 }
 
 const W03: WeltMeldung = {
@@ -231,20 +258,20 @@ const W03: WeltMeldung = {
   baue: ({ gameState }) => {
     const seasonId = gameState.seasonState.seasonId;
     const vorher = gameState.seasonState.ereignisBuch?.ausblickVorsaison;
-    const jetzt = ausblickVon((gameState.seasonState.seasonEconomyFactors ?? []).filter((f) => f.seasonId === seasonId));
+    const faktoren = (gameState.seasonState.seasonEconomyFactors ?? []).filter((f) => f.seasonId === seasonId);
+    const jetzt = ausblickVon(faktoren);
+    const heute = faktoren.find((f) => f.horizonIndex === 0)?.factor ?? 1;
     if (jetzt == null || vorher?.seasonId !== seasonId || jetzt >= 1 === vorher.wert >= 1) return null;
     const gut = jetzt >= 1;
     return {
       titel: gut ? "Der Ausblick hellt sich auf" : "Der Ausblick trübt sich ein",
       text: [
-        gut
-          ? `Die Analysten haben ihre Meinung geändert. Für die Jahre ab der übernächsten Saison erwarten sie jetzt wieder gute Geschäfte, im Mittel mit einem Weltfaktor von ${zahl2(jetzt)}.`
-          : `Die Analysten haben ihre Meinung geändert. Für die Jahre ab der übernächsten Saison erwarten sie jetzt schwächere Geschäfte, im Mittel mit einem Weltfaktor von ${zahl2(jetzt)}.`,
+        `Die Analysten haben ihre Meinung geändert. Für die Jahre ab der übernächsten Saison rechnen sie für alle Klubs mit ${einnahmenGegenHeute(jetzt, heute)}.`,
         "Das ist eine Prognose. Sie kann sich wieder ändern.",
       ],
       kacheln: [
-        { label: "Ausblick vorher", wert: zahl2(vorher.wert) },
-        { label: "Ausblick jetzt", wert: zahl2(jetzt) },
+        { label: "Erwartet bisher", wert: prozentGegenHeute(vorher.wert, heute) },
+        { label: "Erwartet jetzt", wert: prozentGegenHeute(jetzt, heute) },
       ],
       optionen: [zuKenntnis],
       standardOptionId: "kenntnis",
@@ -275,32 +302,32 @@ const W08: WeltMeldung = {
 const W09: WeltMeldung = {
   nr: "W09",
   fenster: ["anlass"],
-  baue: ({ gameState, seasonId }) => {
+  info: true,
+  baue: ({ gameState, seasonId, teamId }) => {
     const saison = parseSeasonNumber(seasonId);
     const schuld = (t: { kredite?: Array<{ rest: number; saison?: number }> }) => (t.kredite ?? []).filter((k) => (k.saison ?? 0) >= saison - 1).reduce((s, k) => s + k.rest, 0);
     const klub = [...(gameState.schattenWelt?.teams ?? [])].filter((t) => schuld(t) > 0).sort((a, b) => schuld(b) - schuld(a) || a.id.localeCompare(b.id))[0];
     const stamm = klub ? klubStamm(klub.id) : null;
     if (!klub || !stamm) return null;
-    const rating = new Map(gameState.players.map((p) => [p.id, p] as const));
-    const beste = (klub.spieler ?? [])
-      .map((v) => rating.get(v.p))
+    // Auswahl und Anzeige nur mit dem, was dieser Klub sieht: der Marktwert, bei Fremden als Spanne (sortiert am unteren Rand).
+    const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+    const drei = klub.spieler
+      .map((v) => spielerVon.get(v.p))
       .filter((p): p is Player => !!p)
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.id.localeCompare(b.id))
+      .map((p) => ({ p, sicht: marktwertSichtVon(gameState, teamId, p) }))
+      .sort((a, b) => b.sicht.von - a.sicht.von || a.p.id.localeCompare(b.p.id))
       .slice(0, 3);
-    if (!beste.length) return null;
-    const namen = aufzaehlung(beste.map((p) => p.name));
+    if (!drei.length) return null;
+    const namen = aufzaehlung(drei.map((x) => x.p.name));
     return {
       titel: `${stamm.name} braucht Geld`,
       text: [
         `Der Klub ${stamm.name} aus ${gebietName(stamm.kontinent)} musste sich Geld von der Bank leihen. In solchen Lagen wird oft auch über die besten Spieler geredet.`,
-        `Die stärksten im Kader sind derzeit ${namen}. Über Preise ist nichts bekannt.`,
+        `Nach dem, was ihr wisst, sind ${namen} am meisten wert. Über Preise ist nichts bekannt.`,
       ],
-      kacheln: [
-        { label: "Klub", wert: stamm.name },
-        { label: "Gebiet", wert: gebietName(stamm.kontinent) },
-      ],
+      kacheln: drei.map((x) => ({ label: x.p.name, wert: marktwertSichtText(x.sicht) })),
       optionen: [
-        { id: "merken", label: "Die drei Spieler merken", detail: `${namen} kommen auf deine Merkliste.`, folgen: [{ art: "merken", spielerIds: beste.map((p) => p.id), wer: "Drei Spieler" }] },
+        { id: "merken", label: drei.length === 3 ? "Alle drei merken" : "Merken", detail: `${namen} kommen auf deine Merkliste.`, folgen: [{ art: "merken", spielerIds: drei.map((x) => x.p.id), wer: namen }] },
         { id: "ignorieren", label: "Ignorieren", detail: "Das ist nicht eure Sorge.", folgen: [] },
       ],
       standardOptionId: "ignorieren",

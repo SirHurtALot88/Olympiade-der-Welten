@@ -23,7 +23,7 @@ export type EreignisFolge =
   /** Zweite Rate: wird zwei Spieltage nach dem Brief abgebucht und steht dann in einem eigenen Nachtrag. */
   | { art: "rate"; betrag: number; an: string }
   /** Ausgang haengt am direkten Duell des Spieltags; abgerechnet in einem eigenen Nachtrag. */
-  | { art: "duellwette"; spielerIds: string[]; gegnerId: string; gegner: string; spieltag: number; moralSieg: number; fansSieg: number; moralNiederlage: number }
+  | { art: "duellwette"; spielerIds: string[]; gegnerId: string; gegner: string; spieltag: number; moralSieg: number; fansSieg: number; moralNiederlage: number; fansNiederlage?: number }
   /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
@@ -67,6 +67,8 @@ export type EreignisEintrag = {
   ebene: EreignisEbene;
   absender: EreignisAbsender;
   art: EreignisArt;
+  /** Meldung unter „Info“: keine Pflicht, keine Frist, die Antwort ist nur ein Knopf; zaehlt nicht als Brief. */
+  info?: boolean;
   /** Nachtrag zu einem frueheren Brief (Rate, Rueckfluss, Duell-Ausgang): zaehlt nicht als neuer Brief. */
   nachtrag?: boolean;
   /** Pflicht: sperrt „Weiter“ des eigenen Managers, keine Frist, keine Standardantwort. */

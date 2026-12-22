@@ -37,6 +37,16 @@ export type WeltZustellung = {
 
 /** Welche Welt-Meldungen dieser Klub heute bekommt, zu einem Brief zusammengefasst; `null` ohne Anlass. */
 export function weltBriefFuer(gameState: GameState, ctx: EreignisKontext): WeltZustellung | null {
+  return zusammenfassen(faelligeWelt(gameState, ctx, false));
+}
+
+/** Die reine Neuigkeit mit Knopf (W09), die neben dem Pflicht-Brief unter „Info“ kommt. */
+export function weltInfoFuer(gameState: GameState, ctx: EreignisKontext): WeltZustellung | null {
+  const meldung = faelligeWelt(gameState, ctx, true)[0];
+  return meldung ? { nr: meldung.nr, teile: [meldung.nr], brief: meldung.brief } : null;
+}
+
+function faelligeWelt(gameState: GameState, ctx: EreignisKontext, info: boolean): Array<{ nr: string; brief: EreignisBrief }> {
   const laenge = gameState.season.matchdayIds?.length || 20;
   const mitte = Math.floor(laenge / 2) + 2;
   const bisher = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && e.platz === "welt");
@@ -53,7 +63,7 @@ export function weltBriefFuer(gameState: GameState, ctx: EreignisKontext): WeltZ
   const gesammelt: Array<{ nr: string; brief: EreignisBrief }> = [];
   const hatWahl = (b: EreignisBrief) => b.optionen.length > 1;
   for (const nr of WELT_REIHENFOLGE) {
-    if (schon.has(nr) || !fensterVon(nr).some((f) => offeneFenster.has(f))) continue;
+    if (!!WELT_MELDUNGEN[nr]?.info !== info || schon.has(nr) || !fensterVon(nr).some((f) => offeneFenster.has(f))) continue;
     // Eine Boersen-Schlagzeile ersetzt den Konjunktur-Hinweis.
     if (nr === "W04" && gesammelt.some((g) => g.nr === "W01" || g.nr === "W02")) continue;
     const brief = WELT_MELDUNGEN[nr] ? WELT_MELDUNGEN[nr]!.baue(ctx) : EREIGNIS_VORLAGEN[nr as EreignisNr].baue(ctx);
@@ -62,6 +72,11 @@ export function weltBriefFuer(gameState: GameState, ctx: EreignisKontext): WeltZ
     if (hatWahl(brief) && gesammelt.some((g) => hatWahl(g.brief))) continue;
     gesammelt.push({ nr, brief });
   }
+  return gesammelt;
+}
+
+function zusammenfassen(gesammelt: Array<{ nr: string; brief: EreignisBrief }>): WeltZustellung | null {
+  const hatWahl = (b: EreignisBrief) => b.optionen.length > 1;
   if (!gesammelt.length) return null;
   const teile = gesammelt.map((g) => g.nr);
   if (gesammelt.length === 1) return { nr: teile[0]!, teile, brief: gesammelt[0]!.brief };
@@ -161,9 +176,9 @@ export function rechneLigaWeltAb(gameState: GameState, input: { saveId: string; 
     const fremde = punkte(wette.gegnerId);
     const folgen: EreignisFolge[] =
       eigene > fremde
-        ? [{ art: "moral", spielerIds: wette.spielerIds, punkte: wette.moralSieg, wer: "Kader" }, ...(wette.fansSieg ? [{ art: "fans", prozent: wette.fansSieg } as const] : [])]
+        ? [...(wette.moralSieg ? [{ art: "moral", spielerIds: wette.spielerIds, punkte: wette.moralSieg, wer: "Kader" } as const] : []), ...(wette.fansSieg ? [{ art: "fans", prozent: wette.fansSieg } as const] : [])]
         : eigene < fremde
-          ? [{ art: "moral", spielerIds: wette.spielerIds, punkte: wette.moralNiederlage, wer: "Kader" }]
+          ? [{ art: "moral", spielerIds: wette.spielerIds, punkte: wette.moralNiederlage, wer: "Kader" }, ...(wette.fansNiederlage ? [{ art: "fans", prozent: wette.fansNiederlage } as const] : [])]
           : [];
     stand = bucheNachtrag(stand, e, {
       titel: `Nach dem Duell mit ${wette.gegner}`,
@@ -189,12 +204,16 @@ export function rechneLigaWeltAb(gameState: GameState, input: { saveId: string; 
   const reif = input.gewertet >= Math.min(...fertig.map((e) => e.spieltag)) + 1;
   if (input.naechster != null && !(alle && reif) && input.gewertet < haelftenEnde) return stand;
   const topf = fertig.reduce((s, e) => s + (e.antwort?.wirkung ?? []).reduce((t, f) => t + (f.art === "kasse" || f.art === "rate" ? f.betrag : 0), 0), 0);
-  const anteil = Math.floor((topf / fertig.length) * 100) / 100;
-  for (const e of fertig) {
+  // In Cent teilen, die Restcent gehen der Reihe nach an die ersten Klubs: nichts entsteht, nichts verschwindet.
+  const topfCent = Math.round(topf * 100);
+  const basis = Math.floor(topfCent / fertig.length);
+  const rest = topfCent - basis * fertig.length;
+  for (const [i, e] of [...fertig].sort((a, b) => a.teamId.localeCompare(b.teamId)).entries()) {
+    const anteil = (basis + (i < rest ? 1 : 0)) / 100;
     const raten: EreignisFolge[] = (e.antwort?.wirkung ?? []).flatMap<EreignisFolge>((f) => (f.art === "rate" ? [{ art: "kasse", betrag: f.betrag, an: `${f.an} (zweite Rate)` }] : []));
     stand = bucheNachtrag(stand, e, {
       titel: "Die Bücherprüfung ist abgeschlossen",
-      text: `Die Liga hat von ${fertig.length} Klubs zusammen ${rund(topf).toLocaleString("de-DE")} C eingenommen und gibt das Geld zu gleichen Teilen zurück.`,
+      text: `Die Liga hat von ${fertig.length} Klubs zusammen ${rund(topf).toLocaleString("de-DE")} C eingenommen und gibt das Geld zu gleichen Teilen zurück. Für euch sind das ${anteil.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C.`,
       folgen: [...raten, { art: "kasse", betrag: -anteil, an: "aus dem Liga-Topf" }],
       saveId: input.saveId,
       spieltag,

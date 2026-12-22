@@ -4,8 +4,9 @@ import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
+import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import type { EreignisNr } from "@/lib/ereignisse/katalog";
-import { buecherpruefungDran, gebietName } from "@/lib/ereignisse/katalog-liga-welt";
+import { buecherpruefungDran, gebietName, wunderkindDerSaison } from "@/lib/ereignisse/katalog-liga-welt";
 import { ereignisseNachSpieltag, stelleBriefZu, ziehEreignisse } from "@/lib/ereignisse/takt";
 import { ligaLagen, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
@@ -94,12 +95,25 @@ describe("L11 Buecherpruefung", () => {
     const gs = antworte(zustellen(spielstand(), "L11"), "L11", "raten").gameState;
     const lauf = (s: GameState) => ereignisseNachSpieltag(amTag(s, 10), { saveId: SAVE, gewertet: 10, naechster: null });
     const fertig = lauf(gs);
-    const summe = TEAMS.reduce((s, t) => s + (kasse(fertig, t) - 50), 0);
-    expect(summe).toBeLessThanOrEqual(0.001);
-    expect(summe).toBeGreaterThan(-0.03);
+    expect(TEAMS.reduce((s, t) => s + (kasse(fertig, t) - 50), 0)).toBeCloseTo(0, 9);
     expect(ereignisEintraege(fertig).filter((e) => e.nachtrag && e.katalogNr === "L11")).toHaveLength(3);
     const nochmal = lauf(fertig);
     expect(TEAMS.map((t) => kasse(nochmal, t))).toEqual(TEAMS.map((t) => kasse(fertig, t)));
+  });
+
+  it("Geld entsteht nicht und verschwindet nicht, auch wenn es sich nicht glatt teilen laesst; jeder liest seinen Anteil", () => {
+    for (const antwort of ["einspruch", "raten", "sofort"]) {
+      let gs = spielstand();
+      gs = amTag(gs, 5);
+      for (const team of gs.teams) gs = stelleBriefZu(gs, ctx(gs, team.teamId), "L11", "liga", team) ?? gs;
+      gs = antworte(gs, "L11", antwort).gameState;
+      const vorher = TEAMS.reduce((s, t) => s + kasse(gs, t), 0);
+      const fertig = ereignisseNachSpieltag(amTag(gs, 10), { saveId: SAVE, gewertet: 10, naechster: null });
+      expect(TEAMS.reduce((s, t) => s + kasse(fertig, t), 0)).toBeCloseTo(150, 9);
+      expect(vorher).toBeLessThan(150);
+      const nachtraege = ereignisEintraege(fertig).filter((e) => e.nachtrag && e.katalogNr === "L11" && e.text);
+      expect(nachtraege[0]!.text![0]).toMatch(/Für euch sind das [0-9]+(,[0-9]{1,2})? C\./);
+    }
   });
 
   it("solange ein Brief offen ist, wird nicht abgerechnet", () => {
@@ -141,9 +155,20 @@ describe("L19 Kampfansage", () => {
     expect(brief(gs, "delegiert", "L19")).toBeUndefined();
   });
 
-  it("Sticheln wirkt sofort", () => {
-    const gs = antworte(zustellen(spielstand(), "L19"), "L19", "sticheln").gameState;
-    expect(moral(gs, brief(gs, "mensch", "L19"))).toEqual([2]);
+  it("Sticheln wirkt sofort und faellt bei einer Niederlage auf die Fuesse", () => {
+    const gewaehlt = antworte(zustellen(spielstand(), "L19"), "L19", "sticheln").gameState;
+    expect(moral(gewaehlt, brief(gewaehlt, "mensch", "L19"))).toEqual([2]);
+    const nach = (mensch: number, ki: number) => {
+      const gs = ereignisseNachSpieltag(ergebnis(gewaehlt, mensch, ki), { saveId: SAVE, gewertet: 5, naechster: 6 });
+      return ereignisEintraege(gs).find((e) => e.teamId === "mensch" && e.nachtrag)!;
+    };
+    expect(nach(1, 5).antwort!.wirkung).toEqual([expect.objectContaining({ art: "moral", punkte: -3 }), expect.objectContaining({ art: "fans", prozent: -1 })]);
+    expect(nach(5, 1).antwort!.wirkung).toEqual([]);
+  });
+
+  it("Schweigen ist nicht umsonst", () => {
+    const gs = antworte(zustellen(spielstand(), "L19"), "L19", "schweigen").gameState;
+    expect(moral(gs, brief(gs, "mensch", "L19"))).toEqual([-1]);
   });
 
   it.each([
@@ -180,6 +205,23 @@ describe("L08 Wunderkind", () => {
     expect(JSON.stringify(gemerkt.merkliste)).toContain("talent");
     expect(brief(gs, "ki", "L08").antwort!.optionId).toBe("ignorieren");
   });
+
+  it("in etwa jedem dritten Spielstand ist am Geruecht nichts dran, und der Brief verraet es nicht", () => {
+    const basis = mitTalent();
+    const zweiter = { id: "blind", name: "Nino Nebel", rating: 40, traitsPositive: [], traitsNegative: [] };
+    const gs = {
+      ...basis,
+      players: [...basis.players, zweiter],
+      playerLifecycle: [...basis.playerLifecycle!, { ...basis.playerLifecycle![0]!, playerId: "blind" }],
+      playerPotential: [...basis.playerPotential!, { playerId: "blind", hiddenPotentialScore: 20 }],
+    } as unknown as GameState;
+    const laeufe = Array.from({ length: 300 }, (_, i) => wunderkindDerSaison(gs, `stand-${i}|season-1`)!);
+    const blind = laeufe.filter((l) => !l.echt);
+    expect(blind.length).toBeGreaterThan(70);
+    expect(blind.length).toBeLessThan(130);
+    expect(blind.every((l) => l.player.id === "blind")).toBe(true);
+    expect(laeufe.filter((l) => l.echt).every((l) => l.player.id === "talent")).toBe(true);
+  });
 });
 
 describe("Welt-Meldungen", () => {
@@ -200,18 +242,26 @@ describe("Welt-Meldungen", () => {
     ereignisBuch: { version: 1, eintraege: [], ausblickVorsaison: { seasonId: "season-2", wert: 0.9 } },
   };
 
-  it("alles eines Spieltags kommt in EINEM roten Brief mit genau einer Entscheidung", () => {
+  it("alles eines Spieltags kommt in EINEM roten Brief, W09 daneben als Info mit Knopf", () => {
     const gs = ziehEreignisse(amTag(welt(ausblick), 2), { saveId: SAVE, spieltag: 2 });
     const eigene = ereignisEintraege(gs).filter((e) => e.teamId === "mensch" && e.platz === "welt");
-    expect(eigene).toHaveLength(1);
-    expect(eigene[0]).toMatchObject({ katalogNr: "WELT", pflicht: true });
-    expect(eigene[0]!.teile).toEqual(expect.arrayContaining(["W03", "W08", "W09", "W04"]));
-    expect(eigene[0]!.optionen!.map((o) => o.id)).toEqual(["merken", "ignorieren"]);
+    expect(eigene.filter((e) => e.pflicht)).toHaveLength(1);
+    const roter = eigene.find((e) => e.pflicht)!;
+    expect(roter).toMatchObject({ katalogNr: "WELT" });
+    expect(roter.teile).toEqual(expect.arrayContaining(["W03", "W08", "W04"]));
+    expect(roter.teile).not.toContain("W09");
+    const info = eigene.find((e) => e.katalogNr === "W09")!;
+    expect(info).toMatchObject({ info: true, pflicht: false, art: "bericht", fristSpieltage: null });
+    expect(info.antwort).toBeUndefined();
+    const meldung = buildEreignisMeldungen({ saveId: SAVE, gameState: gs, teamId: "mensch", createdAt: "" }).find((m) => m.title === info.titel)!;
+    expect(meldung.severity).toBe("info");
   });
 
   it("W03 nur, wenn der Ausblick die Seite wechselt", () => {
     const teile = (s: GameState) => weltBriefFuer(s, ctx(s, "mensch", 2))!.teile;
     expect(teile(welt(ausblick))).toContain("W03");
+    const gs = welt(ausblick);
+    expect(weltBriefFuer(gs, ctx(gs, "mensch", 2))!.brief.text.join(" ")).toContain("rund 10 % mehr Einnahmen als heute");
     expect(teile(welt({ ...ausblick, seasonEconomyFactors: [{ seasonId: "season-2", horizonIndex: 2, factor: 0.8 }] }))).not.toContain("W03");
   });
 
@@ -222,14 +272,14 @@ describe("Welt-Meldungen", () => {
     expect(weltBriefFuer(alt, ctx(alt, "mensch", 2))?.teile ?? []).not.toContain("W08");
   });
 
-  it("W09 merkt die drei staerksten Spieler, die KI laesst es", () => {
+  it("W09 merkt genau drei Spieler, ausgewaehlt nach dem, was der Klub sieht; die KI laesst es", () => {
     const gs = ziehEreignisse(amTag(welt(), 2), { saveId: SAVE, spieltag: 2 });
-    const eigener = ereignisEintraege(gs).find((e) => e.teamId === "mensch" && e.platz === "welt")!;
+    const eigener = ereignisEintraege(gs).find((e) => e.teamId === "mensch" && e.katalogNr === "W09")!;
+    expect(eigener.kacheln).toHaveLength(3);
     const gemerkt = beantworteEreignis(gs, { eintragId: eigener.id, optionId: "merken", von: "mensch", saveId: SAVE }).gameState;
-    const liste = JSON.stringify(gemerkt.merkliste);
-    expect(liste).toContain("aus-p4");
-    expect(liste).not.toContain("aus-p1");
-    expect(ereignisEintraege(gs).find((e) => e.teamId === "ki" && e.platz === "welt")!.antwort!.optionId).toBe("ignorieren");
+    // Delegierte Manager merken von selbst, ihre Eintraege liegen auf ihrer eigenen Liste.
+    expect(gemerkt.merkliste!.filter((m) => m.ownerId === "user_local")).toHaveLength(3);
+    expect(ereignisEintraege(gs).find((e) => e.teamId === "ki" && e.katalogNr === "W09")!.antwort!.optionId).toBe("ignorieren");
   });
 
   it("W12 nur nach der Mitte fuer eine echte Groesse im Ausland", () => {
@@ -246,7 +296,7 @@ describe("Welt-Meldungen", () => {
     expect(eigene.length).toBeLessThanOrEqual(3);
     const teile = eigene.flatMap((e) => e.teile ?? [e.katalogNr]);
     expect(new Set(teile).size).toBe(teile.length);
-    expect(eigene.every((e) => e.pflicht)).toBe(true);
+    expect(eigene.every((e) => e.pflicht || e.info)).toBe(true);
     expect(eigene.some(istOffen)).toBe(true);
   });
 });
