@@ -15,7 +15,7 @@
     // dasselbe else-if-Muster wie Heben/Eiskunstlauf, s. bodenShowcase() oben.
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, D2.a): genau die weitere
     // else-if-Zeile, die der Kommentar oben ankuendigt -- s. bodenWettessen() oben.
-    if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
+    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
@@ -36,7 +36,7 @@
     // stepFechten()/zeichneFechten() weiter unten. Aendert nichts an den verbleibenden
     // Nicht-Heben/Nicht-Schach/Nicht-Breaking/Nicht-Tennis/Nicht-Fechten-Buehnen (I-Spy/
     // Showcase/Wettessen), die ueber die jeweils eigenen Zweige unten laufen.
-    if(art.fechten){ zeichneFechten(art); return; }
+    if(art.fechten){ if(fechtIsoAktiv()){ fechtIsoZeichnen(art); return; } zeichneFechten(art); return; }   // 22.12.: mit Planke-Stempel die isometrische Planke (46-10)
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, Abschnitt 3.2, D2.a): eigener
     // Zweig, exklusiv auf `art.wettessen` gegated (s. BUEHNE_ART.wettessen) — dasselbe
     // Muster wie die fuenf Zweige oberhalb. Banketttafel (bodenWettessen()) + Latz-

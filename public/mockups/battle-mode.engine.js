@@ -5354,11 +5354,14 @@
   // Requisiten). Reine Canvas-Primitiven (Bordmittel, wie Hantel/Kufe/Schlaeger): eine duenne
   // helle Klinge, ein kurzer dunkler Griff, eine Glocke (Parierteller) am Ankerpunkt — bewusst
   // KEIN ovaler Rahmen wie beim Tennisschlaeger, ein Degen ist keine Saitenflaeche.
+  let fechtDegenNeigung=0, fechtDegenAus=false;   // Iso-Planke (46-10): Klinge folgt der schraegen Bahn (rad, 0 = alte Bahn); wartende Fechter auf der Galerie ohne Degen
   function zeichneDegen(ctx,x,y,s,richtung,phase){
+    if(fechtDegenAus)return;
     const p=FECHTEN_PHASEN[phase]||FECHTEN_PHASEN.engarde;
     const blick=richtung===3?1:richtung===1?-1:0;
     const eff=blick||1;
-    const ux=eff*Math.cos(p.winkel), uy=-Math.sin(p.winkel);
+    const winkel=p.winkel-eff*fechtDegenNeigung;
+    const ux=eff*Math.cos(winkel), uy=-Math.sin(winkel);
     const klingeL=30*s*p.laenge, griffL=5*s;
     const gx=x-ux*griffL, gy=y-uy*griffL;
     const kx=x+ux*klingeL, ky=y+uy*klingeL;
@@ -29223,6 +29226,9 @@
       namen=[a?a.n:VEREIN[0].name,b?b.n:VEREIN[1].name];
       // Mannschaft: derselbe laufende Stand wie im Kopf (buehneDuellStandText()).
       unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
+    } else if(art.fechten&&fechtIsoAktiv()){
+      const t=fechtHalbzeitTafel(); titel=t.titel; stand=t.stand; unter=t.unter; namen=[VEREIN[0].name,VEREIN[1].name];
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+". "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
@@ -36262,7 +36268,7 @@
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
+      buehneAkt=BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -40579,6 +40585,7 @@
     if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
     duellQueueNacheinander=true;
     buehneBlockGrenzenBauen(art);
+    if(fechtPlankeTaktAktiv())buehneAkt=fechtPlankeTakt();   // 22.12.: Iso-Planke (46-10): erst Einsprung und Wort, dann der erste Stoss
     return;
   }
 
@@ -44419,7 +44426,7 @@
     // dasselbe else-if-Muster wie Heben/Eiskunstlauf, s. bodenShowcase() oben.
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, D2.a): genau die weitere
     // else-if-Zeile, die der Kommentar oben ankuendigt -- s. bodenWettessen() oben.
-    if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
+    if(art.fechten&&fechtIsoAktiv())fechtIsoBoden(); else if(art.heben)bodenHeben(); else if(art.duett)bodenEis(); else if(art.showcase&&typeof bodenShowcase==="function")bodenShowcase(); else if(art.wettessen&&typeof bodenWettessen==="function")bodenWettessen(); else if(art.schatzsuche&&typeof bodenSchatzsuche==="function")bodenSchatzsuche(); else if(art.tennis&&typeof bodenTennis==="function")bodenTennis(); else bodenBuehne();
     // GEWICHTHEBEN BEKOMMT EIN EIGENES BUEHNENBILD (Plan Schritt S2, Abschnitt 7): zwei
     // Heber mittig statt zwoelf Teilnehmer in zwei Reihen — echtes Gewichtheben zeigt nie
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
@@ -44440,7 +44447,7 @@
     // stepFechten()/zeichneFechten() weiter unten. Aendert nichts an den verbleibenden
     // Nicht-Heben/Nicht-Schach/Nicht-Breaking/Nicht-Tennis/Nicht-Fechten-Buehnen (I-Spy/
     // Showcase/Wettessen), die ueber die jeweils eigenen Zweige unten laufen.
-    if(art.fechten){ zeichneFechten(art); return; }
+    if(art.fechten){ if(fechtIsoAktiv()){ fechtIsoZeichnen(art); return; } zeichneFechten(art); return; }   // 22.12.: mit Planke-Stempel die isometrische Planke (46-10)
     // WETTESSEN (Opus-Plan Naechste-Drei-Disziplinen 17-09, Abschnitt 3.2, D2.a): eigener
     // Zweig, exklusiv auf `art.wettessen` gegated (s. BUEHNE_ART.wettessen) — dasselbe
     // Muster wie die fuenf Zweige oberhalb. Banketttafel (bodenWettessen()) + Latz-
@@ -48022,6 +48029,486 @@
       ergebnis:jj.zeigeErgebnis,zuschlag:Math.round(jj.zuschlag),gekippt:jj.gekippt}:null;
     return {runde:g.runde+1,rundenZahl:DP.R,runden,gunst:[g.seiten[0],g.seiten[1]],rundenSiege:[solo.a,solo.b],...(jury?{jury}:{})};
   }
+  // </hash-aus>
+  // <hash-aus> FECHTEN ISO-PLANKE (22.12.): reine Anzeige plus Enthuellungstakt, kein rr(), kein Feld an Teilnehmern (nur WeakMaps und modulweite Zustaende); die Wertung steht in bauBuehne() fest.
+  // ==================== FECHTEN: DIE ISOMETRISCHE PLANKE MIT WORTGEFECHT ====================
+  // Chris, 22.12.: Fechten soll im Spiel in der gewaehlten Version zu sehen sein (Mockup fechten-varianten-15-12.html, Reiter A Planke mit Reiter D Wortgefecht), nicht mehr als flache Bahn.
+  // Gerechnet wird die Regel in 44-11 (Stempel fechtenPlanke): Front mit fuenf Arealen, drei Schritte = Durchgang, Wortgefecht vor jedem Gang-Paar, Gunst der Menge. Dieses Modul zeigt genau diese Eintraege
+  // (PLANKE_RUNDE je Gang-Eintrag) und die Schlagabfolge der Regie (stepFechten, 44-06). Die alte flache Bahn (zeichneFechten) bleibt nur noch fuer arenaKern "alt" bzw. Spiele ohne Planke-Stempel.
+  //
+  // WELT in Metern: Planke 4,5 bis 25,5 lang und 2,4 breit ueber dem Lavaschlund, dahinter die Galerie mit den wartenden Fechtern und dem Publikum. Die Front steht bei 15 + 3,4 je Schritt; bei
+  // Schritt 3 steht der Verlierer am Ende der Planke und stuerzt (Durchgang, Hoehepunkt).
+  //
+  // TAKT: Die Warteschlange laeuft Gefecht fuer Gefecht (Staffel). Je Gang-Paar kommen erst Spott und Konter (nur wenn das Wort etwas bewegt: Gefechtsbeginn, Blockbeginn, umgeschlagener Treffer,
+  // Durchgang; sonst nur eine kurze Wort-Marke), dann die beiden Stoesse. Alle Bildzustaende sind reine Funktionen aus (buehneZeiger, buehneAkt): nichts wird gesondert gemerkt ausser der Kamera.
+  const FI=Object.freeze({NX:30,NY:18,X0:4.5,X1:25.5,Y0:7.8,Y1:10.2,YM:9.0,SCHRITT:3.4,GAL0:0.9,GAL1:5.0,TIEFE:3.2,WAND:2.3,TB:96,
+    GARDE:55,M:1.25/55,                                  // Einheiten der Regie (stepFechten) -> Meter: En-garde 2,5 m
+    SETZEN:0.6,STURZ:2.8,EIN:2.2,WORT:2.8,SCHLAG:0.7,ENDE:3.4});
+  let fiQa=null;                                          // "flach" = alte Bahn (nur Sichtpruefung)
+  const fiSt={bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,kam:null,letzteT:null,marken:new WeakMap(),funken:[]};
+  const FI_BILDER=Object.freeze({
+    lava:"../sprites/welten/hoellenschlund-iso/boden.png", klippe:"../sprites/welten/hoellenschlund-iso/w_klippe.png", stein:"../sprites/arena/tdm/stein_oben.png",
+    pflaster:"../sprites/arena/boden_pflaster.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
+    pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    fackel:"../sprites/arena/fackel.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", statue:"../sprites/welten/hoelle/daemonenstatue.png",
+    fall:"../sprites/welten/hoelle/lavafall.png", licht:"../sprites/arena/tdm/fx_respawn_licht.png"});
+  function fiBilderStart(){
+    if(fiSt.gestartet)return; fiSt.gestartet=true;
+    for(const n of Object.keys(FI_BILDER)){
+      const im=engineBild(FI_BILDER[n]); fiSt.bilder[n]=im; fiSt.gesamt++;
+      const fertig=()=>{ fiSt.fertig++; fiSt.bake=null; if(fiSt.fertig>=fiSt.gesamt){ try{ if(!running)draw(); }catch(e){} } };
+      if(im.complete&&im.naturalWidth>0)fertig(); else { im.addEventListener("load",fertig); im.addEventListener("error",fertig); }
+    }
+  }
+  const fiBild=(n)=>{ const im=fiSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
+
+  // Gilt die Iso-Planke? (Planke-Stempel + Kern-Buehne). Der Takt (unten) gilt dann auch im Node-Motor: gleiche Wertung, nur andere Wartezeiten.
+  function fechtPlankeTaktAktiv(){ return fiQa!=="flach"&&typeof arenaKernAktiv==="function"&&arenaKernAktiv()&&fechtenPlankeAktiv(); }
+  function fechtIsoAktiv(){ return disc==="fechten"&&fechtPlankeTaktAktiv()&&typeof KERN_ANSICHTEN!=="undefined"; }
+
+  // ---------------- Takt und Lage (reine Funktionen der Warteschlange) ----------------
+  // Die Gang-Paare der Warteschlange. Unter der Dauer-Regel laeuft sie BLOCKWEISE (erst Gang 1 bis 9 aller Gefechte, dann 10 bis 18), ein Gefecht kommt also zweimal auf die Planke:
+  // Gang-Nummer und Stand davor haengen deshalb am Fechter (a), nicht an der Position in der Warteschlange.
+  function fiListe(){
+    if(fiSt.liste&&fiSt.listeQ===buehneQueue&&fiSt.listeN===buehneQueue.length)return fiSt.liste;
+    const paare=[], zahl=new Map(), gefechte=[];
+    for(let p=0;2*p+1<buehneQueue.length;p++){
+      const a=buehneQueue[2*p], b=buehneQueue[2*p+1]; if(!a||!b)break;
+      const r=zahl.get(a)||0; zahl.set(a,r+1);
+      let g=gefechte.findIndex(x=>x.a===a); if(g<0){ g=gefechte.length; gefechte.push({a,b,letztes:p}); } gefechte[g].letztes=p;
+      paare.push({p,r,bout:g,a,b,neu:p===0||paare[p-1].a!==a});
+    }
+    fiSt.liste={paare,gefechte}; fiSt.listeQ=buehneQueue; fiSt.listeN=buehneQueue.length;
+    return fiSt.liste;
+  }
+  const fiPaare=()=>fiListe().paare.length;
+  function fiPaar(p){
+    const e=p>=0?fiListe().paare[p]:null; if(!e)return null;
+    const ra=e.a.runden[e.r], vr=e.r>0?e.a.runden[e.r-1]:null;
+    return {...e,st:(ra&&PLANKE_RUNDE.get(ra))||null,vorSt:(vr&&PLANKE_RUNDE.get(vr))||null};
+  }
+  const fiSturz=(pa)=>(pa&&pa.st&&pa.st.wort.durchgang)||0;           // +1 Heim gewinnt den Durchgang, -1 Gast
+  const fiVoll=(pa)=>!!(pa&&pa.st)&&(pa.r===0||!!pa.st.wort.umschlag||!!pa.st.wort.durchgang);
+  const fiFrontVor=(pa)=>pa&&pa.vorSt?pa.vorSt.front:0;
+  const fiStandVor=(pa)=>pa&&pa.vorSt?{dgE:pa.vorSt.dgE,dgG:pa.vorSt.dgG}:{dgE:0,dgG:0};
+  const fiStandNach=(pa)=>pa&&pa.st?{dgE:pa.st.dgE,dgG:pa.st.dgG}:{dgE:0,dgG:0};
+  // Teile der Pause VOR dem Heim-Stoss des Paars p: Setzen (Front rueckt), Sturz, Einsprung (Paar kommt auf die Planke), Wort (nur wenn es etwas bewegt).
+  function fiTeile(p){
+    const pa=fiPaar(p), vor=fiPaar(p-1);
+    const setzen=vor?FI.SETZEN:0, sturz=fiSturz(vor)?FI.STURZ:0, ein=(pa&&pa.neu)?(pa.r===0?FI.EIN:FI.EIN*0.7):0, wort=fiVoll(pa)?FI.WORT:0;
+    return {setzen,sturz,ein,wort,L:setzen+sturz+ein+wort};
+  }
+  // Wartezeit bis zur naechsten Enthuellung (44-01 und fechtenStaffelBauen lesen sie).
+  function fechtPlankeTakt(){
+    const q=buehneZeiger;
+    if(q>=buehneQueue.length)return 0.5;
+    if(q%2===1)return FI.SCHLAG;
+    return fiTeile(q/2).L;
+  }
+  // Dauer eines ganzen Spiels (Sim-s) nach der Warteschlange, fuer die Laufgrenze der Messungen (83-02).
+  function fechtPlankeDauer(){
+    let s=FI.ENDE+10; const P=fiPaare(); for(let p=0;p<P;p++)s+=fiTeile(p).L+FI.SCHLAG;
+    return s+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE;
+  }
+
+  // Die Lage in diesem Bild.
+  function fiLage(){
+    const q=buehneZeiger, P=fiPaare(); if(!P)return null;
+    const L={q,p:0,phase:"wort",e:0,teile:null,front:0,ziel:0,sturz:0,sturzT:-1,einT:1,wortT:-1,wortL:FI.WORT,setzT:1,dg:{dgE:0,dgG:0},paar:null,vor:null,fertig:false};
+    if(q%2===1){                                            // Heim-Stoss enthuellt, Gast folgt
+      L.p=(q-1)/2; L.phase="schlag"; L.e=FI.SCHLAG-Math.max(0,buehneAkt);
+      L.paar=fiPaar(L.p); if(!L.paar)return null;
+      L.front=fiFrontVor(L.paar); L.dg=fiStandVor(L.paar);
+      return L;
+    }
+    const p=q/2;
+    if(p>=P){                                               // alles enthuellt: letztes Paar setzen bzw. stuerzen lassen
+      const vor=fiPaar(P-1); L.p=P-1; L.paar=vor; L.vor=vor; L.fertig=true;
+      const e=Math.max(0,buehneT-(fiSt.endeT==null?buehneT:fiSt.endeT)); L.e=e;
+      const d=fiSturz(vor);
+      L.setzT=Math.min(1,e/FI.SETZEN); L.ziel=d?3*d:vor.st?vor.st.front:0; L.front=fiLerp(fiFrontVor(vor),L.ziel,fiSanft(L.setzT));
+      if(d&&e>=FI.SETZEN){ L.sturz=d; L.sturzT=e-FI.SETZEN; if(L.sturzT>1.7)L.front=fiLerp(3*d,0,fiSanft(Math.min(1,L.sturzT-1.7))); }
+      L.dg=(d&&L.sturzT<1.5)?fiStandVor(vor):fiStandNach(vor); L.phase="ende";
+      return L;
+    }
+    fiSt.endeT=null;
+    const t=fiTeile(p); const e=Math.max(0,t.L-buehneAkt);
+    L.p=p; L.teile=t; L.e=e; L.paar=fiPaar(p); if(!L.paar)return null;
+    const vor=fiPaar(p-1); L.vor=vor;
+    if(vor&&(e<t.setzen+t.sturz)){                          // das vorige Paar wird noch ausgespielt
+      const d=fiSturz(vor);
+      L.paar=vor; L.ziel=d?3*d:(vor.st?vor.st.front:0);
+      L.setzT=Math.min(1,e/Math.max(0.01,t.setzen)); L.front=fiLerp(fiFrontVor(vor),L.ziel,fiSanft(L.setzT)); L.phase="setzen";
+      if(d&&e>=t.setzen){ L.sturz=d; L.sturzT=e-t.setzen; L.phase="sturz"; if(L.sturzT>1.7)L.front=fiLerp(3*d,0,fiSanft(Math.min(1,L.sturzT-1.7))); }
+      L.dg=(d&&L.sturzT<1.5)?fiStandVor(vor):fiStandNach(vor);
+      return L;
+    }
+    const rest=e-t.setzen-t.sturz;
+    L.front=fiFrontVor(L.paar); L.dg=fiStandVor(L.paar);
+    if(rest<t.ein){ L.phase="ein"; L.einT=rest/t.ein; return L; }
+    L.phase="wort"; L.wortT=rest-t.ein; L.wortL=Math.max(0.01,t.wort);
+    return L;
+  }
+  const fiLerp=(a,b,t)=>a+(b-a)*t;
+  const fiSanft=(t)=>{ const q=Math.max(0,Math.min(1,t)); return q*q*(3-2*q); };
+  const fiK=(v,a,b)=>v<a?a:v>b?b:v;
+
+  // ---------------- Projektion und gebackener Raum ----------------
+  function fiKr(zoom,cx,cy,cz,ax,ay){
+    const a=KERN_ANSICHTEN.raute, T=Math.min(52,W*0.042)*zoom;
+    const ex=ax-T*(a.a*cx+a.c*cy), ey=ay-T*(a.b*cx+a.d*cy)+cz*T;
+    return {ans:a,T,ex,ey,fig:T*0.0178,zoom};
+  }
+  const fiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T];
+  function fiBacken(farben,kurz){
+    const F=FI, TB=F.TB, AX0=F.NY*TB/2+TB, AY0=(F.WAND+0.6)*TB;
+    const AW=Math.ceil((F.NX+F.NY)*TB/2+2*TB), AH=Math.ceil(AY0+(F.NX+F.NY)*TB/4+(F.TIEFE+1.2)*TB);
+    const c=document.createElement("canvas"); c.width=AW; c.height=AH;
+    const g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+    const pt=(x,y,z)=>[AX0+(x-y)*TB/2, AY0+(x+y)*TB/4-(z||0)*TB];
+    const boden=(z,f)=>{ g.save(); g.setTransform(TB/2,TB/4,-TB/2,TB/4,AX0,AY0-z*TB); f(); g.restore(); };       // Ebene (x,y) auf Hoehe z
+    const wandY=(y,f)=>{ g.save(); const o=pt(0,y,0); g.setTransform(TB/2,TB/4,0,-TB,o[0],o[1]); f(); g.restore(); };  // Wand laengs x (Koordinaten x, z)
+    const wandX=(x,f)=>{ g.save(); const o=pt(x,0,0); g.setTransform(-TB/2,TB/4,0,-TB,o[0],o[1]); f(); g.restore(); }; // Wand laengs y (Koordinaten y, z)
+    const poly=(pts,fill,stroke,lw)=>{ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||2; g.stroke(); } };
+    const muster=(im,breite,x0,y0,w,h,tint)=>{                 // Textur mit `breite` Metern je Kachelbild
+      if(im){ g.save(); const s=breite/im.naturalWidth; g.translate(x0,y0); g.scale(s,s); g.fillStyle=g.createPattern(im,"repeat"); g.fillRect(0,0,w/s,h/s); g.restore(); }
+      if(tint){ g.fillStyle=tint; g.fillRect(x0,y0,w,h); }
+    };
+    const GY0=F.GAL0, GY1=F.GAL1, PX0=1.0, PX1=29;
+    g.fillStyle="#0b0504"; g.fillRect(0,0,AW,AH);
+    // Lavaboden in der Tiefe
+    boden(-F.TIEFE,()=>{ muster(fiBild("lava"),7,PX0,GY1,PX1-PX0+1,F.NY-GY1+2,"rgba(60,8,0,.18)");
+      const gr=g.createRadialGradient(15,10.5,1,15,10.5,13); gr.addColorStop(0,"rgba(255,120,30,.34)"); gr.addColorStop(1,"rgba(0,0,0,.55)"); g.fillStyle=gr; g.fillRect(PX0,GY1,PX1-PX0+1,F.NY-GY1+2); });
+    // Grubenwand hinten (unter der Galerie) und links
+    wandY(GY1,()=>{ g.save(); g.scale(1,-1); muster(fiBild("klippe"),6.4,PX0,0,PX1-PX0,F.TIEFE,"rgba(0,0,0,.22)"); const gr=g.createLinearGradient(0,0,0,F.TIEFE); gr.addColorStop(0,"rgba(0,0,0,.45)"); gr.addColorStop(0.55,"rgba(0,0,0,0)"); gr.addColorStop(1,"rgba(255,90,0,.3)"); g.fillStyle=gr; g.fillRect(PX0,0,PX1-PX0,F.TIEFE); g.restore(); });
+    wandX(PX0,()=>{ g.save(); g.scale(1,-1); muster(fiBild("klippe"),6.4,GY1,0,F.NY-GY1,F.TIEFE,"rgba(0,0,0,.45)"); g.restore(); });
+    // Lavafaelle an der hinteren Grubenwand
+    const fall=fiBild("fall");
+    if(fall)for(const x of [3.4,13.2,23.6]){ const o=pt(x,GY1,-0.1), w=TB*1.5, h=w*fall.naturalHeight/fall.naturalWidth; g.drawImage(fall,o[0]-w/2,o[1],w,h*1.9); }
+    // Galerie: Boden aus Steinplatten, Kante mit Gelaender
+    boden(0,()=>{ muster(fiBild("stein"),4.2,PX0,GY0,PX1-PX0,GY1-GY0,"rgba(20,10,8,.45)");
+      g.fillStyle=fiFarbe(farben[0],0.13); g.fillRect(PX0,GY0,15-PX0-0.4,GY1-GY0); g.fillStyle=fiFarbe(farben[1],0.13); g.fillRect(15.4,GY0,PX1-15.4,GY1-GY0);
+      g.fillStyle="rgba(0,0,0,.5)"; g.fillRect(14.6,GY0,0.8,GY1-GY0); });
+    poly([pt(PX0,GY1,0),pt(PX1,GY1,0),pt(PX1,GY1,-0.22),pt(PX0,GY1,-0.22)],"#5d5150","#14100f");
+    for(let x=PX0;x<PX1;x+=14){ const s=x<15?0:1; poly([pt(x+0.3,GY1,0.02),pt(Math.min(PX1,x+13.3),GY1,0.02),pt(Math.min(PX1,x+13.3),GY1,-0.08),pt(x+0.3,GY1,-0.08)],fiFarbe(farben[s],0.9)); }
+    // Rueckwand mit Bannern
+    wandY(GY0,()=>{ g.save(); g.scale(1,-1); muster(fiBild("stein"),5,PX0,-F.WAND,PX1-PX0,F.WAND,"rgba(22,10,10,.55)"); g.restore();
+      g.fillStyle="#1a100c"; g.fillRect(PX0,F.WAND-0.14,PX1-PX0,0.14);
+      for(const [m,s] of [[3.4,0],[8.6,0],[20,1],[25.2,1]]){
+        g.fillStyle="#2a1a10"; g.fillRect(m-0.1,F.WAND-0.45,1.7,0.08);
+        g.fillStyle=farben[s]; g.beginPath(); g.moveTo(m,F.WAND-0.45); g.lineTo(m+1.5,F.WAND-0.45); g.lineTo(m+1.5,0.8); g.lineTo(m+0.75,0.5); g.lineTo(m,0.8); g.closePath(); g.fill();
+        g.fillStyle="rgba(0,0,0,.25)"; g.fillRect(m+1.15,0.8,0.35,F.WAND-1.25);
+        g.save(); g.translate(m+0.75,1.35); g.scale(1,-1); g.fillStyle="#fff6e0"; g.font="700 0.56px 'RaniraSeason',Georgia,serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(kurz[s],0,0); g.restore();
+      }
+    });
+    const deko=(n,x,y,h)=>{ const im=fiBild(n); if(!im)return; const o=pt(x,y,0), w=h*TB*im.naturalWidth/im.naturalHeight; g.drawImage(im,o[0]-w/2,o[1]-h*TB*0.92,w,h*TB); };
+    deko("statue",15,1.3,2.5); deko("pfeiler",PX0+0.7,GY0+0.5,2.2); deko("pfeiler",PX1-0.5,GY0+0.5,2.2); deko("kessel",12.3,1.5,1.0); deko("kessel",17.7,1.5,1.0);
+    // Stuetzen der Planke
+    for(let x=F.X0+1.2;x<F.X1;x+=4.6){
+      for(const y of [F.Y0+0.3,F.Y1-0.3]){ poly([pt(x-0.16,y,-0.3),pt(x+0.16,y,-0.3),pt(x+0.16,y,-F.TIEFE),pt(x-0.16,y,-F.TIEFE)],"#2c190d","#120a05"); }
+      g.strokeStyle="#3a2210"; g.lineWidth=TB*0.08; g.beginPath(); const u=pt(x,F.Y1-0.3,-0.45), v=pt(x+2.3,F.Y1-0.3,-F.TIEFE+0.4); g.moveTo(u[0],u[1]); g.lineTo(v[0],v[1]); g.stroke();
+    }
+    // Planke: Schatten auf der Lava, Seiten, Bretter
+    boden(-F.TIEFE,()=>{ g.fillStyle="rgba(0,0,0,.45)"; g.fillRect(F.X0+1.6,F.Y0+1.6,F.X1-F.X0,F.Y1-F.Y0); });
+    poly([pt(F.X0,F.Y1,0),pt(F.X1,F.Y1,0),pt(F.X1,F.Y1,-0.42),pt(F.X0,F.Y1,-0.42)],"#5a3517","#1d1007");
+    poly([pt(F.X1,F.Y0,0),pt(F.X1,F.Y1,0),pt(F.X1,F.Y1,-0.42),pt(F.X1,F.Y0,-0.42)],"#3f2410","#1d1007");
+    const holz=fiBild("holz");
+    boden(0,()=>{
+      for(let x=F.X0,i=0;x<F.X1-0.01;x+=0.7,i++){
+        const w=Math.min(0.7,F.X1-x);
+        g.fillStyle="#7d4f28"; g.fillRect(x,F.Y0,w,F.Y1-F.Y0);
+        if(holz){ const sy=4+(i%3)*3; g.save(); g.translate(x+w,F.Y0); g.rotate(Math.PI/2); g.drawImage(holz,8+(i*11)%30,sy,18,4,0,0,F.Y1-F.Y0,w); g.restore(); }
+        g.fillStyle=kernHash(i,3,9)<0.5?"rgba(0,0,0,.16)":"rgba(255,214,150,.07)"; g.fillRect(x,F.Y0,w,F.Y1-F.Y0);
+        g.fillStyle="rgba(20,8,0,.75)"; g.fillRect(x,F.Y0,0.05,F.Y1-F.Y0);
+        g.fillStyle="#2a1c12"; g.fillRect(x+w*0.5-0.04,F.Y0+0.14,0.08,0.08); g.fillRect(x+w*0.5-0.04,F.Y1-0.22,0.08,0.08);
+      }
+      g.fillStyle="#3b220e"; g.fillRect(F.X0,F.Y0,F.X1-F.X0,0.09); g.fillRect(F.X0,F.Y1-0.09,F.X1-F.X0,0.09);
+      // fuenf Areale mit roemischen Zahlen, Enden mit Warnstreifen
+      const breit=FI.SCHRITT;
+      for(let k=-2;k<=2;k++){ const x=15+k*breit;
+        g.fillStyle="rgba(255,238,196,.55)"; g.fillRect(x-breit/2,F.Y0+0.1,0.07,F.Y1-F.Y0-0.2); if(k===2)g.fillRect(x+breit/2,F.Y0+0.1,0.07,F.Y1-F.Y0-0.2);
+        g.save(); g.translate(x,F.Y1-0.55); g.fillStyle="rgba(255,238,196,.62)"; g.font="800 0.62px 'RaniraSeason',Georgia,serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(["I","II","III","IV","V"][k+2],0,0); g.restore();
+      }
+      for(const [x0,x1] of [[F.X0,F.X0+0.9],[F.X1-0.9,F.X1]]){ g.save(); g.beginPath(); g.rect(x0,F.Y0,x1-x0,F.Y1-F.Y0); g.clip(); for(let m=-3;m<4;m+=0.55){ g.fillStyle="rgba(190,40,24,.85)"; g.beginPath(); g.moveTo(x0+m,F.Y0); g.lineTo(x0+m+0.28,F.Y0); g.lineTo(x0+m+0.28+2.4,F.Y1); g.lineTo(x0+m+2.4,F.Y1); g.fill(); } g.restore(); }
+    });
+    return {cv:c,AX0,AY0,TB};
+  }
+  function fiFarbe(farbe,a){
+    const m=/^#([0-9a-f]{6})$/i.exec(String(farbe||"").trim());
+    if(!m)return "rgba(200,180,150,"+a+")";
+    const v=parseInt(m[1],16); return "rgba("+(v>>16)+","+((v>>8)&255)+","+(v&255)+","+a+")";
+  }
+
+  // ---------------- Figuren ----------------
+  // Ein Fechter auf der Buehne: Fusspunkt (x,y,z) in Metern, Blick (0 hinten, 1 links, 2 vorn, 3 rechts), Sicht-Objekt mit Pose. `dreh` und `alpha` nur beim Sturz.
+  function fiFigur(kr,d){
+    const b=fiP(kr,d.x,d.y,d.z), u=d.sicht, s=kr.fig;
+    if(d.schatten!==false&&(d.z||0)>-0.05){ const sb=fiP(kr,d.x,d.y,0); ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(sb[0],sb[1],s*17,s*6,0,0,6.2832); ctx.fill(); }
+    if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=Math.max(1.5,s*1.6); ctx.beginPath(); ctx.ellipse(b[0],b[1],s*19,s*7.5,0,0,6.2832); ctx.stroke(); }
+    const vx0=u.vx, vy0=u.vy, sp=d.geht?12:2.9;
+    u.vx=d.blick===1?-sp:d.blick===3?sp:0; u.vy=d.blick===0?-sp:d.blick===2?sp:0;
+    ctx.save();
+    ctx.globalAlpha=d.alpha==null?1:d.alpha;
+    ctx.translate(b[0],b[1]);
+    if(d.dreh){ ctx.translate(0,-19*s); ctx.rotate(d.dreh); ctx.translate(0,19*s); }
+    ctx.scale(s,s);
+    fechtDegenNeigung=d.neigung||0; fechtDegenAus=!!d.ohneDegen;
+    try{ zeichneSprite(ctx,u,0,-19,true); }finally{ fechtDegenNeigung=0; fechtDegenAus=false; ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    return b;
+  }
+  // Sicht-Objekt fuer wartende bzw. springende Fechter (ohne Regie): stehend oder laufend.
+  const fiRuheSichten=new WeakMap();
+  function fiRuhe(u,geht){
+    let s=fiRuheSichten.get(u); if(!s){ s=Object.create(u); fiRuheSichten.set(u,s); }
+    s.vx=0; s.vy=0; s.vizArt=null; s.vizArtProg=0; s.lunge=0; s.vizFechtPhase="engarde"; s.vizAniPhase=geht?jetztMs()/160:null;
+    return s;
+  }
+  const fiBank=(seite,bout)=>({x:seite===0?13.5-bout*1.55:16.5+bout*1.55, y:4.25+(bout%2)*0.0});
+  function fiText(txt,x,y,farbe,px,gewicht,ausrichtung){
+    ctx.font=(gewicht||"700")+" "+px+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.textAlign=ausrichtung||"center"; ctx.textBaseline="middle"; ctx.lineJoin="round"; ctx.lineWidth=Math.max(3,px*0.22); ctx.strokeStyle="rgba(8,6,8,.9)";
+    ctx.strokeText(txt,x,y); ctx.fillStyle=farbe; ctx.fillText(txt,x,y);
+  }
+  const fiZahl=(px,gewicht)=>(gewicht||"700")+" "+px+"px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+
+  // ---------------- Sprechblase ----------------
+  function fiBlase(x,y,text,farbe,kopf,stumm,pop,seite){
+    const px=14.5, maxB=270;
+    ctx.save();
+    ctx.font=fiZahl(px,stumm?"italic 600":"700");
+    const zeilen=[""]; for(const w of String(text).split(" ")){ const z=zeilen[zeilen.length-1], n=z?z+" "+w:w; if(ctx.measureText(n).width>maxB&&z)zeilen.push(w); else zeilen[zeilen.length-1]=n; }
+    let bb=0; for(const z of zeilen)bb=Math.max(bb,ctx.measureText(z).width);
+    ctx.font=fiZahl(11,"800"); bb=Math.max(bb,ctx.measureText(kopf).width)+22;
+    const h=zeilen.length*(px+2)+28, bx=fiK(x-bb/2+(seite?1:-1)*bb*0.3,6,W-bb-6), by=fiK(y-h-14,142,H-h-6);
+    const sk=0.86+0.14*fiSanft(pop); ctx.translate(x,by+h); ctx.scale(sk,sk); ctx.translate(-x,-(by+h));
+    ctx.fillStyle=stumm?"#d8d4cc":"#fbf2da"; ctx.strokeStyle=farbe; ctx.lineWidth=2.5;
+    const r=9; ctx.beginPath(); ctx.moveTo(bx+r,by); ctx.lineTo(bx+bb-r,by); ctx.quadraticCurveTo(bx+bb,by,bx+bb,by+r); ctx.lineTo(bx+bb,by+h-r); ctx.quadraticCurveTo(bx+bb,by+h,bx+bb-r,by+h);
+    const sx=fiK(x,bx+18,bx+bb-18); ctx.lineTo(sx+8,by+h); ctx.lineTo(x,by+h+13); ctx.lineTo(sx-8,by+h); ctx.lineTo(bx+r,by+h); ctx.quadraticCurveTo(bx,by+h,bx,by+h-r); ctx.lineTo(bx,by+r); ctx.quadraticCurveTo(bx,by,bx+r,by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=fiZahl(11,"800"); ctx.fillStyle="#8a5a20"; ctx.fillText(kopf,bx+bb/2,by+11);
+    ctx.font=fiZahl(px,stumm?"italic 600":"700"); ctx.fillStyle="#1d140c"; zeilen.forEach((z,i)=>ctx.fillText(z,bx+bb/2,by+25+i*(px+2)));
+    ctx.restore();
+  }
+
+  // ---------------- HUD ----------------
+  function fiHud(L,farben,kurz){
+    const n=BUEHNE_ART.fechten.rundenN, pa=L.paar, gefechte=fiListe().gefechte, bouts=gefechte.length;
+    const kasten=(x,y,w,h)=>{ ctx.fillStyle="rgba(14,9,8,.86)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(x,y,w,h); };
+    ctx.save(); ctx.translate(0,80);                          // unter den Vereinsschildern und dem Spielstand der Seite
+    // Mitte: Durchgaenge und Front
+    const mw=330, mx=W/2-mw/2;
+    kasten(mx,4,mw,54);
+    ctx.textBaseline="middle"; ctx.textAlign="center";
+    ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText("DURCHGÄNGE",W/2,12);
+    fiText(String(L.dg.dgE),W/2-34,27,farben[0],26,"800"); fiText(":",W/2,26,"#f2e9d8",20); fiText(String(L.dg.dgG),W/2+34,27,farben[1],26,"800");
+    fiText(pa.a.n,mx+8,22,farben[0],13,"700","left"); fiText(pa.b.n,mx+mw-8,22,farben[1],13,"700","right");
+    const zw=(mw-16)/7;
+    for(let k=-3;k<=3;k++){
+      const x=mx+8+(k+3)*zw, ende=Math.abs(k)===3, heimGebiet=k<L.front-0.5, da=Math.abs(k-L.front)<0.5;
+      ctx.fillStyle=ende?"rgba(190,40,24,.55)":heimGebiet?fiFarbe(farben[0],0.6):da?"rgba(255,246,208,.95)":fiFarbe(farben[1],0.6);
+      ctx.fillRect(x+1,41,zw-2,13);
+      ctx.font=fiZahl(10,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"SCHLUND":["I","II","III","IV","V"][k+2],x+zw/2,48);
+    }
+    // links: Gefecht und Gang, Stand der Gefechte
+    let ge=0, gg=0;
+    for(const g of gefechte){ if(!(L.fertig||g.letztes<pa.p))continue; if(g.a.gefechtSieg)ge++; else if(g.b.gefechtSieg)gg++; }
+    kasten(6,4,196,54);
+    ctx.textAlign="left"; ctx.font=fiZahl(13,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText("GEFECHT "+(pa.bout+1)+" VON "+bouts+"  ·  GANG "+(pa.r+1)+"/"+n,14,15);
+    ctx.font=fiZahl(11,"700"); ctx.fillStyle="#b9ae9c"; ctx.fillText("Gewonnene Gefechte",14,31);
+    fiText(kurz[0]+" "+ge,14,47,farben[0],16,"800","left"); fiText(gg+" "+kurz[1],194,47,farben[1],16,"800","right");
+    // rechts: Gunst der Menge
+    const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=L.wortL*0.52):L.phase!=="ein";
+    const gunst=zeigt?(pa.st?pa.st.wort.gunst:0):(pa.vorSt?pa.vorSt.wort.gunst:0);
+    const gx=W-206; kasten(gx,4,200,54);
+    ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText("GUNST DER MENGE",gx+100,13);
+    for(let k=-5;k<=5;k++){ if(k===0)continue; const i=k<0?k+5:k+4, x=gx+10+i*18.2+(k>0?0.6:0);
+      const an=gunst>0?(k<0&&-k<=gunst):(k>0&&k<=-gunst);
+      ctx.fillStyle=an?(gunst>0?farben[0]:farben[1]):"rgba(255,255,255,.1)"; ctx.fillRect(x,23,15,14); }
+    ctx.font=fiZahl(13,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText(gunst===0?"Niemand vorn":(gunst>0?kurz[0]:kurz[1])+" +"+Math.abs(gunst),gx+100,48);
+    ctx.restore();
+  }
+  function fiBanner(titel,unter,farbe,a){
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.fillStyle="rgba(14,8,6,.9)"; ctx.fillRect(W/2-230,146,460,66); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.strokeRect(W/2-230,146,460,66);
+    fiText(titel,W/2,168,"#fbe9b4",26,"800"); ctx.font=fiZahl(15,"700"); ctx.textAlign="center"; ctx.fillStyle="#f2e9d8"; ctx.fillText(unter,W/2,197);
+    ctx.restore();
+  }
+
+  // ---------------- Hauptzeichnung ----------------
+  function fechtIsoBoden(){ ctx.fillStyle="#0b0504"; ctx.fillRect(0,0,W,H); }
+  function fechtIsoZeichnen(art){
+    fiBilderStart();
+    fechtGardeU=FI.GARDE;                                   // En-garde-Abstand der Regie (stepFechten) in Einheiten
+    if(done&&fiSt.endeT==null)fiSt.endeT=buehneT;
+    const L=fiLage(); if(!L)return;
+    const farben=[css("--home"),css("--away")], kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
+    const bs=farben.join("|")+"|"+kurz.join("|")+"|"+fiSt.fertig;
+    if(!fiSt.bake||fiSt.bakeSchluessel!==bs){ fiSt.bake=fiBacken(farben,kurz); fiSt.bakeSchluessel=bs; }
+    const pa=L.paar, a=pa.a, b=pa.b, za=fechtZ(a), zb=fechtZ(b);
+    const F=FI, m=F.M, G=F.GARDE;
+    // Positionen auf der Planke: Regie (Beinarbeit, Ausfall, Rueckstoss) um die Front
+    const cxF=15+L.front*F.SCHRITT;
+    const gapU=2*G-za.f-zb.f, ausA=fechtAusfall(a,za,gapU), ausB=fechtAusfall(b,zb,gapU);
+    const rueck=(z)=>(z.reakt&&z.reakt.typ==="treffer")?-9*Math.sin(Math.PI*Math.min(1,(fechtUhr-z.reakt.t0)/FECHT_TREFFER_T)):0;
+    const vorA=za.f+ausA.l+rueck(za), vorB=zb.f+ausB.l+rueck(zb);
+    let xa=cxF-(G-vorA)*m, xb=cxF+(G-vorB)*m;
+    const rand0=F.X0+0.25, rand1=F.X1-0.25;
+    if(xb>rand1){ const u=xb-rand1; xb-=u; xa-=u; } if(xa<rand0){ const u=rand0-xa; xa+=u; xb+=u; }
+    const pix=[!!pixelFigurBereit(a.n),!!pixelFigurBereit(b.n)];
+    const haupt=[
+      {u:a,side:0,x:xa,y:F.YM,z:0,blick:3,sicht:fechtSicht(a,za,ausA,pix[0]),ring:farben[0],neigung:0.34,geht:Math.abs(za.laufV)>18},
+      {u:b,side:1,x:xb,y:F.YM,z:0,blick:1,sicht:fechtSicht(b,zb,ausB,pix[1]),ring:farben[1],neigung:0.34,geht:Math.abs(zb.laufV)>18}];
+    // Ausfall als Vorlage aus dem Stand: manche Figuren tragen im Angriffsbild eigene Waffen (Pistole, Bogen) -- im Gefecht zaehlt nur der Degen.
+    for(const h of haupt)if(h.sicht.vizArt==="angriff"){ const k=Math.min(1,h.sicht.vizArtProg||0); h.sicht.vizArt=null; h.dreh=(h.side?-1:1)*0.17*Math.sin(Math.PI*k); }
+    // Front rueckt: die getroffene Seite stolpert zurueck, die andere setzt nach
+    if(L.phase==="setzen"&&L.setzT<1){
+      const vonF=fiFrontVor(L.vor), d=Math.sign(L.ziel-vonF);
+      if(d){ const v=haupt[d>0?1:0]; v.sicht.vizArt="treffer"; v.sicht.vizArtProg=Math.min(0.99,L.setzT); v.z=Math.sin(Math.PI*L.setzT)*0.28; v.geht=false;
+        const g=haupt[d>0?0:1]; g.geht=true; g.sicht.vizArt=null; g.sicht.vizAniPhase=jetztMs()/120; }
+    }
+    // Sturz vom Ende der Planke (Durchgang)
+    let sturzV=null;
+    if(L.sturz){
+      const vi=L.sturz>0?1:0, v=haupt[vi], g=haupt[1-vi], dir=L.sturz>0?1:-1, kante=dir>0?F.X1:F.X0, t=L.sturzT;
+      g.sicht=fiRuhe(g.u,false);
+      if(t<1.7){
+        const k=Math.min(1,t/1.5);
+        v.x=kante-dir*0.25+dir*(0.3+1.9*fiSanft(Math.min(1,k*1.5))); v.z=1.3*k-5.0*k*k; v.dreh=dir*3.4*k*k; v.sicht=fiRuhe(v.u,false); v.sicht.vizArt="treffer"; v.sicht.vizArtProg=Math.min(0.99,0.2+k); v.ring=null; v.alpha=t>1.45?Math.max(0,1-(t-1.45)/0.25):1; v.schatten=false; v.neigung=0;
+        g.x=kante-dir*1.9; g.z=0; sturzV={v,dir,kante,t,k};
+      }else{
+        const k=fiSanft(Math.min(1,(t-1.7)/1.0)), mitte=15+L.front*F.SCHRITT;
+        v.x=mitte+(vi?1:-1)*1.25; v.z=(1-k)*2.2; v.alpha=0.35+0.65*k; v.sicht=fiRuhe(v.u,false); v.licht=1-k*0.5;
+        g.x=fiLerp(kante-dir*1.9,mitte+(vi?-1:1)*1.25,k); g.y=F.YM-0.9*Math.sin(Math.PI*k); g.sicht=fiRuhe(g.u,k<1); g.blick=(vi?(k<1?(dir>0?1:3):3):(k<1?(dir>0?1:3):1)); g.geht=k<1;
+        sturzV={v,dir,kante,t,k:1};
+      }
+    }
+    // Einsprung zu Beginn eines Gefechts
+    if(L.phase==="ein"){
+      for(const h of haupt){
+        const bk=fiBank(h.side,pa.bout), zx=15+L.front*F.SCHRITT+(h.side?1:-1)*1.25, k=fiSanft(fiK(L.einT*1.35-0.1,0,1));
+        h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
+      }
+    }
+    // Kamera: Totale zum Einsprung, sonst nah am Paar, beim Sturz mit dem Fallenden
+    const mitteX=(haupt[0].x+haupt[1].x)/2;
+    let ziel={zoom:1.95,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.70};
+    const totale={zoom:0.86,cx:15,cy:7.6,cz:0,ax:W/2,ay:H*0.52};
+    if(L.phase==="ein"&&L.einT<0.45)ziel=totale;
+    if(sturzV&&L.sturzT<1.7)ziel={zoom:1.45,cx:sturzV.kante+sturzV.dir*0.9,cy:F.YM,cz:-2.5*sturzV.k,ax:W/2,ay:H*0.54};
+    if(L.fertig&&!(sturzV&&L.sturzT<1.7)&&L.e>FI.SETZEN+(L.sturz?FI.STURZ:0))ziel=totale;
+    const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
+    if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
+    else{ const q=1-Math.exp(-Math.max(0,dt)*4.2); for(const k of ["zoom","cx","cy","cz","ax","ay"])fiSt.kam[k]+=(ziel[k]-fiSt.kam[k])*q; }
+    const K=fiSt.kam, kr=fiKr(K.zoom,K.cx,K.cy,K.cz,K.ax,K.ay);
+    // Raum
+    ctx.fillStyle="#0b0504"; ctx.fillRect(0,0,W,H);
+    const bk=fiSt.bake, sk=kr.T/bk.TB, o=fiP(kr,0,0,0);
+    ctx.save(); ctx.imageSmoothingEnabled=true; ctx.drawImage(bk.cv,o[0]-bk.AX0*sk,o[1]-bk.AY0*sk,bk.cv.width*sk,bk.cv.height*sk); ctx.restore();
+    // Glut ueber der Lava
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    for(let i=0;i<46;i++){ const t=(jetztMs()/2600+kernHash(i,5,1))%1, q=fiP(kr,3+kernHash(i,1,2)*25,10.8+kernHash(i,3,4)*6,-F.TIEFE+t*2.6); ctx.fillStyle="rgba(255,"+(120+Math.floor(kernHash(i,7,8)*100))+",40,"+(0.75*(1-t))+")"; const s=Math.max(1.5,kr.T*0.035); ctx.fillRect(q[0]+Math.sin(t*6+i)*kr.T*0.1,q[1],s,s); }
+    ctx.restore();
+    // Gebiet auf der Planke: wem gehoert wie viel (die Front wandert sichtbar)
+    const frontX=(L.phase==="ein")?15:fiK((haupt[0].x+haupt[1].x)/2,F.X0,F.X1);
+    const flaeche=(x0,x1,fill)=>{ const q=[fiP(kr,x0,F.Y0,0),fiP(kr,x1,F.Y0,0),fiP(kr,x1,F.Y1,0),fiP(kr,x0,F.Y1,0)]; ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); };
+    flaeche(F.X0,frontX,fiFarbe(farben[0],0.20)); flaeche(frontX,F.X1,fiFarbe(farben[1],0.20));
+    { const p0=fiP(kr,frontX,F.Y0-0.05,0), p1=fiP(kr,frontX,F.Y1+0.05,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.strokeStyle="rgba(255,226,140,.55)"; ctx.lineWidth=kr.T*0.14; ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke(); ctx.strokeStyle="#fff3c4"; ctx.lineWidth=kr.T*0.035; ctx.stroke(); ctx.restore();
+      const fl=fiBild("fackel"); if(fl){ const fr=Math.floor(jetztMs()/95)%9, w=kr.T*0.36; for(const p of [p0]){ ctx.drawImage(fl,fr*32,0,32,64,p[0]-w/2,p[1]-w*1.9,w,w*2); } } }
+    // Publikum auf der Galerie; die Seite, die gerade gewinnt, jubelt
+    const jubelSeite=L.sturz?(L.sturz>0?0:1):(pa.st&&((L.phase==="wort"&&fiVoll(pa)&&L.wortT>L.wortL*0.52)))?pa.st.wort.sieger:(za.funkeT>0&&za.funkeArt==="koerper")?0:(zb.funkeT>0&&zb.funkeArt==="koerper")?1:null;
+    for(let reihe=0;reihe<2;reihe++)for(let x=2.2+reihe*0.9,i=0;x<28.4;x+=1.85,i++){
+      if(x>13.4&&x<16.8&&reihe===0)continue;
+      const seite=x<15?0:1, jub=jubelSeite===seite, v=kernHash(i,reihe,11)<0.5;
+      const im=fiBild(jub?(v?"pub_ja":"pub_jb"):(v?"pub_sa":"pub_sb")); if(!im)continue;
+      const q=fiP(kr,x,1.7+reihe*1.15,0), w=kr.T*1.25, h=w*im.naturalHeight/im.naturalWidth, hops=jub?Math.abs(Math.sin(jetztMs()/130+i))*kr.T*0.14:0;
+      ctx.drawImage(im,q[0]-w/2,q[1]-h-hops,w,h);
+    }
+    // Wartende Fechter auf der Galerie (und die Rueckkehrer des letzten Gefechts)
+    const gefechte=fiListe().gefechte, warte=[], vorigesPaar=L.phase==="ein"&&L.p>0?fiPaar(L.p-1):null, naechstes=fiPaar(pa.p+1);
+    gefechte.forEach((g,i)=>{
+      if(i===pa.bout)return;
+      const fertig=L.fertig||g.letztes<pa.p;
+      for(const [fig,seite] of [[g.a,0],[g.b,1]]){
+        const bp=fiBank(seite,i); let x=bp.x, y=bp.y, z=0, geht=false;
+        if(vorigesPaar&&vorigesPaar.bout===i){ const k=fiSanft(fiK(L.einT*1.7,0,1)); if(k<1){ const vx=15+(seite?1:-1)*1.25+(vorigesPaar.st?vorigesPaar.st.front:0)*F.SCHRITT; x=fiLerp(vx,bp.x,k); y=fiLerp(F.YM,bp.y,k); z=Math.sin(Math.PI*k)*1.5; geht=true; } }
+        warte.push({u:fig,side:seite,x,y,z,blick:geht?0:2,geht,sicht:fiRuhe(fig,geht),schatten:true,fertig,sieg:fig.gefechtSieg,remis:fig.gefechtRemis,naechster:!!(naechstes&&naechstes.neu&&naechstes.bout===i)});
+      }
+    });
+    warte.sort((p,q)=>(p.x+p.y)-(q.x+q.y));
+    for(const w of warte){
+      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
+      fiText(w.fertig?(w.remis?"½ ":w.sieg?"✓ ":"✗ ")+kernKuerzel(w.u):kernKuerzel(w.u),q[0],q[1]+kr.fig*13,farben[w.side],Math.max(10,kr.fig*9));
+    }
+    // das Paar auf der Planke
+    const namen=(h,q)=>{ if(h.alpha!=null&&h.alpha<0.5)return; fiText(h.u.n,q[0]+(h.side?1:-1)*kr.fig*9,q[1]+kr.fig*17,farben[h.side],Math.max(12,Math.min(17,kr.fig*9.5))); };
+    const pos=[];
+    for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
+      if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
+      const q=fiFigur(kr,h); pos[h.side]={b:q,h};
+      if(L.phase!=="ein")namen(h,q);
+    }
+    // Aufschlag in der Lava
+    if(sturzV&&L.sturzT>1.05&&L.sturzT<2.4){
+      const k=(L.sturzT-1.05)/1.35, q=fiP(kr,sturzV.kante+sturzV.dir*1.9,F.YM,-F.TIEFE+0.2);
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      for(let r=0;r<2;r++){ ctx.strokeStyle="rgba(255,"+(150+r*70)+",60,"+Math.max(0,1-k)+")"; ctx.lineWidth=kr.T*0.1*(1-k)+1; ctx.beginPath(); ctx.ellipse(q[0],q[1],kr.T*(0.3+k*1.6+r*0.4),kr.T*(0.15+k*0.8+r*0.2),0,0,6.2832); ctx.stroke(); }
+      for(let i=0;i<22;i++){ const an=kernHash(i,2,2)*3.1416, v=1.2+kernHash(i,4,4)*2.2, x=q[0]+Math.cos(an)*kr.T*k*v*0.7, y=q[1]-Math.sin(an)*kr.T*v*k*1.4+kr.T*k*k*2.2; ctx.fillStyle="rgba(255,"+(110+i*6)+",30,"+Math.max(0,1-k)+")"; ctx.fillRect(x,y,kr.T*0.07,kr.T*0.07); }
+      ctx.restore();
+    }
+    // Stoesse: Funke und Wort am Ziel (aus der laufenden Aktion der Regie)
+    const fig=kr.fig;
+    if(!L.sturz&&L.phase!=="ein"){
+      for(const [z,von,zu] of [[za,0,1],[zb,1,0]]){
+        const ak=z.akt;
+        if(ak&&fechtUhr>=ak.tTreff&&!fiSt.marken.has(ak)){ fiSt.marken.set(ak,true); fiSt.funken.push({t:buehneT,von,zu,bout:pa.bout,text:ak.doppel?"DOPPELTREFFER":ak.erfolg?"TOUCHÉ!":ak.abwehr==="parade"?"PARADE":"DANEBEN",art:ak.erfolg?"koerper":ak.abwehr==="parade"?"klinge":"luft"}); }
+      }
+    }
+    fiSt.funken=fiSt.funken.filter(f=>buehneT>=f.t&&buehneT-f.t<0.75&&f.bout===pa.bout);
+    // zweimal dasselbe ohne Treffer: ein Wort statt zweier gleicher uebereinander
+    const gleich=fiSt.funken.length===2&&fiSt.funken[0].art!=="koerper"&&fiSt.funken[0].text===fiSt.funken[1].text;
+    for(const [fi,f] of fiSt.funken.entries()){
+      const A=pos[f.von], B=pos[f.zu]; if(!A||!B)continue; const k=buehneT-f.t;
+      const fx=f.art==="klinge"?(A.b[0]+B.b[0])/2:B.b[0]+(A.b[0]-B.b[0])*0.18, fy=(f.art==="klinge"?(A.b[1]+B.b[1])/2:B.b[1])-24*fig;
+      if(f.art!=="luft"&&k<0.3&&!zeichneFxBild("fx_klingen",fx,fy,k/0.3,null,fig*1.6)){ ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle="rgba(255,236,160,"+(1-k/0.3)+")"; ctx.beginPath(); ctx.arc(fx,fy,8*fig*(1+k*3),0,6.2832); ctx.fill(); ctx.restore(); }
+      const oben=(B.b[1]+A.b[1])/2-58*fig-k*10-(gleich?0:fi*24);
+      if(!(f.text==="DOPPELTREFFER"&&f.von===1)&&!(gleich&&fi===0))fiText(gleich?(f.art==="klinge"?"DOPPELPARADE":"BEIDE DANEBEN"):f.text,f.text==="DOPPELTREFFER"?(A.b[0]+B.b[0])/2:fx,oben,f.art==="koerper"?"#ffd45a":f.art==="klinge"?"#cfe4ff":"#d0c8ba",f.art==="koerper"?22:18,"800");
+    }
+    // Wortgefecht: erst der Spott, dann der Konter, nie zwei Blasen zugleich
+    const st=pa.st;
+    if(st&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
+      const g=pos[st.wort.sieger].b; fiText("Wort ✓",g[0],g[1]+fig*33,farben[st.wort.sieger],14,"800");
+    }
+    if(st&&L.phase==="wort"&&fiVoll(pa)){
+      const w=st.wort, sp=w.sprecher, ko=1-sp;
+      {
+        const teil=L.wortT/L.wortL, A=pos[sp], B=pos[ko];
+        if(teil<0.5&&A)fiBlase(A.b[0],A.b[1]-52*fig,w.spott,farben[sp],haupt[sp].u.n.toUpperCase()+" SPOTTET",false,Math.min(1,L.wortT/0.2),sp);
+        else if(B)fiBlase(B.b[0],B.b[1]-52*fig,w.antwort,farben[ko],haupt[ko].u.n.toUpperCase()+(w.konter?" KONTERT":""),!w.konter,Math.min(1,(L.wortT-L.wortL*0.5)/0.2),ko);
+        if(teil>=0.62&&pos[w.sieger]&&pos[1-w.sieger]){
+          const g=pos[w.sieger].b, v=pos[1-w.sieger].b;
+          fiText("WORT GEWONNEN",g[0],g[1]+fig*33,"#8fe6a8",15,"800"); fiText("aus dem Takt",v[0]+Math.sin(jetztMs()/60)*3,v[1]+fig*33,"#ff9a7a",14,"800");
+        }
+      }
+    }
+    // Banner: Durchgang, Gefechtsende
+    if(L.sturz&&L.sturzT>1.15&&L.sturzT<2.75){ const s=L.sturz>0?0:1; fiBanner("DURCHGANG FÜR "+pa[s?"b":"a"].n.toUpperCase(),haupt[1-s].u.n+" stürzt von der Planke in den Schlund",farben[s],Math.min(1,(L.sturzT-1.15)/0.25)); }
+    else if(L.phase==="ein"){ fiBanner(a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r===0?" · drei Schritte bis zum Durchgang":" · weiter ab Gang "+(pa.r+1)),'#d9a94a',Math.min(1,L.einT*5)); }
+    fiHud(L,farben,kurz);
+  }
+  // Halbzeit-Tafel: die Durchgaenge beider Seiten aus allen Gefechten bisher (Brettsiege gibt es erst am Ende).
+  function fechtHalbzeitTafel(){
+    let e=0, g=0; const st=new Map();
+    for(const pa of fiListe().paare){ if(2*pa.p+1>=buehneZeiger)break; const x=fiPaar(pa.p); if(x&&x.st)st.set(pa.a,x.st); }
+    for(const x of st.values()){ e+=x.dgE; g+=x.dgG; }
+    return {titel:"Halbzeit · Durchgänge",stand:e+" : "+g,unter:"Gleich: Gang "+(BUEHNE_ART.fechten.blockN+1)+" bis "+BUEHNE_ART.fechten.rundenN+" · Front und Gunst bleiben stehen"};
+  }
+  function sondenFechtIso(){ return {
+    fechtIsoQa:(v)=>{ fiQa=v==="flach"?"flach":null; try{ draw(); }catch(e){} return fiQa; },
+    // Lesestand fuer Aufnahmen und Tests: Takt, Phase, Paar (nur lesen)
+    fechtIsoStand:()=>{ if(!fechtIsoAktiv()||!buehneQueue.length)return null; const L=fiLage(); if(!L||!L.paar)return null;
+      return {t:+buehneT.toFixed(2),q:L.q,paar:L.p,gefecht:L.paar.bout+1,gang:L.paar.r+1,neu:L.paar.neu,phase:L.phase,front:+L.front.toFixed(2),sturz:L.sturz,sturzT:+L.sturzT.toFixed(2),wortT:+(L.wortT==null?-1:L.wortT).toFixed(2),voll:fiVoll(L.paar),dg:L.dg,heim:L.paar.a.n,gast:L.paar.b.n,done}; },
+    fechtIsoPlan:()=>{ const P=fiPaare(), out=[]; let s=0; for(let p=0;p<P;p++){ const pa=fiPaar(p), t=fiTeile(p); out.push({p,gefecht:pa.bout+1,gang:pa.r+1,start:+s.toFixed(2),voll:fiVoll(pa),sturz:fiSturz(pa),umschlag:pa.st?pa.st.wort.umschlag:null}); s+=t.L+FI.SCHLAG; } return {dauer:+fechtPlankeDauer().toFixed(1),paare:out}; },
+  }; }
   // </hash-aus>
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
   // Eigene Zeichenfunktion, exklusiv hinter `art.duett` (BUEHNE_ART.eiskunstlauf) — die
@@ -83387,7 +83874,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>sgzAnschlussAktiv()?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv()))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -97464,6 +97951,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // drei Runden/Gaenge/Partien plus Zwischenstand-Pausen) richten sich nach der Warteschlange, sonst fehlte der Rest in u.summe.
   function buehneLaufGrenze(bd){
     const art=BUEHNE_ART[bd]; if(!art)return 120;
+    // FECHTEN auf der Iso-Planke (22.12.): laengerer Enthuellungstakt, sonst fehlte der Rest in u.summe.
+    if(bd==="fechten"&&fechtPlankeTaktAktiv()&&buehneQueue.length)return Math.max(120,fechtPlankeDauer()*1.1);
     // DAUER (01.12.): Tafel-Pausen des Tag-Teams und die zweite Kette des Gauntlets zaehlen mit.
     if(ttBauteAktiv&&bd==="breaking")return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+5);
     if(bd==="breaking"&&gauntletRundenN()>1)return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+30);
@@ -101977,6 +102466,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // TDM: Sonden und Messhebel stehen in 82-02-tdm-best-of-3-verdrahtung (`sondenTdm()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTdm(),
     ...sondenFechtenPlanke(),
+    ...sondenFechtIso(),
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
