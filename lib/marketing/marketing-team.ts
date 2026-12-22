@@ -9,6 +9,7 @@ import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import {
   aushaengeschildFuer,
+  besteSechs,
   budgetRangFuer,
   fanProfilFuer,
   gleicheLigaWie,
@@ -19,6 +20,7 @@ import {
   marketingSpielerFuer,
   teamErfolgAusSnapshot,
   teamErfolgVorsaison,
+  type GesichtKandidat,
   type TeamErfolg,
 } from "@/lib/marketing/marketing-kontext";
 import { FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
@@ -177,11 +179,7 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
   if (deckelGreift) {
     // Deckel (Schere reich/arm): die Team-Anteile werden gleichmaessig gekuerzt, der Rest geht als Spieler-Anteil an die Moral.
     const faktor = MARKETING_KONFIG.teamAnteileDeckel / teamAnteileVorDeckel;
-    zeilen = zeilen.map((z) => {
-      const ansTeam = z.ergebnis.ansTeam * faktor;
-      const anIhn = z.ergebnis.werbegeld - ansTeam;
-      return { ...z, ergebnis: { ...z.ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, z.traits) } };
-    });
+    zeilen = zeilen.map((z) => ({ ...z, ergebnis: gedeckelt(z.ergebnis, faktor, z.traits) }));
   }
   let werbegeld = 0;
   let teamAnteile = 0;
@@ -211,6 +209,32 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     mittlererAnteilProzent: werbegeld > 0 ? Math.round((teamAnteile / werbegeld) * 100) : 0,
     vorschau: false,
   };
+}
+
+/** Kuerzt den Team-Anteil eines Spielers mit dem Deckel-Faktor; der Rest geht als Spieler-Anteil an die Moral. */
+function gedeckelt(ergebnis: MarketingSpielerErgebnis, faktor: number, traits: string[]): MarketingSpielerErgebnis {
+  const ansTeam = ergebnis.ansTeam * faktor;
+  const anIhn = ergebnis.werbegeld - ansTeam;
+  return { ...ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, traits) };
+}
+
+/**
+ * KANDIDATEN FUER DIE MARKENBOTSCHAFTER-ANSICHT, aus derselben Quelle wie Uebersicht und Buchung: die Seite, die gerade gilt, IST die
+ * Zeile der Uebersicht (also auch Verletzung und Deckel); die Gegenprobe (mit bzw. ohne Amt) rechnet mit derselben Moral `moralOhne`,
+ * die im Marketing-Stand eingefroren ist. Die KI-Wahl selbst (`kiAushaengeschild`) bleibt davon unberuehrt.
+ */
+export function marketingBotschafterKandidaten(gameState: GameState, teamId: string): GesichtKandidat[] {
+  const u = marketingTeamUebersicht(gameState, teamId);
+  const zeilen = new Map(u.zeilen.map((z) => [z.playerId, z]));
+  const faktor = u.deckelGreift ? MARKETING_KONFIG.teamAnteileDeckel / u.teamAnteileVorDeckel : 1;
+  return besteSechs(gameState, teamId).map(({ entry, player }) => {
+    const z = zeilen.get(player.id)!;
+    const roh = marketingSpielerFuer(gameState, teamId, player, entry, z.moralOhne, !z.istGesicht);
+    const gegenprobe = faktor < 1 ? gedeckelt(roh, faktor, z.traits) : roh;
+    const jetzt = z.istGesicht ? gegenprobe : z.ergebnis;
+    const alsGesicht = z.istGesicht ? z.ergebnis : gegenprobe;
+    return { playerId: player.id, jetzt, alsGesicht, zusatz: alsGesicht.ansTeam - jetzt.ansTeam };
+  });
 }
 
 function zeileAus(player: Player, entry: RosterEntry, moralOhne: number | null, ergebnis: MarketingSpielerErgebnis, istGesicht: boolean): MarketingKaderZeile {

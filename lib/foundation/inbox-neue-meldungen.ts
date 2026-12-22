@@ -29,6 +29,9 @@ import {
   kiKreditAnfragenFuerGeber,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotTexte, auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
@@ -314,7 +317,7 @@ export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInbo
 export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
   return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
     const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
-    const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot);
+    const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot, daten.kaderDanach);
     return {
       ...basis(input),
       status: angebot.status === "offen" ? ("open" as const) : ("done" as const),
@@ -341,9 +344,40 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
   });
 }
 
+/** Quelle der Meldung zur Kasse im Minus. */
+export const KASSE_MINUS_QUELLE = "kasse_minus";
+
+/**
+ * Kasse im Minus (Stempel `abgangsRegeln`): einen Notkredit bekommt nur noch die KI von selbst, der Mensch bekommt diese Meldung mit dem Weg zum
+ * Kredit. Sie steht, solange die Kasse im Minus ist, und haelt keinen Spieltag auf.
+ */
+export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!abgangsRegelnAktivFuer(gameState)) return [];
+  const kasse = gameState.teams.find((eintrag) => eintrag.teamId === team.teamId)?.cash ?? 0;
+  if (kasse >= -0.01) return [];
+  const kontrolle = getTeamControlSettings(gameState, team.teamId);
+  if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
+  return [
+    {
+      ...basis(input),
+      itemId: `${KASSE_MINUS_QUELLE}:${input.saveId}:${gameState.season.id}:${team.teamId}`,
+      category: "finance",
+      severity: "warning",
+      title: "Deine Kasse ist im Minus",
+      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.`,
+      ctaLabel: "Kredit aufnehmen",
+      targetView: "credits",
+      targetParams: { team: team.teamId },
+      source: KASSE_MINUS_QUELLE,
+    },
+  ];
+}
+
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
+    ...buildKasseMinusMeldung(input),
     ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildAufstiegPlayoffMeldung(input),
     ...buildWiederEinsetzbarMeldungen(input),

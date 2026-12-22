@@ -9,6 +9,7 @@
  *  3. Wächter „Geld bleibt erhalten“ (hart): Kasse = Startkasse + Summe aller Zeilen, je Team (Toleranz wie `tests/kontoauszug-vollstaendig.test.ts`).
  *     Gilt nur für Auszüge über alle Saisons (ohne `seasonId`), sonst fehlt der Anfangsstand.
  */
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { barBezahltBeiKauf } from "@/lib/finance/abloese-raten";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
@@ -22,6 +23,7 @@ export type UnsTransferArt =
   | "verkauf_intern"
   | "verkauf_ausland"
   | "kauf_markt"
+  | "kauf_ausland"
   | "verkauf_markt"
   | "vertragsende"
   | "kaderaufbau";
@@ -41,6 +43,8 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   gehalt_und_sponsor_saisonende: { klasse: "netto", loch: false, text: "Gehalt und Sponsor netto (Saisonende)" },
   gehalt_spieltag: { klasse: "senke", loch: false, text: "Gehälter" },
   sponsor_basis_spieltag: { klasse: "quelle", loch: false, text: "Sponsor-Basis" },
+  tv_geld_spieltag: { klasse: "quelle", loch: false, text: "TV-Gelder" },
+  tv_korrektur_spieltag: { klasse: "quelle", loch: false, text: "TV-Gelder Korrektur" },
   rang_abschlag_spieltag: { klasse: "quelle", loch: false, text: "Rangprämie Abschläge" },
   rang_schlussausgleich: { klasse: "quelle", loch: false, text: "Rangprämie Schlussausgleich" },
   gebaeude_einnahme_spieltag: { klasse: "quelle", loch: false, text: "Gebäude-Einnahmen" },
@@ -65,6 +69,7 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   gebaeude_unterhalt_saisonende: { klasse: "senke", loch: false, text: "Gebäude-Unterhalt (Saisonende)" },
   gebaeude_einnahme_saisonende: { klasse: "quelle", loch: false, text: "Gebäude-Einnahmen (Saisonende)" },
   sponsor_ereignis: { klasse: "quelle", loch: false, text: "Sponsor-Ereignisse" },
+  ereignis: { klasse: "senke", loch: false, text: "Ereignis-Briefe" },
   apron: { klasse: "senke", loch: false, text: "Apron" },
   vorstandsziele: { klasse: "quelle", loch: false, text: "Vorstandsziele" },
   vorstand_praemien: { klasse: "quelle", loch: false, text: "Vorstandsprämien" },
@@ -76,6 +81,7 @@ export const UNS_ARTEN: Record<UnsArt, ArtInfo> = {
   kauf_intern: { klasse: "umlauf", loch: false, text: "Ablöse gezahlt an eigenes Team" },
   verkauf_intern: { klasse: "umlauf", loch: false, text: "Ablöse erhalten von eigenem Team (ab W1 ohne Restgehalt, ältere Zeilen nach Restgehalt)" },
   verkauf_ausland: { klasse: "umlauf", loch: false, text: "Verkauf ins Ausland (ab W1 ohne Restgehalt, ältere Zeilen nach Restgehalt)" },
+  kauf_ausland: { klasse: "umlauf", loch: false, text: "Ablöse ans Ausland gezahlt" },
   kauf_markt: { klasse: "senke", loch: false, text: "Kauf vom freien Markt: Ablöse an niemanden" },
   verkauf_markt: { klasse: "quelle", loch: true, text: "Verkauf an den freien Markt: Geld von niemandem" },
   vertragsende: { klasse: "quelle", loch: true, text: "Vertragsende-Ablöse: Geld von niemandem (ab W1 nur noch der erste Draft-Vertrag)" },
@@ -136,7 +142,7 @@ function transferZeilen(gs: GameState, seasonId: string | null): { zeilen: Trans
     const altArt: KontoauszugArt = aufbau ? "kaderaufbau" : e.transferType === "buy" ? "transfer_kauf" : e.transferType === "sell" ? "transfer_verkauf" : "vertragsende_abloese";
     if (e.transferType === "buy") {
       // Ein Kauf im Kaderaufbau (Saison 1, aus dem Startbudget) bleibt eigene Art; sonst nach Gegenseite.
-      add(e, e.toTeamId, aufbau ? "kaderaufbau" : e.fromTeamId && eigene.has(e.fromTeamId) ? "kauf_intern" : "kauf_markt", -barBezahltBeiKauf(e), altArt);
+      add(e, e.toTeamId, aufbau ? "kaderaufbau" : e.fromTeamId && eigene.has(e.fromTeamId) ? "kauf_intern" : istAuslandKlubId(e.fromTeamId) ? "kauf_ausland" : "kauf_markt", -barBezahltBeiKauf(e), altArt);
     } else if (e.transferType === "sell") {
       const betrag = e.netCashImpact ?? e.fee;
       // Ein Auslandsangebot zählt immer als Grenze, auch im Fenster von Saison 1 (der Kontoauszug führt es dort unter `kaderaufbau`).

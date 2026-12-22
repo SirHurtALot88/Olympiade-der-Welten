@@ -36,6 +36,7 @@ import { stempleLohnUntenNeuesSpiel } from "@/lib/resolve/lohn-unten";
 import { stempleGebaeudeArtenNeuesSpiel } from "@/lib/resolve/gebaeude-arten";
 import { stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
 import { stempleKiAngeboteNeuesSpiel } from "@/lib/resolve/ki-angebote";
+import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
 import { stempleGeldGebietNeuesSpiel } from "@/lib/resolve/geld-gebiet";
 import { stempleKaufHaltbarNeuesSpiel } from "@/lib/resolve/kauf-haltbar";
 import { stempleHandgeldNurFreiNeuesSpiel } from "@/lib/resolve/handgeld-nur-frei";
@@ -51,10 +52,13 @@ import { stempleKaderSymmetrieNeuesSpiel } from "@/lib/resolve/kader-symmetrie";
 import { stempleMindestkaderAusnahmeNeuesSpiel } from "@/lib/resolve/mindestkader-ausnahme";
 import { stempleErsatzDeckelNeuesSpiel } from "@/lib/resolve/ersatz-deckel";
 import { stempleKiNotkaderNeuesSpiel } from "@/lib/resolve/ki-notkader";
+import { stempleKaderSicherungNeuesSpiel } from "@/lib/resolve/kader-sicherung";
 import { stempleAbgabeAufloesungNeuesSpiel } from "@/lib/resolve/abgabe-aufloesung";
 import { stempleAufloesungOhneMarktwertNeuesSpiel } from "@/lib/resolve/aufloesung-ohne-marktwert";
+import { stempleEreignisseNeuesSpiel } from "@/lib/resolve/ereignisse";
 import { stempleVertragsendeOhneGeldNeuesSpiel } from "@/lib/resolve/vertragsende-ohne-geld";
 import { stempleVorvertragNeuesSpiel } from "@/lib/resolve/vorvertrag";
+import { stempleTvGeldSpieltagNeuesSpiel } from "@/lib/resolve/tv-geld-spieltag";
 import { stempleHandgeldAufschlagNeuesSpiel } from "@/lib/resolve/handgeld-aufschlag";
 import { stempleAttributSkalaNeuesSpiel } from "@/lib/resolve/attribut-skala";
 import { streckeNeuesSpiel } from "@/lib/alter/attribut-skala-neues-spiel";
@@ -89,6 +93,8 @@ import {
 } from "@/lib/season/league-split";
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { getSeasonDisciplineRepeatCount } from "@/lib/season/season-discipline-schedule";
+import { stempleAbgangsRegelnNeuesSpiel } from "@/lib/resolve/abgangs-regeln";
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/types";
 import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -837,7 +843,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // VERHANDLUNG (21.12.): Raten, Geduld, Spielraum, Spieler-Gespraech, Klauseln und KI-Kaeufer stehen wie die anderen hier; ohne sie blieb die neue Verhandlung im echten neuen Spiel aus (nur die Anzeige in `neues-spiel-regelstand.ts` kannte sie).
   // NEUES SPIEL (einziger Weg nach `neu`, 21.12.; Ausland-Geld, Weltpreis und Ausland-Reichtum: Chris 21.12. „das Ausland hat dieselben Regeln wie wir“): Ligageld, Lohnklassen, Marktwert-Modell und Karriereende stempeln ab Saison 1 mit dem Schalter des Servers. Ohne diese Zeile blieben die drei
   // Stempel nach dem Anlegen `alt` (Laden und Saisonwechsel schalten nie von `alt` auf `neu`). Der Stempel steht VOR der Angebotserzeugung (Sponsor-Planung liest `ligageld`).
-  const mitNeuStempeln = (zustand: GameState): GameState => stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleVorvertragNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(zustand)))))))))))))))))))))))))))))))))))))))))))));
+  const mitNeuStempeln = (zustand: GameState): GameState => stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleAuslandDirektkaufNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleVorstandGehaltBasisNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleLigageldNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(streckeNeuesSpiel(stempleVkWegNeuesSpiel(stempleAttributSkalaNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleKaderSicherungNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleVorvertragNeuesSpiel(stempleAbgangsRegelnNeuesSpiel(stempleTvGeldSpieltagNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleEreignisseNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(zustand))))))))))))))))))))))))))))))))))))))))))))))))));
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
@@ -992,6 +998,34 @@ export function createRoomCoopSave(
   });
   const saved = persistence.saveSingleplayerState(created.saveId, prepared.gameState);
   return { saveId: saved.saveId, name: saved.name };
+}
+
+/**
+ * Cockpit-Knopf „Neues Spiel / Season 1 starten“ (22.12.): derselbe Aufbau wie der Assistent (Battle Mode, Voreinstellung dort), damit jede
+ * Regel denselben Stempel bekommt. Unterschied: kein Menschen-Team, der Entwurfs-Draft fuellt danach die ganze Liga.
+ * Vorher legte der Knopf den blanken Seed an, also ein Spiel mit lauter alten Regeln.
+ */
+export function createSchnellstartSave(
+  input: { name?: string; ownerId?: string | null; now?: string },
+  persistence: PersistenceService = createPersistenceService(),
+): PersistedSaveGame {
+  const saveId = `fresh-season-1-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const name = input.name?.trim() || `Season 1 Teststart ${formatGermanDateTime(input.now ?? new Date().toISOString())}`;
+  const { gameState } = buildNewGameStateFromBaseline({
+    presetId: "custom",
+    gameMode: "battle",
+    chrisTeamIds: [],
+    frankyTeamIds: [],
+    saveName: name,
+    saveId,
+    now: input.now,
+  });
+  const created = persistence.createFreshSeasonOneSave({ saveId, name, ownerId: input.ownerId });
+  // Ohne Menschen-Team gibt es keinen Einstieg in Schritten (wie bisher bei diesem Knopf).
+  return persistence.saveSingleplayerState(
+    created.saveId,
+    ergaenzeVorstandsStaende({ ...gameState, seasonState: { ...gameState.seasonState, newGameFlow: undefined } }),
+  );
 }
 
 export function applyNewGameSetup(

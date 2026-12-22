@@ -210,11 +210,12 @@ Chris 19.12.: „hier fehlen öfters mal die Bilder“, „Logo fehlt“, „im 
 ## Einsatzliste: klare Wörter, eine Stärke-Zahl (Chris, 21.12.)
 
 Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. Das ist viel zu technisch, das sagt einem überhaupt nichts.“ Freigabe des Konzepts mit „1 ja / 2 ja / 3 ja / 4 ganze team / 5 zahl“ (`docs/design/einsatzliste-neu-21-12.md`, Mockup `public/mockups/einsatzliste-neu-21-12.html`).
-- **Wörter:** Stärke (früher Eig.), Widerstand (Res.), Kosten (Last), Echte Stärke (Platz), Erschöpfung (Ersch.). Keine Kürzel aus Disziplin-Nummer und Rolle; die Rolle steht ausgeschrieben und deutsch (Glossar `docs/regeln/glossar-namen.md`).
+- **Wörter:** Stärke (früher Eig.), Widerstand (Res.), Ausdauer (Last; Chris 21.12. 18:34 statt „Kosten“), Echte Stärke (Platz), Erschöpfung (Ersch.). Wertungsart: „Team-Wertung“, „Einzel-Duelle“. Keine Kürzel aus Disziplin-Nummer und Rolle; die Rolle steht ausgeschrieben und deutsch (Glossar `docs/regeln/glossar-namen.md`).
 - **Eine Zahl:** Liste, Platzkarte und Vergleich mit dem Gegner zeigen dieselbe echte Stärke, nämlich die, die in die Arena geht. Eine zweite Stärke-Rechnung auf der Seite ist ein Fehler.
 - **„Wechsel bringt“** zeigt die Wirkung fürs ganze Team (Tausch eingerechnet). **Verletzungsrisiko** steht auf der Platzkarte immer als Zahl.
 - **Ziehen und Ablegen** (Chris, 21.12.: „wenn ich den so hochhebe, dass man dann sieht, wie wäre seine Stärke pro Slot“): Solange ein Spieler gehoben ist, zeigt jeder Platz seine echte Stärke dort und die Wirkung fürs Team.
-- **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand.
+- **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand. Die Farbe der Stärke folgt der Liga-Regel (16.12.), nie dem Rang im eigenen Kader.
+- **Farben und Formkarten** (Chris, 21.12. 18:34): Disziplin-Kachel und Platzkarten in der Disziplinfarbe, die 20 Disziplin-Zeichen oben; Formkarten nach Farbe sortiert Power, Speed, Mental, Social, bei Pluskarten die Disziplinfarbe zuerst, bei Minuskarten ganz hinten.
 
 ## Kaderkarte, Achsenwerte, Hover (Chris, 21.12.)
 

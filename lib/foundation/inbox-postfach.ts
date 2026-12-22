@@ -22,7 +22,9 @@ export type PostfachAbsenderId =
   | "markt"
   | "vertrag"
   | "spieltag"
-  | "gebaeude";
+  | "gebaeude"
+  | "fanblock"
+  | "liga_zeitung";
 
 export const POSTFACH_ABSENDER: ReadonlyArray<{ id: PostfachAbsenderId; label: string; kurz: string }> = [
   { id: "kabine", label: "Kabine", kurz: "Kabine" },
@@ -33,6 +35,8 @@ export const POSTFACH_ABSENDER: ReadonlyArray<{ id: PostfachAbsenderId; label: s
   { id: "vertrag", label: "Verträge", kurz: "Verträge" },
   { id: "spieltag", label: "Liga & Spieltag", kurz: "Liga & Spieltag" },
   { id: "gebaeude", label: "Gebäude", kurz: "Gebäude" },
+  { id: "fanblock", label: "Fanblock", kurz: "Fanblock" },
+  { id: "liga_zeitung", label: "Liga-Zeitung", kurz: "Liga-Zeitung" },
 ];
 
 /**
@@ -49,6 +53,10 @@ const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_win
 /** Wer „schreibt“ diese Meldung. Rein aus Quelle und Kategorie, kein neues Datum. */
 export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
   const quelle = item.source;
+  if (quelle === "ereignis") {
+    const absender = item.targetParams?.absender;
+    return POSTFACH_ABSENDER.some((a) => a.id === absender) ? (absender as PostfachAbsenderId) : "spieltag";
+  }
   if (quelle.startsWith("player_health_") || quelle === "player_return") return "teamarzt";
   // Pflicht-Meldungen (16.12.): Verletzung schreibt der Teamarzt, die Sperre kommt vom Spieltag (Liga).
   if (quelle === "ausfall_pflicht") return item.targetParams?.art === "verletzung" ? "teamarzt" : "spieltag";

@@ -2,6 +2,7 @@ import { forderungMarktHoverText } from "@/lib/market/forderung-markt-text";
 import { forderungVerhaeltnisFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
+import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } from "@/lib/market/ausland-direktkauf";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
@@ -18,6 +19,7 @@ import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
+import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1361,6 +1363,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     // Ein freiwilliges Extra muss immer gedeckt sein, auch wenn schon die Kasse ohne Handgeld nicht reicht.
     if ((frei >= purchasePrice || handgeldAufschlag > 0) && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
@@ -1530,8 +1533,10 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   playerMin: number | null;
   seasonId: string;
   transferSource: string | null | undefined;
+  playerId: string;
 }) {
-  if (isHumanControlledBuyTeam(input.gameState, input.teamId)) {
+  // KADER_SICHERUNG (22.12.): fuer Vertragslose haelt auch die KI keinen Puffer zurueck, die ganze Kasse zaehlt.
+  if (isHumanControlledBuyTeam(input.gameState, input.teamId) || vertragsloseOhneRuecklageSperre(input.gameState, vereinslosMarktwertFuer(input.gameState, input.playerId))) {
     return roundValue(Math.max(0, input.teamCash), 2);
   }
   return resolveTransferBuyAffordabilityCash(input);
@@ -1605,7 +1610,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   const teamStrategyProfile = teamContext?.teamStrategyProfile ?? null;
   const teamRoster = teamContext?.rosterEntries ?? [];
   const rosterPlayers = teamContext?.rosterPlayers ?? [];
-  const playerAlreadyOwned = marketContext.rosterPlayerIds.has(params.playerId);
+  // Der Auslandskauf prueft am ECHTEN Spielstand: der Marktzwischenspeicher bemerkt einen Wechsel innerhalb der Auslandswelt nicht.
+  const playerAlreadyOwned = params.auslandKlubId ? !auslandKaufErlaubt(save.gameState, params) : marketContext.rosterPlayerIds.has(params.playerId);
   const recentlySoldBySameTeam = getRecentlySoldBySameTeam({
     gameState,
     seasonId: gameState.season.id,
@@ -1726,6 +1732,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
       playerMin: teamContext?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < (params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.sofort) : purchasePrice)
   ) {
     blockingReasons.push("insufficient_cash");
@@ -3055,6 +3062,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     }) < purchasePrice
   ) {
     blockingReasons.push("insufficient_cash");
@@ -3093,6 +3101,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
       playerMin: teamIdentity?.playerMin ?? null,
       seasonId: gameState.season.id,
       transferSource: params.transferSource,
+      playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetragFast) blockingReasons.push("insufficient_cash_handgeld");
   }
@@ -3264,8 +3273,16 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   };
 }
 
+/** Darf dieser Kauf einen Auslandsspieler holen? Nur ueber den Klub, bei dem er jetzt unter Vertrag steht, und nur mit der Regel. */
+function auslandKaufErlaubt(gameState: GameState, params: TransfermarktBuyParams): boolean {
+  if (!params.auslandKlubId || !auslandDirektkaufMoeglich(gameState)) return false;
+  if (gameState.rosters.some((entry) => entry.playerId === params.playerId)) return false;
+  return auslandVertragVon(gameState, params.playerId)?.klub.id === params.auslandKlubId;
+}
+
 export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): TransfermarktBuyExecuteResult {
-  const runContext = getLocalRunContext(params);
+  // Ein Auslandskauf bucht Klubkasse, Vertrag und Kader in EINEM Schreibvorgang, das kann nur der direkte Weg.
+  const runContext = params.auslandKlubId ? null : getLocalRunContext(params);
   if (runContext) {
     const fastResult = executeFastLocalTransfermarktBatchBuy(params, runContext);
     if (fastResult) return fastResult;
@@ -3359,7 +3376,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
           seasonName: save.gameState.season.name,
         }),
         transferType: "buy",
-        fromTeamId: null,
+        fromTeamId: params.auslandKlubId ?? null,
         toTeamId: params.teamId,
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
@@ -3372,6 +3389,8 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
       ...save.gameState.transferHistory,
     ],
   };
+  // AUSLANDSKAUF: im selben Schreibvorgang verlaesst er den Klub, die bar gezahlte Abloese landet in dessen Kasse (der alte Vertrag endet, niemand zahlt den Rest).
+  const nextStateMitKlub = params.auslandKlubId ? verlasseAuslandsKlub(nextStateBase, params.auslandKlubId, params.playerId, abloeseBarSlow) : nextStateBase;
   // Mit der Unterschrift ist die Verhandlung vorbei — ihr Entwurf auch. Bleibt er liegen, redet
   // er in die naechste hinein: der Trotz-Aufschlag wird aus ihm fortgeschrieben, `affrontRetreat`
   // liest sein altes Angebot, und die Vertraege-Tabelle zeigt ihn als Vorschauzeile.
@@ -3400,7 +3419,7 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
   const nextState = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
-        applyTransferBudgetSpend(nextStateBase, params.teamId, abloeseBarSlow + handgeldBetragSlow),
+        applyTransferBudgetSpend(nextStateMitKlub, params.teamId, abloeseBarSlow + handgeldBetragSlow),
         { teamId: params.teamId, playerId: params.playerId },
       ),
     ),
@@ -3801,7 +3820,11 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
       : null;
 
   if (aufloesung) {
-    warnings.push(`Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`);
+    warnings.push(
+      aufloesung.abfindung > 0
+        ? `Kein Käufer: der Vertrag wird aufgelöst. Du zahlst die Hälfte des Restgehalts als Abfindung (${aufloesung.abfindung.toFixed(2)} C) und bekommst kein Geld.`
+        : "Kein Käufer: der Vertrag wird aufgelöst, ohne Abfindung und ohne Geld.",
+    );
   } else if (netProceeds != null && netProceeds <= 0 && activePlayer && activePlayer.contractLength >= 2) {
     warnings.push("Netto-Verkaufserloes deckt den offenen Vertrags-Buyout nicht — Verkauf lohnt sich nicht.");
   }

@@ -4,6 +4,8 @@ Stempel `seasonState.angebotVorgang` (`lib/resolve/angebot-vorgang.ts`, `angebot
 
 **Chris, wörtlich (19.12.):** „KI kann auch immer Angebote machen und erhalten und annehmen … GENAU wie der Spieler“. V1 ist der Vorgang für den Menschen als Käufer und für die KI als Verkäufer; die KI als Käufer (V3) kommt danach.
 
+Auslandsklubs sind im selben Vorgang Verkäufer (Stempel `auslandDirektkauf`): `docs/regeln/ausland-direktkauf.md`.
+
 ## Regel
 - **Vorgang** `seasonState.angebote` (`AngebotVorgangRecord`): ein Team bietet einen Betrag für einen Spieler MIT Vertrag bei einem anderen Team, **jederzeit**, höchstens 3 offene je Käufer, höchstens 4 × Marktwert, nie auf eigene oder in dieser Saison verkaufte Spieler (Verkaufssperre bleibt), nicht auf Spieler im letzten Vertragsjahr (`vertrag_endet`: er wird ablösefrei, also warten).
 - **Reservierung:** der Betrag steht im Budget des Käufers (`angebotReserviert`, zählt in `kaufReserviert`, damit Kauf-Vormerkungen und Angebote sich nicht gegenseitig überziehen). **Der Vorstand zählt mit** (`kaufRahmen`, dieselbe Zahl wie die harte Sperre im Kaufweg): ein Gebot über dem freien Investitionstopf wird nicht angelegt (`vorstand_budget`). Probe 20.12.: im Abbild hatten 25 von 40 Teams 0 C freigegeben, ohne diese Prüfung scheiterten fast alle Angebote erst im Fenster.

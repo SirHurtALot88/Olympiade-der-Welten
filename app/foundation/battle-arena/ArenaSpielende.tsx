@@ -459,7 +459,10 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
     { id: "dif", kopf: "± Erw.", tip: "Impact gegen Erwartung: grün = mehr geliefert als die Eignung erwarten ließ", w: "8" },
     { id: "eig", kopf: "Eig", tip: "Eignung für diese Disziplin", w: "3" },
   ];
-  const sp = ["1.7", "minmax(0,1fr)", ...kz.map(() => "3.5"), ...festeSpalten.map((c) => c.w)].map((w) => (w.startsWith("minmax") ? w : `calc(${w}*var(--r))`)).join(" ");
+  // 22.12. (N12): Die Namensspalte trägt Klasse und Gründe in einer Zeile und braucht eine Mindestbreite; die Zahlenspalten
+  // geben dafür nach (3,5 r, mindestens 2,7 r), sonst werden die Marken rechts abgeschnitten.
+  const rem = (w: string) => `calc(${w}*var(--r))`;
+  const sp = [rem("1.7"), "minmax(calc(18.5*var(--r)),1fr)", ...kz.map(() => `minmax(${rem("2.7")},${rem("3.5")})`), ...festeSpalten.map((c) => (c.id === "dif" ? `minmax(${rem("6.4")},${rem(c.w)})` : rem(c.w)))].join(" ");
   const setze = (spalte: string) => setS((alt) => (alt.spalte === spalte ? { spalte, richtung: (alt.richtung * -1) as 1 | -1 } : { spalte, richtung: spalte === "name" ? 1 : -1 }));
   const pfeil = (k: string) => (s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : "");
   const kopfzeile = (

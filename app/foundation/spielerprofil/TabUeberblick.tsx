@@ -1,5 +1,6 @@
 "use client";
 
+import { leerText } from "./ausland-leer";
 import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, type CSSProperties } from "react";
 
@@ -437,8 +438,8 @@ export function TabUeberblick({
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
-          <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />
-          <StartKarriere modell={modell} karriere={karriere} onTab={onTab} />
+          <StartLeistung modell={modell} felder={felder} leistung={data.ausland ? null : leistung} leer={leerText(data)} onTab={onTab} />
+          <StartKarriere modell={modell} karriere={karriere} ohneLigaDaten={Boolean(data.ausland)} onTab={onTab} />
         </div>
       </div>
       {modell.nebel ? (

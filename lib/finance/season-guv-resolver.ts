@@ -14,6 +14,7 @@
  * (`standingsByTeamId`), nicht über einen eigenen Aufruf.
  */
 
+import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
 import { medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-modell";
 import { marketingSaisonbetrag } from "@/lib/marketing/marketing-team";
@@ -76,6 +77,7 @@ export function resolveSeasonGuvPartsByTeam(
   // protokolliert — und bis hierher in KEINEM Posten. Sie sind kein Teil der Sponsor-Zeile: die
   // liest `sponsorPayoutLogs` und die Vertragskomponenten, nie `sponsorEvents`.
   const sponsorEventCash = getSponsorEventCashByTeam(gameState);
+  const ereignisKasse = ereignisKasseJeTeam(gameState);
 
   // Apron EINMAL für die ganze Liga: die Abrechnung ist ein Umverteilungstopf, ein einzelnes Team
   // lässt sich daraus gar nicht isoliert rechnen.
@@ -112,6 +114,7 @@ export function resolveSeasonGuvPartsByTeam(
       tvGeldCash: tv?.gesamt ?? null,
       tvGeldNotiz: tv ? tvGeldNotiz(tv) : null,
       sponsorEventCash: sponsorEventCash.byTeamId.get(team.teamId) ?? 0,
+      ereignisCash: ereignisKasse.get(team.teamId) ?? 0,
       sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(team.teamId) ?? 0,
       facilityIncome: facilities.income,
       marketingCash: marketingSaisonbetrag(gameState, team.teamId, moralIndex),

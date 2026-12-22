@@ -1217,7 +1217,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         <div className="ssm-haupt">
           {fremd && weltQuelle ? (
             ansichtJetzt === "bestenliste" ? (
-              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" />
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} />
             ) : (
               <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} />
             )
@@ -1232,7 +1232,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             {ansichtJetzt === "bestenliste" ? (
               <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} kompakt />
             ) : (
-              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={12} kompakt />
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={12} kompakt onSpieler={onOpenPlayer} />
             )}
           </aside>
         ) : fremd ? null : kontext}

@@ -511,7 +511,7 @@ services:
       OLY_WELT_ENTWICKLUNG: ${OLY_WELT_ENTWICKLUNG:-}
       # lohn-gebiet (lib/resolve/lohn-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LOHN_GEBIET: ${OLY_LOHN_GEBIET:-}
-      # attribut-skala (lib/resolve/attribut-skala.ts, docs/regeln/attribut-skala.md): leer = neue Spiele mit gestreckter Skala, "alt" = Rueckweg nur fuer NEUE Spiele.
+      # attribut-skala (lib/resolve/attribut-skala.ts, docs/regeln/attribut-skala.md): leer = neue Spiele mit echten Attributen, "gestreckt" = gestreckte Skala (nur NEUE Spiele).
       OLY_ATTRIBUT_SKALA: ${OLY_ATTRIBUT_SKALA:-}
       # marktwert-aufschlag (lib/resolve/marktwert-aufschlag.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_MARKTWERT_AUFSCHLAG: ${OLY_MARKTWERT_AUFSCHLAG:-}
@@ -553,10 +553,19 @@ services:
       OLY_ERSATZ_DECKEL: ${OLY_ERSATZ_DECKEL:-}
       # ki-notkader (lib/resolve/ki-notkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_NOTKADER: ${OLY_KI_NOTKADER:-}
+      OLY_KADER_SICHERUNG: ${OLY_KADER_SICHERUNG:-}
       # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VERTRAGSENDE_OHNE_GELD: ${OLY_VERTRAGSENDE_OHNE_GELD:-}
+      # ausland-direktkauf (lib/resolve/ausland-direktkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_DIREKTKAUF: ${OLY_AUSLAND_DIREKTKAUF:-}
       # vorvertrag (lib/resolve/vorvertrag.ts, docs/regeln/vorvertrag.md): nur neue Spiele, auslaufende Spieler ab Saisonmitte direkt ansprechbar. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_VORVERTRAG: ${OLY_VORVERTRAG:-}
+      # abgangs-regeln (lib/resolve/abgangs-regeln.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ABGANGS_REGELN: ${OLY_ABGANGS_REGELN:-}
+      # tv-geld-spieltag (lib/resolve/tv-geld-spieltag.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TV_GELD_SPIELTAG: ${OLY_TV_GELD_SPIELTAG:-}
+      # ereignisse (lib/resolve/ereignisse.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_EREIGNISSE: ${OLY_EREIGNISSE:-}
       # handgeldAufschlag (lib/resolve/handgeld-aufschlag.ts, docs/regeln/handgeld.md): nur neue Spiele, Extra-Handgeld bei ablösefreien Wechseln. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_HANDGELD_AUFSCHLAG: ${OLY_HANDGELD_AUFSCHLAG:-}
       # vertragslose-angebot (lib/resolve/vertragslose-angebot.ts, docs/regeln/gehalts-markt.md): Standard "neu" (Vertragslose bieten sich selbst an, Einigung kann scheitern, Anzeige normal/jetzt; nur mit OLY_GEHALTS_MARKT=neu und OLY_VERHANDLUNG=neu), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.

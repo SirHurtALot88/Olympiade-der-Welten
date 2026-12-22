@@ -23,6 +23,8 @@ import {
 export type KontoauszugArt =
   /** Startkasse des Teams beim Anlegen des Spiels (Startbudget + Staffel-Aufschlag + Kader-Zuschlag), einmalig in Saison 1. */
   | "startkasse"
+  /** Ereignis-Brief (22.12., Stempel `ereignisse`): Ausgabe an die Stadt, gebucht bei der Antwort. */
+  | "ereignis"
   /** Saison 1: Draft/Startkader aus dem Startbudget (Kauf negativ, Verkauf vor Spieltag 1 positiv) — kein Transfer. */
   | "kaderaufbau"
   | "transfer_kauf"
@@ -40,6 +42,9 @@ export type KontoauszugArt =
   | "gehalt_und_sponsor_saisonende"
   | "gehalt_spieltag"
   | "sponsor_basis_spieltag"
+  /** TV-Geld je Spieltag (22.12., Stempel `tvGeldSpieltag`): der TV-Anteil als eigene Zeile, am letzten Spieltag zusaetzlich die Korrektur auf den Anspruch nach Endtabelle. */
+  | "tv_geld_spieltag"
+  | "tv_korrektur_spieltag"
   | "rang_abschlag_spieltag"
   | "rang_schlussausgleich"
   | "gebaeude_einnahme_spieltag"
@@ -215,7 +220,15 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
     const basis = { seasonId: b.seasonId, matchdayId: b.matchdayId, phase: "saison" as const, quelle: "spieltagFinanzen", zeit: b.createdAt };
     add(b.teamId, { ...basis, art: "gehalt_spieltag", text: `Gehalt Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.gehalt });
-    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    if (b.tvGeld == null) {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    } else {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: r2(b.sponsorBasis - b.tvGeld) });
+      add(b.teamId, { ...basis, art: "tv_geld_spieltag", text: `TV-Gelder Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tvGeld });
+    }
+    if ((b.tvKorrektur ?? 0) !== 0) {
+      add(b.teamId, { ...basis, art: "tv_korrektur_spieltag", text: "TV-Gelder Korrektur auf die Endtabelle", betrag: b.tvKorrektur ?? 0 });
+    }
     add(b.teamId, {
       ...basis, art: "rang_abschlag_spieltag",
       text: `Rangprämie Abschlag Spieltag ${b.matchdayIndex}/${b.matchdayCount}${b.rang != null ? ` (Platz ${b.rang})` : ""}`,
@@ -356,6 +369,17 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
       seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
       text: `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
+  }
+
+  // 8b) EREIGNIS-BRIEFE: jede Kassen-Folge einer Antwort (einmal gebucht, hier aus dem Ereignisbuch gelesen).
+  for (const e of gameState.seasonState.ereignisBuch?.eintraege ?? []) {
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art !== "kasse") continue;
+      add(e.teamId, {
+        seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: "ereignis", quelle: "ereignisBuch",
+        text: `${e.titel}: ${f.an}`, betrag: -f.betrag, zeit: null,
+      });
+    }
   }
 
   const out = new Map<string, TeamKontoauszug>();

@@ -18,6 +18,7 @@ import {
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
 import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
+import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -103,22 +104,8 @@ export async function POST(request: Request) {
       };
     };
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
-    if (aktion === "wunsch") {
-      const playerId = body.playerId?.trim() ?? "";
-      if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
-      const wunsch = verhandlungsWunschFuer(gameState, teamId, playerId, saveId, body.klauseln ? { klauseln: body.klauseln, betrag: body.betrag ?? null } : null);
-      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
-      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
-      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
-    }
-
-    if (aktion === "spieler_lesen") {
-      const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
-      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
-    }
-
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
+    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -129,7 +116,8 @@ export async function POST(request: Request) {
       teamId,
       action: alsVerkaeufer ? "sell" : "buy",
       source: "sqlite",
-      dryRun: false,
+      // Lesen prueft denselben Besitz wie Schreiben: sonst sieht man mit fremder teamId Angebote und Kasse eines anderen Menschen.
+      dryRun: nurLesen,
       confirmToken: body.confirmToken,
       expectedConfirmToken: body.expectedConfirmToken,
       activeManagerTeamId: body.activeManagerTeamId,
@@ -143,6 +131,26 @@ export async function POST(request: Request) {
     // Erst nach der Besitzpruefung: die Vorschau (Gehalt, Handgeld) gehoert dem Team, das fragt.
     if (aktion === "vorvertrag_lesen") {
       return NextResponse.json({ success: true, ansicht: { wunsch: vorvertragWunsch(gameState, saveId, teamId, body.playerId?.trim() ?? "") } });
+    }
+
+    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
+    if (aktion === "wunsch") {
+      const playerId = body.playerId?.trim() ?? "";
+      if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
+      const wunsch = verschleiereWunsch(
+        gameState,
+        teamId,
+        playerId,
+        verhandlungsWunschFuer(gameState, teamId, playerId, saveId, body.klauseln ? { klauseln: body.klauseln, betrag: body.betrag ?? null } : null),
+      );
+      // S1: der Spieler im Kasten (Gehalt, Laufzeit, Handgeld, Rahmen des Vorstands) aus derselben Vorschau wie der echte Kauf.
+      const paket = wunsch.ok ? angebotPaketFuer(gameState, saveId, teamId, playerId, wunsch.richtpreis) : null;
+      return NextResponse.json({ success: true, wunsch: wunsch.ok ? { ...wunsch, paket } : wunsch });
+    }
+
+    if (aktion === "spieler_lesen") {
+      const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
+      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
     }
 
     const angebotId = body.angebotId?.trim() ?? "";

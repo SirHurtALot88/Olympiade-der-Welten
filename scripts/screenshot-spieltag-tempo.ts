@@ -91,7 +91,7 @@ async function abgabe(page: Page, ids: { saveId: string; teamId: string }) {
   await page.waitForTimeout(3000);
   await dismiss(page);
   for (let i = 0; i < 3; i += 1) {
-    const fuell = page.getByRole("button", { name: /Auffüllen/ }).first();
+    const fuell = page.getByRole("button", { name: /Lücken füllen/ }).first();
     if (await fuell.isEnabled().catch(() => false)) { await fuell.click(); await page.waitForTimeout(3500); }
     const reiter = page.locator(".bc-reiter").nth(1);
     if (await reiter.isVisible().catch(() => false)) { await reiter.click(); await page.waitForTimeout(600); }

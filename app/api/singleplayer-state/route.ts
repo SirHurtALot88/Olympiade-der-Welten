@@ -44,6 +44,7 @@ import { ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
 import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-ausgangslage-heilung";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
+import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
@@ -581,7 +582,8 @@ export async function POST(request: Request) {
     save = persistence.activateSave(body.saveId, ownerId);
   } else if (body.action === "fresh-season-1") {
     const ownerId = await resolveSessionOwnerId();
-    const created = persistence.createFreshSeasonOneSave({ name: body.name, ownerId });
+    // Derselbe Aufbau wie der Assistent "Neues Spiel" (alle Regel-Stempel), siehe createSchnellstartSave.
+    const created = createSchnellstartSave({ name: body.name, ownerId }, persistence);
     // A fresh Season 1 seeds all 32 teams with EMPTY rosters; matchdays cannot resolve until every team has a
     // roster/lineup. The whole-league AI draft (~40s) runs in the BACKGROUND (detached) via the SHARED
     // league-setup-draft-service (also used by app/api/new-game/route.ts and lib/room/room-store.ts's
