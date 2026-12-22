@@ -4,7 +4,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-const dienst = vi.hoisted(() => ({ vorschau: (_p: Record<string, unknown>): Record<string, unknown> => ({}) }));
+const dienst = vi.hoisted(() => ({
+  vorschau: (_p: Record<string, unknown>): Record<string, unknown> => ({}),
+  /** Gehaltsbudget des Vorstands; `null` = ungedeckelt. */
+  budget: null as number | null,
+}));
 
 vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -12,7 +16,7 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
 }));
 vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  kaufRahmen: () => ({ gedeckelt: false, pflichtKader: 0, abloeseFrei: Infinity, gehaltFrei: Infinity, grenzeFuer: () => ({ fee: Infinity, salary: Infinity }) }),
+  kaufRahmen: () => ({ gedeckelt: dienst.budget != null, pflichtKader: 0, abloeseFrei: Infinity, gehaltFrei: 0, grenzeFuer: () => ({ fee: 0, salary: 0 }), stand: { gehalt: { gesamt: dienst.budget } } }),
 }));
 
 import { computeSeasonEndContractTick } from "@/lib/contracts/contract-renewal-service";
@@ -122,6 +126,16 @@ describe("vorvertrag: Angebot", () => {
     expect(legeVorvertragAn(zustand(9), eingabe)).toMatchObject({ ok: false, grund: "kein_fenster" });
     expect(legeVorvertragAn(zustand(12), { ...eingabe, playerId: "p2" })).toMatchObject({ ok: false, grund: "eigenes_team" });
     expect(legeVorvertragAn(zustand(12), { ...eingabe, zielTeamId: "A", playerId: "p3" })).toMatchObject({ ok: false, grund: "nicht_ansprechbar" });
+  });
+
+  it("Gehalt zaehlt gegen das Budget der naechsten Saison: auslaufende Vertraege werden frei", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    // B hat p2 (laeuft aus, zaehlt nicht) und p3 (laeuft weiter, 5): 5 + 6 passt in 11, nicht in 10.
+    dienst.budget = 11;
+    expect(legeVorvertragAn(zustand(12), eingabe).ok).toBe(true);
+    dienst.budget = 10;
+    expect(legeVorvertragAn(zustand(12), eingabe)).toMatchObject({ ok: false, grund: "vorstand_gehalt" });
+    dienst.budget = null;
   });
 
   it("Auslandsklub: nur mit mindestens dem heutigen Gehalt", () => {

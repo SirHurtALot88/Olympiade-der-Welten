@@ -92,13 +92,18 @@ export function vorvertragWunsch(gameState: GameState, saveId: string, teamId: s
   return { gehalt, laufzeit: lz, referenz: runde(v.salary ?? gehalt ?? 0), handgeld: gehalt != null ? (handgeldFuer(gameState, player, gehalt, lz)?.betrag ?? 0) : 0 };
 }
 
-/** Gibt der Vorstand das Gehalt frei? Dieselbe Sperre wie beim Kauf (`kaufRahmen`), bis zum Pflichtkader nie. */
+/**
+ * Gibt der Vorstand das Gehalt frei? Das Gehalt faellt erst naechste Saison an, dann sind die auslaufenden frei: die weiterlaufenden Vertraege plus alle
+ * eigenen Vorvertraege plus dieses Angebot muessen in das heutige Gehaltsbudget passen (bis zum Pflichtkader nie gesperrt).
+ */
 function vorstandGibtGehaltFrei(gameState: GameState, teamId: string, gehalt: number): boolean {
   const rahmen = kaufRahmen(gameState, teamId);
   if (!rahmen.gedeckelt) return true;
-  const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
-  if (kader < rahmen.pflichtKader) return true;
-  return gehalt <= Math.max(rahmen.gehaltFrei, rahmen.grenzeFuer(kader, 0, 0).salary) + 1e-9;
+  const bleiben = gameState.rosters.filter((r) => r.teamId === teamId && r.contractLength > 1);
+  const geholt = vorvertraegeDerSaison(gameState).filter((v) => v.zielTeamId === teamId && (v.status === "offen" || v.status === "zugesagt"));
+  if (bleiben.length + geholt.length < rahmen.pflichtKader) return true;
+  const gebunden = bleiben.reduce((summe, r) => summe + (r.salary ?? 0), 0) + geholt.reduce((summe, v) => summe + v.gehalt, 0);
+  return gebunden + gehalt <= rahmen.stand.gehalt.gesamt + 1e-9;
 }
 
 export function legeVorvertragAn(

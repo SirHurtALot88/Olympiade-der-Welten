@@ -50,7 +50,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
       if (!weiter || !antwort.ansicht) return;
       setAnsicht(antwort.ansicht);
       const wunsch = antwort.ansicht.wunsch;
-      if (wunsch?.gehalt != null) setGehalt(String(Math.round(wunsch.gehalt * 100) / 100));
+      if (wunsch?.gehalt != null) setGehalt(String(Math.round(wunsch.gehalt * 100) / 100).replace(".", ","));
       if (wunsch) setLaufzeit(wunsch.laufzeit);
     });
     return () => {
@@ -96,7 +96,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
           <span>Du sprichst direkt mit ihm, ohne Ablöse und ohne seinen Klub. Er wechselt zum Saisonende.{meins?.status === "abgelehnt" ? " Dein letztes Angebot hat er abgelehnt." : ""}</span>
           <div className="spr-zeile">
             <span>Gehalt je Saison</span>
-            <input className="spr-kn" inputMode="decimal" style={{ width: "7em" }} value={gehalt} onChange={(e) => setGehalt(e.target.value)} data-testid="vorvertrag-gehalt" />
+            <input className="spr-kn" inputMode="decimal" style={{ width: "7em", background: "var(--bc-flaeche-3)", justifyContent: "flex-end", textAlign: "right" }} value={gehalt} onChange={(e) => setGehalt(e.target.value)} data-testid="vorvertrag-gehalt" />
           </div>
           <div className="spr-zeile">
             <span>Laufzeit</span>

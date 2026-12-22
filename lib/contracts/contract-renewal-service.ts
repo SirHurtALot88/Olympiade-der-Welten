@@ -1,5 +1,5 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
-import { vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { friereKaufErwartungEin } from "@/lib/board/transfer-bilanz";
@@ -1721,6 +1721,11 @@ function bestimmeNichtHaltbareVerlaengerungen(
       .filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract")
       .reduce((summe, entry) => summe + (entry.salary ?? 0), 0);
     let kader = eintraege.filter((entry) => statusAfterSeasonTick(entry).nextStatus !== "out_of_contract").length;
+    // VORVERTRAG (22.12.): wer zugesagt hat, kommt dazu und belegt Gehalt und Platz, bevor die eigenen Verlaengerungen gerechnet werden.
+    for (const zusage of vorvertraegeDerSaison(state).filter((v) => v.zielTeamId === teamId && v.status === "zugesagt")) {
+      rechnung += zusage.gehalt;
+      kader += 1;
+    }
     const wert = (entry: RosterEntry) => playersById.get(entry.playerId)?.marketValue ?? entry.currentValue ?? 0;
     for (const entry of [...kandidaten].sort((a, b) => wert(b) - wert(a))) {
       const row = rowsByRosterId.get(entry.id)!;
