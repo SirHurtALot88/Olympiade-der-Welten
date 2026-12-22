@@ -117,7 +117,7 @@ export function baueKopfKennzahlen(input: {
     mwZeilen,
     gehaltZeilen,
     feldOvr: ligaFeldJeKader(gameState, teamId, ovrVon),
-    feldMw: ligaFeldJeKader(gameState, teamId, mwVon),
+    feldMw: ligaFeldJeKader(gameState, teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? mwVon(id)),
     feldGehaltJeOvr,
     transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? rahmen.abloeseFrei : null,
     gehaltFrei: rahmen.gedeckelt && endlich(rahmen.gehaltFrei) ? rahmen.gehaltFrei : null,

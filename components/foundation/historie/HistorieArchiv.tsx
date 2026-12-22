@@ -131,7 +131,7 @@ function LigaKarte({
           ]}
         />
       </div>
-      <div className="tl">
+      <div className="tl arch">
         <ThZeile raster={cols} spalten={kopf} />
         {zeilenSortiert.map((zeile) => {
           const zone = zeile.meister ? " zm" : zeile.abstieg ? " zd" : zeile.aufstieg ? " zu" : "";

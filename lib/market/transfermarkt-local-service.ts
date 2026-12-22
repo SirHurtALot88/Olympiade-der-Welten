@@ -3461,8 +3461,8 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
    * gefilterte Ergebnis: „hoechster Spieltag einer Saison" ist sonst nur so gut wie der
    * Ausschnitt, und genau davor warnt das Modul selbst.
    *
-   * `contract_exit` bleibt, wo es ist (nur `phase === "manual_transfer_window"` wandert) —
-   * ein auslaufender Vertrag ist kein Transfer.
+   * `contract_exit` am Saisonende wandert seit 22.12. mit (`transfer-window-zuordnung`): er gehört
+   * ins selbe Fenster wie die Saisonende-Verkäufe.
    */
   const letzteSpieltageJeSaison = ermittleLetzteSpieltageJeSaison(gameState.transferHistory);
   // Liga-Split (docs/design/liga-split-plan.md, Abschnitt 5, "Wichtiger Fund"): `schedule.length`

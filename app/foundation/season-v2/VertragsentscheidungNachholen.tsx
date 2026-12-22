@@ -9,12 +9,15 @@
  * Knöpfe wie im Finale, dieselbe Quelle (`offeneVertragsentscheidungen`); die Vertragsroute lässt genau diese Fälle auch
  * außerhalb des Saisonende-Fensters zu (`istVertragsentscheidungNachzuholen`).
  */
-import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo } from "react";
 
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
+import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
+
+import "@/components/foundation/broadcast/broadcast.css";
+import "./season-finale.css";
 
 export type VertragsentscheidungNachholenProps = {
   gameState: GameState;
@@ -28,7 +31,7 @@ export type VertragsentscheidungNachholenProps = {
 
 function formatWert(wert: number | null | undefined): string {
   if (wert == null || !Number.isFinite(wert)) return "—";
-  return Number.isInteger(wert) ? String(wert) : wert.toFixed(1);
+  return formatLocalePoints(wert, 1);
 }
 
 export default function VertragsentscheidungNachholen(props: VertragsentscheidungNachholenProps) {
@@ -52,14 +55,14 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
 
   if (zeilen.length === 0) return null;
   return (
-    <section className="nl-season-finale-steps nl-vertrag-nachholen" data-testid="vertragsentscheidung-nachholen" aria-label="Verträge nachholen">
+    <section className="bc nl-season-finale-steps nl-vertrag-nachholen" data-testid="vertragsentscheidung-nachholen" aria-label="Verträge nachholen">
       <ol>
         <li className="nl-season-finale-step">
           <div className="nl-season-finale-step-text">
             <strong>Verlängern oder freigeben ({zeilen.length} offen)</strong>
             <small>
               Diese Verträge sind schon zum Ende der letzten Saison ausgelaufen, die Entscheidung fehlt noch. Verlängern öffnet die
-              Gehaltsverhandlung, Freigeben {vkWegAktivFuer(gameState) ? "gibt den Spieler ablösefrei ab" : "verkauft den Spieler"}.
+              Gehaltsverhandlung, beim Freigeben sagt dir die Rückfrage vorher, ob es eine Ablöse gibt.
             </small>
           </div>
           <ul className="nl-season-finale-vertraege">
@@ -73,7 +76,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
                 </span>
                 <button
                   type="button"
-                  className="primary-button inline-button"
+                  className="bc-btn bc-btn--klein"
                   disabled={busy || readOnly}
                   onClick={() => onRenewPlayer({ playerId: zeile.playerId, playerName: zeile.name, contractLength: null })}
                   data-testid="vertrag-nachholen-verlaengern"
@@ -82,7 +85,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
                 </button>
                 <button
                   type="button"
-                  className="inline-button"
+                  className="bc-btn bc-btn--klein"
                   disabled={busy || readOnly}
                   onClick={() => onReleasePlayer({ playerId: zeile.playerId, playerName: zeile.name })}
                   data-testid="vertrag-nachholen-freigeben"

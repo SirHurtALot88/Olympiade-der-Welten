@@ -6,7 +6,6 @@ import type { TeamObjectiveOverview } from "@/lib/board/team-season-objectives-s
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { resolvePlayerDisciplinePoints } from "@/lib/foundation/discipline-points-source";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import {
   buildSeasonDisciplinePlayerCountDisplayMap,
@@ -1103,8 +1102,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
           if ((entry.contractLength ?? 0) <= 1) {
             issueTags.push("läuft aus");
           }
-          const economy = resolvePlayerEconomyContract({ playerId: player.id, player, rosterEntry: entry });
-          const marketValue = economy.marketValue;
+          const marketValue = getRosterEntryDisplayMarketValue(entry, player);
           const marketValueDelta = getPlayerDisplayMarketValueDelta(player, entry, input.gameState);
           const sale = saleByPlayerId.get(player.id) ?? null;
           // VK nur fuer eigene Spieler (Marktwert ist exakt sichtbar, der VK gilt fuer das eigene Team);
@@ -1112,7 +1110,7 @@ export function useFoundationCrossTabTeamsRoster(input: {
           const vkSichtbar = false; // VK entfaellt in der Oberflaeche (Chris 21.12.)
           const saleValue = vkSichtbar ? sale?.exitValue ?? null : null;
           // Basis des Aufschlags ist `marketValueAtExit` (der Marktwert, gegen den der
-          // Verkaufsfaktor gerechnet hat), nicht `economy.marketValue` — sonst stünde in der
+          // Verkaufsfaktor gerechnet hat), nicht der Karten-Marktwert — sonst stünde in der
           // Differenz auch noch der Unterschied zwischen zwei Marktwert-Quellen.
           const saleValueVsMarketValue =
             saleValue != null && sale?.marketValueAtExit != null

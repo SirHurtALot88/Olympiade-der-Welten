@@ -616,7 +616,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                           <span className={`tg ${artKlasse}`}>{artText}</span>
                         </span>
                         {wegText(z)}
-                        <b className="gr">{z.type === "contract_exit" ? <span className="null">—</span> : fmtC(z.fee)}</b>
+                        <b className="gr">{z.type === "contract_exit" && !(z.fee > 0) ? <span className="null">—</span> : fmtC(z.fee)}</b>
                         <span className="lz">{fmtC(z.salary)}</span>
                         <span className="lz">{fmtC(z.marketValue)}</span>
                         <span>
@@ -718,8 +718,8 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
               <div className="kas2">
                 <div className="ka">
                   <small>Ablöse</small>
-                  <strong>{blick.type === "contract_exit" ? "—" : `${fmtC(blick.fee)} C`}</strong>
-                  <small>{blick.type === "contract_exit" ? "Vertrag aufgelöst" : `Marktwert ${fmtC(blick.marketValue)} C`}</small>
+                  <strong>{blick.type === "contract_exit" && !(blick.fee > 0) ? "—" : `${fmtC(blick.fee)} C`}</strong>
+                  <small>{blick.type === "contract_exit" ? (blick.fee > 0 ? "Ablöse beim Vertragsende" : "Vertrag ausgelaufen, ablösefrei") : `Marktwert ${fmtC(blick.marketValue)} C`}</small>
                 </div>
                 <div className="ka">
                   <small>GuV</small>
