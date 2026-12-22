@@ -27,6 +27,7 @@ const T_LEISTUNG = await lies("app/foundation/spielerprofil/TabLeistung.tsx");
 const T_ENTW = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
 const T_VERTRAG = await lies("app/foundation/spielerprofil/TabVertrag.tsx");
 const T_KARRIERE = await lies("app/foundation/spielerprofil/TabKarriere.tsx");
+const ANZEIGE = await lies("app/foundation/spielerprofil/stufen-anzeige.tsx");
 const BAUSTEINE = await lies("app/foundation/spielerprofil/bausteine.tsx");
 const CSS = await lies("app/foundation/spielerprofil/spielerprofil.css");
 const SERVICE = await lies("lib/foundation/player-profile-service.ts");
@@ -117,7 +118,9 @@ describe("Spielerprofil-Seite (neu)", () => {
     for (const quelle of [T_UEBERBLICK, T_DISZI, T_ENTW]) {
       expect(quelle).toContain("nebel");
     }
-    expect(T_DISZI).toContain("grobBereich");
+    // Disziplinen: Spanne oder grober Bereich kommt aus der gemeinsamen Funktion `disziplinText`.
+    expect(T_DISZI).toContain("disziplinText");
+    expect(ANZEIGE).toContain("if (modell.nebel) return grobBereich(");
     expect(T_DISZI).toContain("grobeRangStufe");
     expect(KURZ_TABS).toContain("grobBereich");
   });

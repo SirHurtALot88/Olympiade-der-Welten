@@ -10,6 +10,7 @@ import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
 import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { kaeuferVerfuegbarkeitAktiv } from "@/lib/ai/kaeufer-gebot";
 import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
@@ -66,7 +67,7 @@ export function verkaeuferPreis(
   richtpreis = gueltigerWunschpreis(listenEintragFuer(gameState, besitzerTeamId, playerId)?.wunschpreis) ?? richtpreis;
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
   const wichtigkeit = wichtigZaehlt
-    ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true })
+    ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true || istFreigegeben(gameState, rosterEntry) })
     : null;
   if (wichtigkeit) richtpreis = preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
   return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };

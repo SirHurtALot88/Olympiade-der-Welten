@@ -272,7 +272,7 @@ export default function ProfilAnsicht(p: Props) {
               <span className="sp-gk">Die anderen Teams scouten auch · Gerüchte</span>
               {ansicht.geruechte.map((g) => (
                 <div key={g.id}>
-                  <OptimizedMediaImage src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" fallbackLabel={g.team.slice(0, 2)} />
+                  <OptimizedMediaImage className="sp-glogo" src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" fallbackLabel={g.team.slice(0, 2)} />
                   <span>
                     <b>{g.team}</b> · gesucht: {g.was}
                   </span>

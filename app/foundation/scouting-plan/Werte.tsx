@@ -3,6 +3,7 @@
 /** Kleine Anzeige-Bausteine des Scout-Plans: Wert als Spanne oder Zahl (Farbkonzept: Stufe färbt, Spanne gestrichelt), Geld, Ring, Klasse. */
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SPANNE_BLASS_AB } from "@/app/foundation/spielerprofil/stufen-anzeige";
+import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
 import type { ScoutPlanSpieler, ScoutPlanWert } from "@/lib/scouting/scout-plan-ansicht";
 
 /** Obergrenze der Geld-Balken: aus dem ersten Eindruck des ganzen Felds (dieselbe wie bei den Schiebern). */
@@ -30,7 +31,7 @@ export function Wert({ wert, max = 100 }: { wert: ScoutPlanWert; max?: number })
   const blass = !wert.exakt && wert.bis - wert.von >= SPANNE_BLASS_AB;
   return (
     <span className={`sp-spn ${wert.klasse}${blass ? " blass" : ""}`}>
-      <span className={`wk ${wert.klasse}${wert.exakt ? "" : " wk-nebel"}`}>{spanneText(wert)}</span>
+      <span className={fertigesKaestchen(wert.klasse, !wert.exakt)}>{spanneText(wert)}</span>
       <Balken von={wert.von} bis={wert.bis} max={max} />
     </span>
   );

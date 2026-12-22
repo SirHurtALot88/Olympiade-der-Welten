@@ -26,6 +26,8 @@ Code: `lib/contracts/ki-verlaengerung-in-saison.ts`, `verlaengerung-in-saison.ts
 
 Code: `lib/contracts/vertrag-freigeben.ts`, `app/api/contracts/freigabe/route.ts`.
 
+**Preis (PM 22.12.):** Ein freigegebener Spieler zählt in der Preisrechnung der Klubs wie „Klub hat ihn übrig“ (`willAbgeben` in `spieler-wichtigkeit`): vom Aufschlag für Wichtigkeit bleiben nur 30 %. Gilt für Angebote in der Liga und aus dem Ausland, kein eigener Stempel.
+
 ## Stempel und Rückweg
 
 `seasonState.verlaengerungPlan` (`lib/resolve/verlaengerung-plan.ts`), Abfrage nur `verlaengerungPlanAktivFuer(gameState)`. **Nur neue Spiele.** Rückweg `OLY_VERLAENGERUNG_PLAN=alt`, Notbremse `alt-sofort`.

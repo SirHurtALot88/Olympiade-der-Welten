@@ -284,6 +284,11 @@ export function kaestchenKlasseFuerStufe(stufe: Stufe7): string {
   return `wk-${STUFE7_FARBE[stufe - 1]} wk-${STUFE7_ART[stufe - 1]}`;
 }
 
+/** Klassen eines Kästchens, dessen Stufe schon gerechnet ist (Server-Sicht liefert `kaestchenKlasse`); im Nebel gestrichelt. */
+export function fertigesKaestchen(klasse: string, nebel: boolean): string {
+  return ["wk", klasse, nebel ? "wk-nebel" : ""].filter(Boolean).join(" ");
+}
+
 /** Text fuer das Ueberfahren eines Kaestchens: Stufe, Platz im Vergleichsfeld, Skala. */
 export function stufeErklaerung(erg: StufenErgebnis | null, skala: StufenSkala, feldName?: string): string {
   if (!erg) return "Kein Vergleich möglich";

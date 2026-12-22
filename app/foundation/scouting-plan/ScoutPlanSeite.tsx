@@ -220,7 +220,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           <em>
             {team.name} <span>· {ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}</span>
           </em>
-          <h1>Scout-Plan</h1>
+          <h2>Scout-Plan</h2>
         </div>
         <nav className="sp-weg">
           <button type="button" className={reiter === "profil" ? "an" : ""} onClick={() => setReiter("profil")}>
