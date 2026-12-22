@@ -78,7 +78,7 @@ async function main() {
   });
 
   const welt = g.schattenWelt;
-  let ausland: Array<{ id: string; name: string; k: string; liga: number; kasse: number; fest: number | null; ausbau: number; spieler: Array<{ p: string; g: number; e: number }>; kredite: Array<{ rest: number; rate: number }> | null }> | null = null;
+  let ausland: Array<{ id: string; name: string; k: string; liga: number; kasse: number; fest: number | null; ausbau: number; spieler: Array<{ p: string; g: number; e: number }>; kredite: Array<{ rest: number; rate: number; saison?: number }> | null }> | null = null;
   if (welt) {
     const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
     let plan: Map<string, number> | null = null;
@@ -99,7 +99,7 @@ async function main() {
       ausbau: t.ausbau ?? 0,
       spieler: t.spieler,
       // Bankkredite der Auslandsklubs (erst mit #2964, Feld `kredite`).
-      kredite: (t as unknown as { kredite?: Array<{ rest: number; rate: number }> }).kredite ?? null,
+      kredite: (t as unknown as { kredite?: Array<{ rest: number; rate: number; saison?: number }> }).kredite ?? null,
     }));
   }
 
@@ -129,16 +129,18 @@ async function main() {
     mwSumme: [...mw.values()].reduce((a, b) => a + b, 0),
     transfers: (g.transferHistory ?? []).map((e) => ({
       id: e.id, p: e.playerId, saison: e.seasonId, typ: e.transferType, von: e.fromTeamId, nach: e.toTeamId, fee: e.fee ?? 0, buyout: e.buyoutCost ?? 0,
-      quelle: e.source ?? null, grund: e.grund ?? null, aufloesung: Boolean(e.aufloesung), mw: e.marketValue ?? null,
+      quelle: e.source ?? null, grund: e.grund ?? null, aufloesung: Boolean(e.aufloesung), mw: e.marketValue ?? null, matchdayId: e.matchdayId ?? null,
     })),
     angebote: (ss.angebote ?? []).map((a) => ({
       id: a.id, saison: a.seasonId, art: a.anbieterart, kaeufer: a.kaeuferTeamId, verkaeufer: a.verkaeuferTeamId, p: a.playerId, betrag: a.betrag, status: a.status,
-      tausch: a.tauschAbgangPlayerId ?? null,
+      tausch: a.tauschAbgangPlayerId ?? null, grund: (a as unknown as { grund?: string | null }).grund ?? null,
     })),
     auslandsAngebote: (ss.auslandsAngebotListe ?? []).map((a) => ({ id: a.id, saison: a.seasonId, team: a.teamId, p: a.playerId, klub: a.kaeuferId, betrag: a.betrag, mw: a.mw, status: a.status })),
     zaehler: ss.verhandlungsZaehler ?? [],
     vertragsEreignisse: (ss.contractEvents ?? []).map((e) => ({ id: e.eventId, saison: e.seasonId, team: e.teamId, p: e.playerId, typ: e.eventType, grund: e.decisionReason ?? null, quelle: e.source })),
-    kredite: (ss.loans ?? []).map((l) => ({ id: l.loanId, team: l.borrowerTeamId, geber: l.lenderType, summe: l.principalOriginal, rest: l.principalOutstanding, rate: l.installmentPerSeason, status: l.status, seit: l.originatedSeasonId })),
+    kredite: (ss.loans ?? []).map((l) => ({ id: l.loanId, team: l.borrowerTeamId, geber: l.lenderType, summe: l.principalOriginal, rest: l.principalOutstanding, rate: l.installmentPerSeason, status: l.status, seit: l.originatedSeasonId, zweck: l.zweck ?? null })),
+    vorvertraege: (ss.vorvertraege ?? []).map((v) => ({ id: v.id, saison: v.seasonId, von: v.vonTeamId, ziel: v.zielTeamId, p: v.playerId, ausland: Boolean(v.ausland), status: v.status, grund: v.grund ?? null })),
+    laufWarnungen: Object.entries(ss.aiPreseasonAutomationRuns ?? {}).flatMap(([k, l]) => [...(l.warnings ?? []), ...(l.blockingReasons ?? [])].map((text) => ({ lauf: k, text }))),
     karriereEnden: (ss.karriereBuch?.entscheidungen ?? []).filter((e) => e.ende).map((e) => e.playerId),
     konto,
     warnungen,

@@ -1,5 +1,6 @@
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { saisonKrediteDerSaison } from "@/lib/finance/saison-kredit";
 import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { PRESEASON_REPAIR_MARKET_VALUE_CAP } from "@/lib/ai/chunked-redraft-topup-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -174,7 +175,9 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
       gehaltSumme: getTeamSalarySum(state, teamId) + bedarf.gehalt,
       unterhalt: calculateFacilityUpkeep(getTeamFacilityState(state, teamId)),
       kreditRaten: getTeamAnnualLoanInstallment(state, teamId),
-      festeEinnahmen: festeEinnahmenFuer(state, teamId),
+      // Hat das Team in dieser Saison schon seinen Saison-Kredit (Stempel `saisonKredit`), deckt der die laufende Luecke bereits (Finanzvorschau): dann
+      // leiht das Auffuellen nur noch den Kaufbedarf, nie denselben Bedarf ein zweites Mal (Teststand 22.12.).
+      festeEinnahmen: saisonKreditAktivFuer(state) && saisonKrediteDerSaison(state, teamId).length > 0 ? 0 : festeEinnahmenFuer(state, teamId),
       restAnteil: restSaisonAnteil(state),
     });
     if (betrag > 0) kredit = nimmAuffuellKredit(saveId, teamId, betrag);

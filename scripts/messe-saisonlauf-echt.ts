@@ -20,6 +20,9 @@
  *   `--staende <ordner>` legt an fünf Punkten eine gepackte Kopie des Spielstands ab (`1-nach-draft`, `2-mitte-s1`, `3-ende-s1`, `4-start-s2`, `5-mitte-s2`, je `.sqlite.gz`, dazu `meta.json`);
  *   Auswertung: `scripts/test-22-12/auswertung.ts`. `--draft-saat <text>` legt Save-Id und damit den Startdraft fest (gleiche Saat = gleicher Draft).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
+ *   `<ordner>/tagescheck.jsonl`: nach jedem gebuchten Spieltag und Kontrollpunkt je Auffaelligkeit eine Zeile (Kasse unter 0, Kader unter 11, Spieler in zwei
+ *   Klubs, gescheiterte Gebote, Warnungen, Ausnahme beim Abbruch), dazu je Pruefung eine Zeile `geprueft`.
+ *   `--pp-log <Datei>`: Rohwerte jeder PP-Buchung mitschreiben (waehrend des Laufs in /tmp, nach jedem Spieltag nach <Datei> kopiert; `lib/resolve/pp-skala.ts`).
  * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
  * Ohne `OLY_LIGA_FORMAT` setzt das Skript 40 (Server-Standard); `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
@@ -60,9 +63,11 @@ const STEMPEL = [
   "eigeneSponsoren", "sponsorOhneRang", "sponsorScheinZiel", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
   "kaufHaltbar", "gehaltPuffer", "geldVerteilung", "mehrWechsel", "laufzeitPlan", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "wachstumsBremse", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "kaderSicherung", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten", "vorvertrag", "auslandDirektkauf", "kiDirektAusland",
+  "saisonKredit", "tvGeldSpieltag", "abgangsRegeln", "marktwertAufschlag", "marktwertNebel", "gebaeudeArten", "vorstandGehaltBasis", "auslandGehaltWelt", "handgeldNurFrei",
 ] as const;
 
 type Zeile = Record<string, unknown>;
+let tagesMelder: ((zeile: Zeile) => void) | null = null;
 const r1 = (x: number, n = 1) => Math.round(x * 10 ** n) / 10 ** n;
 const mittel = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const nachZahl = <K extends string>(liste: Array<{ [k in K]?: string | null }>, key: K) => {
@@ -156,6 +161,108 @@ async function main() {
     } catch {}
     fs.writeFileSync(metaDatei, JSON.stringify({ ...meta, saveId, commit, faktorMuster: process.env.OLY_LONG_RUN_SALARY_FACTOR_PATTERN ?? null, draftSaat: opt("draft-saat"), staende: { ...(meta.staende ?? {}), [name]: new Date().toISOString() } }, null, 1));
     console.log(`STAND ${name}: ${ziel} (${sek(t0)} s)`);
+  }
+
+  // TAGESCHECK: kleine Zeilen je Auffaelligkeit, die die Auswertung zur Fehlerliste verdichtet. Nur lesen, aendert nichts am Spiel.
+  const tagesDatei = path.join(ordner, "tagescheck.jsonl");
+  const gemeldet = new Set<string>();
+  const meldeZeile = (zeile: Zeile) => fs.appendFileSync(tagesDatei, `${JSON.stringify(zeile)}\n`);
+  tagesMelder = meldeZeile;
+  function tagescheck(punkt: string, saveId: string, gebucht: string | null = null) {
+    const g: GameState = persistence.getSaveById(saveId)!.gameState;
+    // Nach dem Buchen zeigt der Stand schon auf den naechsten Spieltag: `gebucht` nennt den eben gewerteten.
+    const matchdayId = gebucht ?? g.matchdayState?.matchdayId ?? null;
+    const kopfZeile = { punkt, saison: g.season.id, spieltag: Number(/(\d+)$/.exec(matchdayId ?? "")?.[1]) || null, matchdayId };
+    const kader = new Map<string, number>();
+    const wo = new Map<string, string[]>();
+    for (const e of g.rosters) {
+      kader.set(e.teamId, (kader.get(e.teamId) ?? 0) + 1);
+      wo.set(e.playerId, [...(wo.get(e.playerId) ?? []), e.teamId]);
+    }
+    const klubs = [
+      ...g.teams.map((t) => ({ id: t.teamId, kasse: t.cash ?? 0, n: kader.get(t.teamId) ?? 0, ausland: false })),
+      ...(g.schattenWelt?.teams ?? []).map((t) => ({ id: t.id, kasse: t.kasse, n: t.spieler.length, ausland: true })),
+    ];
+    for (const t of g.schattenWelt?.teams ?? []) for (const v of t.spieler) wo.set(v.p, [...(wo.get(v.p) ?? []), t.id]);
+    // Vor dem Draft ist jeder Kader leer: erst pruefen, wenn gedraftet ist.
+    for (const t of klubs) {
+      if (t.kasse < -0.005) meldeZeile({ art: "kasse_unter_0", ...kopfZeile, team: t.id, ausland: t.ausland, betrag: r1(t.kasse, 2) });
+      if (t.n < 11) meldeZeile({ art: "kader_unter_11", ...kopfZeile, team: t.id, ausland: t.ausland, kader: t.n });
+    }
+    for (const [spieler, teams] of wo) if (teams.length > 1) meldeZeile({ art: "spieler_in_zwei_klubs", ...kopfZeile, spieler, teams });
+    const ss = g.seasonState;
+    for (const a of ss.angebote ?? []) {
+      if (a.status !== "gescheitert" || gemeldet.has(a.id)) continue;
+      gemeldet.add(a.id);
+      meldeZeile({ art: "gebot_gescheitert", ...kopfZeile, id: a.id, team: a.kaeuferTeamId, verkaeufer: a.verkaeuferTeamId, spieler: a.playerId, betrag: a.betrag, grund: (a as unknown as { grund?: string | null }).grund ?? "ohne Grund" });
+    }
+    for (const v of ss.vorvertraege ?? []) {
+      if (v.status !== "gescheitert" || gemeldet.has(v.id)) continue;
+      gemeldet.add(v.id);
+      meldeZeile({ art: "gebot_gescheitert", ...kopfZeile, id: v.id, team: v.zielTeamId, verkaeufer: v.vonTeamId, spieler: v.playerId, betrag: v.gehalt, grund: `vorvertrag: ${v.grund ?? "ohne Grund"}` });
+    }
+    for (const [schluessel, lauf] of Object.entries(ss.aiPreseasonAutomationRuns ?? {})) {
+      for (const text of [...(lauf.warnings ?? []), ...(lauf.blockingReasons ?? [])]) {
+        // Reine Vollzugsmeldungen der KI (Kredit genommen, Kassensturz-Zaehler) sind keine Warnungen.
+        if (/^(ai_loan_borrow|ai_saison_kredit|kader_sicherung|kassensturz:|ai_notkredit|ai_notverkauf)/.test(text)) continue;
+        const k = `${schluessel}|${text}`;
+        if (gemeldet.has(k)) continue;
+        gemeldet.add(k);
+        meldeZeile({ art: "warnung", ...kopfZeile, quelle: `KI-Lauf ${schluessel}`, text });
+      }
+    }
+    meldeZeile({ art: "geprueft", ...kopfZeile, klubs: klubs.length });
+  }
+
+  // PP-ROHWERTE (`--pp-log`): je Spieltag eine eigene Rohdatei (die Buchungsstelle kennt weder Spielstand noch Spieltag), dann Kontext anhaengen und
+  // Doppelte entfernen (ein Spieltag wird beim Buchen mehrfach gerechnet).
+  const ppZiel = opt("pp-log") ? path.resolve(opt("pp-log")!) : null;
+  const ppAlle = ppZiel ? path.join(os.tmpdir(), `pp-rohwerte-${process.pid}.jsonl`) : null;
+  const ppTag = ppZiel ? path.join(os.tmpdir(), `pp-tag-${process.pid}.jsonl`) : null;
+  let gitStand: string | null = null;
+  try {
+    gitStand = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+  } catch {}
+  if (ppZiel && ppAlle) {
+    // Fortsetzen: die schon kopierten Zeilen behalten.
+    if (fs.existsSync(ppZiel)) fs.copyFileSync(ppZiel, ppAlle);
+    else fs.writeFileSync(ppAlle, "");
+  }
+  function ppBeginn() {
+    if (!ppTag) return;
+    fs.rmSync(ppTag, { force: true });
+    process.env.OLY_PP_ROHWERT_DATEI = ppTag;
+  }
+  function ppEnde(saveId: string, seasonId: string, matchdayId: string) {
+    if (!ppZiel || !ppAlle || !ppTag) return;
+    delete process.env.OLY_PP_ROHWERT_DATEI;
+    // Doppelte nur als GANZE Wiederholung einer Disziplin entfernen: gleiche Rohwerte verschiedener Spieler sind echt (Climbing kennt wenige Stufen).
+    const roh = fs.existsSync(ppTag) ? fs.readFileSync(ppTag, "utf8").split("\n").filter(Boolean) : [];
+    const bloecke: Array<{ kopf: string; zeilen: string[] }> = [];
+    for (const z of roh) {
+      const j = JSON.parse(z) as Zeile;
+      const kopfText = `${j.d}|${j.k}|${j.v}`;
+      if (bloecke[bloecke.length - 1]?.kopf === kopfText) bloecke[bloecke.length - 1]!.zeilen.push(z);
+      else bloecke.push({ kopf: kopfText, zeilen: [z] });
+    }
+    const gesehen = new Set<string>();
+    const zeilen: string[] = [];
+    for (const block of bloecke) {
+      const l = block.zeilen;
+      let p = 1;
+      // Kleinste Periode: derselbe Lauf direkt hintereinander (Disziplin 1 gerechnet, dann noch einmal mit Disziplin 2).
+      while (p < l.length && !(l.length % p === 0 && l.every((z, i) => z === l[i % p]))) p += 1;
+      const einmal = l.slice(0, p >= 8 ? p : l.length);
+      const inhalt = `${block.kopf}\n${einmal.join("\n")}`;
+      if (gesehen.has(inhalt)) continue;
+      gesehen.add(inhalt);
+      zeilen.push(...einmal);
+    }
+    if (!zeilen.length) meldeZeile({ art: "warnung", punkt: "pp-mitschrift", saison: seasonId, matchdayId, quelle: "Messskript", text: "keine PP-Rohwerte an diesem Spieltag" });
+    fs.appendFileSync(ppAlle, zeilen.map((z) => `${JSON.stringify({ saveId, seasonId, matchdayId, git: gitStand, ...(JSON.parse(z) as Zeile) })}\n`).join(""));
+    fs.mkdirSync(path.dirname(ppZiel), { recursive: true });
+    fs.copyFileSync(ppAlle, ppZiel);
+    fs.rmSync(ppTag, { force: true });
   }
 
   /** Ein Kontrollpunkt: Zahlen aus dem Spielstand lesen, als JSON und MD schreiben. */
@@ -289,6 +396,7 @@ async function main() {
       const r2 = (x: number) => Math.round(x * 100) / 100;
       return [p.id, ort.get(p.id) ?? "frei", alterVonSpieler(g, p.id), Math.round(summe * 100) / 100, le?.tage ?? 0, n, Math.round(z * 1000) / 1000, r2(tz), r2(pp), r2(pm), r2(ab), (() => { const sa = alterSaisonFuer(g, p); return sa ? [r2(sa.entfaltung), r2(sa.abbau)] : null; })()];
     })));
+    tagescheck(label, saveId);
     console.log(`KONTROLLPUNKT ${label}: ${basis}.json (Kader L1 ${(ergebnis.unsereLiga1 as Zeile).kaderMittel}, Gehalt/fest L1 ${(ergebnis.unsereLiga1 as Zeile).gehaltZuFestPct} %, Transfers seit letztem Punkt ${neu.length})`);
     return ergebnis;
   }
@@ -444,6 +552,7 @@ async function main() {
         const gespeichert = saveLocalLegacyLineupDraft(params, preview.entries, modifiers, persistence);
         if (!gespeichert.ok && !gespeichert.errors.includes("lineup_draft_is_locked")) throw new Error(`Aufstellung ${team.teamId}: ${gespeichert.errors.join(" | ")}`);
       }
+      ppBeginn();
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
         persistence,
@@ -451,6 +560,9 @@ async function main() {
       if (!lauf.ok) throw new Error(`Auto-Run ${matchdayId}: ${lauf.blockingReasons.join(" | ").slice(0, 300)} || ${JSON.stringify({ steps: lauf.steps, warnings: lauf.warnings }).slice(0, 1800)}`);
       const weiter = await executeMatchdayAdvance({ saveId, seasonId, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
+      ppEnde(saveId, seasonId, matchdayId);
+      for (const text of lauf.warnings ?? []) meldeZeile({ art: "warnung", punkt: "spieltag", saison: seasonId, matchdayId, quelle: "Spieltag-Buchung", text: String(text) });
+      tagescheck("spieltag", saveId, matchdayId);
       tage += 1;
       console.log(`Spieltag ${matchdayId} gebucht (${sek(tTage)} s seit Saisonbeginn)`);
       const tM = Date.now();
@@ -530,6 +642,7 @@ async function main() {
         const gespeichert = saveLocalLegacyLineupDraft(params, preview.entries, modifiers, persistence);
         if (!gespeichert.ok && !gespeichert.errors.includes("lineup_draft_is_locked")) throw new Error(`Aufstellung ${team.teamId}: ${gespeichert.errors.join(" | ")}`);
       }
+      ppBeginn();
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId: seasonIdN, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
         persistence,
@@ -537,6 +650,9 @@ async function main() {
       if (!lauf.ok) throw new Error(`Auto-Run ${matchdayId}: ${lauf.blockingReasons.join(" | ").slice(0, 300)}`);
       const weiter = await executeMatchdayAdvance({ saveId, seasonId: seasonIdN, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
+      ppEnde(saveId, seasonIdN, matchdayId);
+      for (const text of lauf.warnings ?? []) meldeZeile({ art: "warnung", punkt: "spieltag", saison: seasonIdN, matchdayId, quelle: "Spieltag-Buchung", text: String(text) });
+      tagescheck("spieltag", saveId, matchdayId);
       console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
       const st = await warteMitteFenster(seasonIdN);
       if (!st.startsWith("kein Lauf") && !mitteGesichert) {
@@ -556,6 +672,7 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((e) => {
+    tagesMelder?.({ art: "ausnahme", text: String((e as Error)?.message ?? e).slice(0, 600) });
     console.error(e);
     process.exit(1);
   });

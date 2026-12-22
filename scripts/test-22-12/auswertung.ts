@@ -2,7 +2,9 @@
  * AUSWERTUNG der Testläufe A/B/C (22.12.): liest NUR die fünf Stände (`--staende` des Messskripts; dazu `meta.json` und `auslandsbuch.json` daneben) und schreibt
  * `ergebnis.json` (alles) und `ergebnis.md` (kurze Tabellen). Fehlt ein Stand oder ein Feld, steht „nicht vorhanden“ bzw. „nicht messbar (Grund)“, nie eine 0.
  *
- *   npx tsx scripts/test-22-12/auswertung.ts --lauf A [--staende <ordner>] [--ausgabe <ordner>] [--punkt 3=/pfad.sqlite.gz …]
+ *   npx tsx scripts/test-22-12/auswertung.ts --lauf A [--staende <ordner>] [--ausgabe <ordner>] [--punkt 3=/pfad.sqlite.gz …] [--berichte <ordner>] [--log /tmp/lauf.log]
+ *
+ * Schreibt dazu die Fehlerliste `<ausgabe>/../fehler-<L>.md` aus den Staenden, `<berichte>/tagescheck.jsonl` (je Spieltag) und dem Log.
  *
  * Punkte: 1 nach Draft, 2 nach Mitte S1, 3 Saisonende S1 (vor dem Wechsel), 4 Start S2, 5 nach Mitte S2.
  * Zeiträume: I „Saison 1 Mitte“ = 1→3, II „Saisonwechsel“ = 3→4, III „Saison 2 Mitte“ = 4→5.
@@ -22,10 +24,10 @@ const opt = (name: string): string | null => {
 const NAMEN = ["1-nach-draft", "2-mitte-s1", "3-ende-s1", "4-start-s2", "5-mitte-s2"];
 const PUNKT_TEXT = ["nach Draft", "Mitte S1", "Ende S1", "Start S2", "Mitte S2"];
 const NV = "nicht vorhanden";
-const NEUE_STEMPEL = ["gehaltPuffer", "mehrWechsel", "geldVerteilung", "laufzeitPlan", "kaderSicherung", "wachstumsBremse"];
-// Erst mit #2960: gezählt, sobald das Messskript sie in seiner Stempelliste führt.
-const STEMPEL_SPAETER = ["auslandDirektkauf", "kiDirektAusland"];
-const KATEGORIEN = ["Ablöse", "Tausch", "ablösefrei (Vertragsende)", "Vereinslose", "Auflösung", "Art nicht messbar"] as const;
+const NEUE_STEMPEL = ["gehaltPuffer", "mehrWechsel", "geldVerteilung", "laufzeitPlan", "kaderSicherung", "wachstumsBremse", "saisonKredit", "auslandDirektkauf", "kiDirektAusland", "vorvertrag", "abgangsRegeln", "tvGeldSpieltag", "attributSkala"];
+// Diese Stempel sollen „alt“ stehen: neue Spiele behalten die echten Attribute.
+const ERWARTET_ALT = new Set(["attributSkala"]);
+const KATEGORIEN = ["Ablöse", "Tausch", "Vorvertrag", "ablösefrei (Vertragsende)", "Vereinslose", "Auflösung", "Art nicht messbar"] as const;
 type Kategorie = (typeof KATEGORIEN)[number];
 
 type Auszug = {
@@ -34,14 +36,16 @@ type Auszug = {
   faktoren: Array<{ seasonId: string; factor: number }>;
   gebiete: Record<string, string>;
   teams: Array<{ id: string; name: string; liga: string | null; mensch: boolean; kasse: number; fest: number | null; kader: Array<{ p: string; g: number; len: number | null }> }>;
-  ausland: Array<{ id: string; name: string; k: string; liga: number; kasse: number; fest: number | null; ausbau: number; spieler: Array<{ p: string; g: number; e: number }>; kredite: Array<{ rest: number; rate: number }> | null }> | null;
+  ausland: Array<{ id: string; name: string; k: string; liga: number; kasse: number; fest: number | null; ausbau: number; spieler: Array<{ p: string; g: number; e: number }>; kredite: Array<{ rest: number; rate: number; saison?: number }> | null }> | null;
   spieler: Record<string, [string, number, number | null, number | null]>;
-  transfers: Array<{ id: string; p: string; saison: string; typ: string; von: string | null; nach: string | null; fee: number; buyout: number; quelle: string | null; grund: string | null; aufloesung: boolean; mw: number | null }>;
-  angebote: Array<{ id: string; saison: string; art: string; kaeufer: string; verkaeufer: string; p: string; betrag: number; status: string; tausch: string | null }>;
+  transfers: Array<{ id: string; p: string; saison: string; typ: string; von: string | null; nach: string | null; fee: number; buyout: number; quelle: string | null; grund: string | null; aufloesung: boolean; mw: number | null; matchdayId?: string | null }>;
+  angebote: Array<{ id: string; saison: string; art: string; kaeufer: string; verkaeufer: string; p: string; betrag: number; status: string; tausch: string | null; grund?: string | null }>;
+  vorvertraege?: Array<{ id: string; saison: string; von: string; ziel: string; p: string; ausland: boolean; status: string; grund: string | null }>;
+  laufWarnungen?: Array<{ lauf: string; text: string }>;
   auslandsAngebote: Array<{ id: string; saison: string; team: string; p: string; klub: string; betrag: number; mw: number; status: string }>;
   zaehler: Array<Record<string, number | string>>;
   vertragsEreignisse: Array<{ id: string; saison: string; team: string; p: string; typ: string; grund: string | null; quelle: string }>;
-  kredite: Array<{ id: string; team: string; geber: string; summe: number; rest: number; rate: number; status: string; seit: string }>;
+  kredite: Array<{ id: string; team: string; geber: string; summe: number; rest: number; rate: number; status: string; seit: string; zweck?: string | null }>;
   karriereEnden: string[];
   konto: { teams: Array<{ teamId: string; jeArt: Record<string, number> }>; klasse: Record<string, string>; verstoesse: string[] } | null;
   warnungen: string[];
@@ -120,15 +124,21 @@ const mwIn = (a: Auszug, p: string) => a.spieler[p]?.[1] ?? 0;
 const stempelListe = (() => {
   const text = fs.readFileSync(path.join("scripts", "messe-saisonlauf-echt.ts"), "utf8");
   const block = /const STEMPEL = \[([\s\S]*?)\] as const/.exec(text)?.[1] ?? "";
-  for (const k of STEMPEL_SPAETER) if (block.includes(`"${k}"`)) NEUE_STEMPEL.push(k);
   return [...new Set([...NEUE_STEMPEL, ...[...block.matchAll(/"([A-Za-z0-9]+)"/g)].map((m) => m[1]!)])];
 })();
-function stempelStand(a: Auszug, k: string): "ok" | "alt" | "fehlt" {
+function stempelRoh(a: Auszug, k: string): "neu" | "alt" | "fehlt" {
   const v = a.stempel[k] as unknown;
   if (v == null) return "fehlt";
-  if (typeof v === "string") return v === "alt" || v === "aus" ? "alt" : "ok";
+  if (typeof v === "string") return v === "alt" || v === "aus" ? "alt" : "neu";
   const w = (v as { wechsel?: Array<{ format?: string }> }).wechsel;
-  return w?.length && w[w.length - 1]!.format === "alt" ? "alt" : "ok";
+  return w?.length && w[w.length - 1]!.format === "alt" ? "alt" : "neu";
+}
+/** „ok“ = steht wie erwartet (fast immer neu; `ERWARTET_ALT` umgekehrt). */
+function stempelStand(a: Auszug, k: string): "ok" | "alt" | "neu (falsch)" | "fehlt" {
+  const stand = stempelRoh(a, k);
+  if (stand === "fehlt") return "fehlt";
+  if (ERWARTET_ALT.has(k)) return stand === "alt" ? "ok" : "neu (falsch)";
+  return stand === "neu" ? "ok" : "alt";
 }
 const stempelStaende = punkte.map((a) => (a ? Object.fromEntries(stempelListe.map((k) => [k, stempelStand(a, k)])) : null));
 const faktorVon = (a: Auszug | null | undefined) => (a ? (a.faktoren[0]?.factor ?? NV) : NV);
@@ -195,7 +205,8 @@ function wechselZwischen(a: Auszug, b: Auszug, scheibe: Buch["buchungen"] | null
     const fee = Math.max(kauf?.fee ?? 0, verkauf?.fee ?? 0, gebucht ? -gebucht.betrag : 0);
     const tausch = angebote.some((x) => x.tausch && x.status === "ausgefuehrt" && ((x.tausch === p && x.verkaeufer === nach && ob.get(x.p) === x.kaeufer) || (x.p === p && x.kaeufer === nach && ob.get(x.tausch) === x.verkaeufer)));
     let art: Kategorie;
-    if (von === "frei") art = "Vereinslose";
+    if (e.some((t) => t.quelle === "vorvertrag")) art = "Vorvertrag";
+    else if (von === "frei") art = "Vereinslose";
     else if (tausch) art = "Tausch";
     else if (fee > 0) art = "Ablöse";
     else if (e.some((t) => t.von === von && (t.quelle?.startsWith("contract_dissolution") || (t.aufloesung && t.buyout > 0)))) art = "Auflösung";
@@ -499,9 +510,217 @@ const zelle = (x: unknown) => (x == null ? "–" : String(x));
 const tab = (kopfzeile: string[], zeilen: unknown[][]) => [`|${kopfzeile.join("|")}|`, `|${kopfzeile.map(() => "-").join("|")}|`, ...zeilen.map((z) => `|${z.map(zelle).join("|")}|`)].join("\n");
 const g = (i: number, gr: string) => jeGruppePunkt[i]?.[gr] as { kader: { mittel: unknown; min: number; unter11: number; unter12: number }; gehaltZuFestPct: { mittel: unknown; min: unknown; max: unknown } | string; kasse: { mittel: unknown; min: number; max: number; imMinus: number; jeFesteEinnahmen: unknown } } | null | undefined;
 const jePunkt = (f: (x: NonNullable<ReturnType<typeof g>>) => string) => GRUPPEN.map((gr) => [gr, ...PUNKT_TEXT.map((_, i) => (g(i, gr) ? f(g(i, gr)!) : NV.replace("nicht vorhanden", "n. v.")))]);
+// ---------- Kredite je Team und Saison ----------
+const krediteJeSaison = (() => {
+  const alle = new Map<string, Auszug["kredite"][number]>();
+  for (const a of punkte) if (a) for (const k of a.kredite) alle.set(k.id, k);
+  const je = new Map<string, { team: string; saison: string; zahl: number; summe: number; saisonKredite: number }>();
+  for (const k of alle.values()) {
+    const key = `${k.team}|${k.seit}`;
+    const z = je.get(key) ?? { team: klubName.get(k.team)?.name ?? k.team, saison: k.seit, zahl: 0, summe: 0, saisonKredite: 0 };
+    z.zahl += 1;
+    z.summe = r(z.summe + k.summe);
+    if (k.zweck === "saison") z.saisonKredite += 1;
+    je.set(key, z);
+  }
+  const zeilen = [...je.values()];
+  const jeSaison = [...new Set(zeilen.map((z) => z.saison))].sort().map((saison) => {
+    const l = zeilen.filter((z) => z.saison === saison);
+    return { saison, teams: l.length, kredite: summe(l.map((z) => z.zahl)), summe: r(summe(l.map((z) => z.summe))), teamsMitMehrAlsEinem: l.filter((z) => z.zahl > 1).length };
+  });
+  return { jeSaison, mehrAlsEiner: zeilen.filter((z) => z.zahl > 1).sort((x, y) => y.zahl - x.zahl || y.summe - x.summe), jeTeam: zeilen };
+})();
+/** Auslandskredite: Aufnahmen aus den Buchungen (`auslandsbuch.json`), Restschuld aus dem letzten Stand. */
+const auslandsKredite = (() => {
+  const jeZeit = ZEITRAEUME.map((z) => {
+    const scheibe = buchScheibe(z.von, z.bis);
+    if (!scheibe) return { name: z.name, daten: null };
+    const auf = scheibe.filter((x) => x.art === "kredit_aufnahme" && x.betrag > 0);
+    const jeKlub = new Map<string, number>();
+    for (const x of auf) jeKlub.set(x.klub, (jeKlub.get(x.klub) ?? 0) + 1);
+    return { name: z.name, daten: { kredite: auf.length, summe: r(summe(auf.map((x) => x.betrag))), klubs: jeKlub.size, klubsMitMehrAlsEinem: [...jeKlub].filter(([, n]) => n > 1).map(([id, n]) => `${klubName.get(id)?.name ?? id} (${n})`) } };
+  });
+  const offen = (letzter.ausland ?? []).flatMap((t) => t.kredite ?? []);
+  return { jeZeitraum: jeZeit, offen: { zahl: offen.length, restschuld: r(summe(offen.map((k) => k.rest))) } };
+})();
+
+// ---------- Liga 2: kommt sie aus dem Dauerkredit? ----------
+const liga2Kredit = (() => {
+  const am = (i: number) => {
+    const a = punkte[i];
+    if (!a) return null;
+    const teams = new Set((p4 ?? a).teams.filter((t) => t.liga === "liga2").map((t) => t.id));
+    const aktiv = a.kredite.filter((k) => teams.has(k.team) && k.status !== "paid");
+    return { teams, klubsMitKredit: new Set(aktiv.map((k) => k.team)).size, restschuld: r(summe(aktiv.map((k) => k.rest))), alle: a.kredite.filter((k) => teams.has(k.team)) };
+  };
+  const fluss = (von: number, bis: number) => {
+    const a = am(von);
+    const b = am(bis);
+    if (!a || !b) return null;
+    const alte = new Map(a.alle.map((k) => [k.id, k] as const));
+    const neu = b.alle.filter((k) => !alte.has(k.id));
+    const neuSumme = summe(neu.map((k) => k.summe));
+    const restB = new Map(b.alle.map((k) => [k.id, k.rest] as const));
+    // Tilgung = alte Restschuld plus Neuaufnahmen minus Restschuld danach.
+    const tilgung = summe(a.alle.map((k) => k.rest)) + neuSumme - summe([...restB.values()]);
+    return { neuverschuldung: r(neuSumme), davonSaisonKredite: r(summe(neu.filter((k) => k.zweck === "saison").map((k) => k.summe))), tilgung: r(tilgung) };
+  };
+  const s = am(3);
+  const m = am(4);
+  return {
+    startS2: s ? { klubsMitKredit: s.klubsMitKredit, klubs: s.teams.size, restschuld: s.restschuld } : null,
+    mitteS2: m ? { klubsMitKredit: m.klubsMitKredit, klubs: m.teams.size, restschuld: m.restschuld } : null,
+    saison1: fluss(0, 2),
+    wechsel: fluss(2, 3),
+    mitte2: fluss(3, 4),
+  };
+})();
+
+// ---------- Vorverträge, Direktkäufe im Ausland, Gebote des Auslands ----------
+const alleAus = <T extends { id: string }>(f: (a: Auszug) => T[]) => [...new Map(punkte.flatMap((a) => (a ? f(a) : [])).map((x) => [x.id, x] as const)).values()];
+const spielerName = (p: string) => letzter.spieler[p]?.[0] ?? p;
+const vorvertraege = (() => {
+  const l = alleAus((a) => a.vorvertraege ?? []);
+  const jeStatus: Record<string, number> = {};
+  for (const v of l) jeStatus[v.status] = (jeStatus[v.status] ?? 0) + 1;
+  return { zahl: l.length, jeStatus, insAusland: l.filter((v) => v.ausland && v.status === "vollzogen").length, vollzogen: l.filter((v) => v.status === "vollzogen").length };
+})();
+const direktkaeufeAusland = gebAusl
+  .filter((x) => x.status === "ausgefuehrt")
+  .map((x) => ({ saison: x.saison, team: klubName.get(x.kaeufer)?.name ?? x.kaeufer, spieler: spielerName(x.p), von: x.verkaeufer, betrag: x.betrag }));
+
+// ---------- Kasse unter 0 / Fehler ----------
+type Tag = { art: string; punkt?: string; saison?: string; spieltag?: number | null; matchdayId?: string | null; team?: string; verkaeufer?: string; spieler?: string; teams?: string[]; betrag?: number; kader?: number; grund?: string; text?: string; quelle?: string; id?: string };
+const berichte = path.resolve(opt("berichte") ?? path.join(path.dirname(staende), "berichte"));
+const tagDatei = path.join(berichte, "tagescheck.jsonl");
+const tage: Tag[] | null = fs.existsSync(tagDatei) ? fs.readFileSync(tagDatei, "utf8").split("\n").filter(Boolean).map((z) => JSON.parse(z) as Tag) : null;
+const logDatei = opt("log") ?? "/tmp/lauf.log";
+const logZeilen = fs.existsSync(logDatei) ? fs.readFileSync(logDatei, "utf8").split("\n") : null;
+
+const kasseJePunkt = punkte.map((a, i) => (a ? klubs(a).filter((k) => k.kasse < -0.005).map((k) => ({ punkt: PUNKT_TEXT[i]!, team: k.name, betrag: r(k.kasse, 2) })) : null));
+/** Zustaende aus dem Tagescheck je Klub zusammengefasst: erster Spieltag, Zahl, schlimmster Wert. */
+function jeKlubZusammen(art: string, wert: (t: Tag) => number) {
+  const m = new Map<string, { team: string; saison: string; erster: string; mal: number; schlimmster: number }>();
+  for (const t of tage ?? []) {
+    if (t.art !== art) continue;
+    const key = `${t.team}|${t.saison}`;
+    const z = m.get(key) ?? { team: klubName.get(t.team!)?.name ?? t.team!, saison: t.saison!, erster: `${t.punkt} (Spieltag ${t.spieltag ?? "?"})`, mal: 0, schlimmster: wert(t) };
+    z.mal += 1;
+    z.schlimmster = Math.min(z.schlimmster, wert(t));
+    m.set(key, z);
+  }
+  return [...m.values()].sort((x, y) => x.schlimmster - y.schlimmster);
+}
+const doppelteBuchungen = (() => {
+  const m = new Map<string, { zahl: number; text: string }>();
+  for (const t of alleAus((a) => a.transfers)) {
+    if (!(t.fee > 0 || t.buyout > 0)) continue;
+    const team = t.typ === "buy" ? t.nach : t.von;
+    const key = [t.saison, t.matchdayId ?? "?", t.typ, team, t.p, t.fee, t.buyout].join("|");
+    const z = m.get(key) ?? { zahl: 0, text: `${t.saison} ${t.matchdayId ?? "?"} ${klubName.get(team ?? "")?.name ?? team}: ${t.typ} ${spielerName(t.p)} ${t.fee || t.buyout} C (Quelle ${t.quelle})` };
+    z.zahl += 1;
+    m.set(key, z);
+  }
+  return [...m.values()].filter((z) => z.zahl > 1).map((z) => `${z.zahl}× ${z.text}`);
+})();
+const zweiKlubs = [
+  ...punkte.flatMap((a, i) => {
+    if (!a) return [];
+    const wo = new Map<string, string[]>();
+    for (const k of klubs(a)) for (const id of k.ids) wo.set(id, [...(wo.get(id) ?? []), k.name]);
+    return [...wo].filter(([, l]) => l.length > 1).map(([p, l]) => `${PUNKT_TEXT[i]}: ${spielerName(p)} bei ${l.join(" und ")}`);
+  }),
+  ...(tage ?? []).filter((t) => t.art === "spieler_in_zwei_klubs").map((t) => `${t.saison} Spieltag ${t.spieltag}: ${spielerName(t.spieler!)} bei ${t.teams!.join(" und ")}`),
+];
+const gescheitert = (() => {
+  const l = new Map<string, { grund: string; text: string }>();
+  const nimm = (id: string, grund: string, saison: string, kaeufer: string, p: string) => l.set(id, { grund, text: `${saison} ${klubName.get(kaeufer)?.name ?? kaeufer} um ${spielerName(p)}` });
+  for (const t of tage ?? []) if (t.art === "gebot_gescheitert") nimm(t.id!, t.grund!, t.saison!, t.team!, t.spieler!);
+  for (const x of alleAus((a) => a.angebote)) if (x.status === "gescheitert") nimm(x.id, x.grund ?? "ohne Grund", x.saison, x.kaeufer, x.p);
+  for (const v of alleAus((a) => a.vorvertraege ?? [])) if (v.status === "gescheitert") nimm(v.id, `vorvertrag: ${v.grund ?? "ohne Grund"}`, v.saison, v.ziel, v.p);
+  const je = new Map<string, { zahl: number; beispiel: string }>();
+  for (const x of l.values()) {
+    const z = je.get(x.grund) ?? { zahl: 0, beispiel: x.text };
+    z.zahl += 1;
+    je.set(x.grund, z);
+  }
+  return [...je].sort((a, b) => b[1].zahl - a[1].zahl);
+})();
+/** Warnungen und Ausnahmen aus Log, KI-Laeufen und Spieltag-Buchung, je Art eine Zeile (Zahlen und Kennungen maskiert). */
+const meldungen = (() => {
+  const roh: string[] = [];
+  for (const z of logZeilen ?? []) if (/warn|error|fehler|exception|fehlgeschlagen|abgelehnt|failed/i.test(z) && !/^KONTROLLPUNKT|^STAND /.test(z)) roh.push(`Log: ${z.trim()}`);
+  for (const t of tage ?? []) if (t.art === "warnung" || t.art === "ausnahme") roh.push(`${t.art === "ausnahme" ? "AUSNAHME (Abbruch)" : t.quelle}: ${t.text}`);
+  if (!tage) for (const a of punkte) if (a) for (const w of a.laufWarnungen ?? []) roh.push(`KI-Lauf: ${w.text}`);
+  for (const w of kopf.warnungen) roh.push(`Auswertung: ${w}`);
+  const je = new Map<string, { zahl: number; beispiel: string }>();
+  for (const z of roh) {
+    const art = z.replace(/:[A-Z](-[A-Z0-9]+)+\b/g, ":<team>").replace(/\b[A-Z]{3}-\d-\d\d\b/g, "<klub>").replace(/[0-9a-f]{8,}/gi, "<id>").replace(/\d+([.,]\d+)?/g, "#").replace(/(kein_regulaerer_kredit|kredit_abgelehnt):[^:]+/, "$1:<team>").slice(0, 160);
+    const e = je.get(art) ?? { zahl: 0, beispiel: z.slice(0, 260) };
+    e.zahl += 1;
+    je.set(art, e);
+  }
+  return [...je].sort((a, b) => b[1].zahl - a[1].zahl);
+})();
+
 const kurz = (s: string) => s.replace("ablösefrei (Vertragsende)", "Vertragsende");
+// ---------- Fehlerliste ----------
+const minusTage = jeKlubZusammen("kasse_unter_0", (t) => t.betrag!);
+const kleinTage = jeKlubZusammen("kader_unter_11", (t) => t.kader!);
+const kontoFehler = punkte.flatMap((a, i) => (a?.konto?.verstoesse ?? []).map((v) => `${PUNKT_TEXT[i]}: ${v}`));
+const geprueft = tage?.filter((t) => t.art === "geprueft") ?? [];
+const KEINE = "Keine gefunden.";
+const liste = (l: string[], grenze = 40) => (l.length ? [...l.slice(0, grenze).map((x) => `- ${x}`), ...(l.length > grenze ? [`- … und ${l.length - grenze} weitere`] : [])] : [KEINE]);
+const jePunktMinus = kasseJePunkt.flatMap((l) => l ?? []);
+const jePunktKlein = punkte.flatMap((a, i) => (a ? klubs(a).filter((k) => k.ids.length < 11).map((k) => `${PUNKT_TEXT[i]}: ${k.name} mit ${k.ids.length} Spielern`) : []));
+const geprueftText = tage ? `Geprüft: ${punkte.filter(Boolean).length} Stände und ${geprueft.length} Prüfungen je Spieltag/Kontrollpunkt.` : `Geprüft: ${punkte.filter(Boolean).length} Stände. JE SPIELTAG NICHT GEPRÜFT (${tagDatei} fehlt).`;
+const fehlerMd = [
+  `# Fehlerliste Lauf ${lauf}`,
+  `${geprueftText} ${logZeilen ? `Log: ${logDatei}.` : "LOG NICHT GEPRÜFT (nicht gefunden)."}`,
+  "",
+  "## Kasse unter 0",
+  ...liste([...minusTage.map((x) => `${x.saison} ${x.team}: ${x.mal}× im Minus, zuerst ${x.erster}, tiefstens ${x.schlimmster} C`), ...jePunktMinus.map((x) => `Stand ${x.punkt}: ${x.team} ${x.betrag} C`)], 80),
+  "## Kader unter 11",
+  ...liste([...kleinTage.map((x) => `${x.saison} ${x.team}: ${x.mal}× unter 11, zuerst ${x.erster}, kleinster Kader ${x.schlimmster}`), ...jePunktKlein.map((x) => `Stand ${x}`)], 80),
+  "## Doppelte Buchungen (Spieler, Betrag, Team, Spieltag)",
+  ...liste(doppelteBuchungen),
+  "## Kasse ungleich Kontoauszug",
+  ...liste(kontoFehler),
+  "## Spieler in zwei Klubs",
+  ...liste([...new Set(zweiKlubs)]),
+  "## Gescheiterte Gebote nach Grund",
+  ...liste(gescheitert.map(([grund, v]) => `${grund}: ${v.zahl} (z. B. ${v.beispiel})`)),
+  "## Warnungen und Ausnahmen",
+  ...liste(meldungen.map(([, v]) => `${v.zahl}× ${v.beispiel}`), 60),
+];
+
+// ---------- Übersicht oben (höchstens 25 Zeilen) ----------
+const ligaWert = (i: number, gr: string, f: (x: NonNullable<ReturnType<typeof g>>) => unknown) => (g(i, gr) ? String(f(g(i, gr)!)) : "n. v.");
+const reihe = (gr: string, f: (x: NonNullable<ReturnType<typeof g>>) => unknown) => PUNKT_TEXT.map((_, i) => ligaWert(i, gr, f)).join(" / ");
+const quotePct = (x: NonNullable<ReturnType<typeof g>>) => (typeof x.gehaltZuFestPct === "string" ? "n. v." : x.gehaltZuFestPct.mittel);
+const falsch = Object.entries(kopf.stempel.neu).filter(([, v]) => v !== "ok").map(([k, v]) => `${k} ${v}`);
+const uebersicht: string[] = [
+  `## Übersicht (Reihen: ${PUNKT_TEXT.join(" / ")})`,
+  `- Neue Stempel: ${falsch.length ? `NICHT OK: ${falsch.join(", ")}` : "alle ok"}; Weltfaktor S1 ${kopf.weltfaktorS1}, S2 ${kopf.weltfaktorS2}`,
+  `- Gehalt/fest % Liga 1: ${reihe("uns L1", quotePct)}`,
+  `- Gehalt/fest % Liga 2: ${reihe("uns L2", quotePct)}`,
+  `- Kasse Ø Liga 1: ${reihe("uns L1", (x) => x.kasse.mittel)}`,
+  `- Kasse Ø Liga 2: ${reihe("uns L2", (x) => x.kasse.mittel)}`,
+  `- Kader Ø Liga 1 | 2: ${reihe("uns L1", (x) => x.kader.mittel)} | ${reihe("uns L2", (x) => x.kader.mittel)}`,
+  `- Klubs (unsere) unter 11 je Stand: ${PUNKT_TEXT.map((_, i) => (punkte[i] ? klubs(punkte[i]!).filter((k) => k.uns && k.ids.length < 11).length : "n. v.")).join(" / ")}`,
+  `- Klubs (alle) im Minus je Stand: ${kasseJePunkt.map((l) => l?.length ?? "n. v.").join(" / ")}; je Spieltag betroffen: ${tage ? minusTage.length : "n. v."}`,
+  ...jeZeitraum.map((z) => (z.daten ? `- ${z.name}: ${z.daten.gesamt} Wechsel (${KATEGORIEN.filter((k) => z.daten!.jeArt[k]).map((k) => `${k} ${z.daten!.jeArt[k]}`).join(", ")})` : `- ${z.name}: ${NV}`)),
+  `- Vorverträge: ${vorvertraege.zahl}, vollzogen ${vorvertraege.vollzogen}. Direktkäufe im Ausland: ${direktkaeufeAusland.length}. Gebote des Auslands auf unsere: ${angListe.length}.`,
+  `- Kredite je Saison (Zahl/Summe/Teams mit >1): ${krediteJeSaison.jeSaison.map((x) => `${x.saison} ${x.kredite}/${x.summe}/${x.teamsMitMehrAlsEinem}`).join("; ") || "keine"}; Ausland offen ${auslandsKredite.offen.zahl} (${auslandsKredite.offen.restschuld} C)`,
+  `- Liga 2: Klubs mit Kredit Start S2 ${liga2Kredit.startS2?.klubsMitKredit ?? "n. v."}, Mitte S2 ${liga2Kredit.mitteS2?.klubsMitKredit ?? "n. v."}; Neuverschuldung/Tilgung: S1 ${liga2Kredit.saison1 ? `${liga2Kredit.saison1.neuverschuldung}/${liga2Kredit.saison1.tilgung}` : "n. v."}, Wechsel ${liga2Kredit.wechsel ? `${liga2Kredit.wechsel.neuverschuldung}/${liga2Kredit.wechsel.tilgung}` : "n. v."}, S2 ${liga2Kredit.mitte2 ? `${liga2Kredit.mitte2.neuverschuldung}/${liga2Kredit.mitte2.tilgung}` : "n. v."}`,
+  `- Fehlerliste fehler-${lauf}.md: doppelte Buchungen ${doppelteBuchungen.length}, Kasse ≠ Konto ${kontoFehler.length}, in zwei Klubs ${new Set(zweiKlubs).size}, gescheiterte Gebote ${summe(gescheitert.map(([, v]) => v.zahl))}, Arten von Warnungen ${meldungen.length}`,
+];
+Object.assign(ergebnis, { krediteJeSaison, auslandsKredite, liga2Kredit, vorvertraege, direktkaeufeAusland, kasseUnter0: { jePunkt: jePunktMinus, jeSpieltag: tage ? minusTage : NV } });
+
 const md: string[] = [
   `# Lauf ${lauf}`,
+  ...uebersicht,
+  "",
   `Commit ${String(kopf.commit).slice(0, 10)} · Save ${kopf.saveId} · Weltfaktor S1 ${kopf.weltfaktorS1}, S2 ${kopf.weltfaktorS2}`,
   `Neue Stempel: ${Object.entries(kopf.stempel.neu).map(([k, v]) => `${k} ${v}`).join(", ")}. Nicht ok am Start: ${kopf.stempel.nichtOkAmStart.join(", ") || "keiner"}.`,
   kopf.fehlendeStaende.length ? `Stände ${NV}: ${kopf.fehlendeStaende.join(", ")}` : "",
@@ -521,6 +740,17 @@ const md: string[] = [
   "",
   `## Kredite (${kredite.stand})`,
   `${kredite.zahl} Kredite, ${kredite.summe} C; Notkredite nicht messbar. ${Object.entries(kredite.jeLiga).map(([k, v]) => `${k}: Restschuld ${v.restschuld}, Jahresrate ${v.jahresrate}`).join("; ")}. Höchste: ${kredite.hoechstVerschuldet.map((x) => `${x.klub} ${x.restschuld}`).join(", ") || "keine"}.`,
+  "## Kredite je Team und Saison (mehr als einer)",
+  krediteJeSaison.mehrAlsEiner.length ? tab(["Team", "Saison", "Zahl", "davon Saison-Kredit", "Summe C"], krediteJeSaison.mehrAlsEiner.map((x) => [x.team, x.saison, x.zahl, x.saisonKredite, x.summe])) : "Kein Team hat mehr als einen Kredit je Saison.",
+  `Auslandskredite (Aufnahmen): ${auslandsKredite.jeZeitraum.map((z) => (z.daten ? `${z.name}: ${z.daten.kredite}, ${z.daten.summe} C, ${z.daten.klubs} Klubs${z.daten.klubsMitMehrAlsEinem.length ? `, mehr als einer: ${z.daten.klubsMitMehrAlsEinem.join(", ")}` : ""}` : `${z.name}: ${NV}`)).join("; ")}. Offen: ${auslandsKredite.offen.zahl}, ${auslandsKredite.offen.restschuld} C.`,
+  "## Liga 2: aus dem Dauerkredit?",
+  `Klubs mit offenem Kredit: Start S2 ${liga2Kredit.startS2 ? `${liga2Kredit.startS2.klubsMitKredit} von ${liga2Kredit.startS2.klubs} (Restschuld ${liga2Kredit.startS2.restschuld})` : NV}; nach Mitte S2 ${liga2Kredit.mitteS2 ? `${liga2Kredit.mitteS2.klubsMitKredit} von ${liga2Kredit.mitteS2.klubs} (Restschuld ${liga2Kredit.mitteS2.restschuld})` : NV}.`,
+  tab(["Zeitraum", "Neuverschuldung", "davon Saison-Kredite", "Tilgung"], ([["Draft → Ende S1", liga2Kredit.saison1], ["Saisonwechsel", liga2Kredit.wechsel], ["Start S2 → Mitte S2", liga2Kredit.mitte2]] as const).map(([n, x]) => (x ? [n, x.neuverschuldung, x.davonSaisonKredite, x.tilgung] : [n, NV]))),
+  "## Vorverträge, Ausland",
+  `Vorverträge: ${vorvertraege.zahl} (${Object.entries(vorvertraege.jeStatus).map(([k, v]) => `${k} ${v}`).join(", ") || "keine"}); ins Ausland vollzogen ${vorvertraege.insAusland}.`,
+  `Direktkäufe im Ausland: ${direktkaeufeAusland.length ? direktkaeufeAusland.slice(0, 15).map((x) => `${x.team} ${x.spieler} (${x.betrag} C, ${x.saison})`).join("; ") : "keine"}.`,
+  "## Kasse unter 0",
+  tage ? (minusTage.length ? tab(["Team", "Saison", "zuerst", "Spieltage/Punkte", "tiefstens"], minusTage.slice(0, 20).map((x) => [x.team, x.saison, x.erster, x.mal, x.schlimmster])) : "Nie (je Spieltag geprüft).") : `Je Spieltag nicht messbar. An den Ständen: ${jePunktMinus.map((x) => `${x.punkt} ${x.team} ${x.betrag}`).join("; ") || "keine"}`,
   "## Geldbilanz (C)",
   tab(["Zeitraum/Gruppe", "Start", "Quellen", "Senken", "Transfers/Umlagen", "Kredite", "netto Saisonende/Start", "Ende", "Rest"], geldbilanz.flatMap((z) => {
     type Zeile = { geldStart: number; quellen: number; senken: number; transfersUndUmlagenUeberLigagrenze?: number; transfersUndUmlagenUeberGrenze?: number; krediteNetto?: number; saisonendeNetto?: number; startbudget?: number; geldEnde: number; rest: number };
@@ -553,4 +783,6 @@ const md: string[] = [
 fs.mkdirSync(ausgabe, { recursive: true });
 fs.writeFileSync(path.join(ausgabe, "ergebnis.json"), JSON.stringify(ergebnis, null, 1));
 fs.writeFileSync(path.join(ausgabe, "ergebnis.md"), `${md.filter((z) => z !== "").join("\n")}\n`);
-console.log(`geschrieben: ${path.join(ausgabe, "ergebnis.md")} und ergebnis.json`);
+const fehlerPfad = path.join(path.dirname(ausgabe), `fehler-${lauf}.md`);
+fs.writeFileSync(fehlerPfad, `${fehlerMd.filter((z) => z !== "").join("\n")}\n`);
+console.log(`geschrieben: ${path.join(ausgabe, "ergebnis.md")}, ergebnis.json und ${fehlerPfad}`);
