@@ -551,9 +551,8 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 
 /* Profilkopf im Regieband (Sichtung 16.12.): Name und Team wurden zu „Cam…“ gekürzt, weil sieben Reiter und der Zustand das Band füllten.
    Reiter etwas enger, „Zurück“ nur als Pfeil (Hover sagt es), der Namensblock behält seine Breite, die Marke läuft nicht mehr zu. */
-.fb-band:has(.spr-slot) { gap: 0.5em; }
 .fb-band:has(.spr-slot) .foundation-subnav-item { padding: 0.4em 0.38em; letter-spacing: 0.05em; }
-.fb-band:has(.spr-slot) .fb-rechts { gap: 0.4em; }
+
 .spr-slot .spr-zurueck__text { display: none; }
 .spr-slot > div:has(> .spr-kopf__name) { flex: 1 1 13em !important; min-width: 13em !important; }
 /* Sichtung 19.12.: Der Name schrumpfte bis auf „A“ und das Schild („Söldner …“) lief am Rand aus. Jetzt hat der Name Vorrang (mindestens 5,5 em),

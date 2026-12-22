@@ -7,20 +7,21 @@
   align-items: stretch;
   justify-content: flex-start;
   gap: 0.5em;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   font-size: inherit;
   background: none;
 }
 .fb-kz .fb-kz-kachel {
-  /* Feste Breite in beiden Zeilen: die Kacheln stehen genau untereinander (PM-Sichtung 22.12.). */
-  flex: 0 1 11em;
+  /* Feste Breite auf jeder Seite und in beiden Zeilen: die Kacheln stehen an derselben Stelle und genau untereinander (Chris 22.12.). */
+  flex: 0 0 10.6em;
+  width: 10.6em;
   min-width: 0;
   overflow: hidden;
   font: inherit;
   color: var(--bc-tinte);
   text-align: left;
-  padding: 0.28em 1.15em 0.34em 1.2em;
+  padding: 0.28em 0.9em 0.34em 1.05em;
   background: rgba(14, 19, 29, 0.82);
   border: 1px solid var(--bc-linie);
   border-top: 2px solid var(--bc-gold);
@@ -72,6 +73,17 @@
 .fb-kz .fb-kz-toepfe em {
   font-style: normal;
 }
+/* Gehälter über dem Budget: rot, wie auf der Finanzseite. */
+.fb-kz .fb-kz-toepfe em.is-ueber {
+  color: var(--bc-warn);
+  font-weight: 700;
+}
+/* Die vierte Kachel (Cash mit beiden Töpfen) ist breiter, in Zeile 2 die vierte ebenso, damit die Kanten bündig bleiben. */
+.fb-kz .fb-kz-cash,
+.fb-kz--seite .fb-sk-kacheln > .fb-kz-kachel:nth-child(4) {
+  flex-basis: 13.6em;
+  width: 13.6em;
+}
 
 /*
  * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
@@ -103,8 +115,8 @@
   justify-content: flex-end;
 }
 .fb-kz--seite .fb-kz-kachel {
-  flex-basis: 11em;
-  width: 11em;
+  flex-basis: 10.6em;
+  width: 10.6em;
 }
 .fb-kz .fb-kz-kachel.is-warn {
   border-top-color: var(--bc-acht, #f0a040);

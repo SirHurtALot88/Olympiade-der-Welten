@@ -781,6 +781,8 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 
 .foundation-shell.app-shell {
   width: calc(100vw - 24px);
+  /* Die 48 px unten von `.app-shell` ergaben auf fast jeder Seite 2 bis 8 px Seitenscroll (Sichtung 22.12., K9). */
+  padding-bottom: 32px;
 }
 
 .foundation-loading-shell {
