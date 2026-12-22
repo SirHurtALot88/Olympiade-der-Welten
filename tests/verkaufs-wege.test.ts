@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { abloeseKern } from "@/lib/market/abloese-modell";
 import { listeFindet, verkaufsChanceAus, vermittlerFindet, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { stempleVerkaufsWege, stempleVerkaufsWegeNeuesSpiel, verkaufsWegeFuer } from "@/lib/resolve/verkaufs-wege";
 
@@ -59,6 +60,19 @@ describe("Wurf", () => {
   it("derselbe Spieler bekommt bei jedem Nachfragen dieselbe Antwort", () => {
     const c = { vermittler: 0.5, liste: 0.3, gefragt: false };
     expect(vermittlerFindet(stand(0), "a", c)).toBe(vermittlerFindet(stand(0), "a", c));
+  });
+});
+
+describe("letztes Vertragsjahr", () => {
+  const wert = (restSaisons: number, vertragsBoden: boolean) => abloeseKern({ normal: true, vertragsBoden, marktwert: 100, bracketFaktor: 1, restSaisons }).richtpreis;
+  it("im Winterfenster nicht unter 65 % vom Marktwert (ohne die Regel 50 %)", () => {
+    expect(wert(0.5, false)).toBe(50);
+    expect(wert(0.5, true)).toBe(65);
+  });
+  it("Saisonbeginn und lange Vertraege bleiben, ausgelaufen ist weiter abloesefrei", () => {
+    expect(wert(1, true)).toBe(75);
+    expect(wert(2, true)).toBe(100);
+    expect(wert(0, true)).toBe(0);
   });
 });
 

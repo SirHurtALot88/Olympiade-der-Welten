@@ -58,6 +58,8 @@ Drei Spieler von Death Peaches (Restvertrag 1): Käufer fanden sich bei Cold Ste
 
 Gilt nur zusammen mit `normalPreis`, für Mensch und KI gleich.
 
+**Letztes Vertragsjahr:** Der Verkaufswert fällt durch den auslaufenden Vertrag bis einschließlich Winterfenster nicht unter 65 % vom Marktwert (vorher 50 %). Nach Vermittler (94 %) und Gebühr bleiben so rund 56 %. Kaufpreis, Angebote und Verkauf lesen dieselbe Zahl, für Mensch, KI und Ausland, deshalb bringt Kaufen und Weiterverkaufen dadurch nichts. Der Abschlag für Überzählige (Abgabedruck) kommt weiter obendrauf.
+
 | | Spielervermittler | Transferliste | Direkte Anfrage ohne Liste |
 |---|---|---|---|
 | Betrag | Schätzung 94 % vom Verkaufswert, Angebot 89 bis 99 % | 90 bis 100 %, gefragte Stars bis 110 % | wie bisher, meist über dem Marktwert |

@@ -31,7 +31,7 @@ export function chanceText(chance: number): string {
   return `Chance bis zum nächsten Fenster: etwa ${Math.min(95, Math.max(5, Math.round((chance * 100) / 5) * 5))} %`;
 }
 
-export type VermittlerImPostfach = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubName: string; betrag: number };
+export type VermittlerImPostfach = { angebotId: string; ausland: boolean; status: "offen" | "angenommen"; klubName: string; betrag: number; wechsel: string | null };
 
 export type VermittlerAuftragAnzeige = {
   activePlayerId: string;
@@ -122,8 +122,8 @@ export default function VermittlerKasten(props: {
         <small data-testid={da ? "tm-vermittler-angebote" : "tm-vermittler-keine-angebote"}>
           {da
             ? da.status === "offen"
-              ? `Bei Zusage wechselt der Spieler ${props.wechselZeit ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
-              : `Der Spieler wechselt ${props.wechselZeit ?? "jetzt"} zu diesem Betrag.`
+              ? `Bei Zusage wechselt der Spieler ${da.wechsel ?? "sofort"}. Ohne deine Zusage wird der Spieler nicht verkauft.`
+              : `Der Spieler wechselt ${da.wechsel ?? "jetzt"} zu diesem Betrag.`
             : props.wege
               ? `Noch hat sich niemand gemeldet. Er fragt nach jedem Spieltag wieder. ${chanceText(props.wege.chanceVermittler)}.`
               : `${umfrageSatz(auftrag, pr)} Er fragt wieder nach jedem Spieltag.`}

@@ -13,8 +13,7 @@ import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
-import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
-import { naechstesVerkaufsFenster, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
+import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
 import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
@@ -46,10 +45,10 @@ function basis(input: Eingabe) {
   };
 }
 
-/** Wann der Wechsel nach einer Zusage laeuft, in Worten. */
+/** Wann der Wechsel nach einer Zusage an einen Klub unserer Ligen laeuft, in Worten. */
 function wechselTermin(gameState: GameState): string {
-  if (isTransferBuyPhaseOpen(gameState)) return "sofort";
-  return `im Fenster ${VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)]}`;
+  const fenster = vermittlerWechselTermin(gameState, false);
+  return fenster == null ? "sofort" : `im Fenster ${fenster}`;
 }
 
 /** Was beim Verkauf noch vom Betrag abgeht (nur wo das Gehalt nicht je Spieltag gebucht wird, sonst 0). */
