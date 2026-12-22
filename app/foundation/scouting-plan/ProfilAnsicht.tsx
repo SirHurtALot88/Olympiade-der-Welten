@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import type { ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
 import { SCOUT_KRAFT_PROFILE_MAX } from "@/lib/scouting/scout-kraft-zahlen";
@@ -271,7 +272,7 @@ export default function ProfilAnsicht(p: Props) {
               <span className="sp-gk">Die anderen Teams scouten auch · Gerüchte</span>
               {ansicht.geruechte.map((g) => (
                 <div key={g.id}>
-                  <img src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" />
+                  <OptimizedMediaImage src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" fallbackLabel={g.team.slice(0, 2)} />
                   <span>
                     <b>{g.team}</b> · gesucht: {g.was}
                   </span>
