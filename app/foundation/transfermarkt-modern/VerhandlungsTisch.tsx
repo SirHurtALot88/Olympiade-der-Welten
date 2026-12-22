@@ -813,7 +813,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <span>Gegenangebot</span><b className="t">{betragC(neg.forderungAufschlaege.gegenangebot)}</b>
                 </div>
               ) : null}
-              {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
+              {warumZeilen.length > 0 || !stand ? <h4>Warum {pr.er} so reagiert</h4> : null}
               {warumZeilen.length > 0 || !stand ? <div className="mag">
                 {warumGruende
                   .map((e) => (<div key={e.key} className={e.tone === "positive" ? "p" : "m"} title={e.reason}><i>{e.tone === "positive" ? "+" : "−"}</i><span>{e.label}</span></div>))}
@@ -975,10 +975,10 @@ export default function VerhandlungsTisch(props: TischProps) {
               )}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
-                <div className="wann" role="group" aria-label="Wann soll er kommen?" data-testid="tm-wann">
+                <div className="wann" role="group" aria-label={`Wann soll ${pr.er} kommen?`} data-testid="tm-wann">
                   <span>Wann soll {pr.er} kommen?</span>
                   <button type="button" className={`knopf klein ${wann === "sofort" ? "haupt" : ""}`} aria-pressed={wann === "sofort"} onClick={() => { setWann("sofort"); if (fenster) setAntwort(null); }} data-testid="tm-wann-sofort"
-                    title={sofort.abSpieltag == null ? "Er darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld." : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
+                    title={sofort.abSpieltag == null ? `${pr.Er} darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld.` : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
                     {sofort.abSpieltag == null ? "Sofort" : `Sofort · ab Spieltag ${sofort.abSpieltag}`}
                   </button>
                   <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => { setWann("fenster"); if (fenster) setAntwort(null); }} data-testid="tm-wann-fenster"
@@ -1136,7 +1136,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               </>)}
               {modus === "kauf" && (<>
-              <h4>Kaderränge, wenn er kommt</h4>
+              <h4>Kaderränge, wenn {pr.er} kommt</h4>
               <div className="rw">
                 {props.wirkungen
                   .filter((w) => w.nachherBest !== w.vorher || w.nachherSchlecht !== w.vorher)
