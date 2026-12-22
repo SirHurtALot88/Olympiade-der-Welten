@@ -59,7 +59,7 @@ const endlich = (x: unknown): x is number => typeof x === "number" && Number.isF
 export function baueKopfKennzahlen(input: {
   gameState: GameState;
   teamId: string;
-  /** Bewertungen je Spieler (`ovrNormalized`); ohne sie gilt `player.ovr`. */
+  /** Bewertungen je Spieler (`ovrNormalized`); ohne sie ist der Wert unbekannt. */
   ovrVon: (playerId: string) => number | null | undefined;
   /** Marktwert je Spieler aus den Bewertungen (Vergleichsfeld „Liga“ des Kaderwerts, wie auf der Team-Seite). */
   mwVon: (playerId: string) => number | null | undefined;
@@ -78,8 +78,10 @@ export function baueKopfKennzahlen(input: {
   const ligaTeams = tier ? new Set(getLeagueTeamIds(gameState, tier)) : null;
 
   const verletzt = verletzteIdsVon(gameState);
+  // Nur die Bewertung, nie die Grundwerte des Spielers (`player.ovr`/`rating`): die sind alt und zeigten in Reitern ohne
+  // Bewertungen andere Zahlen als die Team-Seite (Chris 22.12.). Fehlt sie, steht „?“.
   const ovrFuer = (id: string): number | null => {
-    const v = ovrVon(id) ?? spielerVonId.get(id)?.ovr ?? spielerVonId.get(id)?.rating;
+    const v = ovrVon(id);
     return endlich(v) ? v : null;
   };
 

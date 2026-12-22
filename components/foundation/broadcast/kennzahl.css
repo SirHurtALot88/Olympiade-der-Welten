@@ -1,6 +1,7 @@
 /*
- * Allgemeine Kennzahlen in der ersten Kopfzeile (Chris 21.12.). Maße in em (das Band legt die Schriftgröße fest, `--fb-u`),
- * Kacheln im Stil der Seitenkacheln (Schrägkante, Goldrand oben).
+ * DAS Kachel-Layout der Kopfzeilen (Chris 21.12. und 22.12.): jede Kennzahl oben, auf jeder Seite und in beiden Zeilen, ist diese
+ * Kachel (`KennzahlKachel`, `Kennzahl.tsx`) mit dieser Hover-Karte. Keine eigene Kachel und keinen eigenen Hover daneben bauen
+ * (Wächter `tests/kennzahl-kachel-einheit.test.ts`). Maße in em (das Band legt die Schriftgröße fest, `--fb-u`).
  */
 .fb-kz.bc {
   display: flex;
@@ -159,4 +160,98 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Orange/grüne Kanten als Zustand der Kachel. */
+.fb-kz .fb-kz-kachel.is-gut {
+  border-top-color: var(--bc-gut);
+}
+/* Werte in der Kachel, die nach Dringlichkeit gefärbt sind (Postfach). */
+.fb-kz .fb-kz-kachel strong .is-acht {
+  color: var(--bc-acht, #f3b54a);
+}
+.fb-kz .fb-kz-kachel strong .is-warn {
+  color: var(--bc-warn);
+}
+.fb-kz .fb-kz-kachel strong {
+  white-space: nowrap;
+}
+
+/* Hover-Karte: reine Erklärung (Kacheln ohne Liste). */
+.bc-hk__text {
+  max-width: 340px;
+  white-space: pre-line;
+  line-height: 1.35;
+  color: var(--bc-tinte);
+  font-size: 13px;
+}
+
+/* Mini-GuV der Cash-Kachel: Posten, Balken (Größe der Saison), bisher, noch bis Saisonende. */
+.bc-hk.kz-hk-guv {
+  max-width: min(520px, calc(100vw - 16px));
+}
+.kz-guv {
+  display: grid;
+  grid-template-columns: minmax(130px, auto) 90px minmax(58px, auto) minmax(58px, auto);
+  column-gap: 12px;
+  row-gap: 3px;
+  align-items: center;
+}
+.kz-guv__zahl {
+  text-align: right;
+  font-weight: 700;
+}
+.kz-guv__zeile {
+  display: contents;
+}
+.kz-guv__kopf {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+  font-weight: 600;
+}
+.kz-guv__summe {
+  color: var(--bc-creme);
+  font-weight: 700;
+}
+.kz-guv__linie {
+  height: 1px;
+  background: var(--bc-linie);
+}
+.kz-guv__null {
+  color: var(--bc-stumm);
+}
+.kz-guv__balken {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(244, 230, 196, 0.08);
+  overflow: hidden;
+}
+.kz-guv__balken i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bc-gut);
+}
+.kz-guv__balken.is-aus i {
+  background: var(--bc-warn);
+}
+.kz-guv__ende {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--bc-linie);
+}
+.kz-guv__ende b {
+  text-align: right;
+  font-size: 16px;
+  color: var(--bc-creme);
+}
+.bc-hk.kz-hk-guv .bc-hk__klein {
+  white-space: normal;
+  max-width: 420px;
 }

@@ -3,27 +3,15 @@
 import type { ReactNode } from "react";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
-import { KennzahlKachel } from "@/app/foundation/shell/FoundationKopfKennzahlen";
-import type { KennzahlKarte } from "@/app/foundation/team-modern/TeamKennzahlen";
+import { KennzahlKachel, type KennzahlKachelProps } from "@/components/foundation/broadcast/Kennzahl";
 
 /**
  * KENNZAHLEN DER SEITE in der zweiten Kopfzeile (Chris 21.12. abends): auf allen Teamseiten dieselbe Form, höchstens 5 Kacheln,
  * nur Zahlen, die es im Spiel schon gibt. Die Kacheln stehen genau unter denen der ersten Zeile (gleiche linke Kante, Breite und
- * Abstand, `foundation-kopf-kennzahlen.css`). Zeile 1 wird hier nicht wiederholt.
+ * Abstand, `components/foundation/broadcast/kennzahl.css`). Zeile 1 wird hier nicht wiederholt. Kachel und Hover sind die
+ * offizielle `KennzahlKachel`; eigene Kacheln daneben sind nicht erlaubt.
  */
-export type SeitenKachel = {
-  id: string;
-  label: string;
-  gross: ReactNode;
-  klein: ReactNode;
-  titel: string;
-  karte?: KennzahlKarte | null;
-  hover?: ReactNode;
-  tipp?: string;
-  onKlick?: () => void;
-  warnt?: boolean;
-  testId: string;
-};
+export type SeitenKachel = Omit<KennzahlKachelProps, "testId"> & { id: string; testId: string };
 
 /** Eine Seite, die ihre Kacheln selbst rechnet (Depth Chart, Transfers …), bekommt von der Team-Seite diese Funktion. */
 export type SeitenKopfZeile = (kacheln: ReadonlyArray<SeitenKachel>) => ReactNode;
@@ -46,8 +34,8 @@ export default function FoundationSeitenKennzahlen({
       <div className="bc fb-kz fb-kz--seite" data-testid={testId}>
         <div className="fb-sk-vorne">{vorne}</div>
         <div className="fb-sk-kacheln">
-          {kacheln.slice(0, 5).map(({ id, karte, ...rest }) => (
-            <KennzahlKachel key={id} karte={karte ?? null} {...rest} />
+          {kacheln.slice(0, 5).map(({ id, ...rest }) => (
+            <KennzahlKachel key={id} {...rest} />
           ))}
         </div>
         {hinten ? <div className="fb-sk-hinten">{hinten}</div> : null}
