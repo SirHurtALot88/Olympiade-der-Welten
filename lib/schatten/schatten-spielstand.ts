@@ -38,6 +38,8 @@ import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
 import { schattenHandelsrunde } from "./auslands-kern";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
+import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
+import { auslandAusbauJahr } from "./auslands-ausbau";
 import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -341,6 +343,8 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       buchung: auslandBuchungFuer(gameState),
       passung: baueSchattenPassung(gameState),
     });
+    // AUSBAU (Stempel `geldVerteilung`): nach allen Transfers des Abschlusses, also erst der Kader und dann bauen.
+    if (geldVerteilungAktivFuer(gameState)) weltNeu = auslandAusbauJahr(weltNeu, saison, schattenBremseFuer(gameState));
   }
   return { ...gameState, schattenWelt: weltNeu };
 }

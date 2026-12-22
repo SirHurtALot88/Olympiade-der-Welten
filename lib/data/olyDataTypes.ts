@@ -5241,6 +5241,8 @@ export type SeasonState = {
   /** GEHALT_PUFFER (22.12., `lib/resolve/gehalt-puffer.ts`): KI-Klubs zahlen Mehrgehalt aus dem Puffer, volle Klubs tauschen; nur neue Spiele. */
   mehrWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   gehaltPuffer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GELD_VERTEILUNG (22.12., `lib/resolve/geld-verteilung.ts`): Schere Liga 1 zu 2, TV-Geld Aurelien, KI-Gebaeude als Luxus; nur neue Spiele. */
+  geldVerteilung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */

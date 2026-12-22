@@ -20,6 +20,8 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
+  /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
+  ausbau?: number;
 };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */

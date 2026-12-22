@@ -527,6 +527,7 @@ services:
       OLY_KAUF_HALTBAR: ${OLY_KAUF_HALTBAR:-}
       OLY_GEHALT_PUFFER: ${OLY_GEHALT_PUFFER:-}
       OLY_MEHR_WECHSEL: ${OLY_MEHR_WECHSEL:-}
+      OLY_GELD_VERTEILUNG: ${OLY_GELD_VERTEILUNG:-}
       # abgabe-aufloesung (lib/resolve/abgabe-aufloesung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABGABE_AUFLOESUNG: ${OLY_ABGABE_AUFLOESUNG:-}
       # geld-gebiet (lib/resolve/geld-gebiet.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
