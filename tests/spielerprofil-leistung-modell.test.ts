@@ -24,7 +24,12 @@ vi.mock("@/lib/season/season-discipline-schedule", () => ({
   buildSeasonDisciplinePlayerCountMap: () => new Map([["zeitfahren", 6], ["schach", 2]]),
   getSeasonDisciplineSchedule: () => mocks.plan,
 }));
-vi.mock("@/lib/season/league-split", () => ({ isLeagueSplitActive: () => false, getLeagueOf: () => "liga1" }));
+// Nur die zwei Weichen ersetzen: andere Module im Importbaum brauchen die Konstanten (z. B. `LEAGUE_SIZE`).
+vi.mock("@/lib/season/league-split", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/season/league-split")>()),
+  isLeagueSplitActive: () => false,
+  getLeagueOf: () => "liga1",
+}));
 
 import { baueKarriereStart, baueLeistungStart, baueRolleStart, medailleFuerPlatz, summeMedaillen } from "@/lib/foundation/spielerprofil-leistung-modell";
 

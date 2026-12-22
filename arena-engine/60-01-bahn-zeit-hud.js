@@ -991,7 +991,7 @@
       // Caption nur bei einem klaren Sieger — bei Unentschieden gibt es kein "s", fuer das
       // eine der ZIELEINLAUF-Phrasen (Abschnitt 5) einen Namen einsetzen koennte.
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
-      feed(0,stand.gewertet
+      feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
           +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix

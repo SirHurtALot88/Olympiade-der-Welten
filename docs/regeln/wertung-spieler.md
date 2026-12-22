@@ -199,8 +199,10 @@ Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga be
 
 ## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
 
-- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs aus der gemessenen Verteilung (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,5.
-- **Skala wie die Buchung:** der typische Tagesfaktor der Disziplin (`typischerTagesFaktor`) und die weiche Kappe (`weicheKappe`) gelten für Erwartung UND Live-Impact, wenn der Tagesanker aktiv ist (`ppTagesankerFuer`). Vorher lag die Erwartung ohne Faktor und mit hartem Deckel 5 bis zu 30–40 % unter den gebuchten PP (Hockey, I-Spy, Eiskunstlauf, Showcase, TDM). Der Tagesfaktor schwankt von Tag zu Tag nur wenig (Standardabweichung 0,0–0,13).
+- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,3.
+- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert.
+- **Ohne Buchung** (Testarena, Wiederholung mit heutigem Stand) gilt weiter die Referenz mit typischem Tagesfaktor (`typischerTagesFaktor`, `weicheKappe`).
+- **Prüfen:** `scripts/messe-erwartung-gegen-buchung.ts <saveId>` an einer Spielstand-Kopie (Impact gegen Erwartung je Disziplin).
 - **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
 
 ## Versteckte Persönlichkeitswerte (Chris, 16.12.; Konzept `docs/design/persoenlichkeitswerte-16-12.md`, PR #2370)
