@@ -6,9 +6,11 @@
  * fuer den Manager); bei T06 entfaellt „ein offener Streit endet“.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
+import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt, kaderEinesTeams } from "@/lib/marketing/marketing-kontext";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
-import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisOption } from "@/lib/ereignisse/typen";
+import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 export type EreignisKontext = {
   gameState: GameState;
@@ -34,6 +36,8 @@ export type EreignisVorlage = {
   ebene: EreignisEbene;
   absender: EreignisAbsender;
   art: EreignisArt;
+  /** Welche Wesenszuege hier zaehlen (lib/ereignisse/charakter.ts). Leer: trifft keinen bestimmten Spieler. */
+  charakter: Anlass[];
   /** `null` = heute kein Anlass. */
   baue: (ctx: EreignisKontext) => EreignisBrief | null;
 };
@@ -100,6 +104,15 @@ const kassenKachel = (gameState: GameState, teamId: string) => ({ label: "Kasse 
 
 const STADT = "an die Stadt";
 
+/** Was der Auftritt an Fans bringt, in einer Zahl mit kurzem Grund. */
+function auftrittFans(gameState: GameState, teamId: string, liste: KaderSpieler[]): EreignisFolge {
+  const stufen = liste.map((p) => wichtigkeitVon(gameState, teamId, p.id));
+  const prozent = stufen.reduce((s, stufe) => s + NUTZEN.auftrittFans[stufe], 0);
+  const stars = stufen.filter((stufe) => stufe === "star").length;
+  const grund = stars ? (stars === 1 ? "ein Star am Stand" : "zwei Stars am Stand") : stufen.includes("stamm") ? "bekannte Gesichter" : "kaum bekannt";
+  return { art: "fans", prozent, grund };
+}
+
 /* ---------- Spieler ---------- */
 
 const S03: EreignisVorlage = {
@@ -107,6 +120,7 @@ const S03: EreignisVorlage = {
   ebene: "spieler",
   absender: "kabine",
   art: "brief",
+  charakter: ["vertroesten", "wechsel"],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
     if (spieltag < 4) return null;
@@ -116,6 +130,7 @@ const S03: EreignisVorlage = {
     if (!bank.length) return null;
     const gewicht = (p: KaderSpieler) => (hatZug(p.player, ["ambitious", "diva"]) ? 1000 : 0) + (p.player.rating ?? 0) + (saat(`${ctx.saveId}|${p.id}`) % 100) / 1000;
     const p = [...bank].sort((a, b) => gewicht(b) - gewicht(a))[0]!;
+    const stufe = wichtigkeitVon(gameState, teamId, p.id);
     return {
       spielerId: p.id,
       titel: `${p.name} will spielen`,
@@ -124,6 +139,7 @@ const S03: EreignisVorlage = {
         "Du kannst Einsätze versprechen, um Geduld bitten oder einen Wechsel anbieten. Ein Versprechen solltest du nur geben, wenn du es halten willst.",
       ],
       kacheln: [
+        { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[stufe] },
         { label: "Einsätze in 3 Spieltagen", wert: "0" },
         { label: "Moral heute", wert: String(Math.round(moralVon(gameState, p.id))) },
       ],
@@ -134,18 +150,18 @@ const S03: EreignisVorlage = {
           detail: "Zwei Einsätze in den nächsten drei Spieltagen.",
           folgen: [
             { art: "moral", spielerIds: [p.id], punkte: 5, wer: p.name },
-            { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 2, spieltage: 3, gehalten: 3, gebrochen: -10 },
+            { art: "zusage", spielerId: p.id, wer: p.name, einsaetze: 2, spieltage: 3, gehalten: 3, gebrochen: NUTZEN.zusageGebrochen[stufe] },
           ],
         },
-        { id: "vertroesten", label: "Vertrösten", detail: "Du bittest um Geduld, ohne etwas zu versprechen.", folgen: [{ art: "moral", spielerIds: [p.id], punkte: -4, wer: p.name }] },
+        { id: "vertroesten", label: "Vertrösten", detail: "Du bittest um Geduld, ohne etwas zu versprechen.", folgen: [moralFolge(gameState, teamId, p, "vertroesten")] },
         {
           id: "wechsel",
           label: "Wechsel anbieten",
           detail: `${p.name} wird zum Verkauf vorgemerkt. Verkauft wird erst, wenn du es willst.`,
           folgen: [
             { art: "vormerken", spielerId: p.id, wer: p.name },
-            { art: "moral", spielerIds: [p.id], punkte: 2, wer: p.name },
-            { art: "fans", prozent: -1 },
+            moralFolge(gameState, teamId, p, "wechsel"),
+            { art: "fans", prozent: NUTZEN.wechselFans[stufe] },
           ],
         },
       ],
@@ -159,12 +175,14 @@ const S16: EreignisVorlage = {
   ebene: "spieler",
   absender: "vorstand",
   art: "brief",
+  charakter: ["ruege", "entschuldigung"],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
     if (!ergebnisseAm(gameState, teamId, spieltag - 1).some((r) => (r.teamPoints ?? 0) >= 2)) return null;
     const wild = kader(gameState, teamId).filter((p) => hatZug(p.player, ["scandalous", "diva", "egomaniac"]) && !istVerletzt(gameState, p.id, teamId));
     if (!wild.length) return null;
     const p = [...wild].sort((a, b) => saat(`${ctx.saveId}|${ctx.seasonId}|${spieltag}|${a.id}`) - saat(`${ctx.saveId}|${ctx.seasonId}|${spieltag}|${b.id}`))[0]!;
+    const stufe = wichtigkeitVon(gameState, teamId, p.id);
     return {
       spielerId: p.id,
       titel: `${p.name} macht Schlagzeilen`,
@@ -172,11 +190,33 @@ const S16: EreignisVorlage = {
         `Nach dem Sieg wurde lange gefeiert. ${p.name} war bis in den Morgen unterwegs, und heute steht das in allen Blättern.`,
         "Der Vorstand will wissen, wie du damit umgehst.",
       ],
-      kacheln: [{ label: "Moral heute", wert: String(Math.round(moralVon(gameState, p.id))) }],
+      kacheln: [
+        { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[stufe] },
+        { label: "Moral heute", wert: String(Math.round(moralVon(gameState, p.id))) },
+      ],
       optionen: [
-        { id: "decken", label: "Decken", detail: "Du stellst dich vor deinen Spieler.", geste: "decken", folgen: [{ art: "moral", spielerIds: [p.id], punkte: 5, wer: p.name }, { art: "fans", prozent: -2 }] },
-        { id: "ruegen", label: "Intern rügen", detail: "Ein ernstes Wort hinter verschlossener Tür.", folgen: [{ art: "moral", spielerIds: [p.id], punkte: -5, wer: p.name }, { art: "vertrauen", punkte: 0.1 }] },
-        { id: "entschuldigen", label: "Öffentlich entschuldigen lassen", detail: `${p.name} entschuldigt sich vor den Fans.`, folgen: [{ art: "fans", prozent: 3 }, { art: "moral", spielerIds: [p.id], punkte: -3, wer: p.name }] },
+        {
+          id: "decken",
+          label: "Decken",
+          detail: "Du stellst dich vor deinen Spieler.",
+          geste: "decken",
+          folgen: [
+            { art: "moral", spielerIds: [p.id], punkte: NUTZEN.deckenMoral[stufe], wer: p.name, grund: "spürt deinen Rückhalt" },
+            { art: "fans", prozent: NUTZEN.deckenFans[stufe] },
+          ],
+        },
+        {
+          id: "ruegen",
+          label: "Intern rügen",
+          detail: "Ein ernstes Wort hinter verschlossener Tür.",
+          folgen: [moralFolge(gameState, teamId, p, "ruege"), { art: "vertrauen", punkte: NUTZEN.ruegeVertrauen[stufe] }],
+        },
+        {
+          id: "entschuldigen",
+          label: "Öffentlich entschuldigen lassen",
+          detail: `${p.name} entschuldigt sich vor den Fans.`,
+          folgen: [{ art: "fans", prozent: NUTZEN.entschuldigungFans[stufe] }, moralFolge(gameState, teamId, p, "entschuldigung")],
+        },
       ],
       standardOptionId: "ruegen",
     };
@@ -190,6 +230,7 @@ const T05: EreignisVorlage = {
   ebene: "team",
   absender: "kabine",
   art: "brief",
+  charakter: ["rede"],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
     const medaille = ergebnisseAm(gameState, teamId, spieltag - 1).find((r) => r.rank >= 1 && r.rank <= 3);
@@ -218,7 +259,7 @@ const T05: EreignisVorlage = {
             { art: "moral", spielerIds: k.map((p) => p.id), punkte: 4, wer: "Kader" },
           ],
         },
-        { id: "fokus", label: "Fokus halten", detail: `Nur ${kapitaen.name} darf ein paar Worte sagen.`, folgen: [{ art: "moral", spielerIds: [kapitaen.id], punkte: 3, wer: kapitaen.name }] },
+        { id: "fokus", label: "Fokus halten", detail: `Nur ${kapitaen.name} darf ein paar Worte sagen.`, folgen: [moralFolge(gameState, teamId, kapitaen, "rede")] },
       ],
       standardOptionId: "fokus",
     };
@@ -230,6 +271,7 @@ const T06: EreignisVorlage = {
   ebene: "team",
   absender: "kabine",
   art: "brief",
+  charakter: [],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
     const k = kader(gameState, teamId);
@@ -262,6 +304,7 @@ const T07: EreignisVorlage = {
   ebene: "team",
   absender: "kabine",
   art: "bericht",
+  charakter: [],
   baue: (ctx) => {
     const k = kader(ctx.gameState, ctx.teamId);
     if (!k.length) return null;
@@ -282,24 +325,37 @@ const L18: EreignisVorlage = {
   ebene: "liga",
   absender: "fanblock",
   art: "brief",
+  charakter: ["auftritt"],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
     const k = kader(gameState, teamId).filter((p) => !istVerletzt(gameState, p.id, teamId));
     if (!k.length) return null;
     const einsaetze = new Map<string, number>(k.map((p) => [p.id, 0]));
     for (let t = 1; t < spieltag; t += 1) for (const id of aufgestelltAm(gameState, teamId, t) ?? []) if (einsaetze.has(id)) einsaetze.set(id, einsaetze.get(id)! + 1);
-    const zwei = [...k].sort((a, b) => einsaetze.get(a.id)! - einsaetze.get(b.id)! || a.id.localeCompare(b.id)).slice(0, 2);
-    const namen = zwei.map((p) => p.name).join(" und ");
+    const vonDerBank = [...k].sort((a, b) => einsaetze.get(a.id)! - einsaetze.get(b.id)! || a.id.localeCompare(b.id)).slice(0, 2);
+    // Die zwei Besten bringen mehr Leute an den Stand, kosten aber auch mehr, wenn sie keine Lust haben.
+    const vertrag = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r]));
+    const staerke = (p: KaderSpieler) => getPlayerRosterStrength(p.player, vertrag.get(p.id));
+    const beste = [...k].sort((a, b) => staerke(b) - staerke(a) || a.id.localeCompare(b.id)).slice(0, 2);
+    const namen = (liste: KaderSpieler[]) => liste.map((p) => p.name).join(" und ");
+    const schicken = (id: string, label: string, liste: KaderSpieler[]): EreignisOption => ({
+      id,
+      label,
+      detail: `${namen(liste)} geben Autogramme.`,
+      folgen: [auftrittFans(gameState, teamId, liste), ...liste.map((p) => moralFolge(gameState, teamId, p, "auftritt"))],
+    });
+    const andere = beste.some((p) => !vonDerBank.some((b) => b.id === p.id));
     return {
       titel: "Stadtfest am Wochenende",
       text: [
         "Die Stadt lädt alle Klubs zum Stadtfest ein. Die Fans hoffen auf euch, und die anderen Vereine überlegen gerade dasselbe.",
-        "Ein eigener Stand kostet Miete. Wer lieber Spieler schickt, spart das Geld, aber die beiden verlieren ihren freien Tag.",
+        "Ein eigener Stand kostet Miete. Spieler zu schicken spart das Geld, kostet die beiden aber den freien Tag.",
       ],
-      kacheln: [kassenKachel(gameState, teamId), { label: "Würden gehen", wert: namen }],
+      kacheln: [kassenKachel(gameState, teamId)],
       optionen: [
         { id: "stand", label: "Stand bezahlen", detail: "Ein Stand mit Trikots und Autogrammkarten.", folgen: [{ art: "kasse", betrag: 0.5, an: STADT }, { art: "fans", prozent: 3 }] },
-        { id: "zwei", label: "Zwei Spieler schicken", detail: `${namen} geben Autogramme.`, folgen: [{ art: "fans", prozent: 4 }, { art: "moral", spielerIds: zwei.map((p) => p.id), punkte: -2, wer: namen }] },
+        schicken("zwei", "Zwei von der Bank schicken", vonDerBank),
+        ...(andere ? [schicken("beste", "Die zwei Besten schicken", beste)] : []),
         { id: "absagen", label: "Absagen", detail: "Ihr kommt nicht.", folgen: [{ art: "fans", prozent: -2 }] },
       ],
       standardOptionId: "absagen",
@@ -312,6 +368,7 @@ const L12: EreignisVorlage = {
   ebene: "liga",
   absender: "liga_zeitung",
   art: "brief",
+  charakter: [],
   baue: (ctx) => {
     const { gameState, teamId } = ctx;
     const k = kader(gameState, teamId);
@@ -400,14 +457,15 @@ function boerse(nr: "W01" | "W02", ctx: EreignisKontext): EreignisBrief | null {
   };
 }
 
-const W01: EreignisVorlage = { nr: "W01", ebene: "welt", absender: "liga_zeitung", art: "schlagzeile", baue: (ctx) => boerse("W01", ctx) };
-const W02: EreignisVorlage = { nr: "W02", ebene: "welt", absender: "liga_zeitung", art: "schlagzeile", baue: (ctx) => boerse("W02", ctx) };
+const W01: EreignisVorlage = { nr: "W01", ebene: "welt", absender: "liga_zeitung", art: "schlagzeile", charakter: [], baue: (ctx) => boerse("W01", ctx) };
+const W02: EreignisVorlage = { nr: "W02", ebene: "welt", absender: "liga_zeitung", art: "schlagzeile", charakter: [], baue: (ctx) => boerse("W02", ctx) };
 
 const W04: EreignisVorlage = {
   nr: "W04",
   ebene: "welt",
   absender: "liga_zeitung",
   art: "schlagzeile",
+  charakter: [],
   baue: (ctx) => {
     const gebiet = reichstesGebiet(ctx.gameState);
     if (!gebiet) return null;
