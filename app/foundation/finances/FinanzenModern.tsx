@@ -319,9 +319,9 @@ function Uebersicht({ m, gew, setGew, sponsorOhneRang }: { m: FinanzSeiteModell;
         <div
           className="fin-hinweis"
           data-testid="fin-frei-vormerk"
-          data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für vorgemerkte Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
+          data-bc-tip={`Kasse ${C(m.kasse)} minus ${C(m.vormerk.reserviert)} für zugesagte und geplante Käufe. Gebucht wird erst im Transferfenster, der Betrag zählt aber schon gegen das Budget.`}
         >
-          <b>Frei nach Vormerkung</b>
+          <b>Frei nach Zusagen</b>
           <span className="bc-t">{C(m.vormerk.frei ?? 0, 1)}</span>
         </div>
       ) : null}
@@ -758,7 +758,7 @@ function BudgetsAnsicht({
             {ga.rest < 0 ? (
               <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
             ) : null}
-            {ga.rest > 0 ? <Zeile l={<>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
+            {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
@@ -1431,9 +1431,9 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
           </span>
         </div>
         {m.vormerk.gehaltZugang > 0 || m.vormerk.gehaltAbgang > 0 ? (
-          <div className="fin-rek" data-testid="fin-gehalt-vormerk" data-bc-tip="Gehälter, wenn alle Vormerkungen gelaufen sind: Zugänge dazu (geschätzt, die Forderung heute), Abgänge weg.">
+          <div className="fin-rek" data-testid="fin-gehalt-vormerk" data-bc-tip="Gehälter, wenn alle Zusagen und Pläne gelaufen sind: Zugänge dazu (geschätzt, die Forderung heute), Abgänge weg.">
             <span>
-              <b>{C(m.gehaltSaisonNachVormerk)} nach den Vormerkungen</b>
+              <b>{C(m.gehaltSaisonNachVormerk)} nach den Zusagen</b>
               <small>
                 {m.vormerk.gehaltZugang > 0 ? `+${zahl(m.vormerk.gehaltZugang)} Zugänge` : ""}
                 {m.vormerk.gehaltZugang > 0 && m.vormerk.gehaltAbgang > 0 ? " · " : ""}
@@ -1502,11 +1502,11 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
       {m.vormerk.kaeufe.length + m.vormerk.verkaeufe.length > 0 ? (
         <div className="fin-ab2" data-testid="fin-vormerk">
           <div className="fin-gk">
-            <span>Vorgemerkt</span>
+            <span>Zugesagt</span>
             <em>{(m.vormerk.kaeufe[0]?.fensterText ?? m.vormerk.verkaeufe[0]?.fensterText ?? "im nächsten Fenster")}, gebucht erst dann</em>
           </div>
           {m.vormerk.kaeufe.map((k) => (
-            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf vorgemerkt, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
+            <div className="fin-rek" key={`k-${k.playerId}`} data-bc-tip={k.wartet ? `Einig, Bestätigung offen: im Postfach „Akzeptieren“ oder „Abbrechen“. Das Geld ist bis dahin reserviert.` : k.zugesagt ? `Zugesagt: kommt ${k.fensterText} zu den vereinbarten Konditionen. Ablöse und Handgeld sind reserviert.` : `Kauf geplant, wird ${k.fensterText} zum Preis von dann ausgeführt${k.vonKi ? " (vom KI-Manager vorgemerkt)" : ""}. Reserviert ist der Preis von heute.`}>
               <span>
                 <b>Kauf: {k.name}</b>
               </span>
@@ -1517,10 +1517,10 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <div
               className="fin-rek"
               key={`v-${v.activePlayerId}`}
-              data-bc-tip={v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung vorgemerkt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
+              data-bc-tip={v.lage === "zugesagt" ? `Angebot angenommen, läuft ${v.fensterText}.` : v.vermittler ? `Der Vermittler sucht ${v.fensterText} ein Team. Kein garantierter Verkauf, darum steht nur die Spanne und nichts in der Prognose.` : v.aufloesung ? `Auflösung zugesagt, der Vertrag endet ${v.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.` : `Verkauf vorgemerkt, wird ${v.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist die Schätzung von heute, netto nach Restgehalt.`}
             >
               <span>
-                <b>{v.vermittler ? "Vermittler" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
+                <b>{v.lage === "sucht" ? "Vermittler sucht" : v.lage === "angebot" ? "Angebot" : v.aufloesung ? "Auflösung" : "Verkauf"}: {v.name}</b>
               </span>
               <strong className="bc-t">
                 {v.erloesSchaetzung != null ? <Delta wert={v.erloesSchaetzung} suffix="C" schwelle={0.05} /> : v.vermittler ? `${zahl(v.vermittler.preisMin)}–${zahl(v.vermittler.preisMax)}` : "–"}

@@ -393,3 +393,11 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-seite .tv-gewichte i { font-style: normal; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 0.25em; background: var(--gold); color: #17120a; font-weight: 700; font-size: 0.9em; }
 .st-seite .tv-hinweisbox { padding: 0.5em 0.8em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.06); font-size: 0.9em; color: var(--leise); }
 .st-seite .tv-hinweisbox b { color: var(--gold); }
+
+/* Vier Reiter im Kopf: unter 2200px war „Vertrag im Detail“ abgeschnitten und der TV-Betrag
+   lag auf dem Titel. Der Betrag steht rechts in der Kachel „TV-Gelder“ ohnehin noch einmal. */
+@media (max-width: 2200px) {
+  .st-seite .bc-reiter { gap: 8px; }
+  .st-seite .bc-reiter__ti { font-size: 18px; }
+  .st-seite .bc-reiter__wert { display: none; }
+}

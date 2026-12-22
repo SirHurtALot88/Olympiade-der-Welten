@@ -23,7 +23,8 @@ export type VorvertragVollzug = {
 /** Fuer diesen auslaufenden Eintrag: die Bausteine des Wechsels, oder `null` (dann laeuft das normale Vertragsende). */
 export function vorvertragVollzug(gameState: GameState, entry: RosterEntry, event: { eventId: string; timestamp: string; controlMode: string | null }): VorvertragVollzug | null {
   const record = vorvertragZugesagt(gameState, entry.playerId);
-  if (!record || record.vonTeamId !== entry.teamId) return null;
+  // ABSCHLUSS_BESTAETIGUNG: ohne „Akzeptieren“ laeuft das normale Vertragsende.
+  if (!record || record.vonTeamId !== entry.teamId || record.bestaetigungOffen === true) return null;
   const zielTeam = record.ausland ? null : gameState.teams.find((t) => t.teamId === record.zielTeamId);
   const zielWelt = record.ausland ? gameState.schattenWelt?.teams.find((t) => t.id === record.zielTeamId) : null;
   if (!zielTeam && !zielWelt) return null;

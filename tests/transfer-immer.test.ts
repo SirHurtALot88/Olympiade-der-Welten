@@ -169,7 +169,7 @@ describe("Konflikte beim Ausfuehren", () => {
     const p = persistenz(spielstand({ aktuell: 11, ergebnisse: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], verkauf: true }));
     fuehreVerkaufsVormerkungenAus({ saveId: "s1", persistence: p as never });
     expect(p.aktuell().seasonState.verkaufVormerkungen).toHaveLength(0);
-    expect(JSON.stringify(p.aktuell().logs)).toContain("Vorgemerkter Verkauf entfallen");
+    expect(JSON.stringify(p.aktuell().logs)).toContain("Zugesagter Verkauf geplatzt");
   });
 
   it("alt: ein Verkauf, der nicht geht, bleibt wie bisher vorgemerkt", () => {
@@ -184,7 +184,7 @@ describe("Konflikte beim Ausfuehren", () => {
     const p = persistenz(spielstand({ aktuell: 11, ergebnisse: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], verkauf: true }));
     fuehreVerkaufsVormerkungenAus({ saveId: "s1", persistence: p as never });
     expect(p.aktuell().seasonState.verkaufVormerkungen).toHaveLength(0);
-    expect(JSON.stringify(p.aktuell().logs)).toContain("Vorgemerkter Verkauf ausgefuehrt");
+    expect(JSON.stringify(p.aktuell().logs)).toContain("Zugesagter Verkauf ausgeführt");
   });
 
   it("jeder Grund-Code hat einen Satz", () => {

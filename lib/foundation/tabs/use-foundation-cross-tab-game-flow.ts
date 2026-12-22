@@ -316,6 +316,7 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId === "open_season_standings" ||
       gameFlowActionStep.stepId === "check_training" ||
       gameFlowActionStep.stepId === "advance_to_next_matchday" ||
+      gameFlowActionStep.stepId.startsWith("playoff_") ||
       gameFlowActionStep.stepId === "scouting_facilities" ||
       gameFlowActionStep.stepId === "choose_sponsor" ||
       gameFlowActionStep.stepId === "buy_players" ||

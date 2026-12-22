@@ -11,6 +11,7 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
+import { kaderAmWechselAktiv, platzAmWechsel } from "@/lib/market/erwarteter-kader";
 import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv, verhandlungsWunschFuer } from "@/lib/market/angebot-vorgang";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
@@ -40,7 +41,9 @@ export function legeKiAngebote(gameState: GameState): GameState {
     // Wie V3 (`ki-angebote.ts`): nicht zu haben oder Kader schon voll heisst kein Angebot.
     if (gebot.verfuegbarkeit === "nicht-zu-haben") continue;
     // KI-TAUSCH (lib/ai/ki-tausch.ts): mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
-    if (stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze && !gebot.tauschAbgangPlayerId) continue;
+    // KADER_AM_WECHSEL (22.12.): Platz gerechnet auf den Kader am Wechseltag (mit den Entwicklungsplaetzen).
+    const voll = kaderAmWechselAktiv(stand) ? !platzAmWechsel(stand, gebot.teamId, gebot.playerId) : stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze;
+    if (voll && !gebot.tauschAbgangPlayerId) continue;
     if ((neuJeTeam.get(gebot.teamId) ?? 0) >= jeTeam) continue;
     const roster = sichtFuerVerein(stand, gebot.besitzerTeamId).rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
     if (!roster) continue;
