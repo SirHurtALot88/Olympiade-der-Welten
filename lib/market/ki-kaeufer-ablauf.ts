@@ -11,7 +11,8 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
-import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv } from "@/lib/market/angebot-vorgang";
+import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv, verhandlungsWunschFuer } from "@/lib/market/angebot-vorgang";
+import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
@@ -53,7 +54,10 @@ export function legeKiAngebote(gameState: GameState): GameState {
       // Die Ausstiegsklausel zieht er sofort und ohne Raten (so ist sie gemeint); der Vorgang nimmt das Angebot gleich an.
       zahlweise = { betrag: klausel.betrag, sofort: klausel.betrag, raten: 0 };
     } else {
-      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag : kiEroeffnung(gebot), zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      // VERKAEUFER_WICHTIGKEIT: der KI-Kaeufer hoert wie ein Mensch den Preiswunsch und eroeffnet daran (hoechstens mit seiner Zahlungsbereitschaft), statt an seiner eigenen Schaetzung.
+      const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
+      const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
+      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
     const ergebnis = legeAngebotAn(stand, {

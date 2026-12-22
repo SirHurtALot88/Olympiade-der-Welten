@@ -7,6 +7,7 @@ import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
+import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
@@ -679,6 +680,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
+  }
+  // ANGEBOTS_STREUUNG (lib/ai/angebots-streuung.ts): ausserhalb der Fenster bietet ein Teil der KI-Klubs; gewechselt wird erst im naechsten Fenster.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreStreuRunde({ saveId: save.saveId, persistence }));
+  } catch (error) {
+    console.warn("[angebots-streuung] Runde beim Abschluss uebersprungen:", error);
   }
   // KI_DIREKT_AUSLAND: erst NACH dem Handel in der Liga schauen die KI-Klubs ins Ausland, mit dem, was an Geld und Kaderplatz uebrig ist.
   try {

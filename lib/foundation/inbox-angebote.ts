@@ -59,6 +59,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const gegen = gegenZeile ?? gebot;
   const warnung = rolle === "verkaeufer" && offen ? verkaufsWarnung(input.gameState, angebot.verkaeuferTeamId) : null;
   const warnSatz = warnung ? ` Achtung: ${warnung}` : "";
+  // VERKAEUFER_WICHTIGKEIT: der Kaeufer erfaehrt, warum der Klub so viel verlangt.
+  const warum = angebot.verkaeuferWichtigkeitSatz ? ` ${angebot.verkaeuferWichtigkeitSatz}` : "";
   let titel: string;
   let text: string;
   if (rolle === "verkaeufer") {
@@ -71,10 +73,10 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
     text = `${konkurrenzSatz(konkurrenz, pronomen(spieler))}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot von ${gebot} liegt bei ${verkaeufer}.`;
   } else if (offen) {
     titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
-    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.`;
+    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert und der Wechsel läuft im nächsten Fenster. Ohne Antwort verfällt es.${warum}`;
   } else {
     titel = `Dein Angebot für ${name}: ${ANGEBOT_STATUS_TEXT[angebot.status]}`;
-    text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
+    text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${ANGEBOT_STATUS_TEXT[angebot.status]}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.${warum}`;
   }
   return {
     ...basis(input),
