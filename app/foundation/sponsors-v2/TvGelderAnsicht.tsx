@@ -157,6 +157,7 @@ function DeinTvGeld({ s }: { s: TvGelderSeite }) {
   const k = t.korrektur;
   const spanne = Math.max(0.0001, t.max - t.min);
   const platz = t.rang == null ? null : Math.round(t.rang * 10) / 10;
+  const stelle = Math.min(100, Math.max(0, ((t.saison - t.min) / spanne) * 100));
   return (
     <section className="st-karte" data-testid="tv-dein">
       <header>
@@ -172,14 +173,17 @@ function DeinTvGeld({ s }: { s: TvGelderSeite }) {
             {k?.gebucht ? "im Schnitt" : "heute"} <b>{C(t.jeSpieltag, 2)}</b> je Spieltag
           </p>
         </div>
-        <div>
+        <div className="tv-spanne">
+          <span>Platz {t.klubs}: {C(t.min)}</span>
           <div className="tv-skala gold">
-            <i style={{ left: `${Math.min(100, Math.max(0, ((t.saison - t.min) / spanne) * 100))}%` }} />
+            <i style={{ left: `${stelle}%` }} />
           </div>
-          <div className="tv-skala-text">
-            <span>Platz {t.klubs}: {C(t.min)}</span>
-            <span className="du">{platz != null ? `du: Platz ${zahlDe(platz, Number.isInteger(platz) ? 0 : 1)}` : "noch keine Tabelle"}</span>
-            <span>Platz 1: {C(t.max)}</span>
+          <span>Platz 1: {C(t.max)}</span>
+          {/* Die Beschriftung steht unter der Marke; translateX um denselben Anteil haelt sie an beiden Enden im Balken. */}
+          <div className="tv-du">
+            <span data-testid="tv-du" style={{ left: `${stelle}%`, transform: `translateX(-${stelle}%)` }}>
+              {platz != null ? `du: Platz ${zahlDe(platz, Number.isInteger(platz) ? 0 : 1)}` : "noch keine Tabelle"}
+            </span>
           </div>
         </div>
         <div className="tv-zl">

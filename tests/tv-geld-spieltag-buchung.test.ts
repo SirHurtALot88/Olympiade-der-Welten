@@ -1,4 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+import TvGelderAnsicht from "@/app/foundation/sponsors-v2/TvGelderAnsicht";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { summeSpieltagBuchungen, stempleFinanzenJeSpieltagBeimAnlegen, tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
@@ -10,9 +14,11 @@ import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 import { stempleTvGeldSpieltagNeuesSpiel } from "@/lib/resolve/tv-geld-spieltag";
 import { chooseSponsorOfferForAiTeams, ensureSeasonSponsorOffers, getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-service";
 import { applySponsorSettlement, getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
+import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
 import { ligageldLaufendJahr } from "@/lib/sponsors/ligageld-spielstand";
 import { sichereSponsorTopf, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
+import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 
 vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 
@@ -123,6 +129,28 @@ describe("TV-Geld je Spieltag: Buchung, Korrektur und Saisonabrechnung", () => {
     const tvGesamt = tvZeilen(mitEnde, id).reduce((s, z) => s + (z.tvGeld ?? 0) + (z.tvKorrektur ?? 0), 0);
     expect(tvGesamt).toBeCloseTo(anspruch(id), 6);
     expect(getSeasonSponsorCashByTeam(mitEnde).get(id) ?? 0).toBeCloseTo(anspruch(id), 0);
+  });
+
+  it("anderes Verhaeltnis Liga 1 zu Liga 2 (z. B. 2 zu 1,25): Buchung, Korrektur und Text folgen dem Spielstand, nichts steht fest auf 'doppelt'", () => {
+    const anteil = LIGAGELD as { liga2Anteil: number };
+    const vorher = anteil.liga2Anteil;
+    anteil.liga2Anteil = 0.625;
+    try {
+      const andere = spieltage(start);
+      for (const id of ids) {
+        const gebucht = tvZeilen(andere, id).reduce((s, z) => s + (z.tvGeld ?? 0) + (z.tvKorrektur ?? 0), 0);
+        expect(gebucht).toBeCloseTo(anspruch(id), 6);
+      }
+      const seite = baueTvGelderSeite(andere, ids[1]!)!;
+      expect(seite.ligen[0]!.mitte / seite.ligen[1]!.mitte).toBeCloseTo(1.6, 2);
+      const html = renderToStaticMarkup(createElement(TvGelderAnsicht, { s: seite }));
+      expect(html).toContain("Liga 1 bekommt je Klub 1,6-mal so viel wie Liga 2");
+      expect(html).not.toContain("doppelt so viel");
+    } finally {
+      anteil.liga2Anteil = vorher;
+    }
+    const normal = baueTvGelderSeite(voll, ids[1]!)!;
+    expect(renderToStaticMarkup(createElement(TvGelderAnsicht, { s: normal }))).toContain("doppelt so viel wie Liga 2");
   });
 
   it("ohne die Regel: keine TV-Felder in den Buchungen und keine Korrekturanzeige", () => {

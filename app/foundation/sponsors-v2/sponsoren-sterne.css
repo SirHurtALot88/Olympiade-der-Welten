@@ -329,7 +329,10 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-seite .tv-skala u { position: absolute; top: -0.15em; width: 2px; height: 0.85em; background: rgba(255, 255, 255, 0.55); transform: translateX(-50%); }
 .st-seite .tv-skala i { position: absolute; top: -0.3em; width: 0.3em; height: 1.15em; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; transform: translateX(-50%); }
 .st-seite .tv-skala-text { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.78em; color: var(--stumm); white-space: nowrap; }
-.st-seite .tv-skala-text .du { color: var(--creme); }
+.st-seite .tv-spanne { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.7em; align-items: center; }
+.st-seite .tv-spanne > span { font-size: 0.78em; color: var(--stumm); white-space: nowrap; }
+.st-seite .tv-du { grid-column: 2; position: relative; height: 1.15em; font-size: 0.78em; }
+.st-seite .tv-du span { position: absolute; top: 0; color: var(--creme); white-space: nowrap; }
 .st-seite .tv-jahre { display: grid; gap: 0.3em; }
 .st-seite .tv-jahre div { padding: 0.2em 0.15em; text-align: center; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(0, 0, 0, 0.28); min-width: 0; }
 .st-seite .tv-jahre div.jetzt { border-color: var(--gold); }
