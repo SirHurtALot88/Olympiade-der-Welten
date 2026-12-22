@@ -349,7 +349,7 @@
     const zeilen=[""]; for(const w of String(text).split(" ")){ const z=zeilen[zeilen.length-1], n=z?z+" "+w:w; if(ctx.measureText(n).width>maxB&&z)zeilen.push(w); else zeilen[zeilen.length-1]=n; }
     let bb=0; for(const z of zeilen)bb=Math.max(bb,ctx.measureText(z).width);
     ctx.font=fiZahl(11,"800"); bb=Math.max(bb,ctx.measureText(kopf).width)+22;
-    const h=zeilen.length*(px+2)+28, bx=fiK(x-bb/2+(seite?1:-1)*bb*0.3,6,W-bb-6), by=fiK(y-h-14,168,H-h-6);
+    const h=zeilen.length*(px+2)+28, bx=fiK(x-bb/2+(seite?1:-1)*bb*0.3,6,W-bb-6), by=fiK(y-h-14,182,H-h-6);
     const sk=0.86+0.14*fiSanft(pop); ctx.translate(x,by+h); ctx.scale(sk,sk); ctx.translate(-x,-(by+h));
     ctx.fillStyle=stumm?"#d8d4cc":"#fbf2da"; ctx.strokeStyle=farbe; ctx.lineWidth=2.5;
     const r=9; ctx.beginPath(); ctx.moveTo(bx+r,by); ctx.lineTo(bx+bb-r,by); ctx.quadraticCurveTo(bx+bb,by,bx+bb,by+r); ctx.lineTo(bx+bb,by+h-r); ctx.quadraticCurveTo(bx+bb,by+h,bx+bb-r,by+h);
@@ -361,45 +361,38 @@
   }
 
   // ---------------- HUD ----------------
+  // Ein Kasten in der Mitte (die Seiten gehoeren in der App den Spielerkarten): Gefecht/Gang, Durchgaenge (bzw. Treffer), Front und Gunst der Menge.
   function fiHud(L,farben,kurz){
-    const n=BUEHNE_ART.fechten.rundenN, pa=L.paar, gefechte=fiListe().gefechte, bouts=gefechte.length;
-    const HH=62;
-    const kasten=(x,y,w,h)=>{ ctx.fillStyle="rgba(14,9,8,.86)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(x,y,w,h); };
+    const n=BUEHNE_ART.fechten.rundenN, pa=L.paar, bouts=fiListe().gefechte.length, planke=fechtenPlankeAktiv();
+    const mw=380, mx=W/2-mw/2, HH=planke?76:62;
     ctx.save(); ctx.translate(0,96);                          // unter den Vereinsschildern und dem Spielstand der Seite (Kasten samt "Gefechte vorn")
-    // Mitte: Durchgaenge und Front
-    const mw=350, mx=W/2-mw/2;
-    kasten(mx,4,mw,HH);
-    ctx.textBaseline="middle"; ctx.textAlign="center";
-    ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText(pa.st&&pa.st.ohneWort?"TREFFER":"DURCHGÄNGE",W/2,13);
+    ctx.fillStyle="rgba(14,9,8,.86)"; ctx.fillRect(mx,4,mw,HH); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(mx,4,mw,HH);
+    ctx.textBaseline="middle";
+    ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,13);
+    ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText(planke?"DURCHGÄNGE":"TREFFER",W/2,13);
     fiText(String(L.dg.dgE),W/2-34,32,farben[0],24,"800"); fiText(":",W/2,31,"#f2e9d8",19); fiText(String(L.dg.dgG),W/2+34,32,farben[1],24,"800");
     fiText(pa.a.n,mx+8,30,farben[0],13,"700","left"); fiText(pa.b.n,mx+mw-8,30,farben[1],13,"700","right");
-    const enden=fechtenPlankeAktiv()?3:2, zw=(mw-16)/(2*enden+1);
+    const enden=planke?3:2, zw=(mw-16)/(2*enden+1);
     for(let k=-enden;k<=enden;k++){
       const x=mx+8+(k+enden)*zw, ende=Math.abs(k)===3, heimGebiet=k<L.front-0.5, da=Math.abs(k-L.front)<0.5;
       ctx.fillStyle=ende?"rgba(190,40,24,.55)":heimGebiet?fiFarbe(farben[0],0.6):da?"rgba(255,246,208,.95)":fiFarbe(farben[1],0.6);
       ctx.fillRect(x+1,47,zw-2,14);
-      ctx.font=fiZahl(9.5,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"SCHLUND":["I","II","III","IV","V"][k+2],x+zw/2,54.5,zw-6);
+      ctx.textAlign="center"; ctx.font=fiZahl(9.5,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"SCHLUND":["I","II","III","IV","V"][k+2],x+zw/2,54.5,zw-6);
     }
-    // links: welches Gefecht gerade laeuft (der Stand der Gefechte steht oben in der Kopfzeile, "Gefechte vorn")
-    kasten(6,4,184,HH);
-    ctx.textAlign="left"; ctx.font=fiZahl(17,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Gefecht "+(pa.bout+1)+" von "+bouts,16,24);
-    ctx.font=fiZahl(14,"700"); ctx.fillStyle="#b9ae9c"; ctx.fillText("Gang "+(pa.r+1)+" von "+n,16,48);
-    if(!fechtenPlankeAktiv()){ ctx.restore(); return; }        // ohne Wortgefecht keine Gunst
-    // rechts: Gunst der Menge
-    const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=L.wortL*0.52):L.phase!=="ein";
-    const gunst=zeigt?(pa.st?pa.st.wort.gunst:0):(pa.vorSt?pa.vorSt.wort.gunst:0);
-    const gx=W-206; kasten(gx,4,200,HH);
-    ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText("GUNST DER MENGE",gx+100,15);
-    for(let k=-5;k<=5;k++){ if(k===0)continue; const i=k<0?k+5:k+4, x=gx+10+i*18.2+(k>0?0.6:0);
-      const an=gunst>0?(k<0&&-k<=gunst):(k>0&&k<=-gunst);
-      ctx.fillStyle=an?(gunst>0?farben[0]:farben[1]):"rgba(255,255,255,.1)"; ctx.fillRect(x,27,15,15); }
-    ctx.font=fiZahl(13,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText(gunst===0?"Niemand vorn":(gunst>0?kurz[0]:kurz[1])+" +"+Math.abs(gunst),gx+100,54);
+    if(planke){                                              // Gunst der Menge: Heim fuellt nach links, Gast nach rechts
+      const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=L.wortL*0.52):L.phase!=="ein";
+      const gunst=zeigt?(pa.st?pa.st.wort.gunst:0):(pa.vorSt?pa.vorSt.wort.gunst:0);
+      ctx.textAlign="right"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText(gunst===0?"Gunst: niemand vorn":"Gunst: "+(gunst>0?kurz[0]:kurz[1])+" +"+Math.abs(gunst),mx+mw-8,13);
+      const pw=(mw-16)/10;
+      for(let k=-5;k<=5;k++){ if(k===0)continue; const i=k<0?k+5:k+4, an=gunst>0?(k<0&&-k<=gunst):(k>0&&k<=-gunst);
+        ctx.fillStyle=an?(gunst>0?farben[0]:farben[1]):"rgba(255,255,255,.12)"; ctx.fillRect(mx+8+i*pw+1,66,pw-2,8); }
+    }
     ctx.restore();
   }
   function fiBanner(titel,unter,farbe,a){
     ctx.save(); ctx.globalAlpha=a;
-    ctx.fillStyle="rgba(14,8,6,.9)"; ctx.fillRect(W/2-230,170,460,66); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.strokeRect(W/2-230,170,460,66);
-    fiText(titel,W/2,192,"#fbe9b4",26,"800"); ctx.font=fiZahl(15,"700"); ctx.textAlign="center"; ctx.fillStyle="#f2e9d8"; ctx.fillText(unter,W/2,221);
+    ctx.fillStyle="rgba(14,8,6,.9)"; ctx.fillRect(W/2-230,186,460,66); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.strokeRect(W/2-230,186,460,66);
+    fiText(titel,W/2,208,"#fbe9b4",26,"800"); ctx.font=fiZahl(15,"700"); ctx.textAlign="center"; ctx.fillStyle="#f2e9d8"; ctx.fillText(unter,W/2,237);
     ctx.restore();
   }
 
@@ -535,7 +528,7 @@
       if(zeigen)schild={text:w.u.n+(w.fertig?(w.remis?"  ½":w.sieg?"  ✓":"  ✗"):""),x:q[0],y:q[1]-kr.fig*56,farbe:farben[w.side]};
       else if(w.fertig)fiText(w.remis?"½":w.sieg?"✓":"✗",q[0],q[1]+kr.fig*10,farben[w.side],Math.max(9,kr.fig*7.5));
     }
-    if(schild)fiText(schild.text,schild.x,Math.max(178,schild.y),schild.farbe,16,"800");
+    if(schild)fiText(schild.text,schild.x,Math.max(186,schild.y),schild.farbe,16,"800");
     // Aufschlag in der Lava, hintere Schicht (vor den Figuren gezeichnet): Glut, Wellenringe, Lavasaeule
     const platsch=(sturzV&&L.sturzT>=F.PLATSCH&&L.sturzT<F.HALT+0.5)?{d:L.sturzT-F.PLATSCH,q:fiP(kr,sturzV.impX,F.YM,-F.TIEFE),T:kr.T}:null;
     if(platsch){
@@ -573,7 +566,7 @@
         const x=q[0]+(kernHash(i,5,3)-0.5)*T*1.8+Math.sin(tt*5+i)*T*0.12, y=q[1]-tt*T*(1.3+kernHash(i,8,1)*0.9);
         ctx.fillStyle="rgba(226,214,206,"+(0.34*(1-tt))+")"; ctx.beginPath(); ctx.arc(x,y,T*(0.12+tt*0.3),0,6.2832); ctx.fill(); }
       ctx.restore();
-      if(d<1.2){ const gr=1+0.35*Math.max(0,1-d/0.18); fiText("ZISCH!",q[0]+T*1.35,q[1]-T*(1.05+d*0.2),"#ffd45a",Math.round(30*gr),"800"); }
+      if(d<1.2){ const gr=1+0.35*Math.max(0,1-d/0.18); fiText("ZISCH!",q[0]+T*1.6,q[1]-T*(0.3+d*0.2),"#ffd45a",Math.round(30*gr),"800"); }
     }
     // Stoesse: Funke und Wort am Ziel (aus der laufenden Aktion der Regie)
     const fig=kr.fig;
