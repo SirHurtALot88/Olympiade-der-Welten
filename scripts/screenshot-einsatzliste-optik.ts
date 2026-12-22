@@ -159,7 +159,7 @@ async function foto() {
           await dismiss(page);
           // Die Hand der Formkarten gibt es nur in der Einsatzliste (nicht auf der Startseite, auf die ein Dev-Server-Neuaufbau zurueckfallen kann).
           if (process.env.OPTIK_KARTE === "1") await page.getByTestId("elm-kartenhand").waitFor({ state: "visible", timeout: 300_000 });
-          const fuell = page.getByRole("button", { name: /Auffüllen/ }).first();
+          const fuell = page.getByRole("button", { name: /Lücken füllen/ }).first();
           if (await fuell.isEnabled().catch(() => false)) {
             await fuell.click();
             await page.mouse.move(w - 4, h - 4);
