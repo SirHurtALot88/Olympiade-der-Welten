@@ -1,5 +1,6 @@
 "use client";
 
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { PassendText } from "@/components/foundation/PassendText";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
@@ -188,6 +189,8 @@ export default function KaderAnsichten(props: Props) {
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   /** Bei geschlossenem Fenster gilt der Preis erst im Fenster; die Zahlen sind eine Schätzung von heute. */
   const heuteGeschaetzt = Boolean(vormerk?.regelAktiv && !vormerk.fensterZurMitteOffen && vorschau && !vorschau.canSell);
+  // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
+  const kaderWarnText = kaderWarnung(vorschau?.rosterBefore, vormerkGameState ? pflichtKaderFuer(vormerkGameState) : props.kaderMin);
   const vermittlerAuftrag = gewaehlt ? (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === gewaehlt.activePlayerId) ?? null : null;
 
   useEffect(() => {
@@ -449,7 +452,7 @@ export default function KaderAnsichten(props: Props) {
                   );
                 })()}
                 <h4>Erlös</h4>
-                {kaderWarnung(vorschau?.rosterBefore, props.kaderMin) && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnung(vorschau?.rosterBefore, props.kaderMin)}</b></div>}
+                {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (
                   <div className="vorst rot" data-testid="tm-verkauf-fenster-zu">
