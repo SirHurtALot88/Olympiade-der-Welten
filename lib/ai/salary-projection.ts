@@ -31,13 +31,15 @@ export function projectSalaryAtPlannerTarget(input: {
   currentSalary: number;
   /** Zielkadergroesse; ohne Angabe die Optimalgroesse des Teams. */
   plannerTarget?: number;
+  /** Kadergroesse, mit der hochgerechnet wird; ohne Angabe die aktuelle. Der Startdraft rechnet mit 0 (Stand vor dem ersten Pick). */
+  rosterCount?: number;
 }): number {
   const { gameState, teamId, currentSalary } = input;
   const team = gameState.teams.find((entry) => entry.teamId === teamId);
   const identity = gameState.teamIdentities.find((entry) => entry.teamId === teamId);
   const { playerOpt } = deriveRosterTargets(team, identity);
   const target = input.plannerTarget ?? playerOpt;
-  const rosterCount = gameState.rosters.filter((entry) => entry.teamId === teamId).length;
+  const rosterCount = input.rosterCount ?? gameState.rosters.filter((entry) => entry.teamId === teamId).length;
   const finances = identity?.finances ?? 5;
   const salaryFloor = target * (3.6 + finances * 0.1);
   if (rosterCount <= 0) return round2(Math.max(salaryFloor, currentSalary));
