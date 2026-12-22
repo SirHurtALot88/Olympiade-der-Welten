@@ -1,3 +1,5 @@
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
+
 /**
  * MEHR_WECHSEL (Stempel `mehrWechsel`, Doku `docs/regeln/mehr-wechsel.md`): die Stellschrauben an einer Stelle. Ungemessen ueber eine ganze Saison.
  * Keine Zwangsquote: jede Zahl ist eine Obergrenze, ob gekauft wird, entscheiden weiter Bedarf (Kaufnutzen) und Geld.
@@ -21,7 +23,7 @@ export const MW_PARAMETER = {
   /** Ueber-Wert-Gebote je Klub und Rechnung. */
   ueberWertJeKlub: 2,
   /** Kein abgebender Klub faellt unter diesen Kader. */
-  mindestKader: 11,
+  mindestKader: MINDESTKADER,
   /** Geht der Abgang an einen dritten Klub, ist das der kleinste Preis (Anteil des Marktwerts, wie beim Spielervermittler). */
   drittPreisMin: 0.55,
   /** AUSLAND: Durchgaenge je Handelsrunde (ein zweiter Kauf nur bei Kader unter `auslandZweitkaufUnter`), Verkaeufe je Klub und Runde, ab diesem Kader nur noch echte Verbesserungen. */
