@@ -5417,6 +5417,8 @@ export type SeasonState = {
   kiFehlkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_FEHLKAUF (lib/ai/ki-fehlkauf.ts): welche Klubs in dieser Saison einen Fehlkauf abgegeben haben (begrenzt die Haeufigkeit). */
   kiFehlkaufBuch?: { seasonId: string; liste: KiFehlkaufZeile[] } | null;
+  /** ZEITFAHREN_ECHTE_KARTE (22.12., lib/resolve/zeitfahren-echte-karte.ts): Wechselliste der laufenden Saison. */
+  zeitfahrenEchteKarte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VEREINSLOS_SOFORT (22.12., lib/resolve/vereinslos-sofort.ts): Vertragslose auch bei geschlossenem Fenster; `ursprung: "neu"` = neues Spiel mit der Regel. */
   vereinslosSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINSATZ_BONI (22.12., lib/resolve/einsatz-boni.ts): Wechselliste der laufenden Saison. */

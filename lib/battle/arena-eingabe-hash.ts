@@ -30,6 +30,7 @@ import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt-naehe";
+import { zeitfahrenEchteKarteUmschlag } from "@/lib/resolve/zeitfahren-echte-karte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -228,6 +229,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? zeitfahrenEtappenProfilUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): nur in einer Rundfahrt mit Stempel an, sonst bleibt der Hash wie vorher.
       ...(input.disciplineId === "time-trial" ? zeitfahrenKontaktNaeheUmschlag(input.gameState, input.matchdayId) : {}),
+      ...(input.disciplineId === "time-trial" ? zeitfahrenEchteKarteUmschlag(input.gameState, input.matchdayId) : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.

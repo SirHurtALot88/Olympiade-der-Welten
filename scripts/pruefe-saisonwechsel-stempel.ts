@@ -121,6 +121,7 @@ import { streckenAbschnitteFuer } from "@/lib/resolve/strecken-abschnitte";
 import { zeitfahrenEtappenProfilFuer } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { zeitfahrenEtappenLaengeFuer } from "@/lib/resolve/zeitfahren-etappen-laenge";
 import { zeitfahrenKontaktNaeheFuer } from "@/lib/resolve/zeitfahren-kontakt-naehe";
+import { zeitfahrenEchteKarteFuer } from "@/lib/resolve/zeitfahren-echte-karte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
 import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
@@ -549,6 +550,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("zeitfahrenEtappenProfil", "zeitfahrenEtappenProfil", zeitfahrenEtappenProfilFuer(gs, md)),
     z("zeitfahrenEtappenLaenge", "zeitfahrenEtappenLaenge", zeitfahrenEtappenLaengeFuer(gs, md)),
     z("zeitfahrenKontaktNaehe", "zeitfahrenKontaktNaehe", zeitfahrenKontaktNaeheFuer(gs, md)),
+    z("zeitfahrenEchteKarte", "zeitfahrenEchteKarte", zeitfahrenEchteKarteFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),
