@@ -9,13 +9,16 @@ import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/erei
 import { kader, saat } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisNr } from "@/lib/ereignisse/katalog";
 import { TEAM_VORLAGEN, kaeufeDieserSaison, rangZiel } from "@/lib/ereignisse/katalog-team";
+import { TEAM_VORLAGEN_2 } from "@/lib/ereignisse/katalog-team2";
 import type { EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 
 /** Anlaesse, die selten und dringend sind: sie gehen vor. */
 const DRINGEND: EreignisNr[] = ["T29", "T18", "T12", "T10", "T06"];
 /** Die uebrigen: Reihenfolge je Klub und Halbserie aus der Saat, damit nicht jeder dasselbe bekommt. */
-const UEBRIGE: EreignisNr[] = ["T17", "T19", "T02", "T01", "T05"];
+const UEBRIGE: EreignisNr[] = ["T17", "T19", "T02", "T01", "T05", "T03", "T08", "T09", "T15", "T22", "T23", "T25", "T26", "T27", "T28"];
+/** Berichte ohne Wahl: sie nehmen nie einer Entscheidung den Platz weg, sondern ersetzen nur die ruhige Woche. */
+const BERICHTE: EreignisNr[] = ["T11", "T20", "T30", "T07"];
 /** So viele Spieltage wartet der Takt auf einen echten Anlass, bevor er „Eine ruhige Woche“ schickt. */
 const GEDULD_SPIELTAGE = 2;
 
@@ -30,21 +33,21 @@ export function teamKandidaten(ctx: EreignisKontext, platzSpieltag: number): Ere
   const sortiert = [...reihe.filter((nr) => !eigene.has(nr)), ...reihe.filter((nr) => eigene.has(nr) && (nr === "T05" || nr === "T06"))];
   const laenge = ctx.gameState.season.matchdayIds?.length || 20;
   const spaetestens = ctx.halbserie === 1 ? Math.floor(laenge / 2) - 1 : laenge - 1;
-  return ctx.spieltag >= Math.min(platzSpieltag + GEDULD_SPIELTAGE, spaetestens) ? [...sortiert, "T07"] : sortiert;
+  return ctx.spieltag >= Math.min(platzSpieltag + GEDULD_SPIELTAGE, spaetestens) ? [...sortiert, ...BERICHTE.filter((nr) => nr === "T07" || !eigene.has(nr))] : sortiert;
 }
 
 /* ---------- KI ---------- */
 
-type Gewichte = { fans: number; moral: number; vertrauen: number; kasse: number; beziehung: number; kapitaen: number; wetteAbstand: number };
+type Gewichte = { fans: number; moral: number; vertrauen: number; kasse: number; beziehung: number; kapitaen: number; zustand: number; wetteAbstand: number };
 
-const STANDARD_GEWICHTE: Gewichte = { fans: 1, moral: 0.5, vertrauen: 10, kasse: -2, beziehung: 0.2, kapitaen: -6, wetteAbstand: 2 };
+const STANDARD_GEWICHTE: Gewichte = { fans: 1, moral: 0.5, vertrauen: 10, kasse: -2, beziehung: 0.2, kapitaen: -6, zustand: 0.2, wetteAbstand: 2 };
 
 /** Charakter des Sportchefs: was ihm mehr oder weniger wert ist. */
 const GM_GEWICHTE: Partial<Record<TeamGeneralManagerArchetype, Partial<Gewichte>>> = {
   culture_keeper: { moral: 1, beziehung: 0.4, kapitaen: -10 },
   talent_builder: { moral: 0.7 },
   bargain_hunter: { kasse: -4 },
-  facility_architect: { kasse: -3 },
+  facility_architect: { kasse: -3, zustand: 0.4 },
   depth_spammer: { moral: 0.7, kasse: -3 },
   star_chaser: { fans: 1.5 },
   rivalry_hawk: { fans: 1.3 },
@@ -66,6 +69,7 @@ function wert(folgen: EreignisFolge[], g: Gewichte): number {
     if (f.art === "kasse") return s + g.kasse * f.betrag;
     if (f.art === "beziehung") return s + g.beziehung * f.paare.reduce((x, p) => x + p.punkte, 0);
     if (f.art === "kapitaen") return s + g.kapitaen;
+    if (f.art === "zustand") return s + g.zustand * f.punkte;
     return s;
   }, 0);
 }
@@ -75,13 +79,14 @@ const KI_GIBT_AB_KASSE = 20;
 
 /**
  * Antwort der KI (oder des delegierten Bereichs) auf ein Team-Ereignis: nach dem Charakter des Sportchefs, mit denselben Zahlen wie der Mensch.
- * Delegierte Manager nie mit Geld, nie mit einem Versprechen und nie mit einem Kapitaenswechsel. `null` = kein Team-Ereignis.
+ * Delegierte Manager nie mit Geld, nie mit einem Versprechen und nie mit einem Kapitaenswechsel. Den Trainingsplan stellt kein Automat um. `null` = kein Team-Ereignis.
  */
 export function teamKiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, delegiert: boolean): string | null {
-  if (!(eintrag.katalogNr in TEAM_VORLAGEN)) return null;
+  if (!(eintrag.katalogNr in TEAM_VORLAGEN) && !(eintrag.katalogNr in TEAM_VORLAGEN_2)) return null;
   const g = gmGewichte(gameState, team.teamId);
   const hat = (o: EreignisOption, art: EreignisFolge["art"]) => o.folgen.some((f) => f.art === art);
   const darf = (o: EreignisOption) => {
+    if (hat(o, "training")) return false;
     if (delegiert && (kostenVon(o.folgen) > 0 || hat(o, "wette") || hat(o, "kapitaen"))) return false;
     return kostenVon(o.folgen) <= 0 || ((team.cash ?? 0) >= KI_GIBT_AB_KASSE && istBezahlbar(gameState, team.teamId, o));
   };

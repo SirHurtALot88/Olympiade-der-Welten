@@ -22,6 +22,10 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     }
     case "kapitaen":
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
+    case "training":
+      return { text: `${f.wer} trainieren ${f.modus}`, ton: "n" };
+    case "zustand":
+      return { text: `${f.wer}: Zustand ${vz(f.punkte)}`, ton: f.punkte > 0 ? "p" : "m" };
     case "vormerken":
       return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
     case "wette":

@@ -93,6 +93,18 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
     } else if (f.art === "kapitaen") {
       const imKader = stand.rosters.some((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
       if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
+    } else if (f.art === "training") {
+      const ids = new Set(f.spielerIds);
+      stand = { ...stand, players: stand.players.map((p) => (ids.has(p.id) ? { ...p, trainingMode: f.modus } : p)) };
+    } else if (f.art === "zustand") {
+      const alle = stand.seasonState.teamFacilities;
+      const bestand = alle?.[eintrag.teamId];
+      const gebaeude = bestand?.facilities?.[f.facilityId];
+      if (alle && bestand && gebaeude) {
+        const conditionPct = rund(Math.min(100, Math.max(0, (gebaeude.conditionPct ?? 100) + f.punkte)));
+        const facilities = { ...bestand.facilities, [f.facilityId]: { ...gebaeude, conditionPct } };
+        stand = { ...stand, seasonState: { ...stand.seasonState, teamFacilities: { ...alle, [eintrag.teamId]: { ...bestand, facilities } } } };
+      }
     } else if (f.art === "vormerken") {
       stand = merkeZumVerkaufVor(stand, eintrag, f.spielerId, saveId);
     }

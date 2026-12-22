@@ -114,19 +114,19 @@ function klasseVon(p: Player): string {
 }
 
 /** Kader nach Staerke, beste zuerst. */
-function nachStaerke(gameState: GameState, teamId: string): KaderSpieler[] {
+export function nachStaerke(gameState: GameState, teamId: string): KaderSpieler[] {
   const vertrag = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r]));
   return kader(gameState, teamId).sort((a, b) => getPlayerRosterStrength(b.player, vertrag.get(b.id)) - getPlayerRosterStrength(a.player, vertrag.get(a.id)) || a.id.localeCompare(b.id));
 }
 
 /** Der Kapitaen (ernannt oder, ohne Ernennung, der Vorschlag). */
-function kapitaenVon(gameState: GameState, teamId: string): KaderSpieler | null {
+export function kapitaenVon(gameState: GameState, teamId: string): KaderSpieler | null {
   const id = gespeicherterKapitaen(gameState, teamId)?.playerId ?? kapitaensBindeFuer(gameState, teamId)?.kapitaen.id ?? null;
   return kader(gameState, teamId).find((p) => p.id === id) ?? null;
 }
 
 /** Verlorener Spieltag wie beim „Aufrichten“ des Kapitaens: weniger als die Haelfte der moeglichen Punkte. */
-function verlorenAm(gameState: GameState, teamId: string, spieltag: number): boolean {
+export function verlorenAm(gameState: GameState, teamId: string, spieltag: number): boolean {
   const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
   if (!matchdayId) return false;
   const seasonId = gameState.seasonState.seasonId;

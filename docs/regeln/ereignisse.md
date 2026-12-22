@@ -51,7 +51,7 @@ Zum Vergleich L18: „Stand bezahlen“ bringt Fans +3 % für 0,5 C, „Absagen�
 
 ## Team-Ereignisse (`katalog-team.ts`, `takt-team.ts`)
 
-Gebaut: T01, T02, T05, T06, T07, T10, T12, T17, T18, T19, T29. Die Zahl der Briefe bleibt gleich, nur die Auswahl wird breiter.
+Gebaut: T01, T02, T03, T05 bis T12, T15, T17 bis T20, T22, T23, T25 bis T30 (zweiter Teil in `katalog-team2.ts`, Abweichungen vom Katalog im Dateikopf). Nicht gebaut: T24 (hängt an S01) und die gelben T04, T13, T14, T16, T21, T31. Die Zahl der Briefe bleibt gleich, nur die Auswahl wird breiter. T11, T20 und T30 sind Berichte und ersetzen nur die ruhige Woche.
 
 - **Vorrang:** dringende Anlässe (Kapitän fällt aus, Liebling verkauft, Vorstand, Kapitän in der Kritik, Stimmung im Keller) gehen vor, der Rest wechselt je Klub. „Eine ruhige Woche“ wartet bis zu zwei Spieltage auf einen echten Anlass.
 - **Versprechen ohne Einsätze** (`wette`): Rang bis Spieltag 15 (gehalten Vertrauen +0,2, gebrochen −0,5) oder ein Neuzugang bis Spieltag X (gebrochen Fans −4 %).

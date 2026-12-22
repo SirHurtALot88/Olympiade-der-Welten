@@ -15,6 +15,7 @@ import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { streitEndeFolgen } from "@/lib/ereignisse/streit";
 import { TEAM_VORLAGEN } from "@/lib/ereignisse/katalog-team";
+import { TEAM_VORLAGEN_2 } from "@/lib/ereignisse/katalog-team2";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 export { aufgestelltAm, ergebnisseAm, kader, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
@@ -436,5 +437,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...TEAM_VORLAGEN } as const;
+export const EREIGNIS_VORLAGEN = { S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

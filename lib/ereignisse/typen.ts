@@ -22,6 +22,10 @@ export type EreignisFolge =
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
+  /** Trainingsmodus dieser Spieler umstellen (wie im Training von Hand, jederzeit wieder aenderbar). */
+  | { art: "training"; spielerIds: string[]; modus: "leicht" | "mittel"; wer: string }
+  /** Zustand eines Gebaeudes, `punkte` auf 0 bis 100. */
+  | { art: "zustand"; facilityId: string; punkte: number; wer: string }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe)
   /** Versprechen, das nicht an Einsaetzen haengt. `satz` = fertige Zeile am Brief, beim Zustellen geschrieben. */
   | { art: "wette"; wette: EreignisWetteVorgabe; satz: string };
