@@ -12,6 +12,7 @@
  */
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
@@ -191,10 +192,12 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
 
   // 2b) FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis, Gebaeude-Einnahme und -Unterhalt je gespieltem Spieltag, eine
   //     Zeile je Fluss. Quelle ist das Ledger `spieltagFinanzen`; der Saisonabschluss bucht davon nichts mehr doppelt.
+  // Unter dem Ligageld traegt die Spieltags-Sponsorzeile auch die TV-Gelder.
+  const mitTvGeld = ligageldAktiv(gameState);
   for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
     const basis = { seasonId: b.seasonId, matchdayId: b.matchdayId, phase: "saison" as const, quelle: "spieltagFinanzen", zeit: b.createdAt };
     add(b.teamId, { ...basis, art: "gehalt_spieltag", text: `Gehalt Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.gehalt });
-    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
     add(b.teamId, {
       ...basis, art: "rang_abschlag_spieltag",
       text: `Rangprämie Abschlag Spieltag ${b.matchdayIndex}/${b.matchdayCount}${b.rang != null ? ` (Platz ${b.rang})` : ""}`,

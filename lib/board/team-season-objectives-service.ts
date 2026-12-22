@@ -31,6 +31,7 @@ import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-te
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import {
   beschreibeSonderziel,
   evaluateSponsorImprovementObjective,
@@ -3076,9 +3077,16 @@ export function getTeamBoardFlowSignals(gameState: GameState, teamId: string | n
     return { blockers: [], warnings: [] };
   }
 
-  const blockers = board.warnings.filter((warning) => warning === "board_objectives_failed");
+  // Anzeige: das Platzhalter-Ziel "Endrang Top 1" der Sterne-Vertraege allein loest keine "Ziel nicht auf Kurs"-Warnung aus.
+  // Vertrauen und Druck (`board`) rechnen unveraendert.
+  const echte = buildTeamObjectiveOverview(gameState).objectives.filter(
+    (objective) => objective.teamId === teamId && !objective.optional && !istSponsorPlatzhalterZiel(gameState, objective),
+  );
+  const blockers = board.warnings.filter(
+    (warning) => warning === "board_objectives_failed" && echte.some((o) => o.status === "failed"),
+  );
   const warnings = board.warnings.filter(
-    (warning) => warning === "board_objectives_at_risk" || warning === "high_board_pressure",
+    (warning) => (warning === "board_objectives_at_risk" && echte.some((o) => o.status === "at_risk")) || warning === "high_board_pressure",
   );
   return { blockers, warnings };
 }

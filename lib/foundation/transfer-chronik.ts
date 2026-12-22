@@ -17,6 +17,9 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
+import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
+import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import {
   transferFarbSkala,
@@ -28,6 +31,7 @@ import {
 /* ------------------------------------------------------------------------------------------------ Gruppen der Mini-GuV */
 
 export type GuvGruppeId =
+  | "tvgeld"
   | "sponsoren"
   | "arena"
   | "preisgeld"
@@ -44,6 +48,7 @@ export type GuvGruppeId =
 export type GuvBlock = "ein" | "aus";
 
 export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; hover: string }> = {
+  tvgeld: { label: "TV-Gelder", block: "ein", hover: "Die TV-Gelder der Liga (Sockel und Leistung). Sie zahlt die Liga, nicht der Sponsor." },
   sponsoren: { label: "Sponsoren und Rang", block: "ein", hover: "Sponsor-Basis, Rangprämie, Sponsor-Ereignisse und die Sponsor-Abrechnung zum Saisonende." },
   arena: { label: "Arena, Marketing, Gebäude", block: "ein", hover: "Tickets, Dauerkarten, Marketing und die Einnahmen der Gebäude." },
   preisgeld: { label: "Preisgeld und Prämien", block: "ein", hover: "Medaillen, Farb-Meister, Vorstandsziele, Siegprämien und der Apron-Ausgleich." },
@@ -59,7 +64,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
 };
 
 export const GUV_REIHENFOLGE: readonly GuvGruppeId[] = [
-  "sponsoren", "arena", "preisgeld", "abloeseVerkauf", "kredite", "sonstiges",
+  "tvgeld", "sponsoren", "arena", "preisgeld", "abloeseVerkauf", "kredite", "sonstiges",
   "gehaelter", "abloeseKauf", "handgeld", "kaderaufbau", "gebaeude", "scouting",
 ];
 
@@ -190,15 +195,15 @@ export const ART_HOVER: Record<ReturnType<typeof chronikArt>, string> = {
   Vertragsende: "Der Vertrag ist ausgelaufen: ablösefrei weg, ohne Erlös.",
 };
 
-/** Wann gebucht: Vor (Saisonbeginn), Mitte (Fenster nach der Hälfte), Nach (Saisonende), sonst der Spieltag. */
+/** Wann gebucht: Vor Saison, Mitte (Fenster nach der Hälfte), Nach Saison, sonst der Spieltag. */
 export function chronikFenster(
   z: Pick<TransferZeile, "spieltag" | "phaseText" | "weg" | "art">,
   mitteSpieltag: number | null,
 ): string {
   const p = z.phaseText.toLowerCase();
-  if (z.weg === "Draft" || p.includes("draft")) return "Vor";
-  if (z.art === "vertragsende" || p.includes("season_end") || p.includes("sell_phase")) return "Nach";
-  if (z.spieltag == null || z.spieltag <= 1) return "Vor";
+  if (z.weg === "Draft" || p.includes("draft")) return "Vor Saison";
+  if (z.art === "vertragsende" || p.includes("season_end") || p.includes("sell_phase")) return "Nach Saison";
+  if (z.spieltag == null || z.spieltag <= 1) return "Vor Saison";
   if (mitteSpieltag != null && (z.spieltag === mitteSpieltag || z.spieltag === mitteSpieltag + 1)) return `Mitte · ST ${mitteSpieltag}`;
   return `ST ${z.spieltag}`;
 }
@@ -229,6 +234,13 @@ function kontoJeSaison(gameState: GameState): KontoJeSaison {
       if (z.art === "startkasse") continue;
       const summe = jeSaison.get(z.seasonId) ?? jeSaison.set(z.seasonId, leereSumme()).get(z.seasonId)!;
       summe[z.art === "abloese_rate" && z.betrag > 0 ? "abloeseVerkauf" : GRUPPE_VON_ART[z.art]] += z.betrag;
+    }
+    // TV-Gelder stecken in den Sponsor-Buchungen: in der laufenden Saison werden sie als eigene Zeile herausgeschnitten (dieselbe Rechnung wie die Finanzen).
+    const jetzt = jeSaison.get(gameState.season.id);
+    if (jetzt && ligageldAktiv(gameState)) {
+      const tv = sponsorCashStand(gameState, teamId).tv?.aufKonto ?? 0;
+      jetzt.tvgeld += tv;
+      jetzt.sponsoren -= tv;
     }
     out.set(teamId, jeSaison);
   }
@@ -278,6 +290,7 @@ function baueGuv(
   poolKasse: number[],
   eigen: boolean,
   nurTransfer: { kauf: number; verkauf: number },
+  sponsorName: { label: string; hover: string },
 ): ChronikGuv {
   const ein: ChronikGuvZeile[] = [];
   const aus: ChronikGuvZeile[] = [];
@@ -288,8 +301,9 @@ function baueGuv(
     const roh = eigen ? summe[id] : id === "abloeseVerkauf" ? nurTransfer.verkauf : id === "abloeseKauf" ? -nurTransfer.kauf : 0;
     const wert = r2(g.block === "aus" ? -roh : roh);
     if (wert === 0) continue;
+    const name = id === "sponsoren" ? sponsorName : g;
     const zeile: ChronikGuvZeile = {
-      id, label: g.label, hover: g.hover, block: g.block, wert,
+      id, label: name.label, hover: name.hover, block: g.block, wert,
       pool: eigen ? (pools.get(id) ?? []) : [],
     };
     (g.block === "ein" ? ein : aus).push(zeile);
@@ -322,6 +336,14 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
   }
 
   const aufbau = kaderaufbauIds(gameState);
+  // Name der Sponsor-Zeile: ohne Rang-Prämien heißt sie nur „Sponsor"; in abgelaufenen Saisons mit Ligageld stecken die TV-Gelder noch mit darin.
+  const ohneRang = sponsorOhneRangGilt(gameState);
+  const mitTv = ligageldAktiv(gameState);
+  const sponsorNameFuer = (laufendeSaison: boolean): { label: string; hover: string } => {
+    if (mitTv && !laufendeSaison) return { label: "Sponsor und TV-Gelder", hover: "Sponsor-Zahlungen und TV-Gelder der Liga, in abgelaufenen Saisons zusammen gebucht." };
+    if (ohneRang) return { label: "Sponsor", hover: "Sockel, Sonderziele, Farb-Partner und Sponsor-Ereignisse." };
+    return GUV_GRUPPEN.sponsoren;
+  };
   const jeSaison: ChronikSaison[] = ids.map((seasonId) => {
     const zeilen = transferZeilen(gameState, teamId, seasonId).map((z) => (aufbau.has(z.id) ? { ...z, kaderaufbau: true, weg: z.art === "zugang" ? "Draft" : z.weg } : z));
     const skala = transferFarbSkala(gameState, seasonId);
@@ -343,7 +365,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     }
     const kauf = zeilen.filter((z) => z.art === "zugang").reduce((a, z) => a + z.abloese, 0);
     const verkauf = zeilen.filter((z) => z.art !== "zugang").reduce((a, z) => a + (z.netto ?? z.abloese), 0);
-    const guv = baueGuv(summe, pools, poolErgebnis, poolKasse, eigen, { kauf, verkauf });
+    const guv = baueGuv(summe, pools, poolErgebnis, poolKasse, eigen, { kauf, verkauf }, sponsorNameFuer(seasonId === aktuell));
     const ende = kasseEnde.get(teamId)?.get(seasonId) ?? null;
     const laufend = seasonId === aktuell && !gameState.season?.isCompleted;
     const vormerk = eigen && laufend ? vormerkAnzeigeFuer(gameState, teamId) : null;
@@ -382,7 +404,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
     spieltagText: null,
     zeilen: alleZeilen,
     skala: transferFarbSkala(gameState, aktuell),
-    guv: baueGuv(gesamt, new Map(), [], [], eigen, { kauf, verkauf }),
+    guv: baueGuv(gesamt, new Map(), [], [], eigen, { kauf, verkauf }, sponsorNameFuer(ids.every((id) => id === aktuell))),
     kasseEnde: eigen ? (letzte?.kasseEnde ?? null) : null,
     kasseStart: eigen ? (erste?.kasseStart ?? null) : null,
     zugaenge: alleZeilen.filter((z) => z.art === "zugang").length,
