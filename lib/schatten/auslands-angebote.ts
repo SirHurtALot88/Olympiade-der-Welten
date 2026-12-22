@@ -44,6 +44,9 @@ import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { bucheKonto, kontoSaison } from "@/lib/schatten/kontobuch";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
+import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
+import { WICHTIGKEIT, wichtigkeitFuer } from "@/lib/market/spieler-wichtigkeit";
+import { istGelistet } from "@/lib/market/transferliste";
 import { bereiteKaeufer, bucheKauf, handelAddieren, pruefeKauf, pruefeKaufMitSicht, schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { gelaufenerGehaltsAnteil } from "@/lib/schatten/gehalt-anteil";
@@ -128,7 +131,10 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   if (rang > 6) return "annehmen";
   if (eintrag.contractLength <= 1) return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
-  const schwelle = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw;
+  const basis = angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw;
+  // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
+  const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId })?.faktor ?? 1) : 1;
+  const schwelle = basis * Math.min(WICHTIGKEIT.auslandFaktorMax, Math.max(1, faktor));
   return angebot.betrag >= schwelle ? "annehmen" : "ablehnen";
 }
 

@@ -3662,6 +3662,8 @@ export type AngebotVorgangRecord = {
   /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
   verhandlungMitbieter?: number | null;
   verhandlungRivale?: boolean | null;
+  /** VERKAEUFER_WICHTIGKEIT: warum der Verkaeufer so viel verlangt (ein Satz fuer den Menschen); `null`, wenn die Wichtigkeit nichts verteuert hat. */
+  verkaeuferWichtigkeitSatz?: string | null;
   /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Klub-Einigung. */
   spieler?: SpielerGespraechRecord | null;
   /** VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus im Gebot. */
@@ -5255,6 +5257,8 @@ export type SeasonState = {
   /** KAUF_HALTBAR (21.12., lib/resolve/kauf-haltbar.ts): Wechselliste der laufenden Saison, nur neue Spiele. */
   kaufHaltbar?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GEHALT_PUFFER (22.12., `lib/resolve/gehalt-puffer.ts`): KI-Klubs zahlen Mehrgehalt aus dem Puffer, volle Klubs tauschen; nur neue Spiele. */
+  /** VERKAEUFER_WICHTIGKEIT (22.12.): der abgebende Klub verlangt nach der Wichtigkeit des Spielers. */
+  verkaeuferWichtigkeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   mehrWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   gehaltPuffer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_VERTEILUNG (22.12., `lib/resolve/geld-verteilung.ts`): Schere Liga 1 zu 2, TV-Geld Aurelien, KI-Gebaeude als Luxus; nur neue Spiele. */

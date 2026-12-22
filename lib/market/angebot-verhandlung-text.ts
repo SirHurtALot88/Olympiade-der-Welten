@@ -72,9 +72,11 @@ function waehle<T>(liste: readonly T[], angebot: Pick<AngebotVorgangRecord, "id"
 /** Eine Zeile des Verkaeufers zum Stand des Vorgangs, oder `null`, wenn es nichts zu sagen gibt. `zahl` formatiert Zahlen ohne Einheit (wie `gebotText`). */
 export function verkaeuferSpruch(
   angebot: Pick<AngebotVorgangRecord, "id" | "runde" | "status" | "grund" | "letztes" | "geduld" | "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten"> &
-    Partial<Pick<AngebotVorgangRecord, "verhandlungMitbieter" | "verhandlungRivale">>,
+    Partial<Pick<AngebotVorgangRecord, "verhandlungMitbieter" | "verhandlungRivale" | "verkaeuferWichtigkeitSatz">>,
   zahl: (wert: number) => string,
 ): string | null {
+  // VERKAEUFER_WICHTIGKEIT: der Klub sagt dazu, warum ihm der Spieler so viel wert ist.
+  const warum = angebot.verkaeuferWichtigkeitSatz ? ` ${angebot.verkaeuferWichtigkeitSatz}` : "";
   if (angebot.status === "gegenforderung") {
     const gegen = gegenText(angebot, zahl);
     if (!gegen) return null;
@@ -85,13 +87,13 @@ export function verkaeuferSpruch(
         : angebot.verhandlungRivale
           ? ` ${waehle(RIVALE_VERWEIS, angebot)}`
           : "";
-    if (angebot.letztes) return `${waehle(LETZTES_ANGEBOT, angebot).replace("{gegen}", gegen)}${verweis}`;
+    if (angebot.letztes) return `${waehle(LETZTES_ANGEBOT, angebot).replace("{gegen}", gegen)}${verweis}${warum}`;
     const mittel = (angebot.geduld ?? 100) < 60;
     const satz = waehle(mittel ? GEGENANGEBOT_MITTEL : GEGENANGEBOT_KLEIN, angebot).replace("{gegen}", gegen);
-    return `${(angebot.geduld ?? 100) <= 30 ? `${satz}${GEDULD_KNAPP}` : satz}${verweis}`;
+    return `${(angebot.geduld ?? 100) <= 30 ? `${satz}${GEDULD_KNAPP}` : satz}${verweis}${warum}`;
   }
-  if (angebot.status === "abgelehnt" && angebot.grund === "verhandlung_geplatzt") return waehle(ABSAGE, angebot);
-  if (angebot.status === "abgelehnt" && angebot.grund === "letztes_abgelehnt") return ABGELEHNT_LETZTES;
+  if (angebot.status === "abgelehnt" && angebot.grund === "verhandlung_geplatzt") return `${waehle(ABSAGE, angebot)}${warum}`;
+  if (angebot.status === "abgelehnt" && angebot.grund === "letztes_abgelehnt") return `${ABGELEHNT_LETZTES}${warum}`;
   return null;
 }
 

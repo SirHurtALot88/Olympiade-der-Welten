@@ -42,7 +42,7 @@ export const INTERESSEN = {
   spielraumRivale: 0.85,
 } as const;
 
-export type InteressenGrund = { art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz"; text: string };
+export type InteressenGrund = { art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz" | "wichtigkeit"; text: string };
 
 export type Interessen = {
   /** Echte andere Interessenten (0 bis `mitbieterMax`). */

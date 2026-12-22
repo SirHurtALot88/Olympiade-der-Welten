@@ -13,9 +13,11 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
+import { preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
+import { istGelistet } from "@/lib/market/transferliste";
 
 export type VerkaeuferPreis =
-  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null }
+  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null }
   | { ok: false; grund: "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
@@ -28,10 +30,14 @@ export function verkaeuferPreis(
   interessen: { kaeuferTeamId: string } | null = null,
   /** KI-TAUSCH: der Kaeufer schickt einen Spieler zurueck, der Kader des Verkaeufers bleibt gleich gross, der Mindestkader sperrt dann nicht. */
   mitTausch = false,
+  /** VERKAEUFER_WICHTIGKEIT: nur gesetzt, wenn der Stempel gilt UND eine KI antwortet (der Aufrufer fragt beides). Dann verlangt der Klub nach der Wichtigkeit des Spielers. */
+  mitWichtigkeit = false,
 ): VerkaeuferPreis {
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
+  // VERKAEUFER_WICHTIGKEIT: wer auf der Transferliste steht, soll weg; fuer ihn gilt weder der Aufschlag noch die Aufhebung der Sperre.
+  const wichtigZaehlt = mitWichtigkeit && !istGelistet(gameState, besitzerTeamId, rosterEntry.id);
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
   if (!mitTausch && kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
   const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
@@ -44,7 +50,8 @@ export function verkaeuferPreis(
   let sicht: KvSicht | null = null;
   if (kaeuferVerfuegbarkeitAktiv(gameState)) {
     sicht = kvSichtFuer(gameState, cache ?? neuerKvCache(gameState), besitzerTeamId, playerId);
-    if (sicht?.status === "nicht-zu-haben") return { ok: false, grund: "nicht_zu_haben", detail: sicht.grund };
+    // VERKAEUFER_WICHTIGKEIT: „unverzichtbar“ heisst teuer, nicht unverkaeuflich; nur der Mindestkader (oben bzw. hier) sperrt.
+    if (sicht?.status === "nicht-zu-haben" && !(wichtigZaehlt && (mitTausch || sicht.grund !== "Kader am Minimum"))) return { ok: false, grund: "nicht_zu_haben", detail: sicht.grund };
     if (sicht) {
       const ohneDruck =
         !sicht.zuHaben && sicht.abgabedruck > 0
@@ -54,5 +61,9 @@ export function verkaeuferPreis(
     }
   }
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
-  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung };
+  const wichtigkeit = wichtigZaehlt
+    ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true })
+    : null;
+  if (wichtigkeit) richtpreis = preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
+  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };
 }

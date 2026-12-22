@@ -65,6 +65,8 @@ import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
 import { ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
+import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
+import { istGelistet } from "@/lib/market/transferliste";
 import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
 import { kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
@@ -148,7 +150,8 @@ export function spielerGespraechOffen(gameState: GameState, angebot: AngebotVorg
 
 /** Der Preis des Verkaeufers fuer DIESEN Kaeufer (mit Interessen der Gegenseite, wenn der Stempel gilt). Eine Stelle fuer Wunsch und Antwort. */
 function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null, mitTausch = false) {
-  return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null, mitTausch);
+  const wichtig = verkaeuferWichtigkeitAktivFuer(gameState) && kiAntwortetFuer(gameState, verkaeuferTeamId);
+  return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null, mitTausch, wichtig);
 }
 
 /** Antwortet die KI fuer dieses Team? KI-Teams immer, menschliche Teams nur mit Bereich Transfers = KI (`isBereichDelegiert`). */
@@ -598,7 +601,7 @@ export function verhandlungsWunschFuer(
       bonus: probe?.einsatzBonus ? klauselWertWort(werte.bonus, preis.richtpreis) : null,
     };
   }
-  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: preis.interessen?.gruende ?? [], ...(klauselWorte ? { klauselWorte } : {}), ...(verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && roster.ausstiegsKlausel ? { ausstieg: { betrag: roster.ausstiegsKlausel.betrag, bisSaisonNr: roster.ausstiegsKlausel.bisSaisonNr } } : {}) };
+  return { ok: true, richtpreis: preis.richtpreis, wunsch: verhandlungsWunsch(preis.richtpreis), lage: kontext.lage, satz: kontext.satz, geduld: stand.geduld, sperreRest: 0, vorliebe: kontext.vorliebe, hinweis, interessen: [...(preis.interessen?.gruende ?? []), ...(preis.wichtigkeit && preis.wichtigkeit.faktor > 1 ? [{ art: "wichtigkeit" as const, text: preis.wichtigkeit.satz }] : [])], ...(klauselWorte ? { klauselWorte } : {}), ...(verhandlungKlauselnAktiv(gameState) && ausstiegGilt(gameState, roster) && roster.ausstiegsKlausel ? { ausstieg: { betrag: roster.ausstiegsKlausel.betrag, bisSaisonNr: roster.ausstiegsKlausel.bisSaisonNr } } : {}) };
 }
 
 /** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
@@ -623,14 +626,21 @@ export function antwortDerVerkaeuferKi(
   /** VERHANDLUNG-INTERESSEN: echte Mitbieter und Rivale beim Urteil (der Verkaeufer verweist darauf). */
   mitbieter?: number;
   rivale?: boolean;
+  /** VERKAEUFER_WICHTIGKEIT: der Grund, wenn die Wichtigkeit des Spielers den Preis gehoben hat. */
+  wichtigkeit?: string;
 } {
   const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
   if (sicht !== gameState) kvCache = null; // der Zwischenspeicher kennt den Klub nicht
   gameState = sicht;
   // MEHR_WECHSEL (Chris 22.12.): ein Angebot klar ueber Marktwert nimmt ein KI-Verkaeufer an, auch wenn er den Spieler sonst nicht hergaebe; nur der Mindestkader schuetzt.
-  if (angebotUeberWert(gameState, angebot)) return { status: "angenommen" };
+  // VERKAEUFER_WICHTIGKEIT: dann rechnet sich „klar ueber Marktwert“ erst nach dem Preis und steigt mit der Wichtigkeit.
+  const nachWichtigkeit = verkaeuferWichtigkeitAktivFuer(gameState) && !spielerIstGelistet(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  if (!nachWichtigkeit && angebotUeberWert(gameState, angebot)) return { status: "angenommen" };
   const preisOhneKlauseln = preisFuerKaeufer(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId, saveId, kvCache, Boolean(angebot.tauschAbgangPlayerId));
   if (!preisOhneKlauseln.ok) return { status: "abgelehnt", grund: preisOhneKlauseln.grund === "kein_preis" ? "nicht_zu_haben" : preisOhneKlauseln.grund };
+  const wichtig = preisOhneKlauseln.wichtigkeit ?? null;
+  if (nachWichtigkeit && angebotUeberWert(gameState, angebot, wichtig?.faktor ?? 1)) return { status: "angenommen" };
+  const grundSatz = wichtig && wichtig.faktor > 1 ? { wichtigkeit: wichtig.satz } : {};
   // VERHANDLUNG-KLAUSELN (S7): Weiterverkaufsanteil und Einsatz-Bonus sind dem Verkaeufer etwas wert (nach Alter, Potenzial und Kaderrang); so viel weniger Geld verlangt er.
   const klauselWerte =
     verhandlungKlauselnAktiv(gameState) && hatKlauseln(angebot.klauseln)
@@ -658,7 +668,7 @@ export function antwortDerVerkaeuferKi(
       ersteRateSaison: ersteRate,
     });
     if (v.art === "annehmen") return { status: "angenommen", geduld: stand.geduld, barwert: v.barwert };
-    if (v.art === "scheitert") return { status: "abgelehnt", grund: "verhandlung_geplatzt", geduld: VERHANDLUNG.geduldNachAbbruch, barwert: v.barwert, abbruch: true };
+    if (v.art === "scheitert") return { status: "abgelehnt", grund: "verhandlung_geplatzt", geduld: VERHANDLUNG.geduldNachAbbruch, barwert: v.barwert, abbruch: true, ...grundSatz };
     return {
       status: "gegenforderung",
       gegenBetrag: v.gegen.betrag,
@@ -669,6 +679,7 @@ export function antwortDerVerkaeuferKi(
       barwert: v.barwert,
       ...(v.forderung != null ? { forderung: v.forderung } : {}),
       ...(preis.interessen ? { mitbieter: preis.interessen.mitbieter, rivale: preis.interessen.rivale } : {}),
+      ...grundSatz,
     };
   }
   const urteil = verkaeuferRatenUrteil(gameState, {
@@ -682,16 +693,21 @@ export function antwortDerVerkaeuferKi(
     ersteRateSaison: ersteRate,
   });
   if (urteil.art === "annehmen") return { status: "angenommen" };
-  if (urteil.art === "gegenfordern") return { status: "gegenforderung", gegenBetrag: runde(urteil.betrag), gegenSofort: urteil.sofort, gegenRaten: urteil.raten };
-  return { status: "abgelehnt", grund: "zu_niedrig" };
+  if (urteil.art === "gegenfordern") return { status: "gegenforderung", gegenBetrag: runde(urteil.betrag), gegenSofort: urteil.sofort, gegenRaten: urteil.raten, ...grundSatz };
+  return { status: "abgelehnt", grund: "zu_niedrig", ...grundSatz };
+}
+
+function spielerIstGelistet(gameState: GameState, teamId: string, playerId: string): boolean {
+  const platz = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
+  return platz != null && istGelistet(gameState, teamId, platz.id);
 }
 
 /** MEHR_WECHSEL: liegt das Gebot (in Sofortgeld) so weit ueber Marktwert, dass ein KI-Verkaeufer es ohne Feilschen annimmt? */
-function angebotUeberWert(gameState: GameState, angebot: AngebotVorgangRecord): boolean {
+function angebotUeberWert(gameState: GameState, angebot: AngebotVorgangRecord, wichtigkeitFaktor = 1): boolean {
   if (angebot.anbieterart !== "ki" || !mehrWechselAktivFuer(gameState) || !istKiTeam(gameState, angebot.verkaeuferTeamId)) return false;
   const spieler = gameState.players.find((p) => p.id === angebot.playerId);
   const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
-  if (!(marktwert > 0) || angebotWert(angebot) < MW_PARAMETER.ueberWert * marktwert - 0.01) return false;
+  if (!(marktwert > 0) || angebotWert(angebot) < MW_PARAMETER.ueberWert * Math.max(1, wichtigkeitFaktor) * marktwert - 0.01) return false;
   const roster = gameState.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId);
   if (!roster || !((roster.contractLength ?? 0) > 0)) return false;
   return Boolean(angebot.tauschAbgangPlayerId) || kaderGroesse(gameState, angebot.verkaeuferTeamId) > verkaeuferMindestKader(gameState);
@@ -750,6 +766,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
               ...(antwort.mitbieter != null ? { verhandlungMitbieter: antwort.mitbieter, verhandlungRivale: antwort.rivale ? true : null } : {}),
             }
           : {};
+        const begruendung = antwort.wichtigkeit ? { verkaeuferWichtigkeitSatz: antwort.wichtigkeit } : {};
         if (antwort.geduld != null) {
           arbeit = schreibeVerhandlungsStand(arbeit, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, {
             geduld: antwort.geduld,
@@ -767,7 +784,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
         }
         angebot =
           antwort.status === "angenommen"
-            ? mitStatus(angebot, gameState, "angenommen", { grund: null, ...verhandlung })
+            ? mitStatus(angebot, gameState, "angenommen", { grund: null, verkaeuferWichtigkeitSatz: undefined, ...verhandlung })
             : antwort.status === "gegenforderung"
               ? mitStatus(angebot, gameState, "gegenforderung", {
                   gegenBetrag: antwort.gegenBetrag ?? null,
@@ -776,8 +793,9 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
                   grund: null,
                   fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
                   ...verhandlung,
+                  ...begruendung,
                 })
-              : mitStatus(angebot, gameState, "abgelehnt", { grund: antwort.grund ?? "zu_niedrig", ...verhandlung });
+              : mitStatus(angebot, gameState, "abgelehnt", { grund: antwort.grund ?? "zu_niedrig", ...verhandlung, ...begruendung });
         angebot = mitSpur(angebot, {
           von: "verkaeufer",
           art: antwort.status === "angenommen" ? "angenommen" : antwort.status === "gegenforderung" ? (antwort.letztes ? "letztes" : "gegenforderung") : antwort.abbruch ? "gescheitert" : "abgelehnt",
