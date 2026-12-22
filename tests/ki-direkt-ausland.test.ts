@@ -30,9 +30,11 @@ import { fuehreAngeboteAus, legeAngebotAn } from "@/lib/market/angebot-vorgang";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
-import { vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { beantworteAuslandsAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import { auslandsBietRegeln } from "@/lib/schatten/auslands-regeln";
 import { schattenHandelsrunde } from "@/lib/schatten/auslands-kern";
 import { gehaltZiel } from "@/lib/schatten/schatten-kern";
+import { gelaufenerGehaltsAnteil } from "@/lib/schatten/gehalt-anteil";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import type { SchattenTeam, SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
@@ -246,5 +248,80 @@ describe("Auslandsklubs unter sich", () => {
     const elfer = (r: ReturnType<typeof handel>) => r.welt.teams.slice(4).map((t) => t.spieler.length);
     expect(Math.min(...elfer(handel()))).toBe(10);
     expect(elfer(handel(11))).toEqual([11, 11, 11, 11]);
+  });
+});
+
+/** Saisonmitte mit Gehalt je Spieltag: die Haelfte der Spieltage ist gebucht. */
+function halbzeit(gs: GameState): GameState {
+  const spieltage = gs.season.matchdayIds;
+  const matchdayResults = spieltage.slice(0, spieltage.length / 2).map((matchdayId) => ({ seasonId: gs.season.id, matchdayId, status: "preview_applied" }));
+  return { ...gs, seasonState: { ...gs.seasonState, matchdayResults, finanzenJeSpieltag: { seasonId: "season-1", version: "v1" } } } as unknown as GameState;
+}
+
+describe("Gehalt beim Wechsel zur Saisonmitte", () => {
+  it("Ausland zu uns: der Klub zahlt seinen gespielten Anteil noch selbst", () => {
+    const { gameState, teamId, fremde } = spielstand();
+    const stand = halbzeit(gameState);
+    expect(gelaufenerGehaltsAnteil(stand)).toBeCloseTo(0.5, 5);
+    const angebotsStand = legeAngebotAn(stand, { kaeuferTeamId: teamId, playerId: fremde[0]!.id, betrag: 40 });
+    if (!angebotsStand.ok) throw new Error(angebotsStand.grund);
+    const angebote = [{ ...angebotsStand.angebot, status: "angenommen" as const, sofort: null, raten: null }];
+    const persistence = inMemory({ ...angebotsStand.gameState, seasonState: { ...angebotsStand.gameState.seasonState, angebote } });
+    expect(fuehreAngeboteAus({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "ausgefuehrt" }]);
+    expect(weltKlub(persistence.getSaveById("s")!.gameState).kasse - 1000).toBeCloseTo(40 - 1 * 0.5, 1);
+  });
+
+  it("uns ins Ausland: der Klub bekommt den schon von uns bezahlten Anteil zurueck", () => {
+    const basis = spielstand({ eigene: 14 });
+    const { angebot, gameState } = auslandsAngebot(halbzeit(basis.gameState), basis.teamId, "ki");
+    const persistence = inMemory(gameState);
+    expect(vollziehAngenommene({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "vollzogen" }]);
+    const nachher = persistence.getSaveById("s")!.gameState;
+    const gehaltDort = weltKlub(nachher).spieler.find((v) => v.p === angebot.playerId)!.g;
+    expect(weltKlub(gameState).kasse - weltKlub(nachher).kasse).toBeCloseTo(30 - gehaltDort * 0.5, 1);
+  });
+
+  it("nach dem Saisonende gibt es nichts auszugleichen (der Abschluss der Auslandswelt ist schon gebucht)", () => {
+    const stand = halbzeit(spielstand().gameState);
+    expect(gelaufenerGehaltsAnteil({ ...stand, gamePhase: "transfer_sell_phase" })).toBe(0);
+    expect(gelaufenerGehaltsAnteil({ ...stand, seasonState: { ...stand.seasonState, finanzenJeSpieltag: undefined } })).toBe(0);
+  });
+});
+
+describe("mutige Auslandsklubs", () => {
+  it("die Zahlen haengen am Stempel; der Mindestkader bleibt 11", () => {
+    const mit = auslandsBietRegeln(spielstand().gameState);
+    const ohne = auslandsBietRegeln(spielstand({ mitRegel: false }).gameState);
+    expect(mit.welleMax).toBeGreaterThan(ohne.welleMax);
+    expect(mit.verkaufLiga).toBe(Number.POSITIVE_INFINITY);
+    expect(mit.kaderMinNachVerkauf).toBe(11);
+    expect(ohne).toMatchObject({ kaderMinNachVerkauf: 12, nachlegenMax: 0, preisBodenMw: 0 });
+  });
+
+  it("sagt der Mensch ab, legt der Klub hoeher nach; nach zweimal ist Schluss", () => {
+    const basis = spielstand({ eigene: 14, mensch: true });
+    const { gameState } = auslandsAngebot(basis.gameState, basis.teamId, "mensch");
+    const liste = [{ ...gameState.seasonState.auslandsAngebotListe![0]!, status: "offen" as const, entscheidung: undefined }];
+    let stand = { ...gameState, seasonState: { ...gameState.seasonState, auslandsAngebotListe: liste } } as GameState;
+    let id = "aa1";
+    for (const erwartet of [34.5, 39.7]) {
+      const antwort = beantworteAuslandsAngebot(stand, id, "ablehnen", basis.teamId);
+      expect(antwort.angebot).toMatchObject({ status: "abgelehnt", nachgelegt: true });
+      stand = antwort.gameState;
+      const offen = stand.seasonState.auslandsAngebotListe!.find((a) => a.status === "offen")!;
+      expect(offen.betrag).toBeCloseTo(erwartet, 1);
+      id = offen.id;
+    }
+    const letzte = beantworteAuslandsAngebot(stand, id, "ablehnen", basis.teamId);
+    expect(letzte.angebot?.nachgelegt).toBeUndefined();
+    expect(letzte.gameState.seasonState.auslandsAngebotListe!.filter((a) => a.status === "offen")).toEqual([]);
+  });
+
+  it("ohne Stempel legt niemand nach", () => {
+    const basis = spielstand({ eigene: 14, mensch: true, mitRegel: false });
+    const { gameState } = auslandsAngebot(basis.gameState, basis.teamId, "mensch");
+    const liste = [{ ...gameState.seasonState.auslandsAngebotListe![0]!, status: "offen" as const }];
+    const stand = { ...gameState, seasonState: { ...gameState.seasonState, auslandsAngebotListe: liste } } as GameState;
+    expect(beantworteAuslandsAngebot(stand, "aa1", "ablehnen", basis.teamId).gameState.seasonState.auslandsAngebotListe).toHaveLength(1);
   });
 });
