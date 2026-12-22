@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mindestkaderAusnahmeFuer, mindestkaderAusnahmeGilt, mindestkaderAusnahmeSchalter, mindestkaderZielFuer, stempleMindestkaderAusnahme, stempleMindestkaderAusnahmeNeuesSpiel } from "@/lib/resolve/mindestkader-ausnahme";
+import { mindestkaderAusnahmeFuer, mindestkaderAusnahmeGilt, mindestkaderAusnahmeSchalter, mindestkaderSperreFrei, mindestkaderZielFuer, stempleMindestkaderAusnahme, stempleMindestkaderAusnahmeNeuesSpiel } from "@/lib/resolve/mindestkader-ausnahme";
 
 const ENV = ["OLY_MINDESTKADER_AUSNAHME", "NEXT_PUBLIC_OLY_MINDESTKADER_AUSNAHME"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -92,5 +93,25 @@ describe("mindestkader-ausnahme: wann sie fuer einen Kauf gilt", () => {
   it("Rueckweg alt: gilt nicht, auch mit Stempel", () => {
     process.env.OLY_MINDESTKADER_AUSNAHME = "alt-sofort";
     expect(mindestkaderAusnahmeGilt(mitKasse(50), "t1", { fee: 5, salary: 3, rosterBefore: 11, vereinslosMarktwert: 10 })).toBe(false);
+  });
+});
+
+describe("mindestkader-ausnahme: Verkaufssperre nach Vertragsende", () => {
+  beforeEach(() => {
+    for (const n of ENV) delete process.env[n];
+  });
+  const gs = () => stempleMindestkaderAusnahmeNeuesSpiel({ ...(spielstand() as object), teams: [{ teamId: "t1", cash: 50 }], teamIdentities: [{ teamId: "t1" }] } as never) as never;
+
+  it("hebt die Sperre auf: Vereinsloser bis MW 15, Kader unter 12; nicht bei 12, nicht bei MW 16, nicht ohne Stempel", () => {
+    expect(mindestkaderSperreFrei(gs(), "t1", 11, 10)).toBe(true);
+    expect(mindestkaderSperreFrei(gs(), "t1", 12, 10)).toBe(false);
+    expect(mindestkaderSperreFrei(gs(), "t1", 11, 16)).toBe(false);
+    expect(mindestkaderSperreFrei(spielstand() as never, "t1", 11, 10)).toBe(false);
+  });
+
+  it("Mensch und KI: beide Kaufwege fragen dieselbe Funktion, und der letzte Verein bleibt gesperrt", () => {
+    const quelle = readFileSync("lib/market/transfermarkt-local-service.ts", "utf8");
+    const treffer = quelle.match(/mindestkaderSperreFrei\(gameState, params\.teamId, [^)]*\)[^;]*&& soldBan\?\.fromTeamId !== params\.teamId;/g) ?? [];
+    expect(treffer.length).toBe(2);
   });
 });

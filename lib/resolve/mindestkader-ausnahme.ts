@@ -143,3 +143,14 @@ export function mindestkaderAusnahmeZaehlen(teamId: string, input: { fee: number
 export function mindestkaderAusnahmeFaelle(): ReadonlyArray<{ teamId: string; fee: number; salary: number; rosterBefore: number }> {
   return ausnahmeFaelle;
 }
+
+/** Unter dieser Kadergroesse hebt die Ausnahme auch die globale Verkaufssperre (Vertragsende) fuer Vereinslose auf (Chris 22.12. an den PM delegiert; fuer den letzten Verein des Spielers bleibt die Sperre). */
+export const MINDESTKADER_AUSNAHME_SPERRE_UNTER = 12;
+
+/** Darf der Kauf die Verkaufssperre umgehen? Regel aktiv, Vereinsloser bis MW 15, Kader unter 12. Den Verein des Abgangs schliesst der Aufrufer weiter aus (`fromTeamId`). */
+export function mindestkaderSperreFrei(gameState: GameState, teamId: string, rosterBefore: number, vereinslosMarktwert: number | null): boolean {
+  if (vereinslosMarktwert == null || !(vereinslosMarktwert <= MINDESTKADER_AUSNAHME_MW_MAX)) return false;
+  if (!mindestkaderAusnahmeAktivFuer(gameState)) return false;
+  void teamId;
+  return rosterBefore < MINDESTKADER_AUSNAHME_SPERRE_UNTER;
+}

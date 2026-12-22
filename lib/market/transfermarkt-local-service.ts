@@ -14,7 +14,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
-import { vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
+import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { randomUUID } from "node:crypto";
 
 import { entferneEntwurfNachUnterschrift } from "@/lib/contracts/verhandlungs-entwuerfe";
@@ -1587,7 +1587,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterBefore, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
@@ -2967,7 +2967,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   // GLOBALE VERKAUFS-SPERRE (Chris 22.11.): fuer alle Teams, Mensch wie KI; Notfall-Nachbesetzung unter dem Kader-Minimum darf sie
   // umgehen, aber NIE fuer den eigenen Abgang (Rueckkauf gibt es nicht).
   const soldBan = getSoldPlayerSeasonBan({ gameState, playerId: params.playerId });
-  const bypassErlaubt = Boolean(params.bypassSoldThisSeasonCooldown) && soldBan?.fromTeamId !== params.teamId;
+  const bypassErlaubt = (Boolean(params.bypassSoldThisSeasonCooldown) || mindestkaderSperreFrei(gameState, params.teamId, rosterEntries.length, vereinslosMarktwertFuer(gameState, params.playerId))) && soldBan?.fromTeamId !== params.teamId;
   if (soldBan && !bypassErlaubt) {
     blockingReasons.push(baueSoldCooldownBlocker(soldBan));
   }
