@@ -11,6 +11,10 @@ import {
 } from "@/lib/contracts/contract-renewal-service";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { waehleSicherungMitZweiJahren } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
+import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { bewerteVertraegeFuerKi } from "@/lib/contracts/contract-renewal-service";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
 function createTeam(partial?: Partial<Team>): Team {
@@ -165,7 +169,11 @@ function createGameState(input?: {
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { ermittleKiKandidatenInSaison, fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
-import { gespielteSpieltage, kiPruefSpieltag } from "@/lib/contracts/verlaengerung-in-saison";
+import { gespielteSpieltage, kiPruefSpieltag, kiPruefSpieltagNachRang } from "@/lib/contracts/verlaengerung-in-saison";
+import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
+import { stempleLaufzeitPlanNeuesSpiel } from "@/lib/resolve/laufzeit-plan";
+import { stempleVerlaengerungPlan, stempleVerlaengerungPlanNeuesSpiel, verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 
 afterEach(() => {
@@ -442,5 +450,125 @@ describe("Verlaengerung waehrend der Saison", () => {
     } else {
       expect(roster!.contractLength).toBe(1);
     }
+  });
+});
+
+describe("Verlaengerung-Plan (Stempel verlaengerungPlan, Chris 22.12.)", () => {
+  const mitPlan = (save: PersistedSaveGame): PersistedSaveGame => ({
+    ...save,
+    gameState: stempleVerlaengerungPlanNeuesSpiel(save.gameState),
+  });
+
+  it("nur neue Spiele: Laden schaltet nie auf neu, der Rueckweg gilt", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1 })] });
+    expect(verlaengerungPlanAktivFuer(stempleVerlaengerungPlan(save.gameState))).toBe(false);
+    expect(verlaengerungPlanAktivFuer(mitPlan(save).gameState)).toBe(true);
+    process.env.OLY_VERLAENGERUNG_PLAN = "alt-sofort";
+    expect(verlaengerungPlanAktivFuer(mitPlan(save).gameState)).toBe(false);
+    delete process.env.OLY_VERLAENGERUNG_PLAN;
+  });
+
+  it("Saison 1: auch Draft-Picks duerfen waehrend der Saison verlaengert werden", () => {
+    const save = mitPlan(
+      inSaison({ gespielt: 4, seasonId: "season-1", players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1, draftPickS1: true })] }),
+    );
+    const vorschau = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 8 });
+    expect(vorschau.blockingReasons).not.toContain("in_season_renewal_draft_s1");
+  });
+
+  it("wichtige zuerst: Rang 1 kommt am fruehesten dran, alle zwischen Spieltag 2 und Gesamt-3", () => {
+    const tage = Array.from({ length: 14 }, (_, i) => kiPruefSpieltagNachRang(i + 1, 14, GESAMT));
+    expect(tage[0]).toBe(2);
+    expect(tage).toEqual([...tage].sort((a, b) => a - b));
+    expect(Math.max(...tage)).toBeLessThanOrEqual(GESAMT - 3);
+    const players = [createPlayer("klein", { marketValue: 5 }), createPlayer("star", { marketValue: 90 })];
+    const rosters = [createRosterEntry("klein", { contractLength: 1 }), createRosterEntry("star", { contractLength: 1 })];
+    const frueh = mitPlan(inSaison({ gespielt: 2, players, rosters }));
+    expect(ermittleKiKandidatenInSaison(frueh).map((e) => e.playerId)).toEqual(["star"]);
+  });
+
+  it("die Spanne zaehlt die Saisons NACH der laufenden: auch ein Alter ab 34 ist noch um ein Jahr verlaengerbar", () => {
+    const players = [createPlayer("p1")];
+    const rosters = [createRosterEntry("p1", { contractLength: 1 })];
+    const save = mitPlan(inSaison({ gespielt: 4, players, rosters }));
+    const gameState = stempleLaufzeitPlanNeuesSpiel(save.gameState);
+    // Rang 1 ohne Altersangabe: Leistungstraeger 4-5 Saisons danach, also 5 (Deckel).
+    expect(kiLaufzeitPlanFuerVerlaengerung(gameState, "A-A", "p1")?.band).toMatchObject({ min: 5, ziel: 5, max: 5 });
+    expect(kiLaufzeitPlanFuerVerlaengerung(stempleLaufzeitPlanNeuesSpiel(inSaison({ gespielt: 4, players, rosters }).gameState), "A-A", "p1")?.band).toMatchObject({ min: 4, ziel: 4, max: 5 });
+  });
+
+  it("gescheiterte Verlaengerungen zaehlen je Saison und Spieler nur einmal, nur Geld- und Spielergruende", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] });
+    const einmal = mitGescheiterterVerlaengerung(save.gameState, { teamId: "A-A", playerId: "p1", spieltag: 4, grund: "cash_gate" });
+    expect(mitGescheiterterVerlaengerung(einmal, { teamId: "A-A", playerId: "p1", spieltag: null, grund: "morale" })).toBe(einmal);
+    expect(einmal.seasonState.gescheiterteVerlaengerungen).toHaveLength(1);
+    expect(scheiterGrundDerZeile("heuristic")).toBeNull();
+    expect(scheiterGrundDerZeile("cash_gate")).toBe("cash_gate");
+  });
+
+  it("Schmerzgrenze: unter 70 % lehnt er ab, stark ueberbezahlt erst unter 50 %, ohne Stempel gar nicht", () => {
+    const spieler = createPlayer("p1", { salaryDemand: 6, displaySalary: 6 });
+    const eintrag = createRosterEntry("p1", { contractLength: 1, salary: 10 });
+    const ohne = inSaison({ gespielt: 4, players: [spieler], rosters: [eintrag] });
+    expect(schmerzgrenzeFuer(ohne.gameState, spieler, eintrag)).toBeNull();
+    const save = mitPlan(ohne);
+    expect(schmerzgrenzeFuer(save.gameState, spieler, eintrag)).toEqual({ gehalt: 7, anteil: 0.7 });
+    const teuer = createRosterEntry("p1", { contractLength: 1, salary: 40 });
+    expect(schmerzgrenzeFuer(save.gameState, spieler, teuer)).toEqual({ gehalt: 20, anteil: 0.5 });
+
+    const darunter = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 6.5 });
+    expect(darunter.ok).toBe(false);
+    expect(darunter.negotiationPreview?.verdict).toBe("reject_lowball");
+    expect(darunter.negotiationPreview?.warnings).toContain("unter_schmerzgrenze");
+    const forderung = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2 });
+    expect(forderung.moraleAdjustedExpectedSalary).toBeGreaterThanOrEqual(7);
+  });
+
+  it("gesicherte Verlaengerungen: laeuft sonst mehr als die Haelfte aus, bekommen die Juengsten zwei Jahre, ab 34 nie", () => {
+    const save = mitPlan(inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] }));
+    const kandidat = (rosterId: string, alter: number) => ({ rosterId, teamId: "A-A", bleibt: false, endetNaechsteSaison: false, gesichert: true, alter });
+    const liste = [kandidat("a", 35), kandidat("b", 20), kandidat("c", 28), kandidat("d", 23)];
+    expect([...waehleSicherungMitZweiJahren(save.gameState, liste)].sort()).toEqual(["b", "d"]);
+    expect(waehleSicherungMitZweiJahren(inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] }).gameState, liste).size).toBe(0);
+  });
+});
+
+
+describe("Freigegebene Spieler (Chris 22.12.)", () => {
+  it("lassen sich nicht verlaengern und gehen am Saisonende ohne Rueckfrage", () => {
+    const save = inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1", { contractLength: 1 })] });
+    const gs = stempleVerlaengerungPlanNeuesSpiel(save.gameState);
+    const r = gibSpielerFrei(gs, { teamId: "A-A", playerId: "p1", von: "mensch", spieltag: 4 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const vorschau = previewContractRenewalAction({ save: { ...save, gameState: r.gameState }, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 8 });
+    expect(vorschau.ok).toBe(false);
+    expect(vorschau.blockingReasons).toContain("vertrag_freigegeben");
+    const zeile = bewerteVertraegeFuerKi({ ...save, gameState: r.gameState }, r.gameState.rosters)[0]!;
+    expect(zeile.renewalBlockReason).toBe("freigegeben");
+    expect(zeile.recommendedAction).toBe("release");
+  });
+});
+
+describe("KI gibt Entbehrliche frei (Chris 22.12.)", () => {
+  it("einen teuren, schwachen Ergaenzungsspieler bei grossem Kader, nie einen der sechs Wertvollsten", () => {
+    const players = [
+      ...Array.from({ length: 15 }, (_, i) => createPlayer(`p${i}`, { marketValue: 90 - i, displayMarketValue: 90 - i })),
+      createPlayer("teuer", { marketValue: 4, displayMarketValue: 4, rating: 30, salaryDemand: 9, displaySalary: 9 }),
+    ];
+    const rosters = players.map((p) => createRosterEntry(p.id, { contractLength: 1, salary: p.id === "teuer" ? 9 : 5, purchasePrice: 4, currentValue: 4 }));
+    const save = inSaison({ gespielt: 2, players, rosters, cash: 500 });
+    let stand: PersistedSaveGame = { ...save, gameState: stempleVerlaengerungPlanNeuesSpiel(save.gameState) };
+    const persistence = createPersistenceMock() as unknown as PersistenceService;
+    persistence.getSaveById = () => stand;
+    persistence.saveSingleplayerState = ((_id: string, gameState: GameState) => (stand = { ...stand, gameState })) as PersistenceService["saveSingleplayerState"];
+    const frei: string[] = [];
+    for (let gespielt = 2; gespielt <= GESAMT - 3; gespielt += 1) {
+      const weiter = inSaison({ gespielt, players, rosters, cash: 500 }).gameState;
+      stand = { ...stand, gameState: { ...stand.gameState, matchdayState: weiter.matchdayState, season: weiter.season, seasonState: { ...stand.gameState.seasonState, matchdayResults: weiter.seasonState.matchdayResults } } };
+      frei.push(...fuehreKiVerlaengerungenInSaisonAus({ saveId: stand.saveId, persistence }).freigegeben.map((f) => f.playerId));
+    }
+    expect(frei).toEqual(["teuer"]);
+    expect(istFreigegeben(stand.gameState, stand.gameState.rosters.find((r) => r.playerId === "teuer"))).toBe(true);
   });
 });

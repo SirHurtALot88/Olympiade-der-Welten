@@ -329,6 +329,10 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent .spr-vor b { color: var(--bc-tinte); }
 .spr-ent .spr-knreihe { display: flex; gap: 0.5em; }
 .spr-ent .spr-vor .hgx + .spr-knreihe { margin-top: 0.7em; }
+/* Zweitknoepfe wie auf der Vertraege-Seite (22.12.): sichtbarer Rahmen statt nacktem Text, Verkaufen rot. */
+.spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):not(:disabled) { background: var(--bc-flaeche-3); border: 1px solid var(--bc-leise); padding: 0 0.9em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.spr-ent > .spr-knreihe > .spr-kn.is-verkauf:not(:disabled) { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.55); }
+.spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):hover:not(:disabled) { border-color: var(--bc-gold); }
 .spr-staffel { display: flex; flex-direction: column; flex: none; }
 
 /* ---------- Karriere ---------- */

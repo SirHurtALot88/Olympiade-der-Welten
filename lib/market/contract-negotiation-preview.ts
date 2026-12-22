@@ -44,6 +44,8 @@ import { handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { pronomen } from "@/lib/text/pronomen";
 import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { laufzeitNachlassFaktor, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
+import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
 
 type ContractPreviewInput = {
   annualSalary: number | null;
@@ -54,6 +56,8 @@ type ContractPreviewInput = {
 };
 
 type NegotiationPreviewInput = {
+  /** `klein` = Stempel `laufzeitPlan` (`laufzeitNachlassFuer`): lange Vertraege geben nur noch einen kleinen Nachlass. */
+  laufzeitNachlass?: "klein" | null;
   saveId: string;
   seasonId: string;
   teamId?: string | null;
@@ -71,6 +75,8 @@ type NegotiationPreviewInput = {
    * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
    */
   salaryDemandFactor?: number | null;
+  /** SCHMERZGRENZE beim Verlaengern (`lib/contracts/gehalts-schmerzgrenze.ts`): darunter lehnt der Spieler ab. */
+  schmerzgrenze?: { gehalt: number; anteil: number } | null;
   /**
    * GEHALTSKURVE (Scheibe L1, `lib/contracts/gehaltskurve.ts`): Statusfaktor nach Marktwert-Perzentil auf das Basisgehalt eines NEUEN
    * Vertrags; `null`/1 solange der Stempel `gehaltskurve` alt ist. Steht ausserhalb der Klammer 0,5 bis 1,45 der Forderung.
@@ -821,6 +827,10 @@ export function recommendContractOfferForPlayer(input: {
    * Saison unter seiner Mindestlaufzeit), und rechnet den Aufschlag ins Gehalt. `null` ohne Stempel.
    */
   laufzeitFenster?: LaufzeitFenster | null;
+  /** LAUFZEIT-PLAN (Stempel `laufzeitPlan`): der KI-Klub waehlt die Laufzeit nach Rolle und Alter und verteilt die Vertragsenden (`kiLaufzeitPlanFuerKauf`). */
+  laufzeitPlan?: KiLaufzeitPlan | null;
+  /** `klein` = Stempel `laufzeitPlan` (`laufzeitNachlassFuer`). */
+  laufzeitNachlass?: "klein" | null;
 }): {
   contractLength: number;
   contractShape: ContractShape;
@@ -922,6 +932,7 @@ export function recommendContractOfferForPlayer(input: {
         salaryPreferenceAdjustmentPct:
           buildPlayerContractPreference(player, input.teamStrategyProfile ?? null, { contractLength: laufzeit, contractShape: form })
             ?.salaryAdjustmentPct ?? 0,
+        laufzeitNachlass: input.laufzeitNachlass ?? null,
       }) *
       laufzeitForderungsFaktor(fenster, laufzeit);
     const wahl = waehleLaufzeit({
@@ -937,7 +948,9 @@ export function recommendContractOfferForPlayer(input: {
       },
     });
     let laufzeit = wahl.beste.laufzeit;
-    if (vw.staffel) {
+    if (input.laufzeitPlan) {
+      laufzeit = waehleStaffelLaufzeit(input.laufzeitPlan.band, input.laufzeitPlan.enden, wahl.angebote.map((a) => a.laufzeit));
+    } else if (vw.staffel) {
       laufzeit = staffleVertragsende({ laufzeit, ...vw.staffel, erlaubt });
     }
     const beste = wahl.angebote.find((a) => a.laufzeit === laufzeit) ?? wahl.beste;
@@ -1170,6 +1183,12 @@ export function recommendContractOfferForPlayer(input: {
   // der mix machts." Die Regel selbst steht in `contract-shape-context.ts` — DORT und nicht hier,
   // weil es drei Formwaehler im Spiel gibt (Kaufvorschau, Fast-Batch, Verlaengerung) und alle drei
   // dieselbe Regel brauchen. Ohne die Angaben verhaelt sich die Empfehlung unveraendert.
+  // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): Rolle, Alter und belegte Endsaisons bestimmen die Laenge; Kasse eng und die Forderung des Spielers bleiben.
+  if (input.laufzeitPlan) {
+    const erlaubt = [1, 2, 3, 4, 5].filter((l) => !cashTight || l <= (isPremiumRole ? 3 : 2));
+    const annehmbar = annehmbareLaufzeiten(input.laufzeitFenster, erlaubt);
+    contractLength = waehleStaffelLaufzeit(input.laufzeitPlan.band, input.laufzeitPlan.enden, annehmbar.length > 0 ? annehmbar : erlaubt);
+  }
   const lageUndMix = wendeLiquiditaetUndMixAn({
     form: contractShape,
     laufzeit: contractLength,
@@ -1572,6 +1591,7 @@ function deriveRetoolContractSalarySignal(
   player: Player | null,
   teamFit: number,
   salaryPreferenceAdjustmentPct = 0,
+  laufzeitNachlass: "klein" | null = null,
 ) {
   if (!player) {
     return {
@@ -1593,8 +1613,10 @@ function deriveRetoolContractSalarySignal(
 
   const years = clamp(normalizeContractLength(contractLength), 1, 5);
   const isMercenary = hasTrait(player, "mercenary");
-  const retoolSalary = sampleRetoolContractSalaryFactor(player, years, isMercenary);
-  const rangeFactor = retoolSalary.factor;
+  // LAUFZEIT-PLAN (Stempel `laufzeitPlan`, Chris 22.12.): die persoenliche Ein-Jahres-Forderung bleibt, laengere Vertraege geben nur noch den kleinen Nachlass darauf.
+  const klein = laufzeitNachlass === "klein";
+  const retoolSalary = sampleRetoolContractSalaryFactor(player, klein ? 1 : years, isMercenary);
+  const rangeFactor = klein ? roundMoney(retoolSalary.factor * laufzeitNachlassFaktor(years, isMercenary), 4) : retoolSalary.factor;
   const grossDiscount = roundMoney(Math.max(0, 1 - rangeFactor), 4);
   const playerDiscount = grossDiscount;
   const preferenceAdjustment =
@@ -1614,13 +1636,20 @@ function deriveRetoolContractSalarySignal(
   const longFitMultiplier = 1;
   const salaryMultiplier = contractFactor * longFitMultiplier * fit25Multiplier;
   const demandEntries: NegotiationDemandBreakdownEntry[] = [];
+  const nachlassPct = Math.round((1 - laufzeitNachlassFaktor(years, isMercenary)) * 1000) / 10;
+  const kleinSatz =
+    years === 1
+      ? `Ein Jahr: ${Math.round(rangeFactor * 100)} % vom Basisgehalt (seine Forderung liegt zwischen ${formatContractRangePercent(retoolSalary.range)}).`
+      : `${years} Jahre: ${String(nachlassPct).replace(".", ",")} % Nachlass gegenüber einem Jahr, für die Sicherheit.`;
   pushDemandBreakdown(demandEntries, {
     key: years === 1 ? "contract_retool_range" : "contract_length_discount",
     label: `${years} Jahr${years === 1 ? "" : "e"}`,
     category: "contract",
     multiplier: pureLengthFactor,
     reason:
-      years === 1
+      klein
+        ? kleinSatz
+        : years === 1
         ? `Retool-Spanne ${formatContractRangePercent(retoolSalary.range)} setzt den Startwert der Verhandlung.`
         : isMercenary
           ? `Retool-Mercenary-Spanne ${formatContractRangePercent(retoolSalary.range)} setzt den Startwert statt einem festen Rabatt.`
@@ -1667,7 +1696,9 @@ function deriveRetoolContractSalarySignal(
         ? ` Spielerwunsch verbessert den Rabatt um ${Math.abs(preferencePercent)}%.`
         : "";
   const reason =
-    years === 1
+    klein
+      ? `${kleinSatz}${preferenceReason}${fitReason}${pressureReason}`
+      : years === 1
       ? `Retool-Vertragslogik: 1 Jahr startet aus Spanne ${rangeLabel}, hier ${rangeFactorPercent}% vom Basisgehalt.${preferenceReason}${fitReason}`
       : isMercenary
         ? `Retool-Vertragslogik: ${years} Jahre nutzen Mercenary-Spanne ${rangeLabel}, hier ${rangeFactorPercent}% vom Basisgehalt (${playerDiscountPercent}% Start-Rabatt).${preferenceReason} Netto ${netDiscountPercent}% Jahresrabatt.${fitReason}${pressureReason}`
@@ -1703,12 +1734,15 @@ export function resolveContractLengthSalaryFactor(input: {
   contractLength: number;
   teamFit?: number | null;
   salaryPreferenceAdjustmentPct?: number;
+  /** `klein` = Stempel `laufzeitPlan` (`laufzeitNachlassFuer`). */
+  laufzeitNachlass?: "klein" | null;
 }): number {
   const signal = deriveRetoolContractSalarySignal(
     input.contractLength,
     input.player ?? null,
     typeof input.teamFit === "number" && Number.isFinite(input.teamFit) ? input.teamFit : 0,
     input.salaryPreferenceAdjustmentPct ?? 0,
+    input.laufzeitNachlass ?? null,
   );
   return clamp(
     signal.contractFactor * signal.shortTermMultiplier * signal.longFitMultiplier * signal.fit25Multiplier,
@@ -2007,6 +2041,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       input.player,
       teamFit,
       contractPreference?.salaryAdjustmentPct ?? 0,
+      input.laufzeitNachlass ?? null,
     );
     const fitDemandMultiplier = deriveFitDemandMultiplier(teamFit);
     const trustMultiplier = input.priorBadExperience ? 1.12 : 1;
@@ -2143,6 +2178,18 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
 
   if (expectedSalary != null && typeof input.salaryDemandFactor === "number" && Number.isFinite(input.salaryDemandFactor) && input.salaryDemandFactor > 0) {
     expectedSalary = roundMoney(expectedSalary * input.salaryDemandFactor, 2);
+  }
+
+  const boden = input.schmerzgrenze && input.schmerzgrenze.gehalt > 0 ? input.schmerzgrenze : null;
+  if (boden && expectedSalary != null && expectedSalary > 0 && expectedSalary < boden.gehalt) {
+    pushDemandBreakdown(demandBreakdown, {
+      key: "schmerzgrenze",
+      label: "Schmerzgrenze",
+      category: "history",
+      multiplier: roundMoney(boden.gehalt / expectedSalary, 4) ?? 1,
+      reason: `Unter ${roundMoney(boden.gehalt, 2)} (${Math.round(boden.anteil * 100)} % vom heutigen Gehalt) verlängert ${pr.er} nicht.`,
+    });
+    expectedSalary = boden.gehalt;
   }
 
   offeredSalary = offeredSalary ?? expectedSalary ?? baseExpectedSalary;
@@ -2312,6 +2359,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       input.player,
       teamFit,
       contractPreference?.salaryAdjustmentPct ?? 0,
+      input.laufzeitNachlass ?? null,
     );
     if (contractLengthSignal.reason) {
       pushScoreBreakdown(scoreBreakdown, {
@@ -2529,6 +2577,11 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     moneyThresholdSalary = roundMoney((D * rMoney) / hgFaktor, 2);
     acceptThresholdSalary = roundMoney((D * rFull) / hgFaktor, 2);
     prideCapSalary = roundMoney((D * pride) / hgFaktor, 2);
+    if (boden) {
+      rejectThresholdSalary = Math.max(rejectThresholdSalary ?? 0, boden.gehalt);
+      moneyThresholdSalary = Math.max(moneyThresholdSalary ?? 0, boden.gehalt);
+      acceptThresholdSalary = Math.max(acceptThresholdSalary ?? 0, boden.gehalt);
+    }
 
     // --- Verdikt (Abschnitt 2.2) — Reihenfolge IST die Entscheidung, kein Vergleich von drei
     // Prozentwerten (das war Defekt 3: argmax ohne echten Mittelbereich). ---
@@ -2550,6 +2603,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         contractShape: contractPreference?.shapePreference ?? contractShape,
       };
       reasons.push(laufzeitForderungSatz(laufzeitBewertung));
+    } else if (boden && offeredSalary < boden.gehalt - 0.005) {
+      verdict = "reject_lowball";
+      warnings.push("unter_schmerzgrenze");
+      reasons.push(`Unter ${roundMoney(boden.gehalt, 2)} (${Math.round(boden.anteil * 100)} % vom heutigen Gehalt) verlängert ${pr.er} nicht.`);
     } else if (baseRatio < rReject) {
       // Der Abbruch misst gegen D0, nicht gegen die trotzig erhoehte Forderung: „Trotz ist
       // Aerger, kein Bruch" (Abschnitt 9.1). Sonst koennte ein Aufschlag, den der Spieler

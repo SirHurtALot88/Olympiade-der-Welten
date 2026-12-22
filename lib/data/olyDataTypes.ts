@@ -3316,6 +3316,10 @@ export type RosterEntry = {
    * Draft-Verlauf), damit sie nicht vom Draft-Weg abhaengt. Siehe `lib/contracts/draft-pick-markierung.ts`.
    */
   draftPickS1?: true;
+  /** FREIGEGEBEN (Chris 22.12., `lib/contracts/vertrag-freigeben.ts`): der Klub verlaengert nicht; gilt nur in dieser Saison bei diesem Team. */
+  nichtVerlaengern?: { seasonId: string; teamId: string; spieltag: number | null; von: "mensch" | "ki" } | null;
+  /** Freigabe zurueckgenommen: halbe Moral-Strafe und hoehere Forderung bis Saisonende. */
+  freigabeZurueckgenommen?: { seasonId: string; teamId: string } | null;
   /**
    * Verlaengerung WAEHREND der Saison (21.11., docs/design/verlaengerung-in-saison-21-11.md).
    *
@@ -5385,6 +5389,12 @@ export type SeasonState = {
   gehaltPuffer?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELD_VERTEILUNG (22.12., `lib/resolve/geld-verteilung.ts`): Schere Liga 1 zu 2, TV-Geld Aurelien, KI-Gebaeude als Luxus; nur neue Spiele. */
   geldVerteilung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Stempel `laufzeitPlan` (22.12.): KI-Laufzeiten nach Rolle und Alter, kleiner Nachlass fuer lange Vertraege; nur neue Spiele. */
+  laufzeitPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Stempel `verlaengerungPlan` (22.12.): Verlaengern schon in Saison 1, wichtige zuerst, ueber die Spieltage verteilt; nur neue Spiele. */
+  verlaengerungPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Verlaengerungen, die ein Klub wollte und nicht zustande brachte (`spieltag` null = beim Saisonwechsel). */
+  gescheiterteVerlaengerungen?: Array<{ seasonId: string; teamId: string; playerId: string; spieltag: number | null; grund: string }>;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */

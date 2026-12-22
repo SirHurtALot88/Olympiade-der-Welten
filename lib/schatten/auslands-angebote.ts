@@ -22,7 +22,7 @@
  */
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { vorvertragAltersGrenzeFuer } from "@/lib/market/vorvertrag-alter";
-import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { legeAuslandVorvertragAn, vorvertragFensterOffen, vorvertragFensterOffenFuer, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -63,7 +63,7 @@ import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { lohnFaktorLand } from "@/lib/schatten/lohn-land";
 import { fremdeWerte } from "@/lib/schatten/fremde-werte";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
-import { auslandsEinnahmen, gehaltZiel, landLohnWirkt, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, schattenNachruecken, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, landLohnWirkt, laufzeitFuerKlub, laufzeitZiehen, runde, saatAus, schattenGuteFreieAmFenster, schattenNachruecken, vermittleErsetzten, zufall } from "@/lib/schatten/schatten-kern";
 import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
@@ -277,7 +277,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
           mw: mwWert,
           gehaltDort: runde(gehaltZiel(mwWert, klub.k, eintrag.playerId)),
           gehaltJetzt: runde(eintrag.salary),
-          vertragsEnde: saison + laufzeitZiehen(rng),
+          vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId: eintrag.playerId, kader: klub.spieler, saison, mw: (id) => mwVon(id) ?? 0 }),
           status: "offen",
           erstelltSpieltag: gebucht,
         });
@@ -336,7 +336,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
-    if (kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
+    if (kandidat.eintrag.contractLength === 1 && vorvertragFensterOffenFuer(gameState, kandidat.eintrag)) {
       aktuell = legeAuslandVorvertragAn(aktuell, {
         klubId: kaeufer.id,
         klubName: stammVon.get(kaeufer.id)?.name ?? kaeufer.id,
@@ -367,7 +367,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
       ...(beste.gehalt != null ? { gehaltFest: true } : {}),
       ...(fenster ? { fenster } : {}),
       gehaltJetzt: runde(kandidat.eintrag.salary),
-      vertragsEnde: saison + laufzeitZiehen(rng),
+      vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId: kandidat.eintrag.playerId, kader: kaeufer.spieler, saison, mw: (id) => mwVon(id) ?? 0 }),
       status: "offen",
       erstelltSpieltag: gebucht,
     };

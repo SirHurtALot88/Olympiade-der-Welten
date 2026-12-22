@@ -141,6 +141,8 @@ export type TeamModernProps = {
   ) => void | Promise<unknown>;
   openContractRenewalNegotiation: (payload: { teamId: string; playerId: string; playerName: string; contractLength: number }) => void | Promise<unknown>;
   openPlayerDrawerById: (playerId: string, activePlayerId?: string) => void | Promise<void>;
+  /** Spieler freigeben oder die Freigabe zuruecknehmen (Chris 22.12.). */
+  onFreigabe?: (teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
   openTeamProfileById: (teamId: string) => void;
   onOpenRanks?: () => void;
   selectedTeamCaptainPlayerId?: string | null;
@@ -1136,6 +1138,7 @@ export default function TeamModern(props: TeamModernProps) {
                 selectedTeam.teamId,
               )
             }
+            onFreigabe={props.onFreigabe ? (z, action) => props.onFreigabe!(selectedTeam.teamId, z.playerId, action) : undefined}
             onOpenSpieler={(z) => void props.openPlayerDrawerById(z.playerId, z.entryId)}
             onOpenBereich={props.onOpenBereich}
             forderungen={forderungen}

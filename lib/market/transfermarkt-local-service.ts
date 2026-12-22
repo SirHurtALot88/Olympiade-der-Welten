@@ -8,6 +8,8 @@ import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } from "@/lib/market/ausland-direktkauf";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
@@ -1287,6 +1289,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
       handgeldAufschlag,
+      laufzeitNachlass: laufzeitNachlassFuer(gameState),
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
@@ -1706,6 +1709,8 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     ...getContractShapeTeamContext(gameState, params.teamId),
     vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
     laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+    laufzeitPlan: player ? kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null) : null,
+    laufzeitNachlass: laufzeitNachlassFuer(gameState),
   });
   const contractLength =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
@@ -3019,6 +3024,11 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           ...getContractShapeTeamContext(gameState, params.teamId),
           vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
           laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+          laufzeitPlan:
+            params.draftFestkonditionen === true
+              ? null
+              : kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+          laufzeitNachlass: laufzeitNachlassFuer(gameState),
         })
       : null;
   const contractLength = hasExplicitContractLength
@@ -3049,6 +3059,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         contractLength,
         teamFit: recommendedTeamFit,
         salaryPreferenceAdjustmentPct: contractShapeSalarySurcharge,
+        laufzeitNachlass: laufzeitNachlassFuer(gameState),
       }) * laufzeitForderungsFaktor(laufzeitFensterFast, contractLength)
     : 1;
   const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor, 2) : null;

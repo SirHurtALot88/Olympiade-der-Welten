@@ -6653,6 +6653,36 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** SPIELER FREIGEBEN (Chris 22.12.): erst die Pruefung fuer das Bestaetigungs-Zeichen, dann der Schreibweg; der Server prueft alles. */
+  async function freigabeAktion(teamId: string, playerId: string, action: "freigeben" | "zuruecknehmen"): Promise<{ ok: boolean; reason: string | null }> {
+    if (readMeta.source === "prisma") return { ok: false, reason: "not_available" };
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return { ok: false, reason: "read_only" };
+    }
+    if (!canManageTeamId(teamId)) {
+      showTeamManagementLockedNotice();
+      return { ok: false, reason: "locked" };
+    }
+    const sende = async (extra: { dryRun: boolean; confirmToken?: string }) => {
+      const response = await fetch("/api/contracts/freigabe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, playerId, action, ...extra })),
+      });
+      return (await response.json()) as { success?: boolean; error?: string | null; confirmToken?: string };
+    };
+    try {
+      const probe = await sende({ dryRun: true });
+      if (!probe.success) return { ok: false, reason: probe.error ?? "freigabe_failed" };
+      const fertig = await sende({ dryRun: false, confirmToken: probe.confirmToken });
+      await loadSave(activeSaveId);
+      return { ok: Boolean(fertig.success), reason: fertig.error ?? null };
+    } catch {
+      return { ok: false, reason: "network_error" };
+    }
+  }
+
   /**
    * SPIELERGESPRAECH (S5, 21.12., Stempel `verhandlungSpieler`): lesen (kein Neuladen) und die Runden Bieten, Gegenforderung annehmen, Standard-Konditionen. Immer das
    * aktive Team des Managers als Kaeufer; Gehalt, Laufzeit und Rolle bringt nur das Gebot mit, alles andere liest der Server aus dem Vorgang.
@@ -12984,6 +13014,7 @@ export function useFoundationShellRouterBodyScope({
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
     // Liste. Siehe lib/merkliste/merkliste-service.ts.
     activeOwnerId,
+    freigabeAktion,
     // Team-Seite (28.11.): Betrachter-Team fuer den Scouting-Nebel (`activeManagerTeamId`, nie „das erste menschliche Team“),
     // Reiterwechsel im Kopf der Seite und der Sprung in die Ranks (alle 32 Teams).
     viewerTeamId: activeManagerTeamId ?? null,
@@ -13814,6 +13845,7 @@ export function useFoundationShellRouterBodyScope({
     bieteFuerSpieler,
     spielerGespraechAktion,
     vorvertragAktion,
+    freigabeAktion,
     wunschFuerSpieler,
     ownerQuickSwitchTeams,
     passiveTeams,

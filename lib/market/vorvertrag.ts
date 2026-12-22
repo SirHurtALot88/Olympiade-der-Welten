@@ -23,6 +23,7 @@ import {
   vorvertraegeDerSaison,
   vorvertragAnsprechbar,
   vorvertragFensterOffen,
+  vorvertragFensterOffenFuer,
   vorvertragId,
   vorvertragOffeneAngebote,
   vorvertragPunkte,
@@ -147,7 +148,7 @@ export function legeVorvertragAn(
     nachgelegt?: boolean;
   },
 ): VorvertragErgebnis {
-  if (!vorvertragFensterOffen(gameState)) return { ok: false, grund: "kein_fenster" };
+  if (!vorvertragFensterOffenFuer(gameState, gameState.rosters.find((r) => r.playerId === input.playerId))) return { ok: false, grund: "kein_fenster" };
   const team = gameState.teams.find((t) => t.teamId === input.zielTeamId);
   if (!team) return { ok: false, grund: "team_unbekannt" };
   const eintrag = gameState.rosters.find((r) => r.playerId === input.playerId);
@@ -275,10 +276,12 @@ function saat(text: string): number {
  */
 export function kiSprichtAn(gameState: GameState, saveId: string): GameState {
   // Nach dem vorletzten Spieltag keine neuen KI-Angebote mehr: der eigene Klub haette keine Zeit zu reagieren.
-  if (!vorvertragFensterOffen(gameState) || gespielteSpieltage(gameState) > gesamtSpieltage(gameState) - 2) return gameState;
+  // Vor der Saisonmitte spricht die KI nur Freigegebene an.
+  const fensterOffen = vorvertragFensterOffen(gameState);
+  if ((!fensterOffen && !gameState.rosters.some((r) => vorvertragFensterOffenFuer(gameState, r))) || gespielteSpieltage(gameState) > gesamtSpieltage(gameState) - 2) return gameState;
   const mwVon = new Map(gameState.players.map((p) => [p.id, marktwertFuer(gameState, p)] as const));
   const ansprechbar = gameState.rosters
-    .filter((r) => vorvertragAnsprechbar(gameState, r))
+    .filter((r) => vorvertragAnsprechbar(gameState, r) && (fensterOffen || vorvertragFensterOffenFuer(gameState, r)))
     .sort((a, b) => (mwVon.get(b.playerId) ?? 0) - (mwVon.get(a.playerId) ?? 0) || a.playerId.localeCompare(b.playerId));
   const spieltag = gespielteSpieltage(gameState);
   let aktuell = gameState;
