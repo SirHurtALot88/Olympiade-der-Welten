@@ -17,7 +17,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { stufeFuer } from "@/lib/foundation/stufen-farbe";
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { FormMoralMarke } from "@/app/foundation/legacy-lineup-lab/FormMoralBausteine";
 import type { HomeV2ClientProps, HomeV2InboxItem } from "@/app/foundation/home-v2/home-v2-types";
 import {
@@ -86,7 +86,7 @@ function TeamName({ p, teamId, span, className, children }: { p: HomeV2ClientPro
 
 /* ------------------------------------------------------------------------------------- Kopf */
 
-/* Band-Kacheln: Rang, Punkte, Ergebnisse, Form · Moral stehen im Regieband des App-Rahmens (Slot), nicht mehr im Startseiten-Kopf. */
+/* Band-Kacheln: Rang, Punkte, Ergebnisse, Form · Moral stehen als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile, nicht im Startseiten-Kopf. */
 function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | null }) {
   const eigene = sd?.eigene ?? null;
   const roster = sd ? Object.values(sd.formMoral) : [];
@@ -99,52 +99,76 @@ function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | nu
   const kopfStufe = mitForm.length === 0 ? null : dominant < 2 ? 1 : dominant > 2 ? -1 : 0;
   const zone = eigene?.zone === "aufstieg" || eigene?.zone === "titel";
   const hatWertung = sd?.hatWertung ?? false;
+  const punkte = hatWertung ? formatPunkte(eigene?.punkte ?? p.points ?? 0) : "0";
+  const bilanz = eigene?.bilanz ?? null;
+  const bewegung = eigene?.bewegung ?? 0;
+  // Die vier Werte stehen als offizielle Kacheln im Regieband (Chris 22.12.: ein Layout für alle Kacheln oben).
   return (
-    <FoundationBandSlot>
-      <div className="hm-bandkpis">
-        <div className={`hm-bk${zone ? " hm-zone" : ""}`}>
-          <span className="hm-gk">Rang</span>
-          <strong className="hm-t">{eigene?.rang != null ? `${eigene.rang}.` : "–"}</strong>
-          <small>
-            in {sd?.ligaName ?? "der Liga"}
-            {eigene?.bewegung ? <> · <span className={ton(eigene.bewegung)}>{eigene.bewegung > 0 ? "▲" : "▼"}{Math.abs(eigene.bewegung)}</span></> : null}
-          </small>
-        </div>
-        <div className="hm-bk">
-          <span className="hm-gk">Punkte</span>
-          <strong className="hm-t">{hatWertung ? formatPunkte(eigene?.punkte ?? p.points ?? 0) : 0}</strong>
-          <small className="hm-t" data-bc-tip="3P-2P-U-N zählt Disziplin-Duelle: Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots), Siege mit 2 Punkten, Unentschieden, Niederlagen">
-            {eigene?.bilanz ? (
-              <>
-                {sunText(eigene.bilanz)} · {duelleText(eigene.bilanz)}
-                {eigene.verhaeltnis != null ? <> · Verh. <span className={ton(eigene.verhaeltnis)}>{vz(eigene.verhaeltnis)}</span></> : null}
-              </>
-            ) : (
-              "noch kein Duell"
-            )}
-          </small>
-        </div>
-        <div className="hm-bk">
-          <span className="hm-gk">Ergebnisse</span>
-          <strong>
-            <FormKaestchen form={eigene?.form ?? []} />
-          </strong>
-          <small>{eigene && eigene.form.length > 0 ? `letzte ${eigene.form.length} Spieltage` : "noch kein Spieltag"}</small>
-        </div>
-        <div className="hm-bk">
-          <span className="hm-gk">Form · Moral</span>
-          <strong>
-            {kopfStufe == null ? <span className="hm-null">–</span> : <BcFormPfeil stufe={kopfStufe} />}
-            {moralSchnitt != null ? (
-              <span style={{ fontSize: ".75em", display: "inline-flex" }}>
-                <BcMoralGesicht wert={moralSchnitt} groesse={22} />
-              </span>
-            ) : null}
-          </strong>
-          <small className="hm-t">{mitForm.length > 0 ? `${zaehler[0]}×▲▲ ${zaehler[1]}×▲ · ${tief} im Tief` : "noch keine Form"}</small>
-        </div>
-      </div>
-    </FoundationBandSlot>
+    <FoundationSeitenKennzahlen
+      testId="start-kennzahlen"
+      kacheln={[
+        {
+          id: "rang",
+          label: "Rang",
+          gross: <span className="hm-t">{eigene?.rang != null ? `${eigene.rang}.` : "–"}</span>,
+          klein: (
+            <span className="hm-bandwert">
+              in {sd?.ligaName ?? "der Liga"}
+              {bewegung ? <> · <span className={ton(bewegung)}>{bewegung > 0 ? "▲" : "▼"}{Math.abs(bewegung)}</span></> : null}
+            </span>
+          ),
+          titel: `Tabellenplatz in ${sd?.ligaName ?? "der Liga"}${bewegung ? `, ${Math.abs(bewegung)} Plätze ${bewegung > 0 ? "gewonnen" : "verloren"} seit dem letzten Spieltag` : ""}.`,
+          gut: zone,
+          testId: "start-kachel-rang",
+        },
+        {
+          id: "punkte",
+          label: "Punkte",
+          gross: <span className="hm-t">{punkte}</span>,
+          klein: (
+            <span className="hm-bandwert">
+              {bilanz ? (
+                <>
+                  {sunText(bilanz)}
+                  {eigene?.verhaeltnis != null ? <> · Verh. <span className={ton(eigene.verhaeltnis)}>{vz(eigene.verhaeltnis)}</span></> : null}
+                </>
+              ) : (
+                "noch kein Duell"
+              )}
+            </span>
+          ),
+          titel: "3P-2P-U-N zählt Disziplin-Duelle: Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots), Siege mit 2 Punkten, Unentschieden, Niederlagen.",
+          tipp: `${bilanz ? `${sunText(bilanz)} · ${duelleText(bilanz)}\n` : ""}3P-2P-U-N zählt Disziplin-Duelle: Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots), Siege mit 2 Punkten, Unentschieden, Niederlagen.`,
+          testId: "start-kachel-punkte",
+        },
+        {
+          id: "ergebnisse",
+          label: "Ergebnisse",
+          gross: (
+            <span className="hm-bandwert">
+              <FormKaestchen form={eigene?.form ?? []} />
+            </span>
+          ),
+          klein: eigene && eigene.form.length > 0 ? `letzte ${eigene.form.length} Spieltage` : "noch kein Spieltag",
+          titel: "Die letzten Spieltage: grün gewonnen, grau unentschieden, rot verloren.",
+          testId: "start-kachel-ergebnisse",
+        },
+        {
+          id: "form-moral",
+          label: "Form · Moral",
+          gross: (
+            <span className="hm-bandwert hm-bandwert--fm">
+              {kopfStufe == null ? <span className="hm-null">–</span> : <BcFormPfeil stufe={kopfStufe} />}
+              {moralSchnitt != null ? <BcMoralGesicht wert={moralSchnitt} groesse={22} /> : null}
+            </span>
+          ),
+          klein: <span className="hm-t">{mitForm.length > 0 ? `${zaehler[0]}×▲▲ ${zaehler[1]}×▲ · ${tief} im Tief` : "noch keine Form"}</span>,
+          titel: "Form und Moral des Kaders: der häufigste Formpfeil und die mittlere Moral.",
+          tipp: mitForm.length > 0 ? `Form des Kaders: ${zaehler[0]}× stark steigend, ${zaehler[1]}× steigend, ${zaehler[2]}× normal, ${tief}× im Tief.\nMoral im Mittel: ${moralSchnitt != null ? de(moralSchnitt, 0) : "noch keine"}.` : "Noch keine Form: sie entsteht mit den ersten Spieltagen.",
+          testId: "start-kachel-form",
+        },
+      ]}
+    />
   );
 }
 
