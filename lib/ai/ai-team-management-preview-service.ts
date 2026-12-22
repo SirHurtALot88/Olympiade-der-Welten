@@ -1,3 +1,4 @@
+import { GELDVERLEIHER, istGeldverleiher } from "@/lib/finance/geldverleiher";
 import { GEBAEUDE_UEBERSCHUSS, gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import type {
@@ -933,6 +934,11 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       const incomeFacilityBonusBase = facility.facilityId === "fan_shop" ? 55 : 47;
       const incomeFacilityLevelBonus = Math.max(0, incomeFacilityBonusBase - currentLevel * 15);
       score += incomeFacilityLevelBonus;
+      // Die Cash Creators sind fuer den Fanshop gemacht (Stempel `geldverleiher`).
+      if (facility.facilityId === "fan_shop" && istGeldverleiher(gameState, context.team.teamId)) {
+        score += GELDVERLEIHER.fanshopPlanBonus;
+        positive.push("Cash-Creator-Motto: Fanartikel und Vermarktung");
+      }
       // Facility architect weighs income buildings on NET cashflow: keep building/upgrading as long as
       // the next level's season income beats its upkeep (avoids the upkeep trap while still expanding).
       if (context.gmArchetype === "facility_architect") {

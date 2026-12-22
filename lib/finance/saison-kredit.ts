@@ -5,7 +5,8 @@
  * KEINE ZWEITE PROGNOSE: die Vorschau ist die der Finanzseite (`buildFinanzSeiteModell`: Kasse, erwartete Spieltag-Buchungen mit Gehalt, TV-Geld, Sponsor,
  * Gebaeude und Kreditraten, dann die Saisonabrechnung aus der GuV). Hier wird nur der tiefste Stand ab heute gelesen und daraus EIN Kredit gerechnet.
  *
- * KI-Teams nehmen ihn selbst (`sichereKiZahlungsfaehigkeit`: NACH dem Kauffenster und nach jedem gebuchten Spieltag), höchstens EINEN je Saison. Läuft die
+ * KI-Teams nehmen ihn selbst (`sichereKiZahlungsfaehigkeit`: NACH dem Kauffenster und nach jedem gebuchten Spieltag), höchstens EINEN je Saison, mit Stempel
+ * `geldverleiher` beim günstigsten Geber (Bank oder Klub). Läuft die
  * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
  * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
@@ -13,10 +14,11 @@ import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import { computeLoanTerms, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
-import { getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
+import { buildLoanOffers, getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 
 /** Laufzeiten, die in Frage kommen: die kuerzeste, deren Jahresrate hoechstens diesen Anteil der Planeinnahmen belegt, sonst die laengste. `@stellschraube` */
@@ -132,12 +134,37 @@ function erhoeheSaisonKredit(gameState: GameState, loan: LoanRecord, prognose: K
   return betrag > 0 ? { gameState: stand, betrag, loan: neu } : null;
 }
 
+/**
+ * GELDVERLEIHER (Stempel `geldverleiher`): auch der Saison-Kredit vergleicht. Die Angebote wie auf der Finanzseite, günstigstes zuerst; ein Klub zählt nur, wenn
+ * er den ganzen Betrag im Rahmen des Nehmers leiht und ein KI-Geber danach selbst nicht ins Minus läuft. Ein Mensch ist nur dabei, wenn er Kredit-Budget
+ * freigegeben hat (`buildLoanOffers`). Ohne die Regel nur die Bank.
+ */
+function nimmGuenstigstenKredit(
+  gameState: GameState,
+  teamId: string,
+  betrag: number,
+  laufzeit: number,
+): ReturnType<typeof originateLoan> {
+  if (geldverleiherAktivFuer(gameState)) {
+    for (const angebot of buildLoanOffers(gameState, teamId, betrag, laufzeit, { saison: true })) {
+      if (angebot.lenderType === "bank") break;
+      if (angebot.maxAmount < betrag) continue;
+      const geber = angebot.lenderTeamId!;
+      const kredit = originateLoan(gameState, { borrowerTeamId: teamId, principal: betrag, termSeasons: laufzeit, lenderType: "team", lenderTeamId: geber }, { execute: true, saison: true });
+      if (!kredit.ok) continue;
+      if (getTeamControlSettings(gameState, geber)?.controlMode === "ai" && kassenPrognose(kredit.gameState, geber).tief < -0.049) continue;
+      return kredit;
+    }
+  }
+  return originateLoan(gameState, { borrowerTeamId: teamId, principal: betrag, termSeasons: laufzeit }, { execute: true, saison: true });
+}
+
 /** Der vorgeschlagene Kredit, höchstens so hoch, dass alle Raten tragbar bleiben: erst die längste Laufzeit, dann weniger Betrag. */
 function nimmTragbarenSaisonKredit(gameState: GameState, teamId: string, vorschlag: SaisonKreditVorschlag): { gameState: GameState; betrag: number; laufzeit: number } | null {
   const laengste = SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
   for (const laufzeit of vorschlag.laufzeit === laengste ? [laengste] : [vorschlag.laufzeit, laengste]) {
     for (let betrag = vorschlag.betrag; betrag >= 1; betrag -= 1) {
-      const kredit = originateLoan(gameState, { borrowerTeamId: teamId, principal: betrag, termSeasons: laufzeit }, { execute: true, saison: true });
+      const kredit = nimmGuenstigstenKredit(gameState, teamId, betrag, laufzeit);
       if (!kredit.ok) break;
       if (ratenTragbar(kredit.gameState, teamId)) return { gameState: kredit.gameState, betrag, laufzeit };
       // Erst die längere Laufzeit versuchen, bevor am Betrag gekürzt wird.
@@ -161,13 +188,20 @@ export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: 
     if (getTeamControlSettings(stand, team.teamId)?.controlMode !== "ai") continue;
     const prognose = kassenPrognose(stand, team.teamId);
     if (!saisonKreditFaellig(stand, team.teamId, prognose)) continue;
-    const laufend = laufenderSaisonKredit(stand, team.teamId);
-    if (laufend) {
-      const erhoeht = erhoeheSaisonKredit(stand, laufend, prognose);
-      if (!erhoeht) continue;
-      stand = erhoeht.gameState;
-      kredite.push({ teamId: team.teamId, betrag: erhoeht.betrag, laufzeit: erhoeht.loan.seasonsRemaining, tief: prognose.tief });
-      continue;
+    const laufende = saisonKrediteDerSaison(stand, team.teamId).filter((loan) => loan.status !== "paid");
+    if (laufende.length > 0) {
+      let erhoeht: ReturnType<typeof erhoeheSaisonKredit> = null;
+      for (const laufend of laufende) {
+        erhoeht = erhoeheSaisonKredit(stand, laufend, prognose);
+        if (erhoeht) break;
+      }
+      if (erhoeht) {
+        stand = erhoeht.gameState;
+        kredite.push({ teamId: team.teamId, betrag: erhoeht.betrag, laufzeit: erhoeht.loan.seasonsRemaining, tief: prognose.tief });
+        continue;
+      }
+      // Kann der Klub, der geliehen hat, nicht aufstocken, kommt der Rest als zweiter Teil vom günstigsten Angebot.
+      if (laufende.some((loan) => loan.lenderType === "bank")) continue;
     }
     const vorschlag = saisonKreditVorschlag(stand, team.teamId, prognose);
     if (!vorschlag) continue;

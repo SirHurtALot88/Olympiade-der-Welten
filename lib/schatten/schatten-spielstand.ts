@@ -38,6 +38,7 @@ import { plaetzeAusTabelle } from "./schatten-wertung";
 import { mitLohnKlassen } from "./schatten-lohn";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { auslandsGeldgeberFuer, verbucheKlubDarlehen } from "./klub-darlehen";
 import { sichereAuslandsKader } from "./schatten-kader-sicherung";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 
@@ -296,6 +297,8 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
     saisonKredit: saisonKreditAktivFuer(gameState),
     // Zur Saisonmitte deckt der Kredit die laufende Saison, sonst (Jahresabschluss, Start) die kommende.
     deckt: fenster === "mitte" ? saison : saison + 1,
+    // Zur Gruendung der Welt (Start) verleiht niemand: das Geld gehoert dort noch dem Draft.
+    geldgeber: fenster === "start" ? null : auslandsGeldgeberFuer(gameState, welt),
   }).welt;
 }
 
@@ -424,7 +427,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     // AUSBAU (Stempel `geldVerteilung`): nach allen Transfers UND nach dem Saison-Kredit, also erst der Kader, dann die Zahlungsfaehigkeit, dann bauen.
     if (geldVerteilungAktivFuer(gameState)) fertig = auslandAusbauJahr(fertig, saison, schattenBremseFuer(gameState), saisonKreditAktivFuer(gameState) ? auslandsSaisonLuecken(gameState, fertig) : null);
   }
-  return { ...gameState, schattenWelt: fertig };
+  return verbucheKlubDarlehen({ ...gameState, schattenWelt: fertig });
 }
 
 /** Spieler, die weder bei uns noch in der gegebenen Welt unter Vertrag stehen (der freie Pool nach dieser Welt). */

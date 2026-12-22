@@ -31,6 +31,7 @@ import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
+import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, Player, TransferWishlistEntry } from "@/lib/data/olyDataTypes";
 import { KI_MERKLISTE_STUFEN_AB, KI_MERKLISTE_TECHNIK_MAX, kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { refreshScoutPipeline } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -77,7 +78,7 @@ export function berechneKiMerklisteFuerTeam(
   const identity = gameState.teamIdentities.find((entry) => entry.teamId === teamId);
   // Ohne draftSeed: kein Jitter, die Liste ist reine Funktion des Spielstands.
   const frame = buildOrganicDraftFrame({ gameState, team, identity, startingSquad: startkader, candidates: kandidaten, draftSeed: null, marktModus: true });
-  const planInput = frame.planInput;
+  const planInput = { ...frame.planInput, candidates: mitWerbeBonus(gameState, teamId, frame.planInput.candidates) };
   const zustand = buildStepTeamState(planInput, createOrganicPlanStepState(planInput));
   const stopp = stopUtility(zustand);
   const kasse = planInput.economy.cash;

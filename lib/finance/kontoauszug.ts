@@ -11,6 +11,7 @@
  * Sponsor-Basis und Gebaeude je Spieltag als Zeilen der Phase `saison` hinzu, ohne dass sich dieses Format aendert.
  */
 
+import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
@@ -19,6 +20,9 @@ import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transfer
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
 } from "@/lib/finance/kontoauszug-texte";
+
+const KLUB_NAMEN = new Map((schattenTeamsJson as { teams: Array<{ id: string; name: string }> }).teams.map((t) => [t.id, t.name]));
+const klubName = (id: string): string => KLUB_NAMEN.get(id) ?? "einen Auslandsklub";
 
 export type KontoauszugArt =
   /** Startkasse des Teams beim Anlegen des Spiels (Startbudget + Staffel-Aufschlag + Kader-Zuschlag), einmalig in Saison 1. */
@@ -346,6 +350,14 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (kredit.lenderType === "team" && kredit.lenderTeamId) {
       add(kredit.lenderTeamId, { ...basis, text: abloesung ? `Kreditablösung von ${teamName(kredit.borrowerTeamId) ?? "einem Team"}` : `Kreditrate von ${teamName(kredit.borrowerTeamId) ?? "einem Team"}`, betrag: l.installmentCharged });
     }
+  }
+
+  // 6b) GELDVERLEIHER: Kredite an Auslandsklubs (`lib/schatten/klub-darlehen.ts`).
+  for (const d of gameState.seasonState.klubDarlehen ?? []) {
+    const klub = klubName(d.klub) ?? "einen Auslandsklub";
+    const basis = { seasonId: d.seasonId, matchdayId: null, phase: (d.art === "vergabe" ? "kaufphase" : "saisonende") as "kaufphase" | "saisonende", quelle: "klubDarlehen", zeit: d.createdAt };
+    if (d.art === "vergabe") add(d.geber, { ...basis, art: "kredit_vergabe", text: `Kredit an ${klub}`, betrag: -d.betrag });
+    else add(d.geber, { ...basis, art: "kredit_rate_saisonende", text: `Kredit${d.art === "zins" ? "zins" : "tilgung"} von ${klub}`, betrag: d.betrag });
   }
 
   // 7) GEBAEUDE (Ledger `facilityEvents`, Cash-Wirkung = -cost). Arena-Ausbau steht schon unter 2c (eigene Zeile `arena_ausbau`).
