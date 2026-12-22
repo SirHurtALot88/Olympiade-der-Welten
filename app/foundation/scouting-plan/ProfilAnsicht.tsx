@@ -263,9 +263,11 @@ export default function ProfilAnsicht(p: Props) {
               ))}
             </div>
           </div>
-          <p className="sp-hinweis">
-            <b>1 Punkt = 1 % Wissen bei einem Spieler.</b> Deine Profile teilen sich die Scout-Kraft, mit nur einem geht alles dorthin und der Scout
-            schaut tiefer. Ist ein Profil fertig, meldet sich der Scout im Postfach. Ein Auftrag kostet kein Geld.
+          <p
+            className="sp-hinweis"
+            title="Deine Profile teilen sich die Scout-Kraft, mit nur einem geht alles dorthin und der Scout schaut tiefer. Ist ein Profil fertig, meldet sich der Scout im Postfach."
+          >
+            <b>1 Punkt = 1 % Wissen bei einem Spieler.</b> Ein Auftrag kostet kein Geld.
           </p>
           {ansicht.geruechte.length > 0 ? (
             <div className="sp-geruecht">

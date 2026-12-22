@@ -5,7 +5,7 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
@@ -19,7 +19,7 @@ const mwListeCache: Record<PerzentilQuelle, WeakMap<object, { buch: unknown; wer
 
 /** Der Wert fuer die Handgeld-Staffel: der HOEHERE von Leistungswert und Marktwert (Chris 21.12.); ohne Stempel `neu` wie bisher der Wert aus dem Vertrag. */
 function marktwertVon(player: Player, gameState?: Pick<GameState, "players" | "season" | "seasonState" | "rosters"> | null, quelle: PerzentilQuelle = "hoeher"): number {
-  const mw = resolvePlayerEconomyContract({ player }).marketValue;
+  const mw = spielerWirtschaftGemerkt(player).marketValue;
   const alt = typeof mw === "number" && Number.isFinite(mw) ? mw : 0;
   if (quelle === "leistung") return alt;
   const neu = marktwertUeberschreibung(gameState as never, player);

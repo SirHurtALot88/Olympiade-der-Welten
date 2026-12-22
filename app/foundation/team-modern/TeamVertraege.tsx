@@ -10,6 +10,7 @@
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -139,13 +140,10 @@ export default function TeamVertraege({
   const wahl = useZeilenWahl();
   const [freigabeLaeuft, setFreigabeLaeuft] = useState(false);
   const [freigabeMeldung, setFreigabeMeldung] = useState<string | null>(null);
+  const [rueckfrage, setRueckfrage] = useState<{ z: VertragsZeile; action: "freigeben" | "zuruecknehmen" } | null>(null);
   const freigabe = async (z: VertragsZeile, action: "freigeben" | "zuruecknehmen") => {
+    setRueckfrage(null);
     if (!onFreigabe) return;
-    const frage =
-      action === "freigeben"
-        ? `${z.name} freigeben? Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen.`
-        : `Freigabe für ${z.name} zurücknehmen? Ein Teil der schlechten Stimmung bleibt bis Saisonende, die Forderung steigt.`;
-    if (!window.confirm(frage)) return;
     setFreigabeLaeuft(true);
     const antwort = await onFreigabe(z, action);
     setFreigabeLaeuft(false);
@@ -344,7 +342,7 @@ export default function TeamVertraege({
                             Verlängern
                           </button>
                           {onFreigabe && (frei || darfFreigegebenWerden(gameState, eintrag)) ? (
-                            <button type="button" className="tsm-knopf" disabled={freigabeLaeuft} title={frei ? "Doch behalten: kostet Vertrauen" : "Dem Spieler sagen, dass ihr nicht verlängert"} onClick={() => void freigabe(z, frei ? "zuruecknehmen" : "freigeben")} data-testid="team-vertrag-freigeben">
+                            <button type="button" className="tsm-knopf" disabled={freigabeLaeuft} title={frei ? "Doch behalten: kostet Vertrauen" : "Dem Spieler sagen, dass ihr nicht verlängert"} onClick={() => setRueckfrage({ z, action: frei ? "zuruecknehmen" : "freigeben" })} data-testid="team-vertrag-freigeben">
                               {frei ? "Zurücknehmen" : "Freigeben"}
                             </button>
                           ) : null}
@@ -368,6 +366,19 @@ export default function TeamVertraege({
           </table>
         </div>
         {freigabeMeldung ? <p className="tsv-fuss" data-testid="team-vertrag-freigabe-meldung">{freigabeMeldung}</p> : null}
+        {rueckfrage ? (
+          <Rueckfrage
+            titel={rueckfrage.action === "freigeben" ? `${rueckfrage.z.name} freigeben?` : `Freigabe für ${rueckfrage.z.name} zurücknehmen?`}
+            text={
+              rueckfrage.action === "freigeben"
+                ? "Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen."
+                : "Ein Teil der schlechten Stimmung bleibt bis Saisonende, die Forderung steigt."
+            }
+            jaText={rueckfrage.action === "freigeben" ? "Freigeben" : "Zurücknehmen"}
+            onJa={() => void freigabe(rueckfrage.z, rueckfrage.action)}
+            onNein={() => setRueckfrage(null)}
+          />
+        ) : null}
         <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 
