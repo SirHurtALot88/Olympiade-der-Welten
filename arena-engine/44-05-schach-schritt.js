@@ -174,7 +174,7 @@
     const brett="Brett "+((u.brett??0)+1)+", Partie "+(k+1)+" von "+bnBloecke(art);
     const stand=(p)=>fmtBrettpunkte(p.stand[0])+" : "+fmtBrettpunkte(p.stand[1]);
     if(pt.remisZug===u.aktuell){
-      feed(0,brett+": Remis vereinbart — ausgeglichenes Endspiel bei ausgeglichenem Match (Matchstand "+stand(pt)+").",
+      feed(null,brett+": Remis vereinbart — ausgeglichenes Endspiel bei ausgeglichenem Match (Matchstand "+stand(pt)+").",
         buehneBahnGrossDrosseln(true,true),undefined,"remis");
     }
     if(rl===N-1){
@@ -184,7 +184,7 @@
       const txt=brett+": "+(sieger?sieger.n+" gewinnt"+wie:"Remis")+" — Matchstand "+a.n+" "+stand(pt)+" "+b.n
         +(letzte?".":(Math.abs(pt.stand[0]-pt.stand[1])>bnBloecke(art)-1-k?" (Match entschieden, Partie "+(k+2)+" wird ausgespielt).":"."));
       // Nur Ticker: die Zwischenstand-Karte der folgenden Pause zeigt den Matchstand gross (Sichtpruefung 29.11.).
-      feed(0,txt,false,undefined,letzte?undefined:"zwischenstand");
+      feed(sieger?sieger.side:null,txt,false,undefined,letzte?undefined:"zwischenstand");
     }
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
@@ -328,7 +328,7 @@
     const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
     if(fuehrend){
       u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
-      feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
+      feed(fuehrend.side,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
         +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
         buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
     }
@@ -372,7 +372,7 @@
       const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
       if(remis){
         u.schachRemis=true; gegner.schachRemis=true;
-        feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
+        feed(null,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
           +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
             :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
             +"Seiten sichern den halben Punkt."),
