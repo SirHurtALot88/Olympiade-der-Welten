@@ -43,9 +43,12 @@ describe("Die Quelltext-Wächter laufen im Pflicht-Check mit", () => {
 
   it("die Auswahl wird errechnet, nicht aufgezählt", () => {
     const skript = readFileSync(join(process.cwd(), "scripts/fahre-quelltext-waechter.ts"), "utf8");
-    // Es liest die Testdateien und entscheidet an ihrem Inhalt …
-    expect(skript).toContain("readdirSync");
-    expect(skript).toContain("SIGNATUREN");
+    // Die Erkennung steht seit 22.12. in ci-testgruppen.ts (die volle Suite muss dieselbe Liste kennen) …
+    expect(skript).toContain('import { quelltextWaechter } from "./ci-testgruppen"');
+    const erkennung = readFileSync(join(process.cwd(), "scripts/ci-testgruppen.ts"), "utf8");
+    // … sie liest die Testdateien und entscheidet an ihrem Inhalt …
+    expect(erkennung).toContain("readdirSync");
+    expect(erkennung).toContain("mitSignatur(QUELLTEXT_SIGNATUREN)");
     // … und meldet einen Fehler statt „grün", wenn die Erkennung nichts mehr findet. Eine leere
     // Auswahl, die als Erfolg durchgeht, wäre schlimmer als kein Tor.
     expect(skript).toContain("process.exit(1)");
