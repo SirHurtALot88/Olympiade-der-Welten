@@ -12,7 +12,7 @@
  * Paar-Laune verschieden, nie sichtbar). Bis zur Schmerzgrenze nimmt er an; darueber bewegt sich sein Gegenangebot Runde fuer Runde auf den Kaeufer zu (nie sofort der volle Preis, nie unter der Schmerzgrenze).
  * Dazu eine Vorliebe je Klub (Geld jetzt oder Raten), die den Abzinsungssatz der Raten verschiebt und in einem Satz angedeutet wird. Ohne den Stempel gilt die alte feste Toleranz (`annehmenBis`).
  */
-import type { GameState, VerhandlungsStand } from "@/lib/data/olyDataTypes";
+import type { GameState, VerhandlungsStand, ContractShape } from "@/lib/data/olyDataTypes";
 import {
   abloeseSaisonNr,
   abzinsungssatz,
@@ -199,6 +199,9 @@ export type VerhandlungsWunsch =
 export type AngebotPaket = {
   gehalt: number;
   laufzeit: number;
+  /** Sein Wunsch beim Zahlungsplan (Vorbelegung) und der, den der Wechsel ohne Gespraech bucht. */
+  form?: ContractShape;
+  standardForm?: ContractShape;
   handgeld: number;
   handgeldKlasse: string | null;
   kasseFrei: number;

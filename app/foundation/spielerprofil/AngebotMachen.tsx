@@ -4,7 +4,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import type { AngebotKlauseln, GameState } from "@/lib/data/olyDataTypes";
+import type { AngebotKlauseln, ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText, gegenZahlweise, zahlweiseText } from "@/lib/market/angebot-lesen";
 import { REGLER, VERHANDLUNG, aufRaster, verhandlungsAbstand, type VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
@@ -14,6 +14,8 @@ import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln
 import { KLAUSELN, KLAUSEL_WORT_TEXT, bonusMaxFuer, klauselSaetze } from "@/lib/market/klauseln";
 import { NEIN_TEXT } from "@/lib/market/spieler-gespraech-text";
 import { SpielerGespraech } from "./SpielerGespraech";
+import { ZahlungsplanWahl } from "./ZahlungsplanWahl";
+import type { VertragsEntwurf, VertragsKontext } from "./verhandlung-entwurf";
 import { ABLOESE_RATEN_MAX, abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
@@ -50,7 +52,22 @@ const ANLEGEN_GRUND: Record<string, string> = {
 /** Betrag ohne Einheit (Zahlweise-Texte haengen „C“ selbst an). */
 const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
 
-export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg }) {
+export function AngebotMachen({
+  data,
+  gameState,
+  weg,
+  zahlungsplan = null,
+  onZahlungsplan,
+  onKontext,
+}: {
+  data: PlayerDetailDrawerData;
+  gameState: GameState;
+  weg: AngebotWeg;
+  /** Gewählter Zahlungsplan (`null` = sein Wunsch) und der Meldeweg für „Das kostet dein Team“. */
+  zahlungsplan?: ContractShape | null;
+  onZahlungsplan?: (neu: ContractShape) => void;
+  onKontext?: (kontext: VertragsKontext) => void;
+}) {
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const aktiv = angebotVorgangFuer(gameState, matchdayId) === "neu";
   // VERHANDLUNG-GEDULD (21.12.): mehrere Runden mit Wunschvorschlag, Geduld, „letztem Angebot“ und Scheitern; ohne den Stempel bleibt es bei einer Runde.
@@ -81,7 +98,29 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   const nurAntworten = verhandlung && laufend?.status === "gegenforderung" && Boolean(laufend.letztes);
   // VERHANDLUNG-SPIELER (S5): die Klubs sind einig; mit Stempel redet jetzt der Spieler mit (Gehalt, Laufzeit, Kaderrolle).
   const klubsEinig = verhandlung && laufend?.status === "angenommen";
-  const spielerRedet = klubsEinig && verhandlungSpielerAktivFuer(gameState, matchdayId) && Boolean(weg.spieler);
+  const spielerKommtZuWort = verhandlungSpielerAktivFuer(gameState, matchdayId) && Boolean(weg.spieler);
+  const spielerRedet = klubsEinig && spielerKommtZuWort;
+  // S1: sein Paket (Gehalt, Laufzeit, Handgeld, Zahlungsplan) und die Grenzen des Vorstands.
+  const paket = verhandlung && wunsch?.ok ? (wunsch.paket ?? null) : null;
+  const wunschForm: ContractShape = paket?.form ?? "balanced";
+  const [gespraechEntwurf, setGespraechEntwurf] = useState<VertragsEntwurf | null>(null);
+  // Was unten im Fenster steht: im Gespräch deine Regler, davor seine Forderung (mit dem gewählten Plan); ohne Gespräch gilt, was gebucht wird.
+  const entwurf: VertragsEntwurf | null = spielerRedet
+    ? gespraechEntwurf
+    : paket
+      ? {
+          gehalt: paket.gehalt,
+          laufzeit: paket.laufzeit,
+          form: spielerKommtZuWort ? (zahlungsplan ?? wunschForm) : (paket.standardForm ?? wunschForm),
+          quelle: "wunsch",
+        }
+      : null;
+  const entwurfMarke = entwurf ? `${entwurf.gehalt}:${entwurf.laufzeit}:${entwurf.form}:${entwurf.quelle}` : "";
+  const gehaltFrei = paket?.rahmen?.gehaltFrei ?? null;
+  const unterPflichtkader = paket?.unterPflichtkader ?? false;
+  useEffect(() => {
+    onKontext?.({ entwurf, gehaltFrei, unterPflichtkader });
+  }, [entwurfMarke, gehaltFrei, unterPflichtkader]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Wunschvorschlag des Verkaeufers holen (nur lesen); neu holen, wenn sich der Vorgang aendert (Geduld und Sperre aendern sich mit jeder Antwort).
   const vorgangsMarke = `${letztes?.id ?? ""}:${letztes?.status ?? ""}:${letztes?.runde ?? 0}:${gameState.season.currentMatchday}`;
@@ -164,7 +203,6 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
       : 0;
   const warnung = abstand > VERHANDLUNG.mittelBis;
   // S1: das Paket dieser Saison (Abloese, die in dieser Saison vom Topf geht, plus Handgeld) gegen Kasse und Vorstand; das Gehalt gegen den Gehaltsrahmen.
-  const paket = verhandlung && wunsch?.ok ? (wunsch.paket ?? null) : null;
   const abloeseDieseSaison = gueltig ? (ratenAnteil ? ratenAnteil.dieseSaison : gesamt) : 0;
   const paketSumme = paket ? Math.round((abloeseDieseSaison + paket.handgeld) * 100) / 100 : 0;
   const kasseReicht = !paket || paketSumme <= paket.kasseFrei + 1e-9;
@@ -212,7 +250,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
   return (
     <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot" title={`Du bietest dem Team Geld für ${{ m: "diesen Spieler", f: "diese Spielerin", n: "dieses Wesen" }[pronomen(data.gender).key]}. ${pronomen(data.gender).Er} wechselt nur im Transferfenster (Saisonmitte, Saisonwechsel), ohne Abschlag. ${verhandlung ? "Das Team macht zuerst seinen Vorschlag, du schiebst die Regler und verhandelst in mehreren Runden." : `Das Team nennt ${pronomen(data.gender).sein("en")} Preis erst mit der Antwort.`}`}>
       <h4>Angebot an {data.teamName ?? "das Team"}</h4>
-      {verhandlung && wunsch?.ok ? (
+      {verhandlung && wunsch?.ok && !spielerRedet ? (
         <div className="spr-angebot-kopf" data-testid="spielerprofil-angebot-wunsch">
           <span>
             {data.teamName ?? "Das Team"} wünscht sich <b>{zahlweiseText(wunsch.wunsch, ohneC)}</b>
@@ -223,7 +261,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           {ratenAktiv ? <small title="Raten sind dem Team weniger wert als Sofortgeld. Je Jahr Wartezeit zählt eine Rate um diesen Satz weniger; er hängt an der Kasse des Teams.">Raten: {Math.round(wunsch.satz * 100)} % Abschlag je Jahr</small> : null}
         </div>
       ) : null}
-      {verhandlung && wunsch?.ok && wunsch.hinweis ? (
+      {verhandlung && wunsch?.ok && wunsch.hinweis && !spielerRedet ? (
         <div className="spr-angebot-hinweis" data-testid="spielerprofil-angebot-vorliebe">
           „{wunsch.hinweis}“
         </div>
@@ -237,7 +275,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           ))}
         </ul>
       ) : null}
-      {verhandlung && wunsch?.ok && wunsch.ausstieg ? (
+      {verhandlung && wunsch?.ok && wunsch.ausstieg && !spielerRedet ? (
         <div className="spr-angebot-ausstieg" data-testid="spielerprofil-angebot-ausstieg" title="Seine Ausstiegsklausel: Wer mindestens so viel auf einen Schlag bietet, holt ihn ohne Verhandlung mit dem Team. Danach redet er selbst mit.">
           <span>
             {pronomen(data.gender).Er} hat eine Ausstiegsklausel über <b>{geld(wunsch.ausstieg.betrag, 1)}</b>. Wer so viel sofort bietet, holt {pronomen(data.gender).ihn} ohne Verhandlung.
@@ -257,7 +295,7 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           </button>
         </div>
       ) : null}
-      {paket ? (
+      {paket && !spielerRedet ? (
         <div className="spr-angebot-paket" data-testid="spielerprofil-angebot-paket" title="So würde der Wechsel gebucht: Gehalt (und, wenn es eines gibt, das Handgeld) kommen aus denselben Standard-Konditionen wie beim echten Kauf im Transferfenster.">
           <span>
             {pronomen(data.gender).Er} will etwa <b>{geld(paket.gehalt, 1)}</b> Gehalt je Saison, <b>{paket.laufzeit} {paket.laufzeit === 1 ? "Jahr" : "Jahre"}</b>
@@ -272,6 +310,9 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
           {kasseReicht && !vorstandTransferOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span> : null}
           {!vorstandGehaltOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span> : null}
         </div>
+      ) : null}
+      {paket && !klubsEinig && spielerKommtZuWort && !gesperrt && !nichtZuHaben ? (
+        <ZahlungsplanWahl wert={zahlungsplan ?? wunschForm} wunsch={wunschForm} laufzeit={paket.laufzeit} onChange={(neu) => onZahlungsplan?.(neu)} />
       ) : null}
       {gesperrt && wunsch && !wunsch.ok ? (
         <div className="is-minus" data-testid="spielerprofil-angebot-gesperrt">
@@ -298,7 +339,9 @@ export function AngebotMachen({ data, gameState, weg }: { data: PlayerDetailDraw
               {klauselSaetze(laufend.klauseln, ohneC).length > 0 ? <span data-testid="spielerprofil-angebot-laufend-klauseln"> Dazu: {klauselSaetze(laufend.klauseln, ohneC).join(", ")}.</span> : null}
             </div>
           ) : null}
-          {spielerRedet && laufend ? <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} /> : null}
+          {spielerRedet && laufend ? (
+            <SpielerGespraech angebot={laufend} spielerName={data.name} geschlecht={data.gender} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={onZahlungsplan} onEntwurf={setGespraechEntwurf} />
+          ) : null}
           {gesperrt || nichtZuHaben || klubsEinig ? null : (
             <>
           <ReglerZeile

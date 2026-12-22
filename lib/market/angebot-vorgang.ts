@@ -533,6 +533,8 @@ export function angebotPaketFuer(
     return {
       gehalt: runde(gehalt),
       laufzeit: laufzeitWunschAus(vorschau),
+      form: vorschau.contractPreference?.shapePreference ?? vorschau.contractShape ?? "balanced",
+      standardForm: vorschau.contractShape ?? "balanced",
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
       kasseFrei: runde((kaeufer?.cash ?? 0) - kaufReserviertGesamt(gameState, kaeuferTeamId)),

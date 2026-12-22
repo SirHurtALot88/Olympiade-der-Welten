@@ -1,0 +1,19 @@
+import type { ContractShape } from "@/lib/data/olyDataTypes";
+
+/** Der Vertrag, wie er gerade im Fenster eingestellt ist. `gehalt` = gebuchtes Jahresgehalt (mit Werbeklausel). */
+export type VertragsEntwurf = {
+  gehalt: number;
+  laufzeit: number;
+  form: ContractShape;
+  /** `wunsch` = seine Forderung vor dem Gespräch, `gebot` = deine Regler, `einig` = vereinbart, `standard` = ohne Gespräch. */
+  quelle: "wunsch" | "gebot" | "einig" | "standard";
+};
+
+/** Was der Angebotskasten dem Fenster für „Das kostet dein Team“ meldet. */
+export type VertragsKontext = {
+  entwurf: VertragsEntwurf | null;
+  /** So viel Gehalt gibt der Vorstand heute noch frei; `null` ohne Deckel oder solange unbekannt. */
+  gehaltFrei: number | null;
+  /** Unter dem Pflichtkader sperrt der Vorstand nie. */
+  unterPflichtkader: boolean;
+};

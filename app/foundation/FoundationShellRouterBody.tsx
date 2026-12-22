@@ -748,7 +748,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     meinTeamId: activeManagerTeamId ?? null,
     biete: (playerId: string, betrag: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) => bieteFuerSpieler(playerId, betrag, raten, klauseln),
     wunsch: (playerId: string, probe?: { klauseln: import("@/lib/data/olyDataTypes").AngebotKlauseln | null; betrag?: number | null }) => wunschFuerSpieler(playerId, probe),
-    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean }) =>
+    spieler: (angebotId: string, aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard", daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number }) =>
       spielerGespraechAktion(angebotId, aktion, daten),
     antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) =>
       antworteAngebot(angebotId, antwort as never, betrag, raten, klauseln),
