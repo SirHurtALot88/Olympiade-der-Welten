@@ -8,8 +8,10 @@ import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alte
 import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { jahresplan } from "@/lib/contracts/vertragswert";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
+import { istJeSpieltagSaison, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { buildTeamContractSeasonTable } from "@/lib/market/contract-negotiation-preview";
-import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { naechstesVerkaufsFenster } from "@/lib/market/vormerk-regel";
 
 /** So viele Saisons zeigt das Bild höchstens (laufende plus fünf Vertragsjahre). */
@@ -71,4 +73,39 @@ export function baueGehaltsVorschau(input: { team: TeamGehaelter; neu: NeuerVert
     return { saison: team.ersteSaison + index, bestand, neu: dazu, gesamt, drueber: rahmenHeute != null ? r2(Math.max(0, gesamt - rahmenHeute)) : null };
   });
   return { zeilen, rahmenHeute };
+}
+
+/**
+ * Welchen Anteil der laufenden Saison sein Gehalt noch kostet: je Spieltag nur, solange er im Kader steht. Kommt er erst zum Saisonwechsel,
+ * kostet er in dieser Saison nichts; ohne Spieltags-Buchung zahlt am Saisonende das volle Jahr.
+ */
+export function gehaltsAnteilDieseSaison(gameState: GameState, fenster: "jetzt" | "mitte" | "wechsel"): number {
+  if (fenster === "wechsel") return 0;
+  if (!istJeSpieltagSaison(gameState)) return 1;
+  const gebucht = fenster === "mitte" ? (mittelSpieltagNummer(gameState) ?? gebuchteSpieltage(gameState)) : gebuchteSpieltage(gameState);
+  return Math.max(0, Math.min(1, 1 - gebucht / spieltageDerSaison(gameState)));
+}
+
+export type BudgetZeile = { id: "kasse" | "transfer" | "gehalt" | "saisonende"; vorher: number; nachher: number };
+
+/**
+ * Die Töpfe vor und nach der Verpflichtung: freie Kasse und Transferbudget verlieren Ablöse plus Handgeld, das Gehaltsbudget das
+ * Jahresgehalt, die Kasse am Saisonende (Prognose der Finanzseite) zusätzlich den Gehaltsanteil dieser Saison.
+ * Eine Zeile ohne Zahl (kein Deckel, keine Prognose) entfällt.
+ */
+export function baueBudgetZeilen(input: {
+  kasse: number;
+  summe: number;
+  transferFrei: number | null;
+  gehaltFrei: number | null;
+  gehalt: number | null;
+  prognoseEnde: number | null;
+  /** Gehalt, das in dieser Saison wirklich noch fällig wird. */
+  gehaltDieseSaison: number;
+}): BudgetZeile[] {
+  const zeilen: BudgetZeile[] = [{ id: "kasse", vorher: r2(input.kasse), nachher: r2(input.kasse - input.summe) }];
+  if (input.transferFrei != null) zeilen.push({ id: "transfer", vorher: r2(input.transferFrei), nachher: r2(input.transferFrei - input.summe) });
+  if (input.gehaltFrei != null && input.gehalt != null) zeilen.push({ id: "gehalt", vorher: r2(input.gehaltFrei), nachher: r2(input.gehaltFrei - input.gehalt) });
+  if (input.prognoseEnde != null) zeilen.push({ id: "saisonende", vorher: r2(input.prognoseEnde), nachher: r2(input.prognoseEnde - input.summe - input.gehaltDieseSaison) });
+  return zeilen;
 }

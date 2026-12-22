@@ -118,9 +118,25 @@ export function AngebotMachen({
   const entwurfMarke = entwurf ? `${entwurf.gehalt}:${entwurf.laufzeit}:${entwurf.form}:${entwurf.quelle}` : "";
   const gehaltFrei = paket?.rahmen?.gehaltFrei ?? null;
   const unterPflichtkader = paket?.unterPflichtkader ?? false;
+  // Geld dieser Saison: die eigene Reservierung zählt nicht gegen das eigene Geschäft (so prüft auch der Server).
+  const kasseVerfuegbar = paket ? paket.kasseFrei + (laufend?.reserviert ?? 0) : null;
+  // Die erste Rate faellt dort, wo der Wechsel wirklich ausgefuehrt wird (Fenster nach der Mitte), nicht dort, wo das Team antwortet.
+  const ersteRate = ersteRateSaisonFuerAngebot(gameState);
+  const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);
+  const zahlweise = ratenAktiv && gesamt > 0 && raten > 0 ? abloeseRatenBegrenzen(raten, sofortWert, gesamt) : null;
+  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: gesamt, raten: zahlweise.raten, sofort: zahlweise.sofort, ersteRateSaison: ersteRate }) : null;
+  // S1: die Ablöse, die in dieser Saison vom Topf geht. Sind die Klubs einig, ist es die vereinbarte (reservierte), sonst die der Regler.
+  const abloeseDieseSaison = klubsEinig && laufend ? laufend.reserviert : gesamt > 0 ? (ratenAnteil ? ratenAnteil.dieseSaison : gesamt) : 0;
+  const paketSumme = paket ? Math.round((abloeseDieseSaison + paket.handgeld) * 100) / 100 : 0;
+  const geldMarke = paket ? `${paketSumme}:${kasseVerfuegbar}:${paket.rahmen?.abloeseFrei ?? ""}` : "";
   useEffect(() => {
-    onKontext?.({ entwurf, gehaltFrei, unterPflichtkader });
-  }, [entwurfMarke, gehaltFrei, unterPflichtkader]); // eslint-disable-line react-hooks/exhaustive-deps
+    onKontext?.({
+      entwurf,
+      gehaltFrei,
+      unterPflichtkader,
+      geld: paket && kasseVerfuegbar != null ? { summe: paketSumme, kasse: kasseVerfuegbar, transferFrei: paket.rahmen?.abloeseFrei ?? null } : null,
+    });
+  }, [entwurfMarke, gehaltFrei, unterPflichtkader, geldMarke]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Wunschvorschlag des Verkaeufers holen (nur lesen); neu holen, wenn sich der Vorgang aendert (Geduld und Sperre aendern sich mit jeder Antwort).
   const vorgangsMarke = `${letztes?.id ?? ""}:${letztes?.status ?? ""}:${letztes?.runde ?? 0}:${gameState.season.currentMatchday}`;
@@ -185,12 +201,7 @@ export function AngebotMachen({
   if (!aktiv || !weg.meinTeamId || weg.meinTeamId === data.teamId) return null;
 
   const reglerMax = Math.max(aufRaster(Math.max(marktwert, 1) * 3), wunschBetrag != null ? aufRaster(wunschBetrag * 2) : 0, 10);
-  const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);
   const gueltig = gesamt > 0;
-  const zahlweise = ratenAktiv && gueltig && raten > 0 ? abloeseRatenBegrenzen(raten, sofortWert, gesamt) : null;
-  // Die erste Rate faellt dort, wo der Wechsel wirklich ausgefuehrt wird (Fenster nach der Mitte), nicht dort, wo das Team antwortet.
-  const ersteRate = ersteRateSaisonFuerAngebot(gameState);
-  const ratenAnteil = zahlweise && zahlweise.raten > 0 ? ratenAnteilDerSaison(gameState, { betrag: gesamt, raten: zahlweise.raten, sofort: zahlweise.sofort, ersteRateSaison: ersteRate }) : null;
   const ratenParam = zahlweise && zahlweise.raten > 0 ? { raten: zahlweise.raten, sofort: zahlweise.sofort } : undefined;
   const gesperrt = verhandlung && wunsch != null && !wunsch.ok && wunsch.grund === "verhandlung_gesperrt";
   const nichtZuHaben = verhandlung && wunsch != null && !wunsch.ok && !gesperrt && wunsch.grund !== "regel_aus";
@@ -202,10 +213,16 @@ export function AngebotMachen({
       ? verhandlungsAbstand(gameState, { betrag: gesamt, sofort: zahlweise?.sofort ?? gesamt, raten: zahlweise?.raten ?? 0, richtpreis: wunsch.richtpreis, lage: wunsch.lage, satz: wunsch.satz, ersteRateSaison: ersteRate }).abstand
       : 0;
   const warnung = abstand > VERHANDLUNG.mittelBis;
-  // S1: das Paket dieser Saison (Abloese, die in dieser Saison vom Topf geht, plus Handgeld) gegen Kasse und Vorstand; das Gehalt gegen den Gehaltsrahmen.
-  const abloeseDieseSaison = gueltig ? (ratenAnteil ? ratenAnteil.dieseSaison : gesamt) : 0;
-  const paketSumme = paket ? Math.round((abloeseDieseSaison + paket.handgeld) * 100) / 100 : 0;
-  const kasseReicht = !paket || paketSumme <= paket.kasseFrei + 1e-9;
+  // S1: das Paket dieser Saison (Ablöse plus Handgeld) gegen Kasse und Vorstand; das Gehalt gegen den Gehaltsrahmen.
+  const kasseReicht = kasseVerfuegbar == null || paketSumme <= kasseVerfuegbar + 1e-9;
+  // Seine Forderung annehmen: der Server prüft die Ablöse dieser Saison gegen die freie Kasse; reicht sie nicht, ist der Knopf gesperrt.
+  const gegenDieseSaison = gegen
+    ? gegen.raten > 0
+      ? ratenAnteilDerSaison(gameState, { betrag: gegen.betrag, raten: gegen.raten, sofort: gegen.sofort, ersteRateSaison: ersteRate }).dieseSaison
+      : gegen.betrag
+    : 0;
+  const gegenZuTeuer = Boolean(gegen) && kasseVerfuegbar != null && gegenDieseSaison > kasseVerfuegbar + 1e-9;
+  const gebotZuTeuer = kasseVerfuegbar != null && abloeseDieseSaison > kasseVerfuegbar + 1e-9;
   const vorstandTransferOk = !paket?.rahmen || paket.unterPflichtkader || paketSumme <= paket.rahmen.abloeseFrei + 1e-9;
   const vorstandGehaltOk = !paket?.rahmen || paket.unterPflichtkader || paket.gehalt <= paket.rahmen.gehaltFrei + 1e-9;
   const spruch = letztes && !laufend ? verkaeuferSpruch(letztes, ohneC) : laufend ? verkaeuferSpruch(laufend, ohneC) : null;
@@ -273,7 +290,7 @@ export function AngebotMachen({
           „{wunsch.hinweis}“
         </div>
       ) : null}
-      {verhandlung && wunsch?.ok && wunsch.interessen && wunsch.interessen.length > 0 ? (
+      {verhandlung && wunsch?.ok && wunsch.interessen && wunsch.interessen.length > 0 && !spielerRedet ? (
         <ul className="spr-angebot-interessen" data-testid="spielerprofil-angebot-interessen" title="Wer sonst noch Interesse hat und wie es dem Spieler im Klub geht, bestimmt den Preis mit. Es zählen nur echte Interessenten, nie ein Bluff.">
           {wunsch.interessen.map((zeile) => (
             <li key={zeile.art} className={`ist-${zeile.art}`} data-testid={`spielerprofil-angebot-interessen-${zeile.art}`}>
@@ -313,9 +330,6 @@ export function AngebotMachen({
               Diese Saison: Ablöse {geld(abloeseDieseSaison, 1)}{paket.handgeld > 0 ? ` + Handgeld ${geld(paket.handgeld, 1)}` : ""} = <b>{geld(paketSumme, 1)}</b>, dazu {geld(paket.gehalt, 1)} Gehalt
             </span>
           ) : null}
-          {!kasseReicht ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">Die freie Kasse ({geld(paket.kasseFrei, 1)}) reicht für {paket.handgeld > 0 ? "Ablöse und Handgeld" : "die Ablöse"} nicht.</span> : null}
-          {kasseReicht && !vorstandTransferOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span> : null}
-          {!vorstandGehaltOk ? <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span> : null}
         </div>
       ) : null}
       {paket && !klubsEinig && spielerKommtZuWort && !gesperrt && !nichtZuHaben ? (
@@ -339,7 +353,7 @@ export function AngebotMachen({
         </div>
       ) : (
         <>
-          {laufend && verhandlung ? (
+          {laufend && verhandlung && !spielerRedet ? (
             <div data-testid="spielerprofil-angebot-laufend">
               Dein Gebot (Runde {laufend.runde ?? 1}): <b>{gebotText(laufend, ohneC)}</b>,{" "}
               {klubsEinig ? "die Klubs sind sich einig, der Wechsel läuft im Transferfenster" : liegtAnTeam ? "wartet auf Antwort" : nurAntworten ? "das Team will es so, nicht anders" : "das Team verlangt mehr"}.
@@ -447,25 +461,43 @@ export function AngebotMachen({
           ) : null}
             </>
           )}
-          {warnung ? (
+          {warnung && !klubsEinig ? (
             <div className="is-minus" data-testid="spielerprofil-angebot-warnung">Weit unter dem Wunsch: das Team könnte die Verhandlung abbrechen.</div>
           ) : null}
-          {ratenAnteil ? (
+          {ratenAnteil && !klubsEinig ? (
             <div data-testid="spielerprofil-angebot-raten-text" title="Nur der Teil, der in dieser Saison fällig wird, zählt gegen das Transferbudget. Die Raten werden zur Saisonmitte gebucht; die erste fällt in die laufende Saison, wenn deren Saisonmitte noch aussteht, sonst in die nächste.">
               {zahlweiseText({ betrag: gesamt, sofort: ratenAnteil.sofort, raten: ratenAnteil.zerlegung.raten.length }, ohneC)}
               {ratenAnteil.zerlegung.raten[0] ? ` (je ${geld(ratenAnteil.zerlegung.raten[0].betrag, 1)} pro Saison)` : ""}. Diese Saison geht vom Topf: <b>{geld(ratenAnteil.dieseSaison, 1)}</b>
               {ratenAnteil.dieseSaison > ratenAnteil.sofort ? ` (sofort ${geld(ratenAnteil.sofort, 1)} + Rate ${geld(ratenAnteil.dieseSaison - ratenAnteil.sofort, 1)})` : ""}; später folgen {geld(ratenAnteil.spaeter, 1)} in den nächsten Saisons.
             </div>
           ) : null}
+          {paket && (gegenZuTeuer || !kasseReicht || !vorstandTransferOk || !vorstandGehaltOk) ? (
+            <div className="spr-angebot-hindernis" data-testid="spielerprofil-angebot-hindernis">
+              {gegenZuTeuer && kasseVerfuegbar != null ? (
+                <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">
+                  Annehmen geht nicht: Du hast {geld(kasseVerfuegbar, 1)} frei, die Ablöse kostet in dieser Saison {geld(gegenDieseSaison, 1)}.
+                </span>
+              ) : !kasseReicht && kasseVerfuegbar != null ? (
+                <span className="is-minus" data-testid="spielerprofil-angebot-paket-kasse">
+                  Die freie Kasse ({geld(kasseVerfuegbar, 1)}) reicht für {paket.handgeld > 0 ? "Ablöse und Handgeld" : "die Ablöse"} nicht.
+                </span>
+              ) : !vorstandTransferOk ? (
+                <span className="is-minus" data-testid="spielerprofil-angebot-paket-vorstand">Der Vorstand gibt dafür nicht genug Transferbudget frei.</span>
+              ) : null}
+              {!vorstandGehaltOk ? (
+                <span className="is-minus" data-testid="spielerprofil-angebot-paket-gehalt">Der Vorstand gibt dafür nicht genug Gehaltsbudget frei, der Wechsel scheitert im Fenster.</span>
+              ) : null}
+            </div>
+          ) : null}
           <div className="spr-angebot-zeile">
-            <small>Marktwert {marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</small>
+            {klubsEinig ? null : <small>Marktwert {marktwertGeld(data.marketValue, data.marktwertSpanne, 1)}</small>}
             {klubsEinig ? null : nurAntworten || (verhandlung && laufend?.status === "gegenforderung") ? (
               <>
-                <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
+                <button type="button" className={`spr-kn is-gold${busy || gegenZuTeuer ? " is-zu" : ""}`} disabled={busy || gegenZuTeuer} onClick={() => void antworte("gegen_annehmen")} data-testid="spielerprofil-angebot-gegen-annehmen">
                   Angebot annehmen
                 </button>
                 {nachbessern ? (
-                  <button type="button" className={`spr-kn${!gueltig || busy ? " is-zu" : ""}`} disabled={!gueltig || busy} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-nachbessern">
+                  <button type="button" className={`spr-kn${!gueltig || busy || gebotZuTeuer ? " is-zu" : ""}`} disabled={!gueltig || busy || gebotZuTeuer} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-nachbessern">
                     Gegenbieten
                   </button>
                 ) : null}
@@ -474,7 +506,7 @@ export function AngebotMachen({
                 </button>
               </>
             ) : laufend || gesperrt || nichtZuHaben ? null : (
-              <button type="button" className={`spr-kn is-gold${!gueltig || busy || reglerZu ? " is-zu" : ""}`} disabled={!gueltig || busy || reglerZu} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-senden">
+              <button type="button" className={`spr-kn is-gold${!gueltig || busy || reglerZu || gebotZuTeuer ? " is-zu" : ""}`} disabled={!gueltig || busy || reglerZu || gebotZuTeuer} onClick={() => void abschicken()} data-testid="spielerprofil-angebot-senden">
                 Angebot abgeben
               </button>
             )}
@@ -492,7 +524,7 @@ export function AngebotMachen({
           ) : null}
         </>
       )}
-      {meldung ? (
+      {meldung && !(meldung.ok && (laufend?.status === "gegenforderung" || spielerRedet)) ? (
         <div className={meldung.ok ? "is-plus" : "is-minus"} role="status" data-testid="spielerprofil-angebot-meldung">
           {meldung.text}
         </div>

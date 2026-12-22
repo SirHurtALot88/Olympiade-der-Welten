@@ -16,4 +16,6 @@ export type VertragsKontext = {
   gehaltFrei: number | null;
   /** Unter dem Pflichtkader sperrt der Vorstand nie. */
   unterPflichtkader: boolean;
+  /** Geld dieser Saison: Ablöse plus Handgeld, die freie Kasse (ohne die eigene Reservierung) und das freie Transferbudget; `null` solange unbekannt. */
+  geld?: { summe: number; kasse: number; transferFrei: number | null } | null;
 };

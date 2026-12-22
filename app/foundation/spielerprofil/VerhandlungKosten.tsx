@@ -6,14 +6,24 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { ZAHLUNGSPLAN_TEXT } from "@/lib/foundation/contract-shape-label";
+import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
+import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { jahresplan } from "@/lib/contracts/vertragswert";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { baueGehaltsVorschau, teamGehaelterJeSaison, wechselStart } from "@/lib/market/gehaltsvorschau";
+import { baueBudgetZeilen, baueGehaltsVorschau, gehaltsAnteilDieseSaison, teamGehaelterJeSaison, wechselStart, type BudgetZeile } from "@/lib/market/gehaltsvorschau";
 import { baueKaderBlick } from "@/lib/market/verhandlung-ueberblick";
 import { geld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import type { VertragsKontext } from "./verhandlung-entwurf";
 
 const FENSTER_TEXT = { jetzt: "kommt sofort", mitte: "kommt zur Saisonmitte", wechsel: "kommt zum Saisonwechsel" } as const;
+
+const BUDGET_TEXT: Record<BudgetZeile["id"], { wort: string; hilfe: string }> = {
+  kasse: { wort: "Freie Kasse", hilfe: "Dein Geld heute, ohne das, was für andere Gebote reserviert ist. Nachher fehlen Ablöse und Handgeld dieser Saison." },
+  transfer: { wort: "Transferbudget", hilfe: "So viel gibt der Vorstand in dieser Saison noch für Ablösen frei." },
+  gehalt: { wort: "Gehaltsbudget", hilfe: "So viel Gehalt je Saison gibt der Vorstand noch frei." },
+  saisonende: { wort: "Kasse am Saisonende", hilfe: "Die Prognose der Finanzseite. Nachher ohne Ablöse, Handgeld und das Gehalt, das in dieser Saison noch fällig wird." },
+};
 
 /**
  * UNTEN IM VERHANDLUNGSFENSTER (Chris 22.12.): „wie wirkt sich eine Verpflichtung auf mein Team aus“. Links die Gehälter je Saison als Balken
@@ -30,8 +40,23 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
   const entwurf = kontext.entwurf;
   const vorschau = team && start ? baueGehaltsVorschau({ team, neu: entwurf, startSaison: start.saison, gehaltFrei: kontext.gehaltFrei }) : null;
   const hoechstes = vorschau ? Math.max(1, vorschau.rahmenHeute ?? 0, ...vorschau.zeilen.map((zeile) => zeile.gesamt)) : 1;
-  // Dieselbe Frage, die der Vorstand beim Buchen stellt: passt das Jahresgehalt in das, was er heute noch freigibt?
-  const urteil = entwurf && kontext.gehaltFrei != null ? (kontext.unterPflichtkader ? "pflicht" : entwurf.gehalt <= kontext.gehaltFrei + 1e-9 ? "passt" : "nein") : null;
+  // Die Prognose ist dieselbe wie auf der Finanzseite; hier wird nur das neue Geschäft abgezogen.
+  const prognose = useMemo(
+    () => (gameState ? (buildFinanzSeiteModell(gameState, meinTeamId, buildFinancesViewModel(gameState, meinTeamId))?.prognoseEnde ?? null) : null),
+    [gameState, meinTeamId],
+  );
+  const budget =
+    gameState && kontext.geld && start
+      ? baueBudgetZeilen({
+          kasse: kontext.geld.kasse,
+          summe: kontext.geld.summe,
+          transferFrei: kontext.geld.transferFrei,
+          gehaltFrei: kontext.gehaltFrei,
+          gehalt: entwurf?.gehalt ?? null,
+          prognoseEnde: prognose,
+          gehaltDieseSaison: entwurf ? (jahresplan(entwurf.gehalt, entwurf.laufzeit, entwurf.form)[0] ?? 0) * gehaltsAnteilDieseSaison(gameState, start.fenster) : 0,
+        })
+      : [];
 
   const kader = useMemo(
     () =>
@@ -74,13 +99,6 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
               <i className="ist-neu" /> {data.name}
             </span>
             <span className="vf-sp" />
-            {urteil === "passt" ? <b className="vf-urteil ist-gut" data-testid="verhandlung-kosten-urteil">Passt ins Gehaltsbudget</b> : null}
-            {urteil === "nein" ? (
-              <b className="vf-urteil ist-schlecht" data-testid="verhandlung-kosten-urteil">
-                Passt nicht: der Vorstand gibt nur noch {geld(kontext.gehaltFrei, 1)} frei
-              </b>
-            ) : null}
-            {urteil === "pflicht" ? <b className="vf-urteil ist-gut" data-testid="verhandlung-kosten-urteil">Pflichtplatz: der Vorstand sperrt nicht</b> : null}
             {!entwurf ? <span className="vf-leise">Sein Gehalt steht noch nicht fest.</span> : null}
           </div>
           {vorschau ? (
@@ -125,6 +143,47 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
             <div className="vf-leer">Keine Vertragsdaten.</div>
           )}
           {vorschau?.rahmenHeute != null ? <div className="vf-gehalt-fuss">Gestrichelt: heutiger Gehaltsrahmen {geld(vorschau.rahmenHeute, 1)}</div> : null}
+        </div>
+
+        <div className="vf-budget" data-testid="verhandlung-budgets">
+          <div className="vf-budget-kopf">
+            <span>Budgets</span>
+            {budget.length > 0 ? (
+              <>
+                <span>vorher</span>
+                <span>nachher</span>
+              </>
+            ) : null}
+          </div>
+          {budget.map((zeile) => (
+            <HoverKarte<HTMLDivElement>
+              key={zeile.id}
+              ausrichtung="mitte"
+              inhalt={
+                <>
+                  <div className="bc-hk__kopf">
+                    <b>{BUDGET_TEXT[zeile.id].wort}</b>
+                  </div>
+                  <div>{BUDGET_TEXT[zeile.id].hilfe}</div>
+                  {zeile.id === "gehalt" && kontext.unterPflichtkader ? <div>Unter dem Pflichtkader sperrt der Vorstand nicht.</div> : null}
+                </>
+              }
+            >
+              {(p) => (
+                <div {...p} className="vf-budget-zeile" data-testid={`verhandlung-budget-${zeile.id}`}>
+                  <span>{BUDGET_TEXT[zeile.id].wort}</span>
+                  <b>{geld(zeile.vorher, 1)}</b>
+                  <b className={zeile.nachher < -1e-9 ? "ist-schlecht" : "ist-neu"}>{geld(zeile.nachher, 1)}</b>
+                </div>
+              )}
+            </HoverKarte>
+          ))}
+          {kontext.unterPflichtkader && budget.some((zeile) => (zeile.id === "gehalt" || zeile.id === "transfer") && zeile.nachher < -1e-9) ? (
+            <div className="vf-leise" data-testid="verhandlung-budget-pflicht">
+              Du bist unter dem Pflichtkader: der Vorstand sperrt diese Verpflichtung nicht.
+            </div>
+          ) : null}
+          {budget.length === 0 ? <div className="vf-leise">Die Budgets stehen, sobald sein Preis feststeht.</div> : null}
         </div>
 
         {kader ? (
