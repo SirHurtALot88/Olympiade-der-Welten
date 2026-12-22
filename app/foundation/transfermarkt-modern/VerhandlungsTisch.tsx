@@ -84,7 +84,14 @@ export type TischProps = {
    * Regel `vereinslosSofort` (nur Kauf, nur Vertragslose bei geschlossenem Fenster): Wahl „Sofort“ oder „zum nächsten Fenster“. `null` = keine Wahl.
    * `onVormerken` gibt bei Fehlschlag den Text zurück, sonst `null`.
    */
-  sofort?: { abSpieltag: number | null; vormerkFenster: string | null; onVormerken: () => Promise<string | null> } | null;
+  sofort?: {
+    abSpieltag: number | null;
+    /** Spieltage, für die er diese Saison noch bezahlt wird, und wie viele die Saison hat. */
+    spieltageRest: number;
+    spieltageGesamt: number;
+    vormerkFenster: string | null;
+    onVormerken: () => Promise<string | null>;
+  } | null;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
   /** Geld & Freigabe (28.11.): Transfer- und Gehaltstopf mit Kaufprüfung und Angleich-Plan; `null` = keine Daten, keine Sperre. */
@@ -863,7 +870,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                     {sofort.abSpieltag == null ? "Sofort" : `Sofort · ab Spieltag ${sofort.abSpieltag}`}
                   </button>
                   <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => setWann("fenster")} data-testid="tm-wann-fenster"
-                    title={`Gekauft wird erst im Fenster ${sofort.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen. Bis dahin kann die KI ihn holen.`}>
+                    title={`Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub holen, auch sofort, dann entfällt die Vormerkung. Gekauft wird erst im Fenster ${sofort.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`}>
                     {sofort.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel" : "Zur Saisonmitte"}
                   </button>
                 </div>
@@ -946,6 +953,12 @@ export default function VerhandlungsTisch(props: TischProps) {
                     {teamGehaltNachher != null && <> → {betragC(jeSpieltag(teamGehaltNachher), 2)}</>}
                   </b>
                 </div>
+                {sofort && wann === "sofort" && stand?.salaryBefore != null && stand.salaryAfter != null ? (
+                  <div className="z" data-testid="tisch-gehalt-rest" title={`Gehalt wird je Spieltag gezahlt. Er kostet diese Saison nur die restlichen ${sofort.spieltageRest} von ${sofort.spieltageGesamt} Spieltagen.`}>
+                    <span>Sein Gehalt bis Saisonende</span>
+                    <b className="t">{betragC(((stand.salaryAfter - stand.salaryBefore) * sofort.spieltageRest) / Math.max(1, sofort.spieltageGesamt))}<small>{sofort.spieltageRest} von {sofort.spieltageGesamt} Spieltagen</small></b>
+                  </div>
+                ) : null}
                 {modus === "kauf" && (
                   <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{stand?.rosterAfter != null && <> → {stand.rosterAfter}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}

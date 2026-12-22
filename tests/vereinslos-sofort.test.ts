@@ -6,7 +6,7 @@ process.env.OLY_VEREINSLOS_ABLOESE = "alt";
 import { fuehreKiVereinslosSofortAus, spieltagsWuerfel } from "@/lib/ai/ai-vereinslos-sofort-service";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView, istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
-import { gehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
+import { gehaltAmSpieltag, nieFaelligeGehaltRaten, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { vereinslosSofortLage, spielberechtigungFuerNeuzugang } from "@/lib/market/vereinslos-sofort-kauf";
 import { stempleVereinslosSofortNeuesSpiel } from "@/lib/resolve/vereinslos-sofort";
 
@@ -162,6 +162,10 @@ describe("vereinslos-sofort: Kaufweg", () => {
     expect(gehaltAmSpieltag(neu, "season-1", 2, 3)).toBe(0);
     expect(gehaltAmSpieltag(neu, "season-1", 2, 4)).toBe(2);
     expect(gehaltAmSpieltag(neu, "season-2", 2, 1)).toBe(2);
+    // Vorschau und Finanzseite ziehen die nie fälligen Raten ab: Spieltage 1 bis 3 zahlt der Klub für ihn nicht.
+    const ohne = { ...state, rosters: state.rosters.filter((r) => r.playerId !== "fa-1") };
+    expect(nieFaelligeGehaltRaten(state, "A-A", 0, 8)).toBeCloseTo(neu.salary! * 3, 6);
+    expect(ungebuchtesGehalt(state, "A-A") - ungebuchtesGehalt(ohne, "A-A")).toBeCloseTo((neu.salary! * 5) / 8, 1);
   });
 
   it("wer in dieser Saison aufgelöst oder verkauft wurde, kommt nicht sofort zurück", async () => {
