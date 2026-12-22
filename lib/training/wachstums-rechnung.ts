@@ -11,7 +11,7 @@
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
-import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { attributSkalaFaktorFuer, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
@@ -194,8 +194,8 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
     alterJahre,
     verlaufWort: verlaufBekannt === "Klassischer Verlauf" || verlaufBekannt === "Entwicklung noch unklar" ? null : verlaufBekannt,
     lerntempoTyp: (lauf?.entwicklung && lauf.entwicklung in WACHSTUMS_FORMEL.lerntempo ? lauf.entwicklung : "normal") as LerntempoTyp,
-    staerke: gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(stats)),
-    potenzialWert: typeof record?.hiddenPotentialScore === "number" ? record.hiddenPotentialScore : null,
+    staerke: gesamtwertAusAttributen(stats),
+    potenzialWert: typeof record?.hiddenPotentialScore === "number" ? gesamtwertAufNeueSkala(gameState, record.hiddenPotentialScore) : null,
     einsaetze: (player.seasonTrainingAccumulator?.seasonId === gameState.season.id ? (player.seasonTrainingAccumulator.verlauf ?? []) : []).filter(
       (e) => e.s === "t" && !e.o && e.y && Object.keys(e.y).length > 0,
     ).length,
@@ -221,10 +221,11 @@ export function alterGrund(alterJahre: number, faktor: number, verlaufWort?: str
 }
 
 /** Ein kurzer Grund zur Potenzialbremse. */
-export function potenzialGrund(staerke: number, potenzialWert: number | null): string {
+export function potenzialGrund(staerke: number, potenzialWert: number | null, faktor?: number): string {
   if (potenzialWert == null) return "Potenzial unbekannt";
   const luft = potenzialWert - staerke;
   const text = (Math.round(Math.max(0, luft) * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
   if (luft <= 0.05) return "am Potenzial";
-  return `Luft ${text} Stärke · ${luft >= WACHSTUMS_FORMEL.potenzialSpanne ? "keine Bremse" : "bremst schon"}`;
+  const frei = faktor != null ? faktor >= 0.995 : luft >= WACHSTUMS_FORMEL.potenzialSpanne;
+  return `Luft ${text} (Schnitt) · ${frei ? "keine Bremse" : "bremst schon"}`;
 }

@@ -107,7 +107,7 @@ export function leistungFormelFuerTag(gameState: GameState, player: Player, verl
  * Erwartete Leistung JE SPIELTAG fuer Prognosen (nur Formel): Einsatzquote, Guete und Disziplinen aus der Vorsaison, ohne Vorsaison das Liga-Mittel (nur im Kader) bei
  * durchschnittlicher Guete, gleich auf alle Attribute. Nie mehr als `einsaetzeVoll` Einsaetze je Saison. `null` ohne Regel.
  */
-export function leistungErwartungFormelJeTag(gameState: GameState, player: Player): Attribute | null {
+export function leistungErwartungFormelJeTag(gameState: GameState, player: Player, annahme?: { quote?: number; guete?: number }): Attribute | null {
   const faktoren = wachstumsFaktorenFuer(gameState, player);
   if (!faktoren) return null;
   const tage = saisonTage(gameState);
@@ -115,11 +115,11 @@ export function leistungErwartungFormelJeTag(gameState: GameState, player: Playe
   const eintraege = e && e.tage > 0 ? Object.entries(e.jeDisziplin).filter(([, z]) => z.n > 0) : [];
   const einsaetze = eintraege.reduce((a, [, z]) => a + z.n, 0);
   const imKader = gameState.rosters.some((r) => r.playerId === player.id);
-  const quote = Math.min(einsaetze > 0 ? einsaetze / e!.tage : imKader ? EINSATZ_QUOTE_MITTEL : 0, WACHSTUMS_FORMEL.einsaetzeVoll / tage);
+  const quote = annahme?.quote ?? Math.min(einsaetze > 0 ? einsaetze / e!.tage : imKader ? EINSATZ_QUOTE_MITTEL : 0, WACHSTUMS_FORMEL.einsaetzeVoll / tage);
   if (quote <= 0) return {};
   // Guete: der heutige MVS-Rang; ohne Rang (Saisonbeginn) die mittlere Guete der Vorsaison (`summe` haelt Guete - 1 je Einsatz).
   const heute = mvsKlassenRaenge(gameState).get(player.id);
-  const guete = heute ? gueteFaktor(heute.rang, heute.von) : 1 + (einsaetze > 0 ? eintraege.reduce((a, [, x]) => a + x.summe, 0) / einsaetze : 0);
+  const guete = annahme?.guete ?? (heute ? gueteFaktor(heute.rang, heute.von) : 1 + (einsaetze > 0 ? eintraege.reduce((a, [, x]) => a + x.summe, 0) / einsaetze : 0));
   const menge = quote * ((attributSkalaFaktorFuer(gameState) * WACHSTUMS_FORMEL.leistungVoll) / WACHSTUMS_FORMEL.einsaetzeVoll) * faktoren.gesamt * guete;
   if (einsaetze <= 0) return Object.fromEntries(PROGRESSION_ATTRIBUTE_ORDER.map((a) => [a, menge / PROGRESSION_ATTRIBUTE_ORDER.length])) as Attribute;
   return verteileLeistung(new Map(eintraege.map(([id, x]) => [id, (menge * x.n) / einsaetze])));

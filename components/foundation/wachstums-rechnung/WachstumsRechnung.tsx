@@ -50,7 +50,7 @@ export function WachstumsRechnungInhalt({ rechnung: r, trainingGrund }: { rechnu
         op="×"
         name="Potenzial"
         wert={`×${zahl(r.potenzial, 2)}`}
-        grund={`${potenzialGrund(r.staerke, r.potenzialWert)}${Math.abs(r.potenzial - r.potenzialHeute) >= 0.03 ? ` (heute ×${zahl(r.potenzialHeute, 2)})` : ""}`}
+        grund={`${potenzialGrund(r.staerke, r.potenzialWert, r.potenzialHeute)}${Math.abs(r.potenzial - r.potenzialHeute) >= 0.03 ? ` (heute ×${zahl(r.potenzialHeute, 2)})` : ""}`}
         klasse="wr-faktor"
       />
       {Math.abs(r.grenze) >= 0.05 ? <Zeile op={r.grenze < 0 ? "−" : "+"} name="Tempo- und Obergrenze" wert={zahl(Math.abs(r.grenze))} grund="mehr geht in einer Saison nicht" klasse="wr-abzug" /> : null}

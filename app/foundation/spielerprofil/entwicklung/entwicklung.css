@@ -1,0 +1,196 @@
+/*
+ * Reiter „Entwicklung“ im Spielerprofil (Entwurf public/mockups/profilseiten-22-12/entwicklung.html, Chris 22.12.). Praefix `ew-`.
+ * Maße in em der Profilwurzel (`.spr`): bei 1920x1080 ist 1em = 16px, also wie im Entwurf.
+ */
+.spr .spr-tab.ew {
+  --q-t: #f4e6c4;
+  --q-l: #c58cf0;
+  --q-g: #7a869c;
+  --q-ab: #ee4540;
+  --ew-linie: rgba(244, 230, 196, 0.13);
+  --ew-linie2: rgba(244, 230, 196, 0.3);
+  --ew-tafel: #10151f;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55em;
+  min-height: 0;
+  font-weight: 500;
+}
+.spr .ew-gk { font-size: 0.68em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; white-space: nowrap; }
+.spr .ew-ausl { cursor: help; }
+.spr .ew-tafel { background: var(--ew-tafel); border: 1px solid var(--ew-linie); border-radius: 0.55em; padding: 0.45em 0.75em 0.5em; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.spr .ew-tafel > header { display: flex; align-items: baseline; gap: 0.6em; margin-bottom: 0.3em; flex: none; min-width: 0; }
+.spr .ew-tafel h2 { margin: 0; white-space: nowrap; font-family: var(--schrift-haus); font-style: italic; font-size: 1.18em; color: #f4e6c4; }
+.spr .ew-tafel header small { color: var(--bc-leise); font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.spr .ew-rechts { margin-left: auto; flex: none; }
+.spr .ew-alter > header,
+.spr .ew-potenzial > header { flex-wrap: wrap; row-gap: 0; }
+.spr .ew-alter > header small,
+.spr .ew-potenzial > header small { flex-basis: 100%; }
+.spr .ew-knopf { border: 1px solid var(--ew-linie2); border-radius: 1em; padding: 0.05em 0.7em; font-size: 0.72em; font-weight: 700; color: #f4e6c4; white-space: nowrap; }
+.spr .ew-leer { flex: 1; display: grid; place-items: center; color: var(--bc-leise); text-align: center; font-size: 0.9em; padding: 0.5em; }
+
+/* ---------- Kopf ---------- */
+.spr .ew-kopf { background: var(--ew-tafel); border: 1px solid var(--ew-linie); border-radius: 0.55em; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1em; padding: 0.5em 0.75em; min-width: 0; }
+.spr .ew-wer { display: flex; gap: 0.7em; align-items: center; padding-right: 1em; border-right: 1px solid var(--ew-linie); }
+.spr .ew-bild { width: 4.6em; height: 4.6em; border-radius: 0.5em; object-fit: cover; object-position: center 12%; border: 1px solid var(--ew-linie2); }
+.spr .ew-wer h3 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 1.45em; line-height: 1; white-space: nowrap; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+.spr .ew-wer p { margin: 0.25em 0 0; color: var(--bc-leise); font-size: 0.86em; display: flex; align-items: center; gap: 0.45em; white-space: nowrap; }
+.spr .ew-kacheln { display: grid; grid-template-columns: 1.2fr 0.95fr 0.95fr 0.95fr 1.35fr 0.95fr 1.1fr 1.05fr; gap: 0.4em; min-width: 0; }
+.spr .ew-kachel { border: 1px solid var(--ew-linie); border-radius: 0.4em; padding: 0.35em 0.55em; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; gap: 0.2em; }
+.spr .ew-kachel__w { font-size: 1.55em; font-weight: 700; line-height: 1.05; display: flex; align-items: baseline; gap: 0.3em; flex-wrap: wrap; min-width: 0; }
+.spr .ew-kachel__w small { font-size: 0.52em; font-weight: 600; color: var(--bc-leise); white-space: nowrap; }
+.spr .ew-kachel__w small span { font-size: 1em; }
+.spr .ew-kachel.is-training .ew-gk { display: flex; justify-content: space-between; align-items: center; gap: 0.3em; }
+.spr .ew-klasse { font: inherit; font-size: 1em; letter-spacing: 0; text-transform: none; background: #151b27; color: var(--bc-tinte); border: 1px solid var(--ew-linie2); border-radius: 0.3em; max-width: 8em; }
+.spr .ew-ziel { font-size: 0.82em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7.5em; }
+.spr .ew-seg { display: inline-flex; border: 1px solid var(--ew-linie2); border-radius: 0.3em; overflow: hidden; font-size: 0.55em; align-self: center; }
+.spr .ew-seg button { padding: 0.2em 0.6em; font-weight: 700; color: var(--bc-leise); }
+.spr .ew-seg button.is-an { background: var(--bc-gold); color: #17120a; }
+.spr .ew-seg button:disabled { cursor: default; }
+
+/* ---------- Die Rechnung ---------- */
+.spr .ew-rech { background: var(--ew-tafel); border: 1px solid var(--ew-linie); border-radius: 0.55em; padding: 0.45em 0.75em; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9em; align-items: center; min-width: 0; }
+.spr .ew-rech h2 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 1.2em; color: #f4e6c4; line-height: 1.1; white-space: nowrap; }
+.spr .ew-rech h2 small { display: block; font-family: var(--schrift-zahl); font-style: normal; font-weight: 500; font-size: 0.66em; color: var(--bc-leise); margin-top: 0.2em; }
+.spr .ew-formel { display: flex; align-items: stretch; gap: 0.35em; min-width: 0; }
+.spr .ew-op { align-self: center; font-size: 1.4em; font-weight: 700; color: var(--bc-stumm); flex: none; }
+.spr .ew-kl { align-self: center; font-size: 2.8em; color: #4c566b; line-height: 0.8; flex: none; margin-top: -0.1em; }
+.spr .ew-fb { flex: 1 1 0; min-width: 0; border: 1px solid var(--ew-linie); border-top: 3px solid var(--ew-linie2); border-radius: 0.4em; padding: 0.25em 0.55em 0.3em; display: flex; flex-direction: column; }
+.spr .ew-fb.is-t { border-top-color: var(--q-t); }
+.spr .ew-fb.is-l { border-top-color: var(--q-l); }
+.spr .ew-fb.is-g { border-top-color: var(--q-g); }
+.spr .ew-fb.is-f { border-top-color: var(--bc-gold); }
+.spr .ew-fb__w { font-size: 1.5em; font-weight: 700; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spr .ew-fb__w small { font-size: 0.55em; font-weight: 600; color: var(--bc-leise); }
+.spr .ew-fb__wie { color: var(--bc-leise); font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr .ew-fb.is-erg { flex: 1.35 1 0; border-color: var(--bc-gut); background: rgba(98, 211, 148, 0.08); }
+.spr .ew-fb.is-erg .ew-fb__w { color: var(--bc-gut); }
+.spr .ew-fb.is-erg.is-minus-erg { border-color: var(--bc-warn); background: rgba(238, 69, 64, 0.08); }
+.spr .ew-fb.is-erg.is-minus-erg .ew-fb__w { color: var(--bc-warn); }
+.spr .ew-ab { align-self: center; display: flex; flex-direction: column; font-size: 0.95em; flex: none; }
+.spr .ew-ab.is-text { max-width: 14em; color: var(--bc-leise); font-size: 0.78em; }
+.spr .ew-hinweis { display: flex; flex-direction: column; gap: 0.2em; padding: 0.35em 0.75em; border: 1px solid var(--ew-linie); border-radius: 0.4em; }
+
+/* ---------- Aufteilung ---------- */
+.spr .ew-haupt { display: grid; grid-template-columns: minmax(0, 1075fr) minmax(0, 715fr); gap: 0.55em; min-height: 0; }
+.spr .ew-rechtsspalte { display: grid; grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.55em; min-height: 0; }
+.spr .ew-zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.55em; min-height: 0; }
+
+/* ---------- Attribut-Tabelle ---------- */
+.spr .ew-st {
+  --cols: minmax(8em, 1.3fr) 2.9em 3.1em 3.6em 3.8em 3.8em 3.3em minmax(6em, 2fr) 4.6em 2.9em 3.5em 4.4em;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.92em;
+}
+.spr .ew-gr,
+.spr .ew-kp,
+.spr .ew-z { display: grid; grid-template-columns: var(--cols); column-gap: 0.3em; align-items: center; }
+.spr .ew-gr span { font-size: 0.66em; letter-spacing: 0.14em; color: var(--bc-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; text-align: center; border-bottom: 1px solid var(--ew-linie2); }
+.spr .ew-gr span:empty { border: 0; }
+.spr .ew-kp button { font-size: 0.8em; color: var(--bc-leise); font-weight: 600; text-align: right; white-space: nowrap; padding: 0.25em 0; overflow: hidden; }
+.spr .ew-kp button.is-li { text-align: left; }
+.spr .ew-kp button.is-mi { text-align: center; }
+.spr .ew-kp button.is-sort { color: var(--bc-tinte); }
+.spr button.is-sort::after { content: "▾"; font-size: 0.7em; }
+.spr button.is-sort.is-hoch::after { content: "▴"; }
+.spr .ew-z { flex: 1 1 0; min-height: 0; border-top: 1px solid rgba(244, 230, 196, 0.07); font-variant-numeric: tabular-nums; }
+.spr .ew-z > span { text-align: right; white-space: nowrap; min-width: 0; }
+.spr .ew-z > span.is-li { text-align: left; }
+.spr .ew-z > span.is-attr { padding-left: 1em; }
+.spr .ew-z > span.is-mi { text-align: center; }
+.spr .ew-z.is-bereich,
+.spr .ew-z.is-fuss { background: rgba(244, 230, 196, 0.05); font-weight: 700; border-top: 1px solid var(--ew-linie2); }
+.spr .ew-z.is-bereich > span.is-li { letter-spacing: 0.1em; border-left: 3px solid var(--ax); padding-left: 0.4em; }
+.spr .ew-z.is-fuss > span.is-li { white-space: nowrap; }
+.spr .ew-z .wk { font-size: 0.95em; }
+.spr .ew-qs { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 0.1em; margin-right: 0.3em; }
+.spr .is-t { --q: var(--q-t); }
+.spr .is-l { --q: var(--q-l); }
+.spr .is-g { --q: var(--q-g); }
+.spr .is-orange { color: var(--stufe-orange, #f79a3e); }
+.spr .ew-qs,
+.spr .ew-leg i { background: var(--q); }
+
+/* Spur: Saisonstart grau, Zuwachs gruen, Prognose gestrichelt, Strich = Obergrenze */
+.spr .ew-spur { position: relative; display: block; width: 100%; height: 0.6em; background: rgba(244, 230, 196, 0.07); border-radius: 0.2em; }
+.spr .ew-spur i { position: absolute; top: 0; bottom: 0; border-radius: 0.2em; }
+.spr .ew-spur .alt { background: #46506a; }
+.spr .ew-spur .neu { background: var(--bc-gut); }
+.spr .ew-spur .weg { background: rgba(238, 69, 64, 0.7); }
+.spr .ew-spur .kommt { background: repeating-linear-gradient(90deg, rgba(98, 211, 148, 0.55) 0 3px, transparent 3px 6px); }
+.spr .ew-spur u { position: absolute; top: -0.2em; bottom: -0.2em; width: 0; border-left: 2px solid #f4e6c4; }
+.spr .ew-spur u.band { border: 0; background: rgba(244, 230, 196, 0.28); border-radius: 0.15em; }
+
+/* ---------- Verlauf ---------- */
+.spr .ew-leg { display: inline-flex; gap: 0.7em; }
+.spr .ew-leg i { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 0.1em; margin-right: 0.25em; }
+.spr .ew-leg i.is-ab { --q: var(--q-ab); }
+.spr .ew-leg i.is-st { --q: var(--bc-gut); height: 0.15em; vertical-align: 0.2em; }
+.spr .ew-vg { --ew-oben: 1em; --ew-hoehe: calc(100% - 2.1em); flex: 1; min-height: 0; position: relative; display: grid; gap: 0.2em; padding-top: var(--ew-oben); }
+.spr .ew-vg .ew-s { display: flex; flex-direction: column; align-items: stretch; min-width: 0; height: 100%; min-height: 0; }
+.spr .ew-vg .ew-raum { flex: 1; position: relative; min-height: 0; border-bottom: 1px solid var(--ew-linie2); }
+.spr .ew-oben,
+.spr .ew-unten { position: absolute; left: 18%; right: 18%; display: flex; flex-direction: column-reverse; }
+.spr .ew-unten { bottom: 0; flex-direction: column; }
+.spr .ew-raum i.is-t { background: var(--q-t); display: block; }
+.spr .ew-raum i.is-l { background: var(--q-l); display: block; }
+.spr .ew-raum i.is-g { background: var(--q-g); display: block; }
+.spr .ew-raum i.is-ab { background: var(--q-ab); display: block; }
+.spr .ew-s.is-offen .ew-raum i { opacity: 0.3; }
+.spr .ew-nr { font-size: 0.66em; color: var(--bc-stumm); font-weight: 700; text-align: center; line-height: 1.4; }
+.spr .ew-s.is-heute .ew-nr { color: var(--bc-gold); }
+.spr .ew-vg svg { position: absolute; left: 0; right: 0; top: var(--ew-oben); width: 100%; height: var(--ew-hoehe); pointer-events: none; overflow: visible; }
+.spr .ew-linie { fill: none; stroke: var(--bc-gut); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.spr .ew-linie.is-prognose { stroke-dasharray: 4 3; opacity: 0.6; }
+.spr .ew-marke { position: absolute; font-weight: 700; font-size: 0.8em; transform: translate(-50%, -125%); white-space: nowrap; background: var(--ew-tafel); padding: 0 0.2em; border-radius: 0.2em; pointer-events: none; }
+.spr .ew-marke.is-gruen { color: var(--bc-gut); }
+
+/* ---------- Alter ---------- */
+.spr .ew-ak { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 0.12em; padding-top: 1em; }
+.spr .ew-ak .ew-s { display: flex; flex-direction: column; height: 100%; min-width: 0; min-height: 0; }
+.spr .ew-ak .ew-raum { flex: 1; position: relative; min-height: 0; border-bottom: 1px solid var(--ew-linie2); }
+.spr .ew-ak .ew-bar { position: absolute; bottom: 0; left: 11%; right: 11%; background: #46506a; border-radius: 0.15em 0.15em 0 0; }
+.spr .ew-ak .ew-band { position: absolute; left: 0; right: 0; background: rgba(244, 230, 196, 0.16); border-radius: 0.15em; }
+.spr .ew-ak .is-zukunft .ew-bar { opacity: 0.55; }
+.spr .ew-ak .is-jung .ew-bar { background: rgba(98, 211, 148, 0.55); }
+.spr .ew-ak .is-ich .ew-bar { background: var(--bc-gold); }
+.spr .ew-ak .is-ab .ew-bar { background: rgba(238, 69, 64, 0.55); }
+.spr .ew-ak .ew-raum b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.74em; color: var(--bc-gold); white-space: nowrap; }
+.spr .ew-ak .is-ich .ew-nr { color: var(--bc-gold); }
+.spr .ew-ak__leg { font-size: 0.72em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Potenzial ---------- */
+.spr .ew-pt { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto auto; gap: 0.1em 0.5em; align-items: center; font-size: 0.9em; flex: 1; min-height: 0; align-content: space-evenly; }
+.spr .ew-pt__z { display: contents; }
+.spr .ew-pt b { text-align: right; white-space: nowrap; }
+.spr .ew-lab { font-weight: 700; white-space: nowrap; }
+.spr .ew-lab.is-achse { border-left: 3px solid var(--ax); padding-left: 0.3em; }
+.spr .ew-moe { text-align: right; color: var(--bc-leise); white-space: nowrap; }
+.spr .ew-kopfz { font-size: 0.68em; color: var(--bc-stumm); font-weight: 700; letter-spacing: 0.08em; text-align: right; text-transform: uppercase; }
+
+/* ---------- Kleine Tabellen ---------- */
+.spr .ew-mt { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 0.9em; }
+.spr .ew-mz { display: grid; column-gap: 0.4em; align-items: center; flex: 1 1 0; min-height: 0; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spr .ew-mt.is-ww .ew-mz { grid-template-columns: minmax(0, 1fr) 3.1em 4.1em 4.1em 3em; column-gap: 0.2em; }
+.spr .ew-mt.is-ww.is-alt .ew-mz { grid-template-columns: minmax(0, 1fr) 3.4em 4.4em 4.4em; }
+.spr .ew-mt.is-dz .ew-mz { grid-template-columns: minmax(0, 1fr) 2.6em 2.8em 3em 4.6em; }
+.spr .ew-mz.is-kopf { flex: none; border-top: 0; font-size: 0.8em; color: var(--bc-leise); }
+.spr .ew-mz > * { text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.spr .ew-mz > .is-li { text-align: left; }
+.spr .ew-mz > span.is-li { display: flex; align-items: center; gap: 0.25em; }
+.spr .ew-mz.is-laeuft { background: rgba(244, 230, 196, 0.07); box-shadow: inset 2px 0 var(--bc-gold); font-weight: 700; }
+.spr .ew-mz .is-gesamt { font-weight: 700; }
+.spr .ew-pfeil { font-style: normal; color: var(--bc-gut); }
+
+/* ---------- Hover-Karte (haengt am .bc der Seite) ---------- */
+.bc-hk.ew-karte { max-width: 420px; }
+.ew-tipp { display: flex; flex-direction: column; gap: 3px; font-size: 14px; min-width: 200px; }
+.ew-tipp > strong { letter-spacing: 0.02em; }
+.ew-tipp__z { display: flex; justify-content: space-between; gap: 18px; }
+.ew-tipp__z span { color: var(--bc-leise, #9aa7ba); }
+.ew-tipp p { margin: 3px 0 0; color: var(--bc-leise, #9aa7ba); font-size: 13px; }

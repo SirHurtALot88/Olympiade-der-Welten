@@ -106,16 +106,18 @@ export default function SpielerprofilSeite({
     () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel }) : null),
     [activeTab, modell.gameState, modell.nebel, data.playerId],
   );
+  // Überblick und Entwicklung haben ihren Kopf selbst, die Leiste darüber ist schlank.
+  const schlanker = activeTab === "overview" || activeTab === "development";
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
   const liga = formatLeagueTierShortLabel(modell.raenge?.ligaName ?? null);
 
   return (
-    <div className={`bc spr${activeTab === "overview" ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+    <div className={`bc spr${schlanker ? " spr--start" : ""}`} data-testid="spielerprofil-seite" data-spieler={data.playerId}>
       {/* Regieband des App-Rahmens: Name, Blättern und Zustand stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
           des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. */}
       <FoundationBandSlot>
-        {activeTab === "overview" ? (
+        {schlanker ? (
           <div className="bc spr-slot spr-slot--start" data-testid="spielerprofil-kopf">
             {onClose ? (
               <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
@@ -136,7 +138,7 @@ export default function SpielerprofilSeite({
               </button>
             </span>
             {/* Chris 21.12.: oben steht die Wahl des Vergleichsspielers (Dropdown); die Skala der Farben bleibt dahinter. */}
-            {modell.gameState ? (
+            {activeTab === "overview" && modell.gameState ? (
               <span className="spr-vgl-wahl" data-testid="spielerprofil-vergleich-wahl">
                 <GegnerWahl
                   gameState={modell.gameState}
@@ -149,6 +151,7 @@ export default function SpielerprofilSeite({
                 />
               </span>
             ) : null}
+            {activeTab !== "overview" ? null : (
             <div className="spr-seg" role="group" aria-label="Skala der Farben" data-testid="spielerprofil-skala">
               <button type="button" className={skala === "liga" ? "is-an" : undefined} aria-pressed={skala === "liga"} onClick={() => setSkala("liga")} title="Skala der Farben: Vergleich mit den besten sechs je Kader der eigenen Liga">
                 {modell.liga?.name ?? "Liga"}
@@ -157,6 +160,7 @@ export default function SpielerprofilSeite({
                 Absolut
               </button>
             </div>
+            )}
             <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
             <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} />
             {merken.verfuegbar && !aktionen.steuerbar ? (
