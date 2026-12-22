@@ -21,6 +21,14 @@ const stufeEignung = (x) => stufeWert(x, [76, 70, 65, 54, 49, 44]);
 const stufeStaerke = (x) => stufeWert(x, [70, 66, 62, 50, 46, 42]);
 const FARBE = ["#8f9bb0", "var(--stufe-blau)", "var(--stufe-gruen)", "rgba(98,211,148,.55)", "var(--stufe-gelb)", "rgba(247,154,62,.6)", "var(--stufe-orange)", "var(--stufe-rot)"];
 const wk = (text, stufe) => `<span class="wk s${stufe}">${text}</span>`;
+// Unsere Farben in den Auflistungen: Wertestufen (blau bis rot), Medaillenfarben, Bereichsfarben.
+const ppWk = (pp, n = 1) => wk(de(pp, n), stufeWert(pp, [4.3, 3.8, 3.3, 2.4, 1.8, 1.2]));
+const saisonWk = (pp, anteil = 1) => wk(de(pp), stufeWert(pp / anteil, [70, 60, 50, 35, 25, 15]));
+const ppWkN = (summe, n) => wk(de(summe), stufeWert(summe / Math.max(1, n), [4.3, 3.8, 3.3, 2.4, 1.8, 1.2]));
+const platzWk = (pl, von) => wk(`${pl}.`, stufeRang(pl, von));
+const plusMinus = (x, n = 1) => `<span class="${x > 0 ? "auf" : x < 0 ? "ab" : "null"}">${vz(x, n)}</span>`;
+const medPunkt = (pl) => pl >= 1 && pl <= 3 ? `<i class="mpk" style="background:var(--m-${["gold", "silber", "bronze"][pl - 1]})"></i>` : "";
+const berStrich = (d) => `<i class="ach" style="background:${ACHSE[d.ber]}"></i>`;
 const delta = (x, n = 1) => x == null ? "" : `<span class="dl ${x > 0 ? "auf" : x < 0 ? "ab" : "null"}">${x > 0 ? "▲ +" : x < 0 ? "▼ −" : "± "}${de(Math.abs(x), n)}</span>`;
 const nix = `<span class="nix">–</span>`;
 const zahlOderNix = (x) => x ? String(x) : nix;

@@ -78,3 +78,12 @@ img.wp { width: 1.25rem; height: 1.25rem; border-radius: .2rem; flex: none; }
 .chips span { white-space: nowrap; }
 .leg .chips { margin-left: auto; }
 .leg .chips span { display: inline-block; }
+/* Farben in den Hover-Auflistungen */
+.tip .wk { font-size: .88em; min-width: 2.6em; }
+.mpk { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
+.tip .zl .ach { margin-right: 0; }
+.apk { margin-left: auto; font-style: normal; color: var(--creme); letter-spacing: .06em; }
+.tip .zl b .wk { display: inline-flex; }
+.tip .zl b .wk.s1, .tip .zl b .wk.s2, .tip .zl b .wk.s6, .tip .zl b .wk.s7 { color: var(--stufe-dunkel); }
+.tip .zl b .wk.s3 { color: var(--stufe-gruen); } .tip .zl b .wk.s4 { color: var(--stufe-gelb); } .tip .zl b .wk.s5 { color: var(--stufe-orange); }
+.tip .zl b .auf { color: var(--stufe-gruen); } .tip .zl b .ab { color: var(--stufe-rot); } .tip .zl b .null { color: var(--stumm); }

@@ -91,8 +91,8 @@ const MED = ["gold", "silber", "bronze"];
 // alle Sieger eines Awards über die abgeschlossenen Saisons
 const sieger = (name, art) => Array.from({ length: LAUFEND - 1 }, (_, i) => { const a = awardsDerSaison(i + 1), aw = (art === "team" ? a.teams : a.spieler).find((x) => x.name === name), q = aw.plaetze[0]; return [S(i + 1), aw, q]; });
 const tipSieger = (aw) => tip(`${aw.name} · alle Sieger`, sieger(aw.name, aw.art).map(([s, x, q]) => q ? [`${s} · ${q.p ? `${q.p.name} · ${TEAMS[q.t]}` : TEAMS[q.t]}`, `${wert(x, q)} ${einheit(x)}`] : [`${s} · nicht vergeben`, "–"]), aw.mass);
-const tipAward = (aw) => { const pl = aw.plaetze; return tip(`${awName(aw)} · ${stand}`, [...pl.map((q, i) => [`${i + 1}. ${q.p ? `${q.p.name} · ${TEAMS[q.t]}` : TEAMS[q.t]}`, `${wert(aw, q)} ${einheit(aw)}`]), ...(pl.length > 1 ? [["Vorsprung auf Platz 2", `${de(pl[0].wert - pl[1].wert, aw.st)} ${einheit(aw)}`, true]] : [])], aw.mass + fussLauf); };
-const tipSpieler = (aw, q) => { const x = q.p.sais.find((y) => y.s === K); return tip(`${q.p.name} · ${S(K)}`, [[awName(aw), `${wert(aw, q)} ${einheit(aw)}`, true], ["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Einsätze", x.e], ["Player Points", de(x.pp)], ["Ø je Einsatz", de(x.schnitt, 2)], ["Gold, Silber, Bronze", `${x.g} · ${x.si} · ${x.b}`], ["Medaillenpunkte", de(x.mp)]], aw.mass + fussLauf); };
+const tipAward = (aw) => { const pl = aw.plaetze; return tip(`${awName(aw)} · ${stand}`, [...pl.map((q, i) => [`${medPunkt(i + 1)}${i + 1}. ${q.p ? `${q.p.name} · ${TEAMS[q.t]}` : TEAMS[q.t]}`, `${wert(aw, q)} ${einheit(aw)}`]), ...(pl.length > 1 ? [["Vorsprung auf Platz 2", `${de(pl[0].wert - pl[1].wert, aw.st)} ${einheit(aw)}`, true]] : [])], aw.mass + (aw.art !== "team" && awardWert(aw.name) ? ` Der Sieger bekommt ${awardWert(aw.name)} Punkte in der ewigen Rangliste.` : "") + fussLauf); };
+const tipSpieler = (aw, q) => { const x = q.p.sais.find((y) => y.s === K); return tip(`${q.p.name} · ${S(K)}`, [[awName(aw), `${wert(aw, q)} ${einheit(aw)}`, true], ["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Einsätze", x.e], ["Player Points", saisonWk(x.pp, LAEUFT ? GESPIELT / 20 : 1)], ["Ø je Einsatz", ppWk(x.schnitt, 2)], ["Gold, Silber, Bronze", `${medPunkt(1)} ${x.g} &nbsp;${medPunkt(2)} ${x.si} &nbsp;${medPunkt(3)} ${x.b}`], ["Medaillenpunkte", de(x.mp)]], aw.mass + fussLauf); };
 
 // ---------- Saison-Wahl ----------
 function wahl() {
@@ -104,7 +104,7 @@ function wahl() {
 const SYMBOL = { "MVP der Saison": KRONE, "Spieler des Spieltags": STERN };
 function karte(aw) {
   const pl = aw.plaetze, bf = BERS.find((b) => aw.name === `Bester in ${BERNAME[b]}`);
-  const kopfz = `<div class="ul"${tipSieger(aw)}>${bf ? `<i class="ach" style="background:${ACHSE[bf]};margin:0"></i>` : SYMBOL[aw.name] ?? ""}${awName(aw)}</div>`;
+  const kopfz = `<div class="ul"${tipSieger(aw)}>${bf ? `<i class="ach" style="background:${ACHSE[bf]};margin:0"></i>` : SYMBOL[aw.name] ?? ""}${awName(aw)}${awardWert(aw.name) ? `<em class="apk">${awardWert(aw.name)} Punkte</em>` : ""}</div>`;
   if (!pl.length) return `<div class="aw">${kopfz}<div class="keins">${aw.name === "Aufsteiger" ? "Braucht eine Vorsaison zum Vergleich, also erst ab Saison 2." : aw.name === "Rookie der Saison" && K === 1 ? "In Saison 1 sind alle neu, vergeben ab Saison 2." : "In dieser Saison nicht vergeben."}</div></div>`;
   const q = pl[0];
   return `<div class="aw ${pl.some((x) => x.t === MEIN) ? "mein" : ""}">${kopfz}
@@ -126,7 +126,7 @@ function meisteAwards() {
 }
 function spielerAwards() {
   return `<section class="tafel">
-    <header><h2>Awards der Spieler</h2><small>${stand} · je Award die ersten drei</small>${LAEUFT ? `<span class="schild lauf-schild">Im Rennen · vergeben wird am Saisonende</span>` : `<span class="schild">Abgeschlossen · ${TEAMS[MEISTER[K]]} ist Meister</span>`}</header>
+    <header><h2>Awards der Spieler</h2><small>${stand} · je Award die ersten drei · Punkte für die ewige Rangliste bekommt der Sieger</small>${LAEUFT ? `<span class="schild lauf-schild">Im Rennen · vergeben wird am Saisonende</span>` : `<span class="schild">Abgeschlossen · ${TEAMS[MEISTER[K]]} ist Meister</span>`}</header>
     <div class="karten">${A.spieler.map(karte).join("")}${meisteAwards()}</div>
   </section>`;
 }
@@ -134,9 +134,9 @@ function spielerAwards() {
 // ---------- All-Star-Team ----------
 function allstar() {
   return `<section class="tafel">
-    <header><h2>All-Star-Team</h2><small>die besten drei je Bereich</small></header>
+    <header><h2>All-Star-Team</h2><small>die besten drei je Bereich · je 3 Punkte</small></header>
     <div class="stars">${A.allstar.map((g) => `<div style="--bf:${ACHSE[g.ber]}"><h5>${BERNAME[g.ber]}</h5>${g.plaetze.map((q, i) => { const x = q.p.sais.find((y) => y.s === K), oft = q.p.awards.filter(([, n]) => n === "All-Star-Team").map(([k]) => S(k));
-      return `<div class="star ${q.t === MEIN ? "mein" : ""}"${tip(`${q.p.name} · All-Star ${BERNAME[g.ber]}`, [["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Player Points der Saison", de(q.wert), true], ["Einsätze", x.e], ["Ø je Einsatz", de(x.schnitt, 2)], ["Rang im Bereich", `${i + 1}.`], ["Im All-Star-Team", oft.length ? `${oft.length} × ${klein(oft.join(", "))}` : "zum ersten Mal"]], `Gewählt werden die drei Spieler jeder Klassen-Gruppe mit den meisten Player Points.${fussLauf}`)}><i class="pb" style="background-image:url(${BILD(q.p.slug)})"></i><b>${q.p.name}</b><span>${wappen(q.t)}${de(q.wert)}</span></div>`; }).join("")}</div>`).join("")}</div>
+      return `<div class="star ${q.t === MEIN ? "mein" : ""}"${tip(`${q.p.name} · All-Star ${BERNAME[g.ber]}`, [["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Player Points der Saison", saisonWk(q.wert, LAEUFT ? GESPIELT / 20 : 1), true], ["Einsätze", x.e], ["Ø je Einsatz", ppWk(x.schnitt, 2)], ["Rang im Bereich", `${i + 1}.`], ["Im All-Star-Team", oft.length ? `${oft.length} × ${klein(oft.join(", "))}` : "zum ersten Mal"]], `Gewählt werden die drei Spieler jeder Klassen-Gruppe mit den meisten Player Points.${fussLauf}`)}><i class="pb" style="background-image:url(${BILD(q.p.slug)})"></i><b>${q.p.name}</b><span>${wappen(q.t)}${de(q.wert)}</span></div>`; }).join("")}</div>`).join("")}</div>
   </section>`;
 }
 

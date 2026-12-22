@@ -214,6 +214,15 @@ function awardsDerSaison(k) {
   ];
   return (AWARD_CACHE[k] = { k, spieler, allstar, teams, feld });
 }
+// Award-Punkte (Chris, 22.12.: „Awards sollten auch Punkte geben, zumindest die großen"). Nur der Sieger bekommt sie,
+// beim All-Star-Team alle drei je Bereich. Sie zählen in derselben Wertung wie die Medaillenpunkte.
+const AWARD_PUNKTE = [
+  { name: "MVP der Saison", kurz: "MVP", wert: 10, passt: (n) => n === "MVP der Saison" },
+  { name: "Bester in Power, Speed, Mental, Social", kurz: "Bester je Bereich", wert: 5, passt: (n) => n.startsWith("Bester in ") },
+  { name: "Aufsteiger", kurz: "Aufsteiger", wert: 5, passt: (n) => n === "Aufsteiger" },
+  { name: "All-Star-Team", kurz: "All-Star-Team", wert: 3, passt: (n) => n === "All-Star-Team" },
+];
+const awardWert = (name) => AWARD_PUNKTE.find((a) => a.passt(name))?.wert ?? 0;
 // In die Spieler eintragen (nur abgeschlossene Saisons): erste Plätze, All-Star-Team, Meistertitel.
 for (let k = 1; k < LAUFEND; k++) {
   const a = awardsDerSaison(k);
@@ -221,3 +230,8 @@ for (let k = 1; k < LAUFEND; k++) {
   a.allstar.forEach((g) => g.plaetze.forEach((q) => q.p.awards.push([k, "All-Star-Team"])));
   SPIELER.forEach((p) => { const st = p.stationen.find((x) => k >= x.von && k <= x.bis); if (st && st.t === MEISTER[k]) p.titel.push([k, st.t]); });
 }
+// Award-Punkte je Spieler und Saison; gp = Medaillenpunkte aus den Plätzen plus Award-Punkte.
+SPIELER.forEach((p) => {
+  p.sais.forEach((x) => { x.ap = p.awards.filter(([k]) => k === x.s).reduce((a, [, n]) => a + awardWert(n), 0); x.gp = Math.round((x.mp + x.ap) * 10) / 10; });
+  p.z.ap = p.awards.reduce((a, [, n]) => a + awardWert(n), 0); p.z.gp = Math.round((p.z.mp + p.z.ap) * 10) / 10;
+});

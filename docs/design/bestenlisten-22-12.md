@@ -12,6 +12,16 @@ Nur Entwurf mit Beispielwerten, **kein Einbau**. Vorbild im Stil sind die Profil
 
 > Also statmäßig muss ich wirklich sagen, gefallen mir die verschiedenen Reiter wirklich sehr gut. Wüsste ich jetzt auf Anhieb gar nichts zu verbessern. Gerade Leistung und Awards, da kann man sehr gut mitarbeiten und das auch so ein bisschen auf die Spieler und die Liga dann oder die Teams auslagern, indem man sagt, man macht da passend für die das mit den League Leaders und da auch die Awards von der Saison, dass man gucken kann, wer hat was bekommen und so. Das wäre mega.
 
+22.12., 21:46 UTC, nach Sichtung der vier Entwürfe:
+
+> awards sollten auch punkte geben zumindest die großen wie MVP, all star, most improved und für den sieger in POW SPE MEN SOC jeweils? sonst gefällt mir die ewige rangliste schon
+>
+> bei den teams müssten wir ne ewige tabelle von 1. und 2. liga separat haben - spieler gehen zusammen oder die 2. liga muss anders gewertet sein mit punkten halbiert oder so? oder geht das klar weil sich dort alle stats auf player beziehen?
+>
+> bei dem hover würde ich noch unsere farben ergänzen ansosnten finde ich das alles gut!
+
+Daraus eingearbeitet: Award-Punkte (Abschnitt 4), je Liga eine eigene ewige Tabelle (3.2), Farben in den Hover-Auflistungen (3.5).
+
 Regeln aus dem Auftrag: hinter jedem Wert steht im Hover die Auflistung; bei 1920 × 1080 kein Seitenscroll, lange Listen rollen im Kasten; erklärende Texte nur im Hover; nichts zählt doppelt.
 
 ## 2. Vorschlag: EINE Bestenliste
@@ -23,7 +33,7 @@ Vorschlag: eine Seite **Bestenliste** mit dem Schalter **Saison 9 / Ewig** und d
 | Seite | Datei | Schalter |
 |---|---|---|
 | Spieler ewig | `public/mockups/bestenlisten-22-12/ewig-spieler.html` | `?wertung=pp|mp`, `?dis=`, `?dw=pp|mp|schnitt`, `?zeige=alle|aktiv|frueher|mein`, `?ber=` |
-| Teams ewig | `ewig-teams.html` | `?wertung=punkte|titel|pp|mp`, `?dis=`, `?dw=pp|mp`, `?liga=1|2` |
+| Teams ewig | `ewig-teams.html` | `?liga=1|2` (Tabelle der Liga 1 oder 2), `?wertung=punkte|titel|pp|mp`, `?dis=`, `?dw=pp|mp` |
 | Liga-Leaders der Saison | `saison-spieler.html` | `?wertung=pp|schnitt|erw|mp`, `?dis=`, `?dw=pp|mp`, `?zeige=alle|liga1|liga2|mein`, `?ber=` |
 | Awards der Saison | `saison-awards.html` | `?s=1..9` (Standard 8), `?spiegel=ewig` |
 
@@ -40,8 +50,10 @@ Gemeinsam: `basis.css`, `basis.js` (Rahmen, Hover, Disziplinen), `listen.css` (L
 
 ### 3.2 Teams ewig
 
-- **Kopf:** Rekordmeister, meiste Tabellenpunkte, Player Points, Medaillenpunkte, Gold, beste Saison, eigenes Team.
-- **Ewige Tabelle (links, alle 40):** Liga heute, Saisons in der Liga 1, Tabellenpunkte, Ø je Saison, Bilanz 3P-2P-U-N, Weg durch die Ligen S1 bis S9 (Säulen), Meisterschalen, Aufstiege, Abstiege, bestes Jahr, Player Points, Medaillenpunkte, Gold, Silber, Bronze, Top 5, Top 10.
+- **Zwei ewige Tabellen, Liga 1 und Liga 2 (Chris, 22.12.).** Jede zählt nur die Saisons, die ein Team in dieser Liga gespielt hat: Tabellenpunkte, Ø je Saison, Bilanz 3P-2P-U-N, Titel, bestes Jahr. Es wird nichts halbiert und nichts gemischt. Ein Team, das in beiden Ligen war, steht in beiden Tabellen.
+- **Player Points und Disziplin-Medaillen zählen über beide Ligen**, weil an jedem Spieltag beide Ligen im selben Starterfeld antreten (`docs/regeln/wertung-spieler.md`: Player Points werden je Disziplin und Spieltag über beide Ligen verteilt). Aus demselben Grund bleiben die Spieler in EINER Liste.
+- **Kopf:** Rekordmeister, meiste Tabellenpunkte und beste Saison der gewählten Liga, dazu Player Points, Medaillenpunkte und Gold über beide Ligen, eigenes Team.
+- **Spalten:** Liga heute, Saisons in dieser Liga, Tabellenpunkte, Ø je Saison, Bilanz 3P-2P-U-N, Weg durch die Ligen S1 bis S9 (Säulen, die andere Liga dunkel), Titel, Aufstiege, Abstiege, bestes Jahr, Player Points, Medaillenpunkte, Gold, Silber, Bronze, Top 5, Top 10.
 - **Top 25 je Disziplin (rechts):** dieselben Werte je Disziplin samt bestem Jahr.
 - Hover: Saison für Saison hinter jeder Zahl, „Die Besten im Trikot“ hinter dem Teamnamen.
 
@@ -64,6 +76,15 @@ Dieselbe Datenbasis wie die Leistungsseite im Profil, für die ganze Liga.
 
 Die Award-Namen im Mockup sind Beispiele (MVP, Bester je Bereich, Spieler des Spieltags, Disziplin-Monster, Allrounder, Aufsteiger, Rookie, Neuzugang; Meisterschale, Meister der Liga 2, Medaillenspiegel, Team-Punkte-Krone, Farbmeister je Bereich, Aufsteiger des Jahres). Beim Einbau gilt der Katalog des Spiels.
 
+### 3.5 Farben in den Hover-Auflistungen
+
+Chris, 22.12.: „bei dem hover würde ich noch unsere farben ergänzen“. In allen Auflistungen gilt jetzt:
+
+- **Wertestufen** (blau, grün, gelb, orange, rot) für Player Points je Einsatz, Player Points je Saison (laufende Saison hochgerechnet), Ø je Einsatz und Plätze von Teams (Platz unter 20 in der Liga, unter 40 in der Disziplin).
+- **Bereichsfarben** POW, SPE, MEN, SOC als Strich vor jeder Disziplin.
+- **Medaillenfarben** als Punkt vor Platz 1 bis 3.
+- **Grün und Rot** für besser oder schlechter als erwartet, Auf- und Abstieg.
+
 ## 4. Medaillen-Wertung (Vorschlag)
 
 ### Spieler
@@ -82,6 +103,19 @@ Gezählt wird der Platz im ganzen Starterfeld eines Spieltags, beide Ligen zusam
 **Nichts zählt doppelt:** Jeder Einsatz zählt einmal, in seiner besten Stufe. Die Zähler im Spiel (`top10`, `top25`, `top50`, seit PR 3054) enthalten die besseren Plätze, deshalb die Formel:
 
 `5·Gold + 3·Silber + 1·Bronze + 0,5·(top10 − Medaillen) + 0,2·(top25 − top10) + 0,1·(top50 − top25)`
+
+### Award-Punkte (Chris, 22.12.)
+
+Awards geben Punkte in derselben Wertung. Nur der Sieger bekommt sie, beim All-Star-Team alle drei je Bereich.
+
+| Award | Punkte |
+|---|---|
+| MVP der Saison | 10 |
+| Bester in Power, Speed, Mental, Social | je 5 |
+| Aufsteiger (most improved) | 5 |
+| All-Star-Team | 3 |
+
+Die Spalte „Punkte“ der ewigen Rangliste ist die Summe aus Plätzen und Awards; der Hover zeigt beide Teile getrennt. Die übrigen Awards (Rookie, Neuzugang, Disziplin-Monster, Allrounder, Spieler des Spieltags) geben im Entwurf keine Punkte. Die Liga-Leaders der laufenden Saison zeigen nur die Punkte aus den Plätzen, die Award-Punkte kommen am Saisonende dazu. Je Disziplin (Top 25) zählen nur die Plätze.
 
 ### Teams
 
@@ -110,12 +144,21 @@ Abgrenzung zum Bestand: Heute haben Team-Medaillen zwei Bedeutungen (Saison-Endp
 
 Technik-Hinweis: Die Kurzfassung des Spielstands im Browser enthält kein `disciplineBreakdown`; das volle Archiv wird je Ansicht nachgeladen. Die ewigen Listen sollten am Saisonwechsel einmal gerechnet und gespeichert werden.
 
-## 6. Offene Fragen an Chris
+## 6. Entschieden und offen
 
-1. **Stufen der Spieler-Wertung:** 0,5 / 0,2 / 0,1 für Top 10 / 25 / 50, jeder Einsatz zählt einmal. Passt das?
-2. **Team-Medaillen:** Saisonwertung je Disziplin über alle 40 Teams mit 5 / 3 / 1 und 0,5 / 0,2 / 0,1 dahinter. Passt das, oder sollen Medaillen der Liga 2 weniger zählen (so wie heute bei den Saison-Endplätzen)?
-3. **Ewige Tabelle:** Im Entwurf zählen Tabellenpunkte aus Liga 2 voll mit; die Spalte „L1“ und der Weg durch die Ligen zeigen den Unterschied. Recht so, oder nur Punkte aus der Liga 1?
-4. **Frühere Leben:** eigener Eintrag je Leben (Entwurf) oder alles unter einem Namen?
+Entschieden mit Chris' Rückmeldung vom 22.12., 21:46 UTC („ansonsten finde ich das alles gut“):
+
+1. Stufen der Spieler-Wertung 5 / 3 / 1 / 0,5 / 0,2 / 0,1 bleiben, dazu die Award-Punkte.
+2. Teams: je Liga eine eigene ewige Tabelle. Spieler bleiben zusammen.
+3. Frühere Leben bleiben eigene Einträge.
+4. Farben in den Hover-Auflistungen.
+
+Noch nicht ausdrücklich bestätigt, im Entwurf so gezeigt:
+
+- Die Höhe der Award-Punkte (10 / 5 / 5 / 3) ist ein Vorschlag.
+- Disziplin-Medaillen der Teams: Saisonwertung je Disziplin über alle 40 Teams (5 / 3 / 1, dahinter 0,5 / 0,2 / 0,1).
+
+Für den Einbau zusätzlich mitzuschreiben: Award-Punkte je Spieler und Saison, Tabellenpunkte und Bilanz je Team, Saison UND Liga.
 
 ## 7. Bilder und Rezept
 
