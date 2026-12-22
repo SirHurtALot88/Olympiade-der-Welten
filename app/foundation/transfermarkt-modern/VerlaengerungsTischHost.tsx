@@ -7,6 +7,7 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
+import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import "./transfermarkt-modern.css";
@@ -70,7 +71,7 @@ export default function VerlaengerungsTischHost(props: {
         cash={team?.cash ?? null}
         teamGehalt={teamGehalt}
         kader={kader.length}
-        kaderMin={8}
+        kaderMin={kaderGrenzenFuer(gameState).pflichtkader}
         aktuellesGehalt={eintrag?.salary ?? null}
         gesperrtGrund={null}
         geld={baueGeldFreigabe(gameState, subjekt.teamId)}
