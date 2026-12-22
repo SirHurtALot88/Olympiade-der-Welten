@@ -8,7 +8,7 @@
  * `lib/lineups/einsatzliste-look.ts`) und erfindet keine Spiellogik: Platzwerte, Rollen, Kandidaten,
  * Verletzungsrisiko, Formkarten, Captains, Validierung und Speichern kommen aus den Props, die der
  * Client ohnehin berechnet. Neu gerechnet wird nur Anzeige (Gold-Raute, Gegner-Schätzung, Waage) und
- * die Verteilung für „Optimieren"/„Auffüllen" (`einsatzliste-modern-logik.ts`).
+ * die Verteilung für „Beste Aufstellung"/„Lücken füllen" (`einsatzliste-modern-logik.ts`).
  *
  * WAS DER PROTOTYP ERFUNDEN HATTE UND HIER FEHLT: Spieler-Form (Pfeil), Siegchance, Gruppenprognose.
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
-import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
@@ -30,7 +30,7 @@ import {
   goldPruefung,
   passungsGlyphe,
   slotFarbe,
-  slotKuerzelFuerListe,
+  wertungsWortEinsatzliste,
   type Glyphe,
 } from "@/lib/lineups/einsatzliste-anzeige";
 import {
@@ -154,13 +154,13 @@ function Por({ url, name, klasse }: { url?: string | null; name: string; klasse:
   );
 }
 
-/** Last-Zahl mit Farbton der Resistenz (grün ab der Schwelle, gelb knapp darunter, rot nahe am Deckel). */
+/** Ausdauerkosten-Zahl mit Farbton des Widerstands (grün ab der Schwelle, gelb knapp darunter, rot nahe am Deckel). */
 function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: boolean }) {
   if (!b) return null;
   const titel =
     b.regel === "v2" && b.teile
-      ? `Last ${ZAHL.format(b.last)}: Grundlast ${ZAHL.format(b.teile.grundlast)} (Belastung ${BELASTUNGS_STUFEN_TEXT[b.teile.stufe]}, Schwelle ${b.teile.schwelle})${b.zusatzText ? `, ${b.zusatzText}` : ""}. Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`
-      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Wesenszug × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
+      ? `Ausdauerkosten ${ZAHL.format(b.last)}: Grundkosten ${ZAHL.format(b.teile.grundlast)} (Belastung ${BELASTUNGS_STUFEN_TEXT[b.teile.stufe]}, Schwelle ${b.teile.schwelle})${b.zusatzText ? `, ${b.zusatzText}` : ""}. Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`
+      : `Ausdauerkosten ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Wesenszug × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Widerstand gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
   return (
     <span className={`elm-lz is-${b.ton}${gross ? " is-gross" : ""} bc-t`} data-bc-tip={titel} data-testid="elm-last-zahl">
       {ZAHL.format(b.last)}
@@ -195,6 +195,14 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
   return f ? FORM_HEX[f] : undefined;
 };
 
+/** Kader-Spalten, die in schmalen Fenstern weichen (Karte: Formkarten-Hand; Ausrüstung, Form, Moral: rechte Reiter). */
+const KADER_AUSGEBLENDET = {
+  voll: [] as string[],
+  mittel: ["ausr"],
+  schmal: ["karte", "ausr"],
+  knapp: ["karte", "ausr", "res", "form", "moral", "last"],
+};
+
 /** Gegner-Rang im Kopf (21.11.): Duell „gegen Team · 3.“, Vierergruppe alle drei Gegner mit ihrem Liga-Rang (Rang 1 = bester). */
 function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
   const pod = gegner.length > 1;
@@ -224,19 +232,19 @@ function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus 
   // WERTUNGSMODUS (O12, 13.12.): Team-Score oder Solo-Duelle, dieselbe Marke wie Spieltagswertung/Spielplan (gezeigt = gebucht).
   const modusMarke = modus ? (
     <small className={`elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${seite}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
-      {modus.marke}
+      {wertungsWortEinsatzliste(modus.marke)}
     </small>
   ) : null;
   format = modusMarke ? <>{format}{modusMarke}</> : format;
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Disziplin-Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
+  if (!rang) return <span className="elm-rang">Disziplin-Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
   const haupt = rang.liga ?? rang.gesamt;
   const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
-  const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs besten Eignungen, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
+  const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs höchsten Stärkewerte, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
   return (
     <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">{seite.toUpperCase()} · Disziplin-Rang · {quelle === "Saison" ? "nach Saisonwertung" : "nach Kaderstärke"}{format}</span>
+      <span className="elm-rang__ko">Disziplin-Rang · {quelle === "Saison" ? "nach Saisonwertung" : "nach Kaderstärke"}{format}</span>
       <span className="elm-rang__za">
         <b className="bc-t">{haupt}.</b>
         <span>{hauptText}</span>
@@ -323,6 +331,22 @@ export default function EinsatzlisteModern(props: Props) {
   const [seite, setSeite] = useState<Seite>("d1");
   const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung" | "zusammenhalt">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
+  // Schmale Fenster (unter den Zielbildschirmen): Spalten, die woanders auf der Seite stehen, weichen, damit der Name lesbar bleibt.
+  const [kaderBreite, setKaderBreite] = useState<"voll" | "mittel" | "schmal" | "knapp">("voll");
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const stufen = [
+      ["knapp", window.matchMedia("(max-width: 1320px)")],
+      ["schmal", window.matchMedia("(max-width: 1599px)")],
+      ["mittel", window.matchMedia("(max-width: 1799px)")],
+    ] as const;
+    const lies = () => setKaderBreite(stufen.find(([, abfrage]) => abfrage.matches)?.[0] ?? "voll");
+    lies();
+    for (const [, abfrage] of stufen) abfrage.addEventListener("change", lies);
+    return () => {
+      for (const [, abfrage] of stufen) abfrage.removeEventListener("change", lies);
+    };
+  }, []);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
   const [sortKey, setSortKey] = useState<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral" | "karte">("platz");
@@ -374,22 +398,16 @@ export default function EinsatzlisteModern(props: Props) {
     [slots],
   );
 
-  const kuerzelJeSlot = useMemo(() => {
-    const karte = new Map<string, string>();
-    for (const s of SEITEN) {
-      const liste = slotsJeSeite[s];
-      const kuerzel = slotKuerzelFuerListe(liste.map((slot) => rollenName(slotRoleByKey.get(slot.key)?.label ?? `Slot ${slot.slotIndex + 1}`)));
-      liste.forEach((slot, index) => karte.set(slot.key, kuerzel[index] ?? "–"));
-    }
-    return karte;
-  }, [slotsJeSeite, slotRoleByKey]);
-
   const slotName = useCallback(
     (slotKey: string) => {
       const slot = slots.find((entry) => entry.key === slotKey);
-      return slot ? `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1} ${rollenName(slotRoleByKey.get(slotKey)?.label ?? "")}`.trim() : "Platz";
+      if (!slot) return "Platz";
+      const rolle = rollenName(slotRoleByKey.get(slotKey)?.label ?? "");
+      const disz = disziplin(slot.disciplineSide)?.displayName;
+      return `${disz ? `${disz}, ` : ""}Platz ${slot.slotIndex + 1}${rolle ? ` (${rolle})` : ""}`;
     },
-    [slots, slotRoleByKey],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [slots, slotRoleByKey, context?.matchdayContract],
   );
   const spielerName = useCallback(
     (id: string) => rosterCardByActivePlayerId.get(id)?.name ?? getSelectedOptionMeta(id)?.name ?? "Spieler",
@@ -579,16 +597,16 @@ export default function EinsatzlisteModern(props: Props) {
       ausgeschlossen: verletzte,
       captainSeite,
       nameVon: spielerName,
-      // Auffüllen gilt nur der gerade aktiven Disziplin (Chris 21.11.), Optimieren bleibt über beide.
+      // „Lücken füllen“ gilt nur der gerade aktiven Disziplin (Chris 21.11.), „Beste Aufstellung“ bleibt über beide.
       nurSeite: modus === "auffuellen" ? seite : undefined,
     });
     if (v.wechsel.length === 0) {
-      meldung(modus === "optimieren" ? "Das ist schon die beste Verteilung." : `In ${disziplin(seite)?.displayName ?? "dieser Disziplin"} gibt es nichts aufzufüllen.`);
+      meldung(modus === "optimieren" ? "Das ist schon die beste Verteilung." : `In ${disziplin(seite)?.displayName ?? "dieser Disziplin"} gibt es keine Lücke zu füllen.`);
       return;
     }
     onApplyAssignments(
       v.neu,
-      modus === "optimieren" ? `Optimiert (${vz(v.gewinn)} Platzwert)` : `${v.wechsel.length} Plätze in ${disziplin(seite)?.displayName ?? seite.toUpperCase()} aufgefüllt`,
+      modus === "optimieren" ? `Beste Aufstellung gesetzt (${vz(v.gewinn)})` : `${v.wechsel.length === 1 ? "1 Lücke" : `${v.wechsel.length} Lücken`} in ${disziplin(seite)?.displayName ?? seite.toUpperCase()} gefüllt`,
       `${v.wechsel.length} Plätze geändert`,
     );
   };
@@ -1403,21 +1421,21 @@ export default function EinsatzlisteModern(props: Props) {
       >
         {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
-        {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
+        {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Besser möglich: Mit einer anderen Verteilung wäre der ganze Kader zusammen um ${f1(kosten)} stärker.`} /> : null}
         {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
-          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Eignung in der Arena (${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Kapitän"}>
+          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Stärke in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
           </span>
         ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
         {heuteVerletzt ? (
-          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip={`${verletzungsAngabeFuer(gs, id)?.satz ?? "Hat sich an diesem Spieltag verletzt"}: tritt heute mit 50 % von Eignung und Attributen an (Arena und Wertung gleich). Danach gesperrt.`}>
+          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip={`${verletzungsAngabeFuer(gs, id)?.satz ?? "Hat sich an diesem Spieltag verletzt"}: tritt heute mit 50 % von Stärke und Attributen an (Arena und Wertung gleich). Danach gesperrt.`}>
             verletzt · ×50 %
           </span>
         ) : null}
         <span className="elm-slot__ro">
-          <BcMarke farbe={farbe}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>
+          <i className="elm-slot__pf" aria-hidden="true" />
           <span>{rollenZeile(slot.key)}</span>
         </span>
         {karte ? (
@@ -1449,7 +1467,7 @@ export default function EinsatzlisteModern(props: Props) {
                   type="button"
                   className={`elm-aw${heuteVerletzt ? " is-verl" : ""}`}
                   data-testid={`elm-arenawert-${slot.key}`}
-                  data-bc-tip={`Eignung im Slot (was die Simulation einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
+                  data-bc-tip={`Echte Stärke (was die Arena einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
                   onClick={(event) => {
                     event.stopPropagation();
                     setWarumId(id);
@@ -1501,12 +1519,12 @@ export default function EinsatzlisteModern(props: Props) {
           <span
             className={`elm-vs${vsSpielbar ? "" : " is-aus"}`}
             data-testid={`elm-vs-${slot.key}`}
-            data-bc-tip={`${vsKarte.name} auf ${slotName(slot.key)}${vsSpielbar ? `: Stärke ${f1(vsWert)}, Last ${vsLast ? ZAHL.format(vsLast.last) : "–"}${vsLast?.zusatzText ? ` (${vsLast.zusatzText})` : ""}` : ": nicht einsetzbar"}`}
+            data-bc-tip={`${vsKarte.name} auf ${slotName(slot.key)}${vsSpielbar ? `: Stärke ${f1(vsWert)}, Ausdauerkosten ${vsLast ? ZAHL.format(vsLast.last) : "–"}${vsLast?.zusatzText ? ` (${vsLast.zusatzText})` : ""}` : ": nicht einsetzbar"}`}
           >
             {vsSpielbar ? (
               <>
                 <span className="elm-vs__w bc-t"><small>Stärke</small>{f1(vsWert)}</span>
-                <span className="elm-vs__l bc-t"><small>Last</small><LastZahl b={vsLast} /></span>
+                <span className="elm-vs__l bc-t"><small>Ausdauer</small><LastZahl b={vsLast} /></span>
                 {vsLast?.teile && vsLast.teile.zusatz !== 0 ? (
                   <span className={`elm-vs__t is-${vsLast.ton} bc-t`}>{vz(vsLast.teile.zusatz)}</span>
                 ) : null}
@@ -1547,20 +1565,24 @@ export default function EinsatzlisteModern(props: Props) {
           </PassendText>
           <span>
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
-            {z.platz ? (
-              <BcMarke farbe={slotFarbe(slots.find((s) => s.key === z.platz)?.slotIndex ?? 0)} titel={`Steht in ${slotName(z.platz)}`}>
-                {slots.find((s) => s.key === z.platz)?.disciplineSide.toUpperCase()} {kuerzelJeSlot.get(z.platz) ?? ""}
-              </BcMarke>
-            ) : null}
-            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" />{z.karte.className}</span> : null}
+            {(() => {
+              const platz = z.platz ? slots.find((s) => s.key === z.platz) : null;
+              return platz ? (
+                <BcMarke farbe={slotFarbe(platz.slotIndex)} titel={`Steht heute: ${slotName(platz.key)}`}>
+                  <DisziplinIkon disciplineId={platz.disciplineId} label={disziplin(platz.disciplineSide)?.displayName} size="13px" rand="4px" />
+                  <span className="elm-kz__rolle">{rollenZeile(platz.key)}</span>
+                </BcMarke>
+              ) : null;
+            })()}
+            {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" /><span className="elm-kl__t">{z.karte.className}</span></span> : null}
           </span>
         </span>
       ),
     },
     {
       key: "disz",
-      kopf: <span data-bc-tip="Eignung: wie gut der Spieler zu dieser Disziplin passt (ohne Form, Moral und Karten)">Eig.</span>,
-      breite: "30px",
+      kopf: <span data-bc-tip="Stärke: wie gut der Spieler die Disziplin grundsätzlich kann (ohne Form, Moral und Karten)">Stärke</span>,
+      breite: "38px",
       rechts: true,
       onKopf: () => klickSort("disz"),
       aktiv: sortKey === "disz",
@@ -1568,8 +1590,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "res",
-      kopf: <span data-bc-tip="Resistenz: wie viel Belastung der Spieler hier aushält. Die kleine Zahl ist der Abstand zur Schwelle des Platzes">Res.</span>,
-      breite: "28px",
+      kopf: <span data-bc-tip="Widerstand: wie gut er die Belastung dieses Platzes wegsteckt. Die kleine Zahl ist der Abstand zur Schwelle des Platzes">Widerstand</span>,
+      breite: "56px",
       rechts: true,
       onKopf: () => klickSort("res"),
       aktiv: sortKey === "res",
@@ -1577,7 +1599,7 @@ export default function EinsatzlisteModern(props: Props) {
         z.hier && z.hier.resistenz != null ? (
           <span
             className={`elm-kz__res is-${z.hier.ton} bc-t`}
-            data-bc-tip={`Resistenz: ${attrName(z.hier.strainAttribute ?? "")} ${Math.round(z.hier.resistenz)}${z.hier.teile ? ` (Schwelle ${z.hier.teile.schwelle}${z.hier.zusatzText ? `, ${z.hier.zusatzText}` : ""})` : ""}`}
+            data-bc-tip={`Widerstand: ${attrName(z.hier.strainAttribute ?? "")} ${Math.round(z.hier.resistenz)}${z.hier.teile ? ` (Schwelle ${z.hier.teile.schwelle}${z.hier.zusatzText ? `, ${z.hier.zusatzText}` : ""})` : ""}`}
           >
             {Math.round(z.hier.resistenz)}
             {z.hier.teile ? <small className={`bc-delta ${z.hier.teile.abstand > 0 ? "bc-plus" : z.hier.teile.abstand < 0 ? "bc-minus" : "bc-null"}`}>{z.hier.teile.abstand >= 0 ? `+${Math.round(z.hier.teile.abstand)}` : `−${Math.round(-z.hier.teile.abstand)}`}</small> : null}
@@ -1586,8 +1608,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "lasthier",
-      kopf: <span data-bc-tip="Last: Belastung, die dieser Einsatz auf diesem Platz kostet">Last</span>,
-      breite: "30px",
+      kopf: <span data-bc-tip="Ausdauerkosten: so viel Erschöpfung kostet ihn dieser Einsatz">Ausdauer</span>,
+      breite: "48px",
       rechts: true,
       onKopf: () => klickSort("lasthier"),
       aktiv: sortKey === "lasthier",
@@ -1595,8 +1617,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "platz",
-      kopf: <span data-bc-tip="Wert des Spielers auf diesem Platz (dahinter: Abstand zum Besten dieses Platzes)">Platz</span>,
-      breite: "42px",
+      kopf: <span className="elm-kopf2" data-bc-tip="Stärke auf dem gewählten Platz. Formkarten, Kapitän und Ausrüstung sind in dieser Zahl noch nicht eingerechnet. Die kleine Zahl vergleicht grob mit dem Spieler, der dort gerade steht.">Echte Stärke</span>,
+      breite: "46px",
       rechts: true,
       onKopf: () => klickSort("platz"),
       aktiv: sortKey === "platz",
@@ -1706,7 +1728,7 @@ export default function EinsatzlisteModern(props: Props) {
             {delta != null && w ? (
               <span
                 className={`elm-kz__ausr bc-t bc-delta ${delta > 0 ? "bc-plus" : delta < 0 ? "bc-minus" : "bc-null"}`}
-                data-bc-tip={`Ausrüstung bringt hier ${deltaText(delta)} Eignung${w.gedeckelt ? " (Deckel)" : ""}. Kaderstärke und Ränge bleiben ohne Ausrüstung.`}
+                data-bc-tip={`Ausrüstung bringt hier ${deltaText(delta)} Stärke${w.gedeckelt ? " (Deckel)" : ""}. Kaderstärke und Ränge bleiben ohne Ausrüstung.`}
                 data-testid={`elm-bringt-${z.id}`}
               >
                 {deltaText(delta)}
@@ -1718,8 +1740,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "last",
-      kopf: "Ersch.",
-      breite: "32px",
+      kopf: <span data-bc-tip="Erschöpfung: wie müde er gerade ist, von 0 bis 100. Weniger ist besser">Erschöpfung</span>,
+      breite: "64px",
       rechts: true,
       onKopf: () => klickSort("last"),
       aktiv: sortKey === "last",
@@ -1771,7 +1793,7 @@ export default function EinsatzlisteModern(props: Props) {
     <>
       <div className="elm-rk" style={{ "--pc": fokusFarbe } as React.CSSProperties}>
         <span className="bc-gk">
-          {fokusSlot.disciplineSide.toUpperCase()}-{fokusSlot.slotIndex + 1} · {kuerzelJeSlot.get(fokusSlot.key)}
+          {disziplin(fokusSlot.disciplineSide)?.displayName} · Platz {fokusSlot.slotIndex + 1}
         </span>
         <h3>{rollenName(rolle?.label ?? "Platz")}</h3>
         <p>{rolle?.description ?? "Für diesen Platz ist keine Rollenbeschreibung hinterlegt."}</p>
@@ -1830,10 +1852,10 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {fokusVorschau ? (
               <div className="elm-rech bc-t" data-bc-tip="Rechenweg des Platzwerts">
-                <div><small>Eignung</small><strong>{f1(fokusVorschau.baseScore)}</strong></div>
+                <div><small>Stärke</small><strong>{f1(fokusVorschau.baseScore)}</strong></div>
                 <div><small>Rolle</small><strong>{vz(fokusVorschau.roleModifier ?? 0)}</strong></div>
                 <div><small>Einsatz</small><strong>{vz((fokusVorschau.intensityModifier ?? 0) + (fokusVorschau.rivalryPressureModifier ?? 0))}</strong></div>
-                <div><small>Last</small><strong>{vz(fokusVorschau.fatigueModifier ?? 0)}</strong></div>
+                <div><small>Ausdauer</small><strong>{vz(fokusVorschau.fatigueModifier ?? 0)}</strong></div>
                 <div className="su"><small>Platz</small><strong>{f1(fokusVorschau.totalProjected)}</strong></div>
               </div>
             ) : null}
@@ -1885,23 +1907,23 @@ export default function EinsatzlisteModern(props: Props) {
               <span>verschleißt {attrName(rolle.strainAttribute)}{teile ? ` · Schwelle ${teile.schwelle}` : ""}</span>
             </span>
             {b && teile ? (
-              <div className="elm-rw bc-t" data-bc-tip="Rechenweg der Last — dieselbe Rechnung wie die Buchung">
-                <span>Grundlast (Stufe {stufeText})</span><b>{f1(teile.grundlast)}</b>
+              <div className="elm-rw bc-t" data-bc-tip="Rechenweg der Ausdauerkosten, dieselbe Rechnung wie die Buchung">
+                <span>Grundkosten (Stufe {stufeText})</span><b>{f1(teile.grundlast)}</b>
                 <span>{name}: {attrName(rolle.strainAttribute)} {teile.resistenz != null ? Math.round(teile.resistenz) : "–"}{teile.abstand < 0 ? `, fehlen ${Math.round(-teile.abstand)}` : teile.abstand > 0 ? `, ${Math.round(teile.abstand)} über der Schwelle` : ""}</span>
                 <b className={teile.zusatz > 0 ? "bc-delta bc-minus" : teile.zusatz < 0 ? "bc-delta bc-plus" : "bc-delta bc-null"}>{vz(teile.zusatz)}{teile.amDeckel ? " (Deckel)" : ""}</b>
                 <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Wesenszug</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
                 <i />
-                <span className="gr">Last dieses Einsatzes</span><b className="gr"><LastZahl b={b} gross /></b>
+                <span className="gr">Ausdauerkosten dieses Einsatzes</span><b className="gr"><LastZahl b={b} gross /></b>
                 <span>aktive Erholung</span><b className="bc-plus">−{f1(b.aktiveErholung)}</b>
                 <i />
                 <span className="gr">Erschöpfung</span><b className="gr">{f0(b.fatigueVorher)} → {f0(b.fatigueNachher)}</b>
                 <span>Verletzungsrisiko bei {f0(b.fatigueNachher)}</span><b className={b.risikoProzent > 3 ? "bc-minus" : b.risikoProzent > 0 ? "" : "bc-plus"}>{f1(b.risikoProzent)} %</b>
               </div>
             ) : (
-              <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Setze einen Spieler oder fahre im Kader über einen Namen: hier steht, welche Last er auf diesem Platz trägt.</p>
+              <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Setze einen Spieler oder fahre im Kader über einen Namen: hier steht, was ihn dieser Platz an Ausdauer kostet.</p>
             )}
             <p className="elm-rw-note">
-              Resistenz ändert nur die Erschöpfung. Das Verletzungsrisiko folgt allein aus der Erschöpfung danach.
+              Widerstand ändert nur die Erschöpfung. Das Verletzungsrisiko folgt allein aus der Erschöpfung danach.
             </p>
           </div>
         );
@@ -2071,7 +2093,7 @@ export default function EinsatzlisteModern(props: Props) {
           </div>
         ) : null}
         <p className="fm-leise" style={{ marginTop: 10 }} data-testid="elm-ausr-team">
-          Team in {dName}: <b>{deltaText(teamSumme)}</b> Eignung aus Ausrüstung. Kaderstärke und Ränge bleiben ohne Ausrüstung; eine Rundung am Ende, auf eine Nachkommastelle, die Gewichte kommen aus der Matrix.
+          Team in {dName}: <b>{deltaText(teamSumme)}</b> Stärke aus Ausrüstung. Kaderstärke und Ränge bleiben ohne Ausrüstung; eine Rundung am Ende, auf eine Nachkommastelle, die Gewichte kommen aus der Matrix.
         </p>
       </div>
     );
@@ -2093,7 +2115,6 @@ export default function EinsatzlisteModern(props: Props) {
         return {
           key: slot.key,
           slotIndex: slot.slotIndex,
-          kuerzel: kuerzelJeSlot.get(slot.key) ?? "–",
           rolle: rollenName(slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`),
           eigenName: k?.name ?? null,
           eigenPortrait: k?.portraitUrl ?? null,
@@ -2256,8 +2277,10 @@ export default function EinsatzlisteModern(props: Props) {
             {fokusSlot ? (
               <>
                 <span>Sortiert für</span>
-                <BcMarke farbe={fokusFarbe}>{kuerzelJeSlot.get(fokusSlot.key)}</BcMarke>
-                <b>{rollenZeile(fokusSlot.key)}</b>
+                <BcMarke farbe={fokusFarbe}>
+                  <DisziplinIkon disciplineId={fokusSlot.disciplineId} label={disziplin(fokusSlot.disciplineSide)?.displayName} size="13px" rand="4px" />
+                  {rollenZeile(fokusSlot.key)}
+                </BcMarke>
               </>
             ) : (
               <span>Wähle einen Platz, dann sortiert sich der Kader danach.</span>
@@ -2288,7 +2311,7 @@ export default function EinsatzlisteModern(props: Props) {
             onMouseLeave={() => setHoverId(null)}
           >
             <BcTable
-              spalten={spalten}
+              spalten={spalten.filter((spalte) => !KADER_AUSGEBLENDET[kaderBreite].includes(spalte.key))}
               zeilen={sichtbar}
               zeilenKey={(z) => z.id}
               zeilenKlasse={(z) => [z.sperre ? "is-aus" : "", z.gold ? "is-gold" : "", zieht?.id === z.id ? "is-zieht" : ""].filter(Boolean).join(" ")}
@@ -2313,7 +2336,7 @@ export default function EinsatzlisteModern(props: Props) {
             />
           </div>
           <div className="elm-kf">
-            <span><i />Goldrand: kostet die Gesamtverteilung nichts</span>
+            <span data-bc-tip="Goldrand um das Bild: Auf dem gewählten Platz gehört dieser Spieler zur besten Verteilung des ganzen Kaders."><i />Bestbesetzung</span>
           </div>
         </BcSheet>
 
@@ -2330,7 +2353,7 @@ export default function EinsatzlisteModern(props: Props) {
                 <Por klasse="elm-vsl__por" url={rosterCardByActivePlayerId.get(vorschauId)?.portraitUrl} name={spielerName(vorschauId)} />
                 <span>
                   <b>{spielerName(vorschauId)}</b>
-                  <small>Stärke · Last auf jedem Platz</small>
+                  <small>Stärke · Ausdauer auf jedem Platz</small>
                 </span>
               </span>
               {SEITEN.map((s) => {
@@ -2338,7 +2361,7 @@ export default function EinsatzlisteModern(props: Props) {
                 if (!d) return null;
                 return (
                   <span key={s} className="elm-vsl__d">
-                    <em>{s.toUpperCase()} · {d.displayName}</em>
+                    <em>{d.displayName}</em>
                     <span className="elm-vsl__ps">
                       {slotsJeSeite[s].map((slot) => {
                         const ok = kannSpielen(vorschauId, slot.key);
@@ -2347,9 +2370,9 @@ export default function EinsatzlisteModern(props: Props) {
                           <span
                             key={slot.key}
                             className={`elm-vsl__p${ok ? "" : " is-aus"}${selections[slot.key] === vorschauId ? " is-hier" : ""}`}
-                            data-bc-tip={`${slotName(slot.key)}: ${ok ? `Stärke ${f1(platzWert(vorschauId, slot.key))}, Last ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
+                            data-bc-tip={`${slotName(slot.key)}: ${ok ? `Stärke ${f1(platzWert(vorschauId, slot.key))}, Ausdauerkosten ${b ? ZAHL.format(b.last) : "–"}${b?.zusatzText ? ` (${b.zusatzText})` : ""}` : "nicht einsetzbar"}`}
                           >
-                            <BcMarke farbe={slotFarbe(slot.slotIndex)}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>
+                            <BcMarke farbe={slotFarbe(slot.slotIndex)}>{rollenZeile(slot.key)}</BcMarke>
                             <b className="bc-t">{ok ? f1(platzWert(vorschauId, slot.key)) : "–"}</b>
                             {ok ? <LastZahl b={b} /> : null}
                           </span>
@@ -2364,7 +2387,7 @@ export default function EinsatzlisteModern(props: Props) {
           <div className="elm-fk">
             <div className="elm-waage" data-testid="elm-waage">
               <div className="elm-waage__z bc-t">
-                <small>Wir · Ø Eignung</small>
+                <small>Wir · Ø Stärke</small>
                 {f0(waage.vorschau ?? waage.eigenSchnitt)}
               </div>
               <div>
@@ -2387,7 +2410,7 @@ export default function EinsatzlisteModern(props: Props) {
                     {gegner.status === "geschaetzt" ? <>gegen <b>{podGegnerNamen.length > 1 ? podGegnerNamen.join(" · ") : gegner.gegnerName}</b></> : <span data-bc-tip={gegner.grund}>Gegner noch unbekannt</span>}
                   </span>
                   <span>
-                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {kuerzelJeSlot.get(fokusSlot?.key ?? "")}</span> : null}
+                    {waage.vorschau != null && hoverZeile ? <span className="elm-vor">Vorschau: {hoverZeile.karte.name} auf {rollenZeile(fokusSlot?.key ?? "")}</span> : null}
                   </span>
                 </div>
               </div>
@@ -2397,11 +2420,11 @@ export default function EinsatzlisteModern(props: Props) {
               </div>
             </div>
             <div className="elm-wz" style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip="Offene Plätze der gewählten Disziplin mit den besten freien Spielern füllen (A)">
-                <BcIcon name="zauber" /> Auffüllen <small>{seite.toUpperCase()}</small>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
+                <BcIcon name="zauber" /> Lücken füllen
               </button>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
-                <BcIcon name="krone" /> Optimieren
+                <BcIcon name="krone" /> Beste Aufstellung
               </button>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
                 <BcIcon name="zurueck" />
@@ -2427,7 +2450,7 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk">Kapitän · {captainDraftRemaining} frei heute · {captainSeasonUsedWithDraft}/{captainSeasonLimit} Saison</span>
+                <span className="bc-gk">Kapitän · noch {captainDraftRemaining} von {captainSeasonLimit} in dieser Saison</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
@@ -2581,7 +2604,7 @@ export default function EinsatzlisteModern(props: Props) {
                         <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
                         <span className="elm-geist__txt">
                           <PassendText as="b" mindest={0.72}>{g.spielerName ?? "Gegner ?"}</PassendText>
-                          <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
+                          <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
                           {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
                         </span>
                       </div>
@@ -2634,7 +2657,7 @@ export default function EinsatzlisteModern(props: Props) {
 
       <div className="elm-phonebar bc-nurphone">
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kader")}><BcIcon name="team" /> Kader</button>
-        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Auffüllen</button>
+        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kontext")}><BcIcon name="info" /> Rolle</button>
       </div>
 
