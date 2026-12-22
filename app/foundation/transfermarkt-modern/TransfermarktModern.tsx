@@ -151,8 +151,9 @@ export const TM_SPALTEN: SpaltenDef[] = [
 ];
 /** Mit Transferliste (TL1) kommt die Spalte „Schnäppchen“ hinter der Ablöse dazu; ohne aktive Regel bleibt die Tabelle wie sie war. */
 const TM_SPALTEN_MIT_LISTE: SpaltenDef[] = TM_SPALTEN.flatMap((d) => (d.id === "abl" ? [d, { id: "sn", standard: 4.2, min: 3.8, max: 9 }] : [d]));
-/** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. */
-const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => (d.id === "ax" ? { ...d, standard: 8.6, min: 8.6 } : d));
+/** Scouting-Spannen: „83–103" braucht mehr Platz als eine Zahl, die vier Achsen dürfen nicht abgeschnitten werden. Den Platz gibt die Namensspalte her. */
+const SPANNEN_BREITEN: Record<string, Partial<SpaltenDef>> = { ax: { standard: 10.2, min: 10.2 }, nm: { standard: 11 }, sn: { standard: 3.8 } };
+const mitSpannenBreite = (defs: SpaltenDef[]) => defs.map((d) => ({ ...d, ...SPANNEN_BREITEN[d.id] }));
 const TM_SPALTEN_SPANNEN = mitSpannenBreite(TM_SPALTEN);
 const TM_SPALTEN_MIT_LISTE_SPANNEN = mitSpannenBreite(TM_SPALTEN_MIT_LISTE);
 

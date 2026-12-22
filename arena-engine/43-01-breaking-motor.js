@@ -874,6 +874,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBreaking(){ return {
+    // <hash-aus> Sichtpruefung: Iso-Kerker an/aus (true/false), null = Schalter lesen
+    breakingIsoQa:(an)=>{ bikQa=an===null||an===undefined?null:!!an; try{ draw(); }catch(e){} return breakingIsoAktiv(); },
+    // </hash-aus>
     // BUeHNEN-GAUNTLET-CHASSIS FUER art.gauntlet (bisher nur Breaking, 22.09.) -- FUENFTES
     // Buehnen-Chassis neben Heben/Duell/Auftritt/Schatzsuche (letztere laeuft technisch ueber
     // spieleBuehneAuftritt(), s. dortiger Kommentar). Der Seitenstand ist hier weder eine

@@ -14,6 +14,7 @@ import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { getRosterEntryDisplayMarketValue, getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
@@ -48,6 +49,8 @@ export type KopfKennzahlen = {
   feldGehaltJeOvr: number[];
   /** Noch offen im Transfertopf (Ablöse) bzw. Gehaltstopf; `null` = kein Deckel (Saison 1 oder Freigabe aus). */
   transferFrei: number | null;
+  /** Zusätzlich frei, aber nur für Arena und Gebäude. */
+  transferNurBau: number;
   gehaltFrei: number | null;
   /** Gehälter über dem Gehaltsbudget (derselbe Wert wie auf der Finanzseite); `null` = im Budget oder kein Deckel. */
   gehaltUeber: number | null;
@@ -130,6 +133,7 @@ export function baueKopfKennzahlen(input: {
     feldMw: ligaFeldJeKader(gameState, teamId, (id) => spielerVonId.get(id)?.marktwertAnzeige?.von ?? mwVon(id)),
     feldGehaltJeOvr,
     transferFrei: rahmen.gedeckelt && endlich(rahmen.abloeseFrei) ? ohneGebunden(rahmen.abloeseFrei, gebunden.abloese) : null,
+    transferNurBau: rahmen.gedeckelt ? transferFreiAufteilung(rahmen.stand.investition).nurBau : 0,
     gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? ohneGebunden(gehalt.frei, gebunden.gehalt) : null,
     gehaltUeber: rahmen.gedeckelt && gehalt.frei <= 0.004 && gehalt.ueber > 0 ? gehalt.ueber : null,
     gehaltHinweis: gehalt.erklaerung,
