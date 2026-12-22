@@ -366,6 +366,23 @@ function podIdPraefix(disciplineId: string): string {
 }
 
 /**
+ * DIE SAVE-ID AUS DEM SPIELSTAND, wenn ein Aufrufer keine mitgibt (z. B. die Kapitaens-Form, `lib/morale/kapitaens-form.ts`).
+ * Die Losung haengt an der Save-ID; mit dem frueheren festen Ersatzschluessel nannte sie vor dem Buchen ANDERE Gegner als die
+ * gewerteten (nach dem Buchen uebernahm `getBookedPods` die echten, die Zahlen sprangen). Die gespeicherten Aufstellungen und
+ * Ergebnisse dieser Saison tragen die Save-ID selbst.
+ */
+function saveIdAusSpielstand(gameState: GameState, matchdayId: string): string | null {
+  const seasonId = gameState.season?.id;
+  const entwuerfe = (gameState.seasonState.lineupDrafts ?? []).filter((draft) => draft.seasonId === seasonId);
+  return (
+    entwuerfe.find((draft) => draft.matchdayId === matchdayId)?.saveId ??
+    entwuerfe[0]?.saveId ??
+    (gameState.seasonState.matchdayResults ?? []).find((result) => result.seasonId === seasonId)?.saveId ??
+    null
+  );
+}
+
+/**
  * Die Vierergruppen EINER Pod-Disziplin fuer EINEN Spieltag -- leer, wenn `disciplineId` keine
  * Pod-Disziplin ist (`isViererPodDiscipline`), an diesem Spieltag nicht laeuft, oder eine Liga/der
  * Legacy-Pool nicht durch 4 teilbar ist. Deterministisch fuer denselben
@@ -391,7 +408,7 @@ export function getPodsForMatchday(
     return gebucht;
   }
 
-  const saveId = options?.saveId ?? "normalized-local-save";
+  const saveId = options?.saveId || saveIdAusSpielstand(gameState, matchdayId) || "normalized-local-save";
   const seasonId = gameState.season.id;
 
   // Eine Gruppenbildung je Spieltag (s. `findPodLeitDisziplin`): ist die Partner-Pod-Disziplin

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { ermittleVerletzungsgesperrteAmSpieltag, getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { bucheKartenListe, bucheKartenNachSpieltag, kartenAusProtokoll, kartenSichtVon, leeresKartenKonto, leseKarten, sperreFuer, type Karte } from "@/lib/resolve/schiri-karten";
 import { stempleSchiriRegel } from "@/lib/resolve/schiri-regel";
 
@@ -106,9 +106,17 @@ describe("Karten buchen", () => {
 
   it("abgesessene Sperren fliegen aus der Liste, der Zaehler bleibt", () => {
     let gs = bucheKartenNachSpieltag(spielstand(), vorschau([karte("rot")]), "md-1", ["d1"]);
-    gs = bucheKartenNachSpieltag(gs, vorschau([karte("gelb", "B")]), "md-2", ["d1"]);
+    gs = bucheKartenNachSpieltag(gs, vorschau([karte("gelb", "B")], "time-trial", "d2"), "md-2", ["d2"]);
     expect(gs.seasonState.kartenKonto.sperren).toHaveLength(0);
     expect(gs.seasonState.kartenKonto.spieler.A.sperren).toBe(1);
+  });
+
+  it("nach Disziplin 1 des Sperr-Spieltags bleibt die Sperre: fuer Disziplin 2 ist er weiter nicht einsetzbar", () => {
+    let gs = bucheKartenNachSpieltag(spielstand(), vorschau([karte("rot")]), "md-1", ["d1"]);
+    gs = bucheKartenNachSpieltag(gs, vorschau([karte("gelb", "B")]), "md-2", ["d1"]);
+    expect(sperreFuer(gs, "A", "md-2")).toMatchObject({ grund: "rot" });
+    // Die Arena-Aufstellung fragt diese Menge: auch ein gesunder Gesperrter gehoert hinein, vor und nach D1.
+    expect([...ermittleVerletzungsgesperrteAmSpieltag(gs, "md-2")]).toEqual(["T1::A"]);
   });
 });
 
