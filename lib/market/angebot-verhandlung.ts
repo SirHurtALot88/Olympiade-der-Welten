@@ -207,6 +207,8 @@ export type AngebotPaket = {
   handgeld: number;
   handgeldKlasse: string | null;
   kasseFrei: number;
+  /** Was das eigene laufende Angebot fuer diesen Spieler schon festhaelt (in `kasseFrei` abgezogen), aus demselben Stand. */
+  eigenReserviert?: number;
   rahmen: { abloeseFrei: number; gehaltFrei: number } | null;
   /** Der Kaeufer steht unter dem Pflichtkader: dort sperrt der Vorstand nie. */
   unterPflichtkader: boolean;

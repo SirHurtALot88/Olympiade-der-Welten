@@ -35,7 +35,7 @@ import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag"
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { angebotLebt, angebotReserviert } from "@/lib/market/angebot-lesen";
+import { angebotLebt, angebotReserviert, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
@@ -555,6 +555,12 @@ export function angebotPaketFuer(
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
       handgeldKlasse: vorschau.handgeld?.klasse ?? null,
       kasseFrei: runde((kaeufer?.cash ?? 0) - kaufReserviertGesamt(gameState, kaeuferTeamId)),
+      // Aus demselben Stand wie `kasseFrei`, damit die Anzeige nie alte freie Kasse und neue Reservierung mischt.
+      eigenReserviert: runde(
+        angeboteVonKaeufer(gameState, kaeuferTeamId)
+          .filter((angebot) => angebot.playerId === playerId && angebotLebt(angebot))
+          .reduce((summe, angebot) => summe + (angebot.reserviert ?? 0), 0),
+      ),
       rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(Math.max(rahmen.abloeseFrei, grenze.fee)), gehaltFrei: runde(Math.max(rahmen.gehaltFrei, grenze.salary)) } : null,
       unterPflichtkader: kader < rahmen.pflichtKader,
     };

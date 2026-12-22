@@ -127,7 +127,7 @@ export function AngebotMachen({
   const gehaltFrei = paket?.rahmen?.gehaltFrei ?? null;
   const unterPflichtkader = paket?.unterPflichtkader ?? false;
   // Geld dieser Saison: die eigene Reservierung zählt nicht gegen das eigene Geschäft (so prüft auch der Server).
-  const kasseVerfuegbar = paket ? paket.kasseFrei + (laufend?.reserviert ?? 0) : null;
+  const kasseVerfuegbar = paket ? paket.kasseFrei + (paket.eigenReserviert ?? 0) : null;
   // Die erste Rate faellt dort, wo der Wechsel wirklich ausgefuehrt wird (Fenster nach der Mitte), nicht dort, wo das Team antwortet.
   const ersteRate = ersteRateSaisonFuerAngebot(gameState);
   const sofortWert = raten === 0 ? gesamt : Math.min(sofort, gesamt);
