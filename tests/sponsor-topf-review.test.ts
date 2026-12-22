@@ -292,4 +292,29 @@ describe("Review 16: Posteingang", () => {
     expect(items.map((i) => i.teamId)).toEqual([manuell.teamId]);
     expect(items[0]!.itemId).toContain(manuell.teamId);
   });
+
+  it("meldet im Folgejahr eines Mehrjahresvertrags nicht erneut (Rundgang 4, N9)", () => {
+    const gs0 = sichereSponsorTopf(topfSpiel());
+    const manuell = gs0.teams[0]!;
+    const vertrag = gs0.seasonState.sponsorContractsByTeamId![manuell.teamId]!;
+    const stand = (seasonsRemaining: number) =>
+      ({
+        ...gs0,
+        teams: gs0.teams.map((t) => (t.teamId === manuell.teamId ? { ...t, humanControlled: true } : t)),
+        seasonState: {
+          ...gs0.seasonState,
+          sponsorContractsByTeamId: {
+            ...gs0.seasonState.sponsorContractsByTeamId,
+            [manuell.teamId]: { ...vertrag, termSeasons: 2 as const, seasonsRemaining, sponsorTopf: { ...vertrag.sponsorTopf!, laufzeit: 2 as const, gewaehltVon: "auto" as const } },
+          },
+          teamControlSettings: {
+            ...(gs0.seasonState.teamControlSettings ?? {}),
+            [manuell.teamId]: { ...(gs0.seasonState.teamControlSettings?.[manuell.teamId] ?? {}), teamId: manuell.teamId, controlMode: "manual" as const },
+          } as never,
+        },
+      }) as GameState;
+    const meldungen = (gs: GameState) => buildGameInboxItems({ gameState: gs, saveId: "s", hostMode: true }).filter((i) => i.source === "sponsor_topf_auto_signed");
+    expect(meldungen(stand(2))).toHaveLength(1);
+    expect(meldungen(stand(1))).toHaveLength(0);
+  });
 });
