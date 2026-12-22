@@ -36,7 +36,7 @@ export type AngebotWeg = {
   spieler?: (
     angebotId: string,
     aktion: "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard",
-    daten?: { gehalt: number; laufzeit: number; rolle: string; klausel?: boolean },
+    daten?: { gehalt: number; laufzeit: number; rolle: string; form?: string; klausel?: boolean; klauselVielfaches?: number },
   ) => Promise<{ ok: boolean; reason: string | null; gespraech: import("@/lib/market/spieler-gespraech").SpielerGespraechAnsicht | null }>;
   /** VERHANDLUNG-GEDULD: Gegenforderung annehmen oder ablehnen, Angebot zuruecknehmen, nachbessern (neue Runde mit Betrag und Zahlweise). */
   antworte?: (

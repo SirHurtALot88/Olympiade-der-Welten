@@ -3643,7 +3643,7 @@ export type SpielerGespraechRecord = {
   /** Die Rolle, die er nach seiner Staerke im neuen Kader erwartet (mit Ego). */
   erwartet?: KaderRolle | null;
   /** Mein letztes Gebot an ihn. `klausel` (S8): habe ich seine Forderung (Ausstiegsklausel bzw. Einsatzpraemie) gewaehrt? */
-  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null } | null;
+  gebot?: { gehalt: number; laufzeit: number; rolle: KaderRolle; klausel?: boolean | null; klauselVielfaches?: number | null; form?: ContractShape | null } | null;
   /** Seine Gegenforderung (Gehalt je Saison und/oder Laufzeit und Form). */
   gegen?: { gehalt: number | null; laufzeit: number | null; form: ContractShape | null } | null;
   /** Die vereinbarten Bedingungen (Phase `einig`). */
