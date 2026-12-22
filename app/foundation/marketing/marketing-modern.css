@@ -25,6 +25,9 @@
   min-width: 0;
 }
 /* Werbesatz des Teams: drei Stufen nebeneinander in der dritten Karte. */
+.mk-karten.is-star {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
 .mk-satz-wahl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

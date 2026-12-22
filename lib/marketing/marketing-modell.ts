@@ -12,6 +12,8 @@
  *                      Netz 15 / 20 / 24 % vom Gehalt x Form, Moral +3 / 0 / -3; Team-Bremse ab 10 % der Gehaltssumme statt Deckel.
  *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..70 % (Stempel `teamAnteilMax`; Spielstand-Stempel vor dem 28.11.: 65 %)
  *   ans Team     = min(Team-Anteil x Werbegeld, 25 % des Saisongehalts)         (Sicherheitsnetz)
+ *   Star-Kurve:  Team-Anteil = Werbesatz des Teams (30 / 40 / 50 %) fuer ALLE gleich; nur die Grenze vom Gehalt senkt ihn. Wesenszuege,
+ *                Markenbotschafter und Kapitaen wirken dort nur darauf, wie stark der Satz die Moral bewegt (`satzMoralAus`).
  *   an ihn       = Rest, hebt die MORAL (+2/+4/+6/+8 ab 0,5/1,5/3/5 C), geht nie in die Kasse
  *
  * Alle Gewichte sind Startwerte der Messung (`scripts/miss-marketing-saison.ts`).
@@ -86,6 +88,8 @@ export const WERBE_STAR = {
   maxVomGehalt: 0.25,
   /** Moral aller Spieler aus dem Werbesatz (mal Wesenszug-Gewicht: Diva & Co. x1,5, Altruist & Co. x0,5). */
   satzMoral: { "-1": 3, "0": 0, "1": -3 } as Record<"-1" | "0" | "1", number>,
+  /** Der Markenbotschafter aergert sich ueber einen hohen Satz nur halb so stark. */
+  botschafterGewicht: 0.5,
   /** Ab diesem Anteil an der Gehaltssumme zaehlt jeder weitere C Team-Anteil nur noch zum Teil (weiche Bremse statt Deckel). */
   teamBremseAnteil: 0.1,
   deckelBremse: 0.5,
@@ -249,6 +253,9 @@ export type MarketingSpielerErgebnis = {
   star: { staerke: number; stufe: number; form: number } | null;
   /** Moral aus dem Werbesatz des Teams (in `moralZuschlag` enthalten); 0 ohne Star-Kurve. */
   satzMoral: number;
+  /** Faktor, mit dem dieser Spieler auf den Satz reagiert (1 = normal), und wer ihn macht (Wesenszuege, Botschafter, Kapitaen). */
+  satzMoralGewicht: number;
+  satzMoralGruende: string[];
   ansTeam: number;
   anIhn: number;
   moralZuschlag: number;
@@ -288,6 +295,14 @@ export function berechneTeamAnteil(
   e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
   t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax" | "kapitaenPunkte" | "kapitaenText" | "werbeKurve">,
 ): { prozent: number; roh: number; grenze: number; bausteine: TeamAnteilBaustein[] } {
+  const grenze = t.teamAnteilMax ?? MARKETING_KONFIG.teamAnteilMaxAlt;
+  if (t.werbeKurve === "star") {
+    // Ein Satz fuer das ganze Team (Chris 22.12.): bei jedem gleich; nur die Grenze vom Gehalt kann den Betrag senken.
+    const satz = e.klausel ?? 0;
+    const prozent = MARKETING_KONFIG.teamAnteilBasis + satz * MARKETING_KONFIG.klauselPunkte;
+    const baustein = { id: "klausel", label: "Werbesatz des Teams", punkte: satz * MARKETING_KONFIG.klauselPunkte, text: WERBESATZ_NAMEN[String(satz) as "-1" | "0" | "1"] };
+    return { prozent, roh: prozent, grenze, bausteine: [baustein] };
+  }
   const gesehen = new Set<string>();
   let pers = 0;
   const persTexte: string[] = [];
@@ -322,9 +337,9 @@ export function berechneTeamAnteil(
     },
     {
       id: "klausel",
-      label: t.werbeKurve === "star" ? "Werbesatz des Teams" : "Werbeklausel",
+      label: "Werbeklausel",
       punkte: klausel,
-      text: (t.werbeKurve === "star" ? WERBESATZ_NAMEN : KLAUSEL_NAMEN)[String(e.klausel ?? 0) as "-1" | "0" | "1"],
+      text: KLAUSEL_NAMEN[String(e.klausel ?? 0) as "-1" | "0" | "1"],
     },
     {
       id: "moral",
@@ -339,7 +354,6 @@ export function berechneTeamAnteil(
     bausteine.push({ id: "kapitaen", label: "Kapitän", punkte: t.kapitaenPunkte, text: t.kapitaenText ?? "Strahlkraft des Saison-Kapitäns" });
   }
   const roh = MARKETING_KONFIG.teamAnteilBasis + bausteine.reduce((s, b) => s + b.punkte, 0);
-  const grenze = t.teamAnteilMax ?? MARKETING_KONFIG.teamAnteilMaxAlt;
   return { prozent: klemme(roh, MARKETING_KONFIG.teamAnteilMin, grenze), roh, grenze, bausteine };
 }
 
@@ -364,11 +378,45 @@ export function moralZuschlagAus(anIhn: number, traits: string[]): number {
   return Math.round(stufe * gewicht);
 }
 
-/** Moral aus dem Werbesatz des Teams, mit demselben Wesenszug-Gewicht wie der Werbe-Zuschlag. */
-export function satzMoralAus(satz: Werbeklausel, traits: readonly string[]): number {
+/**
+ * Moral aus dem Werbesatz des Teams: Grundwert (+3 / 0 / -3) mal Reaktion des Spielers. Die Reaktion kommt aus den Wesenszuegen (dieselbe Tabelle,
+ * die vor der Star-Kurve den Anteil verschob: wer mehr fuer sich will, reagiert staerker; Summe ±20 ergibt 0 bis 2). Nur beim Abzug (Verein nimmt
+ * mehr) daempfen zusaetzlich Markenbotschafter (halb) und ein Kapitaen mit Strahlkraft.
+ */
+export function satzMoralAus(
+  satz: Werbeklausel,
+  traits: readonly string[],
+  lage: { istGesicht?: boolean; kapitaenPunkte?: number | null } = {},
+): { punkte: number; gewicht: number; gruende: string[] } {
   const basis = WERBE_STAR.satzMoral[String(satz) as "-1" | "0" | "1"];
-  const gewicht = [...new Set(traits.map(normalisiereTrait))].reduce((g, k) => g * (TRAIT_MORAL_GEWICHT[k] ?? 1), 1);
-  return Math.round(basis * gewicht) || 0;
+  let summe = 0;
+  const staerker: string[] = [];
+  const schwaecher: string[] = [];
+  for (const k of new Set(traits.map(normalisiereTrait))) {
+    const p = TRAIT_TEAM_ANTEIL[k];
+    if (!p) continue;
+    summe += p;
+    (p < 0 ? staerker : schwaecher).push(traitAnzeige(TRAIT_TABELLE[k]?.name ?? k));
+  }
+  let gewicht = 1 - klemme(summe, -20, 20) / 20;
+  if (basis < 0 && lage.istGesicht) {
+    gewicht *= WERBE_STAR.botschafterGewicht;
+    schwaecher.push("Markenbotschafter");
+  }
+  if (basis < 0 && lage.kapitaenPunkte) {
+    gewicht *= Math.max(0, 1 - lage.kapitaenPunkte / 20);
+    (lage.kapitaenPunkte > 0 ? schwaecher : staerker).push("Kapitän");
+  }
+  // Genannt wird nur, wer in die Richtung zieht, die am Ende steht („gelassen: Ehrgeizig“ waere falsch).
+  const gruende = gewicht > 1 ? staerker : schwaecher;
+  // Symmetrisch runden: -4,5 und +4,5 haben denselben Betrag.
+  return { punkte: Math.sign(basis) * Math.round(Math.abs(basis) * gewicht) || 0, gewicht: r2(gewicht), gruende };
+}
+
+/** Warum er staerker oder schwaecher auf den Satz reagiert, in Worten: "empfindlich: Kaeuflich". Leer = normal. */
+export function satzMoralGrundText(gewicht: number, gruende: readonly string[]): string {
+  if (gewicht === 1 || gruende.length === 0) return "";
+  return `${gewicht > 1 ? "empfindlich" : "gelassen"}: ${gruende.join(", ")}`;
 }
 
 /** Die ganze Rechnung für einen Spieler bei einem Team. */
@@ -421,7 +469,8 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
   // Der wirksame Anteil am Gehalt: in der Star-Kurve mal Form und nie ueber `maxVomGehalt` (auch die Anzeige nennt diese Zahl).
   const netzAnteil = star ? Math.min(netzStufe * star.form, WERBE_STAR.maxVomGehalt) : netzStufe;
   const netz = netzAnteil * Math.max(0, e.gehalt);
-  const satzMoral = star ? satzMoralAus(klauselWirksam, e.traits) : 0;
+  const satz = star ? satzMoralAus(klauselWirksam, e.traits, { istGesicht: e.istGesicht, kapitaenPunkte: t.kapitaenPunkte }) : null;
+  const satzMoral = satz?.punkte ?? 0;
   const nachAnteil = (anteil.prozent / 100) * werbegeld;
   const netzGreift = nachAnteil > netz + 0.005;
   const ansTeam = Math.min(nachAnteil, netz);
@@ -454,6 +503,8 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
     anIhn,
     moralZuschlag: moralZuschlagAus(anIhn, e.traits) + satzMoral,
     satzMoral,
+    satzMoralGewicht: satz?.gewicht ?? 1,
+    satzMoralGruende: satz?.gruende ?? [],
     verletztHalb,
   };
 }

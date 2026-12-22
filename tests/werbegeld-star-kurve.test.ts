@@ -107,6 +107,33 @@ describe("Werbesatz des Teams", () => {
   });
 });
 
+describe("Ein Satz fuer alle", () => {
+  const star = { ...TEAM, werbeKurve: "star" as const, kapitaenPunkte: 4, erfolgPunkte: 5 };
+  const unterschiedlich: Partial<MarketingSpielerEingabe>[] = [
+    { traits: [] },
+    { traits: ["Mercenary", "Ambitious"] },
+    { traits: ["Altruistic", "Loyal"] },
+    { traits: ["Loyal"], istGesicht: true, restlaufzeit: 1, moralOhne: 20 },
+  ];
+  it("derselbe Anteil bei jedem (30 / 40 / 50 %), egal welche Wesenszuege, Botschafter, Laufzeit, Moral, Teamerfolg", () => {
+    for (const klausel of [-1, 0, 1] as const) {
+      const anteile = unterschiedlich.map((x) => berechneMarketing({ ...spieler(60, 20), ...x, klausel }, star).teamAnteilProzent);
+      expect(new Set(anteile)).toEqual(new Set([40 + klausel * 10]));
+    }
+  });
+  it("Wesenszuege, Botschafter und Kapitaen bestimmen nur, wie stark der Satz die Moral bewegt", () => {
+    const moral = (x: Partial<MarketingSpielerEingabe>, klausel: -1 | 0 | 1, team: MarketingTeamEingabe = { ...TEAM, werbeKurve: "star" }) =>
+      berechneMarketing({ ...spieler(30), ...x, klausel }, team).satzMoral;
+    expect(moral({ traits: [] }, 1)).toBe(-3);
+    expect(moral({ traits: ["Mercenary", "Ambitious"] }, 1)).toBeLessThan(-3);
+    expect(moral({ traits: ["Altruistic", "Loyal"] }, 1)).toBeGreaterThanOrEqual(-1);
+    expect(moral({ traits: [], istGesicht: true }, 1)).toBeGreaterThan(-3);
+    expect(moral({ traits: [], istGesicht: true }, -1)).toBe(3);
+    expect(moral({ traits: [] }, 1, { ...TEAM, werbeKurve: "star", kapitaenPunkte: 5 })).toBeGreaterThan(-3);
+    expect(moral({ traits: ["Mercenary"] }, 0)).toBe(0);
+  });
+});
+
 describe("In Verhandlungen", () => {
   it("keine Klausel je Vertrag und kein Gehaltsaufschlag; eine Zeile mit dem Werbesatz des Teams", () => {
     const basis = neu();

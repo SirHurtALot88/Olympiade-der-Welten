@@ -15,6 +15,10 @@ import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 
 const c1 = (v: number) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
 const STUFEN = [-1, 0, 1] as const;
+const moralSchnitt = (v: number) => {
+  const text = Math.abs(v).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return text === "0" ? "±0" : `${v > 0 ? "+" : "−"}${text}`;
+};
 
 export default function WerbesatzWahl({ gameState, teamId, onAktion, kannSchreiben }: { gameState: GameState; teamId: string; onAktion?: MarketingAktionFn; kannSchreiben: boolean }) {
   const [laeuft, setLaeuft] = useState(false);
@@ -24,7 +28,9 @@ export default function WerbesatzWahl({ gameState, teamId, onAktion, kannSchreib
     () =>
       STUFEN.map((stufe) => {
         const gs: GameState = { ...gameState, seasonState: { ...gameState.seasonState, marketingSatz: { ...(gameState.seasonState.marketingSatz ?? {}), [teamId]: stufe } } };
-        return { stufe, anteile: marketingTeamUebersicht(gs, teamId).teamAnteile };
+        const u = marketingTeamUebersicht(gs, teamId);
+        const moral = u.zeilen.length ? u.zeilen.reduce((s, z) => s + z.ergebnis.satzMoral, 0) / u.zeilen.length : WERBE_STAR.satzMoral[String(stufe) as "-1" | "0" | "1"];
+        return { stufe, anteile: u.teamAnteile, moral };
       }),
     [gameState, teamId],
   );
@@ -40,15 +46,15 @@ export default function WerbesatzWahl({ gameState, teamId, onAktion, kannSchreib
     <section className="mk-karte mk-satz" aria-label="Werbesatz des Teams" data-testid="mk-werbesatz">
       <h3 data-bc-tip="Ein Satz fürs ganze Team. Mehr für den Verein bringt Geld und drückt die Moral aller Spieler, mehr für die Spieler hebt sie. Gilt ab dem nächsten Spieltag.">Werbesatz</h3>
       <div className="mk-satz-wahl" role="radiogroup" aria-label="Werbesatz">
-        {zeilen.map(({ stufe, anteile }) => {
+        {zeilen.map(({ stufe, anteile, moral }) => {
           const k = String(stufe) as "-1" | "0" | "1";
-          const moral = WERBE_STAR.satzMoral[k];
           return (
             <button key={stufe} type="button" role="radio" aria-checked={stufe === aktuell} className={stufe === aktuell ? "an" : ""} disabled={!kann} onClick={() => void waehle(stufe)} data-testid={`mk-satz-${stufe}`}>
               <b>{WERBESATZ_NAMEN[k]}</b>
-              <small>Grundanteil {MARKETING_KONFIG.teamAnteilBasis + stufe * MARKETING_KONFIG.klauselPunkte} % · Grenze {Math.round(WERBE_STAR.klauselNetz[k] * 100)} % vom Gehalt, in Topform {Math.round(Math.min(WERBE_STAR.klauselNetz[k] * (WERBE_FORM.unten + WERBE_FORM.mitte + WERBE_FORM.oben), WERBE_STAR.maxVomGehalt) * 100)} %</small>
+              <small>{MARKETING_KONFIG.teamAnteilBasis + stufe * MARKETING_KONFIG.klauselPunkte} % vom Werbegeld, bei allen gleich · Grenze {Math.round(WERBE_STAR.klauselNetz[k] * 100)} % vom Gehalt, in Topform {Math.round(Math.min(WERBE_STAR.klauselNetz[k] * (WERBE_FORM.unten + WERBE_FORM.mitte + WERBE_FORM.oben), WERBE_STAR.maxVomGehalt) * 100)} %</small>
               <span className="bc-t">{c1(anteile)} fürs Team</span>
-              <small>Moral {moral > 0 ? `+${moral}` : moral < 0 ? `−${-moral}` : "±0"}</small>
+              <span className="bc-t">Moral {moralSchnitt(moral)}</span>
+              <small>im Schnitt deines Kaders</small>
             </button>
           );
         })}

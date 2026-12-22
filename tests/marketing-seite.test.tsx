@@ -66,17 +66,28 @@ describe("Marketing-Seite", () => {
 
   it("die drei Schritte, die drei Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
     const html = render(gs, A);
-    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
+    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Satz · Grenze · Moral", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
     for (const t of ["Fanprofil", "Spieler", "Verlauf"]) expect(html).toContain(t);
     expect(html.match(/aria-sort=/g)!.length).toBeGreaterThanOrEqual(8);
     expect(html).toContain("Dein Kader: wer wirbt, und warum?");
   });
 
-  it("Reiter Spieler beantwortet die drei Fragen mit jedem Baustein des Team-Anteils", () => {
+  it("Reiter Spieler beantwortet die drei Fragen: Werbesatz bei allen gleich, Grenze vom Gehalt, Moral durch den Satz", () => {
     const u = marketingTeamUebersicht(gs, A);
     const z = u.zeilen[0]!;
     const html = render(gs, A, "spieler", z.playerId);
-    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbesatz des Teams", "Moral", "Markenbotschafter", "Teamerfolg"]) {
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Werbesatz des Teams, bei allen gleich", "Grenze vom Gehalt", "Moral durch den Satz"]) {
+      expect(html).toContain(t);
+    }
+    expect(html).not.toContain("Vertragslaufzeit");
+  });
+
+  it("laufender Spielstand ohne Star-Kurve: Reiter Spieler zeigt weiter jeden Baustein des Team-Anteils", () => {
+    const alt = { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
+    const u = marketingTeamUebersicht(alt, A);
+    const z = u.zeilen[0]!;
+    const html = render(alt, A, "spieler", z.playerId);
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Markenbotschafter", "Teamerfolg"]) {
       expect(html).toContain(t);
     }
   });

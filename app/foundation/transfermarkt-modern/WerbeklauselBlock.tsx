@@ -8,7 +8,7 @@
  */
 import { pronomen } from "@/lib/text/pronomen";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
-import { WERBESATZ_NAMEN, type Werbeklausel } from "@/lib/marketing/marketing-modell";
+import { WERBESATZ_NAMEN, satzMoralGrundText, type Werbeklausel } from "@/lib/marketing/marketing-modell";
 
 import { betragC, de, jeSpieltag } from "./tm-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
@@ -122,10 +122,10 @@ export function WerbesatzAnzeige({ geschlecht, zeile }: { geschlecht?: string | 
           Werbesatz deines Teams: <b>{WERBESATZ_NAMEN[String(zeile.klausel) as "-1" | "0" | "1"]}</b>, festgelegt im Marketing.
         </span>
         <span>
-          Kasse: je Saison <b className="t">{betragC(e.ansTeam)}</b> ans Team ({e.teamAnteilProzent} % vom Werbegeld), <b className="t">{betragC(e.anIhn)}</b> bleiben für {pronomen(geschlecht).ihn}.
+          Kasse: je Saison <b className="t">{betragC(e.ansTeam)}</b> ans Team ({e.teamAnteilProzent} % vom Werbegeld{e.netzGreift ? `, gedeckelt auf ${Math.round(e.netzAnteil * 100)} % vom Gehalt` : ""}), <b className="t">{betragC(e.anIhn)}</b> bleiben für {pronomen(geschlecht).ihn}.
         </span>
         <span>
-          Moral: <b className="t">{mitVorzeichen(e.moralZuschlag)}</b> aus der Werbung, davon {mitVorzeichen(e.satzMoral)} durch den Satz.
+          Moral: <b className="t">{mitVorzeichen(e.moralZuschlag)}</b> aus der Werbung, davon {mitVorzeichen(e.satzMoral)} durch den Satz{satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende) ? ` (${satzMoralGrundText(e.satzMoralGewicht, e.satzMoralGruende)})` : ""}.
         </span>
       </div>
     </div>
