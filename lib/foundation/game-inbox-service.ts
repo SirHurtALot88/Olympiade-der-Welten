@@ -1,3 +1,4 @@
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
 import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
@@ -544,8 +545,10 @@ function buildPlayerHealthInboxTasks(input: {
     }
 
     const fatigue = player.fatigue ?? availability.fatigue ?? 0;
-    const riskPercent = getInjuryRiskPercent(fatigue);
-    if (fatigue >= 70 || riskPercent >= 15) {
+    // Ausloeser an der ALTEN Kurve (also an der Erschoepfung), damit die hoehere Quote das Postfach nicht frueher fuellt; gezeigt wird die Zahl, mit der gewuerfelt wird.
+    const ausloeser = getInjuryRiskPercent(fatigue);
+    const riskPercent = getInjuryRiskPercent(fatigue, verletzungsQuoteWirksam(input.gameState, input.gameState.matchdayState.matchdayId));
+    if (fatigue >= 70 || ausloeser >= 15) {
       items.push(
         createItem({
           itemId: `player_fatigue_risk:${input.saveId}:${seasonId}:${input.team.teamId}:${entry.playerId}`,
@@ -555,8 +558,8 @@ function buildPlayerHealthInboxTasks(input: {
           teamId: input.team.teamId,
           playerId: entry.playerId,
           category: "training",
-          severity: fatigue >= 80 || riskPercent >= 25 ? "critical" : "warning",
-          title: fatigue >= 80 || riskPercent >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
+          severity: fatigue >= 80 || ausloeser >= 25 ? "critical" : "warning",
+          title: fatigue >= 80 || ausloeser >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
           description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${prozentText(riskPercent)} %.`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.

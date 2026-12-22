@@ -9,7 +9,8 @@
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import type { TrainingPlayerRowView } from "@/app/foundation/training-facilities-v2/training-view-types";
-import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { ACHSEN, achseVonAttribut, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import {
   officialDisciplineWeightLabels,
@@ -115,8 +116,8 @@ export function istUeberlastet(fatigue: number): boolean {
   return Number.isFinite(fatigue) && fatigue >= UEBERLASTUNG_SCHWELLE;
 }
 
-export function risikoProzent(fatigue: number): number {
-  return getInjuryRiskPercent(fatigue);
+export function risikoProzent(fatigue: number, quote?: VerletzungsQuote): number {
+  return getInjuryRiskPercent(fatigue, quote);
 }
 
 /** Belastung nach dem nächsten Training bei Modus `modus` (ohne Einsatz; die Einsatzliste kennt die Anwendung nicht). */
@@ -273,7 +274,7 @@ export function baueTrainingZeilen(input: {
         coreStats: row.player.coreStats,
       }),
       fatigue: row.player.fatigue,
-      risiko: risikoProzent(row.player.fatigue),
+      risiko: risikoProzent(row.player.fatigue, verletzungsQuoteWirksam(gameState)),
       gesamt,
       potenzial,
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,

@@ -20,7 +20,9 @@ import {
   getInjuryRiskPercent,
   injuryRiskBands,
   type InjuryRiskBand,
+  type VerletzungsQuote,
 } from "@/lib/fatigue/fatigue-calibration";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import {
   BELASTUNG_PAUSE_NACH_SPIELTAG,
   BELASTUNG_V2_AKTIVE_ERHOLUNG,
@@ -623,6 +625,8 @@ export function projectMatchdayInjuryRisk(input: {
   slot?: { stufe: BelastungsStufe; resistenz: number | null | undefined } | null;
   /** KAPITAENS-PROFIL: Haerte-Faktor des Teams (`kapitaensHaerteFaktor`), damit Anzeige und Buchung dieselbe Last sehen. Ohne Angabe 1. */
   haerteFaktor?: number;
+  /** Risikokurve des Spielstands (`verletzungsQuoteWirksam`), damit Anzeige und Wurf dieselbe Kurve sehen. Ohne Angabe die alte. */
+  quote?: VerletzungsQuote;
 }): MatchdayInjuryRiskProjection {
   const intensity = input.intensity ?? "normal";
   const matchdayLoad =
@@ -647,7 +651,7 @@ export function projectMatchdayInjuryRisk(input: {
     fatigueBeforeRoll,
     matchdayLoad,
     activeRecovery,
-    riskPercent: getInjuryRiskPercent(fatigueBeforeRoll),
+    riskPercent: getInjuryRiskPercent(fatigueBeforeRoll, input.quote),
     bandLabel: getInjuryRiskBand(fatigueBeforeRoll).label,
   };
 }
@@ -758,8 +762,9 @@ export function rollInjuryRisk(input: {
   matchdayId: string;
   playerId: string;
   fatigueBefore: number;
+  quote?: VerletzungsQuote;
 }): PlayerInjuryRiskRollRecord {
-  const riskPercent = getInjuryRiskPercent(input.fatigueBefore);
+  const riskPercent = getInjuryRiskPercent(input.fatigueBefore, input.quote);
   const seed = `${input.saveId}:${input.seasonId}:${input.matchdayId}:${input.playerId}:${FATIGUE_INJURY_SOURCE}`;
   const roll = round((stableHash(seed) % 10_000) / 100, 2);
   return {
@@ -778,10 +783,11 @@ function rollInjuryRiskForRehearsal(input: {
   playerId: string;
   fatigueBefore: number;
   options: InjuryRehearsalOptions;
+  quote?: VerletzungsQuote;
 }): PlayerInjuryRiskRollRecord {
   const riskPercent = Math.max(
     0,
-    Math.min(100, input.options.riskPercentOverride ?? getInjuryRiskPercent(input.fatigueBefore)),
+    Math.min(100, input.options.riskPercentOverride ?? getInjuryRiskPercent(input.fatigueBefore, input.quote)),
   );
   const seed = `${input.saveId}:${input.seasonId}:${input.matchdayId}:${input.playerId}:${FATIGUE_INJURY_REHEARSAL_SOURCE}:${input.options.seed ?? "default"}`;
   const roll = round((stableHash(seed) % 10_000) / 100, 2);
@@ -1203,8 +1209,9 @@ function resolveMatchdayInjuryRoll(input: {
   fatigueBeforeRoll: number;
   injuryRehearsal?: InjuryRehearsalOptions | null;
   allowInjury?: boolean;
+  quote: VerletzungsQuote;
 }): PlayerInjuryRiskRollRecord {
-  const riskPercent = getInjuryRiskPercent(input.fatigueBeforeRoll);
+  const riskPercent = getInjuryRiskPercent(input.fatigueBeforeRoll, input.quote);
   if (riskPercent <= 0) {
     return {
       fatigueBefore: clampFatigue(input.fatigueBeforeRoll),
@@ -1222,6 +1229,7 @@ function resolveMatchdayInjuryRoll(input: {
         playerId: input.playerId,
         fatigueBefore: input.fatigueBeforeRoll,
         options: input.injuryRehearsal,
+        quote: input.quote,
       })
     : rollInjuryRisk({
         saveId: input.saveId,
@@ -1229,6 +1237,7 @@ function resolveMatchdayInjuryRoll(input: {
         matchdayId: input.matchdayId,
         playerId: input.playerId,
         fatigueBefore: input.fatigueBeforeRoll,
+        quote: input.quote,
       });
   if (initialRoll.result === "injured" && input.allowInjury === false) {
     return { ...initialRoll, result: "healthy" as const };
@@ -1306,6 +1315,7 @@ export function buildMatchdayInjuryRollMap(input: {
       fatigueBeforeRoll,
       injuryRehearsal,
       allowInjury,
+      quote: verletzungsQuoteWirksam(gameState, input.matchdayId),
     });
     if (roll.result === "injured" && injuryRehearsal) {
       rehearsalInjuriesCreated += 1;
@@ -1936,6 +1946,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
         playerId: use.playerId,
         fatigueBeforeRoll,
         injuryRehearsal: input.injuryRehearsal,
+        quote: verletzungsQuoteWirksam(gameState, input.matchdayId),
       });
     /**
      * Ein gesunder Wurf ist eine BELASTUNGS-MESSUNG, kein Verletzungs-Datensatz — er bekommt die

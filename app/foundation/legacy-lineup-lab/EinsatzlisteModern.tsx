@@ -614,9 +614,10 @@ export default function EinsatzlisteModern(props: Props) {
         basis: ref.belastungsBasis ?? null,
         intensitaet: getDisciplineIntensity(slot.disciplineSide),
         aktuelleFatigue: ref.fatigue ?? 0,
+        quote: context?.verletzungsQuote,
       });
     },
-    [slots, rosterRefJeAktiv, belastungsRegel, slotRoleByKey, getDisciplineIntensity],
+    [slots, rosterRefJeAktiv, belastungsRegel, context?.verletzungsQuote, slotRoleByKey, getDisciplineIntensity],
   );
 
   /* ---------------- Aktionen ---------------- */
