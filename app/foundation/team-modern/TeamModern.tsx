@@ -57,7 +57,6 @@ import TeamAufloesung from "./TeamAufloesung";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamEinsaetze from "./TeamEinsaetze";
 import TeamKopf, { TeamDach, type TeamReiterId } from "./TeamKopf";
-import { type KennzahlKarte } from "./TeamKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { leseTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
@@ -71,6 +70,7 @@ import TeamTransfers from "./TeamTransfers";
 import { baueVertragsKacheln } from "./vertrags-kacheln";
 import { ohneDoppelte } from "./reiter-kurzwerte";
 import { PassendText } from "@/components/foundation/PassendText";
+import { GEHALT_IM_NEBEL, gehaltsKarte, kaderstaerkeKarte, marktwertKarte } from "@/lib/foundation/kennzahl-karte";
 import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
@@ -719,33 +719,11 @@ export default function TeamModern(props: TeamModernProps) {
     );
   }
 
-  /* ---- Hover-Karten der Kopfkacheln: Spieler des Teams mit Wert, absteigend (Chris 18.12.). Stufenfarbe nach Liga-Schwellen. ---- */
-  const kaderstaerkeKarte: KennzahlKarte = {
-    titel: "Kaderstärke · Gesamtwert (OVR)",
-    summe: meinLiga ? `Rang ${meinLiga.totalRank}.` : undefined,
-    feld: ligaFeldOvr,
-    feldName,
-    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.ovr, text: s.ovr != null ? de(s.ovr, 0) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
-    fuss: "Die Kaderstärke selbst ist das Mittel der besten 6 je Disziplin; hier der Gesamtwert je Spieler.",
-  };
-  const kaderwertKarte: KennzahlKarte = {
-    titel: "Marktwert je Spieler",
-    summe: de(mwSumme),
-    feld: ligaFeldMw,
-    feldName,
-    zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.mw, text: s.mw != null ? de(s.mw) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
-  };
-  const gehaltKarte: KennzahlKarte = eigenesTeam
-    ? {
-        titel: "Gehalt je Spieler und Saison",
-        summe: gehaltSumme != null ? de(gehaltSumme) : undefined,
-        zeilen: spieler.map((s) => ({ id: s.id, name: s.name, wert: s.gehalt, text: s.gehalt != null ? de(s.gehalt) : "?", verletzt: s.verletzt, verletztText: s.verletztText })),
-      }
-    : {
-        titel: "Gehalt je Spieler",
-        zeilen: [],
-        fuss: "Einzelgehälter fremder Teams bleiben im Scouting-Nebel. Sichtbar ist nur die Summe in 10er-Schritten.",
-      };
+  /* ---- Hover-Karten der Kacheln fremder Teams: dieselben Bausteine wie in Zeile 1 (`lib/foundation/kennzahl-karte.ts`). ---- */
+  const kartenZeilen = (wert: (s: KartenSpieler) => number | null) => spieler.map((s) => ({ id: s.id, name: s.name, wert: wert(s), verletzt: s.verletzt, verletztText: s.verletztText }));
+  const staerkeKarte = kaderstaerkeKarte({ zeilen: kartenZeilen((s) => s.ovr), rang: meinLiga?.totalRank, feld: ligaFeldOvr, feldName });
+  const wertKarte = marktwertKarte({ zeilen: kartenZeilen((s) => s.mw), summe: mwSumme, feld: ligaFeldMw, feldName });
+  const gehaltKarte = eigenesTeam ? gehaltsKarte({ zeilen: kartenZeilen((s) => s.gehalt), summe: gehaltSumme, feldName }) : GEHALT_IM_NEBEL;
 
   const sortChips: Array<{ key: keyof typeof spalten; text: string; titel: string }> = [
     { key: "ovr", text: "OVR", titel: "Gesamtwert" },
@@ -773,7 +751,7 @@ export default function TeamModern(props: TeamModernProps) {
           gross: meinLiga ? `${meinLiga.totalRank}.` : "—",
           klein: `${ligaName ?? "Liga"} · ${meinAlle ? `${meinAlle.totalRank}./${rangAlle.size}` : "—"}`,
           titel: "Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste).",
-          karte: kaderstaerkeKarte,
+          karte: staerkeKarte,
           onKlick: props.onOpenRanks ? () => { merkeRanksEinsprung({ sicht: "spieler" }); props.onOpenRanks?.(); } : undefined,
           testId: "team-kachel-staerke",
         },
@@ -783,7 +761,7 @@ export default function TeamModern(props: TeamModernProps) {
           gross: de(mwSumme),
           klein: "Marktwert exakt sichtbar",
           titel: "Kaderwert: Summe der Marktwerte. Klick öffnet die Kaderwerte aller Teams.",
-          karte: kaderwertKarte,
+          karte: wertKarte,
           onKlick: () => { setLigaStart({ key: "kaderwert", richtung: "ab" }); props.onTab("liga"); },
           testId: "team-kachel-kaderwert",
         },

@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -813,15 +813,18 @@ export default function PostfachModern({
 
   return (
     <div className="bc ibx" data-testid="postfach" data-ordner={ordner} data-team={aktivesTeamId}>
-      <FoundationBandSlot>
-        <div className="bc ibx-band" data-testid="postfach-band">
-          <BandZahl titel="Ungelesen" wert={zaehler.ungelesen} testid="postfach-zahl-ungelesen" />
-          {pflichtOffen.length > 0 ? <BandZahl titel="Pflicht" wert={pflichtOffen.length} ton="warn" testid="postfach-zahl-pflicht" /> : null}
-          <BandZahl titel="Handeln" wert={zaehler.handeln} ton="acht" />
-          <BandZahl titel="Hält auf" wert={zaehler.haelt} ton={zaehler.haelt > 0 ? "warn" : undefined} testid="postfach-zahl-haelt" />
-          <BandZahl titel="Info" wert={zaehler.info} />
-        </div>
-      </FoundationBandSlot>
+      <FoundationSeitenKennzahlen
+        testId="postfach-band"
+        kacheln={[
+          zahlKachel({ id: "ungelesen", titel: "Ungelesen", wert: zaehler.ungelesen, klein: "Meldungen", erklaerung: "Meldungen, die du noch nicht geöffnet hast.", testid: "postfach-zahl-ungelesen" }),
+          ...(pflichtOffen.length > 0
+            ? [zahlKachel({ id: "pflicht", titel: "Pflicht", wert: pflichtOffen.length, klein: "offen", erklaerung: "Pflicht-Meldungen (Verletzung oder Sperre), die noch offen sind.", ton: "warn", testid: "postfach-zahl-pflicht" })]
+            : []),
+          zahlKachel({ id: "handeln", titel: "Handeln", wert: zaehler.handeln, klein: "zu entscheiden", erklaerung: "Meldungen, die eine Entscheidung von dir wollen.", ton: "acht", testid: "postfach-zahl-handeln" }),
+          zahlKachel({ id: "haelt", titel: "Hält auf", wert: zaehler.haelt, klein: "den Spieltag", erklaerung: "Meldungen, die „Weiter“ sperren, bis du sie erledigt hast.", ton: zaehler.haelt > 0 ? "warn" : undefined, testid: "postfach-zahl-haelt" }),
+          zahlKachel({ id: "info", titel: "Info", wert: zaehler.info, klein: "zur Kenntnis", erklaerung: "Meldungen, bei denen du nichts tun musst.", testid: "postfach-zahl-info" }),
+        ]}
+      />
 
       {/* ---------------- Postfach (links) */}
       <section className="ibx-pan" aria-label="Postfach" {...tastenBereich()}>
@@ -1224,13 +1227,9 @@ export default function PostfachModern({
   }
 }
 
-function BandZahl({ titel, wert, ton, testid }: { titel: string; wert: number; ton?: "acht" | "warn"; testid?: string }) {
-  return (
-    <div className={`ibx-bz${ton ? ` ibx-${ton}` : ""}`} data-testid={testid}>
-      <span>{titel}</span>
-      <b className="ibx-t">{wert}</b>
-    </div>
-  );
+/** Zähler des Postfachs als offizielle Kennzahl-Kachel (zweite Kopfzeile). */
+function zahlKachel({ id, titel, wert, klein, erklaerung, ton, testid }: { id: string; titel: string; wert: number; klein: string; erklaerung: string; ton?: "acht" | "warn"; testid: string }): SeitenKachel {
+  return { id, label: titel, gross: ton ? <span className={`is-${ton}`}>{wert}</span> : wert, klein, titel: erklaerung, warnt: ton === "warn", testId: testid };
 }
 
 function Abschnitt({ titel, zahl }: { titel: string; zahl: number }) {

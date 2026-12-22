@@ -10,6 +10,7 @@
  * gezeigt wird deshalb, was da ist: das Vertrauen am Ende der Vorsaison und das von heute.
  */
 import type { SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
+import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { VORSTAND_STUFE_NAME, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 
@@ -49,27 +50,24 @@ export function vorstandKachel(stand: VorstandBudgetStand, gameState: GameState,
   const grenzen = stufen.map((s) => s.abVertrauen).filter((g) => Number.isFinite(g));
   const hover =
     vertrauen == null ? null : (
-      <div className="fin-vst-hk">
-        <div className="bc-hk__kopf">
-          <b>Vorstand</b>
-          <span>Vertrauen {de1(vertrauen)} von 10</span>
+      <KennzahlHover titel="Vorstand" zusatz={`Vertrauen ${de1(vertrauen)} von 10`} fuss={vorsaison == null ? "Erste Saison: ein Verlauf entsteht mit den Saisons." : undefined}>
+        <div className="fin-vst-hk">
+          <Verlauf vorsaison={vorsaison} jetzt={vertrauen} grenzen={grenzen} />
+          <div className="bc-hk__kopf" style={{ marginTop: 6 }}>
+            <b>Freigabe nach Vertrauen</b>
+          </div>
+          {stufen.map((s) => {
+            const aktuell = s.stufe === stand.stufe;
+            return (
+              <div key={s.stufe} className={`fin-vst-stufe${aktuell ? " is-jetzt" : ""}`}>
+                <span>{Number.isFinite(s.abVertrauen) ? `ab ${de1(s.abVertrauen)}` : "darunter"}</span>
+                <span>{VORSTAND_STUFE_NAME[s.stufe]}</span>
+                <b className="bc-t">{Math.round(s.anteil * 100)} %</b>
+              </div>
+            );
+          })}
         </div>
-        <Verlauf vorsaison={vorsaison} jetzt={vertrauen} grenzen={grenzen} />
-        {vorsaison == null ? <div className="fin-vst-note">Erste Saison: ein Verlauf entsteht mit den Saisons.</div> : null}
-        <div className="bc-hk__kopf" style={{ marginTop: 6 }}>
-          <b>Freigabe nach Vertrauen</b>
-        </div>
-        {stufen.map((s) => {
-          const aktuell = s.stufe === stand.stufe;
-          return (
-            <div key={s.stufe} className={`fin-vst-stufe${aktuell ? " is-jetzt" : ""}`}>
-              <span>{Number.isFinite(s.abVertrauen) ? `ab ${de1(s.abVertrauen)}` : "darunter"}</span>
-              <span>{VORSTAND_STUFE_NAME[s.stufe]}</span>
-              <b className="bc-t">{Math.round(s.anteil * 100)} %</b>
-            </div>
-          );
-        })}
-      </div>
+      </KennzahlHover>
     );
   return {
     id: "vorstand",
