@@ -24,6 +24,8 @@ export type ContractDissolutionActionResult = {
     waivedBuyout: number;
     /** Der NICHT erlassene Rest — das ist die Zahl, die das Team wirklich zahlt. */
     payableBuyout: number;
+    /** Stempel `aufloesungOhneMarktwert`: kein Erloes, nur der zahlbare Rest. */
+    ohneMarktwert?: boolean;
   };
 };
 
@@ -79,6 +81,11 @@ export function executeLocalContractDissolution(input: {
     return { ok: false, error: "offer_not_available", offers };
   }
 
+  // Stempel `aufloesungOhneMarktwert`: ohne Geld in der Kasse bleibt der Spieler; das Angebot steht weiter offen.
+  if (input.decision === "accepted" && offer.kasseReicht === false) {
+    return { ok: false, error: "aufloesung_kasse_reicht_nicht", offers };
+  }
+
   const decidedAt = input.decidedAt ?? new Date().toISOString();
   const decision = {
     gameState: save.gameState,
@@ -102,6 +109,7 @@ export function executeLocalContractDissolution(input: {
       salePrice: offer.salePrice,
       waivedBuyout: offer.waivedBuyout,
       payableBuyout: offer.payableBuyout,
+      ohneMarktwert: offer.ohneMarktwert === true,
     },
   };
 }

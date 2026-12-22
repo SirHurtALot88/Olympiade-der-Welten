@@ -233,6 +233,7 @@ import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask } from "
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
+import { aufloesungFehlerText } from "@/lib/morale/contract-dissolution-texte";
 import { buildTeamPlayerDemandMap, selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import {
@@ -12750,6 +12751,7 @@ export function useFoundationShellRouterBodyScope({
           salePrice: number;
           waivedBuyout: number;
           payableBuyout?: number;
+          ohneMarktwert?: boolean;
         } | null;
       };
 
@@ -12759,10 +12761,7 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "warning",
           title: "Vertragsauflösung nicht möglich",
-          detail:
-            payload.error === "offer_not_available"
-              ? "Das Angebot steht nicht mehr offen — in dieser Saison wurde bereits entschieden."
-              : formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
+          detail: aufloesungFehlerText(payload.error) ?? formatRoomWriteErrorCode(payload.error) ?? "Die Entscheidung konnte nicht gespeichert werden.",
         });
         return;
       }
@@ -12773,7 +12772,7 @@ export function useFoundationShellRouterBodyScope({
         title: applied.decision === "accepted" ? "Vertrag aufgelöst" : "Auflösung abgelehnt",
         detail:
           applied.decision === "accepted"
-            ? `${applied.playerName} geht. Erlös ${formatTransfermarktCurrency(applied.salePrice)}${
+            ? `${applied.playerName} geht. ${applied.ohneMarktwert ? "Kein Erlös" : `Erlös ${formatTransfermarktCurrency(applied.salePrice)}`}${
                 (applied.payableBuyout ?? 0) > 0
                   ? ` · Buyout: ${formatTransfermarktCurrency(applied.waivedBuyout)} erlassen, ${formatTransfermarktCurrency(applied.payableBuyout ?? 0)} gezahlt`
                   : applied.waivedBuyout > 0
