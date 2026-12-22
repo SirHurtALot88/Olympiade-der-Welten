@@ -40,3 +40,14 @@ Kleine Kader: Anteil der Team-Spieltage, an denen nicht alle Plätze besetzt wer
 | 11 (Pflichtkader) | 5,5 % | 6,7 % |
 | 13 | 0 % | 0,1 % |
 | 15 | 0 % | 0 % |
+
+## Ausland (Stempel `auslandsVerletzungen`)
+
+Bis 22.12. verletzte sich in den 160 Auslandsklubs niemand. Neue Spiele:
+
+- **Ausdauerverletzung:** Risiko je Einsatz von 2 % am ersten auf 7 % am letzten Spieltag (`lib/schatten/schatten-parameter.ts`, `@stellschraube`), im Schnitt wie bei uns. Erschöpfung gibt es dort nicht. Halbe Leistung in der Disziplin, ein Spieltag Pause.
+- **Echte Verletzungen:** derselbe Wurf und dieselbe Tabelle wie bei unseren Teams (`lib/verletzung/`, Erschöpfung fest 35, keine Reha), Pause 1 bis 16 Spieltage, kein Abzug in der laufenden Disziplin. Nur wenn auch `verletzungsFolgen` gilt.
+- **Kleine Kader:** Bleiben wegen Verletzter Plätze leer, springt eine Aushilfe ein (halbe mittlere Klub-Eignung, kein PP, nicht gespeichert). Kein Klub wird handlungsunfähig. `AUSLAND_AUSHILFE_STAERKE` ist die Schraube.
+- Gespeichert wird nur, wer sich verletzt hat (`schattenWelt.wertung.verletzungen`, je Verletzung Spieler, Spieltag, Ausfall), je Saison neu.
+- Sichtbar an der Bestenliste der Welt (Hinweis mit Diagnose und restlicher Pause) und am Spieler selbst (`getPlayerAvailabilityView`). Wer verletzt zu uns wechselt, bleibt verletzt, bis die Pause um ist.
+- Rückweg `OLY_AUSLANDS_VERLETZUNGEN=alt`, Notbremse `alt-sofort`.
