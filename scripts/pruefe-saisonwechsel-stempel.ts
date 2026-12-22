@@ -156,6 +156,7 @@ import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
+import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
 import { geldGebietFuer } from "@/lib/resolve/geld-gebiet";
 import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
@@ -347,6 +348,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderTraining", "kaderTraining", kaderTrainingFuer(gs, md)),
     z("kaderSymmetrie", "kaderSymmetrie", kaderSymmetrieFuer(gs, md)),
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
+    z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
     z("geldGebiet", "geldGebiet", geldGebietFuer(gs, md)),
     z("attributSkala", "attributSkala", attributSkalaFuer(gs)),
     z("draftGehaltRahmen", "draftGehaltRahmen", draftGehaltRahmenFuer(gs, md)),
