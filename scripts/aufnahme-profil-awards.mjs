@@ -2,6 +2,7 @@
 // Muster: scripts/aufnahme-profil-disziplinen.mjs.
 //   PA_SAVE=<saveId> PA_PORT=3297 PA_EIGEN=<spielerId> PA_EIGEN_NAME=<Name> PA_FREMD=<spielerId> PA_FREMD_NAME=<Name> \
 //   flock /tmp/oly-aufnahme.lock node scripts/aufnahme-profil-awards.mjs <Zielordner>
+// PA_NUR=nebel: nur der fremde Spieler; Server dafuer mit NEXT_PUBLIC_DEBUG_PLAYER_ATTRIBUTES=0 starten (sonst zeigt die Bauphase alles exakt).
 // PA_PROBE=1: nur eigener Spieler, Dateinamen mit „-probe-“, dazu Blaettern zu aelteren Saisons.
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -104,6 +105,14 @@ async function mitFenster(w, h, arbeit) {
 
 const p = PROBE ? "probe-" : "";
 try {
+  if (process.env.PA_NUR === "nebel") {
+    await mitFenster(1920, 1080, async (page, bild) => {
+      await oeffneReiter(page, FREMD);
+      await bild("5-fremd-nebel");
+      await page.getByTestId("award-schnaeppchen-jetzt").hover();
+      await bild("6-fremd-nebel-hover", true);
+    });
+  } else {
   await mitFenster(1920, 1080, async (page, bild) => {
     await oeffneReiter(page, EIGEN);
     await bild(`1-${p}eigen`);
@@ -128,6 +137,7 @@ try {
       await oeffneReiter(page, EIGEN);
       await bild(`1-${p}eigen`);
     });
+  }
   }
 } finally {
   await browser.close();

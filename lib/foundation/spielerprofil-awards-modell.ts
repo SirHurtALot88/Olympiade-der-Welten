@@ -73,6 +73,8 @@ const VERDECKBAR: Record<string, string> = {
   mip: "Die Stärke fremder Spieler bleibt ohne Scouting verdeckt.",
   schnaeppchen: "Das Gehalt fremder Spieler bleibt verdeckt.",
   fanliebling: "Das Werbegeld fremder Spieler bleibt verdeckt.",
+  // Der Rang haengt am Marktwert, und den kennt man bei Fremden nur als Spanne.
+  "rb-transfer": "Der Marktwert fremder Spieler ist nur als Spanne bekannt.",
 };
 
 const FARBEN: readonly AwardsFarbe[] = ["pow", "spe", "men", "soc"];
@@ -500,6 +502,7 @@ export function baueAwardsReiterModell(
 
   const jetztRueckblick = (def: ZeilenDef): JetztStand => {
     if (gespielt === 0 || !stand.rueckblick) return leererStand("aus", "Noch kein Spieltag gespielt.", 1);
+    if (k.verdeckt && VERDECKBAR[def.id]) return leererStand("verdeckt", VERDECKBAR[def.id]!, 1);
     const liste = stand.rueckblick[RUECKBLICK_ID[def.id]!];
     const idx = liste.indexOf(playerId);
     if (idx < 0) {

@@ -178,6 +178,15 @@ describe("Ansichts-Modell des Reiters", () => {
     }
     expect(zeile(fremd, "schnaeppchen").zellen[0]).toMatchObject({ art: "leer", rang: null });
     expect(zeile(fremd, "mvp").zellen[0]).toMatchObject({ art: "rang", rang: 4 });
+    // Auch der Zwischenstand „Bester Transfer“ haengt am Marktwert.
+    const gs = spielstand();
+    const rueckblick = { player_of_the_season: ["d"], mvs_king: ["d"], discipline_monster: ["d"], best_transfer: ["d"], tabelle: new Map() };
+    const stand = { ...saisonStand(gs), rueckblick } as unknown as AwardsSaisonStand;
+    const offen = baueAwardsReiterModell(gs, "d", { saisonStand: stand });
+    const zu = baueAwardsReiterModell(gs, "d", { saisonStand: stand, verdeckt: true });
+    expect(zeile(offen, "rb-transfer").jetzt).toMatchObject({ art: "rang", rang: 1 });
+    expect(zeile(zu, "rb-transfer").jetzt).toMatchObject({ art: "verdeckt", rang: null });
+    expect(zeile(zu, "rb-mvs").jetzt).toMatchObject({ art: "rang", rang: 1 });
     // Der Fuehrende einer verdeckbaren Wertung traegt ohne eigenes Team keine Zahl.
     const ohneTeam = baue("b");
     expect(zeile(ohneTeam, "schnaeppchen").jetzt).toMatchObject({ grenze: null, spitze: null, fuehrt: { wertText: null } });
