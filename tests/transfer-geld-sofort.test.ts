@@ -44,6 +44,7 @@ import { ratenBelegung, ratenErloeseDerSaison, ratenGebuchtInSaison } from "@/li
 import { verrechneVorab, vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { fuehreAngeboteAus, legeAngebotAn, nimmAngebotZurueck } from "@/lib/market/angebot-vorgang";
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { gleicheTransferGeldAb } from "@/lib/market/transfer-geld-sofort";
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);
@@ -76,6 +77,7 @@ function stand(opt: { aktuell?: number; angebote?: any[]; cashK?: number; alt?: 
     ],
     teams: [team("M1", 100, true), team("K1", opt.cashK ?? 100, false), team("V1", 10, true)],
     players: ["p1", "p2"].map((id) => ({ id, name: id, marketValue: 30 })),
+    teamIdentities: [],
     transferHistory: [],
     logs: [],
   };
@@ -93,6 +95,25 @@ beforeEach(() => {
   dienst.verkaeufe.length = 0;
   dienst.kaeufe.length = 0;
 });
+
+function fensterVon(gs: any) {
+  // Spieltag 10 ist gebucht: das Fenster zur Saisonmitte ist offen.
+  const offen = {
+    ...gs,
+    season: { ...gs.season, currentMatchday: 11 },
+    matchdayState: { matchdayId: MD[10], status: "planning" },
+    seasonState: { ...gs.seasonState, matchdayResults: MD.slice(0, 10).map((matchdayId) => ({ seasonId: "season-2", matchdayId })) },
+  };
+  dienst.staat = { gameState: offen };
+  const persistence = {
+    getSaveById: () => ({ saveId: "s", status: "active", gameState: dienst.staat!.gameState }),
+    saveSingleplayerState: (_id: string, neu: any) => {
+      dienst.staat!.gameState = neu;
+    },
+  } as never;
+  const ergebnisse = fuehreAngeboteAus({ saveId: "s", persistence });
+  return { ergebnisse, nachher: gleicheTransferGeldAb(dienst.staat!.gameState) };
+}
 
 describe("Geld bei der Einigung", () => {
   it("ohne Raten fliesst der ganze Preis sofort, genau einmal; der Spieler bleibt beim Verkaeufer", () => {
@@ -157,24 +178,7 @@ describe("geplatzter Wechsel", () => {
 });
 
 describe("Wechsel im Fenster", () => {
-  function fenster(gs: any) {
-    // Spieltag 10 ist gebucht: das Fenster zur Saisonmitte ist offen.
-    const offen = {
-      ...gs,
-      season: { ...gs.season, currentMatchday: 11 },
-      matchdayState: { matchdayId: MD[10], status: "planning" },
-      seasonState: { ...gs.seasonState, matchdayResults: MD.slice(0, 10).map((matchdayId) => ({ seasonId: "season-2", matchdayId })) },
-    };
-    dienst.staat = { gameState: offen };
-    const persistence = {
-      getSaveById: () => ({ saveId: "s", status: "active", gameState: dienst.staat!.gameState }),
-      saveSingleplayerState: (_id: string, neu: any) => {
-        dienst.staat!.gameState = neu;
-      },
-    } as never;
-    const ergebnisse = fuehreAngeboteAus({ saveId: "s", persistence });
-    return { ergebnisse, nachher: gleicheTransferGeldAb(dienst.staat!.gameState) };
-  }
+  const fenster = fensterVon;
 
   it("bucht nur noch den Rest: keine zweite Zahlung, keine zweite Einnahme", () => {
     const { ergebnisse, nachher } = fenster(gleicheTransferGeldAb(stand()));
@@ -202,6 +206,48 @@ describe("Wechsel im Fenster", () => {
     expect(ergebnisse[0]).toMatchObject({ ergebnis: "gescheitert" });
     expect([kasse(nachher, "M1"), kasse(nachher, "V1")]).toEqual([100, 10]);
     expect(nachher.rosters.find((r: any) => r.playerId === "p1")!.teamId).toBe("V1");
+  });
+});
+
+describe("fester Deal: bei der Einigung geprueft und reserviert", () => {
+  const voll = (gs: any) => ({
+    ...gs,
+    rosters: [...gs.rosters, ...Array.from({ length: 20 }, (_, i) => ({ id: `r-m${i}`, playerId: `m${i}`, teamId: "M1", contractLength: 2, salary: 1 }))],
+  });
+
+  it("voller Kader beim Kaeufer: es fliesst noch nichts", () => {
+    const vorher = voll(stand());
+    expect(gleicheTransferGeldAb(vorher)).toBe(vorher);
+  });
+
+  it("Kaderplatz, Gehalt und Restablöse sind bis zum Wechsel festgehalten", () => {
+    const einig = { phase: "einig", einig: { gehalt: 3, laufzeit: 2 } };
+    const nach = gleicheTransferGeldAb(stand({ angebote: [angebot("a1", "M1", 40, { spieler: einig })] }));
+    expect(zusagenReserviert(nach, "M1")).toMatchObject({ kader: 1, gehalt: 3 });
+    // Fuer den eigenen Vollzug zaehlt die Reservierung nicht gegen sich selbst.
+    expect(zusagenReserviert(nach, "M1", "p1").kader).toBe(0);
+  });
+
+  it("die Ausfuehrung im Fenster traegt die Vereinbarung mit, Kasse und Vorstand werden nicht neu gefragt", () => {
+    fensterVon(gleicheTransferGeldAb(stand()));
+    expect(dienst.verkaeufe[0]!.vorabVollzug).toBe(true);
+    expect(dienst.kaeufe[0]!.vereinbart).toBe(true);
+  });
+
+  it("scheitert nur der Tauschverkauf des Kaeufers, laeuft der bezahlte Wechsel trotzdem", () => {
+    const tausch = [angebot("a1", "M1", 40, { tauschAbgangPlayerId: "gibt-es-nicht" })];
+    expect(fensterVon(gleicheTransferGeldAb(stand({ angebote: tausch }))).ergebnisse).toEqual([{ angebotId: "a1", ergebnis: "ausgefuehrt", preis: 40 }]);
+    expect(fensterVon(stand({ alt: true, angebote: tausch })).ergebnisse[0]).toMatchObject({ ergebnis: "gescheitert" });
+  });
+
+  it("laeuft der Vertrag vor dem Saisonwechsel-Fenster aus, gibt es kein Vorab-Geld", () => {
+    const spaet = (laufzeit: number) => {
+      const gs = stand({ aktuell: 12 });
+      return { ...gs, rosters: gs.rosters.map((r: any) => (r.playerId === "p1" ? { ...r, contractLength: laufzeit } : r)) };
+    };
+    const ausgelaufen = spaet(1);
+    expect(gleicheTransferGeldAb(ausgelaufen)).toBe(ausgelaufen);
+    expect(kasse(gleicheTransferGeldAb(spaet(2)), "V1")).toBe(50);
   });
 });
 

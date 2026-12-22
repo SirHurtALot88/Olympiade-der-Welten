@@ -68,6 +68,8 @@ export type VorabZahlung = {
   kaeuferTeamId: string;
   verkaeuferTeamId: string;
   betrag: number;
+  /** Was der Kaeufer bis zum Wechsel noch festhaelt: Rest der Abloese dieser Saison, Handgeld, Gehalt, Kaderplatz. */
+  gebunden?: { abloese: number; handgeld: number; gehalt: number; kader: 0 | 1 };
 };
 
 /** Kaeufer zahlt, Verkaeufer bekommt, im selben Moment. Rein; je Vorgang und Saison nur einmal. */
@@ -85,7 +87,7 @@ export function bucheVorab(gameState: GameState, zahlung: VorabZahlung, jetzt: s
     gesamt: betrag,
     sofort: 0,
     raten: gebuchtJetzt(gameState, betrag, jetzt),
-    vorab: { art: zahlung.art, dealId: zahlung.dealId, status: "offen" },
+    vorab: { art: zahlung.art, dealId: zahlung.dealId, status: "offen", ...(zahlung.gebunden ? { gebunden: zahlung.gebunden } : {}) },
   };
   const stand = mitKasse(gameState, new Map([[zahlung.kaeuferTeamId, -betrag], [zahlung.verkaeuferTeamId, betrag]]));
   return { ...stand, seasonState: { ...stand.seasonState, abloeseRatenPlaene: [...plaene(stand), plan] } };
@@ -152,4 +154,9 @@ export function vorabVerrechnet(gameState: GameState, art: VorabArt, dealId: str
       ),
     },
   };
+}
+
+/** Handgeld schon bezahlter, noch nicht gebuchter Wechsel: faellig erst im Fenster, beim Kaeufer bis dahin festgehalten. */
+export function vorabHandgeldReserviert(gameState: Parameters<typeof offeneVorabPlaene>[0], teamId: string): number {
+  return offeneVorabPlaene(gameState).reduce((summe, plan) => summe + (plan.kaeuferTeamId === teamId ? (plan.vorab?.gebunden?.handgeld ?? 0) : 0), 0);
 }

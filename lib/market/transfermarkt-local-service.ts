@@ -1,3 +1,4 @@
+import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istVertragslos, spielberechtigungFuerNeuzugang, vereinslosSofortLage } from "@/lib/market/vereinslos-sofort-kauf";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
@@ -234,7 +235,7 @@ function isHumanInitiatedTransferSource(source: string | null | undefined) {
  * Vorstand plus SAISON_KREDIT (22.12., `lib/ai/ki-kredit-sperre.ts`): die KI schliesst einen teuren Vertrag nur, wenn die Vorschau bis Saisonende ihn ohne
  * weiteren Kredit traegt. Derselbe Sperrgrund wie beim Gehaltsrahmen, damit Planer und Anzeige damit umgehen wie bisher.
  */
-function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, input: Parameters<typeof pruefeKaufGegenVorstandFreigabe>[2], playerId: string) {
+export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, input: Parameters<typeof pruefeKaufGegenVorstandFreigabe>[2], playerId: string) {
   // KAUF_ZUSAGE: was das Team schon zugesagt hat, ist aus beiden Töpfen und dem Kader vergeben.
   const gebunden = zusagenReserviert(gameState, teamId, playerId);
   const vorstand = pruefeKaufGegenVorstandFreigabe(
@@ -1322,6 +1323,9 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
 }
 
 /** KAUF_ZUSAGE: gebucht wird genau, was bei der Einigung stand (Gehalt je Jahr, Klausel), nicht die heutige Forderung. */
+/** Was auch einen fest vereinbarten, schon bezahlten Wechsel noch stoppt: nur fehlende Daten oder ein Spieler, der schon woanders unter Vertrag steht. */
+const VEREINBART_HARTE_GRUENDE = new Set(["team_not_found", "player_not_found", "player_not_free_agent_in_scope", "market_value_missing", "salary_demand_missing"]);
+
 function mitZusageKonditionen(preview: TransfermarktBuyPreview, zusage: KaufZusageKonditionen): TransfermarktBuyPreview {
   const jahre = (preview.yearlySalarySchedule ?? []).map((jahr, index) => ({ ...jahr, salary: zusage.jahresGehaelter[index] ?? zusage.gehalt }));
   return {
@@ -1441,6 +1445,8 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
   for (const blocker of handgeldBlocker) if (!blockingReasons.includes(blocker)) blockingReasons.push(blocker);
   const blockingReasonsMitVerdikt = festkonditionen || zusage ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];
+  // TRANSFER_GELD_SOFORT: fuer diesen Wechsel ist schon Geld geflossen, Geld, Vorstand, Kaderplatz und Gespraech wurden bei der Einigung geklaert.
+  if (params.vereinbart) blockingReasonsMitVerdikt.splice(0, blockingReasonsMitVerdikt.length, ...blockingReasonsMitVerdikt.filter((grund) => VEREINBART_HARTE_GRUENDE.has(grund)));
   const canBuy = blockingReasonsMitVerdikt.length === 0;
   // FESTE VERKÄUFE: hängt der Kauf an ihnen, d. h. ginge er ohne sie an Kasse, Vorstandstopf oder Kader schief?
   let festeVerkaeufe: TransfermarktBuyPreview["festeVerkaeufe"] = null;
@@ -3958,8 +3964,10 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
   // VORVERTRAG (22.12.): wer woanders zugesagt hat, geht zum Saisonende abloesefrei und kann nicht mehr verkauft werden.
   if (activePlayer && vorvertragZugesagt(gameState, activePlayer.playerId)) blockingReasons.push("vorvertrag_unterschrieben");
+  // TRANSFER_GELD_SOFORT: fuer ihn ist Geld geflossen, er geht nur noch an diesen Kaeufer.
+  if (activePlayer && !params.vorabVollzug && spielerSchonBezahlt(gameState, activePlayer.playerId)) blockingReasons.push(SCHON_VERKAUFT_GRUND);
   if (!player) blockingReasons.push("player_not_found");
-  if (activePlayer && istUnverkaeuflich(gameState, activePlayer.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
+  if (activePlayer && !params.vorabVollzug && istUnverkaeuflich(gameState, activePlayer.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   if (params.aufloesen && !aufloesenImmer) blockingReasons.push("aufloesung_nicht_moeglich");
   // Vertrag aufloesen geht jederzeit (Chris 22.12.); gesperrt nur, solange die Saisonwechsel-Buchung selbst laeuft.
   const fensterZu = params.aufloesen

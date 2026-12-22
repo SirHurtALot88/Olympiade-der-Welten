@@ -60,6 +60,8 @@ export type TransfermarktSellParams = {
   aufloesen?: boolean;
   /** ABLOESE-RATEN (21.12.): nur diese Anzahlung fliesst bei diesem Verkauf sofort in die Kasse, der Rest des Preises kommt als Raten (Ratenplan). */
   abloeseSofort?: number;
+  /** TRANSFER_GELD_SOFORT: genau der Verkauf, fuer den schon gezahlt wurde; jeder andere Weg ist fuer den Spieler gesperrt. Nie aus dem Client. */
+  vorabVollzug?: boolean;
 };
 
 /** Was die Aufloesung kostet. Ab Stempel `vertragAufloesen` mit Zahlungsweg: `sofort` aus der Kasse, sonst `raten` je Spielzeit (erste = die naechste gebuchte). */

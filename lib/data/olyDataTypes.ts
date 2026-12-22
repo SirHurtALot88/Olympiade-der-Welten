@@ -3737,7 +3737,7 @@ export type AbloeseRatenPlan = {
   sofort: number;
   raten: AbloeseRate[];
   /** TRANSFER_GELD_SOFORT (lib/finance/transfer-geld-vorab.ts): Geld, das mit der Bestaetigung floss (`offen` = Wechsel steht noch aus, `verrechnet`, `zurueck` = geplatzt; `gegenbuchung` = die Rueckzahlung). */
-  vorab?: { art: "angebot" | "ausland"; dealId: string; status: "offen" | "verrechnet" | "zurueck"; gegenbuchung?: boolean };
+  vorab?: { art: "angebot" | "ausland"; dealId: string; status: "offen" | "verrechnet" | "zurueck"; gebunden?: { abloese: number; handgeld: number; gehalt: number; kader: 0 | 1 }; gegenbuchung?: boolean };
 };
 
 /** Vorgang „Angebot an ein anderes Team“ (siehe `SeasonState.angebote`). */

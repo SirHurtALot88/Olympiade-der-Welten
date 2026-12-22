@@ -12,6 +12,10 @@
  * Vertragslose und Vorvertraege stehen nicht hier: es gibt keinen Verkaeufer, der Geld bekaeme (beim Vertragslosen ist es ohnehin reserviert).
  */
 import type { AbloeseRatenPlan, AngebotVorgangRecord, GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
+import { istLetzteSaison } from "@/lib/alter/karriere-ende";
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { bucheVorab, bucheVorabZurueck, offeneVorabPlaene, SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, vorabSchonGebucht, type VorabZahlung } from "@/lib/finance/transfer-geld-vorab";
 import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
@@ -24,9 +28,15 @@ import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { kiOhneTauschAktivFuer, OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
-import { verfalleAuslandsAngebote, verkaufSperrtKader } from "@/lib/schatten/auslands-angebote";
+import { pruefeKaeuferJetzt, verfalleAuslandsAngebote, verkaufSperrtKader } from "@/lib/schatten/auslands-angebote";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
+import { mittelFensterLiegtVoraus, zusagenReserviert } from "@/lib/market/kauf-zusage";
+import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { pruefeKaufMitKreditSperre } from "@/lib/market/transfermarkt-local-service";
+import { vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
 import type { PersistenceService } from "@/lib/persistence/types";
 
 type Deal = VorabZahlung & { tauschAbgang: boolean; selbstVerkauft: boolean };
@@ -100,28 +110,76 @@ function endgueltigeWechsel(gameState: GameState): Deal[] {
  * Kann der Wechsel nach heutigem Stand stattfinden? Spiegelt die Pruefungen der Ausfuehrung, damit kein Geld fuer ein Geschaeft fliesst,
  * das im Fenster sicher scheitert. `false` = jetzt nicht zahlen (beim naechsten Abgleich wieder gefragt).
  */
-function zahlbar(gameState: GameState, deal: Deal): boolean {
-  if (spielerSchonBezahlt(gameState, deal.playerId) || vorabSchonGebucht(gameState, deal.art, deal.dealId)) return false;
-  if (!imKader(gameState, deal.verkaeuferTeamId, deal.playerId) || istUnverkaeuflich(gameState, deal.playerId)) return false;
+/**
+ * Was der Kaeufer fuer diesen Wechsel haben muss, geprueft wie beim echten Kauf (Kasse, Vorstand samt Gehalt, Kaderplatz), samt dem, was danach bis
+ * zum Wechsel festgehalten bleibt. `null` = er kann es heute nicht: dann fliesst noch nichts.
+ */
+function kaeuferBindung(gameState: GameState, deal: Deal): { gebunden: NonNullable<VorabZahlung["gebunden"]> } | null {
+  const team = gameState.teams.find((t) => t.teamId === deal.kaeuferTeamId)!;
+  const angebot = deal.art === "angebot" ? (gameState.seasonState.angebote ?? []).find((a) => a.id === deal.dealId) : null;
+  const sicht = sichtFuerVerein(gameState, deal.verkaeuferTeamId);
+  const roster = sicht.rosters.find((r) => r.teamId === deal.verkaeuferTeamId && r.playerId === deal.playerId);
+  const player = gameState.players.find((p) => p.id === deal.playerId);
+  if (!angebot || !roster || !player) return null;
+  const einig = angebot.spieler?.phase === "einig" ? (angebot.spieler.einig ?? null) : null;
+  const gehalt = einig?.gehalt ?? Math.max(mindestGehaltImWechsel(gameState, roster), (resolvePlayerEconomyContract({ player }).salary ?? 0) * gehaltskurveFaktorFuer(gameState, player));
+  const laufzeit = einig?.laufzeit ?? 2;
+  const handgeld = handgeldFuerKauf(gameState, player, { jahresgehalt: gehalt, laufzeit, mitAbloese: true })?.betrag ?? 0;
+  const dieseSaison = ratenFuerAngebot(gameState, angebot.betrag, angebot.raten, angebot.sofort).dieseSaison;
+  const zusagen = zusagenReserviert(gameState, deal.kaeuferTeamId, deal.playerId);
+  if (team.cash - zusagen.kasse + 1e-9 < Math.max(deal.betrag, dieseSaison) + handgeld) return null;
+  const kader = kaderGroesse(gameState, deal.kaeuferTeamId);
+  if (!deal.tauschAbgang && kader + zusagen.kader >= rosterMaxFuer(kaderPlusFuer(gameState))) return null;
+  const vorstand = pruefeKaufMitKreditSperre(
+    gameState,
+    deal.kaeuferTeamId,
+    { fee: dieseSaison + handgeld, salary: gehalt, rosterBefore: kader, playerMin: gameState.teamIdentities?.find((i) => i.teamId === deal.kaeuferTeamId)?.playerMin ?? null, laufzeit },
+    deal.playerId,
+  );
+  if (!vorstand.ok) return null;
+  return { gebunden: { abloese: Math.max(0, Math.round((dieseSaison - deal.betrag) * 100) / 100), handgeld, gehalt: Math.round(gehalt * 100) / 100, kader: deal.tauschAbgang ? 0 : 1 } };
+}
+
+/**
+ * Kann der Spieler vor dem Wechsel noch von selbst wegfallen? Nur wenn der Wechsel erst zum Saisonwechsel laeuft: dann endet vorher sein Vertrag
+ * oder seine Karriere. Auslandsklubs halten vereinbarte Spieler bis zum Fenster (`mitVorgemerktenGesichert`).
+ */
+function faelltVorherWeg(gameState: GameState, deal: Deal): boolean {
+  if (mittelFensterLiegtVoraus(gameState) || istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState) || istAuslandKlubId(deal.verkaeuferTeamId)) return false;
+  const roster = gameState.rosters.find((r) => r.teamId === deal.verkaeuferTeamId && r.playerId === deal.playerId);
+  return (roster?.contractLength ?? 0) <= 1 || istLetzteSaison(gameState, deal.playerId);
+}
+
+/**
+ * Kann der Wechsel nach heutigem Stand stattfinden? Was hier durchgeht, stoppt im Fenster nichts mehr (`vorabOffen` in der Ausfuehrung), deshalb wird
+ * alles JETZT geprueft. `null` = jetzt nicht zahlen (beim naechsten Abgleich wieder gefragt).
+ */
+function zahlbar(gameState: GameState, deal: Deal): { gebunden?: VorabZahlung["gebunden"] } | null {
+  if (spielerSchonBezahlt(gameState, deal.playerId) || vorabSchonGebucht(gameState, deal.art, deal.dealId)) return null;
+  if (!imKader(gameState, deal.verkaeuferTeamId, deal.playerId) || istUnverkaeuflich(gameState, deal.playerId)) return null;
+  if (vorvertragZugesagt(gameState, deal.playerId) != null || faelltVorherWeg(gameState, deal)) return null;
   const offen = offeneVorabPlaene(gameState);
-  const eigenerKaeufer = gameState.teams.find((t) => t.teamId === deal.kaeuferTeamId);
-  if (eigenerKaeufer) {
-    if (eigenerKaeufer.cash + 1e-9 < deal.betrag) return false;
-    const kommt = offen.filter((p) => p.kaeuferTeamId === deal.kaeuferTeamId).length;
-    if (!deal.tauschAbgang && kaderGroesse(gameState, deal.kaeuferTeamId) + kommt >= rosterMaxFuer(kaderPlusFuer(gameState))) return false;
+  let bindung: { gebunden?: VorabZahlung["gebunden"] } = {};
+  if (gameState.teams.some((t) => t.teamId === deal.kaeuferTeamId)) {
+    const b = kaeuferBindung(gameState, deal);
+    if (!b) return null;
+    bindung = b;
+  } else if (deal.art === "ausland") {
+    const angebot = (gameState.seasonState.auslandsAngebotListe ?? []).find((a) => a.id === deal.dealId);
+    if (!angebot || !pruefeKaeuferJetzt(gameState, angebot).ok) return null;
   }
-  if (istAuslandKlubId(deal.verkaeuferTeamId)) return true;
+  if (istAuslandKlubId(deal.verkaeuferTeamId)) return bindung;
   const geht = offen.filter((p) => p.verkaeuferTeamId === deal.verkaeuferTeamId).length;
   const kader = kaderGroesse(gameState, deal.verkaeuferTeamId) - geht;
-  if (deal.art === "ausland") return deal.selbstVerkauft || !verkaufSperrtKader(gameState, deal.verkaeuferTeamId, kader);
-  if (!istKiTeam(gameState, deal.verkaeuferTeamId)) return kader > 0;
-  if (mehrWechselAktivFuer(gameState) && !deal.tauschAbgang && kader <= verkaeuferMindestKader(gameState)) return false;
+  if (deal.art === "ausland") return deal.selbstVerkauft || !verkaufSperrtKader(gameState, deal.verkaeuferTeamId, kader) ? bindung : null;
+  if (!istKiTeam(gameState, deal.verkaeuferTeamId)) return kader > 0 ? bindung : null;
+  if (mehrWechselAktivFuer(gameState) && !deal.tauschAbgang && kader <= verkaeuferMindestKader(gameState)) return null;
   if (kiOhneTauschAktivFuer(gameState)) {
-    if (kader <= OHNE_TAUSCH_MINDESTKADER) return false;
+    if (kader <= OHNE_TAUSCH_MINDESTKADER) return null;
     // Zwei KI-Klubs kaufen nicht gegenseitig voneinander (Spieler gegen Spieler).
-    if (istKiTeam(gameState, deal.kaeuferTeamId) && offen.some((p) => p.kaeuferTeamId === deal.verkaeuferTeamId && p.verkaeuferTeamId === deal.kaeuferTeamId)) return false;
+    if (istKiTeam(gameState, deal.kaeuferTeamId) && offen.some((p) => p.kaeuferTeamId === deal.verkaeuferTeamId && p.verkaeuferTeamId === deal.kaeuferTeamId)) return null;
   }
-  return true;
+  return bindung;
 }
 
 /** Der Spieler ist vergeben: alle anderen lebenden Gebote und Auslandsangebote fuer ihn enden. Rein. */
@@ -174,8 +232,9 @@ export function gleicheTransferGeldAb(gameState: GameState, jetzt: string = new 
   if (transferGeldSofortAktivFuer(stand, stand.matchdayState?.matchdayId ?? null)) {
     for (const deal of endgueltigeWechsel(stand)) {
       // Auf dem laufenden Stand gefragt: die Zahlung davor kann Kasse, Kaderplatz oder den Spieler vergeben haben.
-      if (!zahlbar(stand, deal)) continue;
-      stand = schliesseAndere(bucheVorab(stand, deal, jetzt), deal);
+      const geprueft = zahlbar(stand, deal);
+      if (!geprueft) continue;
+      stand = schliesseAndere(bucheVorab(stand, { ...deal, ...geprueft }, jetzt), deal);
       if (istMenschTeam(stand, deal.kaeuferTeamId) || istMenschTeam(stand, deal.verkaeuferTeamId)) {
         zeile(
           `vorab-log:${deal.art}:${stand.season.id}:${deal.dealId}`,

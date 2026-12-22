@@ -747,7 +747,7 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
   return { ok: true, reason: null, gameState: ersetze(gameState, fertig), angebot: fertig };
 }
 
-function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebotRecord) {
+export function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebotRecord) {
   return mitLohnKlassen(gameState, () => pruefeKaeuferJetztRoh(gameState, angebot));
 }
 
@@ -816,15 +816,16 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
   if (!angebot || angebot.status !== "angenommen") return { angebotId, ergebnis: "entfallen", grund: "nicht_angenommen" };
   const eintrag = gs.rosters.find((r) => r.id === angebot.activePlayerId && r.teamId === angebot.teamId);
   if (!eintrag) return entfalle("spieler_nicht_mehr_im_kader");
-  if (istUnverkaeuflich(gs, eintrag.playerId)) return entfalle(UNVERKAEUFLICH_GRUND);
+  // TRANSFER_GELD_SOFORT: was der Klub schon gezahlt hat; ist es mehr als nichts, ist der Verkauf vereinbart und wird nicht neu geprueft.
+  const vorab = vorabOffen(gs, "ausland", angebot.id);
+  if (vorab === 0 && istUnverkaeuflich(gs, eintrag.playerId)) return entfalle(UNVERKAEUFLICH_GRUND);
   // KI_DIREKT_AUSLAND (Chris 22.12.): hat der Mensch selbst zugesagt, darf er auch unter den Mindestkader verkaufen (er wurde gewarnt).
   const selbstVerkauft = angebot.entscheidung === "mensch" && kiDirektAuslandAktivFuer(gs);
-  if (!selbstVerkauft && verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");
-  // TRANSFER_GELD_SOFORT: was der Klub schon gezahlt hat, zaehlt wieder in seine Kasse, damit er unten den vollen Preis genau einmal zahlt.
-  const vorab = vorabOffen(gs, "ausland", angebot.id);
+  if (vorab === 0 && !selbstVerkauft && verkaufSperrtKader(gs, angebot.teamId, gs.rosters.filter((r) => r.teamId === angebot.teamId).length)) return entfalle("kader_zu_klein");
+  // Fuer die Buchung zaehlt das Gezahlte wieder in seine Kasse, damit er unten den vollen Preis genau einmal zahlt.
   const mitVorab = (stand: GameState) => (vorab > 0 ? mitAuslandKasse(stand, new Map([[angebot.kaeuferId, vorab]])) : stand);
   const pruefung = pruefeKaeuferJetzt(mitVorab(gs), angebot);
-  if (!pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
+  if (vorab === 0 && !pruefung.ok) return entfalle(`kaeufer_${pruefung.grund}`);
   // Der eigene Eintrag zaehlt im Deckel schon als angenommen; vollzogen darf nichts ueber die Grenze heben.
   const verkauf = executeLocalTransfermarktSell({
     saveId,
@@ -834,7 +835,7 @@ function vollzieheRoh(ctx: LocalTransfermarktRunContext, angebotId: string): Aus
     transferSource: "auslandsangebot",
     // Der Klub ist der Kaeufer: ohne zugesagten Preis buchte der Verkauf als Abgabe an den freien Markt (Stempel `abgabeAufloesung`: Abfindung obendrauf).
     vermittlerPreis: angebot.betrag,
-    ...(vorab > 0 ? { abloeseSofort: Math.max(0, runde(angebot.betrag - vorab)) } : {}),
+    ...(vorab > 0 ? { abloeseSofort: Math.max(0, runde(angebot.betrag - vorab)), vorabVollzug: true } : {}),
     idempotencyKey: `auslandsangebot:${angebot.id}`,
     localRunContext: ctx,
     deferPersist: true,

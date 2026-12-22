@@ -10,11 +10,18 @@
 - **Im Fenster wird nicht noch einmal gebucht:** dort wird nur noch der Rest abgerechnet, das Gezahlte wird abgezogen. Verkaufserlöse zählen nirgends doppelt.
 - Gehalt und Einsatz bleiben bis zum Wechsel beim alten Klub, der Mindestkader von 12 gilt wie bisher am Tag des Wechsels.
 - **Wer bezahlt ist, ist vergeben:** andere Gebote und Auslandsangebote für den Spieler enden. Die Einigung lässt sich nicht mehr zurücknehmen.
-- Bezahlt wird nur, wenn der Wechsel nach heutigem Stand stattfinden kann (Spieler da, Käufer hat das Geld und einen Kaderplatz, KI-Verkäufer hat genug Spieler). Sonst fließt nichts, und es wird beim nächsten Schritt erneut geprüft.
 
-## Platzt ein fester Wechsel doch
+## Fester Deal: geprüft und reserviert bei der Einigung
 
-Die Ausführung im Fenster prüft alles neu (überboten, Kader voll, Kader am Minimum, Vorstand-Budget oder -Gehalt, Kasse, Gehalt zu niedrig, kein Tausch, Fenster vorbei, Spieler nicht mehr da, Saisonwechsel). Scheitert er, **geht das Geld mit einer Gegenbuchung zurück** (Postfach und Kontoauszug „Ablöse zurück (Wechsel geplatzt)“). Hat der Verkäufer es schon ausgegeben, kann seine Kasse ins Minus gehen. Die Vorstands-Genehmigung des Käufers für das Gehalt prüft die Zahlung nicht vorab, deshalb ist das der wahrscheinlichste Fall.
+- **Vor der Zahlung** wird alles geprüft, was den Wechsel im Fenster stoppen könnte, gleich für Menschen und KI: Spieler da und verkäuflich, kein Vorvertrag, Kasse für Ablöse und Handgeld, Vorstand samt Gehaltsbudget, Kaderplatz beim Käufer, genug Spieler beim KI-Verkäufer, beim Auslandsklub dessen Kaufprüfung. Fällt eines durch, fließt nichts und es wird beim nächsten Schritt erneut geprüft.
+- **Bis zum Wechsel festgehalten** (beim Käufer): Restablöse dieser Saison, Handgeld, Gehalt und Kaderplatz (`zusagenReserviert`, Marke `vorab.gebunden`).
+- **Im Fenster wird nicht neu geprüft.** Vorstand, Kasse, Gehalt, Kaderplatz, Mindestkader, „unverkäuflich“ und der Tauschverkauf des Käufers stoppen einen bezahlten Wechsel nicht mehr. Fällt der Verkäufer dadurch unter 12, füllt er nach (`kader-minimum.md`); scheitert der Tauschverkauf, hat der Käufer vorübergehend einen Spieler mehr.
+- **Gesperrt für alle anderen Wege** ist der bezahlte Spieler: kein zweiter Verkauf, keine Vertragsauflösung, kein Vorvertrag.
+- **Kein Vorab-Geld**, wenn er vor dem Wechsel von selbst wegfallen kann: Wechsel erst zum Saisonwechsel und Vertrag läuft vorher aus oder es ist seine letzte Saison. Dann bleibt der Deal wie früher offen bis zum Fenster.
+
+## Was noch platzen kann
+
+Nur noch technische Fälle: fehlende Daten (Spieler oder Verein nicht mehr auffindbar, kein Marktwert, keine Gehaltsforderung), ein Programmfehler beim Buchen oder ein Fenster, in dem die Ausführung nie lief. Dann **geht das Geld mit einer Gegenbuchung zurück** (Postfach und Kontoauszug „Ablöse zurück (Wechsel geplatzt)“). Hat der Verkäufer es schon ausgegeben, kann seine Kasse ins Minus gehen.
 
 ## Nicht betroffen
 
@@ -26,6 +33,7 @@ Die Ausführung im Fenster prüft alles neu (überboten, Kader voll, Kader am Mi
 ## Technik
 
 - Stempel `seasonState.transferGeldSofort` (`lib/resolve/transfer-geld-sofort.ts`, `transferGeldSofortAktivFuer`), **nur neue Spiele**, Rückweg `OLY_TRANSFER_GELD_SOFORT=alt`, Notbremse `alt-sofort`. Schon Gezahltes wird auch nach einem Rückweg verrechnet.
+- Ausführung eines bezahlten Wechsels: `vereinbart` (Kauf) und `vorabVollzug` (Verkauf) an den Buchungsdiensten; beide setzt nur der Server, nie der Client.
 - Vorab-Zahlung = Ratenplan mit Marke `vorab` in `seasonState.abloeseRatenPlaene`, Rückgabe als Gegenplan (`lib/finance/transfer-geld-vorab.ts`).
 - Ein Abgleich für alle Wege: `gleicheTransferGeldAb` (`lib/market/transfer-geld-sofort.ts`), beliebig oft wiederholbar, nach Angebots-, Auslands- und Abschluss-Route, vor dem KI-Fensterlauf und beim Saisonwechsel.
 - Verrechnung im Fenster: `verrechneVorab` in `angebot-vorgang.ts` und `auslands-angebote.ts`; Verlauf trägt `vorabBezahlt`.
