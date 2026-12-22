@@ -8,8 +8,10 @@ import path from "node:path";
 /** Chris 22.12.: hoechstens 10 $ insgesamt, ueber alle Laeufe (auch die Probe mit `lernmass-handel-claude.ts`). */
 export const DECKEL_GESAMT_USD = 10;
 const MODELL = process.env.OLY_HANDEL_CLAUDE_MODELL ?? "claude-opus-5-6";
-const PREIS_EIN = 4 / 1e6;
-const PREIS_AUS = 20 / 1e6;
+// Listenpreise in $ je Million Tokens (Eingabe, Ausgabe); unbekannte Modelle rechnen mit dem teureren Satz, damit der Deckel haelt.
+const PREISE: Record<string, [number, number]> = { "claude-opus-5-6": [4, 20], "claude-sonnet-5-6": [2, 10] };
+const PREIS_EIN = (PREISE[MODELL]?.[0] ?? 10) / 1e6;
+const PREIS_AUS = (PREISE[MODELL]?.[1] ?? 50) / 1e6;
 const MAX_AUSGABE = 6000;
 
 export type Json = Record<string, any>;
@@ -60,9 +62,9 @@ export async function frageClaude(
     kasse.ausPlatte += 1;
     return { ok: true, json: alt.antwort, ausPlatte: true };
   }
-  const lege = (antwort: Json, usd: number) => {
+  const lege = (antwort: Json, usd: number, tokens?: { ein: number; aus: number }) => {
     fs.mkdirSync(path.dirname(ablage), { recursive: true });
-    fs.writeFileSync(ablage, JSON.stringify({ zeit: new Date().toISOString(), attrappe: o.attrappe, usd, system: frage.system, frage: frage.user, antwort }, null, 1));
+    fs.writeFileSync(ablage, JSON.stringify({ zeit: new Date().toISOString(), attrappe: o.attrappe, modell: MODELL, usd, tokens, system: frage.system, frage: frage.user, antwort }, null, 1));
   };
   if (o.attrappe) {
     const json = frage.attrappe();
@@ -122,7 +124,7 @@ export async function frageClaude(
         return { ok: false, meldung: `stop_reason ${j.stop_reason}` };
       }
       const json = JSON.parse((j.content ?? []).filter((b: Json) => b.type === "text").map((b: Json) => b.text).join(""));
-      lege(json, usd);
+      lege(json, usd, { ein, aus });
       return { ok: true, json, ausPlatte: false };
     } catch (fehler) {
       // Antwort verloren oder unlesbar: war die Anfrage draussen, zaehlt der schlimmste Fall.
