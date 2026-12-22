@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useRef, useState } from "react";
 
 import { BcMoralGesicht } from "@/components/foundation/broadcast/BcMoralGesicht";
@@ -39,12 +40,12 @@ const REAKTION: Record<ListenVorschau["art"], { gesicht: number; wort: string; v
 };
 
 /** „So nimmt er es auf“: vor dem Klick die Vorschau, danach der Stand. */
-function ListenReaktionKasten({ vorschau, name, gelistet }: { vorschau: ListenVorschau; name: string; gelistet: boolean }) {
+function ListenReaktionKasten({ vorschau, name, gender, gelistet }: { vorschau: ListenVorschau; name: string; gender?: string | null; gelistet: boolean }) {
   const r = REAKTION[vorschau.art];
   const punkte = `${vorschau.punkte > 0 ? "+" : "−"}${Math.abs(vorschau.punkte).toLocaleString("de-DE", { maximumFractionDigits: 1 })}`;
   const folge =
     vorschau.art === "gekraenkt"
-      ? "Das sitzt auch noch einige Spieltage, wenn du ihn wieder herunternimmst."
+      ? `Das sitzt auch noch einige Spieltage, wenn du ${pronomen(gender).ihn} wieder herunternimmst.`
       : vorschau.art === "erfreut"
         ? "Die Freude verfliegt, wenn länger nichts passiert."
         : "";
@@ -206,7 +207,7 @@ export function TransferlisteDialog({
                 : "Die Klubs rechnen mit deinem Preis."}{" "}
           KI-Klubs bieten in den Transferfenstern.{auslandBietet ? " Auslandsklubs melden sich bis zur Saisonmitte." : ""} Über jedes Angebot entscheidest du selbst.
         </p>
-        {vorschau ? <ListenReaktionKasten vorschau={vorschau} name={spieler.name} gelistet={stand.gelistet} /> : null}
+        {vorschau ? <ListenReaktionKasten vorschau={vorschau} gender={spieler.gender} name={spieler.name} gelistet={stand.gelistet} /> : null}
         {fehler ? <p className="tl-fehler">{fehler}</p> : null}
         <footer>
           {stand.gelistet ? (
