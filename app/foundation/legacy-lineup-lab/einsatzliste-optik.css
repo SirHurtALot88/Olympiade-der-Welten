@@ -1279,9 +1279,13 @@
     width: 30px;
     height: 30px;
   }
-  /* Die Marken (Kopfstein, Team-Score) brechen um, statt rechts aus der Kachel zu laufen. */
+  /* Die Marken (Kopfstein, Team-Score) rücken ganz in die nächste Zeile, statt rechts hinauszulaufen oder mitten durchzubrechen. */
   .elm .bc-reiter.has-dk .elm-rang__ko {
     white-space: normal;
+  }
+  .elm .bc-reiter.has-dk .elm-rang__ko > * {
+    display: inline-block;
+    white-space: nowrap;
   }
   /* Beim Gegner nur der Liga-Rang, der Gesamtrang steht im Hover (sonst lief die Zeile in die Punkte). */
   .elm .bc-reiter.has-dk .elm-rang__geg small {
@@ -1292,4 +1296,32 @@
 /* Gruppen-Spieltag: die drei Gegner brechen in eine zweite Zeile um, statt in die erwarteten Punkte zu laufen (22.12., Fund W9). */
 .elm .bc-reiter.has-dk .elm-rang__geg {
   flex-wrap: wrap;
+}
+
+/* Gegner-Schildchen ohne geteiltes Feld (Mini DM, TDM, Climbing u. a.): Bild über Name und Spanne, damit die schmalen
+   Kacheln nebeneinander Platz haben und keine die Zahl der anderen verdeckt (22.12.). */
+.elm .elm-feld__box:not([data-links="1"]) .elm-geist {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  max-width: 7.6em;
+}
+.elm .elm-feld__box:not([data-links="1"]) .elm-geist .elm-geist__por {
+  width: 2.2em;
+  height: 2.2em;
+}
+.elm .elm-feld__box:not([data-links="1"]) .elm-geist .elm-geist__txt {
+  justify-content: center;
+  line-height: 1.1;
+}
+.elm .elm-feld__box:not([data-links="1"]) .elm-geist b {
+  flex: 1 0 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
 }
