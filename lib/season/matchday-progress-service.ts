@@ -12,6 +12,7 @@ import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spiel
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
@@ -573,6 +574,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // Das neue Gehalt gilt ab dem naechsten Spieltag; gebucht wird am Saisonende anteilig (`inSaisonVerlaengerung`).
     try {
       fuehreKiVerlaengerungenInSaisonAus({ saveId: save.saveId, persistence });
+    } catch {
+      // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    }
+    // KI-NOTKADER (22.12., Stempel `kiNotkader`): ein KI-Team unter dem Pflichtkader (11) wird vor dem Spieltag mit Vereinslosen aufgefuellt, auch ausserhalb des Fensters.
+    // Ohne Stempel `neu` ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
+    try {
+      fuelleKiNotkader({ saveId: save.saveId, persistence });
     } catch {
       // Wie oben: ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
     }

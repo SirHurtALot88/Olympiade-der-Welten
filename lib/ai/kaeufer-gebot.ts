@@ -13,6 +13,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { ersatzDeckelAktivFuer } from "@/lib/resolve/ersatz-deckel";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
@@ -297,7 +298,7 @@ export function berechneKaeuferGebote(
           const nAlt = freiN(alt);
           if (nAlt != null) alternativen.push({ n: nAlt, preis: alt.richtpreis });
         }
-        const ersatz = kvErsatzGrenze(n, alternativen);
+        const ersatz = kvErsatzGrenze(n, alternativen, ersatzDeckelAktivFuer(gameState));
         grenze = ersatz.grenze;
         if (ersatz.ersatz) ersatzGrenze = ersatz.grenze;
       }
