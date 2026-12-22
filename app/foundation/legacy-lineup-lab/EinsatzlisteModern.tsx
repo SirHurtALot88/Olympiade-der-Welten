@@ -82,7 +82,7 @@ import type { LineupNewLookProps } from "@/app/foundation/legacy-lineup-lab/Line
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
 import { EinsatzlisteKopf } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
-import { platzBausteine, platzZahl } from "@/lib/lineups/einsatzliste-platzkarte";
+import { disziplinAnzeigeName, platzBausteine, platzZahl } from "@/lib/lineups/einsatzliste-platzkarte";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import {
   FormMoralMarke,
@@ -327,14 +327,17 @@ export default function EinsatzlisteModern(props: Props) {
   }, [statusMessage, meldung]);
 
   /* ---------------- Grunddaten je Seite ---------------- */
-  const disziplin = (s: Seite) => (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
+  const disziplin = (s: Seite) => {
+    const d = (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
+    return d ? { ...d, displayName: disziplinAnzeigeName(d.disciplineId, d.displayName) } : null;
+  };
   // FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): „Hockey · Shootout“ -- dieselbe Abfrage wie Umschlag,
   // Spielplan und Arena (gezeigt = gebucht). `null`, wenn die Disziplin kein Format zeigt.
   const formatJeSeite = useMemo(() => {
     const gsF = context?.gameState ?? null;
     const md = context?.matchday?.id ?? context?.matchdayId ?? null;
     const fuer = (d: { disciplineId?: string | null; displayName?: string | null } | null | undefined) =>
-      d?.disciplineId ? formatAnzeigeFuer(gsF, d.disciplineId, md, d.displayName ?? null) : null;
+      d?.disciplineId ? formatAnzeigeFuer(gsF, d.disciplineId, md, disziplinAnzeigeName(d.disciplineId, d.displayName ?? d.disciplineId)) : null;
     return { d1: fuer(context?.matchdayContract?.discipline1), d2: fuer(context?.matchdayContract?.discipline2) };
   }, [context?.gameState, context?.matchday?.id, context?.matchdayId, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
   const slotsJeSeite = useMemo(
@@ -865,7 +868,7 @@ export default function EinsatzlisteModern(props: Props) {
     setKontextTab("formmoral");
     setBlatt("kontext");
   };
-  const disziplinNameVon = (id: string) => (gs?.disciplines ?? []).find((d) => d.id === id)?.name ?? id;
+  const disziplinNameVon = (id: string) => disziplinAnzeigeName(id, (gs?.disciplines ?? []).find((d) => d.id === id)?.name ?? id);
   const ursachenVon = (aid: string): UrsachenZeile[] => {
     const k = rosterCardByActivePlayerId.get(aid);
     return k ? moralUrsachen(gs, k.id, context?.team.id ?? null) : [];
@@ -2071,35 +2074,42 @@ export default function EinsatzlisteModern(props: Props) {
             </label>
           }
         >
-          <div
-            className="elm-fuer"
-            style={{ "--pc": fokusFarbe } as React.CSSProperties}
-          >
-            {fokusSlot ? (
-              <>
-                <span>Sortiert für</span>
-                <BcMarke farbe={fokusFarbe}>
-                  <DisziplinIkon disciplineId={fokusSlot.disciplineId} label={disziplin(fokusSlot.disciplineSide)?.displayName} size="13px" rand="4px" />
-                  {rollenZeile(fokusSlot.key)}
-                </BcMarke>
-              </>
-            ) : (
-              <span>Wähle einen Platz, dann sortiert sich der Kader danach.</span>
-            )}
-          </div>
-          <div className="elm-chips">
-            {(
-              [
-                ["alle", "Alle"],
-                ["frei", "Frei"],
-                ["gesetzt", "Im Einsatz"],
-                ["gesperrt", "Nicht einsetzbar"],
-              ] as const
-            ).map(([id, label]) => (
-              <BcChip key={id} gedrueckt={kaderFilter === id} onClick={() => setKaderFilter(id)}>
-                {label} <b>{kaderZeilen.filter((z) => (id === "alle" ? true : id === "frei" ? !z.platz && !z.sperre : id === "gesetzt" ? z.platz : z.sperre)).length}</b>
-              </BcChip>
-            ))}
+          <div className="elm-kaderleiste" style={{ "--pc": fokusFarbe } as React.CSSProperties}>
+            <div
+              className="elm-fuer"
+              style={{ "--pc": fokusFarbe } as React.CSSProperties}
+            >
+              {fokusSlot ? (
+                <>
+                  <span>Sortiert für</span>
+                  <BcMarke farbe={fokusFarbe}>
+                    <DisziplinIkon disciplineId={fokusSlot.disciplineId} label={disziplin(fokusSlot.disciplineSide)?.displayName} size="13px" rand="4px" />
+                    {rollenZeile(fokusSlot.key)}
+                  </BcMarke>
+                </>
+              ) : (
+                <span>Wähle einen Platz, dann sortiert sich der Kader danach.</span>
+              )}
+            </div>
+            <div className="elm-chips">
+              {(
+                [
+                  ["alle", "Alle"],
+                  ["frei", "Frei"],
+                  ["gesetzt", "Im Einsatz"],
+                  ["gesperrt", "Nicht einsetzbar"],
+                ] as const
+              ).map(([id, label]) => {
+                const anzahl = kaderZeilen.filter((z) => (id === "alle" ? true : id === "frei" ? !z.platz && !z.sperre : id === "gesetzt" ? z.platz : z.sperre)).length;
+                // „Nicht einsetzbar 0“ nimmt nur Platz weg; der Filter erscheint, sobald jemand gesperrt ist.
+                if (id === "gesperrt" && anzahl === 0 && kaderFilter !== id) return null;
+                return (
+                  <BcChip key={id} gedrueckt={kaderFilter === id} onClick={() => setKaderFilter(id)}>
+                    {label} <b>{anzahl}</b>
+                  </BcChip>
+                );
+              })}
+            </div>
           </div>
           <div
             style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}

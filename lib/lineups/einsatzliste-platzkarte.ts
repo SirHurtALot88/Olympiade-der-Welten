@@ -5,7 +5,7 @@
  */
 import type { ArenaWertAufschluesselung, ArenaWertSchrittArt } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 
-export type BausteinId = "staerke" | "rolle" | ArenaWertSchrittArt;
+export type BausteinId = "staerke" | "rolle" | "sonst" | ArenaWertSchrittArt;
 
 export type PlatzBaustein = {
   id: BausteinId;
@@ -22,6 +22,44 @@ const IMMER: ReadonlySet<BausteinId> = new Set<BausteinId>(["staerke", "rolle", 
 const WORT: Partial<Record<BausteinId, string>> = { formkarte: "Karten", verletzung: "Verletzt" };
 /** Kleiner als das sieht man in einer Nachkommastelle nicht. */
 const SICHTBAR_AB = 0.05;
+/** Mehr Kacheln passen nicht in eine Reihe (Koordinator 22.12.). */
+export const HOECHSTENS_KACHELN = 6;
+/** Gehören zum Kapitän und stehen mit ihm in einer Kachel. */
+const KAPITAEN_TEILE: ReadonlySet<BausteinId> = new Set<BausteinId>(["kapitaenAusgleich", "saisonKapitaen"]);
+
+const plusMinus = (n: number) => `${n > 0.049 ? "+" : n < -0.049 ? "−" : "±"}${Math.abs(n).toFixed(1).replace(".", ",")}`;
+
+/** Fasst mehrere Kacheln zu einer zusammen; der Hover nennt jeden Posten. */
+function zusammengefasst(id: BausteinId, wort: string, teile: PlatzBaustein[]): PlatzBaustein {
+  return {
+    id,
+    wort,
+    wert: teile.reduce((s, b) => s + b.wert, 0),
+    satz: teile.map((b) => `${b.wort} ${plusMinus(b.wert)}: ${b.satz}`).join(" · "),
+  };
+}
+
+/** Höchstens sechs Kacheln: erst Binde und Ausgleich zum Kapitän, reicht das nicht, alle Zusatzposten zu „Sonst“. */
+function hoechstensSechs(liste: PlatzBaustein[]): PlatzBaustein[] {
+  if (liste.length <= HOECHSTENS_KACHELN) return liste;
+  let aus = liste;
+  const kapitaen = liste.find((b) => b.id === "kapitaen");
+  if (kapitaen) {
+    const teile = liste.filter((b) => b === kapitaen || KAPITAEN_TEILE.has(b.id));
+    if (teile.length > 1) {
+      const eins = zusammengefasst("kapitaen", kapitaen.wort, teile);
+      aus = liste.flatMap((b) => (b === kapitaen ? [eins] : teile.includes(b) ? [] : [b]));
+    }
+  }
+  if (aus.length <= HOECHSTENS_KACHELN) return aus;
+  const rest = aus.filter((b) => !IMMER.has(b.id));
+  return [...aus.filter((b) => IMMER.has(b.id)), zusammengefasst("sonst", "Sonst", rest)];
+}
+
+/** Deutscher Anzeigename in der Einsatzliste; der Spielplan im Spielstand führt „Time Trial“. */
+export function disziplinAnzeigeName(disciplineId: string, displayName: string): string {
+  return disciplineId === "time-trial" ? "Zeitfahren" : displayName;
+}
 
 /** Die große Zahl der Karte: Stärke im Slot (mit Rollenaufschlag), sonst der Arena-Wert. */
 export function platzZahl(a: ArenaWertAufschluesselung): number {
@@ -35,7 +73,7 @@ export function platzBausteine(a: ArenaWertAufschluesselung): PlatzBaustein[] {
     { id: "rolle", wort: "Rolle", wert: a.rolle?.aufschlag ?? 0, satz: a.rolle?.text ?? "Keine Rollenpassung für diesen Platz." },
     ...a.schritte.map((s) => ({ id: s.art as BausteinId, wort: WORT[s.art] ?? s.label, wert: s.delta, satz: s.text })),
   ];
-  return alle.filter((b) => IMMER.has(b.id) || Math.abs(b.wert) >= SICHTBAR_AB);
+  return hoechstensSechs(alle.filter((b) => IMMER.has(b.id) || Math.abs(b.wert) >= SICHTBAR_AB));
 }
 
 /** Farbreihenfolge der Formkarten (Chris 21.12. 18:34): Power, Speed, Mental, Social. */

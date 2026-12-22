@@ -237,6 +237,33 @@
   color: var(--bc-leise);
 }
 
+.elm .elm-kopf__tun .bc-btn:disabled:hover {
+  opacity: 1;
+  color: var(--bc-stumm);
+}
+
+/* ---------- Kader: „Sortiert fuer“ und Filter in einer Zeile ---------- */
+.elm .elm-kaderleiste {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--bc-linie);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc, transparent) 18%, transparent), transparent 55%);
+}
+.elm .elm-kaderleiste .elm-fuer,
+.elm .elm-kaderleiste .elm-chips {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.elm .elm-kader .bc-tbl__zeile {
+  min-height: clamp(40px, 3.9vh, 52px);
+}
+
 /* ---------- Arbeitsflaeche: der flache Kopf gibt der Mitte den Platz ---------- */
 .elm .elm-work {
   height: clamp(560px, calc(100vh - 212px - clamp(75px, 5vw, 126px)), 1500px);
@@ -279,24 +306,23 @@
   flex: none;
 }
 
-/* ---------- Feld: Raster statt Positionen ---------- */
+/* ---------- Feld: Karten fuellen die Mitte, ohne Spielfeld-Rahmen (22.12.) ---------- */
 .elm .elm-pitchw {
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: clamp(8px, 0.6vw, 16px) clamp(8px, 0.7vw, 18px);
+  padding: 8px;
 }
 .elm .elm-feld__box {
-  --u: clamp(11.5px, min(1.9cqw, 2.9cqh), 23px);
+  --u: clamp(11.5px, min(2.15cqw, 2.9cqh), 26px);
   position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   container-type: size;
   overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--dk, var(--bc-linie)) 55%, transparent);
-  background: #0b0f15;
+  border: 0;
+  background: none;
 }
 .elm-feld__bild {
   position: absolute;
@@ -305,7 +331,8 @@
   height: 100%;
   object-fit: cover;
   image-rendering: pixelated;
-  filter: brightness(0.3) saturate(0.85);
+  border-radius: 8px;
+  filter: brightness(0.22) saturate(0.85);
   pointer-events: none;
 }
 .elm .elm-raster,
@@ -321,34 +348,39 @@
 .elm .elm-feld__box[data-bild] {
   display: flex;
   flex-direction: column;
-  justify-content: safe center;
-  gap: calc(var(--u) * 0.7);
-  padding: calc(var(--u) * 0.7);
+  gap: calc(var(--u) * 0.6);
   overflow-y: auto;
+}
+.elm .elm-feld__box > .elm-raster {
+  flex: 1 0 auto;
+  grid-auto-rows: 1fr;
+}
+.elm .elm-feld__box > .elm-gegnerreihe {
+  flex: none;
 }
 .elm .elm-raster {
   display: grid;
   grid-template-columns: repeat(var(--sp, 3), minmax(0, 1fr));
-  gap: calc(var(--u) * 0.7);
+  gap: calc(var(--u) * 0.6);
   align-items: stretch;
 }
-.elm .elm-feld__box[data-n="1"] .elm-raster,
-.elm .elm-feld__box[data-n="2"] .elm-raster {
-  grid-template-columns: repeat(var(--sp, 2), minmax(0, calc(var(--u) * 22)));
+.elm .elm-feld__box[data-n="1"] > .elm-raster,
+.elm .elm-feld__box[data-n="2"] > .elm-raster {
+  grid-template-columns: repeat(var(--sp, 2), minmax(0, calc(var(--u) * 24)));
   justify-content: center;
 }
 .elm .elm-feld__box[data-n="7"],
 .elm .elm-feld__box[data-n="8"] {
-  --u: clamp(11px, min(1.5cqw, 2.6cqh), 20px);
+  --u: clamp(11px, min(1.6cqw, 2.2cqh), 22px);
 }
 
 /* ---------- Platzkarte ---------- */
 .elm .elm-slot {
   position: relative;
   display: grid;
-  grid-template-columns: 4.7em minmax(0, 1fr);
+  grid-template-columns: 5.6em minmax(0, 1fr);
   grid-template-rows: auto auto auto auto;
-  align-content: start;
+  align-content: space-between;
   column-gap: 0.65em;
   row-gap: 0.4em;
   min-width: 0;
@@ -465,8 +497,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 4.7em;
-  height: 4.7em;
+  width: 5.6em;
+  height: 5.6em;
   border-radius: 0.55em;
   overflow: hidden;
   border: 2px solid var(--pc);
@@ -494,7 +526,7 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  font: italic 700 1.18em/1.15 var(--bc-haus);
+  font: italic 700 1.35em/1.15 var(--bc-haus);
   color: #fff;
   padding-right: 0.15em;
 }
@@ -503,7 +535,7 @@
   align-items: center;
   gap: 0.45em;
   min-width: 0;
-  font-size: 0.85em;
+  font-size: 0.9em;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -535,7 +567,7 @@
   white-space: nowrap;
 }
 .elm .elm-slot__zahl strong {
-  font-size: 2.25em;
+  font-size: 2.75em;
   font-weight: 700;
   line-height: 1;
   color: #fff;
@@ -544,6 +576,9 @@
   color: var(--bc-gold);
 }
 .elm .elm-slot__zahl small {
+  max-width: 4.6em;
+  white-space: normal;
+  line-height: 1.05;
   font-size: 0.72em;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -786,32 +821,47 @@
   border-style: dashed;
 }
 
-/* ---------- Einzel-Duelle: Platz gegen Platz ---------- */
+/* ---------- Einzel-Duelle: Platz gegen Platz, volle Hoehe, grosses Bild links ---------- */
 .elm .elm-feld__box[data-bild="duell"] {
-  --u: clamp(11.5px, min(1.9cqw, 2.85cqh), 23px);
+  --u: clamp(11.5px, min(2cqw, 2.88cqh), 26px);
 }
 .elm .elm-feld__box[data-bild="duell"][data-n="4"] {
-  --u: clamp(11px, min(1.8cqw, 2.15cqh), 21px);
+  --u: clamp(11px, min(1.9cqw, 2.3cqh), 22px);
 }
 .elm .elm-duelle {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 0.6);
 }
 .elm .elm-duell {
+  flex: 1 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: calc(var(--u) * 0.9);
-  align-items: center;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 0.6);
+  align-items: stretch;
 }
 .elm .elm-duell .elm-slot {
-  grid-template-columns: 4.2em minmax(0, 1fr);
+  grid-template-columns: 8.6em minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
   row-gap: 0.3em;
   padding-bottom: 0.45em;
 }
-.elm .elm-duell .elm-slot__por {
-  width: 4.2em;
-  height: 4.2em;
+.elm .elm-duell .elm-slot > * {
+  grid-column: 2;
+}
+.elm .elm-duell .elm-slot > .elm-slot__por {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  width: 8.6em;
+  height: 8.6em;
+}
+.elm .elm-duell .elm-slot > .elm-slot__leer {
+  grid-column: 1 / -1;
+}
+.elm .elm-duell .elm-slot > .elm-vs {
+  grid-column: 1 / -1;
 }
 .elm .elm-duell .elm-slot__wer {
   display: grid;
@@ -823,7 +873,7 @@
 }
 .elm .elm-duell .elm-slot__nm {
   grid-area: nm;
-  font-size: 1.35em;
+  font-size: 1.6em;
 }
 .elm .elm-duell .elm-slot__kl {
   grid-area: kl;
@@ -836,24 +886,39 @@
   gap: 0.1em;
 }
 .elm .elm-duell .elm-slot__zahl strong {
-  font-size: 2.6em;
+  font-size: 3.1em;
 }
 .elm .elm-duell .elm-geist {
-  grid-template-columns: 4.2em minmax(0, 1fr) auto;
-  gap: 0.7em;
-  padding: 0.6em 0.7em;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "por txt" "por sp";
+  align-content: center;
+  gap: 0.2em 0.7em;
+  padding: 0.5em 0.7em;
   border-radius: 0.6em;
 }
 .elm .elm-duell .elm-geist__por {
-  width: 4.42em;
-  height: 4.42em;
+  grid-area: por;
+  align-self: center;
+  width: 6.4em;
+  height: 6.4em;
+}
+.elm .elm-duell .elm-geist__txt {
+  grid-area: txt;
+  align-self: end;
 }
 .elm .elm-duell .elm-geist__txt b {
-  font: italic 700 1.2em/1.15 var(--bc-haus);
+  font: italic 700 1.3em/1.15 var(--bc-haus);
   padding-right: 0.15em;
+  white-space: normal;
 }
 .elm .elm-duell .elm-geist__sp {
-  font-size: 1.7em;
+  grid-area: sp;
+  align-self: start;
+  font-size: 1.9em;
+}
+.elm .elm-duell .elm-geist.is-leer {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
 }
 
 /* Vorschau-Zeile (beide Disziplinen) liegt ueber den Formkarten, damit die Karten beim Ueberfahren nicht springen. */
@@ -970,6 +1035,15 @@
     gap: 0.25em;
   }
 }
+@media (min-width: 761px) and (max-width: 1800px) {
+  .elm .elm-raster > .elm-slot {
+    grid-template-columns: 5em minmax(0, 1fr);
+  }
+  .elm .elm-raster > .elm-slot > .elm-slot__por {
+    width: 5em;
+    height: 5em;
+  }
+}
 @media (min-width: 761px) and (max-width: 1500px) {
   .elm .elm-kopf {
     grid-template-columns: minmax(0, calc(var(--ke) * 13)) minmax(0, 1fr) auto;
@@ -1038,6 +1112,14 @@
   }
   .elm .elm-duell {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .elm .elm-duell .elm-slot {
+    grid-template-columns: 5em minmax(0, 1fr);
+  }
+  .elm .elm-duell .elm-slot > .elm-slot__por,
+  .elm .elm-duell .elm-geist__por {
+    width: 5em;
+    height: 5em;
   }
   .elm .elm-gegnerreihe {
     display: none;

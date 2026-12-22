@@ -31,6 +31,17 @@ describe("Platzkarte: woraus die große Zahl besteht", () => {
     expect(ids).toEqual(["staerke", "rolle", "form", "moral", "formkarte"]);
     expect(platzBausteine(rechne({ kapitaen: 10 })).map((b) => b.wort)).toContain("Kapitän");
   });
+
+  it("nie mehr als sechs Kacheln: Binde und Ausgleich gehen in den Kapitän, sonst alles in „Sonst“", () => {
+    const mitKapitaen = platzBausteine(rechne({ kapitaen: 16.9, kapitaenAnzeige: 13.5, saisonKapitaen: 0.2 }));
+    expect(mitKapitaen.map((b) => b.wort)).toEqual(["Stärke", "Rolle", "Form", "Moral", "Karten", "Kapitän"]);
+    expect(mitKapitaen.at(-1)!.satz).toContain("Binde +0,2");
+
+    const viele = platzBausteine(rechne({ mutatorTreffer: 1, saisonKapitaen: 0.2 }));
+    expect(viele).toHaveLength(6);
+    expect(viele.at(-1)!.wort).toBe("Sonst");
+    expect(viele.at(-1)!.satz).toContain("Binde +0,2");
+  });
 });
 
 describe("Formkarten in zwei Reihen", () => {
