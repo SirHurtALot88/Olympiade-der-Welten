@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import "./arena-hud-erlebnis.css";
+
+/**
+ * Gestaltung der Bühne und der Regieleiste. Mit Motor lädt der Host die Datei beim Einhängen der Hülle
+ * (`sicherstelleStylesheet` in FoundationBattleArenaHost); ohne Motor muss die Bühne das selbst tun.
+ */
+const BUEHNE_STYLESHEET = "/mockups/battle-mode.css";
+
 /**
  * ARENA-VOLLFLAECHE (Chris 18.11.: „Bau alle Screens so, dass sie möglichst viel vom Bildschirm
  * nutzen, und vor allem die Battle Arena … die braucht ja wirklich jeden cm Breite und Höhe" —
@@ -151,6 +159,18 @@ export default function ArenaVollflaecheBuehne({
   const seiteZu = istSpieltag && grossGenug && arenaReiter && !vorliebe;
   const angehaltenRef = useRef(false);
 
+  // ERSATZWEG (22.12.): ohne Motor lädt niemand battle-mode.css, nach frischem Laden stand die Bühne nackt da
+  // (Nummernliste, graue Knöpfe). Dieselbe absolute Adresse wie im Host, damit die Datei nur einmal eingehängt wird.
+  useLayoutEffect(() => {
+    if (!ohneMotor) return;
+    const href = new URL(BUEHNE_STYLESHEET, window.location.origin).toString();
+    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }, [ohneMotor]);
+
   useEffect(() => {
     const mq = window.matchMedia(VOLLFLAECHE_MEDIA);
     const pruefe = () => setGrossGenug(mq.matches);
@@ -243,6 +263,9 @@ export default function ArenaVollflaecheBuehne({
     const leiste = document.querySelector(".foundation-sidebar");
     const schiene = new MutationObserver(planen);
     if (leiste) schiene.observe(leiste, { attributes: true, attributeFilter: ["data-rail"] });
+    // Die Schiene faehrt im Arena-Vollbild per `transform` weg; das meldet kein ResizeObserver. Ohne Motor aendert sich
+    // danach nichts mehr in der Buehne, der zuvor gemessene linke Rand blieb als Streifen stehen.
+    leiste?.addEventListener("transitionend", planen);
     window.addEventListener("resize", planen);
     // Die Seite dahinter soll nicht unter der Bühne mitscrollen.
     const html = document.documentElement;
@@ -253,6 +276,7 @@ export default function ArenaVollflaecheBuehne({
       groesse.disconnect();
       aufbau.disconnect();
       schiene.disconnect();
+      leiste?.removeEventListener("transitionend", planen);
       window.removeEventListener("resize", planen);
       html.style.overflow = vorher;
     };
