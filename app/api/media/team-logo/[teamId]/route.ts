@@ -14,7 +14,7 @@ export async function GET(
   const { teamId } = await context.params;
   // Prefer the repo-relative static index (public/team-logos/<id>.<ext>); fall
   // back to the legacy absolute-path map only when no static file is indexed.
-  const staticUrl = getStaticTeamLogoUrl(teamId);
+  const staticUrl = getStaticTeamLogoUrl(teamId, "full");
   const logoPath = staticUrl
     ? path.join(process.cwd(), "public", staticUrl)
     : getTeamLogoPathById(teamId);

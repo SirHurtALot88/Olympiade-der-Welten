@@ -154,7 +154,8 @@ export default function SaisonendeFeier(props: SaisonendeFeierProps) {
     const teams = new Map(gameState.teams.map((t) => [t.teamId, t] as const));
     return (teamId: string, code: string) => {
       const t = teams.get(teamId);
-      return (t ? getTeamLogoModel(t).src : null) ?? `/team-logos/${code}.jpg`;
+      // Das Banner zeigt das Wappen gross, deshalb die grosse Datei.
+      return (t ? getTeamLogoModel(t, { variant: "full" }).src : null) ?? `/team-logos/${code}.jpg`;
     };
   }, [gameState.teams]);
 
