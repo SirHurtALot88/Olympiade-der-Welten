@@ -1394,7 +1394,7 @@ export function mitVerletzungsstandVorGebuchtemSpieltag(gameState: GameState, ma
 
 /**
  * `teamId::playerId` aller Spieler, die an `matchdayId` wegen einer Verletzung aus einem VORSPIELTAG
- * gesperrt sind. Wer sich AN diesem Spieltag verletzt, gehoert nicht dazu (er ist gelaufen). Stabil
+ * oder wegen einer Kartensperre gesperrt sind. Wer sich AN diesem Spieltag verletzt, gehoert nicht dazu (er ist gelaufen). Stabil
  * ueber D1-Teil-Commit und Abschluss-Commit (s. `stelleVerletzungsstatusVorDemSpieltagHer`). Liest nur
  * `playerAvailabilityState`; ohne eingetragene Verletzung ist die Menge leer und nichts wird gerechnet.
  */
@@ -1411,6 +1411,13 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
       entry.injuredAtMatchdayId != null &&
       entry.injuredAtMatchdayId !== matchdayId,
   );
+  // KARTEN-SPERRE: unabhaengig vom Verletzungsstatus. Ohne diesen Zweig fehlte ein gesunder Gesperrter hier, und ein Genesender mit Sperre fiel
+  // mit der D1-Buchung ("recovering" wird "healthy") wieder aus der Menge -- der Arena-Vorlauf von Disziplin 2 passte dann nicht mehr.
+  for (const sperre of gameState.seasonState?.kartenKonto?.sperren ?? []) {
+    if (!sperreFuer(gameState, sperre.spielerId, matchdayId)) continue;
+    const team = getRosterTeamForPlayer(gameState, sperre.spielerId);
+    if (team) gesperrt.add(buildMatchdayUseKey(team, sperre.spielerId));
+  }
   if (kandidaten.length === 0) return gesperrt;
   const hergestellt: GameState = {
     ...gameState,
