@@ -72,7 +72,8 @@ function gemeinsameSiege(gameState: GameState, teamId: string): Map<string, numb
     const je = new Map<string, Set<string>>();
     for (const e of draft.entries) {
       if (!siege.has(`${draft.matchdayId}|${e.disciplineId}`)) continue;
-      je.set(e.disciplineId, (je.get(e.disciplineId) ?? new Set<string>()).add(e.activePlayerId || e.playerId));
+      // `activePlayerId` ist die Kaderplatz-Kennung, nicht der Spieler.
+      je.set(e.disciplineId, (je.get(e.disciplineId) ?? new Set<string>()).add(e.playerId));
     }
     for (const ids of je.values()) {
       const liste = [...ids].sort();

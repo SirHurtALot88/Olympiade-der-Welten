@@ -97,7 +97,7 @@ function spielstand(extra: Extra = {}): GameState {
         TEAMS.flatMap((t) => [1, 2].map((d) => ({ matchdayResultId: `r-${matchdayId}`, teamId: t, disciplineId: `d${d}`, rank: 5, teamPoints: punkte(t, i + 1) }))),
       ),
       lineupDrafts: TAGE.slice(0, spieltag - 1).flatMap((matchdayId) =>
-        TEAMS.map((t) => ({ teamId: t, seasonId: "season-1", matchdayId, entries: spieler.filter((p) => p.id.startsWith(t) && !extra.bank?.includes(p.id)).map((p, i) => ({ playerId: p.id, disciplineId: i % 2 ? "d2" : "d1" })) })),
+        TEAMS.map((t) => ({ teamId: t, seasonId: "season-1", matchdayId, entries: spieler.filter((p) => p.id.startsWith(t) && !extra.bank?.includes(p.id)).map((p, i) => ({ playerId: p.id, activePlayerId: `roster-${p.id}`, disciplineId: i % 2 ? "d2" : "d1" })) })),
       ),
       playerAvailabilityState: (extra.verletzt ?? []).map((v) => ({ playerId: v.id, teamId: HEIM, fatigue: 0, injuryStatus: "injured", injuryUntilMatchday: v.bis, injuredAtSeasonId: "season-1", injuredAtMatchdayId: TAGE[spieltag - 2] })),
     },
