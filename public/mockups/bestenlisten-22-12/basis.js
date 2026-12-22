@@ -81,7 +81,7 @@ function tip(titel, zeilen = [], fuss = "") {
 })();
 
 // Teams mit Wappen (Namen aus data/generated/team-logo-map.json). MEIN = aktives Team des Betrachters (im Spiel activeManagerTeamId).
-const TEAMS = { "A-A": "Armageddon Aftermath", "B-B": "Blazing Beasts", "B-P": "Black Panthers", "C-C": "Cash Creators", "C-S": "Cold Steel", "D-L": "Dire Legion", "D-P": "Death Peaches", "G-G": "Golden Gladiators", "H-R": "Hell Raisers", "L-K": "Lost Kingdom", "L-R": "Last Ride", "M-M": "Mayhem Mavericks", "M-S": "Mortal Sin", "N-N": "Nunchuck Ninjas", "N-W": "Natures Wrath", "P-C": "Pirate Crew", "P-S": "Project Suicide", "R-C": "Royal Court", "R-L": "Raging Lunatics", "R-R": "Riptide Rivers", "S-C": "Stronghold Crusaders", "S-S": "Silver Soldiers", "T-C": "The Chantry", "T-G": "The Giants", "T-T": "Terrible Teachers", "U-A": "Undercover Agents", "V-D": "Vicious & Delicious", "V-V": "Vigorous Vikings", "V-W": "Vigilante Wranglers", "W-D": "Well Done", "W-L": "Wrecking Legionnaires", "W-W": "Wicked Wizards", "Z-H": "Zero Heroes" };
+const TEAMS = { "A-A": "Armageddon Aftermath", "B-B": "Blazing Beasts", "B-P": "Black Panthers", "C-C": "Cash Creators", "C-D": "Catch of the Day", "C-K": "Crownless Kings", "C-S": "Cold Steel", "D-L": "Dire Legion", "D-P": "Death Peaches", "G-G": "Golden Gladiators", "H-R": "Hell Raisers", "H-T": "Hostile Takeover", "L-B": "Late Bloomers", "L-D": "Loaded Dice", "L-K": "Lost Kingdom", "L-R": "Last Ride", "M-M": "Mayhem Mavericks", "M-S": "Mortal Sin", "N-N": "Nunchuck Ninjas", "N-W": "Natures Wrath", "P-C": "Pirate Crew", "P-I": "Pitch Invaders", "P-S": "Project Suicide", "R-C": "Royal Court", "R-L": "Raging Lunatics", "R-R": "Riptide Rivers", "S-C": "Stronghold Crusaders", "S-E": "Side Effects", "S-S": "Silver Soldiers", "T-C": "The Chantry", "T-G": "The Giants", "T-T": "Terrible Teachers", "U-A": "Undercover Agents", "V-D": "Vicious & Delicious", "V-V": "Vigorous Vikings", "V-W": "Vigilante Wranglers", "W-D": "Well Done", "W-L": "Wrecking Legionnaires", "W-W": "Wicked Wizards", "Z-H": "Zero Heroes" };
 const MEIN = "D-P";
 const KLASSE_BER = { Berserker: "POW", Warlord: "POW", Tank: "POW", Sprinter: "SPE", Rogue: "SPE", Charger: "SPE", Mage: "MEN", Overseer: "MEN", Templar: "MEN", Bard: "SOC", Hero: "SOC", Badass: "SOC", Tactician: "SOC" };
 const wappen = (k, kl = "wp") => `<img class="${kl}" src="${LOGO(k)}" alt="" title="">`;
@@ -90,16 +90,16 @@ const wappen = (k, kl = "wp") => `<img class="${kl}" src="${LOGO(k)}" alt="" tit
 function zufall(saat) { let a = saat >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // Rahmen der App: Seitenleiste, Kopfzeile mit den Reitern der Bestenliste und dem Schalter „Saison / Ewig".
-// reiter = aktiver Reiter, zeit = "saison" oder "ewig".
+// reiter = aktiver Reiter, zeit = "saison" oder "ewig"; ohne zeit (Awards) wählt die Seite die Saison selbst.
 function rahmen(reiter, zeit) {
-  const R = [["Spieler", zeit === "ewig" ? "ewig-spieler.html" : "saison-spieler.html"], ["Teams", zeit === "ewig" ? "ewig-teams.html" : "saison-teams.html"], ["Awards", "awards.html"], ["Rekorde"]];
-  const Z = [["Saison 9", "saison", "saison-spieler.html"], ["Ewig", "ewig", "ewig-spieler.html"]];
+  const R = [["Spieler", zeit === "ewig" ? "ewig-spieler.html" : "saison-spieler.html"], ["Teams", "ewig-teams.html"], ["Awards", "saison-awards.html"], ["Rekorde"]];
+  const Z = [["Saison 9", "saison", "saison-spieler.html"], ["Ewig", "ewig", reiter === "Teams" ? "ewig-teams.html" : "ewig-spieler.html"]];
   document.body.insertAdjacentHTML("afterbegin", `<div class="app">
   <aside class="rail"><b></b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="an"></i><i></i><i></i><i></i></aside>
   <div class="top">
     <h1><small>LIGA &amp; STATISTIK</small>Bestenliste</h1>
     <div class="reiter">${R.map(([n, h]) => `<a ${h ? `href="${h}"` : ""} class="${n === reiter ? "an" : ""}">${n}</a>`).join("")}</div>
-    <div class="zeit">${Z.map(([n, k, h]) => `<a href="${h}" class="${k === zeit ? "an" : ""}">${n}</a>`).join("")}</div>
+    ${zeit ? `<div class="zeit">${Z.map(([n, k, h]) => `<a href="${h}" class="${k === zeit ? "an" : ""}">${n}</a>`).join("")}</div>` : ""}
     <div class="rest"><div class="kach">Saison 9 · Spieltag<b>14 / 20</b></div><div class="kach">Kasse<b>55,3 C</b></div><div class="weiter">WEITER</div></div>
   </div>
   <main class="seite" id="seite"></main>
