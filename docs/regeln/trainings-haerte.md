@@ -27,12 +27,12 @@ Unter `wachstumsBremse` = "neu" und `trainingsHaerte` = "neu" (Zahlen `WACHSTUMS
 
 | | vorher L / M / H | nachher L / M / H |
 |---|---|---|
-| Tyrael, Zuwachs je Saison (18 bis 20) | 58 / 58 / 58 | 42 / 58 / 69 |
-| Tyrael, höchster Schnitt | 74,3 / 74,4 / 74,4 | 70,7 / 74,4 / 75,2 |
-| Mittlerer Spieler (44,6), Zuwachs je Saison (18 bis 20) | 42 / 42 / 42 | 31 / 42 / 51 |
-| Mittlerer Spieler, höchster Schnitt | 51,0 / 51,0 / 51,2 | 47,9 / 51,0 / 53,3 |
+| Tyrael, Zuwachs je Saison (18 bis 20) | 58 / 58 / 58 | 41 / 58 / 69 |
+| Tyrael, höchster Schnitt | 73,8 / 73,8 / 73,8 | 70,1 / 73,8 / 75,2 |
+| Mittlerer Spieler (44,6), Zuwachs je Saison (18 bis 20) | 41 / 41 / 41 | 31 / 41 / 50 |
+| Mittlerer Spieler, höchster Schnitt | 49,6 / 49,6 / 49,7 | 46,5 / 49,6 / 51,9 |
 
-Stand mit der angehobenen Förderung aus #2950 (`hebung` 1,1). Spitzentalente nahe an der weichen Grenze gewinnen durch hart am Ende wenig dazu, sind aber früher oben.
+Stand mit der angehobenen Förderung aus #2950 (Endstand c99d7f75, Förderung 0,87 / 1,097 / 1,2). Spitzentalente nahe an der weichen Grenze gewinnen durch hart am Ende wenig dazu, sind aber früher oben.
 
 Erschöpfung am Saisonende und erwartete Verletzungen (unverändert):
 
