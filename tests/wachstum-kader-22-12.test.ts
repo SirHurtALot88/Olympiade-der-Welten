@@ -3,6 +3,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { entwickleOhneKaderNeu } from "@/lib/schatten/welt-entwicklung-rechnung";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { berechneSpieltagsZuwachs } from "@/lib/training/spieltag-training";
+import { einsatzQuote } from "@/lib/training/entwicklung-alter";
 import { fuehreTagZusammen } from "@/lib/training/entwicklung-tag";
 import { kappeZuwachsAufRest } from "@/lib/training/saison-zuwachs-deckel";
 import { kurvenFaktor, kurvenWeich, reinerSchnitt, verteileOhneMengenVerlust, wachstumsZiel, WACHSTUMS_KURVE, zielSchnitt } from "@/lib/training/wachstums-kurve";
@@ -21,6 +22,10 @@ describe("Wachstumskurve: absolute Grenze 78 (Chris, 22.12.)", () => {
     expect(kurvenFaktor(6, ziel)).toBe(0);
     expect(kurvenWeich(10_000, ziel)).toBeLessThanOrEqual(ziel.platz);
     expect(kurvenFaktor(0, wachstumsZiel({ schnitt: 79, alter: 20, grund: 90, quote: 1, skala: 1 }))).toBe(0);
+  });
+  it("die volle Foerderung gibt es mit 15 Einsaetzen aus 20, mehr bringt nichts dazu", () => {
+    expect(zielSchnitt(72, "normal", 90, einsatzQuote(15, 20))).toBeCloseTo(zielSchnitt(72, "normal", 90, einsatzQuote(20, 20)), 6);
+    expect(zielSchnitt(72, "normal", 90, einsatzQuote(12, 20))).toBeLessThan(zielSchnitt(72, "normal", 90, einsatzQuote(15, 20)));
   });
   it("wer mehr spielt, kommt hoeher hinaus", () => {
     expect(zielSchnitt(72, "normal", 90, 0.9)).toBeGreaterThan(zielSchnitt(72, "normal", 90, 0.57));
