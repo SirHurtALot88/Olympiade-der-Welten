@@ -5419,6 +5419,8 @@ export type SeasonState = {
   listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */
   kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_VOLLE_KADER (22.12., lib/resolve/ausland-volle-kader.ts): Wechselliste der laufenden Saison. */
+  auslandVolleKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDS_GM (22.12., lib/resolve/auslands-gm.ts): Wechselliste der laufenden Saison. */
   auslandsGm?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */

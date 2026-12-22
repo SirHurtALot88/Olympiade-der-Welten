@@ -12,7 +12,7 @@ import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
 import { gmReserve, gmVonKlub } from "./auslands-gm";
-import { kaderZielVon, runde } from "./schatten-kern";
+import { kaderWunschVon, runde } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
@@ -62,7 +62,7 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
   if (unterhalt > 0) bucheKonto(team.id, "gebaeude_unterhalt", -unterhalt);
   kasse = runde(kasse - unterhalt);
   const gehaelter = team.spieler.reduce((a, v) => a + v.g, 0);
-  const ziel = kaderZielVon(team.k, bremse, team);
+  const ziel = kaderWunschVon(team.k, bremse, team);
   const mindestKader = Math.min(GELD_VERTEILUNG.bau.mindestKader, Math.floor(ziel));
   // SAISON_KREDIT (22.12., `saisonLuecke` gesetzt): mit offenem Kredit wird nicht gebaut, und was die kommende Saison ueber den Einnahmen kostet, bleibt liegen.
   const kreditSperre = saisonLuecke != null && schattenRestschuld(team) > 0.004;
