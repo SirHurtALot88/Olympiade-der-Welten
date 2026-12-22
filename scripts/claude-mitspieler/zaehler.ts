@@ -11,15 +11,13 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
-import { angebotsGehaltJeLand } from "@/lib/schatten/auslands-angebote";
+import { angebotsGehaltJeLand, auslandsPlanEinnahmen } from "@/lib/schatten/auslands-angebote";
 import { bereiteKaeufer, pruefeKaufMitSicht } from "@/lib/schatten/auslands-kern";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { auslandsPreisFuerSpieler } from "@/lib/schatten/auslands-preis";
-import { auslandsEinnahmen } from "@/lib/schatten/schatten-kern";
 import { mitLohnKlassen } from "@/lib/schatten/schatten-lohn";
 import { SCHATTEN_STAMM, unserBestes6Von } from "@/lib/schatten/schatten-spielstand";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -31,20 +29,20 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 const ZIEL_PUNKTE = /^(nach-draft|s\d+-spieltag-(3|10)|s\d+-nach-verlaengern)$/;
 
 /**
- * KLUBS OHNE ZIEL je Auslandsliga, mit derselben Pruefung wie das Spiel (Rolle, Gehaltsforderung). Waehrend der Saison rechnet das Spiel die Einnahmen nach der
- * freien Formel, beim Saisonwechsel (`wechsel`) nach dem Sponsor-Topf. Grund je Klub ohne Ziel: Geld vor Passung, denn wer an Gehalt oder Kasse scheitert,
+ * KLUBS OHNE ZIEL je Auslandsliga, mit derselben Pruefung wie das Spiel (Rolle, Gehaltsforderung, Einnahmen aus `auslandsPlanEinnahmen`). Grund je Klub ohne Ziel: Geld vor Passung, denn wer an Gehalt oder Kasse scheitert,
  * haette den Spieler gebrauchen koennen.
  */
-function zaehleZiele(gs: any, wechsel: boolean) {
+export function zaehleZiele(gs: any) {
   const welt = gs.schattenWelt;
   if (!welt) return null;
   return mitLohnKlassen(gs, () => {
-    const mw = new Map<string, number>(gs.players.map((p: any) => [p.id, p.marketValue]));
+    // Der Marktwert des Spiels, nicht der Rohwert am Spieler (sonst zaehlt das Werkzeug anders als die Kaufpruefung).
+    const mw = new Map<string, number>(gs.players.map((p: any) => [p.id, marktwertFuer(gs, p) ?? 0]));
     const spieler = new Map<string, any>(gs.players.map((p: any) => [p.id, p]));
     const gehalt = new Map<string, ReturnType<typeof angebotsGehaltJeLand>>();
     for (const r of gs.rosters) if (spieler.has(r.playerId)) gehalt.set(r.playerId, angebotsGehaltJeLand(gs, spieler.get(r.playerId), r));
     const stammVon = new Map(SCHATTEN_STAMM.map((x) => [x.id, x] as const));
-    const plan = wechsel && auslandBuchungFuer(gs) === "neu" ? auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: "neu", ligageld: welt.ligageld ? {} : null }).plan : null;
+    const plan = auslandsPlanEinnahmen(gs);
     const bezug = unserBestes6Von(gs);
     const bremse = schattenBremseFuer(gs);
     const markt = auslandMarktAktivFuer(gs);
@@ -53,7 +51,7 @@ function zaehleZiele(gs: any, wechsel: boolean) {
     for (const klub of welt.teams) {
       const stamm = stammVon.get(klub.id);
       if (!stamm) continue;
-      const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: (id) => mw.get(id), unserBestes6: bezug, bremse, markt, einnahmenPlan: plan?.get(klub.id) });
+      const sicht = bereiteKaeufer({ team: klub, stamm, mwVon: (id) => mw.get(id), unserBestes6: bezug, bremse, markt, einnahmenPlan: plan.get(klub.id) });
       const gruende: Record<string, number> = {};
       let erlaubt = 0;
       for (const r of gs.rosters) {
@@ -168,7 +166,7 @@ export function erstelleZaehler(saveId: string, ordner: string) {
       klubs,
       orte,
       neu,
-      ziele: ZIEL_PUNKTE.test(label) ? zaehleZiele(gs, label.endsWith("nach-verlaengern")) : undefined,
+      ziele: ZIEL_PUNKTE.test(label) ? zaehleZiele(gs) : undefined,
     };
     fs.appendFileSync(datei, `${JSON.stringify(zeile)}\n`);
     vorher = gameState;
