@@ -503,6 +503,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",
   morale_contract_length_limited: "Die Moral begrenzt die Laufzeit — wähle eine kürzere.",
   morale_refuses_extension: "Der Spieler lehnt eine Verlängerung aktuell ab (Moral).",
+  unter_schmerzgrenze: "So weit unter seinem heutigen Gehalt verlängert er nicht.",
   morale_refuses_former_team: "Der Spieler will nicht zum früheren Team zurück.",
   salary_expectation_high: "Die Forderung liegt deutlich über dem heutigen Gehalt.",
   contract_expiring: "Vertrag läuft aus.",

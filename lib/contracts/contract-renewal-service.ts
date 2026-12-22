@@ -3,11 +3,12 @@ import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerun
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { friereKaufErwartungEin } from "@/lib/board/transfer-bilanz";
-import { waehleKaderSicherungVerlaengerungen } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { waehleKaderSicherungVerlaengerungen, waehleSicherungMitZweiJahren } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { vertragsendeOhneGeldAktivFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { createHash, randomUUID } from "node:crypto";
 
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -1156,6 +1157,7 @@ function buildNegotiationPreviewForRoster(input: {
     offeredSalary: input.offeredSalary,
     salaryDemandFactor: input.salaryDemandFactor ?? null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
+    schmerzgrenze: schmerzgrenzeFuer(gameState, input.player, input.rosterEntry),
     ...planBeschriftungsBasis(gameState),
   });
 }
@@ -1317,10 +1319,13 @@ function buildPreviewRow(input: {
   // LAUFZEIT-PLAN: der Treue-Nachlass bleibt klein, zusammen mit dem Laufzeit-Nachlass hoechstens rund 8 %.
   const treueNachlass = resolveLengthSecurityDiscount(morale, recommendedLength, teamStrategyProfile);
   const lengthSecurityDiscount = laufzeitNachlassFuer(save.gameState) ? Math.min(LAUFZEIT_PLAN.TREUE_NACHLASS_MAX, treueNachlass) : treueNachlass;
-  const moraleAdjustedRenewalSalary =
+  const nachNachlass =
     moraleSalaryBase != null && lengthSecurityDiscount > 0
       ? roundMoney(moraleSalaryBase * (1 - lengthSecurityDiscount)) ?? moraleSalaryBase
       : moraleSalaryBase;
+  // SCHMERZGRENZE: Moral und Treue-Nachlass druecken nicht darunter.
+  const boden = schmerzgrenzeFuer(save.gameState, player, entry);
+  const moraleAdjustedRenewalSalary = boden && nachNachlass != null ? Math.max(nachNachlass, boden.gehalt) : nachNachlass;
   const marketValue = player ? resolvePlayerEconomyContract({ player, rosterEntry: entry }).marketValue : null;
   const exit = buildContractExitValue(save.gameState, player, entry);
   const renewalCashGate = buildAiRenewalCashGate({
@@ -1939,6 +1944,26 @@ export function computeSeasonEndContractTick(
       };
     }),
   ]);
+  const sicherungZweiJahre = waehleSicherungMitZweiJahren(
+    sourceState,
+    sourceState.rosters.map((entry) => {
+      const row = rowsByRosterId.get(entry.id);
+      const tick = statusAfterSeasonTick(sourceState, entry);
+      const neu =
+        row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) &&
+        !istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId) && !nichtHaltbar.has(entry.id);
+      const unterschrieben = istVorDerAlterungUnterschrieben(sourceState, entry);
+      const laeuftAus = !unterschrieben && tick.nextStatus === "out_of_contract";
+      return {
+        rosterId: entry.id,
+        teamId: entry.teamId,
+        bleibt: !laeuftAus || neu,
+        endetNaechsteSaison: laeuftAus ? row?.recommendedLength === 1 : (unterschrieben ? entry.contractLength : tick.nextLength) === 1,
+        gesichert: laeuftAus && sicherung.has(entry.id),
+        alter: alterVonSpieler(sourceState, entry.playerId),
+      };
+    }),
+  );
   for (const entry of sourceState.rosters) {
     // Gerade unterschrieben: der Vertrag bleibt, wie er ist — Laufzeit, Gehaltsplan und Status zaehlen schon ab der kommenden Saison.
     if (istVorDerAlterungUnterschrieben(sourceState, entry)) {
@@ -1993,7 +2018,7 @@ export function computeSeasonEndContractTick(
         const bridgeRenew =
           row.renewalBlockReason === "heuristic" &&
           (teamReleaseCounts.get(entry.teamId) ?? 0) >= MAX_RELEASES_PER_TEAM_PER_TICK;
-        const renewLength = gesichert || bridgeRenew ? 1 : row.recommendedLength;
+        const renewLength = gesichert ? (sicherungZweiJahre.has(entry.id) ? 2 : 1) : bridgeRenew ? 1 : row.recommendedLength;
         const nextContractSchedule = buildContractSalarySchedule({
           annualSalary: newSalary,
           contractLength: renewLength,
@@ -2872,3 +2897,4 @@ export function applyContractRenewalAction(input: {
     contractEvent: event,
   };
 }
+import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";

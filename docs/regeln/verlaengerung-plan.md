@@ -9,6 +9,8 @@
 3. Die KI verlängert ab Spieltag 2 bis Gesamt−3, je Klub die wichtigsten Spieler (Marktwert) zuerst.
 4. Die Spanne aus dem Laufzeit-Plan meint die Saisons **nach** der laufenden, darum mitten in der Saison eine Saison mehr (höchstens 5). Wer nicht zu den Alten zählt, bekommt mindestens zwei kommende Saisons. „Kasse eng“ erlaubt mitten in der Saison 3 statt 2.
 5. Gescheiterte Verlängerungen (Kasse, Forderung, Spieler lehnt ab, Gehaltstopf) stehen in `seasonState.gescheiterteVerlaengerungen`, je Saison und Spieler einmal.
+6. **Schmerzgrenze** (PM 22.12.): beim eigenen Klub lehnt ein Spieler unter 70 % seines heutigen Gehalts ab, ab 31 oder bei starker Überbezahlung (über dem Doppelten des heutigen Markts) erst unter 50 %. Der Klub darf ihn dann gehen lassen. Für Vereinslose gilt nichts davon (`lib/contracts/gehalts-schmerzgrenze.ts`).
+7. **Höchstens die Hälfte** läuft je Klub in derselben Saison aus: gesicherte Verlängerungen (`kader-sicherung.md`) gehen dafür notfalls über zwei Jahre, die Jüngsten zuerst, ab 34 nie.
 
 Code: `lib/contracts/ki-verlaengerung-in-saison.ts`, `verlaengerung-in-saison.ts`, `laufzeit-plan-spielstand.ts`, `verlaengerung-scheitern.ts`.
 
@@ -25,9 +27,10 @@ Code: `lib/contracts/ki-verlaengerung-in-saison.ts`, `verlaengerung-in-saison.ts
 | während der Saison verlängert | 0 | 475 (rund 30 je Spieltag) |
 | am Saisonwechsel verlängert | 513 | 38 |
 | gehen auf den Markt | 16 | 16 |
-| läuft Ende Saison 2 aus, Ø je Team | 27 % | 30 % |
+| läuft Ende Saison 2 aus, Ø je Team | 27 % | 28 % |
 | Teams über einem Drittel | 3 | 12 |
-| Gehaltssumme Saison 2 (ohne Zukäufe) | 2370 | 2287 |
+| Teams über der Hälfte | 2 | 0 |
+| Gehaltssumme Saison 2 (ohne Zukäufe) | 2370 | 2326 |
 | gescheitert | nicht gezählt | 31 (27 Kasse, 4 Spieler) |
 
 Die Teams über einem Drittel kommen vor allem aus Spielern ab 34, die nur eine Saison bekommen.

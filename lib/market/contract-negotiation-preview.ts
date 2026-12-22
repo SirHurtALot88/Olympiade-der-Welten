@@ -74,6 +74,8 @@ type NegotiationPreviewInput = {
    * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
    */
   salaryDemandFactor?: number | null;
+  /** SCHMERZGRENZE beim Verlaengern (`lib/contracts/gehalts-schmerzgrenze.ts`): darunter lehnt der Spieler ab. */
+  schmerzgrenze?: { gehalt: number; anteil: number } | null;
   /**
    * GEHALTSKURVE (Scheibe L1, `lib/contracts/gehaltskurve.ts`): Statusfaktor nach Marktwert-Perzentil auf das Basisgehalt eines NEUEN
    * Vertrags; `null`/1 solange der Stempel `gehaltskurve` alt ist. Steht ausserhalb der Klammer 0,5 bis 1,45 der Forderung.
@@ -2171,6 +2173,18 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     expectedSalary = roundMoney(expectedSalary * input.salaryDemandFactor, 2);
   }
 
+  const boden = input.schmerzgrenze && input.schmerzgrenze.gehalt > 0 ? input.schmerzgrenze : null;
+  if (boden && expectedSalary != null && expectedSalary > 0 && expectedSalary < boden.gehalt) {
+    pushDemandBreakdown(demandBreakdown, {
+      key: "schmerzgrenze",
+      label: "Schmerzgrenze",
+      category: "history",
+      multiplier: roundMoney(boden.gehalt / expectedSalary, 4) ?? 1,
+      reason: `Unter ${roundMoney(boden.gehalt, 2)} (${Math.round(boden.anteil * 100)} % vom heutigen Gehalt) verlängert ${pr.er} nicht.`,
+    });
+    expectedSalary = boden.gehalt;
+  }
+
   offeredSalary = offeredSalary ?? expectedSalary ?? baseExpectedSalary;
   if (offeredSalary == null || offeredSalary <= 0) {
     blockingReasons.push("offer_salary_missing");
@@ -2553,6 +2567,11 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     moneyThresholdSalary = roundMoney(D * rMoney, 2);
     acceptThresholdSalary = roundMoney(D * rFull, 2);
     prideCapSalary = roundMoney(D * pride, 2);
+    if (boden) {
+      rejectThresholdSalary = Math.max(rejectThresholdSalary ?? 0, boden.gehalt);
+      moneyThresholdSalary = Math.max(moneyThresholdSalary ?? 0, boden.gehalt);
+      acceptThresholdSalary = Math.max(acceptThresholdSalary ?? 0, boden.gehalt);
+    }
 
     // --- Verdikt (Abschnitt 2.2) — Reihenfolge IST die Entscheidung, kein Vergleich von drei
     // Prozentwerten (das war Defekt 3: argmax ohne echten Mittelbereich). ---
@@ -2574,6 +2593,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         contractShape: contractPreference?.shapePreference ?? contractShape,
       };
       reasons.push(laufzeitForderungSatz(laufzeitBewertung));
+    } else if (boden && offeredSalary < boden.gehalt - 0.005) {
+      verdict = "reject_lowball";
+      warnings.push("unter_schmerzgrenze");
+      reasons.push(`Unter ${roundMoney(boden.gehalt, 2)} (${Math.round(boden.anteil * 100)} % vom heutigen Gehalt) verlängert ${pr.er} nicht.`);
     } else if (baseRatio < rReject) {
       // Der Abbruch misst gegen D0, nicht gegen die trotzig erhoehte Forderung: „Trotz ist
       // Aerger, kein Bruch" (Abschnitt 9.1). Sonst koennte ein Aufschlag, den der Spieler

@@ -10,6 +10,8 @@ import {
   resolveContractRenewalTco,
 } from "@/lib/contracts/contract-renewal-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { waehleSicherungMitZweiJahren } from "@/lib/contracts/kader-sicherung-verlaengerung";
+import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
 function createTeam(partial?: Partial<Team>): Team {
@@ -497,4 +499,31 @@ describe("Verlaengerung-Plan (Stempel verlaengerungPlan, Chris 22.12.)", () => {
     expect(scheiterGrundDerZeile("heuristic")).toBeNull();
     expect(scheiterGrundDerZeile("cash_gate")).toBe("cash_gate");
   });
+
+  it("Schmerzgrenze: unter 70 % lehnt er ab, stark ueberbezahlt erst unter 50 %, ohne Stempel gar nicht", () => {
+    const spieler = createPlayer("p1", { salaryDemand: 6, displaySalary: 6 });
+    const eintrag = createRosterEntry("p1", { contractLength: 1, salary: 10 });
+    const ohne = inSaison({ gespielt: 4, players: [spieler], rosters: [eintrag] });
+    expect(schmerzgrenzeFuer(ohne.gameState, spieler, eintrag)).toBeNull();
+    const save = mitPlan(ohne);
+    expect(schmerzgrenzeFuer(save.gameState, spieler, eintrag)).toEqual({ gehalt: 7, anteil: 0.7 });
+    const teuer = createRosterEntry("p1", { contractLength: 1, salary: 40 });
+    expect(schmerzgrenzeFuer(save.gameState, spieler, teuer)).toEqual({ gehalt: 20, anteil: 0.5 });
+
+    const darunter = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2, offeredSalary: 6.5 });
+    expect(darunter.ok).toBe(false);
+    expect(darunter.negotiationPreview?.verdict).toBe("reject_lowball");
+    expect(darunter.negotiationPreview?.warnings).toContain("unter_schmerzgrenze");
+    const forderung = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 2 });
+    expect(forderung.moraleAdjustedExpectedSalary).toBeGreaterThanOrEqual(7);
+  });
+
+  it("gesicherte Verlaengerungen: laeuft sonst mehr als die Haelfte aus, bekommen die Juengsten zwei Jahre, ab 34 nie", () => {
+    const save = mitPlan(inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] }));
+    const kandidat = (rosterId: string, alter: number) => ({ rosterId, teamId: "A-A", bleibt: false, endetNaechsteSaison: false, gesichert: true, alter });
+    const liste = [kandidat("a", 35), kandidat("b", 20), kandidat("c", 28), kandidat("d", 23)];
+    expect([...waehleSicherungMitZweiJahren(save.gameState, liste)].sort()).toEqual(["b", "d"]);
+    expect(waehleSicherungMitZweiJahren(inSaison({ gespielt: 4, players: [createPlayer("p1")], rosters: [createRosterEntry("p1")] }).gameState, liste).size).toBe(0);
+  });
 });
+
