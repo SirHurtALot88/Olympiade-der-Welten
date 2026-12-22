@@ -14,7 +14,7 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, useDeferredValue } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -485,25 +485,6 @@ export default function EinsatzlisteModern(props: Props) {
     }
     return ergebnis;
   }, [slotsJeSeite, selections, echtZahl]);
-  /**
-   * Werte je Spieler und Platz für „Beste Aufstellung“, „Lücken füllen“ und die Gold-Markierung: dieselbe Zahl wie auf der Karte.
-   * Alle Paare (etwa 13 × 12) kosten eine halbe Sekunde, deshalb erst nach den Karten (`useDeferredValue`).
-   */
-  const echtSpaeter = useDeferredValue(echt);
-  const slotWerte = useMemo(
-    () =>
-      new Map(
-        [...playerBestSlotSummaryByActivePlayerId].map(([id, liste]) => [
-          id,
-          liste.flatMap((e) => {
-            const a = echtSpaeter?.(id, e.slotKey);
-            return a ? [{ ...e, projectedScore: platzZahl(a) }] : [];
-          }),
-        ]),
-      ),
-    [playerBestSlotSummaryByActivePlayerId, echtSpaeter],
-  );
-
   /* ---------------- Gold (Bestbesetzung) und Gegner-Schätzung ---------------- */
   const verletzte = useMemo(() => {
     const ids = new Set<string>();
@@ -517,11 +498,11 @@ export default function EinsatzlisteModern(props: Props) {
     () =>
       goldPruefung({
         slotKeys: slots.map((slot) => slot.key),
-        slotWerteJeSpieler: slotWerte.entries(),
+        slotWerteJeSpieler: playerBestSlotSummaryByActivePlayerId.entries(),
         nameVon: (id) => rosterCardByActivePlayerId.get(id)?.name ?? id,
         ausgeschlossen: verletzte,
       }),
-    [slots, slotWerte, rosterCardByActivePlayerId, verletzte],
+    [slots, playerBestSlotSummaryByActivePlayerId, rosterCardByActivePlayerId, verletzte],
   );
 
   const gegner = useMemo<GegnerSchaetzung>(() => {
@@ -631,7 +612,8 @@ export default function EinsatzlisteModern(props: Props) {
     [kannBedienen, slots, verletzte, meldung, spielerName, kannSpielen, platzVonSpieler, onAssignPlayer, onApplyAssignments, selections, slotName],
   );
 
-  const werteListe = useMemo(() => [...slotWerte.entries()], [slotWerte]);
+  // Gewählt wird nach den Platzwerten MIT Erschöpfungsabzug (Müde nicht einfach setzen); gezeigt wird die echte Stärke.
+  const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()], [playerBestSlotSummaryByActivePlayerId]);
   const verteile = (modus: "optimieren" | "auffuellen") => {
     if (!kannBedienen || !onApplyAssignments) return;
     const v = berechneVerteilung({
@@ -747,7 +729,11 @@ export default function EinsatzlisteModern(props: Props) {
     }
     return [...gesehen.values()];
   }, [candidateGroups, fokusSlot, fokusWert, fokusBesetzer, platzVonSpieler, echtZahl, eignung, gold, belastungFuer]);
-  /** Freie Spieler für einen Platz, die Besten zuerst (nach der echten Stärke auf genau diesem Platz). */
+  /**
+   * Freie Spieler für einen Platz. Gezeigt wird die echte Stärke, die Reihenfolge ist die der Aufstell-Knöpfe: Erschöpfung zählt mit.
+   */
+  const auswahlWert = (id: string, slotKey: string) =>
+    playerBestSlotSummaryByActivePlayerId.get(id)?.find((e) => e.slotKey === slotKey)?.projectedScore ?? -Infinity;
   const kandidatenFuer = (slotKey: string) =>
     kaderZeilen
       .filter((z) => !z.sperre && (!z.platz || z.platz === slotKey) && kannSpielen(z.id, slotKey))
@@ -755,7 +741,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || b.wert - a.wert || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -1200,7 +1186,7 @@ export default function EinsatzlisteModern(props: Props) {
           ) : null}
           <span className="elm-slot__marke">
             {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
-            {verschenkt ? <span className="elm-slot__besser" data-bc-tip={`Besser möglich: Mit einer anderen Verteilung wäre der ganze Kader zusammen um ${f1(kosten)} stärker.`}>besser möglich</span> : null}
+            {verschenkt ? <span className="elm-slot__besser" data-bc-tip={`Besser möglich: Eine andere Verteilung wäre für den ganzen Kader um ${f1(kosten)} besser (Müdigkeit mitgerechnet).`}>besser möglich</span> : null}
           </span>
           {karte && kannBedienen ? (
             <button
@@ -1768,7 +1754,7 @@ export default function EinsatzlisteModern(props: Props) {
       ) : null}
 
       <div className="elm-ab">
-        <span className="bc-gk">Beste Kandidaten</span>
+        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
         {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
         {topKandidaten.map((k, index) => (
           <button key={k.id} type="button" className="elm-kand" disabled={!kannBedienen} onClick={() => setzeAuf(fokusSlot.key, k.id)} data-bc-tip={k.erklaerung}>
@@ -2336,10 +2322,10 @@ export default function EinsatzlisteModern(props: Props) {
 
           <div className="elm-fk">
             <div className="elm-waage" data-testid="elm-waage">
-              <div className="elm-waage__z bc-t" data-testid="elm-waage-wir" data-bc-tip="Groß: Schnitt der echten Stärke auf euren Plätzen (mit Form, Karten, Kapitän und Rolle). Klein: die reine Stärke. Nur die vergleicht der Balken mit dem Gegner.">
-                <small>Wir · Ø echte Stärke</small>
-                {f0(waage.echtVorschau ?? waage.echtSchnitt)}
-                <small>Balken: Stärke {f0(waage.vorschau ?? waage.eigenSchnitt)}</small>
+              <div className="elm-waage__z bc-t" data-testid="elm-waage-wir" data-bc-tip="Groß: der Schnitt der reinen Stärke, auf beiden Seiten gleich gerechnet. Darunter euer Schnitt mit Form, Karten, Kapitän und Rolle; beim Gegner kennt man das noch nicht.">
+                <small>Wir · Ø Stärke</small>
+                {f0(waage.vorschau ?? waage.eigenSchnitt)}
+                <small className="elm-waage__boni">mit Karten und Boni {f0(waage.echtVorschau ?? waage.echtSchnitt)}</small>
               </div>
               <div>
                 {(() => {
@@ -2367,8 +2353,9 @@ export default function EinsatzlisteModern(props: Props) {
                 </div>
               </div>
               <div className="elm-waage__z is-g bc-t">
-                <small>Gegner · nur Stärke</small>
+                <small>Gegner · Ø Stärke</small>
                 {waage.gMin != null && waage.gMax != null ? `${f0(waage.gMin)}–${f0(waage.gMax)}` : "–"}
+                <small className="elm-waage__boni">Boni noch unbekannt</small>
               </div>
             </div>
             {props.wertungsModusBySide?.[seite] ? <WertungsartMarke modus={props.wertungsModusBySide[seite]!} /> : null}

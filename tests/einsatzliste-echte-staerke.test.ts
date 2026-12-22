@@ -196,3 +196,17 @@ describe("Einsatzliste: echte Stärke = Arena-Wert", () => {
     }
   });
 });
+
+describe("Aufstellen wählt wie vorher, nur die gezeigte Zahl ist neu", () => {
+  const quelle = readFileSync("app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx", "utf8");
+
+  it("„Beste Aufstellung“, „Lücken füllen“ und die Gold-Marke rechnen mit den Platzwerten samt Erschöpfungsabzug", () => {
+    expect(quelle).toContain("const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()]");
+    expect(quelle).toContain("slotWerteJeSpieler: playerBestSlotSummaryByActivePlayerId.entries()");
+    expect(quelle).toMatch(/berechneVerteilung\(\{[\s\S]{0,200}werte: werteListe,/);
+  });
+
+  it("die Vorschläge je Platz stehen in derselben Reihenfolge", () => {
+    expect(quelle).toContain("auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey)");
+  });
+});

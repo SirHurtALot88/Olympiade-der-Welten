@@ -209,6 +209,12 @@
   font-weight: 600;
   text-transform: uppercase;
 }
+.elm-waage__z small.elm-waage__boni {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .elm-waage__bar {
   position: relative;
   height: 12px;
