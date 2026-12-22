@@ -26,6 +26,7 @@ import {
   kreditLaeuft,
   kreditSaisonZerlegung,
   kreditZinsBeendeterKredite,
+  rateFuerRestraten,
   ratenJeSaisonFuer,
   ratenKonditionen,
   ratenSicht,
@@ -738,6 +739,52 @@ export function originateLoan(
   };
 
   return { ok: true, loan, reason: null, capacity, terms, gameState: nextGameState };
+}
+
+/**
+ * SAISON_KREDIT (22.12.): je Team und Saison gibt es höchstens EINEN Saison-Kredit. Reicht er nicht, wird derselbe erhöht statt ein zweiter aufgenommen:
+ * Restschuld und Rate wachsen, Zins und Restlaufzeit bleiben. Nur ganze C, nur Bank. Die Auszahlung steht wie jede Vergabe im Kontoauszug.
+ */
+export function stockeSaisonKreditAuf(gameState: GameState, loanId: string, betrag: number): { ok: boolean; loan: LoanRecord | null; gameState: GameState } {
+  const loan = (gameState.seasonState.loans ?? []).find((entry) => entry.loanId === loanId) ?? null;
+  const plus = ganzeMillionen(betrag);
+  if (!loan || loan.zweck !== "saison" || loan.status === "paid" || loan.lenderType !== "bank" || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
+    return { ok: false, loan: null, gameState };
+  }
+  const rest = roundCash(loan.principalOutstanding + plus);
+  const neu: LoanRecord = {
+    ...loan,
+    principalOriginal: roundCash(loan.principalOriginal + plus),
+    principalOutstanding: rest,
+    ...(istRatenKredit(loan)
+      ? (() => {
+          const rate = rateFuerRestraten(rest, loan.interestRatePerSeason, loan.ratenJeSaison!, loan.ratenOffen!);
+          return { rateJeSpieltag: rate, installmentPerSeason: Math.round(rate * loan.ratenJeSaison! * 10) / 10 };
+        })()
+      : { installmentPerSeason: annuityInstallment(rest, loan.interestRatePerSeason, Math.max(1, loan.seasonsRemaining)) }),
+  };
+  const log: LoanOriginationLogRecord = {
+    loanId,
+    seasonId: gameState.season.id,
+    borrowerTeamId: loan.borrowerTeamId,
+    borrowerCashDelta: plus,
+    lenderType: "bank",
+    principal: plus,
+    createdAt: new Date().toISOString(),
+  };
+  return {
+    ok: true,
+    loan: neu,
+    gameState: {
+      ...gameState,
+      teams: gameState.teams.map((team) => (team.teamId === loan.borrowerTeamId ? { ...team, cash: roundCash(team.cash + plus) } : team)),
+      seasonState: {
+        ...gameState.seasonState,
+        loans: (gameState.seasonState.loans ?? []).map((entry) => (entry.loanId === loanId ? neu : entry)),
+        loanOriginationLogs: [...(gameState.seasonState.loanOriginationLogs ?? []), log],
+      },
+    },
+  };
 }
 
 export type LoanSettlementRow = {

@@ -15,6 +15,7 @@ import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kiKaufOhneKreditTragbar } from "@/lib/ai/ki-kredit-sperre";
 import { mindestkaderSperreFrei, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { randomUUID } from "node:crypto";
@@ -205,6 +206,17 @@ function isSystemTransferSellSource(source: string | null | undefined) {
 // re-litigating AI scheduling.
 function isHumanInitiatedTransferSource(source: string | null | undefined) {
   return source == null || source.trim().length === 0;
+}
+
+/**
+ * Vorstand plus SAISON_KREDIT (22.12., `lib/ai/ki-kredit-sperre.ts`): die KI schliesst einen teuren Vertrag nur, wenn die Vorschau bis Saisonende ihn ohne
+ * weiteren Kredit traegt. Derselbe Sperrgrund wie beim Gehaltsrahmen, damit Planer und Anzeige damit umgehen wie bisher.
+ */
+function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, input: Parameters<typeof pruefeKaufGegenVorstandFreigabe>[2]) {
+  const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, teamId, input);
+  if (!vorstand.ok) return vorstand;
+  const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
+  return tragbar ? vorstand : { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
 }
 
 function buildDiverseFreeAgentSlice(items: TransfermarktFreeAgentItem[], limit: number) {
@@ -1298,7 +1310,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       playerId: params.playerId,
     });
     if (frei >= purchasePrice && frei < purchasePrice + handgeldBetrag) handgeldBlocker.push("insufficient_cash_handgeld");
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+    const vorstand = pruefeKaufMitKreditSperre(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetrag,
       salary: contractSalary ?? salary ?? 0,
       rosterBefore,
@@ -1620,7 +1632,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     blockingReasons.push("insufficient_cash");
   }
   if (team && purchasePrice != null && salary != null) {
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+    const vorstand = pruefeKaufMitKreditSperre(gameState, params.teamId, {
       // ABLOESE-RATEN (21.12.): nur der Teil der Ablöse, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison).
       fee: params.abloeseRaten ? Math.min(purchasePrice, params.abloeseRaten.saisonAnteil) : purchasePrice,
       salary,
@@ -3004,7 +3016,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   const handgeldFast = player && salary != null && params.draftFestkonditionen !== true ? handgeldFuerKauf(gameState, player, { jahresgehalt: salary, laufzeit: contractLength, mitAbloese: params.klubAbloese }) : null;
   const handgeldBetragFast = handgeldFast?.betrag ?? 0;
   if (team && purchasePrice != null && salary != null) {
-    const vorstand = pruefeKaufGegenVorstandFreigabe(gameState, params.teamId, {
+    const vorstand = pruefeKaufMitKreditSperre(gameState, params.teamId, {
       fee: purchasePrice + handgeldBetragFast,
       salary,
       rosterBefore: rosterEntries.length,

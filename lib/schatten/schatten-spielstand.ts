@@ -21,7 +21,7 @@ import { schattenHandschriftSchalter } from "@/lib/resolve/schatten-handschrift"
 import { weltEntwicklungFuer } from "@/lib/resolve/welt-entwicklung";
 import { entwicklungAlterNeu6Fuer } from "@/lib/resolve/entwicklung-regel";
 import { entwickleOhneKaderNeu } from "./welt-entwicklung-rechnung";
-import { NIVEAU_SPITZE } from "./schatten-parameter";
+import { NIVEAU_SPITZE, VERWALTUNG } from "./schatten-parameter";
 import { auslandNiveauFuer } from "@/lib/resolve/ausland-niveau";
 import { auslandBuchungFuer } from "@/lib/resolve/ausland-buchung";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -45,7 +45,8 @@ import { auslandAusbauJahr } from "./auslands-ausbau";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
-import { erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { schattenJahresRaten } from "./schatten-kredit";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
 
@@ -286,7 +287,19 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
     seed: `schatten:${gameState.season.id}:${gameState.teams.length}`,
     buchung: auslandBuchungFuer(gameState),
     saisonKredit: saisonKreditAktivFuer(gameState),
+    // Zur Saisonmitte deckt der Kredit die laufende Saison, sonst (Jahresabschluss, Start) die kommende.
+    deckt: fenster === "mitte" ? saison : saison + 1,
   }).welt;
+}
+
+/** SAISON_KREDIT: was je Klub in der kommenden Saison ueber den festen Einnahmen an Gehalt, Verwaltung und Raten anfaellt (dieses Geld wird nicht verbaut). */
+function auslandsSaisonLuecken(gameState: GameState, welt: SchattenWeltDaten): Map<string, number> {
+  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const plan = auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: auslandBuchungFuer(gameState), ligageld: welt.ligageld ? {} : null }).plan;
+  return new Map(welt.teams.map((t) => {
+    const einnahmen = plan.get(t.id) ?? 0;
+    return [t.id, Math.max(0, t.spieler.reduce((a, v) => a + v.g, 0) + VERWALTUNG * einnahmen + schattenJahresRaten(t) - einnahmen)] as const;
+  }));
 }
 
 /** Saisonende, NACH der Marktwert-Neuberechnung: Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen. Rein. */
@@ -373,13 +386,16 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
         buchung: auslandBuchungFuer(gameState),
         passung: baueSchattenPassung(gameState),
       });
-      // AUSBAU (Stempel `geldVerteilung`): nach allen Transfers des Abschlusses, also erst der Kader und dann bauen.
-      if (geldVerteilungAktivFuer(gameState)) weltNeu = auslandAusbauJahr(weltNeu, saison, schattenBremseFuer(gameState));
     }
     return weltNeu;
   }, { saisonende: true });
   // Nur wenn der Abschluss eben gerechnet hat (nie zweimal je Saison); erst NACH dem Zuruecklegen der vorgemerkten Spieler.
-  const fertig = weltNeu.letzterAbschluss > welt.letzterAbschluss ? mitAuslandsKaderSicherung(gameState, weltNeu, "ende", saison) : weltNeu;
+  let fertig = weltNeu;
+  if (weltNeu.letzterAbschluss > welt.letzterAbschluss) {
+    fertig = mitAuslandsKaderSicherung(gameState, weltNeu, "ende", saison);
+    // AUSBAU (Stempel `geldVerteilung`): nach allen Transfers UND nach dem Saison-Kredit, also erst der Kader, dann die Zahlungsfaehigkeit, dann bauen.
+    if (geldVerteilungAktivFuer(gameState)) fertig = auslandAusbauJahr(fertig, saison, schattenBremseFuer(gameState), saisonKreditAktivFuer(gameState) ? auslandsSaisonLuecken(gameState, fertig) : null);
+  }
   return { ...gameState, schattenWelt: fertig };
 }
 

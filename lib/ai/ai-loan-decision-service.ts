@@ -1,7 +1,6 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
-import { ganzeMillionen } from "@/lib/finance/kredit-konditionen-rein";
 import { estimateUpgradeBuyFloorMw, isCashHoardingTeam, isStrategicHoardTeam } from "@/lib/ai/ai-budget-deploy-service";
 import {
   resolveTeamLiquidityBufferTarget,
@@ -411,10 +410,10 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
  * kein Kredit; keine Kreditkapazität → kein Kredit. Deterministisch, kein Zufall.
  */
 export function resolveAiLoanDecision(gameState: GameState, teamId: string): AiLoanDecision {
-  const entscheidung = entscheideKiKredit(gameState, teamId);
-  // SAISON_KREDIT (22.12.): Kredite nur in ganzen C (aufgerundet, `originateLoan` bucht dieselbe Zahl). Ohne Stempel unveraendert.
-  if (!entscheidung.shouldBorrow || !saisonKreditAktivFuer(gameState)) return entscheidung;
-  return { ...entscheidung, loanAmount: ganzeMillionen(entscheidung.loanAmount) };
+  // SAISON_KREDIT (22.12.): die KI nimmt je Saison hoechstens EINEN Kredit, den Saison-Kredit nach dem Kauffenster (`sichereKiZahlungsfaehigkeit`). Ein Kaufkredit
+  // waere ein weiterer: teure Vertraege gibt es nur ohne ihn. Die Kasse im Minus deckt der Saison-Kredit bzw. als letzte Reserve der Kassensturz-Ausgleich.
+  if (saisonKreditAktivFuer(gameState)) return noLoan("saison_kredit_ist_der_einzige");
+  return entscheideKiKredit(gameState, teamId);
 }
 
 function entscheideKiKredit(gameState: GameState, teamId: string): AiLoanDecision {

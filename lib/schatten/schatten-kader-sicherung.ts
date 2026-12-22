@@ -8,10 +8,11 @@
  * kommenden Saison (`auffuellKreditBetrag`); jeder Klub mit negativer Kasse leiht den Fehlbetrag (bei uns `applyInsolvencyBackstop`).
  *
  * SAISON_KREDIT (22.12., Stempel `saisonKredit`): wie bei uns EIN Kredit je Saison, in ganzen C mit etwas Luft, der die Vorschau bis zum Saisonende deckt
- * (Kasse + feste Einnahmen - Gehalt - Unterhalt - Raten), für jeden Klub; ein zweiter nur bei negativer Kasse oder deutlich schlechterer Vorschau.
+ * (Kasse + feste Einnahmen - Gehalt - Unterhalt - Raten), für jeden Klub. Ein zweiter wird nie aufgenommen: steht die Kasse trotzdem im Minus, wird
+ * derselbe Kredit erhöht. Gezählt wird die Saison, die der Kredit DECKT (am Jahresabschluss die kommende, zur Saisonmitte die laufende).
  */
 import { auffuellKreditBetrag } from "@/lib/finance/auffuell-kredit";
-import { computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS, SAISON_KREDIT_DEUTLICH, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
+import { annuityInstallment, computeLoanTerms, INSOLVENCY_BACKSTOP_TERM_SEASONS, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
@@ -43,11 +44,13 @@ export function sichereAuslandsKader(input: {
   buchung?: AuslandBuchungModus;
   /** Stempel `saisonKredit`: ein Kredit je Saison in ganzen C statt der Einzelbetraege. */
   saisonKredit?: boolean;
+  /** Stempel `saisonKredit`: die Saison, die dieser Kredit deckt (fehlt = `saison`). */
+  deckt?: number;
 }): AuslandsSicherungErgebnis {
   kontoSaison(input.saison);
   const rng = zufall(saatAus(`${input.seed}:sicherung:${input.kennung}`));
   const stammVon = new Map(input.stamm.map((s) => [s.id, s] as const));
-  const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
+  const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })), ...(alt.kredite ? { kredite: alt.kredite.map((k) => ({ ...k })) } : {}) }));
   // Guenstigste zuerst (das Gehalt folgt dem Marktwert).
   const pool = input.freiePool.filter((s) => s.mw > 0).sort((a, b) => a.mw - b.mw || (a.id < b.id ? -1 : 1));
   const aufgefuellt = new Set<string>();
@@ -85,14 +88,25 @@ export function sichereAuslandsKader(input: {
           restAnteil: 1,
         })
       : auffuellKreditBetrag({ kasse: team.kasse, auffuellKosten: 0, gehaltSumme: 0, unterhalt: 0, kreditRaten: 0, festeEinnahmen: 0, restAnteil: 0 });
+    const deckt = input.deckt ?? input.saison;
+    const laufend = input.saisonKredit ? (team.kredite ?? []).find((k) => k.saison === deckt) ?? null : null;
     if (input.saisonKredit) {
-      const schon = (team.kredite ?? []).some((k) => k.saison === input.saison);
-      if (schon && team.kasse >= 0 && betrag <= SAISON_KREDIT_DEUTLICH) continue;
+      // Mit laufendem Saison-Kredit nur bei Kasse im Minus: eine bloss schlechtere Vorschau loest nichts aus.
+      if (laufend && team.kasse >= 0) continue;
       betrag = saisonKreditBetragFuer(betrag);
     }
     if (betrag <= 0) continue;
+    if (laufend) {
+      laufend.rest = runde(laufend.rest + betrag);
+      laufend.rate = annuityInstallment(laufend.rest, laufend.zins, Math.max(1, laufend.raten));
+      team.kredite = team.kredite!.map((k) => (k === laufend ? { ...laufend } : k));
+      bucheKonto(team.id, "kredit_aufnahme", betrag);
+      team.kasse = runde(team.kasse + betrag);
+      kredite.push({ teamId: team.id, betrag });
+      continue;
+    }
     const konditionen = computeLoanTerms({ principal: betrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: SCHATTEN_KREDIT_FINANZWERT });
-    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins: konditionen.interestRatePerSeason, rate: konditionen.installmentPerSeason, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS, ...(input.saisonKredit ? { saison: input.saison } : {}) }];
+    team.kredite = [...(team.kredite ?? []), { rest: betrag, zins: konditionen.interestRatePerSeason, rate: konditionen.installmentPerSeason, raten: INSOLVENCY_BACKSTOP_TERM_SEASONS, ...(input.saisonKredit ? { saison: deckt } : {}) }];
     bucheKonto(team.id, "kredit_aufnahme", betrag);
     team.kasse = runde(team.kasse + betrag);
     kredite.push({ teamId: team.id, betrag });

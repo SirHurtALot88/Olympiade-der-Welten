@@ -10,6 +10,7 @@
  *   Verlaengerungsreserve = `verlaengerungAnteil` x Gehaelter der Vertraege, die am Saisonende auslaufen
  *   Mit Kaufzielen auf der Merkliste nur die Haelfte (geplante Kaeufe gehen vor).
  */
+import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -36,15 +37,17 @@ export function kiBaugeld(i: KiBauKasse): number {
   return Math.max(0, i.kaufziele ? frei / 2 : frei);
 }
 
-/** Das Baugeld eines Teams heute; `null` = Regel aus (dann gilt nichts Zusaetzliches). */
+/** Das Baugeld eines Teams heute; `null` = beide Regeln aus (dann gilt nichts Zusaetzliches). */
 export function kiBaugeldFuerTeam(gameState: GameState, teamId: string): number | null {
-  if (!geldVerteilungAktivFuer(gameState)) return null;
+  // SAISON_KREDIT (22.12., `lib/ai/ki-kredit-sperre.ts`): Kreditgeld ist kein Baugeld, mit offenem Saison-Kredit wird nicht gebaut.
+  const kreditGrenze = kiBauKreditGrenze(gameState, teamId);
+  if (!geldVerteilungAktivFuer(gameState)) return kreditGrenze;
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId);
   const gehaelter = kader.reduce((s, r) => s + (r.salary ?? 0), 0);
   const mindestKader = Math.max(GELD_VERTEILUNG.bau.mindestKader, team.rosterMinTarget ?? 0);
-  return kiBaugeld({
+  const luxus = kiBaugeld({
     kasse: team.cash ?? 0,
     ruecklage: Math.max(0, (team.cash ?? 0) - freiesGeldNachRuecklage(gameState, teamId)),
     gehaelter,
@@ -54,6 +57,7 @@ export function kiBaugeldFuerTeam(gameState: GameState, teamId: string): number 
     auslaufendeGehaelter: kader.filter((r) => r.contractLength <= 1).reduce((s, r) => s + (r.salary ?? 0), 0),
     kaufziele: kiMerklisteFuerTeam(gameState, teamId).length > 0,
   });
+  return kreditGrenze == null ? luxus : Math.min(luxus, kreditGrenze);
 }
 
 /** Darf die KI jetzt eine Stufe fuer `kosten` bauen? Ohne die Regel immer. */

@@ -12,7 +12,7 @@ import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
 import { kaderZielVon, runde } from "./schatten-kern";
-import { schattenJahresRaten } from "./schatten-kredit";
+import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
 
@@ -46,7 +46,7 @@ export function ausbauUnterhalt(anzahl: number): number {
  * Ein Klub, eine Saison: erst Unterhalt (was er nicht bezahlen kann, wird stillgelegt), dann bauen aus `jahresAnteil` des Baugelds.
  * `saison` ist die eben abgeschlossene Saison.
  */
-export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenBremseModus | undefined): SchattenTeam {
+export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenBremseModus | undefined, saisonLuecke: number | null = null): SchattenTeam {
   let stufe = Math.min(AUSBAU_STUFEN.length, team.ausbau ?? 0);
   let kasse = team.kasse;
   while (stufe > 0 && ausbauUnterhalt(stufe) > Math.max(0, kasse)) stufe -= 1;
@@ -56,11 +56,13 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
   const gehaelter = team.spieler.reduce((a, v) => a + v.g, 0);
   const ziel = kaderZielVon(team.k, bremse, team);
   const mindestKader = Math.min(GELD_VERTEILUNG.bau.mindestKader, Math.floor(ziel));
-  let rest =
+  // SAISON_KREDIT (22.12., `saisonLuecke` gesetzt): mit offenem Kredit wird nicht gebaut, und was die kommende Saison ueber den Einnahmen kostet, bleibt liegen.
+  const kreditSperre = saisonLuecke != null && schattenRestschuld(team) > 0.004;
+  let rest = kreditSperre ? 0 :
     GELD_VERTEILUNG.ausland.jahresAnteil *
     kiBaugeld({
       // Die Raten der kommenden Saison sind schon vergeben (`bedieneKredite` zieht sie am naechsten Abschluss ab) und werden nicht verbaut.
-      kasse: kasse - schattenJahresRaten(team),
+      kasse: kasse - Math.max(schattenJahresRaten(team), saisonLuecke ?? 0),
       ruecklage: RUECKLAGE_ANTEIL * gehaelter,
       gehaelter,
       kader: team.spieler.length,
@@ -81,8 +83,8 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
 }
 
 /** Die ganze Welt nach dem Jahresabschluss `saison`; die Kontinent-Zeilen des Verlaufs ziehen Kasse und Vermoegen mit. */
-export function auslandAusbauJahr(welt: SchattenWeltDaten, saison: number, bremse: SchattenBremseModus | undefined): SchattenWeltDaten {
-  const teams = welt.teams.map((t) => ausbauJahr(t, saison, bremse));
+export function auslandAusbauJahr(welt: SchattenWeltDaten, saison: number, bremse: SchattenBremseModus | undefined, luecken: ReadonlyMap<string, number> | null = null): SchattenWeltDaten {
+  const teams = welt.teams.map((t) => ausbauJahr(t, saison, bremse, luecken ? luecken.get(t.id) ?? 0 : null));
   const ausgegeben = new Map<string, number>();
   teams.forEach((t, i) => ausgegeben.set(t.k, (ausgegeben.get(t.k) ?? 0) + welt.teams[i]!.kasse - t.kasse));
   const verlauf = welt.verlauf.map((z) => {

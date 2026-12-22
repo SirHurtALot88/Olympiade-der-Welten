@@ -5,14 +5,15 @@
  * KEINE ZWEITE PROGNOSE: die Vorschau ist die der Finanzseite (`buildFinanzSeiteModell`: Kasse, erwartete Spieltag-Buchungen mit Gehalt, TV-Geld, Sponsor,
  * Gebaeude und Kreditraten, dann die Saisonabrechnung aus der GuV). Hier wird nur der tiefste Stand ab heute gelesen und daraus EIN Kredit gerechnet.
  *
- * KI-Teams nehmen ihn selbst (`sichereKiZahlungsfaehigkeit`: am Fensterschluss und nach jedem gebuchten Spieltag). Menschen bekommen nichts automatisch,
- * sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
+ * KI-Teams nehmen ihn selbst (`sichereKiZahlungsfaehigkeit`: NACH dem Kauffenster und nach jedem gebuchten Spieltag), höchstens EINEN je Saison. Läuft die
+ * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
+ * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
-import { computeLoanTerms, SAISON_KREDIT_DEUTLICH, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
-import { originateLoan } from "@/lib/finance/loan-service";
+import { computeLoanTerms, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
+import { originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -85,21 +86,45 @@ export function saisonKreditVorschlag(gameState: GameState, teamId: string, prog
   return { betrag, laufzeit, tief: vorher.tief, tiefDanach };
 }
 
+/** Der Saison-Kredit dieser Saison, der noch läuft (den erhöht die KI, statt einen zweiten zu nehmen). */
+function laufenderSaisonKredit(gameState: GameState, teamId: string): LoanRecord | null {
+  return saisonKrediteDerSaison(gameState, teamId).find((loan) => loan.status !== "paid") ?? null;
+}
+
 /**
- * Braucht ein Team JETZT einen (weiteren) Saison-Kredit? Ohne Saison-Kredit dieser Saison: sobald die Vorschau ins Minus zeigt. Mit einem: erst, wenn die
- * Prognose deutlich danebenliegt, die Kasse jetzt bzw. nach dem naechsten Spieltag im Minus stuende oder kein Spieltag mehr offen ist (nie jeden Spieltag ein Kleinbetrag).
+ * Braucht ein Team JETZT Geld? Ohne Saison-Kredit dieser Saison: sobald die Vorschau ins Minus zeigt. Mit einem: nur, wenn die Kasse jetzt oder nach dem
+ * nächsten Spieltag wirklich im Minus stünde oder kein Spieltag mehr offen ist (dann wird er erhöht; eine bloß schlechtere Prognose löst nichts aus).
  */
 export function saisonKreditFaellig(gameState: GameState, teamId: string, prognose: KassenPrognose): boolean {
   if (prognose.tief >= -0.049) return false;
   // Ohne offenen Spieltag bleibt nur noch die Saisonabrechnung: jetzt oder nie.
   if (saisonKrediteDerSaison(gameState, teamId).length === 0 || prognose.naechster == null) return true;
-  return prognose.tief < -SAISON_KREDIT_DEUTLICH || prognose.kasse < -0.049 || (prognose.naechster ?? 0) < -0.049;
+  return prognose.kasse < -0.049 || prognose.naechster < -0.049;
+}
+
+/** Den laufenden Saison-Kredit so weit erhöhen, dass die Vorschau wieder deckt. */
+function erhoeheSaisonKredit(gameState: GameState, loan: LoanRecord, prognose: KassenPrognose): { gameState: GameState; betrag: number; loan: LoanRecord } | null {
+  let stand = gameState;
+  let betrag = 0;
+  let fehlt = saisonKreditBetragFuer(-prognose.tief);
+  let neu = loan;
+  for (let i = 0; i < NACHRECHNEN_MAX && fehlt > 0; i += 1) {
+    const schritt = stockeSaisonKreditAuf(stand, loan.loanId, fehlt);
+    if (!schritt.ok || !schritt.loan) break;
+    stand = schritt.gameState;
+    neu = schritt.loan;
+    betrag += fehlt;
+    const tief = kassenPrognose(stand, loan.borrowerTeamId).tief;
+    fehlt = tief >= -0.049 ? 0 : saisonKreditBetragFuer(-tief);
+  }
+  return betrag > 0 ? { gameState: stand, betrag, loan: neu } : null;
 }
 
 export type SaisonKreditAufnahme = { teamId: string; betrag: number; laufzeit: number; tief: number };
 
 /**
- * Jedes KI-Team, dessen Vorschau ins Minus zeigt, nimmt seinen Saison-Kredit (Bank). Menschen nie. Ohne Regel oder im Startdraft dieselbe Referenz.
+ * Jedes KI-Team, dessen Vorschau ins Minus zeigt, nimmt seinen Saison-Kredit (Bank) bzw. erhöht ihn. Menschen nie. Ohne Regel oder im Startdraft
+ * dieselbe Referenz.
  */
 export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: GameState; kredite: SaisonKreditAufnahme[] } {
   const kredite: SaisonKreditAufnahme[] = [];
@@ -109,6 +134,14 @@ export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: 
     if (getTeamControlSettings(stand, team.teamId)?.controlMode !== "ai") continue;
     const prognose = kassenPrognose(stand, team.teamId);
     if (!saisonKreditFaellig(stand, team.teamId, prognose)) continue;
+    const laufend = laufenderSaisonKredit(stand, team.teamId);
+    if (laufend) {
+      const erhoeht = erhoeheSaisonKredit(stand, laufend, prognose);
+      if (!erhoeht) continue;
+      stand = erhoeht.gameState;
+      kredite.push({ teamId: team.teamId, betrag: erhoeht.betrag, laufzeit: erhoeht.loan.seasonsRemaining, tief: prognose.tief });
+      continue;
+    }
     const vorschlag = saisonKreditVorschlag(stand, team.teamId, prognose);
     if (!vorschlag) continue;
     const kredit = originateLoan(stand, { borrowerTeamId: team.teamId, principal: vorschlag.betrag, termSeasons: vorschlag.laufzeit }, { execute: true, saison: true });
