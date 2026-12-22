@@ -332,11 +332,15 @@ const L18: EreignisVorlage = {
     if (!k.length) return null;
     const einsaetze = new Map<string, number>(k.map((p) => [p.id, 0]));
     for (let t = 1; t < spieltag; t += 1) for (const id of aufgestelltAm(gameState, teamId, t) ?? []) if (einsaetze.has(id)) einsaetze.set(id, einsaetze.get(id)! + 1);
-    const vonDerBank = [...k].sort((a, b) => einsaetze.get(a.id)! - einsaetze.get(b.id)! || a.id.localeCompare(b.id)).slice(0, 2);
-    // Die zwei Besten bringen mehr Leute an den Stand, kosten aber auch mehr, wenn sie keine Lust haben.
+    // Die zwei Besten (Staerke wie beim Kaderrang) bringen mehr Leute an den Stand, kosten aber auch mehr, wenn sie keine Lust haben.
     const vertrag = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r]));
     const staerke = (p: KaderSpieler) => getPlayerRosterStrength(p.player, vertrag.get(p.id));
-    const beste = [...k].sort((a, b) => staerke(b) - staerke(a) || a.id.localeCompare(b.id)).slice(0, 2);
+    const beste = k.length >= 4 ? [...k].sort((a, b) => staerke(b) - staerke(a) || a.id.localeCompare(b.id)).slice(0, 2) : [];
+    // Von der Bank: die zwei mit den wenigsten Einsaetzen, nie dieselben wie die zwei Besten.
+    const vonDerBank = k
+      .filter((p) => !beste.includes(p))
+      .sort((a, b) => einsaetze.get(a.id)! - einsaetze.get(b.id)! || a.id.localeCompare(b.id))
+      .slice(0, 2);
     const namen = (liste: KaderSpieler[]) => liste.map((p) => p.name).join(" und ");
     const schicken = (id: string, label: string, liste: KaderSpieler[]): EreignisOption => ({
       id,
@@ -344,18 +348,17 @@ const L18: EreignisVorlage = {
       detail: `${namen(liste)} geben Autogramme.`,
       folgen: [auftrittFans(gameState, teamId, liste), ...liste.map((p) => moralFolge(gameState, teamId, p, "auftritt"))],
     });
-    const andere = beste.some((p) => !vonDerBank.some((b) => b.id === p.id));
     return {
       titel: "Stadtfest am Wochenende",
       text: [
         "Die Stadt lädt alle Klubs zum Stadtfest ein. Die Fans hoffen auf euch, und die anderen Vereine überlegen gerade dasselbe.",
-        "Ein eigener Stand kostet Miete. Spieler zu schicken spart das Geld, kostet die beiden aber den freien Tag.",
+        "Ein eigener Stand kostet Miete. Spieler zu schicken spart das Geld, dafür geht deren freier Tag drauf. Nicht jeder macht das gern.",
       ],
       kacheln: [kassenKachel(gameState, teamId)],
       optionen: [
         { id: "stand", label: "Stand bezahlen", detail: "Ein Stand mit Trikots und Autogrammkarten.", folgen: [{ art: "kasse", betrag: 0.5, an: STADT }, { art: "fans", prozent: 3 }] },
         schicken("zwei", "Zwei von der Bank schicken", vonDerBank),
-        ...(andere ? [schicken("beste", "Die zwei Besten schicken", beste)] : []),
+        ...(beste.length ? [schicken("beste", "Die zwei Besten schicken", beste)] : []),
         { id: "absagen", label: "Absagen", detail: "Ihr kommt nicht.", folgen: [{ art: "fans", prozent: -2 }] },
       ],
       standardOptionId: "absagen",

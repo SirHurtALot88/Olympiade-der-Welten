@@ -10,6 +10,7 @@ import { haltungVon, MORAL, wichtigkeitVon } from "@/lib/ereignisse/charakter";
 import { EREIGNIS_VORLAGEN } from "@/lib/ereignisse/katalog";
 import { stelleBriefZu } from "@/lib/ereignisse/takt";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
+import { buildMoralGekippt } from "@/lib/foundation/inbox-neue-meldungen";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
 
@@ -83,6 +84,22 @@ describe("Ereignisse: Charakter und Wichtigkeit", () => {
     };
     expect(wahl({ p1: ["FanFavorite"], p2: ["FanFavorite"] })).toBe("beste");
     expect(wahl({ p1: ["Lazy"], p2: ["Lazy"] })).toBe("stand");
+  });
+
+  it("Stadtfest: von der Bank und die zwei Besten sind nie dieselben", () => {
+    const gs = spielstand();
+    gs.seasonState.lineupDrafts = [];
+    const [bank, beste] = ["zwei", "beste"].map((id) => stadtfest(gs).optionen.find((o) => o.id === id)!.folgen.flatMap((f) => (f.art === "moral" ? f.spielerIds : [])));
+    expect(bank.filter((id) => beste.includes(id))).toEqual([]);
+  });
+
+  it("Moral gekippt nennt den Brief, wenn der Abfall daher kommt", () => {
+    const basis = spielstand({ p1: ["Lazy"] });
+    const gs = stelleBriefZu(basis, ctx(basis), "L18", "liga", basis.teams[0]!)!;
+    const nach = beantworteEreignis(gs, { eintragId: ereignisEintraege(gs)[0]!.id, optionId: "beste", von: "mensch", saveId: "s" }).gameState;
+    nach.playerMoraleState = nach.playerMoraleState!.map((m) => ({ ...m, vorher: { morale: 60, matchdayId: TAGE[3]! }, reasons: [] }));
+    const meldungen = buildMoralGekippt({ saveId: "s", gameState: nach, team: nach.teams[0]!, roster: nach.rosters, playerById: new Map(nach.players.map((p) => [p.id, p])), createdAt: "x" } as unknown as Parameters<typeof buildMoralGekippt>[0]);
+    expect(meldungen.find((m) => m.playerId === "p1")!.description).toContain("deine Antwort auf „Stadtfest am Wochenende“");
   });
 
   it("jede Vorlage sagt, welche Wesenszuege bei ihr zaehlen", () => {
