@@ -14,6 +14,8 @@ import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { merke } from "@/lib/merkliste/merkliste-service";
 import { kapitaensWechselStatus, setTeamCaptain } from "@/lib/morale/team-captain-service";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
@@ -30,12 +32,19 @@ export function gewoehnungsFaktor(gameState: GameState, eintrag: EreignisEintrag
   return vorher === 0 ? 1 : vorher === 1 ? 0.5 : 0.25;
 }
 
+/** Die Merkliste gehoert einem Manager: KI-Klubs haben ihre eigene und bekommen hier nichts. */
+function fuehrtMensch(gameState: GameState, teamId: string): boolean {
+  const modus = gameState.seasonState.teamControlSettings?.[teamId]?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
+  return modus === "manual";
+}
+
 /** Die Folgen, die eine Antwort HEUTE wirklich haette (nach Gewoehnung; Fans nur mit aktiver Arena). */
 export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, option: EreignisOption): EreignisFolge[] {
   const faktor = gewoehnungsFaktor(gameState, eintrag, option.geste);
   const mitFans = arenaAktiv(gameState);
   return option.folgen.flatMap<EreignisFolge>((f) => {
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
+    if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
     if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
     // Ohne moeglichen Wechsel faellt auch sein Preis („regel“) weg.
     if ((f.art === "regel" || (f.art === "kapitaen" && f.rolle === "kapitaen")) && !kapitaensWechselStatus(gameState, eintrag.teamId).moeglich) return [];
@@ -43,6 +52,12 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
     if (f.art === "moral" && f.punkte > 0) return [{ ...f, punkte: rund(f.punkte * faktor, 1) }];
     return [f];
   });
+}
+
+function spielGewertet(gameState: GameState, spieltag: number): boolean {
+  const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
+  const stand = matchdayId ? getMatchdayScoringProgress(gameState, matchdayId) : null;
+  return !!stand && (stand.d1.scored || stand.d2.scored);
 }
 
 /** Welche Spieltage (1-basiert, inklusive) zaehlt eine Zusage, die heute gegeben wird? EINE Frage fuer Buchung und Brief. */
@@ -63,13 +78,13 @@ function zusageZeitraum(gameState: GameState, teamId: string, f: Extract<Ereigni
 }
 
 export function kostenVon(folgen: EreignisFolge[]): number {
-  return folgen.reduce((s, f) => s + (f.art === "kasse" ? f.betrag : 0), 0);
+  return folgen.reduce((s, f) => s + (f.art === "kasse" || f.art === "rate" ? f.betrag : 0), 0);
 }
 
 /** Kostet eine Antwort mehr, als in der Kasse liegt, ist sie gesperrt (nichts wird auf Pump bezahlt). */
 export function istBezahlbar(gameState: GameState, teamId: string, option: EreignisOption): boolean {
   const kosten = kostenVon(option.folgen);
-  return kosten <= 0 || (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) >= kosten;
+  return option.zwang === true || kosten <= 0 || (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) >= kosten;
 }
 
 function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): GameState {
@@ -104,6 +119,9 @@ function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: Ere
     } else if (f.art === "kapitaen") {
       const imKader = stand.rosters.some((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
       if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
+    } else if (f.art === "merken") {
+      const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
+      for (const id of f.spielerIds) stand = merke({ gameState: stand, ownerId, art: "spieler", id });
     } else if (f.art === "vormerken") {
       stand = setzeAufListe(stand, eintrag, f.spielerId);
     }
@@ -155,6 +173,10 @@ export function beantworteEreignis(
   if (!istBezahlbar(gameState, eintrag.teamId, option)) return { ok: false, fehler: "Dafür reicht die Kasse nicht.", gameState };
 
   const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
+  // Auf ein Spiel, das schon gewertet ist, kann niemand mehr setzen.
+  if (option.folgen.some((f) => f.art === "duellwette" && spielGewertet(gameState, f.spieltag))) {
+    return { ok: false, fehler: "Das Spiel ist schon gelaufen.", gameState };
+  }
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
   const beantwortet: EreignisEintrag = {

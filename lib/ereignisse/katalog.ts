@@ -12,6 +12,8 @@ import { SPIELER_VORLAGEN } from "@/lib/ereignisse/katalog-spieler";
 import { SPIELER_VORLAGEN_B } from "@/lib/ereignisse/katalog-spieler-b";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
+import { LIGA_WELT_VORLAGEN } from "@/lib/ereignisse/katalog-liga-welt";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
@@ -429,11 +431,11 @@ const W04: EreignisVorlage = {
         `Die Wirtschaftsseite der Liga-Zeitung hat auf die Konten der vier Gebiete geschaut. Am meisten Geld liegt derzeit bei den Klubs in ${gebiet}.`,
       ],
       kacheln: [{ label: "Vollste Kassen", wert: gebiet }],
-      optionen: [{ id: "kenntnis", label: "Zur Kenntnis genommen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] }],
+      optionen: [{ id: "kenntnis", label: "Gelesen", detail: "Ihr habt die Nachricht gelesen.", folgen: [] }],
       standardOptionId: "kenntnis",
     };
   },
 };
 
-export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04 } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

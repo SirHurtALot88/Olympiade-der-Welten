@@ -1,5 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
+import { ausblickVon } from "@/lib/ereignisse/katalog-liga-welt";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
@@ -812,7 +813,7 @@ function buildNextSeasonGameState(
     seasonEconomyFactors: economyFactors.nextWindow,
     // EREIGNISSE (22.12.): nur Spielstaende mit Stempel; merkt den alten Weltfaktor fuer die Boersen-Schlagzeile.
     ...(ereignisseAktivFuer(save.gameState)
-      ? { ereignisBuch: ereignisBuchNachSaisonwechsel(save.gameState.seasonState.ereignisBuch, save.gameState.season.id, nextSeasonId, economyFactors.previousWindow[0]?.factor) }
+      ? { ereignisBuch: ereignisBuchNachSaisonwechsel(save.gameState.seasonState.ereignisBuch, save.gameState.season.id, nextSeasonId, economyFactors.previousWindow[0]?.factor, ausblickVon(economyFactors.previousWindow)) }
       : {}),
     standings: buildZeroStandings(save.gameState),
     // Snapshot the outgoing season's final confidence for carry-over into the next season.

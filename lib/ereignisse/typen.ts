@@ -37,6 +37,12 @@ export type EreignisFolge =
   | { art: "vorschuss"; spielerId: string; wer: string; betrag: number; raten: number }
   /** Nur Anzeige: Moral, die eine bestehende Spielregel wegen dieser Antwort selbst bucht (z. B. der Kapitaenswechsel). */
   | { art: "regel"; wer: string; punkte: number; dauer: string }
+  /** Spieler auf die Merkliste des Managers (nur Ansicht, keine Spieltatsache). */
+  | { art: "merken"; spielerIds: string[]; wer: string }
+  /** Zweite Rate: wird zwei Spieltage nach dem Brief abgebucht und steht dann in einem eigenen Nachtrag. */
+  | { art: "rate"; betrag: number; an: string }
+  /** Ausgang haengt am direkten Duell des Spieltags; abgerechnet in einem eigenen Nachtrag. */
+  | { art: "duellwette"; spielerIds: string[]; gegnerId: string; gegner: string; spieltag: number; moralSieg: number; fansSieg: number; moralNiederlage: number; fansNiederlage?: number }
   /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number }>; wer: string }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
@@ -50,6 +56,8 @@ export type EreignisOption = {
   label: string;
   detail: string;
   folgen: EreignisFolge[];
+  /** Nachzahlung an die Liga: auch ohne Geld in der Kasse faellig, die Antwort ist nie gesperrt. */
+  zwang?: boolean;
   /** Gleiche nette Geste an dieselben Personen: 2. Mal halb, 3. Mal ein Viertel (Gewoehnung). */
   geste?: string;
 };
@@ -82,6 +90,8 @@ export type EreignisEintrag = {
   ebene: EreignisEbene;
   absender: EreignisAbsender;
   art: EreignisArt;
+  /** Nachtrag zu einem frueheren Brief (Rate, Rueckfluss, Duell-Ausgang): zaehlt nicht als neuer Brief. */
+  nachtrag?: boolean;
   /** Pflicht: sperrt „Weiter“ des eigenen Managers, keine Frist, keine Standardantwort. */
   pflicht: boolean;
   teamId: string;
@@ -92,6 +102,8 @@ export type EreignisEintrag = {
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt"). */
   platz: EreignisEbene | "nachtrag";
+  /** Welt-Brief mit mehreren Meldungen: die Katalognummern darin. */
+  teile?: string[];
   titel: string;
   text?: string[];
   kacheln?: { label: string; wert: string }[];
@@ -109,4 +121,6 @@ export type EreignisBuch = {
   eintraege: EreignisEintrag[];
   /** Weltfaktor der Vorsaison, beim Saisonwechsel gemerkt (Anlass fuer W01/W02). */
   weltfaktorVorsaison?: { seasonId: string; factor: number } | null;
+  /** Ausblick (Mittel der spaeteren Prognose) der Vorsaison, Anlass fuer W03. */
+  ausblickVorsaison?: { seasonId: string; wert: number } | null;
 };

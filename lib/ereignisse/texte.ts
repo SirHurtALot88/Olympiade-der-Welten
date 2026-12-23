@@ -9,7 +9,7 @@ const vz = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${zahl(x)}`;
 export function folgeMarke(f: EreignisFolge): FolgeMarke {
   switch (f.art) {
     case "kasse":
-      return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
+      return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":
       return { text: `${f.wer} Moral ${vz(f.punkte)}${f.grund ? `: ${f.grund}` : ""}`, ton: f.punkte > 0 ? "p" : f.punkte < 0 ? "m" : "n" };
     case "vertrauen":
@@ -22,6 +22,15 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     }
     case "kapitaen":
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
+    case "merken":
+      return { text: `${f.wer} auf die Merkliste`, ton: "n" };
+    case "rate":
+      return { text: `später −${f.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C ${f.an}`, ton: "m" };
+    case "duellwette": {
+      const fans = (x: number | undefined) => (x ? `, Fans ${vz(x)} %` : "");
+      const sieg = f.moralSieg ? `Sieg gegen ${f.gegner}: Kader Moral ${vz(f.moralSieg)}${fans(f.fansSieg)}. Niederlage: ` : `Niederlage gegen ${f.gegner}: Kader `;
+      return { text: `${sieg}Moral ${vz(f.moralNiederlage)}${fans(f.fansNiederlage)}`, ton: f.moralSieg ? "n" : "m" };
+    }
     case "vormerken":
       return { text: `${f.wer} auf die Transferliste`, ton: "n" };
     case "regel":

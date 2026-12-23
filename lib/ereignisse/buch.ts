@@ -118,12 +118,14 @@ export function ereignisBuchNachSaisonwechsel(
   alteSaisonId: string,
   neueSaisonId: string,
   alterFaktor: number | null | undefined,
+  alterAusblick?: number | null,
 ): EreignisBuch | null {
   if (!buch && alterFaktor == null) return null;
   return {
     version: 1,
     eintraege: (buch?.eintraege ?? []).filter((e) => e.seasonId === alteSaisonId),
     weltfaktorVorsaison: alterFaktor == null ? null : { seasonId: neueSaisonId, factor: alterFaktor },
+    ausblickVorsaison: alterAusblick == null ? null : { seasonId: neueSaisonId, wert: alterAusblick },
   };
 }
 

@@ -152,6 +152,7 @@ export function pruefeVersprechen(gameState: GameState, input: { saveId: string;
         spieltag: input.spieltag,
         matchdayId: stand.season.matchdayIds?.[input.spieltag - 1] ?? "",
         platz: "nachtrag",
+        nachtrag: true,
         titel: da ? `Du hast Wort gehalten: ${f.wer}` : `Versprechen gebrochen: ${f.wer}`,
         text: [da ? `Du hattest ${f.wer} zugesagt, dass es hier weitergeht. So ist es gekommen.` : `Du hattest ${f.wer} zugesagt, dass es hier weitergeht. Jetzt ist kein Platz mehr im Kader, und das spricht sich herum.`],
         kacheln: [],
