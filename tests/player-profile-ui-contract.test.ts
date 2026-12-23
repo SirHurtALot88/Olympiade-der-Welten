@@ -22,7 +22,13 @@ const KURZ = await lies("app/foundation/spielerprofil/SpielerKurzprofil.tsx");
 const KURZ_TABS = await lies("app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx");
 const HOST = await lies("app/foundation/spielerprofil/SpielerKurzprofilHost.tsx");
 const T_UEBERBLICK = await lies("app/foundation/spielerprofil/TabUeberblick.tsx");
-const T_DISZI = await lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
+const T_DISZI = [
+  await lies("app/foundation/spielerprofil/TabDisziplinen.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/DisziplinTabelle.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/hover.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/RechteTafeln.tsx"),
+  await lies("lib/foundation/spielerprofil-disziplinen-modell.ts"),
+].join("\n");
 const T_LEISTUNG = await lies("app/foundation/spielerprofil/TabLeistung.tsx");
 const T_ENTW = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
 const T_VERTRAG = await lies("app/foundation/spielerprofil/TabVertrag.tsx");
@@ -87,10 +93,10 @@ describe("Spielerprofil-Seite (neu)", () => {
     expect(MODELL).toContain("verletzt sich hier · × 50 %");
   });
 
-  it("Disziplinen: Eignung, Rang in der Liga UND Rang unter allen aktiven Spielern, Kaderstärke über die besten 6", () => {
-    expect(T_DISZI).toContain("Liga <b>#");
-    expect(T_DISZI).toContain("Alle <b>#");
-    expect(T_DISZI).toContain("Die besten 6 des Kaders");
+  it("Disziplinen: Eignung, Rang in der Liga UND Rang unter allen aktiven Spielern, Rangliste im Kader mit Stammlinie", () => {
+    expect(T_DISZI).toContain("Rang in ${k.liga}");
+    expect(T_DISZI).toContain("Unter allen Aktiven");
+    expect(T_DISZI).toContain("Die gestrichelte Linie trennt die Besten des Kaders vom Rest.");
     expect(MODELL).toContain("slice(0, 6)");
     expect(T_LEISTUNG + T_UEBERBLICK).toContain("ppGesamtLigaRang");
   });
