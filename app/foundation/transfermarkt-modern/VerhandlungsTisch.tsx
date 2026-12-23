@@ -320,6 +320,9 @@ export default function VerhandlungsTisch(props: TischProps) {
 
   const kontext = useMemo(() => ({ teamId, controlMode, roomContext }), [teamId, controlMode, roomContext]);
 
+  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
+  const maxLaenge = 5;
+
   // Vorschau (entprellt). Erst ein laufendes Verhandlungs-Schreiben abwarten, sonst fehlt der Vorschau das Gedächtnis.
   useEffect(() => {
     const version = ++versionRef.current;
@@ -631,8 +634,6 @@ export default function VerhandlungsTisch(props: TischProps) {
     }
   }
 
-  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
-  const maxLaenge = 5;
   // Verlängerung mitten in der Saison: kürzer als zwei Saisons lässt der Dienst nicht zu.
   const mindestLaengeJetzt = stand?.frueh?.mindestLaufzeit ?? (modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
   const chancen = [neg.acceptChance ?? 0, neg.counterChance ?? 0, neg.rejectChance ?? 0];
