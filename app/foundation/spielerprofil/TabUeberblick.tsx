@@ -451,7 +451,7 @@ export function TabUeberblick({
         <div className="sps-raster">
           <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} gegnerId={gegnerId} />
           <div className="sps-paar">
-            <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
+            <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} playerId={data.playerId} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
           <StartLeistung

@@ -15,6 +15,7 @@
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -1284,6 +1285,7 @@ export default function EinsatzlisteModern(props: Props) {
             </span>
           ) : null}
           <span className="elm-slot__marke">
+            {karte ? <LeidenMarken gameState={gs} playerId={karte.id} viewerTeamId={eigenTeamId} groesse={16} /> : null}
             {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
             {verschenkt ? <span className="elm-slot__besser" data-bc-tip={`Besser möglich: Eine andere Verteilung wäre für den ganzen Kader um ${f1(kosten)} besser (Müdigkeit mitgerechnet).`}>besser möglich</span> : null}
           </span>
@@ -1482,6 +1484,7 @@ export default function EinsatzlisteModern(props: Props) {
             </NamenLink>
           </PassendText>
           <span>
+            <LeidenMarken gameState={gs} playerId={z.karte.id} viewerTeamId={eigenTeamId} groesse={14} />
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
             {(() => {
               const platz = z.platz ? slots.find((s) => s.key === z.platz) : null;

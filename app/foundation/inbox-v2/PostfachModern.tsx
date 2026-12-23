@@ -2,6 +2,8 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
+import { LeidenIcon } from "@/components/foundation/leiden";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
@@ -565,6 +567,16 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];
+  }
+  if (item.source === "player_leiden" && spieler) {
+    const ansicht = leidenAnsichtFuer(gameState, spieler.id, item.teamId);
+    if (ansicht.art === "bekannt") {
+      return ansicht.eintraege.slice(0, 3).map((e) => ({
+        titel: e.name,
+        wert: <LeidenIcon id={e.id} groesse={30} hover={false} />,
+        unter: [e.attribute, e.folgen].filter(Boolean).join(" · ") || (e.zusatz ?? ""),
+      }));
+    }
   }
   if (item.source === "moral_gekippt" && spieler && moral?.vorher) {
     return [
