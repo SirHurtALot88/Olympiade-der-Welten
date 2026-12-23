@@ -1890,7 +1890,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // "Zur Room-Ansicht" bleiben sichtbar, die Save-ID bleibt im
             // title-Tooltip (Hover), damit sie keine Höhe frisst. Der
             // Flow-Schritt/Weiter-Knopf steht NICHT mehr im Tooltip — die
-            // `FoundationRoomFlowBar` unten zeigt ihn sichtbar und bedienbar an;
+            // `FoundationRoomFlowBar` unten zeigt den Stand des Spieltags sichtbar an;
             // zwei Stellen mit derselben Wahrheit (eine davon nur im
             // Hover-Text) wären nur eine Quelle für Drift gewesen.
             //
@@ -1921,7 +1921,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                     Zum Raum
                   </a>
                 </div>
-                {roomActivityNotice ? (
+                {roomActivityNotice && activeView !== "matchdayArena" && activeView !== "battleArena" ? (
                   <div
                     className="foundation-action-feedback is-toast is-info foundation-room-activity-notice"
                     role="status"
@@ -2002,7 +2002,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         </div>
       </section>
 
-      {roomContext && roomLiveState ? (
+      {/* In der Arena haengt nichts ueber dem Bild (23.12.): dort zeigt die Arena selbst, wer bereit ist. */}
+      {roomContext && roomLiveState && activeView !== "matchdayArena" && activeView !== "battleArena" ? (
         <FoundationRoomFlowBar roomContext={roomContext} roomLiveState={roomLiveState} />
       ) : null}
 

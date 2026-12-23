@@ -145,11 +145,13 @@ describe("Die Verdrahtung stimmt mit dem ueberein, was der Server zulaesst", () 
     expect(store).toMatch(/anwesendeIds\.length === 0/);
   });
 
-  it("die Leiste bietet ihn NICHT an, solange die KI noch vorbereitet wird", () => {
-    // Ein halb vorbereiteter Spieltag laesst sich nicht sinnvoll starten — und der Server lehnte
-    // ihn ohnehin ab.
+  it("die Leiste bietet ihn nicht an — sie hat seit 23.12. gar keinen Weiter-Knopf mehr", () => {
+    // Die Leiste zeigt nur noch, wer abgegeben hat. Ein Bereit-Tor, das ein Getrennter halten koennte,
+    // sperrt im Spiel nichts; die Regel selbst bleibt im Server (Tests oben).
     const leiste = readFileSyncSafe("components/foundation/FoundationRoomFlowBar.tsx");
-    expect(leiste).toContain('!flow.warnings.includes("ai_auto_step_pending")');
+    expect(leiste).not.toContain("advance_flow");
+    expect(leiste).not.toContain("emitRoomFlowButtonAction");
+    expect(leiste).not.toContain("<button");
   });
 });
 
