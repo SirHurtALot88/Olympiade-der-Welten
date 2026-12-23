@@ -709,6 +709,15 @@
       "inhalt": "Eiskunstlauf Basisfassung auf der gemalten Iso-Buehne (22.12.): Eishalle, Publikum, Kampfgericht, Kiss-and-Cry, Figuren mit Sprung/Pirouette/Sturz, Kamera, Tafeln. Nur Anzeige (hash-aus), Rueckweg ?eisiso=0."
     },
     {
+      "datei": "46-15-ispy-iso.js",
+      "anker": "  // <hash-aus> I-SPY ISO",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
