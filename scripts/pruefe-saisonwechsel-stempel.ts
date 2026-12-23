@@ -228,6 +228,7 @@ import { attributSkalaFuer } from "@/lib/resolve/attribut-skala";
 import { karriereEndeFuer } from "@/lib/resolve/karriere-ende";
 import { verletzungsFolgenFuer } from "@/lib/resolve/verletzungs-folgen";
 import { rehaVerletzungFuer } from "@/lib/resolve/reha-verletzung";
+import { verletzungsMomentFuer } from "@/lib/resolve/verletzungs-moment";
 import { auslandGehaltWeltFuer } from "@/lib/resolve/ausland-gehalt-welt";
 import { auslandGeldFuer } from "@/lib/resolve/ausland-geld";
 import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
@@ -548,6 +549,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("karriereEnde", "karriereEnde", karriereEndeFuer(gs, md)),
     z("verletzungsFolgen", "verletzungsFolgen", verletzungsFolgenFuer(gs, md)),
     z("rehaVerletzung", "rehaVerletzung", rehaVerletzungFuer(gs, md)),
+    z("verletzungsMoment", "verletzungsMoment", verletzungsMomentFuer(gs, md)),
     z("schattenWertung", "schattenWertung", schattenWertungFuer(gs, md)),
     z("auslandsAngebote", "auslandsAngebote", auslandsAngeboteFuer(gs, md)),
     z("schattenHandschrift", "schattenHandschrift", schattenHandschriftFuer(gs, md)),

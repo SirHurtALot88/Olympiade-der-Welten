@@ -18,7 +18,7 @@
   }
   function zeichneSprite(ctx,u,x,y,feldspiel){
     zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
-    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+    if(u&&u.n&&(momentVerletzt.has(u.n)||(!u.down&&verletztNamen().size>0&&verletztNamen().has(u.n))))zeichneVerletztMarke(ctx,u,x,y);
   }
   function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen

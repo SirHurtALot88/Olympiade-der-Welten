@@ -55,6 +55,10 @@ import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
 import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
 import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
+import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
+import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
+import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type ArenaVerletzungsPlan, type VerletzungsMomentWurf } from "@/lib/verletzung/verletzungs-moment";
+import { NACH_DEM_MOMENT } from "@/lib/verletzung/verletzungs-tabelle";
 import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
@@ -481,6 +485,18 @@ export type MatchdayInjuryPerformanceRef = {
 };
 
 export type MatchdayInjuryRollMap = Map<MatchdayInjuryRollKey, PlayerInjuryRiskRollRecord>;
+
+/**
+ * VERLETZUNG ALS MOMENT (Regel `verletzungsMoment`): was der Spieltag je Spieler über die Würfe hinaus weiß. Nicht am Wurf-Objekt selbst, das wird als
+ * `injuryRiskLastRoll` gespeichert. Berechnet aus dem GANZEN Spieltag, damit Vorschau, Arena und Teil-Buchung denselben Wurf sehen.
+ */
+type SpielerVorfall = {
+  einsatz: (Extract<EinsatzWurfErgebnis, { verletzt: true }> & { seite: "d1" | "d2" }) | null;
+  moment: VerletzungsMomentWurf | null;
+  plan: ArenaVerletzungsPlan | null;
+};
+
+const VORFAELLE_JE_ROLLMAP = new WeakMap<MatchdayInjuryRollMap, Map<MatchdayInjuryRollKey, SpielerVorfall>>();
 
 function clampFatigue(value: number | null | undefined) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -1271,6 +1287,64 @@ function resolveMatchdayInjuryRoll(input: {
   return initialRoll;
 }
 
+function disziplinJeSeite(gameState: GameState, matchdayId: string): (seite: "d1" | "d2") => string | null {
+  const planEintrag = getSeasonDisciplineScheduleEntry(gameState, matchdayId);
+  return (seite) => (seite === "d1" ? planEintrag?.discipline1?.disciplineId : planEintrag?.discipline2?.disciplineId) ?? null;
+}
+
+/** Angeschlossene Disziplinen dieses Spieltags: TDM nur im Respawn-Format (das alte Best of 3 liest keinen Plan). */
+function momentDisziplinenFuer(gameState: GameState, matchdayId: string): ReadonlySet<string> {
+  if (tdmFormatIdFuer(gameState, matchdayId) === "respawn") return MOMENT_DISZIPLINEN;
+  return new Set([...MOMENT_DISZIPLINEN].filter((id) => id !== "tdm"));
+}
+
+/** REHA_VERLETZUNG: relative Minderung je Team (Reha-Stufe mal Zustand), je Team einmal gelesen; 0 ohne Stempel. */
+function rehaLeser(gameState: GameState, matchdayId: string): (teamId: string) => number {
+  const aktiv = rehaMinderungWirktFuer(gameState, matchdayId);
+  const jeTeam = new Map<string, number>();
+  return (teamId) => {
+    if (!aktiv) return 0;
+    let wert = jeTeam.get(teamId);
+    if (wert === undefined) {
+      wert = getRecoveryInjuryReductionPct(getTeamFacilityState(gameState, teamId));
+      jeTeam.set(teamId, wert);
+    }
+    return wert;
+  };
+}
+
+/** VERLETZUNGS_FOLGEN (V1): ein Wurf je Disziplin-Seite; die erste Seite mit Treffer zählt (wer in D1 ausfällt, spielt D2 nicht mehr). */
+function einsatzWurfFuer(input: {
+  gameState: GameState;
+  saveId: string;
+  seasonId: string;
+  matchdayId: string;
+  use: MatchdayUse;
+  health: number | null | undefined;
+  erschoepfung: number;
+  rehaMinderungPct: number;
+  disziplinFuerSeite: (seite: "d1" | "d2") => string | null;
+}): (Extract<EinsatzWurfErgebnis, { verletzt: true }> & { seite: "d1" | "d2" }) | null {
+  const alter = alterVonSpieler(input.gameState, input.use.playerId);
+  for (const seite of input.use.seiten) {
+    const wurf = wuerfleEinsatzVerletzung({
+      saveId: input.saveId,
+      seasonId: input.seasonId,
+      matchdayId: input.matchdayId,
+      playerId: input.use.playerId,
+      seite,
+      disziplinId: input.disziplinFuerSeite(seite),
+      health: input.health,
+      erschoepfung: input.erschoepfung,
+      alter,
+      intensitaet: input.use.intensity,
+      rehaMinderungPct: input.rehaMinderungPct,
+    });
+    if (wurf.verletzt) return { ...wurf, seite };
+  }
+  return null;
+}
+
 export function buildMatchdayInjuryRollMap(input: {
   gameState: GameState;
   saveId: string;
@@ -1296,6 +1370,11 @@ export function buildMatchdayInjuryRollMap(input: {
   let rehearsalInjuriesCreated = 0;
   const rollMap: MatchdayInjuryRollMap = new Map();
   const usedPlayers = collectMatchdayUses(gameState, input.seasonId, input.matchdayId);
+  const momentAktiv = verletzungsMomentAktivFuer(gameState, input.matchdayId);
+  const vorfaelle = new Map<MatchdayInjuryRollKey, SpielerVorfall>();
+  const disziplinFuerSeite = momentAktiv ? disziplinJeSeite(gameState, input.matchdayId) : () => null;
+  const rehaMinderungFuer = momentAktiv ? rehaLeser(gameState, input.matchdayId) : () => 0;
+  const angeschlossen = momentAktiv ? momentDisziplinenFuer(gameState, input.matchdayId) : new Set<string>();
 
   for (const use of usedPlayers) {
     const availabilityView = getPlayerAvailabilityView(
@@ -1347,8 +1426,40 @@ export function buildMatchdayInjuryRollMap(input: {
       rehearsalInjuriesCreated += 1;
     }
     rollMap.set(buildMatchdayUseKey(use.teamId, use.playerId), roll);
+
+    if (momentAktiv) {
+      const einsatz = einsatzWurfFuer({
+        gameState,
+        saveId: input.saveId,
+        seasonId: input.seasonId,
+        matchdayId: input.matchdayId,
+        use,
+        health: player.attributeSheetStats?.health,
+        erschoepfung: fatigueBeforeRoll,
+        rehaMinderungPct: rehaMinderungFuer(use.teamId),
+        disziplinFuerSeite,
+      });
+      const letzteDisziplin = disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1");
+      const bezug = { saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId, playerId: use.playerId };
+      const moment = planeVerletzungsMoment({
+        angeschlossen,
+        einsatz,
+        ausdauer:
+          roll.result === "injured"
+            ? { disziplinId: letzteDisziplin, diagnose: ausdauerDiagnose({ ...bezug, disziplinId: letzteDisziplin }), moment: ausdauerMoment(bezug) }
+            : null,
+      });
+      if (einsatz || moment) {
+        vorfaelle.set(buildMatchdayUseKey(use.teamId, use.playerId), {
+          einsatz,
+          moment,
+          plan: moment ? planFuerSpieler(moment, use.seiten, disziplinFuerSeite, angeschlossen) : null,
+        });
+      }
+    }
   }
 
+  if (momentAktiv) VORFAELLE_JE_ROLLMAP.set(rollMap, vorfaelle);
   return rollMap;
 }
 
@@ -1358,11 +1469,13 @@ export function buildInjuryPerformanceMapForTeam(
 ): Record<string, MatchdayInjuryPerformanceRef> | null {
   const entries: Record<string, MatchdayInjuryPerformanceRef> = {};
   let hasAny = false;
+  const vorfaelle = VORFAELLE_JE_ROLLMAP.get(rollMap);
   for (const [key, roll] of rollMap.entries()) {
     if (!key.startsWith(`${teamId}::`)) continue;
     hasAny = true;
     const playerId = key.slice(teamId.length + 2);
-    const injuredThisMatchday = roll.result === "injured";
+    // Moment in der Arena: die Halbierung wirkt erst ab dem Moment und nur im Motor, nicht vorab über die ganze Disziplin.
+    const injuredThisMatchday = roll.result === "injured" && !vorfaelle?.get(key)?.moment;
     entries[playerId] = {
       injuredThisMatchday,
       multiplier: getInjuryPerformanceMultiplier(injuredThisMatchday),
@@ -1411,6 +1524,8 @@ export function attachMatchdayInjuryPerformanceToContexts(
 export type ArenaVerletzungsstand = {
   heuteVerletzt: ReadonlySet<MatchdayInjuryRollKey>;
   gesperrt: ReadonlySet<MatchdayInjuryRollKey>;
+  /** VERLETZUNG ALS MOMENT (Regel `verletzungsMoment`): Plan je Spieler; diese Spieler stehen NICHT in `heuteVerletzt`. Fehlt ohne die Regel. */
+  momente?: ReadonlyMap<MatchdayInjuryRollKey, ArenaVerletzungsPlan>;
 };
 
 const LEERER_ARENA_VERLETZUNGSSTAND: ArenaVerletzungsstand = { heuteVerletzt: new Set(), gesperrt: new Set() };
@@ -1518,7 +1633,7 @@ export function ermittlePlayoffVerletzungsstand(
       if (genug && stand.gesperrt.has(key)) gesperrt.add(key);
     }
   }
-  return { heuteVerletzt, gesperrt };
+  return stand.momente ? { heuteVerletzt, gesperrt, momente: stand.momente } : { heuteVerletzt, gesperrt };
 }
 
 export function ermittleArenaVerletzungsstand(input: {
@@ -1533,6 +1648,46 @@ export function ermittleArenaVerletzungsstand(input: {
   return ermittleSpieltagsVerletzungsstand({ gameState, saveId, seasonId, matchdayId });
 }
 
+/**
+ * Die Momente eines Spieltags: offene Spieltage aus dem Wurf, gebuchte aus den Ereignissen (die gebuchte Wahrheit; ein Wurf könnte sich nach dem Spieltag
+ * durch neue Gesundheit oder Training verschieben). Nach einem Teil-Commit (nur D1) ergänzt der Wurf, was noch nicht gebucht ist.
+ */
+function sammleMomente(input: {
+  gameState: GameState;
+  seasonId: string;
+  matchdayId: string;
+  rollMap: MatchdayInjuryRollMap;
+  isMatchdayReplay: boolean;
+  momente: Map<MatchdayInjuryRollKey, ArenaVerletzungsPlan>;
+}): void {
+  const { gameState, seasonId, matchdayId, rollMap, isMatchdayReplay, momente } = input;
+  const ganzGebucht = isMatchdayReplay && getAlreadyAppliedMatchdaySide(gameState, seasonId, matchdayId) === "d2";
+  if (!ganzGebucht) {
+    for (const [key, vorfall] of VORFAELLE_JE_ROLLMAP.get(rollMap) ?? []) {
+      if (vorfall.plan) momente.set(key, vorfall.plan);
+    }
+  }
+  const disziplinFuerSeite = disziplinJeSeite(gameState, matchdayId);
+  const angeschlossen = momentDisziplinenFuer(gameState, matchdayId);
+  const seitenJeSpieler = new Map(
+    collectMatchdayUses(gameState, seasonId, matchdayId).map((use) => [buildMatchdayUseKey(use.teamId, use.playerId), use.seiten] as const),
+  );
+  for (const event of gameState.seasonState.injuryEvents ?? []) {
+    if (event.seasonId !== seasonId || event.matchdayId !== matchdayId || event.result !== "injured") continue;
+    if (!event.schwere || !event.ursache || event.moment == null || !event.disziplinId || !angeschlossen.has(event.disziplinId)) continue;
+    const key = buildMatchdayUseKey(event.teamId, event.playerId);
+    const wurf: VerletzungsMomentWurf = {
+      disziplinId: event.disziplinId,
+      ab: event.moment,
+      faktor: NACH_DEM_MOMENT[event.schwere],
+      name: event.diagnose ?? "",
+      schwere: event.schwere,
+      ursache: event.ursache,
+    };
+    momente.set(key, planFuerSpieler(wurf, seitenJeSpieler.get(key) ?? [], disziplinFuerSeite, angeschlossen));
+  }
+}
+
 function ermittleSpieltagsVerletzungsstand(input: {
   gameState: GameState;
   saveId: string;
@@ -1545,6 +1700,7 @@ function ermittleSpieltagsVerletzungsstand(input: {
     (draft) => draft.seasonId === seasonId && draft.matchdayId === matchdayId && draft.entries.length > 0,
   );
   const heuteVerletzt = new Set<MatchdayInjuryRollKey>();
+  const momente = new Map<MatchdayInjuryRollKey, ArenaVerletzungsPlan>();
   if (hatEntwurf) {
     const isMatchdayReplay = (gameState.seasonState.matchdayResults ?? []).some(
       (result) => result.saveId === saveId && result.seasonId === seasonId && result.matchdayId === matchdayId,
@@ -1555,12 +1711,15 @@ function ermittleSpieltagsVerletzungsstand(input: {
       gebuchteWuerfe.set(buildMatchdayUseKey(event.teamId, event.playerId), halbiertAmSpieltag(event) ? "injured" : "healthy");
     }
     const rollMap = buildMatchdayInjuryRollMap({ gameState, saveId, seasonId, matchdayId, isMatchdayReplay });
+    if (verletzungsMomentAktivFuer(gameState, matchdayId)) {
+      sammleMomente({ gameState, seasonId, matchdayId, rollMap, isMatchdayReplay, momente });
+    }
     for (const [key, roll] of rollMap.entries()) {
-      if ((gebuchteWuerfe.get(key) ?? roll.result) === "injured") heuteVerletzt.add(key);
+      if (!momente.has(key) && (gebuchteWuerfe.get(key) ?? roll.result) === "injured") heuteVerletzt.add(key);
     }
   }
-  if (heuteVerletzt.size === 0 && gesperrt.size === 0) return LEERER_ARENA_VERLETZUNGSSTAND;
-  return { heuteVerletzt, gesperrt };
+  if (heuteVerletzt.size === 0 && gesperrt.size === 0 && momente.size === 0) return LEERER_ARENA_VERLETZUNGSSTAND;
+  return momente.size > 0 ? { heuteVerletzt, gesperrt, momente } : { heuteVerletzt, gesperrt };
 }
 
 function buildInjuryEventId(input: {
@@ -1859,21 +2018,11 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
   const nextMatchdayId = getNextMatchdayId(gameState, input.matchdayId);
   // VERLETZUNGS_FOLGEN (V1): Einsatzverletzung neben der Ausdauerverletzung. Ohne Stempel `neu` (alte Spielstaende, Rueckweg, Notbremse) bleibt jede Zeile unten bit-identisch zu vorher.
   const folgenAktiv = verletzungsFolgenAktivFuer(gameState, input.matchdayId);
-  const planEintrag = folgenAktiv ? getSeasonDisciplineScheduleEntry(gameState, input.matchdayId) : null;
-  // REHA_VERLETZUNG: Reha-Stufe (mal Zustand) senkt Chance und Dauer der Einsatzverletzung relativ; je Team einmal gelesen. Nur mit Stempel `rehaVerletzung` = "neu".
-  const rehaAktiv = rehaMinderungWirktFuer(gameState, input.matchdayId);
-  const rehaMinderungJeTeam = new Map<string, number>();
-  const rehaMinderungFuer = (teamId: string): number => {
-    if (!rehaAktiv) return 0;
-    let wert = rehaMinderungJeTeam.get(teamId);
-    if (wert === undefined) {
-      wert = getRecoveryInjuryReductionPct(getTeamFacilityState(gameState, teamId));
-      rehaMinderungJeTeam.set(teamId, wert);
-    }
-    return wert;
-  };
-  const disziplinFuerSeite = (seite: "d1" | "d2"): string | null =>
-    (seite === "d1" ? planEintrag?.discipline1?.disciplineId : planEintrag?.discipline2?.disciplineId) ?? null;
+  // REHA_VERLETZUNG: Reha-Stufe (mal Zustand) senkt Chance und Dauer der Einsatzverletzung relativ. Nur mit Stempel `rehaVerletzung` = "neu".
+  const rehaMinderungFuer = rehaLeser(gameState, input.matchdayId);
+  const disziplinFuerSeite = folgenAktiv ? disziplinJeSeite(gameState, input.matchdayId) : () => null;
+  // VERLETZUNG ALS MOMENT: Einsatzwurf und Moment kommen aus dem Wurf des ganzen Spieltags, damit D1-Teil-Buchung, Vorschau und Arena dasselbe sehen.
+  const momentAktiv = verletzungsMomentAktivFuer(gameState, input.matchdayId);
   const injuryRollMap =
     input.precomputedInjuryRolls ??
     buildMatchdayInjuryRollMap({
@@ -1890,6 +2039,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
   const playerIndexById = new Map(nextPlayers.map((player, index) => [player.id, index] as const));
   const playerNameById = new Map(gameState.players.map((player) => [player.id, player.name] as const));
   const newEvents: InjuryEventRecord[] = [];
+  const vorfaelle = momentAktiv ? VORFAELLE_JE_ROLLMAP.get(injuryRollMap) : undefined;
   // Wird genau dort gefuellt, wo der Recovery-Loop einen Spieler der offenen Seite auslaesst —
   // nicht aus `pendingLaterSideKeys` abgeleitet, denn ein verletzter Spieler aus dieser Menge
   // bekommt sehr wohl seine Erholung und ist damit NICHT ausgelassen.
@@ -2024,30 +2174,25 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
      * 593 KB. Siehe `slimInjuryEvent` in `lib/persistence/save-payload-slimming.ts`, das
      * bestehende Spielstaende beim naechsten Speichern auf denselben Stand bringt.
      */
-    // VERLETZUNGS_FOLGEN (V1): ein Wurf je Disziplin-Seite; die erste Seite mit Treffer zaehlt (wer in D1 ausfaellt, spielt D2 nicht mehr).
+    const vorfall = vorfaelle?.get(buildMatchdayUseKey(use.teamId, use.playerId)) ?? null;
     let einsatz: Extract<EinsatzWurfErgebnis, { verletzt: true }> | null = null;
-    if (folgenAktiv) {
-      const alter = alterVonSpieler(gameState, use.playerId);
-      for (const seite of use.seiten) {
-        const wurf = wuerfleEinsatzVerletzung({
-          saveId: input.saveId,
-          seasonId: input.seasonId,
-          matchdayId: input.matchdayId,
-          playerId: use.playerId,
-          seite,
-          disziplinId: disziplinFuerSeite(seite),
-          health: player.attributeSheetStats?.health,
-          erschoepfung: fatigueBeforeRoll,
-          alter,
-          intensitaet: use.intensity,
-          rehaMinderungPct: rehaMinderungFuer(use.teamId),
-        });
-        if (wurf.verletzt) {
-          einsatz = wurf;
-          break;
-        }
-      }
+    if (momentAktiv && vorfaelle) {
+      // Erst buchen, wenn die Seite des Treffers gelaufen ist.
+      einsatz = vorfall?.einsatz && use.seiten.includes(vorfall.einsatz.seite) ? vorfall.einsatz : null;
+    } else if (folgenAktiv) {
+      einsatz = einsatzWurfFuer({
+        gameState,
+        saveId: input.saveId,
+        seasonId: input.seasonId,
+        matchdayId: input.matchdayId,
+        use,
+        health: player.attributeSheetStats?.health,
+        erschoepfung: fatigueBeforeRoll,
+        rehaMinderungPct: rehaMinderungFuer(use.teamId),
+        disziplinFuerSeite,
+      });
     }
+    const moment = vorfall?.moment ?? null;
     const verletzt = roll.result === "injured" || einsatz !== null;
     const ausdauerVerletzt = roll.result === "injured";
     const dauer = einsatz?.dauer ?? 1;
@@ -2060,12 +2205,14 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
               schwere: einsatz.schwere,
               art: einsatz.art,
               diagnose: einsatz.diagnose,
-              ...(ausdauerVerletzt ? {} : { ohneAbzug: true as const }),
+              ...(ausdauerVerletzt && !moment ? {} : { ohneAbzug: true as const }),
               disziplinId: einsatz.disziplinId,
               moment: einsatz.moment,
               ...(ende.ueberhang > 0 ? { ueberhangSpieltage: ende.ueberhang } : {}),
             }
-          : {
+          : moment
+            ? { ursache: moment.ursache, schwere: moment.schwere, diagnose: moment.name, ohneAbzug: true as const, disziplinId: moment.disziplinId, moment: moment.ab }
+            : {
               ursache: "ausdauer",
               schwere: "leicht",
               disziplinId: disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1"),

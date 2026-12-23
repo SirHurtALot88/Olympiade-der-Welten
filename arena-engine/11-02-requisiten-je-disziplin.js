@@ -598,3 +598,27 @@
     verletztNamenSet=new Set(liste.map(String));
     return verletztNamenSet;
   }
+  // VERLETZUNG ALS MOMENT (23.12., Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts), GEMEINSAM FUER ALLE DISZIPLINEN: der Kader traegt je Disziplin einen Plan
+  // `p.vm[disziplin]={ab (Anteil 0..1), faktor (0,5 | 0), name, schwere, ursache}`; vor dem Moment volle Staerke. Ohne Plan rechnet jede Disziplin Zeichen fuer Zeichen wie vorher.
+  const momentVerletzt=new Set();   // Namen, die IM BILD schon verletzt sind (Marke ueber dem Kopf, auch am Liegenden); nur Anzeige, beim Start eines Abspielens geleert
+  function verletzungsPlan(p,dId){
+    const v=p&&p.vm&&p.vm[dId];
+    return v&&typeof v.ab==="number"&&typeof v.faktor==="number"?v:null;
+  }
+  // Der Spieler mit dem Abzug: Eignung (`d`) und Attribute (`a`) mal `faktor`, dieselbe Rundung wie `scaleArenaPlayerByMultiplier` in der App.
+  function verletzungsSchwaechen(p,faktor){
+    const sk=(w)=>typeof w==="number"?Math.round(Math.max(0,Math.min(100,w*faktor))*100)/100:w;
+    const m=(o)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,sk(v)]));
+    return {...p, d:m(p.d), a:m(p.a)};
+  }
+  // Der eine Satz zum Moment (Ticker und Banner). `art`: ausschaltung|treffer|falle|sturz|unfall|abschuss|angeschlagen; `von`: Name des Verursachers oder null.
+  function verletzungsSatz(wer,von,art,diagnose,raus){
+    const d=diagnose?diagnose:"Verletzung";
+    const wie=art==="angeschlagen"?"geht angeschlagen an den Start ("+d+")"
+      :art==="falle"?(von?"wird von "+von+" in die Stachelfalle gestoßen: "+d:"tritt in die Stachelfalle: "+d)
+      :art==="rausschub"?"wird von "+von+" von der Strecke geschoben: "+d
+      :von?"verletzt sich im Zweikampf mit "+von+": "+d
+      :"verletzt sich ohne Fremdeinwirkung: "+d;
+    const folge=raus?" und scheidet aus.":art==="angeschlagen"?" und macht mit halber Kraft mit.":" und macht mit halber Kraft weiter.";
+    return wer+" "+wie+folge;
+  }
