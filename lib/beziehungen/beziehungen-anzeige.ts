@@ -106,7 +106,7 @@ function spielerTabelle(gameState: Pick<GameState, "players" | "rosters" | "team
 /** Grund aus der Vorgeschichte; `"laedt"`, solange die Quelldatei noch kommt (dann kein Ersatz-Satz). */
 export type LoreGrund = ((a: string, b: string) => string | null) | "laedt";
 
-function storyAnlass(a: string, b: string, loreGrund: LoreGrund | undefined): string | null {
+export function storyAnlass(a: string, b: string, loreGrund: LoreGrund | undefined): string | null {
   const paar = startBeziehungPaare().find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
   const text = paar?.anlass ?? (typeof loreGrund === "function" ? loreGrund(a, b) : null);
   // Die Gründe stehen wortgleich in der Quelle, oft ohne Satzzeichen am Ende.
