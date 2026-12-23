@@ -3,6 +3,7 @@
  * braucht (Marktwert-Perzentil des Spielers in der Liga) und fragt den Stempel `handgeldAktivFuer` — EINE Frage fuer Vorschau, Buchung
  * (Mensch und KI), Apron-Basis und GuV. Ohne gueltigen Stempel kommt `null` und alles rechnet wie vorher.
  */
+import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { berechneHandgeld, type HandgeldInfo } from "@/lib/contracts/handgeld";
 import { spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
@@ -60,6 +61,14 @@ export function marktwertPerzentilListe(gameState: Pick<GameState, "players"> & 
   return (kleiner + (lo - kleiner) / 2) / werte.length;
 }
 
+/** Steht der Spieler in einem Kader? Im Abschluss je Kaderliste einmal gesammelt (die KI fragt jeden Spieler des Markts). */
+function imKader(gameState: GameState, playerId: string): boolean {
+  const kader = gameState.rosters;
+  if (!kader) return false;
+  if (!merkerAktiv()) return kader.some((eintrag) => eintrag.playerId === playerId);
+  return gemerkt("handgeld-kader", kader, () => new Set(kader.map((eintrag) => eintrag.playerId))).has(playerId);
+}
+
 /** Das Handgeld eines neuen Vertrags, oder `null`, solange die Regel nicht gilt (mit `handgeldNurFrei` auch `null` bei jedem Kauf mit Ablöse, also für Spieler, die noch in einem Kader stehen). */
 export function handgeldFuerKauf(
   gameState: GameState | null | undefined,
@@ -69,7 +78,7 @@ export function handgeldFuerKauf(
   if (!gameState || !player || !handgeldAktivFuer(gameState)) return null;
   // HANDGELD-NUR-FREI (Chris 21.12.: „keine Ablöse, kein Handgeld“): wer noch in einem Kader steht, wird gekauft (Ablöse), dann gibt es kein Handgeld obendrauf. Nur Vertragslose bekommen es.
   // Beim Vollzug ist der Verkauf schon gebucht und der Spieler in keinem Kader mehr: dann sagt es der Aufrufer (`mitAbloese`).
-  if (handgeldNurFreiAktivFuer(gameState) && (vertrag.mitAbloese || gameState.rosters?.some((eintrag) => eintrag.playerId === player.id))) return null;
+  if (handgeldNurFreiAktivFuer(gameState) && (vertrag.mitAbloese || imKader(gameState, player.id))) return null;
   const aufschlag = vertrag.aufschlag && handgeldAufschlagAktivFuer(gameState) ? vertrag.aufschlag : 0;
   return berechneHandgeld({ perzentil: marktwertPerzentilListe(gameState, player), jahresgehalt: vertrag.jahresgehalt, laufzeit: vertrag.laufzeit, aufschlag });
 }

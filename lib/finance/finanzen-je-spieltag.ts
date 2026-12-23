@@ -23,6 +23,7 @@
  * RUNDUNG: jeder Betrag wird auf 0,1 gerundet (wie `team.cash`), der Rest geht als `rest` in die naechste Buchung. Die
  * Saisonsumme weicht dadurch hoechstens 0,05 vom exakten Jahresbetrag ab, und Kasse = Summe der Buchungen bleibt exakt.
  */
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, RosterEntry, SeasonState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 
@@ -221,7 +222,8 @@ export function kaderJahresgehaltAmSpieltag(
   teamId: string,
   matchdayIndex: number | null,
 ): number {
-  const playerById = new Map(gameState.players.map((p) => [p.id, p] as const));
+  // Im Abschluss je Spielerliste einmal gebaut: die Kassenlage wird je Team sehr oft gefragt.
+  const playerById = gemerkt("gehalt-spieler-karte", gameState.players, () => new Map(gameState.players.map((p) => [p.id, p] as const)));
   const seasonId = gameState.season?.id ?? "";
   let summe = 0;
   for (const entry of gameState.rosters) {

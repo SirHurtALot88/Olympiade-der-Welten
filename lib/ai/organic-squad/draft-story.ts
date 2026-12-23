@@ -22,6 +22,7 @@
  *
  * Reine Funktionen, keine Wertung außerhalb des Drafts; nichts hier verändert Spielerwerte.
  */
+import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -561,7 +562,10 @@ export type SpielerLook = { wesen: string; geschlecht: string; waffen: Set<strin
 let lookCache: Map<string, SpielerLook> | null | undefined;
 
 /** Strukturierte Merkmale aus `data/generated/spieler-optik.json` (Wesen, Geschlecht, Waffenarten); fehlt die Datei: `null`. */
-export function ladeSpielerLook(pfad = path.join(process.cwd(), "data/generated/spieler-optik.json")): Map<string, SpielerLook> | null {
+export function ladeSpielerLook(angabe?: string): Map<string, SpielerLook> | null {
+  // Der Standardpfad wird erst bei Bedarf gebaut: `path.join(process.cwd(), …)` je Aufruf war ein Hauptposten (wird je Spieler gefragt).
+  if (angabe === undefined && lookCache !== undefined) return lookCache;
+  const pfad = angabe ?? path.join(process.cwd(), "data/generated/spieler-optik.json");
   if (lookCache !== undefined && pfad.endsWith("spieler-optik.json")) return lookCache;
   let karte: Map<string, SpielerLook> | null = null;
   try {
@@ -751,7 +755,9 @@ export function baueStoryKontext(gameState: GameState, teamId: string): StoryKon
 let optikCache: Map<string, string> | null | undefined;
 
 /** `data/generated/spieler-optik.json`: Objekt `playerId → Text` oder Liste mit `playerId`/`id`. Fehlt die Datei: `null`. */
-export function ladeSpielerOptik(pfad = path.join(process.cwd(), "data/generated/spieler-optik.json")): Map<string, string> | null {
+export function ladeSpielerOptik(angabe?: string): Map<string, string> | null {
+  if (angabe === undefined && optikCache !== undefined) return optikCache;
+  const pfad = angabe ?? path.join(process.cwd(), "data/generated/spieler-optik.json");
   if (optikCache !== undefined && pfad.endsWith("spieler-optik.json")) return optikCache;
   let karte: Map<string, string> | null = null;
   try {
@@ -887,7 +893,27 @@ export function storyPosten(kontext: StoryKontext, spieler: Player, optik: Map<s
 
 /** Der Zusatz zu `themeFit` für diesen Spieler bei diesem Team (0 = kein Hinweis). */
 export function storyDelta(kontext: StoryKontext, spieler: Player, optik: Map<string, string> | null = null): number {
-  return storyPosten(kontext, spieler, optik).summe;
+  if (!merkerAktiv()) return storyPosten(kontext, spieler, optik).summe;
+  // Im Abschluss fragen Merkliste, Gebote und Scouting dieselben Spieler für dasselbe Regelwerk: einmal je Regelwerk und Spieler rechnen.
+  const summen = gemerkt(kontextSignatur(kontext), optik ?? OHNE_OPTIK, () => new WeakMap<Player, number>());
+  let summe = summen.get(spieler);
+  if (summe === undefined) summen.set(spieler, (summe = storyPosten(kontext, spieler, optik).summe));
+  return summe;
+}
+
+const OHNE_OPTIK = {};
+const KONTEXT_SIGNATUR = new WeakMap<StoryKontext, string>();
+
+/** Alles, was das Regelwerk ausmacht (ohne Team-Kennung), als Text: gleiche Signatur heißt gleiche Zahlen. */
+function kontextSignatur(kontext: StoryKontext): string {
+  let signatur = KONTEXT_SIGNATUR.get(kontext);
+  if (signatur === undefined) {
+    const { teamId: _teamId, ...regelwerk } = kontext;
+    void _teamId;
+    // Einmal je Regelwerk gebaut und als Ganzes gemerkt: ein je Aufruf neu zusammengesetzter Text müsste jedes Mal neu gehasht werden.
+    KONTEXT_SIGNATUR.set(kontext, (signatur = `story:${JSON.stringify(regelwerk, (_name, wert) => (wert instanceof Set || wert instanceof Map ? Array.from(wert) : wert))}`));
+  }
+  return signatur;
 }
 
 /** Strenge Prüfung „Nicht gepickt“: gibt es mindestens einen Meiden-Posten (Eigenschaft, Unterklasse, Rasse, Klasse, Größe, Bild)? */

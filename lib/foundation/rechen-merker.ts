@@ -19,6 +19,9 @@ export function mitRechenMerker<T>(ablauf: () => T): T {
   }
 }
 
+/** Läuft gerade ein Merker-Block? Für Aufrufer, die außerhalb nicht einmal den Schlüssel bauen wollen. */
+export const merkerAktiv = (): boolean => faecher !== null;
+
 /** `fach` benennt die Rechnung (samt weiterer Argumente), `objekt` ist ihre Eingabe. */
 export function gemerkt<T>(fach: string, objekt: object, rechne: () => T): T {
   if (!faecher) return rechne();
