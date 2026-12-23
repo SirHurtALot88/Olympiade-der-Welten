@@ -2890,10 +2890,12 @@ export function applyContractRenewalAction(input: {
    * der Entwurf sonst anrichtet, steht in `verhandlungs-entwuerfe.ts` — kurz: er redet in die
    * naechste Verhandlung hinein und steht als Vorschauzeile in der Vertraege-Tabelle.
    */
-  const gameStateOhneEntwurf0 = entferneEntwurfNachUnterschrift(input.action === "renew" ? beendeOffeneWechsel(gameState, [input.playerId]) : gameState, {
+  const standOhneEntwurf = entferneEntwurfNachUnterschrift(gameState, {
     teamId: input.teamId,
     playerId: input.playerId,
   });
+  // Wechselsperre: mit der Verlaengerung enden auch die offenen Wechsel des Spielers.
+  const gameStateOhneEntwurf0 = input.action === "renew" ? beendeOffeneWechsel(standOhneEntwurf, [input.playerId]) : standOhneEntwurf;
   // Treueprämie (Office 21.11): bei einer Verlängerung durch den Menschen ODER in seinem Auftrag durch die KI (Halbautomatik/Voll KI:
   // der Mensch hat den Plan gesetzt), aus dem Gehaltstopf. Reine KI-Teams haben keinen Plan, ohne Plan passiert nichts.
   const gameStateOhneEntwurf =

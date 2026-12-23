@@ -50,6 +50,7 @@ export function TabDisziplinen({
         liga: modell.liga,
         werte: modell.werte,
         eigen: Boolean(data.teamId && data.teamId === aktivTeam),
+        bezugTeamId: aktivTeam,
         wertText: (id, wert) => disziplinText(modell, id, wert, 1),
       }),
     [data, modell, aktivTeam],

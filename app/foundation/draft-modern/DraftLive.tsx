@@ -550,7 +550,6 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 7, min: 5, max: 24, flex: true },
   { id: "eg", standard: 8.6, min: 5, max: 14 },
-  { id: "note", standard: 3, min: 2.6, max: 6 },
   { id: "ax", standard: 9, min: 7, max: 18 },
   { id: "fit", standard: 3.6, min: 3, max: 8 },
   { id: "mk", standard: 3.8, min: 3, max: 8 },
@@ -559,9 +558,15 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "gef", standard: 3.3, min: 2.6, max: 8 },
   { id: "ak", standard: 9.5, min: 6, max: 16 },
 ];
-const DRAFT_DEF = Object.fromEntries(DRAFT_SPALTEN.map((d) => [d.id, d]));
-/** Spielstände ohne Scout-Kraft kennen keine Scout-Note; dort bleibt die Spalte weg. */
-const DRAFT_SPALTEN_OHNE_NOTE = DRAFT_SPALTEN.filter((d) => d.id !== "note");
+/**
+ * Mit Scout-Kraft steht hinter der Eignung die Scout-Note. Eignung, Fit und Mkt geben dafür Breite ab, sonst schneidet das Brett
+ * bei 1920 die Namen ab und läuft quer. Spielstände ohne Scout-Kraft behalten `DRAFT_SPALTEN`.
+ */
+const DRAFT_ENGER: Record<string, number> = { eg: 6.4, fit: 3.2, mk: 3.2 };
+export const DRAFT_SPALTEN_MIT_NOTE: SpaltenDef[] = DRAFT_SPALTEN.flatMap((d) => {
+  const eng = { ...d, standard: DRAFT_ENGER[d.id] ?? d.standard };
+  return d.id === "eg" ? [eng, { id: "note", standard: 2.8, min: 2.6, max: 6 }] : [eng];
+});
 
 function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild: string | null): VorschauDaten {
   return {
@@ -574,6 +579,14 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
       return { label: ACHSEN_LABEL[x], anzeige: s.anzeige, exakt: s.exakt, stufe: s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "" };
     }),
   };
+}
+
+/**
+ * „Negativer Fit ausgeblendet“ ist der Standard des Bretts, gilt aber nicht für die Merkliste: wer jemanden selbst auswählt,
+ * findet ihn dort wieder (Chris 23.12.; sonst sagte der Knopf in der Mappe 6 Favoriten und das Brett zeigte 5).
+ */
+export function brettFitPasst(item: Parameters<typeof istFitSichtbar>[0], nurWunsch: boolean, negativeZeigen: boolean): boolean {
+  return nurWunsch || istFitSichtbar(item, negativeZeigen);
 }
 
 function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
@@ -638,9 +651,10 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(k.zeilen.map((z) => z.item)), [k.zeilen]);
   const [blatt, setBlatt] = useGemerkterFilter<number>(fk("blatt"), 0);
   const mitNote = k.scoutNoten != null;
-  const spalten = useSpaltenLayout("draft-brett", mitNote ? DRAFT_SPALTEN : DRAFT_SPALTEN_OHNE_NOTE);
+  const spaltenDefs = mitNote ? DRAFT_SPALTEN_MIT_NOTE : DRAFT_SPALTEN;
+  const spalten = useSpaltenLayout("draft-brett", spaltenDefs);
   const vorschau = usePortraetVorschau();
-  const griff = (id: string) => <SpaltenGriff layout={spalten} def={DRAFT_DEF[id]} />;
+  const griff = (id: string) => <SpaltenGriff layout={spalten} def={spaltenDefs.find((d) => d.id === id)!} />;
   const dran = Boolean(mein?.darfPicken);
   const ovrAn = eignungWahl === "ovr" || (eignungWahl === "auto" && !dran);
   const eignungVon = (z: DraftZeile) => (ovrAn ? ovrAusSicht(z.sicht) : z.sicht.disziplinen[k.disziplin]);
@@ -653,7 +667,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       if (nurLeistbar && mein && draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht)) return false;
       if (nurWunsch && !k.wunsch.has(z.item.playerId)) return false;
       if (nurScouting && z.sicht.stufe < 1) return false;
-      if (!istFitSichtbar(z.item, fitNegativ)) return false;
+      if (!brettFitPasst(z.item, nurWunsch, fitNegativ)) return false;
       if (!erfuelltFitSchwelle(z.item, fitMin)) return false;
       for (const [x, min] of Object.entries(achsenMin) as [MarktAchse, number][]) {
         if (!erfuelltAchsenMinimum(z.sicht, x, min)) return false;

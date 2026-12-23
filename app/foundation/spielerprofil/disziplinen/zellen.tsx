@@ -17,7 +17,7 @@ export const DisziplinName = ({ id, name }: { id: string; name: string }) => (
 );
 
 /**
- * Wert als Kästchen nach dem Farbkonzept (Skala absolut: alle Spieler im Spiel). Verdeckt: gestrichelt, gefärbt nach der Untergrenze
+ * Wert als Kästchen nach dem Farbkonzept (Skala Liga: die besten sechs je Kader). Verdeckt: gestrichelt, gefärbt nach der Untergrenze
  * (Bereich) bzw. der Mitte der Spanne; der wahre Wert kommt nie vor.
  */
 export function WertZelle({ wert, feld, text }: { wert: WertAnzeige; feld: number[] | undefined; text?: string }) {
@@ -27,7 +27,7 @@ export function WertZelle({ wert, feld, text }: { wert: WertAnzeige; feld: numbe
   return (
     <WertKaestchen
       wert={nebel ? farbWert : wert.von}
-      skala="absolut"
+      skala="liga"
       {...(nebel ? { grenzen: feld ? stufe7GrenzenAusFeld(feld) : null } : { feld })}
       nebel={nebel}
       ohneHover

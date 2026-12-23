@@ -8,7 +8,7 @@ export type Kandidat = {
   z: string;
   rubrik: string;
   plaetze: Platz[];
-  /** Wichtigkeit: Gewicht des Bausteins, Aussergewoehnlichkeit, Naehe zum Leser. */
+  /** Wichtigkeit: Gewicht des Bausteins und Aussergewoehnlichkeit. Wem ein Klub gehoert, zaehlt nicht (eine Zeitung fuer alle). */
   punkte: number;
   /** Ueber wen die Meldung handelt (fuer "hoechstens zweimal je Ausgabe"). */
   klubs: string[];
@@ -42,22 +42,38 @@ export function alsKlartext(v: unknown): string {
   return typeof v === "string" ? v : Array.isArray(v) ? klartext(v as Text) : "";
 }
 
-export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[]) {
+export function fassungsWahl(saveId: string, saisonNr: number, nr: number, frueher: readonly string[], zitiert = new Set<string>()) {
   return <T,>(z: string, fassungen: readonly T[]): T => {
     const start = streu(`${saveId}:${saisonNr}:${z}`) + nr;
     const reihe = fassungen.map((_, i) => fassungen[(start + i) % fassungen.length]!);
     // Wie lange her: die juengste Ausgabe mit dieser Fassung; -1 = in acht Ausgaben nicht gesehen.
     const zuletzt = (v: T) => {
       const t = alsKlartext(v);
+      if (z === "zitat" && zitiert.has(t)) return frueher.length; // nie zweimal dasselbe Zitat in einer Ausgabe
       return t ? frueher.reduce((j, ausgabe, i) => (ausgabe.includes(t) ? i : j), -1) : -1;
     };
-    return reihe.reduce((beste, v) => (zuletzt(v) < zuletzt(beste) ? v : beste), reihe[0]!);
+    const wahl = reihe.reduce((beste, v) => (zuletzt(v) < zuletzt(beste) ? v : beste), reihe[0]!);
+    if (z === "zitat") zitiert.add(alsKlartext(wahl));
+    return wahl;
   };
 }
 
-/** Naehe zum Leser: die Klubs der Menschen zaehlen mehr. */
-export function naehe(lage: Lage, ...klubIds: string[]): number {
-  return klubIds.some((id) => lage.saison.klubs.get(id)?.mensch) ? 25 : 0;
+/**
+ * Kurven, bei denen gerade etwas los ist (Spruchband, Leserbrief): Spitze, Schluss und der groesste Sprung nach oben und unten.
+ * In fester Zufallsfolge je Ausgabe.
+ */
+export function kurven(lage: Lage, z: string): Rangzeile[] {
+  const sprung = lage.tabelle.map((x) => ({ x, d: rangSprung(lage, x) })).sort((a, b) => b.d - a.d);
+  const wahl = [lage.tabelle[0], lage.tabelle[lage.tabelle.length - 1], sprung[0]?.d ? sprung[0].x : null, sprung[sprung.length - 1]?.d ? sprung[sprung.length - 1]!.x : null];
+  const liste = [...new Set(wahl.filter((x) => x != null))];
+  const start = liste.length ? streu(`${lage.saison.saveId}:${z}:${lage.nr}`) % liste.length : 0;
+  return [...liste.slice(start), ...liste.slice(0, start)];
+}
+
+/** Um wie viele Plaetze ein Klub an diesem Spieltag geklettert (+) oder gefallen (-) ist. */
+export function rangSprung(lage: Pick<Lage, "vorher">, x: Rangzeile): number {
+  const vor = lage.vorher?.find((v) => v.klub.id === x.klub.id)?.rang;
+  return vor == null ? 0 : vor - x.rang;
 }
 
 export function klub(lage: Lage, id: string): Klub {

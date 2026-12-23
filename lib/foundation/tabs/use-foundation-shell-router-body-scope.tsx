@@ -4843,6 +4843,12 @@ export function useFoundationShellRouterBodyScope({
   const ARENA_VORLAUF_POLL_INTERVAL_MS = 3_000;
   const ARENA_VORLAUF_POLL_MAX_VERSUCHE = 300;
 
+  /** Vorrechnen waehrend der Disziplin: exakt dieselben Lauf-Optionen wie `commitArenaDiscipline`. */
+  function prepareArenaDiscipline(side: "d1" | "d2", shownPreview: LegacyMatchdayResolvePreview | null) {
+    if (readMeta.readOnly) return;
+    void matchdayArenaApplyHandlers?.prepareCockpitMatchdayAutoRun?.(side, shownPreview);
+  }
+
   /**
    * @param optionen.quickSim Die Buehne bucht nach "⏩ Quick-Sim" (27.10.): nur beim ERSTEN Versuch
    *   (`pollVersuch === 0`) geht `arenaQuickSim` mit -- der Server rechnet den Arena-Vorlauf dann per
@@ -13978,6 +13984,7 @@ export function useFoundationShellRouterBodyScope({
     runFacilityMaintenancePreview,
     runFacilityUpgradePreview,
     commitArenaDiscipline,
+    prepareArenaDiscipline,
     finishMatchdayAndAdvance,
     // Saisonabschluss-Ansicht (season-finale): dieselben Aktionen wie im Cockpit,
     // nur an einer Stelle, an die man einen Spieler schicken kann.
@@ -14134,6 +14141,7 @@ export function useFoundationShellRouterBodyScope({
     setPlayerTeamFilter,
     setPlayerTrainingClass,
     setPlayerTrainingMode,
+    setPlayerTrainingsZiele,
     setScoutingCenterTab,
     setSeasonOverviewSeasonId,
     setSeasonStandingsMode,

@@ -8,11 +8,10 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { baueLigaFelder } from "@/lib/foundation/spielerprofil-modell";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
-import { baueAbsolutFelder } from "@/lib/foundation/spielerprofil-start-modell";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { leseZuletztAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import { useSpielerprofilModell, type SpielerprofilModell } from "../use-spielerprofil-modell";
-import type { ProfilSkala, StartFelder } from "../start/start-felder";
+import type { StartFelder } from "../start/start-felder";
 import { baueAuswertung } from "./auswertung";
 import { GegnerWahl } from "./GegnerWahl";
 import { useGegnerDaten } from "./use-gegner-daten";
@@ -32,7 +31,7 @@ import "./vergleich.css";
 const STAERKE_FELD_MIN = 30;
 
 /** Vergleichsfelder für die Stufenfarben, immer für alle 20 Disziplinen (im Nebel kennt das Profil des offenen Spielers nur wenige). */
-function useVergleichFelder(a: PlayerDetailDrawerData, modellA: SpielerprofilModell, skala: ProfilSkala): StartFelder {
+function useVergleichFelder(a: PlayerDetailDrawerData, modellA: SpielerprofilModell): StartFelder {
   const kontext = useFoundationStateOptional();
   const gameState = modellA.gameState;
   // „Wer hilft uns“: gemessen wird immer an der Liga unseres Klubs, auch bei Fremden aus einer anderen Liga.
@@ -42,20 +41,16 @@ function useVergleichFelder(a: PlayerDetailDrawerData, modellA: SpielerprofilMod
     return (id: string) => karte?.get(id)?.ovrNormalized;
   }, [gameState]);
   const liga = useMemo(() => (gameState ? baueLigaFelder(gameState, bezug, NETZ_DISZIPLIN_IDS, ovrVon) : null), [gameState, bezug, ovrVon]);
-  const absolut = useMemo(() => (skala === "absolut" && gameState ? baueAbsolutFelder(gameState, NETZ_DISZIPLIN_IDS, ovrVon) : null), [skala, gameState, ovrVon]);
   // Stärke: ohne genug bekannte Attribute (Scouting-Nebel) gibt es kein Feld; dann färbt die feste Skala, gleich für alle.
   const staerke = useMemo(() => {
     const karte = gameState ? staerkeSkalaFuer(gameState) : null;
     if (!gameState || !karte) return undefined;
-    const feld = skala === "absolut" ? karte.feld : ligaFeldJeKader(gameState, bezug ?? "", (id) => karte.jeSpieler.get(id));
+    const feld = ligaFeldJeKader(gameState, bezug ?? "", (id) => karte.jeSpieler.get(id));
     return feld.length >= STAERKE_FELD_MIN ? feld : undefined;
-  }, [gameState, bezug, skala]);
+  }, [gameState, bezug]);
   return useMemo<StartFelder>(
-    () =>
-      skala === "absolut"
-        ? { skala, feldName: "Absolut", ovr: absolut?.ovr, staerke, disziplin: (id) => absolut?.disziplinen.get(id) }
-        : { skala, feldName: liga?.name ?? "Liga", ovr: liga?.ovr, staerke, disziplin: (id) => liga?.disziplinen.get(id) },
-    [skala, absolut, liga, staerke],
+    () => ({ skala: "liga", feldName: liga?.name ?? "Liga", ovr: liga?.ovr, staerke, disziplin: (id) => liga?.disziplinen.get(id) }),
+    [liga, staerke],
   );
 }
 
@@ -64,7 +59,6 @@ function Inhalt({
   modellA,
   b,
   c,
-  skala,
   betrachterTeamId,
   wahlB,
   wahlC,
@@ -73,7 +67,6 @@ function Inhalt({
   modellA: SpielerprofilModell;
   b: PlayerDetailDrawerData;
   c: PlayerDetailDrawerData | null;
-  skala: ProfilSkala;
   betrachterTeamId: string;
   wahlB: React.ReactNode;
   wahlC: React.ReactNode;
@@ -81,7 +74,7 @@ function Inhalt({
   const modellB = useSpielerprofilModell(b);
   // Der Haken läuft immer (Reihenfolge der Hooks); ohne dritten Spieler wird sein Ergebnis nicht benutzt.
   const modellC = useSpielerprofilModell(c ?? b);
-  const felder = useVergleichFelder(a, modellA, skala);
+  const felder = useVergleichFelder(a, modellA);
   const gameState = modellA.gameState!;
   const disziplinen = useMemo(() => baueDisziplinen(gameState, betrachterTeamId), [gameState, betrachterTeamId]);
   const spieler = useMemo(() => {
@@ -126,14 +119,12 @@ function Inhalt({
 export function TabVergleich({
   data,
   modell,
-  skala,
   gegnerId,
   onGegner,
   ownerId,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
-  skala: ProfilSkala;
   gegnerId: string | null;
   onGegner: (id: string) => void;
   /** Aktiver Manager: seine Merkliste steht in der Auswahl. */
@@ -188,7 +179,6 @@ export function TabVergleich({
           modellA={modell}
           b={gegner}
           c={dritter}
-          skala={skala}
           betrachterTeamId={betrachterTeamId}
           wahlB={wahl(wahlId, onGegner, "Wechseln", drittId)}
           wahlC={wahl(drittId, setDritt, dritter ? "Wechseln" : "Spieler wählen", wahlId, dritter ? () => setDritt(null) : undefined)}

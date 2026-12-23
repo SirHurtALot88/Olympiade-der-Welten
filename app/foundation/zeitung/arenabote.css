@@ -198,7 +198,7 @@
 
 .arb-koerper {
   display: grid;
-  grid-template-columns: 11em minmax(0, 1fr);
+  grid-template-columns: 16em minmax(0, 1fr);
   gap: 1.1em;
   margin-top: 0.6em;
 }
@@ -211,9 +211,43 @@
   border: 1px solid rgba(244, 230, 196, 0.4);
   filter: saturate(0.75) contrast(1.05);
 }
+.arb-halt {
+  white-space: nowrap;
+}
+.arb-koerper .arb-bild {
+  width: 16em;
+  height: 16em;
+}
 .arb-bild.klein {
   width: 4em;
   height: 4em;
+}
+.arb-bild.mini {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 0.2em;
+  font-size: 1em;
+}
+.arb-kasten .arb-bild.mini {
+  float: left;
+  width: 2.8em;
+  height: 2.8em;
+  margin: 0.15em 0.6em 0 0;
+}
+.arb .arb-gesicht {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.arb-kasten .arb-gesicht {
+  float: left;
+}
+.arb-liste li {
+  align-items: center;
 }
 .arb-initialen {
   display: flex;
@@ -268,9 +302,34 @@
   text-align: right;
   font-weight: 700;
 }
-.arb-tabelle tr.wir td {
-  color: var(--gold);
-  font-weight: 700;
+.arb-tabelle tr.kopf th {
+  padding: 0.3em 0.3em 0.1em;
+  border-bottom: 1px solid rgba(244, 230, 196, 0.3);
+  font-size: 0.78em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  color: rgba(244, 230, 196, 0.6);
+}
+.arb-tabelle tr.kopf th:first-child {
+  padding-left: 2.9em;
+}
+.arb-tabelle tr.kopf th:last-child {
+  text-align: right;
+}
+.arb-tabelle i {
+  font-style: normal;
+  font-size: 0.8em;
+  margin-left: 0.4em;
+}
+.arb-tabelle i.hoch {
+  color: #8fce6b;
+}
+.arb-tabelle i.runter {
+  color: #e26a55;
+}
+.arb-kasten {
+  margin-top: 0.7em;
 }
 .arb-tabelle tr.luecke td {
   border: 0;
@@ -294,6 +353,7 @@
   padding: 0.06em 0;
 }
 .arb-liste .n {
+  flex: 1;
   min-width: 0;
 }
 .arb-liste em {

@@ -10,6 +10,7 @@
  * PP-Ränge, Verletzungen): jeder konnte zuschauen (22.12.).
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import {
   NETZ_GRUPPEN,
   baueNetzFelder,
@@ -158,7 +159,7 @@ export type EckeZeile = {
   ligaRang: number | null;
   ligaVon: number | null;
   pp: number | null;
-  feldAbsolut: number[];
+  feldLiga: number[];
 };
 
 export type KaderEintrag = { playerId: string; name: string; wert: number; platz: number; ich: boolean };
@@ -168,9 +169,9 @@ export type DisziplinenModell = {
   ecken: EckeZeile[];
   saisonNummer: number | null;
   verdeckt: boolean;
-  /** Vergleichsfeld „alle Spieler“ je Disziplin für die Stufenfarbe (Absolut). */
-  feldAbsolut: Map<string, number[]>;
-  /** Feld der Stärke (Schnitt aller 20) aller Spieler. */
+  /** Vergleichsfeld der Liga (beste sechs je Kader) je Disziplin für die Stufenfarbe. */
+  feldLiga: Map<string, number[]>;
+  /** Feld der Stärke (Schnitt aller 20), ebenfalls Liga. */
   feldSchnitt: number[];
   /** Rangliste des Kaders je Disziplin; `null` unter Nebel oder ohne Team. */
   kaderListe: ((disziplinId: string) => KaderEintrag[]) | null;
@@ -189,6 +190,8 @@ export type DisziplinenEingabe = {
   werte: Partial<Record<PlayerGeneratorAttributeKey, number | null>>;
   /** Team des Spielers ist das aktive Team des Betrachters (nur dann wird „gesetzt“ gezeigt). */
   eigen: boolean;
+  /** Vertragslose Spieler haben keine Liga: dann gilt die Liga dieses Teams (das aktive Team des Betrachters). */
+  bezugTeamId?: string | null;
   /** Text eines Disziplinwerts wie im Rest des Profils (`disziplinText`: Zahl, Bereich im Nebel oder Spanne). */
   wertText: (disziplinId: string, wert: number | null | undefined) => string;
 };
@@ -296,7 +299,7 @@ function spielerMengen(gameState: GameState, teamId: string | null, playerId: st
 }
 
 export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenModell {
-  const { data, gameState, nebel, nebelBreite, spannen, raenge, liga, werte, eigen, wertText } = eingabe;
+  const { data, gameState, nebel, nebelBreite, spannen, raenge, liga, werte, eigen, wertText, bezugTeamId } = eingabe;
   const teamId = data.teamId ?? null;
   const zeileVon = new Map(data.disciplineValues.map((z) => [z.id, z] as const));
   const nameVon = new Map<string, string>();
@@ -305,22 +308,22 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
 
   const ids = NETZ_GRUPPEN.flatMap((g) => g.disziplinen);
 
-  /* ---- Felder aller Spieler (verdeckt ohne ihn selbst: sonst verschöbe sein wahrer Wert die Farbgrenzen) ---- */
+  /* ---- Vergleichsfelder der Liga: die besten sechs je Kader (verdeckt ohne ihn selbst: sonst verschöbe sein wahrer Wert die Farbgrenzen) ---- */
   const feldStand = gameState && nebel ? { ...gameState, players: gameState.players.filter((p) => p.id !== data.playerId) } : gameState;
-  const feldAbsolut = new Map<string, number[]>(ids.map((id) => [id, [] as number[]] as const));
-  const feldSchnitt: number[] = [];
-  for (const player of feldStand?.players ?? []) {
-    let summe = 0;
-    let n = 0;
-    for (const id of ids) {
-      const w = eignungVon(player, id);
-      if (w == null) continue;
-      feldAbsolut.get(id)!.push(w);
-      summe += w;
-      n += 1;
-    }
-    if (n === ids.length) feldSchnitt.push(summe / n);
-  }
+  const feldBezug = teamId ?? bezugTeamId ?? null;
+  const spielerImFeld = new Map((feldStand?.players ?? []).map((p) => [p.id, p] as const));
+  const ligaFeld = (wert: (p: Player) => number | null) =>
+    feldStand
+      ? ligaFeldJeKader(feldStand, feldBezug ?? "", (id) => {
+          const p = spielerImFeld.get(id);
+          return p ? wert(p) : null;
+        })
+      : [];
+  const feldLiga = new Map<string, number[]>(ids.map((id) => [id, ligaFeld((p) => eignungVon(p, id))] as const));
+  const feldSchnitt = ligaFeld((p) => {
+    const werte = ids.map((id) => eignungVon(p, id)).filter(endlich);
+    return werte.length === ids.length ? werte.reduce((summe, w) => summe + w, 0) / werte.length : null;
+  });
 
   const mengen = gameState ? spielerMengen(gameState, teamId, data.playerId) : null;
 
@@ -472,7 +475,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
   });
 
   /* ---- Ecken ---- */
-  const netzFelder = feldStand ? baueNetzFelder(feldStand, teamId) : null;
+  const netzFelder = feldStand ? baueNetzFelder(feldStand, feldBezug) : null;
   const zeilenVon = new Map(zeilen.map((z) => [z.id, z] as const));
   const ecken: EckeZeile[] = NETZ_GRUPPEN.map((gruppe) => {
     const wertZeile = (id: string) => zeileVon.get(id)?.value;
@@ -522,7 +525,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
       ligaRang: !nebel && teamId && mengen && eigenWert != null ? hypothetischerRang(eigenWert, ligaAndere, wertVon) : null,
       ligaVon: !nebel && teamId && mengen ? ligaAndere.length + 1 : null,
       pp: rund1(ppEintraege.reduce((s, x) => s + x, 0)),
-      feldAbsolut: netzFelder?.absolut.get(gruppe.id) ?? [],
+      feldLiga: netzFelder?.liga.get(gruppe.id) ?? [],
     };
   });
 
@@ -567,7 +570,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
     ecken,
     saisonNummer: seasonNummer(saisonId),
     verdeckt: nebel,
-    feldAbsolut,
+    feldLiga,
     feldSchnitt,
     kaderListe,
     attributLigaMittel,

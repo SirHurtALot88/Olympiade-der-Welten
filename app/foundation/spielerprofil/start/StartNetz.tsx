@@ -132,13 +132,13 @@ export function useNetzReferenz(data: PlayerDetailDrawerData, modell: Spielerpro
       ...(gameState?.disciplines ?? []).map((d) => [d.id, achseVonKategorie(d.category)] as const),
       ...data.disciplineValues.map((zeile) => [zeile.id, achseVonKategorie(zeile.category)] as const),
     ]);
-    const feldAuswahl = felder.skala === "absolut" ? netzFelder?.absolut : netzFelder?.liga;
+    const feldAuswahl = netzFelder?.liga;
     return {
       achseVon: (id) => achsen.get(id) ?? "pow",
       feldVon: (g) => feldAuswahl?.get(g),
       mitteVon: (g) => medianWert(netzFelder?.liga.get(g) ?? []),
     };
-  }, [aktiv, data.disciplineValues, gameState, felder.skala, netzFelder]);
+  }, [aktiv, data.disciplineValues, gameState, netzFelder]);
 }
 
 export function useNetzDaten(

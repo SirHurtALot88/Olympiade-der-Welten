@@ -9,6 +9,7 @@ import type { StartFelder } from "../start/start-felder";
 import type { Auswertung, SpielerErgebnis } from "./auswertung";
 import { bereichGeld, bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, summeText, Unscharf } from "./teile";
 import type { VergleichSpieler } from "./vergleich-daten";
+import { KlubName } from "../gemeinsam/KlubName";
 
 /** Obere Reihe: zwei oder drei Spielerkarten und rechts das Urteil. */
 
@@ -45,7 +46,7 @@ export function SpielerKarte({ s, profil, felder, aktion }: { s: VergleichSpiele
         <h3 title={s.name}>{s.name}</h3>
         <div className="vgl-karte__zeile">
           <span className="vgl-karte__team" title={teamName}>
-            {teamName}
+            <KlubName teamId={s.data.teamId} name={teamName} />
           </span>
           {s.modell.alter != null ? <span className="vgl-karte__alter">· {s.modell.alter} J.</span> : null}
           {s.data.className ? <ClassIcon classNameValue={s.data.className} showLabel /> : null}

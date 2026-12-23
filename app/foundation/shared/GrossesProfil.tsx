@@ -195,7 +195,7 @@ export function GrossesProfil({
             ownerId={hostProps.effectiveActiveOwnerId}
             startDisziplin={startDisziplin}
             onStartDisziplin={setStartDisziplin}
-            training={{ row: null, modeOptions: [], classOptions: [], readOnly: true }}
+            training={{ row: null, modeOptions: [], readOnly: true }}
             aktionen={{ darfHandeln: false, grundGesperrt: hinweisImDraft }}
           />
         ) : (

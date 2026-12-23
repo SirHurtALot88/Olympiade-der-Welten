@@ -87,9 +87,12 @@ describe("Spielerprofil-Seite (neu)", () => {
     }
   });
 
-  it("zeigt Verletzt als „verletzt · nicht einsetzbar · noch N Spieltage“ in Kopf, Karte und Drawer, nicht als Formabzug", () => {
+  it("zeigt Verletzt als „verletzt · nicht einsetzbar · noch N Spieltage“ in Kopf, Karte und Drawer, nicht als Formabzug", async () => {
     expect(MODELL).toContain("verletzt · nicht einsetzbar");
-    expect(SEITE).toContain("modell.verletzung.text");
+    // Die Kopfzeile ist in allen Reitern gleich (23.12.) und trägt keinen Zustand; er steht in den Seitenköpfen.
+    for (const kopf of ["start/StartKopf.tsx", "gemeinsam/ProfilKopf.tsx", "entwicklung/KopfKacheln.tsx"]) {
+      expect(await lies(`app/foundation/spielerprofil/${kopf}`)).toContain("modell.verletzung.text");
+    }
     expect(KURZ).toContain("modell.verletzung.text");
     expect(T_UEBERBLICK).toContain("spielerprofil-einsatz-verletzt");
     expect(T_LEISTUNG).toContain("verletzungFuerSpieltag");
