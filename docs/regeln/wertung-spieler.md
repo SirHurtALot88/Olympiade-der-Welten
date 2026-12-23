@@ -88,6 +88,18 @@ Schalter ist der Stempel `seasonState.wertungsSkalen.ppTagesanker` (neues Spiel 
 ab dem nächsten Saisonwechsel, gebuchte Spieltage bleiben), jeder Rechenweg fragt `ppTagesankerFuer(gameState, matchdayId)`.
 Rückweg `OLY_PP_TAGESANKER=aus` (neue Saisons), Notbremse `=aus-sofort`. Doku: `docs/design/pp-tagesanker-live-22-11.md`.
 
+**PP nach Platz im Feld (22.12., Auftrag „gleich gute Leistung bringt in jeder Disziplin ähnlich viele PP“):** Der
+Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem
+Motorwechsel veralten (Mitte Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `wertungsSkalen.ppTagesverteilung`
+werden je Disziplin und Spieltag die Werte am unteren Zehntel, unteren Viertel, in der Mitte, am oberen Viertel und
+oberen Zehntel des Feldes auf 0,2 / 0,5 / 1,2 / 2,5 / 4,0 gelegt, dazwischen linear; die Spitze bleibt wie beim
+Tagesanker (wer das Feld weit abhängt, bekommt etwas mehr als ein knapper Erster und setzt sich stärker ab, unter 5).
+Gleichstand heißt gemittelter Platz: ein großer Block gleicher Werte (Climbing, Spurt, Staffel) liegt auf der Mitte
+seiner Plätze, auch an der Spitze (zehn Prozent gemeinsame Erste: je 4,5 statt 4,8). Reihenfolge, Sieg, Niederlage, Tabellenpunkte und die Ergebnisskala E1 ändern sich nicht. Keine Referenz
+nötig, neue Strecken und Formate passen von selbst. Unter 16 Werten gilt nur der Tagesanker.
+**Nur neue Spiele** (der Saisonwechsel trägt den Stempel weiter), jeder Rechenweg fragt
+`ppTagesverteilungFuer(gameState, matchdayId)`. Rückweg `OLY_PP_VERTEILUNG=aus` (neue Spiele), Notbremse `=aus-sofort`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -188,7 +200,7 @@ Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga be
 ## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
 
 - **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,3.
-- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert.
+- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert. Umgerechnet wird er über die Paare Rohwert → gebuchte PP aller Eingesetzten dieses Spieltags (`lib/resolve/pp-tages-kurve.ts`, ohne Spieler-IDs), deshalb springt er beim Abpfiff nicht. Aus der laufenden Zahl lässt sich das eigene Ende nicht ablesen: sie hängt nur am sichtbaren Stand und an der Erwartung.
 - **Ohne Buchung** (Testarena, Wiederholung mit heutigem Stand) gilt weiter die Referenz mit typischem Tagesfaktor (`typischerTagesFaktor`, `weicheKappe`).
 - **Prüfen:** `scripts/messe-erwartung-gegen-buchung.ts <saveId>` an einer Spielstand-Kopie (Impact gegen Erwartung je Disziplin).
 - **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
@@ -247,3 +259,13 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 ## Attribut-Skala: echte Attribute (Chris, 22.12.)
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
+
+## MVS über beide Ligen (Chris, 22.12.)
+
+Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, also Liga 1 und 2 … Das heißt, es sind viel mehr Spieler drin.“ und „mach wirklich von Platz 1 mit 20 Punkten erstmal stärker abfallen und dann abflachen, so eine Kurve draus, dass man endet bei Platz 50 mit 0,5.“
+
+- **Punkte je Disziplin** nach Saisonrang (Summe der PP in der Disziplin, alle Klubs beider Ligen, keine Auslandsklubs): `20 × 40^(−(Rang−1)/49)` für Rang 1 bis 50, nicht gerundet (1: 20, 2: 18,5, 3: 17,2, 5: 14,8, 10: 10,2, 25: 3,3, 50: 0,5). Dazu wie bisher 30 % Aufschlag in den fünf Clutch-Disziplinen, Vielseitigkeit 1/3/5 ab 5/7/9 Disziplinen und 0,5 je Disziplin mit Punkten.
+- **Nur neue Spiele** (Stempel `seasonState.mvsSkala`, `lib/resolve/mvs-skala.ts`); Rückweg `OLY_MVS_SKALA=alt`.
+- **Ein MVS überall:** OVR, Ränge und alle Formeln rechnen mit dem neuen MVS. Formeln, die einen Betrag brauchen (Training, Gehaltsgerade, KI-Zuschläge, Kapitäns-Führungswert), lesen ihn über `mvsBetrag`: derselbe Wert mal `MVS_BETRAG_FAKTOR` 0,49, also in der alten Höhe und neuen Reihenfolge. Neue Formeln, die den Betrag lesen, nehmen `mvsBetrag`.
+- **Feste Rang-Grenzen** (Verlängern Top 40/80, Verkaufsschutz Top 10) wachsen mit der Teamzahl (Bezug 32, `mvsRangGrenzeFuer`): bei 40 Klubs 50/100/13.
+- **Platz-Zähler** (für alle Spielstände, reine Anzeige): je Disziplin und Saison `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` aus den Spieltagsplätzen (`player-discipline-laufbahn.ts`, im Saison-Schnappschuss). Die Stufen enthalten die besseren Plätze. Saisons von vor dem 22.12. kennen nur Siege, Podien und Top 10.

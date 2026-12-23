@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const kaeufer = new Map<string, Array<{ teamId: string; zb: number }>>();
 const kaufErgebnis: Record<string, boolean> = {};
-const verkaeufe: Array<{ preis: number | undefined }> = [];
+const verkaeufe: Array<{ preis: number | undefined; gebuehr?: number }> = [];
+const chancen = new Map<string, { vermittler: number; liste: number; gefragt: boolean }>();
 
 const ausland = new Map<string, Array<{ klubId: string; name: string; preis: number }>>();
 const auslandGeht = { wert: true };
@@ -14,6 +15,7 @@ const auslandVerkaeufe: Array<{ klubId: string; preis: number }> = [];
 
 vi.mock("@/lib/schatten/auslands-angebote", () => ({
   sucheAuslandsKaeufer: () => ausland,
+  verkaufsChancen: () => chancen,
   verkaufeUeberVermittlerInsAusland: (p: { klubId: string; preis: number; activePlayerId: string }) => {
     auslandVerkaeufe.push({ klubId: p.klubId, preis: p.preis });
     if (!auslandGeht.wert) return null;
@@ -23,8 +25,8 @@ vi.mock("@/lib/schatten/auslands-angebote", () => ({
 }));
 vi.mock("@/lib/ai/kaeufer-gebot", () => ({ vermittlerKaeufer: () => kaeufer }));
 vi.mock("@/lib/market/transfermarkt-local-service", () => ({
-  executeLocalTransfermarktSell: (p: { saveId: string; activePlayerId: string; vermittlerPreis?: number }) => {
-    verkaeufe.push({ preis: p.vermittlerPreis });
+  executeLocalTransfermarktSell: (p: { saveId: string; activePlayerId: string; vermittlerPreis?: number; vermittlerGebuehr?: number }) => {
+    verkaeufe.push({ preis: p.vermittlerPreis, ...(p.vermittlerGebuehr != null ? { gebuehr: p.vermittlerGebuehr } : {}) });
     const save = speicher.stand!;
     speicher.stand = { ...save, rosters: save.rosters.filter((r: { id: string }) => r.id !== p.activePlayerId), teams: save.teams.map((t: { teamId: string; cash: number }) => (t.teamId === "T1" ? { ...t, cash: t.cash + (p.vermittlerPreis ?? 0) } : t)) };
     return { activePlayerRemoved: true, netProceeds: p.vermittlerPreis ?? 0 };
@@ -37,6 +39,8 @@ vi.mock("@/lib/market/transfermarkt-local-service", () => ({
   },
 }));
 vi.mock("@/lib/market/spielervermittler", () => ({ vermittlerAngebotFuer: () => ({ preisMin: 10, preisMax: 12, mwFix: 20, faktorMin: 0.55, faktorMax: 0.59, restSaisons: 1 }) }));
+// Die Zusage im Postfach hat ihren eigenen Test (vermittler-angebot); hier geht es um den Verkauf im Fenster.
+vi.mock("@/lib/market/vermittler-angebot", () => ({ verkauftNurNachZusage: () => false, legeVermittlerAngebote: (gs: unknown) => gs }));
 vi.mock("@/lib/market/transfer-window-policy", () => ({ isTransferSellPhaseOpen: () => true }));
 vi.mock("@/lib/marketing/marketing-kontext", () => ({ istVerletzt: () => false }));
 
@@ -68,6 +72,7 @@ beforeEach(() => {
   ausland.clear();
   auslandGeht.wert = true;
   auslandVerkaeufe.length = 0;
+  chancen.clear();
   for (const k of Object.keys(kaufErgebnis)) delete kaufErgebnis[k];
 });
 
@@ -168,5 +173,42 @@ describe("Vermittler und Ausland", () => {
     auslandGeht.wert = false;
     kaufErgebnis.K1 = true;
     expect(fuehreVermittlerAuftraegeAus({ saveId: "s", persistence })[0]).toMatchObject({ kaeuferTeamId: "K1", preis: 11 });
+  });
+});
+
+describe("Verkaufswege (Stempel `verkaufsWege`)", () => {
+  const mitWegen = () => {
+    speicher.stand = {
+      ...speicher.stand,
+      season: { id: "season-1", currentMatchday: 11, matchdayIds: ["md-1", "md-2"] },
+      matchdayState: { matchdayId: "md-1" },
+      disciplines: [],
+      seasonState: {
+        ...speicher.stand.seasonState,
+        seasonId: "season-1",
+        matchdayResults: [],
+        normalPreis: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+        verkaufsWege: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", saat: 1 },
+      },
+    };
+  };
+  it("ohne Treffer beim Wurf kommt trotz Interessent niemand", () => {
+    mitWegen();
+    chancen.set("p1", { vermittler: 0, liste: 0, gefragt: false });
+    kaeufer.set("p1", [{ teamId: "K1", zb: 30 }]);
+    kaufErgebnis.K1 = true;
+    expect(fuehreVermittlerAuftraegeAus({ saveId: "s", persistence })[0]?.ergebnis).toBe("kein_kaeufer");
+    expect(verkaeufe).toEqual([]);
+  });
+  it("mit Treffer zieht der Verkauf die Gebuehr ab", () => {
+    mitWegen();
+    chancen.set("p1", { vermittler: 5, liste: 1, gefragt: false });
+    kaeufer.set("p1", [{ teamId: "K1", zb: 30 }]);
+    kaufErgebnis.K1 = true;
+    const [erg] = fuehreVermittlerAuftraegeAus({ saveId: "s", persistence });
+    expect(erg?.ergebnis).toBe("verkauft");
+    expect(verkaeufe[0]!.preis).toBeGreaterThanOrEqual(10);
+    expect(verkaeufe[0]!.preis).toBeLessThanOrEqual(12);
+    expect(verkaeufe[0]!.gebuehr).toBeCloseTo(verkaeufe[0]!.preis! * 0.08, 2);
   });
 });

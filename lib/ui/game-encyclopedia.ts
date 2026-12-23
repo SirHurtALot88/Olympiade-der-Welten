@@ -49,7 +49,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Player Points: Leistungsmaß und Punktebeitrag eines Spielers, ein Top-Spieler liegt je Disziplin und Spieltag um 5.",
     meaning:
       "PPs zeigen, wie gut ein Spieler in einer Disziplin gespielt hat. Sie hängen an seiner eigenen Leistung, nicht am Ausgang des Duells: auch ein guter Spieler im Verlierer-Team kann viele PPs holen. Sie sind NICHT die Tabellenpunkte des Teams (das sind die Duellpunkte 2/1/0).",
-    factors: ["eigene Leistung (Impact) im Duell", "Skala: der beste Spieler einer Disziplin an einem Spieltag liegt um 5 PP", "erscheinen je Disziplin, als D1 PPs, D2 PPs und Total PPs", "über die Saison summieren sie sich zum Saison-Beitrag des Spielers"],
+    factors: ["eigene Leistung (Impact) im Duell", "Skala: der beste Spieler einer Disziplin an einem Spieltag liegt um 5 PP", "der gleiche Platz im Feld bringt in jeder Disziplin ähnlich viele PP (in Spielen, die ab dem 22.12. begonnen wurden)", "erscheinen je Disziplin, als D1 PPs, D2 PPs und Total PPs", "über die Saison summieren sie sich zum Saison-Beitrag des Spielers"],
     usage: "Nutze PPs, um zu sehen, wer in welcher Disziplin trägt — für Aufstellung, Training und Verkauf.",
     caveat: "PPs sagen nichts über Sieg oder Niederlage des Teams; dafür gibt es die Duellpunkte.",
   },
@@ -63,7 +63,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     meaning:
       "MVS bewertet, wie nützlich ein Spieler im Saison- und Spieltagskontext war. Er schaut nicht nur auf reine Stärke, sondern auf verwertbaren Impact.",
     factors: [
-      "Disziplin-Rankpunkte und starke Einsätze",
+      "Disziplin-Rankpunkte über beide Ligen: Saisonrang 1 bringt 20 Punkte, danach fallend bis 0,5 auf Rang 50 (ältere Spielstände: 10 Punkte bis Rang 30)",
       "Clutch-Disziplinen und Top-Platzierungen",
       "Vielseitigkeit über mehrere Disziplinen",
       "Anzahl und Qualität der Einsätze",

@@ -103,6 +103,8 @@ export type OrganicPlayerView = {
    * NOT reinvented here — see draft-adapter.ts computeThemeFit. Undefined ⇔ 0 (no theme signal).
    */
   themeFit?: number;
+  /** GELDVERLEIHER (22.12.): Kaufwert-Zuschlag fuer Vermarktbarkeit, nur bei den Cash Creators gesetzt. */
+  werbeBonus?: number;
 };
 
 /** A discipline definition (id + which core axis it loads on). */

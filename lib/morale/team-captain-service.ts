@@ -1,6 +1,6 @@
 import type { GameState, Player, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
 import { BOARD_V2_CAPTAIN } from "@/lib/board/board-objectives-config";
-import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { getCachedPlayerRatingContractMap, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import {
   CAPTAIN_TEAM_POWER_EFFECT_FACTOR,
   CAPTAIN_TEAM_POWER_MAX_PCT,
@@ -181,7 +181,7 @@ export function buildCaptainLeadershipBreakdown(
   const will = stats?.will ?? player.coreStats.men ?? 0;
   const determination = stats?.determination ?? player.coreStats.pow ?? 0;
   const awareness = stats?.awareness ?? player.coreStats.men ?? 0;
-  const rating = ratings.get(player.id)?.mvs ?? player.ovr ?? 0;
+  const rating = mvsBetrag(ratings.get(player.id)) ?? player.ovr ?? 0;
 
   return [
     { key: "charisma", label: "Charisma", rawValue: round(charisma, 0), weight: 0.32, points: round(charisma * 0.32, 1) },

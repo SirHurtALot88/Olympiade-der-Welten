@@ -1,4 +1,5 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { recordSellPreview } from "@/lib/ai/transfer-window-profiler";
 import type {
@@ -16,6 +17,7 @@ import { projectFoundationStateFromPrisma } from "@/lib/db/read/foundation-read-
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { buildPlayerRatingContractMap, type PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { mvsRangGrenzeFuer } from "@/lib/resolve/mvs-skala";
 import { bewerteGehalt, ordneGehaltEin } from "@/lib/contracts/salary-benchmark";
 import {
   buildLeagueSalaryBenchmarks,
@@ -669,8 +671,11 @@ function buildCandidate(
     performance.averageFinalScore != null &&
     playerRating?.ovrNormalized != null &&
     performance.averageFinalScore < playerRating.ovrNormalized * 0.72;
+  // Nachwuchs (und Entwicklungsplaetze) zaehlen nicht zum Druck „Kader zu gross“: sie selbst haben keinen, die anderen rechnen ohne sie.
+  const nachwuchs = nachwuchsSchutzIds(context.gameState, team.teamId);
+  const kaderOhneNachwuchs = rosterSize - nachwuchs.size;
   const rosterPressureScore =
-    playerOpt != null && rosterSize > playerOpt ? clamp((rosterSize - playerOpt) / Math.max(playerOpt, 1), 0, 1) : 0;
+    playerOpt != null && !nachwuchs.has(player.id) && kaderOhneNachwuchs > playerOpt ? clamp((kaderOhneNachwuchs - playerOpt) / Math.max(playerOpt, 1), 0, 1) : 0;
   const playerAxis = getPlayerAxisLabel(player);
   const coversNeedAxis = playerAxis ? needs.uncoveredNeedAxes.includes(playerAxis) : false;
   // Bis 25.11. nur ohne Etikett „Stammspieler“ — das trug kein Eintrag, der Bonus galt immer (Etikett entfernt, Chris 25.11.).
@@ -682,7 +687,7 @@ function buildCandidate(
   const starProtection =
     (playerRating?.ovrRank != null && playerRating.ovrRank <= 10) ||
     (playerRating?.ppsSeasonRank != null && playerRating.ppsSeasonRank <= 10) ||
-    (playerRating?.mvsRank != null && playerRating.mvsRank <= 10);
+    (playerRating?.mvsRank != null && playerRating.mvsRank <= mvsRangGrenzeFuer(context.gameState, 10));
   const gmPressure = resolveGmPressureBehavior(context.gameState, team.teamId);
   const gmProfile = getTeamGeneralManager(context.gameState, team.teamId)?.profile ?? null;
   const playerDemands = buildPlayerDemands(context.gameState, player.id, team.teamId);

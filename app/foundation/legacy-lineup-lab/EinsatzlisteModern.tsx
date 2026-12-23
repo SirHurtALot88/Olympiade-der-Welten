@@ -101,6 +101,7 @@ import "./einsatzliste-optik.css";
 import "./einsatzliste-umbau.css";
 import "./einsatzliste-umbau.css";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -111,6 +112,9 @@ const EINSATZ_STUFE: Record<MatchdayIntensityStage, ArenaEinsatzStufe> = { conse
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f1 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : ZAHL.format(wert));
 const f0 = (wert: number | null | undefined) => (wert == null || !Number.isFinite(wert) ? "–" : String(Math.round(wert)));
+/** Im Playoff steht „Playoff“ statt einer Spieltagsnummer, die es im Spielplan nicht gibt. */
+const spieltagName = (spieltag: { id: string; index: number }) => (istPlayoffSpieltagId(spieltag.id) ? "Playoff" : `Spieltag ${spieltag.index}`);
+
 /** Vorzeichen erst nach dem Runden: was als 0,0 erscheint, steht ohne Vorzeichen da (nie "−0,0"). */
 const vz = (wert: number) => {
   const gerundet = Math.round(wert * 10) / 10;
@@ -263,6 +267,7 @@ export default function EinsatzlisteModern(props: Props) {
     undoInfo,
     isReadOnly,
     isBusy,
+    abgabeFest = false,
     isSavingLineup = false,
     lineupFlowSummary,
     lineupSaveCta,
@@ -335,7 +340,11 @@ export default function EinsatzlisteModern(props: Props) {
   const [ruettel, setRuettel] = useState(false);
   const [flaechenFehler, setFlaechenFehler] = useState<string[]>([]);
   const toastTimer = useRef<number | null>(null);
-  const kannBedienen = !isReadOnly && !isBusy;
+  const kannBedienen = !isReadOnly && !isBusy && !abgabeFest;
+  const kannVerteilen = kannBedienen;
+  // Nach der Abgabe ist die Einsatzliste festgelegt; Verteilen und Leeren wuerde der Server nur noch ablehnen.
+  const festgelegt = abgabeFest;
+  const festHinweis = "Schon abgegeben: die Aufstellung ist für diesen Spieltag festgelegt.";
 
   const meldung = useCallback((text: string) => {
     setToast(text);
@@ -665,6 +674,7 @@ export default function EinsatzlisteModern(props: Props) {
   // Gewählt wird nach den Platzwerten MIT Erschöpfungsabzug (Müde nicht einfach setzen); gezeigt wird die echte Stärke.
   const werteListe = useMemo(() => [...playerBestSlotSummaryByActivePlayerId.entries()], [playerBestSlotSummaryByActivePlayerId]);
   const verteile = (modus: "optimieren" | "auffuellen") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const v = berechneVerteilung({
       modus,
@@ -689,6 +699,7 @@ export default function EinsatzlisteModern(props: Props) {
   };
   /** Leeren: nur die aktive Disziplin (`seite`) oder beide (`alle`); die andere Seite bleibt stehen. */
   const leeren = (was: Seite | "alle") => {
+    if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
     const { neu, geleert } = leereSlots(slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })), selections, was);
     if (geleert === 0) {
@@ -796,7 +807,8 @@ export default function EinsatzlisteModern(props: Props) {
     return [...gesehen.values()];
   }, [candidateGroups, platzWahl, seite, slotsJeSeite, fokusWert, fokusBesetzer, platzVonSpieler, echtZahl, eignung, gold, belastungFuer]);
   /**
-   * Freie Spieler für einen Platz. Gezeigt wird die echte Stärke, die Reihenfolge ist die der Aufstell-Knöpfe: Erschöpfung zählt mit.
+   * Freie Spieler für einen Platz, sortiert nach der Zahl, die daneben steht (Rang 1 ist der beste; Spieltest 22.12.: Devi 64,2 stand hinter
+   * Rocky 59,1). Die Wertung der Aufstell-Knöpfe (mit Erschöpfung) entscheidet nur noch bei Gleichstand.
    */
   const auswahlWert = (id: string, slotKey: string) =>
     playerBestSlotSummaryByActivePlayerId.get(id)?.find((e) => e.slotKey === slotKey)?.projectedScore ?? -Infinity;
@@ -807,7 +819,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -1721,7 +1733,7 @@ export default function EinsatzlisteModern(props: Props) {
         <div className="elm-prog__h" data-bc-tip={`Erschöpfung: 0 ist frisch, 100 ist leer. Dieser Einsatz kostet ${ZAHL.format(b.last)}${b.zusatzText ? ` (${b.zusatzText})` : ""}, davon holt er ${ZAHL.format(b.aktiveErholung)} gleich wieder auf.`}>
           <div><small>jetzt</small><strong>{f0(b.fatigueVorher)}</strong><em>erschöpft</em></div>
           <i aria-hidden>→</i>
-          <div><small>nach Spieltag {context.matchday.index}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
+          <div><small>nach {spieltagName(context.matchday)}</small><strong>{f0(b.fatigueNachher)}</strong><em>erschöpft</em></div>
           <div className="elm-prog__v"><small>Verletzung heute</small><strong className={risikoTon(b.risikoProzent)}>{f1(b.risikoProzent)} %</strong><em>Risiko</em></div>
         </div>
         {zeilen.length ? (
@@ -1759,7 +1771,7 @@ export default function EinsatzlisteModern(props: Props) {
       <div className="elm-ab elm-team bc-t" data-testid="elm-team-ausblick">
         <span className="bc-gk">
           <span>Ausdauer im Team</span>
-          <span>nach Spieltag {context.matchday.index}</span>
+          <span>nach {spieltagName(context.matchday)}</span>
         </span>
         <div className="elm-team__k" aria-hidden>
           <span>Die fünf auffälligsten</span>
@@ -1856,6 +1868,52 @@ export default function EinsatzlisteModern(props: Props) {
         )}
       </div>
 
+      {/* Direkt unter der Besetzung: am Ende der Spalte lag die Liste bei 1920×1080 unter dem sichtbaren Rand (Spieltest 22.12.). */}
+      <div className="elm-ab">
+        <span className="bc-gk" data-bc-tip="Sortiert nach der echten Stärke, also der Zahl daneben.">Beste Kandidaten</span>
+        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
+        {topKandidaten.map((k, index) => (
+          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
+            <span className="bc-t bc-null">{index + 1}</span>
+            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
+            <b>
+              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
+                {k.name}
+              </NamenLink>
+            </b>
+            <strong className="bc-t">{f1(k.wert)}</strong>
+            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
+              <span
+                role="button"
+                tabIndex={0}
+                className="elm-kz__setzen"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
+                  }
+                }}
+              >
+                Einsetzen
+              </span>
+            ) : null}
+          </button>
+        ))}
+        <div className="elm-akt">
+          {fokusBesetzer && kannBedienen ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
+          ) : null}
+          {fokusKarte?.id ? (
+            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
+          ) : null}
+        </div>
+      </div>
+
       <div className="elm-ab">
         <span className="bc-gk">
           <span>Was hier zählt</span>
@@ -1937,50 +1995,6 @@ export default function EinsatzlisteModern(props: Props) {
         </div>
       ) : null}
 
-      <div className="elm-ab">
-        <span className="bc-gk" data-bc-tip="Die Reihenfolge achtet auch darauf, wie müde jemand ist. Die Zahl ist die echte Stärke.">Beste Kandidaten</span>
-        {topKandidaten.length === 0 ? <p style={{ color: "var(--bc-leise)", fontSize: 14 }}>Keine Kandidaten.</p> : null}
-        {topKandidaten.map((k, index) => (
-          <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
-            <span className="bc-t bc-null">{index + 1}</span>
-            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
-            <b>
-              <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
-                {k.name}
-              </NamenLink>
-            </b>
-            <strong className="bc-t">{f1(k.wert)}</strong>
-            {kannBedienen && selections[fokusSlot.key] !== k.id ? (
-              <span
-                role="button"
-                tabIndex={0}
-                className="elm-kz__setzen"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    klick({ typ: "einsetzen", slotKey: fokusSlot.key, id: k.id });
-                  }
-                }}
-              >
-                Einsetzen
-              </span>
-            ) : null}
-          </button>
-        ))}
-        <div className="elm-akt">
-          {fokusBesetzer && kannBedienen ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onClearSlot(fokusSlot.key)}>Platz leeren</button>
-          ) : null}
-          {fokusKarte?.id ? (
-            <button type="button" className="bc-btn bc-btn--klein" onClick={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)}>Spielerprofil</button>
-          ) : null}
-        </div>
-      </div>
     </>
   ) : spielerWahl && spielerWertSlot ? (
     <div className="elm-ab">
@@ -2224,7 +2238,7 @@ export default function EinsatzlisteModern(props: Props) {
         teamName={context.team.name}
         unterzeile={
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
-            Spieltag {context.matchday.index}
+            {spieltagName(context.matchday)}
             {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
             {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
           </span>
@@ -2255,7 +2269,11 @@ export default function EinsatzlisteModern(props: Props) {
             ) : null,
             marken: (
               <>
-                <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                {istPlayoffSpieltagId(context.matchday.id) ? (
+                  <span className="elm-mk">{liste.length} Plätze · Best of 3, 2 Siege</span>
+                ) : (
+                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                )}
                 {modus ? (
                   <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
                     {wertungsWortEinsatzliste(modus.marke)}
@@ -2272,10 +2290,10 @@ export default function EinsatzlisteModern(props: Props) {
         tun={
           <>
             <div className="elm-kopf__reihe">
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={`Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={festgelegt ? festHinweis : `Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
                 <BcIcon name="zauber" /> Lücken füllen
               </button>
-              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip="Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)">
+              <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("optimieren")} data-bc-tip={festgelegt ? festHinweis : "Beste Verteilung über beide Disziplinen, jeder Spieler nur einmal (O)"}>
                 <BcIcon name="krone" /> Beste Aufstellung
               </button>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!undoInfo} onClick={onUndo} data-bc-tip={undoInfo ? `Zurück: ${undoInfo.label} (Z)` : "Nichts zurückzunehmen"} aria-label="Rückgängig">
@@ -2712,7 +2730,7 @@ export default function EinsatzlisteModern(props: Props) {
 
       <div className="elm-phonebar bc-nurphone">
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kader")}><BcIcon name="team" /> Kader</button>
-        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannBedienen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
+        <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")}><BcIcon name="zauber" /> Lücken füllen</button>
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kontext")}><BcIcon name="info" /> Rolle</button>
       </div>
 
@@ -2727,7 +2745,9 @@ export default function EinsatzlisteModern(props: Props) {
           <span className={`bc-lampe ${fehlerAnzahl > 0 ? "is-fe" : warnAnzahl > 0 ? "is-wa" : ""}`} />
           <b>{abgegeben ? "ABGEGEBEN" : gesperrt ? "NICHT ABGABEBEREIT" : "ABGABEBEREIT"}</b>
           <span>
-            {abgegeben
+            {abgabeFest
+              ? "Für diesen Spieltag festgelegt. Aufstellung, Kapitän und Formkarten lassen sich nicht mehr ändern."
+              : abgegeben
               ? lineupSaveCta.detail
               : gesperrt
                 ? (pruefsaetze.find((s) => s.ton === "fehler")?.satz ?? lineupSaveCta.detail)
@@ -2741,10 +2761,10 @@ export default function EinsatzlisteModern(props: Props) {
           <small>echte Stärke zusammen</small>
         </div>
         <span className="elm-leeren bc-nurdesk" role="group" aria-label="Taktik leeren" data-testid="elm-leeren">
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip="Nur die gerade gewählte Disziplin leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren(seite)} data-testid="elm-leeren-seite" data-bc-tip={festgelegt ? festHinweis : "Nur die gerade gewählte Disziplin leeren"}>
             {disziplin(seite)?.displayName ?? seite.toUpperCase()} leeren
           </button>
-          <button type="button" className="bc-btn" disabled={!kannBedienen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip="Beide Disziplinen leeren">
+          <button type="button" className="bc-btn" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => leeren("alle")} data-testid="elm-leeren-alle" data-bc-tip={festgelegt ? festHinweis : "Beide Disziplinen leeren"}>
             Beide leeren
           </button>
         </span>

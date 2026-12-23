@@ -11,7 +11,8 @@ import { FACILITY_SEASON_DECAY_PAID, FACILITY_MAINTENANCE_COST_FACTOR } from "@/
 import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { bucheKonto } from "./kontobuch";
-import { kaderZielVon, runde } from "./schatten-kern";
+import { gmReserve, gmVonKlub } from "./auslands-gm";
+import { kaderWunschVon, runde } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { RUECKLAGE_ANTEIL, type SchattenBremseModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
@@ -42,6 +43,13 @@ export function ausbauUnterhalt(anzahl: number): number {
   return runde(AUSBAU_STUFEN.slice(0, Math.max(0, anzahl)).reduce((s, x) => s + x.jeSaison, 0));
 }
 
+/** Anteil des Baugelds, den ein Klub in dieser Saison verbaut: der Ausbau-Architekt deutlich mehr, auch Sparer etwas mehr statt zu horten (GM, Stempel `auslandsGm`). */
+function ausbauAnteil(team: SchattenTeam): number {
+  const architekt = gmVonKlub(team)?.archetype === "facility_architect" ? 1.6 : 1;
+  const sparer = (gmVonKlub(team)?.reserve ?? 1) > 1 ? 1.3 : 1;
+  return Math.min(1, GELD_VERTEILUNG.ausland.jahresAnteil * architekt * sparer);
+}
+
 /**
  * Ein Klub, eine Saison: erst Unterhalt (was er nicht bezahlen kann, wird stillgelegt), dann bauen aus `jahresAnteil` des Baugelds.
  * `saison` ist die eben abgeschlossene Saison.
@@ -54,16 +62,16 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
   if (unterhalt > 0) bucheKonto(team.id, "gebaeude_unterhalt", -unterhalt);
   kasse = runde(kasse - unterhalt);
   const gehaelter = team.spieler.reduce((a, v) => a + v.g, 0);
-  const ziel = kaderZielVon(team.k, bremse, team);
+  const ziel = kaderWunschVon(team.k, bremse, team);
   const mindestKader = Math.min(GELD_VERTEILUNG.bau.mindestKader, Math.floor(ziel));
   // SAISON_KREDIT (22.12., `saisonLuecke` gesetzt): mit offenem Kredit wird nicht gebaut, und was die kommende Saison ueber den Einnahmen kostet, bleibt liegen.
   const kreditSperre = saisonLuecke != null && schattenRestschuld(team) > 0.004;
   let rest = kreditSperre ? 0 :
-    GELD_VERTEILUNG.ausland.jahresAnteil *
+    ausbauAnteil(team) *
     kiBaugeld({
       // Die Raten der kommenden Saison sind schon vergeben (`bedieneKredite` zieht sie am naechsten Abschluss ab) und werden nicht verbaut.
       kasse: kasse - Math.max(schattenJahresRaten(team), saisonLuecke ?? 0),
-      ruecklage: RUECKLAGE_ANTEIL * gehaelter,
+      ruecklage: RUECKLAGE_ANTEIL * gmReserve(team) * gehaelter,
       gehaelter,
       kader: team.spieler.length,
       mindestKader,

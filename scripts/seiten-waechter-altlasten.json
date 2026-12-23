@@ -1,10 +1,8 @@
 {
   "erzeugt": "2026-12-13",
-  "anzahl": 3,
+  "anzahl": 1,
   "funde": [
-    "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]",
-    "http|marketV2|POST /api/transfermarkt/sell",
-    "konsole|marketV2|console.error"
+    "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]"
   ],
   "statisch": [
     "fliesstext|app/HomePageClient.tsx|Der Gastgeber erstellt den Raum und wählt die Te",
@@ -35,7 +33,6 @@
     "fliesstext|app/foundation/discipline-stage/DisciplineStageArena.tsx|Im Random-Test rechnet die Arena mit denselben G",
     "fliesstext|app/foundation/discipline-stage/DisciplineStageArena.tsx|wird im Battle Mode noch nicht über die Battle A",
     "fliesstext|app/foundation/discipline-stage/DisciplineStageMatchdayPanel.tsx|S-Rang: Saisonrang",
-    "fliesstext|app/foundation/discipline-stage/DisciplineStageSpieltagswertung.tsx|Rang nur dieses Spieltags nach Gesamt ·",
     "fliesstext|app/foundation/draft-modern/DraftAnsichten.tsx|Der Draft endet jetzt für alle.",
     "fliesstext|app/foundation/draft-modern/DraftAnsichten.tsx|Du nimmst in dieser Runde",
     "fliesstext|app/foundation/draft-modern/DraftHinweis.tsx|Dein Team ist noch leer. Der Liga-Draft steht be",

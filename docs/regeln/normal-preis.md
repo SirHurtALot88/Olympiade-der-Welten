@@ -5,7 +5,7 @@ Chris, 22.12.: „normal müssten andere den MW zahlen, deswegen ist es ja der M
 ## Regel
 
 - **„Verkaufswert heute“** (früher „Richtpreis“) = laufender Marktwert (mit der Leistung dieser Saison, ohne zweites Mal Leistung) × Vertragslage × Abgabedruck × Wechselwunsch × Nachfrage. Kein Bracket-Abschlag mehr. Der Marktwert selbst bleibt vom Vertrag unberührt.
-- **Vertragslage:** ab zwei Saisons Rest 100 %, zu Beginn des letzten Vertragsjahres 75 %, zur Saisonmitte 50 %, weich dazwischen (`NORMAL_VERTRAG_STUETZEN`).
+- **Vertragslage:** ab zwei Saisons Rest 100 %, zu Beginn des letzten Vertragsjahres 75 %, zur Saisonmitte 50 %, weich dazwischen (`NORMAL_VERTRAG_STUETZEN`). Mit den Verkaufswegen (Stempel `verkaufsWege`, neue Spiele) fällt die Vertragslage bis einschließlich Winterfenster nicht unter 65 % (`VERTRAG_BODEN_WINTER`); siehe `spielervermittler.md`.
 - **Käufer im letzten Vertragsjahr:** die KI zahlt kaum mehr als den Verkaufswert, höchstens rund 15 % mehr bei Mitbietern oder dringendem Bedarf (`letztesJahrGebot`). Kein „über Wert“.
 - **Wichtige Spieler** (mit `verkaeuferWichtigkeit`): Leistungsträger × 2,5, Stamm × 1,35 (beide auf den Marktwert gerechnet), Rotation × 1,1, Ergänzung ohne Aufschlag. Wer abgeben will, verlangt keinen Aufschlag. Weiche Bremse ab 2,5 × Marktwert.
 - **Spielervermittler:** 78 bis 82 % des Verkaufswerts, also immer darunter (`vermittlerAngebotFuer`).

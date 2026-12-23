@@ -2,7 +2,12 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { VERMITTLER_GEBUEHR } from "@/lib/market/verkaufs-chance";
+import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { listenRahmen, verkaufsChancen } from "@/lib/schatten/auslands-angebote";
+import { legeVermittlerAngebote, vermittlerAngebotStand, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -31,6 +36,17 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
+function verkaufsWegeAnzeige(stand: GameState, teamId: string, activePlayerId: string) {
+  if (!verkaufsWegeAktivFuer(stand)) return null;
+  const platz = stand.rosters.find((r) => r.id === activePlayerId && r.teamId === teamId);
+  const spieler = stand.players.find((p) => p.id === platz?.playerId);
+  if (!platz || !spieler) return null;
+  const chance = verkaufsChancen(stand, [spieler.id]).get(spieler.id);
+  const rahmen = chance ? listenRahmen(stand, platz, spieler, chance.gefragt) : null;
+  if (!chance || !rahmen) return null;
+  return { chanceVermittler: chance.vermittler, chanceListe: chance.liste, listeMin: rahmen.min, listeMax: rahmen.max, gebuehrAnteil: VERMITTLER_GEBUEHR };
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as Body;
@@ -52,13 +68,19 @@ export async function POST(request: Request) {
       fensterZurMitteOffen: istMittelFensterOffen(stand),
       mittelSpieltag: mittelSpieltagNummer(stand),
       max: VERMITTLER_MAX_JE_TEAM,
+      mitZusage: verkauftNurNachZusage(stand),
       auftraege: vermittlerAuftraegeFuer(stand, teamId).map((z) => ({
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
         ...z.vermittler,
         angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
+        // VERMITTLER_ANGEBOT: wird gefragt, statt automatisch zu verkaufen; dazu das Angebot im Postfach bzw. die Zusage.
+        mitZusage: verkauftNurNachZusage(stand),
+        imPostfach: vermittlerAngebotStand(stand, z.teamId, z.playerId),
       })),
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
+      // VERKAUFSWEGE: beide Wege mit Chance bis zum naechsten Fenster und Betrag, aus derselben Kaeufersuche wie die Buchung.
+      wege: activePlayerId ? verkaufsWegeAnzeige(stand, teamId, activePlayerId) : null,
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
@@ -87,7 +109,7 @@ export async function POST(request: Request) {
     const ergebnis = bucheVermittler(gameState, { teamId, activePlayerId, quelle: "mensch" });
     if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
     // Chris 19.12. 23:17: die Angebote kommen sofort, nicht erst im Fenster (danach bei jedem Spieltagsabschluss neu).
-    const mitAngeboten = sucheVermittlerAngebote(ergebnis.gameState, saveId);
+    const mitAngeboten = legeVermittlerAngebote(sucheVermittlerAngebote(ergebnis.gameState, saveId));
     persistence.saveSingleplayerState(saveId, mitAngeboten, { status: save.status });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
@@ -98,10 +120,11 @@ export async function POST(request: Request) {
       dryRun: false,
       success: true,
     });
-    // Fenster offen: der Vermittler verkauft sofort an den besten Klub (kein Sofortverkauf an niemanden); findet er keinen, faellt der Auftrag weg.
+    // Fenster offen ohne Zusage-Regel: der Vermittler verkauft sofort an den besten Klub; findet er keinen, faellt der Auftrag weg.
+    // Mit Zusage (Chris 22.12.) steht nur das Angebot da, verkauft wird erst mit dem Klick auf Annehmen.
     let sofort: "verkauft" | "kein_kaeufer" | null = null;
     let stand = mitAngeboten;
-    if (isTransferSellPhaseOpen(mitAngeboten)) {
+    if (isTransferSellPhaseOpen(mitAngeboten) && !verkauftNurNachZusage(mitAngeboten)) {
       const ergebnisse = fuehreVermittlerAuftraegeAus({ saveId, persistence, nur: [activePlayerId] });
       sofort = ergebnisse.length === 0 ? null : ergebnisse.some((e) => e.ergebnis === "verkauft") ? "verkauft" : "kein_kaeufer";
       stand = persistence.getSaveById(saveId)?.gameState ?? mitAngeboten;

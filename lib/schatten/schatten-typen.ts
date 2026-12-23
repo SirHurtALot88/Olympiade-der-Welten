@@ -21,14 +21,22 @@ export type SchattenTeam = {
   /** Kasse in C (darf negativ werden: Schulden). */
   kasse: number;
   spieler: SchattenVertrag[];
+  /** GM des Klubs (Stempel `auslandsGm`, `lib/schatten/auslands-gm.ts`); fehlt = ohne GM. */
+  gm?: string;
+  /** Nach einer Entlassung: ab welcher Saison der heutige GM da ist und wer vorher da war. */
+  gmSeit?: number;
+  gmVorher?: string;
   /** Gebaute Ausbaustufen (Stempel `geldVerteilung`, `lib/schatten/auslands-ausbau.ts`); fehlt = keine. */
   ausbau?: number;
   /** Laufende Bankkredite (Stempel `kaderSicherung`, `lib/schatten/schatten-kredit.ts`); fehlt ohne Kredit. */
   kredite?: SchattenKredit[];
 };
 
-/** Ein Bankkredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. */
-export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number };
+/** Ein Kredit eines Auslandsklubs: Restschuld, Zinssatz je Saison, Jahresrate (Annuitaet) und offene Raten. Ohne `geber` von der Bank. */
+export type SchattenKredit = { rest: number; zins: number; rate: number; raten: number; /** Saison, in der er aufgenommen wurde (nur Stempel `saisonKredit`). */ saison?: number; /** Stempel `geldverleiher`: unser Team, das geliehen hat. */ geber?: string };
+
+/** Geld zwischen einem unserer Teams und einem Auslandsklub, das auf der Seite unseres Teams noch zu buchen ist (`lib/schatten/klub-darlehen.ts`). Betrag positiv. */
+export type KlubDarlehenBuchung = { geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; saison: number };
 
 /** Eine Zeile je Kontinent und Saison (nur Summen), die letzten fuenf Saisons bleiben. */
 export type SchattenKontinentJahr = {
@@ -116,6 +124,8 @@ export type SchattenWeltDaten = {
   ligageldLaufend?: boolean;
   /** Sponsor-Topf je Auslandsliga (`<Kontinent>-<Stufe>`) der letzten Saison, Bezug der Bremse (nur mit Stempel `auslandBuchung`). */
   topf?: Record<string, number>;
+  /** Stempel `geldverleiher`: noch nicht bei unserem Team gebuchte Darlehens-Zahlungen; `verbucheKlubDarlehen` raeumt sie ab. */
+  darlehenBuchungen?: KlubDarlehenBuchung[];
 };
 
 /** Statische Angaben je Klub (`data/source/schatten-teams.json`): Name und Ruf aendern sich im Spiel nicht. */
@@ -206,5 +216,7 @@ export type AuslandsAngebotRecord = {
    * Der Verkaeufer wollte verkaufen (22.12.): Angebot auf die Transferliste oder Verkauf durch den Spielervermittler. Zaehlt nicht in die
    * Deckel. `wunschpreis` wie beim Angebot ausgeschrieben (beim Vermittler `null`).
    */
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers, geht beim Wechsel vom Betrag ab. */
+  vermittlerGebuehr?: number;
   verkaufsweg?: { art: "transferliste" | "vermittler"; wunschpreis: number | null };
 };

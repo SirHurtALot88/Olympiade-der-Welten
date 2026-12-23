@@ -126,7 +126,7 @@ export default function PassungsKacheln({ info, gameState, teamId, playerId }: {
             <span className="pq-l">Ränge ohne {pr.ihn}</span>
             <b className="t">{passung.rangVerlust > 0 ? `−${passung.rangVerlust}` : "0"}</b>
             <em>Summe über alle Disziplinen</em>
-            <span className="ld-tip" role="tooltip"><span>{`So viele Ligaplätze verliert dein Team zusammengezählt, wenn ${pr.er} geht. Genaue Ränge je Disziplin stehen unter „Kaderränge, wenn ${pr.er} geht“.`}</span></span>
+            <span className="ld-tip" role="tooltip"><span>{`So viele Ligaplätze verliert dein Team zusammengezählt, wenn der Spieler geht. Genaue Ränge je Disziplin stehen unter „Kaderränge, wenn der Spieler geht“.`}</span></span>
           </div>
           <div className={`pq-k ${rolle?.kapitaen ? "wicht" : ""}`} tabIndex={0} data-testid="ve-rolle">
             <span className="pq-l">Rolle</span>

@@ -227,8 +227,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
           : []),
         ...(Math.abs(kreditTilgung) > 0.004 ? [{ key: "kredittilgung", label: "Kredittilgung (Bilanz, nicht GuV)", betrag: r2(-kreditTilgung) }] : []),
         ...(abfindungRaten > 0.004 ? [{ key: "abfindungsraten", label: "Raten für aufgelöste Verträge", betrag: r2(-abfindungRaten) }] : []),
-        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Vorgemerkte Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
-        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Vorgemerkte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
+        ...(vormerkKauf > 0.004 ? [{ key: "vormerk_kauf", label: "Zugesagte und geplante Käufe (reserviert)", betrag: r2(-vormerkKauf) }] : []),
+        ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Zugesagte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
         ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
       ];
@@ -314,7 +314,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     gehaltSaison: r2(gehaltSaison),
     gehaltJeSpieltag: r2(gehaltJeSpieltag),
     gehaltsraten: r2(gehaltsraten),
-    einnahmenBisher: kontoauszug.summeZufluss,
+    // Geliehenes Geld ist keine Einnahme (Spieltest 22.12.): die Kredit-Aufnahme bleibt im Kontoauszug, zählt hier aber nicht mit.
+    einnahmenBisher: r2(kontoauszug.summeZufluss - Math.max(0, kontoauszug.jeArt.kredit_aufnahme ?? 0)),
     ausgabenBisher: kontoauszug.summeAbfluss,
     guvPrognose: guv,
     prognoseEnde,

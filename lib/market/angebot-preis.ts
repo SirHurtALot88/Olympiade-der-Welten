@@ -13,6 +13,7 @@ import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
 import { preisMitAufschlagNormal, preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
@@ -43,7 +44,13 @@ export function verkaeuferPreis(
   // VERKAEUFER_WICHTIGKEIT: wer auf der Transferliste steht, soll weg; fuer ihn gilt weder der Aufschlag noch die Aufhebung der Sperre.
   const wichtigZaehlt = mitWichtigkeit && !istGelistet(gameState, besitzerTeamId, rosterEntry.id);
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
-  if (!mitTausch && kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
+  // KADER_AM_WECHSEL (22.12.): das Minimum gilt fuer den Kader am Wechseltag, und nur eine KI wird gesperrt; wer selbst entscheidet, wird gewarnt.
+  if (!mitTausch) {
+    const amMinimum = kaderAmWechselAktiv(gameState)
+      ? kiEntscheidetAbgabe(gameState, besitzerTeamId) && !kiAbgabeErlaubt(gameState, besitzerTeamId, playerId)
+      : kader <= rosterMinFuer(kaderMinPlusFuer(gameState));
+    if (amMinimum) return { ok: false, grund: "kader_am_minimum" };
+  }
   const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
   const faktoren = wirkung ? { nachfrage: wirkung.nachfrage, wechselwunsch: wirkung.wechselwunsch } : {};
   const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, ...faktoren });

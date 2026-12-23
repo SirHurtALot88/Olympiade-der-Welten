@@ -59,6 +59,11 @@ import { sponsorWappenPfadFuer } from "@/lib/sponsor/sponsor-wappen";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 
+import { AbschlussKarteLaden, VerkaufsVorschauKarte, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
+import { ABSCHLUSS_QUELLE } from "@/lib/foundation/inbox-abschluss";
+import { abschlussAktiv, type AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
+import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
+
 import "./postfach-modern.css";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
@@ -83,6 +88,8 @@ type PostfachModernProps = {
   onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => void;
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
   onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
+  /** Stempel `abschlussBestaetigung`: „X hat zugestimmt“ bestätigen oder abbrechen (`/api/transfermarkt/abschluss`). */
+  abschluss?: { kontext: AbschlussKontext; onFertig: () => void };
   onOeffne: (item: GameInboxItem) => void;
   /** Namen im Briefkopf (Chris 21.12.): Klick auf den Namen öffnet das Spielerprofil bzw. die Teamseite. */
   onOpenPlayer?: (playerId: string) => void;
@@ -261,6 +268,28 @@ function angebotDaten(item: GameInboxItem): AngebotDaten | null {
   };
 }
 
+/** Stempel `abschlussBestaetigung`: ein offenes Verkaufsangebot (Team, Vermittler oder Ausland) zeigt Profil und Folgen, „Annehmen“ ist dann die Bestätigung. */
+function verkaufsVorschauAus(gameState: GameState, item: GameInboxItem) {
+  if (item.status !== "open" || !abschlussAktiv(gameState)) return null;
+  const angebot = angebotDaten(item);
+  if (angebot) {
+    if (angebot.rolle !== "verkaeufer" || angebot.status !== "offen") return null;
+    const vorgang = gameState.seasonState.angebote?.find((a) => a.id === angebot.angebotId);
+    if (!vorgang) return null;
+    return verkaufsVorschauFuer(gameState, item.teamId ?? "", vorgang.playerId, {
+      klubId: vorgang.kaeuferTeamId,
+      betrag: vorgang.betrag,
+      raten: vorgang.raten,
+      sofort: vorgang.sofort,
+    });
+  }
+  const ausland = auslandsDaten(item);
+  if (ausland && item.targetParams.angebotStatus === "offen" && item.playerId) {
+    return verkaufsVorschauFuer(gameState, item.teamId ?? "", item.playerId, { klubName: ausland.klub, betrag: ausland.betrag });
+  }
+  return null;
+}
+
 function cZahl(wert: number): string {
   return wert.toFixed(1).replace(".", ",");
 }
@@ -286,6 +315,7 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
     betrag,
     vk,
     restgehalt,
+    ...(zahl(p.vermittlerGebuehr) != null ? { vermittlerGebuehr: zahl(p.vermittlerGebuehr)! } : {}),
     gehaltDort,
     gehaltJetzt,
     moralAblehnen,
@@ -381,11 +411,11 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   const ausland = auslandsDaten(item);
   if (ausland) {
     const hover = auslandsAngebotHover(ausland);
-    const erloes = ausland.betrag - ausland.restgehalt;
+    const erloes = ausland.betrag - ausland.restgehalt - (ausland.vermittlerGebuehr ?? 0);
     aktionen.push({
       id: "auslands-annehmen",
       label: `An ${ausland.klub} verkaufen`,
-      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach Restgehalt. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach ${ausland.vermittlerGebuehr ? "Vermittler-Gebühr" : "Restgehalt"}. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
@@ -413,22 +443,29 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
-      detail: `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+      detail: item.targetParams.vermittler
+        ? `${cZahl(angebot.betrag)} C vom Vermittler. ${item.targetParams.gewinnText ?? ""} Der Wechsel läuft ${item.targetParams.wann}.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`
+        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${cZahl(angebot.betrag)} C im Fenster`, ton: "p" },
+        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "p" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
       ],
       gilt: "Gilt im Fenster",
-      hover: "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
+      hover: item.targetParams.geldSofort
+        ? "Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Sobald der Wechsel fest ist, fließt das Geld; der Spieler wechselt erst im Transferfenster."
+        : "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
       art: "angebot-annehmen",
     });
-    aktionen.push({
+    // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
+    if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
       id: "angebot-gegenfordern",
       label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
       folgen: [{ text: "Der Spieler bleibt, bis es klappt", ton: "n" }],
       gilt: "Gilt sofort",
-      hover: "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
+      hover: item.targetParams.abschlussRegel
+        ? "Du verlangst mehr als das Gebot. Nimmt der Käufer an, bestätigst du den Verkauf noch einmal."
+        : "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
       art: "angebot-gegenfordern",
     });
     aktionen.push({
@@ -437,7 +474,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       detail: `${angebot.spieler} bleibt.`,
       folgen: [{ text: "Keine Folgen", ton: "n" }],
       gilt: "Gilt sofort",
-      hover: "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
+      hover: item.targetParams.vermittler ? "Du lehnst ab. Der Vermittler sucht weiter, aber nicht mehr bei diesem Klub." : "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
       art: "angebot-ablehnen",
     });
   }
@@ -445,7 +482,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
     aktionen.push({
       id: "angebot-gegen-annehmen",
       label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, der Wechsel läuft im nächsten Fenster.`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : "der Wechsel läuft im nächsten Fenster"}.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
@@ -506,7 +543,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     return [
       { titel: "Angebot", wert: `${auslandsZahl(ausland.betrag)} C`, unter: ausland.neuMw != null ? `Marktwert ${auslandsZahl(ausland.neuMw)} C` : `Marktwert ${auslandsZahl(ausland.vk)} C`, hover: hover.angebot },
       { titel: "Gehalt dort", wert: `${auslandsZahl(ausland.gehaltDort)} C`, unter: `bei dir ${auslandsZahl(ausland.gehaltJetzt)} C`, hover: hover.gehalt },
-      { titel: "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt)} C`, unter: ausland.kontinent, hover: hover.annehmen },
+      { titel: ausland.vermittlerGebuehr ? "Nach Gebühr" : "Nach Restgehalt", wert: `${auslandsZahl(ausland.betrag - ausland.restgehalt - (ausland.vermittlerGebuehr ?? 0))} C`, unter: ausland.kontinent, hover: hover.annehmen },
     ];
   }
   const angebotK = angebotDaten(item);
@@ -586,6 +623,7 @@ export default function PostfachModern({
   onKreditAntwort,
   onAuslandsAntwort,
   onAngebotAntwort,
+  abschluss,
   onOeffne,
   onOpenPlayer,
   onOpenTeam,
@@ -1112,6 +1150,7 @@ export default function PostfachModern({
             spieler={spielerVon(gewaehlterEintrag.item)}
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
+            abschluss={abschluss}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
@@ -1259,6 +1298,7 @@ function Brief({
   spieler,
   team,
   schreibgeschuetzt,
+  abschluss,
   onAktion,
   onMitgliedAktion,
   onOpenPlayer,
@@ -1272,6 +1312,7 @@ function Brief({
   spieler: Player | null;
   team: Team | null;
   schreibgeschuetzt: boolean;
+  abschluss?: PostfachModernProps["abschluss"];
   onAktion: (aktion: Aktion) => void;
   onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -1288,6 +1329,8 @@ function Brief({
   const klasse = spieler?.className ? klassenKartenfarbe(spieler.className) : null;
   const klassenIcon = spieler?.className ? getClassIconSrc(spieler.className) : null;
   const ziel = resolveInboxTargetLabel(item);
+  const istAbschluss = item.source === ABSCHLUSS_QUELLE;
+  const vorschau = verkaufsVorschauAus(gameState, item);
   return (
     <>
       <header className="ibx-bk">
@@ -1358,7 +1401,7 @@ function Brief({
         <p className="ibx-txt" data-testid="postfach-brief-text" style={{ margin: "0 0 0.6em", fontSize: "1.05em" }}>
           {anzeigeText(gameState, item.description)}
         </p>
-        {kacheln.length > 0 ? (
+        {kacheln.length > 0 && !vorschau ? (
           <div className="ibx-kas3" data-testid="postfach-brief-kacheln">
             {kacheln.map((kachel) => (
               <div key={kachel.titel} className="ibx-fk" title={kachel.hover}>
@@ -1369,7 +1412,19 @@ function Brief({
             ))}
           </div>
         ) : null}
-        {aktionen.length > 0 ? (
+        {istAbschluss && abschluss ? (
+          <AbschlussKarteLaden
+            key={item.itemId}
+            kontext={abschluss.kontext}
+            art={item.targetParams.abschlussArt as AbschlussArt}
+            id={String(item.targetParams.abschlussId ?? "")}
+            ohneKopf
+            gesperrt={schreibgeschuetzt}
+            onFertig={abschluss.onFertig}
+          />
+        ) : null}
+        {vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {istAbschluss ? null : aktionen.length > 0 ? (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>

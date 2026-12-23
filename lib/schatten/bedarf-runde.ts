@@ -3,6 +3,7 @@
  * den am besten passenden Spieler zu bekommen. Keine feste Zahl an Kaeufen: wie viele es werden, folgt aus Luecken, Geld, Gehalt und Kaderplatz.
  * Dieselbe Runde fuer Angebote an unsere Spieler und fuer den Handel unter den Auslandsklubs; was "versuchen" heisst, bestimmt der Aufrufer.
  */
+import { gmVonKlub } from "@/lib/schatten/auslands-gm";
 import { bedarfVon, bedarfWert, ligaMedianKern, type Bedarf, type SpielerBild } from "@/lib/schatten/bedarf";
 import type { FremdBild } from "@/lib/schatten/fremde-werte";
 import type { SchattenTeam } from "@/lib/schatten/schatten-typen";
@@ -30,7 +31,7 @@ export function bedarfsRunde(input: {
   for (const { id: klubId } of [...input.teams].sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1))) {
     const anfang = new Set(input.aktuell(klubId).spieler.map((v) => v.p));
     const start = input.aktuell(klubId);
-    for (const bedarf of bedarfVon(kaderBild(start), median.get(`${start.k}-${start.liga}`)!, istTopklub(start))) {
+    for (const bedarf of bedarfVon(kaderBild(start), median.get(`${start.k}-${start.liga}`)!, istTopklub(start), gmVonKlub(start))) {
       const team = input.aktuell(klubId);
       const kader = kaderBild(team);
       // Ein frueherer Kauf dieser Runde kann die Luecke schon geschlossen haben.

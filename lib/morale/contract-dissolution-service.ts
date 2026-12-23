@@ -26,6 +26,7 @@
 // des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
+import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
@@ -150,6 +151,8 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
 
   for (const rosterEntry of input.gameState.rosters) {
     if (rosterEntry.teamId !== input.teamId) continue;
+    // TRANSFER_GELD_SOFORT: wer schon bezahlt ist, wird nicht mehr aufgeloest, er gehoert dem Kaeufer.
+    if (spielerSchonBezahlt(input.gameState, rosterEntry.playerId)) continue;
     const player = playersById.get(rosterEntry.playerId);
     if (!player) continue;
 

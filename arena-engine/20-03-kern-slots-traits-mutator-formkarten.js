@@ -506,6 +506,16 @@
   const MUTATOR_NEG=["Timid","Cheater","ColdBlooded","Cruel","Devious","Diva","Egomaniac",
     "FaintHearted","Feisty","Gambler","Lazy","Manipulative","Mercenary","Obsessive",
     "Paranoid","Renegade","Scandalous","Vindictive"];
+  // Deutsche Wesenszug-Namen fuer die ANZEIGE (Spieltest 22.12.: "+Flexible +Lazy"). Kopie von lib/traits/trait-anzeige.ts (Gleichstand prueft
+  // tests/trait-anzeige.test.ts); die Kennungen in p.tp/p.tn bleiben unveraendert, gerechnet wird nur mit ihnen.
+  const TRAIT_DEUTSCH={
+    Altruistic:"Selbstlos",Ambitious:"Ehrgeizig",Caring:"Fürsorglich",Cool:"Abgeklärt",Diligent:"Fleißig",Disciplined:"Diszipliniert",
+    Eloquent:"Redegewandt",Fair:"Fair",FanFavorite:"Fanliebling",Fearless:"Furchtlos",FiredUp:"Feurig",Flexible:"Vielseitig",
+    Healthy:"Robust",Loyal:"Treu",Motivated:"Motiviert",Relaxed:"Gelassen",Resourceful:"Findig",Sexy:"Sexy",
+    Timid:"Schüchtern",Cheater:"Betrügerisch",ColdBlooded:"Kaltblütig",Cruel:"Grausam",Devious:"Hinterhältig",Diva:"Diva",
+    Egomaniac:"Selbstverliebt",FaintHearted:"Feige",Feisty:"Rauflustig",Gambler:"Zocker",Lazy:"Faul",Manipulative:"Intrigant",
+    Mercenary:"Käuflich",Obsessive:"Besessen",Paranoid:"Paranoid",Renegade:"Aufsässig",Scandalous:"Skandalnudel",Vindictive:"Rachsüchtig"};
+  function traitDe(t){ return TRAIT_DEUTSCH[t]||t; }
   // (TRAIT_PUNKTE=6 — der flache +6-Weg — ist seit dem 29.09. durch MUTATOR_ORGANISCH ersetzt.)
 
   // Zwei gezogene Traits je Spieltag, wie im Spiel. Deterministisch aus der Saat, damit

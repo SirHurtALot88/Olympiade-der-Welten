@@ -80,13 +80,14 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
-import { vormerkAnzeigeFuer } from "@/lib/market/vormerk-anzeige";
+import { vormerkAnzeigeFuer, gehtSicher } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 import { verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TeamModernTab = TeamReiterId | "portraits";
 
@@ -264,7 +265,7 @@ export default function TeamModern(props: TeamModernProps) {
   // VK_WEG (Stempel `vkWeg`, Chris 21.12.): kein Verkaufspreis auf Karten, Kacheln, Liste und Sortierung; es steht der Marktwert.
   const vkWeg = VK_ANZEIGE_WEG;
   const darfVerwalten = Boolean(props.selectedTeamCanManage) && eigenesTeam;
-  const [ansicht, setAnsicht] = useState<"karten" | "liste" | "landkarte">("karten");
+  const [ansicht, setAnsicht] = useSeitenStand<"karten" | "liste" | "landkarte">("team:ansicht", "karten");
   const kartenWahl = useZeilenWahl();
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
@@ -751,7 +752,7 @@ export default function TeamModern(props: TeamModernProps) {
 
   // VORGEMERKTE TRANSFERS (Stempel `transferImmer`): nur das eigene Team, dieselbe Rechenstelle wie Chronik, Finanzen und Kader.
   const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
-  const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.length : 0;
+  const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.filter(gehtSicher).length : 0;
 
   /* ZWEITE KOPFZEILE (Chris 21.12.): Dachzeile, Stern und die Kennzahlen des Reiters im Regieband, höchstens 5.
    * Fremdes Team: Zeile 1 zeigt das eigene, darum stehen hier immer Stärke, Wert und Gehälter des fremden (mit Nebel). */
@@ -795,10 +796,10 @@ export default function TeamModern(props: TeamModernProps) {
       ? [
           {
             id: "frei-vormerk",
-            label: "Frei nach Vormerkung",
+            label: "Frei nach Zusagen",
             gross: de(vormerk.frei ?? 0),
             klein: `reserviert ${de(vormerk.reserviert)}`,
-            titel: "Kasse minus den Betrag, der für vorgemerkte Käufe reserviert ist. Klick öffnet die Transfers.",
+            titel: "Kasse minus den Betrag, der für zugesagte und geplante Käufe reserviert ist. Klick öffnet die Transfers.",
             onKlick: () => props.onTab("transfer"),
             testId: "team-kachel-frei-vormerk",
           },
@@ -875,7 +876,7 @@ export default function TeamModern(props: TeamModernProps) {
             depth: { wert: kaderLage.verletzt, note: "verletzt" },
             einsaetze: { wert: "Saison", note: "wer spielt" },
             contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "vorgemerkt" } : { wert: "→", note: "Chronik" },
+            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: "→", note: "Chronik" },
             profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
             kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
             liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
@@ -1149,7 +1150,7 @@ export default function TeamModern(props: TeamModernProps) {
                 ? (k) =>
                     kopfZeile([
                       ...k,
-                      { id: "vorgemerkt", label: "Vorgemerkt", gross: vormerkTransfers, klein: "Wechsel", titel: "Vorgemerkte Käufe und Verkäufe, ausgeführt im nächsten Fenster.", testId: "team-kachel-vorgemerkt" },
+                      { id: "vorgemerkt", label: "Zugesagt", gross: vormerkTransfers, klein: "Wechsel", titel: "Zugesagte und geplante Wechsel, ausgeführt im nächsten Fenster.", testId: "team-kachel-vorgemerkt" },
                     ])
                 : undefined
             }

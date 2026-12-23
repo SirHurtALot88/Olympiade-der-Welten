@@ -10,7 +10,7 @@
  */
 import { gehaltskurveFaktorFuer, gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 
 type GehaltsStand = Parameters<typeof gehaltskurveFaktorFuer>[0];
 
@@ -19,7 +19,8 @@ type GehaltsStand = Parameters<typeof gehaltskurveFaktorFuer>[0];
  * `null` nur, wenn der Spieler kein Grundgehalt hat.
  */
 export function grundGehaltFuer(gameState: GehaltsStand, player: Player, norm?: number | null): number | null {
-  const grund = resolvePlayerEconomyContract({ player }).salary;
+  // Gemerkt je Spieler: die KI fragt beim Planen jeden Spieler des Markts bei jedem Pick (sonst wird das Vorrechnen im Draft spuerbar langsam).
+  const grund = spielerWirtschaftGemerkt(player).salary;
   if (grund == null) return null;
   let faktor = gehaltskurveFaktorFuer(gameState, player);
   if (faktor !== 1 && norm != null) {
