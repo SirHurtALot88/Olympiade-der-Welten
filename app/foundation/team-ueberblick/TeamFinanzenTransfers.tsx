@@ -5,6 +5,7 @@
  * Vermögen, Einnahmen und Ausgaben je abgeschlossener Saison (exakt), die laufende Saison im Nebel (Kasse als Bereich, Quellen nur mit den
  * öffentlichen Ablösen), Transferchronik, Transfersaldo, Arena und Hauptsponsor. Zahlen aus `lib/foundation/team-reiter-modell.ts`.
  */
+import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcPanel } from "@/components/foundation/broadcast";
@@ -376,10 +377,10 @@ export default function TeamFinanzenTransfers({
                 <em className="bc-t">{mitVorzeichen(fin.ergebnisBisher)}</em>
               </div>
             ) : null}
-            <div className="tue-qz erg" title="Summe der Marktwerte des Kaders (für alle Teams exakt sichtbar)">
+            <div className="tue-qz erg" title={fin.kaderwertSpanne ? "Summe der Marktwert-Spannen aus deinem Scouting" : "Summe der Marktwerte des Kaders (für alle Teams exakt sichtbar)"}>
               <span>Kaderwert</span>
               <i />
-              <em className="bc-t">{f1(fin.kaderwert)} C</em>
+              <em className="bc-t">{fin.kaderwertSpanne ? marktwertAnzeigeText({ ...fin.kaderwertSpanne, exakt: false }, 0) : f1(fin.kaderwert)} C</em>
             </div>
           </div>
         </BcPanel>

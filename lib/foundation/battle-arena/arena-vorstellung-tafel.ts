@@ -29,6 +29,7 @@ import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline
 import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
 import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 /**
@@ -104,6 +105,8 @@ export type VorstellungZelle = {
   slotBonus: number | null;
   /** Gerundete Anzeige: roh + Slot-Bonus. */
   eignung: number | null;
+  /** Gegner im Spannen-Spiel: statt `eignung`/`roh`/`slotBonus` nur die Scouting-Spanne der Disziplin (wie im Profil). */
+  eignungSpanne?: { von: number; bis: number } | null;
   /** Nur eigenes Team: */
   captain: boolean;
   /** Captain-Zuschlag in Eignungspunkten, wie ihn die Arena bucht (`kapitaenZuschlag`, nur mit Saison-Regel `kapitaenRegel` "an"); sonst `null`. Gezeigt = gebucht. */
@@ -504,6 +507,8 @@ export function baueVorstellungsTafel(input: {
       const stats = input.attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats ?? null;
       const rolle = rollen[slotIndex] ?? null;
       const wert = eignungImSlot({ disciplineId, player: spieler, stats, role: rolle });
+      // Spannen-Spiel: vom Gegner kennt man nur die Scouting-Spanne; der Slot-Wert verriete ihn genau.
+      const scoutSpanne = eigen ? null : scoutFremdSichtFuer(gameState, ownTeamId, spieler)?.disziplinen[disciplineId] ?? null;
       let form: VorstellungFormMarke | null = null;
       let moral: number | null = null;
       let karte: VorstellungZelle["karte"] = null;
@@ -529,9 +534,10 @@ export function baueVorstellungsTafel(input: {
         race: spieler.race ?? null,
         figurSlug: getFigurSpriteForPlayer(spielerId)?.slug ?? null,
         portraitUrl: portraitVon(spieler),
-        roh: wert.roh,
-        slotBonus: wert.slotBonus,
-        eignung: wert.eignung,
+        roh: scoutSpanne ? null : wert.roh,
+        slotBonus: scoutSpanne ? null : wert.slotBonus,
+        eignung: scoutSpanne ? null : wert.eignung,
+        eignungSpanne: scoutSpanne ? { von: scoutSpanne.von, bis: scoutSpanne.bis } : null,
         captain: eigen && Boolean(eintrag.isCaptain),
         captainZuschlag: eigen
           ? kapitaenArenaZuschlagFuer({
@@ -549,7 +555,7 @@ export function baueVorstellungsTafel(input: {
         verletzt: heuteVerletzt(spielerId),
         aufschluesselung: arenaWerte?.get(spielerId) ?? null,
         gegnerAufschluesselung:
-          !eigen && wert.eignung != null && wert.roh != null
+          !eigen && !scoutSpanne && wert.eignung != null && wert.roh != null
             ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle ? rollenName(rolle.label) : null, eignung: wert.eignung }
             : null,
         mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
@@ -615,17 +621,21 @@ export function baueVorstellungsTafel(input: {
   const vergleich: Array<VorstellungVergleich | null> = slots.map((_, zeile) => {
     const erste = teams[0]?.zellen[zeile]?.eignung ?? null;
     if (erste == null) return null;
+    // Gegner als Spanne (Spannen-Spiel): das Duell vergleicht mit der Spanne, die Gruppe mit ihrer Mitte.
+    const spanneDer = (z: VorstellungZelle | null | undefined) =>
+      z?.eignungSpanne ? { min: z.eignungSpanne.von, max: z.eignungSpanne.bis } : z?.eignung != null ? { min: z.eignung, max: z.eignung } : null;
     if (art === "duell") {
-      const gegner = teams[1]?.zellen[zeile]?.eignung ?? null;
+      const gegner = spanneDer(teams[1]?.zellen[zeile]);
       if (gegner == null) return { art: "duell", stand: "offen", abstand: null };
-      const { stand, abstand } = duellStand(erste, { min: gegner, max: gegner });
+      const { stand, abstand } = duellStand(erste, gegner);
       return { art: "duell", stand, abstand };
     }
     let vorn = 0;
     let von = 0;
     for (const team of teams.slice(1)) {
-      const wert = team.zellen[zeile]?.eignung ?? null;
-      if (wert == null) continue;
+      const spanne = spanneDer(team.zellen[zeile]);
+      if (spanne == null) continue;
+      const wert = (spanne.min + spanne.max) / 2;
       von += 1;
       if (erste > wert) vorn += 1;
     }

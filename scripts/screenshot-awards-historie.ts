@@ -139,9 +139,9 @@ async function main() {
       await p.getByTestId("medaillen-sicht-disziplinen").click();
       await p.locator('[data-testid^="disziplin-uebersicht-"]').first().click();
     });
-    await aufnahme("achievements", { view: "playerProfile", tab: "achievements", playerId: spielerId }, "spielerprofil-tab-achievements");
+    await aufnahme("karriere-awards", { view: "playerProfile", tab: "career", playerId: spielerId }, "spielerprofil-karriere-awards");
     await aufnahme("vergleich-karriere", { view: "playerProfile", tab: "career", playerId: spielerId }, "spielerprofil-tab-karriere");
-    await aufnahme("achievements-leer", { view: "playerProfile", tab: "achievements", playerId: gs.rosters.find((r) => r.playerId !== spielerId)!.playerId }, "spielerprofil-tab-achievements");
+    await aufnahme("karriere-awards-leer", { view: "playerProfile", tab: "career", playerId: gs.rosters.find((r) => r.playerId !== spielerId)!.playerId }, "spielerprofil-karriere-awards");
   } finally {
     await browser?.close().catch(() => undefined);
     try {

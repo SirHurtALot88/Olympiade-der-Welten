@@ -83,6 +83,7 @@ import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenF
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, weicheKappe } from "@/lib/resolve/pp-tagesanker";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
+import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 
 /**
@@ -998,8 +999,10 @@ export default function ArenaHudErlebnis({
       const eignung = typeof eignungRoh === "number" && Number.isFinite(eignungRoh) ? eignungRoh : null;
       const teamId = seite === 0 ? heimTeamId : gastTeamId;
       const stufe: NebelStufeHud = !ownTeamId || teamId === ownTeamId || !playerId ? 2 : nebelStufeFuer(gameState, ownTeamId, playerId);
+      // Spannen-Spiel: fremde Eignung nur als Scouting-Spanne (dieselbe wie im Profil), auch die Erwartung hängt an ihr.
+      const scoutSpanne = ownTeamId && teamId !== ownTeamId && player ? scoutFremdSichtFuer(gameState, ownTeamId, player)?.disziplinen[disc] ?? null : null;
       const torwart = !!s.torwart;
-      const { erwartung: erw, spanne, nebel } = erwartungImNebel(eignung, stufe, (e) => erwartungFuer(e, torwart));
+      const { erwartung: erw, spanne, nebel } = erwartungImNebel(eignung, stufe, (e) => erwartungFuer(e, torwart), scoutSpanne);
       const gebuchtPp = stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId] : undefined;
       const fortschritt = stand.done ? 1 : s.fortschritt;
       const hochgerechnet = hochrechnung({ wert: s.wert, fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis });
