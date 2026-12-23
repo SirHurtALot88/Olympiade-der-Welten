@@ -59,6 +59,7 @@ import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type ArenaVerletzungsPlan, type VerletzungsMomentWurf } from "@/lib/verletzung/verletzungs-moment";
 import { NACH_DEM_MOMENT } from "@/lib/verletzung/verletzungs-tabelle";
+import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
@@ -1324,6 +1325,7 @@ function einsatzWurfFuer(input: {
   erschoepfung: number;
   rehaMinderungPct: number;
   disziplinFuerSeite: (seite: "d1" | "d2") => string | null;
+  katalog: "alt" | "neu";
 }): (Extract<EinsatzWurfErgebnis, { verletzt: true }> & { seite: "d1" | "d2" }) | null {
   const alter = alterVonSpieler(input.gameState, input.use.playerId);
   for (const seite of input.use.seiten) {
@@ -1339,6 +1341,7 @@ function einsatzWurfFuer(input: {
       alter,
       intensitaet: input.use.intensity,
       rehaMinderungPct: input.rehaMinderungPct,
+      katalog: input.katalog,
     });
     if (wurf.verletzt) return { ...wurf, seite };
   }
@@ -1438,6 +1441,7 @@ export function buildMatchdayInjuryRollMap(input: {
         erschoepfung: fatigueBeforeRoll,
         rehaMinderungPct: rehaMinderungFuer(use.teamId),
         disziplinFuerSeite,
+        katalog: verletzungsKatalogFuer(gameState, input.matchdayId),
       });
       const letzteDisziplin = disziplinFuerSeite(use.seiten[use.seiten.length - 1] ?? "d1");
       const bezug = { saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId, playerId: use.playerId };
@@ -2190,6 +2194,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
         erschoepfung: fatigueBeforeRoll,
         rehaMinderungPct: rehaMinderungFuer(use.teamId),
         disziplinFuerSeite,
+        katalog: verletzungsKatalogFuer(gameState, input.matchdayId),
       });
     }
     const moment = vorfall?.moment ?? null;

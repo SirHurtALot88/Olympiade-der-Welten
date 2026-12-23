@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { fuehreAbschlussAus } from "@/lib/season/abschluss-nebenlauf";
+import { abschlussFortschritt, fuehreAbschlussAus } from "@/lib/season/abschluss-nebenlauf";
 import { previewMatchdayAdvance } from "@/lib/season/matchday-progress-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -21,6 +21,13 @@ type MatchdayAdvanceRequestBody = {
   seatToken?: string | null;
   userId?: string | null;
 };
+
+/** Läuft der Abschluss gerade im Nebenlauf, und woran? Nur lesend, ohne den Spielstand zu öffnen. */
+export async function GET(request: Request) {
+  const saveId = new URL(request.url).searchParams.get("saveId")?.trim();
+  if (!saveId) return NextResponse.json({ error: "saveId is required." }, { status: 400 });
+  return NextResponse.json({ lauf: abschlussFortschritt(saveId) });
+}
 
 export async function POST(request: Request) {
   try {
