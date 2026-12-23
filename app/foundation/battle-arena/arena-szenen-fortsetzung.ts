@@ -7,8 +7,8 @@
  *
  * Die Motor-Leinwand hat ein festes Seitenverhältnis (1240:470, Motor-Koordinaten = Wertung, s. CLAUDE.md
  * „Wertungs-Fingerabdruck“). Im HUD-Modus steht sie über die volle Bühnenbreite; was darüber und darunter bleibt (dort
- * liegen Stand, Band und Top-3-/Bedienleiste als Overlay), füllt diese Fortsetzung: eine leise, unscharfe Spiegelung der
- * Szene an ihren Rändern (Himmel geht weiter nach oben, Boden/Bande nach unten), abgedunkelt nach außen. Seit 23.12. ohne
+ * liegen Stand, Band und Top-3-/Bedienleiste als Overlay), füllt diese Fortsetzung: eine leise, unscharfe Fortsetzung der
+ * Szene an ihren Rändern (oben und seitlich gespiegelt, unten läuft der Boden weiter), abgedunkelt nach außen. Seit 23.12. ohne
  * Kante: die Abdunkelung beginnt am Bildrand bei null, und die Leinwand blendet weich in die Fortsetzung aus (CSS). Kein schwarzer
  * Letterbox-Rand, kein Verzerren, kein Beschneiden des Spielfelds.
  *
@@ -43,6 +43,10 @@ export function planeFortsetzung(rahmen: { w: number; h: number }, bild: Rechtec
 
 /** Kantenlänge (CSS-px) eines Pufferpixels der Fortsetzung: grob genügt, sie wird ohnehin unscharf gezeigt. */
 export const FORTSETZUNG_PIXEL = 3;
+/** Hoehe (Pufferpixel) des Leinwand-Randstreifens, der unten weiterlaeuft. */
+const UNTEN_QUELLE_PUFFER = 2;
+/** Strecke (Pufferpixel), auf der die Fortsetzung unten fast ganz dunkel wird. */
+const UNTEN_DUNKEL_PUFFER = 24;
 
 /**
  * Malt die Fortsetzung in `ziel` (Puffer = Rahmen / FORTSETZUNG_PIXEL). `quelle` ist die Motor-Leinwand, `bild` ihre
@@ -84,16 +88,14 @@ export function maleFortsetzung(
   // 22.12.: unter der Leinwand selbst deckungsgleich -- die Fläche steht per CSS um 4 % vergrößert (gegen den Unschärfe-Saum),
   // dadurch schaut ein Streifen dieses Bereichs über die Leinwand hinaus; mit der gestreckten Grundfarbe war das eine harte, helle Kante.
   ctx.drawImage(zwischen, x, y, w, h);
-  // Spiegel an den vier Kanten: was direkt an der Leinwand liegt, setzt sie ohne Naht fort.
-  const spiegel = (band: number, rand: "o" | "u" | "l" | "r") => {
+  // Spiegel oben, links und rechts: was direkt an der Leinwand liegt, setzt sie ohne Naht fort.
+  const spiegel = (band: number, rand: "o" | "l" | "r") => {
     if (band < 0.5) return;
     ctx.save();
-    if (rand === "o" || rand === "u") {
+    if (rand === "o") {
       const quellHoehe = Math.min(zh, (band / Math.max(1, h)) * zh);
-      const kante = rand === "o" ? y : y + h;
-      ctx.setTransform(1, 0, 0, -1, 0, 2 * kante);
-      if (rand === "o") ctx.drawImage(zwischen, 0, 0, zw, quellHoehe, x, kante, w, band);
-      else ctx.drawImage(zwischen, 0, zh - quellHoehe, zw, quellHoehe, x, kante - band, w, band);
+      ctx.setTransform(1, 0, 0, -1, 0, 2 * y);
+      ctx.drawImage(zwischen, 0, 0, zw, quellHoehe, x, y, w, band);
     } else {
       const quellBreite = Math.min(zw, (band / Math.max(1, w)) * zw);
       const kante = rand === "l" ? x : x + w;
@@ -104,7 +106,12 @@ export function maleFortsetzung(
     ctx.restore();
   };
   spiegel(plan.oben, "o");
-  spiegel(plan.unten, "u");
+  // Unten NUR AUS DEM BODEN (23.12.): gespiegelt standen dort Schilder und Balken der Leinwand ein zweites Mal. Stattdessen
+  // laeuft ihr unterster, schmaler Randstreifen nach unten weiter.
+  if (plan.unten >= 0.5) {
+    const streifen = Math.min(zh, UNTEN_QUELLE_PUFFER);
+    ctx.drawImage(zwischen, 0, zh - streifen, zw, streifen, x, y + h, w, plan.unten);
+  }
   spiegel(plan.links, "l");
   spiegel(plan.rechts, "r");
   // Nach außen abdunkeln: die Fortsetzung ist Kulisse, nicht Spielfeld (und HUD-Tafeln bleiben lesbar).
@@ -118,7 +125,16 @@ export function maleFortsetzung(
     ctx.fillRect(rx, ry, rw, rh);
   };
   if (plan.oben >= 0.5) dunkel(0, y, 0, 0, 0, 0, pw, y);
-  if (plan.unten >= 0.5) dunkel(0, y + h, 0, ph, 0, y + h, pw, ph - y - h);
+  // Unten stark abdunkeln (dort liegt ohnehin die Rangleiste), so faellt auch nahe am Rand nichts Doppeltes auf.
+  if (plan.unten >= 0.5) {
+    // Feste Tiefe statt Anteil: bei hohen Fenstern (1710x1112) liefe der Randstreifen sonst als helle Schlieren weit nach unten.
+    const g = ctx.createLinearGradient(0, y + h, 0, y + h + UNTEN_DUNKEL_PUFFER);
+    g.addColorStop(0, "rgba(6,8,12,0)");
+    g.addColorStop(0.3, "rgba(6,8,12,0.7)");
+    g.addColorStop(1, "rgba(6,8,12,0.95)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y + h, pw, ph - y - h);
+  }
   if (plan.links >= 0.5) dunkel(x, 0, 0, 0, 0, y, x, h);
   if (plan.rechts >= 0.5) dunkel(x + w, 0, pw, 0, x + w, y, pw - x - w, h);
   return true;
