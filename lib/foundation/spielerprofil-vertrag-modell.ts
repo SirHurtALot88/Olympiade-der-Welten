@@ -11,6 +11,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { gesamtSpieltage, gespielteSpieltage, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
+import { fruehMindestLaufzeit, fruehStatus } from "@/lib/contracts/frueh-verlaengern";
 import { verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -202,7 +203,17 @@ export function baueFahrplan(input: FahrplanEingabe): Fahrplan {
     const segmente: BahnSegment[] = [];
     const frei = istFreigegeben(gameState, entry);
     const sperr = verlaengernSperrText(gameState, entry);
-    if (letztesJahr) {
+    const frueh = letztesJahr ? null : fruehStatus(gameState, entry);
+    if (frueh) {
+      // VORZEITIG (Stempel `fruehVerlaengern`): jede Restlaufzeit geht, ausser die Hoechstlaenge ist erreicht oder gerade erst unterschrieben.
+      const zu = zugesagt ? "nicht mehr möglich" : (frueh.sperrText ?? sperr);
+      if (ab) {
+        if (zu) segmente.push({ von: ab, bis: letzterTag, art: "zu", text: zu });
+        else segmente.push({ von: ab, bis: letzterTag, art: "geht", text: "vorzeitig möglich", tip: { titel: "Vorzeitig verlängern", zeilen: [["Vertrag", `bis Saison ${zeit.endSaison ?? "–"}`], ["Neue Laufzeit", `${fruehMindestLaufzeit(entry)} bis 5 Saisons`]], hinweis: "Unter dem heutigen Gehalt unterschreibt niemand früh. Danach erst nächste Saison wieder." } });
+      }
+      segmente.push({ von: "sw", bis: "sw", art: zu ? "zu" : "fenster", text: zu ? "–" : "auch hier" });
+      segmente.push({ von: "nach", bis: "nach", art: "zu", text: "–" });
+    } else if (letztesJahr) {
       const status = verlaengernStatus({
         restSaisons: entry.contractLength,
         darfVerwalten: input.darfHandeln,

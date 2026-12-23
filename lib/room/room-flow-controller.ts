@@ -80,7 +80,7 @@ export type RoomFlowStepDefinition = {
 };
 
 export const ROOM_FLOW_STEPS: RoomFlowStepDefinition[] = [
-  { stepId: "lobby_ready", label: "Room bereit machen", cta: "Room starten", targetView: "cockpit", aiAutoStep: false },
+  { stepId: "lobby_ready", label: "Raum bereit machen", cta: "Spiel starten", targetView: "cockpit", aiAutoStep: false },
   { stepId: "sell_players", label: "Verkäufe entscheiden", cta: "Weiter: Team/Kader", targetView: "teams", aiAutoStep: true },
   { stepId: "buy_players", label: "Käufe entscheiden", cta: "Weiter: Transfermarkt", targetView: "market", aiAutoStep: true },
   { stepId: "facilities", label: "Facilities entscheiden", cta: "Weiter: Training & Gebäude", targetView: "trainingV2", aiAutoStep: true },
@@ -354,7 +354,7 @@ export function describeRoomFlowButton(input: {
 
   if (!participant) {
     return {
-      label: "Room lädt",
+      label: "Raum lädt",
       status: "blocked",
       targetView: stepDefinition.targetView,
       activeTeamId: null,
@@ -367,7 +367,7 @@ export function describeRoomFlowButton(input: {
 
   if (aiPending && isHost) {
     return {
-      label: "AI Teams vorbereiten",
+      label: "KI-Teams vorbereiten",
       status: "ready",
       targetView: stepDefinition.targetView,
       activeTeamId: ownedTeamId,
@@ -404,7 +404,7 @@ export function describeRoomFlowButton(input: {
     !flow.completedParticipantIds.includes(participant.participantId);
   if (mussBereitMelden && participant.readyState !== "ready") {
     return {
-      label: `Ready: ${stepDefinition.label}`,
+      label: `Bereit melden: ${stepDefinition.label}`,
       status: "ready",
       targetView: stepDefinition.targetView,
       activeTeamId: ownedTeamId,

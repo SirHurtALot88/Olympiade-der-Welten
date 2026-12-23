@@ -18,7 +18,7 @@ export function kartenRaster(anzahl: number, soll: number): { spalten: number; f
 export type KnopfStatus = { aktiv: boolean; titel: string };
 
 /**
- * VERLAENGERN (Chris 28.11.): nur im LETZTEN Vertragsjahr (kein vorzeitiges Verlaengern), ausserhalb davon grau MIT Hinweis,
+ * VERLAENGERN: im letzten Vertragsjahr immer, vorher nur mit dem Stempel `fruehVerlaengern` (Chris 23.12., `frueh`); sonst grau MIT Hinweis,
  * nicht ausgeblendet. Dazu die Rechte des Betrachters und die Phase (`aktionenFrei` = Saisonende-/Setup-Fenster,
  * `inSaisonOffen` = Verlaengern zwischen den Spieltagen).
  */
@@ -35,17 +35,22 @@ export function verlaengernStatus(input: {
   vormerken?: boolean;
   /** Sperre genau dieses Vertrags (`verlaengernSperrText`), z. B. Saison-1-Draft-Pick mitten in der Saison. */
   sperrText?: string | null;
+  /** Vorzeitig (Stempel `fruehVerlaengern`, `fruehStatus`): `null` = Regel aus bzw. letzte Saison. */
+  frueh?: { sperrText: string | null } | null;
 }): KnopfStatus {
   if (!input.darfVerwalten) return { aktiv: false, titel: "Nur beim eigenen, gesteuerten Team möglich" };
-  if (input.restSaisons > 1) {
+  const vorzeitig = input.restSaisons > 1;
+  if (vorzeitig && !input.frueh) {
     return { aktiv: false, titel: `Erst im letzten Vertragsjahr verlängerbar — Vertrag ${bisEinschlText(input.vertragBis ?? null)}` };
   }
+  if (vorzeitig && input.frueh?.sperrText) return { aktiv: false, titel: input.frueh.sperrText };
   if (input.sperrText) return { aktiv: false, titel: `Verlängern ist ${input.sperrText}` };
   if (input.beschaeftigt) return { aktiv: false, titel: "Eine Verlängerung wird gerade bearbeitet" };
   if (!input.aktionenFrei && !input.inSaisonOffen) {
     return { aktiv: false, titel: input.phasenHinweis ?? "Die Gehaltsverhandlung öffnet im Saisonende-Fenster" };
   }
   if (input.vormerken) return { aktiv: true, titel: "Verlängern zusagen — wird mit den Verträgen zum Saisonende ausgeführt" };
+  if (vorzeitig) return { aktiv: true, titel: `Vorzeitig verlängern (Vertrag ${bisEinschlText(input.vertragBis ?? null)}) — öffnet das Verhandlungsfenster` };
   return { aktiv: true, titel: "Verlängern — öffnet das Verhandlungsfenster" };
 }
 

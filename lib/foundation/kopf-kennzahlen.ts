@@ -54,6 +54,8 @@ export type KopfKennzahlen = {
   gehaltFrei: number | null;
   /** Gehälter über dem Gehaltsbudget (derselbe Wert wie auf der Finanzseite); `null` = im Budget oder kein Deckel. */
   gehaltUeber: number | null;
+  /** Freies Gehalt aus der Kasse, obwohl die Gehaelter ueber dem Budget des Vorstands liegen (Stempel `gehaltAusKasse`); sonst `null`. */
+  gehaltAusKasse: number | null;
   /** Erklaerung zum freien Gehalt (Kaderplaetze, ueber dem Budget), aus `gehaltsgeld.ts`. */
   gehaltHinweis: string | null;
 };
@@ -137,6 +139,7 @@ export function baueKopfKennzahlen(input: {
     transferNurBau: rahmen.gedeckelt ? transferFreiAufteilung(rahmen.stand.investition).nurBau : 0,
     gehaltFrei: rahmen.gedeckelt && endlich(gehalt.frei) ? ohneGebunden(gehalt.frei, gebunden.gehalt) : null,
     gehaltUeber: rahmen.gedeckelt && gehalt.frei <= 0.004 && gehalt.ueber > 0 ? gehalt.ueber : null,
+    gehaltAusKasse: rahmen.gedeckelt && gehalt.nurKasse ? ohneGebunden(gehalt.frei, gebunden.gehalt) : null,
     gehaltHinweis: gehalt.erklaerung,
   };
 }

@@ -5521,6 +5521,17 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGS_MITTE (23.12., lib/resolve/vertrags-mitte.ts): KI entscheidet Vertraege bis zur Saisonmitte; nur neue Spiele. */
+  /** VERTRAGS_MITTE: wen ein KI-Klub diese Saison nicht verlaengern will; steht auf der Transferliste (lib/contracts/vertrags-mitte-merker.ts). */
+  vertragsMitteAbgabe?: {
+    seasonId: string;
+    liste: Array<{ teamId: string; playerId: string; rang: number; grund: string | null; willVerlaengern: boolean; neuesGehalt: number | null }>;
+  } | null;
+  vertragsMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** FRUEH_VERLAENGERN (23.12., lib/resolve/frueh-verlaengern.ts): vorzeitig verlaengern bei jeder Restlaufzeit; nur neue Spiele. */
+  fruehVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GEHALT_AUS_KASSE (23.12., lib/resolve/gehalt-aus-kasse.ts): Wechselliste der laufenden Saison. `seit`: wann die Regel in einem laufenden Spiel eingeschaltet wurde. */
+  gehaltAusKasse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; seit?: string } | null;
   /** DRAFT_LAUFZEIT (23.12., lib/resolve/draft-laufzeit.ts): Wechselliste der laufenden Saison. */
   draftLaufzeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_GEHALT_SPANNE (23.12., lib/resolve/draft-gehalt-spanne.ts): Wechselliste der laufenden Saison. */
@@ -5586,6 +5597,8 @@ export type SeasonState = {
   geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
   mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAPITAEN_VERLETZT (22.12., lib/resolve/kapitaen-verletzt.ts): Wechselliste der laufenden Saison. */
+  kapitaenVerletzt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_FEHLKAUF (22.12., lib/resolve/ki-fehlkauf.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */

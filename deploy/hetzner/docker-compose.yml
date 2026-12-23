@@ -707,6 +707,12 @@ services:
       OLY_STARTPLATZ_LIGA: ${OLY_STARTPLATZ_LIGA:-}
       # kadergeld-ohne-bau (lib/resolve/kadergeld-ohne-bau.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KADERGELD_OHNE_BAU: ${OLY_KADERGELD_OHNE_BAU:-}
+      # vertrags-mitte (lib/resolve/vertrags-mitte.ts): leer = "laufend" (auch laufende Spiele, Chris startet sein neues Spiel vor dem Merge), "alt" = Rueckweg.
+      OLY_VERTRAGS_MITTE: ${OLY_VERTRAGS_MITTE:-laufend}
+      # frueh-verlaengern (lib/resolve/frueh-verlaengern.ts): leer = "laufend" (auch laufende Spiele, Chris startet sein neues Spiel vor dem Merge), "alt" = Rueckweg.
+      OLY_FRUEH_VERLAENGERN: ${OLY_FRUEH_VERLAENGERN:-laufend}
+      # gehalt-aus-kasse (lib/resolve/gehalt-aus-kasse.ts): leer = "alle" (auch laufende Spiele, bleibt dann im Spielstand an), "neu" = nur neue Spiele, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GEHALT_AUS_KASSE: ${OLY_GEHALT_AUS_KASSE:-alle}
       # spannen-saat (lib/resolve/spannen-saat.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPANNEN_SAAT: ${OLY_SPANNEN_SAAT:-}
       # draft-gehalt-spanne (lib/resolve/draft-gehalt-spanne.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -721,6 +727,8 @@ services:
       OLY_VERLAENGERT_SPERRE: ${OLY_VERLAENGERT_SPERRE:-}
       # draft-laufzeit (lib/resolve/draft-laufzeit.ts): Vertragslaenge 1-5 im Startdraft, nur neue Spiele; "alt" = neue Spiele draften wieder mit 1 Saison.
       OLY_DRAFT_LAUFZEIT: ${OLY_DRAFT_LAUFZEIT:-}
+      # kapitaen-verletzt (lib/resolve/kapitaen-verletzt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KAPITAEN_VERLETZT: ${OLY_KAPITAEN_VERLETZT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -98,6 +98,8 @@ export function darfAufEntwicklungsplatz(gameState: Quelle, teamId: string, play
 /** Sperrt `kaderSizeBefore >= normalMax` den Kauf? Mit Entwicklungsplatz-Ausnahme: false, wenn der Spieler auf einen freien Entwicklungsplatz darf. */
 export function kaderVollFuerKauf(gameState: Quelle, teamId: string, playerId: string, kaderSizeBefore: number, normalMax: number): boolean {
   if (kaderSizeBefore < normalMax) return false;
+  // `kaderSizeBefore` zaehlt zugesagte Zugaenge mit, `darfAufEntwicklungsplatz` nur den Kader: ohne diese Zeile wurde daraus Platz 19.
+  if (kaderSizeBefore >= normalMax + entwicklungsplaetzeAnzahl(gameState)) return true;
   return !darfAufEntwicklungsplatz(gameState, teamId, playerId);
 }
 

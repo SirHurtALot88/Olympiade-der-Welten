@@ -48,7 +48,7 @@ export type GehaltAufschluesselung = {
 export function gehaltAufschluesselung(s: VorstandBudgetStand, budget: number): GehaltAufschluesselung {
   const h = s.herleitung;
   const aufFesteEinnahmen = s.gehalt.quote > 1 && h.festeEinnahmen != null;
-  const summe = h.gehaltsbudgetVorUmschichten + s.umschichten.aktuell + h.gehaltSonder + (s.hebel?.gehaltAufschlag ?? 0);
+  const summe = h.gehaltsbudgetVorUmschichten + s.umschichten.aktuell + h.gehaltSonder + (s.hebel?.gehaltAufschlag ?? 0) + (s.gehalt.ausKasse?.zuschlag ?? 0);
   return {
     aufFesteEinnahmen,
     mindestensTragbar: aufFesteEinnahmen && h.tragbaresGehalt > s.gehalt.quote * (h.festeEinnahmen ?? 0) + SPUERBAR,

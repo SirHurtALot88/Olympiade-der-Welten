@@ -17757,7 +17757,7 @@
       }
       if(e.tor){ fsPunkte[e.seite]+=e.wert; BD.punkte[e.seite]+=e.wert; }
       if(!stumm&&e.tor&&e.art!=="normal"){
-        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"tor");
+        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"korb");
       }
     }
   }
@@ -29217,10 +29217,14 @@
     // dann Durchgang 2 — und innerhalb einer Runde wechseln sich die Seiten ab, damit
     // kein Team geschlossen zuerst dran ist.
     buehneQueue=[];
+    // TENNIS (23.12.): in Slot-Reihenfolge wie die Brettpaarung oben, damit Heim und Gast desselben Platzes hintereinander
+    // stehen. In Kader-Reihenfolge fiel der isometrische Platz (46-12, tiListe) im gebuchten Spiel auf die alte Ansicht
+    // zurueck. Reine Enthuellungs-Reihenfolge, die Runden sind laengst gerechnet.
+    const reiheHeim=art.tennis?mineGeordnet:mine, reiheGast=art.tennis?gegnerGeordnet:gegner;
     for(let ri=0;ri<art.rundenN;ri++){
-      for(let i=0;i<Math.max(mine.length,gegner.length);i++){
-        if(i<mine.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===mine[i].n));
-        if(i<gegner.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===gegner[i].n));
+      for(let i=0;i<Math.max(reiheHeim.length,reiheGast.length);i++){
+        if(i<reiheHeim.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===reiheHeim[i].n));
+        if(i<reiheGast.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===reiheGast[i].n));
       }
     }
     // DUELLE NACHEINANDER (s. `duellNacheinander` oben): Tennis/Speed-Schach -- dieselbe Warteschlange, nach Duell
@@ -41308,8 +41312,13 @@
       +(schlagzahl!=null?" · "+schlagzahl+" Schläge":"")
       +punkteText;
     const tnInfoY=Math.max(H*0.16,hudMitteUnten()+11);
+    // Im App-HUD (23.12.) stehen Duell, Stand und Sieger je Duell schon in Kopf und Duellkarten; Zeile und Leiste lagen dort
+    // quer ueber dem hinteren Spieler.
+    const imHud=fiImHud();
+    if(!imHud){
     ctx.save(); ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.75)"; ctx.strokeText(tnInfo,W/2,tnInfoY); ctx.restore();
     ctx.fillText(tnInfo,W/2,tnInfoY);
+    }
 
     // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
     // Vorteil des Heim-Spielers ("+12"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen
@@ -41344,7 +41353,7 @@
     // Verschoben von H*0.145 auf H*0.185, zusammen mit der Info-Zeile direkt darueber (s.
     // deren Kommentar, Bug-Sichtung 14.10.) -- sonst stuende die Leiste jetzt UeBER der
     // Zeile, die sie erklaert.
-    zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
+    if(!imHud)zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
 
     // EIN SPIELER, GROSS ODER KLEIN — gemeinsame Zeichenroutine fuer die grosse Nahansicht
     // UND die Mini-Reihe der uebrigen Plaetze, nur mit anderem `scale`/`voll`. `voll`
@@ -50069,10 +50078,11 @@
   }
   function tiTafel(x,y,w,h,rand){ ctx.fillStyle="rgba(10,13,20,.86)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand||"rgba(255,255,255,.18)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,w,h); }
   // Links unten: das laufende Duell (wer schlaegt auf, wie steht es). Rechts unten: alle Duelle (wer hat gewonnen). Unten, weil oben die HUD-Karten der App liegen.
-  function tiStandTafel(L,d,stand,aufschlag,fertig,farben){
+  function tiStandTafel(L,d,stand,aufschlag,fertig,farben,ri){
     const x=12, y=H-98, w=292;
     tiTafel(x,y,w,86);
-    tiText("DUELL "+d.nr+" VON "+L.duelle.length+(d.seiten[0].length>1?" · DOPPEL":""),x+10,y+13,"#aab3c4",13,"left");
+    const runden=bnBloecke(BB());   // Tennis in Runden (23.12.): welche Runde dieses Duell gerade spielt
+    tiText("DUELL "+d.nr+" VON "+L.duelle.length+(d.seiten[0].length>1?" · DOPPEL":"")+(runden>1?" · RUNDE "+(bnBlockVon(BB(),ri)+1)+" VON "+runden:""),x+10,y+13,"#aab3c4",13,"left");
     for(let s=0;s<2;s++){
       const yy=y+38+s*28;
       ctx.fillStyle=farben[s]; ctx.fillRect(x+8,yy-11,5,22);
@@ -50236,7 +50246,8 @@
     }
     // Tafeln
     const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
-    tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben);
+    // Waehrend der Zwischenstand-Karte (zeichneBuehneZwischenstand) nicht: die Karte laege sonst auf der Tafel.
+    if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
     // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
     if(!fiImHud())tiDuellListe(liste,p,entschieden&&!inLead,farben);
     if(L.schluss){
@@ -50251,7 +50262,7 @@
       if(vorbei&&t<pl.lead*0.5){
         const s=vor.d.stand, g=s[0]>s[1]?0:s[1]>s[0]?1:-1;
         tiBanner(g<0?"Duell "+vor.d.nr:tiDuellName(vor.d,g,20),g<0?"endet remis":"gewinnt das Duell",s[0]+" : "+s[1],g<0?"#dfe6ef":farben[g],1);
-      } else tiBanner("Duell "+d.nr+(pa.vorher[0]+pa.vorher[1]?" · "+pa.vorher[0]+" : "+pa.vorher[1]:""),tiDuellName(d,0,16)+" gegen "+tiDuellName(d,1,16),"Aufschlag "+tiName(akteure[pl.S],20),"#ffd66b",1);
+      } else tiBanner("Duell "+d.nr+(bnBloecke(BB())>1?" · Runde "+(bnBlockVon(BB(),pa.ri)+1):"")+(pa.vorher[0]+pa.vorher[1]?" · "+pa.vorher[0]+" : "+pa.vorher[1]:""),tiDuellName(d,0,16)+" gegen "+tiDuellName(d,1,16),"Aufschlag "+tiName(akteure[pl.S],20),"#ffd66b",1);
     } else if(!inPause&&!entschieden&&t<pl.ts+0.08){
       tiText("Aufschlag "+tiName(akteure[pl.S],20),W/2,H-22,farben[pl.S],20);
     } else if(!inPause&&entschieden&&p===d.letztes){
@@ -87615,9 +87626,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const trifft=(a)=>gesetzt.some(b=>a.x<b.x+b.w+1&&b.x<a.x+a.w+1&&a.y<b.y+b.h+1&&b.y<a.y+a.h+1);
     for(const t of [...teile].sort((a,b)=>(b.wichtig-a.wichtig)||(a.sy-b.sy))){
       const u=t.s.K.u, name=u.n.length>12?u.n.slice(0,11)+"…":u.n, hm=Math.round(ciMeter(t.s.o.y))+" m";
+      // OBEN ANGEKOMMEN (23.12.): am Gipfel stehen alle dicht an dicht, darum eine flache Zeile "Rang + Name" statt
+      // zweizeilig mit "OBEN", Kraftring und Hoehe (die waren bei allen gleich und lagen uebereinander).
+      const rang=t.s.K.ziel!=null&&!t.s.o.marke?(t.s.K.rang||""):null;
       setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); const nw=ctx.measureText(name).width, mw=ctx.measureText(hm).width;
-      setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); const kw=t.s.marke?ctx.measureText(t.s.marke).width+8:0;
-      const w=Math.max(nw+mw+24,kw), h=t.s.marke?23:13;
+      setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); const kw=rang==null&&t.s.marke?ctx.measureText(t.s.marke).width+8:0;
+      const w=rang!=null?nw+22:Math.max(nw+mw+24,kw), h=rang==null&&t.s.marke?23:13;
       const bx=ciKlemm(t.sx-w/2,F.l,F.r-w), by=t.sy-h-2;
       let box=null;
       // erst ueber dem Kopf hochstapeln, dann unter den Fuessen (am oberen Bildrand ist darueber kein Platz)
@@ -87630,7 +87644,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       if(!box)box={x:bx,y:ciKlemm(by,F.t,F.b-h),w,h};
       gesetzt.push(box);
-      Object.assign(t,{box,name,hm,nw});
+      Object.assign(t,{box,name,hm,nw,rang});
     }
     for(const t of teile){
       const b=t.box, K=t.s.K, farbe=bahnSeitenFarbe(K.u.seite);
@@ -87639,6 +87653,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ny=b.y+b.h-13;
       ctx.fillStyle="rgba(9,12,18,.88)"; ctx.fillRect(b.x,ny,b.w,13);
       ctx.fillStyle=farbe; ctx.fillRect(b.x,ny,2.5,13);
+      if(t.rang!=null){
+        ctx.fillStyle="#ffe08a"; ctx.fillRect(b.x+4,ny+1.5,12,10);
+        ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#140c04"; ctx.fillText(String(t.rang),b.x+10,ny+7);
+        ctx.textAlign="left"; setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,b.x+19,ny+7);
+        continue;
+      }
       const res=ciKlemm(K.res,0,1);
       ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,0,7); ctx.stroke();
       ctx.strokeStyle=res<.3?"#ff6058":res<.55?"#f3b54a":"#62d394"; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,-Math.PI/2,-Math.PI/2+Math.PI*2*res); ctx.stroke();
@@ -93917,6 +93937,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
             dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
+        // TENNIS IN RUNDEN (23.12.): jedes Duell spielt eine Runde, dann das naechste (duellQueueBlockweise). Ohne Rundenangabe
+        // standen die unterbrochenen Duelle als "laeuft" neben "Duell 3 von 3", als liefen sie gleichzeitig. Reine Anzeige.
+        if(art.tennis&&!done&&duellQueueNacheinander&&bnBloecke(art)>1&&buehneQueue.length){
+          // Der Iso-Platz spielt den Ballwechsel VOR der Enthuellung (46-12): auf dem Platz steht dann schon der naechste Eintrag.
+          const vorab=typeof tennisIsoAktiv==="function"&&tennisIsoAktiv();
+          const lz=buehneQueue[Math.min(Math.max(vorab?buehneZeiger:buehneZeiger-1,0),buehneQueue.length-1)];
+          const platz=lz.rubberIdx??lz.brett, ri=Math.min((lz.aktuell??-1)+(vorab?1:0),art.rundenN-1);
+          basis.duelle=basis.duelle.map(d=>{ const dran=d.brett===platz; return {...d, dran, pause:d.status==="live"&&!dran}; });
+          basis.duellDurchgang="Runde "+(bnBlockVon(art,ri)+1)+" von "+bnBloecke(art);
+        }
         // FECHTEN ISO (22.12.): Karten und Kopf zeigen denselben Stand zum selben Zeitpunkt wie die Gefecht-Tafel auf der Leinwand (fechtIsoGezeigt).
         const G=art.fechten&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()?fechtIsoGezeigt():null;
         if(G){
@@ -104842,6 +104872,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const runde=ereignis.runden[i];
         tickerKopf(runde,i+1);
         for(const tk of runde.takte)for(const z of mdffaTaktZeilen(tk,nameIn(runde)))tickerZeile(tk.t,z);
+        // LEERE GRUBE NACH QUICK-SIM (23.12.): ohne Kaempfer auf der Buehne stand am Ende nur "Ecke bereit". Die Runde wird
+        // aufgestellt, damit das Endbild wie nach dem Zuschauen aussieht (reine Anzeige, die Runde ist laengst gerechnet).
+        mdffaBuehne.runde(runde,i+1,mdffaRollenLabel(runde.slotId));
         aktualisiereHpBalken(runde);
         schreibeRundentafelSofort(runde);
         runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
@@ -104851,6 +104884,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const fin=ereignis.finale;
         tickerKopf(fin,0);
         for(const tk of fin.takte)for(const z of mdffaTaktZeilen(tk,nameIn(fin)))tickerZeile(tk.t,z);
+        mdffaBuehne.runde(fin,null,mdffaRollenLabel(fin.slotId));
+        mdffaBuehne.rundenEnde(fin);
       }
       sortiereEckkartenUm();
       zeigeEndstand();

@@ -19,7 +19,7 @@ import {
 } from "@/lib/persistence/foundation-save-mode";
 import type { SaveSummary } from "@/lib/persistence/types";
 import { describeRoomWriteError, isStaleSaveVersionError } from "@/lib/room/parse-room-write-context";
-import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { readFoundationRoomContextFromLocation, type FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 import type {
   FoundationReadMeta,
@@ -936,6 +936,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
     if (skipNextFullPersistCountRef.current > 0) {
       skipNextFullPersistCountRef.current -= 1;
+      // In einem Raum wird nie der ganze Stand geschrieben (Server: 409). Ohne diese Zeile gilt die gerade gezielt
+      // gespeicherte Aenderung beim naechsten Durchlauf als ungespeichert → 409 → „Save-Konflikt“ und Neuladen.
+      if (roomContext ?? readFoundationRoomContextFromLocation()) {
+        autoPersistContentSignatureRef.current = nextPersistSignature;
+      }
       return;
     }
 

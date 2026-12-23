@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { gemerkt, gemerktJe, mitRechenMerker, schalterGemerkt } from "@/lib/foundation/rechen-merker";
+import { gemerkt, gemerktJe, mitPreisMerker, mitRechenMerker, preisMerkerAktiv, schalterGemerkt } from "@/lib/foundation/rechen-merker";
 
 describe("Rechen-Merker", () => {
   it("rechnet ausserhalb des Blocks jedes Mal", () => {
@@ -40,5 +40,16 @@ describe("Rechen-Merker", () => {
       schalterGemerkt("s", rechne);
     });
     expect(rechne).toHaveBeenCalledTimes(6);
+  });
+
+  it("merkt Preise nur im Preis-Block, auch nach einem Fehler nicht darüber hinaus", () => {
+    mitRechenMerker(() => expect(preisMerkerAktiv()).toBe(false));
+    mitPreisMerker(() => expect(preisMerkerAktiv()).toBe(true));
+    expect(() =>
+      mitPreisMerker(() => {
+        throw new Error("x");
+      }),
+    ).toThrow("x");
+    expect(preisMerkerAktiv()).toBe(false);
   });
 });

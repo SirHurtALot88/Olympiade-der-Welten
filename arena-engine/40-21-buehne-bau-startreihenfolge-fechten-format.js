@@ -453,10 +453,14 @@
     // dann Durchgang 2 — und innerhalb einer Runde wechseln sich die Seiten ab, damit
     // kein Team geschlossen zuerst dran ist.
     buehneQueue=[];
+    // TENNIS (23.12.): in Slot-Reihenfolge wie die Brettpaarung oben, damit Heim und Gast desselben Platzes hintereinander
+    // stehen. In Kader-Reihenfolge fiel der isometrische Platz (46-12, tiListe) im gebuchten Spiel auf die alte Ansicht
+    // zurueck. Reine Enthuellungs-Reihenfolge, die Runden sind laengst gerechnet.
+    const reiheHeim=art.tennis?mineGeordnet:mine, reiheGast=art.tennis?gegnerGeordnet:gegner;
     for(let ri=0;ri<art.rundenN;ri++){
-      for(let i=0;i<Math.max(mine.length,gegner.length);i++){
-        if(i<mine.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===mine[i].n));
-        if(i<gegner.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===gegner[i].n));
+      for(let i=0;i<Math.max(reiheHeim.length,reiheGast.length);i++){
+        if(i<reiheHeim.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===reiheHeim[i].n));
+        if(i<reiheGast.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===reiheGast[i].n));
       }
     }
     // DUELLE NACHEINANDER (s. `duellNacheinander` oben): Tennis/Speed-Schach -- dieselbe Warteschlange, nach Duell
