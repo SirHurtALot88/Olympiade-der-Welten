@@ -542,6 +542,7 @@ function NaechstesSpiel({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: 
           </div>
         ) : null}
       </div>
+      {neu?.minusHinweis ? <p className="hm-minuskarten" data-testid="hm-minuskarten">Minuskarten: {neu.minusHinweis}</p> : null}
       <div className="hm-luft hm-rest" />
       <button type="button" className="hm-sprich" onClick={p.onOpenLineup}>ZUR AUFSTELLUNG</button>
     </Tafel>

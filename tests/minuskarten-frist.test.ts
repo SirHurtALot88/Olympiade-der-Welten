@@ -35,7 +35,7 @@ describe("minuskartenFristFuer", () => {
     const frist = minuskartenFristFuer(stand({ heute: 4, werte: zehn }), "A");
     expect(frist).toMatchObject({ offen: 10, strafpunkte: 18, abSpieltag: 6, heutePflicht: 0, sicherePunkte: 0 });
     expect(minuskartenPflichtText(frist)).toBeNull();
-    expect(minuskartenHinweis(frist)).toBe("10 offen, Pflicht ab Spieltag 6");
+    expect(minuskartenHinweis(frist)).toBe(`10 offen, Pflicht ab Spieltag 6 · liegen lassen kostet ${frist!.strafpunkte} P.`);
   });
 
   it("verlangt am letztmöglichen Spieltag genau so viele, wie sonst übrig blieben", () => {

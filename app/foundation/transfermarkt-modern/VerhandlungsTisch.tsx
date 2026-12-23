@@ -216,6 +216,7 @@ const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash: "Die Kasse reicht nicht für diese Ablöse.",
   insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
+  roster_limit_reached: "Der Kader ist voll.",
 };
 
 const FORMEN: ContractShape[] = ["balanced", "front_loaded", "back_loaded"];
@@ -676,7 +677,12 @@ export default function VerhandlungsTisch(props: TischProps) {
       : null;
   const freigabeGrund = modus === "kauf" && geldPruefung && !geldPruefung.passt && geldPruefung.art !== "kasse" ? geldPruefung.text : verlGrund;
   const angleichPlan = props.geld && freigabeGrund && geldPruefung && !geldPruefung.passt ? props.geld.plane(geldEingabe) : null;
-  const sperrGrund = (modus === "kauf" ? props.gesperrtGrund : null) ?? freigabeGrund;
+  // KADER VOLL (23.12.): derselbe Satz im Sperrkasten, in der Zusage und am Knopf, mit dem Weg hinaus.
+  const kaderVoll = modus === "kauf" && Boolean(stand?.blocking.some((b) => b === "roster_limit_reached" || b === "roster_full"));
+  const kaderVollSatz = kaderVoll
+    ? `Dein Kader ist voll${stand?.rosterBefore != null ? ` (${stand.rosterBefore} Spieler)` : ""}. Verkaufe zuerst einen Spieler, dann kannst du abschließen.`
+    : null;
+  const sperrGrund = kaderVollSatz ?? (modus === "kauf" ? props.gesperrtGrund : null) ?? freigabeGrund;
   const gesperrt = sperrGrund != null;
   async function budgetAngleichen() {
     if (!angleichPlan?.moeglich || !props.onVorstandAktion || beschaeftigt) return;
@@ -710,6 +716,13 @@ export default function VerhandlungsTisch(props: TischProps) {
   const apronWarnung = props.geld && stand && apronGehalt != null ? props.geld.apronWarnung({ playerId, gehalt: apronGehalt, handgeldProJahr: stand.neg.handgeld?.proJahr ?? null }) : null;
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
+  // Zusage ja, Abschluss nein: dann sagt die Antwort, was im Weg steht, statt „Du kannst jetzt abschließen“.
+  const abschlussGrund =
+    antwort?.art !== "ja" || !stand
+      ? null
+      : (sperrGrund ??
+        (stand.canDo ? null : (stand.blocking.filter((b) => b !== "negotiation_verdict_rejected").map((b) => hinweisMitFrei(b))[0] ?? null)));
+  const antwortText = abschlussGrund && antwort ? `${name} ist einverstanden. Abschließen geht noch nicht: ${abschlussGrund}` : antwort?.text;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
   const sliderMax = forderung != null ? forderung * 1.25 : 1;
 
@@ -975,7 +988,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
                   {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}
-                  <span><b>{antwort.titel}</b><small>{antwort.text}</small></span>
+                  <span><b>{antwort.titel}</b><small>{antwortText}</small></span>
                   {antwort.art === "gegen" && <button type="button" className="knopf klein" onClick={gegenangebotAnnehmen}>Einschlagen</button>}
                   {antwort.mindestLaufzeit != null && (
                     <span className="antw-wahl">
@@ -991,6 +1004,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   )}
                 </div>
               )}
+              {kaderVollSatz && !antwort ? <div className="hin w" data-testid="tisch-kader-voll">{kaderVollSatz}</div> : null}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
                 <div className="wann" role="group" aria-label={`Wann soll ${pr.er} kommen?`} data-testid="tm-wann">
@@ -1016,8 +1030,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ) : (
                   <>
                     <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
-                    <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen">
-                      {modus === "kauf" ? (abschluss ? "Einigen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
+                    <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen" title={kannAbschliessen ? undefined : (abschlussGrund ?? kaderVollSatz ?? undefined)}>
+                      {kaderVoll ? "Kader voll" : modus === "kauf" ? (abschluss ? "Einigen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
                     </button>
                   </>
                 )}
@@ -1171,8 +1185,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 )}
               </div>
               </>)}
-              {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))).length > 0 && (
-                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
+              {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full"))).length > 0 && (
+                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b)) && !(kaderVoll && (b === "roster_limit_reached" || b === "roster_full"))).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
               )}
               <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>

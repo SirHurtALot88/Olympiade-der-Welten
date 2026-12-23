@@ -136,7 +136,9 @@ export function minuskartenPflichtText(frist: MinuskartenFrist | null): { titel:
 export function minuskartenHinweis(frist: MinuskartenFrist | null): string | null {
   if (!frist) return null;
   const offen = `${frist.offen} offen`;
-  if (frist.heutePflicht > 0) return `${offen}, ab jetzt Pflicht`;
-  if (frist.abSpieltag == null) return `${offen}, passen nicht mehr alle`;
-  return `${offen}, Pflicht ab Spieltag ${frist.abSpieltag}`;
+  // Was liegen bleibt, kostet am Saisonende Punkte (23.12.): das gehört an den Zähler, nicht erst in die Abrechnung.
+  const kosten = frist.strafpunkte > 0 ? ` · liegen lassen kostet ${frist.strafpunkte} P.` : "";
+  if (frist.heutePflicht > 0) return `${offen}, ab jetzt Pflicht${kosten}`;
+  if (frist.abSpieltag == null) return `${offen}, passen nicht mehr alle${kosten}`;
+  return `${offen}, Pflicht ab Spieltag ${frist.abSpieltag}${kosten}`;
 }

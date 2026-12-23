@@ -11,6 +11,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erwartung";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
+import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
 import { buildSpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
@@ -98,6 +99,8 @@ export type StartseiteNeu = {
   moralSchnitt: number | null;
   tageSpieler: StartSpieler | null;
   tageSpielerDisziplin: string | null;
+  /** Offene Minuskarten mit Folge („3 offen, Pflicht ab Spieltag 17 · liegen gelassen −6 P.“), sonst `null`. */
+  minusHinweis: string | null;
 };
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -317,6 +320,7 @@ export function baueStartseiteNeu(eingabe: { gameState: GameState; teamId: strin
     moralSchnitt,
     tageSpieler: tagesSpieler ? spielerAus(tagesSpieler) : null,
     tageSpielerDisziplin: sdt ? sdt.text.split(",")[0]!.trim() : null,
+    minusHinweis: minuskartenHinweis(minuskartenFristFuer(gameState, teamId)),
   };
 }
 
@@ -382,6 +386,7 @@ const ENTSCHEIDUNG_ZIEL: Record<AbgeleiteteEntscheidung["ziel"]["art"], string> 
   einsatzliste: "lineup",
   kader: "teams",
   spieler: "spieler",
+  markt: "market",
   inbox: "inboxV2",
 };
 

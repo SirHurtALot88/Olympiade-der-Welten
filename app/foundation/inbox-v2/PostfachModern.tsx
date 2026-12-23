@@ -327,6 +327,42 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
   };
 }
 
+/**
+ * Welche offenen Auslandsangebote gehen heute nicht mehr? (angebotId → Satz). Die Kaeufer-Pruefung rechnet nur auf dem Server, deshalb
+ * dort fragen; Liste und Brief zeigen bei einem Treffer kein „Verkaufen“ mehr.
+ */
+function useAuslandsHindernisse(gameState: GameState, items: GameInboxItem[]): Record<string, string> {
+  const offene = items.filter((item) => item.source === AUSLANDS_ANGEBOT_QUELLE && item.status === "open" && typeof item.targetParams.angebotId === "string");
+  const schluessel = offene.map((item) => `${encodeURIComponent(item.saveId)}&angebotId=${encodeURIComponent(String(item.targetParams.angebotId))}`).join(" ");
+  const [befunde, setBefunde] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!schluessel) return;
+    const abbruch = new AbortController();
+    for (const paar of schluessel.split(" ")) {
+      fetch(`/api/market/auslands-angebot?saveId=${paar}`, { signal: abbruch.signal, cache: "no-store" })
+        .then((antwort) => (antwort.ok ? (antwort.json() as Promise<{ angebotId?: string; hindernis?: string | null }>) : null))
+        .then((daten) => {
+          if (!daten?.angebotId) return;
+          const id = daten.angebotId;
+          setBefunde((alt) => {
+            if ((alt[id] ?? null) === (daten.hindernis ?? null)) return alt;
+            const neu = { ...alt };
+            if (daten.hindernis) neu[id] = daten.hindernis;
+            else delete neu[id];
+            return neu;
+          });
+        })
+        // Ohne Befund bleibt alles wie bisher; der Server prüft beim Annehmen noch einmal.
+        .catch(() => undefined);
+    }
+    return () => abbruch.abort();
+  }, [gameState, schluessel]);
+  return befunde;
+}
+
+const hindernisFuer = (hindernisse: Record<string, string>, item: GameInboxItem): string | null =>
+  item.source === AUSLANDS_ANGEBOT_QUELLE && item.status === "open" ? (hindernisse[String(item.targetParams.angebotId)] ?? null) : null;
+
 function wunschDaten(item: GameInboxItem): { wunsch: PlayerTrainingMode; aktuell: PlayerTrainingMode } | null {
   const wunsch = item.targetParams.wunsch;
   const aktuell = item.targetParams.aktuell;
@@ -631,6 +667,7 @@ export default function PostfachModern({
     const eigene = items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId));
     return [...eigene, ...erfuellteWunschBriefe(gameState, aktivesTeamId, gelesen, eigene)];
   }, [items, aktivesTeamId, gameState, gelesen]);
+  const hindernisse = useAuslandsHindernisse(gameState, teamItems);
   const modell = useMemo(
     () =>
       baueModell({
@@ -1143,6 +1180,7 @@ export default function PostfachModern({
             antwort={gehalten?.antwort ?? antwortAusMarken(gelesen, gewaehlterEintrag.item)}
             geradeBeantwortet={Boolean(gehalten)}
             wartet={gehalten?.wartet ?? false}
+            hindernis={hindernisFuer(hindernisse, gewaehlterEintrag.item)}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
@@ -1176,8 +1214,9 @@ export default function PostfachModern({
   function zeile(eintrag: PostfachEintrag) {
     const { item } = eintrag;
     const spieler = spielerVon(item);
-    const aktionen = baueAktionen(eintrag);
-    const erste = aktionen[0] ?? null;
+    // Geht das Verkaufen nicht mehr, steht in der Liste kein Knopf, sondern der Grund.
+    const hindernis = hindernisFuer(hindernisse, item);
+    const erste = hindernis ? null : (baueAktionen(eintrag)[0] ?? null);
     const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
     const wappen = sponsorWappenDerMeldung(gameState, eintrag);
     const istGewaehlt = item.itemId === gewaehlteId;
@@ -1237,6 +1276,7 @@ export default function PostfachModern({
           ) : (
             <small>{anzeigeText(gameState, item.description)}</small>
           )}
+          {hindernis ? <small data-testid="postfach-meldung-hinfaellig" style={{ color: "#ffd27a" }}>Verkaufen geht nicht mehr.</small> : null}
           {erste && !schreibgeschuetzt ? (
             <button
               type="button"
@@ -1294,6 +1334,7 @@ function Brief({
   antwort,
   geradeBeantwortet,
   wartet,
+  hindernis: hindernisEingang,
   onAktion,
   onMitgliedAktion,
   onOpenPlayer,
@@ -1311,6 +1352,7 @@ function Brief({
   antwort: Antwort | null;
   geradeBeantwortet: boolean;
   wartet: boolean;
+  hindernis: string | null;
   onAktion: (aktion: Aktion) => void;
   onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -1322,7 +1364,9 @@ function Brief({
   const { item } = eintrag;
   const beantwortetJetzt = geradeBeantwortet || item.status !== "open";
   const ergebnis = beantwortetJetzt && !wartet ? antwortErgebnis(gameState, item, antwort) : null;
-  const aktionen = ergebnis || wartet ? [] : baueAktionen(eintrag);
+  // Abgelaufenes Auslandsangebot (23.12.): „Verkaufen“ steht nur da, wenn es heute noch geht.
+  const hindernis = beantwortetJetzt ? null : hindernisEingang;
+  const aktionen = (ergebnis || wartet ? [] : baueAktionen(eintrag)).filter((aktion) => !(hindernis && aktion.art === "auslands-annehmen"));
   const kacheln = kachelnFuer(eintrag, gameState, spieler);
   const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
   const wappen = sponsorWappenDerMeldung(gameState, eintrag);
@@ -1429,7 +1473,12 @@ function Brief({
             onFertig={abschluss.onFertig}
           />
         ) : null}
-        {vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {vorschau && !hindernis ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        {hindernis ? (
+          <p className="ibx-txt" data-testid="postfach-angebot-hinfaellig" style={{ margin: "0 0 0.6em", color: "#ffd27a" }}>
+            Verkaufen geht nicht mehr: {hindernis}
+          </p>
+        ) : null}
         {istAbschluss ? null : wartet ? (
           <p className="ibx-txt" data-testid="postfach-bucht">
             Wird gebucht …

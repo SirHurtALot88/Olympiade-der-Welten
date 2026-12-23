@@ -29,7 +29,9 @@ import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-poli
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { WECHSEL_SCHRITTE } from "@/lib/season/wechsel-fortschritt";
 import { istWechselFensterOffen, transferWechselAktiv, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
+import { abgaengeDerSaison, kaderLage, kaderMinimumSatz } from "@/lib/market/vorvertrag-abgaenge";
 import { buildSeasonReview } from "@/lib/season/season-review-service";
+import { formkartenAbzugFuer, formkartenAbzugSatz } from "@/lib/season/formkarten-abzug-hinweis";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 
@@ -275,6 +277,10 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       };
     });
   }, [gameState, activeTeamId]);
+  // PER VORVERTRAG WEG (23.12.): wer schon woanders unterschrieben hat, steht hier mit Klub, auch wenn er nicht (mehr) zur Entscheidung steht.
+  const abgaenge = useMemo(() => (activeTeamId ? abgaengeDerSaison(gameState, activeTeamId) : []), [gameState, activeTeamId]);
+  const abgangVon = new Map(abgaenge.map((a) => [a.playerId, a] as const));
+  const lage = useMemo(() => (activeTeamId ? kaderLage(gameState, activeTeamId) : null), [gameState, activeTeamId]);
   const kiEntscheidetVertraege = activeTeamId ? !entscheidetMenschUeberVertraege(gameState, activeTeamId) : false;
 
   /**
@@ -320,6 +326,15 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
 
   const ownRankIndex = activeTeamId ? review.finalTable.findIndex((row) => row.id === activeTeamId) : -1;
   const ownRow = ownRankIndex >= 0 ? review.finalTable[ownRankIndex] : null;
+  // Mit zwei Ligen zählt der Platz in der eigenen Liga; die Tabelle stellt Liga 1 vor Liga 2, der Index wäre ein Platz unter allen.
+  const ownLiga = ownRow && "leagueTier" in ownRow ? (ownRow.leagueTier as string | null) : null;
+  const platzSatz =
+    ownRow == null
+      ? null
+      : ownLiga
+        ? `Platz ${ownRow.rank ?? "–"} in ${ownLiga === "liga2" ? "Liga 2" : "Liga 1"} zum Saisonende`
+        : `Platz ${ownRankIndex + 1} zum Saisonende`;
+  const abzug = useMemo(() => formkartenAbzugFuer(gameState, activeTeamId), [gameState, activeTeamId]);
   const ownObjectives = activeTeamId ? review.objectiveSettlement.byTeamId?.[activeTeamId] ?? null : null;
   const isChampion = Boolean(activeTeamId && review.championTeam?.id === activeTeamId);
   // Gezählt wird genau das, was in der Liste steht (auch „in Gefahr" heißt dort „offen").
@@ -357,12 +372,12 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
     {
       key: "prize",
       title: "Saisonabrechnung buchen",
-      detail:
+      detail: (abzug && !abzug.gebucht ? `${formkartenAbzugSatz(abzug)} ` : "") + (
         seasonEndPayoutStatus === "paid"
           ? "Ist gebucht — Sponsorgeld abzüglich Gehälter, dazu Apron, Gebäude, Kreditraten und Vorstandsziele."
           : seasonEndPayoutStatus === "pending_payout"
             ? "Der Schritt lief, aber das Geld ist nie geflossen — das war ein Fehler und ist behoben. Jetzt nachbuchen."
-            : "Sponsorgeld abzüglich Gehälter wird gutgeschrieben, dazu Apron, Gebäude, Kreditraten und Vorstandsziele. Das Preisgeld ist ein Vergleichswert und wird nicht ausgezahlt.",
+            : "Sponsorgeld abzüglich Gehälter wird gutgeschrieben, dazu Apron, Gebäude, Kreditraten und Vorstandsziele. Das Preisgeld ist ein Vergleichswert und wird nicht ausgezahlt."),
       state:
         seasonEndPayoutStatus === "paid" ? "done" : busy ? "busy" : "ready",
       action:
@@ -549,9 +564,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           <h2>
             {isChampion
               ? "Du bist Meister."
-              : ownRow
-                ? `Platz ${ownRankIndex + 1} zum Saisonende`
-                : "Die Saison ist durch"}
+              : (platzSatz ?? "Die Saison ist durch")}
           </h2>
         </div>
         <p className="nl-season-finale-sub">
@@ -562,6 +575,9 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
             : "Kein Meister ermittelt."}
           {ownRow?.value != null ? ` · Du: ${formatValue(ownRow.value)} Punkte` : ""}
         </p>
+        {abzug ? (
+          <p className="nl-season-finale-abzug" data-testid="season-finale-abzug">{formkartenAbzugSatz(abzug)}</p>
+        ) : null}
       </header>
 
       {/* AUSZEICHNUNGEN. Die gab es schon lange (`buildSeasonReview`: Meister, Spieler der Saison, Kronen, Sterne, Transfer,
@@ -656,6 +672,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                       <span>
                         <strong>{eintrag.name}</strong>
                         <small>
+                          {abgangVon.has(eintrag.playerId) ? `Hat bei ${abgangVon.get(eintrag.playerId)!.klub} unterschrieben · ` : ""}
                           {eintrag.marktwert != null ? `MW ${formatValue(eintrag.marktwert)} C` : "MW —"}
                           {eintrag.gehalt != null ? ` · Gehalt ${formatValue(eintrag.gehalt)} C` : ""}
                           {eintrag.nachzuholen ? " · Vertrag schon ausgelaufen" : ""}
@@ -664,7 +681,8 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                       <button
                         type="button"
                         className="bc-btn bc-btn--klein"
-                        disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen)}
+                        disabled={busy || readOnly || !(sellWindowOpen || eintrag.nachzuholen) || abgangVon.has(eintrag.playerId)}
+                        title={abgangVon.has(eintrag.playerId) ? "Hat schon woanders unterschrieben und lässt sich nicht mehr verlängern." : undefined}
                         onClick={() => onRenewPlayer({ playerId: eintrag.playerId, playerName: eintrag.name, contractLength: eintrag.laufzeit })}
                         data-testid="season-finale-verlaengern"
                       >
@@ -682,6 +700,24 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {step.key === "contracts" && abgaenge.length > 0 ? (
+                <div className="nl-season-finale-abgaenge" data-testid="season-finale-abgaenge">
+                  <strong>Schon woanders unterschrieben (ablösefrei):</strong>
+                  <ul>
+                    {abgaenge.map((a) => (
+                      <li key={a.playerId}>
+                        {a.name} → {a.klub}
+                        {a.vollzogen ? "" : " (geht zum Saisonende)"}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {step.key === "contracts" && lage && lage.kader > 0 && lage.sicher < lage.minimum ? (
+                <p className="nl-season-finale-vertraege-hinweis is-error" role="alert" data-testid="season-finale-kader-minimum">
+                  Kader unter dem Minimum. {kaderMinimumSatz(lage)}
+                </p>
               ) : null}
               {step.key === "contracts" && (vertragsFehler || vertragsMeldung) ? (
                 <p
