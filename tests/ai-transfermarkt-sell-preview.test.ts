@@ -529,7 +529,7 @@ describe("ai transfermarkt sell preview", () => {
       gameState: {
         ...persistenceState.save.gameState,
         teamIdentities: persistenceState.save.gameState.teamIdentities.map((identity) =>
-          identity.teamId === "A-I" ? { ...identity, boardConfidence: 24 } : identity,
+          identity.teamId === "A-I" ? { ...identity, boardConfidence: 2.4 } : identity,
         ),
         seasonState: {
           ...persistenceState.save.gameState.seasonState,

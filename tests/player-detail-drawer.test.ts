@@ -1665,7 +1665,7 @@ describe("player detail drawer", () => {
         soc: 50,
         ambition: 50,
         finances: 50,
-        boardConfidence: 20,
+        boardConfidence: 2,
         harmony: 50,
         manners: 50,
         popularity: 50,

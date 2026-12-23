@@ -175,6 +175,6 @@
 .vtg-hk .spr-gk { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-leise); font-weight: 600; }
 
 /* ---------- Vorvertrag als Fenster ---------- */
-.bc.spr.vtg-modal { position: fixed; inset: 0; height: auto; min-height: 0; z-index: 60; background: rgba(4, 6, 10, 0.78); display: grid; place-items: center; }
+.bc.spr.vtg-modal { position: fixed; inset: 0; height: auto; min-height: 0; z-index: var(--z-dialog); background: rgba(4, 6, 10, 0.78); display: grid; place-items: center; }
 .vtg-modal__karte { width: min(36em, 92vw); max-height: 86vh; overflow: auto; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie-2); border-radius: var(--bc-r); padding: 1em 1.1em; }
 .vtg-modal__zu { align-self: flex-end; }
