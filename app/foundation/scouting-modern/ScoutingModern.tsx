@@ -34,6 +34,7 @@ import type {
 import "./scouting-modern.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -200,9 +201,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   } = props;
   const ansicht = activeTab === "reports" ? "report" : "uebersicht";
 
-  const [sortKey, setSortKey] = useState<SortKey>("rang");
-  const [sortAuf, setSortAuf] = useState(true);
-  const [lokalSel, setLokalSel] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useSeitenStand<SortKey>("scouting:sortKey", "rang");
+  const [sortAuf, setSortAuf] = useSeitenStand("scouting:sortAuf", true);
+  const [lokalSel, setLokalSel] = useSeitenStand<string | null>("scouting:lokalSel", null);
 
   const targets = useMemo(() => new Map([...activeScoutTargets, ...bookmarkedTargets].map((t) => [t.playerId, t] as const)), [activeScoutTargets, bookmarkedTargets]);
   const gewaehlteId = selectedReportPlayerId ?? lokalSel ?? queueEntries[0]?.playerId ?? null;

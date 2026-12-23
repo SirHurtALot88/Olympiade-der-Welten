@@ -45,3 +45,12 @@ describe("traitAnzeige", () => {
     }
   });
 });
+
+describe("Arena-Engine zeigt Wesenszüge deutsch", () => {
+  it("die Liste in der Engine ist dieselbe wie TRAIT_ANZEIGE", () => {
+    const quelle = readFileSync(path.join(process.cwd(), "arena-engine/20-03-kern-slots-traits-mutator-formkarten.js"), "utf8");
+    const block = /const TRAIT_DEUTSCH=\{([\s\S]*?)\};/.exec(quelle)?.[1] ?? "";
+    const paare = Object.fromEntries([...block.matchAll(/(\w+):"([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    expect(paare).toEqual(TRAIT_ANZEIGE);
+  });
+});

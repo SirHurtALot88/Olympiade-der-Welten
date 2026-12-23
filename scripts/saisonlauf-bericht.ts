@@ -440,7 +440,8 @@ function marktwertZeilen(vor: Punkt, nach: Punkt): { gruppen: MarktwertZeile[]; 
 function jeSpieler(q: ZuwachsQuellen, n: number): ZuwachsQuellen {
   const d = Math.max(1, n);
   const o = {} as ZuwachsQuellen;
-  for (const k of Object.keys(q) as Array<keyof ZuwachsQuellen>) o[k] = r1(q[k] / d, 2);
+  // Nur die Zahlen mitteln; `formel` (Faktoren der Wachstumsformel) ist je Spieler und kein Summand.
+  for (const [k, v] of Object.entries(q)) if (typeof v === "number") (o as unknown as Record<string, number>)[k] = r1(v / d, 2);
   return o;
 }
 

@@ -629,6 +629,13 @@
       "inhalt": "Wettessen: Teilnehmerbild, Menue des Spieltags (W-F2), vier Zonen"
     },
     {
+      "datei": "45-16-wettessen-iso-band.js",
+      "anker": "  // <hash-aus> WETTESSEN ISO",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: isometrische Festhalle mit Band (Ansichts-Schalter, Standard alt); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
@@ -664,6 +671,15 @@
         "fechten"
       ],
       "inhalt": "Fechten: isometrische Planke ueber dem Schlund (Wortgefecht-Blasen, Front, Gunst, Durchgangs-Sturz, Kamera, Enthuellungstakt); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-11-breaking-iso-kerker.js",
+      "anker": "  // <hash-aus> BREAKING ISO-KERKER",
+      "davor": 0,
+      "disziplinen": [
+        "breaking"
+      ],
+      "inhalt": "Breaking: isometrischer Kerker (Paar mit Geraet in der Faust, Bank, Tafel), Standard, Rueckweg ?breaking=alt bzw. localStorage olyBreakingIso=0; nur Anzeige, hash-aus"
     },
     {
       "datei": "46-14-eiskunstlauf-iso.js",
@@ -754,6 +770,15 @@
         "kern"
       ],
       "inhalt": "TDM-Buehne P4: gemalte Arena (Atlas: Sandboden aus PixelLab-Bildern, Tribuene mit Publikum, Mauer), Requisiten (Saeulen, Barrikaden, Kessel), Tore, Kabine, Effekt-Blaetter; nur mit Stempel arenaKern"
+    },
+    {
+      "datei": "61-22-battlefield-iso.js",
+      "anker": "  // <hash-aus> BATTLEFIELD ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": [
+        "battlefield"
+      ],
+      "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Standard; Rueckweg ?bfAnsicht=alt): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
     },
     {
       "datei": "61-01-kern-boden-kulisse-ton.js",
@@ -859,6 +884,24 @@
       "davor": 0,
       "disziplinen": ["kern"],
       "inhalt": "Kern-Regie P5 (hash-aus): reine Funktion Ereignisse + Uhr -> Einstellung (Prioritaet, Ansage 1 s vorher, Mindestdauer 2 s, 3 s zwischen harten Schnitten, drei Naehen, kleines Fenster, knappes Ende, freier Modus)"
+    },
+    {
+      "datei": "61-30-kern-feld-iso.js",
+      "anker": "  // <hash-aus> FELD-ISO (22.12.): gemeinsame Iso-Buehne fuer die Feldspiele; reine Anzeige, kein rr(), kein Schreibzugriff auf Spielerobjekte; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Feld-Iso (22.12., hash-aus): gemeinsame Iso-Buehne der Feldspiele (Anmeldung je Disziplin, Umrechnung, Folgekamera, Figuren/Schilder, Schalter)"
+    },
+    {
+      "datei": "61-31-football-iso.js",
+      "anker": "  // <hash-aus> FOOTBALL ISO (22.12.): Football auf der Feld-Iso-Buehne (61-30) nach Mockup football-varianten-15-12 (Format A); reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "football"
+      ],
+      "inhalt": "Football Iso (22.12., hash-aus): Stadion, Feld, Linien, Torpfosten, Ball, Schiedsrichter auf der Feld-Iso-Buehne"
     },
     {
       "datei": "62-01-bahn-art-kopf.js",

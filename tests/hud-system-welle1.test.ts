@@ -148,7 +148,7 @@ function pruefeGezeigtGleichGebucht(disc: "hockey" | "football", p: Probe) {
       const y = p.gebucht.spieler.filter((x) => x.seite === s).reduce((acc, x) => acc + x.roh.passYards + x.roh.laufYards, 0);
       expect(p.gezeigt.stat[s], "Seite " + s).toBe("YDS " + y);
     }
-    expect(p.gezeigt.zusatz === "" || p.gezeigt.zusatz === "Kickoff" || /^(1st|2nd|3rd|4th) & \d+ · (OPP|OWN) \d+$/.test(p.gezeigt.zusatz || "")).toBe(true);
+    expect(p.gezeigt.zusatz === "" || p.gezeigt.zusatz === "Kickoff" || /^[1-4]\. Versuch, noch \d+ Yards?$/.test(p.gezeigt.zusatz || "")).toBe(true);
     // Der letzte Punkte-Eintrag traegt den gebuchten Stand (fsPunkte, inklusive Extra-Punkte).
     const punkte = p.gezeigt.verlauf.filter((r) => r.art === "treffer");
     if (punkte.length) expect(punkte[punkte.length - 1].stand).toBe(`${a}:${b}`);
@@ -222,7 +222,7 @@ describe.skipIf(!chromiumVerfuegbar())("HUD-System Welle 1 (Arena-Motor, Chromiu
         if (disc === "football") {
           // Down & Distance ist waehrend des Spiels zu sehen (nicht dauerhaft "Kickoff").
           await seite.waitForFunction(
-            () => /^(1st|2nd|3rd|4th) & \d+ · (OPP|OWN) \d+$/.test((window.__arena.hudProbe() as Probe).gezeigt.zusatz || ""),
+            () => /^[1-4]\. Versuch, noch \d+ Yards?$/.test((window.__arena.hudProbe() as Probe).gezeigt.zusatz || ""),
             null,
             { timeout: 120_000 },
           );

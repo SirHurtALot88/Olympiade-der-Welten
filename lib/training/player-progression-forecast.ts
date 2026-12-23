@@ -1,7 +1,7 @@
 import type { GameState, Player, PlayerDisciplinePerformanceRecord, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
-import { mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
+import { mvsAlsGuete, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import type { PlayerSeasonPerformanceSummary } from "@/lib/foundation/player-season-performance";
 import { applyTrainingXpFacilityModifiers, getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { getTeamDevelopmentTrainingBonusPct } from "@/lib/foundation/team-development-tendency";
@@ -686,7 +686,8 @@ export function buildPlayerProgressionForecast(input: {
   const potentialTrainingMultiplier = scoutPotential.trainingSpeedMultiplier * ceilingTrainingMultiplier;
   const performances = getSeasonPerformancesByPlayer(input.gameState).get(input.player.id) ?? [];
   const appearances = input.seasonPerformance?.appearances ?? performances.length;
-  const mvs = input.playerRating?.mvs ?? null;
+  // MVS als BETRAG (XP und Erwartungsvergleich): derselbe MVS in der Höhe, auf die die Formel geeicht ist (`lib/resolve/mvs-skala.ts`).
+  const mvs = mvsBetrag(input.playerRating);
   const pps = input.playerRating?.ppsSeason ?? input.seasonPerformance?.totalPoints ?? null;
   const rank1Count = getRank1Count(performances);
   const top10Count = getTop10Count(performances, input.seasonPerformance);

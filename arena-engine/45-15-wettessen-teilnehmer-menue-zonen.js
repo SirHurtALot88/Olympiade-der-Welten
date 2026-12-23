@@ -154,7 +154,8 @@
   // Quelle wie #score (wettessenAnzeigeSumme()). Reiner Text fuer aktualisiereBbug().
   function wettessenBugStandHtml(seite){
     const s=TEILNEHMER.filter(u=>u.side===seite).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
-    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+wettessenMenuWahl.einheit+"</span>";
+    const einheit=wettessenIsoAktiv()?"<img src=\""+ENGINE_BILD_BASIS+"../sprites/arena/wettessen_teller_normal.png\" alt=\""+wettessenMenuWahl.n+"\" style=\"height:0.8em;vertical-align:-0.05em;image-rendering:pixelated\">":wettessenMenuWahl.einheit;   // 22.12.: Iso zeigt ein Teller-Symbol statt "Au"
+    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+einheit+"</span>";
   }
 
   // SITZPLAETZE (S1): EINE Quelle statt zweier Literale -- die Figuren-/Wendetafel-/

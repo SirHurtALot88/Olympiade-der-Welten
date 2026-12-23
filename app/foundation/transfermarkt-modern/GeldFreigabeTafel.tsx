@@ -112,7 +112,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
     <div className="gf" data-testid="tm-geld">
       <div className="gross">
         <strong className={`t ${d.transfer.frei <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(d.transfer.frei, 1)} C</strong>
-        <small>Transfertopf frei<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
+        <small>{d.transferNurBau > 0 ? "frei für Ablösen" : "Transfertopf frei"}<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
       </div>
 
       <div className="topf" data-testid="tm-topf-transfer">
@@ -122,6 +122,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
           <i className="frei" style={{ width: `${begrenze((d.transfer.frei / tGes) * 100, 0, 100)}%` }} />
           {pruefung && ziel?.fee ? <span className="vsh" style={{ left: `${begrenze((d.transfer.ausgegeben / tGes) * 100, 0, 100)}%`, width: `${begrenze((Math.min(ziel.fee, d.transfer.frei) / tGes) * 100, 0, 100)}%` }} /> : null}
         </div>
+        {d.transferNurBau > 0 ? <small className="hin" data-testid="tm-nur-bau">Dazu {de(d.transferNurBau, 1)} C nur für Arena und Gebäude.</small> : null}
       </div>
 
       <div className="topf" data-testid="tm-topf-gehalt">

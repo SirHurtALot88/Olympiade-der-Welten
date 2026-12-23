@@ -29,6 +29,10 @@ const spieltagNummer = (matchdayId: string | null | undefined): number | null =>
 
 /* ------------------------------------------------------------------ Medaillen */
 
+/** Ein Satz für alle Platz-Zähler (Hover). */
+export const PLATZ_ERKLAERUNG =
+  "Spieltage mit Platz 1 bis 10, 25 oder 50 in der Disziplin, über beide Ligen. Die Zähler bauen aufeinander auf: Top 25 enthält Top 10, Top 50 enthält Top 25; Medaillenplätze zählen überall mit.";
+
 export type Medaillen = {
   gold: number;
   silber: number;
@@ -93,6 +97,7 @@ export type LeistungStart = {
   medaillen: Medaillen;
   top10: number;
   top25: number;
+  top50: number;
   bereiche: LeistungBereich[];
   /** Einsätze der Saison nach Spieltag, ältester zuerst (für die Säulen und die Tabelle). */
   einsatzListe: LeistungEinsatz[];
@@ -135,6 +140,7 @@ export function baueLeistungStart(gameState: GameState, playerId: string, achseV
   let mvp = 0;
   let top10 = 0;
   let top25 = 0;
+  let top50 = 0;
   let pp = 0;
   for (const eintrag of eigene) {
     pp += eintrag.points;
@@ -143,6 +149,7 @@ export function baueLeistungStart(gameState: GameState, playerId: string, achseV
     if (eintrag.isMvpCandidate) mvp += 1;
     if (eintrag.rankInDiscipline >= 1 && eintrag.rankInDiscipline <= 10) top10 += 1;
     if (eintrag.rankInDiscipline >= 1 && eintrag.rankInDiscipline <= 25) top25 += 1;
+    if (eintrag.rankInDiscipline >= 1 && eintrag.rankInDiscipline <= 50) top50 += 1;
   }
 
   const bereiche: LeistungBereich[] = ACHSEN_REIHE.map((achse) => {
@@ -189,6 +196,7 @@ export function baueLeistungStart(gameState: GameState, playerId: string, achseV
     medaillen,
     top10,
     top25,
+    top50,
     bereiche,
     einsatzListe,
     feldPpSaison: [...ppJeSpieler.values()].map(AUF_ZEHNTEL),
@@ -269,6 +277,9 @@ export function baueRolleStart(
 
 /* ------------------------------------------------------------------ Karriere */
 
+/** Verschachtelte Zähler: Top 25 enthält Top 10, Top 50 enthält Top 25; die Medaillenplätze zählen überall mit. */
+export type PlatzZaehler = { top10: number | null; top25: number | null; top50: number | null };
+
 export type KarriereSaison = {
   seasonId: string | null;
   seasonName: string;
@@ -279,6 +290,8 @@ export type KarriereSaison = {
   /** Platz dieser Saison unter allen Spielern mit PP (`ppsRank` der Saisonzeile). */
   platz: number | null;
   medaillen: Medaillen;
+  /** Spieltage in den besten 10/25/50 einer Disziplin; `null` = in dieser Saison noch nicht gezählt. */
+  plaetze: PlatzZaehler;
   awards: number;
   marktwert: number | null;
   /** OVR auf der Skala unserer Liga am Saisonende (ungekappt, über 100 und unter 0 möglich); `null` = für diese Saison nicht gespeichert (Strich). */
@@ -310,6 +323,10 @@ export type KarriereStart = {
     medaillen: Medaillen;
     awards: number;
     top10: number;
+    top25: number;
+    top50: number;
+    /** Mindestens eine frühere Saison stammt von vor der Zählung: Top 25 und Top 50 sind dann Teilsummen. */
+    plaetzeUnvollstaendig: boolean;
     verletzungen: number;
     karten: { gelb: number; zeit: number; rot: number };
   };
@@ -373,17 +390,39 @@ export function baueKarriereStart(
     });
   }
 
-  // Frühere Saisons: Siege und Podien je Disziplin aus den Laufbahn-Zählern der Schnappschüsse.
+  // Platz-Zähler je Saison. `top50` in den Laufbahn-Zählern heißt: diese Saison hat alle Zähler erfasst.
+  const plaetzeJeSaison = new Map<string, { top10: number; top25: number; top50: number }>();
+  const zaehlePlaetze = (seasonId: string, top10: number, top25: number, top50: number) => {
+    const bisher = plaetzeJeSaison.get(seasonId) ?? { top10: 0, top25: 0, top50: 0 };
+    plaetzeJeSaison.set(seasonId, { top10: bisher.top10 + top10, top25: bisher.top25 + top25, top50: bisher.top50 + top50 });
+  };
+  for (const eintrag of ledger) {
+    const rang = eintrag.rankInDiscipline;
+    if (rang >= 1) zaehlePlaetze(aktuelleSaison, rang <= 10 ? 1 : 0, rang <= 25 ? 1 : 0, rang <= 50 ? 1 : 0);
+  }
+
+  // Frühere Saisons: Plätze je Disziplin aus den Laufbahn-Zählern der Schnappschüsse (vor dem 22.12. nur Siege und Podien).
   for (const laufbahn of eingabe.disziplinLaufbahn) {
     if (!laufbahn) continue;
     for (const saison of laufbahn.seasons) {
       if (saison.isActiveSeason || saison.seasonId === aktuelleSaison) continue;
       const siege = saison.counters.siege ?? 0;
-      const podium = Math.max(0, (saison.counters.podien ?? 0) - siege);
+      const erfasst = saison.counters.top50 != null;
+      const silber = erfasst ? saison.counters.silber ?? 0 : 0;
+      const bronze = erfasst ? saison.counters.bronze ?? 0 : 0;
+      const podium = erfasst ? 0 : Math.max(0, (saison.counters.podien ?? 0) - siege);
       const nr = nummerAusId(saison.seasonId);
       const medaillen = medaillenVon(saison.seasonId);
       medaillen.gold += siege;
+      medaillen.silber += silber;
+      medaillen.bronze += bronze;
       medaillen.podium += podium;
+      if (erfasst) zaehlePlaetze(saison.seasonId, saison.counters.top10 ?? 0, saison.counters.top25 ?? 0, saison.counters.top50 ?? 0);
+      for (const [stufe, titel, anzahl] of [["silber", "Silber", silber], ["bronze", "Bronze", bronze]] as const) {
+        if (anzahl > 0) {
+          stationen.push({ art: "medaille", stufe, titel, zusatz: disziplinLabel(laufbahn.disciplineId), wann: kurz(saison.seasonId), anzahl, sortierung: sortierSchluessel(nr, stufe === "silber" ? 450 : 430) });
+        }
+      }
       if (siege > 0) {
         stationen.push({ art: "medaille", stufe: "gold", titel: "Gold", zusatz: disziplinLabel(laufbahn.disciplineId), wann: kurz(saison.seasonId), anzahl: siege, sortierung: sortierSchluessel(nr, 500) });
       }
@@ -431,6 +470,14 @@ export function baueKarriereStart(
   }
   stationen.sort((a, b) => b.sortierung - a.sortierung);
 
+  const archivTop10 = new Map((eingabe.seasonHistory ?? []).map((zeile) => [zeile.seasonId, zeile.top10Count] as const));
+  const plaetzeVon = (zeile: { seasonId: string | null; isActiveSeason: boolean }): PlatzZaehler => {
+    const gezaehlt = zeile.seasonId ? plaetzeJeSaison.get(zeile.seasonId) : undefined;
+    if (gezaehlt) return gezaehlt;
+    if (zeile.isActiveSeason) return { top10: 0, top25: 0, top50: 0 };
+    return { top10: zeile.seasonId ? archivTop10.get(zeile.seasonId) ?? null : null, top25: null, top50: null };
+  };
+
   const ovrJeSaison = new Map((eingabe.ovrLigaVerlauf ?? []).map((e) => [e.seasonId, e.wert] as const));
   const saisons: KarriereSaison[] = [...(eingabe.historyRows ?? [])]
     .reverse()
@@ -443,6 +490,7 @@ export function baueKarriereStart(
       pp: zeile.pps ?? zeile.totalPoints,
       platz: zeile.ppsRank,
       medaillen: zeile.seasonId ? medaillenJeSaison.get(zeile.seasonId) ?? leereMedaillen() : leereMedaillen(),
+      plaetze: plaetzeVon(zeile),
       awards: zeile.seasonId ? awardsJeSaison.get(zeile.seasonId) ?? 0 : 0,
       marktwert: zeile.marketValue,
       ovrLiga: zeile.seasonId && !zeile.isActiveSeason ? ovrJeSaison.get(zeile.seasonId) ?? null : null,
@@ -469,6 +517,9 @@ export function baueKarriereStart(
       medaillen: gesamtMedaillen,
       awards: [...awardsJeSaison.values()].reduce((summe, n) => summe + n, 0),
       top10: top10Archiv + top10Live,
+      top25: saisons.reduce((summe, zeile) => summe + (zeile.plaetze.top25 ?? 0), 0),
+      top50: saisons.reduce((summe, zeile) => summe + (zeile.plaetze.top50 ?? 0), 0),
+      plaetzeUnvollstaendig: saisons.some((zeile) => zeile.plaetze.top50 == null),
       verletzungen: (eingabe.injuryHistoryRows ?? []).length,
       karten: { gelb: karten.gelb, zeit: karten.zeit, rot: karten.rot },
     },

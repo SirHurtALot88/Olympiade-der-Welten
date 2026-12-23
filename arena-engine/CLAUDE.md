@@ -64,7 +64,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank |
 | showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik/Boden, `46-01` Talentshow/Acts |
 | eiskunstlauf | `00-02` Kufe/Programme, `40-06` art, `40-21` Bau (auch Bühne), `44-02` Kür/Sturz, `45-08` Eisfläche, `46-02` Duett-Bühne |
-| breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar/Cypher-Bühne |
+| breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar/Cypher-Bühne, `46-11` Iso-Kerker (Standard-Ansicht, Rückweg ?breaking=alt, nur Anzeige) |
 | wettessen | `40-08` art, `40-20` Mauer, `44-09` Schritt/Bühnenbild, `45-15` Teilnehmer/Menü/Zonen |
 | speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt/Restpunkte/Mini-Brett-Pin, `45-11` Broadcast, `46-06` Bühnenbild |
 | i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt/Teilnehmerbild, `45-06` Escape-Room |
