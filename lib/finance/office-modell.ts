@@ -370,15 +370,22 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   const liga = gameState.teams.filter((t) => !tier || getLeagueOf(gameState, t.teamId) === tier);
   const gehaltByTeam = new Map<string, number>();
   for (const r of gameState.rosters) gehaltByTeam.set(r.teamId, (gehaltByTeam.get(r.teamId) ?? 0) + (r.salary ?? 0));
+  // Im Browser sind fremde Kassen nur Stufen: Der Kassenrang kommt dann vom Server, und fremdes Vertrauen ist der gespeicherte
+  // Serverstand (der Browser würde es aus den Stufen anders rechnen).
+  const exakt = gameState.nebelKasse?.raenge?.[teamId];
   const raenge: OfficeModell["raenge"] = {
     vertrauen: rangVon(
-      liga.map((t) => ({ teamId: t.teamId, v: overview.boardConfidence[t.teamId]?.value ?? 5 })),
+      liga.map((t) => ({
+        teamId: t.teamId,
+        v: (t.teamId !== teamId && exakt ? gameState.seasonState.boardConfidence?.[t.teamId]?.value : null) ?? overview.boardConfidence[t.teamId]?.value ?? 5,
+      })),
       teamId,
       false,
     ),
     gehaltskosten: rangVon(liga.map((t) => ({ teamId: t.teamId, v: gehaltByTeam.get(t.teamId) ?? 0 })), teamId, true),
     kasse: rangVon(liga.map((t) => ({ teamId: t.teamId, v: t.cash ?? 0 })), teamId, false),
   };
+  if (exakt && raenge.kasse) raenge.kasse.rang = exakt.kasse;
 
   // Praemien.
   const plan = lesPraemienPlan(gameState, teamId);
