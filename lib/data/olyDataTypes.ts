@@ -5446,6 +5446,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
+  kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRANSFER_GELD_SOFORT (22.12., lib/resolve/transfer-geld-sofort.ts): Wechselliste der laufenden Saison. */
   transferGeldSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
@@ -5462,8 +5464,6 @@ export type SeasonState = {
   auslandVolleKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDS_GM (22.12., lib/resolve/auslands-gm.ts): Wechselliste der laufenden Saison. */
   auslandsGm?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
-  kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELDVERLEIHER (22.12., lib/schatten/klub-darlehen.ts): Geld zwischen unserem Verleiher und Auslandsklubs; Betrag positiv. */
   klubDarlehen?: Array<{ seasonId: string; geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; createdAt: string }> | null;
   /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5548,6 +5548,8 @@ export type SeasonState = {
   kaderSicherung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */
   kiNotkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_NACHWUCHS (22.12., lib/resolve/ki-nachwuchs.ts): KI-Klubs holen junge Spieler. `ursprung: "neu"` nur in neuen Spielen. */
+  kiNachwuchs?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */
   mindestkaderAusnahme?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_SYMMETRIE (22.12., lib/resolve/kader-symmetrie.ts): Wechselliste der laufenden Saison. */

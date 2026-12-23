@@ -1,3 +1,4 @@
+import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
@@ -108,6 +109,9 @@ function computeFatigueRestValueLean(player: Player, rosterRank: number): number
   const rankLean = rosterRank <= 3 ? 0.16 : rosterRank <= 6 ? 0.08 : 0;
   return Math.min(0.6, ratingLean + valueLean + rankLean);
 }
+
+/** Nachwuchs trainiert bis zu diesem Verletzungsrisiko (in %) hart, dieselbe Schwelle wie beim Hart-Wunsch. */
+const NACHWUCHS_HART_RISIKO_MAX = 18;
 
 type TeamAxis = "pow" | "spe" | "men" | "soc";
 
@@ -229,6 +233,8 @@ function resolveModeForPlayer(input: {
   restSeed?: string;
   /** Siehe `projectedFatigueAfterMode` — aktive Erholung je Modus, 0 wo der Schalter aus ist. */
   activeRecoveryCreditForMode?: (mode: PlayerTrainingMode) => number;
+  /** Stempel `kiNachwuchs`: Talent eines KI-Klubs. */
+  nachwuchs?: boolean;
 }): Pick<AiPlayerTrainingLoadPlan, "selectedMode" | "projectedInjuryRiskPercent" | "needsLineupRest" | "reasons"> {
   const fatigue = input.player.fatigue ?? 0;
   const currentRisk = getInjuryRiskPercent(fatigue);
@@ -309,6 +315,15 @@ function resolveModeForPlayer(input: {
         activeRecoveryCreditForMode: input.activeRecoveryCreditForMode,
       }),
     );
+
+  // KI_NACHWUCHS (22.12.): wen der Klub als Nachwuchs haelt, der trainiert hart, solange das Verletzungsrisiko vertretbar ist. Schonen und kritische Fatigue (oben) gehen vor.
+  if (input.nachwuchs) {
+    const hardRisk = evaluateMode("hart");
+    if (hardRisk < NACHWUCHS_HART_RISIKO_MAX) {
+      reasons.push("Nachwuchs: hartes Training");
+      return { selectedMode: "hart", projectedInjuryRiskPercent: hardRisk, needsLineupRest: false, reasons };
+    }
+  }
 
   if (input.demandPreferred === "hart") {
     const hardRisk = evaluateMode("hart");
@@ -528,6 +543,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
   };
 
   const haerteAktiv = trainingsHaerteAktivFuer(input.gameState, restMatchdayId);
+  const talente = nachwuchsTalentIds(input.gameState, input.teamId);
 
   return rosterEntries
     .map((entry) => {
@@ -562,6 +578,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         restFloor,
         restSeed: `${player.id}:${restMatchdayId}:fatigue-rest`,
         activeRecoveryCreditForMode: (mode) => getPlayerActiveRecoveryCredit(input.gameState, input.teamId, mode),
+        nachwuchs: talente.has(player.id),
       });
       const fatigue = player.fatigue ?? 0;
       if (haerteAktiv) {

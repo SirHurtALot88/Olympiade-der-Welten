@@ -8,7 +8,7 @@
  */
 import { aktualisiereKaeuferGebote, vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import type { GameState, KiFehlkaufGrund, KiFehlkaufZeile, RosterEntry } from "@/lib/data/olyDataTypes";
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { angebotLebt, angeboteDerSaison } from "@/lib/market/angebot-lesen";
@@ -130,7 +130,7 @@ export function fehlkaufKandidaten(gameState: GameState, teamId: string, einsaet
   if (zeilen.length === 0) return [];
   const kern = new Set([...zeilen].sort((a, b) => b.mw - a.mw || a.eintrag.id.localeCompare(b.eintrag.id)).slice(0, TRANSFERLISTE_KERN).map((z) => z.eintrag.id));
   const gehaltMedian = median(zeilen.map((z) => z.gehalt));
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, teamId); // Entwicklungsplaetze und, mit Regel `kiNachwuchs`, die Talente
   const vergeben = new Set(angeboteDerSaison(gameState).filter(angebotLebt).map((a) => a.playerId));
   const ergebnis: FehlkaufKandidat[] = [];
   for (const z of zeilen) {
