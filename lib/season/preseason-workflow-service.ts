@@ -49,6 +49,8 @@ import {
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { getLeagueTeamIds, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { applyLeagueMovementOnce } from "@/lib/season/league-movement-service";
+import { plaetzeNachLigawechsel } from "@/lib/season/startplatz-ligawechsel";
+import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 import { playoffVorSaisonwechsel } from "@/lib/season/playoff-arena";
 import { buildCoreStatsFromDisciplineRatings } from "@/lib/training/season-end-progression-preview";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
@@ -474,11 +476,15 @@ function buildZeroStandings(gameState: GameState): Record<string, StandingRecord
   // Budget-Rang statt den echten Vorsaison-Endrang gemessen → kumulierender Economy-Skew. rankDiff startet
   // bei 0 (noch kein Spieltag in der neuen Saison).
   const previousStandings = gameState.seasonState.standings ?? {};
+  const alteRaenge = gameState.teams.map((team, index) => {
+    const previousRank = previousStandings[team.teamId]?.rank;
+    return { teamId: team.teamId, rank: typeof previousRank === "number" && Number.isFinite(previousRank) ? previousRank : index + 1 };
+  });
+  // Regel `startplatzLiga`: nach Auf-/Abstieg zaehlt der Platz in der neuen Liga, nicht der Rang aus der alten.
+  const nachWechsel = startplatzLigaAktivFuer(gameState) ? plaetzeNachLigawechsel(gameState, alteRaenge) : null;
   return Object.fromEntries(
-    gameState.teams.map((team, index) => {
-      const previousRank = previousStandings[team.teamId]?.rank;
-      const startplatz =
-        typeof previousRank === "number" && Number.isFinite(previousRank) ? previousRank : index + 1;
+    alteRaenge.map((team) => {
+      const startplatz = nachWechsel?.get(team.teamId) ?? team.rank;
       return [
         team.teamId,
         {

@@ -317,3 +317,7 @@ Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur 
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
 - **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg je `…=alt`.
 - Sponsor-Topf (Sterne, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.
+
+## Startplatz nach Ligawechsel (23.12., Stempel `startplatzLiga`, nur neue Spiele)
+
+Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag) in der **neuen** Liga: Aufsteiger hinten, Absteiger vorn, jeweils in alter Reihenfolge (Plätze wie beim Erwartungsrang, `lib/season/startplatz-ligawechsel.ts`); die Gebliebenen füllen die freien Plätze in alter Reihenfolge. Die Archiv-Spalte ± vergleicht dann Start- und Endplatz derselben Liga. Laufende Spiele bleiben beim alten Wert. Rückweg `OLY_STARTPLATZ_LIGA=alt`.

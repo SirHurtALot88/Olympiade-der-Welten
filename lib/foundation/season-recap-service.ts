@@ -32,6 +32,7 @@ import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-h
 import { formatLeagueTierLabel, platzGewinn, getLeagueLevel } from "@/lib/season/league-history";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
 import { istKaderaufbauSaison } from "@/lib/season/transferbilanz-buchung";
+import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 
 export type SeasonRecapSlot =
   | "zeugnis"
@@ -358,7 +359,8 @@ export function buildSeasonRecap(input: {
     ...record,
     rankDiff: platzGewinn({
       startplatz: record.startplatz,
-      startLiga: ligaDavor.get(record.teamId),
+      // Regel `startplatzLiga`: der Startplatz zaehlt schon in der Liga der Saison.
+      startLiga: startplatzLigaAktivFuer(input.gameState) ? record.leagueTier : ligaDavor.get(record.teamId),
       rank: record.rank,
       liga: record.leagueTier,
       ligaGroesse,

@@ -443,6 +443,31 @@ describe("league_movement — Saisonende-Seite ohne Cockpit-Lauf (next_season_se
     expect(checked).toBeGreaterThanOrEqual(2);
   }, 240000);
 
+  it("Regel startplatzLiga: nach dem Saisonwechsel stehen Aufsteiger hinten und Absteiger vorn, je Liga jeder Platz genau einmal", () => {
+    const basis = createSeasonEndPageState(true);
+    // Stempel eines neuen Spiels, das seine erste Saison zu Ende gespielt hat (`stemple…NeuesSpiel` selbst wirkt nur vor dem ersten Spieltag).
+    const stempel = { seasonId: basis.season.id, wechsel: [{ ab: null, format: "neu" as const }], ursprung: "neu" as const };
+    const gameState = { ...basis, seasonState: { ...basis.seasonState, startplatzLiga: stempel } };
+    const altRang = Object.fromEntries(Object.entries(gameState.seasonState.standings).map(([teamId, zeile]) => [teamId, zeile.rank!]));
+    const expected = computeLeagueMovement(gameState);
+    const persistence = createPersistence(gameState);
+
+    expect(runNextSeasonSetup(persistence).applied).toBe(true);
+    const saved = persistence.getState();
+    const platz = (teamId: string) => saved.seasonState.standings[teamId]!.startplatz!;
+
+    for (const liga of ["liga1", "liga2"]) {
+      const ids = Object.keys(saved.seasonState.leagueByTeamId!).filter((teamId) => saved.seasonState.leagueByTeamId![teamId] === liga);
+      expect(ids.map(platz).sort((a, b) => a - b)).toEqual(ids.map((_, i) => i + 1));
+      for (const teamId of ids) expect(saved.seasonState.standings[teamId]!.rank).toBe(platz(teamId));
+    }
+    const nachAltRang = (ids: string[]) => [...ids].sort((a, b) => altRang[a]! - altRang[b]!);
+    const auf = nachAltRang(expected.promoted.map((t) => t.teamId));
+    const ab = nachAltRang(expected.relegated.map((t) => t.teamId));
+    expect(auf.map(platz)).toEqual(auf.map((_, i) => LEAGUE_SIZE - auf.length + 1 + i));
+    expect(ab.map(platz)).toEqual(ab.map((_, i) => 1 + i));
+  }, 240000);
+
   it("ein Schnappschuss, der erst NACH dem Auf-/Abstieg (neu) gebaut wird, friert trotzdem die Liga der gespielten Saison ein", () => {
     // Der `post_sell_fallback` beim `next_season_setup` baut den Schnappschuss neu, wenn keiner als
     // `completed` vorliegt — hat der Cockpit-Lauf da schon bewegt, beschreibt `leagueByTeamId` die

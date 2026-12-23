@@ -22,6 +22,7 @@ import HistorieBlatt from "./HistorieBlatt";
 import HistorieZeitleiste, { baueZeitleistenGlieder, type HistorieLiveSaison } from "./HistorieZeitleiste";
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, ZeilenMarke, fmtC, fmtVz, fmtZahl, positionText } from "./historie-bits";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 
 export type HistorieHostBasis = {
   gameState: GameState;
@@ -34,7 +35,8 @@ export type HistorieHostBasis = {
 
 export function useHistorieDaten(gameState: GameState) {
   const historie = useMemo(() => leseSaisonHistorie(gameState), [gameState]);
-  const saisons = useMemo(() => baueHistorieSaisons(historie), [historie]);
+  const startplatzInEigenerLiga = startplatzLigaAktivFuer(gameState);
+  const saisons = useMemo(() => baueHistorieSaisons(historie, 6, { startplatzInEigenerLiga }), [historie, startplatzInEigenerLiga]);
   const live: HistorieLiveSaison = useMemo(
     () => ({
       seasonId: gameState.season.id,
