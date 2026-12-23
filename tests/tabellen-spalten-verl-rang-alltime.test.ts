@@ -34,10 +34,10 @@ describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
 });
 
 describe("Spielerprofil, Tab Disziplinen: All-Time", () => {
-  it("die Laufbahn-Spalten kommen aus All-Time-Daten der Disziplin, im Nebel nichts", () => {
+  it("die Laufbahn-Spalten kommen aus All-Time-Daten der Disziplin, auch bei fremden Spielern (Ergebnisse sind öffentlich)", () => {
     expect(DISZI_MODELL).toMatch(/zeile\.allTimePoints\b/);
     expect(DISZI_MODELL).toMatch(/zeile\.allTimePointsRank/);
-    expect(DISZI_MODELL).toContain("laufbahnZeile(nebel ? undefined : zeile)");
+    expect(DISZI_MODELL).toContain("laufbahn: laufbahnZeile(zeile)");
   });
   it("der Hover der Laufbahn-PP nennt All-Time-PP und Rang", () => {
     expect(DISZI_TABELLE).toContain("tipLaufbahn(ktx, d)");
