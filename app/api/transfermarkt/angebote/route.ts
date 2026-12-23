@@ -21,6 +21,7 @@ import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/li
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -188,6 +189,7 @@ export async function POST(request: Request) {
       } catch {
         // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
       }
+      gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
       const neu = persistence.getSaveById(saveId)?.gameState ?? runde.gameState;
       notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
       return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: (neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot, ausfuehrungen, ...antwortLesen(neu) });
@@ -223,6 +225,8 @@ export async function POST(request: Request) {
     } catch {
       // Der Vorgang steht; die Ausfuehrung holt der naechste Spieltagsabschluss nach.
     }
+    // TRANSFER_GELD_SOFORT: ist der Wechsel jetzt endgueltig, fliesst das Geld, auch ohne offenes Fenster.
+    gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
     const neu = persistence.getSaveById(saveId)?.gameState ?? ergebnis.gameState;
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

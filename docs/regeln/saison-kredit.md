@@ -18,7 +18,7 @@
 - **Prognose:** die der Finanzseite (`buildFinanzSeiteModell`), keine zweite Rechnung. Gelesen wird der tiefste Stand ab heute bis nach der Saisonabrechnung
   (`lib/finance/saison-kredit-tief.ts`). Offene Ablöse-Raten der Saison stehen unter der Regel in der Vorschau (`offeneRatenBisSaisonende`); offene
   Einsatz-Boni kommen mit #2975 über dieselbe Vorschau dazu.
-- **KI:** zeigt die Prognose ins Minus, nimmt das Team einen Bankkredit über den Fehlbetrag plus Luft (10 %, mindestens 1 C), aufgerundet auf ganze C
+- **KI:** zeigt die Prognose ins Minus, nimmt das Team einen Bankkredit (unter dem Stempel `geldverleiher` das günstigste Angebot aus Bank und Klubs, `geldverleiher.md`) über den Fehlbetrag plus Luft (10 %, mindestens 1 C), aufgerundet auf ganze C
   (15 → 17). Die Raten des neuen Kredits sind eingerechnet. Gerechnet wird **nach dem Kauffenster** (nach dem Auffüllen auf den Mindestkader) und nach jedem
   gebuchten Spieltag.
 - **Höchstens zwei je Saison (nur KI):** ein Saison-Kredit während der Saison und ein Kredit im Übergangsfenster.
@@ -41,7 +41,7 @@
   die Einheit „C“ (1 C = 1 Mio.).
 - **TV-Schlusskorrektur:** die Vorschau führt die offene Korrektur (Stand heute) am letzten Spieltag mit, damit eine Delle dort nicht übersehen wird.
 - **Mensch:** nie automatisch. Er sieht die Lage auf der Finanzseite, den Vorschlag im Reiter Kredite und eine Postfach-Meldung.
-- **Ausland:** ein Kredit je gedeckter Saison in ganzen C, bei Kasse im Minus aufgestockt, mit derselben Obergrenze (`lib/schatten/schatten-kader-sicherung.ts`). Mit offenem Kredit
+- **Ausland:** ein Kredit je gedeckter Saison in ganzen C, bei Kasse im Minus aufgestockt, mit derselben Obergrenze (`lib/schatten/schatten-kader-sicherung.ts`). Die Cash Creators können dort Geldgeber sein (`geldverleiher.md`). Mit offenem Kredit
   baut ein Auslandsklub nicht; was die kommende Saison über den Einnahmen kostet, bleibt liegen (`auslands-ausbau.ts`).
 
 ## Stempel und Rückweg
