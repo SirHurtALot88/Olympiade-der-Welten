@@ -33,7 +33,8 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState, TeamSeasonObjectiveRecord, VorstandGespraechZustand, VorstandPraemienPlan } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand, vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import { vorstandStufenFuer, type VorstandBudgetStand, type VorstandStufe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespraechCharakter, gespraecheFrei, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
 import { lesPraemienPlan, SIEG_STUFEN, TREUE_STUFEN, vorschauPraemien, type PraemienVorschau } from "@/lib/finance/vorstand-praemien";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -210,7 +211,7 @@ function zielForm(o: TeamSeasonObjectiveRecord, ligaGroesse: number): Pick<Offic
 export function buildOfficeModell(gameState: GameState, teamId: string): OfficeModell | null {
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return null;
-  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const stand = berechneAnzeigeBudgetStand(gameState, teamId);
   const { charakter, sparneigung } = gespraechCharakter(gameState, teamId);
   const nr = saisonNr(gameState) ?? 1;
   const overview = buildTeamObjectiveOverview(gameState);
