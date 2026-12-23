@@ -82,6 +82,16 @@ describe("Battlefield: Ueberzahl, Buendnis und Verrat", () => {
     expect(verrat.length).toBeLessThan(buende.length);
   });
 
+  it("nach einem Verrat verbuenden sich Verraeter und Opfer in diesem Spiel nicht wieder", () => {
+    for (const { g } of neu) {
+      const bruch = new Set<string>();
+      for (const e of g.takte.flatMap((tk) => tk.ereignisse)) {
+        if (e.typ === "verrat") bruch.add([e.side, e.opfer].sort().join("-"));
+        if (e.typ === "bund") expect(bruch.has([e.a, e.b].sort().join("-"))).toBe(false);
+      }
+    }
+  });
+
   it("jeder Verrat trifft den Partner, im Nahkampf hoechstens aus 2 m", () => {
     for (const { e, tk, g } of alle(neu, "verrat")) {
       expect(g.kaempfer[e.wer!]!.side).toBe(e.side);

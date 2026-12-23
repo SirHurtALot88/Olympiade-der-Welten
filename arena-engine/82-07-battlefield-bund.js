@@ -9,7 +9,7 @@
   //   2) BUND: fuehrt ein Team klar, verbuenden sich die beiden schwaechsten auf Zeit gegen es. Verbuendete greifen sich
   //      nicht an, zaehlen am Ort als eine Seite und lassen sich ihre Orte.
   //   3) VERRAT: ein Verbuendeter darf den Pakt brechen (Gelegenheit: beide am selben Ort). Der Verraeter sticht zu, der
-  //      Pakt ist vorbei, das Opfer sucht eine Weile Rache.
+  //      Pakt ist vorbei, das Opfer sucht eine Weile Rache, und diese zwei Teams verbuenden sich nicht wieder.
   //   4) Ab `ortVoll` Figuren wird ein Ort weniger lohnend, damit sich nicht alles in der Mitte draengt.
   // Die Regel gilt nur mit Stempel (`seasonState.battlefieldBund`, lib/resolve/battlefield-bund.ts): Umschlag
   // `formatByDisciplineId.battlefieldBund="an"` bzw. Event-Option `bund:"an"`, und nur im Format "domination5frei" mit drei
@@ -32,7 +32,8 @@
   let BFB=JSON.parse(JSON.stringify(BFB_GRUND));
   const BFB_ZWECK=Object.freeze({verrat:17, fokus:18});
   // Der Stand eines Gefechts: laufender Pakt, Ende des letzten, Anzahl, wer an wem Rache nimmt.
-  function bfbNeu(){ return {pakt:null, ende:-99, zahl:0, rache:new Map()}; }
+  function bfbNeu(){ return {pakt:null, ende:-99, zahl:0, rache:new Map(), bruch:new Set()}; }
+  const bfbPaar=(a,b)=>Math.min(a,b)*16+Math.max(a,b);
   const bfbPartner=(st,side)=>!st||!st.pakt?null:st.pakt.a===side?st.pakt.b:st.pakt.b===side?st.pakt.a:null;
   const bfbFreund=(st,a,b)=>a===b||bfbPartner(st,a)===b;
   // Die Sicht eines Takts auf den Pakt (fuer das Protokoll und die Anzeige).
@@ -47,7 +48,13 @@
       if(t<V.start||t>takte-V.minRest||st.zahl>=V.maxPakte||t-st.ende<V.pause)return null;
       const rang=bfbRang(punkte);
       if(rang.length<3||punkte[rang[0]]-punkte[rang[1]]<V.vorsprung)return null;
-      const [a,b]=rang.slice(1).slice(-2).sort((x,y)=>x-y);
+      // Die beiden schwaechsten Verfolger, die sich noch trauen: nach einem Verrat gibt es zwischen diesen zwei Teams in
+      // diesem Spiel keinen Bund mehr (dann ein anderes Paar, sonst keiner).
+      const rest=rang.slice(1);
+      let paar=null;
+      for(let i=rest.length-1;i>0&&!paar;i--)for(let j=i-1;j>=0&&!paar;j--)if(!st.bruch.has(bfbPaar(rest[i],rest[j])))paar=[rest[i],rest[j]];
+      if(!paar)return null;
+      const [a,b]=paar.sort((x,y)=>x-y);
       st.pakt={a,b,gegen:rang[0],seit:t,bis:t+V.dauer}; st.zahl++;
       ereignisse.push({typ:"bund", a, b, gegen:rang[0], bis:st.pakt.bis});
       return null;
@@ -67,7 +74,7 @@
     return null;
   }
   // Der Stich hat gesessen: Pakt vorbei, das Opfer-Team merkt sich den Verraeter.
-  function bfbVerraten(st,t,A,ziel){ st.pakt=null; st.ende=t; st.rache.set(ziel.side,{auf:A.side,bis:t+BFB.rache}); }
+  function bfbVerraten(st,t,A,ziel){ st.pakt=null; st.bruch.add(bfbPaar(A.side,ziel.side)); st.ende=t; st.rache.set(ziel.side,{auf:A.side,bis:t+BFB.rache}); }
   // Zielwahl eines Kaempfers: Verbuendete sind keine Gegner; Rache und Jagd auf den Fuehrenden gehen vor (nach Los).
   function bfbZiele(st,A,feinde,t,wurf){
     const offen=feinde.filter(B=>!bfbFreund(st,A.side,B.side));

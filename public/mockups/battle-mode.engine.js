@@ -57010,7 +57010,8 @@
   // letzte Ausschaltung ausserhalb TDM) steht an erster Stelle, weil sie das Spiel selbst
   // entscheidet -- dramatischer als jede Momentart, die die Recherche kennt, aber in ihrer
   // Tabelle fehlt, weil TDMs Respawn sie dort unmoeglich macht.
-  const KAMPF_KIND_PRIORITAET=["entscheidend","mehrfachkill","fuehrungswechsel","ersteAusschaltung"];
+  // "verrat" (Battlefield-Bund, 23.12.): ein gebrochenes Buendnis ist die Szene, nicht eine normale Punkteinnahme.
+  const KAMPF_KIND_PRIORITAET=["entscheidend","mehrfachkill","fuehrungswechsel","ersteAusschaltung","verrat"];
   const kampfKoKind=(entscheidend,mehrfachkill,fuehrungswechsel,ersteAusschaltung)=>
     entscheidend?"entscheidend":mehrfachkill?"mehrfachkill":fuehrungswechsel?"fuehrungswechsel"
       :ersteAusschaltung?"ersteAusschaltung":null;
@@ -62254,7 +62255,7 @@
     return pakt;
   }
   const bfiPartner=(pakt,side)=>!pakt?null:pakt.a===side?pakt.b:pakt.b===side?pakt.a:null;
-  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_NACH=2.4, BFI_ZOOM_VERRAT=1.75;
+  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_SEK=2.2, BFI_ZOOM_VERRAT=1.75;
   const bfiVerrat=(plan)=>plan.liste.find(p=>p.e.typ==="verrat"&&t>=p.t-BFI_VERRAT_VOR&&t<p.t+BFI_VERRAT_NACH)||null;
   // Restzeit des Pakts in Anzeige-Sekunden (er endet am Beginn seines letzten Takts, ein Verrat kommt frueher).
   function bfiPaktRest(pakt){
@@ -62286,21 +62287,23 @@
     teile.forEach((q,i)=>{ ctx.fillStyle=q[1]; ctx.fillText(q[0],cx,y+1); cx+=breiten[i]; });
     return {x0:x-b/2,x1:x+b/2,y0:y-h/2,y1:y+h/2};
   }
-  const bfiBundOben=()=>hudErlebnisTraegtPod()?34:48;
+  const bfiBundOben=()=>hudErlebnisTraegtPod()?24:48;  // im HUD direkt unter der oberen Tafel, knapp unter dem weichen Rand der Leinwand
+  // Die Ansage zum neuen Buendnis steht gut 2 Sekunden Spielzeit am Schirm; solange ersetzt sie die Dauerzeile.
+  const bfiBundNeu=(plan)=>plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&(t-p.t)*zeitFaktor()<BFI_BUND_SEK)||null;
   // Dauerhafte Zeile, solange ein Pakt laeuft, und die beiden grossen Momente (Buendnis, Verrat).
   function bfiBundAnzeige(plan,pakt,belegt){
     const weiss="#f4f6fa", grau="#aeb7c6", name=(s)=>kampfTeamName(s);
     ctx.save();
-    if(pakt){
+    const v=bfiVerrat(plan), neu=v?null:bfiBundNeu(plan);
+    if(pakt&&!neu){
       const r=bfiBand(W/2,bfiBundOben()+12,[["BUND  ",grau],[name(pakt.a),kampfSeitenFarbe(pakt.a)],["  +  ",weiss],[name(pakt.b),kampfSeitenFarbe(pakt.b)],
         ["  gegen  ",grau],[name(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],["  ·  noch "+bfiPaktRest(pakt)+" s",grau]],17,"rgba(244,246,250,.45)");
       if(belegt)belegt.push(r);
     }
-    const neu=plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH);
-    const v=bfiVerrat(plan);
-    if(neu&&!v){
-      ctx.globalAlpha=Math.min(1,(neu.t+BFI_BUND_NACH-t)*2.5,(t-neu.t)*6+0.2);
-      bfiBand(W/2,bfiBundOben()+52,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
+    if(neu){
+      const seit=(t-neu.t)*zeitFaktor();
+      ctx.globalAlpha=Math.min(1,(BFI_BUND_SEK-seit)*2.5,seit*6+0.2);
+      bfiBand(W/2,bfiBundOben()+19,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
         [" gegen ",weiss],[name(neu.e.gegen),kampfSeitenFarbe(neu.e.gegen)]],26,"#f4e6c4");
       ctx.globalAlpha=1;
     }
@@ -62435,9 +62438,8 @@
     bfiWirkungen(kr,liste,plan);
     ctx.restore();
     const belegt=[];
-    if(pakt)belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+27});   // Platz der Bund-Zeile
-    // Die Ansage steht direkt darunter (ueber der Nordbasis), nicht unten ueber dem Punkt Sued.
-    if(pakt&&plan.liste.some(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()+30,y1:bfiBundOben()+74});
+    // Platz der Bund-Zeile bzw. der Ansage, damit die Namensschilder ausweichen.
+    if(pakt||bfiBundNeu(plan))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+(bfiBundNeu(plan)?40:27)});
     bfiSchilder(kr,liste,plan,S,z,belegt);
     bfiSchrift(kr,liste,plan,S);
     bfiBundAnzeige(plan,pakt);
@@ -91840,7 +91842,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens
       // SUPPORT-KARTE (Zeitfahren, 20.12., 64-06): der Takt zeigt sie erst, wenn Akteur und Ziel im Bild stehen (und nimmt sie mit dem Bild wieder weg); Ticker und Highlights oben bleiben wie sie sind
       const kartePerTakt=kind==="support"&&typeof zfSupportKarteNimm==="function"&&zfSupportKarteNimm(txt,caption,titel,side);
+      // Battlefield auf der Iso-Buehne (23.12.): Buendnis und Verrat haben dort ihre eigene Tafel; der Kasten links waere dieselbe Meldung doppelt.
+      const eigeneTafel=(kind==="bund"||kind==="verrat")&&typeof bfIsoAktiv==="function"&&bfIsoAktiv();
       if(kartePerTakt){ /* Takt zeigt Karte und Sting */ }
+      else if(eigeneTafel){ /* 61-22 zeigt die Tafel */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
       else callout(txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
@@ -103170,7 +103175,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   //   2) BUND: fuehrt ein Team klar, verbuenden sich die beiden schwaechsten auf Zeit gegen es. Verbuendete greifen sich
   //      nicht an, zaehlen am Ort als eine Seite und lassen sich ihre Orte.
   //   3) VERRAT: ein Verbuendeter darf den Pakt brechen (Gelegenheit: beide am selben Ort). Der Verraeter sticht zu, der
-  //      Pakt ist vorbei, das Opfer sucht eine Weile Rache.
+  //      Pakt ist vorbei, das Opfer sucht eine Weile Rache, und diese zwei Teams verbuenden sich nicht wieder.
   //   4) Ab `ortVoll` Figuren wird ein Ort weniger lohnend, damit sich nicht alles in der Mitte draengt.
   // Die Regel gilt nur mit Stempel (`seasonState.battlefieldBund`, lib/resolve/battlefield-bund.ts): Umschlag
   // `formatByDisciplineId.battlefieldBund="an"` bzw. Event-Option `bund:"an"`, und nur im Format "domination5frei" mit drei
@@ -103193,7 +103198,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   let BFB=JSON.parse(JSON.stringify(BFB_GRUND));
   const BFB_ZWECK=Object.freeze({verrat:17, fokus:18});
   // Der Stand eines Gefechts: laufender Pakt, Ende des letzten, Anzahl, wer an wem Rache nimmt.
-  function bfbNeu(){ return {pakt:null, ende:-99, zahl:0, rache:new Map()}; }
+  function bfbNeu(){ return {pakt:null, ende:-99, zahl:0, rache:new Map(), bruch:new Set()}; }
+  const bfbPaar=(a,b)=>Math.min(a,b)*16+Math.max(a,b);
   const bfbPartner=(st,side)=>!st||!st.pakt?null:st.pakt.a===side?st.pakt.b:st.pakt.b===side?st.pakt.a:null;
   const bfbFreund=(st,a,b)=>a===b||bfbPartner(st,a)===b;
   // Die Sicht eines Takts auf den Pakt (fuer das Protokoll und die Anzeige).
@@ -103208,7 +103214,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(t<V.start||t>takte-V.minRest||st.zahl>=V.maxPakte||t-st.ende<V.pause)return null;
       const rang=bfbRang(punkte);
       if(rang.length<3||punkte[rang[0]]-punkte[rang[1]]<V.vorsprung)return null;
-      const [a,b]=rang.slice(1).slice(-2).sort((x,y)=>x-y);
+      // Die beiden schwaechsten Verfolger, die sich noch trauen: nach einem Verrat gibt es zwischen diesen zwei Teams in
+      // diesem Spiel keinen Bund mehr (dann ein anderes Paar, sonst keiner).
+      const rest=rang.slice(1);
+      let paar=null;
+      for(let i=rest.length-1;i>0&&!paar;i--)for(let j=i-1;j>=0&&!paar;j--)if(!st.bruch.has(bfbPaar(rest[i],rest[j])))paar=[rest[i],rest[j]];
+      if(!paar)return null;
+      const [a,b]=paar.sort((x,y)=>x-y);
       st.pakt={a,b,gegen:rang[0],seit:t,bis:t+V.dauer}; st.zahl++;
       ereignisse.push({typ:"bund", a, b, gegen:rang[0], bis:st.pakt.bis});
       return null;
@@ -103228,7 +103240,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return null;
   }
   // Der Stich hat gesessen: Pakt vorbei, das Opfer-Team merkt sich den Verraeter.
-  function bfbVerraten(st,t,A,ziel){ st.pakt=null; st.ende=t; st.rache.set(ziel.side,{auf:A.side,bis:t+BFB.rache}); }
+  function bfbVerraten(st,t,A,ziel){ st.pakt=null; st.bruch.add(bfbPaar(A.side,ziel.side)); st.ende=t; st.rache.set(ziel.side,{auf:A.side,bis:t+BFB.rache}); }
   // Zielwahl eines Kaempfers: Verbuendete sind keine Gegner; Rache und Jagd auf den Fuehrenden gehen vor (nach Los).
   function bfbZiele(st,A,feinde,t,wurf){
     const offen=feinde.filter(B=>!bfbFreund(st,A.side,B.side));

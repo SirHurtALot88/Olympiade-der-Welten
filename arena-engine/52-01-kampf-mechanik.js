@@ -267,7 +267,8 @@
   // letzte Ausschaltung ausserhalb TDM) steht an erster Stelle, weil sie das Spiel selbst
   // entscheidet -- dramatischer als jede Momentart, die die Recherche kennt, aber in ihrer
   // Tabelle fehlt, weil TDMs Respawn sie dort unmoeglich macht.
-  const KAMPF_KIND_PRIORITAET=["entscheidend","mehrfachkill","fuehrungswechsel","ersteAusschaltung"];
+  // "verrat" (Battlefield-Bund, 23.12.): ein gebrochenes Buendnis ist die Szene, nicht eine normale Punkteinnahme.
+  const KAMPF_KIND_PRIORITAET=["entscheidend","mehrfachkill","fuehrungswechsel","ersteAusschaltung","verrat"];
   const kampfKoKind=(entscheidend,mehrfachkill,fuehrungswechsel,ersteAusschaltung)=>
     entscheidend?"entscheidend":mehrfachkill?"mehrfachkill":fuehrungswechsel?"fuehrungswechsel"
       :ersteAusschaltung?"ersteAusschaltung":null;

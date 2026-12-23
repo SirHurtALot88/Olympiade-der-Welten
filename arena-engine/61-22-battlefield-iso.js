@@ -592,7 +592,7 @@
     return pakt;
   }
   const bfiPartner=(pakt,side)=>!pakt?null:pakt.a===side?pakt.b:pakt.b===side?pakt.a:null;
-  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_NACH=2.4, BFI_ZOOM_VERRAT=1.75;
+  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_SEK=2.2, BFI_ZOOM_VERRAT=1.75;
   const bfiVerrat=(plan)=>plan.liste.find(p=>p.e.typ==="verrat"&&t>=p.t-BFI_VERRAT_VOR&&t<p.t+BFI_VERRAT_NACH)||null;
   // Restzeit des Pakts in Anzeige-Sekunden (er endet am Beginn seines letzten Takts, ein Verrat kommt frueher).
   function bfiPaktRest(pakt){
@@ -624,21 +624,23 @@
     teile.forEach((q,i)=>{ ctx.fillStyle=q[1]; ctx.fillText(q[0],cx,y+1); cx+=breiten[i]; });
     return {x0:x-b/2,x1:x+b/2,y0:y-h/2,y1:y+h/2};
   }
-  const bfiBundOben=()=>hudErlebnisTraegtPod()?34:48;
+  const bfiBundOben=()=>hudErlebnisTraegtPod()?24:48;  // im HUD direkt unter der oberen Tafel, knapp unter dem weichen Rand der Leinwand
+  // Die Ansage zum neuen Buendnis steht gut 2 Sekunden Spielzeit am Schirm; solange ersetzt sie die Dauerzeile.
+  const bfiBundNeu=(plan)=>plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&(t-p.t)*zeitFaktor()<BFI_BUND_SEK)||null;
   // Dauerhafte Zeile, solange ein Pakt laeuft, und die beiden grossen Momente (Buendnis, Verrat).
   function bfiBundAnzeige(plan,pakt,belegt){
     const weiss="#f4f6fa", grau="#aeb7c6", name=(s)=>kampfTeamName(s);
     ctx.save();
-    if(pakt){
+    const v=bfiVerrat(plan), neu=v?null:bfiBundNeu(plan);
+    if(pakt&&!neu){
       const r=bfiBand(W/2,bfiBundOben()+12,[["BUND  ",grau],[name(pakt.a),kampfSeitenFarbe(pakt.a)],["  +  ",weiss],[name(pakt.b),kampfSeitenFarbe(pakt.b)],
         ["  gegen  ",grau],[name(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],["  ·  noch "+bfiPaktRest(pakt)+" s",grau]],17,"rgba(244,246,250,.45)");
       if(belegt)belegt.push(r);
     }
-    const neu=plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH);
-    const v=bfiVerrat(plan);
-    if(neu&&!v){
-      ctx.globalAlpha=Math.min(1,(neu.t+BFI_BUND_NACH-t)*2.5,(t-neu.t)*6+0.2);
-      bfiBand(W/2,bfiBundOben()+52,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
+    if(neu){
+      const seit=(t-neu.t)*zeitFaktor();
+      ctx.globalAlpha=Math.min(1,(BFI_BUND_SEK-seit)*2.5,seit*6+0.2);
+      bfiBand(W/2,bfiBundOben()+19,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
         [" gegen ",weiss],[name(neu.e.gegen),kampfSeitenFarbe(neu.e.gegen)]],26,"#f4e6c4");
       ctx.globalAlpha=1;
     }
@@ -773,9 +775,8 @@
     bfiWirkungen(kr,liste,plan);
     ctx.restore();
     const belegt=[];
-    if(pakt)belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+27});   // Platz der Bund-Zeile
-    // Die Ansage steht direkt darunter (ueber der Nordbasis), nicht unten ueber dem Punkt Sued.
-    if(pakt&&plan.liste.some(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()+30,y1:bfiBundOben()+74});
+    // Platz der Bund-Zeile bzw. der Ansage, damit die Namensschilder ausweichen.
+    if(pakt||bfiBundNeu(plan))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+(bfiBundNeu(plan)?40:27)});
     bfiSchilder(kr,liste,plan,S,z,belegt);
     bfiSchrift(kr,liste,plan,S);
     bfiBundAnzeige(plan,pakt);
