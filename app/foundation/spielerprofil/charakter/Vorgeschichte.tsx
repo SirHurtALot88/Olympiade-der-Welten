@@ -10,20 +10,89 @@ import { pronomen } from "@/lib/text/pronomen";
  * etwas zu zeigen gibt; Spieler ohne Geschichte und ohne Beziehungen behalten die Seite wie sie war. Fuer fremde Spieler gilt
  * beim Band der Scouting-Nebel wie bisher (`verdeckt`), die Geschichte selbst ist oeffentlich.
  */
-function Chip({ z, titel, onOpenPlayer }: { z: BeziehungsZeile; titel: string; onOpenPlayer?: (id: string) => void }) {
+/** Eine Beziehung mit Grund: Name (springt zum Spieler), Stufe als Wort, dahinter der Grund. */
+function Zeile({ z, onOpenPlayer }: { z: BeziehungsZeile; onOpenPlayer?: (id: string) => void }) {
   return (
-    <button
-      type="button"
-      className="chk-vg-chip"
-      style={{ borderColor: z.farbe }}
-      title={titel}
-      disabled={!onOpenPlayer}
-      onClick={() => onOpenPlayer?.(z.spielerId)}
-      data-testid={`vg-beziehung-${z.spielerId}`}
-    >
-      <b>{z.name}</b>
-      <i style={{ color: z.farbe }}>{z.stufeName}</i>
-    </button>
+    <p className="chk-vg-zeile" style={{ borderColor: z.farbe }} title={z.narbe === "alt" ? "Eine Narbe bleibt, sie baut sich nur durch große Gegenereignisse ab." : undefined} data-testid={`vg-beziehung-${z.spielerId}`}>
+      <button type="button" disabled={!onOpenPlayer} onClick={() => onOpenPlayer?.(z.spielerId)}>
+        {z.name}
+      </button>{" "}
+      <i style={{ color: z.farbe }}>{z.stufeName}</i>{" "}
+      <span>{z.anlass}</span>
+    </p>
+  );
+}
+
+/** Die zwei Richtungen: was der Spieler von anderen hält, und wer ihn so sieht, ohne dass er es erwidert. */
+function Listen({ name, eigene, andere, onOpenPlayer }: { name: string; eigene: BeziehungsZeile[]; andere: BeziehungsZeile[]; onOpenPlayer?: (id: string) => void }) {
+  return (
+    <>
+      <section data-testid="vg-eigene">
+        <span className="chk-vg-wer">{name} sieht{eigene.length > 0 ? ` (${eigene.length})` : ""}</span>
+        {eigene.length > 0 ? eigene.map((z) => <Zeile key={z.spielerId} z={z} onOpenPlayer={onOpenPlayer} />) : <p className="is-stumm">Niemanden besonders.</p>}
+      </section>
+      {andere.length > 0 ? (
+        <section data-testid="vg-andere">
+          <span className="chk-vg-wer">So sehen andere {name} ({andere.length})</span>
+          {andere.map((z) => <Zeile key={z.spielerId} z={z} onOpenPlayer={onOpenPlayer} />)}
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Die Spalte „Beziehungen“ im Band: die Zeilen mit Grund zum Scrollen; „Alle ansehen“ öffnet beide Richtungen nebeneinander über
+ * der Seite (bei Schlüsselfiguren sind es Dutzende).
+ */
+function Beziehungen({ name, eigene, andere, onOpenPlayer }: { name: string; eigene: BeziehungsZeile[]; andere: BeziehungsZeile[]; onOpenPlayer?: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [gekuerzt, setGekuerzt] = useState(false);
+  const [offenFuer, setOffenFuer] = useState<string | null>(null);
+  const offen = offenFuer === name;
+  const anzahl = eigene.length + andere.length;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const messe = () => setGekuerzt(el.scrollHeight > el.clientHeight + 2);
+    messe();
+    if (typeof ResizeObserver === "undefined") return;
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, [eigene, andere]);
+  useEffect(() => {
+    if (!offen) return;
+    const beiTaste = (ereignis: KeyboardEvent) => {
+      if (ereignis.key === "Escape") setOffenFuer(null);
+    };
+    window.addEventListener("keydown", beiTaste);
+    return () => window.removeEventListener("keydown", beiTaste);
+  }, [offen]);
+  return (
+    <>
+      <div ref={ref} className={`chk-vg-liste${gekuerzt ? " is-gekuerzt" : ""}`} tabIndex={0} aria-label={`Beziehungen von ${name}`}>
+        <Listen name={name} eigene={eigene} andere={andere} onOpenPlayer={onOpenPlayer} />
+      </div>
+      {gekuerzt ? (
+        <button type="button" className="chk-vg-mehr" aria-expanded={offen} onClick={() => setOffenFuer(name)} data-testid="vg-alle-beziehungen">
+          Alle {anzahl} Beziehungen ansehen
+        </button>
+      ) : null}
+      {offen ? (
+        <div className="chk-vg-ganz is-bez" role="dialog" aria-label={`Beziehungen von ${name}`} data-testid="vg-beziehungen-ganz">
+          <header>
+            <h3>Beziehungen: {name}</h3>
+            <button type="button" className="spr-kn" onClick={() => setOffenFuer(null)} autoFocus data-testid="vg-beziehungen-schliessen">
+              Schließen
+            </button>
+          </header>
+          <div className="chk-vg-beide">
+            <Listen name={name} eigene={eigene} andere={andere} onOpenPlayer={onOpenPlayer} />
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -117,15 +186,7 @@ export function Vorgeschichte({
           ) : eigene.length === 0 && andere.length === 0 ? (
             <div className="is-stumm">Noch keine.</div>
           ) : (
-            <div className="chk-vg-chips">
-              {eigene.map((z) => (
-                <Chip key={z.spielerId} z={z} titel={`${name} sieht ${z.name} als ${z.stufeName}. ${z.anlass}`} onOpenPlayer={onOpenPlayer} />
-              ))}
-              {andere.length > 0 ? <span className="chk-vg-wer">Sicht der anderen:</span> : null}
-              {andere.map((z) => (
-                <Chip key={`von-${z.spielerId}`} z={z} titel={`${z.name} sieht ${name} als ${z.stufeName}. ${z.anlass}`} onOpenPlayer={onOpenPlayer} />
-              ))}
-            </div>
+            <Beziehungen name={name} eigene={eigene} andere={andere} onOpenPlayer={onOpenPlayer} />
           )}
         </div>
       ) : null}
