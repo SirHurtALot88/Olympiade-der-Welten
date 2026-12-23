@@ -28,6 +28,7 @@
  */
 import type { DisciplineCategory, GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
+import { transfersBisSaisonAbschluss } from "@/lib/season/saison-abschluss-zeit";
 
 /**
  * Mindestzahl an Einsätzen für Awards, die einen DURCHSCHNITT oder eine SCHWANKUNG messen.
@@ -431,11 +432,8 @@ export function buildLeagueSeasonAwards(gameState: GameState, ledgerInput?: Seas
   // Gewertet werden NUR die Punkte, die der Spieler für seinen KÄUFER geholt hat
   // (`pointsByTeamId[toTeamId]`) — was er vorher woanders sammelte, ist nicht das Verdienst
   // des Transfers.
-  const kaeufeDieserSaison = (gameState.transferHistory ?? []).filter(
-    (transfer) =>
-      transfer.seasonId === gameState.season.id &&
-      transfer.transferType === "buy" &&
-      transfer.toTeamId != null,
+  const kaeufeDieserSaison = transfersBisSaisonAbschluss(gameState).filter(
+    (transfer) => transfer.transferType === "buy" && transfer.toTeamId != null,
   );
   const punkteFuerKaeufer = new Map<string, { punkte: number; fee: number | null }>();
   for (const transfer of kaeufeDieserSaison) {
