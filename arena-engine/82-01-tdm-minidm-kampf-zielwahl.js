@@ -403,7 +403,7 @@
   }
   // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
   // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
-  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance){
+  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance,zusatz){
     const K=KZW[art], G=K.gew, q=A.klug!=null?A.klug:0.5;
     const d=feinde.map(B=>kzwDist(A,B)), dMin=Math.min(...d);
     const nah=feinde.filter((B,i)=>d[i]<=dMin+K.nahFenster);
@@ -478,6 +478,7 @@
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
+      if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};

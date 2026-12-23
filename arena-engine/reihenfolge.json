@@ -1318,6 +1318,13 @@
       "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand; Sonden window.__arena (sondenTdm)"
     },
     {
+      "datei": "82-06-kampf-rollen.js",
+      "anker": "  // KAMPF-ROLLEN (23.12.) -- Rollen, Hinterre",
+      "davor": 1,
+      "disziplinen": ["mini-dm", "battlefield"],
+      "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
+    },
+    {
       "datei": "82-03-battlefield-replay.js",
       "anker": "  // DAS REPLAY — die sichtbare Arena spielt d",
       "davor": 1,
