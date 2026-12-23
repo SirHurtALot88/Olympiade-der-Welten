@@ -747,7 +747,7 @@
     },
     footballFormatKonstante:()=>gfKopie(GF_KONSTANTE),
     // <hash-aus> FELD-ISO (22.12., 61-30): Schalter der Ansicht, "iso" | "alt" | null (= Adresse ?feldiso bzw. localStorage olyFeldIso, Standard iso). Reine Anzeige.
-    feldBild:(m)=>{ const vorher=feldIsoWunsch; feldIsoWunsch=m==="iso"||m==="alt"?m:null; feldIsoKameraStand=null; if(disc==="football"&&!running)draw(); return vorher; },
+    feldBild:(m)=>{ const vorher=feldIsoWunsch; feldIsoWunsch=m==="iso"||m==="alt"?m:null; feldIsoKameraStand=null; if(istFeldspiel(disc)&&!running)draw(); return vorher; },
     // Lesesonde Feld-Iso (Sichtpruefung, Aufnahmen): Spielzug, Ergebnis, Stellungen und Ball in Leinwandpunkten. Read-only.
     feldStand:()=>fsLive?{t:fsT,phase:fsLive.phase,done,stufe:fsLive.phase==="snap"&&fsLive.snap?fsLive.snap.stufe:fsLive.kickoff&&fsLive.phase==="kickoff"?fsLive.kickoff.stufe:null,
       st:fsLive.phase==="snap"&&fsLive.snap?fsLive.snap.t:0,zug:fsLive.phase==="snap"&&fsLive.snap?fsLive.snap.spielTyp:null,
