@@ -32,6 +32,8 @@ import {
   type GespraechAntrag,
 } from "@/lib/finance/vorstand-gespraech";
 import { bitteKopf, gegenleistungInfo, GEGENLEISTUNGEN_REIHE } from "@/lib/finance/vorstand-gespraech-bezug";
+import { istBudgetZusageArt } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
+import { zielKlartext } from "@/lib/text/ziel-klartext";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { pronomen } from "@/lib/text/pronomen";
 import { C, prozent } from "./office-format";
@@ -120,7 +122,10 @@ export function VorstandGespraech({
   // Für die linke Liste auch ohne gewählte Bitte: Einschätzung einer neutralen Bitte.
   const eListe = useMemo(() => e ?? beurteileGespraech(gameState, teamId, { bitte: "stufe", zusagen: [] }), [e, gameState, teamId]);
   const infos = useMemo(
-    () => GEGENLEISTUNGEN_REIHE.map((a) => gegenleistungInfo(gameState, teamId, charakter, a, eListe)).sort((a, b) => b.punkte - a.punkte),
+    () =>
+      GEGENLEISTUNGEN_REIHE.map((a) => gegenleistungInfo(gameState, teamId, charakter, a, eListe))
+        .map((i) => ({ ...i, bezug: zielKlartext(i.bezug), folge: zielKlartext(i.folge), kurz: zielKlartext(i.kurz) }))
+        .sort((a, b) => b.punkte - a.punkte),
     [gameState, teamId, charakter, eListe],
   );
   // Titel wie links in der Liste (mit dem Fürwort der Lieblingsspielerin).
@@ -179,10 +184,17 @@ export function VorstandGespraech({
 
   // Folgen: so stünde es nach der Zustimmung (gezeigt = gebucht: dieselbe Funktion wie der Antrag).
   const sim = useMemo(() => {
+    // Stimmt er ohne weiteres Angebot nicht zu, rechnen die Geldfolgen mit dem kleinsten Satz, mit dem er zustimmt
+    // (möglichst einem ohne Geldwirkung). Diese Zusagen sind NICHT gewählt und stehen nicht als „Du bindest dich“ da.
+    let zusatz: VorstandZusageArt[] = [];
+    if (!offen && antrag && e && e.urteil !== "zustimmung") {
+      const ohneGeld = (arten: VorstandZusageArt[]) => arten.length > 0 && !arten.some(istBudgetZusageArt);
+      zusatz = ohneGeld(e.vorschlag) ? e.vorschlag : (kombis.find((k) => ohneGeld(k.arten))?.arten ?? (e.vorschlag.length ? e.vorschlag : (kombis[0]?.arten ?? [])));
+    }
     const quelle = offen
       ? { bitte: offen.bitte, betrag: offen.betrag, zielId: offen.zielId, angebotId: offen.angebotId, zusagen: [...offen.zusagen, ...offen.vorschlag] }
       : antrag && e && !e.sperre
-        ? { ...antrag, zusagen: [...antrag.zusagen, ...(e.urteil === "gegenangebot" ? e.vorschlag : e.urteil === "ablehnung" ? (kombis[0]?.arten ?? []) : [])] }
+        ? { ...antrag, zusagen: [...antrag.zusagen, ...zusatz] }
         : null;
     if (!quelle) return null;
     const basisState = offen ? { ...gameState, seasonState: { ...gameState.seasonState, vorstandGespraeche: { ...(gameState.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...g, offen: null } } } } : gameState;
@@ -191,7 +203,7 @@ export function VorstandGespraech({
     const vorher = new Set(lesVorstandGespraech(basisState, teamId).zusagen.map((z) => z.art));
     return {
       nachher: berechneVorstandBudgetStand(r.gameState, teamId),
-      gebunden: lesVorstandGespraech(r.gameState, teamId).zusagen.filter((z) => !vorher.has(z.art)).map((z) => z.art),
+      gebunden: lesVorstandGespraech(r.gameState, teamId).zusagen.filter((z) => !vorher.has(z.art) && !zusatz.includes(z.art)).map((z) => z.art),
       zurueck: r.zurueckgegeben ?? [],
     };
   }, [gameState, teamId, offen, antrag, e, g, kombis]);
@@ -365,46 +377,64 @@ export function VorstandGespraech({
     </>
   );
 
-  /* ------------------------------------------------------------ Gegenleistungen als Karten */
-  const zusageKarten = (
-    <div className="og-zusagen">
-      {infos.map((i) => {
-        // Was mit dieser Karte zusammen mit den schon angebotenen herauskäme.
-        const summe = gewichtOhne + infos.filter((x) => x.art === i.art || zusagen.includes(x.art)).reduce((n, x) => n + x.punkte, 0);
-        const skalaK = Math.max(SKALA, summe + 3, (preis ?? 0) + 3);
-        return (
-        <button
-          key={i.art}
-          type="button"
-          className={`og-zusage${i.sperre ? " is-zu" : ""}${zusagen.includes(i.art) ? " is-an" : ""}${e?.vorschlag.includes(i.art) ? " is-vor" : ""}`}
-          disabled={Boolean(i.sperre) || !darf}
-          aria-pressed={zusagen.includes(i.art)}
-          onClick={() => toggle(i.art)}
-          data-testid={`office-zusage-${i.art}`}
-        >
-          <span className="og-zusage__kopf">
-            <strong>
-              {i.titel}
-              {i.neu ? <i className="ov-chip is-zu">neu</i> : null}
-            </strong>
-            <b>+{i.punkte}</b>
-          </span>
-          <span className="og-zusage__bez">{i.sperre ?? i.bezug}</span>
-          {i.sperre ? null : <span className="og-zusage__folge">{i.folge}</span>}
-          {i.sperre || preis == null ? null : (
-            <span className="og-zusage__reicht">
-              <span className="og-waage">
-                <i style={{ width: `${Math.min(100, (summe / skalaK) * 100)}%` }} />
-                <u style={{ left: `${Math.min(100, (preis / skalaK) * 100)}%` }} />
+  /* ------------------------------------------------------------ Gegenleistungen als Zeilen */
+  const zusageZeilen = (
+    <>
+      <div className="og-bk og-bk--gg">
+        <span />
+        <span>Du bietest</span>
+        <span>Punkte</span>
+        <span>Reicht es dann?</span>
+        <span />
+      </div>
+      <div className="og-bitten" data-testid="office-gegenleistungen">
+        {infos.map((i) => {
+          // Was mit dieser Zeile zusammen mit den schon angebotenen herauskäme.
+          const summe = gewichtOhne + infos.filter((x) => x.art === i.art || zusagen.includes(x.art)).reduce((n, x) => n + x.punkte, 0);
+          const skalaK = Math.max(SKALA, summe + 3, (preis ?? 0) + 3);
+          const an = zusagen.includes(i.art);
+          const vor = Boolean(e?.vorschlag.includes(i.art));
+          return (
+            <button
+              key={i.art}
+              type="button"
+              className={`og-bitte og-gg${an ? " is-an" : ""}${vor ? " is-vor" : ""}${i.sperre ? " is-zu" : ""}`}
+              disabled={Boolean(i.sperre) || !darf}
+              aria-pressed={an}
+              onClick={() => toggle(i.art)}
+              data-testid={`office-zusage-${i.art}`}
+            >
+              <span className="og-strich" />
+              <span className="og-bitte__t">
+                <strong>
+                  {i.titel}
+                  {i.neu ? <i className="ov-chip is-zu">neu</i> : null}
+                  {vor && !an ? <i className="ov-chip">sein Vorschlag</i> : null}
+                </strong>
+                <span>{i.sperre ?? (<><b>{i.bezug}</b> {i.folge}</>)}</span>
               </span>
-              <span className={summe >= preis ? "is-gut" : "is-acht"}>{summe >= preis ? `${de(summe)} Punkte: reicht` : `${de(summe)} Punkte: es fehlen ${de(preis - summe)}`}</span>
-            </span>
-          )}
-          <span className="og-zusage__zust">{i.sperre ? "geht nicht" : zusagen.includes(i.art) ? "✓ angeboten" : "antippen zum Anbieten"}</span>
-        </button>
-        );
-      })}
-    </div>
+              <span className="og-preis">
+                <b className={i.sperre ? "is-zu" : ""}>+{i.punkte}</b>
+              </span>
+              <span className="og-reicht">
+                {i.sperre || preis == null ? (
+                  <b className="is-zu">geht nicht</b>
+                ) : (
+                  <>
+                    <span className="og-waage">
+                      <i style={{ width: `${Math.min(100, (summe / skalaK) * 100)}%` }} />
+                      <u style={{ left: `${Math.min(100, (preis / skalaK) * 100)}%` }} />
+                    </span>
+                    <b className={summe >= preis ? "is-gut" : "is-acht"}>{summe >= preis ? `${de(summe)} Punkte: reicht` : `${de(summe)} Punkte: es fehlen ${de(preis - summe)}`}</b>
+                  </>
+                )}
+              </span>
+              <span className={`ov-chip og-knopf${i.sperre ? " is-zu" : an ? " is-gut" : ""}`}>{i.sperre ? "gesperrt" : an ? "✓ angeboten" : "Anbieten"}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 
   /** Verhandlung „neu": der kleinere Betrag, den der Vorstand noch mitträgt (nur Sonderbudget und Anzapfen). */
@@ -426,7 +456,7 @@ export function VorstandGespraech({
       <>
         {kopf(bitteKopf(gameState, teamId, bitte, charakter).titel, "Biete ihm etwas an", neuBeginnen)}
         <div className="og-wollen">
-          <p>{e.sperre ?? wirkText(bitte, betrag, sim?.nachher, stand)}</p>
+          <p>{e.sperre ?? wirkText(bitte, betrag, sim?.nachher, stand, pr?.key === "f")}</p>
           {bitte === "sonder" || bitte === "anzapf" ? (
             <div className="og-regler">
               <span>Betrag</span>
@@ -447,7 +477,7 @@ export function VorstandGespraech({
             {kleinerKnopf && e.urteil !== "zustimmung" ? kleinerKnopf : null}
           </div>
         </div>
-        {zusageKarten}
+        {zusageZeilen}
       </>
     ) : null;
 
@@ -468,7 +498,7 @@ export function VorstandGespraech({
                   <i className="ov-chip is-zu">{mt}</i>
                   <i className={`ov-chip${z.anzeigeStatus === "failed" || z.anzeigeStatus === "at_risk" ? " is-warn" : " is-gut"}`}>{lage}</i>
                 </span>
-                <strong>{z.label}</strong>
+                <strong>{zielKlartext(z.label)}</strong>
                 {werte([["Marke", z.soll], ["Stand", z.ist], ["Angebote", String(n)]])}
                 <span className="og-lohn">
                   <span className="is-gut">Erreicht +{de(z.plus, 2)} Vertrauen</span>
@@ -493,8 +523,8 @@ export function VorstandGespraech({
           <i className="ov-chip is-zu">{mt}</i>
           <i className="ov-chip">{kopfText}</i>
         </span>
-        <strong>{a.ziel.label}</strong>
-        <p>{a.herkunft}</p>
+        <strong>{zielKlartext(a.ziel.label)}</strong>
+        <p>{zielKlartext(a.herkunft)}</p>
         {extra}
         {werte([["Marke", a.markeText], ["Stand", a.standText], ["Abstand", a.abstandText]])}
         <span className="og-lohn">
@@ -503,7 +533,7 @@ export function VorstandGespraech({
           <span>{a.schwierigkeit === 1 ? "leicht" : a.schwierigkeit === 2 ? "mittel" : "schwer"}</span>
         </span>
         <p className="og-verf">
-          <b>Verfolgen:</b> {a.verfolgen}
+          <b>Verfolgen:</b> {zielKlartext(a.verfolgen)}
         </p>
         <span className="og-karte__preis">
           <span>
@@ -525,7 +555,7 @@ export function VorstandGespraech({
     const alt = m.ziele.find((z) => z.id === zielId);
     return (
       <>
-        {kopf("Was bietet er stattdessen?", `Für „${alt?.label ?? "dein Ziel"}“: je weicher, desto teurer`, () => setSchritt("ziel"))}
+        {kopf("Was bietet er stattdessen?", `Für „${alt ? zielKlartext(alt.label) : "dein Ziel"}“: je weicher, desto teurer`, () => setSchritt("ziel"))}
         <div className="og-raster" style={{ gridTemplateColumns: `repeat(${Math.max(1, [platz1, latteA, ...platz3.slice(0, platz1 ? 1 : 2)].filter(Boolean).length)},minmax(0,1fr))` }} data-testid="office-ersatz">
           {platz1 ? ersatzKarte(platz1, "gleicher Bereich") : null}
           {latteA
@@ -557,25 +587,38 @@ export function VorstandGespraech({
         <div className="og-tausch">
           <div>
             <span>Altes Ziel</span>
-            <b>{alt?.label ?? "—"}</b>
+            <b>{alt ? zielKlartext(alt.label) : "—"}</b>
           </div>
           <i aria-hidden="true">→</i>
           <div>
             <span>Neues Ziel</span>
-            <b>{angebot?.ziel.label ?? "—"}</b>
+            <b>{angebot ? zielKlartext(angebot.ziel.label) : "—"}</b>
           </div>
         </div>
-        {zusageKarten}
+        {zusageZeilen}
       </>
     );
   })();
 
   const antwortSeite = (() => {
     const vor = offen?.vorschlag ?? [];
+    const punkteVon = (arten: VorstandZusageArt[]) => arten.reduce((n, a) => n + gegenleistungInfo(gameState, teamId, charakter, a, null).punkte, 0);
+    const skalaAntwort = offen ? Math.max(SKALA, offen.verlangt + 3, offen.gewicht + punkteVon(vor) + 3) : SKALA;
+    // Andere Sätze von Gegenleistungen, die auch reichen (ohne den, den er selbst vorschlägt).
+    const andere = kombis.filter((k) => !(k.arten.length === vor.length && k.arten.every((a) => vor.includes(a))));
+    const nachbessern = (dazu: VorstandZusageArt[] = []) => {
+      if (!offen) return;
+      setBitte(offen.bitte);
+      setBetrag(offen.betrag);
+      setZielId(offen.zielId);
+      setAngebotId(offen.angebotId);
+      setZusagen([...new Set([...offen.zusagen, ...dazu])]);
+      setSchritt(offen.bitte === "ziel" ? "gegen" : "angebot");
+    };
     const fehlt = offen ? Math.max(0, offen.verlangt - offen.gewicht) : 0;
     const satz = offen
       ? `„Fast. Es fehlen ${de(fehlt)} Punkte. Gib mir dazu: ${vor.map((a) => titelVon(a)).join(" und ")}, dann haben wir einen Deal.“`
-      : `„Das ist mir zu viel auf einmal. ${abgelehnt ?? "Darüber reden wir so nicht."}“`;
+      : `„Das ist mir zu viel auf einmal. ${zielKlartext(abgelehnt ?? "Darüber reden wir so nicht.")}“`;
     return (
       <>
         {kopf("Seine Antwort", offen ? "Gegenvorschlag" : "Ablehnung")}
@@ -590,32 +633,49 @@ export function VorstandGespraech({
               <strong>Nimm {vor.map((a) => `„${titelVon(a)}“`).join(" und ")} dazu</strong>
               {vor.map((a) => {
                 const i = gegenleistungInfo(gameState, teamId, charakter, a, null);
-                return <p key={a}>{i.bezug} {i.folge}</p>;
+                return <p key={a}>{zielKlartext(`${i.bezug} ${i.folge}`)}</p>;
               })}
-              <p>
-                Gewicht <b>{de(offen.gewicht)} + {vor.reduce((sum, a) => sum + gegenleistungInfo(gameState, teamId, charakter, a, null).punkte, 0)}</b> gegen Preis <b>{de(offen.verlangt)}</b>
-              </p>
+              <p><b>Dafür bekommst du:</b> {wirkText(offen.bitte, offen.betrag, sim?.nachher, stand, pr?.key === "f")}</p>
+              <div className="og-bilanz">
+                {werte([["Dein Gewicht", de(offen.gewicht)], ["Mit Vorschlag", de(offen.gewicht + punkteVon(vor)), "is-plus"], ["Preis", de(offen.verlangt)]])}
+                <span className="og-waage og-waage--gross">
+                  <i style={{ width: `${Math.min(100, (offen.gewicht / skalaAntwort) * 100)}%` }} />
+                  <i className="is-plus" style={{ left: `${(offen.gewicht / skalaAntwort) * 100}%`, width: `${Math.max(0, Math.min(100 - (offen.gewicht / skalaAntwort) * 100, (punkteVon(vor) / skalaAntwort) * 100))}%` }} />
+                  <u style={{ left: `${Math.min(100, (offen.verlangt / skalaAntwort) * 100)}%` }} />
+                </span>
+              </div>
               <button type="button" className="ov-sprich" disabled={!darf} onClick={() => void sende({ aktion: "gespraech_annehmen" })} data-testid="office-annehmen">Vorschlag annehmen</button>
             </div>
           ) : (
             <div className="og-karte">
               <strong>Abgelehnt</strong>
               <p>Das hat kein Gespräch gekostet und kein Vertrauen. Biete mehr an oder bitte um weniger.</p>
+              {e ? <div className="og-bilanz">{werte([["Dein Gewicht", de(e.gewicht)], ["Preis", de(e.verlangt)], ["Es fehlen", de(Math.max(0, e.verlangt - e.gewicht))]])}</div> : null}
               <button type="button" className="ov-sprich" onClick={() => setSchritt(bitte === "ziel" ? "gegen" : "angebot")}>Zurück und nachlegen</button>
               {kleinerKnopf}
             </div>
           )}
           <div className="og-karte">
-            <strong>{offen ? "Selbst nachbessern oder zurückziehen" : "Andere Bitte"}</strong>
+            <strong>{offen ? "Oder du bietest etwas anderes" : "Andere Bitte"}</strong>
+            {offen && andere.length ? (
+              <div className="og-alternativen" data-testid="office-alternativen">
+                {andere.map((k) => (
+                  <button key={k.arten.join("+")} type="button" disabled={!darf} onClick={() => nachbessern(k.arten)}>
+                    <span>{k.arten.map((a) => titelVon(a)).join(" und ")}</span>
+                    <b>{[de(offen.gewicht), ...k.arten.map((a) => String(infos.find((i) => i.art === a)?.punkte))].join(" + ")} = {de(offen.gewicht + k.summe)}</b>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <p>
               {offen
-                ? "Nachbessern geht zurück zum Antrag und kostet noch kein Gespräch. Zurückziehen beendet das Gespräch: es ist dann verbraucht, nichts wird vereinbart."
+                ? "Selbst nachbessern geht zurück zum Antrag und kostet noch kein Gespräch. Zurückziehen beendet das Gespräch: es ist dann verbraucht, nichts wird vereinbart."
                 : "Du kannst auch um etwas anderes bitten."}
             </p>
             {offen ? (
               <span className="og-knoepfe">
                 {kleinerKnopf}
-                <button type="button" className="ov-chip" onClick={() => { setBitte(offen.bitte); setBetrag(offen.betrag); setZielId(offen.zielId); setAngebotId(offen.angebotId); setZusagen(offen.zusagen); setSchritt(offen.bitte === "ziel" ? "gegen" : "angebot"); }}>Nachbessern</button>
+                <button type="button" className="ov-chip" onClick={() => nachbessern()}>Nachbessern</button>
                 <button type="button" className="ov-chip" disabled={!darf} onClick={() => void sende({ aktion: "gespraech_zurueckziehen" })}>Zurückziehen</button>
               </span>
             ) : (
@@ -634,7 +694,7 @@ export function VorstandGespraech({
         <div className="og-karte is-an">
           <span className="og-marken"><i className="ov-chip is-gut">Vereinbart</i></span>
           <strong>Was du bekommst</strong>
-          <p>{letzter?.text ?? ""}</p>
+          <p>{zielKlartext(letzter?.text ?? "")}</p>
           {letzter ? werte([["Gewicht", de(letzter.gewicht), "is-plus"], ["Preis", de(letzter.verlangt)], ["Überschuss", de(letzter.gewicht - letzter.verlangt), "is-plus"]]) : null}
         </div>
         <div className="og-karte">
@@ -642,7 +702,7 @@ export function VorstandGespraech({
           {letzter && letzter.zusagen.length ? (
             letzter.zusagen.map((a) => {
               const i = gegenleistungInfo(gameState, teamId, charakter, a, null);
-              return <p key={a}><b>{i.titel}:</b> {i.folge}</p>;
+              return <p key={a}><b>{i.titel}:</b> {zielKlartext(i.folge)}</p>;
             })
           ) : (
             <p>Nichts: dein Vertrauen hat gereicht.</p>
@@ -663,7 +723,9 @@ export function VorstandGespraech({
     ? { kl: "is-acht", fett: "Geht gerade nicht.", text: e.sperre }
     : diff >= 0
       ? { kl: "is-gut", fett: "Reicht.", text: "So stellst du den Antrag, und er stimmt zu." }
-      : {
+      : schritt === "antwort" && offen
+        ? { kl: "is-gut", fett: "Fast.", text: "Mit seinem Vorschlag reicht es." }
+        : {
           kl: "is-acht",
           fett: `Es fehlen ${de(-diff)} Punkte.`,
           text: schritt === "bitte"
@@ -674,7 +736,7 @@ export function VorstandGespraech({
         };
   const aenderungen: Array<[string, ReactNode, string?]> = [];
   if (schritt !== "ergebnis") {
-    if (angebot) aenderungen.push(["Ziel", `${m.ziele.find((z) => z.id === zielId)?.label} → ${angebot.ziel.label}`]);
+    if (angebot) aenderungen.push(["Ziel", zielKlartext(`${m.ziele.find((z) => z.id === zielId)?.label} → ${angebot.ziel.label}`)]);
     if (aktiv === "liebling") aenderungen.push(["Verkauf", `${l?.name ?? "Lieblingsspieler"} ohne Vertrauensverlust`, "is-gut"]);
     if (sim) {
       const n = sim.nachher;
@@ -745,32 +807,64 @@ export function VorstandGespraech({
             <em>noch frei</em>
           </div>
         </div>
-        <div className="ov-zw">
-          Was du ihm anbieten kannst <small>Punkte beim {cs.name.replace("Der ", "")}</small>
-        </div>
-        <div className="og-angebote" data-testid="office-wichtig">
-          {infos.map((i) => {
-            const an = zusagen.includes(i.art);
-            return (
-              <button
-                key={i.art}
-                type="button"
-                className={`og-ang${i.sperre ? " is-zu" : ""}${an ? " is-an" : ""}`}
-                disabled={!klickbar || Boolean(i.sperre) || !darf}
-                aria-pressed={an}
-                data-bc-tip={i.sperre ?? `${i.bezug} ${i.folge}`}
-                onClick={() => toggle(i.art)}
-                data-testid={`office-wichtig-${i.art}`}
-              >
-                <span>
-                  <strong>{i.titel}</strong>
-                  <span>{i.kurz}</span>
-                </span>
-                <b>+{i.punkte}</b>
-              </button>
-            );
-          })}
-        </div>
+        {klickbar ? (
+          <>
+            <div className="ov-zw">
+              Seine laufenden Ziele <small>Vertrauen bei Erfolg und Verfehlen</small>
+            </div>
+            <div className="og-angebote" data-testid="office-laufende-ziele">
+              {m.ziele.map((z) => {
+                const lage = z.anzeigeStatus === "completed" ? "erreicht" : z.anzeigeStatus === "failed" ? "verfehlt" : z.anzeigeStatus === "at_risk" ? "gefährdet" : "auf Kurs";
+                const warn = z.anzeigeStatus === "failed" || z.anzeigeStatus === "at_risk";
+                return (
+                  <div key={z.id} className="og-stand" tabIndex={0} data-bc-tip={z.kursGrund}>
+                    <span>
+                      <strong>{zielKlartext(z.label)}</strong>
+                      <span>
+                        <i className={`ov-chip${warn ? " is-warn" : " is-gut"}`}>{lage}</i> heute {z.ist}
+                        {/* Das Lieblingsspieler-Ziel führt als Marke nur eine interne Kennung. */}
+                        {z.soll.startsWith("player-") ? "" : ` · Marke ${z.soll}`}
+                      </span>
+                    </span>
+                    <span className="og-stand__v">
+                      <b className="is-gut">+{de(z.plus)}</b>
+                      {z.minus > 0 ? <b className="is-schlecht">−{de(z.minus)}</b> : null}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+          <div className="ov-zw">
+            Was du ihm anbieten kannst <small>Punkte beim {cs.name.replace("Der ", "")}</small>
+          </div>
+          <div className="og-angebote" data-testid="office-wichtig">
+            {infos.map((i) => {
+              const an = zusagen.includes(i.art);
+              return (
+                <button
+                  key={i.art}
+                  type="button"
+                  className={`og-ang${i.sperre ? " is-zu" : ""}${an ? " is-an" : ""}`}
+                  disabled={!klickbar || Boolean(i.sperre) || !darf}
+                  aria-pressed={an}
+                  data-bc-tip={i.sperre ?? `${i.bezug} ${i.folge}`}
+                  onClick={() => toggle(i.art)}
+                  data-testid={`office-wichtig-${i.art}`}
+                >
+                  <span>
+                    <strong>{i.titel}</strong>
+                    <span>{i.kurz}</span>
+                  </span>
+                  <b>+{i.punkte}</b>
+                </button>
+              );
+            })}
+          </div>
+          </>
+        )}
         <div className="ov-zw">
           {sein} <small>fest für Saison {m.saisonNummer}</small>
         </div>
@@ -803,7 +897,7 @@ export function VorstandGespraech({
       {/* ------------------------------------------------------------ Mitte */}
       <section className="ov-tafel og-mitte">
         {mitte}
-        {meldung ? <div className={`og-meldung${meldung.gut ? " is-gut" : ""}`}>{meldung.text}</div> : null}
+        {meldung ? <div className={`og-meldung${meldung.gut ? " is-gut" : ""}`}>{zielKlartext(meldung.text)}</div> : null}
       </section>
 
       {/* ------------------------------------------------------------ Rechts */}
@@ -849,7 +943,7 @@ export function VorstandGespraech({
             </ul>
           </>
         ) : null}
-        {kombis.length ? (
+        {kombis.length && schritt !== "antwort" ? (
           <>
             <div className="ov-zw">Das würde reichen</div>
             <ul className="og-zeilen" data-testid="office-kombis">
@@ -888,7 +982,7 @@ export function VorstandGespraech({
 }
 
 /** Ein Satz: was die Bitte bewirkt, aus der Simulation (gezeigt = gebucht). */
-function wirkText(bitte: VorstandBitteArt, betrag: number | undefined, nachher: ReturnType<typeof berechneVorstandBudgetStand> | undefined, stand: ReturnType<typeof berechneVorstandBudgetStand>): string {
+function wirkText(bitte: VorstandBitteArt, betrag: number | undefined, nachher: ReturnType<typeof berechneVorstandBudgetStand> | undefined, stand: ReturnType<typeof berechneVorstandBudgetStand>, weiblich = false): string {
   switch (bitte) {
     case "sonder":
       return `+${de(betrag ?? 0)} C in den Gehaltstopf${nachher ? `: ${de(stand.gehalt.gesamt)} → ${de(nachher.gehalt.gesamt)} C` : ""}.`;
@@ -899,7 +993,7 @@ function wirkText(bitte: VorstandBitteArt, betrag: number | undefined, nachher: 
     case "alles":
       return "Freigabe 100 %, Puffer nur 5 %, dafür ein Rangziel zwei Plätze besser.";
     case "liebling":
-      return "Der Lieblingsspieler darf verkauft werden, ohne dass es Vertrauen kostet.";
+      return `${weiblich ? "Die Lieblingsspielerin" : "Der Lieblingsspieler"} darf verkauft werden, ohne dass es Vertrauen kostet.`;
     default:
       return "";
   }

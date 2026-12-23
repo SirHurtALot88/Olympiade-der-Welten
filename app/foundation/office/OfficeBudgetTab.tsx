@@ -16,7 +16,6 @@ import {
   AMBITION_FOLGE,
   AMBITION_PLAETZE,
   GEHALTSRAHMEN_FOLGE_VERFEHLT,
-  GEHALTSRAHMEN_STUFEN,
   INVESTITION_NAME,
   RUECKLAGE_STUFEN,
   type AmbitionSchritt,
@@ -205,6 +204,15 @@ function Vereinbarung({
   const invRest = inv.gesamt - (Math.max(0, h.anfangskasse - rueckhalt) * stand.wirksamerAnteil + umschichtInv);
   const gehBasis = h.tragbaresGehalt * geh.quote;
   const gehRest = geh.gesamt - (gehBasis + h.gehaltSonder + stand.kaderpflicht.zuschlagGehalt + um.aktuell);
+  // Mehr ausgegeben als der Topf heute hergibt: sagen, woraus die Ausgaben bestehen (gemeldet 23.12., Rechnung unverändert).
+  const gebaeudeKosten = (gameState.seasonState.facilityEvents ?? [])
+    .filter((e) => e.seasonId === gameState.season.id && e.teamId === teamId && !e.ausUeberschuss && Number.isFinite(e.cost))
+    .reduce((x, e) => x + e.cost, 0);
+  const transferTopfHinweis =
+    inv.ausgegeben - inv.gesamt > 0.05
+      ? ` Ausgegeben ist mehr als der Topf von heute${gebaeudeKosten > 0.05 && stand.bau.gesamt <= 0 ? `: Ablösen ${C(inv.ausgegeben - gebaeudeKosten, 1)} und Ausbau ${C(gebaeudeKosten, 1)}` : ""}. Für offene Kaderplätze kann der Vorstand zusätzlich Geld freigeben; diese Freigabe zählt heute nicht mehr mit.`
+      : "";
+
   const invZeilen = [
     { key: "kasse", l: "Kasse zum Start", w: C(h.anfangskasse, 1) },
     { key: "rl", l: "Rücklage und Gehaltspuffer", w: `−${C(rueckhalt, 1)}` },
@@ -261,9 +269,18 @@ function Vereinbarung({
       if ((stufe === "locker" || stufe === "mutig") && s.ruecklageAnzapfen.bereitsAngezapft <= 0) return null;
       return Math.max(0, s.herleitung.ruecklageZiel - s.ruecklageAnzapfen.bereitsAngezapft);
     });
-    const gehBetrag = GEHALTSRAHMEN_STUFEN.map((stufe) => standFuerWahl(gameState, teamId, { ...wahl, gehaltsrahmen: stufe })?.gehalt.gesamt ?? null);
-    return { spalten, rlBetrag, gehBetrag };
+    return { spalten, rlBetrag };
   }, [gameState, teamId, wahl, u.quoteBasis]);
+
+  // Gezeigt wird, was beim Unterschreiben zur Wahl stand. Der Spielstand hält davon nur die gewählten Töpfe fest. Die
+  // Rücklage-Stufen lassen sich in Saison 1 nachrechnen, weil sie dann allein an der Kasse zum Saisonstart hängen; der
+  // Gehaltstopf je Stufe hängt am damaligen Kader und bleibt deshalb ohne Zahl.
+  const ruecklageNachrechenbar = saisonNr === 1 && h.ruecklageQuote * h.anfangskasse >= 0.35 * h.zielgehalt;
+  const fehltImStand = "Was diese Stufe beim Unterschreiben gebracht hätte, steht nicht im Spielstand.";
+  const gehaltHeute =
+    stempel.gehaltsTopf != null && Math.abs(geh.gesamt - stempel.gehaltsTopf) > 0.05
+      ? ` Heute steht der Topf bei ${C(geh.gesamt, 1)}${h.gehaltSonder > 0.05 ? `, darin ${C(h.gehaltSonder, 1)} Sonderbudget aus dem Gespräch` : ""}.`
+      : "";
 
   const spalte = (
     titel: string,
@@ -344,7 +361,7 @@ function Vereinbarung({
           Wo du heute stehst <small>nach Spieltag {spieltag}</small>
         </div>
         <div className="obu-stand">
-          <div className="ov-box" tabIndex={0} data-bc-tip={`Unterschrieben mit ${f1(stempel.transferTopf)} C.`}>
+          <div className="ov-box" tabIndex={0} data-bc-tip={`Unterschrieben mit ${f1(stempel.transferTopf)} C.${transferTopfHinweis}`}>
             <span>Transfertopf</span>
             <b>
               {f1(inv.ausgegeben)}
@@ -472,24 +489,32 @@ function Vereinbarung({
               {spalte(
                 "Rücklage",
                 "bleibt liegen",
-                hebel.spalten.ruecklage.map((z, i) => ({
-                  key: z.schluessel,
-                  name: z.name.toLowerCase(),
-                  wert: z.schluessel === stempel.ruecklageStufe ? C(rl, 1) : hebel.rlBetrag[i] != null ? C(hebel.rlBetrag[i]!, 1) : "im Fenster",
-                  an: z.schluessel === stempel.ruecklageStufe,
-                  tip: `${z.text} · ${z.folge}${hebel.rlBetrag[i] == null && (z.schluessel === "locker" || z.schluessel === "mutig") ? " · anzapfen geht nur im Transferfenster" : ""}`,
-                })),
+                hebel.spalten.ruecklage.map((z, i) => {
+                  const an = z.schluessel === stempel.ruecklageStufe;
+                  const anzapfen = z.schluessel === "locker" || z.schluessel === "mutig";
+                  const zahl = an ? rl : ruecklageNachrechenbar && !anzapfen ? (hebel.rlBetrag[i] ?? null) : null;
+                  return {
+                    key: z.schluessel,
+                    name: z.name.toLowerCase(),
+                    wert: zahl != null ? C(zahl, 1) : "—",
+                    an,
+                    tip: `${z.text} · ${z.folge}${zahl != null ? "" : anzapfen ? " · anzapfen geht nur im Transferfenster" : ` · ${fehltImStand}`}`,
+                  };
+                }),
               )}
               {spalte(
                 "Gehaltsrahmen",
-                "Topf je Saison",
-                hebel.spalten.gehaltsrahmen.map((z, i) => ({
-                  key: z.schluessel,
-                  name: z.name,
-                  wert: hebel.gehBetrag[i] != null ? C(z.schluessel === rahmen ? geh.gesamt : hebel.gehBetrag[i]!, 1) : "—",
-                  an: z.schluessel === rahmen,
-                  tip: `${z.text} · ${z.folge}`,
-                })),
+                "beim Unterschreiben",
+                hebel.spalten.gehaltsrahmen.map((z) => {
+                  const an = z.schluessel === rahmen;
+                  return {
+                    key: z.schluessel,
+                    name: z.name,
+                    wert: an && stempel.gehaltsTopf != null ? C(stempel.gehaltsTopf, 1) : "—",
+                    an,
+                    tip: `${z.text} · ${z.folge} · ${an ? `Beim Unterschreiben vereinbart.${gehaltHeute}` : fehltImStand}`,
+                  };
+                }),
               )}
               {spalte(
                 "Geld für Gebäude",

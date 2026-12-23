@@ -384,3 +384,11 @@
 .obu-anteile__leg b {
   color: var(--bc-tinte);
 }
+
+/* Die langen Erklärungen an den beiden Töpfen links unten bleiben in der Tafel, statt am Rand abgeschnitten zu werden. */
+.bc .obu-stand > [data-bc-tip]:first-child:hover::after,
+.bc .obu-stand > [data-bc-tip]:first-child:focus-visible::after {
+  left: 0;
+  right: auto;
+  transform: none;
+}

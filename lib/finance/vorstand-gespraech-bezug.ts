@@ -7,7 +7,7 @@
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { pronomen } from "@/lib/text/pronomen";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
-import { stufeFuerVertrauen, berechneVorstandBudgetStand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { stufeFuerVertrauen, berechneVorstandBudgetStand, lesVorstandZustand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   gespraecheFrei,
   gespraecheLimit,
@@ -100,7 +100,7 @@ export function gegenleistungInfo(
       const st = nachher == null ? null : stufeFuerVertrauen(nachher, vorstandStufenFuer(gameState));
       return {
         ...basis,
-        kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe bleibt ${Math.round((st?.anteil ?? stand.anteil) * 100)} %`,
+        kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe ${st && Math.abs(st.anteil - stand.anteil) > 1e-9 ? `${Math.round(stand.anteil * 100)} → ${Math.round(st.anteil * 100)}` : `bleibt ${Math.round(stand.anteil * 100)}`} %`,
         bezug: v == null ? "−0,25 Vertrauen, gebucht bei der nächsten Festlegung." : `−0,25 Vertrauen, gebucht bei der nächsten Festlegung: ${de(v)} → ${de(nachher!, 2)}.`,
         folge: `Die Freigabe ${st && Math.abs(st.anteil - stand.anteil) > 1e-9 ? `sinkt auf ${Math.round(st.anteil * 100)} %` : `bleibt bei ${Math.round(stand.anteil * 100)} %`}.`,
       };
@@ -154,6 +154,19 @@ export function gegenleistungInfo(
 
 export type BitteKopf = { titel: string; marke: "fin" | "sport" | "kader"; markeText: string; kurz: string; preisText: string };
 
+/** Der echte Fall dieses Teams: heutige Freigabe und die eine Stufe darüber, gerechnet wie bei der Buchung. */
+function stufeKurz(gameState: GameState, teamId: string, stand: ReturnType<typeof berechneVorstandBudgetStand>): string {
+  const z = lesVorstandZustand(gameState, teamId);
+  const danach = berechneVorstandBudgetStand(
+    { ...gameState, seasonState: { ...gameState.seasonState, vorstandBudget: { ...(gameState.seasonState.vorstandBudget ?? {}), [teamId]: { ...z, stufenAnhebung: 1 } } } },
+    teamId,
+  );
+  const prozent = (v: number) => Math.round(v * 100);
+  return danach.wirksamerAnteil > stand.wirksamerAnteil + 1e-9
+    ? `Eine Stufe mehr für die ganze Saison: ${prozent(stand.wirksamerAnteil)} → ${prozent(danach.wirksamerAnteil)} %.`
+    : "Eine Stufe mehr für die ganze Saison.";
+}
+
 /** Die sechs Bitten fuer den Einstieg: Titel, Marke und Preis-Satz. */
 export function bitteKopf(gameState: GameState, teamId: string, bitte: VorstandBitteArt, charakter: GespraechCharakter): BitteKopf {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
@@ -165,13 +178,13 @@ export function bitteKopf(gameState: GameState, teamId: string, bitte: VorstandB
     case "anzapf":
       return { titel: "Notrücklage anzapfen", marke: "fin", markeText: "Geld", kurz: "Bis zur Hälfte des Rücklage-Ziels zusätzlich in den Transfertopf. Kostet Vertrauen.", preisText: `${de(5 * faktor, 1)} je Viertel` };
     case "stufe":
-      return { titel: "Freigabe anheben", marke: "fin", markeText: "Geld", kurz: "Eine Stufe mehr für die ganze Saison, zum Beispiel 80 → 90 %.", preisText: "fest 14" };
+      return { titel: "Freigabe anheben", marke: "fin", markeText: "Geld", kurz: stufeKurz(gameState, teamId, stand), preisText: "fest 14" };
     case "alles":
       return { titel: "Alles auf eine Karte", marke: "sport", markeText: "Risiko", kurz: "100 %, nur 5 % Puffer, dafür ein Ziel zwei Plätze besser.", preisText: "fest 20" };
     case "ziel":
       return { titel: "Ziel tauschen", marke: "sport", markeText: "Ziele", kurz: "Ein Saisonziel gegen ein anderes. Eigener Ablauf mit Ersatzangeboten.", preisText: "6 plus Aufschlag" };
     case "liebling":
-      return { titel: "Lieblingsspieler freigeben", marke: "kader", markeText: "Kader", kurz: `${l?.playerName ?? "Der Lieblingsspieler"} verkaufen, ohne dass es Vertrauen kostet.`, preisText: "fest 8" };
+      return { titel: "Lieblingsspieler freigeben", marke: "kader", markeText: "Kader", kurz: `${l?.playerName ?? "Den Lieblingsspieler"} verkaufen, ohne dass es Vertrauen kostet.`, preisText: "fest 8" };
   }
 }
 
