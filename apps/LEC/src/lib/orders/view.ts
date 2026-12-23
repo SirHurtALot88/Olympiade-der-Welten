@@ -50,6 +50,10 @@ export interface OrderItemView {
   ordner?: string | null;
   /** Seltenheit aus dem Titel. */
   rarity?: string | null;
+  /** Kartenart (Synchro, Xyz ...), null = unbekannt. */
+  kartenart?: string | null;
+  /** 3er-Pack (liegt nicht in den Ordnern, Chris 23.12.2026). */
+  pack?: boolean;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -109,7 +113,7 @@ type OrderRow = {
   shippedAt?: Date | null;
   country?: string | null;
   shippingPaid?: number | null;
-  items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null } | null }[];
+  items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null; packQty?: number } | null }[];
 };
 
 /** Kurzname: ohne "Yu-Gi-Oh!", Mengenvorsatz, Set-Code und alles ab Seltenheit/Zustand. */
@@ -237,7 +241,9 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
       ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null),
+      kartenart: row?.kartenart ?? null,
       rarity: rarityFromTitle(i.title),
+      pack: (i.article?.packQty ?? 1) > 1 || /^\s*[2-9]\s*x\s/i.test(i.title),
     };
   });
   const adItems = items.map((i) => itemAdRate(ctx.adHistory ?? EMPTY_AD_HISTORY, i.articleId, o.placedAt));
@@ -288,7 +294,7 @@ export function todoFor(items: OrderItemView[]): OrderTodo {
   return { kind: "nichts", text: "Nichts zu tun, Bestand reicht" };
 }
 
-export const ORDER_INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } } as const;
+export const ORDER_INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true, packQty: true } } } } } as const;
 
 /**
  * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.

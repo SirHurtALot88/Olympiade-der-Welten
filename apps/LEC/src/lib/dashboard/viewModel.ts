@@ -878,7 +878,7 @@ function lebenszyklusFelder(a: ArticleAggregate, vk: number, unitProfit: number 
 function kartenFelder(nameRaw: string, cardType: string | null | undefined) {
   const rarity = rarityFromTitle(nameRaw);
   const kartenart = kartenartOf(cardType);
-  return { rarity, kartenart, ordner: ordnerOf(rarity, kartenart) };
+  return { rarity, kartenart, ordner: ordnerOf(rarity, kartenart, nameRaw) };
 }
 
 function reorderFields(a: ArticleAggregate, coverMonths: number | null, unitProfit: number | null, paceMonth: number | null) {
