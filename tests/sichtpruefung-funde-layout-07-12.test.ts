@@ -37,15 +37,16 @@ describe("Sichtprüfung 07.12.: Layout", () => {
   });
 
   it("Saisonstand: Höhe hängt am Fenster unter dem Band (kein Seitenscroll)", () => {
-    const css = lies("app/foundation/season-v2/saisonstand-modern.css");
-    expect(css).toContain("height: max(600px, var(--fb-seiten-h,");
-    expect(css).not.toContain("calc(100vh - 215px)");
+    // Neubau 22.12.: die Wurzel ist ein `.bl` (Bestenlisten-Rahmen), dessen Höhe am Fenster hängt.
+    expect(lies("app/foundation/season-v2/SeasonStandingsModern.tsx")).toContain('className="bc bl ssn" data-testid="saisonstand-modern"');
+    expect(lies("app/foundation/bestenliste/bestenliste.css")).toContain("calc(100dvh - 152px");
+    expect(lies("app/foundation/season-v2/saisonstand-neu.css")).not.toContain("calc(100vh - 215px)");
   });
 
   it("Plus/Minus laufen über den Delta-Baustein (Bilanz, Fit, Heat, Abstand)", () => {
     expect(lies("components/foundation/historie/historie-bits.tsx")).toContain("deltaKlasse");
     expect(lies("app/foundation/shared/FitMarke.tsx")).toContain("deltaKlasse");
     expect(lies("app/foundation/training-modern/PlanR2.tsx")).toContain("deltaKlasse");
-    expect(lies("app/foundation/season-v2/SeasonStandingsModern.tsx")).toMatch(/ssm-abst bc-delta/);
+    expect(lies("app/foundation/season-v2/saisonstand/Tabelle.tsx")).toContain("<Delta wert={");
   });
 });
