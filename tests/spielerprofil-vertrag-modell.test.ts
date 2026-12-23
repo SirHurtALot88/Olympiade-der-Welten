@@ -90,4 +90,15 @@ describe("Reiter Vertrag: Rechnung", () => {
     expect(text).not.toContain("6,1");
     expect(text).toContain("Gehalt verdeckt");
   });
+
+  it("fremd im Scouting-Nebel: die Abloese steht nur als Spanne im Fahrplan, auch im Hover", () => {
+    const nebel = { richtpreis: 20, marktwert: 22, faktoren: { vertrag: 0.9 }, restSaisons: 0.85, abloesefrei: false, hover: "", spanne: { von: 16, bis: 24 } } as never;
+    const zellen = baueFahrplan({ ...eingabe(false), abloese: nebel }).bahnen.find((b) => b.name === "Ablöse etwa")!.segmente;
+    expect(zellen.length).toBeGreaterThan(0);
+    for (const z of zellen.filter((s) => s.text !== "0")) {
+      expect(z.text).toMatch(/^\d+–\d+$/);
+      const hover = z.tip!.zeilen!.map((zeile) => String(zeile[1])).find((t) => t.endsWith(" C"))!;
+      expect(hover).toMatch(/^\d+–\d+ C$/);
+    }
+  });
 });

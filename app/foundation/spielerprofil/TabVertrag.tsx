@@ -276,6 +276,8 @@ function MitVertrag({
   const abloese = data.transferContext.abloese && !data.transferContext.abloese.abloesefrei ? data.transferContext.abloese : null;
   const spanne = abloese?.spanne ?? null;
   const vkText = !abloese ? null : spanne ? `${zahl(spanne.von, 0)} bis ${zahl(spanne.bis, 0)} C` : c(abloese.richtpreis);
+  /** Vor einer Spanne steht kein „≈“: sie ist selbst schon die Ungefaehr-Angabe (Scouting-Nebel). */
+  const vkRund = vkText == null ? null : spanne ? vkText : `≈ ${vkText}`;
   const vkWinter =
     abloese && zeit.mitte != null && zeit.gespielt < zeit.mitte
       ? verkaufswertAm(gameState, abloese.richtpreis, abloese.restSaisons, zeit.vollRest, zeit.spieltage, zeit.mitte + 1)
@@ -386,7 +388,8 @@ function MitVertrag({
   const delta = eigen && data.purchasePrice != null && data.marketValue != null ? data.marketValue - data.purchasePrice : null;
   const marktwertKachel: Kachel = {
     titel: "Marktwert",
-    wert: marktwertGeld(data.marketValue, data.marktwertSpanne, 1),
+    // Eine Spanne mit Nachkommastellen passt nicht in die Kachel; der Hover nennt sie genau.
+    wert: marktwertGeld(data.marketValue, data.marktwertSpanne, data.marktwertSpanne && !data.marktwertSpanne.exakt ? 0 : 1),
     satz:
       delta != null ? (
         <>gekauft für {c(data.purchasePrice)} · <span className={delta >= 0 ? "is-plus" : "is-minus"}>{delta >= 0 ? "▲" : "▼"} {vz(delta)}</span></>
@@ -410,7 +413,7 @@ function MitVertrag({
   const vkKachel: Kachel | null = abloese
     ? {
         titel: eigen ? "Verkauf bringt" : "Kauf kostet",
-        wert: <span data-testid="spielerprofil-richtpreis-abloese">≈ {vkText}</span>,
+        wert: <span data-testid="spielerprofil-richtpreis-abloese">{vkRund}</span>,
         satz: (
           <>
             {vkAnteil != null ? <><b>{vkAnteil} %</b> vom Marktwert</> : eigen ? "Verkaufswert heute" : "Ablöse an den Klub"}
@@ -539,7 +542,7 @@ function MitVertrag({
       knopf: "Verkaufen",
       gesperrt: !aktionen.darfHandeln,
       marke: { art: "gold", text: naechstesFenster },
-      gross: vkText ? `≈ ${vkText}` : "–",
+      gross: vkRund ?? "–",
       grossText: "bringt ein Verkauf heute",
       fakten: [
         ["Gegen Kaufpreis", abloese && data.purchasePrice != null ? vzC(abloese.richtpreis - data.purchasePrice) : "–"],
@@ -616,7 +619,7 @@ function MitVertrag({
         art: "haupt",
         gesperrt,
         marke: gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: naechstesFenster },
-        gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkText ? `≈ ${vkText}` : "–",
+        gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkRund ?? "–",
         grossText: gebot ? "dein Gebot" : "Ablöse an den Klub",
         fakten: [
           ["Frei für Ablösen", geldFrei != null ? c(geldFrei) : "–"],
@@ -635,7 +638,7 @@ function MitVertrag({
         art: "haupt",
         gesperrt: true,
         marke: { art: "zu", text: `ab Spieltag ${angebotAbSpieltag}` },
-        gross: vkText ? `≈ ${vkText}` : "–",
+        gross: vkRund ?? "–",
         grossText: "Ablöse an den Klub",
         fakten: [["Frei für Ablösen", geldFrei != null ? c(geldFrei) : "–"], ["Gehalt frei", gehaltFrei != null ? c(gehaltFrei) : "–"], ["Kader", `${kaderNamen.length} auf ${kaderNamen.length + 1}`]],
         tip: { titel: "Angebot an den Klub", hinweis: `In diesem Spielstand gibt es Angebote direkt aus dem Profil ab Spieltag ${angebotAbSpieltag}.` },
@@ -701,6 +704,13 @@ function MitVertrag({
         ? { label: titel, text: `${zahl(spanne.von, 0)}–${zahl(spanne.bis, 0)}`, wert: spanne.bis, von: spanne.von, art: "nebel", tip: { titel, zeilen: [["Spanne", vkText ?? "–"]], hinweis: abloese.hover } }
         : { label: titel, text: zahl1(abloese.richtpreis), wert: abloese.richtpreis, art: "vk", tip: { titel, zeilen: [["Marktwert", c(data.marketValue)], ["Vertragslage", `× ${zahl(abloese.faktoren.vertrag, 2)}`], [titel, c(abloese.richtpreis)]], hinweis: abloese.hover } },
     );
+    if (spanne && zeit.mitte != null && zeit.gespielt < zeit.mitte) {
+      const winter = (basis: number) => verkaufswertAm(gameState, basis, abloese.restSaisons, zeit.vollRest, zeit.spieltage, zeit.mitte! + 1);
+      const von = winter(spanne.von);
+      const bis = winter(spanne.bis);
+      const wTitel = eigen ? "Verkaufswert im Winterfenster" : "Ablöse im Winterfenster";
+      if (von != null && bis != null) saeulen.push({ label: "Winterfenster", text: `${zahl(von, 0)}–${zahl(bis, 0)}`, wert: bis, von, art: "nebel", tip: { titel: wTitel, zeilen: [["Spanne", `${zahl(von, 0)} bis ${zahl(bis, 0)} C`]], hinweis: "Gerechnet mit dem Marktwert von heute." } });
+    }
     if (vkWinter != null && !spanne) saeulen.push({ label: "Winterfenster", text: zahl1(vkWinter), wert: vkWinter, art: "vk blass", tip: { titel: "Verkaufswert im Winterfenster", zeilen: [["Heute", c(abloese.richtpreis)], ["Im Winterfenster", c(vkWinter)]], hinweis: "Gerechnet mit dem Marktwert von heute." } });
     if (vorvertrag && zeit.letztesJahr && zeit.mitte != null) saeulen.push({ label: `ab Spieltag ${zeit.mitte + 1}`, text: "0", wert: 0, art: "zu", tip: { titel: "Nach dem Winterfenster", zeilen: [["Ablöse", "0 C"]], hinweis: "Im letzten Vertragsjahr zahlt nach dem Winterfenster niemand mehr Ablöse." } });
   }
