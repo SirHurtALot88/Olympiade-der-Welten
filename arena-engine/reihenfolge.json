@@ -967,6 +967,15 @@
       "inhalt": "Basketball Iso (22.12., hash-aus): Halle, Parkett, Zuschauer, Koerbe, Ball, Aktionen auf der Feld-Iso-Buehne"
     },
     {
+      "datei": "61-33-basketball-dreier-iso.js",
+      "anker": "  // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball-Dreier Iso (23.12., hash-aus): zwei Halbfelder auf der Feld-Iso-Buehne, Ballstaender, Flug, Treffer und Fehlwurf am Korb, Werfer-Anzeigen"
+    },
+    {
       "datei": "61-32-hockey-iso.js",
       "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
       "davor": 0,

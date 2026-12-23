@@ -17845,7 +17845,7 @@
       }
       if(e.tor){ fsPunkte[e.seite]+=e.wert; BD.punkte[e.seite]+=e.wert; }
       if(!stumm&&e.tor&&e.art!=="normal"){
-        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"korb");
+        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den 3-Punkte-Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"korb");
       }
     }
   }
@@ -18001,6 +18001,9 @@
   }
   function zeichneDreier(){
     if(!BD)return;
+    // <hash-aus> DREIER ISO (23.12., 61-33): reine Anzeige auf der Feld-Iso-Buehne; die Zeichnung darunter ist der Rueckweg (?feldiso=0).
+    const iso=feldIsoCfg(); if(iso){ feldIsoZeichnen(iso); bdIsoUeber(); return; }
+    // </hash-aus>
     const tt=fsT, f=bdFensterJetzt(tt), R=BD_REGEL, F=BK_FIBA;
     bodenFeldspiel();
     for(const links of [true,false])zeichneKorbAnlage(links,"hinten");
@@ -18107,6 +18110,9 @@
       clock.textContent=done?"Dreier-Shootout · Ende":f?(bdFensterText(f).kopf+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
     }
     const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    // <hash-aus> DREIER (23.12.): ein angehaltenes Duell ist nicht "bereit"; oben steht dann weiter "läuft". Reine Anzeige.
+    if(ph&&!done&&!running&&f&&fsT>=f.start&&fsT<f.ende)ph.textContent="läuft";
+    // </hash-aus>
     if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
     const st=fsStand();
     const sc=document.getElementById("score");
@@ -18137,17 +18143,17 @@
       z:BD.zahl.get(u)||{},imp:feldspielWert(u,"basketball")}));
     return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
       spalten:[
-        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, tiefer Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
+        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, 3-Punkte-Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
         {id:"wue", kopf:"Wü", titel:"Würfe", wert:z=>z.z.wuerfe||null},
         {id:"tr", kopf:"Tr", titel:"Treffer", wert:z=>z.z.treffer||null},
         {id:"trp", kopf:"Tr%", titel:"Trefferquote", wert:z=>z.z.wuerfe?Math.round(z.z.treffer/z.z.wuerfe*100):null, fmt:v=>v+"%"},
         {id:"gue", kopf:"Güte", top:true, titel:"Wurfgüte: erwartete Punkte aus der Trefferchance jedes Wurfs (glatt durch / Ring / daneben) -- fließt in den Spielerwert, nicht ins Ergebnis", wert:z=>z.z.xp||null, fmt:v=>v.toFixed(1)},
         {id:"mb", kopf:"MB", titel:"Moneyball: Treffer / Versuche", wert:z=>z.z.money?(z.z.moneyT+"/"+z.z.money):null},
-        {id:"tf", kopf:"3er", titel:"tiefe Bälle (3 Punkte): Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
+        {id:"tf", kopf:"3er", titel:"3-Punkte-Bälle: Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
         {id:"sf", kopf:"SF", titel:"Schnellfeuer (Nebenweg): Würfe mit kurzer Auslösezeit", wert:z=>z.z.schnell||null},
         {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: ¼ Treffer-Punkte + ¾ Wurfgüte", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
+      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei 3-Punkte-Bälle, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
   }
 
   // ===================================================================================
@@ -72782,17 +72788,28 @@
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
   // Wahlweise: sprung(u) Sprunghoehe in Bildpunkten (Figur hebt ab, Schatten bleibt), blick(u) Figur, zu der eine stehende schaut,
   //   schild(u,traegt) Schildtext statt Kuerzel, beideRichtungen Entzerrung laengs UND quer, ballVorn Ball liegt ueber allen Figuren,
-  //   rand {seite,oben,unten} eigener Bildrand fuer passen().
+  //   rand {seite,oben,unten} eigener Bildrand fuer passen(); statt seite auch links/rechts einzeln (Teilbild, das aussen unter den
+  //                          Spielerkarten liegt).
   //   figur(kr,u,px,py,zeichnen) optional: die Figur mit eigenem Geraet rahmen (Hockey zeichnet den Schlaeger selbst)
   //   ganz()                 optional: [[schluessel,x,y]] Figuren, die nie angeschnitten sein duerfen
   //   schnell                optional: Kamera-Rate, solange Verlangtes ausserhalb des Bildes liegt
   //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
+  //   laufGezeigt            optional: die Laufrichtung folgt der gezeigten Stelle (stellung) statt der gerechneten
+  //   wer(u)                 optional: nur diese Figuren zeigen (z. B. je Bildhaelfte eine Seite)
+  //   fenster()              optional statt allem anderen: [{x,w,cfg}] - das Bild in Teilbilder nebeneinander (Breite in Leinwandpunkten),
+  //                          jedes mit eigener cfg und eigener Kamera (Basketball-Dreier 61-33: zwei Halbfelder). Die Teil-cfg muss
+  //                          stehen bleiben (ein Objekt, nicht je Bild neu), sonst springt ihre Kamera.
+  // MEHRERE FORMATE JE DISZIPLIN: jede Anmeldung mit derselben Disziplin kommt dazu; gezeigt wird die erste, deren aktiv() zutrifft
+  // (Basketball: Feldspiel 61-32, Dreier 61-33). Ein neues Format (Goal Line, Penalty) meldet sich genauso an und zeichnet ueber
+  // feldIsoCfg()/feldIsoZeichnen() aus seiner eigenen Zeichenfunktion.
   // Standard ist AN (seit 22.12.). Rueckweg auf die alte Ansicht: ?feldiso=0, localStorage "olyFeldIso"="0" oder die Sonde feldBild("alt").
   const FELD_ISO_BUEHNEN=Object.create(null);
-  function feldIsoAnmelden(d,cfg){ FELD_ISO_BUEHNEN[d]=cfg; }
+  function feldIsoAnmelden(d,cfg){ (FELD_ISO_BUEHNEN[d]=FELD_ISO_BUEHNEN[d]||[]).push(cfg); }
   let feldIsoWunsch=null;              // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
-  let feldIsoKameraStand=null;         // {d,x,y,t,kr}: nur Anzeige
+  let feldIsoKameraStand=null;         // {d,x,y,t,kr}: die zuletzt gestellte Kamera, nur Anzeige
+  let feldIsoKameraStaende=[];         // je Teilbild eine (Stelle 0 = ganzes Bild)
+  let feldIsoTeile=[];                 // [{x,w,kr}] der Teilbilder im letzten Bild (Klick-Umrechnung)
   let feldIsoSpur=new WeakMap();       // Figur -> {t,x,y,dx,dy} fuer die Laufrichtung (nur Anzeige)
   let feldIsoVersatz=new WeakMap();    // Figur -> {x,y}: Entzerrung im Bild
   function feldIsoGewaehlt(){
@@ -72805,8 +72822,8 @@
   }
   // cfg.aktiv() (optional): ein Format derselben Disziplin, das seine eigene Ansicht hat, bleibt dabei.
   function feldIsoCfg(){
-    const c=(istFeldspiel(disc)&&feldIsoGewaehlt())?(FELD_ISO_BUEHNEN[feldspielDisc]||null):null;
-    return c&&(!c.aktiv||c.aktiv())?c:null;
+    if(!istFeldspiel(disc)||!feldIsoGewaehlt())return null;
+    return (FELD_ISO_BUEHNEN[feldspielDisc]||[]).find(c=>!c.aktiv||c.aktiv())||null;
   }
   // "2. Versuch, noch 9 Yards" (Football in der Iso-Ansicht)
   const feldIsoDownText=(fb)=>fb.down+". Versuch, noch "+fb.toGo+(fb.toGo===1?" Yard":" Yards");
@@ -72819,27 +72836,30 @@
   let feldIsoBildPunkte=[];            // Fusspunkte der Figuren im letzten Bild, nach der Entzerrung (nur Anzeige)
   let feldIsoWortOrte=[];              // Kaestchen der Ausrufe im laufenden Bild: je Stelle hoechstens einer (nur Anzeige)
   const feldIsoWortFrei=(x,y,w)=>!feldIsoWortOrte.some(o=>Math.abs(o.x-x)<(o.w+w)/2+6&&Math.abs(o.y-y)<28);
-  function feldIsoKamera(cfg){
+  function feldIsoKamera(cfg,teil){
     const ans=KERN_ANSICHTEN.raute, m=cfg.mass(), mx=m.mx, my=m.my, punkte=cfg.passen?cfg.passen():null, R=cfg.rand||FELD_ISO_RAND;
-    let T=cfg.T, zx, zy, bildMitte=cfg.bildMitte||0.55;
+    const X0=teil?teil.x:0, VW=teil?teil.w:W, stelle=teil?teil.stelle:0;
+    let T=cfg.T, zx, zy, bildMitte=cfg.bildMitte||0.55, bildDx=0;
+    const randL=R.links!=null?R.links:R.seite, randR=R.rechts!=null?R.rechts:R.seite;
     // Umriss der Punkte in Bodeneinheiten (T=1), daraus Zoom und Mitte
     const fassen=(liste)=>{
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,y] of liste){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(W-2*R.seite)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
+      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
       bildMitte=(R.oben+(H-R.oben-R.unten)/2)/H;
+      bildDx=(randL-randR)/2;
     };
     // wo ein Leinwandpunkt der Simulation mit Kamera (x,y,T) im Bild liegt
-    const imBild=(x,y,kx,ky,kT)=>[W/2+kT*(ans.a*(x-kx)*mx+ans.c*(y-ky)*my), H*bildMitte+kT*(ans.b*(x-kx)*mx+ans.d*(y-ky)*my)];
+    const imBild=(x,y,kx,ky,kT)=>[VW/2+bildDx+kT*(ans.a*(x-kx)*mx+ans.c*(y-ky)*my), H*bildMitte+kT*(ans.b*(x-kx)*mx+ans.d*(y-ky)*my)];
     if(punkte&&punkte.length){
       fassen(punkte);
       // cfg.ganz(): [[schluessel,x,y]] - Figuren, die nie halb abgeschnitten sein duerfen (Torwarte): waeren sie es, kommen sie ganz ins Bild.
       const dazu=[];
       for(const [wer,x,y] of (cfg.ganz?cfg.ganz():[])){
         const [sx,sy]=imBild(x,y,zx,zy,T), hoch=92*(cfg.fig||1)*Math.sqrt(T/cfg.T), alt=feldIsoGanzMerk.get(wer);
-        const angeschnitten=sx>-20&&sx<W+20&&sy>6&&sy-hoch<4;   // nur der Kopf oben unter der Anzeige abgeschnitten
+        const angeschnitten=sx>-20&&sx<VW+20&&sy>6&&sy-hoch<4;   // nur der Kopf oben unter der Anzeige abgeschnitten
         if(angeschnitten)feldIsoGanzMerk.set(wer,fsT);
         if(angeschnitten||(alt!=null&&fsT>=alt&&fsT-alt<1.5))dazu.push([x,y]);
       }
@@ -72848,38 +72868,41 @@
       const z=cfg.ziel(), g=cfg.grenzen();
       zx=Math.max(g.x0,Math.min(g.x1,z.x)); zy=Math.max(g.y0,Math.min(g.y1,z.y));
     }
-    let s=feldIsoKameraStand;
+    let s=feldIsoKameraStaende[stelle];
     const dt=s?fsT-s.t:0;
-    if(!s||s.d!==feldspielDisc||dt<0||dt>1.5)s=feldIsoKameraStand={d:feldspielDisc,x:zx,y:zy,T,t:fsT};
+    if(!s||s.d!==feldspielDisc||s.cfg!==cfg||dt<0||dt>1.5)s={d:feldspielDisc,cfg,x:zx,y:zy,T,t:fsT};
     else{
       // cfg.schnell: liegt etwas Verlangtes ausserhalb des Bildes (langer Pass), faehrt die Kamera sofort hin.
-      const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<R.seite*0.5||sx>W-R.seite*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
+      const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<randL*0.5||sx>VW-randR*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
       const d=draussen?cfg.schnell:(cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
       s.x+=(zx-s.x)*a; s.y+=(zy-s.y)*a; s.T+=(T-s.T)*az; s.t=fsT;
     }
+    feldIsoKameraStaende[stelle]=feldIsoKameraStand=s;
     T=s.T;
-    const ex=W/2-T*(ans.a*s.x*mx+ans.c*s.y*my), ey=H*bildMitte-T*(ans.b*s.x*mx+ans.d*s.y*my), fig=(cfg.fig||1)*Math.sqrt(T/cfg.T);
+    const ex=X0+VW/2+bildDx-T*(ans.a*s.x*mx+ans.c*s.y*my), ey=H*bildMitte-T*(ans.b*s.x*mx+ans.d*s.y*my), fig=(cfg.fig||1)*Math.sqrt(T/cfg.T);
     return {ans,disc:feldspielDisc,T,ex,ey,mx,my,
       m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
       koerperHoch:19,fig,mass:T*0.021,ringRx:ans.ringRx*0.5*T,ringRy:ans.ringRy*0.5*T};
   }
   // Bild -> Leinwandpunkt der Simulation (Klick auf eine Figur). Klick auf die Koerpermitte zaehlt wie in der alten Ansicht.
   function feldIsoInvers(px,py){
-    const kr=feldIsoKameraStand&&feldIsoKameraStand.kr;
+    const im=feldIsoTeile.find(t=>px>=t.x&&px<t.x+t.w);
+    const kr=im?im.kr:feldIsoKameraStand&&feldIsoKameraStand.kr;
     if(!kr)return {x:px,y:py};
     const [a,b,c,d,ex,ey]=kr.m, det=a*d-b*c, qx=px-ex, qy=py+kr.koerperHoch*kr.fig-ey;
     return {x:(d*qx-c*qy)/det, y:(a*qy-b*qx)/det};
   }
 
   // ---- Laufrichtung aus der eigenen Spur (Leinwandpunkte); Spruenge (neue Aufstellung) zaehlen nicht als Laufen -----------
-  function feldIsoLauf(u){
+  function feldIsoLauf(u,ort){
+    const o=ort||u;
     let s=feldIsoSpur.get(u);
-    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:u.x,y:u.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
-    const dt=fsT-s.t, dx=u.x-s.x, dy=u.y-s.y, d=Math.hypot(dx,dy);
-    if(d>60){ s.t=fsT; s.x=u.x; s.y=u.y; s.dx=0; s.dy=0; return s; }
+    if(!s||fsT<s.t||fsT-s.t>1.5){ s={t:fsT,x:o.x,y:o.y,dx:0,dy:0}; feldIsoSpur.set(u,s); return s; }
+    const dt=fsT-s.t, dx=o.x-s.x, dy=o.y-s.y, d=Math.hypot(dx,dy);
+    if(d>60){ s.t=fsT; s.x=o.x; s.y=o.y; s.dx=0; s.dy=0; return s; }
     if(dt>=0.1){
       if(d/dt>10){ s.dx=dx/d*12; s.dy=dy/d*12; } else { s.dx=0; s.dy=0; }
-      s.t=fsT; s.x=u.x; s.y=u.y;
+      s.t=fsT; s.x=o.x; s.y=o.y;
     }
     return s;
   }
@@ -72887,8 +72910,8 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick){
-    const s=feldIsoLauf(u), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
@@ -72957,10 +72980,18 @@
   }
 
   // ---- Das Bild ------------------------------------------------------------------------------------------
-  function feldIsoZeichnen(cfg){
-    const kr=feldIsoKamera(cfg);
+  function feldIsoZeichnen(cfg,teil){
+    if(cfg.fenster){
+      feldIsoTeile=[];
+      cfg.fenster().forEach((f,i)=>feldIsoZeichnen(f.cfg,{x:f.x,w:f.w,stelle:i+1}));
+      return;
+    }
+    if(!teil)feldIsoTeile=[];
+    const kr=feldIsoKamera(cfg,teil);
     feldIsoKameraStand.kr=kr;
+    if(teil)feldIsoTeile.push({x:teil.x,w:teil.w,kr});
     ctx.save();
+    if(teil){ ctx.beginPath(); ctx.rect(teil.x,0,teil.w,H); ctx.clip(); }
     ctx.fillStyle="#0a120d"; ctx.fillRect(0,0,W,H);
     ctx.imageSmoothingEnabled=false;
     if(cfg.hintergrund)cfg.hintergrund(kr);
@@ -72969,8 +73000,9 @@
     // Spieler mit Bildtiefe, im Bild entzerrt (Simulation unberuehrt): niemand steht in einem anderen.
     const punkte=[];
     for(let side=0;side<2;side++)for(const u of FSTEAM[side]){
+      if(cfg.wer&&!cfg.wer(u))continue;
       const z=cfg.stellung?cfg.stellung(u):null, p=kernPunkt(kr,z?z.x:u.x,z?z.y:u.y);
-      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1]});
+      punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1],ort:cfg.laufGezeigt?z:null});
     }
     { const n=Math.hypot(kr.m[2],kr.m[3])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[2]/n,kr.m[3]/n,cfg.frei);
       if(cfg.beideRichtungen){ const l=Math.hypot(kr.m[0],kr.m[1])||1; feldIsoEntzerren(punkte,cfg.abstand||32,kr.m[0]/l,kr.m[1]/l,cfg.frei); } }
@@ -73023,7 +73055,7 @@
       const alpha=q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -73353,7 +73385,7 @@
   // ==================== BASKETBALL IN DER RAUTE: HALLE, PARKETT, KOERBE, BALL ================================================================
   // Gezeigt wird nur, was der Motor rechnet: Positionen und Deckung (FSTEAM), Ball (fsBall, fsLive.ball), Wurf-/Pass-Flug, Freiwurf,
   // Schiedsrichter (fsSchiri) und die Schwebetexte. Weltmass = Meter (BK_FIBA: 28 x 15 m). Zuschauer und Schiri kommen aus 61-31 bzw. 61-30.
-  // Der Dreier-Shootout (32-02) zeichnet weiter selbst. Schalter und Rueckweg: s. 61-30.
+  // Der Dreier-Shootout (32-02) hat auf derselben Halle seine eigene Anmeldung (61-33). Schalter und Rueckweg: s. 61-30.
   const bbIsoZpm=(kr)=>30*kr.fig;                        // Bildpunkte je Meter Hoehe (Figur etwa 2 m)
   const bbIsoP=(kr,x,y,h)=>{ const p=kernPunkt(kr,x,y); p[1]-=(h||0)*bbIsoZpm(kr); return p; };
   const bbIsoMeter=(a,b)=>Math.hypot((a.x-b.x)/BK_FIBA.mx,(a.y-b.y)/BK_FIBA.my);
@@ -73379,6 +73411,7 @@
   }
   // Seite, die gerade jubelt (letzter Korb): 0 Heim, 1 Gast, sonst -1
   function bbIsoJubel(){
+    if(BD)return bdIsoJubel();   // Dreier (61-33): dort gibt es keine Korb-Effekte, der letzte Treffer steht in BD.wuerfe
     const e=bkFx.length?bkFx[bkFx.length-1]:null;
     return e&&e.art==="treffer"&&bkAnzeigeUhr-e.t0<1.6?(e.links?1:0):-1;
   }
@@ -73398,7 +73431,7 @@
     if(px<-90||px>W+90||py<-10||py>H+90)return;
     const B=bbIsoFanBilder()[blick], im=B[Math.floor(hash*997)%B.length]; if(!feldIsoDa(im))return;
     const f=1.22*kr.fig, bw=im.naturalWidth*f, bh=im.naturalHeight*f;
-    const hops=bbIsoJubel()===side?Math.abs(Math.sin(bkAnzeigeUhr*9+hash*7))*9*kr.fig:Math.sin(fsT*(2+hash*2)+hash*40)>0.95?3:0;
+    const hops=bbIsoJubel()===side?Math.abs(Math.sin((BD?fsT:bkAnzeigeUhr)*9+hash*7))*9*kr.fig:Math.sin(fsT*(2+hash*2)+hash*40)>0.95?3:0;
     ctx.save(); ctx.translate(px,py-hops); if(spiegeln)ctx.scale(-1,1);
     ctx.drawImage(dunkel?bbIsoDunkel(im):im,-bw/2,-bh,bw,bh); ctx.restore();
     if(hash>0.62){
@@ -73556,11 +73589,12 @@
   // ---- Korbanlage, gezeichnet (Pfosten, Glasbrett, Ring, Netz) --------------------------------------------------------------
   // Zwei Ebenen: "hinten" wird mit den Figuren nach Tiefe sortiert, "vorn" (Ringrand, vorderes Netz, beim rechten Korb das Brett) liegt ueber dem Ball.
   function bbIsoKorb(kr,links,vorne){
-    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?-1:1, rx=0.36*F.mx, ry=0.36*F.my, wk=bkRingWackeln(links);
+    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?-1:1, rx=0.36*F.mx, ry=0.36*F.my;
+    const wk=BD?bdIsoKorbStand(links):bkRingWackeln(links);   // Dreier (61-33) rechnet Ring und Netz aus seinen Wuerfen
     const ring=(w,h,f)=>{ const p=bbIsoP(kr,kx+Math.cos(w)*rx*(f||1),my+Math.sin(w)*ry*(f||1),h); return [p[0]+wk.dx*kr.fig,p[1]+wk.dy*kr.fig*1.4]; };
     // hinten = weiter weg von der Kamera (kleineres x+y im Boden)
     const von=vorne?-Math.PI/4:Math.PI*3/4, bogen=(h,f)=>{ const l=[]; for(let i=0;i<=10;i++)l.push(ring(von+Math.PI*i/10,h,f)); return l; };
-    const netz=bkNetzZustand(links), unten=2.55-netz*0.18;
+    const netz=BD?wk.netz:bkNetzZustand(links), unten=2.55-netz*0.18;
     const bx=kx+z*0.4*F.mx, sx=(links?W*0.06:W*0.94)+z*0.7*F.mx;
     const brett=()=>{
       const e=(dy,h)=>bbIsoP(kr,bx,my+dy*F.my,h);
@@ -73815,12 +73849,289 @@
     return punkte;
   }
   feldIsoAnmelden("basketball",{
-    aktiv:()=>!BD,   // der Dreier-Shootout (32-02) hat seine eigene Ansicht
+    aktiv:()=>!BD,   // der Dreier-Shootout meldet sich selbst an (61-33)
     T:72, Tmin:30, fig:1.25, daempfung:3.5, abstand:66, versatz:86, rand:{seite:80,oben:104,unten:36}, beideRichtungen:true, ballVorn:true,
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     passen:bbIsoPassen,
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
     sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken
+  });
+  // </hash-aus>
+  // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.
+  // ==================== DREIER IN DER RAUTE: ZWEI HALBFELDER, BALLSTAENDER, FLUG, TREFFER AM KORB =====================================
+  // Beide Schuetzen werfen gleichzeitig auf ihren eigenen Korb, die Koerbe liegen 28 m auseinander. Deshalb zwei Teilbilder (cfg.fenster):
+  // links das Halbfeld der Heimseite, rechts das der Gastseite, je mit eigener stehender Kamera. So stehen Werfer, Staender und Korb gross und
+  // zusammen im Bild. Halle, Parkett, Zuschauer und Koerbe sind die des Feldspiels (61-32), neu sind nur Staender, Baelle und die Anzeigen.
+  // Gezeigt wird nur, was der Motor vorab gerechnet hat: Wege (bdFigurenSetzen), Wuerfe (BD.wuerfe), Zaehler. Rueckweg wie 61-30: ?feldiso=0.
+  const bdIsoZ=(seite)=>seite===0?1:-1;
+  const BD_ISO_RAND=180;   // Leinwandpunkte am Aussenrand, die bei 1920 und HUD 80 % unter den Spielerlisten liegen
+  const bdIsoKorbPunkt=(seite)=>({x:bdKorbX(seite),y:H/2});
+  // Stellung in Metern relativ zum eigenen Korb (wie BD.wege): wx Richtung Feldmitte, wy quer.
+  const bdIsoWelt=(u)=>({wx:(u.x-bdKorbX(u.side))*bdIsoZ(u.side)/BK_FIBA.mx, wy:(u.y-H/2)/BK_FIBA.my});
+  // Warteplatz: wer nicht dran ist, steht hinter den Staendern Richtung Mittellinie im eigenen Halbfeld. So bleibt er ganz im Teilbild und
+  // unter keiner Anzeige (die Bank der alten Ansicht laege am Bildrand unter den Spielerkarten).
+  const bdIsoWarteplatz=(seite,i)=>bdPx(seite,11.3,-5.5+i*1.1);
+  function bdIsoStellung(u){
+    const w=bdIsoWelt(u), k=Math.max(0,Math.min(1,(-w.wy-6.2)/1.7));
+    if(k<=0)return null;
+    const p=bdIsoWarteplatz(u.side,Math.max(0,(FSTEAM[u.side]||[]).indexOf(u)));
+    return {x:u.x+(p.x-u.x)*k, y:u.y+(p.y-u.y)*k};
+  }
+  // Ballstaender neben dem Werfer, auf der Seite, die im Bild hinter ihm liegt. Er zeigt zum Korb.
+  function bdIsoStaenderOrt(seite,st,abstand){
+    const sp=bdStaender(st), a=BD_WINKEL[st]*Math.PI/180;
+    let tx=-Math.sin(a), ty=Math.cos(a);
+    if(tx*bdIsoZ(seite)+ty>0){ tx=-tx; ty=-ty; }
+    return {wx:sp.wx+tx*abstand, wy:sp.wy+ty*abstand, rx:Math.cos(a), ry:Math.sin(a)};
+  }
+  function bdIsoTiefOrt(seite,st){
+    const tp=bdTiefPunkt(st), a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180;
+    let tx=-Math.sin(a), ty=Math.cos(a);
+    if(tx*bdIsoZ(seite)+ty>0){ tx=-tx; ty=-ty; }
+    return {wx:tp.wx+tx*0.75, wy:tp.wy+ty*0.75};
+  }
+  // Der Wurf, den ein Schuetze gerade vorbereitet (sonst sein letzter) - daraus die aktuelle Station.
+  function bdIsoWurfJetzt(u,f,tt){
+    let letzter=null;
+    for(const e of BD.wuerfe){
+      if(e.schuetze!==u||e.fenster!==f.nr)continue;
+      if(e.tRel>tt){ return letzter&&tt<letzter.tRel+0.15?letzter:e; }
+      letzter=e;
+    }
+    return letzter;
+  }
+  function bdIsoLetzterEinschlag(seite,dauer){
+    for(let i=BD.wuerfe.length-1;i>=0;i--){ const e=BD.wuerfe[i]; if(e.seite===seite&&e.tAus<=fsT&&fsT-e.tAus<dauer)return e; }
+    return null;
+  }
+  // Ring und Netz aus den Wuerfen (61-32 fragt hier, weil es im Dreier keine Korb-Effekte gibt).
+  function bdIsoKorbStand(links){
+    const aus={dx:0,dy:0,rot:0,netz:0}, e=BD?bdIsoLetzterEinschlag(links?0:1,0.7):null;
+    if(!e)return aus;
+    const d=fsT-e.tAus;
+    if(e.tor)aus.netz=Math.sin(Math.min(1,d/0.5)*Math.PI);
+    else if(e.p>=0.5){ const amp=3.4*Math.exp(-d*5.5); aus.dy=Math.sin(d*38)*amp; aus.dx=Math.sin(d*29+1)*amp*0.35; }
+    return aus;
+  }
+  function bdIsoJubel(){
+    for(let i=BD.wuerfe.length-1;i>=0;i--){ const e=BD.wuerfe[i]; if(e.tor&&e.tAus<=fsT&&fsT-e.tAus<1.2)return e.seite; }
+    return -1;
+  }
+
+  // ---- Ball ----------------------------------------------------------------------------------------------------
+  function bdIsoBallMalen(px,py,r,gold){
+    bbIsoBallMalen(px,py,r);
+    if(!gold)return;
+    ctx.save(); ctx.globalAlpha=0.62; ctx.fillStyle="#ffcf2e"; ctx.beginPath(); ctx.arc(px,py,r,0,6.3); ctx.fill();
+    ctx.globalAlpha=1; ctx.strokeStyle="#fff3b0"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(px,py,r+0.6,0,6.3); ctx.stroke(); ctx.restore();
+  }
+  const bdIsoGold=(art)=>art!=="normal";
+  // Ball im Flug und nach dem Einschlag. Ziel: Ring (Treffer und Ringtreffer) oder daneben. Rueckgabe null, wenn er nicht mehr zu sehen ist.
+  function bdIsoFlugLage(kr,e,tt){
+    const kx=bdKorbX(e.seite), my=H/2, z=bdIsoZ(e.seite), hand=bdPx(e.seite,e.wx,e.wy), m=BK_FIBA.mx;
+    const ring=!e.tor&&e.p>=0.5, vorbei=!e.tor&&!ring, quer=((e.idx+e.stand)%2?1:-1);
+    // Zielpunkt am Boden (Leinwand) und Hoehe in Metern
+    const zx=kx+(vorbei?quer*0.2*m:0), zy=my+(vorbei?quer*0.75*BK_FIBA.my:0), zh=vorbei?2.9:3.05;
+    if(tt<e.tAus){
+      const ph=Math.max(0,(tt-e.tRel)/Math.max(0.01,e.tAus-e.tRel)), dist=Math.hypot((hand.x-zx)/m,(hand.y-zy)/BK_FIBA.my);
+      return {x:hand.x+(zx-hand.x)*ph, y:hand.y+(zy-hand.y)*ph, h:2.25+(zh-2.25)*ph+(0.9+dist*0.11)*4*ph*(1-ph), flug:true};
+    }
+    const d=tt-e.tAus; if(d>0.85)return null;
+    const boden=(h)=>Math.max(0.15,h);
+    if(e.tor){
+      // durch den Ring, durchs Netz, auf den Boden
+      if(d<0.22)return {x:kx,y:my,h:3.05-d/0.22*0.7};
+      const q=(d-0.22)/0.4;
+      return {x:kx+z*Math.min(1,q)*0.35*m, y:my, h:q<1?boden(2.35-2.2*q*q):boden(0.15+Math.sin(Math.min(1,(d-0.62)/0.23)*Math.PI)*0.4)};
+    }
+    if(ring){
+      // vom Ring hoch und zurueck ins Feld
+      const q=d/0.85, dx=(hand.x-kx)/(Math.hypot(hand.x-kx,hand.y-my)||1), dy=(hand.y-my)/(Math.hypot(hand.x-kx,hand.y-my)||1);
+      return {x:kx+dx*q*1.9*m, y:my+dy*q*1.9*m*0.6+quer*q*0.4*BK_FIBA.my, h:boden(3.05+3.2*q-6.4*q*q)};
+    }
+    const q=d/0.85;
+    return {x:zx+(zx-hand.x)*q*0.22, y:zy+(zy-hand.y)*q*0.22, h:boden(zh-zh*q*q*1.2)};
+  }
+  function bdIsoFlugMalen(kr,e,tt){
+    const b=bdIsoFlugLage(kr,e,tt); if(!b)return;
+    const r=7*kr.fig, gold=bdIsoGold(e.art), [px,py]=bbIsoP(kr,b.x,b.y,b.h), [sx,sy]=bbIsoP(kr,b.x,b.y,0);
+    feldIsoSchatten(sx,sy,r*0.8);
+    if(b.flug){
+      for(let i=1;i<=6;i++){
+        const t2=tt-i*0.045; if(t2<e.tRel)break;
+        const q=bdIsoFlugLage(kr,e,t2), p=bbIsoP(kr,q.x,q.y,q.h);
+        ctx.fillStyle=(gold?"rgba(255,200,60,":"rgba(255,246,220,")+(0.42-i*0.06).toFixed(2)+")"; ctx.beginPath(); ctx.arc(p[0],p[1],r*(0.62-i*0.06),0,6.3); ctx.fill();
+      }
+    }
+    bdIsoBallMalen(px,py,r,gold);
+  }
+
+  // ---- Boden: Stationen, Staender, tiefe Baelle -----------------------------------------------------------------
+  // Nummer der Station vor dem Kreis (der Staender steht dahinter, sie bleibt lesbar).
+  function bdIsoStationZahl(kr,p,text,dran){
+    bdText(text,p[0],p[1]+0.52*kr.T*0.62,{px:13,gewicht:"800",farbe:dran?"#10141d":"#eef2f8",box:dran?"#ffd23a":"rgba(13,19,29,.85)",pad:5});
+  }
+  function bdIsoStationMarke(kr,p,dran,farbe){
+    const r=0.52*kr.T;
+    ctx.save();
+    if(dran){
+      const puls=1+0.08*Math.sin(fsT*7);
+      ctx.fillStyle="rgba(255,210,58,.45)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],r*1.25*puls,r*0.625*puls,0,0,6.3); ctx.fill();
+      feldIsoRing(kr,p[0],p[1],"#ffd23a",3,1,r*1.25*puls);
+    } else {
+      ctx.fillStyle="rgba(8,11,17,.34)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],r,r*0.5,0,0,6.3); ctx.fill();
+      feldIsoRing(kr,p[0],p[1],farbe,1.6,0.8,r);
+    }
+    ctx.restore();
+  }
+  // Gestell mit vier Baellen (der letzte ist der Moneyball in Gold). Die Baelle liegen in Richtung Korb hintereinander.
+  function bdIsoStaenderMalen(kr,seite,o,uebrig){
+    const ort=(k,h)=>{ const p=bdPx(seite,o.wx+o.rx*k,o.wy+o.ry*k); return bbIsoP(kr,p.x,p.y,h); };
+    const fuss=ort(0,0);
+    feldIsoSchatten(fuss[0],fuss[1],17*kr.fig);
+    ctx.save(); ctx.lineCap="round";
+    for(const k of [-0.62,0.62])bbIsoLinie([ort(k,0),ort(k,0.86)],"#10141d",5*kr.fig);
+    for(const h of [0.4,0.8]){ bbIsoLinie([ort(-0.62,h),ort(0.62,h)],"#10141d",6*kr.fig); bbIsoLinie([ort(-0.62,h),ort(0.62,h)],"#8fa3c2",3*kr.fig); }
+    ctx.restore();
+    const baelle=[];
+    for(let b=4-uebrig;b<4;b++){ const p=ort(-0.5+b*0.335,0.98); baelle.push({p,gold:b===3}); }
+    baelle.sort((a,b)=>a.p[1]-b.p[1]);
+    for(const b of baelle)bdIsoBallMalen(b.p[0],b.p[1],5.6*kr.fig,b.gold);
+  }
+  function bdIsoDingeSeite(kr,seite){
+    const liste=bbIsoDinge(kr), R=BD_REGEL, tt=fsT, f=bdFensterJetzt(tt), s=f?f.schuetzen[seite]:null, farbe=bbIsoFarbe(seite);
+    const mine=s?BD.wuerfe.filter(e=>e.schuetze===s&&e.fenster===f.nr):[];
+    const jetzt=s&&tt>=f.ansage&&tt<f.ende?bdIsoWurfJetzt(s,f,tt):null;
+    for(let st=0;st<R.staender;st++){
+      const sp=bdStaender(st), c=bdPx(seite,sp.wx,sp.wy), p=kernPunkt(kr,c.x,c.y);
+      const dran=!!jetzt&&jetzt.art!=="tief"&&jetzt.stand===st;
+      liste.push({t:-2e9+st,zeichne:()=>bdIsoStationMarke(kr,p,dran,farbe)});
+      liste.push({t:p[1]+0.52*kr.T*0.5,zeichne:()=>bdIsoStationZahl(kr,p,String(st+1),dran)});
+      const o=bdIsoStaenderOrt(seite,st,1.05), q=bdPx(seite,o.wx,o.wy);
+      const weg=mine.filter(e=>e.stand===st&&e.art!=="tief"&&tt>=e.t0).length;
+      liste.push({t:kernPunkt(kr,q.x,q.y)[1],zeichne:()=>bdIsoStaenderMalen(kr,seite,o,Math.max(0,R.baelle-weg))});
+      if(st<R.staender-1&&R.tiefNach.includes(st+1)){
+        const tp=bdTiefPunkt(st), tc=bdPx(seite,tp.wx,tp.wy), pt=kernPunkt(kr,tc.x,tc.y);
+        const dt=!!jetzt&&jetzt.art==="tief"&&jetzt.stand===st;
+        liste.push({t:-1e9+st,zeichne:()=>bdIsoStationMarke(kr,pt,dt,"#6fb4ff")});
+        liste.push({t:pt[1]+0.52*kr.T*0.5,zeichne:()=>bdIsoStationZahl(kr,pt,"3 P",dt)});
+        const to=bdIsoTiefOrt(seite,st), tq=bdPx(seite,to.wx,to.wy), da=!mine.some(e=>e.stand===st&&e.art==="tief"&&tt>=e.t0);
+        liste.push({t:kernPunkt(kr,tq.x,tq.y)[1],zeichne:()=>{
+          const a=bbIsoP(kr,tq.x,tq.y,0), b=bbIsoP(kr,tq.x,tq.y,0.82);
+          feldIsoSchatten(a[0],a[1],9*kr.fig);
+          bbIsoLinie([a,b],"#10141d",6*kr.fig); bbIsoLinie([a,b],"#6fb4ff",3*kr.fig);
+          if(da)bdIsoBallMalen(b[0],b[1]-5*kr.fig,6*kr.fig,true);
+        }});
+      }
+    }
+    return liste;
+  }
+
+  // ---- Figuren ------------------------------------------------------------------------------------------------
+  // Wohin eine stehende Figur schaut. Der Werfer immer im Profil zur Korbseite: die rein rechnerische Richtung zeigt an den oberen Staendern
+  // nach vorn oder hinten (zur Kamera), und das liest sich nicht als Blick zum Korb. Die Wartenden schauen zum Werfer.
+  // `von`/`ziel` sind gezeigte Stellen; im Bild waagerecht = +1 m laengs und -1 m quer (Raute).
+  function bdIsoBlick(u){
+    const f=bdFensterJetzt(fsT), s=f&&fsT>=f.ansage?f.schuetzen[u.side]:null, von=bdIsoStellung(u)||u;
+    if(s&&s!==u){ const z=bdIsoStellung(s)||s; return {x:u.x+(z.x-von.x), y:u.y+(z.y-von.y)}; }
+    const F=BK_FIBA, k=bdIsoKorbPunkt(u.side), dx=(k.x-von.x)/F.mx, dy=(k.y-von.y)/F.my;
+    const sx=dx-dy, sy=(dx+dy)/2;   // Raute: Bild-x = (dx-dy)/2, Bild-y = (dx+dy)/4
+    if(Math.abs(sx)<0.3*Math.abs(sy))return {x:u.x+(k.x-von.x), y:u.y+(k.y-von.y)};
+    const r=sx>0?1:-1;
+    return {x:u.x+r*F.mx, y:u.y-r*F.my};
+  }
+  function bdIsoSchild(u){
+    const f=bdFensterJetzt(fsT);
+    if(!f||fsT<f.ansage||!f.schuetzen.includes(u))return kernKuerzel(u);
+    const n=String(u.n||""); return n.length>16?n.slice(0,15)+"…":n;
+  }
+  function bdIsoSprungMeter(u){
+    for(const e of BD.wuerfe)if(e.schuetze===u&&fsT>=e.tRel-0.3&&fsT<e.tRel+0.3)return 0.45*Math.sin(Math.PI*(fsT-e.tRel+0.3)/0.6);
+    return 0;
+  }
+  const bdIsoSprung=(u)=>{ const h=bdIsoSprungMeter(u), kr=feldIsoKameraStand&&feldIsoKameraStand.kr; return h>0&&kr?h*bbIsoZpm(kr):0; };
+
+  // ---- Zuoberst je Teilbild: Baelle, vorderer Ring, Treffer oder Fehlwurf, Station und Uhr ueber dem Werfer ----------
+  function bdIsoMarkenSeite(kr,punkte,seite){
+    const tt=fsT, R=BD_REGEL, f=bdFensterJetzt(tt), s=f?f.schuetzen[seite]:null, links=seite===0;
+    const kp=bdIsoKorbPunkt(seite), ring=bbIsoP(kr,kp.x,kp.y,3.05);
+    ctx.save();
+    const q=s?punkte.find(o=>o.u===s):null;
+    // Ball in der Hand: vom Staender genommen, bis zum Abwurf
+    if(q){
+      const e=BD.wuerfe.find(w=>w.schuetze===s&&w.t0<=tt&&tt<w.tRel);
+      if(e){
+        const d=Math.hypot(ring[0]-q.px,ring[1]-q.py)||1, hebt=Math.max(0,Math.min(1,(tt-e.t0)/Math.max(0.05,e.tRel-e.t0)));
+        bdIsoBallMalen(q.px+(ring[0]-q.px)/d*13*kr.fig, q.py-q.hub-(28+hebt*34)*kr.fig, 7*kr.fig, bdIsoGold(e.art));
+      }
+    }
+    for(const e of BD.wuerfe)if(e.seite===seite&&tt>=e.tRel&&tt<e.tAus+0.85)bdIsoFlugMalen(kr,e,tt);
+    bbIsoKorb(kr,links,true);
+    // Ausgang am Korb
+    const ruf=bdIsoLetzterEinschlag(seite,1.1);
+    if(ruf){
+      const d=tt-ruf.tAus;
+      if(ruf.tor){
+        ctx.globalAlpha=Math.max(0,1-d/0.8); ctx.strokeStyle=ruf.art==="normal"?"#7ee08a":"#ffd23a"; ctx.lineWidth=3;
+        for(let i=0;i<12;i++){ const w=i*Math.PI/6, r=16+Math.min(0.8,d)*44; ctx.beginPath(); ctx.moveTo(ring[0]+Math.cos(w)*r*0.65,ring[1]+Math.sin(w)*r*0.45); ctx.lineTo(ring[0]+Math.cos(w)*r,ring[1]+Math.sin(w)*r*0.7); ctx.stroke(); }
+        ctx.globalAlpha=1;
+        bdText("TREFFER +"+ruf.wert,ring[0],ring[1]+58*kr.fig+Math.min(1,d)*8,{px:24,haus:true,gewicht:"400",farbe:"#10141d",box:ruf.art==="normal"?"#7ee08a":"#ffd23a",rand:"#10141d",pad:10});
+      } else {
+        bdText(ruf.p>=0.5?"✕ RING":"✕ DANEBEN",ring[0],ring[1]+58*kr.fig,{px:19,haus:true,gewicht:"400",farbe:"#fff",box:"rgba(179,38,30,.95)",rand:"#10141d",pad:9});
+      }
+    }
+    // Uhr und Station ueber dem Werfer
+    if(q&&tt>=f.start&&tt<f.ende){
+      const rest=f.start+R.sek-tt, e=bdIsoWurfJetzt(s,f,tt);
+      const wo=e?(e.art==="tief"?"3-Punkte-Ball":"Station "+(e.stand+1)+"/"+R.staender):"Station 1/"+R.staender;
+      const uhr=rest>0?hsKomma(rest)+" s":"letzter Ball";
+      // Steht der Werfer oben am Rand, haengt die Uhr unter seinem Schild.
+      const oben=q.py-108*kr.fig, y=oben<60?q.py+40*kr.fig:oben, txt=wo+" · "+uhr;
+      // Die Uhr bleibt ganz in ihrem Teilbild, vor der Spielerliste am Rand (BD_ISO_RAND), und verdeckt weder Wartende noch den Treffer-Kasten:
+      // sonst rueckt sie zur Seite.
+      ctx.font="800 13px "+HS_SCHRIFT_ZAHL;
+      const halb=ctx.measureText(txt).width/2+6;
+      const x0=links?BD_ISO_RAND:W/2+6, x1=links?W/2-6:W-BD_ISO_RAND, innen=(x)=>Math.max(x0+halb,Math.min(x1-halb,x));
+      const kasten=ruf?ring[1]+58*kr.fig:null;
+      const frei=(x)=>!(kasten!=null&&Math.abs(ring[0]-x)<halb+75&&Math.abs(kasten-y)<30)&&!punkte.some(o=>o!==q&&Math.abs(o.px-x)<halb+18*kr.fig&&y>o.py-100*kr.fig&&y<o.py+28*kr.fig);
+      const zumKorb=links?-1:1, x=[0,50,90,130,-50,-90,-130].map(d=>innen(q.px+zumKorb*d*kr.fig)).find(frei);
+      bdText(txt,x==null?innen(q.px):x,y,{px:13,gewicht:"800",farbe:"#fff",box:rest>5?"rgba(13,19,29,.9)":"#b3261e",rand:bbIsoFarbe(seite),pad:6});
+    }
+    ctx.restore();
+  }
+  // Ueber beiden Teilbildern: Trennfuge und die Wurf-Leisten mit Uhr-Ring der alten Ansicht (gleiche Zaehler).
+  function bdIsoUeber(){
+    ctx.save();
+    ctx.fillStyle="#0b0f17"; ctx.fillRect(W/2-3,0,6,H);
+    ctx.fillStyle="rgba(232,194,90,.7)"; ctx.fillRect(W/2-1,0,2,H);
+    ctx.restore();
+    bdZeichneHud(bdFensterJetzt(fsT),fsT);
+  }
+
+  // ---- Anmeldung ----------------------------------------------------------------------------------------------
+  function bdIsoPassen(seite){
+    const kp=bdIsoKorbPunkt(seite), F=BK_FIBA, R=BD_REGEL;
+    const punkte=[[kp.x,kp.y],[kp.x-1.5*F.mx,kp.y-1.5*F.my]];
+    const dazu=(wx,wy)=>{ const p=bdPx(seite,wx,wy); punkte.push([p.x,p.y]); };
+    for(let st=0;st<R.staender;st++){ const sp=bdStaender(st), o=bdIsoStaenderOrt(seite,st,1.05); dazu(sp.wx,sp.wy); dazu(o.wx,o.wy); }
+    for(const t of R.tiefNach){ const tp=bdTiefPunkt(t-1); dazu(tp.wx,tp.wy); }   // auch die tiefen Baelle: sonst schneidet die Teilbildkante sie an
+    const n=(FSTEAM[seite]||[]).length;
+    for(let i=0;i<n;i++){ const p=bdIsoWarteplatz(seite,i); punkte.push([p.x,p.y]); }
+    return punkte;
+  }
+  const bdIsoTeil=(seite)=>({
+    T:66, Tmin:30, fig:1.2, abstand:40, versatz:40, rand:{links:seite===0?BD_ISO_RAND:24,rechts:seite===0?24:BD_ISO_RAND,oben:104,unten:104}, beideRichtungen:true,
+    mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
+    wer:(u)=>u.side===seite,
+    passen:()=>bdIsoPassen(seite),
+    hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:(kr)=>bdIsoDingeSeite(kr,seite),
+    stellung:bdIsoStellung, laufGezeigt:true, sprung:bdIsoSprung, blick:bdIsoBlick, schild:bdIsoSchild,
+    marken:(kr,punkte)=>bdIsoMarkenSeite(kr,punkte,seite)
+  });
+  const BD_ISO_TEILE=[bdIsoTeil(0),bdIsoTeil(1)];
+  feldIsoAnmelden("basketball",{
+    aktiv:()=>!!BD,
+    fenster:()=>[{x:0,w:W/2,cfg:BD_ISO_TEILE[0]},{x:W/2,w:W/2,cfg:BD_ISO_TEILE[1]}]
   });
   // </hash-aus>
   // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
