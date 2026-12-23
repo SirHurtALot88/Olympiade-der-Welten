@@ -18,7 +18,7 @@ import { ACHSEN_FARBE_HEX, ACHSEN_REIHENFOLGE, DISZIPLIN_NACH_ACHSE, DISZIPLINEN
 import { erfuelltFilter, LEERE_FILTER, mindestAchsenZahlLabel, naechsteMindestNote, zaehleAktiveFilter, type WeitereFilter } from "@/lib/market/transfermarkt-weitere-filter";
 import WeitereFilterPanel from "@/app/foundation/transfermarkt-modern/WeitereFilterPanel";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
-import { erfuelltAchsenMinimum, tierBereichSortWert, MARKT_ACHSEN, sortiereNachSicht, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
+import { achseAusSpanne, erfuelltAchsenMinimum, MARKT_ACHSEN, sortiereNachSicht, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { DISZIPLIN_KURZ, gehaltSpanneText, mwSortWert, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -711,9 +711,24 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
   }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
 
-  const seiten = Math.max(1, Math.ceil(gefiltert.length / ZEILEN_JE_BLATT));
+  // Favoriten, die ein anderes Team gezogen hat (23.12.): sie fallen aus dem Brett und verschwanden sonst ohne Hinweis.
+  const favoritenWeg = useMemo(
+    () =>
+      picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf })
+        .filter((e) => e.playerId && e.teamId !== mein?.teamId && k.wunsch.has(e.playerId))
+        .reverse(),
+    [a.sonderPick, a.verlauf, mein?.teamId, k.wunsch],
+  );
+  const wegSuche = suche.trim().toLowerCase();
+  const wegListe = !nurWunsch
+    ? []
+    : favoritenWeg.filter((e) => !wegSuche || `${spielerName(k, e.playerId!)} ${kartenInfo(k, e.playerId!)?.className ?? ""}`.toLowerCase().includes(wegSuche));
+  const zeilenGesamt = gefiltert.length + wegListe.length;
+  const seiten = Math.max(1, Math.ceil(zeilenGesamt / ZEILEN_JE_BLATT));
   const seite = Math.min(blatt, seiten - 1);
   const sichtbar = gefiltert.slice(seite * ZEILEN_JE_BLATT, seite * ZEILEN_JE_BLATT + ZEILEN_JE_BLATT);
+  // Weg-Zeilen hängen hinten an und zählen beim Blättern mit.
+  const sichtbarWeg = wegListe.slice(Math.max(0, seite * ZEILEN_JE_BLATT - gefiltert.length), Math.max(0, (seite + 1) * ZEILEN_JE_BLATT - gefiltert.length));
   // Tastatur (UX 19.11.): ↑/↓ bewegt die Auswahl in der Liste, Enter öffnet das Profil. Gepickt wird nie per Taste.
   const sichtbareIds = useMemo(() => (tab === "frei" ? sichtbar.map((z) => z.item.playerId) : []), [tab, sichtbar]);
   useListenTasten({ ids: sichtbareIds, gewaehlt: k.wahl, waehle: k.setWahl, profil: k.profil, aktiv: tastenAktiv && tab === "frei" });
@@ -777,11 +792,10 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <span className="nm"><b>{e.playerId ? spielerName(k, e.playerId) : "—"}</b><small>{e.playerId ? <><KlassenFarbTag className={z?.item.className ?? info?.className} /> · {z?.item.race ?? info?.race ?? ""}</> : ""}</small></span>
                 <span className="ax t">
                   {MARKT_ACHSEN.map((x) => {
-                    const sicht = z?.sicht.achsen[x];
-                    if (sicht) return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
-                    const gruppe = info?.achsenGruppen?.[x] ?? null;
-                    const wert = gruppe ? tierBereichSortWert(gruppe) : null;
-                    return <i key={x} className={wert != null && wert >= 4.5 ? "nb h" : "nb"} title="Zweier-Gruppe (Nebel)">{gruppe ?? "?"}</i>;
+                    // Erst die Karte des Picks (Stand jetzt), sonst das Brett: gebuchte Spieler stehen nach dem Neuladen nicht mehr im Feed.
+                    const sicht = info?.achsen ? achseAusSpanne(x, info.achsen[x]) : z?.sicht.achsen[x];
+                    if (!sicht) return <i key={x} className="nb">?</i>;
+                    return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
                   })}
                 </span>
                 <span className="re"><b className="t">{de(e.abloese ?? 0)}</b></span>
@@ -810,7 +824,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       <div className="fl">
         <input value={suche} placeholder="Name oder Klasse" style={{ width: "calc(10 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} data-testid="draft-suche" />
         <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} onClick={() => { setNurLeistbar(!nurLeistbar); setBlatt(0); }}>leistbar</button>
-        <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => { setNurWunsch(!nurWunsch); setBlatt(0); }}>★ Merkliste</button>
+        <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => { setNurWunsch(!nurWunsch); setBlatt(0); }} data-testid="draft-merkliste">★ Merkliste{favoritenWeg.length > 0 ? <b className="wegzahl">{favoritenWeg.length} weg</b> : null}</button>
         <button type="button" className={`fc${nurScouting ? " an" : ""}`} onClick={() => { setNurScouting(!nurScouting); setBlatt(0); }}>mit Scouting</button>
         <button type="button" className={`fc${fitNegativ ? " an" : ""}`} onClick={() => { setFitNegativ((v) => !v); setBlatt(0); }} aria-pressed={fitNegativ} title="Standard: nur Spieler mit passendem Team-Fit (0 oder besser) und Mercenaries. Der Schalter blendet auch die mit negativem Fit ein." data-testid="draft-fit-negativ">
           Negativer Fit {fitNegativ ? "eingeblendet" : "ausgeblendet"}{!fitNegativ && fitAusgeblendet > 0 ? ` · ${fitAusgeblendet}` : ""}
@@ -942,7 +956,25 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             </div>
           );
         })}
-        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 ? <div className="drf-leerzeile">Keine Spieler für diese Filter.</div> : null}
+        {sichtbarWeg.map((e) => {
+          const id = e.playerId!;
+          const info = kartenInfo(k, id);
+          const bild = k.portrait(id);
+          const name = spielerName(k, id);
+          return (
+            <div key={`weg-${id}`} className="mz drf-weg" onClick={() => k.klick(id)} title="Diesen Favoriten hat ein anderes Team gezogen · Klick öffnet das Profil" data-testid="draft-weg-zeile" data-player-id={id}>
+              <button type="button" className="st an" title="Von der Merkliste nehmen" aria-pressed onClick={(ev) => { ev.stopPropagation(); k.streicheWunsch(id); }}>★</button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {bild ? <img className="por" src={bild} alt="" loading="lazy" /> : <span className="por" />}
+              <span className="nm">
+                <b>{name}</b>
+                <small>{info?.className ? <KlassenFarbTag className={info.className} mitAchse={false} /> : null} · {info?.race}</small>
+              </span>
+              <span className="wegan">weg an <b>{k.teamName(e.teamId)}</b> · {rundePick(e, a.anzeigeVersatz)}</span>
+            </div>
+          );
+        })}
+        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 && sichtbarWeg.length === 0 ? <div className="drf-leerzeile">Keine Spieler für diese Filter.</div> : null}
         {/* Erst 250, dann alle: ohne diese Zeile sähen die Favoriten aus der Mappe so lange aus, als fehlten sie. */}
         {!k.feedBusy && !k.feedFehler && k.feedNachladen && sichtbar.length < ZEILEN_JE_BLATT && (nurWunsch || sichtbar.length === 0) ? (
           <div className="drf-leerzeile" data-testid="draft-laedt-rest">Die restlichen Spieler werden noch geladen …</div>

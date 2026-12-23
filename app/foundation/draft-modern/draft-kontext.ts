@@ -43,6 +43,8 @@ export type DraftKontext = {
   /** Wunschliste (Spieler-Ids) und Umschalter aus dem Scouting. */
   wunsch: Set<string>;
   toggleWunsch: (item: DraftZeile["item"]) => void;
+  /** Nimmt einen Spieler von der Merkliste, auch wenn er nicht mehr im Brett steht. */
+  streicheWunsch: (playerId: string) => void;
   /** Öffnet das Spielerprofil (Kurzprofil-Drawer) über der Draft-Seite — verlässt den Draft nicht. */
   profil: (playerId: string) => void;
   /** Budget verschieben (Regler „Transfer ↔ Gehalt“): schreibt über den Finanz-Schreibweg und lädt die Sicht neu. `undefined`: nur Ansicht. */

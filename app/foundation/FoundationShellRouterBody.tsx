@@ -1242,6 +1242,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openPrizeFinanceView();
             return;
           }
+          // 23.12.: während des Drafts führt „Scouting“ zur Scout-Mappe statt wieder nur auf die Draft-Seite; „Zum Draft“ oben bringt zurück.
+          if (view === "scoutingCenterV2" && ligaDraftTor.aktiv && scoutKraftAktivFuer(gameState)) ligaDraftTor.schliessen();
           setFoundationView(view as FoundationView, setActiveView, { push: true });
         }}
         onPrefetchView={prefetchFoundationPanel}

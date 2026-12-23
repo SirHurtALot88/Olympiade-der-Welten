@@ -159,6 +159,8 @@
 .scoutplan .sp-wer{min-width:0}
 .scoutplan .sp-wer b{display:block;font:400 calc(var(--u)*1.02)/1.15 var(--schrift-haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scoutplan .sp-wer small{display:flex;align-items:center;font-size:calc(var(--u)*.76);color:var(--leise);white-space:nowrap;overflow:hidden}
+.scoutplan .sp-zr.weg img,.scoutplan .sp-zr.weg .sp-wer b{opacity:.55}
+.scoutplan .sp-wer small em{font-style:normal;color:#e8a05a;overflow:hidden;text-overflow:ellipsis}
 .scoutplan .sp-zr .sp-geld{font-size:calc(var(--u)*.9)}
 .scoutplan .sp-beste{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .scoutplan .sp-beste small{font-size:calc(var(--u)*.72);color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

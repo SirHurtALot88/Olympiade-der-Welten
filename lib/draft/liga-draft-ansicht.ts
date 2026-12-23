@@ -3,8 +3,8 @@
  * `baueLigaDraftAnsicht`. Die Seite (Mockup public/mockups/draft-modern-18-11.html) liest ausschliesslich diese Sicht
  * plus das Brett aus `/api/transfermarkt/free-agents` (dort sitzt der Scouting-Nebel, `baueSpielerSicht`).
  *
- * NEBEL: Diese Sicht traegt nur, was ohne Scouting sichtbar ist — Name, Klasse, Rasse, Marktwert/Abloese und Gehalt
- * (beide immer exakt, Chris 18.11.). Keine Eignung, keine Achsen, keinen KI-Nutzwert. Die Top 3 verraten nur die
+ * NEBEL: Diese Sicht traegt nur, was der Betrachter sehen darf — Name, Klasse, Rasse, Marktwert/Abloese, Gehalt und (bei gebuchten
+ * Picks) die vier Bereichswerte so, wie er sie kennt (Zahl oder Scouting-Spanne). Keine Eignung, keinen KI-Nutzwert. Die Top 3 verraten nur die
  * Reihenfolge der KI (Konzept Frage 3/4: als Marktsignal gewollt). Werte zu einem Spieler holt die Seite aus dem Brett
  * (genebelt je Betrachter-Team). Die Wunschliste eines Menschen ist privat: fuer Menschen gibt es keine Top 3.
  *
@@ -29,6 +29,9 @@ import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkad
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import type { Spanne, SpannenAchse } from "@/lib/scouting/scout-spanne";
 
 export type LigaDraftSpielerKarte = {
   playerId: string;
@@ -41,18 +44,12 @@ export type LigaDraftSpielerKarte = {
   gehalt: number;
   /** Portrait, falls der Spieler eines hat (gebuchte Picks stehen nicht mehr im Brett-Feed). */
   portraitUrl?: string | null;
-  /** POW/SPE/MEN/SOC nur als Zweier-Gruppe („B–A“), nie als Zahl oder genaue Note (Nebel). */
-  achsenGruppen?: { pow: string; spe: string; men: string; soc: string } | null;
+  /**
+   * POW/SPE/MEN/SOC, wie der Betrachter sie kennt: exakt (eigener Kader, Stand ohne Spannen) oder als Scouting-Spanne. Nur bei
+   * gebuchten Picks (Verlauf, Sonder-Pick) — sie stehen nicht mehr im Brett. 23.12.: ersetzt die alten Buchstaben-Gruppen.
+   */
+  achsen?: Partial<Record<SpannenAchse, Spanne>> | null;
 };
-
-const ACHSEN_GRUPPEN = ["F–E", "D–C", "B–A", "S–S+"] as const;
-
-/** Zweier-Gruppe der Note, die zu den Punkten gehoert (Schwellen wie `getTransfermarktTierFromPoints`). */
-function achsenGruppe(punkte: number | null | undefined): string {
-  if (typeof punkte !== "number" || !Number.isFinite(punkte)) return "?";
-  const index = punkte >= 88 ? 7 : punkte >= 82 ? 6 : punkte >= 76 ? 5 : punkte >= 70 ? 4 : punkte >= 64 ? 3 : punkte >= 58 ? 2 : punkte >= 52 ? 1 : 0;
-  return ACHSEN_GRUPPEN[Math.floor(index / 2)];
-}
 
 /** Verlaufszeile der Sicht. `sonderregel` gibt es nur beim Maskottchen-Pick (`LigaDraftAnsicht.sonderPick`). */
 export type LigaDraftVerlaufEintrag = Omit<LigaDraftEintrag, "top3" | "quelle"> & {
@@ -299,15 +296,21 @@ export function baueLigaDraftAnsicht(input: {
       // Freie Spieler im Startdraft (Stempel `draftGehaltSpanne`): nur der untere Rand, nie die genaue Zahl.
       gehalt: gehaltGezeigt(spieler, Math.max(0, draftGehaltFuer(gameState, spieler) ?? 0)),
       portraitUrl: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath),
-      achsenGruppen: spieler.coreStats
-        ? {
-            pow: achsenGruppe(spieler.coreStats.pow),
-            spe: achsenGruppe(spieler.coreStats.spe),
-            men: achsenGruppe(spieler.coreStats.men),
-            soc: achsenGruppe(spieler.coreStats.soc),
-          }
-        : null,
     };
+  };
+  /** Die vier Bereichswerte eines gebuchten Picks aus Sicht des Betrachters (ohne Betrachter: keine). */
+  const merkeAchsen = (playerId: string | null | undefined) => {
+    const spieler = playerId ? spielerById.get(playerId) : undefined;
+    const eintrag = playerId ? karten[playerId] : undefined;
+    const betrachterTeamId = input.betrachterTeamId;
+    if (!spieler?.coreStats || !eintrag || !betrachterTeamId) return;
+    if (!isScoutingNebelAus(gameState) && scoutNurSpannen(gameState, betrachterTeamId, spieler.id)) {
+      eintrag.achsen = scoutSichtFuer(gameState, betrachterTeamId, spieler).achsen;
+      return;
+    }
+    const exakt = (wert: number) => ({ von: Math.round(wert), bis: Math.round(wert), exakt: true });
+    const { pow, spe, men, soc } = spieler.coreStats;
+    eintrag.achsen = { pow: exakt(pow), spe: exakt(spe), men: exakt(men), soc: exakt(soc) };
   };
 
   const zugAnsicht = (zug: { teamId: string; runde: number; platz: number; automatisch: boolean }): LigaDraftZugAnsicht => {
@@ -382,10 +385,14 @@ export function baueLigaDraftAnsicht(input: {
   const versatz: 0 | 1 = sonderPick ? 1 : 0;
   const verlauf: LigaDraftVerlaufEintrag[] = verlaufRoh.map((eintrag) => {
     karte(eintrag.playerId);
+    merkeAchsen(eintrag.playerId);
     // Nur die ANZEIGE-Nummer wandert um eins (Nula ist #1); `nr` (Protokoll) bleibt, wie gespeichert.
     return { ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null };
   });
-  if (sonderPick) karte(sonderPick.playerId);
+  if (sonderPick) {
+    karte(sonderPick.playerId);
+    merkeAchsen(sonderPick.playerId);
+  }
 
   let mein: LigaDraftAnsicht["mein"] = null;
   const betrachter = input.betrachterTeamId ? draft.teams[input.betrachterTeamId] : undefined;

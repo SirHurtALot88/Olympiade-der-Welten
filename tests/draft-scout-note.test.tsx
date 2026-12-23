@@ -34,6 +34,7 @@ const brett = (ids: string[], teil: Record<string, unknown>) => {
     setDisziplin: () => undefined,
     wunsch: new Set<string>(),
     toggleWunsch: () => undefined,
+    streicheWunsch: () => undefined,
     portrait: () => null,
     profil: () => undefined,
     klick: () => undefined,

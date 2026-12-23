@@ -185,6 +185,12 @@
 .sm-klub .sm-ausr {grid-column:1 / -1;grid-row:2;display:flex;justify-content:space-between;gap:calc(.3*var(--u));padding-bottom:calc(.15*var(--u));align-items:center;min-width:0}
 .sm-klub .sm-ausr-achse {display:inline-flex;align-items:center;gap:calc(.15*var(--u));font-size:calc(.7*var(--u))}
 .sm-klub .sm-ausr-achse i {font-style:normal;font-weight:700;letter-spacing:.04em;color:var(--leise)}
+/* 23.12.: zweizeilige Klubnamen schnitten die POW/SPE-Zeile ab; Karten mit Ausrichtung sitzen dichter. */
+.sm-klub:has(.sm-ausr) {row-gap:0;column-gap:calc(.4*var(--u))}
+.sm-klub:has(.sm-ausr) img {width:calc(2.3*var(--u));height:calc(2.3*var(--u))}
+.sm-klub:has(.sm-ausr) .sm-tx {line-height:1}
+.sm-klub:has(.sm-ausr) .sm-tx strong {font-size:calc(.9*var(--u));line-height:1.02;margin:0}
+.sm-klub:has(.sm-ausr) .sm-ausr {padding-bottom:0}
 .sm-mensch {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(.5*var(--u)) calc(.6*var(--u));align-items:center;padding:calc(.45*var(--u)) 0;border-top:1px solid var(--linie)}
 .sm-mensch:first-child {border-top:0;padding-top:0}
 .sm-mensch>i {width:calc(1.9*var(--u));height:calc(1.9*var(--u));border-radius:50%;background:var(--fb);color:#10131a;display:grid;place-items:center;font:700 calc(.95*var(--u)) var(--schrift-zahl);font-style:normal}

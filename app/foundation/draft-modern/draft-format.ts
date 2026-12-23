@@ -78,6 +78,20 @@ export function draftKopfSchluessel(ansicht: { status: string; wartetAufStart?: 
   return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}${start}`;
 }
 
+/**
+ * Hinkt der Spielstand im Browser dem Brett hinterher (eigener Kader oder eigene Kasse)? Dann zeigt die Kopfzeile alte Zahlen
+ * für Kaderwert, Gehälter und Cash und die Seite muss ihn noch einmal laden (23.12.: blieb bis zum Neuladen stehen).
+ */
+export function draftKopfHinkt(
+  mein: { teamId: string; kader: number; kasse: number } | null | undefined,
+  stand: { rosters: ReadonlyArray<{ teamId: string }>; teams: ReadonlyArray<{ teamId: string; cash?: number | null }> },
+): boolean {
+  if (!mein) return false;
+  const kader = stand.rosters.reduce((summe, eintrag) => summe + (eintrag.teamId === mein.teamId ? 1 : 0), 0);
+  const kasse = stand.teams.find((team) => team.teamId === mein.teamId)?.cash;
+  return kader !== mein.kader || (typeof kasse === "number" && Math.abs(kasse - mein.kasse) > 0.02);
+}
+
 /** Wie oft eine standunabhaengige Aktion nach einem Stand-Konflikt erneut gesendet wird. */
 export const STANDFEST_VERSUCHE = 4;
 

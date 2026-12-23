@@ -177,6 +177,7 @@ describe("Draft-Brett: Picken und Profil nur in der ausgewählten Zeile", () => 
       setDisziplin: () => undefined,
       wunsch: new Set<string>(),
       toggleWunsch: () => undefined,
+      streicheWunsch: () => undefined,
       portrait: () => null,
       profil: () => undefined,
       klick: () => undefined,
