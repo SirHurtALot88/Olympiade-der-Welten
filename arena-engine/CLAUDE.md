@@ -76,8 +76,8 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval/Stab/Wechsel-Tafel, `63-03` Kurve/Übergabe/Marke/Paare/Beine im Bau, `63-06` Bilanz/Kurve/Beine/ganze Runde/WERTUNG_STAFFEL, `64-03` Schritt/Wechsel/Zieleinlauf/Feier/Live-Stand |
 | takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden/Startnummer/Nerven-Leiste/Burgpunkte, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt/Gedränge/Ausscheiden |
 | tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Gefecht/Best of 3/Verdrahtung/Ziellinien/Live-Stand; Motor im Kampf-Chassis `52-01`, Rezept in `20-04`; gezeichnet in der Raute über `61-00` (Aufruf in `draw()`, `70-01`) |
-| mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `83-01` FFA (Motor, Abnahme, interaktiv) |
-| battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay; Domination-Grundlage in `20-04` |
+| mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `82-06` Kampf-Rollen (mit Battlefield), `83-01` FFA (Motor, Abnahme, interaktiv) |
+| battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay, `82-06` Kampf-Rollen (mit Mini-DM); Domination-Grundlage in `20-04` |
 
 ## Gemeinsame Module (CHASSIS und KERN)
 
