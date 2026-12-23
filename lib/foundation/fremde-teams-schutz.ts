@@ -285,3 +285,57 @@ export function uebernehmeFremdeTeamsVomServer<T extends GameState>(
   }
   return ergebnis as unknown as T;
 }
+
+/** Listen, die beim Server bleiben, auch fuer eigene Teams: Kader, Geld und Markt bucht nur der Server. */
+const NUR_SERVER = new Set(["teams", "rosters", "contracts", "transferListings", "gameInboxItems", "loans"]);
+
+/**
+ * BROWSER-STAND IST HINTER DER KI-RUNDE (Saisonmitte, 23.12.): Waehrend die KI im Hintergrund kauft, kennt der Browser die neuen Kaeufe noch nicht.
+ * Dann ist der SERVER die Grundlage, und vom Browser gelten nur die eigenen Eingaben (Aufstellung, Plaene, Merkliste, Vorstand ... der Teams, die der
+ * Schreibende verwalten darf). Die Spiegelung von `uebernehmeFremdeTeamsVomServer`, ohne Kader, Geld und Markt.
+ */
+export function mischeEigeneEingabenAufServerstand<T extends GameState>(
+  vomClient: T,
+  vomServer: GameState,
+  besitzer: string | null | undefined,
+  erstellerId?: string | null,
+): GameState {
+  const eigene = new Set(
+    besitzer?.trim()
+      ? vomServer.teams.map((team) => team.teamId).filter((id) => !fremdeTeamIds(vomServer, besitzer, erstellerId).includes(id))
+      : Object.entries(buildTeamControlSettingsMap(vomServer.teams, vomServer.seasonState?.teamControlSettings))
+          .filter(([, einstellung]) => einstellung?.controlMode === "manual")
+          .map(([teamId]) => teamId),
+  );
+  if (eigene.size === 0) return vomServer;
+  const nachFeld = (feld: string) => (zeile: Zeile) => typeof zeile[feld] === "string" && eigene.has(zeile[feld] as string);
+  const client = vomClient as unknown as Zeile;
+  const ergebnis: Zeile = { ...(vomServer as unknown as Zeile) };
+  for (const [name, feld] of OBERSTE_LISTEN) {
+    if (!NUR_SERVER.has(name) && name in client) ergebnis[name] = ersetzeZeilen(ergebnis[name], client[name], nachFeld(feld));
+  }
+  // Eigene Spieler (laut Server-Kader): Trainingsplan und Name aus dem Browser.
+  const eigeneSpielerIds = new Set(vomServer.rosters.filter((eintrag) => eigene.has(eintrag.teamId)).map((eintrag) => eintrag.playerId));
+  const clientSpieler = new Map((vomClient.players ?? []).map((spieler) => [spieler.id, spieler] as const));
+  ergebnis.players = vomServer.players.map((spieler) => (eigeneSpielerIds.has(spieler.id) ? clientSpieler.get(spieler.id) ?? spieler : spieler));
+  const eigenerEintrag = (zeile: Zeile) => typeof zeile.ownerId === "string" && (!besitzer?.trim() || zeile.ownerId === besitzer.trim());
+  if (client.merkliste) ergebnis.merkliste = ersetzeZeilen(ergebnis.merkliste ?? [], client.merkliste, eigenerEintrag);
+
+  const saison: Zeile = { ...(vomServer.seasonState as unknown as Zeile) };
+  const saisonClient = vomClient.seasonState as unknown as Zeile;
+  for (const [name, feld] of SEASON_LISTEN) {
+    if (!NUR_SERVER.has(name) && name in saisonClient) saison[name] = ersetzeZeilen(saison[name] ?? [], saisonClient[name], nachFeld(feld));
+  }
+  for (const name of SEASON_RECORDS_JE_TEAM) {
+    if (name !== "aiPreseasonAutomationRuns" && name in saisonClient) {
+      saison[name] = ersetzeSchluessel(saison[name] ?? {}, saisonClient[name], (s) => eigene.has(s));
+    }
+  }
+  for (const name of SEASON_RECORDS_JE_BESITZER) {
+    if (name in saisonClient) {
+      saison[name] = ersetzeSchluessel(saison[name] ?? {}, saisonClient[name], (s) => !besitzer?.trim() || s === besitzer.trim());
+    }
+  }
+  ergebnis.seasonState = saison;
+  return ergebnis as unknown as GameState;
+}

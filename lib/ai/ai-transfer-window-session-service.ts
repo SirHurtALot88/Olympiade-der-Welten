@@ -1,3 +1,4 @@
+import { KI_HAEPPCHEN_MS, kiAtempause } from "@/lib/ai/ki-atempause";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import {
@@ -30,6 +31,7 @@ import {
   executeLocalTransfermarktSell,
   flushLocalTransfermarktRunContext,
   listLocalTransfermarktFreeAgents,
+  freieSpielerKennungen,
   type LocalTransfermarktRunContext,
 } from "@/lib/market/transfermarkt-local-service";
 import {
@@ -87,6 +89,14 @@ export type TransferWindowSessionInput = {
   allowBuys?: boolean;
   skipIfExistingMarketTransfers?: boolean;
   progressLog?: boolean;
+  /**
+   * ATEMPAUSE (23.12., `ki-atempause.ts`): nur fuer die Hintergrundrunde im Serverprozess. Nach jedem Klub wird gespeichert und abgegeben, damit der Server
+   * antwortet; `vorDemSpeichern` traegt dabei den Fortschritt in denselben Schreibvorgang ein.
+   */
+  atempause?: {
+    vorDemSpeichern: (gameState: GameState) => GameState;
+    nachKlub: (stelle: { erledigt: number; gesamt: number; leagueRound: number }) => void;
+  };
   /** Optional: scripts can pass their run outputDir for extra debug files. */
   outputDir?: string;
   /**
@@ -228,6 +238,8 @@ async function runTeamCycle(input: {
   excludeBuyPlayerIds: Set<string>;
   excludeSellPlayerIds: Set<string>;
   progressLog: boolean;
+  /** Atempause mitten im Klub, wenn er laenger rechnet (`ki-atempause.ts`); sonst null. */
+  haeppchen: (() => Promise<void>) | null;
 }) {
   let appliedSells = 0;
   let appliedBuys = 0;
@@ -433,6 +445,7 @@ async function runTeamCycle(input: {
         entry.contractStatus === "renewal_pending" ||
         entry.contractStatus === "out_of_contract";
       if (!renewalEligible) continue; // still under contract → stays without action
+      await input.haeppchen?.();
       const renewSave = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
       if (!renewSave) break;
       // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): je Spieler nach Rolle und Alter statt einer Laenge fuer alle.
@@ -495,6 +508,7 @@ async function runTeamCycle(input: {
     }
     for (const decision of plan.decisions) {
       if (appliedSells >= verkaufsSpielraum) break;
+      await input.haeppchen?.();
       const activePlayerId = activePlayerIdByPlayerId.get(decision.playerId);
       if (!activePlayerId) continue;
       const sellResult = executeLocalTransfermarktSell({
@@ -517,7 +531,7 @@ async function runTeamCycle(input: {
     }
   }
 
-  function runOrganicBuyCycle() {
+  async function runOrganicBuyCycle() {
     let save = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
     if (!save) return;
     // FINANZKONZEPT V2 (Finanzseite): die KI entscheidet einmal je Fenster, was sie mit den zwei Toepfen tut
@@ -535,21 +549,18 @@ async function runTeamCycle(input: {
     if (!team) return;
     const rosterPlayerIds = new Set(organicRosterEntries(gameState, input.teamId).map((entry) => entry.player.id));
     const startingSquad = organicRosterEntries(gameState, input.teamId).map((entry) => entry.player);
-    const freeAgentItems = listLocalTransfermarktFreeAgents({
+    const freieKennungen = freieSpielerKennungen({
       saveId: input.saveId,
-      seasonId: input.seasonId,
       teamId: input.teamId,
-      mode: "ai_preview",
       localRunContext: input.sessionRunContext,
-      fullPool: true,
-    }).items;
+    });
     const playersById = new Map<string, Player>(gameState.players.map((player) => [player.id, player]));
     const candidates: Player[] = [];
-    for (const item of freeAgentItems) {
-      if (input.excludeBuyPlayerIds.has(item.playerId) || rosterPlayerIds.has(item.playerId)) continue;
+    for (const playerId of freieKennungen) {
+      if (input.excludeBuyPlayerIds.has(playerId) || rosterPlayerIds.has(playerId)) continue;
       // Verkaufs-Sperre (Chris 22.11.): verkaufte Spieler sind fuer alle Teams gesperrt, selbst aufgeloeste nur fuer den alten Klub.
-      if (isPlayerTransferBuyBlocked({ gameState, playerId: item.playerId, teamId: input.teamId })) continue;
-      const player = playersById.get(item.playerId);
+      if (isPlayerTransferBuyBlocked({ gameState, playerId, teamId: input.teamId })) continue;
+      const player = playersById.get(playerId);
       if (player) candidates.push(player);
     }
     const identity = gameState.teamIdentities.find((entry) => entry.teamId === input.teamId);
@@ -604,6 +615,7 @@ async function runTeamCycle(input: {
     const gescheiterteEinigungen: string[] = [];
     for (const decision of plan.decisions) {
       if (input.excludeBuyPlayerIds.has(decision.playerId)) continue;
+      await input.haeppchen?.();
       const stand = input.sessionRunContext?.save ?? input.persistence.getSaveById(input.saveId);
       if (stand && !pruefeEinigung(stand.gameState, input.teamId, decision.playerId).gelingt) {
         gescheiterteEinigungen.push(decision.playerId);
@@ -648,7 +660,7 @@ async function runTeamCycle(input: {
 
   async function runOrganicTeamCycle() {
     if (input.allowSells) await runOrganicSellCycle();
-    if (input.allowBuys) runOrganicBuyCycle();
+    if (input.allowBuys) await runOrganicBuyCycle();
   }
 
   // Organic squad builder DEFAULT-ON (Cutover). Opt-out nur explizit mit OLY_ORGANIC_SQUAD_BUILDER=0.
@@ -690,6 +702,19 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
   if (!save) throw new Error("Save missing for transfer window session.");
   const sessionRunContext: LocalTransfermarktRunContext | null =
     input.dryRun === true ? null : createLocalTransfermarktRunContext({ persistence, save });
+
+  let letzteAtempause = Date.now();
+  const atmen = input.atempause && sessionRunContext
+    ? async () => {
+        await kiAtempause(sessionRunContext, input.atempause!.vorDemSpeichern);
+        letzteAtempause = Date.now();
+      }
+    : null;
+  const haeppchen = atmen
+    ? async () => {
+        if (Date.now() - letzteAtempause >= KI_HAEPPCHEN_MS) await atmen();
+      }
+    : null;
 
   const readLiveSave = (): PersistedSaveGame | null =>
     sessionRunContext?.save ?? persistence.getSaveById(input.saveId) ?? null;
@@ -1183,6 +1208,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
       break;
     }
 
+    await haeppchen?.();
     let roundProgress = false;
     let roundAppliedBuys = 0;
     let roundAppliedSells = 0;
@@ -1197,7 +1223,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
     // (recoverNegativeCashBeforeSeasonStart / runPreseasonProactiveCashRecovery in
     // scripts/long-run-sandbox-s1-s6.ts, which runs before the preseason buy convergence and is
     // itself sell-only) — it is intentionally not reintroduced here as a per-cycle reflex.
-    for (const teamId of needing) {
+    for (const [klubIndex, teamId] of needing.entries()) {
       const cycleSave = readLiveSave();
       if (!cycleSave) break;
       const teamCycleCap = isPreseasonBuyPhase
@@ -1245,6 +1271,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
           excludeBuyPlayerIds,
           excludeSellPlayerIds,
           progressLog,
+          haeppchen,
         });
         totalTeamCycles += 1;
         totalAppliedBuys += cycleResult.appliedBuys;
@@ -1309,6 +1336,8 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
         if (cycleResult.appliedBuys + cycleResult.appliedSells === 0) break;
         if (exhaustedTeamIds.has(teamId)) break;
       }
+      input.atempause?.nachKlub({ erledigt: klubIndex + 1, gesamt: needing.length, leagueRound });
+      await atmen?.();
     }
 
     leagueRoundsCompleted = leagueRound;
@@ -1387,6 +1416,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
           excludeBuyPlayerIds,
           excludeSellPlayerIds,
           progressLog,
+          haeppchen,
         });
         totalTeamCycles += 1;
         totalAppliedBuys += cycleResult.appliedBuys;
@@ -1405,6 +1435,7 @@ export async function runTransferWindowSession(input: TransferWindowSessionInput
         }
         if (cycleResult.appliedBuys === 0) break;
       }
+      await atmen?.();
     }
     if (sessionRunContext && sessionRunContext.deferredWrites > 0) {
       flushLocalTransfermarktRunContext(sessionRunContext);
