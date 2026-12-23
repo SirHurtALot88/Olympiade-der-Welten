@@ -580,6 +580,7 @@ services:
       OLY_ERSATZ_DECKEL: ${OLY_ERSATZ_DECKEL:-}
       # ki-notkader (lib/resolve/ki-notkader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_NOTKADER: ${OLY_KI_NOTKADER:-}
+      OLY_KI_NACHWUCHS: ${OLY_KI_NACHWUCHS:-}
       OLY_KI_KLUB_WISSEN: ${OLY_KI_KLUB_WISSEN:-}
       OLY_KADER_SICHERUNG: ${OLY_KADER_SICHERUNG:-}
       # vertragsende-ohne-geld (lib/resolve/vertragsende-ohne-geld.ts, docs/regeln/vertragsende-ohne-geld.md): nur neue Spiele, Vertragsende bringt auch beim ersten Draft-Vertrag 0. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
@@ -666,6 +667,8 @@ services:
       OLY_ZEITFAHREN_KARTE: ${OLY_ZEITFAHREN_KARTE:-}
       # auslands-gm (lib/resolve/auslands-gm.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_GM: ${OLY_AUSLAND_GM:-}
+      # start-ziele (lib/resolve/start-ziele.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_START_ZIELE: ${OLY_START_ZIELE:-}
       # ki-geld-nutzen (lib/resolve/ki-geld-nutzen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_GELD: ${OLY_KI_GELD:-}
       # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
@@ -676,6 +679,10 @@ services:
       OLY_GELDVERLEIHER: ${OLY_GELDVERLEIHER:-}
       # mvs-skala (lib/resolve/mvs-skala.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MVS_SKALA: ${OLY_MVS_SKALA:-}
+      # ausland-beste-freie (lib/resolve/ausland-beste-freie.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_BESTE_FREIE: ${OLY_AUSLAND_BESTE_FREIE:-}
+      # ki-markt-liste (lib/resolve/ki-markt-liste.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_MARKT_LISTE: ${OLY_KI_MARKT_LISTE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

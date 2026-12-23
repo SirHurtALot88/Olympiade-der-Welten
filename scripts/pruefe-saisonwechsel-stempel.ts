@@ -184,9 +184,11 @@ import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
 import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
+import { kiMarktListeFuer } from "@/lib/resolve/ki-markt-liste";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
 import { auslandsGmFuer } from "@/lib/resolve/auslands-gm";
 import { auslandVolleKaderFuer } from "@/lib/resolve/ausland-volle-kader";
+import { auslandBesteFreieFuer } from "@/lib/resolve/ausland-beste-freie";
 import { kaufBedarfFuer } from "@/lib/resolve/kauf-bedarf";
 import { auslandLohnFuer } from "@/lib/resolve/ausland-lohn";
 import { kiKlubWissenFuer } from "@/lib/resolve/ki-klub-wissen";
@@ -199,6 +201,7 @@ import { kaderSymmetrieFuer } from "@/lib/resolve/kader-symmetrie";
 import { mindestkaderAusnahmeFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { ersatzDeckelFuer } from "@/lib/resolve/ersatz-deckel";
 import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
+import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
@@ -231,6 +234,7 @@ import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
+import { startZieleFuer } from "@/lib/resolve/start-ziele";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
 import { marktwertNebelFuer } from "@/lib/resolve/marktwert-nebel";
@@ -429,9 +433,11 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wechselGehalt", "wechselGehalt", wechselGehaltFuer(gs, md)),
     z("auslandDirektkauf", "auslandDirektkauf", auslandDirektkaufFuer(gs, md)),
     z("kiDirektAusland", "kiDirektAusland", kiDirektAuslandFuer(gs, md)),
+    z("kiMarktListe", "kiMarktListe", kiMarktListeFuer(gs, md)),
     z("auslandMarkt", "auslandMarkt", auslandMarktFuer(gs, md)),
     z("auslandsGm", "auslandsGm", auslandsGmFuer(gs, md)),
     z("auslandVolleKader", "auslandVolleKader", auslandVolleKaderFuer(gs, md)),
+    z("auslandBesteFreie", "auslandBesteFreie", auslandBesteFreieFuer(gs, md)),
     z("kaufBedarf", "kaufBedarf", kaufBedarfFuer(gs, md)),
     z("auslandLohn", "auslandLohn", auslandLohnFuer(gs, md)),
     z("kiKlubWissen", "kiKlubWissen", kiKlubWissenFuer(gs, md)),
@@ -444,6 +450,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("mindestkaderAusnahme", "mindestkaderAusnahme", mindestkaderAusnahmeFuer(gs, md)),
     z("ersatzDeckel", "ersatzDeckel", ersatzDeckelFuer(gs, md)),
     z("kiNotkader", "kiNotkader", kiNotkaderFuer(gs, md)),
+    z("kiNachwuchs", "kiNachwuchs", kiNachwuchsFuer(gs, md)),
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
@@ -460,6 +467,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
+    z("startZiele", "startZiele", startZieleFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),
     z("auslandGeld", "auslandGeld", auslandGeldFuer(gs, md)),

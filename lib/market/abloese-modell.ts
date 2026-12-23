@@ -25,7 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
@@ -41,6 +41,7 @@ import { abloeseModellFuer } from "@/lib/resolve/abloese-modell";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 
 /** Stützpunkte des Vertrags-Faktors (N12): Restlaufzeit in Saisons gegen Faktor, gerade Linien dazwischen, ab 1 Saison 1,00. */
 export const ABLOESE_VERTRAG_STUETZEN: ReadonlyArray<readonly [number, number]> = [
@@ -283,9 +284,30 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
     jahresgehalt: economy.annualSalary ?? economy.salary,
     nachfrage: options?.nachfrage,
     wechselwunsch: options?.wechselwunsch,
-    abgabedruck: options?.abgabedruck ?? (angebotenOhneDruck(gameState, rosterEntry) ? 0 : abgabedruckImKader(gameState, player, rosterEntry)),
+    abgabedruck: options?.abgabedruck ?? (angebotenOhneDruck(gameState, rosterEntry) || kiListeOhneDruck(gameState, rosterEntry) ? 0 : abgabedruckImKader(gameState, player, rosterEntry)),
   });
   return { ergebnis, stufe: breakdown.bracket ?? null };
+}
+
+const kiListenCache = new WeakMap<object, Map<string, boolean>>();
+
+/** Ab dieser Dringlichkeit ist „Geld“ echte Geldnot (`ki-markt-liste.ts`: Geldnot 0,8, knappe Kasse hoechstens 0,65). */
+export const KI_LISTE_GELDNOT_AB = 0.75;
+
+/**
+ * KI_MARKT_LISTE (22.12., Koordinator: „Liste bei etwa 90 bis 100 %, sonst entstehen Schnaeppchen“; Chris: „ein bisschen unter Marktwert“):
+ * wen ein KI-Klub selbst anbietet, der bekommt keinen Abschlag fuer Ueberzahl. Nur in echter Geldnot bleibt er. Liste, Angebote, Vermittler und
+ * Anzeige lesen dieselbe Zahl.
+ */
+function kiListeOhneDruck(gameState: GameState, rosterEntry: RosterEntry): boolean {
+  const liste = gameState.seasonState.transferliste;
+  if (!liste?.length || !kiMarktListeAktivFuer(gameState)) return false;
+  let ohne = kiListenCache.get(liste);
+  if (!ohne) {
+    ohne = new Map(liste.filter((e) => e.quelle === "ki").map((e) => [e.activePlayerId, !(e.grund === "geld" && (e.drang ?? 0) >= KI_LISTE_GELDNOT_AB)] as const));
+    kiListenCache.set(liste, ohne);
+  }
+  return ohne.get(rosterEntry.id) === true && !inGeldnot(gameState, rosterEntry.teamId);
 }
 
 /** VERKAUFSWEGE: hat der Klub echte Geldnot (Kassenlage wie bei den Raten)? Dann bleibt der Abschlag fuer Überzählige. */
@@ -313,7 +335,7 @@ export function angebotenOhneDruck(gameState: GameState, rosterEntry: Pick<Roste
  */
 export function abgabedruckImKader(gameState: GameState, player: Player, rosterEntry: RosterEntry): number {
   // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, rosterEntry.teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, rosterEntry.teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   if (entwicklung.has(player.id)) return 0;
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === rosterEntry.teamId && !entwicklung.has(eintrag.playerId));
   if (kader.length === 0) return 0;
