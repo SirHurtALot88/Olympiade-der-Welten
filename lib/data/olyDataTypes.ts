@@ -5275,6 +5275,8 @@ export type LigaDraftZustand = {
   erstelltAm: string;
   aktualisiertAm: string;
   beendetAm: string | null;
+  /** DRAFT_LAUFZEIT (23.12.): der Nachlauf hat KI- und Auto-Picks ihre Vertragslängen gegeben (nur einmal). */
+  laufzeitenVergeben?: boolean;
 };
 
 /**
@@ -5495,6 +5497,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DRAFT_LAUFZEIT (23.12., lib/resolve/draft-laufzeit.ts): Wechselliste der laufenden Saison. */
+  draftLaufzeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_GEHALT_SPANNE (23.12., lib/resolve/draft-gehalt-spanne.ts): Wechselliste der laufenden Saison. */
   draftGehaltSpanne?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPANNEN_SAAT (23.12., lib/resolve/spannen-saat.ts): Wechselliste der laufenden Saison. */

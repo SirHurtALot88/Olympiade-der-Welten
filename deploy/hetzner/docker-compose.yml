@@ -710,6 +710,8 @@ services:
       OLY_SPONSOR_LOS: ${OLY_SPONSOR_LOS:-}
       # verlaengert-sperre (lib/resolve/verlaengert-sperre.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERLAENGERT_SPERRE: ${OLY_VERLAENGERT_SPERRE:-}
+      # draft-laufzeit (lib/resolve/draft-laufzeit.ts): Vertragslaenge 1-5 im Startdraft, nur neue Spiele; "alt" = neue Spiele draften wieder mit 1 Saison.
+      OLY_DRAFT_LAUFZEIT: ${OLY_DRAFT_LAUFZEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

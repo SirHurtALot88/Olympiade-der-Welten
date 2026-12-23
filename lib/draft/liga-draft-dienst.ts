@@ -70,6 +70,9 @@ import {
   waehleClaudePick,
 } from "@/lib/draft/claude-draft";
 import { bauKiNachStartdraft } from "@/lib/ai/ki-draft-bau";
+import { draftLaufzeitAngebot, draftLaufzeitStandard, gueltigeDraftLaufzeit, type DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
+import { vergibDraftLaufzeiten } from "@/lib/draft/draft-laufzeit-nachlauf";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 
 /**
  * DRAFT-VERTRAG: genau 1 Saison (Chris 19.11.: „im DRAFT also NUR im draft mode, werden alle spieler 1 jahres verträge bekommen
@@ -161,14 +164,16 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
   const geordneterTeilVorbei = draft.status !== "laeuft";
   // SCHATTEN-WELT (20.12.): ist der Startdraft ganz fertig (KI und Menschen), entsteht die Welt aus dem uebrigen Pool, nie vorher.
   // DRAFT_GEHALT_BODEN (22.12.): mit dem Ende des Drafts stehen je Team die Gehaelter und der Kaderplatz-Zuschlag fest (einmal).
-  const gameState = draft.status === "fertig" ? friereDraftGehaltBodenEin(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } })) : gameStateOhneWelt;
+  // DRAFT_LAUFZEIT (23.12.): erst bekommen KI- und Auto-Picks ihre Längen (Nachlauf, ändert auch den Verlauf), dann frieren die Gehälter ein.
+  const gameState = draft.status === "fertig" ? friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }))) : gameStateOhneWelt;
+  const draftNachher = draft.status === "fertig" ? (gameState.seasonState.ligaDraft ?? draft) : draft;
   ctx.save = {
     ...ctx.save,
     gameState: {
       ...gameState,
       seasonState: {
         ...gameState.seasonState,
-        ligaDraft: draft,
+        ligaDraft: draftNachher,
         // Der Draft sperrt die Liga wie der Blocklauf ("in_progress"); sind die KI-Kader fertig (geordnete Phase vorbei,
         // ggf. Nachzug der Menschen), ist die Liga bereit — genau der Punkt, an dem der Blocklauf "ready" schreibt.
         leagueSetupStatus: geordneterTeilVorbei ? "ready" : "in_progress",
@@ -695,6 +700,8 @@ export type LigaDraftMenschPickErgebnis = {
   transferId: string;
   abloese: number | null;
   gehalt: number | null;
+  /** Gebuchte Vertragslänge in Saisons. */
+  laufzeit: number;
   /** Das Kaufergebnis (ohne Spielstand), damit die Markt-Route dem Verhandlungstisch dieselbe Antwort geben kann. */
   kauf: Omit<TransfermarktBuyExecuteResult, "gameStateAfter">;
 };
@@ -728,6 +735,24 @@ export function frageDraftPreis(input: {
   });
 }
 
+/**
+ * Die Vertragslängen mit ihrem Preis für diesen Spieler (Regel `draftLaufzeit`), `null` ohne die Regel. Liest nur, schreibt nichts.
+ */
+export function frageDraftLaufzeit(input: {
+  persistence: PersistenceService;
+  saveId: string;
+  teamId: string;
+  playerId: string;
+}): DraftLaufzeitAngebot | null {
+  const gameState = ladeSave(input.persistence, input.saveId).gameState;
+  const draft = gameState.seasonState.ligaDraft;
+  if (!draft) throw new LigaDraftFehler("liga_draft_fehlt", 404);
+  pruefeMenschTeam(draft, input.teamId);
+  const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
+  if (!spieler) throw new LigaDraftFehler("spieler_unbekannt", 404);
+  return draftLaufzeitAngebot(gameState, input.teamId, spieler);
+}
+
 /** Am eigenen Platz (geordnete Phase, ohne Auto-Pick) oder im Nachzug. */
 function pruefeDarfPicken(draft: LigaDraftZustand, team: LigaDraftTeamZustand, teamId: string): void {
   if (team.status === "nachzug") {
@@ -747,6 +772,8 @@ export function bucheMenschPick(input: {
   playerId: string;
   erwarteteNr?: number | null;
   idempotencyKey?: string;
+  /** DRAFT_LAUFZEIT: gewählte Vertragslänge 1 bis 5; ohne Angabe die Wunschlänge des Spielers. Ohne die Regel immer 1. */
+  contractLength?: number | null;
 }): LigaDraftMenschPickErgebnis {
   return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     const draft = draftAusKontext(ctx);
@@ -783,9 +810,14 @@ export function bucheMenschPick(input: {
       playerId: input.playerId,
       transferSource: "manual_transfermarkt_buy",
       idempotencyKey: input.idempotencyKey,
-      // Chris 21.11.: im Draft wird nicht verhandelt — jeder Pick ist ein fester 1-Jahres-Vertrag zu Festkonditionen.
-      // Verhandelt wird erst bei Verlaengerungen am Ende von Saison 1.
-      contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT,
+      // Im Draft wird nicht gefeilscht: jeder Pick ist ein Vertrag zu Festkonditionen. Seit DRAFT_LAUFZEIT (23.12.) wählt der Mensch die
+      // Länge (Standard: Wunsch des Spielers), ohne die Regel bleibt es bei 1 Saison (Chris 21.11.).
+      ...(draftLaufzeitAktivFuer(gameState)
+        ? {
+            contractLength: gueltigeDraftLaufzeit(input.contractLength) ?? draftLaufzeitStandard(gameState, input.teamId, spieler),
+            draftLaufzeitPreis: true,
+          }
+        : { contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT }),
       draftFestkonditionen: true,
       localRunContext: ctx,
       deferPersist: true,
@@ -812,6 +844,7 @@ export function bucheMenschPick(input: {
       transferId: kauf.transferId,
       abloese: kauf.purchasePrice ?? preis,
       gehalt: kauf.offeredSalary ?? kauf.salary ?? null,
+      laufzeit: kauf.contractLength,
       kauf: kaufOhneStand,
     };
   });

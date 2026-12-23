@@ -30,6 +30,8 @@ import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { draftGehaltFuer } from "@/lib/draft/draft-gehalt";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { bereiteTeamVor } from "@/lib/market/transfermarkt-kaderstaerke";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
@@ -81,7 +83,10 @@ export default function LigaDraftSeite({
   const { gameState, activeSaveId, activeManagerTeamId, roomContext } = hostProps;
   const teamId = activeManagerTeamId ?? null;
   const nebelAus = isScoutingNebelAus(gameState);
-  const draftVertrag = laufzeitAuswahlText(gameState, 1);
+  // VERTRAGSLÄNGE (23.12., Stempel `draftLaufzeit`): beim Pick wählbar, vorbelegt ist die Wunschlänge des Spielers.
+  const laufzeitWahl = draftLaufzeitAktivFuer(gameState);
+  const meineVertragsEnden = [1, 2, 3, 4, 5].map((l) => gameState.rosters.filter((r) => r.teamId === teamId && r.contractLength === l).length);
+  const draftVertrag = laufzeitWahl ? "1 bis 5 Saisons, Wunschlänge vorgewählt" : laufzeitAuswahlText(gameState, 1);
   const draft = useLigaDraft({ saveId: activeSaveId, teamId, roomContext, draftVertrag });
   const { ansicht, aktionen } = draft;
 
@@ -222,13 +227,13 @@ export default function LigaDraftSeite({
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
   // Verdeckte Ablöse: vor dem verbindlichen Pick nennt der Verkäufer den genauen Preis, erst die Bestätigung bucht.
-  const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number } | null>(null);
-  const pickMitPreisfrage = async (playerId: string, name: string) => {
+  const [preisFrage, setPreisFrage] = useState<{ playerId: string; name: string; preis: number; kasseDanach: number; laufzeit: number | null } | null>(null);
+  const pickMitPreisfrage = async (playerId: string, name: string, laufzeit?: number | null) => {
     const roh = feed.items.find((i) => i.playerId === playerId);
-    if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name);
+    if (!roh || !mwVerschleiert(roh.marktwertSpanne)) return aktionen.pick(playerId, name, laufzeit);
     setProfilId(null);
     const auskunft = await aktionen.preisFragen(playerId);
-    if (auskunft) setPreisFrage({ playerId, name, ...auskunft });
+    if (auskunft) setPreisFrage({ playerId, name, ...auskunft, laufzeit: laufzeit ?? null });
     return false;
   };
   const aktionenMitFrage = { ...aktionen, pick: pickMitPreisfrage };
@@ -307,6 +312,9 @@ export default function LigaDraftSeite({
     ? {
         saveId: activeSaveId,
         draftVertrag,
+        laufzeitWahl,
+        meineVertragsEnden,
+        saisonNummer: getCurrentSeasonNumber(gameState) ?? 1,
         ansicht,
         hintergrund: draft.hintergrund,
         zeilen,
@@ -537,7 +545,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
-                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
+                <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick wählst du einen Spieler{laufzeitWahl ? " und die Vertragslänge" : ""} — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}. „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">
                 <b>Selbst kaufen</b>
@@ -607,9 +615,9 @@ export default function LigaDraftSeite({
           busy={draft.busy}
           onZu={() => setPreisFrage(null)}
           onJa={() => {
-            const { playerId, name } = preisFrage;
+            const { playerId, name, laufzeit } = preisFrage;
             setPreisFrage(null);
-            void aktionen.pick(playerId, name);
+            void aktionen.pick(playerId, name, laufzeit);
           }}
         />
       ) : null}
