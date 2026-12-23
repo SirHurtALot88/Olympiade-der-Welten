@@ -26,6 +26,7 @@ import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstell
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
@@ -418,6 +419,8 @@ export function berechneBattlefieldPodEingabeHash(input: {
         format: ((f) => (f === "orte3" ? "pod-gefecht-je-ort" : `pod-${f}`))(battlefieldFormatFuer(input.gameState, input.matchdayId)),
         // KAMPF-ROLLEN (23.12.): nur unter dem Stempel.
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
+        // BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): ebenso nur unter dem Stempel.
+        ...battlefieldBundUmschlag(input.gameState, input.matchdayId),
         playerCount: input.playerCount,
         teile,
         mutatoren,
