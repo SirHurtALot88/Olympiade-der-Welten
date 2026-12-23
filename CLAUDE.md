@@ -60,16 +60,17 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Form, Moral, Formkarten** sind scharf (Schalter `OLY_FORM_MORAL`, `OLY_FORMKARTEN_FARBREGEL`, `OLY_FORMKARTEN_PLUSMINUS`). **Eine Wahrheit für Kartenwerte:** `calculateFormModifierForSide` über `formkartenZerlegungFuerSpieler`; ein Pfad, der selbst x2 rechnet, ist ein Fehler. Gelegte Karte zählt in allen 20; Farbbonus = Klassenfarbe gleich Kartenfarbe.
 - **Mutator = Form, keine Punkte** (kein Score, keine PP im Battle-Modus). Moral als Gesicht in Farbe plus Zahl, nicht als Herz oder Emoji.
 - **Verletzt heißt: nicht einsetzbar** (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen, nicht gewertet) und 50 % der Basisleistung in der Verletzungs-Disziplin; nie als bloßer Formabzug anzeigen.
-- **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Gleicher Platz im Feld = ähnlich viele PP in jeder Disziplin (22.12., Stempel `ppTagesverteilung`, nur neue Spiele). Jede PP-Änderung muss alle Abnehmer kennen.
+- **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Gleicher Platz im Feld = ähnlich viele PP in jeder Disziplin (22.12., Stempel `ppTagesverteilung`, nur neue Spiele). Jede PP-Änderung muss alle Abnehmer kennen. **MVS** (Chris, 22.12.; Stempel `mvsSkala`): Kurve 20 → 0,5 bis Saisonrang 50 über beide Ligen; wer den MVS als Betrag verrechnet, liest `mvsBetrag`.
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er grün markiert; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
+- **Wachstum** (Chris, 22.12.): (Training + Leistung nach MVS-Rang der Klasse) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`docs/regeln/wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
 
 Jede Regel hat ihren Stempel und Rückweg-Schalter; beide stehen mit dem vollen Wortlaut in `docs/regeln/wirtschaft.md`, Abschnitt „Kurzregeln aus der Wurzel“. Neue Regeltexte gehören dorthin.
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag** (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
 - **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
@@ -79,7 +80,7 @@ Jede Regel hat ihren Stempel und Rückweg-Schalter; beide stehen mit dem vollen 
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
 - **Wirtschaftssystem der Welt** (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. Ligageld Bundesliga-Art (`ligageld.md`, nur neue Spiele). VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
-- **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`).
+- **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`).
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)
 
@@ -127,7 +128,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 
 - **Agenten mergen selbst** (Chris, 10.11.): PR grün (CI durchgelaufen, `mergeable_state: clean`, keine offenen Findings), aus dem Draft nehmen und mergen; `auto-deploy.sh` rollt `main` automatisch aus.
 - **CI-Weiche:** ein Push/PR nur mit Kartenschmiede-Dateien (`scripts/ci-nur-kartenschmiede.sh`) fährt nur den Job `kartenschmiede`; nur `apps/LEC`/`docs/enterich-cards` nur `lec`. **Jeder neue CI-Job braucht sie** (`needs: weiche`, `if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}`), sonst wird `tests/kartenschmiede.test.ts` rot.
-- **CI-Stufen** (22.12., `docs/regeln/arbeitsweise.md`): PRs schnell (Auswahl), Kern-/Infra-Dateien oder Label `volle-ci` voll; `test-and-smoke` wartet auf alle Jobs; nach Merge ohne volle Prüfung die `main`-CI ansehen.
+- **CI-Stufen** (22.12., `docs/regeln/arbeitsweise.md`): PRs schnell (Auswahl), Kern-/Infra-Dateien oder Label `volle-ci` voll (Entwürfe nur mit Label); `test-and-smoke` wartet auf alle Jobs; nach Merge ohne volle Prüfung die `main`-CI ansehen.
 - Speicher ist knapp, Vitest nur gezielt: `npx vitest run <datei> --pool=forks --maxWorkers=2`.
 
 ## Fachregeln (nur lesen, wenn das Thema dran ist)
@@ -148,7 +149,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
-| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
+| Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 | Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md` | Zusagen, Ablöse, Transfer-Stempel |
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |

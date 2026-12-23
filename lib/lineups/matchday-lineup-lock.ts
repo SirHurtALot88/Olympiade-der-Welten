@@ -37,6 +37,14 @@ export type LineupCommitmentSummary = {
 };
 
 /**
+ * Steht ein gespeicherter Entwurf fest (abgegeben oder gewertet)? Dann aendert die Oberflaeche nichts mehr: der Server lehnt
+ * jede Aenderung ab (`lineup_draft_is_locked`), „Leeren“ und „Beste Aufstellung“ duerfen dann gar nicht erst klickbar sein.
+ */
+export function istAbgabeFest(...drafts: ReadonlyArray<{ status?: string | null } | null | undefined>): boolean {
+  return drafts.some((draft) => draft?.status === "locked" || draft?.status === "resolved");
+}
+
+/**
  * Was der Manager mit dieser Abgabe tatsaechlich einsetzt.
  *
  * Bewusst tolerant gegenueber fehlenden Feldern: ein unvollstaendiger Modifikator-Block ist kein

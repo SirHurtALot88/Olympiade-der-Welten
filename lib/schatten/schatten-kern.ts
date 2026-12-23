@@ -38,6 +38,12 @@ import {
   KADER_ZIEL_GEBIET,
   KADER_ZIEL_NACH_BEDARF,
   KADER_ZIEL_NEU,
+  VOLLE_KADER_BREITE,
+  VOLLE_KADER_FREI_REST,
+  VOLLE_KADER_RANG,
+  VOLLE_KADER_TV_VERSCHIEBUNG,
+  VOLLE_KADER_VORAB_ANTEIL,
+  VOLLE_KADER_ZIEL,
   TOP6_GEHALT_ANTEIL,
   VERLAENGERN_GUT,
   VERLAENGERN_KERN_NEU,
@@ -100,7 +106,7 @@ import { STARTBUDGET_LIGAGELD_AUSLAND_LIGA2 } from "@/lib/resolve/startbudget-li
 import { LIGAGELD, ligageldMitte, ligageldPreisgeld, ligageldSockel } from "@/lib/sponsors/ligageld-modell";
 import { APRON_LINE_1_MEDIAN_FACTOR_NEU, APRON_LINE_1_MEDIAN_FACTOR_SCHARF, APRON_LINE_2_MEDIAN_FACTOR_NEU, APRON_LINE_2_MEDIAN_FACTOR_SCHARF, computeApronSettlement } from "@/lib/season/apron-service";
 import type { AuslandBuchungModus, GeldKreislaufModus, SchattenBremseModus } from "./schatten-parameter";
-import type { KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
+import type { KlubDarlehenBuchung, KontinentId, SchattenKontinentJahr, SchattenTeam, SchattenTeamStamm, SchattenVertrag, SchattenWeltDaten } from "./schatten-typen";
 
 /** Wie viel mehr als das Durchschnitts-Budget der offenen Top-6-Plaetze ein Neuzugang kosten darf, je belegtem Platz (0 bis 5). */
 const PLATZ_FAKTOR = [2.0, 1.6, 1.4, 1.25, 1.25, 1.25] as const;
@@ -354,7 +360,7 @@ export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: n
 
 /** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
 export function tvVielfachesVon(kontinent: KontinentId): number {
-  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent];
+  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent] + (aktiveVolleKader ? VOLLE_KADER_TV_VERSCHIEBUNG[kontinent] : 0);
   if (!aktiveGeldGebiet) return AUSLAND_TV_VIELFACHES[kontinent];
   return aktiveGeldVerteilung && kontinent === "AUR" ? GELD_VERTEILUNG.tvAurelien : AUSLAND_TV_GEBIET[kontinent];
 }
@@ -387,7 +393,7 @@ export function bietAufschlag(eigen: number, andere: readonly number[]): number 
  */
 export function fuellReserve(kontinent: KontinentId, kaderGroesse: number, bremse: SchattenBremseModus | undefined, neuerPlatz = true, klub?: KaderKlub): number {
   if (!aktiveAuslandGeld) return 0;
-  const offen = Math.max(0, kaderZielVon(kontinent, bremse, klub) - kaderGroesse - (neuerPlatz ? 1 : 0));
+  const offen = Math.max(0, kaderWunschVon(kontinent, bremse, klub) - kaderGroesse - (neuerPlatz ? 1 : 0));
   return offen * gehaltZiel(AUSLAND_GELD_FUELL_MW, kontinent);
 }
 
@@ -403,6 +409,8 @@ let aktiveKaderGebiet = false;
 let aktiveKaderSicherung = false;
 /** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`): Ersetzte und gute Freie nur bei Bedarf, Randspieler ueber dem Ziel laufen aus. */
 let aktiverNachBedarf = false;
+/** AUSLAND_VOLLE_KADER (Stempel `auslandVolleKader`): groessere Wunschkader in Liga 1 (`kaderWunschVon`, `fuelleVolleKader`). */
+let aktiveVolleKader = false;
 
 /** KADER_SICHERUNG (22.12.): Kredite, Verlaengern ohne Ruecklage, Raten und Unterhalt gehen vom Kaufgeld ab. */
 export function kaderSicherungWirkt(): boolean {
@@ -465,9 +473,11 @@ function anderswoDeutlichMehr(kontinent: KontinentId): boolean {
   return Math.max(1, ...Object.values(LOHN_FAKTOR_LAND)) >= lohnFaktorLand(kontinent, true) * (1 + WECHSEL_AUFSCHLAG_MIN) - 1e-9;
 }
 
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false): T {
   const altBedarf = aktiverNachBedarf;
+  const altVolle = aktiveVolleKader;
   aktiverNachBedarf = nachBedarf;
+  aktiveVolleKader = volleKader;
   const altMarkt = aktiverAuslandMarkt;
   aktiverAuslandMarkt = auslandMarkt;
   const alt = aktiveLohnKurve;
@@ -505,6 +515,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     aktiveKaderGebiet = altKaderGebiet;
     aktiverAuslandMarkt = altMarkt;
     aktiverNachBedarf = altBedarf;
+    aktiveVolleKader = altVolle;
   }
 }
 
@@ -524,10 +535,23 @@ export function kaderZielKlub(basis: number, klubId: string): number {
  */
 export function kaderZielVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
   if (bremse === "neu" && aktiveKaderGebiet) {
-    const basis = (aktiverNachBedarf ? KADER_ZIEL_NACH_BEDARF : KADER_ZIEL_GEBIET)[k][(klub?.ligaStufe ?? klub?.liga ?? 1) === 2 ? 1 : 0];
+    const zweite = (klub?.ligaStufe ?? klub?.liga ?? 1) === 2;
+    const gebiet = (aktiverNachBedarf ? KADER_ZIEL_NACH_BEDARF : KADER_ZIEL_GEBIET)[k][zweite ? 1 : 0];
+    // Stempel `auslandVolleKader`: liegt das Ziel der Liga 1 unter dem Gebietswert (Aurelien, Solmara), gilt das Ziel.
+    const basis = aktiveVolleKader && !zweite ? Math.min(gebiet, VOLLE_KADER_ZIEL[k]) : gebiet;
     return klub ? kaderZielKlub(basis, klub.id) : Math.round(basis);
   }
   return bremse === "neu" ? KADER_ZIEL_NEU[k] : KADER_ZIEL[k];
+}
+
+/**
+ * WUNSCHKADER (Stempel `auslandVolleKader`, nur mit `auslandKader`): Liga 1 will mehr Spieler als ihren Zielkader (`VOLLE_KADER_ZIEL`). Dafuer legt der Klub Gehalt zurueck, haelt Vertraege und baut erst danach;
+ * geholt werden die zusaetzlichen Spieler nur in `fuelleVolleKader` (Rangfolge, freier Markt bleibt). Sonst dasselbe wie `kaderZielVon`.
+ */
+export function kaderWunschVon(k: KontinentId, bremse: SchattenBremseModus | undefined, klub?: KaderKlub): number {
+  const basis = kaderZielVon(k, bremse, klub);
+  if (!aktiveVolleKader || !aktiveKaderGebiet || bremse !== "neu" || !klub || (klub.ligaStufe ?? klub.liga ?? 1) !== 1) return basis;
+  return Math.max(basis, kaderZielKlub(VOLLE_KADER_ZIEL[k], klub.id));
 }
 
 /** Hoechstkader, bis zu dem ein Kauf (Angebot, Handel, wertvoller Freier) den Kader noch aufstocken darf. "alt": der Zielkader. Mit Stempel `auslandKader` 18 (16 + 2 Entwicklungsplaetze). */
@@ -718,6 +742,30 @@ function rueckeNach<T>(input: {
   }
 }
 
+/**
+ * VOLLE KADER (Stempel `auslandVolleKader`): Liga-1-Klubs holen reihum weitere freie Spieler bis zu ihrem Wunschkader, erst Rang 1 (Aurelien, Solmara), dann Brumeval, dann Vesperia
+ * (`VOLLE_KADER_RANG`), und nur solange mehr als `VOLLE_KADER_FREI_REST` Spieler frei bleiben. Regeln je Kauf wie in `rueckeNach`.
+ */
+function fuelleVolleKader<T>(input: Parameters<typeof rueckeNach<T>>[0] & { kontinent: (team: T) => KontinentId; uebrigBis?: number }): void {
+  if (!aktiveVolleKader) return;
+  const geholt = new Set<string>();
+  // So viele Spieler duerfen noch genommen werden (Standard: alles ueber dem freien Markt).
+  let frei = input.uebrigBis ?? input.frei.length - VOLLE_KADER_FREI_REST;
+  for (const rang of [...new Set(Object.values(VOLLE_KADER_RANG))].sort((a, b) => a - b)) {
+    rueckeNach({
+      ...input,
+      teams: input.teams.filter((t) => VOLLE_KADER_RANG[input.kontinent(t)] === rang),
+      frei: input.frei.filter((s) => !geholt.has(s.id)),
+      offen: (t) => frei > 0 && input.offen(t),
+      nimm: (t, s) => {
+        geholt.add(s.id);
+        frei -= 1;
+        input.nimm(t, s);
+      },
+    });
+  }
+}
+
 export function erzeugeSchattenWelt(input: {
   stamm: readonly TeamStammKurz[];
   pool: readonly SpielerMw[];
@@ -813,6 +861,30 @@ export function erzeugeSchattenWelt(input: {
     }
     uebrig = uebrig.filter((s) => !genommen.has(s.id));
   }
+  // VOLLE KADER (Stempel `auslandVolleKader`): die zusaetzlichen Plaetze der Liga 1 (Wunschkader minus Zielkader) werden VOR der Verteilung mit den billigsten freien Spielern belegt, in der Rangfolge
+  // `VOLLE_KADER_RANG` und nur aus dem, was nach allen Zielkadern und dem freien Markt uebrig waere. Ihr Gehalt fehlt der Verteilung (sie kauft etwas weniger teuer); in den Kader kommen sie am Schluss.
+  const vorab = new Map<Arbeit, SpielerMw[]>();
+  if (aktiveVolleKader && aktiverLandLohn) {
+    const belegt = new Set(arbeit.flatMap((t) => t.kader.map((e) => e.p)));
+    const zielSumme = arbeit.reduce((a, t) => a + kaderStart(t.stamm.kontinent, t.stamm), 0);
+    fuelleVolleKader({
+      teams: arbeit,
+      frei: input.pool.filter((x) => !belegt.has(x.id)),
+      uebrigBis: input.pool.length - zielSumme - VOLLE_KADER_FREI_REST,
+      preis: (x) => aktiverLandLohn!.forderung(x.id),
+      rest: (t) => VOLLE_KADER_VORAB_ANTEIL * t.gehaltMax - (vorab.get(t) ?? []).reduce((a, x) => a + gehaltZiel(x.mw, t.stamm.kontinent, x.id), 0),
+      offen: (t) => (vorab.get(t)?.length ?? 0) < kaderWunschVon(t.stamm.kontinent, "neu", t.stamm) - kaderStart(t.stamm.kontinent, t.stamm),
+      kennung: (t) => t.stamm.id,
+      passt: (t, x, rest) => gehaltZiel(x.mw, t.stamm.kontinent, x.id) <= rest,
+      nimm: (t, x) => {
+        vorab.set(t, [...(vorab.get(t) ?? []), x]);
+      },
+      kontinent: (t) => t.stamm.kontinent,
+    });
+    for (const [team, spieler] of vorab) team.gehaltMax -= spieler.reduce((a, x) => a + gehaltZiel(x.mw, team.stamm.kontinent, x.id), 0);
+    const genommen = new Set([...vorab.values()].flat().map((x) => x.id));
+    uebrig = uebrig.filter((s) => !genommen.has(s.id));
+  }
   const abgelehnt: SpielerMw[] = [];
   for (let durchgang = 0; durchgang < 4 && uebrig.length > 0; durchgang += 1) {
     const nichtVergeben: SpielerMw[] = [];
@@ -906,7 +978,7 @@ export function erzeugeSchattenWelt(input: {
   // PFLICHTKADER im Weltpreis-Modus (Stempel `auslandGehaltWelt`): bei gleichem Gehalt fuer alle koennen sich arme Klubs nach den Stars nur noch wenige Spieler leisten. Ein Klub unter
   // dem Pflichtkader nimmt die BILLIGSTEN Spieler ohne Klub, solange sein Gehaltsrahmen es hergibt (billige Fueller, Chris 21.12.).
   if (aktiveGehaltWelt) {
-    const vergeben = new Set(arbeit.flatMap((team) => team.kader.map((eintrag) => eintrag.p)));
+    const vergeben = new Set([...arbeit.flatMap((team) => team.kader.map((eintrag) => eintrag.p)), ...[...vorab.values()].flat().map((x) => x.id)]);
     const billigste = sortiert.filter((spieler) => !vergeben.has(spieler.id)).reverse();
     for (const team of [...arbeit].sort((a, b) => a.kader.length - b.kader.length)) {
       for (const spieler of billigste) {
@@ -920,7 +992,7 @@ export function erzeugeSchattenWelt(input: {
   }
 
   if (aktiverLandLohn) {
-    const belegt = new Set(arbeit.flatMap((t) => t.kader.map((e) => e.p)));
+    const belegt = new Set([...arbeit.flatMap((t) => t.kader.map((e) => e.p)), ...[...vorab.values()].flat().map((x) => x.id)]);
     rueckeNach({
       teams: arbeit,
       frei: input.pool.filter((x) => !belegt.has(x.id)),
@@ -930,6 +1002,23 @@ export function erzeugeSchattenWelt(input: {
       kennung: (t) => t.stamm.id,
       passt: (t, x, rest) => gehaltZiel(x.mw, t.stamm.kontinent, x.id) <= rest,
       nimm: einsetzen,
+    });
+  }
+
+  for (const [team, spieler] of vorab) for (const x of spieler) einsetzen(team, x);
+  // Wer trotzdem unter seinem Wunschkader liegt (die Verteilung hat das Geld fuer teurere Spieler gebraucht), holt jetzt noch billige nach.
+  if (aktiveVolleKader && aktiverLandLohn) {
+    const belegt = new Set(arbeit.flatMap((t) => t.kader.map((e) => e.p)));
+    fuelleVolleKader({
+      teams: arbeit,
+      frei: input.pool.filter((x) => !belegt.has(x.id)),
+      preis: (x) => aktiverLandLohn!.forderung(x.id),
+      rest: (t) => t.gehaltMax * (1 + VOLLE_KADER_BREITE[t.stamm.kontinent]) - t.gehalt,
+      offen: (t) => t.kader.length < kaderWunschVon(t.stamm.kontinent, "neu", t.stamm),
+      kennung: (t) => t.stamm.id,
+      passt: (t, x, rest) => gehaltZiel(x.mw, t.stamm.kontinent, x.id) <= rest,
+      nimm: einsetzen,
+      kontinent: (t) => t.stamm.kontinent,
     });
   }
 
@@ -1020,6 +1109,7 @@ export function schattenJahresabschluss(input: {
   let verlaengert = 0;
   const einPlan = new Map<string, number>();
   const einIst = new Map<string, number>();
+  const darlehen: KlubDarlehenBuchung[] = [];
   const gehaltIst = new Map<string, number>();
 
   const teams: SchattenTeam[] = input.welt.teams.map((alt) => ({ ...alt, spieler: alt.spieler.map((v) => ({ ...v })) }));
@@ -1084,7 +1174,7 @@ export function schattenJahresabschluss(input: {
     bucheKonto(team.id, "verwaltung", -VERWALTUNG * ein);
     bucheKonto(team.id, "zinsen", -zins);
     team.kasse = runde(team.kasse + ein - gehalt - VERWALTUNG * ein - zins);
-    bedieneKredite(team);
+    darlehen.push(...bedieneKredite(team, input.saison));
     einIst.set(team.id, ein);
     gehaltIst.set(team.id, gehalt);
     // Mit Lohn je Land steht das Gehalt bis Vertragsende fest (wie bei uns).
@@ -1125,7 +1215,7 @@ export function schattenJahresabschluss(input: {
       const regel = (neu ? rng() < verlaengernWahrscheinlichkeit(mw(v.p), v.g, gehaltZiel(mw(v.p), team.k, v.p), kern.has(v.p)) : kern.has(v.p) && rng() < VERLAENGERN_KERN) && passtInsJahr(v);
       // MESS-HAKEN: im Spiel immer `regel` (der Wuerfel oben laeuft in jedem Fall, damit die Folge fuer alle anderen gleich bleibt).
       // KADER_NACH_BEDARF: ein Randspieler (nicht im Kern) wird nicht verlaengert, wenn der Klub seinen Zielkader schon ohne ihn hat.
-      const ohneBedarf = aktiverNachBedarf && neu && !kern.has(v.p) && kaderBleibt >= kaderZielVon(team.k, input.bremse, team);
+      const ohneBedarf = aktiverNachBedarf && neu && !kern.has(v.p) && kaderBleibt >= kaderWunschVon(team.k, input.bremse, team);
       if (beraterHaken()?.auslandVerlaengert?.(team.id, v.p, regel) ?? (regel && !ohneBedarf)) {
         if (sagtAb(v)) {
           absagen.set(v.p, team.id);
@@ -1285,7 +1375,7 @@ export function schattenJahresabschluss(input: {
   });
   const verlauf = [...input.welt.verlauf.filter((z) => z.saison !== input.saison), ...neueZeilen].filter((z) => z.saison > input.saison - VERLAUF_SAISONS);
   return {
-    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison, ...(buchungModus === "neu" ? { topf: einnahmen.topf } : {}) },
+    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison, ...(buchungModus === "neu" ? { topf: einnahmen.topf } : {}), ...(darlehen.length > 0 ? { darlehenBuchungen: [...(input.welt.darlehenBuchungen ?? []), ...darlehen] } : {}) },
     freigesetzt,
     verpflichtet,
     verlaengert,
@@ -1430,7 +1520,8 @@ export function schattenNachruecken(input: {
   const planVon = (t: SchattenTeam) => plan.get(t.id) ?? einnahmenVon(stammVon.get(t.id)!, 1);
   const summe = (t: SchattenTeam) => t.spieler.reduce((a, v) => a + v.g, 0);
   let geholt = 0;
-  rueckeNach({
+  const vergeben = new Set<string>();
+  const nachruecken: Parameters<typeof rueckeNach<SchattenTeam>>[0] = {
     teams: teams.filter((t) => stammVon.has(t.id)),
     frei: input.freiePool,
     preis: (x) => lohn.forderung(x.id),
@@ -1446,8 +1537,17 @@ export function schattenNachruecken(input: {
       t.spieler.push({ p: x.id, g: runde(gehalt), e: input.saison + (lohn.wunschLaufzeit(x.id) ?? laufzeitZiehen(rng)) });
       bucheKonto(t.id, "handgeld", -handgeldVon(x.id, gehalt));
       t.kasse = runde(t.kasse - handgeldVon(x.id, gehalt));
+      vergeben.add(x.id);
       geholt += 1;
     },
+  };
+  rueckeNach(nachruecken);
+  fuelleVolleKader({
+    ...nachruecken,
+    frei: input.freiePool.filter((x) => !vergeben.has(x.id)),
+    rest: (t) => (GEHALT_ANTEIL_FUELLEN + VOLLE_KADER_BREITE[t.k]) * planVon(t) + pufferRaum(t.kasse, summe(t), 0, gmReserve(t)) - summe(t),
+    offen: (t) => t.spieler.length < kaderWunschVon(t.k, input.bremse, t),
+    kontinent: (t) => t.k,
   });
   return geholt > 0 ? { ...input.welt, teams } : input.welt;
 }

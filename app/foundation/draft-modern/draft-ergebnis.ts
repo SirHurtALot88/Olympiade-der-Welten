@@ -12,6 +12,7 @@ import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -289,7 +290,7 @@ export function baueDraftErgebnis(input: {
     freigabeAnteil: b.wirksamerAnteil,
     gedeckelt: b.gedeckelt,
     freigabeGrund: b.grund,
-    restbudget: b.investition.frei,
+    restbudget: transferFreiAufteilung(b.investition).abloese,
     pflichtMin: ansicht.regeln.minKader,
     kaderMax: ansicht.regeln.maxPicksJeTeam + (ansicht.entwicklungsPlaetze ?? 0),
     entwicklungsPlaetze: ansicht.entwicklungsPlaetze ?? 0,

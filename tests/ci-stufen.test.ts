@@ -31,7 +31,20 @@ describe("Sammel-Check test-and-smoke", () => {
   });
 
   it("laeuft auch, wenn vorher etwas rot war (uebersprungen zaehlte sonst als bestanden)", () => {
-    expect(jobs.get("test-and-smoke")).toMatch(/^    if: \$\{\{ always\(\) && github\.event\.action != 'closed' \}\}$/m);
+    expect(jobs.get("test-and-smoke")).toMatch(/^    if: \$\{\{ !cancelled\(\) && github\.event\.action != 'closed' \}\}$/m);
+  });
+
+  // 22.12.: ein `always()`-Job haelt einen abgebrochenen Lauf in der Runner-Schlange und damit den Nachfolger auf.
+  it("kein Job haelt einen abgebrochenen Lauf am Leben", () => {
+    for (const [name, rumpf] of jobs) expect(/^    if: .*/m.exec(rumpf)?.[0] ?? "", name).not.toContain("always()");
+  });
+
+  it("ein gekuerzt gepruefter Entwurf meldet kein test-and-smoke, erst der Lauf beim Wechsel auf bereit", () => {
+    expect(jobs.get("test-and-smoke")).toContain(
+      "name: ${{ needs.weiche.outputs.entwurf_gekuerzt == 'true' && 'entwurf-schnell-geprueft' || 'test-and-smoke' }}",
+    );
+    expect(ci).toMatch(/types: \[[^\]]*\bready_for_review\b/);
+    expect(ci).toContain("ENTWURF: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}");
   });
 
   it.each([

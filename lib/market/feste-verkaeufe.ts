@@ -4,10 +4,12 @@
  * Fest heißt: ein angenommenes Angebot (Klub hier oder im Ausland; kein offenes Spielergespräch und keine offene Bestätigung mehr) oder ein vorgemerkter Verkauf an den Markt.
  * Nicht fest: Transferliste, Wunschpreis, offene Angebote, Vermittler-Auftrag, Auflösung ohne Käufer.
  *
+ * Geld, das mit der Bestätigung schon geflossen ist (`transfer-geld-sofort`), zählt hier nicht noch einmal.
  * Nur Lesen und Rechnen, nichts wird gebucht. Browser-tauglich wie `vormerk-anzeige.ts`.
  */
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
+import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { angebotWartetAufBestaetigung, gespraechOffen } from "@/lib/market/abschluss-bestaetigung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
@@ -36,7 +38,7 @@ export function festeVerkaeufeFuer(gameState: GameState, teamId: string): Fester
   if (angebote.length + ausland.length + vormerkungen.length === 0) return [];
 
   const liste: FesterVerkauf[] = [];
-  const nimm = (playerId: string, quelle: FesterVerkauf["quelle"], brutto: number | null) => {
+  const nimm = (playerId: string, quelle: FesterVerkauf["quelle"], brutto: number | null, schonDa = 0) => {
     if (liste.some((v) => v.playerId === playerId)) return;
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
     const spieler: Player | undefined = gameState.players.find((p) => p.id === playerId);
@@ -51,14 +53,15 @@ export function festeVerkaeufeFuer(gameState: GameState, teamId: string): Fester
     // Angebot: der vereinbarte Preis, abzüglich derselben Ausstiegskosten wie jeder Verkauf.
     const erloes = brutto == null ? (schaetzung?.expectedSellValue ?? null) : brutto - (schaetzung?.buyoutCost ?? 0);
     if (erloes == null || !Number.isFinite(erloes)) return;
-    liste.push({ teamId, playerId, activePlayerId: eintrag.id, name: spieler.name, erloes: r2(erloes), quelle });
+    // TRANSFER_GELD_SOFORT: was schon in der Kasse ist, kommt im Fenster nicht noch einmal.
+    liste.push({ teamId, playerId, activePlayerId: eintrag.id, name: spieler.name, erloes: r2(schonDa > 0 ? Math.max(0, erloes - schonDa) : erloes), quelle });
   };
 
   for (const a of angebote) {
     const anteil = ratenAnteilDerSaison(gameState, { betrag: a.betrag, raten: a.raten, sofort: a.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(gameState) });
-    nimm(a.playerId, "angebot", anteil.dieseSaison);
+    nimm(a.playerId, "angebot", anteil.dieseSaison, vorabOffen(gameState, "angebot", a.id));
   }
-  for (const a of ausland) nimm(a.playerId, "auslandsangebot", a.betrag);
+  for (const a of ausland) nimm(a.playerId, "auslandsangebot", a.betrag, vorabOffen(gameState, "ausland", a.id));
   for (const v of vormerkungen) nimm(v.playerId, "vormerkung", null);
   return liste;
 }

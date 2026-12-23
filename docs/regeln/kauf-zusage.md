@@ -7,6 +7,7 @@ Chris, 22.12. (mit Bild vom Kauf-Fenster): „die 2 buttons sind eigentlich das 
 - **Ein Knopf „Verhandeln“**, auch ohne offenes Fenster. Darunter steht, wann er kommt („Er kommt zur Saisonmitte, nach Spieltag 10.“).
 - **Die Einigung ist verbindlich:** Ablöse, Gehalt je Saison, Laufzeit, Zahlungsplan, Werbeklausel und Handgeld stehen mit dem Abschluss fest. Im Fenster wird nicht neu verhandelt.
 - **Geld ist reserviert:** Ablöse und Handgeld (Kasse), Ablöse (Transfertopf), Gehalt (Gehaltstopf) und der Kaderplatz sind bis zum Wechsel belegt. Niemand kann mehr zusagen, als er bezahlen darf.
+- **Angebote an Klubs zahlen seit 22.12. schon bei der Einigung** (neue Spiele, `transfer-geld-sofort.md`); reserviert bleibt nur, was noch nicht geflossen ist.
 - **Vergeben:** wer zugesagt hat, ist für andere Teams gesperrt (auch für die KI und die Schatten-Welt).
 - **Fest vereinbarte Verkäufe zählen mit** (22.12.): angenommene Angebote (Klub hier oder im Ausland, ohne offenes Spielergespräch) und vorgemerkte Verkäufe an den Markt zählen beim Einigen als Geld, Gehaltsplatz und Kaderplatz, für Mensch und KI. Transferliste, Wunschpreis, offene Angebote, Vermittler-Auftrag und Auflösung ohne Käufer zählen nicht. Hängt der Kauf am Verkauf, sagt das Fenster es vorab.
 - **Reihenfolge im Fenster:** erst die Verkäufe, dann die Käufe. Wartet eine Einigung auf ein angenommenes Angebot, wird sie nach den Angeboten gebucht. Kommt der Verkauf nicht zustande und fehlt das Geld, platzt der Kauf mit einer Postfach-Meldung.

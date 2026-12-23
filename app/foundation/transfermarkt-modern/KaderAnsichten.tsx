@@ -40,6 +40,7 @@ import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -138,7 +139,7 @@ export default function KaderAnsichten(props: Props) {
     () => (verkaufteIds.size === 0 ? props.rosterRows : props.rosterRows.filter((r) => !verkaufteIds.has(r.activePlayerId))),
     [props.rosterRows, verkaufteIds],
   );
-  const [wahl, setWahl] = useState<string | null>(null);
+  const [wahl, setWahl] = useSeitenStand<string | null>("tm:verkaufWahl", null);
   const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);
@@ -228,6 +229,13 @@ export default function KaderAnsichten(props: Props) {
       setVorschau(null);
       return;
     }
+    // Die Vorschau gibt der Server nur fuer selbst gefuehrte Teams heraus: bei "Nur Ansicht" nicht fragen (403 in der Konsole).
+    if (!props.darfVerwalten || props.controlMode === "ai" || props.controlMode === "passive") {
+      setVorschau(null);
+      setVorschauLaedt(false);
+      setVorschauFehler(null);
+      return;
+    }
     const abbruch = new AbortController();
     setVorschauLaedt(true);
     setVorschauFehler(null);
@@ -251,7 +259,7 @@ export default function KaderAnsichten(props: Props) {
       }
     })();
     return () => abbruch.abort();
-  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, gewaehlt?.activePlayerId, props.saveId, props.seasonId, props.source, teamId, props.darfVerwalten, props.controlMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wirkungen = useMemo(() => {
     if (!gewaehlt) return [];
@@ -452,6 +460,7 @@ export default function KaderAnsichten(props: Props) {
                   vermittler={vermittler ? {
                     regelAktiv: Boolean(vermittler.regelAktiv),
                     angebot: vermittler.angebot ?? null,
+                    wege: vermittler.wege ?? null,
                     auftrag: vermittlerAuftrag,
                     anzahl: (vermittler.auftraege ?? []).length,
                     max: vermittler.max ?? 3,
