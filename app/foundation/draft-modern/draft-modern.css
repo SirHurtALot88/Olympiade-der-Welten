@@ -187,7 +187,7 @@
 .drf .wl div { display:flex;align-items:center;gap:calc(.4 * var(--u));font-size:calc(.88 * var(--u));padding:calc(.14 * var(--u)) 0;border-top:1px solid rgba(244,230,196,.07);white-space:nowrap;cursor:pointer }
 .drf .wl div>span:first-child { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tinte) }
 .drf .wl div small { color:var(--leise) }
-.drf .trl { display:flex;gap:calc(.3 * var(--u));flex-wrap:nowrap;overflow:hidden;min-height:calc(1.25 * var(--u)) }
+.drf .trl { display:flex;gap:calc(.3 * var(--u));flex-wrap:wrap;overflow:hidden;min-height:calc(1.25 * var(--u)) }
 .drf .tf { display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(.72 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u)) }
 .drf .tg { display:grid;grid-template-columns:calc(5.6 * var(--u)) repeat(32,minmax(0,1fr));grid-template-rows:calc(3.2 * var(--u)) repeat(14,minmax(0,1fr));gap:calc(.18 * var(--u));flex:1;min-height:0;padding:calc(.6 * var(--u)) calc(.7 * var(--u)) calc(.7 * var(--u)) }
 .drf .tg .kz { display:grid;place-items:center;position:relative }
