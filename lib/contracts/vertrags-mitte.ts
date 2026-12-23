@@ -29,8 +29,8 @@ export const VERTRAGS_MITTE = {
   /** Fenster der fruehen Pruefung als Anteil der Spieltage (bei 20: Spieltag 4 bis 6, „nach ein paar Disziplinen“). */
   STERN_VON: 0.2,
   STERN_BIS: 0.3,
-  /** Alle anderen sind bis hier einmal geprueft (bei 20: Spieltag 6 bis 8), damit bis zur Mitte Angebote auf die Liste eingehen koennen. */
-  REST_BIS: 0.4,
+  /** Alle anderen folgen nach den Sternen bis hier (bei 20: Spieltag 7 bis 9): vor der Mitte auf der Liste, nicht alles an einem Spieltagsabschluss. */
+  REST_BIS: 0.45,
   /** Ersatz muss mindestens so viel Marktwert haben (Anteil am Abgang): bei den Leistungstraegern mehr. */
   ERSATZ_MW_KERN: 0.75,
   ERSATZ_MW_REST: 0.5,
@@ -52,10 +52,11 @@ export function pruefSpieltagBisMitte(rang: number, kaderGroesse: number, gesamt
     const platz = (Math.max(1, rang) - 1) / VERTRAGS_MITTE.STERN_RANG;
     return von + Math.floor(platz * (sternBis - von + 1));
   }
-  const restBis = Math.min(mitte, Math.max(sternBis, Math.round(gesamt * VERTRAGS_MITTE.REST_BIS)));
+  const restVon = Math.min(mitte, sternBis + 1);
+  const restBis = Math.min(mitte, Math.max(restVon, Math.round(gesamt * VERTRAGS_MITTE.REST_BIS)));
   const uebrige = Math.max(1, kaderGroesse - VERTRAGS_MITTE.STERN_RANG, rang - VERTRAGS_MITTE.STERN_RANG);
   const platz = (rang - VERTRAGS_MITTE.STERN_RANG - 1) / uebrige;
-  return sternBis + Math.floor(platz * (restBis - sternBis + 1));
+  return restVon + Math.floor(platz * (restBis - restVon + 1));
 }
 
 export type VerkaufsUrteil =

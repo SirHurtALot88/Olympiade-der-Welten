@@ -78,6 +78,17 @@ function bandFuerZeitpunkt(gameState: GameState, band: LaufzeitBand): LaufzeitBa
 }
 
 /**
+ * VERTRAGS_MITTE: liegt die ganze Spanne ueber dem, was der Klub gerade unterschreiben kann (Kasse eng: hoechstens 3), staffelt er zwischen der hoechsten erlaubten
+ * Laufzeit und einer Saison weniger. Sonst bekaemen alle dieselbe Laenge und liefen im selben Jahr aus. Die Wichtigen sind zuerst dran und bekommen die lange.
+ */
+export function bandInReichweite(gameState: GameState, band: LaufzeitBand, erlaubt: readonly number[]): LaufzeitBand {
+  if (!vertragsMitteAktivFuer(gameState) || !istInSaisonModus(gameState) || erlaubt.length === 0) return band;
+  const hoechste = Math.max(...erlaubt);
+  if (hoechste >= band.min) return band;
+  return { ...band, min: Math.max(1, hoechste - 1), ziel: hoechste, max: hoechste };
+}
+
+/**
  * Verlaengerung: die auslaufenden Vertraege eines Klubs werden in der Reihenfolge ihres Rangs verteilt, jeder sieht die schon vergebenen Endsaisons.
  * Dieselbe Funktion fuer die Verlaengerung in der Saison, den Saisonwechsel und das Transferfenster.
  */

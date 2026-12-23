@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { entscheidungsSpieltag, klubHaeltIhn, pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte";
 import { abgabeMerker, mitAbgabeMerker, ohneAbgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
+import { waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
+import { bandInReichweite } from "@/lib/contracts/laufzeit-plan-spielstand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { kiMarktListeAbschluss } from "@/lib/market/ki-markt-liste";
@@ -30,16 +32,36 @@ describe("Fristen bei 20 Spieltagen", () => {
     expect(entscheidungsSpieltag(3)).toBe(2);
   });
 
-  it("die sechs Wertvollsten an Spieltag 4 bis 6, alle anderen an 6 bis 8", () => {
+  it("die sechs Wertvollsten an Spieltag 4 bis 6, alle anderen an 7 bis 9", () => {
     const sterne = [1, 2, 3, 4, 5, 6].map((rang) => pruefSpieltagBisMitte(rang, 16, 20));
     expect(sterne).toEqual([4, 4, 5, 5, 6, 6]);
     const rest = Array.from({ length: 10 }, (_, i) => pruefSpieltagBisMitte(7 + i, 16, 20));
-    expect(Math.min(...rest)).toBe(6);
-    expect(Math.max(...rest)).toBe(8);
+    expect(Math.min(...rest)).toBe(7);
+    expect(Math.max(...rest)).toBe(9);
   });
 
   it("auch bei kurzer Saison nie nach der Mitte", () => {
     for (const rang of [1, 6, 7, 16]) expect(pruefSpieltagBisMitte(rang, 16, 4)).toBeLessThanOrEqual(entscheidungsSpieltag(4));
+  });
+});
+
+describe("Laufzeit bei enger Kasse", () => {
+  const stand = stempleVertragsMitteNeuesSpiel({
+    ...createFreshSeasonOneGameState(),
+    gamePhase: "season_active",
+  });
+  const laeuft = { ...stand, seasonState: { ...stand.seasonState, matchdayResults: [{ seasonId: stand.season.id, matchdayId: stand.season.matchdayIds![0] }] } } as GameState;
+  const band = { rolle: "traeger", min: 5, ziel: 5, max: 5 } as const;
+
+  it("staffelt zwischen der hoechsten erlaubten Laenge und einer Saison weniger", () => {
+    const eng = bandInReichweite(laeuft, band, [1, 2, 3]);
+    expect(eng).toMatchObject({ min: 2, ziel: 3, max: 3 });
+    expect(waehleStaffelLaufzeit(eng, new Map(), [1, 2, 3])).toBe(3);
+    expect(waehleStaffelLaufzeit(eng, new Map([[3, 4], [2, 1]]), [1, 2, 3])).toBe(2);
+  });
+
+  it("aendert nichts, wenn die Spanne erreichbar ist", () => {
+    expect(bandInReichweite(laeuft, band, [1, 2, 3, 4, 5])).toBe(band);
   });
 });
 

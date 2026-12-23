@@ -121,7 +121,7 @@ import {
 } from "@/lib/contracts/vertragswert-spielstand";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { LAUFZEIT_PLAN, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
-import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { bandInReichweite, kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -1227,7 +1227,8 @@ function buildPreviewRow(input: {
   if (!vertragsPlanAktiv(save.gameState)) {
     if (laufzeitPlan) {
       const annehmbar = annehmbareLaufzeiten(laufzeitFenster);
-      recommendedLength = waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5]);
+      const erlaubt = annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5];
+      recommendedLength = waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, erlaubt), laufzeitPlan.enden, erlaubt);
     }
     recommendedLength = naechsteAnnehmbareLaufzeit(laufzeitFenster, recommendedLength) ?? recommendedLength;
   }
@@ -1258,8 +1259,9 @@ function buildPreviewRow(input: {
       })(),
       wunschFenster: wunschFensterVon(buildPlayerContractPreference(player, teamStrategyProfile)),
     });
+    const angeboten = vertragswertWahl.angebote.map((a) => a.laufzeit);
     recommendedLength = laufzeitPlan
-      ? waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, vertragswertWahl.angebote.map((a) => a.laufzeit))
+      ? waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, angeboten), laufzeitPlan.enden, angeboten)
       : staffleVertragsende({
           laufzeit: vertragswertWahl.beste.laufzeit,
           ...staffelKontext(save.gameState, entry.teamId, entry.playerId),
