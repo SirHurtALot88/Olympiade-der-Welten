@@ -104,7 +104,8 @@
   // (Anteil am Gesamtbeitrag des Kampfes, jetzt ueber alle 4k Kaempfer).
   function spieleBattlefieldPod(teams,saat,platzJeTeam,optionen){
     const opt=optionen||{};
-    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT;
+    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT, krVorher=KR_LAUF;
+    if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN (82-06): vom Runner aus dem Saison-Stempel
     // FORMAT (17.11.): `optionen.format` ("orte3" | "domination5") gilt nur fuer diesen Lauf.
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
@@ -126,7 +127,7 @@
       if(r.format==="gefecht"&&BF_POD_FORMAT!=="orte3")aus.podFormat=BF_POD_FORMAT;
       if(r.format==="echtzeit")aus.podFormat=r.podFormat;
       return aus;
-    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; }
+    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; KR_LAUF=krVorher; }
   }
 
   // RANGTREUE-SONDE, dieselbe Bauart wie bahnPodSonde()/miniDmFfaSonde(): `kader` Liste von
@@ -365,7 +366,7 @@
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
     const rolle=kpRolleVonSlot(slotId);
-    return {
+    return krMerke({
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
       wucht:P.wucht*klemme(1+kanal(H.wucht,["charisma","torment","power"]),0.2,3),
@@ -389,7 +390,7 @@
       wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, erob:0, halte:0, schwachstellen:0, ausgewichen:0,
           atem:0, rotationen:0, takteAmOrt:[0,0,0]}
-    };
+    },p);
   }
   // kpRolleVon() liest KP.rolle — im Gefecht gibt es kein KP; dieselben Gewichte direkt aus
   // ARENA_DOMINATION.battlefield, mit denselben Untergrenzen.
@@ -685,6 +686,7 @@
     const eigMittel=kaempfer.reduce((a,k)=>a+k.eig,0)/Math.max(1,kaempfer.length);
     const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
+    const rollenAn=krAktiv();   // KAMPF-ROLLEN (23.12., 82-06): Front, Hinterreihe, Assassinen; nur mit Stempel
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
     // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
@@ -850,8 +852,9 @@
       for(const A of kaempfer){
         if(A.raus||A.ort==null)continue;
         A.st.takteAmOrt[A.ort]++;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
+        let feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
         if(!feinde.length)continue;
+        if(rollenAn)feinde=krBfZiele(A,feinde);
         let ziel, schwach=false;
         if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
           ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.idx-y.idx)[0];
@@ -861,6 +864,9 @@
         }
         angriffe.push({A,ziel,schwach,aktiv:true});
       }
+      // KAMPF-ROLLEN: wer wo steht (Front, Hinterreihe, Nahkaempfer neben ihrem Ziel).
+      const krPos=rollenAn?krBfPlaetze(kaempfer,angriffe):null;
+      const krPlaetze=krPos?kaempfer.map(k=>{ const q=krPos.get(k); return q?{ort:k.ort, x:q.x, y:q.y}:null; }):null;
       // 3) POSITIONIERUNG.
       for(const Zk of kaempfer){
         if(Zk.raus)continue;
@@ -882,6 +888,8 @@
       const muede=(k)=>t4>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t4-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel}=x;
+        // KAMPF-ROLLEN: ein Nahkampf-Schlag zaehlt nur bei echter Naehe (wer nicht herankam, laeuft an).
+        if(krPos&&krVorn(A)&&krDist(krPos.get(A),krPos.get(ziel))>KR_BF.treffer+0.05){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
@@ -970,13 +978,13 @@
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
       if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
-      takte.push({t, ereignisse, ...schnapp()});
+      takte.push({t, ereignisse, ...schnapp(), ...(krPlaetze?{plaetze:krPlaetze}:{})});
       if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
     // dann Stehende am Ende, dann Kampfrichterwertung).
     for(const k of kaempfer){ if(k.raus)k.rausTakt=null; }
-    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5"};
+    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5", ...(rollenAn?{rollen:kaempfer.map(krRolle)}:{})};
   }
 
   // ANZEIGE: Leinwand-Orte, Ecken, Platz am Ort, Zone und Kontur. Reine Zeichnung.
@@ -1175,6 +1183,8 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBattlefield(){ return {
+    // KAMPF-ROLLEN (82-06, Mini-DM und Battlefield): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
+    kampfRollen:(w)=>{ KR_EXPLIZIT=(w==="an"||w==="alt")?w:null; return KR_EXPLIZIT; },
     // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
     battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // </hash-aus>
