@@ -1455,7 +1455,8 @@ export function buildMatchdayInjuryRollMap(input: {
       });
       if (einsatz || moment) {
         vorfaelle.set(buildMatchdayUseKey(use.teamId, use.playerId), {
-          einsatz,
+          // Gebucht wird der Name, den die Arena zeigt (der Moment kann eine weiterspielbare Diagnose einsetzen).
+          einsatz: einsatz && moment?.ursache === "einsatz" ? { ...einsatz, diagnose: moment.name } : einsatz,
           moment,
           plan: moment ? planFuerSpieler(moment, use.seiten, disziplinFuerSeite, angeschlossen) : null,
         });

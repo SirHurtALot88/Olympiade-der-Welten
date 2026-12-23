@@ -739,7 +739,11 @@
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
-    for(const u of (kr?kernTiefeSortiert(kr,U):U)){
+    // VERLETZUNG ALS MOMENT: solange die Meldung steht, werden Verursacher und Verletzter zuletzt gezeichnet (niemand verdeckt sie).
+    const vm=tdmVmSteht(); let vmBild=null;
+    let reihe=kr?kernTiefeSortiert(kr,U):U;
+    if(vm){ const vorn=[vm.a,vm.z].filter(u=>u&&!tdmStrafeAus.has(u)); reihe=reihe.filter(u=>!vorn.includes(u)).concat(vorn); }
+    for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
@@ -748,7 +752,7 @@
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,vm&&u===vm.z?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
@@ -761,6 +765,7 @@
         if(Math.abs(x-p.x)<LABEL_KLUSTER_DX&&Math.abs(y-p.y)<LABEL_KLUSTER_DY)labelVersatz++;
       }
       labelPositionen.push({x,y});
+      if(vm&&u===vm.z)vmBild={x,y};
       ctx.globalAlpha=u.down?.28:1;
       // Schatten und Teamring bleiben — ohne sie sieht man im Getuemmel nicht, wer zu wem
       // gehoert. Der Ring liegt UNTER der Figur, damit er sie nicht ueberdeckt.
@@ -1102,6 +1107,7 @@
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
+    if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
     if(kr)kernRegieOben();
     // </hash-aus>
@@ -1451,6 +1457,7 @@
     zweikampf:"ZWEIKAMPF",
     nullwertung:"NULLWERTUNG",
     // CHASSIS-UEBERGREIFEND
+    verletzt:"VERLETZT",   // Verletzung als Moment (alle Chassis)
     zwischenstand:"ZWISCHENSTAND",
     endstand:"ENDSTAND",
   };

@@ -364,6 +364,8 @@
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
       const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?(zfKoSprung(u)+zfKoTaumelSprung(u)*0.6)*10*sk0:0, zfKoTaumelW=zfIsoAn?zfKoTaumelWinkel(u,x):0;
+      const zfVmHier=zfIsoAn&&momentVerletzt.has(u.n), zfVmTr0=zfVmHier?ctx.getTransform():null;   // 64-09: Verletzte kommen nach der Szene obenauf
+      vmMarkeSpaeter=zfVmHier;
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel||zfKoTaumelW)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel+zfKoTaumelW);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
@@ -383,7 +385,9 @@
           ctx.filter="none";
         }
       } else zeichneSprite(ctx,parcSpriteArg,x,y);
-      if(zfIsoAn&&!raus&&u.fertig==null)zfRGeistMerken(parcSpriteArg,x,y);   // 61-10: ganz hinter Gelaende? dann am Szenenende noch einmal als Geist (nur Anzeige)
+      vmMarkeSpaeter=false;
+      if(zfVmHier)zfVmObenMerken(u,parcSpriteArg,x,y,sk,zfVmTr0,ctx.getTransform(),zfKoWinkel);
+      if(zfIsoAn&&!raus&&u.fertig==null&&!(zfVmHier&&zfVmAnim(u)))zfRGeistMerken(parcSpriteArg,x,y);   // 61-10: ganz hinter Gelaende? dann am Szenenende noch einmal als Geist (nur Anzeige)
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
@@ -563,6 +567,7 @@
     if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(zfIsoAn)zfSupportKarteTakt();                      // 64-06 (20.12.): die Support-Karte steht nur, solange Akteur und Ziel im Bild stehen (nur Anzeige)
     if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
+    if(zfIsoAn)zfVmObenZeichnen();                          // 64-09: Verletzte (Figur am Boden, Marke) ueber allem
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die

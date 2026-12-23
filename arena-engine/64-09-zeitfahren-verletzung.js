@@ -80,6 +80,25 @@
     }
     feed(u.seite,verletzungsSatz(u.n,von?von.n:null,q.art,v.name,raus),true,undefined,"verletzt",undefined,u.n);
   }
+  // BILD (nur Anzeige): Gelaende und Nachbarn verdeckten die liegende Figur (sie war zweigeteilt) und die Marke. Verletzte werden darum nach der ganzen Szene obenauf gezeichnet:
+  // die liegende Figur als Ganzes, die Marke aufrecht und frei darueber. `tr0` = Kamera ohne Figuren-Drehung, `tr` = mit ihr, `winkel` = Kippwinkel.
+  let zfVmOben=[];
+  function zfVmObenMerken(u,arg,x,y,sk,tr0,tr,winkel){ zfVmOben.push({u,arg,x,y,sk,tr0,tr,winkel,liegt:!!zfVmAnim(u)||zfVmAusgeschieden(u)}); }
+  function zfVmObenZeichnen(){
+    const L=zfVmOben; zfVmOben=[];
+    for(const g of L){
+      if(g.liegt){
+        ctx.save(); ctx.setTransform(g.tr); ctx.imageSmoothingEnabled=false; vmMarkeSpaeter=true;
+        if(g.u.raus){ if(!zeichneSpriteGrau(ctx,g.arg,g.x,g.y)){ ctx.filter="grayscale(1) brightness(0.8)"; zeichneSprite(ctx,g.arg,g.x,g.y); ctx.filter="none"; } }
+        else zeichneSprite(ctx,g.arg,g.x,g.y);
+        vmMarkeSpaeter=false; ctx.restore();
+      }
+      const Z=groesseFaktor(g.u.groesse), mx=g.x+Math.sin(g.winkel)*26*Z, my=g.y+16-Math.max(Math.cos(g.winkel),0.25)*26*Z;
+      ctx.save(); ctx.setTransform(g.tr0); ctx.translate(g.x,g.y+16); ctx.scale(g.sk,g.sk); ctx.translate(-g.x,-(g.y+16));
+      zeichneVerletztMarke(ctx,g.u,mx-12*Z,my-24*Z+52*Z);
+      ctx.restore();
+    }
+  }
   // Ist dieser Kamera-Halt ein Verletzungs-Moment? (61-09: die Regie nennt ihn dann so, statt Sturz oder Tackle)
   const zfVmKopf=(h)=>zfVmLog.some(e=>e.n===h.b.n&&Math.abs(e.t-h.t0)<0.05);
   const zfVmLogLesen=()=>zfVmLog.map(e=>({...e}));

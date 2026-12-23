@@ -428,6 +428,7 @@
   // echten Moment: Ausschaltung, Falle oder Treffer im NAHKAMPF (hoechstens 2 m; Fernschuesse verletzen nicht), sonst ein Unfall ohne Fremdeinwirkung. Davor volle Werte, danach
   // `faktor` (halbe Werte, Lebensanteil bleibt) oder raus fuer den Rest. Kein zusaetzlicher Wurf, keine Punkte fuer den Vorfall selbst. Ohne Plan rechnet das Gefecht wie vorher.
   const TDM_VM=new WeakMap();   // Kaempfer -> {vm (Plan), neu() (Werte mit Abzug), passiert}
+  const TDM_VM_HALT=new WeakMap();   // Kaempfer -> Takt, in dem er nach dem Moment liegt (kein Schritt, keine Aktion, kein Abfangen)
   const TDM_VERLETZUNGEN_LOG=[];   // Nachlese des letzten Gefechts: {n, von, art, takt, anteil, name, schwere, raus, abstandM}
   const TDM_MOMENT=Object.freeze({abFrueh:0.05, vorlauf:0.15, spaet:0.1, ende:0.85, nah:88});   // Anteile der regulaeren Takte; `nah` in Leinwandpunkten (2 m)
   // Der Moment dieses Taktes fuer `k`, oder null: Ausschaltung durch einen Nahkaempfer, sonst die Falle, sonst der haerteste Nahkampf-Treffer.
@@ -455,6 +456,7 @@
     V.passiert=true;
     const vm=V.vm, A=q.von!=null?kaempfer[q.von]:null, abstandM=A?+(kzwDist(A,k)/44).toFixed(2):null, raus=vm.faktor<=0;
     const leben=tdmVerletzungAnwenden(k,V);
+    if(!raus)TDM_VM_HALT.set(k,t+1);   // Bild = Wertung: wer im Bild liegt und sich haelt, tut im naechsten Takt nichts
     ereignisse.push({typ:"verletzung", wer:A?A.idx:null, ziel:k.idx, art:q.art, name:vm.name, schwere:vm.schwere, raus, ...(leben!=null?{leben:Math.round(leben*1000)/1000}:{})});
     TDM_VERLETZUNGEN_LOG.push({n:k.n, von:A?A.n:null, art:q.art, takt:t, anteil:+(t/Q.takte).toFixed(3), name:vm.name, schwere:vm.schwere, raus, abstandM});
   }
@@ -561,7 +563,7 @@
       if(koerper)for(const x of angriffe){
         const A=x.A, alt=A.kzwZiel!=null?kaempfer[A.kzwZiel]:null;
         if(A.kzwWarte>0)A.kzwWarte--;
-        if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0)continue;
+        if(!alt||alt===x.ziel||A.kzwWarte>0||kaempfer[0].kzwWechselAlle>0||(VM&&TDM_VM_HALT.get(A)===t))continue;
         const nichtRan=kzwKoerperNah(A)&&A.kzwKomme===false&&!alt.raus&&A.kzwAbst0!=null&&(A.kzwAbst0-kzwDist(A,alt))<KZW_KOERPER.ziel.nichtRanAb;   // lief hinterher und kam nicht heran
         const jagd=kzwKoerperArt(A)==="assassine"&&(x.ziel.rolle==="fernkampf"||x.ziel.rolle==="magie"||x.ziel.rolle==="heiler")&&!(alt.rolle==="fernkampf"||alt.rolle==="magie"||alt.rolle==="heiler")&&!A.kzwJagd;   // die Jagd wird je Assassine nur einmal gemeldet
         if(nichtRan||jagd||x.einsatz){ ereignisse.push({typ:"zielwechsel", wer:A.idx, ziel:x.ziel.idx}); A.kzwWarte=6; kaempfer[0].kzwWechselAlle=5; if(jagd)A.kzwJagd=true; }
@@ -572,7 +574,9 @@
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
-      const taumelnde=KLA?kaempfer.filter(k=>!k.raus&&klZ(k).taumelT===t).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt, bleibt stehen
+      const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
+      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -580,7 +584,7 @@
       if(KP){
         const KK=KZW_PUSTE, schr=KZW.tdm.schritt;
         for(const x of angriffe){
-          const A=x.A, z=kpZ(A), taumelt=KLA&&klZ(A).taumelT===t, o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
+          const A=x.A, z=kpZ(A), taumelt=steht(A), o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
           let kost=0;
           if(!taumelt){
             if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schr))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schr)kost=KK.kosten.lauf;
@@ -598,6 +602,7 @@
       if(frontAn){
         const kopf=kaempfer[0]; if(kopf.kzwAusweichAlle>0)kopf.kzwAusweichAlle--;
         for(const x of angriffe){
+          if(liegt(x.A))continue;
           if(x.rueckStart&&x.rueck)ereignisse.push({typ:"rueckzug", wer:x.A.idx, ziel:x.rueck.idx});
           else if(x.rueckStart&&x.weg)ereignisse.push({typ:"rueckzug", wer:x.A.idx, ziel:x.weg.idx, weg:1});   // K3: ohne Heiler weg vom Gegner (ziel = der Gegner, vor dem er weicht)
           else if(x.kite&&!(kopf.kzwAusweichAlle>0)){ ereignisse.push({typ:"ausweichen", wer:x.A.idx, ziel:x.kite.idx}); kopf.kzwAusweichAlle=KZW_KOERPER.front.meldeAlle; }
@@ -613,7 +618,7 @@
       const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
       if(stuetz)for(const x of angriffe){
         if(!x.heilen||!x.reicht)continue;
-        if(KLA&&klZ(x.A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion
+        if(steht(x.A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
         const rettung=Pt.stand<Pt.stand0*0.3;
@@ -623,13 +628,13 @@
       }
       // P8b ABFANGEN: ein Nahkaempfer, der in diesem Takt einen Mitspieler deckt (x.schutz) und beim Treffer auf ihn wirklich dicht dran steht (`KS.reich`), faengt EINEN Treffer je Takt mit Chance p ab:
       // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
-      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus).map(x=>({D:x.A,ward:x.schutz})):[];
+      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus&&!liegt(x.A)).map(x=>({D:x.A,ward:x.schutz})):[];
       const abgefangen=new Set();
       const gestossen=new Map();   // P10 Dreck „Falle“: Gegner -> {von, x, y}; der Stoss wirkt nach den Schlaegen des Taktes (Bild = Wertung: kein Schlag danach)
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
         if(x.heilen)continue;
-        if(KLA&&klZ(A).taumelT===t)continue;   // K4: wer taumelt, verliert seine Aktion (auch Anlauf und Schuss)
+        if(steht(A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion (auch Anlauf und Schuss)
         if(HIND&&!x.rueck&&!x.kite&&!x.weg){
           // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
           const kr=x.reicht?kzwWandKreuzung(HIND,A,ziel):(x.wandSchlag&&kzwWandIntakt(HIND.waende[x.wandSchlag.wi],x.wandSchlag.j)?{wi:x.wandSchlag.wi,j:x.wandSchlag.j}:null);
@@ -1008,7 +1013,7 @@
     const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
     // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
     const respawn=g0.format==="respawn";
-    momentVerletzt.clear();
+    momentVerletzt.clear(); tdmVmSzene=null;
     tdmHindAnz=respawn?tdmHindStart(g0):null;   // P9
     tdmSchAnzStart(respawn?g0:null);   // P10
     tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
@@ -1719,17 +1724,44 @@
   }
   // </hash-aus>
 
-  // VERLETZUNG ALS MOMENT im Bild: Marke an der Figur, "VERLETZT" und Banner mit Name, Verletzung und Verursacher; die Figur wankt (vorhandenes Taumel-Bild) oder bleibt liegen.
-  // Die Kamera haelt ueber die Regie (82-04). Reine Anzeige, die Wirkung steht im Protokoll.
+  // VERLETZUNG ALS MOMENT im Bild: die Figur geht zu Boden und haelt sich kurz (11-02 `vmSturzPose`) bzw. bleibt liegen; "VERLETZT" steht direkt ueber ihr, die Meldung nennt Name,
+  // Verletzung und Verursacher. Solange die Meldung steht, schweigen die anderen Einblender, die Figur wird zuletzt (vor allen) gezeichnet, die Kamera haelt ueber die Regie (82-04)
+  // Opfer und Verursacher zusammen im Bild. Reine Anzeige, die Wirkung (auch der Takt am Boden) steht im Protokoll.
+  let tdmVmSzene=null;   // {z: Figur, a: Verursacher|null, angeschlagen}
+  const tdmVmSteht=()=>tdmVmSzene&&disc==="tdm"&&jetztMs()<calloutVerletztBis?tdmVmSzene:null;
+  // Waehrend die Meldung steht: keine Wort-Einblender (Abgefangen!, Falle gleich!, Stacheln! ...) und keine Zahlen direkt an der liegenden Figur.
+  function tdmVmSchweigt(o){
+    const s=tdmVmSteht(); if(!s||!o)return false;
+    if(!/^[−+-]?\d/.test(String(o.txt||"")))return true;
+    return Math.abs(o.x-s.z.x)<70&&Math.abs(o.y-s.z.y)<80;
+  }
+  // Das Schild direkt ueber der Figur (nach allen Figuren gezeichnet, 70-01). (x,y) = Bildstelle der Figur, `fig` = Figurenmass der Kamera.
+  function tdmVerletztSchild(x,y,fig){
+    const s=tdmVmSteht(); if(!s)return;
+    const u=s.z, G=groesseFaktor(u.groesse)*(fig||1), L=vmLiegt.get(u), lage=u.down?{winkel:VM_POSE.winkel}:(L?vmSturzPose(L):null);
+    const w=lage?lage.winkel:0, sx=x+(L?L.richtung:0)*Math.sin(w)*24*G, sy=y+19-Math.max(Math.cos(w)*84,44)*G;
+    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*(fig||1)**0.5));
+    ctx.save();
+    ctx.font="800 "+px+"px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const bw=ctx.measureText(txt).width+px, bh=px*1.5;
+    ctx.fillStyle="rgba(40,6,6,.92)"; ctx.fillRect(sx-bw/2,sy-bh/2,bw,bh);
+    ctx.strokeStyle="#ff6058"; ctx.lineWidth=2; ctx.strokeRect(sx-bw/2,sy-bh/2,bw,bh);
+    ctx.beginPath(); ctx.moveTo(sx-6,sy+bh/2); ctx.lineTo(sx,sy+bh/2+7); ctx.lineTo(sx+6,sy+bh/2); ctx.closePath(); ctx.fillStyle="#ff6058"; ctx.fill();
+    ctx.fillStyle="#fff1ee"; ctx.fillText(txt,sx,sy+1);
+    ctx.restore();
+  }
   function tdmReplayVerletzung(e,still){
     const Z=U[e.ziel], A=e.wer!=null?U[e.wer]:null; if(!Z)return;
     momentVerletzt.add(Z.n);
     if(e.leben!=null){ const anteil=Z.max>0?Z.hp/Z.max:1; Z.max=Z.max*e.leben; if(!Z.down)Z.hp=Math.max(1,anteil*Z.max); }
     if(e.raus){ Z.down=true; Z.downBis=null; Z.hp=0; }
     if(still)return;
-    if(!Z.down){ const D=tdmTaktSek(tdmReplay), dx=A?Z.x-A.x:1, dy=A?Z.y-A.y:0, l=Math.hypot(dx,dy)||1; TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+1.35*D, dx:dx/l, dy:dy/l, ruck:0.45*D}); }
-    schwebe({x:Z.x,y:Z.y-60,txt:"VERLETZT",life:2.4,crit:true,randHell:true,gross:true});
+    TDM_TAUMEL_BIS.delete(Z);
+    if(!Z.down&&e.art!=="angeschlagen")vmLiegt.set(Z,{ab:t, richtung:A&&Z.x<A.x?-1:1});   // faellt vom Verursacher weg
+    for(let i=floats.length-1;i>=0;i--){ const f=floats[i]; if(f&&f.txt&&!/^[−+-]?\d/.test(f.txt))floats.splice(i,1); }
+    for(const x of tdmBezFx)x.kopf=null;
     feed(Z.side,verletzungsSatz(Z.n,A?A.n:null,e.art,e.name,e.raus),true,undefined,"verletzt",undefined,Z.n);
+    tdmVmSzene={z:Z, a:A, angeschlagen:e.art==="angeschlagen"};   // nach dem feed: ab hier steht die Meldung (calloutVerletztBis)
   }
 
   // EIN TAKT-EREIGNIS DES PROTOKOLLS SICHTBAR MACHEN — dieselbe Bauart wie
@@ -1818,7 +1850,8 @@
         }
       }
       // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
-      const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
+      const amBoden=vmLiegt.has(u)&&!!vmSturzPose(vmLiegt.get(u));
+      const bein=laeuft||amBoden?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
       // K4 (19.12.): wer taumelt, wankt breit hin und her (Anzeige; die Rechnung haelt ihn auf der Stelle)
       // und wird zuerst vom Schlag weg zurueckgeworfen (Rueck-Ruck: hin und zurueck in 0,45 Takten, 22 Punkte)
       const tm=!u.down?TDM_TAUMEL_BIS.get(u):null, tmAn=!!tm&&tm.bis>t;

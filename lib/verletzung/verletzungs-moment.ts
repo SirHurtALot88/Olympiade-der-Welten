@@ -5,6 +5,7 @@
  * Rein und ohne Zufall; die Engine hängt den Plan an einen echten Moment (Ausschaltung, Treffer, Falle, Sturz, Rempler), sonst an einen Unfall ohne Fremdeinwirkung.
  * Weitere Disziplinen kommen in `MOMENT_DISZIPLINEN` dazu, sobald ihr Motor den Plan (`spieler.vm`) liest.
  */
+import { weiterspielbareDiagnose } from "@/lib/verletzung/verletzungs-diagnosen";
 import { NACH_DEM_MOMENT, type VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
 
 /** Disziplinen, deren Motor den Moment zeigt und wertet. Nur sie nehmen den Wurf aus der alten Ganz-Disziplin-Halbierung heraus. */
@@ -42,7 +43,7 @@ export function planeVerletzungsMoment(input: {
       disziplinId: einsatz.disziplinId,
       ab: einsatz.moment,
       faktor: NACH_DEM_MOMENT[einsatz.schwere],
-      name: einsatz.diagnose,
+      name: NACH_DEM_MOMENT[einsatz.schwere] > 0 ? weiterspielbareDiagnose(einsatz.diagnose) : einsatz.diagnose,
       schwere: einsatz.schwere,
       ursache: "einsatz",
       ...(einsatz.art ? { art: einsatz.art } : {}),
@@ -53,7 +54,7 @@ export function planeVerletzungsMoment(input: {
     disziplinId: ausdauer.disziplinId,
     ab: ausdauer.moment,
     faktor: NACH_DEM_MOMENT.leicht,
-    name: ausdauer.diagnose,
+    name: weiterspielbareDiagnose(ausdauer.diagnose),
     schwere: "leicht",
     ursache: "ausdauer",
   };

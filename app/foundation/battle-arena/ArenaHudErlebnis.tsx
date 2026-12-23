@@ -454,7 +454,7 @@ function Spark({ werte, erwartung, farbe }: { werte: number[]; erwartung: number
   );
 }
 
-const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gut: "#62d394", schw: "#ff6058", norm: "#f4e6c4", wartet: "#66738a" };
+const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gut: "#62d394", schw: "#ff6058", norm: "#f4e6c4", wartet: "#66738a", angeschlagen: "#ff6058" };
 
 /** Große Staffel (Anschluss B1): Punkte wie formatPunkte, deutsches Komma, ganze Zahlen ohne „,0“ (4,5 / 4 / 3,5). */
 const grossPunkte = (v: number | null | undefined): string => (v == null ? "–" : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace(".", ","));
@@ -1091,6 +1091,7 @@ export default function ArenaHudErlebnis({
         const d = sortierteDuelle?.find((dd) => dd.brett === x.brett) ?? null;
         if (d && duellVorn(d, x.seite)) x.zustand = "schw";
       }
+      if ((x as SpielerModell & { _s: { verletzt?: boolean } })._s.verletzt) x.zustand = "angeschlagen";
     }
     const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
     // Zeile unter dem Namen: was der Spieler gerade tut, im Mass der Disziplin.
@@ -1823,7 +1824,7 @@ export default function ArenaHudErlebnis({
   ) : zfEndKette;
   const zfTafel = zfRf?.tafel ?? null;
   const zfTeamSieger = stand.zf && stand.done ? (stand.zf.seiten[0] === stand.zf.seiten[1] ? "Unentschieden" : `${team(stand.zf.seiten[0] > stand.zf.seiten[1] ? 0 : 1)?.name ?? ""} gewinnt`) : null;
-  const einb = einblender && !blatt && !zfEinb ? spieler.find((x) => x.key === einblender.key) ?? null : null;
+  const einb = einblender && !blatt && !zfEinb ? spieler.find((x) => x.key === einblender.key && x.zustand !== "angeschlagen") ?? null : null;
 
   const leistungBlatt = (
     <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />

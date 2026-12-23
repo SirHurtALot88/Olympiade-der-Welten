@@ -198,3 +198,13 @@ describe("Verletzung als Moment: Plan", () => {
     ]);
   });
 });
+
+describe("weiterspielbare Diagnose", () => {
+  it("wer weitermacht, hat keinen Kollaps; wer ausscheidet, behält den Namen", () => {
+    const ausdauer = { disziplinId: "time-trial", diagnose: "Kreislaufkollaps", moment: 0.7 };
+    expect(planeVerletzungsMoment({ einsatz: null, ausdauer })?.name).toBe("Dehydrierung");
+    const einsatz = { schwere: "schwer" as const, diagnose: "Gehirnerschütterung", moment: 0.4, disziplinId: "tdm" };
+    expect(planeVerletzungsMoment({ einsatz, ausdauer: null })?.name).toBe("Gehirnerschütterung");
+    expect(planeVerletzungsMoment({ einsatz: { ...einsatz, schwere: "mittel" }, ausdauer: null })?.name).toBe("Prellung am Schläfenbein");
+  });
+});
