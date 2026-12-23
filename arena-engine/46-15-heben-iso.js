@@ -132,7 +132,7 @@
 
   // ---------------- Figuren ----------------
   // Zeichnet die echte Figur auf den Fusspunkt (x,y). blick 0 hinten, 1 links, 2 vorn, 3 rechts; setz = zusaetzliche Anzeige-Felder (werden zurueckgenommen).
-  const HBI_FELDER=["vx","vy","lunge","tgt","down","hop","vizBlick","vizBlick8","vizOhneSchild","vizWaffe","vizAniPhase","vizPuste","_vizKg"];
+  const HBI_FELDER=["vx","vy","lunge","tgt","down","hop","vizBlick","vizBlick8","vizOhneSchild","vizWaffe","vizAniPhase","vizPuste","_vizKg","vizOhneMarke"];
   function hbiMitFeldern(u,setz,fn){
     const alt=HBI_FELDER.map(f=>[f,Object.prototype.hasOwnProperty.call(u,f),u[f]]);
     Object.assign(u,setz);
@@ -141,13 +141,77 @@
   }
   function hbiFigur(u,x,y,sk,blick,extra,hantel){
     const setz=Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
-    hbiMitFeldern(u,setz,()=>{
-      ctx.save(); ctx.translate(x,y); ctx.scale(sk,sk);
-      zeichneSprite(ctx,u,0,-19,!!hantel);
-      ctx.restore();
-    });
+    const prop=hantel?DISZIPLIN_PROP.gewichtheben:null, altZeichnen=prop?prop.zeichne:null;
+    if(prop)prop.zeichne=hbiHantelMalen;   // nur fuer diesen Aufruf: die Iso-Halle zeigt die Pixel-Hantel
+    try{
+      hbiMitFeldern(u,setz,()=>{
+        ctx.save(); ctx.translate(x,y); ctx.scale(sk,sk);
+        zeichneSprite(ctx,u,0,-19,!!hantel);
+        ctx.restore();
+      });
+    } finally{ if(prop)prop.zeichne=altZeichnen; }
     const Z=groesseFaktor(u.groesse)*hoehenKorrektur(u);
     return {x, y:y-(19+46*Z-HEBEN_KOERPER_STD.oben*Z)*sk};
+  }
+
+  // ---------------- Hantel als Pixelbild (Scheiben mit Rand und Dicke) ----------------
+  // Ein Bildpunkt = eine Zelle des Figurenblatts, damit die Hantel im selben Raster steht wie die Figur.
+  // Farben je Scheibe [Flaeche, Seite, Licht] in der IWF-Reihenfolge 25/20/15/10 kg.
+  const HBI_SCHEIBEN=[["#c0392b","#7d2119","#e2695a"],["#2f6fd1","#1d4685","#6d9ee8"],["#e2c23a","#96801f","#f6e07d"],["#3a9450","#245f33","#6cc081"]];
+  const hbiHantelSpeicher=new Map();
+  function hbiHantelBlatt(radien,neigung){
+    const key=radien.join(",")+"|"+neigung.toFixed(2);
+    let b=hbiHantelSpeicher.get(key); if(b)return b;
+    const halb=34, tan=Math.tan(neigung), ox=halb+8, oy=Math.ceil(halb*Math.abs(tan))+13;
+    const c=document.createElement("canvas"); c.width=2*ox+1; c.height=2*oy+1;
+    const g=c.getContext("2d"), punkt=(x,y,f,w,h)=>{ g.fillStyle=f; g.fillRect(ox+x,oy+y,w||1,h||1); };
+    const hoehe=(i)=>Math.round(i*tan);
+    for(let i=-halb-4;i<=halb+4;i++){ const y=hoehe(i); punkt(i,y-1,"#d3d9e4"); punkt(i,y,"#8a92a4"); punkt(i,y+1,"#2a2d36"); }
+    for(const i of [-10,-9,-8,8,9,10])punkt(i,hoehe(i)-1,"#efe9d8",1,2);
+    for(const seite of [-1,1]){
+      let entlang=Math.round(halb*0.74);
+      radien.forEach((r,n)=>{
+        const ry=Math.max(4,Math.round(r*0.75)), rx=Math.max(2,Math.round(ry*0.42)), dick=2;
+        const mx=seite*entlang, my=hoehe(mx), f=HBI_SCHEIBEN[n%HBI_SCHEIBEN.length];
+        const flaeche=(i,j)=>(i*i)/((rx+0.4)*(rx+0.4))+(j*j)/((ry+0.4)*(ry+0.4))<=1;
+        const seitenteil=(i,j)=>{ for(let d=1;d<=dick;d++)if(flaeche(i-d,j))return true; return false; };
+        const belegt=(i,j)=>flaeche(i,j)||seitenteil(i,j);
+        for(let j=-ry-1;j<=ry+1;j++)for(let i=-rx-1;i<=rx+dick+1;i++){
+          if(belegt(i,j)){
+            let farbe=flaeche(i,j)?f[0]:f[1];
+            if(flaeche(i,j)&&(!flaeche(i-1,j)||!flaeche(i,j-1))&&j<ry*0.4)farbe=f[2];   // Lichtkante oben links
+            punkt(mx+i,my+j,farbe);
+          } else if(belegt(i-1,j)||belegt(i+1,j)||belegt(i,j-1)||belegt(i,j+1))punkt(mx+i,my+j,"#15121a");
+        }
+        punkt(mx-1,my-1,"#c9cfdb",2,3); punkt(mx,my,"#2a2d36");
+        entlang+=seite===1?2*rx+dick+2:2*rx+dick+2;
+      });
+    }
+    b={c,ox,oy}; hbiHantelSpeicher.set(key,b); return b;
+  }
+  // Ersatz fuer zeichneHantel() (gleiche Signatur); die Stangenhoehe kommt aus der Anzeige (hbiSt.stange).
+  function hbiHantelMalen(g,x,y,s,richtung,phase,kg,kh){
+    const st=hbiSt.stange||{anteil:0.9,neigung:0};
+    const hoehe=(typeof kh==="number"&&kh>0)?kh:(HEBEN_KOERPER_STD.unten-HEBEN_KOERPER_STD.oben)*s;
+    const b=hbiHantelBlatt(scheibenFuer(kg||0),st.neigung*(richtung===1?-1:1));
+    g.save(); g.imageSmoothingEnabled=false;
+    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
+    g.restore();
+  }
+  // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel): Boden -> Brust (Umsetzen) -> ueber dem Kopf, dort gehalten.
+  // Nach dem Wettkampf bleibt ein gueltiger letzter Versuch oben stehen.
+  function hbiStange(u,zug,art){
+    const BODEN=0.9, BRUST=0.6, OBEN=-0.17;
+    if(!zug||zug.u!==u)return {anteil:BODEN,neigung:0};
+    if(done)return {anteil:zug.r.gueltig?OBEN:BODEN,neigung:0};
+    const ph=u.vizPhase||hebePhase(u), dauer=art.rundenDauer||1;
+    const k=(t)=>u.vizPhase==null?1:sspGlatt(Math.max(0,Math.min(1,(u.vizPhaseT||0)/(t*dauer))));
+    const m=(a,b,q)=>a+(b-a)*q;
+    if(ph==="zug")return {anteil:m(BODEN,BRUST,k(HEBEN_ZUG_T)),neigung:0};
+    if(ph==="hoch")return {anteil:m(BRUST,OBEN,k(HEBEN_HOCH_T*0.25)),neigung:0};
+    if(ph==="ablage"){ const q=k(HEBEN_ABLAGE_T*0.7); return {anteil:m(zug.r.gueltig?OBEN:BRUST,BODEN,q),neigung:0.22*q}; }
+    if(ph==="abwurf")return {anteil:BODEN,neigung:0.3};
+    return {anteil:BODEN,neigung:0};
   }
 
   // ---------------- Schicht: Orte ----------------
@@ -204,6 +268,45 @@
       const bx=p.x-w/2;
       hbiTafelKasten(bx,p.y-70,w,22,farben[side]); hbiText(txt,bx+w/2,p.y-58.5,"#f4efe4",17);
     });
+  }
+
+  // Nur Bild: stehen zwei eines Teams fast am selben Fleck, ruecken sie seitlich auseinander (die Rechnung bleibt). Wer gerade
+  // uebergibt, bleibt beieinander. Der Versatz wird weich nachgefuehrt, damit niemand springt.
+  const HBI_PLATZ={dx:52, dy:44, fussMax:426, schildMax:452};
+  const hbiVersatz=new WeakMap();
+  function hbiEntzerren(figuren,sanft){
+    for(const f of figuren){ f.y=Math.min(f.y,HBI_PLATZ.fussMax); f.x0=f.x; }
+    for(let lauf=0;lauf<10;lauf++)for(let i=0;i<figuren.length;i++)for(let j=i+1;j<figuren.length;j++){
+      const a=figuren[i], b=figuren[j];
+      if(a.side!==b.side||(a.z.ueb&&b.z.ueb))continue;
+      const dx=b.x-a.x, dy=Math.abs(b.y-a.y);
+      if(dy>=HBI_PLATZ.dy||Math.abs(dx)>=HBI_PLATZ.dx)continue;
+      const r=Math.abs(dx)>1?Math.sign(dx):(a.side===0?1:-1), schub=(HBI_PLATZ.dx-Math.abs(dx))/2*(1-0.4*dy/HBI_PLATZ.dy);
+      a.x-=r*schub; b.x+=r*schub;
+    }
+    for(const f of figuren){
+      const soll=f.x-f.x0, ist=hbiVersatz.get(f.tr), neu=ist==null||sanft>=1?soll:ist+(soll-ist)*Math.min(1,sanft*2);
+      hbiVersatz.set(f.tr,neu); f.x=f.x0+neu;
+    }
+  }
+  // Namensschilder: jede Figur bekommt eines, moeglichst ohne eine Figur oder ein anderes Schild zu verdecken und nie unter dem Bildrand.
+  function hbiSchilder(liste,figuren){
+    ctx.save(); ctx.font="700 11px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const gesetzt=[], h=14;
+    for(const s of liste.slice().sort((a,b)=>b.y-a.y)){
+      const w=ctx.measureText(s.text).width+10, unten=Math.min(s.y,HBI_PLATZ.schildMax), nb=w/2+10;
+      const orte=[[0,unten],[0,unten+15],[-nb,unten],[nb,unten],[0,s.oben],[-nb,unten+15],[nb,unten+15],[0,s.oben-15],[-nb,s.oben],[nb,s.oben]]
+        .filter(o=>o[1]<=HBI_PLATZ.schildMax);
+      const frei=(o)=>!gesetzt.some(g=>Math.abs(g.x-(s.x+o[0]))<(g.w+w)/2+2&&Math.abs(g.y-o[1])<h+1);
+      const ohneFigur=(o)=>!figuren.some(f=>f!==s.wer&&Math.abs(f.x-(s.x+o[0]))<w/2+12&&o[1]+h/2>f.y-f.hoch-50*f.sk&&o[1]-h/2<f.y-f.hoch);
+      const o=orte.find(q=>frei(q)&&ohneFigur(q))||orte.find(frei)||[0,s.oben-30];
+      const x=s.x+o[0], y=o[1];
+      gesetzt.push({x,y,w});
+      ctx.fillStyle=s.farbe; ctx.fillRect(x-w/2,y-h/2,w,h);
+      ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=1.4; ctx.strokeRect(x-w/2,y-h/2,w,h);
+      ctx.fillStyle="#0b0f17"; ctx.fillText(s.text,x,y+0.5);
+    }
+    ctx.restore();
   }
 
   function hbiSchichtBild(art,farben,kurz){
@@ -263,7 +366,7 @@
         const s=z.wechsel?z.wechsel.von:z.s;
         let pos, vor=dirTeam*z.dir, hoch=0;
         if(z.anlauf){
-          pos=hbiMisch(hbiAuf(S.side,tr.start,-0.2),hbiAuf(S.side,tr.start,0.06),z.p); vor=dirTeam;
+          pos=hbiMisch(hbiAuf(S.side,tr.start,-0.05),hbiAuf(S.side,tr.start,0.08),z.p); vor=dirTeam;
         } else if(z.wechsel){
           const A=hbiStapel(S.side,z.wechsel.von), B=hbiStapel(S.side,z.wechsel.nach), k=sspGlatt(z.wechsel.p);
           pos=hbiMisch(A,B,k); pos.x+=dirTeam*14; vor=Math.abs(B.x-A.x)>4?(B.x>A.x?1:-1):dirTeam;
@@ -274,16 +377,12 @@
           if(s===2){ const kr=hbiRampAnteil(sz); if(k>kr)hoch=HBI_RAMPHOCH*(k-kr)/(1-kr); }
           z.gM=gM;
         }
-        // Eigene Spur je Traeger quer und laengs zum Weg (fest nach Nummer, also ohne Sprung), damit sich drei an einer Station nicht verdecken;
-        // zur Uebergabe laufen beide wieder auf die Mitte zusammen, damit sie auch im Bild nebeneinander stehen
-        const q=hbiQuer(S.side,s), nah=1-(z.ueb?z.ueb.w:(z.uebergabe?1:0)), off=(tr.i%2?1:-1)*(16+13*Math.floor(tr.i/2))*nah;
-        const sa=hbiStapel(S.side,s), se=hbiEingang(S.side,s), sl=Math.hypot(se.x-sa.x,se.y-sa.y)||1, laengs=(tr.i%3-1)*15*nah;
-        pos={x:pos.x+q.x*off+(se.x-sa.x)/sl*laengs,y:pos.y+q.y*off+(se.y-sa.y)/sl*laengs};
         if(z.ueb){ const a=hbiStapel(S.side,s), b=hbiEingang(S.side,s), l=Math.hypot(b.x-a.x,b.y-a.y)||1, w=(z.ueb.rolle==="gibt"?-1:1)*11*z.ueb.w; pos.x+=(b.x-a.x)/l*w; pos.y+=(b.y-a.y)/l*w; }
         if(z.uebergabe&&z.r){ const gibt=z.r.rolle==="gibt"; if(!gibt&&!z.phase)vor=-dirTeam; if(gibt&&!z.phase)vor=dirTeam; }
         figuren.push({tr,u:tr.u,z,side:S.side,x:pos.x,y:pos.y,hoch,vor,sk:HBI.FIG*hbiTiefe(pos.y),reihe:s});
       });
     });
+    hbiEntzerren(figuren,sanft);
     const etiketten=[], schilder=[];
     for(const f of figuren){
       const {u,z,tr}=f;
@@ -316,15 +415,15 @@
         if(abschnitt!=="auftakt"){ ctx.save(); ctx.translate(kopf.x,kopf.y-9); sandsackVizPusteRing(0,0,puste); ctx.restore(); }
         f.kopf=kopf;
       }});
-      schilder.push({x:f.x,y:y+15,text:sspName(u),farbe:farben[f.side]});
+      schilder.push({x:f.x,y:y+15,oben:y-58*f.sk,wer:f,text:sspName(u),farbe:farben[f.side]});
     }
     // Stationsschilder an den Stapeln: als Bodenschrift VOR den Figuren, damit Zahlen nie eine Figur verdecken
     [0,1].forEach(side=>[0,1,2].forEach(s=>{
-      const a=hbiStapel(side,s), S_=st[s], x=a.x, y=a.y-44; // ueber dem Stapel, ueber den Koepfen der Wartenden
+      const a=hbiStapel(side,s), S_=st[s], x=a.x, y=a.y-66; // ueber dem Stapel, ueber den Koepfen der Wartenden
       hbiText("S"+(s+1)+" · "+S_.kg+" kg · "+S_.d+" m",x,y,fokus.row===s?"#ffd66b":"#e6ded0",13);
     }));
     dinge.sort((a,b)=>a.t-b.t); for(const d of dinge)d.zeichne();
-    feldIsoSchilder(schilder);
+    hbiSchilder(schilder,figuren);
 
     if(abschnitt==="schicht"){
       sz.seiten.forEach(S=>{
@@ -461,7 +560,10 @@
     if(aktiv)hbiText(gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig",x,y-24,"#e3e7ef",12);
   }
   function hbiAnzeigetafel(art,zug){
-    const w=170, x=W-w-10, h=128;
+    // Hoehe folgt dem Inhalt: Kopf und Last, Statuszeile, Uhrbalken, naechster Heber, geaenderte Ansage
+    const zph=zug?(zug.u.vizPhase||hebePhase(zug.u)):null;
+    const nHeb=(zug&&!done&&(zph==="hoch"||zph==="ablage"))?buehneQueue[buehneZeiger]:null, nR=nHeb?nHeb.runden[nHeb.aktuell+1]:null;
+    const w=170, x=W-w-10, h=nR?(nR.ansageAlt!=null?118:100):done?72:zug?82:52;
     // Liegt rechts die Kartenspalte der App ueber der Leinwand, steht die Tafel unten rechts (dort sind weder Baenke noch Heber).
     const y=(SEITEN_RAND_R>0&&x+w>W-SEITEN_RAND_R)?H-h-8:14;
     hbiTafelKasten(x,y,w,h,"rgba(242,195,77,.7)");
@@ -553,6 +655,8 @@
       const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
       // Haende und Stange haengen am Fusspunkt (zeichneSprite, Zweig Feldspiel); die Phase kommt aus stepHeben (u.vizPhase).
       const extra={_vizKg:aktiv?zug.r.kg:zwSoFar};
+      hbiSt.stange=hbiStange(u,zug,art);
+      extra.vizOhneMarke=hbiSt.stange.anteil<0.3;   // Stange oben: die Gesichtsmarke ueber dem Kopf wuerde sie verdecken
       const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,true);
       // Kreidewolke beim Antritt an den Haenden
       if(aktiv&&u.vizPhase==="antritt"){
