@@ -436,6 +436,9 @@ export function createCockpitMatchdayApplyHandlers(
         });
         await Promise.all([loadSave(activeSaveId), reloadResolvePreview(), reloadStandingsPreviewFeed(), reloadPrizePreviewFeed()]);
         bumpMarketReloadToken();
+        // Die KI-Aufstellungen fuer den NEUEN Spieltag entstehen jetzt im Hintergrund, nicht erst
+        // beim Abgeben der eigenen Aufstellung (23.12.: dort kosteten sie rund 6 s Wartezeit).
+        startAiLineupPrewarm();
       }
       return payload;
     } finally {
