@@ -293,6 +293,10 @@ const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
 });
+const ArenaboteSeite = dynamic(() => import("@/app/foundation/zeitung/ArenaboteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Der Arenabote wird geladen…" />,
+});
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Arena wird geladen…" />,
@@ -467,6 +471,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationSeasonArchiveHostProps,
   foundationMerklisteHostProps,
   spielplanModernProps,
+  arenaboteProps,
   foundationMarketV2ShellHostProps,
   foundationNachDemSpieltagProps,
   foundationHistoryV2HostProps,
@@ -526,7 +531,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   retryLeagueSetup,
   retryMarketSellPreview,
   lineupDraftBoardView,
-  lineupDraftBoardViewRequest,
   lineupFocusRequestKey,
   playoffAnsichtOffen,
   setPlayoffAnsichtOffen,
@@ -706,7 +710,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   setInboxIncludeDone,
   setInboxV2SelectedItemId,
   setLineupDraftBoardView,
-  setLineupDraftBoardViewRequest,
   setMarketSellRiskAcknowledged,
   setPlayerClassFilter,
   setPlayerProfileData,
@@ -919,7 +922,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
-    activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
+    // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
+    ligaDraftTor.aktiv
+      ? { group: "Markt", view: "Draft" }
+      : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
@@ -1403,15 +1409,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               className="foundation-shell-subnav"
               items={[
                 { id: "lineup", label: "Taktik" },
-                { id: "formBoard", label: "Formplan" },
                 { id: "formBilanz", label: "Form-Bilanz" },
               ]}
-              activeId={lineupDraftBoardViewRequest ?? lineupDraftBoardView}
+              activeId={lineupDraftBoardView}
               onSelect={(id) => {
-                const nextView = id === "formBoard" ? "formBoard" : id === "formBilanz" ? "formBilanz" : "lineup";
+                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
                 setLineupDraftBoardView(nextView);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               }}
             />
           ) : activeView === "inboxV2" ? (
@@ -2953,16 +2957,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               defaultTeamId: activeManagerTeamId,
               highlightMissingSlots: Boolean(lineupFocusRequestKey),
               focusMissingRequestKey: lineupFocusRequestKey,
-              draftBoardView: lineupDraftBoardViewRequest ?? lineupDraftBoardView,
+              draftBoardView: lineupDraftBoardView,
               onDraftBoardViewChange: (view) => {
                 setLineupDraftBoardView(view);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               },
               formBilanzSlot: <FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />,
               shellControlledDraftBoardView: true,
-              initialDraftBoardView: lineupDraftBoardViewRequest ?? undefined,
-              onDraftBoardViewApplied: () => setLineupDraftBoardViewRequest(null),
               activeOwnerId: effectiveActiveOwnerId,
               manageableTeamIds: foundationManageableTeamIds,
               onTeamChange: (teamId) => setActiveManagerTeam(teamId, "manual_select"),
@@ -3181,6 +3182,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
               onOpenRanks={() => setFoundationView("ranks", setActiveView)}
+              onOpenBestenliste={() => setFoundationView("leagueLeaders", setActiveView)}
               // Der Knopf heisst "Sponsoren" (SeasonStandingsNewLook.tsx) — er muss auch dorthin
               // fuehren. Bis hierher zwang er die Preisgeld-Ansicht auf, die weder Namen noch
               // Seltenheit zeigt, und aus der es seit dem Wegfall des Umschalters keinen Rueckweg gab.
@@ -3226,6 +3228,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               {...spielplanModernProps}
               onNavigate={(ziel) => setFoundationView(ziel, setActiveView, { push: true })}
             />
+          ) : null}
+          {activeView === "zeitung" ? (
+            <div id="foundation-zeitung">
+              <ArenaboteSeite {...arenaboteProps} onScouting={() => setFoundationView("scoutingCenterV2", setActiveView, { push: true })} />
+            </div>
           ) : null}
           {/* S4/A4 (Audit Spieltag): Der frühere Standalone-View `disciplineStage` ist
               entfallen — die Bühne rendert jetzt im `matchdayArena`-View (siehe oben).

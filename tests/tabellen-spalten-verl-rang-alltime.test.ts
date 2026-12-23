@@ -10,19 +10,21 @@ import { describe, expect, it } from "vitest";
 const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 const SAISONSTAND = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
 const SAISONSTAND_CSS = lies("app/foundation/season-v2/saisonstand-modern.css");
+const TABELLE = lies("app/foundation/season-v2/saisonstand/Tabelle.tsx");
 const DISZI = lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
 const HISTORIE = lies("components/foundation/historie/HistorieTeamHistorie.tsx");
 
 describe("Saisonstand modern: Spalte Verl. und Platz je Disziplin", () => {
   it("Verl. kommt aus der Zeile (`injuries`), ist sortierbar, weniger ist besser, nicht gezählt bleibt hinten", () => {
-    expect(SAISONSTAND).toMatch(/key: "verl", kopf: <span[^>]*>Verl\.<\/span>/);
-    expect(SAISONSTAND).toMatch(/sk\("injuries"\)/);
-    expect(SAISONSTAND).toMatch(/case "injuries": return z\.injuries != null && Number\.isFinite\(z\.injuries\) \? -z\.injuries : Number\.NEGATIVE_INFINITY/);
-    expect(SAISONSTAND).not.toMatch(/countTeamSeasonInjuries/);
+    expect(TABELLE).toMatch(/k: "verl", gruppe: "Kader", kopf: "Verl\."/);
+    expect(TABELLE).toContain("aufsteigend: true, titel: \"Verletzungen\"");
+    expect(TABELLE).toContain("wert: (t: Team) => t.zeile.injuries ?? null");
+    expect(TABELLE).not.toMatch(/countTeamSeasonInjuries/);
   });
-  it("0 Verletzungen ist grün, die Spalte fehlt am Handy", () => {
-    expect(SAISONSTAND).toMatch(/z\.injuries === 0 \? " bc-delta bc-plus"/);
-    expect(SAISONSTAND).toMatch(/hatVerletzungen && !phone/);
+  it("Hover und Kopf nennen Saison-Verletzungen (nicht Verletzte im Kader), 0 steht als Strich", () => {
+    expect(TABELLE).toContain("Verletzungen in dieser Saison.");
+    expect(TABELLE).not.toContain("Verletzte im Kader");
+    expect(TABELLE).toContain('t.zeile.injuries ? t.zeile.injuries : <span className="bl-m0">–</span>');
   });
   it("die Matrix zeigt den Platz je Disziplin als Zahl (nicht nur als Farbe), im Duell- wie im Alt-Modus", () => {
     expect(SAISONSTAND).toMatch(/matrixRaenge/);

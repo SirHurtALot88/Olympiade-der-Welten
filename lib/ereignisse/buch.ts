@@ -89,6 +89,7 @@ export function ereignisVertrauenPunkte(gameState: Quelle, teamId: string): numb
   for (const e of ereignisEintraege(gameState)) {
     if (e.seasonId !== saison || e.teamId !== teamId) continue;
     for (const f of e.antwort?.wirkung ?? []) if (f.art === "vertrauen") summe += f.punkte;
+    if (e.wette?.art === "rang" && e.wette.status !== "offen") summe += e.wette[e.wette.status];
   }
   return Math.round(summe * 100) / 100;
 }
@@ -118,11 +119,18 @@ export function ereignisBuchNachSaisonwechsel(
   alteSaisonId: string,
   neueSaisonId: string,
   alterFaktor: number | null | undefined,
+  alterAusblick?: number | null,
 ): EreignisBuch | null {
   if (!buch && alterFaktor == null) return null;
   return {
     version: 1,
     eintraege: (buch?.eintraege ?? []).filter((e) => e.seasonId === alteSaisonId),
     weltfaktorVorsaison: alterFaktor == null ? null : { seasonId: neueSaisonId, factor: alterFaktor },
+    ausblickVorsaison: alterAusblick == null ? null : { seasonId: neueSaisonId, wert: alterAusblick },
   };
+}
+
+/** Erste oder zweite Saisonhaelfte. Steht hier, weil die Anzeige sie braucht: `takt.ts` und die Kataloge laufen nur auf dem Server. */
+export function halbserieVon(spieltag: number, laenge: number): 1 | 2 {
+  return spieltag <= Math.floor(laenge / 2) ? 1 : 2;
 }

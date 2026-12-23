@@ -370,6 +370,8 @@ export type SeasonStandingsV2ClientProps = {
   onViewModeChange?: (mode: SeasonV2ViewMode) => void;
   onOpenRanks?: (() => void) | null;
   onOpenPrize?: (() => void) | null;
+  /** Sprung aus dem Saisonstand in die Bestenliste. */
+  onOpenBestenliste?: () => void;
   /** Spielstand fuer die Auslandsligen (Welt-Auswahl, nur Anzeige): ohne ihn gibt es keine Auswahl. */
   weltQuelle?: import("@/lib/data/olyDataTypes").GameState | null;
   isLoading?: boolean;
@@ -474,5 +476,5 @@ export default function SeasonStandingsV2Client(props: SeasonStandingsV2ClientPr
       </>
     );
   }
-  return <SeasonStandingsModern {...props} onZurKlassik={() => setzeSaisonstandLook("klassisch")} />;
+  return <SeasonStandingsModern {...props} />;
 }

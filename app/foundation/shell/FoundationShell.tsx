@@ -227,13 +227,36 @@ export default function FoundationShell({
   // Tastatursteuerung überall (Chris, 21.12.): Pfeile in Listen, Tab durch die Fenster der Seite.
   useTastaturSteuerung();
 
+  // Die Höhe des Kopfs wird GEMESSEN (mit zweiter Zeile, Reitern, Schriftskala) und als `--fb-kopf-h` an die Seiten gegeben. Seiten mit fester
+  // Höhe nehmen `var(--fb-seiten-h)` (rahmen.css) statt eigene Abzüge zu rechnen, sonst passt nach jeder Kopf-Änderung keine mehr.
+  const rahmenRef = useRef<HTMLDivElement | null>(null);
+  const kopfRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const rahmen = rahmenRef.current;
+    const kopf = kopfRef.current;
+    if (!rahmen || !kopf) return undefined;
+    // Alles bis zur Unterkante des Kopfs zählt: auch Hinweisbalken, die über dem Rahmen stehen („Draft wartet“, Spieltag läuft).
+    const messe = () => {
+      const hoehe = kopf.offsetHeight;
+      if (hoehe <= 0) return;
+      const davor = Math.max(0, Math.round(rahmen.getBoundingClientRect().top + window.scrollY));
+      rahmen.style.setProperty("--fb-kopf-h", `${davor + hoehe}px`);
+    };
+    messe();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(kopf);
+    if (rahmen.parentElement) beobachter.observe(rahmen.parentElement);
+    return () => beobachter.disconnect();
+  }, []);
+
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
 
   return (
     <FoundationBandSlotProvider>
     <InfoSlotProvider>
-    <div className={`foundation-shell-layout${isPending ? " is-nav-pending" : ""}${compactRail ? " is-bc-rail" : ""}${compactRail && railPinned ? " is-rail-pinned" : ""}${arenaVoll ? " is-arena-voll" : ""}${istArena && arenaRahmen ? " is-arena-rahmen" : ""}`} data-testid="foundation-shell-layout">
+    <div ref={rahmenRef} className={`foundation-shell-layout${isPending ? " is-nav-pending" : ""}${compactRail ? " is-bc-rail" : ""}${compactRail && railPinned ? " is-rail-pinned" : ""}${arenaVoll ? " is-arena-voll" : ""}${istArena && arenaRahmen ? " is-arena-rahmen" : ""}`} data-testid="foundation-shell-layout">
       <FoundationSidebar
         activeView={activeView}
         onNavigate={onNavigate}
@@ -269,16 +292,15 @@ export default function FoundationShell({
             „Zum Hauptinhalt springen" (Ziel `#foundation-main-content`) direkt auf sie faellt. */}
         {viewTitle ? <h1 className="sr-only">{viewTitle}</h1> : null}
         {/* Regieband (18.11., App-Rahmen modern): EIN Band statt Rahmenzeile + Seitenkopf + Reiterzeile.
-            ZEILE 1 (Chris 22.12.: auf allen Seiten gleich, feste Lage und Breite): Ort (Brotkrume/Titel, feste Spalte) · allgemeine Kennzahlen
-            (Kaderstärke, Kaderwert, Gehälter, Cash) · Lücke (kurze Unterreiter, seiteneigene Zusatzknöpfe) · Saison · Suche · Taktgeber.
+            ZEILE 1 (Mockup office-neu-22-12, von Chris freigegeben 22.12.; auf allen Seiten gleich): Ort (feste Spalte) · Reiter der Seite ·
+            rechts Zusätze der Seite, die vier Teamwerte schmal (Kaderstärke, Kaderwert, Gehälter, Cash), Saison · Suche · Taktgeber.
             ZEILE 2: Seiten-Slot, den die Seite über `FoundationBandSlot` füllt (seiteneigene Kennzahlen, Reiter); leer = Zeile entfällt. */}
-        <header className="foundation-shell-header fb-band" data-testid="foundation-regieband">
+        <header ref={kopfRef} className="foundation-shell-header fb-band" data-testid="foundation-regieband">
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
-          {kopfKennzahlen && !istArena ? kopfKennzahlen : <div className="fb-kz-platz" aria-hidden="true" />}
           {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
           {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
           <div className="foundation-shell-header-actions fb-rechts">
-            {/* Wechselnde Zusätze stehen VOR den festen Teilen: Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
+            {/* Wechselnde Zusätze stehen VOR den festen Teilen: Teamwerte, Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
             {nurAnsicht ? (
               <span className="fb-hinweis" data-testid="foundation-band-nur-ansicht" title={nurAnsicht} role="status">
                 Nur Ansicht
@@ -286,6 +308,7 @@ export default function FoundationShell({
             ) : null}
             <InfoSlotTarget />
             {headerActions}
+            {kopfKennzahlen && !istArena ? kopfKennzahlen : null}
             {seasonContextLabel ? (
               <button
                 type="button"
@@ -294,11 +317,14 @@ export default function FoundationShell({
                 title={`${seasonContextLabel} — zum Spielplan`}
                 onClick={onOpenSeason}
               >
-                <small>Saison {saisonNr ?? ""}{spieltag != null ? <> · Spieltag <b>{spieltag}</b> / {SAISON_SPIELTAGE}</> : null}</small>
-                <span className="fb-striche" aria-hidden="true">
-                  {Array.from({ length: SAISON_SPIELTAGE }, (_, index) => (
-                    <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
-                  ))}
+                <small>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                <span className="fb-saison-stand">
+                  {spieltag != null ? <b>{spieltag} / {SAISON_SPIELTAGE}</b> : null}
+                  <span className="fb-striche" aria-hidden="true">
+                    {Array.from({ length: SAISON_SPIELTAGE }, (_, index) => (
+                      <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
+                    ))}
+                  </span>
                 </span>
               </button>
             ) : null}

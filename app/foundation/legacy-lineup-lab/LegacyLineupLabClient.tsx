@@ -25,7 +25,6 @@ import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/lega
 // Route den Guard bekommt. So gilt schlicht: hier erreicht kein roher Code die Anzeige.
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
-import { resolveFirstOpenFormPickCell } from "@/lib/foundation/resolve-first-open-form-cell";
 
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -148,7 +147,7 @@ import {
 } from "@/lib/lineups/lineup-audit";
 
 // Perf/DX (#57): these three sub-views are each only rendered behind a single
-// runtime condition (newLook flag, formBoard tab, focusV2 variant) — never all
+// runtime condition (newLook flag, focusV2 variant) — never all
 // at once. Lazy-loading them keeps LegacyLineupLabClient's own dev compile
 // graph from dragging in ~3.7k lines of sibling UI that a given session may
 // never touch. ssr:false is safe: none of the three read window/document at
@@ -165,11 +164,6 @@ const EinsatzlisteModern = dynamic(() => import("@/app/foundation/legacy-lineup-
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="lineup" label="Taktik wird geladen…" />,
 });
-const FormBoardPanel = dynamic(() => import("@/app/foundation/legacy-lineup-lab/FormBoardPanel"), {
-  ssr: false,
-  loading: () => <FoundationPanelSkeleton variant="lineup" label="Formplan wird geladen…" />,
-});
-
 type LabOptions = {
   saves: Array<{ id: string; name: string; status: string }>;
   seasons: Array<{ id: string; name: string; year: number; status: string }>;
@@ -356,13 +350,11 @@ type LegacyLineupLabClientProps = {
   defaultTeamId?: string;
   highlightMissingSlots?: boolean;
   focusMissingRequestKey?: string | null;
-  initialDraftBoardView?: "lineup" | "formBoard" | "formBilanz";
-  draftBoardView?: "lineup" | "formBoard" | "formBilanz";
-  onDraftBoardViewChange?: (view: "lineup" | "formBoard" | "formBilanz") => void;
-  /** Form-Bilanz (29.11.): wird anstelle von Einsatzliste und Formplan gezeigt, solange der Reiter "formBilanz" aktiv ist; der Client bleibt gemountet (Entwurf bleibt). */
+  draftBoardView?: "lineup" | "formBilanz";
+  onDraftBoardViewChange?: (view: "lineup" | "formBilanz") => void;
+  /** Form-Bilanz (29.11.): wird anstelle der Einsatzliste gezeigt, solange der Reiter "formBilanz" aktiv ist; der Client bleibt gemountet (Entwurf bleibt). */
   formBilanzSlot?: ReactNode;
   shellControlledDraftBoardView?: boolean;
-  onDraftBoardViewApplied?: () => void;
   activeOwnerId?: string | null;
   manageableTeamIds?: string[];
   onTeamChange?: (teamId: string) => void;
@@ -859,19 +851,6 @@ function getFormCardEffectiveValue(
   return kartenEffekt(card, disciplineColor, regeln).alle;
 }
 
-function formatFormPlanImpact(
-  primary: LegacyFormCardOption | null,
-  secondary: LegacyFormCardOption | null,
-  disciplineColor?: LegacyFormCardOption["color"] | null,
-  regeln?: FormMoralRegeln | null,
-) {
-  const impact = getFormCardEffectiveValue(primary, disciplineColor, regeln) + getFormCardEffectiveValue(secondary, disciplineColor, regeln);
-  const zusatz = kartenEffekt(primary, disciplineColor, regeln).traegerZusatz + kartenEffekt(secondary, disciplineColor, regeln).traegerZusatz;
-  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (${zusatz > 0 ? "+" : ""}${formatScore(zusatz)} Farbträger)` : "";
-  if (Math.abs(impact) < 0.05) return `±0${zusatzText}`;
-  return `${impact > 0 ? "+" : ""}${formatScore(impact)}${zusatzText}`;
-}
-
 function sortFormCardsForDiscipline(cards: LegacyFormCardOption[], disciplineColor?: LegacyFormCardOption["color"] | null) {
   return [...cards].sort((left, right) => {
     const leftPriority = disciplineColor && left.color === disciplineColor ? -1 : formCardColorOrder.indexOf(left.color);
@@ -983,19 +962,6 @@ function formatTeamPowerOptionLabel(
   const sign = isDebuffEffect ? "-" : "+";
   const debuffHint = isDebuffEffect ? " · wirkt gegen Gegner, nicht auf deinen Score" : "";
   return `${power.label} · ${getTeamPowerEffectLabel(power)} · ${getTeamPowerCategoryLabel(power.category)} · ${sign}${formatDecimalScore(effectiveModifier, 1)}%${effectiveExtra ? ` +${formatDecimalScore(effectiveExtra, 1)}% Extra` : ""}${attributeFit ? ` · Fit ${attributeFit > 0 ? "+" : ""}${formatDecimalScore(attributeFit, 1)}% (${formatTeamPowerAttributeTags(power)})` : ` · Tags ${formatTeamPowerAttributeTags(power)}`} · ${power.chargesRemaining}/${power.chargesTotal} · ${source}${isFit ? "" : " · Off-Fit"}${debuffHint}`;
-}
-
-function formatModifierSourceLabel(source: LegacyModifierSourceSummary | null | undefined) {
-  if (!source) {
-    return "Quelle fehlt";
-  }
-  if (source.selectionStatus === "missing_source") {
-    return "Quelle fehlt";
-  }
-  if (source.effectStatus === "pending_source") {
-    return "Auswahl bereit · Effekt offen";
-  }
-  return "Bereit";
 }
 
 function buildDraftStateFromAiPreview(preview: AiLegacyLineupPreview) {
@@ -1163,11 +1129,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   const [draggedActivePlayerId, setDraggedActivePlayerId] = useState<string | null>(null);
   const [focusedDisciplineSide, setFocusedDisciplineSide] = useState<"d1" | "d2">("d1");
   const [activeMissingHighlightKey, setActiveMissingHighlightKey] = useState<string | null>(null);
-  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">(
-    props.draftBoardView ?? props.initialDraftBoardView ?? "lineup",
+  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBilanz">(
+    props.draftBoardView ?? "lineup",
   );
   const draftBoardView = props.draftBoardView ?? internalDraftBoardView;
-  const setDraftBoardView = (view: "lineup" | "formBoard" | "formBilanz") => {
+  const setDraftBoardView = (view: "lineup" | "formBilanz") => {
     props.onDraftBoardViewChange?.(view);
     if (props.draftBoardView == null) {
       setInternalDraftBoardView(view);
@@ -1177,27 +1143,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   useEffect(() => {
     if (props.draftBoardView) {
       setInternalDraftBoardView(props.draftBoardView);
-    } else if (props.initialDraftBoardView) {
-      setInternalDraftBoardView(props.initialDraftBoardView);
     }
-  }, [props.draftBoardView, props.initialDraftBoardView]);
-
-  useEffect(() => {
-    if (props.initialDraftBoardView === "formBoard") {
-      pendingFormBoardFocusRef.current = true;
-    }
-  }, [props.initialDraftBoardView]);
+  }, [props.draftBoardView]);
 
   const [formCardPlanPendingKey, setFormCardPlanPendingKey] = useState<string | null>(null);
-  const [activeFormPickCell, setActiveFormPickCell] = useState<{
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    slot: "primary" | "secondary";
-    disciplineId: string | null;
-    disciplineColor: LegacyFormCardOption["color"] | null;
-  } | null>(null);
   const formCardPlanSaveTimerRef = useRef<number | null>(null);
-  const pendingFormBoardFocusRef = useRef(false);
   const pendingFormCardPlanRef = useRef<{
     matchdayId: string;
     disciplineSide: "d1" | "d2";
@@ -1845,10 +1795,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     };
     return { d1: buildSide("d1"), d2: buildSide("d2") };
   }, [context?.formCards, modifiers]);
-  const usedFormCards = useMemo(
-    () => sortFormCardsForDiscipline((context?.formCards ?? []).filter((card) => card.isUsed)),
-    [context?.formCards],
-  );
   const formCardPlanByKey = useMemo(() => {
     const map = new Map<string, FormCardPlanRecord>();
     for (const plan of context?.formCardPlans ?? []) {
@@ -1856,69 +1802,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }
     return map;
   }, [context?.formCardPlans]);
-  const plannedFormCardIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const plan of context?.formCardPlans ?? []) {
-      if (plan.primaryFormCardId) set.add(plan.primaryFormCardId);
-      if (plan.secondaryFormCardId) set.add(plan.secondaryFormCardId);
-    }
-    return set;
-  }, [context?.formCardPlans]);
-  const formPlanOpenCells = useMemo(() => {
-    let count = 0;
-    for (const entry of context?.seasonDisciplineSchedule ?? []) {
-      for (const disciplineSide of ["d1", "d2"] as const) {
-        const slot = disciplineSide === "d1" ? entry.discipline1 : entry.discipline2;
-        if (!slot) continue;
-        const plan = formCardPlanByKey.get(`${entry.matchdayId}:${disciplineSide}`);
-        if (!plan?.primaryFormCardId && !plan?.secondaryFormCardId) {
-          count += 1;
-        }
-      }
-    }
-    return count;
-  }, [context?.seasonDisciplineSchedule, formCardPlanByKey]);
-
-  useEffect(() => {
-    if (draftBoardView !== "formBoard" || !context || !pendingFormBoardFocusRef.current) {
-      return;
-    }
-    const firstOpenCell = resolveFirstOpenFormPickCell({
-      schedule: context.seasonDisciplineSchedule ?? [],
-      formCardPlanByKey,
-      currentMatchdayId: params.matchdayId,
-      getFormCardColorForCategory,
-    });
-    if (firstOpenCell) {
-      setActiveFormPickCell(firstOpenCell);
-      window.requestAnimationFrame(() => {
-        document
-          .querySelector(
-            `[data-form-board-cell-id="${firstOpenCell.matchdayId}:${firstOpenCell.disciplineSide}:${firstOpenCell.slot}"]`,
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-    }
-    pendingFormBoardFocusRef.current = false;
-    props.onDraftBoardViewApplied?.();
-  }, [context, draftBoardView, formCardPlanByKey, params.matchdayId, props.onDraftBoardViewApplied]);
-
-  const formDeckCards = useMemo(
-    () =>
-      sortFormCardsForDiscipline(context?.formCards ?? []).map((card) => ({
-        ...card,
-        isReserved: plannedFormCardIds.has(card.id),
-      })),
-    [context?.formCards, plannedFormCardIds],
-  );
-  const formCardCounts = useMemo(() => {
-    const cards = context?.formCards ?? [];
-    return {
-      positiveAvailable: cards.filter((card) => card.value > 0 && !card.isUsed).length,
-      negativeAvailable: cards.filter((card) => card.value < 0 && !card.isUsed).length,
-    };
-  }, [context?.formCards]);
-  // Minuskarten-Frist (22.12.): ab wann jedes Mal eine liegen muss, mit der Wahl auf dem Schirm.
   const minuskarten = useMemo(() => {
     const gs = context?.gameState;
     if (!gs || !context?.teamId) return null;
@@ -3836,7 +3719,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         setActiveSlotKey(null);
         setRecentlyAssignedSlotKey(null);
         setActiveMissingHighlightKey(null);
-        setActiveFormPickCell(null);
       }
       /**
        * GEMELDET VON CHRIS: die Einsatzliste laedt „einfach minutenlang".
@@ -5866,21 +5748,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return (context?.formCards ?? []).find((card) => card.id === cardId) ?? null;
   }
 
-  function renderSelectedFormCardChip(cardId: string | null | undefined, disciplineColor?: LegacyFormCardOption["color"] | null) {
-    const card = getSelectedFormCardOption(cardId);
-    if (!card) {
-      return null;
-    }
-
-    return (
-      <span className={`legacy-lineup-form-card-chip is-${card.color}`}>
-        <span className="legacy-lineup-form-card-dot" aria-hidden="true" />
-        {formatFormCardColorLabel(card.color)} {formatFormCardValueLabel(card.value)}
-        {kartenEffektText(card, disciplineColor, context?.formMoralRegeln)}
-      </span>
-    );
-  }
-
   function getSelectedTeamPowerOption(powerId: string | null | undefined) {
     if (!powerId) {
       return null;
@@ -6016,7 +5883,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return sortFormCardsForDiscipline(availableCards, disciplineColor);
   }
 
-  function getFormBoardCardOptions(
+  function getFormCardOptionsForPlanSlot(
     matchdayId: string,
     disciplineSide: "d1" | "d2",
     slot: "primary" | "secondary",
@@ -6025,6 +5892,13 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const plan = formCardPlanByKey.get(`${matchdayId}:${disciplineSide}`) ?? null;
     const selectedCardId = slot === "primary" ? plan?.primaryFormCardId ?? null : plan?.secondaryFormCardId ?? null;
     const siblingCardId = slot === "primary" ? plan?.secondaryFormCardId ?? null : plan?.primaryFormCardId ?? null;
+    // Nur Karten DIESES Spieltags sind belegt. Eine noch für einen anderen Spieltag vorgemerkte Karte
+    // (alte Stände vom früheren Formplan) ist wählbar; der Server nimmt sie beim Speichern dort weg.
+    const cardIdsOnThisMatchday = new Set(
+      (context?.formCardPlans ?? [])
+        .filter((entry) => entry.matchdayId === matchdayId)
+        .flatMap((entry) => [entry.primaryFormCardId, entry.secondaryFormCardId]),
+    );
     return sortFormCardsForDiscipline(
       (context?.formCards ?? []).filter((card) => {
         if (slot === "secondary" && card.value <= 0) {
@@ -6039,7 +5913,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         if (card.isUsed) {
           return false;
         }
-        return !plannedFormCardIds.has(card.id);
+        return !cardIdsOnThisMatchday.has(card.id);
       }),
       disciplineColor,
     );
@@ -6051,12 +5925,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     disciplineId: string | null;
     primaryFormCardId: string | null;
     secondaryFormCardId: string | null;
-    /**
-     * Push-Ziel der Seite. Bewusst dreiwertig: fehlt das Feld, laesst der Server
-     * das gespeicherte Push-Ziel unangetastet — sonst wuerde jeder Kartenklick
-     * die Intensitaets-Planung derselben Seite mitloeschen.
-     */
-    plannedIntensity?: MatchdayIntensityStage | null;
   }) {
     if (!context || isReadOnly || (input.matchdayId === params.matchdayId && festNachAbgabe())) {
       return;
@@ -6081,12 +5949,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           disciplineId: input.disciplineId,
           primaryFormCardId: input.primaryFormCardId,
           secondaryFormCardId: input.secondaryFormCardId,
-          ...("plannedIntensity" in input ? { plannedIntensity: input.plannedIntensity ?? null } : {}),
         }),
       });
       const payload = (await response.json()) as FormCardPlanResponse;
       if (!response.ok || payload.error || payload.errors?.length) {
-        setErrors(payload.errors ?? [formatRoomWriteErrorCode(payload.error) ?? "Formkarten-Plan konnte nicht gespeichert werden."]);
+        setErrors(payload.errors ?? [formatRoomWriteErrorCode(payload.error) ?? "Formkarten konnten nicht gespeichert werden."]);
         return;
       }
       setContext((current) => current ? { ...current, formCardPlans: payload.plans ?? [] } : current);
@@ -6112,20 +5979,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       }
       setWarnings(payload.warnings ?? []);
       setMessage(
-        "plannedIntensity" in input
-          ? input.plannedIntensity == null
-            ? "Push-Ziel entfernt."
-            : `Push-Ziel gespeichert: ${formatIntensityStageLabel(input.plannedIntensity)}.`
-          : input.primaryFormCardId || input.secondaryFormCardId
-            ? input.matchdayId === params.matchdayId
-              ? "Formplan synchronisiert — Entwurf übernimmt die Karten automatisch."
-              : "Formplan gespeichert."
-            : input.matchdayId === params.matchdayId
-              ? "Formkarten entfernt — Entwurf wurde angepasst."
-              : "Formplan-Eintrag entfernt.",
+        input.primaryFormCardId || input.secondaryFormCardId
+          ? "Formkarten gespeichert."
+          : "Formkarten entfernt.",
       );
     } catch {
-      setErrors(["Formkarten-Plan konnte gerade nicht gespeichert werden."]);
+      setErrors(["Formkarten konnten gerade nicht gespeichert werden."]);
     } finally {
       setFormCardPlanPendingKey(null);
     }
@@ -6151,111 +6010,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }, 300);
   }
 
-  /**
-   * Push-Ziel einer Spieltag-Seite im Formplan setzen bzw. wieder loeschen
-   * (nochmal auf die aktive Stufe klicken = "kein Plan").
-   *
-   * Rein planerisch: die Wertung liest weiterhin nur die Intensitaet des am
-   * Spieltag gespeicherten Entwurfs. Faellt der Plan auf den AKTIVEN Spieltag,
-   * wird er zusaetzlich sofort in den Entwurf uebernommen — sonst muesste man
-   * dieselbe Entscheidung zweimal treffen.
-   */
-  function setFormPlanIntensity(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-    intensity: MatchdayIntensityStage | null;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${input.matchdayId}:${input.disciplineSide}`) ?? null;
-    if (input.matchdayId === params.matchdayId && input.intensity) {
-      updateDisciplineIntensityStage(input.disciplineSide, input.intensity);
-    }
-    void handleSaveFormCardPlan({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: plan?.secondaryFormCardId ?? null,
-      plannedIntensity: input.intensity,
-    });
-  }
-
-  function assignFormCardToCell(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-    slot: "primary" | "secondary";
-    cardId: string;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${input.matchdayId}:${input.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: input.slot === "primary" ? input.cardId : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: input.slot === "secondary" ? input.cardId : plan?.secondaryFormCardId ?? null,
-    });
-  }
-
-  function assignFormCardFromDeck(cardId: string) {
-    if (!activeFormPickCell || isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${activeFormPickCell.matchdayId}:${activeFormPickCell.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: activeFormPickCell.matchdayId,
-      disciplineSide: activeFormPickCell.disciplineSide,
-      disciplineId: activeFormPickCell.disciplineId,
-      primaryFormCardId:
-        activeFormPickCell.slot === "primary" ? cardId : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId:
-        activeFormPickCell.slot === "secondary" ? cardId : plan?.secondaryFormCardId ?? null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  function clearActiveFormPickCell() {
-    if (!activeFormPickCell || isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${activeFormPickCell.matchdayId}:${activeFormPickCell.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: activeFormPickCell.matchdayId,
-      disciplineSide: activeFormPickCell.disciplineSide,
-      disciplineId: activeFormPickCell.disciplineId,
-      primaryFormCardId: activeFormPickCell.slot === "primary" ? null : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: activeFormPickCell.slot === "secondary" ? null : plan?.secondaryFormCardId ?? null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  function skipFormCardsForSide(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    queueFormCardPlanSave({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: null,
-      secondaryFormCardId: null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  // Formkarten-Direktzuweisung aus der Einsatzliste (statt nur über die Formplan-Seite):
-  // setzt/leert eine Slot-Karte für die AKTUELLE Spieltag-Seite. Persistiert über denselben
-  // Formplan-Save-Pfad wie das FormBoardPanel (queueFormCardPlanSave → Modifier-Sync).
+  // Formkarten-Zuweisung aus der Einsatzliste: setzt/leert eine Slot-Karte für die AKTUELLE
+  // Spieltag-Seite (queueFormCardPlanSave → Modifier-Sync).
   function assignDisciplineFormCardFromLineup(
     disciplineSide: "d1" | "d2",
     slot: "primary" | "secondary",
@@ -6294,8 +6050,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       colorLabel: color ? formatFormCardColorLabel(color) : null,
       primarySelectedId: plan?.primaryFormCardId ?? null,
       secondarySelectedId: plan?.secondaryFormCardId ?? null,
-      primaryOptions: getFormBoardCardOptions(params.matchdayId, disciplineSide, "primary", color).map(toChoice),
-      secondaryOptions: getFormBoardCardOptions(params.matchdayId, disciplineSide, "secondary", color).map(toChoice),
+      primaryOptions: getFormCardOptionsForPlanSlot(params.matchdayId, disciplineSide, "primary", color).map(toChoice),
+      secondaryOptions: getFormCardOptionsForPlanSlot(params.matchdayId, disciplineSide, "secondary", color).map(toChoice),
     };
   }
 
@@ -6522,61 +6278,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   // Stelle bereits gelaufen (stabile Hook-Reihenfolge beim Umschalten). Der neue
   // Squad-Builder konsumiert dieselben abgeleiteten Daten und ruft dieselben
   // Handler auf wie der focusV2-Pfad; Flag aus => bestehende Ansicht unverändert.
-    //
-    // Formplan-Ansicht: Der Shell schaltet die Sub-View auf "formplan" (=> draftBoardView "formBoard").
-    // Früher rendere der Client dennoch immer die Einsatzliste (LineupNewLook), sodass der Formplan-Tab
-    // nichts anzeigte ("Seite funktioniert nicht"). Das bereits vollständig gebaute FormBoardPanel wird
-    // hier jetzt gemountet und mit den vorhandenen Handlern/Derivations versorgt.
     if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
       return <>{props.formBilanzSlot}</>;
-    }
-    if (draftBoardView === "formBoard") {
-      return (
-        <>
-        <FormBoardPanel
-          minuskarten={minuskarten}
-          modifiers={modifiers}
-          context={context}
-          draft={draft}
-          draftIntensityPreview={draftIntensityPreview}
-          formPlanOpenCells={formPlanOpenCells}
-          formDeckCards={formDeckCards}
-          formCardCounts={formCardCounts}
-          activeFormPickCell={activeFormPickCell}
-          formCardPlanByKey={formCardPlanByKey}
-          formCardPlanPendingKey={formCardPlanPendingKey}
-          usedFormCards={usedFormCards}
-          isReadOnly={isReadOnly}
-          matchdayId={params.matchdayId}
-          matchdayOptions={options.matchdays}
-          /* Saison-Ressourcen-Kontext für das Formplan-Cockpit: Captain-Budget kommt
-             aus den bestehenden Derivations oben (keine Neuberechnung). Eine
-             Captain-Vorausplanung pro Spieltag existiert bewusst nicht. Das
-             Push-Ziel dagegen schon — es liegt im Formkarten-Plan-Datensatz. */
-          captainSeasonLimit={captainSeasonLimit}
-          captainSeasonUsedWithDraft={captainSeasonUsedWithDraft}
-          captainDraftRemaining={captainDraftRemaining}
-          setFormPlanIntensity={setFormPlanIntensity}
-          formatModifierSourceLabel={formatModifierSourceLabel}
-          formatFormPlanImpact={(a, b, c) => formatFormPlanImpact(a, b, c, context?.formMoralRegeln)}
-          farbregelNeu={geltendeFarbregel(context?.formMoralRegeln) != null}
-          formatFormCardValueLabel={formatFormCardValueLabel}
-          formatFormCardColorLabel={formatFormCardColorLabel}
-          formatFormCardOptionLabel={(card, color) => formatFormCardOptionLabel(card, color, context?.formMoralRegeln)}
-          formatNullableScore={formatNullableScore}
-          resolveTeamDisciplineRank={resolveTeamDisciplineRank}
-          getFormCardColorForCategory={getFormCardColorForCategory}
-          getFormBoardCardOptions={getFormBoardCardOptions}
-          renderSelectedFormCardChip={renderSelectedFormCardChip}
-          clearActiveFormPickCell={clearActiveFormPickCell}
-          assignFormCardFromDeck={assignFormCardFromDeck}
-          assignFormCardToCell={assignFormCardToCell}
-          setActiveFormPickCell={setActiveFormPickCell}
-          skipFormCardsForSide={skipFormCardsForSide}
-        />
-        {abgabeFrage.dialog}
-        </>
-      );
     }
     const LineupView = einsatzlisteLook === "modern" ? EinsatzlisteModern : LineupNewLook;
     return (

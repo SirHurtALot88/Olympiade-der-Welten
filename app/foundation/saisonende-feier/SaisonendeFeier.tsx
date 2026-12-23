@@ -18,7 +18,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { FeierSzene, legendeZeilen } from "@/app/foundation/saisonende-feier/FeierSzene";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { fotoGroesseByte, zaehleFiguren } from "@/lib/feier/erinnerungsfoto";
+import { zaehleFiguren } from "@/lib/feier/erinnerungsfoto";
 import {
   alleErinnerungsfotos,
   ermittleFeierAnsicht,
@@ -64,6 +64,12 @@ const pkt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) 
 const STUFE_FARBE = ["g0", "g1", "g2"] as const;
 
 /** Ob ein Foto das Foto des Betrachters ist (sein Mannschaftsfoto). */
+/** Startplatz; nach einem Ligawechsel mit der Liga davor („L2 1."). */
+function startText(z: { startplatz: number | null; startLiga: number | null; liga: number | null }): string {
+  if (z.startplatz == null) return "–";
+  return z.startLiga != null && z.startLiga !== z.liga ? `L${z.startLiga} ${z.startplatz}.` : `${z.startplatz}.`;
+}
+
 function istEigenesFoto(f: ErinnerungsFoto, teamId: string | null): boolean {
   return f.art === "mannschaftsfoto" && f.gruppen[0]?.team === teamId;
 }
@@ -371,7 +377,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                       <b>{z.teamName}</b>
                       <small>
                         <span className={`sfe-tag${besitzerLabel(gameState, z.teamId) === "KI" ? "" : " sfe-go"}`}>{besitzerLabel(gameState, z.teamId)}</span>
-                        {z.startplatz != null ? <> · Start {z.startplatz}.</> : null}
+                        {z.startplatz != null ? <> · Start {startText(z)}</> : null}
                         {z.aufstieg ? <> · <span className="sfe-plus">▲ steigt auf</span></> : null}
                       </small>
                     </span>
@@ -409,7 +415,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   <div><span>Platz · Liga {mein.liga ?? "–"}</span><b className="sfe-t">{mein.rank ?? "–"}. <small>{pkt(mein.points)} P.</small></b></div>
                   <div className={mein.rankDiff != null && mein.rankDiff > 0 ? "sfe-gut" : mein.rankDiff != null && mein.rankDiff < 0 ? "sfe-warn" : undefined}>
                     <span>Start</span>
-                    <b className="sfe-t">{mein.startplatz ?? "–"}. <small>{mein.rankDiff ? `${mein.rankDiff > 0 ? "+" : ""}${mein.rankDiff} Plätze` : "gehalten"}</small></b>
+                    <b className="sfe-t">{startText(mein)} <small>{mein.rankDiff ? `${mein.rankDiff > 0 ? "+" : ""}${mein.rankDiff} Plätze` : "gehalten"}</small></b>
                   </div>
                   <div><span>Vorstand</span><b className="sfe-t">{de(vorstand?.vertrauen)} <small>{vorstand?.freigabeProzent != null ? `${vorstand.freigabeProzent} %` : vorstand?.vorlaeufig ? "vorläufig" : ""}</small></b></div>
                 </div>
@@ -484,7 +490,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
       })),
       {
         k: "diff", t: "±", w: "calc(2.8 * var(--spu))", r: true, tip: "Plätze gegen den Start der Saison (grün: besser als der Startplatz)", wert: (t) => t.rankDiff,
-        html: (t) => <b className={`sfe-t ${t.rankDiff && t.rankDiff > 0 ? "sfe-plus" : t.rankDiff && t.rankDiff < 0 ? "sfe-minus" : "sfe-null"}`} title={t.startplatz != null ? `Start ${t.startplatz}., geworden ${t.rank}.` : undefined}>{t.rankDiff ? `${t.rankDiff > 0 ? "+" : ""}${t.rankDiff}` : "0"}</b>,
+        html: (t) => <b className={`sfe-t ${t.rankDiff && t.rankDiff > 0 ? "sfe-plus" : t.rankDiff && t.rankDiff < 0 ? "sfe-minus" : "sfe-null"}`} title={t.startplatz != null ? `Start ${startText(t)}, geworden ${t.rank}.` : undefined}>{t.rankDiff ? `${t.rankDiff > 0 ? "+" : ""}${t.rankDiff}` : "0"}</b>,
       },
     ];
     return (
@@ -525,9 +531,9 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
   const medRows = feier.zeilen.filter((z) => z.liga === mliga).map((t) => ({ t, m: feier.medaillen?.[t.teamId] ?? [0, 0, 0] }));
   const medCols: Array<Spalte<(typeof medRows)[number]>> = [
     { k: "team", t: "Team", w: "minmax(0,1fr)", std: "auf", wert: (x) => x.t.teamName, html: (x) => (<span className="sfe-tn" title={x.t.teamName}>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="sfe-wap" src={logoFuer(x.t.teamId, x.t.teamCode)} alt="" /><b>{x.t.teamName}</b></span>) },
-    { k: "med", t: "Gold", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[0] * 10000 + x.m[1] * 100 + x.m[2], html: (x) => <b className="sfe-t sfe-g0" style={{ opacity: x.m[0] ? 1 : 0.28 }}>{x.m[0]}</b> },
-    { k: "s", t: "Silber", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[1], html: (x) => <b className="sfe-t sfe-g1" style={{ opacity: x.m[1] ? 1 : 0.28 }}>{x.m[1]}</b> },
-    { k: "b", t: "Bronze", w: "calc(2.9 * var(--spu))", r: true, wert: (x) => x.m[2], html: (x) => <b className="sfe-t sfe-g2" style={{ opacity: x.m[2] ? 1 : 0.28 }}>{x.m[2]}</b> },
+    { k: "med", t: "Gold", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[0] * 10000 + x.m[1] * 100 + x.m[2], html: (x) => <b className="sfe-t sfe-g0" style={{ opacity: x.m[0] ? 1 : 0.28 }}>{x.m[0]}</b> },
+    { k: "s", t: "Silber", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[1], html: (x) => <b className="sfe-t sfe-g1" style={{ opacity: x.m[1] ? 1 : 0.28 }}>{x.m[1]}</b> },
+    { k: "b", t: "Bronze", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[2], html: (x) => <b className="sfe-t sfe-g2" style={{ opacity: x.m[2] ? 1 : 0.28 }}>{x.m[2]}</b> },
   ];
   const medBegrenzt = medRows.slice().sort((a, b) => (a.t.rank ?? 99) - (b.t.rank ?? 99)).slice(0, ligaGroesseFuer(gameState));
 
@@ -537,7 +543,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
     ? [
         meinDuell ? `Playoff ${meinDuell.siegerTeamId === mein.teamId ? "gewonnen" : "verloren"}.` : null,
         mein.aufstieg ? "Der Aufstieg in Liga 1 ist geschafft." : mein.abstieg ? "Der Abstieg in Liga 2 ist besiegelt." : `Das Team bleibt in Liga ${mein.liga ?? ""}.`,
-        mein.startplatz != null ? `Gestartet als ${mein.startplatz}., Endplatz ${mein.rank}. in Liga ${mein.liga}${mein.rankDiff ? ` (${mein.rankDiff > 0 ? `${mein.rankDiff} Plätze gutgemacht` : `${-mein.rankDiff} Plätze verloren`})` : ""}.` : `Endplatz ${mein.rank}. in Liga ${mein.liga}.`,
+        mein.startplatz != null ? `Gestartet als ${startText(mein)}, Endplatz ${mein.rank}. in Liga ${mein.liga}${mein.rankDiff ? ` (${mein.rankDiff > 0 ? `${mein.rankDiff} Plätze gutgemacht` : `${-mein.rankDiff} Plätze verloren`})` : ""}.` : `Endplatz ${mein.rank}. in Liga ${mein.liga}.`,
         vorstand?.freigabeProzent != null ? `Für die neue Saison gibt der Vorstand ${vorstand.freigabeProzent} % des Budgets frei.` : "Die Freigabe des Vorstands steht nach dem Saisonabschluss fest.",
       ].join(" ")
     : "";
@@ -562,7 +568,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
           {ligaTafel(2, s2, k2)}
           <div className="sfe-sp2 sfe-a">
             <div className="sfe-pan" data-testid="rueckblick-auszeichnungen">
-              <div className="sfe-pk"><h2>Auszeichnungen der Saison</h2><span className="sfe-sp" /><small className="sfe-u">Katalog folgt</small></div>
+              <div className="sfe-pk"><h2>Auszeichnungen der Saison</h2></div>
               {feier.auszeichnungen.map(awardZeile)}
             </div>
             {feier.playoff && feier.playoff.length > 0 ? (
@@ -656,13 +662,13 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                 </div>
                 <div className="sfe-dt2">
                   <div><span>Platz · Liga {mein.liga ?? "–"}</span><b className="sfe-t">{mein.rank ?? "–"}. <small>{pkt(mein.points)} Punkte</small></b></div>
-                  <div className={mein.rankDiff && mein.rankDiff > 0 ? "sfe-gut" : mein.rankDiff && mein.rankDiff < 0 ? "sfe-warn" : undefined}><span>Start</span><b className="sfe-t">{mein.startplatz ?? "–"}. <small>{mein.rankDiff ? `${mein.rankDiff > 0 ? "+" : ""}${mein.rankDiff}` : "gehalten"}</small></b></div>
+                  <div className={mein.rankDiff && mein.rankDiff > 0 ? "sfe-gut" : mein.rankDiff && mein.rankDiff < 0 ? "sfe-warn" : undefined}><span>Start</span><b className="sfe-t">{startText(mein)} <small>{mein.rankDiff ? `${mein.rankDiff > 0 ? "+" : ""}${mein.rankDiff}` : "gehalten"}</small></b></div>
                   <div><span>Vertrauen Vorstand</span><b className="sfe-t">{de(vorstand?.vertrauen)} <small>von 10</small></b></div>
                   <div><span>Freigabe neue Saison</span><b className="sfe-t">{vorstand?.freigabeProzent != null ? `${vorstand.freigabeProzent} %` : "–"}</b></div>
                   <div><span>Kasse</span><b className="sfe-t">{eur(mein.kasse)}</b></div>
                   <div><span>Kaderwert</span><b className="sfe-t">{eur(mein.kaderwert)}</b></div>
                   <div><span>Disziplin-Ränge 1 / 2 / 3</span><b>{meinMed ? <span className="sfe-gsb">{meinMed.map((n, i) => (<i key={i} className={`sfe-${STUFE_FARBE[i]}${n ? "" : " sfe-n0"}`}>{n}</i>))}</span> : "–"}</b></div>
-                  <div><span>Bester Spieler</span><b style={{ font: "400 calc(1.1 * var(--spu))/1.3 var(--bc-haus)", overflow: "hidden", textOverflow: "ellipsis" }}>{feier.auszeichnungen.find((a) => a.id === "mvp")?.platz.find((p) => p.teamId === mein.teamId)?.name ?? "–"}</b></div>
+                  <div style={{ gridColumn: "span 2" }}><span>Bester Spieler</span><b style={{ font: "400 calc(1.1 * var(--spu))/1.3 var(--bc-haus)", overflow: "hidden", textOverflow: "ellipsis" }}>{feier.auszeichnungen.find((a) => a.id === "mvp")?.platz.find((p) => p.teamId === mein.teamId)?.name ?? "–"}</b></div>
                 </div>
                 <div className="sfe-vs"><em>Fazit der Saison</em>{fazit}</div>
                 <div className="sfe-fu">
@@ -682,19 +688,6 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
 }
 
 /* ============================== 3. Album (Historie) ============================== */
-function datensatzText(f: ErinnerungsFoto): string {
-  const zeig = (gi: number) => (f.gruppen.length === 1 ? 7 : gi === 0 ? 3 : 1);
-  const z: string[] = ["{", `  "id": "${f.id}", "v": ${f.v}, "regel": "${f.regel}",`, `  "saison": "${f.saison}", "liga": ${f.liga}, "art": "${f.art}",`, `  "buehne": "${f.buehne}",`, '  "gruppen": ['];
-  f.gruppen.forEach((g, gi) => {
-    z.push(`    { "team": "${g.code}", "rang": ${g.rang}, "punkte": ${g.punkte}, "k": ${g.k},`, '      "figuren": [');
-    g.figuren.slice(0, zeig(gi)).forEach((q) => z.push(`        { "s": "${q.s}", "x": ${q.x}, "y": ${q.y}, "r": ${q.r} },`));
-    z.push(`        … ${Math.max(g.figuren.length - zeig(gi), 0)} weitere ] }${gi < f.gruppen.length - 1 ? "," : ""}`);
-  });
-  const r0 = f.requisiten[0];
-  z.push("  ],", '  "requisiten": [', r0 ? `    { "bild": "${r0.bild}", "x": ${r0.x}, "y": ${r0.y}, "b": ${r0.b} }${f.requisiten.length > 1 ? `,\n    … ${f.requisiten.length - 1} weitere ]` : " ]"}` : "  ]", "}");
-  return z.join("\n");
-}
-
 function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }: SaisonendeFeierProps & { feier: FeierAnsicht | null; fotos: ErinnerungsFoto[]; logoFuer: (teamId: string, code: string) => string }) {
   const saisons = useMemo(() => {
     const nachSaison = new Map<string, ErinnerungsFoto[]>();
@@ -705,7 +698,6 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
   const [gross, setGross] = useState(false);
   const sel = fotos.find((f) => f.id === wahl) ?? saisons[0]?.fotos.find((f) => istEigenesFoto(f, viewerTeamId)) ?? saisons[0]?.fotos[0] ?? null;
   const spalten = Math.max(2, ...saisons.map((s) => s.fotos.length));
-  const gesamt = fotos.reduce((s, f) => s + fotoGroesseByte(f), 0);
 
   useEffect(() => {
     if (!gross) return;
@@ -721,7 +713,6 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
         kpis={
           <>
             <Kpi titel="Fotos im Album" wert={fotos.length} sub={`aus ${saisons.length} ${saisons.length === 1 ? "Saison" : "Saisons"}`} />
-            <Kpi titel="Im Spielstand" wert={`${de(gesamt / 1024, 1)} kB`} sub="Daten, keine Bilder" />
           </>
         }
       />
@@ -761,18 +752,24 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
               </div>
             </div>
             <div className="sfe-pan sfe-det">
-              <div className="sfe-pk"><h2>Was gespeichert ist</h2><span className="sfe-sp" /><small className="sfe-u sfe-t">{fotoGroesseByte(sel)} Byte</small></div>
+              <div className="sfe-pk"><h2>Auf dem Foto</h2></div>
               <div className="sfe-vor"><FeierSzene foto={sel} logoFuer={logoFuer} klein style={{ width: "100%", height: "100%" }} /></div>
               <h3>{fotoTitel(sel)} · Saison {sel.nr ?? ""}</h3>
               <div className="sfe-tg">
                 {(() => { const n = zaehleFiguren(sel); return (<><span className="sfe-tag">{n.figur} Figuren</span>{n.aufsteller ? <span className="sfe-tag">{n.aufsteller} Aufsteller</span> : null}<span className="sfe-tag">{sel.requisiten.length} Requisiten</span></>); })()}
               </div>
-              <pre>{datensatzText(sel)}</pre>
-              <ul>
-                <li><b>Kein Bild im Spielstand.</b> Gespeichert sind Figuren-Slugs, Plätze (x, y, Reihe), Saison, Liga, Ränge und Punkte.</li>
-                <li><b>Alte Fotos wachsen mit:</b> Gezeichnet wird mit dem aktuellen Figuren-Index. Bekommt ein Spieler später eine Figur, steht sie im alten Foto an seinem Platz.</li>
-                <li><b>Für alle gleich:</b> Siegerehrungen sieht jeder Manager, das Mannschaftsfoto gibt es je menschlichem Team.</li>
-              </ul>
+              <div className="sfe-leute" data-testid="album-leute">
+                {sel.gruppen.map((g) => (
+                  <section key={g.team}>
+                    <h4>{g.rang}. {g.name}<small className="sfe-t">{pkt(g.punkte)} P.</small></h4>
+                    <ul>
+                      {g.figuren.slice().sort((x, y) => y.pp - x.pp).map((q) => (
+                        <li key={q.s}><span>{q.n}</span><b className="sfe-t">{de(q.pp)}</b></li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
               <div className="sfe-fu">
                 <a className="sfe-knopf sfe-haupt" onClick={() => setGross(true)} role="button" tabIndex={0} data-testid="album-gross">Groß ansehen</a>
                 {feier && feier.seasonId === sel.saison ? <a className="sfe-knopf" onClick={onOpenFeier} role="button" tabIndex={0}>Zur Feier</a> : null}

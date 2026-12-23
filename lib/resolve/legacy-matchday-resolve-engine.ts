@@ -1,3 +1,4 @@
+import { ordneNachGebuchterLeistung, platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
@@ -1565,11 +1566,17 @@ export function buildLegacyMatchdayResolvePreview(
       });
     }
 
-    const topPlayers = rankDescending(rawPlayerEntries, (entry) => entry.finalPlayerScore).map<PlayerPerformancePreview>(({ item, rank }) => ({
+    // PLATZ NACH LEISTUNG (22.12., lib/resolve/platz-leistung.ts): in neuen Battle-Spielen folgt der Platz den gebuchten PP,
+    // sonst (alte Staende, Manager-Modus) wie bisher der Wertung vor der Simulation.
+    const nachLeistung = isBattleModeArenaEligible && platzLeistungFuer(base.gameState!, base.matchdayId) === "neu";
+    const geordnet = nachLeistung
+      ? ordneNachGebuchterLeistung(rawPlayerEntries, resolveOptions.arenaIndividualBoxscorePpsVorAnkerByDisciplineId?.get(disciplineId) ?? null)
+      : rankDescending(rawPlayerEntries, (entry) => entry.finalPlayerScore).map(({ item }) => item);
+    const topPlayers = geordnet.map<PlayerPerformancePreview>((item, index) => ({
       ...item,
-      rankInDiscipline: rank,
-      isTop10: rank <= 10,
-      isMvpCandidate: rank === 1,
+      rankInDiscipline: index + 1,
+      isTop10: index < 10,
+      isMvpCandidate: index === 0,
     }));
 
     const highlightCandidates: DisciplineHighlightCandidate[] = [];

@@ -380,7 +380,8 @@ export type KreditVorschau = {
 export function baueKreditVorschau(
   gameState: GameState,
   teamId: string,
-  eingabe: { betrag: number; laufzeit: number; geberId: string | null; guvAktuell: number | null },
+  /** `geberId`: `undefined` = noch nichts gewaehlt (Vorwahl: guenstigster Geber), `null` = Bank. */
+  eingabe: { betrag: number; laufzeit: number; geberId?: string | null; guvAktuell: number | null },
 ): KreditVorschau {
   const n = spieltageDerSaison(gameState) || 20;
   const laufzeit = Math.max(KREDIT_MIN_LAUFZEIT, Math.min(KREDIT_MAX_LAUFZEIT, Math.round(eingabe.laufzeit)));
@@ -402,7 +403,12 @@ export function baueKreditVorschau(
     ok: o.maxAmount >= betrag,
     guenstigstes: o === guenstigster,
   }));
-  const gewaehlt = zeilen.find((z) => z.geberId === eingabe.geberId && z.ok) ?? zeilen.find((z) => z.geberId == null && z.ok) ?? zeilen.find((z) => z.ok) ?? null;
+  // Vorwahl (22.12.): der guenstigste Geber. Ausnahme Saison-Kredit: sperrt 20 %-Grenze oder Sparauflage den Klub, bleibt die Bank vorgewaehlt.
+  const bank = zeilen.find((z) => z.geberId == null && z.ok) ?? null;
+  let vorwahl = zeilen.find((z) => z.guenstigstes) ?? null;
+  if (zahlungsfaehigkeit && bank && vorwahl?.geberId && !pruefeKreditAufnahme(gameState, teamId, vorwahl.rateJeSaison).ok) vorwahl = bank;
+  const wunsch = eingabe.geberId === undefined ? null : (zeilen.find((z) => z.geberId === eingabe.geberId && z.ok) ?? null);
+  const gewaehlt = wunsch ?? vorwahl;
 
   const offen = Math.max(0, n - gebuchteSpieltage(gameState, teamId));
   const leer: KreditVorschau = {

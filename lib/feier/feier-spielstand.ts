@@ -6,6 +6,7 @@
  *   2. Direkt nach dem letzten Spieltag, bevor es einen Schnappschuss gibt (die Feier oeffnet sich von selbst): `baueErinnerungsfotosLive`.
  * Beide lesen Tabelle, Kader und Punkte aus denselben Quellen (`seasonState.standings`, `gameState.rosters`, `buildSeasonPointsLedger`).
  */
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import type { GameState, SeasonSnapshotTeamRecord } from "@/lib/data/olyDataTypes";
 import { feierAktiv } from "@/lib/feier/feier-regel";
@@ -15,7 +16,6 @@ import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings"
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { getLeagueLevel } from "@/lib/season/league-history";
-import { getLeagueOf } from "@/lib/season/league-split";
 
 /** `/portraits/abc.jpg` -> `abc`. */
 function portraitStamm(pfad: string | null | undefined): string | null {
@@ -55,7 +55,7 @@ export function feierTabelleAusStandings(gameState: GameState): FeierTabellenZei
       teamCode: team.shortCode,
       teamName: team.name,
       // Ohne Liga-Trennung (aelterer Spielstand) gibt es nur eine Tabelle: sie gilt als Liga 1.
-      liga: getLeagueLevel(getLeagueOf(gameState, team.teamId)) ?? 1,
+      liga: getLeagueLevel(ligaDerSaisonVon(gameState, team.teamId)) ?? 1,
       rank: standing?.rank ?? null,
       points: standing?.points ?? null,
     };

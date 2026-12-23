@@ -9,6 +9,7 @@
  * Archiv), Medaillen aus `seasonState.medaillenVergabe`, beste Spieler aus der Spielerliste der Saison. Die Auszeichnungen des Katalogs
  * (PR #1793, `docs/design/awards-historie-24-11.md`) haben hier einen freien Platz (`weitereAuszeichnungen`), sie sind noch nicht auf main.
  */
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
@@ -24,8 +25,8 @@ import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { leseSaisonHistorie, type FoundationSeasonHistoryEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { isSeasonComplete } from "@/lib/season/season-completion-state";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
-import { getLeagueLevel } from "@/lib/season/league-history";
-import { getLeagueOf, isLeagueSplitActive, ligaGroesseFuer } from "@/lib/season/league-split";
+import { getLeagueLevel, platzGewinn, leagueTierForLevel, vorsaisonId, buildLeagueTierReconstruction } from "@/lib/season/league-history";
+import { isLeagueSplitActive, ligaGroesseFuer } from "@/lib/season/league-split";
 
 export type RueckblickZeile = {
   teamId: string;
@@ -40,6 +41,8 @@ export type RueckblickZeile = {
   soc: number | null;
   /** Platz zum Saisonstart (eingefroren) und Platzgewinn (positiv) gegen diesen Start. */
   startplatz: number | null;
+  /** Liga, in der der Startplatz erreicht wurde (Vorsaison). */
+  startLiga: number | null;
   rankDiff: number | null;
   kasse: number | null;
   kaderwert: number | null;
@@ -111,14 +114,6 @@ function medaillenSpiegel(gameState: GameState, seasonId: string): MedaillenSpie
   return spiegel;
 }
 
-/**
- * Gewonnene Plätze gegenüber dem Start (positiv = verbessert). Aus Start- und Endplatz gerechnet: das Feld `rankDiff` im
- * Spielstand steht seit dem Spielstart auf 0 und wird nicht fortgeschrieben („Start 6. · gehalten“ bei Endplatz 17).
- */
-function gewonnenePlaetze(startplatz: number | null, rank: number | null, sonst: number | null): number | null {
-  return startplatz != null && rank != null ? startplatz - rank : sonst;
-}
-
 function aus(historie: HistorieSaison): { zeilen: RueckblickZeile[]; aufsteiger: string[]; absteiger: string[] } {
   const zeilen = historie.ligen.flatMap((l) => l.zeilen).map(
     (z): RueckblickZeile => ({
@@ -133,7 +128,8 @@ function aus(historie: HistorieSaison): { zeilen: RueckblickZeile[]; aufsteiger:
       men: z.men,
       soc: z.soc,
       startplatz: z.startplatz,
-      rankDiff: gewonnenePlaetze(z.startplatz, z.rank, z.rankDiff),
+      startLiga: z.startLiga,
+      rankDiff: z.rankDiff,
       kasse: z.cash,
       kaderwert: z.marketValue,
       meister: z.meister || z.meisterLiga2,
@@ -191,12 +187,15 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
   const ledger = buildSeasonPointsLedger(gameState, seasonId);
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const geteilt = isLeagueSplitActive(gameState);
+  const vorigeLiga = buildLeagueTierReconstruction(gameState);
   // Playoff-Saison ohne festgeschriebenes Ergebnis: leere Liste, dann zählen nur die festen Plätze.
   const playoff = playoffErgebnisFuer(gameState, seasonId) ?? (aufstiegPlayoffFuer(gameState) === "neu" ? [] : null);
   const zeilen = gameState.teams.map((team): RueckblickZeile => {
     const standing = gameState.seasonState.standings?.[team.teamId] ?? null;
-    const liga = getLeagueLevel(getLeagueOf(gameState, team.teamId)) ?? 1;
+    const liga = getLeagueLevel(ligaDerSaisonVon(gameState, team.teamId)) ?? 1;
     const rank = standing?.rank ?? null;
+    // Der Startplatz stammt aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
+    const startLiga = getLeagueLevel(vorigeLiga(vorsaisonId(seasonId), team.teamId)) ?? liga;
     const regel = geteilt ? tabellenRegel(liga, rank, ligaGroesseFuer(gameState), { teamId: team.teamId, duelle: playoff }) : { aufstieg: false, abstieg: false };
     const bereich = ledger.teamSummariesByTeamId.get(team.teamId)?.pointsByArea ?? null;
     const kader = gameState.rosters.filter((r) => r.teamId === team.teamId);
@@ -212,7 +211,14 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
       men: bereich ? rundung(bereich.mental) : null,
       soc: bereich ? rundung(bereich.social) : null,
       startplatz: standing?.startplatz ?? null,
-      rankDiff: gewonnenePlaetze(standing?.startplatz ?? null, rank, standing?.rankDiff ?? null),
+      startLiga,
+      rankDiff: platzGewinn({
+        startplatz: standing?.startplatz,
+        startLiga: leagueTierForLevel(startLiga),
+        rank,
+        liga: geteilt ? leagueTierForLevel(liga) : null,
+        ligaGroesse: ligaGroesseFuer(gameState),
+      }),
       kasse: team.cash ?? null,
       kaderwert:
         kader.length > 0

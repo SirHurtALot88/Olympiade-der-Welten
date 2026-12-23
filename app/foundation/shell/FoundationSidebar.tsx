@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FoundationRailIcon } from "@/app/foundation/shell/foundation-nav-icons";
 
 import { getAppVersionBadge } from "@/lib/app-version";
-import { FOUNDATION_NAV_GROUPS, isFoundationNavViewActive } from "@/lib/foundation/foundation-nav-config";
+import { FOUNDATION_NAV_GROUPS, isFoundationNavViewActive, NUR_ENTWICKLER_ANSICHTEN } from "@/lib/foundation/foundation-nav-config";
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
 import {
   applyFoundationSidebarOrder,
@@ -371,7 +371,7 @@ export default function FoundationSidebar({
                 <span className="foundation-sidebar-item-label">Office</span>
               </button>
             ) : null}
-            {group.items.map((item) => {
+            {group.items.filter((item) => !NUR_ENTWICKLER_ANSICHTEN.has(item.id)).map((item) => {
               const targetView = getDefaultFoundationViewTarget(item.id);
               const isActive = isFoundationNavViewActive(activeView, item.id);
               const needsAttention = Boolean(attentionByViewId?.[item.id]);

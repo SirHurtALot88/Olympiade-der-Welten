@@ -102,20 +102,20 @@ describe("Saisonende-Feier: Seite", () => {
     expect(html).toContain("Medaillenspiegel");
     // Das eigene Team (Death Peaches, Liga 2, Platz 3) steigt auf; das Fazit sagt es in Worten, ohne erfundenen Vorstandssatz.
     expect(html).toContain("Der Aufstieg in Liga 1 ist geschafft.");
-    expect(html).toContain("Katalog folgt");
+    expect(html).not.toContain("Katalog folgt");
     expect(html).not.toMatch(/<h1/);
   });
 
-  it("das Album zeigt alle Fotos der Saison, das eigene Mannschaftsfoto ist vorgewaehlt, und der gespeicherte Datensatz steht daneben", () => {
+  it("das Album zeigt alle Fotos der Saison, das eigene Mannschaftsfoto ist vorgewaehlt, und daneben steht, wer auf dem Foto ist", () => {
     const html = renderToStaticMarkup(<SaisonendeFeier {...basis} start="galerie" />);
     expect(html).toContain('data-ansicht="galerie"');
     expect(html).toContain("album-foto-foto__season-1__liga1");
     expect(html).toContain("album-foto-foto__season-1__liga2");
     expect(html).toContain("album-foto-foto__season-1__team-t-d2");
-    expect(html).toContain("Was gespeichert ist");
-    expect(html).toContain("&quot;id&quot;: &quot;foto__season-1__team-t-d2&quot;");
-    expect(html).toContain("Kein Bild im Spielstand.");
-    expect(html).toContain("Alte Fotos wachsen mit");
+    expect(html).toContain("Auf dem Foto");
+    expect(html).toContain('data-testid="album-leute"');
+    // Keine Entwickler-Angaben auf der Spielerseite.
+    expect(html).not.toMatch(/Byte|kB|Spielstand|Slug|&quot;id&quot;/);
   });
 
   it("ohne Fotos (Feier-Regel aus, keine Saison archiviert) steht ein ehrlicher Leerzustand statt einer kaputten Buehne", () => {

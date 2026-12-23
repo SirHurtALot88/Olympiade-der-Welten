@@ -90,7 +90,7 @@ describe("Ereignisse: Takt", () => {
         ereignisBuch: { version: 1, eintraege: [], weltfaktorVorsaison: { seasonId: "season-2", factor: 1.2 } },
       },
     } as unknown as GameState;
-    const boerse = (tag: number) => vonTeam(ziehEreignisse(amTag(gesunken, tag), { saveId: "s", spieltag: tag }), "mensch").some((e) => e.katalogNr === "W01");
+    const boerse = (tag: number) => vonTeam(ziehEreignisse(amTag(gesunken, tag), { saveId: "s", spieltag: tag }), "mensch").some((e) => (e.teile ?? [e.katalogNr]).includes("W01"));
     expect(boerse(2)).toBe(true);
     expect(boerse(8)).toBe(false);
   });

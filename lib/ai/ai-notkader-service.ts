@@ -19,6 +19,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderSicherungAktivFuer, kaderSicherungZiel } from "@/lib/resolve/kader-sicherung";
 import { kiNotkaderAktivFuer } from "@/lib/resolve/ki-notkader";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 
 /**
@@ -64,8 +65,12 @@ const AUFFUELL_KREDIT_SAISONS = 4;
 /** Luft je Platz beim Kreditbetrag (Rundung). */
 const AUFFUELL_KREDIT_LUFT_JE_PLATZ = 0.2;
 
-/** Die Vereinslosen, billigstes Gehalt zuerst (nie ein Auslandsspieler). */
-export function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string>) {
+/**
+ * Die Vereinslosen, billigstes Gehalt zuerst (nie ein Auslandsspieler). Bei gleichem Gehalt der staerkere; mit `teamId` und KI_KLUB_WISSEN so,
+ * wie dieses Team die Staerke sieht.
+ */
+export function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string>, teamId?: string) {
+  const wissen = teamId ? klubWissenFuer(state, teamId) : null;
   const vergeben = new Set<string>([...state.rosters.map((entry) => entry.playerId), ...schattenSpielerIds(state)]);
   return state.players
     .filter((player) => !vergeben.has(player.id) && !ohne.has(player.id))
@@ -73,9 +78,10 @@ export function vereinsloseNachGehalt(state: GameState, ohne: ReadonlySet<string
       player,
       marketValue: resolvePlayerEconomyContract({ player }).marketValue ?? 0,
       salary: grundGehaltFuer(state, player) ?? player.displaySalary ?? 0,
+      staerke: wissen ? wissen.staerke(player) : (player.rating ?? 0),
     }))
     .filter((entry) => entry.marketValue > 0 && entry.marketValue <= PRESEASON_REPAIR_MARKET_VALUE_CAP && entry.salary > 0)
-    .sort((links, rechts) => links.salary - rechts.salary || (rechts.player.rating ?? 0) - (links.player.rating ?? 0));
+    .sort((links, rechts) => links.salary - rechts.salary || rechts.staerke - links.staerke);
 }
 
 /** Was die billigsten `plaetze` Vereinslosen kosten (Abloese, Handgeld, erste Raten) und an Jahresgehalt bringen, nach derselben Vorschau wie der Kauf. */
@@ -83,7 +89,7 @@ function auffuellBedarf(input: { saveId: string; seasonId: string; teamId: strin
   let kosten = 0;
   let gehalt = 0;
   let gefunden = 0;
-  for (const kandidat of vereinsloseNachGehalt(input.state, new Set()).slice(0, NOTKADER_MAX_VERSUCHE_JE_PLATZ)) {
+  for (const kandidat of vereinsloseNachGehalt(input.state, new Set(), input.teamId).slice(0, NOTKADER_MAX_VERSUCHE_JE_PLATZ)) {
     if (gefunden >= input.plaetze) break;
     const vorschau = previewLocalTransfermarktBuy({
       saveId: input.saveId,
@@ -200,7 +206,7 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
       break;
     }
     const cash = team.cash ?? 0;
-    const kandidaten = vereinsloseNachGehalt(state, abgelehnt).filter(
+    const kandidaten = vereinsloseNachGehalt(state, abgelehnt, teamId).filter(
       (entry) =>
         (mitKredit ? vereinslosKaufpreis(state, entry.marketValue) ?? entry.marketValue : entry.marketValue) +
           (entry.salary * NOTKADER_RATEN) / NOTKADER_SPIELTAGE <=

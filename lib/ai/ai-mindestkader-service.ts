@@ -10,6 +10,7 @@ import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
 /**
  * KI-MINDESTKADER (18.12., Stempel `kiMindestkader`, Rueckweg `OLY_KI_MINDESTKADER=alt`).
@@ -27,6 +28,9 @@ import { kiMindestkaderFuer } from "@/lib/resolve/ki-mindestkader";
  * (`PRESEASON_REPAIR_MARKET_VALUE_CAP`), der hoechstens die Haelfte der Kasse kostet, damit ein Team seine
  * Kasse nicht fuer Bankspieler leert. Das ist ausdruecklich KEIN Fuell-Lauf mit eigener Bewertung (Chris:
  * „keine Filler“): es sind wenige Zukaeufe pro Team, nur dort, wo der Kader unter der Marke liegt.
+ *
+ * KI_KLUB_WISSEN (22.12.): „teuerster“ und „Staerke je Gehalt“ nach dem, was der Klub weiss (Schaetzung), nicht nach den echten Werten. Ob die
+ * Kasse reicht, prueft weiter der echte Preis: den nennt der Kaufweg wie beim Menschen.
  */
 
 export const AI_MINDESTKADER_TRANSFER_SOURCE = "ai_mindestkader_ersatz";
@@ -131,10 +135,16 @@ export function applyAiMindestkader(input: { saveId: string; seasonId: string; a
             isPreseasonRepairCandidateEligible({ marketValue: entry.marketValue, teamCash: cash }),
         )
         .sort((links, rechts) => rechts.marketValue - links.marketValue);
+      const wissen = klubWissenFuer(state, teamId);
+      if (wissen) {
+        const geschaetzt = new Map(kandidaten.map((entry) => [entry.player.id, wissen.spieler(entry.player).marktwert]));
+        kandidaten.sort((links, rechts) => geschaetzt.get(rechts.player.id)! - geschaetzt.get(links.player.id)!);
+      }
       // Team ohne Luft im Gehaltsrahmen (Stempel `mindestkaderAusnahme` laesst den Kauf trotzdem zu): nicht den teuersten nehmen, sondern gute Eignung bei kleinem Gehalt (Staerke je Gehalt).
       const rahmen = kaufRahmen(state, teamId);
       if (rahmen.gedeckelt && rahmen.gehaltFrei <= KI_MINDESTKADER_ENGER_GEHALTSRAHMEN) {
-        const wert = (e: (typeof kandidaten)[number]) => (e.player.rating ?? 0) / ((grundGehaltFuer(state, e.player) ?? e.player.displaySalary ?? 1) + 1);
+        const staerke = wissen ? new Map(kandidaten.map((e) => [e.player.id, wissen.staerke(e.player)])) : null;
+        const wert = (e: (typeof kandidaten)[number]) => (staerke ? staerke.get(e.player.id)! : (e.player.rating ?? 0)) / ((grundGehaltFuer(state, e.player) ?? e.player.displaySalary ?? 1) + 1);
         kandidaten.sort((links, rechts) => wert(rechts) - wert(links));
       }
       if (kandidaten.length === 0) {

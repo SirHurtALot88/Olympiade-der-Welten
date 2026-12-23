@@ -28,6 +28,7 @@ export const FOUNDATION_VIEW_IDS = [
   "teamProfile",
   "ranks",
   "diszis",
+  "zeitung",
   "leagueLeaders",
   "allTimeTable",
   "recordsLegends",
@@ -78,7 +79,7 @@ export function normalizeFoundationViewParam(view: string | null | undefined): F
     return "scoutingCenterV2";
   }
 
-  if (view === "lineup-v2" || view === "lineupV2" || view === "einsatzliste-v2") {
+  if (view === "lineup-v2" || view === "lineupV2" || view === "einsatzliste-v2" || view === "formplan") {
     return "lineup";
   }
   if (view === "matchday-arena" || view === "matchday-arena-v2") {

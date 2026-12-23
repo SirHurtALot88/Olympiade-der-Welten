@@ -1,3 +1,4 @@
+import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -330,6 +331,42 @@ describe("battle mode arena team points in buildLegacyMatchdayResolvePreview", (
     // Team-Punkte (2/0) bleiben unveraendert vom 2/1/0-Modell -- der Boxscore setzt nur die
     // INDIVIDUELLEN PPs, nicht das Team-Ergebnis.
     expect(alphaWith?.teamPoints).toBe(ARENA_TEAM_POINTS.win);
+  });
+
+  it("PLATZ NACH LEISTUNG: in neuen Spielen folgt der Platz den gebuchten PP, in alten der Wertung vor der Simulation", () => {
+    const basis = buildBattleModeGameState();
+    const loese = (gameState: typeof basis) => {
+      const contexts = [
+        createContext({ teamId: "A-A", teamName: "Alpha", d1Scores: [10, 5], d2Scores: [40], gameState }),
+        createContext({ teamId: "B-B", teamName: "Beta", d1Scores: [50, 40], d2Scores: [35], gameState }),
+      ];
+      const preview = buildLegacyMatchdayResolvePreview(contexts, {
+        arenaTeamPointsByDisciplineId: new Map([
+          [
+            "basketball",
+            new Map([
+              ["A-A", { teamPoints: ARENA_TEAM_POINTS.win, arenaMatchSeed: "seed-a-b" }],
+              ["B-B", { teamPoints: ARENA_TEAM_POINTS.loss, arenaMatchSeed: "seed-a-b" }],
+            ]),
+          ],
+        ]),
+        // Der schwaechste Spieler (A-A-d1-1) holt in der Arena die meisten PP.
+        arenaIndividualBoxscorePpsByDisciplineId: new Map([
+          ["basketball", new Map([["A-A-d1-1", 5.9], ["A-A-d1-0", 2], ["B-B-d1-0", 1], ["B-B-d1-1", 0.5]])],
+        ]),
+      });
+      return preview.disciplinePreviews.find((d) => d.disciplineId === "basketball")!.topPlayers;
+    };
+
+    const alt = loese(basis);
+    expect(alt[0]!.playerId).toBe("B-B-d1-0");
+
+    const neu = loese(stemplePlatzLeistungNeuesSpiel({ ...basis, season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as typeof basis));
+    expect(neu.map((e) => [e.playerId, e.rankInDiscipline])).toEqual([["A-A-d1-1", 1], ["A-A-d1-0", 2], ["B-B-d1-0", 3], ["B-B-d1-1", 4]]);
+    expect(neu[0]!.isMvpCandidate).toBe(true);
+    // Nur die Reihenfolge aendert sich, keine Zahl.
+    const pp = (z: typeof alt) => z.map((e) => `${e.playerId}:${e.pointsAwarded}`).sort();
+    expect(pp(neu)).toEqual(pp(alt));
   });
 
   it("SUPPORT (Teamhilfe, 13.12.): arenaSupportByDisciplineId landet als `support` an der gebuchten Auftrittszeile, nur fuer arena-aufgeloeste Zeilen, Punkte unveraendert", () => {

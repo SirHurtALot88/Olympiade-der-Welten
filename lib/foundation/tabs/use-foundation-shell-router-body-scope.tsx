@@ -270,6 +270,8 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import {
   shouldRequestSeasonArchiveLoad,
+  archivNachNeuladen,
+  shouldLoadSeasonArchiveForView,
   uebernimmGeladenesSaisonarchiv,
 } from "@/lib/foundation/tabs/use-season-archive-load";
 import { buildScoutPipelineSummary } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -287,7 +289,6 @@ import { getTeamPowerOptions } from "@/lib/lineups/team-powers";
 import { buildSeasonDisciplinePlayerCountMap, getDisciplineColor, getSeasonDisciplineSchedule, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
-import { getLeagueOf } from "@/lib/season/league-split";
 import { resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-service";
 import {
   CANONICAL_PROGRESS_TRAITS,
@@ -363,7 +364,7 @@ import {
 import { useFoundationKeyboardNavigation } from "@/lib/foundation/use-foundation-keyboard-navigation";
 import { buildFoundationActivities } from "@/lib/foundation/foundation-activity-registry";
 import type { FoundationStateContextValue } from "@/lib/foundation/foundation-state-context";
-import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
+import { ligaDerSaisonVon, ligaVonAusSpielstand, ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
@@ -1049,7 +1050,7 @@ export function useFoundationShellRouterBodyScope({
     setRoomLiveState, roomActivityNotice, setRoomActivityNotice, activeSaveName, setActiveSaveName, isSaveBusy, setIsSaveBusy, readMeta, setReadMeta, selectedTeamId,
     setSelectedTeamId, activeManagerTeamSource, setActiveManagerTeamSource, activeOwnerId, setActiveOwnerId, teamContextFilter, setTeamContextFilter, activeManagerTeamWarning, setActiveManagerTeamWarning, activeView,
     setActiveView, homeV2Tab, setHomeV2Tab, prizeFinanceTab, setPrizeFinanceTab, playerProfileTab, setPlayerProfileTab, playerProfileData, setPlayerProfileData, playerProfileLoading,
-    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
+    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardView,
     setLineupDraftBoardView, scoutingCenterTab, setScoutingCenterTab, scoutingReportSelectedPlayerId, setScoutingReportSelectedPlayerId, showCommandPalette, setShowCommandPalette, commandSearch, setCommandSearch, showExtendedTeamPanels, setShowExtendedTeamPanels, showGameFlowPanel,
     setShowGameFlowPanel, inboxCategoryFilter, setInboxCategoryFilter, inboxIncludeDone, setInboxIncludeDone, inboxIncludeDismissed, setInboxIncludeDismissed, selectedMatchdaySummaryId, setSelectedMatchdaySummaryId, teamSettingsSearch,
     setTeamSettingsSearch, showTeamDisciplines, setShowTeamDisciplines, selectedTeamDetailTab, setSelectedTeamDetailTab, showTeamContractPreviewRows, setShowTeamContractPreviewRows, teamRosterFocusMode,
@@ -1564,6 +1565,7 @@ export function useFoundationShellRouterBodyScope({
     reloadResolvePreview: async () => null,
   });
   const fullSeasonArchiveLoadKeyRef = useRef<string | null>(null);
+  const geladenesSaisonarchivRef = useRef<{ key: string; snapshots: SeasonSnapshotRecord[] } | null>(null);
   const loadedSeasonArchiveSignatureRef = useRef<string | null>(null);
   const pendingPlayerProfileHydrationRef = useRef<{ playerId: string; tab: PlayerProfileTabId } | null>(null);
   const briefingUrlHydratedRef = useRef(false);
@@ -5568,6 +5570,14 @@ export function useFoundationShellRouterBodyScope({
     }
 
     const archiveLoadKey = `${activeSaveId}:${gameState.season.id}:season-archive-full`;
+    const erneut = archivNachNeuladen({ key: archiveLoadKey, gemerkt: geladenesSaisonarchivRef.current, seasonSnapshots: gameState.seasonState.seasonSnapshots });
+    if (erneut && shouldLoadSeasonArchiveForView(activeView as FoundationViewId, { showExtendedTeamPanels })) {
+      setGameState((previous) => ({
+        ...previous,
+        seasonState: { ...previous.seasonState, seasonSnapshots: uebernimmGeladenesSaisonarchiv(previous.seasonState.seasonSnapshots, erneut) },
+      }));
+      return;
+    }
     if (
       !shouldRequestSeasonArchiveLoad({
         activeView: activeView as FoundationViewId,
@@ -5596,6 +5606,7 @@ export function useFoundationShellRouterBodyScope({
           return;
         }
         const loadedSnapshots = payload.seasonSnapshots;
+        geladenesSaisonarchivRef.current = { key: archiveLoadKey, snapshots: loadedSnapshots };
         setGameState((previous) => ({
           ...previous,
           seasonState: {
@@ -7526,9 +7537,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
-      if (targetPanel === "form-board") {
-        setLineupDraftBoardViewRequest("formBoard");
-      }
+      setLineupDraftBoardView("lineup");
     }
     if (targetPanel === "season-briefing") {
       setFoundationView("homeV2", setActiveView);
@@ -7868,9 +7877,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (targetView === "lineup") {
       setLineupFocusRequestKey(`lineup-${navigationTeamId ?? activeManagerTeamId ?? "team"}-${Date.now()}`);
-      if (panel === "form-board") {
-        setLineupDraftBoardViewRequest("formBoard");
-      }
+      setLineupDraftBoardView("lineup");
     }
     const focusPlayerId =
       item.playerId ??
@@ -9320,9 +9327,10 @@ export function useFoundationShellRouterBodyScope({
   const fieldRacePlayedMatchdayCount = countPlayedFieldRaceMatchdays(fieldRaceLedger);
   // Feldgröße der Rang-KPI: mit Liga-Split die eigene Liga, nicht alle Teams (21.11.).
   const fieldRaceTotalTeams = (() => {
-    const ownLeague = selectedTeam ? gameState.seasonState?.leagueByTeamId?.[selectedTeam.teamId] ?? null : null;
+    const ligen = ligaZuordnungDerSaison(gameState);
+    const ownLeague = selectedTeam ? ligen?.[selectedTeam.teamId] ?? null : null;
     if (!ownLeague) return gameState.teams.length;
-    return gameState.teams.filter((team) => gameState.seasonState?.leagueByTeamId?.[team.teamId] === ownLeague).length;
+    return gameState.teams.filter((team) => ligen?.[team.teamId] === ownLeague).length;
   })();
 
   /**
@@ -9362,7 +9370,7 @@ export function useFoundationShellRouterBodyScope({
         (gameState.teams ?? []).map((team) => ({
           teamId: team.teamId,
           teamName: team.name,
-          league: gameState.seasonState?.leagueByTeamId?.[team.teamId] ?? null,
+          league: ligaDerSaisonVon(gameState, team.teamId),
         })),
         gameState.seasonState?.standings,
         gameState,
@@ -11935,7 +11943,7 @@ export function useFoundationShellRouterBodyScope({
           fieldRaceRankDelta: isViewingArchivedSeason ? null : resolveMatchdayRankDelta(row.teamId),
           // Task #159: `null` im Legacy-32er-Modus (jeder heutige/laufende Save vor dem
           // Liga-Split) — die Tabelle rendert dann unveraendert eine einzige 32-Zeilen-Liste.
-          leagueTier: getLeagueOf(gameState, row.teamId),
+          leagueTier: ligaDerSaisonVon(gameState, row.teamId),
           // Chris, Spieltage-Screenshot: „das eigene team hervorheben und das von franky bzw alle
           // menschlich gesteuerten" — `isSelected` oben deckt nur das eigene (Scope-)Team ab, hier
           // kommt Frankys Team dazu, damit die Spieltage-Paarungszeilen beide Faelle unterscheiden
@@ -12173,7 +12181,7 @@ export function useFoundationShellRouterBodyScope({
           verhaeltnis: row.verhaeltnis ?? null,
           logoUrl: logo.src,
           logoInitials: logo.initials,
-          leagueTier: getLeagueOf(gameState, row.teamId),
+          leagueTier: ligaDerSaisonVon(gameState, row.teamId),
         };
       }),
       verlauf: seasonV2Verlauf,
@@ -13597,6 +13605,16 @@ export function useFoundationShellRouterBodyScope({
     onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
   };
 
+  /** DER ARENABOTE (22.12.): View `zeitung`, die Ausgabe baut der Server (/api/zeitung); „merken“ geht den Weg des Marktes. */
+  const arenaboteProps = {
+    gameState,
+    ownTeamId: activeManagerTeamId ?? selectedTeamId ?? null,
+    saveId: activeSaveId || null,
+    onOpenTeam: openTeamProfileById,
+    onOpenPlayer: (playerId: string) => void openPlayerDrawerById(playerId),
+    onMerken: (playerId: string) => toggleScoutingWatch({ playerId } as TransfermarktFreeAgentItem),
+  };
+
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {
     gameState,
     selectedTeamFacilityState,
@@ -13848,7 +13866,6 @@ export function useFoundationShellRouterBodyScope({
     retryLeagueSetup,
     retryMarketSellPreview,
     lineupDraftBoardView,
-    lineupDraftBoardViewRequest,
     lineupFocusRequestKey,
     playoffAnsichtOffen,
     setPlayoffAnsichtOffen,
@@ -14129,7 +14146,6 @@ export function useFoundationShellRouterBodyScope({
     setInboxIncludeDone,
     setInboxV2SelectedItemId,
     setLineupDraftBoardView,
-    setLineupDraftBoardViewRequest,
     setMarketFocusPlayerId,
     setMarketSellRiskAcknowledged,
     setMatchdayAutoRunIncludeWarningLineups,
@@ -14205,6 +14221,7 @@ export function useFoundationShellRouterBodyScope({
     foundationSeasonArchiveHostProps,
     foundationMerklisteHostProps,
     spielplanModernProps,
+    arenaboteProps,
     foundationMarketV2ShellHostProps,
     foundationTrainingCompactHostProps,
     startAdminSeasonSimulationRun,

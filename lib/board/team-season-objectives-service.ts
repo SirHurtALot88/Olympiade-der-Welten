@@ -2311,9 +2311,9 @@ function buildVorstandBudgetObjectiveDrafts(input: {
     drafts.push({
       objectiveId: "vorstand-ruecklage-angezapft",
       category: "finance",
-      label: "Ruecklage angezapft",
-      detail: `${zustand.ruecklageAngezapft.toFixed(1)} C aus der Ruecklage freigegeben. Der Vorstand merkt es sich: Vertrauen -${zustand.vertrauensKosten.toFixed(2)}.`,
-      targetValue: "Ruecklage halten",
+      label: "Rücklage angezapft",
+      detail: `${zustand.ruecklageAngezapft.toFixed(1)} C aus der Rücklage freigegeben. Der Vorstand merkt es sich: Vertrauen -${zustand.vertrauensKosten.toFixed(2)}.`,
+      targetValue: "Rücklage halten",
       currentValue: "angezapft",
       status: "failed",
       boardConfidenceDelta: -zustand.vertrauensKosten,
@@ -2675,6 +2675,18 @@ function mergeStoredTeamObjectives(input: {
   ];
 }
 
+/**
+ * Wirkungen, die erst mit der Saisonabrechnung zaehlen (Zusage „Vertrauen einsetzen" und Budget-Gespraech). Davor sind sie nur
+ * angekuendigt, danach stecken sie im gerechneten Wert, genau einmal.
+ */
+const ERST_BEI_ABRECHNUNG = new Set<string>([
+  GESPRAECH_VERTRAUEN_ID,
+  "vorstand-budget-ziel-tief",
+  "vorstand-budget-ruecklage-voll",
+  "vorstand-budget-gehaltsrahmen",
+  "vorstand-budget-investition",
+]);
+
 export function calculateBoardConfidence(input: {
   teamId: string;
   identity: TeamIdentity | null;
@@ -2695,6 +2707,8 @@ export function calculateBoardConfidence(input: {
   captainDampProfil?: number | null;
   /** EREIGNISSE (22.12.): Vertrauens-Punkte aus beantworteten Ereignis-Briefen dieser Saison. */
   ereignisPunkte?: number | null;
+  /** Die Vorstandsziele dieser Saison sind abgerechnet: auch die erst dann faelligen Wirkungen zaehlen. */
+  abgerechnet?: boolean;
 }): TeamBoardConfidenceRecord {
   const boardV2 = isBoardObjectivesV2Enabled();
   if (input.neutralPreseasonBoard) {
@@ -2723,9 +2737,9 @@ export function calculateBoardConfidence(input: {
   } else {
     base = identitySeed;
   }
-  // Die Zusage „Vertrauen einsetzen" (Office 21.11) wirkt erst bei der naechsten Festlegung (Abrechnung), nicht sofort.
+  // Zusagen aus den Vorstandsgespraechen wirken erst mit der Abrechnung (`ERST_BEI_ABRECHNUNG`), nicht sofort.
   const delta = input.objectives.reduce(
-    (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" || objective.objectiveId === "vorstand-budget-gehaltsrahmen" || objective.objectiveId === "vorstand-budget-investition" ? 0 : objective.boardConfidenceDelta ?? 0),
+    (sum, objective) => sum + (!input.abgerechnet && ERST_BEI_ABRECHNUNG.has(objective.objectiveId) ? 0 : objective.boardConfidenceDelta ?? 0),
     0,
   ) + (input.ereignisPunkte ?? 0);
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie
@@ -2923,6 +2937,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
       captainLeadershipScore,
       captainDampProfil: isBoardObjectivesV2Enabled() ? kapitaensVorstandsDaempfung(gameState, team.teamId) : null,
       ereignisPunkte: ereignisVertrauenPunkte(gameState, team.teamId),
+      abgerechnet: (gameState.seasonState.objectiveRewardApplyLogs ?? []).some((log) => log.seasonId === gameState.season.id),
     });
     boardConfidence[team.teamId] = board;
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.
@@ -2958,7 +2973,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
     // bleibt als totes Altfeld an den Datensaetzen und wird weder gebucht noch gezeigt (Fund 21.11.: hier wurde es abgezogen).
     const cashDelta = isSponsorContractMirror ? 0 : objective.status === "completed" ? objective.rewardCash ?? 0 : 0;
     const boardConfidenceDelta =
-      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || objective.objectiveId === GESPRAECH_VERTRAUEN_ID || istTransferBilanzZiel(objective.objectiveId)
+      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || ERST_BEI_ABRECHNUNG.has(objective.objectiveId) || istTransferBilanzZiel(objective.objectiveId)
         ? objective.boardConfidenceDelta ?? 0
         : 0;
     const visibleResult = cashDelta > 0 || boardConfidenceDelta > 0 ? "plus" : cashDelta < 0 || boardConfidenceDelta < 0 ? "minus" : "neutral";
@@ -3094,6 +3109,8 @@ export function applyTeamSeasonObjectiveRewards(
     };
   }
 
+  // Gebucht ist am Ende NUR der Wert aus `refreshTeamObjectiveState` (Basis plus jede Ziel-Wirkung genau einmal): er ersetzt die
+  // Zwischensumme oben. Das Protokoll unten ist der Schalter, der die erst jetzt faelligen Wirkungen mitrechnet.
   const auditLogId = `objective-reward:${seasonId}:${Date.now()}`;
   const nextGameState: GameState = {
     ...gameState,
