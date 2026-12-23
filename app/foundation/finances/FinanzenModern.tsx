@@ -23,6 +23,7 @@ import {
   APRON_RATE_ZONE_2,
 } from "@/lib/season/apron-service";
 import { ledgerText } from "@/lib/finance/kontoauszug-texte";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
@@ -598,8 +599,11 @@ function BudgetsAnsicht({
         <div className="fin-in">
           <div className="fin-zl">
             <span className="fin-riesig bc-t">
-              {zahl(s.investition.frei)}
-              <small>C frei von {zahl(s.investition.gesamt)}</small>
+              {zahl(transferFreiAufteilung(s.investition).abloese)}
+              <small>
+                C {transferFreiAufteilung(s.investition).nurBau > 0 ? "frei für Ablösen" : "frei"} von {zahl(s.investition.gesamt)}
+                {transferFreiAufteilung(s.investition).nurBau > 0 ? <span data-testid="fin-nur-bau"> · +{zahl(transferFreiAufteilung(s.investition).nurBau)} nur für Bauten</span> : null}
+              </small>
             </span>
           </div>
           <Topf teile={[[s.investition.ausgegeben, "aus"], [s.investition.frei, "frei"], [s.investition.gesperrt, "gesp"]]} gesamt={tGes} />
@@ -615,7 +619,7 @@ function BudgetsAnsicht({
             </span>
             <span>
               <i className="gesp" />
-              gesperrt {zahl(s.investition.gesperrt)}
+              nicht freigegeben {zahl(s.investition.gesperrt)}
             </span>
           </div>
           <div className="fin-herl">
@@ -1787,7 +1791,7 @@ export default function FinanzenModern({
               eyebrow="Vorstand"
               titel="Budgets"
               symbol={<BcIcon name="krone" />}
-              wert={zahl(s.investition.frei, 1)}
+              wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
               wertNote="C frei"
             />
             <BcReiter
