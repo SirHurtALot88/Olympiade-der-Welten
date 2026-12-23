@@ -460,7 +460,7 @@ function Teamtafel({ team, disziplinName }: { team: VorstellungTeam; disziplinNa
       ) : (
         <>
           {team.ohneAufstellung ? <div className="ohne-aufst">Keine Aufstellung hinterlegt: der Motor stellt reihum auf.</div> : null}
-          <div className="fussn">Eignung im Slot: rohe Eignung plus Slot-Bonus, exakt. Ohne Form, Moral und Karte.</div>
+          <div className="fussn">{team.zellen.some((z) => z?.eignungSpanne) ? "Eignung als Spanne aus deinem Scouting. Ohne Form, Moral und Karte." : "Eignung im Slot: rohe Eignung plus Slot-Bonus, exakt. Ohne Form, Moral und Karte."}</div>
         </>
       )}
     </div>
@@ -1172,7 +1172,7 @@ export function ArenaVorstellung({
               <i style={{ background: "var(--k-yellow)" }} />
               SOC
             </span>
-            <span>Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral</span>
+            <span>{tafel.teams.some((t) => t.zellen.some((z) => z?.eignungSpanne)) ? "Eignung: du mit Slot-Bonus, Gegner als Spanne aus deinem Scouting" : "Eignung: roh + Slot-Bonus, Gegner ohne Form, Moral"}</span>
           </div>
           <button type="button" className="btn neben" data-testid="arena-vorstellung-quicksim" onClick={onQuickSim} disabled={quickSimGesperrt || !bereit}>
             <Ico n="vor" />
