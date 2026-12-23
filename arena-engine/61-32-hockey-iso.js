@@ -235,7 +235,7 @@
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s){
-      const u=fbIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
+      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
       const p=kernPunkt(kr,s.x,s.y);
       // der Schiedsrichter verdeckt niemanden: steht er bei einem Spieler, wird er durchscheinend
