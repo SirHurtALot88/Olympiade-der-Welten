@@ -19,7 +19,7 @@ import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
 import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
 import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
@@ -49,7 +49,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftGeldKachel, draftSperre, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -57,6 +57,9 @@ import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
 import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
+
+/** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
+const KOPF_VERSUCHE = 5;
 
 export type DraftTaktZustand = { label: string; title: string; statusClass: string; onClick: () => void };
 
@@ -161,6 +164,16 @@ export default function LigaDraftSeite({
   // aendert (eigener Pick, Auto-Pick des GM) oder der Draft endet. Fremde Picks bewegen die eigene Kasse nicht.
   const kopfSchluessel = ansicht ? draftKopfSchluessel(ansicht) : null;
   const kopfGesehen = useRef<string | null>(null);
+  const ladeSpielstand = useRef(hostProps.loadSave);
+  useEffect(() => {
+    ladeSpielstand.current = hostProps.loadSave;
+  });
+  const kopfLadung = useRef<Promise<unknown>>(Promise.resolve());
+  const ladeKopf = useCallback(() => {
+    const ladung = Promise.resolve(ladeSpielstand.current(activeSaveId)).catch(() => null);
+    kopfLadung.current = ladung;
+    return ladung;
+  }, [activeSaveId]);
   useEffect(() => {
     if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
@@ -169,8 +182,40 @@ export default function LigaDraftSeite({
     }
     if (kopfGesehen.current === kopfSchluessel) return;
     kopfGesehen.current = kopfSchluessel;
-    void hostProps.loadSave(activeSaveId);
-  }, [kopfSchluessel, hostProps, activeSaveId]);
+    void ladeKopf();
+  }, [kopfSchluessel, ladeKopf]);
+
+  // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
+  // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
+  // Spielstand mit dem Brett und lädt nach, bis beide passen (höchstens KOPF_VERSUCHE mal je Draft-Stand).
+  const kopfHinkt = useMemo(() => draftKopfHinkt(ansicht?.mein, gameState), [ansicht?.mein, gameState]);
+  const kopfHinktJetzt = useRef(kopfHinkt);
+  useEffect(() => {
+    kopfHinktJetzt.current = kopfHinkt;
+  }, [kopfHinkt]);
+  const kopfVersuche = useRef<{ schluessel: string; zahl: number }>({ schluessel: "", zahl: 0 });
+  const [kopfRunde, setKopfRunde] = useState(0);
+  useEffect(() => {
+    if (!kopfHinkt || !kopfSchluessel) return undefined;
+    if (kopfVersuche.current.schluessel !== kopfSchluessel) kopfVersuche.current = { schluessel: kopfSchluessel, zahl: 0 };
+    if (kopfVersuche.current.zahl >= KOPF_VERSUCHE) return undefined;
+    let weg = false;
+    let timer = window.setTimeout(async () => {
+      await kopfLadung.current; // eine laufende Ladung nicht überholen, sonst wird ihr Ergebnis verworfen
+      if (weg) return;
+      timer = window.setTimeout(() => {
+        if (!kopfHinktJetzt.current) return;
+        kopfVersuche.current.zahl += 1;
+        void ladeKopf().then(() => {
+          if (!weg) setKopfRunde((n) => n + 1);
+        });
+      }, 500);
+    }, 1000);
+    return () => {
+      weg = true;
+      window.clearTimeout(timer);
+    };
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);
@@ -376,6 +421,9 @@ export default function LigaDraftSeite({
               soc: item.soc ?? null,
             })
             .then((ok) => (ok ? hostProps.loadSave(activeSaveId) : undefined));
+        },
+        streicheWunsch: (id) => {
+          void aktionen.wunsch(id, false, {}).then((ok) => (ok ? hostProps.loadSave(activeSaveId) : undefined));
         },
         wahl,
         setWahl,

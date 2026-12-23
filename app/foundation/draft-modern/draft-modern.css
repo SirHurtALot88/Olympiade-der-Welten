@@ -515,3 +515,18 @@
 .drf-urteil { display:flex;align-items:flex-start;gap:calc(.7 * var(--u));margin:calc(.5 * var(--u)) 0;font-size:calc(.9 * var(--u));line-height:1.3;color:var(--leise) }
 .drf-urteil p { margin:0;min-width:0 }
 .drf-urteil b { color:var(--tinte) }
+
+/* 23.12.: Favoriten, die ein anderes Team gezogen hat, bleiben in der Merkliste sichtbar */
+.drf .mz.drf-weg { cursor: pointer; }
+.drf .mz.drf-weg :is(.por, .nm) { opacity: .55; }
+.drf .mz.drf-weg .wegan { grid-column: 4 / -1; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drf .mz.drf-weg .wegan b { color: var(--tinte); }
+.drf .fc b.wegzahl { margin-left: calc(.4 * var(--u)); color: var(--warn); font-weight: 600; }
+/* 23.12.: schmalere Schirme (MacBook 1710×1112, 16:10): das Brett lief quer aus dem Bild — Seitenspalten und Spaltenabstand etwas enger */
+@media (max-aspect-ratio: 17/10) {
+  .drf .dv { grid-template-columns: calc(26.5 * var(--u)) minmax(0, 1fr) calc(25 * var(--u)); }
+  .drf .db .mz { column-gap: calc(.28 * var(--u)); }
+  .drf #l-next .pk h2 { flex: none; }
+  .drf.drf .wirk.wirk-neu div b { font-size: calc(.82 * var(--u)); }
+  .drf.drf .kost strong { font-size: calc(1.3 * var(--u)); white-space: nowrap; }
+}

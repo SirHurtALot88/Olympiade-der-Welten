@@ -427,11 +427,11 @@ function RufPanel({ u }: { u: SterneUebersicht }) {
             <>Der Ruf mischt Erfolg, Werbewert deiner Spieler, Beliebtheit, Ruhm und Verlässlichkeit gegenüber Sponsoren. </>
           )}
           Ruf {u.ruf.wert} ist <b>Platz {u.ruf.platz} der Liga = Stufe {u.ruf.stufe}</b>:{" "}
-          {u.angebote.some((a) => a.profil.los)
+          {u.losRegel
             ? "die drei Angebote werden ausgelost, je höher der Ruf, desto öfter klopfen große Marken an."
             : "du bekommst ein sicheres Angebot, eines auf deiner Höhe und einen Griff nach oben."}
         </p>
-        {u.angebote.some((a) => a.profil.los) ? (
+        {u.losRegel ? (
           <p className="st-hinweis" data-testid="st-los-chancen">
             Chance je Angebot:{" "}
             {STERNE_LISTE.map((s) => (

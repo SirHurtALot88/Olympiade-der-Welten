@@ -65,6 +65,18 @@ export default function MappeAnsicht(p: Props) {
     const vergeben = new Set(p.gameState.rosters.map((r) => r.playerId));
     return [...favoriten].filter((id) => !vergeben.has(id)).length;
   }, [favoriten, p.gameState.rosters]);
+  // 23.12.: Favoriten, die ein anderes Team im Draft dieser Saison gezogen hat, bleiben in der Mappe und heißen „weg an …“.
+  const wegAn = useMemo(() => {
+    const draft = p.gameState.seasonState.ligaDraft;
+    if (!draft || draft.saisonId !== p.gameState.season.id) return new Map<string, string>();
+    const gezogen = new Set(draft.verlauf.filter((e) => e.art === "pick").map((e) => e.playerId));
+    const namen = new Map(p.gameState.teams.map((t) => [t.teamId, t.name]));
+    return new Map(
+      p.gameState.rosters
+        .filter((r) => r.teamId !== p.teamId && gezogen.has(r.playerId) && favoriten.has(r.playerId))
+        .map((r) => [r.playerId, namen.get(r.teamId) ?? r.teamId]),
+    );
+  }, [p.gameState, p.teamId, favoriten]);
   const tabelle = useRef<HTMLDivElement>(null);
 
   // So viele Zeilen, wie ohne Scrollen passen.
@@ -153,14 +165,17 @@ export default function MappeAnsicht(p: Props) {
             ))}
           </div>
           {zeilen.map((s) => (
-            <div key={s.id} className={`sp-zr${s.id === karte ? " an" : ""}`} onClick={() => p.onGewaehlt(s.id)} data-testid="scout-plan-zeile">
+            <div key={s.id} className={`sp-zr${s.id === karte ? " an" : ""}${wegAn.has(s.id) ? " weg" : ""}`} onClick={() => p.onGewaehlt(s.id)} data-testid="scout-plan-zeile">
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
               <img src={spielerBild(s)} alt="" loading="lazy" />
               <span className="sp-wer">
                 <b>{s.name}</b>
-                <small><Klasse klasse={s.klasse} />{s.rasse}</small>
+                <small>
+                  <Klasse klasse={s.klasse} />
+                  {wegAn.has(s.id) ? <em data-testid="scout-mappe-weg">weg an {wegAn.get(s.id)}</em> : s.rasse}
+                </small>
               </span>
               <span>{s.alter ?? "?"}</span>
               <Ring prozent={s.wissen} klein />
