@@ -124,7 +124,12 @@ export function BekanntZeichen({ kandidatId, kandidatName, bekannte, fokussierba
   }, [anker]);
   if (!bekannte?.length) return null;
   const gruppen = [bekannte.filter((b) => b.freund), bekannte.filter((b) => !b.freund)].filter((g) => g.length > 0);
-  const auf = (el: Element) => setAnker(el.getBoundingClientRect());
+  // Der Hinweis hängt an der ganzen Zeile bzw. Top-3-Karte, nicht am Zeichen: so bleiben Name und Klasse darunter lesbar.
+  const auf = (el: Element) => {
+    const zeile = (el.closest(".kb-zeile, .fk") ?? el).getBoundingClientRect();
+    const zeichen = el.getBoundingClientRect();
+    setAnker(new DOMRect(zeichen.left, zeile.top, zeichen.width, zeile.height));
+  };
   return (
     <span
       className={`kb-zeichen${ecke ? " ecke" : ""}`}
@@ -151,19 +156,27 @@ export function BekanntZeichen({ kandidatId, kandidatName, bekannte, fokussierba
 
 function Hinweis({ anker, kandidatId, kandidatName, bekannte }: { anker: DOMRect; kandidatId: string; kandidatName: string; bekannte: Bekannter[] }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
   const lore = useLoreGrund();
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const rand = 8;
-    let left = anker.right + 10;
-    if (left + el.offsetWidth > window.innerWidth - rand) left = Math.max(rand, anker.left - 10 - el.offsetWidth);
-    const top = Math.max(rand, Math.min(anker.top + anker.height / 2 - el.offsetHeight / 2, window.innerHeight - el.offsetHeight - rand));
-    setPos({ left, top });
+    const abstand = 6;
+    const hoehe = el.scrollHeight + 2;
+    const unten = window.innerHeight - rand - anker.bottom - abstand;
+    const oben = anker.top - abstand - rand;
+    // Unter die Zeile; bei den letzten Zeilen darüber. Passt beides nicht, die größere Seite (gekürzt statt über der Zeile).
+    const nachUnten = hoehe <= unten || unten >= oben;
+    const maxHeight = nachUnten ? unten : oben;
+    setPos({
+      left: Math.max(rand, Math.min(anker.left, window.innerWidth - el.offsetWidth - rand)),
+      top: nachUnten ? anker.bottom + abstand : anker.top - abstand - Math.min(hoehe, maxHeight),
+      maxHeight,
+    });
   }, [anker, lore]);
   return (
-    <div ref={ref} className="kb-karte" role="tooltip" style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden" }} data-testid="kader-bekannt-hinweis">
+    <div ref={ref} className="kb-karte" role="tooltip" style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, maxHeight: pos?.maxHeight, visibility: pos ? "visible" : "hidden" }} data-testid="kader-bekannt-hinweis">
       <small>Kennt aus deinem Kader</small>
       <BekanntZeilen kandidatId={kandidatId} kandidatName={kandidatName} bekannte={bekannte} />
     </div>
