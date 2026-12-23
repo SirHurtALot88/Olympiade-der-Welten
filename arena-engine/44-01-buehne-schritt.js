@@ -139,7 +139,7 @@
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
     if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
       &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0)
-      &&!(BB().showcase&&showcaseJuryHaelt()))done=true;
+      &&!(BB().showcase&&showcaseJuryHaelt())&&!(BB().duett&&typeof eisRegieHaelt==="function"&&eisRegieHaelt()))done=true;
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der Duell-Zweig der Enthuellung aus stepBuehne() (Speed-Schach, Tennis, Fechten).
@@ -389,6 +389,9 @@
     // (Live-Pfad, s. build()) — bei jedem anderen Flag und in jedem Messlauf ist sie null.
     if(art.heben && SANDSACK_PAR_SZENE){ stepSandsackParSzene(dt); return; }
     if(art.heben && sandsackVorschauAktiv && typeof stepSandsackVorschau==="function"){ stepSandsackVorschau(dt); return; }
+    // <hash-aus> Iso-Eishalle (46-14): kurze Halte nach Sturz und Paarwertung, nur Anzeige
+    if(art.duett && typeof eisRegie==="function")eisRegie();
+    // </hash-aus>
     if(art.duett && typeof stepKuer==="function"){ stepKuer(dt,art); return; }   // Ziel 2
     // B2/B3 (Broadcast-Optik-Recherche 27.09.): stepGauntletHp() laeuft NUR fuer den
     // Gauntlet (art.gauntlet) direkt nach stepCypher() mit -- dieselbe reine Anzeige-

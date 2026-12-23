@@ -36289,7 +36289,7 @@
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
     if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
       &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0)
-      &&!(BB().showcase&&showcaseJuryHaelt()))done=true;
+      &&!(BB().showcase&&showcaseJuryHaelt())&&!(BB().duett&&typeof eisRegieHaelt==="function"&&eisRegieHaelt()))done=true;
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der Duell-Zweig der Enthuellung aus stepBuehne() (Speed-Schach, Tennis, Fechten).
@@ -36539,6 +36539,9 @@
     // (Live-Pfad, s. build()) — bei jedem anderen Flag und in jedem Messlauf ist sie null.
     if(art.heben && SANDSACK_PAR_SZENE){ stepSandsackParSzene(dt); return; }
     if(art.heben && sandsackVorschauAktiv && typeof stepSandsackVorschau==="function"){ stepSandsackVorschau(dt); return; }
+    // <hash-aus> Iso-Eishalle (46-14): kurze Halte nach Sturz und Paarwertung, nur Anzeige
+    if(art.duett && typeof eisRegie==="function")eisRegie();
+    // </hash-aus>
     if(art.duett && typeof stepKuer==="function"){ stepKuer(dt,art); return; }   // Ziel 2
     // B2/B3 (Broadcast-Optik-Recherche 27.09.): stepGauntletHp() laeuft NUR fuer den
     // Gauntlet (art.gauntlet) direkt nach stepCypher() mit -- dieselbe reine Anzeige-
@@ -37552,7 +37555,8 @@
     },
     // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
     eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
-    eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); return s?{n:u.n,rolle:u.vizRolle,gx:Math.round(s.gx*10)/10,gy:Math.round(s.gy*10)/10}:null; }).filter(Boolean),
+    eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); if(!s)return null; const t=eisTat({u,rolle:s.rolle},s);
+      return {n:u.n,rolle:s.rolle||u.vizRolle,gx:Math.round(s.gx*10)/10,gy:Math.round(s.gy*10)/10,art:t&&!t.aus?t.art:null,q:t&&!t.aus?Math.round(t.q*100)/100:null,fehl:!!(t&&t.fehl),el:u.aktuell,wertung:Math.round(eisWertungPhase()*10)/10,t:Math.round(buehneT*10)/10,done}; }).filter(Boolean),
     // </hash-aus>
   }; }
 
@@ -48799,7 +48803,7 @@
   const EIS_KISS=Object.freeze({gx:4.9,gy:-6.2});
   const EIS_JURY=Object.freeze({gx:0.2,gy:-6.1});
   const EIS_WARTE=Object.freeze({gx:-4.2,gy:-6.2});
-  const eisIsoSt={bilder:Object.create(null),gestartet:false,bake:null,schluessel:"",weg:new WeakMap(),sicht:new WeakMap(),kam:null,stoss:null,treffer:[],hoert:false,richter:null};
+  const eisIsoSt={bilder:Object.create(null),gestartet:false,bake:null,schluessel:"",weg:new WeakMap(),sicht:new WeakMap(),kam:null,stoss:null,treffer:[],hoert:false,richter:null,regie:null,zeiger:-1,gewertet:new WeakMap(),bildT:0,bildQueue:null};
 
   const eisP=(k,gx,gy,z)=>[k.ex+k.T*(gx-gy)*0.5, k.ey+k.T*(gx+gy)*0.25-(z||0)*k.T/EIS.T0];
   function eisIsoBilderStart(){
@@ -48923,9 +48927,9 @@
     const aktivB=kuerAktiverBesuch(kuerBesuchsliste()), aktiv=kuerAktiveGruppe(gruppen), B=kuerBahn();
     const roh=new Map();
     TEILNEHMER.forEach((u,i)=>{
-      const gi=gruppen.findIndex(g=>g.includes(u)), rolle=u.vizRolle||(gi===aktiv?"kuer":"warte");
+      const gi=gruppen.findIndex(g=>g.includes(u)); let rolle=u.vizRolle||(gi===aktiv?"kuer":"warte");
       const partnerDrin=gruppen[gi]&&gruppen[gi].length>1, seite=partnerDrin?(gruppen[gi][0]===u?-1:1):0;
-      let gx,gy;
+      let gx,gy,slot=0;
       if(rolle==="kuer"&&u.vizX!=null){
         gx=eisKlemm((u.vizX-B.cx)/B.ax*5.6,-8.6,10.6); gy=eisKlemm((u.vizY-B.cy)/B.ay*3.1,-4.2,4.2);
       } else if(rolle==="kiss"){
@@ -48933,11 +48937,23 @@
       } else if(rolle==="weg"){                                        // geht von der Bank nach rechts und blendet aus
         gx=EIS_KISS.gx+2.4+seite*0.55; gy=EIS_KISS.gy+0.25;
       } else {
-        const slot=Math.min(4,Math.max(0,(u.vizGrp!=null?u.vizGrp:gi)-aktivB-1));
+        slot=Math.min(4,Math.max(0,(u.vizGrp!=null?u.vizGrp:gi)-aktivB-1));
         gx=EIS_WARTE.gx-slot*1.7+seite*0.45; gy=EIS_WARTE.gy-seite*0.2;
       }
-      roh.set(u,{u,gi,rolle,gx,gy,seite});
+      // Nachklang: das letzte Element laeuft zu Ende (Landung!), bevor die Figur in die Ecke geht
+      const w=rolle==="kiss"?eisIsoSt.weg.get(u):null;
+      if(w&&w.akt>=0&&w.akt===u.aktuell&&buehneT-w.el<EIS_DAUER[eisElement(w.akt).typ]){ rolle="kuer"; gx=w.gx; gy=w.gy; }
+      roh.set(u,{u,gi,rolle,gx,gy,seite,slot});
     });
+    // Wertungsmoment (Regie): das fertige Paar geht schon in die Ecke, ein frueheres raeumt die Bank.
+    const wp=eisWertungPhase();
+    if(wp>=EIS_WERTUNG.ab){
+      for(const e of roh.values()){
+        const paar=eisIsoSt.regie.paar.includes(e.u);
+        if(paar){ e.rolle="kiss"; e.gx=EIS_KISS.gx+e.seite*0.55; e.gy=EIS_KISS.gy+0.25; }
+        else if(e.rolle==="kiss"){ e.rolle="weg"; e.gx=EIS_KISS.gx+2.4+e.seite*0.55; e.gy=EIS_KISS.gy+0.25; e.alpha=eisKlemm(1-(wp-EIS_WERTUNG.ab)/0.8,0,1); }
+      }
+    }
     // Paar auf dem Eis im Bild etwas auseinander (Figuren sind breit), Schwerpunkt bleibt
     for(const grp of gruppen){
       if(grp.length<2)continue;
@@ -48947,6 +48963,15 @@
       // Schirm-Abstand quer ist (gx-gy): mindestens eine Figurenbreite, sonst verdecken sie sich
       const quer=(b.gx-a.gx)-(b.gy-a.gy), soll=2.2;
       if(quer<soll){ const d=(soll-quer)/4; a.gx-=d; a.gy+=d; b.gx+=d; b.gy-=d; }   // Partner 1 bleibt links: kein Kreuzen
+      // Die Partner bleiben beieinander; liegt einer, wartet der andere neben ihm (Abstand quer, Seiten bleiben)
+      const liegt=eisLiegt(a.u)?a:eisLiegt(b.u)?b:null;
+      if(liegt){
+        const s=eisIsoSt.weg.get(liegt.u), o=liegt===a?b:a, r=o===b?1:-1;
+        liegt.gx=s.gx; liegt.gy=s.gy; o.gx=s.gx+r*2.3; o.gy=s.gy-r*2.3;
+      } else {
+        const weit=Math.hypot(a.gx-b.gx,a.gy-b.gy);
+        if(weit>3.6){ const f=3.6/weit, cx=(a.gx+b.gx)/2, cy=(a.gy+b.gy)/2; for(const e of [a,b]){ e.gx=cx+(e.gx-cx)*f; e.gy=cy+(e.gy-cy)*f; } }
+      }
     }
     return {gruppen,aktiv,aktivB,liste:[...roh.values()]};
   }
@@ -48955,12 +48980,16 @@
     const u=e.u; let s=eisIsoSt.weg.get(u);
     if(!s||buehneT<s.t||buehneT-s.t>1.2){ s={gx:e.gx,gy:e.gy,t:buehneT,vx:0,vy:0,spur:[],akt:u.aktuell,el:-9}; eisIsoSt.weg.set(u,s); return s; }
     const dt=buehneT-s.t; s.t=buehneT;
-    if(dt>0){
+    s.rolle=e.rolle;
+    // Neues Element enthuellt: Uhr fuer die Bewegung dieses Elements
+    if(u.aktuell!==s.akt){ s.akt=u.aktuell; s.el=buehneT; }
+    if(e.rolle==="kuer"&&eisLiegt(u)){ s.vx=0; s.vy=0; }
+    else if(dt>0){
       // Wege zwischen Eis und hinterer Bande gehen gerade hoch bzw. runter, nie durch das Jurypult
       let zx=e.gx, zy=e.gy;
       if(e.gy<-5&&Math.abs(s.gx-e.gx)>0.3&&s.gy>-4.5){ zy=-4.4; }
       else if(e.gy>-4.5&&s.gy<-4.6&&Math.abs(s.gx-e.gx)>0.3){ zx=s.gx; zy=-4.4; }
-      const dx=zx-s.gx, dy=zy-s.gy, d=Math.hypot(dx,dy), schritt=Math.min(d,8*dt);
+      const dx=zx-s.gx, dy=zy-s.gy, d=Math.hypot(dx,dy), schritt=Math.min(d,(e.rolle==="kuer"&&s.gy<-4.6?16:e.rolle==="kiss"?10:8)*dt);   // vom Rand aufs Eis zuegig
       if(d>1e-4){ s.gx+=dx/d*schritt; s.gy+=dy/d*schritt; }
       const mx=d>0.02?dx/d*schritt/dt:0, my=d>0.02?dy/d*schritt/dt:0, a=Math.min(1,dt*7);
       s.vx+=(mx-s.vx)*a; s.vy+=(my-s.vy)*a;
@@ -48970,11 +48999,49 @@
       if(!l||Math.hypot(l[0]-s.gx,l[1]-s.gy)>0.12){ s.spur.push([s.gx,s.gy,buehneT]); if(s.spur.length>90)s.spur.shift(); }
       while(s.spur.length&&buehneT-s.spur[0][2]>5)s.spur.shift();
     } else s.spur.length=0;
-    // Neues Element enthuellt: Uhr fuer die Bewegung dieses Elements
-    if(u.aktuell!==s.akt){ s.akt=u.aktuell; s.el=buehneT; }
     return s;
   }
-  const EIS_DAUER=Object.freeze({sprung:0.8,pirouette:0.85,schritte:0.8,choreo:0.8,sturz:1.15});
+  const EIS_DAUER=Object.freeze({sprung:0.8,pirouette:0.85,schritte:0.8,choreo:0.8,sturz:1.8});
+  // ---------------- Regie: kurze Halte (nur Anzeige) ----------------
+  // Nach einem Sturz und nach der Kuer eines Paares wartet die naechste Enthuellung einen Moment (dieselbe Pause wie bei den
+  // Zwischenstand-Tafeln: die gezeigte Uhr steht, die Laeufer bewegen sich weiter). Gerechnet ist laengst alles, Reihenfolge und Punkte
+  // bleiben. Ohne neue Ansicht (?eisiso=0) gibt es keine Halte, und ebenso nicht in ungezeichneten Laeufen (Vorlauf, Messungen):
+  // dort wird die Halle nie gemalt, Ablauf und Ergebnis sind Bit fuer Bit die alten.
+  const eisGezeigt=()=>eisIsoSt.bildQueue===buehneQueue&&Math.abs(buehneT-eisIsoSt.bildT)<0.25;
+  // Angehalten wird nur nach der SCHLUSSKUER jedes Paares, sonst dauert der Lauf ueber Chris' fuenf Minuten (gemessen 23.12.:
+  // 4,3 min ohne Halt, 5,3 min mit Halt nach jeder Kuer). Alle frueheren Noten zeigt die Jury ohne Halt, waehrend das naechste Paar anlaeuft.
+  const EIS_HALT=Object.freeze({sturz:1.15,wertung:2.6});
+  const EIS_WERTUNG=Object.freeze({ab:0.5,note:1.0,jubel:1.3,kuerAb:12});   // Sekunden seit dem letzten Element; ab so vielen Enthuellungen am Stueck ist es eine Kuer
+  const eisIstSturz=(i,zug)=>!!zug&&zug.ereignis===BB().failWort&&!zug.knapp&&eisElement(i).typ==="sprung";
+  function eisRegie(){
+    const st=eisIsoSt, z=buehneZeiger;
+    if(!eisIsoAktiv()){ st.regie=null; st.zeiger=z; return; }
+    if(!eisGezeigt()||z===st.zeiger)return;
+    const vor=st.zeiger; st.zeiger=z; st.regie=null;
+    if(z<=0||z<vor){ st.gewertet=new WeakMap(); if(z<=0)return; }
+    const u=buehneQueue[z-1]; if(!u||u.aktuell<0)return;
+    const besuche=kuerBesuchsliste(), paar=besuche[kuerAktiverBesuch(besuche)]; if(!paar)return;
+    const naechster=buehneQueue[z];
+    let amStueck=0; for(let i=z-1;i>=0&&paar.includes(buehneQueue[i]);i--)amStueck++;
+    const kuerEnde=(!naechster||!paar.includes(naechster))&&amStueck>=EIS_WERTUNG.kuerAb&&!buehneQueue.slice(z).some(m=>paar.includes(m));
+    const art=kuerEnde?"wertung":eisIstSturz(u.aktuell,u.runden[u.aktuell])?"sturz":null;
+    if(!art)return;
+    st.regie={art,u,paar,seit:buehneT,bis:buehneT+EIS_HALT[art]};
+    if(art==="wertung")for(const m of paar)st.gewertet.set(m,m.vizGrp);
+    buehneBlockPauseBis=Math.max(buehneBlockPauseBis,st.regie.bis);
+  }
+  // Haelt das Ende zurueck, bis auch das letzte Paar seine Wertung gezeigt hat.
+  function eisRegieHaelt(){ const r=eisIsoSt.regie; return !!r&&r.art==="wertung"&&eisIsoSt.bildQueue===buehneQueue&&eisIsoAktiv()&&buehneT<r.bis; }
+  // Sekunden seit dem letzten Element des Paares, sonst -1
+  function eisWertungPhase(){ const r=eisIsoSt.regie; return r&&r.art==="wertung"?buehneT-r.seit:-1; }
+  // Liegt diese Figur gerade (Sturz laeuft noch, Aufstehen ausgenommen)?
+  function eisLiegt(u){
+    const s=eisIsoSt.weg.get(u);
+    return !!s&&s.akt>=0&&s.akt===u.aktuell&&eisIstSturz(s.akt,u.runden[s.akt])&&buehneT-s.el<EIS_DAUER.sturz*0.86;
+  }
+  // Platz des Paares unter den bisher gelaufenen (dieselbe Reihenfolge wie der Zwischenstand)
+  function eisPaarPlatz(L,grp){ return kuerZwischenstandZeilen(L.gruppen,L.aktiv).filter(z=>z.gelaufen).findIndex(z=>z.grp===grp||z.grp[0]===grp[0])+1; }
+  const eisStuerze=(grp)=>grp.reduce((a,u)=>a+u.runden.slice(0,u.aktuell+1).filter((r,i)=>eisIstSturz(i,r)).length,0);
   // Was die Figur gerade tut: aus dem zuletzt enthuellten Durchgang (reine Ablesung).
   function eisTat(e,s){
     const u=e.u; if(e.rolle!=="kuer"||u.aktuell<0)return null;
@@ -48991,57 +49058,102 @@
     s.vizSturz=!!(pose&&pose.sturz); s.vizAniPhase=0; s.vizArt=null; s.tgt=null;
     return s;
   }
-  // Eine Figur an ihrem Fusspunkt zeichnen: Schatten, Sprunghoehe, Drehung, Sturz.
-  function eisFigur(k,e,s,farbe){
-    const u=e.u, tat=eisTat(e,s), p=eisP(k,s.gx,s.gy,0), px=p[0], py=p[1], fig=k.T*0.0205*(e.rolle==="warte"?0.82:1);
-    const bildX=(s.vx-s.vy)*0.5, bildY=(s.vx+s.vy)*0.25, geht=Math.hypot(s.vx,s.vy)>0.5;
-    let blick=geht?blickAusWinkel(u,bildX,bildY):2;
-    let hoch=0, kipp=0, rutsch=0;
-    const pose={};
-    const sprungZyklus=[2,1,0,3];
-    if(tat&&!tat.aus){
-      if(tat.art==="sprung"){
-        hoch=Math.sin(Math.PI*tat.q)*46*(tat.fehl?0.55:1);
-        if(tat.q>0.12&&tat.q<0.82)blick=sprungZyklus[Math.floor(tat.q*14)%4];
-      } else if(tat.art==="pirouette"){
-        blick=sprungZyklus[Math.floor(buehneT*11+u.id)%4];
-      } else if(tat.art==="choreo"){
-        hoch=Math.abs(Math.sin(tat.q*Math.PI*3))*7;
-      } else if(tat.art==="schritte"){
-        rutsch=Math.sin(tat.q*Math.PI*4)*8;
-      } else if(tat.art==="sturz"){
-        kipp=Math.min(1,tat.q/0.18)*(tat.q>0.86?1-(tat.q-0.86)/0.14:1); pose.sturz=true;
-        rutsch=(1-Math.pow(1-Math.min(1,tat.q/0.45),2))*26*(bildX<0?-1:1);
+  // Eine Figur an ihrem Fusspunkt zeichnen: Schatten, Sprunghoehe, Drehung, Sturz, Reaktion auf die Wertung.
+  const EIS_DREH=[2,1,0,3];                                             // Blickfolge einer Drehung: Sued, West, Nord, Ost
+  const EIS_FIGUR=Object.freeze({mitte:30,liege:9});                    // halbe Hoehe stehend bzw. halbe Breite liegend (vor dem Skalieren)
+  // Band um eine drehende Figur: hinten=true zeichnet die Haelfte hinter ihr, sonst die davor.
+  function eisWirbel(px,py,fig,farbe,hinten){
+    ctx.save(); ctx.lineCap="round";
+    for(let i=0;i<3;i++){
+      const r=(27-i*3)*fig, y=py-(12+i*19)*fig, a0=(buehneT*13+i*2.1)%6.2832;
+      for(let n=0;n<14;n++){
+        const w=a0+n*0.24, m=((w%6.2832)+6.2832)%6.2832;
+        if((m>Math.PI)!==hinten)continue;
+        ctx.globalAlpha=0.25+0.7*n/14; ctx.strokeStyle=i===1?farbe:i?"#ffffff":"#4f8fd0"; ctx.lineWidth=(1.4+3*n/14)*fig/1.3;
+        ctx.beginPath(); ctx.ellipse(px,y,r,r*0.32,0,w,w+0.26); ctx.stroke();
       }
-      if(tat.fehl&&tat.art!=="sturz")kipp=Math.sin(Math.PI*Math.min(1,tat.q/0.8))*0.22;
     }
-    const alpha=e.rolle==="weg"?(u.vizAus==null?1:u.vizAus):1;
-    ctx.save(); ctx.globalAlpha=alpha;
-    const sr=17*fig*(1-hoch/120);
-    ctx.fillStyle="rgba(12,30,50,.32)"; ctx.beginPath(); ctx.ellipse(px+rutsch,py,sr,sr*0.45,0,0,6.2832); ctx.fill();
-    ctx.strokeStyle=farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(px+rutsch,py,20*fig,9.5*fig,0,0,6.2832); ctx.stroke();
-    const sicht=eisSichtFigur(u,blick,pose);
-    ctx.translate(px+rutsch,py-hoch*k.T/EIS.T0);
-    if(kipp){ const richtung=bildX<0?-1:1; ctx.translate(0,-6*fig); ctx.rotate(richtung*kipp*(tat&&tat.art==="sturz"?1.4:1)); ctx.translate(0,6*fig); }
-    ctx.scale(fig,fig);
-    zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
-    // Eissplitter bei Landung, Pirouette, Sturz
+  }
+  // Eisstaub an einem Weltpunkt: Ring am Boden und hochspritzende Splitter, q 0..1
+  function eisStaubWolke(k,gx,gy,q,seed){
+    if(q<0||q>=1)return;
+    const p=eisP(k,gx,gy,0), f=k.T/EIS.T0;
+    ctx.save(); ctx.globalAlpha=Math.min(1,(1-q)*1.3); ctx.strokeStyle="#7fb6e6"; ctx.lineWidth=6*f;
+    const ring=(20+q*52)*f;
+    ctx.beginPath(); ctx.ellipse(p[0],p[1],ring,ring*0.45,0,0,6.2832); ctx.stroke(); ctx.strokeStyle="#ffffff"; ctx.lineWidth=3*f; ctx.stroke();
+    for(let i=0;i<22;i++){
+      const a=i*0.83+seed, weit=(10+q*(34+(i%5)*8))*f, hoch=Math.sin(Math.PI*Math.min(1,q*1.2))*(8+(i%4)*7)*f, g=(3.4+(i%3)*1.4)*f*(1-q*0.5);
+      ctx.fillStyle=i%3===0?"#6fa9dd":i%3===1?"#ffffff":"#b9def5"; ctx.fillRect(p[0]+Math.cos(a)*weit-g/2,p[1]+Math.sin(a)*weit*0.45-hoch-g/2,g,g);
+    }
+    ctx.restore();
+  }
+  function eisFigur(k,e,s,farbe,reaktion){
+    const u=e.u, tat=eisTat(e,s), p=eisP(k,s.gx,s.gy,0), px=p[0], py=p[1], fig=k.T*0.0205*(e.rolle==="warte"?0.82:1), f=k.T/EIS.T0;
+    const bildX=(s.vx-s.vy)*0.5, bildY=(s.vx+s.vy)*0.25, geht=Math.hypot(s.vx,s.vy)>0.5;
+    // Blick in die Laufrichtung; wer steht, behaelt ihn (auf der Bank nach vorn)
+    if(geht)s.blick=blickAusWinkel(u,bildX,bildY); else if(e.rolle!=="kuer")s.blick=2;
+    let blick=s.blick==null?2:s.blick;
+    let hoch=0, kipp=0, kippMass=1.5, rutsch=0, sx=1, sy=1, richtung=bildX<0?-1:1, geist=null, wirbel=false;
     if(tat&&!tat.aus){
-      if(tat.art==="pirouette"){
-        ctx.save(); ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.6;
-        for(let i=0;i<2;i++){ const r=(14+((buehneT*1.8+i*0.5)%1)*16)*fig; ctx.globalAlpha=1-((buehneT*1.8+i*0.5)%1); ctx.beginPath(); ctx.ellipse(px,py,r,r*0.45,0,0,6.2832); ctx.stroke(); }
-        ctx.restore();
-        zeichneEisstaub(px,py,u.id+7);
-      } else if(tat.art==="sprung"&&!tat.fehl&&tat.q>0.8){ zeichneEisstaub(px,py,u.id); eisStern(px,py-6,(1-tat.q)*60,"rgba(255,240,180,.95)"); }
-      else if(tat.art==="sturz"){
-        ctx.save(); ctx.globalAlpha=Math.max(0,1-tat.q);
-        ctx.fillStyle="#f4fbff";
-        for(let i=0;i<12;i++){ const a=i*0.53, r=(8+tat.q*46)*fig*(0.7+(i%3)*0.2); ctx.fillRect(px+rutsch+Math.cos(a)*r,py+Math.sin(a)*r*0.45-Math.sin(Math.PI*tat.q)*10,3,3); }
-        ctx.restore();
+      const q=tat.q;
+      if(tat.art==="sprung"){
+        const gipfel=tat.fehl?48:74;
+        if(q<0.14){ sy=1-0.16*Math.sin(Math.PI*q/0.14); }
+        else if(q<0.82){ const a=(q-0.14)/0.68; hoch=Math.sin(Math.PI*a)*gipfel; blick=EIS_DREH[Math.floor(a*8)%4]; sx=1.02; sy=1.05; }
+        else sy=1-0.18*Math.sin(Math.PI*(q-0.82)/0.18);
+        if(tat.fehl&&q>0.55)kipp=Math.sin(Math.PI*Math.min(1,(q-0.55)/0.45))*0.3, kippMass=1;
+      } else if(tat.art==="pirouette"){
+        const n=Math.floor(q*13); blick=EIS_DREH[n%4]; geist=EIS_DREH[(n+3)%4]; wirbel=true;
+        sx=0.84+0.16*Math.abs(Math.cos(q*Math.PI*6.5));
+        if(/Sitz/.test(tat.el.name))sy=1-0.24*Math.min(1,q/0.2);
+        if(tat.fehl)kipp=Math.sin(q*Math.PI*5)*0.2, kippMass=1;
+      } else if(tat.art==="choreo"){
+        hoch=Math.abs(Math.sin(q*Math.PI*3))*9;
+        if(tat.fehl)kipp=Math.sin(Math.PI*Math.min(1,q/0.8))*0.24, kippMass=1;
+      } else if(tat.art==="schritte"){
+        rutsch=Math.sin(q*Math.PI*4)*10;
+        if(tat.fehl)kipp=Math.sin(Math.PI*Math.min(1,q/0.8))*0.24, kippMass=1;
+      } else if(tat.art==="sturz"){
+        // kippen (bis 0,1), liegen (bis 0,86), aufstehen
+        kipp=q<0.1?(q/0.1)*(q/0.1):q<0.86?1:1-(q-0.86)/0.14;
+        richtung=e.seite||(u.id%2?-1:1);                             // weg vom Partner
+        rutsch=(1-Math.pow(1-Math.min(1,q/0.3),2))*30*richtung;
       }
     }
-    return {px:px+rutsch,py,hoch:hoch*k.T/EIS.T0,fig,tat,alpha};
+    // Reaktion in der Kiss-and-Cry-Ecke: Sieger huepfen, nach Stuerzen haengen die Koepfe
+    if(reaktion==="jubel")hoch=Math.abs(Math.sin(buehneT*7+u.id*1.7))*20;
+    else if(reaktion==="freude")hoch=Math.abs(Math.sin(buehneT*5+u.id*1.7))*7;
+    else if(reaktion==="geknickt"){ kipp=0.17; kippMass=1; richtung=e.seite<0?1:-1; sy=0.92; }
+    const alpha=e.alpha!=null?e.alpha:e.rolle==="weg"?(u.vizAus==null?1:u.vizAus):1;
+    const liegt=tat&&!tat.aus&&tat.art==="sturz", X=px+rutsch*f;
+    ctx.save(); ctx.globalAlpha=alpha;
+    // Schatten und Teamring bleiben am Boden, auch im Sprung
+    const hf=Math.max(0.35,1-hoch/110), br=liegt?1+kipp*0.9:1;
+    ctx.fillStyle="rgba(12,30,50,"+(hoch>8?0.5:0.32)+")"; ctx.beginPath(); ctx.ellipse(X,py,19*fig*hf*br,8.5*fig*hf,0,0,6.2832); ctx.fill();
+    ctx.strokeStyle=farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(X,py,20*fig*br,9.5*fig,0,0,6.2832); ctx.stroke();
+    if(wirbel)eisWirbel(X,py,fig,farbe,true);
+    const zeichne=(richt,dx,durch)=>{
+      const sicht=eisSichtFigur(u,richt,null);
+      ctx.save(); ctx.globalAlpha=alpha*durch; ctx.translate(X+dx,py-hoch*f);
+      if(kipp){
+        const w=liegt?kipp:0, mitte=(EIS_FIGUR.mitte+(EIS_FIGUR.liege-EIS_FIGUR.mitte)*w)*fig;
+        ctx.translate(0,liegt?-mitte:-6*fig); ctx.rotate(richtung*kipp*kippMass); ctx.translate(0,liegt?EIS_FIGUR.mitte*fig:6*fig);
+      }
+      ctx.scale(fig*sx,fig*sy); zeichneSprite(ctx,sicht,0,-19,true); ctx.restore();
+    };
+    // Absprungstreifen unter der Figur
+    if(hoch>20&&!reaktion){ ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=2*f; for(const dx of [-10,0,10]){ ctx.beginPath(); ctx.moveTo(X+dx*fig,py-hoch*f+4*fig); ctx.lineTo(X+dx*fig,py-hoch*f*0.35+(dx?4:0)); ctx.stroke(); } }
+    if(geist!=null)zeichne(geist,-7*fig,0.3);
+    zeichne(blick,0,1);
+    ctx.globalAlpha=alpha;
+    if(wirbel){ eisWirbel(X,py,fig,farbe,false); zeichneEisstaub(px,py,u.id+7); }
+    if(liegt&&tat.q<0.45)eisStaubWolke(k,s.gx+rutsch/EIS.T0*0.9,s.gy-rutsch/EIS.T0*0.9,tat.q/0.45,u.id);
+    if(reaktion==="jubel")for(let i=0;i<3;i++){ const q=(buehneT*1.3+i*0.37+u.id*0.1)%1; eisStern(X+(i-1)*22*fig,py-(62+q*22)*fig-hoch*f,(1-q)*8*f+2,"rgba(255,226,120,.95)"); }
+    ctx.restore();
+    // Landung: Staub an der Stelle, an der die Figur aufkommt, klingt auch nach dem Element aus
+    if(tat&&tat.art==="sprung"&&!tat.aus&&tat.q>=0.8&&s.staubEl!==s.el){ s.staubEl=s.el; s.staub={t:buehneT,gx:s.gx,gy:s.gy}; }
+    return {px:X,py,hoch:hoch*f,fig,tat,alpha,liegt:!!liegt};
   }
   function eisStern(x,y,r,farbe){
     if(r<=0.5)return;
@@ -49152,30 +49264,37 @@
     const frei=eisFrei(), mitte=(frei.l+frei.r)/2, hoeheFrei=H-EIS_OBEN-EIS_UNTEN;
     const lauf=orte.filter(o=>o.e.rolle==="kuer");
     const sturz=lauf.find(o=>o.tat&&o.tat.art==="sturz"&&!o.tat.aus)||null;
-    const total=done||!lauf.length||(buehneZeiger<=0);
+    const wertung=!done&&eisWertungPhase()>=EIS_WERTUNG.ab;
+    const sprung=lauf.some(o=>o.tat&&o.tat.art==="sprung"&&!o.tat.aus);
+    const total=!wertung&&(done||!lauf.length||(buehneZeiger<=0));
     const box={u0:1e9,u1:-1e9,v0:1e9,v1:-1e9};
     // Weltpunkt mit Platzbedarf (in Welteinheiten am Schirm): halbe Breite, Hoehe nach oben und unten
     const nimm=(gx,gy,b,oben,unten)=>{ const u=(gx-gy)*0.5, v=(gx+gy)*0.25; box.u0=Math.min(box.u0,u-b); box.u1=Math.max(box.u1,u+b); box.v0=Math.min(box.v0,v-oben); box.v1=Math.max(box.v1,v+unten); };
     if(total){ nimm(-EIS.X,EIS.Y,0.2,0.3,0.3); nimm(EIS.X,-EIS.Y,0.2,0.3,0.3); nimm(-EIS.X,-EIS.Y,0.2,1.1,0); nimm(EIS.X,EIS.Y,0.2,0,0.5); nimm(EIS_JURY.gx,EIS_JURY.gy,1.1,1.2,0.3); }
+    else if(wertung){ nimm(EIS_JURY.gx,EIS_JURY.gy,1.3,2.6,0.3); nimm(EIS_KISS.gx,EIS_KISS.gy,1.6,1.9,0.7); }
+    else if(sturz){                                                      // Sturz: nah heran, der Partner bleibt mit im Bild
+      nimm(sturz.s.gx,sturz.s.gy,1.3,2.0,0.55);
+      for(const o of lauf)if(o!==sturz&&Math.hypot(o.s.gx-sturz.s.gx,o.s.gy-sturz.s.gy)<5)nimm(o.s.gx,o.s.gy,0.9,1.7,0.5);
+    }
     else {
-      for(const o of lauf)nimm(o.s.gx,o.s.gy,1.05,o.tat&&o.tat.art==="sprung"?2.05:1.65,0.4);
+      for(const o of lauf)nimm(o.s.gx,o.s.gy,1.05,sprung?2.65:1.65,0.4);
       nimm(EIS_JURY.gx,EIS_JURY.gy,1.15,1.25,0.25);
       if(orte.some(o=>o.e.rolle==="kiss"))nimm(EIS_KISS.gx,EIS_KISS.gy,1.2,1.2,0.35);
     }
     let T=Math.min((frei.r-frei.l)/(box.u1-box.u0+0.4),hoeheFrei/(box.v1-box.v0));
-    T=eisKlemm(T,total?40:50,sturz?92:80);
+    T=eisKlemm(T,total?40:50,sturz?108:wertung?96:80);
     let cu=(box.u0+box.u1)/2, cy=(box.v0+box.v1)/2;
-    if(sturz)eisIsoSt.stoss={t:buehneT};
+    if(sturz||(wertung&&eisWertungPhase()>=EIS_WERTUNG.jubel))eisIsoSt.stoss={t:buehneT};
     let c=eisIsoSt.kam;
     if(!c||buehneT<c.t||buehneT-c.t>1.2)c=eisIsoSt.kam={u:cu,v:cy,T,t:buehneT};
-    else{ const dt=buehneT-c.t, a=1-Math.exp(-3.2*dt), az=1-Math.exp(-(T<c.T?3.8:2.2)*dt); c.u+=(cu-c.u)*a; c.v+=(cy-c.v)*a; c.T+=(T-c.T)*az; c.t=buehneT; }
+    else{ const dt=buehneT-c.t, a=1-Math.exp(-3.2*dt), az=1-Math.exp(-(T<c.T?3.8:sturz?5.5:wertung?3.2:2.2)*dt); c.u+=(cu-c.u)*a; c.v+=(cy-c.v)*a; c.T+=(T-c.T)*az; c.t=buehneT; }
     // Reicht der Platz nicht fuer alles, geht das laufende Paar samt Schildern vor (nie unter die Tafel unten)
     let u=c.u, v=c.v;
-    if(!total&&lauf.length){
+    if(!total&&!wertung&&!sturz&&lauf.length){
       const us=lauf.map(o=>(o.s.gx-o.s.gy)*0.5), vs=lauf.map(o=>(o.s.gx+o.s.gy)*0.25), du=(frei.r-frei.l)/2/c.T, dv=hoeheFrei/2/c.T;
       const halte=(w,lo,hi)=>lo>hi?(lo+hi)/2:eisKlemm(w,lo,hi);
       u=halte(u,Math.max(...us)+1.05-du,Math.min(...us)-1.05+du);
-      v=halte(v,Math.max(...vs)+0.65-dv,Math.min(...vs)-1.65+dv);
+      v=halte(v,Math.max(...vs)+0.65-dv,Math.min(...vs)-(sprung?2.6:1.65)+dv);
     }
     return {T:c.T,ex:mitte-c.T*u,ey:EIS_OBEN+hoeheFrei/2-c.T*v,frei,mitte};
   }
@@ -49219,7 +49338,7 @@
     const st=eisStand(); if(!st.h&&!st.g)return;
     const namen=eisTeamKurz(), art=BB();
     const fuehrt=st.d===0?"Gleichstand":namen[st.d>0?0:1]+(done?" gewinnt":" führt")+" mit "+Math.abs(st.d)+" Punkten Vorsprung";
-    const lauf=done?[]:orte.filter(o=>o.e.rolle==="kuer"&&o.e.u.aktuell>=0);
+    const lauf=done?[]:orte.filter(o=>o.e.rolle==="kuer"&&o.e.u.vizRolle==="kuer"&&o.e.u.aktuell>=0);
     const idx=lauf.length?Math.max(...lauf.map(o=>o.e.u.aktuell)):-1;
     const teile=lauf.map(o=>{
       const u=o.e.u, z=u.runden[u.aktuell]; if(!z||u.aktuell!==idx)return null;
@@ -49289,8 +49408,10 @@
   }
   // Kiss-and-Cry-Tafel: dieselben drei Stufen wie in der alten Ansicht (Wertung folgt, Gesamt und Stuerze, Platz).
   function eisKissTafel(k,L,farben,figuren){
-    const grp=L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"); if(!grp||done)return;
-    const t=grp[0].vizKissT||0, pkt=grp.reduce((a,u)=>a+(u.summe||0),0), art=BB();
+    const wp=eisWertungPhase(), jetzt=wp>=EIS_WERTUNG.ab;
+    const grp=jetzt?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0])):L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"); if(!grp||done)return;
+    // Im Wertungsmoment fuehrt die Regie die Uhr, danach bleibt das Ergebnis stehen
+    const t=jetzt?(wp<EIS_WERTUNG.note?0:wp<EIS_WERTUNG.jubel?2:9):eisIsoSt.gewertet.get(grp[0])===grp[0].vizGrp?9:grp[0].vizKissT||0, pkt=grp.reduce((a,u)=>a+(u.summe||0),0), art=BB();
     const namen=grp.map(u=>String(u.n).split(" ")[0]).join(" & ");
     const b=176, h=50;
     // Freien Platz nehmen: neben oder unter der Bank, sonst eine Ecke; nie ueber eine Figur, das Pult oder eine Spielerleiste.
@@ -49307,23 +49428,39 @@
     ctx.font="600 13px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#e7edf6"; ctx.fillText(namen,x+9,y+25);
     if(t<1.2){ ctx.fillStyle="#d6ac36"; ctx.fillText("Wertung folgt …",x+9,y+40); }
     else if(t<3){
-      const st=grp.reduce((a,u)=>a+u.runden.slice(0,u.aktuell+1).filter((r,i)=>r&&r.ereignis===art.failWort&&!r.knapp&&eisElement(i).typ==="sprung").length,0);
+      const st=eisStuerze(grp);
       ctx.fillStyle="#f2d75a"; ctx.fillText("Gesamt "+pkt,x+9,y+40); ctx.textAlign="right"; ctx.fillStyle="#d08a8a"; ctx.fillText("Stürze "+st,x+b-9,y+40);
     } else {
-      const platz=kuerZwischenstandZeilen(L.gruppen,L.aktiv).filter(z=>z.gelaufen).findIndex(z=>z.grp===grp||z.grp[0]===grp[0])+1;
+      const platz=eisPaarPlatz(L,grp);
       ctx.fillStyle="#f2d75a"; ctx.fillText("Gesamt "+pkt,x+9,y+40); ctx.textAlign="right"; ctx.fillStyle=farben[grp[0].side]; ctx.font="700 16px 'RaniraSeason',Georgia,serif"; ctx.fillText(platz>0?"PLATZ "+platz:"–",x+b-9,y+38);
     }
   }
-  // Kampfgericht: die Punktzahl des zuletzt enthuellten Elements steigt als Tafel ueber dem Pult auf.
-  function eisJuryTafel(k){
-    const u=buehneQueue[buehneZeiger-1]; if(!u||done)return;
+  // Kampfgericht: die Punkte des zuletzt enthuellten Elements steigen als Tafel ueber dem Pult auf, am Ende die Gesamtnote des Paares.
+  function eisJuryTafel(k,L){
+    if(done)return;
+    const p=eisP(k,EIS_JURY.gx,EIS_JURY.gy,0), f=k.T/EIS.T0, wp=eisWertungPhase();
+    // Ohne Halt (Kurzprogramm): Zwischennote, sobald das Paar in der Ecke sitzt
+    const ecke=L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"), t=ecke?ecke[0].vizKissT||0:-1;
+    const zwischen=wp<0&&ecke&&t>=0.6&&t<2.8&&eisIsoSt.gewertet.get(ecke[0])!==ecke[0].vizGrp;
+    if(wp>=EIS_WERTUNG.ab||zwischen){
+      const paar=zwischen?ecke:eisIsoSt.regie.paar, namen=paar.map(eisVorname).join(" & "), da=zwischen?t>=1.2:wp>=EIS_WERTUNG.note;
+      ctx.font="700 14px 'Barlow Condensed',sans-serif";
+      const b=Math.max(116,ctx.measureText(namen).width+22), h=52, y=Math.max(4,p[1]-96*f-h);
+      eisKasten(p[0]-b/2,y,b,h,"#d6ac36");
+      eisText(namen,p[0],y+11,13,"#e7edf6");
+      if(da)eisText("Gesamt "+paar.reduce((a,u)=>a+(u.summe||0),0),p[0],y+34,23,"#f2d75a","center",true);
+      else eisText("Jury berät …",p[0],y+34,15,"#d6ac36");
+      return;
+    }
+    const u=buehneQueue[buehneZeiger-1]; if(!u)return;
     const z=u.aktuell>=0&&u.runden[u.aktuell]; if(!z)return;
     const s=eisIsoSt.weg.get(u), alter=s?buehneT-s.el:9; if(alter<0||alter>1.4)return;
-    const p=eisP(k,EIS_JURY.gx,EIS_JURY.gy,0), f=k.T/EIS.T0, y=p[1]-(88+Math.min(1,alter/0.2)*10)*f;
-    if(y<8||p[0]<0||p[0]>W)return;
+    const y=p[1]-(92+Math.min(1,alter/0.2)*10)*f;
+    if(y<14||p[0]<0||p[0]>W)return;
     ctx.globalAlpha=Math.max(0,Math.min(1,(1.4-alter)*3));
-    eisKasten(p[0]-26,y-13,52,26);
-    eisText("+"+z.punkte,p[0],y+1,18,z.ereignis===BB().failWort?"#ff9c92":"#f2d75a","center",true);
+    eisKasten(p[0]-34,y-21,68,36);
+    eisText("+"+z.punkte,p[0],y-8,18,z.ereignis===BB().failWort?"#ff9c92":"#f2d75a","center",true);
+    eisText(eisVorname(u),p[0],y+8,11,"#c7cedb");
     ctx.globalAlpha=1;
   }
 
@@ -49333,6 +49470,7 @@
   }
   function eisIsoZeichnen(art){
     eisIsoBilderStart(); eisHoeren();
+    eisIsoSt.bildT=buehneT; eisIsoSt.bildQueue=buehneQueue;
     const L=eisLage(); if(!L)return;
     eisIsoSt.treffer.length=0;
     const farben=[css("--home"),css("--away")];
@@ -49352,15 +49490,22 @@
     eisTribuenen(k,jubel,farben);
     eisKampfgericht(k); eisKissBank(k);
     eisSpuren(k,orte); eisKratzer(k,orte);
-    // Figuren von hinten nach vorn; Wartende nur, wenn sie ganz ins Bild passen
+    // Figuren von hinten nach vorn; an der Bande wartet sichtbar nur das naechste Paar, und nur, wenn es ganz ins Bild passt
     const ganz=(o)=>{ const p=eisP(k,o.s.gx,o.s.gy,0), g=k.T*0.0205*0.82; return p[0]-32*g>k.frei.l&&p[0]+32*g<k.frei.r&&p[1]-72*g>EIS_OBEN&&p[1]+22*g<H-70; };
-    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||ganz(o)).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
-    const gemalt=sortiert.map(o=>({o,m:eisFigur(k,o.e,o.s,o.farbe)}));
+    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||(o.e.slot===0&&ganz(o))).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
+    // Reaktion des Paares auf seine Note
+    const wp=eisWertungPhase(); let paarArt=null;
+    const ecke=wp>=EIS_WERTUNG.jubel?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0]))
+      :L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"&&(g[0].vizKissT||0)>=1.2&&(g[0].vizKissT||0)<5);
+    if(ecke&&!done)paarArt=eisPaarPlatz(L,ecke)===1?"jubel":eisStuerze(ecke)>0?"geknickt":"freude";
+    const gemalt=sortiert.map(o=>({o,m:eisFigur(k,o.e,o.s,o.farbe,paarArt&&ecke.includes(o.e.u)?paarArt:null)}));
+    for(const o of orte){ const st2=o.s.staub; if(st2)eisStaubWolke(k,st2.gx,st2.gy,(buehneT-st2.t)/0.7,o.e.u.id); }
     eisBande(ctx,k,true); eisAbsperrung(ctx,k);
     eisVorne(k,jubel);
     // Namensschilder unter den Fuessen, beim laufenden Paar und auf der Bank mit Punkten
     for(const {o,m} of gemalt){
       const u=o.e.u, klein=o.e.rolle==="warte";
+      if(o.e.rolle==="weg"&&m.alpha<0.5)continue;
       const txt=eisVorname(u)+(klein?"":"  "+(u.summe||0));
       ctx.globalAlpha=m.alpha; ctx.font="700 "+(klein?11:13)+"px 'Barlow Condensed',sans-serif";
       const w=ctx.measureText(txt).width+10, y=m.py+(klein?13:17)*m.fig+(o.e.u.vizGrp!=null&&o.e.rolle!=="kuer"&&o.e.u===L.gruppen[o.e.gi][1]?13:0);
@@ -49368,17 +49513,29 @@
       ctx.fillStyle="#0b0f17"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,m.px,y+0.5); ctx.globalAlpha=1;
       eisTreffer(m.px-26*m.fig,m.py-70*m.fig,52*m.fig,90*m.fig,u.n+": "+(u.summe||0)+" Punkte");
     }
-    // Ausrufe ueber den laufenden Figuren: je Figur nur der neueste, sonst liegen zwei Zahlen uebereinander
+    // Ausrufe ueber den laufenden Figuren: Name und Aktion, je Figur nur der neueste (der Sturz hat seine eigene Einblendung)
     const neueste=new Map(); for(const fl of floats)if(fl._teilnehmer!=null)neueste.set(fl._teilnehmer,fl);
     for(const fl of neueste.values()){
-      const g=gemalt.find(x=>x.o.e.u.id===fl._teilnehmer&&x.o.e.rolle==="kuer"); if(!g)continue;
+      const g=gemalt.find(x=>x.o.e.u.id===fl._teilnehmer&&x.o.e.rolle==="kuer"); if(!g||g.m.liegt)continue;
       const ruf=eisRuf(g.o.e.u); if(!ruf)continue;
       ctx.globalAlpha=Math.max(0,Math.min(1,fl.life*1.6));
-      const fy=Math.max(EIS_OBEN+6,g.m.py-g.m.hoch-68*g.m.fig-Math.max(0,1-fl.life)*18);
-      eisText(ruf.txt,g.m.px+g.o.e.seite*22,fy,ruf.sturz?21:16,ruf.sturz?"#ff7a70":ruf.fehl?"#f0c35a":"#f4f8ff","center",true);
+      const fy=Math.max(EIS_OBEN+20,g.m.py-g.m.hoch-70*g.m.fig-Math.max(0,1-fl.life)*18), fx=eisKlemm(g.m.px+g.o.e.seite*30,k.frei.l+64,k.frei.r-64);
+      eisText(eisVorname(g.o.e.u),fx,fy-15,12,"#c7d3e6");
+      eisText(ruf.txt,fx,fy,16,ruf.fehl?"#f0c35a":"#f4f8ff","center",true);
       ctx.globalAlpha=1;
     }
-    eisJuryTafel(k);
+    // Sturz: wer, und was es kostet (ein misslungener Sprung zaehlt nur den Anteil failAbzug)
+    for(const g of gemalt){
+      if(!g.m.liegt)continue;
+      const u=g.o.e.u, z=u.runden[u.aktuell], abzug=Math.round((1-BB().failAbzug)*100);
+      const y=Math.max(EIS_OBEN+4,g.m.py-92*g.m.fig), x=g.m.px;
+      ctx.font="700 14px 'Barlow Condensed',sans-serif";
+      const zeile="Abzug "+abzug+" %, nur +"+z.punkte, b=Math.max(128,ctx.measureText(zeile).width+24);
+      eisKasten(x-b/2,y,b,46,"#e0605a");
+      eisText("STURZ "+eisVorname(u),x,y+14,19,"#ff7a70","center",true);
+      eisText(zeile,x,y+34,14,"#ffd9d5");
+    }
+    eisJuryTafel(k,L);
     ctx.restore();
     // Tafeln im Schirm: Zwischenstand, Fuehrung mit Element, Kiss-and-Cry
     eisStandTafel(art,L,farben);
