@@ -23,17 +23,27 @@
   //   marken(kr,punkte)      zuletzt, ueber allem         (Linien-Beschriftung, Staub am Kontakt, Ausrufe)
   // Wahlweise: sprung(u) Sprunghoehe in Bildpunkten (Figur hebt ab, Schatten bleibt), blick(u) Figur, zu der eine stehende schaut,
   //   schild(u,traegt) Schildtext statt Kuerzel, beideRichtungen Entzerrung laengs UND quer, ballVorn Ball liegt ueber allen Figuren,
-  //   rand {seite,oben,unten} eigener Bildrand fuer passen().
+  //   rand {seite,oben,unten} eigener Bildrand fuer passen(); statt seite auch links/rechts einzeln (Teilbild, das aussen unter den
+  //                          Spielerkarten liegt).
   //   figur(kr,u,px,py,zeichnen) optional: die Figur mit eigenem Geraet rahmen (Hockey zeichnet den Schlaeger selbst)
   //   ganz()                 optional: [[schluessel,x,y]] Figuren, die nie angeschnitten sein duerfen
   //   schnell                optional: Kamera-Rate, solange Verlangtes ausserhalb des Bildes liegt
   //   wort(txt)              optional: Ausruf der Rechnung uebersetzen (nur Anzeige)
   //   ballOben               optional: der Ball liegt ueber allen Figuren (Hockey-Puck: immer zu sehen)
+  //   wer(u)                 optional: nur diese Figuren zeigen (z. B. je Bildhaelfte eine Seite)
+  //   fenster()              optional statt allem anderen: [{x,w,cfg}] - das Bild in Teilbilder nebeneinander (Breite in Leinwandpunkten),
+  //                          jedes mit eigener cfg und eigener Kamera (Basketball-Dreier 61-33: zwei Halbfelder). Die Teil-cfg muss
+  //                          stehen bleiben (ein Objekt, nicht je Bild neu), sonst springt ihre Kamera.
+  // MEHRERE FORMATE JE DISZIPLIN: jede Anmeldung mit derselben Disziplin kommt dazu; gezeigt wird die erste, deren aktiv() zutrifft
+  // (Basketball: Feldspiel 61-32, Dreier 61-33). Ein neues Format (Goal Line, Penalty) meldet sich genauso an und zeichnet ueber
+  // feldIsoCfg()/feldIsoZeichnen() aus seiner eigenen Zeichenfunktion.
   // Standard ist AN (seit 22.12.). Rueckweg auf die alte Ansicht: ?feldiso=0, localStorage "olyFeldIso"="0" oder die Sonde feldBild("alt").
   const FELD_ISO_BUEHNEN=Object.create(null);
-  function feldIsoAnmelden(d,cfg){ FELD_ISO_BUEHNEN[d]=cfg; }
+  function feldIsoAnmelden(d,cfg){ (FELD_ISO_BUEHNEN[d]=FELD_ISO_BUEHNEN[d]||[]).push(cfg); }
   let feldIsoWunsch=null;              // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
-  let feldIsoKameraStand=null;         // {d,x,y,t,kr}: nur Anzeige
+  let feldIsoKameraStand=null;         // {d,x,y,t,kr}: die zuletzt gestellte Kamera, nur Anzeige
+  let feldIsoKameraStaende=[];         // je Teilbild eine (Stelle 0 = ganzes Bild)
+  let feldIsoTeile=[];                 // [{x,w,kr}] der Teilbilder im letzten Bild (Klick-Umrechnung)
   let feldIsoSpur=new WeakMap();       // Figur -> {t,x,y,dx,dy} fuer die Laufrichtung (nur Anzeige)
   let feldIsoVersatz=new WeakMap();    // Figur -> {x,y}: Entzerrung im Bild
   function feldIsoGewaehlt(){
@@ -46,8 +56,8 @@
   }
   // cfg.aktiv() (optional): ein Format derselben Disziplin, das seine eigene Ansicht hat, bleibt dabei.
   function feldIsoCfg(){
-    const c=(istFeldspiel(disc)&&feldIsoGewaehlt())?(FELD_ISO_BUEHNEN[feldspielDisc]||null):null;
-    return c&&(!c.aktiv||c.aktiv())?c:null;
+    if(!istFeldspiel(disc)||!feldIsoGewaehlt())return null;
+    return (FELD_ISO_BUEHNEN[feldspielDisc]||[]).find(c=>!c.aktiv||c.aktiv())||null;
   }
   // "2. Versuch, noch 9 Yards" (Football in der Iso-Ansicht)
   const feldIsoDownText=(fb)=>fb.down+". Versuch, noch "+fb.toGo+(fb.toGo===1?" Yard":" Yards");
@@ -60,27 +70,30 @@
   let feldIsoBildPunkte=[];            // Fusspunkte der Figuren im letzten Bild, nach der Entzerrung (nur Anzeige)
   let feldIsoWortOrte=[];              // Kaestchen der Ausrufe im laufenden Bild: je Stelle hoechstens einer (nur Anzeige)
   const feldIsoWortFrei=(x,y,w)=>!feldIsoWortOrte.some(o=>Math.abs(o.x-x)<(o.w+w)/2+6&&Math.abs(o.y-y)<28);
-  function feldIsoKamera(cfg){
+  function feldIsoKamera(cfg,teil){
     const ans=KERN_ANSICHTEN.raute, m=cfg.mass(), mx=m.mx, my=m.my, punkte=cfg.passen?cfg.passen():null, R=cfg.rand||FELD_ISO_RAND;
-    let T=cfg.T, zx, zy, bildMitte=cfg.bildMitte||0.55;
+    const X0=teil?teil.x:0, VW=teil?teil.w:W, stelle=teil?teil.stelle:0;
+    let T=cfg.T, zx, zy, bildMitte=cfg.bildMitte||0.55, bildDx=0;
+    const randL=R.links!=null?R.links:R.seite, randR=R.rechts!=null?R.rechts:R.seite;
     // Umriss der Punkte in Bodeneinheiten (T=1), daraus Zoom und Mitte
     const fassen=(liste)=>{
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,y] of liste){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(W-2*R.seite)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
+      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
       bildMitte=(R.oben+(H-R.oben-R.unten)/2)/H;
+      bildDx=(randL-randR)/2;
     };
     // wo ein Leinwandpunkt der Simulation mit Kamera (x,y,T) im Bild liegt
-    const imBild=(x,y,kx,ky,kT)=>[W/2+kT*(ans.a*(x-kx)*mx+ans.c*(y-ky)*my), H*bildMitte+kT*(ans.b*(x-kx)*mx+ans.d*(y-ky)*my)];
+    const imBild=(x,y,kx,ky,kT)=>[VW/2+bildDx+kT*(ans.a*(x-kx)*mx+ans.c*(y-ky)*my), H*bildMitte+kT*(ans.b*(x-kx)*mx+ans.d*(y-ky)*my)];
     if(punkte&&punkte.length){
       fassen(punkte);
       // cfg.ganz(): [[schluessel,x,y]] - Figuren, die nie halb abgeschnitten sein duerfen (Torwarte): waeren sie es, kommen sie ganz ins Bild.
       const dazu=[];
       for(const [wer,x,y] of (cfg.ganz?cfg.ganz():[])){
         const [sx,sy]=imBild(x,y,zx,zy,T), hoch=92*(cfg.fig||1)*Math.sqrt(T/cfg.T), alt=feldIsoGanzMerk.get(wer);
-        const angeschnitten=sx>-20&&sx<W+20&&sy>6&&sy-hoch<4;   // nur der Kopf oben unter der Anzeige abgeschnitten
+        const angeschnitten=sx>-20&&sx<VW+20&&sy>6&&sy-hoch<4;   // nur der Kopf oben unter der Anzeige abgeschnitten
         if(angeschnitten)feldIsoGanzMerk.set(wer,fsT);
         if(angeschnitten||(alt!=null&&fsT>=alt&&fsT-alt<1.5))dazu.push([x,y]);
       }
@@ -89,24 +102,26 @@
       const z=cfg.ziel(), g=cfg.grenzen();
       zx=Math.max(g.x0,Math.min(g.x1,z.x)); zy=Math.max(g.y0,Math.min(g.y1,z.y));
     }
-    let s=feldIsoKameraStand;
+    let s=feldIsoKameraStaende[stelle];
     const dt=s?fsT-s.t:0;
-    if(!s||s.d!==feldspielDisc||dt<0||dt>1.5)s=feldIsoKameraStand={d:feldspielDisc,x:zx,y:zy,T,t:fsT};
+    if(!s||s.d!==feldspielDisc||s.cfg!==cfg||dt<0||dt>1.5)s={d:feldspielDisc,cfg,x:zx,y:zy,T,t:fsT};
     else{
       // cfg.schnell: liegt etwas Verlangtes ausserhalb des Bildes (langer Pass), faehrt die Kamera sofort hin.
-      const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<R.seite*0.5||sx>W-R.seite*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
+      const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<randL*0.5||sx>VW-randR*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
       const d=draussen?cfg.schnell:(cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
       s.x+=(zx-s.x)*a; s.y+=(zy-s.y)*a; s.T+=(T-s.T)*az; s.t=fsT;
     }
+    feldIsoKameraStaende[stelle]=feldIsoKameraStand=s;
     T=s.T;
-    const ex=W/2-T*(ans.a*s.x*mx+ans.c*s.y*my), ey=H*bildMitte-T*(ans.b*s.x*mx+ans.d*s.y*my), fig=(cfg.fig||1)*Math.sqrt(T/cfg.T);
+    const ex=X0+VW/2+bildDx-T*(ans.a*s.x*mx+ans.c*s.y*my), ey=H*bildMitte-T*(ans.b*s.x*mx+ans.d*s.y*my), fig=(cfg.fig||1)*Math.sqrt(T/cfg.T);
     return {ans,disc:feldspielDisc,T,ex,ey,mx,my,
       m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
       koerperHoch:19,fig,mass:T*0.021,ringRx:ans.ringRx*0.5*T,ringRy:ans.ringRy*0.5*T};
   }
   // Bild -> Leinwandpunkt der Simulation (Klick auf eine Figur). Klick auf die Koerpermitte zaehlt wie in der alten Ansicht.
   function feldIsoInvers(px,py){
-    const kr=feldIsoKameraStand&&feldIsoKameraStand.kr;
+    const im=feldIsoTeile.find(t=>px>=t.x&&px<t.x+t.w);
+    const kr=im?im.kr:feldIsoKameraStand&&feldIsoKameraStand.kr;
     if(!kr)return {x:px,y:py};
     const [a,b,c,d,ex,ey]=kr.m, det=a*d-b*c, qx=px-ex, qy=py+kr.koerperHoch*kr.fig-ey;
     return {x:(d*qx-c*qy)/det, y:(a*qy-b*qx)/det};
@@ -198,10 +213,18 @@
   }
 
   // ---- Das Bild ------------------------------------------------------------------------------------------
-  function feldIsoZeichnen(cfg){
-    const kr=feldIsoKamera(cfg);
+  function feldIsoZeichnen(cfg,teil){
+    if(cfg.fenster){
+      feldIsoTeile=[];
+      cfg.fenster().forEach((f,i)=>feldIsoZeichnen(f.cfg,{x:f.x,w:f.w,stelle:i+1}));
+      return;
+    }
+    if(!teil)feldIsoTeile=[];
+    const kr=feldIsoKamera(cfg,teil);
     feldIsoKameraStand.kr=kr;
+    if(teil)feldIsoTeile.push({x:teil.x,w:teil.w,kr});
     ctx.save();
+    if(teil){ ctx.beginPath(); ctx.rect(teil.x,0,teil.w,H); ctx.clip(); }
     ctx.fillStyle="#0a120d"; ctx.fillRect(0,0,W,H);
     ctx.imageSmoothingEnabled=false;
     if(cfg.hintergrund)cfg.hintergrund(kr);
@@ -210,6 +233,7 @@
     // Spieler mit Bildtiefe, im Bild entzerrt (Simulation unberuehrt): niemand steht in einem anderen.
     const punkte=[];
     for(let side=0;side<2;side++)for(const u of FSTEAM[side]){
+      if(cfg.wer&&!cfg.wer(u))continue;
       const z=cfg.stellung?cfg.stellung(u):null, p=kernPunkt(kr,z?z.x:u.x,z?z.y:u.y);
       punkte.push({u,side,x:p[0],y:p[1],x0:p[0],y0:p[1]});
     }

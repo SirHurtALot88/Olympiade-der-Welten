@@ -370,6 +370,9 @@
   }
   function zeichneDreier(){
     if(!BD)return;
+    // <hash-aus> DREIER ISO (23.12., 61-33): reine Anzeige auf der Feld-Iso-Buehne; die Zeichnung darunter ist der Rueckweg (?feldiso=0).
+    const iso=feldIsoCfg(); if(iso){ feldIsoZeichnen(iso); bdIsoUeber(); return; }
+    // </hash-aus>
     const tt=fsT, f=bdFensterJetzt(tt), R=BD_REGEL, F=BK_FIBA;
     bodenFeldspiel();
     for(const links of [true,false])zeichneKorbAnlage(links,"hinten");
