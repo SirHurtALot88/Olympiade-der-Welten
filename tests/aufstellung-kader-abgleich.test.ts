@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { formatLineupOperationalGapDetail, getMatchdayArenaReadiness } from "@/lib/foundation/matchday-arena-readiness";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { entferneAbgaengeAusAufstellungen, findeKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { loadLocalLegacyLineupContext } from "@/lib/lineups/legacy-lineup-local-service";
@@ -248,6 +249,9 @@ describe("Aufstellungen folgen dem Kader", () => {
     expect(result.results.find((entry) => entry.teamId === kiTeam)?.result).toBe("saved");
     expect(entwurf(danach, kiTeam).entries.map((entry) => entry.playerId)).not.toContain(playerId);
     expect(findeKaderFremdeEintraege(danach).filter((entry) => entry.teamId === kiTeam)).toEqual([]);
+    // Der frei gewordene Platz ist nachbesetzt: das KI-Team tritt nicht mit Luecke an.
+    expect(entwurf(danach, kiTeam).entries).toHaveLength(entwurf(fixture.gameState, kiTeam).entries.length);
+    expect(getMatchdayArenaReadiness(danach, kiTeam).openLineupSlots).toBe(0);
   });
 
   it("Mensch: der Abgang faellt aus der Aufstellung, die uebrigen bleiben, der Grund ist vermerkt", () => {
@@ -257,6 +261,15 @@ describe("Aufstellungen folgen dem Kader", () => {
 
     expect(entwurf(danach, mensch).entries).toHaveLength(entwurf(vorher, mensch).entries.filter((e) => e.playerId !== playerId).length);
     expect(entwurf(danach, mensch).abgaenge).toEqual([playerId]);
+
+    // Auch ueber den KI-Batch bleibt der Platz leer, der Mensch besetzt selbst; die Arena meldet ihn als offen.
+    const persistence = createInMemoryPersistence(nachher);
+    applyAiLegacyLineupBatchLocally({ ...scope(nachher), overwriteExisting: false, dryRun: false }, persistence);
+    const gespeichert = persistence.getSaveById(SAVE)!.gameState;
+    expect(entwurf(gespeichert, mensch).entries).toHaveLength(entwurf(vorher, mensch).entries.length - 1);
+    const bereit = getMatchdayArenaReadiness(gespeichert, mensch);
+    expect(bereit.openLineupSlots).toBe(1);
+    expect(formatLineupOperationalGapDetail(bereit)).toContain(vorher.players.find((player) => player.id === playerId)!.name);
   });
 
   it("gebuchte Aufstellungen und Staende ohne Abgang bleiben unveraendert", () => {
