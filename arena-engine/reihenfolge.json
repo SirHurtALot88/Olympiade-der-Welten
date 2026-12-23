@@ -104,6 +104,15 @@
       "inhalt": "ARENA_ART (TDM, Mini-DM, Battlefield), Rezepte-Quelle (rezeptVon), Battlefield-Domination (ARENA_DOMINATION)"
     },
     {
+      "datei": "20-05-kern-sozial-baustein.js",
+      "anker": "  // ==================== SOZIAL-BAUSTEIN (23.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Sozial-Baustein: Freund/Rivale (Posten, Stufen, Grund-Text, Nachlese), Stempel sozialBaustein; Anschluss docs/regeln/sozial-baustein.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,

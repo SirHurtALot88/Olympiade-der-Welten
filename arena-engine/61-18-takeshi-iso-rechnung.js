@@ -464,7 +464,7 @@
       }
       if(e.art==="seil_gekappt")rahmen.push([44.5,51.7,1.0]);
       if(tkrNeueArt(e.art))rahmen.push(...tkrRahmenNeu(e,zr));
-      out.push({id:"e"+(n++),art:e.art,station:TKR_ARTEN[e.art],t:t,tK:t,t0:t-1.0,t1:t+1.4,wer,ziel,akteur:e.akteur,abstand_m:e.abstand_m!=null?e.abstand_m:null,gx:zr.gx,gy:zr.gy,rahmen,zeigen:false});
+      out.push({id:"e"+(n++),art:e.art,station:TKR_ARTEN[e.art],t:t,tK:t,t0:t-1.0,t1:t+1.4,wer,ziel,akteur:e.akteur,abstand_m:e.abstand_m!=null?e.abstand_m:null,soz:e.soz||null,gx:zr.gx,gy:zr.gy,rahmen,zeigen:false});
     }
     const r=plan.reisser, zr=pos(r,plan.tReiss);
     out.push({id:"e"+(n++),art:"ziel",station:null,t:plan.tReiss,tK:plan.tReiss,t0:plan.tReiss-1.0,t1:plan.tReiss+1.8,wer:r,ziel:null,akteur:plan.ids[r],welleNr:erg.wellen.indexOf(plan.welle)+1,wellen:erg.wellen.length,foto:(plan.welle.fotofinish||[]).some(f=>f[0]===plan.ids[r]||f[1]===plan.ids[r]),abstand_m:null,gx:K.zielLinie,gy:zr.gy,rahmen:[[K.zielLinie,K.zielTor.gy,1.8]],zeigen:false});
@@ -578,7 +578,13 @@
       gabel:plan.spuren.map((sp,i)=>{ const S=plan.erg.laeufer[plan.ids[i]].stationen.find(q=>q.id==="O03"); return {i,von:+S.von.toFixed(2),bis:+S.bis.toFixed(2),weg:S.weg}; })};
   }
   // Einblender-Text je Ereignis (Titel, Zeile je nach Zeit, Hindernis fuer das Familien-Etikett)
+  // Sozial-Baustein: steht zwischen Akteur und Ziel eine Freundschaft oder Rivalitaet (e.soz, 63-11), nennt die Zeile den Grund ("A hilft Freund B").
   function tkrEinblenderText(e,t,nm){
+    const aus=tkrEinblenderTextBasis(e,t,nm), art=e.soz?TK_SOZIAL_ART[e.art]:null;
+    if(!aus||!art||e.wer==null||e.ziel==null)return aus;
+    return {...aus,zeile:sozGrund(art.absicht,nm(e.wer),nm(e.ziel),e.soz),farbe:SOZ.farbe[sozStufe(e.soz).art],ex:sozStufe(e.soz).wort};
+  }
+  function tkrEinblenderTextBasis(e,t,nm){
     const A=e.wer!=null?nm(e.wer):"", Z=e.ziel!=null?nm(e.ziel):"", vor=t<e.tK;
     switch(e.art){
       case "gefegt": return {titel:"Fegearm",zeile:vor?Z+" rennt in den Takt":Z+" wird gefegt: −12 Nerven",hid:"O01"};

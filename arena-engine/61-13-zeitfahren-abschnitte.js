@@ -229,7 +229,7 @@
       const dm=(b.pos-u.pos)*ZF_ABS_L; if(dm>ZF_KO.naeheM||!zfKoFussOk(u,b)||(zfKnAn()&&!zfKnFreiFuer(u,b)))continue;                      // nur bei echter Naehe (Chris 13.12.)
       s.n++; s.naechst=s.seit+ZF_ABS.stauWieder;
       const pr=kontaktProfil(null,u.pers), g=(k)=>kernHash(R.saat+k*131,u.id*64+b.id,s.n);
-      if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=0.35+0.65*pr.kb/100)continue;           // Risikofreudige tackeln eher, wer wartet, wartet
+      if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=(0.35+0.65*pr.kb/100)*(1+zfSoz(u,b,"angreifen")))continue;           // Risikofreudige tackeln eher, wer wartet, wartet
       const ka=zfKoAttr.get(u), kb=zfKoAttr.get(b), kraft=(x)=>x?mische({a:x},{power:60,torment:40})/100:0.5;
       const T=ZF_ABS.tackle, p=zfAbsKl(T.basis+T.jeGroesse*(zfAbsGroesse(u)-zfAbsGroesse(b))+T.jeKraft*(kraft(ka)-kraft(kb)),T.min,T.max), pct=Math.round(p*100);
       let ok=g(42)<p; if(ZF_ABS_QA&&ZF_ABS_QA.tackle)ok=ZF_ABS_QA.tackle==="ok";

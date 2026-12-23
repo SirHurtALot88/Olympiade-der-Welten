@@ -19,7 +19,7 @@ const BREITE = Number(flag("breite", "1920")), BILDER = Number(flag("bilder", "3
 // Kader: Pruefkader mit Bild (PR #2345, data/generated/kaderfamilie-mit-bild.json, keine kahlen Figuren); AV_KADER_DATEI waehlt eine andere Datei; ohne beide die Live-Save-Familie.
 const KADER_DATEI = process.env.AV_KADER_DATEI || ["data/generated/kaderfamilie-mit-bild.json", "data/generated/kaderfamilie-live-save.json"].find(existsSync);
 mkdirSync(OUT, { recursive: true });
-const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
+const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium"].find(existsSync);
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
 const protokoll = { familie: FAM, bilder: [], konsole: [] };
 try {
@@ -64,7 +64,7 @@ try {
       requestAnimationFrame(tick);
     })();
   }), { muster });
-  const muster = { heil: "hilfe|dazwischen", rivale: "Rechnung offen", ko: "beglichen", pers: "W:stürzt sich rein|fordert ihn heraus|nutzt die Lücke|schleicht heran|muss zurück|taktischer Rückzug|flieht|taucht ab|gibt Boden auf|holt Hilfe|hält Abstand|bleibt außer|weicht dem|Beschützer:|Bollwerk:|springt|sorgt für|hält die Seinen" };
+  const muster = { heil: "hilft|schützt", rivale: "geht (Rivalen|Erzfeind)", ko: "beglichen|BEGLICHEN", pers: "W:stürzt sich rein|fordert ihn heraus|nutzt die Lücke|schleicht heran|muss zurück|taktischer Rückzug|flieht|taucht ab|gibt Boden auf|holt Hilfe|hält Abstand|bleibt außer|weicht dem|Beschützer:|Bollwerk:|springt|sorgt für|hält die Seinen" };
   for (let b = 0; b < BILDER; b += 1) {
     const art = SUCHE[b % SUCHE.length];
     await page.evaluate(() => { if (window.__arena.tdmKoerperFriere) window.__arena.tdmKoerperFriere(false); });
