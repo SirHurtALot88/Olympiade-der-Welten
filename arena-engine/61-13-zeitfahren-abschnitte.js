@@ -229,7 +229,7 @@
       const dm=(b.pos-u.pos)*ZF_ABS_L; if(dm>ZF_KO.naeheM||!zfKoFussOk(u,b)||(zfKnAn()&&!zfKnFreiFuer(u,b)))continue;                      // nur bei echter Naehe (Chris 13.12.)
       s.n++; s.naechst=s.seit+ZF_ABS.stauWieder;
       const pr=kontaktProfil(null,u.pers), g=(k)=>kernHash(R.saat+k*131,u.id*64+b.id,s.n);
-      if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=0.35+0.65*pr.kb/100)continue;           // Risikofreudige tackeln eher, wer wartet, wartet
+      if(!(ZF_ABS_QA&&ZF_ABS_QA.tackle)&&g(41)>=(0.35+0.65*pr.kb/100)*(1+zfSoz(u,b,"angreifen")))continue;           // Risikofreudige tackeln eher, wer wartet, wartet
       const ka=zfKoAttr.get(u), kb=zfKoAttr.get(b), kraft=(x)=>x?mische({a:x},{power:60,torment:40})/100:0.5;
       const T=ZF_ABS.tackle, p=zfAbsKl(T.basis+T.jeGroesse*(zfAbsGroesse(u)-zfAbsGroesse(b))+T.jeKraft*(kraft(ka)-kraft(kb)),T.min,T.max), pct=Math.round(p*100);
       let ok=g(42)<p; if(ZF_ABS_QA&&ZF_ABS_QA.tackle)ok=ZF_ABS_QA.tackle==="ok";
@@ -240,13 +240,13 @@
         st.tackleOk++; R.rempler++;
         let f=zfAbsFrei.get(u); if(!f){ f=new Set(); zfAbsFrei.set(u,f); } f.add(b);
         zfKoSperre(u,zu,"stoss",0.3,0.85); zfKoSperre(b,zb,"taumeln",0.6,0.35); zfKoTaumelN.set(b,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b:u});
-        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt.",true,"Tackle gelingt · "+cap,"engstelle");
+        feed(b.seite,b.n+" wird an der Engstelle von "+u.n+" zur Seite gedrückt"+zfBzZusatz(u,b)+".",true,"Tackle gelingt · "+cap,"engstelle");
         kommentarEreignis("allg_foul",{name:u.n,gegen:b.n});
         ereignis("raus"); zfKoSchnittSetzen(u,b,"raus"); zfAbsMarkeSetzen(u,b,true);
       } else {
         st.abprall++; R.abgeprallt++;
         zfKoSperre(u,zu,"abprall",0.6,0); zfKoTaumelN.set(u,{t0:rennT,dauer:ZF_KO_TAUMEL_S/DS,b});
-        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab.",true,"Angriff misslungen · "+cap,"abprall");
+        feed(u.seite,u.n+" prallt an der Engstelle an "+b.n+" ab"+zfBzZusatz(u,b)+".",true,"Angriff misslungen · "+cap,"abprall");
         ereignis("abprall"); zfKoSchnittSetzen(u,b,"abprall"); zfAbsMarkeSetzen(u,b,false);
       }
     }

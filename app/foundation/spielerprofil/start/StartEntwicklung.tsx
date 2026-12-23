@@ -7,6 +7,8 @@ import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/officia
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { DeltaPfeil } from "./StartAttribute";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 
 
 /**
@@ -18,11 +20,16 @@ export function StartEntwicklung({
   modell,
   entwicklung,
   onTab,
+  playerId,
 }: {
   modell: SpielerprofilModell;
   entwicklung: EntwicklungStart | null;
   onTab: (tab: "development") => void;
+  playerId: string;
 }) {
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
+  const leiden = leidenAnsichtFuer(modell.gameState, playerId, betrachterTeamId);
+  const leidenPunkte = leiden.art === "bekannt" ? leiden.eintraege.flatMap((e) => e.abzug).reduce((summe, a) => summe + a.punkte, 0) : 0;
   const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
   return (
     <Tafel
@@ -86,6 +93,14 @@ export function StartEntwicklung({
                   <DeltaPfeil wert={-entwicklung.abbau} />
                 </b>
               </div>
+              {leidenPunkte > 0 ? (
+                <div className="sps-zl" data-testid="spielerprofil-entwicklung-leiden" title="Heutiger Abzug durch Leiden. Kommt zurück, wenn das Leiden ausheilt.">
+                  <span>Leiden (heute)</span>
+                  <b>
+                    <DeltaPfeil wert={-leidenPunkte} />
+                  </b>
+                </div>
+              ) : null}
               <h3>Am meisten bewegt</h3>
               {entwicklung.bewegt.length > 0 ? (
                 entwicklung.bewegt.map((a) => (

@@ -17,8 +17,15 @@
     ctx.restore();
   }
   function zeichneSprite(ctx,u,x,y,feldspiel){
+    const L=u&&!u.down?vmLiegt.get(u):null, lage=L?vmSturzPose(L):null;   // VERLETZUNG ALS MOMENT: die Figur geht zu Boden (11-02 `vmSturzPose`)
+    if(lage){
+      const fy=y+18*groesseFaktor(u.groesse);
+      ctx.save(); ctx.translate(x,fy); ctx.rotate(lage.winkel*L.richtung); ctx.scale(1,lage.hoehe); ctx.translate(-x,-fy);
+      zeichneSpriteKoerper(ctx,u,x,y,feldspiel); ctx.restore();
+      return;   // Schild und Marke stehen frei darueber (TDM: tdmVerletztSchild)
+    }
     zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
-    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+    if(!vmMarkeSpaeter&&u&&u.n&&(momentVerletzt.has(u.n)||(!u.down&&verletztNamen().size>0&&verletztNamen().has(u.n))))zeichneVerletztMarke(ctx,u,x,y);
   }
   function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen

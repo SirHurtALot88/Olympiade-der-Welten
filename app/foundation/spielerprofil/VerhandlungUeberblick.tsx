@@ -150,9 +150,9 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
           <Kennzahl
             label="OVR"
             wert={<OvrWert wert={data.ovr} modell={modell} />}
-            sub={nebel ? "als Spanne" : data.ovrRank != null ? `Rang ${data.ovrRank} · ${modell.liga?.name ?? "Liga"}` : "ohne Rang"}
+            sub={nebel ? "als Spanne" : data.ovrRank != null ? `Rang ${data.ovrRank} unter allen Spielern` : "ohne Rang"}
             titel="Gesamtstärke"
-            text={nebel ? "Als Spanne, weil er nicht voll gescoutet ist. Die Farbe zeigt, wo die Untergrenze in der Liga liegt." : "Seine Gesamtstärke, die Farbe zeigt den Platz in der Liga."}
+            text={nebel ? "Als Spanne, weil er nicht voll gescoutet ist. Die Farbe zeigt, wo die Untergrenze in der Liga liegt." : "Seine Gesamtstärke, die Farbe zeigt den Platz in der Liga, der Rang gilt für alle Spieler mit Team."}
           />
           <Kennzahl
             label="PP je Einsatz"

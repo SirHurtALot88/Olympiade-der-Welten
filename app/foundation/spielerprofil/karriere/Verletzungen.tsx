@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Tafel } from "@/app/foundation/spielerprofil/bausteine";
 import { summe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import type { KarriereDaten, KarriereVerletzung } from "@/lib/foundation/spielerprofil-karriere-typen";
@@ -26,18 +28,19 @@ function hover(v: KarriereVerletzung, disziplin: string | null): Eintrag[] {
   return eintraege;
 }
 
-/** Nur wenn es Verletzungen gibt. */
-export function VerletzungenTafel({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
+/** Nur wenn es Verletzungen oder ein sichtbares Leiden gibt. `leiden` ist der Abschnitt „Zustand“ über der Liste. */
+export function VerletzungenTafel({ daten, zeilen, leiden }: { daten: KarriereDaten; zeilen: SichtZeile[]; leiden?: ReactNode }) {
   const verpasst = summe(zeilen, (z) => z.verpasst).wert;
   return (
     <Tafel
-      titel="Verletzungen"
+      titel={leiden ? "Gesundheit" : "Verletzungen"}
       klein={verpasst == null ? undefined : verpasst > 0 ? `${tageText(verpasst)} verpasst` : "ohne Ausfall"}
       testId="spielerprofil-karriere-verletzungen"
       className="kr-verl"
       koerperClass="kr-spalte"
     >
       <div className="kr-scroll kr-vl" data-testid="karriere-verletzungsliste">
+        {leiden}
         {daten.verletzungen.map((v) => {
           const disziplin = v.disziplinId ? daten.disziplinen[v.disziplinId] : null;
           return (

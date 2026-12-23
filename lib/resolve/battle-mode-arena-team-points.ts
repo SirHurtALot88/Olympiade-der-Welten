@@ -189,6 +189,7 @@ export * from "@/lib/resolve/arena-pp-referenz";
 import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 import { baueTagesPpKurve, type PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 
@@ -624,6 +625,8 @@ export type RunBattleModeArenaMatchdayResult = {
   begegnungen?: Begegnung[];
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): die Karten der Schiedsrichter aller Duelle dieses Spieltags, reine Nachlese; fehlt, wenn es keine gab. */
   karten?: Karte[];
+  /** VERLETZUNG ALS MOMENT (23.12.): die Vorfaelle aller Duelle dieses Spieltags (Nachlese fuers Buchen), fehlt ohne. */
+  verletzungen?: ArenaVorfall[];
   warnings: string[];
 };
 
@@ -886,6 +889,7 @@ export async function runBattleModeArenaMatchday(
   const begegnungen = alleFixtureErgebnisse.flatMap((result) => result.begegnungen ?? []);
   // KARTEN (16.12.): ebenso, gebucht wird erst beim Buchen des Spieltags (lib/resolve/schiri-karten.ts).
   const karten = alleFixtureErgebnisse.flatMap((result) => result.karten ?? []);
+  const verletzungen = alleFixtureErgebnisse.flatMap((result) => result.verletzungen ?? []);
 
   // Ein Team ohne Fixture an diesem Spieltag (z. B. unvollstaendige `leagueTeamIds`) bekommt
   // schlicht keinen Eintrag in `overridesByTeamId` — der Aufrufer (die Resolve-Pipeline) faellt
@@ -899,6 +903,7 @@ export async function runBattleModeArenaMatchday(
     ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
     ...(karten.length > 0 ? { karten } : {}),
+    ...(verletzungen.length > 0 ? { verletzungen } : {}),
     warnings,
   };
 }

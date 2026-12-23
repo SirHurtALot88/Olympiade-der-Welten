@@ -61,8 +61,9 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
+      actions: read
     outputs:
-      schon_geprueft: ${{ steps.bereits.outputs.schon_geprueft }}
+      schon_geprueft: ${{ steps.bereits.outputs.schon_geprueft || steps.bereit.outputs.schon_geprueft }}
       nur_kartenschmiede: ${{ steps.pruefe.outputs.nur_kartenschmiede }}
       kartenschmiede_beruehrt: ${{ steps.beruehrt.outputs.kartenschmiede }}
       lec_beruehrt: ${{ steps.beruehrt.outputs.lec }}
@@ -116,6 +117,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci-schon-geprueft.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+      # "BEREIT" NICHT DOPPELT PRUEFEN (23.12., Stau): war derselbe Commit im Entwurf schon mit der jetzt faelligen Stufe
+      # ganz gruen, fallen beim Wechsel auf "bereit" die Test-Jobs weg (Bau und Lint bleiben, gegen das aktuelle main). Der
+      # Lauf wartet in der `concurrency`-Gruppe, bis der vorige fertig ist, und sieht deshalb dessen Ergebnis.
+      - id: bereit
+        if: ${{ github.event_name == 'pull_request' && github.event.action == 'ready_for_review' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-pr-schon-gruen.sh "$GITHUB_REPOSITORY" "${{ github.event.pull_request.head.sha }}" "${{ steps.umfang.outputs.volle_suite }}" "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
 
   # LEC-Cockpit (Lord Enterich Cards): eigene Prüfungen, unabhängig von der Oly-CI. Läuft, sobald
   # apps/LEC oder docs/enterich-cards berührt ist -- auch zusätzlich zur Oly-CI, wenn beides geändert wurde.

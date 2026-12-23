@@ -66,6 +66,7 @@ import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
+import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
@@ -258,6 +259,8 @@ export type ArenaFormatByDisciplineId = {
   takeshiKurs?: TakeshiKurs;
   /** TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur die neue Regel "pool" reist mit (Takeshi und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   takeshiPool?: "pool";
+  /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
+  sozialBaustein?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -304,6 +307,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
+    Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
@@ -347,12 +351,15 @@ export function arenaFormatByDisciplineId(
   // SHOWCASE JURY (20.12., S4): nur fuer Showcase (und "alle"); nur die neue Regel reist mit, ohne Feld wertet der Motor wie nach S3 (Publikum-Gunst allein).
   const jury = disziplin === "showcase" || disziplin === "alle" ? showcaseJuryUmschlag(gameState, matchdayId) : {};
   const mitJury = jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
-  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
+  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); SOZIAL-BAUSTEIN (23.12.): nur Zeitfahren, Takeshi (und "alle").
+  // Nur die neuen Regeln reisen mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
   const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
   const mitKr = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
+  const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
   // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const bund = disziplin === "battlefield" || disziplin === "alle" ? battlefieldBundUmschlag(gameState, matchdayId) : {};
-  return bund.battlefieldBund ? { ...(mitKr ?? {}), ...bund } : mitKr;
+  return bund.battlefieldBund ? { ...(mitSozial ?? {}), ...bund } : mitSozial;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

@@ -497,7 +497,7 @@
   const floats=[];
   // Sichtpruefung Basketball-Defense (28.11.): ein leiser Hinweis ("HILFE!", `_hilfe`) weicht, sobald fuer denselben Spieler ein
   // Ereignis-Text kommt (STEAL!/BLOCK!/OFFENSIVFOUL!), und erscheint nicht ueber einem laufenden -- sonst lagen beide uebereinander.
-  const schwebe=(o)=>{ if(stumm)return;
+  const schwebe=(o)=>{ if(stumm||tdmVmSchweigt(o))return;
     if(o&&o._spieler!=null){
       if(o._hilfe&&floats.some(f=>f._spieler===o._spieler&&f.life>0.3))return;
       for(let i=floats.length-1;i>=0;i--)if(floats[i]._hilfe&&floats[i]._spieler===o._spieler)floats.splice(i,1);

@@ -4,6 +4,7 @@ import type { LeagueMovementPlayoffRecord, PlayoffArenaDuell } from "@/lib/data/
 import type { PlayoffArenaZugang } from "@/app/foundation/season-v2/SaisonstandPlayoff";
 import type { CSSProperties } from "react";
 
+import type { FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import SeasonStandingsNewLook from "@/app/foundation/season-v2/SeasonStandingsNewLook";
 import SeasonStandingsModern from "@/app/foundation/season-v2/SeasonStandingsModern";
 import { setzeSaisonstandLook, useSaisonstandLook } from "@/lib/season/saisonstand-look";
@@ -330,6 +331,8 @@ export type SeasonStandingsV2ClientProps = {
    * gewählte Saison keine Aufstellungen mehr vorliegen (dann zeigt die Spalte „—").
    */
   teamFormCardBonusByTeamId?: SeasonFormCardBonusByTeamId | null;
+  /** Gebuchter Formkarten-Abzug je Team; leer, solange die Saison nicht bestraft ist. */
+  teamFormCardStrafeByTeamId?: ReadonlyMap<string, FormkartenStrafe> | null;
   /**
    * Saisonstand-Auftrag Chris (19.10.) Punkt 5: Punkteverhältnis je Achse (POW/SPE/MEN/SOC),
    * Saisonsumme der ±D-Werte NUR der Disziplinen dieser Achse (`summiereSaisonVerhaeltnisProBereich`,

@@ -88,6 +88,7 @@ import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forde
 import { vormerkAnzeigeFuer, gehtSicher } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
@@ -599,6 +600,7 @@ export default function TeamModern(props: TeamModernProps) {
                 </>
               ) : null}
               <TransferlisteMarke gameState={gameState} playerId={player.id} kurz />
+              <LeidenMarken gameState={gameState} playerId={player.id} viewerTeamId={viewerTeamId} />
               {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
               {s.verletzt ? (
                 <span className="tsm-tag w" title={verletzungsAngabeFuer(gameState, player.id) ? s.verletztText : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"}>
@@ -1073,6 +1075,7 @@ export default function TeamModern(props: TeamModernProps) {
             ) : (
               <ListenAnsicht
                 gameState={gameState}
+                viewerTeamId={viewerTeamId}
                 onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
                 spieler={sortiert}
                 kopf={kopf}
@@ -1365,9 +1368,11 @@ function ListenAnsicht({
   onOpen,
   vkWeg,
   gameState,
+  viewerTeamId,
   onTransferliste,
 }: {
   gameState: GameState;
+  viewerTeamId: string | null;
   onTransferliste?: (playerId: string) => void;
   vkWeg: boolean;
   forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
@@ -1438,6 +1443,7 @@ function ListenAnsicht({
                 {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>{s.verletztKurz ?? "verletzt"}</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
                 {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
                 <TransferlisteMarke gameState={gameState} playerId={s.id} />
+                <LeidenMarken gameState={gameState} playerId={s.id} viewerTeamId={viewerTeamId} />
                 <TransferlisteKnopf
                   gameState={gameState}
                   playerId={s.id}

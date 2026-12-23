@@ -75,6 +75,7 @@ const WATCH_ONLY_SOURCES = new Set<string>([
   "vorstand_freigabe",
   "baufreigabe",
   "moral_gekippt",
+  "player_leiden",
   "ki_interesse",
 ]);
 

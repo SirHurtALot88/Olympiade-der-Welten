@@ -305,6 +305,8 @@
   flex: 1;
   min-height: 0;
   display: flex;
+  /* Bei vollem Kader schrumpfen die Figuren mit der Hallenbreite, damit die letzte Station nicht rechts heraus läuft (23.12.). */
+  container-type: inline-size;
 }
 .te-sta {
   position: relative;
@@ -357,7 +359,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: clamp(62px, 4.2vw, 120px);
+  width: min(clamp(62px, 4.2vw, 120px), 4.5cqw);
   /* Name nie abschneiden (Seiten-Wächter 16.12.): die Spalte wird mindestens so breit wie der Name. */
   min-width: min-content;
   background: none;
@@ -372,8 +374,8 @@
   filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.5));
 }
 .te-hf__fig .oly-figur-sprite-frame {
-  width: clamp(52px, 7.4vh, 120px) !important;
-  height: clamp(52px, 7.4vh, 120px) !important;
+  width: min(clamp(52px, 7.4vh, 120px), 4.5cqw) !important;
+  height: min(clamp(52px, 7.4vh, 120px), 4.5cqw) !important;
 }
 .te-hf__last {
   width: 52%;
@@ -394,7 +396,10 @@
   background: rgba(8, 11, 17, 0.86);
   border: 1px solid var(--bc-linie);
   font: 600 var(--te-klein) var(--bc-zahl);
-  white-space: nowrap;
+  /* Voller Name (23.12.): vorher nur das erste Wort („The“), jetzt notfalls auf zwei Zeilen statt abgeschnitten. */
+  white-space: normal;
+  text-align: center;
+  line-height: 1.1;
 }
 .te-hf.is-an .te-hf__nm {
   border-color: var(--bc-gold);

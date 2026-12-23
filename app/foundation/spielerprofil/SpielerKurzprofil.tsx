@@ -24,6 +24,8 @@ import {
 } from "./SpielerKurzprofilTabs";
 import type { VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
+import { LeidenMarken } from "@/components/foundation/leiden";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import "./spielerprofil.css";
@@ -50,6 +52,7 @@ export type SpielerKurzprofilProps = {
  */
 export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, aktionen, ownerId, manageableTeamIds, startReiter = "ueberblick" }: SpielerKurzprofilProps) {
   const data = useMoralSicht(rohData);
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const modell = useSpielerprofilModell(data);
   const merken = useSpielerMerken(data.playerId, ownerId);
   const huelle = useRef<HTMLDivElement | null>(null);
@@ -134,6 +137,7 @@ export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, 
           ) : null}
           {moral != null ? <BcMoralGesicht wert={moral} mitZahl={!nebel} groesse={20} /> : null}
           <TransferlisteMarke gameState={gameState} playerId={data.playerId} />
+          <LeidenMarken gameState={gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} />
           {modell.alter != null ? (
             <span className="spr-marke" data-testid="spielerkurzprofil-alter-marke" title="Regel: 18 bis 23 Wachstum, 24 bis 29 Hochphase, ab 30 Abbau. Einzelne Spieler weichen ab.">
               {modell.alter} J. · {altersPhase(modell.alter)}

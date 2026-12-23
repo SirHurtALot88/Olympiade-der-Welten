@@ -486,7 +486,7 @@ export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?
                 const ro = rolleVon(m.id);
                 const bz = m.bz ?? [];
                 const bzArt = bz.some((b) => b.art === "rivale") ? (bz.some((b) => b.art === "freund") ? "beide" : "rivale") : bz.length ? "freund" : undefined;
-                const bzText = bz.map((b) => `${b.wort} ${b.n}`).join(", ");
+                const bzText = bz.map((b) => `${b.n} (${{ Freund: "Freunde", Bund: "Bundgenossen", Rivale: "Rivalen", Erzfeind: "Erzfeinde" }[b.wort] ?? b.wort})`).join(", ");
                 return (
                   <i
                     key={m.id}

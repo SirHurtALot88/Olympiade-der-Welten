@@ -7,6 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { TipInhalt, Tz } from "@/app/foundation/bestenliste/teile";
+import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import { DIkon, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { ordnePaarungen, platzRaenge, ZONEN_NAME, type LigaZone, type Paarung } from "@/lib/season/saisonstand-liga-modell";
@@ -180,7 +181,7 @@ export function Spieltag({ ctx, paarungen, wahlId }: { ctx: SaisonKontext; paaru
 /** So viele offene Spieltage zeigt das Restprogramm als Karten; der Rest steht im Hover. */
 const KARTEN = 7;
 
-export function TeamTafel({ ctx, team, duellSatz }: { ctx: SaisonKontext; team: Team; duellSatz: string | null }) {
+export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: SaisonKontext; team: Team; duellSatz: string | null; strafe?: FormkartenStrafe | null }) {
   const { modell, liga, linie, gespielt } = ctx;
   const teams = modell.teams;
   const n = modell.groesse;
@@ -258,6 +259,7 @@ export function TeamTafel({ ctx, team, duellSatz }: { ctx: SaisonKontext; team: 
           </b>
         </div>
       </div>
+      {strafe && team.zeile.isSelected ? <p className="ssn-abzugsatz" data-testid="ssm-abzug-satz">{formkartenStrafeSatz(strafe)}</p> : null}
       <div className="ssn-rkopf">
         <span className="bl-ul">Restprogramm · {team.rest.length} {team.rest.length === 1 ? "Spieltag" : "Spieltage"}</span>
         {schnitt != null ? (

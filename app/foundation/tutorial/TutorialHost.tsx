@@ -293,9 +293,19 @@ export default function TutorialHost(props: TutorialHostProps) {
 
   // --- Schritt-Aktionen ---
   const schritteVon = (w: Wahl) => (w.typ === "erste" ? w.kapitel.schritte : schritteDerSeitenTour(w.tour));
+  // Geschlossen ist geschlossen (23.12., Fund 9 der Bugsuche): steht im Spielstand, nicht nur in der Sitzung.
+  const merkeSeitenTourZu = (tourId: string) => {
+    abgeschlossenRef.current.add(tourId);
+    if (!stand.gesehen.includes(tourId)) schreibe({ aktion: "tour_gesehen", tourId });
+  };
   const weiter = () => {
     if (!wahl) return;
     merkeGezeigt(wahl.schluessel, wahl.schritt.id);
+    // Seiten-Tour: nach dem letzten hier zeigbaren Schritt („Fertig“/„Später“) ist sie durch, auch wenn ein Schritt gerade kein Ziel hat.
+    if (wahl.typ === "seite" && umfeld && naechsterGeeigneterSchritt(schritteVon(wahl), gezeigtFuer(wahl.schluessel), umfeld) == null) {
+      merkeSeitenTourZu(wahl.tour.id);
+      if (manuell?.art === "seite") setManuell(null);
+    }
   };
   const zurueck = () => {
     if (!wahl) return;
@@ -326,6 +336,8 @@ export default function TutorialHost(props: TutorialHostProps) {
     setManuell(null);
   };
   const pausieren = () => {
+    if (wahl?.typ === "seite") merkeSeitenTourZu(wahl.tour.id);
+    else if (wahl?.typ === "erste") schreibe({ aktion: "kapitel_fertig", kapitelId: wahl.kapitel.id });
     setPausiert(true);
     setManuell(null);
   };

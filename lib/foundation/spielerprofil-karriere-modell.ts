@@ -20,7 +20,6 @@ import { spielBesteEintraege } from "@/lib/season/karriere-archiv";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
 import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
-import { geschichteFuer } from "@/lib/lore/spieler-lore";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
 import type {
@@ -65,6 +64,9 @@ const summeVoll = (werte: Array<number | null>): number | null =>
 export type KarriereQuellen = {
   ledger?: ReadonlyArray<SeasonPlayerPointLedgerEntry>;
   ratingsById?: ReadonlyMap<string, PlayerRatingContractRow>;
+  /** Spielergeschichte und Beziehungs-Gründe aus der Lore. Nur der Server liefert sie, damit die Texte nie in ein Browser-Stück wandern. */
+  geschichte?: string | null;
+  beziehungsGruende?: Record<string, string>;
 };
 
 const leereDisziplin = (id: string): KarriereDisziplin => ({
@@ -805,6 +807,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       .sort((a, b) => a.spieltag - b.spieltag),
     fruehere: fruehere.map((f) => ({ leben: f.leben, saisonNr: f.saison, alterEnde: f.alterEnde, teamName: teamName(f.teamId) })),
     ersteSaison: istErsteSaison(gameState, playerId),
-    geschichte: geschichteFuer(player),
+    geschichte: quellen.geschichte ?? (player.flavorDe?.trim() || null),
+    beziehungsGruende: quellen.beziehungsGruende ?? {},
   };
 }

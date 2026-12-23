@@ -42,12 +42,15 @@ import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier
 import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
 import { applyNewGameFlowStepUpdate } from "@/lib/game/new-game-flow-scope";
 import { ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
+import { erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
 import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-ausgangslage-heilung";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
+import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
@@ -232,6 +235,12 @@ function healSponsorOffersForSave(persistence: PersistenceService, save: Persist
    */
   const mitGeheilterAchse = heileSponsorAchsenAusgangslage(save.gameState);
   const basis = mitGeheilterAchse === save.gameState ? save.gameState : persistence.saveSingleplayerState(save.saveId, mitGeheilterAchse).gameState;
+
+  // Zu früh oder aus der falschen Tabelle gebildete Playoff-Paarungen (23.12.): solange nichts gespielt ist, neu bilden.
+  if (basis.seasonState.playoffSerie) {
+    const mitPaarungen = erstellePlayoffSerie(basis);
+    if (mitPaarungen !== basis) return healSponsorOffersForSave(persistence, persistence.saveSingleplayerState(save.saveId, mitPaarungen));
+  }
 
   const needsHeal = basis.teams.some((team) => {
     if (!team.humanControlled) {
@@ -499,6 +508,12 @@ export async function PUT(request: Request) {
     : body.skipMaterializeIfUnchanged === false
       ? withPersistedSeasonDerivations(nextGameState)
       : prepareGameStateForPersistence(existing.gameState, nextGameState);
+  // Ein Hintergrundlauf rechnet gerade auf diesem Stand (`lib/persistence/schreibsperre.ts`): abweisen, nicht als Serverfehler melden.
+  // Direkt vor dem Speichern und ohne `await` dazwischen, damit die Sperre nicht zwischen Pruefung und Schreiben fallen kann.
+  const sperrgrund = schreibsperreGrund(body.saveId);
+  if (sperrgrund) {
+    return NextResponse.json({ error: sperrgrund, code: SCHREIBSPERRE_CODE, message: sperrgrund }, { status: 409 });
+  }
   const save = persistence.saveSingleplayerState(body.saveId, preparedGameState);
 
   return NextResponse.json({
@@ -511,7 +526,18 @@ export async function PUT(request: Request) {
   });
 }
 
+/** Ein gesperrter Spielstand (Hintergrundlauf, `lib/persistence/schreibsperre.ts`) ist ein Konflikt (409), kein Serverfehler. */
 export async function POST(request: Request) {
+  try {
+    return await bearbeitePost(request);
+  } catch (error) {
+    const koopKonflikt = istKoopSchreibkonflikt(error) ? koopSchreibkonfliktAntwort(error) : null;
+    if (koopKonflikt) return koopKonflikt;
+    throw error;
+  }
+}
+
+async function bearbeitePost(request: Request) {
   const { searchParams } = new URL(request.url);
   const source = searchParams.get("source")?.trim();
   const saveMode = normalizeFoundationSaveMode(searchParams.get("saveMode")?.trim());

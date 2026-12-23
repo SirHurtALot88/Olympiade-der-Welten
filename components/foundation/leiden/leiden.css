@@ -1,0 +1,12 @@
+.leiden-marken { display: inline-flex; align-items: center; gap: 3px; flex: none; vertical-align: middle; }
+.leiden-marke { display: inline-flex; cursor: help; }
+.leiden-auffaellig { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; border: 1px dashed currentColor; border-radius: 50%; font-size: 0.85em; line-height: 1; opacity: 0.75; cursor: help; }
+.leiden-akte { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid rgba(255, 170, 70, 0.45); border-left-width: 3px; background: rgba(255, 150, 40, 0.07); font-family: var(--schrift-zahl); }
+.leiden-akte h4 { margin: 0; font-family: var(--schrift-haus); font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.leiden-akte__fall { display: flex; gap: 10px; align-items: flex-start; }
+.leiden-akte__fall b { font-size: 18px; }
+.leiden-akte__fall em { margin-left: 8px; font-style: normal; font-size: 14px; opacity: 0.75; }
+.leiden-akte__zeile { margin: 1px 0 0; font-size: 14px; line-height: 1.3; opacity: 0.85; }
+.leiden-akte__wirkung { opacity: 1; color: #ffb36b; }
+.leiden-marke.is-pille { align-items: center; gap: 5px; padding: 2px 9px 2px 5px; border: 1px solid rgba(255, 170, 70, 0.55); border-radius: 999px; background: rgba(255, 150, 40, 0.12); color: #ffc58a; font-family: var(--schrift-zahl); font-weight: 700; white-space: nowrap; }
+.leiden-attribut { display: inline-flex; margin-left: 4px; vertical-align: middle; cursor: help; }

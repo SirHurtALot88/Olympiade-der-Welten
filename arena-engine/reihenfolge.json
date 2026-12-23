@@ -104,6 +104,15 @@
       "inhalt": "ARENA_ART (TDM, Mini-DM, Battlefield), Rezepte-Quelle (rezeptVon), Battlefield-Domination (ARENA_DOMINATION)"
     },
     {
+      "datei": "20-05-kern-sozial-baustein.js",
+      "anker": "  // ==================== SOZIAL-BAUSTEIN (23.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Sozial-Baustein: Freund/Rivale (Posten, Stufen, Grund-Text, Nachlese), Stempel sozialBaustein; Anschluss docs/regeln/sozial-baustein.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -718,6 +727,15 @@
       "inhalt": "Gewichtheben: isometrisches Lastenlager (Die Schicht und Hantel-Duell in derselben Halle), Standard, Rueckweg ?hebeniso=0 bzw. localStorage olyHebenIso=0; nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-15-ispy-iso.js",
+      "anker": "  // <hash-aus> I-SPY ISO",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
@@ -949,6 +967,24 @@
       "inhalt": "Basketball Iso (22.12., hash-aus): Halle, Parkett, Zuschauer, Koerbe, Ball, Aktionen auf der Feld-Iso-Buehne"
     },
     {
+      "datei": "61-33-basketball-dreier-iso.js",
+      "anker": "  // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball-Dreier Iso (23.12., hash-aus): zwei Halbfelder auf der Feld-Iso-Buehne, Ballstaender, Flug, Treffer und Fehlwurf am Korb, Werfer-Anzeigen"
+    },
+    {
+      "datei": "61-34-football-goalline-iso.js",
+      "anker": "  // <hash-aus> FOOTBALL GOAL LINE ISO (23.12.): der Goal-Line-Stand auf der Feld-Iso-Buehne (61-30); reine Anzeige aus GF (32-03), kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "football"
+      ],
+      "inhalt": "Football Goal Line Iso (23.12., hash-aus): Torraum, Torlinie, Endzone, Linienduelle, Tackle, Ball auf der Feld-Iso-Buehne"
+    },
+    {
       "datei": "61-32-hockey-iso.js",
       "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
       "davor": 0,
@@ -1173,6 +1209,15 @@
       "davor": 0,
       "disziplinen": ["time-trial"],
       "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge; Sonden window.__arena (sondenTimeTrial)"
+    },
+    {
+      "datei": "64-09-zeitfahren-verletzung.js",
+      "anker": "  // ==================== ZEITFAHREN: VERLETZUNG ALS MOMENT",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Verletzung als Moment (Wurf aus vm am Kader, Wirkung, Unfall-Bild, Nachlese)"
     },
     {
       "datei": "64-07-spurt-huerden-schritt.js",
