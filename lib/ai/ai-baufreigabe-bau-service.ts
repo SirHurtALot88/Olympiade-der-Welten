@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
+import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { applyFacilityUpgrade, previewFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
@@ -41,7 +42,9 @@ export function waehleKiBauAusBaufreigabe(
   if (!stand.gedeckelt || stand.bau.nutzbar < 0.1) return null;
   const plan = buildAiTeamManagementPreview(gameState, teamId)?.buildingPlan ?? [];
   const merklisteZiele = kiMerklisteFuerTeam(gameState, teamId).length > 0;
-  const grenze = merklisteZiele ? Math.min(stand.bau.nutzbar, Math.max(0, 0.5 * stand.bau.gesamt - stand.bau.verbaut)) : stand.bau.nutzbar;
+  const freigabeGrenze = merklisteZiele ? Math.min(stand.bau.nutzbar, Math.max(0, 0.5 * stand.bau.gesamt - stand.bau.verbaut)) : stand.bau.nutzbar;
+  // Gebaeude als Luxus (Stempel `geldVerteilung`): erst der Kader und ein Puffer.
+  const grenze = Math.min(freigabeGrenze, kiBaugeldFuerTeam(gameState, teamId) ?? Number.POSITIVE_INFINITY);
   const kandidaten = plan
     .filter((row) => row.action === "upgrade_existing" || row.action === "build_new")
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));

@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(660px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
   border: 1px solid var(--bc-linie, var(--linie));
   border-radius: var(--bc-r, 0.625rem);
   overflow: hidden;
@@ -40,9 +40,15 @@
 .st-seite .soc { --f: var(--soc); }
 .st-seite .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
 .st-seite .bc-hero__mitte { justify-content: flex-start; }
+/* Vier Reiter nebeneinander (22.12.): die Unterzeile bricht um und die Reiter sind schmaler gepolstert, sonst blieb von „Vertrag im Detail“ nur „Vertrag im Det…“. */
+.st-seite .bc-hero__sub { white-space: normal; max-width: 19em; }
+.st-seite .bc-reiter { gap: 8px; padding-left: 14px; padding-right: 14px; }
+/* Der lange Titel bekommt mehr Platz (feste Anteile, nicht nach Inhalt: sonst schrumpfen Name und Reiter sich gegenseitig klein). */
+.st-seite .bc-hero__mitte .bc-reiter:nth-child(2) { flex-grow: 1.4; }
+.st-seite .bc-reiter__ic { width: 30px; height: 30px; font-size: 18px; }
 .st-seite button { font: inherit; color: inherit; cursor: pointer; }
 .st-seite button:disabled { cursor: default; }
-.st-nr { width: 2.1em; height: 2.1em; border-radius: 0.5em; display: grid; place-items: center; font-weight: 700; font-size: 1.15em; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--linie); color: var(--creme); }
+.st-nr { font-family: var(--schrift-zahl); line-height: 1; font-weight: 700; color: var(--creme); }
 .st-gk { font-size: 0.78em; letter-spacing: 0.13em; text-transform: uppercase; color: var(--leise); font-weight: 600; white-space: nowrap; }
 .st-leise { color: var(--leise); }
 .st-seite .plus { color: var(--gut); }
@@ -71,6 +77,8 @@
 .st-pille { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.55em; border-radius: 999px; border: 1px solid var(--linie-2); font-size: 0.86em; font-weight: 600; white-space: nowrap; color: var(--tinte); }
 .st-pille.farbe { border-color: var(--f); color: var(--f); background: color-mix(in srgb, var(--f) 12%, transparent); }
 .st-pille.farbe::before { content: ""; width: 0.6em; height: 0.6em; border-radius: 2px; background: var(--f); }
+.st-pille.vorstand { border-style: dashed; color: var(--tinte-2, #9aa7ba); }
+.st-pille.vorstand.passt { border-style: solid; border-color: var(--bereich-spe, #62d394); color: var(--bereich-spe, #62d394); }
 .st-knopf { flex: none; padding: 0.45em 1em; border-radius: 0.375em; border: 1px solid var(--linie-2); font-weight: 700; font-size: 1em; white-space: nowrap; color: var(--tinte); background: rgba(26, 34, 49, 0.9); }
 .st-knopf.haupt { background: var(--gold); color: #17120a; border-color: var(--gold); }
 .st-knopf:disabled { opacity: 0.5; }
@@ -79,6 +87,7 @@
 
 /* Angebote */
 .st-v-angebote { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(26em, 33em); }
+.st-karten { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9em; min-width: 0; min-height: 0; }
 .st-v-angebote.leer { grid-template-columns: minmax(0, 1fr) minmax(26em, 33em); }
 .st-angebot { border-top: 4px solid var(--f); }
 .st-angebot.gewaehlt { border-color: var(--gold); border-top-color: var(--f); box-shadow: 0 0 0 1px var(--gold), 0 12px 30px rgba(0, 0, 0, 0.5); }
@@ -112,6 +121,17 @@
 .st-art.aus b { color: var(--stumm); text-decoration: line-through; }
 .st-wenn { flex: 1; min-height: 6em; display: flex; flex-direction: column; padding: 0.5em 0.9em 0; }
 .st-wenn .kopf { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-size: 0.92em; }
+.st-teile .st-teilzeilen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.7em; padding: 0.4em 0 0.8em; }
+.st-teile .st-teilzeilen > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7em; padding: 0.55em 0.7em; border: 1px solid var(--linie-2); border-radius: 0.3em; background: color-mix(in srgb, var(--f, var(--gold)) 7%, transparent); }
+.st-teile .nr { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; border: 1px solid var(--f, var(--gold)); font-weight: 700; font-size: 0.95em; color: var(--tinte); }
+.st-teile .st-teilzeilen b { color: var(--tinte); }
+.st-teile .st-teilzeilen small { display: block; color: var(--leise); font-size: 0.82em; }
+/* Vertrag ohne Rang-Prämien: die vier Teile füllen die Karte, statt darunter eine leere Fläche zu lassen (M8). */
+.st-teile.voll { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-teile.voll .st-teilzeilen { min-height: 0; justify-content: flex-start; padding: 0; }
+.st-teile.voll .st-teilzeilen > div { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.st-teile.voll .st-teilzeilen b { font-size: 1.15em; }
+.st-teile.voll .st-teilzeilen small { font-size: 0.95em; line-height: 1.35; }
 .st-balken { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.35em; align-items: end; padding-top: 1.3em; position: relative; }
 .st-balken .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .st-balken .s { position: relative; border-radius: 0.2em 0.2em 0 0; background: color-mix(in srgb, var(--f, var(--gold)) 70%, #10141c); min-height: 2px; }
@@ -230,13 +250,15 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-fort .r0 { transform: translateX(-100%); }
 .st-zielunten { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.9em; align-items: end; }
 .st-verlaufbox { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 0.3em; }
-.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; border-bottom: 1px solid var(--linie-2); }
-.st-verlauf u.achse { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
-.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: 0; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
+.st-verlauf { position: relative; flex: 1; min-height: 3em; display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; align-items: end; padding-top: 1.2em; padding-left: 2.4em; background: linear-gradient(var(--linie-2), var(--linie-2)) bottom right / calc(100% - 2.3em) 1px no-repeat; }
+.st-verlauf u.achse { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; border-top: 1px solid rgba(244, 230, 196, 0.1); text-decoration: none; pointer-events: none; }
+.st-verlauf u.achse::before { content: attr(data-t); position: absolute; left: -2.9em; top: 0; transform: translateY(-50%); width: 2em; text-align: right; font-size: 0.8em; font-weight: 600; color: var(--leise); }
 .st-verlauf i { position: relative; display: block; background: var(--gut); border-radius: 2px 2px 0 0; opacity: 0.85; }
+.st-verlauf i.teil { background: var(--gold); }
+.st-verlauf i.leer { background: var(--warn); }
 .st-verlauf i.offen { background: rgba(244, 230, 196, 0.1); height: 8%; }
 .st-verlauf i b { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-size: 0.78em; font-weight: 700; color: var(--tinte); font-style: normal; white-space: nowrap; }
-.st-verlauf i.zielh { position: absolute; left: 0; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
+.st-verlauf i.zielh { position: absolute; bottom: calc((100% - 1.2em) * var(--h, 0)); left: 2.3em; right: 0; height: 0; background: none; border-top: 2px dashed var(--gold); border-radius: 0; opacity: 1; }
 .st-vtage { display: grid; grid-template-columns: repeat(var(--n, 20), 1fr); gap: 0.28em; padding-left: 2.4em; }
 .st-vtage span { text-align: center; font-size: 0.74em; color: var(--stumm); font-weight: 600; }
 .st-abrechnung { padding: 0.6em 0.9em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.08); text-align: right; display: flex; flex-direction: column; gap: 0.15em; }
@@ -298,4 +320,92 @@ table.st-profil td.stumm { color: var(--stumm); }
 @media (max-width: 1800px) {
   .st-v-angebote { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(24em, 28em); }
   .st-mess { grid-template-columns: 8.6em minmax(0, 1fr) 2.6em; }
+}
+
+/* TV-Gelder (22.12., Mockup marketing-preisgeld-21-12.html, Ansicht "tv") */
+.st-seite .tv-sicht { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.st-seite .tv-oben { grid-column: 1 / 3; min-width: 0; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.5fr) minmax(0, 1.05fr); gap: 0.9em; }
+.st-seite .tv-oben .st-inh { gap: 0.45em; }
+.st-seite .tv-gross-zeile { display: flex; align-items: flex-end; gap: 0.9em; }
+.st-seite .tv-gross { font-size: 3em; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+.st-seite .tv-gross small { font-size: 0.45em; }
+.st-seite .tv-gross.plus, .st-seite .tv-sicht b.plus { color: var(--gut); }
+.st-seite .tv-gross.minus, .st-seite .tv-sicht b.minus { color: var(--warn); }
+.st-seite .tv-klein { margin: 0; padding-bottom: 0.25em; font-size: 0.92em; color: var(--leise); }
+.st-seite .tv-klein b { color: var(--creme); }
+.st-seite .tv-skala { position: relative; height: 0.55em; border-radius: 999px; background: linear-gradient(90deg, var(--warn), #39404d 50%, var(--gut)); margin: 0.35em 0 0.2em; }
+.st-seite .tv-skala.gold { background: linear-gradient(90deg, #8a7335, var(--gold)); }
+.st-seite .tv-skala u { position: absolute; top: -0.15em; width: 2px; height: 0.85em; background: rgba(255, 255, 255, 0.55); transform: translateX(-50%); }
+.st-seite .tv-skala i { position: absolute; top: -0.3em; width: 0.3em; height: 1.15em; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; transform: translateX(-50%); }
+.st-seite .tv-skala-text { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.78em; color: var(--stumm); white-space: nowrap; }
+.st-seite .tv-spanne { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.7em; align-items: center; }
+.st-seite .tv-spanne > span { font-size: 0.78em; color: var(--stumm); white-space: nowrap; }
+.st-seite .tv-du { grid-column: 2; position: relative; height: 1.15em; font-size: 0.78em; }
+.st-seite .tv-du span { position: absolute; top: 0; color: var(--creme); white-space: nowrap; }
+.st-seite .tv-jahre { display: grid; gap: 0.3em; }
+.st-seite .tv-jahre div { padding: 0.2em 0.15em; text-align: center; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(0, 0, 0, 0.28); min-width: 0; }
+.st-seite .tv-jahre div.jetzt { border-color: var(--gold); }
+.st-seite .tv-jahre em { display: block; font-style: normal; font-size: 0.68em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); white-space: nowrap; }
+.st-seite .tv-jahre b { display: block; font-size: 1.2em; font-weight: 700; color: var(--creme); }
+.st-seite .tv-jahre b.plus { color: var(--gut); }
+.st-seite .tv-jahre b.minus { color: var(--warn); }
+.st-seite .tv-jahre span { display: block; font-size: 0.74em; color: var(--stumm); }
+.st-seite .tv-topfkopf { display: flex; font-size: 0.9em; color: var(--leise); gap: 0.5em; }
+.st-seite .tv-topfkopf span { flex-basis: 0; min-width: 0; white-space: nowrap; }
+.st-seite .tv-topfkopf b { color: var(--creme); }
+.st-seite .tv-topf { display: flex; min-height: 3.1em; border-radius: 0.375em; overflow: hidden; border: 1px solid var(--linie); }
+.st-seite .tv-topf i { display: flex; flex-direction: column; justify-content: center; flex-basis: 0; padding: 0 0.6em; font-style: normal; border-right: 2px solid #06080c; min-width: 0; white-space: nowrap; overflow: hidden; }
+.st-seite .tv-topf i b { font-size: 1.05em; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-topf i small { font-size: 0.76em; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-topf .s1 { background: #8a7335; color: #fff; }
+.st-seite .tv-topf .l1 { background: var(--gold); color: #17120a; }
+.st-seite .tv-topf .s2 { background: #3d5f8f; color: #fff; }
+.st-seite .tv-topf .l2 { background: var(--men); color: #06162b; }
+.st-seite .tv-kz { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5em; }
+.st-seite .tv-kz div { padding: 0.35em 0.7em; border: 1px solid var(--linie); border-radius: 0.375em; background: rgba(0, 0, 0, 0.28); min-width: 0; }
+.st-seite .tv-kz em { display: block; font-style: normal; font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--leise); }
+.st-seite .tv-kz b { display: block; font-size: 1.3em; font-weight: 700; color: #fff; white-space: nowrap; }
+.st-seite .tv-kz span { display: block; font-size: 0.8em; color: var(--leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.st-seite .tv-zl { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; padding: 0.18em 0; border-bottom: 1px solid var(--linie); }
+.st-seite .tv-zl small { color: var(--stumm); font-size: 0.82em; }
+.st-seite .tv-zl b { font-size: 1.1em; color: var(--creme); white-space: nowrap; }
+.st-seite .tv-zl.summe { border-bottom: 0; border-top: 1px solid var(--linie-2); }
+.st-seite .tv-kopfrechts { display: flex; gap: 0.45em; align-items: center; min-width: 0; }
+.st-seite .tv-kopfrechts .st-gk { overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-kopfrechts .st-knopf { padding: 0.15em 0.75em; font-size: 0.9em; }
+.st-seite .tv-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-seite .tv-koerper { flex: 1; min-height: 0; overflow: auto; display: grid; grid-auto-rows: minmax(1.55em, 1fr); }
+.st-seite .tv-zeile { display: grid; grid-template-columns: 3.2em minmax(0, 12em) minmax(0, 1fr) 5.2em 5.6em 6.6em 5.8em; gap: 0.6em; align-items: center; padding: 0 0.9em; border-bottom: 1px solid var(--linie); border-left: 3px solid transparent; }
+.st-seite .tv-zeile .re { text-align: right; white-space: nowrap; }
+.st-seite .tv-zeile.ich { background: rgba(240, 195, 90, 0.1); box-shadow: inset 0 0 0 1px rgba(240, 195, 90, 0.5); border-left-color: var(--gold); }
+.st-seite .tv-th { padding-top: 0.3em; padding-bottom: 0.3em; font-size: 0.78em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); }
+.st-seite .tv-th button { background: none; border: 0; padding: 0; text-align: left; font-weight: 700; text-transform: inherit; letter-spacing: inherit; white-space: nowrap; color: var(--leise); }
+.st-seite .tv-th button.re { text-align: right; }
+.st-seite .tv-th button.an { color: var(--gold); }
+.st-seite .tv-th { grid-template-columns: 4.1em minmax(0, 15.4em) minmax(0, 1fr) 6.66em 7.18em 8.46em 7.44em; }
+.st-seite .tv-th .q { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 2px; }
+.st-seite .tv-klub { display: flex; align-items: center; gap: 0.45em; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .tv-klub img { width: 1.25em; height: 1.25em; border-radius: 0.2em; object-fit: cover; flex: none; }
+.st-seite .tv-balken { display: flex; height: 0.65em; border-radius: 0.2em; overflow: hidden; background: rgba(244, 230, 196, 0.05); }
+.st-seite .tv-tabkarte .so { background: #8a7335; }
+.st-seite .tv-tabkarte .le { background: var(--gold); }
+.st-seite .tv-tabkarte.liga2 .so { background: #3d5f8f; }
+.st-seite .tv-tabkarte.liga2 .le { background: var(--men); }
+.st-seite .tv-schritte { justify-content: space-between; gap: 0.5em; overflow: auto; }
+.st-seite .tv-schritt { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 0.6em; align-items: start; }
+.st-seite .tv-schritt .n { width: 2em; height: 2em; border-radius: 0.5em; display: grid; place-items: center; font-weight: 700; color: var(--gold); border: 1px solid rgba(240, 195, 90, 0.5); background: rgba(0, 0, 0, 0.35); }
+.st-seite .tv-schritt > div > b { display: block; font-size: 1.02em; font-weight: 700; color: #fff; }
+.st-seite .tv-schritt > div > span { display: block; font-size: 0.92em; color: var(--leise); line-height: 1.3; }
+.st-seite .tv-schritt > div > span b { color: var(--creme); font-weight: 600; }
+.st-seite .tv-gewichte { display: inline-flex; gap: 0.2em; vertical-align: middle; }
+.st-seite .tv-gewichte i { font-style: normal; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 0.25em; background: var(--gold); color: #17120a; font-weight: 700; font-size: 0.9em; }
+.st-seite .tv-hinweisbox { padding: 0.5em 0.8em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.06); font-size: 0.9em; color: var(--leise); }
+.st-seite .tv-hinweisbox b { color: var(--gold); }
+
+/* Vier Reiter im Kopf: unter 2200px war „Vertrag im Detail“ abgeschnitten und der TV-Betrag
+   lag auf dem Titel. Der Betrag steht rechts in der Kachel „TV-Gelder“ ohnehin noch einmal. */
+@media (max-width: 2200px) {
+  .st-seite .bc-reiter { gap: 8px; }
+  .st-seite .bc-reiter__ti { font-size: 18px; }
+  .st-seite .bc-reiter__wert { display: none; }
 }

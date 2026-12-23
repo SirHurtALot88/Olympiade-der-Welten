@@ -15,6 +15,7 @@
   const ZF_RF_ETAPPEN_N=3;
   let ZF_RF_QA=null;                       // nur Messhebel/Test: erzwungener Satz (Array aus drei Etappen) oder null
   let zfRfSatz=null, zfRfIdx=0, zfRfSaat0=0, zfRfUebergang=false;
+  let ZF_KA_QA=null, zfKaFlag=false;   // ECHTE KARTE (Stempel zeitfahrenEchteKarte, 22.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_KN_QA=null, zfKnFlag=false;   // KONTAKT-NAEHE (Stempel zeitfahrenKontaktNaehe, 20.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_EP_QA=null, zfEpFlag=false;   // ETAPPEN-PROFIL (Stempel zeitfahrenEtappenProfil, 19.12.): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt)
   let ZF_EL_QA=null, zfElFlag=false;       // 20.12. (Stempel zeitfahrenEtappenLaenge): Messhebel null|true|false und das Umschlag-Feld des laufenden Spiels (nur mit Rundfahrt UND Abschnitten, s. zfElAn)
@@ -56,10 +57,11 @@
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
-    zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");
+    zfKaFlag=ZF_KA_QA!=null?!!ZF_KA_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKarte==="echt");
+    zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:zfKaFlag||!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");   // die echte Karte schliesst die echte Naehe ein (Kontakte in Metern derselben Karte)
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -154,11 +156,11 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
     zfAbsZurueck(a.abs);
-    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn;
+    zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn; zfKaFlag=!!a.ka;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
     zfRfEtappenZeit.length=0; for(const m of a.zeit)zfRfEtappenZeit.push(m);
@@ -278,6 +280,15 @@
     if(j-zfRfLadeSeit>=ZF_RF_LADE_S){ zfRfLadePruefen=false; zfRfLadeSeit=null; return false; }
     return true;
   }
+  // STANDBILD AM ETAPPENWECHSEL (22.12.): die Welt der naechsten Etappe braucht beim ersten Zeichnen Sekunden (Wegsuche, Boden), der Browser steht so lange. Darum erst
+  // die Tafel erscheinen lassen (0,6 s nicht zeichnen), dann bauen; die Bauzeit zaehlt nicht auf die Tafel. Nur Anzeige (Wanduhr), rennT steht waehrend der Tafel ohnehin.
+  function zfRfTafelZeichnen(zeichnen){
+    const t=zfRfTafel;
+    if(!t||t.gebaut){ zeichnen(); return; }
+    const a=zfRfJetzt(); if(t.seit==null)t.seit=a;
+    if(a-t.seit<0.6)return;
+    zeichnen(); t.gebaut=true; t.bis+=zfRfJetzt()-a;
+  }
   // Weiter-Knopf der Tafel (HUD) und Messhebel.
   function zfRfTafelWeiter(){ const war=!!zfRfTafel; zfRfTafel=null; return war; }
   // Beschreibung einer Etappe fuer die Anzeige: Art, Typ, Gebiet und bei Berg-Etappen das Profil (Berge, Huegel, Bergankunft, Hoehenlinie in Metern).
@@ -363,8 +374,12 @@
   const zfRfSchattenAn=()=>zfRfGridAn();
   const zfRfGleichAn=()=>zfRfGridAn()&&zfRfModus()==="team";
   const zfRfSog=new WeakMap(), zfRfGleichW=new WeakMap();
-  const zfRfL=()=>zfIso()?zfIsoWelt().L:ZF_RF_WELT_L;
+  // EINE KARTE FUER RECHNUNG, BUCHUNG UND BILD (Stempel zeitfahrenEchteKarte, 22.12.): Laenge und Fuesse kommen aus der Karte des Rennens (zfSimWelt, 61-09),
+  // auch ohne Browser und in jeder Ansicht. Ohne Stempel wie vorher: die Buchung (ohne Kulisse) rechnet auf ZF_RF_WELT_L und flach, die Iso-Ansicht auf ihrer Karte.
+  const zfRfEcht=()=>zfRfAn()&&zfKaFlag;
+  const zfRfL=()=>zfRfEcht()?zfSimWelt().L:zfIso()?zfIsoWelt().L:ZF_RF_WELT_L;
   function zfRfFuss(u){
+    if(zfRfEcht()){ const f=zfIsoFuss(u,-1,zfSimWelt()); return [f.gx,f.gy]; }
     if(zfIso()){ const f=zfIsoFuss(u,-1); return [f.gx,f.gy]; }
     return [u.pos*ZF_RF_WELT_L,((u.bahnZ+0.5)/BAHNEN_N()-0.5)*1.9];
   }
@@ -669,7 +684,7 @@
     }
     return q;
   }
-  function zfRfR7Breit(u){ try{ const w=zfIsoWelt(); return !w.gemalt||zfHHalbBreite(w.EXT+u.pos*w.L)>=ZF_RF_R7.breitMin; }catch(err){ return true; } }
+  function zfRfR7Breit(u){ try{ const w=zfRfEcht()?zfSimWelt():zfIsoWelt(); return !w.gemalt||zfHHalbBreite(w.EXT+u.pos*w.L)>=ZF_RF_R7.breitMin; }catch(err){ return true; } }
   function zfRfR7Rennen(){ let R=zfRfR7Rn.get(LAEUFER); if(!R){ R={gruppen:[],vor:new Map(),lastEinb:-99,nAbl:0,nUeber:0,nFuehr:0,maxGruppe:0}; zfRfR7Rn.set(LAEUFER,R); } return R; }
   function zfRfR7Schritt(dt){
     if(!zfRfR7An())return;

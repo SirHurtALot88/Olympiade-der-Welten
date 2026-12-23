@@ -1,0 +1,174 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { deserialize, serialize } from "node:v8";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { PersistedSaveGame } from "@/lib/persistence/types";
+
+/**
+ * Der Rechen-Thread und der Abschluss selbst sind hier Attrappen: geprüft wird, was der Server-Prozess drumherum zusagt (genau einmal
+ * schreiben, nur auf unverändertem Stand, Rückfall auf den bisherigen Weg). Der Abschluss im Thread rechnet hier nur „Kasse des ersten Klubs + 100“.
+ */
+const lauf = vi.hoisted(() => ({ gestartet: 0, verhalten: "rechnet" as "rechnet" | "stuerzt" | "haengt", waehrenddessen: null as null | (() => void) }));
+const alterWeg = vi.hoisted(() => vi.fn(async () => ({ ok: true, applied: true, auditLogId: "alter-weg" })));
+
+vi.mock("node:worker_threads", async (original) => {
+  const { EventEmitter } = await import("node:events");
+  class Attrappe extends EventEmitter {
+    constructor(_pfad: string, optionen: { workerData: { stand: Uint8Array } }) {
+      super();
+      lauf.gestartet += 1;
+      const save = deserialize(optionen.workerData.stand) as PersistedSaveGame;
+      setTimeout(() => {
+        const dazwischen = lauf.waehrenddessen;
+        lauf.waehrenddessen = null;
+        dazwischen?.();
+        if (lauf.verhalten === "haengt") return;
+        if (lauf.verhalten === "stuerzt") return void this.emit("error", new Error("out of memory"));
+        const gameState = { ...save.gameState, teams: save.gameState.teams.map((team, i) => (i === 0 ? { ...team, cash: team.cash + 100 } : team)) };
+        this.emit("message", { ok: true, ergebnis: { ok: true, applied: true, auditLogId: "nebenlauf" }, daten: new Uint8Array(serialize(gameState)) });
+      }, 20);
+    }
+    terminate() {
+      return Promise.resolve(0);
+    }
+  }
+  const echt = await original<typeof import("node:worker_threads")>();
+  return { ...echt, default: { ...echt, Worker: Attrappe }, Worker: Attrappe };
+});
+
+vi.mock("@/lib/season/matchday-progress-service", () => ({
+  ADVANCE_MATCHDAY_CONFIRM_TOKEN: "ADVANCE_LOCAL_MATCHDAY",
+  previewMatchdayAdvance: vi.fn(async () => ({ canApply: true })),
+  executeMatchdayAdvance: alterWeg,
+}));
+vi.mock("@/lib/ai/ai-preseason-background-service", () => ({ starteKiMittelFensterLaufImHintergrund: vi.fn() }));
+
+const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
+const { createSaveRepository } = await import("@/lib/persistence/save-repository");
+const { fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor } = await import("@/lib/season/abschluss-nebenlauf");
+
+const { letzterAbschluss } = await import("@/lib/season/abschluss-verlauf");
+
+const persistence = createPersistenceService();
+const { save } = persistence.bootstrapSingleplayerSave();
+const spiel = { saveId: save.saveId, seasonId: save.gameState.season.id };
+const klick = () => fuehreAbschlussAus({ ...spiel, source: "sqlite", execute: true, confirm: "ADVANCE_LOCAL_MATCHDAY" });
+const aufDerPlatte = () => createSaveRepository().getSaveById(save.saveId)!.gameState;
+const stand = () => persistence.getSaveById(save.saveId)!.gameState;
+const setzeKasse = (index: number, cash: number) => {
+  const gs = stand();
+  persistence.saveSingleplayerState(save.saveId, { ...gs, teams: gs.teams.map((team, i) => (i === index ? { ...team, cash } : team)) });
+};
+
+describe("Spieltagsabschluss im Nebenlauf", () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF", "an");
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "0");
+    lauf.gestartet = 0;
+    lauf.verhalten = "rechnet";
+    lauf.waehrenddessen = null;
+    alterWeg.mockClear();
+    setzeKasse(0, 1);
+  });
+
+  it("schreibt beim Vorrechnen nichts, der Klick uebernimmt ohne neue Rechnung", async () => {
+    expect(await rechneAbschlussVor(spiel)).toBe(true);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(1);
+    expect((await klick()).auditLogId).toBe("nebenlauf");
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(lauf.gestartet).toBe(1);
+  });
+
+  it("rechnet neu, wenn nach dem Vorrechnen jemand schreibt, und behaelt dessen Aenderung", async () => {
+    await rechneAbschlussVor(spiel);
+    setzeKasse(1, 55);
+    await klick();
+    expect(aufDerPlatte().teams[1]!.cash).toBe(55);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(lauf.gestartet).toBe(2);
+  });
+
+  it("rechnet neu, wenn waehrend der Rechnung jemand schreibt", async () => {
+    lauf.waehrenddessen = () => setzeKasse(1, 77);
+    await klick();
+    expect(aufDerPlatte().teams[1]!.cash).toBe(77);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(lauf.gestartet).toBe(2);
+    expect(alterWeg).not.toHaveBeenCalled();
+  });
+
+  it("schreibt beim Doppelklick genau einmal", async () => {
+    const [a, b] = await Promise.all([klick(), klick()]);
+    expect(a).toBe(b);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(101);
+    expect(lauf.gestartet).toBe(1);
+  });
+
+  it("nimmt den bisherigen Weg, wenn der Thread abstuerzt, haengt oder der Speicher knapp ist", async () => {
+    lauf.verhalten = "stuerzt";
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    lauf.verhalten = "haengt";
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", "50");
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    lauf.verhalten = "rechnet";
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "999999999");
+    lauf.gestartet = 0;
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    expect(lauf.gestartet).toBe(0);
+    expect(aufDerPlatte().teams[0]!.cash).toBe(1);
+  });
+
+  it("bleibt zur Saisonmitte und am Saisonende beim bisherigen Weg", async () => {
+    const spieltage = stand().season.matchdayIds;
+    for (const matchdayId of [spieltage[Math.floor(spieltage.length / 2) - 1]!, spieltage.at(-1)!]) {
+      const gs = stand();
+      persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId } });
+      expect(await rechneAbschlussVor(spiel)).toBe(false);
+      expect((await klick()).auditLogId).toBe("alter-weg");
+    }
+    expect(lauf.gestartet).toBe(0);
+    const gs = stand();
+    persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: spieltage[0]! } });
+  });
+
+  it("vermerkt fuer /api/health, welchen Weg der Klick genommen hat und warum den alten", async () => {
+    await rechneAbschlussVor(spiel);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "vorgerechnet", grund: null });
+    setzeKasse(0, 1);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "nebenlauf", grund: null });
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "999999999");
+    setzeKasse(0, 1);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "alter-weg", grund: "zu wenig Speicher" });
+    expect(typeof letzterAbschluss()!.dauerSekunden).toBe("number");
+  });
+
+  it("laesst sich abschalten", async () => {
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF", "aus");
+    expect(await rechneAbschlussVor(spiel)).toBe(false);
+    expect((await klick()).auditLogId).toBe("alter-weg");
+    expect(lauf.gestartet).toBe(0);
+  });
+
+  it("reicht dem Thread jeden NEXT_PUBLIC-Schalter weiter, den der Server-Code liest", () => {
+    const gelesen = new Set<string>();
+    const suche = (ordner: string) => {
+      for (const eintrag of readdirSync(ordner, { withFileTypes: true })) {
+        const pfad = path.join(ordner, eintrag.name);
+        if (eintrag.isDirectory()) suche(pfad);
+        else if (/\.tsx?$/.test(eintrag.name)) {
+          for (const treffer of readFileSync(pfad, "utf8").matchAll(/process\.env\.(NEXT_PUBLIC_OLY_[A-Z0-9_]+)/g)) gelesen.add(treffer[1]!);
+        }
+      }
+    };
+    suche(path.resolve(process.cwd(), "lib"));
+    gelesen.delete("NEXT_PUBLIC_OLY_BUILD_SHA");
+    gelesen.delete("NEXT_PUBLIC_OLY_BUILD_DATE");
+    const weitergereicht = new Set(Object.keys(gebauteSchalter()));
+    expect([...gelesen].filter((name) => !weitergereicht.has(name))).toEqual([]);
+  });
+});

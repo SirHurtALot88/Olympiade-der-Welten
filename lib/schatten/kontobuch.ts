@@ -27,7 +27,15 @@ export type KontoArt =
   | "verwaltung"
   | "zinsen"
   | "handgeld"
+  | "kredit_aufnahme"
+  | "kredit_zins"
+  | "kredit_tilgung"
+  | "klubkredit_aufnahme"
+  | "klubkredit_zins"
+  | "klubkredit_tilgung"
   | "abfindung"
+  | "gebaeude_bau"
+  | "gebaeude_unterhalt"
   | "abloese_gezahlt"
   | "abloese_erhalten"
   | "apron_gezahlt"
@@ -43,7 +51,15 @@ export const KONTO_ARTEN: Record<KontoArt, { klasse: KontoKlasse; loch: boolean;
   verwaltung: { klasse: "senke", loch: false, text: "Verwaltung" },
   zinsen: { klasse: "senke", loch: false, text: "Zinsen auf Schulden" },
   handgeld: { klasse: "senke", loch: false, text: "Handgeld an Spieler aus dem freien Pool" },
+  kredit_aufnahme: { klasse: "quelle", loch: false, text: "Bankkredit aufgenommen (Stempel kaderSicherung)" },
+  kredit_zins: { klasse: "senke", loch: false, text: "Kreditzins an die Bank" },
+  kredit_tilgung: { klasse: "senke", loch: false, text: "Kredittilgung an die Bank" },
+  klubkredit_aufnahme: { klasse: "umlauf", loch: false, text: "Kredit von einem unserer Klubs (Stempel geldverleiher)" },
+  klubkredit_zins: { klasse: "umlauf", loch: false, text: "Kreditzins an einen unserer Klubs" },
+  klubkredit_tilgung: { klasse: "umlauf", loch: false, text: "Kredittilgung an einen unserer Klubs" },
   abfindung: { klasse: "senke", loch: false, text: "Abfindung an einen Spieler mit laufendem Vertrag, den der Klub loswird (Stempel geldKreislauf)" },
+  gebaeude_bau: { klasse: "senke", loch: false, text: "Ausbaustufe gebaut (Stempel geldVerteilung)" },
+  gebaeude_unterhalt: { klasse: "senke", loch: false, text: "Unterhalt und Pflege des Ausbaus" },
   apron_gezahlt: { klasse: "umlauf", loch: false, text: "Apron-Abgabe gezahlt (Stempel apronRegel, Topf bleibt in der Liga)" },
   apron_erhalten: { klasse: "umlauf", loch: false, text: "Apron-Ausgleich erhalten" },
   abloese_gezahlt: { klasse: "umlauf", loch: false, text: "Ablöse gezahlt" },

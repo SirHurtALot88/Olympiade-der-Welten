@@ -50,6 +50,7 @@ import {
   buildTeamMoraleMap,
   declineContractDissolution,
   DISSOLUTION_MORALE_THRESHOLD,
+  offeneFolgejahre,
   type ContractDissolutionOffer,
 } from "@/lib/morale/contract-dissolution-service";
 
@@ -284,7 +285,8 @@ export function decideAiContractDissolution(input: {
 
   // VERKAUF OHNEHIN GEPLANT (24.11.): Behalten steht gar nicht zur Wahl — die Frage ist nur, WIE er geht. Die Aufloesung
   // ist der billigere Weg (Teilverzicht auf den Rest-Buyout), also wird sie angenommen. Die Pleite-Wache oben gilt weiter.
-  if (input.renewal?.verkaufGeplant === true) {
+  // Nicht ohne Erloes (Stempel `aufloesungOhneMarktwert`): dann ist der Verkauf nicht gleich viel wert, die Abwaegung unten entscheidet mit dem neuen Betrag.
+  if (input.renewal?.verkaufGeplant === true && !offer.ohneMarktwert) {
     return {
       ...basis,
       decision: "accepted",
@@ -449,7 +451,7 @@ export function applyAiContractDissolutions(input: {
         offer,
         marketValue,
         salary: rosterEntry.salary ?? 0,
-        remainingYears: Math.max(0, (rosterEntry.contractLength ?? 0) - 1),
+        remainingYears: offeneFolgejahre(gameState, rosterEntry.contractLength),
         purchasePrice:
           typeof rosterEntry.purchasePrice === "number" && Number.isFinite(rosterEntry.purchasePrice)
             ? rosterEntry.purchasePrice

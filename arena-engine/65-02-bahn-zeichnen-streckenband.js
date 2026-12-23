@@ -1,4 +1,8 @@
   function zeichneSpurt(){
+    if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveZeichnen(); return; }   // Takeshi-Pool (63-12): eigene Iso-Welt
+    // <hash-aus> SPURT ISO (65-03): nur mit Schalter, reine Anzeige
+    if(spiIsoAn()){ spiZeichnen(); return; }
+    // </hash-aus>
     zeichneBoden();
     // DIE HATZ (s. BAHN_FLAGS/stepSpurtHatz): nur die zusaetzliche Bedrohungs-Zeichnung,
     // ohne `bahnHatzAktiv` ist das ein No-Op -- die Figuren selbst zeichnet der Rest dieser
@@ -78,7 +82,7 @@
     // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
-    // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
+    // Team (`bahnEigeneSeite`), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
     // Teamfarbe ueber dem Kopf (Teamzugehoerigkeit bleibt lesbar), der Name steht weiter im Ticker und der Wertung.
     // Liest nur u.pos/u.seite/u.fertig/u.raus, schreibt nichts zurueck; Menge in WeakSet-freier Lokalvariable je Bild.
     const takeshiHaupt=new Set();
@@ -91,6 +95,7 @@
         ga:ctx.globalAlpha,ta:ctx.textAlign,tb:ctx.textBaseline,lj:ctx.lineJoin,fi:ctx.filter});
     };
     const bahnTextMerkF=bahnTextMerk(true), bahnTextMerkS=bahnTextMerk(false);
+    const takeshiStartListe=[];   // Takeshi: wer noch am Start steht (takeshiStartfeldZeichnen, 61-04)
     // FOLGEKAMERA (Rework 16.11.): Startnummer = Platz in der Startreihenfolge, dieselbe Zaehlung wie die Chips der
     // Laeuferwahl (zeitfahrenFokusReihe). Wer nicht der Fokus ist, traegt im Bild nur dieses Namensschild.
     const zfNr=new Map();
@@ -465,8 +470,9 @@
       // nach der Laeuferschleife gezeichnet (`bahnSpaeteTexte`) -- sonst malte jeder spaeter
       // gezeichnete Laeufer (Nachbarbahn, Staffel-Wartereihe, Takeshi-Pulk) seinen Sprite ueber die
       // Etiketten der frueheren. Position, Schrift, Farbe, Kontur und Deckkraft sind unveraendert.
-      bahnTextAus=podLesbar&&u.seite!==0&&u.fertig==null&&!takeshiHaupt.has(u);
+      bahnTextAus=podLesbar&&u.seite!==bahnEigeneSeite()&&u.fertig==null&&!takeshiHaupt.has(u);
       if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);   // Takeshi-Pod: Marke/Bodenring (61-04)
+      if(takeshiAmStart(u)){ takeshiStartListe.push({u,x,y}); bahnTextAus=true; }   // am Start: gesammelt statt gestapelt
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
@@ -561,7 +567,7 @@
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
     // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
-    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (`bahnEigeneSeite`), Fuehrende, Rest.
     // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
     // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
     // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
@@ -579,7 +585,7 @@
         if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
         it.idx.push(i);
       }
-      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===bahnEigeneSeite()?1:(takeshiHaupt.has(u)?2:3));
       const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
       // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
       const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
@@ -653,6 +659,7 @@
       }
       ctx.restore();
     }
+    if(takeshiStartListe.length)takeshiStartfeldZeichnen(takeshiStartListe);
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);

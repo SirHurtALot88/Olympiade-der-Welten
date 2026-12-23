@@ -9,13 +9,16 @@
  * den Standard-Konditionen des Vertragsdienstes zum Stand von dann. Geht es nicht (Spieler schon weg, Vorstand, Kasse), faellt die Vormerkung mit
  * einer Zeile im Verlauf weg: sie liegt nie liegen.
  *
- * Nicht geaendert: Verlaengern bleibt auf das LETZTE Vertragsjahr beschraenkt (Chris 28.11., kein vorzeitiges Verlaengern), Mindestlaufzeit 2 und
- * „einmal je Saison“ in der Saison gelten wie bisher.
+ * Laengere Vertraege lassen sich nur mit dem Stempel `fruehVerlaengern` vormerken (Chris 23.12., vorzeitig verlaengern); die neue Laufzeit muss dann
+ * nach der Alterung laenger sein als der Rest. Mindestlaufzeit 2 und „einmal je Saison“ in der Saison gelten wie bisher.
  */
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { applyContractRenewalAction, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { fruehSperrGrund } from "@/lib/contracts/frueh-verlaengern";
+import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
+import { bisEinschlText, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 export { vertragsFensterLiegtVoraus };
 
@@ -41,7 +44,7 @@ export function istVerlaengerungVorgemerkt(gameState: GameState, teamId: string,
   return verlaengerungVormerkungenFuer(gameState, teamId).some((eintrag) => eintrag.activePlayerId === activePlayerId);
 }
 
-/** Merkt die Verlaengerung eines Spielers im letzten Vertragsjahr vor. Rein. */
+/** Merkt die Verlaengerung eines Spielers vor (letztes Vertragsjahr, mit `fruehVerlaengern` auch frueher). Rein. */
 export function merkeVerlaengerungVor(
   gameState: GameState,
   input: { teamId: string; activePlayerId: string; laufzeit: number },
@@ -50,8 +53,11 @@ export function merkeVerlaengerungVor(
   if (!vertragsFensterLiegtVoraus(gameState)) return { ok: false, grund: "vertraege_offen_direkt_verlaengern" };
   const eintrag = gameState.rosters.find((roster) => roster.id === input.activePlayerId);
   if (!eintrag || eintrag.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
-  if ((eintrag.contractLength ?? 1) > 1) return { ok: false, grund: "nicht_letztes_vertragsjahr" };
+  const rest = eintrag.contractLength ?? 1;
   const laufzeit = Math.round(input.laufzeit);
+  if (rest > 1 && !(fruehVerlaengernAktivFuer(gameState) && !fruehSperrGrund(gameState, eintrag))) return { ok: false, grund: "nicht_letztes_vertragsjahr" };
+  // Die Alterung zieht vor der Ausfuehrung eine Saison ab: die neue Laufzeit muss dann noch laenger sein als der Rest.
+  if (rest > 1 && laufzeit < rest) return { ok: false, grund: "laufzeit_ungueltig" };
   if (!Number.isFinite(laufzeit) || laufzeit < 1 || laufzeit > 5) return { ok: false, grund: "laufzeit_ungueltig" };
   if (istVerlaengerungVorgemerkt(gameState, input.teamId, input.activePlayerId)) return { ok: false, grund: "schon_vorgemerkt" };
   const vormerkung: VerlaengerungVormerkung = {
@@ -172,8 +178,8 @@ export function fuehreVerlaengerungVormerkungenAus(input: { saveId: string; pers
         type: "transfer" as const,
         message:
           e.ergebnis === "verlaengert"
-            ? `Vorgemerkte Verlängerung ausgeführt: ${wer}, ${vormerkung?.laufzeit ?? "?"} Saison(s).`
-            : `Vorgemerkte Verlängerung entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`,
+            ? `Zugesagte Verlängerung ausgeführt: ${wer}, ${bisEinschlText(vertragsEndSaisonFuerSpieler(nachher.gameState, e.playerId, e.teamId))}.`
+            : `Zugesagte Verlängerung entfallen: ${wer}, ${vormerkGrundText(e.grund)}.`,
         createdAt: new Date().toISOString(),
       };
     });

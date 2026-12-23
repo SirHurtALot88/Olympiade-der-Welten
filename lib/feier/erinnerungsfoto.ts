@@ -11,6 +11,9 @@
  * Slug und den Platz fest, beim ZEICHNEN gilt der aktuelle Figuren-Index. Die Aufstellung (vorn kleine Figuren und Aufsteller, hinten
  * grosse Figuren) rechnet mit dem Index von HEUTE und friert die Plaetze ein.
  */
+import { aufAbErgebnis } from "@/lib/season/auf-abstieg";
+import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import fussabdruckJson from "@/data/generated/figuren-fussabdruck.json";
 import { getFigurSpriteBySlug } from "@/lib/data/figurenSprites";
 import type {
@@ -111,6 +114,8 @@ export type ErinnerungsfotoEingabe = {
   kader: (teamId: string) => readonly FeierKaderSpieler[];
   /** Menschliche Teams in fester Reihenfolge (jedes bekommt sein Mannschaftsfoto). */
   menschlicheTeamIds: readonly string[];
+  /** Playoff-Saison: die Duelle (`playoffErgebnisFuer`); fehlt/`null` = 3 Aufsteiger. */
+  playoff?: readonly LeagueMovementPlayoffRecord[] | null;
 };
 
 function gruppe(zeile: FeierTabellenZeile, k: number, kader: readonly FeierKaderSpieler[], opt: AufstellungOpt, nur?: number): ErinnerungsGruppe {
@@ -173,8 +178,8 @@ function baueMannschaftsfoto(e: ErinnerungsfotoEingabe, zeile: FeierTabellenZeil
     ],
     requisiten,
   };
-  // Aufstieg: Liga 2, Platz 1 bis 3 (Tabellenregel, `RELEGATION_COUNT` = 3; die Auf- und Abstiegsbuchung kommt erst danach).
-  if (liga === 2 && rang >= 1 && rang <= 3) foto.aufstieg = true;
+  // Aufstieg nach Tabelle bzw. Playoff (`lib/season/auf-abstieg.ts`); die Auf- und Abstiegsbuchung kommt erst danach.
+  if (liga === 2 && rang >= 1 && aufAbErgebnis({ liga, rank: rang, ligaGroesse: LEAGUE_SIZE, teamId: zeile.teamId, playoff: e.playoff }).aufstieg) foto.aufstieg = true;
   return foto;
 }
 

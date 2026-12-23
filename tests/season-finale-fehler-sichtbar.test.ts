@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const PANEL = read("app/foundation/season-v2/FoundationSeasonFinalePanel.tsx");
 const BODY = read("app/foundation/FoundationShellRouterBody.tsx");
-const CSS = read("app/globals.css");
+const CSS = read("app/foundation/season-v2/season-finale.css");
 
 describe("Saisonabschluss: der Knopf darf nicht stumm scheitern", () => {
   it("kennt das Panel ueberhaupt ein Fehlerfeld", () => {
@@ -44,7 +44,7 @@ describe("Saisonabschluss: der Knopf darf nicht stumm scheitern", () => {
 
   it("reicht der Router den Fehler an die Seite durch", () => {
     // Der Wert lag im Router bereit und ging nur ans Cockpit — hier ist der zweite Empfaenger.
-    expect(BODY).toContain("workflowError={preSeasonWorkflowError}");
+    expect(BODY).toContain("workflowError={preSeasonWorkflowError ?? props.seasonTransitionError ?? null}");
   });
 
   it("nennt offene Blocker im Klartext statt als Servercode", () => {

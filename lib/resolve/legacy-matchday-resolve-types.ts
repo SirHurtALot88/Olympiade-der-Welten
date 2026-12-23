@@ -1,4 +1,7 @@
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
+import type { EinsatzWertTeile } from "@/lib/data/olyDataTypes";
+import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
@@ -75,6 +78,9 @@ export type PlayerPerformancePreview = {
   isTop10: boolean;
   isMvpCandidate: boolean;
   storyWeight?: number;
+  /** Erwartete PP und Zerlegung des Wettkampfwerts (s. `PlayerDisciplinePerformanceRecord`); reine Anzeige, nur in Battle-Saves. */
+  erwartetePp?: number;
+  wertTeile?: EinsatzWertTeile;
 };
 
 export type DisciplineHighlightCandidate = {
@@ -241,6 +247,8 @@ export type DisciplineTeamResolvePreview = {
   momente?: ArenaMomentEintrag[] | null;
   /** ANZEIGE-ZAHL (21.11., Spieltagswertung): Zeitsumme bzw. besiegte Gegner, s. `ErgebnisAnzeigeZahl`. */
   ergebnisAnzeige?: ErgebnisAnzeigeZahl | null;
+  /** WARUM-ZERLEGUNG (22.12., lib/resolve/ergebnis-teile.ts): woher der Wert dieser Seite kommt; reine Nachlese, nie Teil der Wertung. */
+  teile?: ErgebnisTeile | null;
   /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle, nach dem diese Arena-Zeile gebucht ist. */
   wertungsModus?: "team" | "solo" | null;
   /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
@@ -330,6 +338,8 @@ export type DisciplineResolvePreview = {
   highlightCandidates: DisciplineHighlightCandidate[];
   /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): echte Koerperkontakte dieser Disziplin aus der Arena-Rechnung (Zeitfahren); reine Nachlese, fehlt ohne Kontakte. */
   begegnungen?: Begegnung[];
+  /** Rohwert -> gebuchte PP dieses Spieltags ohne Spieler (lib/resolve/pp-tages-kurve.ts), nur fuer die laufende Arena-Anzeige. */
+  ppTagesKurve?: PpTagesKurve;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter dieser Disziplin (Zeitfahren, TDM); reine Nachlese, fehlt ohne Karten. */
   karten?: Karte[];
 };

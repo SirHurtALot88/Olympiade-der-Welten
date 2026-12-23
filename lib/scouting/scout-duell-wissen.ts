@@ -9,7 +9,10 @@
  * Blatt-Modul ohne Pipeline-Importe (liest `scout-wissen.ts`), damit Reveal-Stand, KI-Sicht und Aufträge-Seite es ohne Importkreis nutzen.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { scoutDuellFuer } from "@/lib/resolve/scout-duell";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { disziplinAttribute, duellKontakt, oeffneScoutMappe, schreibeScoutEintraege, type ScoutMappe } from "@/lib/scouting/scout-kraft";
 import { SCOUT_DUELL_GEWINN, SCOUT_DUELL_JE_TEAM_MAX, SCOUT_DUELL_MAX, SCOUT_WISSENSSTUFE } from "@/lib/scouting/scout-auftrag-tabelle";
 import { scoutWissenVerlorenStufen } from "@/lib/scouting/scout-wissen";
 
@@ -56,7 +59,9 @@ export function scoutDuellSicherheiten(gameState: GameState, teamId: string, akt
  * Spieltags wird nicht noch einmal erhöht) und ohne Stempel dieselbe Referenz. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
  */
 export function lerneAusDuellen(gameState: GameState, matchdayId: string): GameState {
-  if (!scoutDuellAktivFuer(gameState)) return gameState;
+  // SCOUT-KRAFT (22.12.) ersetzt die alte Duell-Regel: +15 % je Duell, zuerst die Attribute der gespielten Disziplin.
+  const kraft = scoutKraftAktivFuer(gameState);
+  if (!kraft && !scoutDuellAktivFuer(gameState)) return gameState;
   const seasonState = gameState.seasonState;
   const saisonId = gameState.season.id;
   const ergebnisIds = new Set((seasonState.matchdayResults ?? []).filter((e) => e.seasonId === saisonId && e.matchdayId === matchdayId).map((e) => e.id));
@@ -71,6 +76,7 @@ export function lerneAusDuellen(gameState: GameState, matchdayId: string): GameS
   if (eingesetzt.size === 0) return gameState;
   const paarungen = (seasonState.schedule ?? []).filter((f) => f.matchdayId === matchdayId);
   if (paarungen.length === 0) return gameState;
+  if (kraft) return lerneKraftAusDuellen(gameState, matchdayId, paarungen, ergebnisIds);
 
   const index = (gameState.season.matchdayIds ?? []).indexOf(matchdayId);
   const spieltag = index >= 0 ? index + 1 : gameState.season.currentMatchday;
@@ -110,4 +116,32 @@ export function lerneAusDuellen(gameState: GameState, matchdayId: string): GameS
     lerne(paarung.awayTeamId, paarung.homeTeamId);
   }
   return geaendert ? { ...gameState, seasonState: { ...seasonState, scoutDuellByTeamId: alle } } : gameState;
+}
+
+/** Scout-Kraft: jedes Team der Paarungen deckt die eingesetzten Gegner weiter auf. Nie zweimal je Spieltag. */
+function lerneKraftAusDuellen(gameState: GameState, matchdayId: string, paarungen: ReadonlyArray<{ homeTeamId: string; awayTeamId: string }>, ergebnisIds: ReadonlySet<string>): GameState {
+  const schluessel = `${gameState.season.id}:${matchdayId}`;
+  if (gameState.seasonState.scoutWissen?.duelle === schluessel) return gameState;
+  // Je Team: eingesetzte Spieler und die Attribute ihrer Disziplinen (stärkstes Gewicht zuerst).
+  const einsaetze = new Map<string, Map<string, PlayerGeneratorAttributeKey[]>>();
+  for (const leistung of gameState.seasonState.playerDisciplinePerformances ?? []) {
+    if (!ergebnisIds.has(leistung.matchdayResultId)) continue;
+    let team = einsaetze.get(leistung.teamId);
+    if (!team) einsaetze.set(leistung.teamId, (team = new Map()));
+    const bisher = team.get(leistung.playerId) ?? [];
+    team.set(leistung.playerId, [...bisher, ...disziplinAttribute(leistung.disciplineId).filter((a) => !bisher.includes(a))]);
+  }
+  const mappen = new Map<string, ScoutMappe>();
+  const lerne = (lernerId: string, gegnerId: string) => {
+    const gesehen = einsaetze.get(gegnerId);
+    if (!gesehen) return;
+    let mappe = mappen.get(lernerId);
+    if (!mappe) mappen.set(lernerId, (mappe = oeffneScoutMappe(gameState, lernerId)));
+    for (const [playerId, zuerst] of gesehen) duellKontakt(mappe, playerId, zuerst);
+  };
+  for (const paarung of paarungen) {
+    lerne(paarung.homeTeamId, paarung.awayTeamId);
+    lerne(paarung.awayTeamId, paarung.homeTeamId);
+  }
+  return schreibeScoutEintraege(gameState, new Map([...mappen].map(([teamId, mappe]) => [teamId, mappe.eintraege] as const)), { duelle: schluessel });
 }

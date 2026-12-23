@@ -193,7 +193,7 @@
   --ph: calc(2.1 * var(--tsu));
   position: relative;
   display: grid;
-  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(4.8 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
   gap: calc(0.5 * var(--tsu));
   align-items: center;
   flex: 1;
@@ -298,6 +298,13 @@ span.tue-th {
   width: calc(1.1 * var(--tsu));
   height: calc(1.1 * var(--tsu));
 }
+/* Spannen-Spiel: „16 bis 36“ steht in einer Zeile, die Vertragsspalte gibt die Breite ab. */
+.tue-tab--spannen .tue-kr {
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
+}
+.tue-tab--spannen .tue-zahl {
+  white-space: nowrap;
+}
 .tue-zahl {
   text-align: right;
   font-family: var(--bc-zahl);
@@ -348,6 +355,16 @@ span.tue-th {
   font-size: calc(0.92 * var(--tsu));
   color: var(--bc-leise);
   white-space: nowrap;
+}
+.tue-vtt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.tue-vtt small {
+  font-size: 0.72em;
 }
 .tue-vt.aus {
   color: var(--bc-warn);
@@ -2199,32 +2216,116 @@ span.tue-th {
   color: var(--bc-gold);
   opacity: 0.8;
 }
-.tue-ovr2 {
+.tue-ovr {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: calc(0.25 * var(--tsu));
   white-space: nowrap;
   cursor: help;
-}
-.tue-ovr2__welt {
-  min-width: 2.1em;
-  text-align: left;
-  font-size: 0.74em;
-  font-weight: 600;
-  color: var(--bc-stumm);
-}
-/* Karte „Am gefährlichsten“: das OVR-Paar ist schmaler, damit „87 W 87“ in die kleine Kachel passt */
-.tue-gk__ovr {
-  gap: calc(0.2 * var(--tsu));
-}
-.tue-gk__ovr .tue-ovr2 {
-  gap: calc(0.2 * var(--tsu));
 }
 .tue-gk__ovr .wk {
   font-size: 0.9em;
 }
-.tue-gk__ovr .tue-ovr2__welt {
-  letter-spacing: 0;
-  font-size: 0.62em;
+
+/* ---------- Bilderansicht (Chris, 23.12.): Porträtkarten fremder Kader, dieselbe Karte wie Team › Kader ---------- */
+.tue-bilder {
+  flex: 1;
+  min-height: 0;
+  padding: calc(0.55 * var(--tsu)) calc(0.6 * var(--tsu));
+}
+.tue-bilder__raster {
+  display: grid;
+  grid-template-columns: repeat(var(--sp), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--ze), minmax(0, 1fr));
+  gap: calc(0.55 * var(--tsu));
+  width: 100%;
+  height: 100%;
+}
+.tue-karte .tsm-in {
+  font-size: clamp(calc(0.66 * var(--tsu)), 7cqw, calc(1.12 * var(--tsu)));
+  background: linear-gradient(180deg, rgba(6, 8, 12, 0.5) 0%, rgba(6, 8, 12, 0) 16%, rgba(6, 8, 12, 0) 34%, rgba(6, 8, 12, 0.82) 55%, rgba(6, 8, 12, 0.97) 100%);
+}
+.tue-karte .tsm-sm {
+  text-shadow: 0 0 0.35em #000, 0 0.08em 0.2em #000;
+}
+/* Lange Namen brechen in eine zweite Zeile um, statt abgeschnitten zu werden. */
+.tue-karte .tsm-un h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.35em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tue-karte .tsm-un h3 > * {
+  white-space: normal;
+  text-align: left;
+}
+.tue-karte .tsm-art {
+  object-position: center 8%;
+}
+.tue-karte:focus-visible {
+  outline: 2px solid var(--bc-gold);
+  outline-offset: 1px;
+}
+.tue-karte .tsm-rk.b6 {
+  border-color: var(--bc-gold);
+  color: var(--bc-gold);
+}
+.tue-karte .tsm-sm .tsm-rs {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tue-karte .tsm-k3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.tue-karte .tsm-k3 > span {
+  align-items: center;
+  justify-content: space-between;
+}
+.tue-karte .tsm-k3 .wk {
+  font-size: 1.1em;
+}
+.tue-karte .tue-ovr {
+  cursor: inherit;
+}
+.tue-karte__dz,
+.tue-karte__vt {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--bc-leise);
+}
+.tue-karte__dz img {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  filter: brightness(1.4);
+}
+.tue-karte__dz > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tue-karte__dz b,
+.tue-karte__vt b {
+  margin-left: auto;
+  color: var(--bc-tinte);
+  font-weight: 600;
+}
+.tue-karte__vt.aus,
+.tue-karte__vt.aus b {
+  color: var(--bc-warn);
+  font-weight: 700;
+}
+.tue-karte__vt small {
+  font-size: 0.82em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tue-ansicht {
+  margin-left: calc(0.6 * var(--tsu));
 }

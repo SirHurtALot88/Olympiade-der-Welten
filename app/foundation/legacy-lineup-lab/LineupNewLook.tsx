@@ -1,5 +1,6 @@
 "use client";
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { uebersetzeLineupFehler, uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type ReactNode } from "react";
@@ -155,11 +156,14 @@ export type LineupNewLookProps = Pick<
   | "arenaReady"
   | "onNavigateArena"
   | "onOpenTeamForderungen"
+  | "onOpenTeam"
   | "onOpenNachDemSpieltag"
   | "disciplineTacticPreviewBySide"
 > & {
   /** Die Abgabe (PUT der Einsatzliste) laeuft gerade — Sofort-Rueckmeldung am Abgabe-Knopf. */
   isSavingLineup?: boolean;
+  /** Abgegeben oder gewertet: die Ansicht darf nichts mehr ändern (die Handler im Client sperren ohnehin). */
+  abgabeFest?: boolean;
   /**
    * Mehrere Plaetze in einem Schritt neu belegen (nur die moderne Einsatzliste nutzt das; die
    * klassische ignoriert es). Slot -> activePlayerId, "" = leer. Der Client prueft jede Belegung
@@ -217,6 +221,8 @@ export type LineupNewLookProps = Pick<
    * (z. B. Read-Only-Kontexte ohne Formkarten), bleibt die Ansicht unverändert.
    */
   formCardControlsBySide?: { d1: NlDisciplineFormCardControl; d2: NlDisciplineFormCardControl } | null;
+  /** Minuskarten-Frist (22.12.): ab wann jedes Mal eine liegen muss; `pflicht` = schon heute. */
+  minuskarten?: { hinweis: string; pflicht: boolean } | null;
   onAssignDisciplineFormCard?: (
     side: "d1" | "d2",
     slot: "primary" | "secondary",
@@ -493,13 +499,6 @@ function getNlSlotReadiness(projected: number | null, topPickScore: number | nul
 }
 
 /**
- * Obergrenze der Risiko-Meter-Skala: das Maximum, das das Modell ueberhaupt hergibt
- * (Risiko bei Fatigue 100). Aus der ECHTEN Kurve abgeleitet statt hart codiert, damit
- * eine Rebalancierung der Anker die Skala automatisch mitzieht.
- */
-const MAX_MATCHDAY_INJURY_RISK_PERCENT = getInjuryRiskPercent(100);
-
-/**
  * Ton fuer das Einsatz-Verletzungsrisiko eines aufgestellten Spielers, abgeleitet aus dem
  * Band des ECHTEN Modells (`bandLabel` aus projectMatchdayInjuryRisk) statt aus eigenen
  * Prozent-Schwellen — sonst haette die Anzeige eine zweite, driftende Risikoskala.
@@ -694,7 +693,7 @@ const NL_SHOW_BONUS_DEFS: Array<{ id: string; label: string; pick: (side: Legacy
   { id: "intensity", label: "Intensität", pick: (side) => side.intensityModifier },
   { id: "slotRole", label: "Slot-Rollen", pick: (side) => side.slotRoleModifier },
   { id: "mutator", label: "Mutatoren", pick: (side) => side.mutatorModifier },
-  { id: "captain", label: "Captain", pick: (side) => side.captainBonusTotal },
+  { id: "captain", label: "Kapitän", pick: (side) => side.captainBonusTotal },
   { id: "power", label: "Team-Power", pick: (side) => side.teamPowerModifier },
 ];
 
@@ -1172,6 +1171,8 @@ export default function LineupNewLook({
   teamPowerControlsBySide,
   onAssignTeamPower,
 }: LineupNewLookProps) {
+  // Obergrenze der Risiko-Meter-Skala: das Maximum der Kurve dieses Spielstands (Risiko bei Fatigue 100), damit eine Rebalancierung die Skala mitzieht.
+  const maxInjuryRiskPercent = getInjuryRiskPercent(100, context?.verletzungsQuote);
   const [hoveredCandidateId, setHoveredCandidateId] = useState<string | null>(null);
   // Compare-Tray (Feature 3): angehefteter Kandidat A; hovert man einen anderen
   // (B), zeigt das Fokus-Panel A vs B (Radar-Overlay + Range + Delta).
@@ -2153,7 +2154,7 @@ export default function LineupNewLook({
               </span>
               <div
                 role="group"
-                aria-label={`Captain ${sideLabel} wählen`}
+                aria-label={`Kapitän ${sideLabel} wählen`}
                 style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}
               >
                 <button
@@ -2175,7 +2176,7 @@ export default function LineupNewLook({
                       aria-pressed={isSelected}
                       disabled={isReadOnly || isBusy}
                       onClick={() => onUpdateCaptain(disciplineSide, entry.activePlayerId)}
-                      title={`${entry.name} als Captain ${sideLabel} setzen`}
+                      title={`${entry.name} als Kapitän ${sideLabel} setzen`}
                       style={captainChipStyle(isSelected)}
                     >
                       <strong style={{ fontWeight: isSelected ? 700 : 600 }}>{entry.name}</strong>
@@ -2288,7 +2289,7 @@ export default function LineupNewLook({
                     <span className="nl-lineup-slot-index">
                       {slot.disciplineSide.toUpperCase()}-{slot.slotIndex + 1}
                     </span>
-                    <span className="nl-lineup-slot-role">{role?.label ?? "Slot"}</span>
+                    <span className="nl-lineup-slot-role">{rollenName(role?.label ?? "Slot")}</span>
                   </span>
 
                   {player ? (
@@ -2424,10 +2425,10 @@ export default function LineupNewLook({
                     // nur dem, der sie schon hat.
                     label={`Verl.-Risiko · F ${formatNlNumber(fatigue ?? 0, 0)}→${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)}`}
                     value={injuryProjection.riskPercent}
-                    max={MAX_MATCHDAY_INJURY_RISK_PERCENT}
+                    max={maxInjuryRiskPercent}
                     tone={getNlInjuryProjectionTone(injuryProjection.bandLabel)}
                     format={(current) => `${formatNlNumber(current, 1)} %`}
-                    title={`Verletzungsrisiko dieses Einsatzes: ${formatNlNumber(injuryProjection.riskPercent, 1)} % — gewürfelt bei Fatigue ${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)} (aktuell ${formatNlNumber(fatigue ?? 0, 0)} + Einsatz-Last ${formatNlNumber(injuryProjection.matchdayLoad, 0)}). Skala bis ${formatNlNumber(MAX_MATCHDAY_INJURY_RISK_PERCENT, 0)} % (Modell-Maximum bei Fatigue 100). Ein Restrisiko besteht bei jedem Einsatz, 0 % gibt es nicht. Verletzungen entstehen nur so — nicht durch Gegner.`}
+                    title={`Verletzungsrisiko dieses Einsatzes: ${formatNlNumber(injuryProjection.riskPercent, 1)} % — gewürfelt bei Fatigue ${formatNlNumber(injuryProjection.fatigueBeforeRoll, 0)} (aktuell ${formatNlNumber(fatigue ?? 0, 0)} + Einsatz-Last ${formatNlNumber(injuryProjection.matchdayLoad, 0)}). Skala bis ${formatNlNumber(maxInjuryRiskPercent, 0)} % (Modell-Maximum bei Fatigue 100). Ein Restrisiko besteht bei jedem Einsatz, 0 % gibt es nicht. Verletzungen entstehen nur so — nicht durch Gegner.`}
                   />
                 ) : null}
 

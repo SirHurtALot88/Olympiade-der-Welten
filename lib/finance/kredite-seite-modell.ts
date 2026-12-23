@@ -8,6 +8,7 @@
  * Fog of War: die Seite gehoert dem aktiven Manager (`teamId`). Das Kreditregister der Liga ist oeffentlich und exakt (PM-Entscheidung
  * 22.11.), die Kasse fremder Teams bleibt verborgen: sie steht in keiner Zeile dieses Modells.
  */
+import { saisonKreditVorschlag, type SaisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { alsJahresrateKredit, alsRatenKredit, istRatenKredit, kreditPlan, kreditRatenAktiv, type KreditPlan } from "@/lib/finance/kredit-raten";
 import { KREDIT_SPERRE_TEXT, pruefeKreditAufnahme, SCHULDENDIENST_KI_GRENZE, SCHULDENDIENST_OBERGRENZE, type KreditSperreGrund } from "@/lib/finance/kredit-pruefung";
@@ -138,6 +139,8 @@ export type KreditSeitenModell = {
   kredite: KreditZeile[];
   liga: LigaZeile[];
   register: RegisterZeile[];
+  /** SAISON_KREDIT: die Vorschau zeigt bis Saisonende ins Minus; der eine Kredit, der das deckt (ganze C). `null` sonst. */
+  saisonKredit: SaisonKreditVorschlag | null;
   /** Kasse im Minus: der Notkredit der Bank am Ende des Kauffensters (Fehlbetrag, Laufzeit, Zins, Rate). */
   notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number } | null;
 };
@@ -330,6 +333,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
     liga,
     register,
     notkredit,
+    saisonKredit: saisonKreditVorschlag(gameState, teamId),
   };
 }
 
@@ -376,12 +380,16 @@ export type KreditVorschau = {
 export function baueKreditVorschau(
   gameState: GameState,
   teamId: string,
-  eingabe: { betrag: number; laufzeit: number; geberId: string | null; guvAktuell: number | null },
+  /** `geberId`: `undefined` = noch nichts gewaehlt (Vorwahl: guenstigster Geber), `null` = Bank. */
+  eingabe: { betrag: number; laufzeit: number; geberId?: string | null; guvAktuell: number | null },
 ): KreditVorschau {
   const n = spieltageDerSaison(gameState) || 20;
   const laufzeit = Math.max(KREDIT_MIN_LAUFZEIT, Math.min(KREDIT_MAX_LAUFZEIT, Math.round(eingabe.laufzeit)));
   const betrag = Math.max(1, Math.round(eingabe.betrag));
-  const angebotsliste: LoanOffer[] = buildLoanOffers(gameState, teamId, betrag, laufzeit);
+  // SAISON_KREDIT (22.12.): bis zum vorgeschlagenen Betrag leiht die Bank fuer die Zahlungsfaehigkeit, auch ueber Rahmen, 20 % und Sparauflage hinaus.
+  const vorschlag = saisonKreditVorschlag(gameState, teamId);
+  const zahlungsfaehigkeit = vorschlag != null && betrag <= vorschlag.betrag;
+  const angebotsliste: LoanOffer[] = buildLoanOffers(gameState, teamId, betrag, laufzeit, { saison: zahlungsfaehigkeit });
   const gueltige = angebotsliste.filter((o) => o.maxAmount >= betrag);
   const guenstigster = gueltige.length > 0 ? gueltige.reduce((a, b) => (b.interestRatePerSeason < a.interestRatePerSeason ? b : a)) : null;
   const zeilen: AngebotZeile[] = angebotsliste.map((o) => ({
@@ -395,7 +403,12 @@ export function baueKreditVorschau(
     ok: o.maxAmount >= betrag,
     guenstigstes: o === guenstigster,
   }));
-  const gewaehlt = zeilen.find((z) => z.geberId === eingabe.geberId && z.ok) ?? zeilen.find((z) => z.geberId == null && z.ok) ?? zeilen.find((z) => z.ok) ?? null;
+  // Vorwahl (22.12.): der guenstigste Geber. Ausnahme Saison-Kredit: sperrt 20 %-Grenze oder Sparauflage den Klub, bleibt die Bank vorgewaehlt.
+  const bank = zeilen.find((z) => z.geberId == null && z.ok) ?? null;
+  let vorwahl = zeilen.find((z) => z.guenstigstes) ?? null;
+  if (zahlungsfaehigkeit && bank && vorwahl?.geberId && !pruefeKreditAufnahme(gameState, teamId, vorwahl.rateJeSaison).ok) vorwahl = bank;
+  const wunsch = eingabe.geberId === undefined ? null : (zeilen.find((z) => z.geberId === eingabe.geberId && z.ok) ?? null);
+  const gewaehlt = wunsch ?? vorwahl;
 
   const offen = Math.max(0, n - gebuchteSpieltage(gameState, teamId));
   const leer: KreditVorschau = {
@@ -413,6 +426,7 @@ export function baueKreditVorschau(
   };
   if (!gewaehlt) return { ...leer, sperre: "Kein Geber leiht diesen Betrag.", sperreGrund: "geber" };
 
+  const saison = zahlungsfaehigkeit && !gewaehlt.geberId;
   const sim = originateLoan(
     gameState,
     {
@@ -421,7 +435,7 @@ export function baueKreditVorschau(
       termSeasons: laufzeit,
       ...(gewaehlt.geberId ? { lenderType: "team" as const, lenderTeamId: gewaehlt.geberId } : {}),
     },
-    { execute: true },
+    { execute: true, saison },
   );
   if (!sim.ok || !sim.loan) {
     const grund = sim.reason === "over_capacity" ? "rahmen" : "ungueltig";
@@ -471,7 +485,7 @@ export function baueKreditVorschau(
 
   let sperre: string | null = null;
   let sperreGrund: KreditVorschau["sperreGrund"] = null;
-  if (!pruefung.ok && pruefung.reason) {
+  if (!saison && !pruefung.ok && pruefung.reason) {
     sperre = KREDIT_SPERRE_TEXT[pruefung.reason];
     sperreGrund = pruefung.reason;
   } else {

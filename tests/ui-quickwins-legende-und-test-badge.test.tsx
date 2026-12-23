@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { CLASS_COLOR_LEGEND, getClassColorToken } from "@/app/foundation/classVisuals";
 import PortraitFrameLegend from "@/components/foundation/player-portrait-card/PortraitFrameLegend";
-import { FOUNDATION_NAV_GROUPS } from "@/lib/foundation/foundation-nav-config";
+import { FOUNDATION_NAV_GROUPS, NUR_ENTWICKLER_ANSICHTEN } from "@/lib/foundation/foundation-nav-config";
 import { PLAYER_STAR_TIERS } from "@/lib/foundation/player-star-tier";
 
 /**
@@ -56,8 +56,10 @@ describe("Kartenrand-Legende", () => {
 describe("Battle Arena in der Sidebar", () => {
   const item = FOUNDATION_NAV_GROUPS.flatMap((gruppe) => gruppe.items).find((eintrag) => eintrag.id === "battleArena");
 
-  it("bleibt in der Navigation, trägt aber die Kennzeichnung Test und erklärt den Unterschied zur Arena", () => {
+  it("bleibt als Ansicht erhalten, steht aber für Spieler nicht im Menü; Kennzeichnung Test und Erklärung bleiben", () => {
     expect(item).toBeDefined();
+    expect(NUR_ENTWICKLER_ANSICHTEN.has("battleArena")).toBe(true);
+    expect(read("app/foundation/shell/FoundationSidebar.tsx")).toContain("!NUR_ENTWICKLER_ANSICHTEN.has(item.id)");
     // Das Label bleibt unverändert: Breadcrumb und Inbox-Zielnamen lesen es als Ansichtsnamen.
     expect(item?.label).toBe("Battle Arena");
     expect(item?.badge).toBe("Test");

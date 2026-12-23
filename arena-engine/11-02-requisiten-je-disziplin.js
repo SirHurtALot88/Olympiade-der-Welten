@@ -230,11 +230,15 @@
   // Requisiten). Reine Canvas-Primitiven (Bordmittel, wie Hantel/Kufe/Schlaeger): eine duenne
   // helle Klinge, ein kurzer dunkler Griff, eine Glocke (Parierteller) am Ankerpunkt — bewusst
   // KEIN ovaler Rahmen wie beim Tennisschlaeger, ein Degen ist keine Saitenflaeche.
+  let tennisSchlaegerAus=false;   // Iso-Court (46-12): dort liegt der Schlaeger an der gemessenen Hand
+  let fechtDegenNeigung=0, fechtDegenAus=false;   // Iso-Planke (46-10): Klinge folgt der schraegen Bahn (rad, 0 = alte Bahn); wartende Fechter auf der Galerie ohne Degen
   function zeichneDegen(ctx,x,y,s,richtung,phase){
+    if(fechtDegenAus)return;
     const p=FECHTEN_PHASEN[phase]||FECHTEN_PHASEN.engarde;
     const blick=richtung===3?1:richtung===1?-1:0;
     const eff=blick||1;
-    const ux=eff*Math.cos(p.winkel), uy=-Math.sin(p.winkel);
+    const winkel=p.winkel-eff*fechtDegenNeigung;
+    const ux=eff*Math.cos(winkel), uy=-Math.sin(winkel);
     const klingeL=30*s*p.laenge, griffL=5*s;
     const gx=x-ux*griffL, gy=y-uy*griffL;
     const kx=x+ux*klingeL, ky=y+uy*klingeL;

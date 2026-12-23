@@ -9,6 +9,8 @@
  * gebucht“); gelegt wird über denselben Weg wie vorher die Dropdowns (`onWahl` → Formplan-Speicherung).
  * Es wird nichts neu gerechnet.
  */
+import { PassendText } from "@/components/foundation/PassendText";
+import { formkartenReihen } from "@/lib/lineups/einsatzliste-platzkarte";
 import type { KartenWirkung } from "@/lib/lineups/formkarten-wirkung";
 import { FARB_NAME } from "@/app/foundation/legacy-lineup-lab/FormMoralBausteine";
 
@@ -27,6 +29,8 @@ const kachelName = (name: string) => {
 export type KartenHandProps = {
   w: KartenWirkung;
   colorLabel: string | null;
+  /** Minuskarten-Frist (22.12.): ruhiger Zähler, erst bei Zwang in Warnfarbe. */
+  minuskarten?: { hinweis: string; pflicht: boolean } | null;
   primaryId: string | null;
   secondaryId: string | null;
   /** Ids, die als Primär bzw. Sekundär noch frei wählbar sind (aus den bisherigen Dropdown-Listen). */
@@ -37,7 +41,7 @@ export type KartenHandProps = {
   onWahl: (art: "primary" | "secondary", id: string | null) => void;
 };
 
-export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, primaryFrei, secondaryFrei, gesperrt, wartet, onWahl }: KartenHandProps) {
+export function EinsatzlisteKartenHand({ w, colorLabel, minuskarten, primaryId, secondaryId, primaryFrei, secondaryFrei, gesperrt, wartet, onWahl }: KartenHandProps) {
   const gelegt = (primaryId ? 1 : 0) + (secondaryId ? 1 : 0);
   const klick = (id: string, wert: number) => {
     if (gesperrt || wartet) return;
@@ -47,6 +51,7 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
     if (!secondaryId && wert > 0 && secondaryFrei.has(id)) return onWahl("secondary", id);
     if (primaryFrei.has(id)) return onWahl("primary", id);
   };
+  const reihen = formkartenReihen(w.vergleich);
   const alle = w.spieler.reduce((x, s) => x + s.zerlegung.alle, 0);
   const farbe = w.spieler.reduce((x, s) => x + s.zerlegung.traeger, 0);
   const form = w.spieler.reduce((x, s) => x + s.zerlegung.form, 0);
@@ -56,6 +61,15 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
     <div className="elm-hand" data-testid="elm-kartenhand">
       <div className="elm-hand__kopf bc-gk">
         <span>Formkarten · {gelegt} von 2 gelegt{colorLabel ? <> · Disziplin-Farbe <b>{colorLabel}</b></> : null}{wartet ? " · speichert…" : ""}</span>
+        {minuskarten ? (
+          <span
+            className={`elm-hand__frist${minuskarten.pflicht ? " is-pflicht" : ""}`}
+            data-testid="elm-minus-frist"
+            title="Alle Minuskarten müssen bis Saisonende gelegt sein, sonst gibt es Strafpunkte. Je Spieltag passt eine in jede Disziplin."
+          >
+            Minus: {minuskarten.hinweis}
+          </span>
+        ) : null}
         {w.buchung.gebucht ? (
           <span
             className="elm-hand__summe"
@@ -70,35 +84,39 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
           </span>
         )}
       </div>
-      <div className="elm-hand__zeile">
-        <div className="elm-hand__karten" role="group" aria-label="Formkarten der Hand">
-          {w.vergleich.length === 0 ? <span className="fm-leise">Keine Formkarte mehr verfügbar — alle Karten dieser Saison sind gespielt.</span> : null}
-          {/* Alle Karten auf einmal sichtbar: oben die guten, unten die negativen, nach Wert sortiert (Chris 18.11.). */}
-          {[...w.vergleich].sort((a, b) => b.wert - a.wert || a.spielerName.localeCompare(b.spielerName, "de")).map((k) => {
-            const nr = k.id === primaryId ? "1" : k.id === secondaryId ? "2" : null;
-            const waehlbar = nr != null || primaryFrei.has(k.id) || (k.wert > 0 && secondaryFrei.has(k.id));
-            return (
-              <button
-                key={k.id}
-                type="button"
-                className={`elm-hka${nr ? " is-gew" : ""}${k.passt ? " is-passt" : ""}${k.wert < 0 ? " is-neg" : ""}${waehlbar ? "" : " is-weg"}`}
-                style={{ "--kf": FORM_HEX[k.farbe] ?? "#9aa7ba" } as React.CSSProperties}
-                disabled={gesperrt || wartet || !waehlbar}
-                aria-pressed={nr != null}
-                data-testid={`elm-hka-${k.id}`}
-                title={`${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}: ${k.passt ? "passt zur Disziplin-Farbe" : "fremde Farbe, halber Wert für alle"}; Farbbonus nur für Spieler, deren Klasse ${FARB_NAME[k.farbe] ?? k.farbe} ist. Im Team ${vz(k.teamSumme, 1)} Punkte${nr === "1" ? " (Primär)" : nr === "2" ? " (Sekundär)" : ""}. Klick legt oder nimmt zurück.`}
-                onClick={() => klick(k.id, k.wert)}
-              >
-                <span className="elm-hka__fa">{FARB_NAME[k.farbe] ?? k.farbe}</span>
-                <span className="elm-hka__pa" aria-hidden="true">{k.passt ? "passt" : "andere Farbe ½"}</span>
-                <strong className="bc-t">{vz(k.wert)}</strong>
-                <span className="elm-hka__vo">{kachelName(k.spielerName)}</span>
-                {nr ? <i className="elm-hka__nr">{nr}</i> : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {w.vergleich.length === 0 ? <span className="fm-leise">Keine Formkarte mehr verfügbar — alle Karten dieser Saison sind gespielt.</span> : null}
+      {/* Zwei Reihen (Chris 18.11./21.12.): oben Plus-, unten Minuskarten, Disziplinfarbe vorne bzw. ganz hinten. */}
+      {([["plus", "Pluskarten", reihen.plus], ["minus", "Minuskarten", reihen.minus]] as const).map(([art, titel, karten]) =>
+        karten.length === 0 ? null : (
+          <div className="elm-hand__zeile" key={art}>
+            <span className={`elm-hand__reihe is-${art}`}>{titel}</span>
+            <div className="elm-hand__karten" role="group" aria-label={titel}>
+              {karten.map((k) => {
+                const nr = k.id === primaryId ? "1" : k.id === secondaryId ? "2" : null;
+                const waehlbar = nr != null || primaryFrei.has(k.id) || (k.wert > 0 && secondaryFrei.has(k.id));
+                const tipp = `${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}: ${k.passt ? "passt zur Disziplin-Farbe" : "fremde Farbe, halber Wert für alle"}; Farbbonus nur für Spieler, deren Klasse ${FARB_NAME[k.farbe] ?? k.farbe} ist. Im Team ${vz(k.teamSumme, 1)} Punkte${nr === "1" ? " (Primär)" : nr === "2" ? " (Sekundär)" : ""}. Klick legt oder nimmt zurück.`;
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    className={`elm-hka${nr ? " is-gew" : ""}${k.passt ? " is-passt" : ""}${k.wert < 0 ? " is-neg" : ""}${waehlbar ? "" : " is-weg"}`}
+                    style={{ "--kf": FORM_HEX[k.farbe] ?? "#9aa7ba" } as React.CSSProperties}
+                    disabled={gesperrt || wartet || !waehlbar}
+                    aria-pressed={nr != null}
+                    data-testid={`elm-hka-${k.id}`}
+                    title={tipp}
+                    onClick={() => klick(k.id, k.wert)}
+                  >
+                    <strong className="bc-t">{vz(k.wert)}</strong>
+                    <PassendText className="elm-hka__vo" mindest={0.55} title={tipp}>{kachelName(k.spielerName)}</PassendText>
+                    {nr ? <i className="elm-hka__nr">{nr}</i> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ),
+      )}
     </div>
   );
 }

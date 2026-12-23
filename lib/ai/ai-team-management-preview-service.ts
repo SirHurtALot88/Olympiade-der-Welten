@@ -1,3 +1,6 @@
+import { GELDVERLEIHER, istGeldverleiher } from "@/lib/finance/geldverleiher";
+import { GEBAEUDE_UEBERSCHUSS, gebaeudeUeberschussAktivFuer } from "@/lib/resolve/gebaeude-ueberschuss";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import type {
   DisciplineCategory,
   GameState,
@@ -11,7 +14,7 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { previewFacilitySeasonEndFinance } from "@/lib/facilities/facility-season-end-service";
 import { FACILITY_CATALOG, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost, FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
-import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, facilityBaseIncome, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { countTeamRosterFocusAxes } from "@/lib/facilities/specialist-wing-variant-choice";
 import { countTeamInjuredPlayers, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-injury-service";
@@ -830,6 +833,9 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     1,
   );
   const surplusSignal = clamp((budgetPlan.freeCashAfterReserves ?? 0) / 40, 0, 1);
+  // GEBAEUDE_UEBERSCHUSS (21.12., Konzept 7.2, Stempel `gebaeudeUeberschuss`): der Ueberschuss-Bonus gilt fuer ALLE Gebaeude nach Bedarf, nicht nur fuer Fanshop und Arena (das war ein Horten-
+  // Verstaerker); Einnahmegebaeude zaehlen nur bis Stufe 3 mit.
+  const ueberschussRegel = gebaeudeUeberschussAktivFuer(gameState);
   let spendCursor = 0;
   return FACILITY_CATALOG.map((facility) => {
     const currentLevel = teamFacilities.facilities[facility.facilityId]?.level ?? 0;
@@ -838,7 +844,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
     const currentDefinition = getFacilityLevelDefinition(facility.facilityId, currentLevel);
     const nextDefinition = getFacilityLevelDefinition(facility.facilityId, nextLevel);
     const maintenanceCost = currentDefinition?.seasonUpkeep ?? 0;
-    const currentIncome = currentDefinition?.seasonIncome ?? 0;
+    const currentIncome = facilityBaseIncome(teamFacilities, facility.facilityId, currentLevel);
     const upgradeCost = nextDefinition?.upgradeCost ?? 0;
     const positive: string[] = [];
     const negative: string[] = [];
@@ -928,10 +934,15 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       const incomeFacilityBonusBase = facility.facilityId === "fan_shop" ? 55 : 47;
       const incomeFacilityLevelBonus = Math.max(0, incomeFacilityBonusBase - currentLevel * 15);
       score += incomeFacilityLevelBonus;
+      // Die Cash Creators sind fuer den Fanshop gemacht (Stempel `geldverleiher`).
+      if (facility.facilityId === "fan_shop" && istGeldverleiher(gameState, context.team.teamId)) {
+        score += GELDVERLEIHER.fanshopPlanBonus;
+        positive.push("Cash-Creator-Motto: Fanartikel und Vermarktung");
+      }
       // Facility architect weighs income buildings on NET cashflow: keep building/upgrading as long as
       // the next level's season income beats its upkeep (avoids the upkeep trap while still expanding).
       if (context.gmArchetype === "facility_architect") {
-        const nextIncome = nextDefinition?.seasonIncome ?? 0;
+        const nextIncome = facilityBaseIncome(teamFacilities, facility.facilityId, nextLevel);
         const nextUpkeep = nextDefinition?.seasonUpkeep ?? 0;
         const netCashflow = nextIncome - nextUpkeep;
         if (netCashflow > 0) {
@@ -944,10 +955,10 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       // Level netto-positiv ist (Einnahmen > Unterhalt), damit der Unterhalt tragbar bleibt. Organisch
       // über commercialAppetite (Finanzen/Beliebtheit/Cash-Fokus) und surplusSignal skaliert.
       {
-        const nextIncome = nextDefinition?.seasonIncome ?? 0;
+        const nextIncome = facilityBaseIncome(teamFacilities, facility.facilityId, nextLevel);
         const nextUpkeep = nextDefinition?.seasonUpkeep ?? 0;
         if (nextIncome - nextUpkeep > 0) {
-          const incomeInvestBoost = round(clamp(commercialAppetite * 14 + surplusSignal * 16, 0, 26), 2);
+          const incomeInvestBoost = round(clamp(commercialAppetite * 14 + (ueberschussRegel ? 0 : surplusSignal * 16), 0, 26), 2);
           if (incomeInvestBoost > 0) {
             score += incomeInvestBoost;
             if (commercialAppetite >= 0.4) positive.push("Kommerz-/Fan-Identität profitiert von Income-Gebäuden");
@@ -955,12 +966,29 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
           }
         }
       }
+      if (ueberschussRegel && currentLevel >= GEBAEUDE_UEBERSCHUSS.einnahmeGebaeudeMaxStufe) {
+        score -= 30;
+        negative.push("Einnahmegebäude zählen nur bis Stufe 3 mit (Überschuss-Regel)");
+      }
       if (currentLevel === 0) {
         positive.push("Income-Gebäude fehlt komplett");
       }
       if (profile.strategicIntent === "roster_repair") score -= 10;
       positive.push("langfristiger Cashflow hilft Reserven");
       if (profile.strategicIntent === "roster_repair") negative.push("akute Kaderbaustellen sind wichtiger");
+    } else if (facility.facilityId === "marketing_center") {
+      // GEBAEUDE_ARTEN (21.12., Konzept G4): die Marketing-Zentrale ist eine Geld-Senke mit kleinem Ertrag. Aus der Baufreigabe baut die KI sie nur bei starker Marken-Neigung (Kommerz-/Fan-Kultur);
+      // den Hauptweg geht ihr Marketing-Drittel aus dem Ueberschuss (`lib/ai/ai-ueberschuss-bau-service.ts`). Ohne den Stempel gibt es das Gebaeude nicht.
+      if (!gebaeudeArtenAktivFuer(gameState)) {
+        score -= 100;
+        negative.push("Marketing-Zentrale gibt es nur in neuen Spielen");
+      } else {
+        score += finances * 0.15 + commercialAppetite * 30;
+        if (currentLevel >= 3) score -= 20;
+        if (context.team.cash < 20) score -= 10;
+        positive.push("Marketing und Sponsoren: kleiner, verlaesslicher Zusatzertrag");
+        if (context.team.cash < 20) negative.push("Cash ist fuer Marketing knapp");
+      }
     } else if (facility.facilityId === "academy") {
       score += context.youthCount * 7 + ambition * 0.12 + (objectiveBias?.developmentPriority ?? 0) * 8;
       // Entwickler-/Mentor-Identität wertet die Development-Gebäude mit auf.
@@ -1024,6 +1052,11 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
         score -= 8;
         negative.push("wenig freies Cash für Spezial-Investments");
       }
+    }
+
+    if (ueberschussRegel && facility.facilityId !== "fan_shop" && facility.facilityId !== "arena_upgrade" && surplusSignal > 0) {
+      score += round(surplusSignal * 12, 2);
+      if (surplusSignal >= 0.4) positive.push("Cash-Überschuss geht nach Bedarf in dieses Gebäude (Überschuss-Regel)");
     }
 
     // Facility architect: general build bonus across all facilities — the archetype leads on
@@ -1292,31 +1325,52 @@ export function buildAiTeamManagementPreview(gameState: GameState, teamId: strin
   };
 }
 
+function buildLeagueTeamPreview(
+  gameState: GameState,
+  teamId: string,
+  calculatedEconomyByPlayerId: ReturnType<typeof buildCalculatedEconomyByPlayer>,
+): AiTeamManagementPreview | null {
+  const context = buildTeamContext(gameState, teamId, calculatedEconomyByPlayerId);
+  if (!context) return null;
+  const profile = buildProfile(gameState, context);
+  const budgetPlan = buildBudgetPlan(gameState, context);
+  const buildingPlan = buildBuildingPlan(gameState, context, budgetPlan, profile);
+  const trainingPlan = buildTrainingPlan(gameState, context, profile);
+  return {
+    teamId: context.team.teamId,
+    teamCode: context.team.shortCode,
+    teamName: context.team.name,
+    profile,
+    budgetPlan,
+    buildingPlan,
+    trainingPlan,
+    warnings: Array.from(new Set([...profile.warnings, ...budgetPlan.warnings, ...trainingPlan.warnings, ...buildingPlan.flatMap((row) => row.warnings)])),
+  };
+}
+
 export function buildAiLeagueManagementPreview(gameState: GameState): AiLeagueManagementPreview {
   const calculatedEconomyByPlayerId = buildCalculatedEconomyByPlayer(gameState);
   return {
     generatedAt: new Date().toISOString(),
     teams: gameState.teams
-      .map((team) => {
-        const context = buildTeamContext(gameState, team.teamId, calculatedEconomyByPlayerId);
-        if (!context) return null;
-        const profile = buildProfile(gameState, context);
-        const budgetPlan = buildBudgetPlan(gameState, context);
-        const buildingPlan = buildBuildingPlan(gameState, context, budgetPlan, profile);
-        const trainingPlan = buildTrainingPlan(gameState, context, profile);
-        return {
-          teamId: context.team.teamId,
-          teamCode: context.team.shortCode,
-          teamName: context.team.name,
-          profile,
-          budgetPlan,
-          buildingPlan,
-          trainingPlan,
-          warnings: Array.from(new Set([...profile.warnings, ...budgetPlan.warnings, ...trainingPlan.warnings, ...buildingPlan.flatMap((row) => row.warnings)])),
-        } satisfies AiTeamManagementPreview;
-      })
+      .map((team) => buildLeagueTeamPreview(gameState, team.teamId, calculatedEconomyByPlayerId))
       .filter((entry): entry is AiTeamManagementPreview => Boolean(entry)),
   };
+}
+
+/** Dieselbe Planung, aber mit Luft zwischen den Teams (Hintergrundrunde im Serverprozess). Liest nur, schreibt nichts. */
+export async function buildAiLeagueManagementPreviewMitLuft(
+  gameState: GameState,
+  nachTeam: () => Promise<void>,
+): Promise<AiLeagueManagementPreview> {
+  const calculatedEconomyByPlayerId = buildCalculatedEconomyByPlayer(gameState);
+  const teams: AiTeamManagementPreview[] = [];
+  for (const team of gameState.teams) {
+    const entry = buildLeagueTeamPreview(gameState, team.teamId, calculatedEconomyByPlayerId);
+    if (entry) teams.push(entry);
+    await nachTeam();
+  }
+  return { generatedAt: new Date().toISOString(), teams };
 }
 
 export function buildAiBuildingPlanPreview(gameState: GameState, teamId: string) {

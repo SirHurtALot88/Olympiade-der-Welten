@@ -4,7 +4,8 @@
  * SAISON-EINSTIEG im Designsystem der modernen Seiten (21.11., Chris). Inhalte unverändert (Faktor, Spieltage, Team-Achsen, Cash,
  * Spieltags-Reihenfolge, große Diszis, Farb-Dopplungen), Optik nach docs/design/oly-seiten-modern-17-11.md: Broadcast-Tokens
  * (`.bc`), Barlow-Zahlen, Karten, Disziplin-Icons aus public/discipline-icons. Die Disziplinen stehen in Spielplan-Reihenfolge,
- * Viererdisziplinen (Mini DM, Battlefield, Takeshi, Staffel) tragen eine „4er“-Marke.
+ * Disziplinen mit vier Teams (Mini DM, Battlefield, Takeshi, Staffel) tragen die Marke „4 Teams“
+ * (nicht „4er“: das las sich wie die Zahl der Plätze).
  */
 import type { CSSProperties, ReactNode } from "react";
 
@@ -47,7 +48,7 @@ export type SaisonInfoModernProps = {
   faktor: number | null;
   spieltage: number;
   teamAchsen: string;
-  teamKuerzel: string | null;
+  teamName: string | null;
   cash: ReactNode;
   plan: SaisonInfoSpieltag[];
   grosse: SaisonInfoGross[];
@@ -96,7 +97,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
         <header className="sai-kopf">
           <div className="sai-kopf__text">
             <span className="sai-eyebrow">Saison-Einstieg</span>
-            <h1 id="season-briefing-title" className="sai-titel">{p.saisonName}</h1>
+            <h1 id="season-briefing-title" className="sai-titel">{p.saisonName.replace(/^Season\b/, "Saison")}</h1>
             <p className="sai-lead">Lies die Saison-Vorschau durch und markiere sie danach als erledigt.</p>
           </div>
           <button type="button" className="sai-btn" onClick={p.onSpaeter}>Später</button>
@@ -104,27 +105,27 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
 
         <div className="sai-koerper">
           {!p.bereit ? (
-            <p className="sai-leer" data-testid="season-briefing-loading">Diszi-Plan und Saison-Faktoren werden geladen …</p>
+            <p className="sai-leer" data-testid="season-briefing-loading">Disziplin-Plan und Saison-Faktoren werden geladen …</p>
           ) : null}
 
-          <div className="sai-kacheln" role="group" aria-label="Season-Faktoren">
+          <div className="sai-kacheln" role="group" aria-label="Saison-Faktoren">
             <article className="sai-kachel is-gold" style={reveal(0)}>
-              <span className="sai-kachel__label">Salary Factor</span>
+              <span className="sai-kachel__label">Gehaltsfaktor</span>
               <b className="sai-kachel__wert">{p.faktor != null ? `${p.zahl(p.faktor, 2)}x` : "—"}</b>
-              <span className="sai-kachel__sub">Basis für Gehälter, Sponsoren und Forecast</span>
+              <span className="sai-kachel__sub">Basis für Gehälter, Sponsoren und Prognose</span>
             </article>
             <article className="sai-kachel" style={reveal(1)}>
               <span className="sai-kachel__label">Spieltage</span>
               <b className="sai-kachel__wert">{p.zahl(p.spieltage, 0)}</b>
-              <span className="sai-kachel__sub">Diszi-Paare in dieser Season</span>
+              <span className="sai-kachel__sub">Disziplin-Paare in dieser Saison</span>
             </article>
             <article className="sai-kachel" style={reveal(2)}>
               <span className="sai-kachel__label">POW / SPE / MEN / SOC</span>
               <b className="sai-kachel__wert sai-kachel__wert--achsen">{p.teamAchsen}</b>
-              <span className="sai-kachel__sub">{p.teamKuerzel ? `${p.teamKuerzel} Team-Identity` : "Team wählen"}</span>
+              <span className="sai-kachel__sub">{p.teamName ? `Team-Ausrichtung ${p.teamName}` : "Team wählen"}</span>
             </article>
             <article className="sai-kachel is-gut" style={reveal(3)}>
-              <span className="sai-kachel__label">Cash</span>
+              <span className="sai-kachel__label">Kasse</span>
               <b className="sai-kachel__wert">{p.cash}</b>
               <span className="sai-kachel__sub">Startbudget für Transfers</span>
             </article>
@@ -134,7 +135,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
             <section className="sai-tafel sai-tafel--plan" aria-labelledby="sai-plan-titel">
               <header className="sai-tafel__kopf">
                 <h2 id="sai-plan-titel">Spieltags-Reihenfolge</h2>
-                <p>Alle Diszi-Paare der Season in Spielplan-Reihenfolge. <i className="sai-vier">4er</i> = Viererdisziplin; Farb-Dopplungen und Kaderdruck sind markiert.</p>
+                <p>Alle Disziplin-Paare der Saison in Spielplan-Reihenfolge. <i className="sai-vier">4 Teams</i> = vier Teams treten gegeneinander an; Farb-Dopplungen und Kaderdruck sind markiert.</p>
               </header>
               <div className="sai-plan">
                 {p.bereit ? (
@@ -153,24 +154,24 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                               <DisziIcon id={d.id} name={d.name} />
                               <span className="sai-diszi__text">
                                 <b>{d.name}</b>
-                                <small>{d.playerCount ?? "—"} Slots · {p.kategorieLabel(d.category)}</small>
+                                <small>{d.playerCount ?? "—"} Plätze · {p.kategorieLabel(d.category)}</small>
                               </span>
-                              {isViererPodDiscipline(d.id) ? <i className="sai-vier" title="Viererdisziplin: vier Teams gleichzeitig">4er</i> : null}
+                              {isViererPodDiscipline(d.id) ? <i className="sai-vier" title="Vier Teams treten gegeneinander an. Die Plätze je Team stehen darunter.">4 Teams</i> : null}
                             </span>
                           ))}
                         </div>
                         {tag.isHeavySameColor ? (
-                          <span className="sai-marke is-risk">Farb-Dopplung + Kaderdruck · {tag.totalSlots} Slots</span>
+                          <span className="sai-marke is-risk">Farb-Dopplung + Kaderdruck · {tag.totalSlots} Plätze</span>
                         ) : tag.sameColor ? (
                           <span className="sai-marke is-warn">Farb-Dopplung · gleiche Kategorie am selben Spieltag</span>
                         ) : tag.isHeavyRoster ? (
-                          <span className="sai-marke is-risk">Kaderdruck · {tag.totalSlots} Slots</span>
+                          <span className="sai-marke is-risk">Kaderdruck · {tag.totalSlots} Plätze</span>
                         ) : null}
                       </div>
                     </article>
                   ))
                 ) : (
-                  <p className="sai-leer">Spieltags-Paare erscheinen, sobald der Diszi-Plan geladen ist.</p>
+                  <p className="sai-leer">Spieltags-Paare erscheinen, sobald der Disziplin-Plan geladen ist.</p>
                 )}
               </div>
             </section>
@@ -178,8 +179,8 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
             <aside className="sai-seite">
               <section className="sai-tafel" aria-labelledby="sai-gross-titel">
                 <header className="sai-tafel__kopf">
-                  <h2 id="sai-gross-titel">Große Diszis</h2>
-                  <p>Nach Slotgröße sortiert.</p>
+                  <h2 id="sai-gross-titel">Große Disziplinen</h2>
+                  <p>Nach Anzahl der Plätze sortiert.</p>
                 </header>
                 <ul className="sai-liste">
                   {p.bereit ? (
@@ -187,11 +188,11 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                       <li key={`sai-gross-${g.matchdayId}-${g.disciplineId}`} className={`is-${farbe(g.color)}`}>
                         <DisziIcon id={g.disciplineId} name={g.displayName} />
                         <span><b>{g.displayName}</b><small>{g.matchdayLabel}</small></span>
-                        <em>{g.playerCount ?? "—"}<small> Slots</small></em>
+                        <em>{g.playerCount ?? "—"}<small> Plätze</small></em>
                       </li>
                     ))
                   ) : (
-                    <li className="sai-leer">Slot-Größen folgen mit dem Diszi-Plan.</li>
+                    <li className="sai-leer">Die Platzzahlen folgen mit dem Disziplin-Plan.</li>
                   )}
                 </ul>
               </section>
@@ -200,7 +201,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                   <h2 id="sai-dopp-titel">Farb-Dopplungen</h2>
                 </header>
                 {!p.bereit ? (
-                  <p className="sai-leer">Farb-Kollisionen werden nach dem Laden des Diszi-Plans angezeigt.</p>
+                  <p className="sai-leer">Farb-Kollisionen werden nach dem Laden des Disziplin-Plans angezeigt.</p>
                 ) : p.doppelungen.length > 0 ? (
                   <ul className="sai-liste">
                     {p.doppelungen.map((e) => (
@@ -210,12 +211,12 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="sai-leer">In dieser Season keine gleiche Farbe doppelt am selben Spieltag. Breiter Kader wird etwas entspannter.</p>
+                  <p className="sai-leer">In dieser Saison keine gleiche Farbe doppelt am selben Spieltag. Breiter Kader wird etwas entspannter.</p>
                 )}
                 {p.kuenftigeFaktoren.length > 0 ? (
                   <div className="sai-faktoren">
                     {p.kuenftigeFaktoren.map((f) => (
-                      <span key={`sai-f-${f.label}`}><small>{f.label}</small><b>{p.zahl(f.factor, 2)}x</b></span>
+                      <span key={`sai-f-${f.label}`}><small>{f.label.replace(/^Season\b/, "Saison")}</small><b>{p.zahl(f.factor, 2)}x</b></span>
                     ))}
                   </div>
                 ) : null}
@@ -225,7 +226,7 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
         </div>
 
         <footer className="sai-fuss">
-          <button type="button" className="sai-btn" onClick={p.onDiszis}>Diszis ansehen</button>
+          <button type="button" className="sai-btn" onClick={p.onDiszis}>Disziplinen ansehen</button>
           <button type="button" className="sai-btn is-primaer" onClick={p.onErledigt}>Erledigt</button>
         </footer>
       </section>

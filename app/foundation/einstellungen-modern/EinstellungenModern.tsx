@@ -366,7 +366,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
         </div>
         <div className="ein-pb">
           <p className="ein-txt">
-            Mit Nebel kennst du von fremden Spielern nur Stufen (10er, 5er, exakt). Scouting-Büro und Merkliste machen sie schärfer. <b>Ohne Nebel</b> sind alle Werte sofort exakt, und es wird nach ihnen sortiert. Gedacht für Tests und für Runden, in denen niemand scouten will. Der Marktwert ist immer exakt sichtbar.
+            Mit Nebel kennst du von fremden Spielern nur Stufen (10er, 5er, exakt). Scouting-Büro und Merkliste machen sie schärfer. <b>Ohne Nebel</b> sind alle Werte sofort exakt, und es wird nach ihnen sortiert. Gedacht für Tests und für Runden, in denen niemand scouten will. Den Marktwert fremder Spieler siehst du in neuen Spielen nur als Spanne.
           </p>
           <div className="ein-ab">
             <b>Was sich ändert</b>
@@ -470,7 +470,8 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           Einstellungen › {activeSaveName} · {formatScenarioTypeLabel(activeSaveSummary?.scenarioMeta?.scenarioType ?? gs.scenarioMeta?.scenarioType)}
         </span>
         <nav className="ein-reiter" role="tablist" aria-label="Bereich">
-          {REITER.map((r) => (
+          {/* Team-Profil ist ein Entwickler-Werkzeug: ohne Knopf, nur ueber die Adresse (`ansicht=profil`). */}
+          {REITER.filter((r) => r.id !== "profil" || reiter === "profil").map((r) => (
             <button key={r.id} type="button" role="tab" aria-selected={reiter === r.id} className={reiter === r.id ? "is-an" : undefined} onClick={() => setReiter(r.id)} data-testid={`einstellungen-reiter-${r.id}`}>
               {r.label}
             </button>

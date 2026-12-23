@@ -1,5 +1,6 @@
 "use client";
 
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -26,6 +27,8 @@ import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import LeistungsDetails from "./LeistungsDetails";
 import LeistungsSpalte from "./LeistungsSpalte";
 import PassungsKacheln from "./PassungsKacheln";
+import VerkaufsWege from "./VerkaufsWege";
+import { vermittlerAktiv } from "@/lib/market/spielervermittler";
 import { betragC, de } from "./tm-format";
 import { boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
@@ -98,7 +101,7 @@ export function VerkaufsEinschaetzungFenster({
 }: Omit<VerkaufsEinschaetzungProps, "subject"> & { subject: TransfermarktSellPreviewSubject; rahmenRef: React.RefObject<HTMLDivElement | null> }) {
   // Team des Spielers aus dem Spielstand (Mehrspieler: nie ein festes Team), die Vorschau nennt es meist auch.
   const teamId = preview?.team?.id ?? gameState.rosters.find((r) => r.playerId === subject.playerId)?.teamId ?? "";
-  const { info, besteDisziplin, bild, gehalt, laufzeit, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
+  const { info, besteDisziplin, bild, gehalt, laufzeit, vertragBis, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
 
   const coaching = preview?.coaching ?? null;
   const sperrGrund =
@@ -126,7 +129,7 @@ export function VerkaufsEinschaetzungFenster({
           </div>
           <div className="dg">
             <div>
-              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
+              <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} vertragBis={vertragBis} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} vkWeg ohneMarktwert={vermittlerAktiv(gameState)} />
               <PassungsKacheln info={info} gameState={gameState as unknown as GameState} teamId={teamId} playerId={subject.playerId} />
             </div>
             <div>
@@ -151,6 +154,28 @@ export function VerkaufsEinschaetzungFenster({
                       </div>
                     ) : null}
                     {!preview.canSell && sperrGrund && !fensterSperre ? <div className="hin w" data-testid="roster-sell-peek-sperre">{sperrGrund}</div> : null}
+                    {vermittlerAktiv(gameState) ? (
+                      <>
+                        <VerkaufsWege
+                          name={subject.playerName}
+                          gender={gameState.players.find((p) => p.id === subject.playerId)?.gender}
+                          marktwert={preview.abloese?.marktwert ?? info?.marktwert ?? mw}
+                          kaufpreis={preview.activePlayer?.purchasePrice ?? null}
+                          abloese={preview.abloese}
+                          vertragBis={vertragBis}
+                          wechselZeit={null}
+                          vermittler={null}
+                          verletzt={false}
+                          darfVerwalten={false}
+                        />
+                        <div className="fw" data-testid="roster-sell-peek-zahlen">
+                          {preview.aufloesung ? (
+                            <div className="z" title="Ohne Käufer: Der Vertrag endet, du zahlst die Abfindung und bekommst kein Geld."><span>Auflösen ohne Käufer kostet{preview.aufloesung.anteil != null ? ` (${Math.round(preview.aufloesung.anteil * 100)} % vom Restgehalt)` : ""}</span><b className="t">{betragC(preview.buyoutCost ?? 0)}</b></div>
+                          ) : null}
+                          <div className="z"><span>Kader danach</span><b className="t">{preview.rosterBefore != null ? Math.max(0, preview.rosterBefore - 1) : "—"}</b></div>
+                        </div>
+                      </>
+                    ) : (<>
                     <div className="regler">
                       <div className="o">
                         <strong className="t">{preis != null ? de(preis, 1) : "—"}</strong>
@@ -158,12 +183,13 @@ export function VerkaufsEinschaetzungFenster({
                       </div>
                     </div>
                     <div className="fw" data-testid="roster-sell-peek-zahlen">
-                      <div className="z"><span>Ablöse brutto</span><b className="t" title={SAISON_MW_ERKLAERUNG}>{betragC(preis)}<small>Saison-MW × Faktor</small></b></div>
+                      <div className="z"><span>Ablöse brutto</span><b className="t" title={SAISON_MW_ERKLAERUNG}>{betragC(preis)}<small>{vkWegAktivFuer(gameState as never) ? "nach Marktwert" : ""}</small></b></div>
                       <div className="z"><span>Restgehalt zahlt der Verkäufer</span><b className="t">{restgehalt != null && restgehalt > 0 ? `−${betragC(restgehalt).replace("−", "")}` : betragC(0)}<small>{restgehalt != null && restgehalt > 0 ? "geht vom Brutto ab" : "keines fällig"}</small></b></div>
                       <div className="z sum"><span>Netto-Erlös</span><b className="t">{betragC(netto)}</b></div>
                       <div className="z"><span>Kader danach</span><b className="t">{preview.rosterAfter ?? "—"}</b></div>
                       <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview.cashAfter ?? null)}</b></div>
                     </div>
+                    </>)}
                     <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />
                     <div className="hin">Das ist nur die Einschätzung. Verkauft wird erst im Verkaufsfenster, dort steht auch die Bestätigung der Board-Warnung.</div>
                   </>

@@ -18,7 +18,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(640px, calc(100dvh - 150px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 150px - 5.7 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.04))));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -152,56 +152,6 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.tsm-kpis {
-  display: flex;
-  gap: calc(0.5 * var(--tsu));
-  align-items: stretch;
-}
-.tsm-kpis > :is(div, .tsm-kpi) {
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  min-width: calc(9.2 * var(--tsu));
-  padding: calc(0.38 * var(--tsu)) calc(1.05 * var(--tsu)) calc(0.42 * var(--tsu)) calc(1.1 * var(--tsu));
-  background: rgba(14, 19, 29, 0.82);
-  border: 1px solid var(--bc-linie);
-  border-top: 2px solid var(--bc-gold);
-  clip-path: polygon(calc(0.75 * var(--tsu)) 0, 100% 0, calc(100% - calc(0.75 * var(--tsu))) 100%, 0 100%);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  white-space: nowrap;
-}
-.tsm-kpis small {
-  font-size: calc(0.64 * var(--tsu));
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bc-leise);
-  font-weight: 600;
-}
-.tsm-kpis strong {
-  font-size: calc(1.5 * var(--tsu));
-  line-height: 1.1;
-  color: var(--bc-creme);
-}
-.tsm-kpis :is(div, .tsm-kpi) > span {
-  font-size: calc(0.8 * var(--tsu));
-  color: var(--bc-leise);
-}
-.tsm-kpis :is(div, .tsm-kpi) > span b {
-  font-weight: 700;
-}
-
-button.tsm-kpi {
-  cursor: pointer;
-}
-button.tsm-kpi:hover,
-button.tsm-kpi:focus-visible {
-  background: rgba(26, 34, 49, 0.95);
-  border-top-color: var(--bc-creme);
-  outline: none;
-}
-
 /* ---------- Koerper, Tafeln, Marken, Chips ---------- */
 .tsm-koerper {
   flex: 1;
@@ -309,6 +259,17 @@ button.tsm-kpi:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color-scheme: dark;
+}
+/* Ausgeklappte Liste: dunkler Grund, helle Schrift (Chris, 21.12.: auf Weiß kaum lesbar); der Rahmen der Auswahl bleibt transparent. */
+.tsm-sort option {
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-tinte, #e8ecf2);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.tsm-sort option:disabled {
+  color: var(--bc-leise, #8b94a6);
 }
 .tsm-legende {
   color: var(--bc-stumm);
@@ -636,6 +597,19 @@ button.tsm-kpi:focus-visible {
   width: 1.25em;
   height: 1.25em;
 }
+/* Benannte Verletzung auf der Karte (Name · Restdauer), höchstens zwei Zeilen. */
+.tsm-verlzeile {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.15em 0.45em;
+  border: 1px solid rgba(255, 96, 88, 0.55);
+  border-radius: 0.2em;
+  background: rgba(60, 8, 10, 0.82);
+  color: var(--bc-warn);
+  font-weight: 700;
+  font-size: 0.95em;
+  line-height: 1.15;
+}
 .tsm-un h3 {
   margin: 0;
   font: 400 1.5em/1.02 var(--bc-haus);
@@ -730,19 +704,6 @@ button.tsm-kpi:focus-visible {
   color: var(--bc-leise);
   font-weight: 600;
 }
-.tsm-stz {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.68em;
-  color: var(--bc-leise);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.tsm-stz .nl-ability-stars {
-  width: 100%;
-  justify-content: space-between;
-  font-size: 1.3em;
-}
 .tsm-eco {
   display: grid;
   grid-template-columns: 1.3fr 1fr 0.9fr;
@@ -780,7 +741,8 @@ button.tsm-kpi:focus-visible {
 }
 .tsm-akt {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.3em;
 }
 .tsm-akt button {
@@ -853,7 +815,8 @@ button.tsm-kpi:focus-visible {
   padding: 0 calc(1 * var(--tsu));
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: calc(0.4 * var(--tsu));
   text-align: center;
 }
@@ -1171,6 +1134,12 @@ button.tsm-kpi:focus-visible {
   object-fit: cover;
   object-position: center 12%;
   z-index: 1;
+}
+/* Gegenschutz (21.12.): allgemeine Klassennamen anderer Seiten (früher `.bank img` der Arena-Vorstellung) dürfen das Porträt nie verkleinern. */
+.tsm-por img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
 }
 .tsm-por b {
   position: absolute;
@@ -1567,18 +1536,6 @@ button.tsm-kpi:focus-visible {
   margin-top: calc(0.8 * var(--tsu));
 }
 
-.tsm-merk-team {
-  margin-left: calc(0.5 * var(--tsu));
-  font-size: 0.6em;
-  vertical-align: 0.1em;
-  color: var(--bc-leise);
-}
-.tsm-merk-team.is-gemerkt {
-  color: var(--bc-gold);
-}
-.tsm-merk-team:hover {
-  color: #fff;
-}
 .tsm-kapitaen > div:not(.bc-pan__kopf),
 .tsm-kapitaen .bc-pan__koerper {
   padding: calc(0.8 * var(--tsu)) calc(1 * var(--tsu)) calc(1 * var(--tsu));
@@ -1602,4 +1559,16 @@ button.tsm-kpi:focus-visible {
 .tsm-dc .wk-schild,
 .tsv-haupt .wk-schild {
   font-size: 0.72em;
+}
+
+/* Transferliste (22.12.): Knopf in der Karte in der Farbe der Marke, in der Listenansicht klein neben dem Zustand. */
+.tsm-akt button.tl {
+  border-color: rgba(86, 204, 230, 0.55);
+  color: #7fdcf2;
+}
+.tsm-knopf.tsm-tl-zeile {
+  height: auto;
+  margin-left: 0.5em;
+  padding: 0.1em 0.6em;
+  font-size: 0.85em;
 }

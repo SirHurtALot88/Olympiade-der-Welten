@@ -15,7 +15,8 @@ import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/f
 import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
 import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
-import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
+import TeamKopf, { TeamDach, type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
+import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -27,12 +28,12 @@ import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-co
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
-import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TeamProfileClientProps = {
   data: TeamDetailDrawerData;
@@ -89,7 +90,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
 
   // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
-  const [reiter, setReiter] = useState<TeamProfilReiterId>("ueberblick");
+  const [reiter, setReiter] = useSeitenStand<TeamProfilReiterId>("teamprofil:reiter", "ueberblick");
   const reiterEingabe = useMemo(
     () =>
       gs && ueberblick
@@ -144,48 +145,50 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   const meinAlle = raenge?.alle.get(team.teamId) ?? null;
   const gehalt = data.salaryTotal;
 
+  const dach = (
+    <TeamDach
+      dach={
+        <>
+          <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
+            ‹ Zurück
+          </button>
+          {" · Team"}
+          {ligaName ? ` › ${ligaName}` : ""} › {team.name}
+        </>
+      }
+    />
+  );
+  // Fremdes Team ohne Überblick (Ränge fehlen): Stärke, Wert und Gehälter; beim eigenen rechnet das Profil seine Kacheln selbst.
+  const fremdKacheln: SeitenKachel[] = darfVerwalten
+    ? []
+    : [
+        {
+          id: "staerke",
+          label: "Kaderstärke",
+          gross: meinLiga ? `${meinLiga.totalRank}.` : "—",
+          klein: `${ligaName ?? "Liga"} · ${meinAlle && raenge ? `${meinAlle.totalRank}./${raenge.alle.size}` : "—"}`,
+          titel: "Kaderstärke: Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste).",
+          testId: "team-kachel-staerke",
+        },
+        { id: "kaderwert", label: "Kaderwert MW", gross: data.marketValueTotal != null ? de(data.marketValueTotal) : "—", klein: "Marktwert exakt sichtbar", titel: "Kaderwert: Summe der Marktwerte.", testId: "team-kachel-kaderwert" },
+        { id: "gehalt", label: "Gehälter / Saison", gross: gehalt != null ? formatSpanne(gehaltsSpanne10(gehalt)) : "—", klein: "in 10er-Schritten", titel: "Gehälter des Kaders, fremde Teams in 10er-Schritten.", testId: "team-kachel-gehalt" },
+      ];
+  const zweiteZeile: SeitenKopfZeile = (kacheln) => <FoundationSeitenKennzahlen testId="team-kennzahlen" vorne={dach} kacheln={[...fremdKacheln, ...kacheln]} />;
+
   return (
     <div className="bc tsm tsm-solo" data-testid="team-profil-seite" data-tab="profile">
+      {darfVerwalten ? null : zweiteZeile([])}
       <TeamKopf
-        dach={
-          <>
-            <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
-              ‹ Zurück
-            </button>
-            {" · Team"}
-            {ligaName ? ` › ${ligaName}` : ""} › {team.name}
-          </>
-        }
         aktiv="profile"
-        kurz={{
-          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
-          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: raenge ? `von ${raenge.alle.size}` : undefined },
-        }}
+        kurz={
+          darfVerwalten
+            ? {}
+            : { liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: raenge ? `von ${raenge.alle.size}` : undefined } }
+        }
         onReiter={(id: TeamReiterId) => {
           if (id === "profile") return;
           onOpenTeamTab?.(team.teamId, id);
         }}
-        kennzahlen={
-          <div className="tsm-kpis" data-testid="team-kennzahlen">
-            <div title="Kaderstärke: Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste)">
-              <small>Kaderstärke</small>
-              <strong className="bc-t">{meinLiga ? `${meinLiga.totalRank}.` : "—"}</strong>
-              <span className="bc-t">
-                {ligaName ?? "Liga"} · {meinAlle && raenge ? `${meinAlle.totalRank}./${raenge.alle.size}` : "—"}
-              </span>
-            </div>
-            <div title="Kaderwert: Summe der Marktwerte (für alle Teams exakt sichtbar)">
-              <small>Kaderwert MW</small>
-              <strong className="bc-t">{data.marketValueTotal != null ? de(data.marketValueTotal) : "—"}</strong>
-              <span className="bc-t">Marktwert exakt sichtbar</span>
-            </div>
-            <div title="Gehälter des Kaders: groß je Saison, klein je Spieltag; fremde Teams in 10er-Schritten">
-              <small>Gehälter / Saison</small>
-              <strong className="bc-t">{gehalt != null ? (darfVerwalten ? de(gehalt) : formatSpanne(gehaltsSpanne10(gehalt))) : "—"}</strong>
-              <span className="bc-t">{gehalt != null && darfVerwalten ? `${de(gehaltJeSpieltag(gehalt) ?? 0, 2)} je ST` : "in 10er-Schritten"}</span>
-            </div>
-          </div>
-        }
       />
       <div className="tsm-koerper">
         <TeamProfil
@@ -194,6 +197,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
           data={data}
           control={control}
           eigenesTeam={darfVerwalten}
+          kopfZeile={darfVerwalten ? zweiteZeile : undefined}
           onOpenSpieler={(id) => onOpenPlayer(id, id)}
           onOpenTeam={(id) => onOpenTeam?.(id)}
           onOpenBereich={onOpenBereich}

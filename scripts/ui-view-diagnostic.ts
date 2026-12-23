@@ -31,7 +31,7 @@ const VIEWS: Array<[string, string]> = [
   ["finances", "foundation-finances"],
   ["ranks", "foundation-ranks"],
   ["diszis", "foundation-diszis"],
-  ["leagueLeaders", "foundation-league-leaders"],
+  ["leagueLeaders", "bestenliste"],
   ["prize", "foundation-sponsors"],
   ["encyclopedia", "foundation-encyclopedia"],
   ["generator", "foundation-generator"],

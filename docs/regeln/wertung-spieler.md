@@ -47,6 +47,7 @@ Kartenfarbe** (nicht Disziplinfarbe, nicht Rolle); die Disziplinfarbe entscheide
 Erklärung: `docs/design/formkarten-alle-disziplinen-18-11.md`.
 **Formkarten Plus/Minus (Chris, 22.11.):** jeder Spieler hat eine positive Farbe (seine Klassenfarbe) und eine negative, die Gegenfarbe (POW↔MEN, SPE↔SOC, Faktor 0,25: Pluskarte kostet die Gegenfarbe, Minuskarte bleibt negativ), Kartenwerte 2/4/6/8 ohne 0, KI gewichtet knappe Duelle und Rivalen. Die Regel steht im Spielstand (`seasonState.formkartenRegel`, `lib/resolve/formkarten-regel.ts`): neues Spiel ab Saison 1, bestehender Spielstand ab dem nächsten Saisonwechsel; jeder Rechenweg fragt `formkartenRegelFuer(gameState)` bzw. `resolveFormMoralRegeln(env, gameState)`, nie die Variable. Rückweg `OLY_FORMKARTEN_PLUSMINUS=aus` (neue Saisons), Notbremse `=aus-sofort` (schaltet nur Gegenfarbe und Duellgewicht ab, die Kartenwerte bleiben); die Variable gilt nur auf dem Server (compose + `.env`), kein `NEXT_PUBLIC`. Doku: `docs/design/formkarten-plusminus-22-11.md`.
 **Kartenstärke voll und Minuskarten verteilt (Chris, 16.12., „ne +4 karte soll +4 geben und +8 bei passender farbe“, „im schnitt oder median sollten eher 50% positiv und 50% negativ sein“):** Stempel `seasonState.formkartenStaerke` (`lib/resolve/formkarten-staerke.ts`, je Spieltag, nur Battle). „neu“: Karte gibt allen Spielern ihren vollen Wert (+4 → +4), bei passender Disziplinfarbe das Doppelte (+8), Farbträger +0,5 × Wert dazu, Gegenfarbe 0,25 (`FARBREGEL_STAERKE`, gewählt über `resolveFormMoralRegeln(env, gameState, matchdayId).staerke`). Dieselbe Regel lässt die KI-Saisonplanung die Minuskarten über die Resttage verteilen (`minusVerteilen`, Zeitfenster je Minuskarte), weil sie vorher alle auf die billigsten frühen Plätze fielen (CF1 nach 7 von 20 Spieltagen: 73 % der gespielten Karten negativ, gehalten 439 : 439). Derselbe Stempel gibt dem Kapitän je Disziplin einen eigenen Faktor (`data/generated/kapitaen-arena-faktoren-gleich.json`, Ziel überall etwa +30 % Beitrag, grob geschätzt, Nachmessung offen; `kapitaenGleichFuer`). Rückweg `OLY_FORMKARTEN_STAERKE=alt`; Doku `docs/design/formkarten-staerke-16-12.md`.
+**Offene Minuskarten sind kein Sofort-Grund (Chris, 22.12.):** „das ist kein grund für sofortiges handeln, es sollte nur getrackt werden ab wann IMMER eine eingesetzt werden muss weil man noch zu viele negative offen hat“. Postfach und Startseite melden erst, wenn heute eine liegen muss; vorher steht nur „Pflicht ab Spieltag N“ in der Einsatzliste. Eine Rechenstelle: `minuskartenFristFuer` (`lib/lineups/minuskarten-frist.ts`, je Spieltag eine Minuskarte je Disziplin).
 **Mutator = Form, keine Punkte (Chris, 18.11.):** im Battle-Modus bucht ein Mutator-Treffer nie mehr Score (+6) oder PP (+0,3);
 Motor-Seiten tragen den Schub im Motor (+3,5 Attribut je Treffer), legacy-gewertete Battle-Seiten und die Vorschau bekommen
 +3,5 Form je Treffer über den Formkarten-Kanal (`mitMutatorForm`). Abschalten: `OLY_MUTATOR_ALS_FORM=0`. Manager-Modus unverändert.
@@ -87,6 +88,18 @@ Schalter ist der Stempel `seasonState.wertungsSkalen.ppTagesanker` (neues Spiel 
 ab dem nächsten Saisonwechsel, gebuchte Spieltage bleiben), jeder Rechenweg fragt `ppTagesankerFuer(gameState, matchdayId)`.
 Rückweg `OLY_PP_TAGESANKER=aus` (neue Saisons), Notbremse `=aus-sofort`. Doku: `docs/design/pp-tagesanker-live-22-11.md`.
 
+**PP nach Platz im Feld (22.12., Auftrag „gleich gute Leistung bringt in jeder Disziplin ähnlich viele PP“):** Der
+Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem
+Motorwechsel veralten (Mitte Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `wertungsSkalen.ppTagesverteilung`
+werden je Disziplin und Spieltag die Werte am unteren Zehntel, unteren Viertel, in der Mitte, am oberen Viertel und
+oberen Zehntel des Feldes auf 0,2 / 0,5 / 1,2 / 2,5 / 4,0 gelegt, dazwischen linear; die Spitze bleibt wie beim
+Tagesanker (wer das Feld weit abhängt, bekommt etwas mehr als ein knapper Erster und setzt sich stärker ab, unter 5).
+Gleichstand heißt gemittelter Platz: ein großer Block gleicher Werte (Climbing, Spurt, Staffel) liegt auf der Mitte
+seiner Plätze, auch an der Spitze (zehn Prozent gemeinsame Erste: je 4,5 statt 4,8). Reihenfolge, Sieg, Niederlage, Tabellenpunkte und die Ergebnisskala E1 ändern sich nicht. Keine Referenz
+nötig, neue Strecken und Formate passen von selbst. Unter 16 Werten gilt nur der Tagesanker.
+**Nur neue Spiele** (der Saisonwechsel trägt den Stempel weiter), jeder Rechenweg fragt
+`ppTagesverteilungFuer(gameState, matchdayId)`. Rückweg `OLY_PP_VERTEILUNG=aus` (neue Spiele), Notbremse `=aus-sofort`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -125,6 +138,20 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 
 - **Saison-Deckel (Chris, 13.12.; seit „neu4“ 20 statt 30, siehe Korridor oben): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
 
+## KI teilt Kräfte ein (Chris, 22.12.)
+
+Chris, 22.12., wörtlich: „setzt KI immer auf stärke oder versuchen die auch load management zu betreiben? Ich würde amber zb nicht auf dem -20 ausdaure slot lassen sondern sie zu dem -10,7 schieben und die
+paar punkte weniger in kauf nehmen. KI soll nicht perfekt handeln aber ne möglichkeit soll es sein“; „man muss ja nicht mal unbedingt einen ersatz finden sondern amber in nen anderen slot packen hilft
+teliweise auch schon“; „da kann die KI ja auch mit dem erschöpfungs forecast arbeiten“.
+
+- Stempel `seasonState.kiKraefte` (`lib/resolve/ki-kraefte.ts`), **nur neue Spiele**, Rückweg `OLY_KI_KRAEFTE=alt`, Notbremse `alt-sofort`. Zahlen nur in `lib/ai/ki-kraefte-schonen.ts`.
+- Beim Verteilen auf die Plätze kostet eine Last zusätzlich zu `0,25 × Last` das Verletzungsrisiko, das sie in den nächsten 3 Spieltagen bringt (Erschöpfungs-Vorschau des Trainings). Frische kosten
+  nichts extra. Weniger Gewicht am Saisonende, in der wichtigeren Disziplin und beim nachlässigen Manager (Risikofreude des GM plus fester Ausschlag je Team und Saison).
+- **Erst umstellen, dann ersetzen:** Geht der Müde nach dem Umstellen mit höchstens 55 Erschöpfung aus dem Spieltag, wird er nicht gegen die Bank getauscht.
+- Gilt für KI-Teams und delegierte Aufstellungen. „Beste Aufstellung“ für Menschen ist unverändert.
+- Rechenmodell 22.12. (Aufstellungen ohne Buchung, 40 Teams, ein Spielstand, kein Saisonlauf): Saison ab frisch −0,14 % Stärke, −1 % Last, erwartete Erschöpfungs-Verletzungen −10 % (neue Kurve aus
+  PR #2985: rund −7 %, also etwa 260 statt 280 je Saison).
+
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
 Ausrüsten wirkt als flacher Eignungs-Aufschlag (`ausruestungWirkung`, `lib/ausruestung/ausruestung-wirkung.ts`, im Formkanal der Arena-Aufstellung): zwei Plätze je Spieler, ein Teil je Familie, Deckel +8, Regler 1,0 im Stempel `seasonState.ausruestungRegel`, kein Verschleiß, keine Bindung, Sperre ab Abgabe der Einsatzliste (auch zwischen D1 und D2), Captain verdoppelt nichts, verletzt halb; Vorgabe `OLY_AUSRUESTUNG` leer = `attribute` (seit Schritt 2 mit den Seiten, 06.12.; davor `besitz`), Rückweg `OLY_AUSRUESTUNG=besitz|aus|aus-sofort`; „abgegeben“ heißt Status `locked` (blosses Speichern sperrt nicht), die Belegung bei der Buchung steht als Schnappschuss im Spielstand. Alle acht Entscheidungen und die Schritt-1-API: `docs/design/ausruestung-phase2-mockup-06-12.md`.
@@ -145,6 +172,7 @@ Funktionen. Vize gibt die Hälfte seiner besten Wirkung dazu und trägt die Bind
 Team verlassen hat. Wechsel mitten in der Saison einmal (Kader −3 Moral für zwei Spieltage, der Neue wirkt am ersten Spieltag halb, der
 Abgesetzte −5 bzw. mit Ego-Trait −12/−15), zur Saisonpause frei, kostet nie Geld. Mensch und KI wählen mit derselben Funktion
 (`kapitaensVorschlag`); ohne Wahl wird der Vorschlag ernannt (Delegationsbereich „Kapitän und Vize“), ein Spieltag wartet nie.
+**Verletzt ohne fitten Vize (22.12., nur neue Spiele):** Ist der Kapitän verletzt und kein Vize fit, wirkt die Form-Wirkung gar nicht, auch nicht halb „von der Bank“ (Konzept `docs/design/kapitaen-konzept-07-12.md`). Stempel `seasonState.kapitaenVerletzt` (`lib/resolve/kapitaen-verletzt.ts`, `OLY_KAPITAEN_VERLETZT`). Gleich nach dem Ernennen fragt die Kapitänswahl nach dem Vize.
 Texte geschlechtsrichtig über `lib/morale/kapitaens-sprache.ts` (m/f, neutral ohne Pronomen).
 Stempel `seasonState.kapitaensProfil = { seasonId, regel: "profil" | "alt" }` (`lib/resolve/kapitaens-profil.ts`, Abfrage nur
 `kapitaensProfilFuer(gameState)`): neues Battle-Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Manager-Modus bleibt
@@ -158,7 +186,7 @@ Wörtlich: „spieltage mit 5 oder 6 spielern [können] dann 3 punkte bringen �
 - **Regel:** Ein Sieg (im Vierer-Pod Platz 1) in einer Disziplin mit **5 oder 6 Slots** bringt **3 statt 2 Punkte**. Remis bleibt 1, Niederlage 0, Disziplinen mit 2 bis 4 Slots bleiben bei 2. Slots = `legacyScorePlayerCount` der Engine = Spalte „Slots“ der Kaderstärke (je Auftritt, nicht je Disziplin).
 - **Eine Zahl, eine Funktion:** `siegPunkteFuer(gameState, matchdayId, slots)` in `lib/resolve/drei-punkte.ts`. Die Engine bucht damit (`teamPunkteMitDreiPunkte` am `teamPoints` in `legacy-matchday-resolve-engine.ts`), Anzeige (Arena-Vorstellung, Live-HUD, Spielplan, Kaderstärke) und der Höchstwert je Spieltag im Titelrennen (`maxPointsPerMatchdayFor`, 6 statt 4) lesen dieselbe Funktion.
 - **Stempel** `seasonState.dreiPunkte` (nur Battle-Modus). Neues Spiel ab Saison 1, **laufender Spielstand ab dem nächsten Saisonwechsel** (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihre Punkte. Rückweg `OLY_DREI_PUNKTE=alt` (nur Server, wirkt ab dem nächsten gewerteten Spieltag).
-- **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall grün markiert (Kaderstärke „Slots“, Spielplan-Marken und Kopf, Arena-Vorstellung).
+- **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall in **Gold** markiert, nie in einer Bereichsfarbe (Variable `--drei-punkte` in `app/globals.css`: goldene Platzzahl, wo keine steht ein kleines „3P“). Chris 23.12.: „hier würd ich eher erwarten dass die diszis in ihren korrekten farben gezeigt werden sonst irritiert das“. Disziplin-Schildchen tragen Schrift, Rand und Unterstrich immer in der Bereichsfarbe (ersetzt „grün hervorheben“ vom 13.12., Grün ist SPE).
 - **Messung:** `scripts/miss-drei-punkte-saison.ts` (32 KI-Teams, eine Saison, gleicher Draft-Stand, nur der Stempel unterscheidet alt und neu). Ergebnis im PR.
 
 ## Große Staffel: Punkte-Leiter und Viertel-Bilanz (Chris, 15.12.; Anschluss A 18.12.)
@@ -172,8 +200,11 @@ Wörtlich (15.12.): bei der Staffel sind „einfach immer ALLE Teams der Liga be
 
 ## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
 
-- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs aus der gemessenen Verteilung (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,5.
-- **Skala wie die Buchung:** der typische Tagesfaktor der Disziplin (`typischerTagesFaktor`) und die weiche Kappe (`weicheKappe`) gelten für Erwartung UND Live-Impact, wenn der Tagesanker aktiv ist (`ppTagesankerFuer`). Vorher lag die Erwartung ohne Faktor und mit hartem Deckel 5 bis zu 30–40 % unter den gebuchten PP (Hockey, I-Spy, Eiskunstlauf, Showcase, TDM). Der Tagesfaktor schwankt von Tag zu Tag nur wenig (Standardabweichung 0,0–0,13).
+- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,3.
+- **Woher „üblich“ kommt (22.12.):** aus den gebuchten Motor-PP dieses Spieltags (`kontext.tagesPp` → `tagesPpQuantile`, ab 16 Einsätzen). Vorher kam es aus der gezogenen Referenz, die bei mehreren Disziplinen nicht mehr zum Motor passte (Schnellschach 0,89 gebucht gegen 1,84 erwartet, 93 % darunter). Der laufende Impact wird dann auf dieselbe Skala gelegt (`impactImSpieltag`), am Ende steht wie immer der gebuchte Wert. Umgerechnet wird er über die Paare Rohwert → gebuchte PP aller Eingesetzten dieses Spieltags (`lib/resolve/pp-tages-kurve.ts`, ohne Spieler-IDs), deshalb springt er beim Abpfiff nicht. Aus der laufenden Zahl lässt sich das eigene Ende nicht ablesen: sie hängt nur am sichtbaren Stand und an der Erwartung.
+- **Ohne Buchung** (Testarena, Wiederholung mit heutigem Stand) gilt weiter die Referenz mit typischem Tagesfaktor (`typischerTagesFaktor`, `weicheKappe`).
+- **Prüfen:** `scripts/messe-erwartung-gegen-buchung.ts <saveId>` an einer Spielstand-Kopie (Impact gegen Erwartung je Disziplin).
+- **Je Einsatz gespeichert (22.12., Reiter „Leistung“):** das Auflösen schreibt mit derselben Funktion (`erwartungImSpieltag`) `erwartetePp` an die Einsatzzeile, dazu `wertTeile` (Eignung, Form, Formkarte, Kapitän, Verletzung, Rolle; `lib/resolve/einsatz-wert-teile.ts`). Reine Anzeige, nur laufende Saison (nicht im Saison-Schnappschuss); ältere Einsätze bleiben leer, nie nachschätzen. Das Modell dazu: `lib/foundation/spielerprofil-leistung-saison.ts`.
 - **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
 
 ## Versteckte Persönlichkeitswerte (Chris, 16.12.; Konzept `docs/design/persoenlichkeitswerte-16-12.md`, PR #2370)
@@ -216,6 +247,48 @@ Chris, 21.12. (sinngemäß): Das Spektrum von 1 bis 100 besser nutzen, ohne die 
 - **Laufende Spielstände:** ein Anker ohne `knoten` wird beim Laden einmal neu gemessen (`stempleStaerkeAnker`), danach fest. Rückweg `OLY_STAERKE_SKALA=alt` (Server, nur beim Stempeln gelesen): lineare Fassung (Mitte 60, Bester 100).
 - Potenzial liegt auf derselben Skala; der Erklärtext im Profil nennt die Streckung.
 
-## Attribut-Skala gestreckt (Chris, 21.12.)
+## Potenzial überall wie die Stärke, 100 = Schnitt 78 (Chris, 22.12.)
 
-Neue Spiele starten mit gestreckten Attributen (Schnitt 4 bis 96 statt 15 bis 75, rangtreu, Stempel `attributSkala`, Rückweg `OLY_ATTRIBUT_SKALA=alt`); Entwicklung, Wiedergeburt, Marktwert-Lücke und Profil rechnen mit. Alles Weitere: `docs/regeln/attribut-skala.md`.
+Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert also in der Anzeige“ und „ok sagen wir 78 ist im AVG die absolute grenze“.
+
+- **Nur Anzeige.** Rechnung, KI, Marktwert, Scouting-Wissen und Wachstum lesen weiter die echten Werte.
+- **Obergrenze:** Echter Attribut-Schnitt 78 ist in der Anzeige 100 (`STAERKE_GRENZE_SCHNITT`), mehr zeigt niemand. Oberhalb des Besten beim Messen (heute 75 → 98) geht es linear auf 100.
+- **Eine Funktion:** `potenzialAnzeigeFuer(gameState, playerId)` (`lib/foundation/potenzial-anzeige.ts`) für Profil, Transfermarkt, Scouting, Spielerliste und Training. Keine Seite streckt selbst.
+- **Grundlage Potenzial:** was der Spieler nach seinem Potenzialwert aus den zwölf Attribut-Obergrenzen erreicht; nie unter der Stärke. Scout-Spannen bleiben Spannen (beide Enden je Spieler gleich verschoben, dann gestreckt).
+- Die vier Bereichswerte im Spielerprofil (POW, SPE, MEN, SOC, Kasten und Hover) stehen auf derselben Skala wie die Stärke, der echte Schnitt steht im Hover (Chris, 22.12.: „bitte hier die Stärke auch relativ zeigen“). Einzelne Attribute bleiben echte Werte. Sterne-Anzeigen bleiben unverändert.
+- Spielerliste: wertende Zahlen im `WertKaestchen` (Skala Absolut; Stärke und Potenzial gemeinsam am Feld der Stärke).
+
+## Attribut-Skala: echte Attribute (Chris, 22.12.)
+
+Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
+
+## MVS über beide Ligen (Chris, 22.12.)
+
+Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, also Liga 1 und 2 … Das heißt, es sind viel mehr Spieler drin.“ und „mach wirklich von Platz 1 mit 20 Punkten erstmal stärker abfallen und dann abflachen, so eine Kurve draus, dass man endet bei Platz 50 mit 0,5.“
+
+- **Punkte je Disziplin** nach Saisonrang (Summe der PP in der Disziplin, alle Klubs beider Ligen, keine Auslandsklubs): `20 × 40^(−(Rang−1)/49)` für Rang 1 bis 50, nicht gerundet (1: 20, 2: 18,5, 3: 17,2, 5: 14,8, 10: 10,2, 25: 3,3, 50: 0,5). Dazu wie bisher 30 % Aufschlag in den fünf Clutch-Disziplinen, Vielseitigkeit 1/3/5 ab 5/7/9 Disziplinen und 0,5 je Disziplin mit Punkten.
+- **Nur neue Spiele** (Stempel `seasonState.mvsSkala`, `lib/resolve/mvs-skala.ts`); Rückweg `OLY_MVS_SKALA=alt`.
+- **Ein MVS überall:** OVR, Ränge und alle Formeln rechnen mit dem neuen MVS. Formeln, die einen Betrag brauchen (Training, Gehaltsgerade, KI-Zuschläge, Kapitäns-Führungswert), lesen ihn über `mvsBetrag`: derselbe Wert mal `MVS_BETRAG_FAKTOR` 0,49, also in der alten Höhe und neuen Reihenfolge. Neue Formeln, die den Betrag lesen, nehmen `mvsBetrag`.
+- **Feste Rang-Grenzen** (Verlängern Top 40/80, Verkaufsschutz Top 10) wachsen mit der Teamzahl (Bezug 32, `mvsRangGrenzeFuer`): bei 40 Klubs 50/100/13.
+- **Platz-Zähler** (für alle Spielstände, reine Anzeige): je Disziplin und Saison `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` aus den Spieltagsplätzen (`player-discipline-laufbahn.ts`, im Saison-Schnappschuss). Die Stufen enthalten die besseren Plätze. Saisons von vor dem 22.12. kennen nur Siege, Podien und Top 10.
+
+**Moral nach eigener Leistung** (23.12.): Vergleich mit dem Liga-Median der Marktwert-Klasse statt fester PP-Zahlen, nur neue Spiele (`docs/regeln/moral-leistung.md`).
+
+**Verkaufsbewertung nach eigener Leistung** (23.12.): derselbe Vergleich für die KI, nur neue Spiele; die Sätze im Verkaufsfenster gelten für alle (`docs/regeln/ki-verkauf-leistung.md`).
+
+## Platz und Medaillen folgen der echten Leistung (22.12.)
+
+Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
+Wertung **vor** der Simulation, nicht aus dem, was in der Arena geholt und als PP gebucht wurde. PM-Entscheidung: Platz und Medaillen
+folgen der echten Leistung im Spiel.
+
+- **Reihenfolge:** gebuchte PP (Anteil plus Mutator, wie im Ledger), über das ganze Starterfeld beider Ligen. Jeder Platz wird genau
+  einmal vergeben (Zahl der Medaillen und Top-10-Plätze bleibt gleich). Gleichstand: ungerundeter Arena-Wert vor Tagesanker, dann
+  Wertung vor der Simulation, dann Spieler-Kennung. In der Schnellsimulation hängen die PP nur an der Wertung, die Reihenfolge ist dort dieselbe wie bisher.
+- **Stempel** `seasonState.platzLeistung` (`platzLeistungFuer`, `lib/resolve/platz-leistung.ts`), **nur neue Spiele**; gebuchte
+  Spieltage werden nicht umgerechnet. Rückweg `OLY_PLATZ_LEISTUNG=alt`. Manager-Modus unverändert.
+- **Wer den Platz liest:** Spielerprofil (Medaillen, Top 10/25/50, Laufbahn, Karriere), Saison-Schnappschuss, Liga-Leaders,
+  Saison-Awards, Rekordbuch und Ruhmeshalle, Most Improved, Training (Leistungssignal) und Prognose, Vorstands- und Sponsorziele,
+  Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
+- PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
+  Teams erfüllt sein als vorher.

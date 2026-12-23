@@ -3,7 +3,7 @@
  *
  * Geprueft an der WIRKUNG: die Seite wird wirklich gerendert und im Ergebnis gelesen.
  *  - nur der EIGENE Kader (Mehrspieler: je Manager getrennt, nie ein fremdes Team), nie ein Spieler vom Markt
- *  - je Spieler die Zerlegung in drei Schritten, drei Reiter rechts, sortierbare Spalten
+ *  - vier volle Ansichten (Fans, Marketing, Verlauf, Markenbotschafter; 22.12.), je Spieler die Zerlegung in drei Schritten, sortierbare Spalten
  *  - die Ansicht ist erreichbar (Routing-Liste, Navigation, Router) und lesend
  */
 import { SEITEN_INFO } from "@/lib/foundation/seiten-info";
@@ -12,8 +12,9 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import MarketingModern, { type MarketingKontextReiter } from "@/app/foundation/marketing/MarketingModern";
+import MarketingModern, { type MarketingAnsicht } from "@/app/foundation/marketing/MarketingModern";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import { FOUNDATION_NAV_GROUPS } from "@/lib/foundation/foundation-nav-config";
 import { FOUNDATION_VIEW_IDS, normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
@@ -36,8 +37,8 @@ function stand(): GameState {
   return stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen({ ...gs, rosters }));
 }
 
-const render = (gs: GameState, teamId: string | null, startKontext: MarketingKontextReiter = "fan", startSpieler: string | null = null) =>
-  renderToStaticMarkup(<MarketingModern gameState={gs} teamId={teamId} startKontext={startKontext} startSpieler={startSpieler} />);
+const render = (gs: GameState, teamId: string | null, startAnsicht: MarketingAnsicht = "marketing", startSpieler: string | null = null) =>
+  renderToStaticMarkup(<MarketingModern gameState={gs} teamId={teamId} startAnsicht={startAnsicht} startSpieler={startSpieler} />);
 
 describe("Marketing-Seite", () => {
   const gs = stand();
@@ -54,8 +55,8 @@ describe("Marketing-Seite", () => {
   });
 
   it("Mehrspieler: zwei Manager sehen je ihr Team, Fanprofil und Zahlen sind getrennt", () => {
-    const a = render(gs, A);
-    const b = render(gs, B);
+    const a = render(gs, A) + render(gs, A, "fans");
+    const b = render(gs, B) + render(gs, B, "fans");
     expect(a).not.toBe(b);
     const ua = marketingTeamUebersicht(gs, A);
     const ub = marketingTeamUebersicht(gs, B);
@@ -64,25 +65,59 @@ describe("Marketing-Seite", () => {
     for (const z of ub.zeilen) expect(a).not.toContain(`mk-zeile-${z.playerId}`);
   });
 
-  it("die drei Schritte, die drei Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
+  it("die drei Schritte, die vier Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
     const html = render(gs, A);
-    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
-    for (const t of ["Fanprofil", "Spieler", "Verlauf"]) expect(html).toContain(t);
+    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Satz · Grenze · Moral", "Vermarktbarkeit", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
+    for (const t of ["mk-reiter-fans", "mk-reiter-marketing", "mk-reiter-verlauf", "mk-gesicht-kopf", "Markenbotschafter"]) expect(html).toContain(t);
     expect(html.match(/aria-sort=/g)!.length).toBeGreaterThanOrEqual(8);
     expect(html).toContain("Dein Kader: wer wirbt, und warum?");
   });
 
-  it("Reiter Spieler beantwortet die drei Fragen mit jedem Baustein des Team-Anteils", () => {
+  it("die Ansicht Marketing zeigt die Rechenzeile und den Platz in der Liga, ohne die Fan-Ansicht", () => {
+    const html = render(gs, A);
+    for (const t of ["Wohin das Werbegeld geht", "Werbegeld im Kader", "An die Spieler", "Teammarke", "Weltlage", "In deiner Kasse", "beim Werbegeld im Kader"]) expect(html).toContain(t);
+    // Star-Kurve: die Wahl des Werbesatzes steht unter der Rechenzeile, mit allen drei Stufen.
+    for (const t of ["mk-werbesatz", "mk-satz--1", "mk-satz-0", "mk-satz-1"]) expect(html).toContain(t);
+    expect(html).toContain(`Satz ${marketingTeamUebersicht(gs, A).zeilen[0]!.ergebnis.teamAnteilProzent} %`);
+    expect(html).not.toContain("mk-kontext-fan");
+    expect(html).not.toContain("mk-fanlinie");
+  });
+
+  it("Spieler im Detail beantwortet die drei Fragen: Werbesatz bei allen gleich, Grenze vom Gehalt, Moral durch den Satz", () => {
     const u = marketingTeamUebersicht(gs, A);
     const z = u.zeilen[0]!;
-    const html = render(gs, A, "spieler", z.playerId);
-    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Botschafter", "Teamerfolg"]) {
+    const html = render(gs, A, "marketing", z.playerId);
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Werbesatz des Teams, bei allen gleich", "Grenze vom Gehalt", "Moral durch den Satz"]) {
+      expect(html).toContain(t);
+    }
+    expect(html).not.toContain("Vertragslaufzeit");
+  });
+
+  it("laufender Spielstand ohne Star-Kurve: Spieler im Detail zeigt weiter jeden Baustein des Team-Anteils", () => {
+    const alt = { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
+    const u = marketingTeamUebersicht(alt, A);
+    const z = u.zeilen[0]!;
+    const html = render(alt, A, "marketing", z.playerId);
+    for (const t of ["Warum fällt er auf?", "Warum passt er zu deinen Fans?", "Wie viel davon bekommt das Team?", "Persönlichkeit", "Vertragslaufzeit", "Werbeklausel", "Moral", "Markenbotschafter", "Teamerfolg"]) {
       expect(html).toContain(t);
     }
   });
 
-  it("Reiter Fanprofil nennt Mögen und Meiden aus echten Rassen, Klassen, Traits und die Farbe der Fans", () => {
-    const html = render(gs, A, "fan");
+  it("die Ansicht Fans ist der Start und zeigt Verlauf, Gruende, Heimspiele, die Fans der Liga und das Fanprofil", () => {
+    const html = renderToStaticMarkup(<MarketingModern gameState={stempleArenaBeimAnlegen(gs)} teamId={A} />);
+    for (const t of ["Fanbasis diese Saison", "Warum sich die Fans bewegen", "Im Stadion", "Fans in Liga", "mk-fanlinie", "Deine Fans", "So gut passt dein Kader"]) expect(html).toContain(t);
+    expect(html).not.toContain("mk-kader\"");
+  });
+
+  it("ohne Arena-Regel (alter Spielstand) sagt die Ansicht Fans das ehrlich, das Fanprofil bleibt", () => {
+    const html = render(gs, A, "fans");
+    expect(html).toContain("mk-fans-aus");
+    expect(html).toContain("mk-kontext-fan");
+    expect(html).not.toContain("mk-fanlinie");
+  });
+
+  it("Ansicht Fans nennt Mögen und Meiden aus echten Rassen, Klassen, Traits und die Farbe der Fans", () => {
+    const html = render(gs, A, "fans");
     expect(html).toContain("Fans mögen");
     expect(html).toContain("Fans meiden");
     expect(html).toContain("Farbe der Fans");
@@ -115,13 +150,13 @@ describe("Marketing ist als Ansicht erreichbar", () => {
     expect(verein.items.some((i) => i.id === "marketing" && i.label === "Marketing")).toBe(true);
     const router = readFileSync("app/foundation/FoundationShellRouterBody.tsx", "utf8");
     expect(router).toContain('activeView === "marketing"');
-    expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} />");
+    expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} />");
     const typen = readFileSync("lib/foundation/tabs/foundation-page-types.ts", "utf8");
     expect(typen).toMatch(/\| "marketing"/);
   });
 
   it("die Seite schreibt nichts: kein fetch, kein POST", () => {
-    const quelle = readFileSync("app/foundation/marketing/MarketingModern.tsx", "utf8") + readFileSync("app/foundation/marketing/FoundationMarketingHost.tsx", "utf8");
+    const quelle = ["MarketingModern", "MarketingFans", "marketing-bausteine", "FoundationMarketingHost"].map((n) => readFileSync(`app/foundation/marketing/${n}.tsx`, "utf8")).join("\n");
     expect(quelle).not.toMatch(/fetch\(|method:\s*"POST"/);
   });
 });

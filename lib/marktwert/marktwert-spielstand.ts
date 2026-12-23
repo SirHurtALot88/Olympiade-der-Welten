@@ -10,6 +10,7 @@
  * Eingaben je Spieler: Staerke = Gesamtwert aus den zwoelf Attributen (jetzt), Alter (Lebenslauf, gleitend ueber die Saison), Potenzial (`playerPotential`, Luecke zur Staerke),
  * Schwung (Zuwachs der letzten Saison aus dem Buch), gezeigte Leistung (Einheiten `y` der letzten Spieltage im Trainingsverlauf), Ruf (bis M7 neutral).
  */
+import { gemerktJe, preisMerkerAktiv } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -78,7 +79,7 @@ const weltCache = new WeakMap<object, { n: number; welt: (staerke: number) => nu
 const potenzialCache = new WeakMap<object, Map<string, number>>();
 
 /** Kurve Staerke -> Leistungswert aus allen Spielern der Welt (je Spielerliste einmal gebaut). */
-function lwKurveVon(gameState: Quelle): (staerke: number) => number {
+export function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   const liste = gameState.players;
   const hit = weltCache.get(liste);
   if (hit && hit.n === liste.length) return hit.welt;
@@ -92,7 +93,7 @@ function lwKurveVon(gameState: Quelle): (staerke: number) => number {
   return kurve;
 }
 
-function potenzialKarte(gameState: Quelle): Map<string, number> {
+export function potenzialKarte(gameState: Quelle): Map<string, number> {
   const liste = gameState.playerPotential ?? [];
   let m = potenzialCache.get(liste);
   if (!m) {
@@ -191,8 +192,11 @@ export function marktwertFuer(gameState: Quelle | null | undefined, spieler: Pla
   if (!gameState || !marktwertModellAktivFuer(gameState as never, matchdayId)) return leistungswertFuer(spieler);
   const zeile = marktwertBuchVon(gameState)?.werte[spieler.id];
   if (zeile && Number.isFinite(zeile[0])) return Math.max(0, zeile[0]);
-  const z = marktwertZerlegungFuer(gameState, spieler).ziel;
-  return Number.isFinite(z) ? Math.max(0, z) : leistungswertFuer(spieler);
+  const rechne = () => {
+    const z = marktwertZerlegungFuer(gameState, spieler).ziel;
+    return Number.isFinite(z) ? Math.max(0, z) : leistungswertFuer(spieler);
+  };
+  return preisMerkerAktiv() ? gemerktJe("marktwert-ziel", gameState, spieler, rechne) : rechne();
 }
 
 /** Wie `marktwertFuer`, aber mit der Spieler-Kennung (sucht den Spieler im Spielstand; fehlt er: 0). */

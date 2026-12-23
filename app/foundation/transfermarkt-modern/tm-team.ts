@@ -11,6 +11,7 @@
  * `gesamt` = Ablöse + Handgeld ist das, was bei der Unterschrift aus der Kasse geht. Gerechnet wird hier nichts Neues.
  */
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 import { de, mwSpanneText, mwVerschleiert } from "./tm-format";
 
 export type TeamAnzeige =
@@ -25,7 +26,7 @@ export function teamAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferlist
       text: t.teamName,
       kuerzel: t.teamKuerzel,
       teamId: t.teamId,
-      hover: `Steht bei ${t.teamName} unter Vertrag und auf deren Transferliste.`,
+      hover: `Steht bei ${t.teamName}${t.land ? ` (${t.land.name}, ${t.land.ligaName})` : ""} unter Vertrag und wird dort angeboten.`,
     };
   }
   return { art: "vereinslos", text: "vereinslos", hover: "Vereinslos: kein Team, kein Vertrag. Jedes Team kann den Spieler verpflichten." };
@@ -56,6 +57,11 @@ export function forderungAnzeige(item: Pick<TransfermarktFreeAgentItem, "marketV
   // MARKTWERT-NEBEL (Chris 21.12.): Fremde zeigen die Forderung als Spanne (Marktwert-Spanne x Verhaeltnis Forderung zu Marktwert), nie die genaue Zahl; erst die Verhandlung nennt sie.
   // Die Beträge (`betrag`, `gesamt`) bleiben fuer Kasse und Buchung wahr, Text, Sortierwert und Hover verraten nichts.
   const spanne = item.marktwertSpanne;
+  // Ein genannter Wunschpreis ist oeffentlich: immer exakt, auch im Nebel (nur ohne Marktwert im Hover).
+  const wunsch = item.transferliste?.wunschpreis;
+  if (wunsch != null && mwVerschleiert(spanne) && roh.betrag != null) {
+    return { ...roh, hover: `Wunschpreis von ${item.transferliste?.teamName}: ${de(wunsch, 1)} C.${item.handgeldRichtwert ? ` ${item.handgeldRichtwert.hover}` : ""}` };
+  }
   if (!mwVerschleiert(spanne) || roh.betrag == null || roh.betrag <= 0 || !item.marketValue || item.marketValue <= 0) return roh;
   const faktor = roh.betrag / item.marketValue;
   return {
@@ -82,7 +88,7 @@ function forderungRoh(item: Pick<TransfermarktFreeAgentItem, "marketValue" | "tr
       sortWert: t.richtpreis,
       handgeld,
       gesamt: mitHandgeld(t.richtpreis),
-      hover: `Ablöseforderung von ${t.teamName}: Richtpreis ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
+      hover: `Ablöseforderung von ${t.teamName}: ${t.wunschpreis != null ? "Wunschpreis" : "Verkaufswert heute"} ${de(t.richtpreis, 1)} C, Marktwert ${mw != null ? de(mw, 1) : de(t.marktwert, 1)} C. ${t.hover}${handgeldSatz}`,
     };
   }
   const abloese = abloeseFuerKauf(item);
@@ -111,8 +117,8 @@ export type VertragAnzeige =
   | { art: "vereinslos"; kurz: string; lang: string; bisSaison: null; letztesJahr: false; hover: string };
 
 /**
- * Restlaufzeit des Vertrags einer Markt-Zeile (Chris, 20.12., wie im Fußballmanager): „bis Ende Saison N“, eine Stelle für Liste und Kurzansicht.
- * Nur Anzeige, gelesen aus `transferliste.vertragBisSaison` / `restSaisons` (dieselbe Endsaison wie überall, `endSaisonNummer`).
+ * Vertragsende einer Markt-Zeile (Chris, 20.12./22.12.): „bis einschl. S4“, eine Stelle für Liste und Kurzansicht.
+ * Nur Anzeige, gelesen aus `transferliste.vertragBisSaison` / `restSaisons` (dieselbe Endsaison wie überall, `vertragsEndSaison`).
  * Vereinslose haben keinen Vertrag und bekommen ein eigenes Zeichen („○ kein Vertrag“, im Kauf entsteht ein neuer).
  */
 export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferliste">): VertragAnzeige {
@@ -129,16 +135,44 @@ export function vertragAnzeige(item: Pick<TransfermarktFreeAgentItem, "transferl
   }
   const bis = t.vertragBisSaison ?? null;
   const letztesJahr = t.restSaisons <= 1;
-  const rest = t.restSaisons;
-  const restText = rest >= 1 ? `noch ${de(Math.round(rest * 10) / 10, rest % 1 === 0 ? 0 : 1)} Saison${Math.round(rest * 10) / 10 === 1 ? "" : "s"}` : "weniger als eine Saison";
   return {
     art: "laufend",
-    kurz: bis != null ? `bis Ende S${bis}` : "Laufzeit offen",
-    lang: bis != null ? `bis Ende Saison ${bis}` : "Laufzeit unbekannt",
+    kurz: bisEinschlText(bis),
+    lang: bisEinschlText(bis),
     bisSaison: bis,
     letztesJahr,
     hover: bis != null
-      ? `Vertrag bei ${t.teamName} läuft bis Ende Saison ${bis} (${restText})${letztesJahr ? ": letztes Vertragsjahr, danach vereinslos." : "."}`
+      ? `Vertrag bei ${t.teamName} läuft ${bisEinschlText(bis)}${letztesJahr ? ": letztes Vertragsjahr, danach vereinslos." : "."}`
       : `Vertrag bei ${t.teamName}: Laufzeit nicht zu bestimmen.`,
   };
+}
+
+/**
+ * Welche Kauf-Knöpfe das Markt-Panel für den gewählten Spieler zeigt. Wer unter Vertrag steht, ist kein freier Spieler: vormerken lehnt der
+ * Server ab (`spieler_nicht_frei`, `lib/market/kauf-vormerkung.ts`). Sein Weg ist das Angebot an den Klub, und das geht jederzeit (Stempel
+ * `angebotVorgang`, `docs/regeln/angebote.md`), also auch außerhalb des Fensters. Freie Spieler: unverändert.
+ */
+export function marktKaufEinstieg(input: {
+  item: Pick<TransfermarktFreeAgentItem, "transferliste">;
+  /** `brauchtKlubVerhandlung`: unter Vertrag bei einem anderen Klub und Angebote sind aktiv. */
+  klubVerhandlung: boolean;
+  /** Darf dieses Team hier überhaupt handeln (eigenes Team, Spielstand, kein Draft)? */
+  darfHandeln: boolean;
+  fensterOffen: boolean;
+  kannKaufen: boolean;
+  vormerkenMoeglich: boolean;
+  sperre: string | null;
+}): { kannKaufen: boolean; vormerkenMoeglich: boolean; sperre: string | null } {
+  const t = input.item.transferliste;
+  if (!t || input.fensterOffen || !input.darfHandeln) {
+    return { kannKaufen: input.kannKaufen, vormerkenMoeglich: input.vormerkenMoeglich && !t, sperre: input.sperre };
+  }
+  if (input.klubVerhandlung) {
+    return {
+      kannKaufen: true,
+      vormerkenMoeglich: false,
+      sperre: `Unter Vertrag bei ${t.teamName}: ein Angebot geht jederzeit, der Wechsel läuft erst im Transferfenster.`,
+    };
+  }
+  return { kannKaufen: false, vormerkenMoeglich: false, sperre: `Unter Vertrag bei ${t.teamName}: gekauft wird im Transferfenster.` };
 }

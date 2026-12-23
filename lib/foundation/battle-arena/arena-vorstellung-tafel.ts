@@ -4,7 +4,7 @@ import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-aren
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
-import { kapitaenArenaAnzeigeFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenArenaZuschlagFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -22,11 +22,15 @@ import {
   hasSlotCountSpecificRoles,
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import KULISSEN_NAMEN from "@/data/generated/arena-kulissen-namen.json";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
 import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -101,6 +105,8 @@ export type VorstellungZelle = {
   slotBonus: number | null;
   /** Gerundete Anzeige: roh + Slot-Bonus. */
   eignung: number | null;
+  /** Gegner im Spannen-Spiel: statt `eignung`/`roh`/`slotBonus` nur die Scouting-Spanne der Disziplin (wie im Profil). */
+  eignungSpanne?: { von: number; bis: number } | null;
   /** Nur eigenes Team: */
   captain: boolean;
   /** Captain-Zuschlag in Eignungspunkten, wie ihn die Arena bucht (`kapitaenZuschlag`, nur mit Saison-Regel `kapitaenRegel` "an"); sonst `null`. Gezeigt = gebucht. */
@@ -139,7 +145,7 @@ export type VorstellungGegnerAufschluesselung = {
 /** Ein Mutator des Spieltags als Chip: Name, Lage der Liste (nur Farbe) und ob ein eigener Spieler getroffen ist. */
 export type VorstellungMutatorChip = { name: string; lage: "pos" | "neg" | null; treffer: number };
 
-export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null };
+export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null; verletzung?: string | null };
 
 export type VorstellungEigenInfo = {
   /** Gelegte Karten der Seite, z. B. "Rot +2". */
@@ -183,6 +189,8 @@ export type VorstellungTafel = {
   k: number;
   /** Siegpunkte dieser Disziplin heute (`siegPunkteFuer`: 3 bei 5 oder 6 Slots und aktiver Regel, sonst 2). */
   siegPunkte: number;
+  /** Playoff-Spiel: keine Tabellenpunkte, zwei Siege gewinnen das Duell. */
+  playoff?: boolean;
   /** "Slot", "Gefecht", "Läufer" ... */
   zeilenName: string;
   /** Hinweis fuer den Fuss, wenn die Zeile mehr als "Slot" bedeutet (Slot i gegen Slot i). */
@@ -390,7 +398,7 @@ export function baueVorstellungsTafel(input: {
       nr: slotIndex + 1,
       slotIndex,
       roleId: resolveSlotRoleShortId(disciplineId, null, slotIndex, kopfSlotZahl),
-      label: rolle?.label ?? `Slot ${slotIndex + 1}`,
+      label: rolle ? rollenName(rolle.label) : `Slot ${slotIndex + 1}`,
       text: rolle?.description ?? "",
       schluesselAttribute: (rolle?.keyAttributes ?? [])
         .slice(0, 2)
@@ -499,6 +507,8 @@ export function baueVorstellungsTafel(input: {
       const stats = input.attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats ?? null;
       const rolle = rollen[slotIndex] ?? null;
       const wert = eignungImSlot({ disciplineId, player: spieler, stats, role: rolle });
+      // Spannen-Spiel: vom Gegner kennt man nur die Scouting-Spanne; der Slot-Wert verriete ihn genau.
+      const scoutSpanne = eigen ? null : scoutFremdSichtFuer(gameState, ownTeamId, spieler)?.disziplinen[disciplineId] ?? null;
       let form: VorstellungFormMarke | null = null;
       let moral: number | null = null;
       let karte: VorstellungZelle["karte"] = null;
@@ -524,12 +534,13 @@ export function baueVorstellungsTafel(input: {
         race: spieler.race ?? null,
         figurSlug: getFigurSpriteForPlayer(spielerId)?.slug ?? null,
         portraitUrl: portraitVon(spieler),
-        roh: wert.roh,
-        slotBonus: wert.slotBonus,
-        eignung: wert.eignung,
+        roh: scoutSpanne ? null : wert.roh,
+        slotBonus: scoutSpanne ? null : wert.slotBonus,
+        eignung: scoutSpanne ? null : wert.eignung,
+        eignungSpanne: scoutSpanne ? { von: scoutSpanne.von, bis: scoutSpanne.bis } : null,
         captain: eigen && Boolean(eintrag.isCaptain),
         captainZuschlag: eigen
-          ? kapitaenArenaAnzeigeFuer({
+          ? kapitaenArenaZuschlagFuer({
               gameState,
               isCaptain: eintrag.isCaptain,
               eignung: spieler.disciplineRatings?.[disciplineId],
@@ -544,8 +555,8 @@ export function baueVorstellungsTafel(input: {
         verletzt: heuteVerletzt(spielerId),
         aufschluesselung: arenaWerte?.get(spielerId) ?? null,
         gegnerAufschluesselung:
-          !eigen && wert.eignung != null && wert.roh != null
-            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle?.label ?? null, eignung: wert.eignung }
+          !eigen && !scoutSpanne && wert.eignung != null && wert.roh != null
+            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle ? rollenName(rolle.label) : null, eignung: wert.eignung }
             : null,
         mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
       };
@@ -562,6 +573,7 @@ export function baueVorstellungsTafel(input: {
             playerId: z.playerId,
             name: spieler?.name ?? z.playerId,
             grund: gesperrt.has(`${team.teamId}::${z.playerId}`) ? ("verletzt" as const) : ("bank" as const),
+            verletzung: gesperrt.has(`${team.teamId}::${z.playerId}`) ? (verletzungsAngabeFuer(gameState, z.playerId)?.kurz ?? null) : null,
             portraitUrl: portraitVon(spieler),
           };
         })
@@ -609,17 +621,21 @@ export function baueVorstellungsTafel(input: {
   const vergleich: Array<VorstellungVergleich | null> = slots.map((_, zeile) => {
     const erste = teams[0]?.zellen[zeile]?.eignung ?? null;
     if (erste == null) return null;
+    // Gegner als Spanne (Spannen-Spiel): das Duell vergleicht mit der Spanne, die Gruppe mit ihrer Mitte.
+    const spanneDer = (z: VorstellungZelle | null | undefined) =>
+      z?.eignungSpanne ? { min: z.eignungSpanne.von, max: z.eignungSpanne.bis } : z?.eignung != null ? { min: z.eignung, max: z.eignung } : null;
     if (art === "duell") {
-      const gegner = teams[1]?.zellen[zeile]?.eignung ?? null;
+      const gegner = spanneDer(teams[1]?.zellen[zeile]);
       if (gegner == null) return { art: "duell", stand: "offen", abstand: null };
-      const { stand, abstand } = duellStand(erste, { min: gegner, max: gegner });
+      const { stand, abstand } = duellStand(erste, gegner);
       return { art: "duell", stand, abstand };
     }
     let vorn = 0;
     let von = 0;
     for (const team of teams.slice(1)) {
-      const wert = team.zellen[zeile]?.eignung ?? null;
-      if (wert == null) continue;
+      const spanne = spanneDer(team.zellen[zeile]);
+      if (spanne == null) continue;
+      const wert = (spanne.min + spanne.max) / 2;
       von += 1;
       if (erste > wert) vorn += 1;
     }
@@ -632,6 +648,7 @@ export function baueVorstellungsTafel(input: {
     disciplineId,
     k,
     siegPunkte: siegPunkteFuer(gameState, matchdayId, k),
+    playoff: istPlayoffSpieltagId(matchdayId),
     kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,

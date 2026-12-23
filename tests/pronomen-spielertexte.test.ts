@@ -98,8 +98,9 @@ describe("Spielertexte nach Geschlecht", () => {
   it("Quelltext: die gefundenen Stellen schreiben kein festes sein/er mehr (Wächter gegen Rückfall)", () => {
     const lies = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
     const verboten: Array<[string, RegExp]> = [
-      ["app/foundation/spielerprofil/TabAchievements.tsx", /in seinen Vertragsjahren/],
-      ["app/foundation/spielerprofil/TabAchievements.tsx", /an denen er die meisten PP/],
+      // Der Reiter Awards ist in der Award-Tafel der Karriereseite aufgegangen (23.12.).
+      ["app/foundation/spielerprofil/karriere/AwardsTafel.tsx", /in seinen Vertragsjahren/],
+      ["app/foundation/spielerprofil/karriere/AwardsTafel.tsx", /die meisten PP seines|meiste PP seines|hatte er /i],
       ["app/foundation/training-modern/PlanR2.tsx", /Trainiert seine Lieblingsdisziplin/],
       ["app/foundation/training-modern/PlanR2.tsx", /was er nicht mag/],
       ["app/foundation/spielerprofil/TabUeberblick.tsx", /titel="Hier ist er stark"/],

@@ -148,7 +148,8 @@ describe("Depth Chart", () => {
     const m = baueDepthChart(eingabe(0));
     const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
     // Zelle 0 ist der verletzte a4 (95), Zelle 1 a1 (90), Zelle 2 a2 (70).
-    expect(hockey.zellen[1]).toMatchObject({ wert: 90, text: "90–99" });
+    // Der oberste Korb reicht bis 100 (Chris, 22.12.: mehr als 100 gibt es nicht).
+    expect(hockey.zellen[1]).toMatchObject({ wert: 90, text: "90–100" });
     expect(hockey.zellen[2]).toMatchObject({ wert: 70, text: "70–79" });
     const beobachtet = baueDepthChart(eingabe(1));
     expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[2]).toMatchObject({ wert: 70, text: "70–74" });
@@ -299,5 +300,12 @@ describe("Vergleichsfeld Liga fuer eine Spielerzahl (Farbkonzept, ligaFeldJeKade
     const doppelt = { ...gs, rosters: [...rosters, { teamId: "t2", playerId: "a0" }] } as unknown as Pick<GameState, "rosters" | "seasonState">;
     expect(ligaFeldJeKader(doppelt, "t1", wert).length).toBe(9);
     expect(ligaFeldJeKader(gs, "t1", (id) => (id === "a0" ? null : wert(id))).length).toBe(9);
+  });
+});
+
+describe("Verlängern mit Vertrags-Sperre", () => {
+  it("sperrt den Knopf und nennt den Grund, auch im letzten Vertragsjahr", () => {
+    const status = verlaengernStatus({ restSaisons: 1, darfVerwalten: true, aktionenFrei: true, inSaisonOffen: true, beschaeftigt: false, phasenHinweis: null, sperrText: "erst am Saisonende möglich" });
+    expect(status).toEqual({ aktiv: false, titel: "Verlängern ist erst am Saisonende möglich" });
   });
 });

@@ -157,6 +157,10 @@
 .hist .tz .mi{text-align:center}
 .hist .tz{position:relative;flex:1 1 0;min-height:2.2rem;border-bottom:1px solid rgba(244,230,196,.06);font-size:1.02rem;cursor:pointer}
 .hist .tl.sc .tz{flex:none;height:2.65rem}
+/* Endtabelle: alle Plätze passen über die Legende (Rundgang 3, W12: Platz 19 und 20 liefen hinein); wird es doch zu eng, scrollt die Liste in sich. */
+.hist .tl.arch{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#2a3344 transparent}
+.hist .tl.arch .tz{min-height:1.85rem;flex:1 0 0}
+.hist .tl.arch .tz .nm>span{line-height:1}
 .hist .tz:hover{background:var(--flaeche-2)}
 .hist .tz.ich{background:linear-gradient(90deg,rgba(240,195,90,.17),rgba(240,195,90,.03));box-shadow:inset 0 0 0 1px rgba(240,195,90,.4)}
 .hist .tz.gew{background:rgba(240,195,90,.1);box-shadow:inset 0 0 0 1px var(--gold)}
@@ -312,8 +316,6 @@
 /* Sichtprüfung 07.12. (Fund 1): Reiter, sechs Kennzahlen, Spieltag, Kasse und „Weiter“ passten nicht in ein Band (+77 px Seitenscroll).
    Mit Kennzahlen im Band rücken die Reiter enger (em-Maße, wirkt in 1920, 2560 und 1710 gleich). Klassenname historie-eigen, kein Kollisionsrisiko. */
 .fb-band:has(.hi-bandkpis) .foundation-subnav-item{padding:.4em .42em;letter-spacing:.07em}
-.foundation-shell.app-shell .foundation-shell-header.fb-band:has(.hi-bandkpis){gap:.55em}
-.foundation-shell.app-shell .foundation-shell-header.fb-band:has(.hi-bandkpis) .fb-rechts{gap:.4em}
 
 .hist .tgkurz{display:none}
 @media (max-width:1800px){.hist .tz .nm .tgtx{display:none}.hist .tz .nm .tgkurz{display:inline}}

@@ -3,7 +3,7 @@
 /**
  * GEMEINSAMES RECHTES PANEL für Draft und Transfermarkt (UX-Umbau 19.11., PR B, Mockup `ux-draft-markt-19-11.html`):
  *  - `WirkungAufKader`: die drei größten Rangsprünge, „hebt N von 20 Disziplinen“
- *  - `MeinKaderListe`: „Mein Kader in ⟨Disziplin⟩“ nach Eignung, der Ausgewählte golden einsortiert („NEU“), Trennlinie nach
+ *  - `MeinKaderListe`: „Mein Kader“ (ganzer Kader) nach Eignung in der gewählten Disziplin, der Ausgewählte golden einsortiert („NEU“), Trennlinie nach
  *    Platz 6, Kaderzähler als Streifen. Klick auf einen Spieler öffnet sofort das Profil.
  *  - `KasseBlock`: „frei jetzt“ / „frei nach Pick bzw. Kauf“ als Zahl mit Balken.
  * Alles Anzeige; die Daten rechnen `mein-kader-daten.ts` und `lib/market/transfermarkt-kaderstaerke.ts`.
@@ -49,6 +49,7 @@ export function MeinKaderListe({
   pflicht,
   wunsch,
   max,
+  entwicklungsPlaetze = 0,
   onProfil,
 }: {
   disziplinName: string;
@@ -58,14 +59,19 @@ export function MeinKaderListe({
   pflicht: number;
   wunsch: number | null;
   max: number;
+  /** Nachwuchsplaetze (bis 23) zusaetzlich zu `max`; die Anzeige nennt dann die Summe, im Hover die Aufteilung. */
+  entwicklungsPlaetze?: number;
   onProfil: (playerId: string) => void;
 }) {
   const { zeilen, trennNach } = baueKaderListe({ eigene, kandidat });
   const eigenerKandidat = kandidat != null && eigene.some((s) => s.playerId === kandidat.playerId);
   const zaehler = baueZaehler({ kader, kandidatDazu: kandidat != null && !eigenerKandidat, pflicht, wunsch, max });
+  const maxGesamt = max + entwicklungsPlaetze;
+  const maxHinweis = entwicklungsPlaetze > 0 ? `${max} plus ${entwicklungsPlaetze} bis 23 Jahre. Im Draft selbst sind höchstens ${max} Picks möglich.` : undefined;
   return (
     <>
-      <h4 data-testid="mein-kader-kopf">Mein Kader in {disziplinName} <span>Klick öffnet das Profil</span></h4>
+      {/* Der ganze Kader steht hier, nicht nur Spieler „in“ der Disziplin; sie ordnet und bewertet nur (Runde 5, R5-5). */}
+      <h4 data-testid="mein-kader-kopf">Mein Kader <span>Eignung {disziplinName} · Klick öffnet das Profil</span></h4>
       <div className="mkl" data-testid="mein-kader-liste">
         {zeilen.length === 0 ? <div className="mkr leer">noch kein Spieler im Kader</div> : null}
         {zeilen.map((z, i) => (
@@ -85,7 +91,7 @@ export function MeinKaderListe({
                 {z.name}
                 <small>
                   {/* Klassen immer in Klassenfarbe (Chris 07.12.: wegen der Formkarten relevant) */}
-                  {z.neu ? <>NEU · <KlassenFarbTag className={z.className} mitAchse={false} /></> : z.raus ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">raus aus Top 6</i></> : z.verletzt ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">verletzt</i></> : <KlassenFarbTag className={z.className} mitAchse={false} />}
+                  {z.neu ? <>NEU · <KlassenFarbTag className={z.className} mitAchse={false} /></> : z.raus ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">raus aus Top 6</i></> : z.verletzt ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark" title={z.verletzungText ?? undefined}>verletzt</i></> : <KlassenFarbTag className={z.className} mitAchse={false} />}
                 </small>
               </PassendText>
               <span className="mkbal"><i className={z.neu ? "" : "z"} style={{ width: `${Math.max(0, Math.min(100, z.wert))}%` }} /></span>
@@ -106,7 +112,7 @@ export function MeinKaderListe({
         <span>Kader</span>
         <b className="t">
           {kader}{kandidat != null && !eigenerKandidat ? ` → ${zaehler.nachher}` : ""}{" "}
-          <span className="stumm">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {max}</span>
+          <span className="stumm" title={maxHinweis} data-testid="mein-kader-max">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {maxGesamt}</span>
         </b>
       </div>
     </>

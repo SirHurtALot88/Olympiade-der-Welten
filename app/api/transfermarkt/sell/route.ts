@@ -12,6 +12,8 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 
 type SellRequestBody = {
   saveId?: string;
+  /** Stempel `vertragAufloesen`: Knopf "Vertrag aufloesen". */
+  aufloesen?: boolean;
   seasonId?: string;
   teamId?: string;
   activePlayerId?: string;
@@ -96,7 +98,9 @@ export async function POST(request: Request) {
      * Sperre — zwei unabhaengige Riegel, nicht einer.
      */
     const phaseGate = evaluateGamePhaseAction(save.gameState, "sell_players");
-    if (!phaseGate.allowed && !dryRun) {
+    // Stempel `vertragAufloesen`: "Vertrag aufloesen" geht in jeder Phase; die Saisonwechsel-Sperre und den Stempel prueft die Vorschau selbst.
+    const aufloesen = body.aufloesen === true;
+    if (!phaseGate.allowed && !dryRun && !aufloesen) {
       return NextResponse.json(
         {
           success: false,
@@ -147,6 +151,7 @@ export async function POST(request: Request) {
       teamId,
       activePlayerId,
       idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
+      ...(aufloesen ? { aufloesen: true, transferSource: "manual_player_release" } : {}),
     };
     const summary = dryRun ? previewLocalTransfermarktSell(params) : executeLocalTransfermarktSell(params);
     notifyRoomGameplayWrite(writeAuth, {

@@ -20,7 +20,9 @@ import {
 
 describe("Saisonende-Station: eigener Name", () => {
   it("fuehrt die Kette ueber season_end_management statt ueber preseason_management", () => {
-    expect(getPhaseAfterStep("player_development")).toBe("season_end_management");
+    // Karriereenden (#2832) sitzt als Anzeige-Schritt zwischen Entwicklung und Saisonende-Station.
+    expect(getPhaseAfterStep("player_development")).toBe("karriereenden");
+    expect(getPhaseAfterStep("karriereenden")).toBe("season_end_management");
     expect(getPhaseAfterStep("season_end_management")).toBe("transfer_sell_phase");
     expect(SEASON_TRANSITION_STEPS).toContain("season_end_management");
     expect(SEASON_TRANSITION_STEPS).not.toContain("preseason_management");

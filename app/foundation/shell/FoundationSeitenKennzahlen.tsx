@@ -1,0 +1,45 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import { KennzahlKachel, type KennzahlKachelProps } from "@/components/foundation/broadcast/Kennzahl";
+
+/**
+ * KENNZAHLEN DER SEITE in der zweiten Kopfzeile (Chris 21.12. abends): auf allen Teamseiten dieselbe Form, höchstens 5 Kacheln,
+ * nur Zahlen, die es im Spiel schon gibt. Die Kacheln stehen genau unter denen der ersten Zeile (gleiche linke Kante, Breite und
+ * Abstand, `components/foundation/broadcast/kennzahl.css`). Zeile 1 wird hier nicht wiederholt. Kachel und Hover sind die
+ * offizielle `KennzahlKachel`; eigene Kacheln daneben sind nicht erlaubt.
+ */
+export type SeitenKachel = Omit<KennzahlKachelProps, "testId"> & { id: string; testId: string };
+
+/** Eine Seite, die ihre Kacheln selbst rechnet (Depth Chart, Transfers …), bekommt von der Team-Seite diese Funktion. */
+export type SeitenKopfZeile = (kacheln: ReadonlyArray<SeitenKachel>) => ReactNode;
+
+export default function FoundationSeitenKennzahlen({
+  kacheln,
+  vorne,
+  hinten,
+  testId,
+}: {
+  kacheln: ReadonlyArray<SeitenKachel>;
+  /** Linke Spalte unter dem Seitennamen (Team, Merken). */
+  vorne?: ReactNode;
+  /** Rechts neben den Kacheln (Reiter der Seite). */
+  hinten?: ReactNode;
+  testId: string;
+}) {
+  return (
+    <FoundationBandSlot>
+      <div className="bc fb-kz fb-kz--seite" data-testid={testId}>
+        <div className="fb-sk-vorne">{vorne}</div>
+        <div className="fb-sk-kacheln">
+          {kacheln.slice(0, 5).map(({ id, ...rest }) => (
+            <KennzahlKachel key={id} {...rest} />
+          ))}
+        </div>
+        {hinten ? <div className="fb-sk-hinten">{hinten}</div> : null}
+      </div>
+    </FoundationBandSlot>
+  );
+}

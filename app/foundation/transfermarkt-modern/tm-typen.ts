@@ -1,4 +1,4 @@
-import { type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import type {
   Discipline,
   GameState,
@@ -72,8 +72,8 @@ export type TransfermarktModernProps = {
   leagueTeamIds?: string[];
   /** Fog of War aus (Spielstand-Einstellung `scenarioMeta.scoutingNebelAus`): exakte Werte, Sortierung nach ihnen. */
   nebelAus?: boolean;
-  /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
-  stufenSchwellen?: StufenSchwellen;
+  /** Stufenfarbe (Farbkonzept, Chris 18./19.12.): Sieben-Stufen-Grenzen je Spalte aus den Kadern der EIGENEN Liga (`scoutStufenGrenzen`). */
+  stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
   /** Verletzte Spieler (nicht einsetzbar, zählen in der Kaderstärke nicht). */
   injuredPlayerIds?: string[];
   /**
@@ -95,6 +95,10 @@ export type TransfermarktModernProps = {
   boardObjectiveHighlights?: TeamSeasonObjectiveRecord[];
   /** Was das große Spielerprofil braucht (wie im Draft); fehlt es, fällt die Seite auf `onOpenPlayerDetails` zurück. */
   profilHost?: ProfilHost | null;
+  /** Weg der Klub-Verhandlung; mit ihm öffnet „Verhandeln“ bei Spielern unter Vertrag das Angebot an den Klub. */
+  angebotWeg?: AngebotWeg;
+  /** Fenster „Transferliste“ (22.12.); fehlt es, gibt es in „Mein Kader“ keinen Knopf. */
+  openTransferliste?: (playerId: string) => void;
   onOpenPlayerDetails?: (payload: { playerId: string; activePlayerId?: string | null }) => void;
   onOpenHistory?: (() => void) | null;
   /**
@@ -114,6 +118,8 @@ export type TransfermarktModernProps = {
   onToggleScoutingWatch?: ((item: TransfermarktFreeAgentItem) => void) | null;
   /** Nach einem echten Kauf: der vom Server berechnete Folgezustand (oder `null` → voller Reload). */
   onBuyCompleted?: ((payload: { teamId: string; gameStateAfter: GameState | null }) => Promise<void> | void) | null;
+  /** KAUF_ZUSAGE: eine Einigung wurde gespeichert (nichts gebucht, aber Geld reserviert): Spielstand neu holen. */
+  onZusage?: ((payload: { teamId: string }) => Promise<void> | void) | null;
   /** Nach Verkauf bzw. Verlängerung: Spielstand und Markt-Feed neu laden. */
   onSellCompleted?: ((payload: { teamId: string }) => Promise<void> | void) | null;
   onRenewCompleted?: ((payload: { teamId: string }) => Promise<void> | void) | null;

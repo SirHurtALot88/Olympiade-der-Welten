@@ -49,7 +49,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Player Points: Leistungsmaß und Punktebeitrag eines Spielers, ein Top-Spieler liegt je Disziplin und Spieltag um 5.",
     meaning:
       "PPs zeigen, wie gut ein Spieler in einer Disziplin gespielt hat. Sie hängen an seiner eigenen Leistung, nicht am Ausgang des Duells: auch ein guter Spieler im Verlierer-Team kann viele PPs holen. Sie sind NICHT die Tabellenpunkte des Teams (das sind die Duellpunkte 2/1/0).",
-    factors: ["eigene Leistung (Impact) im Duell", "Skala: der beste Spieler einer Disziplin an einem Spieltag liegt um 5 PP", "erscheinen je Disziplin, als D1 PPs, D2 PPs und Total PPs", "über die Saison summieren sie sich zum Saison-Beitrag des Spielers"],
+    factors: ["eigene Leistung (Impact) im Duell", "Skala: der beste Spieler einer Disziplin an einem Spieltag liegt um 5 PP", "der gleiche Platz im Feld bringt in jeder Disziplin ähnlich viele PP (in Spielen, die ab dem 22.12. begonnen wurden)", "erscheinen je Disziplin, als D1 PPs, D2 PPs und Total PPs", "über die Saison summieren sie sich zum Saison-Beitrag des Spielers"],
     usage: "Nutze PPs, um zu sehen, wer in welcher Disziplin trägt — für Aufstellung, Training und Verkauf.",
     caveat: "PPs sagen nichts über Sieg oder Niederlage des Teams; dafür gibt es die Duellpunkte.",
   },
@@ -63,7 +63,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     meaning:
       "MVS bewertet, wie nützlich ein Spieler im Saison- und Spieltagskontext war. Er schaut nicht nur auf reine Stärke, sondern auf verwertbaren Impact.",
     factors: [
-      "Disziplin-Rankpunkte und starke Einsätze",
+      "Disziplin-Rankpunkte über beide Ligen: Saisonrang 1 bringt 20 Punkte, danach fallend bis 0,5 auf Rang 50 (ältere Spielstände: 10 Punkte bis Rang 30)",
       "Clutch-Disziplinen und Top-Platzierungen",
       "Vielseitigkeit über mehrere Disziplinen",
       "Anzahl und Qualität der Einsätze",
@@ -318,7 +318,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Gewinn oder Verlust eines Transfers.",
     meaning:
       "GuV (Gewinn und Verlust) ist die Differenz aus Verkaufserlös und Einstands-/Buchwert eines Spielers. Kennzahl der Transfer-Historie und der Saison-Bilanz.",
-    factors: ["Verkaufspreis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
+    factors: ["Preis", "Kaufpreis/Buchwert", "Marktwert-Entwicklung", "Vertragsrestwert"],
     usage: "Nutze GuV, um zu sehen, ob deine Transferpolitik über die Saison Geld verdient oder verbrennt.",
   },
   {
@@ -342,17 +342,6 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
       "Reha markiert einen Spieler, der nach einer Verletzung wieder aufgebaut wird und noch nicht die volle Leistung oder Einsatzfreigabe hat.",
     factors: ["Verletzungsschwere", "verbleibende Reha-Dauer", "Belastungssteuerung"],
     usage: "Nutze den Reha-Status, um die Belastung dieser Spieler vorsichtig zu planen.",
-  },
-  {
-    id: "bracket",
-    term: "Bracket",
-    aliases: ["vergleichsgruppe", "preis-bracket", "bracket-gruppe"],
-    category: "Finanzen",
-    short: "Vergleichsgruppe für den Verkaufspreis.",
-    meaning:
-      "Ein Bracket ist die Gruppe vergleichbarer Spieler (nach MVS), in die ein Spieler für die Preisfindung einsortiert wird. Der Rang innerhalb der Bracket-Gruppe beeinflusst den erzielbaren Preis.",
-    factors: ["MVS des Spielers", "Größe der Bracket-Gruppe", "Rang innerhalb der Gruppe"],
-    usage: "Nutze das Bracket, um realistisch einzuschätzen, was ein Spieler am Markt bringt.",
   },
   {
     id: "board",
@@ -394,7 +383,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Der Anteil deines Geldes, den der Vorstand für Käufe und Gehälter freigibt.",
     meaning:
-      "Der Vorstand nimmt kein Geld weg. Das Geld bleibt auf dem Konto, aber nur ein Teil davon darf für Ablösen und Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Wie viel, hängt an seinem Vertrauen: ab 7,5 sind es 100 %, ab 5 meist 90 %, darunter 80 %, unter 3 nur 70 %, unter 1,5 nur 50 %. Die Sperre ist hart; auch Verkaufserlöse unterliegen derselben Quote.",
+      "Der Vorstand nimmt kein Geld weg. Das Geld bleibt auf dem Konto, aber nur ein Teil davon darf für Ablösen und Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Wie viel, hängt an seinem Vertrauen: ab 5 sind es 100 %, unter 5 sind es 90 %, unter 3 nur 80 %, unter 1,5 nur 70 % (ältere Spielstände: 100 % erst ab 7,5, die niedrigste Stufe ist 50 %). Die Sperre ist hart; auch Verkaufserlöse unterliegen derselben Quote.",
     factors: ["Stufen nach Vertrauen: 100 / 90 / 80 / 70 / 50 %", "gilt für Ablöse und Gehalt, für Mensch und KI", "Verkaufserlöse unterliegen derselben Quote", "der Pflichtkader (8 Spieler, mit der Kader-Regel 10) ist nie gesperrt", "„Alles auf eine Karte“: bis auf 5 % Puffer ausgeben, kostet Vertrauen"],
     usage: "Hohes Vertrauen schafft Spielraum. Wer die Ziele verfehlt, bekommt weniger Budget freigegeben, aber keine Geldstrafe.",
   },
@@ -414,11 +403,33 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Finanzen je Spieltag",
     aliases: ["abschlag", "rang-abschlag", "rangprämie", "rang abschlag", "gehalt je spieltag", "je spieltag", "sponsor-abschlag", "schlussausgleich"],
     category: "Finanzen",
-    short: "Gehälter, Sponsor-Basis und Gebäude werden je Spieltag gebucht.",
+    short: "Gehälter, TV-Gelder, Sponsor-Sockel und Gebäude werden je Spieltag gebucht.",
     meaning:
-      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken: Gehalt, die garantierte Sponsor-Basis, Gebäude-Einnahmen und Unterhalt zu je 1/20 pro Spieltag. Dazu zahlt der Sponsor je Spieltag einen Rang-Abschlag auf seine Rangprämie, passend zum aktuellen Tabellenplatz; am Saisonende gibt es einen Schlussausgleich.",
-    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "Rang-Abschlag: 80 % der Rangprämie des aktuellen Platzes, auf alle Spieltage verteilt", "Schlussausgleich am Saisonende gleicht Über- oder Unterzahlung aus", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts"],
-    usage: "Der Kontoauszug zeigt jeden Abschlag mit dem Platz, auf dem er beruht: steigst du in der Tabelle, steigen auch die nächsten Abschläge.",
+      "Statt einmal am Saisonende fließt das Geld in kleinen Stücken. Gehalt, TV-Gelder, der Sockel des Sponsors, Gebäude-Einnahmen und Unterhalt werden je Spieltag gebucht, jeweils ein Zwanzigstel der Saison. Sonderziele und Farb-Partner des Sponsors werden am Saisonende abgerechnet.",
+    factors: ["Gehälter stehen groß je Saison, klein je Spieltag", "die Pause nach Spieltag 10 ist kein Spieltag und bucht nichts", "ältere Spielstände: der Sponsor zahlt zusätzlich je Spieltag einen Abschlag auf seine Rangprämie, mit Schlussausgleich am Saisonende"],
+    usage: "Der Kontoauszug zeigt jede Buchung mit ihrem Grund.",
+  },
+  {
+    id: "tv-gelder",
+    term: "TV-Gelder",
+    aliases: ["tv-gelder", "tv gelder", "tv-geld", "ligageld", "platzgeld"],
+    category: "Finanzen",
+    short: "Geld der Liga: ein gleicher Sockel für alle und ein Anteil nach dem Tabellenplatz.",
+    meaning:
+      "Die TV-Gelder kommen von der Liga, nicht vom Sponsor. Die Hälfte ist ein Sockel, der für alle Klubs der Liga gleich ist. Die andere Hälfte hängt am Platz: die laufende Saison zählt am meisten, dazu die vier Saisons davor. So bezahlt das Spiel den Tabellenplatz.",
+    factors: ["Liga 2 bekommt etwa halb so viel wie Liga 1", "der Platz heute verschiebt die Zahlung von Spieltag zu Spieltag", "gilt für neue Spiele; ältere Spielstände können eine andere Regel haben"],
+    usage: "Ein guter Tabellenplatz zahlt sich auch in den nächsten Saisons aus.",
+  },
+  {
+    id: "sponsor",
+    term: "Sponsor",
+    aliases: ["sponsor", "sponsoren", "hauptsponsor", "sockel", "sonderziel", "sonderziele", "farb-partner", "farbpartner"],
+    category: "Finanzen",
+    short: "Ein fester Sockel je Saison, dazu Sonderziele und zwei Farb-Partner.",
+    meaning:
+      "Der Sponsor zahlt einen festen Sockel, der je Spieltag kommt. Für erreichte Sonderziele gibt es am Saisonende zusätzlich Geld. Mit den zwei Farb-Partnern wählst du zwei der vier Farben POW, SPE, MEN und SOC, für die es ebenfalls etwas gibt. Der Tabellenplatz wird nicht vom Sponsor bezahlt, sondern über die TV-Gelder.",
+    factors: ["Sockel: sicher, je Spieltag", "Sonderziele: nur wenn erreicht, am Saisonende", "Farb-Partner: am Saisonende", "ältere Spielstände: Verträge mit Prämien nach Rang"],
+    usage: "Wähle Ziele, die zu deinem Kader passen, und Farben, in denen du stark bist.",
   },
   {
     id: "delegation",
@@ -479,7 +490,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Verfügbares Guthaben für Transfers, Gehälter und Gebäude.",
     meaning:
       "Cash ist das liquide Geld deines Teams. Es begrenzt, was du kaufen, halten und ausbauen kannst. Wie viel davon ausgegeben werden darf, bestimmt zusätzlich die Freigabe des Vorstands.",
-    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
+    factors: ["verfügbares Guthaben für Käufe, Gehälter und Gebäude", "wächst durch TV-Gelder, Sponsor, Gebäude-Einnahmen (Arena, Fanshop) und Verkäufe", "sinkt durch Transferkäufe, Gehälter und Unterhalt", "Gehälter und Einnahmen werden je Spieltag gebucht"],
     usage: "Prüfe Cash vor Transferentscheidungen und halte Reserve für Gehälter und Gebäudeunterhalt zurück.",
   },
   {
@@ -490,7 +501,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Tabellenplatz in der eigenen Liga (1 bis 20, in älteren Spielständen 1 bis 16); Rang 1 ist immer der beste.",
     meaning:
       "Der Rang ergibt sich aus den Duellpunkten in der eigenen Liga. Rang 1 ist immer der beste: bei Kosten (Gehalt, Ablöse) ist das günstigste Team Erster, bei Kasse, Stärke und Punkten das höchste.",
-    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "fließt in Sponsor-Rangprämie, Beliebtheit und Kommerz-Rating ein"],
+    factors: ["Position in der eigenen Liga (Liga 1 oder Liga 2, je 20 Teams; ältere Spielstände je 16)", "Sortierung nach Duellpunkten, dann Punkteverhältnis", "bestimmt Aufstieg und Abstieg am Saisonende", "bestimmt die TV-Gelder und fließt in Beliebtheit und Kommerz-Rating ein"],
     usage: "Nutze den Rang als Zielmarke: die Linien zum Aufstieg und Abstieg zeigen, wie viele Punkte dir zum nächsten Platz fehlen.",
   },
   {
@@ -509,10 +520,10 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     term: "Auf- und Abstieg",
     aliases: ["aufstieg", "abstieg", "liga 1", "liga 2", "zwei ligen", "liga-split", "ligen", "aufsteiger", "absteiger"],
     category: "System",
-    short: "Zwei Ligen mit je 20 Teams; drei steigen auf, drei ab.",
+    short: "Zwei Ligen mit je 20 Teams; drei steigen auf und ab, mit Playoff zwei fest und zwei Duelle.",
     meaning:
-      "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab.",
-    factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
+      "Es gibt Liga 1 und Liga 2 mit je 20 Teams (ältere Spielstände: je 16). Beide spielen parallel dieselben Disziplinen, jede Liga hat ihre eigene Tabelle. Am Saisonende steigen die drei Besten der Liga 2 auf und die drei Letzten der Liga 1 ab. Gilt im Spielstand das Auf-/Abstiegs-Playoff, steigen nur die zwei Besten der Liga 2 auf und die zwei Letzten der Liga 1 ab. Dazu spielen Liga 1 Drittletzter und Viertletzter gegen Liga 2 Platz 3 und 4 (Viertletzter gegen 4., Drittletzter gegen 3.), Best of 3 mit ausgelosten Disziplinen; der Sieger spielt nächste Saison in Liga 1.",
+    factors: ["2 × 20 Teams (ältere Spielstände 2 × 16), eigene Tabelle je Liga", "20 Spieltage, je Spieltag zwei Disziplinen", "drei Auf- und drei Absteiger, mit Playoff: zwei feste plus zwei Duelle", "Titel (Liga 1), Aufstieg (Liga 2) und Abstieg (Liga 1) sind die drei Rennen der Saison"],
     usage: "Rechne in der zweiten Saisonhälfte mit den Linien: wer bei höchstens 4 Punkten je Spieltag (6 bei zwei Disziplinen mit 5 oder 6 Slots) rechnerisch nicht mehr herankommt, ist raus.",
   },
   {
@@ -572,7 +583,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: `${siegRegelKurz()}, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.`,
     meaning:
       "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg (3 in einer Disziplin mit 5 oder 6 Slots), 1 für ein Remis, 0 für die Niederlage. Mehr als 4 Punkte sind an einem Spieltag nicht möglich, bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen.",
-    factors: [`${siegRegelKurz()} · Remis 1 · Niederlage 0 je Disziplin; 5er/6er-Disziplinen sind grün markiert`, "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2), bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "3P-2P-U-N = Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
+    factors: [`${siegRegelKurz()} · Remis 1 · Niederlage 0 je Disziplin; 5er/6er-Disziplinen sind golden markiert`, "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2), bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "3P-2P-U-N = Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
     usage: "Plane je Spieltag zwei Duelle, nicht ein Spiel. Der Abstand auf der Ergebnisskala zählt nur als Tiebreaker, nicht als Extrapunkte.",
   },
   {

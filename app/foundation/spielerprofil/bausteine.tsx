@@ -104,7 +104,7 @@ export function Tafel({
 export function NebelBand({ children }: { children?: ReactNode }) {
   return (
     <div className="spr-nebel-band" data-testid="spielerprofil-nebel">
-      {children ?? "Nicht voll gescoutet: die Tafeln zeigen nur grobe Bereiche, Ränge nur als Einordnung."}
+      {children || "Nicht voll gescoutet: die Tafeln zeigen nur grobe Bereiche, Ränge nur als Einordnung."}
     </div>
   );
 }
@@ -295,7 +295,7 @@ export function FigurBuehne({
       >
         <GrossesPortraet className="spr-fb__vollbild" ersatzKlasse="spr-fb__vollbild spr-fb__vollbild-leer" url={data.portraitUrl} name={data.name} testId="spielerprofil-portrait-gross" />
         <div className="spr-fb__ob">{!modell.nebel && rang != null ? <span className="spr-fb__rg">PP-Rang Liga #{rang}</span> : null}</div>
-        <div className="spr-fb__platz" ref={ref}>{modell.verletzung.verletzt ? <div className="spr-fb__band">Verletzt</div> : null}</div>
+        <div className="spr-fb__platz" ref={ref}>{modell.verletzung.verletzt ? <div className="spr-fb__band" title={modell.verletzung.angabe?.satz}>{modell.verletzung.angabe?.diagnose ?? "Verletzt"}{modell.verletzung.angabe ? <small>{modell.verletzung.angabe.ursacheText} · {modell.verletzung.angabe.restText}</small> : null}</div> : null}</div>
         <div className="spr-fb__fuss">
           {traits}
           {sprite ? (
@@ -353,7 +353,7 @@ export function FigurBuehne({
             <span>{ohnePortrait ? "Noch keine Pixel-Figur." : "Noch keine Pixel-Figur — das Porträt steht an ihrer Stelle."}</span>
           </div>
         )}
-        {modell.verletzung.verletzt ? <div className="spr-fb__band">Verletzt</div> : null}
+        {modell.verletzung.verletzt ? <div className="spr-fb__band" title={modell.verletzung.angabe?.satz}>{modell.verletzung.angabe?.diagnose ?? "Verletzt"}{modell.verletzung.angabe ? <small>{modell.verletzung.angabe.ursacheText} · {modell.verletzung.angabe.restText}</small> : null}</div> : null}
       </div>
       {traits}
       {posen}

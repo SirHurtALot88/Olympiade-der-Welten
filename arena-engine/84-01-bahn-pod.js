@@ -158,7 +158,8 @@
     // in diesem Rennen gar nicht laufen.
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen(kader.flat().map(p=>p&&p.n)); }catch(e){}
-    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat};
+    const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<pod.teams.length?pod.eigeneSeite:null;
+    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat, eigen};
     bfPodVereineSetzen(pod.teams);
     // Aufstellung, Formkarten und Persoenlichkeiten wirken nur beim Bau (setz/formVon/`pers` in
     // bauSpurt; stepSpurt liest keins davon, der Laeufer traegt `u.pers` selbst) — danach sofort
@@ -184,6 +185,9 @@
       Object.assign(persOf,persVorher);
     }
   }
+  // EIGENE SEITE IM BILD (23.12.): die Gruppenreihenfolge ist die der Buchung, das eigene Team steht oft NICHT vorn. Der Host nennt seine
+  // Seite (`eigeneSeite`); ohne sie (Duell, Sonden) bleibt es bei Seite 0. Nur fuer Zeichnung (Startfeld, Bodenring, Namen), nie fuer die Rechnung.
+  function bahnEigeneSeite(){ return bahnPodAnzeige&&bahnPodAnzeige.eigen!=null?bahnPodAnzeige.eigen:0; }
   function bahnPodAnzeigeAbbauen(){
     if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();
@@ -264,7 +268,7 @@
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
     const zeilen=st.teams.map(t=>({side:t.side, platz:t.platz, name:t.name, stand:t.anzeige,
       ziel:imZiel(t.side), pct:Math.max(0,Math.min(100,Math.round(schnitt(t.side)*100))),
-      liga:st.done?t.ligaPunkte:null, sieger:st.done&&t.platz===1}));
+      liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null, sieger:st.done&&t.platz===1}));
     const schluessel=JSON.stringify(zeilen);
     if(el.dataset.letzt===schluessel)return;
     el.dataset.letzt=schluessel;
@@ -310,7 +314,7 @@
     bahnPodLeisteZeigen(st,schnitt);
     if(done&&!bahnEndeGemeldet){
       bahnEndeGemeldet=true;
-      feed(vorn?vorn.side:0,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
+      feed(vorn?vorn.side:null,(vorn?vorn.name+" gewinnt das 4-Team-Rennen — ":"Rennen beendet — ")
         +st.reihe.map(t=>t.platz+". "+t.name+" "+t.anzeige).join(" · "),true,undefined,"endstand");
       endstandVormerken(renderEndstandBahn,vorn&&vorn.side<2?vorn.side:null);
     }

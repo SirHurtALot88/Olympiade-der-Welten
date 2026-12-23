@@ -13,7 +13,7 @@
 .tte-reihe:nth-child(even):not(.tte-kopf) { background: rgba(255, 255, 255, 0.025); }
 .tte-kopf { align-items: start; padding-bottom: calc(0.3 * var(--tsu)); border-bottom: 1px solid var(--bc-linie); margin-bottom: calc(0.2 * var(--tsu)); }
 
-.tte-name { display: flex; align-items: center; gap: calc(0.35 * var(--tsu)); min-width: 0; padding: 0 0 0 calc(0.6 * var(--tsu)); border: 0; background: none; text-align: left; cursor: pointer; color: var(--bc-creme); font: 600 calc(1.05 * var(--tsu)) / 1.1 var(--bc-haus); position: relative; }
+.tte-name { display: flex; align-items: center; gap: calc(0.35 * var(--tsu)); min-width: 0; padding: 0 0 0 calc(0.6 * var(--tsu)); border: 0; background: none; text-align: left; cursor: default; color: var(--bc-creme); font: 600 calc(1.05 * var(--tsu)) / 1.1 var(--bc-haus); position: relative; }
 .tte-name::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: calc(0.22 * var(--tsu)); border-radius: 2px; background: var(--kf, var(--bc-linie-2)); }
 .tte-name:hover .tte-name__text { color: var(--bc-gold); }
 .tte-name__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -35,7 +35,7 @@
 .tte-dz { display: flex; flex-direction: column; align-items: center; min-width: 0; color: var(--c, var(--bc-leise)); font-family: var(--bc-zahl); }
 .tte-dz b { font-size: calc(0.58 * var(--tsu)); height: calc(0.8 * var(--tsu)); line-height: calc(0.8 * var(--tsu)); font-weight: 700; letter-spacing: 0; }
 .tte-dz i { font-style: normal; font-size: calc(0.64 * var(--tsu)); height: calc(0.8 * var(--tsu)); line-height: calc(0.8 * var(--tsu)); color: var(--bc-stumm); font-weight: 500; }
-.tte-dz i.drei { color: var(--stufe-gruen); font-weight: 700; }
+.tte-dz i.drei { color: var(--drei-punkte); font-weight: 700; }
 
 .tte-z { display: flex; align-items: center; justify-content: center; min-width: 0; height: calc(1.95 * var(--tsu)); border-radius: calc(0.25 * var(--tsu)); box-sizing: border-box; font-size: calc(0.82 * var(--tsu)); }
 .tte-z.wk { padding: 0; width: 100%; }

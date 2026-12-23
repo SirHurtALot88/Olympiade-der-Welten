@@ -115,8 +115,8 @@
     for(const n of CANYON_KULISSE){ const im=new Image(); im.src=k+n+".png"; canyonBild[n]=im; }
     for(const [pre,ordner] of CANYON_KULISSE_LANG){
       let kk=k.replace("climbing-canyon/",ordner);
-      for(const n of CANYON_KULISSE){ const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
-      { const im=new Image(); im.src=kk+"wandfuss.png"; canyonBild[pre+"wandfuss"]=im; }
+      // Die Halle hat keinen Wandfuss (CANYON_SAETZE: fuss:null); nichts laden, was es nicht gibt.
+      for(const n of CANYON_KULISSE){ if(n==="wandfuss"&&pre==="h2_")continue; const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
     }
     for(const n of CANYON_REQUISITEN_LANG){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
     for(const n of CANYON_REQUISITEN){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
@@ -360,6 +360,9 @@
   }
   function zeichneCanyon(){
     if(!CANYON){ zeichneSpurt(); return; }
+    // <hash-aus> Neue Buehne (65-05)
+    if(climbingIsoAktiv()){ zeichneClimbingIso(); return; }
+    // </hash-aus>
     canyonBilderLaden();
     const A=canyonAnzeigeFuer(), WB=canyonWeltB(), WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS, LANG=bahnCanyonLang, NG=LANG?CANYON_LANG.N:1, IX=CANYON_LANG.IX;
     const uz=rennT*zeitFaktor();
@@ -858,6 +861,9 @@
   }
   // Lesesonde fuer Tests: was das Canyon-HUD zeigt und was gebucht ist (gezeigt = gebucht).
   function canyonHudProbe(){
+    // <hash-aus>
+    if(climbingIsoAktiv()&&!ciProbeLaeuft)return ciHudProbe();
+    // </hash-aus>
     const p=hudProfil(), kopf=document.getElementById("hudKopf"), dock=document.getElementById("hudDock");
     const txt=(root,key)=>{ const e=root&&root.querySelector("[data-hf=\""+key+"\"]"); return e?e.textContent:null; };
     if(!CANYON)return {aktiv:!!p,kamera:{...canyonKam}};
@@ -878,6 +884,9 @@
 
   // Bildschirmort einer Figur fuer Schwebetexte/Einblender (laeuferXY im Canyon-Format)
   function canyonSchirmXY(u){
+    // <hash-aus>
+    if(climbingIsoAktiv())return ciSchirmXY(u);
+    // </hash-aus>
     const K=CANYON&&CANYON.K.get(u.id), A=canyonAnzeige&&canyonAnzeige.fuer===CANYON?canyonAnzeige:null;
     if(!K||!A)return {x:W/2,y:H/2};
     const p=canyonBildOrt(K);

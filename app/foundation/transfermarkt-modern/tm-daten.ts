@@ -29,8 +29,7 @@ function istAbbruch(fehler: unknown) {
 }
 
 /**
- * Markt-Feed: erste Seite sofort, der Rest des Pools in EINEM Aufruf (`fullPool`) — dieselbe Strategie wie die alte
- * Seite (Messung dort: 13 Aufrufe/55 s gegen 2 Aufrufe). Sortieren und Filtern rechnen im Client über den ganzen Pool.
+ * Markt-Feed: der ganze Pool in EINEM Aufruf (`fullPool`). Sortieren und Filtern rechnen im Client über den ganzen Pool.
  */
 export function useMarktFeed(input: {
   saveId: string;
@@ -97,7 +96,9 @@ export function useMarktFeed(input: {
     async function laden() {
       setZustand((alt) => ({ ...alt, busy: true, fehler: null }));
       try {
-        const erste = await hole({ limit: String(SEITE), offset: "0" });
+        // Auf sqlite gleich der ganze Pool: Der Server rechnet für eine erste Seite denselben Pool wie für alles, die
+        // Vorab-Seite kostete beim Öffnen also einen zweiten vollen Durchlauf. Prisma deckelt bei 250, dort Seite zuerst.
+        const erste = await hole(source === "sqlite" ? { fullPool: "true" } : { limit: String(SEITE), offset: "0" });
         if (beendet) return;
         const restOffen = Boolean(erste.hasMore && erste.returned > 0);
         setZustand({ items: erste.items, total: erste.total, teamContext: erste.teamContext, busy: false, nachladen: restOffen, fehler: null });

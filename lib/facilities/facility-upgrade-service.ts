@@ -1,4 +1,5 @@
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { createHash, randomUUID } from "node:crypto";
 
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/facilities/facility-catalog";
 import {
   calculateFacilityIncome,
+  facilityEffectText,
   calculateFacilityUpkeep,
   getFacilityEfficiency,
   getTeamFacilityState,
@@ -18,8 +20,10 @@ import {
 import { berechneAusbauKosten } from "@/lib/facilities/facility-upgrade-kosten";
 import { fertigAnText, legeBauAn, leseGebaeudeBau, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
 import { FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
+import { effektMitReha } from "@/lib/facilities/reha-wirkung-anzeige";
 import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
 export type FacilityUpgradePreview = {
@@ -167,12 +171,16 @@ function buildWarnings(input: {
   return warnings;
 }
 
+/** GEBAEUDE_UEBERSCHUSS (21.12.): `ausUeberschuss` = Art des Rendite-Gebaeudes; der Ausbau zahlt aus dem Ueberschuss und verbraucht keinen Investitionstopf. */
+export type FacilityUpgradeOptionen = { ausUeberschuss?: "fanshop" | "marketing" | "stadion" | "bedarf" };
+
 export function previewFacilityUpgrade(
   save: PersistedSaveGame,
   teamId: string,
   facilityId: FacilityId,
   variant?: string | null,
   action: FacilityUpgradeAction = "upgrade",
+  optionen?: FacilityUpgradeOptionen,
 ): FacilityUpgradePreview {
   const gameState = save.gameState;
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
@@ -202,13 +210,17 @@ export function previewFacilityUpgrade(
       : null;
   const nextTeamFacilities =
     facility && nextLevel != null && nextDefinition
-      ? buildNextFacilityState({
-          current: teamFacilities,
-          facilityId,
-          nextLevel,
-          seasonId: gameState.season.id,
-          variant: facilityId === "specialist_wing" ? normalizedVariant : undefined,
-        })
+      ? {
+          ...buildNextFacilityState({
+            current: teamFacilities,
+            facilityId,
+            nextLevel,
+            seasonId: gameState.season.id,
+            variant: facilityId === "specialist_wing" ? normalizedVariant : undefined,
+          }),
+          // GEBAEUDE_ARTEN (21.12.): der abgeleitete Fan-Faktor reist in die Vorschau mit (nur zum Rechnen, nie gespeichert).
+          ...(teamFacilities.fanartikelFaktor != null ? { fanartikelFaktor: teamFacilities.fanartikelFaktor } : {}),
+        }
       : teamFacilities;
   const currentUpkeep = calculateFacilityUpkeep(teamFacilities);
   const newUpkeep = calculateFacilityUpkeep(nextTeamFacilities);
@@ -251,9 +263,16 @@ export function previewFacilityUpgrade(
   }
   // ARENA (22.11.): mit den Platzarten ersetzt der Ausbau von Hand (Finanzen, Reiter Arena) das Gebaeude "Arena Upgrade".
   if (facilityId === "arena_upgrade" && action === "upgrade" && arenaAktiv(gameState)) blockingReasons.push("arena_ersetzt_durch_platzarten");
-  if (cashAfter != null && cashAfter < 0) blockingReasons.push("insufficient_cash");
+  // GEBAEUDE_ARTEN (21.12.): die Marketing-Zentrale gibt es nur in Spielen mit dem Stempel `gebaeudeArten` (nur neue Spiele).
+  if (facilityId === "marketing_center" && action === "upgrade" && !gebaeudeArtenAktivFuer(gameState)) blockingReasons.push("marketing_zentrale_nur_neue_spiele");
+  // KAUF_ZUSAGE: für zugesagte Neuzugänge festgehaltenes Geld wird nicht verbaut.
+  if (cashAfter != null && cashAfter - (action === "upgrade" ? zusagenReserviert(gameState, teamId).kasse : 0) < 0) blockingReasons.push("insufficient_cash");
   // Finanzkonzept V2: Gebaeude zahlen aus dem Investitionstopf des Vorstands (hart, Mensch und KI gleich).
-  if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0) {
+  // GEBAEUDE_UEBERSCHUSS (21.12.): die KI zahlt aus dem Ueberschuss, nicht aus dem Investitionstopf; die Sparauflage des Vorstands gilt weiter (hart, Mensch und KI gleich).
+  if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0 && optionen?.ausUeberschuss) {
+    const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, 0);
+    if (vorstand.stand.gedeckelt && vorstand.stand.stufe === "sparauflage" && !vorstand.stand.alleAufEineKarte.aktiv) blockingReasons.push("vorstand_gebaeude_sparauflage");
+  } else if (action === "upgrade" && team && facility && upgradeCost != null && upgradeCost > 0) {
     const vorstand = pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, upgradeCost);
     if (!vorstand.ok && vorstand.reason) blockingReasons.push(vorstand.reason);
   }
@@ -284,8 +303,8 @@ export function previewFacilityUpgrade(
     facility: facility ? { facilityId, label: facility.label, variant: normalizedVariant } : null,
     currentLevel,
     nextLevel,
-    currentEffect: currentDefinition?.effectDescription ?? "Level 0: kein Effekt",
-    nextEffect: nextDefinition?.effectDescription ?? (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
+    currentEffect: currentDefinition ? effektMitReha(gameState, facilityId, currentLevel, facilityEffectText(teamFacilities, facilityId, currentLevel) ?? currentDefinition.effectDescription) : "Level 0: kein Effekt",
+    nextEffect: nextDefinition ? effektMitReha(gameState, facilityId, nextLevel ?? 0, facilityEffectText(nextTeamFacilities, facilityId, nextLevel ?? 0) ?? nextDefinition.effectDescription) : (action === "downgrade" && nextLevel === 0 ? "Level 0: kein Effekt" : null),
     upgradeCost,
     refundAmount,
     currentUpkeep,
@@ -322,10 +341,11 @@ export function applyFacilityUpgrade(
   variant?: string | null,
   actionOrPersistence: FacilityUpgradeAction | PersistenceService = "upgrade",
   persistenceOverride?: PersistenceService,
+  optionen?: FacilityUpgradeOptionen,
 ): FacilityUpgradeApplyResult {
   const action = typeof actionOrPersistence === "string" ? actionOrPersistence : "upgrade";
   const persistence = typeof actionOrPersistence === "string" ? persistenceOverride ?? createPersistenceService() : actionOrPersistence;
-  const preview = previewFacilityUpgrade(save, teamId, facilityId, variant, action);
+  const preview = previewFacilityUpgrade(save, teamId, facilityId, variant, action, optionen);
   if (!preview.ok || !preview.confirmToken || confirmToken !== preview.confirmToken) {
     return {
       ...preview,
@@ -388,6 +408,7 @@ export function applyFacilityUpgrade(
             cost: preview.upgradeCost,
             timestamp: now,
             source: "facility_build_started",
+            ...(optionen?.ausUeberschuss ? { ausUeberschuss: optionen.ausUeberschuss } : {}),
             previousConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
             nextConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
           },
@@ -433,6 +454,7 @@ export function applyFacilityUpgrade(
           cost: action === "downgrade" ? -(preview.refundAmount ?? 0) : preview.upgradeCost,
           timestamp: new Date().toISOString(),
           source: action === "downgrade" ? "manual_facility_downgrade" : "manual_facility_upgrade",
+          ...(optionen?.ausUeberschuss && action === "upgrade" ? { ausUeberschuss: optionen.ausUeberschuss } : {}),
           previousConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
           nextConditionPct: FACILITY_CONDITION_FULL,
         },

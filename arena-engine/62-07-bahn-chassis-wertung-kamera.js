@@ -197,6 +197,8 @@
   // existiert.
   function WERTUNG_RENNEN(art){
     const H=()=>HUERDEN_N(), hw=art.hindernisWort||"Hürde", wucht=(art.lang||{}).WUCHT||"Wucht";
+    // Mehrzahl ausgeschrieben: "Griff"+"n" ergab "griffn" (Spieltest 22.12.).
+    const hwMz={"Hürde":["Hürden","Hürden"],"Griff":["Griffe","Griffen"],"Falle":["Fallen","Fallen"],"Wechsel":["Wechsel","Wechseln"]}[hw]||[hw,hw];
     const zeilen=()=>LAEUFER.map(u=>{
       const erreicht=H().filter(h=>u.pos>=h).length;
       return {n:u.n,side:u.seite,raus:!!u.raus,eig:u.eig,u,erreicht,
@@ -208,10 +210,12 @@
     // Huerden gestrichen sind (Abschnitt 3.1 der Recherche). `art.hindernisse` bleibt
     // fuer Spurt/Climbing/Takeshi unveraendert gesetzt, die Spalten bleiben dort also
     // bit-identisch.
-    const mitHindernissen=!!(art.hindernisse&&art.hindernisse.length);
+    const pool=typeof tkLive!=="undefined"&&!!tkLive&&bahnDisc==="takeshis-castle";   // Takeshi-Pool (63-12): eigene Spalten
+    const mitHindernissen=!pool&&!!(art.hindernisse&&art.hindernisse.length);
     const spalten=[
+      ...(pool?tkLiveSpalten():[]),
       ...(mitHindernissen?[
-      {id:"hind", kopf:hw.slice(0,4), titel:hw+"n erreicht", wert:z=>z.erreicht+"/"+H().length},
+      {id:"hind", kopf:hw.slice(0,4), titel:hwMz[0]+" erreicht", wert:z=>z.erreicht+"/"+H().length},
       {id:"sauber",kopf:"Saub", titel:"sauber genommen", top:true, wert:z=>z.sauber||null},
       {id:"durch", kopf:wucht.slice(0,5), titel:wucht, wert:z=>z.u.durchbruch||null},
       {id:"sturz", kopf:"Sturz", wert:z=>z.u.gestolpert||null},
@@ -230,8 +234,8 @@
       // langsamerer Laeufer an den Hindernissen selbst die beste Zeit zeigt. `bahnRealSek`
       // (derselbe Massstab wie die "Zeit"-Spalte) rechnet die Simulationssekunden in
       // Zuschauzeit um, `bahnZeitText` formatiert gleich.
-      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hw.toLowerCase()+
-        "n selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
+      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hwMz[1]+
+        " selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
         wert:z=>z.erreicht>0?+bahnRealSek((z.u.hindernisZeit||0)/z.erreicht).toFixed(2):null,
         fmt:v=>bahnZeitText(v)}]:[]),
       ...(art.schatten?[{id:"sog",kopf:"Sog",titel:"Anteil im Windschatten",
@@ -250,8 +254,8 @@
       ...(bahnCanyonAktiv?[{id:"support", kopf:"Support", titel:"Support: wie oft er jemanden am Seil hochgezogen oder angeschoben hat (der Helfer zahlt mit Stillstand und Puste)", top:true,
         wert:z=>{ const t=canyonTeamStat(z.u); return t&&t.gegeben?t.gegeben:null; }}]:[]),
       {id:"weit", kopf:"Weit", titel:"erreichte Strecke", top:true, wert:z=>Math.round(z.u.pos*100), fmt:v=>v+"%"},
-      {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
-        farbe:v=>v==="leer"?"var(--crit)":null},
+      ...(pool?[]:[{id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
+        farbe:v=>v==="leer"?"var(--crit)":null}]),
       // ZWISCHENZEITEN (Zeitfahren, K5): eine Spalte je Checkpoint, Diff gegen die
       // Bestzeit im Feld an genau diesem Checkpoint (Fable-Entscheidung 3, s.
       // bahnBesteZeit). Nur fuer Bahnen mit `art.zwischenzeiten` — heute nur Time-Trial.
@@ -279,13 +283,14 @@
           if(z.u.fertig==null)return done?"nicht im Ziel":((z.u.startT||0)>rennT?"Rampe":"fährt");
           return "Rang "+(bahnRangliste().reihe.findIndex(x=>x.id===z.u.id)+1);
         }
+        if(pool&&z.u.fertig!=null)return "Ziel "+tkLivePlatz(z.u);
         return z.platz?"Ziel "+z.platz:(done?"nicht im Ziel":"läuft");},
         farbe:v=>v==="raus"||v==="nicht im Ziel"?"var(--crit)":(v.startsWith&&(v.startsWith("Ziel")||v.startsWith("Rang")))?"var(--ok)":null},
       {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}];
     return {namen:"Läufer", zeilen, spalten,
       sortierung:(a,b)=>((bahnZeit(a.u)??99)-(bahnZeit(b.u)??99))||(b.u.pos-a.u.pos),
-      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hw.toLowerCase()+
-        "n selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
+      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hwMz[1]+
+        " selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
   }
 
   // RENNPLAN-ANSAGE, Bedienzustand: welcher EIGENE Laeufer gerade fuer eine Ansage

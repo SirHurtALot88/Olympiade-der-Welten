@@ -13,7 +13,8 @@ import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { f1, OvrPaar, Portrait } from "./tue-bausteine";
+import { f1, OvrWert, Portrait } from "./tue-bausteine";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> =
   [
@@ -73,6 +74,8 @@ export default function TeamKaderDisziplinen({
   const rasterSpalten = `calc(16 * var(--tsu)) repeat(${kd.spalten.length}, minmax(0, 1fr)) calc(3.6 * var(--tsu))`;
   const maxLast = Math.max(1, ...kd.gehaltslast.map((g) => g.wert));
   const jahre = kd.jahre;
+  // Legende zur Warnfarbe: die Saison, mit der die „bald“-Verträge enden.
+  const bald = kd.vertraege.find((v) => v.restSaisons === 2)?.vertragBis ?? null;
 
   return (
     <div
@@ -113,11 +116,13 @@ export default function TeamKaderDisziplinen({
           <div className="tue-kd__kopf" role="row">
             <span className="tue-kd__links">
               {th("name", "Spieler", "Name", true)}
-              {th(
-                "ovr",
-                "OVR Liga",
-                "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel",
-              )}
+              {kd.zeilen.some((z) => z.ovrText != null)
+                ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
+                : th(
+                    "ovr",
+                    "OVR Liga",
+                    "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.",
+                  )}
             </span>
             {gruppen.flatMap((g) =>
               g.spalten.map((s) => {
@@ -167,7 +172,7 @@ export default function TeamKaderDisziplinen({
                     klasse={z.className}
                   />
                   <b>{z.name}</b>
-<OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} />
+<OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} text={z.ovrText} />
                 </span>
                 {kd.spalten.map((s) => {
                   const w = z.pp[s.id];
@@ -220,11 +225,11 @@ export default function TeamKaderDisziplinen({
           titel="Verträge"
           kopfInhalt={
             <>
-              <span className="tue-hinweis">Restlaufzeit und Gehalt</span>
+              <span className="tue-hinweis">Vertragsende und Gehalt</span>
               <span className="tue-legende">
                 <i className="rot" />
                 läuft aus <i className="gold" />
-                noch 1 Saison
+                {bald != null ? bisEinschlText(bald) : "bald"}
               </span>
             </>
           }
@@ -250,6 +255,8 @@ export default function TeamKaderDisziplinen({
                 0,
                 Math.min(jahre.length, Math.round(v.restSaisons ?? 0)),
               );
+              // Der Balken reicht bis zur letzten Vertragssaison (nach der Saisonende-Alterung ist das eine Spalte mehr als der Countdown).
+              const spalten = v.vertragBis != null ? Math.min(jahre.length, v.vertragBis - saisonNr + 1) : rest;
               const art = rest <= 1 ? "aus" : rest === 2 ? "bald" : "lang";
               return (
                 <button
@@ -257,11 +264,7 @@ export default function TeamKaderDisziplinen({
                   key={v.playerId}
                   className="tue-vt2__zeile"
                   onClick={() => onOpenPlayer(v.playerId, v.playerId)}
-                  title={
-                    v.restSaisons != null
-                      ? `${v.name}: Vertrag läuft noch ${v.restSaisons} Saison${v.restSaisons === 1 ? "" : "s"}`
-                      : v.name
-                  }
+                  title={v.vertragBis != null ? `${v.name}: Vertrag ${bisEinschlText(v.vertragBis)}` : v.name}
                 >
                   <b>{v.name}</b>
                   <span
@@ -272,7 +275,7 @@ export default function TeamKaderDisziplinen({
                   >
                     <i
                       className={art}
-                      style={{ gridColumn: `1 / span ${Math.max(1, rest)}` }}
+                      style={{ gridColumn: `1 / span ${Math.max(1, spalten)}` }}
                     />
                   </span>
                   <span className="bc-t r">{v.gehaltText ?? "—"}</span>

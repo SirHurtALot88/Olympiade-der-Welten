@@ -245,8 +245,11 @@ export type TeamWriteAction =
   | "marketing_update"
   /** Postfach: Gelesen-Markierung je Manager (21.11.). */
   | "inbox_gelesen"
+  | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Auf-/Abstiegs-Playoff: ein Spiel eines Duells rechnen (22.12.). */
+  | "playoff_spiel"
   /** Tutorial: Stand je Manager (13.12.). */
   | "tutorial_stand"
   | "player_generator_commit"
@@ -770,6 +773,14 @@ const ROOM_FLOW_STEPS_WITH_ACTIVE_MATCHDAY = new Set<string>(["lineup", "formcar
 export function isRoomMatchdayInProgress(
   state: Pick<OlyRoomState, "roomFlowState" | "arenaSyncState" | "multiplayerRoom">,
 ): boolean {
+  // Ist der Raum ueber den gebuchten Spieltag hinaus, zaehlt der Schritt nicht mehr (23.12.): ihn schaltet im Spiel niemand mehr weiter,
+  // er stuende nach dem ersten Arena-Start fuer immer auf "arena". Den Spieltag zieht `recordRoomGameplayWrite` aus dem Spielstand nach.
+  if (
+    state.arenaSyncState.status === "result_applied" &&
+    state.arenaSyncState.matchdayId !== roomMatchdayScopeId(state.multiplayerRoom.activeMatchday)
+  ) {
+    return false;
+  }
   if (ROOM_FLOW_STEPS_WITH_ACTIVE_MATCHDAY.has(state.roomFlowState.step)) {
     return true;
   }

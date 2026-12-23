@@ -42,9 +42,11 @@ import {
 import {
   leihRaritaet,
   VERZICHT_ANTEIL_DER_LEITER,
+  VERLEIHBARE_GEBAEUDE,
   verteileLeihgabenAufSlate,
 } from "@/lib/sponsor/sponsor-leih-slate";
 import { baueRangmarke, sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
+import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
 import {
   ACADEMY_RATING_GRENZE,
   sponsorLeihPassungFuerTeam,
@@ -370,6 +372,8 @@ export function buildSponsorOffersForTeam(input: {
     raritaeten: slate.entries.map((entry) => leihRaritaet(entry.rarity)),
     laufzeiten: slate.entries.map((entry) => entry.termSeasons),
     eigeneStufen,
+    // GEBAEUDE_ARTEN (21.12.): im neuen Regelstand ist der Fanshop ein kleines Fanartikel-Gebaeude; ein Katalog-Leihwert von 25 C waere dort ein falscher Preis, also wird er nicht verliehen.
+    ...(gebaeudeArtenAktivFuer(input.gameState) ? { verleihbar: VERLEIHBARE_GEBAEUDE.filter((id) => id !== "fan_shop") } : {}),
     verzichtDeckel: Math.min(...leiterFuerDeckel) * VERZICHT_ANTEIL_DER_LEITER,
   });
 

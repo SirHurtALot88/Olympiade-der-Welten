@@ -18,7 +18,7 @@ import {
 import { pruefeAushaengeschildWahl, waehleAushaengeschild } from "@/lib/marketing/marketing-aushaengeschild";
 import { aushaengeschildFuer, besteSechs, gesichtKandidaten, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { stempleMarketingBeimAnlegen, stempleMarketingNachLaden, werbeklauselAktiv, marketingAktiv } from "@/lib/marketing/marketing-regel";
-import { marketingStempelFuerSaisonwechsel, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
+import { aktualisiereMarketingStand, marketingBotschafterKandidaten, marketingStempelFuerSaisonwechsel, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 
 /**
@@ -64,8 +64,10 @@ function bestuecke(gameState: GameState, jeTeam = 8): GameState {
   return { ...gameState, rosters };
 }
 
+/** Klausel je Vertrag = Spielstaende ohne Star-Kurve (22.12.); neue Spiele haben stattdessen den Werbesatz des Teams (werbegeld-star-kurve.test.ts). */
 function neuesSpiel(): GameState {
-  return stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(bestuecke(createFreshSeasonOneGameState())));
+  const gs = stempleMarketingBeimAnlegen(stempleFinanzenJeSpieltagBeimAnlegen(bestuecke(createFreshSeasonOneGameState())));
+  return { ...gs, seasonState: { ...gs.seasonState, marketingRegel: { ...gs.seasonState.marketingRegel!, werbeKurve: undefined } } };
 }
 
 describe("Werbeklausel: Stufen, Gehalt, Netz", () => {
@@ -203,6 +205,50 @@ describe("KI waehlt die Klausel nach Finanzwert; Mensch und delegierter Bereich"
   it("ohne die neue Regel bleibt jeder Vertrag auf Standard", () => {
     const alt = stempleMarketingNachLaden({ ...neuesSpiel(), seasonState: { ...neuesSpiel().seasonState, marketingRegel: null } });
     expect(klauselFuerVertrag(mitIdentitaet(alt, 9), TEAM_A, spieler(alt), 1)).toBe(0);
+  });
+});
+
+describe("Markenbotschafter-Ansicht: dieselbe Quelle wie Marketing-Ansicht und Buchung", () => {
+  /** Gebuchter Stand, dessen eingefrorene Moral (90) von der heutigen abweicht. */
+  function mitStand(): GameState {
+    const gebucht = aktualisiereMarketingStand(neuesSpiel(), 1);
+    const stand = gebucht.seasonState.marketingStand![TEAM_A]!;
+    const moralOhne = Object.fromEntries(Object.keys(stand.moralOhne).map((id) => [id, 90]));
+    return { ...gebucht, seasonState: { ...gebucht.seasonState, marketingStand: { ...gebucht.seasonState.marketingStand, [TEAM_A]: { ...stand, moralOhne } } } };
+  }
+
+  function pruefeGleich(gs: GameState) {
+    const u = marketingTeamUebersicht(gs, TEAM_A);
+    expect(u.vorschau).toBe(false);
+    const kandidaten = marketingBotschafterKandidaten(gs, TEAM_A);
+    expect(kandidaten).toHaveLength(6);
+    expect(kandidaten.some((k) => k.playerId === u.gesichtId)).toBe(true);
+    for (const k of kandidaten) {
+      const zeile = u.zeilen.find((z) => z.playerId === k.playerId)!;
+      const gilt = zeile.istGesicht ? k.alsGesicht : k.jetzt;
+      expect(gilt).toEqual(zeile.ergebnis);
+      // Auch die Gegenprobe rechnet mit der eingefrorenen Moral, nicht mit der heutigen.
+      const gegenprobe = zeile.istGesicht ? k.jetzt : k.alsGesicht;
+      expect(gegenprobe.bausteine.find((b) => b.id === "moral")?.text).toContain("90");
+    }
+  }
+
+  it("zeigt fuer den geltenden Zustand genau die gebuchten Werte, auch wenn die Moral seitdem anders ist", () => {
+    pruefeGleich(mitStand());
+  });
+
+  it("bleibt gleich, wenn der Markenbotschafter verletzt ist", () => {
+    const gs = mitStand();
+    const id = marketingTeamUebersicht(gs, TEAM_A).gesichtId!;
+    const verletzt: GameState = {
+      ...gs,
+      seasonState: { ...gs.seasonState, playerAvailabilityState: [{ playerId: id, teamId: TEAM_A, status: "injured" } as never] },
+    };
+    // Der Kader-Hash aendert sich durch die Verletzung: die Buchung rechnet neu.
+    const neu = aktualisiereMarketingStand(verletzt, 2);
+    const u = marketingTeamUebersicht(neu, TEAM_A);
+    const kandidat = marketingBotschafterKandidaten(neu, TEAM_A).find((k) => k.playerId === u.gesichtId)!;
+    expect(kandidat.alsGesicht).toEqual(u.zeilen.find((z) => z.playerId === u.gesichtId)!.ergebnis);
   });
 });
 

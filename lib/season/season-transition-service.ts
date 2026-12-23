@@ -1,11 +1,20 @@
 import { randomUUID } from "node:crypto";
 
+import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
+import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { allesOderNichts, gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { fuehreAuslandsKaderSicherungAus } from "@/lib/schatten/schatten-spielstand";
+import { fuehreAuslandsWechselFensterAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
-import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { istWechselFensterOffen, transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
+import { vertragsentscheidungSperrgruende } from "@/lib/contracts/vertragsentscheidung";
+import { fuehreNachkaufNachAusland } from "@/lib/ai/nachkauf-nach-ausland";
 import type { GamePhase, GameState, SeasonTransitionState } from "@/lib/data/olyDataTypes";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-service";
@@ -26,6 +35,7 @@ import { getNextStepAfter, getPhaseAfterStep, isStepBehind } from "@/lib/season/
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { SEASON_TRANSITION_STEPS, type SeasonTransitionStepId } from "@/lib/season/season-transition-steps";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
+import { meldeWechselSchritt } from "@/lib/season/wechsel-fortschritt";
 import { fuehreKarriereEndenAus, karriereendenZeigen } from "@/lib/alter/karriere-ende";
 
 // Audit R2/V1: Phasen, die der Saisonübergang NICHT auf "season_review" zurücksetzen darf (der User ist im
@@ -706,16 +716,22 @@ function computeSeasonTransitionAdvance(
 }
 
 /**
- * Einen Schritt des Saisonende-Assistenten anwenden und die Phase auf die naechste Station
- * schalten — duenner Wrapper um `computeSeasonTransitionAdvance`, der bei Erfolg GENAU EINMAL
- * schreibt. Fuer den Einzelschritt (Route-Aktion `advance_step`, ein Klick im Cockpit) bleibt das
- * bei einem Schreibvorgang; die Mehrfach-Schleife (`advanceSeasonTransitionToTransferWindow`)
- * nutzt die Compute-Funktion direkt und schreibt selbst nur einmal am Ende der Kette.
+ * Einen Schritt des Saisonende-Assistenten anwenden (Route-Aktion `advance_step`, ein Klick im Cockpit). Die Arbeit selbst steht in
+ * `wendeStationAn`; hier nur: alles in einem Schreibvorgang, und ein zweiter Klick wartet (`allesOderNichts`).
  */
 export async function advanceSeasonTransitionStep(
   save: PersistedSaveGame,
   persistence: PersistenceService = createPersistenceService(),
 ): Promise<SeasonTransitionPreview> {
+  return allesOderNichts(save.saveId, () => wendeStationAn(persistence.getSaveById?.(save.saveId) ?? save, persistence));
+}
+
+/**
+ * EINE STATION SAMT ALLEM, WAS AN IHR HAENGT — der einzige Weg, die Kette weiterzuschalten. Einzelschritt, „Verträge öffnen“ und
+ * „Transferfenster öffnen“ rufen alle diese Funktion (vorher rechnete der Sammel-Knopf nur die Stationen ohne Nebenwirkungen: der
+ * ganze Transfermarkt zum Saisonwechsel fiel aus).
+ */
+async function wendeStationAn(save: PersistedSaveGame, persistence: PersistenceService): Promise<SeasonTransitionPreview> {
   const computed = computeSeasonTransitionAdvance(save, persistence);
   if (computed.status !== "advanced") {
     return computed.preview;
@@ -752,6 +768,12 @@ export async function advanceSeasonTransitionStep(
    * `player_development` -> `season_end_management`, nach der Alterung). Erst die Verkaeufe, dann die Verlaengerungen. Ohne Vormerkung ein No-Op
    * (nur der Spielstand im Speicher wird gefragt); ein Fehler kippt den bereits geschriebenen Schritt nicht.
    */
+  /** Ein gescheiterter Block sperrt den Weg nicht, steht aber als Warnung im Spielstand. */
+  const fehler: string[] = [];
+  const merkeFehler = (block: string, error: unknown) => {
+    console.error(`saisonwechsel: ${block} fehlgeschlagen`, error);
+    fehler.push(`${block}_failed:${error instanceof Error ? error.message : "unknown"}`);
+  };
   let gameStateNachVormerkung = gameStateVorVerkaeufen;
   const hatVormerkung =
     (gameStateVorVerkaeufen.seasonState.verkaufVormerkungen?.length ?? 0) > 0 ||
@@ -759,26 +781,51 @@ export async function advanceSeasonTransitionStep(
   if (hatVormerkung && transferImmerAktiv(gameStateVorVerkaeufen)) {
     try {
       fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
-      if (computed.appliedStep === "player_development") fuehreVerlaengerungVormerkungenAus({ saveId: save.saveId, persistence });
+      // Prueft selbst auf `season_end_management`. Nicht an den Schritt haengen: seit den Karriereenden liegt eine Station dazwischen.
+      fuehreVerlaengerungVormerkungenAus({ saveId: save.saveId, persistence });
       gameStateNachVormerkung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
-    } catch {
-      // Wie unten: der Schritt steht bereits.
+    } catch (error) {
+      merkeFehler("saisonwechsel_vormerkungen", error);
     }
   }
   let gameStateNachFensterOeffnung = gameStateNachVormerkung;
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
-      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence });
+      meldeWechselSchritt(1);
+      const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten", abgangFolgt: true });
       // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
-      const angebotsWechsel = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false });
-      if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0) {
+      meldeWechselSchritt(2);
+      const angebotsWechsel = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, auslandFolgt: true });
+      meldeWechselSchritt(3);
+      angebotsWechsel.push(...fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
+      // AUSLAND_MARKT (22.12.): wie im Spieltagsabschluss schauen danach die KI-Klubs ins Ausland, und die Auslandsklubs bieten fuer unsere Spieler.
+      let auslandsWechsel = 0;
+      const stand = persistence.getSaveById(save.saveId)?.gameState;
+      meldeWechselSchritt(4);
+      if (stand && auslandMarktAktivFuer(stand)) {
+        gesammeltSpeichern(save.saveId, () => {
+          auslandsWechsel += fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }).length;
+          auslandsWechsel += fuehreAuslandsWechselFensterAus({ saveId: save.saveId, persistence }).neu;
+          // KAUF_BEDARF: wer eben ans Ausland verkauft hat, sucht noch in diesem Fenster Ersatz (lib/ai/nachkauf-nach-ausland.ts).
+          auslandsWechsel += fuehreNachkaufNachAusland({ saveId: save.saveId, persistence });
+        });
+      }
+      // FESTE VERKÄUFE (22.12.): auch Einigungen, die auf einen angenommenen Verkauf gewartet haben, laufen in diesem zweiten Durchgang.
+      // KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Kaeufe, die nur am vollen Kader hingen, kommen noch dran.
+      // Danach sichert sich das Ausland noch einmal auf den Mindestkader (der Jahresabschluss lief vor diesem Fenster).
+      meldeWechselSchritt(5);
+      angebotsWechsel.push(...fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, nurAusfuehren: true }));
+      ausfuehrungen.push(...fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence }));
+      fuehreAuslandsKaderSicherungAus({ saveId: save.saveId, persistence });
+      if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0 || auslandsWechsel > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }
-    } catch {
-      // Wie oben: der Schritt steht bereits.
+    } catch (error) {
+      merkeFehler("saisonwechsel_fenster", error);
     }
   }
 
+  if (computed.appliedStep === "transfer_sell_phase") meldeWechselSchritt(6);
   const nachVerkaeufen = await runSeasonEndAiSellsIfDue({
     saveId: save.saveId,
     appliedStep: computed.appliedStep,
@@ -788,11 +835,21 @@ export async function advanceSeasonTransitionStep(
     persistence,
   });
 
+  // TRANSFER_GELD_SOFORT: nach dem Schritt abgleichen (geplatzte Wechsel zurueckzahlen, neu geeinigte bezahlen).
+  gleicheTransferGeldAbUndSpeichere({ saveId: save.saveId, persistence });
+  let abgeglichen = persistence.getSaveById(save.saveId)?.gameState ?? nachVerkaeufen.gameState;
+  let transition = nachVerkaeufen.transition;
+  if (fehler.length > 0) {
+    transition = { ...transition, warnings: [...new Set([...transition.warnings, ...fehler])] };
+    abgeglichen = { ...abgeglichen, seasonTransition: transition };
+    persistence.saveSingleplayerState(save.saveId, abgeglichen);
+  }
+
   return {
-    ...buildSeasonTransitionPreview({ ...save, gameState: nachVerkaeufen.gameState }),
+    ...buildSeasonTransitionPreview({ ...save, gameState: abgeglichen }),
     dryRun: false,
     applied: true,
-    transition: nachVerkaeufen.transition,
+    transition,
   };
 }
 
@@ -806,14 +863,8 @@ export async function advanceSeasonTransitionStep(
  * neue Saison, und auf dem Markt lag nichts, was der Spieler haette kaufen koennen.
  *
  * WARUM HIER UND NICHT IN `computeSeasonTransitionAdvance`: die Compute-Funktion ist bewusst rein —
- * sie rechnet im Speicher und schreibt nie, damit die Mehrfach-Schleife
- * (`advanceSeasonTransitionToTransferWindow`) mehrere Stationen ohne Zwischenspeichern durchlaufen
- * kann. `runTransferWindowSession` liest und schreibt ueber die Persistenz. In die Compute-Funktion
- * gehaengt wuerde es genau diese Zusage brechen und der Schleife den Stand unter den Fuessen
- * wegschreiben. Deshalb laeuft es hier, NACH dem einen Schreibvorgang des Hops.
- *
- * Die Schleife erreicht diese Station ohnehin nie: sie bricht ab, sobald das Transferfenster offen
- * ist (`season_end_management`), also eine Station davor.
+ * sie rechnet nur die Station. `runTransferWindowSession` liest und schreibt ueber die Persistenz,
+ * deshalb laeuft es in `wendeStationAn`, NACH dem Schreiben der Station.
  *
  * MANUELL GEFUEHRTE TEAMS: hier steht bewusst KEIN eigener Filter. Der Schutz sitzt in
  * `runTransferWindowSession` selbst (`scopeTeam`, eingezogen nach „Wieso wird für mich gepickt und
@@ -919,74 +970,87 @@ async function runSeasonEndAiSellsIfDue(input: {
  * der Wizard-Weg (Cockpit); die Checkliste stellt eine andere Frage — "ich will jetzt meine
  * Vertraege machen" — und beantwortet sie in einem Zug.
  *
- * Die Schleife erfindet dabei nichts: sie ruft denselben `advanceSeasonTransitionStep` auf, der
- * auch am Einzelschritt haengt. Welche Station auf welche folgt, entscheidet weiterhin allein
- * die Kette — hier steht nur, WANN aufgehoert wird.
+ * Die Schleife erfindet dabei nichts: sie ruft dieselbe `wendeStationAn` auf, die auch am
+ * Einzelschritt haengt. Welche Station auf welche folgt, entscheidet weiterhin allein die Kette —
+ * hier steht nur, WANN aufgehoert wird.
  *
  * `applied: true` heisst hier "das Fenster ist jetzt offen", nicht "es wurde etwas geschrieben".
  * War es schon offen, ist das Ergebnis dasselbe und der Aufrufer soll es nicht als Fehler
  * anzeigen — ein zweiter Klick auf denselben Knopf ist kein Fehlschlag. Geschrieben wird dann
  * nichts; die Phase rutscht insbesondere NICHT weiter Richtung neuer Saison.
  *
- * PERF: bis zu vier Hops liegen zwischen Saisonende und offenem Transferfenster
- * (season_review → season_rewards → player_development → preseason_management). Die Schleife lief
- * frueher ueber `advanceSeasonTransitionStep`, das nach JEDEM Hop den kompletten Spielstand
- * schrieb (`persistGameStateWithMaterializedDerivations`) und ihn per `getSaveById` wieder
- * einlas — auf einem echten Save (32 Teams, ~3000 Spieler, ~16 MB) mehrere Sekunden reine
- * Persistenz, bevor ueberhaupt Fachlogik lief (siehe Perf-Befund im PR). Die Kette braucht das
- * nicht: kein Schritt in ihr liest je aus der Persistenz statt aus dem uebergebenen `save`
- * (gilt NICHT fuer `player_development` selbst — dort laeuft `runSeasonEndProgressionBatch`
- * bereits `persistFinalState: false` und rechnet rein im Speicher). Also: `current` haelt den
- * Zwischenstand nur im Speicher (`computeSeasonTransitionAdvance`, dieselbe Fachlogik wie in
- * `advanceSeasonTransitionStep`, nur ohne den Schreib-Aufruf), und geschrieben wird GENAU EINMAL
- * — entweder am Ende der Kette oder gar nicht, wenn kein Hop lief.
- *
- * Kehrseite: auf der Platte liegt zwischen den Hops kein konsistenter Zwischenstand mehr. Bricht
- * die Funktion nach hop 2 von 4 mit einer echten Exception ab (nicht abgefangen wie der
- * `player_development`-Fehlerfall oben, der schon als Warnung weiterschaltet), bleibt der Save
- * exakt auf dem Stand VOR diesem Aufruf stehen statt — wie vorher — auf dem Stand nach Hop 2. Das
- * ist bewusst in Kauf genommen: kein halb angewandter Zwischenstand auf der Platte, dafuer geht
- * der Fortschritt vorheriger Hops bei einem Fehler auf halber Strecke verloren — ein zweiter
- * Aufruf faengt wieder bei Hop 1 an. Das ist unschaedlich, WEIL nichts von diesem gescheiterten
- * Aufruf je auf der Platte stand: der Save ist exakt der Stand von vor diesem Aufruf, und
- * `computeStartSeasonTransition` erkennt an der Phase, dass season_check dort noch nicht
- * gelaufen ist (der Idempotenz-Guard dort greift erst, wenn die Phase wirklich auf
- * "season_review" steht).
+ * PERF UND SICHERHEIT: die Stationen laufen im Speicher, geschrieben wird EINMAL am Ende (`allesOderNichts`). Bricht der Server
+ * mittendrin ab, steht der Save exakt auf dem Stand vor dem Klick; derselbe Klick rechnet alles neu.
  */
-export function advanceSeasonTransitionToTransferWindow(
+export async function advanceSeasonTransitionToTransferWindow(
   save: PersistedSaveGame,
   persistence: PersistenceService = createPersistenceService(),
-): SeasonTransitionPreview {
+): Promise<SeasonTransitionPreview> {
+  return allesOderNichts(save.saveId, () =>
+    schalteWeiterBis(persistence.getSaveById?.(save.saveId) ?? save, persistence, (gameState, ersterSchritt) => {
+      if (isTransferMarketPhaseOpen(gameState)) return true;
+      // KARRIEREENDEN (21.12.): gibt es welche, hält der Zug an der Übersicht an, damit sie nicht überrauscht wird. Der nächste Klick ("Weiter zu den Verträgen")
+      // startet hier, der Halt gilt nur NACH einem Schritt und greift deshalb nicht noch einmal.
+      return !ersterSchritt && gameState.gamePhase === "karriereenden" && karriereendenZeigen(gameState);
+    }),
+  );
+}
+
+/** Sperrgrund: das Fenster zum Saisonwechsel oeffnet erst nach den Vertraegen. */
+export const WECHSEL_FENSTER_ERST_NACH_VERTRAEGEN = "wechsel_fenster_erst_nach_den_vertraegen";
+
+/**
+ * „TRANSFERFENSTER ÖFFNEN“ (23.12.): ab den Vertraegen (`season_end_management`) alle restlichen Stationen samt Nebenwirkungen bis
+ * `next_season_ready`, dieselben wie Schritt fuer Schritt. Danach ist das Fenster zum Saisonwechsel offen, bis die neue Saison
+ * startet. Ein eigener Knopf und nicht Teil von „Verträge öffnen“: erst muss jeder Mensch ueber seine auslaufenden Vertraege
+ * entschieden haben (sonst sperrt es mit denselben Gruenden wie der Saisonwechsel). Ein zweiter Aufruf tut nichts.
+ */
+export async function advanceSeasonTransitionToWechselFenster(
+  save: PersistedSaveGame,
+  persistence: PersistenceService = createPersistenceService(),
+): Promise<SeasonTransitionPreview> {
+  return allesOderNichts(save.saveId, async () => {
+    const aktuell = persistence.getSaveById?.(save.saveId) ?? save;
+    const gesperrt = wechselFensterSperre(aktuell.gameState);
+    if (gesperrt.length > 0) {
+      const preview = buildSeasonTransitionPreview(aktuell);
+      return { ...preview, ok: false, dryRun: false, applied: false, blockingReasons: [...new Set([...preview.blockingReasons, ...gesperrt])] };
+    }
+    const ergebnis = await schalteWeiterBis(aktuell, persistence, (gameState) => gameState.gamePhase === "next_season_ready");
+    // Die Marke des Hintergrundlaufs faellt im selben Schreibvorgang wie sein Ergebnis.
+    const danach = persistence.getSaveById?.(save.saveId);
+    if (danach?.gameState.gamePhase === "next_season_ready" && danach.gameState.seasonState.wechselFensterLauf) {
+      const { wechselFensterLauf: _marke, ...seasonState } = danach.gameState.seasonState;
+      persistence.saveSingleplayerState(save.saveId, { ...danach.gameState, seasonState });
+    }
+    return ergebnis;
+  });
+}
+
+/** Warum das Fenster zum Saisonwechsel jetzt nicht geoeffnet werden darf (leer = darf bzw. ist schon offen). */
+export function wechselFensterSperre(gameState: GameState): string[] {
+  if (!transferWechselAktiv(gameState)) return ["transfer_wechsel_nicht_aktiv"];
+  if (resolveGamePhase(gameState) === "season_end_management") return vertragsentscheidungSperrgruende(gameState);
+  return istWechselFensterOffen(gameState) ? [] : [WECHSEL_FENSTER_ERST_NACH_VERTRAEGEN];
+}
+
+/** Stationen nacheinander anwenden, bis `halt` greift oder die Kette nicht weitergeht. War schon beim Aufruf Halt, wird nichts geschrieben. */
+async function schalteWeiterBis(
+  save: PersistedSaveGame,
+  persistence: PersistenceService,
+  halt: (gameState: GameState, ersterSchritt: boolean) => boolean,
+): Promise<SeasonTransitionPreview> {
   let current = save;
   let lastTransition = buildSeasonTransitionPreview(current).transition;
-  let hopsApplied = false;
 
-  // Obergrenze = Laenge der Kette. Kein Sicherheitsnetz gegen Fehler, sondern gegen eine
-  // Endlosschleife, falls ein Schritt je aufhoert weiterzuschalten — dann bricht die Schleife
-  // ohnehin unten ab; die Grenze ist der Guertel dazu.
+  // Obergrenze = Laenge der Kette: Schutz gegen eine Endlosschleife, falls ein Schritt je aufhoert weiterzuschalten.
   for (let hop = 0; hop < SEASON_TRANSITION_STEPS.length; hop += 1) {
-    if (isTransferMarketPhaseOpen(current.gameState)) break;
-    const computed = computeSeasonTransitionAdvance(current, persistence);
-    if (computed.status !== "advanced") {
-      // Kein weiterer Hop moeglich (blockiert oder Kette zu Ende). Was bis hierher im Speicher
-      // gelaufen ist, wird trotzdem einmal geschrieben — genau der Zustand, den die alte
-      // Schleife an dieser Stelle auf der Platte gehabt haette (jeder erfolgreiche Hop schrieb
-      // dort einzeln, bevor der scheiternde Hop unbeschrieben zurueckkam).
-      if (hopsApplied) {
-        persistGameStateWithMaterializedDerivations(persistence, save.saveId, current.gameState);
-      }
-      return computed.preview;
-    }
-    current = { ...current, gameState: computed.nextGameState };
-    lastTransition = computed.transition;
-    hopsApplied = true;
-    // KARRIEREENDEN (21.12.): gibt es welche, hält der Zug an der Übersicht an, damit sie nicht überrauscht wird. Der nächste Klick ("Weiter zu den Verträgen") startet hier,
-    // der Halt prüft nur die Phase NACH einem Hop und greift deshalb nicht noch einmal.
-    if (current.gameState.gamePhase === "karriereenden" && karriereendenZeigen(current.gameState)) break;
-  }
-
-  if (hopsApplied) {
-    persistGameStateWithMaterializedDerivations(persistence, save.saveId, current.gameState);
+    if (halt(current.gameState, hop === 0)) break;
+    const schritt = await wendeStationAn(current, persistence);
+    // Kein weiterer Schritt moeglich (blockiert oder Kette zu Ende). Was bis hierher gelaufen ist, bleibt.
+    if (!schritt.applied) return schritt;
+    current = persistence.getSaveById(save.saveId) ?? current;
+    lastTransition = schritt.transition;
   }
 
   return {

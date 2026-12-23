@@ -1,3 +1,4 @@
+import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { getTeamRosterStressRecord } from "@/lib/ai/season-roster-stress-service";
 import { KADER_BASIS, kaderMinExtraVon, kaderPlusVon } from "@/lib/resolve/kader-regel";
@@ -86,7 +87,8 @@ export function resolvePlannerRosterTargets(
   const optBump = stress?.optBump ?? 0;
   // Kaderziel = Team-OPT aus der Identitaet (Chris 22.11.), nur nach oben verschoben durch den Stress-Aufschlag. Die R5-Anhebung auf
   // Spitzenbedarf + 1 Ersatz (#1689) ist entfallen: sie hob bei 12 Spieltagsplaetzen alle Teams auf mindestens 13 und hebelte das OPT aus.
-  const effectiveOpt = Math.min(base.playerMax, base.playerOpt + optBump);
+  // KI_GELD_NUTZEN (Stempel `kiGeldNutzen`): KI-Klubs planen mit 16 Plaetzen. `deriveRosterTargets` (Kredite, Verkaeufe) bleibt beim Identitaets-Opt.
+  const effectiveOpt = kiGeldKaderZiel(gameState, teamId, Math.min(base.playerMax, base.playerOpt + optBump), base.playerMax);
   return {
     playerMin: base.playerMin,
     playerOpt: effectiveOpt,

@@ -3,7 +3,7 @@
  * Der Office ist eine dynamisch geladene Komponente mit eigenem Reiter-Zustand, die beim Klick noch nicht gemountet sein muss:
  * die Anfrage liegt deshalb in einem kleinen Modul-Speicher, den `OfficeModern` beim Mounten liest und waehrend er offen ist abonniert.
  */
-export type OfficeReiterAnfrage = "transfer";
+export type OfficeReiterAnfrage = "transfer" | "vorstand";
 
 let offen: OfficeReiterAnfrage | null = null;
 const hoerer = new Set<(anfrage: OfficeReiterAnfrage) => void>();

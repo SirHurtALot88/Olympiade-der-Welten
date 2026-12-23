@@ -21,11 +21,13 @@
 .sps-kopf.is-verletzt { border-color: rgba(255, 96, 88, 0.5); background: linear-gradient(100deg, rgba(255, 96, 88, 0.14), var(--bc-flaeche-1) 55%); }
 .sps-bildname { display: flex; gap: 0.8em; align-items: stretch; min-width: 0; }
 .sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.32em; min-width: 0; overflow: hidden; }
-.spr .sps-kopf .sps-name { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr .sps-kopf .sps-name { margin: 0 0 -0.16em; padding-bottom: 0.16em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spr .sps-kopf .sps-name.is-m { font-size: 2.05em; }
 .spr .sps-kopf .sps-name.is-l { font-size: 1.62em; }
 .sps-zeile { display: flex; align-items: center; gap: 0.55em; color: var(--bc-leise); font-size: 1em; white-space: nowrap; min-width: 0; }
-.sps-zeile .class-icon-chip { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.92em; }
+.sps-zeile .class-icon-chip { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.92em; flex: none; }
+/* Lange Zeile (Klasse, Rasse, Team, Alter): umbrechen statt das Klassen-Etikett zusammenzuquetschen. */
+.sps-zeile { flex-wrap: wrap; row-gap: 0.2em; }
 .sps-rasse { display: inline-flex; align-items: center; gap: 0.3em; color: var(--bc-tinte); }
 .sps-kopf .spr-schild { font-size: 0.95em; }
 .sps-figur { position: relative; flex: none; width: 5.6em; border-radius: 0.45em; border: 1px solid var(--bc-linie); background: radial-gradient(90% 60% at 50% 88%, #2a3550 0%, #101622 70%); overflow: hidden; }
@@ -70,6 +72,7 @@
 .sps-gross.is-verletzt .sps-gross__bild { filter: grayscale(0.6) brightness(0.8); }
 .sps-nr { position: absolute; left: 0; top: 0; z-index: 1; background: var(--bc-gold); color: #17120a; font-weight: 700; font-size: 0.86em; letter-spacing: 0.06em; padding: 0.14em 0.6em 0.18em; border-bottom-right-radius: 0.35em; }
 .sps-gross__band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; text-align: center; background: rgba(255, 96, 88, 0.85); color: #fff; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.2em 0; }
+.sps-gross__band small { display: block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.06em; }
 
 /* ---------- Attribute ---------- */
 .sps-attribute { flex: none; }
@@ -133,7 +136,7 @@
 .sps-sechs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35em; }
 .sps-sechs > div { grid-column: span 4; border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.25em 0.45em 0.3em; background: rgba(0, 0, 0, 0.2); min-width: 0; }
 .sps-sechs > div:nth-child(4) { grid-column: span 6; }
-.sps-sechs > div:nth-child(5), .sps-sechs > div:nth-child(6) { grid-column: span 3; }
+.sps-sechs > div:nth-child(5), .sps-sechs > div:nth-child(6), .sps-sechs > div:nth-child(7) { grid-column: span 2; }
 .sps-sechs small { display: block; font-size: 0.6em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
 .sps-sechs b { font-size: 1.25em; line-height: 1.1; display: flex; align-items: center; gap: 0.22em; white-space: nowrap; color: var(--bc-tinte); font-variant-numeric: tabular-nums; }
 .sps-med { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
@@ -241,6 +244,11 @@
 .sps-nz__ecke.is-u { flex-direction: row; gap: 0.5em; transform: translate(-50%, 0); }
 .sps-nz__ecke.is-r { flex-direction: column; align-items: flex-start; transform: translate(0, -50%); }
 .sps-nz__ecke.is-l { flex-direction: column; align-items: flex-end; transform: translate(-100%, -50%); }
+/* Die schrägen Ecken (oben bzw. unten seitlich) rücken von den Netzlinien weg nach außen. */
+.sps-nz__ecke.is-r.is-schraeg-o, .sps-nz__ecke.is-l.is-schraeg-o { margin-top: -0.7em; }
+.sps-nz__ecke.is-r.is-schraeg-u, .sps-nz__ecke.is-l.is-schraeg-u { margin-top: 0.7em; }
+.sps-nz__ecke.is-r.is-schraeg-o, .sps-nz__ecke.is-r.is-schraeg-u { margin-left: 0.45em; }
+.sps-nz__ecke.is-l.is-schraeg-o, .sps-nz__ecke.is-l.is-schraeg-u { margin-left: -0.45em; }
 .sps-nz__eckname { display: flex; flex-direction: column; gap: 0.25em; align-items: inherit; }
 .sps-nz__ecke.is-o .sps-nz__eckname, .sps-nz__ecke.is-u .sps-nz__eckname { align-items: center; }
 .spr .sps-nz__eckname b, .spr .sps-nz__fkopf b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.06em; line-height: 1; color: var(--bc-creme); white-space: nowrap; }
@@ -281,3 +289,15 @@
 .bc-hk .sps-pz__max { display: inline-flex; align-items: center; gap: 5px; }
 .bc-hk .sps-pz__max small { font-size: 11px; color: var(--bc-stumm); letter-spacing: 0.08em; text-transform: uppercase; }
 .bc-hk .sps-pz.is-gesamt { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--bc-linie); }
+
+/* Netz: maximales Potenzial und Vergleichsspieler (Chris, 21.12.) */
+.sps-nz__linie-max { fill: none; stroke: #6fd3a8; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.95; }
+.sps-nz__linie-b { fill: var(--nz-b, #c58cff); fill-opacity: 0.14; stroke: var(--nz-b, #c58cff); stroke-width: 3; stroke-dasharray: 9 6; stroke-linejoin: round; }
+.sps-nz__legende { flex-direction: column; align-items: flex-start; gap: 0.15em; }
+.sps-nz__legende > span { display: inline-flex; align-items: center; gap: 0.45em; }
+.sps-nz__legende .is-max u { border-top: 2px dotted #6fd3a8; }
+.sps-nz__legende .is-b u { border-top: 2px dashed var(--nz-b, #c58cff); }
+
+/* Die PP-Marke („Spitze“) bleibt in ihrer Spalte: der Platz-Satz bricht um, statt sie auf das Diagramm zu schieben. */
+.sps-leistung .sps-neb { white-space: normal; flex: 1 1 0; min-width: 0; }
+.sps-leistung .sps-ppk > .wk { flex: none; }

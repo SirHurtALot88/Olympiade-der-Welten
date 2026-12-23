@@ -391,7 +391,8 @@ export type CockpitSeasonTransitionAction =
   | "start_transition"
   | "advance_step"
   /** In einem Zug bis zum offenen Transferfenster — der Weg des Saisonabschluss-Bildschirms. */
-  | "open_transfer_window";
+  | "open_transfer_window"
+  | "open_wechsel_window";
 
 export type CockpitSeasonTransitionHandlers = {
   runSeasonTransition: (action: CockpitSeasonTransitionAction) => Promise<SeasonTransitionApiResponse | null>;
@@ -424,6 +425,7 @@ const UEBERGANGS_BLOCKER_TEXTE: Record<string, string> = {
   // VOR dem Klick sichtbar statt erst als 403 danach.
   season_transition_host_only:
     "Der Saisonwechsel gehört dem Host: Nur er kann die Saison abschließen und in die neue Saison wechseln. Deine eigenen Saisonende-Aktionen (Verträge, Sponsor, Verkäufe) bleiben davon unberührt.",
+  wechsel_fenster_erst_nach_den_vertraegen: "Erst die Verträge öffnen, dann das Transferfenster.",
 };
 
 /**
@@ -432,6 +434,8 @@ const UEBERGANGS_BLOCKER_TEXTE: Record<string, string> = {
  * der Code landete dort roh in Titel/„Warum nicht"-Zeile.
  */
 export function uebersetzeUebergangsBlocker(reason: string): string {
+  const [grund, teamId, anzahl] = reason.split(":");
+  if (grund === "vertragsentscheidung_offen" && teamId) return `Bei ${teamId} sind noch ${anzahl ?? ""} auslaufende Verträge offen: je Spieler verlängern oder freigeben.`;
   return UEBERGANGS_BLOCKER_TEXTE[reason] ?? reason;
 }
 
@@ -483,7 +487,7 @@ export function createCockpitSeasonTransitionHandlers(
         ? "season-transition-start"
         : action === "advance_step"
           ? "season-transition-advance"
-          : action === "open_transfer_window"
+          : action === "open_transfer_window" || action === "open_wechsel_window"
             ? "season-transition-open-transfer-window"
             : "season-transition-preview",
     );
@@ -526,6 +530,14 @@ export function createCockpitSeasonTransitionHandlers(
           tone: "success",
           title: "Transferfenster offen",
           detail: "Verträge verlängern, verkaufen und kaufen sind jetzt freigeschaltet.",
+        });
+        await loadSave(activeSaveId);
+      }
+      if (action === "open_wechsel_window" && response.ok && payload.success) {
+        setFoundationActionFeedback({
+          tone: "success",
+          title: "Transferfenster wird geöffnet",
+          detail: "Die Klubs handeln jetzt. Das dauert einige Minuten, den Fortschritt siehst du im Saisonabschluss.",
         });
         await loadSave(activeSaveId);
       }
@@ -600,7 +612,7 @@ export function createCockpitSeasonTransitionHandlers(
           title: "Saisonabschluss geschrieben",
           detail:
             completedObjectives != null && failedObjectives != null
-              ? `Board-Ziele ${completedObjectives} erfüllt · ${failedObjectives} verfehlt. Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.`
+              ? `Vorstandsziele ${completedObjectives} erfüllt · ${failedObjectives} verfehlt. Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.`
               : "Cash, Snapshot, Storylines und Manager-Signale sind aktualisiert.",
         });
         await Promise.all([

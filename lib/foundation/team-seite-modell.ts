@@ -20,8 +20,10 @@
  * (Farbkonzept 19.12.: `WertKaestchen`, Skala Liga) sagt, wie gut die Zahl in der Liga ist, nicht, ob das Team eng besetzt ist.
  */
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
+import { spannenText } from "@/lib/scouting/scout-fremd";
 import { stufeFuer, type Stufe7 } from "@/lib/foundation/stufen-farbe";
 import { getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 export type TeamAchse = "pow" | "spe" | "men" | "soc";
 export const TEAM_ACHSEN: ReadonlyArray<{ key: TeamAchse; kuerzel: "POW" | "SPE" | "MEN" | "SOC"; name: string }> = [
@@ -214,8 +216,8 @@ export type NebelStufe = 0 | 1 | 2;
 export function sichtbarerWert(wert: number, stufe: NebelStufe): { sortWert: number; text: string } {
   if (stufe >= 2) return { sortWert: wert, text: String(Math.round(wert)) };
   const breite = stufe === 1 ? 5 : 10;
-  const unten = Math.max(0, Math.floor(wert / breite) * breite);
-  return { sortWert: unten, text: `${unten}–${unten + breite - 1}` };
+  const { von, bis } = nebelKorb(wert, breite);
+  return { sortWert: von, text: `${von}–${bis}` };
 }
 
 /* ------------------------------------------------------------------ Depth Chart */
@@ -226,6 +228,8 @@ export type DepthZelle = {
   /** Exakter Wert nur bei Stufe 2, sonst der untere Rand der Nebelstufe (siehe `sichtbarerWert`). */
   wert: number;
   text: string;
+  /** Ob der wahre Wert gezeigt wird (kein Nebel, keine Spanne). */
+  exakt: boolean;
   /** Farbkonzept: Stufe 1 (Spitze) bis 7 in der Liga (Vergleichsfeld `DepthReihe.feld`), `null` ohne ausreichendes Feld. Bei Nebel zaehlt die Untergrenze. */
   stufe: Stufe7 | null;
   /** Rang in der eigenen Liga in dieser Disziplin (1 = bester) und Feldgroesse; Rang nur bei exaktem Wert (Nebel). */
@@ -317,6 +321,8 @@ export type DepthEingabe = {
   rangAlle: ReadonlyMap<string, TeamRangZeile>;
   /** Stufe, in der der Betrachter den Spieler sieht (eigener Kader = 2). */
   stufeVon: (playerId: string) => NebelStufe;
+  /** Spannen-Spiel: Disziplin-Spanne eines fremden Spielers aus dem Scouting (`scout-fremd.ts`), sonst `null`. */
+  spanneVon?: (playerId: string, disziplinId: string) => { von: number; bis: number } | null;
 };
 
 function mittelBeste6(werte: number[]): number | null {
@@ -353,7 +359,11 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
       .map((p) => {
         const roh = p.disciplineRatings?.[disziplin.id];
         if (!endlich(roh)) return null;
-        const sicht = sichtbarerWert(roh, eingabe.stufeVon(p.id));
+        const spanne = eingabe.spanneVon?.(p.id, disziplin.id) ?? null;
+        // Spanne: sortiert und gerechnet wird mit der Mitte, gezeigt die Spanne; der wahre Wert bleibt draußen.
+        const sicht = spanne
+          ? { sortWert: (spanne.von + spanne.bis) / 2, text: spannenText(spanne), exakt: spanne.von === spanne.bis }
+          : { ...sichtbarerWert(roh, eingabe.stufeVon(p.id)), exakt: eingabe.stufeVon(p.id) >= 2 };
         return { p, sicht };
       })
       .filter((x): x is NonNullable<typeof x> => x != null)
@@ -380,7 +390,8 @@ export function baueDepthChart(eingabe: DepthEingabe): DepthChartModell {
         wert: eintrag.sicht.sortWert,
         text: eintrag.sicht.text,
         stufe: stufeFuer({ wert: eintrag.sicht.sortWert, skala: "liga", feld: felder.get(disziplin.id) })?.stufe ?? null,
-        ligaRang: eingabe.stufeVon(eintrag.p.id) >= 2 && (felder.get(disziplin.id)?.length ?? 0) >= 2 ? ligaRangVon(eintrag.sicht.sortWert, felder.get(disziplin.id)!) : null,
+        exakt: eintrag.sicht.exakt,
+        ligaRang: eintrag.sicht.exakt && (felder.get(disziplin.id)?.length ?? 0) >= 2 ? ligaRangVon(eintrag.sicht.sortWert, felder.get(disziplin.id)!) : null,
         ligaGroesse: felder.get(disziplin.id)?.length ?? 0,
         einsatzplatz: einsatz,
         verletzt: istVerletzt,

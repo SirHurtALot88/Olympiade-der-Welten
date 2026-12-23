@@ -14,6 +14,8 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import type { DraftKontext } from "./draft-kontext";
 import { besteSechs, DISZIPLIN_KURZ, type ErgebnisDaten, type ErgebnisSpieler, type ErgebnisTeam } from "./draft-ergebnis";
 import { betragC, de } from "./draft-format";
+import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 const dName = (id: string) => (officialDisciplineWeightLabels as Record<string, string>)[id] ?? id;
 
@@ -184,9 +186,9 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
       {
         k: "lauf",
         titel: "Vertrag",
-        breite: "4.3",
+        breite: "6.8",
         wert: (p) => p.vertragLauf,
-        zelle: (p) => <span className="vt"><b className="t">{p.vertragLauf} {p.vertragLauf > 1 ? "Saisons" : "Saison"}</b><small>bis Ende S{p.vertragEndeSaison}</small></span>,
+        zelle: (p) => <span className="vt"><b className="t"><VertragsEnde saison={p.vertragEndeSaison} /></b></span>,
       },
       { k: "g", titel: "Gehalt/S.", breite: "4.1", ausrichtung: "re", tt: "Gehalt je Saison in C", wert: (p) => p.gehalt, zelle: (p) => <b className="t">{de(p.gehalt)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.gehalt, 0)) },
       { k: "mv", titel: "Ablöse", breite: "3.7", ausrichtung: "re", tt: "Ablöse in C", wert: (p) => p.abloese, zelle: (p) => <b className="t">{de(p.abloese)}</b>, fuss: (z) => de(z.reduce((s, p) => s + p.abloese, 0)) },
@@ -261,7 +263,7 @@ function Profil({ d }: { d: ErgebnisDaten }) {
         <div>
           {d.vertraege.map((v) => (
             <div className="vtz" key={v.endeSaison}>
-              <b>Ende S{v.endeSaison}</b>
+              <b>bis einschl. S{v.endeSaison}</b>
               <i><b style={{ width: `${(v.spieler / Math.max(1, d.spieler.length)) * 100}%` }} /></i>
               <em className="t">{v.spieler} Spieler · {de(v.gehalt)} C Gehalt</em>
             </div>
@@ -321,7 +323,7 @@ function LigaUebersicht({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
         zelle: (t) => (t.teuersterPick ? <span>{t.teuersterPick.name} <b className="t" style={{ color: "var(--creme)" }}>{de(t.teuersterPick.abloese)}</b></span> : "—"),
       },
       { k: "a", titel: "Ablösen", breite: "calc(4.4 * var(--u))", ausrichtung: "re", wert: (t) => t.abloese, zelle: (t) => <span className="t">{de(t.abloese)}</span> },
-      { k: "g", titel: "Gehalt/S.", breite: "calc(4.6 * var(--u))", ausrichtung: "re", wert: (t) => t.gehalt, zelle: (t) => <span className="t">{de(t.gehalt)}</span> },
+      { k: "g", titel: "Gehalt/S.", breite: "calc(8 * var(--u))", ausrichtung: "re", wert: (t) => t.gehalt, zelle: (t) => <span className="t">{t.gehaltSpanne ? gehaltSpanneText(t.gehaltSumme, t.gehaltSpanne) : de(t.gehalt)}</span> },
       { k: "k", titel: "Kasse", breite: "calc(4 * var(--u))", ausrichtung: "re", wert: (t) => t.kasse, zelle: (t) => <b className="t">{de(t.kasse)}</b> },
     ],
     [k],
@@ -383,7 +385,8 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWahl(z.disziplinId); } }}
               title={`${dName(z.disziplinId)}: meine besten 6 anzeigen`}
             >
-              <span>{dName(z.disziplinId)}</span>
+              {/* „Gewichtheben“ passt als einzige Disziplin nicht in die schmale Liste; „Heben“ steht so auch in der Abdeckung darunter. */}
+              <span>{z.disziplinId === "gewichtheben" ? DISZIPLIN_KURZ.gewichtheben : dName(z.disziplinId)}</span>
               <i><b style={{ width: `${Math.max(4, ((z.ligaGroesse - z.rang + 1) / z.ligaGroesse) * 100)}%` }} /></i>
               <em className="t">{de(z.staerke)}</em>
               <strong className="t">{z.rang}.</strong>
@@ -418,7 +421,7 @@ function Kaderstaerke({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
 // Kasse (rechts)
 // ---------------------------------------------------------------------------------------------------------------------
 
-function Kasse({ d, onWeiter, onZumMarkt }: { d: ErgebnisDaten; onWeiter: () => void; onZumMarkt: () => void }) {
+function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet }: { d: ErgebnisDaten; onWeiter: () => void; onZumMarkt: () => void; marktOeffnet?: boolean }) {
   const q = d.kasse;
   const start = Math.max(0.0001, q.kasse + q.abloesen);
   const pAbl = Math.max(0, Math.min(100, (q.abloesen / start) * 100));
@@ -462,7 +465,7 @@ function Kasse({ d, onWeiter, onZumMarkt }: { d: ErgebnisDaten; onWeiter: () => 
           <div className="frei"><span>Restbudget für den Markt<small>Transfertopf, sofort verfügbar</small></span><strong className="t">{betragC(q.restbudget)}</strong></div>
         </div>
         <div className="blk">
-          <div className="gk"><span>Kaderplätze</span><b className="t">{q.kader} von {q.kaderMax}</b></div>
+          <div className="gk" title={q.entwicklungsPlaetze > 0 ? `${q.kaderMax - q.entwicklungsPlaetze} plus ${q.entwicklungsPlaetze} bis 23 Jahre` : undefined}><span>Kaderplätze</span><b className="t">{q.kader} von {q.kaderMax}</b></div>
           <div className="pl" style={{ gridTemplateColumns: `repeat(${q.kaderMax}, 1fr)` }}>
             {Array.from({ length: q.kaderMax }, (_, i) => <i key={i} className={i < q.kader ? (i < q.pflichtMin ? "p" : "o") : ""} style={i === q.pflichtMin - 1 ? { marginRight: "calc(.3 * var(--u))" } : undefined} />)}
           </div>
@@ -476,7 +479,7 @@ function Kasse({ d, onWeiter, onZumMarkt }: { d: ErgebnisDaten; onWeiter: () => 
           {d.vergleich.map(vgb)}
         </div>
         <div className="akt">
-          <button type="button" className="knopf" onClick={onZumMarkt} data-testid="draft-zum-markt">Zum Transfermarkt · {betragC(q.restbudget)} frei</button>
+          <button type="button" className="knopf" onClick={onZumMarkt} disabled={marktOeffnet} data-testid="draft-zum-markt">{marktOeffnet ? "Transfermarkt wird geöffnet …" : `Zum Transfermarkt · ${betragC(q.restbudget)} frei`}</button>
           <button type="button" className="knopf haupt" onClick={onWeiter} data-testid="draft-weiter">Weiter</button>
         </div>
       </div>
@@ -493,11 +496,13 @@ export function ErgebnisSeite({
   daten,
   onWeiter,
   onZumMarkt,
+  marktOeffnet,
 }: {
   k: DraftKontext;
   daten: ErgebnisDaten | null;
   onWeiter: () => void;
   onZumMarkt: () => void;
+  marktOeffnet?: boolean;
 }) {
   const a = k.ansicht;
   const [ansicht, setAnsicht] = useState<"team" | "liga">("team");
@@ -532,7 +537,7 @@ export function ErgebnisSeite({
         <>
           {ansicht === "team" ? <MeinKader k={k} d={daten} /> : <LigaUebersicht k={k} d={daten} />}
           <Kaderstaerke k={k} d={daten} />
-          <Kasse d={daten} onWeiter={onWeiter} onZumMarkt={onZumMarkt} />
+          <Kasse d={daten} onWeiter={onWeiter} onZumMarkt={onZumMarkt} marktOeffnet={marktOeffnet} />
         </>
       ) : (
         <section className="pan" style={{ gridColumn: "1 / -1" }}>

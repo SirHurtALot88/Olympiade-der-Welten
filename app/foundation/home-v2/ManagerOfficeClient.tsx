@@ -123,7 +123,7 @@ export type ManagerOfficeClientProps = {
   selectedTeamCaptainPlayerId: string | null;
   assignTeamCaptainBusy: boolean;
   captainEffectsTooltip: string;
-  onAssignTeamCaptain: (playerId: string) => void;
+  onAssignTeamCaptain: (playerId: string, rolle?: "kapitaen" | "vize") => void;
   selectedTeamPowers: unknown[];
   hqContractExpiringCount: number;
   hqTransferSellMarkers: HqSellMarker[];
@@ -484,12 +484,12 @@ export function ManagerOfficeClient({
                     </Fragment>
                   ))}
                 </strong>
-                <small>{hqTransferWishlistEntries.length} vorgemerkt — zum Transfermarkt</small>
+                <small>{hqTransferWishlistEntries.length} gemerkt — zum Transfermarkt</small>
               </button>
             ) : null}
             {sellRows.length > 0 ? (
               <button type="button" className="foundation-hq-notes-row" onClick={() => onNavigate("teams")}>
-                <span className="foundation-hq-notes-label">VK vorgemerkt</span>
+                <span className="foundation-hq-notes-label">Verkauf gemerkt</span>
                 <strong>{sellRows.map((entry) => entry.playerName).join(" · ")}</strong>
                 <small>{hqTransferSellMarkers.length} für den Abgang markiert — zum Kader</small>
               </button>
@@ -504,7 +504,7 @@ export function ManagerOfficeClient({
           </div>
         ) : (
           <p className="foundation-hq-notes-empty">
-            Gerade nichts vorzubereiten — Wishlist, Abgangs-Vormerkungen und auslaufende Verträge erscheinen hier,
+            Gerade nichts vorzubereiten — Wishlist, geplante Abgänge und auslaufende Verträge erscheinen hier,
             sobald es sie gibt.
           </p>
         )}

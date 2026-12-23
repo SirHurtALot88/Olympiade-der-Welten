@@ -6,88 +6,553 @@
 .mk .fin-work {
   grid-template-columns: minmax(0, 1fr) var(--fin-kontext);
 }
-.mk .fin-kb {
-  overflow-y: auto;
+
+/* ---------- Ansicht Fans ---------- */
+.mk .fin-work.mk-fans {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr) var(--fin-kontext);
+  grid-template-rows: minmax(0, 1.12fr) minmax(0, 1fr);
 }
-.mk-karten {
+.mk-basis {
+  grid-column: 1 / 4;
+}
+.mk-profil {
+  grid-column: 4;
+  grid-row: 1 / 3;
+}
+.mk .fin-work.mk-fans.is-aus {
+  grid-template-columns: minmax(0, 1fr) var(--fin-kontext);
+  grid-template-rows: minmax(0, 1fr);
+}
+.mk .fin-work.mk-fans.is-aus .mk-basis {
+  grid-column: 1;
+}
+.mk .fin-work.mk-fans.is-aus .mk-profil {
+  grid-column: 2;
+  grid-row: 1;
+}
+.mk-kz {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--bc-linie);
+  padding: 10px 12px 4px;
 }
-.mk-karte {
-  background: var(--bc-flaeche-2);
+.mk-kz > div {
+  padding: 6px 10px;
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r-s);
-  padding: 7px 12px 8px;
+  background: var(--bc-flaeche-2);
   min-width: 0;
 }
-.mk-karte h3 {
-  margin: 0 0 4px;
+.mk-kz em,
+.mk-fk em {
+  display: block;
+  font-style: normal;
+  font-size: var(--fin-klein);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+.mk-kz b,
+.mk-fk b {
+  display: block;
+  font-size: clamp(22px, 1.45vw, 40px);
+  line-height: 1.1;
+  color: var(--bc-tinte);
+  white-space: nowrap;
+}
+.mk-kz b small {
+  font-size: var(--fin-text);
+  font-weight: 600;
+  color: var(--bc-leise);
+}
+.mk-kz span,
+.mk-fk span {
+  display: block;
+  font-size: var(--fin-klein);
+  line-height: 1.2;
+  color: var(--bc-leise);
+}
+.mk-linie {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  margin: 0 8px 4px;
+  overflow: hidden;
+  font-size: var(--fin-klein);
+}
+.mk-linie svg {
+  display: block;
+}
+.mk-linie text {
+  fill: var(--bc-leise);
+  font-family: var(--bc-zahl);
+  font-weight: 600;
+}
+.mk-l-gitter {
+  stroke: var(--bc-linie);
+  stroke-width: 1;
+}
+.mk-l-rest {
+  fill: rgba(244, 230, 196, 0.035);
+}
+.mk-linie .mk-l-resttext {
+  fill: var(--bc-stumm);
+  letter-spacing: 0.16em;
+}
+.mk-l-anker {
+  stroke: var(--bc-p6);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.mk-linie .mk-l-ankertext {
+  fill: var(--bc-p6);
+}
+.mk-l-kurve {
+  fill: none;
+  stroke: var(--bc-gold);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.mk-l-flaeche {
+  fill: rgba(240, 195, 90, 0.08);
+  stroke: none;
+}
+.mk-l-punkt {
+  fill: var(--bc-grund);
+  stroke: var(--bc-gold);
+  stroke-width: 2.5;
+}
+.mk-linie .mk-l-delta.is-po {
+  fill: var(--bc-gut);
+}
+.mk-linie .mk-l-delta.is-ne {
+  fill: var(--bc-warn);
+}
+.mk-linie .mk-l-tag.is-jetzt {
+  fill: var(--bc-gold);
+}
+.mk-l-heim {
+  fill: rgba(240, 195, 90, 0.18);
+  stroke: rgba(240, 195, 90, 0.5);
+}
+.mk-linie .mk-l-heimtext {
+  fill: var(--bc-gold);
+}
+.mk-innen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.mk-note {
+  margin: 0;
+  font-size: var(--fin-klein);
+  line-height: 1.3;
+  color: var(--bc-leise);
+}
+.mk-note b {
+  color: var(--bc-tinte);
+}
+.mk-gb {
+  display: grid;
+  gap: 2px;
+}
+.mk-gb + .mk-gb {
+  border-top: 1px solid var(--bc-linie);
+  padding-top: 7px;
+}
+.mk-gb h4 {
+  margin: 0;
   font: 600 var(--fin-klein) var(--bc-zahl);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--bc-leise);
-}
-.mk-karte dl {
-  margin: 0;
-  display: grid;
-  gap: 1px;
-}
-.mk-karte dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--fin-text);
-}
-.mk-karte dt {
-  color: var(--bc-leise);
-  white-space: nowrap;
-}
-.mk-karte dd {
-  margin: 0;
-  color: var(--bc-tinte);
-  font-weight: 700;
-  text-align: right;
-  min-width: 0;
-}
-.mk-karte dd small {
-  font-weight: 500;
-  color: var(--bc-stumm);
-}
-.mk-karte dl > .is-su {
-  border-top: 1px solid var(--bc-linie);
-  margin-top: 3px;
-  padding-top: 4px;
-}
-.mk-karte dl > .is-su dd {
   color: var(--bc-gold);
 }
-.mk-karte p {
-  margin: 0 0 4px;
-  font-size: var(--fin-text);
-  color: var(--bc-leise);
-  line-height: 1.3;
+.mk-gb-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
 }
-.mk-karte p b {
+.mk-gr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24% auto;
+  gap: 8px;
+  align-items: center;
+}
+.mk-gr b {
+  text-align: right;
+  min-width: 2.6em;
+}
+.mk-gr-balken {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bc-flaeche-3);
+  overflow: hidden;
+}
+.mk-gr-balken i {
+  display: block;
+  height: 100%;
+}
+.mk-gr-balken i.is-po {
+  background: var(--bc-gut);
+}
+.mk-gr-balken i.is-ne {
+  background: var(--bc-warn);
+}
+.mk-hs {
+  display: grid;
+  grid-template-columns: 1.7em minmax(0, 1fr) repeat(3, 3.3em) 3.6em;
+  gap: 6px;
+  align-items: center;
+}
+.mk-hs-kopf {
+  font-size: var(--fin-klein);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--bc-stumm);
+  border-bottom: 1px solid var(--bc-linie);
+  padding-bottom: 3px;
+}
+.mk-hs-tag {
+  color: var(--bc-gold);
+}
+.mk-hs-geg {
+  min-width: 0;
+  line-height: 1.15;
+  color: var(--bc-tinte);
+  font-weight: 600;
+}
+.mk-hs-geg small {
+  display: block;
+  font-size: var(--fin-klein);
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+}
+.mk-au {
+  position: relative;
+  display: block;
+  height: 1.55em;
+  border-radius: 4px;
+  background: var(--bc-flaeche-3);
+  overflow: hidden;
+}
+.mk-au i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(240, 195, 90, 0.35);
+}
+.mk-au.is-voll i {
+  background: rgba(98, 211, 148, 0.45);
+}
+.mk-au b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fin-klein);
+}
+.mk-hs-geld {
+  text-align: right;
+  white-space: nowrap;
+}
+.mk-hs-rest {
+  text-align: center;
+}
+.mk-unten {
+  margin-top: auto;
+  display: grid;
+  gap: 2px;
+}
+.mk-saeulen {
+  flex: 1 0 140px;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+.mk-saeule {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.mk-saeule-raum {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  margin-top: 1.4em;
+}
+.mk-saeule-raum i {
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  right: 8%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--bc-flaeche-3);
+}
+.mk-saeule.is-ich i {
+  background: var(--bc-gold);
+}
+.mk-saeule-raum em {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: var(--fin-klein);
+  font-weight: 700;
+  color: var(--bc-tinte);
+  white-space: nowrap;
+}
+.mk-saeule.is-ich em {
+  color: var(--bc-gold);
+}
+.mk-saeule > span {
+  font-size: clamp(9px, 0.5vw, 14px);
+  color: var(--bc-stumm);
+  white-space: nowrap;
+}
+.mk-saeule.is-ich > span {
+  color: var(--bc-gold);
+  font-weight: 700;
+}
+
+/* ---------- Ansicht Marketing ---------- */
+.mk .fin-work.mk-werbung {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.mk-fluss {
+  grid-column: 1 / 3;
+}
+.mk-fluss-zeile {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 12px;
+}
+.mk-fluss .fin-pk {
+  min-height: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.mk-fk {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r-s);
+  background: var(--bc-flaeche-2);
+}
+.mk-fk.is-grau b {
+  color: var(--bc-leise);
+}
+.mk-fk.is-ziel {
+  border-color: rgba(240, 195, 90, 0.55);
+  background: rgba(240, 195, 90, 0.08);
+}
+.mk-fk.is-ziel b {
+  color: var(--bc-gold);
+}
+.mk-op {
+  flex: none;
+  align-self: center;
+  min-width: 0.8em;
+  text-align: center;
+  font-size: clamp(20px, 1.3vw, 34px);
+  font-weight: 700;
+  color: var(--bc-stumm);
+}
+.mk-kaderpan .fin-kb {
+  display: flex;
+  flex-direction: column;
+}
+.mk-kaderpan .mk-tabelle {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.mk-kaderpan .mk-zeile:not(.mk-summe) {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.mk-kaderpan .mk-name {
+  gap: 0;
+  line-height: 1.15;
+}
+.mk-nz {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mk-nz b {
+  min-width: 0;
+}
+.mk-nz .mk-marke {
+  flex: none;
+  margin: 0;
+  height: 15px;
+}
+/* Das Klassen-Schild bringt Zeilenhöhe 1,5 mit; hier zählt jede Zeile, damit der Kader ohne Rollen steht. */
+.mk-kaderpan .mk-name small [data-testid="klasse-farbe"] {
+  line-height: 1.2 !important;
+}
+.mk-kaderpan .mk-summe .mk-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+.mk-kaderpan .mk-chips {
+  gap: 2px 3px;
+}
+.mk-kaderpan .mk-pc {
+  line-height: 1.35;
+}
+.mk-kaderpan .mk-summe {
+  flex: none;
+  margin-top: auto;
+  min-height: 0;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.mk-kaderpan .mk-rw,
+.mk-kaderpan .mk-aq {
+  gap: 2px;
+}
+.mk-kaderpan .mk-gt,
+.mk-kaderpan .mk-gs {
+  line-height: 1.15;
+}
+
+.mk-detail .mk-kopf {
+  padding: 6px 12px 7px;
+}
+.mk-detail .mk-kopf p {
+  margin: 0;
+}
+.mk-detail .mk-frage {
+  padding: 6px 12px;
+}
+.mk-detail .mk-frage h4 {
+  margin-bottom: 3px;
+}
+.mk-detail .mk-zl {
+  padding: 0;
+  font-size: var(--fin-klein);
+  line-height: 1.28;
+}
+.mk-detail .mk-zl.is-su {
+  padding-top: 2px;
+  font-size: var(--fin-text);
+}
+.mk-detail .mk-klein {
+  margin: 1px 0 0;
+}
+
+.mk-kaderpan .fin-pk,
+.mk-detail .fin-pk {
+  min-height: 0;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.mk-kaderpan .fin-kf {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Werbesatz des Teams (Star-Kurve): in der Kopfzeile der Rechnung, drei Stufen nebeneinander; so bleibt die Hoehe fuer den Kader. */
+.mk-satz {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 14px;
+  min-width: 0;
+}
+.mk-satz h3 {
+  margin: 0;
+  flex: none;
+  font: 600 var(--fin-klein) var(--bc-zahl);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+}
+.mk-satz-wahl {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.mk-satz-wahl button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r-s);
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: var(--fin-klein);
+  line-height: 1.35;
+  cursor: pointer;
+}
+.mk-satz-wahl button.an {
+  border-color: var(--bc-gold);
+  box-shadow: inset 0 0 0 1px var(--bc-gold);
+}
+.mk-satz-wahl button:disabled {
+  cursor: default;
+}
+.mk-satz-wahl span {
+  color: var(--bc-leise);
+  font-weight: 600;
+}
+.mk-satz-wahl button.an span {
   color: var(--bc-tinte);
 }
-.mk-gross {
-  font: 400 clamp(20px, 1.25vw, 32px) / 1.1 var(--bc-haus) !important;
-  color: var(--bc-creme) !important;
+@media (max-width: 1800px) {
+  .mk-satz h3 {
+    display: none;
+  }
+  .mk-satz-wahl button {
+    gap: 6px;
+    padding: 2px 7px;
+  }
+}
+
+/* ---------- Ansicht Verlauf ---------- */
+.mk .fin-work.mk-verlauf {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Hinweis „gilt noch nicht“ ueber den Ansichten */
+.mk-hinweis {
+  flex: none;
+  margin: 10px 14px 0;
+}
+.mk .fin-kb {
+  overflow-y: auto;
+}
+/* Die Seite reicht bis zum unteren Rand (die gemeinsame .fin-Höhe lässt hier 90 bis 130 px frei). */
+.mk.fin {
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 62px - 5.7 * var(--fb-u, 16px))));
 }
 .mk-klein {
   font-size: var(--fin-klein) !important;
   color: var(--bc-stumm) !important;
 }
-@media (max-height: 1200px) {
-  .mk-karte .mk-klein {
-    display: none;
-  }
-}
-
 /* ---------- Tabelle ---------- */
 .mk-tabelle .fin-th {
   height: 34px;
@@ -118,6 +583,8 @@
   color: var(--bc-leise);
   white-space: nowrap;
   overflow: hidden;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .mk-kl {
   width: 8px;
@@ -254,10 +721,8 @@
 }
 .mk-aqt small {
   font-size: var(--fin-klein);
+  line-height: 1.2;
   color: var(--bc-leise);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mk-gt,
 .mk-gs {
@@ -326,6 +791,7 @@
 .mk-ton-l {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   margin-top: 18px;
   font-size: var(--fin-klein);
   color: var(--bc-stumm);
@@ -344,7 +810,7 @@
 }
 .mk-lz {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-columns: calc(var(--fin-klein) * 7.4) minmax(0, 1fr);
   gap: 8px;
   align-items: start;
   padding: 2px 0;
@@ -369,16 +835,20 @@
 .mk-fz {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) 40px;
-  grid-template-rows: auto auto;
-  gap: 0 8px;
+  gap: 8px;
   align-items: center;
 }
 .mk-fz b {
   font-weight: 700;
 }
-.mk-fz small {
-  grid-column: 2 / 4;
+.mk-fz > span:last-child {
+  text-align: right;
+  color: var(--bc-tinte);
+  font-weight: 700;
+}
+.mk-farbe-note {
   font-size: var(--fin-klein);
+  line-height: 1.3;
   color: var(--bc-stumm);
 }
 .mk-fb {
@@ -410,6 +880,19 @@
   color: var(--bc-tinte);
   white-space: nowrap;
   flex: none;
+}
+.mk-ton-wert {
+  color: var(--bc-leise);
+  text-align: center;
+}
+/* Lange Namenslisten: unter die Beschriftung, umbrechend. */
+.mk-zl-hoch {
+  flex-direction: column;
+  gap: 0;
+}
+.mk-zl.mk-zl-hoch b {
+  white-space: normal;
+  flex: initial;
 }
 .mk-zl.is-su {
   border-top: 1px solid var(--bc-linie);
@@ -466,7 +949,9 @@
 .ag .fin-kb { overflow-y: auto; }
 .ag-cols {
   display: grid;
-  grid-template-columns: minmax(170px, 1.7fr) 96px minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(120px, 1fr) minmax(80px, 0.7fr);
+  /* Über `--cols`: `.fin-tz` aus finanzen-modern.css setzt sein Raster daraus und lädt im gebauten Spiel teils später (sonst stehen die Spalten untereinander). */
+  --cols: minmax(170px, 1.7fr) 96px minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(120px, 1fr) minmax(80px, 0.7fr);
+  grid-template-columns: var(--cols);
   gap: 8px;
   align-items: center;
 }
@@ -505,5 +990,26 @@
 .ag-zaehler i.is-an { background: var(--bc-gold); }
 .ag-zaehler i.is-ok { background: var(--bc-gut, #62d394); }
 .ag-hat { margin-left: auto; color: var(--bc-gold); font-weight: 600; }
-.ag-fuss { align-items: center; gap: 12px; }
+/* Der Hinweis darf umbrechen: sonst schob er sich aus der Tafel und nahm den Knopf mit (Spieltest 22.12.). */
+.fin-kf.ag-fuss { align-items: center; gap: 12px; white-space: normal; }
+.fin-kf.ag-fuss .fin-hin { flex: 1; min-width: 0; line-height: 1.3; }
+.fin-kf.ag-fuss .fin-sp { display: none; }
 .ag-knopf { white-space: nowrap; }
+
+/* Kopf der rechten Tafel: passt „Vorschau“ nicht neben den Namen, rutscht es in die zweite Zeile statt zu „Vo…“ zu werden. */
+.mk .fin-pk {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+/* Schmale Fenster (MacBook): die vier Reiter im Kopf verzichten auf das Symbol, damit Titel und Zahl ganz stehen. */
+@media (max-width: 1600px) {
+  .mk .bc-reiter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-left: 18px;
+    padding-right: 16px;
+  }
+  .mk .bc-reiter__ic {
+    display: none;
+  }
+}

@@ -51,6 +51,8 @@ export type SpielstaendeSichtProps = {
   resetVorschau: ResetVorschau | null;
   resetBusy: boolean;
   onWeiter: () => void;
+  /** Beschriftung fuer den aktiven Spielstand: „Weiterspielen“, bei offenem Raum „Zurück in den Raum“. */
+  weiterText?: string;
   onNeu: () => void;
   onAktivieren: (s: SaveSummary) => void;
   onKlonen: (s: SaveSummary) => void;
@@ -272,7 +274,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                         <td className="sm-z">
                           {akt ? (
                             <button type="button" className="sm-btn sm-klein" onClick={p.onWeiter}>
-                              Weiterspielen
+                              {p.weiterText ?? "Weiterspielen"}
                             </button>
                           ) : (
                             <button type="button" className="sm-btn sm-klein" disabled={gesperrt} onClick={() => p.onAktivieren(s)}>
@@ -362,7 +364,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                 <p className="sm-leise sm-hinweis">Festgelegt beim Anlegen des Spielstands unter „Neues Spiel“. Die Delegation ändern die Einstellungen.</p>
                 <div className="sm-wz">
                   <button type="button" className="sm-btn sm-haupt sm-hoch" onClick={p.onWeiter} data-testid="solo-continue">
-                    Weiterspielen <Ico name="weiter" />
+                    {p.weiterText ?? "Weiterspielen"} <Ico name="weiter" />
                   </button>
                   <button type="button" className="sm-btn sm-hoch" onClick={p.onNeu}>
                     Neues Spiel

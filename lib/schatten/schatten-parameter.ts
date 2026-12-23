@@ -2,6 +2,7 @@
  * Zahlen der Schatten-Welt (T1). Eine Stelle, damit Messung, Doku und Code dieselben Werte lesen.
  * Herkunft: `/mnt/project-files/analyse-19-12/bericht.md` (Schatten-Schaetzmodell, Szenario "Grundwert 110") und Konzept 11a.
  */
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { KontinentId } from "./schatten-typen";
 
 /** Einnahmen-Grundwert je Klub in C (Konzept 11a nannte 76; das Schaetzmodell zeigte: ab ~110 gehen schwache Kontinente nicht pleite). */
@@ -49,7 +50,7 @@ export const UEBERSTAERKE = 1.1;
 /** Kadergroesse je Kontinent: reiche Klubs halten groessere Kader (unsere Teams ~14), arme kleinere. Start = Erstverteilung, Ziel = Nachfuellen, Mindest = Notverkauf-Grenze. */
 export const KADER_START: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
 export const KADER_ZIEL: Record<KontinentId, number> = { AUR: 14, SOL: 14, BRU: 12, VES: 12 };
-export const KADER_MIN = 12;
+export const KADER_MIN = MINDESTKADER;
 /**
  * GELD ALS BREMSE (Stempel `schattenBremse`, Chris 20.12.: keine harten Deckel). "alt" = Kappe auf die Top-6-Staerke und Kader 14/12 (oben);
  * "neu" = keine Kappe, das Geld bremst (Gehalt gegen Einnahmen, Handgeld gegen Kasse). Der Kern liest nie den Spielstand, der Aufrufer reicht den Wert herein.
@@ -68,6 +69,24 @@ export const KADER_MAX_NEU = 16;
  */
 export const KADER_ZIEL_GEBIET: Record<KontinentId, readonly [number, number]> = { AUR: [16.5, 14.5], SOL: [16.5, 14.5], BRU: [12.5, 12.5], VES: [12.5, 13] };
 export const KADER_MAX_GEBIET = 18;
+/**
+ * AUSLAND_VOLLE_KADER (Stempel `auslandVolleKader`, Chris 22.12. 21:56): Wunschgroesse der Liga 1 je Gebiet (inklusive Entwicklungsplaetze); Liga 2 bleibt bei `KADER_ZIEL_GEBIET`. Kein Deckel und keine Zusage: wer es nicht
+ * bezahlen kann oder keinen freien Spieler mehr findet, bleibt darunter. Aufgefuellt wird in der Rangfolge `VOLLE_KADER_RANG` (kleiner zuerst), solange mehr als `VOLLE_KADER_FREI_REST` Spieler frei sind
+ * (der freie Markt fuer unsere Klubs; Vorgabe des Koordinators bis Chris anders entscheidet).
+ */
+export const VOLLE_KADER_ZIEL: Record<KontinentId, number> = { AUR: 16, SOL: 16, BRU: 16, VES: 14.5 };
+export const VOLLE_KADER_RANG: Record<KontinentId, number> = { AUR: 1, SOL: 1, BRU: 2, VES: 3 };
+export const VOLLE_KADER_FREI_REST = 70;
+/** AUSLAND_VOLLE_KADER: so viel vom Gehaltsrahmen der Erstverteilung darf ein Klub vorab in die zusaetzlichen Plaetze stecken (billige Spieler). */
+export const VOLLE_KADER_VORAB_ANTEIL = 0.3;
+/**
+ * AUSLAND_VOLLE_KADER: `VOLLE_KADER_BREITE` = wie weit die Gehaltssumme beim Auffuellen auf den Wunschkader ueber den Rahmen darf.
+ * `VOLLE_KADER_TV_VERSCHIEBUNG` = Umschichtung beim TV-Vielfachen (`AUSLAND_TV_LANDLOHN`), Zahlen von Chris 22.12. 21:56 (Aurelien -0,1, Solmara -0,05, Brumeval +0,05, Vesperia +0,1).
+ */
+export const VOLLE_KADER_BREITE: Record<KontinentId, number> = { AUR: 0.3, SOL: 0.3, BRU: 0.15, VES: 0 };
+export const VOLLE_KADER_TV_VERSCHIEBUNG: Record<KontinentId, number> = { AUR: -0.1, SOL: -0.05, BRU: 0.05, VES: 0.1 };
+/** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`, 22.12.): Zielkader Liga 2 der reichen Gebiete 13 statt 14,5 (Liga 1 AUR/SOL bleibt bei 16 und mehr), damit 150 bis 250 Spieler frei bleiben. */
+export const KADER_ZIEL_NACH_BEDARF: typeof KADER_ZIEL_GEBIET = { AUR: [16.5, 13], SOL: [16.5, 13], BRU: [12.5, 12.5], VES: [12.5, 13] };
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */
 export const GEHALT_ANTEIL_FUELLEN = 0.9;
 /** "neu": Anteil des Gehaltsrahmens, den die besten sechs Plaetze bei der Erstverteilung beanspruchen duerfen (ersetzt die Top-6-Kappe als Rahmen des Platz-Budgets). */
@@ -89,7 +108,7 @@ export const VERLAENGERN_ZU_TEUER = 0.3;
 export const ZU_TEUER_FAKTOR = 1.25;
 
 /** Bei Ueberstaerke gibt ein Klub bis zu dieser Kadergroesse Spieler ab (danach fuellt er guenstig wieder auf). */
-export const KADER_MIN_UEBERSTAERKE = 9;
+export const KADER_MIN_UEBERSTAERKE = MINDESTKADER;
 /** Anteil des freien Pools, der bei der Erstverteilung bewusst frei bleibt (~500 von ~2.400). */
 export const FREI_ANTEIL = 0.05;
 
@@ -116,6 +135,11 @@ export type GeldKreislaufModus = "alt" | "neu";
  * Spieler; W1 nimmt die Mitte, die Verhandlung je Spieler kommt mit W3. Das Geld verlaesst die Welt (Senke, kein Gegenueber).
  */
 export const ABFINDUNG_FAKTOR = 0.5;
+/**
+ * Stempel `vertragAufloesen` (Chris 22.12.: "der standard wäre 80%"): Abfindung = dieser Anteil des GESAMTEN Restgehalts, bei uns und im Ausland; der Spieler ist dafuer sofort frei.
+ * Die EINE Zahl; `ABFINDUNG_FAKTOR` gilt nur noch fuer Spielstaende ohne den Stempel.
+ */
+export const ABFINDUNG_ANTEIL_AUFLOESUNG = 0.8;
 /** Bei der Erstverteilung und beim Nachfuellen darf die Gehaltssumme diesen Anteil der Einnahmen (Faktor 1) nicht ueberschreiten. */
 export const GEHALT_ANTEIL_START = 0.88;
 /** Startkasse = Ruecklage-Anteil x Gehaltssumme + dieser Anteil x Einnahmen. */
@@ -149,6 +173,11 @@ export const AUSLAND_PREIS_AUFSCHLAG: Record<KontinentId, number> = { AUR: 1.25,
  * Grundanteil und waechst bis 1, wenn der Spieler eine Luecke im Top-6 des Kaeufers fast perfekt fuellt (knappes Angebot, Ausnahme).
  */
 export const AUSLAND_SPANNE_ANTEIL_AN_BRACKET = 0.8;
+/**
+ * Stempel `vkWeg` (Chris 21.12.): keine Bracket-Tabelle mehr. Der hoechste Faktor wird stetig aus dem Marktwert gelesen (Logarithmus zwischen den
+ * beiden Eckpunkten, ausserhalb gedeckelt): billige Spieler (um 12 C) 1,5, teure (ab 100 C) 1,2, dieselben Eckwerte wie die alte Tabelle.
+ */
+export const AUSLAND_HOECHST_OHNE_BRACKET = { mwKlein: 12, faktorKlein: 1.5, mwGross: 100, faktorGross: 1.2 } as const;
 export const AUSLAND_ANTEIL_GRUND: Record<KontinentId, number> = { AUR: 0.4, SOL: 0.3, BRU: 0.15, VES: 0.15 };
 /** Luecken-Nutzen (Anteil des Spieler-MW, der in die Top-6-Summe des Kaeufers geht) zwischen diesen Schwellen: 0 → Grundanteil, 1 → voller Anteil. */
 export const AUSLAND_LUECKE_VON = 0.8;
@@ -174,7 +203,25 @@ export const AUSLAND_WELLE_SPIELTAG = 3;
 /** Nur Spieler ab dieser Marktwert-Rangstufe (Anteil der besten Spieler unserer Kader) bekommen Angebote. */
 export const AUSLAND_NUR_BESTE_ANTEIL = 0.35;
 /** Unser Team muss nach dem Verkauf mindestens so viele Spieler behalten. */
-export const AUSLAND_KADER_MIN_NACH_VERKAUF = 12;
+export const AUSLAND_KADER_MIN_NACH_VERKAUF = MINDESTKADER;
+/** Stempel `abgangsRegeln`: ein Mensch darf immer verkaufen, unter so vielen Spielern wird nur gewarnt. */
+export const AUSLAND_KADER_WARNUNG_UNTER = MINDESTKADER;
+/**
+ * MUTIGE AUSLANDSKLUBS (Stempel `kiDirektAusland`, Chris 22.12.: „gerade von auslands teams erwarte ich aggressiveres bieten weil nu dafuer sind die da“, „die Wirtschaft muss nur
+ * in sich geschlossen sein“). Kein Deckel fuer die Liga und das Volumen mehr: die Kasse der Klubs ist die Bremse. Sie bieten ueber Marktwert und legen nach einer Absage nach.
+ * Der Mindestkader (`MINDESTKADER`) kommt aus der Regel selbst.
+ */
+export const AUSLAND_MUT = {
+  welleMax: 24,
+  verkaufJeTeam: 3,
+  angeboteJeTeam: 6,
+  nurBesteAnteil: 0.7,
+  /** Erstes Gebot mindestens dieses Vielfache des Marktwerts (wenn der Klub es bezahlen kann). */
+  preisBodenMw: 1.1,
+  /** Nach einer Absage so oft nachlegen, je um diesen Anteil. */
+  nachlegenMax: 2,
+  nachlegenSchritt: 0.15,
+} as const;
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
@@ -237,7 +284,7 @@ export const NIVEAU_AUFFUELLEN_MW = 2;
 export const NIVEAU_SPITZE = 0.02;
 export const NIVEAU_SPITZE_LAGE = 0.41;
 /** Pflichtkader unserer Teams: ein Auslandsklub darunter nimmt bei der Erstverteilung notfalls auch zu starke Spieler (die schwaechsten der Abgelehnten). */
-export const NIVEAU_PFLICHTKADER = 10;
+export const NIVEAU_PFLICHTKADER = MINDESTKADER;
 /**
  * AUSLAND_REICHTUM (Stempel `auslandReichtum`, Chris 21.12.): die Stars gehen in die REICHSTEN Ligen. Gewuenschtes Staerke-Verhaeltnis der Liga 1 zu unserer Liga 1 (= 1,0):
  * Aurelien 1,6 / Solmara 1,3 / Brumeval 0,85 / Vesperia 0,65, je +-0,1 (Messung `scripts/schatten/messe-startdraft-mw.ts`). Reichtum eines Klubs = dieses Verhaeltnis (auf Aurelien
@@ -301,6 +348,18 @@ export const AUSLAND_TV_VIELFACHES: Record<KontinentId, number> = { AUR: 2.1, SO
  * Lohn je Gebiet (Hoehe und Aufschlag) die Gehaelter an dieses Geld bindet.
  */
 export const AUSLAND_TV_GEBIET: Record<KontinentId, number> = { AUR: 3.3, SOL: 2.0, BRU: 0.55, VES: 0.3 };
+/**
+ * TV-GELD ZUM LOHN JE LAND (22.12., Stempel `auslandLohn`): die Loehne sind jetzt unsere Forderung mal Landesfaktor (`lohn-land.ts`), also deutlich hoeher als vorher.
+ * Ohne mehr Geld gehen im Modell 7 bis 8 Klubs je Saison pleite. Ersetzt die TV-Vielfachen der anderen Stufen, solange die Regel gilt.
+ */
+// @stellschraube
+export const AUSLAND_TV_LANDLOHN: Record<KontinentId, number> = { AUR: 4.5, SOL: 2.8, BRU: 0.75, VES: 0.5 };
+/** ABSAGE BEI DER VERLAENGERUNG (Stempel `auslandLohn`): ab diesem Vielfachen des Schnitts der besten sechs seines Klubs ist ein Spieler ihm "deutlich voraus". */
+// @stellschraube
+export const LAND_ABSAGE_UEBER_KLUB = 1.25;
+/** BREITE (Stempel `auslandLohn`, Chris 22.12.: die Topligen machen ihre Plaetze voll, 16+ im Schnitt): beim Nachruecken darf die Gehaltssumme um diesen Anteil ueber dem ueblichen Rahmen liegen. Gemessen: `docs/regeln/ausland-lohn.md`. */
+// @stellschraube
+export const LAND_BREITE_ZUSCHLAG: Record<KontinentId, number> = { AUR: 0.15, SOL: 0.15, BRU: 0, VES: 0 };
 /** Eigene Sponsoren: C je Klub (Mittel beider Ligen) bei Weltfaktor 1, fuer ALLE Kontinente gleich (unser fester Topf: `festerEigenerTopf` 18 C je Klub). Liga 2 bekommt die Haelfte, Verteilung nach Ruf-Gewicht. */
 export const AUSLAND_SPONSOR_MITTE = 18;
 /** Fans, Marketing, Bande: Puffer je Klub (Liga 1, bei Weltfaktor 1), fuer alle Kontinente gleich, Liga 2 mal `LIGA2_EINNAHMEN_FAKTOR`. Zaehlt NICHT zum Gehaltsrahmen (wie bei uns). */
@@ -309,3 +368,17 @@ export const AUSLAND_PUFFER_JE_KLUB = 16;
 export const AUSLAND_GEHALT_ZIELQUOTE = 1;
 /** Marktwert, mit dem ein Klub mit `auslandGeld` Gehalt fuer die offenen Kaderplaetze zurueckLEGT (Fuell-Reserve in Erstverteilung, guten Freien und Auffuellen). Hoeher als `FUELL_MW_WELT`: mit festem Geld bleiben die billigen Spieler nicht uebrig, die Mitte des Pools kostet mehr. */
 export const AUSLAND_GELD_FUELL_MW = 20; // @stellschraube welt.auslandFuell
+
+/**
+ * VERLETZUNGEN IM AUSLAND (22.12., Stempel `auslandsVerletzungen`): Risiko je Einsatz am ersten und am letzten Spieltag, dazwischen gleichmaessig steigend.
+ * Im Schnitt 4,5 % wie bei unseren Teams mit der neuen Kurve (rund 7 Verletzungen je Klub und Saison); hinten raus mehr, weil dort auch bei uns die Erschoepfung steigt.
+ *
+ * @stellschraube Haeufigkeit der Verletzungen im Ausland.
+ */
+export const AUSLAND_VERLETZUNG_RISIKO_VON = 0.02;
+export const AUSLAND_VERLETZUNG_RISIKO_BIS = 0.07;
+
+/** Erschoepfung, mit der die Verletzungs-Tabelle im Ausland rechnet (unsere Teams liegen im Saisonschnitt bei rund 34; im Ausland gibt es keine). */
+export const AUSLAND_VERLETZUNG_ERSCHOEPFUNG = 35;
+/** `@stellschraube` Aushilfe: fehlen einem Auslandsklub wegen Verletzungen Leute, springt je offenem Platz jemand mit diesem Anteil der mittleren Klub-Eignung ein. */
+export const AUSLAND_AUSHILFE_STAERKE = 0.5;

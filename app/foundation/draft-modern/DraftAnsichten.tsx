@@ -6,7 +6,8 @@
  */
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { DraftKontext } from "./draft-kontext";
-import { betragC, de, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
+import { mwSortWert, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
+import { betragC, de, draftSperre, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
 
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -23,8 +24,9 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
   const kiFertig = a.status === "nachzug";
   const picks = a.verlauf.filter((e) => e.art === "pick");
   const teuer = picks.reduce<(typeof picks)[number] | null>((m, e) => (!m || (e.abloese ?? 0) > (m.abloese ?? 0) ? e : m), null);
-  const besterRest = k.zeilen.reduce((m, z) => Math.max(m, z.item.marketValue ?? 0), 0);
-  const leistbar = mein ? k.zeilen.filter((z) => (z.item.marketValue ?? 0) <= mein.maxAbloese + 1e-9).length : 0;
+  // Wie das Brett: nach dem Sortierwert (bei einer Spanne der untere Rand), und bei Fremden die Spanne statt der genauen Zahl.
+  const besterRest = k.zeilen.reduce<(typeof k.zeilen)[number] | null>((m, z) => (!m || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(m.item.marketValue, m.item.marktwertSpanne) ?? 0) ? z : m), null);
+  const leistbar = mein ? k.zeilen.filter((z) => !draftSperre(mein, z.item.marketValue ?? 0, z.gehaltEcht)).length : 0;
   return (
     <section className="pan" id="l-zug" data-testid="draft-nachzug">
       <div className="pk"><h2>{kiFertig ? "Du pickst in Ruhe" : "KI pickt fertig …"}</h2><span className="sp" /><span className="tag g">keine Reihenfolge</span></div>
@@ -37,7 +39,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
             </p>
             <div className="lv3">
               <div><small>teuerster Pick</small><strong className="t">{de(teuer?.abloese ?? 0)}</strong><em>{teuer?.playerId ? (k.ansicht.spieler[teuer.playerId]?.name ?? "") : ""} · {teuer ? k.teamKuerzel(teuer.teamId) : ""}</em></div>
-              <div><small>bester Rest</small><strong className="t">{de(besterRest)}</strong><em>C Ablöse</em></div>
+              <div><small>bester Rest</small><strong className="t">{mwSpanneText(besterRest?.item.marketValue ?? 0, besterRest?.item.marktwertSpanne)}</strong><em>C Ablöse</em></div>
               <div><small>für dich leistbar</small><strong className="t">{leistbar}</strong><em>Spieler</em></div>
             </div>
             <p style={{ maxWidth: "none" }}>Fertig bist du ab <b>{a.regeln.minKader} Spielern</b>. Wer danach noch frei ist, bleibt als freier Spieler auf dem Transfermarkt.</p>
@@ -128,7 +130,7 @@ export function SkipDialog({ k, onZu, onWahl }: { k: DraftKontext; onZu: () => v
           </div>
         </div>
         <div className="skf">
-          <span>{andere.length ? <><b>Mitspieler:</b> {andere.map((t) => sitzName(t.ownerId)).join(" und ")} entscheiden für sich. Wer live bleibt, pickt weiter an seinem Platz.</> : "Du bist der einzige Mensch im Draft."}</span>
+          <span>{andere.length ? <><b>Mitspieler:</b> {andere.map((t) => sitzName(t.ownerId)).join(" und ")} {andere.length > 1 ? "entscheiden" : "entscheidet"} für sich. Wer live bleibt, pickt weiter an seinem Platz.</> : "Du bist der einzige Mensch im Draft."}</span>
           <span className="sp" />
           <button type="button" className="knopf" onClick={onZu}>Zurück zum Draft</button>
         </div>
@@ -190,6 +192,29 @@ export function AuslassenDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy
           <span className="sp" />
           <button type="button" className="knopf" onClick={onZu} disabled={busy} data-testid="draft-auslassen-zurueck">Zurück</button>
           <button type="button" className="knopf haupt" onClick={onJa} disabled={busy} data-testid="draft-auslassen-ja">Ja, Pick auslassen</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Vor dem verbindlichen Pick eines Spielers mit verdeckter Ablöse: der Verkäufer nennt Preis und Kasse danach; erst „Holen“ bucht. */
+export function PreisDialog({ name, preis, kasseDanach, busy, onZu, onJa }: { name: string; preis: number; kasseDanach: number; busy: boolean; onZu: () => void; onJa: () => void }) {
+  useEscSchliesst(true, onZu);
+  return (
+    <div className="schleier" onClick={(e) => { if (e.target === e.currentTarget) onZu(); }} data-testid="draft-preis-dialog">
+      <div className="dlg skip kurz" role="dialog" aria-modal="true" aria-label={`${name} holen`}>
+        <div className="dk"><em>Draft · Preisauskunft</em><h2>{name} für {betragC(preis)} holen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
+        <div className="sk2 eins">
+          <div className="sopt">
+            <p>Kasse danach <b className="t">{betragC(kasseDanach)}</b>. Der Preis bleibt für dich sichtbar.</p>
+          </div>
+        </div>
+        <div className="skf">
+          <span />
+          <span className="sp" />
+          <button type="button" className="knopf" onClick={onZu} disabled={busy} data-testid="draft-preis-abbrechen">Abbrechen</button>
+          <button type="button" className="knopf haupt" onClick={onJa} disabled={busy} data-testid="draft-preis-ja">Für {betragC(preis)} holen</button>
         </div>
       </div>
     </div>

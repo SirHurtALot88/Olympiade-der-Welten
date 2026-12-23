@@ -142,7 +142,7 @@ export function FeierSzene({ foto, logoFuer, klein = false, abspielen = 0, id, c
           </small>
           <small>
             {foto.art === "siegerehrung" || meister ? "" : `${g0.rang}. Platz · `}
-            {g0.punkte} Punkte
+            {g0.punkte.toLocaleString("de-DE")} Punkte
           </small>
         </div>
       ) : null}
@@ -245,7 +245,7 @@ function FigurenGruppe({ foto, gi, cls, logoFuer }: { foto: ErinnerungsFoto; gi:
             <b className={`sfe-g${gi}`}>{g.rang}.</b>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logoFuer(g.team, g.code)} alt="" />
-            {g.name} <small className="sfe-t">{g.punkte} P.</small>
+            {g.name} <small className="sfe-t">{g.punkte.toLocaleString("de-DE")} P.</small>
           </span>
         </div>
       ) : null}

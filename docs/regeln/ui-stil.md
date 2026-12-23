@@ -210,8 +210,48 @@ Chris 19.12.: „hier fehlen öfters mal die Bilder“, „Logo fehlt“, „im 
 ## Einsatzliste: klare Wörter, eine Stärke-Zahl (Chris, 21.12.)
 
 Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. Das ist viel zu technisch, das sagt einem überhaupt nichts.“ Freigabe des Konzepts mit „1 ja / 2 ja / 3 ja / 4 ganze team / 5 zahl“ (`docs/design/einsatzliste-neu-21-12.md`, Mockup `public/mockups/einsatzliste-neu-21-12.html`).
-- **Wörter:** Stärke (früher Eig.), Widerstand (Res.), Kosten (Last), Echte Stärke (Platz), Erschöpfung (Ersch.). Keine Kürzel aus Disziplin-Nummer und Rolle; die Rolle steht ausgeschrieben und deutsch (Glossar `docs/regeln/glossar-namen.md`).
+- **Wörter:** Stärke (früher Eig.), Widerstand (Res.), Ausdauer (Last; Chris 21.12. 18:34 statt „Kosten“), Echte Stärke (Platz), Erschöpfung (Ersch.). Wertungsart: „Team-Wertung“, „Einzel-Duelle“. Keine Kürzel aus Disziplin-Nummer und Rolle; die Rolle steht ausgeschrieben und deutsch (Glossar `docs/regeln/glossar-namen.md`).
 - **Eine Zahl:** Liste, Platzkarte und Vergleich mit dem Gegner zeigen dieselbe echte Stärke, nämlich die, die in die Arena geht. Eine zweite Stärke-Rechnung auf der Seite ist ein Fehler.
+- **So wird sie gerechnet** (22.12., `lib/lineups/echte-staerke.ts`, nutzt die Rechnung der Arena-Adapter): Stärke × (Form + Moral), ×0,5 bei gebuchter Verletzung, plus gelegte Formkarte, Kapitän (mit Ausgleich, überall dieselbe Zahl), Binde, Ausrüstung, Einsatzstufe (Schonen −2,5, Vollgas +4), Mutator und Rolle des Platzes. Wer auf der Bank sitzt, zählt so, als stünde er auf dem Platz. Eine noch nicht gelegte Karte zählt nicht. Der Vergleich mit dem Gegner steht auf beiden Seiten groß in reiner Stärke; die eigene Zahl mit Karten und Boni steht klein darunter.
+- **Müdigkeit macht in der Arena nicht schwächer** (Chris, 22.12. auf die Frage „Soll Müdigkeit einen Spieler in der Arena auch schwächer machen?“: „nein“). Erschöpfung wird nirgends von der Stärke abgezogen; sie zeigt Ausdauer und Verletzungsrisiko. „Beste Aufstellung“, „Lücken füllen“, die Gold-Marke und die Vorschläge je Platz **wählen** trotzdem weiter mit Erschöpfungsabzug (Projektleitung, 22.12.).
 - **„Wechsel bringt“** zeigt die Wirkung fürs ganze Team (Tausch eingerechnet). **Verletzungsrisiko** steht auf der Platzkarte immer als Zahl.
 - **Ziehen und Ablegen** (Chris, 21.12.: „wenn ich den so hochhebe, dass man dann sieht, wie wäre seine Stärke pro Slot“): Solange ein Spieler gehoben ist, zeigt jeder Platz seine echte Stärke dort und die Wirkung fürs Team.
-- **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand.
+- **Ansehen setzt nie** (Chris, 22.12.: „dabei will ich es nur aus Perspektive vom Spieler sehen“). Drei Zustände: nichts gewählt (Liste zeigt je Spieler den Wert seiner Karte, sonst den besten Platz), Spieler gewählt (jeder Platz zeigt Stärke und Ausdauer für ihn), Platz gewählt (Titelzeile oder leerer Platz; Liste zeigt alle für diesen Platz). Ein Klick auf einen Spieler setzt nie; gesetzt wird nur über „Hier einsetzen“, „Einsetzen“, leeren Platz bei gewähltem Spieler oder Ziehen (`lib/lineups/einsatzliste-auswahl.ts`). Werte sieht man auch dort, wo gerade nicht eingesetzt werden darf (Kapitän der anderen Disziplin).
+- **Keine Spalte „Karte“ im Kader** (Chris, 22.12.: „die brauchen wir da gar nicht“). Rechts steht statt der Zahlen-Kästchen die Ausdauer-Vorschau (jetzt, nach diesem Einsatz, nächste zwei Spieltage mit Verletzungsrisiko; `baueErschoepfungsAusblick`); die Aufschlüsselung steht auf der Platzkarte. Ohne Auswahl stehen dort die fünf auffälligsten im Team (Verletzungsrisiko, dann Erschöpfung nach dem Spieltag), klickbar. In der Kaderliste gehören Stärke, Widerstand, Ausdauer und echte Stärke immer zum selben Platz.
+- **Kader:** keine Spalte „Einsatz heute“ (Marke am Bild genügt); Ansichten in der Reihenfolge Aufstellen, Beide Disziplinen, Zustand. Die Farbe der Stärke folgt der Liga-Regel (16.12.), nie dem Rang im eigenen Kader.
+- **Farben und Formkarten** (Chris, 21.12. 18:34): Disziplin-Kachel und Platzkarten in der Disziplinfarbe, die 20 Disziplin-Zeichen oben; Formkarten nach Farbe sortiert Power, Speed, Mental, Social, bei Pluskarten die Disziplinfarbe zuerst, bei Minuskarten ganz hinten.
+
+## Kaderkarte, Achsenwerte, Hover (Chris, 21.12.)
+
+- **POW/SPE/MEN/SOC = Schnitt der drei Attribute der Achse** (`lib/foundation/achsen-schnitt.ts`, `achsenWert`; Gruppen wie im Profil). Gilt auf Kaderkarte, Profil, Achsen-Rängen. Nur wo ausdrücklich Disziplinen stehen (Depth Chart, „beste 6“), bleibt es der Schnitt der Disziplinen.
+- **Kaderkarte ohne CA/PO-Sterne.** Auswahlliste „Sortieren“ dunkel mit heller Schrift (`color-scheme: dark`).
+- **Hover kurz und tabellarisch:** Zeile je Wert, höchstens eine Zeile Regel (`Tipp` mit `tabelle` in `TrainingModern.tsx`); keine Absatz-Hover.
+- **CSS-Klassen allgemein benannter Seiten immer unter der Seitenwurzel** (`.oly-vst …`); ein loses `.bank img` verkleinerte im Produktionsbau die Porträts der Depth-Chart-Bank (Wächter `tests/achsen-schnitt.test.ts`).
+
+## Tastatursteuerung (Chris, 21.12.)
+
+„Tastatursteuerung überall: Pfeiltasten bewegen die Auswahl in Listen, Tab springt durch die sichtbaren Fenster einer Seite."
+
+- Ein Baustein, keine Kopien je Seite: `lib/foundation/use-tastatur-steuerung.ts` (einmal in der Foundation-Schale). Eine neue Liste markiert nur ihr Fenster: `{...tastenListe(zeilenSelektor, { haupt: true })}`, Seitenspalte `{...tastenBereich()}`, Reiter `{...tastenReiter()}` (`lib/foundation/tastatur-fenster.ts`).
+- ↑/↓ wirkt wie ein Klick auf die Zeile, Enter wie ein Klick auf den Namen (`NamenLink`). Die gewählte Zeile trägt `aria-selected`, `aria-current` oder `is-gewaehlt`.
+- Eingabefelder, Auswahllisten und offene Dialoge behalten ihre Tasten. Leertaste („Weiter") und Esc bleiben, wie sie sind. Arena und Einsatzliste markieren keine Fenster.
+
+## Ränge-Seite: Spaltenfolge nach Spielerzahl (Chris, 22.12.)
+
+„bitte in der reihenfolge der spieleranzahl beider diszis innerhalb der kategorie sortieren also TDM wäre 1. mit 11 spielern“
+
+- Die Bereiche bleiben in der Folge Power, Speed, Mental, Social. Innerhalb eines Bereichs steht die Disziplin mit den meisten Spielern der ganzen Saison (beide Vorkommen addiert) vorn; bei Gleichstand gilt die Katalogfolge.
+- Modell: `lib/foundation/ranks-modern.ts` (`buildSeasonDisciplinePlayerCountsMap`). Der Spaltenkopf nennt die Zahlen im Tooltip („5 + 6 = 11 Spieler“).
+
+
+## Flacher Seitenkopf und Seitenhöhe (22.12., Office-Mockup freigegeben)
+
+- **Ein Kopf für alle Seiten** (`FoundationShell`): Titel, Reiter, die vier Teamwerte schmal (`fb-kz--kopf`), Spieltag, Suche, Weiter. Kein grauer Kasten um die Seite.
+- **Feste Seitenhöhe nur über die gemessene Variable:** `height: max(Npx, var(--fb-seiten-h, …))`. Keine eigenen Abzüge für Kopfzeile oder Balken (Wächter `tests/seitenhoehe-unter-dem-kopf.test.ts`).
+
+## Fremde Kader: Bilder zuerst, OVR nur ligaweit (Chris, 23.12.)
+
+„beim Überblick, da fehlt mir ehrlicherweise so die Connection zu den Spielern. Da würde ich eher erwarten, dass in der Mitte zumindest es umschaltbar ist, wie es bei uns auch ist, dass da die Profilbilder von den Spielern stehen und dass man das umschalten kann in die Tabelle. Aber standardmäßig will ich erst die Bilder sehen. Und wir hatten uns ja darauf geeinigt, dass wir nur noch ligaweit die Relevanz zeigen. … bei sowas wie Overall Liga dann nur Liga zeigen mit der entsprechenden Farbe und nicht auch noch Welt irgendwie daneben.“
+
+- Teamprofil fremder Teams, Überblick: Porträtkarten sind Standard, Umschalter „Bilder / Tabelle“, die Wahl bleibt je Browser gemerkt. Karte = dieselbe Hülle wie Team › Kader (`KaderKartenHuelle`), alle Karten ohne Scrollen (`ueberblickKartenRaster`).
+- Mit Ligatrennung steht nur der OVR Liga in Ligafarbe, nie ein Weltwert daneben („W 98“) und keiner im Hover.

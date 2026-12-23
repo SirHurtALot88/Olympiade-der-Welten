@@ -21,9 +21,11 @@
  *
  * NIE hart ein Team: alles läuft über `gameState.teams`, Besitz nur über die Steuerung (`controlMode`), Delegation über `isBereichDelegiert`.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { LORE_MARKT, loreMarktAktiv, loreMarktPassung } from "@/lib/ai/organic-squad/draft-story";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import type {
   GameState,
   Player,
@@ -79,7 +81,8 @@ function istKiGefuehrt(gameState: GameState, teamId: string): boolean {
 /** Die Automatik eines Teams: KI-Teams immer, Menschen nach Schalter; sind „Käufe, Verkäufe und Verträge“ an die KI delegiert, ist sie immer an. */
 export function chefscoutAktiv(gameState: GameState, teamId: string, stand: ScoutAuftragTeamStand = scoutAuftragStand(gameState, teamId)): boolean {
   if (istKiGefuehrt(gameState, teamId)) return true;
-  if (stand.chefscout) return true;
+  // Scout-Plan (22.12.): wer selbst spielt, legt seine Profile selbst an (keine vorgefertigten). Ohne Profil sieht sich der Scout allgemein um.
+  if (stand.chefscout && !scoutKraftAktivFuer(gameState)) return true;
   return isBereichDelegiert(getTeamControlSettings(gameState, teamId), "transfers");
 }
 
@@ -139,7 +142,8 @@ export function berechneScoutBedarf(gameState: GameState, teamId: string, schlue
   // und ließ kaum ein Suchfeld übrig (Markt im Mittel 26 C).
   const kasse = Math.max(0, frame.planInput.economy.cash);
   const grenze = Math.min(kasse, Math.max(frame.planInput.economy.feeCap ?? kasse, kasse * 0.5));
-  const eigeneGehaelter = startkader.map((p) => p.salaryDemand ?? 0);
+  const vertraege = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r.salary] as const));
+  const eigeneGehaelter = startkader.map((p) => vertraege.get(p.id) ?? grundGehaltFuer(gameState, p) ?? 0);
   return {
     schluessel,
     disziplinen,
@@ -163,6 +167,7 @@ function bedarfFilter(bedarf: ScoutBedarf) {
 function bereiteTeamVor(gameState: GameState, teamId: string, schluessel: string, jetzt: string): GameState {
   const stand = scoutAuftragStand(gameState, teamId);
   if (stand.letzterSpieltag === schluessel) return gameState;
+  if (!scoutAuftraegeAktivFuer(gameState)) return gameState;
   const auto = chefscoutAktiv(gameState, teamId, stand);
   const frei = scoutChefscoutPlaetze(gameState, teamId) - stand.auftraege.length;
   const braucht = (auto && frei > 0) || hatBedarfsAuftrag(stand);
@@ -206,7 +211,7 @@ function wunschEintrag(gameState: GameState, teamId: string, player: Player, auf
     className: player.className,
     race: player.race,
     marketValue: player.marketValue ?? null,
-    salary: player.salaryDemand ?? null,
+    salary: grundGehaltFuer(gameState, player),
     bracket: null,
     pow: player.coreStats?.pow ?? null,
     spe: player.coreStats?.spe ?? null,
@@ -336,7 +341,8 @@ function gewarnt(schritt: string, gameState: GameState, arbeit: () => GameState)
  * Spielstand zurück (Referenz). Idempotent je (Saison, Spieltag, Team) über den Kern.
  */
 export function fuehreScoutAuftraegeMitChefscout(gameState: GameState, optionen: ScoutSpieltagOptionen = {}): GameState {
-  if (!scoutAuftraegeAktivFuer(gameState, optionen.matchdayId)) return gameState;
+  // Scout-Kraft läuft auch ohne die Auftrags-Regel: das Büro bringt seine Punkte immer.
+  if (!scoutAuftraegeAktivFuer(gameState, optionen.matchdayId) && !scoutKraftAktivFuer(gameState)) return gameState;
   const schluessel = scoutSpieltagSchluessel(gameState, optionen.matchdayId);
   const jetzt = optionen.jetzt ?? new Date().toISOString();
   const teamIds = optionen.teamIds ?? gameState.teams.map((t) => t.teamId);

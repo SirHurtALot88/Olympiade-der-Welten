@@ -21,7 +21,7 @@ import VerhandlungsTisch, { type TischProps } from "@/app/foundation/transfermar
 import figuren from "@/data/generated/figuren-sprites.json";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 
-export function verkaufsZustand(spielerId: string): GameState {
+export function verkaufsZustand(spielerId: string, vermittler: "neu" | "alt" = "alt"): GameState {
   return {
     season: { id: "season-2", name: "Season 2", year: 2, currentMatchday: 1, matchdayIds: ["md-1"], totalMatchdays: 20 },
     gamePhase: "season_active",
@@ -34,18 +34,18 @@ export function verkaufsZustand(spielerId: string): GameState {
     disciplines: [],
     transferHistory: [],
     playerProgressionEvents: [],
-    seasonState: { seasonId: "season-2", boardConfidence: {}, loans: [], standings: {}, matchdayResults: [], disciplineResults: [], playerDisciplinePerformances: [], formCards: [], facilityEvents: [], teamFacilities: {} },
+    seasonState: { seasonId: "season-2", spielervermittler: { seasonId: "season-2", wechsel: [{ ab: null, format: vermittler }] }, boardConfidence: {}, loans: [], standings: {}, matchdayResults: [], disciplineResults: [], playerDisciplinePerformances: [], formCards: [], facilityEvents: [], teamFacilities: {} },
   } as unknown as GameState;
 }
 
-function verkauf(spielerId: string): string {
+function verkauf(spielerId: string, vermittler: "neu" | "alt" = "alt"): string {
   return renderToStaticMarkup(
     <VerkaufsTisch
       subject={{ activePlayerId: "r1", playerId: spielerId, playerName: "Test Spieler", className: "POW", race: "Mensch", portraitUrl: "/p.png" }}
       preview={{ canSell: true, blockingReasons: [], warnings: [], player: null, team: null, activePlayer: { id: "r1", playerId: spielerId, status: "active", contractLength: 1, salary: 9.6, purchasePrice: null, currentValue: null, joinedSeasonId: "season-1" }, cashBefore: 50, cashAfter: 80, rosterBefore: 9, rosterAfter: 8, teamSalaryBefore: 50, teamSalaryAfter: 40, marketValueReference: 34.8, saleFactor: 1.01, salePrice: 35, buyoutCost: 4.3, netProceeds: 30.7, profit: 1, salaryReduction: 9.6, projectedReadinessAfterSell: null, coaching: null }}
       busy={false}
       error={null}
-      gameState={verkaufsZustand(spielerId)}
+      gameState={verkaufsZustand(spielerId, vermittler)}
       teamId="team-1"
       readOnly={false}
       riskAcknowledged={false}
@@ -67,7 +67,7 @@ function tisch(modus: "kauf" | "verl", playerId: string, bildUrl: string | null)
     saveId: "s",
     seasonId: "season-1",
     teamId: "t1",
-    teamKuerzel: "T1",
+    teamName: "Team Eins",
     source: "sqlite",
     controlMode: null,
     roomContext: null,
@@ -137,6 +137,17 @@ describe("Bild und Sprite in der Verhandlung", () => {
       expect(html).toContain("35,0 C");
       expect(html).not.toMatch(/Mio|Faktor [0-9,]+×|Aufstellung ungültig/);
     });
+
+    it(`Verkaufsfenster ${titel} mit Spielervermittler: Bild und nur die zwei Wege, kein Sofortverkauf`, () => {
+      const html = verkauf(id, "neu");
+      expect(html).toContain('data-testid="spieler-bild"');
+      expect(html).toContain(id === MIT_FIGUR ? 'data-testid="player-pixel-sprite"' : 'data-testid="spieler-figur-leer"');
+      expect(html).toContain('data-testid="tm-weg-selbst"');
+      expect(html).toContain("Gehalt frei, zu 100 % in den Gehaltstopf");
+      expect(html).not.toContain('data-testid="tm-verkaufen"');
+      expect(html).not.toContain("Restgehalt zahlt der Verkäufer");
+      expect(html).not.toMatch(/Mio|Faktor [0-9,]+×|Aufstellung ungültig/);
+    });
   }
 
   it("Verhandlungstisch: Chancen mit Überschrift und Beschriftung", () => {
@@ -182,7 +193,7 @@ describe("Sichtprüfung 29.11.: Funde aus der echten App", () => {
     expect(lies("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx")).toContain("<VerkaufsSpielerSpalte");
     expect(verkauf).toContain("<KaderraengeWennErGeht");
     expect(lies("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx")).toContain("<KaderraengeWennErGeht");
-    expect(lies("app/foundation/transfermarkt-modern/verkaufs-kontext.tsx")).toContain('data-testid="tm-verkauf-raenge"');
+    expect(lies("app/foundation/transfermarkt-modern/verkaufs-kontext.tsx")).toContain('testId="tm-verkauf-raenge"');
     expect(verkauf).not.toContain("<h4>Was er dem Kader bedeutet</h4>");
   });
 

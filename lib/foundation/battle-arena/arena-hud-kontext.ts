@@ -9,8 +9,12 @@
  *    rechnet das HUD nichts mehr dazu).
  *  - Die gebuchten Spieler-PP beider Teams des eigenen Spiels (`entries[].pointsAwarded`), fuer den Endwert der Karten.
  */
+import { tagesErwartungsGrundlage } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { grundRohAusEintrag, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
+import { buildStandingsMatchdayRankPair } from "@/lib/foundation/season-standings-matchday-rank-delta";
+import { baueWarumDaten, type WarumTeamDaten } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
@@ -45,6 +49,10 @@ export type ArenaHudTabellenZeile = {
   punkte: number;
   /** Punkteverhaeltnis der Saison vor dieser Disziplin (erster Tiebreaker nach den Punkten, wie die Saisontabelle). */
   verhaeltnis?: number | null;
+  /** Erzielte Punkte der Saison vor dieser Disziplin (zweiter Tiebreaker, wie die Saisontabelle). */
+  erzielt?: number | null;
+  /** Platz und Punkte VOR dem Spieltag (dieselbe Rechnung wie die Spieltagswertung), sobald von diesem Spieltag etwas gebucht ist; sonst `null` (= Stand jetzt). */
+  vorSpieltag?: { rang: number; punkte: number } | null;
 };
 
 /**
@@ -66,6 +74,8 @@ export type ArenaHudKontext = {
   disziplinNr: number;
   disziplinAnzahl: number;
   danachName: string | null;
+  /** Wiederholung von Disziplin 1, nachdem auch die zweite schon gebucht ist: dann steht nichts mehr offen. */
+  spieltagKomplett?: boolean;
   /** Die schon gespielte andere Disziplin dieses Spieltags (nur bei Disziplin 2): Name und gebuchtes Ergebnis [heim, gast]. */
   davor: {
     name: string;
@@ -95,6 +105,15 @@ export type ArenaHudKontext = {
    * Vorschau keine Einsatzliste traegt.
    */
   eingesetzteIds?: string[];
+  /**
+   * Gebuchte Motor-PP aller Eingesetzten dieser Disziplin (beide Ligen). Darin liest das HUD die Erwartung ab (22.12.,
+   * `tagesPpQuantile`); nur Zeilen mit Boxscore-PP aus dem Motor, sonst leer.
+   */
+  tagesPp?: number[];
+  /** Rohdaten des Reiters „Warum“ der Ergebnisseite, je Team. */
+  warum?: Record<string, WarumTeamDaten>;
+  /** Rohwert -> gebuchte PP des Spieltags (ohne Spieler): damit rechnet das HUD den laufenden Wert um. `null` ohne Arena-Buchung. */
+  ppKurve?: PpTagesKurve | null;
 };
 
 export function baueArenaHudKontext(input: {
@@ -107,10 +126,14 @@ export function baueArenaHudKontext(input: {
   disziplinNr: number;
   disziplinAnzahl: number;
   danachName: string | null;
+  /** Wiederholung von Disziplin 1, nachdem auch die zweite schon gebucht ist: dann steht nichts mehr offen. */
+  spieltagKomplett?: boolean;
   /** Nur bei Disziplin 2: die erste Disziplin des Spieltags (ihr Ergebnis ist gebucht und gezeigt). */
   davorId?: string | null;
   davorName?: string | null;
   bereitsGewertet: boolean;
+  /** Wer schaut (Scouting-Nebel im Reiter „Warum“). */
+  ownTeamId?: string | null;
 }): ArenaHudKontext {
   const { gameState, preview, matchdayId, disciplineId } = input;
   const schedule = gameState.seasonState?.schedule ?? [];
@@ -130,19 +153,32 @@ export function baueArenaHudKontext(input: {
     const tp = typeof h?.teamPoints === "number" && typeof g?.teamPoints === "number" ? ([h.teamPoints, g.teamPoints] as [number, number]) : null;
     const eigenes = (f.homeTeamId === input.heimTeamId || f.homeTeamId === input.gastTeamId) && (f.awayTeamId === input.heimTeamId || f.awayTeamId === input.gastTeamId);
     const arena = h?.resolutionSource === "arena" && seiten && !h?.miniDmPod;
+    // Breaking: angezeigt werden die besiegten Gegner (wie Wertung und Spieltagswertung), nicht die noch Stehenden aus `duellSeiten`.
+    const besiegt = h?.ergebnisAnzeige?.art === "besiegt" ? h.ergebnisAnzeige.werte : null;
     return {
       heimTeamId: f.homeTeamId,
       gastTeamId: f.awayTeamId,
       eigenes,
       ergebnis,
       teamPunkte: tp,
-      seiten: arena ? ([seiten![0], seiten![1]] as [number, number]) : null,
+      seiten: arena ? ([(besiegt ?? seiten!)[0], (besiegt ?? seiten!)[1]] as [number, number]) : null,
       verhaeltnis: typeof h?.verhaeltnis === "number" ? h.verhaeltnis : null,
       wertungsModus: h?.wertungsModus ?? null,
     };
   });
   const ligaTeamIds = new Set(ligaFixtures.flatMap((f) => [f.homeTeamId, f.awayTeamId]));
   const standings = gameState.seasonState?.standings ?? {};
+  // VOR DEM SPIELTAG (22.12.): ± und „Heute“ vergleichen mit dem Stand vor dem Spieltag, nicht vor der Disziplin (sonst „▲3“ gegen den Platz nach Disziplin 1).
+  const ligaTeams = gameState.teams.filter((t) => ligaTeamIds.size === 0 || ligaTeamIds.has(t.teamId));
+  const spieltagGebucht = ligaTeams.some((t) => standings[t.teamId]?.matchdayBaselineId === matchdayId);
+  const vorPaar = spieltagGebucht ? buildStandingsMatchdayRankPair(ligaTeams.map((t) => ({ teamId: t.teamId, teamName: t.name })), standings, gameState) : null;
+  const vorSpieltag = (teamId: string) => {
+    const rang = vorPaar?.get(teamId)?.previousRank;
+    if (rang == null) return null;
+    const s = standings[teamId];
+    const punkte = s?.matchdayBaselineId === matchdayId ? s.matchdayBaselinePoints : s?.points;
+    return { rang, punkte: punkte ?? 0 };
+  };
   const tabelle: ArenaHudTabellenZeile[] = gameState.teams
     .filter((t) => ligaTeamIds.size === 0 || ligaTeamIds.has(t.teamId))
     .map((t) => ({
@@ -157,7 +193,7 @@ export function baueArenaHudKontext(input: {
     }))
     // Punkte, Diff, erzielte Punkte (die eine Kette), dann der gebuchte Rang, dann der Name.
     .sort((a, b) => vergleicheTabellenKennzahlen(a.kennzahlen, b.kennzahlen) || (a.rangVorher ?? 99) - (b.rangVorher ?? 99) || a.name.localeCompare(b.name, "de"))
-    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis }));
+    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis, erzielt: z.kennzahlen.erzielt ?? null, vorSpieltag: vorSpieltag(z.teamId) }));
   // VIERERGRUPPEN (07.12.): aus den Pod-Zeilen der Vorschau, nur Gruppen der eigenen Liga.
   const podZeilen = (disziplin?.teamResults ?? []).filter((z) => z.miniDmPod && Array.isArray(z.miniDmPod.teamIds));
   let gruppen: ArenaHudGruppe[] | null = null;
@@ -233,6 +269,7 @@ export function baueArenaHudKontext(input: {
     disziplinNr: input.disziplinNr,
     disziplinAnzahl: input.disziplinAnzahl,
     danachName: input.danachName,
+    spieltagKomplett: !!input.spieltagKomplett,
     davor,
     ligaName,
     bereitsGewertet: input.bereitsGewertet,
@@ -241,6 +278,15 @@ export function baueArenaHudKontext(input: {
     tabelle,
     gebuchtePp,
     gruende,
-    eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    warum: baueWarumDaten({
+      gameState: gameState as GameState,
+      preview,
+      matchdayId,
+      disciplineId,
+      teamIds: eigeneGruppe ? eigeneGruppe.teamIds : [input.heimTeamId, input.gastTeamId],
+      ownTeamId: input.ownTeamId ?? null,
+    }),
+    ...tagesErwartungsGrundlage(disziplin?.teamResults),
+    ppKurve: disziplin?.ppTagesKurve ?? null,
   };
 }

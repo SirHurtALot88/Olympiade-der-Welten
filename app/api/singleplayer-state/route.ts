@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
 
 import { projectFoundationStateFromPrisma } from "@/lib/db/read/foundation-read-projection";
@@ -44,12 +45,14 @@ import { ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
 import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-ausgangslage-heilung";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
+import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
-import { uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
+import { mischeEigeneEingabenAufServerstand, uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
+import { istHinterKiRunde } from "@/lib/ai/ki-mittelrunde";
 
 /**
  * Room-write context a caller may attach to a team-scoped gameplay action so it can be
@@ -348,8 +351,10 @@ function loadSqliteResponse(
       ...save,
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
-      gameState: nebelKasseFuerBrowser(
-        spielstandFuerBrowser(gameState, ownerId),
+      // Marktwert: nur die Anzeige dieses Betrachters, nie das verdeckte Buch (lib/marktwert/marktwert-sicht.ts).
+      gameState: marktwertFuerBrowser(
+        gameState,
+        nebelKasseFuerBrowser(spielstandFuerBrowser(gameState, ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
         ownerId,
         ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
       ),
@@ -410,8 +415,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: `Save ${body.saveId} not found.` }, { status: 404 });
   }
 
+  // KI-Einkaufsrunde zur Saisonmitte: hat sie seit dem Laden gebucht, kennt der Browser die Kaeufe noch nicht. Dann kein Konflikt, sondern der
+  // Server-Stand als Grundlage plus die eigenen Eingaben (unten) – nichts geht verloren, weder die Eingabe noch ein Kauf der KI.
+  const hinterKiRunde = istHinterKiRunde(body.gameState, existing.gameState);
   const currentSaveVersion = existing.gameState.saveVersion ?? 0;
-  if (body.expectedSaveVersion !== undefined && body.expectedSaveVersion !== currentSaveVersion) {
+  if (!hinterKiRunde && body.expectedSaveVersion !== undefined && body.expectedSaveVersion !== currentSaveVersion) {
     return NextResponse.json(
       {
         error: "save_version_conflict",
@@ -421,7 +429,7 @@ export async function PUT(request: Request) {
       { status: 409 },
     );
   }
-  if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== existing.updatedAt) {
+  if (!hinterKiRunde && body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== existing.updatedAt) {
     return NextResponse.json(
       {
         error: "save_version_conflict",
@@ -478,7 +486,14 @@ export async function PUT(request: Request) {
     schreibBesitzer,
     erstellerId,
   );
-  const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);
+  // Die Marke der KI-Einkaufsrunde zur Saisonmitte schreibt nur der Server: ein veralteter Stand im Browser darf sie nicht wieder auf „offen“ setzen.
+  const normalisiert = withNormalizedLocalTeamSettings(
+    hinterKiRunde ? mischeEigeneEingabenAufServerstand(rehydratedGameState, existing.gameState, sitzungsBesitzer, erstellerId) : rehydratedGameState,
+  );
+  const nextGameState = {
+    ...normalisiert,
+    seasonState: { ...normalisiert.seasonState, kiMittelRunde: existing.gameState.seasonState.kiMittelRunde },
+  };
   const preparedGameState = body.materializeSeasonDerivations
     ? withPersistedSeasonDerivations(nextGameState)
     : body.skipMaterializeIfUnchanged === false
@@ -581,7 +596,8 @@ export async function POST(request: Request) {
     save = persistence.activateSave(body.saveId, ownerId);
   } else if (body.action === "fresh-season-1") {
     const ownerId = await resolveSessionOwnerId();
-    const created = persistence.createFreshSeasonOneSave({ name: body.name, ownerId });
+    // Derselbe Aufbau wie der Assistent "Neues Spiel" (alle Regel-Stempel), siehe createSchnellstartSave.
+    const created = createSchnellstartSave({ name: body.name, ownerId }, persistence);
     // A fresh Season 1 seeds all 32 teams with EMPTY rosters; matchdays cannot resolve until every team has a
     // roster/lineup. The whole-league AI draft (~40s) runs in the BACKGROUND (detached) via the SHARED
     // league-setup-draft-service (also used by app/api/new-game/route.ts and lib/room/room-store.ts's

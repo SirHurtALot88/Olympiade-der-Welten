@@ -17,7 +17,7 @@ export function eigenesKopfzeilenTeamId(
   return gameState.teams.find((t) => darf(t.teamId))?.teamId ?? null;
 }
 
-/** Kasse fuer die Kopfzeile: nur vom eigenen Team. `ausStandRow` ist der Wert der Saisonzeile des gewaehlten Teams. */
+/** Kasse fuer die Kopfzeile: nur vom eigenen Team. `ausStandRow` ist der Wert der Saisonzeile des gewaehlten Teams (Ersatz). */
 export function kopfzeilenKasse(input: {
   gameState: GameState;
   selectedTeamId: string | null | undefined;
@@ -26,7 +26,9 @@ export function kopfzeilenKasse(input: {
 }): number | null {
   const eigen = eigenesKopfzeilenTeamId(input.gameState, input.selectedTeamId, input.activeOwnerId);
   if (!eigen) return null;
-  if (eigen === input.selectedTeamId && input.ausStandRow != null) return input.ausStandRow;
+  // Zuerst der geladene Spielstand, die Saisonzeile nur als Ersatz: sie kommt aus einem eigenen Feed und kann nachhinken
+  // (oder gerade die Vorsaison zeigen) — dann stand oben die alte Kasse (Rundgang 4, N1).
   const kasse = input.gameState.teams.find((t) => t.teamId === eigen)?.cash;
-  return typeof kasse === "number" ? kasse : null;
+  if (typeof kasse === "number") return kasse;
+  return eigen === input.selectedTeamId ? input.ausStandRow ?? null : null;
 }

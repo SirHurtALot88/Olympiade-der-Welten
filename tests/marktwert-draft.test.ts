@@ -64,7 +64,10 @@ function mensch1(s: ReturnType<typeof frischerSave>) {
   dienst.laufeKiZuege({ persistence, saveId: s.saveId, maxPicks: 500 });
   const gs = s.lade();
   const sicht = ansicht.baueLigaDraftAnsicht({ gameState: gs, saveId: s.saveId, betrachterTeamId: s.menschTeamId, vorschau: 0 })!;
-  const playerId = sicht.mein!.vorschlag[0]!;
+  // Der erste Vorschlag, bei dem Marktwert und Leistungswert auseinanderliegen (sonst waere der Test blind); im alten Stempel gibt es keinen, dann der erste.
+  const playerId =
+    sicht.mein!.vorschlag.find((id) => Math.abs(sicht.spieler[id]!.marktwert - gs.players.find((p) => p.id === id)!.marketValue) > 0.01) ??
+    sicht.mein!.vorschlag[0]!;
   const karte = sicht.spieler[playerId]!;
   const ergebnis = dienst.bucheMenschPick({ persistence, saveId: s.saveId, teamId: s.menschTeamId, playerId, erwarteteNr: sicht.stand });
   return { gs, playerId, karte, ergebnis };

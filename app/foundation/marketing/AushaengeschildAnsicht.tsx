@@ -4,22 +4,22 @@
  * AUSHAENGESCHILD (23.11., Mockup public/mockups/marketing-werbeklausel-aushaengeschild-23-11.html, Ansichten „Marketing-Seite“ und
  * „Mehrspieler“). Die sechs besten Spieler mit Marketability, Werbegeld und Team-Anteil jetzt und als Gesicht (+25 %, +8 Punkte), die Wirkung
  * auf das Team (Netz und 65 % gelten weiter), Marken KI-WAHL und VORSAISON, Bestaetigen sperrt bis Saisonende, Kachel „Vorlieben wachsen“.
- * Alle Zahlen kommen aus `gesichtKandidaten` (dieselbe Rechnung wie die KI-Wahl und die Buchung). Geschrieben wird nur ueber den Server
+ * Alle Zahlen kommen aus `marketingBotschafterKandidaten` (dieselbe Quelle wie die Marketing-Ansicht und die Buchung). Geschrieben wird nur ueber den Server
  * (`POST /api/marketing`, Schreibpruefung am Team); andere Menschen sehen die Seite des aktiven Teams nur, wenn es ihr eigenes ist.
  */
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState, type CSSProperties } from "react";
+import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 
 import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { gesichtKandidaten, gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
+import { gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
-import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
-import { moralOhneWerbung } from "@/lib/morale/player-morale-service";
+import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 
 const MINUS = "−";
@@ -57,17 +57,19 @@ export type AushaengeschildAnsichtProps = {
   /** Darf der Aufrufer fuer dieses Team schreiben (eigener Manager)? Sonst nur lesen. */
   kannSchreiben: boolean;
   startWahl?: string | null;
+  /** Klick auf einen Spielernamen. */
+  onOpenPlayer?: (playerId: string) => void;
 };
 
-export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, kannSchreiben, startWahl = null }: AushaengeschildAnsichtProps) {
+const moralText = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "±0");
+
+export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, kannSchreiben, startWahl = null, onOpenPlayer }: AushaengeschildAnsichtProps) {
   const aktiv = werbeklauselAktiv(gameState);
   const stempel = gueltigerMarketingStempel(gameState);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
-  const kandidaten = useMemo(
-    () => (aktiv ? gesichtKandidaten(gameState, teamId, (id) => moralOhneWerbung(gameState, id, teamId)) : []),
-    [aktiv, gameState, teamId],
-  );
+  // Dieselbe Quelle wie die Marketing-Ansicht und die Buchung (eingefrorene Moral, Verletzung, Deckel).
+  const kandidaten = useMemo(() => (aktiv ? marketingBotschafterKandidaten(gameState, teamId) : []), [aktiv, gameState, teamId]);
   const kader = useMemo(() => new Map(kaderEinesTeams(gameState, teamId).map((k) => [k.player.id, k.player] as const)), [gameState, teamId]);
   const ki = aktiv ? kiAushaengeschild(gameState, teamId) : null;
   const gewaehlt = aktiv ? gewaehltesAushaengeschild(gameState, teamId) : null;
@@ -123,7 +125,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
       <section className="fin-pan" aria-label="Markenbotschafter wählen">
         <div className="fin-pk">
           <h2>Markenbotschafter der Saison</h2>
-          <span className="fin-hin">eines unter deinen sechs besten Spielern · Zeile anklicken, rechts bestätigen</span>
+          <span className="fin-hin">einer deiner sechs besten Spieler · Zeile anklicken, rechts bestätigen</span>
           <span className="fin-sp" />
         </div>
         <div className="fin-kb">
@@ -174,23 +176,25 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                   aria-pressed={istSel}
                 >
                   <span className="mk-name">
-                    <b>{p?.name ?? k.playerId}</b>
+                    <b><MarketingName id={k.playerId} name={p?.name ?? k.playerId} onOpenPlayer={onOpenPlayer} /></b>
                     <small>
                       <i className="mk-kl" />
                       <KlassenFarbTag className={p?.className} mitAchse={false} /> · {p?.race}
                       {k.playerId === ki ? <span className="mk-marke is-neu">KI-WAHL</span> : null}
                       {k.playerId === vorsaison ? <span className="mk-marke">VORSAISON</span> : null}
-                      {fest ? <span className="mk-marke is-po">{gewaehlt?.von === "ki" ? "KI" : "AUSHÄNGESCHILD"} · GESPERRT</span> : null}
+                      {fest ? <span className="mk-marke is-po">{gewaehlt?.von === "ki" ? "KI" : "MARKENBOTSCHAFTER"} · GESPERRT</span> : null}
                     </small>
                   </span>
                   <Gr gross={String(Math.round(k.jetzt.marketability))} />
                   <Gr gross={C1(k.jetzt.werbegeld)} klein={`${z2(k.jetzt.werbegeld / SPT)} C / Spieltag`} />
-                  <Gr gross={`${k.jetzt.teamAnteilProzent} %`} klein={k.jetzt.netzGreift ? <span className="ag-netz">Netz greift</span> : undefined} />
+                  <Gr gross={`${k.jetzt.teamAnteilProzent} %`} klein={k.jetzt.netzGreift ? <span className="ag-netz">{k.jetzt.star ? "gedeckelt" : "Netz greift"}</span> : undefined} />
                   <Gr gross={C1(k.alsGesicht.werbegeld)} klein={`${vz2(k.alsGesicht.werbegeld - k.jetzt.werbegeld)} C`} />
                   <Gr
                     gross={`${k.alsGesicht.teamAnteilProzent} %`}
                     klein={
-                      k.alsGesicht.teamAnteilRoh > k.alsGesicht.teamAnteilGrenze && k.jetzt.teamAnteilRoh >= k.jetzt.teamAnteilGrenze ? (
+                      k.alsGesicht.star ? (
+                        "Satz bleibt gleich"
+                      ) : k.alsGesicht.teamAnteilRoh > k.alsGesicht.teamAnteilGrenze && k.jetzt.teamAnteilRoh >= k.jetzt.teamAnteilGrenze ? (
                         <span className="ag-netz">Grenze {k.alsGesicht.teamAnteilGrenze} %: +8 ohne Wirkung</span>
                       ) : (
                         `${k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent >= 0 ? "+" : MINUS}${Math.abs(k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent)} Pkt`
@@ -206,21 +210,21 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                       </>
                     }
                   />
-                  <Gr gross={`+${k.alsGesicht.moralZuschlag}`} klein={k.alsGesicht.moralZuschlag !== k.jetzt.moralZuschlag ? `vorher +${k.jetzt.moralZuschlag}` : "unverändert"} />
+                  <Gr gross={moralText(k.alsGesicht.moralZuschlag)} klein={k.alsGesicht.moralZuschlag !== k.jetzt.moralZuschlag ? `vorher ${moralText(k.jetzt.moralZuschlag)}` : "unverändert"} />
                 </button>
               );
             })}
           </div>
         </div>
         <div className="fin-kf">
-          <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
+          <span>„jetzt“ = ohne Markenbotschafter, „als Markenbotschafter“ = Werbegeld +25 %{aktuell.jetzt.star ? "; der Satz fürs Team bleibt gleich, ein hoher Satz ärgert ihn nur halb so stark" : " und Team-Anteil +8 Punkte"}. Spieltagswerte klein darunter.</span>
           <span className="fin-sp" />
-          <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
+          <span>{aktuell.jetzt.star ? "Grenze vom Gehalt: 15 / 20 / 24 % je Werbesatz, mal Form, nie über 25 %." : `Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze ${teamAnteilMaxFuer(gameState)} % gelten weiter.`}</span>
         </div>
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">
         <div className="fin-pk">
-          <h2>{spieler?.name ?? "Spieler"} als Markenbotschafter</h2>
+          <h2>{spieler ? <MarketingName id={spieler.id} name={spieler.name} onOpenPlayer={onOpenPlayer} /> : "Spieler"} als Markenbotschafter</h2>
           <span className="fin-sp" />
           <span className="fin-hin">Vorschau</span>
         </div>
@@ -229,28 +233,36 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             <div className="mk-frage">
               <h4>{C1(aktuell.jetzt.werbegeld)} → {C1(aktuell.alsGesicht.werbegeld)} Werbegeld</h4>
               <p className="mk-klein">
-                +25 % je Saison · Team-Anteil {aktuell.jetzt.teamAnteilProzent} → {aktuell.alsGesicht.teamAnteilProzent} %
+                +25 % je Saison · {aktuell.jetzt.star ? `Satz ${aktuell.jetzt.teamAnteilProzent} %, bei allen gleich` : `Team-Anteil ${aktuell.jetzt.teamAnteilProzent} → ${aktuell.alsGesicht.teamAnteilProzent} %`}
                 {dTeamText(aktuell.alsGesicht.ansTeam - aktuell.jetzt.ansTeam)}
               </p>
             </div>
-            <div className="mk-frage">
-              <h4>Team-Anteil mit Wahl</h4>
-              <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
-              {aktuell.alsGesicht.bausteine.map((b) => (
-                <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
-                  <span>{b.label}: {b.text}</span>
-                  <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
-                </div>
-              ))}
-              <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
-            </div>
+            {aktuell.jetzt.star ? (
+              <div className="mk-frage">
+                <h4>Moral durch den Satz</h4>
+                <div className="mk-zl"><span>jetzt</span><b className="bc-t">{moralText(aktuell.jetzt.satzMoral)}</b></div>
+                <div className="mk-zl ag-neu"><span>als Markenbotschafter</span><b className="bc-t">{moralText(aktuell.alsGesicht.satzMoral)}</b></div>
+              </div>
+            ) : (
+              <div className="mk-frage">
+                <h4>Team-Anteil mit Wahl</h4>
+                <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
+                {aktuell.alsGesicht.bausteine.map((b) => (
+                  <div className={`mk-zl${b.id === "gesicht" ? " ag-neu" : ""}`} key={b.id}>
+                    <span>{b.label}: {b.text}</span>
+                    <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte).toLocaleString("de-DE")}`}</b>
+                  </div>
+                ))}
+                <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
+              </div>
+            )}
             <div className="mk-frage ag-kachel" data-testid="ag-vorlieben">
               <h4>Vorlieben wachsen</h4>
               <p className="mk-klein">
                 {zweiteSaison
                   ? <>Zweite Saison in Folge. Nach dem Saisonwechsel zählt die Klasse <b><KlassenFarbTag className={spieler?.className} mitAchse={false} /></b> zu den Vorlieben der Fans (ein Zugang je Team, nur Klassen; ein neuer ersetzt den früheren).</>
                   : vorsaison
-                    ? <>Anderes Gesicht als in der Vorsaison ({kader.get(vorsaison)?.name ?? "früherer Spieler"}): der Zähler beginnt neu bei 1 von 2.</>
+                    ? <>Anderer Markenbotschafter als in der Vorsaison ({kader.get(vorsaison)?.name ?? "früherer Spieler"}): der Zähler beginnt neu bei 1 von 2.</>
                     : <>Erste Wahl dieses Teams: Zähler 1 von 2.</>}
               </p>
               <div className="ag-zaehler">
@@ -263,7 +275,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             <div className="mk-frage ag-kachel">
               <h4>Regeln</h4>
               <p className="mk-klein">
-                Einmal je Saison, nur unter den besten sechs, nur vor dem ersten Spieltag. <b>Verletzt:</b> der Zuschlag eines verletzten Gesichts ruht (Werbegeld zählt zur Hälfte). Andere Menschen sehen die Wahl, setzen kann sie nur der Manager des Teams.
+                Einmal je Saison, nur unter den besten sechs, nur vor dem ersten Spieltag. <b>Verletzt:</b> der Zuschlag eines verletzten Markenbotschafters ruht (Werbegeld zählt zur Hälfte). Andere Menschen sehen die Wahl, setzen kann sie nur der Manager des Teams.
               </p>
             </div>
           </div>

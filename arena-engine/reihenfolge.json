@@ -629,6 +629,13 @@
       "inhalt": "Wettessen: Teilnehmerbild, Menue des Spieltags (W-F2), vier Zonen"
     },
     {
+      "datei": "45-16-wettessen-iso-band.js",
+      "anker": "  // <hash-aus> WETTESSEN ISO",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: isometrische Festhalle mit Band (Ansichts-Schalter, Standard alt); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
@@ -655,6 +662,51 @@
       "davor": 0,
       "disziplinen": ["showcase"],
       "inhalt": "Showcase: isometrische Buehne (Raute des Kerns, gebackene Halle, Jurypult mit fuenf Plaetzen, Publikum, Regie-Kamera); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-10-fechten-iso-planke.js",
+      "anker": "  // <hash-aus> FECHTEN ISO-PLANKE",
+      "davor": 0,
+      "disziplinen": [
+        "fechten"
+      ],
+      "inhalt": "Fechten: isometrische Planke ueber dem Schlund (Wortgefecht-Blasen, Front, Gunst, Durchgangs-Sturz, Kamera, Enthuellungstakt); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-11-breaking-iso-kerker.js",
+      "anker": "  // <hash-aus> BREAKING ISO-KERKER",
+      "davor": 0,
+      "disziplinen": [
+        "breaking"
+      ],
+      "inhalt": "Breaking: isometrischer Kerker (Paar mit Geraet in der Faust, Bank, Tafel), Standard, Rueckweg ?breaking=alt bzw. localStorage olyBreakingIso=0; nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-12-tennis-iso-court.js",
+      "anker": "  // <hash-aus> TENNIS ISO-COURT",
+      "davor": 0,
+      "disziplinen": [
+        "tennis"
+      ],
+      "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-13-schach-iso-saal.js",
+      "anker": "  // <hash-aus> SCHACH ISO-SAAL",
+      "davor": 0,
+      "disziplinen": [
+        "speed-schach"
+      ],
+      "inhalt": "Speed-Schach: isometrischer Schachsaal (Tische, Iso-Brett, Steine, Uhr, Spielerfiguren, Kamera, Brett-Tafeln); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-14-eiskunstlauf-iso.js",
+      "anker": "  // <hash-aus> EISKUNSTLAUF ISO",
+      "davor": 0,
+      "disziplinen": [
+        "eiskunstlauf"
+      ],
+      "inhalt": "Eiskunstlauf Basisfassung auf der gemalten Iso-Buehne (22.12.): Eishalle, Publikum, Kampfgericht, Kiss-and-Cry, Figuren mit Sprung/Pirouette/Sturz, Kamera, Tafeln. Nur Anzeige (hash-aus), Rueckweg ?eisiso=0."
     },
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
@@ -736,6 +788,24 @@
         "kern"
       ],
       "inhalt": "TDM-Buehne P4: gemalte Arena (Atlas: Sandboden aus PixelLab-Bildern, Tribuene mit Publikum, Mauer), Requisiten (Saeulen, Barrikaden, Kessel), Tore, Kabine, Effekt-Blaetter; nur mit Stempel arenaKern"
+    },
+    {
+      "datei": "61-22-battlefield-iso.js",
+      "anker": "  // <hash-aus> BATTLEFIELD ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": [
+        "battlefield"
+      ],
+      "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Standard; Rueckweg ?bfAnsicht=alt): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
+    },
+    {
+      "datei": "61-23-minidm-iso.js",
+      "anker": "  // <hash-aus> MINI-DM ISO (22.12., 61-23)",
+      "davor": 0,
+      "disziplinen": [
+        "mini-dm"
+      ],
+      "inhalt": "Mini-DM in der Raute (hash-aus, nur Darstellung, Standard; ?mdAnsicht=alt): die Grube mit Publikum und Gitter, Figuren, Schlaege, Geschosse, Schutz, K.o., Schilder"
     },
     {
       "datei": "61-01-kern-boden-kulisse-ton.js",
@@ -841,6 +911,42 @@
       "davor": 0,
       "disziplinen": ["kern"],
       "inhalt": "Kern-Regie P5 (hash-aus): reine Funktion Ereignisse + Uhr -> Einstellung (Prioritaet, Ansage 1 s vorher, Mindestdauer 2 s, 3 s zwischen harten Schnitten, drei Naehen, kleines Fenster, knappes Ende, freier Modus)"
+    },
+    {
+      "datei": "61-30-kern-feld-iso.js",
+      "anker": "  // <hash-aus> FELD-ISO (22.12.): gemeinsame Iso-Buehne fuer die Feldspiele; reine Anzeige, kein rr(), kein Schreibzugriff auf Spielerobjekte; zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Feld-Iso (22.12., hash-aus): gemeinsame Iso-Buehne der Feldspiele (Anmeldung je Disziplin, Umrechnung, Folgekamera, Figuren/Schilder, Schalter)"
+    },
+    {
+      "datei": "61-31-football-iso.js",
+      "anker": "  // <hash-aus> FOOTBALL ISO (22.12.): Football auf der Feld-Iso-Buehne (61-30) nach Mockup football-varianten-15-12 (Format A); reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "football"
+      ],
+      "inhalt": "Football Iso (22.12., hash-aus): Stadion, Feld, Linien, Torpfosten, Ball, Schiedsrichter auf der Feld-Iso-Buehne"
+    },
+    {
+      "datei": "61-32-basketball-iso.js",
+      "anker": "  // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball Iso (22.12., hash-aus): Halle, Parkett, Zuschauer, Koerbe, Ball, Aktionen auf der Feld-Iso-Buehne"
+    },
+    {
+      "datei": "61-32-hockey-iso.js",
+      "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "hockey"
+      ],
+      "inhalt": "Hockey Iso (22.12., hash-aus): Halle, Eis, Bande, Tore, Strafbank, Puck, Aktionen auf der Feld-Iso-Buehne; Lesesonde hockeyIsoStand"
     },
     {
       "datei": "62-01-bahn-art-kopf.js",
@@ -998,10 +1104,17 @@
     },
     {
       "datei": "63-11-takeshi-mechanik.js",
-      "anker": "  // <hash-aus> TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
+      "anker": "  // TAKESHI-MECHANIK (Iso-Bau Scheibe 3a",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi-Mechanik (hash-aus, Scheibe 3a, reine Rechnung): tkPoolRennen (Wellen, Stationen O01 bis O04 je Laeufer: Zeit, Versuche, Nerven, Wartezeit, Hilfe, Weg, Zielzeit, Platz), Adapter tkPoolLaeufer, Stempel-Leser tkPoolAn, Sonden sondenTkPool (tkPoolRennen, tkPoolKarte)"
+    },
+    {
+      "datei": "63-12-takeshi-live.js",
+      "anker": "  // ==================== TAKESHI POOL: LIVE-RENNEN",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi-Pool live (Scheibe 6, nur mit Stempel takeshiPool=pool): Rechnung beim Rennbau, Uhr/Ziel/Punkte aus demselben Ergebnis, Iso-Zeichnung je Welle"
     },
     {
       "datei": "61-15-takeshi-iso-welt.js",
@@ -1012,7 +1125,7 @@
     },
     {
       "datei": "61-16-takeshi-iso-zeitplan.js",
-      "anker": "  // <hash-aus> TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
+      "anker": "  // TAKESHI ISO-ZEITPLAN (Iso-Bau Scheibe 2",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi Iso-Zeitplan (hash-aus, Scheibe 2): Fegearm-Takt, Spuren der acht Laeufer durch Fegearm, Gabelung, Kanone, Mauer, Ziel, Regie-Spur, Plan-Pruefung"
@@ -1073,12 +1186,20 @@
       "disziplinen": ["climbing"],
       "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
+    {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
       "davor": 0,
       "disziplinen": ["bahn"],
       "inhalt": "zeichneSpurt (Zeichnen aller Bahn-Disziplinen; Requisiten, Tafeln und Leisten je Disziplin in den EIGEN-Modulen), Streckenband"
+    },
+    {
+      "datei": "65-03-spurt-iso.js",
+      "anker": "  // <hash-aus> SPURT ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": ["spurt"],
+      "inhalt": "Spurt: Huerdenlauf auf der isometrischen Bahn (spiIsoAn/spiZeichnen), reine Anzeige hinter dem Schalter spurtAnsicht"
     },
     {
       "datei": "70-01-ui-effekte-zeit-livestand.js",

@@ -1,3 +1,5 @@
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
+import { transferQuelleText } from "@/lib/finance/kontoauszug-texte";
 import type { ContractShape, GameInboxItem, TeamControlMode } from "@/lib/data/olyDataTypes";
 import type { PlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -49,7 +51,8 @@ export function getTransferSourceLabel(source: string | null | undefined) {
     nula_mascot_rule_sell: "Nula-Sonderregel (Abgabe)",
   };
 
-  return labels[source] ?? source.replaceAll("_", " ");
+  // Alle übrigen Quellen (Saisonlauf, KI, Angebote, Vertragsende) wie im Kontoauszug, nie roh (Rundgang 3, W13).
+  return labels[source] ?? transferQuelleText({ source, transferType: "buy" });
 }
 export function formatMoney(value: number) {
   // Clamp a magnitude that rounds to zero so we never render "-0,0".
@@ -110,7 +113,7 @@ export function formatGamePhaseLabel(phase?: string | null) {
   if (phase === "season_end_management") return "Training / Ziele";
   if (phase === "transfer_sell_phase") return "Verkaufsfenster";
   if (phase === "transfer_buy_phase") return "Kaufphase";
-  if (phase === "lineup_setup") return "Lineup Setup";
+  if (phase === "lineup_setup") return "Aufstellung";
   if (phase === "next_season_ready") return "Nächste Saison bereit";
   if (phase === "transfer_window") return "Transferfenster";
   if (phase === "setup") return "Vorbereitung";
@@ -432,6 +435,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   active_player_not_in_save: "Spieler gehört nicht zu diesem Spielstand.",
   active_player_not_in_season: "Spieler ist in dieser Saison nicht gemeldet.",
   active_player_not_in_team: "Spieler gehört nicht zu diesem Team.",
+  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
   active_player_referenced_in_lineup: "Spieler steht noch in einer Taktik.",
   active_player_salary_missing: "Gehalt des Spielers fehlt.",
   contract_length_override_in_effect: "Mehrjahresvertrag weicht vom Standard ab.",
@@ -463,10 +467,11 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   preview_only_contract_negotiation: "Verhandlungssimulation — finaler Kauf über „Kauf bestätigen“.",
   previous_rejected_offer_reduces_trust: "Spieler ist nach der letzten Runde noch angefressen und verhandelt härter.",
   prisma_sell_buyout_schedule_approximated: "Buyout-Staffel ist näherungsweise berechnet.",
-  recently_sold_same_preseason: "Verkauft (auch durch Vertragsende) — Rückkauf in diesem Transferfenster gesperrt.",
+  recently_sold_same_preseason: "Verkauft — Rückkauf in diesem Transferfenster gesperrt.",
   recently_sold_same_preseason_override: "Rückkauf-Sperre der Preseason per Admin-Freigabe umgangen.",
   retreat_after_counter_affront: "Nach dem Affront zieht sich der Spieler aus der Verhandlung zurück.",
   roster_limit_reached: "Kader ist bereits voll (Entwicklungsplätze nur für Spieler bis 23).",
+  player_zugesagt_anderswo: "Er hat sich schon mit einem anderen Klub geeinigt.",
   salary_demand_missing: "Gehaltsforderung fehlt.",
   salary_source_missing: "Gehaltsbasis fehlt.",
   sale_price_missing: "Verkaufspreis fehlt.",
@@ -492,13 +497,22 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   player_returns_to_free_agent_pool: "Ohne Verlängerung geht der Spieler auf den Markt.",
   vertragsentscheidung_nachgeholt: "Vertragsentscheidung aus einer früheren Saison wird nachgeholt.",
   in_season_renewal_min_length_2: "Mitten in der Saison zählt die laufende Saison mit — eine Verlängerung braucht mindestens 2 Saisons.",
+  early_renewal_max_length: "Sein Vertrag läuft schon die vollen 5 Saisons — länger geht nicht.",
+  early_renewal_already_done: "Gerade erst verlängert — vorzeitig geht es erst nächste Saison wieder.",
+  early_renewal_must_extend: "Die neue Laufzeit muss länger sein als der laufende Vertrag.",
+  early_renewal_player_unhappy: "Will nicht vorzeitig verlängern: unzufrieden, denkt an Abschied.",
+  early_renewal_salary_below_current: "Unter dem heutigen Gehalt unterschreibt er nicht vorzeitig.",
   in_season_renewal_already_done: "Dieser Spieler wurde in dieser Saison schon verlängert — einmal je Spieler und Saison.",
   in_season_renewal_draft_s1: "Draft-Picks haben in Saison 1 feste Konditionen — verhandelt wird erst am Ende von Saison 1.",
+  vorvertrag_unterschrieben: "Er hat schon woanders zugesagt und wechselt zum Saisonende ablösefrei.",
+  vorvertrag_besseres_angebot: "Er hat ein besseres Angebot von einem anderen Klub. Mehr Gehalt nötig.",
   in_season_renewal_season_over: "Alle Spieltage sind gespielt — die Entscheidung fällt im Saisonende-Fenster.",
   in_season_renewal_disabled: "Verlängern mitten in der Saison ist abgeschaltet — es geht im Saisonende-Fenster.",
   in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",
   morale_contract_length_limited: "Die Moral begrenzt die Laufzeit — wähle eine kürzere.",
   morale_refuses_extension: "Der Spieler lehnt eine Verlängerung aktuell ab (Moral).",
+  vertrag_freigegeben: "Der Klub hat ihn freigegeben. Erst zurücknehmen, dann verlängern.",
+  unter_schmerzgrenze: "So weit unter seinem heutigen Gehalt verlängert er nicht.",
   morale_refuses_former_team: "Der Spieler will nicht zum früheren Team zurück.",
   salary_expectation_high: "Die Forderung liegt deutlich über dem heutigen Gehalt.",
   contract_expiring: "Vertrag läuft aus.",
@@ -521,9 +535,12 @@ export function formatNegotiationSignalLabel(value: string) {
   const sperre = /^player_sold_this_season_unavailable:(sell|contract_exit):([^:]+):([^:]+)$/.exec(value);
   if (sperre) {
     const nr = (id: string) => /(\d+)\s*$/.exec(id)?.[1] ?? id;
-    const art = sperre[1] === "contract_exit" ? "Verkauft (Vertragsende)" : "Verkauft";
-    return `${art} in Saison ${nr(sperre[2]!)} — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} verfügbar.`;
+    if (sperre[1] === "contract_exit") {
+      return `Ihr habt den Vertrag in Saison ${nr(sperre[2]!)} aufgelöst — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} für euch verfügbar.`;
+    }
+    return `Verkauft in Saison ${nr(sperre[2]!)} — erst wieder ab Transferfenster Saison ${nr(sperre[3]!)} verfügbar.`;
   }
+  if (istFrischVerlaengertGrund(value)) return `${frischVerlaengertText(value)}.`;
   const label = NEGOTIATION_SIGNAL_LABELS[value];
   if (label) {
     return label;

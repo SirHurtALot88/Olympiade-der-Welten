@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
@@ -29,6 +30,7 @@ import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { ensureLocalFormCardsForSeason } from "@/lib/lineups/legacy-lineup-modifiers";
 import { LOCAL_TRANSFER_WINDOW_PHASE } from "@/lib/market/transfer-window-policy";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import {
   createLocalTransfermarktRunContext,
@@ -472,6 +474,7 @@ function buildCurrentMoraleState(gameState: GameState): PlayerMoraleState[] {
         inactiveSeasons: 0,
         reasons: morale.reasons,
         contractIntent: morale.contractIntent,
+        ...(morale.ereignisPunkte ? { ereignisPunkte: morale.ereignisPunkte } : {}),
       },
     ];
   });
@@ -870,6 +873,7 @@ function applyFastLocalSell(input: {
   const player = gameState.players.find((entry) => entry.id === input.rosterEntry.playerId) ?? null;
   const team = gameState.teams.find((entry) => entry.teamId === input.teamId) ?? null;
   if (!player || !team || input.rosterEntry.teamId !== input.teamId) return false;
+  if (istUnverkaeuflich(gameState, player.id) || istFrischVerlaengert(gameState, player.id)) return false;
   const economy = resolvePlayerEconomyContract({ player, rosterEntry: input.rosterEntry });
   const saleFactorBreakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, input.rosterEntry);
   const salePrice = normalizeVisibleRosterMoney(saleFactorBreakdown.salePrice, economy.marketValue) ?? 0;

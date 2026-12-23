@@ -1,12 +1,21 @@
 # Ligageld und Luxusabgabe-Linien 1,15/1,35 (Stempel `ligageld`, Chris 20.12., Bundesliga-Art 21.12.)
 
+> **Seit 22.12. (Stempel `geldVerteilung`, nur neue Spiele):** Liga 2 bekommt von den festen Einnahmen mehr (unsere Liga, Brumeval und Vesperia 2:1,5), TV Aurelien 3,2. Siehe `docs/regeln/geld-verteilung.md`.
+
 **Anlass:** Gehaltskonzept Schritt 1 und 1b (Papier `/mnt/project-files/transferwelt/gehalt-ligageld-fable-20-12.md`, Abschnitt 15.4/15.6/15.9, Speicher `gehalt-ligageld-konzept.md`). Das Geld einer Liga hängt an Weltwirtschaft und Kontinent, nicht an den Gehältern; die Gehälter stellen sich darauf ein (spätere Schritte). Chris 20.12. 22:04: „ich will das mal ingame testen“, deshalb **nur neue Spiele**.
 
-## Drei Werte (Chris 21.12.: „dann macht das doch genauso wie in der Bundesliga und nicht wie in der Premier League“)
+## Vier Werte (Chris 21.12.: „dann macht das doch genauso wie in der Bundesliga und nicht wie in der Premier League“)
 
-Der Stempel hat seit 21.12. **drei Werte**; die Entscheidung „Bundesliga pur“ steht im Papier Abschnitt 15.10, Speicher `ligageld-bundesliga-weg.md`.
+Der Stempel hat seit 21.12. **vier Werte**; die Entscheidung „Bundesliga pur“ steht im Papier Abschnitt 15.10, Speicher `ligageld-bundesliga-weg.md`.
 
-- **`wertung` (Standard fuer neue Spiele, Bundesliga pur):** Sockel 50 % gleich fuer alle Klubs der Liga; die andere Haelfte nach der **Fuenfjahreswertung ueber beide Ligen**, Gewichte **5:4:3:2:1, juengste Saison zuerst** (`LIGAGELD_WERTUNG_GEWICHTE`; die echte Bundesliga-Gewichtung ist nicht offiziell bestaetigt). Ein Platz in Liga 2 zaehlt als **Groesse der Liga 1 plus Platz** (`ligageldGesamtPlatz`), fehlende Saisons eines Klubs werden ausgelassen (Gewichte nach Alter der Saison, Mittelwert ueber die vorhandenen). Der **Rang gilt innerhalb der Liga, in der der Klub die laufende Saison spielt** (`ligageldWertungsRang`); gleiche Wertungszahl teilt sich den Mittelwert der Plaetze, ein Klub ohne Wertung zaehlt wie der Durchschnitt, die Summe der Raenge ist n(n+1)/2 (die Summe des Ligagelds der Liga bleibt). Gewicht des Platzgelds ist dieselbe Gerade wie beim Preisgeld (`preisgeldGewicht`, 2 bis 0): der Beste der Wertung bekommt mit dem Sockel das Dreifache des Letzten.
+- **`laufend` (Standard fuer neue Spiele, Chris 21.12. abends):** Frage „Wieso ist Saison 1 fuer alle gleich?“, Antwort „S1 nach Ergebnis von S1 und S2 dann nach S2+S1, also die aktuelle plus die 4 letzten“. Alles wie `wertung`, aber die **laufende Saison zaehlt mit Gewicht 5**, danach die vier letzten Vorjahre mit 4:3:2:1 (`ligageldWertungsZahl([jetzt, v1, v2, v3, v4])`, dieselben Gewichte, die Stelle 0 ist jetzt die laufende Saison).
+  - **Je Spieltag nach der Tabelle von heute:** `ligageldWertungsRang` liest Punkte (dann Verhaeltnis) aus `seasonState.standings`, Gleichstand teilt den Mittelwert der Plaetze, Liga 2 zaehlt Groesse der Liga 1 plus Platz. Der Betrag je Spieltag (`ligageldLaufendJahr`, zu 1/N) aendert sich also mit der Tabelle; die Summe der Liga bleibt gleich (Summe der Raenge n(n+1)/2).
+  - **Vor dem ersten gewerteten Spieltag** (kein Eintrag in `matchdayResults` der Saison) gibt es keine Tabelle: nur die Vorjahre zaehlen (4:3:2:1), in Saison 1 steht jeder auf der Ligamitte. Nach dem ersten Spieltag zaehlt in Saison 1 schon die Tabelle von Saison 1.
+  - **Planung** (Vorstand, Kredit, KI-Kauf): Sockel plus Platzgeld nach den **Vorjahren allein** (`ligageldPlanungsJahr`, `ligageldVorjahreRang`), also ueber die ganze Saison stabil und vorsichtig (die Tabelle von heute taucht nur in der Auszahlung auf, nicht im Plan); Saison 1: Ligamitte fuer alle.
+  - **Ausland:** Marke `schattenWelt.ligageldLaufend`; `ligageldWertungsPlaetzeVon(welt, saison, true)` nimmt die Schnell-Wertung der laufenden Saison (Gewicht 5) plus vier Vorjahre; gebucht wird dort weiter einmal im Jahresabschluss.
+  - **Anzeige:** TV-Gelder-Hover (`tvGeldNotiz`, Modus `laufend`): „Rang x in der Wertung aus laufender Saison und vier Vorjahren“.
+  - **Messung (Modell, kein Spiel):** `node scripts/miss-ligageld-laufend.mjs` (20+20 Klubs, 3 Auf/Ab, 38 Spieltage, 200 Saaten): Klassenerhalt der Aufsteiger 39 bis 41 % (`wertung` 39 bis 41 %), sofort zurueck 50 bis 56 % (gleich), Einnahmen Bester : Letzter 2,95 (`wertung` 3,00). Die laufende Saison aendert den Fahrstuhl in diesem Modell also nicht; sie macht nur die Einnahmen schon in Saison 1 leistungsabhaengig. Messung am echten Spiel nur nach Chris' Ja.
+- **`wertung` (Rueckweg `OLY_LIGAGELD=wertung`, Bundesliga pur nur mit Vorjahren, #2809):** Sockel 50 % gleich fuer alle Klubs der Liga; die andere Haelfte nach der **Fuenfjahreswertung ueber beide Ligen**, Gewichte **5:4:3:2:1, juengste Saison zuerst** (`LIGAGELD_WERTUNG_GEWICHTE`; die echte Bundesliga-Gewichtung ist nicht offiziell bestaetigt). Ein Platz in Liga 2 zaehlt als **Groesse der Liga 1 plus Platz** (`ligageldGesamtPlatz`), fehlende Saisons eines Klubs werden ausgelassen (Gewichte nach Alter der Saison, Mittelwert ueber die vorhandenen). Der **Rang gilt innerhalb der Liga, in der der Klub die laufende Saison spielt** (`ligageldWertungsRang`); gleiche Wertungszahl teilt sich den Mittelwert der Plaetze, ein Klub ohne Wertung zaehlt wie der Durchschnitt, die Summe der Raenge ist n(n+1)/2 (die Summe des Ligagelds der Liga bleibt). Gewicht des Platzgelds ist dieselbe Gerade wie beim Preisgeld (`preisgeldGewicht`, 2 bis 0): der Beste der Wertung bekommt mit dem Sockel das Dreifache des Letzten.
   - **Alles fliesst je Spieltag zu 1/N** (`ligageldLaufendJahr` in `topfGrundJahr`); **am Saisonende gibt es kein Preisgeld** (`ligageldPreisgeldZeile` liefert `null`). Der Klub kennt sein Ligageld vor dem ersten Spieltag.
   - **Erste Saison eines neuen Spiels: noch keine Plaetze, alle bekommen die Ligamitte.**
   - **Keine Sonderregel fuer Auf- und Absteiger** (Chris 21.12. 00:18): wer aufsteigt, steht mit 20 plus Platz unten in der neuen Liga, wer absteigt, oben in Liga 2. Die bekannte Folge (Modell: etwa 25 % der Aufsteiger halten die Klasse, 45 % der Absteiger sind sofort wieder oben, „Fahrstuhl“) wird in der Messung am Spiel geprueft.
@@ -15,9 +24,9 @@ Der Stempel hat seit 21.12. **drei Werte**; die Entscheidung „Bundesliga pur�
 - **`neu` (Preisgeld, Rueckweg `OLY_LIGAGELD=neu`):** die Fassung von #2788, unten unter „Regel“ beschrieben.
 - **`alt`:** der alte Sponsor-Topf (Rueckweg `OLY_LIGAGELD=alt`, Notbremse `alt-sofort`).
 
-**Nur neue Spiele.** Ein Spiel mit Marke `ursprung: "neu"` (als Preisgeld-Spiel angelegt) bleibt beim Preisgeld und schaltet **nie** auf `wertung`; ein `wertung`-Spiel kann per Schalter auf `neu` oder `alt` zurueck (ab dem naechsten gewerteten Spieltag; wechselt man mitten in der Saison von `wertung` auf `neu`, bekommt der Klub das Preisgeld am Ende voll, der Notfall-Weg rechnet nicht anteilig). `ligageldGilt(wert)` ist die eine Abfrage fuer Linien, Schutz- und Bagatellgrenze (`!== "alt"`).
+**Nur neue Spiele.** Ein Spiel mit Marke `ursprung: "neu"` (als Preisgeld-Spiel angelegt) bleibt beim Preisgeld und schaltet **nie** auf `wertung`/`laufend`; ein als `wertung` angelegtes Spiel schaltet nie auf `laufend`; ein `laufend`-Spiel kann per Schalter auf `wertung`, `neu` oder `alt` zurueck; ein `wertung`-Spiel kann per Schalter auf `neu` oder `alt` zurueck (ab dem naechsten gewerteten Spieltag; wechselt man mitten in der Saison von `wertung` auf `neu`, bekommt der Klub das Preisgeld am Ende voll, der Notfall-Weg rechnet nicht anteilig). `ligageldGilt(wert)` ist die eine Abfrage fuer Linien, Schutz- und Bagatellgrenze (`!== "alt"`).
 
-**Schalter `OLY_LIGAGELD`:** leer, `wertung`, `an` oder Unbekanntes = `wertung`; `neu`/`preisgeld` = Preisgeld; `alt`/`aus`/`0`/`false` = alt; `alt-sofort`/`aus-sofort` Notbremse.
+**Schalter `OLY_LIGAGELD`:** leer, `laufend`, `an` oder Unbekanntes = `laufend`; `wertung`/`vorjahre` = nur Vorjahre; `neu`/`preisgeld` = Preisgeld; `alt`/`aus`/`0`/`false` = alt; `alt-sofort`/`aus-sofort` Notbremse.
 
 ## Regel (Fassung `neu`, Preisgeld am Saisonende; Sockel, Liga-2-Haelfte, Eichung und Linien gelten fuer beide Fassungen)
 
@@ -38,6 +47,32 @@ Der Stempel hat seit 21.12. **drei Werte**; die Entscheidung „Bundesliga pur�
 
 **Stempel:** `seasonState.eigeneSponsoren` (`lib/resolve/eigene-sponsoren.ts`, Abfrage nur `eigeneSponsorenAktivFuer`/`eigeneSponsorenFuer`). **Nur der Weg "neues Spiel" stempelt `neu`** (Marke `ursprung`), Laden und Saisonwechsel schalten nie von `alt` auf `neu`. Rueckweg `OLY_EIGENE_SPONSOREN=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`. Messung: `scripts/miss-einnahmen-neues-spiel.ts` (Saison 1 bis Spieltag N, Einnahmen je Liga zerlegt). Tests: `tests/eigene-sponsoren-stempel.test.ts`, `tests/eigene-sponsoren-topf.test.ts`.
 
+## Sponsor ohne Rang-Prämien (Stempel `sponsorOhneRang`, 21.12., nur neue Spiele)
+
+**Chris 21.12. 22:28:** „Das nach Rängen ist doch eigentlich nicht mehr aktuell, das macht doch jetzt das TV-Ding. Sponsoren haben einen Sockelbetrag und einige Sonderziele, die man erreichen kann, plus das Farb-Partner-Ding.“ Der Tabellenplatz wird über das Ligageld (TV-Gelder) bezahlt, im Sponsorvertrag gibt es kein Platzgeld und keine Prämien-Marken mehr.
+
+**Regel** (mit `sponsorOhneRang` = `neu` **und** Ligageld aktiv, Abfrage nur `sponsorOhneRangGilt` in `lib/sponsors/sponsor-ohne-rang.ts`):
+- Jede Marke bietet nur noch den **Sockel-Vertrag** (Vertragsart `fest`, jeder Rang zahlt gleich, je Spieltag gebucht). `artenFuer(…, ohneRang)`.
+- Das bisherige Rang-Geld wandert **zur Hälfte in den Sockel** (er ist jetzt sicher) und **zur Hälfte in die Sonderziele**: Ziel-Höchstbetrag je Stern 0 / 7 / 10 / 13 / 16 C statt 0 / 4 / 6 / 8 / 10 C (`SPONSOR_OHNE_RANG.zielMax`, `zielMaxFuer`). Herleitung: Rang-Geld je Stern 6 / 9 / 12 / 14 % von G (Platzgeld ±4 Plätze × 3 %, Prämien-Marken 17 %), bei G um 44 C (Liga 1) 2,6 / 4,0 / 5,3 / 6,2 C; die Hälfte steckt bei Plan 50 % der Ziel-Erfüllung in +3 / +4 / +5 / +6 C Höchstbetrag.
+- **Der Topf bleibt gleich groß:** die Ziel-Reserve (Plan 50 % des Höchstbetrags) nimmt `berechneTopf` vorab heraus wie bisher, der Sockel ist der Rest des Hauptsponsor-Topfs (Test `tests/sponsor-ohne-rang-spiel.test.ts`: Sockel + Treue + Ziel-Reserve + Farb-Töpfe = Topf, Reserve wächst um rund 5 % des Topfs).
+- **Sonderziele heute:** das Marken-Ziel (Farbplatz, Werbewert, Entwicklung, Saisonergebnis, Termine je nach Blick) und die Sponsorentermine; Farb-Partner-Topf, Treuebonus und Termine unverändert. Ein drittes Sonderziel (z. B. Werbegeld im Kader, Mockup #2904) ist noch nicht gebaut.
+- **KI:** wählt über `kiSterneWahl` weiter nach Risiko, Laufzeit, Hausfarbe und Ziel; mit nur einer Art entfällt nur die Artwahl, `kiAngebotWert` rechnet das höhere Ziel mit.
+- **Anzeige:** `SterneUebersicht.ohneRang` blendet Art-Wahl, „Wenn du Rang … wirst“, Auszahlung je Endrang, Prämien-Karte und „Platzgeld“-Zeilen aus; statt der Prämien-Karte steht „Und der Tabellenplatz?“ mit dem TV-Geld des Klubs.
+
+**Stempel:** `seasonState.sponsorOhneRang` (`lib/resolve/sponsor-ohne-rang.ts`, Muster `eigeneSponsoren`). **Nur der Weg „neues Spiel“ stempelt `neu`** (Marke `ursprung`), Laden und Saisonwechsel schalten nie von `alt` auf `neu`; laufende Spielstände und laufende Verträge behalten ihre Art. Rückweg `OLY_SPONSOR_OHNE_RANG=alt` (neues Spiel startet alt, Spieltage ab dem nächsten gewerteten), Notbremse `alt-sofort`. Server-Variable in `docker-compose.yml` und `.env.example`.
+
+**Nicht gemessen:** keine Saisonmessung (nur auf Chris’ Ja). Die Ziel-Zuschläge sind eine Größenschätzung bei G um 44 C; Liga 2 (G etwa halb so groß) bekommt dieselben Höchstbeträge wie bisher auch.
+
+## Kein Schein-Ziel beim Sponsor (Stempel `sponsorScheinZiel`, 22.12., nur neue Spiele)
+
+Entscheid des PM aus Chris' Regel „Sponsor ohne Rang-Prämien“. Jeder Sterne-Vertrag trägt eine Komponente „Leistung nach Endrang“ mit Zielwert 1 und 0 C. Der Vorstand hat sie bisher als Ziel „Top 1“ gewertet: Platz 1 gab +0,35 Vertrauen, Platz 2 und 3 nichts, ab Platz 4 kostete es 0,35, auch bei KI-Teams.
+
+**Regel** (`sponsorScheinZiel` = `neu`): Das Platzhalter-Ziel wird nicht angelegt (`lib/sponsors/sponsor-platzhalter-ziel.ts`). Es wirkt damit weder auf Vertrauen und Druck noch auf KI-Entscheidungen, Warnungen oder die Saisonabrechnung. Die Vertragskomponente und die Geldrechnung bleiben gleich.
+
+**Wirkung am Modell** (jeder Platz gleich wahrscheinlich, kein Messlauf): Im Schnitt je Klub und Saisonwertung verlor das Ziel 0,35 × (N − 4) / N Vertrauen, also 0,26 bei 16er-Ligen und 0,28 bei 20er-Ligen. Dieser Abzug entfällt. Der Meister verliert dafür seine +0,35.
+
+**Laufende Spiele** bleiben unverändert (eigener Stempel, nicht `sponsorOhneRang`). Rückweg `OLY_SPONSOR_SCHEIN_ZIEL=alt` ab dem nächsten gewerteten Spieltag, Notbremse `alt-sofort`.
+
 ## Startbudget je Liga (Schritt 7, 20.12.)
 
 - **Regel** (`lib/resolve/startbudget-ligageld.ts`): Beim Anlegen eines neuen Battle-Spiels mit `ligageld` = `neu` wird `team.budget` je Liga mit einem Faktor skaliert: Schnitt Liga 2 ÷ Schnitt Liga 1 = 170 ÷ 320, **Summe gleich** (kein zusätzliches Geld). Ergebnis im 40er-Spiel: Liga 1 etwa 321 (heute 266 bis 276), Liga 2 etwa 170 (heute 216 bis 225). Reihenfolge innerhalb einer Liga bleibt, kein Deckel. Die Faktoren stehen als `seasonState.startbudgetStaffel.ligageldStart` (nur Anzeige/Messung, kein Rechenweg liest sie später). Gleicher Schalter wie der Stempel (`OLY_LIGAGELD=alt` = altes Startbudget); laufende Spielstände bleiben unverändert.
@@ -52,6 +87,19 @@ Schritt 2 Geldkraft 1,7/1,35/1/0,9/0,75; 3 Namen und Anzeige (**TV-Gelder als ei
 ## Anzeige: TV-Gelder als eigener Posten (Chris 20.12., nur Anzeige, Summe gleich)
 
 Das Ligageld steckt in der Sponsor-Einnahme (`getSeasonSponsorCashByTeam`); die Anzeige schneidet es als **„TV-Gelder“** heraus, nur wenn `ligageldAktiv`. `lib/sponsors/tv-geld.ts` (`tvGeldDerSaison`: Sockel, Preisgeld, Platz, gebucht oder Hochrechnung) → GuV-Posten `tvgeld` vor „Sponsor“ (`SeasonGuvParts.tvGeldCash`, `sponsorCash` bleibt die Gesamtsumme, „Sponsor“ zeigt den Rest). Der Sockel zählt nur mit Sponsorvertrag (nur dann steckt er in der Sponsor-Einnahme). Gezeigt in: GuV-Hover, Saisonstand (Spalte „TV-Gelder“, Sponsoren = Rest), Finanzen (GuV-Liste, Geldfluss-Grafik automatisch, Sponsor-Ansicht „Darin: TV-Gelder“), Sponsor-Seite (Sterne: Kennzahl „TV-Gelder“ im Kopf). Alte Spiele ohne Ligageld sehen aus wie vorher. Wächter: `tests/tv-geld-posten.test.ts`, `tests/tv-geld-anzeige.test.ts`. Der Sponsoren-Umbau (Marke statt Gehalt) steht in `/mnt/project-files/transferwelt/sponsoren-neu-fable-20-12.md`.
+
+## TV-Geld je Spieltag mit Korrektur (Stempel `tvGeldSpieltag`, Chris 22.12., nur neue Spiele)
+
+Chris wörtlich (22.12.): „ja tv geld pro spieltag! am letzten Spieltag gibt es dann nur eine Korrekturbuchung, die soll auch zum jeweliigen aktuellen Stand angezeigt werden, so haben die Teams cash aber sehen auch ob es ggf. zu viel oder zu wenig ist bzw da noch was abgebuhct wird“.
+
+- **Gilt nur mit Ligageld nach der Wertung** (`ligageld` = `laufend` oder `wertung`), in neuen Spielen ab Saison 1. Rückweg `OLY_TV_GELD_SPIELTAG=alt`, Notbremse `alt-sofort`.
+- **Je Spieltag:** Anspruch nach der Tabelle von heute / Spieltage. Er steckt wie bisher in der Sponsor-Basis (`sponsorBasis`), die Buchungszeile weist ihn als `tvGeld` aus (kein zusätzliches Geld).
+- **Letzter Spieltag:** eine Buchung `tvKorrektur` = Anspruch nach Endtabelle minus Summe der `tvGeld` (plus oder minus, Summe der Liga gleich null bis auf Rundung). Damit ist jeder Coin genau einmal gebucht, auch beim Klub ohne Sponsorvertrag. Die Saisonabrechnung zieht Basis **und** Korrektur ab.
+- **Danach eingefroren:** `ligageldLaufendJahr` liefert nach der Korrektur die gebuchte Summe (Auf- und Abstieg am Saisonende ändern sie nicht mehr).
+- **Anzeige „Korrektur, Stand heute“:** Anspruch nach heutiger Tabelle × gebuchte Spieltage / Spieltage minus bisher gezahlt (`tvKorrekturStand`, `lib/sponsors/tv-geld.ts`). Sichtbar im Reiter „TV-Gelder“ der Sponsor-Seite, im GuV-Hover, auf der Finanzseite und im Kontoauszug. Der Kassensturz (Vorstand) rechnet die offene Korrektur mit.
+- **Reiter „TV-Gelder“** (`lib/sponsors/tv-gelder-seite.ts`, `app/foundation/sponsors-v2/TvGelderAnsicht.tsx`): Weltwirtschaft, Topf der Liga, „Dein TV-Geld“, Platz für Platz, „So wird verteilt“; erscheint nur mit Ligageld nach der Wertung.
+- **Ausland:** kein Spieltagsfluss, das Ligageld wird dort einmal je Saison zum Saisonabschluss gerechnet (`schatten-spielstand.ts`), eine Korrektur gibt es dort nicht.
+- Wächter: `tests/tv-geld-spieltag-stempel.test.ts`, `tests/tv-geld-spieltag-buchung.test.ts`.
 
 ## Prüfen
 

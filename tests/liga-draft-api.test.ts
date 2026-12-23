@@ -96,6 +96,12 @@ describe("/api/draft", () => {
     expect(dienst.bucheMenschPick).toHaveBeenCalledWith(expect.objectContaining({ teamId: "M-M", playerId: "p1", erwarteteNr: 7 }));
   }, 30_000);
 
+  it("die Antwort traegt den ganzen Verlauf: das Draft-Ergebnis rechnet nach dem letzten Klick aus allen Picks, nicht nur den letzten 40", async () => {
+    dienst.bucheMenschPick.mockReturnValue({ draft: {}, transferId: "t1", abloese: 5, gehalt: 1 });
+    await post({ saveId: "s", teamId: "M-M", aktion: "pick", playerId: "p1", erwarteteNr: 7 });
+    expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ verlaufLimit: 0 }));
+  });
+
   it("verweigerte Rechte kommen mit Status und Grund zurueck, der Dienst wird nicht gerufen", async () => {
     auth.authorizeServerRoomWrite.mockReturnValue({ allowed: false, status: 403, reason: "local_team_not_owned_or_ai_controlled", warnings: [] });
     const { status, json } = await post({ saveId: "s", teamId: "A-A", aktion: "auslassen", erwarteteNr: 7 });
@@ -240,6 +246,12 @@ describe("/api/draft", () => {
     await GET(new Request("http://x/api/draft?saveId=s"));
     expect(auth.authorizeServerRoomWrite).not.toHaveBeenCalled();
     expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ betrachterTeamId: null }));
+  });
+
+  it("die POST-Antwort traegt den ganzen Verlauf: daraus rechnet die Ergebnis-Ansicht Pick-Nummer und Abloese (Runde 5)", async () => {
+    dienst.bucheMenschFertig.mockReturnValue({ draft: {} });
+    await post({ saveId: "s", teamId: "M-M", aktion: "fertig", erwarteteNr: 7 });
+    expect(ansicht.baueLigaDraftAnsicht).toHaveBeenLastCalledWith(expect.objectContaining({ verlaufLimit: 0 }));
   });
 
   it("A7: Gastgeber-Aktion -> die Antwort traegt `mein` nur, wenn der Aufrufer `teamId` auch als Team schreiben darf", async () => {

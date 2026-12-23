@@ -319,16 +319,16 @@ describe("Einsatzliste — Darstellung als Meter, gespeist aus der Projektion", 
     );
     expect(view).toContain('className="nl-lineup-injury-meter"');
     expect(view).toContain("value={injuryProjection.riskPercent}");
-    expect(view).toContain("max={MAX_MATCHDAY_INJURY_RISK_PERCENT}");
+    expect(view).toContain("max={maxInjuryRiskPercent}");
     // Skalen-Obergrenze kommt aus der echten Kurve, nicht aus einer Hauszahl.
-    expect(view).toContain("getInjuryRiskPercent(100)");
+    expect(view).toContain("getInjuryRiskPercent(100, context?.verletzungsQuote)");
     // Die Projektion wird per Seiten-Intensitaet nachgeschlagen, nicht clientseitig nachgerechnet.
     expect(view).toContain("injuryRiskProjection?.[getDisciplineIntensity(slot.disciplineSide)]");
   });
 });
 
 describe("Nachvollziehbarkeit im Nachhinein (Inbox)", () => {
-  it("die Verletzungs-Meldung nennt Fatigue beim Wurf und Risikoprozent", () => {
+  it("die Verletzungs-Meldung nennt Erschöpfung beim Wurf und Risikoprozent", () => {
     const gameState = createGameState([{ id: "p-injured", fatigue: 20 }], "normal");
     gameState.seasonState = {
       ...gameState.seasonState,
@@ -376,8 +376,8 @@ describe("Nachvollziehbarkeit im Nachhinein (Inbox)", () => {
     const injuryItem = items.find((item) => item.source === "player_health_injury" && item.playerId === "p-injured");
     expect(injuryItem, "Verletzungs-Item fehlt").toBeTruthy();
     // Die Erklaerung muss die persistierten Wurf-Zahlen nennen — nicht irgendeine Neuberechnung.
-    expect(injuryItem!.description).toContain("Fatigue 14");
-    expect(injuryItem!.description).toContain("2.3 %");
+    expect(injuryItem!.description).toContain("Erschöpfung 14");
+    expect(injuryItem!.description).toContain("2,3 %");
     expect(injuryItem!.description).toContain("ohne Fremdeinwirkung");
   });
 });

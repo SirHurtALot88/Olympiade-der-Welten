@@ -47,6 +47,12 @@ export type LaufbahnAccumulator = {
   geheilt?: number;
   abgefangen?: number;
   abgefangenSchaden?: number;
+  /** PLATZ-ZÄHLER (22.12.): Spieltage auf Platz 2, Platz 3 und in den besten 10, 25, 50 der Disziplin (Platz 1 bis N, also verschachtelt). */
+  rang2?: number;
+  rang3?: number;
+  top10?: number;
+  top25?: number;
+  top50?: number;
 };
 
 export function initLaufbahnAccumulator(): LaufbahnAccumulator {
@@ -91,6 +97,11 @@ export function foldLaufbahnEntry(
     geheilt: roundTo((acc.geheilt ?? 0) + (entry.support?.geheilt ?? 0), 1),
     abgefangen: (acc.abgefangen ?? 0) + (entry.support?.abfangZahl ?? 0),
     abgefangenSchaden: roundTo((acc.abgefangenSchaden ?? 0) + (entry.support?.abgefangen ?? 0), 1),
+    rang2: (acc.rang2 ?? 0) + (rang === 2 ? 1 : 0),
+    rang3: (acc.rang3 ?? 0) + (rang === 3 ? 1 : 0),
+    top10: (acc.top10 ?? 0) + (rang != null && rang >= 1 && rang <= 10 ? 1 : 0),
+    top25: (acc.top25 ?? 0) + (rang != null && rang >= 1 && rang <= 25 ? 1 : 0),
+    top50: (acc.top50 ?? 0) + (rang != null && rang >= 1 && rang <= 50 ? 1 : 0),
   };
 }
 
@@ -113,6 +124,12 @@ export function finalizeLaufbahnCounters(acc: LaufbahnAccumulator, verletzungen?
     siege: acc.rang1,
     podien: acc.top3,
     rangSumme: acc.rangSumme,
+    // Platz-Zähler (22.12.) immer mitschreiben, auch als 0: daran erkennt das Lesen eine Saison, die sie schon erfasst hat.
+    silber: acc.rang2 ?? 0,
+    bronze: acc.rang3 ?? 0,
+    top10: acc.top10 ?? 0,
+    top25: acc.top25 ?? 0,
+    top50: acc.top50 ?? 0,
   };
   if (acc.bestRang != null) result.bestRang = acc.bestRang;
   if (acc.bestWertung != null) result.bestWertung = roundTo(acc.bestWertung, 1);

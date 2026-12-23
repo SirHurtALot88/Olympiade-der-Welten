@@ -123,7 +123,11 @@
       if(!tod&&!(w>0))return;
       const viel=e.typ==="schwachstelle"||grosserTreffer(vor,Math.max(0,vor-w),w,max,false);
       blut.melden({stufe:tod?"tod":viel?"viel":"wenig",name:zk.n,anteil:w/max,k:1.35,ab,
-        ort:()=>{ if(!z||!z.kaempfer)return null; const n=jetzt(), p=position(zk,n,true), q=ak&&!ak.abwesend?position(ak,n,true):null;
+        ort:()=>{ if(!z||!z.kaempfer)return null;
+          // <hash-aus> ISO-BUEHNE (61-23): Blut dort, wo die Figur in der Grube steht
+          if(mdiAktiv()){ const s=mdiStand.get(zk), a=ak?mdiStand.get(ak):null; if(!s)return null; const d=a&&s.x<a.x?-1:1; return {x:s.x-d*8,y:s.y-34,fuss:s.y,dir:d}; }
+          // </hash-aus>
+          const n=jetzt(), p=position(zk,n,true), q=ak&&!ak.abwesend?position(ak,n,true):null;
           const dir=q&&p.x<q.x?-1:1; return {x:p.x-dir*8,y:p.y-FIG_H*0.45,fuss:p.y,dir}; }},jetzt());
     }
     const tempo=()=>Math.max(1,mdffaTempo||1);
@@ -173,6 +177,9 @@
           von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
       z.mitOrt=!!r.start;
+      // <hash-aus> ISO-BUEHNE (61-23): Rundenbeginn (Licht beim Betreten), Rundenergebnis noch offen
+      z.rundeAb=jetzt(); z.rundeErg=null;
+      // </hash-aus>
       // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
       z.lang=!!r.lang;
       z.titel=r.finale?"Finale":"Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
@@ -240,6 +247,9 @@
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
       const sieger=r.teams.find(t=>t.rundenPlatz===1);
+      // <hash-aus> ISO-BUEHNE (61-23): Rundenpunkte ueber den Figuren
+      z.rundeErg=r;
+      // </hash-aus>
       for(const t of r.teams){
         const k=z.kaempfer[t.side]; k.hpZiel=t.hp; k.max=t.max;
         if(t.down&&!k.raus){ k.raus=true; k.rausT=jetzt()-1; k.rausArt=t.rausArt; }
@@ -253,7 +263,7 @@
       if(!z)return;
       const erg=ereignis.teams.slice().sort((a,b)=>a.eventPlatz-b.eventPlatz);
       z.ende=erg; z.punkte=[0,1,2,3].map(s=>ereignis.teams.find(t=>t.side===s).rundenPunkteSumme);
-      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte 2-1-0-0";
+      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte "+[2,1,0,0].map(p=>podPunkteGezeigt(p,"mini-dm")).join("-");
       z.pakt=null; z.effekte=[]; z.ringStufe=0; blut.leeren();
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
@@ -436,7 +446,7 @@
       cx.fillStyle=k.raus?"#6b7280":k.angeschlagen?"#ffb26b":FARBE_HELL[k.side]; cx.fillRect(x0+10,y+29,(w-20)*q,3);
       cx.restore();
     }
-    function kopf(){
+    function kopf(nurTitel){
       // Titel rechts oben (die Mitte oben gehoert dem Kaempfer in Ecke 1 und seinen Einblendungen)
       cx.save();
       cx.textAlign="right";
@@ -445,6 +455,9 @@
       cx.fillStyle="rgba(10,12,18,.72)"; cx.fillRect(BW-10-tb,10,tb,46);
       cx.fillStyle="#eef1f6"; cx.fillText(z.titel,BW-24,32);
       cx.font="600 12px system-ui,sans-serif"; cx.fillStyle="#aab3c2"; cx.fillText(z.unterzeile||"",BW-24,49);
+      // <hash-aus> ISO-BUEHNE (61-23): ohne eigene Punkte-Tafel
+      if(nurTitel){ cx.restore(); return; }
+      // </hash-aus>
       // Punkte-Tafel links oben
       const reihe=[0,1,2,3].slice().sort((a,b)=>z.punkte[b]-z.punkte[a]||a-b);
       cx.textAlign="left"; cx.fillStyle="rgba(10,12,18,.72)"; cx.fillRect(10,10,230,22+reihe.length*18);
@@ -457,7 +470,7 @@
         cx.fillText(String(z.teams[side]).slice(0,22),32,y);
         cx.textAlign="right";
         const erg=z.ende&&z.ende.find(t=>t.side===side);
-        cx.fillText(erg?erg.ligaPunkte+" Liga":String(z.punkte[side]),232,y);
+        cx.fillText(erg?podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga":String(z.punkte[side]),232,y);
         cx.textAlign="left";
       });
       cx.restore();
@@ -495,6 +508,9 @@
     function zeichne(){
       if(!z||!leinwand())return;
       const now=jetzt();
+      // <hash-aus> ISO-BUEHNE (22.12., 61-23): eigene Grube in der Raute, gleiche Takte und Effekte; ?mdAnsicht=alt zeigt die Szene darunter.
+      if(mdiAktiv()){ mdiZeichnen(cx,z,now,{farben:FARBE_HELL,grundOrt,stageMitte:MITTE,eignungsZeile,kopf,faktor:(scharf&&scharf.faktor)?scharf.faktor():1,blut}); return; }
+      // </hash-aus>
       boden();
       blut.boden(cx,now); // BLUT-EFFEKTE: Flecken und Lachen unter den Figuren
       if(z.kaempfer){

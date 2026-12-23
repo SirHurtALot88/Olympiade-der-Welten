@@ -309,10 +309,24 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId === "confirm_lineup" ||
       gameFlowActionStep.stepId === "open_arena" ||
       gameFlowActionStep.stepId === "run_reveal" ||
+      // Nach dem Spieltag (M3, 22.12.): Nur Start und Inbox bauen Postfach-Eintraege. Ohne diese
+      // beiden Schritte hiess der Weiter-Knopf dort „Board-Ziel retten" und ueberall sonst
+      // „Disziplin 2 spielen", bei exakt gleichem Stand.
+      gameFlowActionStep.stepId === "review_matchday_results" ||
+      gameFlowActionStep.stepId === "open_season_standings" ||
       gameFlowActionStep.stepId === "check_training" ||
       gameFlowActionStep.stepId === "advance_to_next_matchday" ||
+      gameFlowActionStep.stepId.startsWith("playoff_") ||
       gameFlowActionStep.stepId === "scouting_facilities" ||
       gameFlowActionStep.stepId === "choose_sponsor" ||
+      // Saisonende und Vorbereitung (Seiten-Check 22.12.): ein Schritt, ein Name. Sonst hiess der Knopf auf Start nach einer
+      // Gebäude-Meldung aus dem Postfach und überall sonst „Saisonabrechnung“.
+      gameFlowActionStep.stepId === "review_previous_season" ||
+      gameFlowActionStep.stepId === "apply_rewards" ||
+      gameFlowActionStep.stepId === "player_development" ||
+      gameFlowActionStep.stepId === "set_training" ||
+      gameFlowActionStep.stepId === "prepare_season" ||
+      gameFlowActionStep.stepId === "start_matchday_1" ||
       gameFlowActionStep.stepId === "buy_players" ||
       gameFlowActionStep.stepId === "sell_players" ||
       gameFlowActionStep.stepId === "appoint_captain" ||

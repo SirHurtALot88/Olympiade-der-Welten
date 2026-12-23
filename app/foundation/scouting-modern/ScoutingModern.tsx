@@ -9,7 +9,7 @@
  * (Wunschliste | Bericht | Einordnung im Kader). Der dritte Reiter „Merkliste“ gehoert der Merkliste-Seite.
  * Gezeigt = gebucht: alle Zahlen kommen aus den Props der Shell (Scouting-Pipeline, Wunschliste mit Urteil, Scouting-Report des
  * gewaehlten Spielers). SCOUTING-NEBEL: Intel, Stufe, CA/PO und Spannen kommen schon vom Server gestuft (nie ein verdeckter Wert); sortiert
- * wird nach der SICHTBAREN Stufe, bei Gleichstand nach Name. Marktwert ist immer exakt sichtbar.
+ * wird nach der SICHTBAREN Stufe, bei Gleichstand nach Name. Marktwert: eigene genau, Fremde je nach Wissen als Spanne (sortiert nach dem unteren Rand).
  * Mehrspieler: Team, Wunschliste und Pipeline gehoeren dem aktiven Manager-Team (kommt vom Aufrufer), nichts ist fest verdrahtet.
  */
 import { useMemo, useState } from "react";
@@ -18,6 +18,7 @@ import DisciplineIcon from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { formatScoutedImpactDelta } from "@/lib/market/transfermarkt-scouting";
@@ -32,6 +33,8 @@ import type {
 } from "./scouting-modern-types";
 import "./scouting-modern.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -55,9 +58,9 @@ const POTENTIAL_BAND_LABEL: Record<string, string> = { elite: "Elite", high: "Ho
 const KOPF_TIPP: Partial<Record<string, string>> = {
   intel: "Scouting-Fortschritt für diesen Spieler: 100 % = vollständig gescoutet, echte Werte statt Stufen.",
   stufe: "Erkenntnisstufe 0 bis 5 (Büro-Stufe plus Intel / 25).",
-  ca: "CA = Current Ability, das Können heute (gestuft nach Scouting-Stand).",
-  po: "PO-Decke = Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand).",
-  fee: "Marktwert, immer exakt sichtbar.",
+  ca: "Stärke heute (gestuft nach Scouting-Stand), dieselbe Skala wie im Profil.",
+  po: "Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand). 100 = Attribut-Schnitt 78.",
+  fee: "Marktwert. Bei fremden Spielern je nach Scouting eine Spanne, sortiert nach dem unteren Wert.",
 };
 
 type SortKey = "rang" | "name" | "status" | "intel" | "stufe" | "ca" | "po" | "fee";
@@ -72,7 +75,8 @@ function fuehrendeZahl(text: string | null | undefined): number | null {
 }
 function geldZahl(text: string | null | undefined): number | null {
   if (!text || text === "—") return null;
-  const bereinigt = text.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+  // Eine Spanne („6 bis 12 C“) sortiert nach dem unteren Wert.
+  const bereinigt = text.split(" bis ")[0].replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
   const n = Number(bereinigt);
   return Number.isFinite(n) ? n : null;
 }
@@ -197,9 +201,9 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   } = props;
   const ansicht = activeTab === "reports" ? "report" : "uebersicht";
 
-  const [sortKey, setSortKey] = useState<SortKey>("rang");
-  const [sortAuf, setSortAuf] = useState(true);
-  const [lokalSel, setLokalSel] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useSeitenStand<SortKey>("scouting:sortKey", "rang");
+  const [sortAuf, setSortAuf] = useSeitenStand("scouting:sortAuf", true);
+  const [lokalSel, setLokalSel] = useSeitenStand<string | null>("scouting:lokalSel", null);
 
   const targets = useMemo(() => new Map([...activeScoutTargets, ...bookmarkedTargets].map((t) => [t.playerId, t] as const)), [activeScoutTargets, bookmarkedTargets]);
   const gewaehlteId = selectedReportPlayerId ?? lokalSel ?? queueEntries[0]?.playerId ?? null;
@@ -300,7 +304,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Office */
   const office = (
-    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro">
+    <section className="scm-pan" data-testid="scouting-office" aria-label="Scouting-Büro" {...tastenBereich()}>
       <div className="scm-pk">
         <h2>Scouting-Büro</h2>
         <span className="sp" />
@@ -404,7 +408,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Wunschliste (Tabelle) */
   const liste = (
-    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste">
+    <section className="scm-pan scm-pan-mitte" data-testid="scouting-wunschliste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-queue-row"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <small title="Die Wunschliste ist die Scouting-Liste. Die Merkliste (Stern) ist ein eigenes Lesezeichen je Manager.">Reihenfolge = Priorität</small>
@@ -432,8 +436,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
               {kopf("status", "Status")}
               {kopf("intel", "Intel")}
               {kopf("stufe", "Stufe")}
-              {kopf("ca", "CA", true)}
-              {kopf("po", "PO-Decke", true)}
+              {kopf("ca", "Stärke", true)}
+              {kopf("po", "Potenzial", true)}
               <span>Note</span>
               {kopf("fee", "Marktwert", true)}
               <span className="r">Top-6</span>
@@ -450,6 +454,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     key={e.playerId}
                     role="button"
                     tabIndex={0}
+                    aria-current={sel ? "true" : undefined}
                     className={`scm-wz${sel ? " an" : ""}${s.id === "wartet" ? " wa" : ""}`}
                     onClick={() => waehle(e.playerId)}
                     onKeyDown={(ev) => {
@@ -490,7 +495,11 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     </span>
                     <Portrait id={e.playerId} name={e.playerName} />
                     <span className="nm">
-                      <b>{e.playerName}</b>
+                      <b>
+                        <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-name">
+                          {e.playerName}
+                        </NamenLink>
+                      </b>
                       <KlasseZeile klasse={e.className} rasse={e.race} />
                     </span>
                     <span className="tm" title={e.teamName ? `Spielt gerade bei ${e.teamName}` : "Zurzeit ohne Team"}>{e.teamName ?? "ohne Team"}</span>
@@ -536,7 +545,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
     allgemein: { label: "Allgemein", klasse: "n", tipp: "Das Büro sucht nebenher selbst, ohne Auftrag" },
   };
   const gescoutetPanel = (
-    <section className="scm-pan scm-pan-gz" data-testid="scouting-gescoutete" aria-label="Gescoutete Spieler">
+    <section className="scm-pan scm-pan-gz" data-testid="scouting-gescoutete" aria-label="Gescoutete Spieler" {...tastenListe('[data-testid="scouting-gescoutet-zeile"]', { klickOeffnet: true })}>
       <div className="scm-pk">
         <h2>Gescoutet</h2>
         <small title="Alle Spieler, die ein Scout gesichtet hat und die nicht auf der Wunschliste stehen. Die Quelle sagt, aus welchem Auftrag der Spieler kommt.">
@@ -599,7 +608,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                       <b className="bc-t">{scoutingNebelAus ? "exakt" : `${g.certainty} %`}</b>
                     </span>
                     <St5 n={scoutingNebelAus ? 5 : g.effectiveScoutingLevel} />
-                    <span className="z bc-t">{g.marketValue != null ? formatTransfermarktCurrency(g.marketValue) : "—"}</span>
+                    <span className="z bc-t">{g.marketValueText}</span>
                   </div>
                 );
               })}
@@ -616,7 +625,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
       <div className="scm-urteil" data-testid="scout-verdict">
         <p className="txt">
           <b style={{ color: tonVon(v) }}>
-            Note {v.gradeDisplay} · {v.recommendation}.
+            Note {v.gradeDisplay}
+            {v.sicherheit ? ` (${v.sicherheit})` : ""} · {v.recommendation}.
           </b>{" "}
           {v.summary}
         </p>
@@ -692,7 +702,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   };
 
   const kurzprofil = (
-    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil">
+    <section className="scm-pan" data-testid="scouting-kurzprofil" aria-label="Kurzprofil" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(gewaehlt)}
@@ -704,14 +714,14 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
             {achsenBlock(reportGewaehlt)}
             <div className="scm-kas3">
               <div className="ka">
-                <small>CA</small>
+                <small>Stärke</small>
                 <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.caDisplay ?? reportGewaehlt?.caDisplay ?? "—"}</strong>
-                <small>Können heute</small>
+                <small>Heute</small>
               </div>
               <div className="ka">
-                <small>PO-Decke</small>
-                <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.poDisplay ?? reportGewaehlt?.poDisplay ?? "—"}</strong>
                 <small>Potenzial</small>
+                <strong className="bc-t wrap">{targets.get(gewaehlt.playerId)?.poDisplay ?? reportGewaehlt?.poDisplay ?? "—"}</strong>
+                <small>Erreichbar</small>
               </div>
               <div className="ka">
                 <small>Marktwert</small>
@@ -765,7 +775,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
 
   /* ---- Report-Ansicht */
   const mini = (
-    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste">
+    <section className="scm-pan" data-testid="scouting-report-liste" aria-label="Wunschliste" {...tastenListe('[data-testid="scouting-mini"]', { haupt: true })}>
       <div className="scm-pk">
         <h2>Wunschliste</h2>
         <span className="sp" />
@@ -777,10 +787,14 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
         {queueEntries.map((e) => {
           const s = statusVon(e);
           return (
-            <button key={e.playerId} type="button" className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
+            <button key={e.playerId} type="button" data-testid="scouting-mini" aria-current={gewaehlt?.playerId === e.playerId ? "true" : undefined} className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
               <Portrait id={e.playerId} name={e.playerName} />
               <span>
-                <b>{e.playerName}</b>
+                <b>
+                  <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-mini-name">
+                    {e.playerName}
+                  </NamenLink>
+                </b>
                 <small>
                   {s.label} · {scoutingNebelAus ? "exakt" : `${e.certainty} %`}
                 </small>
@@ -796,12 +810,12 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
   const r = reportGewaehlt;
   const delta = (d: number | null | undefined) => (r ? formatScoutedImpactDelta(d, r.certainty, (v, nk = 1) => de(v, nk)) : "—");
   const bericht = (
-    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report">
+    <section className="scm-pan scm-pan-bericht" data-testid="scouting-report-panel" aria-label="Scouting Report" {...tastenBereich()}>
       {gewaehlt ? (
         <>
           {kopfProfil(
             gewaehlt,
-            r ? <small className="scm-sub">Marktwert {formatTransfermarktCurrency(r.marketValue)}{r.ageLabel ? ` · ${r.ageLabel}` : ""}</small> : null,
+            r ? <small className="scm-sub">Marktwert {r.marketValueText}{r.ageLabel ? ` · ${r.ageLabel}` : ""}</small> : null,
           )}
           <div className="scm-pb">
             {nebelBand}
@@ -821,16 +835,16 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                   </div>
                   <div>
                     <div className="scm-ab">
-                      <b>Können und Potenzial</b>
+                      <b>Stärke und Potenzial</b>
                     </div>
                     <div className="scm-kas2">
                       <div className="ka">
-                        <small>CA · Können heute</small>
+                        <small>Stärke heute</small>
                         <strong className="bc-t wrap">{r.caDisplay ?? "—"}</strong>
                         <small>{r.isFullyScouted ? "exakt" : "gestuft nach Intel"}</small>
                       </div>
                       <div className="ka">
-                        <small>PO-Decke</small>
+                        <small>Potenzial</small>
                         <strong className="bc-t wrap">{r.poDisplay ?? "—"}</strong>
                         <small>{r.potentialBand ? `Einstufung ${POTENTIAL_BAND_LABEL[r.potentialBand] ?? r.potentialBand}` : "Potenzial"}</small>
                       </div>
@@ -841,8 +855,8 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                     <div className="scm-kas2">
                       <div className="ka">
                         <small>Marktwert</small>
-                        <strong className="bc-t">{formatTransfermarktCurrency(r.marketValue)}</strong>
-                        <small>immer exakt</small>
+                        <strong className="bc-t">{r.marketValueText}</strong>
+                        <small>{r.marketValueExakt ? "genau bekannt" : "Spanne, Scouten macht sie enger"}</small>
                       </div>
                       <div className="ka">
                         <small>Gehaltsforderung</small>

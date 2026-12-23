@@ -22,11 +22,21 @@ const KURZ = await lies("app/foundation/spielerprofil/SpielerKurzprofil.tsx");
 const KURZ_TABS = await lies("app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx");
 const HOST = await lies("app/foundation/spielerprofil/SpielerKurzprofilHost.tsx");
 const T_UEBERBLICK = await lies("app/foundation/spielerprofil/TabUeberblick.tsx");
-const T_DISZI = await lies("app/foundation/spielerprofil/TabDisziplinen.tsx");
-const T_LEISTUNG = await lies("app/foundation/spielerprofil/TabLeistung.tsx");
+const T_DISZI = [
+  await lies("app/foundation/spielerprofil/TabDisziplinen.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/DisziplinTabelle.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/hover.tsx"),
+  await lies("app/foundation/spielerprofil/disziplinen/RechteTafeln.tsx"),
+  await lies("lib/foundation/spielerprofil-disziplinen-modell.ts"),
+].join("\n");
+// Reiter „Leistung“ (22.12.): eigener Ordner, alle Bauteile zusammen.
+const T_LEISTUNG = (
+  await Promise.all(["TabLeistung", "EinsatzTabelle", "VerlaufTafel", "SeitenTafeln", "kacheln", "teile"].map((n) => lies(`app/foundation/spielerprofil/leistung/${n}.tsx`)))
+).join("\n");
 const T_ENTW = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
 const T_VERTRAG = await lies("app/foundation/spielerprofil/TabVertrag.tsx");
 const T_KARRIERE = await lies("app/foundation/spielerprofil/TabKarriere.tsx");
+const ANZEIGE = await lies("app/foundation/spielerprofil/stufen-anzeige.tsx");
 const BAUSTEINE = await lies("app/foundation/spielerprofil/bausteine.tsx");
 const CSS = await lies("app/foundation/spielerprofil/spielerprofil.css");
 const SERVICE = await lies("lib/foundation/player-profile-service.ts");
@@ -77,21 +87,26 @@ describe("Spielerprofil-Seite (neu)", () => {
     }
   });
 
-  it("zeigt Verletzt als „verletzt · nicht einsetzbar · noch N Spieltage“ in Kopf, Karte und Drawer, nicht als Formabzug", () => {
+  it("zeigt Verletzt als „verletzt · nicht einsetzbar · noch N Spieltage“ in Kopf, Karte und Drawer, nicht als Formabzug", async () => {
     expect(MODELL).toContain("verletzt · nicht einsetzbar");
-    expect(SEITE).toContain("modell.verletzung.text");
+    // Die Kopfzeile ist in allen Reitern gleich (23.12.) und trägt keinen Zustand; er steht in den Seitenköpfen.
+    for (const kopf of ["start/StartKopf.tsx", "gemeinsam/ProfilKopf.tsx", "entwicklung/KopfKacheln.tsx"]) {
+      expect(await lies(`app/foundation/spielerprofil/${kopf}`)).toContain("modell.verletzung.text");
+    }
     expect(KURZ).toContain("modell.verletzung.text");
     expect(T_UEBERBLICK).toContain("spielerprofil-einsatz-verletzt");
-    expect(T_LEISTUNG).toContain("bestimmeEinsatzHinweis");
+    expect(T_LEISTUNG).toContain("verletzungFuerSpieltag");
+    expect(T_LEISTUNG).toContain("ausfallText");
     expect(MODELL).toContain("verletzt sich hier · × 50 %");
   });
 
-  it("Disziplinen: Eignung, Rang in der Liga UND Rang unter allen aktiven Spielern, Kaderstärke über die besten 6", () => {
-    expect(T_DISZI).toContain("Liga <b>#");
-    expect(T_DISZI).toContain("Alle <b>#");
-    expect(T_DISZI).toContain("Die besten 6 des Kaders");
+  it("Disziplinen: Eignung, Rang in der Liga UND Rang unter allen aktiven Spielern, Rangliste im Kader mit Stammlinie", () => {
+    expect(T_DISZI).toContain("Rang in ${k.liga}");
+    expect(T_DISZI).toContain("Unter allen Aktiven");
+    expect(T_DISZI).toContain("Die gestrichelte Linie trennt die Besten des Kaders vom Rest.");
     expect(MODELL).toContain("slice(0, 6)");
-    expect(T_LEISTUNG + T_UEBERBLICK).toContain("ppGesamtLigaRang");
+    // Leistung (22.12.): Rang der PP-Summe unter allen Spielern beider Ligen steht in der Kopf-Kachel.
+    expect(T_LEISTUNG).toContain("kopf.pp.rang");
   });
 
   it("PP-Skala: Ziellinie bei 5 nur als Markierung, die Werte sind die gebuchten", () => {
@@ -117,7 +132,9 @@ describe("Spielerprofil-Seite (neu)", () => {
     for (const quelle of [T_UEBERBLICK, T_DISZI, T_ENTW]) {
       expect(quelle).toContain("nebel");
     }
-    expect(T_DISZI).toContain("grobBereich");
+    // Disziplinen: Spanne oder grober Bereich kommt aus der gemeinsamen Funktion `disziplinText`.
+    expect(T_DISZI).toContain("disziplinText");
+    expect(ANZEIGE).toContain("if (modell.nebel) return grobBereich(");
     expect(T_DISZI).toContain("grobeRangStufe");
     expect(KURZ_TABS).toContain("grobBereich");
   });

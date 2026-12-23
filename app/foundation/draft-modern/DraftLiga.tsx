@@ -6,8 +6,8 @@
  * Kader-Marktwert, Kasse), sortierbar, das eigene Team hervorgehoben. Rechenquellen: `draft-liga.ts` (nutzt
  * `transfermarkt-kaderstaerke.ts`) und die Draft-Sicht `/api/draft`.
  *
- * SCOUTING-NEBEL: Marktwert, Ablöse und Gehalt sind im Draft immer exakt sichtbar (Chris 18.11.), eigene Spieler sind
- * ohnehin bekannt. Eignungswerte FREMDER Spieler (frei oder bei anderen Teams) zeigt diese Seite nie einzeln — nur die
+ * SCOUTING-NEBEL: Marktwert und Ablöse sind hier exakt sichtbar (Chris 18.11.), die Gehaltssumme fremder Teams nur als Spanne, wo
+ * der Stempel `draftGehaltSpanne` gilt (23.12.); eigene Spieler sind ohnehin bekannt. Eignungswerte FREMDER Spieler (frei oder bei anderen Teams) zeigt diese Seite nie einzeln — nur die
  * Kaderstärke je Team, wie sie der Transfermarkt für alle Teams offenlegt. Bei eingeschaltetem Nebel entfällt zusätzlich der
  * Einzelwert je Spieler-Rang bei fremden Teams (es gibt dort keinen).
  */
@@ -19,7 +19,8 @@ import { ACHSEN_FARBE_HEX, achseDerDisziplin, DISZIPLINEN_GEORDNET } from "@/lib
 import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import type { DraftKontext } from "./draft-kontext";
 import { baueDraftKaderSicht, baueSpielerRaenge, rangStufe, teamSpaltenStufe } from "./draft-liga";
-import { betragC, de } from "./draft-format";
+import { betragC, de, gehaltMitte } from "./draft-format";
+import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
@@ -66,7 +67,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
         case "name": return t.name;
         case "picks": return t.picks;
         case "abloese": return t.abloeseSumme;
-        case "gehalt": return t.gehaltSumme;
+        case "gehalt": return gehaltMitte(t);
         case "mw": return t.kaderMarktwert;
         case "kasse": return t.kasse;
       }
@@ -84,7 +85,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
   // beste: bei den Gehältern das günstigste Team, bei Kader-Marktwert und Kasse das höchste. Ablösen (Ausgabe) bleiben ohne Farbe.
   const spaltenWerte = useMemo(
     () => ({
-      gehalt: a.teams.map((t) => t.gehaltSumme),
+      gehalt: a.teams.map(gehaltMitte),
       mw: a.teams.map((t) => t.kaderMarktwert),
       kasse: a.teams.map((t) => t.kasse),
     }),
@@ -104,7 +105,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
     <div className="drl" data-testid="draft-liga">
       <section className="pan drl-links">
         <div className="pk">
-          <h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {a.teams.length} Teams · live nach jedem Pick</small><span className="sp" />
+          <h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {sicht?.zeilen[0]?.ligaGroesse ?? a.teams.length} Teams deiner Liga · live nach jedem Pick</small><span className="sp" />
           <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="draft-liga-ansicht">
             <button type="button" className={ansichtLinks === "raenge" ? "an" : ""} aria-pressed={ansichtLinks === "raenge"} onClick={() => setAnsichtLinks("raenge")} data-testid="draft-liga-ansicht-raenge">Meine Ränge</button>
             <button type="button" className={ansichtLinks === "vergleich" ? "an" : ""} aria-pressed={ansichtLinks === "vergleich"} title="Meine Stärke je Disziplin im Vergleich mit allen Teams der Liga" onClick={() => setAnsichtLinks("vergleich")} data-testid="draft-liga-ansicht-vergleich">Liga-Vergleich</button>
@@ -163,7 +164,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
         </div>
       </section>
       <section className="pan drl-rechts">
-        <div className="pk"><h2>Teams der Liga</h2><small>Ablösen, Gehalt und Kader-Marktwert exakt (kein Nebel) · Klick auf Kopf sortiert</small><span className="sp" />
+        <div className="pk"><h2>Teams der Liga</h2><small>{a.teams.some((t) => t.gehaltSpanne) ? "Fremde Gehälter nur als Spanne" : "Ablösen, Gehalt und Kader-Marktwert exakt (kein Nebel)"} · Klick auf Kopf sortiert</small><span className="sp" />
           <span className="drl-skala" title="Farbe = Rang unter allen Teams in der Spalte. Rang 1 ist immer der beste: bei den Gehältern das günstigste Team, bei Kader-MW und Kasse das höchste. Ablösen sind ohne Farbe." data-testid="draft-liga-skala">
             <b>beste</b><i className="sf-blau" /><i className="sf-gruen" /><i className="sf-gelb" /><i className="sf-orange" /><i className="sf-rot" /><b>schwächste</b>
           </span></div>
@@ -182,7 +183,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
                 </span>
                 <span className="t">{t.picks}</span>
                 <span className="t" title="Ausgegebene Ablösen: kein Urteil, darum ohne Farbe (der Kader-MW daneben sagt, was dafür gekauft wurde)">{betragC(t.abloeseSumme)}</span>
-                {zelle("gehalt", t.gehaltSumme, false, betragC(t.gehaltSumme))}
+                {zelle("gehalt", gehaltMitte(t), false, t.gehaltSpanne ? `${gehaltSpanneText(t.gehaltSumme, t.gehaltSpanne)} C` : betragC(t.gehaltSumme))}
                 {zelle("mw", t.kaderMarktwert, true, betragC(t.kaderMarktwert))}
                 {zelle("kasse", t.kasse, true, betragC(t.kasse))}
               </div>

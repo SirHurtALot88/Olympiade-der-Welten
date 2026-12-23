@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { scoutNurSpannen } from "@/lib/scouting/scout-sicht";
 
 // Alle Tests dieser Datei haengen an einem echten 32-Team-Spielstand mit SQLite; unter CI-Last (zwei vitest-Prozesse, geteilte
 // Platte) wandern die 2-3 s Einzelmessung weit ueber die Standardgrenze. Jeder Test traegt deshalb eine grosszuegige eigene Grenze.
@@ -198,9 +199,17 @@ describe("Liga-Draft im Einzelschritt gegen einen echten Spielstand", () => {
     expect(kiZug.top3).toHaveLength(3);
     expect(kiZug.top3Gruende!.map((g) => g.art).every((art) => ["star", "bedarf", "preis_leistung", "kadertiefe"].includes(art))).toBe(true);
     const karte = sicht.spieler[kiZug.top3![0]!]!;
-    expect(Object.keys(karte).sort()).toEqual(["achsenGruppen", "className", "gehalt", "marktwert", "name", "playerId", "portraitUrl", "race"]);
-    // Nebel: die Achsen stehen nur als Zweier-Gruppe da, nie als Zahl oder genaue Note.
-    expect(Object.values(karte.achsenGruppen!).every((g) => ["F–E", "D–C", "B–A", "S–S+"].includes(g))).toBe(true);
+    expect(Object.keys(karte).sort()).toEqual(["className", "gehalt", "marktwert", "name", "playerId", "portraitUrl", "race"]);
+    // Gebuchte Picks („Alle Picks“) tragen die Bereichswerte, wie der Betrachter sie kennt: eigene exakt, fremde bei Spannen-Regel als Spanne.
+    const picks = sicht.verlauf.filter((eintrag) => eintrag.art === "pick" && eintrag.playerId);
+    expect(picks.length).toBeGreaterThan(1);
+    for (const pick of picks) {
+      const achsen = sicht.spieler[pick.playerId!]!.achsen!;
+      expect(Object.keys(achsen).sort()).toEqual(["men", "pow", "soc", "spe"]);
+      for (const spanne of Object.values(achsen)) expect(spanne!.von).toBeLessThanOrEqual(spanne!.bis);
+      if (pick.teamId === menschTeamId) expect(Object.values(achsen).every((spanne) => spanne!.exakt)).toBe(true);
+      else if (scoutNurSpannen(lade(), menschTeamId, pick.playerId!)) expect(Object.values(achsen).some((spanne) => !spanne!.exakt)).toBe(true);
+    }
   }, 120_000);
 
   it("Fehler: KI-Team kann nicht von Hand picken, Fertig erst ab dem Mindestkader", () => {
@@ -225,6 +234,13 @@ describe("Liga-Draft im Einzelschritt gegen einen echten Spielstand", () => {
     const gs = lade();
     const sicht = ansicht.baueLigaDraftAnsicht({ gameState: gs, saveId, betrachterTeamId: menschTeamId, vorschau: 0 })!;
     const playerId = sicht.mein!.vorschlag[0]!;
+    // Preisauskunft vor dem Pick: nur für ein Menschen-Team, nur für dessen eigene Sicht, gleich dem gebuchten Preis.
+    const preisKi = Object.keys(gs.seasonState.ligaDraft!.teams).find((id) => id !== menschTeamId)!;
+    expect(() => dienst.frageDraftPreis({ persistence, saveId, teamId: preisKi, playerId })).toThrow("team_ist_ki");
+    const auskunft = dienst.frageDraftPreis({ persistence, saveId, teamId: menschTeamId, playerId });
+    const eigeneSicht = ansicht.baueLigaDraftAnsicht({ gameState: lade(), saveId, betrachterTeamId: menschTeamId, vorschau: 0 })!;
+    expect(eigeneSicht.mein!.preisAuskunft).toEqual({ [playerId]: auskunft.preis });
+    expect(auskunft.kasseDanach).toBeCloseTo((lade().teams.find((t) => t.teamId === menschTeamId)!.cash ?? 0) - auskunft.preis, 1);
     const ergebnis = dienst.bucheMenschPick({
       persistence,
       saveId,
@@ -232,6 +248,7 @@ describe("Liga-Draft im Einzelschritt gegen einen echten Spielstand", () => {
       playerId,
       erwarteteNr: sicht.stand,
     });
+    expect(ergebnis.draft.verlauf.at(-1)!.abloese).toBeCloseTo(auskunft.preis, 1);
     expect(ergebnis.kauf.transferCreated).toBe(true);
     const nachher = lade();
     // Chris 21.11.: im Draft immer fester 1-Jahres-Vertrag, keine Verhandlung.

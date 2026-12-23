@@ -419,6 +419,20 @@ describe("season snapshot service", () => {
     expect(result.warnings.some((warning) => warning.includes("Missing cash apply logs"))).toBe(false);
   });
 
+  it("archiviert die Zusatzfelder des Reiters Leistung nicht (nur laufende Saison)", () => {
+    const gameState = createGameState();
+    for (const row of gameState.seasonState.playerDisciplinePerformances!) {
+      row.erwartetePp = 3.1;
+      row.wertTeile = { w: 60, f: 2 };
+    }
+    const snapshot = buildSeasonSnapshot(gameState);
+
+    expect(snapshot.playerDisciplinePerformances).toHaveLength(2);
+    expect(snapshot.playerDisciplinePerformances!.some((row) => "erwartetePp" in row || "wertTeile" in row)).toBe(false);
+    // Der laufende Spielstand behaelt sie.
+    expect(gameState.seasonState.playerDisciplinePerformances![0]!.erwartetePp).toBe(3.1);
+  });
+
   it("creates a local snapshot only after explicit confirm", () => {
     const { save, persistence } = createPersistenceMock();
 
@@ -683,6 +697,11 @@ describe("season snapshot service", () => {
         bestRang: 1,
         bestWertung: 99,
         spielerDesSpieltags: 1,
+        silber: 1,
+        bronze: 0,
+        top10: 2,
+        top25: 2,
+        top50: 2,
       });
       // spe-1 hatte nur den einen Einsatz mit Rang 4 — kein Sieg, kein Top-3. Die Fixture markiert
       // diese Zeile trotzdem als `isMvpCandidate` (unabhängig vom Rang gesetzt), darum TASTE die
@@ -696,6 +715,11 @@ describe("season snapshot service", () => {
         bestRang: 4,
         bestWertung: 42,
         spielerDesSpieltags: 1,
+        silber: 0,
+        bronze: 0,
+        top10: 1,
+        top25: 1,
+        top50: 1,
       });
     });
 

@@ -27,6 +27,7 @@ import {
   kapitaensVorschlag,
   kapitaensVorstandsDaempfung,
 } from "@/lib/morale/kapitaens-binde";
+import { stempleKapitaenVerletztNeuesSpiel } from "@/lib/resolve/kapitaen-verletzt";
 import { kapitaensFormFaktor, kapitaensFormFuer, kapitaensFormSeite, kapitaensKarteAusAuswahl, kapitaensMomentFuer } from "@/lib/morale/kapitaens-form";
 import { kapitaensMoralUrsachen } from "@/lib/morale/player-morale-service";
 import { setTeamCaptain } from "@/lib/morale/team-captain-service";
@@ -76,6 +77,24 @@ describe("Kapitaens-Binde: Mensch und KI waehlen mit derselben Funktion", () => 
     const binde = kapitaensBindeFuer(g, "T-H1")!;
     expect(binde.vorschlag).toBe(true);
     expect(binde.kapitaen.id).toBe(v.kapitaen.id);
+  });
+
+  it("am laufenden Spieltag verletzt: die Binde bleibt; aus einem frueheren Spieltag verletzt: sie wechselt", () => {
+    const g = kapitaensStand();
+    const erster = kapitaensVorschlag(g, "T-H1")!.kapitaen;
+    const md = g.season.matchdayIds[0]!;
+    const verletzt = (seit: string, stand: GameState): GameState =>
+      ({
+        ...stand,
+        seasonState: {
+          ...stand.seasonState,
+          playerAvailabilityState: [{ playerId: erster.id, teamId: "T-H1", injuryStatus: "injured", injuredAtSeasonId: stand.season.id, injuredAtMatchdayId: seit }],
+        },
+      }) as unknown as GameState;
+    expect(kapitaensVorschlag(verletzt(md, g), "T-H1")!.kapitaen.id).toBe(erster.id);
+    // Spieltag 1 gebucht: die Verletzung von dort zaehlt am Spieltag 2 wie bisher.
+    const spaeter = { ...g, seasonState: { ...g.seasonState, matchdayResults: [{ id: "mr", saveId: "sv", seasonId: g.season.id, matchdayId: md, status: "preview_applied" }] } } as unknown as GameState;
+    expect(kapitaensVorschlag(verletzt(md, spaeter), "T-H1")!.kapitaen.id).not.toBe(erster.id);
   });
 
   it("Regel alt: keine Binde, Wirkorte neutral", () => {
@@ -165,6 +184,31 @@ describe("Form im Formkanal: gezeigt = gebucht", () => {
     expect(seite.jeSpieler.get("p-runo")!.nerven).toBe(Math.round(nerven * 10) / 10);
     const ohne = mitAufstellung(g0, ["p-runo", "p-devlish"]);
     expect(kapitaensFormSeite(ohne, "T-H1", "s1-md-1", "speed-schach", "d1")!.jeSpieler.get("p-runo")!.nerven).toBe(Math.round((nerven / 2) * 10) / 10);
+  });
+
+  it("verletzt ohne fitten Vize: in neuen Spielen keine Form, in laufenden weiter halb", () => {
+    let g = setTeamCaptain(kapitaensStand(), "T-H1", "p-vision");
+    g = { ...g, teamCaptains: g.teamCaptains!.map((r) => (r.teamId === "T-H1" ? { ...r, vizePlayerId: null, vizePlayerName: null } : r)) };
+    const verletzt = (stand: GameState): GameState =>
+      ({
+        ...stand,
+        seasonState: {
+          ...stand.seasonState,
+          playerAvailabilityState: [{ playerId: "p-vision", teamId: "T-H1", seasonId: "s1", injuryStatus: "injured", injuredAtMatchdayId: "s1-md-1", injuryUntilMatchday: "s1-md-3", fatigue: 0 }],
+        },
+      }) as unknown as GameState;
+    const aufstellung = (stand: GameState): GameState => {
+      const a = mitAufstellung(stand, ["p-runo", "p-devlish"]);
+      return { ...a, seasonState: { ...a.seasonState, lineupDrafts: a.seasonState.lineupDrafts!.map((d) => ({ ...d, matchdayId: "s1-md-2" })) } } as GameState;
+    };
+    const alt = kapitaensFormSeite(aufstellung(verletzt(g)), "T-H1", "s1-md-2", "speed-schach", "d1")!;
+    expect(alt.binde.traeger.name).toBe("Vision");
+    expect(alt.binde.traegerFit).toBe(false);
+    expect(alt.faktor).toBe(0.5);
+    const neuesSpiel = stempleKapitaenVerletztNeuesSpiel({ ...g, seasonState: { ...g.seasonState, seasonId: "s1" } } as GameState);
+    const neu = kapitaensFormSeite(aufstellung(verletzt(neuesSpiel)), "T-H1", "s1-md-2", "speed-schach", "d1")!;
+    expect(neu.faktor).toBe(0);
+    expect([...neu.jeSpieler.values()].every((e) => e.summe === 0)).toBe(true);
   });
 
   it("Kapitaens-Karte nur fuer Farbtraeger, Disziplin-Faktor, Deckel +3,0 je Spieler", () => {

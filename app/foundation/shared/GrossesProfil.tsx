@@ -15,8 +15,11 @@ import { useEffect, useState } from "react";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
+import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -49,6 +52,20 @@ export async function pickeAusProfil(
   return ok;
 }
 
+/** Gehalt im Draft: die gebuchte Zahl, oder (Stempel `draftGehaltSpanne`) nur eine Spanne. */
+export type DraftGehalt = number | { von: number; bis: number; exakt: boolean } | null | undefined;
+
+/**
+ * Draft: ein noch freier Spieler hat kein Vertragsgehalt. Das Profil zeigt dann genau das, was der Pick bucht (dieselbe Zahl wie im
+ * Brett, dort fuer alle sichtbar), auch bei der Zeile „Marktübliches Gehalt“: im Draft wird nicht verhandelt.
+ */
+export function mitDraftGehalt(data: PlayerDetailDrawerData, draftGehalt: DraftGehalt): PlayerDetailDrawerData {
+  // Eine Spanne kommt auch für gepickte Spieler fremder Teams an (23.12.): sonst zeigte das Profil, was „Alle Picks“ verdeckt.
+  if (draftGehalt == null || (data.teamId && typeof draftGehalt === "number")) return data;
+  if (typeof draftGehalt !== "number") return { ...data, salary: null, normalSalary: null, gehaltSpanne: draftGehalt };
+  return { ...data, salary: draftGehalt, normalSalary: draftGehalt };
+}
+
 export function GrossesProfil({
   hostProps,
   playerId,
@@ -58,7 +75,10 @@ export function GrossesProfil({
   onZu,
   zuLabel = "← Zurück zum Draft",
   testidPrefix = "draft-profil",
-  aktionHinweis = "Im Draft gibt es nur den Pick — Der Draft-Vertrag läuft 1 Saison, Gehalt wie angezeigt.",
+  aktionHinweis,
+  draftGehalt,
+  draftLaufzeit,
+  draftLaufzeitFaktor = 1,
 }: {
   hostProps: ProfilHost;
   playerId: string;
@@ -69,8 +89,19 @@ export function GrossesProfil({
   zuLabel?: string;
   testidPrefix?: string;
   aktionHinweis?: string;
+  /** Nur im Draft: Gehalt, das der Pick dieses Spielers bucht (`mitDraftGehalt`). */
+  draftGehalt?: DraftGehalt;
+  /** Nur im Draft mit wählbarer Länge: die Länge, die der Knopf hier bucht, und ihr Gehaltsfaktor gegenüber der Anzeige. */
+  draftLaufzeit?: number | null;
+  draftLaufzeitFaktor?: number;
 }) {
   const { gameState, activeSaveId } = hostProps;
+  const draftVertrag =
+    draftLaufzeit != null ? saisonsText(draftLaufzeit) : draftLaufzeitAktivFuer(gameState) ? "Wunschlänge des Spielers" : laufzeitAuswahlText(gameState, 1);
+  const aufschlag = Math.round((draftLaufzeitFaktor - 1) * 1000) / 10;
+  const gehaltBasis = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
+  const gehaltWort = aufschlag === 0 ? gehaltBasis : `${gehaltBasis}, ${aufschlag > 0 ? "+" : "−"}${String(Math.abs(aufschlag)).replace(".", ",")} % für die Länge`;
+  const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -78,6 +109,9 @@ export function GrossesProfil({
   const [startDisziplin, setStartDisziplin] = useState<string | null>(null);
   const [pickLaeuft, setPickLaeuft] = useState(false);
   const [pickFehler, setPickFehler] = useState<string | null>(null);
+
+  // W8 (22.12.): nach Kauf, Verkauf oder Verlängerung neu laden, sonst zeigt das offene Blatt weiter den alten Vertrag („vertragslos“).
+  const vertragsStand = vertragsStandVon(gameState, playerId);
 
   useEffect(() => {
     let abgebrochen = false;
@@ -109,17 +143,23 @@ export function GrossesProfil({
     };
     // Beim Öffnen laden, nicht bei jedem Draft-Tick (wie das Kurzprofil).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playerId]);
+  }, [playerId, vertragsStand]);
 
   useEffect(() => {
     function beiTaste(e: KeyboardEvent) {
-      if (e.key === "Escape") onZu();
+      // Rücktaste wie Escape (Chris 22.12.): über dem offenen Blatt greift die Zurück-Taste der Shell nicht. In Eingabefeldern bleibt sie Löschen.
+      const ziel = e.target;
+      const tippt = ziel instanceof HTMLElement && (ziel.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName));
+      if (e.key === "Escape" || (e.key === "Backspace" && !tippt)) {
+        e.preventDefault();
+        onZu();
+      }
     }
     window.addEventListener("keydown", beiTaste);
     return () => window.removeEventListener("keydown", beiTaste);
   }, [onZu]);
 
-  const data = geladen && geladen.id === playerId ? geladen.data : null;
+  const data = geladen && geladen.id === playerId ? mitDraftGehalt(geladen.data, draftGehalt) : null;
   return (
     <div className="drf-profil" role="dialog" aria-modal="true" aria-label="Spielerprofil" data-testid={testidPrefix}>
       <div className="drf-profil-leiste">
@@ -139,7 +179,7 @@ export function GrossesProfil({
             }}
             data-testid={`${testidPrefix}-picken`}
           >
-            Picken · Draft-Vertrag 1 Saison, Gehalt wie angezeigt
+            Picken · Draft-Vertrag {draftVertrag}, {gehaltWort}
           </button>
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>
@@ -165,8 +205,8 @@ export function GrossesProfil({
             ownerId={hostProps.effectiveActiveOwnerId}
             startDisziplin={startDisziplin}
             onStartDisziplin={setStartDisziplin}
-            training={{ row: null, modeOptions: [], classOptions: [], readOnly: true }}
-            aktionen={{ darfHandeln: false, grundGesperrt: aktionHinweis }}
+            training={{ row: null, modeOptions: [], readOnly: true }}
+            aktionen={{ darfHandeln: false, grundGesperrt: hinweisImDraft }}
           />
         ) : (
           <div className="gp-leerzeile">{fehler ?? "Spielerprofil wird geladen …"}</div>

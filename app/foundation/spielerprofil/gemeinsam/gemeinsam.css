@@ -1,0 +1,30 @@
+/*
+ * Gemeinsame Bausteine der Profilseiten (Vorlage public/mockups/profilseiten-22-12/basis.css): Kopf mit Kacheln und Hover-Auflistung.
+ * Maße in `em` der Wurzel `.spr` (1 em = 16 px bei 1920 × 1080).
+ */
+.spg-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2em; align-items: stretch; padding: 0.6em 0.9em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); flex: none; }
+.spg-wer { display: flex; gap: 0.9em; align-items: center; padding-right: 1.2em; border-right: 1px solid var(--bc-linie); min-width: 0; }
+.spg-wer__bild { width: 4.6em; height: 4.6em; border-radius: 0.5em; object-fit: cover; object-position: center 12%; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-3); flex: none; }
+.spg-wer__text { min-width: 0; max-width: 20em; }
+.spg-wer h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.1em; line-height: 1.05; color: var(--bc-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spg-wer p { margin: 0.35em 0 0; display: flex; align-items: center; gap: 0.45em; color: var(--bc-leise); font-size: 0.95em; white-space: nowrap; }
+.spg-kacheln { display: grid; gap: 0.55em; min-width: 0; }
+.spg-gk { display: flex; flex-direction: column; justify-content: space-between; gap: 0.3em; min-width: 0; padding: 0.4em 0.7em; border: 1px solid var(--bc-linie); border-radius: 0.4em; overflow: hidden; }
+.spg-gk__titel { font-size: 0.64em; letter-spacing: 0.16em; font-weight: 700; text-transform: uppercase; color: var(--bc-stumm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spg-gk__wert { display: flex; align-items: center; gap: 0.3em; font-size: 1.7em; font-weight: 700; line-height: 1; color: var(--bc-tinte); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spg-gk__wert small { font-size: 0.5em; font-weight: 500; color: var(--bc-leise); overflow: hidden; text-overflow: ellipsis; }
+
+/* Hover-Auflistung (hängt an der Seitenwurzel, deshalb ohne `.spr`-Vorfahr). */
+.spg-hl__z { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 2px 0; border-top: 1px solid rgba(244, 230, 196, 0.08); white-space: nowrap; }
+.spg-hl__z:first-of-type { border-top: 0; }
+.spg-hl__z > span { display: flex; align-items: center; gap: 5px; color: var(--bc-leise); }
+.spg-hl__z > b { text-align: right; font-variant-numeric: tabular-nums; }
+.spg-hl__z.is-summe { border-top: 1px solid var(--bc-linie-2); margin-top: 2px; }
+.spg-hl__z.is-summe > span { color: var(--bc-tinte); font-weight: 700; }
+.spg-hl__fuss { margin: 6px 0 0; max-width: 320px; white-space: normal; color: var(--bc-stumm); font-size: 12px; line-height: 1.3; }
+
+
+/* Klubname in der Namenszeile als Link (23.12.). */
+.bc button.spr-klub { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+.bc button.spr-klub:hover { text-decoration-color: currentColor; }
+.spr-slot .spr-kopf__klubzeile { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -6,6 +6,7 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { leerText } from "./ausland-leer";
 import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -22,12 +23,13 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
-import { AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributWert, DisziplinWert, OvrWert, RangKaestchen, ligaName, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import type { VertragsAktionen } from "./TabVertrag";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { VerkaufswertMitVeraenderung } from "./VerkaufswertMitVeraenderung";
 import { RichtpreisAbloese } from "./RichtpreisAbloese";
 import { saisonAnzeige } from "@/lib/season/season-label";
 
@@ -36,10 +38,10 @@ export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leist
 /** Reiter des Drawers und der Reiter im ganzen Profil, in den der „Voller Bericht“-Link springt. */
 export const KURZ_REITER: ReadonlyArray<{ id: KurzReiterId; label: string; voll: PlayerProfileTabId }> = [
   { id: "ueberblick", label: "Überblick", voll: "overview" },
-  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
-  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "leistung", label: "Leistung", voll: "performance" },
+  { id: "entwicklung", label: "Entwicklung", voll: "development" },
   { id: "vertrag", label: "Vertrag", voll: "contract" },
+  { id: "disziplinen", label: "Disziplinen", voll: "disciplines" },
   { id: "karriere", label: "Karriere", voll: "career" },
 ];
 
@@ -171,7 +173,7 @@ function FormMoral({ data, modell }: Gemeinsam) {
             )}
           </>
         ) : (
-          <small>Noch keine Moral erfasst.</small>
+          <small>{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</small>
         )}
       </section>
     </div>
@@ -193,7 +195,7 @@ function AchsenListe({ data, modell }: Gemeinsam) {
               <div className="spr-bn">
                 <i style={{ width: `${modell.nebel || wert == null ? 0 : Math.min(100, wert)}%` }} />
               </div>
-              <strong className="spr-t">{modell.nebel ? "?" : zahl(wert, 0)}</strong>
+              <strong className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} /> : modell.nebel ? "?" : zahl(wert, 0)}</strong>
             </div>
             <div className="spr-dr-achse__att">
               {achse.attribute.map((attribut) => {
@@ -202,7 +204,7 @@ function AchsenListe({ data, modell }: Gemeinsam) {
                 // Feste Skala 0 bis 100 (Chris, 16.12.), Kästchen aus dem Farbkonzept. Im Nebel gestrichelt mit der Untergrenze.
                 return (
                   <span key={attribut} data-attribut={attribut} className="spr-dr-attwert">
-                    {ATTRIBUT_LABEL[attribut]} <AttributWert wert={zeile?.value} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    {ATTRIBUT_LABEL[attribut]} <AttributWert wert={zeile?.value} unten={attributFarbWert(zeile)} text={anzeige} />
                   </span>
                 );
               })}
@@ -254,6 +256,7 @@ export function ReiterUeberblick({ data, modell, onOpenFull }: Gemeinsam & { onO
       <FormMoral data={data} modell={modell} />
       {verletzt ? (
         <div className="spr-dr-hinweis is-rot" data-testid="spielerkurzprofil-verletzt">
+          {modell.verletzung.angabe ? `${modell.verletzung.angabe.satz}. ` : ""}
           {modell.verletzung.halbeDisziplinen.length > 0
             ? `In ${modell.verletzung.halbeDisziplinen.map((d) => d.name).join(", ")} zählte beim Verletzungsspiel nur die Hälfte (× 50 %).`
             : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen, solange ${pronomen(data.gender).er} verletzt ist.`}
@@ -333,7 +336,6 @@ export function ReiterEntwicklung({
   onOpenFull,
 }: Gemeinsam & { entwicklung: KurzEntwicklung | null; eigener: boolean; onOpenFull: (tab?: PlayerProfileTabId) => void }) {
   const insight = data.developmentInsight;
-  const spanne = insight?.potentialRangeDisplay ?? null;
   const nebel = modell.nebel;
   const aenderungen = nebel
     ? []
@@ -346,12 +348,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{nebel ? (grobBereich(insight?.currentRating ?? data.ovr, modell.nebelBreite) ?? "?") : zahl(insight?.currentRating ?? data.ovr, 0)}</strong>
+            <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{spanne ? `${zahl(spanne.min, 0)}–${zahl(spanne.max, 0)}` : "?"}</strong>
+            <strong className="spr-t is-gold">{modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.potenzial ?? "?")}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>
@@ -487,7 +489,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
   const einsaetze = modell.ppReihe.length;
   const proEinsatz = gesamt != null && einsaetze > 0 ? gesamt / einsaetze : null;
   const achseVon = (id: string) => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
-  const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
+  const aktuell = modell.gameState?.season.currentMatchday ?? null;
   const zeilen = [...modell.ppReihe].reverse().flatMap((spieltag) => spieltag.eintraege.map((eintrag) => ({ spieltag, eintrag })));
   return (
     <>
@@ -534,7 +536,7 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
               </div>
             );
           })}
-          {zeilen.length === 0 ? <div className="spr-leer">Noch kein Einsatz in dieser Saison.</div> : null}
+          {zeilen.length === 0 ? <div className="spr-leer">{leerText(data)}</div> : null}
         </div>
       </Abschnitt>
       <VollerBericht voll="performance" onOpenFull={onOpenFull} />
@@ -554,6 +556,7 @@ const ABSICHT: Record<string, string> = {
 };
 
 export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenFull: (tab?: PlayerProfileTabId) => void; aktionen?: VertragsAktionen }) {
+  // Marktwert-Modell neu: kein eigener Verkaufswert (VK) mehr (Chris 21.12.).
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? data.morale.contractIntent) : null;
   const forderungen = offeneForderungenVon(data.demands).slice(0, 2);
   return (
@@ -561,16 +564,18 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
       <Abschnitt titel="Gehalt" klein={data.teamName ?? "vertragslos"} testId="spielerkurzprofil-gehalt">
         <div className="spr-dr-gehalt">
           <strong className="spr-t" data-testid="spielerkurzprofil-gehalt-saison">
-            {geld(data.salary, 1)}
+            {modell.gehaltNebel ? `${modell.gehaltNebel.text} C` : geld(data.salary, 1)}
           </strong>
           <small>Gehalt je Saison</small>
           <small className="spr-t" data-testid="spielerkurzprofil-gehalt-spieltag">
-            {geld(gehaltJeSpieltag(data.salary), 2)} je Spieltag
+            {modell.gehaltNebel ? `${modell.gehaltNebel.jeSpieltag} C` : geld(gehaltJeSpieltag(data.salary), 2)} je Spieltag
           </small>
         </div>
         <div className="spr-zeile">
-          <span>Restlaufzeit</span>
-          <strong className="spr-t">{data.contractLength != null ? `${data.contractLength} J.` : "—"}</strong>
+          <span>Vertrag</span>
+          <strong className="spr-t">
+            <VertragsEnde saison={vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId)} />
+          </strong>
         </div>
         {absicht ? (
           <div className="spr-zeile">
@@ -594,14 +599,7 @@ export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: Pl
           <span>Kaufpreis</span>
           <strong className="spr-t">{geld(data.purchasePrice, 1)}</strong>
         </div>
-        <div className="spr-zeile">
-          <span>
-            Verkaufswert<small>erwartet</small>
-          </span>
-          <strong className="spr-t">
-            <VerkaufswertMitVeraenderung verkaufswert={data.transferContext.expectedSellValue} marktwert={data.marketValue} />
-          </strong>
-        </div>
+        {/* VK entfaellt (Chris 21.12.): kein Verkaufswert in der Akte, es zaehlen Marktwert und Abloese. */}
         <RichtpreisAbloese abloese={data.transferContext.abloese} />
       </Abschnitt>
       {forderungen.length > 0 ? (

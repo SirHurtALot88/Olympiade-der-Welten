@@ -28,6 +28,17 @@ describe("Kaderstaerke mit Liga-Rang", () => {
     expect(nachher.zeilen[0]!.ligaGroesse).toBe(2);
   });
 
+  it("Rang zaehlt nur gegen die eigene Liga", () => {
+    const zweiLigen = {
+      players,
+      teams: [{ teamId: "T1" }, { teamId: "T2" }, { teamId: "T3" }],
+      rosters: [{ teamId: "T1", playerId: "c" }, { teamId: "T2", playerId: "b" }, { teamId: "T3", playerId: "a" }],
+      seasonState: { leagueByTeamId: { T1: "liga1", T2: "liga1", T3: "liga2" } },
+    } as never;
+    const sicht = baueDraftKaderSicht({ gameState: zweiLigen, ansicht: { verlauf: [] }, teamId: "T1", disziplinIds: ["hockey"] });
+    expect(sicht.zeilen[0]).toMatchObject({ rang: 2, ligaGroesse: 2 });
+  });
+
   it("Spieler-Rang: ligaweit je Disziplin, die besten zuerst", () => {
     const raenge = baueSpielerRaenge({ players, playerIds: ["a", "c"], disziplinIds: ["hockey", "basketball"], anzahl: 2 });
     expect(raenge.get("a")!.beste[0]).toMatchObject({ rang: 1 });

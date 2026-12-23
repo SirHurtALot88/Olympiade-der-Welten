@@ -23,6 +23,7 @@ import { erwarteteSpieltagBuchung } from "@/lib/finance/finanzen-je-spieltag-erw
 import { spieltageDerSaison, summeSpieltagBuchungen, spieltagBuchungenNochOffen } from "@/lib/finance/finanzen-je-spieltag";
 import { berechneVorstandBudgetStand, lesVorstandZustand, schaetzeFreigabeNaechsteSaison } from "@/lib/finance/vorstand-budgetfreigabe";
 import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
+import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
 
 /** Anzahl der Kassenstuerze je Saison (nach dem 1., 2. und 3. Viertel). */
 export const KASSENSTURZ_VIERTEL = [1, 2, 3] as const;
@@ -99,7 +100,9 @@ export function rechneKassensturz(gameState: GameState, teamId: string, optionen
   const kasse = (team.cash ?? 0) + zusatz * erwartet;
   const boden = stand.bau.sicherheitsboden;
   const restTage = Math.max(0, n - gebucht.anzahl - zusatz);
-  const prognose = kasse + restTage * erwartet;
+  // TV-Geld je Spieltag: die offene Korrektur am letzten Spieltag gehoert zum Ausblick (plus oder minus).
+  const tv = restTage > 0 ? tvKorrekturStand(gameState, teamId) : null;
+  const prognose = kasse + restTage * erwartet + (tv && !tv.gebucht ? tv.betrag : 0);
   const naechste = schaetzeFreigabeNaechsteSaison(gameState, teamId, { kasse: Math.max(0, prognose) });
   const bodenNaechste = naechste.ruecklage + naechste.gehaltspuffer;
   const spielraum = prognose - bodenNaechste;
@@ -132,7 +135,8 @@ function zustandFuerSchreiben(gameState: GameState, teamId: string): VorstandBud
 function gebaeudeAusgabenDerSaison(gameState: GameState, teamId: string): number {
   let summe = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
-    if (ev.seasonId === gameState.season.id && ev.teamId === teamId && Number.isFinite(ev.cost)) summe += ev.cost;
+    // GEBAEUDE_UEBERSCHUSS (21.12.): Bauten aus dem Ueberschuss verbrauchen keine Baufreigabe.
+    if (ev.seasonId === gameState.season.id && ev.teamId === teamId && Number.isFinite(ev.cost) && !ev.ausUeberschuss) summe += ev.cost;
   }
   return summe;
 }

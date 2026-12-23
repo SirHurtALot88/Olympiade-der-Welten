@@ -39,8 +39,8 @@ describe("Startseite modern: beidseitige Klassen-Absicherung", () => {
       if (/^hm-[a-z0-9-]+$/.test(k)) verwendet.add(k);
     }
   }
-  // dynamisch zusammengesetzte Klassen (Ampel, Papierform-Ton, Moral, Form)
-  for (const k of ["hm-plus", "hm-minus", "hm-acht", "hm-null", "hm-u", "hm-n", "hm-x", "hm-g", "hm-h"]) verwendet.add(k);
+  // dynamisch zusammengesetzte Klassen (Kassen-Ton, Dringlichkeit, Ergebnis-Buchstaben)
+  for (const k of ["hm-minus", "hm-null", "hm-gut", "hm-schlecht", "hm-jetzt", "hm-warn", "hm-zeit", "hm-e-gut", "hm-e-mittel", "hm-e-schlecht"]) verwendet.add(k);
 
   it("es gibt überhaupt Klassen (der Extraktor läuft nicht ins Leere)", () => {
     expect(verwendet.size).toBeGreaterThan(40);
@@ -52,9 +52,9 @@ describe("Startseite modern: beidseitige Klassen-Absicherung", () => {
 });
 
 describe("Startseite modern: Regieband des App-Rahmens", () => {
-  it("Rang, Punkte, Ergebnisse und Form · Moral kommen per Slot ins Band, der Hauptknopf steht nur einmal (im Band)", () => {
-    expect(MARKUP).toContain("<FoundationBandSlot>");
-    expect(MARKUP).toContain("hm-bandkpis");
+  it("die sechs Kacheln stehen auf der Seite, der Hauptknopf nur im Kopf des App-Rahmens", () => {
+    expect(MARKUP).toContain('data-testid="hm-hero"');
+    for (const id of ["rang", "spiel", "zutun", "sponsor", "form", "verletzte"]) expect(MARKUP).toContain(`testId="start-kachel-${id}"`);
     expect(MARKUP).not.toContain("hm-haupt");
     expect(MARKUP).not.toContain('data-testid="hm-weiter"');
     expect(MARKUP).not.toContain("onContinue");

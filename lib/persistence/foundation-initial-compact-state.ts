@@ -1,3 +1,4 @@
+import { projiziereAnzeigeRohwerte } from "@/lib/foundation/potenzial-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { FOUNDATION_ADMIN_UNLOCK_ALL_TEAMS } from "@/lib/foundation/foundation-admin-dev-flags";
 import { buchungsQuelleAus, projiziereSaisonHistorie } from "@/lib/persistence/foundation-season-history-projection";
@@ -241,6 +242,8 @@ export function compactFoundationInitialGameState(gameState: GameState): GameSta
        * also nichts, sie erspart nur die Rechnung.
        */
       foundationFieldRace: projiziereFieldRace(gameState),
+      // Stärke und Potenzial fremder Spieler für die Anzeige (ihre Attributbögen werden oben gestrichen).
+      foundationPotenzialAnzeige: projiziereAnzeigeRohwerte(gameState),
       standingsApplyLogs: undefined,
       /**
        * FAEHRT VOLLSTAENDIG MIT — die Beschneidung ist ERSATZLOS ENTFALLEN.
@@ -302,6 +305,8 @@ export function compactFoundationInitialGameState(gameState: GameState): GameSta
       matchdayResults: gameState.seasonState.matchdayResults ?? [],
       /** Ebenfalls vollstaendig — siehe die Herleitung bei `disciplineResults` (589 KB). */
       lineupDrafts: gameState.seasonState.lineupDrafts ?? [],
+      /** Eingefrorene Zeitungsausgaben: der Browser holt sie ueber `/api/zeitung`, sie fahren nicht mit. */
+      zeitungsArchiv: undefined,
     },
   };
 }
@@ -420,6 +425,8 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
        * `lib/marktwert/marktwert-sicht.ts`), also hat ein eingehender Wert hier nichts zu suchen; geschrieben wird es nur serverseitig je Spieltag.
        */
       marktwertBuch: existing.seasonState.marktwertBuch ?? incoming.seasonState.marktwertBuch,
+      /** Zeitungs-Archiv: faehrt nicht zum Browser (s. o.), der Spielstand gewinnt immer. */
+      zeitungsArchiv: existing.seasonState.zeitungsArchiv ?? incoming.seasonState.zeitungsArchiv,
       // Append-only-Archive: der kompakte Client stempelt eine leere Liste `[]` an diese
       // Stelle. Die Wache haelt jeden vorhandenen Eintrag unveraendert fest und laesst nur
       // NEUE hinzukommen — siehe `preserveAppendOnlyArchive`.
@@ -438,6 +445,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
       // Dieselbe Regel wie die Saison-Historie darueber: reine Anzeigefracht, faehrt nur
       // zum Browser hinaus und wird beim naechsten Ausliefern frisch gebaut.
       foundationFieldRace: undefined,
+      foundationPotenzialAnzeige: undefined,
       /**
        * DIE FUENF ENTFERNTEN PROJEKTIONEN WERDEN HIER WEITER AUSGERAEUMT — und das ist kein
        * Ueberbleibsel, sondern Absicht: ein Browser-Tab, der noch die alte Auslieferung im

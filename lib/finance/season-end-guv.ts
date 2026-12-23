@@ -45,9 +45,11 @@ import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebth
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { getTeamAnnualLoanInterest } from "@/lib/finance/loan-service";
 import { kreditSaisonZerlegung, ratenSicht } from "@/lib/finance/kredit-raten";
-import { FACILITY_CATALOG, getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
+import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { einnahmeBeliebtheitSkaliert } from "@/lib/resolve/gebaeude-arten";
 import {
   calculateFacilitySeasonUpkeep,
+  facilityBaseIncome,
   getFacilityEfficiency,
   getFacilityLevel,
   getTeamFacilityState,
@@ -97,7 +99,7 @@ export const SEASON_GUV_POSTEN_KEYS = [
 ] as const;
 
 /** Posten, die nur unter einer Regel erscheinen (heute: "tvgeld", nur wenn das Ligageld gilt) und deshalb nicht in der Pflichtliste stehen; sie stehen VOR "sponsor". */
-export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld"] as const;
+export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld", "ereignisse"] as const;
 
 export type SeasonGuvPostenKey = (typeof SEASON_GUV_POSTEN_KEYS)[number] | (typeof SEASON_GUV_OPTIONALE_POSTEN)[number];
 
@@ -150,6 +152,8 @@ export type SeasonGuvParts = {
   sponsorEventCash?: number | null;
   /** Wie viele Ereignisse dahinterstehen — nur für die Hover-Zeile. */
   sponsorEventCount?: number | null;
+  /** EREIGNIS-BRIEFE (22.12.): Ausgaben aus Antworten dieser Saison (negativ); nur wenn es welche gab. */
+  ereignisCash?: number | null;
   /** Gebäude-Einnahme brutto (vor Unterhalt). */
   facilityIncome?: number | null;
   /**
@@ -231,6 +235,7 @@ const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
   tvgeld: "TV-Gelder",
   sponsor: "Sponsor",
   sponsorereignisse: "Sponsor-Ereignisse",
+  ereignisse: "Ereignis-Briefe",
   gebaeude_einnahme: "Gebäude-Einnahme",
   marketing: "Marketing",
   tickets: "Ticket-Einnahmen",
@@ -278,6 +283,9 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
           ? `${parts.sponsorEventCount} verrechnet`
           : "keine in dieser Saison",
     },
+    ...(num(parts.ereignisCash) !== 0
+      ? [{ key: "ereignisse" as const, label: POSTEN_LABEL.ereignisse, amount: round2(num(parts.ereignisCash)), counted: true, note: "Antworten auf Ereignis-Briefe" }]
+      : []),
     { key: "gebaeude_einnahme", label: POSTEN_LABEL.gebaeude_einnahme, amount: round2(num(parts.facilityIncome)), counted: true },
     {
       key: "marketing",
@@ -298,7 +306,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
       label: POSTEN_LABEL.medaillen,
       amount: round2(num(parts.medaillenCash)),
       counted: true,
-      note: "Disziplin-Medaillen und Farb-Meister (aus dem Rangprämien-Topf)",
+      note: "Disziplin-Medaillen und Farb-Meister (zahlt die Liga)",
     },
     {
       key: "apron",
@@ -482,11 +490,10 @@ export function computeFacilitySeasonCash(
   const rows = FACILITY_CATALOG.map((facility) => {
     const effectLevel = getFacilityLevel(teamFacilities, facility.facilityId);
     const efficiencyPct = getFacilityEfficiency(teamFacilities, facility.facilityId).efficiencyPct;
-    const definition = getFacilityLevelDefinition(facility.facilityId, effectLevel);
-    const popularityFactor = facility.facilityId === "arena_upgrade" ? arenaPopularityFactor : 1;
+    const popularityFactor = einnahmeBeliebtheitSkaliert(facility.facilityId) ? arenaPopularityFactor : 1;
     return {
       label: facility.label,
-      income: round2(((definition?.seasonIncome ?? 0) * efficiencyPct * popularityFactor) / 100),
+      income: round2((facilityBaseIncome(teamFacilities, facility.facilityId, effectLevel) * efficiencyPct * popularityFactor) / 100),
       upkeep: round2(calculateFacilitySeasonUpkeep(facility.facilityId, teamFacilities)),
       alreadyPaid: teamFacilities.facilities[facility.facilityId]?.lastPaidSeasonId === seasonId,
     };

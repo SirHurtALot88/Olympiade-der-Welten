@@ -18,13 +18,20 @@
  *   OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/messe-saisonlauf-echt.ts [--saisons 1] [--ordner outputs/saisonlauf]
  *   Weiter an einem vorhandenen Lauf: `--save <saveId>` (überspringt Anlegen und Draft, Kontrollpunkt 01 entfällt).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
+ *   `--save <Id> --ab-saison 2 --saisons 3`: an einem Stand nach Saison 1 weiterspielen (Saisons 2 und 3). `--sichern <Ordner>`: Spielstand laufend gepackt dorthin.
+ *   Claude: `--claude --claude-je-liga 6 --claude-je-auslandsliga 4 --claude-kassenbuch <Datei> --claude-deckel-usd 15`, harte Grenze je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
  * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
- * Ohne `OLY_LIGA_FORMAT` setzt das Skript 40 (Server-Standard); `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
+ * Alle `OLY_…`-Schalter ohne eigenen Wert kommen aus der Server-Konfiguration (`scripts/server-schalter.ts`), Abweichungen stehen am Anfang des Logs; `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
  */
+import { mindestkaderAusnahmeFaelle } from "@/lib/resolve/mindestkader-ausnahme";
 import { loadEnvConfig } from "@next/env";
+import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
+for (const a of uebernimmServerSchalter(process.env, ladeServerSchalter())) {
+  console.warn(`ACHTUNG, anders als auf dem Server: ${a.name}=${a.lauf} (Server: ${a.server})`);
+}
 process.env.OLY_LIGA_FORMAT ??= "40";
 process.env.OLY_AUTO_EXPORT_SAVES = "0";
 process.env.OLY_AUTO_EXPORT_PUSH = "0";
@@ -32,8 +39,13 @@ process.env.OLY_APP_SQLITE_PATH ??= `/tmp/saisonlauf-${Date.now()}.sqlite`;
 
 import fs from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
+
+import Database from "better-sqlite3";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterSaisonFuer } from "@/lib/training/entwicklung-alter-tag";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 
 const args = process.argv.slice(2);
@@ -44,11 +56,11 @@ const opt = (name: string, fallback: string | null = null): string | null => {
 
 const ATTRIBUTE = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"] as const;
 const STEMPEL = [
-  "draftGeld", "auslandKader", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
+  "draftGeld", "auslandKader", "kaderNachBedarf", "geldGebiet", "lohnGebiet", "auslandGeld", "auslandReichtum", "auslandNiveau", "ligageld", "gehaltsModell", "gehaltsMarkt",
   "lohnKlassen", "lohnUnten", "transferMitte", "transferWechsel", "angebotVorgang", "verhandlungSpielraum", "kiVormerken", "kaeuferGebot", "kaeuferVerfuegbarkeit",
-  "eigeneSponsoren", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
+  "eigeneSponsoren", "sponsorOhneRang", "sponsorScheinZiel", "startplatzLiga", "apronScharf", "notReserve", "abloeseModell", "abloeseRaten", "handgeldRegel", "alterRegel", "entwicklungsRegel", "marktwertModell",
   "gebaeudeUeberschuss", "weltBoerse", "kiDraftClaude", "kiDraftTabelle", "draftGeldRahmen", "draftGehaltRahmen", "karriereEnde", "schattenWelt",
-  "kaufHaltbar", "abgabeAufloesung", "attributSkala", "scoutDuell",
+  "kaufHaltbar", "vorvertrag", "handgeldAufschlag", "auslandDirektkauf", "kiDirektAusland", "auslandMarkt", "auslandsVerletzungen", "kiNachwuchs", "kaufBedarf", "gehaltPuffer", "geldVerteilung", "kiGeldNutzen", "mehrWechsel", "verkaeuferWichtigkeit", "angebotsStreuung", "kiKlubWissen", "vertrauenAktuell", "kaeuferEinstieg", "normalPreis", "abgabeAufloesung", "aufloesungOhneMarktwert", "vertragsendeOhneGeld", "verletzungsQuote", "ereignisse", "attributSkala", "scoutDuell", "vkWeg", "kiAngebote", "vorstandRegler", "kaderTraining", "kaderSymmetrie", "wachstumsBremse", "mindestkaderAusnahme", "ersatzDeckel", "kiNotkader", "kaderSicherung", "verhandlungGeduld", "kiGebote", "kiKaeufer", "verhandlungInteressen", "verhandlungKlauseln", "verhandlungSpieler", "abloeseRaten",
 ] as const;
 
 type Zeile = Record<string, unknown>;
@@ -205,14 +217,33 @@ async function main() {
       stempelGesetzt: STEMPEL.filter((k) => ss[k] != null), ligaFormat: process.env.OLY_LIGA_FORMAT,
       draft: { status: ss.leagueSetupStatus ?? null, picks: (draft?.verlauf ?? []).filter((e) => e.art === "pick" && e.playerId).length, verlaufEintraege: (draft?.verlauf ?? []).length, historieQuellen: nachZahl(historie as never, "source") },
       unsereLiga1: ligaZeile("liga1"), unsereLiga2: ligaZeile("liga2"), ausland, welt: { spieler: g.players.length, attributSchnitt: attribute, mwSchnitt: r1(mittel([...mw.values()]), 2), ratingSchnitt: r1(mittel(g.players.map((p) => p.rating ?? 0)), 2) },
-      top10, verhandlungsZaehler: ss.verhandlungsZaehler ?? [], angeboteNachStatus: nachZahl(angebote as never, "status"),
+      top10, verhandlungsZaehler: ss.verhandlungsZaehler ?? [], angeboteNachStatus: nachZahl(angebote as never, "status"), angeboteNachGrund: nachZahl((angebote as unknown as Array<{ status?: string; grund?: string | null }>).map((a) => ({ grund: `${a.status}:${a.grund ?? "-"}` })) as never, "grund"),
       transfersSeitLetztemPunkt: { anzahl: neu.length, jeQuelle, jeLigaUndArt: jeLiga, gruende }, ortswechsel: { bewegung, zugangJeOrt: zugang, abgangJeOrt: abgang }, gebaeude: { teams: stufen.length, stufenSummeMittel: r1(mittel(stufen)), stufenSummeMax: stufen.length ? Math.max(...stufen) : 0 },
-      menschlicheTeams: unsere.filter((u) => u.mensch).map((u) => u.teamId), ...extra,
+      ausnahmePruefungen: mindestkaderAusnahmeFaelle().length, ausnahmeTeams: [...new Set(mindestkaderAusnahmeFaelle().map((f) => f.teamId))].length, menschlicheTeams: unsere.filter((u) => u.mensch).map((u) => u.teamId), kleineKader: unsere.filter((u) => u.n < 12 && u.n > 0).map((u) => ({ team: u.teamId, liga: u.liga, kader: u.n, gehalt: r1(u.gehalt), fest: r1(u.fest), kasse: r1(u.kasse) })), ...extra,
     };
     nummer += 1;
     const basis = path.join(ordner, `${String(nummer).padStart(2, "0")}-${label}`);
     fs.writeFileSync(`${basis}.json`, JSON.stringify(ergebnis, null, 1));
     fs.writeFileSync(`${basis}.md`, alsMarkdown(ergebnis));
+    // Je Spieler (Ort, Alter, Summe der zwoelf Attribute, Leistungs-Erwartung der Vorsaison) fuer die Auswertung nach Altersgruppe.
+    fs.writeFileSync(`${basis}-spieler.json`, JSON.stringify(g.players.map((p) => {
+      const st = p.attributeSheetStats as unknown as Record<string, number | null | undefined> | undefined;
+      const summe = ATTRIBUTE.reduce((a, k) => a + (typeof st?.[k] === "number" ? (st![k] as number) : 0), 0);
+      const le = p.leistungsErwartung as unknown as { tage?: number; jeDisziplin?: Record<string, { n: number; summe: number }> } | null | undefined;
+      let n = 0, z = 0;
+      for (const d of Object.values(le?.jeDisziplin ?? {})) { n += d.n; z += d.summe; }
+      // Quellen der laufenden Saison (gebuchte Spieltage): Training z, positive und negative Leistung p, Abbau a, jeweils Summe ueber die Attribute.
+      let tz = 0, pp = 0, pm = 0, ab = 0;
+      const ver = (p.seasonTrainingAccumulator as unknown as { verlauf?: Array<{ s?: string; z?: Record<string, number>; p?: Record<string, number>; a?: Record<string, number> }> } | null | undefined)?.verlauf ?? [];
+      for (const e of ver) {
+        if (e.s !== "t") continue;
+        for (const v of Object.values(e.z ?? {})) tz += v ?? 0;
+        for (const v of Object.values(e.p ?? {})) { if ((v ?? 0) > 0) pp += v!; else pm += -(v ?? 0); }
+        for (const v of Object.values(e.a ?? {})) ab += v ?? 0;
+      }
+      const r2 = (x: number) => Math.round(x * 100) / 100;
+      return [p.id, ort.get(p.id) ?? "frei", alterVonSpieler(g, p.id), Math.round(summe * 100) / 100, le?.tage ?? 0, n, Math.round(z * 1000) / 1000, r2(tz), r2(pp), r2(pm), r2(ab), (() => { const sa = alterSaisonFuer(g, p); return sa ? [r2(sa.entfaltung), r2(sa.abbau)] : null; })()];
+    })));
     console.log(`KONTROLLPUNKT ${label}: ${basis}.json (Kader L1 ${(ergebnis.unsereLiga1 as Zeile).kaderMittel}, Gehalt/fest L1 ${(ergebnis.unsereLiga1 as Zeile).gehaltZuFestPct} %, Transfers seit letztem Punkt ${neu.length})`);
     return ergebnis;
   }
@@ -304,7 +335,46 @@ async function main() {
     persistence.saveSingleplayerState(saveId, { ...g0, seasonState: { ...g0.seasonState, teamControlSettings: neu as never } }, {} as never);
   }
 
-  for (let s = 1; s <= saisonen; s += 1) {
+  // Zaehler (Vertraege, Angebote, Transfers) und laufende Sicherung: nur lesend.
+  const { erstelleZaehler } = await import("./claude-mitspieler/zaehler");
+  const zaehle = erstelleZaehler(saveId!, ordner);
+  const erfasse = (label: string) => zaehle(persistence.getSaveById(saveId!)!.gameState, label);
+  const sicherOrdner = opt("sichern");
+  const sichere = async (name: string) => {
+    if (!sicherOrdner) return;
+    fs.mkdirSync(sicherOrdner, { recursive: true });
+    const tmp = `/tmp/sicherung-${process.pid}.sqlite`;
+    fs.rmSync(tmp, { force: true });
+    const db = new Database(process.env.OLY_APP_SQLITE_PATH!, { readonly: true });
+    await db.backup(tmp);
+    db.close();
+    fs.writeFileSync(path.join(sicherOrdner, `${name}.sqlite.gz`), gzipSync(fs.readFileSync(tmp), { level: 4 }));
+    fs.rmSync(tmp, { force: true });
+    fs.writeFileSync(path.join(sicherOrdner, "stand.json"), JSON.stringify({ saveId, letzter: name, zeit: new Date().toISOString() }));
+  };
+  erfasse(opt("save") ? "fortsetzung" : "nach-draft");
+
+  // `--claude`: Claude spielt fuer ausgewaehlte Klubs mit (scripts/claude-mitspieler/). `--claude-attrappe` = ohne API.
+  let mitspieler: import("./claude-mitspieler/mitspieler").Mitspieler | null = null;
+  if (args.includes("--claude")) {
+    const { erstelleMitspieler } = await import("./claude-mitspieler/mitspieler");
+    mitspieler = erstelleMitspieler({
+      persistence,
+      saveId: saveId!,
+      ordner: path.join(ordner, "claude"),
+      attrappe: args.includes("--claude-attrappe"),
+      deckelUsd: Number(opt("claude-deckel-usd", "9")),
+      kassenbuch: opt("claude-kassenbuch") ?? undefined,
+      jeLiga: Number(opt("claude-je-liga", "3")),
+      jeAuslandsliga: Number(opt("claude-je-auslandsliga", "2")),
+    });
+    if (!opt("save") || args.includes("--claude-start")) await mitspieler.saisonstart();
+    else mitspieler.nachKauflauf();
+    erfasse("claude-start");
+  }
+  await sichere("0-start");
+
+  for (let s = Number(opt("ab-saison", "1")); s <= saisonen; s += 1) {
     const sStart = Date.now();
     const vor = persistence.getSaveById(saveId)!.gameState;
     const seasonId = vor.season.id;
@@ -334,11 +404,22 @@ async function main() {
       console.log(`Spieltag ${matchdayId} gebucht (${sek(tTage)} s seit Saisonbeginn)`);
       const tM = Date.now();
       const st = await warteMitteFenster(seasonId);
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
       if (!st.startsWith("kein Lauf") && mitteStatus === null) {
         mitteStatus = st;
         laufzeiten.push({ schritt: `S${s} Fenster Saisonmitte (KI kauft/verkauft)`, sek: sek(tM), status: st });
         console.log(`Fenster Saisonmitte nach ${matchdayId}: ${st}, ${sek(tM)} s`);
         kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
+      }
+      erfasse(`s${s}-spieltag-${tage}`);
+      if (tage % 5 === 0) await sichere(`s${s}-spieltag`);
+      // Mini-Probe: nach N Spieltagen aufhoeren.
+      if (opt("spieltage-max") && tage >= Number(opt("spieltage-max"))) {
+        console.log(`PROBE-ENDE nach ${tage} Spieltagen`);
+        return;
       }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
@@ -348,6 +429,14 @@ async function main() {
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
     kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+    erfasse(`s${s}-saisonende`);
+
+    if (mitspieler) {
+      await mitspieler.saisonende();
+      mitspieler.berichte();
+      erfasse(`s${s}-nach-claude-ende`);
+    }
+    await sichere(`s${s}-ende`);
 
     const tKette = Date.now();
     for (let hop = 1; hop <= 12; hop += 1) {
@@ -366,6 +455,8 @@ async function main() {
       const res = applySeasonEndContractTickMitVerkaufsabsicht(save, vertrag.confirmToken, persistence);
       console.log(`Verlängern: ${res.applied ? `ok (${res.renewedPlayers} verlängert, ${res.releasedPlayers} frei)` : `nicht angewandt ${res.blockingReasons.join(", ")}`}`);
     }
+    mitspieler?.vorSaisonwechsel();
+    erfasse(`s${s}-nach-verlaengern`);
     save = persistence.getSaveById(saveId)!;
     vorschau = await buildPreSeasonWorkflowPreview(save, persistence);
     const setup = vorschau.steps.find((x) => x.stepId === "next_season_setup");
@@ -373,6 +464,9 @@ async function main() {
     if (!gesetzt.applied) throw new Error(`Saisonwechsel nicht angewandt: ${gesetzt.blockingReasons.join(", ")}`);
     laufzeiten.push({ schritt: `S${s} Kette, Verlängern, Saisonwechsel`, sek: sek(tKette) });
 
+    erfasse(`s${s + 1}-nach-wechsel`);
+    if (mitspieler) await mitspieler.saisonstart();
+    erfasse(`s${s + 1}-nach-claude-start`);
     const tKauf = Date.now();
     const kickoff = starteKiSaisonstartKaufLaufImHintergrund({ saveId, scope: { room: null, participant: null, activeOwnerId: null }, logPrefix: "[saisonlauf]", persistence });
     let kauflauf: Zeile = { gestartet: kickoff.gestartet, grund: kickoff.grund };
@@ -383,8 +477,36 @@ async function main() {
     }
     laufzeiten.push({ schritt: `S${s + 1} KI-Saisonstart-Kauflauf`, sek: sek(tKauf), ...kauflauf });
     console.log(`KI-Saisonstart-Kauflauf: ${JSON.stringify(kauflauf)}`);
+    mitspieler?.nachKauflauf();
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
+    erfasse(`s${s + 1}-start`);
+    await sichere(`s${s + 1}-start`);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
+  }
+  // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).
+  const bisSpieltag = Number(args[args.indexOf("--s2-bis-spieltag") + 1] ?? 0);
+  if (args.includes("--s2-bis-spieltag") && bisSpieltag > 0) {
+    const vorN = persistence.getSaveById(saveId)!.gameState;
+    const seasonIdN = vorN.season.id;
+    for (let tag = 1; tag <= bisSpieltag; tag += 1) {
+      const aktuell = persistence.getSaveById(saveId)!;
+      if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
+      const matchdayId = aktuell.gameState.matchdayState.matchdayId;
+      const lauf = await runLocalMatchdayAutoRun(
+        { saveId, seasonId: seasonIdN, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
+        persistence,
+      );
+      if (!lauf.ok) throw new Error(`Auto-Run ${matchdayId}: ${lauf.blockingReasons.join(" | ").slice(0, 300)}`);
+      const weiter = await executeMatchdayAdvance({ saveId, seasonId: seasonIdN, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
+      if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
+      console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
+      await warteMitteFenster(seasonIdN);
+      if (mitspieler) {
+        await mitspieler.nachSpieltag();
+        mitspieler.berichte();
+      }
+      if (tag === 1 || tag === bisSpieltag) kontrollpunkt(`s2-spieltag-${tag}`, saveId, { laufzeiten }, "mitte", saisonen + 1);
+    }
   }
   console.log(`FERTIG nach ${sek(t00)} s. Ausgabe: ${ordner}`);
   fs.writeFileSync(path.join(ordner, "laufzeiten.json"), JSON.stringify(laufzeiten, null, 1));

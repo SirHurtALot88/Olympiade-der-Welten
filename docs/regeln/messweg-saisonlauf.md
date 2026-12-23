@@ -33,7 +33,7 @@ Chris, 21.12.: Vorerst keine 3-bis-5-Saison-Läufe. Der **Standardtest** ist `--
 - **Spielerentwicklung nach Quelle** (Training, Einsätze, Einrichtung, Anlage, Team-Ausrichtung, Entfaltung, Alter, übriger Abbau) je Abschnitt, Team und Gruppe: gebuchte Trainingstage je Spieler aus `seasonTrainingAccumulator.verlauf`, aufgeteilt mit `lib/training/zuwachs-quellen.ts` (`gebuchteQuellen`) und den Faktoren vom Anfang des Abschnitts (`referenzQuellenFuerSpieler`, nur Messung). Der Verlauf kennt je Tag nur T/L/A: die Feinaufteilung ist eine Näherung (Spalte „mit Faktoren %“ zeigt die Abdeckung). **„nicht aus Verlauf“** = echte Attributänderung minus Verlauf (Saisonabschluss-Buchung, Saisonwechsel, Obergrenze); „erklärt %“ ist der Anteil, den der Verlauf trägt. Ausland und freier Pool haben keinen Verlauf: nur Δ Attribute und Δ Stärke (rating).
 - **Gebäude:** Stufen je Gebäude und Gruppe, neue Stufen seit dem letzten Punkt, wer was gebaut hat. Das Ausland hat keine Gebäude (nicht modelliert). „Genutzt“ zeigt sich an der Quelle Einrichtung.
 - **Transfers mit Grund je Gebiet:** Olympiade aus dem Transferverlauf (Quelle, Art, `grund`, Liga). Alle Gebiete zusätzlich als Spielerwechsel zwischen Teamzugehörigkeiten (Pool → Team, Team → Pool, Team → Team, Olympiade ↔ Ausland, neu in der Welt, aus der Welt); im Ausland ist der Grund aus dem Weg abgeleitet, weil dort kein Grundfeld geführt wird.
-- **Ampel:** Schwellen in `AMPEL_SCHWELLEN` (Annahmen des Berichts, keine Spielregeln): Kader 10 bis 16, Gehalt/fest ≤ 100 % grün und ≤ 110 % (harte Sperre) gelb, Kasse im Minus, Vermögen und Marktwert gegen den Start, Stärke je Spieler im Korridor ±1, Anteil des erklärten Verlaufs. Je Gruppe zählt der schlechteste Wert über alle Punkte; „Befunde“ listet alles Nicht-Grüne mit Punkt und Zahl.
+- **Ampel:** Schwellen in `AMPEL_SCHWELLEN` (Annahmen des Berichts, keine Spielregeln): Kader 12 bis 16, Gehalt/fest ≤ 100 % grün und ≤ 110 % (harte Sperre) gelb, Kasse im Minus, Vermögen und Marktwert gegen den Start, Stärke je Spieler im Korridor ±1, Anteil des erklärten Verlaufs. Je Gruppe zählt der schlechteste Wert über alle Punkte; „Befunde“ listet alles Nicht-Grüne mit Punkt und Zahl.
 - **Grenzen:** Wechselt ein Spieler im Abschnitt das Team, zählt der Abschnitt für sein Team am Ende. Bei `--save` (Weiterlauf) beginnt der Bericht am ersten Punkt des Weiterlaufs. Der Bericht rechnet am Ende aus den Punkten dieses Aufrufs.
 
 ## Aufruf
@@ -44,6 +44,15 @@ OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/me
 
 - `--nur-draft`, `--save <id>` (weiter an einem vorhandenen Lauf), `--mess-modus manager`.
 - Immer eine Wegwerf-Datenbank. Cloud: erst `npm ci --ignore-scripts`, dann im Ordner `node_modules/better-sqlite3` `npm run install` und `npx prisma generate`.
+- **Schalter wie auf dem Server (22.12.):** Alle `OLY_…`-Schalter ohne eigenen Wert übernimmt das Skript aus `deploy/hetzner/docker-compose.yml` (`scripts/server-schalter.ts`); bewusste Abweichungen stehen als „ACHTUNG, anders als auf dem Server“ am Anfang des Logs. Anlass: `gehaltsMarkt`, `gehaltsModell` und `vertragsloseAngebot` sind im Code aus, auf dem Server an. Nicht übernommen: Pfade und `OLY_KI_DRAFT_CLAUDE*` (kostet Geld). Werte aus der `.env` auf dem Server sieht das Skript nicht.
 - **Arena-Vorlauf braucht Chromium.** Cloud: `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen, sonst fallen alle Arena-Disziplinen aus (`chromium_start`) und die Spieltage laufen ohne sie.
 - Der Startdraft dauert rund 6,5 Minuten, eine Saison mit Saisonwechsel und KI-Kauflauf rund 23 Minuten (4 Kerne, Cloud).
 - `Transfers seit letztem Punkt` zählt ab dem Start des Skripts; mit `--save` (Weiterlauf) beginnt die Zählung beim Stand des Weiterlaufs. Mehrsaison-Läufe nur nach Chris' Ja (Mess-Regel).
+
+## Zählwerk Verträge und Transfers (22.12.)
+
+- Läuft immer mit, auch ohne `--claude`: `scripts/claude-mitspieler/zaehler.ts` schreibt `zaehl.jsonl` in den Ausgabeordner (Angebote, Vorverträge, Verlängerungen, Wechsel, Kader, Kassen, Kredite, Verletzungen, Auslandsklubs ohne Ziel). Nur lesend.
+- Auswertung: `python3 scripts/werte-claude-lauf-aus.py <Ausgabeordner>` schreibt `zahlen.md`.
+- `--sichern <Ordner>` legt den Spielstand laufend gepackt ab, `--save <Id> --ab-saison 2 --saisons 3` spielt daran weiter, `--spieltage-max 1` ist die Kurzprobe.
+- Mit Claude (kostet Geld, nur nach Chris' Ja): `--claude`, Deckel `--claude-deckel-usd` und je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
+

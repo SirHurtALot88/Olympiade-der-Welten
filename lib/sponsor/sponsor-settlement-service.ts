@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { rangPraemieFaktor } from "@/lib/medaillen/medaillen-regel";
 import { bucheMedaillen } from "@/lib/medaillen/medaillen-modell";
 import { bucheAwards } from "@/lib/awards/awards-vergabe";
@@ -150,6 +151,20 @@ export function sponsorBasisJahr(gameState: GameState, teamId: string): number {
 /** Anteil der Rangpraemie, der je Spieltag als Abschlag gezahlt wird (Chris, 22.11.: 80 %, damit der Schlussausgleich selten zurueckfordert). */
 export const RANG_ABSCHLAG_QUOTE = 0.8;
 
+/**
+ * Die Plaetze der Tabelle. Im Rechen-Merker (KI-Budget-Gespraeche) nur einmal je Tabelle und Teamliste: die Uebersicht rechnet die Ratings der
+ * ganzen Liga, und ein Budgetschritt aendert daran nichts.
+ */
+function tabellenRaenge(gameState: GameState): Map<string, number | null> {
+  const jeTeamliste = gemerkt("tabellen-raenge", gameState.seasonState.standings ?? gameState.teams, () => new WeakMap<object, Map<string, number | null>>());
+  let raenge = jeTeamliste.get(gameState.teams);
+  if (!raenge) {
+    raenge = new Map(buildTeamSeasonOverviewRows({ gameState }).map((row) => [row.teamId, row.rank] as const));
+    jeTeamliste.set(gameState.teams, raenge);
+  }
+  return raenge;
+}
+
 /** Der Platz, nach dem ein Team seinen Rang-Abschlag bekommt: Tabellenplatz, sonst Startrang des Vertrags, sonst Ligamitte. */
 export function sponsorRangFuerAbschlag(gameState: GameState, teamId: string): number {
   if (sponsorTopfAktiv(gameState)) {
@@ -159,8 +174,7 @@ export function sponsorRangFuerAbschlag(gameState: GameState, teamId: string): n
   const contract = getTeamSponsorContract(gameState, teamId);
   const terms = contract ? getSponsorV3Terms(contract) ?? buildMigratedSponsorV3Terms(gameState, contract) : null;
   const ranks = terms?.rankLadder.length || gameState.teams.length || 32;
-  const row = buildTeamSeasonOverviewRows({ gameState }).find((entry) => entry.teamId === teamId) ?? null;
-  const roh = row?.rank ?? terms?.startRank ?? Math.ceil(ranks / 2);
+  const roh = tabellenRaenge(gameState).get(teamId) ?? terms?.startRank ?? Math.ceil(ranks / 2);
   return Math.max(1, Math.min(ranks, Math.round(roh)));
 }
 
@@ -183,6 +197,10 @@ export function previewSponsorSettlement(
   gameState: GameState,
   phase: SponsorSettlementPhase = "season_end",
 ): SponsorSettlementPreview {
+  return gemerkt(`sponsor-abrechnung:${phase}`, gameState, () => rechneSponsorSettlement(gameState, phase));
+}
+
+function rechneSponsorSettlement(gameState: GameState, phase: SponsorSettlementPhase): SponsorSettlementPreview {
   const seasonId = gameState.season.id;
   const warnings: string[] = [];
   const blockingReasons: string[] = [];
@@ -250,7 +268,9 @@ export function applySponsorSettlement(input: {
     // FINANZEN JE SPIELTAG (22.11.): die Saisonbasis ist je Spieltag schon ausgezahlt — die Zeile "Saisonbasis" bucht
     // hier nur noch den Rest (im Normalfall 0). Rang und Sonderziel bleiben am Saisonende.
     const jeSpieltag = istJeSpieltagSaison(input.gameState);
-    const basisBereitsGebucht = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId).sponsorBasis : 0;
+    // TV-KORREKTUR (22.12.): die Korrekturbuchung des letzten Spieltags ist Teil des festen Betrags und wird mit abgezogen (jeder Coin nur einmal).
+    const basisLedger = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId) : null;
+    const basisBereitsGebucht = basisLedger ? roundCash(basisLedger.sponsorBasis + basisLedger.tvKorrektur) : 0;
     // RANG-ABSCHLAG (22.11.): die Rangpraemie ist je Spieltag zu 80 % vorgezahlt. Die Zeile "Tabellenplatz" bucht als
     // SCHLUSSAUSGLEICH nur noch Praemie(Endrang) minus Summe der Abschlaege (darf negativ sein, dann zieht sie ab).
     const rangBereitsGebucht = jeSpieltag ? summeSpieltagBuchungen(input.gameState, team.teamId).rangAbschlag : 0;
@@ -444,7 +464,7 @@ export function getSeasonSponsorCashByTeam(gameState: GameState): Map<string, nu
     for (const team of gameState.teams) {
       if (!hasSeasonEndPayoutLog(gameState, seasonId, team.teamId)) continue;
       const ledger = summeSpieltagBuchungen(gameState, team.teamId);
-      add(team.teamId, ledger.sponsorBasis + ledger.rangAbschlag);
+      add(team.teamId, ledger.sponsorBasis + ledger.rangAbschlag + ledger.tvKorrektur);
     }
   }
 

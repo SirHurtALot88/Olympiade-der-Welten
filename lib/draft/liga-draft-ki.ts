@@ -22,12 +22,15 @@ import {
   buildOrganicDraftFrame,
   istKaderplanAktiv,
   kaderplanPlatzPreise,
-  toOrganicPlayerView,
+  eigenerSpielerView,
   type KaderplanOptEntscheidung,
 } from "@/lib/ai/organic-squad/draft-adapter";
 import { computeDisciplineNeeds } from "@/lib/ai/organic-squad/discipline-need";
 import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buildLeagueMarketBrackets, type LeagueMarketBrackets } from "@/lib/ai/market-pick-engine/market-brackets";
+import { neigeZumStartZiel } from "@/lib/draft/start-ziel-draft-neigung";
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
+import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import {
   applyOrganicBuyStep,
   createOrganicPlanStepState,
@@ -163,9 +166,15 @@ export function bewerteKiPick(input: {
   const kaderplanAn = istKaderplanAktiv(gameState);
   const draftTeam = draft.teams[teamId];
   if (!draftTeam) throw new Error(`liga_draft_team_unbekannt:${teamId}`);
-  const startStand = spielstandZuDraftBeginn(gameState, draft, teamId);
-  const team = startStand.teams.find((eintrag) => eintrag.teamId === teamId) as Team | undefined;
-  if (!team) throw new Error(`liga_draft_team_nicht_im_spielstand:${teamId}`);
+  const beginn = spielstandZuDraftBeginn(gameState, draft, teamId);
+  const startTeam = beginn.teams.find((eintrag) => eintrag.teamId === teamId) as Team | undefined;
+  if (!startTeam) throw new Error(`liga_draft_team_nicht_im_spielstand:${teamId}`);
+  // UNTERSCHRIEBENER TRANSFERTOPF (Generalprobe 23.12.: Auto-Draft 404 C bei einem Topf von 395 C, danach bis zur Saisonmitte kein Transfergeld): der Plan eines
+  // menschlichen Teams rechnet hoechstens mit dem Betrag aus dem Budget-Gespraech. Wer von Hand waehlt, ist davon nicht beruehrt; der Kaufweg bleibt wie er ist.
+  const topf = draftTeam.art === "mensch" ? lesBudgetVereinbarung(gameState, teamId)?.transferTopf : undefined;
+  const planKasse = topf != null && Number.isFinite(topf) ? Math.min(startTeam.cash ?? 0, Math.max(0, topf)) : null;
+  const team: Team = planKasse == null ? startTeam : { ...startTeam, cash: planKasse };
+  const startStand = planKasse == null ? beginn : { ...beginn, teams: beginn.teams.map((eintrag) => (eintrag.teamId === teamId ? team : eintrag)) };
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const startKader = draftTeam.startKaderIds
     .map((id) => spielerById.get(id))
@@ -192,12 +201,22 @@ export function bewerteKiPick(input: {
   for (const playerId of draftPickIdsDesTeams(draft, teamId).playerIds) {
     const spieler = spielerById.get(playerId);
     if (!spieler || !kaderIds.has(playerId)) continue;
-    applyOrganicBuyStep(frame.planInput, schritt, toOrganicPlayerView(spieler, undefined, undefined, undefined, gameState));
+    applyOrganicBuyStep(frame.planInput, schritt, eigenerSpielerView(gameState, teamId, spieler));
   }
   // Die echte Kasse gilt (Ablöse = Marktwert beim Kauf; weicht sie ab, zählt das Konto, nicht die Rechnung).
   schritt.cash = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? schritt.cash;
+  // Ab dem Mindestkader zaehlt nur noch, was vom Topf uebrig ist. Darunter gilt die Kasse: der Kader muss voll werden.
+  if (planKasse != null && kaderIds.size >= draft.regeln.minKader) {
+    const ausgegeben = (startTeam.cash ?? 0) - schritt.cash;
+    schritt.cash = Math.min(schritt.cash, Math.max(0, planKasse - ausgegeben));
+  }
 
-  const ergebnis = organicBuyStep(frame.planInput, schritt, { topN: Math.max(1, input.topN ?? 3) });
+  // START-ZIELE: mit Bereichsziel etwas mehr Kandidaten holen, leicht zum Ziel neigen, dann wieder auf die gewuenschte Zahl kuerzen.
+  const topN = Math.max(1, input.topN ?? 3);
+  const zielBereich = startZielFuer(gameState, teamId)?.bereich ?? null;
+  const roh = organicBuyStep(frame.planInput, schritt, { topN: zielBereich ? Math.max(8, topN) : topN });
+  const top = neigeZumStartZiel(roh.top, zielBereich).slice(0, topN);
+  const ergebnis = { ...roh, top, best: zielBereich && roh.best && top[0] ? top[0].player : roh.best };
   // Review S4: das Protokoll auch beim Kauf, denn scheitert der Kauf im Dienst (`kaufeMitNachruecken`), ist DAS der Ausstieg.
   // Die Notwege der bisherigen Picks dieses Teams (im Verlauf als `notweg:` gebucht) zaehlen ins Protokoll, damit es dieselbe Liste
   // fuehrt wie der Blocklauf und einen gemeldeten Fueller nicht doppelt zaehlt.

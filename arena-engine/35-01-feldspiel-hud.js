@@ -43,7 +43,7 @@
     if(istFootball()&&fsLive.football){
       const ORD=["1st","2nd","3rd","4th"];
       const fb=fsLive.football;
-      const downText=(ORD[fb.down-1]||fb.down+".")+" & "+fb.toGo;
+      const downText=feldIsoCfg()?feldIsoDownText(fb):(ORD[fb.down-1]||fb.down+".")+" & "+fb.toGo;
       // 3RD-DOWN-HERVORHEBUNG (Klasse-A-Slice, football-kickoff-slot-plan-14-10.md Schritt
       // 1, K5-Konzept Abschnitt 3.2: "Der 3. Versuch wird nicht als Wendepunkt erzaehlt" —
       // dieselbe Stelle, dasselbe innerHTML-/Klassen-Muster wie `.knapp`/`.torwartraus`
@@ -195,6 +195,12 @@
       if(wett){
         const klein=document.createElement("small");
         klein.textContent=wettessenMinuteText();
+        mitteBau.appendChild(klein);
+      }
+      // FECHTEN AUF DER PLANKE: die Zahl oben zaehlt die Gefechte, in denen ein Team gerade vorn liegt -- das steht jetzt dabei
+      if(scoreTxt&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&!wmAnders(buehneDisc)){
+        const klein=document.createElement("small");
+        klein.textContent=done?"Gefechte gewonnen":"Gefechte vorn";
         mitteBau.appendChild(klein);
       }
       if(istFs){

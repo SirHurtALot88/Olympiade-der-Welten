@@ -415,7 +415,8 @@ describe("matchday auto-run manual-team policy", () => {
     expect(prizeStep).toBeUndefined();
     expect(cashStep).toBeUndefined();
     expect(advanceStep?.status).toBe("applied");
-  }, 40_000);
+    // Voller Spieltag mit KI-Aufstellungen: rund 33 s auf dem CI-Runner, die 40 s rissen am 23.12. auf main (99d8bb1d). Wie die Nachbar-Tests 120 s.
+  }, 120_000);
 
   // Regression guard for BUG A: the auto-run persisted a resolve preview built
   // WITHOUT the same-day injury multiplier, so an injured-this-matchday player

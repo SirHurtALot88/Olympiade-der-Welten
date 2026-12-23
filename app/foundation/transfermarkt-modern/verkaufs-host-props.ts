@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import type { Team } from "@/lib/data/olyDataTypes";
+import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import type {
   MarketSellPlayerPerformance,
   MarketSellPlayerRatingsById,
@@ -12,6 +13,11 @@ import type {
 /** Props, die die Shell dem Verkaufsfenster gibt (Vorschau, Fehler, Bestätigen, Schließen). */
 export type FoundationMarketSellShellHostProps = {
   readMetaSource: "sqlite" | "prisma";
+  /** Für den Spielervermittler im Verkaufsfenster (Schreibweg wie auf der Verkaufsseite). */
+  saveId?: string | null;
+  roomContext?: FoundationRoomContext | null;
+  /** Öffnet das Transferlisten-Fenster (Knopf im Kasten „Selbst verkaufen“). */
+  openTransferliste?: (playerId: string) => void;
   selectedTeam: Team | null;
   marketSellPreview: TransfermarktSellSummary | null;
   marketSellSubject: TransfermarktSellPreviewSubject | null;
@@ -27,7 +33,7 @@ export type FoundationMarketSellShellHostProps = {
     "marketSellPreview" | "marketSellSubject" | "playerRatingsById" | "playerSeasonPerformanceMap"
   >;
   closeMarketSellModal: () => void;
-  confirmTransfermarktSell: () => void | Promise<void>;
+  confirmTransfermarktSell: (aufloesen?: boolean) => void | Promise<void>;
   /** Stempel `transferImmer`: Verkauf ausserhalb des Fensters vormerken bzw. die Vormerkung zuruecknehmen. */
   vormerkenTransfer?: (input: {
     art: "verkauf" | "verlaengerung";

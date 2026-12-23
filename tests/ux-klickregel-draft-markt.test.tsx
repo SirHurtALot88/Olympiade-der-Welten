@@ -177,6 +177,7 @@ describe("Draft-Brett: Picken und Profil nur in der ausgewählten Zeile", () => 
       setDisziplin: () => undefined,
       wunsch: new Set<string>(),
       toggleWunsch: () => undefined,
+      streicheWunsch: () => undefined,
       portrait: () => null,
       profil: () => undefined,
       klick: () => undefined,
@@ -252,19 +253,21 @@ describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
     expect(q).toMatch(/istFokus \? \([\s\S]*tm-zeile-verhandeln/);
     expect(q).toContain('onClick={props.onDetails}');
     expect(q).toContain('data-testid="tm-buehne"');
-    expect(q).toContain("useListenTasten(");
+    // ↑/↓ und Enter kommen seit 21.12. aus dem gemeinsamen Baustein (Tastatursteuerung überall).
+    expect(q).toContain(`tastenListe('[data-testid="tm-zeile"]'`);
   });
 
-  it("Transfermarkt Verkauf/Verträge: Zeile, Name und Kopf öffnen das Profil über onProfil", () => {
+  it("Transfermarkt Verkauf/Verträge: Zeile wählt nur (Chris 21.12.), Name und Kopf öffnen das Profil über onProfil", () => {
     const q = lies("app/foundation/transfermarkt-modern/KaderAnsichten.tsx");
-    expect(q).toContain("klickAuswahlOderProfil(r.playerId");
+    expect(q).toContain("onClick={() => setWahl(r.playerId)}");
+    expect(q).toContain("<NamenLink");
     expect(q).toContain("props.onProfil");
-    expect(q).toContain("useListenTasten(");
+    expect(q).toContain(`tastenListe('[data-testid="tm-kaderzeile"]'`);
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("onProfil={profilOeffnen}");
   });
 
-  it("Esc schließt Dialoge (Skip, Abbruch, Auslassen, Fertig, Vergleich, Verhandlungstisch)", () => {
-    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(4);
+  it("Esc schließt Dialoge (Skip, Abbruch, Auslassen, Preisauskunft, Fertig, Vergleich, Verhandlungstisch)", () => {
+    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(5);
     expect(lies("app/foundation/transfermarkt-modern/VergleichDialog.tsx")).toContain("useEscSchliesst(");
     expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain("useEscSchliesst(");
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { leerText } from "./ausland-leer";
 import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, type CSSProperties } from "react";
 
@@ -39,9 +40,9 @@ import { StartKopf } from "./start/StartKopf";
 import { StartLeistung } from "./start/StartLeistung";
 import { StartRolle } from "./start/StartRolle";
 import { StartSaeulen } from "./start/StartSaeulen";
-import { useStartFelder, type ProfilSkala } from "./start/start-felder";
+import { useStartFelder } from "./start/start-felder";
 import "./start/start.css";
-import { AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, untergrenzeAusBereich } from "./stufen-anzeige";
+import { AchsenSpanne, AttributBalken, AttributWert, DisziplinWert, RangKaestchen, ligaName, rangFeld, attributFarbWert, SpanneKaestchen } from "./stufen-anzeige";
 
 const EXPERTEN_ANZAHL = 6;
 
@@ -153,7 +154,7 @@ export function MoralKarte({ data, modell }: { data: PlayerDetailDrawerData; mod
           )}
         </>
       ) : (
-        <div className="spr-leer">Noch keine Moral erfasst.</div>
+        <div className="spr-leer">{modell.moralVerdeckt ? "? · Die Moral kennt nur sein Klub." : "Noch keine Moral erfasst."}</div>
       )}
     </section>
   );
@@ -168,8 +169,12 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
         <span className="spr-gk">Einsatzfähigkeit</span>
         <div className="spr-zk__gross">
           <div>
-            <b>Verletzt</b>
-            <small>nicht einsetzbar{v.nochSpieltage != null ? ` · noch ${v.nochSpieltage} ${v.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : ""}</small>
+            <b data-testid="spielerprofil-verletzung-name">{v.angabe ? v.angabe.diagnose : "Verletzt"}</b>
+            <small>
+              {v.angabe
+                ? `${v.angabe.schwereName} · nicht einsetzbar · ${v.angabe.restText}`
+                : `nicht einsetzbar${v.nochSpieltage != null ? ` · noch ${v.nochSpieltage} ${v.nochSpieltage === 1 ? "Spieltag" : "Spieltage"}` : ""}`}
+            </small>
           </div>
         </div>
         <div className="spr-tage" aria-label="Ausfall bis zur Rückkehr">
@@ -179,9 +184,12 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
           <i className="is-da">zurück</i>
         </div>
         <div className="spr-zk__fuss">
+          {v.angabe ? `${v.angabe.ursacheText}. ` : ""}
           {v.halbeDisziplinen.length > 0
             ? `Im Spiel der Verletzung zählte in ${v.halbeDisziplinen.map((d) => d.name).join(", ")} nur die Hälfte (× 50 %).`
-            : v.bisSpieltag
+            : v.angabe
+              ? ""
+              : v.bisSpieltag
               ? `Ausfall bis ${v.bisSpieltag}.`
               : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen.`}
         </div>
@@ -225,9 +233,19 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
       titel="Attribute"
       rechts={
         <>
-          {gesamt != null ? (
+          {modell.spannen?.staerke ? (
             <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
-              Stärke <WertKaestchen wert={gesamt} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
+              Stärke <SpanneKaestchen spanne={modell.spannen.staerke} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} />
+              {modell.spannen.potenzial ? (
+                <>
+                  {" · "}Potenzial <SpanneKaestchen spanne={modell.spannen.potenzial} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} />
+                </>
+              ) : null}
+            </small>
+          ) : null}
+          {gesamt != null && !modell.spannen ? (
+            <small className="spr-atk" data-testid="spielerprofil-attribute-kopf">
+              Stärke <WertKaestchen wert={gesamt} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, an den besten sechs je Kader der Liga gemessen" />
               {potenzial != null ? (
                 <>
                   {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
@@ -248,7 +266,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
             <div key={achse.id} className={`spr-ag ${achseKlasse(achse.id)}`}>
               <h4>
                 {achse.label}
-                <b className="spr-t">{modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
+                <b className="spr-t">{modell.spannen && modell.nebel ? <AchsenSpanne modell={modell} achse={achse.id} basis="attribute" /> : modell.nebel ? "?" : zahl(karte?.value ?? null, 0)}</b>
               </h4>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);
@@ -257,7 +275,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
                 return (
                   <div key={attribut} className="spr-at" data-attribut={attribut}>
                     <span>{ATTRIBUT_LABEL[attribut]}</span>
-                    <AttributWert wert={wert} unten={untergrenzeAusBereich(zeile?.rangeLabel)} text={anzeige} />
+                    <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={anzeige} />
                     <AttributBalken wert={wert} className="spr-at__balken" />
                   </div>
                 );
@@ -296,9 +314,10 @@ function WegText({ experte }: { experte: ExperteIn }) {
 
 export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenDisziplin: (id: string) => void }) {
   if (modell.nebel) {
-    const grob = data.disciplineValues.slice(0, EXPERTEN_ANZAHL);
+    // Mit Scouting-Spannen: die Disziplinen mit der höchsten Spannen-Mitte zuerst.
+    const grob = (modell.spannen ? [...data.disciplineValues].sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : data.disciplineValues).slice(0, EXPERTEN_ANZAHL);
     return (
-      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein="grob gescoutet" rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
+      <Tafel titel={`Hier ist ${pronomen(data.gender).er} stark`} klein={modell.spannen ? "Spannen aus den bekannten Attributen" : "grob gescoutet"} rechts={<SkalaSchild skala="liga" name={ligaName(modell)} />} testId="spielerprofil-experte">
         <div className="spr-exp" style={{ "--n": Math.max(grob.length, 1) } as CSSProperties}>
           {grob.map((zeile) => {
             const rangZeilen = baueRangZeilen(modell.raenge?.disziplinen.get(zeile.id), modell.raenge, true);
@@ -308,7 +327,7 @@ export function ExperteTafel({ data, modell, onOpenDisziplin }: { data: PlayerDe
                 <strong>
                   <DisziplinWert wert={zeile.value} disziplinId={zeile.id} modell={modell} gross />
                 </strong>
-                <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">Bereich statt Wert</span>
+                <span className="spr-weg" title="Bereich statt Wert, Weg unbekannt">{modell.spannen ? "Spanne statt Wert" : "Bereich statt Wert"}</span>
                 <RangReihe zeilen={rangZeilen} rang={modell.raenge?.disziplinen.get(zeile.id)} modell={modell} disziplinId={zeile.id} wert={zeile.value} />
               </div>
             );
@@ -384,19 +403,19 @@ function RangReihe({ zeilen, rang, modell, disziplinId, wert }: { zeilen: RangZe
 export function TabUeberblick({
   data,
   modell,
-  skala,
+  gegnerId = null,
   onTab,
   onOpenDisziplin,
   onDepthChart,
 }: {
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
-  skala: ProfilSkala;
+  gegnerId?: string | null;
   onTab: (tab: "performance" | "contract" | "development" | "career") => void;
   onOpenDisziplin: (id: string) => void;
   onDepthChart?: () => void;
 }) {
-  const felder = useStartFelder(modell, skala);
+  const felder = useStartFelder(modell);
   const entwicklung = useMemo(
     () => (modell.gameState && !modell.nebel ? baueEntwicklungStart(modell.gameState, data.playerId) : null),
     [modell.gameState, modell.nebel, data.playerId],
@@ -430,18 +449,25 @@ export function TabUeberblick({
           <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
         </div>
         <div className="sps-raster">
-          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} />
+          <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} gegnerId={gegnerId} />
           <div className="sps-paar">
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>
-          <StartLeistung modell={modell} felder={felder} leistung={leistung} onTab={onTab} />
-          <StartKarriere karriere={karriere} onTab={onTab} />
+          <StartLeistung
+            modell={modell}
+            felder={felder}
+            leistung={data.ausland ? null : leistung}
+            leer={leerText(data)}
+            disziplinWert={(id) => data.disciplineValues.find((zeile) => zeile.id === id)?.value}
+            onTab={onTab}
+          />
+          <StartKarriere modell={modell} karriere={karriere} ohneLigaDaten={Boolean(data.ausland)} onTab={onTab} />
         </div>
       </div>
       {modell.nebel ? (
         <div style={{ gridColumn: "1 / -1" }}>
-          <NebelBand />
+          <NebelBand>{modell.spannen ? "Nicht voll gescoutet: Spannen aus den bekannten Attributen, je mehr du kennst, desto enger." : null}</NebelBand>
         </div>
       ) : null}
     </div>

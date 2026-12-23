@@ -17,6 +17,8 @@ export type EigenerSpieler = {
   /** Eignung in der gewählten Disziplin (eigene Spieler: exakt); `null` = keine Bewertung. */
   wert: number | null;
   verletzt?: boolean;
+  /** V3: Name und Restdauer als Hover-Text. */
+  verletzungText?: string | null;
 };
 
 export type KandidatEintrag = {
@@ -45,6 +47,7 @@ export type KaderListenZeile = {
   /** Jenseits der Top 6 bzw. verletzt: zählt nicht zur Kaderstärke. */
   zaehltNicht: boolean;
   verletzt: boolean;
+  verletzungText?: string | null;
 };
 
 export function baueKaderListe(input: {
@@ -76,7 +79,7 @@ export function baueKaderListe(input: {
     verletzt: false,
   }));
   for (const s of verletzt) {
-    zeilen.push({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), platz: null, neu: false, raus: false, zaehltNicht: true, verletzt: true });
+    zeilen.push({ playerId: s.playerId, name: s.name, className: s.className, portraitUrl: s.portraitUrl, wert: s.wert, text: String(Math.round(s.wert)), platz: null, neu: false, raus: false, zaehltNicht: true, verletzt: true, verletzungText: s.verletzungText });
   }
   return { zeilen, trennNach: reihe.length > top ? top : null };
 }

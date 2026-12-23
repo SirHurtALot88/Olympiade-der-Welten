@@ -2,6 +2,7 @@ import type { ArenaVorlaufDisziplinEintrag, ArenaVorlaufRecord, ArenaVorlaufStat
 import { loadAllLocalLegacyLineupContexts } from "@/lib/lineups/legacy-lineup-local-service";
 import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { resolveMatchdayMutatorTraitsForDiscipline } from "@/lib/lineups/legacy-lineup-modifiers";
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import {
   ARENA_RESOLVED_DISCIPLINE_IDS,
   runBattleModeArenaMatchday,
@@ -48,6 +49,7 @@ import {
 } from "@/lib/resolve/mini-dm-ffa-matchday";
 import type { BattlefieldPodRohdaten, MiniDmFfaPodRohdaten } from "@/lib/resolve/mini-dm-pod-resolve";
 import { isBattleModeSave } from "@/lib/season/game-mode";
+import { istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -533,6 +535,7 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaIndividualBoxscorePpsByDisciplineId = new Map<string, Map<string, number>>();
   // PP-TAGESANKER: C2-PP vor dem Anker, nur fuer E1 (lib/resolve/ergebnis-skala-anwenden.ts).
   const arenaIndividualBoxscorePpsVorAnkerByDisciplineId = new Map<string, Map<string, number>>();
+  const arenaPpTagesKurveByDisciplineId = new Map<string, PpTagesKurve>();
   // SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler, reine Statistik fuer die Leistungszeile (lib/resolve/arena-support.ts).
   const arenaSupportByDisciplineId = new Map<string, Map<string, SupportWerte>>();
   // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte je Disziplin (Zeitfahren), reine Nachlese; gebucht wird erst beim Buchen des Spieltags (lib/beziehungen/ereignis-buchung.ts).
@@ -575,13 +578,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[] } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[] } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen, karten, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -604,7 +607,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, begegnungen, karten };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten };
             letzterAusfall = null;
             break;
           }
@@ -638,6 +641,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId.set(disziplinId, erfolg.overridesByTeamId);
         arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsByPlayerId);
         if (erfolg.individualBoxscorePpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsVorAnkerByPlayerId);
+        if (erfolg.ppTagesKurve) arenaPpTagesKurveByDisciplineId.set(disziplinId, erfolg.ppTagesKurve);
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
@@ -999,6 +1003,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId,
         arenaIndividualBoxscorePpsByDisciplineId,
         ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
+        ...(arenaPpTagesKurveByDisciplineId.size > 0 ? { arenaPpTagesKurveByDisciplineId } : {}),
         ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
         ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
         ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),
@@ -1054,6 +1059,16 @@ function duerfeNeuenVersuchStarten(
 }
 
 const laufendeVorlaeufe = new Map<string, Promise<ArenaVorlaufRecord | null>>();
+/**
+ * HINTERGRUND MIT NODE (23.12.): solange der Hintergrund-Vorlauf in `laufendeVorlaeufe` noch in seiner Node-Stufe ist, steht hier die Zusage
+ * auf genau diese Stufe. Ein Quick-Sim wartet dann auf sie, statt dieselbe Rechnung ein zweites Mal daneben zu starten.
+ */
+const laufendeNodeStufen = new Map<string, Promise<ArenaVorlaufRecord | null>>();
+
+/** `OLY_ARENA_VORLAUF_RUNNER=chromium` (Server) stellt den Hintergrund-Vorlauf auf den reinen Chromium-Weg zurueck. */
+export function istHintergrundNodeAktiv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.OLY_ARENA_VORLAUF_RUNNER?.trim().toLowerCase() !== "chromium";
+}
 
 function starteOderTeileVorlauf(input: {
   persistence: PersistenceService;
@@ -1073,10 +1088,14 @@ function starteOderTeileVorlauf(input: {
   bahnPodDisciplineIds: string[];
   runBahnPodFixturesImpl?: typeof runBahnPodFixtures;
   runBahnPodFixturesOptions?: Omit<RunBahnPodFixturesOptions, "k" | "mutatoren" | "matchdayId">;
+  /** Erst mit dem Node-Runner rechnen, Chromium nur als Rueckfall (Hintergrund-Vorlauf des HTTP-Pfads). */
+  nodeZuerst?: boolean;
 }): Promise<ArenaVorlaufRecord | null> {
   const schluessel = laufSchluessel(input.scope, input.signature);
   const bestehend = laufendeVorlaeufe.get(schluessel);
   if (bestehend) return bestehend;
+  // Beim Vorrechnen der Buchung (nur im Speicher) wird nie ein Vorlauf gestartet: er gehoert in die Datenbank und in den echten Aufruf.
+  if (istNurImSpeicher()) return Promise.resolve(null);
 
   const begonnen = beginArenaVorlauf(
     input.scope,
@@ -1095,7 +1114,7 @@ function starteOderTeileVorlauf(input: {
   );
   if (!begonnen) return Promise.resolve(null);
 
-  const promise = fuehreVorlaufAus({
+  const gemeinsam = {
     persistence: input.persistence,
     saveId: input.scope.saveId,
     seasonId: input.scope.seasonId,
@@ -1105,18 +1124,52 @@ function starteOderTeileVorlauf(input: {
     mutatorTraitsByDisciplineId: input.mutatorTraitsByDisciplineId,
     versuch: begonnen.versuch,
     startedAt: begonnen.startedAt,
-    runArenaFixturesImpl: input.runArenaFixturesImpl,
-    runArenaFixturesOptions: input.runArenaFixturesOptions,
     miniDmPresent: input.miniDmPresent,
-    runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
-    runMiniDmFfaPodFixturesOptions: input.runMiniDmFfaPodFixturesOptions,
     battlefieldPresent: input.battlefieldPresent ?? false,
-    runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
-    runBattlefieldPodFixturesOptions: input.runBattlefieldPodFixturesOptions,
     bahnPodDisciplineIds: input.bahnPodDisciplineIds,
-    runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
-    runBahnPodFixturesOptions: input.runBahnPodFixturesOptions,
-  }).finally(() => {
+  };
+  const mitInjizierten = () =>
+    fuehreVorlaufAus({
+      ...gemeinsam,
+      runArenaFixturesImpl: input.runArenaFixturesImpl,
+      runArenaFixturesOptions: input.runArenaFixturesOptions,
+      runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
+      runMiniDmFfaPodFixturesOptions: input.runMiniDmFfaPodFixturesOptions,
+      runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
+      runBattlefieldPodFixturesOptions: input.runBattlefieldPodFixturesOptions,
+      runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
+      runBahnPodFixturesOptions: input.runBahnPodFixturesOptions,
+    });
+
+  let lauf: Promise<ArenaVorlaufRecord | null>;
+  if (input.nodeZuerst) {
+    const nodeStufe = fuehreVorlaufAus({
+      ...gemeinsam,
+      quickSim: true,
+      runArenaFixturesImpl: runArenaFixturesNode,
+      runMiniDmFfaPodFixturesImpl: runMiniDmFfaPodFixturesNode,
+      runBahnPodFixturesImpl: runBahnPodFixturesNode,
+      runBattlefieldPodFixturesImpl: runBattlefieldPodFixturesNode,
+    });
+    laufendeNodeStufen.set(schluessel, nodeStufe);
+    lauf = nodeStufe
+      .catch((error) => {
+        // Node gescheitert: nichts wurde geschrieben, derselbe Versuch laeuft wie bisher in Chromium zu Ende.
+        merkeNodeFehlschlag(schluessel);
+        console.warn(
+          `[arena-vorlauf] Node-Lauf fuer ${input.scope.saveId}/${input.scope.matchdayId} gescheitert -- Chromium uebernimmt: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        laufendeNodeStufen.delete(schluessel);
+        return mitInjizierten();
+      })
+      .finally(() => {
+        if (laufendeNodeStufen.get(schluessel) === nodeStufe) laufendeNodeStufen.delete(schluessel);
+      });
+  } else {
+    lauf = mitInjizierten();
+  }
+
+  const promise: Promise<ArenaVorlaufRecord | null> = lauf.finally(() => {
     // Nur den EIGENEN Eintrag entfernen: hat ein Quick-Sim diesen Lauf bereits ueberholt und den
     // Eintrag abgeloest (s. `beschleunigeArenaVorlaufPerQuickSim()`), gehoert er nicht mehr uns.
     if (laufendeVorlaeufe.get(schluessel) === promise) laufendeVorlaeufe.delete(schluessel);
@@ -1230,6 +1283,17 @@ export function kickoffArenaVorlauf(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
+    // Nur ohne injizierte Runner (Tests, Messskripte): die behalten genau ihren Weg.
+    nodeZuerst:
+      istHintergrundNodeAktiv() &&
+      !options.runArenaFixturesImpl &&
+      !options.runArenaFixturesOptions &&
+      !options.runMiniDmFfaPodFixturesImpl &&
+      !options.runMiniDmFfaPodFixturesOptions &&
+      !options.runBattlefieldPodFixturesImpl &&
+      !options.runBattlefieldPodFixturesOptions &&
+      !options.runBahnPodFixturesImpl &&
+      !options.runBahnPodFixturesOptions,
   }).catch((error) => {
     console.error(`[arena-vorlauf] unerwarteter Fehler ausserhalb des try/catch (${scope.saveId}/${scope.matchdayId}):`, error);
   });
@@ -1373,6 +1437,12 @@ export type ArenaQuickSimOptions = {
 const laufendeQuickSims = new Map<string, Promise<ArenaQuickSimErgebnis>>();
 const quickSimNodeFehlgeschlagen = new Set<string>();
 
+/** Begrenzt, damit die Menge in einem langlebigen Serverprozess nicht unbegrenzt waechst. */
+function merkeNodeFehlschlag(schluessel: string) {
+  if (quickSimNodeFehlgeschlagen.size >= 256) quickSimNodeFehlgeschlagen.clear();
+  quickSimNodeFehlgeschlagen.add(schluessel);
+}
+
 export async function beschleunigeArenaVorlaufPerQuickSim(
   scope: MatchdayResolveScope,
   options: ArenaQuickSimOptions = {},
@@ -1402,6 +1472,17 @@ export async function beschleunigeArenaVorlaufPerQuickSim(
   if (laufenderQuickSim) {
     const ergebnis = await laufenderQuickSim;
     return { ...ergebnis, dauerMs: Date.now() - start };
+  }
+  const nodeStufe = laufendeNodeStufen.get(schluessel);
+  if (nodeStufe) {
+    // Der Hintergrund-Vorlauf rechnet schon mit Node: auf ihn warten, nicht daneben dasselbe noch einmal rechnen.
+    try {
+      const record = await nodeStufe;
+      return fertig({ applicable: true, status: record?.status ?? null, record }, "node");
+    } catch {
+      // Chromium hat unter demselben Eintrag uebernommen; die Buehne pollt wie bisher.
+      return fertig({ applicable: true, status: "in_progress", record: vorhandenerRecord }, "chromium_rueckfall");
+    }
   }
   if (quickSimNodeFehlgeschlagen.has(schluessel)) {
     // Schon einmal mit Node gescheitert -> direkt der bisherige Weg (idempotent, s. Kopfkommentar).
@@ -1510,10 +1591,8 @@ export async function beschleunigeArenaVorlaufPerQuickSim(
       );
       return fertig({ applicable: true, status: record?.status ?? null, record }, "node");
     } catch (error) {
-      // Begrenzt, damit die Menge in einem langlebigen Serverprozess nicht unbegrenzt waechst --
-      // ein Eintrag ist nur fuer die Polls direkt nach DIESEM Druck auf den Knopf relevant.
-      if (quickSimNodeFehlgeschlagen.size >= 256) quickSimNodeFehlgeschlagen.clear();
-      quickSimNodeFehlgeschlagen.add(schluessel);
+      // Ein Eintrag ist nur fuer die Polls direkt nach DIESEM Druck auf den Knopf relevant.
+      merkeNodeFehlschlag(schluessel);
       console.warn(
         `[arena-vorlauf] quick-sim: Node-Lauf fuer ${scope.saveId}/${scope.matchdayId} gescheitert -- Chromium-Vorlauf uebernimmt (${mitlaufen ? "laeuft bereits" : "gestartet"}): ${error instanceof Error ? error.message : String(error)}`,
       );

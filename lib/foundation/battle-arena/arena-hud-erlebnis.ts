@@ -71,6 +71,8 @@ export type HudMotorDuell = {
   b: string[];
   status: "offen" | "live" | "fertig";
   dran: boolean;
+  /** Tennis in Runden (23.12.): Duell angefangen, aber gerade nicht auf dem Platz (es kommt in der nächsten Runde wieder). Nur Anzeige. */
+  pause?: boolean;
   stand: [number, number] | null;
   /** Laufender Einzelstand aus Sicht von a: 1 vorn, ½ gleich, 0 hinten, null = nicht begonnen. */
   punkte: number | null;
@@ -78,8 +80,10 @@ export type HudMotorDuell = {
   weniger?: boolean;
   /** Hockey-Shootout (29.11.): Beschriftung des Duells („Schütze 2“, „Torwart · Gegentore“). */
   label?: string;
-  /** Gewichtheben (06.12.): Einheit des Standes („Sinclair“): die Bühne zeigt kg der Größe, gebucht wird die normierte Summe. */
+  /** Gewichtheben (06.12.): Einheit des Standes („Sinclair“): die Bühne zeigt kg der Größe, gebucht wird die normierte Summe. Fechten: „Durchg.“ bzw. „Treffer“. */
   einheit?: string;
+  /** Wort fuer das Duell auf Karte und Kopf, sonst „Duell“ (Fechten: „Gefecht“, wie auf der Leinwand). */
+  wort?: string;
 };
 
 /**
@@ -222,9 +226,18 @@ export type HudMotorStand = {
   staffelGross?: { runde: number; runden: number; punkteLeiter: number[]; bilanzSpalte: string[]; teams: number; eigeneSeite: number | null } | null;
   spieler: HudMotorSpieler[];
   duelle: HudMotorDuell[] | null;
+  /**
+   * Solo-Duelle ohne feste Bretter (Auftritt-Buehnen, Bahnen): die Paarung, nach der der Motor den Stand zaehlt (wmSoloPaarung),
+   * Platz 1 zuerst; `a` = Heim, `b` = Gast, `stand` = die gepaarten Werte, `punkte` 1 / ½ / 0 aus Sicht von `a`, `null` = nicht begonnen.
+   */
+  soloPaare?: Array<{ a: string; b: string; stand: [number, number]; punkte: number | null }> | null;
+  /** Breaking: besiegte Gegner je Seite [heim, gast] wie in der Buchung; die grossen Zahlen zeigen diese statt der noch Stehenden (`seiten`). */
+  besiegt?: [number, number] | null;
   fortschritt: number;
   /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
   seiten: [number, number] | null;
+  /** Fechten: die grossen Einblendungen kommen von der Leinwand (Tafel, Gefecht-Beginn, Sturz); die Seite zeigt keinen eigenen Einblender. */
+  ohneEinblender?: boolean;
   /** Bahn: die Zeitsummen beider Seiten als Text („7:02,2 gegen 5:21,4“, Hochrechnung waehrend des Rennens). */
   zusatz: string | null;
   /** Zeitfahren (Einzelstart): Rangband, Live-Platz, Abstaende, Messpunkt-Bestzeiten; fehlt in allen anderen Disziplinen. */
@@ -353,6 +366,42 @@ export function wertAusQuantil(q: number, quantile: ReadonlyArray<readonly [numb
   return quantile[quantile.length - 1]![1];
 }
 
+/** Umkehrung von `wertAusQuantil`: an welcher Stelle (0..1) der Verteilung ein Wert liegt. Auf flachen Stuecken die Mitte. */
+export function quantilVonWert(wert: number, quantile: ReadonlyArray<readonly [number, number]>): number {
+  if (quantile.length === 0) return 0.5;
+  let unten: number | null = null;
+  let oben: number | null = null;
+  for (let i = 0; i < quantile.length; i += 1) {
+    const [p1, w1] = quantile[i]!;
+    if (w1 === wert) {
+      unten ??= p1;
+      oben = p1;
+    } else if (w1 > wert) {
+      if (unten != null) break;
+      if (i === 0) return quantile[0]![0];
+      const [p0, w0] = quantile[i - 1]!;
+      return p0 + ((p1 - p0) * (wert - w0)) / (w1 - w0);
+    }
+  }
+  if (unten != null) return (unten + oben!) / 2;
+  return quantile[quantile.length - 1]![0];
+}
+
+/** Ab so vielen gebuchten Einsaetzen beschreibt der Spieltag selbst, was „üblich“ ist. */
+export const HUD_TAG_MINDEST_EINSAETZE = 16;
+
+/**
+ * VERTEILUNG DES SPIELTAGS (22.12., Chris: „alle unter der Erwartung“): die gebuchten PP aller Eingesetzten dieser Disziplin
+ * (beide Ligen) als Quantile. Die Erwartung wird darin abgelesen statt in der gezogenen Referenz: die passte bei mehreren
+ * Disziplinen nicht mehr zum heutigen Motor (Schnellschach 0,89 gebucht gegen 1,84 erwartet, Showcase 0,74 gegen 1,95).
+ * So liegt die Erwartung im Mittel genau bei dem, was gebucht wurde. Nur Anzeige. `null` bei zu wenigen Einsaetzen.
+ */
+export function tagesPpQuantile(pps: readonly number[]): Array<[number, number]> | null {
+  const sortiert = pps.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (sortiert.length < HUD_TAG_MINDEST_EINSAETZE || sortiert[sortiert.length - 1]! <= 0) return null;
+  return sortiert.map((w, i): [number, number] => [(i + 0.5) / sortiert.length, w]);
+}
+
 /** Gauss-Hermite (Wahrscheinlichkeitsform), 9 Knoten: Erwartungswert ueber eine Standardnormale. */
 const GH_KNOTEN: ReadonlyArray<readonly [number, number]> = [
   [-4.512745863399783, 2.234584400774658e-5],
@@ -420,7 +469,7 @@ export function eignungsRang(eignung: number, gruppe: readonly number[]): number
  */
 export function erwartungsHinweis(input: {
   eignung: number | null;
-  nebel: { von: number; bis: number; exakt: boolean } | null;
+  nebel: { von: number; bis: number; exakt: boolean; ausScouting?: boolean } | null;
   gruppe: readonly number[];
   erwartung: number;
   erwartungSpanne: [number, number] | null;
@@ -429,7 +478,7 @@ export function erwartungsHinweis(input: {
   if (input.eignung == null || !input.nebel) return `Eignung unbekannt → mittlere Erwartung ${pp(input.erwartung)} PP`;
   if (!input.nebel.exakt) {
     const sp = input.erwartungSpanne;
-    return `Eignung ${input.nebel.von}–${input.nebel.bis} (nicht gescoutet) → üblich ${sp ? spanneText(sp) : pp(input.erwartung)} PP`;
+    return `Eignung ${input.nebel.von}–${input.nebel.bis} (${input.nebel.ausScouting ? "dein Scouting" : "nicht gescoutet"}) → üblich ${sp ? spanneText(sp) : pp(input.erwartung)} PP`;
   }
   const rang = eignungsRang(input.eignung, input.gruppe);
   const mind = input.erwartung <= HUD_ERWARTUNG_MINDEST_PP + 1e-9 ? " (Untergrenze)" : "";
@@ -466,13 +515,63 @@ export function erwartungAusEignung(input: {
  * MINDESTERWARTUNG (Chris, 13.12.): „von keinem Spieler erwartet man 0“. Die gemessene Verteilung ist unten flach (in den meisten
  * Disziplinen liegt das untere Viertel der Eignung bei 0,04 bis 0,2 PP), daher kam fuer schwache Spieler eine Erwartung von
  * etwa 0,0 heraus und „+3,4 zur Erwartung“ las sich wie „+3,4 gegen nichts“. Die Anzeige-Erwartung hat deshalb eine Untergrenze
- * von 0,5 PP (etwa die Erwartung des unteren Viertels der Liga). Nur Anzeige: Wertung, PP-Kurve und der Rohwert fuer die
- * Hochrechnung (`wert`) bleiben unveraendert.
+ * von 0,3 PP (22.12.: vorher 0,5; an den gebuchten Spieltagen lagen damit 59 bis 65 % des schwachen Drittels darunter, mit 0,3
+ * sind es 51 bis 56 %). Nur Anzeige: Wertung, PP-Kurve und der Rohwert fuer die Hochrechnung (`wert`) bleiben unveraendert.
  */
-export const HUD_ERWARTUNG_MINDEST_PP = 0.5;
+export const HUD_ERWARTUNG_MINDEST_PP = 0.3;
 
 export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
   return e.pp >= HUD_ERWARTUNG_MINDEST_PP ? e : { ...e, pp: HUD_ERWARTUNG_MINDEST_PP };
+}
+
+/**
+ * ERWARTUNG EINES EINSATZES AN EINEM GEBUCHTEN SPIELTAG: die EINE Funktion für Arena-HUD, Spielende und die Buchung
+ * (`erwartetePp` an der Einsatzzeile). Lage der Eignung unter allen Eingesetzten der Disziplin an dem Tag, gelesen in den gebuchten
+ * PP dieses Tages (`tagesPpQuantile`), mindestens `HUD_ERWARTUNG_MINDEST_PP`. Unbekannte Eignung zählt als Mitte.
+ */
+export function erwartungImSpieltag(input: {
+  disciplineId: string;
+  eignung: number | null;
+  gruppe: readonly number[];
+  tagQuantile: ReadonlyArray<readonly [number, number]>;
+}): number {
+  const lage = input.eignung == null ? 0.5 : eignungsLage(input.eignung, input.gruppe);
+  const { pp } = erwartungAusEignung({ lage, rho: rangtreueFuer(input.disciplineId), quantile: input.tagQuantile, ppAusWert: (w) => w });
+  return erwartungMitMindestwert({ pp, wert: 0 }).pp;
+}
+
+/**
+ * Wer an dem Spieltag in der Disziplin eingesetzt war und welche Motor-PP dort gebucht werden, aus den Team-Zeilen der Vorschau.
+ * HUD-Kontext und Buchung lesen dieselbe Funktion (`erwartungImSpieltag`).
+ */
+export function tagesErwartungsGrundlage(
+  teamResults: ReadonlyArray<{ entries?: ReadonlyArray<{ playerId?: string | null; pointsAwarded?: number | null; arenaBoxscoreImpactApplied?: boolean }> | null }> | null | undefined,
+): { eingesetzteIds: string[]; tagesPp: number[] } {
+  const zeilen = teamResults ?? [];
+  return {
+    eingesetzteIds: [...new Set(zeilen.flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
+    tagesPp: zeilen.flatMap((z) => (z.entries ?? []).flatMap((e) => (e.arenaBoxscoreImpactApplied && typeof e.pointsAwarded === "number" ? [e.pointsAwarded] : []))),
+  };
+}
+
+/**
+ * LAUFENDER IMPACT AUF DER SKALA DES SPIELTAGS (22.12.): der hochgerechnete Rohwert wird an seiner Stelle in der gezogenen
+ * Rohwert-Verteilung in die PP des Spieltags uebersetzt. Beim Anpfiff steht er genau auf der Erwartung (kein „alle unter Wert“
+ * durch Rechenversatz), mit dem Fortschritt geht dieser Ausgleich auf null. Am Ende ersetzt ihn ohnehin der gebuchte Wert.
+ */
+export function impactImSpieltag(input: {
+  hochgerechnet: number;
+  erwartetRoh: number;
+  erwartung: number;
+  fortschritt: number;
+  quantile?: ReadonlyArray<readonly [number, number]> | null;
+  tagQuantile?: ReadonlyArray<readonly [number, number]> | null;
+  /** Die Umrechnung dieses Spieltags (`ppAusTagesKurve`): geht vor den Quantilen und trifft am Ende genau die Buchung. */
+  ppAusTag?: (wert: number) => number | null;
+}): number {
+  const pp = (wert: number) => input.ppAusTag?.(wert) ?? wertAusQuantil(quantilVonWert(wert, input.quantile ?? []), input.tagQuantile ?? []);
+  const p = Math.min(1, Math.max(0, Number.isFinite(input.fortschritt) ? input.fortschritt : 0));
+  return Math.max(0, pp(input.hochgerechnet) + (1 - p) * (input.erwartung - pp(input.erwartetRoh)));
 }
 
 /** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
@@ -529,10 +628,14 @@ export function erwartungImNebel(
   eignung: number | null,
   stufe: NebelStufeHud,
   erwartungFuer: (eignung: number | null) => HudErwartung,
-): { erwartung: HudErwartung; spanne: [number, number] | null; nebel: ReturnType<typeof eignungImNebel> | null } {
-  if (eignung == null || !Number.isFinite(eignung)) return { erwartung: erwartungFuer(null), spanne: null, nebel: null };
-  const nebel = eignungImNebel(eignung, stufe);
-  if (nebel.exakt) return { erwartung: erwartungFuer(eignung), spanne: null, nebel };
+  /** Spannen-Spiel: die Disziplin-Spanne aus dem Scouting (wie im Profil) ersetzt die Stufen-Rundung. */
+  scoutSpanne: { von: number; bis: number } | null = null,
+): { erwartung: HudErwartung; spanne: [number, number] | null; nebel: (ReturnType<typeof eignungImNebel> & { ausScouting?: boolean }) | null } {
+  if (!scoutSpanne && (eignung == null || !Number.isFinite(eignung))) return { erwartung: erwartungFuer(null), spanne: null, nebel: null };
+  const nebel = scoutSpanne
+    ? { von: scoutSpanne.von, bis: scoutSpanne.bis, mitte: (scoutSpanne.von + scoutSpanne.bis) / 2, exakt: scoutSpanne.von === scoutSpanne.bis, ausScouting: true }
+    : eignungImNebel(eignung as number, stufe);
+  if (nebel.exakt) return { erwartung: erwartungFuer(scoutSpanne ? nebel.mitte : eignung), spanne: null, nebel };
   return { erwartung: erwartungFuer(nebel.mitte), spanne: [erwartungFuer(nebel.von).pp, erwartungFuer(nebel.bis).pp], nebel };
 }
 
@@ -707,4 +810,15 @@ export function impactRatingGruppen<T extends { seite: 0 | 1; impact: number }>(
       .sort((a, b) => b.x.impact - a.x.impact || a.i - b.i)
       .map(({ x }) => x),
   }));
+}
+
+/**
+ * Ergebnis eines Duells als Text („3:0“, „2,5:0,5“). Ohne eigenen Zahlenstand (Einzelpartie) zaehlt das Urteil des fertigen
+ * Duells („1:0“, „0:1“, „½:½“); `null`, solange es nichts zu zeigen gibt (dann steht ein Strich).
+ */
+export function duellStandText(d: Pick<HudMotorDuell, "status" | "stand" | "punkte">, trenner = ":"): string | null {
+  const z = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
+  if (d.stand) return `${z(d.stand[0])}${trenner}${z(d.stand[1])}`;
+  if (d.status !== "fertig" || d.punkte == null) return null;
+  return d.punkte > 0.5 ? `1${trenner}0` : d.punkte < 0.5 ? `0${trenner}1` : `½${trenner}½`;
 }

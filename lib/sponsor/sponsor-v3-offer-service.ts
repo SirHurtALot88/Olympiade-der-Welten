@@ -27,6 +27,8 @@ import { buildSponsorV4AxisTerms } from "@/lib/sponsor/sponsor-v4-axes";
 import { buildSponsorOfferModuleIds } from "@/lib/sponsor/sponsor-modules";
 import { SPONSOR_LEIH_BONUS } from "@/lib/sponsor/sponsor-leih-ziele";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { bewegungsPlaetze } from "@/lib/season/auf-abstieg";
 import { SPONSOR_BODEN, sponsorKurvenLeiter, sponsorSockelFuerStartrang } from "@/lib/sponsor/sponsor-liga-leiter";
 import { getLeagueOf, isLeagueSplitActive, type LeagueTier } from "@/lib/season/league-split";
 import { sponsorRangraumFuer } from "@/lib/sponsor/sponsor-rangmarke";
@@ -141,13 +143,17 @@ export function sponsorV3ReferenzGehalt(gameState: GameState): number {
  * `expectedSalary` bleibt reine Anzeige-Glaettung und fasst kein Geld mehr an.
  */
 export function getTeamRealSalaryTotal(gameState: GameState, teamId: string): number {
-  const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
-  const total = gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
-    .reduce((sum, entry) => {
-      const player = playerById.get(entry.playerId) ?? null;
-      return sum + (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0);
-    }, 0);
+  return realeGehaltsSumme(
+    new Map(gameState.players.map((player) => [player.id, player] as const)),
+    gameState.rosters.filter((entry) => entry.teamId === teamId),
+  );
+}
+
+function realeGehaltsSumme(playerById: Map<string, GameState["players"][number]>, kader: GameState["rosters"]): number {
+  const total = kader.reduce((sum, entry) => {
+    const player = playerById.get(entry.playerId) ?? null;
+    return sum + (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0);
+  }, 0);
   return Math.round(total * 10) / 10;
 }
 
@@ -159,7 +165,15 @@ export function getSponsorV3SalaryFactor(gameState: GameState): number {
 
 /** Die echten Gehaelter der Liga, mit Plausibilitaetsschranke gegen den Frisch-Save-Kollaps. */
 export function getSponsorV3LeagueSalaries(gameState: GameState): { salaries: number[]; usedReference: boolean } {
-  const measured = gameState.teams.map((team) => getTeamRealSalaryTotal(gameState, team.teamId));
+  // Spielerverzeichnis und Kader einmal fuer die ganze Liga statt je Team (dieselben Zahlen, deutlich schneller).
+  const playerById = new Map(gameState.players.map((player) => [player.id, player] as const));
+  const kaderJeTeam = new Map<string, GameState["rosters"]>();
+  for (const entry of gameState.rosters) {
+    const kader = kaderJeTeam.get(entry.teamId);
+    if (kader) kader.push(entry);
+    else kaderJeTeam.set(entry.teamId, [entry]);
+  }
+  const measured = gameState.teams.map((team) => realeGehaltsSumme(playerById, kaderJeTeam.get(team.teamId) ?? []));
   const teamCount = Math.max(1, measured.length);
   const measuredSum = measured.reduce((sum, value) => sum + value, 0);
   const referenz = sponsorV3ReferenzGehalt(gameState);
@@ -198,6 +212,11 @@ export function getSponsorV3PrizeCurve(gameState: GameState): number[] {
 /** Nur fuer Tests: der Cache haelt die Kurve je Saison fest und wuerde sonst ueber Testfaelle lecken. */
 export function resetSponsorV3PrizeCurveCache(): void {
   prizeCurveCache.clear();
+}
+
+/** Zonenbreite der Sponsorleiter: dieselben Plaetze, um die in der Tabelle gespielt wird (3, mit Playoff 4). */
+export function sponsorZonenRaengeFuer(gameState: GameState): number {
+  return bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu");
 }
 
 /**
@@ -354,6 +373,7 @@ export function buildSponsorV3Terms(input: {
     salaryFactor,
     leagueTier,
     leagueSize,
+    zonenRaenge: sponsorZonenRaengeFuer(input.gameState),
   }).map((wert) => wert * wertFaktor);
   return buildSponsorV3TermsCore({
     baseLadder,
@@ -435,6 +455,8 @@ export function rerollSponsorV3TermsForNewSeason(
      * Rangraum nach, in dem er unterschrieben wurde, statt ihn nebenbei umzubauen.
      */
     leagueSize?: number;
+    /** Breite der Auf-/Abstiegszone der neuen Saison (`sponsorZonenRaengeFuer`); weggelassen: 3. */
+    zonenRaenge?: number;
   },
 ): SponsorV3ContractTerms {
   if (!terms.curveShape) {
@@ -518,6 +540,7 @@ export function rerollSponsorV3TermsForNewSeason(
     salaryFactor: input.newSalaryFactor,
     leagueTier: input.leagueTier,
     leagueSize,
+    zonenRaenge: input.zonenRaenge,
   }).map((wert) => wert * wertFaktor);
   const multiplier = getSponsorTermMultiplier(input.contractYear);
   // Erosion NUR auf den Wertungsanteil (Wert oberhalb des Sockels) — der Sockel selbst bleibt exakt

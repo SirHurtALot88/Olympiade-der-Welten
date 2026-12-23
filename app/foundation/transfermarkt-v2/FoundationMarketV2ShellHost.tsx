@@ -2,6 +2,7 @@
 
 import { scoutAuftragFundIds } from "@/lib/scouting/scout-auftraege-ansicht";
 import dynamic from "next/dynamic";
+import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import type { Dispatch, SetStateAction } from "react";
 
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
@@ -25,6 +26,7 @@ import {
 } from "@/lib/scouting/scouting-wishlist-slots";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { zusageFensterLage } from "@/lib/market/kauf-zusage";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { baueDisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
@@ -33,7 +35,7 @@ import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-servic
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { useMemo } from "react";
-import { ligaStufenSchwellenFuerMarkt } from "@/lib/foundation/stufen-farbe";
+import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
 import { useMarketV2Derivations } from "@/lib/foundation/tabs/use-market-v2-derivations";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 
@@ -48,6 +50,10 @@ const FoundationTransfermarktV2Panel = dynamic(
 );
 
 export type FoundationMarketV2ShellHostProps = {
+  /** Angebot an ein anderes Team (aktives Team als Kaeufer): Spieler mit Vertrag werden mit ihrem Klub verhandelt. */
+  angebotWeg?: AngebotWeg;
+  /** Fenster „Transferliste“ (22.12.). */
+  openTransferliste?: (playerId: string) => void;
   gameState: GameState;
   activeSaveId: string;
   activeSaveName: string;
@@ -57,6 +63,8 @@ export type FoundationMarketV2ShellHostProps = {
   selectedTeam: Team | null;
   selectedTeamObjectives: TeamSeasonObjectiveRecord[];
   transferWishlistEntriesForMarketV2: TransferWishlistEntry[];
+  /** Alle Favoriten des Markt-Teams (`leseFavoritenIds`): der Stern zeigt sie, auch wenn sie nicht auf der Wunschliste stehen. */
+  marktFavoritenPlayerIds: string[];
   marketVisibleFeedCount: number;
   marketActiveFreeAgentCount: number;
   sourceBadgeLabel: string;
@@ -136,6 +144,7 @@ export default function FoundationMarketV2ShellHost({
   selectedTeam,
   selectedTeamObjectives,
   transferWishlistEntriesForMarketV2,
+  marktFavoritenPlayerIds,
   marketVisibleFeedCount,
   marketActiveFreeAgentCount,
   sourceBadgeLabel,
@@ -168,6 +177,8 @@ export default function FoundationMarketV2ShellHost({
   applyGameStateFromGameplayResponse,
   bumpMarketReloadToken,
   onVorstandAktion,
+  angebotWeg,
+  openTransferliste,
 }: FoundationMarketV2ShellHostProps) {
   const {
     transferWindowStatus,
@@ -194,7 +205,7 @@ export default function FoundationMarketV2ShellHost({
   // Das aktive Team des Managers, nie das erste menschliche (Mehrspieler). Nur lesen und rechnen, kein Schreiben.
   // Marke „Fund“ (Scouting-Aufträge): nur die Funde des aktiven Teams, nie die eines anderen.
   const scoutAuftragFundIdsFuerMarkt = useMemo(() => scoutAuftragFundIds(gameState, activeManagerTeamId), [gameState, activeManagerTeamId]);
-  const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId) : null), [gameState, activeManagerTeamId]);
+  const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId, { mitFestenVerkaeufen: zusageFensterLage(gameState) != null }) : null), [gameState, activeManagerTeamId]);
 
   const leagueTeamIds = useMemo(() => {
     const tier = activeManagerTeamId ? getLeagueOf(gameState, activeManagerTeamId) : null;
@@ -218,10 +229,7 @@ export default function FoundationMarketV2ShellHost({
     [gameState, activeSaveId],
   );
 
-  const stufenSchwellen = useMemo(
-    () => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)),
-    [gameState.players, gameState.disciplines],
-  );
+  const stufenGrenzen = useMemo(() => scoutStufenGrenzen(gameState, activeManagerTeamId), [gameState, activeManagerTeamId]);
 
   return (
     <FoundationTransfermarktV2Panel
@@ -261,7 +269,7 @@ export default function FoundationMarketV2ShellHost({
         leagueTeamCount: gameState.teams.length,
         leagueTeamIds,
         nebelAus: isScoutingNebelAus(gameState),
-        stufenSchwellen,
+        stufenGrenzen,
         ligaDraftLaeuft: ligaDraftDieserSaison(gameState)?.status === "laeuft",
         injuredPlayerIds,
         disziplinBedarf,
@@ -280,9 +288,11 @@ export default function FoundationMarketV2ShellHost({
         rosterRows: transferMarketV2RosterRows,
         playerRatingsById,
         wishlistEntries: transferWishlistEntriesForMarketV2,
-        wishlistPlayerIds: transferWishlistEntriesForMarketV2.map((entry) => entry.playerId),
+        wishlistPlayerIds: marktFavoritenPlayerIds,
         boardObjectiveHighlights: selectedTransfermarktBoardObjectives,
         profilHost: { gameState, activeSaveId, readMetaSource, foundationManageableTeamIds, effectiveActiveOwnerId },
+        angebotWeg,
+        openTransferliste,
         onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
         onOpenHistory: () => setFoundationView("historyV2", setActiveView),
         onToggleWishlist: (item) => {
@@ -354,6 +364,10 @@ export default function FoundationMarketV2ShellHost({
           } else {
             await loadSave(activeSaveId);
           }
+          bumpMarketReloadToken();
+        },
+        onZusage: async () => {
+          await loadSave(activeSaveId);
           bumpMarketReloadToken();
         },
         onSell: (payload) => {

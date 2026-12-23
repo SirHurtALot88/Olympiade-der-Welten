@@ -1,9 +1,9 @@
 "use client";
 
-import LeadersModern, { type LeadersModernProps } from "@/app/foundation/league-leaders-v2/LeadersModern";
+import BestenlisteSeite, { type BestenlisteSeiteProps } from "@/app/foundation/bestenliste/BestenlisteSeite";
 
-export type FoundationLeagueLeadersHostProps = LeadersModernProps;
+export type FoundationLeagueLeadersHostProps = BestenlisteSeiteProps;
 
 export default function FoundationLeagueLeadersHost(props: FoundationLeagueLeadersHostProps) {
-  return <LeadersModern {...props} />;
+  return <BestenlisteSeite {...props} />;
 }

@@ -1,4 +1,21 @@
+import { buildAiLeagueManagementPreviewMitLuft, type AiLeagueManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
+import { KI_HAEPPCHEN_MS, kiLuftHolen } from "@/lib/ai/ki-atempause";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import {
+  MAX_VERSUCHE,
+  merkeFortschritt,
+  mitFertigerPhase,
+  mitFertigerRunde,
+  mitMittelRunde,
+  mitNaechstemStand,
+  mittelRunde,
+  mittelRundeOffen,
+  teamsMitVerkaufInDieserRunde,
+} from "@/lib/ai/ki-mittelrunde";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
+import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
@@ -15,7 +32,7 @@ import { applyInsolvencyBackstop, buildLoanOffers, originateLoan } from "@/lib/f
 import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-service";
 import { fuehreKiKassensturzAus } from "@/lib/ai/ki-kassensturz";
 import { istFensterAufOpt, istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
-import type { AiPreseasonAutomationRunRecord, GameState } from "@/lib/data/olyDataTypes";
+import type { AiPreseasonAutomationRunRecord, GameState, KiMittelRundenPhase } from "@/lib/data/olyDataTypes";
 import {
   allowsAiPreseasonManualTeamOverride,
   getProtectedHumanTeamIds,
@@ -78,7 +95,12 @@ const ALL_PRESEASON_MANAGER_ACTIONS: AiManagerActionType[] = [
   ...ROSTER_DEPENDENT_MANAGER_ACTIONS,
 ];
 
-const inFlightRunKeys = new Set<string>();
+// Prozessweit (`globalThis`): der Serverstart (server.ts) und die Next-Routen laden dieses Modul getrennt, sollen aber denselben Lauf sehen.
+const laufRegister = ((globalThis as { __olyKiLaeufe?: { schluessel: Set<string>; mittel: Map<string, Promise<unknown>> } }).__olyKiLaeufe ??= {
+  schluessel: new Set<string>(),
+  mittel: new Map<string, Promise<unknown>>(),
+});
+const inFlightRunKeys = laufRegister.schluessel;
 
 function claimPreseasonRunKey(runKey: string) {
   if (inFlightRunKeys.has(runKey)) {
@@ -186,6 +208,14 @@ function writeRunRecord(saveId: string, record: AiPreseasonAutomationRunRecord) 
   return persistence.saveSingleplayerState(saveId, nextGameState, { status: latest.status });
 }
 
+/** Aendert die Marke der Mittelrunde auf dem frisch gelesenen Stand (No-Op ohne Aenderung). */
+function aendereMittelRunde(persistence: PersistenceService, saveId: string, aendern: (gameState: GameState) => GameState) {
+  const latest = persistence.getSaveById(saveId);
+  if (!latest) return;
+  const next = aendern(latest.gameState);
+  if (next !== latest.gameState) persistence.saveSingleplayerState(saveId, next, { status: latest.status });
+}
+
 async function executeAiPreseasonBackgroundWork(input: {
   saveId: string;
   seasonId: string;
@@ -201,7 +231,28 @@ async function executeAiPreseasonBackgroundWork(input: {
   const kaufTeamIds = [...aiTeamIds, ...(input.delegierteTeamIds ?? []).filter((id) => !aiTeamIds.includes(id))];
   const persistence = createPersistenceService();
 
+  // NACHGEHOLTE MITTELRUNDE: Abschnitte, die vor einem Abbruch fertig wurden, laufen nicht noch einmal.
+  const marke = fenster === "mitte" ? persistence.getSaveById(saveId) : null;
+  const rundenStand = marke ? mittelRunde(marke.gameState) : null;
+  const fertig = new Set<KiMittelRundenPhase>(rundenStand?.fertigePhasen ?? []);
+  const nachgeholt = (rundenStand?.versuche ?? 0) > 1;
+  // Atempause nach jedem Klub (nur Saisonmitte): der Server antwortet weiter, der Stand eines Menschen wird nie ueberschrieben (`ki-atempause.ts`).
+  const atempause = (schritt: "verkaufen" | "kaufen" | "nachkaufen") =>
+    fenster !== "mitte"
+      ? undefined
+      : {
+          vorDemSpeichern: mitNaechstemStand,
+          nachKlub: (stelle: { erledigt: number; gesamt: number; leagueRound: number }) => {
+            if (stelle.leagueRound === 1) merkeFortschritt(saveId, { schritt, erledigt: stelle.erledigt, gesamt: stelle.gesamt });
+          },
+        };
+  const merkePhase = (phase: KiMittelRundenPhase, zahlen?: { kaeufe?: number; verkaeufe?: number }) => {
+    if (fenster !== "mitte") return;
+    aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerPhase(gameState, phase, zahlen));
+  };
+
   try {
+    if (fenster === "mitte") merkeFortschritt(saveId, { schritt: "planen", erledigt: 0, gesamt: kaufTeamIds.length });
     const latestBeforeManager = persistence.getSaveById(saveId) ?? protectedSave;
 
     if (setupDraftMode) {
@@ -317,13 +368,52 @@ async function executeAiPreseasonBackgroundWork(input: {
     }
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
-    const managerResult = applyAiManagerPlan({
-      save: latestBeforeManager,
-      dryRun: false,
-      teamIds: aiTeamIds,
-      actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
-      persistence,
-    });
+    const managerPlan = (teamIds: string[], ligaPlan?: AiLeagueManagementPreview) =>
+      applyAiManagerPlan({
+        save: persistence.getSaveById(saveId) ?? latestBeforeManager,
+        dryRun: false,
+        teamIds,
+        actionTypes: ALL_PRESEASON_MANAGER_ACTIONS,
+        persistence,
+        ligaPlan,
+      });
+    const managerResult = { actions: [] as AiManagerAction[], warnings: [] as string[], blockers: [] as string[] };
+    const uebernimm = (ergebnis: ReturnType<typeof managerPlan>) => {
+      managerResult.actions.push(...ergebnis.actions);
+      managerResult.warnings.push(...ergebnis.warnings);
+      managerResult.blockers.push(...ergebnis.blockers);
+    };
+    // Aktionen und Marke in EINEM Schreibvorgang: nach einem Abbruch wird nichts doppelt gebaut oder gebucht.
+    if (!fertig.has("manager") && fenster !== "mitte") {
+      uebernimm(gesammeltSpeichern(saveId, () => managerPlan(aiTeamIds)));
+      merkePhase("manager");
+    } else if (!fertig.has("manager")) {
+      // Saisonmitte, in Haeppchen: erst die Ligaplanung Team fuer Team (nur lesend), dann einige Teams buchen, Luft holen, weiter.
+      let letzteAtempause = Date.now();
+      const ligaPlan = await buildAiLeagueManagementPreviewMitLuft(latestBeforeManager.gameState, async () => {
+        if (Date.now() - letzteAtempause < KI_HAEPPCHEN_MS) return;
+        await kiLuftHolen();
+        letzteAtempause = Date.now();
+      });
+      const erledigt = new Set(rundenStand?.managerTeams ?? []);
+      const offen = aiTeamIds.filter((teamId) => !erledigt.has(teamId));
+      for (let i = 0; i < offen.length; ) {
+        await kiLuftHolen();
+        gesammeltSpeichern(saveId, () => {
+          const beginn = Date.now();
+          do {
+            const teamId = offen[i++]!;
+            uebernimm(managerPlan([teamId], { ...ligaPlan, teams: ligaPlan.teams.filter((team) => team.teamId === teamId) }));
+            erledigt.add(teamId);
+          } while (i < offen.length && Date.now() - beginn < KI_HAEPPCHEN_MS);
+          aendereMittelRunde(persistence, saveId, (gameState) => {
+            const marke = mittelRunde(gameState);
+            return marke ? mitMittelRunde(gameState, { ...marke, managerTeams: [...erledigt] }) : gameState;
+          });
+        });
+      }
+      merkePhase("manager");
+    }
 
     /**
      * KREDITE — der Schritt, den es nie gab.
@@ -370,9 +460,13 @@ async function executeAiPreseasonBackgroundWork(input: {
     const gemeinsamesFenster = istTransferfensterGemeinsam();
     let fensterVerkaeufe = 0;
     const fensterNotizen: string[] = [];
-    if (gemeinsamesFenster) {
+    if (gemeinsamesFenster && !fertig.has("verkauf")) {
+      // Nachgeholt nach Abbruch: wer in dieser Runde schon verkauft hat, verkauft nicht noch einmal.
+      const stand = nachgeholt ? persistence.getSaveById(saveId) : null;
+      const schonVerkauft = stand ? teamsMitVerkaufInDieserRunde(stand.gameState) : new Set<string>();
+      const verkaufsTeamIds = kaufTeamIds.filter((teamId) => !schonVerkauft.has(teamId));
       try {
-        const verkaufsrunde = await runTransferWindowSession({
+        const verkaufsrunde = verkaufsTeamIds.length === 0 ? { appliedSells: 0, warnings: [] } : await runTransferWindowSession({
           saveId,
           seasonId,
           persistence,
@@ -381,7 +475,8 @@ async function executeAiPreseasonBackgroundWork(input: {
           confirmToken: AI_MARKET_APPLY_CONFIRM_TOKEN,
           transferPhase: LOCAL_TRANSFER_WINDOW_PHASE,
           teamScope: "all",
-          targetTeamIds: kaufTeamIds,
+          targetTeamIds: verkaufsTeamIds,
+          atempause: atempause("verkaufen"),
           allowBuys: false,
           skipIfExistingMarketTransfers: false,
           progressLog: false,
@@ -392,11 +487,17 @@ async function executeAiPreseasonBackgroundWork(input: {
         // Eine gescheiterte Verkaufsrunde darf das Kaufen nicht sperren: die Teams kaufen dann aus der Kasse.
         fensterNotizen.push(`fenster_verkaufsrunde_fehlgeschlagen:${error instanceof Error ? error.message : "unbekannt"}`);
       }
+      merkePhase("verkauf", { verkaeufe: fensterVerkaeufe });
     }
 
     const kreditNotizen: string[] = [];
-    const kreditPass = () => {
+    const kreditPass = async () => {
+      let letzteAtempause = Date.now();
       for (const teamId of aiTeamIds) {
+        if (fenster === "mitte" && Date.now() - letzteAtempause >= KI_HAEPPCHEN_MS) {
+          await kiLuftHolen();
+          letzteAtempause = Date.now();
+        }
         const aktuell = persistence.getSaveById(saveId);
         if (!aktuell) break;
         const entscheidung = resolveAiLoanDecision(aktuell.gameState, teamId);
@@ -456,6 +557,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     let completedTeams = 0;
     let nachrundeKaeufe = 0;
     if (gemeinsamesFenster && istFensterAufOpt()) {
+      let kaufSchritt: "kaufen" | "nachkaufen" = "kaufen";
       const fensterKauf = () =>
         runTransferWindowSession({
           saveId,
@@ -467,28 +569,36 @@ async function executeAiPreseasonBackgroundWork(input: {
           transferPhase: LOCAL_TRANSFER_WINDOW_PHASE,
           teamScope: "all",
           targetTeamIds: kaufTeamIds,
+          atempause: atempause(kaufSchritt),
           allowBuys: true,
           skipIfExistingMarketTransfers: false,
           progressLog: false,
         });
-      const kaufrunde = await fensterKauf();
-      marktKaeufe = kaufrunde.appliedBuys;
-      marktWarnungen = kaufrunde.warnings.filter((w) => !w.startsWith("organic_squad_builder_"));
-      marktBlocker = kaufrunde.blockingReasons;
-      fensterNotizen.push(`fenster_kaufrunde_planer:${kaufrunde.appliedBuys}`);
+      if (!fertig.has("kauf")) {
+        const kaufrunde = await fensterKauf();
+        marktKaeufe = kaufrunde.appliedBuys;
+        marktWarnungen = kaufrunde.warnings.filter((w) => !w.startsWith("organic_squad_builder_"));
+        marktBlocker = kaufrunde.blockingReasons;
+        fensterNotizen.push(`fenster_kaufrunde_planer:${kaufrunde.appliedBuys}`);
+        merkePhase("kauf", { kaeufe: marktKaeufe });
+      }
       // NACHRUNDE: dieselbe Sitzung noch einmal fuer Teams, die noch unter ihrem Opt stehen (andere Teams haben inzwischen gekauft,
       // der zweite Kredit-Durchgang ist gelaufen). Teams am Ziel fasst die Sitzung nicht an.
-      const nachrunde = await fensterKauf();
-      nachrundeKaeufe = nachrunde.appliedBuys;
-      marktWarnungen.push(...nachrunde.warnings.filter((w) => !w.startsWith("organic_squad_builder_")));
-      marktBlocker = [...marktBlocker, ...nachrunde.blockingReasons];
-      fensterNotizen.push(`fenster_nachrunde:${nachrundeKaeufe}`);
+      if (!fertig.has("nachrunde")) {
+        kaufSchritt = "nachkaufen";
+        const nachrunde = await fensterKauf();
+        nachrundeKaeufe = nachrunde.appliedBuys;
+        marktWarnungen.push(...nachrunde.warnings.filter((w) => !w.startsWith("organic_squad_builder_")));
+        marktBlocker = [...marktBlocker, ...nachrunde.blockingReasons];
+        fensterNotizen.push(`fenster_nachrunde:${nachrundeKaeufe}`);
+        merkePhase("nachrunde", { kaeufe: nachrundeKaeufe });
+      }
       const nachKauf = persistence.getSaveById(saveId);
       completedTeams = nachKauf
         ? kaufTeamIds.filter((teamId) => nachKauf.gameState.rosters.some((r) => r.teamId === teamId)).length
         : 0;
-    } else {
-      kreditPass();
+    } else if (!fertig.has("kauf")) {
+      await kreditPass();
 
       const market = await applyAiMarketPlanLocally({
         source: "sqlite",
@@ -513,7 +623,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       ).length;
       // Zweiter Kredit-Durchgang: jetzt ist die Kasse leer und die Luecke sichtbar (Begruendung und
       // Messung oben beim ersten Pass). Er laeuft vor dem Fuell-Lauf, damit das Geld noch wirkt.
-      kreditPass();
+      await kreditPass();
 
       /**
        * NACHRUNDE FUER OFFENE PLAETZE (gemeinsames Fenster): derselbe Planer noch einmal, nachdem andere Teams
@@ -545,6 +655,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       marktBlocker = market.blockingReasons;
       marktBlockiert = market.status === "blocked";
       completedTeams = completedTeamsMarkt;
+      merkePhase("kauf", { kaeufe: marktKaeufe + nachrundeKaeufe, verkaeufe: marktVerkaeufe });
     }
     /*
      * FUELL-LAUF ABGESCHALTET — der organische Planer pickt.
@@ -578,110 +689,146 @@ async function executeAiPreseasonBackgroundWork(input: {
      * `app/api/ai/roster-fill` bleibt als ausdruecklicher Handgriff erhalten. Nur aus der
      * automatischen Preseason-Kette ist er raus.
      */
-    // Owner request: after a season with too many injuries, an AI team should buy one or two
-    // cheap depth players. Runs AFTER the regular market pipeline above (so it only tops up
-    // whatever that pipeline already did) and is scoped to the same AI-only `kaufTeamIds` — see
-    // lib/ai/ai-injury-depth-topup-service.ts for the injury signal / cheap-price / afford gating.
-    const injuryDepthTopup = applyAiInjuryDepthTopup({ saveId, seasonId, aiTeamIds: kaufTeamIds });
-    // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
-    // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
-    const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
-
-    /**
-     * KEIN MINUS MEHR, WENN DAS FENSTER ZU IST.
-     *
-     * CHRIS' REGEL: „d-p darf negativ in die neue Saison gehen das ist ok! Nur nach dem kaufen und
-     * kredite aufnehmen darf es nicht mehr negativ sein."
-     *
-     * Der regulaere Kredit-Pass oben kann ein Minus stehen lassen: er prueft Kapazitaet und
-     * Tragfaehigkeit, und beides darf nein sagen. Danach hat das Team keinen Weg mehr — verkauft
-     * wird erst am naechsten Saisonende. Der Notkredit ist genau dafuer da (`emergency: true`
-     * umgeht Kapazitaet, Distress-Gate und die S1-Sperre, weil er unfreiwillig ist) und deckt exakt
-     * den Fehlbetrag; Cash steht danach auf 0, die Restschuld laeuft im normalen Kreditsystem.
-     *
-     * HIER ist der Zeitpunkt richtig, am SAISONENDE war er falsch: dort hat das Team noch nichts
-     * tun koennen (Chris: „nicht am ende einer season!"). Am Saisonende wird ein Minus deshalb nur
-     * noch festgestellt, siehe `collectNegativeCashTeams`.
-     *
-     * Er steht bewusst am ENDE der Kette: erst wenn Markt, Fuellung und Verletzungs-Topup fertig
-     * sind, steht der Kontostand fest, mit dem das Team in die Saison geht.
-     */
-    const vorAusgleich = gemeinsamesFenster ? null : persistence.getSaveById(saveId);
-    let notkredite: Array<{ teamId: string; principal: number }> = [];
-    if (gemeinsamesFenster) {
-      // KASSENSTURZ (gemeinsames Fenster): Ruecklage → Kredit → Notkredit → Notverkauf als letztes Mittel.
-      const kassensturz = fuehreKiKassensturzAus({ saveId, seasonId, aiTeamIds, persistence });
-      notkredite = kassensturz.notkredite.map((k) => ({ teamId: k.teamId, principal: k.betrag }));
-      kreditNotizen.push(
-        `kassensturz:minus=${kassensturz.imMinus.length}:kredite=${kassensturz.kredite.length}:notkredite=${kassensturz.notkredite.length}:notverkaeufe=${kassensturz.notverkaeufe.length}:offen=${kassensturz.nochImMinus.length}`,
-        ...kassensturz.kredite.map((k) => `ai_loan_borrow:${k.teamId}:${k.betrag}:kassensturz`),
-        ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
-        ...kassensturz.notverkaeufe.map((v) => `ai_notverkauf:${v.teamId}:${v.playerId}:${v.erloes}`),
-        ...kassensturz.warnings,
-      );
+    // ABSCHLUSS IN EINEM SCHREIBVORGANG: Topups, Kredite, Kassensturz, Lauf-Datensatz und die Marke „fertig“ stehen gemeinsam oder gar nicht.
+    if (fenster === "mitte") {
+      merkeFortschritt(saveId, { schritt: "abschluss", erledigt: kaufTeamIds.length, gesamt: kaufTeamIds.length });
+      await kiLuftHolen();
     }
-    if (vorAusgleich) {
-      const ausgleich = applyInsolvencyBackstop({ gameState: vorAusgleich.gameState, saveId });
-      if (ausgleich.emergencyLoans.length > 0) {
-        persistence.saveSingleplayerState(saveId, ausgleich.gameState);
-        notkredite = ausgleich.emergencyLoans;
+    return gesammeltSpeichern(saveId, () => {
+      // Owner request: after a season with too many injuries, an AI team should buy one or two
+      // cheap depth players. Runs AFTER the regular market pipeline above (so it only tops up
+      // whatever that pipeline already did) and is scoped to the same AI-only `kaufTeamIds` — see
+      // lib/ai/ai-injury-depth-topup-service.ts for the injury signal / cheap-price / afford gating.
+      const injuryDepthTopup = applyAiInjuryDepthTopup({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+      // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
+      // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
+      const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+
+      // SAISON_KREDIT (22.12., Stempel `saisonKredit`): ERST NACH dem Kauffenster, wenn alle Vertraege stehen, leiht jedes KI-Team, dessen Vorschau bis
+      // Saisonende ins Minus zeigt, EINMAL den ganzen Betrag (ohne Stempel ein Nichtstun). Die Kaeufe davor sind nur ohne diesen Kredit tragbar.
+      const nachFenster = persistence.getSaveById(saveId);
+      if (nachFenster) {
+        const sicherung = sichereKiZahlungsfaehigkeit(nachFenster.gameState);
+        if (sicherung.kredite.length > 0) {
+          persistence.saveSingleplayerState(saveId, sicherung.gameState);
+          for (const k of sicherung.kredite) kreditNotizen.push(`ai_saison_kredit:${k.teamId}:${k.betrag}:${k.laufzeit}s`);
+        }
       }
-      kreditNotizen.push(
-        ...ausgleich.warnings,
-        ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
-      );
-    }
 
-    /**
-     * SNAPSHOT DER VORSAISON AUF DEN EINTRITTSSTAND NACHZIEHEN.
-     *
-     * CHRIS' VORGABE: „die snapshots für Cash und Marktwert sollen ja auch erst am anfang der
-     * Saison nach den Käufen stattfinden für die ewige Tabelle / Finanzen."
-     *
-     * BEFUND: `patchCompletedSeasonSnapshotAfterPreseasonBuy` gibt es seit Langem und tut genau
-     * das — aufgerufen hat es im Spiel aber NIEMAND. Die einzigen Aufrufer waren
-     * `scripts/long-run-sandbox-s1-s6.ts:3514` und die Tests. In der ewigen Tabelle stand deshalb
-     * der Stand vom Saisonende; seit die Verkaeufe dorthin gewandert sind (#445) heisst das: Kader
-     * von 3 bis 7 Spielern und ein entsprechend kleiner Marktwert.
-     *
-     * Hier ist der richtige Zeitpunkt: Markt, Fuellung, Verletzungs-Topup und der
-     * Zahlungsausgleich sind durch, der Eintrittsstand steht fest.
-     */
-    let snapshotPatchNotiz: string[] = [];
-    const vorPatch = fenster === "mitte" ? null : persistence.getSaveById(saveId);
-    if (vorPatch) {
-      const patch = patchCompletedSeasonSnapshotAfterPreseasonBuy(vorPatch.gameState, seasonId);
-      if (patch.patched) {
-        persistence.saveSingleplayerState(saveId, patch.gameState);
-        snapshotPatchNotiz = [`snapshot_eintrittsstand_gesetzt:${patch.completedSeasonId}`];
-      } else {
-        snapshotPatchNotiz = patch.warnings;
+      /**
+       * KEIN MINUS MEHR, WENN DAS FENSTER ZU IST.
+       *
+       * CHRIS' REGEL: „d-p darf negativ in die neue Saison gehen das ist ok! Nur nach dem kaufen und
+       * kredite aufnehmen darf es nicht mehr negativ sein."
+       *
+       * Der regulaere Kredit-Pass oben kann ein Minus stehen lassen: er prueft Kapazitaet und
+       * Tragfaehigkeit, und beides darf nein sagen. Danach hat das Team keinen Weg mehr — verkauft
+       * wird erst am naechsten Saisonende. Der Notkredit ist genau dafuer da (`emergency: true`
+       * umgeht Kapazitaet, Distress-Gate und die S1-Sperre, weil er unfreiwillig ist) und deckt exakt
+       * den Fehlbetrag; Cash steht danach auf 0, die Restschuld laeuft im normalen Kreditsystem.
+       *
+       * HIER ist der Zeitpunkt richtig, am SAISONENDE war er falsch: dort hat das Team noch nichts
+       * tun koennen (Chris: „nicht am ende einer season!"). Am Saisonende wird ein Minus deshalb nur
+       * noch festgestellt, siehe `collectNegativeCashTeams`.
+       *
+       * Er steht bewusst am ENDE der Kette: erst wenn Markt, Fuellung und Verletzungs-Topup fertig
+       * sind, steht der Kontostand fest, mit dem das Team in die Saison geht.
+       */
+      const vorAusgleich = gemeinsamesFenster ? null : persistence.getSaveById(saveId);
+      let notkredite: Array<{ teamId: string; principal: number }> = [];
+      if (gemeinsamesFenster) {
+        // KASSENSTURZ (gemeinsames Fenster): Ruecklage → Kredit → Notkredit → Notverkauf als letztes Mittel.
+        const kassensturz = fuehreKiKassensturzAus({ saveId, seasonId, aiTeamIds, persistence });
+        notkredite = kassensturz.notkredite.map((k) => ({ teamId: k.teamId, principal: k.betrag }));
+        kreditNotizen.push(
+          `kassensturz:minus=${kassensturz.imMinus.length}:kredite=${kassensturz.kredite.length}:notkredite=${kassensturz.notkredite.length}:notverkaeufe=${kassensturz.notverkaeufe.length}:offen=${kassensturz.nochImMinus.length}`,
+          ...kassensturz.kredite.map((k) => `ai_loan_borrow:${k.teamId}:${k.betrag}:kassensturz`),
+          ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
+          ...kassensturz.notverkaeufe.map((v) => `ai_notverkauf:${v.teamId}:${v.playerId}:${v.erloes}`),
+          ...kassensturz.warnings,
+        );
       }
-    }
+      if (vorAusgleich) {
+        const ausgleich = applyInsolvencyBackstop({ gameState: vorAusgleich.gameState, saveId });
+        if (ausgleich.emergencyLoans.length > 0) {
+          persistence.saveSingleplayerState(saveId, ausgleich.gameState);
+          notkredite = ausgleich.emergencyLoans;
+        }
+        kreditNotizen.push(
+          ...ausgleich.warnings,
+          ...notkredite.map((kredit) => `ai_notkredit:${kredit.teamId}:${kredit.principal}`),
+        );
+      }
 
-    const finalRecord: AiPreseasonAutomationRunRecord = {
-      ...baseRecord,
-      status: marktBlockiert ? "failed" : "completed",
-      completedAt: nowIso(),
-      aiTeamsCompleted: completedTeams,
-      managerActionsApplied: managerResult.actions.filter((action) => action.applied).length,
-      transferBuysApplied:
-        marktKaeufe + nachrundeKaeufe + injuryDepthTopup.playersBoughtTotal + mindestkader.playersBoughtTotal,
-      transferSellsApplied: marktVerkaeufe + fensterVerkaeufe,
-      warnings: [
-        ...fensterNotizen,
-        ...managerResult.warnings,
-        ...marktWarnungen,
-        ...injuryDepthTopup.warnings,
-        ...mindestkader.warnings,
-        ...kreditNotizen,
-        ...snapshotPatchNotiz,
-      ],
-      blockingReasons: [...managerResult.blockers, ...marktBlocker],
-      actionBreakdown: buildAiActionBreakdown(managerResult.actions),
-    };
-    writeRunRecord(saveId, finalRecord);
-    return finalRecord;
+      // KADER_SICHERUNG (22.12., Stempel `kaderSicherung`): nach Fenster und Kassensturz haelt jedes KI-Team 11 Spieler, notfalls mit Kredit --
+      // sonst ginge es unterbesetzt in den ersten Spieltag nach dem Fenster (der Aufruf nach dem Spieltagswechsel kaeme zu spaet).
+      const sicherungsSave = persistence.getSaveById(saveId);
+      if (sicherungsSave && kaderSicherungAktivFuer(sicherungsSave.gameState)) {
+        const sicherung = fuelleKiNotkader({ saveId, persistence });
+        for (const eintrag of sicherung.teams) {
+          kreditNotizen.push(
+            `kader_sicherung:${eintrag.teamId}:${eintrag.rosterBefore}->${eintrag.rosterBefore + eintrag.boughtPlayerIds.length}` +
+              (eintrag.kredit ? `:${eintrag.kredit.art}:${eintrag.kredit.betrag}` : "") +
+              (eintrag.skipReason ? `:${eintrag.skipReason}` : ""),
+          );
+        }
+      }
+
+      /**
+       * SNAPSHOT DER VORSAISON AUF DEN EINTRITTSSTAND NACHZIEHEN.
+       *
+       * CHRIS' VORGABE: „die snapshots für Cash und Marktwert sollen ja auch erst am anfang der
+       * Saison nach den Käufen stattfinden für die ewige Tabelle / Finanzen."
+       *
+       * BEFUND: `patchCompletedSeasonSnapshotAfterPreseasonBuy` gibt es seit Langem und tut genau
+       * das — aufgerufen hat es im Spiel aber NIEMAND. Die einzigen Aufrufer waren
+       * `scripts/long-run-sandbox-s1-s6.ts:3514` und die Tests. In der ewigen Tabelle stand deshalb
+       * der Stand vom Saisonende; seit die Verkaeufe dorthin gewandert sind (#445) heisst das: Kader
+       * von 3 bis 7 Spielern und ein entsprechend kleiner Marktwert.
+       *
+       * Hier ist der richtige Zeitpunkt: Markt, Fuellung, Verletzungs-Topup und der
+       * Zahlungsausgleich sind durch, der Eintrittsstand steht fest.
+       */
+      let snapshotPatchNotiz: string[] = [];
+      const vorPatch = fenster === "mitte" ? null : persistence.getSaveById(saveId);
+      if (vorPatch) {
+        const patch = patchCompletedSeasonSnapshotAfterPreseasonBuy(vorPatch.gameState, seasonId);
+        if (patch.patched) {
+          persistence.saveSingleplayerState(saveId, patch.gameState);
+          snapshotPatchNotiz = [`snapshot_eintrittsstand_gesetzt:${patch.completedSeasonId}`];
+        } else {
+          snapshotPatchNotiz = patch.warnings;
+        }
+      }
+
+      // Mittelrunde: die Zahlen aller Abschnitte, auch der vor einem Abbruch gebuchten.
+      const standDanach = fenster === "mitte" ? persistence.getSaveById(saveId) : null;
+      const summen = standDanach ? mittelRunde(standDanach.gameState) : null;
+      const finalRecord: AiPreseasonAutomationRunRecord = {
+        ...baseRecord,
+        status: marktBlockiert ? "failed" : "completed",
+        completedAt: nowIso(),
+        aiTeamsCompleted: completedTeams,
+        managerActionsApplied: managerResult.actions.filter((action) => action.applied).length,
+        transferBuysApplied:
+          (summen?.kaeufe ?? marktKaeufe + nachrundeKaeufe) + injuryDepthTopup.playersBoughtTotal + mindestkader.playersBoughtTotal,
+        transferSellsApplied: summen?.verkaeufe ?? marktVerkaeufe + fensterVerkaeufe,
+        warnings: [
+          ...fensterNotizen,
+          ...managerResult.warnings,
+          ...marktWarnungen,
+          ...injuryDepthTopup.warnings,
+          ...mindestkader.warnings,
+          ...kreditNotizen,
+          ...snapshotPatchNotiz,
+        ],
+        blockingReasons: [...managerResult.blockers, ...marktBlocker],
+        actionBreakdown: buildAiActionBreakdown(managerResult.actions),
+      };
+      writeRunRecord(saveId, finalRecord);
+      if (fenster === "mitte") aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerRunde(gameState));
+      return finalRecord;
+    });
   } catch (error) {
     const failedRecord: AiPreseasonAutomationRunRecord = {
       ...baseRecord,
@@ -694,6 +841,7 @@ async function executeAiPreseasonBackgroundWork(input: {
     console.error("AI preseason background failed.", error);
     return failedRecord;
   } finally {
+    merkeFortschritt(saveId, null);
     inFlightRunKeys.delete(buildRunKey(saveId, seasonId, fenster));
   }
 }
@@ -773,10 +921,25 @@ export async function fuehreKiPreseasonLaufAus(input: {
     }
 
     const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
-    if (
-      existingRun?.status === "completed" ||
-      (existingRun?.status === "running" && !isStaleRunningRun(existingRun))
-    ) {
+    // OFFENE MITTELRUNDE: wir halten den Lauf-Schluessel, also arbeitet in diesem Prozess niemand daran. Ein Datensatz „running“ stammt dann
+    // von einem abgebrochenen Lauf (Neustart) und sperrt nicht.
+    const offeneRunde = fenster === "mitte" && mittelRundeOffen(freshSave.gameState);
+    if (offeneRunde && existingRun?.status === "completed") {
+      aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerRunde(gameState));
+    }
+    if (offeneRunde && existingRun?.status !== "completed" && (mittelRunde(freshSave.gameState)?.versuche ?? 0) >= MAX_VERSUCHE) {
+      console.error(`[ki-mittelrunde] ${saveId}/${seasonId}: nach ${MAX_VERSUCHE} Anlaeufen aufgegeben, der Spielstand wird freigegeben.`);
+      aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerRunde(gameState, true));
+      return antwort({
+        ok: true,
+        skipped: true,
+        reason: "ai_preseason_mittelrunde_aufgegeben",
+        run: existingRun,
+        saveVersion: currentSaveVersion(persistence, saveId),
+      });
+    }
+    const laeuftAnderswo = (run: AiPreseasonAutomationRunRecord | null) => !offeneRunde && run?.status === "running" && !isStaleRunningRun(run);
+    if (existingRun?.status === "completed" || laeuftAnderswo(existingRun)) {
       return antwort({
         ok: true,
         skipped: true,
@@ -852,6 +1015,7 @@ export async function fuehreKiPreseasonLaufAus(input: {
     if (aiTeamIds.length + delegierteTeamIds.length === 0) {
       const skippedRecord: AiPreseasonAutomationRunRecord = { ...baseRecord, completedAt: nowIso() };
       writeRunRecord(saveId, skippedRecord);
+      if (offeneRunde) aendereMittelRunde(persistence, saveId, (gameState) => mitFertigerRunde(gameState));
       return antwort({
         ok: true,
         skipped: true,
@@ -863,7 +1027,7 @@ export async function fuehreKiPreseasonLaufAus(input: {
 
     const latestBeforeStart = persistence.getSaveById(saveId);
     const runningRecord = latestBeforeStart?.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
-    if (runningRecord?.status === "running" && !isStaleRunningRun(runningRecord)) {
+    if (laeuftAnderswo(runningRecord)) {
       return antwort({
         ok: true,
         skipped: true,
@@ -874,6 +1038,12 @@ export async function fuehreKiPreseasonLaufAus(input: {
     }
 
     writeRunRecord(saveId, baseRecord);
+    if (offeneRunde) {
+      aendereMittelRunde(persistence, saveId, (gameState) => {
+        const marke = mittelRunde(gameState);
+        return marke ? mitMittelRunde(gameState, { ...marke, versuche: marke.versuche + 1 }) : gameState;
+      });
+    }
     handedToExecute = true;
     // Delegierte Teams (Bereich Transfers = KI) werden ueber die Lesesicht `getTransferControlSettings` bedient; der Modus im
     // Spielstand bleibt unveraendert.
@@ -978,12 +1148,15 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
   const gameState = save.gameState;
   if (!istMittelFensterOffen(gameState)) return { gestartet: false, grund: "kein_mittel_fenster", promise: null };
   const seasonId = gameState.season.id;
-  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[`${seasonId}@mitte`] ?? null;
-  if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
-    return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
+  const runKey = buildRunKey(input.saveId, seasonId, "mitte");
+  if (inFlightRunKeys.has(runKey)) {
+    return { gestartet: false, grund: "lauf_im_prozess", promise: (laufRegister.mittel.get(runKey) as Promise<KiPreseasonLaufAntwort | null>) ?? null };
   }
-  if (inFlightRunKeys.has(buildRunKey(input.saveId, seasonId, "mitte"))) {
-    return { gestartet: false, grund: "lauf_im_prozess", promise: null };
+  const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[`${seasonId}@mitte`] ?? null;
+  // Mit offener Marke startet auch ein liegengebliebenes „running“ neu (Server-Neustart mitten im Lauf).
+  const offeneRunde = mittelRundeOffen(gameState);
+  if (!offeneRunde && (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden)))) {
+    return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
   }
   const promise = fuehreKiPreseasonLaufAus({
     saveId: input.saveId,
@@ -1001,6 +1174,8 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
     .catch((error) => {
       console.error(`${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId} fehlgeschlagen:`, error);
       return null;
-    });
+    })
+    .finally(() => laufRegister.mittel.delete(runKey));
+  laufRegister.mittel.set(runKey, promise);
   return { gestartet: true, grund: "angestossen", promise };
 }

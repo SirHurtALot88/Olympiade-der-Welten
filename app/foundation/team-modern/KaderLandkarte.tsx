@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundation/kader-landkarte-modell";
 
 import "./kader-landkarte.css";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 /**
  * KADER-LANDKARTE (Chris, 20.12.): dritte Ansicht auf Team › Kader neben Karten und Liste. Alter gegen OVR Liga, Kreisgröße = Gehalt,
@@ -24,9 +25,13 @@ import "./kader-landkarte.css";
  */
 export type LandkartenEintrag = LandkartenSpieler & {
   className: string | null;
-  vertragRest: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mw: number | null;
   verletzt: boolean;
+  verletzungText?: string | null;
+  /** Fremder Spieler im Spannen-Spiel: Stärke-Spanne; `ovr` ist dann nur ihre Mitte (Lage im Bild). */
+  ovrText?: string | null;
 };
 
 const zahl = (v: number, stellen = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
@@ -67,6 +72,7 @@ export default function KaderLandkarte({
   const achsen = useMemo(() => landkartenAchsen(gesetzt), [gesetzt]);
   const gehaltMax = useMemo(() => Math.max(0, ...gesetzt.map((s) => s.gehalt ?? 0)), [gesetzt]);
   const eintragVon = useMemo(() => new Map(spieler.map((s) => [s.id, s] as const)), [spieler]);
+  const verdeckt = spieler.some((s) => s.ovrText != null);
 
   const layout = useMemo(() => {
     if (!mass) return null;
@@ -97,7 +103,7 @@ export default function KaderLandkarte({
   const devBreite = layout ? Math.max(0, Math.min(mass!.breite, layout.xVon(ENTWICKLUNGS_ALTER_MAX + 0.5))) : 0;
 
   return (
-    <div className="kl" data-testid="kader-landkarte">
+    <div className="kl-karte" data-testid="kader-landkarte">
       <ul className="kl-legende" aria-label="Legende">
         <li>
           <i className="kl-leg-kreis" aria-hidden />
@@ -118,7 +124,7 @@ export default function KaderLandkarte({
 
       <div className="kl-raum">
         <div className="kl-yTitel">
-          OVR in {feldName} (100 = Bester der Liga)
+          {verdeckt ? "Stärke (Mitte deiner Scouting-Spanne)" : `OVR in ${feldName} (100 = Bester der Liga)`}
         </div>
         <div className="kl-yMarken" aria-hidden>
           {layout
@@ -145,7 +151,7 @@ export default function KaderLandkarte({
               ))}
               {schnittOvr != null ? (
                 <div className="kl-schnitt" style={{ top: layout.yVon(schnittOvr) }} aria-hidden>
-                  <span className="bc-t">Kader-Schnitt {zahl(schnittOvr, 0)}</span>
+                  <span className="bc-t">{verdeckt ? "Kader-Mitte" : `Kader-Schnitt ${zahl(schnittOvr, 0)}`}</span>
                 </div>
               ) : null}
               {layout.kreise.map((k) => {
@@ -172,7 +178,7 @@ export default function KaderLandkarte({
                           }
                           onClick={() => onOpen(k.id)}
                           data-testid={`kader-landkarte-spieler-${k.id}`}
-                          aria-label={`${s.name}, Alter ${s.alter}, OVR ${s.ovr != null ? Math.round(s.ovr) : "–"}${eigenesTeam && s.gehalt != null ? `, Gehalt ${zahl(s.gehalt)} C` : ""}. Profil öffnen`}
+                          aria-label={`${s.name}, Alter ${s.alter}, ${s.ovrText != null ? `Stärke ${s.ovrText}` : `OVR ${s.ovr != null ? Math.round(s.ovr) : "–"}`}${eigenesTeam && s.gehalt != null ? `, Gehalt ${zahl(s.gehalt)} C` : ""}. Profil öffnen`}
                         >
                           {eigenesTeam && s.gehalt != null ? <span className="bc-t">{zahl(s.gehalt)}</span> : null}
                         </button>
@@ -220,18 +226,18 @@ function LandkartenHover({ s, eigenesTeam }: { s: LandkartenEintrag; eigenesTeam
       <div className="kl-hk">
         <span>Alter</span>
         <strong className="bc-t">{s.alter != null ? `${s.alter} Jahre` : "–"}</strong>
-        <span>OVR Liga</span>
-        <strong className="bc-t">{s.ovr != null ? zahl(s.ovr, 0) : "–"}</strong>
+        <span>{s.ovrText != null ? "Stärke" : "OVR Liga"}</span>
+        <strong className="bc-t">{s.ovrText ?? (s.ovr != null ? zahl(s.ovr, 0) : "–")}</strong>
         <span>Gehalt</span>
         <strong className="bc-t">{eigenesTeam && s.gehalt != null ? `${zahl(s.gehalt, 2)} C je Saison` : "verdeckt"}</strong>
         <span>Vertrag</span>
-        <strong className="bc-t">{s.vertragRest != null ? `${s.vertragRest} ${s.vertragRest === 1 ? "Saison" : "Saisons"}` : "–"}</strong>
+        <strong className="bc-t"><VertragsEnde saison={s.vertragBis} leer="–" /></strong>
         <span>Marktwert</span>
         <strong className="bc-t">{s.mw != null ? `${zahl(s.mw)} C` : "–"}</strong>
         {s.verletzt ? (
           <>
             <span>Zustand</span>
-            <strong className="kl-hk-verl">verletzt, nicht einsetzbar</strong>
+            <strong className="kl-hk-verl">{s.verletzungText ?? "verletzt, nicht einsetzbar"}</strong>
           </>
         ) : null}
       </div>

@@ -76,11 +76,11 @@
         zusatz:()=>{
           const pp=(!done&&fsLive)?hockeyPPInfo():null; if(!pp)return null;
           const r=Math.max(0,Math.ceil(pp.rest*zeitFaktor()));
-          return {txt:"PP "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5v3":""),eng:true};
+          return {txt:"Überzahl "+hudKuerzel(pp.seite)+" "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")+(pp.fuenfDrei?" · 5 gegen 3":""),eng:true};
         },
         ballbesitz:()=>fsLive&&!done?fsLive.amBall:null,
         ballTraegerId:()=>(!done&&fsLive&&fsLive.ball&&fsLive.ball.traeger)?fsLive.ball.traeger.id:null,
-        teamStat:(s)=>fsLive?{txt:"SOG "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
+        teamStat:(s)=>fsLive?{txt:"Schüsse "+hockeySOG(s),titel:"Schüsse aufs Tor (Tore plus Paraden des Torwarts)"}:null,
         status:(u)=>{
           if(done||!fsLive||!(u.strafeBis>fsT))return null;
           const r=Math.max(0,Math.ceil((u.strafeBis-fsT)*zeitFaktor()));
@@ -135,6 +135,7 @@
           // fsLive.kickoff bleibt nach dem Anstoss als Objekt stehen (wird nie geleert): "gerade Kickoff" heisst phase==="kickoff".
           if(fsLive.phase==="kickoff")return {txt:"Kickoff",eng:false};
           const fb=fsLive.football; if(!fb)return null;
+          if(feldIsoCfg())return {txt:feldIsoDownText(fb),eng:fb.down>=3,weit:true}; // Iso-Ansicht: Down & Distance auf Deutsch (61-30)
           const ORD=["1st","2nd","3rd","4th"];
           const feld=fb.spot<=50?"OPP "+fb.spot:"OWN "+(100-fb.spot);
           return {txt:(ORD[fb.down-1]||fb.down+".")+" & "+fb.toGo+" · "+feld,eng:fb.down>=3};
@@ -434,6 +435,7 @@
     hudText(kopf,"zusatz",zus?zus.txt:"");
     hudKlasse(kopf,"zusatz","leer",!zus);
     hudKlasse(kopf,"zusatz","eng",!!(zus&&zus.eng));
+    hudKlasse(kopf,"zusatz","weit",!!(zus&&zus.weit));
     const ballSeite=d.ballbesitz?d.ballbesitz():null;
     hudKlasse(kopf,"ball0","an",ballSeite===0); hudKlasse(kopf,"ball1","an",ballSeite===1);
     const lauf=d.lauf?d.lauf():null;
@@ -597,8 +599,8 @@
         const tr=traitTreffer(spieler), hit=new Set([...tr.pos,...tr.neg].map(mutatorSchluessel));
         const reihe=el("div","hud-kmut"); reihe.appendChild(el("small",null,"Mutatoren"));
         for(const t of MUTATOREN){
-          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+t);
-          c.title=hit.has(mutatorSchluessel(t))?z.n+" trägt diesen Trait: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" trägt ihn nicht";
+          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+traitDe(t));
+          c.title=hit.has(mutatorSchluessel(t))?z.n+" hat diesen Wesenszug: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" hat ihn nicht";
           reihe.appendChild(c);
         }
         karte.insertBefore(reihe,aktion);
@@ -819,6 +821,9 @@
   // rechnet der Host mit derselben PP-Kurve wie die Buchung den Live-Impact (gezeigt = gebucht). Reine Anzeige: liest nur,
   // ruft kein rr(), schreibt nichts, haengt keine Felder an Spieler- oder Laeuferobjekte (Fingerabdruck).
   function hudErlebnisStand(){
+    // <hash-aus> Eiskunstlauf: Punkte eines Sprungs erst bei der Landung zeigen (46-14); reine Anzeige
+    if(typeof eisOffen==="function"&&istBuehne(disc)&&eisOffen())return eisMitStand(hudErlebnisStand);
+    // </hash-aus>
     const txt=(id)=>{ const e=document.getElementById(id); return e?(e.textContent||"").trim():""; };
     const kl01=(x)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
     const chassis=istFeldspiel(disc)?"feldspiel":istBuehne(disc)?"buehne":istBahn(disc)?"bahn":"kampf";
@@ -852,7 +857,7 @@
       const schnittS=(s)=>{ const art=BA(); if(art.staffel)return gesamtfortschritt(s); const g=LAEUFER.filter(u=>u.seite===s); return g.length?g.reduce((a,u)=>a+u.pos,0)/g.length:0; };
       basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige,
         ziel:rennFertig.filter(x=>x.seite===t.side&&!x.raus).length, pct:Math.max(0,Math.min(100,Math.round(schnittS(t.side)*100))),
-        farbe:bahnSeitenFarbe(t.side), liga:st.done?t.ligaPunkte:null}))};
+        farbe:bahnSeitenFarbe(t.side), liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null}))};
       basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
       return basis;
     }
@@ -973,6 +978,8 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
+      if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
       if(art.showcase&&typeof showcaseHudBlock==="function"){ const sh=showcaseHudBlock(); if(sh)basis.showcase=sh; }
       // </hash-aus>
@@ -1025,6 +1032,9 @@
             stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1), einheit:"Sinclair"};
         }).filter(Boolean);
       }
+      // SOLO-DUELLE DER AUFTRITT-BUEHNEN (23.12.): keine festen Bretter, die Duellkarten zeigen die Paarung des Stands (wmBuehneStand()).
+      if(wmAnders(disc)&&!art.duell&&!art.heben&&!(art.showcase&&showcaseDoppelAktiv()))
+        basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
         const laufend=duellLaufendesBrett();
@@ -1037,11 +1047,34 @@
           if(begonnen&&a[0]&&b[0]){
             if(art.tennis){ const q=tennisRubberPunkte(a[0],true); st=[q.eigen,q.gegn]; }
             else if(art.fechten){ st=[a.reduce((x,u)=>x+(u.treffer||0),0),b.reduce((x,u)=>x+(u.treffer||0),0)]; }
+            // Schach (22.12.): Partiepunkte der beendeten Partien (wie Kopf und Brett, ohne Vorgriff); vorher stand im Ergebnis nur ein Strich.
+            else if(art.schach&&a[0].partien){ const q=schachMatchStandLaufend(art,a[0]); if(q.fertig>0)st=[q.pa,q.pb]; }
           }
           const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
           return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
             dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
         });
+        // TENNIS IN RUNDEN (23.12.): jedes Duell spielt eine Runde, dann das naechste (duellQueueBlockweise). Ohne Rundenangabe
+        // standen die unterbrochenen Duelle als "laeuft" neben "Duell 3 von 3", als liefen sie gleichzeitig. Reine Anzeige.
+        if(art.tennis&&!done&&duellQueueNacheinander&&bnBloecke(art)>1&&buehneQueue.length){
+          // Der Iso-Platz spielt den Ballwechsel VOR der Enthuellung (46-12): auf dem Platz steht dann schon der naechste Eintrag.
+          const vorab=typeof tennisIsoAktiv==="function"&&tennisIsoAktiv();
+          const lz=buehneQueue[Math.min(Math.max(vorab?buehneZeiger:buehneZeiger-1,0),buehneQueue.length-1)];
+          const platz=lz.rubberIdx??lz.brett, ri=Math.min((lz.aktuell??-1)+(vorab?1:0),art.rundenN-1);
+          basis.duelle=basis.duelle.map(d=>{ const dran=d.brett===platz; return {...d, dran, pause:d.status==="live"&&!dran}; });
+          basis.duellDurchgang="Runde "+(bnBlockVon(art,ri)+1)+" von "+bnBloecke(art);
+        }
+        // FECHTEN ISO (22.12.): Karten und Kopf zeigen denselben Stand zum selben Zeitpunkt wie die Gefecht-Tafel auf der Leinwand (fechtIsoGezeigt).
+        const G=art.fechten&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()?fechtIsoGezeigt():null;
+        if(G){
+          basis.duelle=basis.duelle.map(d=>{ const z=G.bretter.get(d.brett); if(!z)return d;
+            return {...d, wort:"Gefecht", label:"Gefecht "+z.nr, status:z.fertig?"fertig":z.begonnen?"live":"offen", dran:z.aktuell, stand:z.begonnen?z.anzeige:null,
+              einheit:z.einheit, punkte:z.begonnen?z.vorn:null}; });
+          basis.ohneEinblender=true;   // eine grosse Einblendung zur Zeit: Tafel, Beginn und Sturz auf der Leinwand haben Vorrang, "Laeuft nicht"/"On Fire" steht an der Karte
+          const alle=[...G.bretter.values()];
+          const summe=(s)=>wmAnders(disc)?alle.reduce((x,z)=>x+z.treffer[s],0):alle.reduce((x,z)=>x+(z.begonnen?(s?1-z.vorn:z.vorn):0),0);
+          if(!done){ basis.seiten=[summe(0),summe(1)]; }   // am Ende steht der gebuchte Stand
+        }
       }
       return basis;
     }
@@ -1056,6 +1089,8 @@
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);
       basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);
+      // SOLO-DUELLE DER BAHNEN (23.12.): die Duellkarten zeigen die Paarung des Stands (wmBahnStand()).
+      if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))basis.soloPaare=wmBahnKarten();
       // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
       // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
       // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf
@@ -1096,6 +1131,9 @@
         basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{})});
       }
+      // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
+      if(spiIsoAn()&&rennFertig.length)basis.ohneEinblender=true;
+      // </hash-aus>
       return basis;
     }
     // TDM-GEFECHT (28.11.): Spielerkarten mit Eignung und Live-Impact wie bei den anderen Chassis. Der Wert ist das Mass der
@@ -1171,7 +1209,7 @@
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
-    try{ draw(); } finally { if(viRueck)viRueck(); }
+    try{ zfRfTafelZeichnen(draw); } finally { if(viRueck)viRueck(); }
     if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }

@@ -7,9 +7,12 @@
  * `bestimmeAusfallSpielerFuerSpieltag`, Eignung aus `player.disciplineRatings`, offene Auftritte aus dem Spielplan.
  * Fehlt eine Quelle, kommt `null` und die Ansicht blendet aus.
  */
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import type { TrainingPlayerRowView } from "@/app/foundation/training-facilities-v2/training-view-types";
-import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
+import { getInjuryRiskPercent, type VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { ACHSEN, achseVonAttribut, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import {
   officialDisciplineWeightLabels,
@@ -52,6 +55,7 @@ import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-
 import { nettoSeitSaisonstart, saisonZuwachsMaxFuer } from "@/lib/training/saison-zuwachs-deckel";
 import { gebuchteQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
 import { gebuchteTageVon } from "@/lib/training/zuwachs-quellen-spieler";
+import { baueWachstumsRechnung, type WachstumsRechnung } from "@/lib/training/wachstums-rechnung";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -115,8 +119,8 @@ export function istUeberlastet(fatigue: number): boolean {
   return Number.isFinite(fatigue) && fatigue >= UEBERLASTUNG_SCHWELLE;
 }
 
-export function risikoProzent(fatigue: number): number {
-  return getInjuryRiskPercent(fatigue);
+export function risikoProzent(fatigue: number, quote?: VerletzungsQuote): number {
+  return getInjuryRiskPercent(fatigue, quote);
 }
 
 /** Belastung nach dem nächsten Training bei Modus `modus` (ohne Einsatz; die Einsatzliste kennt die Anwendung nicht). */
@@ -166,6 +170,8 @@ export type TrainingZeile = {
   quellen: ZuwachsQuellen | null;
   /** Dasselbe für die schon gebuchten Spieltage der Saison (gebucht plus Prognose, 21.12.). */
   quellenGebucht: ZuwachsQuellen | null;
+  /** Wachstumsformel: (Training + Leistung + Grundentwicklung) x Alter x Lerntempo x Potenzial fuer den Hover; `null` ohne Formel. */
+  rechnung: WachstumsRechnung | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -243,8 +249,10 @@ export function baueTrainingZeilen(input: {
         : null;
     const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel) : [];
     const verletzt = ausfall.has(row.player.id);
-    const gesamt = row.developmentStars.currentAbilityRating;
-    const potenzial = row.developmentStars.potentialRating;
+    // Stärke und Potenzial auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`); die Faktoren rechnen weiter wie gebucht.
+    const anzeige = potenzialAnzeigeFuer(gameState, row.player.id);
+    const gesamt = anzeige ? anzeige.staerke : row.developmentStars.currentAbilityRating;
+    const potenzial = anzeige ? anzeige.potenzial : row.developmentStars.potentialRating;
     return {
       playerId: row.player.id,
       name: row.player.name,
@@ -273,7 +281,7 @@ export function baueTrainingZeilen(input: {
         coreStats: row.player.coreStats,
       }),
       fatigue: row.player.fatigue,
-      risiko: risikoProzent(row.player.fatigue),
+      risiko: risikoProzent(row.player.fatigue, verletzungsQuoteWirksam(gameState)),
       gesamt,
       potenzial,
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
@@ -291,10 +299,17 @@ export function baueTrainingZeilen(input: {
         : null,
       quellen: saison?.quellen ?? null,
       quellenGebucht: saison && player ? gebuchteQuellen(gebuchteTageVon(gameState, player), saison.referenzQuellen) : null,
-      transparenz:
+      rechnung:
+        saison && player
+          ? baueWachstumsRechnung({ gameState, player, prognose: saison.rechnung, zuwachsSaison: Number(saison.nettoSumme.toFixed(2)) + nettoSeitSaisonstart(gameState, player) })
+          : null,
+      transparenz: mitAnzeigeZahlen(
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
           : null,
+        gesamt,
+        potenzial,
+      ),
       vorlieben: vorliebenAktiv && player ? leiteTrainingsVorliebenAb(player, gameState.season?.id ?? "") : null,
       vorliebeAktuell: vorliebenAktiv && player && bestimmt ? vorliebeArt(player, bestimmt.ziel.disziplinId, gameState.season?.id ?? "") : 0,
       sp: player && bestimmt ? spBisSaisonende({ gameState, player, ziel: bestimmt.ziel, modus: row.mode }) : 0,
@@ -612,6 +627,12 @@ export const MAXIMUM_ATTRIBUT = DEVELOPMENT_MAX_ATTRIBUTE_VALUE;
 
 const zahlDe = (wert: number, stellen = 2) => wert.toFixed(stellen).replace(".", ",");
 
+/** Stärke, Potenzial und Abstand des Beschleunigers in Anzeige-Punkten; die Faktoren bleiben die der Buchung. */
+function mitAnzeigeZahlen(t: SpieltagsTransparenz | null, staerke: number | null, potenzial: number | null): SpieltagsTransparenz | null {
+  if (!t || t.beschleuniger.potenzial == null || staerke == null || potenzial == null) return t;
+  return { ...t, beschleuniger: { ...t.beschleuniger, aktuell: staerke, potenzial, luecke: Math.max(0, potenzial - staerke) } };
+}
+
 /** Der Beschleuniger als Text: „Zuwachs × 1,16 (Rest 15 bis Potenzial 58,0)". */
 export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
   if (!t || t.beschleuniger.potenzial == null) return null;
@@ -619,9 +640,32 @@ export function potenzialKurz(t: SpieltagsTransparenz | null): string | null {
   return `Zuwachs × ${zahlDe(b.faktor)} (Rest ${Math.round(b.luecke)} bis Potenzial ${zahlDe(b.potenzial as number, 1)})`;
 }
 
+/** Eine Zeile Regel für die Tabelle im Hover (Chris, 21.12.: kurz, tabellarisch). */
+export function potenzialRegelKurz(t?: SpieltagsTransparenz | null): string {
+  if (t?.formel) return "Bremse: je näher am Potenzial, desto weniger Zuwachs kommt an. Ab 8 Stärke Luft keine Bremse.";
+  return "Beschleuniger, nie Bremse: viel Abstand zum Potenzial und ein hohes Potenzial lassen den Zuwachs schneller laufen.";
+}
+
+/** Die Zeilen der Hover-Tabelle: Stärke, Potenzial, Abstand, zwei Faktoren, Gesamt. `null`, wenn kein Potenzial vorliegt. */
+export function potenzialTabelle(t: SpieltagsTransparenz | null | undefined, staerke?: number | null): Array<[string, string]> | null {
+  const b = t?.beschleuniger;
+  if (!b || b.potenzial == null) return null;
+  return [
+    ["Stärke", zahlDe(b.aktuell ?? staerke ?? 0, 1)],
+    ["Potenzial", zahlDe(b.potenzial, 1)],
+    ["Abstand", zahlDe(b.luecke, 1)],
+    ...(t?.formel
+      ? ([["Potenzialbremse", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)
+      : ([["Faktor Abstand", `×${zahlDe(b.gapAccel)}`],
+    ["Faktor Höhe", `×${zahlDe(b.poSteep)}`],
+    ["Gesamt", `×${zahlDe(b.faktor)}`]] as Array<[string, string]>)),
+  ];
+}
+
 export function potenzialTipp(t: SpieltagsTransparenz | null): string {
   const b = t?.beschleuniger;
-  const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Bis ${ORGANIC_GAP_ACCEL_NEUTRAL} Punkte Abstand zwischen Stärke und Potenzial gilt × 1,00, darüber +${zahlDe(ORGANIC_GAP_ACCEL_SLOPE * 100, 0)} % je Punkt (höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}); ab Potenzial 70 kommt je Punkt +${zahlDe(100 / ORGANIC_PO_STEEP_DIVISOR, 1)} % dazu. Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
+  if (t?.formel) return potenzialRegelKurz(t);
+  const regel = `Potenzial wirkt nur als Beschleuniger, nie als Bremse: Je größer der Abstand zwischen Stärke und Potenzial und je höher das Potenzial, desto größer der Faktor (Abstand höchstens × ${zahlDe(ORGANIC_GAP_ACCEL_CAP)}). Je näher ein Spieler am Potenzial ist, desto kleiner der Faktor, bis × 1,00.`;
   if (!b || b.potenzial == null) return `${regel} Für diesen Spieler liegt kein Potenzial vor, es gilt × 1,00.`;
   return `${regel} Hier: Stärke ${zahlDe(b.aktuell ?? 0, 1)}, Potenzial ${zahlDe(b.potenzial, 1)}, Abstand ${zahlDe(b.luecke, 1)} ⇒ × ${zahlDe(b.gapAccel)} (Abstand) × ${zahlDe(b.poSteep)} (Höhe) = × ${zahlDe(b.faktor)}.`;
 }
@@ -781,7 +825,7 @@ export type LegendeEintrag = { id: "potenzial" | "maximum" | "moral" | "intensit
  * Vier Sätze für die aufklappbare Legende, jede Zahl aus den Konstanten bzw. Funktionen, mit denen gebucht wird.
  * Moral-Beispiel: schwere Abweichung (zwei Stufen daneben) = −10 x Skala 1,2.
  */
-export function baueLegende(): LegendeEintrag[] {
+export function baueLegende(input: { haerte?: boolean } = {}): LegendeEintrag[] {
   const schwer = getTrainingModeDemandTerms("leicht", "hart");
   const leicht = getTrainingModeDemandTerms("mittel", "hart");
   const schwerPunkte = schwer.moralePenalty * MORAL_SKALA_FAKTOR;
@@ -811,7 +855,7 @@ export function baueLegende(): LegendeEintrag[] {
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} AP Grundbudget je Spieltag (vor Potenzial, Wesenszug, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.${input.haerte ? ` Hart hebt außerdem die Stärke, die ein Spieler auf Dauer erreichen kann, um bis zu ${WACHSTUMS_HAERTE.ziel.hart} Punkte, Leicht senkt sie bei Spielern mit vielen Einsätzen um bis zu ${-WACHSTUMS_HAERTE.ziel.leicht} Punkte. Ab ${WACHSTUMS_HAERTE.muedeAb} Erschöpfung bringt Hart nicht mehr als Mittel, und Leicht kostet dann nichts.` : ""}`,
     },
   ];
 }

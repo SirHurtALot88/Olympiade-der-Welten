@@ -4,6 +4,7 @@
  * Gemeinsame Stelle fuer die drei Vormerk-Arten (Kauf, Verkauf, Verlaengerung): wann die Regel gilt, welches Fenster die naechste Ausfuehrung
  * bringt und wie ein Grund, warum eine Vormerkung nicht ging, in einem Satz klingt. Keine Abhaengigkeit auf die Dienste, die ausfuehren.
  */
+import { istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istSaisonDurchgespielt } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
@@ -50,12 +51,13 @@ export function naechstesVerkaufsFenster(gameState: GameState): VormerkFenster {
 export function vormerkGrundText(grund: string | null | undefined): string {
   const code = (grund ?? "").trim();
   if (!code) return "aus einem unbekannten Grund";
-  if (code === "alte_saison") return "die Vormerkung stammt aus einer früheren Saison";
+  if (code === "alte_saison") return "die Zusage stammt aus einer früheren Saison";
   if (code === "spieler_nicht_mehr_frei" || code === "spieler_nicht_frei") return "der Spieler ist inzwischen bei einem anderen Team";
   if (code === "spieler_nicht_im_team" || code === "player_not_on_team_roster") return "der Spieler ist nicht mehr im Kader";
-  if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Vormerkungen)";
+  if (code === "budget_reicht_nicht") return "das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)";
   if (code === "vertrag_beendet") return "der Vertrag ist beendet, der Spieler ist schon weg";
-  if (code === "schon_vorgemerkt") return "ist schon vorgemerkt";
+  if (code === "schon_vorgemerkt") return "ist schon eingeplant";
+  if (code === "player_zugesagt_anderswo") return "er hat bereits bei einem anderen Team zugesagt";
   if (code === "ueberboten") return "ein anderes Team hat für ihn mehr geboten";
   if (code === "einigung_gescheitert") return "der Spieler und das Team haben sich nicht geeinigt";
   if (code === "anderes_team_zuerst") return "ein anderes Team war bei gleichem Gebot zuerst dran";
@@ -65,7 +67,9 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "kein_fenster_mehr_in_dieser_saison" || code === "kein_kauffenster_mehr_in_dieser_saison") return "in dieser Saison kommt kein Fenster mehr";
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
-  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang für alle Teams gesperrt (bis zum Fenster der nächsten Saison)";
+  if (code === "unverkaeuflich") return "der Spieler ist unverkäuflich";
+  if (istFrischVerlaengertGrund(code)) return "sein Vertrag wurde gerade verlängert";
+  if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang noch gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";
   if (code.includes("roster_full") || code.includes("roster_max")) return "der Kader ist voll";
@@ -81,4 +85,23 @@ export function vertragsFensterLiegtVoraus(gameState: GameState): boolean {
   const phase = gameState.gamePhase ?? "season_active";
   if (VOR_DEN_VERTRAEGEN.has(phase)) return true;
   return phase === "season_active" && istSaisonDurchgespielt(gameState);
+}
+
+/**
+ * Der Satz im Verkaufs-Kasten außerhalb eines Fensters. Bei einer Abgabe ohne Käufer (`marktAbgabeFuer`) ist es kein Verkauf zum Wert von
+ * dann, sondern eine Auflösung: kein Erlös, Abfindung. Gezeigt = gebucht.
+ */
+export function vormerkSatz(input: { vorgemerkt: boolean; fenster: string; aufloesung: boolean }): string {
+  if (input.aufloesung) {
+    return input.vorgemerkt
+      ? `Zugesagt: Der Vertrag wird ${input.fenster} aufgelöst. Kein Erlös, du zahlst die Abfindung.`
+      : `Kein Fenster offen: Auflösung ${input.fenster}. Kein Käufer, kein Erlös, du zahlst die Abfindung.`;
+  }
+  return `${input.vorgemerkt ? "Zugesagt" : "Kein Fenster offen"}: Verkauf ${input.fenster} zum dann gültigen Wert.`;
+}
+
+/** Deutliche Warnung, wenn nach einem Abgang weniger als die Mindestzahl Spieler bleibt. Verkaufen bleibt erlaubt (Chris 24.11.). */
+export function kaderWarnung(kaderVorher: number | null | undefined, minimum: number | null | undefined): string | null {
+  if (kaderVorher == null || minimum == null || kaderVorher - 1 >= minimum) return null;
+  return `Achtung: Danach hast du nur noch ${kaderVorher - 1} Spieler, Minimum sind ${minimum}. Kaufe nach, sonst bleiben Plätze in der Aufstellung frei.`;
 }

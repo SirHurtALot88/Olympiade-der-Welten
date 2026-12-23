@@ -1,3 +1,5 @@
+import { DISZIPLIN_KUERZEL } from "@/lib/ui/disziplin-kuerzel";
+
 /**
  * Format-Helfer der neuen Markt-Seite. Einheit überall „C" (Chris, 18.11.), deutsche Kommas.
  */
@@ -33,6 +35,21 @@ export function mwSpanneText(wert: number | null | undefined, spanne: MwSpanneAn
   return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
 }
 
+/** Ränder einer Gehaltsspanne, nach außen gerundet (unter 10 C auf eine Stelle), damit der wahre Wert immer darin liegt. */
+export function gehaltSpanneRaender(spanne: { von: number; bis: number }): { von: number; bis: number; stellen: number } {
+  const stufe = spanne.bis < 10 ? 10 : 1;
+  return { von: Math.floor(spanne.von * stufe + 1e-9) / stufe, bis: Math.ceil(spanne.bis * stufe - 1e-9) / stufe, stellen: stufe > 1 ? 1 : 0 };
+}
+
+/** Gehalt als Text (ohne C): bei einer Spanne „7 bis 12“, sonst `nachkomma` Stellen. */
+export function gehaltSpanneText(wert: number | null | undefined, spanne: MwSpanneAnzeige, nachkomma = 1): string {
+  if (mwVerschleiert(spanne)) {
+    const r = gehaltSpanneRaender(spanne);
+    return `${de(r.von, r.stellen)} bis ${de(r.bis, r.stellen)}`;
+  }
+  return wert == null || !Number.isFinite(wert) ? "—" : de(wert, nachkomma);
+}
+
 /** Sortier- und Filterwert eines Marktwerts: bei einer Spanne nur der untere Rand (nie die wahre Zahl, Nebel), sonst der Wert. */
 export function mwSortWert(wert: number | null | undefined, spanne: MwSpanneAnzeige): number | null {
   if (mwVerschleiert(spanne)) return spanne.von;
@@ -55,28 +72,7 @@ export function rangText(best: number, schlecht: number): string {
   return best === schlecht ? `${best}.` : `${best}.–${schlecht}.`;
 }
 
-export const DISZIPLIN_KURZ: Record<string, string> = {
-  tdm: "TDM",
-  "mini-dm": "MDM",
-  battlefield: "BF",
-  gewichtheben: "GEW",
-  climbing: "CLI",
-  staffel: "STA",
-  "time-trial": "TT",
-  spurt: "SPU",
-  tennis: "TEN",
-  hockey: "HOC",
-  showcase: "SHO",
-  "speed-schach": "SCH",
-  "takeshis-castle": "TAK",
-  breaking: "BRE",
-  wettessen: "WET",
-  basketball: "BAS",
-  football: "FOO",
-  eiskunstlauf: "EIS",
-  fechten: "FEC",
-  "i-spy": "ISP",
-};
+export const DISZIPLIN_KURZ: Record<string, string> = DISZIPLIN_KUERZEL;
 
 export const ATTRIBUT_LABEL_DE: Record<string, string> = {
   power: "Power",

@@ -1,8 +1,9 @@
 "use client";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
-import type { KarriereStart, KarriereStation } from "@/lib/foundation/spielerprofil-leistung-modell";
-import { Tafel, geld, zahl } from "../bausteine";
+import { PLATZ_ERKLAERUNG, type KarriereStart, type KarriereStation } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { Tafel, marktwertGeld, zahl } from "../bausteine";
+import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { AwardZeichen, KarteZeichen, MedaillenReihe, StationsZeichen, VerletztZeichen, ZeitstrafeZeichen } from "./Zeichen";
 
 /**
@@ -53,7 +54,7 @@ function Plakette({ station }: { station: KarriereStation }) {
  * 19.12. 23:22: „da wo Stationen und Medaillen sind, kommen auch Season Awards rein“): eine Zeile je Saison, Laufbahn gesamt mit
  * Zeichen, darunter die Stationen als Plaketten. Alles aus gebuchten Daten; in der ersten Saison ist die Tafel noch fast leer.
  */
-export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | null; onTab: (tab: "career") => void }) {
+export function StartKarriere({ modell, karriere, onTab, ohneLigaDaten = false }: { modell: SpielerprofilModell; karriere: KarriereStart | null; onTab: (tab: "career") => void; ohneLigaDaten?: boolean }) {
   const gesamt = karriere?.gesamt;
   const stationen = karriere?.stationen ?? [];
   const sichtbar = stationen.slice(0, STATIONEN_AUF_STARTSEITE);
@@ -83,6 +84,7 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                 <th title="OVR auf der Skala unserer Liga am Saisonende: 100 = unser Bester, 0 = unser Schwächster. Wer besser oder schwächer ist, liegt darüber oder darunter. Strich = für diese Saison nicht gespeichert.">OVR</th>
                 <th title="Platz dieser Saison unter allen Spielern mit PP">Platz</th>
                 <th>Medaillen · Awards</th>
+                <th title={PLATZ_ERKLAERUNG}>Top 10 · 25 · 50</th>
                 <th>Marktwert</th>
               </tr>
             </thead>
@@ -111,7 +113,10 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                       ) : null}
                     </span>
                   </td>
-                  <td className="spr-t">{geld(zeile.marktwert, 1)}</td>
+                  <td className="spr-t" data-testid="spielerprofil-plaetze-zelle" title={PLATZ_ERKLAERUNG}>
+                    {zeile.plaetze.top10 ?? "–"} · {zeile.plaetze.top25 ?? "–"} · {zeile.plaetze.top50 ?? "–"}
+                  </td>
+                  <td className="spr-t">{marktwertGeld(zeile.marktwert, modell.marktwertSpanneSaison(zeile.marktwert, zeile.laeuft), 1)}</td>
                 </tr>
               ))}
             </tbody>
@@ -126,10 +131,10 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
           <h3>Laufbahn gesamt</h3>
           <div className="sps-lauf" data-testid="spielerprofil-laufbahn">
             <span>
-              <b>{gesamt.einsaetze}</b>Eins.
+              <b>{ohneLigaDaten && gesamt.einsaetze === 0 ? "–" : gesamt.einsaetze}</b>Eins.
             </span>
             <span>
-              <b>{zahl(gesamt.pp, 1)}</b>PP
+              <b>{ohneLigaDaten && gesamt.einsaetze === 0 ? "–" : zahl(gesamt.pp, 1)}</b>PP
             </span>
             <HoverKarte<HTMLSpanElement>
               ausrichtung="mitte"
@@ -154,8 +159,14 @@ export function StartKarriere({ karriere, onTab }: { karriere: KarriereStart | n
                 </span>
               )}
             </HoverKarte>
-            <span title="Einsätze auf Platz 1 bis 10 der Disziplin">
+            <span title={PLATZ_ERKLAERUNG}>
               Top 10<b>{gesamt.top10}</b>
+            </span>
+            <span title={gesamt.plaetzeUnvollstaendig ? `${PLATZ_ERKLAERUNG} Ohne Saisons von vor der Zählung.` : PLATZ_ERKLAERUNG}>
+              Top 25<b>{gesamt.top25}</b>
+            </span>
+            <span title={gesamt.plaetzeUnvollstaendig ? `${PLATZ_ERKLAERUNG} Ohne Saisons von vor der Zählung.` : PLATZ_ERKLAERUNG}>
+              Top 50<b>{gesamt.top50}</b>
             </span>
             <span title="Verletzungen in der Laufbahn">
               <VerletztZeichen />

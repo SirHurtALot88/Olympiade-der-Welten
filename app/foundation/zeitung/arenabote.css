@@ -1,0 +1,471 @@
+/*
+ * DER ARENABOTE (22.12.). Vorlage: public/mockups/ereignis-katalog-21-12.html, Abschnitt „Szene 2: Liga-Zeitung“.
+ * Alle Masse haengen an der Schriftgroesse der Seite (im Mockup 1 rem): sie waechst mit Breite UND Hoehe des Fensters,
+ * damit 1920x1080 und 2560x1440 die Flaeche fuellen, ohne dass die Seite scrollt.
+ */
+.arb {
+  /* Zeitungspapier (Chris, 23.12.): graeuliches Papierweiss, schwarze Druckfarbe. */
+  --papier: #dbd8cf;
+  --tinte: #17150f;
+  --tinte-grau: rgba(23, 21, 15, 0.72);
+  --linie: rgba(23, 21, 15, 0.42);
+  --linie-zart: rgba(23, 21, 15, 0.2);
+  --rot: #8a1f15;
+  --rand: 0.65em;
+  position: relative;
+  isolation: isolate;
+  --haus: var(--schrift-haus);
+  --zahl: var(--schrift-zahl);
+  font-size: clamp(12px, min(0.8vw, 1.36vh), 30px);
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04))));
+  box-sizing: border-box;
+  display: grid;
+  /* Jede Zeile so hoch wie ihr Inhalt; die Schriftgroesse waehlt die Seite so, dass das Blatt voll ist. */
+  grid-template-rows: auto auto auto auto;
+  align-content: space-between;
+  gap: 0.75em;
+  padding: calc(var(--rand) + 0.65em) calc(var(--rand) + 1.3em) calc(var(--rand) + 0.55em);
+  color: var(--tinte);
+  font-family: var(--zahl);
+  overflow: hidden;
+}
+/* Das Blatt selbst: Papierkorn, leichter Falz in der Mitte, gesaegte Schnittkante oben und unten wie aus der Druckpresse. */
+.arb::before {
+  content: "";
+  position: absolute;
+  inset: var(--rand);
+  z-index: -1;
+  background-color: var(--papier);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.17 0 0 0 0 0.12 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, transparent 48.6%, rgba(60, 52, 36, 0.07) 49.8%, rgba(255, 255, 255, 0.18) 50.2%, transparent 51.4%),
+    radial-gradient(ellipse at center, transparent 62%, rgba(92, 78, 48, 0.16) 100%);
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 9px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 9px 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 9px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 9px 51% repeat-x;
+}
+/* Die Lage darunter: ein zweiter Bogen, leicht verdreht, mit Schatten auf dem Tisch. */
+.arb::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--rand) + 0.15em) var(--rand) var(--rand) calc(var(--rand) + 0.2em);
+  z-index: -2;
+  background: #bab6ab;
+  box-shadow: 0 0.3em 1.1em rgba(0, 0, 0, 0.65);
+  transform: rotate(0.36deg) translate(0.15em, 0.15em);
+}
+
+.arb-leer,
+.arb-nichts {
+  font-size: 1.2em;
+}
+.arb-leer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arb button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.arb .arb-name {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.16em;
+}
+.arb .arb-name:hover,
+.arb .arb-name:focus-visible {
+  color: var(--rot);
+}
+.arb h2,
+.arb h3,
+.arb h4 {
+  color: var(--tinte);
+}
+
+.arb-titel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 1em;
+  border-bottom: 0.26em double var(--tinte);
+  padding-bottom: 0.4em;
+}
+.arb-titel h2 {
+  margin: 0;
+  font-family: var(--haus);
+  font-size: 3.1em;
+  line-height: 0.95;
+  text-align: center;
+}
+.arb-titel p {
+  margin: 0;
+  font-size: 0.9em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tinte-grau);
+}
+/* Sonderausgabe: schwarzes Band im Kopf, sonst derselbe Aufbau. */
+.arb .arb-titel p.arb-sonderband {
+  display: inline-block;
+  margin-top: 0.25em;
+  padding: 0.05em 0.7em;
+  background: var(--tinte);
+  color: var(--papier);
+  font-weight: 700;
+}
+
+.arb-titel > div:last-child {
+  text-align: right;
+}
+.arb-wahl {
+  display: flex;
+  gap: 0.3em;
+  margin-top: 0.3em;
+}
+.arb .arb-wahl button {
+  border: 1px solid var(--linie);
+  padding: 0.05em 0.6em;
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinte-grau);
+}
+.arb .arb-wahl button[aria-pressed="true"] {
+  background: var(--tinte);
+  border-color: var(--tinte);
+  color: var(--papier);
+}
+
+.arb-reihe {
+  display: grid;
+  gap: 1.3em;
+}
+.arb-reihe.r1 {
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+.arb-reihe.r2 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.arb-reihe.r3 {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1fr);
+}
+.arb-reihe.r2,
+.arb-reihe.r3 {
+  border-top: 1px solid var(--linie);
+  padding-top: 0.65em;
+}
+/* Keine eigene Beschneidung: nur so merkt das Fuellen (useBlattFuellen), wann der Inhalt zu hoch ist. */
+.arb-spalte {
+  min-width: 0;
+}
+.arb-spalte + .arb-spalte {
+  border-left: 1px solid var(--linie);
+  padding-left: 1.3em;
+}
+
+.arb-meldung + .arb-meldung {
+  margin-top: 0.55em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--linie-zart);
+}
+/* Die zweite Meldung derselben Spalte braucht die gleiche Rubrik nicht noch einmal. */
+.arb-meldung.pD + .arb-meldung.pD .arb-rubrik {
+  display: none;
+}
+.arb .pF .arb-unter {
+  font-family: var(--haus);
+  font-size: 3em;
+  line-height: 1;
+  color: var(--tinte);
+}
+.arb-rubrik {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rot);
+  margin-bottom: 0.25em;
+}
+.arb h3 {
+  margin: 0;
+  font-family: var(--haus);
+  font-size: 1.2em;
+  line-height: 1.08;
+}
+.arb .pA h3 {
+  font-size: 2.55em;
+}
+.arb .pB h3,
+.arb .pC h3 {
+  font-size: 1.5em;
+}
+.arb p {
+  margin: 0.28em 0 0;
+  font-size: 1.08em;
+  line-height: 1.34;
+  color: var(--tinte);
+}
+.arb .arb-unter {
+  font-size: 1.4em;
+  font-weight: 600;
+  margin: 0.4em 0 0;
+  color: var(--tinte);
+}
+.arb .arb-klein {
+  font-size: 0.92em;
+  color: var(--tinte-grau);
+}
+
+.arb-koerper {
+  display: grid;
+  grid-template-columns: 16em minmax(0, 1fr);
+  gap: 1.1em;
+  margin-top: 0.6em;
+}
+.arb-bild {
+  display: block;
+  width: 11em;
+  height: 11em;
+  object-fit: cover;
+  border: 1px solid var(--linie);
+  filter: grayscale(1) contrast(1.08) brightness(1.14);
+}
+.arb-halt {
+  white-space: nowrap;
+}
+.arb-koerper .arb-bild {
+  width: 16em;
+  height: 16em;
+}
+.arb-bild.klein {
+  width: 4em;
+  height: 4em;
+}
+.arb-bild.mini {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  font-size: 1em;
+}
+.arb-kasten .arb-bild.mini {
+  float: left;
+  width: 2.8em;
+  height: 2.8em;
+  margin: 0.15em 0.6em 0 0;
+}
+.arb .arb-gesicht {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.arb-kasten .arb-gesicht {
+  float: left;
+}
+.arb-liste li {
+  align-items: center;
+}
+.arb-initialen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--haus);
+  font-size: 1em;
+  color: var(--tinte);
+  background: rgba(23, 21, 15, 0.08);
+}
+.arb-kopfbild {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 0.8em;
+  align-items: start;
+}
+.arb blockquote {
+  margin: 0.7em 0 0;
+  padding: 0.1em 0 0.1em 0.8em;
+  border-left: 0.18em solid var(--tinte);
+  font-family: var(--haus);
+  font-size: 1.6em;
+  line-height: 1.12;
+  color: var(--tinte);
+}
+.arb blockquote cite {
+  display: block;
+  margin-top: 0.35em;
+  font-family: var(--zahl);
+  font-style: normal;
+  font-size: 0.58em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinte-grau);
+}
+
+.arb-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.05em;
+  margin-top: 0.4em;
+}
+.arb-tabelle td {
+  padding: 0.08em 0.3em;
+  border-bottom: 1px solid var(--linie-zart);
+}
+.arb-tabelle td:first-child {
+  width: 2em;
+  color: var(--tinte-grau);
+}
+.arb-tabelle td:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.arb-tabelle tr.kopf th {
+  padding: 0.3em 0.3em 0.1em;
+  border-bottom: 2px solid var(--tinte);
+  font-size: 0.78em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--tinte-grau);
+}
+.arb-tabelle tr.kopf th:first-child {
+  padding-left: 2.9em;
+}
+.arb-tabelle tr.kopf th:last-child {
+  text-align: right;
+}
+.arb-tabelle i {
+  font-style: normal;
+  font-size: 0.8em;
+  margin-left: 0.4em;
+}
+.arb-tabelle i.hoch {
+  color: #2f6320;
+}
+.arb-tabelle i.runter {
+  color: var(--rot);
+}
+.arb-kasten {
+  margin-top: 0.7em;
+}
+.arb-tabelle tr.luecke td {
+  border: 0;
+  padding: 0 0.3em;
+  line-height: 0.6;
+  font-size: 0.8em;
+  color: var(--tinte-grau);
+}
+
+.arb-liste {
+  list-style: none;
+  margin: 0.35em 0 0;
+  padding: 0;
+  font-size: 1.02em;
+}
+.arb-liste li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  border-bottom: 1px solid var(--linie-zart);
+  padding: 0.06em 0;
+}
+.arb-liste .n {
+  flex: 1;
+  min-width: 0;
+}
+.arb-liste em {
+  font-style: normal;
+  color: var(--tinte-grau);
+}
+.arb-liste b {
+  white-space: nowrap;
+}
+
+.arb .arb-knopf {
+  display: inline-block;
+  margin-top: 0.35em;
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--tinte);
+  color: var(--tinte);
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.arb .arb-knopf.ok {
+  background: var(--tinte);
+  color: var(--papier);
+}
+
+.arb-akte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.6em 1.4em;
+  margin-top: 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--linie-zart);
+}
+.arb-akte h4,
+.arb-akte dt {
+  margin: 0;
+  font-family: var(--zahl);
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rot);
+}
+.arb-akte dl {
+  margin: 0;
+}
+.arb-akte dd {
+  margin: 0 0 0.35em;
+}
+.arb-akte .voll {
+  grid-column: 1 / -1;
+}
+.arb-akte .arb-funke {
+  height: 3.6em;
+}
+
+.arb-funke {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3em;
+  height: 3em;
+  margin-top: 0.4em;
+}
+.arb-funke div {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+  font-size: 0.85em;
+}
+.arb-funke u {
+  display: block;
+  background: rgba(23, 21, 15, 0.45);
+  border-radius: 0.1em 0.1em 0 0;
+}
+.arb-funke .tief u {
+  background: var(--rot);
+}
+.arb-funke .jetzt u {
+  background: var(--tinte);
+}

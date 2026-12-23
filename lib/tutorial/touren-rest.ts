@@ -17,24 +17,24 @@ const t = (id: string) => `[data-testid="${id}"]`;
 export const REST_SCHRITTE: readonly TourSchritt[] = [
   // ---- Marketing ----
   {
-    id: "marketing.kader", art: "I", ziel: t("mk-kader"), ansichten: ["marketing"],
-    titel: "Wer wirbt für dich",
-    was: "Jeder Spieler deines Kaders mit seiner Reichweite, seiner Passung zu deinen Fans und seinem Werbegeld. Ein Teil davon bleibt beim Team, der Rest geht an den Spieler.",
-    tust: "Auf eine Spalte klicken sortiert. Eine Zeile zeigt rechts, woraus der Wert besteht.",
-    wirkt: "Das Werbegeld kommt je Spieltag als Posten „Marketing“ in die Kasse. Marktwert und Sponsor bleiben unverändert.",
-  },
-  {
     id: "marketing.fans", art: "I", ziel: t("mk-kontext-fan"), ansichten: ["marketing"],
     titel: "Deine Fans",
     was: "Wer deine Fans sind, was sie mögen und was sie meiden. Der Ton sagt, ob sie eher den Bösewicht oder den Liebling feiern, die Farbe, welche Klassenfarben sie mögen.",
-    tust: "Nur lesen. Oben rechts wechselst du zu „Spieler“ und „Verlauf“.",
+    tust: "Nur lesen. Links daneben siehst du, wie sich die Fans entwickeln, oben wechselst du die Ansicht.",
     wirkt: "Spieler, die zu deinen Fans passen, bringen mehr Werbegeld. Die Farbe wandert beim Saisonwechsel nur langsam mit Kader und Erfolg.",
+  },
+  {
+    id: "marketing.kader", art: "I", ziel: t("mk-reiter-marketing"), ansichten: ["marketing"],
+    titel: "Wer wirbt für dich",
+    was: "Im Reiter „Marketing“ steht jeder Spieler deines Kaders mit seiner Reichweite, seiner Passung zu deinen Fans und seinem Werbegeld. Ein Teil davon bleibt beim Team, der Rest geht an den Spieler.",
+    tust: "Den Reiter anklicken. Eine Zeile zeigt rechts, woraus der Wert besteht.",
+    wirkt: "Das Werbegeld kommt je Spieltag als Posten „Marketing“ in die Kasse. Marktwert und Sponsor bleiben unverändert.",
   },
   {
     id: "marketing.gesicht", art: "I", ziel: t("mk-gesicht-kopf"), ansichten: ["marketing"],
     titel: "Der Markenbotschafter der Saison",
     was: "Ein Spieler unter deinen besten sechs wirbt als Markenbotschafter stärker für das Team. Er bringt mehr Werbegeld und hebt die Moral.",
-    tust: "Im Reiter „Gesicht“ eine Zeile anklicken und rechts bestätigen. Wer nicht wählt, bekommt die Wahl der KI.",
+    tust: "Im Reiter „Markenbotschafter“ eine Zeile anklicken und rechts bestätigen. Wer nicht wählt, bekommt die Wahl der KI.",
     wirkt: "Die Wahl gilt bis zum Saisonende. Steht am Reiter „ab Saisonwechsel“, zählt sie erst ab dann.",
   },
 
@@ -140,7 +140,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
     id: "teamprofil.kader", art: "I", ziel: t("team-ueberblick-kader"), ansichten: ["teamProfile"],
     titel: "Der Kader",
     was: "Die Spieler des Teams mit den Werten, die du sehen darfst. Was du nicht gescoutet hast, bleibt verdeckt.",
-    tust: "Eine Zeile anklicken öffnet das Spielerprofil. Auf eine Spalte klicken sortiert.",
+    tust: "Eine Karte anklicken öffnet das Spielerprofil. Mit Bilder und Tabelle schaltest du um; in der Tabelle sortiert ein Klick auf die Spalte.",
     wirkt: "Mit Scouting wird mehr sichtbar, Marktwert und PP sind immer offen.",
   },
   {
@@ -156,7 +156,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
     id: "saison.bilanz", art: "I", ziel: t("ssm-bilanz-kopf"), ansichten: ["seasonV2"],
     titel: "Die Bilanz 3P-2P-U-N",
     was: "Je Team vier Zahlen: Siege mit 3 Punkten (Disziplinen mit 5 oder 6 Plätzen), Siege mit 2 Punkten, Unentschieden und Niederlagen.",
-    tust: "Auf den Kopf klicken sortiert nach den meisten 3P-Siegen. Die Punkte stehen ganz rechts.",
+    tust: "Auf den Kopf klicken sortiert nach den meisten 3P-Siegen. Die Punkte stehen direkt davor.",
     wirkt: "Zeigt, ob ein Team seine Punkte mit großen Disziplinen oder in der Breite holt.",
   },
   {
@@ -176,7 +176,7 @@ export const REST_SCHRITTE: readonly TourSchritt[] = [
 ];
 
 export const REST_TOUREN: readonly SeitenTour[] = [
-  { id: "marketing", titel: "Marketing", ansichten: ["marketing"], anker: t("marketing-modern"), schritte: ["marketing.kader", "marketing.fans", "marketing.gesicht"] },
+  { id: "marketing", titel: "Marketing", ansichten: ["marketing"], anker: t("marketing-modern"), schritte: ["marketing.fans", "marketing.kader", "marketing.gesicht"] },
   {
     id: "saisonende", titel: "Saisonende", ansichten: ["seasonV2"], anker: t("season-finale"),
     schritte: ["saisonende.auszeichnungen", "saisonende.ziele", "saisonende.liste", "saisonende.vertraege"],

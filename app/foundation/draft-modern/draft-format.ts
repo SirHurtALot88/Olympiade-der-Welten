@@ -2,6 +2,7 @@
  * Format- und Sitz-Helfer der Draft-Seite (18.11.). Reine Anzeige: nichts hier rechnet Picks, Preise oder Budgets
  * (gezeigt = gebucht, alles kommt aus `/api/draft`).
  */
+import { budgetJeSpieler } from "@/lib/market/budget-je-spieler";
 import { FRANKY_OWNER_ID, RAMONA_OWNER_ID, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 
 export function de(wert: number, nachkomma = 1): string {
@@ -59,10 +60,13 @@ export const FEHLER_TEXTE: Record<string, string> = {
   liga_draft_laeuft: "Der Liga-Draft läuft — die KI pickt dort weiter.",
   nur_host: "Das darf nur der Gastgeber.",
   budget_vereinbarung_fehlt: "Erst das Budget mit dem Vorstand unterschreiben (Office → Budget) — danach startet der Draft.",
+  sponsor_wahl_fehlt: "Erst den Sponsor wählen (Office → Sponsoren) — danach startet der Draft.",
 };
 
 /** Stand-Konflikte lädt die Seite still neu und zeigt die Sicht erneut — keine Fehlermeldung an den Spieler. */
-export const STILL_NEU_LADEN = new Set(["draft_stand_veraltet", "erwarteteNr_fehlt"]);
+// `draft_laeuft_nicht`: im Raum kann der zweite Mensch den Draft zu Ende getaktet haben. Ohne Neuladen blieb diese Seite auf „läuft“ und
+// fragte im Takt (bei 3x alle paar Millisekunden) vergeblich weiter.
+export const STILL_NEU_LADEN = new Set(["draft_stand_veraltet", "erwarteteNr_fehlt", "draft_laeuft_nicht"]);
 
 export function istStandKonflikt(code: string | null | undefined): boolean {
   return Boolean(code && STILL_NEU_LADEN.has(code));
@@ -72,8 +76,24 @@ export function istStandKonflikt(code: string | null | undefined): boolean {
  * Wann muss die Shell den Spielstand nachladen, damit ihr Kopf (Kasse, Status) zum Draft passt? Wenn sich der EIGENE Kader oder
  * die eigene Kasse aendert oder der Draft endet — nicht bei jedem fremden Pick (Abnahme 19.11., Fehler F4).
  */
-export function draftKopfSchluessel(ansicht: { status: string; mein: { kader: number; kasse: number } | null }): string {
-  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}`;
+export function draftKopfSchluessel(ansicht: { status: string; wartetAufStart?: boolean; mein: { kader: number; kasse: number } | null }): string {
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: der Spielstand muss neu geholt werden, sonst zeigt das Profil den Stand davor.
+  const start = ansicht.wartetAufStart ? "|start" : "";
+  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}${start}`;
+}
+
+/**
+ * Hinkt der Spielstand im Browser dem Brett hinterher (eigener Kader oder eigene Kasse)? Dann zeigt die Kopfzeile alte Zahlen
+ * für Kaderwert, Gehälter und Cash und die Seite muss ihn noch einmal laden (23.12.: blieb bis zum Neuladen stehen).
+ */
+export function draftKopfHinkt(
+  mein: { teamId: string; kader: number; kasse: number } | null | undefined,
+  stand: { rosters: ReadonlyArray<{ teamId: string }>; teams: ReadonlyArray<{ teamId: string; cash?: number | null }> },
+): boolean {
+  if (!mein) return false;
+  const kader = stand.rosters.reduce((summe, eintrag) => summe + (eintrag.teamId === mein.teamId ? 1 : 0), 0);
+  const kasse = stand.teams.find((team) => team.teamId === mein.teamId)?.cash;
+  return kader !== mein.kader || (typeof kasse === "number" && Math.abs(kasse - mein.kasse) > 0.02);
 }
 
 /** Wie oft eine standunabhaengige Aktion nach einem Stand-Konflikt erneut gesendet wird. */
@@ -156,6 +176,22 @@ export function naechsterPickText(a: { naechste?: ReadonlyArray<{ runde: number;
   return z ? rundePick(z, a.anzeigeVersatz) : "–";
 }
 
+/**
+ * Der eigene erste Pick in Worten, vor der Startwahl. „Der Draft steht bei R1-P2“ las sich wie der eigene Zug; der Mensch zieht oft
+ * erst am Ende der Runde (schwächstes Team zuerst, bei leeren Kadern entscheidet die Kasse). `null`, wenn kein Zug bekannt ist.
+ */
+export function ersterEigenerPickText(a: {
+  anzeigeVersatz: 0 | 1;
+  mein?: { naechsterZug?: { runde: number; platz: number } | null; picksBisZug?: number | null } | null;
+}): string | null {
+  const zug = a.mein?.naechsterZug;
+  const vorher = a.mein?.picksBisZug;
+  if (!zug || vorher == null) return null;
+  const nr = rundePick(zug, a.anzeigeVersatz);
+  if (vorher === 0) return `Du ziehst als Erstes (${nr})`;
+  return `Dein erster Pick ist ${nr}, ${vorher === 1 ? "1 Pick kommt" : `${vorher} Picks kommen`} vor dir`;
+}
+
 /** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */
 export function budgetWartetText(wartetAufTeamIds: string[]): string {
   if (wartetAufTeamIds.length === 0) return FEHLER_TEXTE.budget_vereinbarung_fehlt;
@@ -175,3 +211,59 @@ export const GRUND_TEXT: Record<string, string> = {
 };
 
 export const GRUND_TAG: Record<string, string> = { star: "go", bedarf: "g", preis_leistung: "a", kadertiefe: "" };
+
+/**
+ * Warum ein Pick scheitern wuerde: an der Ablöse (Kasse samt Reserve bzw. Freigabe) oder am Gehaltsbudget des Vorstands, sonst `null`.
+ * Dieselben Grenzen wie der Kaufweg (`pruefeKaufGegenRahmen`, `mindestkaderAusnahmeGilt`): ein Draft-Vertrag laeuft 1 Saison, es zaehlt nur das Jahresgehalt.
+ */
+export function draftSperre(
+  mein: { maxAbloese: number; freigabeGehalt: number | null; gehaltAusnahmeBisMw: number | null; kasse: number },
+  preis: number,
+  gehalt: number,
+): "abloese" | "gehalt" | null {
+  if (preis > mein.maxAbloese + 1e-9) return "abloese";
+  if (mein.freigabeGehalt == null || gehalt <= mein.freigabeGehalt + 0.005) return null;
+  const ausnahme = mein.gehaltAusnahmeBisMw != null && preis <= mein.gehaltAusnahmeBisMw && mein.kasse - preis - gehalt >= 0;
+  return ausnahme ? null : "gehalt";
+}
+
+/**
+ * Geld-Kachel der Draft-Kopfzeile (22.12.): dieselbe Zahl und derselbe Name wie „Transfer“ oben im Cash-Feld. Bis zum
+ * Pflichtkader stoppt der Vorstand keinen Pick, dann steht klein, was dieser Pick hoechstens kosten darf (`maxAbloese`).
+ */
+export function draftGeldKachel(mein: {
+  kasse: number;
+  kader: number;
+  transferFrei: number | null;
+  maxAbloese: number;
+  pflichtKader: number;
+  kaderOpt?: number | null;
+}): { label: string; gross: string; klein: string; titel: string } {
+  // BUDGET JE SPIELER (Chris 23.12.): steht klein direkt an der Zahl, die durch die fehlenden Spieler geteilt wird.
+  const je = budgetJeSpieler({ frei: mein.transferFrei ?? mein.kasse, kader: mein.kader, wunsch: mein.kaderOpt });
+  // Die Kachel ist schmal (bei 1920 etwa 28 Zeichen): neben „je Spieler“ steht nur noch „max.“ fuer die Grenze dieses Picks.
+  const jeKurz = !je ? "" : je.art === "erreicht" ? "Wunschgröße erreicht" : `je Spieler ${de(je.jeSpieler)}`;
+  const jeTitel = !je ? "" : je.art === "erreicht" ? ` Deine Wunschgröße von ${je.wunsch} Spielern ist erreicht.` : ` Je Spieler: ${betragC(je.frei)} geteilt durch die ${je.fehlen}, die bis zur Wunschgröße ${je.wunsch} deines GM fehlen.`;
+  if (mein.transferFrei == null) {
+    return { label: "Kasse", gross: de(mein.kasse), klein: jeKurz ? `${jeKurz}${je?.art === "offen" ? " C" : ""}` : "C · kein Deckel", titel: `Der Vorstand setzt keinen Deckel: der Draft prüft nur die Kasse und die Reserve für die Pflichtplätze.${jeTitel}` };
+  }
+  if (mein.kader < mein.pflichtKader) {
+    return {
+      label: "Transfer frei",
+      gross: de(mein.transferFrei),
+      klein: jeKurz ? `${jeKurz} · max. ${de(mein.maxAbloese)}` : `Pick bis ${betragC(mein.maxAbloese)}`,
+      titel: `Dein Topf für Ablösen aus der Vereinbarung mit dem Vorstand. Solange du keine ${mein.pflichtKader} Spieler hast, stoppt er aber keinen Pick: dieser darf bis ${betragC(mein.maxAbloese)} kosten (Kasse ${betragC(mein.kasse)} minus Reserve für die übrigen Pflichtplätze). Was du darüber hinaus ausgibst, zählt trotzdem gegen den Topf. Sobald du ${mein.pflichtKader} Spieler hast, ist beim Topf Schluss.${jeTitel}`,
+    };
+  }
+  return {
+    label: "Transfer frei",
+    gross: de(mein.transferFrei),
+    klein: jeKurz ? `${jeKurz}${je?.art === "offen" ? " C" : ""}` : "C für Ablöse",
+    titel: `So viel Ablöse darfst du laut Vorstand noch ausgeben. Der Rest deiner Kasse bleibt als Rücklage und Puffer liegen.${jeTitel}`,
+  };
+}
+
+/** Sortier- und Rangwert einer Gehaltssumme: bei einer Spanne (fremdes Team) ihre Mitte, also nur aus den gezeigten Rändern. */
+export function gehaltMitte(team: { gehaltSumme: number; gehaltSpanne?: { von: number; bis: number } | null }): number {
+  return team.gehaltSpanne ? (team.gehaltSpanne.von + team.gehaltSpanne.bis) / 2 : team.gehaltSumme;
+}

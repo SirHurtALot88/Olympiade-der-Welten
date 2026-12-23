@@ -5,18 +5,25 @@
  * Abgabedruck senkt, nicht gelistet hebt ihn. „Nicht zu haben“ gibt es mit KB1b nach `kvSichtFuer`; ohne KB1b und fuer menschliche Teams
  * (die KI antwortet fuer sie nur mit Delegation) greift allein der Mindestkader. Rein (schreibt nichts).
  */
+import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
+import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
 import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { kaeuferVerfuegbarkeitAktiv } from "@/lib/ai/kaeufer-gebot";
 import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
+import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
+import { preisMitAufschlagNormal, preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
+import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
+import { gueltigerWunschpreis, istGelistet, listenEintragFuer } from "@/lib/market/transferliste";
 
 export type VerkaeuferPreis =
-  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null }
-  | { ok: false; grund: "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
+  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null }
+  | { ok: false; grund: FrischVerlaengertGrund | "unverkaeuflich" | "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
   gameState: GameState,
@@ -26,31 +33,61 @@ export function verkaeuferPreis(
   cache: KvCache | null = null,
   /** VERHANDLUNG-INTERESSEN: nur gesetzt, wenn der Stempel gilt (der Aufrufer fragt ihn). Dann fliessen Mitbieter, Rivale und Wechselwunsch dieses Kaeufers in den Preis. */
   interessen: { kaeuferTeamId: string } | null = null,
+  /** KI-TAUSCH: der Kaeufer schickt einen Spieler zurueck, der Kader des Verkaeufers bleibt gleich gross, der Mindestkader sperrt dann nicht. */
+  mitTausch = false,
+  /** VERKAEUFER_WICHTIGKEIT: nur gesetzt, wenn der Stempel gilt UND eine KI antwortet (der Aufrufer fragt beides). Dann verlangt der Klub nach der Wichtigkeit des Spielers. */
+  mitWichtigkeit = false,
 ): VerkaeuferPreis {
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
+  if (istUnverkaeuflich(gameState, playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  const frischVerlaengert = frischVerlaengertGrund(gameState, playerId);
+  if (frischVerlaengert) return { ok: false, grund: frischVerlaengert };
+  // VERKAEUFER_WICHTIGKEIT: wer auf der Transferliste steht, soll weg; fuer ihn gilt weder der Aufschlag noch die Aufhebung der Sperre.
+  const wichtigZaehlt = mitWichtigkeit && !istGelistet(gameState, besitzerTeamId, rosterEntry.id);
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;
-  if (kader <= rosterMinFuer(kaderMinPlusFuer(gameState))) return { ok: false, grund: "kader_am_minimum" };
+  // KADER_AM_WECHSEL (22.12.): das Minimum gilt fuer den Kader am Wechseltag, und nur eine KI wird gesperrt; wer selbst entscheidet, wird gewarnt.
+  if (!mitTausch) {
+    const amMinimum = kaderAmWechselAktiv(gameState)
+      ? kiEntscheidetAbgabe(gameState, besitzerTeamId) && !kiAbgabeErlaubt(gameState, besitzerTeamId, playerId)
+      : kader <= rosterMinFuer(kaderMinPlusFuer(gameState));
+    if (amMinimum) return { ok: false, grund: "kader_am_minimum" };
+  }
   const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
   const faktoren = wirkung ? { nachfrage: wirkung.nachfrage, wechselwunsch: wirkung.wechselwunsch } : {};
   const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, ...faktoren });
   if (!erg) return { ok: false, grund: "kein_preis" };
   if (erg.ergebnis.abloesefrei) return { ok: false, grund: "vertrag_endet" };
   const normal = erg.ergebnis.richtpreis;
+  const neuerNormalpreis = normalPreisAktivFuer(gameState);
   let richtpreis = normal;
   let sicht: KvSicht | null = null;
   if (kaeuferVerfuegbarkeitAktiv(gameState)) {
     sicht = kvSichtFuer(gameState, cache ?? neuerKvCache(gameState), besitzerTeamId, playerId);
-    if (sicht?.status === "nicht-zu-haben") return { ok: false, grund: "nicht_zu_haben", detail: sicht.grund };
+    // VERKAEUFER_WICHTIGKEIT: „unverzichtbar“ heisst teuer, nicht unverkaeuflich; nur der Mindestkader (oben bzw. hier) sperrt.
+    if (sicht?.status === "nicht-zu-haben" && !(wichtigZaehlt && (mitTausch || sicht.grund !== "Kader am Minimum"))) return { ok: false, grund: "nicht_zu_haben", detail: sicht.grund };
     if (sicht) {
       const ohneDruck =
         !sicht.zuHaben && sicht.abgabedruck > 0
           ? abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, abgabedruck: 0, ...faktoren })?.ergebnis.richtpreis ?? normal
           : normal;
-      richtpreis = kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
+      // NORMALPREIS: der Aufpreis „nicht gelistet“ entfaellt, wo der Aufschlag fuer Wichtigkeit dieselbe Aussage traegt (sonst zaehlte sie doppelt).
+      richtpreis =
+        neuerNormalpreis && wichtigZaehlt && !sicht.zuHaben ? ohneDruck : kvVerfuegbarkeitPreis({ richtpreis: normal, richtpreisOhneDruck: ohneDruck, zuHaben: sicht.zuHaben, bedeutung: sicht.bedeutung }).preis;
     }
   }
+  // WUNSCHPREIS (22.12.): wer einen nennt, verlangt den, nicht den gerechneten Richtpreis (Bedeutung, Interessen und Druck sind darin schon sein Urteil).
+  richtpreis = gueltigerWunschpreis(listenEintragFuer(gameState, besitzerTeamId, playerId)?.wunschpreis) ?? richtpreis;
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
-  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung };
+  const wichtigkeit = wichtigZaehlt
+    ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true || istFreigegeben(gameState, rosterEntry) })
+    : null;
+  if (wichtigkeit) {
+    const f = erg.ergebnis.faktoren;
+    richtpreis = neuerNormalpreis
+      ? preisMitAufschlagNormal(richtpreis, erg.ergebnis.marktwert * f.wechselwunsch * f.nachfrage, wichtigkeit, erg.ergebnis.marktwert)
+      : preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
+  }
+  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };
 }

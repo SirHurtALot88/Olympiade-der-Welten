@@ -453,10 +453,14 @@
     // dann Durchgang 2 — und innerhalb einer Runde wechseln sich die Seiten ab, damit
     // kein Team geschlossen zuerst dran ist.
     buehneQueue=[];
+    // TENNIS (23.12.): in Slot-Reihenfolge wie die Brettpaarung oben, damit Heim und Gast desselben Platzes hintereinander
+    // stehen. In Kader-Reihenfolge fiel der isometrische Platz (46-12, tiListe) im gebuchten Spiel auf die alte Ansicht
+    // zurueck. Reine Enthuellungs-Reihenfolge, die Runden sind laengst gerechnet.
+    const reiheHeim=art.tennis?mineGeordnet:mine, reiheGast=art.tennis?gegnerGeordnet:gegner;
     for(let ri=0;ri<art.rundenN;ri++){
-      for(let i=0;i<Math.max(mine.length,gegner.length);i++){
-        if(i<mine.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===mine[i].n));
-        if(i<gegner.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===gegner[i].n));
+      for(let i=0;i<Math.max(reiheHeim.length,reiheGast.length);i++){
+        if(i<reiheHeim.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===reiheHeim[i].n));
+        if(i<reiheGast.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===reiheGast[i].n));
       }
     }
     // DUELLE NACHEINANDER (s. `duellNacheinander` oben): Tennis/Speed-Schach -- dieselbe Warteschlange, nach Duell
@@ -497,14 +501,14 @@
       stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
       unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
         :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP"+(info.haerter?" · die Geräte werden härter":"")+" · Lebende";
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.showcase&&showcaseDoppelAktiv()){
       // SHOWCASE DOPPELBUEHNE (S2): eine Runde = ein Block; der Stand ist die Publikum-Gunst (bzw. im Solo-Modus die gewonnenen Runden).
       const st=buehneStand(), gR=showcaseGunstStand().R;
       titel="Zwischenstand nach Runde "+k+" von "+gR;
       stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
       unter="Gleich: Runde "+(k+1)+" von "+gR+" · zwei Acts gleichzeitig · "+buehneEinheitLabel(art);
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
@@ -513,6 +517,9 @@
       namen=[a?a.n:VEREIN[0].name,b?b.n:VEREIN[1].name];
       // Mannschaft: derselbe laufende Stand wie im Kopf (buehneDuellStandText()).
       unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
+    } else if(art.fechten&&fechtIsoAktiv()){
+      const t=fechtHalbzeitTafel(); titel=t.titel; stand=t.stand; unter=t.unter; namen=[VEREIN[0].name,VEREIN[1].name];
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+". "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
@@ -524,7 +531,7 @@
         :"Gleich: "+bnBlockWort(art)+" "+(k+1)+(art.showcase||art.duett?" · die Führenden treten zuletzt auf":""))+" · "+buehneEinheitLabel(art);
       // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
       // genau darueber (Sichtpruefung 29.11.).
-      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
+      feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
         false,undefined,"zwischenstand");
     }
     buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
@@ -535,6 +542,9 @@
   function zeichneBuehneZwischenstand(){
     const z=buehneZwischenstand;
     if(!z||!(buehneT<z.bis)||done)return;
+    // <hash-aus> Schach-Iso (46-13): die grosse Karte laege auf dem Brett, der Stand steht dort in den Tafeln.
+    if(BB().schach&&schachIsoAktiv())return;
+    // </hash-aus>
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).

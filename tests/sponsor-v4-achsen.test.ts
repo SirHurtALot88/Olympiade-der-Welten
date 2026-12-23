@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState, SponsorOfferComponent } from "@/lib/data/olyDataTypes";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
+import { stempleGebaeudeArtenNeuesSpiel } from "@/lib/resolve/gebaeude-arten";
 import { buildSponsorOffersForTeam, chooseSponsorOffer } from "@/lib/sponsor/sponsor-offer-service";
 import { evaluateSpecialComponentStage } from "@/lib/sponsor/sponsor-objective-evaluator";
 import {
@@ -301,6 +302,13 @@ describe("Sponsor-Achsen: unerfuellbare Achsen werden gefiltert, nicht geklammer
       } as GameState["seasonState"],
     };
     expect(sponsorV4OfferableAxes(maxed, teamId)).not.toContain("ausbau");
+
+    // Neues Spiel mit `gebaeudeArten`: die Marketing-Zentrale ist baubar und noch offen, also ist Ausbauen erfuellbar.
+    const mitZentrale = stempleGebaeudeArtenNeuesSpiel(maxed);
+    expect(sponsorV4OfferableAxes(mitZentrale, teamId)).toContain("ausbau");
+    const alles = structuredClone(mitZentrale);
+    alles.seasonState.teamFacilities![teamId]!.facilities.marketing_center = { level: 5, enabled: true, conditionPct: 100 } as never;
+    expect(sponsorV4OfferableAxes(alles, teamId)).not.toContain("ausbau");
   });
 });
 

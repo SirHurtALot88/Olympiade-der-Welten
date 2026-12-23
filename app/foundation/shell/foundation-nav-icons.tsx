@@ -31,6 +31,7 @@ const PFADE: Partial<Record<FoundationViewId, ReactNode>> = {
   ),
   matchdayArena: <path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6" />,
   seasonV2: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  zeitung: <path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2h-1M7 9h7M7 12h7M7 15h4" />,
   battleArena: <path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6" />,
   teams: (
     <>
@@ -99,6 +100,8 @@ const PFADE: Partial<Record<FoundationViewId, ReactNode>> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
+  // Weltkarte (23.12.): eine gefaltete Karte.
+  weltkarte: <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />,
   leagueLeaders: <path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3v2a3 3 0 004 3M17 6h4v2a3 3 0 01-4 3M12 14v4M8 21h8M9 18h6" />,
   prize: (
     <>

@@ -1,5 +1,6 @@
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
+import { sichereSeitenStand } from "@/lib/foundation/seiten-stand";
 
 export type FoundationPanelId = "offer" | "sell" | "briefing" | "facility" | null;
 
@@ -25,6 +26,8 @@ export type FoundationRoomUrlParams = {
   userId: string;
   seatToken: string;
   saveId: string;
+  /** Wem im Raum die Teams gehören. Ohne ihn zeigte die Arena nach Seitenwechsel plus Neuladen ein fremdes (KI-)Team. */
+  ownerId?: string;
 };
 
 const HISTORY_STATE_KEY = "foundationNav";
@@ -62,7 +65,8 @@ export function readFoundationRoomParamsFromSearchParams(source: URLSearchParams
     return null;
   }
 
-  return { roomCode, participantId, userId, seatToken, saveId };
+  const ownerId = source.get("ownerId")?.trim() ?? "";
+  return { roomCode, participantId, userId, seatToken, saveId, ...(ownerId ? { ownerId } : {}) };
 }
 
 export function appendFoundationRoomParamsToSearchParams(
@@ -78,6 +82,7 @@ export function appendFoundationRoomParamsToSearchParams(
   params.set("userId", roomParams.userId);
   params.set("seatToken", roomParams.seatToken);
   params.set("saveId", roomParams.saveId);
+  if (roomParams.ownerId) params.set("ownerId", roomParams.ownerId);
   return params;
 }
 
@@ -122,6 +127,16 @@ export function parseFoundationUrlStateFromLocation(): FoundationUrlState {
     facilityAction: facility.facilityAction,
     saveId: url.searchParams.get("saveId"),
   };
+}
+
+/**
+ * `team=` beim Ansichtswechsel mitnehmen? Auf dem Teamprofil steht dort das BETRACHTETE (oft fremde) Team; beim Verlassen darf es nicht
+ * in der Adresse der Folgeseiten stehen bleiben (Sichtung 22.12., K8).
+ */
+export function teamParamBeimWechsel(aktuell: URLSearchParams | null | undefined, zielView: string): string | null {
+  if (!aktuell) return null;
+  if (aktuell.get("view") === "teamProfile" && zielView !== "teamProfile") return null;
+  return aktuell.get("team");
 }
 
 export function mergeFoundationHistoryReplaceState(nextUrl: string, extraState: Record<string, unknown> = {}) {
@@ -209,6 +224,7 @@ export function writeFoundationUrlState(state: FoundationUrlState, mode: "push" 
   const historyState = { ...rest, [HISTORY_STATE_KEY]: state };
 
   if (mode === "push") {
+    sichereSeitenStand(); // Reiter, Blatt, Auswahl, Scrollstellen des verlassenen Eintrags (Chris 22.12.)
     window.history.pushState(historyState, "", href);
   } else {
     window.history.replaceState(historyState, "", href);

@@ -6,6 +6,7 @@
  * wie die drei Räume auf zwei Bahnen fallen (Info = „Im Blick behalten“ + „Berichte“) und was den Spieltag aufhält.
  */
 import type { DelegationBereich, GameInboxItem, GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { istZielMeldung } from "@/lib/foundation/game-inbox-service";
 import { istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
 import { resolveInboxLane } from "@/lib/foundation/inbox-lanes";
 import { DELEGATION_STUFE_LABEL, isBereichDelegiert, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
@@ -21,7 +22,9 @@ export type PostfachAbsenderId =
   | "markt"
   | "vertrag"
   | "spieltag"
-  | "gebaeude";
+  | "gebaeude"
+  | "fanblock"
+  | "liga_zeitung";
 
 export const POSTFACH_ABSENDER: ReadonlyArray<{ id: PostfachAbsenderId; label: string; kurz: string }> = [
   { id: "kabine", label: "Kabine", kurz: "Kabine" },
@@ -32,16 +35,28 @@ export const POSTFACH_ABSENDER: ReadonlyArray<{ id: PostfachAbsenderId; label: s
   { id: "vertrag", label: "Verträge", kurz: "Verträge" },
   { id: "spieltag", label: "Liga & Spieltag", kurz: "Liga & Spieltag" },
   { id: "gebaeude", label: "Gebäude", kurz: "Gebäude" },
+  { id: "fanblock", label: "Fanblock", kurz: "Fanblock" },
+  { id: "liga_zeitung", label: "Liga-Zeitung", kurz: "Liga-Zeitung" },
 ];
 
-const KABINE_QUELLEN = new Set(["player_training_wish", "player_training_mode", "moral_gekippt", "contract_dissolution_offer", "team_captain_missing", "team_captain_upgrade"]);
+/**
+ * TRAININGSWUENSCHE GEBUENDELT (22.12., Rundgang 4, Fund N13): ab zwei offenen Wuenschen eines Teams zeigt das Postfach EINE Meldung. Nur die
+ * Anzeige buendelt: die Meldungen je Spieler bleiben (mit ihren Kennungen und Antworten) erhalten und stecken in `mitglieder`.
+ */
+export const TRAININGSWUNSCH_SAMMEL_QUELLE = "player_training_wish_sammel";
+
+const KABINE_QUELLEN = new Set([TRAININGSWUNSCH_SAMMEL_QUELLE, "player_training_wish", "player_training_mode", "moral_gekippt", "contract_dissolution_offer", "team_captain_missing", "team_captain_upgrade"]);
 const VORSTAND_QUELLEN = new Set(["team_season_objectives", "vorstand_freigabe", "baufreigabe", "facility_finance_forecast", "transfer_bilanz"]);
 const VERTRAG_QUELLEN = new Set(["roster_contracts", "roster_value_contract_cash"]);
-const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_window", "transfer_history", "ki_interesse", "ki_kredit_anfrage", "auslands_angebot", "selbst_angebot"]);
+const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_window", "transfer_history", "ki_interesse", "ki_kredit_anfrage", "auslands_angebot", "selbst_angebot", "scout_fertig", "abschluss_bestaetigung"]);
 
 /** Wer „schreibt“ diese Meldung. Rein aus Quelle und Kategorie, kein neues Datum. */
 export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
   const quelle = item.source;
+  if (quelle === "ereignis") {
+    const absender = item.targetParams?.absender;
+    return POSTFACH_ABSENDER.some((a) => a.id === absender) ? (absender as PostfachAbsenderId) : "spieltag";
+  }
   if (quelle.startsWith("player_health_") || quelle === "player_return") return "teamarzt";
   // Pflicht-Meldungen (16.12.): Verletzung schreibt der Teamarzt, die Sperre kommt vom Spieltag (Liga).
   if (quelle === "ausfall_pflicht") return item.targetParams?.art === "verletzung" ? "teamarzt" : "spieltag";
@@ -72,10 +87,10 @@ export function absenderFuerMeldung(item: GameInboxItem): PostfachAbsenderId {
 export type PostfachBahn = "handeln" | "info";
 export type PostfachAbschnitt = "haelt" | "vorher" | "blick" | "bericht";
 
-/** Hält diese Meldung den Spieltag auf? Nur offene, kritische Handeln-Meldungen; Trainingswünsche nie (Entscheidung 5). */
+/** Hält diese Meldung den Spieltag auf? Nur offene, kritische Handeln-Meldungen; Trainingswünsche (Entscheidung 5) und Ziele nie. */
 export function haeltSpieltagAuf(item: GameInboxItem): boolean {
   if (item.status !== "open") return false;
-  if (item.source === "player_training_wish") return false;
+  if (item.source === "player_training_wish" || istZielMeldung(item)) return false;
   return resolveInboxLane(item) === "act" && item.severity === "critical";
 }
 
@@ -113,7 +128,14 @@ export type PostfachEintrag = {
   haelt: boolean;
   /** Aus einem an die KI delegierten Bereich: erscheint als Bericht „KI hat erledigt“ (Entscheidung 7). */
   kiErledigt: boolean;
+  /** Sammelmeldung: die einzelnen Eintraege dahinter. */
+  mitglieder?: PostfachEintrag[];
 };
+
+/** Alle Kennungen hinter einem Eintrag (Sammelmeldung: die der einzelnen Meldungen). */
+export function kennungenVon(eintrag: PostfachEintrag): string[] {
+  return (eintrag.mitglieder ?? [eintrag]).map((m) => m.item.itemId);
+}
 
 export type PostfachOrdner = "post" | "erledigt";
 export type PostfachSortierung = "dring" | "neu" | "absender";
@@ -147,7 +169,53 @@ export type PostfachEingabe = {
   absender: PostfachAbsenderId | "alle";
   sortierung: PostfachSortierung;
   nurUngelesen: boolean;
+  /** Name je Spieler fuer die Sammelmeldung. */
+  spielerName?: (playerId: string) => string | undefined;
 };
+
+const WUNSCH_UEBERSCHRIFT = { hart: "Hartes Training", mittel: "Mittleres Training", leicht: "Leichtes Training" } as const;
+
+function sammelEintrag(mitglieder: PostfachEintrag[], spielerName: PostfachEingabe["spielerName"]): PostfachEintrag {
+  const erster = mitglieder[0]!;
+  const namen = (wunsch: string) =>
+    mitglieder
+      .filter((m) => m.item.targetParams.wunsch === wunsch)
+      .map((m) => (m.item.playerId ? spielerName?.(m.item.playerId) ?? m.item.description.split(" wünscht ")[0]! : m.item.title));
+  const zeilen = (["hart", "mittel", "leicht"] as const)
+    .map((wunsch) => ({ wunsch, wer: namen(wunsch) }))
+    .filter((z) => z.wer.length > 0)
+    .map((z) => `${WUNSCH_UEBERSCHRIFT[z.wunsch]}: ${z.wer.join(", ")}.`);
+  return {
+    ...erster,
+    item: {
+      ...erster.item,
+      itemId: `${TRAININGSWUNSCH_SAMMEL_QUELLE}:${erster.item.teamId ?? "team"}:${erster.abschnitt}`,
+      source: TRAININGSWUNSCH_SAMMEL_QUELLE,
+      playerId: null,
+      title: `Trainingswünsche: ${mitglieder.length} Spieler`,
+      description: zeilen.join(" "),
+      targetView: "trainingCompact",
+      targetParams: { team: erster.item.teamId ?? null },
+      ctaLabel: "Zum Training",
+    },
+    ungelesen: mitglieder.some((m) => m.ungelesen),
+    mitglieder,
+  };
+}
+
+/** Offene Trainingswuensche je Team und Abschnitt zu einer Meldung; sie steht dort, wo die erste stand. */
+function buendleTrainingswuensche(eintraege: PostfachEintrag[], spielerName: PostfachEingabe["spielerName"]): PostfachEintrag[] {
+  // Rote Pflicht-Meldungen bleiben immer einzeln.
+  const gehoert = (e: PostfachEintrag) => e.item.source === "player_training_wish" && e.item.status === "open" && e.item.severity !== "critical";
+  const schluessel = (e: PostfachEintrag) => `${e.item.teamId ?? ""}|${e.abschnitt}`;
+  const gruppen = new Map<string, PostfachEintrag[]>();
+  for (const e of eintraege.filter(gehoert)) gruppen.set(schluessel(e), [...(gruppen.get(schluessel(e)) ?? []), e]);
+  return eintraege.flatMap((e) => {
+    const gruppe = gehoert(e) ? gruppen.get(schluessel(e))! : null;
+    if (!gruppe || gruppe.length < 2) return [e];
+    return gruppe[0] === e ? [sammelEintrag(gruppe, spielerName)] : [];
+  });
+}
 
 function eintragFuer(item: GameInboxItem, gelesen: ReadonlySet<string>, settings: TeamControlSettings | null | undefined): PostfachEintrag {
   const kiErledigt = istVonKiUebernommen(item, settings);
@@ -195,7 +263,10 @@ function sortiere(liste: PostfachEintrag[], modus: PostfachSortierung): Postfach
 /** Das ganze Postfach eines Teams. `items` sind schon die Meldungen dieses Teams (Besitz prüft der Aufrufer). */
 export function baueModell(eingabe: PostfachEingabe): PostfachModell {
   const alleEintraege = eingabe.items.map((item) => eintragFuer(item, eingabe.gelesen, eingabe.settings));
-  const offen = alleEintraege.filter((eintrag) => eintrag.item.status === "open");
+  const offen = buendleTrainingswuensche(
+    alleEintraege.filter((eintrag) => eintrag.item.status === "open"),
+    eingabe.spielerName,
+  );
   const erledigt = alleEintraege.filter((eintrag) => eintrag.item.status !== "open");
   const imOrdner = eingabe.ordner === "post" ? offen : erledigt;
 
@@ -227,9 +298,12 @@ export function baueModell(eingabe: PostfachEingabe): PostfachModell {
   };
 }
 
-/** Ungelesene Meldungen über mehrere eigene Teams (Zahl an der Icon-Schiene, Entscheidung 6). */
+/** Ungelesene Meldungen, wie sie im Postfach stehen. */
 export function zaehleUngelesen(items: GameInboxItem[], gelesen: ReadonlySet<string>): number {
-  return items.filter((item) => istMeldungUngelesen(item, gelesen)).length;
+  const ungelesen = items.filter((item) => istMeldungUngelesen(item, gelesen));
+  // Trainingswuensche zaehlen je Team einmal (eine Sammelmeldung), damit die Zahl zur Liste passt.
+  const wuensche = ungelesen.filter((item) => item.source === "player_training_wish" && item.status === "open" && item.severity !== "critical");
+  return ungelesen.length - wuensche.length + new Set(wuensche.map((item) => item.teamId ?? "")).size;
 }
 
 /** Zeitpunkt der Meldung als kurzer Text: „vor ST 18“ für Aufgaben, „ST 17“ für Berichte. */
@@ -271,8 +345,8 @@ export function istTrainingsModus(wert: unknown): wert is PlayerTrainingMode {
 export type PostfachChecklisteZeile = { id: string; label: string; ok: boolean };
 
 const CHECKLISTE: ReadonlyArray<{ praefix: string; label: string }> = [
-  { praefix: "lineup_missing:", label: "Lineup gesetzt" },
-  { praefix: "lineup_not_submitted:", label: "Lineup bestätigt" },
+  { praefix: "lineup_missing:", label: "Aufstellung gesetzt" },
+  { praefix: "lineup_not_submitted:", label: "Aufstellung bestätigt" },
   { praefix: "formcards_open:", label: "Formkarten-Pool erstellt" },
   { praefix: "training_missing:", label: "Training gesetzt" },
   { praefix: "captain_missing:", label: "Kapitän gewählt" },
@@ -335,5 +409,6 @@ export function meldungGehoertZuTeam(item: GameInboxItem, teamId: string): boole
 
 /** Zahl an der Icon-Schiene: ungelesene Meldungen über alle eigenen Teams des Managers (Entscheidung 6). */
 export function zaehleUngelesenFuerTeams(items: GameInboxItem[], teamIds: readonly string[], gelesen: ReadonlySet<string>): number {
-  return items.filter((item) => istMeldungUngelesen(item, gelesen) && teamIds.some((teamId) => meldungGehoertZuTeam(item, teamId))).length;
+  // Dieselbe Zaehlweise wie im Postfach (Sammelmeldung Trainingswuensche), sonst widersprechen sich Schiene und Liste.
+  return zaehleUngelesen(items.filter((item) => teamIds.some((teamId) => meldungGehoertZuTeam(item, teamId))), gelesen);
 }

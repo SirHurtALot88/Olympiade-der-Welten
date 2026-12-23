@@ -7,10 +7,18 @@ import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read
 import { MARKT_ACHSEN, type SpielerSicht } from "@/lib/market/transfermarkt-sicht";
 
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
+import { forderungAnzeige } from "./tm-team";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
+import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { absoluteStufenKlasse, spalteDisziplin } from "@/lib/foundation/stufen-farbe";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
+
+function abloeseText(item: TransfermarktFreeAgentItem): string {
+  const f = forderungAnzeige(item);
+  return f.betrag === 0 || f.betrag == null ? f.text : `${f.text} C`;
+}
 
 type ReihenDef = {
   schluessel: string;
@@ -20,14 +28,21 @@ type ReihenDef = {
   zahl?: (z: Zeile) => number | null;
   besser?: "hoch" | "tief";
   text?: (z: Zeile) => string;
-  farbe?: (z: Zeile) => string;
-  balken?: (z: Zeile) => number | null;
+  /** Stufe nach deiner Liga (WertKaestchen): Spalte der Grenzen, Untergrenze als Wert, Nebel wenn nicht exakt. */
+  stufe?: (z: Zeile) => { spalte: string; wert: number | null; nebel: boolean };
+  /** Balken: `farbe` = Wert der Stufenfarbe (wie das Kästchen), `laenge` = Mitte der sichtbaren Spanne (nie der wahre Wert). */
+  balken?: (z: Zeile) => { farbe: number | null; laenge: number | null };
   rang?: (z: Zeile) => ReturnType<typeof wirkungMitKandidat> | null;
   disziplinId?: string;
+  /** Stufenfarbe für Zeilen ohne Kästchen (Potenzial aus den Scouting-Spannen). */
+  farbe?: (z: Zeile) => string;
 };
 
 export default function VergleichDialog(props: {
-  stufenSchwellen?: StufenSchwellen;
+  /** Sieben-Stufen-Grenzen der eigenen Liga je Spalte (`scoutStufenGrenzen`). */
+  /** Porträt eines Spielers (wie in der Marktliste); ohne Bild die Figur. */
+  bildUrl?: (item: TransfermarktFreeAgentItem) => string | null;
+  stufenGrenzen?: Readonly<Record<string, readonly number[]>>;
   zeilen: Zeile[];
   disziplinIds: string[];
   disziplinNamen: Record<string, string>;
@@ -43,7 +58,8 @@ export default function VergleichDialog(props: {
   useEscSchliesst(true, props.onSchliessen);
   const reihen: ReihenDef[] = [
     { schluessel: "g-kosten", gruppe: "Kosten" },
-    { schluessel: "abloese", label: "Ablöse", zahl: (z) => z.item.marketValue, besser: "tief", text: (z) => betragC(z.item.marketValue) },
+    // Wie die Liste: bei fremden Spielern die Spanne (nie die genaue Zahl), bester = niedrigster unterer Wert.
+    { schluessel: "abloese", label: "Ablöse", zahl: (z) => forderungAnzeige(z.item).sortWert, besser: "tief", text: (z) => abloeseText(z.item) },
     { schluessel: "saison", label: "Gehalt je Saison", zahl: (z) => z.item.salary, besser: "tief", text: (z) => betragC(z.item.salary) },
     { schluessel: "st", label: "Gehalt je Spieltag", zahl: (z) => z.item.salary, besser: "tief", text: (z) => betragC(jeSpieltag(z.item.salary), 2) },
     { schluessel: "g-profil", gruppe: "Profil (so weit gescoutet)" },
@@ -51,6 +67,7 @@ export default function VergleichDialog(props: {
       schluessel: "potenzial",
       label: "Potenzial",
       zahl: (z) => (z.item.potentialRange ? (z.item.potentialRange.min + z.item.potentialRange.max) / 2 : null),
+      farbe: (z) => (z.item.scoutSpannen?.potenzial ? absoluteStufenKlasse(spanneMitte(z.item.scoutSpannen.potenzial)) : ""),
       besser: "hoch",
       text: (z) => (z.item.potentialRange ? `${z.item.potentialRange.min}–${z.item.potentialRange.max}` : "—"),
     },
@@ -58,7 +75,7 @@ export default function VergleichDialog(props: {
       schluessel: `achse-${a}`,
       label: a.toUpperCase(),
       zahl: (z) => z.sicht.achsen[a].summe ?? z.sicht.achsen[a].sortWert,
-      farbe: (z) => stufenKlasseFuer(z.sicht.achsen[a].summe, a, props.stufenSchwellen),
+      stufe: (z) => ({ spalte: a, wert: z.sicht.achsen[a].summe, nebel: !z.sicht.achsen[a].exakt }),
       besser: "hoch",
       text: (z) => z.sicht.achsen[a].anzeige ?? "?",
     })),
@@ -68,13 +85,16 @@ export default function VergleichDialog(props: {
       disziplinId: d,
       label: disziplinNamen[d],
       zahl: (z) => z.sicht.disziplinen[d]?.schaetzung ?? null,
-      farbe: (z) => stufenKlasseFuerSichtWert(z.sicht.disziplinen[d], spalteDisziplin(d), props.stufenSchwellen),
+      stufe: (z) => ({ spalte: spalteDisziplin(d), wert: z.sicht.disziplinen[d]?.von ?? null, nebel: !(z.sicht.disziplinen[d]?.exakt ?? false) }),
       besser: "hoch",
       text: (z) => {
         const w = z.sicht.disziplinen[d];
         return w ? w.text : "?";
       },
-      balken: (z) => z.sicht.disziplinen[d]?.schaetzung ?? null,
+      balken: (z) => {
+        const w = z.sicht.disziplinen[d];
+        return { farbe: w?.von ?? null, laenge: w?.schaetzung ?? null };
+      },
       rang: (z) => {
         const w = z.sicht.disziplinen[d];
         return wirkungMitKandidat(
@@ -104,7 +124,7 @@ export default function VergleichDialog(props: {
           <em>Vergleich</em>
           <h2>{zeilen.length} Spieler nebeneinander</h2>
           <span className="sp" />
-          <span className="gk">Bester sichtbarer Wert je Zeile in Gold · fremde Werte als Stufen</span>
+          <span className="gk">Bester sichtbarer Wert je Zeile mit Goldrand · Stufen nach deiner Liga</span>
           <button type="button" className="zu" onClick={props.onSchliessen} aria-label="Schließen">×</button>
         </div>
         <div className="vg" style={{ ["--n" as string]: zeilen.length }}>
@@ -114,11 +134,12 @@ export default function VergleichDialog(props: {
           </div>
           {zeilen.map((z, spalte) => {
             const sprite = getFigurSpriteForPlayer(z.item.playerId);
+            const bild = props.bildUrl?.(z.item) ?? null;
             return (
               <div key={z.item.playerId}>
                 <div className="kopfk" style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined}>
                   <button type="button" className="knopf klein" onClick={() => props.onEntfernen(z.item.playerId)}>Entfernen</button>
-                  {sprite && <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" />}
+                  {bild ? <img className="por" src={bild} alt="" /> : sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : null}
                   <div className="txt">
                     <h3>{z.item.name}</h3>
                     <small><KlassenFarbTag className={z.item.className} mitAchse={false} /> · {z.item.race}</small>
@@ -128,17 +149,27 @@ export default function VergleichDialog(props: {
                 {reihen.map((r) => {
                   if (r.gruppe) return <div key={r.schluessel} className="vz gr" />;
                   const bester = istBester(r, spalte);
+                  const st = r.stufe?.(z);
                   const w = r.rang?.(z) ?? null;
+                  const b = r.balken?.(z) ?? null;
                   return (
-                    <div key={r.schluessel} className={`vz${bester ? " best" : ""}`}>
-                      <b className={`t ${r.farbe?.(z) ?? ""}`.trim()}>{r.text?.(z)}</b>
-                      {r.balken && <span className="bal"><i style={{ width: `${r.balken(z) ?? 0}%` }} /></span>}
-                      {w && (
+                    <div key={r.schluessel} className={`vz${bester ? " best" : ""}${b ? " mb" : ""}`}>
+                      {st ? (
+                        <WertKaestchen wert={st.wert} text={r.text?.(z)} nebel={st.nebel} skala="liga" grenzen={props.stufenGrenzen?.[st.spalte] ?? null} feldName="deiner Liga" />
+                      ) : (
+                        <b className={`t ${r.farbe?.(z) ?? ""}`.trim()}>{r.text?.(z)}</b>
+                      )}
+                      {b && (
+                        <span className="bal">
+                          <WertBalken ueber wert={b.farbe} laenge={b.laenge} skala="liga" grenzen={st ? (props.stufenGrenzen?.[st.spalte] ?? null) : null} feldName="deiner Liga" />
+                        </span>
+                      )}
+                      {w ? (
                         <span className="rg t">
                           <s>{w.vorher}.</s><u>→</u>
                           <b className={w.nachherBest < w.vorher ? "auf" : w.nachherSchlecht > w.vorher ? "ab" : "gl"}>{rangText(w.nachherBest, w.nachherSchlecht)}</b>
                         </span>
-                      )}
+                      ) : b ? <span className="rg" /> : null}
                     </div>
                   );
                 })}

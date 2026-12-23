@@ -16,6 +16,8 @@ export type FacilityRowView = {
   nextUpkeep: number;
   currentIncome: number;
   nextIncome: number;
+  /** GEBAEUDE_ARTEN (21.12.): gesetzt, wenn der Fanshop ein Fanartikel-Gebaeude ist (Fan-Faktor des Teams); sonst `null`. */
+  fanartikelFaktor?: number | null;
   conditionPct: number;
   efficiencyPct: number;
   conditionStatus: string;
@@ -39,6 +41,8 @@ export type FacilityRowView = {
   nextBauzeit?: { spieltage: number; fertigAnText: string } | null;
   /** BAUZEIT: hat die Regel fuer diesen Spielstand Bauzeit? */
   bauzeitAktiv?: boolean;
+  /** REHA_VERLETZUNG (21.12.): rechnet dieser Spielstand die Reha-Minderung von Verletzungsdauer und -chance? Dann zeigt die Stufenleiter sie. */
+  rehaAktiv?: boolean;
 };
 
 export type FacilityUpgradePreviewView = {

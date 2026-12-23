@@ -13,7 +13,6 @@
  * Issue hart auf `is-risk` gemalt.
  * L4: "−0" (Fatigue-Kosten) und ein auf 9ch abgeschnittener Rivalen-Teamname.
  * L3: Attribut-Noten (z. B. "SPE B") ohne jede Erklärung der Skala im Tooltip.
- * L5: "Zelle rechts aktivieren" war die einzige Bedienungshilfe im Formplan.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +24,6 @@ const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8")
 const AUDIT = quelle("lib/lineups/lineup-audit.ts");
 const NEWLOOK = quelle("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
 const CANDIDATE_MODEL = quelle("lib/lineups/lineup-candidate-model.ts");
-const FORM_BOARD = quelle("app/foundation/legacy-lineup-lab/FormBoardPanel.tsx");
 const CSS = quelle("app/globals.css");
 
 describe("L2: roter Alarm nur für echte Blocker, nicht für den offenen Normalzustand", () => {
@@ -70,17 +68,5 @@ describe("L3: Attribut-Note trägt jetzt ihre Skala im Tooltip", () => {
   it("die Notenskala steht im Detail-Text, ohne eine neue Skala zu erfinden (dieselbe Notation wie im Datensatz: S+ bis F)", () => {
     expect(CANDIDATE_MODEL).toContain("ratingScaleHint");
     expect(CANDIDATE_MODEL).toContain("Notenskala S+ bis F");
-  });
-});
-
-describe("L5: die Formplan-Karten-Deck-Instruktion erklärt jetzt Kosten/Wirkung", () => {
-  it('"Zelle rechts aktivieren" bleibt als Kurzstatus stehen, bekommt aber eine erklärende Zeile', () => {
-    expect(FORM_BOARD).toContain('"Zelle rechts aktivieren"');
-    expect(FORM_BOARD).toContain("legacy-lineup-form-resource-note");
-    expect(FORM_BOARD).toContain("Formkarten-Budget");
-  });
-
-  it("die wiederverwendete Klasse existiert in globals.css (kein neues, unbelegtes CSS)", () => {
-    expect(CSS).toMatch(/\.legacy-lineup-form-resource-note\s*\{/);
   });
 });

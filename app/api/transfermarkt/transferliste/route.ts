@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { eigeneTransferliste } from "@/lib/market/transferliste-markt";
-import { nimmVonTransferliste, setzeAufTransferliste } from "@/lib/market/transferliste";
+import { bucheListenStimmung, listenVorschau } from "@/lib/market/listen-reaktion";
+import { istGelistet, nimmVonTransferliste, setzeAufTransferliste, setzeWunschpreis } from "@/lib/market/transferliste";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -11,15 +12,16 @@ import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 /**
- * TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): „setzen“ legt einen eigenen Spieler auf die Liste, „entfernen“ nimmt ihn herunter,
- * „lesen“ liefert die Liste des Teams. Die Liste ist nur ein Signal (kein Verkauf, kein Preis). Schreibweg wie der Verkauf: nur das eigene Team,
+ * TRANSFERLISTE (TL1, 19.12., Stempel `transferlisteRegel`): „setzen“ legt einen eigenen Spieler auf die Liste (mit freiwilligem
+ * `wunschpreis`), „preis“ aendert den Wunschpreis, „entfernen“ nimmt ihn herunter, „lesen“ liefert die Liste des Teams. Kein Sofortverkauf. Schreibweg wie der Verkauf: nur das eigene Team,
  * frisch vom Server, nie ein hart gesetzter Benutzer.
  */
 type Body = {
   saveId?: string;
   teamId?: string;
   activePlayerId?: string;
-  aktion?: "setzen" | "entfernen" | "lesen";
+  aktion?: "setzen" | "preis" | "entfernen" | "lesen";
+  wunschpreis?: number | null;
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -45,7 +47,11 @@ export async function POST(request: Request) {
     if (!save) return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
     const gameState = save.gameState;
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...eigeneTransferliste(gameState, teamId) });
+    if (aktion === "lesen") {
+      // Mit Spieler: dazu die Vorschau „wie nimmt er es auf“ (hier gerechnet, weil dem Browser die Marktwerte fehlen).
+      const vorschau = activePlayerId ? gameState.rosters.find((r) => r.id === activePlayerId && r.teamId === teamId) : null;
+      return NextResponse.json({ success: true, ...eigeneTransferliste(gameState, teamId), reaktion: vorschau ? listenVorschau(gameState, teamId, vorschau.playerId) : null });
+    }
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
@@ -70,12 +76,18 @@ export async function POST(request: Request) {
 
     let naechsterStand = gameState;
     if (aktion === "setzen") {
-      const ergebnis = setzeAufTransferliste(gameState, { teamId, activePlayerId, quelle: "mensch" });
+      const ergebnis = setzeAufTransferliste(gameState, { teamId, activePlayerId, quelle: "mensch", wunschpreis: body.wunschpreis });
       if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...eigeneTransferliste(gameState, teamId) }, { status: 409 });
       naechsterStand = ergebnis.gameState;
+    } else if (aktion === "preis") {
+      if (!istGelistet(gameState, teamId, activePlayerId)) {
+        return NextResponse.json({ success: false, error: "nicht_gelistet", ...eigeneTransferliste(gameState, teamId) }, { status: 409 });
+      }
+      naechsterStand = setzeWunschpreis(gameState, teamId, activePlayerId, body.wunschpreis ?? null);
     } else {
       naechsterStand = nimmVonTransferliste(gameState, teamId, activePlayerId);
     }
+    naechsterStand = bucheListenStimmung(gameState, naechsterStand);
     if (naechsterStand !== gameState) persistence.saveSingleplayerState(saveId, naechsterStand, { status: save.status });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

@@ -22,6 +22,7 @@ import { hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
 import { findPlayersWithoutTrainingMode, isTeamTrainingComplete } from "@/lib/foundation/team-training-status";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 import { isLegacySeasonCompletedFlagSet } from "@/lib/season/season-completion-state";
+import { playoffLage, type PlayoffLage } from "@/lib/season/playoff-lage";
 import { POST_TRANSFER_FACILITIES_STEP_ID, POST_TRANSFER_TRAINING_STEP_ID } from "@/lib/foundation/resolve-game-flow-action-step";
 
 export type GameFlowPhase =
@@ -65,6 +66,8 @@ export type GameFlowStep = {
   blockers: string[];
   warnings: string[];
   optional?: boolean;
+  /** Offene Arbeit trotz „Anschau"-Kennung: „Weiter" darf den Schritt nicht als gesehen abhaken. */
+  nichtQuittierbar?: boolean;
 };
 
 export type GameFlowState = {
@@ -158,7 +161,9 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
   const seasonIntroOpen =
     Boolean(storedNewGameFlow?.active && !storedNewGameFlow.dismissed) &&
     seasonIntroStep?.status !== "completed" &&
-    seasonIntroStep?.status !== "skipped";
+    seasonIntroStep?.status !== "skipped" &&
+    // Wie im Onboarding: eine schon gespielte Saison hat ihr Briefing hinter sich (Saisonende-Kette).
+    !isSeasonUnderway(gameState);
   const isFirstSeason = /season[-_\s]*1\b/i.test(`${gameState.season.id} ${gameState.season.name}`);
   const isSeasonReviewPhase = gamePhase === "season_completed" || gamePhase === "season_review";
   const playerDevelopmentDone = completedTransitionSteps.has("player_development");
@@ -166,12 +171,17 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
     gamePhase === "next_season_ready" ||
     (hasSeasonHistory && cashApplied && playerDevelopmentDone && gamePhase === "lineup_setup");
 
+  // Sicherheitsnetz: Ist die Saison schon abgeschlossen, das Playoff aber noch offen (Stand von vor diesem Ablauf),
+  // führt „Weiter“ zuerst ins Playoff und erst dann in den Saisonrückblick.
+  const playoff = isSeasonReviewPhase ? playoffLage(gameState, activeTeamId) : null;
+
   return [
+    ...(playoff && playoff.art !== "ergebnis" ? buildPlayoffSteps(playoff, activeTeamId) : []),
     step({
       stepId: "season_intro",
       label: "Saisonbriefing lesen",
       cta: "Weiter: Saisonbriefing",
-      status: !isSeasonReviewPhase && (seasonIntroOpen || (!hasStoredNewGameFlow && isFirstSeason)) ? "ready" : "completed",
+      status: !isSeasonReviewPhase && (seasonIntroOpen || (!hasStoredNewGameFlow && isFirstSeason && !isSeasonUnderway(gameState))) ? "ready" : "completed",
       targetView: "home",
       targetPanel: "season-briefing",
       teamId: activeTeamId,
@@ -187,7 +197,9 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
       targetView: "seasonV2",
       targetPanel: "season-finale",
       teamId: activeTeamId,
-      warnings: hasSeasonHistory ? [] : ["season_source_missing"],
+      // Kein Warnhinweis ohne Vorsaison-Archiv: nach dem letzten Spieltag der ersten Saison ist das der Normalfall (stand als
+      // „season source missing“ auf der Startseite, Rundgang 3, W5).
+      warnings: [],
     }),
     step({
       stepId: "apply_rewards",
@@ -735,6 +747,10 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   const boardSignals = getTeamBoardFlowSignals(gameState, activeTeamId);
   const boardFlowWarnings = uniq([...boardSignals.blockers, ...boardSignals.warnings]);
 
+  // Auf-/Abstiegs-Playoff (22.12.): ein Extra-Spieltag nach dem letzten. Erst danach „Saison abschließen“.
+  const playoff = hasFullMatchdayResult ? playoffLage(gameState, activeTeamId) : null;
+  const playoffOffen = playoff != null && playoff.art !== "ergebnis";
+
   return [
     step({
       stepId: "season_intro",
@@ -904,7 +920,6 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
                   ? "optional"
                   : "warning",
       targetView: "lineup",
-      targetPanel: "form-board",
       teamId: activeTeamId,
       optional: formCardsRequired && hasFormCardPool && !hasFormCardSelections,
       blockers: !hasActiveTeam
@@ -962,6 +977,9 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       targetPanel: "foundation-matchday-arena",
       teamId: activeTeamId,
       blockers: hasResults ? [] : ["missing_results"],
+      // Solange Disziplin 2 fehlt, ist das kein Anschau-Schritt, sondern offene Arbeit: ein Druck auf
+      // „Weiter" darf ihn nicht abhaken (sonst sprang der Kopf auf „Saisonstand prüfen", Spieltest 22.12.).
+      nichtQuittierbar: advanceBlockedByMissingD2,
     }),
     step({
       stepId: "open_season_standings",
@@ -988,18 +1006,35 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
       optional: hasResults && teamHasAffordableFacilityUpgrade(gameState, activeTeamId),
       warnings: teamHasAffordableFacilityUpgrade(gameState, activeTeamId) ? ["facility_upgrade_optional"] : [],
     }),
+    ...buildPlayoffSteps(playoff, activeTeamId),
     step({
       stepId: "advance_to_next_matchday",
       label: isFinalMatchday ? "Saison abschließen" : "Zum nächsten Spieltag",
       cta: isFinalMatchday ? "Weiter: Zur Saison-Auswertung" : "Weiter: Nächster Spieltag",
-      status: hasFullMatchdayResult ? (boardSignals.blockers.length > 0 ? "warning" : "ready") : "blocked",
+      status: hasFullMatchdayResult && !playoffOffen ? (boardSignals.blockers.length > 0 ? "warning" : "ready") : "blocked",
       targetView: advanceBlockedByMissingD2 ? "matchdayArena" : "cockpit",
       targetPanel: advanceBlockedByMissingD2 ? "foundation-matchday-arena" : null,
       teamId: activeTeamId,
-      blockers: hasFullMatchdayResult ? [] : !hasResults ? ["missing_results"] : ["result_incomplete_missing_d2"],
+      blockers: playoffOffen ? ["playoff_offen"] : hasFullMatchdayResult ? [] : !hasResults ? ["missing_results"] : ["result_incomplete_missing_d2"],
       warnings: boardFlowWarnings,
     }),
   ];
+}
+
+/** Die Schritte des Extra-Spieltags: aufstellen, spielen, Ergebnis (bzw. warten, wenn ein Mitspieler dran ist). */
+function buildPlayoffSteps(lage: PlayoffLage | null, teamId: string | null): GameFlowStep[] {
+  if (!lage) return [];
+  if (lage.art === "aufstellen") {
+    const entscheidung = lage.runde === 2;
+    return [step({ stepId: "playoff_aufstellung", label: entscheidung ? "Playoff: Entscheidungsspiel aufstellen" : "Playoff aufstellen", cta: entscheidung ? "Weiter: Entscheidung aufstellen" : "Weiter: Playoff aufstellen", status: "ready", targetView: "lineup", teamId })];
+  }
+  if (lage.art === "spielen") {
+    return [step({ stepId: "playoff_spiel", label: "Playoff spielen", cta: "Weiter: Playoff in der Arena", status: "ready", targetView: "matchdayArena", targetPanel: "playoff", teamId })];
+  }
+  if (lage.art === "wartet") {
+    return [step({ stepId: "playoff_wartet", label: "Playoff: auf Mitspieler warten", cta: "Playoff läuft noch", status: "blocked", targetView: "season", teamId, blockers: ["playoff_wartet_auf_mitspieler"] })];
+  }
+  return [step({ stepId: "playoff_ergebnis", label: "Playoff-Ergebnis", cta: "Weiter: Playoff-Ergebnis", status: "ready", targetView: "matchdayArena", targetPanel: "playoff", teamId })];
 }
 
 function chooseCurrentStep(steps: GameFlowStep[]) {
@@ -1060,45 +1095,18 @@ export function shouldAutoOpenSeasonBriefing(
     return false;
   }
 
+  // Der Einstieg gehoert an den Beginn einer NEUEN Saison. Das Saisonende („Verträge öffnen“) laeuft in Phasen wie
+  // `season_end_management`, die unten als Vorsaison zaehlen — die Saison dort ist aber schon gespielt.
+  if (isSeasonUnderway(gameState)) {
+    return false;
+  }
+
   const gamePhase = gameState.gamePhase ?? "season_active";
   if (SEASON_BRIEFING_END_GAME_PHASES.has(gamePhase)) {
     return false;
   }
 
-  if (SEASON_BRIEFING_PRESEASON_GAME_PHASES.has(gamePhase)) {
-    return true;
-  }
-
-  if (gamePhase !== "season_active") {
-    return false;
-  }
-
-  const seasonId = gameState.season.id;
-  const currentMatchday = gameState.season.currentMatchday ?? 1;
-  const totalMatchdays = gameState.season.totalMatchdays ?? (gameState.season.matchdayIds?.length || 10);
-  if (currentMatchday > 1) {
-    return false;
-  }
-
-  if (currentMatchday >= totalMatchdays && gameState.matchdayState.status === "resolved") {
-    return false;
-  }
-
-  const hasResolvedSeasonResults = (gameState.seasonState.matchdayResults ?? []).some(
-    (result) => result.seasonId === seasonId,
-  );
-  if (hasResolvedSeasonResults) {
-    return false;
-  }
-
-  const standingsHavePoints = Object.values(gameState.seasonState.standings ?? {}).some(
-    (entry) => (entry.points ?? 0) > 0,
-  );
-  if (standingsHavePoints) {
-    return false;
-  }
-
-  return true;
+  return gamePhase === "season_active" || SEASON_BRIEFING_PRESEASON_GAME_PHASES.has(gamePhase);
 }
 
 export function getGameFlowTransferWindowHint(gameState: GameState) {

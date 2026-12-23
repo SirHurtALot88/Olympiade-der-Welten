@@ -1,3 +1,4 @@
+import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
 import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
@@ -9,12 +10,21 @@ import type { TeamVorbereitung } from "@/lib/market/transfermarkt-kaderstaerke";
 /** Ein Spieler des eigenen Kaders (Spielstand plus Draft-Picks) mit seinen exakten Eignungen. */
 export type DraftMeinKaderSpieler = { playerId: string; name: string; className: string; ratings: Record<string, number | null | undefined> | null | undefined };
 
-export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
+/** `gehaltEcht` = was der Pick bucht; nur für Sperren. Gezeigt wird `item.salary` bzw. `item.gehaltSpanne`. */
+export type DraftZeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht; gehaltEcht: number };
 
 /** Was jede Teil-Ansicht der Draft-Seite braucht. Alles nur lesend; geschrieben wird über `aktionen`. */
 export type DraftKontext = {
   /** Spielstand-Id: Schlüssel für die gemerkten Filter des Draft-Bretts. */
   saveId: string;
+  /** Laufzeit und Ende des Draft-Vertrags, z. B. „1 Saison, bis einschl. S1“. */
+  draftVertrag: string;
+  /** Regel `draftLaufzeit`: die Vertragslänge wird beim Pick gewählt (Chips 1 bis 5 Saisons). */
+  laufzeitWahl: boolean;
+  /** Eigene Verträge je Endsaison (Index 0 = endet nach der laufenden Saison), für „Verträge enden nach“. */
+  meineVertragsEnden: number[];
+  /** Nummer der laufenden Saison. */
+  saisonNummer: number;
   ansicht: LigaDraftAnsicht;
   hintergrund: boolean;
   /** Freie Spieler des Bretts (Feed minus gebuchte Picks), mit Scouting-Sicht. */
@@ -22,6 +32,10 @@ export type DraftKontext = {
   zeilenById: Map<string, DraftZeile>;
   feedBusy: boolean;
   feedFehler: string | null;
+  /** Die erste Seite des Spielerfelds steht, der Rest (alle freien Spieler) kommt noch. */
+  feedNachladen?: boolean;
+  /** Scout-Note und Urteil je gesichtetem Spieler wie in der Scout-Mappe; `null`/fehlt = Spielstand ohne Scout-Kraft. */
+  scoutNoten?: Map<string, DraftScoutNote> | null;
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;
@@ -35,6 +49,8 @@ export type DraftKontext = {
   /** Wunschliste (Spieler-Ids) und Umschalter aus dem Scouting. */
   wunsch: Set<string>;
   toggleWunsch: (item: DraftZeile["item"]) => void;
+  /** Nimmt einen Spieler von der Merkliste, auch wenn er nicht mehr im Brett steht. */
+  streicheWunsch: (playerId: string) => void;
   /** Öffnet das Spielerprofil (Kurzprofil-Drawer) über der Draft-Seite — verlässt den Draft nicht. */
   profil: (playerId: string) => void;
   /** Budget verschieben (Regler „Transfer ↔ Gehalt“): schreibt über den Finanz-Schreibweg und lädt die Sicht neu. `undefined`: nur Ansicht. */

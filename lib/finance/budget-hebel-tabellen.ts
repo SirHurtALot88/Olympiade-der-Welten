@@ -44,14 +44,18 @@ export const AMBITION_PREIS_ZIEL_TIEF: Record<1 | 2, Record<GespraechCharakter, 
 };
 /** Zusage „Freigabe tiefer“: Bescheiden 4 (ECHT), Sicherheitskurs 8 (NEU). */
 export const AMBITION_ZUSAGE_STUFE_TIEF: Record<1 | 2, number> = { 1: 4, 2: 8 };
-/** Vertrauen bei erreichtem / verfehltem Rang-Ziel, nur die Wahl (das Vorstandsziel selbst kommt noch dazu, +0,5 / −0,4 bei „Ziel“). */
+/**
+ * Zusatz fürs Vertrauen am Saisonende aus dem gewählten Ehrgeiz: erreicht / verfehlt. Genau das, was gebucht wird
+ * (`vorstand-gespraech-zielhoch` bzw. `zielTief`). Beim Ziel des Vorstands selbst gibt es keinen Zusatz: dort zählt nur
+ * der Endplatz gegen die Erwartung (`lib/finance/budget-ziel-buchung.ts`).
+ */
 export const AMBITION_FOLGE: Record<AmbitionSchritt, { ok: number; nein: number }> = {
-  2: { ok: 0.6, nein: -1 },
-  1: { ok: 0.5, nein: -0.9 },
-  0: { ok: 0.5, nein: -0.4 },
-  "-1": { ok: 0.3, nein: -0.4 },
-  "-2": { ok: 0.2, nein: -0.3 },
-} as Record<AmbitionSchritt, { ok: number; nein: number }>;
+  2: { ok: 0.6, nein: -0.6 },
+  1: { ok: 0.5, nein: -0.5 },
+  0: { ok: 0, nein: 0 },
+  [-1]: { ok: 0.3, nein: -0.4 },
+  [-2]: { ok: 0.2, nein: -0.3 },
+};
 
 /** Zusage Ruecklage halten: Eisern NEU, Vorsichtig ECHT (`BUDGET_ZUSAGE_WERT.ruecklageVoll`). Vertrauen sofort: +0,30 / +0,20. */
 export const RUECKLAGE_ZUSAGE: Record<"eisern" | "vorsichtig", Record<GespraechCharakter, number>> = {

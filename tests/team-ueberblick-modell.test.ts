@@ -43,7 +43,8 @@ function spielstand(): GameState {
       { teamId: "t3", name: "Drei", cash: 60, budget: 60 },
     ],
     players: spieler,
-    rosters: spieler.map((p) => ({ id: `r-${p.id}`, playerId: p.id, teamId: "t2", contractLength: 2 })),
+    // Beta hat wie seine Karte noch 3 Saisons; die Anzeige liest das Vertragsende aus dem Kadereintrag.
+    rosters: spieler.map((p) => ({ id: `r-${p.id}`, playerId: p.id, teamId: "t2", contractLength: p.id === "b" ? 3 : 2 })),
     disciplines: disziplinen,
     transferHistory: [],
     seasonState: { matchdayResults: [], disciplineResults: [], teamControlSettings: {} },

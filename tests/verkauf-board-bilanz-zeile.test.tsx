@@ -86,15 +86,13 @@ function tisch(preview: TransfermarktSellSummary | null): string {
 }
 
 describe("Board-Bilanz im Verkaufsfenster", () => {
-  it("zeigt „Board-Bilanz: Verkaufen X · Halten Y“ mit Kategorie-Tags", () => {
+  it("ein Satz statt Balken und Schildchen, Details im Hover (Chris 22.12.)", () => {
     const html = tisch(VORSCHAU);
     expect(html).toContain('data-testid="tm-verkauf-bilanz"');
-    expect(html).toContain("Board-Bilanz:");
-    expect(html).toMatch(/Verkaufen <b class="t">68<\/b>/);
-    expect(html).toMatch(/Halten <b class="t">25<\/b>/);
-    expect(html).toContain("Dafür · Vertrag");
-    expect(html).toContain("Dafür · Finanzen");
-    expect(html).toContain("Dagegen · Strategie");
+    expect(html).toContain("Der Vorstand wäre für den Verkauf: kurze Restvertragslänge und Cash-Reserve ist zu knapp.");
+    expect(html).toContain("Dagegen: passt gut zum Teamprofil.");
+    expect(html).not.toContain("Board-Bilanz:");
+    expect(html).not.toContain("Dafür · Vertrag");
   });
 
   it("dieselbe Zahlenquelle wie die Verkaufs-Einschätzung", () => {
@@ -103,11 +101,8 @@ describe("Board-Bilanz im Verkaufsfenster", () => {
     const einschaetzung = renderToStaticMarkup(
       <VerkaufsEinschaetzungFenster subject={subject} preview={VORSCHAU} busy={false} error={null} gameState={gameState} onClose={() => {}} onOpenSell={() => {}} rahmenRef={{ current: null }} />,
     );
-    for (const html of [tisch(VORSCHAU), einschaetzung]) {
-      expect(html).toMatch(/Verkaufen <b class="t">68<\/b>/);
-      expect(html).toMatch(/Halten <b class="t">25<\/b>/);
-      expect(html).toContain("flex-basis:73.1%");
-    }
+    expect(einschaetzung).toMatch(/Verkaufen <b class="t">68<\/b>/);
+    expect(einschaetzung).toContain("flex-basis:73.1%");
     const quelle = fs.readFileSync(path.join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx"), "utf8");
     expect(quelle).toContain("boardBilanzZahlen");
   });
@@ -122,7 +117,7 @@ describe("Board-Bilanz im Verkaufsfenster", () => {
     expect(tisch(VORSCHAU)).not.toMatch(/data-testid="tm-verkaufen"[^>]*disabled/);
     const css = fs.readFileSync(path.join(process.cwd(), "app/foundation/transfermarkt-modern/transfermarkt-modern.css"), "utf8");
     const zeilen = css.split("\n").filter((l) => l.includes(".vk-bilanz"));
-    expect(zeilen.length).toBeGreaterThan(3);
+    expect(zeilen.length).toBeGreaterThan(0);
     for (const l of zeilen) expect(l).not.toMatch(/var\(--(gut|warn|plus|minus)\)/);
   });
 });

@@ -1,5 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { leseMerkliste } from "@/lib/merkliste/merkliste-service";
+import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 
 /**
  * DAS MODELL DER MERKLISTEN-ANSICHT — „sich die dann noch mal angucken kann" (Chris).
@@ -57,9 +58,16 @@ export type MerklistenAnsicht = {
 export function baueMerklistenAnsicht(input: {
   gameState: GameState;
   ownerId: string | null;
+  /** Team des Managers: dann stehen auch Favoriten aus Draft, Markt und Scout-Mappe auf der Liste. */
+  teamId?: string | null;
 }): MerklistenAnsicht {
   const { gameState } = input;
-  const eintraege = leseMerkliste(gameState, input.ownerId);
+  const lesezeichen = leseMerkliste(gameState, input.ownerId);
+  const gelesen = new Set(lesezeichen.filter((e) => e.art === "spieler").map((e) => e.id));
+  const ohneLesezeichen = input.teamId
+    ? [...leseFavoritenIds(gameState, { teamId: input.teamId, ownerId: input.ownerId })].filter((id) => !gelesen.has(id))
+    : [];
+  const eintraege = [...lesezeichen, ...ohneLesezeichen.map((id) => ({ art: "spieler" as const, id, ownerId: input.ownerId ?? "", angelegtAm: "" }))];
 
   const teamById = new Map((gameState.teams ?? []).map((team) => [team.teamId, team] as const));
   const playerById = new Map((gameState.players ?? []).map((player) => [player.id, player] as const));

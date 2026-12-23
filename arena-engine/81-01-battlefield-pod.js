@@ -1093,19 +1093,19 @@
   // PIXELGENAUE KONTUR: die Figur einmal auf eine kleine Nebenleinwand, dort in der Teamfarbe
   // eingefaerbt (source-in) und achtmal um 2 px versetzt UNTER die echte Figur gelegt. Nur Zeichnung.
   let bfd5KonturLeinwand=null;
-  function bfd5Kontur(u,x,y,farbe){
+  function bfd5Kontur(u,x,y,farbe,ziel,puffer){
     try{
-      if(!bfd5KonturLeinwand){ bfd5KonturLeinwand=document.createElement("canvas"); bfd5KonturLeinwand.width=200; bfd5KonturLeinwand.height=200; }
-      const c=bfd5KonturLeinwand, k=c.getContext("2d");
+      if(!puffer&&!bfd5KonturLeinwand){ bfd5KonturLeinwand=document.createElement("canvas"); bfd5KonturLeinwand.width=200; bfd5KonturLeinwand.height=200; }
+      const c=puffer||bfd5KonturLeinwand, k=c.getContext("2d"), g=ziel||ctx;
       k.setTransform(1,0,0,1,0,0); k.globalAlpha=1; k.globalCompositeOperation="source-over";
       k.clearRect(0,0,c.width,c.height); k.imageSmoothingEnabled=false;
       zeichneSprite(k,u,100,120);
       k.globalCompositeOperation="source-in"; k.fillStyle=farbe; k.fillRect(0,0,c.width,c.height);
       k.globalCompositeOperation="source-over";
-      const a=ctx.globalAlpha;
+      const a=g.globalAlpha;
       for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-2,-2],[2,-2],[-2,2],[2,2]])
-        ctx.drawImage(c,x-100+dx,y-120+dy);
-      ctx.globalAlpha=a;
+        g.drawImage(c,x-100+dx,y-120+dy);
+      g.globalAlpha=a;
     }catch(e){}
   }
 
@@ -1175,6 +1175,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBattlefield(){ return {
+    // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
+    // </hash-aus>
     // AUFKLAERUNGS-NEBEL-SONDE (Bugticket #69, 10.11.: "Seraph-11 zeigt schwarzen Platzhalter
     // ('?') statt PixelLab-Figur in Battlefield" -- Nachpruefung ergab: kein Verdrahtungsfehler
     // und keine fehlende PixelLab-Figur (Seraph-11 hat eine vollstaendige, s.

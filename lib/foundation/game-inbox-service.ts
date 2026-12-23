@@ -1,4 +1,8 @@
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
+import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
@@ -32,7 +36,7 @@ import { buildMatchdaySummary } from "@/lib/foundation/matchday-summary";
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
-import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
 import { isTeamMatchdayLineupComplete, isTeamMatchdayLineupSubmitted } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
@@ -53,9 +57,12 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
+import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
 import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
 import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 /**
  * Fruehere Fassung war eine EIGENE, handgepflegte Liste — und darum falsch: sie enthielt den
@@ -91,6 +98,11 @@ type OptionalRoomFlowState = {
   completedParticipantIds?: string[];
 };
 
+/** Prozentzahl in Meldungstexten: höchstens eine Nachkommastelle, mit Komma. */
+function prozentText(wert: number) {
+  return wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+}
+
 function normalizeStatus(value: string | null | undefined): GameInboxStatus {
   return value === "done" || value === "dismissed" ? value : "open";
 }
@@ -108,6 +120,8 @@ function formatInboxDetail(value: string | null | undefined) {
   return formatCockpitReason(value);
 }
 
+const SPONSOR_PHASE_WORT: Record<string, string> = { base_first: "1. Grundrate", base_second: "2. Grundrate", season_end: "Saisonende" };
+
 const INBOX_CHRONICLE_ONLY_SOURCES = new Set([
   "facility_events",
   "cash_prize_apply_logs",
@@ -120,6 +134,11 @@ const INBOX_CHRONICLE_ONLY_SOURCES = new Set([
 
 export function isGameInboxChronicleOnlySource(source: string) {
   return INBOX_CHRONICLE_ONLY_SOURCES.has(source) || source.startsWith("story:");
+}
+
+/** Deutsche Schreibweise in Meldungstexten: „152,0“ statt „152.0“ (nur Dezimalpunkte zwischen Ziffern). */
+function mitKomma(wert: unknown): string {
+  return String(wert).replace(/(\d)\.(\d)/g, "$1,$2");
 }
 
 export function groupInboxItemsForDisplay(items: GameInboxItem[]) {
@@ -146,14 +165,14 @@ export function groupInboxItemsForDisplay(items: GameInboxItem[]) {
     }
     const template = [...group].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))[0]!;
     const facilityLabels = group
-      .map((item) => item.description.replace(/: Level .+$/, ""))
+      .map((item) => item.description.replace(/: (Stufe|Level|Der Ausbau) .+$/, ""))
       .slice(0, 3)
       .join(" · ");
     result.push({
       ...template,
       itemId: `grouped:facility_events:${key}`,
-      title: `${group.length} Facility-Events`,
-      description: `${group.length} Upgrades: ${facilityLabels}${group.length > 3 ? " · …" : ""}.`,
+      title: `${group.length} Gebäude-Meldungen`,
+      description: `${group.length} Änderungen: ${facilityLabels}${group.length > 3 ? " · …" : ""}.`,
       createdAt: template.createdAt,
     });
   }
@@ -211,8 +230,12 @@ const AUTO_RESOLVING_INBOX_ITEM_PREFIXES = new Set<string>([
   "board_objective_failed",
   // KI-Kreditanfrage (18.12.): offen, bis der Mensch antwortet oder der Spieltag schliesst; der Stand steht im Spielstand.
   "ki_kredit_anfrage",
+  // Ereignis-Briefe (22.12.): der Stand steht im Ereignisbuch, die Seite beantwortet sie.
+  "ereignis",
   // Auslandsangebot (T5 bis T7, 19.12.): offen, bis der Mensch antwortet oder das Fenster vorbei ist; der Stand steht im Spielstand.
   "auslands_angebot",
+  // Kasse im Minus (22.12.): offen, solange die Kasse im Minus ist.
+  "kasse_minus",
 ]);
 
 function getInboxItemIdPrefix(itemId: string): string {
@@ -431,7 +454,9 @@ function buildContractDissolutionInboxTasks(input: {
       category: "warning",
       severity: "warning",
       title: offers.length === 1 ? `${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).nomen} will ${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).sein("en")} Vertrag auflösen` : `${offers.length} Spieler wollen ihren Vertrag auflösen`,
-      description: `${shown}${rest}. Annehmen bringt den vollen Verkaufspreis und spart den Buyout; ablehnen kostet den Spieler weiter Moral.`,
+      description: offers[0].ohneMarktwert
+        ? `${shown}${rest}. Annehmen bringt keinen Erlös und kostet den nicht erlassenen Rest (zusammen ${offers.reduce((summe, offer) => summe + offer.payableBuyout, 0).toFixed(1).replace(".", ",")} C).${offers.some((offer) => offer.moralSinkt) ? " Ablehnen kostet Moral." : ""}`
+        : `${shown}${rest}. Annehmen bringt den vollen Verkaufspreis und spart den Buyout; ablehnen kostet den Spieler weiter Moral.`,
       targetView: "teams",
       targetParams: { team: input.team.teamId },
       ctaLabel: "Im Kader entscheiden",
@@ -484,9 +509,11 @@ function buildPlayerHealthInboxTasks(input: {
       // Wurf + Risikoprozent) IST die ganze Erklaerung. Ohne diesen Zusatz wirkte gerade der
       // Niedrig-Risiko-Fall (~2 %, Ruhetag davor) wie ein Fehler statt wie Pech.
       const lastRoll = availability.injuryRiskLastRoll;
+      const diagnose = verletzungsAngabeFuer(input.gameState, entry.playerId);
+      // Die Ueberlastungs-Erklaerung gehoert nur zur Ausdauerverletzung; eine Einsatzverletzung nennt ihre Ursache schon selbst.
       const causeDetail =
-        lastRoll && lastRoll.result === "injured"
-          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Fatigue ${Math.round(lastRoll.fatigueBefore)} mit ${lastRoll.riskPercent} % Verletzungsrisiko.`
+        diagnose?.ursache !== "einsatz" && lastRoll && lastRoll.result === "injured"
+          ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
       // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
@@ -503,16 +530,16 @@ function buildPlayerHealthInboxTasks(input: {
           playerId: entry.playerId,
           category: "warning",
           severity: imAufstellung ? "critical" : "info",
-          title: "Verletzter Spieler",
+          title: diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
-          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${
+          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : ""}${
             availability.injuryUntilMatchday
               ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}`
               : ""
           }.${causeDetail}`,
           targetView: "lineup",
           targetParams: { team: input.team.teamId, player: entry.playerId },
-          ctaLabel: "Lineup prüfen",
+          ctaLabel: "Aufstellung prüfen",
           source: "player_health_injury",
           createdAt: input.createdAt,
         }),
@@ -521,8 +548,10 @@ function buildPlayerHealthInboxTasks(input: {
     }
 
     const fatigue = player.fatigue ?? availability.fatigue ?? 0;
-    const riskPercent = getInjuryRiskPercent(fatigue);
-    if (fatigue >= 70 || riskPercent >= 15) {
+    // Ausloeser an der ALTEN Kurve (also an der Erschoepfung), damit die hoehere Quote das Postfach nicht frueher fuellt; gezeigt wird die Zahl, mit der gewuerfelt wird.
+    const ausloeser = getInjuryRiskPercent(fatigue);
+    const riskPercent = getInjuryRiskPercent(fatigue, verletzungsQuoteWirksam(input.gameState, input.gameState.matchdayState.matchdayId));
+    if (fatigue >= 70 || ausloeser >= 15) {
       items.push(
         createItem({
           itemId: `player_fatigue_risk:${input.saveId}:${seasonId}:${input.team.teamId}:${entry.playerId}`,
@@ -532,9 +561,9 @@ function buildPlayerHealthInboxTasks(input: {
           teamId: input.team.teamId,
           playerId: entry.playerId,
           category: "training",
-          severity: fatigue >= 80 || riskPercent >= 25 ? "critical" : "warning",
-          title: fatigue >= 80 || riskPercent >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
-          description: `${getPlayerName(input.gameState, entry.playerId)}: Fatigue ${Math.round(fatigue)}, Verletzungsrisiko ${riskPercent}%.`,
+          severity: fatigue >= 80 || ausloeser >= 25 ? "critical" : "warning",
+          title: fatigue >= 80 || ausloeser >= 25 ? "Hohes Verletzungsrisiko" : "Ermüdung beobachten",
+          description: `${getPlayerName(input.gameState, entry.playerId)}: Erschöpfung ${Math.round(fatigue)}, Verletzungsrisiko ${prozentText(riskPercent)} %.`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.
           targetView: "trainingCompact",
@@ -564,7 +593,7 @@ function buildPlayerHealthInboxTasks(input: {
           description: `${plan.playerName}: hohe Belastung — für den nächsten Spieltag pausieren.`,
           targetView: "lineup",
           targetParams: { team: input.team.teamId, player: plan.playerId },
-          ctaLabel: "Lineup prüfen",
+          ctaLabel: "Aufstellung prüfen",
           source: "player_health_lineup_rest",
           createdAt: input.createdAt,
         }),
@@ -585,8 +614,8 @@ function buildPlayerHealthInboxTasks(input: {
           playerId: plan.playerId,
           category: "training",
           severity: plan.projectedInjuryRiskPercent >= 20 ? "warning" : "info",
-          title: "Hard-Training vs. Erholung",
-          description: `${plan.playerName}: Hard-Demand unter Belastung (Fatigue ${Math.round(plan.currentFatigue)}, Modus ${plan.selectedMode}).`,
+          title: "Hartes Training oder Erholung",
+          description: `${plan.playerName}: will hart trainieren, ist aber belastet (Erschöpfung ${Math.round(plan.currentFatigue)}, eingestellt ${plan.selectedMode}).`,
           // Trainingslast/Ermuedung steuert man im Training-Tab (trainingCompact).
           // "training" ist ein Alt-Bezeichner OHNE Navigationseintrag — das Ziel war unerreichbar.
           targetView: "trainingCompact",
@@ -617,7 +646,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "training",
           severity: "info",
           title: `Trainingswunsch: ${wunschModus}`,
-          description: `${plan.playerName} wünscht ${wunschWort} Training (aktuell ${aktuellerModus}). Ein erfüllter Wunsch hebt die Moral, ein verfehlter senkt sie.`,
+          description: `${plan.playerName} wünscht ${wunschWort} Training (aktuell ${aktuellerModus}).`,
           targetView: "trainingCompact",
           targetParams: { team: input.team.teamId, player: plan.playerId, wunsch: wunschModus, aktuell: aktuellerModus },
           ctaLabel: "Training steuern",
@@ -690,7 +719,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "task",
           severity: lineupSet ? "info" : team.teamId === input.activeTeamId ? "critical" : "warning",
           status: lineupSet ? "done" : "open",
-          title: lineupSet ? "Lineup gesetzt" : "Lineup fehlt",
+          title: lineupSet ? "Aufstellung gesetzt" : "Aufstellung fehlt",
           // Anzeigename statt rohem Bezeichner („season-2-matchday-1") — gleiche Regel wie bei
           // den Ergebnis-Meldungen (`resolveMatchdayDisplayLabel`).
           description: lineupSet
@@ -698,7 +727,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : `${team.name}: Taktik ist noch leer.`,
           targetView: "lineup",
           targetParams: { team: team.teamId },
-          ctaLabel: "Lineup öffnen",
+          ctaLabel: "Taktik öffnen",
           source: "lineup_drafts",
           createdAt,
         }),
@@ -718,13 +747,13 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "task",
           severity: lineupSubmitted ? "info" : team.teamId === input.activeTeamId ? "critical" : "warning",
           status: lineupSubmitted ? "done" : "open",
-          title: lineupSubmitted ? "Lineup bestätigt" : "Lineup bestätigen",
+          title: lineupSubmitted ? "Aufstellung bestätigt" : "Aufstellung bestätigen",
           description: lineupSubmitted
             ? `${team.name}: Taktik ist bestätigt.`
             : `${team.name}: Taktik ist voll, aber noch nicht bestätigt.`,
           targetView: "lineup",
           targetParams: { team: team.teamId },
-          ctaLabel: "Lineup bestätigen",
+          ctaLabel: "Aufstellung bestätigen",
           source: "lineup_drafts",
           createdAt,
         }),
@@ -819,24 +848,23 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       }
     }
 
-    const formCardUsageAudit = buildFormCardSeasonUsageAudit(input.gameState, input.gameState.season.id).rows.find(
-      (row) => row.teamId === team.teamId,
-    );
-    if (controlMode === "manual" && (formCardUsageAudit?.unusedNegativeCards ?? 0) > 0) {
+    // Minuskarten (Chris, 22.12.): erst melden, wenn heute eine gelegt werden muss; vorher nur der Hinweis in der Einsatzliste.
+    const minusPflicht = controlMode === "manual" ? minuskartenPflichtText(minuskartenFristFuer(input.gameState, team.teamId)) : null;
+    if (minusPflicht) {
       items.push(
         createItem({
-          itemId: `formcards_negative_open:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
+          itemId: `formcards_negative_open:${input.saveId}:${input.gameState.season.id}:${input.gameState.matchdayState.matchdayId}:${team.teamId}`,
           saveId: input.saveId,
           seasonId: input.gameState.season.id,
           matchday: input.gameState.matchdayState.matchdayId,
           teamId: team.teamId,
           category: "task",
           severity: "warning",
-          title: "Negative Formkarten offen",
-          description: `${team.name}: ${formCardUsageAudit!.unusedNegativeCards} negative Karte(n) ungenutzt — am Saisonende drohen ${formCardUsageAudit!.negativePenaltyPoints} Strafpunkte.`,
+          title: minusPflicht.titel,
+          description: `${team.name}: ${minusPflicht.satz}`,
           targetView: "lineup",
           targetParams: { team: team.teamId, panel: "formcards" },
-          ctaLabel: "Formkarten prüfen",
+          ctaLabel: "Karten legen",
           source: "season_formcards",
           createdAt,
         }),
@@ -858,7 +886,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           description: sponsorChosen
             ? `${team.name}: Sponsor-Vertrag für die Saison ist gewählt.`
             : `${team.name}: Wähle einen von drei Sponsor-Verträgen für die Saison.`,
-          targetView: "teams",
+          targetView: "prize",
           targetParams: { team: team.teamId, panel: "sponsor-choice" },
           ctaLabel: "Sponsor wählen",
           source: "sponsor_v2_choice_pending",
@@ -881,7 +909,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           severity: event.cashDelta >= 0 ? "info" : "warning",
           title: event.eventType === "activation_bonus" ? "Sponsor-Aktion" : "Sponsor-Ereignis",
           description: event.message,
-          targetView: "teams",
+          targetView: "prize",
           targetParams: { team: team.teamId, panel: "sponsor-choice", sponsorEventId: event.eventId },
           ctaLabel: event.cashDelta >= 0 ? "Bonus annehmen" : "Ereignis prüfen",
           source: `sponsor_event:${event.eventType}`,
@@ -894,7 +922,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     // (Laufzeit 1, KI-Farben). Der Hinweis steht NUR im Postfach dieses Teams. Dazu offene Sponsorentermine des Teams.
     if (controlMode === "manual") {
       const auto = getTeamSponsorContract(input.gameState, team.teamId);
-      if (auto?.sponsorTopf?.gewaehltVon === "auto") {
+      // Ein Mehrjahresvertrag traegt `gewaehltVon: "auto"` auch in den Folgejahren. Gemeldet wird nur im Jahr der Unterschrift
+      // (noch keine Saison abgelaufen: Restlaufzeit = Laufzeit).
+      const neuUnterschrieben = auto != null && (auto.seasonsRemaining ?? auto.termSeasons ?? 1) >= (auto.termSeasons ?? 1);
+      if (auto?.sponsorTopf?.gewaehltVon === "auto" && neuUnterschrieben) {
         items.push(
           createItem({
             itemId: `sponsor_auto_signed:${input.saveId}:${input.gameState.season.id}:${team.teamId}`,
@@ -907,7 +938,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             description: auto.sponsorTopf.sterne
               ? `${team.name}: Zum Stichtag lag keine Wahl vor. Die KI hat nach denselben Regeln wie für KI-Teams ${auto.name} (${auto.sponsorTopf.sterne.sterne} Sterne, ${auto.sponsorTopf.vertragsart === "praemie" ? "Prämie" : auto.sponsorTopf.vertragsart === "fest" ? "Fest" : "Leistung"}, ${auto.sponsorTopf.laufzeit} Saison${auto.sponsorTopf.laufzeit > 1 ? "s" : ""}, Farben ${auto.sponsorTopf.farben.map((f) => f.toUpperCase()).join(" + ")}) unterschrieben.`
               : `${team.name}: Zum Stichtag lag keine Wahl vor. ${auto.name} wurde als Leistungsvertrag (1 Saison, Farben ${auto.sponsorTopf.farben.map((f) => f.toUpperCase()).join(" + ")}) unterschrieben.`,
-            targetView: "teams",
+            targetView: "prize",
             targetParams: { team: team.teamId, panel: "sponsor-choice" },
             ctaLabel: "Vertrag ansehen",
             source: "sponsor_topf_auto_signed",
@@ -933,8 +964,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
               category: "sponsor",
               severity: stufe === "gefahr" ? "warning" : "info",
               title: stufe === "erfuellt" ? `${kurz.markeName}: Sponsorziel erfüllt` : stufe === "haelfte" ? `${kurz.markeName}: Halbzeit beim Sponsorziel` : `${kurz.markeName}: Sponsorziel in Gefahr`,
-              description: `${z.aufgabe} Stand ${standText} (${z.einheit}), Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : z.prognose}; bei Abrechnung heute +${z.bonusHeute.toFixed(1).replace(".", ",")} C von ${z.zielMax} C.`,
-              targetView: "teams",
+              description: `${z.aufgabe} Stand ${mitKomma(standText)} (${z.einheit}), Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : mitKomma(z.prognose)}; bei Abrechnung heute +${z.bonusHeute.toFixed(1).replace(".", ",")} C von ${mitKomma(z.zielMax)} C.`,
+              targetView: "prize",
               targetParams: { team: team.teamId, panel: "sponsor-choice" },
               ctaLabel: "Ziel ansehen",
               source: `sponsor_sterne_ziel:${stufe}`,
@@ -953,8 +984,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             category: "sponsor",
             severity: "info",
             title: "Sponsorentermin",
-            description: `${team.name}: Zusagen bringt ${termin.betrag.toFixed(1)} C, ein benannter Spieler hat dafuer am naechsten Spieltag Form -1. Ohne Antwort entscheidet nach zwei Spieltagen die KI.`,
-            targetView: "teams",
+            description: `${team.name}: Zusagen bringt ${mitKomma(termin.betrag.toFixed(1))} C, ein benannter Spieler hat dafür am nächsten Spieltag eine Form-Stufe weniger. Ohne Antwort entscheidet nach zwei Spieltagen die KI.`,
+            targetView: "prize",
             targetParams: { team: team.teamId, panel: "sponsor-choice", sponsorTerminId: termin.id },
             ctaLabel: "Termin beantworten",
             source: "sponsor_topf_termin",
@@ -1038,7 +1069,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     const sellCandidates: Array<{ entry: typeof roster[number]; player: NonNullable<ReturnType<typeof playerById.get>>; profit: number; isExpiring: boolean }> = [];
     for (const entry of roster) {
         const player = playerById.get(entry.playerId);
-        if (!player) continue;
+        if (!player || istUnverkaeuflich(input.gameState, player.id) || istFrischVerlaengert(input.gameState, player.id)) continue;
         const purchase = entry.purchasePrice ?? player?.marketValue ?? 0;
         const current = entry.currentValue ?? player?.displayMarketValue ?? player?.marketValue ?? 0;
         const profit = current - purchase;
@@ -1060,7 +1091,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: team.cash < 0 ? "critical" : "warning",
           title: "Spieler verkaufen",
-          description: `${sellCandidate.player.name}: ${sellCandidate.profit >= 0 ? "+" : ""}${sellCandidate.profit.toFixed(1)} MW-Puffer${sellCandidate.isExpiring ? ", Vertrag läuft aus" : ""}.`,
+          description: `${sellCandidate.player.name}: ${sellCandidate.profit >= 0 ? "+" : ""}${mitKomma(sellCandidate.profit.toFixed(1))} MW-Puffer${sellCandidate.isExpiring ? ", Vertrag läuft aus" : ""}.`,
           targetView: "teams",
           targetParams: { team: team.teamId, player: sellCandidate.entry.playerId, panel: "roster" },
           ctaLabel: "Spieler prüfen",
@@ -1080,7 +1111,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: rosterCount < rosterMinTarget ? "warning" : "info",
           title: "Spieler kaufen",
-          description: `${team.name}: Kader ${rosterCount}/${team.rosterLimit} (Ziel ${rosterOptTarget}), Cash ${team.cash.toFixed(1)} — Transfermarkt prüfen.`,
+          description: `${team.name}: Kader ${rosterCount}/${team.rosterLimit} (Ziel ${rosterOptTarget}), Kasse ${mitKomma(team.cash.toFixed(1))} C — Transfermarkt prüfen.`,
           targetView: "market",
           targetParams: { team: team.teamId },
           ctaLabel: "Transfermarkt öffnen",
@@ -1142,8 +1173,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           teamId: team.teamId,
           category: "facility",
           severity: "critical",
-          title: "Facility-Unterhalt gefährdet",
-          description: `${team.name}: Cash reicht nach Facility-Netto voraussichtlich nicht.`,
+          title: "Gebäude-Unterhalt gefährdet",
+          description: `${team.name}: Die Kasse reicht nach Kosten und Einnahmen der Gebäude voraussichtlich nicht.`,
           targetView: "trainingV2",
           targetParams: { team: team.teamId, panel: "facilities" },
           ctaLabel: "Gebäude prüfen",
@@ -1169,11 +1200,11 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           teamId: team.teamId,
           category: "facility",
           severity: "info",
-          title: "Facility Upgrade möglich",
+          title: "Gebäude-Ausbau möglich",
           description: `${team.name}: Mindestens ein Gebäude kann geprüft werden.`,
           targetView: "trainingV2",
           targetParams: { team: team.teamId, panel: "facilities" },
-          ctaLabel: "Gebäude upgraden",
+          ctaLabel: "Gebäude ausbauen",
           source: "facility_catalog_cash_check",
           createdAt,
         }),
@@ -1209,6 +1240,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
         controlMode,
         createdAt,
       }),
+      // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
+      ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
+      ...buildScoutFertigMeldungen({ saveId: input.saveId, gameState: input.gameState, team, controlMode, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
       ...buildNeueMeldungenFuerTeam({
         saveId: input.saveId,
@@ -1234,7 +1269,9 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     if (objective.objectiveId === "vorstand-ruecklage-angezapft") continue;
     // Die Transfer-Bilanz ist kein Ziel, das man verfehlt (siehe lib/board/transfer-bilanz-ziel.ts): ihre Meldung ist die eigene Bilanz-Meldung.
     if (objective.objectiveId === "vorstand-transfer-bilanz") continue;
-    const zielArt = objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel";
+    // „Endrang Top 1" der Sterne-Verträge ist ein Platzhalter ohne Geld, kein Ziel: keine Meldung (Sichtung 22.12.).
+    if (istSponsorPlatzhalterZiel(input.gameState, objective)) continue;
+    const zielArt = objective.category === "sponsor" ? "Sponsor-Ziel" : "Vorstandsziel";
     items.push(
       createItem({
         itemId: `board_objective_${zielStatus}:${input.saveId}:${objective.seasonId}:${objective.teamId}:${objective.objectiveId}`,
@@ -1265,9 +1302,9 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
               ? "Sponsor-Ziele ansehen"
               : "Sponsor-Ziel retten"
             : zielStatus === "failed"
-              ? "Board-Ziele ansehen"
-              : "Board-Ziel retten",
-        description: `Aktuell ${objective.currentValue ?? "—"} · Ziel ${objective.targetValue ?? "—"} · ${kurs.begruendung}`,
+              ? "Vorstandsziele ansehen"
+              : "Vorstandsziel retten",
+        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },
         source: "team_season_objectives",
@@ -1293,7 +1330,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: "info",
           title: "Scouting-Fortschritt",
-          description: `${resolvePlayerDisplayName(input.gameState, entry.playerId)}: Certainty ${entry.certainty}% — Intel wird schärfer.`,
+          description: `${resolvePlayerDisplayName(input.gameState, entry.playerId)}: Wissen ${entry.certainty} % — der Bericht wird genauer.`,
           targetView: "market",
           targetParams: { team: teamId, player: entry.playerId },
           source: "scout_intel_pipeline",
@@ -1362,7 +1399,7 @@ function buildGlobalTasks(input: BuildGameInboxInput, createdAt: string) {
         seasonId,
         category: "result",
         severity: "critical",
-        title: "Season Review verfügbar",
+        title: "Saisonrückblick verfügbar",
         description: `${seasonId} ist abgeschlossen. Saisonrückblick prüfen.`,
         targetView: "cockpit",
         targetParams: { panel: "season-review" },
@@ -1380,9 +1417,9 @@ function buildGlobalTasks(input: BuildGameInboxInput, createdAt: string) {
         seasonId,
         category: "task",
         severity: "warning",
-        title: "Pre-Season Schritt offen",
+        title: "Saisonvorbereitung: Schritt offen",
         /* Ohne diesen Handlungstext trug die Weiter-Leiste den Zustand statt der Handlung. */
-        ctaLabel: "Pre-Season öffnen",
+        ctaLabel: "Saisonvorbereitung öffnen",
         // GEMELDET: „Aktuelle Phase: preseason_management." — der rohe Phasen-Bezeichner. Den
         // Klartextnamen gibt es laengst (`formatGamePhaseLabel`), er wurde hier nur nicht benutzt.
         description: `Aktuelle Phase: ${formatGamePhaseLabel(input.gameState.gamePhase)}.`,
@@ -1407,9 +1444,9 @@ function buildGlobalTasks(input: BuildGameInboxInput, createdAt: string) {
         matchday: matchdayId,
         category: "task",
         severity: "warning",
-        title: "Mitspieler wartet / Ready fehlt",
+        title: "Mitspieler noch nicht bereit",
         ctaLabel: "Runde prüfen",
-        description: `${missing.length} Participant(s) fehlen im Step ${flow.step ?? "unknown"}.`,
+        description: `Beim aktuellen Schritt ${missing.length === 1 ? "fehlt noch 1 Mitspieler" : `fehlen noch ${missing.length} Mitspieler`}.`,
         targetView: "cockpit",
         targetParams: { step: flow.step ?? "unknown" },
         source: "room_flow_state",
@@ -1428,8 +1465,8 @@ function buildGlobalTasks(input: BuildGameInboxInput, createdAt: string) {
 	          seasonId: log.toSeasonId ?? seasonId,
 	          category: "warning",
 	          severity: "critical",
-	          title: "AI/Workflow Blocker",
-	          ctaLabel: "Blocker ansehen",
+	          title: "KI-Ablauf blockiert",
+	          ctaLabel: "Blockade ansehen",
 	          description: `${log.stepId}: ${log.errors[0] ?? log.warnings[0] ?? log.status}`,
 	          targetView: "cockpit",
 	          targetParams: { step: log.stepId },
@@ -1720,7 +1757,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
           teamId: mutatorSwing.teamId,
           category: "news",
           severity: "info",
-          title: "Story Card: Mutator kippt den Spieltag",
+          title: "Schlagzeile: Mutator kippt den Spieltag",
           description: `${mutatorSwing.teamShortCode} gewinnt dank Mutator-Bonus ${mutatorSwing.rankDelta} Platz/Plätze.`,
           targetView: "matchdayArena",
           targetParams: { team: mutatorSwing.teamId, matchday: latestResult.matchdayId, panel: "arena-result-summary" },
@@ -1744,7 +1781,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
           teamId: "C-S",
           category: "news",
           severity: "info",
-          title: "Story Card: Cold Steel Präzision",
+          title: "Schlagzeile: Cold Steel Präzision",
           description: `C-S dominiert ${input.gameState.disciplines.find((discipline) => discipline.id === fencingWinner.disciplineId)?.name ?? fencingWinner.disciplineId} mit Rang 1.`,
           targetView: "matchdayArena",
           targetParams: { team: "C-S", matchday: latestResult.matchdayId, panel: "arena-result-summary" },
@@ -1769,8 +1806,8 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
           teamId: "C-C",
           category: "news",
           severity: "info",
-          title: "Story Card: Cash Creators effizient",
-          description: `C-C bleibt reich und sportlich stabil: Rang ${ccRow.rank ?? "—"}, Cash ${ccRow.cashEnd ?? "—"}.`,
+          title: "Schlagzeile: Cash Creators effizient",
+          description: `C-C bleibt reich und sportlich stabil: Rang ${ccRow.rank ?? "—"}, Kasse ${mitKomma(ccRow.cashEnd ?? "—")}.`,
           targetView: "season",
           targetParams: { team: "C-C", season: latestCompletedSnapshot.seasonId },
           source: "story:season_snapshot_cash_rank",
@@ -1790,8 +1827,8 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId: "A-A",
         category: "news",
         severity: "info",
-        title: "Story Card: Survival geschafft",
-        description: `A-A überlebt trotz engem Budget: Rang ${aaRow.rank ?? "—"}, Cash ${aaRow.cashEnd ?? "—"}.`,
+        title: "Schlagzeile: Überleben geschafft",
+        description: `A-A überlebt trotz engem Budget: Rang ${aaRow.rank ?? "—"}, Kasse ${mitKomma(aaRow.cashEnd ?? "—")}.`,
         targetView: "season",
         targetParams: { team: "A-A", season: latestCompletedSnapshot.seasonId },
         source: "story:season_snapshot_survival",
@@ -1815,8 +1852,8 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
           playerId: event.playerId,
           category: "news",
           severity: "info",
-          title: "Story Card: Entwicklung zeigt Wirkung",
-          description: `${getPlayerName(input.gameState, event.playerId)} verbessert ${improvedCount} Diszis durch Training.`,
+          title: "Schlagzeile: Entwicklung zeigt Wirkung",
+          description: `${getPlayerName(input.gameState, event.playerId)} verbessert ${improvedCount} Disziplinen durch Training.`,
           // "season-end-development" loest auf den Anker foundation-training-compact auf, das Panel
           // lebt also im Training-Tab (trainingCompact) — NICHT im Gebaeude-Tab (trainingV2).
           targetView: "trainingCompact",
@@ -1865,7 +1902,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId: left.team.teamId,
         category: "news",
         severity: "info",
-        title: "Story Card: Enges Rennen",
+        title: "Schlagzeile: Enges Rennen",
         description: `${left.team.shortCode} (Rang ${left.rank}, ${left.points} Pkt.) vs. ${right.team.shortCode} (Rang ${right.rank}, ${right.points} Pkt.) — nur ${gap} Punkt(e) trennen die Teams.`,
         targetView: "season",
         targetParams: { team: left.team.teamId },
@@ -1894,10 +1931,10 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId,
         category: "news",
         severity: "warning",
-        title: "Story Card: Board unter Hochspannung",
+        title: "Schlagzeile: Vorstand unter Hochspannung",
         // Formatfix (Durchklick): Druck/Vertrauen sind 1-Nachkommastellen-Größen — roh
         // interpoliert stand hier „8.4/10" (JS-Punkt statt Hauskomma).
-        description: `${team.name}: Board-Druck bei ${formatLocalePoints(board.pressure, 1)}/10 — Vertrauen nur ${formatLocalePoints(board.value, 1)}/10.`,
+        description: `${team.name}: Vorstandsdruck bei ${formatLocalePoints(board.pressure, 1)}/10 — Vertrauen nur ${formatLocalePoints(board.value, 1)}/10.`,
         targetView: "teams",
         targetParams: { team: teamId, panel: "board-objectives" },
         source: "story:board_confidence_high_pressure",
@@ -1920,9 +1957,9 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId: log.teamId,
         category: "news",
         severity: "info",
-        title: "Story Card: Sponsor-Meilenstein",
-        description: `${team?.shortCode ?? log.teamId}: Sponsor-Auszahlung ${log.cashDelta >= 0 ? "+" : ""}${log.cashDelta} (${log.phase}).`,
-        targetView: "teams",
+        title: "Schlagzeile: Sponsor-Meilenstein",
+        description: `${team?.shortCode ?? log.teamId}: Sponsor-Auszahlung ${log.cashDelta >= 0 ? "+" : ""}${log.cashDelta} (${SPONSOR_PHASE_WORT[log.phase] ?? log.phase}).`,
+        targetView: "prize",
         targetParams: { team: log.teamId, panel: "sponsor-choice" },
         source: "story:sponsor_payout_log",
         createdAt: log.createdAt ?? createdAt,
@@ -1960,7 +1997,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         playerId: event.playerId,
         category: "news",
         severity: "info",
-        title: "Story Card: Durchbruch-Spieler",
+        title: "Schlagzeile: Durchbruch-Spieler",
         description: `${getPlayerName(input.gameState, event.playerId)} legt in einer Saison um +${attributeDelta.toFixed(0)} Attributpunkte zu.`,
         // Siehe oben: das Panel lebt im Training-Tab, nicht im Gebaeude-Tab.
         targetView: "trainingCompact",
@@ -2049,6 +2086,25 @@ const NUR_BEOBACHTUNG_QUELLEN = new Set([
   "player_health_lineup_rest",
 ]);
 
+/** Ist- bzw. Zielwert eines Ziels im Meldungstext: Zahlen mit Komma. */
+function zielWert(wert: string | number | boolean | null | undefined): string {
+  return typeof wert === "number" ? wert.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : String(wert ?? "—");
+}
+
+/**
+ * VORSTANDS- UND SPONSORZIELE SIND MELDUNGEN, KEINE PFLICHT (22.12.): ein verfehltes oder gefährdetes Ziel lässt sich nicht
+ * wegklicken (der Eintrag folgt dem Spielstand). Führte es den Weiter-Knopf oder galt es als kritisch, sprang „Weiter“ und die
+ * Leertaste jedes Mal zur Teamseite und der Spieltag ließ sich nicht mehr spielen.
+ */
+export function istZielMeldung(item: Pick<GameInboxItem, "source">): boolean {
+  return item.source === "team_season_objectives";
+}
+
+/** Schwere, mit der eine Meldung in den Weiter-Ablauf eingeht: ein Ziel ist höchstens gelb, nie ein Halt. */
+export function schwereFuerWeiter(item: Pick<GameInboxItem, "source" | "severity">): GameInboxItem["severity"] {
+  return istZielMeldung(item) && item.severity === "critical" ? "warning" : item.severity;
+}
+
 export function isPrimaryInboxCandidate(
   item: GameInboxItem,
   options?: { focusMatchdayLoop?: boolean },
@@ -2056,7 +2112,11 @@ export function isPrimaryInboxCandidate(
   if (item.status !== "open") {
     return false;
   }
-  if (NUR_BEOBACHTUNG_QUELLEN.has(item.source)) {
+  // Ereignis-Briefe mit Frist halten „Weiter“ nie auf; nur Pflicht-Briefe (kritisch) sind Aufgaben.
+  if (item.source === "ereignis" && item.severity !== "critical") {
+    return false;
+  }
+  if (NUR_BEOBACHTUNG_QUELLEN.has(item.source) || istZielMeldung(item)) {
     return false;
   }
   return (

@@ -18,6 +18,7 @@
  *
  * Reine Funktionen, client- und serversicher (keine Server-Importe).
  */
+import { exakteLigaRaenge } from "@/lib/board/exakte-raenge";
 import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
@@ -159,7 +160,8 @@ function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: s
       if (log.seasonId !== seasonId || !byTeam) return log;
       const eigene = Object.fromEntries(Object.entries(byTeam).filter(([teamId]) => !fremd.has(teamId)));
       const summe = Object.values(eigene).reduce((s, v) => s + (istZahl(v) ? v : 0), 0);
-      return { ...log, payload: { ...log.payload, cashDeltaByTeamId: eigene, totalCashDelta: summe } };
+      const ziele = log.payload.ziele?.filter((ziel) => !fremd.has(ziel.teamId));
+      return { ...log, payload: { ...log.payload, cashDeltaByTeamId: eigene, totalCashDelta: summe, ...(ziele ? { ziele } : {}) } };
     });
   }
 
@@ -171,7 +173,9 @@ function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: s
     sachen.transferErwartungen = Object.fromEntries(Object.entries(state.transferErwartungen).filter(([, e]) => !fremd.has(e.teamId)));
   }
 
-  const nebelKasse = { seasonId, teamIds: fremdListe };
+  // Ränge, die an fremden Kassen hängen, rechnet der Server hier auf dem exakten Stand (lib/board/exakte-raenge.ts).
+  const eigene = gameState.teams.map((team) => team.teamId).filter((teamId) => !fremd.has(teamId));
+  const nebelKasse = { seasonId, teamIds: fremdListe, raenge: exakteLigaRaenge(gameState, eigene) };
   return {
     ...gameState,
     teams,
@@ -350,7 +354,8 @@ function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer
       const byTeam = { ...eigene, ...fremdeServer };
       // Reihenfolge der Schluessel wie beim Server, damit der Round-Trip bitgleich bleibt.
       const geordnet = Object.fromEntries(Object.keys(serverByTeam).filter((k) => k in byTeam).map((k) => [k, byTeam[k]!]).concat(Object.entries(byTeam).filter(([k]) => !(k in serverByTeam))));
-      const payload = { ...log.payload, cashDeltaByTeamId: geordnet, totalCashDelta: server.payload.totalCashDelta };
+      // Festgeschriebene Ziele sind eine Server-Sache (der Browser rechnet sie nicht): der Stand des Servers gilt.
+      const payload = { ...log.payload, cashDeltaByTeamId: geordnet, totalCashDelta: server.payload.totalCashDelta, ...(server.payload.ziele ? { ziele: server.payload.ziele } : {}) };
       if (JSON.stringify(payload) === JSON.stringify(log.payload)) return log;
       geaendert = true;
       return { ...log, payload };

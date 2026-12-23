@@ -10,8 +10,10 @@
  *  - Der Finanzwert (Team-Matrix) kommt hier nirgends vor (Entscheidung 5: reiner Hintergrundwert, gilt fuer alle Seiten).
  *  - Keine Rollen-Etiketten (Entscheidung 7).
  */
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { stufenSchwellenAusPool, type StufenSchwellenSpalte } from "@/lib/foundation/stufen-farbe";
+import { transferVertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 /** „Saison 2“ aus der Saison-Kennung (`season-2`); sonst der Name. Deutsch, wie die ganze App. */
 export function saisonText(seasonId: string | null | undefined, seasonName?: string | null): string {
@@ -146,6 +148,8 @@ export type TransferZeile = {
   netto: number | null;
   gehalt: number;
   laufzeit: number;
+  /** Letzte Vertragssaison laut Buchung (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mwDamals: number;
   weg: string;
   happenedAt: string;
@@ -167,7 +171,7 @@ export function wegText(source: string | null | undefined, phase: string | null 
  */
 export function transferZeilen(gameState: GameState, teamId: string, seasonId?: string | null): TransferZeile[] {
   const saisonId = seasonId ?? gameState.season?.id;
-  const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? id) : "Freier Markt");
+  const teamName = (id: string | null) => (id ? (gameState.teams.find((t) => t.teamId === id)?.name ?? auslandKlubName(id) ?? id) : "Freier Markt");
   const tagVon = (id: string | null | undefined): number | null => {
     if (!id) return null;
     const n = /(\d+)$/.exec(id);
@@ -191,9 +195,11 @@ export function transferZeilen(gameState: GameState, teamId: string, seasonId?: 
       name: t.playerName ?? gameState.players.find((p) => p.id === t.playerId)?.name ?? t.playerId,
       vonAn: { teamId: gegenueber, text: teamName(gegenueber) },
       abloese: t.fee,
-      netto: t.netCashImpact ?? (t.buyoutCost != null ? t.fee - t.buyoutCost : null),
+      // TRANSFER_GELD_SOFORT: was schon bei der Einigung geflossen ist, gehoert zum Erloes dieses Verkaufs.
+      netto: t.netCashImpact != null ? t.netCashImpact + (t.transferType === "sell" ? (t.vorabBezahlt ?? 0) : 0) : t.buyoutCost != null ? t.fee - t.buyoutCost : null,
       gehalt: t.salary,
       laufzeit: t.remainingContractLength,
+      vertragBis: transferVertragsEndSaison(t, gameState.season?.matchdayIds?.length),
       mwDamals: t.marketValue,
       weg: wegText(t.source, t.phase),
       happenedAt: t.happenedAt,

@@ -7,15 +7,17 @@
  * Für den EIGENEN Kader gilt kein Scouting-Nebel (Chris 21.11.: Gehalt und Kasse aller Teams in der Liga-Übersicht offen).
  * Ränge laufen in der EIGENEN Liga (`leagueByTeamId`); ohne Ligazuordnung (alter 32er-Spielstand) ist die Gruppe „alle“.
  */
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
-import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf } from "@/lib/season/league-split";
-import { rundePick } from "./draft-format";
+import { gehaltMitte, rundePick } from "./draft-format";
 import { baueDraftKaderSicht, kaderMitPicks } from "./draft-liga";
 
 /** Ab dieser Eignung zählt ein Spieler für „Abdeckung“ und „Bedarf“ (Mockup: ein Spieltag braucht bis zu 6). */
@@ -80,7 +82,10 @@ export type ErgebnisTeam = {
   ovr: number;
   teuersterPick: { abloese: number; name: string } | null;
   abloese: number;
+  /** Sortierwert (`gehaltMitte`); gezeigt wird bei fremden Teams `gehaltSpanne`, nie diese Zahl. */
   gehalt: number;
+  gehaltSumme: number;
+  gehaltSpanne: { von: number; bis: number; exakt: boolean } | null;
   kasse: number;
 };
 
@@ -114,6 +119,7 @@ export type ErgebnisDaten = {
     restbudget: number;
     pflichtMin: number;
     kaderMax: number;
+    entwicklungsPlaetze: number;
     kader: number;
   };
   vergleich: ErgebnisVergleich[];
@@ -168,7 +174,7 @@ export function baueDraftErgebnis(input: {
     const pick = pickByPlayer.get(playerId);
     const roster = rosterByPlayer.get(playerId);
     const karte = ansicht.spieler[playerId];
-    const ende = roster ? endSaisonNummer(roster, gameState) : null;
+    const ende = roster ? vertragsEndSaison(gameState, roster) : null;
     const endeSaison = ende ?? laufend;
     const top = input.disziplinIds
       .map((disziplinId) => ({ disziplinId, wert: p?.disciplineRatings?.[disziplinId] }))
@@ -225,7 +231,9 @@ export function baueDraftErgebnis(input: {
       ovr: o && o.n ? o.s / o.n : 0,
       teuersterPick: teuer.get(t.teamId) ?? null,
       abloese: t.abloeseSumme,
-      gehalt: t.gehaltSumme,
+      gehalt: gehaltMitte(t),
+      gehaltSumme: t.gehaltSumme,
+      gehaltSpanne: t.gehaltSpanne ?? null,
       kasse: t.kasse,
     };
   });
@@ -272,7 +280,7 @@ export function baueDraftErgebnis(input: {
   });
 
   // ----- Kasse -----------------------------------------------------------------------------------------------------
-  const b = (input.budget ?? berechneVorstandBudgetStand)(gameState, teamId);
+  const b = anzeigeBudgetStand(gameState, (input.budget ?? berechneVorstandBudgetStand)(gameState, teamId));
   const abloesen = spieler.reduce((s, x) => s + x.abloese, 0);
   const gehaltSumme = spieler.reduce((s, x) => s + x.gehalt, 0);
   const gehaltTopf = b.gehalt.gesamt > 0 ? b.gehalt.gesamt : null;
@@ -288,9 +296,10 @@ export function baueDraftErgebnis(input: {
     freigabeAnteil: b.wirksamerAnteil,
     gedeckelt: b.gedeckelt,
     freigabeGrund: b.grund,
-    restbudget: b.investition.frei,
+    restbudget: transferFreiAufteilung(b.investition).abloese,
     pflichtMin: ansicht.regeln.minKader,
-    kaderMax: ansicht.regeln.maxPicksJeTeam,
+    kaderMax: ansicht.regeln.maxPicksJeTeam + (ansicht.entwicklungsPlaetze ?? 0),
+    entwicklungsPlaetze: ansicht.entwicklungsPlaetze ?? 0,
     kader: mein.kader,
   };
 
@@ -307,7 +316,7 @@ export function baueDraftErgebnis(input: {
   };
   const vergleich = [
     vgl("staerke", "Kaderstärke", (t) => t.kaderStaerke),
-    vgl("gehalt", "Gehaltssumme", (t) => t.gehaltSumme, "weniger_besser"),
+    vgl("gehalt", "Gehaltssumme", gehaltMitte, "weniger_besser"),
     vgl("abloese", "Ablösen", (t) => t.abloeseSumme, "weniger_besser"),
     vgl("kasse", "Kasse", (t) => t.kasse),
     vgl("kader", "Kadergröße", (t) => t.kader),

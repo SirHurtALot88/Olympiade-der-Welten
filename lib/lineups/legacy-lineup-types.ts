@@ -1,3 +1,5 @@
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
+import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import type { BelastungsRegelVersion } from "@/lib/fatigue/belastung-regel";
@@ -100,6 +102,11 @@ export type LegacyBelastungsBasisRef = {
   aktiveErholung: number;
   /** Grundlast der alten Regel (MATCHDAY_FATIGUE_LOAD). */
   altGrundlast: number;
+  /** Nur für den Ausblick der Einsatzliste: Erholung eines spielfreien Spieltags (Reha-Zentrum, Trainingsmodus). */
+  bankErholung?: number;
+  /** Trainingsanteil in der Erschöpfung (bleibt beim Pausieren stehen) und sein Zuwachs je Spieltag. */
+  trainingsSchicht?: number;
+  trainingsZuwachs?: number;
 };
 
 export type LegacyRosterPlayerRef = {
@@ -129,7 +136,7 @@ export type LegacyRosterPlayerRef = {
   belastungsBasis?: LegacyBelastungsBasisRef | null;
   availabilityBlocker?: "player_injured_unavailable" | null;
   /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): der Spieler ist wegen Rot oder fuenf Gelber gesperrt (nicht verletzt); der Blocker oben gilt trotzdem. Nur Anzeige und Texte. */
-  gesperrt?: { grund: "rot" | "gelb5" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
   form?: number | null;
   traitsPositive?: string[];
   traitsNegative?: string[];
@@ -411,6 +418,8 @@ export type LegacyLineupLoadedContext = LegacyLineupRepositoryContext & {
    * Stufe und Resistenz. Fehlt = "alt" (16 je Einsatz). Die Einsatzliste rechnet damit die Slot-Vorschau.
    */
   belastungsRegel?: BelastungsRegelVersion;
+  /** Risikokurve der Verletzungen durch Erschoepfung (`verletzungsQuoteWirksam`), damit die Vorschau je Platz dieselbe wie der Wurf rechnet. */
+  verletzungsQuote?: VerletzungsQuote;
   /** Pause nach Spieltag 10 (nur v2): wann sie liegt und ob sie schon gebucht ist. */
   belastungsPause?: LegacyBelastungsPauseRef | null;
   lineupStrategy?: AiLineupStrategy;
@@ -713,6 +722,8 @@ export type LegacyResolvePreviewOptions = {
    * liest E1 wie bisher `pointsAwarded`.
    */
   arenaIndividualBoxscorePpsVorAnkerByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, number>> | null;
+  /** Rohwert -> gebuchte PP je Disziplin (lib/resolve/pp-tages-kurve.ts), nur fuer die laufende Arena-Anzeige. */
+  arenaPpTagesKurveByDisciplineId?: ReadonlyMap<string, PpTagesKurve> | null;
   /** SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen je Spieler je Disziplin, reine Statistik, beruehrt keine Wertung. */
   arenaSupportByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, SupportWerte>> | null;
   /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): Koerperkontakte je Disziplin aus dem Arena-Lauf (Zeitfahren), reine Nachlese, beruehrt keine Wertung. */

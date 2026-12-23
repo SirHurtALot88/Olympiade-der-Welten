@@ -75,7 +75,7 @@ describe("Saison-Checkliste: jeder Sprung landet irgendwo", () => {
    * `navigateToGameFlowStep` behandelt sie vor dem allgemeinen Zweig und kehrt frueh zurueck —
    * die Zuordnung wird fuer sie nie befragt. Sie hier als tot zu melden waere ein Fehlalarm.
    */
-  const EIGENER_WEG = new Set(["season-briefing", "captain-picker", "sponsor-choice"]);
+  const EIGENER_WEG = new Set(["season-briefing", "captain-picker", "sponsor-choice", "playoff"]);
 
   /**
    * BEKANNTE LUECKEN — Sprungziele ohne Element, deren richtiger Anker noch nicht entschieden ist.
@@ -88,7 +88,7 @@ describe("Saison-Checkliste: jeder Sprung landet irgendwo", () => {
    * Panel gemeint ist. Einen Anker zu raten waere derselbe Fehler noch einmal — er saehe dann nur
    * repariert aus. Notiert in `docs/AUDIT-INGAME-2026-08-19.md` unter A1.
    */
-  const BEKANNT_TOT = ["finalize-transfers", "form-board", "resolve-lab"];
+  const BEKANNT_TOT = ["finalize-transfers", "resolve-lab"];
 
   /**
    * WAS DIESER TEST NICHT KANN — und das ist wichtig, weil er sonst falsche Sicherheit gibt.

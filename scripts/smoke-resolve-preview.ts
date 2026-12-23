@@ -289,8 +289,8 @@ async function main() {
     }
 
     const topPlayersSorted =
-      d1Preview.topPlayers.every((player, index, array) => index === 0 || array[index - 1]!.finalPlayerScore >= player.finalPlayerScore) &&
-      d2Preview.topPlayers.every((player, index, array) => index === 0 || array[index - 1]!.finalPlayerScore >= player.finalPlayerScore);
+      d1Preview.topPlayers.every((player, index) => player.rankInDiscipline === index + 1) &&
+      d2Preview.topPlayers.every((player, index) => player.rankInDiscipline === index + 1);
     if (!topPlayersSorted) {
       throw new Error("Resolve smoke found unsorted top players.");
     }

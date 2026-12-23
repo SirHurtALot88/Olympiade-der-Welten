@@ -54,3 +54,14 @@ export function wechselFensterLiegtVoraus(gameState: GameState): boolean {
   const phase = gameState.gamePhase ?? "season_active";
   return phase === "season_active" || VOR_DEM_WECHSEL_FENSTER.has(phase);
 }
+
+/** Sperrgrund des Saisonstarts: das Fenster zum Saisonwechsel wurde in diesem Saisonende noch nicht geoeffnet. */
+export const WECHSEL_FENSTER_NICHT_GEOEFFNET = "wechsel_fenster_nicht_geoeffnet";
+
+/**
+ * Das Saisonende steht noch VOR dem Fenster. Die neue Saison darf dann nicht starten, sonst fiele der ganze Markt zum Saisonwechsel
+ * aus (Kauf-Vormerkungen, Angebote, KI-Wechsel, Ausland). `season_active` zaehlt nicht: dort ist kein Saisonende.
+ */
+export function wechselFensterNochZuOeffnen(gameState: GameState): boolean {
+  return wechselFensterLiegtVoraus(gameState) && VOR_DEM_WECHSEL_FENSTER.has(gameState.gamePhase ?? "season_active");
+}

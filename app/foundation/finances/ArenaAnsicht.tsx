@@ -33,6 +33,7 @@ import {
   volleHausSaison,
 } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { fanGruendeAnzeige } from "@/lib/arena/fan-modell";
 import type { ArenaFanGrund } from "@/lib/arena/arena-typen";
 import {
@@ -50,6 +51,7 @@ import { FARBE_LABEL, medaillenGeldDerSaison } from "@/lib/medaillen/medaillen-m
 import { gueltigerMedaillenStempel, medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 
 import "./arena-ansicht.css";
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 
 const zahl = (v: number, st = 2) => v.toLocaleString("de-DE", { minimumFractionDigits: st, maximumFractionDigits: st });
 const ganz = (v: number) => Math.round(v).toLocaleString("de-DE");
@@ -234,9 +236,9 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
             <div className="fin-txt"><b>Diese Saison ({vz(fanSaisonDelta)}):</b> {gruendeText(stand.fanBilanz, 3)}</div>
             {stand.fanBilanzVorsaison ? <div className="fin-txt"><b>Vorsaison:</b> {gruendeText(stand.fanBilanzVorsaison, 3)}</div> : null}
             <div className="fin-rek"><span>Tageskasse bisher</span><b className="bc-t plus">{C(stand.heimspiele.reduce((s, h) => s + h.tickets, 0))}</b></div>
-            <div className="fin-rek"><span>Heimspiele gespielt</span><b className="bc-t">{stand.heimspiele.length} von {heim}</b></div>
+            <div className="fin-rek"><span>Heimspiele gespielt</span><b className="bc-t">{stand.heimspiele.filter((h) => !istPlayoffSpieltagId(h.matchdayId)).length} von {heim}</b></div>
             {letztes ? (
-              <div className="fin-txt"><b>Spieltag {letztes.matchdayIndex}:</b> Steh {pct(letztes.auslastung.steh)}, Sitz {pct(letztes.auslastung.sitz)}, Loge {pct(letztes.auslastung.loge)} · {C(letztes.tickets)}
+              <div className="fin-txt"><b>{istPlayoffSpieltagId(letztes.matchdayId) ? "Playoff" : `Spieltag ${letztes.matchdayIndex}`}:</b> Steh {pct(letztes.auslastung.steh)}, Sitz {pct(letztes.auslastung.sitz)}, Loge {pct(letztes.auslastung.loge)} · {C(letztes.tickets)}
                 {letztes.ereignisse.length > 0 ? <> · Anlass: {letztes.ereignisse.join(", ")}</> : null}</div>
             ) : (
               <div className="fin-txt">Noch kein Heimspiel gebucht. Die Nachfrage folgt der Fanbasis, der Stimmung und dem Anlass des Spiels (Derby, Spitzenspiel, Unwetter …).</div>
@@ -253,7 +255,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               <>
                 <div className="fin-rek"><span>Disziplin-Medaillen <small>{meineMedaillen.length} Stück</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.medaillen) : "am Saisonende"}</b></div>
                 <div className="fin-rek"><span>Farb-Meister <small>{meineFarben.map((f) => FARBE_LABEL[f.farbe]).join(", ") || "Liga 1: 3,0 · Liga 2: 2,0 C je Farbe"}</small></span><b className="bc-t plus">{vergabe?.seasonId === gameState.season.id ? C(medGeld.farbe) : "am Saisonende"}</b></div>
-                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um {zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %. Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht in der Bestenliste.</div>
+                <div className="fin-txt">Je Disziplin zählen die Ergebnispunkte aus <b>zwei Duellen</b> je Saison; die Vierer-Disziplinen werten nach dem Verhältnis. {sponsorTopfAktiv(gameState) ? "Das Geld zahlt die Liga. Dein Sponsor-Vertrag wird dafür nicht gekürzt." : `Das Geld kommt aus dem Rangprämien-Topf: jede Rangprämie sinkt um ${zahl((stempel?.rangAbzug ?? 0) * 100, 1)} %.`} Spieler mit Ehrgeiz- oder Ruhm-Trait bekommen Moral (Gold +6, Silber +4, Bronze +2). Die Hochrechnung steht in der Bestenliste.</div>
               </>
             )}
           </div>

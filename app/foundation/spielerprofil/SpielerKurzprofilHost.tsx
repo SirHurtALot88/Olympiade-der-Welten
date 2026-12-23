@@ -29,6 +29,7 @@ export type SpielerKurzprofilHostProps = {
   onStartDisziplin?: (disziplinId: string | null) => void;
   /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Weg der Shell, aktives Team als Kaeufer. */
   angebotWeg?: AngebotWeg;
+  openTransferliste?: (playerId: string) => void;
   /** Forderungen (O21): vorhandene Wege der Shell fuer Annehmen und Ablehnen. */
   forderungsWege?: {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => void;
@@ -50,6 +51,7 @@ export default function SpielerKurzprofilHost({
   onStartDisziplin,
   forderungsWege,
   angebotWeg,
+  openTransferliste,
 }: SpielerKurzprofilHostProps) {
   const anfrage = useSpielerKurzprofilAnfrage();
   const kontext = useFoundationStateOptional();
@@ -96,6 +98,7 @@ export default function SpielerKurzprofilHost({
             manageableTeamIds,
             openRenewal: openContractRenewalNegotiation,
             openSell: openMarketSellPeek,
+            openTransferliste,
             nachAktion: schliesseSpielerKurzprofil,
             angebotWeg,
             forderungen: forderungsWege

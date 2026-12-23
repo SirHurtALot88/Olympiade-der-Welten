@@ -11,6 +11,7 @@
  * Verkauf selbst.
  */
 
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 
 /** Letzter Fallback: nie rohes snake_case zeigen — in lesbaren Satz wandeln. */
@@ -127,6 +128,9 @@ export function formatReadinessAfterSellLabel(status: string | null | undefined)
 
 /** Blocking-Reason-Codes der Sell-Preview → Spieltext. */
 export function translateSellBlockingReason(reason: string): string {
+  if (istFrischVerlaengertGrund(reason)) {
+    return `${frischVerlaengertText(reason)}.`;
+  }
   if (looksLikeSentence(reason)) {
     return reason;
   }
@@ -134,7 +138,9 @@ export function translateSellBlockingReason(reason: string): string {
     case "sell_only_at_season_end":
       return "Verkauft wird erst im Verkaufsfenster am Season-End (nach MD10) — bis dahin nur Vorschau.";
     case "sell_only_in_transfer_window":
-      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich ein Spieler zum nächsten Fenster vormerken.";
+      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich der Verkauf eines Spielers zum nächsten Fenster zusagen.";
+    case "aufloesung_nicht_moeglich":
+      return "In diesem Spielstand geht das Auflösen nur über den Verkauf im Fenster.";
     case "aufloesung_kasse_reicht_nicht":
       return "Ohne Käufer musst du den Vertrag auflösen und die Hälfte des Restgehalts zahlen, die Kasse reicht dafür gerade nicht. Der Spieler bleibt im Kader.";
     case "sell_blocked_season_transition_running":
@@ -147,6 +153,8 @@ export function translateSellBlockingReason(reason: string): string {
       return "Kader-Eintrag nicht gefunden — Verkauf aktuell nicht möglich.";
     case "active_player_not_in_team":
       return "Der Spieler steht nicht (mehr) in diesem Kader.";
+    case "unverkaeuflich":
+      return "Unverkäuflich: Project Suicide gibt Nula nie her.";
     case "active_player_not_active":
       return "Der Spieler ist nicht (mehr) aktiv im Kader.";
     case "sale_price_missing":

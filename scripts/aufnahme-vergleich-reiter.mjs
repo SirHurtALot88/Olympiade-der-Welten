@@ -1,72 +1,63 @@
-// Sichtprüfung Reiter „Vergleich“ im Spielerprofil (20.12.) bei 1920x1080 und 2560x1440 am Abbild-Stand.
-//   VR_SAVE=<saveId> VR_PORT=3297 VR_EIGEN=<spielerId> VR_GEGNER=<spielerId> VR_FREMD=<spielerId> flock /tmp/oly-aufnahme.lock node scripts/aufnahme-vergleich-reiter.mjs <ausgabeOrdner>
-// Das Profil wird über die URL geöffnet (view=playerProfile&tab=compare&playerId=…); ein Blick auf den Gegner vorab füllt „Zuletzt angesehen“.
+// Sichtprüfung Reiter „Vergleich“ im Spielerprofil (Neubau 23.12.) bei 1920x1080 und 1710x1112 am Abbild-Stand.
+//   VR_SAVE=<saveId> VR_PORT=3297 VR_PROFIL=<spielerId> VR_B=<spielerId> [VR_C=<spielerId>] VR_NAME=drei [VR_HOVER=<disziplinId>] \
+//     flock /tmp/oly-aufnahme.lock node scripts/aufnahme-vergleich-reiter.mjs <ausgabeOrdner>
+// Das Profil wird über die URL geöffnet (view=playerProfile&tab=compare&playerId=…); B und C werden über die Auswahl im Reiter gewählt.
+// Ausgegeben werden zusätzlich Seitenscroll, gekürzte Texte und Überlauf der Tafeln.
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const PORT = process.env.VR_PORT || "3297";
-const SAVE = process.env.VR_SAVE;
-const EIGEN = process.env.VR_EIGEN;
-const GEGNER = process.env.VR_GEGNER;
-const FREMD = process.env.VR_FREMD;
-const NUR_FREMD = process.env.VR_NUR_FREMD === "1";
+const { VR_PORT: PORT = "3297", VR_SAVE: SAVE, VR_PROFIL: PROFIL, VR_B: B, VR_C: C, VR_NAME: NAME = "vergleich", VR_HOVER: HOVER } = process.env;
 const OUT = path.resolve(process.argv[2] || "/tmp/vergleich-reiter");
 mkdirSync(OUT, { recursive: true });
-const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"].find(existsSync);
-const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
-const url = (id, tab) => `http://localhost:${PORT}/foundation?view=playerProfile&tab=${tab}&playerId=${id}${SAVE ? `&saveId=${SAVE}` : ""}`;
+const fest = "/opt/pw-browsers/chromium";
+const browser = await chromium.launch({ ...(existsSync(fest) ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
+const url = (id) => `http://localhost:${PORT}/foundation?view=playerProfile&tab=compare&playerId=${id}${SAVE ? `&saveId=${SAVE}` : ""}`;
+
+async function waehle(page, karte, id) {
+  await page.getByTestId(`vergleich-karte-${karte}`).getByTestId("vergleich-wahl").click();
+  const name = id.replace(/^player-\d+-/, "").split("-")[0];
+  await page.getByTestId("vergleich-suche").fill(name);
+  await page.getByTestId(`vergleich-gegner-${id}`).click();
+}
+
 try {
-  for (const [w, h] of [[1920, 1080], [2560, 1440]]) {
+  for (const [w, h] of [[1920, 1080], [1710, 1112]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: "dark" });
     const page = await ctx.newPage();
     page.setDefaultTimeout(240000);
-    const bild = async (name) => { await page.mouse.move(w - 5, h - 5); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, `${name}-${w}.png`) }); };
-    if (GEGNER) { await page.goto(url(GEGNER, "overview"), { waitUntil: "domcontentloaded", timeout: 600000 }); await page.getByTestId("spielerprofil-seite").waitFor(); await page.waitForTimeout(2500); }
-    await page.goto(url(EIGEN, "compare"), { waitUntil: "domcontentloaded", timeout: 600000 });
-    await page.getByTestId("spielerprofil-tab-vergleich").waitFor();
-    await page.getByTestId("vergleich-listen").waitFor();
-    await page.waitForTimeout(2500);
-    if (NUR_FREMD) {
-      if (!FREMD) throw new Error("VR_FREMD fehlt");
-      await page.goto(url(FREMD, "compare"), { waitUntil: "domcontentloaded", timeout: 600000 });
-      await page.getByTestId("vergleich-listen").waitFor();
-      await page.waitForTimeout(2500);
-      await bild("5-fremder-nebel");
-      await page.getByTestId("vergleich-wahl").click();
-      await page.getByTestId(`vergleich-gegner-${EIGEN}`).click();
-      await page.waitForTimeout(3000);
-      await bild("6-nebel-gegen-eigen");
-      await ctx.close();
-      continue;
+    const fehler = [];
+    page.on("pageerror", (e) => fehler.push(String(e)));
+    await page.goto(url(PROFIL), { waitUntil: "domcontentloaded", timeout: 600000 });
+    await page.getByTestId("vergleich-urteil").waitFor();
+    if (B) {
+      await waehle(page, "b", B);
+      await page.locator(`[data-testid=spielerprofil-tab-vergleich][data-gegner="${B}"] [data-testid=vergleich-urteil]`).waitFor();
     }
-    await bild("1-vergleich");
+    if (C) {
+      const karte = (await page.getByTestId("vergleich-karte-c").count()) ? "c" : "frei";
+      await waehle(page, karte, C);
+      await page.getByTestId("vergleich-karte-c").waitFor();
+    }
+    await page.waitForTimeout(3000);
+    await page.mouse.move(w - 3, h - 3);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(OUT, `${NAME}-${w}.png`) });
     const mass = await page.evaluate(() => {
-      const r = (e) => (e ? (({ x, y, width, height }) => [x, y, width, height].map((v) => Math.round(v)))(e.getBoundingClientRect()) : null);
       const tab = document.querySelector("[data-testid=spielerprofil-tab-vergleich]");
       const t = tab.getBoundingClientRect();
-      const raus = [...tab.querySelectorAll(".vgl-ecke, .vgl-z, .vgl-tafel")].filter((e) => { const a = e.getBoundingClientRect(); return a.left < t.left - 1 || a.right > t.right + 1 || a.top < t.top - 1 || a.bottom > t.bottom + 1; }).map((e) => e.className + ":" + (e.dataset.zeile || e.dataset.testid || ""));
-      const ueberlauf = [...tab.querySelectorAll(".vgl-tafel .spr-pb, .vgl-raster")].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
-      return { tab: r(tab), kopf: r(tab.querySelector(".vgl-kopf")), netz: r(tab.querySelector(".vgl-netz")), ausserhalb: raus, ueberlauf, seitenScroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight], gegner: tab.dataset.gegner };
+      const wer = (e) => `${e.closest("[data-testid]")?.dataset.testid}: ${e.textContent.trim().slice(0, 40)}`;
+      const gekuerzt = [...tab.querySelectorAll("*")].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && ["hidden", "clip"].includes(getComputedStyle(e).overflowX)).map(wer);
+      const tafeln = [...tab.querySelectorAll(".vgl-tafel, .vgl-urteil, .vgl-karte, .vgl-dtab, .vgl-ptab")].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => `${wer(e)} +${e.scrollHeight - e.clientHeight}px`);
+      const ausserhalb = [...tab.querySelectorAll(".vgl-dz, .vgl-pz, .vgl-az, .vgl-uz, .vgl-wz, .vgl-tafel")].filter((e) => { const r = e.getBoundingClientRect(); const p = (e.closest(".vgl-tafel, .vgl-urteil") ?? tab).getBoundingClientRect(); return r.bottom > p.bottom + 1 || r.right > p.right + 1 || r.bottom > t.bottom + 1; }).map(wer);
+      return { seite: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight], tab: [Math.round(t.width), Math.round(t.height), Math.round(t.bottom)], gekuerzt: gekuerzt.slice(0, 15), tafeln, ausserhalb: ausserhalb.slice(0, 10) };
     });
-    console.log(w, JSON.stringify(mass));
-    await page.getByTestId("vergleich-ecke-fuehrung").hover();
-    await bild("2-ecke-gewaehlt");
-    await page.getByTestId("vergleich-wahl").click();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT, `3-auswahl-${w}.png`) });
-    const vorher = page.url();
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(800);
-    console.log(w, "Escape schließt nur die Auswahl:", page.url() === vorher && (await page.getByTestId("vergleich-auswahl").count()) === 0);
-    await page.getByTestId("vergleich-sortierung").first().click();
-    await bild("4-sortiert");
-    if (FREMD) {
-      await page.goto(url(FREMD, "compare"), { waitUntil: "domcontentloaded", timeout: 600000 });
-      await page.getByTestId("vergleich-listen").waitFor();
-      await page.waitForTimeout(2500);
-      await bild("5-fremder-nebel");
+    console.log(w, JSON.stringify(mass), fehler.length ? fehler.slice(0, 3) : "");
+    if (HOVER) {
+      await page.getByTestId(`vergleich-disziplin-${HOVER}`).hover();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(OUT, `${NAME}-hover-${w}.png`) });
     }
     await ctx.close();
   }

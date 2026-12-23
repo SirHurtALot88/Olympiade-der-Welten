@@ -47,7 +47,7 @@ export function OrderReorderEditor({ articleId, reorderedLabel }: { articleId: s
     <div className="bst-ek bst-reorder">
       {!open ? (
         <button type="button" className="bst-btn" onClick={() => setOpen(true)}>
-          Nachbestellt eintragen
+          Bestellt
         </button>
       ) : (
         <div className="bst-ek-form">

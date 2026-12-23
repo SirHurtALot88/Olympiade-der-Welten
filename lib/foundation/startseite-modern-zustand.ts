@@ -6,7 +6,7 @@
  *   (`getTeamMatchdayLineupDraft`, `getMatchdayLineupSideRequirements`, `getLineupDraftSideCounts`), also der
  *   gespeicherte Entwurf des aktuellen Spieltags.
  * - Gelegte Formkarte: `modifiers.d1/d2` des Entwurfs, sonst der Formplan (`formCardPlans`).
- * - Pflicht-Minuskarte: `buildFormCardSeasonUsageAudit` (dieselbe Zahl wie die Saisonende-Strafe).
+ * - Pflicht-Minuskarte: `minuskartenFristFuer` (nur an Spieltagen, an denen eine gelegt werden muss).
  * - Vertrag läuft aus: `laeuftMitDieserSaisonAus` (Endsaison = laufende Saison).
  * - Spieler der Saison: `baueMatchwinnerListe` (Bestenliste des Saisonstands).
  * Alles reine Lesefunktionen ohne React.
@@ -21,7 +21,7 @@ import {
   getTeamMatchdayLineupDraft,
 } from "@/lib/foundation/matchday-lineup-readiness";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
-import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer, minuskartenPflichtText } from "@/lib/lineups/minuskarten-frist";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
 import type { FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 
@@ -107,10 +107,9 @@ export function baueAbgeleiteteEntscheidungen(input: {
   gesamtSpieltage: number;
   saisonEnde: boolean;
 }): AbgeleiteteEntscheidung[] {
-  const { gameState, teamId, einsatz, formMoral, gespielteSpieltage, gesamtSpieltage, saisonEnde } = input;
+  const { gameState, teamId, einsatz, formMoral, saisonEnde } = input;
   const aus: AbgeleiteteEntscheidung[] = [];
   const nameVon = new Map(gameState.players.map((p) => [p.id, p.name] as const));
-  const verbleibend = Math.max(0, gesamtSpieltage - gespielteSpieltage);
 
   /* Einsatzliste unvollständig */
   if (einsatz && !saisonEnde && einsatz.offenePlaetze > 0) {
@@ -126,18 +125,11 @@ export function baueAbgeleiteteEntscheidungen(input: {
     });
   }
 
-  /* Pflicht-Minuskarte offen: ungespielte Minuskarten kosten am Saisonende Tabellenpunkte */
+  /* Minuskarte: nur, wenn heute eine gelegt werden muss (Chris, 22.12.) */
   if (!saisonEnde && getFormCardFlowStatus(gameState, teamId).hasPool) {
-    const zeile = buildFormCardSeasonUsageAudit(gameState, gameState.season.id).rows.find((r) => r.teamId === teamId);
-    if (zeile && zeile.unusedNegativeCards > 0) {
-      aus.push({
-        id: "minuskarte",
-        ton: verbleibend <= 3 ? "rot" : "gelb",
-        titel: zeile.unusedNegativeCards === 1 ? "Pflicht-Minuskarte offen" : `${zeile.unusedNegativeCards} Pflicht-Minuskarten offen`,
-        detail: `Strafe am Saisonende −${zeile.negativePenaltyPoints} Pkt · noch ${verbleibend} ${verbleibend === 1 ? "Spieltag" : "Spieltage"} Zeit`,
-        ziel: { art: "einsatzliste" },
-        zielText: "legen ›",
-      });
+    const pflicht = minuskartenPflichtText(minuskartenFristFuer(gameState, teamId));
+    if (pflicht) {
+      aus.push({ id: "minuskarte", ton: "rot", titel: pflicht.titel, detail: pflicht.satz, ziel: { art: "einsatzliste" }, zielText: "legen ›" });
     }
   }
 
@@ -193,7 +185,7 @@ export function baueAbgeleiteteEntscheidungen(input: {
  * die Inbox nennt die leere Einsatzliste „Lineup fehlt“, die abgeleitete Zeile „Einsatzliste leer“ (Abnahme 18.11.: beides stand da).
  */
 const SACHE_NACH_ID: Array<{ id: string; muster: RegExp }> = [
-  { id: "einsatzliste", muster: /lineup|einsatzliste|taktik/i },
+  { id: "einsatzliste", muster: /lineup|aufstellung|einsatzliste|taktik/i },
   { id: "minuskarte", muster: /minuskarte/i },
   { id: "vertraege", muster: /vertr.*(läuft|laufen|endet)/i },
 ];

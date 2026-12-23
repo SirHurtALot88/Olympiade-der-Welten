@@ -10,7 +10,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.07)));
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 158px - 5.1 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.07))));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -68,44 +68,6 @@
 .te-reiter small {
   font-size: 0.62em;
   letter-spacing: 0.06em;
-  color: var(--bc-stumm);
-}
-.te-kennzahlen {
-  display: flex;
-  gap: clamp(8px, 0.7vw, 16px);
-  align-items: stretch;
-}
-.te-kennzahlen > div {
-  min-width: clamp(84px, 6.4vw, 150px);
-  padding: 7px 14px 8px;
-  background: rgba(18, 24, 36, 0.72);
-  border: 1px solid var(--bc-linie);
-  border-top: 2px solid var(--bc-linie-2);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-.te-kennzahlen > div.is-warn {
-  border-top-color: var(--richtung-schlecht);
-}
-.te-kennzahlen em {
-  display: block;
-  font-style: normal;
-  font-size: var(--te-klein);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--bc-stumm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.te-kennzahlen strong {
-  display: inline-block;
-  font-size: clamp(24px, 1.7vw, 44px);
-  line-height: 1.05;
-  font-weight: 700;
-  color: var(--bc-creme);
-}
-.te-kennzahlen small {
-  margin-left: 6px;
-  font-size: var(--te-klein);
   color: var(--bc-stumm);
 }
 .te-sperre {
@@ -1033,71 +995,28 @@
   object-fit: contain;
 }
 
-/* ---------- Kopf im Seiten-Slot des Regiebands (ein Kopf statt zwei) ---------- */
+/* ---------- Reiter in der zweiten Kopfzeile, rechts neben den Kennzahlen ---------- */
 .te-slot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(8px, 1vw, 24px);
-  width: 100%;
   min-width: 0;
   font-size: var(--te-text);
   background: none;
 }
 .te-slot .te-reiter {
+  flex: none;
   align-items: center;
   padding-left: 0;
   gap: clamp(8px, 0.9vw, 20px);
 }
 .te-slot .te-reiter button {
   height: clamp(34px, 2.2vw, 52px);
-  font-size: clamp(14px, 0.85vw, 21px);
-}
-.te-slot .te-kennzahlen > div {
-  min-width: 0;
-  padding: 4px 12px 5px;
-}
-.te-slot .te-kennzahlen strong {
-  font-size: clamp(20px, 1.4vw, 36px);
-}
-.te-slot .te-kennzahlen em {
-  font-size: clamp(10px, 0.56vw, 15px);
-  letter-spacing: 0.08em;
-}
-.te-slot .te-kennzahlen strong {
-  font-size: clamp(18px, 1.05vw, 30px);
-}
-.te-slot .te-reiter button {
   font-size: clamp(13px, 0.72vw, 19px);
   letter-spacing: 0.08em;
 }
-@media (max-width: 2300px) {
-  .te-slot .te-kennzahlen small {
-    display: none;
-  }
-}
-@media (max-width: 1500px) {
-  .te-slot .te-kennzahlen > div:nth-child(5) {
-    display: none;
-  }
-}
 
-/* Layout-Reste 07.12.: Im Regieband war der Knopf „Zur Taktik“ gekappt (Band zu voll). Das Trainingszentrum steht schon
-   im Kopf der Trainingshalle („Trainingszentrum +2 %“), im Band ist es doppelt und fliegt dort raus; Reiter und Kennzahlen
-   rücken enger (em-Maße, gilt bei 1920, 2560 und 1710 gleich); der Knopf behält seine Breite. Nur Bänder mit Training-Kopf. */
-.te-slot .te-kennzahlen > div.is-zentrum {
-  display: none;
-}
-.fb-band:has(.te-slot) {
-  gap: 0.7em;
-}
-.fb-band:has(.te-slot) .foundation-subnav-item {
-  padding: 0.4em 0.42em;
-  letter-spacing: 0.07em;
-}
-.fb-band:has(.te-slot) .fb-rechts {
-  gap: 0.4em;
-}
+/* Layout-Reste 07.12.: Im Regieband war der Knopf „Zur Taktik“ gekappt (Band zu voll). Der Knopf behält seine Breite.
+   Nur Bänder mit Training-Kopf. */
 .fb-band:has(.te-slot) .fb-rechts .foundation-screen-action-button {
   flex: none;
   max-width: none;
@@ -1121,9 +1040,6 @@
 }
 .te .bc-seg button[aria-pressed="true"].is-marke::after {
   background: var(--richtung-gut);
-}
-.te-kennzahlen > div.is-wunsch {
-  border-top-color: var(--bc-acht);
 }
 .te-art--wunsch {
   border-color: var(--bc-acht);
@@ -1186,6 +1102,38 @@
   text-align: left;
   white-space: normal;
   pointer-events: none;
+}
+.te-tipp.is-schlicht {
+  display: block;
+  border-bottom: 0;
+}
+.te-tipp__tab {
+  border-collapse: collapse;
+  min-width: 14em;
+}
+.te-tipp__tab th {
+  padding: 1px 14px 1px 0;
+  color: var(--bc-leise);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.te-tipp__tab td {
+  padding: 1px 0;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.te-tipp__tab tr.is-summe th,
+.te-tipp__tab tr.is-summe td {
+  padding-top: 4px;
+  border-top: 1px solid var(--bc-linie-2);
+  color: var(--bc-tinte);
+}
+.te-tipp__regel {
+  margin: 6px 0 0;
+  max-width: 24em;
+  color: var(--bc-stumm);
 }
 .te-trans {
   display: flex;
@@ -1360,17 +1308,6 @@
   color: var(--bc-gold);
 }
 
-/* Das Band ist bei 1920 voll: die Reiter behalten ihre Breite (sonst schrumpfte der Block auf 36 px und die Kennzahlen lagen über
-   „Plan“ und „Gebäude“), dafür weichen die zwei seltensten Kennzahlen (Team-Stimmung, Verletzt; beide stehen auch in der Tabelle). */
-.te-slot .te-reiter {
-  flex: none;
-}
-@media (max-width: 2300px) {
-  .te-slot .te-kennzahlen > div:nth-child(n + 7) {
-    display: none;
-  }
-}
-
 /* Vorlieben im Reiter Kader (23.11.): zwei Lieblinge, eine ungeliebte Disziplin, kurz; das aktuelle Ziel ist hervorgehoben. */
 .te-vorl {
   display: inline-flex;
@@ -1392,4 +1329,39 @@
 .te-vorl b.is-ziel {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Legende unter den Tabellen (22.12.): Abstand zum Rand, sonst wird „Skala 0 bis …“ abgeschnitten. */
+.te-tafel > .sb-legende {
+  flex: none;
+  padding: 4px 14px 6px;
+}
+
+/* 22.12. (K8): Schwerpunkt höchstens zweizeilig (Disziplin, Weg und Bremse oben, Attribute darunter) mit Luft zur nächsten Zeile. */
+.te-tbl .te-ziel {
+  row-gap: 4px;
+  padding: 3px 0;
+}
+/* Namen dürfen umbrechen; Belastung und Vorlieben brechen bei wenig Platz um, statt in die Nachbarspalte zu laufen (1512/1710). */
+.te-tbl .te-sp strong,
+.te-tbl .te-sp small {
+  white-space: normal;
+}
+.te-tbl .te-sp strong {
+  font-size: 1.1em;
+  line-height: 1.05;
+}
+.te-tbl .te-sp strong .bc-name {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+  max-width: none;
+}
+.te-tbl .te-bel,
+.te-tbl .te-vorl {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.te-tbl .te-bel__skala {
+  min-width: 56px;
 }

@@ -9,6 +9,7 @@
 // festen Fixture ueber `vitest` (node-Umgebung, kein jsdom) direkt pruefbar. Siehe
 // tests/lineup-candidate-model.test.ts.
 
+import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { LegacyLineupLabPlayerOption, LegacyLineupLabSlot } from "@/lib/lineups/legacy-lineup-lab";
 import type { LegacyLineupPreviewResult, LegacyLineupScoreResult } from "@/lib/lineups/legacy-lineup-types";
 import {
@@ -283,8 +284,8 @@ export function buildLineupFlowSummary(input: {
         }
       : captainBudgetExceeded
         ? {
-            label: "Captain-Limit prüfen",
-            detail: `${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit} Saison-Captains`,
+            label: "Kapitäns-Limit prüfen",
+            detail: `${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit} Saison-Kapitäne`,
             tone: "blocked" as const,
           }
         : moraleAtRiskCount > 0 && moraleNetDelta < 0
@@ -298,13 +299,13 @@ export function buildLineupFlowSummary(input: {
               label: "Lineup speichern",
               detail:
                 missingCaptainCount > 0
-                  ? `Slots voll · Captain optional (${missingCaptainCount} offen)`
-                  : "Slots voll · Captain gesetzt · bereit für den Matchday-Save",
+                  ? `Slots voll · Kapitän optional (${missingCaptainCount} offen)`
+                  : "Slots voll · Kapitän gesetzt · bereit für den Matchday-Save",
               tone: "ready" as const,
             }
           : {
               label: hasDraft ? "Bereit für Arena" : "Preview prüfen",
-              detail: hasDraft ? "Gespeicherter Draft liegt vor" : "Optional Preview berechnen oder direkt speichern",
+              detail: hasDraft ? "Gespeicherte Aufstellung liegt vor" : "Optional Preview berechnen oder direkt speichern",
               tone: "ready" as const,
             };
 
@@ -387,7 +388,7 @@ export function buildLineupMiniAudit(input: {
   }
   items.push({
     key: "captain",
-    label: "Captain",
+    label: "Kapitän",
     detail: captainBudgetExceeded
       ? `${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit} Limit`
       : !captains.d1 && !captains.d2
@@ -495,8 +496,10 @@ export function buildSlotIssuesByKey(input: {
   duplicateSelectionIds: Set<string>;
   moraleDecisionsByActivePlayerId: Map<string, LineupMoraleDecision[]>;
   activeSlotKey: string | null;
+  /** Risikokurve des Spielstands fuer den Hinweistext (`context.verletzungsQuote`). */
+  verletzungsQuote?: VerletzungsQuote;
 }): Map<string, LineupSlotIssue[]> {
-  const { slots, selections, playerOptions, rosterCardByActivePlayerId, slotPreviewByKey, duplicateSelectionIds, moraleDecisionsByActivePlayerId, activeSlotKey } = input;
+  const { slots, selections, playerOptions, rosterCardByActivePlayerId, slotPreviewByKey, duplicateSelectionIds, moraleDecisionsByActivePlayerId, activeSlotKey, verletzungsQuote } = input;
 
   return new Map(
     slots.map((slot) => {
@@ -564,8 +567,8 @@ export function buildSlotIssuesByKey(input: {
           tone: "warning",
           label: "Fatigue-Risiko",
           detail: ersatz
-            ? `${formatFatigueImpactDetail(selectedOption?.fatigueCount)}: frischer waere ${ersatz.name} (Fatigue ${ersatz.fatigue}).`
-            : `${formatFatigueImpactDetail(selectedOption?.fatigueCount)}: eher rotieren oder Team-Einsatz senken.`,
+            ? `${formatFatigueImpactDetail(selectedOption?.fatigueCount, verletzungsQuote)}: frischer wäre ${ersatz.name} (Fatigue ${ersatz.fatigue}).`
+            : `${formatFatigueImpactDetail(selectedOption?.fatigueCount, verletzungsQuote)}: eher rotieren oder Team-Einsatz senken.`,
         });
       }
       const firstWarning = slotPreview?.projected.warnings[0];
@@ -580,7 +583,7 @@ export function buildSlotIssuesByKey(input: {
         issues.push({
           tone: decision.fulfilled ? "ready" : "warning",
           label: decision.fulfilled ? "Forderung erfüllt" : "Forderung offen",
-          detail: `${decision.playerName}: ${decision.label} (${formatMoraleDelta(decision.moraleDelta)} Moral)`,
+          detail: `${decision.playerName}: ${decision.label === "Captain-Rolle" ? "Kapitäns-Rolle" : decision.label} (${formatMoraleDelta(decision.moraleDelta)} Moral)`,
         });
       }
 
@@ -620,7 +623,7 @@ export function buildLineupSaveCta(input: {
     blockers.push(`${openSlots} Slot${openSlots === 1 ? "" : "s"} offen`);
   }
   if (captainBudgetExceeded) {
-    blockers.push(`Captain-Limit ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
+    blockers.push(`Kapitäns-Limit ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
   }
   if (duplicateSelectionsCount > 0) {
     blockers.push(`${duplicateSelectionsCount} Konflikt${duplicateSelectionsCount === 1 ? "" : "e"}`);
@@ -630,17 +633,17 @@ export function buildLineupSaveCta(input: {
     return {
       tone: "ready" as const,
       label: "Arena bereit",
-      detail: "Draft ist gespeichert und kann direkt in die Arena gehen.",
+      detail: "Aufstellung ist gespeichert und kann direkt in die Arena gehen.",
       buttonLabel: "Arena bereit",
     };
   }
 
   if (lineupReadyToSave) {
     const allDeployedHint = allAvailablePlayersDeployed && openSlots > 0
-      ? "Alle Spieler eingesetzt · Formkarte & Captain optional."
+      ? "Alle Spieler eingesetzt · Formkarte & Kapitän optional."
       : !captains.d1 && !captains.d2
-        ? "Slots voll, keine Konflikte. Captains sind optional und können gespart werden."
-        : "Slots voll, Captain-Plan passt, keine Konflikte mehr.";
+        ? "Slots voll, keine Konflikte. Kapitäne sind optional und können gespart werden."
+        : "Slots voll, Kapitäns-Plan passt, keine Konflikte mehr.";
     return {
       tone: "ready" as const,
       label: "Lineup bereit speichern",
@@ -681,7 +684,7 @@ export function formatLineupHintLabel(value: string) {
     return "Hinweis";
   }
   if (normalized.includes("captain")) {
-    return "Captain prüfen";
+    return "Kapitän prüfen";
   }
   if (normalized.includes("fatigue") || normalized.includes("ersch")) {
     if (normalized.includes("kostet bereits")) {

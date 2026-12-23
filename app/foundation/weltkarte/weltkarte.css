@@ -1,0 +1,165 @@
+/*
+ * WELTKARTE (23.12.). Vorlage: die abgenommene Kartenskizze. Rahmen und Tafel in den Farben und Schriften des Spiels
+ * (`--bc-*`), die Karte selbst im Pergament-Ton. Alles in em, die Wurzel setzt die Schriftgröße: sie wächst mit dem Fenster.
+ *
+ * Alle Klassen beginnen mit `wkarte`. Dieses Blatt bleibt nach dem Verlassen der Karte geladen; mit `.wk` (so hieß es
+ * bis zum 23.12.) traf es jedes Wertkästchen der App. Wächter: `tests/css-klassen-kollision.test.ts`.
+ */
+.wkarte {
+  --wkarte-tinte: #4a3623;
+  --wkarte-tafel: #10151f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 560px);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
+  box-sizing: border-box;
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r);
+  overflow: hidden;
+  background: var(--bc-grund);
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: clamp(12px, min(0.76vw, 1.4vh), 24px);
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+  /* So sah die abgenommene Karte aus, als sie diese zwei Werte noch vom Wertkästchen erbte. */
+  padding: 0 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+.wkarte button { font: inherit; color: inherit; cursor: pointer; }
+.wkarte h2 { font-family: var(--bc-haus); font-weight: 700; font-style: italic; margin: 0; padding: 0 0.2em 0 0; }
+.wkarte h3 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.14em; color: var(--bc-stumm); font-weight: 700; margin: 1.2em 0 0.45em; }
+
+/* Kopf */
+.wkarte-kopf { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.4em; padding: 0.6em 1em 0.65em; border-bottom: 1px solid var(--bc-linie); }
+.wkarte-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35em 0.45em; min-width: 0; }
+.wkarte-ul { font-size: 0.78em; letter-spacing: 0.16em; color: var(--bc-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; margin-right: 0.2em; }
+.wkarte .wkarte-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: 1px solid var(--bc-linie-2);
+  background: var(--bc-flaeche-2);
+  border-radius: 999px;
+  padding: 0.2em 0.85em 0.25em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wkarte .wkarte-chip:hover { border-color: var(--bc-gold); }
+.wkarte .wkarte-chip.an { background: var(--bc-gold); border-color: var(--bc-gold); color: #1a1408; }
+.wkarte .wkarte-chip i { font-style: normal; font-weight: 500; opacity: 0.65; font-size: 0.86em; }
+.wkarte .wkarte-chip.klein { font-size: 0.92em; padding: 0.15em 0.65em 0.2em; }
+/* Alle Völker in einer Zeile: enger setzen, erst auf schmalen Fenstern umbrechen. */
+.wkarte-voelker { gap: 0.3em; }
+.wkarte .wkarte-voelker .wkarte-chip { font-size: 0.86em; padding: 0.15em 0.55em 0.2em; gap: 0.25em; }
+
+/* Karte */
+.wkarte-karte { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #3a3122; cursor: grab; user-select: none; touch-action: none; }
+.wkarte-karte[data-zieht] { cursor: grabbing; }
+.wkarte-welt { position: absolute; left: 0; top: 0; width: 2400px; height: 1600px; transform-origin: 0 0; }
+.wkarte-welt img { position: absolute; inset: 0; width: 2400px; height: 1600px; max-width: none; display: block; pointer-events: none; }
+.wkarte-ov { position: absolute; inset: 0; width: 2400px; height: 1600px; overflow: visible; }
+.wkarte-laedt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.2em; color: var(--bc-creme); background: #3a3122; }
+.wkarte-knoepfe { position: absolute; left: 0.6em; bottom: 0.6em; display: flex; gap: 0.3em; z-index: 1; cursor: default; padding: 0.3em; border-radius: 0.8em; background: #d9c79c; }
+.wkarte .wkarte-knoepfe button { min-width: 2.4em; height: 2.4em; border-radius: 0.6em; border: 1px solid #6b5a3c; background: #f1e3bf; color: #3b2a14; font-size: 1.05em; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.wkarte .wkarte-knoepfe button.t { padding: 0 0.9em; font-size: 0.95em; height: 2.65em; }
+
+/* Karte: Schrift */
+.wkarte-geb {
+  font-family: var(--bc-haus);
+  font-weight: 700;
+  font-style: italic;
+  fill: #3b2815;
+  opacity: 0.78;
+  letter-spacing: 3px;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: #ecdcb8;
+  stroke-opacity: 0.55;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+}
+.wkarte-geb.klein { letter-spacing: 1.5px; opacity: 0.72; }
+.wkarte-geb.wasser { fill: #2c5560; stroke: #c9d6cc; letter-spacing: 4px; }
+.wkarte-geb.dunkel { fill: #ffd9a8; stroke: #2a1a1c; stroke-opacity: 0.8; }
+.wkarte-geb.rand { fill: #e9dcff; stroke: #1c1233; stroke-opacity: 0.8; }
+.wkarte-geb:hover,
+.wkarte-geb.sel,
+.wkarte-geb:focus-visible { opacity: 1; fill: #8a1f10; outline: none; }
+.wkarte-geb.wasser:hover,
+.wkarte-geb.wasser.sel,
+.wkarte-geb.wasser:focus-visible { fill: #0d3b52; }
+.wkarte-geb.dunkel:hover,
+.wkarte-geb.dunkel.sel,
+.wkarte-geb.dunkel:focus-visible,
+.wkarte-geb.rand:hover,
+.wkarte-geb.rand.sel,
+.wkarte-geb.rand:focus-visible { fill: #fff; }
+
+/* Ortszeichen (Karte und Legende) */
+.wkarte-ort { cursor: pointer; }
+/* Kein Kasten um das Angeklickte: die Auswahl zeigt der rote Ring bzw. die rote Schrift. */
+.wkarte-ov [data-id]:focus,
+.wkarte-ov [data-id]:focus-visible { outline: none; }
+.wkarte-ort .wkarte-k { transform: scale(var(--k, 1)); }
+.wkarte-ort .wkarte-sch { fill: #f7edd3; stroke: var(--wkarte-tinte); stroke-width: 2; }
+.wkarte-ort.hof .wkarte-sch { fill: #f3cf5e; stroke: #3b2815; stroke-width: 2.4; }
+.wkarte-ort.tief .wkarte-sch { fill: #cfe6ea; stroke: #1f5566; }
+.wkarte-ort.tor .wkarte-sch { fill: #3a1410; stroke: #ff8a4a; }
+.wkarte-ort.rand .wkarte-sch { fill: #2a1c48; stroke: #d9c8ff; }
+.wkarte-ort.traum .wkarte-sch { fill: #ece6f4; stroke: #5a4a7a; }
+.wkarte-ort .wkarte-zei { fill: var(--wkarte-tinte); stroke: none; }
+.wkarte-ort .wkarte-strich { fill: none; stroke: var(--wkarte-tinte); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.wkarte-ort .wkarte-frage { font-family: var(--bc-haus); font-size: 19px; font-weight: 700; }
+.wkarte-ort.tief .wkarte-strich { stroke: #1f5566; }
+.wkarte-ort.tor .wkarte-strich { stroke: #ffb27a; }
+.wkarte-ort.rand .wkarte-strich { stroke: #e6dcff; }
+.wkarte-ort.rand .wkarte-zei { fill: #e6dcff; }
+.wkarte-ort.traum .wkarte-strich { stroke: #5a4a7a; }
+.wkarte-ort .wkarte-lb { font-family: var(--bc-zahl); font-weight: 600; font-size: 22px; fill: #2a1b0c; paint-order: stroke; stroke: #f3e6c6; stroke-width: 5px; stroke-linejoin: round; letter-spacing: 0.2px; }
+.wkarte-ort.g1 .wkarte-lb { font-size: 25px; }
+.wkarte-ort.hof .wkarte-lb { font-family: var(--bc-haus); font-weight: 700; font-style: italic; font-size: 25px; letter-spacing: 0.4px; }
+.wkarte-ort.g2 .wkarte-lb { display: none; }
+.wkarte-karte[data-nah] .wkarte-ort.g2 .wkarte-lb,
+.wkarte-ort.g2:hover .wkarte-lb,
+.wkarte-ort.g2:focus-visible .wkarte-lb,
+.wkarte-ort.g2.sel .wkarte-lb,
+.wkarte-ov.gefiltert .wkarte-ort.g2.treffer .wkarte-lb { display: block; }
+.wkarte-ort .wkarte-ring { fill: none; stroke: #b3261a; stroke-width: 3.5; display: none; }
+.wkarte-ort.sel .wkarte-ring,
+.wkarte-ort:focus-visible .wkarte-ring { display: block; }
+.wkarte-ort:hover .wkarte-sch { stroke-width: 3.4; }
+.wkarte-ov.gefiltert .wkarte-ort:not(.treffer):not(.sel) { opacity: 0.16; }
+.wkarte-ov.gefiltert .wkarte-geb:not(.treffer):not(.sel) { opacity: 0.2; }
+.wkarte-ov.gefiltert .wkarte-geb.treffer { opacity: 1; }
+.wkarte-deko { font-family: var(--bc-haus); font-weight: 700; font-style: italic; fill: #3b2815; text-anchor: middle; pointer-events: none; }
+.wkarte-deko.k { font-family: var(--bc-zahl); font-style: normal; font-weight: 600; letter-spacing: 1px; }
+
+/* Tafel rechts */
+.wkarte-tafel { background: var(--wkarte-tafel); border-left: 1px solid var(--bc-linie); overflow-y: auto; min-height: 0; padding: 1em 1.1em 1.3em; }
+.wkarte h2 { font-size: 1.95em; line-height: 1.05; margin: 0.1em 0 0.2em; color: var(--bc-creme); }
+/* Seitentitel im Kopf: kleiner als die Überschrift der Tafel. Die h1 der Seite trägt die Schale. */
+.wkarte h2.wkarte-titel { font-size: 1.55em; line-height: 1.2; margin: 0 0.7em 0 0; white-space: nowrap; }
+.wkarte-art { color: var(--bc-leise); font-size: 1.02em; line-height: 1.3; }
+.wkarte-satz { font-size: 1.2em; line-height: 1.3; margin: 0.6em 0 0.1em; }
+.wkarte-klein { color: var(--bc-leise); line-height: 1.3; }
+.wkarte-liste { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.wkarte-name { display: inline-block; background: var(--bc-flaeche-3); border: 1px solid transparent; border-radius: 0.4em; padding: 0.15em 0.55em 0.2em; white-space: nowrap; }
+.wkarte button.wkarte-name.link { color: var(--bc-creme); text-decoration: underline; text-decoration-color: rgba(240, 195, 90, 0.6); text-underline-offset: 0.2em; }
+.wkarte button.wkarte-name.link:hover { color: var(--bc-gold); border-color: var(--bc-gold); }
+.wkarte .wkarte-zurueck { border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 0.5em; padding: 0.2em 0.8em 0.25em; font-size: 0.92em; margin-bottom: 0.7em; }
+.wkarte-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35em 0.8em; }
+.wkarte-legende div { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.wkarte-legende svg { flex: none; cursor: default; }
+.wkarte-zahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; margin: 0.8em 0 0.2em; }
+.wkarte-zahlen div { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 0.55em; padding: 0.45em 0.5em 0.55em; text-align: center; font-size: 0.88em; color: var(--bc-leise); line-height: 1.15; }
+.wkarte-zahlen b { display: block; font-family: var(--bc-haus); font-style: italic; font-size: 1.9em; color: var(--bc-tinte); padding-right: 0.15em; }
+
+/* Schmale Fenster: Tafel unter die Karte. */
+@media (max-width: 1100px) {
+  .wkarte { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 60vh auto; height: auto; }
+  .wkarte-tafel { border-left: 0; border-top: 1px solid var(--bc-linie); }
+}

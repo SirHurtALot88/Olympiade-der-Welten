@@ -23,6 +23,8 @@ import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eig
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
+import { verletzungsAngabeFuer, type VerletzungsAngabe } from "@/lib/verletzung/verletzungs-anzeige";
+import { nebelKorb } from "@/lib/foundation/nebel-korb";
 
 /* ------------------------------------------------------------------ Achsen und Attribute */
 
@@ -72,7 +74,9 @@ export function achseVonAttribut(attribut: PlayerGeneratorAttributeKey): AchseId
  * jede Tafel grobe Bereiche, und Ränge dürfen keine verdeckten Werte verraten (Chris 18.11., wie im
  * vorhandenen Scouting-System: `buildScoutedDisciplineTiers`, `maskForeignAttributeStats`).
  */
-export function hatNebel(data: { attributeVisibility: string; revealConfidencePct?: number | null }): boolean {
+export function hatNebel(data: { attributeVisibility: string; revealConfidencePct?: number | null; scoutSpannen?: { stufe: number } | null }): boolean {
+  // Scouting-Spannen: erst voll aufgedeckt (Stufe 5) ist nichts mehr verdeckt.
+  if (data.scoutSpannen) return data.scoutSpannen.stufe < 5;
   if (data.attributeVisibility === "exact") return false;
   // Voll aufgedeckt (gescoutet) = exakt, kein Nebel mehr.
   return (data.revealConfidencePct ?? 0) < 100;
@@ -82,7 +86,7 @@ export function hatNebel(data: { attributeVisibility: string; revealConfidencePc
  * Breite der Bereiche im Nebel (Chris 18.11.): unbekannt = 10er-Stufe, beobachtet = 5er-Stufe, gescoutet = exakt.
  * Die Stufe folgt der Aufdeckung (`revealConfidencePct`); ab 40 % gilt der Spieler als beobachtet.
  */
-export function nebelBreite(data: { attributeVisibility: string; revealConfidencePct?: number | null }): 0 | 5 | 10 {
+export function nebelBreite(data: { attributeVisibility: string; revealConfidencePct?: number | null; scoutSpannen?: { stufe: number } | null }): 0 | 5 | 10 {
   if (!hatNebel(data)) return 0;
   return (data.revealConfidencePct ?? 0) >= 40 ? 5 : 10;
 }
@@ -91,8 +95,8 @@ export function nebelBreite(data: { attributeVisibility: string; revealConfidenc
 export function grobBereich(wert: number | null | undefined, breite: 5 | 10 | 0 = 10): string | null {
   if (wert == null || !Number.isFinite(wert)) return null;
   if (breite === 0) return String(Math.round(wert));
-  const unten = Math.max(0, Math.floor(wert / breite) * breite);
-  return `${unten}–${unten + breite - 1}`;
+  const { von, bis } = nebelKorb(wert, breite);
+  return `${von}–${bis}`;
 }
 
 /** Grobe Rangeinordnung statt exaktem Rang (Nebel). */
@@ -189,8 +193,10 @@ export function attributWerteAusDaten(
 
 export type VerletzungsAnzeige = {
   verletzt: boolean;
-  /** "verletzt · nicht einsetzbar · noch N Spieltage" (rot) oder null. */
+  /** "verletzt · nicht einsetzbar · noch N Spieltage" bzw. mit Namen "verletzt · Kreuzbandriss · noch N Spieltage" (rot) oder null. */
   text: string | null;
+  /** V3: Name, Schwere, Ursache und Restdauer der laufenden Verletzung; null ohne benannte Verletzung. */
+  angabe: VerletzungsAngabe | null;
   nochSpieltage: number | null;
   bisSpieltag: string | null;
   /** Genesen, aber noch im Erholungsfenster. */
@@ -209,7 +215,7 @@ function matchdayIndex(gameState: GameState | null | undefined, matchdayId: stri
  * und Validator); „noch N Spieltage" zählt vom nächsten ungespielten Spieltag bis `injuryUntilMatchday` einschließlich.
  */
 export function bestimmeVerletzung(
-  data: Pick<PlayerDetailDrawerData, "availability" | "injuryHistoryRows">,
+  data: Pick<PlayerDetailDrawerData, "availability" | "injuryHistoryRows"> & { playerId?: string },
   gameState?: GameState | null,
 ): VerletzungsAnzeige {
   const verfuegbarkeit = data.availability;
@@ -226,14 +232,19 @@ export function bestimmeVerletzung(
       noch = Math.max(1, bis - naechster + 1);
     }
   }
+  const angabe = verletzt && data.playerId ? verletzungsAngabeFuer(gameState, data.playerId) : null;
+  if (angabe) noch = angabe.restSpieltage;
   const letzte = verletzt ? data.injuryHistoryRows?.[0] : null;
-  const halbe = (letzte?.disciplines ?? []).map((disziplin) => ({ disziplinId: disziplin.disciplineId, name: disziplin.name }));
-  const text = verletzt
-    ? `verletzt · nicht einsetzbar${noch != null ? ` · noch ${noch} ${noch === 1 ? "Spieltag" : "Spieltage"}` : ""}`
-    : null;
+  const halbe = ((letzte?.ohneAbzug ? [] : letzte?.disciplines) ?? []).map((disziplin) => ({ disziplinId: disziplin.disciplineId, name: disziplin.name }));
+  const text = !verletzt
+    ? null
+    : angabe
+      ? `verletzt · ${angabe.kurz}`
+      : `verletzt · nicht einsetzbar${noch != null ? ` · noch ${noch} ${noch === 1 ? "Spieltag" : "Spieltage"}` : ""}`;
   return {
     verletzt,
     text,
+    angabe,
     nochSpieltage: noch,
     bisSpieltag: verletzt ? verfuegbarkeit.injuryUntilMatchday : null,
     genesend,
@@ -256,7 +267,7 @@ export type EinsatzHinweis = {
   text: string;
 };
 
-function spieltagNummer(matchdayId: string | null | undefined): number | null {
+export function spieltagNummer(matchdayId: string | null | undefined): number | null {
   const treffer = matchdayId?.match(/(\d+)$/);
   return treffer ? Number(treffer[1]) : null;
 }
@@ -269,6 +280,7 @@ export function bestimmeEinsatzHinweis(input: {
     seasonId?: string;
     matchdayId: string;
     unavailableUntil?: string | null;
+    ohneAbzug?: boolean;
     disciplines: Array<{ disciplineId: string }>;
   }>;
   /** Hat die Form an diesem Spieltag eine Verletzungs-Bremse getragen (`bremse.art === "verletzung"`)? */
@@ -278,7 +290,7 @@ export function bestimmeEinsatzHinweis(input: {
   for (const zeile of input.injuryHistoryRows) {
     if (input.seasonId && zeile.seasonId && zeile.seasonId !== input.seasonId) continue;
     if (zeile.matchdayId === input.matchdayId && zeile.disciplines.some((d) => d.disciplineId === input.disziplinId)) {
-      return { art: "verletzt-hier", text: "verletzt sich hier · × 50 %" };
+      return { art: "verletzt-hier", text: zeile.ohneAbzug ? "verletzt sich hier" : "verletzt sich hier · × 50 %" };
     }
   }
   if (nummer != null) {
@@ -553,7 +565,7 @@ export function baueMatchdayPpReihe(gameState: GameState, playerId: string): PpS
       jeSpieltag.get(eintrag.matchdayId) ??
       ({
         matchdayId: eintrag.matchdayId,
-        nummer: Number(eintrag.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null,
+        nummer: spieltagNummer(eintrag.matchdayId),
         eintraege: [],
         summe: 0,
       } satisfies PpSpieltag);
@@ -584,7 +596,7 @@ export type ExperteIn = {
 
 /** Die besten Disziplinen des Spielers (nach Eignung), mit Primär-/Nebenweg. Im Nebel leer. */
 export function bestimmeExperte(
-  data: Pick<PlayerDetailDrawerData, "disciplineValues" | "attributeStats" | "attributeVisibility">,
+  data: Pick<PlayerDetailDrawerData, "disciplineValues" | "attributeStats" | "attributeVisibility" | "scoutSpannen">,
   anzahl = 4,
 ): ExperteIn[] {
   if (hatNebel(data)) return [];

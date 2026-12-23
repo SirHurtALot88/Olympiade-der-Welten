@@ -103,7 +103,8 @@ describe("Vertraege Host / CSS / Motor", () => {
   const stage = readFileSync(path.join(wurzel, "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
   it("neues Spiel (Spieltag + Disziplin) legt die Arena wieder als Vollflaeche", () => {
     expect(buehne).toMatch(/if \(vorliebeFuer !== spielKennung\) \{\s*setVorliebeFuer\(spielKennung\);\s*setVorliebe\(true\);/);
-    expect(host).toContain("spielKennung={vorstellungsSchluessel}");
+    // Ohne Sprung zum Ergebnisbild bleibt die Kennung je Spiel; „Genauer ansehen“ haengt seine Nummer an und holt die Vollflaeche zurueck.
+    expect(host).toContain("spielKennung={spieltag.direktZumErgebnis ? `${vorstellungsSchluessel}#${spieltag.direktZumErgebnis}` : vorstellungsSchluessel}");
   });
   it("kein alter Kasten „Battle Arena · …“ mit eigenem Quick-Sim ueber der Buehne", () => {
     expect(host).not.toContain("oly-arena-spieltag-quicksim");
@@ -121,11 +122,12 @@ describe("Vertraege Host / CSS / Motor", () => {
   it("Weiter zu Disziplin 2 haengt an der Kopfleiste der Vollflaeche (erst nach dem Spielende)", () => {
     // Seit 13.12. sitzt der Knopf in ArenaSpielende (Hauptknopf nach dem Spielende), der Host haengt ihn nur ein.
     const spielende = readFileSync(path.join(wurzel, "app/foundation/battle-arena/ArenaSpielende.tsx"), "utf8");
-    expect(spielende).toContain('data-testid="oly-arena-buehne-weiter"');
+    expect(spielende).toContain('const kennung = unten ? "oly-arena-seite" : "oly-arena-buehne";');
+    expect(spielende).toContain("data-testid={`${kennung}-weiter`}");
     expect(host).toContain("<SpielendeWeiterKnopf");
     expect(host).toMatch(/const spielEnde = endeInfo != null && endeInfo\.disziplin === disziplin;/);
     expect(host).toMatch(/const weiterKnopf = spielEnde \? \(spieltag\.weiter \?\? null\) : null;/);
-    expect(stage).toContain("weiter: weiterZuZweiter,");
+    expect(stage).toContain("weiter: weiterKnopfEingabe,");
   });
 
   it("Motor: scharfe Leinwand fuer #cv und die Mini-DM-Buehne, logische Groesse bleibt 1240x470", () => {
@@ -144,5 +146,15 @@ describe("Vertraege Host / CSS / Motor", () => {
     const css = readFileSync(path.join(wurzel2, "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
     expect(css).toContain("flex-wrap:nowrap;white-space:nowrap");
     expect(css).toContain("@media (max-width:2300px)");
+  });
+});
+
+describe("Ersatzweg ohne Motor (22.12.)", () => {
+  it("die Buehne laedt ihre Gestaltung selbst, mit derselben Datei wie die Motor-Huelle", () => {
+    const lies = (datei: string) => readFileSync(path.join(process.cwd(), datei), "utf8");
+    const buehne = lies("app/foundation/battle-arena/ArenaVollflaecheBuehne.tsx");
+    expect(buehne).toContain('const BUEHNE_STYLESHEET = "/mockups/battle-mode.css"');
+    expect(buehne).toContain('import "./arena-hud-erlebnis.css"');
+    expect(lies("public/mockups/battle-mode.html")).toContain('href="battle-mode.css"');
   });
 });

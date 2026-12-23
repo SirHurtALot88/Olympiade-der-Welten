@@ -66,7 +66,7 @@ describe("foundation lineup ui contract", () => {
     expect(clientText).toContain("candidateGroups={focusV2CandidateGroups}");
     expect(clientText).toContain("nextOpenSlotKey");
     expect(clientText).toContain("Formkarten");
-    expect(clientText).toContain("assignFormCardToCell");
+    expect(clientText).toContain("assignDisciplineFormCardFromLineup");
     expect(clientText).toContain('event.code === "ArrowUp"');
     expect(clientText).toContain('event.code === "ArrowDown"');
     expect(clientText).toContain("lineup-v2-arena-handoff");

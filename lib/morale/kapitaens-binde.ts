@@ -12,7 +12,7 @@
  */
 import type { GameState, Player, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
-import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { getCachedPlayerRatingContractMap, mvsBetrag } from "@/lib/foundation/player-rating-contract";
 import { getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
   alteKapitaensEffekte,
@@ -90,6 +90,46 @@ export function kapitaensLageVon(gameState: GameState, teamId: string): Kapitaen
 
 export type KapitaensVorschlag = { kapitaen: Player; vize: Player | null; kapitaenProfil: KapitaensProfil; kombiniert: KapitaensProfil };
 
+/**
+ * FIT FUER DIE BINDE: der Stand VOR dem Spieltag. Wer sich AN diesem Spieltag verletzt, ist in D1 gelaufen und behaelt die Binde fuer den
+ * ganzen Spieltag -- so hat der Arena-Vorlauf beide Disziplinen gerechnet. Ohne das wechselte die Binde nach der Buchung von D1 zum Vize,
+ * und D2 passte nicht mehr zum Vorlauf (`arena_eingabe_divergenz`). Verletzungen aus Vorspieltagen und Kartensperren zaehlen wie bisher.
+ */
+function istFuerBindeFit(gameState: GameState, playerId: string, teamId: string, matchdayId: string): boolean {
+  if (istEinsetzbar(gameState, playerId, teamId, matchdayId)) return true;
+  const eintraege = gameState.seasonState.playerAvailabilityState ?? [];
+  const ohneHeute = eintraege.filter((e) => !(e.playerId === playerId && e.injuredAtMatchdayId === matchdayId));
+  if (ohneHeute.length === eintraege.length) return false;
+  return istEinsetzbar({ ...gameState, seasonState: { ...gameState.seasonState, playerAvailabilityState: ohneHeute } }, playerId, teamId, matchdayId);
+}
+
+type VizeKandidat = { p: Player; profil: KapitaensProfil; fit: boolean };
+
+/** Vize = der Spieler, mit dem die gewichtete Summe des kombinierten Profils am hoechsten ist (Gleichstand: Name). */
+function besterVize(kapitaenProfil: KapitaensProfil, andere: VizeKandidat[], gewichte: ReturnType<typeof kapitaensGewichte>): { p: Player; kombiniert: KapitaensProfil; wert: number } | null {
+  let vize: { p: Player; kombiniert: KapitaensProfil; wert: number } | null = null;
+  for (const x of andere) {
+    const kombiniert = kombiniereMitVize(kapitaenProfil, x.profil, x.p.name);
+    const wert = gewichteteKapitaensSumme(kombiniert, gewichte) + (x.fit ? 0 : -0.01);
+    if (!vize || wert > vize.wert + 1e-9 || (Math.abs(wert - vize.wert) < 1e-9 && x.p.name.localeCompare(vize.p.name, "de") < 0)) {
+      vize = { p: x.p, kombiniert, wert };
+    }
+  }
+  return vize;
+}
+
+/** Vorschlag fuer den Vize zu einem schon gewaehlten Kapitaen (Frage direkt nach dem Ernennen). */
+export function kapitaensVizeVorschlag(gameState: GameState, teamId: string, kapitaenId: string): Player | null {
+  const kader = kaderVon(gameState, teamId);
+  const kap = kader.find((p) => p.id === kapitaenId);
+  if (!kap) return null;
+  const md = naechsterSpieltag(gameState);
+  const andere = kader
+    .filter((p) => p.id !== kapitaenId)
+    .map((p) => ({ p, profil: kapitaensProfilVon(gameState, teamId, p), fit: md ? istFuerBindeFit(gameState, p.id, teamId, md) : true }));
+  return besterVize(kapitaensProfilVon(gameState, teamId, kap), andere, kapitaensGewichte(kapitaensLageVon(gameState, teamId)))?.p ?? null;
+}
+
 const vorschlagCache = new WeakMap<object, Map<string, KapitaensVorschlag | null>>();
 
 /**
@@ -111,7 +151,7 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
     return null;
   }
   const md = naechsterSpieltag(gameState);
-  const fit = (p: Player) => (md ? istEinsetzbar(gameState, p.id, teamId, md) : true);
+  const fit = (p: Player) => (md ? istFuerBindeFit(gameState, p.id, teamId, md) : true);
   const gewichte = kapitaensGewichte(kapitaensLageVon(gameState, teamId));
   const profile = kader.map((p) => ({ p, profil: kapitaensProfilVon(gameState, teamId, p), fit: fit(p) }));
   // PERSOENLICHKEIT (16.12., Chris: Fuehrung fliesst in die Kapitaenswahl): mit Regel "neu" zaehlt der Zuschlag aus Fuehrung (und halb Teamgeist)
@@ -121,14 +161,7 @@ export function kapitaensVorschlag(gameState: GameState, teamId: string, opts: {
     .map((x) => ({ ...x, wert: gewichteteKapitaensSumme(x.profil, gewichte) + (mitFuehrung ? kapitaensFuehrungsZuschlag(x.p) : 0) }))
     .sort((a, b) => Number(b.fit) - Number(a.fit) || b.wert - a.wert || a.p.name.localeCompare(b.p.name, "de"));
   const kap = sortiert[0];
-  let vize: { p: Player; kombiniert: KapitaensProfil; wert: number } | null = null;
-  for (const x of sortiert.slice(1)) {
-    const kombiniert = kombiniereMitVize(kap.profil, x.profil, x.p.name);
-    const wert = gewichteteKapitaensSumme(kombiniert, gewichte) + (x.fit ? 0 : -0.01);
-    if (!vize || wert > vize.wert + 1e-9 || (Math.abs(wert - vize.wert) < 1e-9 && x.p.name.localeCompare(vize.p.name, "de") < 0)) {
-      vize = { p: x.p, kombiniert, wert };
-    }
-  }
+  const vize = besterVize(kap.profil, sortiert.slice(1), gewichte);
   const ergebnis: KapitaensVorschlag = { kapitaen: kap.p, vize: vize?.p ?? null, kapitaenProfil: kap.profil, kombiniert: vize?.kombiniert ?? kap.profil };
   jeState.set(cacheKey, ergebnis);
   return ergebnis;
@@ -160,6 +193,8 @@ export type KapitaensBinde = {
   vize: Player | null;
   /** Wer heute die Binde traegt (Kapitaen, oder der Vize, solange der Kapitaen verletzt ist oder das Team verlassen hat). */
   traeger: Player;
+  /** Ist der Traeger heute einsatzfaehig? `false` nur, wenn der Kapitaen ausfaellt und kein fitter Vize da ist. */
+  traegerFit: boolean;
   vertretung: boolean;
   /** Nicht ernannt: der Vorschlag traegt die Binde, die Spieltagsbuchung ernennt ihn fest. */
   vorschlag: boolean;
@@ -208,14 +243,14 @@ function rechneBinde(gameState: GameState, teamId: string, md: string | null): K
     vize = v.vize;
     vorschlag = true;
   }
-  const fit = (p: Player | null) => Boolean(p) && (md ? istEinsetzbar(gameState, p!.id, teamId, md) : true);
+  const fit = (p: Player | null) => Boolean(p) && (md ? istFuerBindeFit(gameState, p!.id, teamId, md) : true);
   let traeger: Player | null = kapitaen && fit(kapitaen) ? kapitaen : null;
   let vertretung = false;
   if (!traeger && vize && (fit(vize) || !kapitaen)) {
     traeger = vize;
     vertretung = true;
   }
-  if (!traeger && kapitaen) traeger = kapitaen; // verletzt, kein Vize: die Binde bleibt bei ihm, seine Form-Wirkungen entfallen (nicht aufgestellt)
+  if (!traeger && kapitaen) traeger = kapitaen; // verletzt, kein Vize: die Binde bleibt bei ihm; Form-Wirkungen siehe Regel `kapitaenVerletzt` (kapitaens-form.ts)
   if (!traeger) {
     // Kapitaen hat das Team verlassen und kein Vize: der Vorschlag ohne ihn traegt die Binde (wird bei der Buchung ernannt).
     const v = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: record?.playerId ?? null });
@@ -235,6 +270,7 @@ function rechneBinde(gameState: GameState, teamId: string, md: string | null): K
     kapitaen: kapitaen ?? traeger,
     vize: vize && vize.id !== (kapitaen ?? traeger).id ? vize : null,
     traeger,
+    traegerFit: fit(traeger),
     vertretung,
     vorschlag,
     halb,
@@ -385,7 +421,7 @@ export function kapitaensHaerteFaktor(gameState: GameState, teamId: string): num
 
 /** Datensatz eines Spielers als Kapitaen (Fuehrungswert, alte Effekte, Rolle). Die EINE Stelle fuer alle Schreibwege. */
 export function baueKapitaensDatensatz(gameState: GameState, teamId: string, player: Player, source: string): TeamCaptainRecord {
-  const mvs = getCachedPlayerRatingContractMap(gameState).get(player.id)?.mvs ?? null;
+  const mvs = mvsBetrag(getCachedPlayerRatingContractMap(gameState).get(player.id));
   const fuehrung = fuehrungswertAlt(player, mvs);
   const traits = kapitaensTraits(player);
   return {

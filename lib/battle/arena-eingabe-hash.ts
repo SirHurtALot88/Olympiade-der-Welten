@@ -12,7 +12,7 @@ import { buildArenaMatchSeed, buildBahnPodMatchSeed, buildBattlefieldPodMatchSee
 import { getMiniDmPodsForMatchday, getPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
+import { ppTagesankerFuer, ppTagesverteilungFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -30,6 +30,7 @@ import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
 import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt-naehe";
+import { zeitfahrenEchteKarteUmschlag } from "@/lib/resolve/zeitfahren-echte-karte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -52,12 +53,13 @@ import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-m
  * lib/resolve/wertungs-skalen.ts), ist die Vorberechnung veraltet und wird neu gerechnet. In einer
  * alten Saison bleibt der Hash Zeichen fuer Zeichen der alte (kein neuer Schluessel).
  */
-function ppSkalaTeil(gameState: GameState, matchdayId: string): { ppSkala?: "c2"; ppTagesanker?: "t1" } {
+function ppSkalaTeil(gameState: GameState, matchdayId: string): { ppSkala?: "c2"; ppTagesanker?: "t1"; ppTagesverteilung?: "v1" } {
   const modus = ppSkalaModus(gameState, matchdayId);
   if (modus !== "an") return {};
   // PP-TAGESANKER (scharf 22.11., lib/resolve/pp-tagesanker.ts): nur bei gestempeltem Tagesanker
   // ein eigener Schluessel -- ohne Stempel bleibt der Hash Zeichen fuer Zeichen der bisherige.
-  return ppTagesankerFuer(gameState, matchdayId) ? { ppSkala: "c2", ppTagesanker: "t1" } : { ppSkala: "c2" };
+  if (!ppTagesankerFuer(gameState, matchdayId)) return { ppSkala: "c2" };
+  return { ppSkala: "c2", ppTagesanker: "t1", ...(ppTagesverteilungFuer(gameState, matchdayId) ? { ppTagesverteilung: "v1" as const } : {}) };
 }
 
 /**
@@ -228,6 +230,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? zeitfahrenEtappenProfilUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-KONTAKT-NAEHE (20.12., lib/resolve/zeitfahren-kontakt-naehe.ts): nur in einer Rundfahrt mit Stempel an, sonst bleibt der Hash wie vorher.
       ...(input.disciplineId === "time-trial" ? zeitfahrenKontaktNaeheUmschlag(input.gameState, input.matchdayId) : {}),
+      ...(input.disciplineId === "time-trial" ? zeitfahrenEchteKarteUmschlag(input.gameState, input.matchdayId) : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.

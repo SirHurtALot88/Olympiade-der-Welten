@@ -1,6 +1,9 @@
 const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
+  playoff_offen: "Erst das Auf-/Abstiegs-Playoff spielen, dann lässt sich die Saison abschließen.",
+  playoff_wartet_auf_mitspieler: "Ein Mitspieler hat sein Playoff noch nicht aufgestellt.",
   missing_manual_lineup: "Mindestens ein manuell gesteuertes Team hat noch keine gespeicherte Taktik.",
   passive_missing_lineup: "Mindestens ein passives Team hat noch keine gespeicherte Taktik.",
+  early_season_setup_allowed_before_first_result: "Früher Saisonstart: bis zum ersten Ergebnis sind Verträge und Kader noch änderbar.",
   result_apply_missing_for_current_matchday: "Result Apply fehlt noch für diesen Spieltag.",
   // Beide Schluessel stehen fuer denselben Zustand (D1 gebucht, D2 offen) -- einmal aus dem
   // Server-Check (matchday-progress-service.ts), einmal aus dem Client-Flow-Schritt
@@ -25,8 +28,8 @@ const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
   partial_lineup_allowed: "Das Team setzt alle verfügbaren Spieler ein — das zählt als vollständig, auch wenn nicht jeder Slot besetzt ist.",
   lineup_matchday_is_not_active: "Lineups lassen sich nur für den aktuell aktiven Matchday ändern.",
   preview_status_not_ready: "Die Vorschau ist noch nicht im Status bereit.",
-  board_objectives_failed: "Mindestens ein Board-Ziel ist nicht auf Kurs.",
-  board_objectives_at_risk: "Mindestens ein Board-Ziel ist gefährdet.",
+  board_objectives_failed: "Mindestens ein Vorstandsziel ist nicht auf Kurs.",
+  board_objectives_at_risk: "Mindestens ein Vorstandsziel ist gefährdet.",
   high_board_pressure: "Board-Druck ist hoch — Ziele im Team-Profil prüfen.",
   prize_money_not_applied: "Preisgeld wurde für diese Saison noch nicht gebucht.",
   player_development_pending: "Spielerentwicklung ist noch nicht abgeschlossen.",

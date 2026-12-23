@@ -10,11 +10,13 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { fremdeTeamIds } from "@/lib/finance/nebel-kasse-filter";
-import { marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
+import { marktwertAnzeigeText, marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
+import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 
 export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, gebaut: T, ownerId?: string | null, erstellerId?: string | null): T {
@@ -36,10 +38,23 @@ export function marktwertFuerBrowser<T extends GameState>(quelle: GameState, geb
     // Wissensstufe des Betrachters: das Beste aus seinen eigenen Teams (nie hart `teams[0]`).
     const stufe = exakt ? 0 : eigeneTeams.reduce((m, teamId) => Math.max(m, scoutFundWissensStufe(quelle, teamId, p.id)), 0);
     const alter = exakt ? null : alterVonSpieler(quelle as never, p.id);
-    return { ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), p.id, { exakt, stufe, alter }) };
+    return { ...p, marktwertAnzeige: marktwertAnzeigeVon(marktwertFuer(quelle, w), mitSpannenSaat(quelle, p.id), { exakt, stufe, alter }) };
   });
   return { ...gebaut, players, seasonState: ohneBuch };
 }
+
+/**
+ * DER Marktwert, wie ihn ein Team sieht (Scouting: Fundliste, Report, Wunschliste und der Marktwert-Filter der Auftraege): die ausgelieferte Anzeige (Browser), sonst dieselbe Rechnung
+ * wie im Markt (Server). Nie der verdeckte Leistungswert (`player.marketValue`): sonst zeigte oder filterte das Scouting genauer als Markt und Profil. Sortieren und Filtern nehmen `von`.
+ */
+export function marktwertSichtVon(gameState: GameState, teamId: string | null | undefined, spieler: Player): MwAnzeige {
+  if (spieler.marktwertAnzeige) return spieler.marktwertAnzeige;
+  const vonTeam = teamId ? marktwertAnzeigeFuerTeam(gameState, teamId, spieler) : null;
+  return vonTeam ?? marktwertAnzeigeVon(marktwertFuer(gameState, spieler));
+}
+
+/** Die Anzeige mit Einheit: „6,4 C“ oder, verschleiert, „6 bis 12 C“. */
+export const marktwertSichtText = (a: MwAnzeige): string => (a.exakt ? formatTransfermarktCurrency(a.von) : `${marktwertAnzeigeText(a, 0)} C`);
 
 /**
  * Die Marktwert-Anzeige EINES Teams fuer EINEN Spieler (Markt-Liste, Draft-Brett, Verhandlung): dieselbe Rechnung wie in `marktwertFuerBrowser`, damit Liste und Profil dieselbe Spanne zeigen.
@@ -50,5 +65,5 @@ export function marktwertAnzeigeFuerTeam(quelle: GameState, teamId: string, spie
   const mw = marktwertFuer(quelle, spieler);
   const eigen = (quelle.rosters ?? []).some((r) => r.teamId === teamId && r.playerId === spieler.id);
   if (eigen || isScoutingNebelAus(quelle)) return marktwertAnzeigeVon(mw);
-  return marktwertAnzeigeVon(mw, spieler.id, { exakt: false, stufe: scoutFundWissensStufe(quelle, teamId, spieler.id), alter: alterVonSpieler(quelle as never, spieler.id) });
+  return marktwertAnzeigeVon(mw, mitSpannenSaat(quelle, spieler.id), { exakt: false, stufe: scoutFundWissensStufe(quelle, teamId, spieler.id), alter: alterVonSpieler(quelle as never, spieler.id) });
 }

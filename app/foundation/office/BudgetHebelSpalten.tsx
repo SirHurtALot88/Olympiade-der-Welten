@@ -22,6 +22,8 @@ type Props = {
   setWahl: (f: (w: BudgetWahl) => BudgetWahl) => void;
   zielRang: number | null;
   saisonNr: number;
+  /** Laufender Startdraft mit gemeinsamer Kasse: die Stufe aendert dort den Transfertopf nicht. */
+  imDraft?: boolean;
 };
 
 const f1 = (v: number) => zahl(v, 1);
@@ -59,7 +61,7 @@ function Zeile({ z, onWahl, einheitC }: { z: HebelZeile; onWahl: () => void; ein
   );
 }
 
-export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, setWahl, zielRang, saisonNr }: Props) {
+export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, setWahl, zielRang, saisonNr, imDraft }: Props) {
   const alles = wahl.ambition === "alles";
   const spalten = useMemo(
     () => baueHebelSpalten(gameState, teamId, wahl, urteil.quoteBasis, alles),
@@ -68,7 +70,9 @@ export default function BudgetHebelSpalten({ gameState, teamId, wahl, urteil, se
   );
   const unter = {
     ambition: `Freigabe gegen Zielrang. Über 100 % ist ein Vorgriff auf die Rücklage, nie ein Kredit.`,
-    ruecklage: `Weich: bestimmt, wie viel der Transfertopf zurückhält. Saison ${saisonNr <= 2 ? "1 und 2: Regel ist die halbe" : "3 und später: volle Regel"}.`,
+    ruecklage: imDraft
+      ? "Im Startdraft bleibt die Rücklage ganz stehen. Deine Stufe gilt ab dem Ende des Drafts."
+      : `Weich: bestimmt, wie viel der Transfertopf zurückhält. Saison ${saisonNr <= 2 ? "1 und 2: Regel ist die halbe" : "3 und später: volle Regel"}.`,
     gehalt: "Gehaltstopf je Saison. Eine freiwillige Zusage, kein Deckel: ohne sie gilt der Rahmen des Vorstands.",
     invest: "Teil des Transfertopfs fest für Arena und Gebäude: weniger für Ablösen.",
   };

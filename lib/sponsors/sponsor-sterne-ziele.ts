@@ -7,6 +7,7 @@
  * sie aus dem heutigen Stand (vorlaeufig). Die Messung je Spieltag schreibt `zeichneZielVerlauf` in den Stempel (Verlauf, Postfach-Meldungen).
  * Seite, Office-Kachel, Postfach und Saisonende-Abrechnung lesen ALLE `messeSterneZiel` (gezeigt = gebucht).
  */
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
@@ -143,7 +144,7 @@ export function aushaengeschildWert(gameState0: GameState, teamId: string): { we
  */
 export function saisonergebnisBisher(gameState: GameState, teamId: string): number {
   const b = summeSpieltagBuchungen(gameState, teamId);
-  return r1(b.sponsorBasis + b.gebaeudeEinnahme + b.gebaeudeUnterhalt + b.gehalt + b.rangAbschlag + b.marketing + b.tickets + b.dauerkarten + b.kreditZins);
+  return r1(b.sponsorBasis + b.gebaeudeEinnahme + b.gebaeudeUnterhalt + b.gehalt + b.rangAbschlag + b.marketing + b.tickets + b.dauerkarten + b.kreditZins + b.tvKorrektur);
 }
 
 /** Spieler des Kaders, die in dieser Saison netto mindestens 2 Attributpunkte zugelegt haben (Trainingsseite, Saisonbilanz; dazu Saisonend-Ereignisse). */
@@ -247,8 +248,10 @@ export function zielLatte(
       return { start, ziel: r1(Math.max(start + 2, start * 1.15)), null: start };
     case "farbplatz": {
       const n = farbStaerkeAlle(gameState)[teamId]?.ligaGroesse ?? 16;
-      const ziel = start <= 3 ? Math.max(1, start) : Math.max(1, start - 2);
-      return { start, ziel, null: Math.min(n + 1, ziel + 5) };
+      // START_ZIELE (22.12.): der Startwert kommt aus Budget und Vereinsprofil und bleibt stehen, sonst machte jeder starke Pick das Ziel haerter.
+      const von = startZielFuer(gameState, teamId)?.farbStart[hausfarbe] ?? start;
+      const ziel = von <= 3 ? Math.max(1, von) : Math.max(1, von - 2);
+      return { start: von, ziel, null: Math.min(n + 1, ziel + 5) };
     }
     case "entwicklung": {
       const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
@@ -275,14 +278,14 @@ function texte(
   const F = hausfarbe.toUpperCase();
   switch (typ) {
     case "aushaengeschild": {
-      const name = spieler?.name ?? "Dein Aushängeschild";
+      const name = spieler?.name ?? "Dein Markenbotschafter";
       const sein = spieler?.name ? besitzWort(spieler.gender, spieler.name) : "sein";
       return {
         aufgabe: `Mach ${name} zum Star: unter die besten ${l.ziel} PP-Sammler deiner Liga.`,
-        wasZaehlt: `Der Platz deines Aushängeschilds (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
+        wasZaehlt: `Der Platz deines Markenbotschafters (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
         einfluss: [
           { text: "Einsatzliste (Einsätze, starke Disziplinen)", ansicht: "lineup" },
-          { text: "Marketing › Aushängeschild wählen", ansicht: "marketing" },
+          { text: "Marketing › Markenbotschafter wählen", ansicht: "marketing" },
           { text: "Training", ansicht: "trainingV2" },
         ],
         woSehen: "Hier (Platz je Spieltag), im Postfach bei 50 %, bei Erfüllung und bei Gefahr, und in der Rangliste der Spieler.",

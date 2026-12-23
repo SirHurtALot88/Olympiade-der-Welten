@@ -8,14 +8,15 @@ import { useMemo, useState } from "react";
 
 import { BcPanel, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { weltGewertetBis, weltTabelle, type WeltKontinent } from "@/lib/schatten/schatten-anzeige";
+import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
+import { weltGewertetBis, weltKlubGm, weltTabelle, type WeltKontinent } from "@/lib/schatten/schatten-anzeige";
 import type { SchattenTabellenZeile } from "@/lib/schatten/schatten-wertung-spielstand";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 
 import { KlubMarke, WELT_INFO, mitVorzeichen } from "./WeltTeile";
 
-type Schluessel = "platz" | "name" | "spiele" | "bilanz" | "verh" | "punkte" | "vor";
+type Schluessel = "platz" | "name" | "gm" | "spiele" | "bilanz" | "verh" | "punkte" | "vor";
 
 export default function WeltTabelle({
   gameState,
@@ -24,7 +25,7 @@ export default function WeltTabelle({
   saisonText,
   kompakt = false,
 }: {
-  gameState: Pick<GameState, "schattenWelt">;
+  gameState: Pick<GameState, "schattenWelt" | "season">;
   kontinent: WeltKontinent;
   stufe: 1 | 2;
   saisonText?: string;
@@ -38,6 +39,7 @@ export default function WeltTabelle({
   const wert: Record<Schluessel, (z: SchattenTabellenZeile) => number | string> = {
     platz: (z) => z.platz,
     name: (z) => z.name,
+    gm: (z) => weltKlubGm(gameState, z.klubId)?.name ?? "",
     spiele: (z) => z.spiele,
     bilanz: (z) => z.siege3 * 3 + z.siege2 * 2 + z.remis,
     verh: (z) => z.verhaeltnis,
@@ -79,6 +81,21 @@ export default function WeltTabelle({
         );
       },
     },
+    {
+      key: "gm",
+      breite: "minmax(0,0.9fr)",
+      ...kopf("gm", "GM", true),
+      render: (z) => {
+        const gm = weltKlubGm(gameState, z.klubId);
+        if (!gm) return <span className="wlt-leise">–</span>;
+        return (
+          <span className="wlt-name" data-testid="welt-gm" data-bc-tip={`${gm.satz} Achtet im Kader auf: ${gm.achtetAuf}.${gm.wechsel ? ` Seit Saison ${gm.wechsel.seit} im Amt, Vorgänger: ${gm.wechsel.vorher}.` : ""}`}>
+            <b>{gm.name}</b>
+            <small>{gm.rasse} · {gmTitelDeutsch(gm)}</small>
+          </span>
+        );
+      },
+    },
     { key: "spiele", breite: "64px", rechts: true, ...kopf("spiele", "Sp"), render: (z) => <span className="wlt-zahl">{z.spiele}</span> },
     {
       key: "bilanz",
@@ -103,7 +120,9 @@ export default function WeltTabelle({
   ];
   // „Vorjahr" gibt es erst ab Saison 2; vorher bliebe die Spalte leer.
   const hatVorjahr = zeilen.some((z) => z.platzVorsaison != null);
-  const alleSpalten = hatVorjahr ? spalten : spalten.filter((sp) => sp.key !== "vor");
+  // Die GM-Spalte nur in Spielen mit Auslands-GMs.
+  const hatGm = Boolean(gameState.schattenWelt?.teams.some((t) => t.gm));
+  const alleSpalten = spalten.filter((sp) => (hatVorjahr || sp.key !== "vor") && (hatGm || sp.key !== "gm"));
   const sichtbar = kompakt ? alleSpalten.filter((sp) => ["platz", "name", "bilanz", "punkte"].includes(sp.key)).map((sp) => (sp.key === "platz" ? { ...sp, breite: "34px" } : sp.key === "bilanz" ? { ...sp, breite: "92px" } : sp.key === "punkte" ? { ...sp, breite: "46px" } : sp)) : alleSpalten;
   return (
     <BcPanel
@@ -114,9 +133,7 @@ export default function WeltTabelle({
     >
       {!gewertet ? (
         <div className="wlt-hinweis" data-testid="welt-tabelle-leer">
-          {bis === 0 && gameState.schattenWelt?.wertung == null
-            ? "Noch kein Spieltag gewertet. Die Reihenfolge ist der Ruf der Klubs; ab dem ersten Spieltag zählen Punkte."
-            : "Noch keine Wertung in dieser Saison. Die Reihenfolge ist der Ruf der Klubs."}
+          Noch kein Spieltag dieser Saison gewertet. Die Reihenfolge ist der Ruf der Klubs; ab dem ersten Spieltag zählen Punkte.
         </div>
       ) : null}
       <BcTable

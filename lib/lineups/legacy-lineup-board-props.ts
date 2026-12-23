@@ -3,7 +3,7 @@
  *
  * Diese Typen lagen früher in `app/foundation/legacy-lineup-lab-v2/LegacyLineupFocusV2Board.tsx`.
  * Diese Komponente wurde nirgends mehr gerendert — `LegacyLineupLabClient` mountet
- * seit dem "Neuen Look" ausschließlich `LineupNewLook` bzw. `FormBoardPanel`. Die
+ * seit dem "Neuen Look" ausschließlich `LineupNewLook`. Die
  * Datei hing nur noch an einem toten `dynamic()`-Import und daran, dass
  * `LineupNewLook` ihren Props-Typ importierte; drei Contract-Tests prüften
  * dauerhaft rot gegen ihren Inhalt.
@@ -44,6 +44,8 @@ export type LineupBoardRosterCard = {
   availabilityBlocker?: string | null;
   /** Karten-Sperre (16.12.): gesperrt, nicht verletzt; nur fuer den Text. */
   gesperrt?: boolean;
+  /** Neu verpflichtet, erst ab dem nächsten Spieltag (Regel `vereinslosSofort`); nur für den Text, immer zusammen mit `gesperrt`. */
+  neuzugang?: boolean;
   fatigueCount?: number | null;
   selectedSides?: Array<"d1" | "d2">;
   traitsPositive?: string[];
@@ -282,6 +284,8 @@ export type LegacyLineupFocusV2BoardProps = {
   onOpenNachDemSpieltag?: () => void;
   /** Sprung zur Teamseite, Reiter Kader, für offene Spieler-Forderungen (16.12.). */
   onOpenTeamForderungen?: () => void;
+  /** Teamprofil öffnen (Gegner-Reiter, 22.12.). */
+  onOpenTeam?: (teamId: string) => void;
   /** Per-side projected totals at Schonen/Normal/Push for tactic preview cards. */
   disciplineTacticPreviewBySide?: Record<
     "d1" | "d2",

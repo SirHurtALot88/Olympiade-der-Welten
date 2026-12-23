@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
  * und Auto-Pick fuer ein fremdes Team sind Gastgeber-Aktionen. Die private Sicht `mein` (Vorschlag des GM, Kasse,
  * Reserve) gibt es nur fuer ein Team, fuer das der Aufrufer dasselbe Schreibrecht hat (A7) — sonst nur die oeffentliche.
  */
+import { teamsOhneStartSponsor } from "@/lib/board/start-schritte";
 import { teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import { NextResponse } from "next/server";
 
@@ -34,6 +35,8 @@ import {
   bucheMenschAuslassen,
   bucheMenschFertig,
   bucheMenschPick,
+  frageDraftLaufzeit,
+  frageDraftPreis,
   bucheMenschUeberspringen,
   istHintergrundLaufAktiv,
   laufeKiImHintergrund,
@@ -50,6 +53,7 @@ import {
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft, wartetAufStartWahl } from "@/lib/draft/liga-draft-modell";
 import { baueLigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { laufeScoutVorDraft } from "@/lib/scouting/scout-auftraege";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { getHumanControlledTeamIds } from "@/lib/room/ai-bulk-team-write-scope";
 import { parseRoomWriteContextFromRequest } from "@/lib/room/parse-room-write-context";
@@ -60,6 +64,8 @@ type DraftAktion =
   | "ki_schritt"
   | "ki_hintergrund"
   | "pick"
+  | "preis_fragen"
+  | "laufzeit_fragen"
   | "auslassen"
   | "fertig"
   | "ueberspringen"
@@ -73,6 +79,8 @@ const AKTIONEN = new Set<DraftAktion>([
   "ki_schritt",
   "ki_hintergrund",
   "pick",
+  "preis_fragen",
+  "laufzeit_fragen",
   "auslassen",
   "fertig",
   "ueberspringen",
@@ -100,6 +108,8 @@ type DraftRequestBody = {
   erwarteteNr?: number;
   /** `startwahl`: "spielen" | "selbst". */
   wahl?: string;
+  /** `pick`: gewählte Vertragslänge 1 bis 5 (Regel `draftLaufzeit`). */
+  contractLength?: number;
   /** `wunschliste`: Anzeigewerte des Spielers aus dem Brett. */
   eintrag?: Record<string, unknown> | null;
   idempotencyKey?: string;
@@ -109,6 +119,18 @@ type DraftRequestBody = {
   userId?: string | null;
   activeManagerTeamId?: string | null;
 };
+
+/** Der Scout-Lauf vor dem Draft für alle Teams, die noch nicht waren. Ein Fehler hält den Draft nie auf. */
+function holeScoutVorDraftNach(persistence: ReturnType<typeof createPersistenceService>, saveId: string): void {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save) return;
+    const next = laufeScoutVorDraft(save.gameState, null, true);
+    if (next !== save.gameState) persistence.saveSingleplayerState(saveId, next);
+  } catch (error) {
+    console.warn("[api/draft] Scout-Lauf vor dem Draft ausgefallen:", error instanceof Error ? error.message : error);
+  }
+}
 
 function zahl(wert: string | null, standard: number): number {
   const n = Number(wert);
@@ -181,16 +203,21 @@ export async function POST(request: Request) {
     }
 
     // BUDGET-GESPRAECH (23.11.): in Saison 1 wartet der Draft, bis alle Menschen, die selbst verhandeln, unterschrieben haben.
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste") {
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "laufzeit_fragen") {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
+      }
+      // START-ZIELE (22.12.): nach dem Vorstand kommt der Sponsor, erst dann wird gezogen.
+      const ohneSponsor = teamsOhneStartSponsor(vorher.gameState);
+      if (ohneSponsor.length > 0) {
+        return NextResponse.json({ success: false, error: "sponsor_wahl_fehlt", wartetAuf: ohneSponsor }, { status: 409 });
       }
     }
 
     // A6: jede schreibende Aktion ausser `starten` nennt den Stand, den sie gesehen hat.
     const erwarteteNr = typeof body.erwarteteNr === "number" && Number.isInteger(body.erwarteteNr) ? body.erwarteteNr : null;
-    if (aktion !== "starten" && aktion !== "abbrechen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
     /**
      * STANDUNABHAENGIGE AKTIONEN (Abnahme 19.11., Fehler F2, docs/design/abnahme-saison-19-11.md): Ueberspringen, Auto-Pick und
      * „Ich bin fertig“ haengen nicht am Platz im Draft. Waehrend die KI im Hintergrund pickt (0,1–0,2 s je Pick), war jeder
@@ -198,7 +225,7 @@ export async function POST(request: Request) {
      * diese Aktionen prueft der Dienst den Stand nicht; `erwarteteNr` bleibt Pflicht (A6, Protokoll), Doppelklick ist harmlos
      * (Auto-Pick/Variante B setzen denselben Zustand, Variante A und „fertig“ lehnt der Dienst beim zweiten Mal ab).
      */
-    const standFuerDienst = aktion === "ueberspringen" || aktion === "startwahl" || aktion === "wunschliste" || aktion === "auto_pick" || aktion === "fertig" ? null : erwarteteNr;
+    const standFuerDienst = aktion === "ueberspringen" || aktion === "startwahl" || aktion === "wunschliste" || aktion === "preis_fragen" || aktion === "auto_pick" || aktion === "fertig" ? null : erwarteteNr;
 
     // Gastgeber-Aktionen: Draft anlegen/abbrechen, Auto-Pick fuer ein fremdes Team (Konzept Frage 7: „Auto-Pick
     // auslösen“ für einen Abwesenden, mit Rueckfrage in der Seite und Eintrag im Verlauf).
@@ -227,6 +254,12 @@ export async function POST(request: Request) {
     }
     // Die Antwort traegt `mein` nur fuer ein Team, das der Aufrufer auch als Team schreiben darf (A7).
     const meinTeamId = !teamId ? null : !gastgeberAktion || rechtFuer(teamId, "draft_pick").allowed ? teamId : null;
+
+    // VERTRAGSLÄNGE (23.12.): reine Auskunft, schreibt nichts und meldet deshalb auch nichts an den Raum.
+    if (aktion === "laufzeit_fragen") {
+      if (!body.playerId) return fehler("playerId_fehlt", 400);
+      return NextResponse.json({ success: true, angebot: frageDraftLaufzeit({ persistence, saveId, teamId, playerId: body.playerId }) });
+    }
 
     let ergebnis: Record<string, unknown> = {};
     switch (aktion) {
@@ -269,12 +302,19 @@ export async function POST(request: Request) {
           playerId: body.playerId,
           erwarteteNr,
           idempotencyKey: body.idempotencyKey,
+          contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
         });
+        break;
+      case "preis_fragen":
+        if (!body.playerId) return fehler("playerId_fehlt", 400);
+        ergebnis = frageDraftPreis({ persistence, saveId, teamId, playerId: body.playerId });
         break;
       case "startwahl": {
         const wahl = body.wahl === "selbst" ? "selbst" : body.wahl === "spielen" ? "spielen" : null;
         if (!wahl) return fehler("wahl_fehlt", 400);
         const draft = setzeMenschStartWahl({ persistence, saveId, teamId, wahl });
+        // Scout-Plan (22.12.): bevor gepickt wird, hat jedes Team seinen Lauf vor dem Draft bekommen, auch wer ihn nicht selbst gestartet hat.
+        if (!wartetAufStartWahl(draft)) holeScoutVorDraftNach(persistence, saveId);
         // „Selbst kaufen“: die KI pickt sofort durch (Hintergrundlauf), sobald alle gewaehlt haben und kein Mensch mehr
         // mitspielt. Spielt noch einer, treibt dessen Seite den Takt.
         if (wahl === "selbst" && !wartetAufStartWahl(draft) && !spieltNochEinMensch(draft)) {
@@ -359,7 +399,8 @@ export async function POST(request: Request) {
 
     const save = persistence.getSaveById(saveId);
     const ansicht = save
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12 })
+      // Voller Verlauf wie der Abruf der Seite (verlauf=0): sonst rechnet das Draft-Ergebnis nach dem letzten Klick nur aus den letzten 40 Einträgen (Picks, teuerster Pick, „noch frei“).
+      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12, verlaufLimit: 0 })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };

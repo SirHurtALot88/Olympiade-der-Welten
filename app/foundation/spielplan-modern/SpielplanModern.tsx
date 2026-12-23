@@ -19,12 +19,14 @@ import SpielplanDisziplinen from "./SpielplanDisziplinen";
 import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
 import { Wappen, type SpAnsicht, type SpKontext } from "./spielplan-teile";
+import { tagespunkteMaxJeSpieltag } from "@/lib/season/saisonstand-modern-logik";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import { useWeltWahl } from "@/lib/foundation/welt-wahl";
 import { weltKontinente, weltTabelle, type WeltId } from "@/lib/schatten/schatten-anzeige";
 import WeltSpielplan from "@/app/foundation/welt-ansicht/WeltSpielplan";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SpielplanModernProps = {
   gameState: GameState;
@@ -34,6 +36,7 @@ export type SpielplanModernProps = {
   /** Lazy Uebersicht je Spieltag (`seasonV2Spieltage`), dieselbe Quelle wie der Saisonstand; ohne sie rechnet die Seite selbst. */
   getUebersicht?: ((matchdayId: string) => unknown) | null;
   onOpenTeam?: (teamId: string) => void;
+  onOpenPlayer?: (playerId: string) => void;
   onNavigate?: (ziel: "lineup" | "matchdayArena" | "seasonV2") => void;
 };
 
@@ -47,7 +50,7 @@ function leseUrl(): URLSearchParams {
   }
 }
 
-export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, saveId, getUebersicht, onOpenTeam, onNavigate }: SpielplanModernProps) {
+export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, saveId, getUebersicht, onOpenTeam, onOpenPlayer, onNavigate }: SpielplanModernProps) {
   const ownTeamId = useMemo(() => ownTeamIdProp ?? gameState.teams.find((t) => t.humanControlled)?.teamId ?? null, [ownTeamIdProp, gameState.teams]);
 
   const modell = useMemo(
@@ -85,7 +88,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
 
   const eigenesTeam = ownTeamId ? modell.teamVon.get(ownTeamId) ?? null : null;
   const ersterTeam = modell.teams.find((t) => t.liga === 1) ?? modell.teams.at(0) ?? null;
-  const [ansicht, setAnsicht] = useState<SpAnsicht>(start.ansicht);
+  const [ansicht, setAnsicht] = useSeitenStand<SpAnsicht>("spielplan:ansicht", start.ansicht);
   const [st, setSt] = useState(start.st);
   const [dFilter, setDFilter] = useState<string | null>(start.d);
   const [achse, setAchse] = useState<SpAchse | null>(start.achse);
@@ -137,7 +140,9 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     [dFilter, modell, st],
   );
 
+  const maxJeSpieltag = useMemo(() => tagespunkteMaxJeSpieltag(gameState), [gameState]);
   const ctx: SpKontext = {
+    maxJeSpieltag,
     modell,
     ownTeamId,
     liga,
@@ -150,6 +155,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     ansicht,
     setAnsicht,
     onOpenTeam,
+    onOpenPlayer,
     onNavigate,
   };
 

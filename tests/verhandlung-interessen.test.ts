@@ -31,7 +31,8 @@ vi.mock("@/lib/morale/player-morale-service", () => ({
 vi.mock("@/lib/alter/lebenslauf", () => ({ alterVonSpieler: () => welt.alter }));
 vi.mock("@/lib/contracts/gehalts-lage-spielstand", () => ({ teamStaerkePerzentil: () => welt.staerke }));
 
-import { INTERESSEN, alleInteressenSaetze, interessenFuer, mitbieterFuer, mitbieterSatz } from "@/lib/market/angebot-interessen";
+import { pronomen } from "@/lib/text/pronomen";
+import { INTERESSEN, alleInteressenSaetze, interessenFuer, mitbieterFuer, mitbieterSatz, wechselSaetze } from "@/lib/market/angebot-interessen";
 import { abloeseKern } from "@/lib/market/abloese-modell";
 import { legeAngebotAn, verhandlungsWunschFuer, verwalteAngebote } from "@/lib/market/angebot-vorgang";
 import { MITBIETER_VERWEIS, RIVALE_VERWEIS, alleVerkaeuferSaetze, verkaeuferSpruch } from "@/lib/market/angebot-verhandlung-text";
@@ -137,6 +138,10 @@ describe("Mitbieter: nur echte Interessenten", () => {
     expect(mitbieterSatz(2)).toMatch(/Zwei/);
     expect(mitbieterSatz(4)).toMatch(/Mehrere/);
     expect(mitbieterSatz(4)).not.toMatch(/\d/);
+    expect(mitbieterSatz(1, pronomen("f"))).toBe("Ein anderer Klub fragt auch nach ihr.");
+    expect(mitbieterSatz(4, pronomen("f"))).toBe("Mehrere Klubs wollen sie.");
+    expect(wechselSaetze(pronomen("f")).unzufrieden).toMatch(/^Sie ist unzufrieden/);
+    expect(wechselSaetze(pronomen("n")).willWeg).toMatch(/^Es will weg/);
   });
 });
 

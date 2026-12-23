@@ -1,3 +1,4 @@
+import { scoutIrrtum, scoutSicherheit } from "@/lib/scouting/scout-irrtum";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { pronomen } from "@/lib/text/pronomen";
 import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
@@ -13,6 +14,8 @@ import { getPotentialBand } from "@/lib/progression/player-potential-service";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { getScoutingProgressPercent } from "@/lib/scouting/scouting-reveal-state";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 
 /**
  * SCOUT-URTEIL: Note 1+ bis 6, Empfehlung und kurzer Bericht für einen Wunschlisten-Spieler.
@@ -23,8 +26,8 @@ import { getScoutingProgressPercent } from "@/lib/scouting/scouting-reveal-state
  * kann für einen Kader, der auf seiner Achse schon sechs Stärkere hat, eine 4 bekommen.
  *
  * Der Empfehlungswert (0..100) wird IMMER aus den echten Werten gerechnet; der Nebel betrifft nur
- * die ANZEIGE (Note als Spanne/ungefähr, vorsichtige Sätze) — so dreht sich die Note beim
- * Weiterscouten nicht, sie wird nur schärfer. EINZIGE Ausnahme: Potenzial (siehe unten) — das
+ * die ANZEIGE: immer genau EINE Note (Chris, 22.12.), die unter vollem Wissen um den persönlichen Irrtum
+ * des Scouts danebenliegen kann (`scout-irrtum.ts`), und vorsichtige Sätze. EINZIGE Ausnahme: Potenzial (siehe unten) — das
  * zählt per Chris' Entscheidung erst mit, wenn der Spieler komplett gescoutet ist.
  *
  * Die Note-Sichtbarkeit (`visibility`/`gradeDisplay`) ist bewusst UNABHÄNGIG vom globalen
@@ -93,9 +96,11 @@ export type ScoutVerdict = {
   score: number;
   /** Genaue Note („2+"). Nur im UI zeigen, wenn visibility === "exact". */
   exactGrade: string;
-  /** Was der Kreis zeigt: „?", „2–3", „≈2" oder „2+". */
+  /** Was der Kreis zeigt: „?" oder genau eine Note wie „2+". */
   gradeDisplay: string;
-  /** Ganze Note, an der Empfehlung und Ton hängen (bei Spanne die vorsichtigere); null = unbekannt. */
+  /** Wie sicher sich der Scout ist; null ohne Note. */
+  sicherheit: string | null;
+  /** Ganze Note, an der Empfehlung und Ton hängen; null = unbekannt. */
   displayWholeGrade: number | null;
   recommendation: string;
   recommendationTone: ScoutRecommendationTone;
@@ -146,39 +151,6 @@ export function getScoutGradeVisibility(scoutingPercent: number, forceVisible = 
   if (scoutingPercent >= 60) return "approx";
   if (scoutingPercent >= 25) return "range";
   return "unknown";
-}
-
-function stableUnit(seed: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0) / 4294967295;
-}
-
-/**
- * Was der Kreis zeigt. Die Spanne nimmt die ganze Note und einen Nachbarn, dessen Richtung je
- * Spieler fest ist (kein Flackern). Die Empfehlung folgt bei einer Spanne der Note, die näher an
- * der Mitte (3,5) liegt — der Scout legt sich vorsichtig fest.
- */
-export function formatScoutGradeDisplay(input: {
-  exactGrade: string;
-  wholeGrade: number;
-  visibility: ScoutGradeVisibility;
-  playerId: string;
-}): { display: string; wholeForLabel: number | null } {
-  if (input.visibility === "unknown") return { display: "?", wholeForLabel: null };
-  if (input.visibility === "exact") return { display: input.exactGrade, wholeForLabel: input.wholeGrade };
-  if (input.visibility === "approx") return { display: `≈${input.wholeGrade}`, wholeForLabel: input.wholeGrade };
-  const up = stableUnit(`${input.playerId}:scout-grade-range`) >= 0.5;
-  let neighbor = up ? input.wholeGrade + 1 : input.wholeGrade - 1;
-  if (neighbor < 1) neighbor = 2;
-  if (neighbor > 6) neighbor = 5;
-  const low = Math.min(input.wholeGrade, neighbor);
-  const high = Math.max(input.wholeGrade, neighbor);
-  const cautious = Math.abs(low - 3.5) < Math.abs(high - 3.5) ? low : high;
-  return { display: `${low}–${high}`, wholeForLabel: cautious };
 }
 
 function clamp01(value: number) {
@@ -386,7 +358,7 @@ export function buildScoutVerdict(input: {
       traitsPositive: entry.traitsPositive ?? [],
       traitsNegative: entry.traitsNegative ?? [],
     })),
-    { teamId },
+    { teamId, superfit: teamKernAktivFuer(gameState) },
   );
   const teamFit = fit.teamFit ?? 0;
   const fitScore = clamp01((teamFit + 5) / 25);
@@ -485,12 +457,10 @@ export function buildScoutVerdict(input: {
     : (baseWeighted / baseWeightSum) * 100;
   const score = Math.round(Math.min(100, Math.max(0, weighted)) * 10) / 10;
   const exact = scoreToScoutGrade(score);
-  const { display, wholeForLabel } = formatScoutGradeDisplay({
-    exactGrade: exact.label,
-    wholeGrade: exact.whole,
-    visibility,
-    playerId: player.id,
-  });
+  // Immer genau EINE Note (Chris, 22.12.): unter vollem Wissen mit dem persönlichen Irrtum des Scouts, nie als Bereich.
+  const gezeigt = visibility === "exact" ? exact : scoreToScoutGrade(score + scoutIrrtum(mitSpannenSaat(gameState, teamId), player.id, scoutingPercent));
+  const display = visibility === "unknown" ? "?" : gezeigt.label;
+  const wholeForLabel = visibility === "unknown" ? null : gezeigt.whole;
   const recommendation = getScoutRecommendation(wholeForLabel);
 
   const criteria = [skillCriterion, gapCriterion, complementCriterion, fitCriterion, priceCriterion];
@@ -547,6 +517,7 @@ export function buildScoutVerdict(input: {
     exactGrade: exact.label,
     gradeDisplay: display,
     displayWholeGrade: wholeForLabel,
+    sicherheit: visibility === "unknown" ? null : scoutSicherheit(visibility === "exact" ? 100 : scoutingPercent),
     recommendation: recommendation.label,
     recommendationTone: recommendation.tone,
     summary,

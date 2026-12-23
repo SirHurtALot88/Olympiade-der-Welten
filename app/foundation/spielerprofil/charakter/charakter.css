@@ -1,0 +1,290 @@
+/*
+ * REITER „CHARAKTER“ (23.12., Mockup public/mockups/profil-rest-22-12/charakter.html). Praefix `chk-`, Masse in em der Profil-Wurzel
+ * (`--spr-u`), damit 1920x1080, 2560x1440 und 1710x1112 ohne Seitenscroll passen. Tafel, Schrift und Farben kommen aus spielerprofil.css.
+ */
+.spr-t-chk { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.65em; }
+.spr-t-chk.is-leer { grid-template-rows: minmax(0, 1fr); }
+/* ---------- Band „Vorgeschichte“ (Geschichte und Beziehungen) ---------- */
+.spr-t-chk.hat-vorgeschichte { grid-template-rows: auto auto minmax(0, 1fr); }
+.chk-vg { position: relative; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 1.2em; padding: 0.45em 0.85em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); min-width: 0; }
+.chk-vg-spalte { display: flex; flex-direction: column; gap: 0.2em; min-height: 0; min-width: 0; }
+.chk-vg-text { white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; font-size: 0.95em; line-height: 1.3; color: var(--bc-creme); }
+.spr button.chk-vg-mehr { align-self: flex-start; font-size: 0.82em; font-weight: 700; color: var(--bc-gold); text-decoration: underline; text-underline-offset: 0.2em; }
+.spr .chk-vg-ganz { position: absolute; top: 0; left: 0; right: 0; z-index: var(--z-dialog, 50); display: flex; flex-direction: column; gap: 0.7em; max-height: 32em; padding: 0.9em 1.1em 1.1em; background: var(--bc-flaeche-2, #151b27); border: 1px solid var(--bc-gold); border-radius: var(--bc-r); box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.6); }
+.chk-vg-ganz header { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex: none; }
+.spr .chk-vg-ganz header button { padding: 0.3em 1.1em; border: 1px solid var(--bc-gold); border-radius: 0.35em; color: var(--bc-gold); font-weight: 700; }
+.spr .chk-vg-ganz header button:hover, .spr .chk-vg-ganz header button:focus-visible { background: var(--bc-flaeche-1); }
+.chk-vg-ganz h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 1.4em; }
+.chk-vg-ganz p { white-space: pre-line; margin: 0; min-height: 0; overflow: auto; max-width: 76em; font-size: 1.12em; line-height: 1.5; color: var(--bc-creme); }
+.chk-vg-chips { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 0.3em 0.4em; max-height: 6.2em; min-height: 0; overflow: hidden auto; }
+.spr button.chk-vg-chip { display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.1em 0.6em; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: var(--bc-flaeche-2); font-size: 0.88em; white-space: nowrap; }
+.spr button.chk-vg-chip:not(:disabled):hover, .spr button.chk-vg-chip:focus-visible { background: var(--bc-flaeche-1); outline: none; text-decoration: underline; }
+.chk-vg-chip i { font-style: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.chk-vg-wer { font-size: 0.8em; color: var(--bc-leise); }
+
+/* ---------- Kachelreihe ---------- */
+.chk-kacheln { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.65em; }
+.chk-kachel { display: flex; flex-direction: column; justify-content: center; gap: 0.2em; padding: 0.4em 0.85em; min-width: 0; min-height: 4.1em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
+.chk-kachel:hover, .chk-kachel:focus-visible { border-color: var(--bc-linie-2); outline: none; }
+/* Lange Begriffe („Mannschaftsspieler“) passen bei 1920 nicht neben den Titel: dann rutschen sie in die zweite Zeile, statt ihn zu beruehren. */
+.chk-kachel__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.7em; min-width: 0; }
+.chk-kachel__titel { flex: none; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.1em; color: var(--bc-leise); white-space: nowrap; }
+.chk-kachel__wert { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.3em; margin-left: auto; min-width: 0; max-width: 100%; overflow: hidden; font-family: var(--schrift-zahl); font-weight: 700; font-size: 1.3em; line-height: 1.1; color: #fff; white-space: nowrap; }
+.chk-kachel__wert .chk-klein { font-size: 0.74em; overflow: hidden; text-overflow: ellipsis; }
+.chk-kachel__unter { font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-kachel__unter b { color: var(--bc-tinte); font-weight: 600; }
+.chk-iks { display: inline-flex; gap: 0.25em; font-size: 0.8em; }
+
+/* ---------- Raster ---------- */
+.chk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr) minmax(0, 1.32fr); gap: 0.65em; min-height: 0; }
+.chk-mitte-spalte { display: flex; flex-direction: column; gap: 0.65em; min-height: 0; min-width: 0; }
+.chk-grid .spr-pk { height: 2.4em; }
+.chk-grid .spr-pb { padding: 0.5em 0.8em; gap: 0.35em; }
+
+.chk-schild { flex: none; font-size: 0.72em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--bc-tinte); border: 1px solid var(--bc-linie-2); border-radius: 0.25em; padding: 0.1em 0.5em; white-space: nowrap; }
+.chk-leg { display: inline-flex; gap: 0.7em; font-size: 0.78em; color: var(--bc-leise); white-space: nowrap; }
+.chk-leg span { display: inline-flex; align-items: center; gap: 0.3em; }
+.chk-leg i { width: 1.4em; height: 0; border-top: 2px solid var(--bc-gold); }
+.chk-leg i.k { border-top: 2px dashed #9aa7ba; }
+.chk-leg i.m { border-top: 1px dashed rgba(244, 230, 196, 0.35); }
+.chk-kabine ~ .chk-leg i, .chk-grid [data-testid="spielerprofil-charakter-kabine"] .chk-leg i { width: 0.65em; height: 0.65em; border: 0; border-radius: 50%; background: var(--bc-gold); }
+.chk-grid [data-testid="spielerprofil-charakter-kabine"] .chk-leg i.o { background: none; border: 2px solid #fff; box-sizing: border-box; }
+
+.chk-absatz { display: flex; align-items: baseline; gap: 0.6em; margin-top: 0.15em; }
+.chk-ul { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; }
+
+/* ---------- Netz ---------- */
+.chk-netz-raum { flex: 0 1 auto; width: 100%; aspect-ratio: 320 / 250; min-height: 10.5em; container-type: size; display: flex; align-items: center; justify-content: center; }
+.chk-netz { position: relative; width: min(100cqw, 128cqh); aspect-ratio: 320 / 250; }
+.chk-netz svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chk-netz__feld { position: absolute; border-radius: 4px; cursor: help; }
+.chk-netz__feld:focus-visible { outline: 2px solid var(--bc-gold); }
+.chk-ring { fill: none; stroke: rgba(244, 230, 196, 0.11); stroke-width: 0.7; }
+.chk-ring.is-mitte { stroke: rgba(244, 230, 196, 0.35); stroke-dasharray: 2.5 2.5; }
+.chk-achse { stroke: rgba(244, 230, 196, 0.1); stroke-width: 0.7; }
+.chk-flaeche-ich { fill: rgba(240, 195, 90, 0.17); stroke: var(--bc-gold); stroke-width: 1.4; }
+.chk-flaeche-kader { fill: none; stroke: #9aa7ba; stroke-width: 1; stroke-dasharray: 4 3; }
+.chk-flaeche-band { fill: rgba(98, 211, 148, 0.16); stroke: var(--bc-gut); stroke-width: 1; stroke-dasharray: 4 3; }
+.chk-punkt { fill: var(--bc-gold); }
+.chk-nm { font-size: 9px; font-weight: 600; fill: var(--bc-leise); }
+.chk-kasten { fill: rgba(6, 8, 12, 0.85); stroke: var(--bc-linie-2); stroke-width: 0.6; }
+.chk-zahl { font-size: 13px; font-weight: 700; fill: #fff; font-family: var(--schrift-zahl); }
+.chk-netz g.is-auf .chk-kasten { stroke: var(--bc-gold); fill: rgba(240, 195, 90, 0.15); }
+.chk-netz g.is-auf .chk-zahl { fill: var(--bc-gold); }
+.chk-wort { font-size: 11px; font-weight: 700; fill: var(--bc-gut); }
+.chk-wort.is-niedrig { fill: var(--bc-tinte); }
+.chk-wort.is-eher { fill: var(--bc-leise); font-size: 9.5px; }
+.chk-zurect { fill: none; stroke: var(--bc-linie-2); stroke-width: 0.7; stroke-dasharray: 2.5 2; }
+.chk-frage { font-size: 9.5px; font-weight: 700; fill: var(--bc-leise); }
+.chk-mitte { font-size: 16px; font-family: var(--bc-haus); font-style: italic; font-weight: 700; fill: var(--bc-creme); paint-order: stroke; stroke: var(--bc-flaeche-1); stroke-width: 3px; }
+.chk-mitte-klein { font-size: 6.5px; letter-spacing: 0.14em; fill: var(--bc-leise); }
+.chk-skala { font-size: 6px; fill: var(--bc-stumm); }
+
+/* ---------- Werte-Tabelle ---------- */
+.chk-wt-tab { display: flex; flex-direction: column; flex: 1 0 auto; }
+.chk-wt-tab > .chk-wt-zeile:not(.is-kopf) { flex: 1 0 auto; max-height: 2.5em; }
+.chk-wt-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 4em 3.4em 4.6em 3.6em; column-gap: 0.4em; align-items: center; padding: 0.02em 0.25em; border-bottom: 1px solid var(--bc-linie); font-size: 0.92em; line-height: 1.35; cursor: help; }
+.chk-wt-zeile > :not(:first-child) { text-align: right; }
+.chk-wt-zeile b { font-size: 1.08em; }
+.chk-wt-zeile b.is-auf { color: var(--bc-gold); }
+.chk-wt-zeile small { font-size: 0.82em; color: var(--bc-stumm); }
+.chk-wt-zeile .is-leise { color: var(--bc-leise); }
+.chk-wt-zeile .is-stumm { color: var(--bc-stumm); }
+.chk-wt-zeile:not(.is-kopf):hover, .chk-wt-zeile:not(.is-kopf):focus-visible { background: var(--bc-flaeche-2); outline: none; }
+.chk-wt-zeile.is-kopf { font-size: 0.74em; color: var(--bc-leise); cursor: default; }
+.spr button.chk-sort { display: inline-flex; align-items: center; gap: 0.25em; color: inherit; white-space: nowrap; }
+.spr button.chk-sort.is-an { color: var(--bc-gold); }
+.chk-sort i { font-style: normal; font-size: 0.8em; }
+.chk-wt-zeile.is-kopf > button.chk-sort:not(:first-child) { justify-content: flex-end; }
+
+/* ---------- Herkunft und „warum“ ---------- */
+.chk-her { display: flex; gap: 2px; height: 0.6em; flex: none; }
+.chk-her__teil { border-radius: 2px; min-width: 2px; }
+.chk-hl { display: flex; flex-wrap: wrap; gap: 0.1em 0.8em; font-size: 0.8em; color: var(--bc-leise); }
+.chk-hl span { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+.chk-hl b { color: var(--bc-tinte); }
+.chk-hl i { width: 0.65em; height: 0.65em; border-radius: 2px; }
+.chk-grid .is-traits { background: var(--bc-gold); }
+.chk-grid .is-unterklassen { background: #b78bff; }
+.chk-grid .is-attribute { background: var(--stufe-blau); }
+.chk-grid .is-gesinnung { background: #8f9bb0; }
+.chk-grid .is-klasse { background: var(--stufe-gruen); }
+.chk-warum { display: grid; grid-template-columns: 0.6em minmax(0, 1fr) auto; column-gap: 0.55em; align-items: center; font-size: 0.92em; border-bottom: 1px solid var(--bc-linie); padding-bottom: 0.1em; }
+.chk-warum i { width: 0.55em; height: 0.55em; border-radius: 50%; border: 1px solid var(--bc-leise); box-sizing: border-box; }
+.chk-warum i.is-gut { background: var(--bc-gut); border-color: var(--bc-gut); }
+.chk-warum i.is-warn { background: var(--bc-acht, #f3b54a); border-color: var(--bc-acht, #f3b54a); }
+
+/* ---------- Wesenszuege ---------- */
+.chk-wzk { flex: none; }
+.chk-wz-reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; }
+.chk-karte { border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.3em 0.6em 0.35em; min-width: 0; display: flex; flex-direction: column; }
+.chk-karte.is-plus { border-color: rgba(98, 211, 148, 0.45); background: rgba(98, 211, 148, 0.05); }
+.chk-karte.is-minus { border-color: rgba(255, 96, 88, 0.45); background: rgba(255, 96, 88, 0.05); }
+.chk-karte.is-zu { border-style: dashed; border-color: var(--bc-linie-2); }
+.chk-karte h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; margin: 0 0 0.1em; font-family: var(--schrift-zahl); font-style: normal; font-size: 1.05em; font-weight: 700; line-height: 1.15; color: var(--bc-tinte); white-space: nowrap; }
+.chk-karte.is-plus h4 { color: var(--bc-gut); }
+.chk-karte.is-minus h4 { color: var(--bc-warn); }
+.chk-karte h4 small { flex: none; font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-leise); white-space: nowrap; }
+.chk-wirk { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; font-size: 0.85em; border-bottom: 1px solid var(--bc-linie); padding: 0.07em 0; min-width: 0; }
+.chk-wirk:last-child { border-bottom: 0; }
+.chk-wirk > span { display: inline-flex; align-items: center; gap: 0.35em; min-width: 0; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-wirk > b { white-space: nowrap; color: var(--bc-tinte); }
+.chk-wirk > b.is-plus { color: var(--bc-gut); }
+.chk-wirk > b.is-minus { color: var(--bc-warn); }
+.chk-leer { font-size: 0.85em; }
+.chk-zugliste { display: flex; flex-direction: column; }
+.chk-zug { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.7em; font-size: 0.86em; border-bottom: 1px solid var(--bc-linie); padding: 0.1em 0; align-items: baseline; }
+.chk-zug > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chk-zug span { color: var(--bc-leise); }
+.chk-zug em { font-style: normal; font-weight: 700; color: var(--bc-tinte); }
+.chk-zug em.is-plus { color: var(--bc-gut); }
+.chk-zug em.is-minus { color: var(--bc-warn); }
+
+/* ---------- Moral ---------- */
+.chk-mitte-spalte > [data-testid="spielerprofil-charakter-moral"] { flex: 1 1 0; }
+.chk-mv { flex: 1 1 0; min-height: 5.5em; position: relative; }
+.chk-mv__in { position: absolute; inset: 0; }
+.chk-mv svg { display: block; width: 100%; height: 100%; }
+.chk-gl { stroke: var(--bc-linie); stroke-width: 1; }
+.chk-kd { stroke: #9aa7ba; stroke-width: 1; stroke-dasharray: 5 4; }
+.chk-kt { font-size: 10px; fill: var(--bc-leise); }
+.chk-ax { font-size: 11px; fill: var(--bc-stumm); }
+.chk-wt { font-size: 13px; font-weight: 700; fill: #fff; }
+.chk-mo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1em; flex: none; }
+.chk-grund { display: grid; grid-template-columns: minmax(0, 1fr) 2.6em 2.6em; column-gap: 0.5em; align-items: center; font-size: 0.86em; border-bottom: 1px solid var(--bc-linie); padding: 0.08em 0; min-height: 1.45em; }
+.chk-grund > span:first-child { line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.chk-grund > b { text-align: right; }
+.chk-grund.is-kopf { border-bottom-color: var(--bc-linie-2); }
+.chk-grund.is-stumm { display: block; }
+.chk-balken { display: flex; height: 0.5em; }
+.chk-balken i { height: 100%; border-radius: 1px; }
+.chk-balken i.is-auf { background: var(--bc-gut); }
+.chk-balken i.is-ab { background: var(--bc-warn); }
+
+/* ---------- Vorlieben, Geschichte ---------- */
+.chk-wz { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em !important; flex: none; }
+
+/* ---------- Kabine ---------- */
+.chk-fakten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; flex: none; }
+.chk-fakt { display: flex; flex-direction: column; border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.25em 0.55em; min-width: 0; }
+.chk-fakt > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-fakt span { font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; }
+.chk-fakt b { font-size: 1.05em; }
+.chk-fakt small { font-size: 0.78em; line-height: 1.15; color: var(--bc-leise); white-space: normal; }
+.chk-liste { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; }
+.chk-liste > * { flex: none; }
+/* Die Zeilen teilen sich die Hoehe der Spalte (bis zu einer Obergrenze); reicht sie nicht, rollt die Liste. */
+.chk-liste > .chk-gruppe { display: flex; flex-direction: column; flex-shrink: 0; flex-basis: auto; }
+.chk-liste > .chk-gruppe > .chk-grp { flex: none; }
+.spr .chk-liste .chk-gruppe > .chk-mz, .spr .chk-liste > .chk-mz:not(.is-kopf) { flex: 1 0 auto; max-height: 4.8em; }
+.spr button.chk-mz, .chk-mz { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) 5.6em 4.9em minmax(0, 1.55fr); column-gap: 0.5em; align-items: center; width: 100%; font-size: 0.86em; padding: 0.12em 0.2em; border-bottom: 1px solid var(--bc-linie); min-height: 1.75em; box-sizing: border-box; text-align: left; }
+.chk-mz > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr button.chk-mz:hover, .spr button.chk-mz:focus-visible { background: var(--bc-flaeche-2); }
+.chk-mz.is-kopf { font-size: 0.74em; color: var(--bc-leise); min-height: 0; position: sticky; top: 0; background: var(--bc-flaeche-1); z-index: 1; border-bottom-color: var(--bc-linie-2); }
+.chk-name { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 600; }
+/* Portraet in der Kabine: der negative Rand haelt die Zeile so flach wie ohne Bild. */
+.chk-gesicht { display: inline-block; flex: none; width: 1.65em; height: 1.65em; margin-block: -0.2em; border-radius: 50%; overflow: hidden; background: var(--bc-flaeche-2); vertical-align: middle; }
+.chk-gesicht img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.chk-fakt b.chk-fakt__wer { display: flex; align-items: center; gap: 0.3em; }
+.chk-fakt b.chk-fakt__wer .chk-gesicht { width: 1.3em; height: 1.3em; margin-block: -0.1em; }
+.chk-wer { white-space: nowrap; }
+/* Mit Portraet braucht die Namensspalte mehr Platz; der Ausgleich geht von Begriff, Achse und Unterschied ab. */
+.spr .chk-kabine button.chk-mz, .chk-kabine .chk-mz { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.05fr) 5.2em 4.6em minmax(0, 1.5fr); column-gap: 0.45em; }
+.chk-mz > .chk-name { padding-block: 0.25em; margin-block: -0.25em; }
+.chk-wer .chk-gesicht { width: 1.35em; height: 1.35em; margin-right: 0.25em; }
+.chk-fakt .chk-gesicht, .chk-fakt .chk-wer { font-size: inherit; letter-spacing: normal; text-transform: none; color: inherit; }
+.chk-bg { color: var(--bc-leise); }
+.chk-grp { font-size: 0.66em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--bc-leise); padding: 0.35em 0.2em 0.1em; }
+.chk-grp.is-gut { color: var(--bc-gut); }
+.chk-grp.is-schwer { color: var(--bc-acht, #f3b54a); }
+.chk-bz { position: relative; display: block; height: 0.75em; background: linear-gradient(90deg, rgba(255, 96, 88, 0.22) 0 38%, transparent 38% 62%, rgba(98, 211, 148, 0.22) 62%); border-radius: 2px; }
+.chk-bz::after { content: ""; position: absolute; left: 50%; top: -0.12em; bottom: -0.12em; width: 1px; background: rgba(244, 230, 196, 0.45); }
+.chk-bz i, .chk-bz u { position: absolute; top: 50%; width: 0.62em; height: 0.62em; border-radius: 50%; transform: translate(-50%, -50%); text-decoration: none; z-index: 1; }
+.chk-bz i { background: var(--bc-gold); }
+.chk-bz u { border: 2px solid #fff; box-sizing: border-box; }
+.chk-bz em { position: absolute; right: 0.2em; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 0.85em; color: var(--bc-leise); line-height: 1; }
+.chk-sf { display: inline-block; font-size: 0.78em; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border: 1px solid var(--bc-linie-2); border-radius: 0.25em; padding: 0 0.35em; color: var(--bc-leise); }
+.chk-aehn { display: inline-flex; align-items: center; gap: 0.45em; color: var(--bc-leise); }
+.chk-aehn__bahn { flex: none; width: 2.8em; height: 0.4em; border-radius: 1em; background: var(--bc-flaeche-3); overflow: hidden; }
+.chk-aehn__bahn i { display: block; height: 100%; background: var(--bc-creme); }
+.chk-aehn > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chk-aehn b { color: var(--bc-tinte); }
+.chk-werte { display: inline-flex; gap: 0.6em; color: var(--bc-leise); }
+.chk-werte b { color: var(--bc-tinte); }
+
+/* ---------- Klubs (23.12.) ---------- */
+.chk-kacheln.is-sieben { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.55em; }
+.chk-kacheln.is-sieben .chk-kachel { padding-inline: 0.65em; }
+.chk-rechts-spalte > [data-testid="spielerprofil-charakter-kabine"] { flex: 1 1 0; min-height: 0; }
+.chk-rechts-spalte > [data-testid="spielerprofil-charakter-klubs"] { flex: none; }
+.chk-kl { display: flex; flex-direction: column; }
+.chk-kl__zeile { display: grid; grid-template-columns: 1.9em minmax(0, 1.5fr) minmax(0, 1fr) 2.8em 8.2em; column-gap: 0.55em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.14em 0; min-width: 0; }
+.chk-kl__zeile img, .chk-kl__leer { width: 1.9em; height: 1.9em; object-fit: contain; }
+.chk-kl__name { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.chk-kl__name b, .chk-kl__name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-kl__name b { font-size: 0.95em; }
+.chk-kl__name small { font-size: 0.76em; color: var(--bc-leise); }
+.chk-kl__balken { position: relative; display: block; height: 0.7em; background: linear-gradient(90deg, rgba(255, 96, 88, 0.2) 50%, rgba(98, 211, 148, 0.2) 50%); border-radius: 2px; }
+.chk-kl__balken::after { content: ""; position: absolute; left: 50%; top: -0.12em; bottom: -0.12em; width: 1px; background: rgba(244, 230, 196, 0.45); }
+.chk-kl__balken i { position: absolute; top: 0; bottom: 0; background: var(--bc-gut); border-radius: 1px; }
+.chk-kl__zeile.is-schlecht .chk-kl__balken i { background: var(--bc-warn); }
+.chk-kl__balken b, .chk-kl__balken em { position: absolute; top: 50%; width: 0.66em; height: 0.66em; border-radius: 50%; transform: translate(-50%, -50%); box-sizing: border-box; z-index: 1; }
+.chk-kl__balken b { background: var(--bc-gold); }
+.chk-kl__balken em { border: 2px solid #fff; font-style: normal; }
+.chk-kl__zahl { font-family: var(--schrift-zahl); font-weight: 700; font-size: 1.1em; text-align: right; white-space: nowrap; }
+.chk-kl__zeile.is-gut .chk-kl__zahl { color: var(--bc-gut); }
+.chk-kl__zeile.is-schlecht .chk-kl__zahl { color: var(--bc-warn); }
+.chk-kl__stufe { display: flex; justify-content: flex-end; min-width: 0; }
+.chk-kl__stufe span { font-size: 0.68em; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border: 1px solid var(--bc-linie-2); border-radius: 0.25em; padding: 0 0.35em; color: var(--bc-leise); white-space: nowrap; }
+.chk-kl__zeile.is-gut .chk-kl__stufe span { color: var(--bc-gut); border-color: var(--bc-gut); }
+.chk-kl__zeile.is-schlecht .chk-kl__stufe span { color: var(--bc-warn); border-color: var(--bc-warn); }
+.chk-kl__mehr { font-size: 0.78em; color: var(--bc-leise); }
+.chk-kl__satz { margin: 0; font-size: 0.76em; line-height: 1.25; color: var(--bc-leise); }
+.chk-kl__buch { display: flex; flex-direction: column; gap: 0.1em; }
+.chk-kl__spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.8em; }
+.chk-kl__spalte { display: flex; flex-direction: column; min-width: 0; }
+.chk-kl__kopf { display: flex; justify-content: space-between; font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-leise); border-bottom: 1px solid var(--bc-linie-2); }
+.chk-kl__kopf small { color: var(--bc-gold); }
+.chk-kl__eintrag { display: flex; justify-content: space-between; gap: 0.4em; font-size: 0.78em; line-height: 1.35; min-width: 0; }
+.chk-kl__eintrag span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-kl__eintrag b { flex: none; }
+.chk-kl__eintrag b.is-plus { color: var(--bc-gut); }
+.chk-kl__eintrag b.is-minus { color: var(--bc-warn); }
+.chk-kl__eintrag.is-summe { border-top: 1px solid var(--bc-linie); margin-top: auto; font-weight: 700; }
+.chk-grid [data-testid="spielerprofil-charakter-klubs"] .chk-leg i { width: 0.65em; height: 0.65em; border: 0; border-radius: 50%; background: var(--bc-gold); }
+.chk-grid [data-testid="spielerprofil-charakter-klubs"] .chk-leg i.o { background: none; border: 2px solid #fff; box-sizing: border-box; }
+
+/* ---------- Fremde Spieler ---------- */
+.chk-zu { display: inline-block; font-size: 0.82em; font-weight: 600; color: var(--bc-leise); border: 1px dashed var(--bc-linie-2); border-radius: 0.3em; padding: 0 0.55em; line-height: 1.35; white-space: nowrap; }
+.chk-leiter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4em; flex: none; }
+.chk-leiter span { display: flex; flex-direction: column; border: 1px solid var(--bc-linie); border-radius: 0.35em; padding: 0.15em 0.45em; min-width: 0; }
+.chk-leiter span.is-an { border-color: var(--bc-gold); background: rgba(240, 195, 90, 0.1); }
+.chk-leiter span.is-nie { border-style: dashed; }
+.chk-leiter small { font-size: 0.66em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bc-leise); white-space: nowrap; }
+.chk-leiter b { font-size: 0.88em; white-space: nowrap; }
+.chk-fliste { display: flex; flex-direction: column; min-width: 0; flex: 1 0 auto; }
+.chk-fliste > .chk-fz { flex: 1 0 auto; max-height: 6em; }
+.chk-fz { display: grid; grid-template-columns: 0.55em minmax(0, 1fr) auto; column-gap: 0.55em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.1em 0; font-size: 0.88em; }
+.chk-fz i { width: 0.55em; height: 0.55em; border-radius: 50%; border: 1px solid var(--bc-leise); box-sizing: border-box; }
+.chk-fz i.is-gut { background: var(--bc-gut); border-color: var(--bc-gut); }
+.chk-fz i.is-warn { background: var(--bc-acht, #f3b54a); border-color: var(--bc-acht, #f3b54a); }
+.chk-fz > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.chk-fz b, .chk-fz small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-fz small { font-size: 0.82em; color: var(--bc-leise); }
+.chk-fz em { font-style: normal; font-weight: 700; text-align: right; max-width: 11em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-scout { flex: none; display: flex; justify-content: flex-start; }
+.chk-scout button.spr-kn { border: 1px solid var(--bc-gold); border-radius: 0.4em; padding: 0 1.4em; color: var(--bc-gold); }
+.chk-scout button.spr-kn[aria-pressed="true"] { background: var(--bc-gold); color: #17120a; }
+.chk-aussen { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1em; flex: none; }
+.chk-mitte-spalte > [data-testid="spielerprofil-charakter-wissen"] { flex: 1 1 0; }
+[data-testid="spielerprofil-charakter-wissen"] .spr-pb { gap: 0; }
+.chk-wi:not(.is-kopf) { flex: 1 0 auto; max-height: 5.5em; }
+.chk-scout { margin-top: auto; }
+.chk-wi { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.6em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.08em 0.2em; font-size: 0.88em; min-height: 1.5em; }
+.chk-wi > :not(:first-child) { text-align: right; white-space: nowrap; }
+.chk-wi.is-kopf { font-size: 0.74em; color: var(--bc-leise); min-height: 0; border-bottom-color: var(--bc-linie-2); }
+
+/* ---------- Hover ---------- */
+.chk-hk__zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2em; }
+.chk-hk__zeile > b { text-align: right; }
+.bc-hk.chk-hk { max-width: 24em; }

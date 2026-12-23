@@ -66,7 +66,7 @@
 .tmk .tag.g{color:var(--gut);border-color:rgba(98,211,148,.5);background:rgba(98,211,148,.08)}
 .tmk .tag.go{color:var(--gold);border-color:rgba(240,195,90,.55);background:rgba(240,195,90,.1)}
 .tmk .bal{position:relative;height:calc(.5 * var(--u));background:rgba(255,255,255,.08);transform:skewX(-14deg);border-radius:1px;overflow:hidden}
-.tmk .bal i{position:absolute;left:0;top:0;bottom:0;background:var(--creme)}
+.tmk .bal > i{position:absolute;left:0;top:0;bottom:0;background:var(--creme)}
 .tmk .rg{display:inline-flex;align-items:baseline;gap:calc(.25 * var(--u));font-weight:700;white-space:nowrap}
 .tmk .rg s{text-decoration:none;color:var(--leise);font-weight:600}
 .tmk .rg u{text-decoration:none;color:var(--stumm);font-weight:500;font-size:.85em}
@@ -80,6 +80,9 @@
 .tmk .gf .gross{display:flex;align-items:flex-end;gap:calc(.6 * var(--u))}
 .tmk .gf .gross strong{font-size:calc(2.5 * var(--u));line-height:.9;color:var(--creme);font-weight:700}
 .tmk .gf .gross small{font-size:calc(.85 * var(--u));color:var(--leise);line-height:1.15;padding-bottom:calc(.05 * var(--u))}
+/* Budget je Spieler (Chris 23.12.): rechts neben dem freien Topf, ohne eigene Zeile (die Tafel scrollt nicht). */
+.tmk .gf .gross .je{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;cursor:help;border-left:3px solid var(--gold);padding-left:calc(.5 * var(--u))}
+.tmk .gf .gross .je b{font-size:calc(1.6 * var(--u));line-height:1;color:var(--gold)}
 .tmk .stapel{position:relative;display:flex;height:calc(1.15 * var(--u));transform:skewX(-14deg);border-radius:2px;overflow:visible;background:rgba(255,255,255,.06)}
 .tmk .stapel i{height:100%;min-width:0}
 .tmk .stapel .aus{background:var(--stumm)}
@@ -94,6 +97,14 @@
 .tmk .vorst b{color:var(--acht)}
 .tmk .vorst small{display:block;color:var(--leise);font-size:calc(.8 * var(--u))}
 .tmk .vorst .vorst-kurz{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:help}
+.tmk .vorst.vk-weg{display:flex;flex-direction:column;gap:calc(.18 * var(--u))}
+.tmk .vk-weg-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.5 * var(--u))}
+.tmk .vk-weg-kopf em{font-style:normal;color:var(--leise);font-size:calc(.78 * var(--u))}
+.tmk .vorst.vk-weg strong{font-size:calc(1.35 * var(--u));color:var(--tinte);line-height:1.1}
+.tmk .vorst small.minus{color:var(--warn)}
+.tmk .vorst small.plus{color:var(--gut)}
+.tmk .vorst.vk-weg .akt{margin-top:calc(.15 * var(--u))}
+.tmk [data-testid="tm-vermittler-beauftragt"] .akt{margin-top:calc(.35 * var(--u))}
 .tmk .vorst.ok{border-color:rgba(98,211,148,.4);border-left-color:var(--gut);background:rgba(98,211,148,.06)}
 .tmk .vorst.ok b{color:var(--gut)}
 .tmk .vorst.rot{border-color:rgba(255,96,88,.5);border-left-color:var(--warn);background:rgba(255,96,88,.08)}
@@ -140,6 +151,7 @@
 .tmk .mz.kopf span.so,.tmk .mz.kopf i.so{color:var(--gold)}
 .tmk .mz .ft{display:flex;flex-direction:column;align-items:center;gap:calc(.1 * var(--u));line-height:1.05}
 .tmk .mz .ft b{font-size:calc(1.06 * var(--u))}
+.tmk .mz .ft .tag{font-size:calc(.62 * var(--u));letter-spacing:.02em;padding:0 calc(.15 * var(--u))}
 .tmk .mz:not(.kopf):hover{background:var(--flaeche-2)}
 .tmk .mz.an{background:linear-gradient(90deg,rgba(240,195,90,.2),rgba(240,195,90,.03));border-left-color:var(--gold)}
 .tmk .mz.weg{opacity:.32;pointer-events:none}
@@ -147,18 +159,19 @@
 .tmk .mz .st.an{color:var(--gold)}
 .tmk .mz .por{width:calc(2.3 * var(--u));height:100%;max-height:calc(2.6 * var(--u));min-height:calc(1.4 * var(--u))}
 .tmk .mz .nm{min-width:0;line-height:1.1}
+/* Markt-Liste: das Portraet folgt der Spaltenbreite; bei groesseren Bildern sind die Zeilen hoch genug zum Umbrechen. */
+.tmk .mt.sl.tm .mz:not(.kopf) .por{width:100%;max-height:calc(var(--pw, 2.7) * 1.15 * var(--u))}
+.tmk .mt.sl.tm.pg .mz .nm b{font-size:calc(1.2 * var(--u));white-space:normal;line-height:1.15}
+.tmk .mt.sl.tm.pg .mz .nm small{flex-wrap:wrap;row-gap:calc(.2 * var(--u))}
 .tmk .mz .nm{display:flex;flex-direction:column;justify-content:center;gap:calc(.12 * var(--u));overflow:hidden}
 .tmk .mz .nm b{display:block;font:400 calc(1.06 * var(--u))/1.25 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .mz .nm small{display:flex;flex-wrap:nowrap;gap:0 calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));line-height:1.2;color:var(--leise);overflow:hidden;min-width:0}
 .tmk .mz .nm small>*{flex:none}
 .tmk .mz .nm small>.rs{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tmk .mz .eg{display:grid;grid-template-columns:calc(1.9 * var(--u)) minmax(0,1fr);gap:calc(.35 * var(--u));align-items:center}
-.tmk .mz .eg b{font-size:calc(1.15 * var(--u));color:var(--creme);text-align:right}
-.tmk .mz .eg .bal i{background:var(--gold)}
+.tmk .mz .eg .wk{font-size:calc(.94 * var(--u));width:100%;min-width:0;padding:0 .15em;height:1.5em}
 .tmk .mz .ax{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(.2 * var(--u));font-size:calc(.86 * var(--u));font-weight:600;text-align:center}
-.tmk .mz .ax i{font-style:normal;padding:calc(.06 * var(--u)) 0;border-radius:calc(.15 * var(--u));background:rgba(255,255,255,.05);color:var(--leise)}
-.tmk .mz .ax i.h{background:rgba(240,195,90,.2);color:var(--gold)}
-.tmk .mz .ax i.m{color:var(--tinte)}
+.tmk .mz .ax .wk{width:100%;min-width:0;padding:0;font-size:calc(.86 * var(--u))}
 .tmk .mz .re{text-align:right}
 .tmk .mz .re b{font-size:calc(1.06 * var(--u));color:var(--tinte)}
 .tmk .mz .re.zw b{color:var(--acht)}
@@ -283,7 +296,11 @@
 .tmk .antw.w{border-left-color:var(--warn)}
 .tmk .antw.a{border-left-color:var(--acht)}
 .tmk .dfuss{display:flex;align-items:center;gap:calc(.6 * var(--u));margin-top:auto;flex:none}
+/* Regel vereinslosSofort: Wahl „Sofort“ oder „nächstes Fenster“ direkt über den Abschluss-Knöpfen (die Fußzeile bleibt unten). */
+.tmk .wann{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.5 * var(--u));margin-top:auto;flex:none}
+.tmk .wann + .dfuss{margin-top:0}
 .tmk .dfuss .sp{flex:1}
+.tmk .dg>div>.dsp-fuss{display:flex;flex-direction:column;gap:calc(.6 * var(--u));flex:none;padding:0 calc(1.1 * var(--u)) calc(.8 * var(--u))}
 .tmk .fw{display:flex;flex-direction:column;gap:calc(.15 * var(--u))}
 .tmk .fw .z{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:baseline;font-size:calc(.96 * var(--u));padding:calc(.18 * var(--u)) 0;white-space:nowrap}
 .tmk .fw .z span{color:var(--leise)}
@@ -296,6 +313,7 @@
 .tmk .rw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.35 * var(--u)) calc(.8 * var(--u))}
 .tmk .rw div{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.4 * var(--u));font-size:calc(.9 * var(--u));padding:calc(.14 * var(--u)) 0;border-top:1px solid rgba(244,230,196,.07);white-space:nowrap}
 .tmk .rw div span{color:var(--tinte);overflow:hidden;text-overflow:ellipsis}
+.tmk .rw i{font-style:normal}
 .tmk .vg{display:grid;flex:1;min-height:0;grid-template-columns:calc(11 * var(--u)) repeat(var(--n,3),minmax(0,1fr))}
 .tmk .vg>div{display:grid;grid-template-rows:calc(10.5 * var(--u)) repeat(31,minmax(0,1fr));min-height:0;border-right:1px solid var(--linie)}
 .tmk .vg>div:last-child{border-right:0}
@@ -305,13 +323,19 @@
 .tmk .vg .lab :is(a,button).vz:hover{color:var(--gold)}
 .tmk .vg .vz b{width:calc(2.6 * var(--u));text-align:right;font-size:calc(1.02 * var(--u));color:var(--tinte);flex:none}
 .tmk .vg .vz .bal{flex:1}
-.tmk .vg .vz.best b{color:var(--gold)}
-.tmk .vg .vz.best .bal i{background:var(--gold)}
+.tmk .vg .vz.best{background:color-mix(in srgb, var(--gold) 9%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent)}
+.tmk .vg .vz .wk{flex:none;width:auto;min-width:calc(3.1 * var(--u));font-size:calc(.96 * var(--u))}
 .tmk .vg .vz .rg{margin-left:auto}
+/* Balkenzeilen: Kästchen und Rang fest breit, damit die Bahn in jeder Zeile gleich lang ist (gleiche Spanne = gleicher Balken). */
+.tmk .vg .vz.mb .wk{width:calc(4.4 * var(--u));min-width:0;padding-left:0;padding-right:0}
+.tmk .vg .vz.mb .rg{flex:none;width:calc(8.6 * var(--u));justify-content:flex-end}
 .tmk .vg .kopfk{position:relative;background:#0b0e14 center 60%/cover;overflow:hidden;isolation:isolate}
 .tmk .vg .kopfk::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.9))}
 .tmk .vg .kopfk .fig{position:absolute;right:calc(1 * var(--u));bottom:calc(.2 * var(--u));width:calc(9 * var(--u));height:calc(9 * var(--u))}
 .tmk .vg .kopfk .txt{position:absolute;left:calc(.9 * var(--u));bottom:calc(.6 * var(--u))}
+.tmk .vg .kopfk .por{position:absolute;right:calc(1 * var(--u));bottom:calc(.8 * var(--u));width:calc(6.4 * var(--u));height:calc(8 * var(--u));z-index:1;border:2px solid var(--linie-2)}
+.tmk .vg .kopfk .txt{right:calc(8.2 * var(--u));z-index:2}
+.tmk .vg .kopfk .txt .knopf{position:static;margin-top:calc(.35 * var(--u))}
 .tmk .vg .kopfk h3{margin:0;font:400 calc(1.5 * var(--u))/1 var(--haus);color:#fff}
 .tmk .vg .kopfk small{font-size:calc(.86 * var(--u));color:var(--creme)}
 .tmk .vg .kopfk .knopf{position:absolute;left:calc(.9 * var(--u));top:calc(.7 * var(--u))}
@@ -325,6 +349,8 @@
 .tmk .lz{display:flex;gap:calc(.16 * var(--u))}
 .tmk .lz i{width:calc(1.3 * var(--u));height:calc(.6 * var(--u));transform:skewX(-14deg);background:var(--leise);border-radius:1px}
 .tmk .lz i.o{background:rgba(255,255,255,.1)}
+.tmk .lz-ende{font-size:calc(.86 * var(--u));color:var(--leise)}
+.tmk .lz-ende.kurz{color:var(--warn)}
 .tmk .last{display:flex;align-items:flex-end;gap:calc(.8 * var(--u));flex:1;min-height:calc(6 * var(--u));padding-top:calc(1.2 * var(--u));position:relative}
 .tmk .last>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:calc(.2 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise)}
 .tmk .last>div i{display:block;width:100%;background:linear-gradient(180deg,var(--heim),rgba(242,160,61,.3));border-radius:2px 2px 0 0}
@@ -405,7 +431,7 @@
 .tmk .kz.kopf { border-top: 0; }
 .tmk .kz:focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
 .tmk .kz .sz { color: var(--leise); font-size: calc(0.88 * var(--u)); }
-.tmk .kz .sz .gross { color: var(--gut); font-weight: 700; }
+.tmk .kz .sz .gross { color: var(--drei-punkte); font-weight: 700; }
 .tmk .kz .n { padding-left: calc(.4 * var(--u)); font-weight: 600; }
 .tmk .kz .stk { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.3 * var(--u)); gap: calc(.35 * var(--u)); align-items: center; }
 .tmk .kz .stk b { text-align: right; font-size: calc(1.05 * var(--u)); color: var(--creme); }
@@ -439,14 +465,15 @@
 .tmk .mz .st { color: var(--stumm); font-size: calc(1.05 * var(--u)); line-height: 1; }
 .tmk .mz .st.an { color: var(--gold); }
 .tmk .mz .re small { white-space: nowrap; }
-.tmk .mz .ax i { font-size: calc(0.74 * var(--u)); white-space: nowrap; overflow: hidden; }
+.tmk .mz .ax .wk { font-size: calc(0.78 * var(--u)); white-space: nowrap; overflow: hidden; }
+/* Spannen über 100 („92–112") sind länger als die üblichen und dürfen nicht abgeschnitten werden. */
+.tmk .mz .ax .wk.lang { font-size: calc(0.6 * var(--u)); letter-spacing: -0.02em; }
 .tmk .mz { grid-template-columns: calc(1.3 * var(--u)) calc(2.3 * var(--u)) minmax(calc(8 * var(--u)), 1fr) calc(6.6 * var(--u)) calc(11.5 * var(--u)) calc(3.6 * var(--u)) calc(3.6 * var(--u)) calc(4.6 * var(--u)) calc(5.2 * var(--u)) calc(3.2 * var(--u)); }
 .tmk .kt .mz { grid-template-columns: calc(2.6 * var(--u)) minmax(calc(9 * var(--u)), 1fr) calc(4.6 * var(--u)) calc(4.4 * var(--u)) calc(4.4 * var(--u)) calc(4.4 * var(--u)) calc(5.2 * var(--u)) calc(1.2 * var(--u)) calc(6 * var(--u)); }
 .tmk .kt.vt .mz { grid-template-columns: calc(2.6 * var(--u)) minmax(calc(9 * var(--u)), 1fr) calc(5.2 * var(--u)) calc(4.4 * var(--u)) calc(4.4 * var(--u)) calc(1.2 * var(--u)) calc(6 * var(--u)) calc(5.4 * var(--u)) calc(6.4 * var(--u)); }
-.tmk .bal u { position: absolute; top: 0; bottom: 0; background: rgba(240, 195, 90, 0.3); text-decoration: none; }
+.tmk .bal u { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(244, 230, 196, 0.34); text-decoration: none; }
 .tmk .mz .eg .bal { overflow: hidden; }
-.tmk .mz .eg b { text-align: right; white-space: nowrap; }
-.tmk .mz .eg { grid-template-columns: calc(2.4 * var(--u)) minmax(0, 1fr); }
+.tmk .mz .eg { grid-template-columns: calc(3.3 * var(--u)) minmax(0, 1fr); }
 .tmk .d20 :is(a, button) { cursor: pointer; }
 .tmk .kz { width: 100%; }
 .tmk .vg .vz b { width: auto; min-width: calc(2.6 * var(--u)); white-space: nowrap; }
@@ -460,6 +487,8 @@
 .tmk .antw button.knopf { align-self: center; }
 .tmk .gz small { white-space: nowrap; }
 .tmk .gz b { white-space: nowrap; }
+/* Langer Verletzungstext: die Zählung darunter, sonst wird die Beschriftung „Verletzungen“ abgeschnitten. */
+.tmk .gz.gz-um small { display: block; margin-left: 0; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .tmk *, .tmk *::before, .tmk *::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; } }
 
 /* Seiten-Slot im Regieband (liegt per Portal AUSSERHALB von .tmk, deshalb eigener Block) */
@@ -474,6 +503,7 @@
 .tmk-bs-fenster b { font: 700 0.95em var(--schrift-zahl); letter-spacing: 0.1em; text-transform: uppercase; }
 .tmk-bs-fenster b.auf { color: #62d394; }
 .tmk-bs-fenster b.zu { color: #ff6058; }
+.tmk-bs-fenster b.wartet { color: #9aa7ba; }
 .tmk-bs-fenster small { font-size: 0.8em; color: #9aa7ba; }
 
 .tmk .mz .re.klein { font-size: calc(0.86 * var(--u)); color: var(--stumm); font-weight: 600; }
@@ -572,6 +602,7 @@
 .tmk .seg :is(a,button).lz-nein small{color:var(--warn)}
 .tmk .seg :is(a,button).lz-nein.an{background:rgba(255,96,88,.14);border-color:var(--warn)}
 .tmk .seg :is(a,button).lz-auf small{color:var(--acht)}
+.tmk .lz-wahl{font-size:calc(.92 * var(--u));font-weight:700;color:var(--creme);margin-top:calc(.35 * var(--u))}
 .tmk .lz-satz{font-size:calc(.8 * var(--u));line-height:1.2;color:var(--leise);margin-top:calc(.3 * var(--u))}
 .tmk .lz-satz.w{color:var(--warn)}
 .tmk .lz-satz.a{color:var(--acht)}
@@ -583,14 +614,24 @@
 
 /* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf, rechts neben dem Namen. */
 .tmk .dlg .buehne-f .bf-paar{position:absolute;right:calc(1.2 * var(--u));bottom:calc(.5 * var(--u));z-index:1}
+/* Kauf und Verlängerung (Chris 22.12.): das Porträt größer als die Figur, dafür ein höherer Kopf. */
+.tmk [data-testid="tm-tisch"] .dg .buehne-f{height:calc(19 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f .sbf-bild{height:calc(14 * var(--u))}
 .tmk .dlg .buehne-f .txt{top:calc(.8 * var(--u));bottom:auto;right:calc(.9 * var(--u));max-width:none}
 /* Sichtprüfung 29.11.: die Eignungszeile brach bei 11u Breite um („PP“ allein in der zweiten Zeile). */
 .tmk .dlg .buehne-f .txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tmk .dlg .buehne-f .txt h3{display:none}
+/* Klasse und Rasse stehen oben auf der Kulisse: dunkler Grund, sonst auf heller Wand schlecht lesbar (22.12.). */
+.tmk .dlg .buehne-f .txt em{align-self:flex-start;background:rgba(6,8,12,.82);padding:calc(.18 * var(--u)) calc(.45 * var(--u));border-radius:calc(.3 * var(--u))}
+/* „sein Wunsch“ klebte am Wort darueber: Reihen mit Marke bekommen etwas Luft und Hoehe (22.12.). */
+.tmk .dlg .seg:has(.wunsch) :is(a,button){height:calc(3.6 * var(--u));row-gap:calc(.36 * var(--u))}
 .tmk .vk-bildkopf{display:flex;align-items:flex-end;gap:calc(.9 * var(--u));padding:calc(.6 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid var(--linie);flex:none}
-.tmk .vk-bildkopf span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
+/* Nur die Textspalte selbst, nicht das Klassen-Zeichen darin: sonst standen Icon und Name untereinander (Templar). */
+.tmk .vk-bildkopf > span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vk-bildkopf em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .tmk .vk-bildkopf b{font:400 calc(1.5 * var(--u))/1 var(--haus);color:var(--creme)}
+/* Ohne Pixel-Figur hier keine graue Platzhalter-Gestalt neben dem Porträt (Seiten-Check 22.12.). */
+.tmk .vk-bildkopf .sbf-figur-leer{display:none}
 .tmk .chance{transform:none;border-radius:calc(.3 * var(--u))}
 .tmk .chance-legende{display:flex;flex-wrap:wrap;gap:calc(.2 * var(--u)) calc(.9 * var(--u));font-size:calc(.85 * var(--u));color:var(--leise)}
 .tmk .chance-legende span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
@@ -627,21 +668,7 @@
 .tmk .ve-grund small{font-size:calc(.68 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600}
 
 /* ---- Verkaufsfenster: Board-Bilanz-Zeile (07.12.), neutrale Marker wie in der Einschätzung ---- */
-.tmk .vk-bilanz{display:flex;flex-direction:column;gap:calc(.3 * var(--u));min-width:0;padding-top:calc(.4 * var(--u));border-top:1px solid var(--linie)}
-.tmk .vk-bilanz-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(.2 * var(--u)) calc(.9 * var(--u));font-size:calc(.9 * var(--u));color:var(--leise)}
-.tmk .vk-bilanz-kopf span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
-.tmk .vk-bilanz-kopf span i{width:calc(.7 * var(--u));height:calc(.7 * var(--u));border-radius:50%;display:inline-block}
-.tmk .vk-bilanz-kopf .bz-v i{background:var(--acht)}
-.tmk .vk-bilanz-kopf .bz-h i{background:var(--gast)}
-.tmk .vk-bilanz-kopf b{color:var(--tinte);font-weight:700;font-size:calc(1 * var(--u))}
-.tmk .vk-bilanz .chance{height:calc(.6 * var(--u));transform:none;border-radius:calc(.3 * var(--u))}
-.tmk .vk-bilanz .chance i{flex-grow:0;flex-shrink:0;min-width:calc(.4 * var(--u))}
-.tmk .vk-bilanz .chance .bz-v{background:var(--acht)}
-.tmk .vk-bilanz .chance .bz-h{background:var(--gast)}
-.tmk .vk-bilanz-tags{display:flex;flex-wrap:wrap;gap:calc(.25 * var(--u)) calc(.4 * var(--u))}
-.tmk .vk-bilanz-tags small{font-size:calc(.68 * var(--u));letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);padding:calc(.1 * var(--u)) calc(.45 * var(--u));border:1px solid var(--linie);border-left-width:calc(.25 * var(--u));border-radius:calc(.2 * var(--u));white-space:nowrap}
-.tmk .vk-bilanz-tags .bz-v{border-left-color:var(--acht)}
-.tmk .vk-bilanz-tags .bz-h{border-left-color:var(--gast)}
+.tmk .vk-bilanz{min-width:0;padding-top:calc(.5 * var(--u));border-top:1px solid var(--linie);font-size:calc(.95 * var(--u));color:var(--tinte);line-height:1.35}
 
 /* ---- Verhandlungstisch Verlängerung (07.12.): erwartete PP (links) und Apron-Balken (rechts) laut Mockup ---- */
 .tmk .tisch-pp{flex:0 0 auto;margin-top:auto;border-top:1px solid var(--linie)}
@@ -665,6 +692,14 @@
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .por { right: calc(1.2 * var(--u)); bottom: 3cqh; top: auto; height: 94cqh; width: 75cqh; object-fit: cover; object-position: center 12%; border-radius: calc(.3 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .6); z-index: 1; }
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .fig.klein { right: calc(1.2 * var(--u) + 72cqh); left: auto; bottom: 3cqh; height: 44cqh; width: 44cqh; z-index: 2; }
 .tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .txt { right: calc(1.2 * var(--u) + 118cqh); }
+/* Kopf lesbar (22.12.): dunkler Grund hinter Schildchen und Klassen-Abzeichen, Potenzial neben „Profil“ statt darunter, ohne Pixel-Figur mehr Platz für den Text. */
+.tmk .buehne-f.mit-bild::before { background: linear-gradient(180deg, rgba(6,8,12,.35) 0%, rgba(6,8,12,.2) 45%, rgba(6,8,12,.92) 100%), linear-gradient(90deg, rgba(6,8,12,.9) 0%, rgba(6,8,12,.72) 52%, transparent 74%); }
+.tmk .buehne-f.mit-bild .ov { max-width: calc(100% - 2.6 * var(--u) - 75cqh); }
+.tmk .buehne-f.mit-bild .ov .tag, .tmk .buehne-f.mit-bild .pf { background-color: rgba(6, 8, 12, .85); }
+.tmk .buehne-f.mit-bild .txt em [data-testid="klasse-farbe"] { box-shadow: inset 0 0 0 3em rgba(6, 8, 12, .72); }
+.tmk .buehne-f.mit-bild .txt em { letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.tmk .buehne-f.klickbar .gr { left: calc(5.6 * var(--u)); }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild:not(:has(.fig.klein)) .txt { right: calc(2 * var(--u) + 75cqh); }
 
 .tmk .ks-leiste { display: flex; align-items: center; gap: calc(.5 * var(--u)); padding: calc(.2 * var(--u)) calc(.8 * var(--u)) calc(.25 * var(--u)); flex: none; }
 .tmk .kg { font-size: calc(.78 * var(--u)); }
@@ -730,10 +765,12 @@
 
 /* LISTE „VORGEMERKT“ (19.12., Stempel transferImmer): Kopfzahlen und eine Zeile je Vormerkung. */
 .tmk .vml{padding:calc(.8 * var(--u));min-height:0;overflow:auto}
-.tmk .vml-kopf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.8 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie)}
+.tmk .vml-kopf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.8 * var(--u));padding:calc(.8 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie)}
 .tmk .vml-kopf div{display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
 .tmk .vml-kopf span{font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
 .tmk .vml-kopf b{font-size:calc(1.5 * var(--u))}
+.tmk .vml-gruppe{margin:0;padding:calc(.8 * var(--u)) calc(1 * var(--u)) calc(.3 * var(--u));font-size:calc(.78 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.tmk .vml-klub{flex:0 0 calc(14 * var(--u));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .vml-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .tmk .vml-liste li{display:flex;align-items:center;gap:calc(.9 * var(--u));padding:calc(.3 * var(--u)) calc(1 * var(--u));border-bottom:1px solid var(--linie);min-width:0}
 .tmk .vml-liste li .sp{flex:1}
@@ -742,12 +779,20 @@
 .tmk .vml-name{font-size:calc(1.05 * var(--u));min-width:calc(12 * var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmk .vml-wann{color:var(--creme);font-size:calc(.92 * var(--u));min-width:calc(14 * var(--u))}
 .tmk .vml-detail,.tmk .vml-betrag{color:var(--leise);font-size:calc(.9 * var(--u));white-space:nowrap}
+.tmk .vml-detail{flex:0 1 calc(26 * var(--u));min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tmk .vml-liste li .vml-betrag{flex:0 0 calc(6 * var(--u));text-align:right;color:var(--creme);font-size:calc(1.05 * var(--u))}
 .tmk .vml .hin{margin:calc(.8 * var(--u)) calc(1 * var(--u))}
 
 .tmk .mz .team{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(.9 * var(--u));color:var(--tinte)}
 .tmk .mz .team b{font-weight:600}
 .tmk .mz .team i{font-style:normal;color:var(--leise)}
 .tmk .mz .team{display:flex;flex-direction:column;justify-content:center}
+/* Lange Teamnamen brechen in zwei Zeilen um statt „Terrible Teach…“; in der schmalen Liste zusätzlich engere Spaltenabstände. */
+.tmk .mz .team b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.05;overflow-wrap:anywhere}
+.tmk .mt.sl.sl.eng .mz{gap:calc(.28 * var(--u))}
 .tmk .mz .team .vt{display:block;overflow:hidden;text-overflow:ellipsis;font-size:calc(.7 * var(--u));color:var(--stumm);font-variant-numeric:tabular-nums}
 .tmk .mz .team .vt.aus{color:var(--acht);font-weight:600}
 .tmk .mz .team .vt.frei{color:var(--leise);font-style:italic}
+.tmk .verl{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0}
+.tmk .verl small{font-size:calc(.64 * var(--u));line-height:1.05;color:var(--acht);text-align:right;white-space:nowrap}
+.tmk .verl .knopf:disabled{opacity:.4}

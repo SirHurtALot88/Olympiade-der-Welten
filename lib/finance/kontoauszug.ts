@@ -11,16 +11,24 @@
  * Sponsor-Basis und Gebaeude je Spieltag als Zeilen der Phase `saison` hinzu, ohne dass sich dieses Format aendert.
  */
 
+import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { barBezahltBeiKauf, gebuchteRaten } from "@/lib/finance/abloese-raten";
+import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
+import { barBezahltBeiKauf, gebuchteRaten, verkaeuferBetrag } from "@/lib/finance/abloese-raten";
+import { gebuchteKlauseln } from "@/lib/finance/klauseln-buchung";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
 } from "@/lib/finance/kontoauszug-texte";
 
+const KLUB_NAMEN = new Map((schattenTeamsJson as { teams: Array<{ id: string; name: string }> }).teams.map((t) => [t.id, t.name]));
+const klubName = (id: string): string => KLUB_NAMEN.get(id) ?? "einen Auslandsklub";
+
 export type KontoauszugArt =
   /** Startkasse des Teams beim Anlegen des Spiels (Startbudget + Staffel-Aufschlag + Kader-Zuschlag), einmalig in Saison 1. */
   | "startkasse"
+  /** Ereignis-Brief (22.12., Stempel `ereignisse`): Ausgabe an die Stadt, gebucht bei der Antwort. */
+  | "ereignis"
   /** Saison 1: Draft/Startkader aus dem Startbudget (Kauf negativ, Verkauf vor Spieltag 1 positiv) — kein Transfer. */
   | "kaderaufbau"
   | "transfer_kauf"
@@ -29,11 +37,20 @@ export type KontoauszugArt =
   | "transfer_verkauf"
   /** Rate einer Ablöse (Stempel `abloeseRaten`): Kaeufer −, Verkaeufer +, gebucht zur Saisonmitte; die Anzahlung steht als `transfer_kauf`/`transfer_verkauf`. */
   | "abloese_rate"
+  /** Rate eines aufgeloesten Vertrags (Stempel `vertragAufloesen`), je Spieltag. */
+  | "abfindung_rate_spieltag"
+  /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
+  | "weiterverkauf_anteil"
+  | "einsatz_bonus"
+  | "einsatz_praemie"
   | "vertragsende_abloese"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
   | "gehalt_spieltag"
   | "sponsor_basis_spieltag"
+  /** TV-Geld je Spieltag (22.12., Stempel `tvGeldSpieltag`): der TV-Anteil als eigene Zeile, am letzten Spieltag zusaetzlich die Korrektur auf den Anspruch nach Endtabelle. */
+  | "tv_geld_spieltag"
+  | "tv_korrektur_spieltag"
   | "rang_abschlag_spieltag"
   | "rang_schlussausgleich"
   | "gebaeude_einnahme_spieltag"
@@ -165,8 +182,25 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const g of gebuchteRaten(gameState)) {
     const spieler = g.plan.playerName ?? spielerNamen.get(g.plan.playerId) ?? "Spieler";
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art: "abloese_rate" as const, quelle: "abloeseRatenPlaene", zeit: g.createdAt };
-    add(g.plan.kaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: -g.rate.betrag });
-    add(g.plan.verkaeuferTeamId, { ...basis, text: `Ablöse-Rate für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}`, betrag: g.rate.betrag });
+    // TRANSFER_GELD_SOFORT: Geld bei der Einigung bzw. seine Rueckzahlung heisst auch so, nicht „Rate“.
+    const nenner = !g.plan.vorab ? "Ablöse-Rate" : g.plan.vorab.gegenbuchung ? "Ablöse zurück (Wechsel geplatzt)" : "Ablöse bei Einigung";
+    add(g.plan.kaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} an ${teamName(g.plan.verkaeuferTeamId) ?? "ein Team"}`, betrag: g.plan.vorab?.gegenbuchung ? -verkaeuferBetrag(g.plan, g.rate) : -g.rate.betrag });
+    // Beim Verkaeufer steht, was bei ihm ankommt (bei der Einigung ohne Vermittlergebuehr); in der Gegenbuchung ist er der „Kaeufer“ des Plans.
+    const gebuehr = g.plan.vorab?.gebuehr ? " (nach Vermittlergebühr)" : "";
+    add(g.plan.verkaeuferTeamId, { ...basis, text: `${nenner} für ${spieler} von ${teamName(g.plan.kaeuferTeamId) ?? "einem Team"}${g.plan.vorab?.gegenbuchung ? "" : gebuehr}`, betrag: g.plan.vorab?.gegenbuchung ? g.rate.betrag : verkaeuferBetrag(g.plan, g.rate) });
+  }
+
+  // 1c) KLAUSELN (S7/S8): Weiterverkaufsanteil und Einsatz-Bonus je eine Zeile beim Zahler (−) und beim Empfaenger (+); die Einsatzpraemie nur beim Zahler (an den Spieler).
+  for (const g of gebuchteKlauseln(gameState)) {
+    const v = g.vertrag;
+    const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_praemie" ? "einsatz_praemie" : "einsatz_bonus";
+    const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
+    const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
+    const woher = teamName(v.zahlerTeamId) ?? "einem Team";
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
+    if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).
@@ -191,10 +225,20 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
 
   // 2b) FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis, Gebaeude-Einnahme und -Unterhalt je gespieltem Spieltag, eine
   //     Zeile je Fluss. Quelle ist das Ledger `spieltagFinanzen`; der Saisonabschluss bucht davon nichts mehr doppelt.
+  // Unter dem Ligageld traegt die Spieltags-Sponsorzeile auch die TV-Gelder.
+  const mitTvGeld = ligageldAktiv(gameState);
   for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
     const basis = { seasonId: b.seasonId, matchdayId: b.matchdayId, phase: "saison" as const, quelle: "spieltagFinanzen", zeit: b.createdAt };
     add(b.teamId, { ...basis, art: "gehalt_spieltag", text: `Gehalt Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.gehalt });
-    add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    if (b.tvGeld == null) {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `${mitTvGeld ? "Sponsor + TV-Gelder" : "Sponsor-Basis"} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.sponsorBasis });
+    } else {
+      add(b.teamId, { ...basis, art: "sponsor_basis_spieltag", text: `Sponsor-Basis Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: r2(b.sponsorBasis - b.tvGeld) });
+      add(b.teamId, { ...basis, art: "tv_geld_spieltag", text: `TV-Gelder Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tvGeld });
+    }
+    if ((b.tvKorrektur ?? 0) !== 0) {
+      add(b.teamId, { ...basis, art: "tv_korrektur_spieltag", text: "TV-Gelder Korrektur auf die Endtabelle", betrag: b.tvKorrektur ?? 0 });
+    }
     add(b.teamId, {
       ...basis, art: "rang_abschlag_spieltag",
       text: `Rangprämie Abschlag Spieltag ${b.matchdayIndex}/${b.matchdayCount}${b.rang != null ? ` (Platz ${b.rang})` : ""}`,
@@ -206,8 +250,18 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
       add(b.teamId, { ...basis, art: "marketing_spieltag", text: `Marketing Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.marketing ?? 0 });
     }
     // ARENA (22.11.): Tageskasse des Heimspiels und Dauerkarten-Standard (Spieltag 1), je eine Zeile.
-    if ((b.tickets ?? 0) !== 0) {
-      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `Ticket-Einnahmen Heimspiel Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.tickets ?? 0 });
+    if ((b.playoffTickets ?? 0) !== 0) {
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: "Ticket-Einnahmen Playoff-Heimspiel", betrag: b.playoffTickets ?? 0 });
+    }
+    // Die Playoff-Kasse steckt in `tickets` der letzten Zeile und hat oben ihre eigene Zeile.
+    const spieltagsTickets = r2((b.tickets ?? 0) - (b.playoffTickets ?? 0));
+    if (spieltagsTickets !== 0) {
+      // Am Auswärtsspieltag gibt es keine Tageskasse: gebucht wird dann nur der Rundungsrest (höchstens 0,1) des letzten Heimspiels.
+      const nurRundung =
+        Math.abs(spieltagsTickets) <= 0.1 + 1e-9 &&
+        (gameState.seasonState.schedule ?? []).some((f) => f.matchdayId === b.matchdayId && f.awayTeamId === b.teamId);
+      const tageskasse = nurRundung ? "Rundung Ticket-Einnahmen" : "Ticket-Einnahmen Heimspiel";
+      add(b.teamId, { ...basis, art: "tickets_spieltag", text: `${tageskasse} Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: spieltagsTickets });
     }
     if ((b.dauerkarten ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "dauerkarten", text: "Dauerkarten (Standard, vor Spieltag 1 nicht gewählt)", betrag: b.dauerkarten ?? 0 });
@@ -215,6 +269,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     // KREDITRATEN JE SPIELTAG (22.11.): Zins und Tilgung des Kreditnehmers, Rueckfluss beim Geber eines Team-Kredits.
     add(b.teamId, { ...basis, art: "kredit_zins_spieltag", text: `Kreditzins Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditZins ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_tilgung_spieltag", text: `Kredittilgung Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditTilgung ?? 0 });
+    add(b.teamId, { ...basis, art: "abfindung_rate_spieltag", text: `Rate für aufgelöste Verträge Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.abfindungRate ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
   }
 
@@ -306,6 +361,14 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     }
   }
 
+  // 6b) GELDVERLEIHER: Kredite an Auslandsklubs (`lib/schatten/klub-darlehen.ts`).
+  for (const d of gameState.seasonState.klubDarlehen ?? []) {
+    const klub = klubName(d.klub) ?? "einen Auslandsklub";
+    const basis = { seasonId: d.seasonId, matchdayId: null, phase: (d.art === "vergabe" ? "kaufphase" : "saisonende") as "kaufphase" | "saisonende", quelle: "klubDarlehen", zeit: d.createdAt };
+    if (d.art === "vergabe") add(d.geber, { ...basis, art: "kredit_vergabe", text: `Kredit an ${klub}`, betrag: -d.betrag });
+    else add(d.geber, { ...basis, art: "kredit_rate_saisonende", text: `Kredit${d.art === "zins" ? "zins" : "tilgung"} von ${klub}`, betrag: d.betrag });
+  }
+
   // 7) GEBAEUDE (Ledger `facilityEvents`, Cash-Wirkung = -cost). Arena-Ausbau steht schon unter 2c (eigene Zeile `arena_ausbau`).
   //    Mit Bauzeit (`bauzeitRegel`) bucht der BAUBEGINN die Kosten (`facility_build_started`), die Fertigstellung kostet nichts.
   for (const e of gameState.seasonState.facilityEvents ?? []) {
@@ -333,8 +396,32 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (e.status !== "resolved") continue;
     add(e.teamId, {
       seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
-      text: `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
+      // Die Meldung nennt den Sponsor oft schon selbst ("Cisko Networking: Cisko Networking: ...", Spieltest 22.12.).
+      text: e.message.startsWith(`${e.sponsorName}:`) ? e.message : `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
+  }
+
+  // 8b) EREIGNIS-BRIEFE: jede Kassen-Folge einer Antwort (einmal gebucht, hier aus dem Ereignisbuch gelesen).
+  for (const e of gameState.seasonState.ereignisBuch?.eintraege ?? []) {
+    for (const f of e.antwort?.wirkung ?? []) {
+      // VORSCHUSS (S15): die Auszahlung ist die Kasse-Folge daneben, die zurueckgeflossenen Raten stehen hier als eine Zeile.
+      if (f.art === "vorschuss") {
+        const raten = e.zurueck ?? 0;
+        if (raten <= 0) continue;
+        add(e.teamId, {
+          seasonId: e.seasonId, phase: "saison", art: "ereignis", quelle: "ereignisBuch", zeit: null,
+          // Spieltag der letzten Rate; fuer eine vergangene Saison ist er nicht mehr bekannt.
+          matchdayId: e.seasonId === (gameState.seasonState.seasonId ?? gameState.season?.id) ? (gameState.season?.matchdayIds?.[e.antwort!.spieltag + raten - 2] ?? null) : null,
+          text: `${e.titel}: Rückzahlung (${raten} von ${f.raten} Raten)`, betrag: r2((f.betrag * raten) / f.raten),
+        });
+        continue;
+      }
+      if (f.art !== "kasse") continue;
+      add(e.teamId, {
+        seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: "ereignis", quelle: "ereignisBuch",
+        text: `${e.titel}: ${f.an}`, betrag: -f.betrag, zeit: null,
+      });
+    }
   }
 
   const out = new Map<string, TeamKontoauszug>();

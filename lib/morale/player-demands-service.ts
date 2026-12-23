@@ -14,6 +14,11 @@ import { buildTrainingModeDemandRecord } from "@/lib/training/training-mode-dema
 import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
+import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
+
+/** Quelle der Einsaetze-Forderung aus dem Rollen-Versprechen beim Wechsel (VERHANDLUNG-SPIELER): sie kommt vor den anderen Forderungen. */
+export { ROLLEN_VERSPRECHEN_QUELLE };
 
 type DemandPlayerLike = Pick<
   Player,
@@ -238,7 +243,8 @@ function getTopDiscipline(player: DemandPlayerLike, disciplines: DemandDisciplin
     .sort((left, right) => right.score - left.score)[0] ?? null;
 }
 
-function rankPlayersForDiscipline(players: DemandPlayerLike[], disciplineId: string) {
+/** Rang im Kader nach Eignung (1 = bester). EINE Rechnung fuer Forderungen und die Einsatz-Zusage im Brief. */
+export function rankPlayersForDiscipline(players: ReadonlyArray<Pick<DemandPlayerLike, "id" | "disciplineRatings">>, disciplineId: string) {
   return [...players]
     .sort((left, right) => (right.disciplineRatings[disciplineId] ?? 0) - (left.disciplineRatings[disciplineId] ?? 0))
     .map((player, index) => [player.id, index + 1] as const);
@@ -399,7 +405,7 @@ function buildCaptainDemand(input: {
     playerId: input.player.id,
     type: "captaincy",
     label: "Captain-Rolle",
-    detail: `${input.player.name} fordert Captain nur fuer dieses Star-Fenster: ${top.discipline.name} ${round(top.score, 0)} Punkte, #${candidate.disciplineRank} im Team, Abstand ${round(candidate.gapToNextBest, 1)}.`,
+    detail: `${input.player.name} will nur für dieses Star-Fenster Kapitän sein: ${top.discipline.name} ${round(top.score, 0)} Punkte, #${candidate.disciplineRank} im Team, Abstand ${round(candidate.gapToNextBest, 1)}.`,
     targetDisciplineId: top.discipline.id,
     targetDisciplineName: top.discipline.name,
     targetCategory: top.discipline.category,
@@ -418,11 +424,21 @@ function buildAppearanceDemand(input: {
   player: DemandPlayerLike;
   rosterRank: number;
 }): PlayerDemandRecord | null {
-  if (input.rosterRank > 6 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
-  if (input.rosterRank > 3 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
+  // VERHANDLUNG-SPIELER (S5): wurde ihm beim Wechsel eine Kaderrolle versprochen, gilt DIESE Erwartung (Anteil der Spieltage), nicht der Kaderrang.
+  const versprechen =
+    input.context.gameState && verhandlungSpielerAktivFuer(input.context.gameState)
+      ? (input.context.rosterEntries ?? input.context.gameState.rosters).find((eintrag) => eintrag.playerId === input.player.id && eintrag.teamId === input.context.teamId)?.rollenVersprechen ?? null
+      : null;
+  const rolle = versprechen ? rollenInfo(versprechen.rolle) : null;
+  if (!versprechen) {
+    if (input.rosterRank > 6 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
+    if (input.rosterRank > 3 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
+  }
   const current = input.context.playerSeasonAppearances?.[input.player.id] ?? 0;
-  const target = input.rosterRank <= 3 ? 8 : input.rosterRank <= 6 ? 5 : 3;
-  if (current >= target || (hasAnyTrait(input.player, LOW_MAINTENANCE_TRAITS) && current >= 1)) return null;
+  const target = versprechen
+    ? sollEinsaetze(versprechen.quote, input.context.totalMatchdays ?? 10)
+    : input.rosterRank <= 3 ? 8 : input.rosterRank <= 6 ? 5 : 3;
+  if (current >= target || (!versprechen && hasAnyTrait(input.player, LOW_MAINTENANCE_TRAITS) && current >= 1)) return null;
 
   // `target` ist der SAISONEND-Wert. Ohne Saisonfortschritt (Lab-Aufrufer ohne vollen
   // GameState, siehe buildLineupPlayerDemandMap) faellt das auf die alte, einfache
@@ -432,7 +448,9 @@ function buildAppearanceDemand(input: {
   const hasProgress = totalMatchdays != null && totalMatchdays > 0 && matchdaysElapsed != null;
   const expectedByNow = hasProgress ? (target * matchdaysElapsed!) / totalMatchdays! : null;
   const remainingMatchdays = hasProgress ? Math.max(0, totalMatchdays! - matchdaysElapsed!) : null;
-  const targetUnreachable = hasProgress ? current + remainingMatchdays! < target : false;
+  // Ein Rollen-Versprechen zaehlt Einsaetze je Disziplin (zwei je Spieltag), die alte Rang-Regel rechnet weiter mit einem je Spieltag.
+  const jeSpieltag = versprechen ? DISZIPLINEN_JE_SPIELTAG : 1;
+  const targetUnreachable = hasProgress ? current + remainingMatchdays! * jeSpieltag < target : false;
   const seasonOver = hasProgress ? matchdaysElapsed! >= totalMatchdays! : false;
 
   // Status folgt derselben Saisonfortschritts-Logik wie `evaluateDemandDelta` (player-morale-
@@ -449,7 +467,8 @@ function buildAppearanceDemand(input: {
           ? "open"
           : "at_risk";
 
-  const progressLabel = hasProgress ? ` · Soll bis Spieltag ${matchdaysElapsed}: ${Math.round(expectedByNow!)}` : "";
+  // Vor dem ersten Spieltag gibt es noch kein anteiliges Soll ("bis Spieltag 0: 0" sah wie ein Fehler aus).
+  const progressLabel = hasProgress && matchdaysElapsed! > 0 ? ` · Soll bis Spieltag ${matchdaysElapsed}: ${Math.round(expectedByNow!)}` : "";
   return {
     demandId: `${input.context.seasonId}:${input.context.teamId}:${input.player.id}:appearances`,
     seasonId: input.context.seasonId,
@@ -460,15 +479,17 @@ function buildAppearanceDemand(input: {
     // Fortschritt sichtbar — nicht die All-Time-`appearances`. `target` ist der SAISONEND-Wert,
     // deshalb der Zusatz "(Saisonziel)" plus das anteilige Soll bis heute -- sonst liest sich
     // "1/8 Einsätze" wie ein Versagen, obwohl der Spieler bei Spieltag 1 von 10 planmäßig liegt.
-    label: `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
-    detail: `${input.player.name} will diese Season sichtbar eingebunden werden (${current}/${target} Einsätze, Saisonziel).`,
+    label: rolle ? `${current}/${target} Einsätze (${rolle.name}, versprochen)${progressLabel}` : `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
+    detail: rolle
+      ? `${input.player.name} wurde als ${rolle.name} geholt und erwartet in dieser Saison etwa ${target} Einsätze (${current} bisher).`
+      : `${input.player.name} will diese Saison sichtbar eingebunden werden (${current}/${target} Einsätze, Saisonziel).`,
     targetValue: target,
     currentValue: current,
     status,
-    moraleReward: 6,
-    moralePenalty: input.rosterRank <= 3 ? -14 : -8,
-    priority: input.rosterRank <= 3 ? "high" : "medium",
-    source: "player_demands_v1_role_usage",
+    moraleReward: rolle ? rolle.moralLohn : 6,
+    moralePenalty: rolle ? rolle.moralStrafe : input.rosterRank <= 3 ? -14 : -8,
+    priority: rolle ? (rolle.quote >= 0.7 ? "high" : "medium") : input.rosterRank <= 3 ? "high" : "medium",
+    source: rolle ? ROLLEN_VERSPRECHEN_QUELLE : "player_demands_v1_role_usage",
   };
 }
 
@@ -599,7 +620,9 @@ export function buildPlayerDemandsForContext(
 
   const priorityScore = { high: 3, medium: 2, low: 1 } as const;
   const sortDemands = (left: PlayerDemandRecord, right: PlayerDemandRecord) =>
-    priorityScore[right.priority] - priorityScore[left.priority] || left.label.localeCompare(right.label, "de");
+    Number(right.source === ROLLEN_VERSPRECHEN_QUELLE) - Number(left.source === ROLLEN_VERSPRECHEN_QUELLE) ||
+    priorityScore[right.priority] - priorityScore[left.priority] ||
+    left.label.localeCompare(right.label, "de");
   const captainDemand = demandCandidates.find((demand) => demand.type === "captaincy") ?? null;
   const otherDemands = demandCandidates.filter((demand) => demand.type !== "captaincy").sort(sortDemands);
 

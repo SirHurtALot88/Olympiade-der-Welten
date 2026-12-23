@@ -307,6 +307,54 @@
   transform: none;
 }
 
+/* Lage im Bild (Chris, 21.12.): `useTooltipImBild` setzt beim Überfahren data-tip-v / data-tip-h, damit der Tooltip nie aus dem Bildschirm ragt. */
+.bc [data-bc-tip][data-tip-v="oben"]:hover::after,
+.bc [data-bc-tip][data-tip-v="oben"]:focus-visible::after {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+.bc [data-bc-tip][data-tip-v="unten"]:hover::after,
+.bc [data-bc-tip][data-tip-v="unten"]:focus-visible::after {
+  top: calc(100% + 7px);
+  bottom: auto;
+}
+.bc [data-bc-tip][data-tip-h="start"]:hover::after,
+.bc [data-bc-tip][data-tip-h="start"]:focus-visible::after {
+  left: 0;
+  right: auto;
+  transform: none;
+}
+.bc [data-bc-tip][data-tip-h="ende"]:hover::after,
+.bc [data-bc-tip][data-tip-h="ende"]:focus-visible::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* Namen-Link (Chris, 21.12.): Spieler- und Teamnamen werden beim Überfahren unterstrichen, nur der Name öffnet das Profil. */
+.bc-name {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: inherit;
+}
+.bc-name:hover,
+.bc-name:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+}
+
 /* ---------- Knöpfe ---------- */
 .bc-btn {
   flex: none;
@@ -1303,7 +1351,7 @@ button.bc-chip:hover {
 .foundation-shell.app-shell .foundation-context-banner:not(:has(.foundation-room-chip, .foundation-action-feedback, .foundation-ai-preseason-banner)) {
   height: 1px;
   min-height: 0;
-  margin-bottom: -12px;
+  margin-bottom: -1px;
   padding: 0;
   border: 0;
   overflow: hidden;
@@ -1319,3 +1367,15 @@ button.bc-chip:hover {
 .bc-formpfeil.is-auf { color: var(--richtung-gut, #62d394); }
 .bc-formpfeil.is-ab { color: var(--richtung-schlecht); }
 .bc-formpfeil.is-mitte { color: var(--bc-leise, #9aa7ba); }
+
+/* Zeile gewählt (Chris, 21.12.): Klick in die Zeile wählt nur die Zeile, das Profil öffnet der Klick auf den Namen (NamenLink). */
+.bc-zeile-wahl {
+  cursor: default;
+}
+tr.bc-zeile-wahl.is-gewaehlt > td {
+  background: rgba(244, 230, 196, 0.09);
+}
+.bc-zeile-wahl.is-gewaehlt {
+  outline: 1px solid rgba(244, 230, 196, 0.28);
+  outline-offset: -1px;
+}

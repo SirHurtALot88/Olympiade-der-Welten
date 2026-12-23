@@ -759,7 +759,7 @@
       if(s===eigen)name.appendChild(el("em","epoddu","Dein Team"));
       zeile.appendChild(name);
       zeile.appendChild(el("span","epodkp",zahl(pl.punkte[s])+" Kontrollpunkte"));
-      zeile.appendChild(el("span","epodliga","+"+zahl(pl.ligaPunkte[s])+" Pkt"));
+      zeile.appendChild(el("span","epodliga","+"+zahl(podPunkteGezeigt(pl.ligaPunkte[s],"battlefield"))+" Pkt"));
       rang.appendChild(zeile);
     }
     // EINE Tabelle mit Reitern: Alle (nach Impact) oder je Team.

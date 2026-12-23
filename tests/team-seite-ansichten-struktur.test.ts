@@ -35,11 +35,13 @@ describe("Kopf: eine schmale Zeile, kein zweiter Titel", () => {
     expect(markup).not.toMatch(/<h1|bc-hero|crest|wappen|<img/i);
   });
 
-  it("Dachzeile und Kennzahlen liegen in EINER Kopfzeile (.tsm-kopf), die Reiter als Kachelleiste darunter (18.12.)", () => {
-    expect(dateien.kopf).toContain('className="tsm-kopf"');
-    expect(dateien.kopf).toContain("tsm-dach");
+  it("Dachzeile und Kennzahlen stehen in der zweiten Zeile des Regiebands, die Seite beginnt mit den Reitern (22.12.)", () => {
+    expect(dateien.kopf).not.toContain("tsm-kopf");
+    expect(dateien.kopf).toContain("fb-sk-dach");
     expect(dateien.kopf).toContain("tsm-reiter");
-    expect(css).toMatch(/\.tsm-kopf\s*\{[^}]*height:\s*calc\(4\.4 \* var\(--tsu\)\)/);
+    expect(dateien.modern).toContain("<FoundationSeitenKennzahlen");
+    expect(dateien.solo).toContain("<FoundationSeitenKennzahlen");
+    expect(css).not.toContain(".tsm-kopf");
   });
 });
 
@@ -56,7 +58,7 @@ describe("Alte Ansichten hängen nicht mehr im Pfad", () => {
 
 describe("Verträge", () => {
   it("Gehalt groß je Saison, klein je Spieltag; Verlängern und Verkaufen öffnen die vorhandenen Fenster", () => {
-    expect(dateien.vertraege).toContain("je ST");
+    expect(dateien.vertraege).toContain("<JeSpieltag />");
     expect(dateien.vertraege).toContain("gehaltJeSpieltag");
     expect(dateien.modern).toContain("props.openContractRenewalNegotiation(");
     expect(dateien.modern).toContain("props.openMarketSellModal(");
@@ -70,7 +72,8 @@ describe("Verträge", () => {
     expect(dateien.vertraege).toContain("Geld-Lage");
     expect(dateien.vertraege).toContain("kasseSpanne");
     expect(dateien.vertraege).toContain("gehaltsStufe4");
-    expect(dateien.vertraege).toContain("gehaltsSpanne10");
+    // Die Gehaltssumme fremder Teams steht seit 22.12. in der zweiten Kopfzeile (TeamModern), weiter nur als 10er-Spanne.
+    expect(dateien.modern).toContain("formatSpanne(gehaltsSpanne10(");
     expect(dateien.vertraege).toContain("berechneVorstandBudgetStand");
   });
 });

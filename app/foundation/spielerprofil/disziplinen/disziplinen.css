@@ -1,0 +1,146 @@
+/*
+ * Reiter „Disziplinen“ (Mockup public/mockups/profilseiten-22-12/disziplinen.html). Maße in `em` der Wurzel `.spr` (1 em = 16 px bei 1920 × 1080),
+ * die Schrift wächst mit Breite und Höhe des Fensters. Kein Seitenscroll: nur die Kaderliste scrollt.
+ */
+.spd { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.6em; }
+.spd-haupt { display: grid; grid-template-columns: minmax(0, 1215fr) minmax(0, 575fr); gap: 0.65em; min-height: 0; }
+.spd-rechts { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 21.5em); gap: 0.65em; min-height: 0; }
+.spd-zwei { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.65em; min-height: 0; }
+
+.spd-tafel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0.55em 0.75em 0.55em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
+.spd-tafel > header { display: flex; align-items: baseline; gap: 0.6em; margin-bottom: 0.3em; flex: none; min-width: 0; }
+.spd-tafel h2 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.25em; line-height: 1.15; color: var(--bc-creme); white-space: nowrap; }
+.spd-zwei h2 { font-size: 1.1em; }
+.spd-tafel header small { color: var(--bc-leise); font-size: 0.82em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.spd-schild { margin-left: auto; font-size: 0.62em; }
+
+.spd .spd-nix { color: #4c566b; }
+.spd .spd-leise { color: var(--bc-leise); }
+.spd .spd-gold { color: var(--bc-gold); }
+/* Die Kachel „Beste Disziplin“ und die Medaillen brauchen mehr Platz als die übrigen. */
+.spd .spg-kacheln { grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr 1.05fr 1fr 1.2fr !important; }
+.spd .spd-2z { display: inline-flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.spd .spd-2z > span { white-space: nowrap; }
+.spd-tip { display: inline-flex; align-items: center; min-width: 0; }
+.spd .wk { font-size: 0.97em; min-width: 2.3em; height: 1.35em; }
+
+/* ---------- Farbpunkte und Streifen der Bereiche ---------- */
+.spd-b-pow { background: var(--bereich-pow); fill: var(--bereich-pow); }
+.spd-b-spe { background: var(--bereich-spe); fill: var(--bereich-spe); }
+.spd-b-men { background: var(--bereich-men); fill: var(--bereich-men); }
+.spd-b-soc { background: var(--bereich-soc); fill: var(--bereich-soc); }
+.spd-ach { display: inline-block; width: 0.22em; height: 0.8em; border-radius: 0.1em; margin-right: 0.3em; flex: none; }
+.spd-ecke { display: inline-flex; align-items: center; gap: 0.35em; color: var(--bc-leise); min-width: 0; overflow: hidden; }
+.spd-ecke i { width: 0.5em; height: 0.5em; border-radius: 50%; flex: none; }
+
+/* ---------- Die große Tabelle: Zeilen sind display: contents ---------- */
+.spd-st { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto; grid-auto-rows: minmax(0, 1fr); font-size: 0.95em; font-variant-numeric: tabular-nums; }
+.spd-gr, .spd-kp, .spd-z { display: contents; }
+.spd-gr > span { border-bottom: 1px solid var(--bc-linie-2); margin: 0 0.15em; padding: 0 0.2em 0.15em; text-align: center; font-size: 0.66em; letter-spacing: 0.16em; font-weight: 700; text-transform: uppercase; color: var(--bc-stumm); white-space: nowrap; }
+.spd-gr > span.is-leer { border: 0; }
+.spd .spd-kp > button { display: flex; align-items: flex-end; justify-content: flex-end; gap: 0.15em; padding: 0.3em 0.25em 0.25em; font-size: 0.78em; font-weight: 600; letter-spacing: 0.02em; color: var(--bc-leise); white-space: nowrap; min-width: 0; user-select: none; }
+.spd .spd-kp > button.li { justify-content: flex-start; }
+.spd .spd-kp > button.mi { justify-content: center; }
+.spd .spd-kp > button.is-sort { color: var(--bc-tinte); }
+.spd .spd-kp > button.is-sort::after { content: "▾"; font-size: 0.7em; }
+.spd .spd-kp > button.is-sort.is-hoch::after { content: "▴"; }
+.spd-z > .spd-zelle { display: flex; align-items: center; justify-content: flex-end; min-width: 0; padding: 0 0.25em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; cursor: pointer; }
+.spd-z > .spd-zelle.li { justify-content: flex-start; }
+.spd-z > .spd-zelle.mi { justify-content: center; }
+.spd-lk { padding: 0; }
+.spd-z.is-gew > .spd-zelle { background: rgba(244, 230, 196, 0.08); }
+.spd-z.is-gew > .spd-zelle:first-child { box-shadow: inset 2px 0 0 var(--bc-creme); }
+.spd-z.is-matt > .spd-zelle { opacity: 0.34; }
+.spd-z:hover > .spd-zelle { background: rgba(244, 230, 196, 0.05); }
+.spd-z.is-summe > .spd-zelle { border-top: 1px solid var(--bc-linie-2); font-weight: 700; background: rgba(244, 230, 196, 0.04); cursor: default; }
+.spd .spd-wahl { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.spd-wahl .spd-dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.spd-pl { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.25em; border-radius: 0.25em; font-weight: 700; color: var(--bc-leise); border: 1px solid var(--bc-linie-2); }
+.spd-pl.is-gross { color: var(--drei-punkte); border-color: var(--drei-punkte); background: color-mix(in srgb, var(--drei-punkte) 10%, transparent); }
+.spd-dl { font-size: 0.8em; font-weight: 600; white-space: nowrap; }
+.spd-auf { color: var(--stufe-gruen); }
+.spd-ab { color: var(--stufe-rot); }
+.spd-null { color: var(--bc-stumm); }
+.spd-tr { gap: 0.22em; font-size: 0.76em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; }
+.spd-tr b { color: var(--bc-creme); }
+.spd-tr .spd-ach { margin-right: 0; margin-left: 0.3em; }
+.spd-tr .spd-ach:first-child { margin-left: 0; }
+.spd-kr { gap: 0.3em; }
+.spd-stamm { font-size: 0.6em; font-weight: 700; letter-spacing: 0.08em; border-radius: 0.2em; padding: 0.05em 0.3em; background: var(--bc-creme); color: #141923; }
+.spd-grob { font-size: 0.8em; color: var(--bc-leise); }
+.spd-pkt { gap: 0.2em; }
+.spd-pkt i { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1.5px solid var(--bc-linie-2); box-sizing: border-box; }
+.spd-pkt i.is-da { background: var(--bc-creme); border-color: var(--bc-creme); }
+.spd-pkt i.is-weg { background: var(--stufe-rot); border-color: var(--stufe-rot); }
+.spd-pkt i.is-kommt { border-color: var(--bc-creme); border-style: dashed; }
+.spd-best { gap: 0.2em; }
+.spd-best small { color: var(--bc-leise); font-size: 0.78em; }
+.spd .sps-sym { width: 1.05em; height: 1.05em; }
+.spd-mz { display: inline-flex; gap: 0.35em; font-weight: 700; }
+.spd-mz > span { display: inline-flex; align-items: center; gap: 0.05em; }
+.spd-mz > span.is-leer { opacity: 0.3; }
+.spd-mz--kopf { gap: 0.45em; font-size: 0.85em; }
+.spd-kom { font-size: 0.85em; color: var(--bc-leise); white-space: nowrap; }
+.spd-kom.is-ja { color: var(--bc-creme); font-weight: 700; }
+.spd-kom.is-heute { color: var(--bc-gold); font-weight: 700; }
+
+/* ---------- Netz ---------- */
+.spd-netz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 0.3em; align-items: stretch; }
+.spd-netz svg { width: 100%; height: 100%; min-height: 0; }
+.spd-netz svg text { font-family: var(--bc-zahl); fill: var(--bc-leise); }
+.spd-ring { fill: none; stroke: rgba(244, 230, 196, 0.1); stroke-width: 1; }
+.spd-ring.is-rand { stroke: rgba(244, 230, 196, 0.24); }
+.spd-netz svg text.spd-ringtext { font-size: 9px; opacity: 0.65; }
+.spd-speiche { stroke: rgba(244, 230, 196, 0.09); }
+.spd-linie-liga { fill: none; stroke: #b4bfd2; stroke-width: 1.8; stroke-dasharray: 2 4; }
+.spd-linie-kader { fill: none; stroke: #c58cf0; stroke-width: 1.6; stroke-dasharray: 5 4; }
+.spd-linie-eigen { fill: rgba(244, 230, 196, 0.16); stroke: #f4e6c4; stroke-width: 2.4; stroke-linejoin: round; }
+.spd-band { fill: rgba(244, 230, 196, 0.16); stroke: rgba(244, 230, 196, 0.5); stroke-width: 1; stroke-dasharray: 4 3; }
+.spd-punkt { fill: var(--bc-creme); pointer-events: none; }
+.spd-ek { cursor: pointer; outline: none; }
+.spd-ek rect { fill: transparent; stroke: transparent; }
+.spd-ek.is-an rect { fill: rgba(244, 230, 196, 0.14); stroke: var(--bc-creme); }
+.spd-ek:focus-visible rect { stroke: var(--bc-gold); }
+.spd-netz svg text.spd-ek-name { fill: var(--bc-creme); font-weight: 700; font-size: 13px; letter-spacing: 0.04em; }
+.spd-netz svg text.spd-ek-wert { fill: var(--bc-creme); font-weight: 700; font-size: 17px; }
+.spd-netz svg text.spd-ek-nr { font-size: 12px; }
+.spd-et { display: grid; grid-template-columns: minmax(0, 1fr) 3em 2.7em; align-content: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.spd-et-kopf, .spd .spd-et-z { display: contents; }
+.spd-et-kopf > span { font-size: 0.76em; font-weight: 600; color: var(--bc-leise); text-align: right; padding: 0 0.3em 0.3em; }
+.spd-et-kopf > span:first-child { text-align: left; }
+.spd-et-z > span { display: flex; align-items: center; justify-content: flex-end; height: 2em; padding: 0 0.3em; border-top: 1px solid rgba(244, 230, 196, 0.07); cursor: pointer; white-space: nowrap; min-width: 0; }
+.spd-et-z > span:first-child { justify-content: flex-start; color: var(--bc-creme); }
+.spd-et-z.is-gew > span { background: rgba(244, 230, 196, 0.1); font-weight: 700; }
+.spd-et-z.is-gew > span:first-child { box-shadow: inset 2px 0 0 var(--bc-creme); }
+.spd-leg { display: flex; gap: 0.7em; margin-left: auto; color: var(--bc-leise); font-size: 0.74em; white-space: nowrap; overflow: hidden; min-width: 0; }
+.spd-leg > span { display: inline-flex; align-items: center; gap: 0.3em; }
+.spd-leg u { display: inline-block; width: 1.5em; height: 0; text-decoration: none; }
+.spd-leg u.is-eigen { border-top: 2.5px solid #f4e6c4; }
+.spd-leg u.is-kader { border-top: 2px dashed #c58cf0; }
+.spd-leg u.is-liga { border-top: 2px dotted #b4bfd2; }
+
+/* ---------- Eignung in X ---------- */
+.spd-wo { display: grid; grid-template-columns: minmax(6em, 1.2fr) 3em 2.9em minmax(0, 1fr) 2.6em; align-content: start; font-size: 0.93em; min-height: 0; overflow: hidden; font-variant-numeric: tabular-nums; }
+.spd-wo-kopf, .spd-wo-z { display: contents; }
+.spd-wo-kopf > span { font-size: 0.78em; font-weight: 600; color: var(--bc-leise); text-align: right; padding: 0 0.25em 0.25em; white-space: nowrap; }
+.spd-wo-kopf > span:first-child, .spd-wo-kopf > span:nth-child(4) { text-align: left; }
+.spd-wo-z > * { display: flex; align-items: center; justify-content: flex-end; height: 1.55em; padding: 0 0.25em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; min-width: 0; }
+.spd-wo-z > .spd-wo-name { justify-content: flex-start; overflow: hidden; }
+.spd-wo-z > .spd-bk { justify-content: flex-start; }
+.spd-wo-z > .spd-bk * { min-width: 0; }
+.spd-wo-z.is-summe > * { border-top: 1px solid var(--bc-linie-2); font-weight: 700; }
+.spd-wo-z.is-summe > .spd-leise { font-weight: 500; font-size: 0.85em; justify-content: flex-start; }
+
+/* ---------- Im Kader ---------- */
+.spd-ik-kopf, .spd-ik-z { display: grid; grid-template-columns: 1.9em minmax(0, 1fr) 3.1em; align-items: center; gap: 0.2em; }
+.spd-ik-kopf { font-size: 0.72em; font-weight: 600; color: var(--bc-leise); padding: 0 0.2em 0.25em; flex: none; }
+.spd-ik-kopf > span:last-child { text-align: right; }
+.spd-ik { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; font-size: 0.93em; font-variant-numeric: tabular-nums; }
+.spd-ik-z { height: 1.4em; padding: 0 0.2em; border-top: 1px solid rgba(244, 230, 196, 0.07); white-space: nowrap; }
+.spd-ik-z > span:first-child { text-align: right; padding-right: 0.3em; }
+.spd-ik-z > span:last-child { display: flex; justify-content: flex-end; }
+.spd-ik-name { overflow: hidden; text-overflow: ellipsis; display: block; }
+.spd-ik-z.is-ich { background: rgba(240, 195, 90, 0.09); font-weight: 700; box-shadow: inset 2px 0 0 var(--bc-gold); }
+.spd-ik-z.is-schnitt { border-top: 1px dashed var(--bc-creme); }
+.spd-ik-z.is-raus { color: var(--bc-leise); }
+.spd-leer { color: var(--bc-leise); margin: 0.6em 0; font-size: 0.9em; }

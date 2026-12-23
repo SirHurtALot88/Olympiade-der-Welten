@@ -5,7 +5,10 @@ import { NextResponse } from "next/server";
 import {
   MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
   runLocalMatchdayAutoRun,
+  type MatchdayAutoRunParams,
 } from "@/lib/season/matchday-auto-run-service";
+import { planeAbschlussVorrechnen } from "@/lib/season/abschluss-nebenlauf";
+import { rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -37,6 +40,8 @@ type MatchdayAutoRunBody = {
      * dann rechnet der Arena-Vorlauf per Node statt Chromium (s. `arenaModus` unten).
      */
     arenaQuickSim?: boolean;
+    /** Nur vorrechnen, nichts schreiben (waehrend die Disziplin laeuft), s. `matchday-vorbuchung.ts`. */
+    vorbereiten?: boolean;
   };
 };
 
@@ -99,7 +104,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await runLocalMatchdayAutoRun({
+    const params: MatchdayAutoRunParams = {
       saveId,
       seasonId,
       matchdayId,
@@ -121,13 +126,20 @@ export async function POST(request: Request) {
         // Node-Vorlauf (begrenzt durch `OLY_ARENA_NODE_TIMEOUT_MS`), weiterhin NIE auf Chromium.
         arenaModus: body.options?.arenaQuickSim === true ? "quick-sim" : "hintergrund",
       },
-    });
+    };
+
+    if (body.options?.vorbereiten === true) {
+      return NextResponse.json({ success: true, vorbereitet: await rechneBuchungVor(params) });
+    }
+
+    const result = (await uebernimmVorbuchung(params)) ?? (await runLocalMatchdayAutoRun(params));
 
     if (!result.ok) {
       // ARENA-VORLAUF LAEUFT NOCH (Plan Abschnitt 2.3/2.4): kein Fehler, sondern "bitte gleich
       // nochmal fragen" — 202 statt 422, damit die UI das von einer echten Blockade (fehlende
       // Aufstellung o.ae.) unterscheiden kann.
-      if (result.blockingReasons.includes("arena_vorlauf_laeuft")) {
+      // Ebenso, solange die KI-Einkaufsrunde zur Saisonmitte laeuft (`ki_mittelrunde_laeuft`).
+      if (result.blockingReasons.includes("arena_vorlauf_laeuft") || result.blockingReasons.includes("ki_mittelrunde_laeuft")) {
         return NextResponse.json(
           {
             success: true,
@@ -151,6 +163,10 @@ export async function POST(request: Request) {
       );
     }
 
+    // Die Arena hat die letzte Disziplin gebucht, der Spieltag steht noch: den Abschluss schon waehrend des Ergebnisbilds rechnen.
+    if (result.executed === true && params.options?.advanceAfterCashApply === false && params.options.commitThroughSide === "d2") {
+      planeAbschlussVorrechnen({ saveId, seasonId });
+    }
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       action: "matchday_auto_run",

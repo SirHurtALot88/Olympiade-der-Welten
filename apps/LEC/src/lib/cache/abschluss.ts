@@ -11,7 +11,7 @@ import { loadEbayPromo } from "../orders/ebayPromo";
  */
 const PREFIX = "abschluss:";
 /** Bei jeder Änderung an der Rechnung hochzählen, damit alte Stände nicht weiterleben. */
-export const ABSCHLUSS_VERSION = 1;
+export const ABSCHLUSS_VERSION = 2;
 
 export const hash = (v: unknown): string => createHash("sha1").update(JSON.stringify(v)).digest("hex").slice(0, 16);
 

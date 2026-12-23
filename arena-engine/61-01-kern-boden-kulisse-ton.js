@@ -632,6 +632,8 @@
       treffer:  {synth:(vol)=>tonSchlag(vol,600,200,0.1)},
       lampe:    {synth:(vol)=>tonTon(vol,1800,0.15)},
       halt:     {synth:(vol)=>tonBuzzer(vol,0.2)},
+      // Sturz in die Lava (Fechten, Planke): dumpfer Aufschlag und langes Zischen
+      zisch:    {synth:(vol)=>{ tonSchlag(vol,220,60,0.25); tonRauschen((vol??0.6)*0.8,4200,1.1,false); }},
       publikum: {loop:true, synth:(vol)=>tonRauschen(vol,500,0,true)}
     },
     // TENNIS (Feinschliff-Recherche 21-09, A4): TON_KATALOG fuehrte bislang keinen

@@ -58,6 +58,9 @@ function runde(value: number, stellen = 1) {
   return Number(value.toFixed(stellen));
 }
 
+/** Betrag für die Anzeige, mit deutschem Komma. */
+const betrag = (value: number) => runde(value, 1).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sortiert = [...values].sort((links, rechts) => links - rechts);
@@ -261,8 +264,8 @@ export function buildExtendedLeagueAchievements(gameState: GameState, teamId: st
     label: "Schwarze Null",
     description: "Schließe eine Saison mit ausgeglichener oder positiver Bilanz ab.",
     reached: guv != null && guv >= 0,
-    detail: guv != null && guv >= 0 ? `GuV ${runde(guv, 1)} C` : null,
-    progressLabel: guv != null && guv < 0 ? `GuV ${runde(guv, 1)} C` : guv == null ? "Noch keine Bilanz" : null,
+    detail: guv != null && guv >= 0 ? `GuV ${betrag(guv)} C` : null,
+    progressLabel: guv != null && guv < 0 ? `GuV ${betrag(guv)} C` : guv == null ? "Noch keine Bilanz" : null,
     targetLabel: guv != null && guv >= 0 ? null : "Ziel: GuV mindestens 0",
     tone: "warn",
     playerId: null,
@@ -289,8 +292,8 @@ export function buildExtendedLeagueAchievements(gameState: GameState, teamId: st
     label: "Transfer-Gewinner",
     description: "Nimm bei mindestens drei Verkäufen mehr ein, als du ausgibst.",
     reached: transferGewinner,
-    detail: transferGewinner ? `+${saldo} C aus ${verkaeufe.length} Verkäufen` : null,
-    progressLabel: transferGewinner ? null : `${verkaeufe.length} von 3 Verkäufen · Saldo ${saldo} C`,
+    detail: transferGewinner ? `+${betrag(saldo)} C aus ${verkaeufe.length} Verkäufen` : null,
+    progressLabel: transferGewinner ? null : `${verkaeufe.length} von 3 Verkäufen · Saldo ${betrag(saldo)} C`,
     targetLabel: transferGewinner ? null : "Ziel: 3 Verkäufe mit positivem Saldo",
     tone: "warn",
     playerId: null,

@@ -7,7 +7,7 @@
  *   NERVENSTAERKE 0,3 Form je Stufe fuer alle Aufgestellten im Duell gegen einen Rivalen (`lib/rivalries/team-rivalries.ts`; im Pod: ein
  *                 Rivale unter den Gegnern).
  * Deckel: zusammen −1,4 … +3,0 je Spieler und Disziplin. Voll nur, wenn der Traeger der Binde in dieser Disziplin selbst aufgestellt ist,
- * sonst halb. Am ersten Spieltag nach einem Wechsel mitten in der Saison halbiert schon das Profil (`kapitaens-binde.ts`).
+ * sonst halb (faellt der Traeger verletzt aus, mit Regel `kapitaenVerletzt` = neu gar nicht). Am ersten Spieltag nach einem Wechsel mitten in der Saison halbiert schon das Profil (`kapitaens-binde.ts`).
  * Kein Stapeln mit dem C der Einsatzliste: der C-Zuschlag bleibt, wie er ist; das hier ist ein eigener Posten.
  *
  * GEZEIGT = GEBUCHT: Adapter, Einsatzliste, Wert-Aufschluesselung, Vorstellungs-Tafel (Kapitaens-Moment) und die Kapitaens-Bilanz lesen
@@ -24,6 +24,7 @@ import {
 } from "@/lib/lineups/legacy-lineup-modifiers";
 import { kapitaensBindeFuer, type KapitaensBinde } from "@/lib/morale/kapitaens-binde";
 import { deckleKapitaensForm, kapitaensWirkungsWert } from "@/lib/morale/kapitaens-profil-rechner";
+import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
 import { getSpieltagsGegnerFuerTeam } from "@/lib/season/mini-dm-pod-schedule";
 
@@ -95,11 +96,22 @@ export function kapitaensKarteFuer(gameState: GameState, teamId: string, matchda
   return ergebnis;
 }
 
+/**
+ * Die saveId des Spielstands, wie sie die Aufstellungen dieses Spieltags tragen. Die Vierergruppen der Pod-Tage sind mit ihr gelost
+ * (`getPodsForMatchday`): ohne sie entstehen vor dem Buchen ANDERE Gruppen als gewertet -- dann zaehlte die Nervenstaerke gegen falsche
+ * Gegner, und nach der Buchung der ersten Disziplin passte der Arena-Vorlauf der zweiten nicht mehr (`arena_eingabe_divergenz`).
+ */
+function saveIdAusEntwuerfen(gameState: GameState, teamId: string, matchdayId: string): string | null {
+  return entwurfVon(gameState, teamId, matchdayId)?.saveId
+    ?? (gameState.seasonState?.lineupDrafts ?? []).find((d) => d.matchdayId === matchdayId)?.saveId
+    ?? null;
+}
+
 /** Rivalen-Duell? Ein Gegner dieser Seite ist ein Rivale (Beziehungstabelle). */
 function gegnerUndRivale(gameState: GameState, teamId: string, matchdayId: string, side: LineupDisciplineSide) {
   let gegnerTeamIds: string[] = [];
   try {
-    gegnerTeamIds = getSpieltagsGegnerFuerTeam(gameState, teamId, matchdayId).find((s) => s.disciplineSide === side)?.gegnerTeamIds ?? [];
+    gegnerTeamIds = getSpieltagsGegnerFuerTeam(gameState, teamId, matchdayId, { saveId: saveIdAusEntwuerfen(gameState, teamId, matchdayId) }).find((s) => s.disciplineSide === side)?.gegnerTeamIds ?? [];
   } catch {
     gegnerTeamIds = [];
   }
@@ -159,7 +171,9 @@ export function kapitaensFormVorschau(input: {
   const aufgestellt = [...input.aufgestellt];
   const { gegnerTeamIds, rivale } = gegnerUndRivale(gameState, teamId, matchdayId, side);
   const kapitaenAufgestellt = aufgestellt.includes(binde.traeger.id);
-  const faktor = kapitaenAufgestellt ? 1 : 0.5;
+  // Verletzt oder gesperrt, ohne fitten Vize: mit Regel `neu` keine Form-Wirkung mehr, auch nicht die halbe „von der Bank“.
+  const ausgefallen = !binde.traegerFit && kapitaenVerletztFuer(gameState, matchdayId) === "neu";
+  const faktor = ausgefallen ? 0 : kapitaenAufgestellt ? 1 : 0.5;
   const karteHier = Boolean(karte && karte.side === side);
   const disziplinFaktor = kapitaensFormFaktor(disciplineId);
   const planWert = kapitaensWirkungsWert("plan", binde.profil.stufen.plan) * faktor * disziplinFaktor;

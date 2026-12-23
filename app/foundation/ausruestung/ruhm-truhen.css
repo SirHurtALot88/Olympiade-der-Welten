@@ -3,7 +3,8 @@
  * Die Groessen des Mockups (1rem = 10px bei 1920) haengen hier an `--u`, damit die Seite mit dem Fenster waechst
  * (2560 breit: 13,3px je Einheit); nichts hat feste Pixelbreiten. Wurzelklasse `rr`, Schrift ueber `--schrift-haus` und `--schrift-zahl`.
  */
-.rr{
+/* Nur der eigene Behälter (ein div): eine nackte Regel `.rr` traf auch fremde Zellen mit dieser Klasse (Saisonstand, 23.12.). */
+:where(div).rr{
   --u:max(7.4px,calc((100vw - 90px) / 192));
   --grund:#06080c; --flaeche:rgba(9,12,18,.90); --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
@@ -52,6 +53,7 @@
 .rr .pk h2{margin:0;font:400 calc(1.9 * var(--u))/1 var(--haus);color:var(--creme);white-space:nowrap}
 .rr .pk .sp{flex:1}
 .rr .pk .hin{font-size:calc(1.35 * var(--u));color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .pk .hin.meld{color:var(--creme)}
 .rr .kb{flex:1;overflow-y:auto;min-height:0;padding:calc(1.2 * var(--u))}
 .rr .kf{flex:none;padding:calc(.7 * var(--u)) calc(1.2 * var(--u));border-top:1px solid var(--linie);font-size:calc(1.3 * var(--u));color:var(--stumm);display:flex;gap:calc(1.4 * var(--u));align-items:center;white-space:nowrap;overflow:hidden}
 .rr .kf b{color:var(--creme);font-weight:600}
@@ -111,16 +113,22 @@
 .rr .tz .su{font-size:calc(1.9 * var(--u));font-weight:700;color:var(--creme)}
 .rr .tz.summe{flex:none;height:calc(3.8 * var(--u));background:var(--flaeche-2);border-bottom:0;border-top:1px solid var(--linie)}
 .rr .tz.summe .su{color:var(--gold);font-size:calc(2.2 * var(--u))}
+/* Spieltags-Zeilen werden nie gestaucht: die Liste rollt, Kopf und Summe bleiben stehen. */
+.rr .bil .tz:not(.summe){flex:1 0 auto;min-height:calc(4 * var(--u))}
+.rr .bil .tz.summe{position:sticky;bottom:0;z-index:5}
 .rr .tz.kommt{color:var(--stumm);background:linear-gradient(90deg,rgba(240,195,90,.10),transparent 60%)}
 .rr .tz.kommt .tag,.rr .tz.kommt .su{color:var(--gold)}
 .rr .tz.demo-z{background:linear-gradient(90deg,rgba(98,211,148,.10),transparent 60%)}
-.rr .shop{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(1.2 * var(--u));padding:calc(1.2 * var(--u))}
-.rr .truhe{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid var(--linie);border-radius:calc(1 * var(--u));background:
-  radial-gradient(calc(22 * var(--u)) calc(14 * var(--u)) at 50% 12%,color-mix(in srgb,var(--tf) 26%,transparent),transparent 70%),var(--flaeche-2);overflow:hidden}
+/* Die Truhen werden nie kleiner als ihr Inhalt (Name, Preis, Chancen, Knopf). Reicht die Hoehe nicht, rollt die mittlere Spalte. */
+.rr .sp-col.mitte{overflow-y:auto}
+.rr .pan.truhen{flex:1 0 auto;min-height:auto;overflow:clip}
+.rr .shop{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(1.2 * var(--u));padding:calc(1.2 * var(--u))}
+.rr .truhe{position:relative;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:calc(1 * var(--u));background:
+  radial-gradient(calc(22 * var(--u)) calc(14 * var(--u)) at 50% 12%,color-mix(in srgb,var(--tf) 26%,transparent),transparent 70%),var(--flaeche-2);overflow:clip}
 .rr .truhe::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(.3 * var(--u));background:var(--tf)}
-.rr .truhe .bild{flex:1 1 0;min-height:calc(7 * var(--u));display:grid;place-items:center;padding:calc(1 * var(--u)) 0 0}
-.rr .truhe .bild svg{height:100%;max-height:calc(13 * var(--u));width:auto;filter:drop-shadow(0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,.55))}
-.rr .truhe .bild img{height:100%;max-height:calc(13 * var(--u));width:auto;image-rendering:pixelated;filter:drop-shadow(0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,.55))}
+/* Das Bild liegt absolut in seinem Feld: es kann so nie in Name, Preis oder Knopf wachsen und schiebt die Karte nicht auf. */
+.rr .truhe .bild{position:relative;flex:1 1 0;min-height:calc(4.8 * var(--u))}
+.rr .truhe .bild img{position:absolute;inset:calc(1 * var(--u)) 0 0;margin:auto;width:100%;height:calc(100% - 1 * var(--u));max-height:calc(13 * var(--u));object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,.55))}
 .rr .truhe h3{margin:calc(.6 * var(--u)) 0 0;text-align:center;font:400 calc(2.3 * var(--u))/1 var(--haus);color:#fff}
 .rr .truhe .preis{display:flex;align-items:baseline;justify-content:center;gap:calc(.6 * var(--u));margin-top:calc(.5 * var(--u))}
 .rr .truhe .preis strong{font-size:calc(4.6 * var(--u));line-height:.95;font-weight:700;color:var(--tf)}
@@ -160,9 +168,7 @@
 .rr .stufe .bahn i{display:block;height:100%;border-radius:calc(.6 * var(--u));background:linear-gradient(90deg,var(--von),var(--zu))}
 .rr .stufe .st{text-align:right;color:var(--leise);white-space:nowrap}
 .rr .stufe .st b{color:var(--gut)}
-.rr .teile p{grid-column:1/-1;margin:0;font-size:calc(1.4 * var(--u));line-height:1.35;color:var(--stumm)}
-.rr .teile p b{color:var(--creme);font-weight:600}
-.rr .plaetze{flex:none;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));grid-auto-rows:calc(6.4 * var(--u));gap:calc(.7 * var(--u));padding:calc(1 * var(--u)) calc(1.2 * var(--u))}
+.rr .plaetze{flex:none;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));grid-auto-rows:calc(5 * var(--u));gap:calc(.7 * var(--u));padding:calc(1 * var(--u)) calc(1.2 * var(--u))}
 .rr .platz{min-height:0;min-width:0;border:1px dashed var(--linie);border-radius:calc(.7 * var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.3 * var(--u));padding:calc(.3 * var(--u));color:var(--stumm);font-size:calc(1.2 * var(--u));overflow:hidden}
 .rr .platz.voll{border:1px solid color-mix(in srgb,var(--sf) 55%,transparent);background:color-mix(in srgb,var(--sf) 10%,var(--flaeche-2));color:var(--tinte)}
 .rr .platz svg{width:calc(2.8 * var(--u));height:calc(2.8 * var(--u));fill:none;stroke:var(--sf);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}

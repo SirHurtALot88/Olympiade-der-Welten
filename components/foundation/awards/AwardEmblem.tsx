@@ -13,6 +13,7 @@ export function AwardEmblem({
   groesse = 3,
   aus = false,
   liga2 = false,
+  ohneTitel = false,
 }: {
   emblem: string;
   stufe: AwardsStufe;
@@ -22,11 +23,13 @@ export function AwardEmblem({
   aus?: boolean;
   /** Liga-2-Marke: kleines „II" unten rechts (CSS, keine neue Generation). */
   liga2?: boolean;
+  /** Ohne Browser-Tooltip: dort, wo eine eigene Hover-Karte alles sagt (und „Gold“ an einem offenen Zeichen falsch klänge). */
+  ohneTitel?: boolean;
 }) {
   return (
-    <span className={`awd-em${aus ? " is-aus" : ""}${liga2 ? " is-l2" : ""}`} style={{ width: `${groesse}em`, height: `${groesse}em` }} title={`${label} · ${STUFEN_NAME[stufe]}`}>
+    <span className={`awd-em${aus ? " is-aus" : ""}${liga2 ? " is-l2" : ""}`} style={{ width: `${groesse}em`, height: `${groesse}em` }} title={ohneTitel ? undefined : `${label} · ${STUFEN_NAME[stufe]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={awardEmblemSrc(emblem, stufe)} alt={`${label} ${STUFEN_NAME[stufe]}`} loading="lazy" decoding="async" draggable={false} />
+      <img src={awardEmblemSrc(emblem, stufe)} alt={aus ? label : `${label} ${STUFEN_NAME[stufe]}`} loading="lazy" decoding="async" draggable={false} />
     </span>
   );
 }

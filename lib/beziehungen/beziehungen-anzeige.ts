@@ -12,6 +12,7 @@
  * ANLASS: der Stand speichert keinen Ereignis-Text. Gezeigt wird nur, was er wirklich weiss (Story-Geschwister, Narbe, gleiches Team, Gegenseite), nie ein erfundener Anlass.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
 import {
   BEZIEHUNG_STUFE_FARBE,
   BEZIEHUNG_STUFE_NAME,
@@ -103,7 +104,7 @@ function spielerTabelle(gameState: Pick<GameState, "players" | "rosters" | "team
 
 function storyAnlass(a: string, b: string): string | null {
   const paar = startBeziehungPaare().find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
-  return paar?.anlass ?? null;
+  return paar?.anlass ?? loreAnlass(a, b);
 }
 
 function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imEigenenTeam: boolean, stufe: BeziehungsStufe): string {
@@ -150,11 +151,12 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
 export function beziehungenAnzeigeFuer(
   gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams"> | null | undefined,
   spielerId: string,
-  optionen: { nebel?: boolean } = {},
+  optionen: { nebel?: boolean; maxJeSeite?: number } = {},
 ): BeziehungenAnzeige | null {
   const stand = spielerBeziehungenVon(gameState);
   if (!gameState || !stand) return null;
   if (optionen.nebel) return { verdeckt: true, freunde: [], rivalen: [], eingehend: [] };
+  const maxJeSeite = optionen.maxJeSeite ?? ANZEIGE_MAX_JE_SEITE;
   const tabelle = spielerTabelle(gameState);
   const ausgehend = beziehungenVon(stand, spielerId);
   const zeilen = (positiv: boolean) =>
@@ -162,7 +164,7 @@ export function beziehungenAnzeigeFuer(
       .filter((b) => (positiv ? b.wert >= ANZEIGE_SCHWELLE : b.wert <= -ANZEIGE_SCHWELLE))
       .map((b) => baueZeile(stand, tabelle, spielerId, b.zu, b.wert, b.narbe))
       .filter((z): z is BeziehungsZeile => z != null)
-      .slice(0, ANZEIGE_MAX_JE_SEITE);
+      .slice(0, maxJeSeite);
   // Eingehend: wer diesen Spieler deutlich sieht, waehrend er selbst ihn nicht (oder anders) sieht.
   const bekannteZiele = new Set(ausgehend.filter((b) => Math.abs(b.wert) >= ANZEIGE_SCHWELLE).map((b) => b.zu));
   const eingehend: BeziehungsZeile[] = [];
@@ -179,7 +181,7 @@ export function beziehungenAnzeigeFuer(
     if (!andere) continue;
     eingehend.push({ ...z, spielerId: von, name: andere.name, teamId: andere.teamId, teamName: andere.teamName, portraitUrl: andere.portraitUrl, gegenStufeName: null, gegenFarbe: null });
   }
-  eingehend.sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert) || a.name.localeCompare(b.name, "de")).splice(ANZEIGE_MAX_JE_SEITE * 2);
+  eingehend.sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert) || a.name.localeCompare(b.name, "de")).splice(maxJeSeite * 2);
   return { verdeckt: false, freunde: zeilen(true), rivalen: zeilen(false), eingehend };
 }
 

@@ -98,7 +98,7 @@ describe("Kredite · die Seite geht mit ihren drei Tafeln auf", () => {
   });
 
   it("Rate gross je Saison, klein je Spieltag, Einheit C", () => {
-    expect(html).toMatch(/Rate je Saison/);
+    expect(html).toMatch(/Rate diese Saison/);
     expect(html).toMatch(/C je Spieltag/);
   });
 
@@ -133,6 +133,14 @@ describe("Kredite · Modell und Vorschau lesen den Kern (gezeigt = gebucht)", ()
     expect(Math.abs(guv.aenderung!)).toBeLessThan(aufgenommen.installmentPerSeason);
     expect(Math.abs(guv.aenderung!)).toBeGreaterThan(0);
     expect(v.wirkung.find((w) => w.schluessel === "gesamtkosten")!.neu).toBeGreaterThan(8);
+  });
+
+  it("Vorwahl ist der günstigste Geber, die ausdrücklich gewählte Bank bleibt", () => {
+    const gs = spielstand({ phase: "transfer_buy_phase" });
+    const v = baueKreditVorschau(gs, TEAM, { betrag: 8, laufzeit: 2, guvAktuell: 5 });
+    expect(v.gewaehlt!.zins).toBe(Math.min(...v.angebote.filter((a) => a.ok).map((a) => a.zins)));
+    expect(v.gewaehlt!.geberId).not.toBeNull();
+    expect(baueKreditVorschau(gs, TEAM, { betrag: 8, laufzeit: 2, geberId: null, guvAktuell: 5 }).gewaehlt!.geberId).toBeNull();
   });
 
   it("Rahmen: 15 % der Kasse + 30 % des Kaderwerts minus Restschuld, Auslastung wie die Kennzahl", () => {

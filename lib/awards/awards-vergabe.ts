@@ -38,13 +38,17 @@ export function saisonNummerVon(seasonId: string): number {
 
 type Roh = { id: string; wert: number; zweit?: number };
 
-/** Die besten drei nach `wert` (dann `zweit`), nur positive Werte. */
-function top3(liste: readonly Roh[], mitNull = false): Array<Roh & { stufe: AwardsStufe }> {
-  return [...liste]
-    .filter((x) => Number.isFinite(x.wert) && (mitNull || x.wert > 0))
-    .sort((a, b) => b.wert - a.wert || (b.zweit ?? 0) - (a.zweit ?? 0) || a.id.localeCompare(b.id))
-    .slice(0, 3)
-    .map((x, i) => ({ ...x, stufe: (i + 1) as AwardsStufe }));
+/** Volle Rangfolge je Schlüssel (Award-ID, All-Star je Farbe „allstar-spe“). Optionaler Ausgang von `berechneAwards`, wird nie gespeichert. */
+export type AwardsRangfolge = Record<string, Array<{ id: string; wert: number }>>;
+
+/** So weit reicht die gespeicherte Rangliste je Award (die Ehrung bleibt bei den besten drei). */
+export const RANGLISTE_LAENGE = 25;
+
+/** Alle nach `wert` (dann `zweit`), nur positive Werte. */
+function sortiert(liste: readonly Roh[]): Roh[] {
+  return liste
+    .filter((x) => Number.isFinite(x.wert) && x.wert > 0)
+    .sort((a, b) => b.wert - a.wert || (b.zweit ?? 0) - (a.zweit ?? 0) || a.id.localeCompare(b.id));
 }
 
 export type AwardsEingang = {
@@ -53,7 +57,7 @@ export type AwardsEingang = {
 };
 
 /** Rechnet die Spieler-Awards einer Saison. Rein, ohne zu buchen. */
-export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<AwardsVergabe, "seasonId" | "gebuchtAm" | "wirkung"> {
+export function berechneAwards({ gameState, modell: m }: AwardsEingang, opts?: { rang?: AwardsRangfolge }): Omit<AwardsVergabe, "seasonId" | "gebuchtAm" | "wirkung"> {
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season.id;
   const nummer = saisonNummerVon(seasonId);
   const teamVon = new Map(m.spieler.map((s) => [s.id, s.teamId] as const));
@@ -78,6 +82,14 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       jeTag.set(b.spieltag, tag);
     }
   }
+  const ranglisten: NonNullable<AwardsVergabe["ranglisten"]> = {};
+  /** Merkt die Rangliste des Awards und gibt die besten drei zurück. */
+  const top3 = (awardId: string, liste: readonly Roh[]): Array<Roh & { stufe: AwardsStufe }> => {
+    const alle = sortiert(liste);
+    if (opts?.rang) opts.rang[awardId] = alle.map((x) => ({ id: x.id, wert: x.wert }));
+    if (alle.length > 0) ranglisten[awardId] = alle.slice(0, RANGLISTE_LAENGE).map((x) => [x.id, r2(x.wert)]);
+    return alle.slice(0, 3).map((x, i) => ({ ...x, stufe: (i + 1) as AwardsStufe }));
+  };
   const spieler = [...pp.keys()];
   const proEinsatz = (id: string) => (pp.get(id) ?? 0) / Math.max(1, einsaetze.get(id) ?? 1);
   const aus: AwardsZeile[] = [];
@@ -85,13 +97,13 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     aus.push({ awardId, playerId: id, stufe, wert: r2(wert), text, teamId: teamVon.get(id) ?? null, ...(extra?.farbe ? { farbe: extra.farbe } : {}) });
 
   // MVP: hoechste PP-Summe, Gleichstand PP je Einsatz.
-  for (const t of top3(spieler.map((id) => ({ id, wert: pp.get(id) ?? 0, zweit: proEinsatz(id) })))) {
+  for (const t of top3("mvp", spieler.map((id) => ({ id, wert: pp.get(id) ?? 0, zweit: proEinsatz(id) })))) {
     neu("mvp", t.id, t.stufe, t.wert, `${r1(t.wert)} PP in der Saison`);
   }
 
   // Farb-Awards (Bester in Power/Speed/Mental/Social): PP in den Disziplinen der Farbe, Klasse egal.
   for (const f of FARBEN) {
-    for (const t of top3(spieler.map((id) => ({ id, wert: farbe.get(id)?.[f] ?? 0 })))) {
+    for (const t of top3(f, spieler.map((id) => ({ id, wert: farbe.get(id)?.[f] ?? 0 })))) {
       neu(f, t.id, t.stufe, t.wert, `${r1(t.wert)} PP in den ${FARB_NAME[f]}-Disziplinen`);
     }
   }
@@ -112,10 +124,21 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       const stufe = (Math.floor(n / 2) + 1) as AwardsStufe;
       neu("allstar", k.id, stufe, k.wert, `${stufe === 1 ? "First" : stufe === 2 ? "Second" : "Third"} Team ${FARB_NAME[k.f]} · ${r1(k.wert)} PP`, { farbe: k.f });
     }
+    // Rangfolge je Farbe: erst die Sitze (Reihenfolge der Vergabe), dann alle übrigen nach ihrer stärksten Farbe.
+    const rang = opts?.rang;
+    if (rang) {
+      for (const f of FARBEN) rang[`allstar-${f}`] = aus.filter((z) => z.awardId === "allstar" && z.farbe === f).map((z) => ({ id: z.playerId, wert: farbe.get(z.playerId)?.[f] ?? 0 }));
+      const gesehen = new Set<string>();
+      for (const k of kandidaten) {
+        if (gesehen.has(k.id)) continue;
+        gesehen.add(k.id);
+        if (k.wert > 0 && !belegt.has(k.id)) rang[`allstar-${k.f}`]!.push({ id: k.id, wert: k.wert });
+      }
+    }
   }
 
   // Allrounder: PP-Summe in der schwaechsten der vier Farben.
-  for (const t of top3(spieler.map((id) => ({ id, wert: Math.min(...FARBEN.map((f) => farbe.get(id)?.[f] ?? 0)) })))) {
+  for (const t of top3("allrounder", spieler.map((id) => ({ id, wert: Math.min(...FARBEN.map((f) => farbe.get(id)?.[f] ?? 0)) })))) {
     neu("allrounder", t.id, t.stufe, t.wert, `${r1(t.wert)} PP in der schwächsten Farbe`);
   }
 
@@ -136,7 +159,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       if (t && r2(w) === jeTeam.get(t)) (tageZaehler[id] ??= { tag: 0, team: 0 }).team += 1;
     }
   }
-  for (const t of top3(Object.entries(tageZaehler).map(([id, z]) => ({ id, wert: z.tag, zweit: z.team })))) {
+  for (const t of top3("spieltag", Object.entries(tageZaehler).map(([id, z]) => ({ id, wert: z.tag, zweit: z.team })))) {
     const z = tageZaehler[t.id]!;
     neu("spieltag", t.id, t.stufe, z.tag, `${z.tag}× Tagesbester, ${z.team}× Teambester`);
   }
@@ -150,10 +173,10 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     const teamLetzte = new Map<string, string | null>();
     if (letzte) for (const z of getSnapshotPlayerPerformances(letzte)) teamLetzte.set(z.playerId, z.teamId ?? null);
     if (vor.length > 0) {
-      for (const t of top3(spieler.filter((id) => !frueher.has(id)).map((id) => ({ id, wert: pp.get(id) ?? 0 })))) {
+      for (const t of top3("rookie", spieler.filter((id) => !frueher.has(id)).map((id) => ({ id, wert: pp.get(id) ?? 0 })))) {
         neu("rookie", t.id, t.stufe, t.wert, `${r1(t.wert)} PP in der ersten Saison`);
       }
-      for (const t of top3(spieler.filter((id) => teamLetzte.has(id) && teamLetzte.get(id) !== (teamVon.get(id) ?? null)).map((id) => ({ id, wert: pp.get(id) ?? 0 })))) {
+      for (const t of top3("neuzugang", spieler.filter((id) => teamLetzte.has(id) && teamLetzte.get(id) !== (teamVon.get(id) ?? null)).map((id) => ({ id, wert: pp.get(id) ?? 0 })))) {
         neu("neuzugang", t.id, t.stufe, t.wert, `${r1(t.wert)} PP als Neuzugang`);
       }
     }
@@ -166,7 +189,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     const liste = spieler
       .filter((id) => (tage.get(id)?.size ?? 0) >= halb && (gehalt.get(id) ?? 0) > 0)
       .map((id) => ({ id, wert: (pp.get(id) ?? 0) / (gehalt.get(id) ?? 1) }));
-    for (const t of top3(liste)) neu("schnaeppchen", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je C Gehalt`);
+    for (const t of top3("schnaeppchen", liste)) neu("schnaeppchen", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je C Gehalt`);
   }
 
   // Most Improved Player: rohes OVR jetzt minus rohes OVR bei der Vergabe der Vorsaison (`awardsVergabe.ovrRoh`). Warum nicht „seit Saisonbeginn“:
@@ -187,7 +210,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     for (const [id, jetzt] of Object.entries(ovrRoh)) {
       if (basis[id] != null) liste.push({ id, wert: jetzt - basis[id]!, zweit: pp.get(id) ?? 0 });
     }
-    for (const t of top3(liste)) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber der Vorsaison`);
+    for (const t of top3("mip", liste)) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber der Vorsaison`);
   }
 
   // Eisernes Herz und Comeback: aus der Verletzungshistorie der Spieler.
@@ -201,7 +224,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       }
     }
     const spieltage = m.gespielteSpieltage.length;
-    for (const t of top3(spieler.filter((id) => !verletzt.has(id)).map((id) => ({ id, wert: Math.min(20, einsaetze.get(id) ?? 0), zweit: pp.get(id) ?? 0 })))) {
+    for (const t of top3("eisern", spieler.filter((id) => !verletzt.has(id)).map((id) => ({ id, wert: Math.min(20, einsaetze.get(id) ?? 0), zweit: pp.get(id) ?? 0 })))) {
       neu("eisern", t.id, t.stufe, t.wert, `${t.wert} von ${Math.min(20, spieltage * 2 || 20)} Einsätzen ohne Verletzung`);
     }
     // Comeback: beste PP je Einsatz NACH einer Verletzung von mindestens 3 Spieltagen, mindestens 5 Einsaetze danach.
@@ -214,7 +237,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       if (danach.length < 5) continue;
       comeback.push({ id, wert: danach.reduce((s, b) => s + b.pp, 0) / danach.length });
     }
-    for (const t of top3(comeback)) neu("comeback", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je Einsatz nach der Verletzung`);
+    for (const t of top3("comeback", comeback)) neu("comeback", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je Einsatz nach der Verletzung`);
   }
 
   // Fan-Liebling: hoechstes Werbegeld der Saison (nur mit Marketing-Regel).
@@ -224,7 +247,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
       for (const team of gameState.teams) {
         for (const z of marketingTeamUebersicht(gameState, team.teamId).zeilen) liste.push({ id: z.playerId, wert: z.ergebnis.werbegeld });
       }
-      for (const t of top3(liste)) neu("fanliebling", t.id, t.stufe, t.wert, `${r2(t.wert)} C Werbegeld`);
+      for (const t of top3("fanliebling", liste)) neu("fanliebling", t.id, t.stufe, t.wert, `${r2(t.wert)} C Werbegeld`);
     }
   } catch {
     /* ohne Marketing-Stand keine Fan-Liebling-Wertung */
@@ -232,7 +255,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
 
   // Nur Spieler, die es noch gibt (der Katalog kennt die Vergabe).
   const vergeben = new Set(SPIELER_AWARDS.filter((a) => a.vergeben).map((a) => a.id));
-  return { spieler: aus.filter((z) => vergeben.has(z.awardId)), tage: tageZaehler, ovrRoh };
+  return { spieler: aus.filter((z) => vergeben.has(z.awardId)), ranglisten: Object.fromEntries(Object.entries(ranglisten).filter(([id]) => vergeben.has(id))), tage: tageZaehler, ovrRoh };
 }
 
 /** Moral und Werbewert je Spieler aus den Zeilen, mit Deckel je Saison (Konzept 11.4). */

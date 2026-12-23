@@ -223,7 +223,9 @@ export function buildSellPricingPolicyBreakdown(input: {
     );
   }
 
-  const identityFitMultiplier = getIdentityFitMultiplier(input.gameState, input.teamId, input.player);
+  // VK_WEG (Stempel `vkWeg`): der Preis liegt nie ueber dem Marktwert, auch ein starker Team-Fit hebt ihn nicht darueber.
+  const identityFitRoh = getIdentityFitMultiplier(input.gameState, input.teamId, input.player);
+  const identityFitMultiplier = input.baseBreakdown.factorSource === "vk_weg" ? Math.min(1, identityFitRoh) : identityFitRoh;
   if (identityFitMultiplier > 1.02) {
     notes.push("Starker Team-Fit stützt den Verkaufspreis.");
   } else if (identityFitMultiplier < 0.98) {

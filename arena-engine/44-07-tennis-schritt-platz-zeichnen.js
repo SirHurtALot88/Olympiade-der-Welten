@@ -377,8 +377,13 @@
       +(schlagzahl!=null?" · "+schlagzahl+" Schläge":"")
       +punkteText;
     const tnInfoY=Math.max(H*0.16,hudMitteUnten()+11);
+    // Im App-HUD (23.12.) stehen Duell, Stand und Sieger je Duell schon in Kopf und Duellkarten; Zeile und Leiste lagen dort
+    // quer ueber dem hinteren Spieler.
+    const imHud=fiImHud();
+    if(!imHud){
     ctx.save(); ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.75)"; ctx.strokeText(tnInfo,W/2,tnInfoY); ctx.restore();
     ctx.fillText(tnInfo,W/2,tnInfoY);
+    }
 
     // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
     // Vorteil des Heim-Spielers ("+12"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen
@@ -413,7 +418,7 @@
     // Verschoben von H*0.145 auf H*0.185, zusammen mit der Info-Zeile direkt darueber (s.
     // deren Kommentar, Bug-Sichtung 14.10.) -- sonst stuende die Leiste jetzt UeBER der
     // Zeile, die sie erklaert.
-    zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
+    if(!imHud)zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
 
     // EIN SPIELER, GROSS ODER KLEIN — gemeinsame Zeichenroutine fuer die grosse Nahansicht
     // UND die Mini-Reihe der uebrigen Plaetze, nur mit anderem `scale`/`voll`. `voll`
@@ -675,7 +680,7 @@
         // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
         // steht der Break nur noch im Protokoll.
         const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
-        feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
+        feed(rueckschlaeger.side,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
           +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
           breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
           breakBig?undefined:"routine");

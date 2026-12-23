@@ -16,14 +16,18 @@ import { entwicklungsVormerkungGueltig, entwicklungsWuensche, freieJungeSpieler,
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
+import { kiNachwuchsAktivFuer } from "@/lib/resolve/ki-nachwuchs";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
+import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
-import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { kaufPreisUndKasse } from "@/lib/market/transfermarkt-local-service";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kiVormerkenFuer } from "@/lib/resolve/ki-vormerken";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
 export const KI_VORMERKEN_NEU_JE_LAUF = 2;
 export const KI_VORMERKEN_OFFEN_MAX = 3;
@@ -54,7 +58,8 @@ export function planeKiVormerkungen(
 
   const seasonId = gameState.season.id;
   const vorhanden = gameState.seasonState.kaufVormerkungen ?? [];
-  const besetzt = new Set(gameState.rosters.map((roster) => roster.playerId));
+  // KAUF_ZUSAGE: wer sich schon mit einem Team geeinigt hat, ist vergeben wie ein Spieler mit Vertrag.
+  const besetzt = new Set([...gameState.rosters.map((roster) => roster.playerId), ...zugesagteSpieler(gameState)]);
   const spielerIds = new Set(gameState.players.map((spieler) => spieler.id));
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
 
@@ -65,8 +70,11 @@ export function planeKiVormerkungen(
   const kiVorher = vorhanden.filter((eintrag) => eintrag.quelle === "ki");
 
   const kiTeams = gameState.teams.filter((team) => istKiTeam(gameState, team.teamId));
-  // Entwicklungsplaetze (20.12.): junge freie Spieler einmal je Lauf ordnen, nur wenn die Regel gilt.
-  const freieJunge = entwicklungsplaetzeAnzahl(gameState) > 0 ? freieJungeSpieler(gameState, besetzt) : [];
+  // KI_NACHWUCHS (22.12.): Vereinslose kosten 0 Abloese und galten hier als „nicht kaufbar“, die KI merkte deshalb nie jemanden vor. Mit der Regel zaehlt Preis 0,
+  // aber nur, solange der Hauptkader (`playerOpt`) noch nicht voll ist (sonst wuerde jeder Klub mit freien Wunschzielen den Kader bis zum Maximum fuellen).
+  const nachwuchsRegel = kiNachwuchsAktivFuer(gameState);
+  // Entwicklungsplaetze (20.12.): junge freie Spieler einmal je Lauf ordnen, nur wenn die Regel gilt. Mit KI_NACHWUCHS holt sie `ai-nachwuchs-service` (nur mit Klub-Wissen).
+  const freieJunge = !nachwuchsRegel && entwicklungsplaetzeAnzahl(gameState) > 0 ? freieJungeSpieler(gameState, besetzt) : [];
   for (const team of kiTeams) {
     const liste = kiMerklisteFuerTeam(gameState, team.teamId);
     const freieWunschziele = liste
@@ -85,14 +93,17 @@ export function planeKiVormerkungen(
     let reserviert = [...eigene, ...behalten.filter((zeile) => zeile.teamId === team.teamId)].reduce((summe, zeile) => summe + Math.max(0, zeile.reserviert ?? 0), 0);
     let neuHier = 0;
     let pruefen = 0;
+    const kaderJetzt = nachwuchsRegel ? gameState.rosters.filter((roster) => roster.teamId === team.teamId).length : 0;
+    const playerOpt = nachwuchsRegel ? resolvePlannerRosterTargets(gameState, team.teamId).playerOpt : 0;
     for (const ziel of freieWunschziele) {
       if (neuHier >= KI_VORMERKEN_NEU_JE_LAUF || eigene.length >= KI_VORMERKEN_OFFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX) break;
       if (schonDa.has(ziel.playerId)) continue;
-      if (getSoldPlayerSeasonBan({ gameState, playerId: ziel.playerId })) continue;
+      if (getSoldPlayerSeasonBan({ gameState, playerId: ziel.playerId, teamId: team.teamId })) continue;
       pruefen += 1;
       geprueft += 1;
       const preis = preisFuer(team.teamId, ziel.playerId);
-      if (!preis || !Number.isFinite(preis.preis) || preis.preis <= 0) continue;
+      const abloesefrei = nachwuchsRegel && preis?.preis === 0 && kaderJetzt + eigene.length + menschlicheDesTeams.size < playerOpt;
+      if (!preis || !Number.isFinite(preis.preis) || (preis.preis <= 0 && !abloesefrei)) continue;
       if (preis.preis > preis.kasse - reserviert + 1e-9) continue;
       const spieler = gameState.players.find((eintrag) => eintrag.id === ziel.playerId);
       const vormerkung: KaufVormerkung = {
@@ -113,11 +124,17 @@ export function planeKiVormerkungen(
     }
     // Entwicklungsplatz: hoechstens eine offene Entwicklungs-Vormerkung je Team, Preisabfragen zaehlen mit.
     if (freieJunge.length > 0 && !eigene.some((zeile) => zeile.zweck === "entwicklung") && neuHier < KI_VORMERKEN_NEU_JE_LAUF) {
-      const wuensche = entwicklungsWuensche(gameState, team.teamId, freieJunge, eigene.length + menschlicheDesTeams.size);
+      const klubWissen = klubWissenFuer(gameState, team.teamId);
+      const wuensche = entwicklungsWuensche(
+        gameState,
+        team.teamId,
+        klubWissen ? () => freieJungeSpieler(gameState, besetzt, klubWissen) : freieJunge,
+        eigene.length + menschlicheDesTeams.size,
+      );
       let entwPruefen = 0;
       for (const playerId of wuensche) {
         if (entwPruefen >= KI_ENTWICKLUNG_PRUEFEN_MAX || pruefen >= KI_VORMERKEN_PRUEFEN_MAX + KI_ENTWICKLUNG_PRUEFEN_MAX) break;
-        if (schonDa.has(playerId) || getSoldPlayerSeasonBan({ gameState, playerId })) continue;
+        if (schonDa.has(playerId) || getSoldPlayerSeasonBan({ gameState, playerId, teamId: team.teamId })) continue;
         entwPruefen += 1;
         pruefen += 1;
         geprueft += 1;
@@ -162,7 +179,7 @@ export function fuehreKiVormerkenAus(input: { saveId: string; persistence: Persi
   if (!kiVormerkenAktiv(gameState, gameState.matchdayState?.matchdayId ?? null)) return null;
   const ergebnis = planeKiVormerkungen(gameState, (teamId, playerId) => {
     try {
-      const vorschau = previewLocalTransfermarktBuy({ saveId: input.saveId, seasonId: gameState.season.id, teamId, playerId });
+      const vorschau = kaufPreisUndKasse({ saveId: input.saveId, seasonId: gameState.season.id, teamId, playerId });
       if (vorschau.purchasePrice == null || vorschau.cashBefore == null) return null;
       return { preis: vorschau.purchasePrice, kasse: vorschau.cashBefore };
     } catch {

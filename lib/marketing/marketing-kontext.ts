@@ -15,10 +15,13 @@ import {
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
 import { awardsWerbewertFuer } from "@/lib/awards/awards-wirkung";
-import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { werbeFormFuer } from "@/lib/marketing/werbe-form";
+import { werbesatzFuer } from "@/lib/marketing/werbesatz";
+import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeKurveFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { kapitaensStrahlkraft } from "@/lib/morale/kapitaens-binde";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 /** Fanprofil eines Teams; ein Team ohne Eintrag (Testkader) bekommt ein neutrales Profil. */
 export function fanProfilFuer(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): FanProfil {
@@ -85,11 +88,16 @@ export function teamErfolgAusSnapshot(
   const zeile = snap?.finalStandings?.find((z) => z.teamId === teamId);
   if (!snap || !zeile || zeile.rank == null) return { punkte: 0, grund: "erste Saison, noch kein Teamerfolg", stufe: "keiner" };
   // Obere Haelfte der EIGENEN Liga (16 -> Platz 8, Liga-Format 40: 20 -> Platz 10). Ohne Ligazuordnung gilt die bisherige Zahl.
-  const ligaGroesse = gleicheLiga ? snap.finalStandings.filter((z) => gleicheLiga(z.teamId)).length || LEAGUE_SIZE : LEAGUE_SIZE;
+  // Der Schnappschuss friert die Liga der gespielten Saison je Zeile ein. Sie geht der heutigen Zuordnung vor: nach dem Auf-/Abstieg
+  // vergliche ein Aufsteiger seine Farbpunkte sonst mit den Klubs seiner NEUEN Liga (und damit fremden Tabellen).
+  const inSeinerLiga = zeile.leagueTier
+    ? (anderes: string) => snap.finalStandings.find((z) => z.teamId === anderes)?.leagueTier === zeile.leagueTier
+    : gleicheLiga;
+  const ligaGroesse = inSeinerLiga ? snap.finalStandings.filter((z) => inSeinerLiga(z.teamId)).length || LEAGUE_SIZE : LEAGUE_SIZE;
   const farben = ["pow", "spe", "men", "soc"] as const;
   const nameDe = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" } as const;
   for (const f of farben) {
-    const meiste = Math.max(...snap.finalStandings.filter((z) => !gleicheLiga || gleicheLiga(z.teamId)).map((z) => z.disciplinePointsByArea?.[f] ?? -Infinity));
+    const meiste = Math.max(...snap.finalStandings.filter((z) => !inSeinerLiga || inSeinerLiga(z.teamId)).map((z) => z.disciplinePointsByArea?.[f] ?? -Infinity));
     if ((zeile.disciplinePointsByArea?.[f] ?? -Infinity) === meiste && meiste > 0) {
       return { punkte: 6, grund: `Farb-Meister ${nameDe[f]} in der Vorsaison`, stufe: "titel" };
     }
@@ -132,6 +140,14 @@ export function perzentilFuer(gameState: GameState, teamId: string, playerId: st
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   const fest = stand && stand.seasonId === seasonId ? stand.leistungPerz[playerId] : undefined;
   return fest ?? leistungsPerzentile(gameState).get(playerId) ?? 0;
+}
+
+/** Form-Faktor: der im Marketing-Stand gebuchte Wert, sonst der heutige (wie `perzentilFuer`). */
+export function formFuer(gameState: GameState, teamId: string, playerId: string): number {
+  const stand = gameState.seasonState?.marketingStand?.[teamId];
+  const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
+  const fest = stand && stand.seasonId === seasonId ? stand.form?.[playerId] : undefined;
+  return fest ?? werbeFormFuer(gameState, playerId, gameState.rosters.some((r) => r.playerId === playerId));
 }
 
 export function istVerletzt(gameState: Pick<GameState, "seasonState">, playerId: string, teamId: string): boolean {
@@ -206,6 +222,7 @@ function teamEingabe(gameState: GameState, teamId: string): MarketingTeamEingabe
     erfolgPunkte: erfolg.punkte,
     erfolgGrund: erfolg.grund,
     teamAnteilMax: teamAnteilMaxFuer(gameState),
+    werbeKurve: werbeKurveFuer(gameState),
     ...(kapitaen ? { kapitaenPunkte: kapitaen.punkte, kapitaenText: kapitaen.text } : {}),
   };
 }
@@ -308,10 +325,14 @@ export function marketingSpielerFuer(
       alignment: player.alignment,
       traits: alleTraits(player),
       leistungPerz: perzentilFuer(gameState, teamId, player.id),
+      staerke: Number.isFinite(player.rating) ? player.rating : 0,
+      form: formFuer(gameState, teamId, player.id),
       gehalt: jahresgehalt(player, entry),
       moralOhne,
       restlaufzeit: Number.isFinite(entry.contractLength) ? entry.contractLength : null,
-      klausel: entry.marketingKlausel ?? 0,
+      vertragBis: vertragsEndSaison(gameState, entry),
+      // Star-Kurve: ein Satz fuers ganze Team statt der Klausel je Vertrag.
+      klausel: werbeKurveFuer(gameState) ? werbesatzFuer(gameState, teamId) : (entry.marketingKlausel ?? 0),
       // Verletzte zaehlen zur Haelfte; der Verfuegbarkeitsstatus steht im Kader-Hash des Dauer-Caches (marketing-team.ts).
       verletzt: istVerletzt(gameState, player.id, teamId),
       istGesicht: gesichtErzwingen ?? aushaengeschildFuer(gameState, teamId) === player.id,

@@ -4,8 +4,11 @@
  * Ohne Stempel `neu` (oder ohne Sponsor-Topf) ist alles 0 bzw. 1 und das Verhalten bit-identisch zu vorher.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
+import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { getLeagueLevel } from "@/lib/season/league-history";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -27,9 +30,16 @@ export function ligageldAktiv(gameState: GameState): boolean {
   return sponsorTopfAktiv(gameState) && ligageldGilt(ligageldFuer(gameState));
 }
 
-/** Zahlt das Ligageld nach der Mehrjahreswertung je Spieltag (Stempel `wertung`, Bundesliga pur) statt als Preisgeld am Saisonende? */
+/** Zahlt das Ligageld nach der Mehrjahreswertung je Spieltag (Stempel `wertung` oder `laufend`, Bundesliga pur) statt als Preisgeld am Saisonende? */
 export function ligageldWertungAktiv(gameState: GameState): boolean {
-  return sponsorTopfAktiv(gameState) && ligageldFuer(gameState) === "wertung";
+  if (!sponsorTopfAktiv(gameState)) return false;
+  const f = ligageldFuer(gameState);
+  return f === "wertung" || f === "laufend";
+}
+
+/** Zaehlt die LAUFENDE Saison in der Wertung mit (Stempel `laufend`, Chris 21.12.: die aktuelle plus die vier letzten)? */
+export function ligageldLaufendAktiv(gameState: GameState): boolean {
+  return sponsorTopfAktiv(gameState) && ligageldFuer(gameState) === "laufend";
 }
 
 /** Der Anteil des alten Sponsor-Topfs, der als "eigener" Topf bleibt: 1 ohne Ligageld, sonst ein Drittel (Faktor des Topfs, wirkt auf alles, was am Faktor haengt). */
@@ -58,7 +68,9 @@ export function ligageldTeam(gameState: GameState, teamId: string): LigageldTeam
   let n1 = 0;
   let n2 = 0;
   for (const t of gameState.teams) (ligaVon(gameState, t.teamId) === 2 ? (n2 += 1) : (n1 += 1));
-  const mitte = ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState) });
+  // GELD_VERTEILUNG (22.12.): Liga 2 bekommt mehr vom selben Topf.
+  const liga2Anteil = geldVerteilungAktivFuer(gameState) ? GELD_VERTEILUNG.liga2Anteil.OLY : undefined;
+  const mitte = ligageldMitte({ liga, n1, n2, faktor: einnahmenFaktorFuer(gameState), liga2Anteil });
   return { liga, ligaGroesse: liga === 2 ? n2 : n1, mitte, sockel: ligageldSockel(mitte) };
 }
 
@@ -84,7 +96,7 @@ type HistorienSaison = { saison: number; teams: readonly HistorienTeam[] };
  * (volle Schnappschuesse auf dem Server, sonst die mitgefahrene Kurzfassung `foundationSeasonHistory`; keine zweite Ablage). Je Team `rank` (Platz in der eigenen Liga) und die
  * damals eingefrorene `leagueTier`.
  */
-function abgeschlosseneSaisons(gameState: GameState): HistorienSaison[] {
+function abgeschlosseneSaisons(gameState: GameState, hoechstens: number): HistorienSaison[] {
   const jetzt = parseSeasonNumber(gameState.seasonState?.seasonId ?? gameState.season?.id ?? "");
   const nachSaison = new Map<number, HistorienTeam[]>();
   for (const snap of gameState.seasonState?.seasonSnapshots ?? []) {
@@ -99,7 +111,7 @@ function abgeschlosseneSaisons(gameState: GameState): HistorienSaison[] {
   return [...nachSaison.entries()]
     .filter(([nr]) => !(jetzt > 0) || nr < jetzt)
     .sort((a, b) => b[0] - a[0])
-    .slice(0, LIGAGELD_WERTUNG_GEWICHTE.length)
+    .slice(0, hoechstens)
     .map(([saison, teams]) => ({ saison, teams }));
 }
 
@@ -114,39 +126,114 @@ function gesamtplatzIn(saison: HistorienSaison): Map<string, number> {
   return aus;
 }
 
-const wertungsRangCache = new WeakMap<object, Map<string, number>>();
-
 /**
- * Der Rang eines Teams in der Mehrjahreswertung INNERHALB DER LIGA, in der es die laufende Saison spielt (1 = bester; Bruchzahl bei Gleichstand). Ohne eine einzige
- * abgeschlossene Saison (erste Saison eines neuen Spiels) steht jeder auf der Ligamitte. Hoechstens fuenf Saisons, juengste zuerst mit 5:4:3:2:1; ein Team, das in einer Saison
- * nicht vorkam, laesst diese Saison aus. Keine Sonderregel fuer Auf- und Absteiger: wer aus Liga 2 kommt, steht mit 20 plus Platz ganz unten.
+ * Gesamtplatz je Team in der LAUFENDEN Saison nach der Tabelle von heute (Stempel `laufend`): Platz in der eigenen Liga aus `seasonState.standings` (Punkte, dann Verhaeltnis; Gleichstand
+ * teilt sich den Mittelwert der Plaetze), Liga 2 zaehlt Groesse der Liga 1 plus Platz. Leer, solange in dieser Saison noch kein Spieltag gewertet ist (dann gibt es keine Tabelle).
  */
-export function ligageldWertungsRang(gameState: GameState, teamId: string): number | null {
-  let raenge = wertungsRangCache.get(gameState);
-  if (!raenge) {
-    raenge = new Map();
-    const saisons = abgeschlosseneSaisons(gameState).map((s) => gesamtplatzIn(s));
-    const jeLiga = new Map<LigageldLiga, Map<string, number | null>>();
-    for (const t of gameState.teams) {
-      const liga = ligaVon(gameState, t.teamId);
-      const zahlen = jeLiga.get(liga) ?? new Map<string, number | null>();
-      zahlen.set(t.teamId, ligageldWertungsZahl(saisons.map((s) => s.get(t.teamId) ?? null)));
-      jeLiga.set(liga, zahlen);
-    }
-    for (const zahlen of jeLiga.values()) for (const [id, rang] of ligageldWertungsRaenge(zahlen)) raenge.set(id, rang);
-    wertungsRangCache.set(gameState, raenge);
+function aktuelleGesamtplaetze(gameState: GameState): Map<string, number> {
+  const aus = new Map<string, number>();
+  const saisonId = gameState.seasonState?.seasonId ?? gameState.season?.id ?? "";
+  if (!(gameState.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === saisonId)) return aus;
+  const stand = gameState.seasonState?.standings ?? {};
+  const jeLiga = new Map<LigageldLiga, Array<{ id: string; punkte: number; verhaeltnis: number }>>();
+  const ligen = ligaZuordnungDerSaison(gameState);
+  for (const t of gameState.teams) {
+    const s = stand[t.teamId];
+    // Die Tabelle gehoert zur gespielten Saison, also auch die Liga (nach dem Auf-/Abstieg steht in `leagueByTeamId` schon die naechste).
+    const liga: LigageldLiga = ligen?.[t.teamId] === "liga2" ? 2 : 1;
+    const liste = jeLiga.get(liga) ?? [];
+    liste.push({ id: t.teamId, punkte: Number(s?.points) || 0, verhaeltnis: Number(s?.verhaeltnis) || 0 });
+    jeLiga.set(liga, liste);
   }
-  return raenge.get(teamId) ?? null;
+  const n1 = jeLiga.get(1)?.length ?? 0;
+  for (const [liga, liste] of jeLiga) {
+    const geordnet = [...liste].sort((a, b) => b.punkte - a.punkte || b.verhaeltnis - a.verhaeltnis || (a.id < b.id ? -1 : 1));
+    let i = 0;
+    while (i < geordnet.length) {
+      let j = i;
+      while (j + 1 < geordnet.length && geordnet[j + 1]!.punkte === geordnet[i]!.punkte && geordnet[j + 1]!.verhaeltnis === geordnet[i]!.verhaeltnis) j += 1;
+      const mittelPlatz = (i + 1 + (j + 1)) / 2;
+      for (let k = i; k <= j; k += 1) {
+        const platz = ligageldGesamtPlatz(liga, mittelPlatz, n1);
+        if (platz != null) aus.set(geordnet[k]!.id, platz);
+      }
+      i = j + 1;
+    }
+  }
+  return aus;
+}
+
+/** Gibt es schon eine Wertung (mindestens eine abgeschlossene Saison, bei `laufend` auch ein gewerteter Spieltag der laufenden)? Sonst steht jeder auf der Ligamitte. */
+export function ligageldHatWertung(gameState: GameState): boolean {
+  if ((gameState.seasonState?.foundationSeasonHistory?.length ?? 0) + (gameState.seasonState?.seasonSnapshots?.length ?? 0) > 0) return true;
+  return ligageldLaufendAktiv(gameState) && aktuelleGesamtplaetze(gameState).size > 0;
+}
+
+const wertungsRangCache = new WeakMap<object, Map<string, number>>();
+const vorjahreRangCache = new WeakMap<object, Map<string, number>>();
+
+function wertungsRaenge(gameState: GameState, mitLaufender: boolean): Map<string, number> {
+  const cache = mitLaufender ? wertungsRangCache : vorjahreRangCache;
+  const hit = cache.get(gameState);
+  if (hit) return hit;
+  const raenge = new Map<string, number>();
+  const laufend = ligageldLaufendAktiv(gameState);
+  // `laufend`: Gewicht 5 hat die laufende Saison, die Vorjahre rutschen auf 4:3:2:1 (immer fuenf Saisons, die aktuelle plus die vier letzten); `wertung`: fuenf Vorjahre.
+  const vorjahre = abgeschlosseneSaisons(gameState, laufend ? LIGAGELD_WERTUNG_GEWICHTE.length - 1 : LIGAGELD_WERTUNG_GEWICHTE.length).map((s) => gesamtplatzIn(s));
+  const jetzt = laufend && mitLaufender ? aktuelleGesamtplaetze(gameState) : null;
+  const jeLiga = new Map<LigageldLiga, Map<string, number | null>>();
+  for (const t of gameState.teams) {
+    const liga = ligaVon(gameState, t.teamId);
+    const zahlen = jeLiga.get(liga) ?? new Map<string, number | null>();
+    const plaetze = vorjahre.map((s) => s.get(t.teamId) ?? null);
+    zahlen.set(t.teamId, ligageldWertungsZahl(laufend ? [jetzt?.get(t.teamId) ?? null, ...plaetze] : plaetze));
+    jeLiga.set(liga, zahlen);
+  }
+  for (const zahlen of jeLiga.values()) for (const [id, rang] of ligageldWertungsRaenge(zahlen)) raenge.set(id, rang);
+  cache.set(gameState, raenge);
+  return raenge;
 }
 
 /**
- * Was das Ligageld des Teams JE SPIELTAG zu 1/N fliesst (Jahresbetrag, C): mit Stempel `neu` der Sockel, mit Stempel `wertung` Sockel plus das Platzgeld nach der
- * Mehrjahreswertung (kein Preisgeld am Saisonende). 0 ohne Ligageld.
+ * Der Rang eines Teams in der Mehrjahreswertung INNERHALB DER LIGA, in der es die laufende Saison spielt (1 = bester; Bruchzahl bei Gleichstand). Hoechstens fuenf Saisons mit 5:4:3:2:1;
+ * ein Team, das in einer Saison nicht vorkam, laesst diese Saison aus. Keine Sonderregel fuer Auf- und Absteiger: wer aus Liga 2 kommt, steht mit 20 plus Platz ganz unten.
+ *  - Stempel `wertung`: fuenf abgeschlossene Vorjahre, juengste zuerst; ohne eine einzige (erste Saison eines neuen Spiels) steht jeder auf der Ligamitte.
+ *  - Stempel `laufend` (Chris 21.12.): die laufende Saison nach der Tabelle von HEUTE zaehlt mit Gewicht 5, dazu die vier letzten Vorjahre mit 4:3:2:1. Vor dem ersten gewerteten Spieltag
+ *    fehlt die laufende Saison (nur Vorjahre, in Saison 1 Ligamitte).
+ */
+export function ligageldWertungsRang(gameState: GameState, teamId: string): number | null {
+  return wertungsRaenge(gameState, true).get(teamId) ?? null;
+}
+
+/** Wie `ligageldWertungsRang`, aber OHNE die laufende Saison (nur die Vorjahre, ueber die ganze Saison stabil): die Grundlage der Planung (Vorstand, Kredit, KI). */
+export function ligageldVorjahreRang(gameState: GameState, teamId: string): number | null {
+  return wertungsRaenge(gameState, false).get(teamId) ?? null;
+}
+
+/**
+ * Was das Ligageld des Teams JE SPIELTAG zu 1/N fliesst (Jahresbetrag, C): mit Stempel `neu` der Sockel, mit Stempel `wertung` oder `laufend` Sockel plus das Platzgeld nach der
+ * Mehrjahreswertung (kein Preisgeld am Saisonende); mit `laufend` richtet sich der Betrag je Spieltag nach der aktuellen Tabelle. 0 ohne Ligageld.
  */
 export function ligageldLaufendJahr(gameState: GameState, teamId: string): number {
   const t = ligageldTeam(gameState, teamId);
   if (!t) return 0;
-  if (ligageldFuer(gameState) !== "wertung") return t.sockel;
+  // TV-KORREKTUR (Stempel `tvGeldSpieltag`): ist die Korrektur des letzten Spieltags gebucht, steht das TV-Geld der Saison fest (gezeigt = gebucht, die Saisonabrechnung rechnet es nicht neu).
+  const stand = tvGeldBuchungsStand(gameState, teamId);
+  if (stand.korrektur != null) return Math.round((stand.summe + stand.korrektur) * 10) / 10;
+  if (!ligageldWertungAktiv(gameState)) return t.sockel;
   const rang = ligageldWertungsRang(gameState, teamId) ?? (t.ligaGroesse + 1) / 2;
+  return ligageldGesamt(t.mitte, rang, t.ligaGroesse);
+}
+
+/**
+ * Der Betrag, mit dem Vorstand, Kredit und KI-Kauf PLANEN (Jahresbetrag, C): Sockel plus eine vorsichtige Schaetzung des Platzgelds. Mit `laufend` ist das der Betrag nach den
+ * VORJAHREN allein (ohne die laufende Tabelle): er steht vor dem ersten Spieltag fest und springt in der Saison nicht mit dem Tabellenplatz. Mit `wertung` ist er der feste Betrag
+ * der Saison (`ligageldLaufendJahr`). 0 ohne Ligageld, der Sockel allein ohne Wertungsstempel.
+ */
+export function ligageldPlanungsJahr(gameState: GameState, teamId: string): number {
+  const t = ligageldTeam(gameState, teamId);
+  if (!t) return 0;
+  if (!ligageldWertungAktiv(gameState)) return t.sockel;
+  const rang = (ligageldLaufendAktiv(gameState) ? ligageldVorjahreRang(gameState, teamId) : ligageldWertungsRang(gameState, teamId)) ?? (t.ligaGroesse + 1) / 2;
   return ligageldGesamt(t.mitte, rang, t.ligaGroesse);
 }

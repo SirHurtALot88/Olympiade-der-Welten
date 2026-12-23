@@ -101,6 +101,14 @@
   // Entscheidung — nicht in einer naechsten Runde durch die Forschungsempfehlung ersetzen.
   const MINI_DM_FFA_LIGAPUNKTE=Object.freeze([2,1,0,0]);
 
+  // GEZEIGT = GEBUCHT (Generalprobe 23.12.): in 5er/6er-Disziplinen bucht die Liga den Gruppensieg mit 3 statt 2
+  // (lib/resolve/drei-punkte.ts, `teamPunkteMitDreiPunkte`: nur die 2 wird gehoben). Der Motor rechnet weiter 2-1-0-0,
+  // nur die ANZEIGE nimmt den Siegwert, den der Host mitgibt (`podSiegPunkte`); ohne ihn (Sonden) bleibt alles wie bisher.
+  function podPunkteGezeigt(punkte,d){
+    const sieg=echterKader&&echterKader.podSiegPunkte?echterKader.podSiegPunkte[d||disc]:null;
+    return punkte===2&&typeof sieg==="number"?sieg:punkte;
+  }
+
   // PLATZIERUNGSPUNKTE MIT GLEICHSTAND-TEILUNG — dieselbe Sport-Standard-Regel, die schon
   // an den ligaweiten Rang-zu-Punkte-Tabellen und in der Recherche (Abschnitt 3/4.3) steht:
   // wer gleichauf liegt, teilt die Punkte der belegten Plaetze untereinander auf. Nimmt
@@ -1001,7 +1009,7 @@
   }
   function mdffaTeamEintraege(){
     if(mdffaTeamEintraegeSindEcht())
-      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kader:mitKit(t.kader)}));
+      return echterKader.miniDmFfaTeams.map(t=>({name:String(t.name||"Team"),kurz:t.kurz||null,kader:mitKit(t.kader)}));
     const halb=(arr,label)=>{
       const mitte=Math.max(1,Math.ceil(arr.length/2));
       const a=arr.slice(0,mitte),b=arr.slice(mitte);
@@ -1164,6 +1172,12 @@
       const karte=el("div","mdffa-team mdffa-c"+side+" mdffa-wartet");
       karte.appendChild(el("div","mdffa-eck",ECKEN[side]));
       karte.appendChild(el("div","mdffa-name",eintraege[side].name));
+      // KURZE KARTE IM HUD (22.12.): dort stehen nur Kuerzel, Punkte und Kaempfer, alles Uebrige im Hover.
+      karte.appendChild(el("div","mdffa-kurz",eintraege[side].kurz||String(eintraege[side].name).split(/\s+/).map(w=>w.charAt(0)).join("").slice(0,3).toUpperCase()));
+      if(karte.addEventListener)karte.addEventListener("pointerenter",()=>{
+        karte.title=Array.from(karte.children).filter(e=>!e.hidden&&e.className!=="mdffa-kurz")
+          .map(e=>Array.from(e.childNodes).map(n=>(n.textContent||"").trim()).filter(Boolean).join(" ")).filter(Boolean).join(" · ");
+      });
       const punkte=el("div","mdffa-punkte","–");
       punkte.appendChild(el("em",null,"wartet auf Runde 1"));
       karte.appendChild(punkte);
@@ -1481,7 +1495,7 @@
         karte.classList.toggle("mdffa-sieger",erg.eventPlatz===1);
         const punkte=karte.querySelector(".mdffa-punkte");
         punkte.textContent="";
-        punkte.appendChild(document.createTextNode(erg.ligaPunkte+" Liga-Pkt."));
+        punkte.appendChild(document.createTextNode(podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt."));
         punkte.appendChild(el("em",null,"Platz "+erg.eventPlatz+" · "+erg.rundenPunkteSumme+" Rundenpunkte"));
         const hpwrap=karte.querySelector(".mdffa-hpwrap"); if(hpwrap)hpwrap.remove();
         const hplabel=karte.querySelector(".mdffa-hplabel"); if(hplabel)hplabel.remove();
@@ -1493,7 +1507,7 @@
         const sieger=bySide(reihenfolge[0]);
         const banner=document.getElementById("mdffaEndbanner");
         if(banner)banner.textContent=eintraege[reihenfolge[0]].name.toUpperCase()+" SIEGER — "+
-          sieger.ligaPunkte+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
+          podPunkteGezeigt(sieger.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
         const podest=document.getElementById("mdffaPodest");
         if(podest){
           podest.textContent="";
@@ -1508,7 +1522,7 @@
                 Math.round(bySide(mvpSide).beitragSumme).toLocaleString("de-DE")+")"),
               nameZeile.firstChild);
             platz.appendChild(nameZeile);
-            platz.appendChild(el("div","mdffa-podpunkte",erg.ligaPunkte+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
+            platz.appendChild(el("div","mdffa-podpunkte",podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
               (ereignis.finale&&side===ereignis.finale.sieger?" · Finalsieg":ereignis.finale&&side===ereignis.finale.verlierer?" · Finale verloren":"")));
             podest.appendChild(platz);
           });
@@ -1530,7 +1544,7 @@
         tr.appendChild(el("td",null,String(erg.eventPlatz)));
         tr.appendChild(el("td",null,String(erg.rundenPunkteSumme)));
         tr.appendChild(el("td",null,erg.beitragSumme.toLocaleString("de-DE")));
-        tr.appendChild(el("td",null,String(erg.ligaPunkte)));
+        tr.appendChild(el("td",null,String(podPunkteGezeigt(erg.ligaPunkte,"mini-dm"))));
         tbody.appendChild(tr);
       });
       tbl.appendChild(tbody);
@@ -1649,6 +1663,9 @@
         const runde=ereignis.runden[i];
         tickerKopf(runde,i+1);
         for(const tk of runde.takte)for(const z of mdffaTaktZeilen(tk,nameIn(runde)))tickerZeile(tk.t,z);
+        // LEERE GRUBE NACH QUICK-SIM (23.12.): ohne Kaempfer auf der Buehne stand am Ende nur "Ecke bereit". Die Runde wird
+        // aufgestellt, damit das Endbild wie nach dem Zuschauen aussieht (reine Anzeige, die Runde ist laengst gerechnet).
+        mdffaBuehne.runde(runde,i+1,mdffaRollenLabel(runde.slotId));
         aktualisiereHpBalken(runde);
         schreibeRundentafelSofort(runde);
         runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
@@ -1658,6 +1675,8 @@
         const fin=ereignis.finale;
         tickerKopf(fin,0);
         for(const tk of fin.takte)for(const z of mdffaTaktZeilen(tk,nameIn(fin)))tickerZeile(tk.t,z);
+        mdffaBuehne.runde(fin,null,mdffaRollenLabel(fin.slotId));
+        mdffaBuehne.rundenEnde(fin);
       }
       sortiereEckkartenUm();
       zeigeEndstand();
@@ -1704,6 +1723,9 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenMiniDm(){ return {
+    // <hash-aus> ISO-ANSICHT (22.12., 61-23): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    miniDmAnsicht:(w)=>{ mdiQa=(w==="iso"||w==="alt")?w:null; return mdiWahl(); },
+    // </hash-aus>
     // MINI-DM 4-TEAM-FFA (docs/design/mini-dm-4-team-ffa-recherche-06-09.md) — eigenstaendige
     // Testschnittstelle, s. Kopfkommentar bei baueMiniDmFfaRunde/spieleMiniDmFfaEvent oben. Seit
     // der Mini-DM-Spielplan-Verankerung (14.09., `lib/battle/arena-headless-runner.ts`,

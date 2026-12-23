@@ -15,6 +15,7 @@
  * Der PP-Index (Spieltag -> Spieler -> PP, Median je Liga) wird EINMAL je Ergebnisbestand gebaut (WeakMap am `seasonState`),
  * nicht je Spieler und nicht je abgeschnittenem Spielstand.
  */
+import { verteileOhneMengenVerlust } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { officialDisciplineWeightTable, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
@@ -205,14 +206,30 @@ export function leistungFuerTag(input: {
   einheiten?: Map<string, number>;
   /** Parameter der Saison (`entwicklungsParameterFuer(gameState)`); ohne Angabe der Stand vom 22.11. */
   parameter?: EntwicklungsParameter;
+  /** Stempel `kaderTraining` (21.12.): Alters-Fenster auf den POSITIVEN Teil der Leistung (`kaderTrainingFaktorFuer`); fehlt = 1. */
+  positivFaktor?: number;
+  /** Stempel `kaderSymmetrie` (22.12.): dasselbe Alters-Fenster auf den NEGATIVEN Teil der Leistung (`kaderSymmetrieFaktorFuer`); fehlt = 1. */
+  negativFaktor?: number;
+  /**
+   * Wachstumsformel (22.12., `leistungFormelFuerTag`): gesetzt heisst Leistung = `basis` x `guete` (MVS-Rang in der Marktwert-Klasse), nie negativ, je Einsatztag einmal.
+   * Die gemerkten Einheiten sind dann `guete - 1` je Disziplin.
+   */
+  formel?: { basis: number; guete: number } | null;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
   if (!roh) return {};
+  if (input.formel) {
+    const { basis, guete } = input.formel;
+    const disziplinen = [...roh.jeDisziplin.keys()];
+    if (input.einheiten) for (const id of disziplinen) input.einheiten.set(id, guete - 1);
+    if (!(basis > 0) || !(guete > 0) || disziplinen.length === 0) return {};
+    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * guete) / disziplinen.length] as const)));
+  }
   if (input.einheiten) for (const [disziplinId, einheit] of roh.jeDisziplin) input.einheiten.set(disziplinId, einheit);
   if (roh.einheit === 0) return {};
   const p = input.parameter ?? entwicklungsParameter();
   const faktor = leistungsFaktor(istDiligent(input.player), p) * schwungFaktor(nettoBisher(input.verlauf, input.matchdayId), roh.einheit, p);
-  const verteilt = verteileLeistung(roh.jeDisziplin, faktor);
+  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, faktor), input.positivFaktor, input.negativFaktor);
   // Saisongrenze fuer den negativen Anteil: nur die negativen Attributteile dieses Tages zaehlen gegen den Rest der Grenze.
   let negativHeute = 0;
   for (const wert of Object.values(verteilt)) if ((wert ?? 0) < 0) negativHeute -= wert ?? 0;
@@ -230,6 +247,17 @@ export function leistungFuerTag(input: {
 }
 
 const r3 = (wert: number) => Math.round(wert * 1000) / 1000;
+
+/** Skaliert nur die positiven Attributteile der Leistung (Alters-Fenster des Kader-Trainings); Faktor 1 oder fehlend laesst alles unveraendert. */
+export function skalierePositiv(werte: AttributWerte, faktor: number | undefined, negativFaktor?: number): AttributWerte {
+  const f = faktor ?? 1;
+  const n = negativFaktor ?? 1;
+  if (f === 1 && n === 1) return werte;
+  const aus: AttributWerte = {};
+  // Stempel `kaderSymmetrie` (22.12.): `negativFaktor` kuerzt den negativen Teil mit demselben Alters-Fenster wie `faktor` den positiven.
+  for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) aus[attribute] = wert > 0 ? wert * f : wert < 0 ? wert * n : wert;
+  return aus;
+}
 
 /**
  * Fingerabdruck der PP-Grundlage eines Spielers an einem Spieltag (je Disziplin: PP und Median seiner Liga). Steht im Verlaufseintrag (`h`);
@@ -290,12 +318,14 @@ export function mittleresZJeEinsatz(erwartung: Player["leistungsErwartung"] | nu
 export function leistungsErwartungJeTag(
   player: Pick<Player, "leistungsErwartung" | "traitsPositive">,
   parameter: EntwicklungsParameter = entwicklungsParameter(),
+  positivFaktor?: number,
+  negativFaktor?: number,
 ): AttributWerte | null {
   const e = player.leistungsErwartung;
   if (!e || e.tage <= 0) return null;
   const jeDisziplin = new Map<string, number>();
   for (const [disziplinId, z] of Object.entries(e.jeDisziplin)) jeDisziplin.set(disziplinId, z.summe / e.tage);
-  return verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter));
+  return skalierePositiv(verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter)), positivFaktor, negativFaktor);
 }
 
 const abbauFaktorCache = new WeakMap<object, Map<string, { seasonId: string; wert: number }>>();
@@ -410,6 +440,14 @@ export function fuehreTagZusammen(input: {
   const t: AttributWerte = {};
   const p: AttributWerte = {};
   const a: AttributWerte = {};
+  // Wachstumsbremse (22.12.): die Abflachung nahe der Grenze nimmt der Leistung keine Menge mehr, sie geht an die Attribute mit Luft.
+  const verschoben = input.saisonRest?.nurVerteilen
+    ? verteileOhneMengenVerlust(
+        Object.fromEntries(ATTRIBUTE.map((a) => [a, Math.max(0, input.l[a] ?? 0) * Math.max(0.3, ertragsFaktor((input.deckel[a] ?? 99) - (input.vorher[a] ?? 0)))])) as AttributWerte,
+        (a) => Math.max(0.3, ertragsFaktor((input.deckel[a as keyof AttributWerte] ?? 99) - (input.vorher[a as keyof AttributWerte] ?? 0))),
+        (a) => Math.max(0, (input.deckel[a as keyof AttributWerte] ?? 99) - (input.vorher[a as keyof AttributWerte] ?? 0) - (input.t[a as keyof AttributWerte] ?? 0)),
+      )
+    : null;
   for (const attribute of ATTRIBUTE) {
     const vorher = input.vorher[attribute];
     if (typeof vorher !== "number") continue;
@@ -423,9 +461,9 @@ export function fuehreTagZusammen(input: {
       aa *= minusFaktor;
       if (pp < 0) pp *= minusFaktor;
     }
-    if (pp > 0) pp *= Math.max(0.3, ertragsFaktor(deckel - vorher));
+    if (pp > 0) pp = verschoben ? (verschoben[attribute as keyof typeof verschoben] ?? 0) : pp * Math.max(0.3, ertragsFaktor(deckel - vorher));
     // Weiche Bremse des Saison-Deckels ("neu4"): nur die Leistung; das Training kommt schon gebremst aus `berechneSpieltagsZuwachs`.
-    if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) < 1) pp *= input.saisonRest.faktor;
+    if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) !== 1) pp *= input.saisonRest.faktor;
     const platz = Math.max(0, Math.min(deckel - vorher, input.saisonRest?.jeAttribut[attribute] ?? Infinity));
     let pPlus = Math.max(0, pp);
     let pMinus = Math.max(0, -pp);

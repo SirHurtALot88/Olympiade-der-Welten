@@ -6,6 +6,7 @@
  * Verdecktes ueber fremde Spieler gezeigt (kein Wert, kein Potenzial).
  */
 
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 
@@ -27,7 +28,28 @@ const TRANSFER_QUELLE: Record<string, string> = {
   contract_dissolution_accepted: "Vertragsauflösung",
   contract_dissolution_offer: "Vertragsauflösung",
   manual_player_release: "Entlassung",
+  ai_player_release: "Entlassung",
+  manual_contract_expiry: "Vertragsende",
+  // Automatik (Saisonlauf, KI, Admin): die internen Namen stehen auch in schon gespeicherten Buchungen.
+  admin_preseason_minimum_roster_refill_buy: "Kader aufgefüllt vor Saisonstart",
+  admin_contract_minimum_roster_refill_buy: "Kader aufgefüllt nach Vertragsende",
+  admin_preseason_cash_recovery_sell: "Verkauf für die Kasse vor Saisonstart",
+  preseason_proactive_cash_recovery_sell: "Verkauf für die Kasse vor Saisonstart",
+  season1_autoprep_topup: "Kader aufgefüllt vor Saisonstart",
+  ai_preseason_finance_emergency_buy: "Notkauf vor Saisonstart",
+  emergency_negative_cash_liquidation: "Notverkauf (Kasse im Minus)",
+  full_churn_roster_sell: "Verkauf (Kaderumbau)",
+  angebot_vorgang: "Transfer nach Angebot",
+  auslandsangebot: "Angebot aus dem Ausland",
+  spielervermittler: "Über den Spielervermittler",
+  verkauf_vormerkung: "Zugesagter Verkauf",
 };
+
+/** Zusätze, die der Saisonlauf an eine Quelle hängt (`…_refill_buy_funding_sell`). */
+const QUELLE_ZUSATZ: Array<[string, string]> = [
+  ["_emergency_depth_signing", "Notverpflichtung für den Kader"],
+  ["_funding_sell", "Verkauf, um den Kader aufzufüllen"],
+];
 
 const TRANSFER_ART: Record<TransferHistoryEntry["transferType"], string> = {
   buy: "Kauf",
@@ -44,7 +66,8 @@ export function lesbarerSchluessel(roh: string | null | undefined, rueckfall = "
 
 export function transferQuelleText(e: Pick<TransferHistoryEntry, "source" | "transferType">): string {
   const q = e.source ?? "";
-  return TRANSFER_QUELLE[q] ?? (q ? lesbarerSchluessel(q) : TRANSFER_ART[e.transferType]);
+  const zusatz = QUELLE_ZUSATZ.find(([ende]) => q.endsWith(ende));
+  return TRANSFER_QUELLE[q] ?? zusatz?.[1] ?? (q ? lesbarerSchluessel(q) : TRANSFER_ART[e.transferType]);
 }
 
 /** Namen-Nachschlagetabelle (Spielerliste des Spielstands, Verlauf als Zweitquelle für entlassene/verkaufte Spieler). */
@@ -67,7 +90,7 @@ export type TeamNamen = (teamId: string | null | undefined) => string | null;
 
 export function baueTeamNamen(gs: Pick<GameState, "teams">): TeamNamen {
   const m = new Map((gs.teams ?? []).map((t) => [t.teamId, t.name] as const));
-  return (id) => (id ? (m.get(id) ?? null) : null);
+  return (id) => (id ? (m.get(id) ?? auslandKlubName(id)) : null);
 }
 
 /**
@@ -76,7 +99,9 @@ export function baueTeamNamen(gs: Pick<GameState, "teams">): TeamNamen {
  */
 export function transferZeilenText(e: TransferHistoryEntry, namen: Map<string, string>, teamName: TeamNamen): string {
   const spieler = e.playerName ?? namen.get(e.playerId) ?? spielerNameAusId(e.playerId);
-  const teile = [spieler, transferQuelleText(e)];
+  // Abgabe ohne Käufer, die Geld kostet, ist eine Auflösung mit Abfindung und kein Verkauf (Stempel `abgabeAufloesung`).
+  const aufgeloest = e.transferType === "sell" && !e.toTeamId && (e.netCashImpact ?? 0) < 0;
+  const teile = [spieler, aufgeloest ? "Vertrag aufgelöst (Abfindung)" : transferQuelleText(e)];
   if (e.transferType === "buy") {
     const von = teamName(e.fromTeamId);
     if (von) teile.push(`von ${von}`);

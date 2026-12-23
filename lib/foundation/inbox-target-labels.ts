@@ -51,7 +51,7 @@ const EXTRA_VIEW_LABELS: Record<string, string> = {
  */
 const PANEL_LABELS: Record<string, string> = {
   "arena-result-summary": "Ergebnis",
-  "board-objectives": "Board-Ziele",
+  "board-objectives": "Vorstandsziele",
   "captain-picker": "Kapitän",
   contracts: "Verträge",
   facilities: "Gebäude",
@@ -59,7 +59,7 @@ const PANEL_LABELS: Record<string, string> = {
   roster: "Kader",
   "season-end-development": "Entwicklung",
   "season-review": "Saisonrückblick",
-  "sponsor-choice": "Sponsor",
+  "sponsor-choice": "Sponsoren",
   "training-plan": "Trainingsplan",
   "transfer-bilanz": "Transfer-Bilanz",
 };
@@ -99,6 +99,7 @@ export function resolveInboxTargetLabel(target: InboxTargetLike): string | null 
 
 /** Text für die Quick-Action-Zeile. Ersetzt „Springe zu ${targetView}.". */
 export function describeInboxTargetDestination(target: InboxTargetLike): string {
-  const label = resolveInboxTargetLabel(target);
+  // Der Sponsorentermin läuft über die Sponsoren-Seite, nicht über den Team-Reiter (dessen Name stünde sonst da).
+  const label = target.targetParams?.panel === "sponsor-choice" ? "Sponsoren" : resolveInboxTargetLabel(target);
   return label ? `Öffnet: ${label}` : "Öffnet die zugehörige Seite.";
 }

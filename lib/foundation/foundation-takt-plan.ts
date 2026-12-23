@@ -50,7 +50,7 @@ export const TAKT_WARUM: Record<string, string> = {
   facilities: "Gebäude zahlen aus dem Investitionstopf und bringen Einnahmen, Erholung oder Trainingsfortschritt.",
   player_development: "Zeigt, wer sich entwickelt hat und wer an die Grenze kommt.",
   sell_players: "Verkaufserlöse darfst du nur im Rahmen der Vorstandsfreigabe wieder ausgeben.",
-  buy_players: "Der Kader braucht mindestens den Pflichtkader (8, mit der Kader-Regel 10); Käufe sind durch Transfertopf und Vorstandsfreigabe begrenzt.",
+  buy_players: "Der Kader braucht mindestens den Pflichtkader (12; Alt-Spielstände weniger); Käufe sind durch Transfertopf und Vorstandsfreigabe begrenzt.",
   set_training: "Training wirkt je Spieltag, aber nur in die Richtung, die du wählst.",
   prepare_season: "Setzt Tabelle, Taktiken und Formkarten für die neue Saison zurück.",
   start_matchday_1: "Danach läuft die Saison: zwei Disziplinen je Spieltag.",
@@ -129,10 +129,14 @@ export function baueTaktPlan(input: {
      * Gibt es zu einem Inbox-Eintrag über die Einsatzliste schon einen offenen Lineup-Schritt, wird DIESER Schritt rot
      * (bei kritischem Eintrag) und trägt den Grund; ein zweiter Eintrag entsteht nicht.
      */
-    if (/lineup|einsatzliste|taktik/i.test(item.title)) {
+    if (/lineup|aufstellung|einsatzliste|taktik/i.test(item.title)) {
       const vorhanden = schritte.find((x) => x.id.startsWith("schritt:") && /lineup/i.test(x.id) && x.status !== "erledigt");
       if (vorhanden) {
-        if (item.severity === "critical" && vorhanden.status !== "rot") {
+        // Auch hier gilt: Rot erst, wenn der Ablauf beim Schritt angekommen ist. Sonst kapert die noch leere Aufstellung
+        // den Knopf früherer Schritte („Weiter: Kapitän ernennen“ sprang in die Taktik).
+        const stelle = input.steps.findIndex((schritt) => `schritt:${schritt.stepId}` === vorhanden.id);
+        const angekommen = aktuellerIndex < 0 || stelle <= aktuellerIndex;
+        if (item.severity === "critical" && vorhanden.status !== "rot" && angekommen) {
           vorhanden.status = "rot";
           vorhanden.detail = vorhanden.detail ?? item.detail ?? undefined;
           kritisch.push(vorhanden);

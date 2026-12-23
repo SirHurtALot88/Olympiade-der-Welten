@@ -24,7 +24,12 @@ vi.mock("@/lib/season/season-discipline-schedule", () => ({
   buildSeasonDisciplinePlayerCountMap: () => new Map([["zeitfahren", 6], ["schach", 2]]),
   getSeasonDisciplineSchedule: () => mocks.plan,
 }));
-vi.mock("@/lib/season/league-split", () => ({ isLeagueSplitActive: () => false, getLeagueOf: () => "liga1" }));
+// Nur die zwei Weichen ersetzen: andere Module im Importbaum brauchen die Konstanten (z. B. `LEAGUE_SIZE`).
+vi.mock("@/lib/season/league-split", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/season/league-split")>()),
+  isLeagueSplitActive: () => false,
+  getLeagueOf: () => "liga1",
+}));
 
 import { baueKarriereStart, baueLeistungStart, baueRolleStart, medailleFuerPlatz, summeMedaillen } from "@/lib/foundation/spielerprofil-leistung-modell";
 
@@ -89,6 +94,37 @@ describe("Profil-Startseite P2: Rolle im Kader", () => {
 });
 
 describe("Profil-Startseite P2: Karriere", () => {
+  it("Saisons mit Platz-Zählern: Silber und Bronze getrennt, Top 10/25/50 aus den Schnappschüssen", () => {
+    mocks.ledger = [];
+    const k = baueKarriereStart(
+      gameState,
+      {
+        playerId: "a",
+        disziplinLaufbahn: [
+          {
+            disciplineId: "schach",
+            seasons: [
+              { seasonId: "season-2", seasonName: "Season 2", isActiveSeason: false, appearances: 9, counters: { siege: 1, podien: 4, silber: 2, bronze: 1, top10: 6, top25: 8, top50: 9 } },
+            ],
+          },
+        ],
+        historyRows: [
+          { seasonId: "season-2", seasonName: "Season 2", isActiveSeason: false, teamName: "T", teamCode: "T", appearances: 9, totalPoints: 30, pps: 30, ppsRank: 4, marketValue: 30 },
+        ],
+        seasonAwards: [],
+        injuryHistoryRows: [],
+        transferHistory: [],
+        karten: null,
+        seasonHistory: [],
+        ovrLigaVerlauf: [],
+      } as never,
+      (id) => id,
+    );
+    expect(k.saisons[0]!.medaillen).toEqual({ gold: 1, silber: 2, bronze: 1, podium: 0 });
+    expect(k.saisons[0]!.plaetze).toEqual({ top10: 6, top25: 8, top50: 9 });
+    expect([k.gesamt.top25, k.gesamt.top50, k.gesamt.plaetzeUnvollstaendig]).toEqual([8, 9, false]);
+  });
+
   it("Medaillen der laufenden Saison einzeln, frühere aus Siegen und Podien; Awards und Verletzungen als Stationen", () => {
     mocks.ledger = [eintrag("a", "zeitfahren", "matchday-4", 2, 3.1)];
     mocks.laufbahn = new Map([
@@ -130,6 +166,12 @@ describe("Profil-Startseite P2: Karriere", () => {
     expect(k.saisons[1]!.awards).toBe(1);
     expect(summeMedaillen(k.gesamt.medaillen)).toBe(4);
     expect(k.gesamt.top10).toBe(7);
+    // Die Saison von vor der Zählung kennt nur Top 10 (aus dem Archiv), Top 25 und 50 bleiben leer und die Summe ist als Teilsumme markiert.
+    expect(k.saisons.map((s) => s.plaetze)).toEqual([
+      { top10: 1, top25: 1, top50: 1 },
+      { top10: 6, top25: null, top50: null },
+    ]);
+    expect([k.gesamt.top25, k.gesamt.top50, k.gesamt.plaetzeUnvollstaendig]).toEqual([1, 1, true]);
     expect(k.gesamt.verletzungen).toBe(1);
     expect(k.gesamt.karten).toEqual({ gelb: 4, zeit: 1, rot: 0 });
     // Neueste zuerst: Silber in Saison 3, dann der Award am Ende von Saison 2, dann Gold und Podien früherer Saison.

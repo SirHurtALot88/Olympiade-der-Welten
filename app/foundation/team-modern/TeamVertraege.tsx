@@ -9,20 +9,27 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
+import { JeSpieltag } from "@/components/ui/GameTerm";
+import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
+import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
+import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
-import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcPanel } from "@/components/foundation/broadcast";
+import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
-import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand, draftKasseAus, draftKasseSatz } from "@/lib/finance/draft-kassen-anzeige";
+import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
-import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
+import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
@@ -30,7 +37,13 @@ import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/We
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag } from "@/lib/market/vormerk-anzeige";
+import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { de } from "../transfermarkt-modern/tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 export type VertragsZeile = {
   id: string;
@@ -43,6 +56,8 @@ export type VertragsZeile = {
   alter: number | null;
   portrait: { src: string | null; initials: string };
   rest: number;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   /** Jahresgehalt (C je Saison), nur beim eigenen Team sichtbar. */
   gehalt: number | null;
   /** Gehalt fuer die Summe (auch fremd, nur fuer die 10er-Stufe der Summe). */
@@ -62,16 +77,16 @@ export type VertragsZeile = {
 };
 
 
-function Laufzeit({ rest }: { rest: number }) {
+function Laufzeit({ rest, bis }: { rest: number; bis: number | null }) {
   const n = Math.max(1, Math.min(5, rest));
   return (
-    <span className={`tsv-lz${rest <= 1 ? " ist-aus" : ""}`} title={`Restlaufzeit ${rest} ${rest === 1 ? "Saison" : "Saisons"}`}>
+    <span className={`tsv-lz${rest <= 1 ? " ist-aus" : ""}`} title={bis != null ? `Letzte Vertragssaison: S${bis}` : undefined}>
       <span className="tsv-lzb" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <i key={i} className={i < n ? "an" : undefined} />
         ))}
       </span>
-      <span className="bc-t">{rest} {rest === 1 ? "Saison" : "Saisons"}</span>
+      <VertragsEnde saison={bis} className="bc-t" />
       {rest <= 1 ? <em>läuft aus</em> : null}
     </span>
   );
@@ -86,6 +101,8 @@ export default function TeamVertraege({
   statusVerkaufen,
   onVerlaengern,
   onVerkaufen,
+  onFreigabe,
+  onTransferliste,
   onOpenSpieler,
   onOpenBereich,
   kasse,
@@ -115,18 +132,37 @@ export default function TeamVertraege({
   statusVerkaufen: (z: VertragsZeile) => KnopfStatus;
   onVerlaengern: (z: VertragsZeile) => void;
   onVerkaufen: (z: VertragsZeile) => void;
+  onFreigabe?: (z: VertragsZeile, action: "freigeben" | "zuruecknehmen") => Promise<{ ok: boolean; reason: string | null }>;
+  /** Fenster „Transferliste“ (22.12.); ohne ihn gibt es den Knopf nicht. */
+  onTransferliste?: (playerId: string) => void;
   onOpenSpieler: (z: VertragsZeile) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Kasse des Teams (fremde Teams nur als Spanne gezeigt). */
   kasse: number | null;
 }) {
+  const wahl = useZeilenWahl();
+  const [freigabeLaeuft, setFreigabeLaeuft] = useState(false);
+  const [freigabeMeldung, setFreigabeMeldung] = useState<string | null>(null);
+  const [rueckfrage, setRueckfrage] = useState<{ z: VertragsZeile; action: "freigeben" | "zuruecknehmen" } | null>(null);
+  const freigabe = async (z: VertragsZeile, action: "freigeben" | "zuruecknehmen") => {
+    setRueckfrage(null);
+    if (!onFreigabe) return;
+    setFreigabeLaeuft(true);
+    const antwort = await onFreigabe(z, action);
+    setFreigabeLaeuft(false);
+    setFreigabeMeldung(antwort.ok ? null : "Das ging gerade nicht (Vertrag schon unterschrieben oder keine Rechte).");
+  };
   const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
+  // VK_WEG (Stempel `vkWeg`, Chris 21.12.): keine Spalten Verkaufspreis und Netto bei Verkauf; der Marktwert bleibt.
+  const vkWeg = VK_ANZEIGE_WEG;
   const mitAlter = zeilen.some((z) => z.alter != null);
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
     () => auslaufStand(zeilen.map((z) => ({ restSaisons: z.rest, gehalt: z.gehaltRoh, plan: z.plan }))),
     [zeilen],
   );
+  // Erste Saison, ab der der Countdown zählt (nach der Saisonende-Alterung die kommende): Beschriftung der Auslauf-Spalten.
+  const auslaufBasis = hasSeasonEndContractTickApplied(gameState) ? ersteGedeckteSaisonNummer(gameState) : getCurrentSeasonNumber(gameState);
   const spalten = {
     name: { wert: (z: VertragsZeile) => z.name, standard: "auf" as const },
     alter: { wert: (z: VertragsZeile) => z.alter, standard: "ab" as const },
@@ -149,8 +185,10 @@ export default function TeamVertraege({
     );
   };
 
-  const laufenAus = stand.nach[0];
-  const budget = useMemo(() => (eigenesTeam ? berechneVorstandBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
+  // Anzeige-Stand: im Startdraft ohne den Sperrwert im Gehaltstopf (draft-kassen-anzeige).
+  const budget = useMemo(() => (eigenesTeam ? berechneAnzeigeBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
+  const gehalt = budget ? gehaltsgeldAusStand(budget, pflichtKaderFuer(gameState)) : null;
+  const draftKasse = budget ? draftKasseAus(gameState, budget) : null;
   const formMix = useMemo(() => {
     const zaehler = new Map<string, number>();
     for (const e of gameState.rosters.filter((r) => r.teamId === team.teamId)) {
@@ -161,9 +199,8 @@ export default function TeamVertraege({
   }, [gameState.rosters, team.teamId]);
   const grob = useMemo(() => (eigenesTeam ? null : vertrauenGrob(berechneVorstandBudgetStand(gameState, team.teamId).vertrauen)), [eigenesTeam, gameState, team.teamId]);
   // Marker „geht“ / „bleibt“ (Stempel `transferImmer`): nur das eigene Team, gleiche Rechenstelle wie Chronik, Finanzen und Kader.
-  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId)) : null), [eigenesTeam, gameState, team.teamId]);
+  const vormerkMarker = useMemo(() => (eigenesTeam ? vormerkMarkerNachEintrag(vormerkAnzeigeFuer(gameState, team.teamId), gameState) : null), [eigenesTeam, gameState, team.teamId]);
   const maxGebunden = Math.max(1, ...stand.gebunden);
-  const summeAnzeige = eigenesTeam ? de(summeGehalt) : formatSpanne(gehaltsSpanne10(summeGehalt));
 
   return (
     <div className="tsv" data-testid="team-vertraege">
@@ -173,26 +210,24 @@ export default function TeamVertraege({
         kopfInhalt={
           <>
             {ligaFeldMw ? <SkalaSchild skala="liga" name={feldName} /> : null}
-            <span className="tsm-tag">{zeilen.length} Spieler</span>
-            {laufenAus > 0 ? <span className="tsm-tag w">{laufenAus} laufen aus</span> : null}
             {!eigenesTeam ? <span className="tsm-tag a" title="Fremdes Team: Laufzeiten und Marktwerte sind öffentlich, Gehälter nicht">Lesemodus</span> : null}
             <span className="tsv-hinweis">Gehalt groß je Saison, klein je Spieltag · ein Abgang durch Vertragsende ist ein ablösefreier Verkauf</span>
           </>
         }
       >
-        <div className="tsm-liste" data-testid="team-vertraege-tabelle">
+        <div className="tsm-liste" data-testid="team-vertraege-tabelle" {...tastenListe('[data-testid="team-vertrag-zeile"]', { haupt: true })}>
           <table>
             <thead>
               <tr>
                 {th("name", "Spieler", "Name", true)}
                 {mitAlter ? th("alter", "Alter", "Alter in Jahren (alte zuerst)", false, "tsv-alter") : null}
-                {th("lz", "Laufzeit", "Restlaufzeit in Saisons (kurz zuerst)")}
+                {th("lz", "Vertrag", "Letzte Vertragssaison (früh zuerst)")}
                 {eigenesTeam ? th("geh", "Gehalt / Saison", "Gehalt je Saison, klein je Spieltag") : <th title="Gehalt je Saison: gescoutete Spieler exakt, sonst in Stufen zu 4 C">Gehalt / Saison</th>}
                 {eigenesTeam ? <th title="Anteil des Spielergehalts an der Gehaltssumme des Kaders">Anteil</th> : null}
                 <th title="Vertragsform: wie das Gehalt über die Jahre verteilt ist">Vertragsform</th>
                 {th("mw", "Marktwert", "Marktwert, für alle Teams exakt sichtbar")}
-                {eigenesTeam ? th("vk", "Verkaufspreis", "Brutto-Verkaufspreis heute") : null}
-                {eigenesTeam ? th("netto", "Netto bei Verkauf", "Brutto minus offene Ablöse des Restvertrags; klein die Differenz zum Marktwert") : null}
+                {eigenesTeam && !vkWeg ? th("vk", "Verkaufspreis", "Brutto-Verkaufspreis heute") : null}
+                {eigenesTeam && !vkWeg ? th("netto", "Netto bei Verkauf", "Brutto minus offene Ablöse des Restvertrags; klein die Differenz zum Marktwert") : null}
                 {mitForderungen ? <th title="Offene Spielerforderungen: Annehmen führt den vorhandenen Weg aus (Training, Kapitän), Ablehnen gibt es nur beim Trainingswunsch">Forderung</th> : null}
                 {eigenesTeam ? <th className="r">Aktionen</th> : null}
               </tr>
@@ -200,14 +235,14 @@ export default function TeamVertraege({
             <tbody>
               {sortiert.map((z) => {
                 const farbe = klassenKartenfarbe(z.className);
-                const ik = getClassIconSrc(z.className);
                 const rs = getRaceIconSrc(z.race ?? null);
                 const verl = statusVerlaengern(z);
                 const verk = statusVerkaufen(z);
                 const anteil = anteilAmGehalt(z.gehalt, summeGehalt);
                 const eintrag = gameState.rosters.find((r) => r.id === z.entryId);
+                const frei = istFreigegeben(gameState, eintrag);
                 return (
-                  <tr key={z.id} className={z.verletzt ? "verl" : undefined} onClick={() => onOpenSpieler(z)} data-testid="team-vertrag-zeile" data-player-id={z.playerId}>
+                  <tr key={z.id} {...wahl.zeile(z.id, z.verletzt ? "verl" : undefined)} data-testid="team-vertrag-zeile" data-player-id={z.playerId}>
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
@@ -216,22 +251,26 @@ export default function TeamVertraege({
                         </span>
                         <span className="tsv-nm">
                           <b>
-                            {z.name}
+                            <NamenLink onOpen={() => onOpenSpieler(z)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-vertrag-name">
+                              {z.name}
+                            </NamenLink>
+                            <TransferlisteMarke gameState={gameState} playerId={z.playerId} />
                             {(() => {
                               const marke = vormerkMarker?.get(z.entryId);
                               return marke ? (
-                                <span className={`tsm-tag ${marke.art === "geht" ? "a" : "g"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
+                                <span className={`tsm-tag ${marke.art === "verlaengert" ? "g" : "a"}`} style={{ marginLeft: 8 }} title={marke.titel} data-testid="team-vertrag-vormerk-marke" data-art={marke.art}>
                                   {marke.text}
                                 </span>
                               ) : null;
                             })()}
+                            {frei ? (
+                              <span className="tsm-tag a" style={{ marginLeft: 8 }} title="Der Klub verlängert nicht." data-testid="team-vertrag-freigabe-marke">
+                                Wird nicht verlängert
+                              </span>
+                            ) : null}
                           </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
-                              {ik ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={ik} alt="" width={16} height={16} loading="lazy" />
-                              ) : null}
                               <KlassenFarbTag className={z.className} mitAchse={false} />
                             </span>
                             {z.race ? (
@@ -249,14 +288,14 @@ export default function TeamVertraege({
                     </td>
                     {mitAlter ? <td className="bc-t tsv-alter" data-testid="team-vertrag-alter">{z.alter ?? "—"}</td> : null}
                     <td>
-                      <Laufzeit rest={z.rest} />
+                      <Laufzeit rest={z.rest} bis={z.vertragBis} />
                     </td>
                     <td className="bc-t">
                       {eigenesTeam || z.stufe >= 2 ? (
                         (eigenesTeam ? z.gehalt : z.gehaltRoh) != null ? (
                           <span className="tsv-geh">
                             <b>{de((eigenesTeam ? z.gehalt : z.gehaltRoh) as number)}</b>
-                            <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} je ST</small>
+                            <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} <JeSpieltag /></small>
                           </span>
                         ) : (
                           "—"
@@ -265,7 +304,7 @@ export default function TeamVertraege({
                         <span className="tsv-geh" title="Nicht gescoutet: Gehalt nur als Stufe zu 4 C je Saison">
                           <b className="tsv-stufe">{formatSpanne(gehaltsStufe4(z.gehaltRoh))}</b>
                           <small>
-                            {de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).von) ?? 0, 2)}–{de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).bis) ?? 0, 2)} je ST
+                            {de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).von) ?? 0, 2)}–{de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).bis) ?? 0, 2)} <JeSpieltag />
                           </small>
                         </span>
                       ) : (
@@ -277,8 +316,8 @@ export default function TeamVertraege({
                     <td className="bc-t">
                       {z.mw != null && ligaFeldMw ? <WertKaestchen wert={z.mw} skala="liga" feld={ligaFeldMw} feldName={feldName} text={de(z.mw)} /> : z.mw != null ? de(z.mw) : "—"}
                     </td>
-                    {eigenesTeam ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
-                    {eigenesTeam ? (
+                    {eigenesTeam && !vkWeg ? <td className="bc-t">{z.vk != null ? de(z.vk) : "—"}</td> : null}
+                    {eigenesTeam && !vkWeg ? (
                       <td className="bc-t">
                         {z.netto != null ? (
                           <span className="tsv-geh">
@@ -304,12 +343,24 @@ export default function TeamVertraege({
                     {eigenesTeam ? (
                       <td className="r" onClick={(e) => e.stopPropagation()}>
                         <span className="tsv-akt">
-                          <button type="button" className="tsm-knopf" disabled={!verl.aktiv} title={verl.titel} onClick={() => onVerlaengern(z)} data-testid="team-vertrag-verlaengern">
+                          <button type="button" className="tsm-knopf" disabled={!verl.aktiv || frei} title={frei ? "Freigegeben: erst zurücknehmen" : verl.titel} onClick={() => onVerlaengern(z)} data-testid="team-vertrag-verlaengern">
                             Verlängern
                           </button>
+                          {onFreigabe && (frei || darfFreigegebenWerden(gameState, eintrag)) ? (
+                            <button type="button" className="tsm-knopf" disabled={freigabeLaeuft} title={frei ? "Doch behalten: kostet Vertrauen" : "Dem Spieler sagen, dass ihr nicht verlängert"} onClick={() => setRueckfrage({ z, action: frei ? "zuruecknehmen" : "freigeben" })} data-testid="team-vertrag-freigeben">
+                              {frei ? "Zurücknehmen" : "Freigeben"}
+                            </button>
+                          ) : null}
                           <button type="button" className="tsm-knopf tsv-verk" disabled={!verk.aktiv} title={verk.titel} onClick={() => onVerkaufen(z)} data-testid="team-vertrag-verkaufen">
                             Verkaufen
                           </button>
+                          <TransferlisteKnopf
+                            gameState={gameState}
+                            playerId={z.playerId}
+                            onOeffnen={onTransferliste ? () => onTransferliste(z.playerId) : undefined}
+                            className="tsm-knopf"
+                            kurz
+                          />
                         </span>
                       </td>
                     ) : null}
@@ -319,31 +370,42 @@ export default function TeamVertraege({
             </tbody>
           </table>
         </div>
-        <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster und zeigt dort die Einschätzung</footer>
+        {freigabeMeldung ? <p className="tsv-fuss" data-testid="team-vertrag-freigabe-meldung">{freigabeMeldung}</p> : null}
+        {rueckfrage ? (
+          <Rueckfrage
+            titel={rueckfrage.action === "freigeben" ? `${rueckfrage.z.name} freigeben?` : `Freigabe für ${rueckfrage.z.name} zurücknehmen?`}
+            text={
+              rueckfrage.action === "freigeben"
+                ? "Alle sehen dann „Wird nicht verlängert“ und die Stimmung sinkt. Zurücknehmen geht, kostet aber Vertrauen."
+                : "Ein Teil der schlechten Stimmung bleibt bis Saisonende, die Forderung steigt."
+            }
+            jaText={rueckfrage.action === "freigeben" ? "Freigeben" : "Zurücknehmen"}
+            onJa={() => void freigabe(rueckfrage.z, rueckfrage.action)}
+            onNein={() => setRueckfrage(null)}
+          />
+        ) : null}
+        <footer className="tsv-fuss">Verlängern führt in die Verhandlung{fruehVerlaengernAktivFuer(gameState) ? "" : " (nur im letzten Vertragsjahr)"} · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 
       <aside className="tsv-seite">
-        <BcPanel titel="Wer läuft wann aus" aktionen={<span className="tsm-u">Auslauf</span>}>
+        <BcPanel titel="Wer läuft wann aus" aktionen={<span className="tsm-u" title="Ohne Verlängerung gehen die Spieler nach Vertragsende ablösefrei (das zählt als Verkauf). Der Pflichtkader ist nie gesperrt.">Auslauf</span>}>
           <div className="tsv-auslauf" data-testid="team-auslauf">
-            {(["Nach Saison 1", "Nach Saison 2", "Nach Saison 3", "Später"] as const).map((text, i) => (
+            {[0, 1, 2, 3].map((i) => i === 3 || auslaufBasis == null ? (i === 3 ? "Später" : `${i + 1}. Jahr`) : bisEinschlText(auslaufBasis + i)).map((text, i) => (
               <div key={text} className={`tsv-ak${i === 0 && stand.nach[0] > 0 ? " w" : ""}`}>
-                <small>{text}</small>
+                <small className="tsv-ak-wann">{text}</small>
                 <strong className="bc-t">{stand.nach[i]}</strong>
-                <span className="bc-t">{eigenesTeam ? `${de(stand.gebunden[i])} C gebunden` : "Verträge"}</span>
+                <span className="bc-t">Verträge</span>
               </div>
             ))}
           </div>
-          <p className="tsv-satz">
-            {stand.nach[0]} von {stand.gesamt} Verträgen enden nach dieser Saison. Ohne Verlängerung gehen die Spieler ablösefrei (das zählt als Verkauf). Der Pflichtkader ist nie gesperrt.
-          </p>
-          <h4 className="tsv-ueb">Gebundene Gehälter je Saison {eigenesTeam ? <small>in C</small> : <small>Summe heute {summeAnzeige} C</small>}</h4>
+          <h4 className="tsv-ueb">Gebundene Gehälter je Saison {eigenesTeam ? <small>in C</small> : null}</h4>
           {eigenesTeam ? (
             <div className="tsv-saeulen" data-testid="team-gebunden">
               {stand.gebunden.map((g, i) => (
                 <div key={i} className="tsv-saeule">
                   <span className="bc-t">{de(g, 0)}</span>
                   <i style={{ height: `${Math.max(2, (g / maxGebunden) * 100)}%` }} />
-                  <small>Saison {i + 1}</small>
+                  <small>{auslaufBasis != null ? `S${auslaufBasis + i}` : `${i + 1}. Jahr`}</small>
                 </div>
               ))}
             </div>
@@ -351,12 +413,11 @@ export default function TeamVertraege({
             <p className="tsv-satz">Die Gehaltssumme fremder Teams ist nur in 10er-Schritten sichtbar.</p>
           )}
         </BcPanel>
-        <BcPanel titel={eigenesTeam ? "Zwei Budgets" : "Geld-Lage"} aktionen={budget ? <span className="tsm-u">Vorstand gibt {Math.round(budget.wirksamerAnteil * 100)} % frei</span> : null}>
+        <BcPanel titel={eigenesTeam ? "Zwei Budgets" : "Geld-Lage"}>
           {budget ? (
             <div className="tsv-bud" data-testid="team-budgets">
               <div className="tsv-bz">
                 <span>Transfer- und Investitionstopf</span>
-                <b className="bc-t">{de(budget.investition.frei)} C frei</b>
               </div>
               <div className="tsv-bal" title={budget.investition.grund}>
                 <i style={{ width: `${budget.investition.gesamt > 0 ? Math.max(0, Math.min(100, (budget.investition.ausgegeben / budget.investition.gesamt) * 100)) : 0}%` }} />
@@ -366,7 +427,7 @@ export default function TeamVertraege({
                 {budget.investition.ausgegeben > budget.investition.gesamt + 0.05
                   ? ` (${de(budget.investition.ausgegeben - budget.investition.gesamt)} C über dem Topf)`
                   : ""}
-                . {budget.grund}
+                .
               </small>
               {budget.investition.raten ? (
                 <small className="tsv-bn" data-testid="team-ablose-raten" title="Bei einer Ablöse in Raten zählt in jeder Saison nur der Teil, der in dieser Saison fällig wird: die Anzahlung beim Kauf und die Raten zur Saisonmitte.">
@@ -379,20 +440,14 @@ export default function TeamVertraege({
               ) : null}
               <div className="tsv-bz">
                 <span>Gehaltstopf je Saison</span>
-                <b className="bc-t">{de(budget.gehalt.frei)} C frei</b>
               </div>
               <div className="tsv-bal g" title={budget.gehalt.grund}>
-                <i style={{ width: `${budget.gehalt.gesamt > 0 ? Math.max(0, Math.min(100, (budget.gehalt.ausgegeben / budget.gehalt.gesamt) * 100)) : 0}%` }} />
+                <i style={{ width: `${gehalt && gehalt.budget > 0 ? Math.max(0, Math.min(100, (gehalt.gebunden / gehalt.budget) * 100)) : 0}%` }} />
               </div>
-              <small className="tsv-bn">
-                Gebunden {de(budget.gehalt.ausgegeben)} von {de(budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
+              <small className="tsv-bn" title={gehalt?.erklaerung ?? undefined}>
+                Gebunden {de(budget.gehalt.ausgegeben)} von {de(gehalt?.budget ?? budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
+                {draftKasse ? ` ${draftKasseSatz(draftKasse, (v) => `${de(v)} C`)}` : gehalt?.gedeckelt ? ` Frei für den nächsten Kauf: ${de(gehalt.frei)} C.` : ""}
               </small>
-              <div className="tsv-bz">
-                <span>Vertrauen des Vorstands</span>
-                <b className="bc-t">
-                  {budget.vertrauen != null ? `${de(budget.vertrauen)} von 10` : "—"} → {Math.round(budget.wirksamerAnteil * 100)} %
-                </b>
-              </div>
               <div className="tsv-bz">
                 <span>Vertragsmix</span>
                 <b>{formMix.map(([t, n]) => `${n} ${t}`).join(" · ") || "—"}</b>
@@ -405,16 +460,8 @@ export default function TeamVertraege({
                 <b className="bc-t">{kasse != null ? `${formatSpanne(kasseSpanne(kasse, team.teamId, gameState.season?.id ?? ""))} C` : "—"}</b>
               </div>
               <div className="tsv-bz">
-                <span>Gehälter je Saison</span>
-                <b className="bc-t">{formatSpanne(gehaltsSpanne10(summeGehalt))} C</b>
-              </div>
-              <div className="tsv-bz">
                 <span>Vorstand</span>
                 <b>{grob ? `Vertrauen ${grob}` : "—"}</b>
-              </div>
-              <div className="tsv-bz">
-                <span>Marktwert des Kaders</span>
-                <b className="bc-t">{de(zeilen.reduce((s, z) => s + (z.mw ?? 0), 0))} C</b>
               </div>
               <p className="tsv-satz">Budgets und Freigabe eines fremden Teams sind nicht einsehbar. Öffentlich sind Laufzeiten, Marktwerte und bezahlte Ablösen.</p>
             </div>

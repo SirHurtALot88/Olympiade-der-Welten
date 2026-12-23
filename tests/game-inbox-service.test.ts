@@ -153,7 +153,7 @@ describe("game inbox service", () => {
 
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
 
-    expect(titles(items)).toContain("Lineup fehlt");
+    expect(titles(items)).toContain("Aufstellung fehlt");
     // XP-System abgeschafft: Trotz currentXP=25 wird kein „XP verfügbar"-Task mehr erzeugt.
     expect(titles(items)).not.toContain("XP verfügbar");
     expect(titles(items)).toContain("Verträge laufen aus");
@@ -238,7 +238,7 @@ describe("game inbox service", () => {
     });
 
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
-    expect(titles(items)).toContain("Facility-Unterhalt gefährdet");
+    expect(titles(items)).toContain("Gebäude-Unterhalt gefährdet");
   });
 
   it("solvency warning uses the persisted beliebtheit (same factor as the facility-season-end credit), not the stateless league value (#7)", () => {
@@ -285,13 +285,13 @@ describe("game inbox service", () => {
 
     // Niedrige Beliebtheit (0.5 → Arena-Einnahme 14.25): -15 + 14.25 - 5.4 = -6.15 < 0 → Warnung FEUERT.
     const lowItems = buildGameInboxItems({ gameState: lowState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
-    expect(titles(lowItems)).toContain("Facility-Unterhalt gefährdet");
+    expect(titles(lowItems)).toContain("Gebäude-Unterhalt gefährdet");
 
     // Hohe Beliebtheit (1.5 → Arena-Einnahme 42.75): -15 + 42.75 - 5.4 = 22.35 > 0 → Warnung feuert NICHT.
     // Hätte der Code den stateless 1.0-Wert genutzt, wäre das Ergebnis in beiden
     // Szenarien identisch (keine Warnung) — der Unterschied beweist die persistierte Quelle.
     const highItems = buildGameInboxItems({ gameState: highState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
-    expect(titles(highItems)).not.toContain("Facility-Unterhalt gefährdet");
+    expect(titles(highItems)).not.toContain("Gebäude-Unterhalt gefährdet");
   });
 
   it("creates transfer news from real transfer history", () => {
@@ -361,7 +361,7 @@ describe("game inbox service", () => {
     });
 
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
-    expect(items.some((item) => item.title === "Story Card: Entwicklung zeigt Wirkung")).toBe(true);
+    expect(items.some((item) => item.title === "Schlagzeile: Entwicklung zeigt Wirkung")).toBe(true);
   });
 
   it("keeps dismissed stored status for deterministic generated items", () => {
@@ -441,7 +441,7 @@ describe("game inbox service", () => {
     const readyItems = buildGameInboxItems({ gameState: readyState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
     const doneItem = readyItems.find((item) => item.itemId === itemId);
     expect(doneItem?.status).toBe("done");
-    expect(doneItem?.title).toBe("Lineup gesetzt");
+    expect(doneItem?.title).toBe("Aufstellung gesetzt");
 
     // Umgekehrt (Regressionstest fuer den eigentlichen #43-Bug): ein
     // frueher manuell gesetzter "done"-Status darf eine WEITERHIN offene
@@ -455,7 +455,7 @@ describe("game inbox service", () => {
           seasonId: "season-3",
           category: "task",
           severity: "info",
-          title: "Lineup gesetzt",
+          title: "Aufstellung gesetzt",
           description: "manually marked done earlier, but lineup is empty again",
           targetView: "lineup",
           targetParams: {},
@@ -468,7 +468,7 @@ describe("game inbox service", () => {
     const missingItems = buildGameInboxItems({ gameState: missingState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
     const openItem = missingItems.find((item) => item.itemId === itemId);
     expect(openItem?.status).toBe("open");
-    expect(openItem?.title).toBe("Lineup fehlt");
+    expect(openItem?.title).toBe("Aufstellung fehlt");
   });
 
 	  it("filters by participant/owner teams", () => {
@@ -660,7 +660,7 @@ describe("game inbox service", () => {
     expect(items.some((item) => item.itemId.startsWith("captain_upgrade:"))).toBe(false);
   });
 
-  it("warns when negative form cards remain unused before season end", () => {
+  it("warns when a negative form card has to be played today", () => {
     const gameState = makeGameState({
       seasonState: {
         seasonId: "season-3",
@@ -683,8 +683,13 @@ describe("game inbox service", () => {
     });
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
     const negativeTask = items.find((item) => item.itemId.startsWith("formcards_negative_open:"));
-    expect(negativeTask?.title).toBe("Negative Formkarten offen");
+    expect(negativeTask?.title).toBe("Heute eine Minuskarte legen");
     expect(negativeTask?.description).toContain("Strafpunkte");
+
+    // Chris, 22.12.: solange spätere Spieltage reichen, gibt es keine Meldung.
+    const frueh = { ...gameState, season: { ...gameState.season, matchdayIds: ["season-3-matchday-1", "season-3-matchday-2"] } };
+    const ruhig = buildGameInboxItems({ gameState: frueh, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
+    expect(ruhig.some((item) => item.itemId.startsWith("formcards_negative_open:"))).toBe(false);
   });
 
   it("separates decision and chronicle inbox items", () => {
@@ -762,7 +767,7 @@ describe("game inbox service", () => {
     expect(items.some((item) => item.source === "player_progression_events")).toBe(false);
 
     const grouped = groupInboxItemsForDisplay(chronicle);
-    expect(grouped.some((item) => item.title === "2 Facility-Events")).toBe(true);
+    expect(grouped.some((item) => item.title === "2 Gebäude-Meldungen")).toBe(true);
   });
 
   it("creates health inbox tasks for injured and fatigued players", () => {
@@ -873,7 +878,7 @@ describe("game inbox service", () => {
     });
     const items = buildGameInboxItems({ gameState, saveId: "save-1", activeTeamId: "M-M", activeOwnerId: "user_local" });
     const task = items.find((item) => item.itemId.startsWith("lineup_not_submitted:"));
-    expect(task?.title).toBe("Lineup bestätigen");
+    expect(task?.title).toBe("Aufstellung bestätigen");
     expect(task?.severity).toBe("critical");
   });
 
@@ -1028,10 +1033,10 @@ describe("Inbox — keine Rohdaten im Nachrichtentext", () => {
      * Titel darf keine feste Zeichenkette sein, sondern muss das Ziel einsetzen.
      */
     const source = readFileSync(join(process.cwd(), "lib/foundation/game-inbox-service.ts"), "utf8");
-    const staticTitles = ['"Board-Ziel verfehlt"', '"Board-Ziel gefährdet"'].filter((literal) => source.includes(literal));
+    const staticTitles = ['"Vorstandsziel verfehlt"', '"Vorstandsziel gefährdet"'].filter((literal) => source.includes(literal));
     expect(staticTitles, "ein fester Board-Ziel-Titel macht mehrere Karten ununterscheidbar").toEqual([]);
     expect(source).toContain("${zielArt} verfehlt: ${objective.label}");
     // Sponsor-Ziele heißen nicht „Board-Ziel“ (Sichtung 20.12.).
-    expect(source).toContain('objective.category === "sponsor" ? "Sponsor-Ziel" : "Board-Ziel"');
+    expect(source).toContain('objective.category === "sponsor" ? "Sponsor-Ziel" : "Vorstandsziel"');
   });
 });

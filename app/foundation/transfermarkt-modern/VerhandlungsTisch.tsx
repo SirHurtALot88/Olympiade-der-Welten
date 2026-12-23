@@ -1,6 +1,11 @@
 "use client";
 
+import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
+import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
+import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { HandgeldExtra } from "./HandgeldExtra";
 
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
@@ -20,15 +25,21 @@ import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
-import WerbeklauselBlock from "./WerbeklauselBlock";
+import WerbeklauselBlock, { WerbesatzAnzeige } from "./WerbeklauselBlock";
 import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
+import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
+import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { angebotAmTisch } from "./tisch-angebot";
+import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
+import { IN_SAISON_MINDEST_LAUFZEIT } from "@/lib/contracts/verlaengerung-in-saison";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -46,7 +57,7 @@ export type TischProps = {
   saveId: string;
   seasonId: string;
   teamId: string;
-  teamKuerzel: string;
+  teamName: string;
   source: "sqlite" | "prisma";
   controlMode: string | null;
   roomContext: FoundationRoomContext | null | undefined;
@@ -77,6 +88,37 @@ export type TischProps = {
   kaderMin: number | null;
   /** Aktuelles Gehalt (nur Verlängerung). */
   aktuellesGehalt?: number | null;
+  /**
+   * Regel `vereinslosSofort` (nur Kauf, nur Vertragslose bei geschlossenem Fenster): Wahl „Sofort“ oder „zum nächsten Fenster“. `null` = keine Wahl.
+   * `onVormerken` gibt bei Fehlschlag den Text zurück, sonst `null`.
+   */
+  sofort?: {
+    abSpieltag: number | null;
+    /** Spieltage, für die er diese Saison noch bezahlt wird, und wie viele die Saison hat. */
+    spieltageRest: number;
+    spieltageGesamt: number;
+    vormerkFenster: string | null;
+    onVormerken: () => Promise<string | null>;
+  } | null;
+  /**
+   * KAUF_ZUSAGE (nur Kauf, nur Vertragslose bei geschlossenem Fenster): man verhandelt ganz normal, mit dem Abschluss steht die Einigung und er
+   * kommt im nächsten Fenster. `onZusagen` gibt bei Fehlschlag den Text zurück, sonst `null`.
+   */
+  fenster?: {
+    /** „Er kommt zur Saisonmitte, nach Spieltag 10.“ */
+    satz: string;
+    onZusagen: (vertrag: ZusageVertrag) => Promise<string | null>;
+  } | null;
+  /**
+   * ABSCHLUSS_BESTAETIGUNG (nur Kauf): nach der Einigung kommt „X hat zugestimmt“ mit „Akzeptieren“ und „Abbrechen“; erst dann ist er fest.
+   * `offen`: er hat schon zugestimmt und wartet. `onZugestimmt` gibt bei Fehlschlag den Text zurück, sonst `null`.
+   */
+  abschluss?: {
+    kontext: AbschlussKontext;
+    offen: boolean;
+    onZugestimmt: (vertrag: ZusageVertrag, wann: "sofort" | "fenster") => Promise<string | null>;
+    onFertig: (ergebnis: "akzeptiert" | "abgebrochen", ansicht: AbschlussAnsicht) => void;
+  } | null;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
   /** Geld & Freigabe (28.11.): Transfer- und Gehaltstopf mit Kaufprüfung und Angleich-Plan; `null` = keine Daten, keine Sperre. */
@@ -98,6 +140,8 @@ export type TischProps = {
 type Verdikt = "accept" | "counter_money" | "counter_conditions" | "reject_lowball" | "reject_not_about_money" | "reject_affront";
 
 type Stand = {
+  /** Das eigene Angebot, mit dem diese Vorschau gerechnet wurde (`null`: ohne, seine Forderung). */
+  gesendet?: number | null;
   neg: Partial<ContractNegotiationPreview> & Partial<TransfermarktBuyPreview>;
   canDo: boolean;
   blocking: string[];
@@ -110,7 +154,7 @@ type Stand = {
   rosterAfter: number | null;
   confirmToken: string | null;
   /** Werbeklausel (23.11.): Vorschau des Servers; `null`, solange die Regel nicht gilt. */
-  klausel: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  klausel: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   /** Gehalt, das unterschrieben wird (verhandeltes Gehalt mit Klausel-Faktor). */
   gehaltK: number | null;
   /** Vertragswert (Stempel `vertragsPlan`): Erwartung im Nebel gestuft, Formkarten-Beitrag — vom Server vergroebert. */
@@ -125,8 +169,12 @@ type Stand = {
   vwUrteil: { wert: number; abgang: number; lohnt: boolean } | null;
   /** Nur Verlaengerung: hoechste Laufzeit, die die Moral zulaesst (`null` = keine Grenze). */
   moralLimit: number | null;
+  /** Nur Verlaengerung: vorzeitig (der Vertrag laeuft noch laenger) — kuerzeste neue Laufzeit. */
+  frueh: { mindestLaufzeit: number; endSaisonNummer: number | null } | null;
   /** Nur Verlaengerung mitten in der Saison: ab wann und mit welchem Gehalt je Spieltag. */
-  inSaison: { abSpieltag: number; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
+  inSaison: { abSpieltag: number; endSaisonNummer?: number | null; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
+  /** WECHSELSPERRE (23.12.): Hinweis vor der Unterschrift; nur Verlaengerung. */
+  sperreHinweis: string | null;
 };
 
 type Antwort = {
@@ -197,7 +245,9 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
       abgang: null,
       vwUrteil: null,
       moralLimit: null,
+      frueh: null,
       inSaison: null,
+      sperreHinweis: null,
     };
   }
   const neg = summary.negotiationPreview ?? null;
@@ -222,7 +272,9 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
     abgang: summary.abgang ?? null,
     vwUrteil: summary.vertragswertUrteil ?? null,
     moralLimit: typeof summary.morale?.contractLengthLimit === "number" ? summary.morale.contractLengthLimit : null,
+    frueh: summary.fruehVerlaengerung ?? null,
     inSaison: summary.inSaison ?? null,
+    sperreHinweis: summary.wechselSperreHinweis ?? null,
   };
 }
 
@@ -241,9 +293,14 @@ function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number
 export default function VerhandlungsTisch(props: TischProps) {
   const { modus, saveId, seasonId, teamId, source, controlMode, roomContext, playerId, name } = props;
   const pr = pronomen(props.geschlecht);
+  // VK entfaellt (Chris 21.12.): kein Verkaufswert in der Oberflaeche; "ablösefrei" nur, wo der Stempel `vkWeg` die Rechnung stellt.
+  const gameState = useFoundationStateOptional()?.gameState ?? null;
+  const vkWeg = vkWegAktivFuer(gameState);
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
+  // EXTRA-HANDGELD (22.12.): nur beim Kauf; der Server sagt, ob es hier eins gibt (`handgeldAufschlagMoeglich`).
+  const [extraHandgeld, setExtraHandgeld] = useState(0);
   const [manuell, setManuell] = useState(false);
   // Werbeklausel (23.11.): `null` = noch nicht selbst gewählt (dann gilt Standard bzw. die KI-Wahl des delegierten Bereichs).
   const [klausel, setKlausel] = useState<Werbeklausel | null>(null);
@@ -253,10 +310,22 @@ export default function VerhandlungsTisch(props: TischProps) {
   const [antwort, setAntwort] = useState<Antwort | null>(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [nachlauf, setNachlauf] = useState(0);
+  // Regel `vereinslosSofort`: beim Abschluss wählt man, ob er jetzt oder erst im nächsten Fenster kommt.
+  const [wann, setWann] = useState<"sofort" | "fenster">("sofort");
+  const sofort = modus === "kauf" ? (props.sofort ?? null) : null;
+  const fenster = modus === "kauf" ? (props.fenster ?? null) : null;
+  // Mit Einigung für das Fenster: entweder geht „Sofort“ gar nicht, oder man wählt das Fenster.
+  const zusageAktiv = fenster != null && (sofort == null || wann === "fenster");
+  const sofortAktiv = sofort != null && !zusageAktiv;
+  const abschluss = modus === "kauf" ? (props.abschluss ?? null) : null;
+  const [zugestimmt, setZugestimmt] = useState(Boolean(abschluss?.offen));
   const schreibRef = useRef<Promise<unknown> | null>(null);
   const versionRef = useRef(0);
 
   const kontext = useMemo(() => ({ teamId, controlMode, roomContext }), [teamId, controlMode, roomContext]);
+
+  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
+  const maxLaenge = 5;
 
   // Vorschau (entprellt). Erst ein laufendes Verhandlungs-Schreiben abwarten, sonst fehlt der Vorschau das Gedächtnis.
   useEffect(() => {
@@ -267,6 +336,8 @@ export default function VerhandlungsTisch(props: TischProps) {
       try {
         if (schreibRef.current) await schreibRef.current.catch(() => {});
         if (version !== versionRef.current) return;
+        // Nur ein selbst gesetztes Angebot geht mit (22.12.): sonst blieb die Forderung einer anderen Laufzeit als „Mein Angebot“ stehen und wurde gebucht.
+        const eigenes = manuell ? gehalt : null;
         const koerper =
           modus === "kauf"
             ? schreibKontext(
@@ -277,8 +348,11 @@ export default function VerhandlungsTisch(props: TischProps) {
                   playerId,
                   ...(laenge != null ? { contractLength: laenge } : {}),
                   ...(form != null ? { contractShape: form } : {}),
-                  ...(gehalt != null ? { offeredSalary: gehalt } : {}),
+                  ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                  ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+                  ...(sofortAktiv ? { sofort: true } : {}),
+                  ...(zusageAktiv ? { fuerFenster: true } : {}),
                   dryRun: true,
                   source,
                 },
@@ -290,9 +364,10 @@ export default function VerhandlungsTisch(props: TischProps) {
                   teamId,
                   playerId,
                   action: "renew",
-                  contractLength: laenge ?? 2,
+                  // Ohne eigene Wahl entscheidet der Dienst (vorzeitig: mindestens eine Saison mehr als der Rest).
+                  ...(laenge != null ? { contractLength: laenge } : {}),
                   contractShape: form ?? "balanced",
-                  ...(gehalt != null ? { offeredSalary: gehalt } : {}),
+                  ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
                   dryRun: true,
                   source,
@@ -302,12 +377,13 @@ export default function VerhandlungsTisch(props: TischProps) {
         const { ok, daten } = await postJson<any>(modus === "kauf" ? "/api/transfermarkt/buy" : "/api/contracts/renewal", koerper, abbruch.signal);
         if (version !== versionRef.current) return;
         const neu = normalisiere(modus, daten);
-        setStand(neu);
-        if (neu?.neg.offeredSalary != null && !manuell) setGehalt(neu.neg.offeredSalary);
+        setStand(neu ? { ...neu, gesendet: eigenes } : neu);
         if (neu?.neg.contractPreference) {
           const wunsch = neu.neg.contractPreference;
           const ersteLaenge = neu.laufzeit?.wunsch ?? wunsch.idealLength;
-          if (laenge == null && typeof ersteLaenge === "number") setLaenge(ersteLaenge);
+          // Mitten in der Saison zählt die laufende mit: seine Wunschlaufzeit 1 wäre nicht unterschreibbar, also nie vorwählen.
+          const mindest = neu.frueh?.mindestLaufzeit ?? (modus === "verl" && neu.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
+          if (laenge == null && typeof ersteLaenge === "number") setLaenge(Math.min(maxLaenge, Math.max(mindest, ersteLaenge)));
           if (form == null && wunsch.shapePreference) setForm(wunsch.shapePreference);
         }
         setFehler(!neu && (!ok || daten?.error) ? marktGrundText(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
@@ -323,13 +399,13 @@ export default function VerhandlungsTisch(props: TischProps) {
       abbruch.abort();
     };
     // gehalt bewusst nur nach manuellem Eingriff als Auslöser
-  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, manuell ? gehalt : null, nachlauf, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modus, saveId, seasonId, teamId, playerId, laenge, form, klausel, extraHandgeld, manuell ? gehalt : null, nachlauf, zusageAktiv, source, kontext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const neg = stand?.neg ?? {};
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
   const fitPunkte = (neg.negotiationScoreBreakdown ?? []).find((e) => e.key === "team_fit")?.points ?? null;
   const forderung = neg.expectedSalary ?? null;
-  const angebot = gehalt ?? neg.offeredSalary ?? forderung;
+  const angebot = angebotAmTisch({ manuell, gehalt, angeboten: neg.offeredSalary ?? null, forderung });
   // Anzeige = Regel (29.11., Fall Akali): „sein Wunsch“ ist die Wunschlaufzeit des Laufzeit-Fensters, nach dem auch „braucht mindestens X“
   // entscheidet — nie die rohe Vorliebe, die unter seiner Mindestlaufzeit liegen kann.
   const wunschLaenge = stand?.laufzeit?.wunsch ?? neg.contractPreference?.idealLength ?? null;
@@ -364,7 +440,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ${pr.ihn} zum Verkaufswert ziehen." : ""}`,
+        text: `${name} will mindestens ${laufzeitKlammerText(gameState, lz.mindest)} oder geht.${modus === "verl" && !stand.frueh ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -378,7 +454,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         titel: verdikt === "reject_not_about_money" ? "Absage: am Geld liegt es nicht" : verdikt === "reject_affront" ? "Absage: Rückzieher" : "Angebot abgelehnt",
         text:
           verdikt === "reject_not_about_money"
-            ? `${name} will einfach nicht zu ${props.teamKuerzel}. Mehr Geld ändert daran nichts.`
+            ? `${name} will einfach nicht zu ${props.teamName}. Mehr Geld ändert daran nichts.`
             : verdikt === "reject_affront"
               ? `${name} zieht sich zurück: Dein Angebot lag niedriger als zuletzt. Das zählt als Vertrauensbruch.`
               : `${name} lehnt ab. Hebe das Gehalt an oder passe den Vertrag an, dann verhandelt ${pr.er} neu.`,
@@ -402,7 +478,7 @@ export default function VerhandlungsTisch(props: TischProps) {
         art: "gegen",
         titel: "Beim Gehalt einig, Vertrag noch nicht",
         text: b
-          ? `${name} will ${b.contractLength} Saison${b.contractLength === 1 ? "" : "s"} und die Form „${CONTRACT_SHAPE_LABELS[b.contractShape]}“.`
+          ? `${name} will ${laufzeitKlammerText(gameState, b.contractLength)} und die Form „${CONTRACT_SHAPE_LABELS[b.contractShape]}“.`
           : `${name} will eine andere Laufzeit oder Form.`,
         gegenBedingungen: b,
       });
@@ -419,6 +495,11 @@ export default function VerhandlungsTisch(props: TischProps) {
       setManuell(true);
     }
     if (antwort.gegenBedingungen) {
+      // „Beim Gehalt einig“: das Gehalt bleibt stehen, auch wenn sich mit der Laufzeit seine Forderung verschiebt.
+      if (antwort.gegenGehalt == null && angebot != null) {
+        setGehalt(angebot);
+        setManuell(true);
+      }
       setLaenge(antwort.gegenBedingungen.contractLength);
       setForm(antwort.gegenBedingungen.contractShape);
     }
@@ -465,6 +546,26 @@ export default function VerhandlungsTisch(props: TischProps) {
     setBeschaeftigt(true);
     setFehler(null);
     try {
+      const vertrag: ZusageVertrag = {
+        ...(laenge != null ? { contractLength: laenge } : {}),
+        ...(form != null ? { contractShape: form } : {}),
+        ...(angebot != null ? { offeredSalary: angebot } : {}),
+        ...(klausel != null ? { marketingKlausel: klausel } : {}),
+        ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+      };
+      if (abschluss) {
+        // Die Einigung wird gemerkt (Geld reserviert), gebucht wird erst mit „Akzeptieren“.
+        const meldung = await abschluss.onZugestimmt(vertrag, zusageAktiv ? "fenster" : "sofort");
+        if (meldung) setFehler(meldung);
+        else setZugestimmt(true);
+        return;
+      }
+      if (fenster && zusageAktiv) {
+        const meldung = await fenster.onZusagen(vertrag);
+        if (meldung) setFehler(meldung);
+        else props.onSchliessen();
+        return;
+      }
       const koerper =
         modus === "kauf"
           ? schreibKontext(
@@ -477,6 +578,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 ...(form != null ? { contractShape: form } : {}),
                 ...(angebot != null ? { offeredSalary: angebot } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
+                ...(extraHandgeld > 0 ? { handgeldAufschlag: extraHandgeld } : {}),
+                ...(sofortAktiv ? { sofort: true } : {}),
                 dryRun: false,
                 source,
               },
@@ -490,7 +593,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                 action: "renew",
                 contractLength: laenge ?? 2,
                 contractShape: form ?? "balanced",
-                offeredSalary: angebot,
+                // Der Bestätigungs-Code gilt für genau die Eingabe der Vorschau: ohne eigenes Angebot auch hier ohne (der Server bucht dann die Forderung).
+                ...(stand.gesendet != null ? { offeredSalary: stand.gesendet } : {}),
                 ...(klausel != null ? { marketingKlausel: klausel } : {}),
                 confirmToken: stand.confirmToken,
                 dryRun: false,
@@ -521,8 +625,21 @@ export default function VerhandlungsTisch(props: TischProps) {
     }
   }
 
-  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
-  const maxLaenge = 5;
+  async function vormerken() {
+    if (!sofort || beschaeftigt) return;
+    setBeschaeftigt(true);
+    setFehler(null);
+    try {
+      const meldung = await sofort.onVormerken();
+      if (meldung) setFehler(meldung);
+      else props.onSchliessen();
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
+
+  // Verlängerung mitten in der Saison: kürzer als zwei Saisons lässt der Dienst nicht zu.
+  const mindestLaengeJetzt = stand?.frueh?.mindestLaufzeit ?? (modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
   const chancen = [neg.acceptChance ?? 0, neg.counterChance ?? 0, neg.rejectChance ?? 0];
   const summe = Math.max(1, chancen[0] + chancen[1] + chancen[2]);
   const plan = neg.yearlySalarySchedule ?? [];
@@ -531,12 +648,28 @@ export default function VerhandlungsTisch(props: TischProps) {
   const anzeige = stand?.anzeige ?? null;
   // Freigabe des Vorstands, nach Töpfen: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf (dieselbe Rechnung wie der Kaufweg).
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
-  const kaufGehalt = stand?.gehaltK ?? angebot ?? null;
+  // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
+  const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
+  // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
+  const fest = modus === "kauf" ? ((stand?.neg as TransfermarktBuyPreview | undefined)?.festeVerkaeufe ?? null) : null;
+  // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
+  // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
+  const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
+  // Verlängerung: die Vorschau liefert keine Teamsummen. Gebucht wird das Gehalt des ersten Vertragsjahres (mitten in der Saison nennt es die Vorschau selbst).
+  const verlGehaltNeu = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  const verlTeamGehalt = verlGehaltNeu != null && props.teamGehalt != null && props.aktuellesGehalt != null ? props.teamGehalt - props.aktuellesGehalt + verlGehaltNeu : null;
+  const teamGehaltNachher = modus === "verl" ? verlTeamGehalt : zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary - (fest?.gehalt ?? 0) : (stand?.salaryAfter ?? null);
+  const kasseNachher =
+    stand && (fest || !stand.canDo) && props.cash != null && stand.purchasePrice != null ? props.cash + (fest?.erloes ?? 0) - stand.purchasePrice - (stand.neg.handgeld?.betrag ?? 0) : (stand?.cashAfter ?? null);
+  const kaderNachher = stand && (fest || !stand.canDo) && stand.rosterBefore != null ? stand.rosterBefore + 1 - (fest?.namen.length ?? 0) : (stand?.rosterAfter ?? null);
   const geldEingabe =
     modus === "kauf"
-      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
-      : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
+      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt, playerId }
+      : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)), playerId, verlaengerung: true };
   const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
+  // Der Hinweis „über dem Budget“ rechnet mit demselben Gehalt wie die Teamsumme daneben.
+  const gehaltHinweis =
+    modus === "verl" && geldPruefung?.hinweis && verlGehaltNeu != null ? (props.geld?.pruefe({ ...geldEingabe, salary: Math.max(0, verlGehaltNeu - (props.aktuellesGehalt ?? 0)) }).hinweis ?? null) : (geldPruefung?.hinweis ?? null);
   const verlGrund =
     modus === "verl" && geldPruefung && !geldPruefung.passt && geldPruefung.art === "gehalt"
       ? `Die Gehaltserhöhung von ${betragC(geldEingabe.salary)} passt nicht in den Gehaltstopf: frei sind ${betragC(Math.max(0, props.geld?.daten.gehalt.frei ?? 0))}.`
@@ -572,10 +705,30 @@ export default function VerhandlungsTisch(props: TischProps) {
   const fitZeigen = props.fit != null || fitPunkte != null || Boolean(props.mercenary);
   // Apron (Mockup „Verlängerung“): aus der Geld-Tafel des Teams, dieselben Linien wie die Abrechnung am Saisonende.
   const apron = props.geld?.daten.apron ?? null;
+  // Apron-Warnung (Chris 22.12.): bemessen wird das verhandelte Jahresgehalt (nicht die Jahresrate im Plan), plus Handgeld je Jahr.
+  const apronGehalt = stand?.gehaltK ?? angebot ?? null;
+  const apronWarnung = props.geld && stand && apronGehalt != null ? props.geld.apronWarnung({ playerId, gehalt: apronGehalt, handgeldProJahr: stand.neg.handgeld?.proJahr ?? null }) : null;
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
   const sliderMax = forderung != null ? forderung * 1.25 : 1;
+
+  if (abschluss && zugestimmt) {
+    return (
+      <div className="schleier" role="dialog" aria-modal="true" aria-label="Transfer bestätigen" data-testid="tm-tisch-abschluss">
+        <div className="abk-fenster">
+          <AbschlussKarteLaden
+            kontext={abschluss.kontext}
+            art="zusage"
+            playerId={playerId}
+            gesperrt={props.darfVerwalten === false}
+            onFertig={abschluss.onFertig}
+          />
+          <button type="button" className="knopf" onClick={props.onSchliessen}>Später entscheiden</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="schleier" role="dialog" aria-modal="true" aria-label={modus === "kauf" ? "Verhandlungstisch Kauf" : "Verhandlungstisch Verlängerung"} data-testid="tm-tisch">
@@ -594,7 +747,7 @@ export default function VerhandlungsTisch(props: TischProps) {
           {/* Spieler */}
           <div>
             <div className="buehne-f" style={props.kulisseUrl ? { backgroundImage: `url(${props.kulisseUrl})` } : undefined}>
-              <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9.5 * var(--u))" />
+              <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9 * var(--u))" />
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
@@ -604,7 +757,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
               {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
-                <span>Fit zu {props.teamKuerzel || "deinem Team"}{props.mercenary ? " · käuflich" : ""}</span>
+                <span>Fit zu {props.teamName || "deinem Team"}{props.mercenary ? " · käuflich" : ""}</span>
                 {props.fit == null ? (
                   <b className="t">{props.mercenary ? "Käuflich" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (
@@ -670,7 +823,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <span>Gegenangebot</span><b className="t">{betragC(neg.forderungAufschlaege.gegenangebot)}</b>
                 </div>
               ) : null}
-              {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
+              {warumZeilen.length > 0 || !stand ? <h4>Warum {pr.er} so reagiert</h4> : null}
               {warumZeilen.length > 0 || !stand ? <div className="mag">
                 {warumGruende
                   .map((e) => (<div key={e.key} className={e.tone === "positive" ? "p" : "m"} title={e.reason}><i>{e.tone === "positive" ? "+" : "−"}</i><span>{e.label}</span></div>))}
@@ -699,7 +852,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <div className="regler">
                 <div className="o">
                   <strong className="t">{angebot != null ? de(angebot ?? 0, 1) : "—"}</strong>
-                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag</small>
+                  <small>C je Saison<br />{betragC(jeSpieltag(angebot ?? null), 2)} je Spieltag{manuell && forderung != null && angebot != null && Math.abs(forderung - angebot) >= 0.05 ? <><br /><span data-testid="tisch-forderung-daneben">seine Forderung {betragC(forderung)}</span></> : null}</small>
                   {/* Keine „Zusage ab“-Zahl (Chris 19.11.: Spoiler) — die Schwelle bleibt verdeckt, sichtbar sind nur die Chancen. */}
                 </div>
                 <input
@@ -717,6 +870,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                   }}
                 />
               </div>
+              {modus === "kauf" && neg.handgeldAufschlagMoeglich ? (
+                <HandgeldExtra
+                  wert={extraHandgeld}
+                  max={forderung ?? angebot ?? 1}
+                  bonus={neg.handgeldBonus ?? 0}
+                  gesperrt={beschaeftigt}
+                  onAendern={(w) => {
+                    setExtraHandgeld(w);
+                    setAntwort(null);
+                  }}
+                />
+              ) : null}
               <div className="zwei">
                 <div>
                   <h4>Laufzeit</h4>
@@ -726,15 +891,16 @@ export default function VerhandlungsTisch(props: TischProps) {
                       const b = stand?.laufzeit ? bewerteLaufzeit(stand.laufzeit, n) : null;
                       // Ueber dem Moral-Limit ist eine Laufzeit nicht unterschreibbar: gesperrt, und dort steht auch kein „sein Wunsch“.
                       const ueberMoral = stand?.moralLimit != null && n > stand.moralLimit;
-                      const marke = ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
+                      const zuKurz = n < mindestLaengeJetzt;
+                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
                       return (
                         <button
                           key={n}
                           type="button"
-                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
+                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""} ${ueberMoral || zuKurz ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
-                          disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
+                          disabled={beschaeftigt || ueberMoral || zuKurz}
+                          title={zuKurz && stand?.frueh ? `${pr.Er} hat noch Vertrag: die neue Laufzeit muss länger sein (mindestens ${stand.frueh.mindestLaufzeit} Saisons).` : zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -742,9 +908,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                       );
                     })}
                   </div>
+                  {(laenge ?? wunschLaenge) != null ? (
+                    <div className="lz-wahl" data-testid="tisch-laufzeit-ende">{laufzeitAuswahlText(gameState, (laenge ?? wunschLaenge)!)}</div>
+                  ) : null}
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
-                      {laufzeitForderungSatz(stand.laufzeit)}
+                      {/* Vorzeitig zählt das Wunschfenster nur, wenn es etwas kostet: sonst widerspräche es der Mindestlänge. */}
+                      {stand.frueh && !stand.laufzeit.abgelehnt && stand.laufzeit.aufschlagPct <= 0 ? null : laufzeitForderungSatz(stand.laufzeit, gameState)}
+                      {stand.frueh ? (
+                        <> Vorzeitig geht nur länger als der heutige Vertrag: mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : mindestLaengeJetzt > 1 ? (
+                        <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
@@ -794,6 +969,9 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <span className="nf"><i />Nachforderung <b className="t">{Math.round(chancen[1])} %</b></span>
                 <span className="no"><i />Absage <b className="t">{Math.round(chancen[2])} %</b></span>
               </div>
+            </div>
+            {/* Antwort und Abschluss stehen unter der scrollenden Spalte (Generalprobe 23.12.: nach der Zusage rutschten die Knöpfe unten aus dem Fenster). */}
+            <div className="dsp-fuss">
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
                   {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}
@@ -802,11 +980,11 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {antwort.mindestLaufzeit != null && (
                     <span className="antw-wahl">
                       <button type="button" className="knopf klein" onClick={() => { setLaenge(antwort.mindestLaufzeit ?? null); setAntwort(null); }} data-testid="tisch-mindest-anbieten">
-                        {antwort.mindestLaufzeit} {antwort.mindestLaufzeit === 1 ? "Saison" : "Saisons"} anbieten
+                        {laufzeitKlammerText(gameState, antwort.mindestLaufzeit)} anbieten
                       </button>
-                      {modus === "verl" && (
+                      {modus === "verl" && !stand?.frueh && (
                         <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
-                          Zum VK ziehen lassen{stand?.abgang?.verkaufswert != null ? ` · ${betragC(stand.abgang.verkaufswert)}` : ""}
+                          Ziehen lassen
                         </button>
                       )}
                     </span>
@@ -814,13 +992,35 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               )}
               {fehler && <div className="hin w">{fehler}</div>}
+              {sofort?.vormerkFenster ? (
+                <div className="wann" role="group" aria-label={`Wann soll ${pr.er} kommen?`} data-testid="tm-wann">
+                  <span>Wann soll {pr.er} kommen?</span>
+                  <button type="button" className={`knopf klein ${wann === "sofort" ? "haupt" : ""}`} aria-pressed={wann === "sofort"} onClick={() => { setWann("sofort"); if (fenster) setAntwort(null); }} data-testid="tm-wann-sofort"
+                    title={sofort.abSpieltag == null ? `${pr.Er} darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld.` : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
+                    {sofort.abSpieltag == null ? "Sofort" : `Sofort · ab Spieltag ${sofort.abSpieltag}`}
+                  </button>
+                  <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => { setWann("fenster"); if (fenster) setAntwort(null); }} data-testid="tm-wann-fenster"
+                    title={fenster ? `${fenster.satz} Ablöse und Gehalt stehen mit dem Abschluss fest, das Geld ist bis dahin reserviert.` : `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub holen, auch sofort, dann entfällt der Plan. Gekauft wird erst im Fenster ${sofort.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.`}>
+                    {sofort.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel" : "Zur Saisonmitte"}
+                  </button>
+                </div>
+              ) : null}
+              {zusageAktiv ? <div className="hin" data-testid="tm-zusage-tisch">{fenster.satz} Ablöse und Gehalt stehen mit dem Abschluss fest.</div> : null}
               <div className="dfuss">
                 <button type="button" className="knopf" onClick={props.onSchliessen} disabled={beschaeftigt}>Abbrechen</button>
                 <span className="sp" />
-                <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
-                <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen">
-                  {modus === "kauf" ? "Kauf abschließen" : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
-                </button>
+                {sofort?.vormerkFenster && wann === "fenster" && !fenster ? (
+                  <button type="button" className="knopf haupt" disabled={beschaeftigt} onClick={() => void vormerken()} data-testid="tm-wann-vormerken">
+                    {sofort.vormerkFenster === "zum Saisonwechsel" ? "Zum Saisonwechsel einplanen" : "Zur Saisonmitte einplanen"}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
+                    <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen">
+                      {modus === "kauf" ? (abschluss ? "Einigen" : "Kauf abschließen") : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -831,20 +1031,25 @@ export default function VerhandlungsTisch(props: TischProps) {
               {modus === "kauf" ? (
                 <div className="fw">
                   <div className="z"><span>Kasse heute</span><b className="t">{betragC(props.cash)}</b></div>
-                  <div className="z"><span>Ablöse</span><b className="t minus">−{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
+                  {fest ? (
+                    <div className="z" data-testid="tisch-feste-verkaeufe"><span>Fest verkauft: {fest.namen.join(", ")}</span><b className="t">+{betragC(fest.erloes)}</b></div>
+                  ) : null}
+                  <div className="z"><span>Ablöse</span><b className="t minus">{(stand?.purchasePrice ?? 0) > 0 ? "−" : ""}{betragC(stand?.purchasePrice ?? null).replace("−", "")}</b></div>
                   {stand?.neg.handgeld && stand.neg.handgeld.betrag > 0 ? (
-                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld)}>
+                    <div className="z" data-testid="tisch-handgeld" title={handgeldHoverText(stand.neg.handgeld, gameState ? neuerVertragEndSaison(gameState, stand.neg.handgeld.laufzeit) : null)}>
                       <span>Handgeld bei Unterschrift</span>
                       <b className="t minus">−{betragC(stand.neg.handgeld.betrag).replace("−", "")}</b>
                     </div>
                   ) : null}
-                  <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
+                  <div className={`z sum ${(kasseNachher ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(kasseNachher)}</b></div>
+                  {fest?.noetig && !gesperrt ? (
+                    <div className="hin a" data-testid="tisch-haengt-am-verkauf">Dieser Kauf hängt am Verkauf von {fest.namen.join(" und ")}. Kommt der Verkauf nicht zustande und fehlt dann das Geld, platzt auch der Kauf.</div>
+                  ) : null}
                 </div>
               ) : (
                 <>
                   <div className="fw" data-testid="tisch-abgang">
                     <div className="z"><span>Marktwert</span><b className="t">{betragC(stand?.abgang?.marktwert ?? stand?.info?.marktwert ?? null)}</b></div>
-                    <div className="z"><span>Ohne Verlängerung: Abgang zum VK</span><b className="t">{betragC(stand?.abgang?.verkaufswert ?? null)}</b></div>
                     {stand?.vwUrteil ? (
                       <div className={`z sum ${stand.vwUrteil.lohnt ? "" : "neg"}`} data-testid="tisch-vertragswert" title="Vertragswert W dieses Angebots (Nutzen minus Gehalt nach Jahresplan, gewichtet nach der Erwartung) gegen den Abgang zum Verkaufswert minus die Kosten eines gleichwertigen Ersatzes. Dieselbe Rechnung wie die KI.">
                         <span>Vertragswert dieses Angebots</span>
@@ -854,13 +1059,15 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </div>
                   {stand?.inSaison ? (
                     <div className="hin a" data-testid="tisch-in-saison">
-                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonLabel ? `, läuft bis Ende ${stand.inSaison.endSaisonLabel}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
+                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
                     </div>
                   ) : (
-                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann ablösefrei zum Verkaufswert (Verkauf am Vertragsende).</div>
+                    <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
                   )}
+                  {stand?.sperreHinweis ? <div className="hin w" data-testid="tisch-wechselsperre">{stand.sperreHinweis}</div> : null}
                 </>
               )}
+              {!gesperrt && gehaltHinweis ? <div className="hin w" data-testid="tisch-gehalt-hinweis">{gehaltHinweis}</div> : null}
               {gesperrt && (
                 <div className="vorst rot">
                   <b>Abschluss gesperrt.</b>
@@ -876,19 +1083,26 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="z"><span>Gehalt des Teams je Saison</span>
                   <b className="t">
                     {betragC(stand?.salaryBefore ?? props.teamGehalt)}
-                    {stand?.salaryAfter != null && <> → {betragC(stand.salaryAfter)}</>}
+                    {teamGehaltNachher != null && <> → {betragC(teamGehaltNachher)}</>}
                   </b>
                 </div>
                 <div className="z"><span>je Spieltag</span>
                   <b className="t">
                     {betragC(jeSpieltag(stand?.salaryBefore ?? props.teamGehalt), 2)}
-                    {stand?.salaryAfter != null && <> → {betragC(jeSpieltag(stand.salaryAfter), 2)}</>}
+                    {teamGehaltNachher != null && <> → {betragC(jeSpieltag(teamGehaltNachher), 2)}</>}
                   </b>
                 </div>
+                {sofort && wann === "sofort" && stand?.salaryBefore != null && stand.salaryAfter != null ? (
+                  <div className="z" data-testid="tisch-gehalt-rest" title={`Gehalt wird je Spieltag gezahlt. Er kostet diese Saison nur die restlichen ${sofort.spieltageRest} von ${sofort.spieltageGesamt} Spieltagen.`}>
+                    <span>Sein Gehalt bis Saisonende</span>
+                    <b className="t">{betragC(((stand.salaryAfter - stand.salaryBefore) * sofort.spieltageRest) / Math.max(1, sofort.spieltageGesamt))}<small>{sofort.spieltageRest} von {sofort.spieltageGesamt} Spieltagen</small></b>
+                  </div>
+                ) : null}
                 {modus === "kauf" && (
-                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{stand?.rosterAfter != null && <> → {stand.rosterAfter}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
+                  <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
+              <ApronHinweis warnung={apronWarnung} />
               {modus === "verl" && apron ? (
                 <>
                   <h4>Apron · Gehaltssumme gegen Liga-Median</h4>
@@ -907,6 +1121,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </>
               ) : null}
               {stand?.klausel ? (
+                stand.klausel.teamSatz ? <WerbesatzAnzeige geschlecht={props.geschlecht} zeile={stand.klausel.zeilen[0]!} /> :
                 <WerbeklauselBlock
                   geschlecht={props.geschlecht}
                   zeilen={stand.klausel.zeilen}
@@ -923,7 +1138,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 />
               ) : null}
               {modus === "verl" && props.raengeWennErGeht && props.raengeWennErGeht.length > 0 && (<>
-              <h4>Kaderränge, wenn {pr.er} geht</h4>
+              <h4>Kaderränge, wenn der Spieler geht</h4>
               <div className="rw" data-testid="tisch-raenge-abgang">
                 {props.raengeWennErGeht
                   .filter((w) => w.nachherBest !== w.vorher)
@@ -940,7 +1155,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               </>)}
               {modus === "kauf" && (<>
-              <h4>Kaderränge, wenn er kommt</h4>
+              <h4>Kaderränge, wenn {pr.er} kommt</h4>
               <div className="rw">
                 {props.wirkungen
                   .filter((w) => w.nachherBest !== w.vorher || w.nachherSchlecht !== w.vorher)

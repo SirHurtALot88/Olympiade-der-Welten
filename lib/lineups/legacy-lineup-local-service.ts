@@ -40,6 +40,8 @@ import { getFatiguePerformanceMultiplier } from "@/lib/fatigue/fatigue-calibrati
 import {
   buildBelastungsPauseRef,
   getPlayerActiveRecoveryCredit,
+  calculatePlayerRecovery,
+  getPlayerTrainingFatigueShare,
   getPlayerFatigueLoadTraitMultiplier,
   getInjuryRiskBand,
   getPlayerAvailabilityView,
@@ -49,6 +51,8 @@ import {
   projectMatchdayInjuryRisk,
 } from "@/lib/fatigue/fatigue-injury-service";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
+import { trainingsErschoepfungJeSpieltag } from "@/lib/training/matchday-training-accumulator";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { resolveLineupStrategyForTeam } from "@/lib/ai/ai-manager-doctrine-service";
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
 import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/legacy-lineup-preview-from-context";
@@ -56,6 +60,8 @@ import { isTeamMatchdayLineupOperationallyReady } from "@/lib/foundation/matchda
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { getSeasonDisciplineScheduleEntry, withNormalizedSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { playoffRundeOffen } from "@/lib/season/playoff-lage";
+import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
@@ -551,7 +557,9 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
   return sharedBase;
 }
 
-function buildContextFromGameState(gameState: GameState, params: LegacyLineupKeyParams): LegacyLineupContextLoadResult {
+function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyParams): LegacyLineupContextLoadResult {
+  // Auf-/Abstiegs-Playoff: sein Spieltag steht nur in einer Kopie (nie speichern).
+  const gameState = playoffSicht(rohStand, params.matchdayId);
   const sharedBase = getSharedLineupContextBase(gameState, params);
   const normalizedGameState = sharedBase?.normalizedGameState ?? withNormalizedSeasonDisciplineSchedule(gameState, params.saveId);
   const season = sharedBase?.season ?? null;
@@ -689,10 +697,11 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
   const localDisciplineWeights = sharedBase?.localDisciplineWeights ?? [];
   // KAPITAENS-PROFIL (07.12.): Haerte-Faktor des Teams einmal je Kontext (Regel "alt": 1, Zahl unveraendert).
   const haerteFaktor = kapitaensHaerteFaktor(normalizedGameState, params.teamId);
+  const verletzungsQuote = verletzungsQuoteWirksam(normalizedGameState, params.matchdayId);
   const rosterPlayerRefs: LegacyLineupLoadedContext["rosterPlayers"] = activePlayers.map(({ player }) => {
     const availability = availabilityByPlayerId.get(player.id) ?? getPlayerAvailabilityView(normalizedGameState, player.id, params.teamId, params.matchdayId);
     const fatigue = availability.fatigue ?? player.fatigue ?? null;
-    const injuryRiskBand = getInjuryRiskBand(fatigue ?? 0);
+    const injuryRiskBand = getInjuryRiskBand(fatigue ?? 0, verletzungsQuote);
     // Einsatz-Risiko je Intensitaet VORberechnen (alle drei Stufen), damit die Einsatzliste
     // beim Intensitaets-Umschalten nur nachschlaegt. Bewusst hier im Server-Kontextbau statt
     // im Client: so gelten dieselben ENV-Tunables (OLY_FATIGUE_*) wie beim echten Wurf.
@@ -710,7 +719,7 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
     const injuryRiskProjection = Object.fromEntries(
       (["conserve", "normal", "push"] as const).map((intensity) => [
         intensity,
-        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor }),
+        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor, quote: verletzungsQuote }),
       ]),
     ) as LegacyInjuryRiskProjectionRef;
     // Belastungsregel v2: die Last haengt am Platz. Die Einsatzliste rechnet sie je Platz mit
@@ -722,6 +731,9 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       einsatzMultiplikator: { ...INTENSITY_FATIGUE_MULT },
       aktiveErholung: activeRecovery,
       altGrundlast: MATCHDAY_FATIGUE_LOAD,
+      bankErholung: calculatePlayerRecovery(normalizedGameState, params.teamId, player.trainingMode).normalRecovery,
+      trainingsSchicht: getPlayerTrainingFatigueShare(player, normalizedGameState.season.id),
+      trainingsZuwachs: trainingsErschoepfungJeSpieltag(normalizedGameState, player, params.teamId),
     };
     return {
       id: player.id,
@@ -788,6 +800,7 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
       // preview path which receives the game state via gameStateOverride.
       gameState: normalizedGameState,
       belastungsRegel: belastungsRegelFuer(normalizedGameState),
+      verletzungsQuote,
       belastungsPause: buildBelastungsPauseRef(normalizedGameState, params.teamId),
       lineupStrategy: resolveLineupStrategyForTeam(normalizedGameState, params.teamId),
       entries: existingDraft?.entries ?? [],
@@ -1431,7 +1444,7 @@ export function saveLocalLegacyFormCardPlan(
     effectiveSaveId,
     input.seasonId,
   );
-  const scheduleEntry = (gameState.seasonState.disciplineSchedule ?? []).find(
+  const scheduleEntry = (playoffSicht(gameState, input.matchdayId).seasonState.disciplineSchedule ?? []).find(
     (entry) => entry.seasonId === input.seasonId && entry.matchdayId === input.matchdayId,
   );
   if (!scheduleEntry) {
@@ -1576,7 +1589,7 @@ export function saveLocalLegacyLineupDraft(
 ): LegacyLineupSaveResult {
   const { persistence: resolvedPersistence, save } = resolveLocalSave(params.saveId, persistence);
   const effectiveParams = { ...params, saveId: save.saveId };
-  if (save.gameState.matchdayState.matchdayId !== effectiveParams.matchdayId) {
+  if (save.gameState.matchdayState.matchdayId !== effectiveParams.matchdayId && !playoffRundeOffen(save.gameState, effectiveParams.matchdayId)) {
     return {
       ok: false,
       errors: ["lineup_matchday_is_not_active"],
@@ -1657,7 +1670,7 @@ export function saveLocalLegacyLineupDraft(
     updatedAt: now,
   };
 
-  if (!isTeamMatchdayLineupOperationallyReady(gameStateWithFormCards, effectiveParams.teamId, nextDraft)) {
+  if (!isTeamMatchdayLineupOperationallyReady(playoffSicht(gameStateWithFormCards, effectiveParams.matchdayId), effectiveParams.teamId, nextDraft)) {
     return {
       ok: false,
       errors: ["lineup_not_operationally_ready"],

@@ -13,11 +13,14 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import type { KlubWissen } from "@/lib/scouting/klub-wissen";
 import { darfAufEntwicklungsplatz, entwicklungsKaderVon, entwicklungsplaetzeAnzahl, istEntwicklungsAlter } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { istKiGeldKlub } from "@/lib/ai/ki-geld-ziel";
+import { KI_KADER_ZIEL_UNTEN } from "@/lib/resolve/kader-regel";
 
 /** Hoechstens so viele Kandidaten je Team (die besten, danach Versatz je Team). */
 export const KI_ENTWICKLUNG_KANDIDATEN = 40;
@@ -36,14 +39,16 @@ function hash01(text: string): number {
 }
 
 /** Junge freie Spieler (bis 23), beste zuerst: Potenzial pro Marktwert. Einmal je Lauf, nicht je Team. */
-export function freieJungeSpieler(gameState: GameState, besetzt: Set<string>): EntwicklungsKandidat[] {
+export function freieJungeSpieler(gameState: GameState, besetzt: Set<string>, klub?: KlubWissen | null): EntwicklungsKandidat[] {
   const potenzial = new Map((gameState.playerPotential ?? []).map((p) => [p.playerId, p.hiddenPotentialScore ?? null] as const));
   const liste: EntwicklungsKandidat[] = [];
   for (const spieler of gameState.players) {
     if (besetzt.has(spieler.id)) continue;
     if (!istEntwicklungsAlter(alterVonSpieler(gameState, spieler.id))) continue;
-    const pot = potenzial.get(spieler.id);
-    const mw = Math.max(0, spieler.marketValue ?? 0);
+    // KI_KLUB_WISSEN: mit `klub` zählen Potenzial und Marktwert so, wie dieses Team sie sieht.
+    const roh = potenzial.get(spieler.id);
+    const pot = klub && typeof roh === "number" ? klub.potenzial(spieler, roh) : roh;
+    const mw = Math.max(0, klub ? klub.spieler(spieler).marktwert : (spieler.marketValue ?? 0));
     // Ohne Potenzialdaten zaehlt der Spieler nur als Notnagel (hinten), nie als Talent.
     const wert = typeof pot === "number" && Number.isFinite(pot) ? Math.pow(Math.max(1, pot), 1.5) / (mw + 5) : 0;
     liste.push({ playerId: spieler.id, wert });
@@ -72,21 +77,25 @@ export function entwicklungsLust(gameState: GameState, teamId: string): number {
 
 /**
  * Wuenscht das Team in diesem Lauf einen Entwicklungsspieler, und welche Kandidaten (nach Wunsch geordnet)? Leer: nein.
- * `offen` = schon vorgemerkte Zugaenge des Teams (zaehlen als belegte Plaetze).
+ * `offen` = schon vorgemerkte Zugaenge des Teams (zaehlen als belegte Plaetze). `freieJunge` darf erst bei Bedarf gerechnet werden (Sicht je Team).
  */
 export function entwicklungsWuensche(
   gameState: GameState,
   teamId: string,
-  freieJunge: EntwicklungsKandidat[],
+  freieJungeOderBau: EntwicklungsKandidat[] | (() => EntwicklungsKandidat[]),
   offen: number,
 ): string[] {
-  if (entwicklungsplaetzeAnzahl(gameState) <= 0 || freieJunge.length === 0) return [];
+  if (entwicklungsplaetzeAnzahl(gameState) <= 0) return [];
   const kader = entwicklungsKaderVon(gameState, teamId);
   if (kader.groesse + offen >= kader.normalMax + kader.plaetze) return [];
   const ziele = resolvePlannerRosterTargets(gameState, teamId);
-  if (kader.groesse + offen < ziele.playerOpt) return [];
+  // KI_GELD_NUTZEN: die zwei Entwicklungsplaetze sind billig und fuellen die Breite; KI-Klubs ab dem Zielkader 14 wollen sie immer.
+  const kiGeld = istKiGeldKlub(gameState, teamId);
+  if (kader.groesse + offen < (kiGeld ? KI_KADER_ZIEL_UNTEN : ziele.playerOpt)) return [];
   const saison = gameState.season.id;
-  if (hash01(`lust|${teamId}|${saison}`) >= entwicklungsLust(gameState, teamId)) return [];
+  if (!kiGeld && hash01(`lust|${teamId}|${saison}`) >= entwicklungsLust(gameState, teamId)) return [];
+  const freieJunge = typeof freieJungeOderBau === "function" ? freieJungeOderBau() : freieJungeOderBau;
+  if (freieJunge.length === 0) return [];
   const versatz = Math.floor(hash01(`versatz|${teamId}|${saison}`) * Math.min(KI_ENTWICKLUNG_KANDIDATEN, freieJunge.length));
   const fenster = freieJunge.slice(0, Math.min(freieJunge.length, KI_ENTWICKLUNG_KANDIDATEN * 2));
   const geordnet = [...fenster.slice(versatz), ...fenster.slice(0, versatz)].slice(0, KI_ENTWICKLUNG_KANDIDATEN);

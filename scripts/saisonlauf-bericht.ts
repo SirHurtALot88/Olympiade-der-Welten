@@ -20,8 +20,8 @@ export const ATTRIBUTE = ["power", "health", "stamina", "intelligence", "awarene
 
 /** Schwellen der Ampel (Annahmen des Berichts, nicht Spielregeln; hier an einer Stelle änderbar). */
 export const AMPEL_SCHWELLEN = {
-  /** Kader 10 bis 16 (Wirtschaftssystem der Welt). Grün: alle Teams drin; gelb: bis 10 % der Teams draußen; rot: mehr. */
-  kaderMin: 10,
+  /** Kader 12 bis 16 (Mindestkader 12, Chris 22.12.). Grün: alle Teams drin; gelb: bis 10 % der Teams draußen; rot: mehr. */
+  kaderMin: 12,
   kaderMax: 16,
   kaderAusserhalbGelb: 0.1,
   /** Gehalt zu festen Einnahmen (Liga-Mittel, %): 100 = Zielquote, 110 = harte Sperre des Vorstands (`GEHALT_HARTE_SPERRE`). */
@@ -440,7 +440,8 @@ function marktwertZeilen(vor: Punkt, nach: Punkt): { gruppen: MarktwertZeile[]; 
 function jeSpieler(q: ZuwachsQuellen, n: number): ZuwachsQuellen {
   const d = Math.max(1, n);
   const o = {} as ZuwachsQuellen;
-  for (const k of Object.keys(q) as Array<keyof ZuwachsQuellen>) o[k] = r1(q[k] / d, 2);
+  // Nur die Zahlen mitteln; `formel` (Faktoren der Wachstumsformel) ist je Spieler und kein Summand.
+  for (const [k, v] of Object.entries(q)) if (typeof v === "number") (o as unknown as Record<string, number>)[k] = r1(v / d, 2);
   return o;
 }
 

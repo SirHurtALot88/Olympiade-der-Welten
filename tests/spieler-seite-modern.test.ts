@@ -138,7 +138,7 @@ describe("Vertrag: die eine Auslauf-Regel der App", () => {
     expect(vertragsKlasse(2)).toBe(2);
     expect(vertragsKlasse(5)).toBe(3);
     expect(vertragsKlasse(null)).toBeNull();
-    expect(VERTRAG_KLASSEN.map((v) => v[1])).toEqual(["läuft aus", "+1 Saison", "+2 Saisons", "später"]);
+    expect(VERTRAG_KLASSEN.map((v) => v[1])).toEqual(["läuft aus", "nächstes Ende", "übernächstes Ende", "später"]);
   });
 });
 
@@ -152,7 +152,9 @@ describe("Aufbau der Seite", () => {
     expect(SEITE).toContain('traits: { key: "traits"');
     expect(CSS).toContain(".spm-traits { display: flex; flex-direction: column");
     expect(SEITE).toMatch(/eig: \["ov", "e20", "pps"\]/);
-    expect(SEITE).toMatch(/attr: \["ov", "a12", "pot", "pps"\]/);
+    expect(SEITE).toMatch(/attr: \["ov", "a12", "st", "pot", "pps"\]/);
+    // Chris 22.12.: neben dem Potenzial steht die Stärke auf derselben Skala (der Gesamtwert ist etwas anderes).
+    expect(SEITE).toMatch(/train: \["ov", "st", "pot"/);
   });
 
   it("zeigt alle 20 Disziplinen und alle 12 Attribute als Waermefeld", () => {
@@ -229,7 +231,9 @@ describe("Aufbau der Seite", () => {
     expect(scope).toContain("viewerTeamId: activeManagerTeamId ?? null");
     // Die Merkliste gilt je Manager (Besitzer des aktiven Managers, normalisiert), sie schreibt nie in eine fremde Liste.
     expect(SEITE).toContain("normalisiereMerklistenBesitzer(props.activeOwnerId)");
-    expect(SEITE).toContain('art: "spieler"');
+    // Ein Stern, eine Merkliste (23.12.): geschrieben wird für das betrachtete Team und diesen Besitzer.
+    expect(SEITE).toContain("const sicht = { teamId: viewerTeamId, ownerId: merkBesitzer };");
+    expect(SEITE).toContain("setzeFavorit({ ...sicht,");
   });
 
   it("Verletzt ist nicht einsetzbar und sichtbar markiert", () => {
@@ -245,7 +249,7 @@ describe("Aufbau der Seite", () => {
   });
 
   it("nutzt den Bildschirm: Hoehe nach dem Fenster, Blattgroesse nach der Hoehe, keine feste Pixelbreite fuer den Inhalt", () => {
-    expect(CSS).toContain("height: max(640px, calc(100dvh");
+    expect(CSS).toContain("height: max(640px, var(--fb-seiten-h, calc(100dvh");
     expect(CSS).toContain("--spu: clamp(12px, min(0.78vw, 1.36vh), 30px)");
     expect(SEITE).toContain("ResizeObserver");
   });

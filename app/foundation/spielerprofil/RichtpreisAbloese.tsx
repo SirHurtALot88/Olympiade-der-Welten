@@ -11,10 +11,14 @@ export function RichtpreisAbloese({ abloese }: { abloese: AbloeseAnzeige | null 
   return (
     <div className="spr-zeile" data-testid="spielerprofil-richtpreis-abloese" title={abloese.hover}>
       <span>
-        Richtpreis Ablöse<small>Anzeige</small>
+        Verkaufswert heute<small> nur zur Info</small>
       </span>
       <strong className="spr-t">
-        {abloese.abloesefrei ? "ablösefrei" : geld(abloese.richtpreis, 1)}
+        {abloese.abloesefrei
+          ? "ablösefrei"
+          : abloese.spanne
+            ? `grob ${abloese.spanne.von.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} bis ${geld(abloese.spanne.bis, 1)}`
+            : geld(abloese.richtpreis, 1)}
         {abloese.abloesefrei ? null : (
           <small>
             {" "}

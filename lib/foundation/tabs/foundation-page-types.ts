@@ -86,6 +86,7 @@ export type FoundationView =
   | "teamProfile"
   | "ranks"
   | "diszis"
+  | "zeitung"
   | "leagueLeaders"
   | "allTimeTable"
   | "recordsLegends"
@@ -103,7 +104,8 @@ export type FoundationView =
   | "marketing"
   | "ausruestung"
   | "changelog"
-  | "battleArena";
+  | "battleArena"
+  | "weltkarte";
 
 export const SEASON_SETUP_STEP_IDS: NewGameFlowStepId[] = [
   "season_intro",
@@ -416,6 +418,8 @@ export type ContractRenewalApiResponse = {
     warnings: string[];
     blockingReasons: string[];
     negotiationPreview?: ContractRenewalNegotiationPreviewPayload | null;
+    /** Freigeben: der Betrag, der gebucht wird (0 = ablösefrei). */
+    exitValue?: number | null;
     morale?: ContractRenewalMoralePayload | null;
     moraleAdjustedExpectedSalary?: number | null;
     /** Nur bei einer Verlängerung mitten in der Saison: ab wann, bis wann, alt gegen neu (je Saison groß, je Spieltag klein). */
@@ -971,6 +975,10 @@ export type TransfermarktSellSummary = {
   salePrice: number | null;
   buyoutCost?: number | null;
   netProceeds?: number | null;
+  /** Abgabe ohne Käufer (`marktAbgabeFuer`, Stempel `abgabeAufloesung`/`vertragAufloesen`): der Vertrag wird aufgelöst, kein Erlös. */
+  aufloesung?: import("@/lib/market/transfermarkt-sell-service").AufloesungVorschau | null;
+  /** Stempel `vertragAufloesen`: Kosten des Knopfs "Vertrag aufloesen". */
+  vertragAufloesung?: import("@/lib/market/transfermarkt-sell-service").AufloesungVorschau | null;
   profit: number | null;
   salaryReduction: number | null;
   projectedReadinessAfterSell: string | null;
@@ -2141,7 +2149,7 @@ export const teamStrategyBiasFieldLabels: Array<{ key: keyof TeamStrategyBias; l
   { key: "sellForProfitAggression", label: "Sell Profit" },
   { key: "shortContractPreference", label: "Kurzvertrag" },
   { key: "longContractPreference", label: "Langvertrag" },
-  { key: "loyaltyBias", label: "Loyalitaet" },
+  { key: "loyaltyBias", label: "Loyalität" },
   { key: "harmonyStrictness", label: "Harmonie" },
   { key: "rosterDepthPreference", label: "Depth" },
   { key: "eliteSmallRosterPreference", label: "Elite klein" },

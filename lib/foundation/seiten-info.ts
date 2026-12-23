@@ -34,7 +34,7 @@ export const SEITEN_INFO = {
       {
         titel: "So antwortet er",
         absaetze: [
-          "**Dein Gewicht gegen den Preis.** Das Gewicht ist dein Vertrauen mal zwei plus die Punkte deiner Gegenleistungen. Reicht es, stimmt er zu. Reicht es knapp nicht, macht er einen Gegenvorschlag mit der kleinsten passenden Gegenleistung. Nur wenn es weit daneben liegt, lehnt er ab.",
+          "**Dein Gewicht gegen den Preis.** Das Gewicht ist dein Vertrauen mal 1,25 (ältere Spielstände: mal zwei) plus die Punkte deiner Gegenleistungen. Reicht es, stimmt er zu. Reicht es knapp nicht, macht er einen Gegenvorschlag mit der kleinsten passenden Gegenleistung. Nur wenn es weit daneben liegt, lehnt er ab.",
         ],
       },
       {
@@ -103,7 +103,7 @@ export const SEITEN_INFO = {
         titel: "Die Sperre des Vorstands",
         absaetze: [
           "Die Sperre ist hart und gilt für jeden Kauf, jeden Vertrag und jedes Gebäude, für Mensch und KI gleich.",
-          "Der Vorstand nimmt nichts weg: Das Geld bleibt auf dem Konto, nur ein Teil davon ist ausgebbar. Über dem Budget gibt es keine neuen Verträge und keine Erhöhung, aber auch keinen Zwangsverkauf.",
+          "Der Vorstand nimmt nichts weg: Das Geld bleibt auf dem Konto, nur ein Teil davon ist ausgebbar. Über dem Budget gibt es keine neuen Käufe mit Ablöse, aber auch keinen Zwangsverkauf. Eigene Spieler verlängern und Vertragslose holen geht in neuen Spielen immer.",
           "In Saison 1 gibt der Vorstand beide Budgets voll frei. Sein Urteil kommt nach der ersten Saison.",
         ],
       },
@@ -135,8 +135,15 @@ export const SEITEN_INFO = {
   },
 
   marketing: {
-    titel: "Marketing: Fanfarbe und ihre Regel",
+    titel: "Marketing: Fans, Fanfarbe und ihre Regeln",
     abschnitte: [
+      {
+        titel: "So gewinnst du Fans",
+        absaetze: [
+          "Besser abschneiden, als dein Kader erwarten lässt. Siege und Serien. Beliebte Spieler holen und halten. Am Saisonende zählen Platz, Titel und Aufstieg.",
+          "Ohne Anlass kehren die Fans langsam zur Stammkundschaft zurück.",
+        ],
+      },
       {
         titel: "Farbe der Fans",
         absaetze: [
@@ -179,7 +186,7 @@ export const SEITEN_INFO = {
       },
       {
         titel: "Scouting-Nebel",
-        absaetze: ["Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet. Der Marktwert ist immer exakt."],
+        absaetze: ["Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet. Den Marktwert Fremder siehst du in neuen Spielen nur als Spanne."],
       },
     ],
   },

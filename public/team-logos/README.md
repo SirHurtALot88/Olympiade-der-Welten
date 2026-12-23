@@ -19,7 +19,9 @@ out wherever the repo is checked out (your machine, the cloud container, CI).
    npm run team-logos:index
    ```
 
-   This scans this folder and writes `data/generated/team-logo-files.json`.
+   This scans this folder and writes `data/generated/team-logo-files.json`,
+   plus a small 256 px copy of every crest into `klein/` (shown everywhere the
+   crest is small; commit those too).
    Restart `npm run dev` (or rebuild) afterwards if it was already running.
 
 That's it — no other files need to change. If no matching file is found for

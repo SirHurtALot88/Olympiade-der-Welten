@@ -1,3 +1,7 @@
+import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
+import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
@@ -105,6 +109,9 @@ function computeFatigueRestValueLean(player: Player, rosterRank: number): number
   const rankLean = rosterRank <= 3 ? 0.16 : rosterRank <= 6 ? 0.08 : 0;
   return Math.min(0.6, ratingLean + valueLean + rankLean);
 }
+
+/** Nachwuchs trainiert bis zu diesem Verletzungsrisiko (in %) hart, dieselbe Schwelle wie beim Hart-Wunsch. */
+const NACHWUCHS_HART_RISIKO_MAX = 18;
 
 type TeamAxis = "pow" | "spe" | "men" | "soc";
 
@@ -226,6 +233,8 @@ function resolveModeForPlayer(input: {
   restSeed?: string;
   /** Siehe `projectedFatigueAfterMode` — aktive Erholung je Modus, 0 wo der Schalter aus ist. */
   activeRecoveryCreditForMode?: (mode: PlayerTrainingMode) => number;
+  /** Stempel `kiNachwuchs`: Talent eines KI-Klubs. */
+  nachwuchs?: boolean;
 }): Pick<AiPlayerTrainingLoadPlan, "selectedMode" | "projectedInjuryRiskPercent" | "needsLineupRest" | "reasons"> {
   const fatigue = input.player.fatigue ?? 0;
   const currentRisk = getInjuryRiskPercent(fatigue);
@@ -306,6 +315,15 @@ function resolveModeForPlayer(input: {
         activeRecoveryCreditForMode: input.activeRecoveryCreditForMode,
       }),
     );
+
+  // KI_NACHWUCHS (22.12.): wen der Klub als Nachwuchs haelt, der trainiert hart, solange das Verletzungsrisiko vertretbar ist. Schonen und kritische Fatigue (oben) gehen vor.
+  if (input.nachwuchs) {
+    const hardRisk = evaluateMode("hart");
+    if (hardRisk < NACHWUCHS_HART_RISIKO_MAX) {
+      reasons.push("Nachwuchs: hartes Training");
+      return { selectedMode: "hart", projectedInjuryRiskPercent: hardRisk, needsLineupRest: false, reasons };
+    }
+  }
 
   if (input.demandPreferred === "hart") {
     const hardRisk = evaluateMode("hart");
@@ -445,6 +463,25 @@ function resolveModeForPlayer(input: {
   };
 }
 
+/**
+ * TRAININGSHAERTE (22.12., Stempel `trainingsHaerte`): die KI waehlt "hart" nie, wo es nichts bringt (muede, ab 30 kaum noch Zuwachs),
+ * und gibt frischen jungen Ersatzleuten "hart", weil dort die hoehere Zielhoehe wirklich etwas bringt. Schonen ("leicht") bleibt unberuehrt.
+ */
+function passeAnTrainingsHaerteAn<T extends { selectedMode: PlayerTrainingMode; needsLineupRest: boolean; projectedInjuryRiskPercent: number; reasons: string[] }>(
+  plan: T,
+  lage: { fatigue: number; alter: number | null; bankOderTalent: boolean; wunschLeicht: boolean; hartRisiko: number },
+): T {
+  const zuAlt = lage.alter != null && lage.alter >= 30;
+  if (plan.selectedMode === "hart" && (lage.fatigue >= WACHSTUMS_HAERTE.muedeAb || zuAlt)) {
+    return { ...plan, selectedMode: "mittel", reasons: [...plan.reasons, zuAlt ? "Ab 30 bringt Hart kaum etwas → mittel" : "Müde: Hart bringt nichts dazu → mittel"] };
+  }
+  const jung = lage.alter != null && lage.alter <= 27;
+  if (plan.selectedMode === "mittel" && jung && lage.bankOderTalent && !lage.wunschLeicht && !plan.needsLineupRest && lage.fatigue < 30 && lage.hartRisiko < 18) {
+    return { ...plan, selectedMode: "hart", projectedInjuryRiskPercent: lage.hartRisiko, reasons: [...plan.reasons, "Jung und frisch auf der Bank → hart"] };
+  }
+  return plan;
+}
+
 export function buildTeamPlayerTrainingLoadPlans(input: {
   gameState: GameState;
   teamId: string;
@@ -505,6 +542,9 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
     matchdayIndex: currentSchedule?.matchdayIndex ?? null,
   };
 
+  const haerteAktiv = trainingsHaerteAktivFuer(input.gameState, restMatchdayId);
+  const talente = nachwuchsTalentIds(input.gameState, input.teamId);
+
   return rosterEntries
     .map((entry) => {
       const player = playersById.get(entry.playerId);
@@ -520,7 +560,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         },
         rosterRank,
       });
-      const resolved = resolveModeForPlayer({
+      let resolved = resolveModeForPlayer({
         player,
         teamBaselineMode,
         appearances,
@@ -538,8 +578,20 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         restFloor,
         restSeed: `${player.id}:${restMatchdayId}:fatigue-rest`,
         activeRecoveryCreditForMode: (mode) => getPlayerActiveRecoveryCredit(input.gameState, input.teamId, mode),
+        nachwuchs: talente.has(player.id),
       });
       const fatigue = player.fatigue ?? 0;
+      if (haerteAktiv) {
+        resolved = passeAnTrainingsHaerteAn(resolved, {
+          fatigue,
+          alter: alterVonSpieler(input.gameState, player.id),
+          bankOderTalent: rosterRank > 6 || appearances < 3,
+          wunschLeicht: demand?.preferredMode === "leicht",
+          hartRisiko: getInjuryRiskPercent(
+            projectedFatigueAfterMode({ fatigue, mode: "hart", recoveryReductionPct, likelyStarter: false }),
+          ),
+        });
+      }
       return {
         playerId: player.id,
         playerName: player.name,

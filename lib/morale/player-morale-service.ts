@@ -1,4 +1,6 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { freigabeMoralPunkte } from "@/lib/contracts/vertrag-freigeben";
+import { DISZIPLINEN_JE_SPIELTAG, ROLLEN_VERSPRECHEN_QUELLE } from "@/lib/market/kaderrolle";
 import { pronomen } from "@/lib/text/pronomen";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { medaillenMoralZuschlag } from "@/lib/medaillen/medaillen-modell";
@@ -19,6 +21,7 @@ import type {
   TeamIdentity,
 } from "@/lib/data/olyDataTypes";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
+import { leistungsStufeFuer } from "@/lib/morale/leistung-vergleich";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
@@ -38,7 +41,9 @@ import {
 } from "@/lib/morale/kapitaens-binde";
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
+import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -191,7 +196,7 @@ function getMoodLabel(mood: PlayerMoraleVisibleMood) {
   }
 }
 
-function getContractIntent(morale: number, player: Player): PlayerMoraleContractIntent {
+export function getContractIntent(morale: number, player: Player): PlayerMoraleContractIntent {
   if (morale < 22 && !hasTrait(player, "loyal")) return "refuses_extension";
   if (morale < 34) return "considering_exit";
   if (morale < 48) return hasTrait(player, "mercenary") ? "demands_raise" : "short_term_only";
@@ -469,7 +474,9 @@ function evaluateDemandDelta(input: {
     const remainingMatchdays = Math.max(0, totalMatchdays - matchdaysElapsed);
     // Rechnerisch nicht mehr erreichbar (selbst mit Einsatz an jedem verbleibenden Spieltag) --
     // das ist auch VOR Saisonende ein ehrliches "verfehlt", kein Fortschritts-Problem mehr.
-    const targetUnreachable = input.seasonAppearances + remainingMatchdays < target;
+    // Rollen-Versprechen (VERHANDLUNG-SPIELER) zaehlen Einsaetze je Disziplin: zwei je Spieltag.
+    const jeSpieltag = demand.source === ROLLEN_VERSPRECHEN_QUELLE ? DISZIPLINEN_JE_SPIELTAG : 1;
+    const targetUnreachable = input.seasonAppearances + remainingMatchdays * jeSpieltag < target;
 
     if (seasonOver || targetUnreachable) {
       const gapShare = clamp((target - input.seasonAppearances) / target, 0.25, 1);
@@ -548,7 +555,7 @@ function applyPlayerDemandMoraleImpact(input: {
     const roundedDelta = roundValue(result.delta, 1);
     rawDelta += roundedDelta;
     const labelPrefix =
-      result.outcome === "fulfilled" ? "Forderung erfuellt" : result.outcome === "failed" ? "Forderung verfehlt" : "Forderung unter Druck";
+      result.outcome === "fulfilled" ? "Forderung erfüllt" : result.outcome === "failed" ? "Forderung verfehlt" : "Forderung unter Druck";
     addReason(input.reasons, `player_demand_${result.outcome}_${demand.type}`, `${labelPrefix}: ${demand.label}`, roundedDelta, "player_demands");
     if (result.outcome === "failed" && demand.priority === "high") {
       input.warnings.push("high_priority_player_demand_failed");
@@ -595,7 +602,7 @@ function getPlayerCoreAverage(player: Player) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function getPlayerRosterStrength(player: Player, rosterEntry: RosterEntry | null | undefined) {
+export function getPlayerRosterStrength(player: Player, rosterEntry: RosterEntry | null | undefined) {
   const economy = resolvePlayerEconomyContract({ player, rosterEntry: rosterEntry ?? null });
   const marketSignal = economy.marketValue ?? player.displayMarketValue ?? player.marketValue ?? 0;
   return marketSignal * 1.25 + (player.rating ?? 0) * 0.45 + getPlayerCoreAverage(player) * 0.3;
@@ -730,6 +737,26 @@ export function getMoraleRankThresholds(rankSpace: number) {
   };
 }
 
+function ereignisGrund(punkte: number): PlayerMoraleReason {
+  return { reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(punkte, 1), source: "ereignisse" };
+}
+
+/** Erste Bewertung ohne gespeicherten Wert: die Ereignis-Punkte kommen direkt oben drauf. */
+function mitEreignisMoral(assessment: PlayerMoraleAssessment, punkte: number): PlayerMoraleAssessment {
+  if (!punkte) return assessment;
+  const morale = roundValue(clamp(assessment.morale + punkte, 0, 100));
+  const visibleMood = getVisibleMood(morale);
+  return {
+    ...assessment,
+    morale,
+    visibleMood,
+    smiley: getSmiley(visibleMood),
+    moodLabel: getMoodLabel(visibleMood),
+    reasons: [ereignisGrund(punkte), ...assessment.reasons].slice(0, 8),
+    ereignisPunkte: punkte,
+  };
+}
+
 function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, currentTeamId: string | null) {
   if (stored.lastUpdatedSeasonId === seasonId) {
     return {
@@ -784,13 +811,21 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     renewalSalaryPreview: input.renewalSalaryPreview ?? null,
   });
 
+  // EREIGNISSE (22.12.): Moral aus Ereignis-Briefen kommt NACH der Mischung oben drauf (verblasst linear, lib/ereignisse/buch.ts). Der gespeicherte Wert
+  // enthielt den Anteil der letzten Fortschreibung (`ereignisPunkte`); er wird vor der Mischung abgezogen, sonst zaehlte er doppelt.
+  const ereignisPunkte = ereignisMoralPunkte(input.gameState, player.id);
+
   if (!stored) {
-    return assessment;
+    return mitEreignisMoral(assessment, ereignisPunkte);
   }
 
-  const carryOver = normalizeCarryOverMorale(stored, input.gameState.season.id, rosterEntry.teamId);
+  const carryOver = normalizeCarryOverMorale(
+    stored.ereignisPunkte ? { ...stored, morale: stored.morale - stored.ereignisPunkte } : stored,
+    input.gameState.season.id,
+    rosterEntry.teamId,
+  );
   const blendedMorale = roundValue(
-    clamp(carryOver.morale * carryOver.carryWeight + assessment.morale * (1 - carryOver.carryWeight), 0, 100),
+    clamp(carryOver.morale * carryOver.carryWeight + assessment.morale * (1 - carryOver.carryWeight) + ereignisPunkte, 0, 100),
   );
   const visibleMood = getVisibleMood(blendedMorale);
   const intent = getContractIntent(blendedMorale, player);
@@ -818,12 +853,13 @@ export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssess
     visibleMood,
     smiley: getSmiley(visibleMood),
     moodLabel: getMoodLabel(visibleMood),
-    reasons: smoothedReasons.slice(0, 8),
+    reasons: (ereignisPunkte ? [ereignisGrund(ereignisPunkte), ...smoothedReasons] : smoothedReasons).slice(0, 8),
     contractIntent: intent,
     moraleSalaryModifier: salaryModifier,
     moraleContractLengthLimit: getContractLengthLimit(blendedMorale, player),
     moraleRenewalRisk: roundValue(clamp(100 - blendedMorale + (intent === "refuses_extension" ? 15 : 0), 0, 100)),
     suggestedActions: getSuggestedActions({ morale: blendedMorale, intent, player }),
+    ...(ereignisPunkte ? { ereignisPunkte } : {}),
     source: "stored",
   };
 }
@@ -950,6 +986,12 @@ function computePlayerMorale(input: {
   const reasons: PlayerMoraleReason[] = [];
   const warnings: string[] = [];
   let morale = 50;
+  // FREIGEGEBEN (Chris 22.12.): der Klub verlaengert nicht; je nach Rolle und Charakter trifft das.
+  const freigabe = freigabeMoralPunkte(gameState, rosterEntry, player);
+  if (freigabe !== 0) {
+    morale += freigabe;
+    addReason(reasons, "vertrag_wird_nicht_verlaengert", "Wird nicht verlängert", freigabe, "contract");
+  }
   const relativeContext = buildRelativePlayerContext({
     gameState,
     player,
@@ -1025,6 +1067,7 @@ function computePlayerMorale(input: {
     addReason(reasons, "depth_not_used", "Depth-Spieler ohne Einsatzzeit", -2, "season_performance");
   }
 
+  const leistungsStufe = leistungsStufeFuer(gameState, player.id);
   if (seasonPerformance.averageContribution != null) {
     if (snapshotContext?.ppsRank != null && snapshotContext.ppsRank <= 40) {
       morale += 8;
@@ -1032,17 +1075,13 @@ function computePlayerMorale(input: {
     } else if (snapshotContext?.ppsRank != null && snapshotContext.ppsRank <= 80) {
       morale += 5;
       addReason(reasons, "good_pps_rank", "Spieler ist in den Season-PPs solide", 5, "season_snapshot");
-    } else if (seasonPerformance.averageContribution >= 18) {
+    } else if (leistungsStufe === "elite") {
       morale += 9;
       addReason(reasons, "elite_personal_performance", "Spieler liefert eine starke Season", 9, "season_performance");
-    } else if (seasonPerformance.averageContribution >= 12) {
+    } else if (leistungsStufe === "gut") {
       morale += 6;
       addReason(reasons, "good_personal_performance", "Spieler liefert sportlich", 6, "season_performance");
-    } else if (
-      seasonPerformance.appearances >= 3 &&
-      seasonPerformance.averageContribution < 5 &&
-      (snapshotContext?.ppsRank == null || snapshotContext.ppsRank > 120)
-    ) {
+    } else if (leistungsStufe === "schwach" && (snapshotContext?.ppsRank == null || snapshotContext.ppsRank > 120)) {
       morale -= 5;
       addReason(reasons, "poor_personal_performance", "Schwache eigene Season", -5, "season_performance");
     }
@@ -1071,7 +1110,7 @@ function computePlayerMorale(input: {
   ) {
     const delta = relativeContext.strengthTier === "core" ? 4 : 2;
     morale += delta;
-    addReason(reasons, "team_axis_fit", "Spielerstaerke passt zur Teamachse", delta, "roster_context");
+    addReason(reasons, "team_axis_fit", "Spielerstärke passt zur Teamachse", delta, "roster_context");
   } else if (
     relativeContext.strengthTier === "core" &&
     relativeContext.strongestTeamAxis &&
@@ -1120,7 +1159,7 @@ function computePlayerMorale(input: {
   if (negativeTraitHits > 0) {
     const delta = -Math.min(8, negativeTraitHits * 2);
     morale += delta;
-    addReason(reasons, "volatile_negative_traits", "Volatile negative Wesenszüge", delta, "traits");
+    addReason(reasons, "volatile_negative_traits", "Schwierige Wesenszüge", delta, "traits");
   }
 
   const economy = resolvePlayerEconomyContract({ player, rosterEntry });
@@ -1129,7 +1168,7 @@ function computePlayerMorale(input: {
     const expectationRelief = relativeContext.strengthTier === "depth" ? 2 : relativeContext.strengthTier === "rotation" ? 1 : 0;
     const goodContextDiscount =
       (rank != null && rank <= rankThresholds.title ? 3 : rank != null && rank <= rankThresholds.success ? 1 : 0) +
-      (seasonPerformance.averageContribution != null && seasonPerformance.averageContribution >= 12 ? 2 : 0) +
+      (leistungsStufe === "gut" || leistungsStufe === "elite" ? 2 : 0) +
       expectationRelief;
     const delta = Math.min(-2, (hasTrait(player, "mercenary") ? -10 : -6) + goodContextDiscount);
     morale += delta;
@@ -1183,6 +1222,13 @@ function computePlayerMorale(input: {
     addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "auslandsangebot");
   }
 
+  // TRANSFERLISTE (22.12., lib/morale/listen-stimmung.ts, Stempel `listenStimmung`): wer gelistet wird, ist gekraenkt oder froh; viele Gelistete
+  // verunsichern die uebrigen. Jede Zeile traegt genau die gebuchten Punkte; ohne Liste leer.
+  for (const zeile of listenStimmungZeilen(gameState, player.id, team.teamId)) {
+    morale += zeile.valueDelta;
+    addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "transferliste");
+  }
+
   // Team-Kapitän: Moral-Schub für den amtierenden Kapitän, Malus für einen abgesetzten Ego-Kapitän.
   // Es zählt nur der tatsächlich benannte (persistierte) Kapitän, nicht ein rechnerischer Vorschlag.
   const currentCaptain = (gameState.teamCaptains ?? []).find(
@@ -1190,7 +1236,7 @@ function computePlayerMorale(input: {
   );
   if (currentCaptain && currentCaptain.playerId === player.id) {
     morale += 6;
-    addReason(reasons, "team_captain_role_boost", "Traegt die Kapitaensbinde", 6, "team_captain");
+    addReason(reasons, "team_captain_role_boost", "Trägt die Kapitänsbinde", 6, "team_captain");
   } else if (currentCaptain?.wechsel?.vonPlayerId === player.id && kapitaensProfilAktiv(gameState)) {
     // Mitten in der Saison abgesetzt (Regel "profil"): −5, mit Ego-Trait wie zur Saisonpause −12 bzw. −15; bis Saisonende.
     const deposedDelta = hasTrait(player, "egomaniac") || hasTrait(player, "diva") ? -15 : hasTrait(player, "ambitious") || hasTrait(player, "eloquent") ? -12 : -5;

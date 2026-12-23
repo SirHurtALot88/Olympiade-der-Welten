@@ -10,11 +10,15 @@ import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMark
 import { classifySellReasonCategory } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
+import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
+import KaderraengeListe from "./KaderraengeListe";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 import { pronomen } from "@/lib/text/pronomen";
-import { betragC, jeSpieltag, rangText } from "./tm-format";
+import { betragC, jeSpieltag } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 
 /**
  * GEMEINSAME LESE-SEITE von Verkaufsfenster (`VerkaufsTisch`) und Verkaufs-Einschätzung (`VerkaufsEinschaetzung`, 07.12.): beide zeigen
@@ -44,6 +48,7 @@ export function useVerkaufsKontext(args: {
     bild,
     gehalt: preview?.activePlayer?.salary ?? eintrag?.salary ?? null,
     laufzeit: preview?.activePlayer?.contractLength ?? eintrag?.contractLength ?? null,
+    vertragBis: vertragsEndSaisonFuerSpieler(gameState, subject.playerId, teamId),
     mw: preview?.marketValueReference ?? null,
     preis: preview?.salePrice ?? null,
   };
@@ -56,9 +61,15 @@ export function VerkaufsSpielerSpalte(props: {
   bild: string | null;
   gehalt: number | null;
   laufzeit: number | null;
+  /** Letzte Vertragssaison (Anzeige „bis einschl. S4“). */
+  vertragBis: number | null;
   mw: number | null;
   mwAktuell: number | null;
   preis: number | null;
+  /** VK_WEG (Stempel `vkWeg`): kein „Aktueller VK“, der Preis steht im Fenster als Ablöse. */
+  vkWeg?: boolean;
+  /** Der Marktwert steht schon rechts bei den zwei Verkaufswegen (kein Wert doppelt). */
+  ohneMarktwert?: boolean;
 }) {
   const { subject, laufzeit } = props;
   return (
@@ -73,11 +84,15 @@ export function VerkaufsSpielerSpalte(props: {
       <div className="dsp">
         <h4>Vertrag heute</h4>
         <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(props.gehalt)}<small>{betragC(jeSpieltag(props.gehalt), 2)} je Spieltag</small></b></div>
-        <div className="gz"><span>Restlaufzeit</span><b className="t">{laufzeit == null ? "—" : vertragLaeuftAus(laufzeit) ? "läuft aus" : `${laufzeit} ${laufzeit === 1 ? "Saison" : "Saisons"}`}</b></div>
+        <div className="gz"><span>Vertrag</span><b className="t"><VertragsEnde saison={props.vertragBis} />{laufzeit != null && vertragLaeuftAus(laufzeit) ? <small>läuft aus</small> : null}</b></div>
         {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
-        <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
-        <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>
-        <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>
+        {props.ohneMarktwert ? null : (
+          <>
+            <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(props.mw)}</b></div>
+            <div className="gz"><span>MW aktuell</span><b className="t">{betragC(props.mwAktuell ?? props.mw)}</b></div>
+          </>
+        )}
+        {props.vkWeg ? null : <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(props.preis)}</b></div>}
       </div>
     </div>
   );
@@ -88,17 +103,15 @@ export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivatio
   const { gameState, teamId, playerId } = props;
   const pr = pronomen(gameState.players?.find((p) => p.id === playerId));
   const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, playerId), [gameState, teamId, playerId]);
-  const disziplinNamen = useMemo(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
+  const teams = useMemo(() => {
+    const liga = getLeagueOf(gameState, teamId);
+    return liga ? getLeagueTeamIds(gameState, liga).length : gameState.teams.length;
+  }, [gameState, teamId]);
   if (raenge.length === 0) return null;
   return (
     <>
-      <h4>Kaderränge, wenn {pr.er} geht</h4>
-      <div className="rw" data-testid="tm-verkauf-raenge">
-        {raenge.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
-          <div key={w.disziplinId}><span>{disziplinNamen[w.disziplinId] ?? w.disziplinId}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>
-        ))}
-        {raenge.every((w) => w.nachherBest === w.vorher) ? <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div> : null}
-      </div>
+      <h4>Kaderränge, wenn der Spieler geht</h4>
+      <KaderraengeListe gameState={gameState} wirkungen={raenge} teams={teams} testId="tm-verkauf-raenge" />
     </>
   );
 }
@@ -116,42 +129,38 @@ export function boardBilanzZahlen(coaching: BoardBilanzCoaching | null | undefin
   return { verkaufen, halten, anteil };
 }
 
-/** Kategorie-Tags einer Seite: dieselbe Einordnung wie in der Einschätzung (`classifySellReasonCategory`), je Kategorie einmal mit Anzahl. */
-function kategorieTags(gruende: string[]): { kategorie: string; anzahl: number }[] {
-  const zaehler = new Map<string, number>();
-  for (const g of gruende) {
-    const k = classifySellReasonCategory(g);
-    zaehler.set(k, (zaehler.get(k) ?? 0) + 1);
-  }
-  return [...zaehler.entries()].map(([kategorie, anzahl]) => ({ kategorie, anzahl }));
+/** Die Meinung des Vorstands in einem Satz: Richtung aus denselben Zahlen wie die Einschätzung, dazu die zwei ersten Gründe. */
+export function vorstandsSatz(coaching: BoardBilanzCoaching, gender?: string | null, ohneSofortPreis = false): { satz: string; details: string } | null {
+  const zahlen = boardBilanzZahlen(coaching);
+  if (!zahlen) return null;
+  // Mit Spielervermittler gibt es keinen Sofortverkauf: Gruende ueber dessen Preis gelten nicht.
+  const gilt = (g: string) => !ohneSofortPreis || !/netto|buyout|verkaufspreis/i.test(g);
+  const dafuer = (coaching.reasonsToSell ?? []).filter(gilt);
+  const dagegen = (coaching.reasonsToKeep ?? []).filter(gilt);
+  // Werkstattdeutsch der Gruende im Satz ersetzen.
+  const klar = (g: string) => g.replace("schwache lokale Score-Beiträge", "bisher wenig Punkte").replace("starke lokale Score-Beiträge", "bisher viele Punkte");
+  const zwei = (liste: string[]) => (liste.length ? `: ${liste.slice(0, 2).map(klar).join(" und ")}` : "");
+  const pr = pronomen(gender);
+  const satz =
+    zahlen.verkaufen >= zahlen.halten * 1.2 && zahlen.verkaufen > 0
+      ? `Der Vorstand wäre für den Verkauf${zwei(dafuer)}.`
+      : zahlen.halten >= zahlen.verkaufen * 1.2 && zahlen.halten > 0
+        ? `Der Vorstand würde ${pr.ihn} lieber behalten${zwei(dagegen)}.`
+        : `Der Vorstand ist unentschieden${dafuer.length && dagegen.length ? `: dafür spricht ${klar(dafuer[0])}, dagegen ${klar(dagegen[0])}` : ""}.`;
+  const reaktion = coaching.boardReaction ? `${coaching.boardReaction.title}. ${coaching.boardReaction.description}` : "";
+  const details = [
+    dafuer.length ? `Dafür: ${dafuer.map(klar).join(", ")}.` : "",
+    dagegen.length ? `Dagegen: ${dagegen.map(klar).join(", ")}.` : "",
+    reaktion,
+  ].filter(Boolean).join("\n");
+  return { satz, details };
 }
 
-/**
- * Kompakte Zeile „Board-Bilanz: Verkaufen X · Halten Y“ im Verkaufsfenster (zurück seit 07.12., Chris „ok“). Reine Information: keine
- * Sperre, keine Bremse, keine Strafe. Neutrale Marker (`--acht` für Verkaufen, `--gast` für Halten), kein Grün/Amber/Rot.
- */
-export function BoardBilanzZeile({ coaching }: { coaching: BoardBilanzCoaching | null | undefined }) {
-  const zahlen = boardBilanzZahlen(coaching);
-  if (!coaching || !zahlen) return null;
-  const dafuer = kategorieTags(coaching.reasonsToSell ?? []);
-  const dagegen = kategorieTags(coaching.reasonsToKeep ?? []);
+/** Der Satz im Verkaufsfenster (Chris 22.12.: ein Satz statt Balken und Schildchen). Reine Information: keine Sperre, keine Strafe. */
+export function BoardBilanzZeile({ coaching, gender, ohneSofortPreis }: { coaching: BoardBilanzCoaching | null | undefined; gender?: string | null; ohneSofortPreis?: boolean }) {
+  const meinung = coaching ? vorstandsSatz(coaching, gender, ohneSofortPreis) : null;
+  if (!meinung) return null;
   return (
-    <div className="vk-bilanz" data-testid="tm-verkauf-bilanz">
-      <div className="vk-bilanz-kopf">
-        <span>Board-Bilanz:</span>
-        <span className="bz-v"><i />Verkaufen <b className="t">{zahlen.verkaufen}</b></span>
-        <span className="bz-h"><i />Halten <b className="t">{zahlen.halten}</b></span>
-      </div>
-      <div className="chance" role="img" aria-label={`Verkaufs-Gewichtung ${zahlen.verkaufen} zu ${zahlen.halten}`}>
-        <i className="bz-v" style={{ flexBasis: `${zahlen.anteil}%` }} />
-        <i className="bz-h" style={{ flexBasis: `${100 - zahlen.anteil}%` }} />
-      </div>
-      {dafuer.length || dagegen.length ? (
-        <div className="vk-bilanz-tags">
-          {dafuer.map((t) => <small key={`v-${t.kategorie}`} className="bz-v" title="Spricht für den Verkauf">Dafür · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
-          {dagegen.map((t) => <small key={`h-${t.kategorie}`} className="bz-h" title="Spricht fürs Halten">Dagegen · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
-        </div>
-      ) : null}
-    </div>
+    <div className="vk-bilanz" data-testid="tm-verkauf-bilanz" title={meinung.details}>{meinung.satz}</div>
   );
 }

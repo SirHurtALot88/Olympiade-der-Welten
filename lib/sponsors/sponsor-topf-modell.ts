@@ -261,6 +261,8 @@ export type TopfEingabe = {
    * Ohne das Feld rechnet der Topf wie bisher aus Kosten minus Plan-Einnahmen.
    */
   festerTopf?: number;
+  /** GELD_VERTEILUNG (22.12.): Liga-Sicht der Liga 2 beim Verteilen nach Marke (nur mit `festerTopf`); fehlt: 0,5. */
+  ligaSicht2?: number;
 };
 
 export type TopfTeamErgebnis = { teamId: string; x: number; passung: number; grundbetrag: number; /** Anteil am Hauptsponsor-Topf nach Marke (nur mit Markenverteilung). */ markenAnteil?: number };
@@ -357,7 +359,7 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const anteilMittel = anteilSumme / Math.max(1, n);
   const roh: Record<string, number> = {};
   // EIGENE SPONSOREN (S6): fester Topf und Marke bei allen Teams -> Verteilung nach Marke statt nach Erwartungsrang und Liga-Anteil (Summe bleibt der Hauptsponsor-Topf).
-  const markenAnteil = fest && e.teams.length > 0 && e.teams.every((x) => x.marke) ? markenAnteile(e.teams.map((x) => ({ teamId: x.teamId, liga: x.liga, marke: x.marke! }))) : null;
+  const markenAnteil = fest && e.teams.length > 0 && e.teams.every((x) => x.marke) ? markenAnteile(e.teams.map((x) => ({ teamId: x.teamId, liga: x.liga, marke: x.marke! })), e.ligaSicht2) : null;
   for (const x of e.teams) {
     roh[x.teamId] = markenAnteil
       ? hauptTopf * markenAnteil[x.teamId]!

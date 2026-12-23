@@ -17,6 +17,12 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
+import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
+import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
+import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
+import { ereignisMoralSeitSpieltag } from "@/lib/ereignisse/buch";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -29,11 +35,16 @@ import {
   kiKreditAnfragenFuerGeber,
 } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { klemmeMoral, moralStufe } from "@/lib/morale/moral-anzeige";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotTexte, auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
+import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -103,7 +114,14 @@ export function buildMoralGekippt(input: NeueMeldungenInput): GameInboxItem[] {
     const spieler = input.playerById.get(moral.playerId);
     if (!spieler) continue;
     const schlimmsterGrund = [...(moral.reasons ?? [])].sort((a, b) => a.valueDelta - b.valueDelta)[0];
-    const grund = schlimmsterGrund && schlimmsterGrund.valueDelta < 0 ? ` Größter Abzug: ${schlimmsterGrund.label}.` : "";
+    // Kommt mindestens die Haelfte des Abfalls aus frisch beantworteten Ereignis-Briefen, ist das der Grund.
+    const ereignis = ereignisMoralSeitSpieltag(input.gameState, moral.playerId);
+    const ausEreignis = ereignis.titel != null && -ereignis.punkte >= (moral.vorher.morale - moral.morale) / 2;
+    const grund = ausEreignis
+      ? ` Größter Abzug: deine Antwort auf „${ereignis.titel}“.`
+      : schlimmsterGrund && schlimmsterGrund.valueDelta < 0
+        ? ` Größter Abzug: ${schlimmsterGrund.label}.`
+        : "";
     items.push({
       ...basis(input),
       itemId: `moral_gekippt:${input.saveId}:${input.gameState.season.id}:${input.team.teamId}:${moral.playerId}:${moral.vorher.matchdayId}:${jetzt.id}`,
@@ -313,7 +331,8 @@ export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInbo
 export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
   return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
     const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
-    const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot);
+    const warnung = angebot.status === "offen" ? verkaufsWarnung(input.gameState, input.team.teamId, angebot.playerId) : null;
+    const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot, warnung ? null : daten.kaderDanach);
     return {
       ...basis(input),
       status: angebot.status === "offen" ? ("open" as const) : ("done" as const),
@@ -322,7 +341,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
       severity: "info" as const,
       playerId: angebot.playerId,
       title: titel,
-      description: text,
+      description: warnung ? `${text} Achtung: ${warnung}` : text,
       ctaLabel: "Zum Spieler",
       targetView: "playerProfile",
       targetParams: {
@@ -332,6 +351,7 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         angebotId: angebot.id,
         angebotStatus: angebot.status,
         ...daten,
+        kaderWarnung: warnung,
         kontinent: angebot.kontinentName,
         vertragsEnde: angebot.vertragsEnde,
       },
@@ -340,19 +360,132 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
   });
 }
 
+/** FESTE VERKÄUFE (22.12.): eine geplatzte Einigung (z. B. weil der Verkauf, an dem sie hing, nicht kam) steht in dieser Saison im Postfach. */
+export function buildZusageGeplatztMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  const anfang = `${ZUSAGE_GEPLATZT_KENNUNG}${input.gameState.season.id}--${input.team.teamId}--`;
+  return (input.gameState.logs ?? [])
+    .filter((log) => log.id.startsWith(anfang))
+    .map((log) => ({
+      ...basis(input),
+      itemId: `${log.id}:${input.saveId}`,
+      category: "transfer" as const,
+      severity: "warning" as const,
+      title: "Zugesagter Wechsel geplatzt",
+      description: log.message,
+      ctaLabel: "Zum Markt",
+      targetView: "transfermarkt",
+      targetParams: { team: input.team.teamId },
+      source: "kauf_zusage",
+    }));
+}
+
+/** Quelle der Meldung zur Kasse im Minus. */
+export const KASSE_MINUS_QUELLE = "kasse_minus";
+
+/**
+ * Kasse im Minus (Stempel `abgangsRegeln`): einen Notkredit bekommt nur noch die KI von selbst, der Mensch bekommt diese Meldung mit dem Weg zum
+ * Kredit. Sie steht, solange die Kasse im Minus ist, und haelt keinen Spieltag auf.
+ */
+export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!abgangsRegelnAktivFuer(gameState)) return [];
+  const kasse = gameState.teams.find((eintrag) => eintrag.teamId === team.teamId)?.cash ?? 0;
+  if (kasse >= -0.01) return [];
+  const kontrolle = getTeamControlSettings(gameState, team.teamId);
+  if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
+  return [
+    {
+      ...basis(input),
+      itemId: `${KASSE_MINUS_QUELLE}:${input.saveId}:${gameState.season.id}:${team.teamId}`,
+      category: "finance",
+      severity: "warning",
+      title: "Deine Kasse ist im Minus",
+      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.`,
+      ctaLabel: "Kredit aufnehmen",
+      targetView: "credits",
+      targetParams: { team: team.teamId },
+      source: KASSE_MINUS_QUELLE,
+    },
+  ];
+}
+
+/** Quelle der Meldung zum Kader am Wechseltag. */
+export const KADER_WECHSEL_QUELLE = "kader_wechsel";
+
+/**
+ * KADER_AM_WECHSEL (22.12.): nach den zugesagten Wechseln haette das Team zu wenige Spieler. Die Meldung nennt die Frist zum Auffuellen, steht, bis
+ * genug zugesagt oder vorgemerkt ist, und haelt keinen Spieltag auf. Wer die Transfers an die KI gegeben hat, bekommt sie nicht.
+ */
+export function buildKaderWechselMeldung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!kaderAmWechselAktiv(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return [];
+  const kontrolle = getTeamControlSettings(gameState, team.teamId);
+  if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
+  const bewegung = kaderBewegungenFuer(gameState, team.teamId);
+  // Nur wegen eines Wechsels, der noch bevorsteht: ein heute schon kleiner Kader hat eigene Meldungen.
+  if (bewegung.abgaenge.length + bewegung.vielleicht.length === 0) return [];
+  const hinweis = kaderWechselHinweis(gameState, team.teamId);
+  if (!hinweis) return [];
+  return [
+    {
+      ...basis(input),
+      itemId: `${KADER_WECHSEL_QUELLE}:${input.saveId}:${gameState.season.id}:${team.teamId}`,
+      category: "transfer",
+      severity: "warning",
+      title: "Nach dem Wechsel zu wenige Spieler",
+      description: hinweis,
+      ctaLabel: "Zum Transfermarkt",
+      targetView: "marketV2",
+      targetParams: { team: team.teamId },
+      source: KADER_WECHSEL_QUELLE,
+    },
+  ];
+}
+
+/** SAISON_KREDIT (22.12.): die Vorschau zeigt bis Saisonende ins Minus. Einmal je Saison (und je weiterem Saison-Kredit), mit dem Vorschlag in ganzen C. */
+export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!saisonKreditAktivFuer(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return [];
+  const prognose = kassenPrognose(gameState, team.teamId);
+  if (!saisonKreditFaellig(gameState, team.teamId, prognose)) return [];
+  const vorschlag = saisonKreditVorschlag(gameState, team.teamId, prognose);
+  if (!vorschlag) return [];
+  const fehlt = (Math.round(-vorschlag.tief * 10) / 10).toFixed(1).replace(".", ",");
+  return [
+    {
+      ...basis(input),
+      itemId: `saison_kredit:${input.saveId}:${gameState.season.id}:${team.teamId}:${saisonKrediteDerSaison(gameState, team.teamId).length}`,
+      category: "finance",
+      severity: "warning",
+      title: "Deine Kasse reicht nicht bis Saisonende",
+      description: `Laut Prognose fehlen bis zu ${fehlt} C. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
+      ctaLabel: "Zu den Finanzen",
+      targetView: "finances",
+      targetParams: { team: team.teamId },
+      source: "saison_kredit",
+    },
+  ];
+}
+
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
+    ...buildAbschlussMeldungen(input),
+    ...buildKasseMinusMeldung(input),
+    ...buildKaderWechselMeldung(input),
     ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildAufstiegPlayoffMeldung(input),
     ...buildWiederEinsetzbarMeldungen(input),
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),
+    ...buildSaisonKreditWarnung(input),
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
     ...buildAuslandsAngebotMeldungen(input),
+    ...buildZusageGeplatztMeldungen(input),
     ...buildAngebotMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
+    ...buildVorvertragMeldungen(input),
     ...buildKiInteresseMeldungen(input),
     ...buildScoutFundeMeldung(input),
     ...buildScoutGeruechtMeldungen(input),

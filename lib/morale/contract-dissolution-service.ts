@@ -20,9 +20,14 @@
 // Bewusst als eigener Dienst und als reine GameState-Transformation: der Verkaufspfad in
 // `transfermarkt-local-service.ts` ist ueber 3000 Zeilen und traegt Transferfenster,
 // Wiederkauf-Sperren, Board-Reaktionen und Scouting-Sichten mit sich — nichts davon gilt
-// hier. Die PREISRECHNUNG wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
+// hier.
+//
+// STEMPEL `aufloesungOhneMarktwert` (22.12., neue Spiele): kein Klub kauft den Spieler, also gibt es keinen Erloes. Das Team zahlt nur den nicht erlassenen Teil
+// des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
+import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
+import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { derivePlayerNatureDemandSignals } from "@/lib/market/contract-negotiation-preview";
@@ -30,6 +35,10 @@ import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermark
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { istVertragAmAuslaufen } from "@/lib/contracts/roster-contract-status";
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
+import { aufloesungOhneMarktwertAktivFuer } from "@/lib/resolve/aufloesung-ohne-marktwert";
+import { legeAbfindungsPlanAn, offeneSpieltageFuer, zahlungFuer, type AufloesungsZahlung } from "@/lib/finance/abfindungs-raten";
+import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 
 /** Moral-Schwelle, ab der ein Spieler ueber einen Wechsel nachdenkt (siehe getContractIntent). */
 export const DISSOLUTION_MORALE_THRESHOLD = 34;
@@ -67,6 +76,16 @@ export type ContractDissolutionOffer = {
   remainingContractLength: number;
   /** Hat der Spieler in einer frueheren Saison schon einmal gefragt? */
   previouslyDeclined: boolean;
+  /** Stempel `aufloesungOhneMarktwert`: die Annahme bringt keinen Erloes (`salePrice` 0), sie kostet nur `payableBuyout`. */
+  ohneMarktwert?: boolean;
+  /** `false`, wenn die Kasse den zahlbaren Rest nicht traegt (nur mit `ohneMarktwert`): dann bleibt der Spieler. */
+  kasseReicht?: boolean;
+  /** Stempel `vertragAufloesen`: die Kasse reicht nicht, der Rest laeuft in Raten je Spieltag. */
+  inRaten?: boolean;
+  /** Senkt eine Ablehnung wirklich die Moral? Nur mit gespeicherter Moral-Zeile (siehe `declineContractDissolution`). */
+  moralSinkt?: boolean;
+  /** Die staerksten Gruende der Unzufriedenheit, fuer die Anzeige (vom Lese-Dienst ergaenzt). */
+  gruende?: string[];
 };
 
 export type ContractDissolutionRecord = {
@@ -132,6 +151,8 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
 
   for (const rosterEntry of input.gameState.rosters) {
     if (rosterEntry.teamId !== input.teamId) continue;
+    // TRANSFER_GELD_SOFORT: wer schon bezahlt ist, wird nicht mehr aufgeloest, er gehoert dem Kaeufer.
+    if (spielerSchonBezahlt(input.gameState, rosterEntry.playerId)) continue;
     const player = playersById.get(rosterEntry.playerId);
     if (!player) continue;
 
@@ -154,6 +175,9 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
      * heisst Verlaengern oder Gehenlassen.
      */
     if (istVertragAmAuslaufen(rosterEntry)) continue;
+
+    // UNVERKAEUFLICH: eine Aufloesung waere auch ein Abgang, also wird keine angeboten.
+    if (istUnverkaeuflich(input.gameState, rosterEntry.playerId)) continue;
 
     // In derselben Saison wird nur einmal entschieden — sonst koennte man ein
     // abgelehntes Angebot beliebig oft neu aufrufen, bis der Preis passt.
@@ -184,11 +208,20 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
       waiverShare: priced.waiverShare,
       remainingContractLength: rosterEntry.contractLength ?? 0,
       previouslyDeclined: zuvorAbgelehnt,
+      moralSinkt: (input.gameState.playerMoraleState ?? []).some((entry) => entry.playerId === player.id && entry.teamId === input.teamId && entry.morale !== 0),
+      ...(priced.ohneMarktwert
+        ? vertragAufloesenAktivFuer(input.gameState)
+          ? { ohneMarktwert: true, kasseReicht: true, inRaten: !aufloesungKasseReicht(input.gameState, input.teamId, priced.payableBuyout) }
+          : { ohneMarktwert: true, kasseReicht: aufloesungKasseReicht(input.gameState, input.teamId, priced.payableBuyout) }
+        : {}),
     });
   }
 
   // Teuerster Abgang zuerst — das ist die Entscheidung, die am meisten weh tut.
-  return offers.sort((left, right) => right.salePrice - left.salePrice || left.playerId.localeCompare(right.playerId));
+  return offers.sort(
+    (left, right) =>
+      right.salePrice - left.salePrice || right.payableBuyout - left.payableBuyout || left.playerId.localeCompare(right.playerId),
+  );
 }
 
 /**
@@ -265,6 +298,19 @@ export function resolveDissolutionWaiverShare(input: {
   return clamp(grundVerzicht * charakterFaktor + zweiteAnfrage, DISSOLUTION_WAIVER_MIN, DISSOLUTION_WAIVER_MAX);
 }
 
+/** Traegt die Kasse den zahlbaren Rest? Ein Rest von 0 geht immer, auch bei Kasse im Minus (wie bei der Abgabe ohne Kaeufer). */
+export function aufloesungKasseReicht(gameState: GameState, teamId: string, payableBuyout: number): boolean {
+  const kasse = gameState.teams.find((team) => team.teamId === teamId)?.cash ?? 0;
+  return !(payableBuyout > 0 && kasse < payableBuyout);
+}
+
+/** Stempel `vertragAufloesen`: der zahlbare Rest eines Aufloesungswunschs, verteilt auf die Folgejahre (die laufende Saison zahlt er nicht), sofort oder in Raten. */
+function wunschZahlung(gameState: GameState, teamId: string, rosterEntry: RosterEntry | undefined, payableBuyout: number): AufloesungsZahlung {
+  const folge = Math.max(1, (rosterEntry?.contractLength ?? 0) - 1);
+  const jahre = [...(offeneSpieltageFuer(gameState, teamId) > 0 ? [0] : []), ...Array.from({ length: folge }, () => roundMoney(payableBuyout / folge))];
+  return zahlungFuer(gameState, gameState.teams.find((team) => team.teamId === teamId)?.cash ?? 0, jahre);
+}
+
 /**
  * Preis der Aufloesung. Nutzt dieselbe Rechnung wie der regulaere Verkauf, damit das
  * Angebot nicht von der VK-Spalte in der Spielerliste abweicht.
@@ -274,15 +320,26 @@ export function priceDissolution(
   player: Player,
   rosterEntry: RosterEntry,
   options?: { morale?: number; previouslyDeclined?: boolean },
-): { salePrice: number; openBuyout: number; waivedBuyout: number; payableBuyout: number; waiverShare: number } | null {
-  const economy = resolvePlayerEconomyContract({ player, rosterEntry });
-  const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry);
-  const salePrice = breakdown.salePrice ?? economy.marketValue ?? null;
-  if (salePrice == null || salePrice <= 0) return null;
+): {
+  salePrice: number;
+  openBuyout: number;
+  waivedBuyout: number;
+  payableBuyout: number;
+  waiverShare: number;
+  ohneMarktwert: boolean;
+} | null {
+  const ohneMarktwert = aufloesungOhneMarktwertAktivFuer(gameState);
+  let salePrice: number | null = 0;
+  if (!ohneMarktwert) {
+    const economy = resolvePlayerEconomyContract({ player, rosterEntry });
+    const breakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry);
+    salePrice = breakdown.salePrice ?? economy.marketValue ?? null;
+    if (salePrice == null || salePrice <= 0) return null;
+  }
 
   // Der offene Rest-Buyout wie beim regulaeren Verkauf: das laufende Vertragsjahr ist zum
   // Saisonende gespielt, uebrig bleiben die Folgejahre.
-  const remaining = Math.max(0, (rosterEntry.contractLength ?? 0) - 1);
+  const remaining = offeneFolgejahre(gameState, rosterEntry.contractLength);
   const openBuyout = roundMoney(remaining * (rosterEntry.salary ?? 0));
 
   const waiverShare = resolveDissolutionWaiverShare({
@@ -299,7 +356,16 @@ export function priceDissolution(
     waivedBuyout,
     payableBuyout,
     waiverShare: Number(waiverShare.toFixed(4)),
+    ohneMarktwert,
   };
+}
+
+/**
+ * Die Vertragsjahre nach der laufenden Saison. Vor der Saisonende-Alterung zaehlt die Laufzeit die laufende Saison mit (deshalb minus eins);
+ * danach ist jedes gezaehlte Jahr noch offen. Ohne die Unterscheidung kostete eine Aufloesung am Saisonende ein Jahr zu wenig.
+ */
+export function offeneFolgejahre(gameState: GameState, contractLength: number | null | undefined): number {
+  return Math.max(0, (contractLength ?? 0) - (gameState.season && hasSeasonEndContractTickApplied(gameState) ? 0 : 1));
 }
 
 type DecisionInput = {
@@ -332,8 +398,15 @@ type DecisionInput = {
  */
 export function acceptContractDissolution(input: DecisionInput): GameState {
   const { gameState, offer } = input;
+  // Stempel `aufloesungOhneMarktwert`: reicht die Kasse nicht, passiert nichts — der Spieler bleibt, ohne Log-Eintrag und ohne Moral-Abzug.
+  const immer = vertragAufloesenAktivFuer(gameState);
+  if (!immer && offer.ohneMarktwert && !aufloesungKasseReicht(gameState, offer.teamId, offer.payableBuyout)) {
+    return gameState;
+  }
 
-  const kassenwirkung = roundMoney(offer.salePrice - (offer.payableBuyout ?? 0));
+  const eintrag = gameState.rosters.find((entry) => entry.teamId === offer.teamId && entry.playerId === offer.playerId);
+  const zahlung = immer && offer.ohneMarktwert ? wunschZahlung(gameState, offer.teamId, eintrag, offer.payableBuyout ?? 0) : null;
+  const kassenwirkung = zahlung?.raten ? 0 : roundMoney(offer.salePrice - (offer.payableBuyout ?? 0));
   const teams = gameState.teams.map((team) =>
     team.teamId === offer.teamId ? { ...team, cash: roundMoney((team.cash ?? 0) + kassenwirkung) } : team,
   );
@@ -361,14 +434,20 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
     buyoutCost: offer.payableBuyout ?? 0,
     netCashImpact: kassenwirkung,
     salary: roundMoney(rosterEntry?.salary ?? 0),
-    marketValue: offer.salePrice,
+    // Ohne Erloes traegt die Historie trotzdem den Marktwert des Spielers (nicht 0).
+    marketValue: offer.ohneMarktwert
+      ? resolvePlayerEconomyContract({
+          player: gameState.players.find((player) => player.id === offer.playerId) ?? null,
+          rosterEntry: rosterEntry ?? null,
+        }).marketValue ?? 0
+      : offer.salePrice,
     remainingContractLength: 0,
     happenedAt: input.decidedAt,
   };
   const history = gameState.transferHistory ?? [];
   const transferHistory = history.some((entry) => entry.id === buchung.id) ? history : [buchung, ...history];
 
-  return {
+  const nachher: GameState = {
     ...gameState,
     teams,
     rosters,
@@ -390,6 +469,18 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
       ],
     } as GameState["seasonState"],
   };
+  return zahlung?.raten
+    ? legeAbfindungsPlanAn(nachher, {
+        id: `abfindung:${buchung.id}`,
+        teamId: offer.teamId,
+        playerId: offer.playerId,
+        playerName: offer.playerName,
+        seasonId: input.seasonId,
+        matchdayId: gameState.matchdayState?.matchdayId ?? null,
+        jahre: zahlung.raten,
+        createdAt: input.decidedAt,
+      })
+    : nachher;
 }
 
 /**

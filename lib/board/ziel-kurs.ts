@@ -13,6 +13,7 @@
  * DIE AUSWERTUNG AM SAISONENDE BLEIBT UNVERÄNDERT. Diese Datei schreibt nichts, ändert keinen Status
  * im Spielstand und nichts an Vertrauen, Druck oder Abrechnung — sie übersetzt nur für die Anzeige.
  * Am Saisonende (keine Spieltage mehr offen) gilt der gespeicherte Status 1:1.
+ * Vor dem ersten gewerteten Spieltag ist nichts „gefährdet“: der Zwischenstand ist nur der Startwert.
  *
  * Wann ist ein Ziel mitten in der Saison wirklich verloren?
  *  - Rangziele nach Tabellenpunkten (`expectation-rank`, `sport-rank-N`): wenn selbst bei allen noch
@@ -26,7 +27,7 @@
  *  noch drehen: höchstens "gefährdet".
  */
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
-import { getRemainingMatchdays } from "@/lib/board/team-season-objectives-service";
+import { getRemainingMatchdays, vorDemErstenSpieltag } from "@/lib/board/team-season-objectives-service";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { bestReachableRank, maxPointsPerMatchdayFor } from "@/lib/season/title-race";
@@ -64,6 +65,8 @@ function istMonotonErreichbar(objectiveId: string): boolean {
 
 /** Status ist hier schon ein Beweis (Zähler/Obergrenze mit eigener Erreichbarkeitsprüfung, Zusagen). */
 function statusIstBeweis(objectiveId: string): boolean {
+  // Das Vertrauen wird laufend gelesen und kann wieder steigen: „unter der Marke“ ist kein Beweis.
+  if (objectiveId === "board-confidence-budget-cut") return false;
   return (
     objectiveId === "sport-signature-wins" ||
     objectiveId === "sport-matchday-medals" ||
@@ -120,6 +123,10 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
       : info("auf-kurs", `Jetzt erfüllt, bis zum Saisonende ${offen}.`);
   }
   if (roh === "open") return info("auf-kurs", `Noch offen, bis zum Saisonende ${offen}.`);
+  // Vor dem ersten gewerteten Spieltag ist „knapp/darunter“ nur der Startwert, keine Meldung wert. Bewiesen Verlorenes bleibt stehen.
+  if (vorDemErstenSpieltag(gameState) && !(roh === "failed" && statusIstBeweis(objective.objectiveId))) {
+    return info("auf-kurs", `Noch kein Spieltag gewertet, ${offen}.`);
+  }
   if (roh === "at_risk") return info("gefaehrdet", `Knapp unter dem Ziel, ${offen} zum Aufholen.`);
 
   // roh === "failed": nur mit Beweis "verfehlt".

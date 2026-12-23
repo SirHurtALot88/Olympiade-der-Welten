@@ -2,6 +2,7 @@
  * START, SPIELSTAENDE, NEUES SPIEL (30.11.): reine Hilfen ohne React, damit Tests sie ohne Browser pruefen koennen.
  * Vorlage: public/mockups/neues-spiel-modern-30-11.html, Erklaerung: docs/design/neues-spiel-modern-30-11.md.
  */
+import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { DelegationStufe } from "@/lib/data/olyDataTypes";
 import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
 import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
@@ -28,7 +29,7 @@ export const FLOW_SCHRITTE: ReadonlyArray<{ stepId: string; titel: string; text:
   { stepId: "team_confirm", titel: "Team bestätigen", text: "welches Team zuerst" },
   { stepId: "roster_review", titel: "Kader ansehen", text: "Stärken, Lücken, Verträge" },
   { stepId: "first_transfers", titel: "Erste Transfers", text: "Markt und Draft" },
-  { stepId: "fill_roster", titel: "Kader füllen", text: "Pflichtkader 8" },
+  { stepId: "fill_roster", titel: "Kader füllen", text: `Pflichtkader ${MINDESTKADER}` },
   { stepId: "training_facilities", titel: "Training und Gebäude", text: "Ziel-Disziplin, erster Ausbau" },
   { stepId: "choose_sponsor", titel: "Sponsor wählen", text: "Vertragsart, Farb-Partner" },
   { stepId: "set_lineup", titel: "Einsatzliste", text: "Spieltag 1 aufstellen" },
@@ -104,12 +105,12 @@ export function sortiereSpielstaende(saves: SaveSummary[], spalte: SpielstandSpa
   });
 }
 
-/** Marken je Spielstand (zweite Zeile unter dem Namen): Sandbox, Test Writes, Stable Testpoint, S1-Endstand, S2-Start. */
+/** Marken je Spielstand (zweite Zeile unter dem Namen): Testspiel, Stable Testpoint, S1-Endstand, S2-Start. */
 export function spielstandMarken(s: SaveSummary): Array<{ text: string; art: "a" | "b" | "" }> {
   const meta = s.scenarioMeta;
   const marken: Array<{ text: string; art: "a" | "b" | "" }> = [];
-  if (String(meta?.scenarioType ?? "").startsWith("sandbox")) marken.push({ text: "Sandbox", art: "a" });
-  if (meta?.allowTestWrites) marken.push({ text: "Test Writes", art: "a" });
+  // Eine Marke, in Spielersprache: die Schalter heißen intern Sandbox und Test-Schreibzugriffe.
+  if (String(meta?.scenarioType ?? "").startsWith("sandbox") || meta?.allowTestWrites) marken.push({ text: "Testspiel", art: "a" });
   if (meta?.isStableTestPoint) marken.push({ text: "Stable Testpoint", art: "b" });
   if (meta?.containsFinalStandings) marken.push({ text: "S1-Endstand", art: "" });
   if (meta?.containsSeasonHistory) marken.push({ text: "Saisonhistorie", art: "" });

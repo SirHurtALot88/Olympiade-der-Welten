@@ -9,6 +9,7 @@
  * Konzept offen blieb, stehen in `docs/design/finanzen-v2-seite-18-11.md`.
  */
 
+import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import type { AlleAufEineKarteRecord, GameState, VorstandBudgetProtokollEintrag, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
@@ -74,7 +75,8 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
   if (!vorstandGespraechNeuFuer(gameState) && wert > vorher.umschichten.aktuell && lesVorstandGespraech(gameState, teamId).zusagen.some((x) => x.art === "deckel")) {
     return fehler(gameState, "gehaltsdeckel_zugesagt", "Du hast dem Vorstand einen Gehaltsdeckel zugesagt: kein Umschichten ins Gehalt in dieser Saison.");
   }
-  if (wert < 0 && !fenster(gameState)) {
+  // VORSTAND_REGLER (Chris 21.12.): Gehalt -> Transfer geht jederzeit, nicht nur im Transferfenster (gilt fuer Mensch und KI, dieselbe Funktion).
+  if (wert < 0 && !fenster(gameState) && !vorstandReglerAktivFuer(gameState)) {
     return fehler(gameState, "nur_im_fenster", "Gehalt in den Transfertopf schieben geht nur im Transferfenster.");
   }
   if (wert > vorher.umschichten.moeglichBis + 1e-9 || wert < vorher.umschichten.moeglichVon - 1e-9) {
@@ -223,7 +225,23 @@ export function beantrageAlleAufEineKarte(
   };
 }
 
-export type KiVorstandMassnahme = { art: "umschichten" | "ruecklage_anzapfen" | "alles_auf_eine_karte"; text: string; betrag?: number };
+export type KiVorstandMassnahme = {
+  art: "umschichten" | "ruecklage_anzapfen" | "alles_auf_eine_karte" | "sonderbudget_gehalt" | "freigabe_anheben";
+  text: string;
+  betrag?: number;
+};
+
+/**
+ * REGEL KI_VORSTAND_VERHANDLUNG: die KI bittet statt direkt zu buchen. Der Haken (`lib/finance/ki-vorstand-bitten.ts`) prueft wie der Mensch,
+ * nimmt hoechstens eine haltbare Gegenleistung oder den kleineren Betrag an und bucht ueber `stelleGespraechAntrag`. Ohne Haken
+ * gilt die direkte Buchung wie bisher (bit-gleich). Der Haken kommt von aussen, damit dieses Modul `vorstand-gespraech` nicht zieht.
+ */
+export type KiBittenHaken = (
+  gameState: GameState,
+  teamId: string,
+  antrag: { bitte: "alles" | "anzapf" | "sonder" | "stufe"; betrag?: number },
+  charakter: "vorsichtig" | "normal" | "aggressiv",
+) => { ok: boolean; gameState: GameState; meldung: string; betrag?: number };
 
 /** Charakter der KI aus der Risikobereitschaft des Teams: vorsichtig < 4, normal 4 bis 7, aggressiv > 7. */
 export function kiCharakter(gameState: GameState, teamId: string): "vorsichtig" | "normal" | "aggressiv" {
@@ -243,6 +261,7 @@ export function kiCharakter(gameState: GameState, teamId: string): "vorsichtig" 
 export function entscheideKiVorstandMassnahmen(
   gameState: GameState,
   teamId: string,
+  bitten?: KiBittenHaken,
 ): { gameState: GameState; massnahmen: KiVorstandMassnahme[] } {
   const massnahmen: KiVorstandMassnahme[] = [];
   let gs = gameState;
@@ -262,7 +281,16 @@ export function entscheideKiVorstandMassnahmen(
   const erw = schaetzeErwartungsRang(gs, teamId);
   const fordert = vorstandFordertAlleAufEineKarte(gs, teamId);
   const wille = (charakter === "aggressiv" && ambition >= 7 && (stand.vertrauen ?? 0) >= 5 && erw.rang <= 4 && rosterCount <= sollKader) || fordert;
-  if (wille) {
+  // Verhandlung: hoechstens EINE Bitte je Saison und Team (gebucht), danach nur noch die Toepfe (Umschichten).
+  const schonGebeten = bitten != null && lesVorstandGespraech(gs, teamId).protokoll.some((p) => p.ausgang === "zustimmung");
+  if (wille && bitten && !fordert) {
+    if (!schonGebeten) {
+      const b = bitten(gs, teamId, { bitte: "alles" }, charakter);
+      if (b.ok) {
+        return { gameState: b.gameState, massnahmen: [{ art: "alles_auf_eine_karte", text: b.meldung }] };
+      }
+    }
+  } else if (wille) {
     const r = beantrageAlleAufEineKarte(
       gs,
       teamId,
@@ -285,25 +313,63 @@ export function entscheideKiVorstandMassnahmen(
     const t = stand.investition;
     const gehaltBindet = g.frei < t.frei * 0.35;
     if (gehaltBindet && t.frei > 1) {
-      const betrag = r2(Math.min(stand.umschichten.moeglichBis * anteil, t.frei * 0.5));
+      const betrag = r2(Math.min(stand.umschichten.moeglichBis * anteil, (t.frei * 0.5) / stand.umschichten.verhaeltnis));
       if (betrag > 0.25) {
         const r = setzeUmschichtung(gs, teamId, betrag);
         if (r.ok) {
           gs = r.gameState;
-          massnahmen.push({ art: "umschichten", text: `Transfer -> Gehalt: ${betrag.toFixed(1)} C (Gehaltstopf bindet zuerst)`, betrag });
+          massnahmen.push({ art: "umschichten", text: `Transfer -> Gehalt: ${(betrag * stand.umschichten.verhaeltnis).toFixed(1)} C Transfer = ${betrag.toFixed(1)} C Gehalt (Gehaltstopf bindet zuerst)`, betrag });
         }
       }
     }
   }
 
   // 3) Ruecklage anzapfen: nur aggressive Teams, nur unter Soll.
+  let gebeten = schonGebeten;
   if (charakter === "aggressiv" && rosterCount < sollKader) {
     const stand2 = berechneVorstandBudgetStand(gs, teamId);
     if (stand2.ruecklageAnzapfen.moeglich > 0.5 && stand2.investition.frei < stand2.herleitung.ruecklageZiel) {
-      const r = zapfeRuecklageAn(gs, teamId, stand2.ruecklageAnzapfen.bereitsAngezapft + stand2.ruecklageAnzapfen.moeglich);
-      if (r.ok) {
-        gs = r.gameState;
-        massnahmen.push({ art: "ruecklage_anzapfen", text: r.meldung, betrag: r.stand?.ruecklageAnzapfen.bereitsAngezapft });
+      if (bitten) {
+        if (!gebeten) {
+          const b = bitten(gs, teamId, { bitte: "anzapf", betrag: stand2.ruecklageAnzapfen.moeglich }, charakter);
+          if (b.ok) {
+            gs = b.gameState;
+            gebeten = true;
+            massnahmen.push({ art: "ruecklage_anzapfen", text: b.meldung, betrag: b.betrag });
+          }
+        }
+      } else {
+        const r = zapfeRuecklageAn(gs, teamId, stand2.ruecklageAnzapfen.bereitsAngezapft + stand2.ruecklageAnzapfen.moeglich);
+        if (r.ok) {
+          gs = r.gameState;
+          massnahmen.push({ art: "ruecklage_anzapfen", text: r.meldung, betrag: r.stand?.ruecklageAnzapfen.bereitsAngezapft });
+        }
+      }
+    }
+  }
+
+  // 4) Nur mit Verhandlung: Sonderbudget Gehalt und Freigabe anheben, hoechstens eine gebuchte Bitte je Saison.
+  if (bitten && !gebeten && charakter !== "vorsichtig") {
+    const stand3 = berechneVorstandBudgetStand(gs, teamId);
+    const g3 = stand3.gehalt;
+    const t3 = stand3.investition;
+    const gehaltKnapp = g3.frei < t3.frei * 0.35;
+    if (stand3.gedeckelt && !stand3.alleAufEineKarte.aktiv && gehaltKnapp && g3.gesperrt >= 0.5) {
+      const betrag = Math.floor(g3.gesperrt * (charakter === "aggressiv" ? 1 : 0.5) * 2) / 2;
+      if (betrag >= 0.5) {
+        const b = bitten(gs, teamId, { bitte: "sonder", betrag }, charakter);
+        if (b.ok) {
+          gs = b.gameState;
+          gebeten = true;
+          massnahmen.push({ art: "sonderbudget_gehalt", text: b.meldung, betrag: b.betrag });
+        }
+      }
+    }
+    if (!gebeten && charakter === "aggressiv" && ambition >= 8 && rosterCount < sollKader && gehaltKnapp && t3.frei < stand3.herleitung.ruecklageZiel) {
+      const b = bitten(gs, teamId, { bitte: "stufe" }, charakter);
+      if (b.ok) {
+        gs = b.gameState;
+        massnahmen.push({ art: "freigabe_anheben", text: b.meldung });
       }
     }
   }

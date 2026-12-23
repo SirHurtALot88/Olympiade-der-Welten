@@ -1,3 +1,8 @@
+import { auslandKlubName, istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
+import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
+import { weltSpielerStand } from "@/lib/schatten/schatten-anzeige";
+import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { saisonBildFuerSpieler } from "@/lib/training/zuwachs-quellen-spieler";
 import type { ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
@@ -10,7 +15,6 @@ import {
   type PlayerBoardTrustRenewalPolicy,
 } from "@/lib/ai/player-board-trust-service";
 import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
-import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import { kartenSichtVon, type KartenSicht } from "@/lib/resolve/schiri-karten";
@@ -50,7 +54,7 @@ import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-type
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
-import { abloeseAnzeige, abloeseFuer, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
+import { abloeseAnzeige, abloeseFuer, abloeseImNebel, type AbloeseAnzeige } from "@/lib/market/abloese-modell";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import {
   clampTransferHistoryToCurrentSeason,
@@ -158,6 +162,12 @@ import {
   type PlayerPotentialAxisStatus,
   type PlayerTrainingRouteImpact,
 } from "@/lib/foundation/player-potential-display-service";
+import { scoutSpannenAktivFuer } from "@/lib/resolve/scout-spannen";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { attributSpanne, spanneMitte } from "@/lib/scouting/scout-spanne";
+import { SCOUT_ACHSEN_MIT_SPANNE, scoutSichtFuer, type ScoutSicht } from "@/lib/scouting/scout-sicht";
 import {
   buildOrganicSeasonProgression,
   buildProjectedSeasonTrainingAccumulatorOverrides,
@@ -175,6 +185,8 @@ import {
   type PlayerDevelopmentLevelupModel,
 } from "@/lib/training/training-levelup-service";
 import type { PlayerProgressionForecast } from "@/lib/training/training-plan-types";
+import { achsenWert } from "@/lib/foundation/achsen-schnitt";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 
 type PlayerDrawerAxisCard = {
   id: "pow" | "spe" | "men" | "soc";
@@ -246,6 +258,10 @@ export type PlayerDrawerHistoryRow = {
 };
 
 export type PlayerDetailDrawerData = {
+  /** AUSLANDS-DIREKTKAUF: nur bei Spielern eines Auslandsklubs gesetzt. Unsere Ledger kennen sie nicht; `saison` kommt aus der Auslandswertung. */
+  ausland?: { saison: { einsaetze: number; pp: number } | null } | null;
+  /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
@@ -383,7 +399,7 @@ export type PlayerDetailDrawerData = {
     isUnavailable: boolean;
     blocker: "player_injured_unavailable" | null;
     /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): gesetzt, wenn der Spieler wegen Rot oder fuenf Gelber gesperrt ist (nicht verletzt). */
-    gesperrt?: { grund: "rot" | "gelb5" } | null;
+    gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" } | null;
     lastRoll: {
       fatigueBefore: number;
       riskPercent: number;
@@ -413,6 +429,8 @@ export type PlayerDetailDrawerData = {
     value: number | null;
     ratingLabel: string | null;
     rangeLabel: string | null;
+    /** Scouting-Spanne: Mitte für die Farbe (die Noten F bis S+ gibt es bei Fremden nicht mehr). */
+    spannenMitte?: number | null;
   }>;
   baselineAttributeDeltas: Array<{
     key: string;
@@ -422,6 +440,8 @@ export type PlayerDetailDrawerData = {
     delta: number | null;
     source: string | null;
   }>;
+  /** Scouting-Spannen (Stempel `scoutSpannen`) eines fremden Spielers; `null` beim eigenen und in Spielen ohne die Regel. */
+  scoutSpannen?: PlayerDrawerScoutSpannen | null;
   /** Saisonstart je Attribut (Stand vor dem ersten gebuchten Spieltag der Saison), `null` solange keiner gebucht ist. */
   saisonStartAttribute?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
   axisCards: PlayerDrawerAxisCard[];
@@ -655,8 +675,6 @@ export type PlayerDetailDrawerData = {
   support?: PlayerSupportSicht | null;
   /** KARTEN (16.12., lib/resolve/schiri-karten.ts): Gelb, Zeitstrafe, Rot und Sperren der Schiedsrichter, Saison und Karriere; `null`, solange der Spieler nie eine Karte hatte. */
   karten?: KartenSicht | null;
-  /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
-  achievements?: AchievementsModell;
   ratingWarnings: string[];
 };
 
@@ -748,6 +766,53 @@ function buildRawAttributeStats(
     { key: "spirit", label: "Spirit", value: stats?.spirit ?? null, ratingLabel: ratings?.spiritRating ?? null },
     { key: "torment", label: "Torment", value: stats?.torment ?? null, ratingLabel: ratings?.tormentRating ?? null },
   ];
+}
+
+export type PlayerDrawerScoutSpannen = ScoutSicht;
+
+/**
+ * Die Spannen des Profils. Die wahren Werte für Stärke und Potenzial stehen in der Skala, in der das Profil sie zeigt (Stärke der Welt,
+ * Potenzial aus denselben gestauchten Decken wie beim eigenen Spieler).
+ */
+function baueDrawerScoutSpannen(gameState: GameState, teamId: string, player: Player): PlayerDrawerScoutSpannen {
+  const skala = staerkeSkalaFuer(gameState);
+  return scoutSichtFuer(gameState, teamId, player, { staerke: skala?.jeSpieler.get(player.id) ?? null, potenzial: scoutPotenzialWert(gameState, player) });
+}
+
+/** Wert = Mitte der Spanne (nur zum Sortieren und Färben, gezeigt wird die Spanne); alles, was den wahren Wert verriete, fällt weg. */
+function maskiereDisziplinenFuerSpannen(
+  zeilen: PlayerDetailDrawerData["disciplineValues"],
+  spannen: PlayerDrawerScoutSpannen,
+): PlayerDetailDrawerData["disciplineValues"] {
+  return zeilen.map((zeile) => {
+    const spanne = spannen.disziplinen[zeile.id];
+    return {
+      ...zeile,
+      value: spanne ? Math.round((spanne.von + spanne.bis) / 2) : null,
+      rank: null,
+      currentDisciplineValues: null,
+      lastSeasonDisciplineValues: null,
+      disciplineDelta: null,
+      upgradeDelta: null,
+    };
+  });
+}
+
+function buildSpannenAttributeStats(gameState: GameState, player: Player, spannen: PlayerDrawerScoutSpannen, teamId: string) {
+  return buildRawAttributeStats(player).map((row) => {
+    const attribut = row.key as PlayerGeneratorAttributeName;
+    const spanne =
+      row.value != null ? attributSpanne({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), attribut, wert: row.value, stand: spannen.wissen[attribut] ?? "unbekannt" }) : null;
+    return {
+      ...row,
+      revealed: spanne != null,
+      revealLevel: spanne ? 1 : 99,
+      value: spanne?.exakt ? row.value : null,
+      ratingLabel: null,
+      rangeLabel: spanne && !spanne.exakt ? `${spanne.von}–${spanne.bis}` : null,
+      spannenMitte: spanne && !spanne.exakt ? spanneMitte(spanne) : null,
+    };
+  });
 }
 
 function buildAttributeStats(
@@ -1030,10 +1095,10 @@ function buildCoreAxisRankMaps(players: Player[], rankPoolPlayerIds?: string[] |
   const rankPoolSet = rankPoolPlayerIds != null ? new Set(rankPoolPlayerIds.filter(Boolean)) : null;
   const rankedPlayers = rankPoolSet ? players.filter((player) => rankPoolSet.has(player.id)) : players;
   return {
-    pow: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: player.coreStats.pow ?? null }))),
-    spe: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: player.coreStats.spe ?? null }))),
-    men: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: player.coreStats.men ?? null }))),
-    soc: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: player.coreStats.soc ?? null }))),
+    pow: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: achsenWert(player, "pow") }))),
+    spe: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: achsenWert(player, "spe") }))),
+    men: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: achsenWert(player, "men") }))),
+    soc: buildSharedRankMap(rankedPlayers.map((player) => ({ playerId: player.id, value: achsenWert(player, "soc") }))),
   };
 }
 
@@ -1181,7 +1246,7 @@ function sumAxisAllTimePoints(
 }
 
 function buildAxisCards(input: {
-  player: Pick<Player, "id" | "coreStats">;
+  player: Pick<Player, "id" | "coreStats" | "attributeSheetStats">;
   playerRating: PlayerRatingContractRow | null;
   seasonPerformance?: ReturnType<typeof buildPlayerSeasonPerformance> | null;
   coreAxisRankMaps: ReturnType<typeof buildCoreAxisRankMaps>;
@@ -1196,7 +1261,7 @@ function buildAxisCards(input: {
       id: "pow",
       label: "POW",
       tone: "power",
-      value: input.player.coreStats.pow ?? null,
+      value: achsenWert(input.player, "pow"),
       valueRank: input.coreAxisRankMaps.pow.get(input.player.id) ?? null,
       seasonPoints: input.playerRating?.ppPow ?? input.seasonPerformance?.pointsByArea.pow ?? null,
       seasonPointsRank: input.playerRating?.ppPowRank ?? input.axisRankContext?.current?.pow ?? null,
@@ -1207,7 +1272,7 @@ function buildAxisCards(input: {
       id: "spe",
       label: "SPE",
       tone: "speed",
-      value: input.player.coreStats.spe ?? null,
+      value: achsenWert(input.player, "spe"),
       valueRank: input.coreAxisRankMaps.spe.get(input.player.id) ?? null,
       seasonPoints: input.playerRating?.ppSpe ?? input.seasonPerformance?.pointsByArea.spe ?? null,
       seasonPointsRank: input.playerRating?.ppSpeRank ?? input.axisRankContext?.current?.spe ?? null,
@@ -1218,7 +1283,7 @@ function buildAxisCards(input: {
       id: "men",
       label: "MEN",
       tone: "mental",
-      value: input.player.coreStats.men ?? null,
+      value: achsenWert(input.player, "men"),
       valueRank: input.coreAxisRankMaps.men.get(input.player.id) ?? null,
       seasonPoints: input.playerRating?.ppMen ?? input.seasonPerformance?.pointsByArea.men ?? null,
       seasonPointsRank: input.playerRating?.ppMenRank ?? input.axisRankContext?.current?.men ?? null,
@@ -1229,7 +1294,7 @@ function buildAxisCards(input: {
       id: "soc",
       label: "SOC",
       tone: "social",
-      value: input.player.coreStats.soc ?? null,
+      value: achsenWert(input.player, "soc"),
       valueRank: input.coreAxisRankMaps.soc.get(input.player.id) ?? null,
       seasonPoints: input.playerRating?.ppSoc ?? input.seasonPerformance?.pointsByArea.soc ?? null,
       seasonPointsRank: input.playerRating?.ppSocRank ?? input.axisRankContext?.current?.soc ?? null,
@@ -2026,8 +2091,8 @@ function buildTransferHistory(gameState: GameState, playerId: string) {
       happenedAt: entry.happenedAt,
       fromTeamId: entry.fromTeamId ?? null,
       toTeamId: entry.toTeamId ?? null,
-      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? entry.fromTeamId) : null,
-      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? entry.toTeamId) : null,
+      fromTeamName: entry.fromTeamId ? (teamNamesById.get(entry.fromTeamId) ?? auslandKlubName(entry.fromTeamId) ?? entry.fromTeamId) : null,
+      toTeamName: entry.toTeamId ? (teamNamesById.get(entry.toTeamId) ?? auslandKlubName(entry.toTeamId) ?? entry.toTeamId) : null,
       fee: entry.fee ?? null,
       salary: entry.salary ?? null,
       marketValue: entry.marketValue ?? null,
@@ -2112,25 +2177,25 @@ function buildBoardTrust(input: {
   const axisCandidates = [
     {
       axis: "pow",
-      value: input.player.coreStats.pow ?? null,
+      value: achsenWert(input.player, "pow"),
       expectedAxisRank: input.coreAxisRankMaps.pow.get(input.player.id) ?? null,
       actualAxisPpsRank: input.playerRating?.ppPowRank ?? null,
     },
     {
       axis: "spe",
-      value: input.player.coreStats.spe ?? null,
+      value: achsenWert(input.player, "spe"),
       expectedAxisRank: input.coreAxisRankMaps.spe.get(input.player.id) ?? null,
       actualAxisPpsRank: input.playerRating?.ppSpeRank ?? null,
     },
     {
       axis: "men",
-      value: input.player.coreStats.men ?? null,
+      value: achsenWert(input.player, "men"),
       expectedAxisRank: input.coreAxisRankMaps.men.get(input.player.id) ?? null,
       actualAxisPpsRank: input.playerRating?.ppMenRank ?? null,
     },
     {
       axis: "soc",
-      value: input.player.coreStats.soc ?? null,
+      value: achsenWert(input.player, "soc"),
       expectedAxisRank: input.coreAxisRankMaps.soc.get(input.player.id) ?? null,
       actualAxisPpsRank: input.playerRating?.ppSocRank ?? null,
     },
@@ -2165,6 +2230,11 @@ function buildBoardTrust(input: {
   };
 }
 
+/** Deutsches Komma in Anzeigetexten mit Zahlen („Pot 4–5★ (P3.5★)“ -> „P3,5★“). */
+function mitKomma(text: string | null | undefined): string | null {
+  return text == null ? null : text.replace(/(\d)\.(\d)/g, "$1,$2");
+}
+
 export function buildPlayerDrawerDataFromGameState(input: {
   gameState: GameState;
   playerId: string;
@@ -2181,7 +2251,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
    */
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
-  const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !input.fogErzwingen;
+  // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {
     return null;
@@ -2190,6 +2261,11 @@ export function buildPlayerDrawerDataFromGameState(input: {
   const rosterEntry = resolveRosterEntry(input.gameState.rosters, input.playerId, input.activePlayerId);
   const team = resolveTeam(input.gameState.teams, rosterEntry);
   const scoutingTeamId = input.manageableTeamIds?.[0] ?? null;
+  // Scouting-Spannen (Stempel `scoutSpannen`, nur neue Spiele): fremde Spieler zeigen Spannen aus dem Attribut-Wissen, auch ohne Nebel-Schalter.
+  const nurSpannen =
+    scoutSpannenAktivFuer(input.gameState) && scoutingTeamId != null && !(rosterEntry && (input.manageableTeamIds ?? []).includes(rosterEntry.teamId));
+  const nebelErzwungen = Boolean(input.fogErzwingen) || nurSpannen;
+  const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !nebelErzwungen;
   const facilityScoutingLevel = scoutingTeamId
     ? getFacilityLevel(getTeamFacilityState(input.gameState, scoutingTeamId), "scouting_office")
     : 0;
@@ -2225,8 +2301,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
     manageableTeamIds: input.manageableTeamIds ?? null,
     scoutingLevel,
     isOnViewingTeamRoster: Boolean(rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId),
-    ignoreDebug: input.fogErzwingen,
+    ignoreDebug: nebelErzwungen,
   });
+  const scoutSpannen = nurSpannen ? baueDrawerScoutSpannen(input.gameState, scoutingTeamId!, player) : null;
   const traitView =
     attributeVisibility === "exact"
       ? {
@@ -2277,7 +2354,12 @@ export function buildPlayerDrawerDataFromGameState(input: {
     attributeVisibility,
   );
   // MARKTWERT-MODELL (M3): im neuen Modell zeigt das Profil den Marktwert des Betrachters (fuer alle genau, auch fremde); sonst der Vertrag wie bisher.
-  const economy = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  const economyMitMw = player.marktwertAnzeige ? { ...economyVertrag, marketValue: player.marktwertAnzeige.von } : economyVertrag;
+  // AUSLANDS-DIREKTKAUF: was der Klub einst gezahlt hat, weiss niemand (sonst stuende dort der genaue Marktwert als Ersatz).
+  const economy = rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { ...economyMitMw, purchasePrice: null, purchasePriceSource: "missing_source" as const } : economyMitMw;
+  // Startdraft (Stempel `draftGehaltSpanne`): freie Spieler zeigen auch im Profil nur die Gehaltsspanne wie im Draft-Brett und in der Scout-Mappe.
+  const draftGehalt =
+    !rosterEntry && scoutingTeamId != null ? draftGehaltSpanneVon(input.gameState, scoutingTeamId, player, grundGehaltFuer(input.gameState, player) ?? 0) : null;
   // T-025: boardTrust ist eine interne AI-Bewertung (nutzt u. a. exakte marketValue/salary als
   // Input) und wird bei nicht-exakter Visibility komplett unterdrückt statt maskierter Werte
   // durchzureichen.
@@ -2385,9 +2467,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
   // Freigabe, damit die per-Attribut-Max-Potenziale zum Prüfen sichtbar sind — sonst
   // hängt exaktes Potenzial am Scouting-Büro-Level ≥ 5 (frischer Save hat das nicht).
   // Sobald echter Fog-of-War zurückkommt, greift wieder das Facility-Gate.
-  const revealExactOwnedPotential =
+  const revealExactOwnedPotential = !nurSpannen && (
     debugExakt ||
-    (attributeVisibility === "exact" ? ownedPotentialRevealsExact(facilityScoutingLevel) : true);
+    (attributeVisibility === "exact" ? ownedPotentialRevealsExact(facilityScoutingLevel) : true));
   /**
    * DER NETTO-FORECAST DES PROFILS IST DERSELBE WIE IN DER TRAININGSLISTE.
    *
@@ -2413,7 +2495,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
    * Deshalb zieht das Profil hier nach — eine Groesse, eine Zahl, eine Quelle.
    */
   const seasonOrganicForecast =
-    team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY)
+    !nurSpannen && team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY)
       ? buildOrganicSeasonProgression({
           gameState: input.gameState,
           player,
@@ -2466,7 +2548,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     ? buildProjectedClassPreview(normalizedAttributes, player.className, input.gameState.seasonState.adminBalancingConfig)
     : null;
   const potentialDisplay =
-    team && team.humanControlled !== false
+    !nurSpannen && team && team.humanControlled !== false
       ? buildPlayerPotentialDisplaySnapshot({
           gameState: input.gameState,
           player,
@@ -2513,7 +2595,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
   // Kumulierte Saison-Forecast — nur für eigene Spieler (dieselbe Sichtbarkeitsregel wie
   // seasonOrganicForecast), da sie die volle organische Progression projiziert.
   const seasonTrainingForecast =
-    team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY)
+    !nurSpannen && team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY)
       ? buildPlayerSeasonTrainingForecast({
           gameState: input.gameState,
           player,
@@ -2521,7 +2603,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         })
       : null;
   // Herkunft des Zuwachses (21.12.): gleiche Sichtbarkeit wie die Saison-Prognose, eigene Rechnung mit dem Ziel der Buchung.
-  const saisonBild = team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY) ? saisonBildFuerSpieler(input.gameState, player.id) : null;
+  const saisonBild = !nurSpannen && team && rosterEntry && (team.humanControlled !== false || DEBUG_FORCE_PLAYER_VISIBILITY) ? saisonBildFuerSpieler(input.gameState, player.id) : null;
   const zuwachsQuellen = saisonBild?.prognose ?? null;
   // Was der Attribut-Forecast in den DISZIPLINEN bedeutet. Haengt am selben Sichtbarkeitsgatter
   // wie `seasonTrainingForecast` — ohne Forecast gibt es hier nichts zu uebersetzen.
@@ -2538,14 +2620,26 @@ export function buildPlayerDrawerDataFromGameState(input: {
     input.gameState.matchdayState.matchdayId,
   );
   const recovery = playerTeamId ? calculateTeamRecovery(input.gameState, playerTeamId) : null;
-  const injuryRiskBand = getInjuryRiskBand(availability.fatigue ?? player.fatigue ?? 0);
+  const injuryRiskBand = getInjuryRiskBand(availability.fatigue ?? player.fatigue ?? 0, verletzungsQuoteWirksam(input.gameState, input.gameState.matchdayState.matchdayId));
   const performancePenaltyPercent = getFatiguePerformancePenaltyPercent(availability.fatigue ?? player.fatigue ?? 0);
   // Vorgezogen (statt inline im Return-Objekt), damit `buildAxisCards` die
   // All-Time-PPs je Achse aus denselben Diszi-Werten summieren kann, die
   // auch die Achsen-KPI-Karten/Disziplinen-Mini-Bars im Player-Profil
   // speisen — keine zweite Datenquelle.
-  const disciplineValues =
-    attributeVisibility === "scouted" && !debugExakt
+  const disciplineValues = scoutSpannen
+    ? maskiereDisziplinenFuerSpannen(
+        buildDisciplineValuesFromPlayer(
+          player,
+          input.gameState.disciplines,
+          seasonPerformance,
+          latestArchivedPerformance,
+          input.gameState,
+          disciplineGlobalRankMaps,
+          input.disciplineRankOverride,
+        ),
+        scoutSpannen,
+      )
+    : attributeVisibility === "scouted" && !debugExakt
       ? buildScoutedDisciplineValuesFromPlayer({
           gameState: input.gameState,
           player,
@@ -2586,9 +2680,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
     scoutingLevel,
     effectiveScoutingLevel,
     revealConfidencePct,
-    axisStarsDisplay: starSnapshot?.revealedCurrentStars.displayLabel ?? null,
+    axisStarsDisplay: nurSpannen ? null : starSnapshot?.revealedCurrentStars.displayLabel ?? null,
     potentialStarsDisplay: revealExactOwnedPotential
-      ? starSnapshot?.revealedPotentialStars.displayLabel ?? null
+      ? mitKomma(starSnapshot?.revealedPotentialStars.displayLabel)
       : null,
     potentialGapStars: revealExactOwnedPotential ? starSnapshot?.potentialGap ?? null : null,
     potentialOverallStars:
@@ -2598,8 +2692,9 @@ export function buildPlayerDrawerDataFromGameState(input: {
             potentialDisplay.potentialOverallStars,
           )
         : null,
-    currentOverallStars:
-      starSnapshot?.revealedCurrentStars.overall ?? currentAxisStars.overall ?? null,
+    currentOverallStars: nurSpannen
+      ? null
+      : starSnapshot?.revealedCurrentStars.overall ?? currentAxisStars.overall ?? null,
     potentialOverallDelta: revealExactOwnedPotential ? potentialDisplay?.potentialOverallDelta ?? null : null,
     potentialOverallDeltaSourceLabel: revealExactOwnedPotential
       ? potentialDisplay?.potentialOverallDeltaSourceLabel ?? null
@@ -2611,13 +2706,14 @@ export function buildPlayerDrawerDataFromGameState(input: {
     hiddenPositiveTraitCount: traitView.hiddenPositiveTraitCount,
     hiddenNegativeTraitCount: traitView.hiddenNegativeTraitCount,
     preferredDisciplineIdsVisible: attributeVisibility === "exact" || Boolean(traitView.disclosure?.preferredDisciplinesVisible),
-    pow: player.coreStats.pow ?? null,
-    spe: player.coreStats.spe ?? null,
-    men: player.coreStats.men ?? null,
-    soc: player.coreStats.soc ?? null,
-    ovr: playerRating?.ovrNormalized ?? null,
-    ovrRank: playerRating?.ovrRank ?? null,
-    ovrDelta: buildMetricDelta(playerRating?.ovrNormalized ?? null, previousHistoryRow?.ovr ?? null),
+    pow: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "pow"),
+    spe: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "spe"),
+    men: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "men"),
+    soc: nurSpannen && SCOUT_ACHSEN_MIT_SPANNE ? null : achsenWert(player, "soc"),
+    scoutSpannen,
+    ovr: nurSpannen ? null : playerRating?.ovrNormalized ?? null,
+    ovrRank: nurSpannen ? null : playerRating?.ovrRank ?? null,
+    ovrDelta: nurSpannen ? null : buildMetricDelta(playerRating?.ovrNormalized ?? null, previousHistoryRow?.ovr ?? null),
     ovrDeltaSourceLabel: previousHistoryRow?.ovr != null ? `Vergleich zu ${previousHistoryRow.seasonName}` : null,
     ovrSourceLabel:
       playerRating?.sourceStatus.normalizedOvr === "ready"
@@ -2651,15 +2747,17 @@ export function buildPlayerDrawerDataFromGameState(input: {
     // Spieler-Tabelle/History. Vorher stand `annualSalary` (z. B. konstante
     // 60 bei geformten Verträgen) vorne, was Drawer UND den neuen Hero-Chip
     // falsch (bzw. per Kontext-Fallback "—") anzeigen ließ.
-    salary: economy.salary ?? economy.annualSalary,
+    salary: draftGehalt ? null : economy.salary ?? economy.annualSalary,
+    gehaltSpanne: draftGehalt,
     salarySource: economy.salarySource,
-    normalSalary: economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
+    normalSalary: draftGehalt ? null : economy.expectedSalary ?? getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary ?? null,
     normalSalarySource:
       economy.expectedSalary != null
         ? "calculated_expected"
         : getSeasonZeroEconomyForPlayer(input.gameState, player.id)?.salary != null
           ? "season_0_baseline"
           : "calculated_expected",
+    ausland: rosterEntry && istAuslandKlubId(rosterEntry.teamId) ? { saison: weltSpielerStand(input.gameState, player.id) } : null,
     purchasePrice: economy.purchasePrice,
     purchasePriceSource: economy.purchasePriceSource,
     contractLength: economy.contractLength,
@@ -2741,8 +2839,12 @@ export function buildPlayerDrawerDataFromGameState(input: {
     injuryHistoryRows,
     form: player.form ?? null,
     potential: maskedPotential.potential,
-    scoutPotential: maskedPotential.scoutPotential,
-    developmentInsight: buildPlayerDevelopmentInsight({
+    // Anzeige auf Deutsch: „4,2 Sterne“ statt „4.2 Sterne“ (nur der Text, gerechnet wird mit `scoutRating`).
+    // Unter den Scouting-Spannen steht das Potenzial nur als Spanne (`scoutSpannen.potenzial`), die alte Bandbreite verriete die Mitte.
+    scoutPotential: !nurSpannen && maskedPotential.scoutPotential
+      ? { ...maskedPotential.scoutPotential, starRating: mitKomma(maskedPotential.scoutPotential.starRating) ?? "-" }
+      : null,
+    developmentInsight: nurSpannen ? null : buildPlayerDevelopmentInsight({
       gameState: input.gameState,
       player,
       currentRating: progressionForecast.currentAbilityRating,
@@ -2752,13 +2854,15 @@ export function buildPlayerDrawerDataFromGameState(input: {
     organicProgression: player.lastOrganicProgression ?? null,
     classHistory: player.classHistory ?? [],
     attributeVisibility,
-    attributeStats: applyOrganicAttributeFallback(
-      buildAttributeStats(player, attributeVisibility, scoutingLevel, {
-        saveId: getGameStateScoutingSeed(input.gameState),
-        playerId: player.id,
-      }),
-      seasonOrganicForecast?.attributesBefore,
-    ),
+    attributeStats: scoutSpannen
+      ? buildSpannenAttributeStats(input.gameState, player, scoutSpannen, scoutingTeamId!)
+      : applyOrganicAttributeFallback(
+          buildAttributeStats(player, attributeVisibility, scoutingLevel, {
+            saveId: getGameStateScoutingSeed(input.gameState),
+            playerId: player.id,
+          }),
+          seasonOrganicForecast?.attributesBefore,
+        ),
     baselineAttributeDeltas: buildBaselineAttributeDeltas(player, input.gameState, progressionEvents),
     saisonStartAttribute: baueSaisonStartAttribute(player, input.gameState),
     axisCards: maskAxisCardsForVisibility(
@@ -2771,7 +2875,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
         disciplineValues,
       }),
       attributeVisibility,
-      { preserveCoreStats: !rosterEntry && attributeVisibility === "scouted" },
+      { preserveCoreStats: !rosterEntry && attributeVisibility === "scouted" && !(nurSpannen && SCOUT_ACHSEN_MIT_SPANNE) },
     ),
     disciplineValues,
     progressionForecast,
@@ -2796,10 +2900,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
           ? (buildExpectedSellValueForRosterEntry(input.gameState, player, rosterEntry)?.grossSalePrice ?? economy.marketValue)
           : economy.marketValue,
-      // Richtpreis der Ablöse (P1a): wie der Verkaufswert nur für den eigenen Spieler; Fremde zeigen nur den Marktwert.
+      // Richtpreis der Ablöse (P1a). `team` ist der Verein des Spielers, die Zeile steht also auch bei Fremden; im Marktwert-Nebel darum als Spanne.
       abloese:
         rosterEntry && team?.teamId && rosterEntry.teamId === team.teamId
-          ? abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry))
+          ? abloeseImNebel(abloeseAnzeige(abloeseFuer(input.gameState, player, rosterEntry), vertragsEndSaison(input.gameState, rosterEntry)), player.marktwertAnzeige)
           : null,
     },
     transferHistory: buildTransferHistory(input.gameState, player.id),
@@ -2809,7 +2913,6 @@ export function buildPlayerDrawerDataFromGameState(input: {
     ovrLigaVerlauf: buildOvrLigaVerlauf(input.gameState, player.id),
     support: buildPlayerSupport(input.gameState, player.id),
     karten: kartenSichtVon(input.gameState, player.id, input.gameState.matchdayState?.matchdayId ?? null),
-    achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };
 }
@@ -2924,7 +3027,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
             id: "pow",
             label: "POW",
             tone: "power",
-            value: rosterPlayer?.coreStats.pow ?? null,
+            value: achsenWert(rosterPlayer, "pow"),
             valueRank: null,
             seasonPoints: null,
             seasonPointsRank: null,
@@ -2935,7 +3038,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
             id: "spe",
             label: "SPE",
             tone: "speed",
-            value: rosterPlayer?.coreStats.spe ?? null,
+            value: achsenWert(rosterPlayer, "spe"),
             valueRank: null,
             seasonPoints: null,
             seasonPointsRank: null,
@@ -2946,7 +3049,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
             id: "men",
             label: "MEN",
             tone: "mental",
-            value: rosterPlayer?.coreStats.men ?? null,
+            value: achsenWert(rosterPlayer, "men"),
             valueRank: null,
             seasonPoints: null,
             seasonPointsRank: null,
@@ -2957,7 +3060,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
             id: "soc",
             label: "SOC",
             tone: "social",
-            value: rosterPlayer?.coreStats.soc ?? null,
+            value: achsenWert(rosterPlayer, "soc"),
             valueRank: null,
             seasonPoints: null,
             seasonPointsRank: null,
@@ -3079,10 +3182,10 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     hiddenPositiveTraitCount: legacyTraitView.hiddenPositiveTraitCount,
     hiddenNegativeTraitCount: legacyTraitView.hiddenNegativeTraitCount,
     preferredDisciplineIdsVisible: attributeVisibility === "exact",
-    pow: catalogPlayer?.coreStats.pow ?? rosterPlayer?.coreStats.pow ?? null,
-    spe: catalogPlayer?.coreStats.spe ?? rosterPlayer?.coreStats.spe ?? null,
-    men: catalogPlayer?.coreStats.men ?? rosterPlayer?.coreStats.men ?? null,
-    soc: catalogPlayer?.coreStats.soc ?? rosterPlayer?.coreStats.soc ?? null,
+    pow: achsenWert(catalogPlayer ?? rosterPlayer, "pow"),
+    spe: achsenWert(catalogPlayer ?? rosterPlayer, "spe"),
+    men: achsenWert(catalogPlayer ?? rosterPlayer, "men"),
+    soc: achsenWert(catalogPlayer ?? rosterPlayer, "soc"),
     ovr: playerRating?.ovrNormalized ?? null,
     ovrRank: playerRating?.ovrRank ?? null,
     ovrDelta: null,
@@ -3134,8 +3237,8 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
       injuryStatus: rosterPlayer?.injuryStatus ?? "healthy",
       injuryUntilMatchday: rosterPlayer ? rosterPlayer.injuryUntilMatchday ?? null : null,
       injuryRiskPercent: rosterPlayer?.injuryRiskPercent ?? 0,
-      injuryRiskBand: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0).label : "none",
-      injuryRiskLabel: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0).uiLabel : "kein Risiko",
+      injuryRiskBand: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0, verletzungsQuoteWirksam(input.context.gameState)).label : "none",
+      injuryRiskLabel: rosterPlayer ? getInjuryRiskBand(rosterPlayer.fatigue ?? catalogPlayer?.fatigue ?? 0, verletzungsQuoteWirksam(input.context.gameState)).uiLabel : "kein Risiko",
       performancePenaltyPercent: getFatiguePerformancePenaltyPercent(
         rosterPlayer?.fatigue ?? catalogPlayer?.fatigue ?? 0,
       ),

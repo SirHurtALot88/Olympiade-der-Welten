@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { applyPlannedFormCardsToModifiers, normalizeLineupModifiers } from "@/lib/foundation/form-board-plan-service";
@@ -13,62 +10,6 @@ import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-type
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
-
-const read = (relativePath: string) => readFileSync(join(process.cwd(), relativePath), "utf8");
-
-/**
- * Formplan: die Team-Power-Kachel ist raus, Push-Ziele sind rein.
- *
- * Team-Power konnte auf diesem Screen gar nichts planen — Powers werden am
- * Spieltag in der Einsatzliste aktiviert, ein Zukunfts-Plan existiert fuer sie
- * im Datenmodell nicht. Die Kachel zeigte also nur ein Kontingent an einem Ort,
- * an dem geplant werden soll. Die Intensitaet IST dagegen pro Spieltag planbar
- * und ist die eigentliche Entscheidung neben den Karten: Push kostet Fatigue und
- * Strain, man muss sich aussuchen, wo man pusht.
- */
-describe("Formplan-Panel: Team-Power raus, Push-Ziele rein", () => {
-  const panel = read("app/foundation/legacy-lineup-lab/FormBoardPanel.tsx");
-
-  it("rendert keine Team-Power-Kachel mehr", () => {
-    expect(panel).not.toContain("legacy-lineup-form-resource is-power");
-    expect(panel).not.toContain("teamPowerBudget");
-    expect(panel).not.toContain("getTeamPowerCategoryLabel");
-    // Auch der Hinweistext, der die Kachel als reine Anzeige entschuldigt hat.
-    expect(panel).not.toContain("Team-Power wird am Spieltag in der Taktik aktiviert");
-  });
-
-  it("fuehrt die drei Stufen in einer Quelle und in fester Reihenfolge", () => {
-    expect(panel).toContain("const FORM_PLAN_INTENSITY_STAGES");
-    const order = [...panel.matchAll(/id: "(conserve|normal|push)"/g)].map(([, id]) => id);
-    expect(order.slice(0, 3)).toEqual(["conserve", "normal", "push"]);
-    expect(panel).toContain('label: "Schonen"');
-    expect(panel).toContain('label: "Normal"');
-    expect(panel).toContain('label: "Vollgas"');
-  });
-
-  it("bietet je Spieltag-Seite einen Schalter und zaehlt die Rest-Saison im Cockpit", () => {
-    expect(panel).toContain("legacy-lineup-form-board-cell-intensity");
-    expect(panel).toContain("setFormPlanIntensity({");
-    // Nochmal auf die aktive Stufe = Plan wieder offen.
-    expect(panel).toContain("intensity: isActive ? null : stage.id");
-    // Cockpit-Bilanz zaehlt nur, was noch kommt.
-    expect(panel).toContain("const intensityPlanBudget");
-    expect(panel).toContain("entry.matchdayIndex < currentMatchdayIndex");
-  });
-
-  it("laesst gespielte Spieltage nur noch lesen", () => {
-    expect(panel).toContain("legacy-lineup-form-board-cell-intensity is-past");
-  });
-
-  it("bringt die Stufen-Farben als Tokens mit", () => {
-    const css = read("app/globals.css");
-    expect(css).toContain(".legacy-lineup-form-intensity-button.is-push.is-active");
-    expect(css).toContain(".legacy-lineup-form-intensity-button.is-conserve.is-active");
-    expect(css).toContain(".legacy-lineup-form-intensity-chip.is-push");
-    // Die alte Team-Power-Regel im Cockpit ist mit umgezogen.
-    expect(css).not.toContain(".legacy-lineup-form-resource.is-power ");
-  });
-});
 
 /**
  * Der Plan ist eine SAAT, kein Zwang: er faellt in den Entwurf, solange dort noch

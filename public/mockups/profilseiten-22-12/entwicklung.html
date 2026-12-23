@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Entwicklung · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Entwicklung" im Spielerprofil (Chris, 22.12.): wie der Spieler wächst und warum.
+  Formel aus PR 3053: Zuwachs = (Training + Leistung + Grundentwicklung) × Alter × Potenzial.
+  ?fremd=1     fremder Spieler: Potenzial und Obergrenzen nur als Spanne, Rechnung verdeckt
+  Alle Zahlen sind Beispielwerte (Fall „19 Jahre, Blitz, Stärke 54, Potenzial 73, viel Einsatz, Training mittel"
+  aus /mnt/project-files/training-formel/zahlen.md). Doku: docs/design/profilseiten-22-12.md
+-->
+<link rel="stylesheet" href="basis.css">
+<style>
+:root { --q-t: #f4e6c4; --q-l: #c58cf0; --q-g: #7a869c; }
+.seite { grid-template-rows: auto auto minmax(0, 1fr); }
+.gesamt { grid-template-columns: 1.15fr 1.15fr 1fr 1fr 1.25fr 1.15fr 1.15fr 1.1fr; }
+/* Die Rechnung */
+.rech { background: var(--tafel); border: 1px solid var(--linie); border-radius: .55rem; padding: .55rem .9rem .6rem; display: grid; grid-template-columns: auto 1fr; gap: 1.1rem; align-items: center; }
+.rech h2 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 1.3rem; color: var(--creme); line-height: 1.1; }
+.rech h2 small { display: block; font-family: var(--schrift-zahl); font-style: normal; font-weight: 500; font-size: .85rem; color: var(--leise); margin-top: .2rem; }
+.formel { display: flex; align-items: stretch; gap: .45rem; }
+.formel .op { align-self: center; font-size: 1.6rem; font-weight: 700; color: var(--stumm); width: 1rem; text-align: center; flex: none; }
+.formel .kl { align-self: center; font-size: 3.2rem; font-weight: 500; color: #4c566b; line-height: .8; flex: none; margin-top: -.3rem; }
+.fb { flex: 1 1 0; min-width: 0; border: 1px solid var(--linie); border-radius: .4rem; padding: .35rem .65rem .4rem; border-top: 3px solid var(--fbf, var(--linie-2)); cursor: help; }
+.fb .w { font-size: 1.7rem; font-weight: 700; line-height: 1.12; display: flex; align-items: baseline; gap: .35rem; white-space: nowrap; }
+.fb .w small { font-size: .85rem; font-weight: 600; color: var(--leise); }
+.fb .wie { color: var(--leise); font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .1rem; }
+.fb.erg { flex: 1.25 1 0; border-color: var(--stufe-gruen); border-top-color: var(--stufe-gruen); background: rgba(98,211,148,.08); }
+.fb.erg .w { color: var(--stufe-gruen); }
+.haupt { display: grid; grid-template-columns: minmax(0, 1075fr) minmax(0, 715fr); gap: .7rem; min-height: 0; }
+.rechts { display: grid; grid-template-rows: 14.2rem 11.6rem minmax(0, 1fr); gap: .7rem; min-height: 0; }
+.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; min-height: 0; }
+.zwei .tafel, .rechts > .tafel { padding: .5rem .75rem .55rem; }
+.zwei .tafel h2 { font-size: 1.12rem; }
+.zwei .tafel > header { margin-bottom: .3rem; }
+/* Attribut-Tabelle */
+.st .z.ber > span { background: rgba(244,230,196,.045); font-weight: 700; border-top: 1px solid var(--linie-2); }
+.st .z.ber > span.li { letter-spacing: .1em; font-size: .86rem; }
+.st .z > span.li.attr { padding-left: 1rem; }
+.st .kp > span .qs { display: inline-block; width: .55rem; height: .55rem; border-radius: .12rem; margin-right: .3rem; align-self: center; }
+.spur { position: relative; width: 100%; height: .62rem; overflow: visible; background: rgba(244,230,196,.07); border-radius: .2rem; }
+.spur i { position: absolute; top: 0; bottom: 0; border-radius: .2rem; }
+.spur .alt { background: #46506a; }
+.spur .neu { background: var(--stufe-gruen); }
+.spur .kommt { background: repeating-linear-gradient(90deg, rgba(98,211,148,.55) 0 3px, transparent 3px 6px); }
+.spur u { position: absolute; top: -.25rem; bottom: -.25rem; width: 0; border-left: 2px solid var(--creme); }
+.spur u.band { border: 0; background: rgba(244,230,196,.28); border-radius: .15rem; }
+.brm { font-weight: 700; }
+.brm.frei { color: var(--stumm); font-weight: 500; }
+/* Verlauf */
+.vg { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: repeat(20, 1fr); gap: .25rem; padding-top: 1.1rem; }
+.vg .s { display: flex; flex-direction: column; align-items: center; min-width: 0; height: 100%; }
+.vg .s .raum { flex: 1; width: 100%; display: flex; flex-direction: column-reverse; align-items: center; border-bottom: 1px solid var(--linie-2); min-height: 0; }
+.vg .s .raum i { width: 64%; display: block; }
+.vg .s .raum i:last-child { border-radius: .2rem .2rem 0 0; }
+.vg .s.offen .raum i { opacity: .28; }
+.vg .s .nr { font-size: .7rem; color: var(--stumm); font-weight: 700; margin-top: .15rem; }
+.vg .s.heute .nr { color: var(--gold); }
+.vg svg { position: absolute; left: 0; right: 0; top: 1.1rem; width: 100%; height: calc(100% - 2.2rem); pointer-events: none; overflow: visible; }
+.vg .marke { position: absolute; font-weight: 700; font-size: .85rem; transform: translate(-50%, -135%); white-space: nowrap; background: var(--tafel); padding: 0 .25rem; border-radius: .2rem; }
+.leg { display: flex; gap: .8rem; color: var(--leise); font-size: .76rem; align-items: center; white-space: nowrap; }
+.leg i { display: inline-block; width: .6rem; height: .6rem; border-radius: .12rem; margin-right: .25rem; vertical-align: -.05rem; }
+/* Alterskurve */
+.ak { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(19, 1fr); gap: .14rem; padding-top: 1rem; }
+.ak .s { display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+.ak .s .nr { white-space: nowrap; }
+.ak .s .raum { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--linie-2); position: relative; min-height: 0; }
+.ak .s .raum i { width: 78%; background: #46506a; border-radius: .15rem .15rem 0 0; display: block; min-height: 1px; }
+.ak .s.ich .raum i { background: var(--gold); }
+.ak .s.ab .raum i { background: rgba(238,69,64,.55); }
+.ak .s .raum b { position: absolute; top: -1rem; left: 0; font-size: .8rem; color: var(--gold); white-space: nowrap; }
+.ak .s .nr { font-size: .68rem; color: var(--stumm); font-weight: 700; margin-top: .12rem; }
+.ak .s.ich .nr { color: var(--gold); }
+/* Potenzial */
+.pt { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr) 2.4rem 2.6rem; gap: .5rem .5rem; align-items: center; font-size: .95rem; margin-top: .1rem; }
+.pt .lab { display: flex; align-items: center; font-weight: 700; }
+.pt b { text-align: right; }
+.pt .moe { text-align: right; color: var(--leise); }
+.pt .kopfz { font-size: .7rem; color: var(--stumm); font-weight: 700; letter-spacing: .08em; text-align: right; }
+.ww { grid-template-columns: minmax(0, 1fr) 2.8rem 3.5rem 3.5rem 2.9rem; }
+.ww .kp > span { font-size: .68rem; letter-spacing: .02em; }
+.ww .z > span { height: 1.6rem; }
+.dz { grid-template-columns: minmax(0, 1fr) 2.5rem 3rem 3.3rem 4.3rem; }
+.dz .z > span { height: 1.6rem; }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script>
+const FREMD = !!P.get("fremd");
+rahmen("Entwicklung", "Saison 9 · Spieltag<b>14 / 20</b>", FREMD ? "Fremder Spieler · Cold Steel" : "8 von 14 im Kader");
+// Die Rechnung des Beispiels (Stärke-Punkte je Saison): (1,21 + 0,73 + 0,22) × 1,72 × 1,3 × 1,0 = 4,8
+const R = { t: 1.21, l: 0.73, g: 0.22, alter: 1.72, tempo: 1.3, pot: 1.0 };
+const MAL = R.alter * R.tempo * R.pot, ANTEIL = 13 / 20;
+const START_ST = 54.0, POT = 73;
+// Attribute: [Name, Bereich, Saisonstart, Obergrenze, Zuwachs ganze Saison aus Training, Leistung, Grundentwicklung, Zuwachs der Vorsaison]
+const A = [
+  ["Power", "POW", 48, 81, 5.6, 3.8, 0.5, 6.1], ["Health", "POW", 66, 84, 1.4, 1.0, 0.5, 3.2], ["Determination", "POW", 62, 78, 1.9, 1.2, 0.5, 4.4],
+  ["Stamina", "SPE", 58, 72, 1.6, 2.1, 0.5, 5.0], ["Speed", "SPE", 55, 62, 0.0, 0.2, 0.1, 2.6], ["Dexterity", "SPE", 50, 66, 0.0, 0.9, 0.5, 1.9],
+  ["Awareness", "MEN", 57, 62, 0.0, 0.1, 0.1, 3.3], ["Intelligence", "MEN", 46, 61, 0.0, 0.3, 0.3, 0.8], ["Will", "MEN", 64, 82, 2.1, 1.2, 0.5, 4.9],
+  ["Charisma", "SOC", 44, 60, 0.0, 0.3, 0.5, 1.1], ["Spirit", "SOC", 60, 80, 0.0, 0.8, 0.5, 2.7], ["Torment", "SOC", 38, 87, 19.8, 7.5, 1.3, 16.8],
+].map(([name, ber, start, decke, t, l, g, vor]) => {
+  const r1 = (x) => +x.toFixed(1);
+  const bt = r1(t * ANTEIL), bl = r1(l * ANTEIL), bg = r1(g * ANTEIL), jetzt = r1(start + bt + bl + bg), ende = r1(start + t + l + g), luft = r1(decke - jetzt);
+  return { name, ber, start, decke, t: bt, l: bl, g: bg, jetzt, d: r1(jetzt - start), ende, luft, vor, bremse: luft >= 10 ? 1 : Math.max(.05, .05 + .95 * (luft - 1) / 9) };
+});
+const mittel = (L, f) => L.reduce((x, a) => x + f(a), 0) / L.length;
+const ST = { start: START_ST, jetzt: mittel(A, (a) => a.jetzt), ende: mittel(A, (a) => a.ende), t: mittel(A, (a) => a.t), l: mittel(A, (a) => a.l), g: mittel(A, (a) => a.g), vor: mittel(A, (a) => a.vor) };
+const stufeAttr = (x) => stufeWert(x, [75, 68, 62, 50, 44, 38]);
+const spanne = (x, b = 5) => `${Math.floor((x - b + 1) / 5) * 5}–${Math.ceil((x + b - 1) / 5) * 5}`;
+const Q = { t: "var(--q-t)", l: "var(--q-l)", g: "var(--q-g)" };
+const NAME = "Munara", BRK = dVon("Breaking");
+
+// Spur: von 30 bis 90. Grau = Saisonstart, grün = diese Saison dazu, gestrichelt = Prognose, Strich = Obergrenze
+const X = (v) => Math.max(0, Math.min(100, ((v - 30) / 60) * 100));
+const spur = (a) => `<div class="spur"${tip(`${a.name}: Weg zur Obergrenze`, [["Saisonstart", de(a.start)], ["Jetzt", de(a.jetzt)], ["Prognose Saisonende", FREMD ? "nicht bekannt" : de(a.ende)], ["Obergrenze", FREMD ? spanne(a.decke) : a.decke], ["Luft nach oben", FREMD ? "nicht bekannt" : de(a.luft)]], FREMD ? "Bei fremden Spielern zeigt das Scouting die Obergrenze nur als Spanne." : a.luft < 10 ? "Unter 10 Punkten Luft bremst die Obergrenze den Zuwachs." : "")}><i class="alt" style="left:0;width:${X(a.start)}%"></i><i class="neu" style="left:${X(a.start)}%;width:${X(a.jetzt) - X(a.start)}%"></i>${FREMD ? `<u class="band" style="left:${X(a.decke - 5)}%;width:${X(a.decke + 5) - X(a.decke - 5)}%"></u>` : `<i class="kommt" style="left:${X(a.jetzt)}%;width:${X(a.ende) - X(a.jetzt)}%"></i><u style="left:${X(a.decke)}%"></u>`}</div>`;
+const tipQuelle = (a) => tip(`${a.name}: Zuwachs seit Saisonstart`, [[`<i style="background:${Q.t}" class="qs"></i>Training (Ziel Breaking, mittel)`, vz(a.t)], [`<i style="background:${Q.l}" class="qs"></i>Leistung (12 Einsätze)`, vz(a.l)], [`<i style="background:${Q.g}" class="qs"></i>Grundentwicklung`, vz(a.g)], ["Gesamt", vz(a.d), 1]], BRK.w[ATTR.indexOf(a.name)] === 0 ? "Breaking, die Trainings-Disziplin, braucht dieses Attribut nicht." : `In Breaking, der Trainings-Disziplin, zählt ${a.name} ${BRK.w[ATTR.indexOf(a.name)]} %.${a.name === "Torment" ? " Torment hat am meisten Luft nach oben, darum wächst es am stärksten." : ""}`);
+
+const SP = [
+  ["name", "Attribut", "li", (a) => a.name, (a) => a.name, 9],
+  null,
+  ["vor", "Saison 8", "", (a) => delta(a.vor), (a) => a.vor, 4.4],
+  ["start", "Start", "", (a) => de(a.start), (a) => a.start, 3.3],
+  ["jetzt", "Jetzt", "", (a) => wk(de(a.jetzt), stufeAttr(a.jetzt)), (a) => a.jetzt, 3.8],
+  ["d", "± Saison", "", (a) => `<span${FREMD ? "" : tipQuelle(a)}><b>${delta(a.d)}</b></span>`, (a) => a.d, 4.6],
+  null,
+  ["t", `<i class="qs" style="background:${Q.t}"></i>Training`, "", (a) => FREMD ? nix : a.t ? vz(a.t) : nix, (a) => a.t, 4.2],
+  ["l", `<i class="qs" style="background:${Q.l}"></i>Leistung`, "", (a) => FREMD ? nix : a.l ? vz(a.l) : nix, (a) => a.l, 4.2],
+  ["g", `<i class="qs" style="background:${Q.g}"></i>Grund`, "", (a) => FREMD ? nix : a.g ? vz(a.g) : nix, (a) => a.g, 3.7],
+  null,
+  ["spur", "30 · · · · · · · · · · · · · · · · 60 · · · · · · · · · · · · · · · · 90", "mi", (a) => spur(a), (a) => a.jetzt, 17],
+  ["decke", "Obergrenze", "", (a) => FREMD ? `<span class="wk leer">${spanne(a.decke)}</span>` : `<b>${a.decke}</b>`, (a) => a.decke, 5.4],
+  ["luft", "Luft", "", (a) => FREMD ? nix : de(a.luft), (a) => a.luft, 3.2],
+  ["bremse", "Bremse", "", (a) => FREMD ? nix : a.bremse >= 1 ? `<span class="brm frei">frei</span>` : `<span class="brm ${a.bremse < .5 ? "ab" : ""}" style="${a.bremse >= .5 ? "color:var(--stufe-orange)" : ""}"${tip(`${a.name} wird gebremst`, [["Luft zur Obergrenze", de(a.luft)], ["Vom Zuwachs kommt an", `${de(a.bremse * 100, 0)} %`]], "Ab 10 Punkten Abstand wird gebremst, bei 1 Punkt kommen nur noch 5 % an. Beim Training geht der Rest verloren, bei Leistung und Grundentwicklung wandert er zu Attributen mit Luft.")}>${de(a.bremse * 100, 0)} %</span>`, (a) => a.bremse, 4],
+  null,
+  ["ende", "Saisonende", "", (a) => FREMD ? nix : `<span class="wk leer" style="border-color:${FARBE[stufeAttr(a.ende)]};color:${FARBE[stufeAttr(a.ende)]}">${de(a.ende)}</span>${delta(+(a.ende - a.start).toFixed(1))}`, (a) => a.ende, 7.4],
+];
+const GRUPPEN = [["", 1, 1], ["Bisher", 4], ["Woher der Zuwachs kommt", 3], ["Weg zur Obergrenze", 4], ["Prognose", 1]];
+let SORT = null;
+function attrTabelle() {
+  let h = `<div class="gr">` + GRUPPEN.map(([n, c, leer], i) => `<span class="ul${leer ? " leer" : ""}" style="--n:${c}">${n}</span>${i < GRUPPEN.length - 1 ? `<span class="leer" style="--n:1"></span>` : ""}`).join("") + `</div>`;
+  h += `<div class="kp">` + SP.map((sp) => sp ? `<span class="${sp[2]}${SORT && SORT.k === sp[0] ? ` sort${SORT.hoch ? " hoch" : ""}` : ""}" data-k="${sp[0]}"${sp[0] === "spur" ? ` style="font-size:.6rem;letter-spacing:0;justify-content:space-between;color:var(--stumm)"` : ""}>${sp[0] === "spur" ? "<span>30</span><span>45</span><span>60</span><span>75</span><span>90</span>" : sp[1]}</span>` : `<span></span>`).join("") + `</div>`;
+  const best = {};
+  for (const k of ["d", "jetzt", "vor"]) best[k] = Math.max(...A.map((a) => a[k]));
+  const zeile = (a, kl = "") => `<div class="z ${kl}">` + SP.map((sp) => { if (!sp) return `<span class="lk"></span>`; const inh = sp[3](a), b = best[sp[0]] != null && a[sp[0]] === best[sp[0]] && !kl; return `<span class="${sp[2]}${sp[0] === "name" && !kl ? " attr" : ""} t">${b ? `<span class="best">${inh}</span>` : inh}</span>`; }).join("") + `</div>`;
+  const berZeile = (ber, L) => { const m = (f) => +mittel(L, f).toFixed(1);
+    const o = { name: `<i class="ach" style="background:${ACHSE[ber]}"></i>${ber}`, vor: delta(m((a) => a.vor)), start: de(m((a) => a.start)), jetzt: de(m((a) => a.jetzt)), d: delta(m((a) => a.d)), t: FREMD ? "" : vz(m((a) => a.t)), l: FREMD ? "" : vz(m((a) => a.l)), g: FREMD ? "" : vz(m((a) => a.g)), spur: "", decke: FREMD ? spanne(m((a) => a.decke)) : de(m((a) => a.decke)), luft: FREMD ? "" : de(m((a) => a.luft)), bremse: "", ende: FREMD ? "" : `${de(m((a) => a.ende))}${delta(+(m((a) => a.ende) - m((a) => a.start)).toFixed(1))}` };
+    return `<div class="z ber">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${o[sp[0]] ?? ""}</span>` : `<span class="lk"></span>`).join("") + `</div>`; };
+  if (!SORT) for (const ber of ["POW", "SPE", "MEN", "SOC"]) { const L = A.filter((a) => a.ber === ber); h += berZeile(ber, L) + L.map((a) => zeile(a)).join(""); }
+  else { const sp0 = SP.find((x) => x && x[0] === SORT.k); h += [...A].sort((a, b) => { const x = sp0[4](a), y = sp0[4](b); return (x < y ? -1 : x > y ? 1 : 0) * (SORT.hoch ? 1 : -1); }).map((a) => zeile(a)).join(""); }
+  const o = { name: "Stärke<small>Schnitt der 12</small>", vor: delta(+ST.vor.toFixed(1)), start: de(ST.start), jetzt: wk(de(ST.jetzt), stufeStaerke(ST.jetzt)), d: delta(+(ST.jetzt - ST.start).toFixed(1)), t: FREMD ? nix : vz(ST.t, 2), l: FREMD ? nix : vz(ST.l, 2), g: FREMD ? nix : vz(ST.g, 2), spur: "", decke: FREMD ? `<span class="wk leer">${spanne(POT)}</span>` : `<b>${POT}</b>`, luft: FREMD ? nix : de(POT - ST.jetzt), bremse: FREMD ? nix : `<span class="brm frei">frei</span>`, ende: FREMD ? nix : `<span class="wk leer" style="border-color:${FARBE[stufeStaerke(ST.ende)]};color:${FARBE[stufeStaerke(ST.ende)]}">${de(ST.ende)}</span>${delta(+(ST.ende - ST.start).toFixed(1))}` };
+  h += `<div class="z summe">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${o[sp[0]] ?? ""}</span>` : `<span class="lk"></span>`).join("") + `</div>`;
+  return h;
+}
+
+// Verlauf der Saison: je Spieltag ein Stapel (Training, Leistung, Grund), Linie = Stärke
+const PPT = [1.4, 0.9, 2.1, 0.6, 1.7, 0, 1.2, 0.8, 2.4, 1.0, 1.5, 0.7, 0.8];
+const TAGE = Array.from({ length: 20 }, (_, i) => { const t = ST.t / 13 * (i < 13 ? 1 : 1), g = ST.g / 13, l = i < 13 ? ST.l * PPT[i] / 15.1 : (R.l * MAL) / 20; return { n: i + 1, t: i < 13 ? t : (R.t * MAL) / 20, l, g: i < 13 ? g : (R.g * MAL) / 20, offen: i >= 13, pp: PPT[i] }; });
+function verlaufTafel() {
+  const max = Math.max(...TAGE.map((d) => d.t + d.l + d.g)) * 1.08;
+  let kum = ST.start; const pkt = [[0, ST.start]];
+  for (const d of TAGE) { kum += d.t + d.l + d.g; d.kum = kum; pkt.push([d.n, kum]); }
+  const lo = 53.6, hi = 59.4, px = (n) => (n - .5) / 20 * 100, py = (v) => 100 - (v - lo) / (hi - lo) * 100;
+  const linie = (L) => L.map(([n, v]) => `${px(n)},${py(v)}`).join(" ");
+  const fest = pkt.slice(1, 14), offen = pkt.slice(13);
+  const stapel = TAGE.map((d) => `<div class="s${d.offen ? " offen" : ""}${d.n === 14 ? " heute" : ""}"${FREMD ? "" : tip(`Spieltag ${d.n}${d.offen ? " (Prognose)" : ""}`, [[`<i class="qs" style="background:${Q.t}"></i>Training`, vz(d.t, 2)], [`<i class="qs" style="background:${Q.l}"></i>Leistung${d.offen ? "" : d.pp ? ` (${de(d.pp)} PP)` : " (kein Einsatz)"}`, vz(d.l, 2)], [`<i class="qs" style="background:${Q.g}"></i>Grundentwicklung`, vz(d.g, 2)], ["Stärke danach", de(d.kum, 2), 1]])}><div class="raum"><i style="height:${d.t / max * 100}%;background:${Q.t}"></i><i style="height:${d.l / max * 100}%;background:${Q.l}"></i><i style="height:${d.g / max * 100}%;background:${Q.g}"></i></div><span class="nr t">${d.n}</span></div>`).join("");
+  const marke = (n, v, farbe) => `<span class="marke t" style="left:${px(n)}%;top:calc(1.1rem + (100% - 2.2rem) * ${py(v) / 100});color:${farbe}">${de(v)}</span>`;
+  return `<section class="tafel"><header><h2>Verlauf der Saison</h2><span class="leg"><span><i style="background:${Q.t}"></i>Training</span><span><i style="background:${Q.l}"></i>Leistung</span><span><i style="background:${Q.g}"></i>Grund</span><span style="color:var(--stufe-gruen)">━ Stärke</span></span><div class="chips"><span class="an">Saison 9</span><span>Laufbahn</span></div></header>
+  <div class="vg">${stapel}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${linie(fest)}" fill="none" stroke="var(--stufe-gruen)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${FREMD ? "" : `<polyline points="${linie(offen)}" fill="none" stroke="var(--stufe-gruen)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" opacity=".8"/>`}</svg>${marke(1, pkt[1][1], "var(--leise)")}${marke(13, pkt[13][1], "var(--stufe-gruen)")}${FREMD ? "" : marke(20, pkt[20][1], "var(--stufe-gruen)")}</div></section>`;
+}
+
+// Alterskurve (Regel-Verlauf aus PR 3053), Marke am heutigen Alter
+const KURVE = [[18, 1.75], [21, 1.65], [24, 1.55], [26, 1.5], [28, 1.4], [30, .75], [32, .1], [34, .02], [36, .01]];
+const faktor = (a) => { for (let i = 1; i < KURVE.length; i++) if (a <= KURVE[i][0]) { const [a0, f0] = KURVE[i - 1], [a1, f1] = KURVE[i]; return f0 + (f1 - f0) * (a - a0) / (a1 - a0); } return .01; };
+function alterTafel() {
+  const s = Array.from({ length: 19 }, (_, i) => 18 + i).map((a) => `<div class="s${a === 19 ? " ich" : a >= 30 ? " ab" : ""}"${tip(`Mit ${a} Jahren`, [["Lernfaktor des Alters (Regelverlauf)", `× ${de(faktor(a), 2)}`], ...(FREMD ? [] : [["mal Lerntempo Blitz", `× ${de(faktor(a) * R.tempo, 2)}`]]), ...(a >= 30 ? [["Altersabbau", "setzt ein"]] : [])])}><div class="raum"><i style="height:${faktor(a) / 1.85 * 100}%"></i>${a === 19 && !FREMD ? `<b class="t">× ${de(R.alter, 2)}</b>` : ""}</div><span class="nr t">${a % 3 === 0 || a === 19 ? a : ""}</span></div>`).join("");
+  return `<section class="tafel"><header><h2>Alter</h2><small>${FREMD ? "Verlauf nur als Wort bekannt" : "19 Jahre · bestes Lernalter"}</small></header><div class="ak">${s}</div></section>`;
+}
+
+function potenzialTafel() {
+  const z = ["POW", "SPE", "MEN", "SOC"].map((b) => { const L = A.filter((a) => a.ber === b), j = mittel(L, (a) => a.jetzt), s = mittel(L, (a) => a.start), dk = mittel(L, (a) => a.decke);
+    return `<span class="lab"><i class="ach" style="background:${ACHSE[b]}"></i>${b}</span><div class="spur"${tip(`${b}: heute und möglich`, L.map((a) => [a.name, `${de(a.jetzt)} von ${FREMD ? spanne(a.decke) : a.decke}`]))}><i class="alt" style="left:0;width:${X(s)}%"></i><i class="neu" style="left:${X(s)}%;width:${X(j) - X(s)}%"></i>${FREMD ? `<u class="band" style="left:${X(dk - 5)}%;width:${X(dk + 5) - X(dk - 5)}%"></u>` : `<u style="left:${X(dk)}%"></u>`}</div><b class="t">${de(j)}</b><span class="moe t">${FREMD ? spanne(dk) : de(dk)}</span>`; }).join("");
+  const ges = `<span class="lab">Stärke</span><div class="spur"${tip("Potenzialbremse der Stärke", [["Stärke jetzt", de(ST.jetzt)], ["Potenzial", FREMD ? spanne(POT) : POT], ["Luft", FREMD ? "nicht bekannt" : de(POT - ST.jetzt)], ["Bremse ab 8 Punkten Luft, also ab", FREMD ? "nicht bekannt" : de(POT - 8, 0)], ["Faktor heute", FREMD ? "nicht bekannt" : "× 1,00"]], "Luft 5: × 0,63 · Luft 4: × 0,5 · Luft 2: × 0,25 · Luft 0: kein Zuwachs mehr.")}><i class="alt" style="left:0;width:${X(ST.start)}%"></i><i class="neu" style="left:${X(ST.start)}%;width:${X(ST.jetzt) - X(ST.start)}%"></i>${FREMD ? `<u class="band" style="left:${X(POT - 5)}%;width:${X(POT + 5) - X(POT - 5)}%"></u>` : `<i style="left:${X(POT - 8)}%;width:${X(POT) - X(POT - 8)}%;background:rgba(247,154,62,.35)"></i><u style="left:${X(POT)}%"></u>`}</div><b class="t">${de(ST.jetzt)}</b><span class="moe t">${FREMD ? spanne(POT) : POT}</span>`;
+  return `<section class="tafel"><header><h2>Potenzial</h2><small>${FREMD ? "Spanne aus dem Scouting" : `Luft ${de(POT - ST.jetzt)} · keine Bremse`}</small></header><div class="pt"><span></span><span></span><span class="kopfz">JETZT</span><span class="kopfz">MÖGLICH</span>${ges}${z}</div></section>`;
+}
+
+// Was wäre wenn: Fälle aus zahlen.md (PR 3053) für genau diesen Spieler
+const WW = [["Viel Einsatz · hart", 5.3, 3.5, 1.5, 0.4], ["Viel Einsatz · mittel", 4.8, 2.7, 1.7, 0.5, 1], ["Viel Einsatz · leicht", 4.2, 2.1, 1.8, 0.5], ["Wenig Einsatz · hart", 4.9, 4.2, 0.3, 0.5], ["Wenig Einsatz · leicht", 2.9, 2.2, 0.4, 0.5], ["Starke Leistung", 5.2, 2.5, 2.5, 0.4], ["Schwache Leistung", 3.9, 2.8, 0.7, 0.5]];
+function wennTafel() {
+  return `<section class="tafel"><header><h2>Was wäre, wenn</h2><small>Zuwachs der Stärke je Saison</small></header><div class="dt ww"><div class="kp"><span class="li">Fall</span><span>Gesamt</span><span><i class="qs" style="background:${Q.t};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Training</span><span><i class="qs" style="background:${Q.l};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Leistung</span><span><i class="qs" style="background:${Q.g};display:inline-block;width:.5rem;height:.5rem;margin-right:.2rem"></i>Grund</span></div>${WW.map((w) => `<div class="z${w[5] ? " ich" : ""}"${tip(w[0], [["Training", vz(w[2])], ["Leistung", vz(w[3])], ["Grundentwicklung", vz(w[4])], ["Stärke je Saison", vz(w[1]), 1]], w[5] ? "So läuft es gerade." : "Bei etwa +5 greift die weiche Tempogrenze, dort rücken die Fälle zusammen.")}><span class="li">${w[0]}</span><span class="t"><b class="auf">${vz(w[1])}</b></span><span class="t">${de(w[2])}</span><span class="t">${de(w[3])}</span><span class="t">${de(w[4])}</span></div>`).join("")}</div></section>`;
+}
+
+// Eignung = Gewichte der Disziplin × Attribute; Platz im Kader zum Saisonstart und jetzt sind Beispielwerte
+const DZ = [["Mini DM", 5, 3], ["Breaking", 6, 3], ["Fechten", 11, 9], ["Football", 6, 5], ["Spurt", 8, 6], ["Hockey", 7, 5], ["Eiskunst", 12, 12]].map(([n, k0, k1]) => { const d = dVon(n); return [d, +eignungAus(A.map((a) => a.start), d).toFixed(1), +eignungAus(A.map((a) => a.jetzt), d).toFixed(1), k0, k1]; });
+function disziplinTafel() {
+  return `<section class="tafel"><header><h2>Was es bringt</h2><small>Eignung seit Saisonstart</small></header><div class="dt dz"><div class="kp"><span class="li">Disziplin</span><span>Start</span><span>Jetzt</span><span>±</span><span>im Kader</span></div>${DZ.map(([d, e0, e1, k0, k1]) => `<div class="z"${tip(`${d.name}: woher das Plus kommt`, [...d.w.map((g, i) => [ATTR[i], g, A[i]]).filter((x) => x[1] > 0 && x[2].d > 0).map(([n, g, a]) => [`${n} ${vz(a.d)} × ${g} %`, vz(g * a.d / 100, 2)]).sort((x, y) => parseFloat(y[1].replace(",", ".")) - parseFloat(x[1].replace(",", "."))).slice(0, 5), ["Eignung seit Saisonstart", vz(e1 - e0), 1], ["Platz im Kader", k0 === k1 ? `Nr. ${k1}` : `Nr. ${k0} → Nr. ${k1}`]], k1 <= d.slots && k0 > d.slots ? `Neu unter den besten ${d.slots}: Stammplatz in ${d.name}.` : "")}><span class="li">${dName(d)}</span><span class="t">${de(e0)}</span><span class="t">${wk(de(e1), stufeEignung(e1))}</span><span class="t">${delta(+(e1 - e0).toFixed(1))}</span><span class="t">${k0 === k1 ? `Nr. ${k1}` : `Nr. ${k0} <span class="auf" style="margin:0 .2rem">▸</span> <b>${k1}</b>`}</span></div>`).join("")}</div></section>`;
+}
+
+function rechnung() {
+  const b = (farbe, wert, klein, titel, wie, t) => `<div class="fb" style="--fbf:${farbe}"${t}><span class="ul">${titel}</span><div class="w">${wert}<small>${klein}</small></div><div class="wie">${wie}</div></div>`;
+  if (FREMD) return `<section class="rech"><h2>Die Rechnung<small>nur bei eigenen Spielern</small></h2><div class="formel"><div class="fb" style="flex:1"><span class="ul">Fremder Spieler</span><div class="w" style="font-size:1.2rem;font-weight:600;color:var(--leise)">Training, Lerntempo und Potenzial eines fremden Spielers kennt nur sein Klub.</div><div class="wie">Sichtbar bleiben Stärke, Zuwachs je Attribut und die Obergrenze als Spanne aus dem Scouting.</div></div></div></section>`;
+  return `<section class="rech"><h2>Die Rechnung<small>warum ${NAME} wächst</small></h2><div class="formel">
+    <span class="kl">(</span>
+    ${b(Q.t, de(R.t, 2), "", "Training", "Ziel Breaking · mittel · Liebling", tip("Training", [["Ziel-Disziplin", "Breaking"], ["Trainiert vor allem", "Will, Torment, Health"], ["Intensität", "mittel"], ["Breaking ist eine Lieblings-Disziplin", "+10 %"], ["Wunsch „mittel“ erfüllt", "Moral +1"], ["Grundwert je Saison", de(R.t, 2), 1]], "Hart bringt mehr Training, kostet aber Frische und damit Leistung."))}
+    <span class="op">+</span>
+    ${b(Q.l, de(R.l, 2), "", "Leistung", "12 von 13 Einsätzen · PP-Rang 96", tip("Leistung", [["Einsätze", "12 von 13 Spieltagen"], ["Player Points", "15,1"], ["PP-Rang, beide Ligen", "96 von 526"], ["Grundwert je Saison", de(R.l, 2), 1]], "Wer spielt und gut abschneidet, wächst in den Attributen der gespielten Disziplinen."))}
+    <span class="op">+</span>
+    ${b(Q.g, de(R.g, 2), "", "Grundentwicklung", "wächst von allein mit", tip("Grundentwicklung", [["Jeder Spieler, jede Saison", de(R.g, 2)]], "Kleiner Sockel, der ohne Training und Einsatz wirkt."))}
+    <span class="kl">)</span><span class="op">×</span>
+    ${b("var(--gold)", `× ${de(R.alter, 2)}`, "", "Alter", "19 Jahre · bestes Lernalter", tip("Alter", [["18 Jahre", "× 1,75"], ["<b style='color:var(--gold)'>19 Jahre</b>", `<b style='color:var(--gold)'>× ${de(R.alter, 2)}</b>`], ["24 Jahre", "× 1,55"], ["28 Jahre", "× 1,40"], ["30 Jahre", "× 0,75"], ["32 Jahre", "× 0,10"]], "Ab 30 kommt der Altersabbau dazu."))}
+    <span class="op">×</span>
+    ${b("var(--gold)", `× ${de(R.tempo, 1)}`, "", "Lerntempo", "Blitz", tip("Lerntempo", [["Wunderkind", "× 1,5"], ["<b style='color:var(--gold)'>Blitz</b>", "<b style='color:var(--gold)'>× 1,3</b>"], ["schnell", "× 1,15"], ["normal", "× 1,0"], ["langsam", "× 0,85"], ["stockend", "× 0,65"]]))}
+    <span class="op">×</span>
+    ${b("var(--gold)", `× ${de(R.pot, 2)}`, "", "Potenzial", `Luft ${de(POT - ST.jetzt)} · keine Bremse`, tip("Potenzialbremse", [["Stärke jetzt", de(ST.jetzt)], ["Potenzial", POT], ["Luft", de(POT - ST.jetzt)], ["8 und mehr Luft", "× 1,0"], ["5 Luft", "× 0,63"], ["4 Luft", "× 0,5"], ["2 Luft", "× 0,25"]], "Die Bremse greift hier ab Stärke 65."))}
+    <span class="op">=</span>
+    <div class="fb erg"${tip("Zuwachs der Stärke in Saison 9", [["Training", vz(R.t * MAL)], ["Leistung", vz(R.l * MAL)], ["Grundentwicklung", vz(R.g * MAL)], ["Prognose ganze Saison", vz(ST.ende - ST.start), 1], ["Davon schon gebucht (13 Spieltage)", vz(ST.jetzt - ST.start)]], "Altersabbau: keiner, er beginnt erst mit 30.")}><span class="ul" style="color:var(--stufe-gruen)">Stärke diese Saison</span><div class="w">▲ ${vz(ST.ende - ST.start)}<small style="color:var(--stufe-gruen)">bisher ${vz(ST.jetzt - ST.start)}</small></div><div class="wie">von ${de(ST.start)} auf ${de(ST.ende)} zum Saisonende</div></div>
+  </div></section>`;
+}
+
+function kopf() {
+  const k = (titel, wert, klein, t = "") => `<div class="gk"${t}><span class="ul">${titel}</span><div class="w">${wert}<small>${klein}</small></div></div>`;
+  return `<section class="kopf"><div class="wer"><div class="bild" style="background-image:url(../../portraits-1024/munara.webp)"></div><div><h3>${NAME}</h3><p><span class="klasse" style="--kf:var(--pow)"><img src="../../class-icons/Tank.png" alt="">TANK</span>${FREMD ? "Orc · Cold Steel · 19 J." : "Orc · Death Peaches · 19 J."}</p></div></div>
+  <div class="gesamt">
+    ${k("Stärke", `${de(ST.jetzt)}`, `<span class="auf">▲ ${vz(ST.jetzt - ST.start)}</span> seit Saisonstart`, tip("Stärke = Schnitt der zwölf Attribute", [["Saisonstart", de(ST.start)], ["Jetzt", de(ST.jetzt)], ["Am meisten gewachsen: Torment", vz(A[11].d)], ["dann Power", vz(A[0].d)], ["dann Stamina", vz(A[3].d)]]))}
+    ${k("Potenzial", FREMD ? spanne(POT) : POT, FREMD ? "Spanne" : `Luft ${de(POT - ST.jetzt)}`, tip("Potenzial je Bereich", ["POW", "SPE", "MEN", "SOC"].map((b) => { const L = A.filter((a) => a.ber === b); return [`<i class="ach" style="background:${ACHSE[b]}"></i>${b}`, `${de(mittel(L, (a) => a.jetzt))} von ${FREMD ? spanne(mittel(L, (a) => a.decke)) : de(mittel(L, (a) => a.decke))}`]; }), FREMD ? "Fremde Spieler: nur als Spanne aus dem Scouting." : ""))}
+    ${k("Alter", "19", FREMD ? "jung" : `Faktor × ${de(R.alter, 2)}`)}
+    ${k("Lerntempo", FREMD ? "?" : "Blitz", FREMD ? "nicht bekannt" : `× ${de(R.tempo, 1)}`)}
+    ${k("Training", FREMD ? "?" : "Breaking", FREMD ? "nicht bekannt" : "mittel · Liebling", tip("Training", FREMD ? [["Plan fremder Spieler", "nicht bekannt"]] : [["Ziel-Disziplin", "Breaking"], ["Intensität", "mittel"], ["Lieblings-Disziplinen", "Breaking, TDM"], ["Ungeliebt", "Schach"], ["Wunsch des Spielers", "mittel (erfüllt)"]]))}
+    ${k("Einsatz", "12", "von 13 Spieltagen")}
+    ${k("Prognose Saisonende", FREMD ? "–" : de(ST.ende), FREMD ? "" : `<span class="auf">▲ ${vz(ST.ende - ST.start)}</span>`, FREMD ? "" : tip("Prognose bis Saisonende", [["Stärke jetzt", de(ST.jetzt)], ["Noch 7 Spieltage Training", vz((R.t * MAL) * 7 / 20)], ["Leistung bei gleichem Einsatz", vz((R.l * MAL) * 7 / 20)], ["Grundentwicklung", vz((R.g * MAL) * 7 / 20)], ["Stärke am Saisonende", de(ST.ende), 1]]))}
+    ${k("Marktwert", FREMD ? "30–40 C" : "34,5 C", FREMD ? "Spanne" : `<span class="auf">▲ +6,2</span>`, tip("Marktwert", [["Saisonstart", FREMD ? "25–30 C" : "28,3 C"], ["Jetzt", FREMD ? "30–40 C" : "34,5 C"]], "Der Marktwert folgt den Attributen."))}
+  </div></section>`;
+}
+
+function zeichne() {
+  const el = document.getElementById("seite");
+  const fr = SP.map((sp) => `minmax(0, ${sp ? sp[5] : .5}fr)`).join(" ");
+  el.innerHTML = kopf() + rechnung() + `<div class="haupt"><section class="tafel"><header><h2>Attribut für Attribut</h2><small>unterstrichen ist der größte Wert der Spalte</small><span class="schild">Skala absolut · alle Spieler</span></header><div class="st" style="grid-template-columns:${fr}">${attrTabelle()}</div></section>
+  <div class="rechts">${verlaufTafel()}<div class="zwei">${alterTafel()}${potenzialTafel()}</div><div class="zwei">${wennTafel()}${disziplinTafel()}</div></div></div>`;
+  el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { const k = s.dataset.k; SORT = k === "name" || k === "spur" ? null : { k, hoch: SORT && SORT.k === k ? !SORT.hoch : false }; zeichne(); });
+}
+zeichne();
+</script>
+</body>
+</html>

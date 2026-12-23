@@ -9,12 +9,12 @@
  * nie ein verdecktes Rohfeld. Reine Leseseite, kein Schreibweg.
  */
 import { leseRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcHero, BcIcon, BcReiter, BcSeg } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, BcSeg, NamenLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
@@ -44,6 +44,8 @@ import {
 import { duellPunkteJeDisziplin } from "@/lib/season/saisonstand-modern-logik";
 
 import "./ranks-modern.css";
+import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type RanksSpieltage = {
   verfuegbar: boolean;
@@ -107,7 +109,18 @@ function DiszIcon({ id, name }: { id: string; name: string }) {
   return src ? <img className="rk-dzi" src={src} alt="" /> : <span className="rk-dzi" />;
 }
 
-function TeamZelle({ team, kurz }: { team: RanksTeam | undefined; kurz?: boolean }) {
+/** Name mit Klick aufs Profil (Zeilenklick wählt nur); ohne Ziel bleibt er reiner Text. */
+function Name({ onOpen, titel, children }: { onOpen: (() => void) | null; titel: string; children: string }) {
+  return onOpen ? (
+    <NamenLink als="span" onOpen={onOpen} titel={titel}>
+      {children}
+    </NamenLink>
+  ) : (
+    <>{children}</>
+  );
+}
+
+function TeamZelle({ team, onOpen }: { team: RanksTeam | undefined; onOpen?: (teamId: string) => void }) {
   if (!team) return <span className="rk-team">–</span>;
   return (
     <span className="rk-team">
@@ -119,7 +132,11 @@ function TeamZelle({ team, kurz }: { team: RanksTeam | undefined; kurz?: boolean
           <img src={team.logoThumb} alt="" loading="eager" decoding="async" />
         ) : null}
       </span>
-      <b>{kurz ? team.kuerzel : team.name}</b>
+      <b>
+        <Name onOpen={onOpen ? () => onOpen(team.teamId) : null} titel={`Teamprofil ${team.name} öffnen`}>
+          {team.name}
+        </Name>
+      </b>
     </span>
   );
 }
@@ -177,7 +194,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigenesTeam = modell.teams.find((t) => t.teamId === ownTeamId) ?? null;
   const eigeneLiga = eigenesTeam?.liga ?? null;
 
-  const [sicht, setSicht] = useState<"teams" | "spieler">(() => leseRanksEinsprung()?.sicht ?? "teams");
+  const [sicht, setSicht] = useSeitenStand<"teams" | "spieler">("ranks:sicht", () => leseRanksEinsprung()?.sicht ?? "teams");
   const [mass, setMass] = useState<RanksMass>("staerke");
   const [zeige, setZeige] = useState<"rang" | "wert">("rang");
   const [liga, setLiga] = useState<RanksLiga>(eigeneLiga ? "eigene" : "alle");
@@ -194,16 +211,40 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const spalten = useMemo(() => ranksSpalten(modell), [modell]);
   const discById = useMemo(() => new Map(modell.disziplinen.map((d) => [d.id, d] as const)), [modell.disziplinen]);
 
+  /* „Gesamt“ der Lesart Punkte ist der Platz der Tabelle (Saisonstand, mit Tiebreakern), nicht eine eigene Gleichstands-Rechnung (23.12.). */
+  const mitTabellenPlatz = useCallback(
+    (tabelle: ReturnType<typeof teamRangTabelle>, teams: typeof modell.teams) => {
+      const stand = gameState.seasonState.standings as Record<string, { rank?: number | null; points?: number | null } | undefined> | undefined;
+      const raenge = teams.map((t) => ({ id: t.teamId, rang: stand?.[t.teamId]?.rank }));
+      const gewertet = teams.some((t) => (stand?.[t.teamId]?.points ?? 0) > 0);
+      if (!gewertet || raenge.some((e) => typeof e.rang !== "number")) return tabelle;
+      return { ...tabelle, ges: new Map(raenge.map((e) => [e.id, 1 + raenge.filter((x) => (x.rang as number) < (e.rang as number)).length] as const)) };
+    },
+    [gameState.seasonState.standings],
+  );
+
   /* Ränge unter allen 32 und in der gewählten Liga, je Lesart */
-  const raengeAlle = useMemo(() => ({ staerke: teamRangTabelle(modell, modell.teams, "staerke"), punkte: teamRangTabelle(modell, modell.teams, "punkte") }), [modell]);
+  const raengeAlle = useMemo(
+    () => ({ staerke: teamRangTabelle(modell, modell.teams, "staerke"), punkte: mitTabellenPlatz(teamRangTabelle(modell, modell.teams, "punkte"), modell.teams) }),
+    [modell, mitTabellenPlatz],
+  );
   /* Stufenfarbe (Chris, 14.12.): dieselbe Skala-Logik wie Spielerliste und Markt, Skala aus den wahren Werten der ganzen Liga. */
   const stufenSchw = useMemo(() => ranksStufenSchwellen(modell), [modell]);
   const teamsInLiga = useMemo(() => modell.teams.filter(inLiga), [modell.teams, inLiga]);
-  const raengeLiga = useMemo(() => teamRangTabelle(modell, teamsInLiga, mass), [modell, teamsInLiga, mass]);
+  const raengeLiga = useMemo(() => {
+    const tabelle = teamRangTabelle(modell, teamsInLiga, mass);
+    return mass === "punkte" ? mitTabellenPlatz(tabelle, teamsInLiga) : tabelle;
+  }, [modell, teamsInLiga, mass, mitTabellenPlatz]);
 
   const selTeamId = selTeam && modell.teams.some((t) => t.teamId === selTeam) ? selTeam : (eigenesTeam && inLiga(eigenesTeam) ? eigenesTeam.teamId : (teamsInLiga[0]?.teamId ?? modell.teams[0]?.teamId ?? null));
 
   const titelVon = (k: string) => (k === "ges" ? "Gesamt" : (RANKS_ACHSEN as readonly string[]).includes(k) ? RANKS_ACHSEN_LABEL[k as RanksAchse] : (discById.get(k)?.name ?? k));
+  /* Am Spaltenkopf steht, warum die Spalte dort steht: die Spieler beider Saison-Vorkommen. */
+  const spielerTipp = (k: string) => {
+    const z = discById.get(k)?.spielerSaison;
+    if (!z?.length) return "";
+    return z.length > 1 ? ` · ${z.join(" + ")} = ${z.reduce((a, b) => a + b, 0)} Spieler` : ` · ${z[0]} Spieler`;
+  };
   const kopfFarbe = (k: string) => (k === "ges" ? "var(--bc-gold)" : (RANKS_ACHSEN as readonly string[]).includes(k) ? ACHSE_FARBE[k as RanksAchse] : ACHSE_FARBE[discById.get(k)?.achse ?? "soc"]);
 
   /* Bereich je Matrix-Spalte, Gruppen für den Gruppenkopf und Trenner zwischen den Bereichen */
@@ -334,7 +375,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               ))}
             </div>
             <div className="rk-th">
-              <span className="m">#</span>
+              <span className="m tipll" data-tip={`Rang nach ${mass === "staerke" ? "Stärke (Kader)" : "Punkten (Tabelle)"} in ${ligaName}, klein darunter unter allen ${modell.teams.length}`}>#</span>
               <Kopf k="team" so={soT} onSo={sortTeamsKlick} className="tm">
                 Team
               </Kopf>
@@ -346,7 +387,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   onSo={sortTeamsKlick}
                   className={`m rk-hc ${bk(spaltenBereich(k))}${grenze(j) ? (j === 5 ? " gs gr" : " gs") : ""}${k === "ges" || (RANKS_ACHSEN as readonly string[]).includes(k) ? " ach" : ""}${j > 17 ? " tipl" : j < 3 ? " tipll" : ""}`}
                   kc={kopfFarbe(k)}
-                  tip={`${titelVon(k)}${k !== "ges" && !(RANKS_ACHSEN as readonly string[]).includes(k) && mass === "punkte" ? ` · ${modell.gespielt[k] ?? 0} von 2 gespielt` : ""}`}
+                  tip={`${titelVon(k)}${spielerTipp(k)}${k !== "ges" && !(RANKS_ACHSEN as readonly string[]).includes(k) && mass === "punkte" ? ` · ${modell.gespielt[k] ?? 0} von 2 gespielt` : ""}`}
                 >
                   {k === "ges" ? "Ges." : (RANKS_ACHSEN as readonly string[]).includes(k) ? RANKS_ACHSEN_LABEL[k as RanksAchse] : <DiszIcon id={k} name={titelVon(k)} />}
                 </Kopf>
@@ -368,9 +409,9 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               >
                 <span className="rg m t">
                   {rSort ?? "–"}
-                  {liga !== "alle" && rAlle != null ? <small>{rAlle}/{modell.teams.length}</small> : null}
+                  {liga !== "alle" && rAlle != null ? <small title={`Unter allen ${modell.teams.length} Teams nach ${mass === "staerke" ? "Stärke" : "Punkten"}`}>{rAlle}/{modell.teams.length}</small> : null}
                 </span>
-                <TeamZelle team={t} />
+                <TeamZelle team={t} onOpen={onOpenTeam} />
                 {spalten.map((k, j) => {
                   const r = R[k]?.get(t.teamId) ?? null;
                   const v = teamWert(t, k, mass);
@@ -458,7 +499,11 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               <span className="gr" />
             )}
             <div>
-              <h3>{t.name}</h3>
+              <h3>
+                <Name onOpen={onOpenTeam ? () => onOpenTeam(t.teamId) : null} titel="Teamprofil öffnen">
+                  {t.name}
+                </Name>
+              </h3>
               <p>
                 {t.liga ? `Liga ${t.liga} · ` : ""}
                 {platz != null ? `Platz ${platz} · ${t.punkte.ges} Punkte · ` : ""}Kader {t.kaderGroesse}
@@ -485,7 +530,8 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                 </span>
                 <span className="wert">
                   <span className="rk-bk">
-                    <i style={{ width: `${Math.min(100, ((t.staerke[k] ?? 0) / 70) * 100)}%`, ["--bf" as string]: farbe }} />
+                    {/* Fremdes Team: auch der Balken zeigt nur die 5er-Stufe, sonst verriete seine Länge den genauen Wert. */}
+                    <i style={{ width: `${Math.min(100, ((fremd ? Math.floor((t.staerke[k] ?? 0) / 5) * 5 : (t.staerke[k] ?? 0)) / 70) * 100)}%`, ["--bf" as string]: farbe }} />
                   </span>
                   <span className={`t r leise ${fremd ? teamStufenKlasse(stufenSchw, modell, t, k) : ""}`} style={{ fontSize: ".9em" }}>
                     {fremd ? stufenText(t.staerke[k] ?? 0, 5) : z1(t.staerke[k] ?? 0)}
@@ -638,7 +684,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
             {H("kl", "Klasse")}
             {H("ra", "Rasse")}
             {H("team", "Team")}
-            {H("ges", "Ges.", "r")}
+            {H("ges", modell.scoutSpannen ? "Stärke" : "Ges.", "r", modell.scoutSpannen ? "Stärke wie im Spielerprofil" : undefined)}
             {RANKS_ACHSEN.map((a) => (
               <Kopf key={a} k={a} so={so} onSo={(x) => sortSpielerKlick(x as SpielerSortSchluessel)} className={`r rk-ah ${bk(a)}`}>
                 <span style={{ color: ACHSE_FARBE[a] }}>{RANKS_ACHSEN_LABEL[a]}</span>
@@ -670,14 +716,18 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   ) : (
                     <span className="po">{z.initials}</span>
                   )}
-                  <b>{z.name}</b>
-                  {z.verletzt ? <span className="rk-marke" data-tip="Verletzt: nicht einsetzbar">verl.</span> : null}
+                  <b>
+                    <Name onOpen={onOpenPlayer ? () => onOpenPlayer(z.id) : null} titel="Spielerprofil öffnen">
+                      {z.name}
+                    </Name>
+                  </b>
+                  {z.verletzt ? <span className="rk-marke" data-tip={verletztHinweis(gameState, z.id)}>verl.</span> : null}
                 </span>
                 <Klasse klasse={z.klasse} achse={z.klasseAchse} />
                 <span className="leise" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {z.rasse}
                 </span>
-                <TeamZelle team={team} kurz />
+                <TeamZelle team={team} onOpen={onOpenTeam} />
                 <span className={`r z t ${spielerStufenKlasse(stufenSchw, "ges", z.ges)}`}>{z.ges.text}</span>
                 {RANKS_ACHSEN.map((a) => (
                   <span key={a} className={`r t rk-aw ${bk(a)} ${spielerStufenKlasse(stufenSchw, a, z.achsen[a])}${z.achsen[a].exakt ? "" : " stumm"}`} style={z.achsen[a].exakt ? undefined : { fontSize: ".86em" }}>
@@ -707,7 +757,13 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
             {spielerListe.anzahl > RANKS_SPIELER_LIMIT ? ` · die ersten ${RANKS_SPIELER_LIMIT}` : ""}
           </span>
           <span className="rk-sp" />
-          <span>{modell.nebel ? "Nebel: fremde Werte in festen Stufen, Sortierung nach Stufe, dann Name. Eigene exakt." : "Nebel aus (Einstellung): alle Werte exakt"}</span>
+          <span>
+            {!modell.nebel
+              ? "Nebel aus (Einstellung): alle Werte exakt"
+              : modell.scoutSpannen
+                ? "Fremde Werte als Spanne wie im Markt · Sortierung nach der Mitte, dann PP. Eigene exakt."
+                : "Fremde Werte in festen Stufen · Sortierung nach Stufe, dann PP. Eigene exakt."}
+          </span>
         </div>
       </section>
     );
@@ -740,7 +796,11 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               <span className="gr po-g">{p.initials}</span>
             )}
             <div>
-              <h3>{p.name}</h3>
+              <h3>
+                <Name onOpen={onOpenPlayer ? () => onOpenPlayer(p.id) : null} titel="Spielerprofil öffnen">
+                  {p.name}
+                </Name>
+              </h3>
               <p style={{ display: "flex", gap: ".6em", alignItems: "center", flexWrap: "wrap" }}>
                 <Klasse klasse={p.klasse} achse={p.klasseAchse} />
                 <span>
@@ -749,7 +809,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                 </span>
               </p>
               <p>
-                <TeamZelle team={teamVon.get(p.teamId)} />
+                <TeamZelle team={teamVon.get(p.teamId)} onOpen={onOpenTeam} />
               </p>
             </div>
           </div>
@@ -762,7 +822,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
               const farbeB = b.schluessel === "ges" ? "var(--bc-gold)" : ACHSE_FARBE[b.schluessel];
               return (
                 <div className={`pz bz ${bk(b.schluessel as RanksAchse | "ges")}`} key={b.schluessel} style={{ gridTemplateColumns: "3.2em minmax(0,1fr) 4.2em 3.6em" }}>
-                  <span className="ax" style={{ color: farbeB }}>{b.schluessel === "ges" ? "Ges." : RANKS_ACHSEN_LABEL[b.schluessel]}</span>
+                  <span className="ax" style={{ color: farbeB }}>{b.schluessel === "ges" ? (modell.scoutSpannen ? "Stärke" : "Ges.") : RANKS_ACHSEN_LABEL[b.schluessel]}</span>
                   <span className="rk-bk">
                     {b.sicht.exakt ? <i style={{ width: `${b.sicht.von}%`, ["--bf" as string]: farbeB }} /> : <i style={{ left: `${b.sicht.von}%`, width: `${b.sicht.bis - b.sicht.von}%`, ["--bf" as string]: "#9aa7ba" }} />}
                   </span>
@@ -801,14 +861,22 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
             <div className="rk-nebel">
               <BcIcon name="info" />
               <span>
-                <b>Nicht voll gescoutet:</b> feste Stufen. Sie verraten nicht, wo im Bereich der Wert liegt. Der Rang ist der Rang der Stufe. PP sind öffentlich.
+                {modell.scoutSpannen ? (
+                  <>
+                    <b>Nicht voll gescoutet:</b> Spannen wie im Markt und im Spielerprofil. Der Rang folgt der Mitte der Spanne, bei Gleichstand den PP. PP sind öffentlich.
+                  </>
+                ) : (
+                  <>
+                    <b>Nicht voll gescoutet:</b> feste Stufen. Sie verraten nicht, wo im Bereich der Wert liegt. Der Rang ist der Rang der Stufe, bei Gleichstand entscheiden die PP. PP sind öffentlich.
+                  </>
+                )}
               </span>
             </div>
           ) : (
             <div className="rk-nebel fest">
               <BcIcon name="info" />
               <span>
-                <b>Bekannter Spieler:</b> alle Werte exakt. Rang gegen die Stufen der fremden Spieler.
+                <b>Bekannter Spieler:</b> alle Werte exakt. Rang gegen die {modell.scoutSpannen ? "Spannen" : "Stufen"} der fremden Spieler.
               </span>
             </div>
           )}

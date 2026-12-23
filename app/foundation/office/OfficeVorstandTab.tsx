@@ -1,155 +1,282 @@
 "use client";
 
 /**
- * Office, Reiter „Vorstand und Ziele" (Mockup public/mockups/office-vorstand-21-11.html, Ansicht „vorstand").
- * Drei Spalten: Vertrauen (Bogen, Stufen, Raenge), Vorstandsziele (Widerspruchspruefung, Zielkarten,
- * Vertragslaufzeiten, Lieblingsspieler), Freigabe und Budgets (Quote, Kassenbalken, Toepfe, Sonderwege, Knopf zum Gespraech).
- * Alle Zahlen kommen aus `buildOfficeModell`; nichts wird hier neu gerechnet.
+ * Office, Ansicht „Vorstand“ (Mockup public/mockups/office-neu-22-12/office.html?kachel=vorstand).
+ * Drei Spalten: Vertrauen (Bogen, Abstand zur nächsten Stufe, was freigegeben wird, was es bewegt, Ränge), Vorstandsziele als
+ * Liste (Ziel, was noch fehlt, Stand, Wirkung aufs Vertrauen) mit der Abrechnung am Saisonende, Freigabe und Budgets.
+ * Alle Zahlen kommen aus `buildOfficeModell`; hier wird nur angeordnet.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-import { BcIcon, BcPanel } from "@/components/foundation/broadcast";
-import { SkalaSchild } from "@/components/foundation/broadcast/WertKaestchen";
+import { BcIcon } from "@/components/foundation/broadcast";
 import { RangKaestchen } from "@/app/foundation/spielerprofil/stufen-anzeige";
+import { bisEinschlText } from "@/lib/contracts/vertragsende";
+import { TRANSFER_BILANZ_SAISON_MAX } from "@/lib/board/transfer-bilanz-ziel";
+import { LIEBLING_VERKAUF_VERTRAUEN, LIEBLING_VERLAENGERUNG_VERTRAUEN, VERTRAUEN_ZUSAGE_KOSTEN } from "@/lib/board/vorstand-ziele-erweitert";
+import type { VorstandBitteArt } from "@/lib/data/olyDataTypes";
+import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
 import { CHARAKTER_TEXT } from "@/lib/finance/vorstand-gespraech";
 import { GESPRAECHE_JE_SAISON } from "@/lib/finance/vorstand-gespraech-zustand";
-import type { OfficeModell, OfficeZiel } from "@/lib/finance/office-modell";
-import { stufeFuerVertrauen, ALLES_PUFFER_ANTEIL } from "@/lib/finance/vorstand-budgetfreigabe";
-import type { VorstandBitteArt } from "@/lib/data/olyDataTypes";
+import { ALLES_PUFFER_ANTEIL, ANZAPFEN_VERTRAUEN_JE_VIERTEL, stufeFuerVertrauen, vorstandBereichText, vorstandStufenBereiche } from "@/lib/finance/vorstand-budgetfreigabe";
+import { pronomen } from "@/lib/text/pronomen";
 import { C, prozent, vz, vzKlasse, zahl } from "./office-format";
 
-const STATUS_TEXT: Record<OfficeZiel["status"], string> = {
-  completed: "Erfüllt",
-  failed: "Verfehlt",
-  at_risk: "Gefährdet",
-  open: "Auf Kurs",
-};
-const BEREICH_TEXT: Record<OfficeZiel["bereich"], string> = { sport: "Sport", finanzen: "Finanzen", kader: "Kader", kabine: "Kabine" };
+import "./office-vorstand.css";
 
-/** So prüft der Vorstand seine Ziele (früher vier offene Kästchen, 18.12. als Hover an der Widerspruchs-Prüfung). */
+const LAGE_TEXT: Record<OfficeZiel["anzeigeStatus"], string> = { completed: "Erfüllt", failed: "Verfehlt", at_risk: "Gefährdet", open: "Auf Kurs" };
+const BEREICH_TEXT: Record<OfficeZiel["bereich"], string> = { sport: "Sport", finanzen: "Finanzen", kader: "Kader", kabine: "Kabine" };
+/** Die Stufenfarben von oben (beste Stufe) nach unten. */
+const STUFEN_FARBEN = ["var(--stufe-blau)", "var(--stufe-gruen)", "var(--stufe-gelb)", "var(--stufe-orange)", "var(--stufe-rot)"];
+
+/** So prüft der Vorstand seine Ziele. */
 const VERGABE_SCHRITTE =
   "1 Erwartung: aus der Kaderstärke (beste 6), nie aus den Einsatzplätzen. 2 Ein Rang-Ziel: nur eines ist verbindlich, weitere Rang-Ziele sind Zusatzziele. 3 Paarprüfung: verlangt eines, was ein anderes verbietet, fliegt es raus. 4 Laufzeit: jedes Ziel sagt, bis wann es gilt und wann abgerechnet wird.";
 
-/** Welche Ausgabe gegen welchen Topf zählt (früher eine offene Liste im rechten Block, 18.12. als Hover). */
+/** Welche Ausgabe gegen welchen Topf zählt. */
 const topfZuordnung = (erloesFrei: number) =>
-  `Ablöse, Gebäude (Bau, Ausbau): Transfertopf. Neues Gehalt, Gehaltserhöhung: Gehaltstopf. Prämien: Gehaltstopf. Verkaufserlös: zu ${Math.round(erloesFrei * 100)} % frei. Gehalt eines verkauften Spielers: zu 100 % zurück.`;
+  `Ablöse, Gebäude (Bau, Ausbau): Transfertopf. Neues Gehalt, Gehaltserhöhung und Prämien: Gehaltstopf. Verkaufserlös: zu ${Math.round(erloesFrei * 100)} % frei. Gehalt eines verkauften Spielers: zu 100 % zurück.`;
 
-/** Halbkreis 0 bis 10 mit den fünf Stufen als Segmente und einer Nadel. */
-function Bogen({ wert }: { wert: number | null }) {
-  const cx = 150;
-  const cy = 140;
-  const r = 118;
-  const pt = (v: number, rr = r) => {
-    const w = Math.PI + (Math.max(0, Math.min(10, v)) / 10) * Math.PI;
-    return [cx + rr * Math.cos(w), cy + rr * Math.sin(w)] as const;
+const klasseVz = (v: number) => (v > 0 ? "is-plus" : v < 0 ? "is-minus" : "");
+/** Vertrauen mit so vielen Stellen, wie gebucht wird (0,55 bleibt 0,55). */
+const vertrauenText = (v: number) => vz(v, Math.abs(v * 10 - Math.round(v * 10)) > 0.001 ? 2 : 1);
+
+/** Titel und Satz in Klartext; der ausführliche Text des Spiels steht im Hover. Unbekannte Ziele zeigen ihren eigenen Text. */
+function klartext(z: OfficeZiel): { titel: string; text: ReactNode } {
+  const ziel = z.rang ? (
+    <b>
+      Platz {z.rang.soll} oder besser
+    </b>
+  ) : null;
+  if (z.id === "expectation-rank" && z.rang) {
+    const erwartet = /#(\d+)\//.exec(z.detail ?? "")?.[1];
+    return {
+      titel: "Die Erwartung übertreffen",
+      text: (
+        <>
+          {erwartet ? `Nach Kaderstärke wäre Platz ${erwartet} zu erwarten. ` : ""}Der Vorstand will {ziel}.
+        </>
+      ),
+    };
+  }
+  if (z.id === "finance-salary-ratio" && z.rang) {
+    return { titel: "Gehaltsquote in der oberen Hälfte", text: <>Deine Gehälter sollen im Vergleich zur Kasse nicht zu hoch sein. Ziel ist {ziel}.</> };
+  }
+  if (z.id === "roster-form-color-cover" && z.rang) {
+    return { titel: "Formkarten gut ausspielen", text: <>Der Wert deiner gespielten Formkarten soll in der Liga auf {ziel} liegen.</> };
+  }
+  if (z.id === "player-top20-repeat") {
+    return {
+      titel: "Ein Spieler dreimal unter den besten 20",
+      text: (
+        <>
+          Einer deiner Spieler soll an <b>drei Spieltagen</b> unter die besten 20 der Liga kommen.
+        </>
+      ),
+    };
+  }
+  return { titel: z.label, text: z.detail };
+}
+
+/** Halbkreis 0 bis 10 mit den Stufen der gültigen Leiter als Segmente und einer Nadel. */
+function Bogen({ wert, grenzen }: { wert: number | null; grenzen: number[] }) {
+  const cx = 120;
+  const cy = 124;
+  const r = 94;
+  const pt = (x: number, rr: number) => {
+    const w = Math.PI * (1 - Math.max(0, Math.min(10, x)) / 10);
+    return [cx + rr * Math.cos(w), cy - rr * Math.sin(w)] as const;
   };
-  const bogen = (a: number, b: number) => {
-    const [x1, y1] = pt(a);
-    const [x2, y2] = pt(b);
-    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  };
-  const segmente: Array<[number, number, string]> = [
-    // Farbkonzept (Skala Fest): die fünf Stufenfarben, Blau ist das Beste. Die Grenzen sind die der Vorstandsstufen.
-    [0, 1.5, "var(--stufe-rot)"],
-    [1.5, 3, "var(--stufe-orange)"],
-    [3, 5, "var(--stufe-gelb)"],
-    [5, 7.5, "var(--stufe-gruen)"],
-    [7.5, 10, "var(--stufe-blau)"],
-  ];
-  const [nx, ny] = pt(wert ?? 0, r - 18);
-  const [ax, ay] = pt(wert ?? 0, r + 10);
+  const marken = [0, ...grenzen, 10];
+  const segmente = marken.slice(0, -1).map((a, i) => [a, marken[i + 1]!] as const);
+  const farbe = (i: number) => [...STUFEN_FARBEN.slice(0, segmente.length)].reverse()[i]!;
   return (
-    <svg className="off-bogen" viewBox="0 0 300 168" role="img" aria-label={`Vertrauen ${wert == null ? "—" : zahl(wert, 1)} von 10`}>
-      {segmente.map(([a, b, f]) => (
-        <path key={a} d={bogen(a + 0.06, b - 0.06)} stroke={f} strokeWidth="14" fill="none" opacity={wert != null && wert >= a ? 1 : 0.38} />
-      ))}
-      {[0, 1.5, 3, 5, 7.5, 10].map((v) => {
-        const [tx, ty] = pt(v, r + 24);
+    <svg viewBox="0 0 240 136" role="img" aria-label={`Vertrauen ${wert == null ? "—" : zahl(wert, 1)} von 10`}>
+      {segmente.map(([a, b], i) => {
+        const [x1, y1] = pt(a + 0.07, r);
+        const [x2, y2] = pt(b - 0.07, r);
+        const hier = wert != null && wert >= a && (wert < b || b === 10);
+        return <path key={a} d={`M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`} fill="none" stroke={farbe(i)} strokeWidth="13" opacity={hier ? 1 : 0.5} />;
+      })}
+      {marken.map((v) => {
+        const [tx, ty] = pt(v, r + 17);
         return (
-          <text key={v} x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" className="off-bogen__t">
+          <text key={v} x={tx} y={ty + 3}>
             {String(v).replace(".", ",")}
           </text>
         );
       })}
-      {wert != null ? <line x1={nx} y1={ny} x2={ax} y2={ay} stroke="var(--bc-creme)" strokeWidth="4" strokeLinecap="round" /> : null}
+      {wert != null ? (
+        <line x1={pt(wert, r - 13)[0]} y1={pt(wert, r - 13)[1]} x2={pt(wert, r + 13)[0]} y2={pt(wert, r + 13)[1]} stroke="var(--bc-creme)" strokeWidth="3.5" strokeLinecap="round" />
+      ) : null}
     </svg>
   );
 }
 
-function Zielkarte({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
-  const farbe =
-    z.anzeigeStatus === "completed" ? "var(--bc-gut)" : z.anzeigeStatus === "failed" ? "var(--bc-warn)" : z.anzeigeStatus === "at_risk" ? "var(--bc-acht)" : "var(--bc-gut)";
-  const liebling = z.id === "board-lieblingsspieler" ? m.liebling : null;
-  const laufzeit = z.id === "board-vertragslaufzeiten" ? m.vertraege : null;
-  return (
-    <article className="off-ziel" style={{ "--pc": farbe } as CSSProperties} data-testid={`office-ziel-${z.id}`}>
-      <div className="off-ziel__kopf">
-        <span className="off-ziel__bereich">
-          {BEREICH_TEXT[z.bereich]}
-          {z.id === "board-lieblingsspieler" ? " · Lieblingsspieler" : z.id === "board-vertragslaufzeiten" ? " · Laufzeit-Quote" : ""}
-        </span>
-        <span className="off-marken">
-          {z.neu ? <i className="is-neu">NEU</i> : null}
-          <i className={z.mehrjaehrig ? "is-lang" : ""}>{z.laufzeitText}</i>
-          <i className={`is-st-${z.anzeigeStatus}`} title={z.kursGrund}>{STATUS_TEXT[z.anzeigeStatus]}</i>
-        </span>
-      </div>
-      <h3 className="off-ziel__titel">{z.label}</h3>
-      {z.detail ? <p className="off-ziel__text" tabIndex={0} data-bc-tip={z.detail}>{z.detail}</p> : null}
-      {laufzeit ? (
-        <div className="off-balken" aria-label="Verträge nach Endsaison">
-          {laufzeit.balken.map((b) => (
-            <div key={b.saison} className="off-balken__s">
-              <b className="bc-t">{b.n}</b>
-              <i className={b.ueber ? "is-ueber" : ""} style={{ height: `${Math.max(6, (b.n / Math.max(1, laufzeit.kader)) * 100)}%` }} />
-              <small>Ende S{b.saison}</small>
-            </div>
+/** Die Spalte „Was noch fehlt“: Rangleiste, Punktekästchen oder Saisonlauf, darunter ein Satz. */
+function Fortschritt({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
+  if (z.art === "rang" && z.rang) {
+    const { ist, soll, von } = z.rang;
+    const luecke = ist == null ? null : ist - soll;
+    return (
+      <>
+        <div className="ov-rang" style={{ gridTemplateColumns: `repeat(${von}, minmax(0, 1fr))` }} aria-label={`Platz ${ist ?? "noch offen"}, Ziel bis Platz ${soll}`}>
+          {Array.from({ length: von }, (_, i) => (
+            <i key={i} className={i + 1 === ist ? "is-ich" : i + 1 <= soll ? "is-ziel" : ""} />
           ))}
-          <div className="off-balken__g">
-            <strong className="bc-t">{laufzeit.grenze}</strong>
-            <small>höchstens</small>
-          </div>
         </div>
-      ) : liebling ? (
-        <div className="off-liebling">
-          {liebling.portrait ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={liebling.portrait} alt={liebling.name} />
-          ) : (
-            <span className="off-liebling__ohne" aria-hidden="true" />
-          )}
-          <div>
-            <b className="off-liebling__name">{liebling.name}</b>
-            <small>
-              {liebling.className ?? ""}
-              {liebling.vertragBisSaison != null ? ` · Vertrag bis Ende Saison ${liebling.vertragBisSaison}` : ""}
-              {` · ${liebling.quelle === "vorsaison" ? "Bester der Vorsaison" : liebling.quelle === "marktwert" ? "Teuerster im Kader (Saisonstart)" : "Bester dieser Saison"}, PP ${zahl(liebling.pp, 1)}`}
-            </small>
-          </div>
-          <div className="off-liebling__z">
-            <strong className="bc-t">{z.ist}</strong>
-            <small>{liebling.freigegeben ? "Verkauf freigegeben" : "Stand"}</small>
-          </div>
+        <div className="ov-skala">
+          <span>Platz 1</span>
+          <span>Ziel bis {soll}</span>
+          <span>{von}</span>
         </div>
-      ) : (
-        <div className="off-ziel__ist">
-          <span>
-            Soll <b className="bc-t">{z.soll}</b>
+        <p className="ov-rest">
+          {luecke == null ? "Noch kein Platz" : luecke > 0 ? `Noch ${luecke} ${luecke === 1 ? "Platz" : "Plätze"}` : luecke === 0 ? "Genau auf dem Zielplatz" : `${-luecke} ${luecke === -1 ? "Platz" : "Plätze"} Luft`}
+        </p>
+      </>
+    );
+  }
+  if (z.art === "zaehler" && z.zaehler) {
+    const { ist, soll } = z.zaehler;
+    return (
+      <>
+        <div className="ov-pips">
+          {Array.from({ length: soll }, (_, i) => (
+            <i key={i} className={i < ist ? "is-an" : ""} />
+          ))}
+        </div>
+        <div className="ov-skala">
+          <span>{Math.min(ist, soll)} geschafft</span>
+          <span>{soll} nötig</span>
+        </div>
+        <p className="ov-rest">{ist >= soll ? "Geschafft" : `Noch ${soll - ist} Mal`}</p>
+      </>
+    );
+  }
+  if (z.art === "halten") {
+    const offen = Math.max(0, m.spieltageGesamt - m.spieltag);
+    return (
+      <>
+        <div className="ov-lauf">
+          <i style={{ width: `${(m.spieltag / Math.max(1, m.spieltageGesamt)) * 100}%` }} />
+        </div>
+        <div className="ov-skala">
+          <span>Spieltag {m.spieltag}</span>
+          <span>Saisonende</span>
+        </div>
+        <p className="ov-rest">
+          Noch {offen} {offen === 1 ? "Spieltag" : "Spieltage"}
+          {m.liebling?.vertragBisSaison != null ? <small>Vertrag {bisEinschlText(m.liebling.vertragBisSaison)}</small> : null}
+        </p>
+      </>
+    );
+  }
+  if (z.art === "laufzeit" && m.vertraege) {
+    return (
+      <>
+        <div className="ov-enden">
+          {m.vertraege.balken.map((b) => (
+            <span key={b.saison}>
+              <b className="bc-t">{b.n}</b>
+              <i className={b.ueber ? "is-ueber" : ""} style={{ height: `${Math.max(8, (b.n / Math.max(1, m.vertraege!.kader)) * 100)}%` }} />
+              <small>Ende S{b.saison}</small>
+            </span>
+          ))}
+        </div>
+        <p className="ov-rest">höchstens {m.vertraege.grenze} je Saisonende</p>
+      </>
+    );
+  }
+  return <p className="ov-rest">{z.kursGrund}</p>;
+}
+
+function Stand({ z }: { z: OfficeZiel }) {
+  if (z.art === "halten") return <b className="ov-stand__wort">{z.ist}</b>;
+  if (z.art === "rang" && z.rang) {
+    return (
+      <>
+        <b className="bc-t">{z.rang.ist == null ? "—" : `${z.rang.ist}.`}</b>
+        <small>Soll {z.rang.soll}.</small>
+      </>
+    );
+  }
+  if (z.art === "zaehler" && z.zaehler) {
+    return (
+      <>
+        <b className="bc-t">
+          {z.zaehler.ist} / {z.zaehler.soll}
+        </b>
+        <small>{z.zaehler.soll} nötig</small>
+      </>
+    );
+  }
+  return (
+    <>
+      <b className="bc-t">{z.ist}</b>
+      <small>Soll {z.soll}</small>
+    </>
+  );
+}
+
+function ZielZeile({ z, m }: { z: OfficeZiel; m: OfficeModell }) {
+  const liebling = z.art === "halten" ? m.liebling : null;
+  // Anrede und Fürwörter kommen immer vom Spieler.
+  const p = liebling ? pronomen(liebling.geschlecht) : null;
+  const klar = klartext(z);
+  const titel = liebling && p ? `${p.key === "f" ? "Lieblingsspielerin" : "Lieblingsspieler"} ${liebling.name} halten` : klar.titel;
+  const text: ReactNode =
+    liebling && p ? (
+      <>
+        Der Vorstand hängt an {liebling.name}. {p.Er} soll <b>bis zum Saisonende</b> im Kader bleiben.
+      </>
+    ) : (
+      klar.text
+    );
+  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" ? "is-warn" : "is-gut";
+  const hinweis = [z.detail, z.hinweis ? `Hinweis des Vorstands: ${z.hinweis}` : null, z.kursGrund].filter(Boolean).join(" ");
+  return (
+    <article className={`ov-zeile ${lage}`} data-testid={`office-ziel-${z.id}`}>
+      <i className="ov-zeile__balken" aria-hidden="true" />
+      <div className={`ov-ziel${liebling?.portrait ? " mit-bild" : ""}`}>
+        {liebling?.portrait ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={liebling.portrait} alt={liebling.name} />
+        ) : null}
+        <div>
+          <div className="ov-marken">
+            <span>
+              {BEREICH_TEXT[z.bereich]} · {z.laufzeitText}
+            </span>
+            {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
+            {z.neu ? <i className="is-neu">Neu</i> : null}
+            <i className={lage} title={z.kursGrund}>
+              {LAGE_TEXT[z.anzeigeStatus]}
+            </i>
+          </div>
+          <h3>{titel}</h3>
+          {text ? (
+            <p tabIndex={0} data-bc-tip={hinweis}>
+              {text}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className="ov-fehlt">
+        <Fortschritt z={z} m={m} />
+      </div>
+      <div className="ov-stand">
+        <Stand z={z} />
+      </div>
+      <div className="ov-folge">
+        {(z.stufen ?? [{ wort: "Erfüllt", delta: z.plus }, { wort: "Verfehlt", delta: -z.minus }]).map((s) => (
+          <span key={s.wort}>
+            {s.wort}
+            <i className={`bc-t ${klasseVz(s.delta)}`}>{vertrauenText(s.delta)}</i>
           </span>
-          <strong className="bc-t">{z.ist}</strong>
-        </div>
-      )}
-      <div className="off-ziel__folge">
-        <span>Erfüllt</span>
-        <i className="is-plus">{vz(z.plus)} Vertrauen</i>
-        {z.rewardCash > 0 ? <i className="is-plus">+{zahl(z.rewardCash, 1)} C Prämie</i> : null}
-        <span>Verfehlt</span>
-        <i className="is-minus">{vz(-z.minus)} Vertrauen</i>
-        <small>kein Geldabzug</small>
-        {z.hinweis ? (
-          <span className="off-hinweis bc-tip-oben bc-tip-links" tabIndex={0} data-bc-tip={`Hinweis des Vorstands: ${z.hinweis}`}>
-            <BcIcon name="info" /> Hinweis
+        ))}
+        {z.rewardCash > 0 ? (
+          <span>
+            Prämie<i className="bc-t is-plus">+{zahl(z.rewardCash, 1)} C</i>
           </span>
         ) : null}
       </div>
@@ -174,50 +301,107 @@ export function OfficeVorstandTab({
 }) {
   const s = m.stand;
   const cs = CHARAKTER_TEXT[m.charakter];
+  const v = m.vertrauen;
+
+  // Stufen der gültigen Leiter, beste zuerst (wie `m.stufen`).
+  const bereiche = vorstandStufenBereiche(m.stufenTabelle);
+  const grenzen = m.stufenTabelle.map((st) => st.abVertrauen).filter(Number.isFinite).sort((a, b) => a - b);
+  const aktiv = m.stufen.findIndex((st) => st.aktiv);
+  const hoeher = aktiv > 0 ? m.stufenTabelle[aktiv - 1]! : null;
+  const hier = aktiv >= 0 ? m.stufenTabelle[aktiv]! : null;
+  const tiefer = aktiv >= 0 && aktiv < m.stufenTabelle.length - 1 ? m.stufenTabelle[aktiv + 1]! : null;
+  const hoechste = m.stufenTabelle[0]!;
+
+  const ziele = m.ziele;
+  const aufKurs = ziele.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
+  const summeSchlecht = ziele.reduce((a, z) => a + z.szenario.verfehlt, 0);
+  const summeGut = ziele.reduce((a, z) => a + z.szenario.erfuellt, 0);
+  const liebling = m.liebling;
+  const lp = liebling ? pronomen(liebling.geschlecht) : null;
+  const halbzeit = Math.floor(m.spieltageGesamt / 2);
+  const bewegt: Array<[string, string, string]> = [
+    ["Ziele am Saisonende", `${vz(summeSchlecht)} bis ${vz(summeGut)}`, ""],
+    [`Transfer-Bilanz nach Spieltag ${halbzeit} und ${m.spieltageGesamt}`, `bis ±${zahl(TRANSFER_BILANZ_SAISON_MAX, 1)}`, ""],
+    ...(liebling && lp
+      ? ([
+          [`${liebling.name} verlängern`, vertrauenText(LIEBLING_VERLAENGERUNG_VERTRAUEN), "is-plus"],
+          [`${liebling.name} verkaufen`, vertrauenText(LIEBLING_VERKAUF_VERTRAUEN), "is-minus"],
+        ] as Array<[string, string, string]>)
+      : []),
+    ["Im Gespräch Vertrauen einsetzen", vertrauenText(VERTRAUEN_ZUSAGE_KOSTEN), "is-minus"],
+    ["Notrücklage anzapfen, je Viertel", vertrauenText(-ANZAPFEN_VERTRAUEN_JE_VIERTEL), "is-minus"],
+    ["Alles auf eine Karte", "+0,75 oder −1,0", ""],
+  ];
+  const raenge: Array<[string, OfficeModell["raenge"]["kasse"], string]> = [
+    ["Vertrauen", m.raenge.vertrauen, "Rang 1 hat das höchste Vertrauen."],
+    ["Gehaltskosten", m.raenge.gehaltskosten, "Rang 1 ist das günstigste Team."],
+    ["Kasse", m.raenge.kasse, "Rang 1 hat die vollste Kasse."],
+  ];
+
+  const abrechnung: Array<[string, number, boolean]> = [
+    ["Alle verfehlt", m.hochrechnung.verfehlt, false],
+    ["Bleibt es wie heute", m.hochrechnung.heute, true],
+    ["Alle erfüllt", m.hochrechnung.erfuellt, false],
+  ];
+
+  // Kasse aufgeteilt (Rest nach frei, Gehaltspuffer und Rücklage ist der Vorbehalt).
   const frei = Math.max(0, s.investition.frei);
   const kasse = Math.max(m.kasse, 0.01);
   const gehaltPuffer = s.herleitung.gehaltspuffer;
   const ruecklage = s.herleitung.ruecklageZiel;
   const vorbehalt = Math.max(0, kasse - frei - gehaltPuffer - ruecklage);
   const teile: Array<[number, string, string]> = [
-    [frei, "frei", "Transfer- und Investitionstopf, frei"],
+    [frei, "frei", "Frei für Ablösen und Gebäude"],
     [vorbehalt, "vorb", "Vorbehalt des Vorstands"],
-    [gehaltPuffer, "puf", "Gehaltspuffer, 7 Spieltage"],
+    [gehaltPuffer, "puf", "Gehaltspuffer für 7 Spieltage"],
     [ruecklage, "rue", "Notrücklage"],
   ];
   const teileSumme = Math.max(0.01, teile.reduce((a, t) => a + t[0], 0));
-  const sichtbar = m.ziele;
-  const aufKurs = sichtbar.filter((z) => z.anzeigeStatus === "completed" || z.anzeigeStatus === "open").length;
-  const naechsteStufe = m.vertrauen != null ? stufeFuerVertrauen(Math.max(1, Math.min(10, m.vertrauen + m.hochrechnung.vertrauen)), m.stufenTabelle) : null;
-  const paare = new Set<string>();
-  for (let i = 0; i < sichtbar.length; i += 1) {
-    for (let j = i + 1; j < sichtbar.length; j += 1) {
-      const a = BEREICH_TEXT[sichtbar[i]!.bereich];
-      const b = BEREICH_TEXT[sichtbar[j]!.bereich];
-      if (a !== b) paare.add([a, b].sort().join(" ↔ "));
-    }
-  }
+  const gehaltGebunden = s.gehalt.ausgegeben;
+  const anteilVon = (teil: number, ganz: number) => `${Math.max(0, Math.min(100, ganz > 0 ? (teil / ganz) * 100 : 0))}%`;
+  const fragenGeht = kannSchreiben && s.gedeckelt;
+  const spaeter = s.gedeckelt ? "nur ansehen" : "ab Saison 2";
+  const gespraecheOffen = s.gedeckelt && m.gespraech.frei > 0;
+
   return (
-    <div className="off-gr off-gr--vorstand" data-testid="office-vorstand">
+    <div className="ov" data-testid="office-vorstand">
       {/* ---------------------------------------------------------------- Vertrauen */}
-      <BcPanel titel="Vertrauen des Vorstands" aktionen={<><span className="off-tag">0 bis 10</span><SkalaSchild skala="fest" /></>} className="off-pan" bodyClassName="off-pan__k">
-        <div className="off-gegenueber">
-          <div>
-            <h3>{cs.name}</h3>
-            <small>
-              Sparneigung {zahl(m.sparneigung, 1)} · {cs.satz}
-            </small>
+      <section className="ov-tafel" aria-label="Vertrauen des Vorstands">
+        <header>
+          <h2>Vertrauen</h2>
+          <small>des Vorstands</small>
+          <span className="ov-schild" tabIndex={0} data-bc-tip={`${cs.satz} Sparneigung ${zahl(m.sparneigung, 1)} von 10.`}>
+            {cs.name}
+          </span>
+        </header>
+        <div className="ov-uhr">
+          <Bogen wert={v} grenzen={grenzen} />
+          <div className="ov-uhr__zahl">
+            <b className="bc-t">{v == null ? "—" : zahl(v, 1)}</b>
+            <small>/ 10</small>
+            <span>
+              {aktiv >= 0 ? `Stufe ${m.stufen.length - aktiv} von ${m.stufen.length} · ` : ""}Freigabe {prozent(s.wirksamerAnteil)}
+            </span>
           </div>
         </div>
-        <div className="off-bogenbox">
-          <Bogen wert={m.vertrauen} />
-          <div className="off-bogenbox__z">
-            <strong className="bc-t">{m.vertrauen == null ? "—" : zahl(m.vertrauen, 1)}</strong>
-            <span>/ 10</span>
+        <div className="ov-zwei">
+          <div className="ov-box">
+            <span>{hoeher ? `Bis ${prozent(hoeher.anteil)} Freigabe` : "Höchste Stufe"}</span>
+            <b className="bc-t is-plus">
+              {hoeher && v != null ? zahl(Math.max(0, hoeher.abVertrauen - v), 1) : "—"}
+              {hoeher ? <small>fehlen noch</small> : null}
+            </b>
+          </div>
+          <div className="ov-box">
+            <span>{tiefer ? `Bis ${prozent(tiefer.anteil)} Freigabe` : "Unterste Stufe"}</span>
+            <b className="bc-t is-acht">
+              {tiefer && hier && v != null ? zahl(Math.max(0, v - hier.abVertrauen), 1) : "—"}
+              {tiefer ? <small title="So viele Vertrauenspunkte darfst du verlieren, bevor die nächstniedrigere Freigabe greift.">Punkte Puffer</small> : null}
+            </b>
           </div>
         </div>
-        <div className="off-gk">Was das Vertrauen freigibt</div>
-        <table className="off-stufen">
+        <div className="ov-zw">Was das Vertrauen freigibt</div>
+        <table className="ov-tab">
           <thead>
             <tr>
               <th>Vertrauen</th>
@@ -226,186 +410,275 @@ export function OfficeVorstandTab({
             </tr>
           </thead>
           <tbody>
-            {m.stufen.map((st, i) => {
-              const gehalt = Math.max(0.75, st.anteil);
-              const bis = ["ab 7,5", "5 bis unter 7,5", "3 bis unter 5", "1,5 bis unter 3", "unter 1,5"][i] ?? "";
-              return (
-                <tr key={st.anteil} className={st.aktiv ? "is-aktiv" : ""}>
-                  <td className="bc-t">{bis}</td>
-                  <td className="bc-t">{prozent(st.anteil)}</td>
-                  <td className="bc-t">{prozent(gehalt)}</td>
-                </tr>
-              );
-            })}
+            {m.stufen.map((st, i) => (
+              <tr key={st.anteil} className={st.aktiv ? "is-aktiv" : ""}>
+                <td>
+                  <i style={{ background: STUFEN_FARBEN[i] }} />
+                  {bereiche[i] ? vorstandBereichText(bereiche[i]!, " bis unter ") : ""}
+                </td>
+                <td className="bc-t">{prozent(st.anteil)}</td>
+                <td className="bc-t">{prozent(Math.max(0.75, st.anteil))}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
-        <div className="off-gk">In der Liga</div>
-        <ul className="off-liste off-liste--rang">
-          {m.raenge.vertrauen ? (
-            <li>
-              <span className="off-liste__t">Vertrauen des Vorstands <small>höchstes = 1.</small></span>
-              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.vertrauen.rang} von={m.raenge.vertrauen.von} text={`${m.raenge.vertrauen.rang}.`} feldName="der Liga" /> <small>von {m.raenge.vertrauen.von}</small></b>
+        <div className="ov-zw">Was das Vertrauen bewegt</div>
+        <ul className="ov-bewegt">
+          {bewegt.map(([was, wert, klasse]) => (
+            <li key={was}>
+              <span>{was}</span>
+              <b className={`bc-t ${klasse}`}>{wert}</b>
             </li>
-          ) : null}
-          {m.raenge.gehaltskosten ? (
-            <li>
-              <span className="off-liste__t">Gehaltskosten <small>günstigstes = 1.</small></span>
-              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.gehaltskosten.rang} von={m.raenge.gehaltskosten.von} text={`${m.raenge.gehaltskosten.rang}.`} feldName="der Liga" /> <small>von {m.raenge.gehaltskosten.von}</small></b>
-            </li>
-          ) : null}
-          {m.raenge.kasse ? (
-            <li>
-              <span className="off-liste__t">Kasse <small>höchste = 1.</small></span>
-              <b className="bc-t off-rang"><RangKaestchen rang={m.raenge.kasse.rang} von={m.raenge.kasse.von} text={`${m.raenge.kasse.rang}.`} feldName="der Liga" /> <small>von {m.raenge.kasse.von}</small></b>
-            </li>
-          ) : null}
+          ))}
         </ul>
-      </BcPanel>
+        <div className="ov-zw">
+          In der Liga <small>Rang 1 ist der beste</small>
+        </div>
+        <div className="ov-drei">
+          {raenge.map(([name, r, satz]) => (
+            <div key={name} className="ov-box" tabIndex={0} data-bc-tip={satz}>
+              <span>{name}</span>
+              <b>{r ? <RangKaestchen rang={r.rang} von={r.von} text={`${r.rang}.`} feldName="der Liga" /> : "—"}</b>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* ---------------------------------------------------------------- Ziele */}
-      <BcPanel
-        titel="Vorstandsziele"
-        kopfInhalt={<small className="off-sub">Saison {m.saisonNummer} · {sichtbar.length} Ziele, als Satz geprüft</small>}
-        aktionen={<span className="off-tag is-gold">{aufKurs} von {sichtbar.length} auf Kurs</span>}
-        className="off-pan"
-        bodyClassName="off-pan__k"
-      >
-        <div className={`off-pruefung${m.widerspruch.ok ? "" : " is-konflikt"}`} data-testid="office-widerspruch" data-bc-tip={`${VERGABE_SCHRITTE}${paare.size > 0 ? ` Geprüfte Bereichspaare: ${[...paare].join(", ")}.` : ""}`}>
-          <BcIcon name={m.widerspruch.ok ? "check" : "info"} />
-          <div>
-            <b>{m.widerspruch.ok ? "Widerspruchs-Prüfung bestanden." : "Widerspruch gefunden."}</b>{" "}
-            {m.widerspruch.ok
-              ? `Kein Ziel verlangt, was ein anderes verbietet (${m.widerspruch.paare} Paare geprüft).`
-              : m.widerspruch.konflikte.map((k) => k.weil).join(" ")}
-          </div>
+      <section className="ov-tafel ov-tafel--mitte" aria-label="Vorstandsziele">
+        <header>
+          <h2>Vorstandsziele</h2>
+          <small>
+            Saison {m.saisonNummer} · abgerechnet nach Spieltag {m.spieltageGesamt}
+          </small>
+          {m.verworfen.length > 0 ? (
+            <span className="ov-chip is-zu" tabIndex={0} data-testid="office-verworfen" data-bc-tip={m.verworfen.map((x) => `Bei der Vergabe verworfen: ${x.label}. ${x.weil} Ersetzt durch „${x.ersetztDurch}“.`).join(" ")}>
+              {m.verworfen.length} ersetzt
+            </span>
+          ) : null}
+          <span
+            className={`ov-chip ${m.widerspruch.ok ? "is-gut" : "is-warn"}`}
+            tabIndex={0}
+            data-testid="office-widerspruch"
+            data-bc-tip={`${m.widerspruch.ok ? `Kein Ziel verlangt, was ein anderes verbietet (${m.widerspruch.paare} Paare geprüft). ` : `${m.widerspruch.konflikte.map((k) => k.weil).join(" ")} `}${VERGABE_SCHRITTE}`}
+          >
+            {m.widerspruch.ok ? "✓ Ohne Widerspruch" : "Widerspruch gefunden"}
+          </span>
+          <span className="ov-schild">
+            {aufKurs} von {ziele.length} auf Kurs
+          </span>
+        </header>
+        <div className="ov-kopf" aria-hidden="true">
+          <span />
+          <span>Ziel</span>
+          <span>Was noch fehlt</span>
+          <span>Stand</span>
+          <span>Vertrauen</span>
         </div>
-        <div className="off-zielraster">
-          {sichtbar.slice(0, 6).map((z) => (
-            <Zielkarte key={z.id} z={z} m={m} />
+        <div className="ov-ziele">
+          {ziele.map((z) => (
+            <ZielZeile key={z.id} z={z} m={m} />
           ))}
-          <div className="off-abrechnung">
-            <div>
-              <small>Abrechnung am Saisonende</small>
-              <strong className={`bc-t ${vzKlasse(m.hochrechnung.vertrauen)}`}>{vz(m.hochrechnung.vertrauen)}</strong>
-              <span>Vertrauen, Stand heute hochgerechnet</span>
-            </div>
-            <div>
-              <small>Zielprämien</small>
-              <strong className="bc-t">{C(m.hochrechnung.zielGeld, 1)}</strong>
-              <span>Geld nur bei erfüllten Zielen, nie ein Abzug</span>
-            </div>
-            <div>
-              <small>Freigabe nächste Saison</small>
-              <strong className="bc-t">{naechsteStufe ? prozent(naechsteStufe.anteil) : "—"}</strong>
-              <span>wenn es so bleibt</span>
+        </div>
+        <div className="ov-abr">
+          <div className="ov-zw">
+            Abrechnung am Saisonende <small>Wo dein Vertrauen landet, je nachdem wie die Ziele ausgehen</small>
+          </div>
+          <div className="ov-vier">
+            {abrechnung.map(([titel, ende, an]) => {
+              const delta = v == null ? 0 : Math.round((ende - v) * 10) / 10;
+              const danach = stufeFuerVertrauen(ende, m.stufenTabelle).anteil;
+              return (
+                <div key={titel} className={`ov-box${an ? " is-an" : ""}`}>
+                  <span>{titel}</span>
+                  <b className="bc-t">
+                    {zahl(ende, 1)}
+                    <small className={vzKlasse(delta)}>{vz(delta, 1)}</small>
+                  </b>
+                  <em>Freigabe danach {prozent(danach)}</em>
+                </div>
+              );
+            })}
+            <div className="ov-box">
+              <span>Zielprämien</span>
+              <b className="bc-t">{C(m.hochrechnung.zielGeld, 1)}</b>
+              <em>nie ein Geldabzug</em>
             </div>
           </div>
         </div>
-        {sichtbar.length > 6 ? (
-          <ul className="off-liste">
-            {sichtbar.slice(6).map((z) => (
-              <li key={z.id}>
-                <span className="off-liste__s" title={z.kursGrund}>{STATUS_TEXT[z.anzeigeStatus]}</span>
-                <span className="off-liste__t">{z.label}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {m.verworfen.length > 0 ? (
-          <div className="off-verworfen" data-testid="office-verworfen">
-            <BcIcon name="info" />
-            <div>
-              {m.verworfen.map((v) => (
-                <p key={v.ersetztDurch}>
-                  <b>Bei der Vergabe verworfen:</b> <s>{v.label}</s> — {v.weil} Ersetzt durch „{v.ersetztDurch}“.
-                </p>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </BcPanel>
+      </section>
 
-      {/* ---------------------------------------------------------------- Budgets */}
-      <BcPanel titel="Freigabe und Budgets" className="off-pan" bodyClassName="off-pan__k">
-        <div className="off-quote">
-          <strong className="bc-t">{prozent(s.wirksamerAnteil)}</strong>
+      {/* ---------------------------------------------------------------- Freigabe und Budgets */}
+      <section className="ov-tafel" aria-label="Freigabe und Budgets">
+        <header>
+          <h2>Freigabe und Budgets</h2>
+          <span className="ov-info bc-tip-links" tabIndex={0} data-bc-tip={topfZuordnung(s.erloesFrei ?? 1)} aria-label="Was gegen welchen Topf zählt">
+            i
+          </span>
+        </header>
+        <div className="ov-gross">
+          <b className="bc-t">{prozent(s.wirksamerAnteil)}</b>
           <p tabIndex={0} data-bc-tip="Das Geld bleibt auf dem Konto; nur dieser Anteil darf für Ablösen, Gebäude und Gehälter ausgegeben werden. Die Sperre ist hart, für Mensch und KI gleich.">
-            <b>Der Vorstand nimmt nichts weg.</b> Nur dieser Anteil der Kasse darf ausgegeben werden.
+            <strong>So viel der Kasse darfst du ausgeben.</strong> Der Vorstand nimmt dir nichts weg, er hält nur einen Teil zurück.
           </p>
         </div>
-        <div className="off-gk">Kasse {C(m.kasse, 1)} · wie sie aufgeteilt ist</div>
-        <div className="off-kasse">
-          {teile.map(([v, k]) => (
-            <i key={k} className={`is-${k}`} style={{ flexGrow: v / teileSumme, flexBasis: 0 }} />
+        <div className="ov-zw">
+          Kasse {C(m.kasse, 1)} <small>so ist sie aufgeteilt</small>
+        </div>
+        <div className="ov-stapel">
+          {teile.map(([x, k]) => (
+            <i key={k} className={`is-${k}`} style={{ flexGrow: x / teileSumme, flexBasis: 0 }} />
           ))}
         </div>
-        <ul className="off-kassenleg">
-          {teile.map(([v, k, t]) => (
+        <ul className="ov-leg">
+          {teile.map(([x, k, t]) => (
             <li key={k}>
               <i className={`is-${k}`} />
               <span>{t}</span>
-              <b className="bc-t">{C(v, 1)}</b>
+              <b className="bc-t">{C(x, 1)}</b>
             </li>
           ))}
         </ul>
-        <div className="off-toepfe">
-          <div>
-            <small>Transfer- und Investitionstopf</small>
-            <strong className="bc-t">{C(s.investition.frei, 1)}</strong>
-            <span>Ablösen, Gebäude · Verkaufserlöse zu {Math.round((s.erloesFrei ?? 1) * 100)} % frei</span>
+        <div className="ov-zwei">
+          <div className="ov-box">
+            <span>Für Ablösen und Gebäude</span>
+            <b className="bc-t">
+              {C(frei, 1)}
+              <small>frei</small>
+            </b>
+            <u>
+              <i style={{ width: anteilVon(s.investition.ausgegeben, s.investition.gesamt), background: "var(--stufe-orange)" }} />
+            </u>
+            <em>
+              {s.investition.ausgegeben >= s.investition.gesamt - 0.05
+                ? `Topf ${C(s.investition.gesamt, 1)} · alles ausgegeben`
+                : `${C(s.investition.ausgegeben, 1)} von ${C(s.investition.gesamt, 1)} ausgegeben`}
+            </em>
           </div>
-          <div>
-            <small>Gehaltstopf, frei</small>
-            <strong className="bc-t">{C(s.gehalt.frei, 1)}</strong>
-            <span>je Saison · {C(s.gehalt.frei / Math.max(1, m.spieltageGesamt), 2)} je Spieltag · Quote {prozent(s.gehalt.quote)}, nie unter 75 %</span>
+          <div className="ov-box">
+            <span>Für Gehälter</span>
+            <b className="bc-t">
+              {C(s.gehalt.frei, 1)}
+              <small>frei</small>
+            </b>
+            <u>
+              <i style={{ width: anteilVon(gehaltGebunden, s.gehalt.gesamt), background: "var(--stufe-blau)" }} />
+            </u>
+            <em>
+              {C(gehaltGebunden, 1)} von {C(s.gehalt.gesamt, 1)} gebunden
+            </em>
           </div>
         </div>
-        <div className="off-gk">Sonderwege <small>im Transferfenster, ab Saison 2</small></div>
-        <div className="off-weg">
-          <div>
-            <b>Notrücklage anzapfen</b>
-            <small data-bc-tip={s.ruecklageAnzapfen.bereitsAngezapft > 0.004 ? undefined : "Kostet 0,25 Vertrauen je Viertel, wirksam bei der nächsten Festlegung."}>
-              {s.ruecklageAnzapfen.bereitsAngezapft > 0.004
-                ? `${C(s.ruecklageAnzapfen.bereitsAngezapft, 1)} angezapft, Vertrauen −${zahl(s.ruecklageAnzapfen.vertrauenskosten)}.`
-                : `Bis ${C(s.herleitung.ruecklageZiel * 0.5, 1)} (die Hälfte des Ziels), kostet Vertrauen.`}
-            </small>
+        {s.gedeckelt && frei < 0.05 ? (
+          <p className="ov-warum">
+            <strong>Warum {C(0, 1)} frei sind:</strong> Für Ablösen und Gebäude ist nichts mehr übrig. Was noch in der Kasse liegt, sind Vorbehalt, Gehaltspuffer und Rücklage.
+          </p>
+        ) : null}
+        <div className="ov-zw">So bekommst du wieder Spielraum</div>
+        <div className="ov-wege">
+          <div className="ov-weg" data-bc-tip="Verkaufen geht nur in den Transferfenstern. Vormerken kannst du jederzeit.">
+            <div>
+              <h4>Spieler verkaufen</h4>
+              <p>Der Erlös ist sofort frei.</p>
+            </div>
+            <div className="ov-weg__w">
+              <b className="bc-t">{prozent(s.erloesFrei ?? 1)}</b>
+              <small>des Erlöses</small>
+            </div>
+            <span className="ov-chip is-gut">geht immer</span>
           </div>
-          <button type="button" className="off-btn" onClick={() => onFrage("anzapf")} disabled={!kannSchreiben || !s.gedeckelt}>
-            Fragen
-          </button>
-        </div>
-        <div className="off-weg">
-          <div>
-            <b>Alles auf eine Karte</b>
-            <small data-bc-tip={s.alleAufEineKarte.aktiv ? undefined : `100 % in beiden Töpfen, Rücklage frei, ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer. Ziel zwei Plätze besser: erreicht +0,75, verfehlt −1,0 Vertrauen.`}>
-              {s.alleAufEineKarte.aktiv
-                ? `Aktiv: Ziel Platz ${s.alleAufEineKarte.zustand?.zielRang} oder besser.`
-                : "Alles freigeben, Ziel zwei Plätze besser."}
-            </small>
+          <div className="ov-weg">
+            <div>
+              <h4>Freigabe anheben</h4>
+              <p>Im Gespräch um eine Stufe mehr bitten.</p>
+            </div>
+            <div className="ov-weg__w">
+              <b className="bc-t">{hoeher ? `+${C(vorbehalt, 1)}` : "—"}</b>
+              <small>der Vorbehalt</small>
+            </div>
+            {!hoeher ? (
+              <span className="ov-chip is-zu">schon alles frei</span>
+            ) : gespraecheOffen && kannSchreiben ? (
+              <button type="button" className="ov-chip is-gut" onClick={() => onFrage("stufe")}>
+                Fragen
+              </button>
+            ) : (
+              <span className="ov-chip is-zu">{s.gedeckelt ? "kein Gespräch frei" : "ab Saison 2"}</span>
+            )}
           </div>
-          {s.alleAufEineKarte.aktiv ? (
-            <span className="off-tag is-gold">AKTIV</span>
-          ) : fordert ? (
-            <button type="button" className="off-btn is-ja" onClick={onFordertAnnehmen} disabled={!kannSchreiben}>
-              Annehmen
-            </button>
-          ) : (
-            <button type="button" className="off-btn" onClick={() => onFrage("alles")} disabled={!kannSchreiben || !s.gedeckelt}>
-              Fragen
-            </button>
-          )}
+          <div className="ov-weg">
+            <div>
+              <h4>Vertrauen auf {zahl(hoechste.abVertrauen, 1)} bringen</h4>
+              <p>Dann gibt der Vorstand alles frei.</p>
+            </div>
+            <div className="ov-weg__w">
+              <b className="bc-t">{hoeher ? `+${C(vorbehalt, 1)}` : "—"}</b>
+              <small>der Vorbehalt</small>
+            </div>
+            <span className={`ov-chip ${hoeher ? "" : "is-gut"}`}>{v != null && v < hoechste.abVertrauen ? `es fehlen ${zahl(hoechste.abVertrauen - v, 1)}` : "erreicht"}</span>
+          </div>
+          <div className="ov-weg" data-bc-tip={`Kostet ${zahl(ANZAPFEN_VERTRAUEN_JE_VIERTEL, 2)} Vertrauen je Viertel, wirksam bei der nächsten Festlegung. Im Transferfenster, ab Saison 2.`}>
+            <div>
+              <h4>Notrücklage anzapfen</h4>
+              <p>
+                {s.ruecklageAnzapfen.bereitsAngezapft > 0.004
+                  ? `${C(s.ruecklageAnzapfen.bereitsAngezapft, 1)} angezapft, Vertrauen −${zahl(s.ruecklageAnzapfen.vertrauenskosten)}.`
+                  : "Bis zur Hälfte der Rücklage."}
+              </p>
+            </div>
+            <div className="ov-weg__w">
+              <b className="bc-t">+{C(ruecklage * 0.5, 1)}</b>
+              <small>kostet Vertrauen</small>
+            </div>
+            {fragenGeht ? (
+              <button type="button" className="ov-chip is-gut" onClick={() => onFrage("anzapf")}>
+                Fragen
+              </button>
+            ) : (
+              <span className="ov-chip is-zu">{spaeter}</span>
+            )}
+          </div>
+          <div className="ov-weg" data-bc-tip={`100 % in beiden Töpfen, Rücklage frei, ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer. Ziel zwei Plätze besser: erreicht +0,75, verfehlt −1,0 Vertrauen. Im Transferfenster, ab Saison 2.`}>
+            <div>
+              <h4>Alles auf eine Karte</h4>
+              <p>{s.alleAufEineKarte.aktiv ? `Ziel Platz ${s.alleAufEineKarte.zustand?.zielRang} oder besser.` : "Alles frei, dafür zwei Plätze mehr als Ziel."}</p>
+            </div>
+            <div className="ov-weg__w">
+              <b className="bc-t">{prozent(1)}</b>
+              <small>Freigabe</small>
+            </div>
+            {s.alleAufEineKarte.aktiv ? (
+              <span className="ov-chip is-gut">aktiv</span>
+            ) : fordert ? (
+              <button type="button" className="ov-chip is-gold" onClick={onFordertAnnehmen} disabled={!kannSchreiben}>
+                Annehmen
+              </button>
+            ) : fragenGeht ? (
+              <button type="button" className="ov-chip is-gut" onClick={() => onFrage("alles")}>
+                Fragen
+              </button>
+            ) : (
+              <span className="ov-chip is-zu">{spaeter}</span>
+            )}
+          </div>
         </div>
-        <div className="off-gk off-gk--tip bc-tip-oben" tabIndex={0} data-bc-tip={topfZuordnung(s.erloesFrei ?? 1)}>
-          Was gegen welchen Topf zählt <BcIcon name="info" />
-        </div>
-        <button type="button" className="off-haupt" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech">
-          <BcIcon name="liste" /> Mit dem Vorstand sprechen
+        <button type="button" className="ov-sprich" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech">
+          Mit dem Vorstand sprechen
         </button>
-        <p className="off-fuss">
-          Gespräche diese Saison <b className="bc-t">{m.gespraech.genutzt} von {GESPRAECHE_JE_SAISON}</b>
-          {s.gedeckelt ? " · das zweite geht auch in der Saison" : " · in Saison 1 ist alles freigegeben"}
+        <p className="ov-unter">
+          {s.gedeckelt ? (
+            <>
+              Noch{" "}
+              <b>
+                {m.gespraech.frei} von {GESPRAECHE_JE_SAISON}
+              </b>{" "}
+              Gesprächen in dieser Saison frei
+            </>
+          ) : (
+            "In Saison 1 ist alles freigegeben"
+          )}
         </p>
-      </BcPanel>
+      </section>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import type {
 // S. Kommentar an diesem Import in legacy-lineup-types.ts -- `import type` zieht keine
 // Playwright-/`node:fs`-Laufzeitimporte mit.
 import type { ArenaMomentEintrag } from "@/lib/battle/arena-headless-runner";
+import type { EinsatzWertTeile } from "@/lib/data/olyDataTypes";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 
 export type MatchdayResultPayloadStatus = "preview_applied" | "superseded" | "voided";
@@ -62,6 +63,7 @@ export type DisciplineResultWritePayload = {
   baseScore: number;
   totalScore: number;
   formModifier: number | null;
+  teile?: import("@/lib/resolve/ergebnis-teile").ErgebnisTeile;
   readinessStatus: ResultReadinessStatus;
   warnings: string[];
   /**
@@ -152,6 +154,9 @@ export type PlayerDisciplinePerformanceWritePayload = {
   isTop10: boolean;
   isMvpCandidate: boolean;
   storyWeight: number | null;
+  /** s. `PlayerDisciplinePerformanceRecord.erwartetePp` / `.wertTeile`. */
+  erwartetePp?: number;
+  wertTeile?: EinsatzWertTeile;
 };
 
 export type DisciplineHighlightWritePayload = {
@@ -283,6 +288,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
           momente: teamResult.momente,
           ...(teamResult.ergebnisAnzeige ? { ergebnisAnzeige: teamResult.ergebnisAnzeige } : {}),
           ...(teamResult.wertungsModus ? { wertungsModus: teamResult.wertungsModus } : {}),
+          ...(teamResult.teile ? { teile: teamResult.teile } : {}),
           ...(teamResult.gewichthebenFormat ? { gewichthebenFormat: teamResult.gewichthebenFormat } : {}),
           // SICHTBARE ARENA-AUSFÄLLE: additiv wie `verhaeltnis` zwei Zeilen weiter unten -- der
           // Schlüssel erscheint nur, wenn die Preview-Zeile tatsächlich einen Ausfall trägt. Ein
@@ -346,6 +352,8 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
         isTop10: player.isTop10,
         isMvpCandidate: player.isMvpCandidate,
         storyWeight: player.storyWeight ?? null,
+        ...(player.erwartetePp != null ? { erwartetePp: player.erwartetePp } : {}),
+        ...(player.wertTeile ? { wertTeile: player.wertTeile } : {}),
       })),
   );
 

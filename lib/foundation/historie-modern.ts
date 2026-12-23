@@ -9,11 +9,13 @@
  *   4. „Ø Platz" und „Bester Platz" rechnen ueber BEIDE Ligen (Liga 2 zaehlt ab Platz 17): `toLeagueSpanningPosition`.
  *
  * AUF- UND ABSTIEG: Wechselt das Team in der Folgesaison die Liga, entscheidet das. Fehlt die Folgesaison (die zuletzt
- * archivierte), gilt die Tabellenregel (Liga 1 Platz 14–16 steigen ab, Liga 2 Platz 1–3 auf; `RELEGATION_COUNT`).
+ * archivierte), gilt die Tabellenregel bzw. das Playoff der Saison (`lib/season/auf-abstieg.ts`).
  */
 import type { FoundationSeasonHistoryEntry, FoundationSeasonHistoryTeamEntry } from "@/lib/persistence/foundation-season-history-projection";
-import { getLeagueLevel, toLeagueSpanningPosition } from "@/lib/season/league-history";
-import { LEAGUE_SIZE, ligaGroesseAusAnzahl, RELEGATION_COUNT } from "@/lib/season/league-split";
+import { getLeagueLevel, toLeagueSpanningPosition, platzGewinn, leagueTierForLevel } from "@/lib/season/league-history";
+import { LEAGUE_SIZE, ligaGroesseAusAnzahl } from "@/lib/season/league-split";
+import { aufAbErgebnis } from "@/lib/season/auf-abstieg";
+import type { LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 
@@ -32,6 +34,8 @@ export type HistorieTeamSaison = {
   men: number | null;
   soc: number | null;
   startplatz: number | null;
+  /** Liga, in der der Startplatz erreicht wurde (Vorsaison); in Saison 1 die eigene. */
+  startLiga: number | null;
   rankDiff: number | null;
   /** Kasse am Saisonende (Rueckfaelle wie in der Ewigen Tabelle). */
   cash: number | null;
@@ -58,6 +62,8 @@ export type HistorieSaison = {
   nummer: number | null;
   label: string;
   ligen: HistorieLiga[];
+  /** Die Saison lief mit der Playoff-Regel (2 feste Auf-/Absteiger plus zwei Duelle). */
+  mitPlayoff: boolean;
   meister: HistorieTeamSaison | null;
   meisterLiga2: HistorieTeamSaison | null;
   aufsteiger: HistorieTeamSaison[];
@@ -85,13 +91,22 @@ function gehaltAusEintrag(team: FoundationSeasonHistoryTeamEntry): number | null
 }
 
 /** Ist Platz `rank` in `liga` ein Aufstiegs-/Abstiegsplatz nach der Tabellenregel? */
-export function tabellenRegel(liga: number | null, rank: number | null, ligaGroesse: number = LEAGUE_SIZE): { aufstieg: boolean; abstieg: boolean } {
-  if (liga == null || rank == null) return { aufstieg: false, abstieg: false };
-  if (liga === 1) return { aufstieg: false, abstieg: rank > ligaGroesse - RELEGATION_COUNT };
-  return { aufstieg: rank <= RELEGATION_COUNT, abstieg: false };
+export function tabellenRegel(
+  liga: number | null,
+  rank: number | null,
+  ligaGroesse: number = LEAGUE_SIZE,
+  /** Playoff-Saison: die Duelle und das Team, dann gilt 2 fest + Duellsieger. Fehlt = 3 Auf- und Absteiger. */
+  playoff?: { teamId: string; duelle: readonly LeagueMovementPlayoffRecord[] | null | undefined },
+): { aufstieg: boolean; abstieg: boolean } {
+  return aufAbErgebnis({ liga, rank, ligaGroesse, teamId: playoff?.teamId, playoff: playoff?.duelle });
 }
 
-export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEntry[], limit = 6): HistorieSaison[] {
+export function baueHistorieSaisons(
+  historie: readonly FoundationSeasonHistoryEntry[],
+  limit = 6,
+  /** Regel `startplatzLiga`: `startplatz` zaehlt dann schon in der Liga der Saison, nicht in der der Vorsaison. */
+  optionen?: { startplatzInEigenerLiga?: boolean },
+): HistorieSaison[] {
   const sortiert = [...historie].sort((a, b) => a.seasonId.localeCompare(b.seasonId, "de", { numeric: true }));
   const ligaNachSaisonUndTeam = new Map<string, number | null>();
   for (const eintrag of sortiert) {
@@ -104,10 +119,13 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
     // Teams je Liga dieser Saison aus den Eintraegen (Liga-Format 40: 20), nie als feste Zahl.
     const ligaGroesse = ligaGroesseAusAnzahl(eintrag.teams.filter((team) => getLeagueLevel(team.leagueTier) === 1).length);
     const folge = sortiert[index + 1] ?? null;
+    const vorher = index > 0 ? sortiert[index - 1]! : null;
     const zeilen: HistorieTeamSaison[] = eintrag.teams.map((team) => {
       const liga = getLeagueLevel(team.leagueTier);
       const rank = zahl(team.rank);
-      const regel = tabellenRegel(liga, rank, ligaGroesse);
+      // Ohne die Regel stammt der Startplatz aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
+      const startLiga = (vorher && !optionen?.startplatzInEigenerLiga ? ligaNachSaisonUndTeam.get(`${vorher.seasonId}|${team.teamId}`) : null) ?? liga;
+      const regel = tabellenRegel(liga, rank, ligaGroesse, { teamId: team.teamId, duelle: eintrag.playoff });
       const ligaFolge = folge ? (ligaNachSaisonUndTeam.get(`${folge.seasonId}|${team.teamId}`) ?? null) : null;
       let aufstieg = regel.aufstieg;
       let abstieg = regel.abstieg;
@@ -130,7 +148,14 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
         men: zahl(team.disciplinePointsByArea?.men),
         soc: zahl(team.disciplinePointsByArea?.soc),
         startplatz: zahl(team.startplatz),
-        rankDiff: zahl(team.rankDiff),
+        startLiga,
+        rankDiff: platzGewinn({
+          startplatz: zahl(team.startplatz),
+          startLiga: startLiga != null ? leagueTierForLevel(startLiga) : null,
+          rank,
+          liga: team.leagueTier ?? null,
+          ligaGroesse,
+        }),
         cash: kasseAusEintrag(team),
         salary: gehaltAusEintrag(team),
         marketValue: marktwertAusEintrag(team),
@@ -160,6 +185,7 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
       nummer: saisonNummer(eintrag.seasonId),
       label: getCanonicalSeasonLabel({ seasonId: eintrag.seasonId, seasonName: eintrag.seasonName }),
       ligen,
+      mitPlayoff: eintrag.playoff != null,
       meister: zeilen.find((zeile) => zeile.meister) ?? null,
       meisterLiga2: zeilen.find((zeile) => zeile.meisterLiga2) ?? null,
       aufsteiger: zeilen.filter((zeile) => zeile.aufstieg).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)),

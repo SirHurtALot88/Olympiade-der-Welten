@@ -1,0 +1,118 @@
+/**
+ * Gesammelt speichern (22.12.): Laeuft ein ganzes Transferfenster, schreibt jede einzelne Buchung sonst den kompletten Spielstand auf die Platte. In der Messung an einem
+ * Fenster mit 172 Kaeufen war das mehr als die Haelfte der Zeit. Innerhalb von `gesammeltSpeichern` bleibt der Stand im Speicher und wird EINMAL am Ende geschrieben.
+ *
+ * NUR fuer synchrone Ablaeufe: ohne `await` kann in diesem Prozess nichts dazwischen lesen oder schreiben. Die Persistenzdienste aus `createPersistenceService` lesen und
+ * schreiben diesen einen Stand waehrenddessen hier, auch die, die sich ein Buchungsweg selbst anlegt. Bricht der Prozess mittendrin ab, ist vom Block nichts geschrieben.
+ *
+ * `nurImSpeicher` (23.12.) ist die asynchrone Fassung fuers Vorrechnen: der Puffer haengt am Aufrufkontext (AsyncLocalStorage), nur dieser Ablauf sieht ihn, alle anderen
+ * Anfragen lesen weiter die Datenbank. Geschrieben wird nichts; der Aufrufer entscheidet, was mit dem Stand passiert.
+ */
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { KoopSchreibkonfliktError } from "@/lib/persistence/koop-schreibkonflikt";
+import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persistence/save-repository";
+import type { PersistedSaveGame } from "@/lib/persistence/types";
+
+type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean; geschlossen?: boolean };
+
+let puffer: Puffer | null = null;
+const kontextPuffer = new AsyncLocalStorage<Puffer>();
+
+const aktuellerPuffer = () => kontextPuffer.getStore() ?? puffer;
+
+/** Laeuft dieser Aufruf gerade nur im Speicher (Vorrechnen)? Dann darf nichts Eigenes im Hintergrund angestossen werden. */
+export function istNurImSpeicher(): boolean {
+  return kontextPuffer.getStore() != null;
+}
+
+/** Der gesammelte Stand dieser Kennung, oder null: dann gilt die Datenbank. */
+export function gesammelterStand(saveId: string): PersistedSaveGame | null {
+  const aktiv = aktuellerPuffer();
+  return aktiv?.saveId === saveId ? aktiv.save : null;
+}
+
+/** Ein Schreibvorgang waehrend des Sammelns: nur merken. */
+export function sammleStand(saveId: string, gameState: GameState, status?: PersistedSaveGame["status"]): PersistedSaveGame | null {
+  const aktiv = aktuellerPuffer();
+  if (kontextPuffer.getStore() && (aktiv?.saveId !== saveId || aktiv.geschlossen)) {
+    // Aus einem Vorrechnen darf nie etwas in die Datenbank durchrutschen (anderer Spielstand oder ein Nachzuegler nach dem Ende).
+    throw new Error(`vorrechnen_darf_nicht_schreiben:${saveId}`);
+  }
+  if (aktiv?.saveId !== saveId) return null;
+  // Dieselben Angleichungen wie beim echten Schreiben: sonst rechnet die naechste Buchung mit anderen Werten (z. B. Vorstandsvertrauen) als ohne Sammeln.
+  aktiv.save = { ...aktiv.save, status: status ?? aktiv.save.status, updatedAt: new Date().toISOString(), gameState: angleichenWieBeimSchreiben(gameState, saveId) };
+  aktiv.geaendert = true;
+  return aktiv.save;
+}
+
+export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
+  if (aktuellerPuffer()) return ablauf();
+  const repository = createSaveRepository();
+  const save = repository.getSaveById(saveId);
+  if (!save) return ablauf();
+  const eigener: Puffer = { saveId, save, geaendert: false };
+  puffer = eigener;
+  try {
+    return ablauf();
+  } finally {
+    puffer = null;
+    // Auch nach einem Fehler: was bis dahin gebucht war, stand frueher ebenfalls schon auf der Platte.
+    if (eigener.geaendert) repository.saveGameState({ saveId, status: eigener.save.status, gameState: eigener.save.gameState });
+  }
+}
+
+/**
+ * Fuehrt `ablauf` auf einer Kopie im Speicher aus und gibt den entstandenen Stand zurueck (`null`, wenn es den Spielstand nicht gibt).
+ * `vorgabe`: mit diesem Stand rechnen statt aus der Datenbank zu lesen (Rechen-Thread, der den Stand des Server-Prozesses bekommt).
+ */
+export async function nurImSpeicher<T>(
+  saveId: string,
+  ablauf: () => Promise<T>,
+  vorgabe?: PersistedSaveGame,
+): Promise<{ ergebnis: T; stand: PersistedSaveGame; geaendert: boolean } | null> {
+  const save = vorgabe ?? createSaveRepository().getSaveById(saveId);
+  if (!save) return null;
+  const eigener: Puffer = { saveId, save, geaendert: false };
+  try {
+    const ergebnis = await kontextPuffer.run(eigener, ablauf);
+    return { ergebnis, stand: eigener.save, geaendert: eigener.geaendert };
+  } finally {
+    eigener.geschlossen = true;
+  }
+}
+
+const warteschlange = new Map<string, Promise<unknown>>();
+
+/**
+ * ALLES ODER NICHTS (23.12., Saisonwechsel): `ablauf` rechnet im Speicher, geschrieben wird EINMAL am Ende. Bricht der Server mittendrin ab oder wirft der Ablauf,
+ * ist nichts geschrieben, derselbe Klick rechnet alles neu und nichts passiert doppelt. Ein zweiter Aufruf fuer denselben Spielstand (Doppelklick) wartet, bis der
+ * erste fertig ist, und liest dann dessen Ergebnis. Hat inzwischen ein anderer Weg den Spielstand geschrieben, wird nicht ueberschrieben, sondern abgebrochen.
+ * Kennt die Datenbank den Spielstand nicht (Test-Persistenz), laeuft `ablauf` direkt.
+ */
+export function allesOderNichts<T>(saveId: string, ablauf: () => Promise<T>): Promise<T> {
+  if (aktuellerPuffer()) return ablauf();
+  const lauf = async (): Promise<T> => {
+    const vorher = createSaveRepository().getSaveVersionMetadata(saveId);
+    const gerechnet = await nurImSpeicher(saveId, ablauf);
+    if (!gerechnet) return ablauf();
+    if (gerechnet.geaendert) {
+      const repository = createSaveRepository();
+      const jetzt = repository.getSaveVersionMetadata(saveId);
+      if (jetzt?.saveVersion !== vorher?.saveVersion || jetzt?.contentSignature !== vorher?.contentSignature) {
+        throw new KoopSchreibkonfliktError({ saveId, geleseneVersion: vorher?.saveVersion ?? 0, gespeicherteVersion: jetzt?.saveVersion ?? 0 });
+      }
+      // Ohne `status`: der gilt aus der Datenbank (wie beim Uebernehmen einer Vorbuchung).
+      repository.saveGameState({ saveId, gameState: gerechnet.stand.gameState });
+    }
+    return gerechnet.ergebnis;
+  };
+  const dran = (warteschlange.get(saveId) ?? Promise.resolve()).then(lauf, lauf);
+  const ruhe = dran.catch(() => undefined);
+  warteschlange.set(saveId, ruhe);
+  void ruhe.then(() => {
+    if (warteschlange.get(saveId) === ruhe) warteschlange.delete(saveId);
+  });
+  return dran;
+}

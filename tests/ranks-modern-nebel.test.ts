@@ -203,6 +203,26 @@ describe("Stärke kommt aus der kanonischen Rangfunktion", () => {
     expect(m.disziplinen.map((d) => d.id)).toEqual(["tdm", "hockey"]);
   });
 
+  it("Spaltenfolge im Bereich: die meisten Spieler beider Saison-Vorkommen zuerst, sonst die Katalogfolge", () => {
+    const mitPlan = (hockey: [number, number], tdm: [number, number]) => {
+      const g = gs();
+      (g.seasonState as unknown as { disciplineSchedule: unknown[] }).disciplineSchedule = [0, 1].map((i) => ({
+        seasonId: "season-1",
+        matchdayId: `matchday-${i + 1}`,
+        matchdayIndex: i + 1,
+        discipline1: { disciplineId: "hockey", playerCount: hockey[i] },
+        discipline2: { disciplineId: "tdm", playerCount: tdm[i] },
+      }));
+      return baueRanksModell({ gameState: g, ownTeamId: "A-A", duell: null }).disziplinen;
+    };
+    // TDM steht laut Katalog vorn; mit 5+4 gegen 2+3 rueckt Hockey davor, obwohl sein naechster Einsatz allein nicht reicht.
+    const hockeyVorn = mitPlan([4, 6], [5, 3]);
+    expect(hockeyVorn.map((d) => d.id)).toEqual(["hockey", "tdm"]);
+    expect(hockeyVorn[0].spielerSaison).toEqual([4, 6]);
+    expect(mitPlan([2, 3], [5, 6]).map((d) => d.id)).toEqual(["tdm", "hockey"]);
+    expect(mitPlan([2, 6], [3, 5]).map((d) => d.id)).toEqual(["tdm", "hockey"]);
+  });
+
   it("das eigene Team kommt aus dem Parameter, nie fest: Nebel trifft alle anderen", () => {
     const g = gs();
     const a = baueRanksModell({ gameState: g, ownTeamId: "A-A", duell: null });
@@ -248,5 +268,49 @@ describe("Ranks: einheitliche Nebel-Stufenfarbe (14.12.)", () => {
     expect(spielerStufenKlasse(schw, "ges", hoch)).toBe("sf-blau");
     expect(spielerStufenKlasse(schw, "ges", tief)).toBe("sf-rot");
     expect(spielerStufenKlasse({}, "ges", hoch)).toBe("");
+  });
+});
+
+describe("Spannen-Spiel (Stempel `scoutSpannen`) und Gleichstand", () => {
+  const spanne = (von: number, bis: number) => ({ von, bis, exakt: von === bis });
+  const fremd = (id: string, name: string, von: number, bis: number, pp: number, wahr: number): RanksSpieler => ({
+    ...spieler(id, name, "B-B", 10, wahr, wahr),
+    pp,
+    spannen: { ges: spanne(von, bis), hockey: spanne(von, bis), tdm: spanne(von, bis), pow: spanne(von, bis), spe: spanne(von, bis), men: spanne(von, bis), soc: spanne(von, bis) },
+  });
+  const mit = (hidden: number): RanksModell => ({
+    ...modell(0),
+    scoutSpannen: true,
+    spieler: [
+      spieler("e1", "Eigen", "A-A", 1, 70.4, 70.4),
+      fremd("f1", "Anton", 60, 80, 1.5, 61 + hidden),
+      fremd("f2", "Zeno", 60, 80, 9, 79 - hidden),
+      fremd("f3", "Mira", 66, 86, 0, 67 + hidden),
+    ],
+  });
+
+  it("zeigt die Spanne, rankt nach der Mitte, bei Gleichstand nach PP, dann Name", () => {
+    const l = baueSpielerListe(mit(0), opt);
+    expect(l.zeilen.map((z) => [z.name, z.eig.text, z.rang])).toEqual([
+      ["Mira", "66–86", 1],
+      ["Zeno", "60–80", 2],
+      ["Eigen", "70", 3],
+      ["Anton", "60–80", 4],
+    ]);
+  });
+
+  it("der wahre Wert fremder Spieler ändert weder Liste noch Profil", () => {
+    expect(JSON.stringify(baueSpielerListe(mit(9), opt))).toBe(JSON.stringify(baueSpielerListe(mit(0), opt)));
+    expect(JSON.stringify(baueSpielerProfil(mit(9), "f1"))).toBe(JSON.stringify(baueSpielerProfil(mit(0), "f1")));
+    expect(baueSpielerProfil(mit(0), "f2")!.bereiche[0]!.rang).toBe(baueSpielerListe(mit(0), opt).zeilen.find((z) => z.id === "f2")!.rang);
+  });
+
+  it("auch im alten Spiel entscheiden bei gleicher Stufe die PP vor dem Namen", () => {
+    const m = modell(0);
+    const alt: RanksModell = { ...m, spieler: m.spieler.map((s) => (s.id === "p4" ? { ...s, pp: 11 } : s)) };
+    const l = baueSpielerListe(alt, opt);
+    const zehner = l.zeilen.filter((z) => ["p2", "p3", "p4"].includes(z.id));
+    expect(zehner.map((z) => z.name)).toEqual(["Bero", "Alma", "Maru"]);
+    expect(zehner.map((z) => z.rang! - zehner[0]!.rang!)).toEqual([0, 1, 1]);
   });
 });

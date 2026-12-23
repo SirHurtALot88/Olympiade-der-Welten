@@ -1,3 +1,4 @@
+import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -43,17 +44,48 @@ export type TransfermarktBuyParams = {
   /** Werbeklausel (23.11.): Wahl am Verhandlungstisch; ohne Angabe entscheidet bei KI-Teams die KI-Regel, sonst Standard. */
   marketingKlausel?: Werbeklausel | null;
   promisedRole?: RosterPromisedRole;
+  /**
+   * VERHANDLUNG-SPIELER (S5, 21.12.): Faktor auf seine Gehaltsforderung aus dem Rollen-Versprechen (`rollenFaktor` in `lib/market/kaderrolle.ts`): mehr Rolle als erwartet = unter 1
+   * (er ist billiger), weniger = ueber 1. Nur der Angebotsweg nach dem Spielergespraech setzt ihn; die Forderung wird skaliert, nie das gebotene Gehalt.
+   */
+  rollenFaktor?: number;
   transferSource?: string;
+  /**
+   * Regel `vereinslosSofort`: der Mensch hat „Sofort verpflichten“ gewählt. Nur dann lässt der Kaufweg einen VERTRAGSLOSEN auch bei geschlossenem Fenster durch
+   * (`vereinslosSofortLage`); alle anderen Prüfungen bleiben. KI-Wege tragen `transferSource` und brauchen das nicht.
+   */
+  sofort?: boolean;
+  /**
+   * KAUF_ZUSAGE (22.12.): NUR VORSCHAU. Rechnet die Verhandlung mit einem Vertragslosen, der erst im nächsten Fenster kommt: das geschlossene
+   * Fenster sperrt nicht, andere Zusagen des Teams zählen mit. Der Kaufweg selbst bucht damit nie.
+   */
+  fuerFenster?: boolean;
+  /** KAUF_ZUSAGE: die Einigung, zu deren Konditionen gebucht wird (nur die Ausführung im Fenster, `fuehreKaufVormerkungenAus`). */
+  zusage?: KaufZusageKonditionen;
   /** Grund fuer den Transferverlauf (nur Anzeige und Messung, kein Einfluss auf Preis oder Wertung). */
   transferGrund?: string;
   purchasePriceOverride?: number;
   purchasePriceOverrideReason?: string;
+  /**
+   * Kauf von einem anderen Klub gegen Ablöse (Angebot, Tausch, Spielervermittler). Der Verkauf ist beim Kauf schon gebucht, der Spieler steht also in keinem Kader mehr;
+   * ohne diese Angabe hielte `handgeldNurFrei` ihn für vertragslos und legte Handgeld auf die Ablöse.
+   */
+  klubAbloese?: boolean;
+  /** EXTRA-HANDGELD (22.12., Stempel `handgeldAufschlag`): freiwillig mehr Handgeld in C. Ohne Regel oder mit Ablöse wird der Wert ignoriert. */
+  handgeldAufschlag?: number;
+  /**
+   * DIREKTKAUF BEIM AUSLANDSKLUB (22.12., `lib/market/ausland-direktkauf.ts`): der Spieler steht bei diesem Klub unter Vertrag. Der Kauf loest den Vertrag in EINEM Schreibvorgang
+   * (Klubkasse + bar gezahlte Abloese, Spieler raus, neuer Vertrag bei uns). Nur der Angebotsweg setzt das.
+   */
+  auslandKlubId?: string;
   /**
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): Kauf mit Anzahlung und Raten. `sofort` wird bei der Unterschrift bar gezahlt (Kasse, Transferverlauf `abloeseSofort`),
    * `saisonAnteil` ist der Teil, der in dieser Saison vom Topf abgeht (Anzahlung plus Rate dieser Saison) und gegen die Vorstandsfreigabe geprueft wird.
    * Der volle Preis bleibt `purchasePriceOverride`. Nur der Angebotsweg setzt das.
    */
   abloeseRaten?: { sofort: number; saisonAnteil: number };
+  /** TRANSFER_GELD_SOFORT: der Wechsel ist vereinbart und schon bezahlt; Geld, Vorstand, Kaderplatz und Gespraech sperren ihn nicht mehr. Nie aus dem Client. */
+  vereinbart?: boolean;
   allowRecentlySoldRebuyOverride?: boolean;
   /**
    * Root-cause fix (2026-07-04, W-W chronically stuck below hardMin — see
@@ -72,6 +104,8 @@ export type TransfermarktBuyParams = {
    * its absolute roster minimum), without weakening the cooldown for any regular buy.
    */
   bypassSoldThisSeasonCooldown?: boolean;
+  /** KI-TAUSCH (lib/ai/ki-tausch.ts): Gehalt des Spielers, den dieses Team im selben Wechsel schon abgegeben hat; der Vorstand rechnet das Gehalt netto (Zuwachs statt Brutto). */
+  tauschGehalt?: number;
   /**
    * NUR der Liga-Draft (`lib/draft/liga-draft-dienst.ts`) setzt das (19.11., Chris: „direkt gepickt zu den Konditionen die
    * angegeben sind, also gehalt und marktwert“): gebucht wird GENAU das angezeigte Gehalt (`salaryDemand`), ohne Verhandlungs-
@@ -79,12 +113,19 @@ export type TransfermarktBuyParams = {
    * Kaufweg lässt es weg und rechnet wie bisher.
    */
   draftFestkonditionen?: boolean;
+  /**
+   * DRAFT_LAUFZEIT (23.12.): die Länge hat ein Mensch beim Draft-Pick gewählt, also gilt ihr Preis (`draftLaufzeitFaktor`) und ein gleichmäßiger
+   * Jahresplan. KI und Auto-Pick picken ohne diese Marke mit 1 Saison; ihre Länge kommt im Nachlauf am Draft-Ende.
+   */
+  draftLaufzeitPreis?: boolean;
   fastLocalBatch?: boolean;
   localRunContext?: unknown;
   deferPersist?: boolean;
 };
 
 export type TransfermarktBuyPreview = {
+  /** FESTE VERKÄUFE (22.12.): sichere Verkäufe, mit denen die Einigung gerechnet ist; `noetig` = ohne sie ginge sie nicht. */
+  festeVerkaeufe?: { namen: string[]; erloes: number; gehalt: number; noetig: boolean } | null;
   canBuy: boolean;
   blockingReasons: string[];
   warnings: string[];
@@ -131,10 +172,14 @@ export type TransfermarktBuyPreview = {
   laufzeitForderung?: LaufzeitBewertung | null;
   /** HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift aus der Kasse, nie Teil der Ablöse; `null` ohne Regel. */
   handgeld?: HandgeldInfo | null;
+  /** EXTRA-HANDGELD (22.12.): darf der Mensch hier freiwillig drauflegen, und wie viel mehr Gehalt zählt es für die Zusage (Anteil)? */
+  handgeldAufschlagMoeglich?: boolean;
+  handgeldBonus?: number;
   /** Aufschlaege auf die Forderung (V4): Ego, Talent (nur als Wort), Interessenten; `null` ohne Aufschlag. */
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
-  klausel?: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
+  /** `teamSatz`: Star-Kurve, die eine Zeile zeigt den Werbesatz des Teams (nur Anzeige). */
+  klausel?: { gewaehlt: Werbeklausel; teamSatz?: boolean; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   offerRatio?: number | null;
   yearlySalarySchedule?: ContractYearSalary[];
   totalSalary?: number | null;

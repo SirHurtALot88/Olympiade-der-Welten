@@ -10,6 +10,9 @@
  * time and are refined in P3 — the P2 goal is the emergent buy/stop/coverage behaviour, not exact cash.
  */
 
+import { buildIdentityAxisWeights, computeThemeFit } from "@/lib/ai/organic-squad/team-passung";
+import { gemerkt, gemerktJe, merkerAktiv } from "@/lib/foundation/rechen-merker";
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
@@ -63,30 +66,35 @@ import { draftUnit } from "@/lib/ai/market-pick-engine/slot-sequence";
 import { buildLeagueMarketBrackets, quantilePrice, type MarketBracketLane } from "@/lib/ai/market-pick-engine/market-brackets";
 import type { GameState, Player, PlayerPotentialRecord, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { GM_OPT_SENKUNG_MAX, getTeamGeneralManager, gmKaderOptAnpassung } from "@/lib/foundation/team-general-managers";
+import { istKiGeldKlub, kiGeldKaderZiel, KI_OFFENSIV_PLATZ_ANTEIL, kiGeldGehaltsGrenze, kiGeldOffensiv, kiGeldRuecklage, kiGeldSterne } from "@/lib/ai/ki-geld-ziel";
 import { istFensterAufOpt } from "@/lib/market/transferfenster-gemeinsam";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { baueKiSichtKontext, kiSichtAufSpieler, type KiSichtKontext } from "@/lib/ai/ki-nebel";
+import { kiScoutZielAktivFuer } from "@/lib/resolve/ki-scout-ziel";
+import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
+import { kernDeckel, kernPlus, signaturWert } from "@/lib/ai/organic-squad/team-kern-draft";
+import { ladeKernBild } from "@/lib/ai/organic-squad/team-kern-bild";
+import { teamKernVon } from "@/lib/foundation/team-kern";
+import { kiBekanntNutzen } from "@/lib/scouting/scout-ki-bekannt";
+import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import {
   istKiRuecklageV2Aktiv,
   resolveKiRuecklageFuerTeam,
   type KiRuecklageErgebnis,
 } from "@/lib/finance/ki-ruecklage";
 import { erwarteterSponsorFuerKaufplanung, istSponsorForecastAktiv } from "@/lib/finance/sponsor-erwartung";
-import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, kaufRahmen, type VorstandBudgetStand, apronMehr } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import {
   applyGmBiasToLaneAppetite,
   computeIdentityLaneAppetite,
 } from "@/lib/ai/ai-needs-picks-compare-service";
 import {
   buildTeamThemeCompositionRuntimeContext,
-  classifyIdentityQuotaRole,
-  derivePlayerThemeTagsCached,
-  themeTagSet,
-  isQuotaScopedTarget,
   type TeamThemeCompositionRuntimeContext,
 } from "@/lib/ai/team-theme-composition-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
-import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
+import { getSoldPlayerSeasonBan, isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { risikoKreditRahmen } from "@/lib/ai/ai-loan-decision-service";
 import { kaderPlusFuer, kaderMinPlusFuer, kaderMinExtraFuer } from "@/lib/resolve/kader-regel";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
@@ -96,6 +104,8 @@ import {
   isBigHaircut,
   isSellerDistressed,
 } from "@/lib/market/transfermarkt-sell-pricing-policy";
+
+export { buildIdentityAxisWeights, computeThemeFit };
 
 /** Small flat solvency buffer (MW) — the floor of the cash hard blocker; spend above it is emergent. */
 const ORGANIC_CASH_BUFFER = 5;
@@ -165,13 +175,24 @@ const SALARY_CEILING_V2_ENABLED = process.env.OLY_SALARY_CEILING_V2 === "1";
 const RESERVE_SALARY_FACTOR = 0.35;
 
 /** Sum the team's current roster salaries (same salary source as toOrganicPlayerView). */
+/** Spieler nach Kennung (der erste gewinnt, wie bei `find`); im Abschluss je Spielerliste einmal gebaut. */
+function spielerNachKennung(players: readonly Player[]): (playerId: string) => Player | undefined {
+  if (!merkerAktiv()) return (playerId) => players.find((candidate) => candidate.id === playerId);
+  const karte = gemerkt("spieler-nach-kennung", players, () => {
+    const neu = new Map<string, Player>();
+    for (const player of players) if (!neu.has(player.id)) neu.set(player.id, player);
+    return neu;
+  });
+  return (playerId) => karte.get(playerId);
+}
+
 function resolveRosterSalaryTotal(gameState: GameState, teamId: string): number {
   let total = 0;
-  const players = gameState.players ?? [];
+  const spieler = spielerNachKennung(gameState.players ?? []);
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
-    const player = players.find((candidate) => candidate.id === entry.playerId);
-    if (player) total += Math.max(0, player.salaryDemand ?? player.displaySalary ?? 0);
+    const player = spieler(entry.playerId);
+    if (player) total += Math.max(0, entry.salary ?? grundGehaltFuer(gameState, player) ?? 0);
   }
   return total;
 }
@@ -180,11 +201,16 @@ function resolveRosterSalaryTotal(gameState: GameState, teamId: string): number 
  *  by the MARQUEE league-input builder below to count each team's existing Superstar-tier holdings — a
  *  live gameState lookup, unlike the current-team startingSquad view already built in the caller. */
 function resolveRosterMarketValues(gameState: GameState, teamId: string): number[] {
+  // Die Superstar-Lizenz fragt je Planrahmen alle Teams: im Abschluss je Stand und Team einmal.
+  return gemerktJe("kader-marktwerte", gameState, teamId, () => rechneKaderMarktwerte(gameState, teamId));
+}
+
+function rechneKaderMarktwerte(gameState: GameState, teamId: string): number[] {
   const values: number[] = [];
-  const players = gameState.players ?? [];
+  const spieler = spielerNachKennung(gameState.players ?? []);
   for (const entry of gameState.rosters ?? []) {
     if (entry.teamId !== teamId) continue;
-    const player = players.find((candidate) => candidate.id === entry.playerId);
+    const player = spieler(entry.playerId);
     if (player) values.push(preisWertFuer(gameState, player));
   }
   return values;
@@ -195,6 +221,12 @@ function normId(value: number | null | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0.5;
   const scaled = value <= 10 ? value / 10 : value / 100;
   return Math.min(1, Math.max(0, scaled));
+}
+
+export function eigenerSpielerView(gameState: GameState, teamId: string, player: Player): OrganicPlayerView {
+  const view = toOrganicPlayerView(player, undefined, undefined, undefined, gameState);
+  const vertrag = (gameState.rosters ?? []).find((r) => r.teamId === teamId && r.playerId === player.id)?.salary;
+  return typeof vertrag === "number" ? { ...view, salary: Math.max(0, vertrag) } : view;
 }
 
 /**
@@ -224,13 +256,13 @@ export function toOrganicPlayerView(
   const sicht = kiSicht ? kiSichtAufSpieler(kiSicht, player, wahresPotenzial) : null;
   return {
     playerId: player.id,
-    pow: player.coreStats?.pow ?? 0,
-    spe: player.coreStats?.spe ?? 0,
-    men: player.coreStats?.men ?? 0,
-    soc: player.coreStats?.soc ?? 0,
+    pow: sicht?.achsen?.pow ?? player.coreStats?.pow ?? 0,
+    spe: sicht?.achsen?.spe ?? player.coreStats?.spe ?? 0,
+    men: sicht?.achsen?.men ?? player.coreStats?.men ?? 0,
+    soc: sicht?.achsen?.soc ?? player.coreStats?.soc ?? 0,
     disciplineRatings: sicht ? sicht.disciplineRatings : (player.disciplineRatings ?? {}),
     marketValue,
-    salary: Math.max(0, player.salaryDemand ?? player.displaySalary ?? 0),
+    salary: Math.max(0, grundGehaltFuer(gameState as Parameters<typeof grundGehaltFuer>[0], player) ?? player.displaySalary ?? 0),
     purchasePrice:
       typeof purchasePrice === "number" && Number.isFinite(purchasePrice) ? Math.max(0, purchasePrice) : undefined,
     // Only a real clause (> 0) sets netSaleProceeds — otherwise leave it undefined so sellUtility keeps
@@ -245,139 +277,6 @@ export function toOrganicPlayerView(
     potential: sicht ? sicht.potential : wahresPotenzial,
     themeFit,
   };
-}
-
-/**
- * Maps a team-theme-composition-service `themeTier` to a 0..1 fit signal for the organic model.
- * Ordered by how central the tier is to the club's IDENTITY (not its market-value/quality override
- * eligibility). GRADED tag overlap so identity shows through the FLAVOUR, not just a gender flag:
- * a themed dark-fantasy player (e.g. a succubus with Succubus/Temptress/SexyDemon tags) scores far
- * above a plain primary-tag match (e.g. any female), and an avoid-tag player (e.g. a Construct on a
- * dark team) is pushed out — while a strongly-themed off-primary player (e.g. a male incubus) can
- * still rank above a plain primary match, so the roster leans ~primary but carries real theme flavour.
- */
-const THEME_PRIMARY_WEIGHT = 0.7;
-const THEME_SECONDARY_WEIGHT = 0.3;
-const THEME_SECONDARY_CAP = 2;
-const THEME_SOFT_WEIGHT = 0.1;
-const THEME_SOFT_CAP = 2;
-/** An allowed-outsider tag (e.g. V-D's male animal "pets") makes an off-primary player acceptable. */
-const THEME_OUTSIDER_WEIGHT = 0.3;
-const THEME_AVOID_PENALTY = 0.6;
-
-/**
- * The configured team strictness scales how hard the theme bites: a "hard" 95%-quota club (e.g. V-D)
- * must land nearly all themed picks, a "soft" club only leans. Multiplies the raw fit (which may go
- * negative via avoid tags), so hard clubs get a strong positive pull for themed players and a strong
- * negative push against avoid-tag players, while soft clubs get a gentle nudge.
- */
-const THEME_STRICTNESS_MULT: Record<string, number> = { hard: 8.0, strong: 2.4, medium: 1.2, soft: 0.7 };
-
-/**
- * Push (in rawFit units) applied to a QUOTA VIOLATOR while the roster is still below its hard quota
- * floor (e.g. a non-Construct for S-S's ~50% Bot quota, a non-Pirate for P-C's ~50% Crew quota). Same
- * magnitude as an avoid-tag hit, so a below-quota club actively prefers quota-fit bodies until the floor
- * is met — then it vanishes and non-quota depth flows normally. Bounded, never a hard block (a much
- * stronger off-quota player can still win), so the squad stays organic.
- */
-const THEME_QUOTA_VIOLATE_PENALTY = 0.6;
-
-/**
- * Graded per-(team, player) theme-fit signal (0..1) from actual tag overlap between the player's
- * derived theme tags and the team's target tag sets. Reuses derivePlayerThemeTags (race/class/
- * subclass/gender/trait/alignment) — no reinvented theme rules. Callers build `runtimeContext` ONCE
- * per team and pass it in per candidate. Returns undefined when the team has no theme target.
- */
-/**
- * Treffer einer Tag-Liste in der (gemeinsam genutzten) Tag-Menge eines Spielers, je Menge und Liste gemerkt: die Ziel-Listen
- * der Teams sind feste Arrays, der Draft fragt dieselbe Paarung je KI-Pick und Kandidat erneut (Draft-Tempo 21.11.).
- */
-const THEME_TREFFER_CACHE = new WeakMap<Set<string>, WeakMap<string[], number>>();
-function zaehleThemeTreffer(tags: Set<string>, list: string[]): number {
-  let jeListe = THEME_TREFFER_CACHE.get(tags);
-  if (!jeListe) {
-    jeListe = new WeakMap();
-    THEME_TREFFER_CACHE.set(tags, jeListe);
-  }
-  let n = jeListe.get(list);
-  if (n == null) {
-    n = list.reduce((summe, tag) => (tags.has(tag) ? summe + 1 : summe), 0);
-    jeListe.set(list, n);
-  }
-  return n;
-}
-
-export function computeThemeFit(
-  gameState: GameState,
-  team: Pick<Team, "teamId" | "name">,
-  player: Player,
-  runtimeContext: TeamThemeCompositionRuntimeContext,
-): number | undefined {
-  const target = runtimeContext.target;
-  if (!target) return undefined;
-  const tags = themeTagSet(derivePlayerThemeTagsCached(player));
-  const countMatches = (list: string[]) => zaehleThemeTreffer(tags, list);
-
-  // Harte Rassen-/Tag-Quote (S-S ~50% Construct, P-C ~50% Pirate): eine "counts"-Rolle zaehlt wie ein
-  // Primary-Treffer (so wird der Top-/Bestpick garantiert quota-fit), ein "violates"-Kandidat wird
-  // unterhalb der Mindestquote wie ein Avoid-Tag nach hinten gedraengt. Oberhalb der Quote neutral.
-  const quotaScoped = isQuotaScopedTarget(target);
-  let quotaPrimary = 0;
-  let quotaViolatePenalty = 0;
-  if (quotaScoped) {
-    const role = classifyIdentityQuotaRole(player, target);
-    const currentShare = runtimeContext.rosterShare?.primaryShare ?? 0;
-    const belowMinimum = currentShare + 1e-9 < target.minimumShare;
-    if (role === "counts") quotaPrimary = 1;
-    else if (role === "violates" && belowMinimum) quotaViolatePenalty = 1;
-  }
-
-  const primaryMatch = countMatches(target.primaryThemeTags) > 0 || quotaPrimary > 0 ? 1 : 0;
-  const secondaryMatches = Math.min(countMatches(target.secondaryThemeTags), THEME_SECONDARY_CAP);
-  const softMatches = Math.min(countMatches(target.softPreferredTags), THEME_SOFT_CAP);
-  // Quoten-Kern-Spieler (role="counts", z.B. ein menschlicher Pirat, der ueber die "Royal"-Sammelregel
-  // zufaellig einen Avoid-Tag traegt) duerfen NICHT durch Avoid entwertet werden — sonst kanzelt der
-  // Kollateral-Avoid die Quote. Spiegelt hardIdentityOverride aus calculateThemeCompositionScore.
-  const avoidMatches = quotaPrimary > 0 ? 0 : countMatches(target.avoidTags);
-  // Off-primary but explicitly allowed (e.g. a female-Amazon team's male animal pets): acceptable,
-  // not preferred over themed primary players.
-  const outsiderMatch = !primaryMatch && countMatches(target.allowedOutsiderTags) > 0 ? 1 : 0;
-
-  // For a HARD-strictness QUOTA club, secondary/soft tags are FLAVOUR ON TOP OF the primary tag, not
-  // standalone credit: an off-primary player must not earn theme pull just for sharing a secondary tag
-  // (e.g. a non-Viking Berserker on a ~75%-Viking club). Otherwise, when the primary tag is RARE
-  // (few cheap Vikings), strong off-primary secondary-sharers out-compete and drain the budget before
-  // the quota is met. So off-primary players on a hard club get only the (small) allowed-outsider
-  // credit minus avoid — reserving preference + budget for genuine primary-tag players. Softer clubs
-  // keep the graded "leans toward flavour" behaviour where secondary tags count on their own.
-  const hardQuota = target.strictness === "hard";
-  const flavourCounts = hardQuota && !primaryMatch ? 0 : 1;
-  const rawFit =
-    THEME_PRIMARY_WEIGHT * primaryMatch +
-    THEME_SECONDARY_WEIGHT * secondaryMatches * flavourCounts +
-    THEME_SOFT_WEIGHT * softMatches * flavourCounts +
-    THEME_OUTSIDER_WEIGHT * outsiderMatch -
-    THEME_AVOID_PENALTY * avoidMatches -
-    THEME_QUOTA_VIOLATE_PENALTY * quotaViolatePenalty;
-  const strictnessMult = THEME_STRICTNESS_MULT[target.strictness] ?? 1;
-  // May be negative (avoid) for hard clubs, so buyUtility actively pushes those players out. Ceiling
-  // is generous (×THEME_FIT_VALUE downstream) so a HARD-strictness quota club (V-V ~75% Viking, V-D
-  // ~95% female) pulls themed players strongly enough to act quota-like — a themed candidate then out-
-  // scores a moderately-stronger off-theme one — while medium/soft clubs (low mult) stay a gentle tilt.
-  return Math.min(6, Math.max(-2, strictnessMult * rawFit));
-}
-
-/** Team playstyle axis emphasis from identity.pow/spe/men/soc, normalized to sum 1 (fallback equal). */
-export function buildIdentityAxisWeights(identity: TeamIdentity | null | undefined): Record<CoreAxis, number> {
-  const raw: Record<CoreAxis, number> = {
-    pow: Math.max(0, identity?.pow ?? 0),
-    spe: Math.max(0, identity?.spe ?? 0),
-    men: Math.max(0, identity?.men ?? 0),
-    soc: Math.max(0, identity?.soc ?? 0),
-  };
-  const sum = raw.pow + raw.spe + raw.men + raw.soc;
-  if (sum <= 0) return { pow: 0.25, spe: 0.25, men: 0.25, soc: 0.25 };
-  return { pow: raw.pow / sum, spe: raw.spe / sum, men: raw.men / sum, soc: raw.soc / sum };
 }
 
 /** gameState disciplines → the minimal {id, category} the engine needs. */
@@ -417,6 +316,8 @@ function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined, ka
 }
 
 export type OrganicDraftPlanInput = {
+  /** KI_KLUB_WISSEN: der Marktwert, mit dem der Klub jeden Kandidaten rechnet (seine Schaetzung). Ohne: der echte Wert. */
+  marktwertSicht?: (player: Player) => number;
   gameState: GameState;
   team: Team;
   identity: TeamIdentity | null | undefined;
@@ -438,6 +339,12 @@ export type OrganicDraftPlanInput = {
    * den Story-Zusatz der Team-Geschichte trotzdem.
    */
   marktModus?: boolean;
+  /**
+   * MERKLISTE: nur Kandidaten, die das Team zahlen kann (Marktwert hoechstens Kasse und freier Abloese-Topf), werden bewertet. Fuer alle anderen entfallen
+   * Scouting-Sicht und Team-Passung (der teuerste Teil); Preis und Gehalt bleiben, weil Preisklassen und Marquee-Preis den ganzen Markt lesen.
+   * Nur setzen, wenn der Aufrufer die uebrigen Kandidaten nie mit `buyUtility` bewertet.
+   */
+  nurBezahlbareBewerten?: boolean;
   /**
    * Liga-Draft im Einzelschritt (lib/draft/liga-draft-ki.ts): die Superstar-Lizenz wird EINMAL zu Draft-Beginn
    * vergeben und dann festgehalten. Sonst würde sie mit jedem Pick neu ausgewürfelt (die Lizenzrechnung liest Kasse und
@@ -526,6 +433,8 @@ function buildOrganicPlanContext(input: {
   );
   // Chris 22.11.: Kaderziel ist das Team-OPT der Identitaet (nur der GM-Nudge in weights.ts schiebt es nach oben). Keine Rotations-
   // Anhebung auf Spitzenbedarf + 1 mehr; Saison 1 (Draft) und Fenster rechnen dieselbe Zahl.
+  // KI_GELD_NUTZEN: KI-Klubs planen auf 16; ob die Plaetze wirklich gefuellt werden, entscheiden Kasse, Toepfe und Gehalt (Kaderplan).
+  weights.optTarget = kiGeldKaderZiel(input.gameState, input.team.teamId, weights.optTarget, rosterMaxFuer(kaderPlusFuer(input.gameState)));
   return {
     weights,
     identityAxisWeights: buildIdentityAxisWeights(input.identity),
@@ -632,6 +541,16 @@ export function istKaderplanAktiv(gameState: Pick<GameState, "season">): boolean
   return istSaisonEins(gameState) || istFensterAufOpt();
 }
 
+/** Die Preisauskunft vor dem Kauf: der genaue Preis eines Kandidaten, wie ihn der Verkäufer nennt. */
+function preisAuskunftFuer(gameState: GameState, kandidaten: readonly Player[]): (playerId: string) => number {
+  let nachId: Map<string, Player> | null = null;
+  return (playerId) => {
+    nachId ??= new Map(kandidaten.map((player) => [player.id, player]));
+    const spieler = nachId.get(playerId);
+    return spieler ? preisWertFuer(gameState as never, spieler) : 0;
+  };
+}
+
 /** Assemble utility inputs from gameState and run the greedy organic plan for one team. */
 export function planOrganicDraftForTeam(input: OrganicDraftPlanInput): OrganicDraftPlanResult {
   const frame = buildOrganicDraftFrame(input);
@@ -661,17 +580,22 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     identity: input.identity,
     draftSeed: input.draftSeed ?? null,
   });
-  const startingSquad = input.startingSquad.map((player) => toOrganicPlayerView(player, undefined, undefined, undefined, input.gameState));
+  // Eigene Spieler stehen mit ihrem Vertragsgehalt im Plan, nicht mit einer Schätzung.
+  const startingSquad = input.startingSquad.map((player) => eigenerSpielerView(input.gameState, input.team.teamId, player));
   // KI-Nebel (21.11.): Kandidaten bewertet die KI nach ihrem Wissensstand (Scouting), eigene Spieler exakt.
   const kiSicht = baueKiSichtKontext(input.gameState, input.team.teamId);
   // DRAFT-GESCHICHTE (18.12., Stempel kiDraftStory): weiche Gern-/Meiden-Hinweise aus Eigenschaften, Groesse, Bildbeschreibung
   // und Fuellern, nur im Draft (Saat gesetzt). Aus = themeFit wie bisher, bit-gleich.
   const story = storyAktiv(input.gameState, input.draftSeed, input.marktModus) ? { kontext: baueStoryKontext(input.gameState, input.team.teamId), optik: ladeSpielerOptik() } : null;
+  // TEAM_KERN (23.12., Stempel `teamKern`): wie die Geschichte nur im Draft; Kern-Zuschlag nach Kaderplatz, die drei teuersten fragen danach.
+  const mitKern = story != null && teamKernAktivFuer(input.gameState);
+  const kernBild = mitKern && teamKernVon(input.team.teamId)?.bild ? ladeKernBild() : null;
   const themeFitMitStory = (player: Player): number | undefined => {
     const basis = computeThemeFit(input.gameState, input.team, player, ctx.themeRuntimeContext);
     if (!story) return basis;
     const zusatz = storyDelta(story.kontext, player, story.optik);
-    return zusatz === 0 ? basis : Math.min(6, Math.max(-4, (basis ?? 0) + zusatz));
+    const wert = zusatz === 0 ? basis : Math.min(6, Math.max(-4, (basis ?? 0) + zusatz));
+    return mitKern ? kernDeckel(input.team.teamId, player, wert, kernBild) : wert;
   };
   // SELBSTANGEBOT (Stempel `vertragsloseAngebot`, Chris 20.12.): wer sich gerade selbst anbietet, verlangt weniger. Alle KI-Klubs rechnen im Plan (und damit auf der
   // Merkliste und im Vormerklauf) mit seinem gesenkten Gehalt, wie die Auslandsklubs. Weiches Gewicht, kein Deckel; ohne aktive Regel leer und alles bit-gleich.
@@ -679,21 +603,40 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // KAUF HALTBAR (Stempel `kaufHaltbar`): das Handgeld gehoert zum Paket aus Abloese, Handgeld und Gehalt. Im Startdraft gelten Festkonditionen ohne Handgeld.
   const ligaDraftStatus = input.gameState.seasonState?.ligaDraft?.status;
   const handgeldHinweis = kaufHaltbarAktivFuer(input.gameState) && !(ligaDraftStatus != null && ligaDraftStatus !== "fertig");
+  // KI_KLUB_WISSEN (Teil C): Draft, Kaufplan und Merkliste rechnen mit dem Marktwert, den der Klub schätzt, nicht mit dem echten.
+  const klubWissen = input.marktwertSicht ? null : klubWissenFuer(input.gameState, input.team.teamId);
+  const marktwertSicht = input.marktwertSicht ?? (klubWissen ? (player: Player) => klubWissen.spieler(player).marktwert : undefined);
+  // KI_SCOUT_ZIEL (23.12.): im Startdraft zaehlt ein gescouteter Spieler etwas mehr, beim vorsichtigen Manager mehr als beim risikofreudigen.
+  const imStartdraft = input.draftSeed != null && !input.marktModus && ligaDraftStatus != null && ligaDraftStatus !== "fertig";
+  const wissen = imStartdraft && kiSicht?.kraft && kiScoutZielAktivFuer(input.gameState) ? kiSicht.sicherheitJeSpieler : null;
+  const risiko = wissen ? resolveGmBias(input.gameState, input.team.teamId).riskTolerance : undefined;
+  const bekanntNutzen = wissen ? (playerId: string) => kiBekanntNutzen(wissen.get(playerId) ?? 0, risiko) : null;
+  // Stufe 3 (hart): der Vorstand gibt nur `nochFrei` zum Ausgeben (Ablosen + Jahresgehaelter) frei; das Geld bleibt auf dem Konto.
+  const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
+  const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
+  const bezahlbarBis = input.nurBezahlbareBewerten ? Math.min(ctx.cash, feeCap ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
   const candidates = input.candidates
     .map((player) => {
+      // Zu teuer (s. `nurBezahlbareBewerten`): dieselbe Sicht-Form, aber ohne Scouting-Sicht und Team-Passung.
+      const teuer = input.nurBezahlbareBewerten === true && (marktwertSicht ? marktwertSicht(player) : preisWertFuer(input.gameState, player)) > bezahlbarBis;
       const view = toOrganicPlayerView(
         player,
-        themeFitMitStory(player),
+        teuer ? undefined : themeFitMitStory(player),
         undefined,
         undefined,
         input.gameState,
-        kiSicht,
+        teuer ? null : kiSicht,
       );
       const abschlag = selbstAbschlag?.get(player.id);
-      const mitAbschlag = abschlag != null && abschlag < 1 ? { ...view, salary: view.salary * abschlag } : view;
-      if (!handgeldHinweis) return mitAbschlag;
+      const geschaetzt = marktwertSicht ? { ...view, marketValue: marktwertSicht(player), ...(klubWissen ? { reservePreis: view.marketValue } : {}) } : view;
+      const mitAbschlag = abschlag != null && abschlag < 1 ? { ...geschaetzt, salary: geschaetzt.salary * abschlag } : geschaetzt;
+      const bekannt = bekanntNutzen ? { ...mitAbschlag, bekanntBonus: bekanntNutzen(player.id) } : mitAbschlag;
+      const mitBekannt = mitKern && !teuer
+        ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
+        : bekannt;
+      if (!handgeldHinweis) return mitBekannt;
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
-      return handgeld > 0 ? { ...mitAbschlag, handgeld } : mitAbschlag;
+      return handgeld > 0 ? { ...mitBekannt, handgeld } : mitBekannt;
     })
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
@@ -713,18 +656,18 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   }
   // Chris 18.11. (Zwei-Budget-Entscheid): in Saison 1 ist die Draft-Ruecklage um 50 % geringer, ab Saison 2 gilt sie voll.
   const ruecklageRoh = (ruecklageDebug?.ruecklage ?? 0) * (istSaisonEins(input.gameState) ? SAISON_EINS_RUECKLAGE_FAKTOR : 1);
-  // Stufe 3 (hart): der Vorstand gibt nur `nochFrei` zum Ausgeben (Ablosen + Jahresgehaelter) frei; das Geld bleibt auf dem Konto.
-  const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
   // Ab Saison 2 steckt die Ruecklage schon im Transfertopf des Vorstands (Kasse - Ruecklage - Gehaltspuffer); die KI haelt sie nicht
   // ein zweites Mal als eigenen Puffer (Messung 18.11.: doppelt gezaehlt kostete -6 % Kaderstaerke).
-  const ruecklage = vorstand.gedeckelt ? 0 : ruecklageRoh;
+  // KI_GELD_NUTZEN: die Ruecklage richtet sich nach dem GM-Charakter; steckt sie schon im Transfertopf (gedeckelt), nicht noch einmal als Puffer.
+  const gmRuecklage = kiGeldRuecklage(input.gameState, input.team.teamId);
+  const ruecklage = vorstand.gedeckelt ? 0 : gmRuecklage ?? ruecklageRoh;
   const kaufRahmenFuerPlan = kaufRahmen(input.gameState, input.team.teamId);
-  const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
   const salaryCap = vorstand.gedeckelt ? vorstand.gehalt.frei : undefined;
   const planCash = ctx.cash;
   // Budget-Gespraech (23.11.): kein eigener Saison-1-Puffer mehr (`spielraumS1`). Steht die Quote ab Saison 1 im Topf, gibt der Topf
   // frei, was ausgegeben werden darf; der Rest ist gesperrt. Eine Vorausschau auf die naechste Quote braucht niemand.
-  const planCashBuffer = Math.max(ctx.cashBuffer, ruecklage);
+  // KI_GELD_NUTZEN: ohne den gehaltsabhaengigen Puffer (0,35 x Gehaltssumme), der beim Draft die Kasse liegen liess; die GM-Ruecklage reicht.
+  const planCashBuffer = gmRuecklage != null ? Math.max(ORGANIC_CASH_BUFFER, ruecklage) : Math.max(ctx.cashBuffer, ruecklage);
   const sponsorForecast =
     istSponsorForecastAktiv() && input.forecast?.sponsorIncome === undefined
       ? erwarteterSponsorFuerKaufplanung(input.gameState, input.team.teamId)
@@ -783,14 +726,25 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     kleinBudgetPlan: input.draftSeed && kiDraftKleinBudgetFuer(input.gameState) === "neu" ? true : undefined,
     // KAUF HALTBAR (Stempel `kaufHaltbar`): erst auffuellen, und das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein. Fehlt die Regel, undefined => bit-gleich.
     fuellenZuerst: kaufHaltbarPlan ? true : undefined,
-    haltbarKauf: kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // GEHALT_PUFFER (KI-Klubs): das Auffuellen holt Vereinslose, die duerfen nicht an Ruecklage oder Puffer scheitern (Chris 22.12.). Keine zusaetzliche Pruefung.
+    // KI_GELD_NUTZEN: Puffer-Klubs planen dieselbe Jahresrechnung, die der Kauf prueft (Gehalt ueber den festen Einnahmen kommt aus der Kasse).
+    haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
+      ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
+      : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Sparer (Chris 22.12.: Cash Creators „nicht ueber den zweiten Apron“) bleiben unter der 2. Linie.
+    gehaltsGrenze: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" ? kiGeldGehaltsGrenze(input.gameState, input.team.teamId) : undefined,
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Geld ueber der Ruecklage geht in Spieler, Star-Teams frueh in Stars.
+    ausgabeAnspruch: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" && vorstand.gehalt.haltbarFeste != null
+      ? { ruecklage: gmRuecklage + (vorstand.hebel?.gebundenOffen ?? 0), feste: vorstand.gehalt.haltbarFeste, sterne: kiGeldSterne(input.gameState, input.team.teamId), anteil: kiGeldOffensiv(input.gameState, input.team.teamId) ? KI_OFFENSIV_PLATZ_ANTEIL : undefined }
+      : undefined,
   });
 
   let optEntscheidung: KaderplanOptEntscheidung | undefined;
   let gmOptGesenkt = false;
+  // KI_GELD_NUTZEN: „GM kompakt“ senkt das Ziel nicht mehr; nur noch ein Rahmen, der es nicht traegt (unten), darf es senken.
   if (kaderplan) {
     const anpassung = gmKaderOptAnpassung({
-      bias: getTeamGeneralManager(input.gameState, input.team.teamId)?.profile?.bias ?? null,
+      bias: istKiGeldKlub(input.gameState, input.team.teamId) ? null : getTeamGeneralManager(input.gameState, input.team.teamId)?.profile?.bias ?? null,
       opt: planWeights.optTarget,
       rosterMin: rosterMinSaison,
     });
@@ -978,8 +932,11 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     identityAxisWeights: ctx.identityAxisWeights,
     disciplines: ctx.disciplines,
     composition,
-    economy: economyFuer(planWeights, salaryCeilingDebug?.salaryCeiling),
+    // KI_GELD_NUTZEN: fuer KI-Klubs ist die Puffer-Rechnung die Grenze, nicht die Gehaltsdecke aus der Haltung.
+    economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,
+    // KI_KLUB_WISSEN: vor dem Kauf erfragt das Team den genauen Preis (wie der Mensch im Draft); die Merkliste (`marktModus`) rechnet nur mit der Schätzung.
+    ...(klubWissen && !input.marktModus ? { preisErfragen: preisAuskunftFuer(input.gameState, input.candidates) } : {}),
     // Nur gesetzt, wenn der Kaderplan laeuft (sonst fehlt das Feld: Builder bit-gleich zum Stand davor).
     ...(kaderplan ? { kaderplan: { gmOptGesenkt } } : {}),
   };
@@ -1357,7 +1314,7 @@ function umbauMarkt(gameState: GameState, gegeben: Player[] | null): Player[] {
       (player) =>
         !imKader.has(player.id) &&
         (player.marketValue ?? 0) > 0 &&
-        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id }),
+        !isPlayerTransferBuyBlocked({ gameState, playerId: player.id, teamId: null }),
     );
   }
   const sortiert = [...pool].filter((player) => (player.marketValue ?? 0) > 0).sort((a, b) => (a.marketValue ?? 0) - (b.marketValue ?? 0));
@@ -1422,7 +1379,7 @@ function simuliereNachkauf(i: {
     const staerke = besten.reduce((a, b) => a + b, 0);
     const kasse = ergebnis.finalCash;
     // Vermoegen = Kasse + Kaderwert (Chris’ Liga-Wert): ein Kauf zum Marktwert tauscht Geld gegen einen gleich viel werten Spieler.
-    const kaderwert = ergebnis.finalSquad.reduce((summe, view) => summe + Math.max(0, view.marketValue), 0);
+    const kaderwert = ergebnis.finalSquad.reduce((summe, view) => summe + Math.max(0, view.kaufPreis ?? view.marketValue), 0);
     return {
       wert: i.punktwert * staerke + kasse + kaderwert - UMBAU_GEHALT_HORIZONT * ergebnis.finalSalaryTotal,
       staerke,
@@ -1474,7 +1431,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const buyoutByPlayerId = new Map<string, number>();
   const held = input.roster.map((player) => {
     const rosterEntry = rosterEntryByPlayerId.get(player.id) ?? null;
-    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt) und bringt nichts. Das steht als Restgehalt in der
+    // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe ohne Kaeufer kostet die Abfindung (halbes Restgehalt, mit Stempel `vertragAufloesen` 80 % von Restsaison und Folgejahren) und bringt nichts. Das steht als Restgehalt in der
     // Abwaegung (Preis 0 aus `schaetzeVerkaufsAngebot`); die alte Nutzen-Runde sieht den Marktwert plus Abfindung als Abzug, ihr Netto liegt dann bei 0.
     const aufloesung = rosterEntry ? marktAbgabeFuer(input.gameState, rosterEntry) : null;
     const openBuyoutCost = aufloesung
@@ -1714,7 +1671,10 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
       const ersteRate = Math.max(0, entry.salary ?? 0);
       return Math.max(0, restgehalt - ersteRate);
     };
-    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null);
+    // Selbst aufgeloeste Vertraege sind nur fuer dieses Team gesperrt, deshalb erst hier (der Marktpool ist je Spielstand gemerkt).
+    const markt = umbauMarkt(input.gameState, input.marktKandidaten ?? null).filter(
+      (player) => getSoldPlayerSeasonBan({ gameState: input.gameState, playerId: player.id, teamId: input.team.teamId })?.nurFuerTeamId !== input.team.teamId,
+    );
     if (markt.length > 0 && staerkeAchsen && held.length > 1 && !auffuellenZuerst()) {
       const achsen = staerkeAchsen;
       const punktwert = marktPreisJeQualitaetspunkt(markt, achsen, input.gameState);

@@ -1,3 +1,4 @@
+import type { ScoutListenSicht } from "@/lib/scouting/scout-sicht";
 import type { TransferlisteMarktInfo } from "@/lib/market/transferliste-markt";
 import type {
   TransferAffordabilityStatus,
@@ -92,7 +93,10 @@ export type TransfermarktFreeAgentItem = {
   marktwertSpanne?: { von: number; bis: number; exakt: boolean } | null;
   ovr: number | null;
   mvs: number | null;
+  mvsBasis?: number | null;
   salary: number | null;
+  /** Startdraft (Stempel `draftGehaltSpanne`): das Gehalt eines freien Spielers nur als Spanne; `salary` ist dann ihr unterer Rand. */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   marketValueSalaryRatio: number | null;
   bracket: number | null;
   salaryStatus: TransfermarktSalaryStatus;
@@ -128,6 +132,8 @@ export type TransfermarktFreeAgentItem = {
    * der Stufe, ab Stufe 5 exakt). Nur der Nebel-Pfad der Markt-Seite liest es (`transfermarkt-sicht.ts`).
    */
   disciplineEstimates?: Record<string, number>;
+  /** Scouting-Spannen für das gewählte Team (Stempel `scoutSpannen`); dann liest die Sicht nur diese. */
+  scoutSpannen?: ScoutListenSicht | null;
   /**
    * MARKETABILITY fuer das gewaehlte Team (22.11., lib/marketing/marketing-markt.ts): nur die STUFE nach Scouting-Stand (10er unbekannt, 5er
    * beobachtet, exakt gescoutet), nie ein genauerer Wert. Fehlt ohne gueltige Marketing-Regel oder ohne Team.
@@ -213,6 +219,8 @@ export type TransfermarktFreeAgentItem = {
 };
 
 export type TransfermarktReadParams = {
+  /** Die Antwort geht an die Oberfläche: verdeckte Werte werden verdeckt (`draft-gehalt-anzeige.ts`). Rechnende Aufrufer setzen das nie. */
+  anzeige?: boolean;
   saveId?: string | null;
   seasonId?: string | null;
   teamId?: string | null;
@@ -851,6 +859,7 @@ export async function listTransfermarktFreeAgents(
       marketValue,
       ovr: playerRating?.ovrNormalized ?? null,
       mvs: playerRating?.mvs ?? null,
+      mvsBasis: playerRating?.mvsBasis ?? null,
       salary,
       marketValueSalaryRatio: marketValue != null && salary != null && salary > 0 ? Number((marketValue / salary).toFixed(2)) : null,
       bracket: marketValue == null ? null : getTransfermarktBracket(marketValue),

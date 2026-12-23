@@ -16,6 +16,7 @@ import {
   normalisiereMerklistenBesitzer,
   schalteMerkliste,
 } from "@/lib/merkliste/merkliste-service";
+import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { FoundationTableSortState } from "@/lib/foundation/foundation-table-sort";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { DisciplineRankRowInput } from "@/lib/foundation/tabs/teams-view-derivations";
@@ -128,6 +129,9 @@ type FoundationTeamsViewHostProps = Omit<
    * Liste. Nachgemessen war es beim Einbau tatsaechlich nicht dabei.
    */
   activeOwnerId?: string | null;
+  freigabeAktion?: TeamModernProps["onFreigabe"];
+  /** Fenster „Transferliste“ (22.12.). */
+  openTransferliste?: (playerId: string) => void;
 };
 
 export type { FoundationTeamsViewHostProps };
@@ -162,6 +166,8 @@ export default function FoundationTeamsViewHost({
   onOpenMarkt,
   onTrainingModus,
   onForderungAblehnen,
+  freigabeAktion,
+  openTransferliste,
   ...panelProps
 }: FoundationTeamsViewHostProps) {
   const { teamsHydrationPhase } = useTeamsHydrationPhase({
@@ -203,7 +209,7 @@ export default function FoundationTeamsViewHost({
       resolveMwVkAnzeige({
         marketValue: marktwertFuerSort(row.entry, row.player),
         vkBrutto: sellForSort?.get((row.player as unknown as { id: string }).id)?.grossSalePrice,
-        vkSichtbar: selectedTeam.humanControlled,
+        vkSichtbar: false,
       }).zahl,
     [marktwertFuerSort, sellForSort, selectedTeam.humanControlled],
   );
@@ -266,8 +272,8 @@ export default function FoundationTeamsViewHost({
     [gameState, merklisteOwnerId],
   );
   const gemerkteSpielerIds = useMemo(
-    () => leseGemerkteIds(gameState, merklisteOwnerId, "spieler"),
-    [gameState, merklisteOwnerId],
+    () => leseFavoritenIds(gameState, { teamId: meinTeamId, ownerId: merklisteOwnerId }),
+    [gameState, meinTeamId, merklisteOwnerId],
   );
   const onToggleTeamMerken = useCallback(
     (teamId: string) => {
@@ -279,11 +285,12 @@ export default function FoundationTeamsViewHost({
   );
   const onToggleSpielerMerken = useCallback(
     (playerId: string) => {
+      const sicht = { teamId: meinTeamId, ownerId: merklisteOwnerId };
       merklisteSetGameState?.((current) =>
-        schalteMerkliste({ gameState: current, ownerId: merklisteOwnerId, art: "spieler", id: playerId }).gameState,
+        setzeFavorit({ ...sicht, gameState: current, playerId, an: !istFavorit(current, sicht, playerId) }),
       );
     },
-    [merklisteSetGameState, merklisteOwnerId],
+    [merklisteSetGameState, meinTeamId, merklisteOwnerId],
   );
 
   // TEAM-SEITE (28.11./29.11.): Kader, Depth Chart, Verträge, Transfers, Profil und die Liga-Uebersicht sind NEU gebaut (`TeamModern`);
@@ -317,7 +324,9 @@ export default function FoundationTeamsViewHost({
       marketSellBusy={panelProps.marketSellBusy ?? false}
       contractRenewalBusy={(panelProps.contractRenewalBusy as string | null | undefined) ?? null}
       openMarketSellModal={panelProps.openMarketSellModal as TeamModernProps["openMarketSellModal"]}
+      openTransferliste={openTransferliste}
       openContractRenewalNegotiation={panelProps.openContractRenewalNegotiation as TeamModernProps["openContractRenewalNegotiation"]}
+      onFreigabe={freigabeAktion}
       openPlayerDrawerById={panelProps.openPlayerDrawerById as TeamModernProps["openPlayerDrawerById"]}
       openTeamProfileById={panelProps.openTeamProfileById as TeamModernProps["openTeamProfileById"]}
       onOpenRanks={onOpenRanks}
@@ -336,6 +345,9 @@ export default function FoundationTeamsViewHost({
       onOpenMarkt={onOpenMarkt}
       onTrainingModus={onTrainingModus}
       onForderungAblehnen={onForderungAblehnen}
+      aufloesungen={panelProps.contractDissolutionOffers as TeamModernProps["aufloesungen"]}
+      aufloesungBeschaeftigt={(panelProps.contractDissolutionBusyPlayerId as string | null | undefined) ?? null}
+      onAufloesungEntscheiden={panelProps.onDecideContractDissolution as TeamModernProps["onAufloesungEntscheiden"]}
       meinTeamId={meinTeamId}
       viewerOwnerId={activeOwnerId ?? null}
     />

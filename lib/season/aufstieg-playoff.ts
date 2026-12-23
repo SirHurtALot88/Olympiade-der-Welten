@@ -14,10 +14,11 @@
  *  - In dieser Scheibe läuft jedes Duell in der Schnell-Wertung, auch mit menschlichen Teams (die Arena-Variante kommt
  *    später). Das Ergebnis steht im Saisonwechsel vor dem Transferfenster, weil Liga und Ruf an der Liga hängen.
  *
- * Reine Funktionen, schreiben nichts. Zahlen sind Startwerte, nicht gemessen.
+ * Reine Funktionen, schreiben nichts. Zahlen sind Startwerte, nicht gemessen. Wer auf-/absteigt, fragt `lib/season/auf-abstieg.ts`.
  */
 import type { GameState, LeagueMovementPlayoffRecord } from "@/lib/data/olyDataTypes";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
+import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import { berechneStaerke } from "@/lib/market/transfermarkt-kaderstaerke";
 
@@ -40,7 +41,7 @@ export type PlayoffSpiel = {
   disziplinName: string;
   staerkeLiga1: number;
   staerkeLiga2: number;
-  siegerTeamId: string;
+  siegerTeamId: string | null;
 };
 
 export type PlayoffDuell = {
@@ -103,7 +104,9 @@ function zahlAus(text: string): number {
 
 /** Die Disziplinen der Auslosung, je Saison fest: gemischt nach dem Hash von Saison und Stelle. */
 export function losePlayoffDisziplinen(seasonId: string, anzahl: number): string[] {
-  const ids = [...DISZIPLINEN_GEORDNET] as string[];
+  // Nur Disziplinen, die zwei Teams gegeneinander in der Arena spielen (Mini-DM und Battlefield gibt es nur zu viert).
+  // Zeitfahren fehlt, weil die Arena dort andere Punkte zeigt als gerechnet werden (22.12.) — gezeigt muss gebucht sein.
+  const ids = (DISZIPLINEN_GEORDNET as readonly string[]).filter((id) => ARENA_RESOLVED_DISCIPLINE_IDS.has(id) && id !== "time-trial");
   const gemischt = ids
     .map((id) => ({ id, schluessel: fnv(`${seasonId}|playoff-los|${id}`) }))
     .sort((a, b) => a.schluessel - b.schluessel || a.id.localeCompare(b.id))
@@ -192,7 +195,7 @@ export function playoffFuerProtokoll(duelle: readonly PlayoffDuell[]): LeagueMov
     liga1Rang: d.liga1.rank,
     liga2TeamId: d.liga2.teamId,
     liga2Rang: d.liga2.rank,
-    spiele: d.spiele.map((s) => ({ disziplinId: s.disziplinId, siegerTeamId: s.siegerTeamId })),
+    spiele: d.spiele.map((s) => ({ disziplinId: s.disziplinId, siegerTeamId: s.siegerTeamId, staerkeLiga1: s.staerkeLiga1, staerkeLiga2: s.staerkeLiga2 })),
     siegerTeamId: d.siegerTeamId,
   }));
 }

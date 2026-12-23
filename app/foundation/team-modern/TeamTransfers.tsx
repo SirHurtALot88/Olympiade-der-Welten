@@ -11,8 +11,12 @@
  * Handgeld, Ausbildungsanteil, Schatten-Klubs und der Kontinent-Filter fehlen bewusst: es gibt dafür noch keine Daten; die Kachel
  * „Herkunft und Ziel“ ist die Stelle dafür.
  */
+import { JeSpieltag } from "@/components/ui/GameTerm";
+import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
+import { verkaufsWort } from "@/lib/market/vormerk-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useMemo, useState } from "react";
+import type { SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 
 import KlassenFarbTag, { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -38,7 +42,9 @@ import type { VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
+import { NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import { de } from "../transfermarkt-modern/tm-format";
+import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
 
@@ -105,6 +111,7 @@ function TransferTafel({
   teams: Map<string, Team>;
   onOpenSpieler: (playerId: string) => void;
 }) {
+  const wahl = useZeilenWahl();
   type Z = Daten;
   const spalten = {
     tag: { wert: (z: Z) => z.sortFenster, standard: "ab" as const },
@@ -161,7 +168,7 @@ function TransferTafel({
             {th("abl", zugang ? "Ablöse" : "Erlös", zugang ? "Ablösesumme in C. Teuer färbt rot." : "Erlös in C nach Abzug des Restgehalts. Hoch färbt blau.", false, true)}
             {th("geh", "Gehalt / Saison", "Gehalt bei Wechsel je Saison, klein je Spieltag. Niedrig ist gut.", false, true)}
             {th("wert", "Wert seit Wechsel", "Marktwert heute minus Marktwert beim Wechsel, in C")}
-            {th("lz", zugang ? "Laufzeit" : "Restlaufzeit", zugang ? "Vertragslaufzeit in Saisons" : "Verbleibende Vertragsdauer beim Wechsel, in Saisons")}
+            {th("lz", "Vertrag", zugang ? "Letzte Saison des unterschriebenen Vertrags" : "Letzte Saison des Vertrags beim Wechsel")}
           </tr>
         </thead>
         <tbody>
@@ -174,14 +181,18 @@ function TransferTafel({
               : stufe(wertAbl, 1, skala.abloeseHoch, "Erlös", vergleich);
             const geh = stufe(z.gehalt, -1, skala.gehaltTief, "Gehalt", vergleich);
             return (
-              <tr key={z.id} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
+              <tr key={z.id} {...wahl.zeile(z.id)} data-testid="team-transfer-zeile" title={`${z.name} · ${ART_HOVER[z.artText]}`}>
                 <td className="l tch-fe bc-t">
                   {alle ? <small>S{z.saisonId.replace(/\D+/g, "")}</small> : null}
                   {z.fenster}
                 </td>
                 <td className="l">
                   <span className="tch-nm">
-                    <b>{z.name}</b>
+                    <b>
+                      <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-name">
+                        {z.name}
+                      </NamenLink>
+                    </b>
                     {z.klasse ? (
                       <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as React.CSSProperties) : undefined}>
                         {ik ? (
@@ -207,13 +218,13 @@ function TransferTafel({
                 <td className={`bc-t ${geh.klasse ?? ""}`} title={geh.title}>
                   <span className="tsv-geh">
                     <b>{de(z.gehalt)}</b>
-                    <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} je ST</small>
+                    <small>{de(gehaltJeSpieltag(z.gehalt) ?? 0, 2)} <JeSpieltag /></small>
                   </span>
                 </td>
                 <td className="bc-t" title={z.mwHeute != null ? `Marktwert heute ${de(z.mwHeute)} C, beim Wechsel ${de(z.mwDamals)} C` : undefined}>
                   {z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}
                 </td>
-                <td className="bc-t">{z.laufzeit} S</td>
+                <td className="bc-t"><VertragsEnde saison={z.vertragBis} /></td>
               </tr>
             );
           })}
@@ -224,7 +235,8 @@ function TransferTafel({
 }
 
 /** Vorgemerkte Zu- und Abgänge der laufenden Saison (Stempel `transferImmer`): abgesetzt, in keiner Summe, gebucht ist noch nichts. */
-function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: (playerId: string) => void }) {
+function VormerktTeil({ v, geldSofort, onOpenSpieler }: { v: VormerkAnzeige; geldSofort: boolean; onOpenSpieler: (playerId: string) => void }) {
+  const wahl = useZeilenWahl();
   const zeilen = [
     ...v.kaeufe.map((k) => ({
       id: `k-${k.playerId}`,
@@ -232,9 +244,13 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "zugang" as const,
       name: k.name,
       wann: k.fensterText,
-      text: k.vonKi ? "Kauf vorgemerkt (KI)" : "Kauf vorgemerkt",
+      text: k.zugesagt ? "Zugesagt" : k.wartet ? "Bestätigung offen" : k.vonKi ? "Kauf geplant (KI)" : "Kauf geplant",
       betrag: k.reserviert > 0 ? `${de(k.reserviert)} C reserviert` : k.marktwertDamals != null ? `MW ${de(k.marktwertDamals)} C` : "—",
-      titel: `${k.name}: Kauf vorgemerkt, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
+      titel: k.wartet
+        ? `${k.name} hat zugestimmt. Bestätige im Postfach mit „Akzeptieren“ oder brich ab. Bis dahin ist das Geld reserviert.`
+        : k.zugesagt
+        ? `${k.name} hat zugesagt und kommt ${k.fensterText}. Ablöse und Gehalt stehen fest, das Geld ist reserviert, gebucht wird dann.`
+        : `${k.name}: Kauf geplant, wird ${k.fensterText} ausgeführt, zum Preis von dann. Bis dahin ist der Betrag im Budget reserviert, gebucht ist noch nichts.`,
     })),
     ...v.verkaeufe.map((x) => ({
       id: `v-${x.activePlayerId}`,
@@ -242,27 +258,36 @@ function VormerktTeil({ v, onOpenSpieler }: { v: VormerkAnzeige; onOpenSpieler: 
       art: "abgang" as const,
       name: x.name,
       wann: x.fensterText,
-      text: x.vermittler ? "Vermittler beauftragt" : "Verkauf vorgemerkt",
-      betrag: x.vermittler ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
-      titel: x.vermittler
+      wort: verkaufsWort(x),
+      text: x.lage === "zugesagt" ? "Angebot angenommen" : x.vermittler ? "Vermittler beauftragt" : x.aufloesung ? "Auflösung zugesagt" : "Verkauf zugesagt",
+      betrag: x.vermittler && x.lage !== "zugesagt" ? `${de(x.vermittler.preisMin)}–${de(x.vermittler.preisMax)} C` : x.erloesSchaetzung != null ? `≈ ${de(x.erloesSchaetzung)} C` : "—",
+      titel: x.lage === "sucht" || x.lage === "angebot"
+        ? `${x.name}: der Vermittler sucht bzw. hat gefragt. Verkauft wird nur mit deiner Zusage.`
+        : x.vermittler
         ? `${x.name}: der Vermittler sucht ${x.fensterText} ein Team. Kein garantierter Verkauf: findet sich keins, bleibt der Spieler.`
-        : `${x.name}: Verkauf vorgemerkt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
+        : x.aufloesung
+          ? `${x.name}: Auflösung zugesagt, der Vertrag endet ${x.fensterText}. Kein Erlös, der Betrag ist die Abfindung nach heutigem Stand.`
+          : `${x.name}: Verkauf zugesagt, wird ${x.fensterText} zum dann gültigen Wert ausgeführt. Der Betrag ist eine Schätzung von heute.`,
     })),
   ];
   return (
     <section className="tch-teil vormerk" data-testid="team-transfers-vorgemerkt">
       <header className="tch-kopf">
-        <h3>Vorgemerkt</h3>
+        <h3>Zugesagt</h3>
         <span className="tch-anz bc-t">{zeilen.length}</span>
-        <span className="tch-summe bc-t" title="Vorgemerkte Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster.">
-          noch nicht gebucht
+        <span className="tch-summe bc-t" title={geldSofort ? "Diese Wechsel laufen erst im Fenster. Geld aus einer festen Einigung ist schon geflossen und steht in der Kasse." : "Zugesagte und geplante Transfers stehen in keiner Summe und nicht in der Mini-GuV. Gebucht wird erst im Fenster."}>
+          {geldSofort ? "noch nicht gewechselt" : "noch nicht gebucht"}
         </span>
       </header>
       <ul className="tch-vm">
         {zeilen.map((z) => (
-          <li key={z.id} className={`tch-vm-${z.art}`} title={z.titel} onClick={() => onOpenSpieler(z.playerId)} data-testid="team-transfer-vorgemerkt-zeile">
-            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "geht"}</span>
-            <b className="tch-vm-nm">{z.name}</b>
+          <li key={z.id} {...wahl.zeile(z.id, `tch-vm-${z.art}`)} title={z.titel} data-testid="team-transfer-vorgemerkt-zeile">
+            <span className="tch-vm-art">{z.art === "zugang" ? "kommt" : "wort" in z ? z.wort : "geht"}</span>
+            <b className="tch-vm-nm">
+              <NamenLink onOpen={() => onOpenSpieler(z.playerId)} titel={`${z.name} · Spielerprofil öffnen`} testId="team-transfer-vorgemerkt-name">
+                {z.name}
+              </NamenLink>
+            </b>
             <span className="tch-vm-wann">
               {z.text}, {z.wann}
             </span>
@@ -296,6 +321,7 @@ export default function TeamTransfers({
   onOpenSpieler,
   onOpenMarkt,
   eigenesTeam,
+  kopfZeile,
 }: {
   gameState: GameState;
   team: Team;
@@ -304,6 +330,8 @@ export default function TeamTransfers({
   onOpenSpieler: (playerId: string) => void;
   onOpenMarkt?: () => void;
   eigenesTeam: boolean;
+  /** Kennzahlen der Seite in der zweiten Kopfzeile; ohne sie stehen die Zahlen auf der Seite. */
+  kopfZeile?: SeitenKopfZeile;
 }) {
   const chronik = useMemo(() => baueTransferChronik(gameState, team.teamId, eigenesTeam), [gameState, team.teamId, eigenesTeam]);
   const teams = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t] as const)), [gameState.teams]);
@@ -403,6 +431,13 @@ export default function TeamTransfers({
 
   return (
     <div className="tch" data-testid="team-transfers">
+      {kopfZeile?.(
+        [
+          { id: "einnahmen", label: "Einnahmen", gross: de(G.einSumme), titel: "Alle Einnahmen der gewählten Saison.", testId: "team-kachel-einnahmen" },
+          { id: "ausgaben", label: "Ausgaben", gross: de(G.ausSumme), titel: "Alle Ausgaben der gewählten Saison.", testId: "team-kachel-ausgaben" },
+          { id: "ergebnis", label: "Ergebnis", gross: fv(G.ergebnis), titel: `Einnahmen minus Ausgaben. ${vorzeichenTitel ?? ""}`.trim(), testId: "team-kachel-ergebnis" },
+        ].map((k) => ({ ...k, klein: alle ? "alle Saisons" : `Saison ${S.nr}` })),
+      )}
       <section className="tch-saisons" data-testid="team-chronik-saisons">
         {kachel(gesamt)}
         <div className="tch-sk-reihe">{saisons.map(kachel)}</div>
@@ -430,7 +465,7 @@ export default function TeamTransfers({
           ) : null}
           {teil("zugang", "Zugänge", zugaenge, `Ablöse gesamt ${de(ablSumme)} C`, "Kein Zugang in dieser Auswahl.")}
           {teil("abgang", "Abgänge", abgaenge, `Erlös gesamt ${de(erlSumme)} C`, "Kein Abgang in dieser Auswahl.")}
-          {!alle && S.vorgemerkt ? <VormerktTeil v={S.vorgemerkt} onOpenSpieler={onOpenSpieler} /> : null}
+          {!alle && S.vorgemerkt ? <VormerktTeil v={S.vorgemerkt} geldSofort={transferGeldSofortAktivFuer(gameState)} onOpenSpieler={onOpenSpieler} /> : null}
         </div>
 
         <aside className="tch-pan tch-guv" data-testid="team-chronik-guv">
@@ -441,20 +476,22 @@ export default function TeamTransfers({
             <span className="tch-summe">{alle ? "Summe" : S.laufend ? `Zwischenstand, nur Gebuchtes${S.spieltagText ? ` ${S.spieltagText}` : ""}` : "abgeschlossen"}</span>
           </header>
           <div className="tch-in">
-            <div className="tch-dr">
-              <div className="tch-gt" title={eigenesTeam ? "Alle Einnahmen der Saison" : "Erlöse aus Verkäufen, öffentlich"}>
-                <small>{eigenesTeam ? "Einnahmen" : "Erlöse"}</small>
-                <b className="bc-t">{de(G.einSumme)}</b>
+            {kopfZeile ? null : (
+              <div className="tch-dr">
+                <div className="tch-gt" title={eigenesTeam ? "Alle Einnahmen der Saison" : "Erlöse aus Verkäufen, öffentlich"}>
+                  <small>{eigenesTeam ? "Einnahmen" : "Erlöse"}</small>
+                  <b className="bc-t">{de(G.einSumme)}</b>
+                </div>
+                <div className="tch-gt" title={eigenesTeam ? "Alle Ausgaben der Saison" : "Ablösen für Zugänge, öffentlich"}>
+                  <small>{eigenesTeam ? "Ausgaben" : "Ablösen"}</small>
+                  <b className="bc-t">{de(G.ausSumme)}</b>
+                </div>
+                <div className="tch-gt erg" title={`${eigenesTeam ? "Einnahmen minus Ausgaben." : "Erlöse minus Ablösen."} ${vorzeichenTitel ?? ""}`.trim()}>
+                  <small>{eigenesTeam ? "Ergebnis" : "Saldo"}</small>
+                  <b className="bc-t">{fv(G.ergebnis)}</b>
+                </div>
               </div>
-              <div className="tch-gt" title={eigenesTeam ? "Alle Ausgaben der Saison" : "Ablösen für Zugänge, öffentlich"}>
-                <small>{eigenesTeam ? "Ausgaben" : "Ablösen"}</small>
-                <b className="bc-t">{de(G.ausSumme)}</b>
-              </div>
-              <div className="tch-gt erg" title={`${eigenesTeam ? "Einnahmen minus Ausgaben." : "Erlöse minus Ablösen."} ${vorzeichenTitel ?? ""}`.trim()}>
-                <small>{eigenesTeam ? "Ergebnis" : "Saldo"}</small>
-                <b className="bc-t">{fv(G.ergebnis)}</b>
-              </div>
-            </div>
+            )}
             {G.ein.length === 0 && G.aus.length === 0 ? (
               <p className="tsv-leer">Für diese Saison sind noch keine Buchungen vorhanden.</p>
             ) : (
@@ -462,7 +499,7 @@ export default function TeamTransfers({
                 <div className="tch-blk">
                   <div className="tch-bk">
                     <h4>{eigenesTeam ? "Einnahmen" : "Erlöse"}</h4>
-                    <span className="bc-t">{de(G.einSumme)}</span>
+                    {kopfZeile ? null : <span className="bc-t">{de(G.einSumme)}</span>}
                   </div>
                   {G.ein.map((z) => (
                     <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
@@ -471,7 +508,7 @@ export default function TeamTransfers({
                 <div className="tch-blk">
                   <div className="tch-bk">
                     <h4>{eigenesTeam ? "Ausgaben" : "Ablösen"}</h4>
-                    <span className="bc-t">{de(G.ausSumme)}</span>
+                    {kopfZeile ? null : <span className="bc-t">{de(G.ausSumme)}</span>}
                   </div>
                   {G.aus.map((z) => (
                     <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
@@ -488,10 +525,13 @@ export default function TeamTransfers({
             )}
             {eigenesTeam && S.kasseEnde != null ? (
               <div className="tch-kasse" title="Kasse = der Kontostand des Teams. Frühere Saisonenden sind aus den Buchungen zurückgerechnet.">
-                <div>
-                  <small>{alle ? "Kasse jetzt" : S.laufend ? "Kasse jetzt" : "Kasse am Saisonende"}</small>
-                  <b className="bc-t">{f1(S.kasseEnde)}</b>
-                </div>
+                {/* „Kasse jetzt“ steht schon oben als Cash; nur das Saisonende einer früheren Saison ist hier neu. */}
+                {kopfZeile && (alle || S.laufend) ? null : (
+                  <div>
+                    <small>{alle ? "Kasse jetzt" : S.laufend ? "Kasse jetzt" : "Kasse am Saisonende"}</small>
+                    <b className="bc-t">{f1(S.kasseEnde)}</b>
+                  </div>
+                )}
                 {S.kasseStart != null ? (
                   <div className="tch-dd bc-t">
                     <small>{alle ? "Start der Chronik" : "Saisonstart"}</small>

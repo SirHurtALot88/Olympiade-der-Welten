@@ -12,10 +12,17 @@
  *
  * Reine Funktionen, kein React, kein `process.env` (Regel: `lib/resolve/transfer-bilanz-regel.ts`). Beruehrt die Wertung der Disziplinen nicht.
  */
-import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
+import {
+  marktwertVon,
+  median,
+  sollImMarktwertBand,
+  TRANSFER_BILANZ_BAND,
+  TRANSFER_BILANZ_MINDEST_EINSAETZE,
+  TRANSFER_BILANZ_MINDEST_VERGLEICH,
+  type MarktwertBandVergleich,
+} from "@/lib/board/marktwert-band-vergleich";
 import type {
   GameState,
-  Player,
   RosterEntry,
   TransferBilanzAnlass,
   TransferBilanzCharakter,
@@ -33,6 +40,7 @@ import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-sched
 import { getLeagueOf } from "@/lib/season/league-split";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { transferBilanzLaeuft, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import {
   transferBilanzFuerAnlass,
@@ -40,12 +48,7 @@ import {
   TRANSFER_BILANZ_SAISON_SUMME,
 } from "@/lib/board/transfer-bilanz-ziel";
 
-/** Unter so vielen Einsaetzen gibt es kein Urteil (dieselbe Mindestprobe wie `player-board-trust-service.ts`). */
-export const TRANSFER_BILANZ_MINDEST_EINSAETZE = 3;
-/** Marktwert-Band um den Marktwert am Kauftag, in dem das Soll gesucht wird. */
-export const TRANSFER_BILANZ_BAND = 0.2;
-/** Mindestzahl Vergleichsspieler im Band; sonst wird das Band verdoppelt, dann gilt die ganze Liga. */
-export const TRANSFER_BILANZ_MINDEST_VERGLEICH = 5;
+export { TRANSFER_BILANZ_BAND, TRANSFER_BILANZ_MINDEST_EINSAETZE, TRANSFER_BILANZ_MINDEST_VERGLEICH };
 /** Beim Draft in Saison 1 (alle sind neu) tragen nur die besten und schwaechsten diese Zahl an Rasterfeldern. */
 const DRAFT_FELDER_JE_SEITE = 3;
 
@@ -75,22 +78,6 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const klemme = (x: number, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-
-function median(werte: readonly number[]): number | null {
-  const s = werte.filter(endlich).sort((a, b) => a - b);
-  if (s.length === 0) return null;
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
-function marktwertVon(spieler: Player | null | undefined, gameState?: GameState | null): number | null {
-  // MARKTWERT-MODELL (21.12.): die Bilanz vergleicht Kauf- und heutigen Wert in Marktwerten (nur Stempel `neu`).
-  const neu = marktwertUeberschreibung(gameState, spieler);
-  if (neu != null) return neu;
-  const v = spieler?.displayMarketValue ?? spieler?.marketValue;
-  if (!endlich(v)) return null;
-  return v > 1000 ? v / 100 : v;
-}
 
 /* ============================================================ Erwartung beim Kauf einfrieren */
 
@@ -197,7 +184,7 @@ type Neuzugang = {
   quelle: "kauf" | "draft" | "liga";
 };
 
-function neuzugaengeVon(gameState: GameState, teamId: string): Neuzugang[] {
+export function neuzugaengeVon(gameState: GameState, teamId: string): Neuzugang[] {
   const seasonId = gameState.season.id;
   const aus = new Map<string, Neuzugang>();
   for (const r of gameState.rosters) {
@@ -286,24 +273,13 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
     const fk = `${e.matchdayId ?? ""}|${e.disciplineId}`;
     feldGroesse.set(fk, (feldGroesse.get(fk) ?? 0) + 1);
   }
-  const vergleich: Array<{ mw: number; ppJe: number; playerId: string }> = [];
+  const vergleich: MarktwertBandVergleich[] = [];
   for (const [playerId, a] of jeSpieler) {
     if (a.n < TRANSFER_BILANZ_MINDEST_EINSAETZE) continue;
     const mw = marktwertVon(spieler.get(playerId), gameState);
     if (mw == null) continue;
     vergleich.push({ mw, ppJe: a.pp / a.n, playerId });
   }
-  const sollFuer = (playerId: string, mwKauf: number | null): number | null => {
-    const andere = vergleich.filter((v) => v.playerId !== playerId);
-    if (mwKauf != null && mwKauf > 0) {
-      for (const band of [TRANSFER_BILANZ_BAND, TRANSFER_BILANZ_BAND * 2]) {
-        const im = andere.filter((v) => Math.abs(v.mw - mwKauf) <= band * mwKauf);
-        if (im.length >= TRANSFER_BILANZ_MINDEST_VERGLEICH) return median(im.map((v) => v.ppJe));
-      }
-    }
-    return median(andere.map((v) => v.ppJe));
-  };
-
   // Kaderschnitt je Team: alle Einsaetze des Teams durch die Kadergroesse.
   const kaderGroesse = new Map<string, number>();
   for (const r of gameState.rosters) kaderGroesse.set(r.teamId, (kaderGroesse.get(r.teamId) ?? 0) + 1);
@@ -360,7 +336,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
         const mwJetzt = marktwertVon(p, gameState);
         const n = r.stand.n;
         const ppJe = n > 0 ? r.stand.pp / n : null;
-        const soll = n >= TRANSFER_BILANZ_MINDEST_EINSAETZE ? sollFuer(r.nz.playerId, mwKauf) : null;
+        const soll = n >= TRANSFER_BILANZ_MINDEST_EINSAETZE ? sollImMarktwertBand(vergleich, r.nz.playerId, mwKauf) : null;
         const ausfallTage = ausfallSpieltage(gameState, team.teamId, r.nz.playerId, gespielt);
         const ausfall = ausfallTage.length;
         const einsatzSoll = schnitt != null && r.imTeam > 0 ? schnitt * Math.max(0.1, 1 - ausfall / r.imTeam) * (r.imTeam / Math.max(1, gespielt)) : null;
@@ -397,7 +373,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
           verkauft: !r.nz.roster,
           abloese: r2(abloese),
           gehaltSaison: r2(r.gehalt),
-          vertragBisSaison: r.nz.roster ? restlaufzeit(r.nz.roster, gameState) + (Number(/season-(\d+)/i.exec(seasonId)?.[1]) || 1) - 1 : null,
+          vertragBisSaison: r.nz.roster ? vertragsEndSaison(gameState, r.nz.roster) : null,
           einsaetze: n,
           teambeste: r.stand.teambeste,
           top10: r.stand.top10,

@@ -38,25 +38,49 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
+import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { kadergeldOhneBauAktivFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
 import { budgetHebelNotbremse } from "@/lib/resolve/budget-hebel";
+import { teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { GEHALTSRAHMEN_ANTEIL, QUOTEN_LEITER, ruecklageAnteilVoll, VORGRIFF_QUOTE } from "@/lib/finance/budget-hebel-tabellen";
-import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer, MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
+import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
+import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 import { notReserveAktivFuer, notReserveRuecklageFaktorFuer } from "@/lib/resolve/not-reserve";
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
+import { topfPlanungTvAnteil } from "@/lib/sponsors/sponsor-topf-planung";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { vorstandFensterTopfFuer } from "@/lib/resolve/vorstand-fenster-topf";
-import { gehaltBasisNeuFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { draftGeldFaktorFuer, festeEinnahmenFuer, gehaltBasisNeuFuer, planbareEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { vorstandGehaltBasisAktivFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { draftGehaltRahmenAktivFuer } from "@/lib/resolve/draft-gehalt-rahmen";
+import { draftGehaltBodenVon } from "@/lib/finance/draft-gehalt-boden";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
+import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
+import { kreditBeendeteKredite, kreditLaeuft, kreditSaisonZerlegung } from "@/lib/finance/kredit-raten";
+import { berechneGehaltAusKasse, freiAusKasse, gehaltAusKasseErlaubt, nutzungAusKasse, type GehaltAusKasse as GehaltAusKasseRechnung } from "@/lib/finance/gehalt-aus-kasse";
+import { gehaltAusKasseAktivFuer } from "@/lib/resolve/gehalt-aus-kasse";
+import { ticketsErwartungJeSpieltag } from "@/lib/arena/arena-guv";
+import { marketingJahresbetrag } from "@/lib/marketing/marketing-team";
+import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
+import { abfindungsRatenDerSaison } from "@/lib/finance/abfindungs-raten";
+import { sponsorRangAbschlag, sponsorRangFuerAbschlag } from "@/lib/sponsor/sponsor-settlement-service";
+import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
+import { apronLevyForSalary, resolveApronSalaryFactor, resolveSeasonApronLinesForTeam } from "@/lib/season/apron-service";
+import { gehaltPufferAktivFuer, gehaltPufferTeam } from "@/lib/resolve/gehalt-puffer";
+import { mindestkaderAusnahmeGilt, mindestkaderAusnahmeZaehlen } from "@/lib/resolve/mindestkader-ausnahme";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
 
@@ -105,6 +129,29 @@ export const VORSTAND_STUFEN_NEU: ReadonlyArray<{ stufe: VorstandStufe; abVertra
 /** Die Stufenleiter, die für diesen Spielstand gilt (Stempel `notReserve`). Anzeige und Buchung lesen dieselbe Tabelle. */
 export function vorstandStufenFuer(gameState: Parameters<typeof notReserveAktivFuer>[0]): ReadonlyArray<{ stufe: VorstandStufe; abVertrauen: number; anteil: number }> {
   return notReserveAktivFuer(gameState) ? VORSTAND_STUFEN_NEU : VORSTAND_STUFEN;
+}
+
+/** Vertrauensbereiche der Stufenleiter für Anzeigen: von der höchsten Stufe abwärts, `von` null = „darunter“, `bis` null = „ab“. EINE Quelle: dieselbe Leiter wie die Buchung (`vorstandStufenFuer`). */
+export function vorstandStufenBereiche(stufen: ReadonlyArray<{ abVertrauen: number; anteil: number }>): Array<{ anteil: number; von: number | null; bis: number | null }> {
+  return stufen.map((s, i) => ({
+    anteil: s.anteil,
+    von: Number.isFinite(s.abVertrauen) ? s.abVertrauen : null,
+    bis: i === 0 ? null : stufen[i - 1]!.abVertrauen,
+  }));
+}
+
+/** Kurztext eines Bereichs, z. B. „ab 5“, „3 bis 5“ (`trenner` " bis unter " für die lange Form), „unter 1,5“. */
+export function vorstandBereichText(b: { von: number | null; bis: number | null }, trenner = " bis "): string {
+  const z = (n: number) => String(n).replace(".", ",");
+  if (b.bis == null) return b.von == null ? "immer" : `ab ${z(b.von)}`;
+  return b.von == null ? `unter ${z(b.bis)}` : `${z(b.von)}${trenner}${z(b.bis)}`;
+}
+
+/** Der im Budget-Gespräch dieser Saison vereinbarte Gehaltstopf, wenn er vom heutigen (`jetzt`) abweicht; sonst `null`. Nur Anzeige. */
+export function vereinbarterGehaltsTopf(gameState: GameState, teamId: string, jetzt: number): number | null {
+  const v = gameState.seasonState.budgetVereinbarung?.[teamId];
+  if (!v || v.seasonId !== gameState.season.id || !Number.isFinite(v.gehaltsTopf)) return null;
+  return Math.abs(v.gehaltsTopf - jetzt) > 0.5 ? v.gehaltsTopf : null;
 }
 
 /** A/B-Schalter: `OLY_VORSTAND_BUDGET=0` schaltet die Freigabe aus (Anteil immer 100 %). */
@@ -214,6 +261,12 @@ function resolveVorstandFreigabeRoh(gameState: GameState, teamId: string): Vorst
   return { teamId, stufe, anteil, vertrauen: wert, grund: "vertrauen" };
 }
 
+/** Laeuft gerade der Startdraft der Liga (noch nicht „fertig“)? Dann gibt der Vorstand mit dem Stempel `vorstandRegler` 100 % frei. */
+function imStartdraftLaufend(gameState: GameState): boolean {
+  const draft = gameState.seasonState?.ligaDraft;
+  return draft != null && draft.status !== "fertig";
+}
+
 /** Anteil des Ruecklage-Ziels im ersten Fenster (Saison 2). */
 export const RUECKLAGE_ERSTES_FENSTER = 0.5;
 /** Anteils-Stufen der Transfer-Quote, von streng nach locker. */
@@ -222,6 +275,8 @@ export const QUOTEN_STUFEN = [0.5, 0.7, 0.8, 0.9, 1] as const;
 export const LOCKERUNG_PUFFER_ANTEIL: Record<number, number> = { 0.5: 0.3, 0.7: 0.2, 0.8: 0.15, 0.9: 0.1 };
 /** Umschicht-Grenze: Anteil des Gehaltstopfs je Ausgangsquote. */
 export const UMSCHICHT_GRENZE_ANTEIL: Record<number, number> = { 1: 0.25, 0.9: 0.2, 0.8: 0.175, 0.7: 0.15, 0.5: 0.1 };
+/** Stempel `vorstandRegler` (Chris 21.12.): so viele C Transfer entsprechen 1 C Jahresgehalt beim Umschichten (alt: 1). */
+export const UMSCHICHT_VERHAELTNIS_NEU = 2;
 /** „Alles auf eine Karte“: nur dieser Anteil des Budgets bleibt als Puffer auf dem Konto. */
 export const ALLES_PUFFER_ANTEIL = 0.05;
 /** „Ruecklage anzapfen“: hoechstens dieser Anteil des Ruecklage-Ziels. */
@@ -245,6 +300,8 @@ export function lesVorstandZustand(gameState: GameState, teamId: string): Vorsta
 
 /** Ein Topf der Freigabe. */
 export type VorstandTopf = {
+  /** Nur Gehaltstopf, Stempel `gehaltAusKasse`: Zuschlag aus der uebrigen Kasse (in `gesamt` und `frei` enthalten). */
+  ausKasse?: VorstandGehaltAusKasse;
   gesamt: number;
   ausgegeben: number;
   frei: number;
@@ -253,10 +310,25 @@ export type VorstandTopf = {
   grund: string;
   /** BUDGET-HEBEL: was der Investitionstopf fuer Abloesen frei hat (frei minus der noch nicht ausgegebene, an Arena/Gebaeude gebundene Teil). */
   freiAbloese?: number;
+  /** KADERGELD_OHNE_BAU (Stempel `kadergeldOhneBau`): was Arena und Gebaeude ausgeben duerfen, ohne das Extrageld fuer offene Kaderplaetze. Fehlt = `frei`. */
+  freiGebaeude?: number;
+  /** GEHALT_PUFFER: Kreditraten und Gebaeudeunterhalt dieser Saison; gehen nur bei Kaeufen mit Abloese ab (`abloeseGrenze`). */
+  pufferFixkosten?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
   gehaltReserve?: number;
   /** KAUF HALTBAR (Stempel `kaufHaltbar`): die festen Einnahmen (C), ueber denen ein Gehalt ueber die Vertragslaufzeit aus dem Polster gedeckt sein muss. Nur gesetzt, wenn die Regel gilt (nur Gehaltstopf). */
   haltbarFeste?: number;
+  /** KI_GELD_NUTZEN: Apron-Linien, ab denen mehr Gehalt nicht mehr aus dem Puffer gedeckt wird. */
+  haltbarApron?: ApronLinien;
+  /** DRAFT_GEHALT_BODEN (22.12.): gesetzt, wenn in Saison 1 die Gehaelter nach dem Draft das Budget bestimmen (nur Gehaltstopf). */
+  draftBoden?: { gehalt: number; spielraum: number };
+  /** KADER_SICHERUNG: eigene verlängern und Vertragslose holen sperrt das Budget nicht (nur für die Anzeige-Sätze). */
+  kaderSicherung?: true;
+  /**
+   * GEHALT_PUFFER (Stempel `gehaltPuffer`, nur KI-Klubs): `haltbarFeste` ist dann die Grenze, ab der Gehalt aus dem Puffer kommt, und es zaehlt nur das laufende Jahr.
+   * `haltbarPufferRoh` = der Puffer, bevor die laufenden Vertraege ihren Teil gebunden haben (fuer den Vertragstick am Saisonwechsel).
+   */
+  haltbarPufferRoh?: number;
   /**
    * ABLOESE-RATEN (21.12., lib/finance/abloese-raten.ts): in `ausgegeben` stecken schon die Anzahlungen und die Raten, die in DIESER Saison faellig sind (offen oder gebucht).
    * `ratenDieseSaison` = Raten dieser Saison (C), `ratenOffen` = alle noch nicht gebuchten Raten, `ratenSpaeter` = davon in spaeteren Saisons (belegen dort das Transferbudget).
@@ -278,6 +350,8 @@ export type VorstandHebelStand = {
   gebunden: number;
   gebundenAusgegeben: number;
   gebundenOffen: number;
+  /** Wirksamer Anteil des Transfertopfs (Saison 1 ein Drittel der Zusage). */
+  anteil?: number;
 };
 
 export type VorstandHerleitung = {
@@ -292,8 +366,10 @@ export type VorstandHerleitung = {
   verfuegbar: number;
   verkaufserloese: number;
   angezapft: number;
-  /** Erwarteter Sponsor (0,92 x Anker). */
+  /** Erwarteter Sponsor (0,92 x Anker); unter dem Ligageld samt TV-Geldern. */
   sponsorErwartung: number;
+  /** Davon die TV-Gelder (Ligageld), nur fuer die getrennte Anzeige; fehlt ohne Ligageld. */
+  tvErwartung?: number;
   /** Gehalt bei Soll-Kader. */
   zielgehalt: number;
   /** Basis des Gehaltstopfs = max(Sponsor, Zielgehalt) = „tragbares Gehalt“. */
@@ -302,13 +378,21 @@ export type VorstandHerleitung = {
   gehaltsbudgetVorUmschichten: number;
   /** Einmaliges Sonderbudget aus dem Vorstandsgespraech (C je Saison), 0 wenn keines. */
   gehaltSonder: number;
+  /** Nur unter `vorstandGehaltBasis`: die festen Einnahmen, auf denen die Basis steht (im Startdraft inklusive Startgeld-Faktor). Fehlt ohne die Regel und ohne bekannte Einnahmen. */
+  festeEinnahmen?: number;
+  /** Startgeld-Faktor auf die festen Einnahmen im laufenden Startdraft (> 1); fehlt sonst. */
+  draftGeldFaktor?: number;
+  /** Regel „Gehalt nach Einnahmen“ gilt, aber es gibt noch keine festen Einnahmen (vor der Sponsorwahl): der Gehaltstopf rechnet vorläufig mit dem Zielgehalt und ändert sich noch. */
+  ohneEinnahmen?: boolean;
 };
 
 export type VorstandUmschichten = {
   /** + = Transfer -> Gehalt (C Jahresgehalt). */
   aktuell: number;
-  /** Grenze |Umschichtung| (Anteil x Gehaltstopf). */
+  /** Grenze der Verschiebung in C TRANSFER (Anteil x Gehaltstopf); in C Jahresgehalt ist es `grenze / verhaeltnis`. */
   grenze: number;
+  /** C Transfer je 1 C Jahresgehalt: 1 (alt) oder 2 (Stempel `vorstandRegler`, Chris 21.12.). */
+  verhaeltnis: number;
   /** Anteil der Grenze am Gehaltstopf (0,25 / 0,2 / 0,15 / 0,1). */
   grenzeAnteil: number;
   /** Erlaubter Bereich der Umschichtung: von (negativ) bis (positiv). */
@@ -336,6 +420,92 @@ export type VorstandLockerung = {
   /** Warum keine Lockerung moeglich ist (null = moeglich). */
   gesperrtGrund: string | null;
 };
+
+/** GEHALT_AUS_KASSE: ist der Sponsor dieser Saison gewaehlt und die Saison noch nicht abgerechnet? */
+function sponsorFuerDieseSaisonOffen(gameState: GameState, teamId: string): boolean {
+  if (!getTeamSponsorContract(gameState, teamId)) return false;
+  return !(gameState.seasonState.sponsorPayoutLogs ?? []).some((log) => log.seasonId === gameState.season.id && log.teamId === teamId && log.phase === "season_end");
+}
+
+/**
+ * GEHALT_AUS_KASSE: Gehalt der Vertraege, die seit Geltung des Spielraums neu dazugekommen sind (Kauf, Vertragsloser, Verlaengerung als Mehrbetrag). Nur sie koennen den Spielraum
+ * nutzen; was vorher schon im Kader stand, senkt nie das Abloesegeld. „Seit“ = Sponsorwahl dieser Saison bzw. das spaetere Einschalten im laufenden Spiel.
+ */
+function neueGehaelterSeitSpielraum(gameState: GameState, teamId: string): { alle: number; mitAbloese: number } {
+  const seit = [getTeamSponsorContract(gameState, teamId)?.chosenAt, gameState.seasonState.gehaltAusKasse?.seit].filter(Boolean).sort().at(-1) ?? "";
+  const seasonId = gameState.season.id;
+  // EINMAL JE TRANSFERFENSTER: im Mittelfenster zaehlen nur dessen Kaeufe als neu, die frueheren sind dann schon „heutiges Gehalt“.
+  const abSpieltag = fensterTopfAktiv(gameState) ? mittelSpieltagNummer(gameState) ?? 0 : 0;
+  const kader = new Map(gameState.rosters.filter((r) => r.teamId === teamId && !r.draftPickS1).map((r) => [r.playerId, r]));
+  const kaeufe = (gameState.transferHistory ?? [])
+    .filter((e) => e.seasonId === seasonId && e.transferType === "buy" && e.toTeamId === teamId && (e.happenedAt ?? "") > seit && (abSpieltag === 0 || spieltagNummerAusId(e.matchdayId) >= abSpieltag));
+  const gekauft = new Set(kaeufe.map((e) => e.playerId));
+  // Vertragslose und Verlaengern gehen mit `kaderSicherung` auch ohne Spielraum: sie zaehlen beim freien Betrag, kosten aber nie Abloesegeld.
+  const ohnehin = kaderSicherungAktivFuer(gameState);
+  const mitFee = new Set(kaeufe.filter((e) => (e.fee ?? 0) > 0).map((e) => e.playerId));
+  let alle = 0;
+  let mitAbloese = 0;
+  for (const playerId of gekauft) {
+    const gehalt = kader.get(playerId)?.salary ?? 0;
+    alle += gehalt;
+    if (!ohnehin || mitFee.has(playerId)) mitAbloese += gehalt;
+  }
+  for (const e of gameState.seasonState.contractEvents ?? []) {
+    if (e.seasonId !== seasonId || e.teamId !== teamId || e.eventType !== "contract_renewed" || (e.timestamp ?? "") <= seit) continue;
+    if (!kader.has(e.playerId) || gekauft.has(e.playerId)) continue;
+    const mehr = Math.max(0, (e.newSalary ?? 0) - (e.oldSalary ?? 0));
+    alle += mehr;
+    if (!ohnehin) mitAbloese += mehr;
+  }
+  return { alle, mitAbloese };
+}
+
+/**
+ * GEHALT_AUS_KASSE: sichere Einnahmen der Saison. Feste Einnahmen (TV, Sponsor-Garantie) plus die erwarteten Tickets, Marketing und Gebaeude, wie sie je Spieltag
+ * gebucht werden. Leistungspraemien und Ziel-Boni zaehlen nicht: die Ruecklage muss auch bei schwacher Saison stehen bleiben.
+ */
+function sichereEinnahmenFuer(gameState: GameState, teamId: string, feste: number): number {
+  return feste
+    + ticketsErwartungJeSpieltag(gameState, teamId) * spieltageDerSaison(gameState)
+    + marketingJahresbetrag(gameState, teamId)
+    + computeFacilitySeasonCash(gameState, teamId, null).income;
+}
+
+/** GEHALT_AUS_KASSE: die Zahlen aus dem Spielstand fuer die reine Rechnung. */
+function gehaltAusKasseStand(
+  gameState: GameState,
+  teamId: string,
+  input: { kasse: number; ruecklage: number; offeneRaten: number; regelBudget: number; gehaltsSumme: number; freiOhne: number; abloesenBezahlt: number; transferFrei: number },
+): VorstandGehaltAusKasse | null {
+  const feste = festeEinnahmenFuer(gameState, teamId);
+  if (!(feste > 0)) return null;
+  const linien = apronLinienFuer(gameState, teamId);
+  const n = spieltageDerSaison(gameState);
+  const ausgaben = berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep
+    + kreditRatenDerSaison(gameState, teamId)
+    + input.offeneRaten
+    + abfindungsRatenDerSaison(gameState, teamId)
+    // Mit Sponsor-Topf rechnet der Abschlag ohne Tabellenplatz; den Platz dann nicht erst teuer bestimmen (Ratings der ganzen Liga).
+    + Math.abs(sponsorRangAbschlag(gameState, teamId, sponsorTopfAktiv(gameState) ? 0 : sponsorRangFuerAbschlag(gameState, teamId), n).abschlag) * n;
+  const folgeGebunden = gameState.rosters.filter((r) => r.teamId === teamId && (r.contractLength ?? 1) > 1).reduce((x, r) => x + (r.salary ?? 0), 0);
+  const neu = neueGehaelterSeitSpielraum(gameState, teamId);
+  return {
+    ...berechneGehaltAusKasse({
+      ...input,
+      einnahmen: sichereEinnahmenFuer(gameState, teamId, feste),
+      ausgaben,
+      feste,
+      folgeGebunden,
+      neueGehaelter: neu.alle,
+      neueMitAbloese: neu.mitAbloese,
+      apron: (gehalt) => apronMehr(linien, 0, gehalt),
+    }),
+    apron: linien,
+  };
+}
+
+/** Der Zuschlag „Gehalt aus der Kasse“ samt Abgabe-Linien (damit Sperre und Planer gleich rechnen). */
+export type VorstandGehaltAusKasse = GehaltAusKasseRechnung & { apron: ApronLinien };
 
 export type VorstandBudgetStand = {
   /** Zwei getrennte Toepfe (Zwei-Budget-Modell). */
@@ -397,6 +567,11 @@ export type VorstandBauStand = {
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const zahlText = (v: number) => (Math.round(v * 10) / 10).toString().replace(".", ",");
 
+/** DRAFT_GEHALT_BODEN: der eine Satz fuer Finanzen, Budget-Kacheln und Draft-Ergebnis (`stand.gehalt.draftBoden`). */
+export function draftBodenSatz(boden: { gehalt: number; spielraum: number }): string {
+  return `Im ersten Jahr darfst du mindestens so viel Gehalt zahlen wie direkt nach dem Draft (${zahlText(boden.gehalt)} C)${boden.spielraum > 0.004 ? `, dazu ${zahlText(boden.spielraum)} C, die deine Kasse bis Saisonende trägt` : ""}. Was du verkaufst, kannst du neu vergeben.`;
+}
+
 function vorherigeQuote(q: number): number {
   for (let i = QUOTEN_STUFEN.length - 1; i >= 0; i -= 1) if (QUOTEN_STUFEN[i]! < q - 1e-9) return QUOTEN_STUFEN[i]!;
   return QUOTEN_STUFEN[0]!;
@@ -415,6 +590,9 @@ export type KaderpflichtStand = {
   /** Platzpreis (Ablose / Jahresgehalt) eines sinnvollen Spielers aus dem Markt. */
   platzAbloese: number;
   platzGehalt: number;
+  /** Preis des billigen zwoelften Platzes (Mindestkader 12). */
+  billigAbloese?: number;
+  billigGehalt?: number;
   /** Was der Vorstand ZUSAETZLICH zum Rahmen nach Quote freigibt (C Ablose, C Jahresgehalt). */
   zuschlagAbloese: number;
   zuschlagGehalt: number;
@@ -436,11 +614,15 @@ export type KaderpflichtStand = {
    * Der Pflichtkader selbst bleibt quotenfrei (kein Deckel).
    */
   auffuellDeckel?: number;
+  /** Gehaltssumme, ab der der Zuschlag ueber dem Pflichtkader auf 0 faellt (nur Anzeige: `gehaltsgeld.ts`). */
+  auffuellGrenze?: number;
   /**
    * DRAFT-GEHALTSRAHMEN (21.12., Stempel `draftGehaltRahmen`): im laufenden Startdraft gilt der Auffuell-Deckel auch UNTER dem Pflichtkader (dort steht jedes Team bei 0 und der
    * Zuschlag rechnete 11 Plaetze zum Marktmedian, 86 C, auch fuer ein Team mit 31 Einnahmen). `false` ausserhalb des Startdrafts und ohne die Regel.
    */
   draftRahmen?: boolean;
+  /** FESTES DRAFT-BUDGET (22.12.): Mensch im Startdraft, die Toepfe sind der Stand von vor dem ersten Pick (keine Freigabe je fehlendem Platz). */
+  draftFest?: boolean;
   /** Alte Regel (Stempel `quote: alt`): Zuschlag bis Opt ohne Quote. Neu: nur der Pflichtkader 8 ist quotenfrei. */
   bisOpt?: boolean;
   text: string | null;
@@ -452,15 +634,35 @@ function imStartdraft(gameState: GameState): boolean {
   return draft != null && draft.status !== "fertig";
 }
 
+/**
+ * FESTES DRAFT-BUDGET (22.12.): Pickt ein MENSCH im laufenden Startdraft, gilt der ganze Draft ueber das Budget von vor dem ersten Pick. Vorher rechnete der Vorstand Zielgehalt und
+ * Kaderpflicht-Freigabe aus den eigenen Picks hoch (Manager-Spiel: Gehaltsbudget 54 -> 378 nach einem Pick; Battle: Ruecklage 21 -> 58, Transfertopf 338 -> 301), die Grenze wuchs mit
+ * den eigenen Ausgaben. Es aendert sich nur noch durch Umschichten oder die Sponsorwahl. KI-Teams rechnen unveraendert (ihr Draft darf sich nicht unbemerkt verschieben).
+ */
+function menschImStartdraft(gameState: GameState, teamId: string): boolean {
+  return (saisonNummer(gameState) ?? 1) <= 1 && imStartdraft(gameState) && gameState.seasonState.ligaDraft!.teams?.[teamId]?.art === "mensch";
+}
+
+/**
+ * MINDESTKADER 12 (22.12.): der zwoelfte Platz ist ein billiger Vertragsloser, kein Spieler zum Marktmedian -- sonst hebt jeder Pflichtplatz mehr die
+ * freigegebene Gehaltssumme ueber die Einnahmen (Liga 2). Preis: unteres Zehntel der freien Spieler. Bis zum elften Platz bleibt alles beim Median.
+ */
+const PLATZ_BILLIG_AB_SPIELER = MINDESTKADER - 1;
+const PLATZ_BILLIG_QUANTIL = 0.1;
+
 /** Platzpreis eines sinnvollen Spielers: Median des freien Marktes (Marktwert und Gehaltsforderung). Wird je Spielerliste einmal gerechnet. */
-const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; rosterSize: number; buch?: unknown }>();
-export function platzPreisAusMarkt(gameState: GameState): { fee: number; salary: number } {
+const PLATZPREIS_CACHE = new WeakMap<object, { fee: number; salary: number; billigFee: number; billigSalary: number; rosterSize: number; buch?: unknown }>();
+const PLATZPREIS_LEER_CACHE: typeof PLATZPREIS_CACHE = new WeakMap();
+/** `alleFrei` = Markt ohne vergebene Spieler (Stand vor dem ersten Draft-Pick, fuer das feste Draft-Budget), eigener Zwischenspeicher. */
+export function platzPreisAusMarkt(gameState: GameState, alleFrei = false): { fee: number; salary: number; billigFee: number; billigSalary: number } {
   const players = gameState.players ?? [];
-  const cached = PLATZPREIS_CACHE.get(players);
+  const cache = alleFrei ? PLATZPREIS_LEER_CACHE : PLATZPREIS_CACHE;
+  const rosters = alleFrei ? [] : gameState.rosters;
+  const cached = cache.get(players);
   // MARKTWERT-MODELL (21.12.): der Preis eines freien Spielers ist sein Marktwert; das Buch gehoert zum Schluessel.
   const buch = (gameState.seasonState as { marktwertBuch?: unknown } | undefined)?.marktwertBuch ?? null;
-  if (cached && cached.rosterSize === gameState.rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary };
-  const vergeben = new Set(gameState.rosters.map((r) => r.playerId));
+  if (cached && cached.rosterSize === rosters.length && cached.buch === buch) return { fee: cached.fee, salary: cached.salary, billigFee: cached.billigFee, billigSalary: cached.billigSalary };
+  const vergeben = new Set(rosters.map((r) => r.playerId));
   const fees: number[] = [];
   const salaries: number[] = [];
   for (const pl of players) {
@@ -470,10 +672,10 @@ export function platzPreisAusMarkt(gameState: GameState): { fee: number; salary:
     fees.push(mv);
     salaries.push(pl.salaryDemand ?? pl.displaySalary ?? 0);
   }
-  const median = (a: number[]) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!);
-  const ergebnis = { fee: median(fees), salary: median(salaries), rosterSize: gameState.rosters.length, buch };
-  PLATZPREIS_CACHE.set(players, ergebnis);
-  return { fee: ergebnis.fee, salary: ergebnis.salary };
+  const quantil = (a: number[], anteil: number) => (a.length === 0 ? 0 : [...a].sort((x, y) => x - y)[Math.floor(a.length * anteil)]!);
+  const ergebnis = { fee: quantil(fees, 0.5), salary: quantil(salaries, 0.5), billigFee: quantil(fees, PLATZ_BILLIG_QUANTIL), billigSalary: quantil(salaries, PLATZ_BILLIG_QUANTIL), rosterSize: rosters.length, buch };
+  cache.set(players, ergebnis);
+  return { fee: ergebnis.fee, salary: ergebnis.salary, billigFee: ergebnis.billigFee, billigSalary: ergebnis.billigSalary };
 }
 
 /**
@@ -494,6 +696,9 @@ export function kaderpflichtZuschlag(input: {
   notruecklage: number;
   /** Stempel `quote: alt` (Spielstaende vor dem 22.11.): Plaetze bis Opt aus der Kasse ueber der Notruecklage, ohne Quote. */
   bisOpt?: boolean;
+  /** Preis des billigen zwoelften Platzes (Mindestkader 12). Fehlt er, rechnet jeder Pflichtplatz zum Platzpreis. */
+  billigAbloese?: number;
+  billigGehalt?: number;
 }): { abloese: number; gehalt: number } {
   const fehltMin = Math.max(0, input.kaderMin - input.kaderIst);
   const fehltOpt = Math.max(0, input.kaderOpt - input.kaderIst);
@@ -504,9 +709,15 @@ export function kaderpflichtZuschlag(input: {
     };
   }
   if (fehltMin > 0) {
+    // Nur mit Mindestkader 12: die Plaetze jenseits des elften Spielers sind billige Vertragslose.
+    const billigPlaetze =
+      input.kaderMin >= MINDESTKADER && input.billigGehalt != null && input.billigAbloese != null
+        ? Math.max(0, input.kaderMin - Math.max(input.kaderIst, PLATZ_BILLIG_AB_SPIELER))
+        : 0;
+    const voll = fehltMin - billigPlaetze;
     return {
-      abloese: Math.max(0, Math.min(Math.max(0, input.cash), fehltMin * input.platzAbloese)),
-      gehalt: fehltMin * input.platzGehalt,
+      abloese: Math.max(0, Math.min(Math.max(0, input.cash), voll * input.platzAbloese + billigPlaetze * (input.billigAbloese ?? 0))),
+      gehalt: voll * input.platzGehalt + billigPlaetze * (input.billigGehalt ?? 0),
     };
   }
   return { abloese: 0, gehalt: 0 };
@@ -622,11 +833,18 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const ratenDieseSaison = ratenBel.offenDieseSaison + (fensterTopf ? 0 : ratenBel.gebuchtDieseSaison);
   let gebaeude = 0;
   let gebaeudeSaison = 0;
+  let gebaeudeTopfSaison = 0;
   for (const ev of gameState.seasonState?.facilityEvents ?? []) {
-    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) gebaeudeSaison += ev.cost;
+    if (ev.seasonId === seasonId && ev.teamId === teamId && Number.isFinite(ev.cost)) {
+      gebaeudeSaison += ev.cost;
+      // GEBAEUDE_UEBERSCHUSS (21.12.): Bauten aus dem Ueberschuss haben die Kasse gesenkt (sie gehoeren in die Anfangskasse zurueck), zahlen aber nicht aus dem Investitionstopf und
+      // verbrauchen keine Baufreigabe.
+      if (!ev.ausUeberschuss) gebaeudeTopfSaison += ev.cost;
+    }
   }
   // Gebaeude-Ereignisse tragen keinen Spieltag: im Fensterbetrieb zaehlen sie nicht in den Topf, sie haben die Kasse schon gesenkt.
   if (!fensterTopf) gebaeude = gebaeudeSaison;
+  const gebaeudeImTopf = fensterTopf ? 0 : gebaeudeTopfSaison;
   // FINANZEN JE SPIELTAG (22.11.): Gehalt, Sponsor-Basis und Gebaeude-Betrieb laufen je Spieltag ueber die Kasse. Sie sind
   // keine Transfer-Ausgabe und duerfen die Freigabe der Saison nicht Spieltag fuer Spieltag schrumpfen: die Quote rechnet
   // weiter auf die Kasse VOR diesen Buchungen, die harte Grenze `min(cash, ...)` unten schuetzt die echte Kasse.
@@ -637,10 +855,10 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Die Notbremse (`OLY_VORSTAND_BAUFREIGABE=aus-sofort`) blendet sie sofort aus.
   const bauZustand = vorstandBaufreigabeNotbremse() ? undefined : zustand.baufreigabe;
   const bauGesamt = Math.max(0, bauZustand?.summe ?? 0);
-  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeSaison)));
+  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeTopfSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeTopfSaison)));
   const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
-  // Ohne Fenster-Topf ist `gebaeude >= bauVerbaut`, die Klammer aendert dann nichts.
-  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeude - bauVerbaut);
+  // Ohne Fenster-Topf ist `gebaeudeImTopf >= bauVerbaut`, die Klammer aendert dann nichts.
+  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeudeImTopf - bauVerbaut);
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -648,19 +866,31 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const praemienPlan = gameState.seasonState?.vorstandPraemien?.[teamId];
   const praemienGebucht = praemienPlan && praemienPlan.seasonId === seasonId ? (praemienPlan.siegGebucht ?? 0) + (praemienPlan.treueGebucht ?? 0) : 0;
   const gehaltsSumme = gehaltsSumme0 + praemienGebucht;
-  const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: gehaltsSumme0 });
+  // FESTES DRAFT-BUDGET: beim Menschen im Startdraft rechnet das Zielgehalt wie vor dem ersten Pick (leerer Kader), nicht aus den eigenen Picks.
+  const draftFest = menschImStartdraft(gameState, teamId);
+  const zielgehalt = projectSalaryAtPlannerTarget({ gameState, teamId, currentSalary: draftFest ? 0 : gehaltsSumme0, rosterCount: draftFest ? 0 : undefined });
   const sponsor = erwarteterSponsorFuerPlanung(gameState, teamId);
+  const tvAnteil = topfPlanungTvAnteil(gameState, teamId);
   // GEHALT NACH EINNAHMEN (Stempel `vorstandGehaltBasis`, 21.12.): Basis aus den FESTEN Einnahmen (Ligageld, Sponsor-Garantie; Fans/Marketing sind Puffer); ohne Stempel die alte Rechnung max(Sponsor, Zielgehalt).
   const basisNeu = gehaltBasisNeuFuer(gameState, teamId, zielgehalt);
   const basis = basisNeu?.basis ?? Math.max(sponsor, zielgehalt);
   // DYNAMISCHE GEHALTSQUOTE (21.12.): ab Saison 2 und mit der Marke im Spielstand ersetzt die zum Saisonstart eingefrorene Quote (75 bis 150 Punkte) die Vertrauensstufe. Die Hebel des
   // Budget-Gespraechs (Schritte, Bescheiden, Anheben) verschieben sie um denselben Abstand, den sie auf der Vertrauensstufe verschieben, bleiben aber unter der Boost-Grenze.
   const dyn = alle || !basisNeu ? null : vorstandQuoteFuer(gameState, teamId);
+  // GEHALT_PUFFER (Stempel `gehaltPuffer`, 22.12., nur KI-Klubs ab Saison 2): Gehalt ueber den festen Einnahmen kommt aus dem Puffer, ohne festen Anteil und ohne Doppel-Grenze.
+  // KI_GELD_NUTZEN (Chris 22.12.: „man darf doch den puffer beim draft anruehren?“): im Startdraft gilt fuer echte KI-Klubs dieselbe Puffer-Rechnung wie ab Saison 2.
+  // Mensch und KI gleich (Chris 22.12.): keine harte Gehaltssperre im Draft, die Grenze ist die Kasse bis Saisonende.
+  const draftPuffer = !alle && basisNeu != null && imStartdraftLaufend(gameState) && kiGeldNutzenAktivFuer(gameState);
+  const pufferRegel = draftPuffer || (!alle && basisNeu != null && saisonNr >= 2 && gehaltPufferTeam(gameState, teamId));
   const hebelVerschiebung = dyn && freigabe.grund === "vertrauen" && freigabe.vertrauen != null ? freigabe.anteil - stufeFuerVertrauen(freigabe.vertrauen, vorstandStufenFuer(gameState)).anteil : 0;
+  // GEHALT_PUFFER (Chris 22.12.: „Das Budget gilt immer fuers aktuelle Jahr“): mit diesem Stempel entfaellt die Laufzeit-Pruefung von `kaufHaltbar` fuer alle Klubs.
   // KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): Gehalt ueber den festen Einnahmen bleibt moeglich (Polster-Bonus der Quote, kein harter 110-%-Deckel), muss aber ueber die Vertragslaufzeit aus
   // dem Polster gedeckt sein (`gehaltPolsterBedarf`, geprueft in `pruefeKaufGegenRahmen` und im Planer). Ohne Stempel (alte Spiele, Rueckweg) wie bisher.
-  const haltbar = basisNeu != null && kaufHaltbarAktivFuer(gameState);
-  const dynPunkte = dyn ? Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, dyn.punkte, QUOTE_MIN), quoteObergrenzeFuer(dyn.grund ?? dyn.punkte)) : null;
+  const haltbar = basisNeu != null && kaufHaltbarAktivFuer(gameState) && !gehaltPufferAktivFuer(gameState);
+  // Mit der Puffer-Regel zaehlt nur die Grundquote (75 bis 110): der Polster-Bonus entfaellt, das Polster wirkt unten ueber den Puffer.
+  const dynPunkte = !dyn ? null : pufferRegel
+    ? Math.min(Math.max(QUOTE_MIN, (dyn.grund ?? dyn.punkte) + 100 * hebelVerschiebung), QUOTE_OHNE_BOOST)
+    : Math.min(Math.max(QUOTE_MIN, dyn.punkte + 100 * hebelVerschiebung), Math.max(QUOTE_OHNE_BOOST, dyn.boostMax, dyn.punkte, QUOTE_MIN), quoteObergrenzeFuer(dyn.grund ?? dyn.punkte));
   const gehaltsQuote = dynPunkte != null ? dynPunkte / 100 : alle || freigabe.anteil >= 1 ? 1 : Math.max(GEHALTS_QUOTE_UNTERGRENZE, freigabe.anteil);
   // Ueber 100 % rechnet die Quote auf die festen Einnahmen selbst (nicht auf die Basis mit der Zielgehalt-Toleranz), damit sich 10 % Toleranz und 50 % Boost nie multiplizieren.
   const gehaltBudget0 = dynPunkte != null && gehaltsQuote > 1 ? Math.max(basis, gehaltsQuote * basisNeu!.einnahmen) : gehaltsQuote * basis;
@@ -693,18 +923,23 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // BUDGET-HEBEL: Eisern/Vorsichtig halten mehr als die Regel (Anteil der VOLLEN Ruecklage; Normal bleibt die Regel von heute).
   const hebelRuecklage = hebelWirkt ? ruecklageAnteilVoll(zustand.ruecklageStufe, saisonNr) : null;
   const uebergang = hebelRuecklage != null ? hebelRuecklage : saisonNr <= 2 && !ruecklageVoll ? RUECKLAGE_ERSTES_FENSTER : 1;
-  const ruecklageZiel = gedeckelt ? ruecklageErg.ruecklage * uebergang : 0;
+  // KI_GELD_NUTZEN (Stempel `kiGeldNutzen`): bei KI-Klubs bestimmt der GM-Charakter die Ruecklage, nicht Budget oder Gehalt.
+  const gmRuecklage = kiGeldRuecklage(gameState, teamId);
+  const ruecklageZiel = gedeckelt ? gmRuecklage ?? ruecklageErg.ruecklage * uebergang : 0;
   const s1Faktor = hebelRuecklage != null ? Math.max(saisonNr <= 1 ? 0.5 : 1, hebelRuecklage) : saisonNr <= 1 && !ruecklageVoll ? 0.5 : 1;
   // Stempel notReserve: kein eigener Gehaltspuffer, die kleine Notreserve ist die ganze Sperre.
   const gehaltspuffer = gedeckelt && !notReserveAktivFuer(gameState) ? Math.max(0, KI_RUECKLAGE_GEHALTS_FAKTOR * s1Faktor * gehaltBudget0 - ruecklageZiel) : 0;
 
   // Transfertopf.
-  const q0 = freigabe.anteil;
+  // VORSTAND_REGLER (Chris 21.12.): im laufenden Startdraft gibt der Vorstand 100 % frei, sonst waere das Rücklage-Ziel UND die Quote abgezogen (doppelt gekuerzt). Nur der Transfertopf;
+  // der Gehaltstopf (`gehaltsQuote`, oben) rechnet weiter mit der Vertrauensstufe. Danach gilt die Quote wie bisher.
+  const draftVoll = gedeckelt && !alle && imStartdraftLaufend(gameState) && vorstandReglerAktivFuer(gameState) && freigabe.anteil < 1 - 1e-9;
+  const q0 = draftVoll ? 1 : freigabe.anteil;
   const anzapfenMax = ruecklageZiel * ANZAPFEN_MAX_ANTEIL;
   const angezapft = alle ? 0 : Math.min(Math.max(0, zustand.ruecklageAngezapft), anzapfenMax);
   // EIN TOPF (Chris 21.12., Paket-Regel): das Polster traegt Ablöse UND Mehrgehalt, jeder Coin nur einmal. Die Gehaltsreserve (Polster-Bonus der Quote, in C) wird ZUERST abgezogen,
   // der Transfertopf rechnet mit dem Rest. Das Gehalt selbst muss zusaetzlich in den Gehaltsrahmen passen (`gehalt.frei`). Kauf, Auffuellen, Vormerken und Verlaengern lesen alle dieses `kaufRahmen`.
-  const gehaltReserve = gedeckelt && !alle && dyn && basisNeu ? Math.max(0, ((dyn.boost ?? 0) / 100) * basisNeu.einnahmen) : 0;
+  const gehaltReserve = gedeckelt && !alle && dyn && basisNeu && !pufferRegel ? Math.max(0, ((dyn.boost ?? 0) / 100) * basisNeu.einnahmen) : 0;
   const verfuegbar = alle ? Math.max(0, anfangskasse) : Math.max(0, anfangskasse - ruecklageZiel - gehaltspuffer - gehaltReserve);
   // Gemeinsames Transferfenster (Chris 18.11.): Verkaufserloese aus dem Fenster sind zu 100 % frei, die Quote gilt nur fuer die Kasse zu Fensterbeginn.
   // BUDGET-HEBEL: bei 110 % ist der Vorgriff ein Zehntel mehr aus der Ruecklage; die Kasse bleibt immer ueber 5 % (derselbe Boden wie „Alles“).
@@ -742,26 +977,53 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   else if (alle) transferGesamt = Math.max(0, (Math.max(0, anfangskasse) + verkaeufe) * (1 - ALLES_PUFFER_ANTEIL));
   else transferGesamt = gesamtBei(q0, verkaeufe) + (lockerungAktiv ? mehrFrei : 0);
 
-  // Umschichten (Konzept 3): 1 C Transfer <-> 1 C Jahresgehalt, begrenzt am Gehaltstopf.
+  // Umschichten (Konzept 3): 1 C Transfer <-> 1 C Jahresgehalt, begrenzt am Gehaltstopf. VORSTAND_REGLER (21.12.): 2 C Transfer = 1 C Jahresgehalt; die Grenze (in Transfer-C wie bisher)
+  // ergibt sich daraus, im Gehalt ist sie halb so gross. `zustand.umschichtung` bleibt in C Jahresgehalt.
+  const verhaeltnis = gedeckelt && vorstandReglerAktivFuer(gameState) ? UMSCHICHT_VERHAELTNIS_NEU : 1;
   const grenzeAnteil = alle ? UMSCHICHT_GRENZE_ANTEIL[1]! : (UMSCHICHT_GRENZE_ANTEIL[q0] ?? 0.25);
   const grenze = gedeckelt ? grenzeAnteil * gehaltBudget0 : 0;
   const haelfteSicherheit = 0.5 * (ruecklageZiel + gehaltspuffer);
-  const maxHinZuGehalt = grenze;
-  const maxHinZuTransfer = Math.min(grenze, haelfteSicherheit);
+  const maxHinZuGehalt = grenze / verhaeltnis;
+  const maxHinZuTransfer = Math.min(grenze, haelfteSicherheit) / verhaeltnis;
   const umschicht = gedeckelt ? Math.max(-maxHinZuTransfer, Math.min(maxHinZuGehalt, zustand.umschichtung)) : 0;
-  transferGesamt -= umschicht;
+  transferGesamt -= umschicht * verhaeltnis;
 
+  const saisonKreditReserve = (gameState.seasonState?.loans ?? [])
+    .filter((l) => l.borrowerTeamId === teamId && l.zweck === "saison" && l.originatedSeasonId === seasonId && l.status === "active")
+    .reduce((summe, l) => summe + l.principalOutstanding, 0);
   const transferFreiFuer = (gesamt: number): number => {
+    // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
+    if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
     }
+    // SAISON_KREDIT (22.12.): das fuer Gehaelter geliehene Geld dieser Saison ist nicht fuer Abloesen oder Gebaeude da.
+    if (saisonKreditReserve > 0) frei = Math.min(frei, Math.max(0, cash - saisonKreditReserve));
     return frei;
   };
   let transferFrei = transferFreiFuer(transferGesamt);
   // Stand VOR dem Umschichten: Basis fuer den Kaderpflicht-Boden (sonst frisst der Zuschlag die Umschichtung wieder auf).
-  const transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht);
+  let transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht * verhaeltnis);
+  // GEHALT_PUFFER (nur KI-Klubs): was die laufenden Vertraege in DIESER Saison ueber den festen Einnahmen kosten, ist im Puffer schon vergeben (jeder Coin nur einmal). Der Kaderpflicht-Boden unten bleibt davon unberuehrt.
+  const pufferAktiv = pufferRegel && gedeckelt;
+  // Im Draft zaehlen als „sicher“ die echten festen Einnahmen (nicht die um das Draft-Geld erhoehten) plus vorsichtig Marketing und Tickets (Koordinator 22.12.): alles darueber muss die Kasse tragen.
+  // Offensive KI-Klubs planen im Draft auf die Kasse am Saisonende: alle planbaren Einnahmen zählen, liegen bleibt das Ende-Ziel.
+  const draftEinnahmen = () =>
+    kiGeldOffensiv(gameState, teamId) && gmRuecklage != null
+      ? planbareEinnahmenFuer(gameState, teamId) + KI_OFFENSIV_MEHR_EINNAHMEN - (KI_OFFENSIV_ENDE_ZIEL - gmRuecklage)
+      : festeEinnahmenFuer(gameState, teamId) + vorsichtigeNebenEinnahmenFuer(gameState, teamId);
+  const pufferBasis = pufferAktiv ? (draftPuffer ? draftEinnahmen() : Math.min(gehaltBudget0, basisNeu!.einnahmen)) : 0;
+  const pufferGebunden = pufferAktiv ? Math.max(0, gehaltsSumme - pufferBasis) : 0;
+  const pufferRoh = transferFrei;
+  // Kreditraten und Gebaeudeunterhalt DIESER Saison (gebucht plus offen): beides laeuft ueber die Kasse je Spieltag und steckt nicht im Topf. Nur Kaeufe mit Abloese ziehen es ab (`abloeseGrenze`),
+  // Verlaengerungen und Vertragslose nie.
+  const pufferFixkosten = pufferAktiv ? r2(kreditRatenDerSaison(gameState, teamId) + berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep) : 0;
+  if (pufferAktiv) {
+    transferFrei = Math.max(0, transferFrei - pufferGebunden);
+    transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
+  }
   const gesperrt = Math.max(0, cash - transferFrei);
   const prozent = Math.round(wirksamerAnteil * 100);
   const grund = !gedeckelt
@@ -770,6 +1032,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       : "Saison 1: der Vorstand gibt das gesamte Budget frei."
     : alle
       ? `Alles auf eine Karte: bis auf ${Math.round(ALLES_PUFFER_ANTEIL * 100)} % Puffer darf alles ausgegeben werden.`
+      : draftVoll
+        ? "Draft: der Vorstand gibt 100 % frei (nach dem Rücklage-Ziel wird nicht noch einmal gekürzt)."
       : freigabe.grund === "vertrauen"
         ? `Vorstandsvertrauen ${freigabe.vertrauen!.toFixed(1).replace(".", ",")} (Stufe: ${VORSTAND_STUFE_NAME[freigabe.stufe]}): ${prozent} % des Budgets sind zum Ausgeben freigegeben, der Rest bleibt als Puffer auf dem Konto.`
         : "Kein Vertrauenswert vorhanden: der Vorstand gibt das gesamte Budget frei.";
@@ -790,11 +1054,25 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // Harte Sperre auf die kalkulierten Einnahmen (Chris 21.12.: 80 Einnahmen, Rahmen 110 % -> hoechstens 88). Greift nur auf die Zusaetze; die Quote selbst liegt darunter.
   // Bei dynamischer Quote reicht die Sperre bis zur Quote selbst (110 % oder mehr, nie ueber dem Doppelten der Grundquote): die Rahmen-Zusaetze koennen den Boost nicht ueberbieten.
   const sperre = basisNeu ? (dynPunkte != null ? Math.max(basisNeu.sperre, (dynPunkte / 100) * basisNeu.einnahmen) : basisNeu.sperre) : 0;
-  const gehaltGesamt = gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(sperre, gehaltBudget0)) : gehaltGesamt0;
+  // DRAFT_GEHALT_BODEN (22.12.): in Saison 1 nach dem Draft ist das Budget mindestens so hoch wie die Gehaelter direkt nach dem Draft plus den Zuschlag fuer fehlende Plaetze.
+  // Fester Betrag aus dem Draft-Ende: wer verkauft, darf das Gehalt neu vergeben; das Draft-Geld, mit dem der Kader gekauft wurde, sperrt niemanden.
+  const draftBoden = gedeckelt ? draftGehaltBodenVon(gameState, teamId) : null;
+  // Was beim Draft-Ende schon umgeschichtet war, steckt in den Gehaeltern; nur spaetere Verschiebungen wirken obendrauf.
+  const draftBodenSumme = draftBoden ? draftBoden.gehalt + draftBoden.spielraum - draftBoden.umschichtung : 0;
+  // GEHALT_PUFFER: ueber den laufenden Vertraegen (bzw. dem Grundrahmen) darf so viel dazukommen, wie der freie Puffer traegt; Abloese und Mehrgehalt zusammen prueft der Kauf (`gehaltPolsterBedarf`).
+  const gehaltGesamtRegel = pufferAktiv
+    ? Math.max(gehaltGesamt0, gehaltsSumme) + transferFrei
+    : gedeckelt && basisNeu ? Math.min(gehaltGesamt0, Math.max(sperre, gehaltBudget0)) : gehaltGesamt0;
+  const draftBodenWirkt = draftBoden != null && draftBodenSumme + umschicht > gehaltGesamtRegel + 0.004;
+  const gehaltGesamt = draftBodenWirkt ? draftBodenSumme + umschicht : gehaltGesamtRegel;
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
-  const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
+  let gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
+    : draftBodenWirkt
+      ? draftBodenSatz(draftBoden!)
+    : pufferAktiv
+      ? `Gehaltsbudget nach den festen Einnahmen (${zahlText(basisNeu!.einnahmen)} C): bis ${zahlText(pufferBasis)} C aus den Einnahmen, alles darüber in dieser Saison aus dem Puffer über der Rücklage (keine feste Grenze); ${zahlText(pufferGebunden)} C davon sind für laufende Verträge schon verplant.`
     : basisNeu && dynPunkte != null
       ? `Gehaltsbudget nach den festen Einnahmen (Ligageld und Sponsor, ${zahlText(basisNeu.einnahmen)} C): Quote ${Math.round(dynPunkte)} % (${dyn!.zeilen.filter((z) => Math.abs(z.punkte) >= 0.5).map((z) => `${z.text} ${z.punkte > 0 ? "+" : "−"}${Math.abs(Math.round(z.punkte))}`).join(", ") || "alle Bausteine neutral"})${(dyn!.boost ?? 0) > 0 ? `; darin ${Math.round(dyn!.boost ?? 0)} Punkte Polster-Bonus (${zahlText(gehaltReserve)} C vom Polster über der Rücklage sind dafür zurückgelegt und fehlen im Transfertopf)` : ""}; nie mehr als ${zahlText(sperre)} C.`
     : basisNeu
@@ -814,29 +1092,82 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // frei wie unter der alten Quote-Regel -- aus der Kasse UEBER der Notruecklage (Ruecklage nach Finanzwert bleibt geschuetzt), Gehalt
   // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne die Regel immer `quoteAlt`.
   const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
-  const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
+  const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0, billigFee: 0, billigSalary: 0 };
   const zuschlagRoh = gedeckelt
-    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
+    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, billigAbloese: platz.billigFee, billigGehalt: platz.billigSalary, cash, notruecklage: gmRuecklage ?? ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
   // AUFFUELL-DECKEL (Stempel `vorstandGehaltBasis`): die Plaetze zwischen Pflichtkader und Opt tragen das Gehalt zum Platzpreis des GANZEN Marktes (Median 7,8 C), unabhaengig von den
   // Einnahmen des Klubs, und zwar ueber den Topf hinaus. Liga 2 (43 Einnahmen) kam so auf 67 Gehalt (156 %). Jetzt endet auch dieser Zuschlag an der harten Sperre (110 % der Einnahmen).
-  const auffuellDeckel = gedeckelt && basisNeu ? Math.max(0, basisNeu.sperre - gehaltsSumme) : Infinity;
+  const auffuellDeckel = gedeckelt && basisNeu ? Math.max(0, Math.max(basisNeu.sperre, draftBodenSumme) - gehaltsSumme) : Infinity;
   // Startdraft (Stempel `draftGehaltRahmen`): derselbe Deckel gilt auch unter dem Pflichtkader. Der Pflichtkader bleibt fuellbar: der Builder reserviert die billigsten Plaetze
   // und hat sein Auffangnetz (`topf_ueberzogen`), nur der QUOTENFREIE Freibetrag auf Marktmedian-Gehalt entfaellt.
   const draftRahmen = gedeckelt && basisNeu != null && draftGehaltRahmenAktivFuer(gameState) && imStartdraft(gameState);
   const zuschlag = (kaderIst >= kaderMin || draftRahmen) && zuschlagRoh.gehalt > auffuellDeckel ? { ...zuschlagRoh, gehalt: auffuellDeckel } : zuschlagRoh;
+  // FESTES DRAFT-BUDGET: beide Toepfe sind die Zahl von vor dem ersten Pick, also die Basis oder (wenn groesser) die Kaderpflicht-Freigabe eines LEEREN Kaders. Die Freigabe fuer die jeweils
+  // noch fehlenden Plaetze (sie wuchs mit jedem teuren Pick mit) entfaellt; unter dem Pflichtkader bleibt jeder Pick trotzdem moeglich (`pruefeKaufGegenRahmen`).
+  let fest: { transfer: number; gehalt: number } | null = null;
+  if (draftFest && gedeckelt) {
+    const platzLeer = platzPreisAusMarkt(gameState, true);
+    const leer = kaderpflichtZuschlag({ kaderIst: 0, kaderMin, kaderOpt, platzAbloese: platzLeer.fee, platzGehalt: platzLeer.salary, billigAbloese: platzLeer.billigFee, billigGehalt: platzLeer.billigSalary, cash: anfangskasse, notruecklage: gmRuecklage ?? ruecklageErg.ruecklage, bisOpt });
+    fest = {
+      transfer: Math.max(transferGesamt + umschicht, leer.abloese) - umschicht,
+      gehalt: Math.max(gehaltGesamt - umschicht, draftRahmen ? Math.min(leer.gehalt, basisNeu!.sperre) : leer.gehalt) + umschicht,
+    };
+    transferFrei = transferFreiFuer(fest.transfer);
+    gehaltFrei = Math.max(0, fest.gehalt - gehaltsSumme);
+    gehaltFreiVorUmschicht = Math.max(0, fest.gehalt - umschicht - gehaltsSumme);
+  }
   // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
-  const basisFreiAbloese = transferFreiVorUmschicht;
+  const basisFreiAbloese = fest ? transferFreiFuer(fest.transfer + umschicht) : transferFreiVorUmschicht;
   const basisFreiGehalt = gehaltFreiVorUmschicht;
   const umschichtWirkungAbloese = transferFrei - transferFreiVorUmschicht;
   const umschichtWirkungGehalt = gehaltFrei - gehaltFreiVorUmschicht;
-  const kpAbloese = Math.max(0, zuschlag.abloese - basisFreiAbloese);
-  const kpGehalt = Math.max(0, zuschlag.gehalt - basisFreiGehalt);
+  const kpAbloese = fest ? Math.max(0, fest.transfer - transferGesamt) : Math.max(0, zuschlag.abloese - basisFreiAbloese);
+  const kpGehalt = fest ? Math.max(0, fest.gehalt - gehaltGesamt) : Math.max(0, zuschlag.gehalt - basisFreiGehalt);
+  // KADERGELD_OHNE_BAU: fuer Gebaeude zaehlt der freie Topf OHNE das Extrageld fuer offene Kaderplaetze (vor dem Aufschlag festgehalten, beim festen Draft-Budget abgezogen).
+  let freiOhneKadergeld = fest && !draftPuffer ? Math.max(0, transferFrei - kpAbloese) : transferFrei;
   if (kpAbloese > 0.004) {
-    transferFrei = Math.min(cash, transferFrei + kpAbloese);
+    if (!fest) transferFrei = Math.min(cash, transferFrei + kpAbloese);
     transferGesamt += kpAbloese;
   }
-  if (kpGehalt > 0.004) gehaltFrei += kpGehalt;
+  if (kpGehalt > 0.004 && !fest) gehaltFrei += kpGehalt;
+  // GEHALT_AUS_KASSE (Chris 23.12., Stempel `gehaltAusKasse`): mit gewaehltem Sponsor darf bis zur Haelfte der uebrigen Kasse zusaetzlich in Gehalt gehen (Mensch wie KI, Rechnung
+  // `gehalt-aus-kasse.ts`). Nicht im Startdraft (eigene Regeln), nicht nach der Saisonabrechnung, nicht bei freiwilligem Sparkurs und nicht bei Puffer-Klubs (`gehaltPuffer`: sie
+  // duerfen schon heute die ganze freie Kasse ins Gehalt nehmen, mehr als die Haelfte).
+  const ausKasse = gedeckelt && !pufferAktiv && rahmenAnteil >= 0 && gehaltAusKasseAktivFuer(gameState) && !imStartdraft(gameState) && !imStartdraftLaufend(gameState)
+    // Der KI-Startdraft hat keinen `ligaDraft`, er ist nur an `leagueSetupStatus` erkennbar (Regel: „Nicht im Startdraft“).
+    && gameState.seasonState.leagueSetupStatus !== "in_progress"
+    && sponsorFuerDieseSaisonOffen(gameState, teamId)
+    ? gehaltAusKasseStand(gameState, teamId, {
+        kasse: cash - jeSpieltagGebucht,
+        ruecklage: ruecklageZiel + gehaltspuffer,
+        offeneRaten: ratenBel.offenDieseSaison,
+        regelBudget: gehaltGesamt,
+        gehaltsSumme,
+        freiOhne: gehaltFrei,
+        transferFrei,
+        // In Saison 1 waeren das die Draft-Kaeufe (das ganze Startgeld), nicht „Kasse ueber der Ruecklage“: nicht mitzaehlen.
+        abloesenBezahlt: saisonNr >= 2 ? kaeufe : 0,
+      })
+    : null;
+  // Freies Gehalt = das Groessere aus dem bisherigen freien Rest (samt Kaderplaetzen, sie stapeln sich nicht) und dem Betrag aus der Kasse. Das Budget zeigt, was die Kasse
+  // zusaetzlich deckt, auch schon ueberzogene Gehaelter. Kommt das freie Geld weiter aus den Kaderplaetzen, deckt die Kasse nur den Ueberhang.
+  let kpGehaltRest = kpGehalt;
+  if (ausKasse) {
+    ausKasse.freiOhne = r2(gehaltFrei);
+    if (ausKasse.zuschlag > 0 && ausKasse.frei > gehaltFrei + 0.004) {
+      gehaltFrei = ausKasse.frei;
+      kpGehaltRest = 0;
+    } else ausKasse.zuschlag = Math.min(ausKasse.zuschlag, r2(Math.max(0, gehaltsSumme - gehaltGesamt)));
+  }
+  // Jeder Coin nur einmal: erst was neue Vertraege aus dem Spielraum wirklich belegen, fehlt bei Abloesen und Gebaeuden (und nur, soweit die Kasse nicht beides traegt).
+  // Gerechnet gegen das GANZE freie Abloesegeld samt Kaderplatz-Anteil; unter dem Pflichtkader (quotenfrei) wird nie gekuerzt.
+  if (ausKasse && kaderIst < kaderMin) ausKasse.abzug = 0;
+  const kasseGebunden = ausKasse?.gebunden ?? 0;
+  if (ausKasse && ausKasse.abzug > 0) {
+    transferFrei = Math.max(0, transferFrei - ausKasse.abzug);
+    freiOhneKadergeld = Math.max(0, freiOhneKadergeld - ausKasse.abzug);
+  }
   const kaderpflichtAktiv = kpAbloese > 0.004 || kpGehalt > 0.004;
   const kaderpflichtText = kaderpflichtAktiv
     ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${bisOpt ? kaderOpt : kaderMin}${bisOpt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
@@ -844,24 +1175,26 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
 
   // BUDGET-HEBEL, Investitionen: ein Anteil des Transfertopfs (zu Fensterbeginn, ohne Verkaufserloese) ist fuer Arena und Gebaeude gebunden und
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
-  const bindAnteil = gedeckelt && hebelWirkt ? Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0)) : 0;
+  // KI_GELD_NUTZEN: im Startdraft der KI ist auch fuer Gebaeude nichts gesperrt („alles bis auf den Sicherheitsanteil“); gebaut wird aus dem, was spaeter uebrig ist.
+  const bindAnteil = gedeckelt && hebelWirkt ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
-  const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeude - bauVerbaut));
+  const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
-  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
+  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
     vorgriffGedeckelt: q0 > 1 + 1e-9 && gedeckelt && !alle && (verfuegbar + angezapft) * (q0 - 1) > vorgriff + 0.005,
     ruecklageAnteil: hebelRuecklage,
     gehaltAufschlag: r2(gehaltAufschlag),
     gebunden,
-    gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeude - bauVerbaut))),
+    gebundenAusgegeben: r2(Math.min(gebunden, Math.max(0, gebaeudeImTopf - bauVerbaut))),
     gebundenOffen: r2(gebundenOffen),
+    anteil: bindAnteil,
   };
 
   // BAUFREIGABE: nutzbar ist sie nur aus dem Geld, das der Vorstand sonst gesperrt haelt, und nie unter den Sicherheitsboden (Ruecklage + Gehaltspuffer).
   const sicherheitsboden = ruecklageZiel + gehaltspuffer;
-  const bauNutzbar = gedeckelt ? Math.min(bauOffen, Math.max(0, cash - transferFrei - sicherheitsboden)) : 0;
+  const bauNutzbar = gedeckelt ? Math.min(bauOffen, Math.max(0, cash - transferFrei - sicherheitsboden - kasseGebunden)) : 0;
   const bau: VorstandBauStand = {
     gesamt: r2(bauGesamt),
     verbaut: r2(bauVerbaut),
@@ -883,15 +1216,19 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       kaderOpt,
       platzAbloese: r2(platz.fee),
       platzGehalt: r2(platz.salary),
+      billigAbloese: r2(platz.billigFee),
+      billigGehalt: r2(platz.billigSalary),
       zuschlagAbloese: r2(kpAbloese),
-      zuschlagGehalt: r2(kpGehalt),
+      zuschlagGehalt: r2(kpGehaltRest),
       basisFreiAbloese: r2(basisFreiAbloese),
       basisFreiGehalt: r2(basisFreiGehalt),
       umschichtWirkungAbloese: r2(umschichtWirkungAbloese),
       umschichtWirkungGehalt: r2(umschichtWirkungGehalt),
-      notruecklage: r2(ruecklageErg.ruecklage),
+      notruecklage: r2(gmRuecklage ?? ruecklageErg.ruecklage),
       auffuellDeckel: Number.isFinite(auffuellDeckel) ? r2(auffuellDeckel) : undefined,
+      auffuellGrenze: gedeckelt && basisNeu ? r2(basisNeu.sperre) : undefined,
       draftRahmen: draftRahmen || undefined,
+      draftFest: fest != null || undefined,
       bisOpt,
       text: kaderpflichtText,
     },
@@ -900,6 +1237,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       ausgegeben: r2(ausgegebenTransfer),
       frei: r2(transferFrei),
       freiAbloese: r2(freiAbloese),
+      // An Arena/Gebaeude gebundenes Geld bleibt auch dann baubar, wenn der Topf ohne Kadergeld kleiner ist.
+      ...(kadergeldOhneBauAktivFuer(gameState) && Math.max(freiOhneKadergeld, gebundenOffen) < transferFrei - 0.004 ? { freiGebaeude: r2(Math.max(freiOhneKadergeld, gebundenOffen)) } : {}),
+      ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
       grund,
@@ -908,18 +1248,23 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
         : {}),
     },
     gehalt: {
-      gesamt: r2(gehaltGesamt + kpGehalt),
+      gesamt: r2(gehaltGesamt + (ausKasse?.zuschlag ?? 0) + kpGehaltRest),
       ausgegeben: r2(gehaltsSumme),
       frei: r2(gehaltFrei),
       gesperrt: r2(Math.max(0, basis - gehaltBudget0 - sonderGehalt)),
       quote: gehaltsQuote,
       grund: gehaltGrund,
       gehaltReserve: r2(gehaltReserve),
-      ...(haltbar && gedeckelt && !alle ? { haltbarFeste: r2(basisNeu!.einnahmen) } : {}),
+      ...(ausKasse ? { ausKasse } : {}),
+      ...(draftBodenWirkt ? { draftBoden: { gehalt: draftBoden!.gehalt, spielraum: draftBoden!.spielraum } } : {}),
+      ...(kaderSicherungAktivFuer(gameState) && gameState.seasonState?.leagueSetupStatus !== "in_progress" ? { kaderSicherung: true as const } : {}),
+      ...(pufferAktiv
+        ? { haltbarFeste: r2(pufferBasis), haltbarPufferRoh: r2(pufferRoh), ...(kiGeldNutzenAktivFuer(gameState) ? { haltbarApron: apronLinienFuer(gameState, teamId) } : {}) }
+        : haltbar && gedeckelt && !alle ? { haltbarFeste: r2(basisNeu!.einnahmen) } : {}),
     },
     teamId,
-    stufe: freigabe.stufe,
-    anteil: freigabe.anteil,
+    stufe: draftVoll ? "hoch" : freigabe.stufe,
+    anteil: q0,
     wirksamerAnteil,
     erloesFrei: verkaufserloeseFreiAnteil(q0, gameState),
     vertrauen: freigabe.vertrauen,
@@ -939,14 +1284,19 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       verkaufserloese: r2(verkaeufe),
       angezapft: r2(angezapft),
       sponsorErwartung: r2(sponsor),
+      ...(tvAnteil > 0 ? { tvErwartung: r2(tvAnteil) } : {}),
       zielgehalt: r2(zielgehalt),
       tragbaresGehalt: r2(basis),
       gehaltsbudgetVorUmschichten: r2(gehaltBudget0),
       gehaltSonder: r2(sonderGehalt),
+      ...(basisNeu ? { festeEinnahmen: r2(basisNeu.einnahmen) } : {}),
+      ...(basisNeu && draftGeldFaktorFuer(gameState, teamId) > 1 ? { draftGeldFaktor: draftGeldFaktorFuer(gameState, teamId) } : {}),
+      ...(!basisNeu && gedeckelt && vorstandGehaltBasisAktivFuer(gameState) ? { ohneEinnahmen: true } : {}),
     },
     umschichten: {
       aktuell: r2(umschicht),
       grenze: r2(grenze),
+      verhaeltnis,
       grenzeAnteil,
       moeglichVon: r2(-maxHinZuTransfer),
       moeglichBis: r2(maxHinZuGehalt),
@@ -1004,7 +1354,7 @@ export type KaufRahmen = {
    * der Rahmen nach Quote (abzueglich Ausgaben) oder die Kaderpflicht-Freigabe fuer die dann fehlenden Plaetze, was groesser ist.
    * Planer rechnen damit laufend; die Sperre im Kaufweg rechnet mit demselben Ergebnis auf dem echten Stand.
    */
-  grenzeFuer: (rosterBefore: number, spentFee: number, spentSalary: number) => { fee: number; salary: number };
+  grenzeFuer: (rosterBefore: number, spentFee: number, spentSalary: number) => { fee: number; salary: number; salaryOhneKasse?: number };
   stand: VorstandBudgetStand;
 };
 
@@ -1026,26 +1376,69 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
     abloeseFrei: stand.investition.freiAbloese ?? stand.investition.frei,
     gehaltFrei: stand.gehalt.frei,
     grenzeFuer: (rosterBefore, spentFee, spentSalary) => {
+      // FESTES DRAFT-BUDGET: nur der freie Rest der beiden Toepfe, kein Zuschlag je fehlendem Platz.
+      if (kp.draftFest) {
+        return {
+          fee: Math.max(0, kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee),
+          salary: Math.max(0, kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary),
+        };
+      }
+      const ak = stand.gehalt.ausKasse;
       const z = kaderpflichtZuschlag({
         kaderIst: rosterBefore,
         kaderMin: kp.kaderMin,
         kaderOpt: kp.kaderOpt,
         platzAbloese: kp.platzAbloese,
         platzGehalt: kp.platzGehalt,
+        billigAbloese: kp.billigAbloese,
+        billigGehalt: kp.billigGehalt,
         cash: cash - spentFee,
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,
       });
       // AUFFUELL-DECKEL: ueber dem Pflichtkader zieht der Zuschlag nie mehr Gehalt, als bis zur harten Sperre noch Platz ist (abzueglich dessen, was dieser Lauf schon ausgibt).
       const zGehalt = (rosterBefore >= kp.kaderMin || kp.draftRahmen) && kp.auffuellDeckel != null ? Math.min(z.gehalt, Math.max(0, kp.auffuellDeckel - spentSalary)) : z.gehalt;
+      const salaryRegel = Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, zGehalt + kp.umschichtWirkungGehalt);
+      // GEHALT_AUS_KASSE: was dieser Lauf schon an Abloese und Gehalt ausgibt, senkt den Zuschlag mit.
+      const salaryKasse = ak ? freiAusKasse(ak, stand.gehalt.ausgegeben, spentSalary, spentFee, (g) => apronMehr(ak.apron, ak.ohneNeue, g)) : 0;
+      // Was neue Vertraege (samt denen dieses Laufs) aus dem Spielraum belegen, fehlt zugleich bei den Abloesen, soweit die Kasse nicht beides traegt.
+      const ohneGehaltsNutzung = (fee: number, gehaltImLauf: number | null, feeImLauf: number) => (!ak || gehaltImLauf == null ? fee : Math.max(0, fee - nutzungAusKasse({
+        uebrig: ak.uebrig - feeImLauf, regelBudget: ak.regelBudget, betrag: ak.betrag, gehaltsSumme: stand.gehalt.ausgegeben + gehaltImLauf,
+        neueGehaelter: ak.neueMitAbloese + gehaltImLauf, transferFrei: fee, abgabe: (g) => apronMehr(ak.apron, ak.ohneNeue, g),
+      }).abzug));
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
-        fee: Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
-        salary: Math.max(kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary, zGehalt + kp.umschichtWirkungGehalt),
+        fee: ohneGehaltsNutzung(
+          Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
+          rosterBefore >= kp.kaderMin ? spentSalary : null,
+          spentFee,
+        ),
+        salary: ak ? Math.max(salaryRegel, salaryKasse) : salaryRegel,
+        ...(ak ? { salaryOhneKasse: salaryRegel } : {}),
       };
     },
     stand,
   };
+}
+
+/** GEHALT_PUFFER: Kredite eines Teams in dieser Saison (Zins und Tilgung, laufende und in der Saison beendete). */
+function kreditRatenDerSaison(gameState: GameState, teamId: string): number {
+  const laufend = (gameState.seasonState?.loans ?? [])
+    .filter((l) => l.borrowerTeamId === teamId && kreditLaeuft(l))
+    .reduce((summe, l) => summe + kreditSaisonZerlegung(gameState, l).rate, 0);
+  const beendet = kreditBeendeteKredite(gameState, teamId);
+  return laufend + beendet.zins + beendet.tilgung;
+}
+
+/**
+ * Was der Vorstand fuer die Abloese eines Kaufs freigibt. `mitAbloese` = Kauf von einem Klub: davon gehen bei Puffer-Klubs zusaetzlich Kreditraten und Gebaeudeunterhalt dieser Saison ab.
+ * Vertragslose und Verlaengerungen nie. EINE Rechnung fuer Sperre, Angebotsweg und Anzeige.
+ */
+export function abloeseGrenze(rahmen: KaufRahmen, rosterBefore: number, mitAbloese: boolean): number {
+  if (!rahmen.gedeckelt) return Infinity;
+  const grenze = Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(rosterBefore, 0, 0).fee);
+  const fix = mitAbloese ? rahmen.stand?.investition?.pufferFixkosten ?? 0 : 0;
+  return fix > 0 ? Math.max(0, grenze - fix) : grenze;
 }
 
 /**
@@ -1055,9 +1448,50 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
 export function pruefeKaufGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null; laufzeit?: number | null; tauschGehalt?: number; vereinslosMarktwert?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
-  return pruefeKaufGegenRahmen(kaufRahmen(gameState, teamId), teamId, input);
+  // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): Vereinslose bis MW 15 unter dem Mindestkader sind wie der Pflichtkader nie am Gehaltsrahmen gesperrt, solange die Kasse das Gehalt traegt.
+  const ausnahme = mindestkaderAusnahmeGilt(gameState, teamId, input);
+  const rahmenKauf = kaufRahmen(gameState, teamId);
+  // KADER_SICHERUNG (22.12.): Vertragslose holen scheitert nie an Ruecklage oder Budget; nur die Kasse (Kaufweg) und die Kadergrenze gelten.
+  if (vertragsloseOhneRuecklageSperre(gameState, input.vereinslosMarktwert)) return { ok: true, reason: null, stand: rahmenKauf.stand };
+  if (ausnahme) {
+    // Zaehler fuer den Messlauf: nur Faelle, die OHNE die Ausnahme am Rahmen gescheitert waeren.
+    if (!pruefeKaufGegenRahmen(rahmenKauf, teamId, input).ok) mindestkaderAusnahmeZaehlen(teamId, input);
+    return pruefeKaufGegenRahmen(rahmenKauf, teamId, { ...input, mindestkaderAusnahme: true });
+  }
+  return pruefeKaufGegenRahmen(rahmenKauf, teamId, input);
+}
+
+export type ApronLinien = { line1: number; line2: number; faktor: number };
+
+function apronLinienFuer(gameState: GameState, teamId: string): ApronLinien {
+  const linien = resolveSeasonApronLinesForTeam(gameState, teamId);
+  return { line1: linien.line1, line2: linien.line2, faktor: resolveApronSalaryFactor(gameState) };
+}
+
+/**
+ * KI_GELD_NUTZEN (Chris 22.12.: „in Season 1 sind es dann halt 5 % oder so“): in Saison 1 steckt die ganze Draft-Kasse im Topf, darum bindet jede Zusage für Arena
+ * und Gebäude nur ein Drittel (15 → 5 %, 10 → 3 %), Mensch wie KI. Ab Saison 2 gilt der volle Prozentsatz.
+ */
+export function investitionAnteilWirksam(gameState: GameState, anteil: number): number {
+  return kiGeldNutzenAktivFuer(gameState) && Number(gameState.season?.id?.match(/(\d+)/)?.[1] ?? 1) <= 1 ? anteil / 3 : anteil;
+}
+
+/** KI_GELD_NUTZEN: so viel von den erwarteten Marketing- und Ticketeinnahmen zaehlt im Startdraft als sicher. Siegpraemien zaehlen nie. */
+export const NEBEN_EINNAHMEN_SICHER_ANTEIL = 0.75;
+
+/** Vorsichtiger Teil der Nebeneinnahmen, die auch ein Mensch in der Finanzplanung seines Klubs sieht (Marketing, Tickets). */
+export function vorsichtigeNebenEinnahmenFuer(gameState: GameState, teamId: string): number {
+  const zeilen = teamPlanPosten(gameState, teamId).zeilen;
+  return NEBEN_EINNAHMEN_SICHER_ANTEIL * (Math.max(0, zeilen.tickets ?? 0) + Math.max(0, zeilen.marketing ?? 0));
+}
+
+/** Zusaetzliche Apron-Abgabe, wenn zur Gehaltssumme `summe` noch `salary` kommt. 0 ohne Linien. */
+export function apronMehr(linien: ApronLinien | undefined, summe: number, salary: number): number {
+  if (!linien) return 0;
+  const abgabe = (gehalt: number) => apronLevyForSalary({ salary: gehalt, line1: linien.line1, line2: linien.line2, salaryFactor: linien.faktor });
+  return Math.max(0, abgabe(summe + salary) - abgabe(summe));
 }
 
 /**
@@ -1067,10 +1501,14 @@ export function pruefeKaufGegenVorstandFreigabe(
  */
 export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, salary: number, laufzeit: number | null | undefined): number {
   const feste = stand.gehalt.haltbarFeste;
-  if (feste == null || !(salary > 0) || !(typeof laufzeit === "number" && laufzeit > 1)) return 0;
+  // GEHALT_PUFFER (KI-Klubs): nur das laufende Jahr. Sonst `kaufHaltbar`: die Jahre ab dem zweiten.
+  const nurJahr = stand.gehalt.haltbarPufferRoh != null;
+  if (feste == null || !(salary > 0) || !(nurJahr || (typeof laufzeit === "number" && laufzeit > 1))) return 0;
   const summe = stand.gehalt.ausgegeben;
   const mehr = Math.max(0, summe + salary - feste) - Math.max(0, summe - feste);
-  return mehr * (Math.round(laufzeit) - 1);
+  if (!nurJahr) return mehr * (Math.round(laufzeit!) - 1);
+  // KI_GELD_NUTZEN: auch die Apron-Abgabe auf das neue Gehalt muss die Kasse bis Saisonende tragen.
+  return mehr + apronMehr(stand.gehalt.haltbarApron, summe, salary);
 }
 
 /**
@@ -1080,25 +1518,37 @@ export function gehaltPolsterBedarf(stand: Pick<VorstandBudgetStand, "gehalt">, 
 export function pruefeKaufGegenRahmen(
   rahmen: KaufRahmen,
   teamId: string,
-  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null },
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null; laufzeit?: number | null; tauschGehalt?: number; mindestkaderAusnahme?: boolean; vereinslosMarktwert?: number | null; vereinslos?: boolean },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
+  // KI-TAUSCH: der Abgang des selben Wechsels ist schon verkauft; das Gehalt zaehlt netto (nur der Zuwachs ueber dem, was ging), der Stand davor ist der Massstab fuer Rahmen und Polster.
+  const tausch = Math.max(0, input.tauschGehalt ?? 0);
+  const standDavor = tausch > 0 ? { ...stand, gehalt: { ...stand.gehalt, ausgegeben: stand.gehalt.ausgegeben + tausch } } : stand;
+  const gehaltNetto = Math.max(0, Math.max(0, input.salary) - tausch);
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
-  if (input.rosterBefore < rahmen.pflichtKader) return { ok: true, reason: null, stand };
+  if (input.rosterBefore < rahmen.pflichtKader || input.mindestkaderAusnahme) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
-  const feeGrenze = Math.max(rahmen.abloeseFrei, grenze.fee);
+  const feeGrenze = abloeseGrenze(rahmen, input.rosterBefore, input.fee > 0 && input.vereinslosMarktwert == null && !input.vereinslos);
   if (input.fee > feeGrenze + 1e-9) {
     zaehleSperre("kauf", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }
   // KAUF HALTBAR: das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein (dasselbe Polster wie die Abloese, jeder Coin nur einmal).
-  if (input.fee + gehaltPolsterBedarf(stand, Math.max(0, input.salary), input.laufzeit) > feeGrenze + 1e-9) {
+  if (input.fee + gehaltPolsterBedarf(standDavor, gehaltNetto, input.laufzeit) > feeGrenze + 1e-9) {
     zaehleSperre("kauf_gehalt", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
   }
-  if (Math.max(0, input.salary) > Math.max(rahmen.gehaltFrei, grenze.salary) + 1e-9) {
-    zaehleSperre("kauf_gehalt", teamId);
-    return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+  // GEHALT_AUS_KASSE: passt das Gehalt nur dank des Zuschlags, zaehlen Abloese und Gehalt zusammen und mehrjaehrige Vertraege muessen in den Folgejahren tragbar sein.
+  const ak = stand.gehalt.ausKasse;
+  const ohneKasse = ak ? Math.max(ak.freiOhne - tausch, grenze.salaryOhneKasse ?? 0) : Math.max(rahmen.gehaltFrei - tausch, grenze.salary);
+  if (gehaltNetto > ohneKasse + 1e-9) {
+    const ausKasse = ak
+      ? gehaltAusKasseErlaubt(ak, { gehalt: gehaltNetto, abloese: input.fee, laufzeit: input.laufzeit, gehaltsSumme: standDavor.gehalt.ausgegeben - tausch, abgabe: (z) => apronMehr(ak.apron, ak.ohneNeue, z) })
+      : "kasse";
+    if (ausKasse !== "ok") {
+      zaehleSperre("kauf_gehalt", teamId);
+      return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+    }
   }
   return { ok: true, reason: null, stand };
 }
@@ -1123,7 +1573,7 @@ export function pruefeGebaeudeGegenVorstandFreigabe(
 export function gebaeudeVomVorstandFreigegeben(stand: VorstandBudgetStand, kosten: number): boolean {
   if (!stand.gedeckelt || !(kosten > 0)) return true;
   if (stand.stufe === "sparauflage" && !stand.alleAufEineKarte.aktiv) return false;
-  return kosten <= stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9;
+  return kosten <= (stand.investition.freiGebaeude ?? stand.investition.frei) + (stand.bau?.nutzbar ?? 0) + 1e-9;
 }
 
 export function pruefeGebaeudeGegenStand(
@@ -1137,7 +1587,7 @@ export function pruefeGebaeudeGegenStand(
     return { ok: false, reason: "vorstand_gebaeude_sparauflage", stand };
   }
   // BAUFREIGABE: Gebaeude und Arena duerfen zusaetzlich zum Topf die nutzbare Baufreigabe ausgeben (`stand.bau`).
-  if (kosten > stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9) {
+  if (kosten > (stand.investition.freiGebaeude ?? stand.investition.frei) + (stand.bau?.nutzbar ?? 0) + 1e-9) {
     zaehleSperre("gebaeude", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }
@@ -1151,14 +1601,29 @@ export function pruefeGebaeudeGegenStand(
 export function pruefeVerlaengerungGegenVorstandFreigabe(
   gameState: GameState,
   teamId: string,
-  input: { altesGehalt: number; neuesGehalt: number },
+  input: { altesGehalt: number; neuesGehalt: number; laufzeit?: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const erhoehung = input.neuesGehalt - input.altesGehalt;
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   if (!stand.gedeckelt || !(erhoehung > 1e-9)) return { ok: true, reason: null, stand };
-  if (erhoehung > stand.gehalt.frei + 1e-9) {
+  // KADER_SICHERUNG (22.12.): eigene Spieler verlaengern scheitert nie an Ruecklage oder Budget (Mensch und KI gleich).
+  if (kaderSicherungAktivFuer(gameState)) return { ok: true, reason: null, stand };
+  const ak = stand.gehalt.ausKasse;
+  // GEHALT_AUS_KASSE: ueber die Regel hinaus nur, wenn der mehrjaehrige Vertrag in den Folgejahren aus den festen Einnahmen tragbar bleibt.
+  const nurKasse = ak != null && erhoehung > ak.freiOhne + 1e-9;
+  if (erhoehung > stand.gehalt.frei + 1e-9 || (nurKasse && (input.laufzeit ?? 1) > 1 && ak.folgeGebunden + input.neuesGehalt > ak.feste + 1e-9)) {
     zaehleSperre("verlaengerung", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+  }
+  // KAUF HALTBAR (Stempel `kaufHaltbar`, 21.12.): dieselbe Haltbarkeit wie im Kaufweg. Die Gehaltserhoehung ueber den festen Einnahmen muss ueber die neue Laufzeit aus dem Polster
+  // (Abloese-Topf) gedeckt sein, sonst steigt das Gehalt beim Saisonwechsel an der Sperre vorbei. Kein harter Deckel: der Polster-Bonus der Quote bleibt. Kader bis zum Pflichtkader bleibt frei.
+  const bedarf = gehaltPolsterBedarf(stand, erhoehung, input.laufzeit);
+  if (bedarf > 0) {
+    const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
+    if (kader > pflichtKaderFuer(gameState) && bedarf > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9) {
+      zaehleSperre("verlaengerung", teamId);
+      return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
+    }
   }
   return { ok: true, reason: null, stand };
 }

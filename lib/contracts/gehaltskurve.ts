@@ -23,8 +23,9 @@
  *
  * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { resolvePlayerEconomyContract, spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
@@ -32,6 +33,7 @@ import { lohnGebietAktivFuer } from "@/lib/resolve/lohn-gebiet";
 import { geldGebietAktivFuer } from "@/lib/resolve/geld-gebiet";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
+import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { AUSLAND_SPONSOR_MITTE, AUSLAND_TV_GEBIET, GELDKRAFT_WELT } from "@/lib/schatten/schatten-parameter";
 import type { KontinentId } from "@/lib/schatten/schatten-typen";
 
@@ -134,11 +136,12 @@ export const LOHN_GEBIET = {
 } as const;
 
 /** Aufschlag des Lohnniveaus nach Geld fuer ein Gebiet (Olympiade 1). */
-export function lohnGebietAufschlag(gebiet: LohnGebietId, nachFestemGeld = false): number {
+export function lohnGebietAufschlag(gebiet: LohnGebietId, nachFestemGeld = false, geldVerteilung = false): number {
   if (nachFestemGeld) {
     // Stempel `geldGebiet`: wie im Modell nach den FESTEN Einnahmen (TV-Geld + Sponsoren) des Gebiets zu denen der Olympiade, nicht nach einer eigenen Geldkraft-Tabelle.
     const fest = (tv: number) => tv * LIGAGELD.summeJeKlub + AUSLAND_SPONSOR_MITTE;
-    return Math.pow(fest(gebiet === "OLY" ? 1 : AUSLAND_TV_GEBIET[gebiet]) / fest(1), LOHN_GEBIET.exponent);
+    const tv = gebiet === "OLY" ? 1 : geldVerteilung && gebiet === "AUR" ? GELD_VERTEILUNG.tvAurelien : AUSLAND_TV_GEBIET[gebiet];
+    return Math.pow(fest(tv) / fest(1), LOHN_GEBIET.exponent);
   }
   const kraft = gebiet === "OLY" ? 1 : GELDKRAFT_WELT[gebiet];
   return Math.pow(kraft, LOHN_GEBIET.exponent);
@@ -338,7 +341,7 @@ function poolFuer(spieler: Player[]): PoolTabelle {
   if (gemerkt) return gemerkt;
   const jeId = new Map<string, PoolEintrag>();
   for (const player of spieler) {
-    const wirtschaft = resolvePlayerEconomyContract({ player });
+    const wirtschaft = spielerWirtschaftGemerkt(player);
     jeId.set(player.id, { marktwert: wirtschaft.marketValue ?? Number.NaN, gehalt: wirtschaft.salary ?? Number.NaN });
   }
   const tabelle = baueGehaltskurveTabelle([...jeId.values()]);
@@ -388,6 +391,14 @@ function normFuer(gameState: Pick<GameState, "players" | "rosters" | "teams">, p
   return norm;
 }
 
+/** Die Normierung, mit der `gehaltskurveFaktorFuer` in diesem Stand rechnet (1 ohne Kurve). Nur zum Lesen fuer die Draft-Anzeige. */
+export function gehaltskurveNormFuer(
+  gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">>,
+): number {
+  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState)) || !gameState.players?.length) return 1;
+  return normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, poolFuer(gameState.players), gehaltskurveStuetzenFuer(gameState));
+}
+
 /**
  * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift.
  * Mit `lohnKlassen` neu stehen die Niveaus der vier Leistungsklassen an der Stelle der festen Stuetzstellen (Schritt 4); sonst die Kurve vom 19.12.
@@ -397,7 +408,16 @@ export function gehaltskurveFaktorFuer(
   gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">> | null | undefined,
   player: Player | null | undefined,
 ): number {
-  if (!gameState || !player || !(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
+  if (!gameState || !player) return 1;
+  // Im Spieltagsabschluss je Spielstand und Spieler einmal: 40 KI-Teams fragen dieselben Spieler.
+  return gemerktJe("gehaltskurve-faktor", gameState, player, () => gehaltskurveFaktorRoh(gameState, player));
+}
+
+function gehaltskurveFaktorRoh(
+  gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">>,
+  player: Player,
+): number {
+  if (!(gehaltskurveAktivFuer(gameState) || lohnKlassenAktivFuer(gameState))) return 1;
   const liste = gameState.players;
   if (!Array.isArray(liste) || liste.length === 0) return 1;
   const pool = poolFuer(liste);
@@ -428,7 +448,7 @@ export function lohnKlassenRelativFuer(gameState: Pick<GameState, "players" | "s
   return (marktwert, kontinent) => {
     const p = gehaltskurvePerzentil(marktwerte, marktwert);
     // Mit `lohnGebiet` und Kontinent: die Hoehe des Kontinents (eigener Regler) mal Aufschlag nach Geld; sonst die allgemeine Hoehe.
-    const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent, geldGebiet) : hoehe;
+    const hoeheHier = gebiet && kontinent ? lohnGebietHoeheVon(gameState, kontinent) * lohnGebietAufschlag(kontinent, geldGebiet, geldVerteilungAktivFuer(gameState)) : hoehe;
     return (gehaltskurveStatusFaktor(p, jetzt) / gehaltskurveStatusFaktor(p, start)) * hoeheHier * (untenAktiv ? lohnUntenFaktor(marktwert, boden) : 1);
   };
 }

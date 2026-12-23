@@ -574,7 +574,7 @@
         const prop=DISZIPLIN_PROP["speed-schach"];
         prop.zeichne(ctx,kopf.kopfX+7*Z,kopf.kopfY+5*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         // M2 (Feinschliff 21-09): liest stepTennis()s vizSchlagPhase ueber tennisSchlagAktiv()
         // statt u.lunge direkt (Vorbild: die Fechten-Zeile direkt darunter liest bereits
@@ -717,7 +717,7 @@
       // Schlaeger, der an der falschen Stelle haengt, faellt sofort auf; ein kleiner
       // Knoechel-Akzent ein paar Pixel daneben nicht) — Genauigkeit auf Kosten von 65
       // Einzelmessungen waere hier unverhaeltnismaessig. Rein kosmetisch, kein `rr()`.
-      if(feldspiel&&istEis()&&!u.down){
+      if(feldspiel&&istEis()&&!u.down&&!u.vizOhneKufe){
         const propV=DISZIPLIN_PROP.eiskunstlauf;
         const fpV=propV.fuss[r0]||propV.fuss[2];
         propV.zeichne(ctx,x-32*Z+fpV.x*Z,y-46*Z+fpV.y*Z,Z,r0,u.vizPhase,eiskunstlaufKostuemfarbe(u));
@@ -749,7 +749,7 @@
         const hpV=prop.hand[r0]||prop.hand[2];
         prop.zeichne(ctx,x-32*Z+hpV.x*Z,y-46*Z+hpV.y*Z,Z,r0,(u.vizUhrSchlagT>0)?"schlag":"ruhend");
       }
-      if(feldspiel&&istTennis()&&!u.down){
+      if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
         const prop=DISZIPLIN_PROP.tennis;
         const hpV=prop.hand[r0]||prop.hand[2];
         // M2 (Feinschliff 21-09): dieselbe tennisSchlagAktiv()-Quelle wie im Normalpfad oben.
@@ -1534,7 +1534,7 @@
     // ebenfalls `true`, weil zeichneDuett() denselben erzwungenen Aufruf wie zeichneHeben()
     // nutzt (s. Kommentar am Hantel-Block oben); istEis() prueft zusaetzlich istBuehne(disc)/
     // buehneDisc, nicht nur diesen Parameter.
-    if(feldspiel&&istEis()&&!u.down){
+    if(feldspiel&&istEis()&&!u.down&&!u.vizOhneKufe){
       const prop=DISZIPLIN_PROP.eiskunstlauf;
       const fp=prop.fuss[r]||prop.fuss[2];
       prop.zeichne(ctx,x-32*Z+fp.x*Z,y-46*Z+fp.y*Z,Z,r,u.vizPhase,eiskunstlaufKostuemfarbe(u));
@@ -1545,7 +1545,7 @@
     // hier `true`, weil zeichneTennis() (wie zeichneHeben()/zeichneSchach()) diesen
     // Parameter fuer ihre eigenen Teilnehmer setzt; istTennis() prueft zusaetzlich
     // istBuehne(disc)/buehneDisc, nicht nur diesen Parameter.
-    if(feldspiel&&istTennis()&&!u.down){
+    if(feldspiel&&istTennis()&&!u.down&&!tennisSchlaegerAus){
       const prop=DISZIPLIN_PROP.tennis;
       const hp=prop.hand[r]||prop.hand[2];
       prop.zeichne(ctx,x-32*Z+hp.x*Z,y-46*Z+hp.y*Z,Z,r,(u.lunge>0)?"schlag":"ruhend");

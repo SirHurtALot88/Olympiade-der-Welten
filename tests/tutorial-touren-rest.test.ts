@@ -13,7 +13,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
  * `touren-rest.ts` selbst).
  */
 const QUELLEN: Record<string, string[]> = {
-  marketing: ["app/foundation/marketing/MarketingModern.tsx"],
+  marketing: ["app/foundation/marketing/MarketingModern.tsx", "app/foundation/marketing/MarketingFans.tsx"],
   saisonende: ["app/foundation/season-v2/FoundationSeasonFinalePanel.tsx"],
   "saisonende-feier": ["app/foundation/saisonende-feier/SaisonendeFeier.tsx", "app/foundation/saisonende-feier/FeierSzene.tsx"],
   erinnerungsfotos: ["app/foundation/saisonende-feier/SaisonendeFeier.tsx"],
@@ -22,7 +22,7 @@ const QUELLEN: Record<string, string[]> = {
   ],
 };
 const ZUSATZ_QUELLEN: Record<string, string[]> = {
-  "saison.bilanz": ["app/foundation/season-v2/SeasonStandingsModern.tsx"],
+  "saison.bilanz": ["app/foundation/season-v2/saisonstand/Tabelle.tsx"],
   "saison.welt": ["app/foundation/welt-ansicht/WeltTeile.tsx"],
   "nds.pp": ["app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx"],
 };

@@ -117,7 +117,7 @@ describe("Auslandsangebote: Moral", () => {
 });
 
 describe("Auslandsangebote: Anzeige", () => {
-  it("Texte und Hover nennen Betrag, Verkaufswert und Folgen; Angebote je Team gefiltert", () => {
+  it("Texte und Hover nennen Betrag und Verkaufswert, aber keine Folgen für die Moral; Angebote je Team gefiltert", () => {
     const gs = spielstand([angebot(), angebot({ id: "a2", teamId: "T2" })]);
     expect(auslandsAngeboteFuerTeam(gs, "T1")).toHaveLength(1);
     const daten = auslandsAngebotHoverDaten(gs, angebot());
@@ -125,7 +125,8 @@ describe("Auslandsangebote: Anzeige", () => {
     const hover = auslandsAngebotHover(daten);
     expect(hover.angebot).toContain("30,0 C");
     expect(hover.angebot).toContain("Aufschlag");
-    expect(hover.ablehnen).toContain("Moral");
+    // Chris 23.12.: was daraus folgt, steht erst nach der Wahl (`inbox-antwort.ts`).
+    expect(`${hover.ablehnen} ${hover.gehalt}`).not.toContain("Moral");
     const text = auslandsAngebotTexte("Tyrael", angebot({ status: "vollzogen", erloes: 26 }));
     expect(text.text).toContain("gewechselt");
     expect(auslandsAngebotTexte("Tyrael", angebot({ status: "entfallen", grund: "kaeufer_kasse" })).text).toContain("nicht mehr leisten");

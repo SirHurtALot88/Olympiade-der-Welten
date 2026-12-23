@@ -9,6 +9,8 @@
  *  - Spielverlauf: Protokollzeilen des Motors als Eintraege mit Filter Hoehepunkte / Alles / Dein Team.
  */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
+
 export type SpielendeUrteil = {
   art: "sieg" | "niederlage" | "remis" | "platz" | "endstand";
   /** „Sieg“, „Niederlage“, „Unentschieden“, „Platz 2 von 4“ oder „Endstand“ (das gesteuerte Team ist nicht beteiligt). */
@@ -22,7 +24,7 @@ export type SpielendeUrteil = {
 };
 
 export function punkteWort(p: number): string {
-  return `${p > 0 ? "+" : ""}${p} ${p === 1 ? "Punkt" : "Punkte"}`;
+  return `${p > 0 ? "+" : ""}${formatPunkte(p)} ${p === 1 ? "Punkt" : "Punkte"}`;
 }
 
 /**
@@ -107,7 +109,14 @@ export type WeiterEingabe = {
   gesperrt: boolean;
   mitspieler?: WeiterMitspieler[] | null;
   onBereit?: (() => void) | null;
+  /** Nur beim Host und erst nach einer Wartezeit: ohne den Mitspieler weiter, der nicht reagiert. */
+  onOhneWarten?: (() => void) | null;
+  /** Die gezeigte Disziplin wird noch gebucht: der Knopf wartet, statt schon „Spieltagswertung“ anzubieten. */
+  wartet?: boolean;
 } | null;
+
+/** Der Weiter-Knopf oben („Disziplin 2 spielen“) sagt der schon offenen Arena, dass sie zur zweiten Disziplin wechseln soll. */
+export const ARENA_ZWEITE_DISZIPLIN_EREIGNIS = "oly:arena-zweite-disziplin";
 
 export type WeiterAnsicht = {
   /** Was der Knopf tut: `weiter` (onWeiter der Seite), `bereit` (Umschalter des Mehrspielers), `wertung` (Zur Seite, Spieltagswertung). */
@@ -120,6 +129,8 @@ export type WeiterAnsicht = {
   /** „Wartet auf Ramona“ bzw. „Alle bereit“; `null` solo. */
   satz: string | null;
   bereitSelbst: boolean;
+  /** Beschriftung des zweiten Knopfs „Ohne … weiter“; `null`, solange nicht angeboten. */
+  ohneText: string | null;
 };
 
 /**
@@ -128,9 +139,12 @@ export type WeiterAnsicht = {
  * erst, wenn alle bereit sind (das macht der Host, nicht diese Anzeige).
  */
 export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
-  const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst"> = { marken: [], satz: null, bereitSelbst: false };
+  const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst" | "ohneText"> = { marken: [], satz: null, bereitSelbst: false, ohneText: null };
   if (!weiter) {
     return { aktion: "wertung", text: "Weiter: Spieltagswertung", unter: "Punkte und Tabelle des Spieltags", gesperrt: false, ...leer };
+  }
+  if (weiter.wartet) {
+    return { aktion: "weiter", text: "Wird gewertet …", unter: `Danach: ${weiter.label}`, gesperrt: true, ...leer };
   }
   const mit = weiter.mitspieler && weiter.mitspieler.length > 1 ? weiter.mitspieler : null;
   if (!mit) {
@@ -139,7 +153,7 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
   const selbst = mit.find((m) => m.selbst) ?? null;
   const bereitSelbst = !!selbst?.bereit;
   const andereOffen = mit.filter((m) => !m.selbst && !m.bereit).map((m) => m.name);
-  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : "Alle bereit";
+  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : bereitSelbst ? "Alle bereit" : "Wartet auf dich";
   const text = bereitSelbst ? `Bereit ✓ · ${andereOffen.length ? `wartet auf ${namenListe(andereOffen)}` : "alle bereit"}` : "Bereit";
   return {
     aktion: "bereit",
@@ -149,6 +163,7 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
     marken: mit,
     satz,
     bereitSelbst,
+    ohneText: weiter.onOhneWarten && andereOffen.length ? `Ohne ${namenListe(andereOffen)} weiter` : null,
   };
 }
 

@@ -6,6 +6,7 @@
  * Alle Zahlen kommen aus `lib/foundation/team-reiter-modell.ts`. Abgeschlossene Saisons exakt, die laufende Kasse eines fremden Teams
  * nur als Bereich (schraffiert), nie als wahrer Wert. Erklärungen als Hover, keine Fließtexte. Der Ruf fehlt noch (R1a ist nicht auf `main`).
  */
+import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import type { CSSProperties } from "react";
 
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -154,7 +155,7 @@ const ppText = (x: number) => de(Math.round(x * 10) / 10, 1).replace(/,0$/, "");
 
 /**
  * PP des Teams je Saison, aufgeteilt nach den vier Bereichen; hinter jedem Wert steht klein der Ligaplatz in diesem Bereich („#3“, Chris 20.12.): gestapelte Säulen (oben der Bereich ganz oben in der Reihenfolge POW, SPE, MEN, SOC)
- * und darunter eine kleine Tabelle mit denselben Zahlen. Abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Saisonstand.
+ * und darunter eine kleine Tabelle mit denselben Zahlen. Es sind die echten Spieler-PP (nie Tabellenpunkte): abgeschlossene Saisons aus dem Saisonarchiv, die laufende Saison aus dem Punkte-Ledger.
  * Saisons ohne Aufteilung (altes Archiv) bleiben leer.
  */
 export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {
@@ -229,6 +230,9 @@ export function PpBereiche({ saisons }: { saisons: VerlaufSaison[] }) {
   );
 }
 
+/** Spannen-Spiel, laufende Saison eines fremden Teams: „201–612“; sonst `null`. */
+const kaderText = (s: VerlaufSaison) => (s.kaderwertSpanne ? marktwertAnzeigeText({ ...s.kaderwertSpanne, exakt: false }, 0) : null);
+
 /** Kasse (Gold) auf Kaderwert (Blau). Die laufende Kasse eines fremden Teams ist schraffiert und trägt die Spanne. */
 export function VermoegenBalken({ saisons }: { saisons: VerlaufSaison[] }) {
   const summe = (s: VerlaufSaison) =>
@@ -260,7 +264,7 @@ export function VermoegenBalken({ saisons }: { saisons: VerlaufSaison[] }) {
           <div
             key={s.seasonId}
             className="tue-vm__s"
-            title={`${saisonText(s)}: Kaderwert ${f1(s.kaderwert)} C, Kasse ${s.kasse.text ?? "—"} C${s.kasse.exakt ? "" : " (Bereich, im Nebel)"}`}
+            title={`${saisonText(s)}: Kaderwert ${kaderText(s) ?? f1(s.kaderwert)} C, Kasse ${s.kasse.text ?? "—"} C${s.kasse.exakt ? "" : " (Bereich, im Nebel)"}`}
           >
             <span className="tue-vm__z bc-t">{s.kasse.text ?? "—"}</span>
             <div className="tue-vm__bahn">
@@ -286,7 +290,7 @@ export function VermoegenBalken({ saisons }: { saisons: VerlaufSaison[] }) {
                 className="tue-vm__wert"
                 style={{ height: `${((s.kaderwert ?? 0) / max) * 100}%` }}
               >
-                <b className="bc-t">{zahl0(s.kaderwert)}</b>
+                <b className="bc-t">{kaderText(s) ?? zahl0(s.kaderwert)}</b>
               </i>
             </div>
           </div>
@@ -303,9 +307,11 @@ export function VermoegenKopf({ verlauf }: { verlauf: TeamVerlauf }) {
         className="tsm-tag"
         title="Kaderwert plus Kasse der laufenden Saison; die Kasse fremder Teams liegt im Nebel, daher nur ungefähr"
       >
-        {verlauf.vermoegen != null
-          ? `${verlauf.vermoegenCa ? "ca. " : ""}${de(Math.round(verlauf.vermoegen), 0)} C`
-          : "—"}
+        {verlauf.vermoegenSpanne
+          ? `${marktwertAnzeigeText({ ...verlauf.vermoegenSpanne, exakt: false }, 0)} C`
+          : verlauf.vermoegen != null
+            ? `${verlauf.vermoegenCa ? "ca. " : ""}${de(Math.round(verlauf.vermoegen), 0)} C`
+            : "—"}
       </span>
       <span className="tue-legende">
         <i className="gold" />

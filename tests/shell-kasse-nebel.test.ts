@@ -30,8 +30,8 @@ describe("Shell-Kopfzeile: Kasse nur vom eigenen Team", () => {
     expect(kopfzeilenKasse({ gameState: gs, selectedTeamId: "B", activeOwnerId: "user_local", ausStandRow: 56.7 })).toBe(12.5);
   });
 
-  it("eigenes Team gewaehlt: Wert der Saisonzeile", () => {
-    expect(kopfzeilenKasse({ gameState: spielstand(), selectedTeamId: "A", activeOwnerId: "user_local", ausStandRow: 13 })).toBe(13);
+  it("eigenes Team gewaehlt: der geladene Stand gewinnt gegen eine nachhinkende Saisonzeile (Rundgang 4, N1)", () => {
+    expect(kopfzeilenKasse({ gameState: spielstand(), selectedTeamId: "A", activeOwnerId: "user_local", ausStandRow: 13 })).toBe(12.5);
   });
 
   it("Team eines anderen Menschen (Franky) ist fuer Chris fremd", () => {

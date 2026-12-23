@@ -23,6 +23,7 @@
  * RUNDUNG: jeder Betrag wird auf 0,1 gerundet (wie `team.cash`), der Rest geht als `rest` in die naechste Buchung. Die
  * Saisonsumme weicht dadurch hoechstens 0,05 vom exakten Jahresbetrag ab, und Kasse = Summe der Buchungen bleibt exakt.
  */
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, RosterEntry, SeasonState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 
@@ -45,6 +46,10 @@ export type SpieltagTeilsummen = {
   kreditZins: number;
   kreditTilgung: number;
   kreditEingang: number;
+  /** TV-Korrektur des letzten Spieltags (Stempel `tvGeldSpieltag`), darf negativ sein; NICHT in `sponsorBasis`. */
+  tvKorrektur: number;
+  /** Raten einer Vertragsaufloesung (<= 0, Stempel `vertragAufloesen`). */
+  abfindungRate: number;
   cashDelta: number;
   /** Anzahl gebuchter Spieltage dieses Teams in der Saison. */
   anzahl: number;
@@ -115,7 +120,7 @@ export function summeSpieltagBuchungen(
   teamId: string,
   seasonId?: string,
 ): SpieltagTeilsummen {
-  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, cashDelta: 0, anzahl: 0 };
+  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, cashDelta: 0, anzahl: 0 };
   for (const b of spieltagBuchungenDerSaison(gameState, teamId, seasonId)) {
     out.gehalt += b.gehalt;
     out.sponsorBasis += b.sponsorBasis;
@@ -128,6 +133,8 @@ export function summeSpieltagBuchungen(
     out.kreditZins += b.kreditZins ?? 0;
     out.kreditTilgung += b.kreditTilgung ?? 0;
     out.kreditEingang += b.kreditEingang ?? 0;
+    out.tvKorrektur += b.tvKorrektur ?? 0;
+    out.abfindungRate += b.abfindungRate ?? 0;
     out.cashDelta += b.cashDelta;
     out.anzahl += 1;
   }
@@ -143,6 +150,8 @@ export function summeSpieltagBuchungen(
     kreditZins: runde1(out.kreditZins),
     kreditTilgung: runde1(out.kreditTilgung),
     kreditEingang: runde1(out.kreditEingang),
+    tvKorrektur: runde1(out.tvKorrektur),
+    abfindungRate: runde1(out.abfindungRate),
     cashDelta: runde1(out.cashDelta),
     anzahl: out.anzahl,
   };
@@ -194,11 +203,13 @@ export function ungebuchterAnteil(gameState: Pick<GameState, "season" | "seasonS
  * (`mischeSaisongehalt`) ist in diesem Modus nicht noetig, weil jeder Spieltag sein Gehalt selbst bucht.
  */
 export function gehaltAmSpieltag(
-  entry: Pick<RosterEntry, "inSaisonVerlaengerung">,
+  entry: Pick<RosterEntry, "inSaisonVerlaengerung" | "spielberechtigtAb">,
   seasonId: string,
   aktuell: number,
   matchdayIndex: number,
 ): number {
+  // Regel `vereinslosSofort`: vor der Spielberechtigung wird nichts gezahlt, „nur die restlichen Spieltage“.
+  if (entry.spielberechtigtAb && entry.spielberechtigtAb.seasonId === seasonId && matchdayIndex < entry.spielberechtigtAb.matchdayIndex) return 0;
   const v = entry.inSaisonVerlaengerung;
   if (!v || v.seasonId !== seasonId) return aktuell;
   if (Math.abs(aktuell - v.neuesGehalt) > 0.05) return aktuell;
@@ -211,7 +222,8 @@ export function kaderJahresgehaltAmSpieltag(
   teamId: string,
   matchdayIndex: number | null,
 ): number {
-  const playerById = new Map(gameState.players.map((p) => [p.id, p] as const));
+  // Im Abschluss je Spielerliste einmal gebaut: die Kassenlage wird je Team sehr oft gefragt.
+  const playerById = gemerkt("gehalt-spieler-karte", gameState.players, () => new Map(gameState.players.map((p) => [p.id, p] as const)));
   const seasonId = gameState.season?.id ?? "";
   let summe = 0;
   for (const entry of gameState.rosters) {
@@ -219,6 +231,24 @@ export function kaderJahresgehaltAmSpieltag(
     const player = playerById.get(entry.playerId) ?? null;
     const aktuell = resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0;
     summe += matchdayIndex == null ? aktuell : gehaltAmSpieltag(entry, seasonId, aktuell, matchdayIndex);
+  }
+  return summe;
+}
+
+/**
+ * Regel `vereinslosSofort`: Jahresgehalt x Spieltage, die NIE gebucht werden, weil der Neue fuer sie noch nicht spielberechtigt ist (offene Spieltage von
+ * `gebucht + 1` bis `bis`). Erwartung und Saisonsumme ziehen das ab, damit sie dieselbe Zahl zeigen wie die Buchung.
+ */
+export function nieFaelligeGehaltRaten(gameState: Pick<GameState, "players" | "rosters" | "season">, teamId: string, gebucht: number, bis: number): number {
+  const seasonId = gameState.season?.id ?? "";
+  let summe = 0;
+  for (const entry of gameState.rosters) {
+    const ab = entry.spielberechtigtAb;
+    if (entry.teamId !== teamId || !ab || ab.seasonId !== seasonId) continue;
+    const spieltage = Math.min(bis, ab.matchdayIndex - 1) - gebucht;
+    if (spieltage <= 0) continue;
+    const player = gameState.players.find((p) => p.id === entry.playerId) ?? null;
+    summe += (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
   }
   return summe;
 }
@@ -232,7 +262,7 @@ export function saisonGehaltJeSpieltag(gameState: Pick<GameState, "players" | "r
   const n = spieltageDerSaison(gameState);
   const s = summeSpieltagBuchungen(gameState, teamId);
   const offen = Math.max(0, n - s.anzahl);
-  const rest = n > 0 && offen > 0 ? (kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen) / n : 0;
+  const rest = n > 0 && offen > 0 ? (kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen - nieFaelligeGehaltRaten(gameState, teamId, s.anzahl, n)) / n : 0;
   return -s.gehalt + rest;
 }
 
@@ -242,7 +272,7 @@ export function ungebuchtesGehalt(gameState: Pick<GameState, "players" | "roster
   const s = summeSpieltagBuchungen(gameState, teamId);
   const offen = Math.max(0, n - s.anzahl);
   if (n <= 0 || offen <= 0) return 0;
-  return runde1((kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen) / n);
+  return runde1((kaderJahresgehaltAmSpieltag(gameState, teamId, null) * offen - nieFaelligeGehaltRaten(gameState, teamId, s.anzahl, n)) / n);
 }
 
 /** Ein Jahresbetrag zu 1/N, mit Rundungsrest aus der Vorbuchung. Gibt den gerundeten Betrag und den neuen Rest zurueck. */
@@ -251,4 +281,31 @@ export function teileJahresbetrag(jahresbetrag: number, n: number, restVorher: n
   const roh = jahresbetrag / n + restVorher;
   const betrag = runde1(roh);
   return { betrag, rest: roh - betrag };
+}
+
+/** Was zum TV-Geld (Stempel `tvGeldSpieltag`) in den Buchungen der Saison steht. */
+export type TvGeldBuchungsStand = {
+  /** Gebuchte Spieltage mit ausgewiesenem TV-Anteil. */
+  spieltage: number;
+  /** Summe dieser TV-Anteile (ohne Korrektur). */
+  summe: number;
+  /** Die gebuchte Korrektur des letzten Spieltags; `null` = noch nicht gebucht. */
+  korrektur: number | null;
+  /** `false`, wenn die Saison auch Spieltage ohne ausgewiesenen TV-Anteil hat (Regel aus- und wieder angeschaltet): dann gibt es keine Korrektur, die Saisonabrechnung gleicht aus. */
+  vollstaendig: boolean;
+};
+
+export function tvGeldBuchungsStand(gameState: Pick<GameState, "season" | "seasonState">, teamId: string, seasonId?: string): TvGeldBuchungsStand {
+  const zeilen = spieltagBuchungenDerSaison(gameState, teamId, seasonId);
+  let spieltage = 0;
+  let summe = 0;
+  let korrektur: number | null = null;
+  for (const b of zeilen) {
+    if (b.tvGeld != null) {
+      spieltage += 1;
+      summe += b.tvGeld;
+    }
+    if (b.tvKorrektur != null) korrektur = (korrektur ?? 0) + b.tvKorrektur;
+  }
+  return { spieltage, summe: runde1(summe), korrektur: korrektur == null ? null : runde1(korrektur), vollstaendig: spieltage === zeilen.length };
 }

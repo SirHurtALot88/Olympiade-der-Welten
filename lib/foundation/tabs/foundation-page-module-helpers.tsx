@@ -17,6 +17,7 @@ import type { GameInboxItem, GameState, Player, Team, TeamControlSettings, TeamI
 import { AI_PRESEASON_RUN_STALE_MS } from "@/lib/ai/ai-preseason-run-timing";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import {
+  AI_OWNER_ID,
   DEFAULT_ACTIVE_OWNER_ID,
   withNormalizedTeamControlSettings,
   type TeamControlFilter,
@@ -42,6 +43,7 @@ import {
   parseFoundationFacilityFromUrl,
   parseFoundationPanelFromUrl,
   readFoundationHistoryState,
+  teamParamBeimWechsel,
   type FoundationPanelId,
 } from "@/lib/foundation/foundation-navigation-history";
 import {
@@ -200,7 +202,7 @@ export const homeTaskLabelContract = [
   "Spieler kaufen",
   "Training prüfen",
   // XP-System abgeschafft: Home-Task „XP verteilen" entfernt.
-  "Facility Upgrade möglich",
+  "Gebäude-Ausbau möglich",
   "Formkarten setzen",
   "Arena starten",
   "Ergebnis ansehen",
@@ -286,6 +288,8 @@ export function getFoundationViewScrollTarget(view: FoundationView | GameFlowVie
       return "discipline-ranks";
     case "diszis":
       return "foundation-diszis";
+    case "zeitung":
+      return "foundation-zeitung";
     case "leagueLeaders":
     case "recordsLegends":
       return "league-leaders";
@@ -547,9 +551,7 @@ export function syncFoundationViewInUrl(
     return;
   }
 
-  const team =
-    options?.team ??
-    (typeof window !== "undefined" ? new URL(window.location.href).searchParams.get("team") : null);
+  const team = options?.team ?? teamParamBeimWechsel(new URL(window.location.href).searchParams, view);
   // Preserve whatever save the URL is currently pinned to unless the caller
   // is explicitly switching saves -- otherwise every in-app navigation would
   // silently drop the saveId param and fall back to the global active save.
@@ -665,7 +667,8 @@ export function readStoredFoundationActiveOwnerId() {
     }
 
     const parsed = JSON.parse(raw) as { ownerId?: string | null };
-    return parsed.ownerId || DEFAULT_ACTIVE_OWNER_ID;
+    // „ai“ ist kein Mensch: ein früher gespeicherter Wert machte jedes Spiel zu „Nur Ansicht“ (22.12.).
+    return parsed.ownerId && parsed.ownerId !== AI_OWNER_ID ? parsed.ownerId : DEFAULT_ACTIVE_OWNER_ID;
   } catch {
     return DEFAULT_ACTIVE_OWNER_ID;
   }
@@ -709,7 +712,8 @@ export function resolveInitialFoundationActiveOwnerId(sessionOwnerId: string | n
 }
 
 export function persistFoundationActiveOwnerId(ownerId: string) {
-  if (typeof window === "undefined" || !ownerId) {
+  // Ein Stand ohne Menschen-Team liefert „ai“ als Besitzer: nie speichern, sonst bleibt der Browser dabei.
+  if (typeof window === "undefined" || !ownerId || ownerId === AI_OWNER_ID) {
     return;
   }
 

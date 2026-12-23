@@ -2,18 +2,21 @@
 
 /* eslint-disable @next/next/no-img-element -- lokale Wappen, Portraits und Icons, wie in den Blaettern des HUD */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import "./arena-spielende.css";
+import ArenaWarum, { type WarumBrett } from "./ArenaWarum";
 import { kennzahlSpalten, sortWertAusText, useMotorDetails, useMotorTabelle, vergleiche } from "./ArenaOverlayBlaetter";
 
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { de1, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, duellStandText, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { baueGruende, gegnerVergleichFuer, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
+import { baueWarum, warumPlus, type WarumErgebnis, type WarumSeite } from "@/lib/foundation/battle-arena/arena-warum";
 import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import {
   filtereVerlauf,
@@ -107,8 +110,19 @@ function Portrait({ src, name }: { src: string | null; name: string }) {
 // ============================================================ Hauptknopf in der Kopfleiste ============================================================
 
 /** Der EINE Hauptknopf (Leertaste) nach dem Spielende: Weiter zu Disziplin 2, Spieltagswertung oder (Mehrspieler) Bereit. */
-export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void }) {
+export function SpielendeWeiterKnopf({ weiter, onZurSeite, unten = false }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void; unten?: boolean }) {
+  // `unten`: der zweite Ort auf der Seite unter der Arena (Mehrspieler); eigene Test-Kennungen, ohne den Leertasten-Hinweis.
+  const kennung = unten ? "oly-arena-seite" : "oly-arena-buehne";
   const a = weiterAnsicht(weiter);
+  // Solange dieser Knopf steht, sagt er selbst, dass gewertet wird; der Toast der Shell wuerde in der Vollflaeche die Kopfleiste
+  // verdecken (arena-hud-erlebnis.css).
+  useEffect(() => {
+    const wurzel = document.documentElement;
+    wurzel.dataset.olyArenaEndknopf = "1";
+    return () => {
+      delete wurzel.dataset.olyArenaEndknopf;
+    };
+  }, []);
   const klick = () => {
     if (a.gesperrt) return;
     if (a.aktion === "bereit") weiter?.onBereit?.();
@@ -128,20 +142,25 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
         </span>
       ) : null}
       {a.satz ? <span className="sw-satz" data-testid="oly-arena-spielende-satz">{a.satz}</span> : null}
+      {a.ohneText ? (
+        <button type="button" className="sw-ohne" data-testid={`${kennung}-ohne-warten`} onClick={() => weiter?.onOhneWarten?.()}>
+          {a.ohneText}
+        </button>
+      ) : null}
       <button
         type="button"
         className={`sw-haupt ${a.aktion === "bereit" && a.bereitSelbst ? "bereit" : ""}`}
-        data-testid="oly-arena-buehne-weiter"
+        data-testid={`${kennung}-weiter`}
         data-aktion={a.aktion}
         disabled={a.gesperrt}
         onClick={klick}
-        title={a.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : a.text}
+        title={weiter?.wartet ? "Die Wertung wird gerade gebucht" : a.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : a.text}
       >
         <span>
           <b>{a.text}</b>
           {a.unter ? <small>{a.unter}</small> : null}
         </span>
-        <kbd>Leertaste</kbd>
+        {unten ? null : <kbd>Leertaste</kbd>}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12h14M13 6l6 6-6 6" />
         </svg>
@@ -153,6 +172,8 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
 // ============================================================ Ansicht ============================================================
 
 export type ArenaSpielendeProps = {
+  /** Playoff: eigene Worte in der rechten Spalte statt „Testspiel“. */
+  eigenerAnlass?: { klein: string; titel: string; text: string } | null;
   tafeln: boolean;
   onTafeln: (an: boolean) => void;
   ownTeamId: string | null;
@@ -232,6 +253,16 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
       {sieger ? <span className="marke sieg">Sieger</span> : null}
       {teamId && p.istKi(teamId) ? <span className="marke ki">KI</span> : null}
       {ligaName ? <span className="marke liga">{ligaName}</span> : null}
+      {teamId && p.gebuchtZeigen && kontext?.warum?.[teamId]?.karten.length ? (
+        <>
+          <span className="fkl">Formkarte</span>
+          {kontext.warum[teamId]!.karten.map((c, i) => (
+            <span key={i} className="marke fk2" style={{ ["--kc" as string]: KLASSE_HEX[c.farbe] ?? "#c9d2e0" } as CSSProperties} title={`${c.spieler}`} data-testid="arena-spielende-formkarte">
+              {warumPlus(c.wert, 0)}
+            </span>
+          ))}
+        </>
+      ) : null}
     </>
   );
   const icon = getDisciplineIconSrc(p.disc, p.discName);
@@ -264,9 +295,14 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
   // ---- Ergebnisband
   let bandOben: ReactNode;
   if (istPod) {
+    // GROSSE STAFFEL (Generalprobe 23.12.): 20 Kacheln liefen übereinander und oben aus dem Bild. Im Kopf stehen Platz 1 bis 3
+    // und das eigene Team (sonst Platz 4); das ganze Feld steht im Blatt und in der Tabelle darunter.
+    const eigeneZeile = podZeilen.find((t) => t.teamId && t.teamId === p.ownTeamId);
+    const kopfZeilen =
+      podZeilen.length <= 4 ? podZeilen : eigeneZeile && !podZeilen.slice(0, 4).includes(eigeneZeile) ? [...podZeilen.slice(0, 3), eigeneZeile] : podZeilen.slice(0, 4);
     bandOben = (
       <div className="rng">
-        {podZeilen.map((t) => {
+        {kopfZeilen.map((t) => {
           const farbe = t.farbe ? ({ "--tf": t.farbe } as CSSProperties) : undefined;
           return (
             <div key={t.seite} className={`rf ${t.farbe ? "" : ["heim", "gast", "drei", "vier"][t.seite] ?? "heim"} ${t.teamId && t.teamId === p.ownTeamId ? "ich2" : ""}`} style={farbe} data-testid="arena-spielende-rangfeld">
@@ -278,7 +314,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
               </div>
               <div className="z">
                 <b>{t.anzeige || "–"}</b>
-                <small>{t.punkte != null ? `${t.punkte > 0 ? "+" : ""}${t.punkte} Pkt` : ""}</small>
+                <small>{t.punkte != null ? `${t.punkte > 0 ? "+" : ""}${t.punkte.toLocaleString("de-DE")} Pkt` : ""}</small>
               </div>
             </div>
           );
@@ -339,7 +375,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
                 return (
                   <div key={d.brett} className={`${f} ${f ? "voll" : ""}`} title={`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`}>
                     <small>{d.label ?? `Duell ${i + 1}`}</small>
-                    <b>{d.stand ? `${d.stand[0]}:${d.stand[1]}` : "–"}</b>
+                    <b>{duellStandText(d) ?? "–"}</b>
                   </div>
                 );
               })}
@@ -399,7 +435,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
       <main className="erg">
         {band}
         <TafelLeistung p={p} stern={stern?.key ?? null} />
-        <TafelVerlauf p={p} />
+        <TafelVerlauf p={p} warum={warumFuer(p, podZeilen)} />
         {p.liveTabelle.length === 0 ? <TafelDiesesSpiel p={p} stern={stern?.key ?? null} /> : <TafelSpieltag p={p} />}
       </main>
     </div>
@@ -420,7 +456,7 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
       <section className="pan" data-testid="arena-spielende-leistung" data-art="slot">
         <div className="pk">
           <h2>Spielerleistung</h2>
-          <small>{p.istPod ? "Vierergruppe · Klick auf eine Spalte sortiert" : "Wertungstabelle des Spiels"}</small>
+          <small>{p.istPod ? `${(p.podTeams?.length ?? 4) > 4 ? `Alle ${p.podTeams!.length} Teams` : "Vierergruppe"} · Klick auf eine Spalte sortiert` : "Wertungstabelle des Spiels"}</small>
         </div>
         <div className="slot">{p.leistungSlot}</div>
       </section>
@@ -459,7 +495,23 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
     { id: "dif", kopf: "± Erw.", tip: "Impact gegen Erwartung: grün = mehr geliefert als die Eignung erwarten ließ", w: "8" },
     { id: "eig", kopf: "Eig", tip: "Eignung für diese Disziplin", w: "3" },
   ];
-  const sp = ["1.7", "minmax(0,1fr)", ...kz.map(() => "3.5"), ...festeSpalten.map((c) => c.w)].map((w) => (w.startsWith("minmax") ? w : `calc(${w}*var(--r))`)).join(" ");
+  // 22.12. (N12): Die Namensspalte trägt Klasse und Gründe in einer Zeile und braucht eine Mindestbreite; die Zahlenspalten
+  // geben dafür nach (3,5 r, mindestens 2,7 r), sonst werden die Marken rechts abgeschnitten.
+  const rem = (w: string) => `calc(${w}*var(--r))`;
+  // Textspalten (Gegner, Etikett) richten sich nach ihrer längsten Zeile, sonst laufen Namen in die Nachbarspalte.
+  // Was sie über 3,5 r hinaus brauchen, gibt die Namensspalte ab. Laufzeiten („4:53,9 min“) und der Stand („nicht im Ziel“)
+  // sind länger als eine Zahl und bekommen immer mindestens so viel.
+  const mindest: Record<string, number> = { zeit: 5.6, stand: 4.6 };
+  const textBreite = kz.map((c) =>
+    Math.min(7, Math.max(mindest[c.id] ?? 0, ...p.spieler.map((x) => {
+      const text = motorZeile(x.seite, x.n)?.zellen[c.i] ?? "";
+      return typeof sortWertAusText(text) === "string" ? text.length * 0.5 : 0;
+    }))),
+  );
+  const mehrBreite = textBreite.reduce((summe, w) => summe + Math.max(0, w - 3.5), 0);
+  const kzBreite = (i: number) => (textBreite[i]! > 3.5 ? rem(textBreite[i]!.toFixed(1)) : `minmax(${rem("2.7")},${rem("3.5")})`);
+  const nameMin = rem(Math.max(14.5, 18.5 - mehrBreite).toFixed(1));
+  const sp = [rem("1.7"), `minmax(${nameMin},1fr)`, ...kz.map((_, i) => kzBreite(i)), ...festeSpalten.map((c) => (c.id === "dif" ? `minmax(${rem("6.4")},${rem(c.w)})` : rem(c.w)))].join(" ");
   const setze = (spalte: string) => setS((alt) => (alt.spalte === spalte ? { spalte, richtung: (alt.richtung * -1) as 1 | -1 } : { spalte, richtung: spalte === "name" ? 1 : -1 }));
   const pfeil = (k: string) => (s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : "");
   const kopfzeile = (
@@ -646,6 +698,79 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
   );
 }
 
+// ============================================================ Warum ============================================================
+
+type WarumAnsicht = { daten: WarumErgebnis; links: WarumSeite; rechts: WarumSeite; ichRechts: boolean; schach: boolean; bretter: WarumBrett[] };
+
+/**
+ * Die Daten des Reiters „Warum“. Zweikampf: Heim links, Gast rechts. Vierergruppe: das eigene Team (sonst der Sieger) gegen den
+ * Sieger (bzw. den Zweiten). Ohne gebuchtes Spiel (Test, Wiederholung auf heutigem Stand) gibt es den Reiter nicht.
+ */
+function warumFuer(p: ArenaSpielendeProps, podZeilen: Array<{ teamId: string | null; platz: number | null }>): WarumAnsicht | null {
+  const warum = p.kontext?.warum;
+  if (!p.gebuchtZeigen || !warum) return null;
+  const seite = (teamId: string): WarumSeite | null => {
+    const daten = warum[teamId];
+    return daten ? { teamId, name: p.teamsById.get(teamId)?.name ?? teamId, kurz: teamKurzVon(p, teamId), daten, spieler: daten.spieler } : null;
+  };
+  let linksId = p.heimTeamId;
+  let rechtsId = p.gastTeamId;
+  let platz: { eigen: number; von: number } | null = null;
+  if (p.istPod) {
+    const reihe = podZeilen.filter((z): z is { teamId: string; platz: number | null } => !!z.teamId);
+    const eigen = reihe.find((z) => z.teamId === p.ownTeamId) ?? null;
+    const erster = eigen ?? reihe[0];
+    const zweiter = reihe.find((z) => z.teamId !== erster?.teamId);
+    if (!erster || !zweiter) return null;
+    linksId = erster.teamId;
+    rechtsId = zweiter.teamId;
+    if (eigen?.platz != null) platz = { eigen: eigen.platz, von: reihe.length };
+  }
+  const links = seite(linksId);
+  const rechts = seite(rechtsId);
+  if (!links || !rechts) return null;
+  const ich = p.ownTeamId === linksId ? "links" : p.ownTeamId === rechtsId ? "rechts" : null;
+  let ausgang: "links" | "rechts" | "remis" | null = null;
+  if (p.istPod) {
+    const a = podZeilen.find((z) => z.teamId === linksId)?.platz;
+    const b = podZeilen.find((z) => z.teamId === rechtsId)?.platz;
+    if (a != null && b != null) ausgang = a === b ? "remis" : a < b ? "links" : "rechts";
+  } else if (p.zahlen) {
+    const [a, b] = p.zahlen;
+    ausgang = a === b ? "remis" : a > b ? "links" : "rechts";
+  }
+  const daten = baueWarum({ links, rechts, ich, ausgang, platz, disziplin: p.discName });
+  if (!daten) return null;
+  return { daten, links, rechts, ichRechts: ich === "rechts", schach: istSchach(p.disc), bretter: p.istPod ? [] : bretterFuer(p, links, rechts) };
+}
+
+const istSchach = (disc: string) => /schach|chess/i.test(disc);
+
+/** Die Bretter (Duelle) mit Eignung und Ergebnis; Außenseiter nur, wenn das Ergebnis auch bei groben Spannen eindeutig ist. */
+function bretterFuer(p: ArenaSpielendeProps, links: WarumSeite, rechts: WarumSeite): WarumBrett[] {
+  if (!p.duelle?.length) return [];
+  const finde = (s: WarumSeite, n: string) => s.spieler.find((x) => x.name === n)?.eignung ?? null;
+  const spanne = (e: ReturnType<typeof finde>) => (e ? (e.exakt ? String(Math.round(e.von)) : `${e.von}–${e.bis}`) : null);
+  return p.duelle.flatMap((d, i) => {
+    const stand = duellStandText(d, " : ");
+    if (!stand) return [];
+    const gewL = d.punkte != null && d.punkte > 0.5;
+    const gewR = d.punkte != null && d.punkte < 0.5;
+    const eL = d.a.length === 1 ? finde(links, d.a[0]!) : null;
+    const eR = d.b.length === 1 ? finde(rechts, d.b[0]!) : null;
+    const aussenL = !!(gewL && eL && eR && eL.bis < eR.von);
+    const aussenR = !!(gewR && eL && eR && eR.bis < eL.von);
+    return [
+      {
+        titel: d.label ?? `${istSchach(p.disc) ? "Brett" : "Duell"} ${i + 1}`,
+        stand,
+        links: { name: d.a.join(" & "), eignung: spanne(eL), gewonnen: gewL, aussenseiter: aussenL },
+        rechts: { name: d.b.join(" & "), eignung: spanne(eR), gewonnen: gewR, aussenseiter: aussenR },
+      },
+    ];
+  });
+}
+
 // ============================================================ Spielverlauf ============================================================
 
 function useProtokoll(wurzel: HTMLElement, vierergruppe: boolean) {
@@ -678,9 +803,12 @@ function useProtokoll(wurzel: HTMLElement, vierergruppe: boolean) {
   return daten;
 }
 
-function TafelVerlauf({ p }: { p: ArenaSpielendeProps }) {
+function TafelVerlauf({ p, warum }: { p: ArenaSpielendeProps; warum: WarumAnsicht | null }) {
   const { eintraege, szene } = useProtokoll(p.wurzel, p.istPod);
   const [filter, setFilter] = useState<VerlaufFilter>("hoch");
+  // „Warum“ ist der erste Reiter; ohne Werte dazu bleibt die Tafel der Spielverlauf wie bisher.
+  const [tab, setTab] = useState<"warum" | "verlauf">("warum");
+  const zeigtWarum = !!warum && tab === "warum";
   const eigeneSeite: 0 | 1 | null = p.istPod ? null : p.ownTeamId === p.heimTeamId ? 0 : p.ownTeamId === p.gastTeamId ? 1 : null;
   const n = {
     hoch: filtereVerlauf(eintraege, "hoch", eigeneSeite).length,
@@ -692,7 +820,14 @@ function TafelVerlauf({ p }: { p: ArenaSpielendeProps }) {
   const istSzene = (e: VerlaufEintrag) => !!szene && (e.text.includes(szene.satz) || (szene.satz.includes(" — ") && e.text.includes(szene.satz.slice(szene.satz.lastIndexOf(" — ") + 3))));
   const szeneZeile = szene ? [...liste].reverse().find(istSzene) ?? null : null;
   const filterKnopf = (k: VerlaufFilter, t: string) => (
-    <a key={k} className={filter === k ? "an" : ""} onClick={() => setFilter(k)}>
+    <a
+      key={k}
+      className={!zeigtWarum && filter === k ? "an" : ""}
+      onClick={() => {
+        setFilter(k);
+        setTab("verlauf");
+      }}
+    >
       {t}
       <i>{n[k]}</i>
     </a>
@@ -700,22 +835,37 @@ function TafelVerlauf({ p }: { p: ArenaSpielendeProps }) {
   return (
     <section className="pan" data-testid="arena-spielende-verlauf">
       <div className="pk">
-        <h2>Spielverlauf</h2>
+        <h2>{warum ? "Das Spiel" : "Spielverlauf"}</h2>
         <span className="sp" />
         <div className="umsch">
+          {warum ? (
+            <a className={zeigtWarum ? "an" : ""} onClick={() => setTab("warum")} data-testid="arena-spielende-reiter-warum">
+              Warum
+            </a>
+          ) : null}
           {filterKnopf("hoch", "Höhepunkte")}
           {filterKnopf("alles", "Alles")}
           {eigeneSeite != null ? filterKnopf("ich", "Dein Team") : null}
         </div>
       </div>
-      {szene ? (
+      {zeigtWarum ? (
+        <ArenaWarum
+          daten={warum.daten}
+          links={warum.links}
+          rechts={warum.rechts}
+          ichRechts={warum.ichRechts}
+          bretter={warum.bretter}
+          schach={warum.schach}
+        />
+      ) : null}
+      {!zeigtWarum && szene ? (
         <div className="szene" data-testid="arena-spielende-szene">
           <small>Szene des Spiels{szene.titel ? ` · ${szene.titel}` : ""}</small>
           {szeneZeit ? <span className="z">{szeneZeit}</span> : null}
           <b style={szeneZeit ? undefined : { gridColumn: "1 / -1" }}>{szene.satz}</b>
         </div>
       ) : null}
-      <div className={`zlist ${filter === "alles" ? "alles" : ""}`}>
+      <div className={`zlist ${filter === "alles" ? "alles" : ""}`} hidden={zeigtWarum}>
         {liste.length ? (
           liste.slice(filter === "alles" ? -250 : undefined).map((e, i) => {
             const teamId = e.seite === 0 ? p.heimTeamId : e.seite === 1 ? p.gastTeamId : null;
@@ -758,9 +908,9 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
       <div className="pk">
         <h2>Dieses Spiel</h2>
         <span className="sp" />
-        <small>Testspiel · zählt nicht für die Saison</small>
+        <small>{p.eigenerAnlass?.klein ?? "Testspiel · zählt nicht für die Saison"}</small>
       </div>
-      <div className="bil">
+      <div className={p.dauer ? "bil" : "bil ohne-dauer"}>
         <div>
           <small>Endstand</small>
           <b>
@@ -768,11 +918,14 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
           </b>
           <em>{p.formatText ?? p.discName}</em>
         </div>
-        <div>
-          <small>Dauer</small>
-          <b>{p.dauer ?? "–"}</b>
-          <em>gespielt</em>
-        </div>
+        {/* Manche Disziplinen führen keine Spieldauer (z. B. Basketball mit Vierteluhr): dann keine leere Kachel. */}
+        {p.dauer ? (
+          <div>
+            <small>Dauer</small>
+            <b>{p.dauer}</b>
+            <em>gespielt</em>
+          </div>
+        ) : null}
         <div>
           <small>Spieler des Spiels</small>
           <b className="dsp-name">{sterne ? sterne.n : "–"}</b>
@@ -798,11 +951,11 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
           </div>
         ))}
       </div>
-      <div className="nae">
+      <div className="nae umbruch">
         <span className="nae-icon"><Ico n="tab" /></span>
-        <small>Testspiel</small>
-        <b>Ohne Spieltag</b>
-        <span>Punkte und Tabelle gibt es nur im Spiel mit Spieltag.</span>
+        <small>{p.eigenerAnlass ? "Playoff" : "Testspiel"}</small>
+        <b>{p.eigenerAnlass?.titel ?? "Ohne Spieltag"}</b>
+        <span>{p.eigenerAnlass?.text ?? "Punkte und Tabelle gibt es nur im Spiel mit Spieltag."}</span>
       </div>
     </section>
   );
@@ -882,7 +1035,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
         <div>
           <small>Dieses Spiel</small>
           <b>
-            {eigenPunkte != null ? `${eigenPunkte > 0 ? "+" : ""}${eigenPunkte}` : "–"} <i>Pkt</i>
+            {eigenPunkte != null ? `${eigenPunkte > 0 ? "+" : ""}${formatPunkte(eigenPunkte)}` : "–"} <i>Pkt</i>
           </b>
           <em>
             {urteilWort} in Disziplin {nr}
@@ -893,7 +1046,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
           <b>
             {nr} <i>von {anzahl}</i>
           </b>
-          <em>{nr < anzahl ? `${anzahl - nr} Disziplin${anzahl - nr === 1 ? "" : "en"} noch offen` : "letzte Disziplin"}</em>
+          <em>{kontext?.spieltagKomplett ? "komplett gewertet" : nr < anzahl ? `${anzahl - nr} Disziplin${anzahl - nr === 1 ? "" : "en"} noch offen` : "letzte Disziplin"}</em>
         </div>
         <div>
           <small>Tabelle jetzt</small>
@@ -901,21 +1054,21 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
             {eigene ? `${eigene.platz}.` : "–"}
             {bewegung !== 0 ? <i className={bewegung > 0 ? "plus" : "minus"}> {bewegung > 0 ? "▲" : "▼"}{Math.abs(bewegung)}</i> : null}
           </b>
-          <em>{eigene ? `${eigene.jetzt} Pkt` : ""}</em>
+          <em>{eigene ? `${formatPunkte(eigene.jetzt)} Pkt` : ""}</em>
         </div>
       </div>
       <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
         <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Live-Tabelle {ligaText}</h2>
         <span className="sp" />
-        <small>Disziplin {nr} von {anzahl} gewertet</small>
+        <small>Disziplin {kontext?.spieltagKomplett ? anzahl : nr} von {anzahl} gewertet</small>
       </div>
       <div className="lt" data-testid="arena-spielende-tabelle">
         <div className="tk">
           {kopf("rg", "#", false, "Rang (1 ist der beste)")}
-          {kopf("bw", "±", false, "Bewegung gegen die Tabelle vor dieser Disziplin")}
+          {kopf("bw", "±", false, "Bewegung gegen die Tabelle vor dem Spieltag")}
           {kopf("tn", "Team", true, "Team")}
           {kopf("pk", "Pkt", false, "Punkte der Saison")}
-          {kopf("he", "Heute", false, "Punkte aus dieser Disziplin")}
+          {kopf("he", "Heute", false, "Punkte heute (seit dem Stand vor dem Spieltag)")}
         </div>
         <div className="zl">
           {zeilen.map((z) => {
@@ -928,8 +1081,8 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
                   <Wappen teamId={z.teamId} />
                   <b>{z.name}</b>
                 </span>
-                <span className="pk3">{z.jetzt}</span>
-                <span className={z.plus > 0 ? "plus" : "null"}>{z.plus > 0 ? `+${z.plus}` : "0"}</span>
+                <span className="pk3">{formatPunkte(z.jetzt)}</span>
+                <span className={z.plus > 0 ? "plus" : "null"}>{z.plus > 0 ? `+${formatPunkte(z.plus)}` : "0"}</span>
               </div>
             );
           })}

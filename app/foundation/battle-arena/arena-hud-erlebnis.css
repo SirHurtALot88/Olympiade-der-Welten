@@ -38,7 +38,8 @@
 .oly-hud-erlebnis .eck a b{color:var(--creme);font-weight:700}
 .oly-hud-erlebnis .eck a:hover{border-color:var(--gold);color:var(--tinte)}
 .oly-hud-erlebnis .eck a .auf{color:var(--gut);font-weight:700}
-.oly-hud-erlebnis .sb{top:calc(.7*var(--r));left:50%;transform:translateX(-50%);width:calc(70*var(--r));overflow:hidden}
+/* height/min-width ausdruecklich: components/foundation/saison-balken traegt dieselbe Klasse .sb (height:.62em) und drueckte den Kasten auf 10 px. */
+.oly-hud-erlebnis .sb{top:calc(.7*var(--r));left:50%;transform:translateX(-50%);width:calc(70*var(--r));height:auto;min-width:0;overflow:hidden}
 .oly-hud-erlebnis .sbz{display:grid;grid-template-columns:minmax(0,1fr) auto calc(13*var(--r)) auto minmax(0,1fr);align-items:center;height:calc(4.5*var(--r))}
 .oly-hud-erlebnis .tm{display:flex;align-items:center;gap:calc(.7*var(--r));padding:0 calc(.9*var(--r));min-width:0;height:100%}
 .oly-hud-erlebnis .tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:calc(.3*var(--r)) solid var(--heim)}
@@ -102,6 +103,14 @@
 .oly-hud-erlebnis .pips.eng .pip .por{width:calc(1.8*var(--r));height:calc(1.8*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .n{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.3*var(--r))}
+/* Namen passen nicht (ArenaHudErlebnis, namenNurWennSiePassen): erst dichter, dann ohne Bilder, zuletzt ohne Namen (nie „Z…“). */
+.oly-hud-erlebnis .pips .pip.dicht{gap:calc(.18*var(--r));padding:0 calc(.3*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .por{width:calc(1.5*var(--r));height:calc(1.5*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .n{font-size:calc(.68*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .st{font-size:calc(1.05*var(--r))}
+.oly-hud-erlebnis .pips .pip.ohne-bild{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.oly-hud-erlebnis .pips .pip.ohne-bild .por{display:none}
+.oly-hud-erlebnis .pip.ohne-namen .n{visibility:hidden}
 .oly-hud-erlebnis .pip.offen{opacity:.5}
 .oly-hud-erlebnis .pip.offen .st{color:var(--stumm)}
 .oly-hud-erlebnis .pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)}
@@ -113,10 +122,13 @@
 .oly-hud-erlebnis .kol{top:calc(3.5*var(--r));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:calc(.42*var(--r))}
 .oly-hud-erlebnis .kol.l{left:calc(.8*var(--r))}
 .oly-hud-erlebnis .kol.r{right:calc(.8*var(--r))}
-.oly-hud-erlebnis .sph{display:flex;align-items:baseline;gap:calc(.5*var(--r));padding:0 calc(.2*var(--r));font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .sph{display:flex;align-items:baseline;gap:calc(.5*var(--r));padding:calc(.2*var(--r)) calc(.5*var(--r));background:rgba(8,11,17,.82);border-radius:calc(.25*var(--r));font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
 .oly-hud-erlebnis .sph b{font:400 calc(1.05*var(--r))/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--heim)}
 .oly-hud-erlebnis .kol.r .sph b{color:var(--gast)}
 .oly-hud-erlebnis .sph .x{flex:1}
+/* Langer Teamname: er wird gekuerzt, nie der Hinweis rechts ("Gegner gegenueber"). */
+.oly-hud-erlebnis .sph b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .sph>span:last-child{flex:none}
 .oly-hud-erlebnis .kol.dl{gap:calc(.8*var(--r))}
 .oly-hud-erlebnis .kol.dl .sph{margin-bottom:calc(-.1*var(--r))}
 .oly-hud-erlebnis .sk{--tf:var(--heim);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:calc(.3*var(--r)) calc(.6*var(--r));padding:calc(.45*var(--r)) calc(.6*var(--r)) calc(.5*var(--r)) calc(.5*var(--r));border-left:calc(.25*var(--r)) solid var(--tf);cursor:pointer;transition:opacity .2s,box-shadow .2s,border-color .2s}
@@ -159,7 +171,10 @@
 .oly-hud-erlebnis .sk.kalt .imb i{background:var(--kalt)}
 .oly-hud-erlebnis .sk.kalt .na b{color:var(--leise)}
 .oly-hud-erlebnis .sk svg.spk{width:100%;height:calc(1.15*var(--r));overflow:visible}
-.oly-hud-erlebnis .sk.wartet{opacity:.5}
+/* Wartende bleiben lesbar (dunkler Grund, nicht durchsichtig ueber Lava und Publikum); zurueckgenommen sind nur Bild und Name. */
+.oly-hud-erlebnis .sk.wartet{background:rgba(9,12,18,.93)}
+.oly-hud-erlebnis .sk.wartet .pw{opacity:.6}
+.oly-hud-erlebnis .sk.wartet .na b{color:var(--leise)}
 .oly-hud-erlebnis .sk.dran{box-shadow:0 0 0 1px var(--gold)}
 /* Zeitfahren (28.11.): Abstand zum Hot Seat bzw. zur Bestzeit, vorn gruen, hinten rot (wie die Blase im Bild). */
 .oly-hud-erlebnis .sk .zf-vor{color:#7fe0a0}
@@ -303,6 +318,8 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{align-self:center;background:transparent;
   padding-top:calc(13.6*var(--r));padding-bottom:calc(3.2*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-klein] #p2 .arenaHaupt{padding-top:calc(8*var(--r))}
+/* Fechten (22.12.): die Leinwand steht direkt unter dem Stand (die Gefecht-Tafel sitzt an ihrem oberen Rand); der freie Rest liegt unten. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-disc="fechten"] #p2 .arenaHaupt{align-self:start}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.scoreline,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hpbars,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hud-kopf,
@@ -320,6 +337,10 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbug,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bahnhud,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand{display:none!important}
+/* FOKUSZEILE (23.12., nur Testansicht): sie stand rechtsbuendig in derselben Hoehe wie die Bedienleiste und lag dahinter („Kein Fokus“
+   abgeschnitten). Jetzt links im freien Platz neben der Leiste; ein langer Fokus-Name endet mit Punkten statt darunter zu laufen. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile{justify-content:flex-start;justify-self:start;align-self:start;max-width:26%;margin:0 0 0 calc(.8*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.fokuszeile #fokustext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* STEUERLEISTE OBEN (07.12.): die EINE Bedienleiste des Motors sitzt in der obersten Leiste der Buehne, rechts neben „Du steuerst“
    (ArenaHudErlebnis zieht den Knoten dorthin um, ArenaVollflaecheBuehne haelt den Platz `.oly-arena-buehne-bedien`). Der Platz liegt ausserhalb
    von `.oly-battle-arena`, deshalb tragen die Regeln hier ihre Farben und Masse selbst (Pixel wie die Leiste, Hoehe 34 px in 56 px). */
@@ -341,6 +362,14 @@
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart){background:var(--gold);border-color:var(--gold);color:#17120a;min-width:92px;padding:0 16px;font-size:15px}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart):hover{background:#f6d27c;border-color:#f6d27c}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn[aria-pressed="true"]{border-color:rgba(240,195,90,.55)}
+/* Motor-Leiste (Climbing): Die Regeln der battle-mode.css gelten hier oben nicht, deshalb stehen die Doppel (Start, Tempo, Stand, Spieler, Filter) und
+   die Kamera nackt da („KameraK“). Wie in der Arena bleibt nur die Kamera, mit abgesetztem Tastenkürzel (Spieltest 22.12.). */
+.oly-arena-buehne-bedien .hud-bedien{display:flex;align-items:center;gap:4px}
+.oly-arena-buehne-bedien .hud-bedien>[data-hud-aktion]:not([data-hud-aktion="kamera"]){display:none}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .hud-tb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--linie);
+  background:rgba(255,255,255,.04);color:var(--tinte);font:700 14px/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .hud-tb.an{color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .hud-tb kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
 /* Finale in Echtzeit: eine Zeile in der Leiste. */
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien #finaleschalter{max-width:none;font-size:13px;letter-spacing:.05em}
 /* Reiter des HUD (Spieltag, Tabelle, Leistung, Spieler, HUD, Vollbild, Tasten): Symbol, Name, Kuerzel in einer Zeile. */
@@ -438,9 +467,19 @@
    .oly-arena-fortsetzung die Szene fort, statt leere Buehne zu zeigen. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.arenaHaupt{position:relative;z-index:1;background:transparent}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.oly-arena-fortsetzung{
-  position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
-  filter:blur(calc(.55*var(--r))) saturate(.9);transform:scale(1.04);transform-origin:center}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{box-shadow:0 0 calc(1.2*var(--r)) rgba(0,0,0,.35)}
+  position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);z-index:0;pointer-events:none;display:block;
+  filter:blur(calc(.3*var(--r))) saturate(.95)}
+/* KEINE KANTE (23.12.): die Fortsetzung liegt deckungsgleich unter der Leinwand (nicht mehr per scale vergroessert, der
+   Ueberstand oben faengt den Unschaerfe-Saum), und die Leinwand blendet oben und unten weich in sie aus. Links und rechts
+   nur, wenn sie schmaler als die Buehne ist (data-hud-rand-seite, ArenaHudErlebnis). */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{
+  --rand:calc(2.2*var(--r));
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-rand-seite] #p2 .arenaraum>#cv{
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent),linear-gradient(to right,transparent,#000 var(--rand),#000 calc(100% - var(--rand)),transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
 /* Spielerkarten aus (Taste S): nur die Spalten, Stand/Band/Top-3/Leiste bleiben. */
 .oly-hud-erlebnis.ohne-karten .kol{display:none!important}
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus mittig am OBEREN RAND der
@@ -515,6 +554,9 @@
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .muted,
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .eyebrow{display:none}
 :root[data-oly-arena-voll="1"] body .foundation-action-feedback.is-toast .foundation-ai-preseason-copy{gap:0}
+/* Nach dem Spielende (23.12.) verdeckte "Spieltag wird gewertet" die Kopfleiste. Dort steht der Endknopf, der das selbst sagt. */
+:root[data-oly-arena-voll="1"][data-oly-arena-endknopf] body .foundation-action-feedback.is-toast[data-busy-key="matchday-auto-run-execute"]{display:none}
+:root[data-oly-wertung-laeuft] .oly-spielende-weiter[data-aktion="wertung"] .sw-haupt small::after{content:" · wird noch gewertet …"}
 /* MINI-DM: Teamkarten (120 px) und Paarungsliste (93 px) standen UNTER dem Fenster (Aufnahme 29.11.: Leinwand 232-1033, Teams ab 1045,
    Paarungen bis 1272 bei 1080 Hoehe) und waren nicht erreichbar, obwohl das HUD auf „der Stand steht auf der Buehne darunter“
    verwies. Jetzt hat die Leinwand die Hoehe, die neben einer schlanken Teamzeile bleibt; die Paarungsliste (Runde 1-6) steht
@@ -527,7 +569,16 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
   display:flex;align-items:baseline;justify-content:space-between;gap:calc(.5*var(--r));padding:calc(.35*var(--r)) calc(.7*var(--r));text-align:left}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-eck{display:none}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em{display:inline;margin-left:.4em}
+/* Kurze Karte (22.12.): Kuerzel, Punkte, Kaempfer. Name, Stand, Zustand und Rundenangabe stehen im Hover, sonst schnitt die Zeile ab. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-name,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hpwrap,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-hplabel,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-status,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-delta{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kurz{display:block;flex:none;font-weight:700;letter-spacing:.04em}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte{flex:none;white-space:nowrap}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-kaempfer{flex:1;min-width:0;margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
 /* Mini-DM: Ticker und Rundenliste erscheinen nach dem ersten Aufdecken UNTER dem Fenster (1262 und 1415 bei 1080, Aufnahme 29.11.);
    der Ticker steht im Blatt „Verlauf“ (Taste 4), die Rundenliste im Verlauf des Tickers. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTicker,
@@ -592,6 +643,8 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 :is(#mdffaEndstandKopf,#mdffaEndstand){display:none}
 /* Mittelfeld der Anzeigetafel: lange Format-Titel ("BASKETBALL · MANNSCHAFTSSPIEL") werden nicht mehr gekappt. */
 .oly-hud-erlebnis .mi .dn{letter-spacing:.09em}
+/* 23.12.: „BATTLE ARENA · TEST · MANNSCHAFTSSPIEL“ war auch damit breiter als das Mittelfeld (abgeschnitten). Lange Titel brechen um. */
+.oly-hud-erlebnis .mi .dn{justify-content:center;max-width:100%;padding:0 calc(.4*var(--r));white-space:normal;text-align:center;line-height:1.1}
 
 /* GROESSER ALS 100 % (13.12., H3b, docs/design/arena-hud-groesser-h3b): Karten, Stand und Fussleiste fuellen schon bei 100 % die volle
    Breite. Ab > 100 % (Attribut data-hud-gross, von ArenaHudErlebnis gesetzt) wird deshalb umgebrochen statt nur eingepasst:
@@ -615,6 +668,9 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.3*var(--r))}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .por{display:none}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.2*var(--r))}
+/* Ohne Namen braucht die enge Karte auch hier die Bilder, sonst stünden nur Zahlen da. */
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen .por{display:block}
 
 /* ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
    Rangband unter dem Stand (statt der Impact-Balken), Karten nach Platz mit Zeit gross und Impact klein, drei Messungen auf der Fokuskarte. */

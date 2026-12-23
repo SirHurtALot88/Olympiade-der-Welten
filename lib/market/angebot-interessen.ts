@@ -12,6 +12,7 @@
  * Wirkung auf den Preis: `verkaeuferPreis` (angebot-preis.ts) reicht `nachfrage` und `wechselwunsch` an den Richtpreis der Abloese weiter (dort gelten Untergrenze und Deckel), Wunsch, Schmerzgrenze und
  * Gegenangebot rechnen dann wie immer vom neuen Richtpreis aus. Die Faktoren stehen NIE in der Verkaufs-Ansicht der eigenen Spieler (kein Kaeufer), nur im Kaufangebot.
  */
+import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
@@ -41,7 +42,7 @@ export const INTERESSEN = {
   spielraumRivale: 0.85,
 } as const;
 
-export type InteressenGrund = { art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz"; text: string };
+export type InteressenGrund = { art: "mitbieter" | "rivale" | "wechselwunsch" | "ehrgeiz" | "wichtigkeit"; text: string };
 
 export type Interessen = {
   /** Echte andere Interessenten (0 bis `mitbieterMax`). */
@@ -64,18 +65,27 @@ export const KEINE_INTERESSEN: Interessen = { mitbieter: 0, rivale: false, wechs
 const r4 = (wert: number) => Math.round(wert * 10000) / 10000;
 
 /** Der Satz zu den Mitbietern, ohne Zahl ueber zwei (ein Spieler ist begehrt, nicht „7 Teams“). */
-export function mitbieterSatz(anzahl: number): string | null {
+export function mitbieterSatz(anzahl: number, pr: Pronomen = pronomen("m")): string | null {
   if (anzahl <= 0) return null;
-  if (anzahl === 1) return "Ein anderer Klub fragt auch nach ihm.";
-  if (anzahl === 2) return "Zwei andere Klubs fragen nach ihm.";
-  return "Mehrere Klubs wollen ihn.";
+  if (anzahl === 1) return `Ein anderer Klub fragt auch nach ${pr.ihm}.`;
+  if (anzahl === 2) return `Zwei andere Klubs fragen nach ${pr.ihm}.`;
+  return `Mehrere Klubs wollen ${pr.ihn}.`;
+}
+
+/** Die Saetze zum Wechselwunsch nach dem Geschlecht des Spielers (er/sie/es). */
+export function wechselSaetze(pr: Pronomen = pronomen("m")) {
+  return {
+    unzufrieden: `${pr.Er} ist unzufrieden und denkt an einen Wechsel.`,
+    willWeg: `${pr.Er} will weg und nicht mehr verlängern.`,
+    ehrgeiz: `${pr.Er} will noch um etwas spielen, nicht im Tabellenkeller.`,
+  };
 }
 
 export const RIVALE_SATZ = "Verkauft wird ungern an einen alten Rivalen, das kostet extra.";
 export const RIVALE_STARK_SATZ = "Ausgerechnet an euch? Die alte Feindschaft treibt den Preis.";
-export const WECHSEL_UNZUFRIEDEN_SATZ = "Er ist unzufrieden und denkt an einen Wechsel.";
-export const WECHSEL_WILL_WEG_SATZ = "Er will weg und nicht mehr verlängern.";
-export const EHRGEIZ_SATZ = "Er will noch um etwas spielen, nicht im Tabellenkeller.";
+export const WECHSEL_UNZUFRIEDEN_SATZ = wechselSaetze().unzufrieden;
+export const WECHSEL_WILL_WEG_SATZ = wechselSaetze().willWeg;
+export const EHRGEIZ_SATZ = wechselSaetze().ehrgeiz;
 
 /** Wie viele andere Teams ECHT nach dem Spieler fragen (ohne den Kaeufer): KI-Gebote der Saison plus offene Angebote anderer Teams. */
 export function mitbieterFuer(gameState: Pick<GameState, "season" | "seasonState">, eingabe: { kaeuferTeamId: string; verkaeuferTeamId: string; playerId: string }): number {
@@ -120,7 +130,8 @@ export function interessenFuer(gameState: GameState, eingabe: { kaeuferTeamId: s
   const gruende: InteressenGrund[] = [];
   const mitbieter = mitbieterFuer(gameState, eingabe);
   let nachfrage = Math.min(INTERESSEN.nachfrageMax, 1 + INTERESSEN.mitbieterJe * mitbieter);
-  const satz = mitbieterSatz(mitbieter);
+  const pr = pronomen(gameState.players.find((p) => p.id === eingabe.playerId));
+  const satz = mitbieterSatz(mitbieter, pr);
   if (satz) gruende.push({ art: "mitbieter", text: satz });
 
   const wert = beziehung(eingabe.verkaeuferTeamId, eingabe.kaeuferTeamId);
@@ -133,9 +144,9 @@ export function interessenFuer(gameState: GameState, eingabe: { kaeuferTeamId: s
 
   const wechsel = wechselDesSpielers(gameState, eingabe.verkaeuferTeamId, eingabe.playerId);
   const wechselwunsch = wechsel === "willWeg" ? INTERESSEN.willWeg : wechsel === "unzufrieden" ? INTERESSEN.unzufrieden : wechsel === "ehrgeiz" ? INTERESSEN.ehrgeiz : 1;
-  if (wechsel === "willWeg") gruende.push({ art: "wechselwunsch", text: WECHSEL_WILL_WEG_SATZ });
-  else if (wechsel === "unzufrieden") gruende.push({ art: "wechselwunsch", text: WECHSEL_UNZUFRIEDEN_SATZ });
-  else if (wechsel === "ehrgeiz") gruende.push({ art: "ehrgeiz", text: EHRGEIZ_SATZ });
+  if (wechsel === "willWeg") gruende.push({ art: "wechselwunsch", text: wechselSaetze(pr).willWeg });
+  else if (wechsel === "unzufrieden") gruende.push({ art: "wechselwunsch", text: wechselSaetze(pr).unzufrieden });
+  else if (wechsel === "ehrgeiz") gruende.push({ art: "ehrgeiz", text: wechselSaetze(pr).ehrgeiz });
 
   const spielraumFaktor = Math.max(INTERESSEN.spielraumMin, 1 - INTERESSEN.spielraumJeMitbieter * mitbieter) * (rivale ? INTERESSEN.spielraumRivale : 1);
   return {

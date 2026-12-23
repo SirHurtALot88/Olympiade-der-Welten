@@ -1,5 +1,6 @@
 "use client";
 
+import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -24,7 +25,6 @@ import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/lega
 // Route den Guard bekommt. So gilt schlicht: hier erreicht kein roher Code die Anzeige.
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
-import { resolveFirstOpenFormPickCell } from "@/lib/foundation/resolve-first-open-form-cell";
 
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -36,7 +36,9 @@ import {
   type FoundationRoomContext,
 } from "@/lib/room/foundation-room-context-client";
 import { fasseSammelAbgabeZusammen, type SammelAbgabeAntwort } from "@/lib/lineups/sammel-aufstellung-abgabe";
-import { erzeugeEntwurfGedaechtnis } from "@/lib/lineups/entwurf-gedaechtnis";
+import { erzeugeEntwurfGedaechtnis, type EntwurfOrt, type GemerkterEntwurf } from "@/lib/lineups/entwurf-gedaechtnis";
+import { entwurfAbdruck, liesAusAblage, merkeInAblage, vergissInAblage } from "@/lib/lineups/entwurf-ablage";
+import { istAbgabeFest } from "@/lib/lineups/matchday-lineup-lock";
 import { istEigenerEntwurf, mischeSammelAbgabe } from "@/lib/lineups/sammel-abgabe-mischung";
 import { getFatiguePerformancePenaltyPercent, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import {
@@ -55,6 +57,7 @@ import {
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
 import { calculatePerPlayerFormModifier } from "@/lib/lineups/legacy-lineup-modifiers";
+import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
 import { describeLineupRosterShortfall, isLineupArenaReady } from "@/lib/lineups/lineup-roster-shortfall";
 import { applyPlannedFormCardsToModifiers } from "@/lib/foundation/form-board-plan-service";
 import {
@@ -144,7 +147,7 @@ import {
 } from "@/lib/lineups/lineup-audit";
 
 // Perf/DX (#57): these three sub-views are each only rendered behind a single
-// runtime condition (newLook flag, formBoard tab, focusV2 variant) — never all
+// runtime condition (newLook flag, focusV2 variant) — never all
 // at once. Lazy-loading them keeps LegacyLineupLabClient's own dev compile
 // graph from dragging in ~3.7k lines of sibling UI that a given session may
 // never touch. ssr:false is safe: none of the three read window/document at
@@ -161,11 +164,6 @@ const EinsatzlisteModern = dynamic(() => import("@/app/foundation/legacy-lineup-
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="lineup" label="Taktik wird geladen…" />,
 });
-const FormBoardPanel = dynamic(() => import("@/app/foundation/legacy-lineup-lab/FormBoardPanel"), {
-  ssr: false,
-  loading: () => <FoundationPanelSkeleton variant="lineup" label="Formplan wird geladen…" />,
-});
-
 type LabOptions = {
   saves: Array<{ id: string; name: string; status: string }>;
   seasons: Array<{ id: string; name: string; year: number; status: string }>;
@@ -224,6 +222,7 @@ type PreviewResponse = {
 
 type FormCardPlanResponse = {
   plans?: FormCardPlanRecord[];
+  saveVersion?: number | null;
   errors?: string[];
   warnings?: string[];
   error?: string;
@@ -351,13 +350,11 @@ type LegacyLineupLabClientProps = {
   defaultTeamId?: string;
   highlightMissingSlots?: boolean;
   focusMissingRequestKey?: string | null;
-  initialDraftBoardView?: "lineup" | "formBoard" | "formBilanz";
-  draftBoardView?: "lineup" | "formBoard" | "formBilanz";
-  onDraftBoardViewChange?: (view: "lineup" | "formBoard" | "formBilanz") => void;
-  /** Form-Bilanz (29.11.): wird anstelle von Einsatzliste und Formplan gezeigt, solange der Reiter "formBilanz" aktiv ist; der Client bleibt gemountet (Entwurf bleibt). */
+  draftBoardView?: "lineup" | "formBilanz";
+  onDraftBoardViewChange?: (view: "lineup" | "formBilanz") => void;
+  /** Form-Bilanz (29.11.): wird anstelle der Einsatzliste gezeigt, solange der Reiter "formBilanz" aktiv ist; der Client bleibt gemountet (Entwurf bleibt). */
   formBilanzSlot?: ReactNode;
   shellControlledDraftBoardView?: boolean;
-  onDraftBoardViewApplied?: () => void;
   activeOwnerId?: string | null;
   manageableTeamIds?: string[];
   onTeamChange?: (teamId: string) => void;
@@ -380,6 +377,7 @@ type LegacyLineupLabClientProps = {
     matchdayId: string;
     teamId: string;
     plans: FormCardPlanRecord[];
+    saveVersion?: number | null;
   }) => void;
   onOpenArena?: (payload: {
     saveId: string;
@@ -389,6 +387,7 @@ type LegacyLineupLabClientProps = {
   }) => void;
   onOpenNachDemSpieltag?: () => void;
   onOpenTeamForderungen?: () => void;
+  onOpenTeam?: (teamId: string) => void;
   roomContext?: FoundationRoomContext | null;
 };
 
@@ -852,19 +851,6 @@ function getFormCardEffectiveValue(
   return kartenEffekt(card, disciplineColor, regeln).alle;
 }
 
-function formatFormPlanImpact(
-  primary: LegacyFormCardOption | null,
-  secondary: LegacyFormCardOption | null,
-  disciplineColor?: LegacyFormCardOption["color"] | null,
-  regeln?: FormMoralRegeln | null,
-) {
-  const impact = getFormCardEffectiveValue(primary, disciplineColor, regeln) + getFormCardEffectiveValue(secondary, disciplineColor, regeln);
-  const zusatz = kartenEffekt(primary, disciplineColor, regeln).traegerZusatz + kartenEffekt(secondary, disciplineColor, regeln).traegerZusatz;
-  const zusatzText = Math.abs(zusatz) >= 0.05 ? ` (${zusatz > 0 ? "+" : ""}${formatScore(zusatz)} Farbträger)` : "";
-  if (Math.abs(impact) < 0.05) return `±0${zusatzText}`;
-  return `${impact > 0 ? "+" : ""}${formatScore(impact)}${zusatzText}`;
-}
-
 function sortFormCardsForDiscipline(cards: LegacyFormCardOption[], disciplineColor?: LegacyFormCardOption["color"] | null) {
   return [...cards].sort((left, right) => {
     const leftPriority = disciplineColor && left.color === disciplineColor ? -1 : formCardColorOrder.indexOf(left.color);
@@ -976,19 +962,6 @@ function formatTeamPowerOptionLabel(
   const sign = isDebuffEffect ? "-" : "+";
   const debuffHint = isDebuffEffect ? " · wirkt gegen Gegner, nicht auf deinen Score" : "";
   return `${power.label} · ${getTeamPowerEffectLabel(power)} · ${getTeamPowerCategoryLabel(power.category)} · ${sign}${formatDecimalScore(effectiveModifier, 1)}%${effectiveExtra ? ` +${formatDecimalScore(effectiveExtra, 1)}% Extra` : ""}${attributeFit ? ` · Fit ${attributeFit > 0 ? "+" : ""}${formatDecimalScore(attributeFit, 1)}% (${formatTeamPowerAttributeTags(power)})` : ` · Tags ${formatTeamPowerAttributeTags(power)}`} · ${power.chargesRemaining}/${power.chargesTotal} · ${source}${isFit ? "" : " · Off-Fit"}${debuffHint}`;
-}
-
-function formatModifierSourceLabel(source: LegacyModifierSourceSummary | null | undefined) {
-  if (!source) {
-    return "Quelle fehlt";
-  }
-  if (source.selectionStatus === "missing_source") {
-    return "Quelle fehlt";
-  }
-  if (source.effectStatus === "pending_source") {
-    return "Auswahl bereit · Effekt offen";
-  }
-  return "Bereit";
 }
 
 function buildDraftStateFromAiPreview(preview: AiLegacyLineupPreview) {
@@ -1103,6 +1076,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   const [isBusy, setIsBusy] = useState(false);
   // Abgabe laeuft: Sofort-Rueckmeldung am Knopf + Doppelklick-Schutz (der Ref greift noch vor dem naechsten Render).
   const [isSavingLineup, setIsSavingLineup] = useState(false);
+  // Solange die Rueckfrage "Aufstellung abgeben?" offen ist, speichert noch nichts: Kopf und Knopf sagen dann nicht "Speichert …".
+  const [abgabeWartetAufJa, setAbgabeWartetAufJa] = useState(false);
+  /** Wohin der nicht abgegebene Entwurf gemerkt wird und welchem Server-Stand er widerspricht (Neuladen, `entwurf-ablage.ts`). */
+  const entwurfAblageRef = useRef<{ ort: EntwurfOrt; basisStand: string; basisAbdruck: string } | null>(null);
   const speichertAbgabeRef = useRef(false);
   // Eigener Riegel statt `isBusy` (F14/#43): die Sammel-Abgabe laeuft ueber MEHRERE Teams und darf
   // die Bedienung des gerade geoeffneten Teams nicht mitsperren.
@@ -1152,11 +1129,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   const [draggedActivePlayerId, setDraggedActivePlayerId] = useState<string | null>(null);
   const [focusedDisciplineSide, setFocusedDisciplineSide] = useState<"d1" | "d2">("d1");
   const [activeMissingHighlightKey, setActiveMissingHighlightKey] = useState<string | null>(null);
-  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">(
-    props.draftBoardView ?? props.initialDraftBoardView ?? "lineup",
+  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBilanz">(
+    props.draftBoardView ?? "lineup",
   );
   const draftBoardView = props.draftBoardView ?? internalDraftBoardView;
-  const setDraftBoardView = (view: "lineup" | "formBoard" | "formBilanz") => {
+  const setDraftBoardView = (view: "lineup" | "formBilanz") => {
     props.onDraftBoardViewChange?.(view);
     if (props.draftBoardView == null) {
       setInternalDraftBoardView(view);
@@ -1166,27 +1143,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   useEffect(() => {
     if (props.draftBoardView) {
       setInternalDraftBoardView(props.draftBoardView);
-    } else if (props.initialDraftBoardView) {
-      setInternalDraftBoardView(props.initialDraftBoardView);
     }
-  }, [props.draftBoardView, props.initialDraftBoardView]);
-
-  useEffect(() => {
-    if (props.initialDraftBoardView === "formBoard") {
-      pendingFormBoardFocusRef.current = true;
-    }
-  }, [props.initialDraftBoardView]);
+  }, [props.draftBoardView]);
 
   const [formCardPlanPendingKey, setFormCardPlanPendingKey] = useState<string | null>(null);
-  const [activeFormPickCell, setActiveFormPickCell] = useState<{
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    slot: "primary" | "secondary";
-    disciplineId: string | null;
-    disciplineColor: LegacyFormCardOption["color"] | null;
-  } | null>(null);
   const formCardPlanSaveTimerRef = useRef<number | null>(null);
-  const pendingFormBoardFocusRef = useRef(false);
   const pendingFormCardPlanRef = useRef<{
     matchdayId: string;
     disciplineSide: "d1" | "d2";
@@ -1649,7 +1610,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           injuryStatus: player.injuryStatus ?? null,
           injuryRiskLabel: player.injuryRiskLabel ?? null,
           availabilityBlocker: player.availabilityBlocker ?? null,
-          ...(player.gesperrt ? { gesperrt: true } : {}),
+          ...(player.gesperrt ? { gesperrt: true, ...(player.gesperrt.grund === "neuzugang" ? { neuzugang: true } : {}) } : {}),
           demands: (demandMap.get(player.id) ?? []).map((demand) => ({
             demandId: demand.demandId,
             label: demand.label,
@@ -1727,6 +1688,16 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   );
   const isTeamManagementLocked = isFoundationTeamManagementLocked(params.teamId, props.manageableTeamIds);
   const isReadOnly = sourceReadOnly || isTeamManagementLocked;
+  /** Abgegeben oder gewertet: nichts mehr ändern (der Server lehnt es ohnehin ab). */
+  const abgabeFest = istAbgabeFest(draft, context?.existingDraft);
+  // Nicht abgegebene Aufstellung in der Browser-Ablage halten, damit sie das Neuladen übersteht.
+  useEffect(() => {
+    const stand = entwurfAblageRef.current;
+    if (!stand) return;
+    const jetzt: GemerkterEntwurf = { selections, captains, modifiers, teamIntensity };
+    if (abgabeFest || entwurfAbdruck(jetzt) === stand.basisAbdruck) vergissInAblage(stand.ort);
+    else merkeInAblage(stand.ort, jetzt, stand.basisStand);
+  }, [selections, captains, modifiers, teamIntensity, abgabeFest]);
   const selectedMatchdayOption = useMemo(
     () => options.matchdays.find((matchday) => matchday.id === params.matchdayId) ?? null,
     [options.matchdays, params.matchdayId],
@@ -1824,10 +1795,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     };
     return { d1: buildSide("d1"), d2: buildSide("d2") };
   }, [context?.formCards, modifiers]);
-  const usedFormCards = useMemo(
-    () => sortFormCardsForDiscipline((context?.formCards ?? []).filter((card) => card.isUsed)),
-    [context?.formCards],
-  );
   const formCardPlanByKey = useMemo(() => {
     const map = new Map<string, FormCardPlanRecord>();
     for (const plan of context?.formCardPlans ?? []) {
@@ -1835,68 +1802,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }
     return map;
   }, [context?.formCardPlans]);
-  const plannedFormCardIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const plan of context?.formCardPlans ?? []) {
-      if (plan.primaryFormCardId) set.add(plan.primaryFormCardId);
-      if (plan.secondaryFormCardId) set.add(plan.secondaryFormCardId);
-    }
-    return set;
-  }, [context?.formCardPlans]);
-  const formPlanOpenCells = useMemo(() => {
-    let count = 0;
-    for (const entry of context?.seasonDisciplineSchedule ?? []) {
-      for (const disciplineSide of ["d1", "d2"] as const) {
-        const slot = disciplineSide === "d1" ? entry.discipline1 : entry.discipline2;
-        if (!slot) continue;
-        const plan = formCardPlanByKey.get(`${entry.matchdayId}:${disciplineSide}`);
-        if (!plan?.primaryFormCardId && !plan?.secondaryFormCardId) {
-          count += 1;
-        }
-      }
-    }
-    return count;
-  }, [context?.seasonDisciplineSchedule, formCardPlanByKey]);
-
-  useEffect(() => {
-    if (draftBoardView !== "formBoard" || !context || !pendingFormBoardFocusRef.current) {
-      return;
-    }
-    const firstOpenCell = resolveFirstOpenFormPickCell({
-      schedule: context.seasonDisciplineSchedule ?? [],
-      formCardPlanByKey,
-      currentMatchdayId: params.matchdayId,
-      getFormCardColorForCategory,
-    });
-    if (firstOpenCell) {
-      setActiveFormPickCell(firstOpenCell);
-      window.requestAnimationFrame(() => {
-        document
-          .querySelector(
-            `[data-form-board-cell-id="${firstOpenCell.matchdayId}:${firstOpenCell.disciplineSide}:${firstOpenCell.slot}"]`,
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-    }
-    pendingFormBoardFocusRef.current = false;
-    props.onDraftBoardViewApplied?.();
-  }, [context, draftBoardView, formCardPlanByKey, params.matchdayId, props.onDraftBoardViewApplied]);
-
-  const formDeckCards = useMemo(
-    () =>
-      sortFormCardsForDiscipline(context?.formCards ?? []).map((card) => ({
-        ...card,
-        isReserved: plannedFormCardIds.has(card.id),
-      })),
-    [context?.formCards, plannedFormCardIds],
-  );
-  const formCardCounts = useMemo(() => {
-    const cards = context?.formCards ?? [];
-    return {
-      positiveAvailable: cards.filter((card) => card.value > 0 && !card.isUsed).length,
-      negativeAvailable: cards.filter((card) => card.value < 0 && !card.isUsed).length,
-    };
-  }, [context?.formCards]);
+  const minuskarten = useMemo(() => {
+    const gs = context?.gameState;
+    if (!gs || !context?.teamId) return null;
+    const heute = params.matchdayId === gs.matchdayState.matchdayId;
+    const frist = minuskartenFristFuer(gs, context.teamId, heute ? { heuteModifiers: modifiers } : undefined);
+    const hinweis = minuskartenHinweis(frist);
+    return hinweis ? { hinweis, pflicht: (frist?.heutePflicht ?? 0) > 0 } : null;
+  }, [context?.gameState, context?.teamId, params.matchdayId, modifiers]);
   const teamLogoUrl = useMemo(
     () =>
       context?.team
@@ -2700,7 +2613,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         Boolean(playerRow?.activePlayerId) &&
         playerRow?.activePlayerId === captainActivePlayerId;
       const badges = [
-        isCaptain ? "Captain" : null,
+        isCaptain ? "Kapitän" : null,
         teamScore?.formCardStatus === "ready" && (teamScore.formCardModifier ?? 0) !== 0 ? "Formkarte" : null,
         (entry.mutatorPpsBonus ?? 0) > 0 || (entry.mutatorScoreBonus ?? 0) > 0 ? "Mutator" : null,
         (playerRow?.appearances ?? 0) > 0 ? "Fatigue" : null,
@@ -2764,7 +2677,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       nextWarnings.push(...resolvedPreview.validation.warnings);
     }
     if (captainBudgetExceeded) {
-      nextWarnings.push(`Captain-Limit ueberschritten: ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
+      nextWarnings.push(`Kapitäns-Limit überschritten: ${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit}`);
     }
     if (captains.d1 && !slots.some((slot) => slot.disciplineSide === "d1" && selections[slot.key] === captains.d1)) {
       nextWarnings.push("Captain D1 ohne Slotspieler");
@@ -3015,7 +2928,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       },
       {
         key: "captains",
-        label: "Captain",
+        label: "Kapitän",
         detail: `${captainSeasonUsedWithDraft}/${captainSeasonLimit} Saison · ${captainDraftRemaining} übrig`,
         status: captainBudgetExceeded ? "blocked" : captains.d1 || captains.d2 ? "done" : "open",
       },
@@ -3104,14 +3017,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     if (captainBudgetExceeded) {
       chips.push({
         key: "captain-budget",
-        label: "Captain-Limit",
+        label: "Kapitäns-Limit",
         detail: `${captainUsedBeforeCurrentDraft + captainDraftUsedCount}/${captainSeasonLimit} genutzt`,
         tone: "blocked",
       });
     } else if (!captains.d1 || !captains.d2) {
       chips.push({
         key: "captain-open",
-        label: !captains.d1 && !captains.d2 ? "Captains offen" : !captains.d1 ? `${d1Label} Captain offen` : `${d2Label} Captain offen`,
+        label: !captains.d1 && !captains.d2 ? "Kapitäne offen" : !captains.d1 ? `${d1Label} Kapitän offen` : `${d2Label} Kapitän offen`,
         detail: "optional, aber oft ein sauberer Gratis-Boost",
         tone: "warning",
       });
@@ -3226,8 +3139,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         duplicateSelectionIds,
         moraleDecisionsByActivePlayerId,
         activeSlotKey: activeSlot?.key ?? null,
+        verletzungsQuote: context?.verletzungsQuote,
       }),
-    [activeSlot?.key, duplicateSelectionIds, moraleDecisionsByActivePlayerId, playerOptions, rosterCardByActivePlayerId, selections, slotPreviewByKey, slots],
+    [activeSlot?.key, context?.verletzungsQuote, duplicateSelectionIds, moraleDecisionsByActivePlayerId, playerOptions, rosterCardByActivePlayerId, selections, slotPreviewByKey, slots],
   );
   const slotRoleAttributesByKey = useMemo(() => {
     return new Map(
@@ -3298,7 +3212,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (captains[disciplineSide] && !sideSlots.some((slot) => selections[slot.key] === captains[disciplineSide])) {
         next[disciplineSide].push({
           tone: "blocked",
-          label: "Captain ohne Slot",
+          label: "Kapitän ohne Slot",
           detail: "Captain ist gesetzt, aber nicht in dieser Diszi aufgestellt.",
         });
       }
@@ -3422,7 +3336,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         detail: `Nach ${d2Label}-Stärke sortiert.`,
       },
       captain: {
-        label: "Captain",
+        label: "Kapitän",
         detail: "Captain-Wert, Forderungen und Slot-Score zuerst.",
       },
       fatigue: {
@@ -3491,7 +3405,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const riskLabel = blockReason
       ? "blockiert"
       : isElevatedFatigue(option.fatigueCount)
-        ? formatFatigueImpactDetail(option.fatigueCount)
+        ? formatFatigueImpactDetail(option.fatigueCount, context?.verletzungsQuote)
         : projected.warnings[0]
           ? "Hinweis"
           : "niedrig";
@@ -3499,7 +3413,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return {
       slotLabel: `${slot.disciplineSide.toUpperCase()}-${slot.slotIndex + 1}`,
       playerName: option.name,
-      roleLabel: role?.label ?? "Standard",
+      roleLabel: rollenName(role?.label ?? "Standard"),
       projectedScore: projected.totalProjected,
       currentProjected,
       scoreDelta,
@@ -3515,7 +3429,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         relevantDemands.length > 0
           ? relevantDemands
               .slice(0, 2)
-              .map((demand) => (demand.label === "Captain-Rolle" ? "Captain-Wunsch" : `Wunsch ${slot.disciplineName}`))
+              .map((demand) => (demand.label === "Captain-Rolle" ? "Kapitäns-Wunsch" : `Wunsch ${slot.disciplineName}`))
               .join(" · ")
           : null,
     };
@@ -3805,7 +3719,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         setActiveSlotKey(null);
         setRecentlyAssignedSlotKey(null);
         setActiveMissingHighlightKey(null);
-        setActiveFormPickCell(null);
       }
       /**
        * GEMELDET VON CHRIS: die Einsatzliste laedt „einfach minutenlang".
@@ -3836,18 +3749,30 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
        * gemerkten Entwurf gewinnt der gespeicherte Draft vom Server; beim ERSTEN Oeffnen ist das
        * immer der Fall, und nach jedem Schreibvorgang wieder (siehe `vergiss`/`vergissAlles`).
        */
-      const gewaehlt = entwurfGedaechtnisRef.current.waehleBeimLaden(
-        { ...payload.params, source: payload.source },
-        {
-          selections: nextSelections,
-          captains: nextCaptains,
-          modifiers: applyPlannedFormCardsToModifiers(
-            payload.context,
-            normalizeLineupModifiers(payload.context?.existingDraft?.modifiers),
-          ),
-          teamIntensity: "normal",
-        },
-      );
+      const vomServer: GemerkterEntwurf = {
+        selections: nextSelections,
+        captains: nextCaptains,
+        modifiers: applyPlannedFormCardsToModifiers(
+          payload.context,
+          normalizeLineupModifiers(payload.context?.existingDraft?.modifiers),
+        ),
+        teamIntensity: "normal",
+      };
+      const ort: EntwurfOrt = { ...payload.params, source: payload.source };
+      const basisStand = payload.context?.existingDraft?.updatedAt ?? "";
+      entwurfAblageRef.current = payload.context ? { ort, basisStand, basisAbdruck: entwurfAbdruck(vomServer) } : null;
+      // Nach einem Neuladen ist das Gedaechtnis leer: dann gilt der in der Browser-Ablage gemerkte, nicht abgegebene Entwurf.
+      const kader = payload.context?.gameState?.rosters ?? props.embeddedGameState?.rosters;
+      const ausAblage =
+        kader && !istAbgabeFest(payload.context?.existingDraft)
+          ? liesAusAblage(ort, basisStand, new Set(kader.filter((zeile) => zeile.teamId === payload.params.teamId).map((zeile) => zeile.id)))
+          : null;
+      const gewaehlt = entwurfGedaechtnisRef.current.waehleBeimLaden(ort, ausAblage ?? vomServer);
+      if (ausAblage && gewaehlt.herkunft === "ablage" && entwurfAbdruck(ausAblage) !== entwurfAbdruck(vomServer)) {
+        // Der gespeicherte Stand auf dem Server ist damit nicht mehr das, was zu sehen ist: erst wieder abgeben.
+        setDraft(null);
+        setMessage("Deine noch nicht abgegebene Aufstellung ist wieder da.");
+      }
       setSelections(gewaehlt.entwurf.selections);
       setTeamIntensity(gewaehlt.entwurf.teamIntensity);
       setCaptains(gewaehlt.entwurf.captains);
@@ -3997,8 +3922,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       saved = await saveEntries(
         entries,
         lineupMiniAudit.status === "warning"
-          ? "Mini-Audit mit Hinweisen bestanden. Draft gespeichert."
-          : "Mini-Audit sauber. Draft gespeichert.",
+          ? "Aufstellung gespeichert, mit Hinweisen."
+          : "Aufstellung gespeichert.",
         { skipContextReload: source === "sqlite" },
       );
     } finally {
@@ -4143,7 +4068,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock }),
+          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock }),
         });
       let response = await putLineup(false);
       let payload = (await response.json()) as {
@@ -4153,6 +4078,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         warnings?: string[];
         errors?: string[];
         error?: string;
+        confirmationRequired?: boolean;
         commitment?: { hasFormCards: boolean; hasCaptain: boolean; isEmptyCommitment: boolean };
       };
 
@@ -4164,7 +4090,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
        * Ohne Formkarte UND ohne Kapitaen wird deutlicher gefragt: das ist fast nie Absicht
        * und danach nicht mehr zu korrigieren.
        */
-      if (response.status === 409 && payload.error === "lineup_lock_confirmation_required") {
+      if (payload.confirmationRequired || payload.error === "lineup_lock_confirmation_required") {
         const commitment = payload.commitment;
         const einsatz = commitment?.isEmptyCommitment
           ? "Keine Formkarte, kein Kapitän"
@@ -4172,6 +4098,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
               commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
             ].join(" · ");
+        setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
           titel: "Aufstellung abgeben?",
           zeilen: [einsatz],
@@ -4182,6 +4109,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
             "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag nicht mehr ändern.",
           jaText: "Abgeben und festlegen",
         });
+        setAbgabeWartetAufJa(false);
         if (!confirmed) {
           setMessage("");
           setWarnings([]);
@@ -4201,6 +4129,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       // Geschrieben heisst: fuer dieses Team hat der Server jetzt die Wahrheit. Ein gemerkter
       // Entwurf duerfte sie beim naechsten Hinwechseln nicht mehr ueberdecken.
       entwurfGedaechtnisRef.current.vergiss({ ...params, source });
+      vergissInAblage({ ...params, source });
       setWarnings(payload.warnings ?? []);
       if (!options?.silent) {
         setMessage(buildLineupSaveFeedback(entriesToSave, successMessage));
@@ -4335,11 +4264,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         fetch(`/api/lineups/legacy/batch?${query.toString()}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(withRoomContextBody({ teams: stapel, confirmLock }, roomContext)),
+          body: JSON.stringify(withRoomContextBody({ teams: stapel, confirmLock, nurNachfragen: !confirmLock }, roomContext)),
         });
 
       let response = await sendeStapel(false);
       let payload = (await response.json().catch(() => ({}))) as SammelAbgabeAntwort & {
+        confirmationRequired?: boolean;
         commitments?: Array<{
           teamId: string;
           commitment?: { hasFormCards?: boolean; hasCaptain?: boolean; isEmptyCommitment?: boolean };
@@ -4356,7 +4286,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
        * Kapitaen" ist fast nie Absicht und danach nicht mehr zu korrigieren; der KI-Vorschlag
        * setzt Formkarten grundsaetzlich nicht und laesst den Kapitaen manchmal bewusst aus.
        */
-      if (response.status === 409 && payload.error === "lineup_lock_confirmation_required") {
+      if (payload.confirmationRequired || payload.error === "lineup_lock_confirmation_required") {
         /**
          * Die Liste kommt aus `commitments`, NICHT aus `stapel`: die Route legt dort genau die
          * Teams ab, die sie auch schreiben wird — Teams ohne Schreibrecht fallen vorher heraus.
@@ -4424,6 +4354,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         // Gleicher Grund wie beim Einzelweg — hier nur fuer jedes geschriebene Team.
         for (const geschriebenesTeam of zusammenfassung.gespeicherteTeamIds) {
           entwurfGedaechtnisRef.current.vergiss({ ...params, teamId: geschriebenesTeam, source });
+          vergissInAblage({ ...params, teamId: geschriebenesTeam, source });
         }
         await loadContext(params, source);
         /**
@@ -4665,7 +4596,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	      if (loadOptions?.applyToDraft) {
 	        applyAiPreviewToUiDraft(payload.preview, {
 	          confirmOnOverwrite: true,
-	          message: loadOptions.message ?? "AI-Vorschlag geladen und in die Slots uebernommen. Noch nicht gespeichert.",
+	          message: loadOptions.message ?? "KI-Vorschlag geladen und in die Slots übernommen. Noch nicht gespeichert.",
 	        });
 	      }
 	      return payload.preview;
@@ -4834,7 +4765,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         entwurfGedaechtnisRef.current.vergissAlles();
         await loadContext(params, source);
         await handleAiPreviewAllTeams();
-        setMessage(`Batch gespeichert: ${payload.summary.savedTeams} Auto-Teams lokal uebernommen.`);
+        setMessage(`Batch gespeichert: ${payload.summary.savedTeams} Auto-Teams lokal übernommen.`);
       }
     } finally {
       setIsBusy(false);
@@ -4847,7 +4778,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	      openPanel: true,
 	    });
 	    if (previewForTeam) {
-	      setMessage(`${previewForTeam.teamName}: AI-Vorschlag geladen und in die Slots uebernommen. Noch nicht gespeichert.`);
+	      setMessage(`${previewForTeam.teamName}: KI-Vorschlag geladen und in die Slots übernommen. Noch nicht gespeichert.`);
 	    }
 	  }
 
@@ -4855,6 +4786,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     previewToApply: AiLegacyLineupPreview,
     options?: { confirmOnOverwrite?: boolean; message?: string },
   ) {
+    if (festNachAbgabe()) return;
     const nextDraft = buildDraftStateFromAiPreview(previewToApply);
     const hasExistingValues = hasLineupDraftValues(selections, captains);
     const changesCurrentDraft =
@@ -4867,7 +4799,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         "Aktuelle Auswahl ersetzen? Der AI-Vorschlag fuellt nur den UI-Draft und speichert noch nichts.",
       );
       if (!confirmed) {
-        setMessage("AI-Uebernahme abgebrochen. Aktuelle Auswahl bleibt unverändert.");
+        setMessage("KI-Übernahme abgebrochen. Aktuelle Auswahl bleibt unverändert.");
         return false;
       }
     }
@@ -4880,7 +4812,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     setMatchdayScorePreview(null);
     setVisibleScoreboardSide(null);
     setWarnings(previewToApply.warnings ?? []);
-    setMessage(options?.message ?? "AI-Vorschlag uebernommen – noch nicht gespeichert.");
+    setMessage(options?.message ?? "KI-Vorschlag übernommen – noch nicht gespeichert.");
     return true;
   }
 
@@ -4939,6 +4871,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   }
 
   function restoreLineupUndo() {
+    if (festNachAbgabe()) return;
     if (!lineupUndoSnapshot) {
       return;
     }
@@ -5055,11 +4988,19 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     updateSelection(slotKey, "");
   }
 
+  /** Nach der Abgabe wird nichts mehr geändert: kurze Meldung statt stiller Änderung, die der Server ablehnt. */
+  function festNachAbgabe(): boolean {
+    if (!abgabeFest) return false;
+    setMessage("Die Aufstellung ist abgegeben und für diesen Spieltag festgelegt.");
+    return true;
+  }
+
   function updateSelection(
     slotKey: string,
     activePlayerId: string,
     options?: { advanceFocusToNextOpenSlot?: boolean },
 	  ) {
+    if (festNachAbgabe()) return;
 	    // Bug T-002 (defensive net): updateSelection ist der EINE Ort, an dem jede
 	    // Zuweisung (Klick, Drag&Drop, Best-Fit, Top-Pick, Optimieren, Enter-Taste)
 	    // letztlich landet. Blockierte Kandidaten (schon anderswo gesetzt, nicht
@@ -5306,6 +5247,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
    * Ein Spieler steht danach hoechstens einmal (Validator: `duplicate_player_usage`).
    */
   function applyLineupAssignments(nextSelections: Record<string, string>, label: string, detail: string) {
+    if (festNachAbgabe()) return;
     const geprueft: Record<string, string> = { ...nextSelections };
     let abgelehnt = 0;
     for (const slot of slots) {
@@ -5355,6 +5297,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   }
 
 	  function updateTeamIntensityStage(intensity: MatchdayIntensityStage) {
+      if (festNachAbgabe()) return;
 	    setPreview(null);
 	    setMatchdayScorePreview(null);
 	    setVisibleScoreboardSide(null);
@@ -5371,6 +5314,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	  // schreiben (Konzept 3.1: neutral = Feld fehlt) -- ein Entwurf ohne Vorlage bleibt Zeichen fuer
 	  // Zeichen der alte. Die Projektion bleibt unberuehrt (eine Vorlage aendert keine Stat).
 	  function updateDisciplineStrategie(disciplineSide: "d1" | "d2", strategie: string | null) {
+      if (festNachAbgabe()) return;
 	    setDraft(null);
 	    setModifiers((current) => {
 	      const rest = { ...current[disciplineSide] };
@@ -5393,6 +5337,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 
 	  // Eine Waffe je Gang setzen; `null` = die KI waehlt. Eine Folge ohne gesetzte Waffe wird geloescht (Feld fehlt = Standard).
 	  function updateBreakingWaffe(disciplineSide: "d1" | "d2", activePlayerId: string, gang: number, waffe: string | null) {
+      if (festNachAbgabe()) return;
 	    setDraft(null);
 	    setModifiers((current) => {
 	      const seite = { ...current[disciplineSide] };
@@ -5411,6 +5356,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	  }
 
 	  function updateDisciplineIntensityStage(disciplineSide: "d1" | "d2", intensity: MatchdayIntensityStage) {
+      if (festNachAbgabe()) return;
 	    // Die letzte Vorschau BLEIBT stehen (Chris 18.11.: „erwartet“ sprang erst runter, dann wieder hoch). Form-,
 	    // Captain-, Mutator- und Team-Power-Anteile je Platz kommen aus dieser Vorschau (buildSlotPreviewByKey);
 	    // ohne sie rechnete die Anzeige 700 ms lang ohne diese Posten, bis die entprellte Neuberechnung nachzog.
@@ -5428,6 +5374,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	  }
 
   function assignPlayerToSide(activePlayerId: string, disciplineSide: "d1" | "d2") {
+    if (festNachAbgabe()) return;
     const existingSlot = slots.find(
       (slot) => slot.disciplineSide === disciplineSide && selections[slot.key] === activePlayerId,
     );
@@ -5491,6 +5438,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   }
 
   function updateCaptain(disciplineSide: "d1" | "d2", activePlayerId: string) {
+    if (festNachAbgabe()) return;
     setPreview(null);
     setMatchdayScorePreview(null);
     setVisibleScoreboardSide(null);
@@ -5501,7 +5449,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }));
     if (activePlayerId) {
       const captainInfo = captainCandidateInfoBySide[disciplineSide].find((candidate) => candidate.activePlayerId === activePlayerId) ?? null;
-      const captainName = getCaptainDisplayName(activePlayerId) ?? "Captain";
+      const captainName = getCaptainDisplayName(activePlayerId) ?? "Kapitän";
       const nextCaptainBudget = Math.min(captainSeasonLimit, captainSeasonUsedWithDraft + (captains[disciplineSide] ? 0 : 1));
       const budgetWarning =
         !captains[disciplineSide] && captainDraftRemaining <= 0
@@ -5522,6 +5470,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     key: keyof LineupDraftModifiers["d1"],
     value: string,
   ) {
+    if (festNachAbgabe()) return;
     setPreview(null);
     setMatchdayScorePreview(null);
     setVisibleScoreboardSide(null);
@@ -5540,6 +5489,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     slot: "primary" | "secondary",
     cardId: string | null,
   ) {
+    if (festNachAbgabe()) return;
     if (isReadOnly || !context) {
       return;
     }
@@ -5798,21 +5748,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return (context?.formCards ?? []).find((card) => card.id === cardId) ?? null;
   }
 
-  function renderSelectedFormCardChip(cardId: string | null | undefined, disciplineColor?: LegacyFormCardOption["color"] | null) {
-    const card = getSelectedFormCardOption(cardId);
-    if (!card) {
-      return null;
-    }
-
-    return (
-      <span className={`legacy-lineup-form-card-chip is-${card.color}`}>
-        <span className="legacy-lineup-form-card-dot" aria-hidden="true" />
-        {formatFormCardColorLabel(card.color)} {formatFormCardValueLabel(card.value)}
-        {kartenEffektText(card, disciplineColor, context?.formMoralRegeln)}
-      </span>
-    );
-  }
-
   function getSelectedTeamPowerOption(powerId: string | null | undefined) {
     if (!powerId) {
       return null;
@@ -5948,7 +5883,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     return sortFormCardsForDiscipline(availableCards, disciplineColor);
   }
 
-  function getFormBoardCardOptions(
+  function getFormCardOptionsForPlanSlot(
     matchdayId: string,
     disciplineSide: "d1" | "d2",
     slot: "primary" | "secondary",
@@ -5957,6 +5892,13 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const plan = formCardPlanByKey.get(`${matchdayId}:${disciplineSide}`) ?? null;
     const selectedCardId = slot === "primary" ? plan?.primaryFormCardId ?? null : plan?.secondaryFormCardId ?? null;
     const siblingCardId = slot === "primary" ? plan?.secondaryFormCardId ?? null : plan?.primaryFormCardId ?? null;
+    // Nur Karten DIESES Spieltags sind belegt. Eine noch für einen anderen Spieltag vorgemerkte Karte
+    // (alte Stände vom früheren Formplan) ist wählbar; der Server nimmt sie beim Speichern dort weg.
+    const cardIdsOnThisMatchday = new Set(
+      (context?.formCardPlans ?? [])
+        .filter((entry) => entry.matchdayId === matchdayId)
+        .flatMap((entry) => [entry.primaryFormCardId, entry.secondaryFormCardId]),
+    );
     return sortFormCardsForDiscipline(
       (context?.formCards ?? []).filter((card) => {
         if (slot === "secondary" && card.value <= 0) {
@@ -5971,7 +5913,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         if (card.isUsed) {
           return false;
         }
-        return !plannedFormCardIds.has(card.id);
+        return !cardIdsOnThisMatchday.has(card.id);
       }),
       disciplineColor,
     );
@@ -5983,14 +5925,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     disciplineId: string | null;
     primaryFormCardId: string | null;
     secondaryFormCardId: string | null;
-    /**
-     * Push-Ziel der Seite. Bewusst dreiwertig: fehlt das Feld, laesst der Server
-     * das gespeicherte Push-Ziel unangetastet — sonst wuerde jeder Kartenklick
-     * die Intensitaets-Planung derselben Seite mitloeschen.
-     */
-    plannedIntensity?: MatchdayIntensityStage | null;
   }) {
-    if (!context || isReadOnly) {
+    if (!context || isReadOnly || (input.matchdayId === params.matchdayId && festNachAbgabe())) {
       return;
     }
     const pendingKey = `${input.matchdayId}:${input.disciplineSide}`;
@@ -6013,12 +5949,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           disciplineId: input.disciplineId,
           primaryFormCardId: input.primaryFormCardId,
           secondaryFormCardId: input.secondaryFormCardId,
-          ...("plannedIntensity" in input ? { plannedIntensity: input.plannedIntensity ?? null } : {}),
         }),
       });
       const payload = (await response.json()) as FormCardPlanResponse;
       if (!response.ok || payload.error || payload.errors?.length) {
-        setErrors(payload.errors ?? [formatRoomWriteErrorCode(payload.error) ?? "Formkarten-Plan konnte nicht gespeichert werden."]);
+        setErrors(payload.errors ?? [formatRoomWriteErrorCode(payload.error) ?? "Formkarten konnten nicht gespeichert werden."]);
         return;
       }
       setContext((current) => current ? { ...current, formCardPlans: payload.plans ?? [] } : current);
@@ -6028,6 +5963,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         matchdayId: input.matchdayId,
         teamId: params.teamId,
         plans: payload.plans ?? [],
+        saveVersion: payload.saveVersion ?? null,
       });
       if (input.matchdayId === params.matchdayId) {
         setModifiers((current) =>
@@ -6043,20 +5979,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       }
       setWarnings(payload.warnings ?? []);
       setMessage(
-        "plannedIntensity" in input
-          ? input.plannedIntensity == null
-            ? "Push-Ziel entfernt."
-            : `Push-Ziel gespeichert: ${formatIntensityStageLabel(input.plannedIntensity)}.`
-          : input.primaryFormCardId || input.secondaryFormCardId
-            ? input.matchdayId === params.matchdayId
-              ? "Formplan synchronisiert — Entwurf übernimmt die Karten automatisch."
-              : "Formplan gespeichert."
-            : input.matchdayId === params.matchdayId
-              ? "Formkarten entfernt — Entwurf wurde angepasst."
-              : "Formplan-Eintrag entfernt.",
+        input.primaryFormCardId || input.secondaryFormCardId
+          ? "Formkarten gespeichert."
+          : "Formkarten entfernt.",
       );
     } catch {
-      setErrors(["Formkarten-Plan konnte gerade nicht gespeichert werden."]);
+      setErrors(["Formkarten konnten gerade nicht gespeichert werden."]);
     } finally {
       setFormCardPlanPendingKey(null);
     }
@@ -6082,111 +6010,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }, 300);
   }
 
-  /**
-   * Push-Ziel einer Spieltag-Seite im Formplan setzen bzw. wieder loeschen
-   * (nochmal auf die aktive Stufe klicken = "kein Plan").
-   *
-   * Rein planerisch: die Wertung liest weiterhin nur die Intensitaet des am
-   * Spieltag gespeicherten Entwurfs. Faellt der Plan auf den AKTIVEN Spieltag,
-   * wird er zusaetzlich sofort in den Entwurf uebernommen — sonst muesste man
-   * dieselbe Entscheidung zweimal treffen.
-   */
-  function setFormPlanIntensity(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-    intensity: MatchdayIntensityStage | null;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${input.matchdayId}:${input.disciplineSide}`) ?? null;
-    if (input.matchdayId === params.matchdayId && input.intensity) {
-      updateDisciplineIntensityStage(input.disciplineSide, input.intensity);
-    }
-    void handleSaveFormCardPlan({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: plan?.secondaryFormCardId ?? null,
-      plannedIntensity: input.intensity,
-    });
-  }
-
-  function assignFormCardToCell(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-    slot: "primary" | "secondary";
-    cardId: string;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${input.matchdayId}:${input.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: input.slot === "primary" ? input.cardId : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: input.slot === "secondary" ? input.cardId : plan?.secondaryFormCardId ?? null,
-    });
-  }
-
-  function assignFormCardFromDeck(cardId: string) {
-    if (!activeFormPickCell || isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${activeFormPickCell.matchdayId}:${activeFormPickCell.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: activeFormPickCell.matchdayId,
-      disciplineSide: activeFormPickCell.disciplineSide,
-      disciplineId: activeFormPickCell.disciplineId,
-      primaryFormCardId:
-        activeFormPickCell.slot === "primary" ? cardId : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId:
-        activeFormPickCell.slot === "secondary" ? cardId : plan?.secondaryFormCardId ?? null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  function clearActiveFormPickCell() {
-    if (!activeFormPickCell || isReadOnly) {
-      return;
-    }
-    const plan = formCardPlanByKey.get(`${activeFormPickCell.matchdayId}:${activeFormPickCell.disciplineSide}`) ?? null;
-    queueFormCardPlanSave({
-      matchdayId: activeFormPickCell.matchdayId,
-      disciplineSide: activeFormPickCell.disciplineSide,
-      disciplineId: activeFormPickCell.disciplineId,
-      primaryFormCardId: activeFormPickCell.slot === "primary" ? null : plan?.primaryFormCardId ?? null,
-      secondaryFormCardId: activeFormPickCell.slot === "secondary" ? null : plan?.secondaryFormCardId ?? null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  function skipFormCardsForSide(input: {
-    matchdayId: string;
-    disciplineSide: "d1" | "d2";
-    disciplineId: string | null;
-  }) {
-    if (isReadOnly) {
-      return;
-    }
-    queueFormCardPlanSave({
-      matchdayId: input.matchdayId,
-      disciplineSide: input.disciplineSide,
-      disciplineId: input.disciplineId,
-      primaryFormCardId: null,
-      secondaryFormCardId: null,
-    });
-    setActiveFormPickCell(null);
-  }
-
-  // Formkarten-Direktzuweisung aus der Einsatzliste (statt nur über die Formplan-Seite):
-  // setzt/leert eine Slot-Karte für die AKTUELLE Spieltag-Seite. Persistiert über denselben
-  // Formplan-Save-Pfad wie das FormBoardPanel (queueFormCardPlanSave → Modifier-Sync).
+  // Formkarten-Zuweisung aus der Einsatzliste: setzt/leert eine Slot-Karte für die AKTUELLE
+  // Spieltag-Seite (queueFormCardPlanSave → Modifier-Sync).
   function assignDisciplineFormCardFromLineup(
     disciplineSide: "d1" | "d2",
     slot: "primary" | "secondary",
@@ -6225,8 +6050,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       colorLabel: color ? formatFormCardColorLabel(color) : null,
       primarySelectedId: plan?.primaryFormCardId ?? null,
       secondarySelectedId: plan?.secondaryFormCardId ?? null,
-      primaryOptions: getFormBoardCardOptions(params.matchdayId, disciplineSide, "primary", color).map(toChoice),
-      secondaryOptions: getFormBoardCardOptions(params.matchdayId, disciplineSide, "secondary", color).map(toChoice),
+      primaryOptions: getFormCardOptionsForPlanSlot(params.matchdayId, disciplineSide, "primary", color).map(toChoice),
+      secondaryOptions: getFormCardOptionsForPlanSlot(params.matchdayId, disciplineSide, "secondary", color).map(toChoice),
     };
   }
 
@@ -6453,60 +6278,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   // Stelle bereits gelaufen (stabile Hook-Reihenfolge beim Umschalten). Der neue
   // Squad-Builder konsumiert dieselben abgeleiteten Daten und ruft dieselben
   // Handler auf wie der focusV2-Pfad; Flag aus => bestehende Ansicht unverändert.
-    //
-    // Formplan-Ansicht: Der Shell schaltet die Sub-View auf "formplan" (=> draftBoardView "formBoard").
-    // Früher rendere der Client dennoch immer die Einsatzliste (LineupNewLook), sodass der Formplan-Tab
-    // nichts anzeigte ("Seite funktioniert nicht"). Das bereits vollständig gebaute FormBoardPanel wird
-    // hier jetzt gemountet und mit den vorhandenen Handlern/Derivations versorgt.
     if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
       return <>{props.formBilanzSlot}</>;
-    }
-    if (draftBoardView === "formBoard") {
-      return (
-        <>
-        <FormBoardPanel
-          modifiers={modifiers}
-          context={context}
-          draft={draft}
-          draftIntensityPreview={draftIntensityPreview}
-          formPlanOpenCells={formPlanOpenCells}
-          formDeckCards={formDeckCards}
-          formCardCounts={formCardCounts}
-          activeFormPickCell={activeFormPickCell}
-          formCardPlanByKey={formCardPlanByKey}
-          formCardPlanPendingKey={formCardPlanPendingKey}
-          usedFormCards={usedFormCards}
-          isReadOnly={isReadOnly}
-          matchdayId={params.matchdayId}
-          matchdayOptions={options.matchdays}
-          /* Saison-Ressourcen-Kontext für das Formplan-Cockpit: Captain-Budget kommt
-             aus den bestehenden Derivations oben (keine Neuberechnung). Eine
-             Captain-Vorausplanung pro Spieltag existiert bewusst nicht. Das
-             Push-Ziel dagegen schon — es liegt im Formkarten-Plan-Datensatz. */
-          captainSeasonLimit={captainSeasonLimit}
-          captainSeasonUsedWithDraft={captainSeasonUsedWithDraft}
-          captainDraftRemaining={captainDraftRemaining}
-          setFormPlanIntensity={setFormPlanIntensity}
-          formatModifierSourceLabel={formatModifierSourceLabel}
-          formatFormPlanImpact={(a, b, c) => formatFormPlanImpact(a, b, c, context?.formMoralRegeln)}
-          farbregelNeu={geltendeFarbregel(context?.formMoralRegeln) != null}
-          formatFormCardValueLabel={formatFormCardValueLabel}
-          formatFormCardColorLabel={formatFormCardColorLabel}
-          formatFormCardOptionLabel={(card, color) => formatFormCardOptionLabel(card, color, context?.formMoralRegeln)}
-          formatNullableScore={formatNullableScore}
-          resolveTeamDisciplineRank={resolveTeamDisciplineRank}
-          getFormCardColorForCategory={getFormCardColorForCategory}
-          getFormBoardCardOptions={getFormBoardCardOptions}
-          renderSelectedFormCardChip={renderSelectedFormCardChip}
-          clearActiveFormPickCell={clearActiveFormPickCell}
-          assignFormCardFromDeck={assignFormCardFromDeck}
-          assignFormCardToCell={assignFormCardToCell}
-          setActiveFormPickCell={setActiveFormPickCell}
-          skipFormCardsForSide={skipFormCardsForSide}
-        />
-        {abgabeFrage.dialog}
-        </>
-      );
     }
     const LineupView = einsatzlisteLook === "modern" ? EinsatzlisteModern : LineupNewLook;
     return (
@@ -6558,8 +6331,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         onClearSlot={(slotKey) => updateSelection(slotKey, "")}
         onOpenPlayer={(playerId, activePlayerId) => openPlayerDetails(playerId, activePlayerId)}
         isReadOnly={isReadOnly}
+        abgabeFest={abgabeFest}
         isBusy={isBusy}
-        isSavingLineup={isSavingLineup}
+        isSavingLineup={isSavingLineup && !abgabeWartetAufJa}
         matchdayPreviewCards={matchdayPreviewCards}
         lineupFlowSummary={lineupFlowSummary}
         lineupSaveCta={lineupSaveCta}
@@ -6586,6 +6360,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         spieltagsGegner={spieltagsGegner}
         onOpenNachDemSpieltag={props.onOpenNachDemSpieltag}
         onOpenTeamForderungen={props.onOpenTeamForderungen}
+        onOpenTeam={props.onOpenTeam}
         arenaReady={focusV2ArenaReady}
         onNavigateArena={
           props.onOpenArena
@@ -6610,6 +6385,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         statusMessage={message}
         errors={errors}
         resolvePreview={preview}
+        minuskarten={minuskarten}
         formCardControlsBySide={{
           d1: buildLineupFormCardControlForSide("d1"),
           d2: buildLineupFormCardControlForSide("d2"),

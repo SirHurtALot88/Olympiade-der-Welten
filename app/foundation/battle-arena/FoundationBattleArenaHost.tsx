@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import ArenaRegieleiste, { type ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } from "@/app/foundation/battle-arena/ArenaVorraum";
 import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
@@ -10,6 +11,7 @@ import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-aren
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
+import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
 import {
@@ -23,7 +25,6 @@ import {
   buildArenaAufstellungBeide,
 } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import { buildArenaStrategieBeide } from "@/lib/foundation/battle-arena/arena-strategie-adapter";
-import { ermittleArenaVerletzungsstand, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { sichtbarVerletzteNamen } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
 import { buildBahnPodMatchSeed, buildBattlefieldPodMatchSeed, buildMiniDmFfaPodMatchSeed, seedZuZahl } from "@/lib/battle/arena-seed";
 import { resolveArenaHostSeeds } from "@/lib/battle/arena-host-seed";
@@ -226,6 +227,14 @@ export default function FoundationBattleArenaHost({
      * (dann haengt der Host keinen Motor ein, damit nicht kurz das Spiel von heute laeuft).
      */
     gebucht?: ArenaReplayZustand | null;
+    /** PLAYOFF (22.12.): eigener Kopf, Hinweis in der Vorstellung und ein Zurück-Knopf statt „Seite“. */
+    kopf?: { titel: ReactNode; paarung: ReactNode; hinweis: string; zusatz: ReactNode; anlass: { klein: string; titel: string; text: string } } | null;
+    /** PLAYOFF (22.12.): immer Zwei-Team-Duell, keine Vierergruppe (auch nicht bei Disziplinen, die sonst als Pod gebucht werden). */
+    ohnePods?: boolean;
+    /** „Genauer ansehen“ auf der Spieltagswertung: eine neue Nummer spult die gebuchte Seite direkt zum Ergebnisbild. */
+    direktZumErgebnis?: number | null;
+    /** Nach dem Ergebnisbild der zweiten Disziplin fuehrt der Hauptknopf zurueck auf die Spieltagswertung. */
+    zurWertung?: (() => void) | null;
     /**
      * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
      * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
@@ -276,6 +285,7 @@ export default function FoundationBattleArenaHost({
   // beide las, ist seit 07.12. entfernt, `eigeneSeite` lesen weiter die Pod-Tafeln). Reine Anzeige: Gruppenreihenfolge, Saat und
   // Aufstellung bleiben die der Buchung ("gezeigt = gebucht").
   const podGegnerTeamId = podBezugTeamId === heimTeamId ? gastTeamId : heimTeamId;
+  const ohnePods = spieltag?.ohnePods === true;
 
   // MINI-DM 4-TEAM-FFA, "GEZEIGT = GEBUCHT" (PR 6 des 6-PR-Opus-Plans 21.10., "Buehnen-
   // Anzeige" — Nachtrag zu PR 5s Vorlauf-Verdrahtung). Bis hierher zog dieser Block ZWEI
@@ -297,9 +307,9 @@ export default function FoundationBattleArenaHost({
   // unabhaengig davon, ob Mini-DM an diesem Spieltag ueberhaupt gespielt wird).
   const miniDmPod = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return getMiniDmPodForTeam(gameState, podBezugTeamId, matchdayId, { saveId });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, ohnePods]);
 
   // Primitive Strings statt des Pod-Objekts selbst als Hook-Abhaengigkeiten weiter unten —
   // `miniDmPod` ist bei gleichen Eingaben zwar bereits memoisiert (dieselbe Referenz bleibt
@@ -319,12 +329,12 @@ export default function FoundationBattleArenaHost({
   // Aufstellung, also genau das Gefecht, das dort gebucht wird. In der Spieltags-Ansicht nur "heute".
   const battlefieldPodTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "battlefield", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const battlefieldPod = battlefieldPodTreffer?.pod ?? null;
   const [bfPodTeamId0, bfPodTeamId1, bfPodTeamId2, bfPodTeamId3] =
     battlefieldPod?.teamIds ?? (["", "", "", ""] as const);
@@ -341,20 +351,20 @@ export default function FoundationBattleArenaHost({
   // Staffel an, die Suche nur am aktuellen Spieltag fand keinen Pod, und der Motor zeigte das Duell.
   const bahnPodTakeshiTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "takeshis-castle", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const bahnPodStaffelTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
-    if (!podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
+    if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
     return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "staffel", {
       saveId,
       nurHeute: spieltag != null,
     });
-  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag]);
+  }, [gameState, podBezugTeamId, gameState.matchdayState?.matchdayId, saveId, spieltag, ohnePods]);
   const bahnPodTakeshi = bahnPodTakeshiTreffer?.pod ?? null;
   const bahnPodStaffel = bahnPodStaffelTreffer?.pod ?? null;
   const bahnPodTeamIdsSchluessel = [...(bahnPodTakeshi?.teamIds ?? []), ...(bahnPodStaffel?.teamIds ?? [])].join("|");
@@ -486,24 +496,37 @@ export default function FoundationBattleArenaHost({
   ]);
 
   // VERLETZUNG IM MOTOR (Chris, 18.11., docs/design/verletzung-regel-18-11.md Luecke D/B): derselbe
-  // Verletzungsstand wie Vorlauf, Arena-Eingabe-Hash und Buchung (`ermittleArenaVerletzungsstand`,
-  // deterministisch aus Saat und Spielstand) — ein heute Verletzter tritt auch auf der Buehne mit 50 %
-  // seiner Eignung an, ein aus einem Vorspieltag Gesperrter gar nicht. Gezeigt = gebucht.
-  // Je Spieltag einmal gerechnet (Pods koennen einen Vorschau-Spieltag zeigen, s. unten).
-  // Absicht: Merkspeicher je Spieltag innerhalb der memoisierten Funktion (bestand vor der Oly-Lint-Stufe 05.12.).
-  // eslint-disable-next-line react-hooks/immutability
-  const verletzungsstandFuer = useMemo(() => {
-    const cache = new Map<string, ArenaVerletzungsstand>();
-    const seasonId = gameState.season?.id;
-    return (matchdayId: string | null | undefined): ArenaVerletzungsstand | null => {
-      if (!matchdayId || !seasonId || !saveId || saveId === "loading-save") return null;
-      const vorhanden = cache.get(matchdayId);
-      if (vorhanden) return vorhanden;
-      const stand = ermittleArenaVerletzungsstand({ gameState, saveId, seasonId, matchdayId });
-      cache.set(matchdayId, stand);
-      return stand;
-    };
-  }, [gameState, saveId]);
+  // Verletzungsstand wie Vorlauf, Arena-Eingabe-Hash und Buchung — ein heute Verletzter tritt auch auf der
+  // Buehne mit 50 % seiner Eignung an, ein aus einem Vorspieltag Gesperrter gar nicht. Gezeigt = gebucht.
+  // ER KOMMT VOM SERVER (23.12., Fund Goal-Line 0:5 statt 2:2): der Browser hat die Boegen der Gegner nicht und
+  // wuerfelte deshalb anders (s. `arena-verletzungsstand-antwort.ts`). Je Spieltag (Pods koennen einen
+  // Vorschau-Spieltag zeigen, s. unten). Solange er laedt, wird kein Motor gebaut.
+  const verletzung = useArenaVerletzungsstand({
+    gameState,
+    saveId,
+    matchdayIds: [
+      gameState.matchdayState?.matchdayId,
+      battlefieldPodTreffer?.matchdayId,
+      bahnPodTakeshiTreffer?.matchdayId,
+      bahnPodStaffelTreffer?.matchdayId,
+    ],
+    teamIds: [
+      heimTeamId,
+      gastTeamId,
+      miniDmTeamId0,
+      miniDmTeamId1,
+      miniDmTeamId2,
+      miniDmTeamId3,
+      bfPodTeamId0,
+      bfPodTeamId1,
+      bfPodTeamId2,
+      bfPodTeamId3,
+      ...bahnPodTeamIdsSchluessel.split("|"),
+      ...entwurfsGruppeSchluessel.split("|"),
+      ...figurSpenderSchluessel.split("|"),
+    ],
+  });
+  const verletzungsstandFuer = verletzung.fuer;
   const verletzungsstandHeute = useMemo(
     () => verletzungsstandFuer(gameState.matchdayState?.matchdayId ?? null),
     [verletzungsstandFuer, gameState.matchdayState?.matchdayId],
@@ -671,10 +694,11 @@ export default function FoundationBattleArenaHost({
     const kaderByIndex = [miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3];
     const eintraege = miniDmPod.teamIds.map((teamId, index) => ({
       name: teams.find((t) => t.teamId === teamId)?.name ?? teamId,
+      kurz: gameState.teams.find((t) => t.teamId === teamId)?.shortCode ?? null,
       kader: kaderByIndex[index] ?? [],
     }));
     return eintraege.every((e) => e.kader.length > 0) ? eintraege : null;
-  }, [miniDmPod, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
+  }, [miniDmPod, gameState.teams, teams, miniDmKader0, miniDmKader1, miniDmKader2, miniDmKader3]);
 
   // DIE ECHTE KADERGROESSE k (2..6) DIESES MINI-DM-SPIELTAGS — dieselbe Funktion, die
   // `lib/resolve/mini-dm-ffa-matchday.ts` fuer die ZAEHLENDE Buchung aufruft (jetzt verschoben
@@ -911,13 +935,13 @@ export default function FoundationBattleArenaHost({
     gastKader: typeof gastKader;
   } | null>(null);
   useEffect(() => {
-    if (ladeKader) return;
+    if (ladeKader || verletzung.laedt) return;
     if (heimKader.length === 0 || gastKader.length === 0) {
       setGerenderterKader(null);
       return;
     }
     setGerenderterKader({ heimTeamId, gastTeamId, heimKader, gastKader });
-  }, [ladeKader, heimKader, gastKader, heimTeamId, gastTeamId]);
+  }, [ladeKader, verletzung.laedt, heimKader, gastKader, heimTeamId, gastTeamId]);
 
   // War schon einmal eine Motor-Instanz eingehaengt? Nur dann gibt es ueberhaupt etwas,
   // auf dessen Fertigwerden das naechste Einhaengen warten muesste (s. Kommentar im
@@ -1058,6 +1082,8 @@ export default function FoundationBattleArenaHost({
       // Gebuchte Seite, Ablage noch unterwegs: nichts einhaengen (sonst liefe kurz das Spiel von heute).
       const gebuchtJetzt = istSpieltag ? gebuchtRef.current : null;
       if (gebuchtJetzt?.status === "laedt") return;
+      // Verletzungsstand noch unterwegs: nichts einhaengen (sonst liefe ein anderes als das gebuchte Spiel).
+      if (verletzung.laedt) return;
 
       const { heimTeamId, gastTeamId } = gerenderterKader;
       // REPLAY (06.12.): bei einer gebuchten Seite mit Ablage kommen Kader, Aufstellung und Strategie aus der Buchung.
@@ -1164,6 +1190,10 @@ export default function FoundationBattleArenaHost({
         mutatorenByDisciplineId,
         // SPIELTAGS-ANSICHT: keine Eingriffe ins gebuchte Spiel (s. `nurZuschauen` im Motor).
         nurZuschauen: istSpieltag,
+        // Gruppensieg je Vierer-Disziplin dieses Spieltags (2, in 5er/6er-Disziplinen 3, wie gebucht); nur fuer die Anzeige (`podPunkteGezeigt`).
+        podSiegPunkte: Object.fromEntries(
+          ["mini-dm", "battlefield", "takeshis-castle", "staffel"].map((id) => [id, moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, id)]),
+        ),
       };
       // Spieltags-Ansicht: steht schon ein Motor mit genau dieser Nutzlast, bleibt er stehen (s.
       // `gemounteteSignaturRef`). Die Anzeige-Meta (Tabellenplatz, Punkte) zaehlt dafuer nicht.
@@ -1315,6 +1345,7 @@ export default function FoundationBattleArenaHost({
     bahnPodTakeshi,
     bahnPodStaffel,
     verletzungsstandHeute,
+    verletzung.laedt,
   ]);
 
   // SPIELTAGS-ANSICHT: Disziplinwechsel (D1 -> D2) stellt den LAUFENDEN Motor um, statt ihn neu
@@ -1351,6 +1382,29 @@ export default function FoundationBattleArenaHost({
       .catch((error: unknown) => console.error("[Battle Arena] Quick-Sim fehlgeschlagen", error))
       .finally(() => setSpultVor(false));
   };
+
+  // „Genauer ansehen“: je Nummer genau einmal, sobald der Motor DIESE Disziplin dieses Spieltags traegt. Beim Wechsel der
+  // Disziplin baut er nach (`setDisc` ohne neues Rendern), darum wird kurz nachgefragt statt einmal geprueft.
+  const direktErledigtRef = useRef<number | null>(null);
+  const direktNummer = spieltag?.direktZumErgebnis ?? null;
+  useEffect(() => {
+    if (direktNummer == null || direktErledigtRef.current === direktNummer || !motorBereit || ladeKader) return;
+    const frage = window.setInterval(() => {
+      const motor = (window as unknown as ArenaFenster).__arena;
+      const stand = motor?.spielEndeStand?.();
+      if (!motor?.schnellDurch || stand?.disziplin !== spieltagDisziplinId || instanz?.spieltagsId !== matchdayId) return;
+      window.clearInterval(frage);
+      direktErledigtRef.current = direktNummer;
+      if (stand.done) return;
+      setVorstellungFuerDisziplin(`${matchdayId ?? ""}::${spieltagDisziplinId}`);
+      setSpultVor(true);
+      void motor
+        .schnellDurch()
+        .catch((error: unknown) => console.error("[Battle Arena] Quick-Sim fehlgeschlagen", error))
+        .finally(() => setSpultVor(false));
+    }, 250);
+    return () => window.clearInterval(frage);
+  }, [direktNummer, motorBereit, ladeKader, spieltagDisziplinId, matchdayId, instanz]);
 
   // Reines Verlassen-Aufraeumen: laeuft NUR beim echten Unmount der Komponente (leeres
   // Dependency-Array), nicht bei jedem Team-Wechsel — der raeumt sich selbst auf (s. oben).
@@ -1463,22 +1517,32 @@ export default function FoundationBattleArenaHost({
         >
         <ArenaVollflaecheBuehne
           istSpieltag
-          spielKennung={vorstellungsSchluessel}
+          spielKennung={spieltag.direktZumErgebnis ? `${vorstellungsSchluessel}#${spieltag.direktZumErgebnis}` : vorstellungsSchluessel}
           titel={
-            spieltag.regie ? (
+            spieltag.kopf ? (
+              spieltag.kopf.titel
+            ) : spieltag.regie ? (
               <ArenaRegieleiste regie={spieltag.regie} aktuellerTitel={spieltag.disziplinName ?? disziplin} />
             ) : (
               <>Battle Arena · {spieltag.disziplinName ?? disziplin}</>
             )
           }
           paarung={
-            spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
+            spieltag.kopf ? spieltag.kopf.paarung : spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
           }
           seiteHervorheben={spielEnde && !weiterKnopf}
-          seiteKnopf={!spielEnde || !!weiterKnopf}
+          seiteKnopf={!spieltag.kopf && (!spielEnde || !!weiterKnopf)}
           zusatz={({ zurSeite }) =>
-            spielEnde ? (
-              <SpielendeWeiterKnopf weiter={weiterKnopf} onZurSeite={zurSeite} />
+            !spielEnde && spieltag.kopf ? (
+              spieltag.kopf.zusatz
+            ) : spielEnde ? (
+              <SpielendeWeiterKnopf
+                weiter={weiterKnopf}
+                onZurSeite={() => {
+                  zurSeite();
+                  spieltag.zurWertung?.();
+                }}
+              />
             ) : null
           }
         >
@@ -1513,9 +1577,10 @@ export default function FoundationBattleArenaHost({
               disziplinAnzahl={spieltag.disziplinAnzahl ?? 1}
               art={vorraumArt}
               hinweis={
-                vorraumArt === "pod"
+                spieltag.kopf?.hinweis ??
+                (vorraumArt === "pod"
                   ? "Deine Vierergruppe dieses Spieltags · gezeigt = gebucht"
-                  : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht"
+                  : "Das ist das gewertete Spiel deines Teams · gezeigt = gebucht")
               }
               onStart={() => {
                 if (arenaGeladen) setVorstellungErledigt(true);
@@ -1547,6 +1612,7 @@ export default function FoundationBattleArenaHost({
               wiedergabe={instanzPasst ? instanz?.wiedergabe ?? null : null}
               onQuickSim={quickSimMitStart}
               quickSimLaeuft={spultVor}
+              eigenerAnlass={spieltag.kopf?.anlass ?? null}
             />
           ) : null}
         </ArenaVollflaecheBuehne>
@@ -1765,7 +1831,7 @@ export default function FoundationBattleArenaHost({
                 <span
                   className="oly-arena-tip"
                   tabIndex={0}
-                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : "Gezeigt wird die gebuchte Vierergruppe (2-1-0-0 nach Platz)."}
+                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : `Gezeigt wird die gebuchte Vierergruppe (${moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, disciplineId)}-1-0-0 nach Platz).`}
                 >
                   {disciplineId === "staffel" && pod.teams.length > 4
                     ? `Staffel als Liga-Rennen mit allen ${pod.teams.length} Teams der Liga`
@@ -1814,7 +1880,11 @@ export default function FoundationBattleArenaHost({
           <div className="oly-arena-status muted" role="status">
             Keine Teams im Spielstand gefunden.
           </div>
-        ) : ladeKader ? (
+        ) : verletzung.fehler ? (
+          <div className="oly-arena-status muted" role="alert">
+            Die Verletzungen dieses Spieltags konnten nicht geladen werden. Bitte die Seite neu laden.
+          </div>
+        ) : ladeKader || verletzung.laedt ? (
           <div className="oly-arena-status muted" role="status">
             <span className="oly-arena-spin" aria-hidden />
             Kader werden geladen …
