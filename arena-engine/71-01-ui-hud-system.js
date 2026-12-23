@@ -1027,6 +1027,9 @@
             stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1), einheit:"Sinclair"};
         }).filter(Boolean);
       }
+      // SOLO-DUELLE DER AUFTRITT-BUEHNEN (23.12.): keine festen Bretter, die Duellkarten zeigen die Paarung des Stands (wmBuehneStand()).
+      if(wmAnders(disc)&&!art.duell&&!art.heben&&!(art.showcase&&showcaseDoppelAktiv()))
+        basis.soloPaare=wmSoloKarten(TEILNEHMER.filter(u=>u.side===0),TEILNEHMER.filter(u=>u.side===1),wmAuftrittWert,!done);
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
         const laufend=duellLaufendesBrett();
@@ -1071,6 +1074,8 @@
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);
       basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);
+      // SOLO-DUELLE DER BAHNEN (23.12.): die Duellkarten zeigen die Paarung des Stands (wmBahnStand()).
+      if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))basis.soloPaare=wmBahnKarten();
       // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
       // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
       // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf

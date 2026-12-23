@@ -224,6 +224,11 @@ export type HudMotorStand = {
   staffelGross?: { runde: number; runden: number; punkteLeiter: number[]; bilanzSpalte: string[]; teams: number; eigeneSeite: number | null } | null;
   spieler: HudMotorSpieler[];
   duelle: HudMotorDuell[] | null;
+  /**
+   * Solo-Duelle ohne feste Bretter (Auftritt-Buehnen, Bahnen): die Paarung, nach der der Motor den Stand zaehlt (wmSoloPaarung),
+   * Platz 1 zuerst; `a` = Heim, `b` = Gast, `stand` = die gepaarten Werte, `punkte` 1 / ½ / 0 aus Sicht von `a`, `null` = nicht begonnen.
+   */
+  soloPaare?: Array<{ a: string; b: string; stand: [number, number]; punkte: number | null }> | null;
   fortschritt: number;
   /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
   seiten: [number, number] | null;
