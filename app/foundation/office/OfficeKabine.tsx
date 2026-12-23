@@ -10,6 +10,7 @@
 
 import { useMemo, useState } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import KapitaenWahl, { PortraitBild } from "@/app/foundation/team-modern/KapitaenWahl";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -524,10 +525,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                     <tr key={z.matchdayId}>
                       <td>{z.nr}</td>
                       <td className="is-links" data-bc-tip={z.vertretung ? `${z.traeger} trug die Binde als Vize.` : z.rivale ? "Rivalen-Duell" : undefined}>
-                        {l?.src ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={l.src} alt="" />
-                        ) : null}
+                        <OptimizedMediaImage src={l?.src} alt="" className="okb-logo" fallback={<></>} />
                         {gegnerName(z.gegnerTeamId)}
                       </td>
                       <td>{z.eigenePunkte != null && z.gegnerPunkte != null ? `${z.eigenePunkte}:${z.gegnerPunkte}` : "–"}</td>

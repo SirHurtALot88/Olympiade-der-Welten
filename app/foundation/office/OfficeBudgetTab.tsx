@@ -7,6 +7,7 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState, BudgetVereinbarungStempel } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
@@ -552,8 +553,7 @@ function Vereinbarung({
             </div>
             {tisch.map((z) => (
               <div key={z.teamId} className="ov-weg obu-tisch">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
+                <OptimizedMediaImage src={getStaticTeamLogoUrl(z.teamId)} alt="" className="obu-logo" fallbackLabel={z.teamId} />
                 <div>
                   <h4>
                     {z.ownerLabel} · {z.teamName}

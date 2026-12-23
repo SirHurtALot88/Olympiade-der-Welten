@@ -7,6 +7,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 
 import "./office-vorstand.css";
@@ -67,12 +68,7 @@ export function SpielerZelle({ name, portrait, className, children }: { name: st
   const farbe = klassenKartenfarbe(className)?.farbe;
   return (
     <span className="ol-spieler">
-      {portrait ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={portrait} alt="" />
-      ) : (
-        <span className="ol-spieler__ohne" aria-hidden="true" />
-      )}
+      <OptimizedMediaImage src={portrait} alt="" className="ol-spieler__bild" fallback={<span className="ol-spieler__ohne" aria-hidden="true" />} />
       <b style={farbe ? { color: farbe } : undefined}>{name}</b>
       {children}
     </span>
