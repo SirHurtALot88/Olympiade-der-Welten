@@ -75,6 +75,7 @@ import { marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { abfindungsRatenDerSaison } from "@/lib/finance/abfindungs-raten";
 import { sponsorRangAbschlag, sponsorRangFuerAbschlag } from "@/lib/sponsor/sponsor-settlement-service";
+import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { apronLevyForSalary, resolveApronSalaryFactor, resolveSeasonApronLinesForTeam } from "@/lib/season/apron-service";
@@ -484,7 +485,8 @@ function gehaltAusKasseStand(
     + kreditRatenDerSaison(gameState, teamId)
     + input.offeneRaten
     + abfindungsRatenDerSaison(gameState, teamId)
-    + Math.abs(sponsorRangAbschlag(gameState, teamId, sponsorRangFuerAbschlag(gameState, teamId), n).abschlag) * n;
+    // Mit Sponsor-Topf rechnet der Abschlag ohne Tabellenplatz; den Platz dann nicht erst teuer bestimmen (Ratings der ganzen Liga).
+    + Math.abs(sponsorRangAbschlag(gameState, teamId, sponsorTopfAktiv(gameState) ? 0 : sponsorRangFuerAbschlag(gameState, teamId), n).abschlag) * n;
   const folgeGebunden = gameState.rosters.filter((r) => r.teamId === teamId && (r.contractLength ?? 1) > 1).reduce((x, r) => x + (r.salary ?? 0), 0);
   const neu = neueGehaelterSeitSpielraum(gameState, teamId);
   return {

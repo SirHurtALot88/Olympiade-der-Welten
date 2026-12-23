@@ -11,6 +11,7 @@
  * Abfrage nur `gehaltAusKasseAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { jetztIso } from "@/lib/foundation/jetzt-iso";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type GehaltAusKasse = "alt" | "neu";
@@ -57,11 +58,11 @@ export function gehaltAusKasseStempelNachLaden(gameState: Quelle, schalter?: Geh
   return kern.stempelNachLaden(gameState, schalter ?? wirksamerSchalter(gameState));
 }
 
-function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<GehaltAusKasse> | null, ursprungNeu: boolean): T {
+function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<GehaltAusKasse> | null, ursprungNeu: boolean, jetzt: string = jetztIso()): T {
   if (!gameState?.seasonState || !stempel) return gameState;
   const alt = (gameState.seasonState as unknown as Record<string, unknown>).gehaltAusKasse as GehaltAusKasseStempel | null | undefined;
   const nachgeschaltet = !ursprungNeu && stempel.wechsel.some((w) => w.format === "neu");
-  const seit = alt?.seit ?? (nachgeschaltet ? new Date().toISOString() : undefined);
+  const seit = alt?.seit ?? (nachgeschaltet ? jetzt : undefined);
   const neu: GehaltAusKasseStempel = { ...stempel, ...(ursprungNeu ? { ursprung: "neu" as const } : {}), ...(seit ? { seit } : {}) };
   if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, gehaltAusKasse: neu } };
