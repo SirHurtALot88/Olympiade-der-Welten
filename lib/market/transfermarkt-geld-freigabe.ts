@@ -13,14 +13,17 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
+import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
-import { mindestkaderAusnahmeGilt } from "@/lib/resolve/mindestkader-ausnahme";
+import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
+import { apronKaufWarnung, type ApronWarnung, type ApronZugang } from "@/lib/market/apron-warnung";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
+import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { gehaltFreizumachen, gehaltsgeldAusStand, type Gehaltsgeld } from "@/lib/finance/gehaltsgeld";
 import { abloeseGrenze, kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
-import { vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
+import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
 
@@ -28,7 +31,10 @@ export type GeldDaten = {
   /** Greift die harte Sperre? Nein in Saison 1 (alles frei) und bei abgeschalteter Freigabe. */
   gedeckelt: boolean;
   kasse: number;
+  /** `transfer.frei` ist, was für Ablösen frei ist (dieselbe Zahl wie in der Kopfzeile). */
   transfer: GeldTopf;
+  /** Zusätzlich frei, aber fest für Arena und Gebäude (Budget-Gespräch); 0, wenn nichts gebunden ist. */
+  transferNurBau: number;
   gehalt: GeldTopf;
   /** Wirksame Quote des Transfertopfs und Quote des Gehaltstopfs (Vorstand gibt X % frei). */
   transferQuote: number;
@@ -42,9 +48,11 @@ export type GeldDaten = {
   umschichtung: { aktuell: number; von: number; bis: number; grenze: number; /** C Transfer je 1 C Jahresgehalt (Stempel `vorstandRegler`: 2, sonst 1). */ verhaeltnis: number };
   /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
   apron?: ApronAnzeige | null;
+  /** FESTE VERKÄUFE (22.12.): mit diesen sicheren Verkäufen ist die Freigabe gerechnet (nur bei Einigungen fürs Fenster). */
+  festeVerkaeufe?: { namen: string[]; erloes: number } | null;
 };
 
-export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean };
+export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined; /** KAUF HALTBAR: Vertragslaufzeit; ohne sie prueft die Anzeige nur das erste Jahr. */ laufzeit?: number | null; /** MINDESTKADER-AUSNAHME: Marktwert eines Vereinslosen (nur dann kann die Ausnahme greifen). */ vereinslosMarktwert?: number | null; /** Vertragsloser ohne Marktwert-Angabe: kein Kauf mit Abloese (GEHALT_PUFFER zieht dann nichts ab). */ vereinslos?: boolean; /** Der Spieler: dann bestimmt `pruefe` selbst wie der Kaufweg, ob er vereinslos ist (`vereinslosMarktwertFuer`). */ playerId?: string | null; /** Verlaengerung eines eigenen Spielers: `salary` ist dann nur die Gehaltserhoehung. */ verlaengerung?: boolean };
 
 export type KaufArt = "passt" | "kasse" | "transfer" | "gehalt";
 
@@ -62,6 +70,8 @@ export type KaufPruefung = {
   text: string;
   /** Der Server-Schlüssel dazu (für Tests und Vergleich mit dem Kaufweg), sonst `null`. */
   grundSchluessel: string | null;
+  /** KADER_SICHERUNG: erlaubt, obwohl die Gehälter danach über dem Budget liegen; ein Satz dazu, sonst `null`. */
+  hinweis?: string | null;
 };
 
 export type AngleichArt = "zum_transfer" | "zum_gehalt" | "zurueck";
@@ -80,6 +90,8 @@ export type AngleichPlan = {
 export type GeldFreigabe = {
   daten: GeldDaten;
   pruefe: (eingabe: KaufEingabe) => KaufPruefung;
+  /** Warnung, wenn der Kauf die Gehälter über einen Apron hebt (Hinweis, keine Sperre). */
+  apronWarnung: (zugang: ApronZugang) => ApronWarnung | null;
   /** Verschiebung, mit der der Kauf passt; `null`, wenn er schon passt. */
   plane: (eingabe: KaufEingabe) => AngleichPlan | null;
   /** Ohne Ziel: die Verschiebung zurücknehmen (`null`, wenn nichts verschoben ist). */
@@ -98,8 +110,11 @@ function aufrunden(wert: number, schritt: number, richtung: 1 | -1): number {
 }
 
 /** Baut die Tafel „Geld & Freigabe“ für EIN Team aus dem Spielstand. Das Team kommt vom Aufrufer (aktiver Manager), nie geraten. */
-export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFreigabe {
-  const rahmen: KaufRahmen = kaufRahmen(gameState, teamId);
+export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?: { mitFestenVerkaeufen?: boolean }): GeldFreigabe {
+  // FESTE VERKÄUFE: geprüft wird wie im Kaufweg gegen den Stand nach den sicheren Verkäufen; `daten.kasse` bleibt die echte Kasse.
+  const rechnen = (stand: GameState) => (optionen?.mitFestenVerkaeufen ? standMitFestenVerkaeufen(stand, teamId) : { gameState: stand, verkaeufe: [] });
+  const { gameState: rechen, verkaeufe } = rechnen(gameState);
+  const rahmen: KaufRahmen = kaufRahmen(rechen, teamId);
   const stand = rahmen.stand;
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   // KAUF_ZUSAGE: was für zugesagte Neuzugänge festgehalten ist, ist nicht mehr frei (dieselbe Rechnung wie der Kaufweg).
@@ -114,7 +129,8 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
   const daten: GeldDaten = {
     gedeckelt: rahmen.gedeckelt,
     kasse,
-    transfer: { ...topf(stand.investition), frei: ohneGebunden(stand.investition.frei, gebunden.abloese) },
+    transfer: { ...topf(stand.investition), frei: ohneGebunden(transferFreiAufteilung(stand.investition).abloese, gebunden.abloese) },
+    transferNurBau: rahmen.gedeckelt ? transferFreiAufteilung(stand.investition).nurBau : 0,
     gehalt: { ...topf(stand.gehalt), frei: ohneGebunden(stand.gehalt.frei, gebunden.gehalt) },
     transferQuote: stand.investition.quote,
     gehaltQuote: stand.gehalt.quote,
@@ -130,18 +146,31 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       verhaeltnis: stand.umschichten.verhaeltnis,
     },
     apron: apronAnzeige(gameState, teamId),
+    festeVerkaeufe: verkaeufe.length > 0 ? { namen: verkaeufe.map((v) => v.name), erloes: Math.round(verkaeufe.reduce((summe, v) => summe + v.erloes, 0) * 100) / 100 } : null,
   };
   function pruefeRahmen(r: KaufRahmen, eingabe: KaufEingabe): KaufPruefung {
     const kaderIst = r.stand.kaderpflicht.kaderIst + gebunden.kader;
-    const kasseJetzt = (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - gebunden.kasse;
+    const kasseJetzt = (rechen.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - gebunden.kasse;
     const fee = Math.max(0, eingabe.fee ?? 0);
     const salary = Math.max(0, eingabe.salary ?? 0);
+    // Vereinslos oder nicht, bestimmt dieselbe Funktion wie im Kaufweg; der Marktwert eines Klubspielers darf nie als „vereinslos“ zählen.
+    const vereinslosMarktwert = eingabe.playerId != null ? (fee > 0 ? null : vereinslosMarktwertFuer(gameState, eingabe.playerId)) : (eingabe.vereinslosMarktwert ?? null);
+    const ueberNachher = () => {
+      const gg = gehaltsgeldAusStand(r.stand, r.pflichtKader);
+      return gg.gedeckelt ? Math.max(0, Math.round((gg.gebunden + gebunden.gehalt + salary - gg.budget) * 100) / 100) : 0;
+    };
+    // KADER_SICHERUNG (22.12.): eigene Spieler verlängern scheitert nie am Budget, wie `pruefeVerlaengerungGegenVorstandFreigabe`.
+    if (eingabe.verlaengerung && kaderSicherungAktivFuer(gameState)) {
+      const ueber = ueberNachher();
+      const hinweis = salary > 0 && ueber > 0.004 ? `Die Gehälter liegen danach ${c(ueber)} über dem Budget. Verlängern darfst du trotzdem.` : null;
+      return { passt: true, art: "passt", transferNach: transferFreiAufteilung(r.stand.investition).abloese, gehaltNach: Math.max(0, r.gehaltFrei - gebunden.gehalt - salary), fehltKasse: 0, fehltTransfer: 0, fehltGehalt: 0, text: hinweis ?? "Passt: eigene Spieler darfst du immer verlängern.", grundSchluessel: null, hinweis };
+    }
     // MINDESTKADER-AUSNAHME (Stempel `mindestkaderAusnahme`): dieselbe Frage wie im Kaufweg (`pruefeKaufGegenVorstandFreigabe`), damit gezeigt = gebucht bleibt.
     const ausnahme =
-      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert: eingabe.vereinslosMarktwert ?? null }) ||
+      mindestkaderAusnahmeGilt(gameState, teamId, { fee, salary, rosterBefore: kaderIst, vereinslosMarktwert }) ||
       // KADER_SICHERUNG (22.12.): Vertragslose scheitern nie am Budget, wie im Kaufweg.
-      vertragsloseOhneRuecklageSperre(gameState, eingabe.vereinslosMarktwert);
-    const mitAbloese = fee > 0 && eingabe.vereinslosMarktwert == null && !eingabe.vereinslos;
+      vertragsloseOhneRuecklageSperre(gameState, vereinslosMarktwert);
+    const mitAbloese = fee > 0 && vereinslosMarktwert == null && !eingabe.vereinslos;
     const server = pruefeKaufGegenRahmen(r, teamId, { fee: fee + gebunden.abloese, salary: salary + gebunden.gehalt, rosterBefore: kaderIst, laufzeit: eingabe.laufzeit ?? null, vereinslos: !mitAbloese, ...(ausnahme ? { mindestkaderAusnahme: true } : {}) });
     const grenze = r.gedeckelt ? r.grenzeFuer(kaderIst, 0, 0) : { fee: Infinity, salary: Infinity };
     const feeFrei = ohneGebunden(abloeseGrenze(r, kaderIst, mitAbloese), gebunden.abloese);
@@ -183,11 +212,14 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
         grundSchluessel: "vorstand_gehaltsbudget_nicht_freigegeben",
       };
     }
+    const ueber = vertragsloseOhneRuecklageSperre(gameState, vereinslosMarktwert) ? ueberNachher() : 0;
+    const hinweis = ueber > 0.004 ? `Die Gehälter liegen danach ${c(ueber)} über dem Budget. Vertragslose darfst du trotzdem holen.` : null;
     return {
       ...basis,
       passt: true,
       art: "passt",
-      text: r.gedeckelt
+      hinweis,
+      text: hinweis ? `Passt. ${hinweis}` : r.gedeckelt
         ? `Passt: Ablöse ${c(fee)} aus dem Transfertopf (danach frei ${c(Math.max(0, transferNach))}), Gehalt ${c(salary)} aus dem Gehaltstopf (danach frei ${c(Math.max(0, gehaltNach))}).`
         : `Passt: Ablöse ${c(fee)} aus der Kasse (Saison 1, alles freigegeben), Gehalt ${c(salary)} je Saison.`,
       grundSchluessel: null,
@@ -217,7 +249,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     for (let runde = 0; runde < 8; runde += 1) {
       const r = setzeUmschichtung(gameState, teamId, ziel);
       if (!r.ok) return keine(r.reason === "ueber_der_grenze" ? grenzText() : r.meldung);
-      const p2 = pruefeRahmen(kaufRahmen(r.gameState, teamId), eingabe);
+      const p2 = pruefeRahmen(kaufRahmen(rechnen(r.gameState).gameState, teamId), eingabe);
       if (p2.passt) {
         const delta = r1(ziel - u0);
         const von = richtung > 0 ? "dem Transfertopf in den Gehaltstopf" : "dem Gehaltstopf in den Transfertopf";
@@ -246,5 +278,6 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     };
   }
 
-  return { daten, pruefe, plane, ausgleich };
+  const apronWarnung = (zugang: ApronZugang) => apronKaufWarnung(gameState, teamId, zugang);
+  return { daten, pruefe, apronWarnung, plane, ausgleich };
 }

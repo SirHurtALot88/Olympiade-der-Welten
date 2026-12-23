@@ -13,7 +13,6 @@
     "app/foundation/discipline-stage/DisciplineStageArena.tsx": 1,
     "app/foundation/discipline-stage/DisciplineStageHoverPreview.tsx": 3,
     "app/foundation/discipline-stage/DisciplineStageMatchdayPanel.tsx": 1,
-    "app/foundation/discipline-stage/DisciplineStageSpieltagswertung.tsx": 5,
     "app/foundation/discipline-stage/DisciplineStageTopPlayers.tsx": 2,
     "app/foundation/draft-modern/DraftAnsichten.tsx": 2,
     "app/foundation/draft-modern/DraftErgebnis.tsx": 3,

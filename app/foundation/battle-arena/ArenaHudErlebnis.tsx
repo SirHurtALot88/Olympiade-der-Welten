@@ -1,5 +1,6 @@
 "use client";
 
+import { ppAusTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -986,9 +987,12 @@ export default function ArenaHudErlebnis({
       const gebuchtPp = stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId] : undefined;
       const fortschritt = stand.done ? 1 : s.fortschritt;
       const hochgerechnet = hochrechnung({ wert: s.wert, fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis });
+      // Erst die Umrechnung dieses Spieltags (trifft am Ende die Buchung), sonst die Lage in der gezogenen Verteilung.
+      const kurve = wiedergabe === "heute" ? null : kontext?.ppKurve;
+      const hatKurve = ppAusTagesKurve(kurve, hochgerechnet, torwart) != null;
       const rohVerteilung = tagQuantile ? quantileFuer(torwart) : null;
-      const impactRoh = tagQuantile && rohVerteilung
-        ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile })
+      const impactRoh = hatKurve || (tagQuantile && rohVerteilung)
+        ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile, ppAusTag: (w) => ppAusTagesKurve(kurve, w, torwart) })
         : ppAusWert(hochgerechnet, torwart);
       const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
       const key = `${seite}|${s.n}`;
@@ -1503,7 +1507,7 @@ export default function ArenaHudErlebnis({
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
               <Por src={x.portrait} name={x.n} />
               <span className="n">{x.n.split(" ")[0]}</span>
-              <span className="st t">{x.wertText} : {y.wertText}</span>
+              <span className="st t" title={stand.chassis === "bahn" && !stand.zf ? "Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : undefined}>{x.wertText} : {y.wertText}</span>
               <span className="n r">{y.n.split(" ")[0]}</span>
               <Por src={y.portrait} name={y.n} />
             </div>
@@ -1566,6 +1570,9 @@ export default function ArenaHudErlebnis({
 
   const karte = (x: SpielerModell) => {
     const plusMinus = x.zustand === "fire" ? "fire" : x.zustand === "kalt" ? "kalt" : x.delta >= HUD_ZUSTAND_REGEL.stark ? "plus" : x.delta <= HUD_ZUSTAND_REGEL.schwach ? "minus" : "";
+    // Delta zur Erwartung: gruen, rot, neutral bei 0 (und solange der Spieler noch wartet). fire/kalt faerbt die Karte selbst.
+    const deltaZehntel = x.wartet ? 0 : Math.round(x.delta * 10);
+    const deltaFarbe = deltaZehntel > 0 ? "plus" : deltaZehntel < 0 ? "minus" : "null";
     // PROFIL KAMPF: alle Karten gleich gross (sechs je Seite), mit Rolle, Slot, Ausschaltungen und Support.
     const k = kampfAn ? kampfJeKey.get(String(x.key)) ?? null : null;
     const rolle = k ? kampfRolleVon(k.rolle) : null;
@@ -1659,7 +1666,7 @@ export default function ArenaHudErlebnis({
         <span className="im">
           <small>{x.gebucht ? "PP" : "Impact"}</small>
           <b className="t">{de1(x.impact)}</b>
-          <em className="t">{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+          <em className={`t ${deltaFarbe}`}>{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
         </span>
         )}
         <span className="ib">

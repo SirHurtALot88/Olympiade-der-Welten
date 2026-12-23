@@ -18,6 +18,7 @@
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
+import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
@@ -226,7 +227,9 @@ function bereiteTeamVor(
   // KI_DIREKT_AUSLAND: die Kader der Auslandsklubs stehen nicht in `rosters`; sie kommen mit den Zielen (`fremde`) und enthalten den ganzen Kader.
   for (const { eintrag } of fremde) if (eintrag.teamId !== teamId && !eigeneTeamIds.has(eintrag.teamId)) kaderGroesse.set(eintrag.teamId, (kaderGroesse.get(eintrag.teamId) ?? 0) + 1);
   // KB1b: der eine Gelegenheitskauf je Team und Saison, nur mit freiem Kaderplatz (Konzept 8c).
-  const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && (kaderGroesse.get(teamId) ?? 0) < rosterMaxFuer(kaderPlusFuer(gameState));
+  const amWechsel = kaderAmWechselAktiv(gameState);
+  const eigenerKader = amWechsel ? erwarteteKaderIds(gameState, teamId).size : (kaderGroesse.get(teamId) ?? 0);
+  const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && eigenerKader < rosterMaxFuer(kaderPlusFuer(gameState));
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
   const spezialist = spezialistGewichtFuer(gameState, teamId);
@@ -243,12 +246,15 @@ function bereiteTeamVor(
     const view = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
-    if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= (mehr ? Math.max(rosterMin, MW_PARAMETER.mindestKader) : rosterMin)) continue;
+    // KADER_AM_WECHSEL (22.12.): es zaehlt der Kader des Verkaeufers am Wechseltag; wer als Mensch selbst entscheidet, bekommt das Angebot trotzdem.
+    if (amWechsel) {
+      if (kiEntscheidetAbgabe(gameState, zeile.eintrag.teamId) && !kiAbgabeErlaubt(gameState, zeile.eintrag.teamId, view.playerId)) continue;
+    } else if ((kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= (mehr ? Math.max(rosterMin, MW_PARAMETER.mindestKader) : rosterMin)) continue;
     // KI-TAUSCH: reicht der freie Gehaltsrahmen nicht, kommt das Ziel nur in Frage, wenn ein eigener Abgang das Gehalt deckt (Kauf und Abgang sind im Wechsel gekoppelt).
     const brauchtTausch = volltausch || (gehaltFrei != null && view.salary > gehaltFrei);
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
     // MEHR_WECHSEL: der Abgang muss nicht beim Verkaeufer landen (dritter Klub oder Abfindung), das geht auch bei einem Menschen als Verkaeufer.
-    if (ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
+    if (!amWechsel && ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
@@ -346,7 +352,7 @@ function bereiteTeamVor(
     gehaltFrei: gehaltFrei ?? null,
     abgaengeVergeben: new Set<string>(),
     maxGebote: mehr
-      ? Math.max(KB_MAX_GEBOTE_JE_TEAM, Math.min(MW_PARAMETER.maxGebote, Math.max(0, rosterMaxFuer(kaderPlusFuer(gameState)) - startkader.length) + MW_PARAMETER.tauschPlaetze))
+      ? Math.max(KB_MAX_GEBOTE_JE_TEAM, Math.min(MW_PARAMETER.maxGebote, Math.max(0, rosterMaxFuer(kaderPlusFuer(gameState)) - (amWechsel ? eigenerKader : startkader.length)) + MW_PARAMETER.tauschPlaetze))
       : KB_MAX_GEBOTE_JE_TEAM,
   };
 }
@@ -607,18 +613,45 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
   return spieltagNr === Math.floor(anzahlSpieltage / 2) || spieltagNr === anzahlSpieltage;
 }
 
+/** Was der Vermittler bei den Klubs gehoert hat (Anzeige): gefragt, davon ohne Bedarf bzw. ohne Geld. Wer uebrig ist, bietet. */
+export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number };
+
+function zaehleUmfrage(
+  umfrage: Map<string, VermittlerUmfrage>,
+  gameState: GameState,
+  teamId: string,
+  team: TeamRechnung | null,
+  preisMinJeSpieler: ReadonlyMap<string, number>,
+) {
+  for (const [playerId, preisMin] of preisMinJeSpieler) {
+    if (gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) continue;
+    const u = umfrage.get(playerId) ?? { gefragt: 0, ohneBedarf: 0, ohneGeld: 0 };
+    u.gefragt += 1;
+    const ziel = team?.ziele.find((z) => z.playerId === playerId);
+    const bietet = team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false;
+    if (!bietet) {
+      if (team && team.budget.rest < preisMin) u.ohneGeld += 1;
+      else u.ohneBedarf += 1;
+    }
+    umfrage.set(playerId, u);
+  }
+}
+
 /**
  * SPIELERVERMITTLER (19.12.): wer von den KI-Teams will diese Spieler WIRKLICH, zu mindestens `preisMin`? Rein (schreibt nichts).
  * Je KI-Team (nie ein Menschen-Team, nie das Verkaeuferteam) laeuft dieselbe Rechnung wie bei den Geboten (Bedarf ueber `buyUtility` gegen
  * `stopUtility`, Kaufbudget aus Kasse, Ruecklage und Vorstands-Topf, Gehaltsgrenze, Nebel) mit der Preisuntergrenze des Vermittlers statt des
  * Richtpreises. `zb` ist der hoechste Preis, den das Team noch zahlen wuerde (hoechstens sein freies Budget und der Deckel nach Marktwert-Stufe).
- * Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
+ * `nurTeams` rechnet nur diese Klubs (Rechenlast). Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
  * `kaeuferGebot` und `verhandlung`, damit der Vermittler auch im heutigen Verkaufsweg ein echtes Team findet.
  */
 export function vermittlerKaeufer(
   gameState: GameState,
   ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
   saveId: string | null = null,
+  /** Wird gefuellt: je Spieler, wie viele Klubs gefragt wurden und woran es bei den uebrigen lag. */
+  umfrage?: Map<string, VermittlerUmfrage>,
+  nurTeams: readonly string[] | null = null,
 ): Map<string, Array<{ teamId: string; zb: number }>> {
   const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
   if (ziele.length === 0) return ergebnis;
@@ -629,9 +662,10 @@ export function vermittlerKaeufer(
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }
-  const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id)).sort();
+  const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id) && (!nurTeams || nurTeams.includes(id))).sort();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
+    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler);
     if (!team) continue;
     for (const ziel of team.ziele) {
       const preisMin = preisMinJeSpieler.get(ziel.playerId);

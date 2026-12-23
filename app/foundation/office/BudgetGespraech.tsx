@@ -12,10 +12,12 @@ import { useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import {
   BUDGET_VORSCHLAG,
+  budgetStartWahl,
   BUDGET_ZUSAGE_TEXT,
   beurteileBudgetWahl,
   budgetTisch,
@@ -67,12 +69,13 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const stempel = lesBudgetVereinbarung(gameState, teamId);
   const gekauft = kaeufeDieserSaison(gameState, teamId) > 0;
   const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : 1);
-  const [wahl, setWahl] = useState<BudgetWahl>(BUDGET_VORSCHLAG);
+  const [wahl, setWahl] = useState<BudgetWahl>(() => budgetStartWahl(gameState, teamId));
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 
   const u = useMemo(() => beurteileBudgetWahl(gameState, teamId, wahl), [gameState, teamId, wahl]);
   const v0 = useMemo(() => beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG), [gameState, teamId]);
+  const nachDraft = useMemo(() => gehaltsbudgetNachDraft(gameState, teamId), [gameState, teamId]);
   const tisch = useMemo(() => budgetTisch(gameState), [gameState]);
   // Pflichtkader und Hoechstkader aus dem Spielstand (Mindestkader 12), nie fest.
   const pflicht = pflichtKaderFuer(gameState);
@@ -319,24 +322,26 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             <h3>Gehaltstopf<span className="sp" /><span className="marke" style={{ background: "var(--gast)" }}>Verträge</span></h3>
             <div className="unter">
               {v0.stand.herleitung.festeEinnahmen != null
-                ? "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
+                ? nachDraft != null
+                  ? "Feste Einnahmen, voller Kader höchstens +10 %, gekürzt höchstens auf 75 %."
+                  : "Basis sind die festen Einnahmen. Das Gehalt eines vollen Kaders hebt sie höchstens um 10 %. Gekürzt wird höchstens auf 75 %."
                 : `Tragbar ist das Höhere aus den erwarteten Einnahmen (${v0.stand.herleitung.tvErwartung != null ? "TV-Gelder und Sponsor" : "Sponsor"}) und dem Gehalt eines vollen Kaders. Gekürzt wird höchstens auf 75 %.`}
               {v0.stand.herleitung.ohneEinnahmen ? <b data-testid="bg-gehalt-vorlaeufig"> Vorläufig: ohne Sponsor. Nach der Sponsorwahl rechnet der Vorstand mit den festen Einnahmen neu.</b> : null}
-              {v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
+              {nachDraft != null ? <b data-testid="bg-gehalt-nach-draft"> {nachDraftSatz(nachDraft, (v) => C(v, 1))}</b> : v0.stand.herleitung.draftGeldFaktor ? <b data-testid="bg-gehalt-startgeld"> Mit Startgeld: gilt nur im Draft, danach wird ohne den Faktor neu gerechnet.</b> : null}
             </div>
             <div className="rech">
               {v0.stand.herleitung.tvErwartung != null ? (
                 <>
                   <div data-testid="bg-gehalt-tv"><span>TV-Gelder, erwartet</span><b className="t">{C(v0.stand.herleitung.tvErwartung, 1)}</b></div>
-                  <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
+                  <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung - v0.stand.herleitung.tvErwartung, 1)}</b></div>
                 </>
               ) : v0.stand.herleitung.festeEinnahmen == null ? (
-                <div data-testid="bg-gehalt-sponsor"><span>Sponsor, erwartet</span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
+                <div data-testid="bg-gehalt-sponsor"><span>Sponsor, sicher eingeplant<small>ohne Sonderziele</small></span><b className="t">{C(v0.stand.herleitung.sponsorErwartung, 1)}</b></div>
               ) : null}
               {v0.stand.herleitung.festeEinnahmen != null ? (
-                <div><span>Feste Einnahmen<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
+                <div><span>{v0.stand.herleitung.tvErwartung != null ? "= feste Einnahmen" : "Feste Einnahmen"}<small>{v0.stand.herleitung.draftGeldFaktor ? `mit Startgeld × ${f1(v0.stand.herleitung.draftGeldFaktor)}` : "TV-Gelder und Sponsor"}</small></span><b className="t">{C(v0.stand.herleitung.festeEinnahmen, 1)}</b></div>
               ) : null}
-              <div><span>Zielgehalt<small>Kader auf Soll-Größe</small></span><b className="t">{C(v0.stand.herleitung.zielgehalt, 1)}</b></div>
+              <div data-testid="bg-gehalt-aufschlag"><span>+ Aufschlag für den Soll-Kader<small>er kostet {C(v0.stand.herleitung.zielgehalt, 1)}</small></span><b className="t">{C(v0.stand.herleitung.tragbaresGehalt - (v0.stand.herleitung.festeEinnahmen ?? v0.stand.herleitung.sponsorErwartung), 1)}</b></div>
               <div><span>× Gehaltsquote</span><b className="t">{prozent(v0.stand.gehalt.quote)}</b></div>
               {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
                 <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
@@ -361,7 +366,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       </div>
       <div className="fuss" data-testid="budget-weg">
         <span className="hin">Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte.</span><span className="sp" />
-        <button type="button" className="btn" onClick={() => { setWahl(BUDGET_VORSCHLAG); setSchritt(3); }}>Vorschlag annehmen</button>
+        <button type="button" className="btn" onClick={() => { setWahl(budgetStartWahl(gameState, teamId)); setSchritt(3); }}>Vorschlag annehmen</button>
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
       </div>
     </>

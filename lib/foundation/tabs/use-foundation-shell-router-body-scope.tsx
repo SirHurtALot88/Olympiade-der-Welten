@@ -1,4 +1,5 @@
 "use client";
+import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { offenePflichtBriefe } from "@/lib/ereignisse/buch";
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -835,6 +836,7 @@ import {
 } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { stelleSeitenScrollWiederHer } from "@/lib/foundation/seiten-stand";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -1047,7 +1049,7 @@ export function useFoundationShellRouterBodyScope({
     setRoomLiveState, roomActivityNotice, setRoomActivityNotice, activeSaveName, setActiveSaveName, isSaveBusy, setIsSaveBusy, readMeta, setReadMeta, selectedTeamId,
     setSelectedTeamId, activeManagerTeamSource, setActiveManagerTeamSource, activeOwnerId, setActiveOwnerId, teamContextFilter, setTeamContextFilter, activeManagerTeamWarning, setActiveManagerTeamWarning, activeView,
     setActiveView, homeV2Tab, setHomeV2Tab, prizeFinanceTab, setPrizeFinanceTab, playerProfileTab, setPlayerProfileTab, playerProfileData, setPlayerProfileData, playerProfileLoading,
-    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
+    setPlayerProfileLoading, inboxV2SelectedItemId, setInboxV2SelectedItemId, selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId, lineupFocusRequestKey, setLineupFocusRequestKey, playoffAnsichtOffen, setPlayoffAnsichtOffen, lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest, lineupDraftBoardView,
     setLineupDraftBoardView, scoutingCenterTab, setScoutingCenterTab, scoutingReportSelectedPlayerId, setScoutingReportSelectedPlayerId, showCommandPalette, setShowCommandPalette, commandSearch, setCommandSearch, showExtendedTeamPanels, setShowExtendedTeamPanels, showGameFlowPanel,
     setShowGameFlowPanel, inboxCategoryFilter, setInboxCategoryFilter, inboxIncludeDone, setInboxIncludeDone, inboxIncludeDismissed, setInboxIncludeDismissed, selectedMatchdaySummaryId, setSelectedMatchdaySummaryId, teamSettingsSearch,
     setTeamSettingsSearch, showTeamDisciplines, setShowTeamDisciplines, selectedTeamDetailTab, setSelectedTeamDetailTab, showTeamContractPreviewRows, setShowTeamContractPreviewRows, teamRosterFocusMode,
@@ -5098,7 +5100,7 @@ export function useFoundationShellRouterBodyScope({
     setFoundationActionFeedback({
       tone: "info",
       title: "Spieltag wird abgeschlossen …",
-      detail: "Tabelle, Preisgeld-Vorschau und naechster Spieltag werden aktualisiert.",
+      detail: "Tabelle, Preisgeld-Vorschau und nächster Spieltag werden aktualisiert.",
     });
     // GEMELDET (`nhpfn3`, „Spieltag · Arena", Saison 1, Spieltag 8): der Server antwortete mit
     // HTTP 502 und leerem Inhalt (`leseAntwortAlsJson` wirft dann `AntwortUnlesbarError`). Ohne
@@ -5160,7 +5162,7 @@ export function useFoundationShellRouterBodyScope({
         setFoundationActionFeedback({
           tone: "success",
           title: "Spieltag abgeschlossen",
-          detail: `Der naechste Spieltag ist bereit.${recoveryNote}`,
+          detail: `Der nächste Spieltag ist bereit.${recoveryNote}`,
         });
         // In den Saisonstand: dort steht, was der gerade abgeschlossene Spieltag bewirkt hat. Ohne
         // den Wechsel bleibt man in der Arena des SCHON ABGESCHLOSSENEN Spieltags stehen und sieht
@@ -5471,6 +5473,7 @@ export function useFoundationShellRouterBodyScope({
   useEffect(() => {
     function handlePopState() {
       setRoomContext(readFoundationRoomContextFromLocation());
+      stelleSeitenScrollWiederHer();
       const fromHistory = readFoundationHistoryState();
       if (fromHistory) {
         applyFoundationNavigationStateRef.current(fromHistory);
@@ -6613,6 +6616,23 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /** Wie nimmt der eigene Spieler die Transferliste auf? Der Server rechnet (dem Browser fehlen die Marktwerte). `null` ohne Regel oder bei Fehler. */
+  async function ladeListenVorschau(playerId: string): Promise<import("@/lib/market/listen-reaktion").ListenVorschau | null> {
+    const kader = gameState.rosters.find((eintrag) => eintrag.playerId === playerId);
+    if (!kader) return null;
+    try {
+      const response = await fetch("/api/transfermarkt/transferliste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ saveId: activeSaveId, teamId: kader.teamId, activePlayerId: kader.id, aktion: "lesen" }),
+      });
+      const payload = (await response.json()) as { reaktion?: import("@/lib/market/listen-reaktion").ListenVorschau | null };
+      return payload.reaktion ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Angebot fuer einen Spieler eines anderen Teams (20.12., Spielerprofil, Stempel `angebotVorgang`): POST, dann den Spielstand neu laden. Immer das aktive
    * Team des Managers als Kaeufer; der Server reserviert den Betrag und prueft alles (Regel, Fenster, Budget, Grenzen).
@@ -7488,6 +7508,13 @@ export function useFoundationShellRouterBodyScope({
       preferredTeamId,
     });
   const navigateToGameFlowStep = (targetView: GameFlowView, teamId?: string | null, targetPanel?: string | null) => {
+    // Auf-/Abstiegs-Playoff: Arena und Ergebnis liegen als eigener Spieltag über der Seite.
+    if (targetPanel === "playoff") {
+      if (teamId && teamId !== activeManagerTeamId) setActiveManagerTeam(teamId, "manual_select");
+      setPlayoffAnsichtOffen(true);
+      setShowGameFlowPanel(false);
+      return;
+    }
     if (targetView === "hq") {
       navigateHomeTab("office");
       setShowGameFlowPanel(false);
@@ -7829,6 +7856,13 @@ export function useFoundationShellRouterBodyScope({
       // Die Vorstandsziele stehen im Office, nicht im Kader (Rundgang 3, W11); die Meldungstexte bleiben unberührt.
       navigateHomeTab("office");
       fordereOfficeReiterAn("vorstand");
+      setShowGameFlowPanel(false);
+      return;
+    }
+    if (panel === "sponsor-choice") {
+      // Sponsor-Meldungen ("Termin beantworten", "Sponsor wählen", ...) gehören auf die Sponsorenseite, nicht auf die Teamseite (Spieltest 22.12.).
+      if (navigationTeamId) setSelectedTeamId(navigationTeamId);
+      openPrizeFinanceView({ push: true });
       setShowGameFlowPanel(false);
       return;
     }
@@ -10384,18 +10418,22 @@ export function useFoundationShellRouterBodyScope({
     matchdayId: string;
     teamId: string;
     plans: FormCardPlanRecord[];
+    saveVersion?: number | null;
   }) => {
     if (payload.saveId !== activeSaveId) {
       return;
     }
 
-    setGameState((current) =>
-      mergeFormCardPlansIntoGameState(current, payload.plans, {
+    setGameState((current) => {
+      const merged = mergeFormCardPlansIntoGameState(current, payload.plans, {
         seasonId: payload.seasonId,
         teamId: payload.teamId,
-      }),
-    );
-
+      });
+      // Der Server hat beim Kartenklick selbst geschrieben; ohne seine Version liefe das naechste Speichern in 409.
+      return payload.saveVersion != null && payload.saveVersion > (merged.saveVersion ?? 0)
+        ? { ...merged, saveVersion: payload.saveVersion }
+        : merged;
+    });
   };
   const handleHumanLineupSaved = (payload: {
     saveId: string;
@@ -10416,7 +10454,7 @@ export function useFoundationShellRouterBodyScope({
     const lineupSyncAllowed =
       payload.saveId === activeSaveId &&
       payload.seasonId === gameState.season.id &&
-      payload.matchdayId === gameState.matchdayState.matchdayId &&
+      (payload.matchdayId === gameState.matchdayState.matchdayId || findePlayoffRunde(gameState, payload.matchdayId) != null) &&
       canManageTeamId(payload.teamId);
     if (!lineupSyncAllowed) {
       return;
@@ -10458,7 +10496,9 @@ export function useFoundationShellRouterBodyScope({
       setFoundationActionFeedback({
         tone: "success",
         title: "Taktik gespeichert",
-        detail: `${getTeamLockedName(payload.teamId)} ist für ${currentMatchdayDisplayLabel} aktualisiert. KI-Einsatzlisten werden bei Bedarf nachgezogen.`,
+        detail: findePlayoffRunde(gameState, payload.matchdayId)
+          ? `${getTeamLockedName(payload.teamId)} steht für das Playoff. Weiter führt in die Arena.`
+          : `${getTeamLockedName(payload.teamId)} ist für ${currentMatchdayDisplayLabel} aktualisiert. KI-Einsatzlisten werden bei Bedarf nachgezogen.`,
       });
     }
     // KEIN zweiter KI-Batch mehr hinter dem Speichern (21.11.): die Route `PUT /api/lineups/legacy` hat die
@@ -13810,6 +13850,8 @@ export function useFoundationShellRouterBodyScope({
     lineupDraftBoardView,
     lineupDraftBoardViewRequest,
     lineupFocusRequestKey,
+    playoffAnsichtOffen,
+    setPlayoffAnsichtOffen,
     loadMoreHistoryFeed,
     loadSave,
     localSeasonTransitionGate,
@@ -13879,6 +13921,7 @@ export function useFoundationShellRouterBodyScope({
     antworteAngebot,
     bieteFuerSpieler,
     schreibeTransferliste,
+    ladeListenVorschau,
     spielerGespraechAktion,
     vorvertragAktion,
     freigabeAktion,

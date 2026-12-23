@@ -78,3 +78,7 @@ Fund (PM-Sichtung der Einblender-Bilder): die Karte „SUPPORT · The Dark Lady 
 - **Engine (64-06, 70-01, 65-02):** `feed()` zeigt die Karte der Art `support` nicht mehr selbst. `zfSupportKarteMerken` merkt das Paar (nach dem Kamera-Halt), der Takt `zfSupportKarteTakt` (aus `zeichneSpurt`) zeigt sie frühestens 0,25 s nach dem Ereignis, sobald beide im Bild stehen und die Kamera kein anderes Paar hält, nimmt sie weg, wenn eine Figur länger als 0,35 s fehlt oder 3,4 Anzeigesekunden um sind, und verwirft sie, wenn die Kamera nicht binnen 0,8 s hinschwenkt. Ticker, Protokoll und Highlights bleiben unverändert. Nur Iso-Ansicht (alte Draufsicht: Karte wie vorher).
 - Selbsttest in Teil A (`Karte (Support)`): Karte bei fehlendem Ziel rot, fehlende Karte bei Paar im Bild rot, abgelöste Karte grün.
 - **Nicht Teil davon:** Einblender der Regie für Ablösung, Mitgehen und Windschatten (Rang 2 in `zfEinbRang`) prüfen noch nicht, ob ihr Paar im Bild steht; dasselbe Muster (Paar im Bild, sonst warten oder verwerfen) ließe sich dort ansetzen.
+
+## Zeitfahren-Rundfahrt auf der echten Karte (22.12., Stempel zeitfahrenEchteKarte)
+
+Buchung und Arena rechnen auf derselben Karte; Zuschauen darf nie ein anderes Ergebnis bringen als Überspringen. Auf der echten Karte gelten immer die Regeln der echten Nähe. Wächter `tests/zeitfahren-echte-karte-gezeigt-gebucht.test.ts`; Messwerte `docs/design/zeitfahren-echte-karte-22-12.md`.

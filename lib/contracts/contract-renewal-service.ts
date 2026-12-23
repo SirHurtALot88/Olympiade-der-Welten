@@ -1,4 +1,5 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
@@ -1888,7 +1889,8 @@ export function computeSeasonEndContractTick(
     decidedAt: new Date().toISOString(),
     renewalSignals,
   });
-  const sourceState = dissolutionRun.gameState;
+  // ABSCHLUSS_BESTAETIGUNG: ein Vorvertrag ohne „Akzeptieren“ verfaellt spaetestens hier; der Spieler laeuft normal aus.
+  const sourceState = ohneUnbestaetigteVorvertraege(dissolutionRun.gameState);
   const playersById = new Map(sourceState.players.map((player) => [player.id, player] as const));
   const nextRosters: RosterEntry[] = [];
   const contractEvents: ContractEventRecord[] = [];

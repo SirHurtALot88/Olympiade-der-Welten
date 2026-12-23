@@ -39,7 +39,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
             <div key={id} className={`sps-grp ${achseKlasse(id)}`}>
               <div className="sps-gh">
                 <span className="sps-ach">{achse.kategorie === "power" ? "Power" : achse.kategorie === "speed" ? "Speed" : achse.kategorie === "mental" ? "Mental" : "Social"}</span>
-                {modell.nebel ? <AchsenSpanne modell={modell} achse={id} basis="attribute" /> : <WertKaestchen wert={kopfRelativ} skala="fest" feldName="Fest 0 bis 100" tip={kopfWert == null ? undefined : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`} text={zahl(kopfRelativ, 0)} />}
+                {modell.nebel ? <AchsenSpanne modell={modell} achse={id} basis="attribute" relativ={modell.staerkeRelativ} /> : <WertKaestchen wert={kopfRelativ} skala="fest" feldName="Fest 0 bis 100" tip={kopfWert == null ? undefined : `Relativ wie die Stärke oben. Echter Schnitt der drei Attribute: ${zahl(kopfWert, 0)}.`} text={zahl(kopfRelativ, 0)} />}
               </div>
               {achse.attribute.map((attribut) => {
                 const zeile = zeilen.get(attribut);

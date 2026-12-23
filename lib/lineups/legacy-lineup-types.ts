@@ -1,3 +1,4 @@
+import type { PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 import type { VerletzungsQuote } from "@/lib/fatigue/fatigue-calibration";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
@@ -721,6 +722,8 @@ export type LegacyResolvePreviewOptions = {
    * liest E1 wie bisher `pointsAwarded`.
    */
   arenaIndividualBoxscorePpsVorAnkerByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, number>> | null;
+  /** Rohwert -> gebuchte PP je Disziplin (lib/resolve/pp-tages-kurve.ts), nur fuer die laufende Arena-Anzeige. */
+  arenaPpTagesKurveByDisciplineId?: ReadonlyMap<string, PpTagesKurve> | null;
   /** SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen je Spieler je Disziplin, reine Statistik, beruehrt keine Wertung. */
   arenaSupportByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, SupportWerte>> | null;
   /** BEZIEHUNGEN (B2, 15.12., lib/beziehungen/begegnungen.ts): Koerperkontakte je Disziplin aus dem Arena-Lauf (Zeitfahren), reine Nachlese, beruehrt keine Wertung. */

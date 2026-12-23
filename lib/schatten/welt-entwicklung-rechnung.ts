@@ -24,6 +24,8 @@ import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
 import { kurvenWeich } from "@/lib/training/wachstums-kurve";
+import { WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
+import { wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
@@ -111,7 +113,10 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
       const luecke = typeof potenzial === "number" ? Math.max(0, potenzial - gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(wert as never))) : 0;
       // ATTRIBUT-SKALA (21.12.): Grundentwicklung und weiche Bremse rechnen in Punkten der alten Skala, der Zuwachs (Entfaltung kommt schon gestreckt) wird zurueckgerechnet und wieder gestreckt.
-      const brutto = entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
+      // WACHSTUMSFORMEL (22.12.): auch die Welt waechst nach (Training + Leistung + Sockel) x Alter x Potenzial; ohne Klub nur der Sockel.
+      const faktoren = wachstumsFaktorenFuer(gameState, player, wert);
+      const klub = imAusland ? WACHSTUMS_FORMEL.welt.training + WACHSTUMS_FORMEL.leistungVoll * Math.min(1, ((quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) * 20) / WACHSTUMS_FORMEL.einsaetzeVoll) : 0;
+      const brutto = faktoren ? (WACHSTUMS_FORMEL.sockel + klub) * faktoren.gesamt + WACHSTUMS_FORMEL.welt.streuung * weltGrundZ(player.id, gameState.season.id) : entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
       // Wachstumsbremse: ohne Team zaehlt der Spieler wie im Kader ohne Einsatz (nie schneller als dort), Ausland mit Wertung nach seiner Quote.
       const quote = imAusland ? (quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) : WACHSTUMS_KURVE.foerderung.ohneTeam;
       const ziel = wachstumsZielFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert, quote });

@@ -15,6 +15,7 @@ import { betragC, begrenze, de, jeSpieltag } from "./tm-format";
 
 export type GeldZiel = {
   name: string;
+  playerId: string;
   fee: number | null;
   salary: number | null;
   /** Woher das Ziel kommt: der gewählte Spieler oder der teuerste Wunsch auf der Merkliste. */
@@ -46,8 +47,8 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const [entwurf, setEntwurf] = useState<number | null>(null);
 
   const d = geld?.daten ?? null;
-  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
-  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, vereinslos: true }) : null), [geld, ziel]);
+  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
+  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary, playerId: ziel.playerId }) : null), [geld, ziel]);
   const ausgleich = useMemo(() => (geld ? geld.ausgleich() : null), [geld]);
 
   // Eine Meldung gilt nur für den Stand, in dem sie entstand.
@@ -111,7 +112,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
     <div className="gf" data-testid="tm-geld">
       <div className="gross">
         <strong className={`t ${d.transfer.frei <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(d.transfer.frei, 1)} C</strong>
-        <small>Transfertopf frei<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
+        <small>{d.transferNurBau > 0 ? "frei für Ablösen" : "Transfertopf frei"}<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
       </div>
 
       <div className="topf" data-testid="tm-topf-transfer">
@@ -121,6 +122,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
           <i className="frei" style={{ width: `${begrenze((d.transfer.frei / tGes) * 100, 0, 100)}%` }} />
           {pruefung && ziel?.fee ? <span className="vsh" style={{ left: `${begrenze((d.transfer.ausgegeben / tGes) * 100, 0, 100)}%`, width: `${begrenze((Math.min(ziel.fee, d.transfer.frei) / tGes) * 100, 0, 100)}%` }} /> : null}
         </div>
+        {d.transferNurBau > 0 ? <small className="hin" data-testid="tm-nur-bau">Dazu {de(d.transferNurBau, 1)} C nur für Arena und Gebäude.</small> : null}
       </div>
 
       <div className="topf" data-testid="tm-topf-gehalt">
@@ -144,6 +146,11 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
             : "Saison 1: der Vorstand sperrt nichts, Ablöse und Gehalt zahlt die Kasse."}
         </small>
       </div>
+      {d.festeVerkaeufe ? (
+        <div className="vorst ok" data-testid="tm-geld-feste-verkaeufe">
+          <small>Mit dem festen Verkauf von {d.festeVerkaeufe.namen.join(" und ")} gerechnet (+{de(d.festeVerkaeufe.erloes, 1)} C).</small>
+        </div>
+      ) : null}
       {gg.kurz || d.kaderpflicht ? (
         <div className={`vorst${gg.frei > 0.004 || !gg.kurz ? " ok" : " rot"}`} data-testid="tm-kaderpflicht" title={gg.erklaerung ?? undefined}>
           <small>{[gg.kurz, d.kaderpflicht].filter(Boolean).join(" ")}</small>

@@ -40,6 +40,12 @@
 .st-seite .soc { --f: var(--soc); }
 .st-seite .bc-hero { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
 .st-seite .bc-hero__mitte { justify-content: flex-start; }
+/* Vier Reiter nebeneinander (22.12.): die Unterzeile bricht um und die Reiter sind schmaler gepolstert, sonst blieb von „Vertrag im Detail“ nur „Vertrag im Det…“. */
+.st-seite .bc-hero__sub { white-space: normal; max-width: 19em; }
+.st-seite .bc-reiter { gap: 8px; padding-left: 14px; padding-right: 14px; }
+/* Der lange Titel bekommt mehr Platz (feste Anteile, nicht nach Inhalt: sonst schrumpfen Name und Reiter sich gegenseitig klein). */
+.st-seite .bc-hero__mitte .bc-reiter:nth-child(2) { flex-grow: 1.4; }
+.st-seite .bc-reiter__ic { width: 30px; height: 30px; font-size: 18px; }
 .st-seite button { font: inherit; color: inherit; cursor: pointer; }
 .st-seite button:disabled { cursor: default; }
 .st-nr { font-family: var(--schrift-zahl); line-height: 1; font-weight: 700; color: var(--creme); }
@@ -393,3 +399,11 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-seite .tv-gewichte i { font-style: normal; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 0.25em; background: var(--gold); color: #17120a; font-weight: 700; font-size: 0.9em; }
 .st-seite .tv-hinweisbox { padding: 0.5em 0.8em; border: 1px solid rgba(240, 195, 90, 0.4); border-radius: 0.375em; background: rgba(240, 195, 90, 0.06); font-size: 0.9em; color: var(--leise); }
 .st-seite .tv-hinweisbox b { color: var(--gold); }
+
+/* Vier Reiter im Kopf: unter 2200px war „Vertrag im Detail“ abgeschnitten und der TV-Betrag
+   lag auf dem Titel. Der Betrag steht rechts in der Kachel „TV-Gelder“ ohnehin noch einmal. */
+@media (max-width: 2200px) {
+  .st-seite .bc-reiter { gap: 8px; }
+  .st-seite .bc-reiter__ti { font-size: 18px; }
+  .st-seite .bc-reiter__wert { display: none; }
+}

@@ -171,13 +171,11 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               {data.race}
             </span>
             <span className="is-stumm">·</span>
-            <span>{data.teamName ?? "Vertragslos"}</span>
-            {modell.alter != null ? (
-              <>
-                <span className="is-stumm">·</span>
-                <span data-testid="spielerprofil-alter">{modell.alter} J.</span>
-              </>
-            ) : null}
+            {/* Team und Alter bleiben zusammen, sonst rutscht „22 J.“ allein in die zweite Zeile. */}
+            <span style={{ whiteSpace: "nowrap" }}>
+              {data.teamName ?? "Vertragslos"}
+              {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
+            </span>
           </div>
           {modell.charakter ? (
             <div className="sps-zeile">

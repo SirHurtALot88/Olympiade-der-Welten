@@ -279,6 +279,16 @@ describe("Arena-Uebersteuerung greift nur fuer die Disziplin, fuer die sie gelau
     expect(arenaZeilen).toHaveLength(4);
   });
 
+  it("die PP-Tageskurve der laufenden Anzeige kommt nur an der Disziplin an, fuer die sie gerechnet ist", () => {
+    const gameState = buildBattleModeGameState();
+    const kurve = { feld: [[1, 0.5] as [number, number]], torwart: [] };
+    const preview = buildLegacyMatchdayResolvePreview(baueContexts(gameState), {
+      arenaPpTagesKurveByDisciplineId: new Map([[D1_ARENA, kurve]]),
+    });
+    expect(preview.disciplinePreviews.find((d) => d.disciplineId === D1_ARENA)?.ppTagesKurve).toEqual(kurve);
+    expect(preview.disciplinePreviews.find((d) => d.disciplineId === D2_AUCH_ARENA)).not.toHaveProperty("ppTagesKurve");
+  });
+
   it("eine Disziplin ohne Eintrag in der Map bleibt beim PPS-Pfad, auch wenn eine ANDERE Disziplin desselben Spieltags einen Arena-Eintrag traegt", () => {
     // Die neue, strukturelle Garantie in derselben Form wie fruehers "OHNE arenaDisciplineId"-Test,
     // aber jetzt am eigentlichen Mechanismus: eine leere/fehlende Disziplin in der geschachtelten

@@ -17,6 +17,8 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
@@ -42,6 +44,7 @@ import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-pla
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
+import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
 
@@ -328,7 +331,7 @@ export function buildScoutGeruechtMeldungen(input: NeueMeldungenInput): GameInbo
 export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
   return auslandsAngeboteFuerTeam(input.gameState, input.team.teamId).map((angebot) => {
     const daten = auslandsAngebotHoverDaten(input.gameState, angebot);
-    const warnung = angebot.status === "offen" ? verkaufsWarnung(input.gameState, input.team.teamId) : null;
+    const warnung = angebot.status === "offen" ? verkaufsWarnung(input.gameState, input.team.teamId, angebot.playerId) : null;
     const { titel, text } = auslandsAngebotTexte(daten.spieler, angebot, warnung ? null : daten.kaderDanach);
     return {
       ...basis(input),
@@ -355,6 +358,25 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
       source: AUSLANDS_ANGEBOT_QUELLE,
     };
   });
+}
+
+/** FESTE VERKÄUFE (22.12.): eine geplatzte Einigung (z. B. weil der Verkauf, an dem sie hing, nicht kam) steht in dieser Saison im Postfach. */
+export function buildZusageGeplatztMeldungen(input: NeueMeldungenInput): GameInboxItem[] {
+  const anfang = `${ZUSAGE_GEPLATZT_KENNUNG}${input.gameState.season.id}--${input.team.teamId}--`;
+  return (input.gameState.logs ?? [])
+    .filter((log) => log.id.startsWith(anfang))
+    .map((log) => ({
+      ...basis(input),
+      itemId: `${log.id}:${input.saveId}`,
+      category: "transfer" as const,
+      severity: "warning" as const,
+      title: "Zugesagter Wechsel geplatzt",
+      description: log.message,
+      ctaLabel: "Zum Markt",
+      targetView: "transfermarkt",
+      targetParams: { team: input.team.teamId },
+      source: "kauf_zusage",
+    }));
 }
 
 /** Quelle der Meldung zur Kasse im Minus. */
@@ -387,6 +409,39 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
   ];
 }
 
+/** Quelle der Meldung zum Kader am Wechseltag. */
+export const KADER_WECHSEL_QUELLE = "kader_wechsel";
+
+/**
+ * KADER_AM_WECHSEL (22.12.): nach den zugesagten Wechseln haette das Team zu wenige Spieler. Die Meldung nennt die Frist zum Auffuellen, steht, bis
+ * genug zugesagt oder vorgemerkt ist, und haelt keinen Spieltag auf. Wer die Transfers an die KI gegeben hat, bekommt sie nicht.
+ */
+export function buildKaderWechselMeldung(input: NeueMeldungenInput): GameInboxItem[] {
+  const { gameState, team } = input;
+  if (!kaderAmWechselAktiv(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return [];
+  const kontrolle = getTeamControlSettings(gameState, team.teamId);
+  if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
+  const bewegung = kaderBewegungenFuer(gameState, team.teamId);
+  // Nur wegen eines Wechsels, der noch bevorsteht: ein heute schon kleiner Kader hat eigene Meldungen.
+  if (bewegung.abgaenge.length + bewegung.vielleicht.length === 0) return [];
+  const hinweis = kaderWechselHinweis(gameState, team.teamId);
+  if (!hinweis) return [];
+  return [
+    {
+      ...basis(input),
+      itemId: `${KADER_WECHSEL_QUELLE}:${input.saveId}:${gameState.season.id}:${team.teamId}`,
+      category: "transfer",
+      severity: "warning",
+      title: "Nach dem Wechsel zu wenige Spieler",
+      description: hinweis,
+      ctaLabel: "Zum Transfermarkt",
+      targetView: "marketV2",
+      targetParams: { team: team.teamId },
+      source: KADER_WECHSEL_QUELLE,
+    },
+  ];
+}
+
 /** SAISON_KREDIT (22.12.): die Vorschau zeigt bis Saisonende ins Minus. Einmal je Saison (und je weiterem Saison-Kredit), mit dem Vorschlag in ganzen C. */
 export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxItem[] {
   const { gameState, team } = input;
@@ -415,7 +470,9 @@ export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxIt
 export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInboxItem[] {
   if (input.controlMode !== "manual") return [];
   return [
+    ...buildAbschlussMeldungen(input),
     ...buildKasseMinusMeldung(input),
+    ...buildKaderWechselMeldung(input),
     ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildAufstiegPlayoffMeldung(input),
     ...buildWiederEinsetzbarMeldungen(input),
@@ -425,6 +482,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildKassensturzMeldungen(input),
     ...buildKiKreditAnfrageMeldungen(input),
     ...buildAuslandsAngebotMeldungen(input),
+    ...buildZusageGeplatztMeldungen(input),
     ...buildAngebotMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
     ...buildVorvertragMeldungen(input),

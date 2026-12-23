@@ -40,6 +40,7 @@ import {
 } from "@/lib/morale/kapitaens-binde";
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
@@ -1221,6 +1222,13 @@ function computePlayerMorale(input: {
   for (const zeile of auslandsMoralZeilen(gameState, player, team.teamId)) {
     morale += zeile.valueDelta;
     addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "auslandsangebot");
+  }
+
+  // TRANSFERLISTE (22.12., lib/morale/listen-stimmung.ts, Stempel `listenStimmung`): wer gelistet wird, ist gekraenkt oder froh; viele Gelistete
+  // verunsichern die uebrigen. Jede Zeile traegt genau die gebuchten Punkte; ohne Liste leer.
+  for (const zeile of listenStimmungZeilen(gameState, player.id, team.teamId)) {
+    morale += zeile.valueDelta;
+    addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "transferliste");
   }
 
   // Team-Kapitän: Moral-Schub für den amtierenden Kapitän, Malus für einen abgesetzten Ego-Kapitän.

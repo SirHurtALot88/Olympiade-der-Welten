@@ -2,6 +2,9 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { ligaDraftSperrtMarktkauf } from "@/lib/draft/liga-draft-modell";
+import { abschlussAktiv, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { kaufZusageAktiv, zugesagteSpieler, zusageAusVorschau, zusageFensterLage, type KaufZusageKonditionen, type ZusageVertrag } from "@/lib/market/kauf-zusage";
 import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { kaufVormerkungenFuer, mittelFensterLiegtVoraus, merkeKaufVor, naechstesKaufFenster, nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
@@ -30,6 +33,8 @@ type Body = {
   aktion?: "vormerken" | "zuruecknehmen" | "lesen";
   /** KAUF_ZUSAGE: die Konditionen vom Verhandlungstisch. */
   vertrag?: ZusageVertrag | null;
+  /** ABSCHLUSS_BESTAETIGUNG: „sofort“ = beim Akzeptieren buchen (offenes Fenster oder Vertragslose sofort), sonst beim nächsten Fenster. */
+  wann?: "sofort" | "fenster";
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -69,6 +74,8 @@ export async function POST(request: Request) {
       kasse: stand.teams.find((team) => team.teamId === teamId)?.cash ?? null,
       /** KAUF_ZUSAGE: gilt die Regel, und zu welchem Fenster käme ein jetzt Verhandelter (`null`: Fenster offen oder keines mehr)? */
       zusageRegel: kaufZusageAktiv(stand),
+      /** ABSCHLUSS_BESTAETIGUNG: muss der Mensch nach der Einigung noch „Akzeptieren“ drücken? */
+      abschlussRegel: abschlussAktiv(stand) && menschEntscheidet(stand, teamId),
       zusageFenster: zusageFensterLage(stand),
       /** Spieler, die sich mit einem anderen Team geeinigt haben (ohne zu sagen, mit wem). */
       anderswoZugesagt: [...zugesagteSpieler(stand)].filter((id) => !kaufVormerkungenFuer(stand, teamId).some((v) => v.playerId === id)),
@@ -101,6 +108,8 @@ export async function POST(request: Request) {
     let naechsterStand = gameState;
     if (aktion === "vormerken" && body.vertrag) {
       const vertrag = body.vertrag;
+      // Sofort buchen geht nur mit Bestätigung; der Liga-Draft läuft wie bisher über den Kauf.
+      const sofortWunsch = body.wann === "sofort" && abschlussAktiv(gameState) && menschEntscheidet(gameState, teamId) && !ligaDraftSperrtMarktkauf(gameState);
       const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : undefined);
       const vorschau = previewLocalTransfermarktBuy({
         saveId,
@@ -112,13 +121,13 @@ export async function POST(request: Request) {
         offeredSalary: zahl(vertrag.offeredSalary),
         handgeldAufschlag: (zahl(vertrag.handgeldAufschlag) ?? 0) > 0 ? vertrag.handgeldAufschlag : undefined,
         marketingKlausel: vertrag.marketingKlausel === -1 ? -1 : vertrag.marketingKlausel === 0 ? 0 : vertrag.marketingKlausel === 1 ? 1 : null,
-        fuerFenster: true,
+        ...(sofortWunsch ? { sofort: !isTransferBuyPhaseOpen(gameState) } : { fuerFenster: true }),
       });
       const zusage: KaufZusageKonditionen | null = zusageAusVorschau(vorschau);
       if (!zusage) {
         return NextResponse.json({ success: false, error: vorschau.blockingReasons[0] ?? "kauf_nicht_moeglich", ...antwortLesen(gameState) }, { status: 409 });
       }
-      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, marktwert: vorschau.currentValue ?? null, kasse: vorschau.cashBefore ?? null, zusage });
+      const ergebnis = merkeKaufVor(gameState, { teamId, playerId, marktwert: vorschau.currentValue ?? null, kasse: vorschau.cashBefore == null ? null : vorschau.cashBefore + (vorschau.festeVerkaeufe?.erloes ?? 0), zusage, wann: sofortWunsch ? "sofort" : "fenster" });
       if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
       naechsterStand = ergebnis.gameState;
     } else if (aktion === "vormerken") {
@@ -154,6 +163,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Vormerken fehlgeschlagen." }, { status: 500 });
+    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Speichern fehlgeschlagen." }, { status: 500 });
   }
 }

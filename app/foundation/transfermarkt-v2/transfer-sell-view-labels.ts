@@ -134,7 +134,7 @@ export function translateSellBlockingReason(reason: string): string {
     case "sell_only_at_season_end":
       return "Verkauft wird erst im Verkaufsfenster am Season-End (nach MD10) — bis dahin nur Vorschau.";
     case "sell_only_in_transfer_window":
-      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich ein Spieler zum nächsten Fenster vormerken.";
+      return "Verkauft wird im Transferfenster: nach dem letzten Spieltag (Saisonende bis Saisonstart), vor Spieltag 1 und zur Saisonmitte. Dazwischen lässt sich der Verkauf eines Spielers zum nächsten Fenster zusagen.";
     case "aufloesung_nicht_moeglich":
       return "In diesem Spielstand geht das Auflösen nur über den Verkauf im Fenster.";
     case "aufloesung_kasse_reicht_nicht":
