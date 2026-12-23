@@ -64,6 +64,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { notReserveFuer } from "@/lib/resolve/not-reserve";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
+import { moralLeistungFuer } from "@/lib/resolve/moral-leistung";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
 import { pusteRegelFuer } from "@/lib/resolve/puste-regel";
@@ -391,6 +392,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
     z("notReserve", "notReserve", notReserveFuer(gs, md)),
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),

@@ -21,6 +21,7 @@ import type {
   TeamIdentity,
 } from "@/lib/data/olyDataTypes";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
+import { leistungsStufeFuer } from "@/lib/morale/leistung-vergleich";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
@@ -1066,6 +1067,7 @@ function computePlayerMorale(input: {
     addReason(reasons, "depth_not_used", "Depth-Spieler ohne Einsatzzeit", -2, "season_performance");
   }
 
+  const leistungsStufe = leistungsStufeFuer(gameState, player.id);
   if (seasonPerformance.averageContribution != null) {
     if (snapshotContext?.ppsRank != null && snapshotContext.ppsRank <= 40) {
       morale += 8;
@@ -1073,17 +1075,13 @@ function computePlayerMorale(input: {
     } else if (snapshotContext?.ppsRank != null && snapshotContext.ppsRank <= 80) {
       morale += 5;
       addReason(reasons, "good_pps_rank", "Spieler ist in den Season-PPs solide", 5, "season_snapshot");
-    } else if (seasonPerformance.averageContribution >= 18) {
+    } else if (leistungsStufe === "elite") {
       morale += 9;
       addReason(reasons, "elite_personal_performance", "Spieler liefert eine starke Season", 9, "season_performance");
-    } else if (seasonPerformance.averageContribution >= 12) {
+    } else if (leistungsStufe === "gut") {
       morale += 6;
       addReason(reasons, "good_personal_performance", "Spieler liefert sportlich", 6, "season_performance");
-    } else if (
-      seasonPerformance.appearances >= 3 &&
-      seasonPerformance.averageContribution < 5 &&
-      (snapshotContext?.ppsRank == null || snapshotContext.ppsRank > 120)
-    ) {
+    } else if (leistungsStufe === "schwach" && (snapshotContext?.ppsRank == null || snapshotContext.ppsRank > 120)) {
       morale -= 5;
       addReason(reasons, "poor_personal_performance", "Schwache eigene Season", -5, "season_performance");
     }
@@ -1170,7 +1168,7 @@ function computePlayerMorale(input: {
     const expectationRelief = relativeContext.strengthTier === "depth" ? 2 : relativeContext.strengthTier === "rotation" ? 1 : 0;
     const goodContextDiscount =
       (rank != null && rank <= rankThresholds.title ? 3 : rank != null && rank <= rankThresholds.success ? 1 : 0) +
-      (seasonPerformance.averageContribution != null && seasonPerformance.averageContribution >= 12 ? 2 : 0) +
+      (leistungsStufe === "gut" || leistungsStufe === "elite" ? 2 : 0) +
       expectationRelief;
     const delta = Math.min(-2, (hasTrait(player, "mercenary") ? -10 : -6) + goodContextDiscount);
     morale += delta;
