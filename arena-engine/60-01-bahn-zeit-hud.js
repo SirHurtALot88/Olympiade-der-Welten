@@ -192,6 +192,9 @@
     const staffel=!!BA().staffel;
     const einzelstart=!!BA().startAbstand;
     const reihe=[...LAEUFER].sort((a,b)=>{
+      // <hash-aus> HATZ-ZWISCHENSTAND (23.12.): waehrend des Rennens gilt die Reihenfolge auf der Strecke (65-03); am Ende bleibt die Rangfolge unten. Reine Anzeige.
+      if(bahnHatzAktiv&&!done){ const r=sphStandVergleich(a,b); if(r)return r; }
+      // </hash-aus>
       if(staffel){
         const la=bahnLeistung(a), lb=bahnLeistung(b);
         if(la!=null&&lb!=null)return lb-la;

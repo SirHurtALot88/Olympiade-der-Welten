@@ -455,6 +455,7 @@
   // Was die Ansicht gerade zeigt (nur lesen): Aktionen je Laeufer, laufende Rempler mit Abstand im Bild, Fuehrung, Ziel.
   function spiStand(){
     return { rennT, fertig:rennFertig.length,
+      lage:LAEUFER.map(u=>({n:u.n,seite:u.seite,x:+spiOrt(u).x.toFixed(3),raus:!!u.raus,fertig:u.fertig??null})),
       aktionen:LAEUFER.map(u=>{ const o=spiOrt(u), p=spiPose(u,o); const q=spiP(o.x,o.y); return {n:u.n,x:+o.x.toFixed(2),y:+o.y.toFixed(2),bild:[Math.round(q[0]),Math.round(q[1])],tat:p.art,sturz:u.stolper>0}; }).filter(a=>a.tat||a.sturz),
       rempler:[...spiStoesse].map(([id,s])=>{ const a=LAEUFER.find(u=>u.id===id), z=LAEUFER.find(u=>u.id===s.ziel); if(!a||!z)return null;
         const ao=spiOrt(a), zo=spiOrt(z); return {taeter:a.n,ziel:z.n,abstandM:+Math.hypot(ao.x-zo.x,ao.y-zo.y).toFixed(2),anteil:+spiStossAnteil(s).toFixed(2)}; }).filter(Boolean),
@@ -521,6 +522,13 @@
       if(p<1)break;
     }
     return {x,laeuft,raus};
+  }
+  // ZWISCHENSTAND (Sichtung 23.12.): wer gepackt ist, steht hinter allen, die noch laufen (vorher zaehlte sein `fertig` als Zieleinlauf und stellte ihn
+  // nach vorn). Unter den Laufenden entscheidet in der Iso-Ansicht die gezeigte Lage; `u.pos` streut dort nur nach der Kennnummer. 0 = Regel darunter.
+  function sphStandVergleich(a,b){
+    if(!!a.raus!==!!b.raus)return a.raus?1:-1;
+    if(a.raus||a.fertig!=null||b.fertig!=null||!spiIsoAn())return 0;
+    return sphLauf(b).x-sphLauf(a).x;
   }
   function sphOrt(u){
     const l=sphLauf(u), y=spiSpurY(u.bahnZ);
