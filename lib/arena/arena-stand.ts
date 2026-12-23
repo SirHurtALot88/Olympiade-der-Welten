@@ -621,6 +621,60 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
   };
 }
 
+/**
+ * PLAYOFF-HEIMSPIEL (22.12.): die Tageskasse eines Extra-Spieltags, gerechnet wie jedes Heimspiel mit dem Stand nach dem letzten
+ * Spieltag. Fanbasis, Stimmung und Serie bleiben stehen. `null` ohne gueltige Arena-Regel.
+ */
+export function rechnePlayoffHeimspiel(gameState: GameState, teamId: string, gegnerId: string, matchdayId: string): ArenaHeimspiel | null {
+  if (!arenaAktiv(gameState)) return null;
+  const spieltage = gameState.season?.matchdayIds?.length ?? 0;
+  const stand = holeArenaStand(gameState, teamId);
+  const raenge = ligaRaenge(gameState);
+  const rang = raenge.get(teamId) ?? { rang: 1, n: 16 };
+  const index = spieltage + stand.heimspiele.filter((h) => h.matchdayIndex > spieltage).length + 1;
+  const zeilen = ereignisseFuerHeimspiel({
+    seasonId: seasonIdVon(gameState),
+    saat: gueltigerArenaStempel(gameState)!.saat,
+    index,
+    spieltage,
+    // Wie ein Heimspiel mitten in der Schlussphase: Liga-Ereignisse nur seit gestern, weder Eröffnung noch „Saisonfinale“.
+    heimTage: [index - 1, index, index + 1],
+    gegnerId,
+    derbyIntensitaet: derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0,
+    eigenRang: rang.rang,
+    gegnerRang: raenge.get(gegnerId)?.rang ?? null,
+    ligaGroesse: rang.n,
+    serie: stand.serie,
+    abstiegsPlaetze: bewegungsPlaetze(aufstiegPlayoffFuer(gameState) === "neu"),
+  });
+  const r = rechneHeimspiel({
+    plaetze: stand.plaetze,
+    fanbasis: stand.fanbasis,
+    stimmung: stand.stimmung,
+    liga1: istLiga1(gameState, teamId),
+    ereignis: ereignisProdukt(zeilen),
+    sponsorStufe: sponsorStufen(gameState).get(teamId) ?? 0.5,
+    tabellenAnteil: anteilVonRang(rang.rang, rang.n),
+    dauer: stand.dauerkarten?.seasonId === seasonIdVon(gameState) ? stand.dauerkarten.plaetze : undefined,
+    faktor: einnahmenFaktorFuer(gameState, "arena"),
+  });
+  return {
+    seasonId: seasonIdVon(gameState),
+    matchdayId,
+    matchdayIndex: index,
+    gegnerId,
+    stimmung: Math.round(stand.stimmung * 10) / 10,
+    fanbasis: Math.round(stand.fanbasis),
+    plaetze: { ...stand.plaetze },
+    nachfrage: mapBereiche((b) => Math.round(r.nachfrage[b])),
+    auslastung: mapBereiche((b) => Math.round(r.auslastung[b] * 1000) / 1000),
+    kasse: mapBereiche((b) => runde2(r.kasse[b])),
+    zuschlag: mapBereiche((b) => Math.round(r.zuschlag[b] * 1000) / 1000),
+    ereignisse: zeilen.map((z) => z.label),
+    tickets: runde2(r.tickets),
+  };
+}
+
 /** Der Schnitt der letzten drei Heimspiele (diese Saison, sonst die der Vorsaison): Nachfrage und Auslastung je Platzart. */
 export function letzteDreiSchnitt(stand: ArenaTeamStand): { n: number; nachfrage: ArenaPlaetze; auslastung: ArenaPlaetze } | null {
   const liste = [...stand.letzte, ...stand.heimspiele].slice(-3);

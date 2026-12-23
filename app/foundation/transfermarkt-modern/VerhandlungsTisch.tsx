@@ -31,6 +31,7 @@ import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstan
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
+import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { pronomen } from "@/lib/text/pronomen";
@@ -694,6 +695,9 @@ export default function VerhandlungsTisch(props: TischProps) {
   const fitZeigen = props.fit != null || fitPunkte != null || Boolean(props.mercenary);
   // Apron (Mockup „Verlängerung“): aus der Geld-Tafel des Teams, dieselben Linien wie die Abrechnung am Saisonende.
   const apron = props.geld?.daten.apron ?? null;
+  // Apron-Warnung (Chris 22.12.): bemessen wird das verhandelte Jahresgehalt (nicht die Jahresrate im Plan), plus Handgeld je Jahr.
+  const apronGehalt = stand?.gehaltK ?? angebot ?? null;
+  const apronWarnung = props.geld && stand && apronGehalt != null ? props.geld.apronWarnung({ playerId, gehalt: apronGehalt, handgeldProJahr: stand.neg.handgeld?.proJahr ?? null }) : null;
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
@@ -809,7 +813,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <span>Gegenangebot</span><b className="t">{betragC(neg.forderungAufschlaege.gegenangebot)}</b>
                 </div>
               ) : null}
-              {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
+              {warumZeilen.length > 0 || !stand ? <h4>Warum {pr.er} so reagiert</h4> : null}
               {warumZeilen.length > 0 || !stand ? <div className="mag">
                 {warumGruende
                   .map((e) => (<div key={e.key} className={e.tone === "positive" ? "p" : "m"} title={e.reason}><i>{e.tone === "positive" ? "+" : "−"}</i><span>{e.label}</span></div>))}
@@ -971,10 +975,10 @@ export default function VerhandlungsTisch(props: TischProps) {
               )}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
-                <div className="wann" role="group" aria-label="Wann soll er kommen?" data-testid="tm-wann">
+                <div className="wann" role="group" aria-label={`Wann soll ${pr.er} kommen?`} data-testid="tm-wann">
                   <span>Wann soll {pr.er} kommen?</span>
                   <button type="button" className={`knopf klein ${wann === "sofort" ? "haupt" : ""}`} aria-pressed={wann === "sofort"} onClick={() => { setWann("sofort"); if (fenster) setAntwort(null); }} data-testid="tm-wann-sofort"
-                    title={sofort.abSpieltag == null ? "Er darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld." : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
+                    title={sofort.abSpieltag == null ? `${pr.Er} darf schon am laufenden Spieltag ran. Gehalt zahlst du nur für die restlichen Spieltage, dazu das Handgeld.` : `Der laufende Spieltag steht schon fest: einsetzbar ab Spieltag ${sofort.abSpieltag}. Gehalt ab dann, dazu das Handgeld.`}>
                     {sofort.abSpieltag == null ? "Sofort" : `Sofort · ab Spieltag ${sofort.abSpieltag}`}
                   </button>
                   <button type="button" className={`knopf klein ${wann === "fenster" ? "haupt" : ""}`} aria-pressed={wann === "fenster"} onClick={() => { setWann("fenster"); if (fenster) setAntwort(null); }} data-testid="tm-wann-fenster"
@@ -1079,6 +1083,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{kaderNachher != null && <> → {kaderNachher}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
+              <ApronHinweis warnung={apronWarnung} />
               {modus === "verl" && apron ? (
                 <>
                   <h4>Apron · Gehaltssumme gegen Liga-Median</h4>
@@ -1131,7 +1136,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               </>)}
               {modus === "kauf" && (<>
-              <h4>Kaderränge, wenn er kommt</h4>
+              <h4>Kaderränge, wenn {pr.er} kommt</h4>
               <div className="rw">
                 {props.wirkungen
                   .filter((w) => w.nachherBest !== w.vorher || w.nachherSchlecht !== w.vorher)
