@@ -133,7 +133,9 @@ function kaeuferBindung(gameState: GameState, deal: Deal): { gebunden: NonNullab
   const zusagen = zusagenReserviert(gameState, deal.kaeuferTeamId, deal.playerId);
   if (team.cash - zusagen.kasse + 1e-9 < Math.max(deal.betrag, dieseSaison) + handgeld) return null;
   const kader = kaderGroesse(gameState, deal.kaeuferTeamId);
-  if (!deal.tauschAbgang && kader + zusagen.kader >= rosterMaxFuer(kaderPlusFuer(gameState))) return null;
+  // Auch ein Tausch braucht vor der Zahlung einen freien Platz: scheitert er im Fenster, kommt der Spieler trotzdem (bezahlt), und der Kader
+  // waere ueber der Grenze (Generalprobe 23.12.: 19 Spieler). Ohne Platz fliesst das Geld erst im Fenster, mit dem Tausch in einem Zug.
+  if (kader + zusagen.kader >= rosterMaxFuer(kaderPlusFuer(gameState))) return null;
   const vorstand = pruefeKaufMitKreditSperre(
     gameState,
     deal.kaeuferTeamId,
@@ -141,7 +143,7 @@ function kaeuferBindung(gameState: GameState, deal: Deal): { gebunden: NonNullab
     deal.playerId,
   );
   if (!vorstand.ok) return null;
-  return { gebunden: { abloese: Math.max(0, Math.round((dieseSaison - deal.betrag) * 100) / 100), handgeld, gehalt: Math.round(gehalt * 100) / 100, kader: deal.tauschAbgang ? 0 : 1 } };
+  return { gebunden: { abloese: Math.max(0, Math.round((dieseSaison - deal.betrag) * 100) / 100), handgeld, gehalt: Math.round(gehalt * 100) / 100, kader: 1 } };
 }
 
 /**

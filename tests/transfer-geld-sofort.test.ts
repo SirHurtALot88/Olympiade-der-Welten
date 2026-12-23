@@ -220,6 +220,16 @@ describe("fester Deal: bei der Einigung geprueft und reserviert", () => {
     expect(gleicheTransferGeldAb(vorher)).toBe(vorher);
   });
 
+  it("Tausch bei vollem Kader: kein Vorab-Geld, sonst kaeme der Spieler auch ohne den Abgang (Generalprobe 23.12.: 19 Spieler)", () => {
+    const vorher = voll(stand({ angebote: [angebot("a1", "M1", 40, { tauschAbgangPlayerId: "m0" })] }));
+    expect(gleicheTransferGeldAb(vorher)).toBe(vorher);
+  });
+
+  it("Tausch mit freiem Platz haelt ihn bis zum Wechsel fest", () => {
+    const nach = gleicheTransferGeldAb(stand({ angebote: [angebot("a1", "M1", 40, { tauschAbgangPlayerId: "gibt-es-nicht" })] }));
+    expect(zusagenReserviert(nach, "M1").kader).toBe(1);
+  });
+
   it("Kaderplatz, Gehalt und Restablöse sind bis zum Wechsel festgehalten", () => {
     const einig = { phase: "einig", einig: { gehalt: 3, laufzeit: 2 } };
     const nach = gleicheTransferGeldAb(stand({ angebote: [angebot("a1", "M1", 40, { spieler: einig })] }));
