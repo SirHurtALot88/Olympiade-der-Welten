@@ -467,7 +467,8 @@ function buildAppearanceDemand(input: {
           ? "open"
           : "at_risk";
 
-  const progressLabel = hasProgress ? ` · Soll bis Spieltag ${matchdaysElapsed}: ${Math.round(expectedByNow!)}` : "";
+  // Vor dem ersten Spieltag gibt es noch kein anteiliges Soll ("bis Spieltag 0: 0" sah wie ein Fehler aus).
+  const progressLabel = hasProgress && matchdaysElapsed! > 0 ? ` · Soll bis Spieltag ${matchdaysElapsed}: ${Math.round(expectedByNow!)}` : "";
   return {
     demandId: `${input.context.seasonId}:${input.context.teamId}:${input.player.id}:appearances`,
     seasonId: input.context.seasonId,
@@ -481,7 +482,7 @@ function buildAppearanceDemand(input: {
     label: rolle ? `${current}/${target} Einsätze (${rolle.name}, versprochen)${progressLabel}` : `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
     detail: rolle
       ? `${input.player.name} wurde als ${rolle.name} geholt und erwartet in dieser Saison etwa ${target} Einsätze (${current} bisher).`
-      : `${input.player.name} will diese Season sichtbar eingebunden werden (${current}/${target} Einsätze, Saisonziel).`,
+      : `${input.player.name} will diese Saison sichtbar eingebunden werden (${current}/${target} Einsätze, Saisonziel).`,
     targetValue: target,
     currentValue: current,
     status,
