@@ -271,3 +271,20 @@ Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, a
 - **Platz-Zähler** (für alle Spielstände, reine Anzeige): je Disziplin und Saison `siege`, `silber`, `bronze`, `top10`, `top25`, `top50` aus den Spieltagsplätzen (`player-discipline-laufbahn.ts`, im Saison-Schnappschuss). Die Stufen enthalten die besseren Plätze. Saisons von vor dem 22.12. kennen nur Siege, Podien und Top 10.
 
 **Moral nach eigener Leistung** (23.12.): Vergleich mit dem Liga-Median der Marktwert-Klasse statt fester PP-Zahlen, nur neue Spiele (`docs/regeln/moral-leistung.md`).
+
+## Platz und Medaillen folgen der echten Leistung (22.12.)
+
+Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
+Wertung **vor** der Simulation, nicht aus dem, was in der Arena geholt und als PP gebucht wurde. PM-Entscheidung: Platz und Medaillen
+folgen der echten Leistung im Spiel.
+
+- **Reihenfolge:** gebuchte PP (Anteil plus Mutator, wie im Ledger), über das ganze Starterfeld beider Ligen. Jeder Platz wird genau
+  einmal vergeben (Zahl der Medaillen und Top-10-Plätze bleibt gleich). Gleichstand: ungerundeter Arena-Wert vor Tagesanker, dann
+  Wertung vor der Simulation, dann Spieler-Kennung. In der Schnellsimulation hängen die PP nur an der Wertung, die Reihenfolge ist dort dieselbe wie bisher.
+- **Stempel** `seasonState.platzLeistung` (`platzLeistungFuer`, `lib/resolve/platz-leistung.ts`), **nur neue Spiele**; gebuchte
+  Spieltage werden nicht umgerechnet. Rückweg `OLY_PLATZ_LEISTUNG=alt`. Manager-Modus unverändert.
+- **Wer den Platz liest:** Spielerprofil (Medaillen, Top 10/25/50, Laufbahn, Karriere), Saison-Schnappschuss, Liga-Leaders,
+  Saison-Awards, Rekordbuch und Ruhmeshalle, Most Improved, Training (Leistungssignal) und Prognose, Vorstands- und Sponsorziele,
+  Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
+- PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
+  Teams erfüllt sein als vorher.

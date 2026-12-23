@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import {
   beschreibeSpieltagsVerletzungsMarke,
   buildMatchdayInjuryMarks,
@@ -97,6 +98,8 @@ export type MatchdaySummary = {
   d1: { disciplineId: string | null; disciplineName: string | null };
   d2: { disciplineId: string | null; disciplineName: string | null };
   hasResult: boolean;
+  /** `topPlayers` ist nach gebuchten PP sortiert (Regel `platzLeistung`), sonst nach der Wertung vor der Simulation. */
+  topPlayersNachLeistung?: boolean;
   /**
    * Dreiwertiger Spieltags-Zustand aus `getMatchdayScoringProgress` — derselben
    * Quelle, die auch der Spielplan ("läuft") und der Spieltagswechsel lesen:
@@ -371,6 +374,8 @@ export function buildMatchdaySummary(
     .sort((left, right) => (left.matchdayRank ?? 999) - (right.matchdayRank ?? 999));
 
   const pointEntryByPerformanceId = ledger.pointEntriesByPerformanceId;
+  // PLATZ NACH LEISTUNG (lib/resolve/platz-leistung.ts): in neuen Spielen zaehlen die gebuchten PP, sonst wie bisher die Wertung davor.
+  const nachLeistung = platzLeistungFuer(gameState, matchdayId) === "neu";
   const topPlayers = performanceRows
     .map<MatchdaySummaryTopPlayer>((performance) => {
       const player = playersById.get(performance.playerId);
@@ -400,7 +405,11 @@ export function buildMatchdaySummary(
         rankInDiscipline: performance.rankInDiscipline,
       };
     })
-    .sort((left, right) => right.finalPlayerScore - left.finalPlayerScore)
+    .sort(
+      (left, right) =>
+        (nachLeistung ? (right.points ?? 0) - (left.points ?? 0) || left.rankInDiscipline - right.rankInDiscipline : 0) ||
+        right.finalPlayerScore - left.finalPlayerScore,
+    )
     .slice(0, 10);
 
   return {
@@ -410,6 +419,7 @@ export function buildMatchdaySummary(
     d1: { disciplineId: d1DisciplineId, disciplineName: d1DisciplineId ? disciplinesById.get(d1DisciplineId)?.name ?? d1DisciplineId : null },
     d2: { disciplineId: d2DisciplineId, disciplineName: d2DisciplineId ? disciplinesById.get(d2DisciplineId)?.name ?? d2DisciplineId : null },
     hasResult: Boolean(result),
+    topPlayersNachLeistung: nachLeistung,
     completion: scoringProgress.completion,
     teamRows,
     topTeams: teamRows.slice(0, 5),

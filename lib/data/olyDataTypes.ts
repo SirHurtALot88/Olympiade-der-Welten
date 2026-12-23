@@ -5465,6 +5465,8 @@ export type SeasonState = {
   } | null;
   /** TRANSFER_GELD_SOFORT (22.12., lib/resolve/transfer-geld-sofort.ts): Wechselliste der laufenden Saison. */
   transferGeldSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** PLATZ_LEISTUNG (22.12., lib/resolve/platz-leistung.ts): Wechselliste der laufenden Saison. */
+  platzLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
   abschlussBestaetigung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_MARKT_LISTE (22.12., lib/resolve/ki-markt-liste.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
