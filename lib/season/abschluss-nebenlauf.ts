@@ -1,25 +1,32 @@
 /**
- * SPIELTAGSABSCHLUSS IM NEBENLAUF (23.12.): „Spieltag abschließen“ rechnet rund 40 s am Stück. Im Server-Prozess stand dabei alles, auch für die
- * Mitspieler. Deshalb rechnet ein eigener Thread (`abschluss-nebenlauf-lauf.ts`) den Abschluss im Speicher; dieser Prozess schreibt nur noch das
- * Ergebnis. Gerechnet wird schon während des Ergebnisbilds (`planeAbschlussVorrechnen` nach der letzten Disziplin), der Klick übernimmt.
+ * SPIELTAGSABSCHLUSS IM NEBENLAUF (23.12.): „Spieltag abschließen“ rechnet Sekunden, zur Saisonmitte und am Saisonende Minuten am Stück. Im
+ * Server-Prozess stand dabei alles, auch für die Mitspieler. Deshalb rechnet ein eigener Kindprozess (`abschluss-nebenlauf-lauf.ts`) den Abschluss
+ * im Speicher; dieser Prozess schreibt nur noch das Ergebnis. Gerechnet wird schon während des Ergebnisbilds (`planeAbschlussVorrechnen` nach der
+ * letzten Disziplin), der Klick übernimmt.
  *
- * REGELN: Der Thread schreibt nie. Geschrieben wird genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
+ * KINDPROZESS STATT THREAD: nur er bekommt eine eigene Speichergrenze (in einem Thread hebt `NODE_OPTIONS` aus dem Dockerfile sie auf). Damit
+ * braucht das Fenster zur Saisonmitte rund halb so viel Speicher, und bei Knappheit trifft es den Kindprozess, nie den Server.
+ *
+ * REGELN: Der Kindprozess schreibt nie. Geschrieben wird genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
  * unverändert ist (jeder Schreibvorgang von Mitspielern, Transfers oder Briefen setzt `updated_at` neu), Prüfen und Schreiben ohne `await`
- * dazwischen. Sonst wird neu gerechnet. Fällt der Thread aus (Absturz, Zeitgrenze, zu wenig Speicher) oder ist es Saisonmitte bzw.
- * Saisonende, läuft der Abschluss wie bisher im Server-Prozess.
+ * dazwischen. Sonst wird neu gerechnet. Fällt der Kindprozess aus (Absturz, Zeitgrenze, zu wenig Speicher), läuft der Abschluss wie bisher im
+ * Server-Prozess.
  *
  * Schalter: aktiv bei `NODE_ENV=production` (oder `OLY_ABSCHLUSS_NEBENLAUF=an`), Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; nur das Vorrechnen
- * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Mindestens `OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` (1800) freier Speicher, sonst alter Weg.
+ * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Freier Speicher mindestens 1300 MB (Fensterspieltag 1500), sonst alter Weg
+ * (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` setzt beide Grenzen auf einen Wert).
  */
+import { fork, type ChildProcess } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { freemem } from "node:os";
 import path from "node:path";
 import { deserialize, serialize } from "node:v8";
-import { Worker } from "node:worker_threads";
 
 import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
+import type { AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
 import { merkeAbschluss, type AbschlussGrund } from "@/lib/season/abschluss-verlauf";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
@@ -31,18 +38,39 @@ import {
 
 type Spiel = { saveId: string; seasonId: string };
 type Rechnung = { basis: string; ergebnis: MatchdayProgressResult; daten: Uint8Array };
+export type NachrichtVomKind =
+  | { art: "bereit" }
+  | { art: "schritt"; schritt: AbschlussSchritt }
+  | { art: "fertig"; ergebnis: MatchdayProgressResult; daten: Uint8Array }
+  | { art: "fehler"; fehler: string };
 type Lauf = { basis: string; seasonId: string; zusage: Promise<Rechnung | null>; abbrechen: () => void };
 
-const MIN_FREI_MB_STANDARD = 1800;
+/**
+ * Freier Speicher für den Start (gemessen 23.12., 40 Klubs, Kind samt Zuwachs im Server): normaler Spieltag rund 0,7 GB, Saisonmitte und
+ * Saisonende rund 1,2 GB. Der Server (3,7 GB) meldet im Leerlauf rund 1,7 GB frei.
+ */
+const MIN_FREI_MB_STANDARD = 1300;
+const MIN_FREI_FENSTER_MB_STANDARD = 1500;
+/** Speichergrenze des Kindprozesses. 1024 MB reichen für das Fenster zur Saisonmitte mit 40 Klubs, ohne Grenze nimmt sich V8 das Doppelte. */
+const MAX_HEAP_MB_STANDARD = 1024;
 const ZEITGRENZE_MS_STANDARD = 240_000;
-/** So lange bleibt ein Vorgerechnetes liegen, wenn niemand klickt. */
-const HALTBAR_MS = 15 * 60_000;
+/** Fenster zur Saisonmitte und letzter Spieltag: lokal rund 3 Minuten, der Server ist langsamer. */
+const ZEITGRENZE_FENSTER_MS_STANDARD = 900_000;
+/** So lange bleibt ein Vorgerechnetes liegen, wenn niemand klickt (Ungültiges verwirft ohnehin die Stand-Kennung). */
+const HALTBAR_MS = 60 * 60_000;
 /** Kurz warten, damit die Oberfläche nach der Buchung erst in Ruhe neu lädt. */
 const VERZOEGERUNG_MS = 3_000;
 
 const laeufe = new Map<string, Lauf>();
 const bereit = new Map<string, Rechnung>();
 const abschliessend = new Map<string, Promise<MatchdayProgressResult>>();
+const schritte = new Map<string, AbschlussSchritt>();
+
+/** Woran rechnet der Abschluss dieses Spielstands gerade? `null` = es läuft keiner im Nebenlauf. */
+export function abschlussFortschritt(saveId: string): { schritt: AbschlussSchritt | null; wartet: boolean } | null {
+  if (!laeufe.has(saveId) && !abschliessend.has(saveId)) return null;
+  return { schritt: schritte.get(saveId) ?? null, wartet: abschliessend.has(saveId) };
+}
 
 function zahl(name: string, standard: number): number {
   const wert = Number(process.env[name]?.trim() || Number.NaN);
@@ -55,20 +83,26 @@ export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): b
   return schalter === "an" || env.NODE_ENV === "production";
 }
 
-const genugSpeicher = () => freemem() / (1024 * 1024) >= zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
+function genugSpeicher(saveId: string): boolean {
+  const freiMb = Math.round(freemem() / (1024 * 1024));
+  const noetigMb = zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", istFensterSpieltag(saveId) ? MIN_FREI_FENSTER_MB_STANDARD : MIN_FREI_MB_STANDARD);
+  if (freiMb >= noetigMb) return true;
+  console.warn(`[abschluss-nebenlauf] ${saveId}: zu wenig Speicher frei (${freiMb} von ${noetigMb} MB), bisheriger Weg`);
+  return false;
+}
 
 function standKennung(saveId: string): string | null {
   const meta = createSaveRepository().getSaveVersionMetadata(saveId);
   return meta ? `${meta.saveVersion}|${meta.updatedAt}|${meta.contentSignature}` : null;
 }
 
-/** Saisonmitte und Saisonende bleiben beim bisherigen Weg: dort hängen die Transferfenster samt Hintergrundlauf am Abschluss. */
-function istNormalerSpieltag(saveId: string): boolean {
+/** Transferfenster am Abschluss (Saisonmitte, letzter Spieltag) rechnen um ein Vielfaches länger als ein normaler Spieltag. */
+function istFensterSpieltag(saveId: string): boolean {
   const gameState = createPersistenceService().getSaveById(saveId)?.gameState;
   if (!gameState) return false;
   const spieltage = gameState.season.matchdayIds ?? [];
   const nummer = spieltage.indexOf(gameState.matchdayState.matchdayId) + 1;
-  return nummer > 0 && nummer < spieltage.length && !kaeuferGeboteFensterNach(nummer, spieltage.length);
+  return nummer > 0 && (nummer >= spieltage.length || kaeuferGeboteFensterNach(nummer, spieltage.length));
 }
 
 /** Darf dieser Spielstand jetzt abschließen? Nur lesend. */
@@ -77,7 +111,7 @@ async function abschliessbar({ saveId, seasonId }: Spiel): Promise<boolean> {
 }
 
 /**
- * Next setzt `NEXT_PUBLIC_*` beim Bau fest in den Server ein; der Rechen-Thread läuft ohne Bau-Schritt. Diese Liste reicht ihm dieselben Werte
+ * Next setzt `NEXT_PUBLIC_*` beim Bau fest in den Server ein; der Kindprozess läuft ohne Bau-Schritt. Diese Liste reicht ihm dieselben Werte
  * weiter, damit er mit denselben Schaltern rechnet. `tests/abschluss-nebenlauf.test.ts` hält sie vollständig.
  */
 export function gebauteSchalter(): Record<string, string | undefined> {
@@ -128,27 +162,34 @@ export function gebauteSchalter(): Record<string, string | undefined> {
   };
 }
 
-function umgebungFuerThread(): NodeJS.ProcessEnv {
+function umgebungFuerKind(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
   return env;
 }
 
-/** Startet den Rechen-Thread für den heutigen Stand. Höchstens einer im ganzen Prozess (Speicher); der Aufrufer prüft das. */
+/** Startet den Kindprozess für den heutigen Stand. Höchstens einer im ganzen Server (Speicher); der Aufrufer prüft das. */
 function starteLauf({ saveId, seasonId }: Spiel, basis: string): Lauf {
-  let worker: Worker | null = null;
+  let kind: ChildProcess | null = null;
   let fertig: (rechnung: Rechnung | null, grund?: string) => void = () => {};
+  const beginn = Date.now();
   const zusage = new Promise<Rechnung | null>((resolve) => {
     let erledigt = false;
-    const zeitgrenze = setTimeout(() => fertig(null, "Zeitgrenze"), zahl("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", ZEITGRENZE_MS_STANDARD));
+    const grenze = istFensterSpieltag(saveId)
+      ? zahl("OLY_ABSCHLUSS_NEBENLAUF_FENSTER_TIMEOUT_MS", ZEITGRENZE_FENSTER_MS_STANDARD)
+      : zahl("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", ZEITGRENZE_MS_STANDARD);
+    const zeitgrenze = setTimeout(() => fertig(null, "Zeitgrenze"), grenze);
     zeitgrenze.unref();
     fertig = (rechnung, grund) => {
       if (erledigt) return;
       erledigt = true;
       clearTimeout(zeitgrenze);
       if (grund) console.warn(`[abschluss-nebenlauf] ${saveId}: ${grund}`);
+      else if (rechnung) console.info(`[abschluss-nebenlauf] ${saveId}: gerechnet in ${Math.round((Date.now() - beginn) / 1000)} s`);
       laeufe.delete(saveId);
-      void worker?.terminate();
+      schritte.delete(saveId);
+      // SIGKILL wirkt auch mitten in der Rechnung; der Kindprozess hat nichts zu retten, er schreibt nie.
+      kind?.kill("SIGKILL");
       resolve(rechnung);
     };
     try {
@@ -157,25 +198,35 @@ function starteLauf({ saveId, seasonId }: Spiel, basis: string): Lauf {
       const save = createPersistenceService().getSaveById(saveId);
       if (!save) throw new Error("Spielstand fehlt");
       const stand = new Uint8Array(serialize(save));
-      worker = new Worker(path.resolve(process.cwd(), "lib", "season", "abschluss-nebenlauf-worker.mjs"), {
-        workerData: { saveId, seasonId, stand },
-        transferList: [stand.buffer as ArrayBuffer],
-        env: umgebungFuerThread(),
-        resourceLimits: { maxOldGenerationSizeMb: zahl("OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB", 1536) },
+      const heap = `--max-old-space-size=${zahl("OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB", MAX_HEAP_MB_STANDARD)}`;
+      const prozess = fork(path.resolve(process.cwd(), "lib", "season", "abschluss-nebenlauf-worker.mjs"), [], {
+        env: { ...umgebungFuerKind(), NODE_OPTIONS: heap },
+        execArgv: [heap],
+        serialization: "advanced",
+        stdio: ["ignore", "inherit", "inherit", "ipc"],
       });
-      worker.on("message", (nachricht: { ok: true; ergebnis: MatchdayProgressResult; daten: Uint8Array } | { ok: false; fehler: string }) => {
-        if (nachricht.ok) fertig({ basis, ergebnis: nachricht.ergebnis, daten: nachricht.daten });
+      kind = prozess;
+      try {
+        // Wird der Speicher im Ganzen knapp, soll der Kern zuerst den Kindprozess beenden, nicht den Server (nur Linux).
+        writeFileSync(`/proc/${prozess.pid}/oom_score_adj`, "600");
+      } catch {
+        // Kein Linux oder nicht erlaubt: ohne Vorrang.
+      }
+      prozess.on("message", (nachricht: NachrichtVomKind) => {
+        if (nachricht.art === "bereit") prozess.send({ saveId, seasonId, stand });
+        else if (nachricht.art === "schritt") schritte.set(saveId, nachricht.schritt);
+        else if (nachricht.art === "fertig") fertig({ basis, ergebnis: nachricht.ergebnis, daten: nachricht.daten });
         else fertig(null, nachricht.fehler);
       });
-      worker.on("error", (error) => fertig(null, error.message));
-      worker.on("exit", (code) => fertig(null, `Thread ohne Ergebnis beendet (${code})`));
+      prozess.on("error", (error) => fertig(null, error.message));
+      prozess.on("exit", (code, signal) => fertig(null, `Kindprozess ohne Ergebnis beendet (${signal ?? code})`));
     } catch (error) {
       fertig(null, error instanceof Error ? error.message : String(error));
     }
   });
   const lauf: Lauf = { basis, seasonId, zusage, abbrechen: () => fertig(null) };
   // Nur eintragen, solange er wirklich laeuft (ein Fehler beim Start hat oben schon aufgeraeumt).
-  if (worker) laeufe.set(saveId, lauf);
+  if (kind) laeufe.set(saveId, lauf);
   return lauf;
 }
 
@@ -191,14 +242,14 @@ function merke(saveId: string, rechnung: Rechnung) {
 export async function rechneAbschlussVor(spiel: Spiel): Promise<boolean> {
   if (!abschlussNebenlaufAktiv() || process.env.OLY_ABSCHLUSS_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
   const { saveId, seasonId } = spiel;
-  if (abschliessend.has(saveId) || !istNormalerSpieltag(saveId) || !(await abschliessbar(spiel))) return false;
-  // Ab hier ohne `await` bis zum Start: so laeuft nie mehr als ein Thread.
+  if (abschliessend.has(saveId) || !(await abschliessbar(spiel))) return false;
+  // Ab hier ohne `await` bis zum Start: so laeuft nie mehr als ein Kindprozess.
   const basis = standKennung(saveId);
   if (!basis || bereit.get(saveId)?.basis === basis) return basis != null;
   const eigener = laeufe.get(saveId);
   if (eigener?.basis === basis) return (await eigener.zusage) != null;
   eigener?.abbrechen();
-  if (laeufe.size > 0 || abschliessend.size > 0 || !genugSpeicher()) return false;
+  if (laeufe.size > 0 || abschliessend.size > 0 || !genugSpeicher(saveId)) return false;
   bereit.delete(saveId);
   const rechnung = await starteLauf({ saveId, seasonId }, basis).zusage;
   // Wartet inzwischen ein Klick auf diesen Lauf, hat er das Ergebnis schon selbst.
@@ -220,7 +271,7 @@ export function planeAbschlussVorrechnen(spiel: Spiel): void {
 /** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; ein `grund` heißt: bitte den bisherigen Weg nehmen. */
 async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgerechnet: boolean } | { grund: AbschlussGrund }> {
   const { saveId } = spiel;
-  // Auf fremde Laeufe warten (nur ein Thread gleichzeitig); der Server bleibt dabei erreichbar.
+  // Auf fremde Laeufe warten (nur ein Kindprozess gleichzeitig); der Server bleibt dabei erreichbar.
   for (;;) {
     const fremder = [...laeufe.entries()].find(([id]) => id !== saveId)?.[1];
     if (!fremder) break;
@@ -235,10 +286,10 @@ async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgere
   const laeuftSchon = eigener?.basis === basis;
   if (!laeuftSchon) {
     eigener?.abbrechen();
-    if (!genugSpeicher()) return { grund: "zu wenig Speicher" };
+    if (!genugSpeicher(saveId)) return { grund: "zu wenig Speicher" };
   }
   const rechnung = await (laeuftSchon ? eigener : starteLauf(spiel, basis)).zusage;
-  return rechnung ? { rechnung, vorgerechnet: laeuftSchon } : { grund: "Rechen-Thread gescheitert oder zu langsam" };
+  return rechnung ? { rechnung, vorgerechnet: laeuftSchon } : { grund: "Rechen-Prozess gescheitert oder zu langsam" };
 }
 
 /** Bisheriger Weg im Server-Prozess, mit Vermerk für `/api/health` (nur wenn wirklich abgeschlossen wurde). */
@@ -251,9 +302,9 @@ async function alterWeg(params: MatchdayProgressParams, grund: AbschlussGrund, b
 async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
   const begonnenUm = Date.now();
   const spiel = { saveId: params.saveId, seasonId: params.seasonId };
-  // Aendert waehrend der Rechnung jemand den Spielstand, wird einmal neu gerechnet, danach der bisherige Weg.
-  let grund: AbschlussGrund = "Spielstand hat sich während der Rechnung zweimal geändert";
-  for (let versuch = 0; versuch < 2; versuch += 1) {
+  // Aendert waehrend der Rechnung jemand den Spielstand, wird neu gerechnet, erst danach der bisherige Weg (er sperrt den Server).
+  let grund: AbschlussGrund = "Spielstand hat sich während der Rechnung mehrfach geändert";
+  for (let versuch = 0; versuch < 3; versuch += 1) {
     const geholt = await holeRechnung(spiel);
     if ("grund" in geholt) {
       grund = geholt.grund;
@@ -261,7 +312,10 @@ async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayP
     }
     const { rechnung, vorgerechnet } = geholt;
     // Pruefen und Schreiben ohne `await` dazwischen: in diesem Prozess kann sich nichts dazwischenschieben.
-    if (standKennung(spiel.saveId) !== rechnung.basis) continue;
+    if (standKennung(spiel.saveId) !== rechnung.basis) {
+      console.info(`[abschluss-nebenlauf] ${spiel.saveId}: Spielstand inzwischen geaendert, rechne neu`);
+      continue;
+    }
     createSaveRepository().saveGameState({ saveId: spiel.saveId, gameState: deserialize(rechnung.daten) as GameState });
     starteFensterLauf(spiel.saveId);
     merkeAbschluss(vorgerechnet ? "vorgerechnet" : "nebenlauf", begonnenUm);
@@ -270,7 +324,7 @@ async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayP
   return alterWeg(params, grund, begonnenUm);
 }
 
-/** Der Hintergrundlauf der KI im Transferfenster startet im Server-Prozess, nie im Rechen-Thread (ohne offenes Fenster ein No-Op). */
+/** Der Hintergrundlauf der KI im Transferfenster startet im Server-Prozess, nie im Kindprozess (ohne offenes Fenster ein No-Op). */
 function starteFensterLauf(saveId: string) {
   void import("@/lib/ai/ai-preseason-background-service")
     .then((modul) => modul.starteKiMittelFensterLaufImHintergrund({ saveId, persistence: createPersistenceService(), logPrefix: "[matchday-advance]" }))
@@ -285,7 +339,6 @@ export async function fuehreAbschlussAus(params: MatchdayProgressParams): Promis
   // Doppelklick: beide warten auf denselben Lauf, geschrieben wird einmal.
   const offen = abschliessend.get(saveId);
   if (offen) return offen;
-  if (!istNormalerSpieltag(saveId)) return alterWeg(params, "Saisonmitte oder Saisonende");
   if (!(await abschliessbar(params))) return executeMatchdayAdvance(params);
   const spaeter = abschliessend.get(saveId);
   if (spaeter) return spaeter;

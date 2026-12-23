@@ -57,6 +57,7 @@ import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-t
 import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKaeuferGebote, kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
+import { meldeAbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
 import { aktualisiereMarktForderung, marktForderungFensterNach } from "@/lib/contracts/gehalts-markt-spielstand";
 import { aktualisiereSelbstAngebote } from "@/lib/contracts/selbstangebot-spielstand";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
@@ -391,6 +392,7 @@ function buildResult(prepared: PreparedMatchdayProgress, input: { applied: boole
 }
 
 function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persistence: PersistenceService) {
+  meldeAbschlussSchritt("Spieltag auswerten");
   const save = resolveLocalSave(persistence, prepared.saveId);
   const now = new Date().toISOString();
   const nextSeasonState = {
@@ -688,6 +690,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // VORGEMERKTE VERKAEUFE (18.12., lib/market/verkauf-vormerkung.ts, Stempel `transferMitte`): ist jetzt ein Verkaufsfenster offen (Saisonmitte
   // oder Saisonende), gehen die vorgemerkten Spieler zum Wert dieses Zeitpunkts. Die Fensterlogik der KI laeuft danach (siehe unten).
   // Ohne Vormerkung ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  meldeAbschlussSchritt("Verkäufe und Vormerkungen");
   try {
     fuehreVerkaufsVormerkungenAus({ saveId: save.saveId, persistence });
   } catch {
@@ -699,6 +702,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  meldeAbschlussSchritt("KI-Klubs machen Angebote");
   // ANGEBOTE ZWISCHEN TEAMS (20.12., lib/market/angebot-vorgang.ts, Stempel `angebotVorgang`): die Verkaeufer-KI antwortet auf offene Angebote, die Fristen der
   // Menschen laufen, und ist das Fenster offen, laufen die angenommenen Wechsel (Hoechstgebot zuerst). Vor dem KI-Lauf, damit der Kaderplatz dort schon fehlt.
   // Ohne Regel oder ohne Vorgang ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
@@ -709,6 +713,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  meldeAbschlussSchritt("Klubs verhandeln");
   try {
     // KI ALS KAEUFER (S6, Stempel `kiKaeufer`): die KI-Klubs legen aus ihren Geboten neue Angebote an; unten antwortet der Vorgang (Verkaeufer-KI und Kaeufer-KI im Wechsel).
     // GESAMMELT_SPEICHERN: je Block wird der Spielstand einmal geschrieben statt bei jeder Buchung (lib/persistence/gesammelt-speichern.ts).
@@ -717,6 +722,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: true, auslandFolgt: true });
     });
     // MEHR_WECHSEL: wer leer ausging, nimmt noch im selben Fenster das naechstbeste Ziel.
+    meldeAbschlussSchritt("Nachrücker und Auslandskäufe");
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
@@ -740,6 +746,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  meldeAbschlussSchritt("Auslandsangebote und Nachwuchs");
   // KI_NACHWUCHS (22.12., lib/ai/ai-nachwuchs-service.ts, Stempel `kiNachwuchs`): KI-Klubs holen junge Vereinslose, mit dem Geld und dem Kaderplatz, die nach dem Handel uebrig sind.
   // Ohne Regel ein No-Op; ein Fehlschlag kippt den bereits persistierten Spieltagswechsel nicht.
   try {
@@ -755,6 +762,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   } catch {
     // Wie oben.
   }
+  meldeAbschlussSchritt("Verträge und Transferliste");
   // VERTRAGS_MITTE (Stempel `vertragsMitte`): letzter Ausweg Spielervermittler fuer Nicht-Verlaengerte, erst NACH allen Angeboten aus Liga und Ausland.
   // Ohne Regel oder ausserhalb der Saisonmitte ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   try {
