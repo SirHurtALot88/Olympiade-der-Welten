@@ -50,11 +50,14 @@ export default function StartZielLeiste({
   teamId,
   aktiv,
   weiter,
+  offenText,
 }: {
   gameState: GameState;
   teamId: string | null | undefined;
   aktiv: StartSchrittId;
   weiter?: { label: string; onClick: () => void } | null;
+  /** 23.12.: bei welchen anderen eigenen Teams noch eine Unterschrift fehlt. */
+  offenText?: string | null;
 }) {
   const stand = startSchritteStand(gameState, teamId);
   if (!stand || !startZielText(gameState, teamId)) return null;
@@ -66,6 +69,7 @@ export default function StartZielLeiste({
     <div className="stz-leiste" role="note" data-testid="start-ziel-leiste">
       <StartSchrittKette aktiv={aktiv} fertig={fertig} />
       <StartZielZeile gameState={gameState} teamId={teamId} />
+      {offenText ? <span className="stz-offen" data-testid="start-ziel-offen">{offenText}</span> : null}
       {weiter ? (
         <button type="button" className="stz-weiter" onClick={weiter.onClick} data-testid="start-ziel-weiter">
           {weiter.label} →

@@ -13,6 +13,8 @@ Nur neue Spiele. Rückweg `OLY_START_ZIELE=alt` (ab dem nächsten gewerteten Spi
 
 Der Draft wartet auf Vorstand und Sponsor jedes Menschen, der beides selbst führt (delegiert: die KI erledigt es). Nach der Unterschrift führt auch der große Knopf oben (Leertaste) erst ins Scouting, von dort zum Draft.
 
+Mehrere eigene Teams (23.12.): Hinweis und „Weiter“ nennen die eigenen Teams, bei denen noch Budget oder Sponsor fehlt, und wechseln zum nächsten; fehlt es nur bei einem Mitspieler, steht dort, auf wen gewartet wird (`app/foundation/draft-modern/start-offen.ts`).
+
 Online gilt dasselbe; Test mit zwei Menschen: `tests/start-ziele-zwei-menschen.test.ts`. Die festgeschriebenen Ziele (`seasonState.startZielStand`) kommen beim Speichern immer vom Server.
 
 ## Festlegungen (PM, 22.12.)

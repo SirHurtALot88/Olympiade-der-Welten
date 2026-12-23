@@ -13,6 +13,7 @@
 .stz-bereich.spe { color: var(--bereich-spe, #62d394); }
 .stz-bereich.men { color: var(--bereich-men, #5aa9ff); }
 .stz-bereich.soc { color: var(--bereich-soc, #c78bff); }
+.stz-offen { font-size: 15px; color: #f0c35a; }
 .stz-weiter { margin-left: auto; height: 36px; padding: 0 16px; border-radius: 5px; border: 1px solid #f0c35a; background: #f0c35a; color: #10151f; font: 700 14px var(--schrift-zahl); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .stz-weiter:hover { filter: brightness(1.12); }
 /* Steht die Leiste ueber dem Budget-Gespraech, gibt es die Hoehe der Leiste dort ab (kein Seitenscroll). */
