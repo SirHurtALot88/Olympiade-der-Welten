@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { applyCompactSeasonArchiveSentinelIfNeeded } from "@/lib/foundation/apply-compact-season-archive-sentinel";
 import { invalidatePlayerAttributeSheetCache } from "@/lib/foundation/hydrate-player-attribute-sheet";
 import { invalidatePlayerProfileSessionCache } from "@/lib/foundation/player-profile-session-cache";
@@ -1005,7 +1006,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           }),
         );
         if (response.status === 409) {
-          setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
+          // Im laufenden Draft bucht der Server staendig selbst (KI-Picks): der Konflikt ist der Normalfall und wird still nachgeladen.
+          if (!ligaDraftLaeuft(snapshot)) setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
             await applySaveConflictReload(reloaded);

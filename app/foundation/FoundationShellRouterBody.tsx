@@ -1620,6 +1620,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <StartZielLeiste gameState={gameState} teamId={activeManagerTeamId} aktiv="vorstand" />
           <BudgetGespraech
             gameState={gameState}
+            saveId={activeSaveId}
             teamId={activeManagerTeamId}
             onAktion={vorstandBudgetAktion}
             kannSchreiben={kannVerwaltenAktivesTeam}
@@ -2169,6 +2170,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             tab={homeV2Tab}
             officeModern={{
               gameState,
+              saveId: activeSaveId,
               teamId: activeManagerTeamId,
               onVorstandAktion: vorstandBudgetAktion,
               kannVerwalten: kannVerwaltenAktivesTeam,

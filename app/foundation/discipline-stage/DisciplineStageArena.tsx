@@ -135,6 +135,8 @@ import {
   waehleArenaFlaeche,
   zeigtArenaDenGebuchtenSieger,
 } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { ArenaErneutLadenKnopf, ArenaLadeHinweis } from "./ArenaLadeHinweis";
+import { arenaLadeZustand, naechsteArenaLadeWiederholungMs } from "@/lib/foundation/battle-arena/arena-lade-zustand";
 import { wirdAusMotorGebucht } from "@/lib/lineups/formkarten-wirkung";
 import { baueWechselSpielliste, waehleWechselStandard } from "@/lib/foundation/battle-arena/arena-wechsel";
 import { baueRegieSchritte, ordneRegieMitspieler } from "@/lib/foundation/battle-arena/arena-regie";
@@ -855,6 +857,8 @@ export default function DisciplineStageArena({
   // Erlaubt manuelles Neuladen der Engine-Preview (Retry-Button), falls der erste Versuch
   // fehlschlägt/hängt — ohne den Retry säßen normale Spieler bei „unavailable" still fest.
   const [previewReloadNonce, setPreviewReloadNonce] = useState(0);
+  // Stille Wiederholungen nach einem gescheiterten Abruf (s. arena-lade-zustand.ts), je Spielstand/Spieltag/Team.
+  const ladeWiederholungen = useRef<{ schluessel: string; anzahl: number }>({ schluessel: "", anzahl: 0 });
   /**
    * „Tafel gelesen, ab auf die Bühne." Bewusst NUR im Komponentenzustand und nicht im Spielstand:
    * die Tafel soll vor JEDEM Spieltag einmal kommen (das war Chris' Anliegen), aber wer sie
@@ -927,6 +931,19 @@ export default function DisciplineStageArena({
 
     setPreviewState("loading");
     const query = new URLSearchParams({ saveId, seasonId, matchdayId, teamId: ownTeamId ?? "", source: "sqlite", includeDetails: "1" });
+    const ladeSchluessel = `${saveId}|${seasonId}|${matchdayId}|${ownTeamId ?? ""}`;
+    if (ladeWiederholungen.current.schluessel !== ladeSchluessel) {
+      ladeWiederholungen.current = { schluessel: ladeSchluessel, anzahl: 0 };
+    }
+    let wiederholung: number | undefined;
+    const spaeterNochmal = () => {
+      const pause = naechsteArenaLadeWiederholungMs(ladeWiederholungen.current.anzahl);
+      if (pause == null) return;
+      wiederholung = window.setTimeout(() => {
+        ladeWiederholungen.current.anzahl += 1;
+        setPreviewReloadNonce((nonce) => nonce + 1);
+      }, pause);
+    };
     fetch(`/api/matchday/arena-base?${query.toString()}`, { cache: "no-store", signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((payloadJson) => {
@@ -934,12 +951,18 @@ export default function DisciplineStageArena({
         // aufgeräumt wurde (Spieltags-/Team-Wechsel), darf den State nicht mehr beschreiben —
         // sonst blitzt die Vorschau des alten Spieltags auf, bis der neue Request antwortet.
         if (controller.signal.aborted) return;
+        const enginePreview = payloadJson?.resolvePreview?.preview ?? null;
         // Für den nächsten Besuch (Tab-Wechsel, Rückkehr aus dem Spielerprofil) mitschreiben —
-        // dieselbe Ablage, aus der der Lineup→Arena-Übergang vorbefüllt.
-        if (payloadJson?.context) {
+        // dieselbe Ablage, aus der der Lineup→Arena-Übergang vorbefüllt. Ohne Vorschau nichts merken,
+        // sonst bekäme der nächste Besuch dieselbe leere Antwort.
+        if (payloadJson?.context && enginePreview) {
           setMatchdayArenaBaseBundle(sessionKey, payloadJson);
         }
-        const enginePreview = payloadJson?.resolvePreview?.preview ?? null;
+        if (enginePreview) {
+          ladeWiederholungen.current.anzahl = 0;
+        } else {
+          spaeterNochmal();
+        }
         setPreview(enginePreview);
         setBriefingItems(Array.isArray(payloadJson?.briefingStandings?.items) ? payloadJson.briefingStandings.items : []);
         setStandingsItems(Array.isArray(payloadJson?.standingsPreview?.items) ? payloadJson.standingsPreview.items : []);
@@ -954,9 +977,13 @@ export default function DisciplineStageArena({
           setStandingsItems([]);
           setPreviewState("unavailable");
           setArenaVorlaufStatus(null);
+          spaeterNochmal();
         }
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.clearTimeout(wiederholung);
+    };
   }, [saveId, seasonId, matchdayId, ownTeamId, previewReloadNonce, lineupRevision]);
 
   /**
@@ -3812,6 +3839,10 @@ export default function DisciplineStageArena({
               ladeText={arenaVorlaufKurzText}
             />
           </ArenaVollflaecheBuehne>
+          {/* Dauert der Vorlauf ungewöhnlich lange, führt auch hier ein Knopf weiter (23.12.). */}
+          <div style={{ position: "fixed", left: 16, bottom: 16, zIndex: 3000 }}>
+            <ArenaErneutLadenKnopf nachMs={60_000} onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)} />
+          </div>
         </div>
       ) : battleModusArena && battleOhneMotorGrund === "bruecke" && ownTeamId && brueckenZeilen ? (
         /* OHNE MOTOR-SPIEL IM NEUEN HUD-RAHMEN (16.12.): dieselbe Vollflaeche, Regieleiste und Anzeigetafel wie bei den Spielen mit
@@ -3879,6 +3910,7 @@ export default function DisciplineStageArena({
               <strong style={{ display: "block", marginBottom: 2 }}>⏳ {arenaVorlaufText}</strong>
               Die Arena-Duelle dieses Spieltags werden im Hintergrund berechnet. Sobald das gebuchte Spiel feststeht,
               erscheint es hier in der Battle Arena.
+              <ArenaErneutLadenKnopf nachMs={60_000} onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)} />
             </span>
           ) : arenaBildFehlt ? (
             <span>Das Spiel im Bild zu {model.disciplineName} ließ sich gerade nicht laden. Gezählt wird das berechnete Ergebnis der Spieler.</span>
@@ -3889,7 +3921,10 @@ export default function DisciplineStageArena({
               es deshalb nicht — die Arena zeigt hier keins, statt ein beliebiges vorzuspielen.
             </span>
           ) : (
-            <span>Die Wertung dieses Spieltags wird geladen …</span>
+            <ArenaLadeHinweis
+              zustand={arenaLadeZustand(previewState)}
+              onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)}
+            />
           )}
           {gebuchtesBattleErgebnis && battleOhneMotorGrund === "bruecke" && disciplineEnded ? (
             <div data-testid="arena-battle-gebucht" data-passt="" data-ausgang={gebuchtesBattleErgebnis.ausgang ?? ""} style={{ marginTop: 8, fontWeight: 700 }}>
