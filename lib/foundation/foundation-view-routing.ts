@@ -28,6 +28,7 @@ export const FOUNDATION_VIEW_IDS = [
   "teamProfile",
   "ranks",
   "diszis",
+  "zeitung",
   "leagueLeaders",
   "allTimeTable",
   "recordsLegends",

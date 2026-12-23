@@ -1,0 +1,329 @@
+"use client";
+
+/**
+ * DER ARENABOTE (22.12.). Vorlage: public/mockups/ereignis-katalog-21-12.html?szene=zeitung, Konzept
+ * docs/design/ereignis-katalog-21-12.md Abschnitt 9. Reine Leseseite: die Ausgabe baut der Server (`/api/zeitung`) aus dem
+ * vollen Spielstand; einziger Schreibweg ist „merken“ auf die Merkliste des aktiven Teams (ueber den Spielstand der Schale).
+ * Mehrspieler: das Leser-Team kommt als `ownTeamId` (= `activeManagerTeamId`), nie fest verdrahtet.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
+import type { Ausgabe, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
+
+import "./arenabote.css";
+
+export type ArenaboteSeiteProps = {
+  gameState: GameState;
+  ownTeamId: string | null;
+  saveId: string | null;
+  onOpenTeam: (teamId: string) => void;
+  onOpenPlayer: (playerId: string) => void;
+  onMerken: (playerId: string) => void;
+  onScouting: () => void;
+};
+
+/** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite. */
+const WAHL_ANZAHL = 6;
+
+/**
+ * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
+ * (hoechstens 30 % ueber, mindestens 20 % unter der Grundgroesse aus dem CSS), damit unten keine Luecken bleiben und nichts
+ * abgeschnitten wird.
+ */
+function useBlattFuellen(anlass: unknown) {
+  const blatt = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = blatt.current;
+    if (!el) return;
+    const fuellen = () => {
+      el.style.fontSize = "";
+      const grund = parseFloat(getComputedStyle(el).fontSize);
+      let unten = grund * 0.8;
+      let oben = grund * 1.3;
+      for (let i = 0; i < 8; i += 1) {
+        const mitte = (unten + oben) / 2;
+        el.style.fontSize = `${mitte}px`;
+        if (el.scrollHeight > el.clientHeight) oben = mitte;
+        else unten = mitte;
+      }
+      el.style.fontSize = `${unten}px`;
+    };
+    fuellen();
+    // Nach den Hausschriften und bei geaenderter Fenstergroesse neu messen.
+    void document.fonts?.ready.then(fuellen);
+    window.addEventListener("resize", fuellen);
+    return () => window.removeEventListener("resize", fuellen);
+  }, [anlass]);
+  return blatt;
+}
+
+type Ziele = Pick<ArenaboteSeiteProps, "onOpenTeam" | "onOpenPlayer">;
+
+function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
+  return (
+    <>
+      {text.map((s, i) =>
+        typeof s === "string" ? (
+          <span key={i}>{s}</span>
+        ) : (
+          <button
+            key={i}
+            type="button"
+            className="arb-name"
+            onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}
+          >
+            {s.name}
+          </button>
+        ),
+      )}
+    </>
+  );
+}
+
+function Portrait({ bild, klasse }: { bild: Bild; klasse: string }) {
+  if (!bild.src) return <span className={`${klasse} arb-initialen`}>{bild.initialen}</span>;
+  // eslint-disable-next-line @next/next/no-img-element -- lokale Spiel-Bilder in fester Groesse, wie auf den anderen Seiten
+  return <img className={klasse} src={bild.src} alt="" />;
+}
+
+function TabellenBlock({ m, ownTeamId, ziele }: { m: Meldung; ownTeamId: string | null; ziele: Ziele }) {
+  if (!m.tabelle) return null;
+  return (
+    <table className="arb-tabelle">
+      <tbody>
+        {m.tabelle.map((z, i) =>
+          z ? (
+            <tr key={z.klubId} className={z.klubId === ownTeamId ? "wir" : undefined}>
+              <td>{z.rang}</td>
+              <td>
+                <button type="button" className="arb-name" onClick={() => ziele.onOpenTeam(z.klubId)}>
+                  {z.name}
+                </button>
+              </td>
+              <td>{z.punkte}</td>
+            </tr>
+          ) : (
+            <tr key={`l${i}`} className="luecke">
+              <td colSpan={3}>⋮</td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+type BlockProps = {
+  m: Meldung;
+  ownTeamId: string | null;
+  ziele: Ziele;
+  knopf: ReactNode;
+};
+
+function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
+  const gross = m.platz === "A";
+  const kurz = m.platz !== "A" && m.bild && (m.platz === "C" || m.platz === "D" || m.platz === "G");
+  const inhalt = (
+    <>
+      <h3>
+        <Schrift text={m.titel} ziele={ziele} />
+      </h3>
+      {m.unter ? (
+        <p className="arb-unter">
+          <Schrift text={m.unter} ziele={ziele} />
+        </p>
+      ) : null}
+      {m.liste ? (
+        <ol className="arb-liste">
+          {m.liste.zeilen.map((z, i) => (
+            <li key={i}>
+              <span className="n">
+                <Schrift text={z.name} ziele={ziele} />
+                {z.zusatz.length ? (
+                  <em>
+                    {" · "}
+                    <Schrift text={z.zusatz} ziele={ziele} />
+                  </em>
+                ) : null}
+              </span>
+              <b>{z.wert}</b>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </>
+  );
+  const text = m.text.map((t, i) => (
+    <p key={i}>
+      <Schrift text={t} ziele={ziele} />
+    </p>
+  ));
+
+  return (
+    <article className={`arb-meldung p${m.platz}${m.klubs.includes(ownTeamId ?? "") ? " eigen" : ""}`} data-z={m.z}>
+      <div className="arb-rubrik">{m.rubrik}</div>
+      {gross ? (
+        <>
+          {inhalt}
+          <div className="arb-koerper">
+            {m.bild ? <Portrait bild={m.bild} klasse="arb-bild" /> : null}
+            <div>
+              {text}
+              {m.zitat ? (
+                <blockquote>
+                  „{m.zitat.text}“
+                  <cite>
+                    <Schrift text={m.zitat.von} ziele={ziele} />
+                  </cite>
+                </blockquote>
+              ) : null}
+            </div>
+          </div>
+        </>
+      ) : kurz ? (
+        <div className="arb-kopfbild">
+          <Portrait bild={m.bild!} klasse="arb-bild klein" />
+          <div>
+            {inhalt}
+            {text}
+          </div>
+        </div>
+      ) : (
+        <>
+          {inhalt}
+          {text}
+        </>
+      )}
+      {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
+      {m.funke ? (
+        <div className="arb-funke">
+          {m.funke.map((f) => {
+            const hoechster = Math.max(...m.funke!.map((x) => x.wert));
+            return (
+              <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
+                <b>{f.schild}</b>
+                <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
+                {f.marke}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      <TabellenBlock m={m} ownTeamId={ownTeamId} ziele={ziele} />
+      {knopf}
+    </article>
+  );
+}
+
+export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTeam, onOpenPlayer, onMerken, onScouting }: ArenaboteSeiteProps) {
+  /** Gewaehlter Spieltag zum Zurueckblaettern; `null` = die neueste Ausgabe. */
+  const [nr, setNr] = useState<number | null>(null);
+  const [ausgabe, setAusgabe] = useState<Ausgabe | null>(null);
+  const [fehler, setFehler] = useState(false);
+  // Ein neuer Spieltag im Spielstand laedt die neue Ausgabe nach.
+  const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}`;
+
+  useEffect(() => {
+    if (!saveId || !ownTeamId) return;
+    let abgebrochen = false;
+    const query = new URLSearchParams({ saveId, teamId: ownTeamId });
+    if (nr != null) query.set("nr", String(nr));
+    fetch(`/api/zeitung?${query}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((antwort: { ok?: boolean; ausgabe?: Ausgabe }) => {
+        if (abgebrochen) return;
+        if (antwort.ok && antwort.ausgabe) setAusgabe(antwort.ausgabe);
+        setFehler(!antwort.ok);
+      })
+      .catch(() => {
+        if (!abgebrochen) setFehler(true);
+      });
+    return () => {
+      abgebrochen = true;
+    };
+  }, [saveId, ownTeamId, nr, stand]);
+
+  const blatt = useBlattFuellen(ausgabe);
+  const ziele = { onOpenTeam, onOpenPlayer };
+  const gemerkt = new Set(ownTeamId ? getScoutingWatchlistForTeam(gameState, ownTeamId).map((e) => e.playerId) : []);
+
+  if (!ausgabe) {
+    return (
+      <div className="arb arb-leer" data-testid="arenabote">
+        <p>{fehler ? "Die Druckerei meldet eine Störung. Bitte die Seite neu laden." : "Der Arenabote wird gedruckt …"}</p>
+      </div>
+    );
+  }
+
+  const block = (m: Meldung) => {
+    const k = m.knopf;
+    const knopf = !k ? null : k.art === "scouting" ? (
+      <button type="button" className="arb-knopf" onClick={onScouting}>
+        {k.text}
+      </button>
+    ) : gemerkt.has(k.spielerId) ? (
+      <span className="arb-knopf ok">{k.fertig}</span>
+    ) : (
+      <button type="button" className="arb-knopf" onClick={() => onMerken(k.spielerId)}>
+        {k.text}
+      </button>
+    );
+    return <Block key={`${m.z}-${m.platz}`} m={m} ownTeamId={ownTeamId} ziele={ziele} knopf={knopf} />;
+  };
+  const spalte = (...plaetze: Platz[]) => ausgabe.meldungen.filter((m) => plaetze.includes(m.platz)).map(block);
+  const mitte = ausgabe.meldungen.filter((m) => m.platz === "C");
+  const wahl = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
+
+  return (
+    <div ref={blatt} className="arb" data-testid="arenabote">
+      <header className="arb-titel">
+        <div>
+          <p>
+            Ausgabe {ausgabe.nummer} · Saison {ausgabe.saison}
+            {ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
+            {ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
+          </p>
+          {wahl.length > 1 ? (
+            <div className="arb-wahl">
+              {wahl.map((t) => (
+                <button key={t} type="button" aria-pressed={t === ausgabe.spieltag} onClick={() => setNr(t)}>
+                  Nr. {t + 1}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <h2>Der Arenabote</h2>
+        <div>
+          <p>Unabhängig. Unbestechlich. Meistens.</p>
+          <p>Unterstrichene Namen öffnen die Akte</p>
+        </div>
+      </header>
+      {ausgabe.meldungen.length === 0 ? (
+        <p className="arb-nichts">Die erste Ausgabe erscheint nach dem ersten Spieltag.</p>
+      ) : (
+        <>
+          <div className="arb-reihe r1">
+            <div className="arb-spalte">{spalte("A")}</div>
+            <div className="arb-spalte">{spalte("B")}</div>
+          </div>
+          <div className="arb-reihe r2">
+            {mitte.map((m) => (
+              <div key={m.z} className="arb-spalte">
+                {block(m)}
+              </div>
+            ))}
+          </div>
+          <div className="arb-reihe r3">
+            <div className="arb-spalte">{spalte("D")}</div>
+            <div className="arb-spalte">{spalte("E")}</div>
+            <div className="arb-spalte">{spalte("F")}</div>
+            <div className="arb-spalte">{spalte("G")}</div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

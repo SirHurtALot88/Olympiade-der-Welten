@@ -291,6 +291,10 @@ const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
 });
+const ArenaboteSeite = dynamic(() => import("@/app/foundation/zeitung/ArenaboteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Der Arenabote wird geladen…" />,
+});
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Arena wird geladen…" />,
@@ -465,6 +469,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationSeasonArchiveHostProps,
   foundationMerklisteHostProps,
   spielplanModernProps,
+  arenaboteProps,
   foundationMarketV2ShellHostProps,
   foundationNachDemSpieltagProps,
   foundationHistoryV2HostProps,
@@ -3174,6 +3179,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               {...spielplanModernProps}
               onNavigate={(ziel) => setFoundationView(ziel, setActiveView, { push: true })}
             />
+          ) : null}
+          {activeView === "zeitung" ? (
+            <div id="foundation-zeitung">
+              <ArenaboteSeite {...arenaboteProps} onScouting={() => setFoundationView("scoutingCenterV2", setActiveView, { push: true })} />
+            </div>
           ) : null}
           {/* S4/A4 (Audit Spieltag): Der frühere Standalone-View `disciplineStage` ist
               entfallen — die Bühne rendert jetzt im `matchdayArena`-View (siehe oben).
