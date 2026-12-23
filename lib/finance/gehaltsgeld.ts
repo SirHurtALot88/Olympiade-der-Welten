@@ -9,6 +9,7 @@
  */
 import { draftBodenSatz, kaufRahmen, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gehaltAusKasseGrund, gehaltUndAbloeseWahlweise, type GehaltAusKasse } from "@/lib/finance/gehalt-aus-kasse";
 
 export type Gehaltsgeld = {
   gedeckelt: boolean;
@@ -20,6 +21,10 @@ export type Gehaltsgeld = {
   ueber: number;
   /** Jahresgehalt, das der naechste Kauf kosten darf (dieselbe Zahl wie die Kaufsperre). */
   frei: number;
+  /** Davon im Budget: Zuschlag aus der uebrigen Kasse (Stempel `gehaltAusKasse`), nur fuer diese Saison. */
+  ausKasse: number;
+  /** Die laufenden Gehaelter liegen ueber dem Budget des Vorstands, die Kasse traegt sie, und das freie Geld kommt aus der Kasse; sonst `null`. */
+  nurKasse: { regelBudget: number; laufend: number; grund: string } | null;
   /** Davon: Zuschlag des Vorstands fuer fehlende Kaderplaetze, nur fuer neue Spieler. */
   kaderZuschlag: number;
   /** Unter dem Pflichtkader sperrt der Vorstand keinen Kauf, auch keinen teureren. */
@@ -36,6 +41,16 @@ export type Gehaltsgeld = {
 const c = (v: number) => `${(Math.round(v * 10) / 10).toFixed(1).replace(".", ",")} C`;
 const cent = (v: number) => Math.round(v * 100) / 100;
 
+type SatzZahlen = Pick<GehaltAusKasse, "zuschlag" | "zuschlagBasis" | "apronTeil" | "apronAbgabe" | "uebrig" | "transferOhne" | "frei">;
+
+const nachsatz = (a: SatzZahlen) =>
+  ` Mehrjährige Verträge müssen auch in den Folgejahren aus den festen Einnahmen bezahlbar sein.${gehaltUndAbloeseWahlweise(a) ? " Wahlweise mit den Ablösen: erst was du wirklich für neue Verträge nutzt, fehlt dort." : ""}`;
+
+/** Der eine Satz zum Zuschlag aus der Kasse (Finanzen, Budget-Gespraech, Hover in Team, Profil und Markt). */
+export function gehaltAusKasseSatz(a: SatzZahlen): string {
+  return `${c(a.zuschlag)} davon kommen aus der Kasse: nach Rücklage und allem schon Verplanten bleiben ${c(a.zuschlagBasis)} übrig, bis zur Hälfte davon darfst du diese Saison in Gehalt stecken.${nachsatz(a)}`;
+}
+
 export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: number): Gehaltsgeld {
   const kp = stand.kaderpflicht;
   // Festes Draft-Budget (22.12.): die Grenze enthaelt den Kaderplatz-Anteil fest, es gibt keinen schrumpfenden Zuschlag daneben.
@@ -45,8 +60,21 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
   const ueber = gebunden > budget + 0.005 ? cent(gebunden - budget) : 0;
   const frei = Math.max(0, stand.gehalt.frei);
   const ohneSperre = stand.gedeckelt && kp.kaderIst < pflichtKader;
-  const basis = { gedeckelt: stand.gedeckelt, gebunden, budget, ueber, frei, kaderZuschlag, ohneSperre, kader: kp.kaderIst, pflicht: pflichtKader, wunsch: kp.kaderOpt };
+  const ak = stand.gehalt.ausKasse;
+  const ausKasse = stand.gedeckelt && ak ? ak.zuschlag : 0;
+  const nurKasse = ak && ausKasse > 0.004 && gebunden > ak.regelBudget + 0.005 && ak.frei >= frei - 0.005
+    ? { regelBudget: ak.regelBudget, laufend: gebunden, grund: gehaltAusKasseGrund(ak) }
+    : null;
+  const basis = { gedeckelt: stand.gedeckelt, gebunden, budget, ueber, frei, ausKasse, nurKasse, kaderZuschlag, ohneSperre, kader: kp.kaderIst, pflicht: pflichtKader, wunsch: kp.kaderOpt };
   if (!stand.gedeckelt) return { ...basis, erklaerung: null, kurz: null };
+  // GEHALT_AUS_KASSE (23.12.): ueber dem Budget des Vorstands, aber die Kasse traegt es. Kein rotes Minus, kein „keine Käufe“.
+  if (nurKasse && ak && !ohneSperre) {
+    return {
+      ...basis,
+      erklaerung: `${c(frei)} frei, aus der Kasse. Die laufenden Gehälter (${c(gebunden)}) liegen über dem Budget von ${c(nurKasse.regelBudget)}, Kasse und sichere Einnahmen tragen sie. Von den ${c(ak.zuschlagBasis)}, die danach übrig bleiben, darf diese Saison bis zur Hälfte zusätzlich in Gehalt. ${nurKasse.grund}${nachsatz(ak)}`,
+      kurz: `${c(frei)} frei, aus der Kasse. ${nurKasse.grund}`,
+    };
+  }
 
   const ueberSatz = ueber > 0 ? `Die Gehälter liegen ${c(ueber)} über dem Budget von ${c(budget)}.` : null;
   // DRAFT_GEHALT_BODEN (22.12.): in Saison 1 bestimmen die Gehaelter nach dem Draft das Budget, das steht vor allem anderen.
@@ -76,6 +104,10 @@ export function gehaltsgeldAusStand(stand: VorstandBudgetStand, pflichtKader: nu
     } else {
       kurz = offen ? `Über dem Budget: keine Käufe mit Ablöse. Verlängern und Vertragslose gehen.` : `Über dem Budget: keine neuen Verträge, kein Zwangsverkauf.`;
     }
+  }
+  if (ak && ausKasse > 0.004) {
+    saetze.push(gehaltAusKasseSatz(ak));
+    kurz ??= `Darin ${c(ausKasse)} aus der Kasse, nur für diese Saison.`;
   }
   return { ...basis, erklaerung: saetze.length > 0 ? saetze.join(" ") : null, kurz };
 }

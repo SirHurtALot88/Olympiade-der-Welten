@@ -5498,6 +5498,8 @@ export type SeasonState = {
   vertragsMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** FRUEH_VERLAENGERN (23.12., lib/resolve/frueh-verlaengern.ts): vorzeitig verlaengern bei jeder Restlaufzeit; nur neue Spiele. */
   fruehVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GEHALT_AUS_KASSE (23.12., lib/resolve/gehalt-aus-kasse.ts): Wechselliste der laufenden Saison. `seit`: wann die Regel in einem laufenden Spiel eingeschaltet wurde. */
+  gehaltAusKasse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; seit?: string } | null;
   /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
   startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADERGELD_OHNE_BAU (23.12., lib/resolve/kadergeld-ohne-bau.ts): Wechselliste der laufenden Saison. */

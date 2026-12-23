@@ -54,7 +54,9 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
         k.transferNurBau > 0 ? `Weitere ${de(k.transferNurBau)} sind frei, aber fest für Arena und Gebäude.` : null,
         k.gehaltUeber != null
           ? `Gehalt ${de(k.gehaltUeber)} darüber: die Jahresgehälter liegen um so viel über dem Budget.`
-          : k.gehaltFrei != null
+          : k.gehaltAusKasse != null
+            ? `Gehalt ${de(k.gehaltAusKasse)} frei, aus der Kasse.`
+            : k.gehaltFrei != null
             ? `Gehalt ${de(Math.max(0, k.gehaltFrei))}: so viel Jahresgehalt ist noch frei.`
             : null,
         k.gehaltHinweis,
@@ -103,7 +105,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
           klasse="fb-kz-cash"
           gut
           gross={kasseLabel}
-          klein={k.gehaltUeber != null ? <span className="fb-kz-ueber">Gehalt {de(k.gehaltUeber)} darüber</span> : null}
+          klein={k.gehaltUeber != null ? <span className="fb-kz-ueber">Gehalt {de(k.gehaltUeber)} darüber</span> : k.gehaltAusKasse != null ? <span data-testid="kopf-gehalt-aus-kasse">Gehalt {de(k.gehaltAusKasse)} frei aus Kasse</span> : null}
           titel="Cash des eigenen Teams mit Mini-GuV der Saison. Klick öffnet die Finanzen."
           hover={<CashGuvKarte gameState={gameState} teamId={teamId} toepfe={toepfe} />}
           hoverKlasse="kz-hk-guv"

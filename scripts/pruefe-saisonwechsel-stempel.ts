@@ -174,6 +174,7 @@ import { auslandsVerletzungenFuer } from "@/lib/resolve/auslands-verletzungen";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { gehaltAusKasseFuer } from "@/lib/resolve/gehalt-aus-kasse";
 import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { verkaeuferWichtigkeitFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { angebotsStreuungFuer } from "@/lib/resolve/angebots-streuung";
@@ -429,6 +430,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vkWeg", "vkWeg", vkWegFuer(gs, md)),
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
+    z("gehaltAusKasse", "gehaltAusKasse", gehaltAusKasseFuer(gs, md)),
     z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("verkaeuferWichtigkeit", "verkaeuferWichtigkeit", verkaeuferWichtigkeitFuer(gs, md)),
     z("angebotsStreuung", "angebotsStreuung", angebotsStreuungFuer(gs, md)),

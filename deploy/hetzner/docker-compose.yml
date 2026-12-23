@@ -702,6 +702,8 @@ services:
       OLY_VERTRAGS_MITTE: ${OLY_VERTRAGS_MITTE:-laufend}
       # frueh-verlaengern (lib/resolve/frueh-verlaengern.ts): leer = "laufend" (auch laufende Spiele, Chris startet sein neues Spiel vor dem Merge), "alt" = Rueckweg.
       OLY_FRUEH_VERLAENGERN: ${OLY_FRUEH_VERLAENGERN:-laufend}
+      # gehalt-aus-kasse (lib/resolve/gehalt-aus-kasse.ts): leer = "alle" (auch laufende Spiele, bleibt dann im Spielstand an), "neu" = nur neue Spiele, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GEHALT_AUS_KASSE: ${OLY_GEHALT_AUS_KASSE:-alle}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
