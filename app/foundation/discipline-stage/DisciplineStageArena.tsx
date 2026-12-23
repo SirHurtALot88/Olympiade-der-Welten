@@ -10,6 +10,7 @@ import type { ArenaVorlaufStatus, GameState } from "@/lib/data/olyDataTypes";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { useArenaRoomSync } from "@/lib/room/use-arena-room-sync";
+import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
 import type { RoomArenaState } from "@/types/game";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import {
@@ -1814,7 +1815,6 @@ export default function DisciplineStageArena({
     maxSlotRevealCountByDiscipline,
   ]);
 
-  const arenaGuestLocked = Boolean(roomContext) && !roomArenaSync.canControlArenaReveal;
   /**
    * Audit-Punkt 5, zweite Hälfte: „dass jemand getrennt ist, steht in der Arena nirgends" —
    * `roomSyncParticipants` trägt `connectionStatus` bereits (`use-arena-room-sync.ts`), wurde aber
@@ -3003,6 +3003,12 @@ export default function DisciplineStageArena({
   });
   // true = die alte Buehne (samt Pixel-Arena-Kasten) wird NICHT gezeigt.
   const battleModusArena = arenaFlaeche !== "buehne";
+  const arenaGuestLocked = arenaSteuerungGesperrt({
+    imRaum: Boolean(roomContext),
+    istHost: roomArenaSync.isRoomHost,
+    battleArena: battleModusArena,
+    bereitTorAktiv: roomArenaSync.arenaCoopReadyGateActive,
+  });
 
   // Bug bug-2026-08-04T15-59-37-826Z-2tlf67: "Bilder in Hovers/Team-Karte sollen
   // schon geladen sein, waehrend die Diszi laeuft, damit der Drawer beim Oeffnen
@@ -3142,6 +3148,7 @@ export default function DisciplineStageArena({
   const weiterAlleBereit = roomArenaSync.alleWeiterBereit;
   const emitWeiterBereit = roomArenaSync.emitArenaWeiterBereitToggle;
   const istRaumHost = roomArenaSync.isRoomHost;
+  const selbstWeiterBereit = roomArenaSync.isSelfWeiterBereit;
   // Die gezeigte Spieltags-Disziplin steht noch nicht im Spielstand, die Buchung ist aber nicht gescheitert: sie kommt noch. Gilt
   // auch schon vor dem ersten „pending“ (Spielende, Buchung startet einen Takt spaeter) und bis zum Nachladen nach „booked“.
   const gezeigteSeiteWirdGebucht =
@@ -3168,7 +3175,7 @@ export default function DisciplineStageArena({
     const name = matchdayDisciplineOptions.find((option) => option.id === zweiteDisziplinId)?.name ?? "Disziplin 2";
     return {
       label: `Disziplin 2 · ${name}`,
-      gesperrt: arenaGuestLocked || gezeigteSeiteWirdGebucht,
+      gesperrt: weiterKnopfGesperrt({ wirdGebucht: gezeigteSeiteWirdGebucht, steuerungGesperrt: arenaGuestLocked, mitspieler: weiterMitspieler != null }),
       wartet: gezeigteSeiteWirdGebucht,
       // Mehrspieler (mehrere Menschen anwesend): erst weiter, wenn alle bereit sind; Solo und ein
       // einzelner Mensch im Raum: wie bisher sofort. Gaeste warten, ihr Knopf ist "Bereit".
@@ -3199,12 +3206,30 @@ export default function DisciplineStageArena({
   useEffect(() => {
     if (!weiterZuZweiter) return;
     const wechseln = () => {
-      weiterZuZweiter.onWeiter();
+      // Zu zweit heisst der Kopf-Knopf "Bereit", solange noch jemand fehlt: er uebergeht den Mitspieler nicht.
+      if (weiterMitspieler && !weiterAlleBereit) {
+        if (!weiterZuZweiter.wartet && !selbstWeiterBereit) emitWeiterBereit();
+      } else weiterZuZweiter.onWeiter();
       scrollArenaIntoView();
     };
     window.addEventListener(ARENA_ZWEITE_DISZIPLIN_EREIGNIS, wechseln);
     return () => window.removeEventListener(ARENA_ZWEITE_DISZIPLIN_EREIGNIS, wechseln);
-  }, [weiterZuZweiter]);
+  }, [weiterZuZweiter, weiterMitspieler, weiterAlleBereit, selbstWeiterBereit, emitWeiterBereit]);
+  // NOTAUSGANG: der Host ist bereit, ein anwesender Mitspieler reagiert nicht. Nach einer Wartezeit darf der Host ohne ihn weiter
+  // (ein getrennter zaehlt ohnehin nicht mit, s. getRoomArenaWeiterAnsicht).
+  const hostWartetAufMitspieler =
+    istRaumHost && !!weiterZuZweiter && !weiterZuZweiter.wartet && weiterMitspieler != null && selbstWeiterBereit && !weiterAlleBereit;
+  const [ohneWartenErlaubt, setOhneWartenErlaubt] = useState(false);
+  useEffect(() => {
+    setOhneWartenErlaubt(false);
+    if (!hostWartetAufMitspieler) return undefined;
+    const timer = window.setTimeout(() => setOhneWartenErlaubt(true), ARENA_OHNE_WARTEN_NACH_MS);
+    return () => window.clearTimeout(timer);
+  }, [hostWartetAufMitspieler, disciplineId]);
+  const weiterKnopfEingabe = useMemo(
+    () => (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
+    [weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+  );
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null }) => {
       if (info.disziplin !== disciplineId) return;
@@ -3732,7 +3757,7 @@ export default function DisciplineStageArena({
               onEnde: beimBattleArenaEnde,
               hud: battleArenaHudKontext,
               gebucht: battleArenaGebucht,
-              weiter: weiterZuZweiter,
+              weiter: weiterKnopfEingabe,
               direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
               zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}
@@ -3800,8 +3825,8 @@ export default function DisciplineStageArena({
             seiteKnopf={!brueckeEnde || !weiterZuZweiter}
             zusatz={({ zurSeite }) =>
               brueckeEnde ? (
-                <SpielendeWeiterKnopf weiter={weiterZuZweiter} onZurSeite={zurSeite} />
-              ) : istSpieltagsDisziplin ? (
+                <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={zurSeite} />
+              ) : istSpieltagsDisziplin && !arenaGuestLocked ? (
                 <button
                   type="button"
                   className="ist-akzent"
@@ -3870,7 +3895,7 @@ export default function DisciplineStageArena({
               Gewertet: {gebuchtesBattleErgebnis.text}
             </div>
           ) : null}
-          {istSpieltagsDisziplin && battleOhneMotorGrund === "bruecke" && !disciplineEnded ? (
+          {istSpieltagsDisziplin && battleOhneMotorGrund === "bruecke" && !disciplineEnded && !arenaGuestLocked ? (
             <button
               type="button"
               data-testid="arena-battle-ohne-motor-werten"
@@ -4374,6 +4399,14 @@ export default function DisciplineStageArena({
             // dem die Seite bisher „beide gewertet" behauptete. Statt eines Knopfes, der blockt,
             // steht hier, was wirklich fehlt.
             if (!devMode && !eigeneSeiteGewertet) {
+              // Der Gast bucht nie selbst: bis der Host gewertet hat, ist das kein Fehler.
+              if (roomContext && !roomArenaSync.isRoomHost) {
+                return (
+                  <div role="status" data-testid="arena-wertung-beim-host" style={{ textAlign: "right", fontSize: 12, color: "var(--nl-mut)" }}>
+                    Der Host wertet diese Disziplin, sobald sein Spiel zu Ende ist.
+                  </div>
+                );
+              }
               return (
                 <div
                   role="alert"
@@ -4400,6 +4433,11 @@ export default function DisciplineStageArena({
               // Audit-Punkt 4: derselbe League-weite-Aktion-Gedanke wie an der Disziplin-Auswahl
               // oben — nur wer den Reveal steuert, darf den Spieltag weiterschalten.
               const locked = arenaGuestLocked;
+              // ZU ZWEIT (Battle Arena): derselbe Bereit-Knopf wie oben in der Arena, damit auch nach dem Neuladen niemand ohne Knopf dasteht.
+              const zuZweit =
+                battleModusArena && weiterKnopfEingabe?.mitspieler ? (
+                  <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={scrollArenaIntoView} />
+                ) : null;
               const weiter = () => {
                 if (locked) return;
                 setDisciplineId(secondDisciplineId);
@@ -4423,7 +4461,15 @@ export default function DisciplineStageArena({
                       eigenesTeamName={gameState.teams.find((team) => team.teamId === ownTeamId)?.name ?? null}
                       gesperrt={locked}
                       onWeiter={weiter}
+                      fuss={zuZweit}
                     />
+                  </div>
+                );
+              }
+              if (zuZweit) {
+                return (
+                  <div data-testid="arena-weiter-zu-zweit" style={{ display: "flex", justifyContent: "flex-end" }}>
+                    {zuZweit}
                   </div>
                 );
               }

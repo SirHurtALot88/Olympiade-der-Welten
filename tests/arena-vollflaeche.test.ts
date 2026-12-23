@@ -126,7 +126,7 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(host).toContain("<SpielendeWeiterKnopf");
     expect(host).toMatch(/const spielEnde = endeInfo != null && endeInfo\.disziplin === disziplin;/);
     expect(host).toMatch(/const weiterKnopf = spielEnde \? \(spieltag\.weiter \?\? null\) : null;/);
-    expect(stage).toContain("weiter: weiterZuZweiter,");
+    expect(stage).toContain("weiter: weiterKnopfEingabe,");
   });
 
   it("Motor: scharfe Leinwand fuer #cv und die Mini-DM-Buehne, logische Groesse bleibt 1240x470", () => {

@@ -131,6 +131,11 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
         </span>
       ) : null}
       {a.satz ? <span className="sw-satz" data-testid="oly-arena-spielende-satz">{a.satz}</span> : null}
+      {a.ohneText ? (
+        <button type="button" className="sw-ohne" data-testid="oly-arena-buehne-ohne-warten" onClick={() => weiter?.onOhneWarten?.()}>
+          {a.ohneText}
+        </button>
+      ) : null}
       <button
         type="button"
         className={`sw-haupt ${a.aktion === "bereit" && a.bereitSelbst ? "bereit" : ""}`}
