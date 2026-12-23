@@ -401,8 +401,8 @@
       else if(v.letzter){ tz.stopps++; tz.real+=R.stoppWert; }
       if(!stumm){
         const rest=v.rem-Math.max(0,v.yard);
-        if(v.td)feed(v.seite,v.O[v.c].n+" bricht durch — Touchdown!",true,undefined,"tor");
-        else if(v.letzter)feed(1-v.seite,"Goal-Line-Stand! "+v.T.n+" hält die Linie.",true,undefined,"tor");
+        if(v.td)feed(v.seite,v.O[v.c].n+" bricht durch — Touchdown!",true,undefined,"touchdown");
+        else if(v.letzter)feed(1-v.seite,"Goal-Line-Stand! "+v.T.n+" hält die Linie.",true,undefined,"laufGestoppt");
         else feedRoutine(v.seite,v.O[v.c].n+" kommt auf "+hsKomma(Math.max(0.25,rest))+" Yard heran ("+v.down+". Versuch).");
       }
     }
@@ -583,6 +583,9 @@
   }
   function zeichneGoalline(){
     if(!GF)return;
+    // <hash-aus> GOAL LINE ISO (23.12., 61-34): reine Anzeige auf der Feld-Iso-Buehne; die Zeichnung darunter ist der Rueckweg (?feldiso=0).
+    const iso=feldIsoCfg(); if(iso){ feldIsoZeichnen(iso); gfZeichneHud(gfVersuchJetzt(fsT),gfSerieJetzt(fsT),fsT); return; }
+    // </hash-aus>
     const tt=fsT, v=gfVersuchJetzt(tt), serie=gfSerieJetzt(tt), R=GF_REGEL, yp=GF_YPX();
     kulisseZeichnen();
     gfFeldZeichnen(v);
@@ -674,6 +677,9 @@
     const clock=document.getElementById("clock");
     if(clock)clock.textContent=done?"Goal-Line-Stand · Ende":serie&&v?("Serie "+(serie.nr+1)+" von "+GF.serien.length+" · "+v.down+". Versuch"):"Goal-Line-Stand";
     const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    // <hash-aus> GOAL LINE (23.12.): ein angehaltenes Spiel ist nicht "bereit"; oben steht dann weiter "läuft". Reine Anzeige.
+    if(ph&&!done&&!running&&fsT>0)ph.textContent="läuft";
+    // </hash-aus>
     if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
     const st=fsStand();
     const sc=document.getElementById("score");
@@ -754,6 +760,9 @@
       erg:fsLive.phase==="snap"&&fsLive.snap&&fsLive.snap.ergebnis?((e)=>({typ:e.typ,yards:e.yards,spieler:e.spieler&&e.spieler.id,receiver:e.receiver&&e.receiver.id,verteidiger:e.verteidiger&&e.verteidiger.id}))(fsLive.snap.ergebnis):null,
       ball:{x:fsBall.x,y:fsBall.y,traeger:fsBall.traegerId},punkte:[fsPunkte[0],fsPunkte[1]],
       leute:FSTEAM[0].concat(FSTEAM[1]).map(u=>({id:u.id,n:u.n,side:u.side,x:u.x,y:u.y}))}:null,
+    // </hash-aus>
+    // <hash-aus> GOAL LINE ISO (23.12., 61-34): Kontakt-Abstaende und Bildpunkte. Read-only.
+    goallineIsoStand:()=>gfiStand(),
     // </hash-aus>
     // Lesesonde (Tests, Sichtpruefung): Serien, Versuche, Zaehler, Stand. Read-only.
     footballGoallineStand:()=>GF?{dauer:GF.dauer,n:GF.n,wertung:GF.wertung,t:fsT,done,seiten:gfSeiten(),td:[GF.td[0],GF.td[1]],

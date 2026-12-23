@@ -958,6 +958,15 @@
       "inhalt": "Basketball-Dreier Iso (23.12., hash-aus): zwei Halbfelder auf der Feld-Iso-Buehne, Ballstaender, Flug, Treffer und Fehlwurf am Korb, Werfer-Anzeigen"
     },
     {
+      "datei": "61-34-football-goalline-iso.js",
+      "anker": "  // <hash-aus> FOOTBALL GOAL LINE ISO (23.12.): der Goal-Line-Stand auf der Feld-Iso-Buehne (61-30); reine Anzeige aus GF (32-03), kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "football"
+      ],
+      "inhalt": "Football Goal Line Iso (23.12., hash-aus): Torraum, Torlinie, Endzone, Linienduelle, Tackle, Ball auf der Feld-Iso-Buehne"
+    },
+    {
       "datei": "61-32-hockey-iso.js",
       "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
       "davor": 0,
