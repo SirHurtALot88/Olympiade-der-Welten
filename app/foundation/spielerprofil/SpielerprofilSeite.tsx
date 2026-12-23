@@ -267,7 +267,7 @@ export default function SpielerprofilSeite({
       {activeTab === "performance" ? <TabLeistung data={data} modell={modell} /> : null}
       {activeTab === "compare" ? <TabVergleich data={data} modell={modell} skala={skala} gegnerId={vergleichId} onGegner={setVergleichId} /> : null}
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
-      {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
+      {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTabChange} merken={merken} /> : null}
       {activeTab === "career" ? <TabKarriere data={data} modell={modell} charakterReiter={charakterReiter} /> : null}
       {activeTab === "achievements" ? <TabAchievements data={data} /> : null}
       {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} charakter={modell.charakter} beziehungen={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
