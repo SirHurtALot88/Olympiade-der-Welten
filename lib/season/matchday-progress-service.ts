@@ -511,7 +511,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // sorgt dafür, dass spätere Verkäufe/Roster-Änderungen die Werte der übrigen Spieler nicht mehr
   // verschieben.
   const gameStateMitMerkliste = lerneAmMarktBeimAbschluss(berechneKaeuferGeboteBeimAbschluss(berechneKiMerklisteBeimAbschluss(nextGameState, prepared.saveId), prepared.saveId, spieltagNr), spieltagNr);
-  const finalGameState: GameState = prepared.nextMatchdayId
+  const gewerteterStand: GameState = prepared.nextMatchdayId
     ? gameStateMitMerkliste
     : {
         ...gameStateMitMerkliste,
@@ -523,7 +523,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
 
   // ARENABOTE (23.12., lib/zeitung/archiv.ts): die Ausgabe des abgeschlossenen Spieltags wird eingefroren (Stand, den die Leser nach dem
   // Spieltag gesehen haben), Vertrags- und Bau-Ereignisse bekommen ihren Spieltag. Reine Anzeige.
-  persistence.saveSingleplayerState(save.saveId, zeitungBeimSpieltagswechsel(save.gameState, finalGameState, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId }));
+  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, gewerteterStand, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
+  persistence.saveSingleplayerState(save.saveId, finalGameState);
 
   // HIER WIRD NUR DER SPIELTAG GESCHRIEBEN — die KI-Aufstellungen fuer den neuen
   // Spieltag entstehen NICHT mehr an dieser Stelle.
