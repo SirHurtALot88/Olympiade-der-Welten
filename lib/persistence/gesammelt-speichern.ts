@@ -63,9 +63,16 @@ export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
   }
 }
 
-/** Fuehrt `ablauf` auf einer Kopie im Speicher aus und gibt den entstandenen Stand zurueck (`null`, wenn es den Spielstand nicht gibt). */
-export async function nurImSpeicher<T>(saveId: string, ablauf: () => Promise<T>): Promise<{ ergebnis: T; stand: PersistedSaveGame; geaendert: boolean } | null> {
-  const save = createSaveRepository().getSaveById(saveId);
+/**
+ * Fuehrt `ablauf` auf einer Kopie im Speicher aus und gibt den entstandenen Stand zurueck (`null`, wenn es den Spielstand nicht gibt).
+ * `vorgabe`: mit diesem Stand rechnen statt aus der Datenbank zu lesen (Rechen-Thread, der den Stand des Server-Prozesses bekommt).
+ */
+export async function nurImSpeicher<T>(
+  saveId: string,
+  ablauf: () => Promise<T>,
+  vorgabe?: PersistedSaveGame,
+): Promise<{ ergebnis: T; stand: PersistedSaveGame; geaendert: boolean } | null> {
+  const save = vorgabe ?? createSaveRepository().getSaveById(saveId);
   if (!save) return null;
   const eigener: Puffer = { saveId, save, geaendert: false };
   try {

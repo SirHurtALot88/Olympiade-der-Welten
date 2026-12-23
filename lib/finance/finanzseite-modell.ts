@@ -10,6 +10,7 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { offeneVorschussRaten } from "@/lib/ereignisse/buch";
 import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
@@ -215,12 +216,17 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
   const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
   const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - jeSpieltagGebucht - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
+  // EREIGNIS-BRIEFE (Generalprobe 23.12.: „noch zu buchen −3,0 C“, obwohl gebucht): ihre Kassen-Folgen sind beim Antworten schon gebucht und zaehlen nur in der GuV.
+  // Offen sind nur die Vorschuss-Raten, die noch zurueckkommen.
+  const ereignisGebucht = saisonendeGebucht ? 0 : r2((f?.guvPosten ?? []).filter((p) => p.counted && p.key === "ereignisse").reduce((x, p) => x + p.amount, 0));
+  const vorschussOffen = saisonendeGebucht ? [] : offeneVorschussRaten(gameState, teamId);
+  const vorschussSumme = r2(vorschussOffen.reduce((x, p) => x + p.betrag, 0));
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - ereignisGebucht + vorschussSumme - jeSpieltagGebucht - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
         ...(f?.guvPosten ?? [])
-          .filter((p) => p.counted && p.key !== "transfers" && Math.abs(p.amount) > 0.004)
+          .filter((p) => p.counted && p.key !== "transfers" && p.key !== "ereignisse" && Math.abs(p.amount) > 0.004)
           .map((p) => ({ key: p.key, label: p.label, betrag: r2(p.amount) })),
         ...(Math.abs(jeSpieltagGebucht) > 0.004
           ? [{ key: "spieltag_gebucht", label: "Abzüglich: schon je Spieltag gebucht", betrag: r2(-jeSpieltagGebucht) }]
@@ -231,6 +237,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ...(Math.abs(vormerkVerkauf) > 0.004 ? [{ key: "vormerk_verkauf", label: `Zugesagte ${vormerkAbgangText} (Schätzung)`, betrag: r2(vormerkVerkauf) }] : []),
         ...(boni > 0.004 ? [{ key: "einsatz_boni", label: "Offene Einsatz-Boni (höchstens)", betrag: r2(-boni) }] : []),
         ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
+        ...(vorschussSumme > 0.004 ? [{ key: "vorschuss_raten", label: "Offene Vorschuss-Rückzahlungen", betrag: vorschussSumme }] : []),
       ];
   const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
@@ -251,7 +258,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     if (p.art === "spieltag" && !p.gebucht) {
       const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
       const tvHeute = p.spieltag === gesamt ? tvSchlussBetrag : 0;
-      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + tvHeute);
+      const vorschussHeute = vorschussOffen.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + vorschussHeute + tvHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;

@@ -14,6 +14,8 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
+import { formatPunkte } from "@/lib/standings/punkte-format";
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { HoverKarte, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
@@ -77,7 +79,6 @@ import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
 import { EinsatzlisteKopf } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
 import { disziplinAnzeigeName, platzBausteine, platzZahl } from "@/lib/lineups/einsatzliste-platzkarte";
-import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import {
   FormMoralMarke,
   FormMoralProfil,
@@ -2250,7 +2251,7 @@ export default function EinsatzlisteModern(props: Props) {
           const liste = slotsJeSeite[s];
           const zusammen = seitenSumme[s].summe;
           const besetzt = liste.filter((slot) => selections[slot.key]).length;
-          const punkte = siegPunkteFuer(context.gameState, context.matchday.id, liste.length);
+          const punkte = context.gameState ? gebuchteSiegPunkte(context.gameState, context.matchday.id, d.disciplineId, liste.length) : 2;
           const modus = props.wertungsModusBySide?.[s] ?? null;
           const format = formatJeSeite[s];
           const w = kartenWirkungJeSeite[s];
@@ -2272,7 +2273,7 @@ export default function EinsatzlisteModern(props: Props) {
                 {istPlayoffSpieltagId(context.matchday.id) ? (
                   <span className="elm-mk">{liste.length} Plätze · Best of 3, 2 Siege</span>
                 ) : (
-                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {punkte} Punkte</span>
+                  <span className={`elm-mk${punkte === 3 ? " is-gross" : ""}`}>{liste.length} Plätze · Sieg {formatPunkte(punkte)} Punkte</span>
                 )}
                 {modus ? (
                   <span className={`elm-mk elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${s}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>

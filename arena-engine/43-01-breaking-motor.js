@@ -628,7 +628,7 @@
     }
     const mx=mcx-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
-    const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
+    const gebrochen=[gauntletBesiegt(0),gauntletBesiegt(1)];
     ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),mcx,kopfY+px(13),px(11),"#f0c35a","center");
     ttText(String(gebrochen[0]),mcx-px(32),kopfY+px(41),px(30),farbe[0],"center");
     ttText(":",mcx,kopfY+px(38),px(20),"#66738a","center");
@@ -865,6 +865,11 @@
   function gauntletRausJetzt(u){
     const r=gauntletZugJetzt(u);
     return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
+  }
+  // BESIEGTE GEGNER bis zum gezeigten Zug, ueber alle Runden (23.12.): die Zahl, die die Buchung nennt (`anzeige` "besiegt" in
+  // spieleBuehneGauntlet). Kopf, Endstand und Kerker-Anzeige zeigen dieselbe; reine Anzeige, liest nur.
+  function gauntletBesiegt(s){
+    return gauntletLebendeFrueher(1-s,true)+(gauntletReihen[1-s]||[]).filter(gauntletRausJetzt).length;
   }
 
   // ===================================================================================

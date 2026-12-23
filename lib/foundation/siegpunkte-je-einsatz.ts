@@ -7,7 +7,10 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { istGrosseDisziplin, siegPunkteFuer } from "@/lib/resolve/drei-punkte";
-import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { getSeasonDisciplineScheduleEntry, STAFFEL_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
+import { getMiniDmTeamPools } from "@/lib/season/mini-dm-pod-schedule";
+import { staffelGrossFuerPool } from "@/lib/resolve/staffel-format";
+import { podTeamPunkte } from "@/lib/standings/pod-punkte";
 
 /** Einsatz-Slots dieser Disziplin an diesem Spieltag aus dem Spielplan; `null`, wenn der Spielplan sie nicht nennt. */
 export function slotsJeEinsatz(
@@ -36,6 +39,29 @@ export function moeglichePunkteJeEinsatz(
   disciplineId: string,
 ): number {
   return siegPunkteFuer(gameState, matchdayId, slotsJeEinsatz(gameState, matchdayId, disciplineId));
+}
+
+/**
+ * Was der SIEGER dieser Disziplin gebucht bekommt, für Texte wie „Sieg bringt X Punkte“ (Generalprobe 23.12.).
+ * Große Staffel (ein Rennen mit der ganzen Liga): Platz 1 aus `podTeamPunkte`, mit derselben Frage nach den Pools
+ * wie die Buchung (`staffelGrossFuerPool`). Sonst der Siegwert aus `siegPunkteFuer`.
+ * NICHT für die grüne 5er/6er-Markierung verwenden, die hängt an der Slot-Zahl.
+ */
+export function gebuchteSiegPunkte(
+  gameState: Pick<GameState, "seasonState" | "season" | "scenarioMeta">,
+  matchdayId: string | null | undefined,
+  disciplineId: string,
+  slots?: number | null,
+): number {
+  if (disciplineId === STAFFEL_DISCIPLINE_ID) {
+    try {
+      const gross = getMiniDmTeamPools(gameState as GameState).find((pool) => staffelGrossFuerPool(gameState, matchdayId, pool.teamIds.length));
+      if (gross) return podTeamPunkte(gross.teamIds.length, 0);
+    } catch {
+      // unvollständiger Spielstand: Siegwert wie bisher
+    }
+  }
+  return siegPunkteFuer(gameState, matchdayId, slots ?? slotsJeEinsatz(gameState, matchdayId, disciplineId));
 }
 
 /** Disziplinen, die in dieser Saison mindestens einen Auftritt mit 5 oder 6 Slots haben (golden markiert). */

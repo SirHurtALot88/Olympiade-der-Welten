@@ -857,7 +857,7 @@
       const schnittS=(s)=>{ const art=BA(); if(art.staffel)return gesamtfortschritt(s); const g=LAEUFER.filter(u=>u.seite===s); return g.length?g.reduce((a,u)=>a+u.pos,0)/g.length:0; };
       basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige,
         ziel:rennFertig.filter(x=>x.seite===t.side&&!x.raus).length, pct:Math.max(0,Math.min(100,Math.round(schnittS(t.side)*100))),
-        farbe:bahnSeitenFarbe(t.side), liga:st.done?t.ligaPunkte:null}))};
+        farbe:bahnSeitenFarbe(t.side), liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null}))};
       basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
       return basis;
     }
@@ -978,6 +978,8 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
+      if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
       if(art.showcase&&typeof showcaseHudBlock==="function"){ const sh=showcaseHudBlock(); if(sh)basis.showcase=sh; }
       // </hash-aus>

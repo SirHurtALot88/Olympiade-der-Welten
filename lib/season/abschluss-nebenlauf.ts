@@ -1,0 +1,277 @@
+/**
+ * SPIELTAGSABSCHLUSS IM NEBENLAUF (23.12.): „Spieltag abschließen“ rechnet rund 40 s am Stück. Im Server-Prozess stand dabei alles, auch für die
+ * Mitspieler. Deshalb rechnet ein eigener Thread (`abschluss-nebenlauf-lauf.ts`) den Abschluss im Speicher; dieser Prozess schreibt nur noch das
+ * Ergebnis. Gerechnet wird schon während des Ergebnisbilds (`planeAbschlussVorrechnen` nach der letzten Disziplin), der Klick übernimmt.
+ *
+ * REGELN: Der Thread schreibt nie. Geschrieben wird genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
+ * unverändert ist (jeder Schreibvorgang von Mitspielern, Transfers oder Briefen setzt `updated_at` neu), Prüfen und Schreiben ohne `await`
+ * dazwischen. Sonst wird neu gerechnet. Fällt der Thread aus (Absturz, Zeitgrenze, zu wenig Speicher) oder ist es Saisonmitte bzw.
+ * Saisonende, läuft der Abschluss wie bisher im Server-Prozess.
+ *
+ * Schalter: aktiv bei `NODE_ENV=production` (oder `OLY_ABSCHLUSS_NEBENLAUF=an`), Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; nur das Vorrechnen
+ * stellt `OLY_ABSCHLUSS_VORRECHNEN=aus` ab. Mindestens `OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB` (1800) freier Speicher, sonst alter Weg.
+ */
+import { freemem } from "node:os";
+import path from "node:path";
+import { deserialize, serialize } from "node:v8";
+import { Worker } from "node:worker_threads";
+
+import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { createSaveRepository } from "@/lib/persistence/save-repository";
+import {
+  ADVANCE_MATCHDAY_CONFIRM_TOKEN,
+  executeMatchdayAdvance,
+  previewMatchdayAdvance,
+  type MatchdayProgressParams,
+  type MatchdayProgressResult,
+} from "@/lib/season/matchday-progress-service";
+
+type Spiel = { saveId: string; seasonId: string };
+type Rechnung = { basis: string; ergebnis: MatchdayProgressResult; daten: Uint8Array };
+type Lauf = { basis: string; seasonId: string; zusage: Promise<Rechnung | null>; abbrechen: () => void };
+
+const MIN_FREI_MB_STANDARD = 1800;
+const ZEITGRENZE_MS_STANDARD = 240_000;
+/** So lange bleibt ein Vorgerechnetes liegen, wenn niemand klickt. */
+const HALTBAR_MS = 15 * 60_000;
+/** Kurz warten, damit die Oberfläche nach der Buchung erst in Ruhe neu lädt. */
+const VERZOEGERUNG_MS = 3_000;
+
+const laeufe = new Map<string, Lauf>();
+const bereit = new Map<string, Rechnung>();
+const abschliessend = new Map<string, Promise<MatchdayProgressResult>>();
+
+function zahl(name: string, standard: number): number {
+  const wert = Number(process.env[name]?.trim() || Number.NaN);
+  return Number.isFinite(wert) && wert >= 0 ? wert : standard;
+}
+
+export function abschlussNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): boolean {
+  const schalter = env.OLY_ABSCHLUSS_NEBENLAUF?.trim().toLowerCase();
+  if (schalter === "aus") return false;
+  return schalter === "an" || env.NODE_ENV === "production";
+}
+
+const genugSpeicher = () => freemem() / (1024 * 1024) >= zahl("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
+
+function standKennung(saveId: string): string | null {
+  const meta = createSaveRepository().getSaveVersionMetadata(saveId);
+  return meta ? `${meta.saveVersion}|${meta.updatedAt}|${meta.contentSignature}` : null;
+}
+
+/** Saisonmitte und Saisonende bleiben beim bisherigen Weg: dort hängen die Transferfenster samt Hintergrundlauf am Abschluss. */
+function istNormalerSpieltag(saveId: string): boolean {
+  const gameState = createPersistenceService().getSaveById(saveId)?.gameState;
+  if (!gameState) return false;
+  const spieltage = gameState.season.matchdayIds ?? [];
+  const nummer = spieltage.indexOf(gameState.matchdayState.matchdayId) + 1;
+  return nummer > 0 && nummer < spieltage.length && !kaeuferGeboteFensterNach(nummer, spieltage.length);
+}
+
+/** Darf dieser Spielstand jetzt abschließen? Nur lesend. */
+async function abschliessbar({ saveId, seasonId }: Spiel): Promise<boolean> {
+  return (await previewMatchdayAdvance({ saveId, seasonId, source: "sqlite" })).canApply;
+}
+
+/**
+ * Next setzt `NEXT_PUBLIC_*` beim Bau fest in den Server ein; der Rechen-Thread läuft ohne Bau-Schritt. Diese Liste reicht ihm dieselben Werte
+ * weiter, damit er mit denselben Schaltern rechnet. `tests/abschluss-nebenlauf.test.ts` hält sie vollständig.
+ */
+export function gebauteSchalter(): Record<string, string | undefined> {
+  return {
+    NEXT_PUBLIC_OLY_AUSLAND_NIVEAU: process.env.NEXT_PUBLIC_OLY_AUSLAND_NIVEAU,
+    NEXT_PUBLIC_OLY_BASKETBALL_REBOUND: process.env.NEXT_PUBLIC_OLY_BASKETBALL_REBOUND,
+    NEXT_PUBLIC_OLY_BASKETBALL_REGEL: process.env.NEXT_PUBLIC_OLY_BASKETBALL_REGEL,
+    NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT: process.env.NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT,
+    NEXT_PUBLIC_OLY_BOARD_ERWARTUNG_ANKER: process.env.NEXT_PUBLIC_OLY_BOARD_ERWARTUNG_ANKER,
+    NEXT_PUBLIC_OLY_BREAKING_FORMAT: process.env.NEXT_PUBLIC_OLY_BREAKING_FORMAT,
+    NEXT_PUBLIC_OLY_CLIMBING_FORMAT: process.env.NEXT_PUBLIC_OLY_CLIMBING_FORMAT,
+    NEXT_PUBLIC_OLY_CLIMBING_ROUTE: process.env.NEXT_PUBLIC_OLY_CLIMBING_ROUTE,
+    NEXT_PUBLIC_OLY_DAUER_REGEL: process.env.NEXT_PUBLIC_OLY_DAUER_REGEL,
+    NEXT_PUBLIC_OLY_ERGEBNIS_SKALA: process.env.NEXT_PUBLIC_OLY_ERGEBNIS_SKALA,
+    NEXT_PUBLIC_OLY_ERWARTUNGSRANG_AUFSTEIGER: process.env.NEXT_PUBLIC_OLY_ERWARTUNGSRANG_AUFSTEIGER,
+    NEXT_PUBLIC_OLY_FECHTEN_PLANKE: process.env.NEXT_PUBLIC_OLY_FECHTEN_PLANKE,
+    NEXT_PUBLIC_OLY_FORMAT_VARIANTEN: process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN,
+    NEXT_PUBLIC_OLY_HOCKEY_MODUS: process.env.NEXT_PUBLIC_OLY_HOCKEY_MODUS,
+    NEXT_PUBLIC_OLY_HOCKEY_ROLLEN: process.env.NEXT_PUBLIC_OLY_HOCKEY_ROLLEN,
+    NEXT_PUBLIC_OLY_HOCKEY_TORWART: process.env.NEXT_PUBLIC_OLY_HOCKEY_TORWART,
+    NEXT_PUBLIC_OLY_KAMPF_REGEL: process.env.NEXT_PUBLIC_OLY_KAMPF_REGEL,
+    NEXT_PUBLIC_OLY_KI_KERNSCHUTZ: process.env.NEXT_PUBLIC_OLY_KI_KERNSCHUTZ,
+    NEXT_PUBLIC_OLY_KI_RESTGEHALT: process.env.NEXT_PUBLIC_OLY_KI_RESTGEHALT,
+    NEXT_PUBLIC_OLY_KI_VERKAUF_SCHWELLEN: process.env.NEXT_PUBLIC_OLY_KI_VERKAUF_SCHWELLEN,
+    NEXT_PUBLIC_OLY_KI_VERTRAGSPLAN: process.env.NEXT_PUBLIC_OLY_KI_VERTRAGSPLAN,
+    NEXT_PUBLIC_OLY_LAUFZEIT_FORDERUNG: process.env.NEXT_PUBLIC_OLY_LAUFZEIT_FORDERUNG,
+    NEXT_PUBLIC_OLY_LIGAGELD: process.env.NEXT_PUBLIC_OLY_LIGAGELD,
+    NEXT_PUBLIC_OLY_PP_SKALA: process.env.NEXT_PUBLIC_OLY_PP_SKALA,
+    NEXT_PUBLIC_OLY_PP_TAGESANKER: process.env.NEXT_PUBLIC_OLY_PP_TAGESANKER,
+    NEXT_PUBLIC_OLY_QUOTE_UEBER_PFLICHTKADER: process.env.NEXT_PUBLIC_OLY_QUOTE_UEBER_PFLICHTKADER,
+    NEXT_PUBLIC_OLY_SHOWCASE: process.env.NEXT_PUBLIC_OLY_SHOWCASE,
+    NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: process.env.NEXT_PUBLIC_OLY_SHOWCASE_FORMAT,
+    NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT: process.env.NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT,
+    NEXT_PUBLIC_OLY_SPIELER_BEZIEHUNGEN: process.env.NEXT_PUBLIC_OLY_SPIELER_BEZIEHUNGEN,
+    NEXT_PUBLIC_OLY_SPIELZEIT: process.env.NEXT_PUBLIC_OLY_SPIELZEIT,
+    NEXT_PUBLIC_OLY_STRATEGIE_VORLAGEN: process.env.NEXT_PUBLIC_OLY_STRATEGIE_VORLAGEN,
+    NEXT_PUBLIC_OLY_TAKESHI_KURS: process.env.NEXT_PUBLIC_OLY_TAKESHI_KURS,
+    NEXT_PUBLIC_OLY_TAKESHI_POOL: process.env.NEXT_PUBLIC_OLY_TAKESHI_POOL,
+    NEXT_PUBLIC_OLY_TOEPFE_AB_SAISON_1: process.env.NEXT_PUBLIC_OLY_TOEPFE_AB_SAISON_1,
+    NEXT_PUBLIC_OLY_TRANSFERFENSTER_GEMEINSAM: process.env.NEXT_PUBLIC_OLY_TRANSFERFENSTER_GEMEINSAM,
+    NEXT_PUBLIC_OLY_VERLAENGERUNG_IN_SAISON: process.env.NEXT_PUBLIC_OLY_VERLAENGERUNG_IN_SAISON,
+    NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS: process.env.NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS,
+    NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB: process.env.NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB,
+    NEXT_PUBLIC_OLY_WERTUNGSMODUS: process.env.NEXT_PUBLIC_OLY_WERTUNGSMODUS,
+    NEXT_PUBLIC_OLY_WETTESSEN_FORMAT: process.env.NEXT_PUBLIC_OLY_WETTESSEN_FORMAT,
+    NEXT_PUBLIC_OLY_ZEITFAHREN_STRECKE: process.env.NEXT_PUBLIC_OLY_ZEITFAHREN_STRECKE,
+    NEXT_PUBLIC_OLY_ZEITFAHREN_TYP: process.env.NEXT_PUBLIC_OLY_ZEITFAHREN_TYP,
+  };
+}
+
+function umgebungFuerThread(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
+  return env;
+}
+
+/** Startet den Rechen-Thread für den heutigen Stand. Höchstens einer im ganzen Prozess (Speicher); der Aufrufer prüft das. */
+function starteLauf({ saveId, seasonId }: Spiel, basis: string): Lauf {
+  let worker: Worker | null = null;
+  let fertig: (rechnung: Rechnung | null, grund?: string) => void = () => {};
+  const zusage = new Promise<Rechnung | null>((resolve) => {
+    let erledigt = false;
+    const zeitgrenze = setTimeout(() => fertig(null, "Zeitgrenze"), zahl("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", ZEITGRENZE_MS_STANDARD));
+    zeitgrenze.unref();
+    fertig = (rechnung, grund) => {
+      if (erledigt) return;
+      erledigt = true;
+      clearTimeout(zeitgrenze);
+      if (grund) console.warn(`[abschluss-nebenlauf] ${saveId}: ${grund}`);
+      laeufe.delete(saveId);
+      void worker?.terminate();
+      resolve(rechnung);
+    };
+    try {
+      // Der Stand, mit dem auch dieser Prozess rechnen wuerde (samt dem, was nur im Speicher steht); ein frisch aus der Datenbank gelesener
+      // weicht in Marktwerten leicht ab. Lesen und Kennung liegen ohne `await` beieinander, passen also zusammen.
+      const save = createPersistenceService().getSaveById(saveId);
+      if (!save) throw new Error("Spielstand fehlt");
+      const stand = new Uint8Array(serialize(save));
+      worker = new Worker(path.resolve(process.cwd(), "lib", "season", "abschluss-nebenlauf-worker.mjs"), {
+        workerData: { saveId, seasonId, stand },
+        transferList: [stand.buffer as ArrayBuffer],
+        env: umgebungFuerThread(),
+        resourceLimits: { maxOldGenerationSizeMb: zahl("OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB", 1536) },
+      });
+      worker.on("message", (nachricht: { ok: true; ergebnis: MatchdayProgressResult; daten: Uint8Array } | { ok: false; fehler: string }) => {
+        if (nachricht.ok) fertig({ basis, ergebnis: nachricht.ergebnis, daten: nachricht.daten });
+        else fertig(null, nachricht.fehler);
+      });
+      worker.on("error", (error) => fertig(null, error.message));
+      worker.on("exit", (code) => fertig(null, `Thread ohne Ergebnis beendet (${code})`));
+    } catch (error) {
+      fertig(null, error instanceof Error ? error.message : String(error));
+    }
+  });
+  const lauf: Lauf = { basis, seasonId, zusage, abbrechen: () => fertig(null) };
+  // Nur eintragen, solange er wirklich laeuft (ein Fehler beim Start hat oben schon aufgeraeumt).
+  if (worker) laeufe.set(saveId, lauf);
+  return lauf;
+}
+
+function merke(saveId: string, rechnung: Rechnung) {
+  bereit.clear();
+  bereit.set(saveId, rechnung);
+  setTimeout(() => {
+    if (bereit.get(saveId) === rechnung) bereit.delete(saveId);
+  }, HALTBAR_MS).unref();
+}
+
+/** Rechnet den Abschluss vor. `true` = liegt bereit. Schreibt nie. */
+export async function rechneAbschlussVor(spiel: Spiel): Promise<boolean> {
+  if (!abschlussNebenlaufAktiv() || process.env.OLY_ABSCHLUSS_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
+  const { saveId, seasonId } = spiel;
+  if (abschliessend.has(saveId) || !istNormalerSpieltag(saveId) || !(await abschliessbar(spiel))) return false;
+  // Ab hier ohne `await` bis zum Start: so laeuft nie mehr als ein Thread.
+  const basis = standKennung(saveId);
+  if (!basis || bereit.get(saveId)?.basis === basis) return basis != null;
+  const eigener = laeufe.get(saveId);
+  if (eigener?.basis === basis) return (await eigener.zusage) != null;
+  eigener?.abbrechen();
+  if (laeufe.size > 0 || abschliessend.size > 0 || !genugSpeicher()) return false;
+  bereit.delete(saveId);
+  const rechnung = await starteLauf({ saveId, seasonId }, basis).zusage;
+  // Wartet inzwischen ein Klick auf diesen Lauf, hat er das Ergebnis schon selbst.
+  if (!rechnung || abschliessend.has(saveId) || standKennung(saveId) !== rechnung.basis) return rechnung != null;
+  merke(saveId, rechnung);
+  return true;
+}
+
+/** Nach der letzten Disziplin des Spieltags anstoßen (kehrt sofort zurück, Fehler sind egal: dann rechnet der Klick). */
+export function planeAbschlussVorrechnen(spiel: Spiel): void {
+  if (!abschlussNebenlaufAktiv()) return;
+  setTimeout(() => {
+    void rechneAbschlussVor(spiel).catch((error) => {
+      console.warn(`[abschluss-nebenlauf] Vorrechnen uebersprungen: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }, VERZOEGERUNG_MS).unref();
+}
+
+/** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; `null` = bitte den bisherigen Weg nehmen. */
+async function holeRechnung(spiel: Spiel): Promise<Rechnung | null> {
+  const { saveId } = spiel;
+  // Auf fremde Laeufe warten (nur ein Thread gleichzeitig); der Server bleibt dabei erreichbar.
+  for (;;) {
+    const fremder = [...laeufe.entries()].find(([id]) => id !== saveId)?.[1];
+    if (!fremder) break;
+    await fremder.zusage;
+  }
+  const basis = standKennung(saveId);
+  if (!basis) return null;
+  const fertig = bereit.get(saveId);
+  bereit.delete(saveId);
+  if (fertig?.basis === basis) return fertig;
+  const eigener = laeufe.get(saveId);
+  if (eigener?.basis === basis) return eigener.zusage;
+  eigener?.abbrechen();
+  if (!genugSpeicher()) return null;
+  return starteLauf(spiel, basis).zusage;
+}
+
+async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
+  const spiel = { saveId: params.saveId, seasonId: params.seasonId };
+  // Aendert waehrend der Rechnung jemand den Spielstand, wird einmal neu gerechnet, danach der bisherige Weg.
+  for (let versuch = 0; versuch < 2; versuch += 1) {
+    const rechnung = await holeRechnung(spiel);
+    if (!rechnung) break;
+    // Pruefen und Schreiben ohne `await` dazwischen: in diesem Prozess kann sich nichts dazwischenschieben.
+    if (standKennung(spiel.saveId) !== rechnung.basis) continue;
+    createSaveRepository().saveGameState({ saveId: spiel.saveId, gameState: deserialize(rechnung.daten) as GameState });
+    starteFensterLauf(spiel.saveId);
+    return rechnung.ergebnis;
+  }
+  return executeMatchdayAdvance(params);
+}
+
+/** Der Hintergrundlauf der KI im Transferfenster startet im Server-Prozess, nie im Rechen-Thread (ohne offenes Fenster ein No-Op). */
+function starteFensterLauf(saveId: string) {
+  void import("@/lib/ai/ai-preseason-background-service")
+    .then((modul) => modul.starteKiMittelFensterLaufImHintergrund({ saveId, persistence: createPersistenceService(), logPrefix: "[matchday-advance]" }))
+    .catch(() => undefined);
+}
+
+/** „Spieltag abschließen“: wie `executeMatchdayAdvance`, aber ohne den Server zu blockieren, wo es geht. */
+export async function fuehreAbschlussAus(params: MatchdayProgressParams): Promise<MatchdayProgressResult> {
+  const { saveId } = params;
+  if (!abschlussNebenlaufAktiv() || params.source === "prisma" || params.confirm !== ADVANCE_MATCHDAY_CONFIRM_TOKEN) {
+    return executeMatchdayAdvance(params);
+  }
+  // Doppelklick: beide warten auf denselben Lauf, geschrieben wird einmal.
+  const offen = abschliessend.get(saveId);
+  if (offen) return offen;
+  if (!istNormalerSpieltag(saveId) || !(await abschliessbar(params))) return executeMatchdayAdvance(params);
+  const spaeter = abschliessend.get(saveId);
+  if (spaeter) return spaeter;
+  const zusage = ueberNebenlauf(params).finally(() => abschliessend.delete(saveId));
+  abschliessend.set(saveId, zusage);
+  return zusage;
+}

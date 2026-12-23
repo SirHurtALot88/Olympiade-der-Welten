@@ -121,8 +121,10 @@ export type LigaDraftTeamAnsicht = {
   kaderStaerke: number;
   /** Summe der Abloesen (Marktwerte) aller Picks dieses Teams im Draft. Marktwerte sind immer exakt sichtbar (kein Nebel). */
   abloeseSumme: number;
-  /** Summe der Gehaelter (Jahresgehalt) der Draft-Picks. */
+  /** Summe der Gehaelter (Jahresgehalt) der Draft-Picks; bei fremden Teams mit Stempel `draftGehaltSpanne` nur der untere Rand. */
   gehaltSumme: number;
+  /** Nur dann gesetzt: die Summe der Gehaltsspannen der Picks (fremdes Team). */
+  gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   /** Marktwert des aktuellen Kaders (Summe ueber `rosters`). */
   kaderMarktwert: number;
   /** Startwahl des Menschen (`offen` | `spielen` | `selbst`); `null` bei KI und aelteren Drafts. */
@@ -358,11 +360,18 @@ export function baueLigaDraftAnsicht(input: {
     const sp = spielerById.get(eintrag.playerId);
     mwJeTeam.set(eintrag.teamId, (mwJeTeam.get(eintrag.teamId) ?? 0) + (sp ? preisWertFuer(gameState, sp) : 0));
   }
-  const abloeseJeTeam = new Map<string, { abloese: number; gehalt: number }>();
+  // Fremde Gehaltssummen sind die Summe derselben Spannen wie in „Alle Picks“: die genaue Summe verriete nach einem Pick das Einzelgehalt.
+  const abloeseJeTeam = new Map<string, { abloese: number; gehalt: number; bis: number; verdeckt: boolean }>();
   for (const e of draft.verlauf) {
     if (e.art !== "pick") continue;
-    const alt = abloeseJeTeam.get(e.teamId) ?? { abloese: 0, gehalt: 0 };
-    abloeseJeTeam.set(e.teamId, { abloese: alt.abloese + (e.abloese ?? 0), gehalt: alt.gehalt + (e.gehalt ?? 0) });
+    const alt = abloeseJeTeam.get(e.teamId) ?? { abloese: 0, gehalt: 0, bis: 0, verdeckt: false };
+    const spanne = spanneNachPick(e.playerId, e.teamId, e.gehalt);
+    abloeseJeTeam.set(e.teamId, {
+      abloese: alt.abloese + (e.abloese ?? 0),
+      gehalt: alt.gehalt + (spanne?.von ?? e.gehalt ?? 0),
+      bis: alt.bis + (spanne?.bis ?? e.gehalt ?? 0),
+      verdeckt: alt.verdeckt || spanne != null,
+    });
   }
   const teams: LigaDraftTeamAnsicht[] = gameState.teams
     .filter((team) => draft.teams[team.teamId])
@@ -384,6 +393,9 @@ export function baueLigaDraftAnsicht(input: {
         kaderStaerke: Math.round(kaderStaerkeFuerReihenfolge(gameState, team.teamId) * 10) / 10,
         abloeseSumme: Math.round((abloeseJeTeam.get(team.teamId)?.abloese ?? 0) * 100) / 100,
         gehaltSumme: Math.round((abloeseJeTeam.get(team.teamId)?.gehalt ?? 0) * 100) / 100,
+        gehaltSpanne: abloeseJeTeam.get(team.teamId)?.verdeckt
+          ? { von: Math.round(abloeseJeTeam.get(team.teamId)!.gehalt * 100) / 100, bis: Math.round(abloeseJeTeam.get(team.teamId)!.bis * 100) / 100, exakt: false }
+          : null,
         kaderMarktwert: Math.round((mwJeTeam.get(team.teamId) ?? 0) * 100) / 100,
         startWahl: zustand.startWahl ?? null,
       };

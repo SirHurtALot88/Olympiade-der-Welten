@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import "./arena-vorstellung.css";
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -93,7 +93,8 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.oly-dreh{animation:none}}
 `;
 
-function PodMarke() {
+function PodMarke({ teams = 4 }: { teams?: number }) {
+  if (teams > 4) return <span className="oly-podmarke" data-testid="arena-podmarke">{teams} Teams · ein Rennen</span>;
   return (
     <span className="oly-podmarke" data-testid="arena-podmarke" title="Vierergruppe: vier Teams gleichzeitig in einer Arena, Platz 1 bis 4">
       <i aria-hidden>
@@ -201,9 +202,9 @@ export function ArenaLadebild({
         Disziplin {disziplinNr} von {disziplinAnzahl} · {disziplinName}
       </div>
       <h2 className="oly-vorraum-titel">Arena wird vorbereitet</h2>
-      {art === "pod" ? <PodMarke /> : null}
+      {art === "pod" ? <PodMarke teams={teams.length} /> : null}
       <div className={art === "pod" ? "vier" : "duo"}>
-        {teams.map((team, index) => (
+        {(teams.length > 4 ? teams.filter((t) => t.eigen) : teams).map((team, index) => (
           <div key={team.teamId} style={{ display: "contents" }}>
             {art === "duell" && index === 1 ? <span className="oly-vs">GEGEN</span> : null}
             <Teamkarte team={team} disziplinName={disziplinName} />
@@ -916,6 +917,115 @@ function SpielerZelle({
   );
 }
 
+type FeldSpalte = "rang" | "team" | "saison" | "staerke" | number;
+
+/** Sortierwert einer Zeile im großen Feld; kleiner steht oben (Ränge aufsteigend, Stärke und Eignung absteigend). */
+function feldWert(team: VorstellungTeam, spalte: FeldSpalte): number | string {
+  if (spalte === "team") return team.name;
+  if (spalte === "rang") return team.diszRang ? (team.diszRang.liga ?? team.diszRang.gesamt) : 999;
+  if (spalte === "saison") return team.rang ?? 999;
+  if (spalte === "staerke") return -(team.marke ?? 0) * 1000 - (team.eigen ? (team.kaderStaerke ?? 0) : 0);
+  // Fremde Werte nur als Spanne: sortiert wird nach ihrer Mitte, damit die Reihenfolge den wahren Wert nicht verraet.
+  const zelle = team.zellen[spalte];
+  return -(zelle?.eignungSpanne ? (zelle.eignungSpanne.von + zelle.eignungSpanne.bis) / 2 : (zelle?.eignung ?? -1));
+}
+
+/** Große Staffel: oben das eigene Team mit seinen Läuferkarten, darunter das ganze Feld als sortierbare Liste. */
+function GrossesFeldTafel({
+  tafel,
+  disziplinName,
+  gewaehlt,
+  waehle,
+}: {
+  tafel: VorstellungTafel;
+  disziplinName: string;
+  gewaehlt: number | null;
+  waehle: (nr: number) => void;
+}) {
+  const [sort, setSort] = useState<{ spalte: FeldSpalte; dir: 1 | -1 }>({ spalte: "rang", dir: 1 });
+  const eigen = tafel.teams.find((t) => t.eigen) ?? tafel.teams[0]!;
+  const zeilen = [...tafel.teams].sort((a, b) => {
+    const x = feldWert(a, sort.spalte);
+    const y = feldWert(b, sort.spalte);
+    return (typeof x === "string" ? x.localeCompare(String(y), "de") : x - Number(y)) * sort.dir;
+  });
+  const kopf = (spalte: FeldSpalte, inhalt: ReactNode, titel?: string) => (
+    <button
+      type="button"
+      className={sort.spalte === spalte ? "an" : undefined}
+      title={titel}
+      onClick={() => setSort((alt) => ({ spalte, dir: alt.spalte === spalte ? (alt.dir === 1 ? -1 : 1) : 1 }))}
+    >
+      {inhalt}
+    </button>
+  );
+  return (
+    <div className="tafel pod gross" style={{ ["--k" as string]: tafel.slots.length }} data-testid="arena-vorstellung-tafel">
+      <div className="eigene">
+        <Teamkopf team={eigen} disziplinName={disziplinName} />
+        {tafel.slots.map((slot, i) => (
+          <SpielerZelle key={slot.slotIndex} zelle={eigen.zellen[i] ?? null} team={eigen} seite="" zeile={0} zeilenAnzahl={1} />
+        ))}
+      </div>
+      <div className="feldliste" data-testid="arena-vorstellung-feld">
+        <div className="fk">
+          {kopf("rang", `${disziplinName}-Rang`)}
+          {kopf("team", "Team")}
+          {kopf("saison", "Saison")}
+          {kopf("staerke", "Stärke", `Kaderstärke in ${disziplinName}: Mittel der besten 6, fremde Kader als Stufe`)}
+          {tafel.slots.map((slot, i) => (
+            <span key={slot.slotIndex} className="lauf">
+              {kopf(i, `${tafel.zeilenName} ${slot.nr} · ${slot.label}`, "Nach Eignung sortieren")}
+              <button type="button" className={`erkl${gewaehlt === slot.nr ? " an" : ""}`} aria-label={`Rolle ${slot.label} erklären`} onClick={() => waehle(slot.nr)}>
+                ?
+              </button>
+              <VergleichMarke vergleich={tafel.vergleich[i] ?? null} />
+            </span>
+          ))}
+        </div>
+        {zeilen.map((team) => (
+          <div
+            key={team.teamId}
+            className={`fz${team.teamId === eigen.teamId ? " eigen" : ""}`}
+            style={{ ["--tf" as string]: team.farbe }}
+            data-testid="arena-vorstellung-feldzeile"
+            data-team-id={team.teamId}
+          >
+            <span className="t">{team.diszRang ? `${team.diszRang.liga ?? team.diszRang.gesamt}.` : "–"}</span>
+            <span className="tn" title={team.name}>
+              <Logo team={team} />
+              <b>{team.name}</b>
+              {team.manager.art === "mensch" ? <ManagerMarke team={team} /> : null}
+            </span>
+            <span className="t">{team.rang != null ? `${team.rang}.` : "–"}</span>
+            <span className="st">
+              {team.eigen ? (
+                (team.kaderStaerke ?? "–")
+              ) : team.marke != null ? (
+                <>
+                  <Balken marke={team.marke} />
+                  {MARKE_WORT[team.marke]}
+                </>
+              ) : (
+                "–"
+              )}
+            </span>
+            {tafel.slots.map((slot, i) => {
+              const zelle = team.zellen[i] ?? null;
+              return (
+                <span key={slot.slotIndex} className="lz" title={zelle?.name}>
+                  <em>{zelle?.name ?? "unbesetzt"}</em>
+                  <b className="t">{zelle?.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle?.eignung ?? "–"}</b>
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ArenaVorstellung({
   disziplinName,
   disziplinNr,
@@ -960,6 +1070,8 @@ export function ArenaVorstellung({
   warnung?: { kurz: string; lang: string } | null;
 }) {
   const art = tafel.art;
+  // Große Staffel: die ganze Liga in einem Rennen. Vier Spalten reichen dafür nicht, die Tafel wird zur Liste.
+  const grossesFeld = art === "pod" && tafel.teams.length > 4;
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
   const [popOffen, setPopOffen] = useState<string | null>(null);
   // ENTER / ESC wie im Abgabe-Dialog: Enter = „Zur Arena“ (sobald geladen), Esc schliesst zuerst die Slot-Erklaerung.
@@ -1050,8 +1162,9 @@ export function ArenaVorstellung({
       </div>
     );
   });
-  const standardHinweis =
-    art === "pod"
+  const standardHinweis = grossesFeld
+    ? "Oben dein Team, darunter alle Teams mit ihren Läufern."
+    : art === "pod"
       ? "Gleiche Zeile = gleicher Slot in allen vier Teams."
       : (tafel.zeilenHinweis ?? "Gleiche Zeile = gleicher Slot auf beiden Seiten.");
   return (
@@ -1067,7 +1180,7 @@ export function ArenaVorstellung({
             ) : null}
             <div>
               <div className="gk">
-                Disziplin {disziplinNr} von {disziplinAnzahl} · {art === "pod" ? "Vierergruppe · jeder gegen jeden" : "Duell"}
+                Disziplin {disziplinNr} von {disziplinAnzahl} · {grossesFeld ? `Alle ${tafel.teams.length} Teams in einem Rennen` : art === "pod" ? "Vierergruppe · jeder gegen jeden" : "Duell"}
               </div>
               <h2>{disziplinName}</h2>
             </div>
@@ -1078,16 +1191,20 @@ export function ArenaVorstellung({
                 <small>Best of 3</small>
                 <b className="t">2 Siege gewinnen</b>
               </div>
-            ) : punkteSchema(art, tafel.siegPunkte).map((eintrag, eIdx) => (
-              <div key={eintrag.label} className={eIdx === 0 && tafel.siegPunkte >= 3 ? "drei" : undefined} data-testid={eIdx === 0 && tafel.siegPunkte >= 3 ? "arena-vorstellung-drei-punkte" : undefined}>
+            ) : punkteSchema(art, tafel.siegPunkte, tafel.teams.length).map((eintrag, eIdx) => (
+              <div key={eintrag.label} className={eIdx === 0 && !grossesFeld && tafel.siegPunkte >= 3 ? "drei" : undefined} data-testid={eIdx === 0 && !grossesFeld && tafel.siegPunkte >= 3 ? "arena-vorstellung-drei-punkte" : undefined}>
                 <small>{eintrag.label}</small>
-                <b className="t">{eintrag.punkte} Pkt</b>
+                <b className="t">{eintrag.punkte.toLocaleString("de-DE")} Pkt</b>
               </div>
             ))}
           </div>
           <div className="re">
             <MutatorChips mutatoren={tafel.mutatoren} />
-            {art === "pod" ? (
+            {grossesFeld ? (
+              <span className="marke gold" data-testid="arena-podmarke" title="Die ganze Liga startet gemeinsam, es zählt der Platz im ganzen Feld">
+                {tafel.teams.length} Teams
+              </span>
+            ) : art === "pod" ? (
               <span className="marke gold" data-testid="arena-podmarke" title="Vierergruppe: vier Teams gleichzeitig in einer Arena, Platz 1 bis 4">
                 4 Teams · Pod
               </span>
@@ -1111,7 +1228,9 @@ export function ArenaVorstellung({
             ) : null}
           </div>
         </div>
-        {art === "pod" ? (
+        {grossesFeld ? (
+          <GrossesFeldTafel tafel={tafel} disziplinName={disziplinName} gewaehlt={gewaehlt} waehle={waehle} />
+        ) : art === "pod" ? (
           <div className="tafel pod" data-testid="arena-vorstellung-tafel">
             <div className="kz">
               <div className="slot-kopf">

@@ -5,7 +5,8 @@ import { NextResponse } from "next/server";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { executeMatchdayAdvance, previewMatchdayAdvance } from "@/lib/season/matchday-progress-service";
+import { fuehreAbschlussAus } from "@/lib/season/abschluss-nebenlauf";
+import { previewMatchdayAdvance } from "@/lib/season/matchday-progress-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 type MatchdayAdvanceRequestBody = {
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
     }
 
     const params = { saveId, seasonId, source, dryRun, execute, confirm: body.confirm };
-    const result = execute ? await executeMatchdayAdvance(params) : await previewMatchdayAdvance(params);
+    const result = execute ? await fuehreAbschlussAus(params) : await previewMatchdayAdvance(params);
 
     if (!result.ok) {
       return NextResponse.json(

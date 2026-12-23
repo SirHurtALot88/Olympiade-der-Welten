@@ -263,7 +263,7 @@
       if(!z)return;
       const erg=ereignis.teams.slice().sort((a,b)=>a.eventPlatz-b.eventPlatz);
       z.ende=erg; z.punkte=[0,1,2,3].map(s=>ereignis.teams.find(t=>t.side===s).rundenPunkteSumme);
-      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte 2-1-0-0";
+      z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte "+[2,1,0,0].map(p=>podPunkteGezeigt(p,"mini-dm")).join("-");
       z.pakt=null; z.effekte=[]; z.ringStufe=0; blut.leeren();
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
@@ -470,7 +470,7 @@
         cx.fillText(String(z.teams[side]).slice(0,22),32,y);
         cx.textAlign="right";
         const erg=z.ende&&z.ende.find(t=>t.side===side);
-        cx.fillText(erg?erg.ligaPunkte+" Liga":String(z.punkte[side]),232,y);
+        cx.fillText(erg?podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga":String(z.punkte[side]),232,y);
         cx.textAlign="left";
       });
       cx.restore();

@@ -101,6 +101,14 @@
   // Entscheidung — nicht in einer naechsten Runde durch die Forschungsempfehlung ersetzen.
   const MINI_DM_FFA_LIGAPUNKTE=Object.freeze([2,1,0,0]);
 
+  // GEZEIGT = GEBUCHT (Generalprobe 23.12.): in 5er/6er-Disziplinen bucht die Liga den Gruppensieg mit 3 statt 2
+  // (lib/resolve/drei-punkte.ts, `teamPunkteMitDreiPunkte`: nur die 2 wird gehoben). Der Motor rechnet weiter 2-1-0-0,
+  // nur die ANZEIGE nimmt den Siegwert, den der Host mitgibt (`podSiegPunkte`); ohne ihn (Sonden) bleibt alles wie bisher.
+  function podPunkteGezeigt(punkte,d){
+    const sieg=echterKader&&echterKader.podSiegPunkte?echterKader.podSiegPunkte[d||disc]:null;
+    return punkte===2&&typeof sieg==="number"?sieg:punkte;
+  }
+
   // PLATZIERUNGSPUNKTE MIT GLEICHSTAND-TEILUNG — dieselbe Sport-Standard-Regel, die schon
   // an den ligaweiten Rang-zu-Punkte-Tabellen und in der Recherche (Abschnitt 3/4.3) steht:
   // wer gleichauf liegt, teilt die Punkte der belegten Plaetze untereinander auf. Nimmt
@@ -1487,7 +1495,7 @@
         karte.classList.toggle("mdffa-sieger",erg.eventPlatz===1);
         const punkte=karte.querySelector(".mdffa-punkte");
         punkte.textContent="";
-        punkte.appendChild(document.createTextNode(erg.ligaPunkte+" Liga-Pkt."));
+        punkte.appendChild(document.createTextNode(podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt."));
         punkte.appendChild(el("em",null,"Platz "+erg.eventPlatz+" · "+erg.rundenPunkteSumme+" Rundenpunkte"));
         const hpwrap=karte.querySelector(".mdffa-hpwrap"); if(hpwrap)hpwrap.remove();
         const hplabel=karte.querySelector(".mdffa-hplabel"); if(hplabel)hplabel.remove();
@@ -1499,7 +1507,7 @@
         const sieger=bySide(reihenfolge[0]);
         const banner=document.getElementById("mdffaEndbanner");
         if(banner)banner.textContent=eintraege[reihenfolge[0]].name.toUpperCase()+" SIEGER — "+
-          sieger.ligaPunkte+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
+          podPunkteGezeigt(sieger.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
         const podest=document.getElementById("mdffaPodest");
         if(podest){
           podest.textContent="";
@@ -1514,7 +1522,7 @@
                 Math.round(bySide(mvpSide).beitragSumme).toLocaleString("de-DE")+")"),
               nameZeile.firstChild);
             platz.appendChild(nameZeile);
-            platz.appendChild(el("div","mdffa-podpunkte",erg.ligaPunkte+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
+            platz.appendChild(el("div","mdffa-podpunkte",podPunkteGezeigt(erg.ligaPunkte,"mini-dm")+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
               (ereignis.finale&&side===ereignis.finale.sieger?" · Finalsieg":ereignis.finale&&side===ereignis.finale.verlierer?" · Finale verloren":"")));
             podest.appendChild(platz);
           });
@@ -1536,7 +1544,7 @@
         tr.appendChild(el("td",null,String(erg.eventPlatz)));
         tr.appendChild(el("td",null,String(erg.rundenPunkteSumme)));
         tr.appendChild(el("td",null,erg.beitragSumme.toLocaleString("de-DE")));
-        tr.appendChild(el("td",null,String(erg.ligaPunkte)));
+        tr.appendChild(el("td",null,String(podPunkteGezeigt(erg.ligaPunkte,"mini-dm"))));
         tbody.appendChild(tr);
       });
       tbl.appendChild(tbody);
