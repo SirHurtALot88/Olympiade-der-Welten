@@ -219,6 +219,47 @@ export function passendeBegriffe(werte: PersoenlichkeitsWerte): BegriffPassung[]
   return treffer.length > 0 ? treffer : [{ name: UNAUFFAELLIG, passung: 0 }];
 }
 
+/* ------------------------------------------------------------------ Lesehilfen fuer den Reiter „Charakter“ (nur Anzeige, aendern keine Rechnung) */
+
+export type BegriffMerkmal = { wert: PersoenlichkeitsWert; richtung: 1 | -1; gewicht: number };
+
+/** Die Merkmale eines Begriffs laut Matrix; leer bei „Unauffaellig“ und unbekannten Namen. */
+export function begriffMerkmale(begriff: string): BegriffMerkmal[] {
+  return M.begriffe.find((b) => b.name === begriff)?.merkmale ?? [];
+}
+
+/** Wie gut neun Werte zu einem Begriff passen (0..1), dieselbe Rechnung wie in `passendeBegriffe`. `spiegeln` = gegen die Richtungen (Gegenpol). */
+export function begriffPassung(werte: PersoenlichkeitsWerte, begriff: string, spiegeln = false): number {
+  const merkmale = begriffMerkmale(begriff);
+  const gewichte = merkmale.reduce((s, m) => s + m.gewicht, 0);
+  if (gewichte === 0) return 0;
+  const vz = spiegeln ? -1 : 1;
+  return merkmale.reduce((s, m) => s + m.gewicht * klemme((vz * m.richtung * (werte[m.wert] - 50)) / M.begriffVoll, 0, 1), 0) / gewichte;
+}
+
+/** Ab dieser Passung traegt ein Spieler den Begriff (Matrix). */
+export const PERSOENLICHKEIT_MINDEST_PASSUNG = M.mindestPassung;
+
+/**
+ * Was JEDER Traeger des Begriffs zwangslaeufig hat: die Richtung eines Merkmals, ohne die die Passung selbst mit allen anderen Merkmalen am Anschlag
+ * unter der Mindestpassung bliebe. Nur diese Achsen darf ein fremdes Profil als „hoch“/„niedrig“ nennen.
+ */
+export function sichereMerkmale(begriff: string): BegriffMerkmal[] {
+  const merkmale = begriffMerkmale(begriff);
+  const gewichte = merkmale.reduce((s, m) => s + m.gewicht, 0);
+  return merkmale.filter((m) => (gewichte - m.gewicht) / gewichte < M.mindestPassung);
+}
+
+/** Wohin ein Wesenszug die neun Werte zieht (Matrix), groesster Ausschlag zuerst. */
+export function traitPraegung(trait: string): Array<{ wert: PersoenlichkeitsWert; delta: number }> {
+  const k = norm(trait);
+  const tab = M.traits[TRAIT_ALIAS[k] ?? k];
+  if (!tab) return [];
+  return PERSOENLICHKEITS_WERTE.filter((w) => tab[w])
+    .map((w) => ({ wert: w, delta: tab[w] as number }))
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+}
+
 /** Beiwort: der auffaelligste Wert, der nicht schon im Begriff steckt (ab 13 Punkten Abstand zur Mitte); sonst `null`. */
 export function beiwortFuer(werte: PersoenlichkeitsWerte, begriff: string): string | null {
   const imBegriff = new Set((M.begriffe.find((b) => b.name === begriff)?.merkmale ?? []).map((m) => m.wert));

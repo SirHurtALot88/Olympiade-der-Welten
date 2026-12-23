@@ -195,7 +195,7 @@ function getMoodLabel(mood: PlayerMoraleVisibleMood) {
   }
 }
 
-function getContractIntent(morale: number, player: Player): PlayerMoraleContractIntent {
+export function getContractIntent(morale: number, player: Player): PlayerMoraleContractIntent {
   if (morale < 22 && !hasTrait(player, "loyal")) return "refuses_extension";
   if (morale < 34) return "considering_exit";
   if (morale < 48) return hasTrait(player, "mercenary") ? "demands_raise" : "short_term_only";
