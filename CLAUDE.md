@@ -137,13 +137,13 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |---|---|---|
 | Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege | `docs/regeln/abnahme-arena.md` | jede Änderung an Wertung, Mechanik, Rezept, Format, Dauer, Arena-Engine |
 | Form, Moral, Formkarten, Verletzung, PP-Skala, Training, Entwicklung, Vorlieben | `docs/regeln/wertung-spieler.md` | alles, was Spielerwerte, Form oder Training berührt |
-| Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Medaillen, Feier, Scouting-Nebel | `docs/regeln/wirtschaft.md` | alles mit Geld, Transfers, Verträgen, Sponsoren |
+| Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Medaillen, Feier, Scouting-Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md` | alles mit Geld, Transfers, Verträgen, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
 | Sicht-Wächter (Bild = Wertung), neue Disziplin anschließen | `docs/regeln/sicht-waechter.md` | jede Disziplin-Abnahme, jede Änderung an Kontakt, Kamera, Blickrichtung |
 | Server, Spielstände, Meldungen, Spiegel, Deploy, Volumes, Zurückspielen, Kader auffüllen | `docs/regeln/server-betrieb.md` | jeder Zugriff auf Server, Spielstände, Deploy |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
-| ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
+| ESLint-Regeln hieraus (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
 | Start-Ziele: Vorstand, Sponsor, Scouting vor dem Draft (`OLY_START_ZIELE`, nur neue Spiele) | `docs/regeln/start-ziele.md` | Spielstart, Vorstandsziele, Sponsorziele vor dem Draft |
 | Ereignis-Briefe (Welt sperrt „Weiter“) | `docs/regeln/ereignisse.md` | Ereignisse, Postfach |
@@ -164,4 +164,3 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |
-| Verhältnis Spieler–Klub (`OLY_KLUB_VERHAELTNIS`, nur neue Spiele) | `docs/regeln/klub-verhaeltnis.md` | Abschiede, Verträge, Reiter Charakter |
