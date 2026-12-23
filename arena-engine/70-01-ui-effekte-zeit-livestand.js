@@ -1271,6 +1271,9 @@
     if(stumm)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
+    // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
+    if(!done&&(kind==="gebrochen"||kind==="angeschlagen")&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv())return;
+    // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner

@@ -23,6 +23,7 @@ import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-
 import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikator";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
+import { buchePlayoffSpieltag } from "@/lib/season/playoff-buchung";
 import { PLAYOFF_MUEDIGKEIT_JE_SPIEL } from "@/lib/season/playoff-serie";
 import { playoffAufstellung, playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
 import {
@@ -122,7 +123,7 @@ export async function spieleNaechstesPlayoffSpiel(
     d1DisciplineId: d1 ?? null,
     d2DisciplineId: d2 ?? null,
   })[seite];
-  const verletzungsstand = ermittlePlayoffVerletzungsstand(gameState, teamIds);
+  const verletzungsstand = ermittlePlayoffVerletzungsstand(stand, input.saveId, matchdayId, teamIds);
   const strategieAn = istStrategieVorlagenAktiv();
   // Eingaben des Spiels: sie gehen an die Engine UND in den Spielstand (die Ansicht spielt genau diese ab).
   const replay: ArenaReplayDisziplin = {
@@ -178,7 +179,10 @@ export async function spieleNaechstesPlayoffSpiel(
     ...(gameState.seasonState.lineupDrafts ?? []).filter((e) => !gespielt.has(`${e.teamId}|${e.matchdayId}`)),
     ...entwuerfe.map((e) => ({ ...e, status: "resolved" as const })),
   ];
-  return mitErgebnis({ ...gameState, seasonState: { ...gameState.seasonState, lineupDrafts, playoffSerie: { ...serie, duelle } } });
+  const gespielterStand = { ...gameState, seasonState: { ...gameState.seasonState, lineupDrafts, playoffSerie: { ...serie, duelle } } };
+  // Nach Spiel 2 (Runde 1) und nach der Entscheidung ist der Spieltag zu Ende: dann wird er gebucht.
+  const rundeFertig = index >= 1;
+  return mitErgebnis(rundeFertig ? buchePlayoffSpieltag(gespielterStand, { saveId: input.saveId, duell, matchdayId }) : gespielterStand);
 }
 
 /** Sind alle Duelle entschieden, steht das Ergebnis fest, das der Saisonwechsel bucht. */

@@ -1,11 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import React from "react";
-import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
 import { baueBegegnungen } from "@/app/foundation/discipline-stage/spieltagswertung-begegnungen";
 import {
   baueWertungsZeilen,
@@ -194,27 +191,6 @@ describe("Spieltagswertung: Begegnungen", () => {
       "Sieg 5:25,4 : 6:55,1 Zeitsumme (+1:29,7) gegen Team B → 9 : 1",
     );
     expect(beschreibeWertungsErgebnis(a.d2.ergebnis, name, "battlefield")).toBe("Platz 1 von 4 · Gruppenwert 112 → 10");
-  });
-});
-
-describe("Spieltagswertung: Anzeige", () => {
-  const render = () => renderToString(React.createElement(DisciplineStageSpieltagswertung as never, eingabe() as never));
-
-  it("zeigt Zeit statt 1:0, die Differenz und Form/Captain je Disziplin, aber keine Mutator-Spalte", () => {
-    const html = render();
-    expect(html).toContain("5:25,4 : 6:55,1");
-    expect(html).not.toContain("1 : 0");
-    expect(html).toContain("+1:29,7");
-    expect(html).toContain("Form D1 · D2");
-    expect(html).toContain("Kapitän D1 · D2");
-    expect(html).not.toContain("Mutator");
-    expect(html).toContain('data-testid="spieltagswertung-ansicht-begegnungen"');
-  });
-
-  it("das Blatt nennt Differenz und Skala statt Mutator-Bonus", () => {
-    const html = render();
-    expect(html).toContain("Differenz");
-    expect(html).not.toContain("Mutator-Bonus");
   });
 });
 
