@@ -107,7 +107,12 @@ export type WeiterEingabe = {
   gesperrt: boolean;
   mitspieler?: WeiterMitspieler[] | null;
   onBereit?: (() => void) | null;
+  /** Die gezeigte Disziplin wird noch gebucht: der Knopf wartet, statt schon „Spieltagswertung“ anzubieten. */
+  wartet?: boolean;
 } | null;
+
+/** Der Weiter-Knopf oben („Disziplin 2 spielen“) sagt der schon offenen Arena, dass sie zur zweiten Disziplin wechseln soll. */
+export const ARENA_ZWEITE_DISZIPLIN_EREIGNIS = "oly:arena-zweite-disziplin";
 
 export type WeiterAnsicht = {
   /** Was der Knopf tut: `weiter` (onWeiter der Seite), `bereit` (Umschalter des Mehrspielers), `wertung` (Zur Seite, Spieltagswertung). */
@@ -131,6 +136,9 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
   const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst"> = { marken: [], satz: null, bereitSelbst: false };
   if (!weiter) {
     return { aktion: "wertung", text: "Weiter: Spieltagswertung", unter: "Punkte und Tabelle des Spieltags", gesperrt: false, ...leer };
+  }
+  if (weiter.wartet) {
+    return { aktion: "weiter", text: "Wird gewertet …", unter: `Danach: ${weiter.label}`, gesperrt: true, ...leer };
   }
   const mit = weiter.mitspieler && weiter.mitspieler.length > 1 ? weiter.mitspieler : null;
   if (!mit) {

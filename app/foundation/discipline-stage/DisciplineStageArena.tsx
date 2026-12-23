@@ -81,6 +81,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 import SpieltagswertungKurz from "@/app/foundation/discipline-stage/SpieltagswertungKurz";
 import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
 import type {
   MatchdayPanelPlayerRow,
   MatchdayPanelSideResult,
@@ -3121,30 +3122,40 @@ export default function DisciplineStageArena({
   const weiterAlleBereit = roomArenaSync.alleWeiterBereit;
   const emitWeiterBereit = roomArenaSync.emitArenaWeiterBereitToggle;
   const istRaumHost = roomArenaSync.isRoomHost;
+  // Die gezeigte Spieltags-Disziplin steht noch nicht im Spielstand, die Buchung ist aber nicht gescheitert: sie kommt noch. Gilt
+  // auch schon vor dem ersten „pending“ (Spielende, Buchung startet einen Takt spaeter) und bis zum Nachladen nach „booked“.
+  const gezeigteSeiteWirdGebucht =
+    Boolean(onCommitDiscipline) &&
+    istSpieltagsDisziplin &&
+    !activeSideScoredInSave &&
+    commitStateByDiscipline[disciplineId] !== "failed" &&
+    commitStateByDiscipline[disciplineId] !== "unknown";
   const weiterZuZweiter = useMemo(() => {
     if (devMode || !zweiteDisziplinId || zweiteDisziplinId === disciplineId) return null;
-    // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung).
-    if (!activeSideScoredInSave || !andereSeiteGeplantOben || andereSeiteGewertetOben) return null;
+    // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung). Waehrend der
+    // Buchung wartet der Knopf, sonst fuehrte er mitten im Spieltag zur „Spieltagswertung“ (Testspiel 23.12.).
+    if ((!activeSideScoredInSave && !gezeigteSeiteWirdGebucht) || !andereSeiteGeplantOben || andereSeiteGewertetOben) return null;
     const name = matchdayDisciplineOptions.find((option) => option.id === zweiteDisziplinId)?.name ?? "Disziplin 2";
     return {
       label: `Disziplin 2 · ${name}`,
-      gesperrt: arenaGuestLocked,
+      gesperrt: arenaGuestLocked || gezeigteSeiteWirdGebucht,
+      wartet: gezeigteSeiteWirdGebucht,
       // Mehrspieler (mehrere Menschen anwesend): erst weiter, wenn alle bereit sind; Solo und ein
       // einzelner Mensch im Raum: wie bisher sofort. Gaeste warten, ihr Knopf ist "Bereit".
       mitspieler: weiterMitspieler,
       onBereit: weiterMitspieler ? emitWeiterBereit : null,
       onWeiter: () => {
-        if (arenaGuestLocked) return;
+        if (arenaGuestLocked || gezeigteSeiteWirdGebucht) return;
         setDisciplineId(zweiteDisziplinId);
       },
     };
-  }, [devMode, zweiteDisziplinId, disciplineId, activeSideScoredInSave, andereSeiteGeplantOben, andereSeiteGewertetOben, matchdayDisciplineOptions, arenaGuestLocked, weiterMitspieler, emitWeiterBereit]);
+  }, [devMode, zweiteDisziplinId, disciplineId, activeSideScoredInSave, gezeigteSeiteWirdGebucht, andereSeiteGeplantOben, andereSeiteGewertetOben, matchdayDisciplineOptions, arenaGuestLocked, weiterMitspieler, emitWeiterBereit]);
   // Sind alle Anwesenden bereit, schaltet der Host-Client genau einmal selbst weiter. Die Ref haelt
   // die Kennung des Spiels, fuer das schon weitergeschaltet wurde (kein Doppelausloesen bei
   // erneutem Rendern); sie wird frei, sobald das Weiter-Angebot oder die Bereitschaft wegfaellt.
   const weiterAutoAusgeloestRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!weiterZuZweiter || !weiterMitspieler || !istRaumHost || !weiterAlleBereit) {
+    if (!weiterZuZweiter || weiterZuZweiter.wartet || !weiterMitspieler || !istRaumHost || !weiterAlleBereit) {
       weiterAutoAusgeloestRef.current = null;
       return;
     }
@@ -3153,6 +3164,17 @@ export default function DisciplineStageArena({
     weiterAutoAusgeloestRef.current = kennung;
     weiterZuZweiter.onWeiter();
   }, [weiterZuZweiter, weiterMitspieler, istRaumHost, weiterAlleBereit, zweiteDisziplinId, disciplineId]);
+  // Der Weiter-Knopf oben heisst nach Disziplin 1 „Disziplin 2 spielen“ und zeigt auf die Arena. Steht man schon dort,
+  // passierte beim Klick nichts (Testspiel 23.12.): deshalb schaltet die Arena auf sein Ereignis selbst um.
+  useEffect(() => {
+    if (!weiterZuZweiter) return;
+    const wechseln = () => {
+      weiterZuZweiter.onWeiter();
+      scrollArenaIntoView();
+    };
+    window.addEventListener(ARENA_ZWEITE_DISZIPLIN_EREIGNIS, wechseln);
+    return () => window.removeEventListener(ARENA_ZWEITE_DISZIPLIN_EREIGNIS, wechseln);
+  }, [weiterZuZweiter]);
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null }) => {
       if (info.disziplin !== disciplineId) return;

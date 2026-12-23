@@ -1,4 +1,5 @@
 "use client";
+import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { offenePflichtBriefe } from "@/lib/ereignisse/buch";
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
@@ -7994,6 +7995,10 @@ export function useFoundationShellRouterBodyScope({
     if (offenePflichtBriefeEigen[0]) {
       oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
       return;
+    }
+    // „Disziplin 2 spielen“ in der schon offenen Arena: die Ansicht ist dieselbe, also wechselt die Arena selbst die Disziplin.
+    if (activeView === "matchdayArena" && gameFlowActionStep.stepId === "review_matchday_results" && globalNextLabel.includes("Disziplin 2")) {
+      window.dispatchEvent(new Event(ARENA_ZWEITE_DISZIPLIN_EREIGNIS));
     }
     if (activeView === "matchdayArena" && !activeManagerMatchdayReady) {
       const lineupInboxItem =
