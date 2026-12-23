@@ -5,7 +5,7 @@
  * die Ansicht sie mit den gebuchten Töpfen; ohne Vereinbarung (oder beim Neuverhandeln) läuft das Budget-Gespräch wie bisher.
  * Die Rechnung ist unverändert: alles kommt aus `vorstand-budget-gespraech.ts` und `vorstand-budgetfreigabe.ts`.
  */
-import { gehaltAusKasseGrund } from "@/lib/finance/gehalt-aus-kasse";
+import { gehaltAusKasseGrund, gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { useMemo, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -238,7 +238,15 @@ function Vereinbarung({
       ? [{ key: "kader", l: "Plätze für den Kader zum Marktpreis", w: `+${C(stand.kaderpflicht.zuschlagGehalt, 1)}`, tip: "Schrumpft mit jedem Spieler, den du holst." }]
       : []),
     ...(geh.ausKasse
-      ? [{ key: "auskasse", l: geh.ausgegeben > geh.ausKasse.regelBudget + 0.05 ? "Aus der Kasse: laufende Gehälter darüber und frei" : "Aus der Kasse, nur diese Saison", w: `+${C(geh.ausKasse.zuschlag, 1)}`, tip: `Bis zur Hälfte von ${C(geh.ausKasse.zuschlagBasis, 1)}. Übrig heute ${C(geh.ausKasse.uebrig, 1)}: Kasse ${C(geh.ausKasse.kasse, 1)} minus Rücklage ${C(geh.ausKasse.ruecklage, 1)} minus verplant ${C(geh.ausKasse.verplant, 1)}. ${gehaltAusKasseGrund(geh.ausKasse)}` }]
+      ? (() => {
+          const ak = geh.ausKasse;
+          const teile = gehaltAusKasseTeile(ak.zuschlag, geh.ausgegeben, ak.regelBudget);
+          const tip = `Bis zur Hälfte von ${C(ak.zuschlagBasis, 1)}. Übrig heute ${C(ak.uebrig, 1)}: Kasse ${C(ak.kasse, 1)} minus Rücklage ${C(ak.ruecklage, 1)} minus verplant ${C(ak.verplant, 1)}. ${gehaltAusKasseGrund(ak)}`;
+          return [
+            ...(teile.gebunden > 0.004 ? [{ key: "auskasse-gebunden", l: "Über dem Budget, schon gebunden (Kasse)", w: `+${C(teile.gebunden, 1)}`, tip }] : []),
+            ...(teile.frei > 0.004 ? [{ key: "auskasse", l: "Frei aus der Kasse, nur diese Saison", w: `+${C(teile.frei, 1)}`, tip }] : []),
+          ];
+        })()
       : []),
     { key: "um", l: "Umschichten zwischen den Töpfen", w: `${vzf(um.aktuell)} C` },
     ...(Math.abs(gehRest) > 0.05 ? [{ key: "rest", l: "Verkäufe und Sonderregeln", w: `${vzf(gehRest)} C` }] : []),

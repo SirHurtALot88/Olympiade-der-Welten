@@ -177,6 +177,12 @@ export function gehaltUndAbloeseWahlweise(a: Pick<GehaltAusKasse, "frei" | "apro
   return a.frei > 0.004 && a.transferOhne > 0.05 && a.frei + a.apronTeil > Math.max(0, a.uebrig - a.transferOhne) + 0.05;
 }
 
+/** Der Zuschlag fuer die Anzeige, getrennt: was die laufenden Gehaelter ueber dem Budget schon binden und was noch frei dazukommt. */
+export function gehaltAusKasseTeile(zuschlag: number, laufend: number, regelBudget: number): { gebunden: number; frei: number } {
+  const gebunden = r2(Math.max(0, Math.min(zuschlag, laufend - regelBudget)));
+  return { gebunden, frei: r2(Math.max(0, zuschlag - gebunden)) };
+}
+
 /** Warum es nicht mehr ist: eine kurze Zeile. */
 export function gehaltAusKasseGrund(a: Pick<GehaltAusKasse, "apronAbgabe">): string {
   return a.apronAbgabe > 0.05 ? "Apron-Abgabe und Reserve sind schon abgezogen." : "Reserve und alles Verplante sind schon abgezogen.";

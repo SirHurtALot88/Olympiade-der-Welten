@@ -38,9 +38,9 @@ Koordinator-Vorgabe 23.12. (Weg A): „Die Reserve hält immer („20 muss ich b
 `OLY_GEHALT_AUS_KASSE` (nur Server, `deploy/hetzner/.env`):
 
 - nicht gesetzt: nur neue Spiele.
-- `alle`: auch laufende Spiele, ab dem nächsten gewerteten Spieltag. So wird die Regel später eingeschaltet.
+- `alle`: auch laufende Spiele, sobald sie nach dem Neustart geladen werden. So wird die Regel später eingeschaltet (in `deploy/hetzner/.env` eintragen, `oly-app` neu starten). Der Spielstand merkt sich das (`seit`); die Regel bleibt an, auch wenn die Zeile wieder verschwindet. Gilt für alle Spielstände auf dem Server, die geladen werden. Nachgestellt am 23.12.: ein ohne die Regel angelegter Stand vor Spieltag 1 hat sie nach dem Laden mit `alle` und behält sie nach Speichern und Neuladen ohne die Zeile. Sind schon alle Spieltage gewertet, greift sie erst mit der neuen Saison (die Zeile muss bis dahin stehen).
 - `alt`: Rückweg ab dem nächsten gewerteten Spieltag. `alt-sofort` / `aus-sofort`: sofort.
 
 ## Nachgerechnet (23.12., kein Saisonlauf)
 
-An zwei Ständen eines Laufs vom 22.12.: Saisonstart S2 bekommen 7 Klubs (alle mit Menschen-Vorstand) mehr freies Gehalt, Mitte S1 19 (15 davon KI). Weniger freies Gehalt oder weniger freie Ablöse beim Einschalten: keiner. Nach voller Nutzung bleibt die prognostizierte Kasse am Saisonende bei allen nutzenden Klubs über der Rücklage. Ob die KI das Geld auch ausgibt, ist nicht gemessen.
+An zwei Ständen eines Laufs vom 22.12.: Saisonstart S2 bekommen 7 Klubs (alle mit Menschen-Vorstand) mehr freies Gehalt, Ende S1 19 (15 davon KI). Weniger freies Gehalt oder weniger freie Ablöse beim Einschalten: keiner. Nach voller Nutzung bleibt die prognostizierte Kasse am Saisonende bei allen nutzenden Klubs über der Rücklage. Ob die KI das Geld auch ausgibt, ist nicht gemessen.

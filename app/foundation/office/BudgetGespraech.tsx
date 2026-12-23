@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
+import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { anzeigeBudgetStand, draftKasseAus, draftKasseHover, draftKasseSatz, draftKassenPlaetze } from "@/lib/finance/draft-kassen-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -367,7 +368,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {v0.stand.kaderpflicht.zuschlagGehalt > 0.004 ? (
                 <div data-testid="bg-gehalt-kaderpflicht"><span>+ Plätze für den Kader<small>zum Marktpreis, schrumpft mit jedem Spieler</small></span><b className="t">{C(v0.stand.kaderpflicht.zuschlagGehalt, 1)}</b></div>
               ) : null}
-              {v0.stand.gehalt.ausKasse ? <div data-testid="bg-gehalt-aus-kasse"><span>+ Aus der Kasse<small>{v0.stand.gehalt.ausgegeben > v0.stand.gehalt.ausKasse.regelBudget + 0.05 ? "trägt laufende Gehälter darüber; " : ""}bis zur Hälfte von {C(v0.stand.gehalt.ausKasse.zuschlagBasis, 1)} übriger Kasse, nur diese Saison</small></span><b className="t">{C(v0.stand.gehalt.ausKasse.zuschlag, 1)}</b></div> : null}
+              {v0.stand.gehalt.ausKasse ? <AusKasseZeilen gehalt={v0.stand.gehalt} ak={v0.stand.gehalt.ausKasse} /> : null}
               <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
             </div>
             {kasseV0 ? <div className="kassensatz" data-testid="bg-draft-kasse" title={draftKasseHover(kasseV0, c1)}>{draftKasseSatz(kasseV0, c1)}</div> : null}
@@ -534,7 +535,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <div><span>{s.herleitung.festeEinnahmen != null ? `Tragbar aus festen Einnahmen ${f1(s.herleitung.festeEinnahmen)} C${s.herleitung.tvErwartung != null ? ` (TV-Gelder ${f1(s.herleitung.tvErwartung)} C, Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C)` : ""}${s.herleitung.draftGeldFaktor ? " (mit Startgeld, nur im Draft)" : ""}` : `Tragbar: das Höhere aus ${s.herleitung.tvErwartung != null ? `TV-Geldern ${f1(s.herleitung.tvErwartung)} C plus Sponsor ${f1(s.herleitung.sponsorErwartung - s.herleitung.tvErwartung)} C` : `Sponsor ${f1(s.herleitung.sponsorErwartung)} C`} und Zielgehalt ${f1(s.herleitung.zielgehalt)} C${s.herleitung.ohneEinnahmen ? " (vorläufig, ohne Sponsor)" : ""}`}</span><b className="t">{C(s.herleitung.tragbaresGehalt, 1)}</b></div>
                 <div><span>× Gehaltsquote, nie unter 75 %</span><b className="t">{prozent(s.gehalt.quote)}</b></div>
                 {s.kaderpflicht.zuschlagGehalt > 0.004 ? <div><span>+ Plätze für den Kader zum Marktpreis (schrumpft mit dem Kader)</span><b className="t">{C(s.kaderpflicht.zuschlagGehalt, 1)}</b></div> : null}
-                {s.gehalt.ausKasse ? <div><span>+ Aus der Kasse (bis zur Hälfte von {C(s.gehalt.ausKasse.zuschlagBasis, 1)} übriger Kasse)</span><b className="t">{C(s.gehalt.ausKasse.zuschlag, 1)}</b></div> : null}
+                {s.gehalt.ausKasse ? <AusKasseZeilen gehalt={s.gehalt} ak={s.gehalt.ausKasse} /> : null}
                 <div><span>Aufteilung</span><b className="t">{Math.abs(um.aktuell) < 0.05 ? "±0,0" : um.aktuell > 0 ? `+${f1(um.aktuell)}` : `−${f1(-um.aktuell)}`} C</b></div>
               </div>
               <div className="riesig t">{f1(s.gehalt.gesamt)} <small>C je Saison</small></div>
@@ -657,6 +658,17 @@ function ZielFolgeZeilen({ buchung, zielRang, zusatz, einheit = "" }: { buchung:
       {zusatz.ok || zusatz.nein ? (
         <div><span>Dazu aus deinem Ziel: erreicht / verfehlt</span><b className="t"><span className="plus">{vz(zusatz.ok, 2)}</span> / <span className="minus">{vz(zusatz.nein, 2)}</span></b></div>
       ) : null}
+    </>
+  );
+}
+
+/** GEHALT_AUS_KASSE: was schon gebunden ist und was noch frei dazukommt, getrennt. */
+function AusKasseZeilen({ gehalt, ak }: { gehalt: { ausgegeben: number }; ak: { zuschlag: number; zuschlagBasis: number; regelBudget: number } }) {
+  const teile = gehaltAusKasseTeile(ak.zuschlag, gehalt.ausgegeben, ak.regelBudget);
+  return (
+    <>
+      {teile.gebunden > 0.004 ? <div data-testid="bg-gehalt-schon-gebunden"><span>+ Über dem Budget, schon gebunden<small>die Kasse trägt die laufenden Gehälter</small></span><b className="t">{C(teile.gebunden, 1)}</b></div> : null}
+      {teile.frei > 0.004 ? <div data-testid="bg-gehalt-aus-kasse"><span>+ Frei aus der Kasse<small>bis zur Hälfte von {C(ak.zuschlagBasis, 1)} übriger Kasse, nur diese Saison</small></span><b className="t">{C(teile.frei, 1)}</b></div> : null}
     </>
   );
 }

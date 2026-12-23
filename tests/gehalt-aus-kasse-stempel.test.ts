@@ -54,6 +54,8 @@ describe("gehalt-aus-kasse: Stempel und Rueckweg", () => {
     const an = stempleGehaltAusKasse(alt);
     expect(gehaltAusKasseFuer(an, "md-1")).toBe("alt");
     expect(gehaltAusKasseFuer(an, "md-2")).toBe("neu");
+    // Die Rahmen-Rechnung fragt ohne Spieltag: nach dem Einschalten mitten in der Saison gilt die Regel sofort.
+    expect(gehaltAusKasseFuer(an)).toBe("neu");
     // Der Zeitpunkt des Einschaltens bleibt stehen: aeltere Vertraege senken nie das Abloesegeld.
     const seit = an.seasonState.gehaltAusKasse?.seit;
     expect(seit).toBeTruthy();
@@ -62,6 +64,25 @@ describe("gehalt-aus-kasse: Stempel und Rueckweg", () => {
     const aus = stempleGehaltAusKasse({ ...an, seasonState: { ...an.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }, { seasonId: "season-1", matchdayId: "md-2" }] } } as never);
     expect(gehaltAusKasseFuer(aus, "md-2")).toBe("neu");
     expect(gehaltAusKasseFuer(aus, "md-3")).toBe("alt");
+  });
+
+  it("vor dem Start angelegtes Spiel: \"alle\" schaltet es ein, und es bleibt an, wenn \"alle\" wieder aus der .env faellt", () => {
+    for (const gewertet of [[] as string[], ["md-1"]]) {
+      delete process.env.OLY_GEHALT_AUS_KASSE;
+      // So liegt ein Spiel auf dem Server, das ohne die Regel angelegt und schon einmal geladen wurde.
+      const ohne = stempleGehaltAusKasse(spielstand(gewertet));
+      expect(gehaltAusKasseFuer(ohne)).toBe("alt");
+      process.env.OLY_GEHALT_AUS_KASSE = "alle";
+      const an = stempleGehaltAusKasse(ohne);
+      expect(gehaltAusKasseFuer(an)).toBe("neu");
+      delete process.env.OLY_GEHALT_AUS_KASSE;
+      const spaeter = stempleGehaltAusKasse(an);
+      expect(gehaltAusKasseFuer(spaeter)).toBe("neu");
+      expect(spaeter.seasonState.gehaltAusKasse?.ursprung).toBeUndefined();
+      // Auch in der naechsten Saison.
+      const naechste = stempleGehaltAusKasse({ ...spaeter, season: { id: "season-2", matchdayIds: ["md-1"] }, seasonState: { ...spaeter.seasonState, seasonId: "season-2", matchdayResults: [] } } as never);
+      expect(gehaltAusKasseFuer(naechste)).toBe("neu");
+    }
   });
 
   it("Manager-Spielstand wird nicht eingeschaltet", () => {

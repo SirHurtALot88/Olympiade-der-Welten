@@ -5,7 +5,8 @@
  * sondern das, was man dann noch zusätzlich an Cash hat, dass man das noch zusätzlich als Gehaltsbudget nutzen darf.“
  *
  * NUR NEUE SPIELE (Muster `ursprung`, wie `gehaltPuffer`): nur der Weg „neues Spiel“ stempelt `neu`. SPAETER IM LAUFENDEN SPIEL EINSCHALTEN:
- * `OLY_GEHALT_AUS_KASSE=alle` schaltet auch alte Staende ein (ab dem naechsten gewerteten Spieltag). Das ist gefahrlos, weil die Regel nichts speichert: sie rechnet
+ * `OLY_GEHALT_AUS_KASSE=alle` schaltet auch alte Staende ein, sobald sie geladen werden. Der Stand merkt sich das (`seit`), die Regel bleibt an, auch wenn `alle` wieder
+ * aus der `.env` faellt. Das ist gefahrlos, weil die Regel nichts speichert: sie rechnet
  * bei jeder Abfrage neu. Rueckweg `alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort`.
  * Abfrage nur `gehaltAusKasseAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
@@ -37,8 +38,13 @@ type Quelle = RegelStempelQuelle & { seasonState?: { gehaltAusKasse?: GehaltAusK
 
 const rohSchalter = () => (process.env["NEXT_PUBLIC_OLY_GEHALT_AUS_KASSE"] ?? process.env["OLY_GEHALT_AUS_KASSE"] ?? "").trim().toLowerCase();
 
-function istRegelSpiel(gameState: Quelle): boolean {
+function istNeuesRegelSpiel(gameState: Quelle): boolean {
   return gameState?.seasonState?.gehaltAusKasse?.ursprung === "neu";
+}
+
+/** Neu mit der Regel angelegt oder spaeter eingeschaltet (`seit`): beides steht im Spielstand. */
+function istRegelSpiel(gameState: Quelle): boolean {
+  return istNeuesRegelSpiel(gameState) || Boolean(gameState?.seasonState?.gehaltAusKasse?.seit);
 }
 
 /** Ein Spiel, das nie mit der Regel angelegt wurde, bleibt `alt`, ausser der Server sagt ausdruecklich `alle`. */
@@ -64,7 +70,7 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState
 /** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: setzt bzw. ergaenzt `seasonState.gehaltAusKasse`. Rein und idempotent. */
 export function stempleGehaltAusKasse<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
   if (!gameState?.seasonState) return gameState;
-  return schreibe(gameState, gehaltAusKasseStempelNachLaden(gameState as Quelle), istRegelSpiel(gameState as Quelle));
+  return schreibe(gameState, gehaltAusKasseStempelNachLaden(gameState as Quelle), istNeuesRegelSpiel(gameState as Quelle));
 }
 
 /** NEUES SPIEL: stempelt ab Saison 1 mit dem Schalter des Servers. Rein und idempotent. */
