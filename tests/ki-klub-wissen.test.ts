@@ -117,7 +117,7 @@ describe("KI-Klub-Wissen im Draft und Kader (Teil C)", () => {
   }));
   const echt = new Map(pool.map((p, i) => [p.playerId, i % 2 === 0 ? p.marketValue * 1.4 : p.marketValue * 0.7]));
 
-  it("fragt vor dem Kauf den echten Preis: der gewaehlte Spieler steht mit ihm im Plan und ist bezahlbar", () => {
+  it("fragt vor dem Kauf den echten Preis: er begrenzt die Kasse, gewaehlt wird nach der Schaetzung", () => {
     const input: OrganicSquadPlanInput = {
       startingSquad: [],
       candidates: pool.map((p) => ({ ...p, reservePreis: echt.get(p.playerId)! })),
@@ -139,12 +139,14 @@ describe("KI-Klub-Wissen im Draft und Kader (Teil C)", () => {
     const schritt = createOrganicPlanStepState(input);
     const ergebnis = organicBuyStep(input, schritt);
     expect(ergebnis.best).not.toBeNull();
-    expect(ergebnis.best!.marketValue).toBeCloseTo(echt.get(ergebnis.best!.playerId)!);
+    expect(ergebnis.best!.kaufPreis).toBeCloseTo(echt.get(ergebnis.best!.playerId)!);
+    expect(ergebnis.best!.marketValue).toBe(pool.find((p) => p.playerId === ergebnis.best!.playerId)!.marketValue);
     expect(ergebnis.top).toHaveLength(1);
     expect(schritt.erfragt!.size).toBeGreaterThan(0);
     const fertig = buildOrganicSquadPlan(input);
     expect(fertig.finalCash).toBeGreaterThanOrEqual(0);
-    for (const kauf of fertig.finalSquad) expect(kauf.marketValue).toBeCloseTo(echt.get(kauf.playerId)!);
+    for (const kauf of fertig.finalSquad) expect(kauf.kaufPreis).toBeCloseTo(echt.get(kauf.playerId)!);
+    expect(200 - fertig.finalCash).toBeCloseTo(fertig.finalSquad.reduce((summe, kauf) => summe + kauf.kaufPreis!, 0));
   });
 
   it("eigene Spieler: Staerke und Potenzial echt", () => {

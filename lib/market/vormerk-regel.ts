@@ -4,6 +4,7 @@
  * Gemeinsame Stelle fuer die drei Vormerk-Arten (Kauf, Verkauf, Verlaengerung): wann die Regel gilt, welches Fenster die naechste Ausfuehrung
  * bringt und wie ein Grund, warum eine Vormerkung nicht ging, in einem Satz klingt. Keine Abhaengigkeit auf die Dienste, die ausfuehren.
  */
+import { istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istSaisonDurchgespielt } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
@@ -67,6 +68,7 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
   if (code === "unverkaeuflich") return "der Spieler ist unverkäuflich";
+  if (istFrischVerlaengertGrund(code)) return "sein Vertrag wurde gerade verlängert";
   if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang noch gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";

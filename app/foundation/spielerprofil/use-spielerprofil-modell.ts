@@ -38,6 +38,7 @@ import { baueStaerkePotenzial, mitPotenzialKopf, staerkeSkalaFuer, type StaerkeP
 import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { marktwertSpanneDerSaison } from "@/lib/foundation/spielerprofil-marktwert";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import type { MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
@@ -195,6 +196,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const nebelMarkt = Boolean(data.marktwertSpanne && !data.marktwertSpanne.exakt);
     const marktwertSicht = {
       playerId: data.playerId,
+      lageSchluessel: gameState ? mitSpannenSaat(gameState, data.playerId) : data.playerId,
       spanne: data.marktwertSpanne ?? null,
       stufe: nebelMarkt && gameState ? eigeneTeamIds.reduce((m, teamId) => Math.max(m, scoutFundWissensStufe(gameState, teamId, data.playerId)), 0) : 0,
       alter: nebelMarkt && gameState ? alterVonSpieler(gameState, data.playerId) : null,

@@ -71,6 +71,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 Jede Regel hat ihren Stempel und Rückweg-Schalter; beide stehen mit dem vollen Wortlaut in `docs/regeln/wirtschaft.md`, Abschnitt „Kurzregeln aus der Wurzel“. Neue Regeltexte gehören dorthin.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
+- **Frisch verlängert, kein Wechsel im nächsten Fenster** (Chris, 23.12.; auflösen bleibt; `docs/regeln/verlaengert-sperre.md`).
 - **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
@@ -152,7 +153,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Sicherungskopie in der Dropbox | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | 40 Teams, 2 × 20, Startkasse, `OLY_LIGA_FORMAT` (Stempel = Teamzahl im Spielstand) | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 | Schatten-Welt, Auslandsangebote (`OLY_SCHATTEN_WELT`, `OLY_AUSLANDS_ANGEBOTE`) | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
-| Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md` | Zusagen, Ablöse, Transfer-Stempel |
+| Transfer-Neubau, Verhandlungen, Oberschalter `OLY_VERHANDLUNG` | `docs/regeln/verhandlung.md`, `draft-laufzeit.md` | Zusagen, Ablöse, Transfer-Stempel |
 | Entwicklungsplätze (2 Plätze U23, Kaufsperre, Apron, KI) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt (Geldkreislauf, Handgeld, Raten, Vertragsende) | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |

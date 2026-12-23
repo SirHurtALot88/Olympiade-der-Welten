@@ -1,6 +1,10 @@
 /**
  * SPONSOREN MIT STERNEN: DIE DREI ANGEBOTE EINES TEAMS UND DIE WAHL DER KI (07.12., Konzept 3.2, 5.3, 8).
  *
+ * Mit Stempel `sponsorLos` (23.12.) sind die Sterne aller drei Angebote einzeln ausgelost (`losSterne`, Tabelle `SPONSOR_LOS_CHANCEN`); die Kennungen
+ * sicher / eigen / oben bezeichnen dann nur noch den Platz (wenigste bis meiste Sterne). Ein Angebot ueber der Ruf-Stufe sucht wie bisher "oben" nach
+ * dem Blick. Ohne den Stempel:
+ *
  *   sicher   Marke mit Ruf-Stufe - 1 Sternen (mindestens 1)
  *   eigen    Marke auf der eigenen Ruf-Stufe
  *   oben     Marke mit Ruf-Stufe + 1 (hoechstens 5), deren Blick zur staerksten Seite des Teams passt
@@ -14,6 +18,7 @@
 import type { GameState, SponsorArchetype, SponsorOffer, SponsorRarity, SponsorTermSeasons } from "@/lib/data/olyDataTypes";
 import { getSponsorBrandParentById, SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/sponsor-brand-parents";
 import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecycle";
+import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
@@ -25,6 +30,7 @@ import {
   kiLaufzeitSterne,
   kiVertragsartSterne,
   kiZweiteFarbe,
+  losSterne,
   r1,
   sterneErwartung,
   sterneGarantie,
@@ -54,6 +60,8 @@ export const ANGEBOTS_REIHENFOLGE: readonly SponsorAngebotsStufe[] = ["sicher", 
 
 function warumText(input: {
   stufe: SponsorAngebotsStufe;
+  /** Nur bei ausgelosten Angeboten: Sterne der Marke minus Ruf-Stufe des Teams. */
+  abstand: number | null;
   hausfarbe: SponsorFarbe;
   blick: SponsorSterneProfil["blick"];
   reihenfolge: readonly SponsorFarbe[];
@@ -72,8 +80,9 @@ function warumText(input: {
       : platz === 1
         ? `${F} ist deine zweitstärkste Farbe`
         : `${F} ist eine deiner schwächeren Farben`;
-  if (input.stufe === "oben") return `Kommt wegen deiner Stärke bei ${BLICK_LABEL[input.blick]}. ${farbe}.`;
+  if (input.abstand != null ? input.abstand > 0 : input.stufe === "oben") return `Kommt wegen deiner Stärke bei ${BLICK_LABEL[input.blick]}. ${farbe}.`;
   if (platz <= 1) return `Passt zu deiner Philosophie: ${farbe}.`;
+  if (input.abstand != null && input.abstand < 0) return `Eine kleinere Marke klopft an; ${farbe}.`;
   return `Eine solide Marke deiner Klasse; ${farbe}.`;
 }
 
@@ -88,7 +97,9 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   const ohneRang = sponsorOhneRangGilt(gameState);
   const ruf = rufFuer(gameState)[teamId];
   const stufe = (ruf?.stufe ?? 3) as SponsorSterne;
-  const sterne = angebotsSterne(stufe);
+  const ausgelost = sponsorLosFuer(gameState) === "neu";
+  const zuege = ausgelost ? losSterne(sponsorLosSaat(gameState), seasonId, teamId, stufe) : null;
+  const sterne = zuege ? { sicher: zuege[0], eigen: zuege[1], oben: zuege[2] } : angebotsSterne(stufe);
   const farbe = farbStaerkeAlle(gameState)[teamId];
   const top2 = new Set((farbe?.reihenfolge ?? ["pow", "spe"]).slice(0, 2));
   const seite = staerksteSeite(gameState, teamId, ruf);
@@ -105,7 +116,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       if (m.sterne !== s || benutzt.has(id)) continue;
       let wert = hash(`${seasonId}:${teamId}:${slot}:${id}`);
       if (id === verlaengerung) wert += 100;
-      if (slot === "oben") {
+      if (ausgelost ? s > stufe : slot === "oben") {
         if (m.blick === seite) wert += 10;
         if (top2.has(m.hausfarbe)) wert += 3;
       } else if (top2.has(m.hausfarbe)) wert += 10;
@@ -125,8 +136,10 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
     const parent = getSponsorBrandParentById(g.id) ?? SPONSOR_BRAND_PARENTS[0]!;
     const m = SPONSOR_MARKEN_STERNE[g.id]!;
     const profil = sterneProfil(g.id, slot, "", ohneRang);
+    if (ausgelost) profil.los = true;
     profil.warum = warumText({
       stufe: slot,
+      abstand: ausgelost ? m.sterne - stufe : null,
       hausfarbe: m.hausfarbe,
       blick: m.blick,
       reihenfolge: farbe?.reihenfolge ?? [],

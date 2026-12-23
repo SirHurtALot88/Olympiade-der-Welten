@@ -14,6 +14,7 @@
  *   "alt" | "aus" | "0"                  alt (Rueckweg, heutiges Verhalten)
  *   "alt-sofort"                         NOTBREMSE: sofort und fuer jeden Spielstand alt, ohne den Stempel zu fragen
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -54,8 +55,10 @@ export function gehaltskurveFuer(gameState: RegelStempelQuelle, matchdayId?: str
 
 /** NOTBREMSE `OLY_GEHALTSKURVE=alt-sofort` (Notbremse, kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function gehaltskurveNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_GEHALTSKURVE"] ?? process.env["OLY_GEHALTSKURVE"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort";
+  return schalterGemerkt("gehaltskurveNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_GEHALTSKURVE"] ?? process.env["OLY_GEHALTSKURVE"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort";
+  });
 }
 
 /** Gilt die Gehaltskurve? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) immer alt. */

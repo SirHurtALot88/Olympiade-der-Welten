@@ -9,6 +9,7 @@
  * nie von `alt` auf `neu`. Rueckweg `OLY_LOHN_GEBIET=alt` (ab dem naechsten gewerteten Spieltag; Regler zurueck auf den einen der Welt, Boden 0,65), Notbremse `alt-sofort` (sofort fuer jeden Spielstand).
  * Abfrage nur `lohnGebietAktivFuer(gameState)` bzw. `lohnGebietWirktFuer` (mit Lohnklassen), nie `process.env` in einem Rechenweg.
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -81,8 +82,10 @@ export function lohnGebietFuer(gameState: Quelle, matchdayId?: string | null): L
 
 /** NOTBREMSE `OLY_LOHN_GEBIET=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function lohnGebietNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_GEBIET"] ?? process.env["OLY_LOHN_GEBIET"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("lohnGebietNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_GEBIET"] ?? process.env["OLY_LOHN_GEBIET"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gelten die Lohn-Gebiet? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */

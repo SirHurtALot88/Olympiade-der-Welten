@@ -30,7 +30,8 @@ import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermark
 import { MIN_SALE_FACTOR_FLOOR, SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import type { FoundationPlayerScopeRow } from "@/lib/foundation/tabs/use-foundation-cross-tab-player-directory";
-import { leseGemerkteIds, normalisiereMerklistenBesitzer, schalteMerkliste } from "@/lib/merkliste/merkliste-service";
+import { normalisiereMerklistenBesitzer } from "@/lib/merkliste/merkliste-service";
+import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -319,12 +320,16 @@ export default function SpielerModern(props: SpielerModernProps) {
 
   /* ---- Merkliste je Manager (kein Netzaufruf: der Autosave nimmt die Aenderung mit, wie in der Team-Ansicht) ---- */
   const merkBesitzer = normalisiereMerklistenBesitzer(props.activeOwnerId);
-  const gemerkteIds = useMemo(() => leseGemerkteIds(gameState, merkBesitzer, "spieler"), [gameState, merkBesitzer]);
+  const gemerkteIds = useMemo(
+    () => leseFavoritenIds(gameState, { teamId: viewerTeamId, ownerId: merkBesitzer }),
+    [gameState, viewerTeamId, merkBesitzer],
+  );
   const merken = useCallback(
     (playerId: string) => {
-      props.setGameState?.((aktuell) => schalteMerkliste({ gameState: aktuell, ownerId: merkBesitzer, art: "spieler", id: playerId }).gameState);
+      const sicht = { teamId: viewerTeamId, ownerId: merkBesitzer };
+      props.setGameState?.((aktuell) => setzeFavorit({ ...sicht, gameState: aktuell, playerId, an: !istFavorit(aktuell, sicht, playerId) }));
     },
-    [props.setGameState, merkBesitzer], // eslint-disable-line react-hooks/exhaustive-deps
+    [props.setGameState, viewerTeamId, merkBesitzer], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   /* ---- Zeilen ---- */

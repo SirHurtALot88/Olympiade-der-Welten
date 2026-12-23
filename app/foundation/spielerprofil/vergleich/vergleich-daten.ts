@@ -119,7 +119,9 @@ export function baueVergleichSpieler(seite: Seite, data: PlayerDetailDrawerData,
   const marktwert = spanne && !spanne.exakt ? { von: spanne.von, bis: spanne.bis } : data.marketValue == null ? null : genau(data.marketValue);
 
   let gehalt: Bereich | null = null;
-  if (eigen) {
+  if (data.gehaltSpanne) {
+    gehalt = { von: data.gehaltSpanne.von, bis: data.gehaltSpanne.bis };
+  } else if (eigen) {
     gehalt = data.salary == null ? null : genau(data.salary);
   } else if (gameState && marktwert) {
     const leiter = gehaltsLeiterFuer(gameState);

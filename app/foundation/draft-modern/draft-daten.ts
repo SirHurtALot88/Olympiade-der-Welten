@@ -13,6 +13,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LigaDraftAnsicht, LigaDraftZugAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { LigaDraftEintrag } from "@/lib/data/olyDataTypes";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { saisonsText } from "@/lib/contracts/vertragsende";
+import type { DraftLaufzeitAngebot } from "@/lib/draft/draft-laufzeit";
 import { fehlerText, istStandKonflikt, wiederholeBeiStandKonflikt } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper, DRAFT_MAX_PICKS_JE_SCHRITT } from "./draft-protokoll";
 
@@ -30,6 +32,10 @@ type PostAntwort = {
   /** Antwort auf `preis_fragen`. */
   preis?: number;
   kasseDanach?: number;
+  /** Antwort auf `pick`: die gebuchte Vertragslänge (Regel `draftLaufzeit`). */
+  laufzeit?: number;
+  /** Antwort auf `laufzeit_fragen`. */
+  angebot?: DraftLaufzeitAngebot | null;
 };
 
 // 19.11. (Chris): „3x sollte standard geschwindigkeit sein“ — die frühere 3× (800 ms) ist die neue 1×; die neue 3× ist dreimal so schnell.
@@ -83,6 +89,11 @@ function neueSchluessel(): string {
   } catch {
     return `draft-${Date.now()}`;
   }
+}
+
+/** Der EINE Schreibaufruf der Seite (Körper aus `baueDraftPostKoerper`). */
+function postDraft(koerper: Record<string, unknown>): Promise<Response> {
+  return fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(koerper) });
 }
 
 export function useLigaDraft(input: {
@@ -143,6 +154,8 @@ export function useLigaDraft(input: {
     if (ladenRef.current === 0) void lade();
   }, [lade]);
 
+  const hintergrundAnstossRef = useRef(false);
+
   const sende = useCallback(
     async (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => {
       if (!saveId || !teamId) return { success: false, error: "team_nicht_im_draft" };
@@ -150,11 +163,7 @@ export function useLigaDraft(input: {
       setBusy(true);
       try {
         const koerper = baueDraftPostKoerper({ saveId, teamId, aktion, stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra });
-        const antwort = await fetch("/api/draft", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(koerper),
-        });
+        const antwort = await postDraft(koerper);
         const daten = (await antwort.json().catch(() => ({}))) as PostAntwort;
         if (daten.ansicht) {
           // Sofort merken: der nächste Aufruf (z. B. `ki_hintergrund` nach `ueberspringen`) braucht den frischen Stand.
@@ -188,6 +197,22 @@ export function useLigaDraft(input: {
   const sendeStandfest = useCallback(
     (aktion: string, extra: Record<string, unknown> = {}): Promise<PostAntwort> => wiederholeBeiStandKonflikt(() => sende(aktion, extra)),
     [sende],
+  );
+
+  /** Vertragslängen eines Spielers (liest nur). Ohne `busy`: ein KI-Takt wird dadurch nie angehalten. */
+  const laufzeitFragen = useCallback(
+    async (playerId: string): Promise<DraftLaufzeitAngebot | null> => {
+      if (!saveId || !teamId) return null;
+      try {
+        const koerper = baueDraftPostKoerper({ saveId, teamId, aktion: "laufzeit_fragen", stand: ansichtRef.current?.stand, roomContext: roomRef.current, extra: { playerId } });
+        const antwort = await postDraft(koerper);
+        const daten = (await antwort.json().catch(() => ({}))) as PostAntwort;
+        return antwort.ok ? (daten.angebot ?? null) : null;
+      } catch {
+        return null;
+      }
+    },
+    [saveId, teamId],
   );
 
   // Erstes Laden, danach Nachfragen: wer nicht selbst Zug um Zug treibt, sieht so, was die anderen buchen.
@@ -271,6 +296,7 @@ export function useLigaDraft(input: {
 
   const aktionen = useMemo(
     () => ({
+      laufzeitFragen,
       /** Genauen Preis beim Verkäufer erfragen (Nebel), vor dem verbindlichen Pick. */
       preisFragen: async (playerId: string): Promise<{ preis: number; kasseDanach: number } | null> => {
         const antwort = await sende("preis_fragen", { playerId });
@@ -280,11 +306,11 @@ export function useLigaDraft(input: {
         if (!istStandKonflikt(antwort.error)) meldung("w", "Preis nicht erfragbar", fehlerText(antwort.error));
         return null;
       },
-      pick: async (playerId: string, name: string) => {
-        const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel() });
+      pick: async (playerId: string, name: string, laufzeit?: number | null) => {
+        const antwort = await sende("pick", { playerId, idempotencyKey: neueSchluessel(), ...(laufzeit != null ? { contractLength: laufzeit } : {}) });
         if (antwort.success) {
           setZeig(null);
-          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${draftVertrag}, Gehalt wie angezeigt.`);
+          meldung("g", `${name} gepickt`, `Draft-Vertrag: ${antwort.laufzeit != null ? saisonsText(antwort.laufzeit) : draftVertrag}.`);
         } else if (!istStandKonflikt(antwort.error)) meldung("w", "Pick nicht möglich", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },
@@ -335,7 +361,13 @@ export function useLigaDraft(input: {
         return true;
       },
       kiHintergrund: async (leise = false) => {
-        const lauf = await sendeStandfest("ki_hintergrund", { schnell: true });
+        // Haiku-Lauf 23.12.: schnelles Klicken (Knopf, Leertaste) schickte je Klick denselben Anstoß, alle bis auf den ersten
+        // endeten als 409 in der Konsole. Solange einer unterwegs ist, reicht er für alle.
+        if (hintergrundAnstossRef.current) return true;
+        hintergrundAnstossRef.current = true;
+        const lauf = await sendeStandfest("ki_hintergrund", { schnell: true }).finally(() => {
+          hintergrundAnstossRef.current = false;
+        });
         if (lauf.success) {
           // Fix 19.12. (Chris): „Vor zu meinem Pick“ liess den zuletzt aufgedeckten KI-Pick (Giants) stehen, „Am Zug“ zeigte ihn
           // weiter und die drei Vorschläge für den eigenen Pick kamen nie. Der Hintergrundlauf überholt jede Aufdeckung.
@@ -352,7 +384,7 @@ export function useLigaDraft(input: {
         return Boolean(antwort.success);
       },
     }),
-    [sende, sendeStandfest, meldung],
+    [sende, sendeStandfest, meldung, laufzeitFragen],
   );
 
   return {

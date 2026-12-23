@@ -60,9 +60,10 @@ describe("Wunschliste — entfernte Spieler bleiben entfernt", () => {
 
   it("Entfernen und Umsortieren laufen funktional", () => {
     const tail = SCOPE.slice(SCOPE.indexOf("function removeTransferWishlistEntry("));
-    expect(tail).toContain(
-      "saveTransferWishlist((entries) => entries.filter((entry) => entry.ki || entry.playerId !== playerId));",
-    );
+    // Seit 23.12. (ein Stern, eine Liste) entfernt `setzeFavorit` — weiterhin auf `current`, nie auf der Render-Closure.
+    expect(tail).toContain("setzeMarktFavorit(playerId, false);");
+    expect(BLOCK).toContain("setGameState((current) =>\n      setzeFavorit({");
+    expect(BLOCK).toContain("gameState: current,");
     expect(tail).toContain(
       "saveTransferWishlist((entries) => reorderTeamTransferWishlist(entries, teamId, playerId, targetIndex));",
     );
@@ -74,6 +75,7 @@ describe("Wunschliste — entfernte Spieler bleiben entfernt", () => {
    * scheinbar von selbst füllt.
    */
   it("Hinzufuegen legt denselben Spieler nicht doppelt ab", () => {
-    expect(BLOCK).toContain("entries.some((entry) => entry.playerId === item.playerId && !entry.ki) ? entries :");
+    // Die Entscheidung „an oder aus“ faellt im Updater; dass doppeltes Setzen nichts verdoppelt, prueft `spieler-favoriten.test.ts`.
+    expect(BLOCK).toContain('an === "umschalten" ? !istFavorit(current, sicht, playerId) : an');
   });
 });

@@ -29,3 +29,18 @@ export function gemerkt<T>(fach: string, objekt: object, rechne: () => T): T {
   karte.set(objekt, wert);
   return wert;
 }
+
+/** Wie `gemerkt`, aber je Eingabe viele Ergebnisse (je `teil`: Spieler, Team). Ausserhalb des Blocks ohne jede Nebenkosten. */
+export function gemerktJe<K, T>(fach: string, objekt: object, teil: K, rechne: () => T): T {
+  if (!faecher) return rechne();
+  const karte = gemerkt(fach, objekt, () => new Map<K, T>());
+  if (karte.has(teil)) return karte.get(teil) as T;
+  const wert = rechne();
+  karte.set(teil, wert);
+  return wert;
+}
+
+/** Server-Schalter: im Block einmal je Name gelesen (`process.env` ist langsam und wird je Spieler millionenfach gefragt). */
+export function schalterGemerkt<T>(name: string, lese: () => T): T {
+  return faecher ? gemerkt(name, process.env, lese) : lese();
+}

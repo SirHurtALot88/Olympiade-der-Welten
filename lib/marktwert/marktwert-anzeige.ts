@@ -3,7 +3,7 @@
  *
  * Mit Stempel `marktwertNebel` (Chris 21.12., „Wunderkinder verschleiern“): EIGENE Spieler zeigen den Marktwert exakt, FREMDE eine SPANNE (zum Beispiel „24 bis 31“). Ungescoutet ist sie sehr breit
  * (etwa ±45 %), mit jeder Wissensstufe (Scouting-Buero, Fund, frueherer Kader) wird sie enger (±30/18/11/7/4 %); erst in der Verhandlung nennt die Gegenseite ihre Forderung. Sehr junge
- * Ungescoutete bekommen eine noch breitere Spanne (bis x1,4 bei 18 Jahren). Der wahre Wert liegt irgendwo in der Spanne, NICHT in der Mitte (Lage je Spieler fest, `altersZufall(id, "mw", "spanne")`).
+ * Ungescoutete bekommen eine noch breitere Spanne (bis x1,4 bei 18 Jahren). Der wahre Wert liegt irgendwo in der Spanne, NICHT in der Mitte (Lage je Spieler und Spiel fest, `altersZufall(id, "mw", "spanne")`; der Aufrufer mischt die Saat des Spiels in `playerId`, `mitSpannenSaat`).
  * Sortieren und Filtern rechnen mit dem unteren Rand (`von`), nie mit dem wahren Wert. Ohne den Stempel (alte Spiele, Rueckweg) sind alle genau, wie seit Chris 21.12. (#2822).
  * Das Buch (verdeckte Staerken) geht nie an den Browser, nur die fertige Anzeige. Der echte Marktwert (Abloese, Draft, Kaufpreise) bleibt serverseitig genau.
  *
@@ -30,13 +30,14 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 /**
  * Die Anzeige eines Marktwerts. `exakt` (oder ohne Eingabe) = eine genaue Zahl (zwei Stellen, `von` = `bis`); sonst eine Spanne, in der der wahre Wert an fester, nicht mittiger Stelle liegt.
  */
-export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exakt: boolean; stufe: number; alter?: number | null }): MwAnzeige {
+export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exakt: boolean; stufe: number; alter?: number | null; anteil?: number }): MwAnzeige {
   const wert = Math.max(0, Number.isFinite(mw) ? mw : 0);
   if (!input || !playerId || input.exakt || wert <= 0) {
     const w = Math.round(wert * 100) / 100;
     return { von: w, bis: w, exakt: true };
   }
-  const halb = spannenHalbbreite(input.stufe) * jugendBreite(input.stufe, input.alter);
+  // `anteil` = Stellschraube der Breite (1 = wie im laufenden Spiel; das Draft-Gehalt ist schmaler).
+  const halb = spannenHalbbreite(input.stufe) * jugendBreite(input.stufe, input.alter) * (input.anteil ?? 1);
   // Lage 0,15 bis 0,40 oder 0,60 bis 0,85: der wahre Wert sitzt nie in der Mitte (0,5) und nie am Rand.
   const z = altersZufall(playerId, "mw", "spanne");
   const lage = z < 0.5 ? 0.15 + 0.25 * (z / 0.5) : 0.6 + 0.25 * ((z - 0.5) / 0.5);
