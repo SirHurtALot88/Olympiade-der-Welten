@@ -110,6 +110,8 @@ export type OrganicPlayerView = {
   themeFit?: number;
   /** GELDVERLEIHER (22.12.): Kaufwert-Zuschlag fuer Vermarktbarkeit, nur bei den Cash Creators gesetzt. */
   werbeBonus?: number;
+  /** KI_SCOUT_ZIEL (23.12.): kleiner Kaufwert-Zuschlag fuer gescoutete Spieler, nur im Startdraft. */
+  bekanntBonus?: number;
 };
 
 /** A discipline definition (id + which core axis it loads on). */
