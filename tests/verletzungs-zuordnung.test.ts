@@ -88,6 +88,17 @@ describe("Verletzungs-Katalog je Disziplin", () => {
     expect(ziehbar("mini-dm")).not.toContain("Durchstochener Fuß");
   });
 
+  it("Augen: keine Saeure ohne Saeure-Moment, kein Schlag oder Stich am Schachbrett", () => {
+    for (const id of DISZIPLINEN) expect(ziehbar(id), id).not.toContain("Verätztes Auge");
+    for (const name of ["Blaues Auge", "Aufgeplatzte Augenbraue", "Augapfelprellung", "Zugeschwollenes Auge", "Hornhautverletzung", "Bindehautriss", "Augenhöhlenbruch", "Durchstochenes Auge", "Zertrümmerte Augenhöhle"]) {
+      expect(ziehbar("speed-schach"), name).not.toContain(name);
+    }
+    expect(ziehbar("i-spy")).not.toContain("Durchstochenes Auge");
+    expect(ziehbar("i-spy")).not.toContain("Zertrümmerte Augenhöhle");
+    expect(ziehbar("fechten")).toContain("Durchstochenes Auge");
+    expect(ziehbar("speed-schach")).toContain("Gereizte Augen nach Dauerblick");
+  });
+
   it("jeder gesperrte Name laesst sich freischalten: die Disziplin zieht das Koerperteil schon", () => {
     for (const [art, je] of Object.entries(ZUSATZ_DIAGNOSEN)) {
       for (const e of Object.values(je).flat()) {

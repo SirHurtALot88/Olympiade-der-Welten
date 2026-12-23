@@ -14,8 +14,23 @@ import { DIAGNOSEN, ZUSATZ_DIAGNOSEN, type Diagnose } from "@/lib/verletzung/ver
 import type { VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
 import { VORFAELLE, type Ausloeser } from "@/lib/verletzung/verletzungs-vorfaelle";
 
+const KEINE_SAEURE = "es gibt keinen Säure-Moment";
+const KEIN_KONTAKT = "am Schachbrett gibt es keinen Schlag oder Stich";
+const nurSchach = { "speed-schach": KEIN_KONTAKT } as const;
+const keinStich = { "speed-schach": KEIN_KONTAKT, "i-spy": "kein Schlag oder Stich dieser Wucht" } as const;
+
 /** Schon vorhandene Namen, die in diesen Disziplinen etwas behaupten, was es dort nicht gibt. */
 export const GESPERRTE_NAMEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "Verätztes Auge": { hockey: KEINE_SAEURE, fechten: KEINE_SAEURE, "speed-schach": KEINE_SAEURE, "i-spy": KEINE_SAEURE },
+  "Blaues Auge": nurSchach,
+  "Aufgeplatzte Augenbraue": nurSchach,
+  "Augapfelprellung": nurSchach,
+  "Zugeschwollenes Auge": nurSchach,
+  "Hornhautverletzung": nurSchach,
+  "Bindehautriss": nurSchach,
+  "Augenhöhlenbruch": nurSchach,
+  "Durchstochenes Auge": keinStich,
+  "Zertrümmerte Augenhöhle": keinStich,
   "Prellung am Schläfenbein": { "speed-schach": "Schubsen zwischen den Brettern noch nicht gebaut" },
   "Schwere Gesichtsverbrennung": {
     showcase: "Casting mit Fackeln noch nicht gebaut",

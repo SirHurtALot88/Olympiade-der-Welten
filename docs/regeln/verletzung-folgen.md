@@ -48,7 +48,7 @@
 
 - **Nur Verteilung:** Ob, wie schwer und wie lange bleibt der Wurf wie oben (gleiche Saat, gleiche Quote). Der Katalog entscheidet Körperteil und Name (`lib/verletzung/verletzungs-zuordnung.ts`).
 - **Neu:** Körperteil Fuß und Knöchel (Art `fuss`, Speed/Dexterity), zusätzliche Körperteile je Disziplin (`ZUSATZ_ANTEILE`), Bisse, Feuer und Einzelnamen (`ZUSATZ_DIAGNOSEN`). Ein neu freigeschaltetes Körperteil (außer Fuß) zieht nur die Namen der Vorfall-Liste dieser Disziplin.
-- **Gesperrt, bis der Moment im Spiel existiert** (Feld `gesperrt` mit Grund bzw. `GESPERRTE_NAMEN`): alle vier Hai-Namen (Football), Feuer und Pech, Bisse und Gabel beim Wettessen, verätzter Rachen, Dornen (Takeshi), Ablenker und Schubsen (Schach). Freischalten: Disziplin in `nur` aufnehmen und aus `gesperrt` streichen.
+- **Gesperrt, bis der Moment im Spiel existiert** (Feld `gesperrt` mit Grund bzw. `GESPERRTE_NAMEN`): alle vier Hai-Namen (Football), Feuer und Pech, Bisse und Gabel beim Wettessen, verätzter Rachen, Dornen (Takeshi), Ablenker und Schubsen (Schach). Ebenso „Verätztes Auge“ (nirgends ein Säure-Moment), im Schach jede Augenverletzung durch Schlag oder Stich, im I-Spy durchstochenes Auge und zertrümmerte Augenhöhle. Freischalten: Disziplin in `nur` aufnehmen und aus `gesperrt` streichen.
 - **Für den Anschluss an die Arena:** `verletzungs-vorfaelle.ts` nennt je Disziplin Name, Auslöser und Stand (`ausloeserFuer`).
 - **Stempel:** `seasonState.verletzungsKatalog` (`lib/resolve/verletzungs-katalog.ts`), Standard `neu`, neue Spiele ab Saison 1, laufende ab dem nächsten gewerteten Spieltag; Rückweg `OLY_VERLETZUNG_KATALOG=alt`. Gebuchte Verletzungen behalten ihren Namen. Die Ausdauerverletzung bleibt unverändert.
 - **Wächter:** `tests/verletzungs-zuordnung.test.ts`.
