@@ -5,6 +5,7 @@
  *  2. Direkte Planer-Kaeufe im Kauffenster (`ai-transfer-window-session-service`) fragen die Einigungsregel, scheitern weich und buchen das Scheitern.
  * Ohne aktive Regel bleibt alles bit-gleich.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -77,13 +78,13 @@ describe("KI-Teams nutzen Selbstangebote", () => {
     const aus = rahmen(false, 0.5);
     expect(selbstAngebotAuslandFuer(aus.gs as never)).toBeUndefined();
     const roh = aus.frame.planInput.candidates.find((c) => c.playerId === aus.anbieter.id)!;
-    expect(roh.salary).toBe(Math.max(0, aus.anbieter.salaryDemand ?? aus.anbieter.displaySalary ?? 0));
+    expect(roh.salary).toBe(grundGehaltFuer(aus.gs as never, aus.anbieter as never) ?? aus.anbieter.displaySalary);
   });
 
   it("Planer: ein Abschlag von 1 (kein Rabatt) aendert nichts", () => {
     const eins = rahmen(true, 1);
     const roh = eins.frame.planInput.candidates.find((c) => c.playerId === eins.anbieter.id)!;
-    expect(roh.salary).toBe(Math.max(0, eins.anbieter.salaryDemand ?? eins.anbieter.displaySalary ?? 0));
+    expect(roh.salary).toBe(grundGehaltFuer(eins.gs as never, eins.anbieter as never) ?? eins.anbieter.displaySalary);
   });
 
   it("Direkter Planer-Kauf im Fenster: Einigung vor dem Kauf, Scheitern ohne Abbruch und im Buch", () => {

@@ -51,3 +51,25 @@ Drei Spieler von Death Peaches (Restvertrag 1): Käufer fanden sich bei Cold Ste
 - Fenster und Verkaufsseite zeigen Marktwert, Kaufpreis und genau zwei Wege: Spielervermittler und „Selbst verkaufen“ (mit „Verkaufswert heute“ und dem Knopf zur Transferliste). Eine Stelle: `VerkaufsWege.tsx`.
 - Mit Spielervermittler gibt es keinen Sofortverkauf ohne Käufer mehr. Im offenen Fenster führt `/api/transfermarkt/sell-vermittler` den Auftrag sofort aus.
 - Die KI nutzt in alten Spielständen den bisherigen Verkaufsweg weiter.
+
+## Verkaufswege (Stempel `verkaufsWege`, 22.12., nur neue Spiele, Rückweg `OLY_VERKAUFS_WEGE=alt`)
+
+**Chris, 22.12.:** „wenn ich jemanden wirklich loswerden will, ist es schön, wenn ich den Spielervermittler nehmen kann, weil der dann günstiger anbietet und ein paar Prozent selber noch nimmt, aber dann bin ich den wenigstens los. Und wenn ich noch unschlüssig bin … dann kann man es ja einfach probieren über die Transferliste. Es muss aber auch irgendwie einen Effekt haben mit der Transferliste.“ Dazu: nur 50 % vom Wert nach Gebühr will er nicht; der Betrag beim Beauftragen ist nur eine Schätzung; verhandeln muss möglich sein.
+
+Gilt nur zusammen mit `normalPreis`, für Mensch und KI gleich.
+
+**Letztes Vertragsjahr:** Der Verkaufswert fällt durch den auslaufenden Vertrag bis einschließlich Winterfenster nicht unter 65 % vom Marktwert (vorher 50 %). Nach Vermittler (94 %) und Gebühr bleiben so rund 56 %. Kaufpreis, Angebote und Verkauf lesen dieselbe Zahl, für Mensch, KI und Ausland, deshalb bringt Kaufen und Weiterverkaufen dadurch nichts. 
+**Überzählige:** Wer selbst anbietet (Verkaufsfenster, Liste, Vermittler), bekommt keinen Abschlag, nur weil der Spieler im Kader überzählig ist (`angebotenOhneDruck`, `lib/market/abloese-modell.ts`). Ausnahme: echte Geldnot des Klubs (Kassenlage „geldnot“, wie bei den Raten). Das letzte Vertragsjahr drückt weiter, siehe oben.
+
+| | Spielervermittler | Transferliste | Direkte Anfrage ohne Liste |
+|---|---|---|---|
+| Betrag | Schätzung 94 % vom Verkaufswert, Angebot 89 bis 99 % | 90 bis 100 %, gefragte Stars bis 110 % | wie bisher, meist über dem Marktwert |
+| Gebühr | 8 % nur bei Erfolg (netto rund 86 %) | keine | keine |
+| Chance | höher, das meiste beim ersten Fragen | etwa die Hälfte bis zwei Drittel davon, über die Spieltage verteilt | wie bisher |
+
+- **Chance** (`lib/market/verkaufs-chance.ts`, gezählt in `verkaufsChancen`): aus den Klubs unserer Ligen und im Ausland mit Bedarf und Geld; Breitenkäufe zählen wenig, Alter über 30 und teures Gehalt drücken. Höchstens 95 %.
+- **Gezeigt = gebucht:** je Spieler, Weg und Abschnitt (vor bzw. nach der Saisonmitte) ein fester Wurf; neu beauftragen oder neu laden würfelt nicht neu. Saat je Spiel im Stempel.
+- **Vermittler-Angebote** bei Klubs unserer Ligen lassen sich nachverhandeln (Gegenforderung), manchmal mit 2 Raten. Auslandsklubs: nur annehmen oder ablehnen.
+- **Liste:** mit der Regel die ganze Saison (vorher nur bis zur Mitte). Wessen Wurf nicht trifft, steht wie jeder andere am Markt; unaufgeforderte Angebote werden nicht weniger.
+- **Gebühr** (`vermittlerGebuehr` im Transferverlauf) ist schon von `netCashImpact` abgezogen und verlässt die Welt.
+

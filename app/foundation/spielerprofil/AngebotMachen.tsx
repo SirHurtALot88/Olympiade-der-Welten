@@ -295,7 +295,7 @@ export function AngebotMachen({
       const antwort = await weg.antworte(laufend.id, art);
       setMeldung(
         antwort.ok
-          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster, das Geld ist reserviert." : "Angebot abgelehnt." }
+          ? { ok: true, text: art === "gegen_annehmen" ? "Einverstanden. Der Wechsel läuft im nächsten Transferfenster." : "Angebot abgelehnt." }
           : { ok: false, text: ANLEGEN_GRUND[antwort.reason ?? ""] ?? vormerkGrundText(antwort.reason) },
       );
     } finally {

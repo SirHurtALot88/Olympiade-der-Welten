@@ -56,10 +56,14 @@ export type TransfermarktSellParams = {
    * (Restvertrag, Vorstand und Aufstellung laufen unveraendert). Nur der Ausfuehrungsweg der Vormerkung setzt ihn.
    */
   vermittlerPreis?: number;
+  /** VERKAUFSWEGE: Gebuehr des Spielervermittlers, geht vom Erloes ab. */
+  vermittlerGebuehr?: number;
   /** Stempel `vertragAufloesen`: der Knopf "Vertrag aufloesen" (jederzeit, ohne Kaeufer, auch ausserhalb der Fenster). */
   aufloesen?: boolean;
   /** ABLOESE-RATEN (21.12.): nur diese Anzahlung fliesst bei diesem Verkauf sofort in die Kasse, der Rest des Preises kommt als Raten (Ratenplan). */
   abloeseSofort?: number;
+  /** TRANSFER_GELD_SOFORT: genau der Verkauf, fuer den schon gezahlt wurde; jeder andere Weg ist fuer den Spieler gesperrt. Nie aus dem Client. */
+  vorabVollzug?: boolean;
 };
 
 /** Was die Aufloesung kostet. Ab Stempel `vertragAufloesen` mit Zahlungsweg: `sofort` aus der Kasse, sonst `raten` je Spielzeit (erste = die naechste gebuchte). */
