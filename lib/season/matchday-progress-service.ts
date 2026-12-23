@@ -8,7 +8,7 @@ import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
-import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
@@ -758,7 +758,8 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
   try {
     // Dynamisch und losgeloest: der KI-Lauf haengt am schweren Markt-Stack und dauert Minuten; der Spieltagswechsel wartet nicht.
-    void import("@/lib/ai/ai-preseason-background-service")
+    // Aus dem Rechen-Thread nie (er schreibt nicht): dann startet ihn `abschluss-nebenlauf.ts` nach dem Schreiben.
+    if (!istNurImSpeicher()) void import("@/lib/ai/ai-preseason-background-service")
       .then((modul) => modul.starteKiMittelFensterLaufImHintergrund({ saveId: save.saveId, persistence, logPrefix: "[matchday-advance]" }))
       .catch(() => undefined);
   } catch {

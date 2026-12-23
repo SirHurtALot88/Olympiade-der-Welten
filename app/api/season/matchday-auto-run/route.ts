@@ -7,6 +7,7 @@ import {
   runLocalMatchdayAutoRun,
   type MatchdayAutoRunParams,
 } from "@/lib/season/matchday-auto-run-service";
+import { planeAbschlussVorrechnen } from "@/lib/season/abschluss-nebenlauf";
 import { rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
@@ -161,6 +162,10 @@ export async function POST(request: Request) {
       );
     }
 
+    // Die Arena hat die letzte Disziplin gebucht, der Spieltag steht noch: den Abschluss schon waehrend des Ergebnisbilds rechnen.
+    if (result.executed === true && params.options?.advanceAfterCashApply === false && params.options.commitThroughSide === "d2") {
+      planeAbschlussVorrechnen({ saveId, seasonId });
+    }
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       action: "matchday_auto_run",

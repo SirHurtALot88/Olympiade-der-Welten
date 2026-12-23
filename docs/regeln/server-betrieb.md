@@ -206,6 +206,10 @@ aus, zieht per `docker pull`, setzt `:main` darauf und erzeugt den Container neu
 bis 20 Minuten, danach (oder bei „denied“, Paket privat) baut der Server einmal selbst; Fehlschlag höchstens stündlich neu. Rückfall:
 `OLY_DEPLOY_LEC_LOKAL_BAUEN=1` in `deploy/hetzner/.env`. Einmalig für Chris: Paket `lec-app` auf public stellen.
 
+## „Spieltag abschließen“ im Nebenlauf (23.12.)
+
+Nach dem Buchen der zweiten Disziplin rechnet der Server den Abschluss in einem eigenen Thread vor (`lib/season/abschluss-nebenlauf.ts`); geschrieben wird erst beim Klick und nur, wenn der Spielstand seither gleich ist, sonst wird neu gerechnet. Nicht zur Saisonmitte und am Saisonende. Rückweg `OLY_ABSCHLUSS_NEBENLAUF=aus`; `OLY_ABSCHLUSS_VORRECHNEN=aus` rechnet erst beim Klick. Unter 1500 MB freiem Speicher gilt der alte Weg (`OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB`). Fehler stehen als `[abschluss-nebenlauf]` im Server-Log. Wer im Abschluss neben dem Spielstand schreibt oder etwas im Hintergrund anstößt, muss `istNurImSpeicher()` beachten.
+
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 
 Dockers und Containerds Datenwurzel liegen seit 16.11. auf dem Hetzner-Volume (`/mnt/HC_Volume_106761772`); wer "no space left on device" sieht, prüft zuerst
