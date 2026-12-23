@@ -741,7 +741,8 @@ function buildSeasonSnapshotRecord(
       gameState.seasonState.wertungsSkalen?.seasonId === seasonId ? { ...gameState.seasonState.wertungsSkalen } : null,
     matchdayResults: structuredClone(seasonMatchdayResults),
     disciplineResults: structuredClone(seasonDisciplineResults),
-    playerDisciplinePerformances: structuredClone(seasonPlayerPerformances),
+    // Die Zusatzfelder des Reiters „Leistung“ (`erwartetePp`, `wertTeile`) gelten nur für die laufende Saison und wandern nicht ins Archiv.
+    playerDisciplinePerformances: structuredClone(seasonPlayerPerformances.map(({ erwartetePp: _ep, wertTeile: _wt, ...zeile }) => zeile)),
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
     playerPerformances: zeilenMitLigawechsel,
     ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),

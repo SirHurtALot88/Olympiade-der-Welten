@@ -2325,6 +2325,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   syncFoundationViewInUrl("homeV2");
                 }}
                 onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenBestenliste={() => onOpenLeagueLeaders("pps", { playerId: playerProfileData.playerId, playerName: playerProfileData.name })}
                 onOpenTeamTab={(teamId, tab) => {
                   foundationTeamsViewHostProps.onSelectTeam?.(teamId);
                   foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);

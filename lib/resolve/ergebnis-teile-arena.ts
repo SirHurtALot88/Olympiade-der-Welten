@@ -9,6 +9,7 @@ import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/a
 import { attributeImMotor } from "@/lib/lineups/echte-staerke";
 import { berechneSlotAufschlag, resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
+import type { EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
 import { schliesseErgebnisTeile, type ErgebnisTeile, type ErgebnisTeileSpieler } from "@/lib/resolve/ergebnis-teile";
 
 export type ArenaTeileEintrag = { playerId: string; slotIndex: number; injuryApplied?: boolean; mutatorHits?: number | null };
@@ -22,6 +23,8 @@ export function baueErgebnisTeileArena(input: {
   plaetze: number;
   eintraege: readonly ArenaTeileEintrag[];
   mitSpielern: boolean;
+  /** Füllt je Spieler die Werte für die Einsatzzeile (`einsatz-wert-teile.ts`). */
+  jeSpieler?: Map<string, EinsatzWertRoh>;
 }): ErgebnisTeile | null {
   const { gameState, teamId, disciplineId, matchdayId } = input;
   try {
@@ -68,6 +71,16 @@ export function baueErgebnisTeileArena(input: {
       verletzung += schritt("verletzung");
       rolle += aufschlag;
       gesamt += wert.arenaWert + aufschlag + mutator;
+      input.jeSpieler?.set(playerId, {
+        quelle: "arena",
+        eignung: wert.basis,
+        wert: wert.arenaWert + aufschlag + mutator,
+        form: schritt("form"),
+        karte: schritt("formkarte"),
+        kapitaen: kap,
+        verletzung: schritt("verletzung"),
+        rolle: aufschlag,
+      });
       spieler.push({
         playerId,
         form: schritt("form"),

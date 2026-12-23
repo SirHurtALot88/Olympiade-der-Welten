@@ -4177,6 +4177,36 @@ export type DisciplineResultRecord = {
   arenaAusfall?: ArenaAusfall | null;
 };
 
+/**
+ * ZERLEGUNG DES WETTKAMPFWERTS EINES EINSATZES (Reiter „Leistung“, Hover „So kamen die PP zustande“), beim Auflösen einmal gerechnet und
+ * beim Buchen mitgeschrieben (`lib/resolve/einsatz-wert-teile.ts`). Kurze Schlüssel, Nullwerte fehlen ganz (Spielstand-Größe). Der Rest
+ * (Moral, Mutator, Erschöpfung, Ausrüstung, Rundung) wird nicht gespeichert: er ist `w − Eignung − f − k − c − v − r`.
+ */
+export type EinsatzWertTeile = {
+  /** Eignung (Basis); fehlt, wenn sie gleich `baseValue` der Zeile ist. */
+  e?: number;
+  /** Wert im Wettkampf (Arena-Disziplin: Eingang in die Simulation samt Rolle; sonst `finalPlayerScore`). */
+  w: number;
+  /** Anteil Form in Punkten. */
+  f?: number;
+  /** Form (0..100) vor dem Spieltag. */
+  fv?: number;
+  /** Anteil Formkarte in Punkten. */
+  k?: number;
+  /** Summe der Kartenwerte der gespielten Formkarten. */
+  kw?: number;
+  /** Farbe der (größten) gespielten Formkarte. */
+  kf?: string;
+  /** 1 = Farbbonus (Klassenfarbe gleich Kartenfarbe). */
+  kb?: 1;
+  /** Anteil Kapitän in Punkten. */
+  c?: number;
+  /** Abzug wegen Verletzung in dieser Disziplin (≤ 0). */
+  v?: number;
+  /** Rollenpassung des Platzes. */
+  r?: number;
+};
+
 export type PlayerDisciplinePerformanceRecord = {
   id: string;
   matchdayResultId: string;
@@ -4212,6 +4242,13 @@ export type PlayerDisciplinePerformanceRecord = {
   isTop10: boolean;
   isMvpCandidate: boolean;
   storyWeight: number | null;
+  /**
+   * ERWARTETE PP dieses Einsatzes, beim Auflösen mit derselben Funktion gerechnet wie die Erwartung von Arena-HUD und Spielende
+   * (`erwartungImSpieltag`). Reine Anzeige; fehlt bei Zeilen ohne diese Rechnung (vor dem 22.12. gebucht, kein Motor-Spieltag).
+   */
+  erwartetePp?: number;
+  /** Zerlegung des Wettkampfwerts, s. `EinsatzWertTeile`. Fehlt bei älteren Zeilen. */
+  wertTeile?: EinsatzWertTeile;
   createdAt: string;
 };
 

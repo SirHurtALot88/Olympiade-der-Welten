@@ -96,8 +96,8 @@
 .spr .ew-kp button.is-li { text-align: left; }
 .spr .ew-kp button.is-mi { text-align: center; }
 .spr .ew-kp button.is-sort { color: var(--bc-tinte); }
-.spr button.is-sort::after { content: "▾"; font-size: 0.7em; }
-.spr button.is-sort.is-hoch::after { content: "▴"; }
+.spr .ew button.is-sort::after { content: "▾"; font-size: 0.7em; }
+.spr .ew button.is-sort.is-hoch::after { content: "▴"; }
 .spr .ew-z { flex: 1 1 0; min-height: 0; border-top: 1px solid rgba(244, 230, 196, 0.07); font-variant-numeric: tabular-nums; }
 .spr .ew-z > span { text-align: right; white-space: nowrap; min-width: 0; }
 .spr .ew-z > span.is-li { text-align: left; }

@@ -29,7 +29,10 @@ const T_DISZI = [
   await lies("app/foundation/spielerprofil/disziplinen/RechteTafeln.tsx"),
   await lies("lib/foundation/spielerprofil-disziplinen-modell.ts"),
 ].join("\n");
-const T_LEISTUNG = await lies("app/foundation/spielerprofil/TabLeistung.tsx");
+// Reiter „Leistung“ (22.12.): eigener Ordner, alle Bauteile zusammen.
+const T_LEISTUNG = (
+  await Promise.all(["TabLeistung", "EinsatzTabelle", "VerlaufTafel", "SeitenTafeln", "kacheln", "teile"].map((n) => lies(`app/foundation/spielerprofil/leistung/${n}.tsx`)))
+).join("\n");
 const T_ENTW = await lies("app/foundation/spielerprofil/TabEntwicklung.tsx");
 const T_VERTRAG = await lies("app/foundation/spielerprofil/TabVertrag.tsx");
 const T_KARRIERE = await lies("app/foundation/spielerprofil/TabKarriere.tsx");
@@ -89,7 +92,8 @@ describe("Spielerprofil-Seite (neu)", () => {
     expect(SEITE).toContain("modell.verletzung.text");
     expect(KURZ).toContain("modell.verletzung.text");
     expect(T_UEBERBLICK).toContain("spielerprofil-einsatz-verletzt");
-    expect(T_LEISTUNG).toContain("bestimmeEinsatzHinweis");
+    expect(T_LEISTUNG).toContain("verletzungFuerSpieltag");
+    expect(T_LEISTUNG).toContain("ausfallText");
     expect(MODELL).toContain("verletzt sich hier · × 50 %");
   });
 
@@ -98,7 +102,8 @@ describe("Spielerprofil-Seite (neu)", () => {
     expect(T_DISZI).toContain("Unter allen Aktiven");
     expect(T_DISZI).toContain("Die gestrichelte Linie trennt die Besten des Kaders vom Rest.");
     expect(MODELL).toContain("slice(0, 6)");
-    expect(T_LEISTUNG + T_UEBERBLICK).toContain("ppGesamtLigaRang");
+    // Leistung (22.12.): Rang der PP-Summe unter allen Spielern beider Ligen steht in der Kopf-Kachel.
+    expect(T_LEISTUNG).toContain("kopf.pp.rang");
   });
 
   it("PP-Skala: Ziellinie bei 5 nur als Markierung, die Werte sind die gebuchten", () => {
