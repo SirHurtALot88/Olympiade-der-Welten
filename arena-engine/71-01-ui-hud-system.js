@@ -135,6 +135,7 @@
           // fsLive.kickoff bleibt nach dem Anstoss als Objekt stehen (wird nie geleert): "gerade Kickoff" heisst phase==="kickoff".
           if(fsLive.phase==="kickoff")return {txt:"Kickoff",eng:false};
           const fb=fsLive.football; if(!fb)return null;
+          if(feldIsoCfg())return {txt:feldIsoDownText(fb),eng:fb.down>=3,weit:true}; // Iso-Ansicht: Down & Distance auf Deutsch (61-30)
           const ORD=["1st","2nd","3rd","4th"];
           const feld=fb.spot<=50?"OPP "+fb.spot:"OWN "+(100-fb.spot);
           return {txt:(ORD[fb.down-1]||fb.down+".")+" & "+fb.toGo+" · "+feld,eng:fb.down>=3};
@@ -434,6 +435,7 @@
     hudText(kopf,"zusatz",zus?zus.txt:"");
     hudKlasse(kopf,"zusatz","leer",!zus);
     hudKlasse(kopf,"zusatz","eng",!!(zus&&zus.eng));
+    hudKlasse(kopf,"zusatz","weit",!!(zus&&zus.weit));
     const ballSeite=d.ballbesitz?d.ballbesitz():null;
     hudKlasse(kopf,"ball0","an",ballSeite===0); hudKlasse(kopf,"ball1","an",ballSeite===1);
     const lauf=d.lauf?d.lauf():null;
