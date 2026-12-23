@@ -1,3 +1,4 @@
+import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { draftGehaltSpanneVon, startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
 import { draftGehaltSpanneAktivFuer } from "@/lib/resolve/draft-gehalt-spanne";
@@ -4022,6 +4023,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (activePlayer && !params.vorabVollzug && spielerSchonBezahlt(gameState, activePlayer.playerId)) blockingReasons.push(SCHON_VERKAUFT_GRUND);
   if (!player) blockingReasons.push("player_not_found");
   if (activePlayer && !params.vorabVollzug && istUnverkaeuflich(gameState, activePlayer.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
+  // WECHSELSPERRE (23.12.): gerade verlaengert. Aufloesen und vorher vereinbarte Wechsel bleiben frei.
+  const frisch = activePlayer && !params.vorabVollzug && !params.schonVereinbart && !params.aufloesen && !aufloesung ? frischVerlaengertGrund(gameState, activePlayer.playerId) : null;
+  if (frisch) blockingReasons.push(frisch);
   if (params.aufloesen && !aufloesenImmer) blockingReasons.push("aufloesung_nicht_moeglich");
   // Vertrag aufloesen geht jederzeit (Chris 22.12.); gesperrt nur, solange die Saisonwechsel-Buchung selbst laeuft.
   const fensterZu = params.aufloesen

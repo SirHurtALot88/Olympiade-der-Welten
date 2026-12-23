@@ -1,3 +1,4 @@
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
@@ -1295,7 +1296,7 @@ export async function buildAiTransfermarktSellPreview(params: AiSellPreviewParam
     }
 
     const allCandidates = roster
-      .filter((item) => !istUnverkaeuflich(context.gameState, item.player.id))
+      .filter((item) => !istUnverkaeuflich(context.gameState, item.player.id) && !istFrischVerlaengert(context.gameState, item.player.id))
       .map((item) =>
         buildCandidate(
           context,

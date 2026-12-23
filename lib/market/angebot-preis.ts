@@ -5,6 +5,7 @@
  * Abgabedruck senkt, nicht gelistet hebt ihn. „Nicht zu haben“ gibt es mit KB1b nach `kvSichtFuer`; ohne KB1b und fuer menschliche Teams
  * (die KI antwortet fuer sie nur mit Delegation) greift allein der Mindestkader. Rein (schreibt nichts).
  */
+import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
 import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/kaeufer-verfuegbarkeit";
@@ -22,7 +23,7 @@ import { gueltigerWunschpreis, istGelistet, listenEintragFuer } from "@/lib/mark
 
 export type VerkaeuferPreis =
   | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null }
-  | { ok: false; grund: "unverkaeuflich" | "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
+  | { ok: false; grund: FrischVerlaengertGrund | "unverkaeuflich" | "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
   gameState: GameState,
@@ -41,6 +42,8 @@ export function verkaeuferPreis(
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!rosterEntry || !spieler) return { ok: false, grund: "kein_preis" };
   if (istUnverkaeuflich(gameState, playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
+  const frischVerlaengert = frischVerlaengertGrund(gameState, playerId);
+  if (frischVerlaengert) return { ok: false, grund: frischVerlaengert };
   // VERKAEUFER_WICHTIGKEIT: wer auf der Transferliste steht, soll weg; fuer ihn gilt weder der Aufschlag noch die Aufhebung der Sperre.
   const wichtigZaehlt = mitWichtigkeit && !istGelistet(gameState, besitzerTeamId, rosterEntry.id);
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === besitzerTeamId).length;

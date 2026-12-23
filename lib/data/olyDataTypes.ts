@@ -3380,6 +3380,12 @@ export type RosterEntry = {
    * eine neue Unterschrift (Verlaengerung) ersetzt den Vertrag und damit den Eintrag.
    */
   handgeld?: { betrag: number; proJahr: number; laufzeit: number } | null;
+  /**
+   * WECHSELSPERRE NACH VERLAENGERUNG (23.12., `lib/market/verlaengert-sperre.ts`): bei der Verlaengerung gesetzt, sperrt Verkauf und
+   * Abwerben bis einschliesslich Winterfenster (`winter`) bzw. Fenster zum Saisonwechsel (`saisonwechsel`) der Saison `saison`.
+   * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
+   */
+  wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -5491,6 +5497,8 @@ export type SeasonState = {
   kiScoutZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_LOS (23.12., lib/resolve/sponsor-los.ts): Wechselliste der laufenden Saison; `saat` ist der Spiel-Schluessel der Sponsor-Ziehung. */
   sponsorLos?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; saat?: string } | null;
+  /** VERLAENGERT_SPERRE (23.12., lib/resolve/verlaengert-sperre.ts): Wechselliste der laufenden Saison. */
+  verlaengertSperre?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STARTPLATZ_LIGA (23.12., lib/resolve/startplatz-liga.ts): Wechselliste der laufenden Saison. */
   startplatzLiga?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADERGELD_OHNE_BAU (23.12., lib/resolve/kadergeld-ohne-bau.ts): Wechselliste der laufenden Saison. */

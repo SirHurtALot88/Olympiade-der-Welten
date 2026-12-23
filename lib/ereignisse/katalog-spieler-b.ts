@@ -2,6 +2,7 @@
  * SPIELER-EREIGNISSE, zweiter Teil (22.12.). Aufbau, Regeln und Helfer wie in `katalog-spieler.ts`; auch hier nur Typ-Importe aus `katalog.ts`.
  * Nicht gebaut: S13 Beiname (ein Beiname hat im Spiel noch keinen Ort) und S24 Ueber den Berg (das Leiden-System gibt es noch nicht).
  */
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
@@ -449,7 +450,7 @@ function beobachtet(ctx: EreignisKontext): { p: KaderSpieler; klub: string } | n
   const offen = new Set(auslandsAngebote(gameState).filter((a) => a.status === "offen").map((a) => a.playerId));
   const rang = (p: KaderSpieler) => (hatZug(p.player, ["mercenary", "ambitious"]) ? 1 : 0);
   const kandidaten = spielbereit(ctx)
-    .filter((p) => !offen.has(p.id) && !istUnverkaeuflich(gameState, p.id) && (rang(p) || wichtigkeitVon(gameState, teamId, p.id) === "star"))
+    .filter((p) => !offen.has(p.id) && !istUnverkaeuflich(gameState, p.id) && !istFrischVerlaengert(gameState, p.id) && (rang(p) || wichtigkeitVon(gameState, teamId, p.id) === "star"))
     .sort((a, b) => rang(b) - rang(a) || saat(`${ctx.saveId}|${ctx.seasonId}|${a.id}`) - saat(`${ctx.saveId}|${ctx.seasonId}|${b.id}`))
     .slice(0, 3);
   const treffer = sucheAuslandsKaeufer(gameState, kandidaten.map((p) => ({ playerId: p.id, preisMin: 0, preisMax: Number.MAX_SAFE_INTEGER })));
