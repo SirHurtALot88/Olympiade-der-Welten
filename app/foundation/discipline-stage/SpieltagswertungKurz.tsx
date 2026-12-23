@@ -6,6 +6,8 @@
  * Gegner und genau ein Weiter-Knopf oben. Reine Anzeige: Zahlen aus den Zeilen der Wertung (`baueWertungsZeilen`) und dem Spielstand.
  */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import "./spieltagswertung-kurz.css";
@@ -922,7 +924,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         if (!p) return [];
         const katalog = gameState.disciplines.find((d) => d.id === p.disciplineId);
         const name = katalog?.name ?? p.disciplineId;
-        return { id: p.disciplineId, name, slots: p.playerCount, siegPunkte: siegPunkteFuer(gameState, naechster.matchdayId, p.playerCount), farbe: BEREICH[katalog?.category ?? ""] ?? "var(--creme)", icon: getDisciplineIconSrc(p.disciplineId, name) };
+        return { id: p.disciplineId, name, slots: p.playerCount, siegPunkte: gebuchteSiegPunkte(gameState, naechster.matchdayId, p.disciplineId, p.playerCount), farbe: BEREICH[katalog?.category ?? ""] ?? "var(--creme)", icon: getDisciplineIconSrc(p.disciplineId, name) };
       })
     : [];
   const tafelC = (
@@ -1020,7 +1022,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   {d.name}
                 </b>
                 <span>
-                  {d.slots} gegen {d.slots} · {d.siegPunkte >= 3 ? <i>Sieg zählt 3</i> : `Sieg zählt ${d.siegPunkte}`}
+                  {d.slots} gegen {d.slots} · {d.siegPunkte === 3 ? <i>Sieg zählt 3</i> : `Sieg zählt ${formatPunkte(d.siegPunkte)}`}
                 </span>
               </div>
             ))}

@@ -9,6 +9,8 @@
  *  - Spielverlauf: Protokollzeilen des Motors als Eintraege mit Filter Hoehepunkte / Alles / Dein Team.
  */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
+
 export type SpielendeUrteil = {
   art: "sieg" | "niederlage" | "remis" | "platz" | "endstand";
   /** „Sieg“, „Niederlage“, „Unentschieden“, „Platz 2 von 4“ oder „Endstand“ (das gesteuerte Team ist nicht beteiligt). */
@@ -22,7 +24,7 @@ export type SpielendeUrteil = {
 };
 
 export function punkteWort(p: number): string {
-  return `${p > 0 ? "+" : ""}${p} ${p === 1 ? "Punkt" : "Punkte"}`;
+  return `${p > 0 ? "+" : ""}${formatPunkte(p)} ${p === 1 ? "Punkt" : "Punkte"}`;
 }
 
 /**

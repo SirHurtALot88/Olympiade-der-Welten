@@ -157,7 +157,7 @@ export function buildMiniDmPodGroups(teamIds: readonly string[], seed: string): 
   return pods;
 }
 
-function getMiniDmTeamPools(gameState: GameState): Array<{ tier: LeagueTier | null; teamIds: string[] }> {
+export function getMiniDmTeamPools(gameState: GameState): Array<{ tier: LeagueTier | null; teamIds: string[] }> {
   if (isLeagueSplitActive(gameState)) {
     return (["liga1", "liga2"] as const).map((tier) => ({ tier, teamIds: getLeagueTeamIds(gameState, tier) }));
   }

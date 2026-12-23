@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- lokale Wappen, Portraits und Icons, wie in den Blaettern des HUD */
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import "./arena-spielende.css";
@@ -1018,7 +1019,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
         <div>
           <small>Dieses Spiel</small>
           <b>
-            {eigenPunkte != null ? `${eigenPunkte > 0 ? "+" : ""}${eigenPunkte}` : "–"} <i>Pkt</i>
+            {eigenPunkte != null ? `${eigenPunkte > 0 ? "+" : ""}${formatPunkte(eigenPunkte)}` : "–"} <i>Pkt</i>
           </b>
           <em>
             {urteilWort} in Disziplin {nr}
@@ -1037,7 +1038,7 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
             {eigene ? `${eigene.platz}.` : "–"}
             {bewegung !== 0 ? <i className={bewegung > 0 ? "plus" : "minus"}> {bewegung > 0 ? "▲" : "▼"}{Math.abs(bewegung)}</i> : null}
           </b>
-          <em>{eigene ? `${eigene.jetzt} Pkt` : ""}</em>
+          <em>{eigene ? `${formatPunkte(eigene.jetzt)} Pkt` : ""}</em>
         </div>
       </div>
       <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
@@ -1064,8 +1065,8 @@ function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
                   <Wappen teamId={z.teamId} />
                   <b>{z.name}</b>
                 </span>
-                <span className="pk3">{z.jetzt}</span>
-                <span className={z.plus > 0 ? "plus" : "null"}>{z.plus > 0 ? `+${z.plus}` : "0"}</span>
+                <span className="pk3">{formatPunkte(z.jetzt)}</span>
+                <span className={z.plus > 0 ? "plus" : "null"}>{z.plus > 0 ? `+${formatPunkte(z.plus)}` : "0"}</span>
               </div>
             );
           })}

@@ -355,7 +355,7 @@ function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps
       titel={k.name}
       zeilen={[
         ...(plaetze != null ? ([["Plätze", String(plaetze)]] as Array<[ReactNode, ReactNode]>) : []),
-        ["Ein Sieg bringt", `${k.siegPunkte} Punkte`],
+        ["Ein Sieg bringt", `${formatPunkte(k.siegPunkte)} Punkte`],
         ["Deine Kaderstärke", k.rangEigen ? `Rang ${k.rangEigen} von ${n}` : "–"],
         ...(k.art === "duell" ? ([[`Kaderstärke ${gegnerName}`, k.rangGegner ? `Rang ${k.rangGegner} von ${n}` : "–"], ["Erwarteter Anteil", k.anteil != null ? `${de(k.anteil, 0)} %` : "–"]] as Array<[ReactNode, ReactNode]>) : []),
         ["Aufgestellt", spieler.length ? spieler.map((s) => s.name).join(", ") : "noch niemand"],
@@ -373,8 +373,8 @@ function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps
           <div className="hm-dn">
             <h4>{k.name}</h4>
             <span>
-              {plaetze != null ? <><b className={k.siegPunkte >= 3 ? "hm-drei" : ""} data-testid={plaetze >= 5 ? "hm-karte-gross" : undefined}>{plaetze} Plätze</b> · </> : null}
-              ein Sieg bringt {k.siegPunkte} Punkte
+              {plaetze != null ? <><b className={k.siegPunkte >= 3 && (plaetze ?? 0) >= 5 ? "hm-drei" : ""} data-testid={plaetze >= 5 ? "hm-karte-gross" : undefined}>{plaetze} Plätze</b> · </> : null}
+              ein Sieg bringt {formatPunkte(k.siegPunkte)} Punkte
             </span>
           </div>
           {k.papier ? <Chip ton={k.papier.ton === "plus" ? "gut" : k.papier.ton === "minus" ? "schlecht" : ""}>{k.papier.wort}</Chip> : <span />}

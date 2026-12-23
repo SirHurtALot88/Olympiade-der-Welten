@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPunkte } from "@/lib/standings/punkte-format";
 import type { ReactNode } from "react";
 
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
@@ -38,7 +39,7 @@ export type HoverKontext = {
   liga: string;
   /** Anzahl Teams im Spiel (Starter je Spieltag). */
   teams: number;
-  siegPunkte: (slots: number) => number;
+  siegPunkte: (slots: number, disciplineId?: string) => number;
 };
 
 const VERDECKT = "Ohne Scouting verdeckt.";
@@ -173,13 +174,13 @@ export function tipLaufbahn(k: HoverKontext, z: DisziplinZeile): TipInhalt {
 
 export function tipPlaetze(k: HoverKontext, z: DisziplinZeile): TipInhalt {
   if (z.plaetze == null) return null;
-  const punkte = k.siegPunkte(z.plaetze);
+  const punkte = k.siegPunkte(z.plaetze, z.id);
   return {
     titel: `${z.name}: ${z.plaetze} Plätze je Team`,
     zeilen: [
       { name: `Starter je Spieltag (${k.teams} Teams)`, wert: z.plaetze * k.teams },
-      { name: "Sieg bringt dem Team", wert: `${punkte} Punkte` },
+      { name: "Sieg bringt dem Team", wert: `${formatPunkte(punkte)} Punkte` },
     ],
-    fuss: punkte > 2 ? "Diese Disziplin zählt mehr und hat eine goldene Platzzahl." : undefined,
+    fuss: z.plaetze >= 5 && punkte > 2 ? "Diese Disziplin zählt mehr und hat eine goldene Platzzahl." : undefined,
   };
 }
