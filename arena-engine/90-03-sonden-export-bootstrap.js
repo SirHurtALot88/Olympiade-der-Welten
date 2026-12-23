@@ -420,6 +420,7 @@
     // <hash-aus>
     ...sondenSchachIso(),
     ...sondenHebenIso(),
+    ...sondenIspyIso(),
     // </hash-aus>
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
