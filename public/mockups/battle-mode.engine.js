@@ -41967,6 +41967,63 @@
     if(u.vizIspyFv!=null&&u.vizIspyFn!=null)return u.vizIspyFv+(u.vizIspyFn-u.vizIspyFv)*p;
     return u.vizIspyErfolg?p:Math.min(p,0.86);
   }
+  // NAMENSSCHILDER OHNE UEBERLAPPUNG (Chris 23.12.): frueher standen Name, Punkte und Zugzaehler fest 44/56/66 px unter jeder
+  // Figur und lagen ueber Nachbarn und Fundorten. Jetzt EIN Schild (Name, Punkte) je Figur, nach allen Figuren gezeichnet, an
+  // der ersten freien von sieben Stellen; sonst an der mit der kleinsten Ueberdeckung. Der Zugzaehler je Figur entfaellt (der
+  // Zug steht oben im Kasten und unten im Zugband). Die gewaehlte Stelle bleibt, solange sie frei ist (kein Flackern). Reine
+  // Anzeige: kein rr(), nichts am Teilnehmerobjekt (WeakMap).
+  // PUNKTE = Stand NACH der Enthuellung wie Bug und Ticker (stepBuehne() bucht dort auf u.summe, Opus-Review #1533); nur das
+  // "+N" ueber dem Kopf kommt erst im Ergebnis.
+  const ispySchildStelle=new WeakMap();
+  function ispySchilderZeichnen(art,schilder){
+    const belegt=[];
+    // Hindernisse: die Figuren selbst (Kopf bis Verweilbalken) und die Doppelmoebel samt Sternen und Skill-Zeile.
+    for(const s of schilder){
+      belegt.push({l:s.x-15,r:s.x+15,t:s.y-36,b:s.y+31,u:s.u});
+      // Lupe und Denkblase ueber dem Kopf: auch das eigene Schild bleibt darunter bzw. daneben.
+      const ph=s.u.vizPhase;
+      if(ph==="suchen"||ph==="gehen"||ph==="idle")belegt.push({l:s.x-14,r:s.x+14,t:s.y-(ph==="suchen"?76:52),b:s.y-36});
+    }
+    for(const [idx,f] of (art.fundorte||[]).entries()){
+      const p=ispyFundortXY((ISPY_VISUELLES_LAYOUT&&ISPY_VISUELLES_LAYOUT[idx])||f);
+      belegt.push({l:p.x-26,r:p.x+26,t:p.y-39,b:p.y+11});
+    }
+    const ueber=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+    ctx.save();
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+    for(const s of schilder){
+      const u=s.u, name=u.n.length>13?u.n.slice(0,12)+"…":u.n, pkt=String(u.summe)+" Pkt";
+      setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      const w=Math.max(ctx.measureText(name).width,ctx.measureText(pkt).width)+4, h=22;
+      // Stellen als [Mitte x, Oberkante y]: darunter, tiefer, rechts, links, unten rechts, unten links, ueber dem Kopf.
+      const stellen=[
+        [s.x,s.y+32],[s.x,s.y+50],[s.x+17+w/2,s.y-6],[s.x-17-w/2,s.y-6],
+        [s.x+w/2+4,s.y+32],[s.x-w/2-4,s.y+32],[s.x,s.y-100],
+      ];
+      const kasten=([cx,top])=>{
+        const mx=Math.max(w/2+2,Math.min(W-w/2-2,cx)), my=Math.max(2,Math.min(H-h-2,top));
+        return {l:mx-w/2,r:mx+w/2,t:my,b:my+h};
+      };
+      const deckung=k=>belegt.reduce((a,o)=>o.u===u?a:a+ueber(k,o),0);
+      let wahl=ispySchildStelle.get(u);
+      if(wahl==null||deckung(kasten(stellen[wahl]))>0){
+        let beste=Infinity; wahl=0;
+        for(let i=0;i<stellen.length;i++){
+          const d=deckung(kasten(stellen[i]));
+          if(d<beste){ beste=d; wahl=i; }
+          if(d===0)break;
+        }
+        ispySchildStelle.set(u,wahl);
+      }
+      const k=kasten(stellen[wahl]), mx=(k.l+k.r)/2;
+      belegt.push(k);
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+      ctx.strokeText(name,mx,k.t+6); ctx.fillStyle=s.c; ctx.fillText(name,mx,k.t+6);
+      setzeFont(ctx,"400 9px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      ctx.strokeText(pkt,mx,k.t+17); ctx.fillStyle="#dfe6ef"; ctx.fillText(pkt,mx,k.t+17);
+    }
+    ctx.restore();
+  }
   function zeichneSchatzsuche(art){
     if(!TEILNEHMER.length)return;
     ispyHalleAnwenden();
@@ -42007,6 +42064,7 @@
       }
       ctx.restore();
     }
+    const schilder=[];
     [0,1].forEach(side=>{
       const g=TEILNEHMER.filter(u=>u.side===side);
       const c=side===0?css("--home"):css("--away");
@@ -42125,23 +42183,11 @@
           }
         }
 
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        const schrift=(txt,dyN,farbe,groesse)=>{
-          setzeFont(ctx,"400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif");
-          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
-          ctx.strokeText(txt,x+dx,y+dy2+dyN); ctx.fillStyle=farbe; ctx.fillText(txt,x+dx,y+dy2+dyN);
-        };
-        // Opus-Review #1533: das Namensschild zeigt wie der Bug-Spielstand und der Ticker den Stand NACH der
-        // Enthuellung (stepBuehne() bucht r.punkte dort auf u.summe). Ein Abziehen bis zum Ergebnis haette Schild
-        // und Teamstand dauerhaft auseinanderlaufen lassen (und nach schnellDurch() falsche Punkte eingefroren);
-        // nur das "+N" ueber dem Kopf kommt erst im Ergebnis.
-        schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,44,c,9.5);
-        schrift(String(u.summe)+" Pkt",56,"#dfe6ef",9);
-        setzeFont(ctx,"400 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#8a93a3";
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.fillText((u.aktuell+1)+"/"+art.rundenN,x+dx,y+dy2+66);
+        // Name und Punkte kommen erst NACH allen Figuren (ispySchilderZeichnen), damit keine Figur ueber einem Schild liegt.
+        schilder.push({u,x:x+dx,y:y+dy2,c});
       });
     });
+    ispySchilderZeichnen(art,schilder);
 
     // ERGEBNIS-SCHWEBER ERST AM ENDE DES VERWEILENS (16.11.): der generische Schwebetext aus
     // stepBuehne() (floats, "+N") entsteht schon bei der Enthuellung, also bevor der Laeufer
@@ -64081,7 +64127,7 @@
       ctx.save(); ctx.globalAlpha=u.raus?0.45:1; ctx.fillStyle=farbe; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=1.5; ctx.lineJoin="round";
       ctx.beginPath(); ctx.moveTo(x-4.5,y-27); ctx.lineTo(x+4.5,y-27); ctx.lineTo(x,y-20); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
     }
-    if(u.seite===0&&!u.raus&&u.fertig==null){
+    if(u.seite===bahnEigeneSeite()&&!u.raus&&u.fertig==null){
       ctx.save(); ctx.strokeStyle=farbe; ctx.globalAlpha=0.9; ctx.lineWidth=2;
       ctx.beginPath(); ctx.ellipse(x,y+17,12,4.2,0,0,6.283); ctx.stroke(); ctx.restore();
     }
@@ -64128,6 +64174,46 @@
       *bauSkala(BAU[u.n]||BAU_STD);
     prop.zeichne(ctx,x-32*parcZ+hp.x*parcZ,y-46*parcZ+hp.y*parcZ,parcZ,
       parcRicht,u.vizZustand||"laufen",(u.id??0)+1);
+  }
+
+  // STARTFELD (23.12.): am Start stehen alle auf demselben Fleck, die Etiketten jedes Laeufers stapelten sich dort uebereinander
+  // und verdeckten die Figuren. Wer noch am Start steht, traegt deshalb kein eigenes Etikett; das eigene Team steht gesammelt in
+  // einer Tafel ueber dem Startplatz (Name, Plan, in Teamfarbe). Wer losgelaufen ist, bekommt sein Etikett wie gewohnt. Nur
+  // Anzeige, kein rr(), nichts am Laeuferobjekt.
+  const TAKESHI_START_ANTEIL=0.03;   // Anteil der Strecke, bis zu dem das Feld noch als Pulk am Start steht
+  function takeshiAmStart(u){
+    return !!BA().takeshi&&istRoute()&&u.fertig==null&&!u.raus&&u.pos<TAKESHI_START_ANTEIL;
+  }
+  function takeshiStartfeldZeichnen(amStart){
+    const seite=bahnEigeneSeite();
+    const eigene=amStart.filter(a=>a.u.seite===seite);
+    if(!eigene.length)return;
+    const titel="AM START · "+String((VEREIN[seite]&&VEREIN[seite].name)||"").toUpperCase(), titelFont="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.save();
+    const namen="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif", plan="400 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    const zeilen=eigene.map(a=>{
+      const n=a.u.n.length>13?a.u.n.slice(0,12)+"…":a.u.n, p=((BA().plaene)[a.u.plan]||{}).label||"";
+      setzeFont(ctx,namen); const wn=ctx.measureText(n).width;
+      setzeFont(ctx,plan); return {n,p,wn,w:wn+5+ctx.measureText(p).width};
+    });
+    const spalten=zeilen.length>3?2:1, je=Math.ceil(zeilen.length/spalten);
+    setzeFont(ctx,titelFont);
+    const sb=Math.max(...zeilen.map(z=>z.w))+12, bw=Math.max(sb*spalten+4,ctx.measureText(titel).width+14), bh=13+je*12+3;
+    let bx=Math.max(4,Math.min(...amStart.map(a=>a.x))-14), by=Math.min(...amStart.map(a=>a.y))-bh-44;
+    // Reicht der Platz ueber dem Pulk nicht (Kamera nah dran, oben liegt das Fortschrittsband), rueckt die Tafel rechts daneben.
+    const tr=ctx.getTransform(), oben=tr.d>0?(40-tr.f)/tr.d:4;
+    if(by<oben){ by=oben; bx=Math.max(...amStart.map(a=>a.x))+28; }
+    ctx.fillStyle="rgba(8,10,14,.78)"; ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillRect(bx,by,2,bh);
+    ctx.textAlign="left"; ctx.textBaseline="middle";
+    setzeFont(ctx,titelFont); ctx.fillStyle="#f2e9d8";
+    ctx.fillText(titel,bx+7,by+8);
+    zeilen.forEach((z,i)=>{
+      const x=bx+7+Math.floor(i/je)*sb, y=by+19+(i%je)*12;
+      setzeFont(ctx,namen); ctx.fillStyle=bahnSeitenFarbe(seite); ctx.fillText(z.n,x,y);
+      setzeFont(ctx,plan); ctx.fillStyle="#8795A9"; ctx.fillText(z.p,x+z.wn+5,y);
+    });
+    ctx.restore();
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): LESBARKEIT TAKESHI-POD (Welle 4, 22.11., s. zeichneSpurt()): der Fuehrende jedes Teams kommt in die Menge
@@ -87927,7 +88013,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
-    // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
+    // Team (`bahnEigeneSeite`), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
     // Teamfarbe ueber dem Kopf (Teamzugehoerigkeit bleibt lesbar), der Name steht weiter im Ticker und der Wertung.
     // Liest nur u.pos/u.seite/u.fertig/u.raus, schreibt nichts zurueck; Menge in WeakSet-freier Lokalvariable je Bild.
     const takeshiHaupt=new Set();
@@ -87940,6 +88026,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ga:ctx.globalAlpha,ta:ctx.textAlign,tb:ctx.textBaseline,lj:ctx.lineJoin,fi:ctx.filter});
     };
     const bahnTextMerkF=bahnTextMerk(true), bahnTextMerkS=bahnTextMerk(false);
+    const takeshiStartListe=[];   // Takeshi: wer noch am Start steht (takeshiStartfeldZeichnen, 61-04)
     // FOLGEKAMERA (Rework 16.11.): Startnummer = Platz in der Startreihenfolge, dieselbe Zaehlung wie die Chips der
     // Laeuferwahl (zeitfahrenFokusReihe). Wer nicht der Fokus ist, traegt im Bild nur dieses Namensschild.
     const zfNr=new Map();
@@ -88314,8 +88401,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nach der Laeuferschleife gezeichnet (`bahnSpaeteTexte`) -- sonst malte jeder spaeter
       // gezeichnete Laeufer (Nachbarbahn, Staffel-Wartereihe, Takeshi-Pulk) seinen Sprite ueber die
       // Etiketten der frueheren. Position, Schrift, Farbe, Kontur und Deckkraft sind unveraendert.
-      bahnTextAus=podLesbar&&u.seite!==0&&u.fertig==null&&!takeshiHaupt.has(u);
+      bahnTextAus=podLesbar&&u.seite!==bahnEigeneSeite()&&u.fertig==null&&!takeshiHaupt.has(u);
       if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);   // Takeshi-Pod: Marke/Bodenring (61-04)
+      if(takeshiAmStart(u)){ takeshiStartListe.push({u,x,y}); bahnTextAus=true; }   // am Start: gesammelt statt gestapelt
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
@@ -88410,7 +88498,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
     // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
     // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
-    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (`bahnEigeneSeite`), Fuehrende, Rest.
     // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
     // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
     // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
@@ -88428,7 +88516,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
         it.idx.push(i);
       }
-      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===bahnEigeneSeite()?1:(takeshiHaupt.has(u)?2:3));
       const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
       // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
       const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
@@ -88502,6 +88590,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       ctx.restore();
     }
+    if(takeshiStartListe.length)takeshiStartfeldZeichnen(takeshiStartListe);
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
@@ -105627,7 +105716,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // in diesem Rennen gar nicht laufen.
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen(kader.flat().map(p=>p&&p.n)); }catch(e){}
-    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat};
+    const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<pod.teams.length?pod.eigeneSeite:null;
+    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat, eigen};
     bfPodVereineSetzen(pod.teams);
     // Aufstellung, Formkarten und Persoenlichkeiten wirken nur beim Bau (setz/formVon/`pers` in
     // bauSpurt; stepSpurt liest keins davon, der Laeufer traegt `u.pers` selbst) — danach sofort
@@ -105653,6 +105743,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       Object.assign(persOf,persVorher);
     }
   }
+  // EIGENE SEITE IM BILD (23.12.): die Gruppenreihenfolge ist die der Buchung, das eigene Team steht oft NICHT vorn. Der Host nennt seine
+  // Seite (`eigeneSeite`); ohne sie (Duell, Sonden) bleibt es bei Seite 0. Nur fuer Zeichnung (Startfeld, Bodenring, Namen), nie fuer die Rechnung.
+  function bahnEigeneSeite(){ return bahnPodAnzeige&&bahnPodAnzeige.eigen!=null?bahnPodAnzeige.eigen:0; }
   function bahnPodAnzeigeAbbauen(){
     if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();

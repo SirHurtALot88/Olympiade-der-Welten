@@ -158,7 +158,8 @@
     // in diesem Rennen gar nicht laufen.
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen(kader.flat().map(p=>p&&p.n)); }catch(e){}
-    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat};
+    const eigen=Number.isInteger(pod.eigeneSeite)&&pod.eigeneSeite>=0&&pod.eigeneSeite<pod.teams.length?pod.eigeneSeite:null;
+    bahnPodAnzeige={kader, vereinSnap:bfPodVereinSchnappschuss(), saat:pod.saat, eigen};
     bfPodVereineSetzen(pod.teams);
     // Aufstellung, Formkarten und Persoenlichkeiten wirken nur beim Bau (setz/formVon/`pers` in
     // bauSpurt; stepSpurt liest keins davon, der Laeufer traegt `u.pers` selbst) — danach sofort
@@ -184,6 +185,9 @@
       Object.assign(persOf,persVorher);
     }
   }
+  // EIGENE SEITE IM BILD (23.12.): die Gruppenreihenfolge ist die der Buchung, das eigene Team steht oft NICHT vorn. Der Host nennt seine
+  // Seite (`eigeneSeite`); ohne sie (Duell, Sonden) bleibt es bei Seite 0. Nur fuer Zeichnung (Startfeld, Bodenring, Namen), nie fuer die Rechnung.
+  function bahnEigeneSeite(){ return bahnPodAnzeige&&bahnPodAnzeige.eigen!=null?bahnPodAnzeige.eigen:0; }
   function bahnPodAnzeigeAbbauen(){
     if(typeof sgzAnschlussAbbau==="function")sgzAnschlussAbbau();   // Staffel „Gross“: Zeichner, Rangturm und Vereinsnamen 4 bis 19 zurueck (84-03)
     bahnPodLeisteAus();

@@ -112,6 +112,15 @@ function Portrait({ src, name }: { src: string | null; name: string }) {
 /** Der EINE Hauptknopf (Leertaste) nach dem Spielende: Weiter zu Disziplin 2, Spieltagswertung oder (Mehrspieler) Bereit. */
 export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void }) {
   const a = weiterAnsicht(weiter);
+  // Solange dieser Knopf steht, sagt er selbst, dass gewertet wird; der Toast der Shell wuerde in der Vollflaeche die Kopfleiste
+  // verdecken (arena-hud-erlebnis.css).
+  useEffect(() => {
+    const wurzel = document.documentElement;
+    wurzel.dataset.olyArenaEndknopf = "1";
+    return () => {
+      delete wurzel.dataset.olyArenaEndknopf;
+    };
+  }, []);
   const klick = () => {
     if (a.gesperrt) return;
     if (a.aktion === "bereit") weiter?.onBereit?.();
