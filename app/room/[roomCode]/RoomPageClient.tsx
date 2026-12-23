@@ -348,7 +348,12 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
 
   const rahmenTitel = {
     h1: "Warteraum",
-    sub: <>Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</>,
+    sub:
+      state && state.multiplayerRoom.status !== "lobby" ? (
+        <>Das Spiel läuft. Hier siehst du, wer abgegeben hat, und kommst zurück ins Spiel.</>
+      ) : (
+        <>Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</>
+      ),
   };
 
   const verbindungTag = (
