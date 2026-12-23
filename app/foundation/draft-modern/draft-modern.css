@@ -447,6 +447,8 @@
 
 /* PR B: Auto-Pick als schmale Zeile unter der Kasse (Wunschliste und Kacheln entfallen, Mockup) */
 .drf .autopick-zeile { display: flex; justify-content: space-between; align-items: center; font-size: calc(.82 * var(--u)); color: var(--leise); flex: none; }
+.drf .autopick-zeile .schalter { cursor: pointer; }
+.drf .autopick-zeile .schalter:disabled { opacity: .45; cursor: default; }
 .drf #l-ich .fb { min-height: 0; }
 .drf #l-zug .zfuss { white-space: normal; }
 
@@ -551,3 +553,9 @@
   .drf #l-ich .kaderteil { order: 1; }
   .drf #l-ich .fb > .autopick-zeile { order: 2; }
 }
+
+/* 23.12. (Generalprobe zu zweit): Name und Klassen-Schildchen füllten die Zeile randlos und lagen auf der Trennlinie darüber. */
+.drf .db .mz .nm { gap: 0; }
+.drf .db .mz .nm > b { line-height: 1.12; }
+.drf .db .mz .nm > small { line-height: 1.1; }
+.drf .db .mz .nm > small [data-testid="klasse-farbe"] { line-height: 1.15 !important; }

@@ -63,6 +63,25 @@ export type DraftAktionen = {
   autoPick: (an: boolean, zielTeamId?: string) => Promise<void>;
 };
 
+/** Im Nachzug gibt es keinen Zug: dort füllt der Schalter die Pflichtplätze sofort (23.12.) und ist aus, wenn keiner fehlt. */
+function AutoPickZeile({ mein, minKader, imNachzug, onSchalte }: { mein: NonNullable<DraftKontext["ansicht"]["mein"]>; minKader: number; imNachzug: boolean; onSchalte: (an: boolean) => void }) {
+  const fehlt = Math.max(0, minKader - mein.kader);
+  const gesperrt = imNachzug && !mein.autoPick && fehlt === 0;
+  const titel = !imNachzug
+    ? "An: bist du dran, pickt dein GM für dich."
+    : fehlt > 0
+      ? `An: dein GM füllt die ${fehlt} fehlenden Pflichtplätze.`
+      : "Alle Pflichtplätze sind voll.";
+  return (
+    <div className="autopick-zeile">
+      <span title={titel}>{imNachzug && fehlt > 0 ? "Auto-Pick: Pflichtplätze füllen" : "Auto-Pick"}</span>
+      <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} disabled={gesperrt} onClick={() => onSchalte(!mein.autoPick)} title={titel} data-testid="draft-autopick">
+        <i />
+      </button>
+    </div>
+  );
+}
+
 /**
  * „Nicht picken?“ (UX 19.11., Mockup `ux-draft-markt-19-11.html`): drei beschriftete Wege unter dem Pick-Knopf, jeder mit einer
  * Zeile Folge. Gesperrt wird STRIKT nach `darfAuslassen`/`darfFertig`/`darfUeberspringen` der Sicht (die Route rechnet; die Seite
@@ -1171,12 +1190,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
         </div>
         <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
         <GehaltsBudgetBlock gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={z && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
-        <div className="autopick-zeile">
-          <span title="An: bist du dran, pickt dein GM für dich.">Auto-Pick</span>
-          <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} onClick={() => void aktionen.autoPick(!mein.autoPick)} title="An: bist du dran, pickt dein GM für dich." data-testid="draft-autopick">
-            <i />
-          </button>
-        </div>
+        <AutoPickZeile mein={mein} minKader={a.regeln.minKader} imNachzug={a.status === "nachzug" || mein.status === "nachzug"} onSchalte={(an) => void aktionen.autoPick(an)} />
       </div>
     </section>
   );
