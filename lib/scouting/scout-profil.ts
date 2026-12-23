@@ -8,6 +8,7 @@
  *
  * Nur Server (braucht die Attributbögen aller Spieler; der Browser bekommt fertige Ansichten, `scout-plan-ansicht.ts`).
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import type { GameState, Player, ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
@@ -90,7 +91,7 @@ export function scoutMarktwertAnzeige(gameState: GameState, player: Player, stuf
 
 /** Gehalt fremder Spieler als Spanne (Chris, 22.12.), nach derselben Rechnung wie der Marktwert. */
 export function scoutGehaltAnzeige(gameState: GameState, player: Player, stufe: number): MwAnzeige {
-  const gehalt = player.salaryDemand ?? 0;
+  const gehalt = grundGehaltFuer(gameState, player) ?? 0;
   if (isScoutingNebelAus(gameState)) return marktwertAnzeigeVon(gehalt);
   return marktwertAnzeigeVon(gehalt, `${player.id}:gehalt`, { exakt: false, stufe, alter: alterVonSpieler(gameState as never, player.id) });
 }

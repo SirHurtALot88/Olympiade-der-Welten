@@ -12,6 +12,7 @@ import { VerhandlungsFenster } from "@/app/foundation/spielerprofil/Verhandlungs
 import type { AngebotWeg } from "@/app/foundation/spielerprofil/TabVertrag";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { auslandDirektkaufMoeglich, auslandVertragVon } from "@/lib/market/ausland-direktkauf";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 
@@ -19,7 +20,11 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 export function brauchtKlubVerhandlung(gameState: GameState | null | undefined, weg: AngebotWeg | null | undefined, playerId: string): boolean {
   if (!gameState || !weg?.meinTeamId) return false;
   if (angebotVorgangFuer(gameState, gameState.matchdayState?.matchdayId ?? null) !== "neu") return false;
-  return gameState.rosters.some((entry) => entry.playerId === playerId && entry.teamId !== weg.meinTeamId);
+  // Auch ein Klub im Ausland ist ein Klub: seine Spieler stehen nicht in `rosters`, verhandelt wird trotzdem mit ihm.
+  return (
+    gameState.rosters.some((entry) => entry.playerId === playerId && entry.teamId !== weg.meinTeamId) ||
+    (auslandDirektkaufMoeglich(gameState) && auslandVertragVon(gameState, playerId) != null)
+  );
 }
 
 function Fenster({ data, gameState, weg, onZu }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg; onZu: () => void }) {

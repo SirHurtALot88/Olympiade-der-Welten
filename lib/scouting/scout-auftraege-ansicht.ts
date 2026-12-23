@@ -7,6 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
@@ -421,7 +422,7 @@ function fundZeile(gameState: GameState, teamId: string, auftrag: ScoutAuftrag, 
     ziele: scoutZielAnzeigen(gameState, teamId, auftrag, player).map((ziel) => zielZeile(gameState, ziel)),
     marktwert: marktwertSichtVon(gameState, teamId, player).von,
     marktwertText: marktwertSichtText(marktwertSichtVon(gameState, teamId, player)),
-    gehalt: player.salaryDemand ?? null,
+    gehalt: grundGehaltFuer(gameState, player),
     note: fund.note,
     vergeben: vergeben.has(player.id),
     teamName: teamNameDesSpielers(gameState, player.id),

@@ -682,6 +682,15 @@
       "inhalt": "Breaking: isometrischer Kerker (Paar mit Geraet in der Faust, Bank, Tafel), Standard, Rueckweg ?breaking=alt bzw. localStorage olyBreakingIso=0; nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-12-tennis-iso-court.js",
+      "anker": "  // <hash-aus> TENNIS ISO-COURT",
+      "davor": 0,
+      "disziplinen": [
+        "tennis"
+      ],
+      "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
