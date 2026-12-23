@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Karriereseite im Spielerprofil · Neuentwurf 23.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Karriere" im Spielerprofil, Neuentwurf nach Chris' Kritik vom 23.12.
+  ?fall=viele (Standard) | erste     neun Saisons oder erste Saison, Spieltag 4
+  ?grafik=pp|rang|staerke|mw
+  Alle Zahlen sind Beispielwerte (der Fall „erste" folgt Chris' Bildschirm vom 23.12.). Doku: docs/design/karriereseite-23-12.md
+-->
+<style>
+@font-face { font-family: "RaniraSeason"; src: url("../fonts/ranira-bold-italic.otf") format("opentype"); font-weight: 700; font-style: italic; }
+@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+:root {
+  --schrift-haus: "RaniraSeason", Georgia, serif; --schrift-zahl: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --creme: #f4e6c4; --gold: #f0c35a; --tinte: #eef2f8; --leise: #9aa7ba; --stumm: #7a869c;
+  --linie: rgba(244,230,196,.13); --linie-2: rgba(244,230,196,.3);
+  --grund: #0a0d14; --tafel: #10151f; --tafel-2: #151b27;
+  --stufe-blau: #5cd0ff; --stufe-gruen: #62d394; --stufe-gelb: #f0dc50; --stufe-orange: #f79a3e; --stufe-rot: #ee4540; --stufe-dunkel: #0a0e15;
+  --pow: #e8695c; --spe: #5fcf8f; --men: #62a6ec; --soc: #f0c35a;
+  --m-gold: #f2c94c; --m-silber: #c9d3df; --m-bronze: #d08a4e;
+}
+* { box-sizing: border-box; }
+html { font-size: calc(100vw / 120); }
+body { margin: 0; height: 100vh; overflow: hidden; background: var(--grund); color: var(--tinte); font-family: var(--schrift-zahl); font-weight: 500; font-size: 1rem; line-height: 1.2; }
+.app { display: grid; grid-template-columns: 4rem 1fr; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+.rail { grid-row: 1 / 3; border-right: 1px solid var(--linie); background: #0c1018; display: flex; flex-direction: column; align-items: center; gap: 1.05rem; padding-top: .7rem; }
+.rail b { width: 2.6rem; height: 2.6rem; border-radius: .5rem; background: url("../team-logos/W-D.jpg") center/cover; margin-bottom: .6rem; }
+.rail i { width: 1.25rem; height: 1.25rem; border-radius: .3rem; border: 1.5px solid #46506a; }
+.rail i.an { border-color: var(--gold); background: rgba(240,195,90,.2); }
+.top { display: flex; align-items: center; gap: 1.4rem; padding: 2rem 1.2rem .9rem 1.8rem; border-bottom: 1px solid var(--linie); }
+.top h1 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 2.3rem; line-height: .9; color: var(--tinte); }
+.top h1 small { display: block; font-family: var(--schrift-zahl); font-style: normal; font-size: .72rem; line-height: 1; margin-bottom: .3rem; letter-spacing: .14em; color: var(--gold); font-weight: 700; }
+.reiter { display: flex; gap: 1rem; font-weight: 600; letter-spacing: .06em; font-size: .92rem; color: var(--leise); text-transform: uppercase; margin-left: auto; }
+.reiter span.an { color: var(--tinte); border-bottom: 2px solid var(--gold); padding-bottom: .3rem; }
+.blatt { display: flex; align-items: center; gap: .5rem; color: var(--tinte); font-size: .9rem; margin-left: 1rem; }
+.blatt i { width: 1.7rem; height: 1.7rem; border: 1px solid var(--linie-2); border-radius: .35rem; display: grid; place-items: center; font-style: normal; color: var(--leise); }
+.top .rest { display: flex; gap: .7rem; align-items: center; margin-left: .6rem; }
+.kach { border: 1px solid var(--linie); border-radius: .45rem; padding: .35rem .8rem; font-size: .68rem; letter-spacing: .12em; color: var(--leise); text-transform: uppercase; }
+.kach b { display: block; font-size: 1.15rem; color: var(--tinte); letter-spacing: 0; }
+.weiter { background: var(--gold); color: #1a1408; font-weight: 700; letter-spacing: .08em; padding: .7rem 1.5rem; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); font-size: .95rem; }
+
+.seite { margin: .7rem .8rem .8rem; padding: .9rem; border-radius: .8rem; background: #1b1f29; display: grid; gap: .7rem; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); }
+.tafel { background: var(--tafel); border: 1px solid var(--linie); border-radius: .55rem; padding: .65rem .9rem .7rem; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.tafel > header { display: flex; align-items: baseline; gap: .7rem; margin-bottom: .45rem; flex: none; }
+.tafel h2 { margin: 0; white-space: nowrap; font-family: var(--schrift-haus); font-style: italic; font-size: 1.3rem; color: var(--creme); }
+.tafel header small { color: var(--leise); font-size: .85rem; white-space: nowrap; }
+.schild { margin-left: auto; border: 1px solid var(--linie-2); border-radius: .25rem; font-size: .62rem; font-weight: 700; letter-spacing: .12em; padding: .12rem .45rem; color: var(--creme); text-transform: uppercase; white-space: nowrap; }
+.ul { font-size: .64rem; letter-spacing: .16em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.t { font-variant-numeric: tabular-nums; }
+
+/* Kopf: wer, dann die Stationen als Weg. Keine Zähler, die stehen in der Tabelle. */
+.kopf { background: var(--tafel); border: 1px solid var(--linie); border-radius: .55rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.2rem; padding: .6rem .9rem; align-items: stretch; }
+.wer { display: flex; gap: .9rem; align-items: center; padding-right: 1.2rem; border-right: 1px solid var(--linie); }
+.wer .bild { width: 4.6rem; height: 4.6rem; border-radius: .5rem; background: url("../portraits-1024/amber.webp") center 12%/cover; border: 1px solid var(--linie-2); }
+.wer h3 { margin: 0; font-family: var(--schrift-haus); font-style: italic; font-size: 2.1rem; line-height: 1; color: var(--tinte); }
+.wer p { margin: .35rem 0 0; color: var(--leise); font-size: .95rem; display: flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.klasse { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid #62d394; color: #62d394; border-radius: 1rem; padding: .05rem .6rem .05rem .3rem; font-weight: 700; font-size: .8rem; letter-spacing: .08em; }
+.klasse img { width: 1.1rem; height: 1.1rem; }
+.weg { display: flex; align-items: stretch; gap: .45rem; min-width: 0; }
+.weg > .pf { align-self: center; color: var(--stumm); font-size: 1.3rem; }
+.stn { border: 1px solid var(--linie); border-radius: .4rem; padding: .4rem .8rem; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.stn.jetzt { border-color: rgba(240,195,90,.55); background: rgba(240,195,90,.06); }
+.stn .w { display: flex; align-items: center; gap: .5rem; font-size: 1.45rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.stn .w img { width: 1.7rem; height: 1.7rem; border-radius: .25rem; }
+.stn .u { color: var(--leise); font-size: .88rem; white-space: nowrap; display: flex; gap: .9rem; }
+.stn .u b { color: var(--tinte); font-weight: 600; }
+.stn.frei { border-style: dashed; justify-content: center; color: var(--leise); }
+.stn.frei .w { font-size: 1.1rem; font-weight: 600; color: var(--leise); }
+.neben { border: 1px solid var(--linie); border-radius: .4rem; padding: .4rem .8rem; display: flex; flex-direction: column; justify-content: space-between; }
+.neben .w { font-size: 1.45rem; font-weight: 700; line-height: 1; white-space: nowrap; display: flex; gap: .9rem; align-items: baseline; }
+.neben .w small { font-size: .85rem; font-weight: 500; color: var(--leise); margin-left: .25rem; }
+
+/* Kästchen nach Farbkonzept (FM-Art) */
+.wk { display: inline-flex; align-items: center; justify-content: center; min-width: 2.3em; height: 1.4em; padding: 0 .35em; border-radius: .22em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; border: 1.5px solid transparent; }
+.wk.s1 { background: var(--stufe-blau); color: var(--stufe-dunkel); }
+.wk.s2 { background: var(--stufe-gruen); color: var(--stufe-dunkel); }
+.wk.s3 { border-color: var(--stufe-gruen); color: var(--stufe-gruen); background: rgba(98,211,148,.12); }
+.wk.s4 { color: var(--stufe-gelb); }
+.wk.s5 { border-color: var(--stufe-orange); color: var(--stufe-orange); background: rgba(247,154,62,.1); }
+.wk.s6 { background: var(--stufe-orange); color: var(--stufe-dunkel); }
+.wk.s7 { background: var(--stufe-rot); color: var(--stufe-dunkel); }
+.auf { color: var(--stufe-gruen); } .ab { color: var(--stufe-rot); } .null { color: var(--stumm); }
+.dl { font-size: .76em; font-weight: 600; margin-left: .3em; white-space: nowrap; }
+
+/* Saisontabelle */
+.st { display: grid; flex: 1; min-height: 0; align-content: start; font-size: 1rem; }
+.st > div { display: contents; }
+.st .gr > span { grid-column: span var(--n); border-bottom: 1px solid var(--linie-2); padding: 0 .3rem .2rem; margin: 0 .15rem; text-align: center; }
+.st .gr > span.leer { border: 0; }
+.st .kp > span { padding: .4rem .3rem .3rem; color: var(--leise); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-align: right; cursor: pointer; white-space: nowrap; display: flex; align-items: flex-end; justify-content: flex-end; gap: .15rem; user-select: none; }
+.st .kp > span.li, .st .z > span.li { text-align: left; justify-content: flex-start; }
+.st .kp > span.mi, .st .z > span.mi { text-align: center; justify-content: center; }
+.st .kp > span svg { width: 1rem; height: 1rem; }
+.st .kp > span.sort { color: var(--tinte); }
+.st .kp > span.sort::after { content: "▾"; font-size: .7em; }
+.st .kp > span.sort.hoch::after { content: "▴"; }
+.st .z > span { padding: 0 .3rem; height: 1.92rem; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; }
+.st .z > span.lk { border-top-color: transparent; padding: 0; }
+.st .z.aktiv > span { background: rgba(240,195,90,.07); }
+.st .z.aktiv > span:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+.st .z.summe > span { border-top: 1px solid var(--linie-2); font-weight: 700; background: rgba(244,230,196,.04); }
+.st .z.schnitt > span { color: var(--leise); }
+.st .z small { color: var(--leise); font-size: .78em; margin-left: .3em; }
+.st .z .lauf { color: var(--gold); font-size: .72em; margin-left: .35em; font-weight: 600; }
+.st .z img.wp { width: 1.35rem; height: 1.35rem; border-radius: .2rem; margin-right: .45rem; flex: none; }
+.st .z img.di { width: 1.25rem; height: 1.25rem; margin-right: .35rem; filter: brightness(1.5); flex: none; }
+.st .z img.em { width: 1.5rem; height: 1.5rem; margin: 0 .05rem; flex: none; }
+.st .z .best { text-decoration: underline; text-decoration-color: var(--creme); text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.st .z .nix { color: #4c566b; }
+.st .z .kreuz { color: var(--stufe-rot); font-weight: 700; margin-right: .3em; }
+.kt { display: inline-block; width: .55em; height: .8em; border-radius: .1em; margin: 0 .12em 0 .3em; vertical-align: -.05em; }
+.kt.g { background: #e8c547; } .kt.z { background: #e8913b; } .kt.r { background: #e5604d; }
+.ach { display: inline-block; width: .22rem; height: .8rem; border-radius: .1rem; margin-right: .3rem; }
+
+/* unten: zwei Anordnungen aus denselben Tafeln */
+.unten { display: grid; gap: .7rem; min-height: 0; }
+.unten.breit { grid-template-columns: 1.5fr 1.36fr 1.16fr .88fr; }
+.unten.breit.ohne-v { grid-template-columns: 1.5fr 1.36fr 1.7fr; }
+.unten.hoch { grid-template-columns: 29rem minmax(0, 1fr); grid-template-rows: 15.5rem minmax(0, 1fr); }
+.unten.hoch .t-diszi { grid-row: 1 / 3; }
+.unten.hoch.mit-v { grid-template-columns: 29rem minmax(0, 1fr) 21rem; }
+.unten.hoch.mit-v .t-verlauf { grid-column: 2 / 4; }
+
+/* Verlauf: Zeitstrahl über die ganze Laufbahn */
+.chips { display: flex; gap: .3rem; margin-left: auto; }
+.chips span { white-space: nowrap; border: 1px solid var(--linie); border-radius: 1rem; padding: .08rem .6rem; font-size: .78rem; color: var(--leise); font-weight: 600; cursor: pointer; }
+.chips span.an { border-color: var(--gold); color: var(--gold); background: rgba(240,195,90,.1); }
+.zs { flex: 1; min-height: 0; display: grid; grid-template-columns: 2.1rem repeat(var(--n), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto auto; column-gap: .25rem; }
+.zs .achse { grid-column: 1; grid-row: 1; position: relative; }
+.zs .achse span { position: absolute; right: .2rem; transform: translateY(50%); font-size: .72rem; color: var(--stumm); }
+.zs .feld { grid-column: 2 / -1; grid-row: 1; position: relative; }
+.zs .feld i { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(244,230,196,.09); }
+.zs .s { grid-row: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; position: relative; z-index: 1; }
+.zs .s .balken { width: 72%; max-width: 3.2rem; border-radius: .25rem .25rem 0 0; min-height: 2px; }
+.zs .s .geist { width: 72%; max-width: 3.2rem; border: 1px dashed rgba(240,195,90,.7); border-bottom: 0; border-radius: .25rem .25rem 0 0; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.zs .s .geist .balken { width: 100%; max-width: none; border-radius: 0; }
+.zs .s .geist em { position: absolute; left: 100%; top: -.45rem; font-style: normal; font-size: .72rem; color: var(--gold); white-space: nowrap; padding-left: .35rem; line-height: 1; }
+.zs .s .geist em b { display: block; font-size: .95rem; margin-top: .1rem; }
+.zs .wp { grid-row: 2; display: grid; place-items: center; height: 1.5rem; }
+.zs .wp img { width: 1.05rem; height: 1.05rem; border-radius: .15rem; }
+.zs .wp.vertrag { border-top: 2px dashed rgba(240,195,90,.6); height: 0; margin-top: .75rem; align-self: start; }
+.zs .ph { grid-row: 3; height: 1.25rem; display: flex; align-items: center; padding: 0 .5rem; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; border-radius: .2rem; margin: 0 -.06rem; }
+.zs .ph.wa { background: rgba(98,211,148,.2); color: var(--stufe-gruen); }
+.zs .ph.ho { background: rgba(92,208,255,.18); color: var(--stufe-blau); }
+.zs .ph.ab { background: repeating-linear-gradient(135deg, rgba(238,69,64,.22) 0 .35rem, rgba(238,69,64,.1) .35rem .7rem); color: #ff8d86; }
+.zs .lab { grid-row: 4; text-align: center; font-size: .8rem; color: var(--stumm); padding-top: .25rem; white-space: nowrap; line-height: 1.1; }
+.zs .lab b { display: block; color: var(--tinte); font-weight: 700; font-size: .88rem; }
+.zs .lab.vor b { color: var(--stumm); font-weight: 600; }
+.zs .lab.heute b { color: var(--gold); }
+.zs .ende { grid-row: 2; align-self: start; margin-top: .1rem; font-size: .72rem; color: var(--gold); white-space: nowrap; text-align: right; padding-right: .2rem; pointer-events: none; }
+
+/* Disziplinen der Laufbahn */
+.rolle { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; margin-right: -.4rem; padding-right: .4rem; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr) 2.7rem 1.9rem 1.9rem 1.9rem 2.8rem 3.7rem 3rem 3.5rem; font-size: .98rem; align-content: start; }
+.unten.hoch .rolle { overflow: hidden; display: flex; }
+.unten.hoch .dt { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); }
+.dt > div { display: contents; }
+.dt .kp > span { color: var(--leise); font-size: .76rem; font-weight: 600; text-align: right; padding: 0 .3rem .3rem; display: flex; justify-content: flex-end; align-items: flex-end; cursor: pointer; white-space: nowrap; position: sticky; top: 0; background: var(--tafel); z-index: 2; }
+.dt .kp > span:first-child, .dt .z > span:first-child { justify-content: flex-start; }
+.dt .kp svg { width: .95rem; height: .95rem; }
+.dt .kp > span.sort { color: var(--tinte); }
+.dt .kp > span.sort::after { content: "▾"; font-size: .7em; }
+.dt .z > span { min-height: 1.72rem; display: flex; align-items: center; justify-content: flex-end; padding: 0 .3rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; }
+.dt .z img { width: 1.2rem; height: 1.2rem; margin-right: .4rem; filter: brightness(1.5); }
+.dt .z.offen > span { color: #5d6880; }
+.dt .z.offen img { filter: grayscale(1) brightness(.9); opacity: .45; }
+.dt .nix { color: #4c566b; }
+.dt .tr > span { grid-column: 1 / -1; display: flex; align-items: flex-end; padding: .45rem .3rem .25rem; border-top: 1px solid var(--linie-2); min-height: 1.72rem; }
+
+/* Awards: die gebauten Symbole */
+.aw { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
+.regal { display: grid; grid-template-columns: repeat(var(--sp), minmax(0, 1fr)); gap: .4rem; align-content: start; }
+.ak { border: 1px solid rgba(242,201,76,.38); background: rgba(242,201,76,.05); border-radius: .45rem; padding: .35rem .3rem .4rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; position: relative; }
+.ak img, .ak svg { width: 3rem; height: 3rem; }
+.ak .n { font-weight: 700; font-size: .84rem; line-height: 1.05; margin-top: .2rem; min-height: 1.8rem; display: flex; align-items: center; }
+.ak .wann { font-size: .76rem; margin-top: .1rem; display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; font-weight: 600; }
+.ak .wann .gold { color: var(--m-gold); } .ak .wann .silber { color: var(--m-silber); } .ak .wann .bronze { color: var(--m-bronze); }
+.ak .mal { position: absolute; top: .25rem; right: .35rem; font-weight: 700; font-size: .95rem; color: var(--creme); }
+.ak.offen { border-color: var(--linie); border-style: dashed; background: none; }
+.ak.offen img { filter: grayscale(1) brightness(.8); opacity: .5; }
+.ak.offen .n { color: var(--stumm); font-weight: 600; }
+.noch { display: flex; align-items: center; gap: .26rem; flex-wrap: wrap; margin-top: auto; padding-top: .4rem; border-top: 1px solid var(--linie); }
+.noch .ul { flex-basis: 100%; margin-bottom: .1rem; }
+.noch img { width: 1.4rem; height: 1.4rem; filter: grayscale(1) brightness(.8); opacity: .5; }
+.unten.hoch .ak img, .unten.hoch .ak svg { width: 5rem; height: 5rem; }
+.unten.hoch .ak { padding: .55rem .3rem .5rem; }
+.unten.hoch .ak .n { font-size: .92rem; }
+.unten.hoch .regal { flex: 1; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+.unten.hoch .ak { justify-content: center; }
+
+/* Verletzungen: die eine Stelle */
+.vl { display: flex; flex-direction: column; gap: .32rem; }
+.vz { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; align-items: center; border: 1px solid var(--linie); border-left: 3px solid var(--stufe-rot); border-radius: .35rem; padding: .28rem .6rem; }
+.vz b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vz small { display: flex; align-items: center; gap: .3rem; color: var(--leise); font-size: .82rem; white-space: nowrap; }
+.vz small img { width: .95rem; height: .95rem; filter: brightness(1.5); }
+.vz .aus { text-align: right; font-weight: 700; white-space: nowrap; }
+.vz .wann { color: var(--leise); font-size: .82rem; text-align: right; white-space: nowrap; }
+.sw { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-radius: .2rem; padding: .05rem .35rem; font-style: normal; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail"><b></b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="an"></i><i></i><i></i><i></i><i></i><i></i><i></i></aside>
+  <div class="top">
+    <h1><small>TEAM</small>Spieler</h1>
+    <div class="blatt"><i>‹</i><i>⌃</i><b>6 von 13 im Kader</b><i>⌄</i></div>
+    <div class="reiter"><span>Überblick</span><span>Disziplinen</span><span>Leistung</span><span>Vergleich</span><span>Entwicklung</span><span>Vertrag</span><span class="an">Karriere</span><span>Awards</span><span>Charakter</span></div>
+    <div class="rest"><div class="kach" id="k-saison"></div><div class="kach">Kasse<b>55,3 C</b></div><div class="weiter">WEITER</div></div>
+  </div>
+  <main class="seite" id="seite"></main>
+</div>
+<script>
+const P = new URLSearchParams(location.search);
+const FALL = P.get("fall") === "erste" ? "erste" : "viele";
+let GRAFIK = P.get("grafik") || "pp";
+const de = (x, n = 1) => x == null ? "–" : x.toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
+const DI = (n) => `../discipline-icons/${encodeURIComponent(n)}.png`;
+const EM = (emblem, stufe = "gold") => `../sprites/awards/${emblem}-${stufe}.png`;
+const med = (f) => `<svg viewBox="0 0 24 24"><path d="M7 2h4l1 6H9z" fill="#5d7fc9"/><path d="M17 2h-4l-1 6h3z" fill="#c95d5d"/><circle cx="12" cy="15" r="7" fill="var(--m-${f})"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1.4"/></svg>`;
+// Platzhalter: „Spieler des Spiels" hat noch kein eigenes Symbol (der Stern vom Spielende).
+const STERN = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#3b2c0c" stroke="#f2c94c" stroke-width="3"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="rgba(242,201,76,.45)" stroke-width="1.5"/><path d="M24 9.5l4.3 9.2 10 1.2-7.4 6.8 1.9 9.9L24 31.6l-8.8 5 1.9-9.9-7.4-6.8 10-1.2z" fill="#f2c94c" stroke="#8a6a12" stroke-width="1.2"/></svg>`;
+
+const TEAMS = { WD: ["Well Done", "W-D"], BP: ["Black Panthers", "B-P"], DP: ["Death Peaches", "D-P"] };
+// Awards des Spiels: Kennung -> [Name, Symbol] (Zuordnung wie app/foundation/spielerprofil/awards/emblem-zuordnung.ts, vier davon geliehen)
+const AWARDS = { meister: ["Meisterschale", "meister"], mvp: ["MVP der Saison", "mvp"], allstar: ["All-Star-Team", "allstar"], pow: ["Bester in Power", "pow"], spe: ["Bester in Speed", "spe"], men: ["Bester in Mental", "men"], soc: ["Bester in Social", "soc"],
+  spieltag: ["Spieler des Spieltags", "spieltag"], mip: ["Aufsteiger", "mip"], rookie: ["Rookie der Saison", "rookie"], neuzugang: ["Neuzugang der Saison", "neuzugang"], schnaeppchen: ["Schnäppchen", "schnaeppchen"], allrounder: ["Allrounder", "allrounder"],
+  comeback: ["Comeback", "comeback"], fanliebling: ["Fan-Liebling", "fanliebling"], eisern: ["Eisernes Herz", "eisern"], "rb-spieler": ["Spieler der Saison", "kapitaen"], "rb-mvs": ["MVS-Krone", "pp"], "rb-monster": ["Disziplin-Monster", "disziplin"], "rb-transfer": ["Bester Transfer", "neuzugang"] };
+
+// Beispielwerte. s=Saison, a=Alter, tp=Platz des Teams, e=Einsätze (höchstens 20), pp, r=PP-Rang, von=Spieler beider Ligen, mvs, mr=MVS-Rang,
+// g/si/b, t10/t25/t50 (einschließlich der besseren Plätze), sds=Spieler des Spiels, aw=[Kennung, Stufe], ber=PP je Bereich,
+// st=Stärke, mw=Marktwert, geh=Gehalt, vt=verpasste Spieltage, k=[gelb,zeit,rot], bd=beste Disziplin
+const anteile = (pp, a) => a.map((x) => +(pp * x).toFixed(1));
+const VIELE = [
+  { s: 1, a: 22, t: "WD", liga: 1, tp: 13, e: 18, pp: 46.8, r: 61, von: 474, mvs: 54.0, mr: 58, g: 1, si: 1, b: 1, t10: 6, t25: 11, t50: 15, sds: 2, aw: [["rookie", "silber"]], ber: anteile(46.8, [.04, .66, .22, .08]), st: 62.4, mw: 27.1, geh: 5.95, vt: 0, k: [1, 0, 0], bd: "Time Trial" },
+  { s: 2, a: 23, t: "WD", liga: 1, tp: 7, e: 19, pp: 61.2, r: 33, von: 478, mvs: 78.5, mr: 30, g: 2, si: 2, b: 2, t10: 9, t25: 14, t50: 17, sds: 3, aw: [], ber: anteile(61.2, [.08, .62, .20, .10]), st: 65.8, mw: 41.0, geh: 5.95, vt: 2, k: [1, 0, 0], bd: "Time Trial" },
+  { s: 3, a: 24, t: "WD", liga: 1, tp: 2, e: 20, pp: 74.9, r: 14, von: 481, mvs: 101.0, mr: 12, g: 4, si: 3, b: 2, t10: 13, t25: 17, t50: 19, sds: 5, aw: [["spe", "bronze"]], ber: anteile(74.9, [.08, .61, .22, .09]), st: 68.9, mw: 62.5, geh: 11.4, vt: 0, k: [0, 0, 0], bd: "Staffel" },
+  { s: 4, a: 25, t: "WD", liga: 1, tp: 1, e: 20, pp: 92.6, r: 1, von: 484, mvs: 138.5, mr: 1, g: 7, si: 4, b: 2, t10: 17, t25: 19, t50: 20, sds: 8, aw: [["meister", "gold"], ["mvp", "gold"], ["spe", "gold"], ["allstar", "gold"]], ber: anteile(92.6, [.07, .63, .21, .09]), st: 71.6, mw: 88.0, geh: 11.4, vt: 0, k: [2, 1, 0], bd: "Time Trial" },
+  { s: 5, a: 26, t: "BP", liga: 1, tp: 3, e: 19, pp: 78.3, r: 8, von: 479, mvs: 109.0, mr: 9, g: 4, si: 4, b: 3, t10: 13, t25: 17, t50: 18, sds: 4, aw: [["allstar", "silber"]], ber: anteile(78.3, [.09, .58, .23, .10]), st: 72.4, mw: 84.5, geh: 19.8, vt: 0, k: [1, 0, 0], bd: "Tennis" },
+  { s: 6, a: 27, t: "BP", liga: 1, tp: 9, e: 11, pp: 31.4, r: 142, von: 475, mvs: 37.5, mr: 150, g: 1, si: 1, b: 1, t10: 4, t25: 7, t50: 9, sds: 1, aw: [], ber: anteile(31.4, [.10, .55, .24, .11]), st: 69.8, mw: 58.0, geh: 19.8, vt: 9, k: [2, 1, 1], bd: "Tennis" },
+  { s: 7, a: 28, t: "BP", liga: 1, tp: 5, e: 20, pp: 71.5, r: 12, von: 482, mvs: 98.0, mr: 13, g: 3, si: 4, b: 3, t10: 12, t25: 16, t50: 19, sds: 4, aw: [["comeback", "gold"]], ber: anteile(71.5, [.09, .57, .24, .10]), st: 70.6, mw: 61.0, geh: 19.8, vt: 0, k: [1, 0, 0], bd: "Staffel" },
+  { s: 8, a: 29, t: "DP", liga: 2, tp: 2, e: 20, pp: 85.0, r: 4, von: 480, mvs: 121.5, mr: 5, g: 6, si: 3, b: 4, t10: 16, t25: 19, t50: 20, sds: 6, aw: [["neuzugang", "gold"], ["allstar", "gold"]], ber: anteile(85.0, [.08, .59, .23, .10]), st: 69.3, mw: 47.2, geh: 14.0, vt: 0, k: [1, 1, 0], bd: "Time Trial" },
+  { s: 9, a: 30, t: "DP", liga: 1, tp: 6, e: 5, pp: 14.6, r: 44, von: 486, mvs: 19.0, mr: 47, g: 0, si: 1, b: 1, t10: 3, t25: 4, t50: 5, sds: 1, aw: [], ber: anteile(14.6, [.09, .56, .25, .10]), st: 68.5, mw: 39.0, geh: 14.0, vt: 1, k: [0, 0, 0], bd: "Tennis", lauf: "ST 6 / 20", tag: 6 },
+];
+// Erste Saison: die Werte von Chris' Bildschirm (Amber, Saison 1, Spieltag 4).
+const ERSTE = [
+  { s: 1, a: 22, t: "WD", liga: 1, tp: 13, e: 4, pp: 10.3, r: 24, von: 474, mvs: 12.0, mr: 29, g: 0, si: 0, b: 0, t10: 0, t25: 1, t50: 2, sds: 1, aw: [], ber: [0.0, 7.9, 2.1, 0.2], st: 61.2, mw: 23.9, geh: 5.95, vt: 0, k: [0, 0, 0], bd: "Time Trial", lauf: "ST 4 / 20", tag: 4 },
+];
+const S = FALL === "erste" ? ERSTE : VIELE;
+const ANORDNUNG = S.length <= 3 ? "hoch" : "breit";
+document.getElementById("k-saison").innerHTML = FALL === "erste" ? "Saison 1 · Spieltag<b>4 / 20</b>" : "Saison 9 · Spieltag<b>6 / 20</b>";
+
+const stufeRang = (r, von) => { const p = r / von; return p <= .1 ? 1 : p <= .2 ? 2 : p <= .3 ? 3 : p <= .7 ? 4 : p <= .8 ? 5 : p <= .9 ? 6 : 7; };
+const stufeStaerke = (x) => x >= 70 ? 1 : x >= 66 ? 2 : x >= 62 ? 3 : x >= 50 ? 4 : x >= 46 ? 5 : x >= 42 ? 6 : 7;
+const delta = (x, n = 1) => x == null ? "" : `<span class="dl ${x > 0 ? "auf" : x < 0 ? "ab" : "null"}">${x > 0 ? "▲ +" : x < 0 ? "▼ −" : "± "}${de(Math.abs(x), n)}</span>`;
+const zahlOderNull = (x) => x ? String(x) : `<span class="nix">0</span>`;
+
+// Spalten der Saisontabelle: [Schlüssel, Kopf, Klasse, Breite, Zelle(zeile, vorige), Sortierwert, „beste" Richtung]
+const SP = [
+  ["s", "Saison", "li", 4.4, (z) => `S${z.s}${z.lauf ? `<span class="lauf">läuft</span>` : ""}`, (z) => z.s],
+  ["a", "Alter", "", 2.3, (z) => z.a, (z) => z.a],
+  ["t", "Team", "li", 8.8, (z) => `<img class="wp" src="../team-logos/${TEAMS[z.t][1]}.jpg" alt="">${TEAMS[z.t][0]}`, (z) => TEAMS[z.t][0]],
+  ["welt", "Welt", "li", 5.0, () => "Olympiade", () => 0],
+  ["liga", "Liga", "mi", 2.3, (z) => `L${z.liga}`, (z) => z.liga],
+  ["tp", "Platz", "", 2.7, (z) => `${z.tp}.`, (z) => z.tp, -1],
+  null,
+  ["e", "Eins.", "", 2.8, (z) => z.e, (z) => z.e, 1],
+  ["pp", "PP", "", 3.6, (z) => `<b>${de(z.pp)}</b>`, (z) => z.pp, 1],
+  ["ppe", "Ø PP", "", 3.2, (z) => de(z.pp / z.e, 2), (z) => z.pp / z.e, 1],
+  ["r", "PP-Rang", "", 5.3, (z) => `<span class="wk s${stufeRang(z.r, z.von)}">${z.r}</span><small>/ ${z.von}</small>`, (z) => z.r, -1],
+  ["mvs", "MVS", "", 3.3, (z) => de(z.mvs), (z) => z.mvs, 1],
+  ["mr", "Rang", "", 3.2, (z) => `<span class="wk s${stufeRang(z.mr, z.von)}">${z.mr}</span>`, (z) => z.mr, -1],
+  null,
+  ["g", med("gold"), "mi", 2.1, (z) => zahlOderNull(z.g), (z) => z.g, 1],
+  ["si", med("silber"), "mi", 2.1, (z) => zahlOderNull(z.si), (z) => z.si, 1],
+  ["b", med("bronze"), "mi", 2.1, (z) => zahlOderNull(z.b), (z) => z.b, 1],
+  ["t10", "Top 10", "", 2.9, (z) => zahlOderNull(z.t10), (z) => z.t10, 1],
+  ["t25", "Top 25", "", 2.9, (z) => zahlOderNull(z.t25), (z) => z.t25, 1],
+  ["t50", "Top 50", "", 2.9, (z) => zahlOderNull(z.t50), (z) => z.t50, 1],
+  ["sds", "SdS", "", 2.5, (z) => zahlOderNull(z.sds), (z) => z.sds, 1],
+  ["aw", "Awards", "li", 6.8, (z) => z.aw.length ? z.aw.map(([k, st]) => `<img class="em" src="${EM(AWARDS[k][1], st)}" alt="${AWARDS[k][0]}" title="${AWARDS[k][0]}">`).join("") : `<span class="nix">${z.lauf ? "offen" : "–"}</span>`, (z) => z.aw.length],
+  null,
+  ["pow", `<i class="ach" style="background:var(--pow)"></i>POW`, "", 2.8, (z) => de(z.ber[0]), (z) => z.ber[0], 1],
+  ["spe", `<i class="ach" style="background:var(--spe)"></i>SPE`, "", 2.9, (z) => de(z.ber[1]), (z) => z.ber[1], 1],
+  ["men", `<i class="ach" style="background:var(--men)"></i>MEN`, "", 2.9, (z) => de(z.ber[2]), (z) => z.ber[2], 1],
+  ["soc", `<i class="ach" style="background:var(--soc)"></i>SOC`, "", 2.8, (z) => de(z.ber[3]), (z) => z.ber[3], 1],
+  null,
+  ["st", "Stärke", "", 6.5, (z, v) => `<span class="wk s${stufeStaerke(z.st)}">${de(z.st)}</span>${v ? delta(+(z.st - v.st).toFixed(1)) : `<span class="dl null" style="visibility:hidden">▲ +0,0</span>`}`, (z) => z.st, 1],
+  ["mw", "Marktwert", "", 6.9, (z, v) => `${de(z.mw)} C${v ? delta(+(z.mw - v.mw).toFixed(1)) : ""}`, (z) => z.mw, 1],
+  ["geh", "Gehalt", "", 4.1, (z) => `${de(z.geh, 2)} C`, (z) => z.geh],
+  null,
+  ["vt", "Ausfall", "", 3.9, (z) => z.vt ? `<span class="kreuz">✚</span>${z.vt} ST` : `<span class="nix">–</span>`, (z) => z.vt],
+  ["k", "Karten", "", 4.6, (z) => z.k.some(Boolean) ? z.k.map((n, i) => n ? `<i class="kt ${"gzr"[i]}"></i>${n}` : "").join("") : `<span class="nix">–</span>`, (z) => z.k[0] + z.k[1] * 2 + z.k[2] * 5],
+  null,
+  ["bd", "Beste Disziplin", "li", 6.6, (z) => `<img class="di" src="${DI(z.bd)}" alt="">${z.bd}`, (z) => z.bd],
+];
+const GRUPPEN = [["", 6, 1], ["Einsatz und Punkte", 6], ["Plätze und Auszeichnungen", 8], ["PP je Bereich", 4], ["Wert", 3], ["Ausfälle", 2], ["", 1, 1]];
+let SORT = { k: "s", hoch: false };
+
+function saisonTabelle() {
+  const best = {};
+  if (S.length > 2) for (const sp of SP) if (sp && sp[6]) {
+    const werte = S.filter((z) => !z.lauf).map(sp[5]);
+    best[sp[0]] = sp[6] > 0 ? Math.max(...werte) : Math.min(...werte);
+  }
+  const vorige = new Map(S.map((z, i) => [z.s, S[i - 1] ?? null]));
+  const sp0 = SP.find((x) => x && x[0] === SORT.k);
+  const reihen = [...S].sort((a, b) => { const x = sp0[5](a), y = sp0[5](b); return (x < y ? -1 : x > y ? 1 : 0) * (SORT.hoch ? 1 : -1); });
+  let h = `<div class="gr">` + GRUPPEN.map(([n, c, leer], i) => `<span class="ul${leer ? " leer" : ""}" style="--n:${c}">${n}</span>${i < GRUPPEN.length - 1 ? `<span class="leer" style="--n:1"></span>` : ""}`).join("") + `</div>`;
+  h += `<div class="kp">` + SP.map((sp) => sp ? `<span class="${sp[2]}${SORT.k === sp[0] ? ` sort${SORT.hoch ? " hoch" : ""}` : ""}" data-k="${sp[0]}">${sp[1]}</span>` : `<span></span>`).join("") + `</div>`;
+  for (const z of reihen) {
+    h += `<div class="z${z.lauf ? " aktiv" : ""}">` + SP.map((sp) => {
+      if (!sp) return `<span class="lk"></span>`;
+      const istBest = !z.lauf && best[sp[0]] != null && sp[5](z) === best[sp[0]];
+      return `<span class="${sp[2]} t">${istBest ? `<span class="best">${sp[4](z, vorige.get(z.s))}</span>` : sp[4](z, vorige.get(z.s))}</span>`;
+    }).join("") + `</div>`;
+  }
+  if (S.length > 1) {
+    const su = (f) => S.reduce((x, z) => x + f(z), 0), n = S.length;
+    const sum = { s: "Laufbahn", t: `${n} Saisons`, e: su((z) => z.e), pp: `<b>${de(su((z) => z.pp))}</b>`, ppe: de(su((z) => z.pp) / su((z) => z.e), 2),
+      g: su((z) => z.g), si: su((z) => z.si), b: su((z) => z.b), t10: su((z) => z.t10), t25: su((z) => z.t25), t50: su((z) => z.t50), sds: su((z) => z.sds),
+      pow: de(su((z) => z.ber[0])), spe: de(su((z) => z.ber[1])), men: de(su((z) => z.ber[2])), soc: de(su((z) => z.ber[3])), geh: `${de(su((z) => z.geh), 1)} C`,
+      vt: `<span class="kreuz">✚</span>${su((z) => z.vt)} ST`, k: [0, 1, 2].map((i) => `<i class="kt ${"gzr"[i]}"></i>${su((z) => z.k[i])}`).join(""), bd: `<img class="di" src="${DI("Time Trial")}" alt="">Time Trial` };
+    const f = S.filter((z) => !z.lauf), m = f.length, mi = (g) => f.reduce((x, z) => x + g(z), 0) / m;
+    const schnitt = { s: "Ø je Saison", t: `${m} abgeschlossene`, tp: de(mi((z) => z.tp)), e: de(mi((z) => z.e)), pp: de(mi((z) => z.pp)), r: de(mi((z) => z.r), 0), mvs: de(mi((z) => z.mvs)), mr: de(mi((z) => z.mr), 0),
+      g: de(mi((z) => z.g)), si: de(mi((z) => z.si)), b: de(mi((z) => z.b)), t10: de(mi((z) => z.t10)), t25: de(mi((z) => z.t25)), t50: de(mi((z) => z.t50)), sds: de(mi((z) => z.sds)),
+      pow: de(mi((z) => z.ber[0])), spe: de(mi((z) => z.ber[1])), men: de(mi((z) => z.ber[2])), soc: de(mi((z) => z.ber[3])), st: de(mi((z) => z.st)), mw: `${de(mi((z) => z.mw))} C`, geh: `${de(mi((z) => z.geh), 2)} C`, vt: `${de(mi((z) => z.vt))} ST` };
+    for (const [kl, o] of [["summe", sum], ["schnitt", schnitt]]) h += `<div class="z ${kl}">` + SP.map((sp) => sp ? `<span class="${sp[2]} t">${o[sp[0]] ?? ""}</span>` : `<span class="lk"></span>`).join("") + `</div>`;
+  }
+  const spalten = SP.map((sp) => `minmax(0, ${sp ? sp[3] : .4}fr)`).join(" ");
+  return `<div class="st" style="grid-template-columns:${spalten}">${h}</div>`;
+}
+
+// Disziplinen der Laufbahn: immer alle zwanzig, bestrittene zuerst. [Name, Starts, Gold, Silber, Bronze, Top 10, Ø Platz, bester Platz, PP]
+const ALLE20 = ["Basketball", "Battlefield", "Breaking Point", "Climbing", "Eiskunst", "Fechten", "Football", "Gewichtheben", "Hockey", "I Spy", "MiniDM", "Schach", "Showcase", "Spurt", "Staffel", "TDM", "Takeshi", "Tennis", "Time Trial", "Wettessen"];
+const NAME = { MiniDM: "Mini-DM" };
+const DV = [["Time Trial", 34, 11, 6, 4, 27, 6.4, 1, 158.2], ["Staffel", 28, 7, 5, 4, 21, 8.9, 1, 118.4], ["Tennis", 24, 5, 4, 3, 16, 11.7, 1, 88.0], ["Spurt", 19, 3, 3, 3, 12, 14.3, 1, 66.1], ["Climbing", 13, 1, 2, 2, 7, 21.8, 1, 38.9], ["Fechten", 9, 1, 2, 1, 5, 24.1, 1, 27.5], ["I Spy", 7, 0, 1, 1, 3, 33.0, 2, 17.6],
+  ["Basketball", 5, 0, 0, 1, 1, 41.5, 3, 12.8], ["Eiskunst", 4, 0, 0, 0, 1, 52.0, 9, 9.7], ["Schach", 3, 0, 0, 0, 0, 78.3, 31, 6.2], ["Hockey", 3, 0, 0, 0, 0, 84.0, 40, 5.9], ["Takeshi", 2, 0, 0, 0, 0, 96.5, 71, 4.4], ["Football", 1, 0, 0, 0, 0, 128.0, 128, 2.6]];
+const DE1 = [["Time Trial", 1, 0, 0, 0, 0, 23.0, 23, 4.8], ["Staffel", 1, 0, 0, 0, 0, 43.0, 43, 3.1], ["I Spy", 1, 0, 0, 0, 0, 55.0, 55, 2.1], ["Basketball", 1, 0, 0, 0, 0, 128.0, 128, 0.2]];
+function disziplinTafel() {
+  const D = FALL === "erste" ? DE1 : DV;
+  const offen = ALLE20.filter((n) => !D.some((d) => d[0] === n));
+  const zeile = (d) => `<div class="z"><span><img src="${DI(d[0])}" alt="">${NAME[d[0]] ?? d[0]}</span><span class="t">${d[1]}</span><span class="t">${zahlOderNull(d[2])}</span><span class="t">${zahlOderNull(d[3])}</span><span class="t">${zahlOderNull(d[4])}</span><span class="t">${zahlOderNull(d[5])}</span><span class="t"><span class="wk s${stufeRang(d[6], 240)}">${de(d[6])}</span></span><span class="t">${d[7]}.</span><span class="t"><b>${de(d[8])}</b></span></div>`;
+  const leer = (n) => `<div class="z offen"><span><img src="${DI(n)}" alt="">${NAME[n] ?? n}</span>${"<span></span>".repeat(8)}</div>`;
+  return `<section class="tafel t-diszi"><header><h2>Disziplinen der Laufbahn</h2><small>${D.length} von 20</small><span class="schild">Alle Spieler</span></header>
+  <div class="rolle"><div class="dt"><div class="kp"><span>Disziplin</span><span>Starts</span><span>${med("gold")}</span><span>${med("silber")}</span><span>${med("bronze")}</span><span>Top 10</span><span>Ø Platz</span><span>Bester</span><span class="sort">PP</span></div>
+  ${D.map(zeile).join("")}<div class="tr"><span class="ul">Noch kein Start</span></div>${offen.map(leer).join("")}</div></div></section>`;
+}
+
+// Verletzungen: nur diese eine Liste, neueste oben, sie scrollt bei Bedarf.
+const SW = { leicht: ["leicht", "background:rgba(240,220,80,.16);color:var(--stufe-gelb)"], mittel: ["mittel", "background:rgba(247,154,62,.18);color:var(--stufe-orange)"], schwer: ["sehr schwer", "background:var(--stufe-rot);color:#14060a"] };
+const VL = [["S9 · ST 3", "Zerrung im Oberschenkel", "leicht", "Spurt", "1 Spieltag"], ["S6 · ST 12", "Rippenbruch", "mittel", "Fechten", "3 Spieltage"], ["S6 · ST 4", "Kreuzbandriss", "schwer", "Time Trial", "6 Spieltage"], ["S2 · ST 11", "Schulter geprellt", "leicht", "Climbing", "2 Spieltage"]];
+function verletzungTafel() {
+  return `<section class="tafel t-verl"><header><h2>Verletzungen</h2><small>${VL.length} in der Laufbahn</small></header><div class="rolle"><div class="vl">${VL.map((v) => `<div class="vz"><b>${v[1]}</b><span class="aus">${v[4]}</span><small><i class="sw" style="${SW[v[2]][1]}">${SW[v[2]][0]}</i><img src="${DI(v[3])}" alt="">${v[3]}</small><span class="wann t">${v[0]}</span></div>`).join("")}</div></div></section>`;
+}
+
+// Awards: was gewonnen wurde, mit dem gebauten Symbol; darunter, was noch offen ist.
+function awardsTafel() {
+  const gewonnen = new Map();
+  for (const z of S) for (const [k, st] of z.aw) { if (!gewonnen.has(k)) gewonnen.set(k, []); gewonnen.get(k).push([z.s, st]); }
+  const rang = { gold: 0, silber: 1, bronze: 2 };
+  const reihenfolge = Object.keys(AWARDS).filter((k) => gewonnen.has(k));
+  const sds = S.reduce((x, z) => x + z.sds, 0);
+  const karten = reihenfolge.map((k) => { const l = gewonnen.get(k), bestes = [...l].sort((a, b) => rang[a[1]] - rang[b[1]])[0][1];
+    return `<div class="ak"><img src="${EM(AWARDS[k][1], bestes)}" alt="">${l.length > 1 ? `<span class="mal">${l.length}×</span>` : ""}<span class="n">${AWARDS[k][0]}</span><span class="wann t">${l.map(([s, st]) => `<span class="${st}">S${s}</span>`).join("")}</span></div>`; });
+  if (sds) karten.push(`<div class="ak">${STERN}<span class="mal">${sds}×</span><span class="n">Spieler des Spiels</span><span class="wann t"><span class="gold">${FALL === "erste" ? "S1 · ST 4" : "S1 bis S9"}</span></span></div>`);
+  const offen = Object.keys(AWARDS).filter((k) => !gewonnen.has(k));
+  const klein = `<small>${reihenfolge.length ? `${S.reduce((x, z) => x + z.aw.length, 0)} Awards in ${reihenfolge.length} Arten` : "Vergabe am Saisonende"}</small>`;
+  if (ANORDNUNG === "hoch") {
+    const alle = karten.concat(offen.map((k) => `<div class="ak offen"><img src="${EM(AWARDS[k][1])}" alt=""><span class="n">${AWARDS[k][0]}</span></div>`));
+    return `<section class="tafel t-awards"><header><h2>Awards</h2>${klein}</header><div class="aw"><div class="regal" style="--sp:${Math.ceil(alle.length / 2)}">${alle.join("")}</div></div></section>`;
+  }
+  return `<section class="tafel t-awards"><header><h2>Awards</h2>${klein}</header><div class="aw"><div class="regal" style="--sp:4">${karten.join("")}</div>
+  <div class="noch"><span class="ul">Noch offen</span>${offen.map((k) => `<img src="${EM(AWARDS[k][1])}" alt="${AWARDS[k][0]}" title="${AWARDS[k][0]}">`).join("")}</div></div></section>`;
+}
+
+// Verlauf: ein Zeitstrahl vom ersten Jahr bis ins Alter 36, Regelphasen als Band, Vertrag als Strich.
+const GR = { pp: ["PP", (z) => z.pp, (z) => stufeRang(z.r, z.von), 20], rang: ["PP-Rang", (z) => Math.max(0, 200 - z.r), (z) => stufeRang(z.r, z.von), 0], staerke: ["Stärke", (z) => z.st - 50, (z) => stufeStaerke(z.st), 0], mw: ["Marktwert", (z) => z.mw, () => 0, 20] };
+const FARBE = ["#8f9bb0", "var(--stufe-blau)", "var(--stufe-gruen)", "rgba(98,211,148,.55)", "var(--stufe-gelb)", "rgba(247,154,62,.6)", "var(--stufe-orange)", "var(--stufe-rot)"];
+const schoen = (x) => { const s = [10, 20, 40, 50, 60, 80, 100, 120, 150, 200]; return s.find((y) => y >= x) ?? Math.ceil(x / 50) * 50; };
+function verlaufTafel() {
+  const g = GR[GRAFIK] ?? GR.pp, a0 = S[0].a, n = 36 - a0 + 1, jetzt = S[S.length - 1], vertragBis = FALL === "erste" ? 3 : 10;
+  const hoch = GRAFIK === "pp" && jetzt.lauf ? (jetzt.pp / jetzt.tag) * 20 : 0;
+  const max = GRAFIK === "pp" || GRAFIK === "mw" ? schoen(Math.max(...S.map(g[1]), hoch * 1.08, g[3])) : Math.max(...S.map(g[1])) * 1.1;
+  let h = `<div class="achse">${GRAFIK === "pp" || GRAFIK === "mw" ? `<span style="bottom:100%">${max}</span><span style="bottom:50%">${max / 2}</span>` : ""}</div><div class="feld"><i style="bottom:100%"></i><i style="bottom:50%"></i><i style="bottom:0;border-top-style:solid;border-top-color:var(--linie-2)"></i></div>`;
+  for (let i = 0; i < n; i++) {
+    const z = S[i], sp = `grid-column:${i + 2}`;
+    if (z) {
+      const balken = (hp) => `<i class="balken" style="height:${Math.max(2, hp)}%;background:${FARBE[g[2](z)]}"></i>`;
+      const saeule = z.lauf && hoch ? `<div class="geist" style="height:${(hoch / max) * 100}%"><em class="t">Hochrechnung<b>${de(hoch, 0)} PP</b></em>${balken((z.pp / hoch) * 100)}</div>` : balken((g[1](z) / max) * 100);
+      h += `<div class="s" style="${sp}">${saeule}</div><div class="wp" style="${sp}"><img src="../team-logos/${TEAMS[z.t][1]}.jpg" alt=""></div>`;
+    }
+    h += `<div class="lab${z ? (z.lauf ? " heute" : "") : " vor"}" style="${sp}"><b>S${i + 1}</b>${a0 + i}</div>`;
+  }
+  if (vertragBis > jetzt.s) h += `<div class="wp vertrag" style="grid-column:${jetzt.s + 2} / ${vertragBis + 2}"></div><div class="ende" style="grid-column:${vertragBis + 2} / span 3;text-align:left;padding-left:.3rem">Vertrag bis S${vertragBis}</div>`;
+  const phase = (kl, text, von, bis) => { const a = Math.max(von, a0), b = Math.min(bis, 36); return b < a ? "" : `<div class="ph ${kl}" style="grid-column:${a - a0 + 2} / ${b - a0 + 3}">${b - a >= (ANORDNUNG === "hoch" ? 1 : 2) ? text : ""}</div>`; };
+  h += phase("wa", "Wachstum", 18, 23) + phase("ho", "Hochphase", 24, 29) + phase("ab", "Abbau", 30, 36);
+  return `<section class="tafel t-verlauf"><header><h2>Verlauf</h2><small>${ANORDNUNG === "hoch" ? "Saison und Alter · Phasen nach der Regel" : "Saison und Alter"}</small><div class="chips">${Object.entries(GR).map(([k, v]) => `<span data-g="${k}" class="${k === GRAFIK ? "an" : ""}">${v[0]}</span>`).join("")}</div></header><div class="zs" style="--n:${n}">${h}</div></section>`;
+}
+
+// Kopf: wer er ist und wo er war. Ablöse und Vertrag stehen nur hier.
+const WEG = FALL === "erste"
+  ? [{ t: "WD", zeit: "seit S1", wie: "verpflichtet für", geld: "23,3 C", mehr: "Vertrag bis S3", jetzt: 1 }]
+  : [{ t: "WD", zeit: "S1 bis S4", wie: "verpflichtet für", geld: "23,3 C", mehr: "verlängert in S3" }, { t: "BP", zeit: "S5 bis S7", wie: "Wechsel für", geld: "96,0 C" }, { t: "DP", zeit: "seit S8", wie: "Wechsel für", geld: "38,0 C", mehr: "Vertrag bis S10", jetzt: 1 }];
+function kopf() {
+  const letzte = S[S.length - 1];
+  const stationen = WEG.map((w) => `<div class="stn${w.jetzt ? " jetzt" : ""}"><span class="ul">${w.zeit}</span><div class="w"><img src="../team-logos/${TEAMS[w.t][1]}.jpg" alt="">${TEAMS[w.t][0]}</div><div class="u"><span>${w.wie} <b class="t">${w.geld}</b></span>${w.mehr ? `<span>${w.mehr}</span>` : ""}</div></div>`).join(`<span class="pf">›</span>`);
+  const support = FALL === "erste" ? "" : `<div class="neben"><span class="ul">Support</span><div class="w t"><span>34<small>Hilfen</small></span><span>21<small>bekommen</small></span></div><div class="u" style="height:1.05rem"></div></div>`;
+  return `<section class="kopf"><div class="wer"><div class="bild"></div><div><h3>Amber</h3><p><span class="klasse"><img src="../class-icons/Rogue.png" alt="">ROGUE</span>Human · ${TEAMS[letzte.t][0]} · ${letzte.a} J.</p></div></div>
+  <div class="weg">${stationen}</div>${support}</section>`;
+}
+
+function zeichne() {
+  const el = document.getElementById("seite");
+  const tabelle = `<section class="tafel"><header><h2>Saison für Saison</h2><small>${S.length === 1 ? "die erste Saison läuft" : "neueste oben · unterstrichen ist der Bestwert der Laufbahn"}</small><span class="schild">Alle Spieler · beide Ligen</span></header>${saisonTabelle()}</section>`;
+  const mitV = FALL !== "erste";
+  const unten = ANORDNUNG === "hoch"
+    ? `<div class="unten hoch${mitV ? " mit-v" : ""}">${disziplinTafel()}${verlaufTafel()}${awardsTafel()}${mitV ? verletzungTafel() : ""}</div>`
+    : `<div class="unten breit${mitV ? "" : " ohne-v"}">${verlaufTafel()}${disziplinTafel()}${awardsTafel()}${mitV ? verletzungTafel() : ""}</div>`;
+  el.innerHTML = kopf() + tabelle + unten;
+  el.querySelectorAll(".st .kp > span[data-k]").forEach((s) => s.onclick = () => { SORT = { k: s.dataset.k, hoch: SORT.k === s.dataset.k ? !SORT.hoch : false }; zeichne(); });
+  el.querySelectorAll(".chips span").forEach((s) => s.onclick = () => { GRAFIK = s.dataset.g; zeichne(); });
+}
+zeichne();
+</script>
+</body>
+</html>
