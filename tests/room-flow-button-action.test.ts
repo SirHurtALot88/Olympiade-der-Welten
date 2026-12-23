@@ -58,10 +58,10 @@ describe("room flow button action ist unabhaengig vom Label", () => {
     if (!started.ok) return;
 
     const aiPendingButton = describeRoomFlowButton({ state: started.room.state, participantId: chris.participantId });
-    // Das Label ist reiner Anzeigetext ("AI Teams vorbereiten") — die Verdrahtung haengt
+    // Das Label ist reiner Anzeigetext ("KI-Teams vorbereiten") — die Verdrahtung haengt
     // NICHT mehr davon ab. Ob der Text morgen "KI vorbereiten" oder "Bots aufstellen"
     // heisst: die Aktion bleibt "run_ai_auto_step".
-    expect(aiPendingButton.label).toBe("AI Teams vorbereiten");
+    expect(aiPendingButton.label).toBe("KI-Teams vorbereiten");
     expect(aiPendingButton.action).toBe("run_ai_auto_step");
 
     const aiPrepared = runRoomAiAutoStep(started.room.roomCode, created.seat.seatToken);

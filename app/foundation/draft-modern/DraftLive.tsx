@@ -176,7 +176,7 @@ export function Kopfleiste({
   const wann = vorbei ? "Fertig" : rest ? "Du pickst" : a.mein?.amZug ? "Du bist dran" : n != null && n > 0 ? `in ${n} Picks` : a.mein ? "nicht in der Reihenfolge" : "";
   const sitze = a.teams.filter((t) => t.art === "mensch");
   const zustand = (t: (typeof sitze)[number]) =>
-    t.teamId === a.mein?.teamId ? "du" : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "online";
+    t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "online";
   return (
     <>
       <div className="rd">
