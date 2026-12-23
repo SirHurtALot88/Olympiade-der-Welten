@@ -101,7 +101,7 @@ export function Wesenszuege({
             </Karte>
           ) : null}
           {verdeckt > 0 ? (
-            <Karte titel={verdeckt === 1 ? "Ein weiterer" : `${verdeckt} weitere`} klein="verdeckt" ton="zu" hover={{ titel: "Verdeckte Wesenszüge", fuss: "Mehr Scout-Wissen deckt sie auf. Vorher ist nicht bekannt, ob sie gut oder schwierig sind." }}>
+            <Karte titel={zuege.length === 0 ? (verdeckt === 1 ? "Ein Wesenszug" : `${verdeckt} Wesenszüge`) : verdeckt === 1 ? "Ein weiterer" : `${verdeckt} weitere`} klein="verdeckt" ton="zu" hover={{ titel: "Verdeckte Wesenszüge", fuss: "Mehr Scout-Wissen deckt sie auf. Vorher ist nicht bekannt, ob sie gut oder schwierig sind." }}>
               <Wirk name="Aufdecken" wert="durch Scouting" h={null} />
               <Wirk name="Gut oder schwierig" wert={<span className="chk-zu">?</span>} h={null} />
             </Karte>

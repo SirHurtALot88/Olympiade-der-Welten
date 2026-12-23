@@ -214,7 +214,7 @@ export function FremdSeite({
     ...(sichtbar > 0 ? ([{ punkt: "gut", titel: sichtbar === 1 ? "Ein Wesenszug" : `${sichtbar} Wesenszüge`, unter: zuegeNamen, wert: "sicher" }] as Zeile[]) : []),
     ...(sicht.unterklassen.length > 0 ? ([{ punkt: "gut", titel: "Unterklassen", unter: sicht.unterklassen.join(", "), wert: "sicher" }] as Zeile[]) : []),
     ...(sicht.verdeckteWesenszuege > 0
-      ? ([{ punkt: "warn", titel: sicht.verdeckteWesenszuege === 1 ? "Ein weiterer Wesenszug" : `${sicht.verdeckteWesenszuege} weitere Wesenszüge`, unter: "Scouting deckt sie auf", wert: <Verdeckt /> }] as Zeile[])
+      ? ([{ punkt: "warn", titel: sichtbar === 0 ? (sicht.verdeckteWesenszuege === 1 ? "Ein Wesenszug" : `${sicht.verdeckteWesenszuege} Wesenszüge`) : sicht.verdeckteWesenszuege === 1 ? "Ein weiterer Wesenszug" : `${sicht.verdeckteWesenszuege} weitere Wesenszüge`, unter: "Scouting deckt sie auf", wert: <Verdeckt /> }] as Zeile[])
       : []),
     { punkt: "zu", titel: "Die neun Werte als Zahl", unter: "gibt es nur im eigenen Kader", wert: nie },
   ];
