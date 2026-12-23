@@ -3,6 +3,7 @@
  * `vorstand_transferbudget_nicht_freigegeben` wird angezeigt“). Zeigt NIE einen rohen Schlüssel: bekannte Codes bekommen ihren Satz
  * (mit Lösungsweg), alles andere läuft über die Übersetzung der Verhandlungs-Signale, deren Rückfall ein generischer Hinweis ist.
  */
+import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { formatMarketPreviewError } from "@/lib/room/parse-room-write-context";
 
@@ -16,6 +17,7 @@ export function marktGrundText(code: string | null | undefined): string | null {
   if (code == null) return null;
   const roh = code.trim();
   if (!roh) return null;
+  if (istFrischVerlaengertGrund(roh)) return `${frischVerlaengertText(roh)}.`;
   const uebersetzt = formatMarketPreviewError(roh);
   if (uebersetzt && !siehtAusWieSchluessel(uebersetzt)) return uebersetzt;
   return formatNegotiationSignalLabel(roh);

@@ -19,6 +19,7 @@
  *   "alt" | "aus" | "0" | "false"                     Rueckweg: neue Spiele starten `alt`, ein laufendes `neu`-Spiel wechselt ab dem naechsten gewerteten Spieltag zurueck
  *   "alt-sofort" | "aus-sofort"                       Notbremse: wirkt sofort fuer jeden Spielstand (`marktwertFuer` liefert den Leistungswert, das Buch bleibt stehen)
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -91,8 +92,10 @@ export function marktwertModellFuer(gameState: Quelle, matchdayId?: string | nul
 
 /** NOTBREMSE `OLY_MARKTWERT=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function marktwertModellNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT"] ?? process.env["OLY_MARKTWERT"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("marktwertModellNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT"] ?? process.env["OLY_MARKTWERT"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gelten die Marktwert-Modell? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */

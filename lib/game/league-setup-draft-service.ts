@@ -1,4 +1,5 @@
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
+import { kiScoutZielAktivFuer } from "@/lib/resolve/ki-scout-ziel";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import type { GameState, LeagueSetupTeamWarning } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
@@ -179,6 +180,9 @@ async function kickoffEinzelschrittDraft(input: {
     // Auto-Pick laufen wie bisher sofort durch.
     const draft = starteLigaDraft({ persistence, saveId, selbstPickendeTeamIds: input.selbstPickendeTeamIds, wahlOffen: true });
     if (wartetAufStartWahl(draft)) return;
+    // KI_SCOUT_ZIEL (23.12.): wartet niemand auf die Startwahl („Voll KI“, reine KI-Liga), scouten alle jetzt, vor dem ersten Pick.
+    // Mit Startwahl macht das die Route (`holeScoutVorDraftNach`).
+    await scoutVorDraftOhneStartWahl(persistence, saveId, logPrefix);
     // Bricht der KI-Lauf ab, bleibt der Draft an seinem letzten gespeicherten Pick stehen. Der Fehler wird NICHT
     // verschluckt (Review #1619, A2): die Liga steht dann auf "failed" — die Shell zeigt ihr Fehlerschild mit
     // „Erneut versuchen“, und `starteLigaDraft` setzt beim erneuten Anstoss den vorhandenen Draft fort statt ihn neu
@@ -188,6 +192,19 @@ async function kickoffEinzelschrittDraft(input: {
   } catch (error) {
     console.error(`${logPrefix} Liga-Draft (Einzelschritt) angehalten:`, error);
     schreibeLigaSetupStatus(persistence, saveId, "failed", null);
+  }
+}
+
+/** Der Scout-Lauf vor dem Draft, wenn ihn keine Startwahl anstoesst (Stempel `kiScoutZiel`). Ein Fehler haelt den Draft nie auf. */
+async function scoutVorDraftOhneStartWahl(persistence: PersistenceService, saveId: string, logPrefix: string): Promise<void> {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save || !kiScoutZielAktivFuer(save.gameState)) return;
+    const { laufeScoutVorDraft } = await import("@/lib/scouting/scout-auftraege");
+    const next = laufeScoutVorDraft(save.gameState, null, true);
+    if (next !== save.gameState) persistence.saveSingleplayerState(saveId, next);
+  } catch (error) {
+    console.warn(`${logPrefix} Scout-Lauf vor dem Draft ausgefallen:`, error instanceof Error ? error.message : error);
   }
 }
 

@@ -5,6 +5,7 @@
  * Erlaubte Hebel: Kasse (mit Gegenseite), Moral, Vertrauen, Beziehung, Fans, Kapitaensbinde, Transferliste, Zusage. Nie Eignung, Punkte, Karten oder Praemien.
  * Nur Typ-Importe aus `katalog.ts`, damit kein Import-Ring entsteht.
  */
+import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { istLetzteSaison, karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
@@ -240,7 +241,7 @@ const S06 = vorlage("S06", "kabine", (ctx) => {
   const vorgemerkt = new Set((gameState.seasonState.transferSellMarkers ?? []).filter((m) => m.teamId === teamId).map((m) => m.playerId));
   const interessent = (id: string) => kiInteresseAnSpieler(gameState, id).find((i) => i.teamId !== teamId)?.teamId ?? null;
   const unruhig = spielbereit(ctx).filter((p) => {
-    if (vorgemerkt.has(p.id) || istUnverkaeuflich(gameState, p.id) || istGelistet(gameState, teamId, vertragVon(gameState, teamId, p.id)) || schonDa(ctx, "S06", p.id)) return false;
+    if (vorgemerkt.has(p.id) || istUnverkaeuflich(gameState, p.id) || istFrischVerlaengert(gameState, p.id) || istGelistet(gameState, teamId, vertragVon(gameState, teamId, p.id)) || schonDa(ctx, "S06", p.id)) return false;
     if (moralVon(gameState, p.id) < 35) return true;
     return hatZug(p.player, ["mercenary", "ambitious"]) && interessent(p.id) != null;
   });

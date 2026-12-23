@@ -72,8 +72,24 @@ export function istStandKonflikt(code: string | null | undefined): boolean {
  * Wann muss die Shell den Spielstand nachladen, damit ihr Kopf (Kasse, Status) zum Draft passt? Wenn sich der EIGENE Kader oder
  * die eigene Kasse aendert oder der Draft endet — nicht bei jedem fremden Pick (Abnahme 19.11., Fehler F4).
  */
-export function draftKopfSchluessel(ansicht: { status: string; mein: { kader: number; kasse: number } | null }): string {
-  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}`;
+export function draftKopfSchluessel(ansicht: { status: string; wartetAufStart?: boolean; mein: { kader: number; kasse: number } | null }): string {
+  // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: der Spielstand muss neu geholt werden, sonst zeigt das Profil den Stand davor.
+  const start = ansicht.wartetAufStart ? "|start" : "";
+  return `${ansicht.status === "fertig" ? "fertig" : "offen"}|${ansicht.mein?.kader ?? "-"}|${ansicht.mein?.kasse ?? "-"}${start}`;
+}
+
+/**
+ * Hinkt der Spielstand im Browser dem Brett hinterher (eigener Kader oder eigene Kasse)? Dann zeigt die Kopfzeile alte Zahlen
+ * für Kaderwert, Gehälter und Cash und die Seite muss ihn noch einmal laden (23.12.: blieb bis zum Neuladen stehen).
+ */
+export function draftKopfHinkt(
+  mein: { teamId: string; kader: number; kasse: number } | null | undefined,
+  stand: { rosters: ReadonlyArray<{ teamId: string }>; teams: ReadonlyArray<{ teamId: string; cash?: number | null }> },
+): boolean {
+  if (!mein) return false;
+  const kader = stand.rosters.reduce((summe, eintrag) => summe + (eintrag.teamId === mein.teamId ? 1 : 0), 0);
+  const kasse = stand.teams.find((team) => team.teamId === mein.teamId)?.cash;
+  return kader !== mein.kader || (typeof kasse === "number" && Math.abs(kasse - mein.kasse) > 0.02);
 }
 
 /** Wie oft eine standunabhaengige Aktion nach einem Stand-Konflikt erneut gesendet wird. */
@@ -154,6 +170,22 @@ export function rundePick(e: { runde: number; platz: number | null; quelle?: str
 export function naechsterPickText(a: { naechste?: ReadonlyArray<{ runde: number; platz: number }>; anzeigeVersatz: 0 | 1 }): string {
   const z = a.naechste?.[0];
   return z ? rundePick(z, a.anzeigeVersatz) : "–";
+}
+
+/**
+ * Der eigene erste Pick in Worten, vor der Startwahl. „Der Draft steht bei R1-P2“ las sich wie der eigene Zug; der Mensch zieht oft
+ * erst am Ende der Runde (schwächstes Team zuerst, bei leeren Kadern entscheidet die Kasse). `null`, wenn kein Zug bekannt ist.
+ */
+export function ersterEigenerPickText(a: {
+  anzeigeVersatz: 0 | 1;
+  mein?: { naechsterZug?: { runde: number; platz: number } | null; picksBisZug?: number | null } | null;
+}): string | null {
+  const zug = a.mein?.naechsterZug;
+  const vorher = a.mein?.picksBisZug;
+  if (!zug || vorher == null) return null;
+  const nr = rundePick(zug, a.anzeigeVersatz);
+  if (vorher === 0) return `Du ziehst als Erstes (${nr})`;
+  return `Dein erster Pick ist ${nr}, ${vorher === 1 ? "1 Pick kommt" : `${vorher} Picks kommen`} vor dir`;
 }
 
 /** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */

@@ -1,7 +1,7 @@
 /**
  * DER PERSÖNLICHE IRRTUM DES SCOUTS (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte
- * ja nichts perfektes“). Der Scout gibt immer genau EINE Note und darf damit danebenliegen: je Klub und Spieler fest (beim Neuladen springt
- * nichts), mit mehr Wissen kleiner, bei 100 % null. Der Irrtum hängt von keinem wahren Wert ab, aus der Note lässt sich nichts zurückrechnen.
+ * ja nichts perfektes“). Der Scout gibt immer genau EINE Note und darf damit danebenliegen: je Spiel, Klub und Spieler fest (beim Neuladen springt
+ * nichts; der Aufrufer mischt die Saat des Spiels in `teamId`, `mitSpannenSaat`), mit mehr Wissen kleiner, bei 100 % null. Der Irrtum hängt von keinem wahren Wert ab, aus der Note lässt sich nichts zurückrechnen.
  */
 
 /** STELLSCHRAUBE: größter Irrtum ohne jedes Wissen, in Notenpunkten (6 Punkte = eine Drittelnote). */

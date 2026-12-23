@@ -281,7 +281,8 @@ describe.skipIf(UEBERSPRINGEN)(
     },
     // PR 3: bis zu zwei Arena-Disziplinen je Spieltag (WEG B), je 10-18s gemessen lokal (Plan
     // Abschnitt 2.6) -- plus die bestehenden ~3 min AI-Draft-Zuteilung.
-    420_000,
+    // 23.12.: auf 700 s angehoben, in der CI zweimal knapp ueber 420 s (437 s, 438 s); lokal 300 s.
+    700_000,
   );
   },
 );

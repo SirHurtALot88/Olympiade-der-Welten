@@ -64,6 +64,11 @@ export type OrganicPlayerView = {
   /** KI_KLUB_WISSEN: `marketValue` ist geschätzt; hier der echte Preis, nur für die Reserve der billigsten Plätze. Fehlt = `marketValue`. */
   reservePreis?: number;
   /**
+   * KI_KLUB_WISSEN (23.12.): der vor dem Kauf erfragte echte Preis. Er gilt NUR als Ja/Nein-Grenze der Kasse und fuer die Buchung; gewaehlt wird weiter nach
+   * der Schaetzung (`marketValue`). Fehlt = `marketValue`.
+   */
+  kaufPreis?: number;
+  /**
    * KB1a (19.12., Stempel kaeuferGebot): der Preis, zu dem der Kauf gerechnet wird, wenn er NICHT der Marktwert ist (Ablöse eines Spielers
    * fremder Teams). Nur `buyUtility` liest ihn (Kostenterm); Tier, Bedarf und alles andere bleiben am Marktwert. Fehlt er, gilt `marketValue`
    * (bit-gleich zu vorher).
@@ -105,6 +110,12 @@ export type OrganicPlayerView = {
   themeFit?: number;
   /** GELDVERLEIHER (22.12.): Kaufwert-Zuschlag fuer Vermarktbarkeit, nur bei den Cash Creators gesetzt. */
   werbeBonus?: number;
+  /** KI_SCOUT_ZIEL (23.12.): kleiner Kaufwert-Zuschlag fuer gescoutete Spieler, nur im Startdraft. */
+  bekanntBonus?: number;
+  /** TEAM_KERN (23.12.): Kern-Zusatz in Passungspunkten, voll auf Platz 1 bis 3, halb bis Platz 8. Nur im Draft. */
+  kernPlus?: number;
+  /** TEAM_KERN: Zu- oder Abschlag, falls der Kandidat einer der drei teuersten im Kader wuerde. Nur im Draft. */
+  signaturWert?: number;
 };
 
 /** A discipline definition (id + which core axis it loads on). */
@@ -222,6 +233,8 @@ export type OrganicTeamState = {
    * (undefined ⇒ treated as 0 ⇒ the front-load may still fire, which is the intended draft-from-empty case).
    */
   coreAxisPeakQuality?: number;
+  /** TEAM_KERN: Marktwerte des Kaders, teuerste zuerst; bestimmt den Kaderplatz eines Kandidaten. Nur mit `kernPlus`/`signaturWert` gelesen. */
+  marktwerteAbsteigend?: number[];
   /**
    * Optional EXPLICIT role-composition plan (flag-gated OLY_DRAFT_COMPOSE — see draft-adapter.ts
    * planOrganicDraftForTeam / lib/ai/organic-squad/composition-plan.ts). Feeds the soft compositionValue

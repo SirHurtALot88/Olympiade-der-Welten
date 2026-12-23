@@ -1,4 +1,5 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
 import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -1234,13 +1235,13 @@ function getRosterQualityCompositionObjective(input: {
   team: Team;
   identity: TeamIdentity | null;
 }): ObjectiveDraft {
-  const brackets = buildLeagueMarketBrackets(
-    input.gameState.players.map((player) => player.marketValue ?? player.displayMarketValue ?? null),
+  const brackets = gemerkt("liga-brackets", input.gameState.players, () =>
+    buildLeagueMarketBrackets(input.gameState.players.map((player) => player.marketValue ?? player.displayMarketValue ?? null)),
   );
   const rosterPlayerIds = new Set(
     input.gameState.rosters.filter((entry) => entry.teamId === input.team.teamId).map((entry) => entry.playerId),
   );
-  const playersById = new Map(input.gameState.players.map((player) => [player.id, player] as const));
+  const playersById = gemerkt("spieler-je-kennung", input.gameState.players, () => new Map(input.gameState.players.map((player) => [player.id, player] as const)));
   const rosterPlayers = [...rosterPlayerIds].map((id) => playersById.get(id)).filter((player): player is NonNullable<typeof player> => Boolean(player));
   const rosterCount = rosterPlayers.length;
   const nonReserve = rosterPlayers.filter((player) => {

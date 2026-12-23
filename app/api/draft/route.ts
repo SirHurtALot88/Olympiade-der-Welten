@@ -35,6 +35,7 @@ import {
   bucheMenschAuslassen,
   bucheMenschFertig,
   bucheMenschPick,
+  frageDraftLaufzeit,
   frageDraftPreis,
   bucheMenschUeberspringen,
   istHintergrundLaufAktiv,
@@ -64,6 +65,7 @@ type DraftAktion =
   | "ki_hintergrund"
   | "pick"
   | "preis_fragen"
+  | "laufzeit_fragen"
   | "auslassen"
   | "fertig"
   | "ueberspringen"
@@ -78,6 +80,7 @@ const AKTIONEN = new Set<DraftAktion>([
   "ki_hintergrund",
   "pick",
   "preis_fragen",
+  "laufzeit_fragen",
   "auslassen",
   "fertig",
   "ueberspringen",
@@ -105,6 +108,8 @@ type DraftRequestBody = {
   erwarteteNr?: number;
   /** `startwahl`: "spielen" | "selbst". */
   wahl?: string;
+  /** `pick`: gewählte Vertragslänge 1 bis 5 (Regel `draftLaufzeit`). */
+  contractLength?: number;
   /** `wunschliste`: Anzeigewerte des Spielers aus dem Brett. */
   eintrag?: Record<string, unknown> | null;
   idempotencyKey?: string;
@@ -198,7 +203,7 @@ export async function POST(request: Request) {
     }
 
     // BUDGET-GESPRAECH (23.11.): in Saison 1 wartet der Draft, bis alle Menschen, die selbst verhandeln, unterschrieben haben.
-    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste") {
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "wunschliste" && aktion !== "laufzeit_fragen") {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
@@ -212,7 +217,7 @@ export async function POST(request: Request) {
 
     // A6: jede schreibende Aktion ausser `starten` nennt den Stand, den sie gesehen hat.
     const erwarteteNr = typeof body.erwarteteNr === "number" && Number.isInteger(body.erwarteteNr) ? body.erwarteteNr : null;
-    if (aktion !== "starten" && aktion !== "abbrechen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
+    if (aktion !== "starten" && aktion !== "abbrechen" && aktion !== "laufzeit_fragen" && erwarteteNr == null) return fehler("erwarteteNr_fehlt", 400);
     /**
      * STANDUNABHAENGIGE AKTIONEN (Abnahme 19.11., Fehler F2, docs/design/abnahme-saison-19-11.md): Ueberspringen, Auto-Pick und
      * „Ich bin fertig“ haengen nicht am Platz im Draft. Waehrend die KI im Hintergrund pickt (0,1–0,2 s je Pick), war jeder
@@ -249,6 +254,12 @@ export async function POST(request: Request) {
     }
     // Die Antwort traegt `mein` nur fuer ein Team, das der Aufrufer auch als Team schreiben darf (A7).
     const meinTeamId = !teamId ? null : !gastgeberAktion || rechtFuer(teamId, "draft_pick").allowed ? teamId : null;
+
+    // VERTRAGSLÄNGE (23.12.): reine Auskunft, schreibt nichts und meldet deshalb auch nichts an den Raum.
+    if (aktion === "laufzeit_fragen") {
+      if (!body.playerId) return fehler("playerId_fehlt", 400);
+      return NextResponse.json({ success: true, angebot: frageDraftLaufzeit({ persistence, saveId, teamId, playerId: body.playerId }) });
+    }
 
     let ergebnis: Record<string, unknown> = {};
     switch (aktion) {
@@ -291,6 +302,7 @@ export async function POST(request: Request) {
           playerId: body.playerId,
           erwarteteNr,
           idempotencyKey: body.idempotencyKey,
+          contractLength: typeof body.contractLength === "number" ? body.contractLength : null,
         });
         break;
       case "preis_fragen":

@@ -523,7 +523,10 @@ button.ov-chip:disabled {
   display: block;
   margin-top: 0.15em;
   font-size: 0.86em;
+  line-height: 1.15;
   color: var(--bc-leise);
+  /* 23.12.: „Soll 3x Top 20 mit einem Spieler“ lief in die Vertrauen-Spalte */
+  white-space: normal;
 }
 .ov-folge {
   display: flex;

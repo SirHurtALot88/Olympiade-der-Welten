@@ -15,6 +15,7 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
@@ -68,7 +69,8 @@ export type VermittlerAblehnung =
   | "verletzt"
   | "schon_beauftragt"
   | "zu_viele"
-  | "kein_marktwert";
+  | "kein_marktwert"
+  | FrischVerlaengertGrund;
 
 export type VermittlerErgebnis =
   | { ok: true; gameState: GameState; vormerkung: VerkaufVormerkung }
@@ -160,6 +162,8 @@ export function bucheVermittler(
   const platz = gameState.rosters.find((r) => r.id === input.activePlayerId);
   if (!platz || platz.teamId !== input.teamId) return { ok: false, grund: "spieler_nicht_im_team" };
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };
+  const frisch = frischVerlaengertGrund(gameState, platz.playerId);
+  if (frisch) return { ok: false, grund: frisch };
   const bisher = gameState.seasonState.verkaufVormerkungen ?? [];
   if (bisher.some((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId && v.vermittler)) {
     return { ok: false, grund: "schon_beauftragt" };

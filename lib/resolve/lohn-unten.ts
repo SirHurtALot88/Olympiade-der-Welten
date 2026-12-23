@@ -8,6 +8,7 @@
  * NUR NEUE SPIELE (wie `lohnKlassen`, Muster `ursprung`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`.
  * Rueckweg `OLY_LOHN_UNTEN=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort` (sofort fuer jeden Spielstand). Abfrage nur `lohnUntenAktivFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -80,8 +81,10 @@ export function lohnUntenFuer(gameState: Quelle, matchdayId?: string | null): Lo
 
 /** NOTBREMSE `OLY_LOHN_UNTEN=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function lohnUntenNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_UNTEN"] ?? process.env["OLY_LOHN_UNTEN"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("lohnUntenNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_LOHN_UNTEN"] ?? process.env["OLY_LOHN_UNTEN"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gelten die Lohn-unten? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */
