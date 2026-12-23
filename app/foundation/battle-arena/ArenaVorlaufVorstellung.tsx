@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { ArenaVorstellungAusSpielstand } from "@/app/foundation/battle-arena/ArenaVorraum";
+import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import { resolveArenaHostSeeds } from "@/lib/battle/arena-host-seed";
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { ermittleArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-modifiers";
 import { baueFixtureIndex, findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 
@@ -80,13 +80,9 @@ export function ArenaVorlaufVorstellung({
     };
   }, [saveId, ownTeamId, gegnerId]);
 
-  const verletzungsstand = useMemo(
-    () =>
-      saveId && saveId !== "loading-save" && seasonId && matchdayId
-        ? ermittleArenaVerletzungsstand({ gameState, saveId, seasonId, matchdayId })
-        : null,
-    [gameState, saveId, seasonId, matchdayId],
-  );
+  // Vom Server wie im Host: ohne die Gegnerboegen wuerfelte der Browser anders als die Buchung.
+  const verletzung = useArenaVerletzungsstand({ gameState, saveId, matchdayIds: [matchdayId], teamIds: [ownTeamId, gegnerId] });
+  const verletzungsstand = verletzung.fuer(matchdayId);
 
   const mutatoren = useMemo(() => {
     if (!saveId || saveId === "loading-save" || !seasonId || !matchdayId) return null;
@@ -119,7 +115,7 @@ export function ArenaVorlaufVorstellung({
   }, [gameState, saveId, seasonId, matchdayId, disciplineId, ownTeamId]);
 
   if (!gegnerId) return null;
-  if (!bogen) {
+  if (!bogen || verletzung.laedt) {
     // Die Bögen kommen in Sekundenbruchteilen; bis dahin kein halbes Bild mit falschen Gegnerzahlen.
     return (
       <p className="muted" role="status" data-testid="arena-vorlauf-vorstellung-laedt" style={{ padding: 24 }}>
