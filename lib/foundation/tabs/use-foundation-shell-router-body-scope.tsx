@@ -362,6 +362,7 @@ import { ligaDerSaisonVon, ligaVonAusSpielstand, ligaZuordnungDerSaison } from "
 import { resolveDisciplinePointsLedgerView } from "@/lib/foundation/discipline-points-source";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
+import { formkartenStrafeJeTeam } from "@/lib/season/form-card-penalty-service";
 import { summiereSaisonSeitenstand, summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { baueMatchwinnerListe } from "@/lib/season/saisonstand-matchwinner";
@@ -12115,6 +12116,10 @@ export function useFoundationShellRouterBodyScope({
     () => buildSeasonFormCardBonusByTeamId(gameState, seasonOverviewSeasonId),
     [gameState, seasonOverviewSeasonId],
   );
+  const seasonV2FormCardStrafeByTeamId = useMemo(
+    () => formkartenStrafeJeTeam(gameState, seasonOverviewSeasonId),
+    [gameState, seasonOverviewSeasonId],
+  );
   /**
    * DIESELBE FEHLERKLASSE, DRITTER UND VIERTER FALL (Saisonstand-Auftrag Chris, 19.10., Punkte 5+6):
    * Achsen-Punkteverhaeltnis (Klammerwert POW/SPE/MEN/SOC) und Staerke-Rang im Spieltage-Modus
@@ -14070,6 +14075,7 @@ export function useFoundationShellRouterBodyScope({
     seasonV2StandingsRows,
     seasonV2TeamTopPlayersByColumn,
     seasonV2FormCardBonusByTeamId,
+    seasonV2FormCardStrafeByTeamId,
     seasonV2AreaVerhaeltnisByTeamId,
     seasonV2TeamBilanzByTeamId,
     seasonV2TeamStrengthRankByTeamId,

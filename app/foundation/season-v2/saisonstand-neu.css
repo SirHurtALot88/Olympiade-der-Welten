@@ -75,6 +75,8 @@
 .ssn-mk.gut { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
 .ssn-mk.ab { color: var(--stufe-rot); border-color: var(--stufe-rot); }
 .ssn-pk { font-size: 1.25em; font-weight: 700; }
+.ssn-abzug { margin-left: 0.1em; font-size: 0.65em; color: var(--stufe-rot); }
+.ssn-abzugsatz { margin: 0; flex: none; color: var(--stufe-rot); font-size: 0.85em; }
 .ssn-p3 { color: var(--stufe-gruen); font-weight: 700; }
 .ssn-fb { display: inline-flex; gap: 0.14em; }
 .ssn-fb > span { min-width: 1.45em; height: 1.45em; padding: 0 0.15em; border-radius: 0.22em; display: grid; place-items: center; font-size: 0.78em; font-weight: 700; border: 1.5px solid transparent; }

@@ -2624,6 +2624,8 @@ export type LeagueMovementLogRecord = {
   relegatedTeamIds: string[];
   /** AUFSTIEG_PLAYOFF (19.12., `lib/season/aufstieg-playoff.ts`): die zwei Duelle dieser Saison; fehlt bei der alten Regel. */
   playoff?: LeagueMovementPlayoffRecord[];
+  /** Die gespielten Duelle passten nicht zur Endtabelle (23.12.): Klartext fürs Postfach; fehlt, wenn alles passte. */
+  playoffHinweis?: string;
 };
 
 /** Ein Playoff-Duell im Protokoll: nur IDs und Ränge, Namen kommen beim Anzeigen aus den Teams. */
@@ -5477,6 +5479,8 @@ export type SeasonState = {
    * Idempotenz-Marker, damit ein erneuter Abschluss-Lauf die Strafpunkte nicht doppelt abzieht.
    */
   formCardPenaltyAppliedSeasonIds?: string[];
+  /** Zum Anzeigen: was die Formkarten-Strafe je Saison und Team gekostet hat (Punkte, ungespielte Minuskarten). */
+  formCardPenaltyDetails?: Record<string, Record<string, { punkte: number; karten: number }>>;
   /**
    * Audit R2/V7: Ledger der Notfall-Kasse-Aufstockungen (KI-Preseason-Roster-Reparatur unter Cash-Floor).
    * Macht das aus dem Nichts erzeugte Geld auditierbar (siehe AiEmergencyCashInjectionRecord).
