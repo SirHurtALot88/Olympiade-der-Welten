@@ -12,6 +12,7 @@ import { beziehungFuer } from "@/lib/beziehungen/spieler-beziehungen";
 import { bahnPodFormatUmschlag } from "@/lib/battle/arena-headless-runner";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
+import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 
 const DB = path.join(os.tmpdir(), `oly-sozial-neu-${process.pid}-${Date.now()}.sqlite`);
@@ -53,10 +54,13 @@ describe("Sozial-Baustein im neuen Spiel", () => {
     expect(sozialBausteinFuer(gs, md)).toBe("neu");
     // Ohne diese zweite Regel haette kein Spieler eine Beziehung im Motor, der Stempel liefe leer.
     expect(spielerBeziehungenRegelAktivFuer(gs)).toBe(true);
-    for (const disziplin of ["time-trial", "takeshis-castle", "alle"]) {
+    for (const disziplin of ["time-trial", "takeshis-castle", "gewichtheben", "breaking", "mini-dm", "staffel", "alle"]) {
       expect(arenaFormatByDisciplineId(gs, md, disziplin)?.sozialBaustein, `Anzeige und Buchung: ${disziplin}`).toBe("neu");
     }
     expect(bahnPodFormatUmschlag(gs, "takeshis-castle", md), "Buchung in der Vierergruppe").toMatchObject({ sozialBaustein: "neu" });
+    expect(bahnPodFormatUmschlag(gs, "staffel", md), "Buchung der Staffel").toMatchObject({ sozialBaustein: "neu" });
+    // Verletzung als Moment: auch dieser Stempel steht in einem normal angelegten neuen Spiel.
+    expect(verletzungsMomentAktivFuer(gs, md)).toBe(true);
     const stand = gs.seasonState.spielerBeziehungen;
     const paare = Object.entries(stand?.von ?? {}).flatMap(([a, q]) => Object.keys(q).filter((b) => Math.abs(beziehungFuer(stand, a, b)) >= 30));
     console.log(`Beziehungen ab Rivale/Freund beim Start (gerichtet): ${paare.length}`);
