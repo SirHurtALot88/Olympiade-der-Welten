@@ -78,6 +78,20 @@
   text-transform: uppercase;
   color: rgba(244, 230, 196, 0.72);
 }
+/* Sonderausgabe: goldenes Band im Kopf, sonst derselbe Aufbau. */
+.arb.sonder {
+  border-color: var(--gold);
+}
+.arb .arb-titel p.arb-sonderband {
+  display: inline-block;
+  margin-top: 0.25em;
+  padding: 0.05em 0.7em;
+  border-radius: 0.3em;
+  background: var(--gold);
+  color: #17120a;
+  font-weight: 700;
+}
+
 .arb-titel > div:last-child {
   text-align: right;
 }

@@ -25,8 +25,10 @@ export type ArenaboteSeiteProps = {
   onScouting: () => void;
 };
 
-/** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite. */
+/** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite; die Halbzeit-Sonderausgabe bleibt zusaetzlich erreichbar. */
 const WAHL_ANZAHL = 6;
+
+const SONDERAUSGABE = { halbzeit: "Halbzeit-Sonderausgabe", saisonende: "Schlussausgabe", normal: null } as const;
 
 /**
  * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
@@ -273,10 +275,14 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   };
   const spalte = (...plaetze: Platz[]) => ausgabe.meldungen.filter((m) => plaetze.includes(m.platz)).map(block);
   const mitte = ausgabe.meldungen.filter((m) => m.platz === "C");
-  const wahl = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
+  const juengste = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
+  const wahl = ausgabe.verfuegbar.includes(ausgabe.halbzeit) && !juengste.includes(ausgabe.halbzeit) ? [ausgabe.halbzeit, ...juengste] : juengste;
+  const letzter = gameState.season.matchdayIds.length;
+  const knopfText = (t: number) => (t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
+  const sonder = SONDERAUSGABE[ausgabe.art];
 
   return (
-    <div ref={blatt} className="arb" data-testid="arenabote">
+    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}`} data-testid="arenabote">
       <header className="arb-titel">
         <div>
           <p>
@@ -284,11 +290,12 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
             {ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
             {ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
           </p>
+          {sonder ? <p className="arb-sonderband">{sonder}</p> : null}
           {wahl.length > 1 ? (
             <div className="arb-wahl">
               {wahl.map((t) => (
                 <button key={t} type="button" aria-pressed={t === ausgabe.spieltag} onClick={() => setNr(t)}>
-                  Nr. {t + 1}
+                  {knopfText(t)}
                 </button>
               ))}
             </div>

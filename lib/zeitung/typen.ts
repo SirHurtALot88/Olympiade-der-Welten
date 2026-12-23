@@ -29,7 +29,12 @@ export type Inhalt = {
 
 export type Meldung = Inhalt & { z: string; platz: Platz; rubrik: string; klubs: string[]; spieler: string[] };
 
+export type AusgabeArt = "normal" | "halbzeit" | "saisonende";
+
 export type Ausgabe = {
+  art: AusgabeArt;
+  /** Spieltag, nach dem die Halbzeit-Sonderausgabe erscheint. */
+  halbzeit: number;
   nummer: number;
   saison: number;
   spieltag: number;
