@@ -94,6 +94,20 @@ export function ereignisVertrauenPunkte(gameState: Quelle, teamId: string): numb
   return Math.round(summe * 100) / 100;
 }
 
+/** Vorschuss-Raten dieser Saison, die noch zurueckkommen (`zahleVorschussZurueck` bucht sie je Spieltag). Gleiche Rundung wie dort. */
+export function offeneVorschussRaten(gameState: Quelle, teamId: string, seasonId = aktuelleSaisonId(gameState)): Array<{ spieltag: number; betrag: number }> {
+  const offen: Array<{ spieltag: number; betrag: number }> = [];
+  for (const e of ereignisEintraege(gameState)) {
+    if (e.seasonId !== seasonId || e.teamId !== teamId) continue;
+    for (const f of e.antwort?.wirkung ?? []) {
+      if (f.art !== "vorschuss") continue;
+      const bis = (n: number) => Math.round(((f.betrag * n) / f.raten) * 100) / 100;
+      for (let n = (e.zurueck ?? 0) + 1; n <= f.raten; n += 1) offen.push({ spieltag: e.antwort!.spieltag + n - 1, betrag: Math.round((bis(n) - bis(n - 1)) * 100) / 100 });
+    }
+  }
+  return offen;
+}
+
 /** Kassen-Saldo aus beantworteten Briefen einer Saison je Team (negativ = ausgegeben). Eine Quelle fuer Kontoauszug, GuV und Abstimmung. */
 export function ereignisKasseJeTeam(gameState: Quelle, seasonId = aktuelleSaisonId(gameState)): Map<string, number> {
   const map = new Map<string, number>();
