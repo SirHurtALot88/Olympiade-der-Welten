@@ -60,6 +60,7 @@ export const FEHLER_TEXTE: Record<string, string> = {
   liga_draft_laeuft: "Der Liga-Draft läuft — die KI pickt dort weiter.",
   nur_host: "Das darf nur der Gastgeber.",
   budget_vereinbarung_fehlt: "Erst das Budget mit dem Vorstand unterschreiben (Office → Budget) — danach startet der Draft.",
+  sponsor_wahl_fehlt: "Erst den Sponsor wählen (Office → Sponsoren) — danach startet der Draft.",
 };
 
 /** Stand-Konflikte lädt die Seite still neu und zeigt die Sicht erneut — keine Fehlermeldung an den Spieler. */
