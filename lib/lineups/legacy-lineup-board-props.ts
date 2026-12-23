@@ -3,7 +3,7 @@
  *
  * Diese Typen lagen früher in `app/foundation/legacy-lineup-lab-v2/LegacyLineupFocusV2Board.tsx`.
  * Diese Komponente wurde nirgends mehr gerendert — `LegacyLineupLabClient` mountet
- * seit dem "Neuen Look" ausschließlich `LineupNewLook` bzw. `FormBoardPanel`. Die
+ * seit dem "Neuen Look" ausschließlich `LineupNewLook`. Die
  * Datei hing nur noch an einem toten `dynamic()`-Import und daran, dass
  * `LineupNewLook` ihren Props-Typ importierte; drei Contract-Tests prüften
  * dauerhaft rot gegen ihren Inhalt.

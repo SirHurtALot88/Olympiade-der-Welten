@@ -1,7 +1,6 @@
 export const GAME_LANGUAGE = {
   screens: {
     lineup: "Taktik",
-    formBoard: "Form Board",
     transferMarket: "Transfermarkt",
     training: "Training & Gebäude",
     seasonReview: "Saisonrückblick",
