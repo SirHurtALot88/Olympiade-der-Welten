@@ -1,3 +1,5 @@
+import { bucheKlubAbschiede } from "@/lib/klub/klub-buch";
+import { stempleKlubVerhaeltnis } from "@/lib/resolve/klub-verhaeltnis";
 import { stempleGebaeudeUeberschuss } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaNachLaden } from "@/lib/arena/arena-regel";
 import { stempleKapitaenNachLaden } from "@/lib/resolve/kapitaen-regel";
@@ -2565,5 +2567,3 @@ export function createSaveRepository(): SaveRepository {
     },
   };
 }
-import { bucheKlubAbschiede } from "@/lib/klub/klub-buch";
-import { stempleKlubVerhaeltnis } from "@/lib/resolve/klub-verhaeltnis";

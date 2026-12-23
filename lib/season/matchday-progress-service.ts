@@ -1,3 +1,4 @@
+import { bucheKlubMoral } from "@/lib/klub/klub-buch";
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
@@ -819,4 +820,3 @@ export async function executeMatchdayAdvance(
     blockingReasons: [],
   };
 }
-import { bucheKlubMoral } from "@/lib/klub/klub-buch";

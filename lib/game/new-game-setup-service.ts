@@ -1,3 +1,4 @@
+import { stempleKlubVerhaeltnisNeuesSpiel } from "@/lib/resolve/klub-verhaeltnis";
 import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleKapitaenBeimAnlegen } from "@/lib/resolve/kapitaen-regel";
@@ -1132,4 +1133,3 @@ export function applyNewGameSetup(
     preview: prepared.preview,
   };
 }
-import { stempleKlubVerhaeltnisNeuesSpiel } from "@/lib/resolve/klub-verhaeltnis";

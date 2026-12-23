@@ -1,3 +1,4 @@
+import { stempleKlubVerhaeltnis } from "@/lib/resolve/klub-verhaeltnis";
 import { stempleGebaeudeUeberschuss } from "@/lib/resolve/gebaeude-ueberschuss";
 import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
@@ -1347,4 +1348,3 @@ export class LegacyMatchdayResultApplyService {
 }
 
 export { APPLY_CONFIRM_TOKEN };
-import { stempleKlubVerhaeltnis } from "@/lib/resolve/klub-verhaeltnis";
