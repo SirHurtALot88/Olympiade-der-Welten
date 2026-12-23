@@ -69,6 +69,30 @@ export function getRoomArenaOfflineBlockerIds(
   );
 }
 
+/**
+ * Darf dieser Browser die gemeinsame Anzeige NICHT steuern (Disziplinwahl, Weiter, Spieltag abschliessen)?
+ *
+ * Gaeste nie. Der Host wartet auf das Bereit-Tor vor dem Anpfiff nur auf der alten Buehne: nur sie zeigt den Knopf dafuer. Die Battle
+ * Arena hat keinen (jeder spielt sein Bild selbst ab), das Tor bliebe dort fuer immer zu und sperrte beide (23.12.). Gewartet wird in
+ * der Battle Arena am Weiter-Knopf nach dem Spiel (`weiterBereitParticipantIds`).
+ */
+export function arenaSteuerungGesperrt(input: { imRaum: boolean; istHost: boolean; battleArena: boolean; bereitTorAktiv: boolean }): boolean {
+  if (!input.imRaum) return false;
+  if (!input.istHost) return true;
+  return !input.battleArena && input.bereitTorAktiv;
+}
+
+/**
+ * Ist der Weiter-Knopf nach dem Spiel gesperrt? Sind Mitspieler anwesend, heisst er "Bereit" und gehoert jedem selbst, auch dem Gast
+ * (vorher war er beim Gast gesperrt und der Host wartete ewig auf ihn). Geschaltet wird trotzdem nur vom Host.
+ */
+export function weiterKnopfGesperrt(input: { wirdGebucht: boolean; steuerungGesperrt: boolean; mitspieler: boolean }): boolean {
+  return input.wirdGebucht || (!input.mitspieler && input.steuerungGesperrt);
+}
+
+/** So lange wartet der bereite Host, bevor ihm "Ohne ... weiter" angeboten wird (Mitspieler da, reagiert aber nicht). */
+export const ARENA_OHNE_WARTEN_NACH_MS = 30_000;
+
 function defaultMaxSlotRevealCounts(maxSlotRevealIndex = 0) {
   const normalized = Math.max(0, maxSlotRevealIndex);
   return { d1: normalized, d2: normalized } as const;

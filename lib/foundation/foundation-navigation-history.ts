@@ -26,6 +26,8 @@ export type FoundationRoomUrlParams = {
   userId: string;
   seatToken: string;
   saveId: string;
+  /** Wem im Raum die Teams gehören. Ohne ihn zeigte die Arena nach Seitenwechsel plus Neuladen ein fremdes (KI-)Team. */
+  ownerId?: string;
 };
 
 const HISTORY_STATE_KEY = "foundationNav";
@@ -63,7 +65,8 @@ export function readFoundationRoomParamsFromSearchParams(source: URLSearchParams
     return null;
   }
 
-  return { roomCode, participantId, userId, seatToken, saveId };
+  const ownerId = source.get("ownerId")?.trim() ?? "";
+  return { roomCode, participantId, userId, seatToken, saveId, ...(ownerId ? { ownerId } : {}) };
 }
 
 export function appendFoundationRoomParamsToSearchParams(
@@ -79,6 +82,7 @@ export function appendFoundationRoomParamsToSearchParams(
   params.set("userId", roomParams.userId);
   params.set("seatToken", roomParams.seatToken);
   params.set("saveId", roomParams.saveId);
+  if (roomParams.ownerId) params.set("ownerId", roomParams.ownerId);
   return params;
 }
 

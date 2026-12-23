@@ -109,6 +109,8 @@ export type WeiterEingabe = {
   gesperrt: boolean;
   mitspieler?: WeiterMitspieler[] | null;
   onBereit?: (() => void) | null;
+  /** Nur beim Host und erst nach einer Wartezeit: ohne den Mitspieler weiter, der nicht reagiert. */
+  onOhneWarten?: (() => void) | null;
   /** Die gezeigte Disziplin wird noch gebucht: der Knopf wartet, statt schon „Spieltagswertung“ anzubieten. */
   wartet?: boolean;
 } | null;
@@ -127,6 +129,8 @@ export type WeiterAnsicht = {
   /** „Wartet auf Ramona“ bzw. „Alle bereit“; `null` solo. */
   satz: string | null;
   bereitSelbst: boolean;
+  /** Beschriftung des zweiten Knopfs „Ohne … weiter“; `null`, solange nicht angeboten. */
+  ohneText: string | null;
 };
 
 /**
@@ -135,7 +139,7 @@ export type WeiterAnsicht = {
  * erst, wenn alle bereit sind (das macht der Host, nicht diese Anzeige).
  */
 export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
-  const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst"> = { marken: [], satz: null, bereitSelbst: false };
+  const leer: Pick<WeiterAnsicht, "marken" | "satz" | "bereitSelbst" | "ohneText"> = { marken: [], satz: null, bereitSelbst: false, ohneText: null };
   if (!weiter) {
     return { aktion: "wertung", text: "Weiter: Spieltagswertung", unter: "Punkte und Tabelle des Spieltags", gesperrt: false, ...leer };
   }
@@ -149,7 +153,7 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
   const selbst = mit.find((m) => m.selbst) ?? null;
   const bereitSelbst = !!selbst?.bereit;
   const andereOffen = mit.filter((m) => !m.selbst && !m.bereit).map((m) => m.name);
-  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : "Alle bereit";
+  const satz = andereOffen.length ? `Wartet auf ${namenListe(andereOffen)}` : bereitSelbst ? "Alle bereit" : "Wartet auf dich";
   const text = bereitSelbst ? `Bereit ✓ · ${andereOffen.length ? `wartet auf ${namenListe(andereOffen)}` : "alle bereit"}` : "Bereit";
   return {
     aktion: "bereit",
@@ -159,6 +163,7 @@ export function weiterAnsicht(weiter: WeiterEingabe): WeiterAnsicht {
     marken: mit,
     satz,
     bereitSelbst,
+    ohneText: weiter.onOhneWarten && andereOffen.length ? `Ohne ${namenListe(andereOffen)} weiter` : null,
   };
 }
 

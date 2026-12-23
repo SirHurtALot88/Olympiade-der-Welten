@@ -17,6 +17,7 @@ import {
   setRoomArenaReadyState,
   startRoomArenaSync,
 } from "@/lib/room/room-store";
+import { arenaSteuerungGesperrt } from "@/lib/room/arena-sync-state";
 import type { OlyRoomState, RoomParticipant } from "@/types/game";
 
 /**
@@ -198,7 +199,9 @@ describe("Arena-Optik im Mehrspieler — Punkt 4: Disziplin-Auswahl und Spieltag
   });
 
   it("SOLO (kein roomContext) ist arenaGuestLocked immer false -- keine Sperre entsteht", () => {
-    expect(ARENA).toContain("const arenaGuestLocked = Boolean(roomContext) && !roomArenaSync.canControlArenaReveal;");
+    // Seit 23.12. eine Funktion (`arenaSteuerungGesperrt`), damit die Battle Arena nicht am Bereit-Tor ohne Knopf haengt.
+    expect(ARENA).toContain("imRaum: Boolean(roomContext),");
+    expect(arenaSteuerungGesperrt({ imRaum: false, istHost: false, battleArena: false, bereitTorAktiv: true })).toBe(false);
   });
 });
 
