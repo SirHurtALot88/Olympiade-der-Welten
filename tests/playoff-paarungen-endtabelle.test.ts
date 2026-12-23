@@ -9,7 +9,7 @@ import type { GameState, StandingRecord, Team } from "@/lib/data/olyDataTypes";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
-import { applyFormCardPenaltyWithRerank } from "@/lib/season/form-card-penalty-service";
+import { applyFormCardPenaltyWithRerank, formkartenStrafeJeTeam, formkartenStrafeSatz } from "@/lib/season/form-card-penalty-service";
 import { applyLeagueMovementOnce, computeLeagueMovement } from "@/lib/season/league-movement-service";
 import type { LeagueTier } from "@/lib/season/league-split";
 import { erstellePlayoffSerie } from "@/lib/season/playoff-anlegen";
@@ -179,6 +179,11 @@ describe("Playoff-Paarungen aus der Endtabelle", () => {
     expect(s.save.gameState.seasonState.standings!.B3!.points).toBe(140);
     expect(paarungen(s.save.gameState)).toEqual(["A17-B5", "A18-B4"]);
     expect(applyFormCardPenaltyWithRerank(s.save.gameState, SAISON).applied).toBe(false);
+    // Der Saisonstand erklärt den Abzug; Stände ohne gespeicherte Details rechnen ihn aus den Karten nach.
+    const abzug = formkartenStrafeJeTeam(s.save.gameState, SAISON).get("B3")!;
+    expect(formkartenStrafeSatz(abzug)).toBe("40 Punkte Abzug: 1 Minuskarte nicht gespielt");
+    const ohneDetails = { ...s.save.gameState, seasonState: { ...s.save.gameState.seasonState, formCardPenaltyDetails: undefined } };
+    expect([...formkartenStrafeJeTeam(ohneDetails, SAISON)]).toEqual([["B3", { punkte: 40, karten: 1 }]]);
     // Neuwertung desselben Spieltags: Punkte kommen ohne Strafe, sie wird genau einmal wieder abgezogen.
     await bucheSeite(s, "d2", { B3: 180 });
     expect(s.save.gameState.seasonState.standings!.B3!.points).toBe(140);

@@ -17,11 +17,14 @@ import { nebelStufe10 } from "@/lib/finance/nebel-kasse-filter";
 import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { formTon } from "@/lib/season/saisonstand-modern-logik";
 import { BEREICHE, ZONEN_NAME, type Bereich } from "@/lib/season/saisonstand-liga-modell";
+import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import { beschreibeBilanz, BILANZ_KOPF, siegeNachPunkten, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 
 export type TabellenExtra = {
   bilanz: ReadonlyMap<string, SaisonBilanz> | undefined;
   formkarten: (teamId: string) => { remainingPositive: number; poolPositive: number; cards: number; poolCards: number; remainingNegative: number } | null;
+  /** Formkarten-Abzug, der schon in den Punkten steckt. */
+  strafe: (teamId: string) => FormkartenStrafe | null;
   /** Disziplinen je Bereich (Katalog-Ids) in fester Reihenfolge. */
   bereichDisziplinen: Record<Bereich, readonly string[]>;
   /** Marke zum Ausgang nach dem Saisonende („Aufstieg“, „Abstieg“, „Bleibt“). */
@@ -89,7 +92,9 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   );
   const punkteTip = (t: Team) => {
     const b = bilanz(t);
-    if (!b) return <TipInhalt titel={`Punkte · ${t.zeile.teamName}`} zeilen={[{ l: "Punkte", w: zahl(t.punkte), summe: true }]} />;
+    const strafe = extra.strafe(t.id);
+    const abzug = strafe ? formkartenStrafeSatz(strafe) : null;
+    if (!b) return <TipInhalt titel={`Punkte · ${t.zeile.teamName}`} zeilen={[{ l: "Punkte", w: zahl(t.punkte), summe: true }]} fuss={abzug ?? undefined} />;
     const { dreiP, zweiP } = siegeNachPunkten(b);
     return (
       <TipInhalt
@@ -99,9 +104,10 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
           { l: "Siege mit 2 Punkten", w: zweiP },
           { l: "Unentschieden", w: b.unentschieden },
           { l: "Niederlagen", w: b.niederlagen },
+          ...(strafe ? [{ l: "Formkarten-Abzug", w: `−${zahl(strafe.punkte)}` }] : []),
           { l: "Punkte", w: zahl(t.punkte), summe: true },
         ]}
-        fuss="Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2."
+        fuss={abzug ?? "Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2."}
       />
     );
   };
@@ -233,7 +239,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     { k: "name", gruppe: "", kopf: "Team", breite: "minmax(0, 1fr)", art: "li", aufsteigend: true, titel: "Team", erklaerung: "Klick auf die Zeile wählt das Team rechts, Klick auf den Namen öffnet das Teamprofil.", wert: (t) => t.zeile.teamName,
       zelle: (t) => <TeamZelle ctx={ctx} extra={extra} team={t} /> },
     { k: "pkt", gruppe: "Punkte", kopf: "Pkt", breite: "3.1em", titel: "Punkte", erklaerung: "Sieg in einer Disziplin mit 5 oder 6 Plätzen 3 Punkte, kleinere 2, Unentschieden 1.", wert: (t) => t.punkte,
-      zelle: (t) => <Tz className="ssn-pk ssn-hs" inhalt={t.punkte == null ? null : punkteTip(t)}>{zahl(t.punkte)}</Tz> },
+      zelle: (t) => <Tz className="ssn-pk ssn-hs" inhalt={t.punkte == null ? null : punkteTip(t)}>{zahl(t.punkte)}{extra.strafe(t.id) ? <sup className="ssn-abzug" data-testid="ssm-abzug" aria-label={formkartenStrafeSatz(extra.strafe(t.id)!)}>!</sup> : null}</Tz> },
     { k: "abst", gruppe: "Punkte", kopf: "Abst.", breite: "2.9em", aufsteigend: true, titel: "Abstand", erklaerung: "Punkte hinter dem Tabellenführer.", wert: (t) => t.abstand,
       zelle: (t) => <Tz className="bl-leise" inhalt={t.punkte == null ? null : abstandTip(t)}>{t.abstand ? `−${zahl(t.abstand)}` : <span className="bl-m0">–</span>}</Tz> },
     ...([

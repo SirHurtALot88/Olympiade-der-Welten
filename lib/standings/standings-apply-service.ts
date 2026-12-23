@@ -289,7 +289,9 @@ function buildResult(prepared: PrepareStandingsApplyResult, input: { applied: bo
 function ohneStrafMarke(gameState: GameState, seasonId: string): GameState {
   const marken = gameState.seasonState.formCardPenaltyAppliedSeasonIds ?? [];
   if (!marken.includes(seasonId)) return gameState;
-  return { ...gameState, seasonState: { ...gameState.seasonState, formCardPenaltyAppliedSeasonIds: marken.filter((id) => id !== seasonId) } };
+  const details = { ...gameState.seasonState.formCardPenaltyDetails };
+  delete details[seasonId];
+  return { ...gameState, seasonState: { ...gameState.seasonState, formCardPenaltyAppliedSeasonIds: marken.filter((id) => id !== seasonId), formCardPenaltyDetails: details } };
 }
 
 function writeLocalStandingsApply(input: {
