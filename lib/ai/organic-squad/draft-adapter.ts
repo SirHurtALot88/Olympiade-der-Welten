@@ -72,6 +72,8 @@ import { baueKiSichtKontext, kiSichtAufSpieler, type KiSichtKontext } from "@/li
 import { kiScoutZielAktivFuer } from "@/lib/resolve/ki-scout-ziel";
 import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 import { kernDeckel, kernPlus, signaturWert } from "@/lib/ai/organic-squad/team-kern-draft";
+import { ladeKernBild } from "@/lib/ai/organic-squad/team-kern-bild";
+import { teamKernVon } from "@/lib/foundation/team-kern";
 import { kiBekanntNutzen } from "@/lib/scouting/scout-ki-bekannt";
 import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 import {
@@ -564,12 +566,13 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const story = storyAktiv(input.gameState, input.draftSeed, input.marktModus) ? { kontext: baueStoryKontext(input.gameState, input.team.teamId), optik: ladeSpielerOptik() } : null;
   // TEAM_KERN (23.12., Stempel `teamKern`): wie die Geschichte nur im Draft; Kern-Zuschlag nach Kaderplatz, die drei teuersten fragen danach.
   const mitKern = story != null && teamKernAktivFuer(input.gameState);
+  const kernBild = mitKern && teamKernVon(input.team.teamId)?.bild ? ladeKernBild() : null;
   const themeFitMitStory = (player: Player): number | undefined => {
     const basis = computeThemeFit(input.gameState, input.team, player, ctx.themeRuntimeContext);
     if (!story) return basis;
     const zusatz = storyDelta(story.kontext, player, story.optik);
     const wert = zusatz === 0 ? basis : Math.min(6, Math.max(-4, (basis ?? 0) + zusatz));
-    return mitKern ? kernDeckel(input.team.teamId, player, wert) : wert;
+    return mitKern ? kernDeckel(input.team.teamId, player, wert, kernBild) : wert;
   };
   // SELBSTANGEBOT (Stempel `vertragsloseAngebot`, Chris 20.12.): wer sich gerade selbst anbietet, verlangt weniger. Alle KI-Klubs rechnen im Plan (und damit auf der
   // Merkliste und im Vormerklauf) mit seinem gesenkten Gehalt, wie die Auslandsklubs. Weiches Gewicht, kein Deckel; ohne aktive Regel leer und alles bit-gleich.
@@ -600,7 +603,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const mitAbschlag = abschlag != null && abschlag < 1 ? { ...geschaetzt, salary: geschaetzt.salary * abschlag } : geschaetzt;
       const bekannt = bekanntNutzen ? { ...mitAbschlag, bekanntBonus: bekanntNutzen(player.id) } : mitAbschlag;
       const mitBekannt = mitKern
-        ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit), signaturWert: signaturWert(input.team.teamId, player) }
+        ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
         : bekannt;
       if (!handgeldHinweis) return mitBekannt;
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
