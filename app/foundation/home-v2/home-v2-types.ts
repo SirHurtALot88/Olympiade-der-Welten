@@ -1,4 +1,5 @@
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
+import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { FieldRaceLedgerEntry } from "@/lib/foundation/build-field-race-ledger";
 import type { FoundationPlayerPortraitAxisPps } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
@@ -69,6 +70,8 @@ export type HomeV2InboxItem = {
   title: string;
   detail: string;
   severity: "critical" | "warning" | "info";
+  /** Zielansicht des Postfach-Eintrags (z. B. `matchdayArena`, `trainingCompact`). */
+  targetView?: string | null;
 };
 
 export type HomeV2TodayCard = {
@@ -154,6 +157,8 @@ export type HomeV2ClientProps = {
   nextStepStatus: string;
   nextStepDetail: string;
   nextStepBlocked?: boolean;
+  /** Zielansicht des nächsten Spielschritts (GameFlow). */
+  nextStepTargetView?: string | null;
   warnings: HomeV2WarningChip[];
   topPlayers: HomeV2TopPlayerCard[];
   /**
@@ -183,7 +188,7 @@ export type HomeV2ClientProps = {
   inboxCriticalCount?: number;
   todayCards: HomeV2TodayCard[];
   /** Daten der modernen Startseite (`baueStartseiteModern`); `null` ohne aktives Team. */
-  startseite?: StartseiteDaten | null;
+  startseite?: (StartseiteDaten & { neu?: StartseiteNeu | null }) | null;
   boardObjectives: HomeV2BoardObjective[];
   /** S1: Kapitän-Hinweis im Board-Block (optional — ohne Daten bleibt die Zeile weg). */
   captainSummary?: HomeV2CaptainSummary | null;

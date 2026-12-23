@@ -2115,6 +2115,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               boardRating: selectedBoardConfidence?.value ?? null,
               boardObjectives: homeV2BoardObjectives,
               nextStepLabel: globalNextLabel,
+              nextStepTargetView: gameFlowActionStep.targetView,
               nextStepStatus: getGameFlowStatusLabel(gameFlowActionStep.status),
               nextStepDetail:
                 gameFlowActionStep.blockers[0]
