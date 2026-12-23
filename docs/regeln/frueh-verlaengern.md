@@ -31,4 +31,4 @@ Die auslaufenden Verträge plant weiter `vertrags-mitte.md`.
 
 ## Stempel und Rückweg
 
-`seasonState.fruehVerlaengern`, Abfrage nur `fruehVerlaengernAktivFuer(gameState)`. **Nur neue Spiele.** `OLY_FRUEH_VERLAENGERN=laufend` nimmt laufende Spiele ab dem nächsten gewerteten Spieltag dazu, `alt` ist der Rückweg, `alt-sofort` die Notbremse.
+`seasonState.fruehVerlaengern`, Abfrage nur `fruehVerlaengernAktivFuer(gameState)`. Der Code-Standard gilt nur für neue Spiele. **Auf dem Server steht in der compose-Datei `laufend`** (23.12., weil Chris sein neues Spiel vor dem Merge startet): laufende Spiele sind ab dem nächsten Laden dabei. `OLY_FRUEH_VERLAENGERN=alt` ist der Rückweg, `alt-sofort` die Notbremse. Wird `laufend` entfernt, fallen Spiele, die nicht mit der Regel angelegt wurden, ab dem nächsten Spieltag wieder auf `alt`.
