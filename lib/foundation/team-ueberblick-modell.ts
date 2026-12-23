@@ -52,6 +52,8 @@ export type UeberblickKaderZeile = {
   ovrLiga: number | null;
   pps: number | null;
   mvs: number | null;
+  /** Liga-Rang nach OVR für den Kartenrahmen (Bilderansicht); `null` bei verdeckten Spielern, der Rahmen verriete den wahren Wert. */
+  ovrRang: number | null;
   staerkste: UeberblickDisziplin | null;
   zweitStaerkste: UeberblickDisziplin | null;
   marktwert: number | null;
@@ -244,6 +246,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       ovrLiga: !staerkeVon.get(p.playerId) && p.ovr != null ? (eingabe.ovrSicht.liga.get(p.playerId) ?? null) : null,
       pps: p.pps,
       mvs: p.mvs,
+      ovrRang: staerkeVon.get(p.playerId) ? null : (p.ovrRank ?? null),
       staerkste: dz[0] ?? null,
       zweitStaerkste: dz[1] ?? null,
       marktwert: p.marketValue,

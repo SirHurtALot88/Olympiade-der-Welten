@@ -13,7 +13,7 @@ import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { f1, OvrPaar, Portrait } from "./tue-bausteine";
+import { f1, OvrWert, Portrait } from "./tue-bausteine";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> =
@@ -121,7 +121,7 @@ export default function TeamKaderDisziplinen({
                 : th(
                     "ovr",
                     "OVR Liga",
-                    "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel",
+                    "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.",
                   )}
             </span>
             {gruppen.flatMap((g) =>
@@ -172,7 +172,7 @@ export default function TeamKaderDisziplinen({
                     klasse={z.className}
                   />
                   <b>{z.name}</b>
-<OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} text={z.ovrText} />
+<OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} text={z.ovrText} />
                 </span>
                 {kd.spalten.map((s) => {
                   const w = z.pp[s.id];
