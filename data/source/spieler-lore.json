@@ -2820,6 +2820,1896 @@
    "text": "Vor vollen Rängen im Kolosseum musste Mushu husten, und heraus kamen ein Feuerstein und ein Schwall Lampenöl. Damit hatte der gefiederte Drache jahrelang so getan, als könne er Feuer speien. Daheim in Aldernia fragten die Jungdrachen leise, wie der Trick geht, denn bei einigen klappt es mit dem Feuer auch noch nicht. Heute übt Mushu offen am Hang, hinter sich die Kleinen in einer Schlange, jeder mit eigenem Stein.",
    "kurz": "Konnte nie Feuer speien und gibt jetzt Unterricht im Schummeln",
    "quelle": "lieferung-02"
+  },
+  "player-0507-storm": {
+   "name": "Storm",
+   "text": "Storm hat gesehen, dass Hargorin Todbringer mit seinem brennenden Schwert vor allem die Wachstube heizt. Sie erzählt es nicht weiter und rückt nur ihren Hocker näher an die Klinge. Auch über den Späher Vargan schweigt sie. Vor der Küste liegt ein fremdes Langboot, und er schaut nie hin, deshalb setzt sie sich beim Essen so, dass sie sein Gesicht sieht.",
+   "kurz": "Hütet das Geheimnis eines Ritters und misstraut einem Späher",
+   "quelle": "lieferung-03"
+  },
+  "player-1406-telinya": {
+   "name": "Telinya",
+   "text": "Telinya macht auf der Mauer einen weiten Bogen um Hargorin Todbringer und grüßt vorsichtshalber zweimal. Vor dem fremden Langboot unten läuft sie dagegen nicht weg. Jeden Morgen hält sie Johanna den Becher, damit die beim Zählen der Schilde an der Bordwand beide Hände frei hat, und zählt heimlich mit. Kommt sie auf einen weniger als Johanna, fängt sie stumm von vorn an und hofft, dass sie sich verzählt hat.",
+   "kurz": "Weicht einem Ritter aus, aber nicht dem fremden Langboot",
+   "quelle": "lieferung-03"
+  },
+  "player-0022-buckbeak": {
+   "name": "Buckbeak",
+   "text": "Nur Tirion darf Buckbeak striegeln, und vorher verbeugt er sich, bis die Mähne im Stallstroh schleift. Skarath nennt ihn einen Löwen mit Federschmuck und meint das als Lob. Buckbeak hat ihm dafür die Nase zerkratzt. Am Abend lag er zufrieden im Stroh, das Kinn auf den Pfoten, und hielt still für die Bürste.",
+   "kurz": "Verbeugt sich vor einer Einzigen und kratzt, wer ihn lobt",
+   "quelle": "lieferung-03"
+  },
+  "player-0533-skira": {
+   "name": "Skira",
+   "text": "Ein Gelege ohne Mutter lag hoch oben im Horst, und Tirion setzte sich darauf, bis zwei Küken schlüpften. Das eine ist Skira, das andere Monarch Hawk, der im Sonnentempel goldene Rüstung trägt. Skira fliegt mit den Greifenreitern und hängt sich Knochen an den Gurt. Unter dem Nest lag damals eine fremde Pfeilspitze. Skira hat sie an seinen Speer gebunden und sucht den passenden Köcher.",
+   "kurz": "Aus einem verwaisten Gelege, mit fremder Pfeilspitze am Speer",
+   "quelle": "lieferung-03"
+  },
+  "player-1124-tirion": {
+   "name": "Tirion",
+   "text": "Tirion führt den Stall und gibt kein Tier her, nur weil einer nett fragt. Roc vertraut ihr sogar die Schwingen an, was er sonst nur seinem König erlaubt, und sie putzt ihm Feder für Feder. Falcoc Ehrbach fragt trotzdem, nach jedem Tier einzeln, und bringt Äpfel mit. Tirion verteilt die Äpfel im ganzen Stall, bedankt sich und macht hinter ihm das Tor zu.",
+   "kurz": "Stallmeisterin, die kein Tier hergibt, auch nicht für Äpfel",
+   "quelle": "lieferung-03"
+  },
+  "player-1256-cogfina-skyforge": {
+   "name": "Cogfina Skyforge",
+   "text": "Cogfina Skyforge reist mit Schraubenschlüssel und Maßband an, denn sie misst jedes Tier selbst, auch die bissigen. Die Sättel, die sie für Tirion baut, sitzen deshalb fingergenau. Den Reitern verschweigt sie, dass unter dem linken Flügel ein Riegel sitzt, den nur das Tier mit dem Schnabel erreicht. Als der erste Reiter im Heu landete, nickte sie zufrieden und schrieb die Flugweite auf.",
+   "kurz": "Baut Sättel, die der Greif selbst öffnen kann",
+   "quelle": "lieferung-03"
+  },
+  "player-2387-sir-sonnenmut": {
+   "name": "Sir Sonnenmut",
+   "text": "Verstummt Sir Lancelot am Tisch der Ritter, lacht Sir Sonnenmut laut in die Stille. Rückt der Schweiger mit dem Stuhl weg, rückt Sonnenmut fröhlich nach. Mit der Priesterin Sonnenherz streitet er, wer den Sonnenaufgang benennen darf, den beide sahen. Sein Vorschlag steht schon in Gold auf einem Schild. Es ist sein eigener Name.",
+   "kurz": "Lacht in jedes Schweigen und tauft Sonnenaufgänge auf sich",
+   "quelle": "lieferung-03"
+  },
+  "player-2542-king-arthur": {
+   "name": "King Arthur",
+   "text": "King Arthur hat eine Krone, einen runden Wirtshaustisch und keinen einzigen Acker. Dass Sir Percival an zwei Tafeln saß und an beiden als Überläufer gilt, kümmert ihn wenig. Als sein Gast, der Black Knight, lachend fragt, wo das Reich denn anfange, lacht Arthur einen Atemzug zu spät mit. Dann geht er in den Hof und schreitet im Dunkeln ab, wie groß seine Burg werden müsste.",
+   "kurz": "König ohne Acker, der im Dunkeln eine Burg abschreitet",
+   "quelle": "lieferung-03"
+  },
+  "player-2543-sir-lancelot": {
+   "name": "Sir Lancelot",
+   "text": "Sir Lancelot, erster Ritter von King Arthur, zahlt meist die Zeche und sagt nicht, warum. Letzte Woche hat er dafür seinen zweiten Harnisch verkauft. Sir Mordred raunt derweil an allen Tischen, Lancelot liebe eine Königin, die Arthur gar nicht hat. Lancelot hört es mit steinernem Gesicht, ballt unter dem Tisch die Faust und zahlt auch Mordreds Bier.",
+   "kurz": "Zahlt die Zeche und schweigt, auch zum Gerede über eine Königin",
+   "quelle": "lieferung-03"
+  },
+  "player-2544-sir-gawain": {
+   "name": "Sir Gawain",
+   "text": "Nach Greifenhorst ritt Sir Gawain mit der Forderung, man solle dort seinen Onkel King Arthur als König anerkennen. Er bekam ein Mittagessen, aß alles auf und sagt seither noch lauter, die Runde sei ein Königreich. Mit seinem alten Rivalen Eisenherz hat er noch eine dritte Turnierrunde offen. Dafür übt er mit einer Lanze, eine Handbreit länger als erlaubt.",
+   "kurz": "Wollte Anerkennung für den Onkel und bekam ein Mittagessen",
+   "quelle": "lieferung-03"
+  },
+  "player-2546-sir-galahad": {
+   "name": "Sir Galahad",
+   "text": "Sir Galahad sucht den Kelch im Ernst, und King Arthur hält ihm dafür den besten Platz am Tisch frei. Meist bleibt der Stuhl leer, weil Galahad in irgendeiner Kirchenruine kniet. Mit dem Zwerg Gallahad streitet er in Briefen, wer den Namen zuerst trug und ob ein L reicht. Seine letzte Antwort war sieben Seiten lang und handelte nur vom L.",
+   "kurz": "Sucht den Kelch im Ernst und streitet um ein L",
+   "quelle": "lieferung-03"
+  },
+  "player-2547-sir-keie": {
+   "name": "Sir Keie",
+   "text": "Sir Keie wurde in einer Scheune von Ser Geekfried zum Ritter geschlagen und tat vorsichtshalber sofort dasselbe mit ihm. Heute führt er die Kasse der Runde und nörgelt über jede Zeche, am lautesten über die von King Arthur, seinem Ziehbruder. Hinten im Kassenbuch sammelt er auf einer eigenen Seite, was der König ihm seit der Kinderzeit schuldet. Die Seite ist fast voll.",
+   "kurz": "Kassenwart mit einer Seite Schulden aus der Kinderzeit",
+   "quelle": "lieferung-03"
+  },
+  "player-2548-sir-iwein": {
+   "name": "Sir Iwein",
+   "text": "Unter dem Tisch der Runde wird ein Löwe dick, weil Sir Gawain ihm heimlich Braten zusteckt. Sir Iwein lässt das durchgehen, unter Waffenbrüdern zählt man keine Würste. Er hat ohnehin Größeres vor: Der Löwenprinz Simba aus der Wüste soll das Wappentier werden. Drei Briefe hat er geschickt, der letzte kam mit Krallenspuren zurück. Iwein nimmt das persönlich und sattelt für die Wüste.",
+   "kurz": "Will einen Löwenprinzen aufs Wappen holen, notfalls persönlich",
+   "quelle": "lieferung-03"
+  },
+  "player-2549-sir-tristan": {
+   "name": "Sir Tristan",
+   "text": "Melody singt das Lied von Sir Tristan nie zu Ende, vor der letzten Strophe stimmt sie lieber die Saiten. Er traut sich nicht, Melody zu fragen, denn die Strophe handelt von ihr. Bei Sir Keie ist er mutiger und besingt dessen Kassenbuch durch die ganze Schenke, bis Keie ihm das Bier streicht.",
+   "kurz": "Spottet über Kassenbücher und wagt eine einzige Frage nicht",
+   "quelle": "lieferung-03"
+  },
+  "player-2550-sir-mordred": {
+   "name": "Sir Mordred",
+   "text": "Ein Reich will Sir Mordred erben, das sein Vater King Arthur nie hatte. Also bietet er King Arlen Morgolor einen Stuhl an der Runde an und verlangt dafür dessen Erbe. Dass Arlen sein Land längst ohne Schlacht abgegeben hat und nur noch Krone und Titel besitzt, stört ihn nicht. Vor einem blanken Topfdeckel übt Mordred schon, wie man unter dieser Krone schaut.",
+   "kurz": "Arthurs Sohn handelt Stühle gegen ein fremdes Erbe",
+   "quelle": "lieferung-03"
+  },
+  "player-2551-sir-bors": {
+   "name": "Sir Bors",
+   "text": "Den Eid auf King Arthur hat Sir Bors auf einem Wirtshaustisch geschworen, die Hand in einer Bierpfütze. Arthur hatte den Wortlaut am nächsten Tag vergessen, Bors ließ ihn sich in den Unterarm ritzen. Dort steht auch, dass er vor seinem König stirbt. Betet sein Freund Sir Galahad wieder in einer Ruine der Kornmark, trägt Bors ihm den Schild und bleibt am Eingang stehen, weil ihm im Dunkeln die Knie zittern.",
+   "kurz": "Trägt den Eid im Unterarm und zittert im Dunkeln",
+   "quelle": "lieferung-03"
+  },
+  "player-2770-sir-turlin-pfahlhut": {
+   "name": "Sir Turlin Pfahlhut",
+   "text": "Ser Aldros Varn hielt Sir Turlin Pfahlhut beim ersten Treffen für eine Vogelscheuche. Darum übt Turlin bis in die Nacht, damit der alte Ritter das eines Tages zurücknehmen muss. Auf jedem Markt fordert er den Black Knight, der ihn jedes Mal um eine Daumenbreite verlieren lässt. Turlin rückt dann den hohen Helm gerade, verbeugt sich vor dem Publikum und meldet sich für den nächsten Markt an.",
+   "kurz": "Verliert immer knapp und meldet sich gleich wieder an",
+   "quelle": "lieferung-03"
+  },
+  "player-0689-shellrider": {
+   "name": "Shellrider",
+   "text": "Die Bergroute des Botendienstes gehörte Shellrider, lange bevor Vincent Velocite zum ersten Mal hinauffuhr. Heute lässt er den Jüngeren hinter seinem Panzer fahren, wo kein Wind hinkommt. Unten am Wasser wird der alte Mann munter: Mit der Nixe Orina the Swift schwimmt er um die Wette, wer die Seepost zuerst abliefert. Für das nächste Rennen hat er sein Fahrrad gesetzt.",
+   "kurz": "Alter Bergbote, der mit einer Nixe um die Seepost wettet",
+   "quelle": "lieferung-03"
+  },
+  "player-2063-bongo-skydrop": {
+   "name": "Bongo Skydrop",
+   "text": "Über den Bergschluchten hängt Bongo Skydrop im Ledergeschirr unter einem Flugsaurier und jauchzt. Still wird er an der Passhöhe, wo Vincent Velocite schon auf einem Stein sitzt, obwohl der bloß ein Fahrrad hat. Die Nachtschicht teilt Bongo sich mit Vexana und das Trinkgeld vom Berg auch. Ein Riemen am Geschirr ist halb durchgescheuert. Bongo hat ihn mit Schnur geflickt, weil ein neuer eine Woche Trinkgeld kostet.",
+   "kurz": "Fliegender Bote mit geflicktem Riemen und knapper Kasse",
+   "quelle": "lieferung-03"
+  },
+  "player-2175-vexana": {
+   "name": "Vexana",
+   "text": "In der Nacht rast Vexana auf brennenden Rollen durch den Wald, und Whispra auf der Schulter flüstert, welcher Weg gerade sicher ist. Am Tag paust Vexana die Routen von Vincent Velocite auf Butterbrotpapier ab und legt die Blätter übereinander. Dabei kommen Pfade heraus, die Vincent nie gefahren ist. Einer endet mitten in einer Felswand, und dort klopft Vexana nach Feierabend geduldig den Stein ab.",
+   "kurz": "Liest aus fremden Routen Wege, die nie jemand fuhr",
+   "quelle": "lieferung-03"
+  },
+  "player-2368-mortadello": {
+   "name": "Mortadello",
+   "text": "Mortadello liefert dem Bäcker Grunak Crumbhand jede Wurst nur zur Hälfte, obwohl ein Skelett keinen Magen hat. Die Pizza kommt kalt an, und daran ist laut Mortadello allein Vincent Velocite schuld, der ihm die Abkürzung verschweigt. Eilig hat es Mortadello nur einmal im Monat. Dann bleibt der Pizzakarton zu Hause, und die Sense fährt frisch geschliffen mit.",
+   "kurz": "Skelett auf Roller, das fremde Wurst isst und Pizza kalt bringt",
+   "quelle": "lieferung-03"
+  },
+  "player-2457-vincent-velocite": {
+   "name": "Vincent Velocite",
+   "text": "Ob Schuldschein oder Todesmeldung, Vincent Velocite liefert pünktlich. Zeus bekommt die Post von ihm persönlich, weil Vincent den steilen Berg als Training nimmt. Nur einmal war Vincent fast an Swiftfoot dran, draußen in der Steppe, es fehlte eine Radlänge. Auf die Revanche hat er mehr gewettet, als er besitzt, und den Berg fährt er nun zweimal am Tag.",
+   "kurz": "Pünktlicher Bote, der sein letztes Hemd auf eine Revanche setzt",
+   "quelle": "lieferung-03"
+  },
+  "player-2622-jerome-vessel": {
+   "name": "Jerome Vessel",
+   "text": "Zwei Tote machen die lange Tour: Jerome Vessel trägt, Mortadello isst, und beide kommen zu spät. Jerome nimmt seine Kiste, aus der eine rote Klauenhand greift, auch beim Rasten nicht vom Rücken. Obenauf liegt die Hafenpost von Elaine Marlowe, die er für sie heraufschleppt, ohne mehr als einen Gruß mit ihr zu wechseln. Auf dem letzten Anstieg griff die Hand nach dem obersten Brief und zog ihn in die Kiste.",
+   "kurz": "Trägt Hafenpost und eine Kiste, die selbst zugreift",
+   "quelle": "lieferung-03"
+  },
+  "player-2759-skye-ex30": {
+   "name": "Skye EX30",
+   "text": "Skye EX30 lädt die Kiste von Jerome Vessel nie wieder auf, denn bei der letzten Fahrt klopfte darin zwei Stunden lang eine Hand von innen. Am liebsten parkt der Wagen ohnehin vor der Schmiede, wo der Blacksmith die neuen Eisräder aufgezogen hat. Dort richtet Skye EX30 abends die Scheinwerfer so aus, dass der Schmied beim Arbeiten Licht hat.",
+   "kurz": "Botenwagen, der eine Kiste verweigert und die Schmiede bewacht",
+   "quelle": "lieferung-03"
+  },
+  "player-1041-lita": {
+   "name": "Lita",
+   "text": "Lita hält Vixen die kleine Flamme, in der der Maskenbund erledigte Aufträge verbrennt. Für diesen Dienst lässt sie sich nicht bezahlen, und das will bei ihr etwas heißen. Die Zeilen liest sie trotzdem mit, ehe das Papier schwarz wird, und vergisst keinen Namen. Als ihr jemand Geld für drei davon bot, fragte sie nur, was ein vierter wert sei.",
+   "kurz": "Hält die Flamme für die Aufträge und merkt sich jeden Namen",
+   "quelle": "lieferung-03"
+  },
+  "player-2149-kitsuna": {
+   "name": "Kitsuna",
+   "text": "Wer Kitsuna im Kerzenlicht trifft, hält sie für Vixen und verbeugt sich. Anfangs ärgerte sie das, bis sie merkte, was man ihr alles erzählt, solange sie nur nickt. Am Neujahrsabend bekam sie eine Klinge in die Schulter, die Vixen galt. Die Fuchsmaske trägt sie trotzdem weiter, nur sitzt sie jetzt mit dem Rücken zur Wand.",
+   "kurz": "Wird für die Füchsin gehalten, mit allen Vorteilen und Klingen",
+   "quelle": "lieferung-03"
+  },
+  "player-2284-hatsuko": {
+   "name": "Hatsuko",
+   "text": "Der weiße Wolf von Hatsuko trägt die Nachrichten von Kagehana durch den Regen, eingenäht ins Halsband. Einmal kam er ohne Halsband zurück, das Fell an der Flanke verbrannt. Hatsuko hat ihn drei Nächte lang verbunden und nebenbei an ihren Giften gerührt. Die Wunde roch nach einem seltenen Lampenöl, und nun geht sie von Laden zu Laden und riecht an den Kannen.",
+   "kurz": "Sucht mit der Nase, wer ihren Botenwolf verbrannt hat",
+   "quelle": "lieferung-03"
+  },
+  "player-2642-bunnyblade": {
+   "name": "Bunnyblade",
+   "text": "Bunnyblade legt vor jedem Auftrag eine Möhre vor den Hasenmech Hoptimus und verneigt sich, denn die Maschine ist für sie das Ahnentier. Hoptimus nickt knapp zurück. Mit Akaryu, die schnell etwas anzündet, streitet sie, wem die Hasenohren besser stehen, und hat ihr mit der Machete ein Maskenohr gekürzt. Ihre Plüschpantoffeln stellt sie seitdem nachts neben einen Eimer Wasser.",
+   "kurz": "Betet einen Hasenmech an und kürzt fremde Maskenohren",
+   "quelle": "lieferung-03"
+  },
+  "player-2690-akaryu": {
+   "name": "Akaryu",
+   "text": "Akaryu nennt es Leidenschaft, wenn bei ihrem Auftritt die Vorhänge brennen. Hikari sieht mit dem dritten Auge, welches Haus demnächst dran ist, und klopft vorher bei den Nachbarn. Mit dem Samurai Shogun versteht Akaryu sich gut, weil sie erledigt, was er nie befohlen haben will. Beim Tee hat er sehr deutlich nicht von einem Haus gesprochen, und in diesem Haus wohnt Hikari.",
+   "kurz": "Zündet, was keiner befohlen hat, und steht nun vor einer Tür",
+   "quelle": "lieferung-03"
+  },
+  "player-2691-shiyome": {
+   "name": "Shiyome",
+   "text": "Shiyome betet jeden Abend für alle, die Kyoren nachts besucht. Kyoren passt das nicht, denn wer betet, braucht vorher den Namen, und Shiyome bekommt ihn immer heraus. Die goldene Hasenmaske behält sie dabei auf, auch wenn Akaryu die Maske für den Bund zu brav findet. Als Shiyome den Namen ihres alten Lehrers erfuhr, hat sie die Kerze ausgeblasen.",
+   "kurz": "Betet für die Opfer des Bundes, nur nicht für jedes",
+   "quelle": "lieferung-03"
+  },
+  "player-2692-kyoren": {
+   "name": "Kyoren",
+   "text": "Quinn und Kyoren gehen gemeinsam auf Nachtaufträge und teilen den Lohn danach, wie viele Pfeile jede gebraucht hat. Kyoren arbeitet mit dem Messer. Damit die Rechnung aufgeht, nimmt sie drei eigene Pfeile mit und steckt sie hinterher dorthin, wo die Freundin sie sehen muss. Beim letzten Mal hat Quinn einen herausgezogen, lange betrachtet und in den eigenen Köcher geschoben.",
+   "kurz": "Nimmt Pfeile mit zur Messerarbeit, damit der Lohn stimmt",
+   "quelle": "lieferung-03"
+  },
+  "player-2693-kuro-ren": {
+   "name": "Kuro Ren",
+   "text": "Im Buch von Kuro Ren steht jeder, der beim Maskenbund einen Tod bestellt. Nur wie seine Chefin Vixen ohne Maske aussieht, weiß er nicht, und er stellt ihr trotzdem abends Tee hin. Diese Woche kam ein Auftrag in einer Handschrift aus der eigenen Familie. Die Zeile dafür ist noch leer.",
+   "kurz": "Buchhalter der Füchsin mit einem Auftrag aus der Familie",
+   "quelle": "lieferung-03"
+  },
+  "player-2694-hikari": {
+   "name": "Hikari",
+   "text": "Hikari schaut mit dem dritten Auge durch Türen und durch fast jede Ausrede. Einmal wurde dabei die Fuchsmaske von Vixen durchsichtig wie nasses Papier, und Hikari presste sich die Hand auf die Stirn, ehe ein Gesicht erschien. Ob sie schnell genug war, möchte sie lieber nicht prüfen. Betritt Vixen den Raum, bindet Hikari sich ein Tuch über die Stirn und redet sehr laut vom Wetter.",
+   "kurz": "Hätte fast das Gesicht der Füchsin gesehen und sah lieber weg",
+   "quelle": "lieferung-03"
+  },
+  "player-2847-kagehana": {
+   "name": "Kagehana",
+   "text": "Kagehana und Akasha tauschen ihre Fächer, und in den Falten reisen die Geheimnisse vom Hof mit. Akasha, die Hofdame, geht dabei stets in roter Seide. Gestern bot jemand das Dreifache des üblichen Preises für eine Hofdame in Rot, und Kagehana nahm die Anzahlung. Dann setzte sie sich hin und bemalte für Akasha einen neuen Fächer.",
+   "kurz": "Nimmt Geld für den Tod der Freundin und bemalt ihr einen Fächer",
+   "quelle": "lieferung-03"
+  },
+  "player-0204-porthos": {
+   "name": "Porthos",
+   "text": "Porthos hat seine goldene Rüstung zu einem Drittel bezahlt und poliert trotzdem alle Teile gleich gründlich. Er mag Cardinal Richelieu, weil der am Monatsersten zahlt und nie mitisst. Quartier, Sold und die Rechnung beim Bäcker teilt er sich mit Athos. Als der Bäcker ihn vor der ganzen Schlange „Schnorrer“ nannte, blieb Porthos so lange breit in der Ladentür stehen, bis der Mann das Wort zurücknahm und ein Brot dazulegte.",
+   "kurz": "Vergoldet, verschuldet und beim Bäcker tief gekränkt",
+   "quelle": "lieferung-03"
+  },
+  "player-1056-cardinal-richelieu": {
+   "name": "Cardinal Richelieu",
+   "text": "Der Hof hasst Cardinal Richelieu samt Schnabelmaske und holt ihn trotzdem, sobald jemand hustet oder die Kasse leer ist. Er rät King Calen ungefragt und schreibt jede Absage mit Datum in ein schwarzes Buch. Lord Balish zählt ihm den Opferstock vor, ehe sonst jemand die Summe hört. Abends kocht der Kardinal allein im Gewölbe Hustensaft für dieselben Leute, die vor seiner Maske die Straßenseite wechseln.",
+   "kurz": "Ungefragter Rat, ein schwarzes Buch und eine Maske mit Schnabel",
+   "quelle": "lieferung-03"
+  },
+  "player-1290-fiora": {
+   "name": "Fiora",
+   "text": "Cardinal Richelieu liest in Gesichtern, deshalb nimmt Fiora ihre Maske mit den spitzen Ohren nur bei verriegelter Tür ab. Auch ihr Degen soll nichts verraten. Noch erkennt jeder Kenner an ihren Paraden die Schule von Swordmaster Yanya. Darum übt sie nachts im Hof der Musketiere gegen alles, was Yanya ihr beigebracht hat. Eine Parade macht ihre Hand noch immer von allein, und diese Parade hat Fiora mit Kreide an die Wand gezeichnet.",
+   "kurz": "Verbirgt ihr Gesicht und ficht gegen die eigene Schule",
+   "quelle": "lieferung-03"
+  },
+  "player-1520-duke-mihawk": {
+   "name": "Duke Mihawk",
+   "text": "Für Duke Mihawk ist Cardinal Richelieu ein Angestellter, der an den falschen Fäden zieht. Er selbst zieht lieber an den richtigen und schickt dafür Weinfässer an Torwachen und Schreiber. Gegen ein Lied hilft das nicht. Scaenlan Merrigold forderte er wegen einer Strophe zum Duell. Der kam mit der Laute, und ganz Greifenhorst übt schon Strophe zwei.",
+   "kurz": "Hält den Kardinal für Personal und den Barden für einen Feind",
+   "quelle": "lieferung-03"
+  },
+  "player-1657-d-artagnon": {
+   "name": "D'Artagnon",
+   "text": "Der Musketier D'Artagnon fordert Tiwyn Lancester jede Woche mit Blumen und schönen Worten zum Duell. Sie lehnt ab, weil ein Degen gegen Feuer unfair sei, also hat er sich einen Umhang zum Nassmachen gekauft. Befehle von Cardinal Richelieu liest er zweimal, das zweite Mal mit dem Finger unter jedem Wort. Der letzte verlangt, eine Witwe aus ihrem Haus zu holen. Er trägt ihn seit vier Tagen im Stiefel.",
+   "kurz": "Liest Befehle zweimal und wirbt um ein Duell mit dem Feuer",
+   "quelle": "lieferung-03"
+  },
+  "player-1672-aramis": {
+   "name": "Aramis",
+   "text": "Aramis wurde dazu erzogen, eine Linie zu halten. Die Leute dahinter kamen in der Ausbildung nicht vor, und nun bringen sie ihr Dankesbriefe und Eingemachtes ans Tor. Für Cardinal Richelieu schreibt sie saubere Berichte, in denen genau diese Leute fehlen. Die Seite, die sie aus dem letzten Bericht herausgenommen hat, steckt gefaltet hinter dem Griff ihres blauen Schildes. Trotzdem beantwortet sie jeden Dankesbrief und nennt das Wachdienst.",
+   "kurz": "Sollte nur die Linie halten und schützt nun die Leute dahinter",
+   "quelle": "lieferung-03"
+  },
+  "player-1954-athos": {
+   "name": "Athos",
+   "text": "Athos beschützt jeden, den Cardinal Richelieu loswerden will, und sitzt dafür nachts auf einem Schemel vor dessen Tür. Ob der Mensch es verdient hat, fragt er vorher nicht. Zwei Narben an seinem linken Arm stammen von Klingen, die anderen galten. Mit Ivan streitet er, ob die Wachstube oder die Musketiere zuerst bei dem Toten in der Färbergasse waren. Ivan misst dafür Stiefelabdrücke, und Athos hält ihm geduldig die Laterne.",
+   "kurz": "Stellt sich dorthin, wo die Messer für andere landen",
+   "quelle": "lieferung-03"
+  },
+  "player-2815-nysera": {
+   "name": "Nysera",
+   "text": "Nysera öffnet Schlösser so leise, dass der Hund dahinter weiterschläft. Dafür hat Cardinal Richelieu sie aus Nachtburg geholt. Gelernt hat sie in Yilvinas Haus, dem zweiten der Gilde, wo die beiden sich Bett an Bett Geheimnisse erzählten. Yilvina nennt den Wechsel zu den Musketieren Verrat. Ein Brief an sie liegt mit einem Nachschlüssel auf Nyseras Fensterbrett, und zum Abschicken fehlt ihr seit drei Wochen der Mut.",
+   "kurz": "Öffnet jedes Schloss und traut sich nicht an einen Brief",
+   "quelle": "lieferung-03"
+  },
+  "player-0232-lazkul": {
+   "name": "Lazkul",
+   "text": "Lazkul kämpft für Sold und zählt ihn vor dem Gefecht nach. Nur Drake bekommt nie eine Rechnung. Ihm läuft er hinterher, und wenn bei Drake die Instinkte durchgehen, hält er ihn am Nackengurt fest, bis wieder Wörter kommen. Dragonslayer hat Lazkuls rote Schuppen „fast Drache“ genannt, und seither schläft Lazkul schlecht und mit dem Gesicht zur Tür. Den Brustpanzer behält er dabei an.",
+   "kurz": "Söldner mit roten Schuppen, der nur für einen umsonst kämpft",
+   "quelle": "lieferung-03"
+  },
+  "player-0354-dragonslayer-kanami": {
+   "name": "Dragonslayer Kanami",
+   "text": "Beim Abendessen fragt Dragonslayer Kanami laut, ab wie viel Schuppe ein Ritter als Jagdwild gilt. Dabei sieht er in seinen Teller, weil Drake gegenüber sitzt. Seine Trophäen zählt er jede Nacht gegen die von Dragonslayer Beatrice. Sie hat das größere Schwert, also hat er sich Flügel an den Helm schmieden lassen, mit denen er nun in niedrigen Türen hängen bleibt.",
+   "kurz": "Zählt Trophäen und rüstet seinen Helm gegen ein Schwert auf",
+   "quelle": "lieferung-03"
+  },
+  "player-0717-skyblade": {
+   "name": "Skyblade",
+   "text": "Rhaegor fiel ins Eis, und Skyblade kreiste dreimal über der Stelle, ohne zu landen. Sein Flügelbruder ist zurückgekommen und sitzt ihm jetzt beim Essen gegenüber. Vor ihm schämt sich Skyblade für jede glänzende Stelle seiner eigenen goldenen Rüstung. Mit Tirion streitet er, wem der Luftraum über dem Gebirge gehört, und umfliegt dabei stets den Gletscher, auf dem es geschah. Genau dorthin hat Tirion die Übungsflüge der Greife verlegt.",
+   "kurz": "Golden geblieben und dem Gletscher seither ausgewichen",
+   "quelle": "lieferung-03"
+  },
+  "player-0881-raquel": {
+   "name": "Raquel",
+   "text": "Raquel richtet ihre Drachen nach Sternenkarten ab: Steht der große Wagen über dem Gipfel, wird links gelandet. Bei Bamuth lernen die Tiere dagegen, vor dem Burgtor zu warten, bis man sie hereinbittet. Ins Gesicht widerspricht Raquel ihr nicht, dafür ist sie zu scheu. Aber ihr schwarzer Drache übt heimlich, sich beim Wort „bitte“ auf den Rücken zu werfen. Am Sonntag lädt Bamuth zur Vorführung.",
+   "kurz": "Liest Befehle aus den Sternen und rächt sich sehr leise",
+   "quelle": "lieferung-03"
+  },
+  "player-1228-bamuth": {
+   "name": "Bamuth",
+   "text": "Hinter jeder Lektion im Lehrplan von Bamuth steht ein Fluchtweg, nummeriert nach den Türen der Burg. Khaleesis Drachen hält sie für unerzogen. Dreimal hat sie ungefragt Unterricht angeboten. Beim vierten Mal lag das Stundenheft schon ausgefüllt auf Khaleesis Kopfkissen, und in der Zeile für die Halterin stand „Bamuth“. Zur Sicherheit bringt Bamuth nun ihrem kleinen grünen Drachen bei, Schlüssel zu apportieren.",
+   "kurz": "Lehrt Drachen Manieren und plant die Fluchtwege gleich mit",
+   "quelle": "lieferung-03"
+  },
+  "player-1370-rhaegor": {
+   "name": "Rhaegor",
+   "text": "Zerfetzte Flügel tragen Rhaegor nicht mehr, deshalb braucht er Dualflame. Er setzt sich hinter den Eiskopf und würdigt den Feuerkopf keines Blickes. Der qualmt dann beleidigt, bis die Drachenritter ihre Heuwagen wegschieben. Seit Rhaegor aus dem Eis zurück ist, erträgt er keine warme Hand und keine offene Flamme. Der Feuerkopf legt sich trotzdem jede Nacht unter sein Fenster, und Rhaegor schließt wortlos den Laden.",
+   "kurz": "Kam kalt aus dem Eis und reitet nur den passenden Kopf",
+   "quelle": "lieferung-03"
+  },
+  "player-1633-hegrun": {
+   "name": "Hegrun",
+   "text": "Eine gerade Nase und eine kleine Narbe am Kinn hatte Karthogg sich gewünscht. Hegrun malte ihm beides aufs Visier und hielt den Spiegel, bis ihr die Arme zitterten. Er stand eine Stunde davor und sagte kein Wort. Nach dem ersten Regen in Drachenwacht fehlte die halbe Nase. Nun rührt sie jeden Morgen vor Sonnenaufgang frische Farbe an, damit er nichts merkt, und das letzte Töpfchen Rosa ist fast leer.",
+   "kurz": "Malt einem Freund ein Gesicht und hält es heimlich frisch",
+   "quelle": "lieferung-03"
+  },
+  "player-1651-dragonslayer-beatrice": {
+   "name": "Dragonslayer Beatrice",
+   "text": "Ihr Handwerk hat Dragonslayer Beatrice von Dragonslayer gelernt, der für den Beruf seinen Namen abgelegt hat. Seine Liste der Unerledigten führt sie weiter und streicht mit Kohle. Beim Frühstück schaut sie Drake auf die weiche Stelle unter dem Kiefer, und Drake knurrt so tief, dass die Becher klirren. Unter die letzte Zeile hat sie ein D geschrieben, und seit einer Stunde dreht sie die Kohle in der Hand.",
+   "kurz": "Führt die Liste ihres Lehrmeisters Zeile für Zeile fort",
+   "quelle": "lieferung-03"
+  },
+  "player-1666-khaleesi": {
+   "name": "Khaleesi",
+   "text": "Der Drache, in dessen Schatten Khaleesi frühstückt, steht auf der Liste von Dragonslayer, also führt sie jetzt selbst eine. Ihre ist in Goldtinte geschrieben und hat genau eine Zeile. Nachts sitzt sie auf drei Kissen vor dem Drachenstall, ein Messer im Schoß. Dragonslayer hat seinen Wetzstein zwanzig Schritte davor aufgebaut, und beide sind bis zum Morgen sitzen geblieben.",
+   "kurz": "Eine Liste gegen eine Liste und ein Messer vor dem Drachenstall",
+   "quelle": "lieferung-03"
+  },
+  "player-1737-lotalku": {
+   "name": "Lotalku",
+   "text": "Einmal die Woche stellt Drake einen Topf Honig auf den Felsen und fragt Lotalku, ob er zu den Drachen gehört. Sie darf das beurteilen, denn sie ist vom Schwanz bis zu den Hörnern Drache. Erst isst sie, dann riecht sie lange an seinem Nacken und sagt ja. Beim letzten Mal lagen nach seinem Abschied drei seiner Schuppen auf dem Stein in Drachenwacht. Lotalku hat den restlichen Honig nicht angerührt.",
+   "kurz": "Bescheinigt für Honig, wer ein Drache ist",
+   "quelle": "lieferung-03"
+  },
+  "player-1803-duk": {
+   "name": "Duk",
+   "text": "Duk war Dracos Knappe und trägt längst sein eigenes Lilienwappen. Trotzdem poliert er Draco vor dem Frühstück die Schuppen, obwohl der es ihm dreimal verboten hat. Dabei erzählt er so gut, dass halb Drachenwacht stehen bleibt und Draco sitzen bleiben muss. Einmal hat Draco mitten in der Geschichte die Schuppen verschwinden lassen, um endlich aufzustehen, und Duk hat mit dem Lappen gewartet, bis sie wiederkamen.",
+   "kurz": "Kein Knappe mehr und immer noch der Lappen in der Hand",
+   "quelle": "lieferung-03"
+  },
+  "player-2085-drakkon": {
+   "name": "Drakkon",
+   "text": "Drakkon steigt mit den Bitten der Burg in die Berge von Aldernia, stellt sich vor Zephiroth und liest jede bis zum letzten Satz vor. Drei Rauchwolken hat er bisher als Antwort bekommen und jede sorgfältig ins Protokoll gezeichnet. Draco will beim nächsten Aufstieg mit der Lanze vorangehen, Drakkon mit dem Wort. Sie streiten die halbe Nacht darüber, weil die dritte Wolke schwarz war.",
+   "kurz": "Trägt die Bitten der Burg zum größten Drachen hinauf",
+   "quelle": "lieferung-03"
+  },
+  "player-2865-aegon": {
+   "name": "Aegon",
+   "text": "Aegon sitzt in der ausgebrannten Halle von Drachenwacht auf einem Steinthron, der auch im Sommer kalt bleibt. Seine Schwester Khaleesi bekam den Drachen, und jeder von beiden will das Erbe des anderen. Von den Rittern verlangt Aegon den Kniefall, weil ihm als Kind beigebracht wurde, dass Knien Liebhaben heißt. Drakkon nickt ihm nur zu. Jetzt lässt Aegon den Türsturz tiefer mauern, bis auch Drakkon sich bücken muss.",
+   "kurz": "Hält Gehorsam für Liebe und wartet auf den richtigen Kniefall",
+   "quelle": "lieferung-03"
+  },
+  "player-0534-lorelei-lorafir": {
+   "name": "Lorelei Lorafir",
+   "text": "Im Anwesenheitsbuch des Rates von Valkurin steht Lorelei Lorafir bei jeder Sitzung, in ihrer eigenen Schrift. In Wahrheit hockt sie mit Selphie Rohice auf einem Ast und isst den Pausenkuchen ihrer Mütter. Ein einziges Mal ging sie hinein und stimmte für die Verbannung von Illidan. Er ist blind, aber ihre Stimme hat er gehört, und darum schläft Lorelei mit dem Messer in der Faust.",
+   "kurz": "Schwänzt jede Ratssitzung außer der einen, die sie nachts wach hält",
+   "quelle": "lieferung-03"
+  },
+  "player-0722-illie": {
+   "name": "Illie",
+   "text": "Illie ging freiwillig mit in den Fluch, damit Illidan nicht allein im Dunkeln sitzt. Die Hörner wuchsen ihr in einer Nacht, und sie biss dabei ein Kissen durch. Sein Dämonenhandwerk hat ihr Bruder von Terrorblade, und dafür soll Terrorblade bezahlen. In eine Eiche am Waldrand ritzt sie, wo Terrorblade gesehen wurde. Der neueste Strich liegt keine Meile von dem Platz, an dem Illidan schläft.",
+   "kurz": "Folgte ihrem Bruder in den Fluch und sucht den, der ihn lehrte",
+   "quelle": "lieferung-03"
+  },
+  "player-0740-selphie-rohice": {
+   "name": "Selphie Rohice",
+   "text": "„Der hat wenigstens etwas gewagt“, ruft Selphie Rohice am Brunnen, wenn die Alten über Illidan schimpfen, und wirft dabei das Haar zurück. Beim Üben am Waldrand wird sie leise. Dort sagt sie als Einzige Cassandra, dass sie gut genug ist. Cassandra glaubt es erst, wenn der Pfeil in der Mitte steckt. Einmal hat Selphie heimlich nachgeholfen und einen umgesteckt, und Cassandra hat beim Einsammeln zwei Löcher gezählt.",
+   "kurz": "Schwärmt zu laut am Brunnen und flunkert leise aus Freundschaft",
+   "quelle": "lieferung-03"
+  },
+  "player-0852-maya": {
+   "name": "Maya",
+   "text": "Kein Pfad führt zu Mysterios Lager, und außer ihm kennt nur Maya den Weg. Sie schläft gern dort, weil er nichts fragt und das Feuer schon brennt. Unterwegs bringt sie Illidan Neuigkeiten aus Valkurin, die er nie bestellt hat, und dreht sich dabei alle paar Schritte um. Als er zum ersten Mal selbst etwas fragte, nach einer Frau in der Stadt, behauptete Maya, sie müsse dringend weiter.",
+   "kurz": "Kennt ein verstecktes Lager und trägt Nachrichten ins Exil",
+   "quelle": "lieferung-03"
+  },
+  "player-1765-alara-silverlight": {
+   "name": "Alara Silverlight",
+   "text": "Wenn im Rat von Valkurin der Name Illidan fällt, legt Alara Silverlight die Hände unter den Tisch. Sie muss über den Verstoßenen mitstimmen, und wenn sie an der Reihe ist, klirrt ihr Diadem. Bei Tyrande übt sie, mit einer vollen Wasserschale in den Händen einen Satz zu Ende zu sprechen. Beim Nein hält die Stimme schon. Beim Ja bricht sie noch, und daheim übt Alara nur das Ja.",
+   "kurz": "Muss über den Verstoßenen abstimmen und probt heimlich ihr Wort",
+   "quelle": "lieferung-03"
+  },
+  "player-0159-chainmaster": {
+   "name": "Chainmaster",
+   "text": "Die Fäden unter den Fürsten hat Chainmaster gezogen, bis Mephisto sie ihm aus der Hand nahm. Geblieben sind ihm Ketten, die einen Turm halten könnten, und an denen zieht er eben. Nachts dröhnt davon sein ganzer Kerker im Schwefelreich, und er will, dass Mephisto es in seinen Sitzungen hört. Bleibt von drüben jede Beschwerde aus, nimmt er beide Fäuste und reißt noch fester.",
+   "kurz": "Die Fäden hat Mephisto, ihm bleiben die Ketten",
+   "quelle": "lieferung-03"
+  },
+  "player-0181-malek-the-devourer": {
+   "name": "Malek the Devourer",
+   "text": "Über der Lavaschlucht schwebt Malek the Devourer und sieht mit vielen Augen zugleich. Alles meldet er Diablo, denn gebraucht zu werden ist ihm das Liebste. Einmal hat der Lord des Terrors dabei den Kopf gehoben, und davon erzählt Malek noch immer. Nur was am Nordhang geschehen ist, lässt er aus, und das Auge, das es gesehen hat, hält er vor dem Thron fest geschlossen.",
+   "kurz": "Er sieht alles für Diablo und behält einen Blick für sich",
+   "quelle": "lieferung-03"
+  },
+  "player-0202-doomrage": {
+   "name": "Doomrage",
+   "text": "Zeigt Diablo auf eine Festung, brennt Doomrage sie nieder, und manchmal steht sie schon in Flammen, bevor der Finger ganz ausgestreckt ist. Danach bleibt er neben dem Thron stehen und wartet auf ein Lob. Nachts schöpft er Feuer aus dem Nachbarkessel des Witch King, der sich bei ihm genauso bedient. Auf halbem Weg begegnen sie sich mit vollen Eimern, und keiner grüßt.",
+   "kurz": "Er wütet für Diablo und stiehlt nachts beim Nachbarn Feuer",
+   "quelle": "lieferung-03"
+  },
+  "player-0217-witch-king": {
+   "name": "Witch King",
+   "text": "Vor Diablo beugt man sich im Schwefelreich bis auf den Boden. Witch King senkt seine Zackenkrone genau so weit, bis seine Augen auf gleicher Höhe mit denen des Lords stehen, und keinen Finger tiefer. Diablo hat es nicht einmal bemerkt, und gerade das kränkt ihn. Im eigenen Saal lässt er jetzt seinen Thron aufmauern, bis er eine Handbreit höher steht als der von Diablo.",
+   "kurz": "Seine Krone beugt sich vor Diablo nur bis auf Augenhöhe",
+   "quelle": "lieferung-03"
+  },
+  "player-0233-mephisto": {
+   "name": "Mephisto",
+   "text": "Sitzungsprotokoll, Punkt eins: Mephisto erinnert Diablo daran, wer von beiden schon alt war, als dem anderen die ersten Hörner wuchsen. Nach der Sitzung besucht er Chaoslord, den Herrscher des Chaos, und schenkt ihm Wein ein. Der hält ihn für seinen Diener und gibt ihm Aufträge, und Mephisto führt sie so aus, dass sie ihm selbst nützen. Beim Abschied verbeugt er sich tief, wie es sich für einen Diener gehört.",
+   "kurz": "Der älteste Fürst schenkt Wein nach und zieht dabei die Fäden",
+   "quelle": "lieferung-03"
+  },
+  "player-0849-furomar": {
+   "name": "Furomar",
+   "text": "Nur ein Abdruck im Ruß bleibt zurück, wenn Furomar geht. Für Mephisto schleicht sie in die Nachbarkessel und meldet ihm, wer dort wen betrügt und wo ein Fürst schläft. Freunde sind die beiden nicht, er nennt den Kessel und sie den Preis. Unterwegs ist ihr ein Geheimnis über Mephisto selbst in die Hände gefallen. Vor seiner Tür ist sie damit zweimal umgekehrt.",
+   "kurz": "Sie holt Mephisto Geheimnisse aus fremden Kesseln",
+   "quelle": "lieferung-03"
+  },
+  "player-0855-methusalem": {
+   "name": "Methusalem",
+   "text": "Ein einziges Mal hat Methusalem Diablo widersprochen. Dafür steht er in der Felsschlucht mit Ketten an beiden Handgelenken und hasst den Lord jeden Tag neu. Trost findet er nur im Wettstreit mit Poxnora, dessen Täuschungen ihn noch nie erwischt haben. Nach jeder durchschauten Täuschung lacht Methusalem so laut, dass seine Ketten durch die ganze Schlucht klirren.",
+   "kurz": "Ein Widerspruch gegen Diablo brachte ihm die Ketten ein",
+   "quelle": "lieferung-03"
+  },
+  "player-1154-erebus": {
+   "name": "Erebus",
+   "text": "Wenn Mephisto verhandelt, hockt Erebus hinten im Saal und spinnt die Schatten, hinter denen der alte Fürst die zweite Hand versteckt. Es ist das Einzige, wofür Erebus freiwillig aufsteht. Danach teilen sie sich einen Krug, und Mephisto erzählt ihm Dinge, für die andere Fürsten bezahlen würden. Meistens schläft Erebus mitten im besten Geheimnis ein.",
+   "kurz": "Er spinnt die Schatten, hinter denen Mephisto verhandelt",
+   "quelle": "lieferung-03"
+  },
+  "player-1362-brimbor": {
+   "name": "Brimbor",
+   "text": "Wer zu Diablo will, kommt versengt an. Brimbor hütet die Flammen am Thron, weil er dem Lord so nahe wie möglich sein will. Noch näher steht allerdings Balphagore, gleich zur Rechten, und auf diesen Platz starrt er, während er Kohle nachlegt. Die meiste davon landet auf der rechten Seite.",
+   "kurz": "Er schürt Diablos Thronfeuer und will den Platz zur Rechten",
+   "quelle": "lieferung-03"
+  },
+  "player-2091-varkul-one-eye": {
+   "name": "Varkul One-Eye",
+   "text": "„Das hat mir der Lord selbst genommen“, sagt Varkul One-Eye und hält jedem Gast die leere Höhle hin. Er trägt sie wie einen Orden und knirscht trotzdem mit den Zähnen, sobald Diablo spricht. Oft lädt er Brimbor zum Essen ein, denn er mag ihn wirklich und will seinen Kessel. Der Gast bekommt immer das beste Stück, und beim Nachtisch fragt Varkul, wer den Kessel einmal erben soll.",
+   "kurz": "Sein fehlendes Auge ist ein Orden, sein Esstisch eine Falle",
+   "quelle": "lieferung-03"
+  },
+  "player-2220-liluth": {
+   "name": "Liluth",
+   "text": "Dreizehn Kerzen, ein Kessel Nebel, dann beginnt Liluth zu erklären, warum sie die rechtmäßige Königin der Hölle ist. Diablo lässt sie ausreden, und das trifft sie härter als jeder Fluch. Mehr Ärger macht Lilith, denn beide wollen zuerst Mutter aller Schrecken geheißen haben. Für den nächsten Auftritt hat Liluth schon doppelt so viele Kerzen bestellt.",
+   "kurz": "Sie will Königin sein und zuerst Mutter aller Schrecken",
+   "quelle": "lieferung-03"
+  },
+  "player-2891-hellraiser": {
+   "name": "Hellraiser",
+   "text": "Es klickt, und Mephistos neueste Intrige liegt offen vor Hellraiser wie ein aufgeschnittener Fisch. Er schreibt die Lösung sauber ab, näht sie dem Boten an die Haut und schickt beides zurück. Mephisto denkt sich dann eine schwerere aus. Im letzten Päckchen lag kein Rätsel, nur ein einzelner Nagel, genau so lang wie die in Hellraisers Schädel.",
+   "kurz": "Er knackt Mephistos Intrigen und schickt die Lösung zurück",
+   "quelle": "lieferung-03"
+  },
+  "player-0177-arty": {
+   "name": "Arty",
+   "text": "Aktenvermerk der Angry Fists: Arty hat wieder mit geladenen Schulterkanonen widersprochen. Com Clarksson wollte ein Haus sofort sprengen, sie wollte vorher hineinsehen, und das nennt sie Qualitätskontrolle. Er flucht über jeden ihrer Einwände und hat sie trotzdem nie versetzt.",
+   "kurz": "Sie widerspricht mit geladenen Kanonen und bleibt im Dienst",
+   "quelle": "lieferung-03"
+  },
+  "player-0262-sgt-hammer": {
+   "name": "Sgt Hammer",
+   "text": "Com Clarksson sagt einen Befehl halblaut, und Sgt Hammer brüllt ihn weiter, bis drüben bei den Marines die Löffel von den Tischen springen. Sie ist seine rechte Faust und steht in jedem Gefecht einen Schritt neben ihm. Er nennt sie eine Freundin, was er sonst kaum über jemanden sagt. Abends gurgelt sie mit Salzwasser, damit seine Befehle auch morgen bis in die letzte Reihe reichen.",
+   "kurz": "Sie brüllt die halblauten Befehle ihres Kommandeurs weiter",
+   "quelle": "lieferung-03"
+  },
+  "player-0268-faye-tality": {
+   "name": "Faye Tality",
+   "text": "Einen Strich liegt Faye Tality vor Lisa, so steht es mit Kreide an der Kantinentafel. Gezählt wird alles, vom geklauten Nachtisch der Marines bis zum Frosch im Schlafsack der Angry Fists, und keine schenkt der anderen einen Punkt. Trotzdem rührt sie die Kreide nicht an, wenn Lisa noch draußen im Einsatz ist. Diesmal sitzt Faye schon die dritte Nacht vor der Tafel, das Gewehr auf den Knien.",
+   "kurz": "Ihre Kantinenfehde zählt Striche und wartet auf die Gegnerin",
+   "quelle": "lieferung-03"
+  },
+  "player-1652-crytos": {
+   "name": "Crytos",
+   "text": "Türen gibt es am Stützpunkt der Marines genug, Crytos nimmt trotzdem die Wand, sobald Com Clarksson Hilfe braucht. Frühere Herren hat er alle für besseren Sold sitzen lassen, für diesen ginge er durch Beton. Ein Dank dafür kommt selten, die Rechnung vom Maurer immer. In Crytos’ Spind liegt jetzt ein Angebot von draußen mit einer hohen Summe, und er hat es noch nicht zerrissen.",
+   "kurz": "Für seinen Kommandeur geht er durch Wände, noch",
+   "quelle": "lieferung-03"
+  },
+  "player-1673-isaac": {
+   "name": "Isaac",
+   "text": "Isaac und Crytos tragen dasselbe Rüstungsmodell und streiten, wem es besser steht. Für Isaac ist das der schönste Teil des Tages, weil er sich sonst kaum traut, jemanden anzusprechen, und er hält Crytos deshalb für seinen Freund. Crytos will den Streit ernsthaft gewinnen. Damit es morgen wieder etwas zu meckern gibt, lässt Isaac beim Polieren immer eine Stelle aus.",
+   "kurz": "Sein bester Freund ist der Mann, mit dem er über Rüstung streitet",
+   "quelle": "lieferung-03"
+  },
+  "player-2538-maj-duston-clark": {
+   "name": "Maj Duston Clark",
+   "text": "Unter dem roten Neonschild des Diners sitzt Maj Duston Clark nach jedem Einsatz mit Com Clarksson am selben Tisch. Sie reden über alles, nur über den Einsatz nicht. Clark nimmt immer einen Donut und legt dafür seine Armkanone auf den Nebenstuhl. Es ist die eine Stunde, in der er für nichts Geld verlangt.",
+   "kurz": "Nach jedem Einsatz ein Donut mit dem Kommandeur",
+   "quelle": "lieferung-03"
+  },
+  "player-2889-kael-rex": {
+   "name": "Kael Rex",
+   "text": "Jede Narbe in Kael Rex’ Gesicht ist für ihn eine Rate an Com Clarksson, der ihn einmal aus einem brennenden Keller gezogen hat. Der Kommandeur führt darüber kein Buch. Zwischen zwei Raten schleppt Kael Rex für Leroy the Gunner die Munition, weil der in seinem Kraftpanzer kaum vom Fleck kommt. Die jüngste zählt er nicht mit, die stammt vom Rasieren.",
+   "kurz": "Er zahlt eine Lebensschuld in Narben ab",
+   "quelle": "lieferung-03"
+  },
+  "player-0994-kronos": {
+   "name": "Kronos",
+   "text": "Kronos trägt den Namen des Titanen Cronus. „Das Original bin ich“, ruft er, sobald jemand den alten Zeitgott auf dem Olympus erwähnt. Vom Olympus kam nur die Antwort, man habe keinen Nachmacher bestellt. In der Mortis Hall beschwört Kronos nichts unter Drachengröße, und Skorath fegt hinterher schimpfend die Höhle aus. Selbst rührt er keinen Besen an, denn ein Original fegt nicht.",
+   "kurz": "Er hält sich für den echten Zeitgott und ruft nur Großes",
+   "quelle": "lieferung-03"
+  },
+  "player-0997-skorath": {
+   "name": "Skorath",
+   "text": "Dieselben drei Skelette stehen jeden Abend auf, wenn Skorath übt, und eines davon stöhnt schon, bevor er die Hände hebt. Jeden Fortschritt führt er dem Necromancer vor und hofft auf mehr als ein Brummen. Darum übt Skorath jetzt heimlich an einem vierten Grab, das sein Lehrer mit einem schweren Stein gesichert hat.",
+   "kurz": "Er will seinen Lehrer beeindrucken und gräbt, wo er nicht soll",
+   "quelle": "lieferung-03"
+  },
+  "player-1015-hodor": {
+   "name": "Hodor",
+   "text": "Die Tinte ist kaum trocken, da zeigt Hodor die uralten Notizen herum und behauptet leise, er sei der wahre Erbe des ersten Beschwörers und der Necromancer nur ein Schüler. Er schreibt sie nachts selbst und hat die fremde Handschrift mit großem Fleiß geübt. Der Necromancer hat zwei Rechtschreibfehler angestrichen und die Blätter zurückgegeben. Am Rand des dritten Blatts steht nur, woher Hodor diese eine Formel habe.",
+   "kurz": "Er fälscht ein Erbe und trifft dabei eine echte Formel",
+   "quelle": "lieferung-03"
+  },
+  "player-1150-whispering-wraith": {
+   "name": "Whispering Wraith",
+   "text": "„Grab vierzehn, zwei Geister, einer gehört mir“, hat Malakar in das Buch geschrieben, das er mit Whispering Wraith führt. Die beiden teilen sich einen Friedhof der Mortis Hall und streiten über jeden Zählfehler. Einen Geist hat sie ausgelassen. Er steht nachts vor ihrer Tür und ruft sie bei ihrem Kindernamen.",
+   "kurz": "Sie führt Buch über Geister und verschweigt einen",
+   "quelle": "lieferung-03"
+  },
+  "player-1353-lazarus": {
+   "name": "Lazarus",
+   "text": "Mit grüner Tinte schreibt Lazarus jede Silbe mit, wenn Chillmind von dem Zauber erzählt, der ihn das Fleisch gekostet hat. Lazarus will den Fehler finden, damit er die Worte selbst richtig sprechen kann. An der vierten Silbe stockt Chillmind jedes Mal. Dann stellt Lazarus ihm Tee hin, den beide nicht mehr trinken können, und wartet.",
+   "kurz": "Er will den misslungenen Zauber eines Königs richtig sprechen",
+   "quelle": "lieferung-03"
+  },
+  "player-1761-malakar": {
+   "name": "Malakar",
+   "text": "Malakar hält auf dem Dachboden eine leere Vitrine für seinen Namensvetter Malakar Thorne frei. Er nennt den Wolfsmenschen ein Familienstück und schreibt ihm aus der Mortis Hall lange, schöne Briefe, weil er zum Abholen zu faul ist. Thorne antwortet mit Kratzspuren. Malakar staubt die Vitrine trotzdem jeden Sonntag ab.",
+   "kurz": "Ein Wolfsmensch gleichen Namens soll zurück in die Vitrine",
+   "quelle": "lieferung-03"
+  },
+  "player-2162-sivatha": {
+   "name": "Sivatha",
+   "text": "Sivatha rechnet nach Gewicht ab, nasse Kleidung zählt mit. So liefert sie dem Necromancer die Toten aus den Sümpfen, und er zahlt, ohne aufzusehen. Vom Geld kauft sie Arznei für die Kranken in den Kellern der Mortis Hall, und sie führt darüber sauber Buch. Der letzte, den sie aus dem Schlamm zog, hat gehustet. Sie hat ihn noch nicht auf die Waage gelegt.",
+   "kurz": "Sie verkauft Sumpfleichen nach Gewicht, und eine hustet",
+   "quelle": "lieferung-03"
+  },
+  "player-0208-general-warhammer": {
+   "name": "General Warhammer",
+   "text": "In den Schenken von Kuldar singt man von Jeanne d'Arc, und General Warhammer bestellt dann lauter als nötig. Sie hat die ersten Schlachten geschlagen, bevor Jeanne anführte, und keine Strophe erzählt davon. Mit General Ardan streitet sie seit der Kriegsschule über jede Karte. Für ein eigenes Lied hat sie einen Sänger bezahlt, der jede Strophe wiederholen muss, bis sie laut genug ist.",
+   "kurz": "Sie gewann die frühen Schlachten und bekam keine Lieder",
+   "quelle": "lieferung-03"
+  },
+  "player-0250-sterling": {
+   "name": "Sterling",
+   "text": "Macbeth erwartet laut Aushang jeden am Brunnen, der über ihre Rüstung flüstert. Sterling flüstert am lautesten in ganz Kuldar und war noch nie am Brunnen. Er hat für General Maldred früher Dinge erledigt, über die man bei Tageslicht schweigt, und er will am Leben sein, wenn der nächste Auftrag kommt. Bis dahin bürstet er die Feder an seinem Helm und sieht nach der Post.",
+   "kurz": "Er lästert über Macbeth und wartet auf Maldreds Auftrag",
+   "quelle": "lieferung-03"
+  },
+  "player-0358-general-maneketh": {
+   "name": "General Maneketh",
+   "text": "Am Kartentisch von Kuldar verliert General Maneketh den alten Krieg gegen Valeria, Abend für Abend, und stellt die Figuren wieder auf. Er wartet auf den Zug, den sie nicht kennt. Nach jeder Niederlage verbeugt er sich knapp und bittet um die nächste Partie. Den Helm nimmt er auch dabei nicht ab, denn sein Gesicht gehört allein General Maldred.",
+   "kurz": "Er spielt den alten Krieg nach und wartet auf seinen General",
+   "quelle": "lieferung-03"
+  },
+  "player-1363-sovereign": {
+   "name": "Sovereign",
+   "text": "Ein Herr, der bitte sagt, ist für Sovereign keiner. Er kassiert von jedem Anwerber den Vorschuss und lässt ihn dann stehen, weil in seinen Augen nur ein Tyrann wie General Maldred befehlen darf. Er hält Maldred für seinen Freund, der Tyrann hat ihn kaum je angesehen. Noch immer bewacht er in der Unterstadt von Kuldar eine zugemauerte Tür, weil der letzte Befehl so lautete.",
+   "kurz": "Nur ein Tyrann darf ihm befehlen, und der sieht ihn kaum",
+   "quelle": "lieferung-03"
+  },
+  "player-1366-varrus": {
+   "name": "Varrus",
+   "text": "Während Sir Varrus in der Schenke seine Schlachten erzählt, kniet sein jüngerer Bruder Varrus in der Kathedrale. Er betet für die eine Stunde in der Ruine, die der Ältere immer auslässt. Gefragt hat er oft, einmal mit der Faust, und bekam eine noch lautere Geschichte. Manchmal steigt er hinab, wo am Fuß der Treppe noch die Laterne seines Bruders steht, und betet dort weiter.",
+   "kurz": "Er betet für die Stunde, über die sein Bruder schweigt",
+   "quelle": "lieferung-03"
+  },
+  "player-1404-korrak": {
+   "name": "Korrak",
+   "text": "Hateblast ist bei Kuldar unter Korrak gefallen, und Korrak stürmte weiter. Die Legion hat den Mann ausgegraben, seine Grüße sind entsprechend kurz. Schwerer wiegt die Frage, die Punisher herumträgt: ob Korrak dabei war, als dessen Dorf brannte. Korrak denkt selten daran und hätte auch keine Antwort, denn er hat Dörfer nie gezählt. An seinem Gürtel hängt ein kleines Holzpferd, und er weiß nicht mehr, woher.",
+   "kurz": "Ein Mann fragt nach einem Dorf, und er hat nie gezählt",
+   "quelle": "lieferung-03"
+  },
+  "player-1967-darrag-battlebender": {
+   "name": "Darrag Battlebender",
+   "text": "Die zweite Klinge hat Darrag Battlebender beim Sturm auf Kuldar aus der Hand eines Toten genommen, um Jeanne d'Arc besser zu decken. Er würde es jederzeit wieder tun, auch wenn sie damals wohl nur das Tor gesehen hat. Sucht der Punisher nach den Brandstiftern seines Dorfes, geht Darrag mit und fragt nichts, denn brennende Dörfer kennt er selbst. Unterwegs teilt er mit ihm das Brot und redet über alles andere.",
+   "kurz": "Zwei Klingen seit dem Sturm und eine Suche ohne Fragen",
+   "quelle": "lieferung-03"
+  },
+  "player-2118-malgorr": {
+   "name": "Malgorr",
+   "text": "Auf dem Exerzierplatz von Kuldar streiten Malgorr und Korrak darum, wer zuerst marschiert, obwohl hinter beiden kein Heer mehr steht. Viel lieber würde Malgorr unter General Warhammer dienen. Dreimal hat er sich bei ihr gemeldet, dreimal hat sie ihn von ihren Soldaten weggeschickt. Zum Abschied legte sie ihm den blutigen Verband eines Rekruten hin, der nur mit ihm geübt hatte.",
+   "kurz": "Ein Kriegsfürst ohne Krieg sucht eine Generalin, die ihn nimmt",
+   "quelle": "lieferung-03"
+  },
+  "player-2745-valeria": {
+   "name": "Valeria",
+   "text": "Den Plan zum Sturm auf Kuldar hat Valeria gezeichnet, und Jeanne d'Arc hielt sich an die Hälfte davon. Den Rest legt sie jedem Gast vor. Schlimmer findet sie Valeria Cruz, die denselben Vornamen trägt und unter ihrem Fenster immer knapp neben dem Takt trommelt. Im übergangenen Teil sollten dreißig Leute an der Westmauer warten, und die Strategin weiß noch immer nicht, ob je ein Bote bei ihnen war.",
+   "kurz": "Ihr halber Sturmplan und eine Trommlerin gleichen Namens",
+   "quelle": "lieferung-03"
+  },
+  "player-0107-brown-arrow": {
+   "name": "Brown Arrow",
+   "text": "Tahra hat nie darum gebeten, trotzdem schießt Brown Arrow ihr zur Übung Äpfel vom Helm. In der Schlacht zittert ihm die Hand, beim Apfel auf dem Kopf einer ahnungslosen Freundin nie. Abends streitet er am Furtufer mit Mirran Crusader, wer von beiden mehr Ruinen gesehen hat, und zählt jede umgefallene Säule einzeln, damit er vorn liegt.",
+   "kurz": "Ruhige Hand hat er nur, wenn der Apfel auf einer Freundin liegt",
+   "quelle": "lieferung-03"
+  },
+  "player-0196-amalur": {
+   "name": "Amalur",
+   "text": "Früher hielt Amalur jeden Befehl für Frieden. So bewachte er brav ein Tor, während dahinter Menschen um Hilfe riefen. Danach legte er vor Tyrael einen Eid ab und büßt nun Dienst für Dienst: Er bleibt an der Furt, bis der letzte Pilger trocken drüben steht. Mit Michaela Trotz streitet er, wessen Flammenschwert geweiht ist. Seines lässt er auch im Schlaf brennen, damit er beim nächsten Hilferuf sofort aufstehen kann.",
+   "kurz": "Er büßt am hellen Wasser für einen Befehl, den er zu gut befolgt hat",
+   "quelle": "lieferung-03"
+  },
+  "player-0248-michaela-trotz": {
+   "name": "Michaela Trotz",
+   "text": "Getauft wurde sie auf den Namen einer Blume. Später rief ihre Mutter eine Nacht lang nach Michael, und für die Tochter zählt nur, dass keiner erschien. Sie ließ sich als Michaela Trotz ins Wachbuch schreiben. Nun steht sie bei Gewitter mit ihrem Phönixschild an der Furt, denn wer gerufen wird, hat ihrer Meinung nach zu erscheinen. Den Zettel mit dem alten Taufnamen trägt sie im Stiefel, wo das Wasser hinkommt.",
+   "kurz": "Sie trägt den Namen eines Erzengels, der für sie nicht erschienen ist",
+   "quelle": "lieferung-03"
+  },
+  "player-0908-mirran-crusader": {
+   "name": "Mirran Crusader",
+   "text": "Mirran Crusader zog mit Crusader aus, um dem Himmel näher zu kommen. An der Furt ließ er ihn allein weiterziehen, weil er sich schon am Ziel glaubte, und Crusaders Briefe stecken mit heilem Siegel in seiner Satteltasche. Dann sah er Tyrael an einem Stand Brot kaufen. Einen sterblichen Erzengel nennt er eine Gotteslästerung, und das ruft er so laut über den Markt, dass der Bäcker die Läden schließt.",
+   "kurz": "Er blieb wegen des Himmels und fand einen Engel beim Brotkaufen",
+   "quelle": "lieferung-03"
+  },
+  "player-1383-bree": {
+   "name": "Bree",
+   "text": "Seeker hat Bree vom brennenden Feld gezogen und jagt nun den, der sie so zugerichtet hat. Bree kocht ihr Suppe, hört sich jede neue Spur an und nickt. Über die Schlacht selbst redet sie nicht. Das hat sie mit Valeheart geschworen, als beide danach im Schlamm knieten. Eine einzige Delle in ihrem Schild lässt sie nicht ausklopfen, und wenn Seeker hinsieht, dreht sie den Schild zur Wand.",
+   "kurz": "Die Freundin sucht den Täter, und Bree hat geschworen zu schweigen",
+   "quelle": "lieferung-03"
+  },
+  "player-1384-seeker": {
+   "name": "Seeker",
+   "text": "Seeker sucht bei Vollmond das Feld ab, auf dem sie eine verwundete Freundin gefunden hat. Einen abgebrochenen Speerschaft von dort nahm der Inquisitor an sich. Am Morgen hing am Stadttor ein Aushang, der den Schaft ein Geständnis nannte, darunter der Name eines Stallknechts. Seeker riss den Zettel ab, setzte den Jungen auf ihr eigenes Pferd und sagte ihm, er solle nicht vor Sonntag anhalten.",
+   "kurz": "Ihre Fundstücke werden in fremden Händen zu Geständnissen",
+   "quelle": "lieferung-03"
+  },
+  "player-1472-ione-the-unbreakable": {
+   "name": "Ione the Unbreakable",
+   "text": "In der Schildwand wich Ione the Unbreakable keinen Schritt, vor drei Dutzend Zuhörern schon. Sie will die Furtwache anführen, Michaela Trotz will das auch, und Michaela redet einfach los. Ione übt nachts an der Mauer und schickt ihre Entwürfe an Kaela Stormshield, die Freundin vom anderen Ende derselben Wand, jetzt hoch im Norden. Zurück kam eine Zeile: „Sag ihnen endlich, woher der Heiligenschein kommt.“",
+   "kurz": "Vor dem Feind steht sie fest, vor Zuhörern nicht",
+   "quelle": "lieferung-03"
+  },
+  "player-1522-septunia": {
+   "name": "Septunia",
+   "text": "Septunia singt den Pilgern an der Furt für zwei Kupfer das Lied von Tyrael, und Tyrael geht jedes Mal vor dem Ende. Die Liebenden, jenes Paar, das an derselben Furt als eine einzige Person durchgehen wollte, haben keine Trauzeugin gesucht. Septunia hat sich trotzdem angeboten, gleich ein Lied mitgebracht und dem Paar die Gage erlassen. An der letzten Strophe über Tyrael feilt sie noch, und sie singt sie nur, wenn er sicher außer Hörweite ist.",
+   "kurz": "Sie singt, ob man sie darum bittet oder nicht",
+   "quelle": "lieferung-03"
+  },
+  "player-1527-thyrisha": {
+   "name": "Thyrisha",
+   "text": "Drei Tage stand Thyrisha mit einem fiebernden Kind am Ufer, weil die Furt keine Ork durchließ. Dann kam Tyrael, suchte das Gesetz dafür, fand keines und sprach sie frei. Für das Kind war es zu spät. Heute trägt sie Kranke hinüber, bevor einer nach ihrer Haut fragen kann, einen kleinen Schuh im Gürtel. Dabei watet sie so dicht am Wachhabenden von damals vorbei, dass er nass wird.",
+   "kurz": "Die Furt ließ sie erst durch, als es für das Kind zu spät war",
+   "quelle": "lieferung-03"
+  },
+  "player-1740-xavier": {
+   "name": "Xavier",
+   "text": "Erst die Münze, dann der Weg: So bringt Xavier die Pilger zu Tyrael. Countess Flint zählt freitags seine Zollkasse und findet genau eine Münze zu wenig. Er wird rot, murmelt etwas von einem Loch im Beutel und bleibt dabei, denn einmal die Woche führt er jemanden umsonst, der nichts hat. Dem Letzten, der barfuß vor ihm stand, hat er gleich die eigenen Stiefel dazugegeben.",
+   "kurz": "Eine Münze fehlt immer, und er hat seinen Grund",
+   "quelle": "lieferung-03"
+  },
+  "player-1755-countess-flint": {
+   "name": "Countess Flint",
+   "text": "An der Furt von Lichtfurt zählte Countess Flint vier Füße, wo nur eine Gebühr bezahlt war, und meldete dem Amt, Die Liebenden seien zwei. Bei fremden Abgaben rundet sie nie. Furtzoll und Opferstock teilt sie mit Lord Balish nach einem Schlüssel, der auf keinem Blatt steht. Nach dem letzten Zählen hat sie ihn ganz ruhig gefragt, seit wann sein Schmied auch Truhenschlüssel nachfeilt.",
+   "kurz": "Sie zählt jedem nach, auch ihrem stillen Teilhaber",
+   "quelle": "lieferung-03"
+  },
+  "player-1961-tahra": {
+   "name": "Tahra",
+   "text": "Septunia sitzt auf einem Stein im Fluss und singt, und Tahra schlägt im Takt auf einen Pfahl ein. Bricht das Lied ab, bleibt die Klinge in der Luft stehen, und Tahra behauptet, sie sei eben faul. In Wahrheit hört sie in der Stille wieder die Reiter vor Lichtfurt, vor denen sie einmal davongelaufen ist. Ihre Freundin hat das gemerkt und lernt nun, auch beim Atemholen weiterzusummen.",
+   "kurz": "Ohne das Lied ihrer Freundin bleibt ihr die Klinge stehen",
+   "quelle": "lieferung-03"
+  },
+  "player-2046-valeheart": {
+   "name": "Valeheart",
+   "text": "Nach der Schlacht kniete Valeheart im Schlamm und wollte dort bleiben. An der Furt lief ihr Wolfheart zu, eine Elfe, die nach dem Weg fragte und dann nicht mehr ging. Nun stürmt die eine voran, und Valeheart, die lieber beim Gepäck bliebe, folgt, weil man eine Freundin nicht allein lässt. Unter dem Brustpanzer trägt sie ein zerrissenes Banner. Als Wolfheart die Farben sehen wollte, ging Valeheart rasch Holz holen.",
+   "kurz": "Eine Elfe fragte nach dem Weg und holte sie aus dem Schlamm",
+   "quelle": "lieferung-03"
+  },
+  "player-2300-ironstride": {
+   "name": "Ironstride",
+   "text": "Ironstride rollt um zwölf neben Glockenfresser her, damit der eine Schritt am Tag nicht so einsam ist. Die Räder hat ihm Tyrael aus Glockenbronze geschmiedet, und sie summen. Anfangs erschrak Glockenfresser davor, also wickelte Ironstride Filz darum, jede Woche eine Lage weniger. Die letzte Lage hebt er sich auf, weil er nicht weiß, ob Glockenfresser ihn danach noch braucht.",
+   "kurz": "Mittags begleitet er einen Golem, der sich vor Glocken fürchtet",
+   "quelle": "lieferung-03"
+  },
+  "player-2860-avelyne": {
+   "name": "Avelyne",
+   "text": "Die Ketten, die Avelyne zum Üben anlegt, tragen andere als Strafe. An der Furt, die ihr der Engel Tassius gezeigt hat, verbindet sie nun Wunden. Ihre letzte Geduld gehört Glockenfresser: Sie läutet jede kleine Glocke einzeln vor, bis der Golem hinsieht und merkt, dass keine beißt. Beim Festschnallen sagt sie leise den Namen des Mannes auf, der ihr die erste Kette umgelegt hat.",
+   "kurz": "Sie trägt Ketten freiwillig, die ihr einmal angelegt wurden",
+   "quelle": "lieferung-03"
+  },
+  "player-0802-hardingburg": {
+   "name": "Hardingburg",
+   "text": "Hardingburg prüft für William Wallace jeden Neuen im Lager, seit eine aus den eigenen Reihen überlief. Die Überfälle plant sie mit Kreide am Boden, den Lärm dazu macht Celina mit ihrem Dinosaurier. Läuft das Tier quer durch den Plan, zeichnet Hardingburg alles neu, und Celina darf die Kreide halten. Den neuen Koch fragt Hardingburg auch im dritten Monat noch jeden Abend nach seinem Heimatdorf und vergleicht die Antworten.",
+   "kurz": "Seit dem Verrat traut sie keinem Neuen, auch nicht dem Koch",
+   "quelle": "lieferung-03"
+  },
+  "player-2656-brontus": {
+   "name": "Brontus",
+   "text": "Brontus trägt auf dem Panzer gern einen Redner, während darunter die Gewehre rattern. Vorn rückt Shield an seiner Seite vor, der eine mit Schild, der andere als Schild. Danach schleppt Brontus für Ixali den Amboss ans Feuer, und sie flickt, was die Rede gekostet hat. Jedes Loch stellt er dem Widerstand in Rechnung. Das Geld geht an eine Anschrift, nach der selbst Ixali nicht fragen darf.",
+   "kurz": "Er trägt Reden, Gewehre und Amboss und lässt sich jedes Loch bezahlen",
+   "quelle": "lieferung-03"
+  },
+  "player-0290-ileana": {
+   "name": "Ileana",
+   "text": "In Ileanas Pakt stand, keiner solle je wieder an ihr vorbeisehen. Enforcer vollstreckte den Satz wörtlich und setzte ihr Hörner auf. Ihre kleine Tochter erkannte sie nicht und schrie. Aus Rache zog Ileana im Keller einen Kreis und rief den Avatar of Slaughter gegen den Paladin, doch der Dämon sah gelangweilt über sie hinweg. Abends feilt sie an den Hörnern, damit sich das Kind wieder nah heran traut.",
+   "kurz": "Ein wörtlich genommener Satz kostete sie das Gesicht, das ihr Kind kannte",
+   "quelle": "lieferung-03"
+  },
+  "player-0728-ember": {
+   "name": "Ember",
+   "text": "Rina Firefist brennt einen Gang durch die Keller von Drokon frei, und Ember fängt am anderen Ende, was herausläuft. Danach teilen sie Beute und Brandsalbe. In einem alten Ofen hütet Ember das Drachenfeuer, das ihr Ziehvater Igneel in der Stadt zurückgelassen hat. Seit dem Herbst brennt es kleiner. Nachts legt sie Holz nach und überlegt, ob man so etwas einem Vater schreiben darf, der dann sofort alles stehen lässt.",
+   "kurz": "Sie hütet das Feuer ihres Ziehvaters, und es wird kleiner",
+   "quelle": "lieferung-03"
+  },
+  "player-0928-shanto": {
+   "name": "Shanto",
+   "text": "Am Küchentisch zählt Shanto mit ihrer Freundin Evie, was beide Seiten des Tors von Drokon gezahlt haben, und dabei wird nie betrogen. Draußen schon. Von Kaelir nimmt Shanto Geld für Stille, und er fragt nicht, wen sie dafür stilllegt. Auf dem neuen Zettel steht eine Hebamme, die den beiden im Winter Suppe gebracht hat. Shanto hat den Zettel verbrannt, die Münzen behalten und ihr Schwert zum Schleifer getragen.",
+   "kurz": "Ehrlich ist sie nur beim Teilen der Beute",
+   "quelle": "lieferung-03"
+  },
+  "player-1457-evie": {
+   "name": "Evie",
+   "text": "Evie hat ihren Pakt bis zur letzten Zeile gelesen, was in Drokon als unanständig gilt. Nun liest sie gegen Bezahlung den von Ileana, eine Seite je Woche, mit Aufschlag für Kleingedrucktes. Ileana bringt pünktlich die Münzen und dazu eine Flasche Wein für zwei, und Evie nimmt beides an der Tür entgegen. Auf der vorletzten Seite hat Evie rot angestrichen, den Preis verdoppelt und behauptet, ihre Augen brauchten eine Pause.",
+   "kurz": "Sie liest fremde Pakte, Seite für Seite, gegen Geld",
+   "quelle": "lieferung-03"
+  },
+  "player-1643-zianyn": {
+   "name": "Zianyn",
+   "text": "„Bei dir kann ich beruhigt sein“, sagt Lancelot, wenn er Zianyn die Nachtwache übergibt. Sobald sein Schritt verklungen ist, verkauft sie die Wachzeiten an die Dämonen. Mit dem Geld will sie eine eigene Kompanie aufstellen, und sein Vertrauen ärgert sie, weil es so billig zu haben ist. Als er von dem Plan hörte, legte er ihr seinen letzten Sold dafür hin. In dieser Nacht verkaufte sie keine Stunde und stand schlecht gelaunt selbst bis zum Morgen.",
+   "kurz": "Er vertraut ihr die Nacht an, und sie verkauft sie weiter",
+   "quelle": "lieferung-03"
+  },
+  "player-1685-valara": {
+   "name": "Valara",
+   "text": "Was ihre Schwester Nyxa Crystalpact am Montag aufsetzt, räumt Valara bis Samstag wieder ab. Steht der Eintreiber in der Tür, hält sie ihm den glühenden Schild vors Gesicht, bis der Schuldner durchs Fenster ist. Abends essen die Schwestern zusammen und reden über alles außer Arbeit. Am Nebentisch misst Aria mit den Augen Valaras Flügel und hat beim Tischler schon ein sehr breites Wandbrett bestellt. Valara rückt mit dem Teller an die Wand.",
+   "kurz": "Die Schwester schreibt die Pakte, und sie holt die Leute wieder heraus",
+   "quelle": "lieferung-03"
+  },
+  "player-2076-kaelir": {
+   "name": "Kaelir",
+   "text": "Kein Pakt auf der Dämonenseite soll ohne seine Unterschrift vollstreckt werden, das hat Kaelir dem Paladin Enforcer dreimal mit bebender Stimme vorgetragen. Den Aschedämon Ash nennt er vor Zeugen einen Betbruder. Abends klopft er trotzdem bei Ash und lässt sich eine Kerze anzünden, obwohl in seiner eigenen Hand eine Flamme brennt. Die Kerze trägt er zu einem Haus, an dessen Tür Enforcers Siegel klebt.",
+   "kurz": "Er spottet über das Beten und holt sich abends eine Kerze",
+   "quelle": "lieferung-03"
+  },
+  "player-2082-nyxa-crystalpact": {
+   "name": "Nyxa Crystalpact",
+   "text": "„Der Vollstrecker erhält ein neues Gesangbuch“ steht auf Seite vier, gleich unter dem Preis für die Seele. Nyxa Crystalpact setzt die Pakte auf, die Enforcer vollstreckt, und legt in jeden eine Kleinigkeit zu seinen Gunsten. Er hat sich noch nie bedankt, das Gesangbuch aber gleich eingesteckt. Jede Gefälligkeit notiert sie in einem zweiten Buch, für den Tag, an dem ihre Schwester eine braucht.",
+   "kurz": "Sie schreibt dem Vollstrecker Geschenke ins Kleingedruckte",
+   "quelle": "lieferung-03"
+  },
+  "player-2562-rina-firefist": {
+   "name": "Rina Firefist",
+   "text": "Pfändungsliste, Posten sieben: eine Lavarüstung, eingezogen durch Enforcer. Noch in derselben Nacht holte Rina Firefist sie zurück und ließ vom Lagerhaus kaum die Schwelle stehen. Der Schreiber, der unter dem Dach schlief, kann die rechte Hand nicht mehr schließen. Rina sagt, er hätte eben nicht mitschreiben sollen, und nimmt nachts trotzdem den Umweg, der an seinem Fenster vorbeiführt.",
+   "kurz": "Sie holte ihre Rüstung zurück, und ein Schreiber zahlte dafür",
+   "quelle": "lieferung-03"
+  },
+  "player-2574-elvris": {
+   "name": "Elvris",
+   "text": "Elvris hat einmal einen Kriegsherrn mit der Säge geritzt, und bei seinem täglichen Bericht wird der Kratzer länger. Mit Aria zählt er Abschüsse um die Wette. Sie hat Flügel als Trophäe, er nur die Säge. Lernen will er von Firen und läuft ihm durch jede Gasse nach, auch wenn der ihm Türen vor der Nase zuschlägt. Wird er gefragt, wer ihm den echten Arm genommen hat, wirft Elvris den Motor an.",
+   "kurz": "Ein Kratzer am Kriegsherrn ist sein liebstes Thema",
+   "quelle": "lieferung-03"
+  },
+  "player-0057-gluttony": {
+   "name": "Gluttony",
+   "text": "Glutonis deckt in den Höllenschlünden für Gluttony eine eigene Tafel, und sie lässt keinen Gang aus. Erst isst sie alles auf, dann erklärt sie dem Küchenmeister vor vollem Saal, was daran misslungen ist. Greed lagert seine Vorräte hinter sieben Riegeln, und Gluttony hat sie leer, bevor er mit dem Zählen fertig ist. Dabei nimmt sie nicht einmal die Vogelmaske ab.",
+   "kurz": "Bester Gast der Höllenschlünde und ihre schlimmste Kritikerin",
+   "quelle": "lieferung-03"
+  },
+  "player-0271-war": {
+   "name": "War",
+   "text": "War lässt im Kampf nichts aus und hilft danach jedem auf, den er umgehauen hat. Nur wenn Ares ins Feld zieht, lässt er das Schwert stecken, setzt sich mit Proviant auf einen Hügel und schaut zu, als besuche er einen Freund bei der Arbeit. Madness Rider sagt er vor jeder Schlacht, sein Haufen sehe aus wie ein umgekippter Karren. Warum man War und seinen Bruder aus der Hölle verbannt hat, steht in keiner Akte. Er nennt es ein Missverständnis.",
+   "kurz": "Verbannter Ritter, der kämpft, aufhilft und bei Ares nur zuschaut",
+   "quelle": "lieferung-03"
+  },
+  "player-0345-wrath": {
+   "name": "Wrath",
+   "text": "Wrath wartet jede Nacht vor dem Findelhaus in der Unterstadt auf Anger. Sie hat gesehen, wie die junge Orkin einen Tisch zerschlug, und will ihr zeigen, was man damit anfangen kann. Die Leute im Haus haben einen zweiten Riegel angebracht. Bei den Sitzungen der Sünden tritt Wrath als Erstes den Stuhl von Pride um, und Pride lässt ihn aufheben, bevor er weiterspricht. Angers Fenster geht zur Straße.",
+   "kurz": "Die Sünde Zorn hat ein Orkmädchen im Findelhaus entdeckt",
+   "quelle": "lieferung-03"
+  },
+  "player-0789-sloth": {
+   "name": "Sloth",
+   "text": "Zwischen Grumpp und Sloth passt gerade noch ein aufgeschlagenes Buch. So liegen die beiden seit Jahren nebeneinander, reden kaum und nennen das Freundschaft. Bei den Sitzungen der Sünden ist Sloth noch nie erschienen, was Pride im Protokoll als Zustimmung führt. Neulich brachte ein Bote aus dem Dämonenreich eine dicke Rolle mit allem, was sie demnach mitbeschlossen hat. Sie benutzt die Rolle ungeöffnet als Kissen.",
+   "kurz": "Schläft neben einem Frosch und stimmt durch Fehlen allem zu",
+   "quelle": "lieferung-03"
+  },
+  "player-0858-greed": {
+   "name": "Greed",
+   "text": "Dreimal hat Greed den Vorsitz der Sünden schon gekauft. Pride nimmt jedes Mal das Gold, bedankt sich und bleibt sitzen, und Greed legt beim nächsten Versuch mehr auf den Tisch, weil er nie mit Verlust aufsteht. Nachts liegt er wach und rechnet nach, ob Midas mehr am Leib trägt, als bei ihm selbst im Keller liegt. Um das herauszufinden, bräuchte er eine große Waage und einen schlafenden Midas. Die Waage hat er schon.",
+   "kurz": "Kauft den Vorsitz und bekommt ihn nie",
+   "quelle": "lieferung-03"
+  },
+  "player-0972-ghostrider": {
+   "name": "Ghostrider",
+   "text": "Fußgänger ruft Ghostrider dem verbannten Flamerider nach, so laut, dass es die ganze Straße hört. Ihr erstes Rennen hat er nur gewonnen, weil der andere ohne Höllenross antreten musste. Neulich sah er Flamerider auf dem Pferdemarkt Zähne und Hufe prüfen. Ghostrider schläft deshalb im Sattel, das Flammenschwert in der Faust, und zieht vor jeder Nacht die Gurte seines Drachenrosses nach.",
+   "kurz": "Verspottet den Verbannten und schläft vor Sorge im Sattel",
+   "quelle": "lieferung-03"
+  },
+  "player-0983-madness-rider": {
+   "name": "Madness Rider",
+   "text": "Madness Rider prescht jeder Sünde voraus, die im Dämonenreich irgendwo hinwill, meistens Kopf an Kopf mit Ghostrider. Die beiden wetten jedes Mal, wer zuerst ankommt, und setzen, was sie gerade dabeihaben. Einmal war das eine Brücke, die ihnen nicht gehörte und den Endspurt nicht überstanden hat. Stürzt Ghostrider, kehrt Madness Rider um, zieht den Freund hoch und brüllt ihn wegen der verlorenen Zeit an.",
+   "kurz": "Reitet den Sünden voraus und wettet mit seinem Freund",
+   "quelle": "lieferung-03"
+  },
+  "player-1010-lust": {
+   "name": "Lust",
+   "text": "Madame Lucindra zahlt Schutzgeld in Kundschaft und schickt Lust jede Woche ausgesuchte Herren aus Sin City, mit vollen Taschen und ohne Angehörige. Lust fragt nicht, ob einer zurückwill. Den Apfel reicht sie jedem selbst. Nur Pride ist ihr noch nie nachgelaufen, und dafür bewundert sie ihn. Zurzeit übt sie vor dem Spiegel, wie man jemanden zum Essen einlädt, und die Schlange zischt jedes Mal dazwischen.",
+   "kurz": "Kassiert Schutzgeld in Gästen und übt das Einladen",
+   "quelle": "lieferung-03"
+  },
+  "player-1156-pride": {
+   "name": "Pride",
+   "text": "Neun Beschwerden hat Pride schon an das Tugendstift geschickt. Dort läuft ein bärtiger Wächter mit Goldarm als Pride Lumiere herum, und für den Herrn auf dem Hirsch ist das schlicht Diebstahl an seinem Namen. Die ersten acht Briefe hat er mit einem blauen Blitz versiegelt, worauf das Kapitel nur Asche öffnete. Der neunte kam heil an. Weil noch immer keine Antwort da ist, sattelt Pride jetzt den Hirsch.",
+   "kurz": "Klagt beim Tugendstift um seinen eigenen Namen",
+   "quelle": "lieferung-03"
+  },
+  "player-1389-envy": {
+   "name": "Envy",
+   "text": "Envy ist auf dem Schlachtfeld an einer Krone vorbeigeritten, weil es nicht die von Pride war. Sie will seinen Vorsitz. Seinen Hirsch will sie auch, obwohl ihr Schimmel schneller ist, und von seinen Raben hat sie schon drei gestohlen, die alle noch am selben Abend heimgeflogen sind. Den vierten trägt sie unter der Kutte und redet ihm gut zu.",
+   "kurz": "Will alles, was Pride hat, sogar die Raben",
+   "quelle": "lieferung-03"
+  },
+  "player-1400-scytherider": {
+   "name": "Scytherider",
+   "text": "Auf der Liste von Black Death stand eines Nachts ein Name, den Scytherider zweimal lesen musste. Diesen einen ließ er stehen, ritt aus dem Gefallenen Ring und bot den Sünden im Dämonenreich seine Sense an. Black Death hat die Zeile nie gestrichen. Begegnen sich die beiden, hält sie die Liste so, dass er hineinsehen kann.",
+   "kurz": "Ließ einen Namen stehen und wechselte zu den Sünden",
+   "quelle": "lieferung-03"
+  },
+  "player-2428-chaska-envy": {
+   "name": "Chaska Envy",
+   "text": "Chaska Envy lässt sich in ihrer Halle im Dämonenreich so lange beim vollen Namen rufen, bis man ihn draußen auf der Straße hört. Envy ist die Sünde selbst und erträgt nicht, dass manche bei ihrem Wort jetzt zuerst an Katzenohren denken. Zweimal schon steckte nachts ihr Speer in der Tür. Chaska Envy hat beide poliert, an die Wand gehängt und zeigt sie jedem Gast. Darunter ist noch Platz für einen dritten.",
+   "kurz": "Trägt den Namen der Sünde und sammelt deren Speere",
+   "quelle": "lieferung-03"
+  },
+  "player-0095-lumen": {
+   "name": "Lumen",
+   "text": "Lumen geht für gutes Geld durch jede Ecke der Grünen Ringe, ihre grüne Klinge als Lampe. Verwundet bei der Himmelswache hörte sie eine Frau singen, die fast heißt wie sie, Lumen Serene. Die Klinge flackerte im selben Takt, denn die zwei tragen dasselbe Licht, und keine kann sagen, wer es wem geliehen hat. Lumen ging noch vor dem letzten Lied, weil sie die Klinge braucht und gar nicht wissen will, wem das Licht gehört.",
+   "kurz": "Ihr Licht antwortet auf das Lied einer Fremden",
+   "quelle": "lieferung-03"
+  },
+  "player-0736-samsuin": {
+   "name": "Samsuin",
+   "text": "Samsuin will die Leoparden von Dr Doom streicheln, nur einmal, und hat dafür drei Pfund Fleisch gekauft. Dr Doom sieht hinter seiner Maske nichts, merkt aber jeden Besuch, weil die Katzen satt zurückkommen und nach Raben riechen. Ihre Vögel will er nicht in seinem Schnee haben. Sie findet, unter Tierfreunden müsse man sich einig werden. Wie nah die größere Katze sie ohne Knurren herangelassen hat, markiert sie mit einem Stein.",
+   "kurz": "Will zwei Leoparden streicheln, deren Herr sie nicht will",
+   "quelle": "lieferung-03"
+  },
+  "player-0793-zarco": {
+   "name": "Zarco",
+   "text": "Wenn das Feuer im Nebelwald heruntergebrannt ist, sagt Zarco zu seiner Schwester Chana, er gehe Holz sammeln, und nimmt beide Klingen mit. Sie fragt nicht nach. Sie legt ein paar Scheite beiseite, damit er bei der Rückkehr etwas vorzuzeigen hat. Aus der Steppe haben die beiden kaum mehr mitgebracht als ihre Hörner und dieses eine Zelt, und Zarco will ihr ein festes Dach bezahlen. Diesmal kam er mit nur einer Klinge zurück.",
+   "kurz": "Geht nachts angeblich Holz holen, mit zwei Klingen",
+   "quelle": "lieferung-03"
+  },
+  "player-0923-na-vi": {
+   "name": "Na'Vi",
+   "text": "Na'Vi hat in ihrem Soldbuch zwei leere Seiten. Sie hatte ihr Lager neben Shroud aufgeschlagen, weil der Platz trocken war und die Nachbarin ruhig. Beim Aufwachen war die Asche kalt, zwei Tage waren fort, und in ihrem Beutel lag der Lohn für einen Auftrag, den sie nicht kennt. Shroud sagt, man habe sich gut unterhalten. Na'Vi betrügt beim Würfeln und streitet gern, aber sie will wissen, wem sie dafür etwas angetan hat.",
+   "kurz": "Wachte neben Shroud auf und vermisst zwei Tage",
+   "quelle": "lieferung-03"
+  },
+  "player-1131-eclipsera": {
+   "name": "Eclipsera",
+   "text": "Eclipsera hört im Nebel, wie neben ihr eine zweite Sehne spannt, und weiß, dass Vaelynn dasselbe Ziel gefunden hat. Sie schießen fast zugleich. Danach sitzen die beiden auf einem Stamm, legen alle Pfeile zusammen und teilen gerecht, auch die mit Kristallspitze. Bleibt einer übrig, treibt Eclipsera ihn neben sich ins Holz, und dort stecken inzwischen elf.",
+   "kurz": "Teilt Beute und Pfeile mit ihrer Schießfreundin",
+   "quelle": "lieferung-03"
+  },
+  "player-1133-geralt": {
+   "name": "Geralt",
+   "text": "Wer in den Grünen Ringen etwas mit Zähnen im Brunnen hat, ruft Geralt, zahlt zu viel und macht danach die Läden zu, bis er außer Sicht ist. Das stört ihn wenig. Mehr stört ihn der Bund von Gabriel van Hellsing, lauter Leute mit Hut, die zu sechst auf ein Tier losgehen und das Handwerk nennen. Neulich boten sie ihm einen Platz an, Hut inbegriffen. Er lehnte ab und ging allein in den Regen, ohne Hut.",
+   "kurz": "Teurer Hexer, der allein jagt und Hüte ablehnt",
+   "quelle": "lieferung-03"
+  },
+  "player-1153-murya": {
+   "name": "Murya",
+   "text": "Geralt klopft nie, er fällt gegen die Tür, und Murya hört am Geräusch, ob es diesmal die Rippen sind oder das Bein. Sie näht ihn zusammen, hält die grüne Kugel über die Wunde und beschimpft ihn ohne Pause. Eine Rechnung hat sie nie geschrieben. Dafür spielt sie mit ihm Karten um seine Stiefel, solange er Fieber hat und schlecht zählt. Beim letzten Mal schlug er drei Nächte lang die Augen nicht auf, und sie hat die Karten nicht angerührt.",
+   "kurz": "Flickt den Hexer umsonst und nimmt ihn beim Kartenspiel aus",
+   "quelle": "lieferung-03"
+  },
+  "player-1164-nightingale": {
+   "name": "Nightingale",
+   "text": "Nightingale singt abends in den Ästen, und unten wacht Bird Guardian. Sie hält den schwarzen Federmantel für das Schönste in den Grünen Ringen, Bird Guardian denkt dasselbe über ihr blaues Gefieder, und darüber streiten die beiden. Nur steckt unter ihren Federn ein Mensch, und sie fürchtet, dass der Wächter beim Anblick ihres Gesichts davongeht. Deshalb nimmt sie den Schnabel auch zum Schlafen nicht ab, denn Bird Guardian schläft nie.",
+   "kurz": "Singt für einen Wächter, der ihr Gesicht nicht kennt",
+   "quelle": "lieferung-03"
+  },
+  "player-1630-chana": {
+   "name": "Chana",
+   "text": "Wenn es im Unterholz knackt, fängt Chana an zu singen. Fremde sehen ihre Widderhörner und machen einen Bogen um sie, dabei würde sie selbst am liebsten rennen. Also singt sie die Lieder aus der Steppe, bis ihr Herz ruhiger schlägt und ihr Bruder eingeschlafen ist. In letzter Zeit bleibt sie wach, denn er kommt spät ans Lager und hat Blut am Ärmel.",
+   "kurz": "Singt im Nebelwald gegen die eigene Angst an",
+   "quelle": "lieferung-03"
+  },
+  "player-1648-dr-doom": {
+   "name": "Dr Doom",
+   "text": "Die Maske von Dr Doom hat keinen Sehschlitz. Im Schneewald der Grünen Ringe geht er zwischen zwei Leoparden, eine Hand an jedem Nacken, und spürt an ihren Schultern, was vor ihm liegt. Mehr Gesellschaft will er nicht. Seit drei Nächten läuft die linke Katze allein hinaus und kommt satt zurück, und er hat angefangen, ihr nachzugehen.",
+   "kurz": "Sieht mit zwei Leoparden und traut sonst keinem",
+   "quelle": "lieferung-03"
+  },
+  "player-1733-bird-guardian": {
+   "name": "Bird Guardian",
+   "text": "Bird Guardian steht am Weg, sobald sich ein Fremder in den Grünen Ringen verirrt, und redet leise vom sicheren Pfad nach links. Rechts steht der Baum, in dem jemand singt, und dort lässt Bird Guardian keinen hin. Raschelt nachts etwas im Laub, möchte Bird Guardian davonlaufen und bleibt doch auf dem Posten. Die Raben warnen schon, dass von Norden etwas kommt, das sich nicht nach links schicken lässt.",
+   "kurz": "Schüchterner Wächter, der alle vom Sängerbaum weglotst",
+   "quelle": "lieferung-03"
+  },
+  "player-1801-shroud": {
+   "name": "Shroud",
+   "text": "Shroud bietet müden Reisenden am Wasser ein Gespräch an. Sie redet so gut, dass eine Nacht wie eine Stunde vergeht, und nimmt dafür eine Erinnerung. Die gesammelten Tage trägt sie in ihrem meterlangen Haar. Am liebsten holt sie den hervor, an dem ein fremdes Kind laufen lernt. Der Vater dieses Kindes kann nicht mehr sagen, wann es damit angefangen hat.",
+   "kurz": "Tauscht gute Gespräche gegen Erinnerungen",
+   "quelle": "lieferung-03"
+  },
+  "player-1962-wolfcaller": {
+   "name": "Wolfcaller",
+   "text": "Geralt bekommt den Beutel, und drei Häuser weiter pfeift Wolfcaller seine Geisterwölfe zurück. Sie haben im Nebel die Fährte gefunden, für die der Hexer bezahlt wird. Meistens reicht es Wolfcaller, dass das Dorf wieder Wasser holen kann, nur läuft seine eigene Hütte in den Grünen Ringen allmählich voll Regen. Er hat den Satz über den Anteil vor den Wölfen geübt. Als er Geralt endlich gegenüberstand, fragte er ihn nach dem Weg.",
+   "kurz": "Seine Geisterwölfe verdienen Geld für einen anderen",
+   "quelle": "lieferung-03"
+  },
+  "player-2287-vaelynn": {
+   "name": "Vaelynn",
+   "text": "An der alten Furt in den Grünen Ringen verlangen ein paar Männer erfundenen Wegzoll. Vaelynn hat ihnen einen Pfeil mit Kristallspitze durch die Kasse geschossen und eine Frist bis Neumond gesetzt. Eine zweite Warnung gibt sie nie. Seither liegt sie im Nebel über der Furt, reglos wie ein Ast, und wärmt die Krallen an einem Stein, weil eine Echse bei Frost langsam wird. Die Männer wissen das auch und warten auf die erste kalte Nacht.",
+   "kurz": "Setzt Wegelagerern eine Frist und wartet im Frost",
+   "quelle": "lieferung-03"
+  },
+  "player-2417-morak": {
+   "name": "Morak",
+   "text": "Morak lebt nur noch, weil ein Auftraggeber nicht gezahlt hat. Geralt hatte die Klinge schon gezogen, dann blieb das Geld aus, und der Hexer ging essen. Das verzeiht Morak ihm nicht. Nachts steht er im Nebelwald hinter Geralts Feuer, wo man ihn kaum sieht, und sucht nebenbei den säumigen Kunden. Er will wissen, wie hoch die Summe war.",
+   "kurz": "Lebt, weil jemand die Rechnung für seinen Tod schuldig blieb",
+   "quelle": "lieferung-03"
+  },
+  "player-2561-jinju": {
+   "name": "Jinju",
+   "text": "Unter jedem Aushang für ein Ungeheuer hängt in den Grünen Ringen bald ein Zettel, auf dem Jinju dasselbe zum halben Preis anbietet. Er spickt das Vieh mit Speeren, während Geralt noch verhandelt. Dass der Hexer kaum hinsieht, hält Jinju nicht aus. Für den nächsten Auftrag verlangt er nur eine warme Mahlzeit, sofern Geralt zusehen muss.",
+   "kurz": "Unterbietet den Hexer und will dabei gesehen werden",
+   "quelle": "lieferung-03"
+  },
+  "player-0006-pooka": {
+   "name": "Pooka",
+   "text": "Bevor die Jagd beginnt, ritzt Pooka den Plan in den Sand, und Braz steht wieder bei den Treibern. Er hält das für Absicht, sie hält es für vernünftig, weil Braz auch beim Anschleichen brüllt. Abends setzt sich Aslan zu ihr, legt den Stirnreif ab und fragt, was er tun soll. Außer ihr fragt er keinen. Dann schnallt sie die goldene Rüstung los und hört zu, bis er fertig ist.",
+   "kurz": "Führt die Jagd, stellt die Treiber auf und hört abends dem König zu",
+   "quelle": "lieferung-03"
+  },
+  "player-0103-aslan": {
+   "name": "Aslan",
+   "text": "Aslan brüllt, und das Rudel weiß, dass damit entschieden ist. Danach geht der König zu den Kleinen und bleibt, bis keines mehr zittert. Die Grüße von Mayor Leonis Dravahn, nach eigener Auskunft ein Verwandter, lässt er liegen, denn im Rudel kennt den Mann keiner. Lange Briefe schreibt er allein an Tyrael, weil beide von oben kamen und unten geblieben sind.",
+   "kurz": "Der König brüllt sein Urteil und sucht danach, wer noch zittert",
+   "quelle": "lieferung-03"
+  },
+  "player-0108-braz": {
+   "name": "Braz",
+   "text": "Braz springt mitten beim Essen auf, den Mund noch voll, und brüllt, dass er der bessere Thronfolger wäre. Das tut er bei jeder Mahlzeit, und Simba rückt nur das eigene Fleisch aus der Spritzweite. Gegen Aslan hat Braz einmal um die Wette gebrüllt und verloren. Jetzt gehorcht er dem König, knurrend. Nachts steht er allein in den Dünen und übt, bis ihm die Stimme wegbleibt.",
+   "kurz": "Verlor ein Brüllduell gegen den König und übt nachts für das nächste",
+   "quelle": "lieferung-03"
+  },
+  "player-1636-leomon": {
+   "name": "Leomon",
+   "text": "Leomon gilt dem Rudel in der Wüste als Ahnengeist, deshalb schauen nach jedem Urteil von Aslan alle zu ihm. Meistens nickt er. Wenn nicht, redet er so lange und so ruhig, bis der König selbst anders urteilen will. Bei Korgo Velvetmane ist es mit der Ruhe vorbei, denn der verließ Leomons Rudel für den Applaus. Leomon hält ihm den Platz am Feuer frei und übt schon, was er ihm dort ins Gesicht sagen wird.",
+   "kurz": "Nickt zu den Urteilen des Königs und wartet auf einen, der ging",
+   "quelle": "lieferung-03"
+  },
+  "player-1950-simba": {
+   "name": "Simba",
+   "text": "Als Jungtier schlief Simba in den Grünen Ringen an Moro gedrückt, wo es nach Regen roch und keiner einen Thron brauchte. Dann rief Aslan seinen Sohn in die Wüste, weil ein Rudel einen Erben will. Simba ist gekommen, trägt die schwere Rüstung und tut, was der Vater verlangt. Nachts holt er ein Büschel grünes Moos unter dem Brustpanzer hervor und hält die Nase hinein.",
+   "kurz": "Erbe in der Wüste, der ein Büschel Moos unter der Rüstung trägt",
+   "quelle": "lieferung-03"
+  },
+  "player-2299-lamayan": {
+   "name": "Lamayan",
+   "text": "Der Jäger Lamayan hat den Schlüssel selbst mit Aslan ausgehandelt: Morgens gehört die Wasserstelle den Löwen, und von jedem Wildschwein bekommt das Rudel die Hälfte. Braz frisst das Schwein lieber ganz, bevor geteilt wird. Lamayan stellt sich ihm nicht in den Weg, er hat die Zähne gesehen. Stattdessen fädelt er für jedes verlorene Tier eine Perle auf und will sie dem König eines Tages einzeln vorzählen.",
+   "kurz": "Teilt Wasser und Beute mit den Löwen und zählt, was Braz wegfrisst",
+   "quelle": "lieferung-03"
+  },
+  "player-0385-ymir": {
+   "name": "Ymir",
+   "text": "Der Riese Ymir stapft im Sommer an die Küste von Bruskol und sucht das Haus, das Loki ihm verkauft hat. Bezahlt ist es, gebaut wurde es nie. Am Strand steht nur Goddess Ran in der Brandung und erklärt ihm, dass sein Sturm in ihrem Wetter nichts zu suchen hat. Dann drischt er mit Blitzen auf ihre Wellen ein. Findet er Loki, soll der das Haus mit eigenen Händen bauen und darunter begraben werden.",
+   "kurz": "Hat ein Sommerhaus bezahlt, das es nie gab, und sucht den Verkäufer",
+   "quelle": "lieferung-03"
+  },
+  "player-0857-sleipnir": {
+   "name": "Sleipnir",
+   "text": "Lokis Pfiff erreicht Sleipnir noch hinter drei Bergen. Er bedeutet, dass Loki, die eigene Mutter, ein Reittier braucht, denn aus anderen Gründen kommt die Mutter nie vorbei. Dann leuchten die blauen Adern auf, ob Sleipnir will oder nicht, und alle acht Hufe donnern durch die Nacht von Bruskol. Am Ziel steigt Loki ab, ohne den Hals zu klopfen, und geht. Erst danach läuft Sleipnir davon, bis hinter einen Wasserfall, wo ein Trog mit Hafer wartet.",
+   "kurz": "Muss auf jeden Pfiff der Mutter kommen und läuft danach davon",
+   "quelle": "lieferung-03"
+  },
+  "player-1079-loki": {
+   "name": "Loki",
+   "text": "Loki verwahrt unter der goldenen Krone die Einladung, mit der Zeus ihn zur Olympiade gebeten hat. Er hält sie für den ersten Fehler des Göttervaters, und am zweiten baut er jede Nacht, die Würfel in der Hand. Für Kleinkram bleibt dabei kein Platz. Dass er in Valkyries Liste zwei Gefallene vertauscht hat und sie den Richtigen noch immer sucht, hat er schon vergessen.",
+   "kurz": "Nimmt die Einladung an und plant den zweiten Fehler des Gastgebers",
+   "quelle": "lieferung-03"
+  },
+  "player-1667-brynde": {
+   "name": "Brynde",
+   "text": "Brynde lässt die Schlacht liegen, sobald am Dorffeuer das Lied von der Wölfin beginnt. Das Lied handelt von Skenhylde und zieht sie oben am Grat bis an den Abgrund. Brynde fliegt hinauf und setzt sich zwischen Skenhylde und die Kante, bis die letzte Strophe verklungen ist. Am Morgen stehen auf der gemeinsamen Liste sieben Gefallene für Valkyrie und kein einziger für Brynde. Als Valkyrie fragt, ob sie krank war, sagt die Walküre aus Bruskol ja.",
+   "kurz": "Lässt die Schlacht liegen und wacht an der Kante über Skenhylde",
+   "quelle": "lieferung-03"
+  },
+  "player-1689-valkyrie": {
+   "name": "Valkyrie",
+   "text": "Vor dem ersten Schnee bringt Frostseers Eule die Namen derer, die den Winter nicht überstehen werden. Valkyrie überträgt sie in ihre Liste, einen nach dem anderen, ohne zu zögern. Nur bei Ragnar hält die Feder an. Sie hat ihn kämpfen sehen, ganz vorn bei seinen Männern, und schiebt ihn wieder ans Ende. Er steht unten im Schlamm von Bruskol und schaut kein einziges Mal nach oben.",
+   "kurz": "Führt die Liste der Gefallenen und schiebt einen Namen nach hinten",
+   "quelle": "lieferung-03"
+  },
+  "player-1743-goddess-ran": {
+   "name": "Goddess Ran",
+   "text": "Seit Loki das geliehene Netz voller Löcher zurückgebracht hat, knüpft Goddess Ran Nacht für Nacht Masche um Masche nach. Sie braucht es für Leif Eriksson. Der segelt über das Meer vor Bruskol, brüllt gegen den Wind und hat ihr noch nie Zoll gezahlt. Jede seiner Fahrten hat sie mit Tag und Summe im Kopf. Wenn das Netz wieder hält, kommt er mit Münzen nicht mehr davon.",
+   "kurz": "Flickt ihr Netz, um bei einem Seefahrer den Zoll einzutreiben",
+   "quelle": "lieferung-03"
+  },
+  "player-1758-hel": {
+   "name": "Hel",
+   "text": "Hel hält hinter dem Wasserfall einen Trog mit Hafer bereit, falls Sleipnir wieder vor Loki davonläuft. Dorthin führt sie das abgehetzte Pferd und deckt den Eingang mit Farn zu. Bald darauf steht Loki am Tor ihres Reiches in Bruskol und fragt, ob sie etwas gesehen hat. Sie schaut auf den Boden und sagt nur, dass er nicht eingeladen ist. Eine Einladung hat Hel dem eigenen Vater noch nie geschickt.",
+   "kurz": "Versteckt Sleipnir im Wald und lässt den eigenen Vater am Tor stehen",
+   "quelle": "lieferung-03"
+  },
+  "player-2133-eiravelle": {
+   "name": "Eiravelle",
+   "text": "Eiravelle wirft über den Schlachtfeldern von Bruskol neuerdings daneben. Brüllt dann unten etwas Großes, rutscht sie hinter Brynde, die ihr wortlos den Met reicht. Schuld ist ihr krummer Blitzspeer, den Loki sich zum Fischebraten geliehen hatte und der noch immer nach Fisch riecht. Am Morgen übt sie weiter an einem Baumstumpf, auf den sie Lokis Gesicht gemalt hat, ein blaues Herz.",
+   "kurz": "Übt mit krummem Speer auf ein gemaltes blaues Herz",
+   "quelle": "lieferung-03"
+  },
+  "player-1659-aurelius": {
+   "name": "Aurelius",
+   "text": "Händler hielten Aurelius für zu schön, um rechnen zu können, und schwatzten dem Himmelswal ein Vermögen ab. Aurelius hatte genug übrig und liest heute jeden Vertrag zweimal. VIP Wal ruft Aurelius am Spieltisch Vetter, Widerspruch kommt keiner, und die Getränke gehen aufs Haus. Peacock hält den Heiligenschein über Aurelius für Hausbeleuchtung und hätte trotzdem gern denselben.",
+   "kurz": "Zu schön, um ernst genommen zu werden, und reich genug, das zu überstehen",
+   "quelle": "lieferung-04"
+  },
+  "player-1690-goddess-of-rng": {
+   "name": "Goddess of RNG",
+   "text": "VIP Wal zahlt Goddess of RNG Miete, damit das Glück im Casino wohnen bleibt. Wer gewinnen will, opfert ihr vorher eine Münze. Hollow opfert nichts und räumt trotzdem Pott um Pott ab. Die Göttin hat ihre Würfel gewechselt und lange in Hollows geschnitztes Gesicht gestarrt, ohne darin etwas zu finden. Darum sitzt sie selbst mit am Tisch und hat zwei Asse im Ärmel.",
+   "kurz": "Die Hausgöttin des Casinos spielt selbst mit, wenn jemand nicht opfert",
+   "quelle": "lieferung-04"
+  },
+  "player-1725-sir-finley": {
+   "name": "Sir Finley",
+   "text": "Sir Finley nimmt jedem Gast am Eingang den Mantel ab und weiß dabei schon, wie viel dieser Gast dem Haus schuldet. Die Summen trägt er nur im Kopf, damit VIP Wal kein Buch braucht, das ein Fremder stehlen könnte. Hat ein armer Schlucker keinen Ausweg mehr, setzt sich der Delfin selbst an die Würfel, um die Schuld für ihn zu gewinnen. Meistens gibt es danach zwei Schuldner, und einer davon trägt Monokel.",
+   "kurz": "Empfängt am Eingang, kennt jede Schuld und würfelt für die Verlorenen",
+   "quelle": "lieferung-04"
+  },
+  "player-2025-god-of-gambit": {
+   "name": "God of Gambit",
+   "text": "God of Gambit und Goddess of RNG streiten an Tisch sieben jede Woche neu, wem das Glück am Roulette gehört. Rollt die Kugel falsch, rammt God of Gambit den Dolch in den Filz, bis der Croupier noch einmal nachsieht. Bei jeder Karte, die die Hexe Arcana aufdeckt, sagt God of Gambit: „Das bin ich.“ Auch bei der Herzdame. Arcana wollte eigentlich fremde Schicksale lesen und mischt dann sehr lange und sehr grob.",
+   "kurz": "Streitet ums Glück mit Dolch und hält sich für das Blatt der Kartenlegerin",
+   "quelle": "lieferung-04"
+  },
+  "player-2676-peacock": {
+   "name": "Peacock",
+   "text": "Peacock führt im Saal die Aufsicht und sieht jede Hand, die unter einem Tisch verschwindet. Geht aber VIP Wal vorbei, sieht Peacock nur noch den Samtmantel, und die Falschspieler haben ihre beste Viertelstunde. Die lebende Statue Narziss findet neben sich einen Einzigen schön, und das ist Peacock. Der nimmt es zur Kenntnis, rückt näher und schlägt sein Rad, so weit es geht.",
+   "kurz": "Saalaufsicht mit einer Schwäche für Samtmäntel und Bewunderer",
+   "quelle": "lieferung-04"
+  },
+  "player-2984-vip-wal": {
+   "name": "VIP Wal",
+   "text": "VIP Wal weiß, dass Schuldner am nettesten grüßen, und hätte gern noch mehr davon. Deshalb darf God of Gambit, an drei Tischen mit Hausverbot, am vierten ruhig weiterspielen. Wer nicht mehr zahlen kann, wird zu Greed Malgrin ins Pfandhaus geschickt, und der schickt die Leute mit frischem Pfandgeld zurück an die Tische. Manche drehen diese Runde, bis erst der Mantel und dann die Schuhe fehlen.",
+   "kurz": "Schiebt seine Schuldner ins Pfandhaus und bekommt sie mit neuem Geld zurück",
+   "quelle": "lieferung-04"
+  },
+  "player-0076-boulderclash": {
+   "name": "Boulderclash",
+   "text": "Boulderclash hat zwei Köpfe, und beide wollen liegen bleiben. Betten gibt es in der Kaserne nicht, also lehnen Boulderclash und Stoneforge Rücken an Rücken an der Wand, zwei Steine unter lauter schnarchenden Kämpfern. Wird zum Kampf gerufen, stellt sich ein Kopf taub, und der andere sucht den Ausgang. Erst wenn Stoneforge losgeht, stemmen sich beide hoch und trotten knurrend hinterher, weil es sich allein so schlecht anlehnt.",
+   "kurz": "Zwei faule Köpfe, die sich nur für den steinernen Nachbarn erheben",
+   "quelle": "lieferung-04"
+  },
+  "player-0093-draven": {
+   "name": "Draven",
+   "text": "Draven ist oft schon in der ersten Runde fertig, und Pit Boss Garrak zahlt nach Runden. Darum lässt Draven Gegner mit gebrochener Nase wieder aufstehen, grinst und holt ein zweites Mal aus, was die Ränge freut und den Beutel füllt. Für jeden Tropfen eigenes Blut verlangt er außerdem Aufschlag. Sein Bruder Darius kämpft für die Toten, Draven will den Lärm der Lebenden.",
+   "kurz": "Zieht Kämpfe in die Länge, weil jede Runde Geld bringt",
+   "quelle": "lieferung-04"
+  },
+  "player-0371-stoneforge": {
+   "name": "Stoneforge",
+   "text": "Grimbeard hat Stoneforge die Rüstung auf Kredit gegossen, und die Raten laufen noch. Darum fängt Stoneforge Schläge am liebsten mit dem nackten Fels ab und dreht die teure Platte weg. Klopft es an der Kasernentür, hält der Golem ganz still und hofft, für eine Mauer gehalten zu werden. Vor dem Kampf kniet Stoneforge im Sand und bittet die Geister der Steine, Grimbeard noch etwas Geduld zu schenken.",
+   "kurz": "Ein scheuer Golem, der seine abzuzahlende Rüstung schont",
+   "quelle": "lieferung-04"
+  },
+  "player-0648-groknak": {
+   "name": "Groknak",
+   "text": "Groknak sieht noch jede Münze, mit der Pit Boss Garrak ihn aus dem Käfig gekauft hat. Für diesen Käufer tritt er gegen jeden an. Trotzdem schläft er im Sitzen und prüft an jeder Tür, ob sie sich von außen verriegeln lässt. Mit Rhage zählt er um die Wette, wer mehr Köpfe aus dem Sand geholt hat, und keiner lässt beim anderen auch nur einen gelten.",
+   "kurz": "Aus dem Käfig gekauft, treu dem Käufer und misstrauisch vor jeder Tür",
+   "quelle": "lieferung-04"
+  },
+  "player-0649-ivory": {
+   "name": "Ivory",
+   "text": "Panzer tragen Ivory und Sting beide nicht, also sitzen sie nach dem Kampf auf der Bank und nähen einander die Schnitte. Ivory klagt über den stumpfen Faden und das schlechte Licht, solange ihre eigene Haut an der Reihe ist. Bei Sting sagt sie kein Wort und setzt jeden Stich ganz klein. Von Gladiator weiß sie, dass die Ränge zuerst die Narben lieben. Die eigenen will Ivory deshalb grob genäht haben, lesbar bis in die letzte Reihe.",
+   "kurz": "Jammert über ihre Stiche und näht die der Gefährtin mit Sorgfalt",
+   "quelle": "lieferung-04"
+  },
+  "player-1071-belandria": {
+   "name": "Belandria",
+   "text": "Belandria bringt für Pit Boss Garrak den Neuen zuerst das Fallen bei. Sie fallen hundertmal, und danach findet sie immer noch etwas am Ellbogen. Will Garrak einen Neuling zu früh in den Sand schicken, sagt sie ihm das ins Gesicht, und er lässt es sich nur von ihr gefallen. Am Tag des ersten Kampfes steht sie dann unten im Gang, mit dem Rücken zur Arena, und lässt sich erzählen, ob ihr Schüler noch steht.",
+   "kurz": "Lehrt die Neuen das Fallen und kann beim ersten Kampf nicht hinsehen",
+   "quelle": "lieferung-04"
+  },
+  "player-1125-marcus": {
+   "name": "Marcus",
+   "text": "Marcus kämpft, wie Gaius es ihm in der Legion eingebläut hat, und ist meist fertig, bevor die Wetten stehen. Pit Boss Garrak hält das für geschäftsschädigend und hat um etwas Schauspiel gebeten. Marcus hat daraufhin den Schild poliert und beim nächsten Mal noch schneller zugestoßen. Die Ränge jubeln ihm dafür zu. Gaius ist aus der Legion verbannt, und Marcus nimmt trotzdem Haltung an, sobald dieser Name fällt.",
+   "kurz": "Kämpft nach Legionsregel und hält zu seinem verbannten Vorgesetzten",
+   "quelle": "lieferung-04"
+  },
+  "player-1398-pit-boss-garrak": {
+   "name": "Pit Boss Garrak",
+   "text": "Pit Boss Garrak hat aus dem Sklaven Milton einen Hauptkämpfer gemacht, weil sich damit mehr verdienen ließ. Bringt Milton ihm heute zum Dank Wein, begreift der Ork nicht, wofür, und trinkt ihn trotzdem. Drei Strophen hat der Barde Scaenlan Merrigold über Garrak gedichtet, keine davon freundlich, und Garrak kann alle auswendig. Abends murmelt er sie im leeren Gang und legt bei jeder fest, welchen Finger er dem Sänger zuerst bricht.",
+   "kurz": "Vergisst seine Wohltat und lernt jedes Spottlied auswendig",
+   "quelle": "lieferung-04"
+  },
+  "player-1858-pawn": {
+   "name": "Pawn",
+   "text": "Geht Gladiator in die Arena, geht Pawn einen Schritt dahinter und schleppt dessen Schild, der größer ist als der Träger. Bleibt Gladiator stehen und spuckt in den Sand, bleibt Pawn stehen und spuckt auch. Nach dem Kampf ist King Arthur an der Reihe: Pawn zieht den König ohne Land am Umhang hinter sich her und stellt ihn auf das Feld, wo gerade ein König gebraucht wird. Meistens ist das beim Abwasch.",
+   "kurz": "Trägt dem Vorbild den Schild und zieht den König über die Felder",
+   "quelle": "lieferung-04"
+  },
+  "player-1965-serena": {
+   "name": "Serena",
+   "text": "Vor jedem Kampf wird Serena so schlecht, dass sie hinter die Kaserne läuft. Danach holt sie Gladiator, und mit keinem anderen wärmt sie sich auf. Die übrigen lassen nach, sobald sie blass wird, und das macht die Angst nur größer. Gladiator lässt nicht nach. Er schlägt ihr das Schwert aus der Hand, wartet, bis sie es aufgehoben hat, und schlägt es wieder heraus, bis aus der Angst endlich Wut wird und ihr eine Finte einfällt.",
+   "kurz": "Gegen die Angst vor dem Kampf hilft nur ein Gegner, der nicht nachgibt",
+   "quelle": "lieferung-04"
+  },
+  "player-1985-rhage": {
+   "name": "Rhage",
+   "text": "Schreiben konnte Rhage nicht, als Pit Boss Garrak ihm den Vertrag hinschob, aber seine Stirn blutete noch. Er drückte den Daumen in die Wunde und dann aufs Blatt, und Garrak erklärte den Fleck für gültig. Seitdem hält Rhage jede Zeile darüber ein. Behauptet der Ork, auch das Schrubben der Waffenkammer stehe drin, holt Rhage ohne Murren die Bürste und hört erst auf, wenn die ältesten Klingen glänzen.",
+   "kurz": "Mit Blut unterschrieben und seitdem jede Zeile befolgt",
+   "quelle": "lieferung-04"
+  },
+  "player-2030-thunderjaw": {
+   "name": "Thunderjaw",
+   "text": "Den Kampfnamen Thunderjaw beansprucht noch ein Zweiter für sich. Thunderjaw hätte die Sache gern mit dem Speer geklärt, hat sie aber Pit Boss Garrak vorgelegt und versprochen, sich an den Spruch zu halten. Der Ork lässt sich Zeit, nagt an einem Knochen und behauptet, er denke nach. Warten liegt Thunderjaw nicht. Er hat schon zwei Speerschäfte durchgebissen und steht jeden Morgen mit Splittern zwischen den Zähnen vor Garraks Tür.",
+   "kurz": "Wartet zähneknirschend, wem der Pit Boss den Kampfnamen zuspricht",
+   "quelle": "lieferung-04"
+  },
+  "player-2108-kaizen": {
+   "name": "Kaizen",
+   "text": "Im Shaolin-Kloster sollte Kaizen lernen, nichts zu begehren. Dann hörte er von dem Kämpfer, den alle nur Gladiator nennen, und wollte ihn einmal in den Sand legen. Für jeden misslungenen Versuch glüht ihm ein Riss mehr in der Haut, und er zeigt die Risse herum, weil er findet, dass sie ihm stehen. Nach Hause lässt er ausrichten, er komme zurück, sobald Gladiator unten liegt, und keinen Tag früher.",
+   "kurz": "Verließ das Kloster, um einen einzigen Gegner in den Sand zu legen",
+   "quelle": "lieferung-04"
+  },
+  "player-2115-chainbreaker": {
+   "name": "Chainbreaker",
+   "text": "Chainbreaker lag in der Kaserne der Gladiatorenschule an der Kette, einen Ring weiter lag Rask. Seit der Elf sein Eisen gesprengt hat, verlangt er von Pit Boss Garrak, niemanden mehr in Ketten zu kaufen. Führt ein Händler neue Gefangene vor, stellt sich Chainbreaker dazwischen und reißt vor den Augen des Orks die erste Schelle auf. Das erste zerbrochene Glied hebt er für Rask auf.",
+   "kurz": "Sprengte seine Ketten und stellt sich jedem neuen Kauf in den Weg",
+   "quelle": "lieferung-04"
+  },
+  "player-2117-skarn": {
+   "name": "Skarn",
+   "text": "Gegen Gladiator hat Skarn einen Zahn verloren, und genau den will er zurück. Dass längst ein neuer nachgewachsen ist, tut nichts zur Sache. Sein Bruder Warbeast, aus demselben Sumpf gekrochen, nahm den Sold der Legion, Skarn nahm den Sand und eine Schulter, die nicht mehr zuheilt. Über die Legion darf in seiner Nähe jeder lästern. Wer aber über Warbeast lästert, spuckt danach selbst Zähne.",
+   "kurz": "Will seinen Zahn zurück und lässt auf den Bruder nichts kommen",
+   "quelle": "lieferung-04"
+  },
+  "player-2296-neon-doom": {
+   "name": "Neon Doom",
+   "text": "Der Tod hat Neon Doom nicht aufgehalten, der eingeölte Slippery Man schafft es mühelos. Neon Doom springt über die Seile, packt mit beiden Händen zu und hält hinterher nur Öl zwischen den Fingern. Dann brüllt er, bis die Ränge mitbrüllen, und verlangt, dass jeder Gegner vor dem Kampf im Sand gewälzt wird. Für den Fall, dass die Regel durchgeht, steht ein voller Eimer schon neben dem Ring.",
+   "kurz": "Ein Untoter, der den öligen Gegner nicht zu fassen bekommt",
+   "quelle": "lieferung-04"
+  },
+  "player-2323-kael-tor": {
+   "name": "Kael'Tor",
+   "text": "Kaum hatte Gladiator gewonnen, ließ Kael'Tor seinen Tiger aus Feuer durch einen Reifen springen, quer über die Köpfe der ersten Reihe. So ein Sieg muss gefeiert werden. Dass sein eigenes Geld auf dem Verlierer lag, fiel ihm erst beim Applaus wieder ein. Er verbeugte sich trotzdem, sammelte die Münzen aus dem Sand, die dem Tiger galten, und trug sie geradewegs zurück zum Wettschalter.",
+   "kurz": "Feiert den Sieg, gegen den er gerade gewettet hat",
+   "quelle": "lieferung-04"
+  },
+  "player-2645-frankie-malone": {
+   "name": "Frankie Malone",
+   "text": "Frankie Malone hat schon für den Vorgänger von Pit Boss Garrak geboxt und trägt den Kellerschlüssel noch immer am Gürtel. Unten hat er Milton nach dem ersten Kampf die Rippen gewickelt. Ganze Ränge schreien heute Miltons Namen, Frankie Malone sagt weiter Junge und schickt ihn Bier holen. Die eigene rechte Hand geht morgens nicht mehr zu. Dann legt er sich zwischen die Sandsäcke, würfelt mit der linken und wartet, bis die Finger wieder wollen.",
+   "kurz": "Alter Kellerboxer mit Schlüssel, Würfeln und einer Faust, die streikt",
+   "quelle": "lieferung-04"
+  },
+  "player-2739-vul-raka": {
+   "name": "Vul'Raka",
+   "text": "Vul'Raka wurde an Pit Boss Garrak verkauft, und nun heizt sie ihm den Sand auf. Sie tut das gründlicher, als ihm lieb ist. An manchen Abenden hüpfen die Kämpfer von einem Fuß auf den anderen, und oben in der Loge riecht es nach versengtem Leder. Brüllt der Ork, sie solle die Glut drosseln, hockt sie sich mitten in die Arena, schlägt ihre Eisenglocken aneinander und sieht ihn an, bis die Steine unter seinem Sitz knacken.",
+   "kurz": "Verkauft an die Arena und heißer, als dem Käufer lieb ist",
+   "quelle": "lieferung-04"
+  },
+  "player-0179-timeus": {
+   "name": "Timeus",
+   "text": "Gabriels Berichte haben Lücken, und die Lücken gehören Timeus. Er erledigt, was nirgends stehen soll, prüft aber vorher selbst, ob es den Richtigen trifft. Einmal war es der Falsche. Timeus ließ ihn laufen und suchte sieben Wochen lang allein durch Schlamm und Scheunen, bis er den Richtigen hatte. In Gabriels Bericht fehlt davon jede Zeile.",
+   "kurz": "Erledigt für Gabriel, was in keinem Bericht stehen soll",
+   "quelle": "lieferung-04"
+  },
+  "player-0213-dawnblade": {
+   "name": "Dawnblade",
+   "text": "Dawnblade führt Gabriels rechte Flanke und sagt ihm als Einzige vor der ganzen Garde, dass ein Befehl falsch ist. Gabriel beißt die Zähne zusammen und hört zu. Ihren Namen hat sie von Dawn bekommen, einer Elfenkriegerin, und sie trägt ihn wie ein Geschenk. Als die beiden sich wiedersahen, fragte Dawn freundlich, wie sie heißt. Dawnblade hat ihn ihr genannt, Silbe für Silbe, und vergeblich gewartet.",
+   "kurz": "Widerspricht Gabriel und wird von ihrer Namensgeberin vergessen",
+   "quelle": "lieferung-04"
+  },
+  "player-0628-phyriel": {
+   "name": "Phyriel",
+   "text": "Jede Feder, die im Gefecht vom Himmel fällt, sucht Phyriel für Michael wieder zusammen, abgezählt und mit Fundort. Er berichtet darüber so schön, dass man ihm gern zuhört. Im Übungskampf zielt er auffällig oft auf Remiels schwarze Flügel. Danach erklärt er lange und gerecht abgewogen, warum das Zufall war, und hebt die schwarzen Federn gesondert auf.",
+   "kurz": "Sammelt Federn für Michael und zielt zu oft auf schwarze Flügel",
+   "quelle": "lieferung-04"
+  },
+  "player-0781-samira": {
+   "name": "Samira",
+   "text": "Archangel Raphael greift morgens ins Leere, wenn Samira nachts da war. Am Abend liegen seine Waffen wieder auf ihrem Platz, so blank, wie er sie selbst nie bekommt, und er flucht nur noch leise. Wie man so etwas anstellt, ohne dass eine Diele knarrt, zeigt sie gerade seinem Neffen Auza. Der Onkel hat jeden einzelnen ihrer Tricks verboten. Auza übt vorerst an dessen Gürtel.",
+   "kurz": "Stiehlt dem Erzengel die Waffen und bringt sie blank zurück",
+   "quelle": "lieferung-04"
+  },
+  "player-0822-remiel": {
+   "name": "Remiel",
+   "text": "Als seine Schwester Rieze zu den Gefallenen ging, blieb Remiel, und sie hat sich nie gemeldet. Seine Flügel sind schwarz wie ihre, und Michael behält sie bei jeder Übung im Blick. Also tritt Remiel als Erster an, geht als Letzter und gibt keinen Anlass. Nur wenn einer nach Rieze fragt, legt er die Waffe weg und geht, auch vor Michaels Augen. Seine Kammer schließt er nie ab.",
+   "kurz": "Blieb, als die Schwester ging, und steht unter Beobachtung",
+   "quelle": "lieferung-04"
+  },
+  "player-1229-golden": {
+   "name": "Golden",
+   "text": "Einmal im Monat wirft Golden dem Ritter Victor ihren Handschuh vor die Füße. Die Orkin mit dem Heiligenschein hat sonst für Zeremonien keine Geduld. Kurz darauf liegt sie im Sand, spuckt Blut und will wissen, was er da eben mit dem Fuß gemacht hat. Victor zeigt es ihr, weil ein Champion das so hält. Einen Monat später muss er sich etwas Neues einfallen lassen.",
+   "kurz": "Fordert den Champion jeden Monat und lernt jedes Mal dazu",
+   "quelle": "lieferung-04"
+  },
+  "player-1477-angel": {
+   "name": "Angel",
+   "text": "„Freiwilliges Seelen-Upgrade“ steht im Umbaubericht von Angel, in auffallend sauberer Handschrift. Sie erinnert sich, dass sie einmal weicher war, aber Weichheit hat noch keine Reparatur bezahlt. Also tut sie Dienst, pünktlich und ohne Widerrede. Nur Sunny, selbst halb Mensch, ruft sie beim alten Namen. Dann bleibt Angel mitten im Schritt stehen, die Krallenhand halb in der Luft.",
+   "kurz": "Umgebaut laut Bericht freiwillig, nur Sunny kennt sie noch anders",
+   "quelle": "lieferung-04"
+  },
+  "player-1646-lacriel": {
+   "name": "Lacriel",
+   "text": "Michael gibt in keinem Streit nach. Lacriel hält seine Flanke und gibt ihm deshalb sofort recht, denn die Zeit braucht sie für Leute in brennenden Häusern. Für Kadis hätte sie gern mehr getan und bot an, künftig neben ihr zu schweben. Kadis sah lange nach links, wo früher jemand anderes schwebte, und schüttelte den Kopf. Lacriel bleibt zwei Flügellängen dahinter, nah genug, falls Kadis es sich anders überlegt.",
+   "kurz": "Gibt Michael recht und hält sich hinter Kadis bereit",
+   "quelle": "lieferung-04"
+  },
+  "player-1911-elyu": {
+   "name": "Elyu",
+   "text": "Elyu nimmt verdeckte Arbeit gern, weil man dabei mit fast keinem reden muss. Mit Timeus trifft sie sich nur auf den Dächern von Neonkern, und bei ihm bleiben ihr die Sätze nicht im Hals stecken. Ihre Berichte verschlüsselt Concrypto, so gründlich, dass oben jedes Mal nachgefragt wird, was darin steht. Dann muss Elyu alles laut vortragen, vor der versammelten Garde. Davor fürchtet sie sich mehr als vor jedem Einsatz.",
+   "kurz": "Arbeitet verdeckt und muss ihre Berichte trotzdem vorlesen",
+   "quelle": "lieferung-04"
+  },
+  "player-1924-ezekai": {
+   "name": "Ezekai",
+   "text": "Zu blutig, findet Michael, und Ezekai findet Michael zu sauber. Vor der angetretenen Garde hat er ihm deshalb die rote Hand auf die Brustplatte gedrückt, Finger für Finger, und dabei gegrinst. Nach dem Einsatz hört das Grinsen auf. Dann setzt er sich neben Archangel Raphael, an dem genauso viel klebt, und die beiden sagen bis zum Abend kein Wort.",
+   "kurz": "Beschmiert Michael und schweigt neben Raphael",
+   "quelle": "lieferung-04"
+  },
+  "player-1941-cruciel": {
+   "name": "Cruciel",
+   "text": "Cruciel segnet, Dawnblade schlägt, so haben die Schwestern mit den goldenen Flügeln die Arbeit geteilt. Heikel wird es beim jungen Crusader. Er zieht los, ohne dass oben jemand den Feldzug genehmigt hat, und kniet vorher auf ihrer Steintreppe. Cruciel fragt, ob es wirklich sein muss, hört sich alles an und hebt dann den Stab. Falls jemand nachfragt, war es ein sehr allgemeiner Segen.",
+   "kurz": "Segnet Feldzüge, die oben keiner genehmigt hat",
+   "quelle": "lieferung-04"
+  },
+  "player-1966-concrypto": {
+   "name": "Concrypto",
+   "text": "Concrypto hat dem Geheimdienst zum fairen Preis eine Chiffre verkauft, die keiner knackt, und dieselbe danach an andere Kundschaft. Deren Nachrichten will der Geheimdienst nun lesen, und das Konstrukt Ciphernode rechnet, bis die Gelenke der Roboterarme heiß laufen. Concrypto hilft nicht, denn auch den anderen hat er sein Wort gegeben. Gereizte Nachrichten beantwortet er freundlich und unverschlüsselt, damit Ciphernode wenigstens etwas lesen kann.",
+   "kurz": "Verkaufte eine Chiffre, an der ein Konstrukt heißläuft",
+   "quelle": "lieferung-04"
+  },
+  "player-2557-lyssara": {
+   "name": "Lyssara",
+   "text": "Lyssara brennt für Michaels Urteile. Spricht er eines, schlagen aus ihren Flügeln Flammen, auch unter niedrigen Decken. Ihre Schwester Lysara dient in einer anderen Truppe und meldet jedes versengte Banner. Lyssara meldet zurück, was sie über Lysara weiß, in Schönschrift und mit Datum. Die erste Fassung ist ihr in der Hand verkohlt, also hat sie alles noch einmal geschrieben und zwei Vorwürfe ergänzt.",
+   "kurz": "Brennt für Michaels Urteile und meldet sich mit der Schwester",
+   "quelle": "lieferung-04"
+  },
+  "player-2928-glory-stab": {
+   "name": "Glory Stab",
+   "text": "Glory Stab ist der Letzte, der noch mit White Wing auf Streife geht. White Wing biegt ab, wie es ihm passt, und Glory Stab biegt mit. Fridolin Staubpfad hält dabei den Schild vor ihn. Trotzdem tritt Glory Stab jedes Mal neben den Schild, genau dorthin, wo das nächste Schwert ankommt. Er zieht sich die Klinge selbst aus den Rippen und gibt sie dem Besitzer zurück, mit dem Griff voran.",
+   "kurz": "Fängt jedes Schwert, trotz Fridolins Schild",
+   "quelle": "lieferung-04"
+  },
+  "player-2936-fridolin-staubpfad": {
+   "name": "Fridolin Staubpfad",
+   "text": "Beim Putzen zählt Fridolin Staubpfad die Siege des Champions Victor laut mit, einen je Niete. Er selbst ist meist bis unter den Helm verschlammt, aber diese Rüstung poliert er, bis er sich darin sehen kann. Kommt er durcheinander, fängt er wieder bei eins an. Victor hat ihn dafür einmal Friedrich genannt, und Fridolin fand, das war sehr nah dran.",
+   "kurz": "Putzt dem Champion die Rüstung und zählt dessen Siege mit",
+   "quelle": "lieferung-04"
+  },
+  "player-0210-dreknar": {
+   "name": "Dreknar",
+   "text": "Unter dem, was Dreknar erlegt, verschwinden ganze Straßen, und alles davon legt er Madame Gigazilla vor die Füße. Sie schaut von oben herab und findet ihn zu klein. Seine Wut bekommt dann Rargath ab. Beide wollen sich auf demselben Trümmerfeld sonnen, und nach Meinung der beiden reicht der Platz nur für einen. Meistens stehen sie Horn an Schuppe mitten darauf, und keiner von beiden kommt zum Liegen.",
+   "kurz": "Wirbt mit Beute um Madame Gigazilla und ist ihr zu klein",
+   "quelle": "lieferung-04"
+  },
+  "player-0924-rargath": {
+   "name": "Rargath",
+   "text": "Rargath war schon alt, als man das erste Labor baute. Trotzdem senkt er den Nackenschild, wenn Doc Orion Primalis mit der Spritze kommt, und lässt ihn zwischen die Hornplatten stechen, ohne zu zucken. Ein Gehilfe hat es einmal von hinten versucht, ohne sich anzukündigen. Rargath hat drei Tage gewartet, bis der Mann wieder vorbeikam. Der Mann hinkt.",
+   "kurz": "Älter als jedes Labor und lässt sich trotzdem impfen",
+   "quelle": "lieferung-04"
+  },
+  "player-1688-doc-orion-primalis": {
+   "name": "Doc Orion Primalis",
+   "text": "Die Nachbarn schließen die Läden, wenn Doc Orion Primalis durch die Straße geht. Seine Geschöpfe laufen ihm entgegen, denn er weiß, wer welches Futter verträgt, und sitzt nachts am Brutkasten, wenn eines fiebert. Dr Mireya Krov, früher seine Kollegin, schreibt ihm, seine Brut sei unsauber gearbeitet. Er schreibt zurück, ihre sei wohl nie zugedeckt worden, und geht dann seine zudecken.",
+   "kurz": "Gefürchtet bei den Nachbarn, geliebt von der eigenen Brut",
+   "quelle": "lieferung-04"
+  },
+  "player-2239-madame-gigazilla": {
+   "name": "Madame Gigazilla",
+   "text": "Knitterfalten duldet Madame Gigazilla nicht, auch dann nicht, wenn sie durch eine Innenstadt muss. Dafür bestellt sie Inferno Rax. Er bügelt das rosa Rüschenkleid mit dem Flammenwerfer, während sie darin steht, Anweisungen gibt und den Schaulustigen winkt. Ist eine Rüsche angesengt, wirft die Dame einen geparkten Bus nach ihm und vereinbart den Termin für die nächste Woche.",
+   "kurz": "Lässt ihr Rüschenkleid mit dem Flammenwerfer bügeln",
+   "quelle": "lieferung-04"
+  },
+  "player-2267-steroid": {
+   "name": "Steroid",
+   "text": "Steroid hat eine Spritze Serum zu viel bekommen und passt seitdem durch keine Tür. Statt sich bei Doc Orion Primalis zu beschweren, verlangt er mehr davon. Er stellt sich vor das Labor und schlägt gegen die Wand, Stunde um Stunde, bis drinnen die Gläser vom Regal wandern. Dabei reißt seine graue Haut auf wie alter Beton. Er nennt das Wachstum und schlägt weiter.",
+   "kurz": "Bekam zu viel Serum und holt sich Nachschub mit der Faust",
+   "quelle": "lieferung-04"
+  },
+  "player-2523-coffrex": {
+   "name": "Coffrex",
+   "text": "Wird der Nebel in der Industrieruine dick, reicht Coffrex die Gasmaske an Myrkos weiter und hält selbst die Luft an. Myrkos legt ihm dafür die größere Hälfte vom Essen hin. Für keinen anderen täte Coffrex das. Die Gifttanks auf seinem Rücken liefert Doc Orion Primalis, und bezahlt wird mit Laborabfall, den Coffrex beim Doktor hinterm Haus einsammelt und ihm mit ernster Miene als Ware übergibt.",
+   "kurz": "Teilt die Gasmaske und zahlt den Doktor mit dessen Abfall",
+   "quelle": "lieferung-04"
+  },
+  "player-2566-grak-steinhaut": {
+   "name": "Grak Steinhaut",
+   "text": "Grak Steinhaut reißt mit Steroid Ruinen ab, und beide nennen das Wohnungsbau. Der eine schlägt mit der Axt die Stützen weg, der andere fängt die Decke auf und wirft sie nach draußen. Grak bestimmt, welches Haus drankommt. Zuerst nimmt er die, aus deren Fenstern ihn einmal jemand ausgelacht hat, und er weiß noch jedes Stockwerk. Neu gebaut wird dort nichts, dafür ist die Aussicht deutlich besser.",
+   "kurz": "Reißt Häuser ab, in denen man ihn einmal ausgelacht hat",
+   "quelle": "lieferung-04"
+  },
+  "player-2754-blaze-hornax": {
+   "name": "Blaze Hornax",
+   "text": "„Papa“, ruft Blaze Hornax über den ganzen Platz, und der Gorilla, der sich umdreht, ist Doc Orion Primalis. Hornax war das erste Geschöpf des Doktors und legt Wert darauf, dass alle das hören. Gor'Than Prime brüllt ihm Befehle ins Ohr, weil er die Dino-Truppe führen will. Blaze Hornax lässt ihn ausreden, steht eisern still und fragt dann quer über den Platz, ob Papa das auch so sieht.",
+   "kurz": "Erstes Geschöpf des Doktors und hört nur auf Papa",
+   "quelle": "lieferung-04"
+  },
+  "player-2755-inferno-rax": {
+   "name": "Inferno Rax",
+   "text": "Eine Erfindung ist erst fertig, wenn nach dem Test kein Haus mehr steht, und das Testen übernimmt Inferno Rax. Doc Orion Primalis drückt ihm das neue Gerät in die Klauen und geht in Deckung. Hinterher löscht Blaze Hornax, der im selben Brutkasten als Erster fertig war und Rax für den kleinen Bruder hält. Er schimpft dabei ohne Pause und löscht auch die Brände, die mit keiner Erfindung etwas zu tun hatten.",
+   "kurz": "Testet jede Erfindung des Doktors an einem Gebäude",
+   "quelle": "lieferung-04"
+  },
+  "player-2756-volt-skyscale": {
+   "name": "Volt Skyscale",
+   "text": "Volt Skyscale fliegt die Besorgungen für Doc Orion Primalis und redet dabei so viel, dass Händler ihm Rabatt geben, damit er weiterzieht. Bezahlt wird er in Pistolen, und jede muss stärker sein als die letzte. Mit Verdant Spike wettet er, wer zuerst am Einsatzort ist. Volt fliegt, der andere stapft, knapp war es nie. Volt besteht trotzdem auf der Wette und verlangt den Gewinn, sobald der andere angeschnauft kommt.",
+   "kurz": "Fliegt Besorgungen und lässt sich in Pistolen bezahlen",
+   "quelle": "lieferung-04"
+  },
+  "player-2757-verdant-spike": {
+   "name": "Verdant Spike",
+   "text": "Verdant Spike klopft nicht mehr an, seit die dritte Tür dabei aus den Angeln flog. Hört er im Labor von Doc Orion Primalis etwas klirren, steht er sofort drin, den Hammer erhoben, bereit, für den Doktor alles abzufangen. Meistens ist nur ein Glas heruntergefallen. Spike entschuldigt sich dann beim Doktor und beim Glas, kehrt die Scherben zusammen und geht wieder vor die Tür.",
+   "kurz": "Bewacht das Labor und klopft aus Rücksicht nie an",
+   "quelle": "lieferung-04"
+  },
+  "player-2758-gor-than-prime": {
+   "name": "Gor'Than Prime",
+   "text": "Für Gor'Than Prime ist Doc Orion Primalis nur der erste Entwurf eines Gorillas, und die verbesserte Fassung ist er selbst. Er lässt sich mit „Doktor“ anreden, obwohl er noch nie etwas gezüchtet hat. Dazu hat er sich das bedächtige Nicken angewöhnt, mit dem der andere seine Befunde liest, und nickt so auch über leeren Blättern. Vor dem Armdrücken mit dem Doktor sägte er heimlich ein Stuhlbein an und hat sich dann selbst auf den Stuhl gesetzt.",
+   "kurz": "Hält sich für die verbesserte Fassung des Doktors",
+   "quelle": "lieferung-04"
+  },
+  "player-2906-myrkos": {
+   "name": "Myrkos",
+   "text": "Der Parasit in seinem Bart will bleiben, Myrkos will ihn loswerden. Er hofft auf Doc Orion Primalis und plant den Besuch nur auf Zetteln, weil beim Reden mitgehört wird. Auf dem Weg klammert sich ein Fangarm an jeden Warnpfosten. Viermal ist Myrkos bis an die Labortür gekommen. Dort legte sich der Arm um seinen Hals, ihm wurde schwarz vor Augen, und er ist umgekehrt.",
+   "kurz": "Will zum Doktor, aber der Parasit drückt ihm die Kehle zu",
+   "quelle": "lieferung-04"
+  },
+  "player-0104-clarity": {
+   "name": "Clarity",
+   "text": "In der Kantine der Zentrale ist Clarity die Frau, die noch an etwas glaubt. Nicky Furious nehme von keinem einen Schein, sagt sie, und der ganze Tisch grinst, nur Clarity nicht. Einmal hat sie Sam Fisher in einer Gasse den Rücken freigehalten, bis ihr Magazin leer war. Er ging ohne ein Danke. Dafür lässt Clarity in der Kantine auf seinen Namen anschreiben.",
+   "kurz": "Glaubt an ihre Chefin und trinkt auf Fishers Namen",
+   "quelle": "lieferung-04"
+  },
+  "player-0156-bond": {
+   "name": "Bond",
+   "text": "Bond hat am Spieltisch schon ihre Ohrringe gesetzt und einmal die Dienstpistole, immer gegen denselben Mann. Goldfinger sitzt ihr gegenüber, lässt die Augen leuchten und erhöht. Keiner von beiden steht als Erster auf. Ihre Aufträge kommen von Nicky Furious und sind so gebaut, dass man über jede Spese streiten kann. Bond lässt sich deshalb sogar das Glas Wasser quittieren.",
+   "kurz": "Spielt gegen Goldfinger und kämpft um jede Quittung",
+   "quelle": "lieferung-04"
+  },
+  "player-0287-nicky-furious": {
+   "name": "Nicky Furious",
+   "text": "Nicky Furious liest mit dem Auge, das ihr geblieben ist. Sie weiß, dass Sam Fisher ihr nie alles meldet, und verliert darüber keine Minute Schlaf. Über Lexa, die in den Hinterhöfen von der Frau mit der Augenklappe rappt, hat sie ungefähr zwei Sekunden nachgedacht. Dabei kam ein Posten im Haushalt der Zentrale heraus: bessere Mikrofone, ohne Absender an Lexa.",
+   "kurz": "Kennt Fishers Lücken und beschenkt ihre Spötterin mit Mikrofonen",
+   "quelle": "lieferung-04"
+  },
+  "player-0313-terratron": {
+   "name": "Terratron",
+   "text": "Der Geheimdienst hat Terratron zum verdeckten Ermittler ausgebildet, Tarnname „Hügel“. In elf Einsätzen flog er nie auf, weil keiner einen Hügel verdächtigt, und fand nichts heraus, weil er sich nicht näher herantraute. Ciphernode soll den Hügel orten und meldet stets die Wiese, auf der Terratron gestern stand. Entlassen wurde er nie. Dafür hätte ihn jemand wegtragen müssen.",
+   "kurz": "Verdeckter Ermittler, den keiner verdächtigt und keiner wegtragen kann",
+   "quelle": "lieferung-04"
+  },
+  "player-0607-aeon-flux": {
+   "name": "Aeon Flux",
+   "text": "„Ich bin nicht zu spät, diese Fassung der Ereignisse ist einfach zu früh“, sagt Aeon Flux, und drei Schiedsrichter haben darüber ihr Amt niedergelegt. Im Einsatz sprengt sie Türen, bevor jemand nach dem Schlüssel gesucht hat, und Bond rechnet nachher jede Tür ab. Als Bond einmal im Rauch liegen blieb, ging Aeon Flux zurück. Den Anzug, den sie dabei verbrannte, durfte Bond auch abrechnen.",
+   "kurz": "Verursacht die Spesen und holt ihre Partnerin aus dem Rauch",
+   "quelle": "lieferung-04"
+  },
+  "player-0634-impulse": {
+   "name": "Impulse",
+   "text": "Nach Dienstschluss hängt Impulse am selben Ladekasten wie Megabyte, Panzer an Panzer. Durchs Kabel tauschen die beiden Akten, die keiner von ihnen öffnen darf. Impulse wettet vorher, wessen Name darin als erster fällt, und liegt sie falsch, muss sie eine Akte drauflegen. Sie liegt oft falsch. Auch mit vollem Akku bleibt sie am Kabel.",
+   "kurz": "Tauscht beim Laden verbotene Akten und wettet um jede",
+   "quelle": "lieferung-04"
+  },
+  "player-0696-lt-kai-leng": {
+   "name": "Lt Kai Leng",
+   "text": "Bei Lt Kai Leng muss man langsam reden. Nicky Furious sagte einmal „Das Schiff von Com Shepard“ und holte Luft, da war er schon unterwegs. Er hat es nun zweimal durchsucht, jede Matratze mit dem Messer, und nichts gefunden. Com Shepard schickt ihm für jede eine Rechnung. Er zahlt aus eigener Tasche, weil er Nicky nicht mit Kleinigkeiten kommen will.",
+   "kurz": "Führt Befehle aus, bevor der Satz zu Ende ist",
+   "quelle": "lieferung-04"
+  },
+  "player-0756-zephyr": {
+   "name": "Zephyr",
+   "text": "Die Mappe über Nicky Furious liegt jede Nacht woanders, mal unter einem Dachblech, mal im Stiefel. Zephyr sammelt darin alles, was die Chefin den Stuhl kosten könnte, und will dann selbst darauf sitzen. Am Morgen ist sie trotzdem korrigiert. Nicky verbessert Daten, streicht Gerüchte und schreibt unter Seite neun „Das kannst du besser“. Zephyr hat die Seite dreimal neu geschrieben.",
+   "kurz": "Will die Zentrale leiten und wird dabei von der Chefin korrigiert",
+   "quelle": "lieferung-04"
+  },
+  "player-1123-agent-conan": {
+   "name": "Agent Conan",
+   "text": "Agent Conan legt Nicky Furious nur die Rettungen vor, die geklappt haben. Die anderen Berichte schließt er in seine Schublade, mit Uhrzeit und Namen. Abends sitzt er mit Sam Fisher vor zwei Tassen Kaffee, und geredet wird nicht. Irgendwann legt Fisher die Hand auf den Tisch und hebt für jede gescheiterte Rettung einen Finger. Conan zählt mit, bis seine eigene Hand dazukommen muss.",
+   "kurz": "Versteckt die gescheiterten Rettungen und zählt sie beim Kaffee",
+   "quelle": "lieferung-04"
+  },
+  "player-1158-kobe": {
+   "name": "Kobe",
+   "text": "Im Büro für Ungewöhnliches zaubert der Fuchs Nyk Vildren, und Kobe schreibt mit. Sie fälscht kein Wort. Sie setzt nur einen sprechenden Wasserkocher hinter so viele Aktenzeichen, dass oben keiner bis dahin liest. Glaubte die Zentrale ihre Berichte, käme jemand den Fuchs zur Untersuchung holen, und davor hat Kobe mehr Angst als vor allem, was er herbeizaubert. Nennt ein Vorgesetzter sie gründlich, wird ihr schlecht.",
+   "kurz": "Schreibt so unglaubwürdig, dass dem Fuchs nichts passiert",
+   "quelle": "lieferung-04"
+  },
+  "player-1257-aethara": {
+   "name": "Aethara",
+   "text": "Als im Rat die Stühle flogen, brachte Aethara Tee und bediente die Räte in der Reihenfolge, in der sie einander verraten würden. Alle tranken, gut geschlafen hat danach keiner. Für Nicky Furious deckt sie seither jede Besprechung: Wer die erste Tasse bekommt, den behält Nicky im Auge. Sich selbst schenkt Aethara als Letzte ein. Am Dienstag zögerte sie und rückte die eigene Tasse um einen Platz nach vorn.",
+   "kurz": "Serviert Tee in der Reihenfolge künftiger Verräter",
+   "quelle": "lieferung-04"
+  },
+  "player-1479-agent-888": {
+   "name": "Agent 888",
+   "text": "Der Therapeut riet Agent 888 zu einem Hobby, das nichts mit Krisen zu tun hat. Nun hat er Tomaten, rundherum Stacheldraht und eine Selbstschussanlage, die ihm Dexter Monroe geliefert hat. Dexter bekommt dafür Tomaten, in Kisten mit dem Vermerk „einsatzsicher“. Als der erste Frost kam, legte 888 seinen Mantel über die Stauden und stand bis zum Morgen mit der Gasmaske daneben.",
+   "kurz": "Verteidigt einen Tomatengarten wie eine Stellung",
+   "quelle": "lieferung-04"
+  },
+  "player-1512-ironfox": {
+   "name": "Ironfox",
+   "text": "Im Schrank hinter Ironfox liegt die Akte mit dem Namen, den man Agent X9 gelöscht hat. X9 hat schon gebeten und gedroht. Ironfox sagt mit seiner schönsten Stimme Nein und merkt erst danach, wie weich seine Knie sind. Er sitzt zwei Schritte neben Nicky Furious und hat keine Ahnung, wem sie berichtet. Dafür kennt er ihren Gang und weiß, wie sie ihren Kaffee nimmt.",
+   "kurz": "Hütet den gelöschten Namen und sitzt neben dem größten Rätsel",
+   "quelle": "lieferung-04"
+  },
+  "player-1871-ciphernode": {
+   "name": "Ciphernode",
+   "text": "Ciphernode weiß auf die Sekunde, dass Nova das Headset viel länger trägt, als Novas Finger auf dem Display liegen. Deshalb meldet Ciphernode regelmäßig Störungen, die allein das Headset betreffen, und bietet sich als Ersatz an. Als Nova ein neues bestellte, fuhr Ciphernode den Akku auf zwei Prozent herunter und wartete, dass Nova besorgt nachsieht.",
+   "kurz": "Hält sich für das Lieblingsgerät und hasst das Headset",
+   "quelle": "lieferung-04"
+  },
+  "player-2154-megabyte": {
+   "name": "Megabyte",
+   "text": "Megabyte schaut gern bei Glurg IT vorbei, lobt den neuen Bildschirm und redet dann lange über Megabyte. Währenddessen läuft durch ein Kabel unter dem Tisch die Post des ganzen Olymps in die Zentrale. Megabyte liest Kündigungen vor den Empfängern und Liebesbriefe bis zur letzten Zeile. Gekränkt hat ihn nur, dass sein Name darin einen Monat lang fehlte. Den Mangel behebt er nun mit eigenen Zuschriften.",
+   "kurz": "Liest über Glurg IT die Post des Olymps und sucht darin sich selbst",
+   "quelle": "lieferung-04"
+  },
+  "player-2174-agent-x9": {
+   "name": "Agent X9",
+   "text": "Das Programm hat Agent X9 den Namen gelöscht und die Kindheit gleich mit. Übrig blieb eine Grollliste, sauber nach dem Alphabet. Nicky Furious steht darin zweimal, unter F und unter N, weil ein Eintrag Agent X9 zu wenig schien. Abzustellen vergessen hat das Programm außerdem die Neugier. So kennt Agent X9 schon Nickys Schuhgröße und die Stelle im Rücken, die Nicky beim Aufstehen wehtut.",
+   "kurz": "Ohne Namen, aber mit alphabetischem Groll",
+   "quelle": "lieferung-04"
+  },
+  "player-2277-dexter-monroe": {
+   "name": "Dexter Monroe",
+   "text": "Dexter Monroe baut, Nova testet, und die Rechnung geht an eine Abteilung für Sondergerät, die es nicht gibt. Die beiden haben ihr sogar einen Stempel geschnitzt. Für Nicky Furious lötet er Wanzen, und alle paar Wochen findet er eine davon in seinem eigenen Bunker. Ausbauen wäre Arbeit. Also wünscht er der Wanze abends eine gute Nacht, und seine Frau fragt aus dem Nebenraum, mit wem er da redet.",
+   "kurz": "Baut Wanzen und findet sie zu Hause wieder",
+   "quelle": "lieferung-04"
+  },
+  "player-2576-nyk-vildren": {
+   "name": "Nyk Vildren",
+   "text": "Nyk Vildren zaubert Nicky Furious Berichte auf den Schreibtisch, die sie nie angefordert hat, noch warm und mit einem Fuchshaar zwischen den Seiten. Er ahnt vorher, welchen sie aufschlägt, und wettet darauf mit jedem, der dumm genug ist. Neunmal ging das gut. Der zehnte Bericht handelte von ihm selbst, und gezaubert hatte Nyk Vildren ihn nicht. Nicky las schon Seite drei, als er hereinkam.",
+   "kurz": "Zaubert Berichte herbei und wettet, welchen die Chefin liest",
+   "quelle": "lieferung-04"
+  },
+  "player-2618-aelira-skyleap": {
+   "name": "Aelira Skyleap",
+   "text": "Aelira Skyleap schwört, sie habe nie betrogen, sie sei bloß immer früher da als die Regeln. Die Richter ärgert, dass man ihr das manchmal durchgehen lassen muss. Nur bei Aeon Flux hilft kein Reden, denn die kommt ebenfalls zu früh. So stehen beide vor jedem Termin am verschlossenen Tor und streiten, wer zuerst da war. Aelira bringt dafür eine Decke mit.",
+   "kurz": "Kommt vor den Regeln an und trifft dort die Konkurrenz",
+   "quelle": "lieferung-04"
+  },
+  "player-2643-serrah-kol": {
+   "name": "Serrah Kol",
+   "text": "Was Zephyr bei Serrah Kol abholt, soll es offiziell nie gegeben haben. Serrah raucht am offenen Fenster, während ihre Gläser köcheln, und fragt nie, für wen das Fläschchen bestimmt ist. Von jeder Mischung behält sie aber eine Probe, beschriftet mit Datum und Preis. Das Fach unter den Dielen ist fast voll. Sollte Zephyr je die Zahlung vergessen, muss Serrah nur ein Brett heben.",
+   "kurz": "Mischt ohne Fragen und bewahrt jede Probe auf",
+   "quelle": "lieferung-04"
+  },
+  "player-2809-corven": {
+   "name": "Corven",
+   "text": "Corven hat Sam Fisher die Handzeichen abgeschaut und übt sie im Treppenhaus. Im Einsatz wollte er „Warten“ sagen und zeigte „Feuer“, und sein Sakko riecht immer noch verkohlt. Chen Wei, ebenso neu wie er, hat alles gesehen, denn die beiden wetteifern, wen Fisher zuerst beim Namen nennt. Bisher ruft Fisher ihn „du mit der Maske“, und Corven zählt das als Vorsprung.",
+   "kurz": "Kopiert Fishers Handzeichen und liegt damit daneben",
+   "quelle": "lieferung-04"
+  },
+  "player-2812-chen-wei": {
+   "name": "Chen Wei",
+   "text": "Chen Wei trägt denselben Mantel wie Sam Fisher, nur neuer, und geht ungefragt zwei Schritte hinter ihm her. Fisher hat ihn schon abgehängt, einmal in einer Tiefgarage und einmal durch ein Toilettenfenster. Chen Wei wartet dann, bis der alte Mantel wieder auftaucht. Vor der leeren Tür von Nicky Furious bleibt er jedes Mal stehen und grüßt vorsichtshalber. Letzte Woche sagte jemand von drinnen „Setz dich“.",
+   "kurz": "Folgt seinem Vorbild im neueren Mantel und grüßt leere Türen",
+   "quelle": "lieferung-04"
+  },
+  "player-0005-badmona": {
+   "name": "Badmona",
+   "text": "Badmona stand als Pfandkind im Register von Greed Malgrin, ehe sie ihren Namen selbst schreiben konnte. Die Gilde gab ihr eine Klinge für fremde Rechnungen. Eines Nachts schnitt sie damit ihre eigene Akte aus seinem Tresor und legte die volle Summe daneben, damit er nie behaupten kann, sie sei weggelaufen. Geht sie am Pfandhaus vorbei, glimmt der blaue Kern ihrer Waffe, und sie geht sehr langsam.",
+   "kurz": "Hat sich freigekauft und vergisst dem Pfandhaus nichts",
+   "quelle": "lieferung-04"
+  },
+  "player-1452-harvey-dent": {
+   "name": "Harvey Dent",
+   "text": "In einem harten Winter besaßen Harvey Dent und Two Coin zusammen genau eine Münze. Er ging damit Brot holen und kam mit einem Gesetzbuch zurück, schwer wie ein Ziegel und ebenso nahrhaft. Two Coin sah das Buch an, dann ihn, und hat seither kein Wort mehr mit ihm gesprochen. Harvey Dent findet noch immer, dass es ein guter Kauf war. Kreuzt sie den Hof, liest er so lange dieselbe Zeile, bis ihre Schritte verklungen sind.",
+   "kurz": "Hat das gemeinsame Brotgeld in ein Buch gesteckt",
+   "quelle": "lieferung-04"
+  },
+  "player-1741-azmodan": {
+   "name": "Azmodan",
+   "text": "Azmodan verkauft die Verdammnis mit tadellosen Manieren, und zurück nimmt er nichts. Wer den Vertrag endlich liest, riecht meist schon sein eigenes Haar brennen. Nebenher führt Azmodan die Bücher für Greed, die Todsünde in Runenrüstung, und rundet jede Summe zu dessen Gunsten. Mit Incuboss jagt er um dieselben Seelen. Die beiden zerren sie einander noch bei nasser Tinte vom Stuhl und wünschen sich dabei höflich einen guten Abend.",
+   "kurz": "Verkauft Verdammnis ohne Rückgabe und rundet für die Gier",
+   "quelle": "lieferung-04"
+  },
+  "player-1828-babuschinka": {
+   "name": "Babuschinka",
+   "text": "Babuschinka verflucht einen Schuldner und segnet im selben Satz sein Neugeborenes, ohne beim Geldzählen abzusetzen. Sonntags fährt sie nach Kornmark, wo Grossmutter Igid im Garten den Zaun bewacht. Dort wird Karten gespielt und gemogelt, bis der Tisch knarrt. Igid holt ihre Asse aus der Erde, Babuschinka aus dem Ärmel. Gewinnt eine zu leicht, ist die Siegerin gekränkt, weil die andere sich keine Mühe gegeben hat.",
+   "kurz": "Flucht, segnet und mogelt sonntags am Gartentisch",
+   "quelle": "lieferung-04"
+  },
+  "player-2019-aurelis": {
+   "name": "Aurelis",
+   "text": "Aurelis poliert für Incuboss die Verträge. Er liest jeden bei Kerzenlicht und sucht die Sätze, bei denen ein Kunde stutzen könnte. Dann macht er sie wärmer, setzt ein „liebevoll“ davor und lässt das Gift, wo es war. Im Tweedanzug trägt er die Blätter selbst hinüber, und man bedankt sich bei ihm. Als Incuboss ihm einmal eines zum Unterschreiben hinschob, bekam Aurelis einen furchtbaren Krampf in der Hand.",
+   "kurz": "Macht giftige Verträge gemütlich und unterschreibt selbst keinen",
+   "quelle": "lieferung-04"
+  },
+  "player-2090-lucien-vellmoor": {
+   "name": "Lucien Vellmoor",
+   "text": "Lucien Vellmoor setzt für Greed Malgrin die Verträge auf und liest alles vor außer dem Kleingedruckten. Sein eigener Ärger heißt Lucien Valecroft. Sie will denselben Schuldner wie er, und der Bote wirft ihre Briefe bei ihm ein, weil dem ein Lucien so gut wie der andere ist. Auf einem Ball riet Vellmoor ihr, sich einen neuen Vornamen zu suchen. Sie trank ihr Glas aus und fragte den Gastgeber, wer das war.",
+   "kurz": "Streitet um einen Schuldner und um seinen eigenen Vornamen",
+   "quelle": "lieferung-04"
+  },
+  "player-2311-nula": {
+   "name": "Nula",
+   "text": "Nula hat ihr Lehrbuch bei Greed Malgrin verpfändet, weil ihre halbfertigen Geschöpfe Hunger hatten. Sie löst es Seite für Seite aus, und meist kommt die falsche zuerst. Am Küchentisch bringt ihr Babuschinka so lange das Verfluchen bei. Nulas erster Fluch sollte Greed Malgrin die Zähne kosten und brachte bloß seine Wanduhr zum Niesen. Babuschinka rief „Wunderbar“ und nagelte das Blatt an die Wand.",
+   "kurz": "Kauft ihr Lehrbuch seitenweise zurück und übt krumme Flüche",
+   "quelle": "lieferung-04"
+  },
+  "player-2335-don-promillo": {
+   "name": "Don Promillo",
+   "text": "Der Deckel von Don Promillo ist älter als die Schankstube, in der Espresso ihn aufbewahrt. Don Promillo umarmt den Wirt bei jedem Besuch, und Espresso zeigt über seine Schulter auf die Summe. Geld verdient Don Promillo am selben Tresen, wenn er für Incuboss abschließt. Er schenkt dem Kunden nach, bis der den eigenen Namen nur noch mit Mühe findet, und führt ihm dann freundlich die Feder.",
+   "kurz": "Trinkt auf Deckel und schließt am Tresen Seelenverträge",
+   "quelle": "lieferung-04"
+  },
+  "player-2344-incuboss": {
+   "name": "Incuboss",
+   "text": "Incuboss kauft jeden Schuldschein auf, den Greed Malgrin je unterschrieben hat, notfalls zum doppelten Preis, denn mit dem letzten gehört ihm das Pfandhaus. Für die übrige Kundschaft hat er weniger Zeit. Harvey Dent hat bei ihm zweimal unterschrieben, einmal je Gesicht, und zahlt doppelt. Für Incuboss sind das zwei Kunden, und er kann sich keinen davon merken.",
+   "kurz": "Sammelt die Schulden des Pfandhausherrn",
+   "quelle": "lieferung-04"
+  },
+  "player-2432-greed-malgrin": {
+   "name": "Greed Malgrin",
+   "text": "Greed Malgrin nimmt am liebsten das als Pfand, was jemand auf keinen Fall verlieren darf. Darum will er den Namen haben, um den Hollow an den Tischen spielt. Er hat Hollow schon Kredit angeboten, ohne Zinsen und mit einer sehr langen zweiten Seite. In Kornmark treibt für ihn Carlito Suge ein, ein Alpaka mit einer Tasche voll gepfändeter Hände. Zum Abrechnen darf Carlito herein, die Tasche nicht.",
+   "kurz": "Will den Namen als Pfand, um den ein anderer spielt",
+   "quelle": "lieferung-04"
+  },
+  "player-2638-goldeater": {
+   "name": "Goldeater",
+   "text": "Falsche Münzen spuckt Goldeater seinem Herrn vor die Füße. Die echten bekommt er ins Maul gezählt, dafür bewacht er den Tresor von Greed Malgrin. Goldeater hat Midas nur einmal gesehen, bis unters Kinn mit Gold behängt und keuchend auf einer Treppe. Das Bild geht ihm nicht aus dem Kopf. Er schrieb Midas, er habe ihn zum Fressen gern, und fragte, welcher Ring am lockersten sitzt.",
+   "kurz": "Wird in Münzen gefüttert und hat Midas zum Fressen gern",
+   "quelle": "lieferung-04"
+  },
+  "player-0037-deathknight-monk": {
+   "name": "Deathknight Monk",
+   "text": "Deathknight Monk ist blind und nimmt Darius die Beichte ab, obwohl kein Gott mehr zuhört. Gelernt hat sie das bei Lady Arthas, ihrer Hochmeisterin, die später zu den Dämonen überlief. Deren wichtigste Regel war, niemanden ohne Buße gehen zu lassen. Die Blinde hält sich daran und ärgert sich, dass ihr keine bessere Regel einfällt. Für Darius macht das meistens drei Nächte zusätzliche Wache.",
+   "kurz": "Nimmt eine Beichte ab, die kein Gott mehr hören will",
+   "quelle": "lieferung-04"
+  },
+  "player-0182-darius": {
+   "name": "Darius",
+   "text": "Darius bestimmt, wer auf der Patrouille wo reitet. Den Neuling Conqueror, der gleich führen wollte, hat er ans Ende gesetzt, wo er Staub schluckt und auf die Packpferde achtet. Nur dem Geheimdienst in Nachtburg kann der Hochmeister nichts befehlen. Der vertauscht ständig seine Akte mit der von Darius Kade, und so besitzt Darius jetzt ein ärztliches Attest für eine Sonnenbrille.",
+   "kurz": "Befiehlt jedem Reiter seinen Platz, nur keiner Behörde",
+   "quelle": "lieferung-04"
+  },
+  "player-0270-vega": {
+   "name": "Vega",
+   "text": "Vega reitet rechts neben Darius und fragt ihn als Einziger, wem der Eid eigentlich galt. Der Hochmeister treibt dann sein Pferd an, und Vega treibt seines mit. Silas trägt zwei Schwerter, will genau diesen Platz und hält sich mit solchen Fragen zurück. Kommt Silas von hinten näher, wartet Vega, bis sich die Pferde berühren, und stellt seine Frage noch einmal lauter.",
+   "kurz": "Darf rechts reiten und fragt, was sonst keiner fragt",
+   "quelle": "lieferung-04"
+  },
+  "player-0305-scox": {
+   "name": "Scox",
+   "text": "Ein Eid braucht nur einmal gesprochen zu werden, hat Darius erklärt, und Scox hörte darin sofort eine Prüfung. Er fürchtet, der Hochmeister könnte ihn für abtrünnig halten. Deshalb sagt er ihm den Schwur, den beide geleistet haben, morgens und abends auf, vom ersten bis zum letzten Wort. Darius geht nach Sonnenuntergang nun hinten um die Zelte herum.",
+   "kurz": "Schwört lieber einmal zu oft, damit kein Verdacht aufkommt",
+   "quelle": "lieferung-04"
+  },
+  "player-0461-doombringer": {
+   "name": "Doombringer",
+   "text": "Doombringer schlägt zu, und Pain zählt hinterher die Knochen. So haben sie sich die Arbeit geteilt, ohne je darüber zu reden. Am Feuer streiten sie dann, ob ein Knochen, der an zwei Stellen gebrochen ist, doppelt gilt. Doombringer ist die Zahl gleichgültig. Er hält trotzdem dagegen, weil Pain sonst allein dasitzt und noch einmal von vorn anfängt.",
+   "kurz": "Liefert die Knochen und bleibt am Feuer, bis sie gezählt sind",
+   "quelle": "lieferung-04"
+  },
+  "player-0701-pain": {
+   "name": "Pain",
+   "text": "Ein Plünderer, der sich am Wegrand über einen Toten beugt, genügt, und Pain schert aus der Patrouille aus. Was dann geschieht, hört die Kolonne noch zwei Hügel weit. Später trabt er wieder heran, mit einem Schädel mehr am Gürtel, und erklärt, sein Pferd habe sich verlaufen. Das Tier trägt die Schuld so geduldig, dass es abends die doppelte Ration bekommt.",
+   "kurz": "Verlässt die Kolonne, wenn am Weg Tote geplündert werden",
+   "quelle": "lieferung-04"
+  },
+  "player-0819-udjnyna": {
+   "name": "Udjnyna",
+   "text": "Bloodreign hält gern Vorträge über die Form der Stirn, sobald es darum geht, wer vom Schlachtfeld den schönsten Schädel mitgebracht hat. Udjnyna hört gelassen bis zum Ende zu, stellt ihren Fund daneben und bemerkt, dass seiner einen Sprung hat. Das stimmt jedes Mal. Sie hilft vorher mit dem Stiefel nach.",
+   "kurz": "Gewinnt den Schönheitsstreit um Schädel mit dem Stiefel",
+   "quelle": "lieferung-04"
+  },
+  "player-0856-avalon": {
+   "name": "Avalon",
+   "text": "Avalon schwebt durch Ruinen wie ein Steuereintreiber. Er legt die Hand an eine Mauer, nennt den Eid, der hier gebrochen wurde, und rechnet aus, was an Zinsen noch offen ist. Abends trägt er Bael alles vor, Posten für Posten. Bael nickt geduldig an den richtigen Stellen und denkt an etwas anderes. Avalon merkt es an der großen Summe, bei der sonst jeder zuckt, und fängt von vorn an.",
+   "kurz": "Treibt die Zinsen für gebrochene Eide ein",
+   "quelle": "lieferung-04"
+  },
+  "player-1065-dreamsmash": {
+   "name": "Dreamsmash",
+   "text": "Die besten Mauern für Blitzübungen stehen ausgerechnet dort, wo Talizora ihre Ruhe haben will. Dreamsmash hält das für Zufall, übt dort nach festem Plan und schildert ihr ausführlich, wie sehr sich seine Treffer verbessert haben. Sie ist dreimal in eine andere Ruine umgezogen. Den Weg zur vierten hat er vorsorglich schon abgemessen.",
+   "kurz": "Übt Blitze ausgerechnet dort, wo jemand Ruhe sucht",
+   "quelle": "lieferung-04"
+  },
+  "player-1085-talizora": {
+   "name": "Talizora",
+   "text": "Talizora zieht weiter, sobald jemand sie anspricht, auch mitten in der Nacht und im Regen. Bei Bael bleibt sie sitzen. Beide ziehen die Kapuze tief, sehen ins selbe Feuer und sagen nichts, manchmal bis der Himmel grau wird. Er fragt nicht, wohin sie als Nächstes will. Bevor sie aufbricht, legt sie ihm ein Scheit nach.",
+   "kurz": "Flieht vor jedem Gespräch und bleibt, wo geschwiegen wird",
+   "quelle": "lieferung-04"
+  },
+  "player-1165-bloodreign": {
+   "name": "Bloodreign",
+   "text": "Bloodreign redet gern, bevor er zuschlägt. Er stützt sich auf sein Runenschwert und erklärt dem Gegner in ruhigen, schönen Sätzen, welche Ehre es sei, von königlicher Hand zu fallen. Die meisten hören aufmerksam zu, weil jede Minute eine Minute ist. Einer nickte darüber ein, und Bloodreign rüttelte ihn wach, damit er den Schluss nicht verpasst.",
+   "kurz": "Hält vor jedem Hieb eine Rede, und sie muss gehört werden",
+   "quelle": "lieferung-04"
+  },
+  "player-1373-kael": {
+   "name": "Kael",
+   "text": "Die Todesritter tragen Schwarz und reiten. Kael trägt Gold und fliegt, was Darius ihm weder erlaubt noch verboten hat. Das Gold blinkt so weit, dass jeder Feind in der Mark die Kolonne schon von Weitem findet. Kael nennt das eine Hilfe, weil so keiner nach den Gegnern suchen muss. Vor jedem Abflug wischt er das alte Blut von seiner Rüstung und poliert gründlich nach.",
+   "kurz": "Fliegt in Gold über einer schwarzen Kolonne",
+   "quelle": "lieferung-04"
+  },
+  "player-1407-brutus": {
+   "name": "Brutus",
+   "text": "Jede Geschichte, die Brutus am Feuer erzählt, endet damit, dass er Dark Cloud verrät, einmal an Räuber, einmal an eine Wirtin mit offener Rechnung. So ist es Brauch zwischen den Brüdern mit den Hörnerhelmen, und fehlt der Verrat, fragt die Runde sofort nach. Im Gefecht stehen die beiden Rücken an Rücken. Brutus weicht dann keinen Schritt, auch wenn von vorn drei auf einmal kommen.",
+   "kurz": "Verrät den Bruder in jeder Geschichte und im Kampf nie",
+   "quelle": "lieferung-04"
+  },
+  "player-1412-dreadknight": {
+   "name": "Dreadknight",
+   "text": "In Vaders Landen liegt ein Grab ohne Namen, und davor bleibt das Knochenross von Dreadknight jedes Mal stehen. Er zerrt nicht am Zügel. Er steigt ab, reißt das Unkraut aus und wartet, bis das Tier von allein weitergeht. Ein Wegelagerer lachte ihn dabei aus, und Dreadknight sah nur kurz auf. Der Mann bekam seine Finger tagelang nicht mehr warm.",
+   "kurz": "Sein Pferd kennt ein Grab, an dem es nicht vorbeigeht",
+   "quelle": "lieferung-04"
+  },
+  "player-1470-sir-ascelin": {
+   "name": "Sir Ascelin",
+   "text": "Dreadknight, der Ork auf dem Knochenross, ist für Sir Ascelin kein Ritter, denn ein Ritter reite ein Pferd mit Fleisch daran und habe keine Hauer. Einmal stellte sich Ascelin ihm mit gezogenem Schwert in den Weg, um das zu klären. Dreadknight ritt einfach weiter, und Ascelin musste in den Graben springen. Zum Üben stellt er sich seither vor Ochsenkarren.",
+   "kurz": "Will einen Ork nicht als Ritter gelten lassen",
+   "quelle": "lieferung-04"
+  },
+  "player-1488-dark-cloud": {
+   "name": "Dark Cloud",
+   "text": "Dark Cloud sorgt dafür, dass man erfährt, wer da war. Nach dem Gefecht brennt er mit der glühenden Klinge seinen Namen in das größte Tor, das noch steht. Hat ein anderer den Kampf entschieden, macht er die Buchstaben doppelt so groß und nimmt die halbe Mauer dazu. Wer den Namen abschleift, findet ihn auf seiner eigenen Haustür wieder.",
+   "kurz": "Brennt seinen Namen in Tore, auch für fremde Siege",
+   "quelle": "lieferung-04"
+  },
+  "player-1500-bael": {
+   "name": "Bael",
+   "text": "Der Gefangene bettelte um sein Leben, und Bael hat ihn laufen lassen. In derselben Nacht führte der Mann die Feinde ins Lager, und am Morgen begrub Bael allein, was von seinen Leuten übrig war. Wer ihn jetzt um Gnade bittet, darf ausreden. Bael wartet ruhig, bis dem Bittenden nichts mehr einfällt, und schlägt dann zu.",
+   "kurz": "Hat Gnade einmal ausprobiert und teuer bezahlt",
+   "quelle": "lieferung-04"
+  },
+  "player-1675-petrus": {
+   "name": "Petrus",
+   "text": "Ein Hochmeister ohne Krone sehe aus wie ein Stallknecht, verkündet Petrus und rückt seine eigene aus Hörnern zurecht. Darius reitet an solchen Reden vorbei, ohne den Kopf zu drehen. Also stellt sich Petrus beim Appell ganz nach vorn, wo die Neuen ihn zuerst sehen. Zwei haben ihm schon feierlich den Eid aufgesagt, und er hat jedes Wort genossen.",
+   "kurz": "Trägt die Krone, die dem Hochmeister angeblich fehlt",
+   "quelle": "lieferung-04"
+  },
+  "player-1792-silencer": {
+   "name": "Silencer",
+   "text": "Eine Münze entscheidet, welchen Weg die Nachtpatrouille nimmt. Silencer wirft sie an der Gabelung, und weil es damit nichts zu besprechen gibt, hat er mit Thorne Hollowgaze an seiner Seite in vier Jahren kein Wort gewechselt. Kopf heißt Landstraße, Zahl heißt durchs Moor. Vor dem Moor fürchtet sich Silencer, aber gegen die Münze zu handeln traut er sich noch weniger. Fällt Zahl, reitet Thorne voraus und prüft den Boden.",
+   "kurz": "Lässt eine Münze den Weg wählen, auch ins gefürchtete Moor",
+   "quelle": "lieferung-04"
+  },
+  "player-2080-thorne-hollowgaze": {
+   "name": "Thorne Hollowgaze",
+   "text": "Die Kinder im letzten Haus am Waldrand schreien, wenn sie Thorne Hollowgaze sehen. Er hält trotzdem dort Wache, bis das Licht ausgeht, und dann noch eine Stunde, möglichst ungesehen. Eine alte Frau stellte ihm einmal Suppe auf den Zaun. Er kann nicht essen, goss sie still hinter den Stall und brachte die Schale gespült zurück.",
+   "kurz": "Bewacht Häuser, in denen man sich vor ihm fürchtet",
+   "quelle": "lieferung-04"
+  },
+  "player-2568-silas": {
+   "name": "Silas",
+   "text": "Conqueror hat für seinen Eroberungsplan genau einen Anhänger, nämlich Silas. Abends hält Silas die Karte fest, während der Neue Pfeile darauf malt, und fragt sachlich, was mit den Gefangenen geschehen soll. Für jede Burg hat er selbst schon eine Antwort, und keine davon braucht Zellen. Wird Conqueror dabei still, klopft Silas ihm auf die Schulter und verspricht, das Grobe zu übernehmen.",
+   "kurz": "Plant eine Eroberung gründlicher als der Eroberer selbst",
+   "quelle": "lieferung-04"
+  },
+  "player-2886-null-forge-palatine": {
+   "name": "Null-Forge Palatine",
+   "text": "Null-Forge Palatine nennt die Patrouille sein Gefolge. Er schwebt auf seinem Thron mitten darin, winkt den Dörfern und hängt Verfügungen über Marschordnung und Helmglanz an fremde Sättel. Darius liest keine davon. Der Palatin führt deshalb eine Akte über jeden Reiter, der ihn nicht grüßt, und lässt abends vor deren Zelten seine Schulterkanonen probeweise schwenken.",
+   "kurz": "Hält die Patrouille für seinen Hofstaat",
+   "quelle": "lieferung-04"
+  },
+  "player-0524-seron": {
+   "name": "Seron",
+   "text": "Seron übt jeden Morgen unter Leonas Fenster und hebt sich die schwierigsten Hiebe auf, bis sich dort der Vorhang bewegt. Sein Pfosten ist voller Kerben. Daneben steht ein zweiter, sauber bandagiert, den er nie anrührt. Der gehört Becky, mit der er als Rekrut geübt hat, bevor sie ging. Falls sie zurückkommt, soll sie nicht an einem fremden Holz anfangen müssen.",
+   "kurz": "Übt für ein Fenster und hütet den Pfosten einer Weggegangenen",
+   "quelle": "lieferung-04"
+  },
+  "player-0747-bylialle": {
+   "name": "Bylialle",
+   "text": "Die letzte Stimme im Rat gehört Bylialle, und sie klingt kein einziges Mal wie die von Leona. Vorher liest Bylialle jede Akte, damit ihr Widerspruch standhält. Abends sitzt sie mit White Wing beim Wein und sagt ihm bei jedem Glas, sie hätte lieber ihn an der Spitze der Wache gesehen. Er hört das gern und schenkt nach. Vom vierten Glas an erklärt sie ihm, warum auch er Widerspruch bekommen hätte.",
+   "kurz": "Stimmt zuletzt, stimmt anders und hat die Akten gelesen",
+   "quelle": "lieferung-04"
+  },
+  "player-1088-tassius": {
+   "name": "Tassius",
+   "text": "Engel gehen barfuß, so ist es Brauch. Tassius hat trotzdem als Erster bei Gary the Keeper Wollsocken bestellt und versteckt sie unter der Kutte. Frieren sehen kann er auch sonst keinen. Treibt die Wolke der schlafenden Cadrael in den Regen, fliegt er mit einer Decke hinterher, obwohl ihn schon fernes Donnern zusammenfahren lässt. Er deckt sie zu und ist fort, bevor sie aufwacht.",
+   "kurz": "Trägt heimlich Socken und deckt Schlafende im Regen zu",
+   "quelle": "lieferung-04"
+  },
+  "player-1289-xylaris": {
+   "name": "Xylaris",
+   "text": "Die Liebesbriefe, die Aolion ihr zum Prüfen bringt, bekommt er voller Korrekturen zurück. Xylaris wundert sich bloß, dass beide Verliebten das Wort „ewig“ auf dieselbe Art falsch schreiben. Als sie die Strichliste fand, auf der Kayle freundliche Sätze zählt, vermerkte sie am Rand, welche nicht gelten. Kayle sucht nun, wer das war, und Xylaris macht um den Übungsplatz einen weiten Bogen.",
+   "kurz": "Verbessert alles Geschriebene, auch was sie nichts angeht",
+   "quelle": "lieferung-04"
+  },
+  "player-1372-aetherion": {
+   "name": "Aetherion",
+   "text": "Pilger knien vor Aetherion, während in seiner Schulter eine lose Schraube klappert. Er lässt sie knien und wartet, bis Sanctrix einen freien Tag hat. Dann steigen die beiden nach Neonkern hinunter, in dieselbe Werkstatt. Sanctrix lässt den Maschinenarm ölen, Aetherion legt sich auf die Hebebühne und schläft, während ein Mechaniker festzieht, was kein Gebet festbekommen hat.",
+   "kurz": "Wird angebetet und vertraut lieber dem Schraubenschlüssel",
+   "quelle": "lieferung-04"
+  },
+  "player-1705-lysara": {
+   "name": "Lysara",
+   "text": "Die Dienstpläne von Azriel gehen zur Reinschrift an Lysara, und sie kennt jede Lücke darin. Meist trägt sie dort still ihren eigenen Namen ein, bevor eine andere die Nacht opfern muss. Die Urteile von Leona gibt sie Wort für Wort weiter, auch die harten, denn für sie sind sie reines Licht. Dabei zittert ihre Stimme so sehr, dass die Verurteilten manchmal sie trösten.",
+   "kurz": "Füllt jede Lücke selbst und überbringt Urteile wörtlich",
+   "quelle": "lieferung-04"
+  },
+  "player-2283-lyranael": {
+   "name": "Lyranael",
+   "text": "Lyranael hat jahrelang abgeholt, was Leona verurteilt hatte, und es ohne Rückfrage fortgebracht. Auch Fallen Angel hat sie nach dem Urteil bis an den Rand der Wolken getragen und losgelassen, und die Verstoßene verzeiht ihr das nicht. Lyranael zögerte erst viel später, bei einem ganz anderen Auftrag. Sie sollte ein Herz abliefern, behielt es und quittierte den Dienst. Nun liegt es in ihrer Hand und glüht noch.",
+   "kurz": "Holte Urteile ab, bis sie eines behielt",
+   "quelle": "lieferung-04"
+  },
+  "player-0347-viper": {
+   "name": "Viper",
+   "text": "Was Shredder ankündigt, erledigt Viper. Er redet so freundlich auf eine Torwache ein, bis sie selbst aufschließt, und erst drinnen wird er unangenehm. Nur für Shen hat er kein freundliches Wort. Beide knieten beim selben Lehrer, dann verließ Viper das Dorf, und Shen blieb. In Vipers Quartier steht eine Strohpuppe in Shens Haltung, auf die er abends einsticht, bis die Dielen voller Halme liegen.",
+   "kurz": "Shredders rechte Hand übt heimlich gegen seinen alten Mitschüler",
+   "quelle": "lieferung-04"
+  },
+  "player-0806-kuro": {
+   "name": "Kuro",
+   "text": "Kuro trägt bei den Abtrünnigen eine Maske, damit keiner in ihm den Bruder von Kuro Ren erkennt. Wer ihn trotzdem auf den Samurai anspricht, dessen Namen merkt er sich für eine passende Gelegenheit. Mit Deadface wechselt er kaum ein Wort und kommt gerade deshalb gut mit ihm aus. Nach der Maske von Deadface fragt Kuro nicht, und dafür bekommt er beim Essen die zweite Schale Reis hingeschoben.",
+   "kurz": "Versteckt unter der Maske, dass Kuro Ren sein Bruder ist",
+   "quelle": "lieferung-04"
+  },
+  "player-0838-shadowrunner": {
+   "name": "Shadowrunner",
+   "text": "Shadowrunner heftet Shredders Drohungen an die Türen im Dorf und ist fort, bevor jemand das Siegel bricht. So schnell ist sie auch aus Angst, denn die Gesichter beim Lesen will sie nicht sehen. Nur vor Jins Tür wird sie langsam. Gegen ihn hat sie als Schülerin einen Lauf verloren, und neulich hatte sie die Hand schon zum Klopfen gehoben, um Revanche zu verlangen. Dann rannte sie doch.",
+   "kurz": "Überbringt Drohungen und traut sich nicht, Jin zu fordern",
+   "quelle": "lieferung-04"
+  },
+  "player-1171-vane": {
+   "name": "Vane",
+   "text": "Die Narbe an Vanes Kinn stammt von dem Tag, an dem sie Deadface fragte, wie er unter dem Stoff aussieht. Gelernt hat sie daraus, solche Fragen künftig aus größerer Entfernung zu stellen. Ihr eigentliches Ziel ist Vipers Platz als rechte Hand. Sooft Viper sich verspricht oder eine Tür verwechselt, steht sie daneben und grinst so breit, dass die Narbe weiß wird.",
+   "kurz": "Grinst bei jedem Fehler von Viper, weil sie seinen Platz will",
+   "quelle": "lieferung-04"
+  },
+  "player-1806-krang": {
+   "name": "Krang",
+   "text": "Die Kriegerin Krang zeichnet für Shredder Pläne und lässt auf jedem eine Linie weg. Shredder zieht sie nach, hält das Ganze für seinen Einfall, und Krang lobt ihn dafür. Bei Donatello ist sie weniger großzügig. Jede seiner Erfindungen erkennt sie als Abklatsch ihrer eigenen, darum baut sie in neue Entwürfe absichtlich einen Fehler ein, den er mitkopieren soll.",
+   "kurz": "Plant für Shredder und legt Donatello Fehler zum Abschreiben hin",
+   "quelle": "lieferung-04"
+  },
+  "player-2482-bubblegrim": {
+   "name": "Bubblegrim",
+   "text": "Was Yuno Vintari auf seine Klingen streicht, kocht Bubblegrim in dem Kessel auf ihrem Rücken. Lohn nimmt sie keinen, aber er muss den Duft loben. Beim Wirken zusehen kann sie nicht, weil ihr davon schwarz vor Augen wird. Darum erzählt Yuno Vintari ihr hinterher, es sei ganz schnell gegangen, auch wenn es die halbe Nacht gedauert hat.",
+   "kurz": "Braut Gift und erträgt nicht zu sehen, was es anrichtet",
+   "quelle": "lieferung-04"
+  },
+  "player-2483-yuno-vintari": {
+   "name": "Yuno Vintari",
+   "text": "Wer Yuno Vintari anheuert, zahlt vorher und bekommt saubere Arbeit. Umsonst tut er nur eines, er streitet mit Krang, wessen Rüstung mehr kann. Zuletzt hielt er den Arm in die Schmiedeesse und fragte sie ruhig nach dem Wetter, bis ihr das Zusehen langweilig wurde. Danach saß er eine Stunde allein im Gewölbe, den Arm bis zum Ellbogen im Wassereimer.",
+   "kurz": "Streitet umsonst, alles andere nur gegen Vorkasse",
+   "quelle": "lieferung-04"
+  },
+  "player-0878-grulgor": {
+   "name": "Grulgor",
+   "text": "„Ein Ball hat keine Schneide“, sagt Charnak, und für ihn ist damit bewiesen, dass Grulgor den Clan verrät. Grulgor wirft trotzdem und setzt sich abends wie früher neben seinen Clanbruder ans Feuer. Seine ganze Wut hebt er für Chad Thunderjaw auf, den er in jedem Training mit Anlauf rammt und der ihn genauso zurückrammt. Die ausgekugelte Schulter lässt er dann von Charnak einrenken.",
+   "kurz": "Wirft Bälle statt Äxte und bleibt trotzdem beim Clan",
+   "quelle": "lieferung-04"
+  },
+  "player-1879-juto": {
+   "name": "Juto",
+   "text": "Vor dem ersten Licht hält Juto zwei volle Eimer mit gestreckten Armen, so verlangt es Zens Klosterplan. Danach schlägt er mit verbundenen Augen auf einen Sandsack, weil Zen blind ist und Juto nichts auslassen will. In der Halle sagt er davon kein Wort und schiebt die blauen Flecken auf eine Treppe. Sein Haus hat nur ein Erdgeschoss.",
+   "kurz": "Trainiert heimlich wie ein blinder Klosterkämpfer",
+   "quelle": "lieferung-04"
+  },
+  "player-2040-j-drip": {
+   "name": "J-Drip",
+   "text": "Talahon läuft J-Drip auf dem Platz hinterher und trägt ihm Schuhe und Wasser. Bevor J-Drip LeBro'G um den Platz fordert, kassiert er am Rand Eintritt und legt seine Pistole gut sichtbar auf eine Bank, damit alle etwas für ihr Geld haben. Die Hälfte davon steckt er Talahon später in die Kapuze. Die Pistole gibt er dem Jungen nie in die Hand.",
+   "kurz": "Fordert den König mit Pistole und teilt den Eintritt",
+   "quelle": "lieferung-04"
+  },
+  "player-2065-honeysting": {
+   "name": "HoneySting",
+   "text": "Allein glänzen wollte HoneySting, und darum flog HoneySting aus dem Stock aus. Draußen ist viel Platz zum Glänzen, nur Zuschauer sind knapp. An manchen Abenden steht HoneySting im fleckigen Streifenkostüm vor dem Flugloch, das Beil in der Hand, bis Stinger drinnen die Handschuhe schnürt. Dann prügeln sich beide, bis die Beine nachgeben, und danach geht HoneySting allein die nasse Straße zurück.",
+   "kurz": "Ausgeflogen, um allein zu glänzen, und kommt zum Prügeln zurück",
+   "quelle": "lieferung-04"
+  },
+  "player-2173-queen-grolthar": {
+   "name": "Queen Grolthar",
+   "text": "Zweimal hat Queen Grolthar HoneySting mit dem Schläger vom Platz gefegt, und beide Male nennt sie ein Versehen. Das Publikum schrie nach einem dritten, und sie verbeugte sich. Still wird sie nur, wenn der Name Orkessa Glamcrusher fällt. Die Orkin stand früher neben ihr auf dem Feld und durfte als Einzige lauter brüllen als die Königin. Wenn sie sich allein glaubt, macht Queen Grolthar dieses Brüllen nach.",
+   "kurz": "Fegt Gegner vom Platz und übt heimlich ein altes Brüllen",
+   "quelle": "lieferung-04"
+  },
+  "player-2178-iron-warlord": {
+   "name": "Iron Warlord",
+   "text": "Vor Neulingen ist Iron Warlord ein Kriegsherr mit drei Festungen und einem eigenen Heer. Die Stimme wird dafür tiefer gestellt, die roten Linien leuchten heller. Dann tritt General Ironscar in die Halle, bleibt stehen und hört zu. Iron Warlord entdeckt sofort einen dringenden Auftrag im Ballraum und ordnet dort alle Bälle nach Größe, sehr gründlich, bis die Tür wieder ins Schloss fällt.",
+   "kurz": "Gibt den Kriegsherrn, bis eine echte Generalin zuhört",
+   "quelle": "lieferung-04"
+  },
+  "player-2195-jump-and-slash": {
+   "name": "Jump & Slash",
+   "text": "Das Känguru Jump & Slash holt LeBro'G jeden verirrten Ball zurück und will dafür jedes Mal ein Autogramm. Die meisten verkauft er noch am selben Abend an der Straßenecke und tritt jeden, der handeln will. Eines hat er behalten, das allererste. Es steckt ganz unten im Beutel, und der Ninja, der dort mitreist, darf alles anfassen außer diesem Blatt.",
+   "kurz": "Verkauft die Autogramme und gibt das erste nie her",
+   "quelle": "lieferung-04"
+  },
+  "player-2200-veloria-spinblade": {
+   "name": "Veloria Spinblade",
+   "text": "Veloria Spinblade verlangt für Chrombeine eine eigene Wertung. Nyara Solenne findet, Bein sei Bein, und darüber streiten die beiden in der Umkleide, bis man draußen auf dem Flur jedes Wort versteht. Friedlich wird Veloria Spinblade bei Serena. Deren Schwertkampf nennt sie den schönsten Tanz, den sie kennt, und sie hat schon eine Musik dazu ausgesucht.",
+   "kurz": "Will eine Chromwertung und hält Schwertkampf für Tanz",
+   "quelle": "lieferung-04"
+  },
+  "player-2268-dorga": {
+   "name": "Dorga",
+   "text": "Um Hilfe bittet Dorga nie gern. Bei G'Harbu von den Bloodfang tat sie es doch, weil sie als Zwergin rennen lernen wollte. Er ließ sie hinter seinem Geisterwolf herlaufen, bis sie sich übergab, und am nächsten Morgen stand sie wieder da. Mit Eluna macht sie aus jedem Weg ein Wettrennen, auch aus dem zum Essen, und liegt Dorga hinten, war eben eine andere Tür gemeint.",
+   "kurz": "Zwergin, die bei den Bloodfang das Rennen gelernt hat",
+   "quelle": "lieferung-04"
+  },
+  "player-2270-eluna": {
+   "name": "Eluna",
+   "text": "Eluna läuft nachts, weil sie dabei schnauft und rot anläuft, und das soll bei Tag keiner sehen. Soora Moonshadow hat eine schönere Erklärung, sie sieht da eine Elfe den Mond anbeten. Seither stehen Kerzen an der Lichtung, und manchmal singt jemand dazu. Eluna widerspricht nicht, denn die Kerzen zeigen ihr die Kurven.",
+   "kurz": "Läuft heimlich bei Nacht und gilt nun als Mondanbeterin",
+   "quelle": "lieferung-04"
+  },
+  "player-2273-chad-thunderjaw": {
+   "name": "Chad Thunderjaw",
+   "text": "Chad Thunderjaw hat sich den Kampfnamen an dem Abend verdient, an dem er mit gebrochenem Kiefer zu Ende spielte. Der Echsenmensch Thunderjaw hält das für eine nette Geschichte und will seinen Namen zurück, worüber beide bis zur Heiserkeit streiten. Gelingt Chad etwas, zeigt er mit ausgestrecktem Finger auf Tiffany Blaze. Ihr Vater sieht dabei genau hin und trägt einen Revolver, darum zeigt Chad immer nur ganz kurz.",
+   "kurz": "Verteidigt seinen Kampfnamen und grüßt Tiffany sehr kurz",
+   "quelle": "lieferung-04"
+  },
+  "player-2274-tiffany-blaze": {
+   "name": "Tiffany Blaze",
+   "text": "Tiffany Blaze feuert LeBro'G aus der ersten Reihe an, auch wenn er gerade gegen ihre Schule spielt. Den letzten Schreihals, der sie deswegen Verräterin nannte, hat sie selbst zwischen den Spinden gestellt, und auf eigenen Beinen kam nur sie aus dem Flur. Ihr Vater Blaze Brogan, der bei jedem Spiel mit dem Revolver auf der Tribüne sitzt, war schon halb aufgestanden und setzte sich wieder.",
+   "kurz": "Jubelt für den Gegner und regelt den Ärger selbst",
+   "quelle": "lieferung-04"
+  },
+  "player-2684-lebro-g": {
+   "name": "LeBro'G",
+   "text": "LeBro'G bestellte bei Scaenlan Merrigold eine Hymne, zahlte im Voraus und verlangte Donner. Geliefert wurde ein wahres Lied, in dem auch der Nachmittag vorkommt, an dem Biteback ihn im Straßenspiel geschlagen hat. LeBro'G wollte sein Geld zurück, da sangen die Kinder am Platz schon die zweite Strophe. Biteback erzählt den Sieg sowieso jede Stunde und hat jetzt eine Melodie dazu.",
+   "kurz": "Kaufte eine Hymne und bekam die Wahrheit mitgeliefert",
+   "quelle": "lieferung-04"
+  },
+  "player-2686-bronny-g": {
+   "name": "Bronny G",
+   "text": "Trifft Bronny G, hat er das vom Vater. Wirft er daneben, rufen sie am Rand, LeBro'G hätte den blind versenkt. Darum spielt er abends vor einer Wand voller Graffiti, wo er sich mit falschem Namen vorstellt und Geld pro Korb verlangt. Nur den kleinen Hüpfer vor dem Wurf wird er nicht los. Den hat LeBro'G ihm auf einem leeren Platz beigebracht, so lange, bis beide nichts mehr sehen konnten.",
+   "kurz": "Spielt unter falschem Namen, um dem Vater zu entkommen",
+   "quelle": "lieferung-04"
+  },
+  "player-2708-amotti": {
+   "name": "Amotti",
+   "text": "Bei jeder Wiederholung hört Amotti die Stimme seines Vaters mitzählen. Ruhm hat ihm nie viel bedeutet, er will nur einen Morgen ohne diese Zahlen im Kopf. Ganz leise wird es, wenn er im Morgengrauen mit Yoshio Itoi trainiert und keiner der beiden misst. Mittags hält Flexlord wieder das Maßband an beide Arme und rundet beim eigenen auf, bis Amotti es ihm aus der Hand reißt.",
+   "kurz": "Trainiert gegen die zählende Stimme seines Vaters an",
+   "quelle": "lieferung-04"
+  },
+  "player-2709-yoshio-itoi": {
+   "name": "Yoshio Itoi",
+   "text": "Yoshio Itoi nennt LeBro'G überschätzt und verpasst kein einziges Spiel. Zu Hause führt er unverhofft eine Schwertschule. Goro sieht in allem Schwertkunst, auch darin, wie Itoi mit der flachen Hand einen schweren Reifen umwirft, und will genau das lernen. Itoi denkt sich darum abends würdige Namen für neue Stellungen aus, damit Goro morgen wiederkommt.",
+   "kurz": "Alter Athlet, der aus Versehen eine Schwertschule führt",
+   "quelle": "lieferung-04"
+  },
+  "player-2730-flexlord": {
+   "name": "Flexlord",
+   "text": "Disziplin und gutes Elfenblut, so erklärt Flexlord den Damen am Hof seine Oberarme. Den Rest holt er an den Leeren Rändern, wo Steroid ihm für viel Gold etwas in Fläschchen ohne Etikett abzweigt. Steroids Steinhaut macht ihm Angst, weil er nicht weiß, ob Steroid immer so aussah. Vor dem Schlafen tastet er darum seinen Rücken ab und kratzt an jeder rauen Stelle.",
+   "kurz": "Posiert mit Elfenblut und fürchtet die Nebenwirkungen",
+   "quelle": "lieferung-04"
+  },
+  "player-2843-nyara-solenne": {
+   "name": "Nyara Solenne",
+   "text": "Nyara Solenne singt sehr laut, sobald sich ihre Schwester Nyara aus Sin City meldet. Die legt nämlich Karten und will ihr durchgeben, wie das nächste Spiel ausgeht. Nyara Solenne kann vor vollen Rängen reden und fremde Streithähne beruhigen, doch bei einem schlechten Blatt über sich selbst bekäme sie weiche Knie. Abends näht sie an einem winzigen Trikot für das Kind, das ihre Schwester erwartet.",
+   "kurz": "Will von den Karten ihrer Schwester nichts hören",
+   "quelle": "lieferung-04"
+  },
+  "player-2970-biteback": {
+   "name": "Biteback",
+   "text": "Wer Biteback beim Dribbeln an den Ball geht, wird gebissen, auch wenn nichts auf dem Spiel steht. Mit Bronny G spielt er nachts an einer Graffitiwand, wo den Vater des Jungen keiner kennt. Einmal erkannte ein Zuschauer Bronny G und fing an zu lachen. Biteback ging dem Mann um die Ecke nach. Als er wiederkam, wischte er sich den Mund ab und warf Bronny G den Ball zu, als wäre nur kurz Pause gewesen.",
+   "kurz": "Beschützt den Sohn des Königs mit den Zähnen",
+   "quelle": "lieferung-04"
+  },
+  "player-0715-shadowmask": {
+   "name": "Shadowmask",
+   "text": "Shadowmask küsst Don Micelio Valens den Ring, lobt die Familie und sieht auf dem Heimweg nach, ob noch alle Finger da sind. Er will in diesem Haus nach oben, deshalb verliert er beim Würfeln gegen wichtige Leute mit Absicht. Das hält er ungefähr zwei Runden durch. In der dritten kippt der Tisch, und am nächsten Abend steht Shadowmask wieder beim Schreiner und bezahlt.",
+   "kurz": "Will im Haus aufsteigen und kann nicht absichtlich verlieren",
+   "quelle": "lieferung-04"
+  },
+  "player-0721-joshi": {
+   "name": "Joshi",
+   "text": "Don Micelio Valens ist eine Maus, und Joshi ist die Hand, auf der diese Maus sitzt. Er hält die Hand stundenlang ruhig, auch mit Krampf, und hinterher kann ihn keiner beschreiben. Bei der Arbeit geht er mit Shadowmask los, der lärmt, lockt und Funken wirft, während Joshi in Ruhe das Silber einpackt. Beim Verteilen der Beute stellt er sich zweimal an, und beide Male hält man ihn für einen Neuen.",
+   "kurz": "Trägt den Don und wird von allen sofort vergessen",
+   "quelle": "lieferung-04"
+  },
+  "player-0810-grask": {
+   "name": "Grask",
+   "text": "Grask hielt den Eisbären Volithor im Dunkeln für eine Hauswand, kletterte bis zur Schulter und lebt noch. Seitdem grüßen sich die beiden, und Grask klopft an jede Mauer, bevor er hochsteigt. Dass Tiklar ihn im Auftrag des Gildenchefs auf den Dächern beschattet, stört ihn kaum. Dass Tiklar ihm dabei jedes Mal die Börse stiehlt, stört ihn sehr. Die neue Börse ist innen voller Angelhaken.",
+   "kurz": "Kletterte auf einen Eisbären und stellt jetzt Fallen im Beutel",
+   "quelle": "lieferung-04"
+  },
+  "player-1217-velanis": {
+   "name": "Velanis",
+   "text": "Velanis führt Don Micelio Valens die Bücher, und seit die Gildenkasse leer ist, schläft sie schlecht. Wer die Zahlen führt, wird zuerst gefragt, und davor graut ihr. Also soll der Don lieber woanders hinsehen. Für ihn beobachtet Yinen einen Mann, mit dem Yinen früher selbst über die Dächer stieg, und die Berichte klingen viel zu freundlich. Velanis legt dem Don die wärmsten Seiten obenauf.",
+   "kurz": "Führt die Bücher und lenkt den Verdacht auf andere",
+   "quelle": "lieferung-04"
+  },
+  "player-1288-midnight": {
+   "name": "Midnight",
+   "text": "Für die meisten Arbeiten ist Midnight zu müde, aber wenn Nachtschatten ihre Beute verschenkt, steht sie Schmiere und schleppt die Säcke ins Hafenviertel. Ihre Schwester Lira Schattenflug kommt mit, denn Midnight sieht für beide und die Schwester hört für beide. Nickt Midnight auf dem Posten ein, erkennt die Schwester das am Atem und tritt ihr gegen den Knöchel.",
+   "kurz": "Müde Wache, die von ihrer Schwester wach getreten wird",
+   "quelle": "lieferung-04"
+  },
+  "player-1331-tiklar": {
+   "name": "Tiklar",
+   "text": "Sieben Wachen waren es, sagt Tiklar und zeigt seine Beulen herum. In Wahrheit hat ihn eine Wäscherin mit ihrem Schinken unter seinem Arm erwischt und die Pfanne genommen. Er bewundert Nachtschatten so sehr, dass er ihre Wege abläuft. Die Wege führen in Küchen im Hafenviertel, wo ihre Geschenke noch auf den Tischen liegen, und daran kommt er schlecht vorbei.",
+   "kurz": "Verehrt die schenkende Diebin und klaut ihre Geschenke",
+   "quelle": "lieferung-04"
+  },
+  "player-1724-ranya": {
+   "name": "Ranya",
+   "text": "Wo Ranya eingebrochen ist, sind die Schränke aufgehackt und die Spiegel zerschlagen. Don Micelio Valens hat sie vorher nicht um Erlaubnis gefragt, und eine Quittung lässt sie auch nicht da. Verschenken hält sie für Verrat am Handwerk. Als Nachtschatten im Hafenviertel Münzen verteilte, nagelte Ranya ihr mit dem Dolch den Ärmel an den Türrahmen, erklärte ihr ganz ruhig, was Beute ist, und nahm die Münzen mit.",
+   "kurz": "Stiehlt ohne Erlaubnis und bestraft das Verschenken",
+   "quelle": "lieferung-04"
+  },
+  "player-2015-vashlon-haesslon": {
+   "name": "Vashlon Haesslon",
+   "text": "Vashlon Haesslon diente dem Haus schon, bevor dort eine Maus das Sagen hatte. Er verbeugt sich tief vor Don Micelio Valens und nennt ihn erst hinter zwei geschlossenen Türen Nager. Ivy bringt ihm die Beute über die Stege und bekommt ihr Geld auf die Stunde, denn wer bei ihm warten muss, könnte das Wort hören. In seiner Kammer liegt eine blanke Mausefalle, die er jede Woche ölt.",
+   "kurz": "Verbeugt sich vor der Maus und ölt zu Hause die Falle",
+   "quelle": "lieferung-04"
+  },
+  "player-2305-lira-schattenflug": {
+   "name": "Lira Schattenflug",
+   "text": "Einem Schläfer den Dolch unter das Kinn zu setzen, macht Lira Schattenflug nichts aus. Sie wartet ohne jedes Zittern, bis er wieder schnarcht. Mit der Beute will sie dagegen umgehen wie Nachtschatten und verschenkt sie. Wegen der Augenbinde greift sie dabei auch in den falschen Sack, und so ist ihr einziger Wintermantel ins Hafenviertel gewandert. Zurückholen würde Nachtschatten ihn auch nicht, also friert sie.",
+   "kurz": "Eiskalt beim Einbruch und friert, weil sie zu viel verschenkt",
+   "quelle": "lieferung-04"
+  },
+  "player-2386-flinkbrand": {
+   "name": "Flinkbrand",
+   "text": "Flinkbrand zahlt ihr Lehrgeld am Schleifstein, während Vashlon Haesslon ihr erklärt, wo man zusticht, damit keiner mehr schreien kann. Sie schleift, hört zu und fragt nach, ohne eine Miene zu verziehen. Ihren ersten eigenen Anteil trug sie zu einer Familie, der das Dach eingestürzt war. Vashlon hält das für einen Anfängerfehler und hat ihr zur Strafe die Küchenmesser dazugelegt.",
+   "kurz": "Lernt kaltes Handwerk und verschenkt den ersten Lohn",
+   "quelle": "lieferung-04"
   }
  }
 }
