@@ -9,6 +9,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(27em, 0.9fr) minmax(24em, 0.78fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   padding: 12px 14px;
   font-size: var(--fin-text);
@@ -618,8 +619,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.6em;
-  padding: 0.7em 0.75em;
-  overflow: hidden;
+  padding: 0.7em 0.75em 0;
+  /* 22.12.: nie `hidden`, sonst liegt der Knopf „aufnehmen“ unter dem Rand. Es scrollt die Geldgeber-Liste; reicht die Höhe trotzdem
+     nicht, scrollt der Rechner und der Fuß mit dem Knopf bleibt stehen. */
+  overflow-y: auto;
 }
 .fin .kre-hinw {
   flex: none;
@@ -718,8 +721,11 @@
   padding: 0;
 }
 .fin .kre-ang {
-  flex: none;
+  flex: 1 1 0;
+  min-height: 10.5em;
+  overflow-y: auto;
   display: grid;
+  align-content: start;
   gap: 0.4em;
 }
 .fin .kre-anh,
@@ -730,6 +736,10 @@
   align-items: center;
 }
 .fin .kre-anh {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bc-flaeche-1);
   padding: 0 0.6em;
   height: 1.5em;
   color: var(--bc-stumm);
@@ -766,8 +776,7 @@
   color: var(--bc-gut);
 }
 .fin .kre-wk {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--bc-linie);
@@ -775,7 +784,7 @@
   overflow: hidden;
 }
 .fin .kre-wz {
-  flex: 1 1 0;
+  flex: none;
   min-height: 1.75em;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) 5.2em 1.2em 5.6em 4.6em;
@@ -876,9 +885,14 @@
 }
 .fin .kre-fuss {
   flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 0.75em;
+  padding: 0.5em 0 0.7em;
+  background: var(--bc-flaeche-1);
 }
 .fin .kre-fuss .kre-txt {
   flex: 1;
@@ -886,6 +900,13 @@
   color: var(--bc-leise);
   line-height: 1.2;
   min-width: 0;
+}
+.fin .kre-von {
+  display: block;
+  color: var(--bc-tinte);
+}
+.fin .kre-von b {
+  color: var(--bc-creme);
 }
 .fin .kre-fuss .kre-btn {
   height: 2.6em;

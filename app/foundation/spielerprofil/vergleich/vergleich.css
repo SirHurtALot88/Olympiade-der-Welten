@@ -94,6 +94,8 @@
 /* Marktwert als Spanne (Scouting-Nebel): die zwei Wertespalten dieser Tafel werden breiter, damit sich die Spannen nicht überlappen. */
 .vgl-markt:has(.vgl-spanne) .vgl-z { grid-template-columns: minmax(0, 1fr) 6.7em 6.7em 4.2em; gap: 0.35em; }
 .vgl-markt:has(.vgl-spanne) .vgl-zahl { text-align: center; }
+/* Vertrag („bis einschl. S1“) ist Text: die Wertespalten dieser Tafel wachsen dafür, sonst liegen beide Seiten übereinander. */
+.vgl-markt .vgl-z { grid-template-columns: minmax(0, 1fr) 6.5em 6.5em 3.9em; gap: 0.25em; }
 .vgl-z.is-ecke { background: #232c46; border-radius: 0.3em; }
 .vgl-name { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
 .vgl-name > span:last-child { overflow: hidden; text-overflow: ellipsis; }

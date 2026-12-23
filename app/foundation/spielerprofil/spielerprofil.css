@@ -327,7 +327,7 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-ent .spr-vor { padding: 0.6em 0.8em; border-radius: 0.5em; border: 1px dashed var(--bc-linie-2); background: var(--bc-flaeche-2); font-size: 0.9em; color: var(--bc-leise); }
 .spr-ent .spr-vor h4 { margin: 0 0 0.3em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.1em; color: var(--bc-creme); }
 .spr-ent .spr-vor b { color: var(--bc-tinte); }
-.spr-ent .spr-knreihe { display: flex; gap: 0.5em; }
+.spr-ent .spr-knreihe { display: flex; flex-wrap: wrap; gap: 0.5em; }
 .spr-ent .spr-vor .hgx + .spr-knreihe { margin-top: 0.7em; }
 /* Zweitknoepfe wie auf der Vertraege-Seite (22.12.): sichtbarer Rahmen statt nacktem Text, Verkaufen rot. */
 .spr-ent > .spr-knreihe > .spr-kn:not(.is-gold):not(:disabled) { background: var(--bc-flaeche-3); border: 1px solid var(--bc-leise); padding: 0 0.9em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }

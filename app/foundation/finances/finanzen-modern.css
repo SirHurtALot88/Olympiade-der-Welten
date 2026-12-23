@@ -1371,7 +1371,11 @@ button.fin-tz:hover {
 }
 .fin-gf-notiz {
   align-self: center;
-  margin-left: 14px;
+  margin-left: 10px;
+  /* Deckt die Skalenlinien ab, die sonst durch die Beschriftung laufen. */
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bc-flaeche-1);
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -16,6 +16,8 @@ export type FoundationBreadcrumb = {
 /** Ansichten, die nicht in der Nav stehen, aber einen Ort im Band brauchen (sonst bleibt die Bandmitte links leer). */
 const ZUSATZ_ANSICHTEN: Partial<Record<FoundationViewId, FoundationBreadcrumb>> = {
   nachDemSpieltag: { group: "Spieltag", view: "Nach dem Spieltag" },
+  // „Kredite“ hat keinen eigenen Nav-Punkt mehr (Reiter der Finanzen), Links dorthin zeigten links oben nichts.
+  credits: { group: "Verein", view: "Finanzen" },
 };
 
 export function getFoundationBreadcrumb(activeView: FoundationViewId): FoundationBreadcrumb | null {
