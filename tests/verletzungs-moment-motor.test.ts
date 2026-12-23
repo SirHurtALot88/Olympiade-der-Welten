@@ -124,3 +124,36 @@ describe("Verletzung und Freundschaft im Motor: mini-dm", () => {
     expect(gesehen).toBeGreaterThan(0);
   }, 120000);
 });
+
+describe.each([
+  ["breaking", "tagteam", "spieleBuehneGauntlet", { breaking: "tagteam" }],
+  ["breaking", "gauntlet", "spieleBuehneGauntlet", { breaking: "gauntlet" }],
+])("Verletzung und Freundschaft im Motor: %s (%s)", (disziplin, _name, einstieg, format) => {
+  it("ohne vm und ohne Stempel bleibt alles wie vorher", async () => {
+    const r = await spiele(einstieg, disziplin, familie.heim.slice(0, 6), 7, format);
+    expect(r.verletzungen).toBeUndefined();
+    expect((r as { begegnungen?: unknown }).begegnungen).toBeUndefined();
+  }, 60000);
+
+  it("genau ein Vorfall je Wurf, Verursacher höchstens 2 m, schwer scheidet aus", async () => {
+    for (const [i, [ab, faktor]] of ([[0.2, 0.5], [0.6, 0.5], [0.4, 0], [0.9, 0]] as const).entries()) {
+      const heim = kader(i, disziplin, faktor, ab);
+      const r = await spiele(einstieg, disziplin, heim, 7 + i, format);
+      expect(r.verletzungen).toHaveLength(1);
+      const v = r.verletzungen![0]!;
+      expect(v.n).toBe(heim[i]!.n);
+      expect(v.raus).toBe(faktor === 0);
+      if (v.von) expect(v.abstandM!).toBeLessThanOrEqual(2);
+    }
+  }, 120000);
+
+  it("Freunde und Rivalen: Begegnungen nur mit Stempel und in der Nähe", async () => {
+    const heim = JSON.parse(JSON.stringify(familie.heim.slice(0, 6))) as Array<Spieler & { bz?: Record<string, number> }>;
+    for (const p of heim) p.bz = Object.fromEntries(familie.gast.map((g) => [g.n, -80]));
+    const ohne = (await spiele(einstieg, disziplin, heim, 7, format)) as Ergebnis & { begegnungen?: Begegnung[] };
+    expect(ohne.begegnungen).toBeUndefined();
+    const mit = (await spiele(einstieg, disziplin, heim, 7, { ...format, sozialBaustein: "neu" })) as Ergebnis & { begegnungen?: Begegnung[] };
+    expect(mit.begegnungen!.length).toBeGreaterThan(0);
+    for (const b of mit.begegnungen!) expect(b.abstandM).toBeLessThanOrEqual(2);
+  }, 60000);
+});

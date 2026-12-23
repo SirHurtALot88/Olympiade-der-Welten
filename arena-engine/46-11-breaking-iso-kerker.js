@@ -344,7 +344,8 @@
     teile.sort((p,s2)=>(p.schlaegt?1:0)-(s2.schlaegt?1:0));
     for(const t of teile){
       t.x=bikX(t.o.a); t.y=bikY(t.o.b);
-      const amGeraet=t.amGeraet=!!am&&!t.schlaegt&&!t.liegt&&!t.o.unterwegs;
+      const vmS=buehneVmAktiv(), vmLage=vmS&&!vmS.raus&&vmS.n===t.u.n?vmPoseAlter(buehneT-vmS.t0):null;
+      const amGeraet=t.amGeraet=!!am&&!t.schlaegt&&!t.liegt&&!t.o.unterwegs&&!vmLage;
       const getroffen=sch&&sch.e.u===t.u&&q>=0.5&&q<1.3;
       if(t.schlaegt&&!t.liegt)t.x+=t.dir*Math.max(-4,stoss*11);
       if(getroffen){ const ab=Math.max(0,1-(q-0.5)/0.8); t.x+=Math.sin(buehneT*75)*3*ab-t.dir*(amGeraet?2:fam==="wucht"?9:sch.e.haelt?2:6)*ab; }
@@ -352,7 +353,8 @@
       const blick=t.o.unterwegs?(t.o.richtung<0?1:3):(t.s?1:3), zuckt=getroffen&&!sch.e.haelt;
       const h=bikHand(t.u,t.dir); t.hoch=(h.hoch||46)*fig; t.hx=t.x+h.dx*fig; t.hy=t.y+h.dy*fig;
       t.mx=t.x; t.my=t.y-t.hoch*0.52;
-      if(t.liegt)bikLiegend(t.u,t.x,t.y,fig,1);
+      if(vmLage){ ctx.save(); ctx.translate(t.x,t.y); ctx.rotate(vmLage.winkel*-t.dir); ctx.scale(1,vmLage.hoehe); ctx.translate(-t.x,-t.y); bikFigur(bikSicht(t.u,blick,false,false,"treffer",0.5),t.x,t.y,fig); ctx.restore(); }
+      else if(t.liegt)bikLiegend(t.u,t.x,t.y,fig,1);
       else if(amGeraet)bikOpferAmGeraet(t,bikFamilie(r),fig,blick,zuckt?"treffer":null,zuckt?Math.min(0.99,(q-0.5)/0.8):0);
       else bikFigur(bikSicht(t.u,blick,t.o.unterwegs,false,zuckt?"treffer":null,zuckt?Math.min(0.99,(q-0.5)/0.8):0),t.x,t.y,fig);
     }
@@ -444,9 +446,27 @@
     }
   }
   // Grosse Einblendungen: Bruch bzw. Aufgabe hat Vorrang, der Wechsel folgt danach. Nie beides zugleich, nie ueber der Zwischentafel.
+  // Schilder an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ueber dem Kopf, nie ueber dem Liegenden).
+  function bikSozSchild(teile){
+    const vm=buehneVmAktiv(), ruf=vm?null:buehneRufAktiv();
+    if(!vm&&!ruf)return;
+    const wer=vm?vm.n:ruf.a, t=teile.find(p=>p.u.n===wer); if(!t)return;
+    const x=t.x, y=t.y-Math.max(96,(t.hoch||90)+34);
+    if(vm){
+      const text=vm.name+(vm.raus?" · ausgeschieden":""), bw=Math.max(150,text.length*8+26);
+      ttFlaeche(x-bw/2,y-22,bw,40,"#ff6058");
+      ttText("VERLETZT",x,y-7,15,"#ff6058","center",true); ttText(text,x,y+11,13,"#ffe3de","center");
+    } else {
+      const bw=Math.max(130,ruf.text.length*7+22), farbe=ruf.w>0?SOZ.farbe.freund:SOZ.farbe.rivale;
+      ttFlaeche(x-bw/2,y-12,bw,24,farbe);
+      ttText(ruf.text,x,y+4,13,farbe,"center",true);
+    }
+  }
   function bikBanner(farben,kurz){
     if(ttTafelSteht())return;
     const oben=44, b=bikSt.bruch, w=bikSt.wechsel;
+    const vm=buehneVmAktiv();
+    if(vm){ ttText("VERLETZT",W/2,oben+30,34,"#ff6058","center",true); ttText(vm.n+" · "+vm.name+(vm.raus?" · scheidet aus":""),W/2,oben+48,14,"#f4e6c4","center"); return; }
     if(b&&buehneT-b.t0>0.25){
       const seit=buehneT-b.t0, k=1+Math.max(0,0.45-(seit-0.25))*0.9;
       ctx.globalAlpha=Math.min(1,(BIK.LIEGT-seit)*3);
@@ -493,7 +513,9 @@
     const vorT=bikSt.letzteT;
     bikEreignisse(L);
     // Kamera: sanft auf den laufenden Platz, bei Bruch naeher (reine Anzeige)
-    const k=bikSt.kam, zx=bikX(bikPlatz(L.r)), zz=bikSt.bruch?BIK.ZOOM+0.04:BIK.ZOOM;
+    // Verletzungs-Moment: die Kamera haelt nah auf das Paar.
+    const vmS=buehneVmAktiv();
+    const k=bikSt.kam, zx=bikX(bikPlatz(L.r)), zz=vmS?1.6:bikSt.bruch?BIK.ZOOM+0.04:BIK.ZOOM;
     const dt=vorT==null||buehneT<vorT||buehneT-vorT>1?1:(buehneT-vorT)*5;
     k.x+=(zx-k.x)*Math.min(1,dt); k.z+=(zz-k.z)*Math.min(1,dt);
     ctx.save();
@@ -506,7 +528,8 @@
     bikBank(L,farben);
     bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
     bikSchilder(L,teile,farben);
-    bikZahlen(L,teile);
+    if(!buehneVmAktiv())bikZahlen(L,teile);
+    bikSozSchild(teile);
     ctx.restore();
     bikTafel(L,farben,kurz);
     bikBanner(farben,kurz);
