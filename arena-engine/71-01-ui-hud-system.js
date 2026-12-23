@@ -821,6 +821,9 @@
   // rechnet der Host mit derselben PP-Kurve wie die Buchung den Live-Impact (gezeigt = gebucht). Reine Anzeige: liest nur,
   // ruft kein rr(), schreibt nichts, haengt keine Felder an Spieler- oder Laeuferobjekte (Fingerabdruck).
   function hudErlebnisStand(){
+    // <hash-aus> Eiskunstlauf: Punkte eines Sprungs erst bei der Landung zeigen (46-14); reine Anzeige
+    if(typeof eisOffen==="function"&&istBuehne(disc)&&eisOffen())return eisMitStand(hudErlebnisStand);
+    // </hash-aus>
     const txt=(id)=>{ const e=document.getElementById(id); return e?(e.textContent||"").trim():""; };
     const kl01=(x)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
     const chassis=istFeldspiel(disc)?"feldspiel":istBuehne(disc)?"buehne":istBahn(disc)?"bahn":"kampf";
