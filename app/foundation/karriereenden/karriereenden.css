@@ -10,7 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(0.55 * var(--spu));
-  height: max(640px, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04))));
   padding: calc(0.5 * var(--spu)) calc(0.9 * var(--spu)) calc(0.7 * var(--spu));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);

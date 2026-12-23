@@ -1351,7 +1351,7 @@ button.bc-chip:hover {
 .foundation-shell.app-shell .foundation-context-banner:not(:has(.foundation-room-chip, .foundation-action-feedback, .foundation-ai-preseason-banner)) {
   height: 1px;
   min-height: 0;
-  margin-bottom: -12px;
+  margin-bottom: -1px;
   padding: 0;
   border: 0;
   overflow: hidden;

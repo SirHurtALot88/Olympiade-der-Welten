@@ -358,9 +358,8 @@
 .ssm-tabelle .ssm-wappen { width: clamp(22px, 2.4vh, 28px); height: clamp(22px, 2.4vh, 28px); }
 @media (min-width: 1101px) {
   /* Sichtprüfung 07.12. (Fund 5): die Seite füllt den Bildschirm unter dem Regieband und scrollt nicht mehr (vorher feste
-     Arbeitshöhe 100vh - 215px: +141 px bei 1920, +151 bei 1710). Abzug: 32 px oben und 48 px unten am App-Rahmen, dazu das
-     Regieband (4,85 * --fb-u, gleiche Formel wie in rahmen.css) und 1 px Rand. */
-  .ssm { --ssm-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px); height: max(600px, calc(100dvh - 81px - var(--ssm-u) * 4.85)); min-height: 0; }
+     Arbeitshöhe 100vh - 215px: +141 px bei 1920, +151 bei 1710). Höhe unter dem gemessenen Kopf (`--fb-seiten-h`, rahmen.css). */
+  .ssm { --ssm-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px); height: max(600px, var(--fb-seiten-h, calc(100dvh - 160px))); min-height: 0; }
   .ssm-arbeit { height: auto; min-height: 0; flex: 1 1 0; }
 }
 /* Ab 2200 px begrenzt die Shell die Inhaltsbreite selbst (~1420 px); ein `zoom` auf .ssm quetschte die Spalten und ist entfallen. */

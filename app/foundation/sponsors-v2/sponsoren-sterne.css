@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  height: max(660px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
   border: 1px solid var(--bc-linie, var(--linie));
   border-radius: var(--bc-r, 0.625rem);
   overflow: hidden;
