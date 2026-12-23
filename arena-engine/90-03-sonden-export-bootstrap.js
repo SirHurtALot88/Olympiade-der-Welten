@@ -811,12 +811,12 @@
       const r=window.__arena.spieleBahn(bd,saat);
       // BEZIEHUNGEN (B2, 15.12.): die echten Koerperkontakte des Zeitfahrens (Rausschub, Lava-Sturz, Anschieben, Hochziehen) als EIGENES Feld `begegnungen` -- nur Nachlese
       // aus dem Kontakt-Protokoll des eben gelaufenen Rennens (`zfKontaktStand().log`, jeder Eintrag steht dort schon mit Abstand in Metern), kein neuer rr()-Wurf, `seiten`/`boxscore`/`wert`
-      // bleiben unberuehrt. Nur Zeitfahren und nur, wenn der Kontakt an war (sonst stuende ein Protokoll eines frueheren Rennens da).
+      // bleiben unberuehrt. Nur Zeitfahren und nur, wenn der Kontakt an war (sonst stuende ein Protokoll eines frueheren Rennens da). Rundfahrt: alle Etappen (61-12, zfRfKontakteFrueher).
       if(r&&typeof BAHN_ART!=="undefined"&&BAHN_ART[bd]&&BAHN_ART[bd].zeitfahren){
-        const kst=zfKontaktStand(), lst=kst&&kst.an?kst.log.filter(e=>e.art==="raus"||e.art==="sturz"||e.art==="anschieben"||e.art==="hilfe").map(e=>({art:e.art,a:e.a,b:e.b,abstandM:e.abstandM})):[];
+        const kst=zfKontaktStand(), lst=kst&&kst.an?zfRfKontakteFrueher.concat(kst.log).filter(e=>e.art==="raus"||e.art==="sturz"||e.art==="anschieben"||e.art==="hilfe").map(e=>({art:e.art,a:e.a,b:e.b,abstandM:e.abstandM})):[];
         if(lst.length)r.begegnungen=lst;
         // KARTEN (16.12.): Gelb, Zeitstrafe, Rot des Schiris (nur mit Schiri, nur dieses Rennen), Namen; die App bucht daraus Karten und Sperren (lib/resolve/schiri-karten.ts)
-        const kar=zfSchiriKartenLesen();
+        const kar=zfRfKartenFrueher.concat(zfSchiriKartenLesen());
         if(kar.length)r.karten=kar;
         // VERLETZUNGEN (64-09): wer sich an welchem Moment verletzt hat, ueber alle Etappen; die Buchung uebernimmt Verursacher und Art
         const vl=zfVmLogLesen(); if(vl.length)r.verletzungen=vl;

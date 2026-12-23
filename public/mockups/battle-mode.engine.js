@@ -36334,7 +36334,7 @@
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
         else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
       }
-      // KUEHNER VERSUCH — PUNKTESIEG!/VERLETZT!-Pops: aus demselben Grund wie der kg/X-
+      // KUEHNER VERSUCH — PUNKTESIEG!-Pops: aus demselben Grund wie der kg/X-
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
       // DUELL: statt "X Punkte" die laufende Vorteils-Anzeige — dieselbe Zahl, die auch
       // fuer wert() zaehlt, damit Anzeige und Messung nie auseinanderlaufen.
@@ -39024,7 +39024,7 @@
   // u.nullwertung lesen und damit das Urteil VOR der Lampe verraten:
   //   1. Der kg/X-Schweber (`schwebe({txt:r.gueltig?r.kg+" kg":"X", _def:!r.gueltig, ...})`) --
   //      zeigt "X" (durchgestrichen/rot, `_def`) sofort bei einem Fehlversuch.
-  //   2/3. Die PUNKTESIEG!/VERLETZT!-Pops.
+  //   2/3. Die PUNKTESIEG!-Pops.
   //   4. Die Ticker-Zeile selbst: `r.ereignis` traegt WOERTLICH "gueltig"/"ungueltig" im Text
   //      ("Reißen, 2. Versuch, 152 kg — gültig"), dazu die KUEHNER-VERSUCH-Ausgangszeilen und
   //      die abschliessende "Zweikampf .../NULLWERTUNG"-Zeile beim 6. Versuch (dieselbe
@@ -39065,7 +39065,6 @@
     schwebe({x:0,y:0,txt:r.gueltig?r.kg+" kg":"X",life:1,
       crit:versuchBig,_def:!r.gueltig,_teilnehmer:u.id});
     if(r.punktesieg)schwebe({x:0,y:0,txt:"PUNKTESIEG!",life:1.3,crit:true,_teilnehmer:u.id});
-    if(r.verletzt)schwebe({x:0,y:0,txt:"VERLETZT!",life:1.3,crit:true,_def:true,_teilnehmer:u.id});
     const scheiterTxt=r.scheiterOrt?(" ("+r.scheiterOrt+" gescheitert)"):"";
     feed(u.side,u.n+" ("+(u.rolle||"Heber")+") — "
       +r.ereignis.replace(r.kg+" kg",zeigeKg+" kg")+scheiterTxt
@@ -39074,8 +39073,6 @@
     if(r.kuehn){
       if(r.punktesieg)
         feed(u.side,"KÜHNER VERSUCH GEGLÜCKT — "+u.n+" wagt mehr als nötig, um zu gewinnen. Punktesieg!",true,undefined,"punktesieg");
-      else if(r.verletzt)
-        feed(u.side,"KÜHNER VERSUCH GESCHEITERT — "+u.n+" verletzt sich beim Wagnis!",true,undefined,"verletzt");
       else
         feed(u.side,"Kühner Versuch von "+u.n+" scheitert knapp.",true,undefined,"knappVorbei");
     }
@@ -52975,13 +52972,13 @@
       // s. dort) statt in Abstaenden zum Fusspunkt — aus demselben Grund: die Stange
       // erreicht in der Phase "hoch" die alte Badge-Hoehe.
       if(zug.r.kuehn){
-        const kuehnTxt=zug.r.verletzt?"⚠ KÜHNER VERSUCH — VERLETZT"
-          :gueltig?"★ KÜHNER VERSUCH — PUNKTESIEG!"
+        // Der Verletzungswurf der Buehne (r.verletzt, 41-04) wirkt nicht im Spielstand (23.12.), deshalb zeigt ihn nichts an: ein solcher Versuch ist einfach misslungen.
+        const kuehnTxt=gueltig?"★ KÜHNER VERSUCH — PUNKTESIEG!"
           :"KÜHNER VERSUCH GESCHEITERT";
         ctx.font="700 12.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.lineWidth=2.5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round";
         ctx.strokeText(kuehnTxt,bx,kuehnZeileY);
-        ctx.fillStyle=zug.r.verletzt?css("--crit"):gueltig?"#f2d75a":css("--crit");
+        ctx.fillStyle=gueltig?"#f2d75a":css("--crit");
         ctx.fillText(kuehnTxt,bx,kuehnZeileY);
       }
     } else {
@@ -68291,6 +68288,9 @@
   const zfRfDauer=[];                      // R3: je abgeschlossener Etappe die Rennuhr (Sim-s) beim Zieleinlauf des Letzten -- nur Messung und Sonde, nie zurueck in die Rechnung
   const zfRfEtappenZeit=[];                // je abgeschlossener Etappe: Map Schluessel -> Zeit dieser Etappe (Sim-s), fuer die Anzeige (R2)
   let zfRfLadePruefen=false, zfRfLadeSeit=null, zfRfVorgeladen=null;   // LADER (18.12.): wartet der Etappenwechsel auf die Welt der naechsten Etappe (nur Anzeige und Wanduhr)
+  // NACHLESE UEBER ALLE ETAPPEN (23.12.): Kontakt-Protokoll (64-06) und Schiri-Karten (61-14) legt jeder Bau neu an; hier stehen die der schon gefahrenen Etappen.
+  // Gelesen nur von spieleBahnMitSupport (90-03), das immer ein frisches Rennen faehrt -- NICHT in zfRfSichern/zfRfZurueck: M.zurueck() laeuft VOR diesem Lesen und wuerfe sie sonst weg.
+  const zfRfKontakteFrueher=[], zfRfKartenFrueher=[];
   let zfRfTafel=null;                      // R2: Etappentafel zwischen zwei Etappen {bis:Wanduhr-s, daten} -- nur Anzeige im Live-Rennen, nie in Mess- oder Endstand-Laeufen (stumm)
   const zfRfSchluessel=(u)=>u.seite+"|"+u.n;
   const ZF_RF_TYPEN=Object.freeze({klassisch:1,flach:1,bergig:1,kopfstein:1,dirt:1});
@@ -68316,6 +68316,7 @@
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0;
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
@@ -68323,7 +68324,7 @@
     zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:zfKaFlag||!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");   // die echte Karte schliesst die echte Naehe ein (Kontakte in Metern derselben Karte)
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; }
+  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -68358,6 +68359,7 @@
     if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
+    zfRfKontakteFrueher.push(...zfKontaktStand().log); zfRfKartenFrueher.push(...zfSchiriKartenLesen());   // vor dem Bau: danach sind beide Listen leer
     zfRfIdx++; zfRfUebergang=true;
     bauSpurt(zfRfSaatEtappe(zfRfIdx));
     if(tafel){ tafel.naechste=zfRfEtappenInfo(zfRfIdx); zfRfTafel={bis:zfRfJetzt()+ZF_RF_TAFEL_S,daten:tafel}; zfRfLadePruefen=true; zfRfLadeSeit=null; }   // LADER: nach der Tafel haelt der Start, bis die Welt der naechsten Etappe steht (zfRfLadeHalt)
@@ -85469,7 +85471,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const kh=zfKontaktHalt();
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice();
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice(); aus.schiriKarten=zfSchiriKartenLesen();
     } finally {
       stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
@@ -90864,7 +90866,6 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     letzterVersuch:"LETZTER VERSUCH",
     kuehnerVersuch:"KÜHNER VERSUCH",
     punktesieg:"PUNKTESIEG",
-    verletzt:"VERLETZT",
     knappVorbei:"KNAPP VORBEI",
     zweikampf:"ZWEIKAMPF",
     nullwertung:"NULLWERTUNG",
@@ -110523,12 +110524,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const r=window.__arena.spieleBahn(bd,saat);
       // BEZIEHUNGEN (B2, 15.12.): die echten Koerperkontakte des Zeitfahrens (Rausschub, Lava-Sturz, Anschieben, Hochziehen) als EIGENES Feld `begegnungen` -- nur Nachlese
       // aus dem Kontakt-Protokoll des eben gelaufenen Rennens (`zfKontaktStand().log`, jeder Eintrag steht dort schon mit Abstand in Metern), kein neuer rr()-Wurf, `seiten`/`boxscore`/`wert`
-      // bleiben unberuehrt. Nur Zeitfahren und nur, wenn der Kontakt an war (sonst stuende ein Protokoll eines frueheren Rennens da).
+      // bleiben unberuehrt. Nur Zeitfahren und nur, wenn der Kontakt an war (sonst stuende ein Protokoll eines frueheren Rennens da). Rundfahrt: alle Etappen (61-12, zfRfKontakteFrueher).
       if(r&&typeof BAHN_ART!=="undefined"&&BAHN_ART[bd]&&BAHN_ART[bd].zeitfahren){
-        const kst=zfKontaktStand(), lst=kst&&kst.an?kst.log.filter(e=>e.art==="raus"||e.art==="sturz"||e.art==="anschieben"||e.art==="hilfe").map(e=>({art:e.art,a:e.a,b:e.b,abstandM:e.abstandM})):[];
+        const kst=zfKontaktStand(), lst=kst&&kst.an?zfRfKontakteFrueher.concat(kst.log).filter(e=>e.art==="raus"||e.art==="sturz"||e.art==="anschieben"||e.art==="hilfe").map(e=>({art:e.art,a:e.a,b:e.b,abstandM:e.abstandM})):[];
         if(lst.length)r.begegnungen=lst;
         // KARTEN (16.12.): Gelb, Zeitstrafe, Rot des Schiris (nur mit Schiri, nur dieses Rennen), Namen; die App bucht daraus Karten und Sperren (lib/resolve/schiri-karten.ts)
-        const kar=zfSchiriKartenLesen();
+        const kar=zfRfKartenFrueher.concat(zfSchiriKartenLesen());
         if(kar.length)r.karten=kar;
         // VERLETZUNGEN (64-09): wer sich an welchem Moment verletzt hat, ueber alle Etappen; die Buchung uebernimmt Verursacher und Art
         const vl=zfVmLogLesen(); if(vl.length)r.verletzungen=vl;

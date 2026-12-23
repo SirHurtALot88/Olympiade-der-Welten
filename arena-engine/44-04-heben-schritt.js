@@ -144,7 +144,7 @@
   // u.nullwertung lesen und damit das Urteil VOR der Lampe verraten:
   //   1. Der kg/X-Schweber (`schwebe({txt:r.gueltig?r.kg+" kg":"X", _def:!r.gueltig, ...})`) --
   //      zeigt "X" (durchgestrichen/rot, `_def`) sofort bei einem Fehlversuch.
-  //   2/3. Die PUNKTESIEG!/VERLETZT!-Pops.
+  //   2/3. Die PUNKTESIEG!-Pops.
   //   4. Die Ticker-Zeile selbst: `r.ereignis` traegt WOERTLICH "gueltig"/"ungueltig" im Text
   //      ("Reißen, 2. Versuch, 152 kg — gültig"), dazu die KUEHNER-VERSUCH-Ausgangszeilen und
   //      die abschliessende "Zweikampf .../NULLWERTUNG"-Zeile beim 6. Versuch (dieselbe
@@ -185,7 +185,6 @@
     schwebe({x:0,y:0,txt:r.gueltig?r.kg+" kg":"X",life:1,
       crit:versuchBig,_def:!r.gueltig,_teilnehmer:u.id});
     if(r.punktesieg)schwebe({x:0,y:0,txt:"PUNKTESIEG!",life:1.3,crit:true,_teilnehmer:u.id});
-    if(r.verletzt)schwebe({x:0,y:0,txt:"VERLETZT!",life:1.3,crit:true,_def:true,_teilnehmer:u.id});
     const scheiterTxt=r.scheiterOrt?(" ("+r.scheiterOrt+" gescheitert)"):"";
     feed(u.side,u.n+" ("+(u.rolle||"Heber")+") — "
       +r.ereignis.replace(r.kg+" kg",zeigeKg+" kg")+scheiterTxt
@@ -194,8 +193,6 @@
     if(r.kuehn){
       if(r.punktesieg)
         feed(u.side,"KÜHNER VERSUCH GEGLÜCKT — "+u.n+" wagt mehr als nötig, um zu gewinnen. Punktesieg!",true,undefined,"punktesieg");
-      else if(r.verletzt)
-        feed(u.side,"KÜHNER VERSUCH GESCHEITERT — "+u.n+" verletzt sich beim Wagnis!",true,undefined,"verletzt");
       else
         feed(u.side,"Kühner Versuch von "+u.n+" scheitert knapp.",true,undefined,"knappVorbei");
     }

@@ -1447,7 +1447,6 @@
     letzterVersuch:"LETZTER VERSUCH",
     kuehnerVersuch:"KÜHNER VERSUCH",
     punktesieg:"PUNKTESIEG",
-    verletzt:"VERLETZT",
     knappVorbei:"KNAPP VORBEI",
     zweikampf:"ZWEIKAMPF",
     nullwertung:"NULLWERTUNG",
