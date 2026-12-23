@@ -33,7 +33,7 @@ Wörtlich: „Scouting kann das Potential niemals vollständig aufdecken, ein bi
 
 „Wenn ich einmal ein Spiel starte und bei denselben Personen steht immer 40 bis 60 … irgendwann weiß ich ja, was die haben. … es muss schon eine gewisse Variation drin bleiben, damit man auch diese Hit-or-Miss-Sachen hat.“
 
-- Beim Anlegen zieht das Spiel eine Zufallssaat. Sie geht in jeden Lage-Schlüssel ein (`mitSpannenSaat`): Eignung, Stärke, Potenzial, Achsen, Attribute, Aufdeck-Reihenfolge, Marktwert-Spanne, Schätzung der KI, Irrtum der Scout-Note.
+- Beim Anlegen bekommt das Spiel eine eigene Saat (aus seiner saveId, die je neuem Spiel Zufall enthält). Sie geht in jeden Lage-Schlüssel ein (`mitSpannenSaat`): Eignung, Stärke, Potenzial, Achsen, Attribute, Aufdeck-Reihenfolge, Marktwert-Spanne, Schätzung der KI, Irrtum der Scout-Note.
 - Innerhalb eines Spiels fest. Breiten und Gleichverteilung bleiben. Neue Lage-Schlüssel immer durch `mitSpannenSaat` führen.
 - Nur neue Spiele, Rückweg `OLY_SPANNEN_SAAT=alt`.
 
