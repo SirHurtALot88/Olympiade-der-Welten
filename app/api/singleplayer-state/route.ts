@@ -48,7 +48,9 @@ import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/spon
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { createSchnellstartSave } from "@/lib/game/new-game-setup-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
+import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson } from "@/lib/persistence/foundation-browser-state-cache";
@@ -506,6 +508,12 @@ export async function PUT(request: Request) {
     : body.skipMaterializeIfUnchanged === false
       ? withPersistedSeasonDerivations(nextGameState)
       : prepareGameStateForPersistence(existing.gameState, nextGameState);
+  // Ein Hintergrundlauf rechnet gerade auf diesem Stand (`lib/persistence/schreibsperre.ts`): abweisen, nicht als Serverfehler melden.
+  // Direkt vor dem Speichern und ohne `await` dazwischen, damit die Sperre nicht zwischen Pruefung und Schreiben fallen kann.
+  const sperrgrund = schreibsperreGrund(body.saveId);
+  if (sperrgrund) {
+    return NextResponse.json({ error: "save_locked", message: sperrgrund }, { status: 409 });
+  }
   const save = persistence.saveSingleplayerState(body.saveId, preparedGameState);
 
   return NextResponse.json({
@@ -518,7 +526,18 @@ export async function PUT(request: Request) {
   });
 }
 
+/** Ein gesperrter Spielstand (Hintergrundlauf, `lib/persistence/schreibsperre.ts`) ist ein Konflikt (409), kein Serverfehler. */
 export async function POST(request: Request) {
+  try {
+    return await bearbeitePost(request);
+  } catch (error) {
+    const koopKonflikt = istKoopSchreibkonflikt(error) ? koopSchreibkonfliktAntwort(error) : null;
+    if (koopKonflikt) return koopKonflikt;
+    throw error;
+  }
+}
+
+async function bearbeitePost(request: Request) {
   const { searchParams } = new URL(request.url);
   const source = searchParams.get("source")?.trim();
   const saveMode = normalizeFoundationSaveMode(searchParams.get("saveMode")?.trim());

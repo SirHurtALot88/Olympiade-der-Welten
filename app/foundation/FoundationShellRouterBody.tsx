@@ -33,6 +33,7 @@ import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vors
 import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
+import { SaisonstartFortschritt } from "@/app/foundation/saisonstart/SaisonstartFortschritt";
 import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -359,10 +360,6 @@ const FOUNDATION_BUSY_NOTICES: Record<string, { title: string; detail: string } 
     title: "Season-Wechsel wird gestartet",
     detail: "Saisonabschluss wird vorbereitet.",
   },
-  "preseason-next-season-setup": {
-    title: "Neue Saison wird aufgesetzt",
-    detail: "Spielplan, Kader und Ausgangslage werden erzeugt.",
-  },
   "whole-season-dryrun": {
     title: "Saison wird durchsimuliert",
     detail: "Alle Spieltage werden probeweise gerechnet.",
@@ -630,6 +627,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   runContractRenewalAction,
   runPreSeasonWorkflowPreview,
   runPreSeasonNextSeasonSetup,
+  reloadAfterMarketRosterApply,
+  runAiPreseasonBackground,
+  aiPreseasonBusy,
   runSeasonTransition,
   runFoundationCommand,
   savePlayerGeneratorDrafts,
@@ -1195,6 +1195,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <strong>{persistenceError ?? saveSyncError}</strong>
         </div>
       ) : null}
+      {/* „Neue Saison starten": Schritte sichtbar, auch nach Neuladen, solange die KI-Klubs rechnen. */}
+      <SaisonstartFortschritt
+        saveId={activeSaveId}
+        seasonId={gameState.season.id}
+        anstoss={aiPreseasonBusy}
+        onFertig={reloadAfterMarketRosterApply}
+        onErneut={runAiPreseasonBackground}
+      />
       {ligaDraftTor.hinweis ? (
         // 19.11.: statt „Liga wird erstellt …“ der Draft-Hinweis — überall sichtbar, mit Rückweg und der Startwahl.
         <DraftHinweis
