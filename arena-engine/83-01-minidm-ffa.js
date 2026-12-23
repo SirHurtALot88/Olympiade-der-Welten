@@ -236,7 +236,7 @@
     const kanal=kanalMit(dvGrund), weg=kanalMit(dvWeg);
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
-    return {
+    return krMerke({
       side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       // Kanalwerte (fertig gerechnet, damit die Runde nur noch wuerfelt)
       stand0, stand:stand0,
@@ -262,7 +262,7 @@
       raus:false, rausTakt:null, rausArt:null, angeschlagen:false, wert:0, letzterAngreifer:null,
       st:{treffer:0, schlaege:0, wucht:0, finishes:0, kos:0, ueberstanden:0, schwachstellen:0,
           ausgewichen:0, buendnisse:0, beute:0, bruch:null}
-    };
+    },p);
   }
 
   // Wie viel einer aus einem Zweckbuendnis macht: 1 = Mitte, 0 = gar nichts, hoechstens 2.
@@ -276,7 +276,10 @@
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
     // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
-    if(neu)kzwStartMiniDm(kaempfer,duell);
+    // KAMPF-ROLLEN (23.12., 82-06): nur auf der neuen Kampf-Regel (mit Orten) und nur mit Stempel.
+    const rollenAn=!!neu&&krAktiv();
+    if(rollenAn)krMiniDmStart(kaempfer,duell);
+    else if(neu)kzwStartMiniDm(kaempfer,duell);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
     const stehend=()=>kaempfer.filter(k=>!k.raus);
@@ -322,7 +325,7 @@
             // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
             const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
             if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
-            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach)); if(schwach)A.st.schwachstellen++; }
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?krZusatz(A):null)); if(schwach)A.st.schwachstellen++; }
           }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
@@ -337,7 +340,8 @@
       }
       // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
       if(neu){
-        kzwBewegen("mini-dm",angriffe,kaempfer);
+        if(rollenAn)krMiniDmBewegen(angriffe,kaempfer);
+        else kzwBewegen("mini-dm",angriffe,kaempfer);
         for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
       }
       // 3) POSITIONIERUNG (Intelligence): wer von mindestens zwei zugleich angegangen wird,
@@ -435,7 +439,7 @@
       for(const k of vorn)if(!k.raus)k.wert+=P.wertung.takt;
       takte.push({t, ereignisse, stand:kaempfer.map(k=>neu
         ?({side:k.side, stand:Math.round(k.stand), max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen,
-           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel})
+           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, ...(rollenAn?{rolle:krRolle(k)}:{})})
         :({side:k.side, stand:Math.round(k.stand),
         max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen, wert:+k.wert.toFixed(1)})),
         pakt:pakt?{...pakt}:null});
@@ -530,7 +534,7 @@
       rundenPlatz:platz[i], rundenPunkte:punkte[i], hp:Math.round(Math.max(0,k.stand)),
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
-      st:{...k.st, wucht:+k.st.wucht.toFixed(1)}}));
+      st:{...k.st, wucht:+k.st.wucht.toFixed(1)}, ...(neu&&krAktiv()?{rolle:krRolle(k)}:{})}));
     return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
   }
 
@@ -664,9 +668,10 @@
     const opt=optionen||{};
     if(opt.formSaat!=null)mdffaFormkartenFuer(vierTeams,normalisiereSaat(opt.formSaat));
     // GESPIELTE FORMKARTE (18.11.): die `form` aus `platzJeTeam` fuer die Dauer des Events, s. FORM_POD.
-    const formPodVorher=FORM_POD, mdffaBasis=MDFFA;
+    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF;
+    if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN: vom Runner aus dem Saison-Stempel
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
-    try{
+    try{ try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
     // KAMPF-REGEL (28.11.): `opt.kampf` ("alt"|"neu", vom Runner aus dem Saison-Stempel) vor Messhebel/Umschlag.
     const kampfNeu=opt.kampf!=null?opt.kampf!=="alt":kampfZwNeu();
@@ -728,6 +733,7 @@
       }))
     };
     } finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }
+    } finally { KR_LAUF=krVorher; }
   }
 
   // DAS FINALE (01.12., Dauer-Regel "neu2"). Die besten zwei Teams nach den Rollenrunden schicken je EINEN Kaempfer: den mit der hoechsten Mini-DM-Eignung unter
