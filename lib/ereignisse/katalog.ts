@@ -3,7 +3,8 @@
  * Jede Vorlage findet ihren Anlass im Spielstand (`finde`) und baut daraus den Brief (`baue`). Rein: kein Zufall ausser der festen Saat.
  *
  * Abweichungen vom Katalog (im PR genannt): W01/W02 bieten nur Antworten mit vorhandenen Hebeln (es gibt keinen Marketing- oder Notreserve-Regler
- * fuer den Manager); bei T06 entfaellt „ein offener Streit endet“.
+ * fuer den Manager); bei T06 endet mit der Mannschaftsfahrt der schlimmste offene Streit
+ * (lib/ereignisse/streit.ts).
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type Wichtigkeit } from "@/lib/ereignisse/charakter";
@@ -15,6 +16,9 @@ import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { LIGA_WELT_VORLAGEN } from "@/lib/ereignisse/katalog-liga-welt";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { streitEndeFolgen } from "@/lib/ereignisse/streit";
+import { TEAM_VORLAGEN } from "@/lib/ereignisse/katalog-team";
+import { TEAM_VORLAGEN_2 } from "@/lib/ereignisse/katalog-team2";
 import type { EreignisAbsender, EreignisArt, EreignisEbene, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 
 export { aufgestelltAm, ergebnisseAm, kader, moralVon, saat, teamName, type KaderSpieler } from "@/lib/ereignisse/helfer";
@@ -213,8 +217,9 @@ const T05: EreignisVorlage = {
           ],
         },
         { id: "fokus", label: "Fokus halten", detail: `Nur ${kapitaen.name} darf ein paar Worte sagen.`, folgen: [moralFolge(gameState, teamId, kapitaen, "rede")] },
+        { id: "warten", label: "Nicht antworten", detail: "Die Kabine wartet vergeblich auf ein Ja.", folgen: [{ art: "moral", spielerIds: k.map((p) => p.id), punkte: -1, wer: "Kader", grund: "bekommt keine Antwort" }] },
       ],
-      standardOptionId: "fokus",
+      standardOptionId: "warten",
     };
   },
 };
@@ -236,9 +241,9 @@ const T06: EreignisVorlage = {
     ];
     const laenge = gameState.season.matchdayIds?.length || 20;
     if (Math.abs(spieltag - (laenge / 2 + 1)) <= 1) {
-      optionen.push({ id: "fahrt", label: "Mannschaftsfahrt", detail: "Drei Tage raus aus allem. Geht nur zur Saisonmitte.", geste: "teamabend", folgen: [{ art: "kasse", betrag: 2, an: STADT }, { art: "moral", spielerIds: alle, punkte: 6, wer: "Kader" }] });
+      optionen.push({ id: "fahrt", label: "Mannschaftsfahrt", detail: "Drei Tage raus aus allem. Geht nur zur Saisonmitte.", geste: "teamabend", folgen: [{ art: "kasse", betrag: 2, an: STADT }, { art: "moral", spielerIds: alle, punkte: 6, wer: "Kader" }, ...streitEndeFolgen(gameState, k)] });
     }
-    optionen.push({ id: "nichts", label: "Nichts tun", detail: "Ihr macht weiter wie bisher.", folgen: [] });
+    optionen.push({ id: "nichts", label: "Nichts tun", detail: "Ihr macht weiter wie bisher.", folgen: [{ art: "moral", spielerIds: alle, punkte: -1, wer: "Kader", grund: "fühlt sich alleingelassen" }] });
     return {
       titel: "Die Stimmung ist im Keller",
       text: [
@@ -437,5 +442,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

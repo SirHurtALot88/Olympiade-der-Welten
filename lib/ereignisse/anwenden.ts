@@ -2,7 +2,7 @@
  * EREIGNISSE: Antworten anwenden. EINE Funktion fuer Mensch, KI und Frist, damit „gezeigt = gebucht“ gilt:
  * die Anzeige liest `wirkungFuer`, die Buchung schreibt genau diese Liste ins Ereignisbuch.
  * Jeder Geldbetrag wird genau einmal gebucht: ein beantworteter Eintrag nimmt keine zweite Antwort an.
- * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage).
+ * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage, Beziehung, Kapitaen).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -87,7 +87,7 @@ export function istBezahlbar(gameState: GameState, teamId: string, option: Ereig
   return option.zwang === true || kosten <= 0 || (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) >= kosten;
 }
 
-function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): GameState {
+export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): GameState {
   let stand = gameState;
   for (const f of folgen) {
     if (f.art === "kasse") {
@@ -122,6 +122,20 @@ function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: Ere
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
       for (const id of f.spielerIds) stand = merke({ gameState: stand, ownerId, art: "spieler", id });
+    } else if (f.art === "training") {
+      const ids = new Set(f.spielerIds);
+      stand = { ...stand, players: stand.players.map((p) => (ids.has(p.id) ? { ...p, trainingMode: f.modus } : p)) };
+    } else if (f.art === "zustand") {
+      const alle = stand.seasonState.teamFacilities;
+      const bestand = alle?.[eintrag.teamId];
+      const gebaeude = bestand?.facilities?.[f.facilityId];
+      if (alle && bestand && gebaeude) {
+        const conditionPct = rund(Math.min(100, Math.max(0, (gebaeude.conditionPct ?? 100) + f.punkte)));
+        // Abgesperrt wie ein ausgefallenes Gebaeude: die Reparatur (oder das Saisonende) macht es wieder auf.
+        const gesperrt = f.sperren ? { enabled: false, disabledReason: "facility_disabled" } : {};
+        const facilities = { ...bestand.facilities, [f.facilityId]: { ...gebaeude, conditionPct, ...gesperrt } };
+        stand = { ...stand, seasonState: { ...stand.seasonState, teamFacilities: { ...alle, [eintrag.teamId]: { ...bestand, facilities } } } };
+      }
     } else if (f.art === "vormerken") {
       stand = setzeAufListe(stand, eintrag, f.spielerId);
     }
@@ -179,8 +193,10 @@ export function beantworteEreignis(
   }
   const wirkung = wirkungFuer(gameState, eintrag, option);
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
+  const wetteFolge = wirkung.find((f) => f.art === "wette");
   const beantwortet: EreignisEintrag = {
     ...eintrag,
+    ...(wetteFolge && wetteFolge.art === "wette" ? { wette: { ...wetteFolge.wette, status: "offen" as const } } : {}),
     antwort: { optionId: option.id, von: input.von, spieltag, wirkung, ...(option.geste ? { geste: option.geste } : {}) },
     ...(zusageFolge && zusageFolge.art === "zusage"
       ? {

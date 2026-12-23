@@ -100,8 +100,19 @@ Weitere Welt-Meldungen und die Besten der Halbserie in `lib/ereignisse/katalog-w
 
 W17, W19 und W20 sind nicht gebaut (keine Daten). L12, L18, W01, W02 und W04 stehen in `katalog.ts`.
 
+## Team-Ereignisse (`katalog-team.ts`, `takt-team.ts`)
+
+Gebaut: T01, T02, T03, T05 bis T12, T15, T17 bis T20, T22, T23, T25 bis T30 (zweiter Teil in `katalog-team2.ts`, Abweichungen vom Katalog im Dateikopf). Nicht gebaut: T24 (hängt an S01) und die gelben T04, T13, T14, T16, T21, T31. Die Zahl der Briefe bleibt gleich, nur die Auswahl wird breiter. T11, T20 und T30 sind Berichte und ersetzen nur die ruhige Woche.
+
+- **Vorrang:** dringende Anlässe (Kapitän fällt aus, Liebling verkauft, Vorstand, Kapitän in der Kritik, Stimmung im Keller) gehen vor, der Rest wechselt je Klub. „Eine ruhige Woche“ wartet bis zu zwei Spieltage auf einen echten Anlass.
+- **Versprechen ohne Einsätze** (`wette`): Rang bis Spieltag 15 (gehalten Vertrauen +0,2, gebrochen −0,5) oder ein Neuzugang bis Spieltag X (gebrochen Fans −4 %).
+- **KI:** wählt nach dem Charakter ihres Sportchefs (`gmGewichte`), zahlt erst ab 20 C Kasse. Delegierte Manager nie mit Geld, Versprechen oder Kapitänswechsel.
+- **Ohne Antwort ist nie die beste Wahl** (22.12., Test in `tests/ereignisse-team.test.ts`): die Standardantwort hat immer eine bessere Antwort ohne Geld neben sich.
+- **Ersatz versprochen (T18):** zählt nur ein Neuzugang, dessen „Stärke heute“ höchstens 5 Punkte unter dem Verkauften liegt.
+- **Kapitänswechsel** aus einem Brief ist der echte Wechsel mit seinem Moralpreis, höchstens einer je Saison.
+
 ## Wo was liegt
 
-`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
+`lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch, Lesehelfer in `helfer.ts`), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
 
 Neues Ereignis: eine Vorlage in `lib/ereignisse/katalog.ts`, dann in `takt.ts` in den Platz eintragen.

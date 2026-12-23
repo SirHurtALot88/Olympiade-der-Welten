@@ -49,7 +49,21 @@ export type EreignisFolge =
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
   /** Versprechen „bleibt auch naechste Saison“: abgerechnet am ersten Spieltag der neuen Saison (lib/ereignisse/takt-spieler.ts). */
   | { art: "bleibt"; spielerId: string; wer: string; gebrochen: number; fans: number }
-  | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe);
+  /** Trainingsmodus dieser Spieler umstellen (wie im Training von Hand, jederzeit wieder aenderbar). */
+  | { art: "training"; spielerIds: string[]; modus: "leicht" | "mittel"; wer: string }
+  /** Zustand eines Gebaeudes, `punkte` auf 0 bis 100. */
+  | { art: "zustand"; facilityId: string; punkte: number; sperren?: boolean; wer: string }
+  | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe)
+  /** Versprechen, das nicht an Einsaetzen haengt. `satz` = fertige Zeile am Brief, beim Zustellen geschrieben. */
+  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string };
+
+/**
+ * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).
+ * `kauf`: bis dahin ein neuer Spieler (gebrochen in Fans-Prozent).
+ */
+export type EreignisWetteVorgabe = { art: "rang" | "kauf"; bisSpieltag: number; zielRang?: number; kaeufeVorher?: number; minStaerke?: number; gehalten: number; gebrochen: number };
+
+export type EreignisWette = EreignisWetteVorgabe & { status: "offen" | "gehalten" | "gebrochen"; geschlossenSpieltag?: number };
 
 export type EreignisOption = {
   id: string;
@@ -114,6 +128,7 @@ export type EreignisEintrag = {
   zurueck?: number;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
+  wette?: EreignisWette | null;
 };
 
 export type EreignisBuch = {
