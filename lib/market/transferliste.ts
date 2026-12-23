@@ -247,4 +247,9 @@ export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
   "letztes-jahr": "Nur noch eine Saison Vertrag, der Spieler gehört nicht zum Kern.",
   fehlkauf: "Fehlkauf: er sitzt draußen oder kostet mehr, als er leistet.",
+  leistung: "Der Klub ist mit der Leistung nicht zufrieden.",
+  gehalt: "Dem Klub ist er für das, was er bringt, zu teuer.",
+  geld: "Der Klub braucht Geld.",
+  "hoch-im-kurs": "Der Spieler steht gerade hoch im Kurs, der Klub verlangt entsprechend.",
+  ersatz: "Der Klub will Platz für einen Zugang schaffen.",
 };
