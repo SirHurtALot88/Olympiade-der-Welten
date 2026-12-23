@@ -26,6 +26,7 @@ describe("ordnerOf (Chris' Ordnerstruktur)", () => {
   it("Secret-Monster, farbige Monster, normale Monster, Zauber/Fallen", () => {
     expect(ordnerOf("Secret Rare", "Effekt")).toBe(ORDNER.secretMonster);
     expect(ordnerOf("Ultra Rare", "Synchro")).toBe(ORDNER.farbig);
+    expect(ordnerOf("Secret Rare", "Synchro")).toBe(ORDNER.farbig);
     expect(ordnerOf("Ultra Rare", "Effekt")).toBe(ORDNER.monster);
     expect(ordnerOf("Common", "Normal")).toBe(ORDNER.monster);
     expect(ordnerOf("Secret Rare", "Falle")).toBe(ORDNER.zf);

@@ -7,7 +7,7 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { eur, loadOrder, pct } from "@/lib/orders/view";
-import { ordnerNummer, sortiereNachOrdner } from "@/lib/orders/ordnerSort";
+import { ordnerNummer, ordnerUeberschrift, sortiereNachOrdner } from "@/lib/orders/ordnerSort";
 import { REGEL_UST } from "@/lib/tax/regime";
 import { loadRadar } from "@/lib/reorder/load";
 
@@ -58,9 +58,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {(() => {
             let letzter: string | null | undefined;
             return sortiereNachOrdner(o.items).map((i, n) => {
-              const nr = ordnerNummer(i.ordner);
-              const kopf = n === 0 || i.ordner !== letzter ? (nr ? `Ordner ${nr}` : "Ordner unbekannt") : null;
-              letzter = i.ordner;
+              const kopfText = ordnerUeberschrift(i);
+              const kopf = kopfText !== letzter ? kopfText : null;
+              letzter = kopfText;
               const ekText = i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}` : "EK fehlt";
               const ekHinweis = i.ek === null ? "" : i.ekEstimated ? "Marktwert" : i.ekManual ? "von Hand" : i.ekFifo ? (i.ekFifoGeschaetzt ? "FIFO, geschätzt" : "") : "";
               const reorderLabel = i.reorderedAt ? `bestellt ${dayFmt.format(new Date(i.reorderedAt))}${i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}` : null;
@@ -82,7 +82,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     </span>
                     <br />
                     <span className="s">
-                      {ekText}
+                      <b>{i.pack ? "3er-Pack" : ordnerNummer(i.ordner) ? `Ordner ${ordnerNummer(i.ordner)}` : "Ordner ?"}</b> · {ekText}
                       {ekHinweis ? ` (${ekHinweis})` : ""}
                       {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                       {i.verdict && <span className={`bst-pill ${i.verdict.answer === "ja" ? "warn" : i.verdict.answer === "unklar" ? "mkt" : ""}`} style={{ marginLeft: 8 }}>{i.verdict.label}</span>}

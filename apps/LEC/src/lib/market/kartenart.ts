@@ -59,7 +59,8 @@ export function ordnerOf(rarity: string | null, art: Kartenart | null): Ordner |
   if (rarity && HOCH.test(rarity)) return ORDNER.hoch;
   if (art === "Zauber" || art === "Falle") return ORDNER.zf;
   if (!art) return null;
-  if (rarity && SECRET.test(rarity)) return ORDNER.secretMonster;
+  // Farbe geht vor (Chris 23.12.): ein Secret-Synchro liegt im Extra-Deck-Ordner, nicht bei den Secrets. Die hohen Seltenheiten bleiben in Ordner 1 (Kontrolle am Ordnerfoto-Bestand).
   if (FARBIG.includes(art)) return ORDNER.farbig;
+  if (rarity && SECRET.test(rarity)) return ORDNER.secretMonster;
   return ORDNER.monster;
 }
