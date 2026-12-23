@@ -26,6 +26,7 @@ import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { apronKontext, type ApronKontext } from "@/lib/market/apron-warnung";
 import { MINDESTKADER_AUSNAHME_MW_MAX, mindestkaderAusnahmeAktivFuer, mindestkaderZielFuer } from "@/lib/resolve/mindestkader-ausnahme";
 import { baueDraftBudgetAnsicht, type LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
+import { anzeigeBudgetStand, draftKasseAus, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 
 export type LigaDraftSpielerKarte = {
@@ -204,6 +205,8 @@ export type LigaDraftAnsicht = {
     budget: LigaDraftBudgetAnsicht | null;
     /** Gehaltstopf des Vorstands (19.12., Chris: „wie viel Gehalt noch frei ist“): Jahresgehalt gesamt, schon vergeben, frei. Auch in Saison 1 gerechnet (dort sperrt er nicht). */
     gehaltTopf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
+    /** Startdraft mit EINER Kasse fuer Abloesen und Gehalt ueber dem Sockel (sonst `null`), s. `draft-kassen-anzeige`. */
+    gemeinsameKasse: DraftKasse | null;
     /** DRAFT_GEHALT_BODEN (22.12.): Gehaltsbudget, das nach dem Draft gilt (mindestens die Gehaelter von heute); `null`, wenn die Regel nicht gilt. */
     gehaltNachDraft?: number | null;
     /** Stand für die Apron-Warnung (Linien im Draft mindestens am Referenzgehalt); `null` ohne Linien. */
@@ -392,7 +395,9 @@ export function baueLigaDraftAnsicht(input: {
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
     const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
     const transferFrei = rahmen.gedeckelt && Number.isFinite(rahmen.abloeseFrei) ? Math.round(Math.max(0, rahmen.abloeseFrei) * 100) / 100 : null;
-    const budget = rahmen.gedeckelt ? baueDraftBudgetAnsicht(rahmen.stand) : null;
+    // Gezeigt wird der Anzeige-Stand (ohne den Sperrwert im Gehaltstopf); gesperrt wird weiter mit `rahmen`.
+    const zeige = anzeigeBudgetStand(gameState, rahmen.stand);
+    const budget = rahmen.gedeckelt ? baueDraftBudgetAnsicht(zeige) : null;
     const billigster = pool.reduce(
       (min, spieler) => Math.min(min, preisWertFuer(gameState, spieler)),
       Number.POSITIVE_INFINITY,
@@ -432,11 +437,12 @@ export function baueLigaDraftAnsicht(input: {
       budget: budget && transferFrei != null ? { ...budget, transfer: { ...budget.transfer, frei: transferFrei } } : budget,
       gehaltNachDraft: gehaltsbudgetNachDraft(gameState, teamId),
       gehaltTopf: {
-        gesamt: Math.round(rahmen.stand.gehalt.gesamt * 100) / 100,
-        ausgegeben: Math.round(rahmen.stand.gehalt.ausgegeben * 100) / 100,
-        frei: Math.round(Math.max(0, rahmen.stand.gehalt.frei) * 100) / 100,
+        gesamt: Math.round(zeige.gehalt.gesamt * 100) / 100,
+        ausgegeben: Math.round(zeige.gehalt.ausgegeben * 100) / 100,
+        frei: Math.round(Math.max(0, zeige.gehalt.frei) * 100) / 100,
         gedeckelt: rahmen.gedeckelt,
       },
+      gemeinsameKasse: draftKasseAus(gameState, rahmen.stand),
       apron: apronKontext(gameState, teamId),
       maxAbloese:
         Math.round(

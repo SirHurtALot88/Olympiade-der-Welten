@@ -45,6 +45,11 @@ export function berechneAnzeigeBudgetStand(gameState: GameState, teamId: string)
   return anzeigeBudgetStand(gameState, berechneVorstandBudgetStand(gameState, teamId));
 }
 
+/** So viel eines neuen Gehalts muss die gemeinsame Kasse tragen (der Teil ueber dem Sockel, ohne Apron-Abgabe). */
+export function draftKasseMehr(kasse: DraftKasse, gehaltBisher: number, gehalt: number): number {
+  return r2(Math.max(0, gehaltBisher + gehalt - kasse.sockel) - Math.max(0, gehaltBisher - kasse.sockel));
+}
+
 /** Der eine Satz unter den Toepfen. `c` formatiert einen Betrag samt „C“. */
 export function draftKasseSatz(kasse: DraftKasse, c: (v: number) => string): string {
   return `Im Startdraft zahlst du Ablösen und hohe Gehälter aus derselben Kasse: zusammen höchstens ${c(kasse.frei)}.`;

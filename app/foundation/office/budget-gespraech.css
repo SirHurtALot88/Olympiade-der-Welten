@@ -173,6 +173,7 @@
 .bgs .leg span::before{content:"";display:inline-block;width:calc(.6 * var(--bgu));height:calc(.6 * var(--bgu));border-radius:2px;margin-right:calc(.3 * var(--bgu));background:var(--c)}
 .bgs .eck{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(.4 * var(--bgu))}
 .bgs .eck div{padding:calc(.4 * var(--bgu)) calc(.5 * var(--bgu));border:1px solid var(--linie);border-radius:var(--r-s);background:var(--flaeche-2)}
+.bgs .eck small{display:block;margin-top:calc(.15 * var(--bgu));font-size:calc(.72 * var(--bgu));line-height:1.2;color:var(--stumm)}
 .bgs .eck strong{display:block;font-size:calc(1.5 * var(--bgu));line-height:1;font-weight:700;color:var(--creme);white-space:nowrap}
 .bgs .kader{border:1px solid var(--linie);border-radius:var(--r);padding:calc(.55 * var(--bgu)) calc(.7 * var(--bgu));background:var(--flaeche-2)}
 .bgs .plaetze{display:grid;grid-template-columns:repeat(14,1fr);gap:calc(.2 * var(--bgu));margin:calc(.4 * var(--bgu)) 0 calc(.3 * var(--bgu))}

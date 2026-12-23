@@ -8,11 +8,14 @@
  *    Vorstands, auch in Saison 1). Reine Anzeige, die Zahlen kommen aus `/api/draft` (`mein.gehaltTopf`, `teams[].gehaltSumme`).
  */
 import { nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
+import { draftKasseHover, draftKasseMehr, draftKasseSatz, type DraftKasse } from "@/lib/finance/draft-kassen-anzeige";
 import { useState } from "react";
 
 import { FARBE, klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import type { LigaDraftBudgetAnsicht } from "@/lib/draft/liga-draft-budget";
 import { betragC, de } from "./draft-format";
+
+const c1 = (v: number) => `${de(v, 1)} C`;
 
 const FARBEN = ["red", "green", "blue", "yellow"] as const;
 type Farbe = (typeof FARBEN)[number];
@@ -93,6 +96,8 @@ export function GehaltsBudgetBlock({
   darfVerwalten = true,
   pflichtPick = false,
   nachDraft = null,
+  gemeinsameKasse = null,
+  preisKandidat = null,
 }: {
   gehaltPicks: number;
   topf: { gesamt: number; ausgegeben: number; frei: number; gedeckelt: boolean };
@@ -105,6 +110,10 @@ export function GehaltsBudgetBlock({
   nachDraft?: number | null;
   /** Noch unter dem Pflichtkader: der Vorstand sperrt diesen Pick nicht, auch wenn das Gehalt nicht mehr in den Topf passt. */
   pflichtPick?: boolean;
+  /** Startdraft mit einer Kasse: mehr Gehalt als im Topf sperrt dann nicht, es zahlt die Kasse. */
+  gemeinsameKasse?: DraftKasse | null;
+  /** Abloese des ausgewaehlten Spielers. */
+  preisKandidat?: number | null;
 }) {
   const [entwurf, setEntwurf] = useState<number | null>(null);
   const [bitte, setBitte] = useState(false);
@@ -115,10 +124,18 @@ export function GehaltsBudgetBlock({
       <div className="gz2" data-testid="draft-gehalt-nach-draft" title={`${nachDraftSatz(nachDraft, betragC)} Was du verkaufst, kannst du neu vergeben.`}><span>Nach dem Draft mindestens</span><b className="t">{nachDraft > 0 ? <>{betragC(nachDraft)}<span className="stumm"> je Saison</span></> : "deine Draft-Gehälter"}</b></div>
     ) : null;
   const nach = gehaltKandidat != null ? (budget ? budget.gehalt.frei : topf.frei) - gehaltKandidat : null;
+  // Gemeinsame Kasse: erst wenn Abloese plus Gehalt ueber dem Sockel nicht mehr hineinpassen, reicht es nicht.
+  const kasseReicht =
+    gemeinsameKasse != null && gehaltKandidat != null
+      ? (preisKandidat ?? 0) + draftKasseMehr(gemeinsameKasse, budget ? budget.gehalt.ausgegeben : topf.ausgegeben, gehaltKandidat) <= gemeinsameKasse.frei + 0.005
+      : false;
   const nachZeile =
     nach != null ? (
-      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
+      <div className="gz2" data-testid="draft-gehalt-nach"><span>frei nach Pick</span><b className={`t ${nach >= 0 || (gemeinsameKasse && (kasseReicht || pflichtPick)) ? "plus" : "minus"}`}>{nach >= 0 ? betragC(nach) : gemeinsameKasse && kasseReicht ? `${betragC(-nach)} drüber · zahlt die Kasse` : pflichtPick ? `${betragC(-nach)} drüber · Pflichtplatz, wählbar` : gemeinsameKasse ? "Kasse reicht nicht" : `reicht nicht · es fehlen ${betragC(-nach)}`}</b></div>
     ) : null;
+  const kassenZeile = gemeinsameKasse ? (
+    <div className="bdg-kasse" data-testid="draft-gemeinsame-kasse" title={draftKasseHover(gemeinsameKasse, c1)}>{draftKasseSatz(gemeinsameKasse, c1)}</div>
+  ) : null;
   if (!budget) {
     const hinweis = topf.gedeckelt
       ? "Der Vorstand gibt dir dieses Jahresgehalt frei; was darüber liegt, sperrt er (Kaderpflicht ausgenommen)."
@@ -130,6 +147,7 @@ export function GehaltsBudgetBlock({
         <div className="gz2" data-testid="draft-gehalt-frei"><span>Gehalt noch frei</span><b className={`t ${topf.frei > 0 ? "plus" : "minus"}`}>{betragC(topf.frei)}<span className="stumm"> von {betragC(topf.gesamt)}</span></b></div>
         {nachZeile}
         {nachDraftZeile}
+        {kassenZeile}
       </div>
     );
   }
@@ -169,10 +187,11 @@ export function GehaltsBudgetBlock({
     <div className="kasse-block gehalt-block" data-testid="draft-gehaltsbudget" title="Die zwei Töpfe des Vorstands: Transfer (Ablöse) und Gehalt (Jahresgehälter). Der Regler verschiebt Geld zwischen ihnen, die Summe bleibt gleich.">
       <h4>Budget <span>Transfer ↔ Gehalt</span></h4>
       <div className="gz2" data-testid="draft-transfer-frei"><span>Transfer noch frei</span><b className={`t ${budget.transfer.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.transfer.frei)}<span className="stumm"> von {de(budget.transfer.gesamt, 1)}</span></b></div>
-      <div className="gz2" data-testid="draft-gehalt-frei" title={`Gehaltstopf ${de(budget.gehalt.gesamt, 1)} C − belegt ${de(budget.gehalt.ausgegeben, 1)} C (Kader ${de(Math.max(0, budget.gehalt.ausgegeben - gehaltPicks), 1)} C + Picks ${de(gehaltPicks, 1)} C) = ${de(budget.gehalt.frei, 1)} C frei`}><span>Gehalt noch frei <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>
+      <div className="gz2" data-testid="draft-gehalt-frei" title={gemeinsameKasse ? draftKasseHover(gemeinsameKasse, c1) : `Gehaltstopf ${de(budget.gehalt.gesamt, 1)} C − belegt ${de(budget.gehalt.ausgegeben, 1)} C (Kader ${de(Math.max(0, budget.gehalt.ausgegeben - gehaltPicks), 1)} C + Picks ${de(gehaltPicks, 1)} C) = ${de(budget.gehalt.frei, 1)} C frei`}><span>Gehalt noch frei <span className="stumm">je Saison</span></span><b className={`t ${budget.gehalt.frei > 0 ? "plus" : "minus"}`}>{betragC(budget.gehalt.frei)}<span className="stumm"> von {de(budget.gehalt.gesamt, 1)} · {de(budget.gehalt.frei / 20, 2)} je Spieltag</span></b></div>
       <div className="gz2"><span>Gehälter deiner Picks</span><b className="t">{betragC(gehaltPicks)}<span className="stumm"> · {de(gehaltPicks / 20, 2)} je Spieltag</span></b></div>
       {nachZeile}
       {nachDraftZeile}
+      {kassenZeile}
       <div className="bdg-regl" data-testid="draft-umschichten">
         <div className="gz2"><span title={verschiebText}>Verschieben</span><b className="t">{wert > 0.04 ? "+" : ""}{de(wert, 1)} C{knopf ? " Gehalt" : ""}</b></div>
         <input
