@@ -8,7 +8,8 @@
  * Die Motor-Leinwand hat ein festes Seitenverhältnis (1240:470, Motor-Koordinaten = Wertung, s. CLAUDE.md
  * „Wertungs-Fingerabdruck“). Im HUD-Modus steht sie über die volle Bühnenbreite; was darüber und darunter bleibt (dort
  * liegen Stand, Band und Top-3-/Bedienleiste als Overlay), füllt diese Fortsetzung: eine leise, unscharfe Spiegelung der
- * Szene an ihren Rändern (Himmel geht weiter nach oben, Boden/Bande nach unten), abgedunkelt nach außen. Kein schwarzer
+ * Szene an ihren Rändern (Himmel geht weiter nach oben, Boden/Bande nach unten), abgedunkelt nach außen. Seit 23.12. ohne
+ * Kante: die Abdunkelung beginnt am Bildrand bei null, und die Leinwand blendet weich in die Fortsetzung aus (CSS). Kein schwarzer
  * Letterbox-Rand, kein Verzerren, kein Beschneiden des Spielfelds.
  *
  * Reine Anzeige: liest nur die fertig gezeichnete Leinwand (drawImage), schreibt nichts in den Motor.
@@ -41,7 +42,7 @@ export function planeFortsetzung(rahmen: { w: number; h: number }, bild: Rechtec
 }
 
 /** Kantenlänge (CSS-px) eines Pufferpixels der Fortsetzung: grob genügt, sie wird ohnehin unscharf gezeigt. */
-export const FORTSETZUNG_PIXEL = 5;
+export const FORTSETZUNG_PIXEL = 3;
 
 /**
  * Malt die Fortsetzung in `ziel` (Puffer = Rahmen / FORTSETZUNG_PIXEL). `quelle` ist die Motor-Leinwand, `bild` ihre
@@ -109,8 +110,10 @@ export function maleFortsetzung(
   // Nach außen abdunkeln: die Fortsetzung ist Kulisse, nicht Spielfeld (und HUD-Tafeln bleiben lesbar).
   const dunkel = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, "rgba(6,8,12,0.28)");
-    g.addColorStop(1, "rgba(6,8,12,0.78)");
+    // Am Bildrand keine Stufe in der Helligkeit (sonst sieht man dort eine Kante).
+    g.addColorStop(0, "rgba(6,8,12,0)");
+    g.addColorStop(0.35, "rgba(6,8,12,0.2)");
+    g.addColorStop(1, "rgba(6,8,12,0.72)");
     ctx.fillStyle = g;
     ctx.fillRect(rx, ry, rw, rh);
   };
