@@ -45,7 +45,8 @@ import {
   normalizeRosterContractStatus,
 } from "@/lib/contracts/roster-contract-status";
 import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
-import { istVorDerAlterungUnterschrieben, vertragsEndSaison } from "@/lib/contracts/vertragsende";
+import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import {
   FRUEH_VERLAENGERN,
   fruehGehaltsBoden,

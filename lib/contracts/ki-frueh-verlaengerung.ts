@@ -17,6 +17,7 @@ import {
   kiPruefSpieltag,
   verlaengerungInSaisonAktiv,
 } from "@/lib/contracts/verlaengerung-in-saison";
+import { sprengtGehaltsbudget, UEBER_GEHALTSBUDGET, verkaufVereinbart } from "@/lib/contracts/vertrags-mitte";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -72,7 +73,7 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
       const rang = i + 1;
       if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || rang > KI_FRUEH.TALENT_RANG) return;
       if (kiPruefSpieltag(gameState.season.id, teamId, entry.playerId, gesamt) !== gespielt) return;
-      if (abwandernd.has(entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
+      if (abwandernd.has(entry.playerId) || verkaufVereinbart(gameState, entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
       const alter = alterVonSpieler(gameState, entry.playerId);
       const talent =
         alter != null &&
@@ -131,6 +132,11 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
       if (!kasse.canRenew) {
         grund = "cash_gate";
         break;
+      }
+      // Wie bei den auslaufenden Vertraegen (`vertrags-mitte.md`): die KI verlaengert sich nicht weiter ueber ihr Gehaltsbudget.
+      if (sprengtGehaltsbudget(save.gameState, teamId, entry.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? gehalt)) {
+        grund = UEBER_GEHALTSBUDGET;
+        continue;
       }
       const angewendet = applyContractRenewalAction({
         save,

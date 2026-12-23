@@ -20,7 +20,7 @@ Geprüft wird in der Saison, je Spieler an einem festen Spieltag, nur bei KI-Klu
 
 - **Stars:** die drei wertvollsten im Kader mit genau zwei Saisons Rest, bis 30 Jahre; Ziel 4 Saisons.
 - **Talente:** bis 23 Jahre, Potenzial ab 70, unter den acht wertvollsten, 2 oder 3 Saisons Rest; Ziel 5 Saisons.
-- Nur wenn das Gehalt ins Budget passt (Kassen-Tor wie bei jeder Verlängerung). Wer nicht unterschreibt, bleibt unter Vertrag: keine Liste, keine Freigabe.
+- Nur wenn das Gehalt ins Budget passt (Kassen-Tor wie bei jeder Verlängerung, dazu `sprengtGehaltsbudget` aus `vertrags-mitte.md`, mit dem Zuschlag aus der Kasse). Wer nicht unterschreibt, bleibt unter Vertrag: keine Liste, keine Freigabe.
 - Spieler auf der Transferliste oder mit zugesagtem Verkauf bleiben außen vor.
 
 Die auslaufenden Verträge plant weiter `vertrags-mitte.md`.
