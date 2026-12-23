@@ -7,7 +7,7 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { marktwertFuer, preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -185,7 +185,7 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
   const luecke = lueckenPruefer(gameState, spielerJeId);
   const umZugang = new Set((gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && (a.status === "offen" || a.status === "angenommen")).map((a) => a.kaeuferTeamId));
   return teams.flatMap((team) => {
-    const entwicklung = new Set(entwicklungsKaderVon(gameState, team.teamId).belegtIds);
+    const entwicklung = nachwuchsSchutzIds(gameState, team.teamId); // Entwicklungsplaetze und, mit Regel `kiNachwuchs`, die Talente
     const klub: ListenKlub = {
       kasse: team.cash ?? 0,
       wunschKader: resolvePlannerRosterTargets(gameState, team.teamId).playerOpt,
