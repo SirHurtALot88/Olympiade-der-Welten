@@ -56,7 +56,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
 
   const nr = modell.saisons.aktuelleNr;
   const gespielt = saison.spieltage.length;
-  const zeilen = useMemo<Zeile[]>(() => saison.zeilen.map((x) => ({ ...x, s: x.spieler.saisons.find((y) => y.nr === nr && y.laufend)! })), [saison, nr]);
+  const zeilen = useMemo<Zeile[]>(() => saison.zeilen.map((x) => ({ ...x, s: x.spieler.saisons.find((y) => y.nr === nr)! })), [saison, nr]);
   const dName = useMemo(() => new Map(saison.disziplinen.map((d) => [d.id, d] as const)), [saison]);
   const teamName = (id: string | null) => (id ? (teams.get(id)?.name ?? id) : "–");
 
@@ -204,7 +204,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
     <>
       <section className="bl-kacheln">
         <Kachel
-          titel={`Saison ${nr} · läuft`}
+          titel={`Saison ${nr} · ${modell.saisons.liste.some((k) => k.nr === nr && !k.laufend) ? "abgeschlossen" : "läuft"}`}
           voll
           wert={<>{gespielt} <small>von {saison.spieltageGesamt} Spieltagen</small></>}
           unter={`${zeilen.length} Spieler eingesetzt`}

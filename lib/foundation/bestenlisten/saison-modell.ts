@@ -75,7 +75,8 @@ export function baueSaisonSpieler(gameState: GameState, modell: BlSpielerModell)
   const zeilen: BlSaisonSpieler[] = [];
   const vorher: Array<{ key: string; pp: number }> = [];
   for (const spieler of modell.spieler) {
-    const s = spieler.saisons.find((x) => x.nr === nr && x.laufend);
+    // Auch nach dem Saisonabschluss (dann liegt dieselbe Saison schon als Schnappschuss vor) zeigt die Ansicht sie weiter.
+    const s = spieler.saisons.find((x) => x.nr === nr);
     if (!s) continue;
     const einsaetze = (einsaetzeJe.get(spieler.playerId) ?? []).sort((a, b) => a.spieltag - b.spieltag);
     const achsen: Record<BlAchse, number> = { pow: 0, spe: 0, men: 0, soc: 0 };
@@ -124,7 +125,7 @@ export function baueSaisonTeams(gameState: GameState, modell: BlTeamModell): BlS
   for (const e of eintraege) if (letzteDrei.has(spieltagVon.get(e.matchdayId!)!)) form.set(e.teamId, (form.get(e.teamId) ?? 0) + e.points);
   const zeilen: BlSaisonTeam[] = [];
   for (const team of modell.teams) {
-    const saison = team.saisons.find((x) => x.laufend);
+    const saison = team.saisons.find((x) => x.nr === modell.saisons.aktuelleNr);
     if (!saison) continue;
     const achsen: Record<BlAchse, number> = { pow: 0, spe: 0, men: 0, soc: 0 };
     for (const [dId, pp] of saison.ppDisz) achsen[achseVon.get(dId) ?? "soc"] += pp;

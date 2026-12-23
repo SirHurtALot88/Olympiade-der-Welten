@@ -5,10 +5,11 @@
  * Vorlage: public/mockups/bestenlisten-22-12/ und docs/design/bestenlisten-22-12.md (PR 3062). Reine Leseseite.
  * Gerechnet wird in `lib/foundation/bestenlisten/`, Punktwerte in `lib/foundation/medaillen-punkte.ts`.
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { LeagueLeadersClientProps } from "@/app/foundation/league-leaders-v2/LeagueLeadersClient";
-import LeadersModern, { type LeadersSpieltage } from "@/app/foundation/league-leaders-v2/LeadersModern";
+import Awards, { type AwardsAnsicht } from "@/app/foundation/bestenliste/Awards";
+import Rekorde from "@/app/foundation/bestenliste/Rekorde";
 import SaisonSpieler from "@/app/foundation/bestenliste/SaisonSpieler";
 import SaisonTeams from "@/app/foundation/bestenliste/SaisonTeams";
 import SpielerEwig from "@/app/foundation/bestenliste/SpielerEwig";
@@ -30,18 +31,19 @@ import "./bestenliste.css";
 
 export type BestenlisteSeiteProps = LeagueLeadersClientProps & {
   ownTeamId: string | null;
-  /** Springt in die Historie, Reiter „Rekorde & Legenden“. */
-  onOpenRekorde?: () => void;
-  spieltage?: LeadersSpieltage | null;
+  /** Die Historie öffnet dieselbe Seite direkt auf den ewigen Rekorden und merkt sich ihre Wahl getrennt. */
+  einstieg?: "historie";
 };
 
-type Reiter = "spieler" | "teams";
+type Reiter = "spieler" | "teams" | "awards" | "rekorde";
 
 export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
-  const { gameState, onOpenPlayer, onOpenRekorde } = props;
-  const [reiter, setReiter] = useSeitenStand<Reiter>("bestenliste:reiter", "spieler");
-  const [preisgeld, setPreisgeld] = useSeitenStand("bestenliste:preisgeld", false);
-  const [zeit, setZeit] = useSeitenStand<"saison" | "ewig">("bestenliste:zeit", "saison");
+  const { gameState, onOpenPlayer } = props;
+  const historie = props.einstieg === "historie";
+  const schluessel = historie ? "bestenliste:historie" : "bestenliste";
+  const [reiter, setReiter] = useSeitenStand<Reiter>(`${schluessel}:reiter`, historie ? "rekorde" : "spieler");
+  const [ansicht, setAnsicht] = useSeitenStand<AwardsAnsicht>(`${schluessel}:awards`, "awards");
+  const [zeit, setZeit] = useSeitenStand<"saison" | "ewig">(`${schluessel}:zeit`, historie ? "ewig" : "saison");
 
   // Welt-Auswahl (nur Anzeige): dieselbe Wahl wie im Saisonstand und im Spielplan; in einer Auslandswelt Bestenliste und Tabelle dort.
   const [weltWahl, setzeWeltWahl] = useWeltWahl();
@@ -80,38 +82,50 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const zweiLigen = teamModell.zweiLigen;
   const eigenes = ownTeamId ? teams.get(ownTeamId) : undefined;
 
-  // Die Preisgeld-Vorschau der Medaillen gibt es nur hier; bis der Reiter Awards steht, führt ein Link dorthin.
-  if (preisgeld) return <LeadersModern {...props} spieltage={props.spieltage ?? null} startSicht="medaillen" onZurueck={() => setPreisgeld(false)} />;
+  // Auslandswelten gibt es nur für die Listen der laufenden Saison; Awards und Rekorde sind die unserer Ligen.
+  const weltReiter = zeit === "saison" && (reiter === "spieler" || reiter === "teams");
+  const inWelt = weltReiter ? fremd : null;
+
+  const klasse = (id: Reiter) => (reiter === id ? "an" : "");
 
   return (
     <section className="bc bl" data-testid="bestenliste">
       <header className="bl-kopf">
-        <nav className="bl-reiter">
-          <button type="button" className={reiter === "spieler" ? "an" : ""} onClick={() => setReiter("spieler")}>Spieler</button>
-          <button type="button" className={reiter === "teams" ? "an" : ""} onClick={() => setReiter("teams")}>Teams</button>
-          <button type="button" disabled data-testid="bl-reiter-awards">Awards</button>
-          <button type="button" onClick={onOpenRekorde} disabled={!onOpenRekorde}>Rekorde</button>
+        <nav className="bl-reiter" data-testid="bl-reiter">
+          <button type="button" className={klasse("spieler")} data-testid="bl-reiter-spieler" onClick={() => setReiter("spieler")}>Spieler</button>
+          <button type="button" className={klasse("teams")} data-testid="bl-reiter-teams" onClick={() => setReiter("teams")}>Teams</button>
+          <button type="button" className={klasse("awards")} data-testid="bl-reiter-awards" onClick={() => setReiter("awards")}>Awards</button>
+          <button type="button" className={klasse("rekorde")} data-testid="bl-reiter-rekorde" onClick={() => setReiter("rekorde")}>Rekorde</button>
         </nav>
-        <div className="bl-zeit">
-          <button type="button" className={zeit === "saison" ? "an" : ""} onClick={() => setZeit("saison")}>Saison {saisons.aktuelleNr}</button>
-          <button type="button" className={zeit === "ewig" ? "an" : ""} onClick={() => setZeit("ewig")}>Ewig</button>
-        </div>
+        {reiter === "awards" ? (
+          // Awards wählt die Saison über die Kacheln; hier stattdessen Auszeichnungen oder Medaillen mit Preisgeld.
+          <div className="bl-zeit" data-testid="bl-awards-ansicht">
+            <button type="button" className={ansicht === "awards" ? "an" : ""} onClick={() => setAnsicht("awards")}>Auszeichnungen</button>
+            <button type="button" className={ansicht === "medaillen" ? "an" : ""} data-testid="bl-preisgeld" onClick={() => setAnsicht("medaillen")}>Medaillen-Preisgeld</button>
+          </div>
+        ) : (
+          <div className="bl-zeit" data-testid="bl-zeit">
+            <button type="button" className={zeit === "saison" ? "an" : ""} onClick={() => setZeit("saison")}>Saison {saisons.aktuelleNr}</button>
+            <button type="button" className={zeit === "ewig" ? "an" : ""} onClick={() => setZeit("ewig")}>Ewig</button>
+          </div>
+        )}
         <div className="bl-rest">
-          {zeit === "saison" && !fremd ? (
-            <button type="button" className="bl-link" data-testid="bl-preisgeld" onClick={() => setPreisgeld(true)}>Medaillen-Preisgeld (Vorschau)</button>
-          ) : null}
-          {zeit === "saison" && kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
-          {zeit === "saison" && fremd ? <span className="bl-emblem">{fremd.name}</span> : eigenes ? <span className="bl-emblem">{eigenes.name}</span> : null}
+          {weltReiter && kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
+          {inWelt ? <span className="bl-emblem">{inWelt.name}</span> : eigenes ? <span className="bl-emblem">{eigenes.name}</span> : null}
         </div>
       </header>
       <div className="bl-seite">
         {saisons.archivFehlt ? (
           <div className="bl-leer">Die früheren Saisons werden geladen …</div>
-        ) : zeit === "saison" && fremd ? (
+        ) : inWelt ? (
           <div className="bl-welt">
-            <WeltBestenliste gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} />
-            <WeltTabelle gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe ?? 1} saisonText={`Saison ${saisons.aktuelleNr}`} />
+            <WeltBestenliste gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} />
+            <WeltTabelle gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe ?? 1} saisonText={`Saison ${saisons.aktuelleNr}`} />
           </div>
+        ) : reiter === "awards" ? (
+          <Awards gameState={gameState} modell={spielerModell} teamModell={teamModell} teams={teams} ownTeamId={ownTeamId} ansicht={ansicht} onSpieler={onOpenPlayer} />
+        ) : reiter === "rekorde" ? (
+          <Rekorde gameState={gameState} spielerModell={spielerModell} teamModell={teamModell} teams={teams} ownTeamId={ownTeamId} zeit={zeit} categories={props.categories} onSpieler={onOpenPlayer} />
         ) : reiter === "spieler" ? (
           zeit === "ewig" ? (
             <SpielerEwig modell={spielerModell} teams={teams} ownTeamId={ownTeamId} onSpieler={onOpenPlayer} />
