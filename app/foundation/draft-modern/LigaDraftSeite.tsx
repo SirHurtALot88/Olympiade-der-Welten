@@ -40,6 +40,7 @@ import { DraftLiga } from "./DraftLiga";
 import { baueDraftKaderSicht } from "./draft-liga";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { DraftProfil } from "./DraftProfil";
+import { useDraftLaufzeit } from "./DraftVertrag";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
@@ -484,6 +485,14 @@ export default function LigaDraftSeite({
   useEffect(() => () => onTakt(null), [onTakt]);
 
   const mein = ansicht?.mein ?? null;
+  // VERTRAGSLÄNGE IM PROFIL (23.12.): der Profil-Knopf nennt und schickt dieselbe Länge (Wunschlänge vom Server), sonst stand „1 Saison“
+  // am Knopf und gebucht wurde die Wunschlänge.
+  const profilVertrag = useDraftLaufzeit({
+    aktiv: Boolean(laufzeitWahl && mein && mein.art === "mensch" && mein.status !== "fertig" && profilId && ansicht && !ansicht.verlauf.some((e) => e.art === "pick" && e.playerId === profilId)),
+    playerId: profilId,
+    schluessel: mein?.darfPicken ? `zug-${ansicht?.stand}` : `warte-${mein?.kader ?? 0}`,
+    laden: aktionen.laufzeitFragen,
+  });
   const reiter: Array<[Ansicht, string]> = [
     ["live", mein?.status === "nachzug" && ansicht?.status === "nachzug" ? "Nachzug" : "Live"],
     ["tafel", "Pick-Tafel"],
@@ -628,7 +637,9 @@ export default function LigaDraftSeite({
           playerId={profilId}
           draftGehalt={ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehaltSpanne ?? ansicht?.verlauf.find((e) => e.art === "pick" && e.playerId === profilId)?.gehalt ?? kontext.zeilenById.get(profilId)?.item.gehaltSpanne ?? kontext.zeilenById.get(profilId)?.item.salary ?? null}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
-          onPicken={(id, name) => pickMitPreisfrage(id, name)}
+          draftLaufzeit={profilVertrag.laufzeit}
+          draftLaufzeitFaktor={profilVertrag.faktor}
+          onPicken={(id, name) => pickMitPreisfrage(id, name, profilVertrag.laufzeit)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
         />

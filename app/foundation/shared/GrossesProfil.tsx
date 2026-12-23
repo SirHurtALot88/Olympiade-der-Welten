@@ -18,7 +18,8 @@ import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation
 import { vertragsStandVon } from "@/lib/foundation/vertrags-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./grosses-profil.css";
-import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
+import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
+import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
 
 const SpielerprofilSeite = dynamic(() => import("@/app/foundation/spielerprofil/SpielerprofilSeite"), { ssr: false, loading: () => null });
 
@@ -76,6 +77,8 @@ export function GrossesProfil({
   testidPrefix = "draft-profil",
   aktionHinweis,
   draftGehalt,
+  draftLaufzeit,
+  draftLaufzeitFaktor = 1,
 }: {
   hostProps: ProfilHost;
   playerId: string;
@@ -88,10 +91,16 @@ export function GrossesProfil({
   aktionHinweis?: string;
   /** Nur im Draft: Gehalt, das der Pick dieses Spielers bucht (`mitDraftGehalt`). */
   draftGehalt?: DraftGehalt;
+  /** Nur im Draft mit wählbarer Länge: die Länge, die der Knopf hier bucht, und ihr Gehaltsfaktor gegenüber der Anzeige. */
+  draftLaufzeit?: number | null;
+  draftLaufzeitFaktor?: number;
 }) {
   const { gameState, activeSaveId } = hostProps;
-  const draftVertrag = laufzeitAuswahlText(gameState, 1);
-  const gehaltWort = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
+  const draftVertrag =
+    draftLaufzeit != null ? saisonsText(draftLaufzeit) : draftLaufzeitAktivFuer(gameState) ? "Wunschlänge des Spielers" : laufzeitAuswahlText(gameState, 1);
+  const aufschlag = Math.round((draftLaufzeitFaktor - 1) * 1000) / 10;
+  const gehaltBasis = draftGehalt != null && typeof draftGehalt !== "number" ? "Gehalt innerhalb der Spanne" : "Gehalt wie angezeigt";
+  const gehaltWort = aufschlag === 0 ? gehaltBasis : `${gehaltBasis}, ${aufschlag > 0 ? "+" : "−"}${String(Math.abs(aufschlag)).replace(".", ",")} % für die Länge`;
   const hinweisImDraft = aktionHinweis ?? `Im Draft gibt es nur den Pick — Draft-Vertrag: ${draftVertrag}, ${gehaltWort}.`;
   const nebelAus = isScoutingNebelAus(gameState);
   const [geladen, setGeladen] = useState<{ id: string; data: PlayerDetailDrawerData } | null>(null);

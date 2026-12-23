@@ -15,6 +15,8 @@ export function DraftProfil({
   onWechsel: (playerId: string) => void;
   onZu: () => void;
   draftGehalt: DraftGehalt;
+  draftLaufzeit: number | null;
+  draftLaufzeitFaktor: number;
 }) {
   return <GrossesProfil hostProps={hostProps} {...rest} />;
 }
