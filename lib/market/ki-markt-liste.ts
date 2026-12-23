@@ -6,6 +6,8 @@
  * jeder weitere Spieler braucht einen etwas staerkeren Grund als der vorige. Die Liste ist unverbindlich; den Mindestkader schuetzt erst der Verkauf.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
+import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
@@ -35,6 +37,8 @@ export const KI_LISTE = {
   /** Weiche Bremse: der erste Spieler braucht diese Dringlichkeit, jeder weitere `schritt` mehr. */
   schwelle: 0.35,
   schritt: 0.08,
+  /** VERTRAGS_MITTE: der Klub verlaengert ihn nicht; dringender als jedes „letzte Jahr“, sonst verliert er ihn abloesefrei. */
+  nichtVerlaengertDrang: 0.7,
   /** Ein Fehlkauf ist dringend, aber kein Notfall: zum Vermittler erst, wenn nach einigen Spieltagen niemand kommt. */
   fehlkaufDrang: 0.7,
 } as const;
@@ -209,7 +213,13 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
     const buch = gameState.seasonState.kiFehlkaufBuch;
     const fehlkauf = new Set(buch && buch.seasonId === gameState.season.id ? buch.liste.filter((e) => e.teamId === team.teamId).map((e) => e.playerId) : []);
     const fehlkaeufe: ListenWunsch[] = klub.spieler.filter((s) => fehlkauf.has(s.playerId)).map((s) => ({ activePlayerId: s.activePlayerId, playerId: s.playerId, grund: "fehlkauf", drang: KI_LISTE.fehlkaufDrang, preisAnteil: PREIS.fehlkauf }));
-    return [...fehlkaeufe, ...listenWuensche(klub).filter((w) => !fehlkauf.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
+    // VERTRAGS_MITTE (lib/contracts/vertrags-mitte.ts): wen er nicht verlaengert, bietet er an, auch einen der Besten.
+    const nichtVerlaengert = new Set(vertragsMitteAktivFuer(gameState) ? abgabeMerker(gameState).filter((e) => e.teamId === team.teamId).map((e) => e.playerId) : []);
+    const offen: ListenWunsch[] = klub.spieler
+      .filter((s) => nichtVerlaengert.has(s.playerId) && !fehlkauf.has(s.playerId) && !s.unverkaeuflich && s.rest != null && s.rest <= 1)
+      .map((s) => ({ activePlayerId: s.activePlayerId, playerId: s.playerId, grund: "letztes-jahr", drang: KI_LISTE.nichtVerlaengertDrang, preisAnteil: PREIS["letztes-jahr"] }));
+    const vorweg = new Set([...fehlkauf, ...offen.map((w) => w.playerId)]);
+    return [...fehlkaeufe, ...offen, ...listenWuensche(klub).filter((w) => !vorweg.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
   });
 }
 

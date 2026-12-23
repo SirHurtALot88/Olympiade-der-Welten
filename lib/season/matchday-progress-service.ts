@@ -5,6 +5,7 @@ import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { zeitungBeimSpieltagswechsel } from "@/lib/zeitung/archiv";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
+import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
@@ -742,6 +743,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     fuehreAuslandsAngeboteAus({ saveId: save.saveId, persistence });
   } catch {
     // Wie oben.
+  }
+  // VERTRAGS_MITTE (Stempel `vertragsMitte`): letzter Ausweg Spielervermittler fuer Nicht-Verlaengerte, erst NACH allen Angeboten aus Liga und Ausland.
+  // Ohne Regel oder ausserhalb der Saisonmitte ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  try {
+    fuehreVertragsMitteAbgabenAus({ saveId: save.saveId, persistence });
+  } catch (error) {
+    console.warn("[vertrags-mitte] letzter Ausweg beim Abschluss uebersprungen:", error);
   }
   // FESTE VERKÄUFE und KADER_AM_WECHSEL (22.12.): jetzt sind alle Abgaenge des Fensters gebucht; Einigungen, die auf einen angenommenen Verkauf
   // oder auf einen Platz im Kader gewartet haben, kommen noch dran.
