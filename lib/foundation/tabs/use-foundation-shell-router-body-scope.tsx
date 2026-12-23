@@ -7787,8 +7787,7 @@ export function useFoundationShellRouterBodyScope({
     }
 
     if (stepId === "appoint_captain") {
-      // Kapitänswahl ist jetzt im Kader-Tab eingebettet (wie die AI-Teams).
-      setSelectedTeamDetailTab("roster");
+      setSelectedTeamDetailTab(kapitaensProfilAktiv(gameState) ? "kapitaen" : "roster");
       setFoundationView("teams", setActiveView);
       scrollToFoundationTarget("foundation-teams-captain-picker");
       return;
@@ -7884,6 +7883,8 @@ export function useFoundationShellRouterBodyScope({
       if (navigationTeamId) setSelectedTeamId(navigationTeamId);
       if (panel === "contracts") {
         setSelectedTeamDetailTab("contracts");
+      } else if (panel === "captain-picker" && kapitaensProfilAktiv(gameState)) {
+        setSelectedTeamDetailTab("kapitaen");
       } else {
         setSelectedTeamDetailTab("roster");
       }

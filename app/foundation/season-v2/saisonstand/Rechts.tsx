@@ -166,7 +166,7 @@ export function Spieltag({ ctx, paarungen, wahlId }: { ctx: SaisonKontext; paaru
               {zelle("mi", <span className="ssn-tor">{naechster.disziplinen.map((d) => <span className="ssn-torzeile" key={d.id}>{balken(d)}</span>)}</span>)}
               {zelle("mi", <TeamWappen team={b} />, g)}
               {zelle(name(b, "nr"), <b>{b.zeile.teamName}</b>, g)}
-              {zelle("rr", <RangKaestchen rang={b.platz} groesse={n} />)}
+              {zelle("ssn-rechts", <RangKaestchen rang={b.platz} groesse={n} />)}
             </div>
           );
         })}

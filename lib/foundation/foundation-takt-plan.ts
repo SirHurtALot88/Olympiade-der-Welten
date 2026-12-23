@@ -132,7 +132,11 @@ export function baueTaktPlan(input: {
     if (/lineup|aufstellung|einsatzliste|taktik/i.test(item.title)) {
       const vorhanden = schritte.find((x) => x.id.startsWith("schritt:") && /lineup/i.test(x.id) && x.status !== "erledigt");
       if (vorhanden) {
-        if (item.severity === "critical" && vorhanden.status !== "rot") {
+        // Auch hier gilt: Rot erst, wenn der Ablauf beim Schritt angekommen ist. Sonst kapert die noch leere Aufstellung
+        // den Knopf früherer Schritte („Weiter: Kapitän ernennen“ sprang in die Taktik).
+        const stelle = input.steps.findIndex((schritt) => `schritt:${schritt.stepId}` === vorhanden.id);
+        const angekommen = aktuellerIndex < 0 || stelle <= aktuellerIndex;
+        if (item.severity === "critical" && vorhanden.status !== "rot" && angekommen) {
           vorhanden.status = "rot";
           vorhanden.detail = vorhanden.detail ?? item.detail ?? undefined;
           kritisch.push(vorhanden);

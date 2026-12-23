@@ -90,6 +90,14 @@ describe("Taktplan: Pflichtschritte und kritische Punkte", () => {
     expect(nach.schritte.some((s) => s.id === "schritt:review_last_matchday")).toBe(true);
   });
 
+  it("leere Aufstellung kapert den Knopf früherer Schritte nicht („Kapitän ernennen“ bleibt beim Kapitän)", () => {
+    const plan = baue([schritt("appoint_captain", "ready"), schritt("set_lineup", "ready")], "appoint_captain", [
+      { id: "l", title: "Lineup fehlt", detail: "Einsatzliste unvollständig", severity: "critical", sprung: () => undefined },
+    ]);
+    expect(plan.kritisch).toEqual([]);
+    expect(plan.schritte.map((s) => s.id)).toEqual(["schritt:appoint_captain", "schritt:set_lineup"]);
+  });
+
   it("„Lineup fehlt“ (Inbox) und der Schritt „Einsatzliste setzen“ sind EIN Eintrag, rot, wenn kritisch", () => {
     const plan = baue([schritt("set_lineup", "ready", { label: "Einsatzliste setzen", warnings: ["lineup_pending"] })], "set_lineup", [
       { id: "l", title: "Lineup fehlt", detail: "Einsatzliste unvollständig", severity: "critical", sprung: () => undefined },
