@@ -58,8 +58,8 @@
 .wk-welt img { position: absolute; inset: 0; width: 2400px; height: 1600px; max-width: none; display: block; pointer-events: none; }
 .wk-ov { position: absolute; inset: 0; width: 2400px; height: 1600px; overflow: visible; }
 .wk-laedt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.2em; color: var(--bc-creme); background: #3a3122; }
-.wk-knoepfe { position: absolute; left: 0.9em; bottom: 0.9em; display: flex; gap: 0.4em; z-index: 1; cursor: default; }
-.wk .wk-knoepfe button { min-width: 2.4em; height: 2.4em; border-radius: 0.6em; border: 1px solid #6b5a3c; background: #f1e3bfee; color: #3b2a14; font-size: 1.05em; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.wk-knoepfe { position: absolute; left: 0.6em; bottom: 0.6em; display: flex; gap: 0.3em; z-index: 1; cursor: default; padding: 0.3em; border-radius: 0.8em; background: #d9c79c; }
+.wk .wk-knoepfe button { min-width: 2.4em; height: 2.4em; border-radius: 0.6em; border: 1px solid #6b5a3c; background: #f1e3bf; color: #3b2a14; font-size: 1.05em; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .wk .wk-knoepfe button.t { padding: 0 0.9em; font-size: 0.95em; height: 2.65em; }
 
 /* Karte: Schrift */
