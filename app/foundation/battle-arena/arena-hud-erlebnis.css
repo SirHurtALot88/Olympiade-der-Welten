@@ -103,7 +103,13 @@
 .oly-hud-erlebnis .pips.eng .pip .por{width:calc(1.8*var(--r));height:calc(1.8*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .n{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.3*var(--r))}
-/* Name passt nicht in die Karte (ArenaHudErlebnis, namenNurWennSiePassen): ganz weg statt „Z…“. */
+/* Namen passen nicht (ArenaHudErlebnis, namenNurWennSiePassen): erst dichter, dann ohne Bilder, zuletzt ohne Namen (nie „Z…“). */
+.oly-hud-erlebnis .pips .pip.dicht{gap:calc(.18*var(--r));padding:0 calc(.3*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .por{width:calc(1.5*var(--r));height:calc(1.5*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .n{font-size:calc(.68*var(--r))}
+.oly-hud-erlebnis .pips .pip.dicht .st{font-size:calc(1.05*var(--r))}
+.oly-hud-erlebnis .pips .pip.ohne-bild{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.oly-hud-erlebnis .pips .pip.ohne-bild .por{display:none}
 .oly-hud-erlebnis .pip.ohne-namen .n{visibility:hidden}
 .oly-hud-erlebnis .pip.offen{opacity:.5}
 .oly-hud-erlebnis .pip.offen .st{color:var(--stumm)}

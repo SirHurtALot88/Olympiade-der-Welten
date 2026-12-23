@@ -71,6 +71,8 @@ export type HudMotorDuell = {
   b: string[];
   status: "offen" | "live" | "fertig";
   dran: boolean;
+  /** Tennis in Runden (23.12.): Duell angefangen, aber gerade nicht auf dem Platz (es kommt in der nächsten Runde wieder). Nur Anzeige. */
+  pause?: boolean;
   stand: [number, number] | null;
   /** Laufender Einzelstand aus Sicht von a: 1 vorn, ½ gleich, 0 hinten, null = nicht begonnen. */
   punkte: number | null;
