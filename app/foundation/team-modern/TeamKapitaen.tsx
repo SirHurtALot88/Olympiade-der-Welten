@@ -141,7 +141,8 @@ export default function TeamKapitaen({
         },
         { id: "werbegeld", label: "Werbegeld", gross: vz(zaehler.werbegeld), klein: "Punkte Team-Anteil", titel: "Punkte Team-Anteil (Posten „Kapitän“).", testId: "team-kachel-werbegeld" },
       ])}
-      <section className="kpt-tafel kpt-tk">
+      {/* Sprungziel von „Kapitän ernennen“: hier wird gewählt, die Karte leuchtet beim Ankommen auf. */}
+      <section className="kpt-tafel kpt-tk" id="foundation-teams-captain-picker">
         <div className="kpt-tk-kopf">
           <PortraitBild portrait={portraitVon(binde.traeger)} className="kachel" />
           <div>

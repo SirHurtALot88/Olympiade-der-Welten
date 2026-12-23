@@ -54,7 +54,7 @@
 .drf .er .abz .n1 b { background:#c98a6a }
 .drf .er .abz .n2 b { background:#7fb0ff }
 .drf .er .abz .n3 b { background:#62d394 }
-.drf .er .vtz { display:grid;grid-template-columns:calc(3.4 * var(--u)) minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:center;font-size:calc(.9 * var(--u));height:calc(1.5 * var(--u)) }
+.drf .er .vtz { display:grid;grid-template-columns:calc(6.6 * var(--u)) minmax(0,1fr) auto;white-space:nowrap;gap:calc(.5 * var(--u));align-items:center;font-size:calc(.9 * var(--u));height:calc(1.5 * var(--u)) }
 .drf .er .vtz i { height:calc(.5 * var(--u));background:rgba(255,255,255,.08);transform:skewX(-14deg);display:block }
 .drf .er .vtz i b { display:block;height:100%;background:var(--blau) }
 .drf .er .vtz em { font-style:normal;color:var(--leise);font-size:calc(.8 * var(--u)) }

@@ -3,7 +3,8 @@
  * Die Groessen des Mockups (1rem = 10px bei 1920) haengen hier an `--u`, damit die Seite mit dem Fenster waechst
  * (2560 breit: 13,3px je Einheit); nichts hat feste Pixelbreiten. Wurzelklasse `rr`, Schrift ueber `--schrift-haus` und `--schrift-zahl`.
  */
-.rr{
+/* Nur der eigene Behälter (ein div): eine nackte Regel `.rr` traf auch fremde Zellen mit dieser Klasse (Saisonstand, 23.12.). */
+:where(div).rr{
   --u:max(7.4px,calc((100vw - 90px) / 192));
   --grund:#06080c; --flaeche:rgba(9,12,18,.90); --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
