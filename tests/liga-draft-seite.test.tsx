@@ -121,6 +121,8 @@ describe("Draft-Seite: Fehlertexte und Anzeige", () => {
     }
     expect(istStandKonflikt("draft_stand_veraltet")).toBe(true);
     expect(istStandKonflikt("erwarteteNr_fehlt")).toBe(true);
+    // Zweiter Mensch im Raum hat den Draft beendet: die Seite muss neu laden, nicht im Takt weiterfragen.
+    expect(istStandKonflikt("draft_laeuft_nicht")).toBe(true);
     expect(istStandKonflikt("kader_voll")).toBe(false);
   });
 

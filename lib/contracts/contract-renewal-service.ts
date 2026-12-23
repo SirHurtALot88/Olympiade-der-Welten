@@ -48,6 +48,17 @@ import {
 } from "@/lib/contracts/roster-contract-status";
 import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende";
+import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
+import {
+  FRUEH_VERLAENGERN,
+  fruehGehaltsBoden,
+  fruehMindestLaufzeit,
+  fruehSperrGrund,
+  gewaehlteLaufzeit,
+  hofftAufMehr,
+  istFruehFall,
+} from "@/lib/contracts/frueh-verlaengern";
+import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import {
   gesamtSpieltage,
   gespielteSpieltage,
@@ -123,7 +134,7 @@ import {
 } from "@/lib/contracts/vertragswert-spielstand";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { LAUFZEIT_PLAN, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
-import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { bandInReichweite, kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/contracts/verlaengerung-scheitern";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -227,6 +238,8 @@ export type ContractActionPreview = {
   vertragswertAnzeige?: VertragswertAnzeige | null;
   /** Nur bei einer Verlaengerung mitten in der Saison: ab wann, bis wann, alt gegen neu. */
   inSaison?: ContractInSaisonVorschau | null;
+  /** VORZEITIG (23.12.): gesetzt, wenn der Vertrag noch laenger laeuft — kuerzeste neue Laufzeit und bisherige Endsaison. */
+  fruehVerlaengerung?: { mindestLaufzeit: number; endSaisonNummer: number | null } | null;
   /** WECHSELSPERRE (23.12.): was die Unterschrift sperrt (Satz fuer den Dialog), sonst `null`. */
   wechselSperreHinweis?: string | null;
   /**
@@ -708,7 +721,7 @@ function getTeamRosterSalaryTotal(gameState: GameState, teamId: string) {
     .reduce((sum, entry) => sum + (entry.salary ?? 0), 0);
 }
 
-function buildAiRenewalCashGate(input: {
+export function buildAiRenewalCashGate(input: {
   gameState: GameState;
   team: Team | null;
   teamId: string;
@@ -1118,6 +1131,7 @@ function buildNegotiationPreviewForRoster(input: {
   offeredSalary: number | null;
   contractShape?: ContractShape;
   salaryDemandFactor?: number | null;
+  fruehBoden?: number | null;
 }) {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
@@ -1146,6 +1160,7 @@ function buildNegotiationPreviewForRoster(input: {
     contractShape: input.contractShape ?? "balanced",
     offeredSalary: input.offeredSalary,
     salaryDemandFactor: input.salaryDemandFactor ?? null,
+    fruehBoden: input.fruehBoden ?? null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
     schmerzgrenze: schmerzgrenzeFuer(gameState, input.player, input.rosterEntry),
     priorBadExperience: freigabeZurueckgenommen(gameState, input.rosterEntry),
@@ -1218,8 +1233,8 @@ function buildPreviewRow(input: {
   /**
    * VERTRAGSWERT (Stempel `vertragsPlan`, Chris 25.11., lib/contracts/vertragswert.ts): die Laufzeit der Verlaengerung kommt aus W
    * (Laufzeit 1-5 je Form, Jahresgehalt aus der bestehenden Rabatt-/Wunschlogik, Erwartung besser/gleich/schlechter, Formkarte), danach
-   * die Moral-Grenze und das Gelaender „Vertragsenden staffeln“. Keine Grenze nach Rang oder Rolle. Kein vorzeitiges Verlaengern: diese
-   * Zeile entsteht nur fuer auslaufende Vertraege.
+   * die Moral-Grenze und das Gelaender „Vertragsenden staffeln“. Keine Grenze nach Rang oder Rolle. Diese Zeile entsteht nur fuer
+   * auslaufende Vertraege; das vorzeitige Verlaengern der KI steht in `ki-frueh-verlaengerung.ts`.
    */
   let vertragswertKontext: VertragswertSpielerKontext | null = null;
   let vertragswertWahl: LaufzeitWahl | null = null;
@@ -1231,7 +1246,8 @@ function buildPreviewRow(input: {
   if (!vertragsPlanAktiv(save.gameState)) {
     if (laufzeitPlan) {
       const annehmbar = annehmbareLaufzeiten(laufzeitFenster);
-      recommendedLength = waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5]);
+      const erlaubt = annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5];
+      recommendedLength = waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, erlaubt), laufzeitPlan.enden, erlaubt);
     }
     recommendedLength = naechsteAnnehmbareLaufzeit(laufzeitFenster, recommendedLength) ?? recommendedLength;
   }
@@ -1262,8 +1278,9 @@ function buildPreviewRow(input: {
       })(),
       wunschFenster: wunschFensterVon(buildPlayerContractPreference(player, teamStrategyProfile)),
     });
+    const angeboten = vertragswertWahl.angebote.map((a) => a.laufzeit);
     recommendedLength = laufzeitPlan
-      ? waehleStaffelLaufzeit(laufzeitPlan.band, laufzeitPlan.enden, vertragswertWahl.angebote.map((a) => a.laufzeit))
+      ? waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, angeboten), laufzeitPlan.enden, angeboten)
       : staffleVertragsende({
           laufzeit: vertragswertWahl.beste.laufzeit,
           ...staffelKontext(save.gameState, entry.teamId, entry.playerId),
@@ -1793,7 +1810,8 @@ function bestimmeNichtHaltbareVerlaengerungen(
       const alt = entry.salary ?? 0;
       const laufzeit = row.recommendedLength;
       const gleichOderBilliger = neu <= alt + 1e-9;
-      const ueberRahmen = rechnung + neu > stand.gehalt.gesamt + 1e-9;
+      // GEHALT_AUS_KASSE: verlaengert wird fuer die naechsten Saisons, der Zuschlag aus der Kasse gilt nur fuer diese.
+      const ueberRahmen = rechnung + neu > stand.gehalt.gesamt - (stand.gehalt.ausKasse?.zuschlag ?? 0) + 1e-9;
       const polsterFehlt =
         gehaltPolsterBedarf({ gehalt: { ...stand.gehalt, ausgegeben: rechnung } }, neu, laufzeit) > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9;
       if (!gleichOderBilliger && kader >= pflicht && (ueberRahmen || polsterFehlt)) {
@@ -2479,8 +2497,12 @@ export function previewContractRenewalAction(input: {
    * (`evaluateGamePhaseAction`) laesst `renew_contract` nur im Saisonende-Fenster und im
    * Saisonstart-Setup zu. Diese Zeile sagt WER, nicht WANN.
    */
+  // VORZEITIG (Chris 23.12., Stempel `fruehVerlaengern`): laengere Vertraege gehen auch, mit eigenen Regeln weiter unten.
+  const frueh =
+    input.action === "renew" && rosterEntry != null && istFruehFall(rosterEntry) && fruehVerlaengernAktivFuer(input.save.gameState);
   const renewalEligible =
     input.action !== "renew" ||
+    frueh ||
     currentContractLength <= 1 ||
     rosterEntry?.contractStatus === "renewal_pending" ||
     rosterEntry?.contractStatus === "out_of_contract";
@@ -2506,8 +2528,10 @@ export function previewContractRenewalAction(input: {
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.
-  const contractLength = Math.max(1, Math.min(5, normalizeLength(input.contractLength ?? STANDARD_VERTRAGSLAENGE)));
-  const baueVerhandlung = (salaryDemandFactor: number | null) =>
+  const contractLength = gewaehlteLaufzeit(input.save.gameState, rosterEntry, input.contractLength, STANDARD_VERTRAGSLAENGE);
+  // VORZEITIG: wer auf mehr hofft, verlangt mehr, und unter dem heutigen Gehalt unterschreibt er nie. Wie die Moral steckt das in der FORDERUNG.
+  const hoffnungFaktor = frueh && player && hofftAufMehr(input.save.gameState, player) ? 1 + FRUEH_VERLAENGERN.HOFFNUNG_AUFSCHLAG : 1;
+  const baueVerhandlung = (moralFaktor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
           save: input.save,
@@ -2517,7 +2541,8 @@ export function previewContractRenewalAction(input: {
           contractLength,
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
-          salaryDemandFactor,
+          salaryDemandFactor: hoffnungFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor : moralFaktor,
+          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) : null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2596,6 +2621,14 @@ export function previewContractRenewalAction(input: {
     input.action === "renew" && player && input.marketingKlausel === 1 && werbeklauselAktiv(input.save.gameState) && !klauselErlaubt(1, klauselTraits)
       ? ["werbeklausel_vom_spieler_abgelehnt"]
       : [];
+  const fruehBlockingReasons: string[] = [];
+  if (frueh) {
+    const sperre = fruehSperrGrund(input.save.gameState, rosterEntry);
+    if (sperre) fruehBlockingReasons.push(sperre);
+    if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
+    if (morale?.contractIntent === "considering_exit") fruehBlockingReasons.push("early_renewal_player_unhappy");
+    if (basisGehalt < fruehGehaltsBoden(rosterEntry) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
+  }
   const vorvertragSperre =
     input.action === "renew" && rosterEntry
       ? vorvertragVerlaengerungsSperre(input.save.gameState, input.playerId, { wechselwille: negotiationPreview?.acceptanceScore, gehalt: neuesGehalt })
@@ -2616,6 +2649,7 @@ export function previewContractRenewalAction(input: {
       moraleBlockingReasons.length === 0 &&
       vorstandBlockingReasons.length === 0 &&
       inSaisonBlockingReasons.length === 0 &&
+      fruehBlockingReasons.length === 0 &&
       !vorvertragSperre &&
       verdiktBlockingReasons.length === 0 &&
       klauselBlockingReasons.length === 0,
@@ -2646,7 +2680,8 @@ export function previewContractRenewalAction(input: {
       player && rosterEntry && vertragsPlanAktiv(input.save.gameState)
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)
         : null,
-    ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced" }),
+    ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced", frueh }),
+    fruehVerlaengerung: frueh ? { mindestLaufzeit: fruehMindestLaufzeit(rosterEntry), endSaisonNummer: vertragsEndSaison(input.save.gameState, rosterEntry) } : null,
     // WECHSELSPERRE (23.12.): der Hinweis vor der Unterschrift.
     wechselSperreHinweis: input.action === "renew" && rosterEntry ? verlaengernHinweis(input.save.gameState, input.playerId) : null,
     inSaison:
@@ -2662,6 +2697,7 @@ export function previewContractRenewalAction(input: {
         ...verdiktBlockingReasons,
         ...vorstandBlockingReasons,
         ...inSaisonBlockingReasons,
+        ...fruehBlockingReasons,
         ...(vorvertragSperre ? [vorvertragSperre] : []),
         ...klauselBlockingReasons,
       ]),
@@ -2694,9 +2730,12 @@ function verhandlungsZusatz(input: {
   neuesGehalt: number;
   contractLength: number;
   contractShape: ContractShape;
+  frueh: boolean;
 }): Pick<ContractActionPreview, "verhandlungsInfo" | "abgang" | "vertragswertUrteil"> {
   if (input.action !== "renew" || !input.player || !input.rosterEntry) return {};
   const gameState = input.save.gameState;
+  // VORZEITIG: ohne Unterschrift laeuft sein Vertrag einfach weiter — es gibt keinen Abgang, gegen den man rechnet.
+  if (input.frueh) return { verhandlungsInfo: baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry }) };
   const exit = buildContractExitValue(gameState, input.player, input.rosterEntry);
   let vertragswertUrteil: ContractActionPreview["vertragswertUrteil"] = null;
   if (vertragsPlanAktiv(gameState) && input.neuesGehalt > 0) {
@@ -2780,7 +2819,7 @@ export function applyContractRenewalAction(input: {
    * lange der ALTE Vertrag noch lief, nicht wie lange der neue laufen soll. Ohne Angabe gilt
    * deshalb dieselbe Vorgabe wie im Verhandlungsfenster — zwei Saisons.
    */
-  const nextLength = Math.max(1, Math.min(5, normalizeLength(input.contractLength ?? STANDARD_VERTRAGSLAENGE)));
+  const nextLength = gewaehlteLaufzeit(input.save.gameState, rosterEntry, input.contractLength, STANDARD_VERTRAGSLAENGE);
   const basisSalary =
     input.action === "renew"
       ? roundMoney(input.offeredSalary ?? preview.moraleAdjustedExpectedSalary ?? preview.negotiationPreview?.expectedSalary ?? rosterEntry.salary) ?? rosterEntry.salary

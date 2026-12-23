@@ -3,16 +3,34 @@ import {
   attributWissenFuerStufe,
   disziplinSpanne,
   punkteDarunter,
+  spannenBreite,
+  spanneUm,
   spielerSpannen,
+  unsicherheitsAnteil,
   SCOUT_SKALA_OBEN, SCOUT_SPANNEN,
   type AttributWissen,
 } from "@/lib/scouting/scout-spanne";
 import { officialDisciplineWeightOrder, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
+import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 
 const breite = (s: { von: number; bis: number }) => s.bis - s.von;
 const disziplinen = Object.fromEntries(officialDisciplineWeightOrder.map((id, i) => [id, 30 + i * 3]));
 
 describe("Scouting-Spannen aus Attribut-Wissen", () => {
+  it("Gesamt-Eignung: die schnelle Rechnung trifft die ausgeschriebene, mit und ohne Wissen", () => {
+    for (let n = 0; n < 60; n += 1) {
+      const playerId = `ovr${n}`;
+      for (const stufe of [0, 2, 4]) {
+        // Stufe 0 einmal als echtes Nicht-Wissen (`{}`), der Abkürzung beim ersten Eindruck.
+        const wissen = stufe === 0 && n % 2 === 0 ? {} : attributWissenFuerStufe(stufe, playerId, "T-1");
+        const ids = Object.keys(disziplinen);
+        const wahr = ids.reduce((s, id) => s + disziplinen[id]!, 0) / ids.length;
+        const breiteOvr = ids.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / ids.length;
+        expect(spielerSpannen({ playerId, saat: "T-1", wissen, disziplinen }).ovr).toEqual(spanneUm(wahr, breiteOvr, { playerId, groesse: "ovr", saat: "T-1" }));
+      }
+    }
+  });
+
   it("enthält den wahren Wert auf jeder Stufe und für viele Spieler", () => {
     for (let n = 0; n < 200; n += 1) {
       const playerId = `p${n}`;

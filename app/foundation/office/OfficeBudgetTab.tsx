@@ -5,6 +5,7 @@
  * die Ansicht sie mit den gebuchten Töpfen; ohne Vereinbarung (oder beim Neuverhandeln) läuft das Budget-Gespräch wie bisher.
  * Die Rechnung ist unverändert: alles kommt aus `vorstand-budget-gespraech.ts` und `vorstand-budgetfreigabe.ts`.
  */
+import { gehaltAusKasseGrund, gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { useMemo, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -204,7 +205,7 @@ function Vereinbarung({
   const umschichtInv = -um.aktuell * um.verhaeltnis;
   const invRest = inv.gesamt - (Math.max(0, h.anfangskasse - rueckhalt) * stand.wirksamerAnteil + umschichtInv);
   const gehBasis = h.tragbaresGehalt * geh.quote;
-  const gehRest = geh.gesamt - (gehBasis + h.gehaltSonder + stand.kaderpflicht.zuschlagGehalt + um.aktuell);
+  const gehRest = geh.gesamt - (gehBasis + h.gehaltSonder + stand.kaderpflicht.zuschlagGehalt + um.aktuell + (geh.ausKasse?.zuschlag ?? 0));
   // Mehr ausgegeben als der Topf heute hergibt: sagen, woraus die Ausgaben bestehen (gemeldet 23.12., Rechnung unverändert).
   const gebaeudeKosten = (gameState.seasonState.facilityEvents ?? [])
     .filter((e) => e.seasonId === gameState.season.id && e.teamId === teamId && !e.ausUeberschuss && Number.isFinite(e.cost))
@@ -235,6 +236,17 @@ function Vereinbarung({
     ...(h.gehaltSonder > 0.004 ? [{ key: "sonder", l: "Sondergeld aus dem Gespräch", w: `+${C(h.gehaltSonder, 1)}` }] : []),
     ...(stand.kaderpflicht.zuschlagGehalt > 0.004
       ? [{ key: "kader", l: "Plätze für den Kader zum Marktpreis", w: `+${C(stand.kaderpflicht.zuschlagGehalt, 1)}`, tip: "Schrumpft mit jedem Spieler, den du holst." }]
+      : []),
+    ...(geh.ausKasse
+      ? (() => {
+          const ak = geh.ausKasse;
+          const teile = gehaltAusKasseTeile(ak.zuschlag, geh.ausgegeben, ak.regelBudget);
+          const tip = `Bis zur Hälfte von ${C(ak.zuschlagBasis, 1)}. Übrig heute ${C(ak.uebrig, 1)}: Kasse ${C(ak.kasse, 1)} minus Rücklage ${C(ak.ruecklage, 1)} minus verplant ${C(ak.verplant, 1)}. ${gehaltAusKasseGrund(ak)}`;
+          return [
+            ...(teile.gebunden > 0.004 ? [{ key: "auskasse-gebunden", l: "Über dem Budget, schon gebunden (Kasse)", w: `+${C(teile.gebunden, 1)}`, tip }] : []),
+            ...(teile.frei > 0.004 ? [{ key: "auskasse", l: "Frei aus der Kasse, nur diese Saison", w: `+${C(teile.frei, 1)}`, tip }] : []),
+          ];
+        })()
       : []),
     { key: "um", l: "Umschichten zwischen den Töpfen", w: `${vzf(um.aktuell)} C` },
     ...(Math.abs(gehRest) > 0.05 ? [{ key: "rest", l: "Verkäufe und Sonderregeln", w: `${vzf(gehRest)} C` }] : []),

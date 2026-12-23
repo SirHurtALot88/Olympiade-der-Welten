@@ -19,6 +19,7 @@ import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { fruehStatus } from "@/lib/contracts/frueh-verlaengern";
 import { istVerlaengernInSaisonOffen, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus } from "@/lib/market/vormerk-regel";
@@ -253,6 +254,7 @@ export default function TeamModern(props: TeamModernProps) {
   const kartenWahl = useZeilenWahl();
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
+  const [vizeSofortFragen, setVizeSofortFragen] = useState(false);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
   // Seit 21.12. stehen die Kopfkacheln des EIGENEN Teams in der ersten Kopfzeile der Shell; ihr Klick merkt die Sortierung in `team-liga-einsprung`.
   const [ligaStart, setLigaStart] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" } | null>(() => leseTeamLigaEinsprung());
@@ -547,6 +549,7 @@ export default function TeamModern(props: TeamModernProps) {
     const holo = isHoloPlayerStarTier(s.tier);
     const tierText = describePlayerStarTier(s.ovrRang);
     const verl = verlaengernStatus({
+      frueh: fruehStatus(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === player.id)),
       sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === player.id)),
       restSaisons: entry.contractLength,
       vertragBis: vertragsEndSaisonFuerSpieler(props.gameState, player.id, selectedTeam.teamId),
@@ -1133,6 +1136,7 @@ export default function TeamModern(props: TeamModernProps) {
             kasse={props.seasonStandRows?.find((r) => r.teamId === selectedTeam.teamId)?.cash ?? selectedTeam.cash ?? null}
             statusVerlaengern={(z) =>
               verlaengernStatus({
+                frueh: fruehStatus(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === z.playerId)),
                 sperrText: verlaengernSperrText(gameState, gameState.rosters.find((r) => r.teamId === selectedTeam.teamId && r.playerId === z.playerId)),
                 restSaisons: z.rest,
                 vertragBis: z.vertragBis,
@@ -1232,7 +1236,15 @@ export default function TeamModern(props: TeamModernProps) {
                   }
                 : undefined
             }
-            onErnennen={darfKapitaen ? (playerId) => props.assignTeamCaptainForSelectedTeam?.(playerId) : undefined}
+            onErnennen={
+              darfKapitaen
+                ? async (playerId) => {
+                    await props.assignTeamCaptainForSelectedTeam?.(playerId);
+                    setVizeSofortFragen(true);
+                    setKapitaenOffen(true);
+                  }
+                : undefined
+            }
           />
         ) : null}
 
@@ -1265,7 +1277,11 @@ export default function TeamModern(props: TeamModernProps) {
             const m = props.getPlayerPortraitModel(player as unknown as TeamModernRow["player"]);
             return { src: m.src, initials: m.initials };
           }}
-          onSchliessen={() => setKapitaenOffen(false)}
+          vizeSofortFragen={vizeSofortFragen}
+          onSchliessen={() => {
+            setVizeSofortFragen(false);
+            setKapitaenOffen(false);
+          }}
           onWaehlen={async (playerId, rolle) => {
             await props.assignTeamCaptainForSelectedTeam?.(playerId, rolle);
           }}

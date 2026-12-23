@@ -215,3 +215,38 @@ describe("C: Selbst kaufen = Ueberspringen A", () => {
     expect(nochmal.teams[s.menschTeamId]!.startWahl).toBe("selbst");
   }, 240_000);
 });
+
+describe("Auto-Pick im Nachzug fuellt die Pflichtplaetze (23.12.)", () => {
+  const regeln = { maxRunden: 1, maxPicksJeTeam: 1, minKader: 5 };
+  const nachzugSave = (name: string) => {
+    const s = frischerSave(name, true);
+    dienst.starteLigaDraft({ persistence, saveId: s.saveId, selbstPickendeTeamIds: [s.menschTeamId], regeln, wahlOffen: true });
+    dienst.setzeMenschStartWahl({ persistence, saveId: s.saveId, teamId: s.menschTeamId, wahl: "selbst" });
+    return s;
+  };
+  const kader = (s: ReturnType<typeof frischerSave>) => s.lade().rosters.filter((r) => r.teamId === s.menschTeamId).length;
+  const pruefeGefuellt = (s: ReturnType<typeof frischerSave>) => {
+    const draft = s.lade().seasonState.ligaDraft!;
+    expect(kader(s)).toBe(regeln.minKader);
+    expect(draft.teams[s.menschTeamId]).toMatchObject({ status: "nachzug", autoPick: false });
+    expect(draft.verlauf.filter((e) => e.teamId === s.menschTeamId && e.art === "pick").every((e) => e.quelle === "auto")).toBe(true);
+    expect(s.lade().teams.find((t) => t.teamId === s.menschTeamId)!.cash ?? 0).toBeGreaterThanOrEqual(0);
+  };
+
+  it("Schalter an im Nachzug: der GM kauft bis zum Mindestkader und schaltet sich ab", () => {
+    const s = nachzugSave("nachzug-auto");
+    expect(dienst.laufeKiZuege({ persistence, saveId: s.saveId, maxPicks: 500 }).halt).toBe("draft_vorbei");
+    expect(kader(s)).toBe(0);
+    const zurueck = dienst.setzeMenschAutoPick({ persistence, saveId: s.saveId, teamId: s.menschTeamId, an: true });
+    expect(zurueck.teams[s.menschTeamId]!.autoPick).toBe(false);
+    pruefeGefuellt(s);
+  }, 240_000);
+
+  it("Schalter an waehrend des KI-Laufs: gefuellt wird, sobald der Nachzug beginnt", () => {
+    const s = nachzugSave("nachzug-auto-frueh");
+    dienst.setzeMenschAutoPick({ persistence, saveId: s.saveId, teamId: s.menschTeamId, an: true });
+    expect(kader(s)).toBe(0);
+    dienst.laufeKiZuege({ persistence, saveId: s.saveId, maxPicks: 500 });
+    pruefeGefuellt(s);
+  }, 240_000);
+});

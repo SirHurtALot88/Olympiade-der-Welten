@@ -72,7 +72,7 @@ export function kiKreditAnfrageHover(daten: KiKreditAnfrageHoverDaten) {
   return {
     anfrage: `${daten.kreditnehmer} bekäme sonst ${prozent(daten.andererZins)} Zins (${zahl(daten.andereZinsen)} C Zinsen insgesamt). Bei dir zahlt es ${prozent(daten.zins)}, du bekommst ${zahl(daten.zinsen)} C Zinsen.`,
     annehmen: `Die ${zahl(daten.betrag)} C gehen von deiner Kasse an ${daten.kreditnehmer}. Es kommen die Raten mit Zinsen zurück. Geht nur, solange deine Kasse über dem Sicherheitspuffer bleibt.`,
-    ablehnen: `Bei dir passiert nichts. ${daten.kreditnehmer} leiht sich das Geld beim nächstbesten Angebot. Ohne Antwort bis zum Abschluss des Spieltags läuft es genauso.`,
+    ablehnen: `${daten.kreditnehmer} fragt dann beim nächstbesten Angebot. Ohne Antwort bis zum Abschluss des Spieltags läuft es genauso.`,
   };
 }
 
