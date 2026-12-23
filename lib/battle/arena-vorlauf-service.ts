@@ -49,6 +49,7 @@ import {
 } from "@/lib/resolve/mini-dm-ffa-matchday";
 import type { BattlefieldPodRohdaten, MiniDmFfaPodRohdaten } from "@/lib/resolve/mini-dm-pod-resolve";
 import { isBattleModeSave } from "@/lib/season/game-mode";
+import { istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -1093,6 +1094,8 @@ function starteOderTeileVorlauf(input: {
   const schluessel = laufSchluessel(input.scope, input.signature);
   const bestehend = laufendeVorlaeufe.get(schluessel);
   if (bestehend) return bestehend;
+  // Beim Vorrechnen der Buchung (nur im Speicher) wird nie ein Vorlauf gestartet: er gehoert in die Datenbank und in den echten Aufruf.
+  if (istNurImSpeicher()) return Promise.resolve(null);
 
   const begonnen = beginArenaVorlauf(
     input.scope,
