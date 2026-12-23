@@ -757,16 +757,19 @@ export default function ArenaHudErlebnis({
       zuletzt = t;
       const quelle = ziele.wurzel.querySelector<HTMLCanvasElement>(pod === "mini-dm" ? "#mdffaCv" : "#cv");
       if (!quelle || !quelle.offsetParent) return;
-      const fr = frame.getBoundingClientRect();
+      // Die Fortsetzung deckt die sichtbare Flaeche des Rahmens (Mini-DM scrollt darin), mit 12 px Ueberstand (CSS).
+      ziel.style.top = `${frame.scrollTop - 12}px`;
+      // Gemessen an der Fortsetzung selbst, damit das Bild darunter genau deckungsgleich liegt.
+      const fr = ziel.getBoundingClientRect();
       const qr = quelle.getBoundingClientRect();
-      // Die Fortsetzung deckt die sichtbare Flaeche des Rahmens (Mini-DM scrollt darin).
-      ziel.style.top = `${frame.scrollTop}px`;
+      ziele.wurzel.toggleAttribute("data-hud-rand-seite", qr.width < frame.clientWidth - 4);
       maleFortsetzung(ziel, quelle, { w: fr.width, h: fr.height }, { x: qr.left - fr.left, y: qr.top - fr.top, w: qr.width, h: qr.height }, zwischen);
     };
     bild = window.requestAnimationFrame(male);
     return () => {
       window.cancelAnimationFrame(bild);
       ziel.remove();
+      ziele.wurzel.removeAttribute("data-hud-rand-seite");
     };
   }, [aktiv, ziele, pod]);
   // Eigene Plaetze: solange der eigene Einblender (On Fire / Laeuft nicht) steht, rutscht das Banner des Motors (Support, Rausgetackelt ...) darunter,
