@@ -48,10 +48,14 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
     for (const eintrag of kader) if (!offen(eintrag)) merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
     const hoechstens = draftHoechstensJeJahr(kader.length);
 
-    kader.forEach((eintrag, index) => {
-      if (!offen(eintrag)) return;
+    // Erst die Verträge mit wenig Spielraum (Alte, Spieler mit engem Fenster), dann die beweglichen: so bleiben die Endjahre gestaffelt.
+    const offeneMitSpielraum = kader.flatMap((eintrag, index) => {
+      if (!offen(eintrag)) return [];
       const player = spieler.get(eintrag.playerId);
-      if (!player) return merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+      if (!player) {
+        merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+        return [];
+      }
       const fenster = draftLaufzeitFenster(gameState, team.teamId, player);
       const erlaubt = fenster ? DRAFT_LAUFZEITEN.filter((l) => l >= fenster.mindest && l <= fenster.hoechst) : [...DRAFT_LAUFZEITEN];
       const band = draftLaufzeitBand({
@@ -59,7 +63,16 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
         rang: index + 1,
         klaresPotenzial: hatKlaresPotenzial(gameState, player),
       });
-      const laufzeit = waehleStaffelLaufzeit(band, enden, erlaubt.length > 0 ? erlaubt : DRAFT_LAUFZEITEN, hoechstens);
+      const imBand = erlaubt.filter((l) => l >= band.min && l <= band.max).length;
+      return [{ eintrag, player, band, erlaubt, imBand, index }];
+    });
+    offeneMitSpielraum.sort((a, b) => (a.imBand || 1) - (b.imBand || 1) || a.index - b.index);
+
+    for (const { eintrag, player, band, erlaubt } of offeneMitSpielraum) {
+      // Volle Endjahre zuerst aussortieren: erst wenn jedes erlaubte Jahr voll ist, darf ein Jahr über die Grenze.
+      const moeglich = erlaubt.length > 0 ? erlaubt : [...DRAFT_LAUFZEITEN];
+      const frei = moeglich.filter((l) => (enden.get(l) ?? 0) < hoechstens);
+      const laufzeit = waehleStaffelLaufzeit(band, enden, frei.length > 0 ? frei : moeglich, hoechstens);
       merke(laufzeit);
 
       const bisher = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
@@ -78,7 +91,7 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       const pick = picks.get(`${team.teamId}:${eintrag.playerId}`)!;
       if (pick.transferId) gehaltJeTransfer.set(pick.transferId, { gehalt, laufzeit });
       gehaltJePick.set(`${team.teamId}:${eintrag.playerId}`, gehalt);
-    });
+    }
   }
 
   return {

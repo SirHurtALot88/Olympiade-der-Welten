@@ -163,4 +163,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
+| Vertragslänge im Draft (`OLY_DRAFT_LAUFZEIT`) | `docs/regeln/draft-laufzeit.md` | Startdraft |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

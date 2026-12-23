@@ -50,7 +50,7 @@ describe("Draft-Vertragslänge", () => {
   it("Band: Stars und Talente lang, Ergänzung kurz, Alter zuerst", () => {
     expect(draftLaufzeitBand({ alter: 27, rang: 1 }).ziel).toBe(4);
     expect(draftLaufzeitBand({ alter: 27, rang: 7 }).ziel).toBe(3);
-    expect(draftLaufzeitBand({ alter: 27, rang: 12 }).ziel).toBe(1);
+    expect(draftLaufzeitBand({ alter: 27, rang: 12 }).ziel).toBe(2);
     expect(draftLaufzeitBand({ alter: 21, rang: 12, klaresPotenzial: true }).ziel).toBe(4);
     expect(draftLaufzeitBand({ alter: 35, rang: 1 }).max).toBe(1);
   });

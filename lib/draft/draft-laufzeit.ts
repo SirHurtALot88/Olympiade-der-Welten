@@ -29,7 +29,7 @@ export const DRAFT_LAUFZEIT_PLAN = {
   TALENT: { min: 3, ziel: 4, max: 5 },
   STAR: { min: 3, ziel: 4, max: 5 },
   STAMM: { min: 2, ziel: 3, max: 3 },
-  ERGAENZUNG: { min: 1, ziel: 1, max: 2 },
+  ERGAENZUNG: { min: 1, ziel: 2, max: 3 },
   /** Höchstens dieser Anteil eines Kaders endet im selben Jahr (mindestens `HOECHSTENS_UNTERGRENZE` Verträge). */
   HOECHSTENS_ANTEIL_JE_JAHR: 0.4,
   HOECHSTENS_UNTERGRENZE: 2,
