@@ -5448,6 +5448,19 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
+  startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * START_ZIELE: die beim Anlegen festgeschriebenen Vorstandsziele je Team (`lib/board/start-ziele-stand.ts`). `rang` = Ligarang-Ziel, `rangErwartung` = Erwartung, an der das
+   * Vertrauen misst; `bereich`/`bereichRang` = das Bereichsziel; `farbStart` = Startwert je Farbe für das Farbziel des Sponsors. Gilt nur für `seasonId` (Saison 1, vor dem Draft).
+   */
+  startZielStand?: {
+    seasonId: string;
+    teams: Record<
+      string,
+      { rang: number; rangErwartung: number; bereich: "pow" | "spe" | "men" | "soc"; bereichRang: number; ligaGroesse: number; farbStart: { pow: number; spe: number; men: number; soc: number } }
+    >;
+  } | null;
   /** TRANSFER_GELD_SOFORT (22.12., lib/resolve/transfer-geld-sofort.ts): Wechselliste der laufenden Saison. */
   transferGeldSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
