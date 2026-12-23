@@ -13,6 +13,9 @@
  * Jahresgehalt beim Verschieben. Rein, ohne Server-Importe: läuft im Browser.
  */
 
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { ENTWICKLUNGS_ALTER_MAX, entwicklungsplaetzeAnzahl, istEntwicklungsAlter, kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { kaderMitZusagen, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { mindestkaderAusnahmeGilt, vereinslosMarktwertFuer } from "@/lib/resolve/mindestkader-ausnahme";
@@ -98,6 +101,11 @@ export type GeldFreigabe = {
   plane: (eingabe: KaufEingabe) => AngleichPlan | null;
   /** Ohne Ziel: die Verschiebung zurücknehmen (`null`, wenn nichts verschoben ist). */
   ausgleich: () => AngleichPlan | null;
+  /**
+   * KADER VOLL: dieselbe Frage wie der Kaufweg (`roster_limit_reached`): Zusagen, feste Verkäufe und Entwicklungsplätze mitgerechnet.
+   * Ein Satz, wenn für diesen Spieler kein Platz ist, sonst `null`. Getrennt von `pruefe`, weil Geld und Platz verschiedene Gründe sind.
+   */
+  kaderSperre: (playerId: string) => string | null;
 };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -223,11 +231,29 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
       passt: true,
       art: "passt",
       hinweis,
-      text: hinweis ? `Passt. ${hinweis}` : r.gedeckelt
+      text: hinweis ?? (r.gedeckelt
         ? `Passt: Ablöse ${c(fee)} aus dem Transfertopf (danach frei ${c(Math.max(0, transferNach))}), Gehalt ${c(salary)} aus dem Gehaltstopf (danach frei ${c(Math.max(0, gehaltNach))}).`
-        : `Passt: Ablöse ${c(fee)} aus der Kasse (Saison 1, alles freigegeben), Gehalt ${c(salary)} je Saison.`,
+        : `Passt: Ablöse ${c(fee)} aus der Kasse (Saison 1, alles freigegeben), Gehalt ${c(salary)} je Saison.`),
       grundSchluessel: null,
     };
+  }
+
+  function kaderSperre(playerId: string): string | null {
+    const team = gameState.teams.find((t) => t.teamId === teamId);
+    if (!team) return null;
+    const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId) ?? null;
+    const max = getTeamPlayerMax(team, identitaet);
+    const bestand = gameState.rosters.filter((r) => r.teamId === teamId).length;
+    const kader = kaderMitZusagen(rechen, teamId, Math.max(0, bestand - verkaeufe.length), playerId, optionen?.mitFestenVerkaeufen === true);
+    if (!kaderVollFuerKauf(gameState, teamId, playerId, kader, max)) return null;
+    const plaetze = entwicklungsplaetzeAnzahl(gameState);
+    const platzSatz =
+      plaetze > 0 && kader < max + plaetze
+        ? istEntwicklungsAlter(alterVonSpieler(gameState, playerId))
+          ? " Auch die Entwicklungsplätze sind nicht frei."
+          : ` Entwicklungsplätze sind nur für Spieler bis ${ENTWICKLUNGS_ALTER_MAX}.`
+        : "";
+    return `Kader voll: ${kader} von ${max} Plätzen belegt${kader !== bestand ? " (Zusagen und feste Verkäufe mitgerechnet)" : ""}.${platzSatz} Erst einen Spieler verkaufen.`;
   }
 
   const pruefe = (eingabe: KaufEingabe): KaufPruefung => pruefeRahmen(rahmen, eingabe);
@@ -283,5 +309,5 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
   }
 
   const apronWarnung = (zugang: ApronZugang) => apronKaufWarnung(gameState, teamId, zugang);
-  return { daten, pruefe, apronWarnung, plane, ausgleich };
+  return { daten, pruefe, apronWarnung, plane, ausgleich, kaderSperre };
 }

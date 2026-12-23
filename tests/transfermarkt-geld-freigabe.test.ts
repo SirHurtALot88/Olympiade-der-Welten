@@ -245,3 +245,17 @@ describe("Gender-Filter und Wertfilter mit Nachkommastelle", () => {
     expect(passt(item("m", 2.5), { valueMin: 2.5 })).toBe(true);
   });
 });
+
+describe("Geld & Freigabe: Kader voll sperrt wie der Kaufweg", () => {
+  const voll = (n: number) => spielstand({ gehaelter: Array.from({ length: n }, () => 1) });
+
+  it("unter der Grenze keine Sperre", () => {
+    expect(baueGeldFreigabe(voll(9), "A").kaderSperre("neu")).toBeNull();
+  });
+
+  it("an der Grenze ein Satz mit Belegung und Weg", () => {
+    const text = baueGeldFreigabe(voll(14), "A").kaderSperre("neu");
+    expect(text).toContain("Kader voll: 14 von 14 Plätzen belegt");
+    expect(text).toContain("Erst einen Spieler verkaufen");
+  });
+});

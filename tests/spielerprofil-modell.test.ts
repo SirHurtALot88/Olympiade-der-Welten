@@ -219,6 +219,12 @@ describe("Spielerprofil-Modell: Gehalt", () => {
     expect(gehaltJeSpieltag(40)).toBe(2);
     expect(gehaltJeSpieltag(null)).toBeNull();
   });
+
+  it("Summen mit Gleitkomma-Rest runden wie die Kopfzeile (4,82, nicht 4,81)", () => {
+    const zeig = (v: number | null) => (v ?? 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    expect(zeig(gehaltJeSpieltag(96.3))).toBe("4,82");
+    expect(zeig(gehaltJeSpieltag(96.30000000001))).toBe("4,82");
+  });
 });
 
 describe("Spielerprofil-Modell: Rangzeilen der Experten-Karten", () => {
