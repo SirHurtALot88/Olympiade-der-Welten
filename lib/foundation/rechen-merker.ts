@@ -44,3 +44,21 @@ export function gemerktJe<K, T>(fach: string, objekt: object, teil: K, rechne: (
 export function schalterGemerkt<T>(name: string, lese: () => T): T {
   return faecher ? gemerkt(name, process.env, lese) : lese();
 }
+
+let preise = false;
+
+/**
+ * Wie `mitRechenMerker`, merkt zusätzlich den gerechneten Marktwert je Spieler. Nur für den Draft-Start (Superstar-Lizenzen, Scout-Lauf vor dem
+ * Draft): dort fragen 40 Teams dieselben rund 3000 Spieler. Eigener Schalter, damit Buchungsläufe weiter jedes Mal rechnen.
+ */
+export function mitPreisMerker<T>(ablauf: () => T): T {
+  const vorher = preise;
+  preise = true;
+  try {
+    return mitRechenMerker(ablauf);
+  } finally {
+    preise = vorher;
+  }
+}
+
+export const preisMerkerAktiv = (): boolean => preise;

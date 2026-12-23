@@ -8,12 +8,25 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 - 22.12.: „Bei den Ereignissen würde ich trotzdem weiterhin dabei bleiben. Dass man die abhandelt. Also weiter sperrt weiterhin alle.“
 - 22.12.: „ist freigegeben bitte ereignisse so bauen“
 - 22.12.: „Moral -2 wirkt so lapidar gegen den Boost an Fans? Finde es sollte auch davon abhängen was für einen charkater der spieler hat und seiner wichtigkeit. Hohe wichtigkeit kann mehr bringen aber kostet den spieler mehr moral wenner keinen bock auf so events hat“
+- 23.12.: „bei den Auswahlmöglichkeiten bringt Ramona hier gerade richtigerweise an, dass es ja eigentlich viel zu einfach ist, die ich sag mal, Low-Effort-Option zu nehmen, die sich am wenigsten auswirkt. Deswegen mach mal alles, was sich wirklich auf Plus-Minus auswirkt, raus und nur diese neutralen Sachen mit rein. […] Aber nachdem du die Option gewählt hast, soll das Fenster nicht direkt weggehen, sondern dann soll man auch die Auswirkungen sehen“
+
+## Folgen erst nach der Wahl (`lib/ereignisse/vor-der-wahl.ts`, nur Anzeige)
+
+- **Offene Antwort:** nur Taten (Merkliste, Transferliste, Binde, Training, Absperren), Versprechen mit Frist ohne Zahlen und der eigene Preis („kostet 0,5 C“), dazu ohne Zahl „Beziehung wächst“, wenn alle Paare der Antwort gewinnen (wer sich zerstreitet, bleibt die Überraschung). Alle Schilder in einer Farbe, Reihenfolge je Brief fest gemischt.
+- **Verratende Sätze** in Brief und Antwort werden beim Anzeigen ersetzt (`VERRAETER`), deshalb wirkt das auch auf schon zugestellte Briefe. Neuer Katalogtext: keine Folgen hineinschreiben.
+- **Nach der Wahl:** der Brief bleibt offen und zeigt die gewählte Antwort mit den gebuchten Folgen (Zahlen und Grund), die übrigen Antworten verschwinden ohne ihre Folgen.
+
+**Alle anderen Briefe mit Antwort** (Trainingswunsch, Angebote zwischen Teams und Vermittler, Auslandsangebot, Kreditanfrage; `lib/foundation/inbox-antwort.ts`):
+
+- Vor der Wahl bleibt, was das Geschäft ist (Ablöse, Gehalt, Raten, Zinsen, Laufzeit, Preis). Weg sind Folgen daraus (Moral, Fans, Vorstand) samt „Keine Folgen“, „Empfohlen“, Farben und Hover.
+- Nach der Wahl bleibt der Brief stehen („Deine Wahl“, „Das ist passiert“) und ist später wieder so zu öffnen. Kredit und Ausland lesen die Antwort aus dem Spielstand; Trainingswunsch und Team-Angebot legen eine Marke in der Gelesen-Liste des Managers ab (`antwort|<art>|<brief>`).
+- Offen: „X hat zugestimmt“ (Abschluss-Karte), Sponsorentermin, Spielergespräch.
 
 ## Regeln
 
 - **Nur neue Spiele**, Rückweg `OLY_EREIGNISSE=alt`. Abfrage nur `ereignisseAktivFuer(gameState)`.
 - **Wertung und Spielerwerte bleiben unberührt.** Erlaubte Hebel: Kasse, Moral, Vorstandsvertrauen, Fans, Vormerken, Zusage, Beziehung, Merkliste.
-- **Gezeigt = gebucht:** Was an einer Antwort steht, passiert genau so. Texte versprechen nichts, was keine Mechanik einlöst; Zahlen kommen aus dem Spielstand.
+- **Gezeigt = gebucht:** Was nach der Wahl an der Antwort steht, ist genau das Gebuchte. Texte versprechen nichts, was keine Mechanik einlöst; Zahlen kommen aus dem Spielstand.
 - **Geld wird genau einmal gebucht** und steht im Ereignisbuch; Kontoauszug und GuV lesen es von dort.
 - **Takt:** je Team und Halbserie ein Spieler-, ein Team- und ein Liga-Brief, höchstens ein neuer je Spieltag und zwei offene. Frist zwei Spieltage, dann gilt die Standardantwort.
 - **Börsen-Briefe** (W01, W02) kommen nur zum Saisonstart mit dem echten Weltfaktor. Ein Einbruch mitten in der Saison (W05) bleibt gesperrt.

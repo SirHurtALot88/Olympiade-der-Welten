@@ -452,9 +452,12 @@
     const trifft=(a)=>gesetzt.some(b=>a.x<b.x+b.w+1&&b.x<a.x+a.w+1&&a.y<b.y+b.h+1&&b.y<a.y+a.h+1);
     for(const t of [...teile].sort((a,b)=>(b.wichtig-a.wichtig)||(a.sy-b.sy))){
       const u=t.s.K.u, name=u.n.length>12?u.n.slice(0,11)+"…":u.n, hm=Math.round(ciMeter(t.s.o.y))+" m";
+      // OBEN ANGEKOMMEN (23.12.): am Gipfel stehen alle dicht an dicht, darum eine flache Zeile "Rang + Name" statt
+      // zweizeilig mit "OBEN", Kraftring und Hoehe (die waren bei allen gleich und lagen uebereinander).
+      const rang=t.s.K.ziel!=null&&!t.s.o.marke?(t.s.K.rang||""):null;
       setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); const nw=ctx.measureText(name).width, mw=ctx.measureText(hm).width;
-      setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); const kw=t.s.marke?ctx.measureText(t.s.marke).width+8:0;
-      const w=Math.max(nw+mw+24,kw), h=t.s.marke?23:13;
+      setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); const kw=rang==null&&t.s.marke?ctx.measureText(t.s.marke).width+8:0;
+      const w=rang!=null?nw+22:Math.max(nw+mw+24,kw), h=rang==null&&t.s.marke?23:13;
       const bx=ciKlemm(t.sx-w/2,F.l,F.r-w), by=t.sy-h-2;
       let box=null;
       // erst ueber dem Kopf hochstapeln, dann unter den Fuessen (am oberen Bildrand ist darueber kein Platz)
@@ -467,7 +470,7 @@
       }
       if(!box)box={x:bx,y:ciKlemm(by,F.t,F.b-h),w,h};
       gesetzt.push(box);
-      Object.assign(t,{box,name,hm,nw});
+      Object.assign(t,{box,name,hm,nw,rang});
     }
     for(const t of teile){
       const b=t.box, K=t.s.K, farbe=bahnSeitenFarbe(K.u.seite);
@@ -476,6 +479,12 @@
       const ny=b.y+b.h-13;
       ctx.fillStyle="rgba(9,12,18,.88)"; ctx.fillRect(b.x,ny,b.w,13);
       ctx.fillStyle=farbe; ctx.fillRect(b.x,ny,2.5,13);
+      if(t.rang!=null){
+        ctx.fillStyle="#ffe08a"; ctx.fillRect(b.x+4,ny+1.5,12,10);
+        ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#140c04"; ctx.fillText(String(t.rang),b.x+10,ny+7);
+        ctx.textAlign="left"; setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,b.x+19,ny+7);
+        continue;
+      }
       const res=ciKlemm(K.res,0,1);
       ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,0,7); ctx.stroke();
       ctx.strokeStyle=res<.3?"#ff6058":res<.55?"#f3b54a":"#62d394"; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,-Math.PI/2,-Math.PI/2+Math.PI*2*res); ctx.stroke();

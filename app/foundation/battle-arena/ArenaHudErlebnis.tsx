@@ -169,15 +169,23 @@ function hudMaengel(host: HTMLElement): number {
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
 /**
- * Duellkarten (23.12.): passt in einer Leiste auch nur ein Name nicht ganz in seine Karte, stehen in der ganzen Leiste nur Bilder und
- * Punkte (beide Namen im Hover), nie ein Rest wie „Z…“.
+ * Duellkarten (23.12.): die Namen bleiben so lange wie moeglich stehen. Passt auch nur einer nicht ganz in seine Karte (z. B. bei
+ * zweistelligen Staenden wie „10 : 5“), wird die ganze Leiste in Stufen enger: erst kleinere Zahlen und Bilder, dann Namen ohne
+ * Bilder. Erst wenn auch das nicht reicht, stehen nur Bilder und Punkte (beide Namen im Hover), nie ein Rest wie „Z…“.
  */
 function namenNurWennSiePassen(leiste: HTMLElement | null): void {
   if (!leiste) return;
   const karten = [...leiste.querySelectorAll<HTMLElement>(".pip")];
-  karten.forEach((k) => k.classList.remove("ohne-namen")); // erst mit Namen messen
-  const eng = [...leiste.querySelectorAll<HTMLElement>(".pip .n")].some((n) => n.scrollWidth > n.clientWidth);
-  if (eng) karten.forEach((k) => k.classList.add("ohne-namen"));
+  const setze = (klasse: string, an: boolean) => karten.forEach((k) => k.classList.toggle(klasse, an));
+  const eng = () => [...leiste.querySelectorAll<HTMLElement>(".pip .n")].some((n) => n.scrollWidth > n.clientWidth);
+  ["dicht", "ohne-bild", "ohne-namen"].forEach((klasse) => setze(klasse, false)); // erst voll messen
+  if (!eng()) return;
+  setze("dicht", true);
+  if (!eng()) return;
+  setze("ohne-bild", true);
+  if (!eng()) return;
+  setze("ohne-bild", false);
+  setze("ohne-namen", true);
 }
 
 type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; zfProfil?: (modus?: "klein" | "zu") => string; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
@@ -1127,7 +1135,7 @@ export default function ArenaHudErlebnis({
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
         const nr = sortierteDuelle!.indexOf(duell) + 1;
-        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
+        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.pause ? " · Pause" : duell.status === "live" && (!duell.wort || duell.dran) ? " · läuft" : "";
         x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `${duell.wort ?? "Duell"} ${nr}`}${ergebnis}`;
         x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? duellStandText({ status: duell.status, stand: [eigen[0]!, eigen[1]!], punkte: null }, " : ") : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
       } else if (x.zf && stand.zf) {
@@ -1508,10 +1516,10 @@ export default function ArenaHudErlebnis({
           const pa = spieler.find((x) => x.seite === 0 && x.brett === d.brett);
           const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
           const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
-          const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
+          const kl = d.status === "offen" ? "offen" : d.pause ? "pause" : d.status === "live" || d.dran ? "live" : sieg;
           return (
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
-              <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{vorname(d.a.join(" & "))}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>

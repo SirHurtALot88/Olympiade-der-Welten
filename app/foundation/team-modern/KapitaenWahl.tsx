@@ -26,6 +26,7 @@ import {
   type KapitaensKandidat,
   type KapitaensSortKey,
 } from "@/lib/morale/kapitaens-ansicht";
+import { kapitaensVizeVorschlag } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
 import { kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 
@@ -93,7 +94,9 @@ export default function KapitaenWahl({
   portraitVon,
   onSchliessen,
   onWaehlen,
+  vizeSofortFragen = false,
 }: {
+  vizeSofortFragen?: boolean;
   offen: boolean;
   gameState: GameState;
   teamId: string;
@@ -108,8 +111,14 @@ export default function KapitaenWahl({
   const [kader, setKader] = useState<"acht" | "alle">("acht");
   const [sort, setSort] = useState<{ key: KapitaensSortKey; ab: boolean }>({ key: "summe", ab: true });
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  // Nach dem Ernennen wird gleich nach dem Vize gefragt (er uebernimmt, wenn der Kapitaen ausfaellt).
+  const [vizeFrage, setVizeFrage] = useState(vizeSofortFragen);
+  useEffect(() => {
+    if (offen) setVizeFrage(vizeSofortFragen);
+  }, [offen, vizeSofortFragen]);
   const schliessen = useCallback(() => {
     setGewaehlt(null);
+    setVizeFrage(false);
     onSchliessen();
   }, [onSchliessen]);
   useEffect(() => {
@@ -135,6 +144,12 @@ export default function KapitaenWahl({
   const auswahl = gewaehlt ?? aktuell?.playerId ?? null;
   const x = alleKandidaten.find((k) => k.playerId === auswahl) ?? zeilen[0] ?? null;
   const status = kapitaensWechselStatus(gameState, teamId);
+  const vize = alleKandidaten.find((k) => k.istVize) ?? null;
+  const vizeVorschlag = vizeFrage && aktuell ? kapitaensVizeVorschlag(gameState, teamId, aktuell.playerId) : null;
+  const waehlen = async (playerId: string, rolle: "kapitaen" | "vize") => {
+    await onWaehlen(playerId, rolle);
+    setVizeFrage(rolle === "kapitaen");
+  };
   const klick = (key: KapitaensSortKey) => setSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: true }));
   const kopf = (key: KapitaensSortKey, text: string, cls = "") => (
     <th key={key} className={cls} aria-sort={sort.key === key ? (sort.ab ? "descending" : "ascending") : undefined}>
@@ -146,7 +161,7 @@ export default function KapitaenWahl({
 
   return (
     <div className={`kpt kpt-schleier${kader === "alle" ? " viele" : ""}`} data-testid="kapitaen-wahl" role="presentation" onClick={schliessen}>
-      <div className="kpt-dlg" role="dialog" aria-modal="true" aria-label="Kapitän wählen" onClick={(e) => e.stopPropagation()}>
+      <div className={`kpt-dlg${vizeFrage && aktuell && darfWaehlen ? " mit-frage" : ""}`} role="dialog" aria-modal="true" aria-label="Kapitän wählen" onClick={(e) => e.stopPropagation()}>
         <header className="kpt-dlg-kopf">
           <div>
             <h2>Kapitän wählen</h2>
@@ -170,6 +185,22 @@ export default function KapitaenWahl({
             </button>
           </div>
         </header>
+        {vizeFrage && aktuell && darfWaehlen ? (
+          <div className="kpt-vizefrage" data-testid="kapitaen-wahl-vizefrage" role="status">
+            <p>
+              <b>{aktuell.name}</b> trägt die Binde. <b>Wer wird Vize?</b> Der Vize übernimmt, wenn der Kapitän verletzt ist
+              {vize ? <>. Zurzeit ist es <b>{vize.name}</b></> : null}. Du kannst auch unten in der Liste jemanden wählen.
+            </p>
+            {vizeVorschlag && vizeVorschlag.id !== vize?.playerId ? (
+              <button type="button" className="kpt-knopf haupt" disabled={busy} onClick={() => void waehlen(vizeVorschlag.id, "vize")} data-testid="kapitaen-wahl-vize-vorschlag">
+                {vizeVorschlag.name} als Vize
+              </button>
+            ) : null}
+            <button type="button" className="kpt-knopf" disabled={busy} onClick={schliessen}>
+              {vize ? `${vize.name} bleibt Vize` : "Ohne Vize weiter"}
+            </button>
+          </div>
+        ) : null}
         <div className="kpt-dlg-leib">
           <div className="kpt-liste">
             <table className="kpt-kt" data-testid="kapitaen-wahl-tabelle">
@@ -256,7 +287,7 @@ export default function KapitaenWahl({
               </tbody>
             </table>
           </div>
-          {x ? <Detail gameState={gameState} teamId={teamId} x={x} portrait={portraitVon(x.player)} darfWaehlen={darfWaehlen} busy={busy} status={status} onWaehlen={onWaehlen} onSchliessen={schliessen} /> : null}
+          {x ? <Detail gameState={gameState} teamId={teamId} x={x} portrait={portraitVon(x.player)} darfWaehlen={darfWaehlen} busy={busy} status={status} onWaehlen={waehlen} onSchliessen={schliessen} /> : null}
         </div>
       </div>
     </div>

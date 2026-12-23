@@ -169,6 +169,8 @@ type Stand = {
   vwUrteil: { wert: number; abgang: number; lohnt: boolean } | null;
   /** Nur Verlaengerung: hoechste Laufzeit, die die Moral zulaesst (`null` = keine Grenze). */
   moralLimit: number | null;
+  /** Nur Verlaengerung: vorzeitig (der Vertrag laeuft noch laenger) — kuerzeste neue Laufzeit. */
+  frueh: { mindestLaufzeit: number; endSaisonNummer: number | null } | null;
   /** Nur Verlaengerung mitten in der Saison: ab wann und mit welchem Gehalt je Spieltag. */
   inSaison: { abSpieltag: number; endSaisonNummer?: number | null; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
   /** WECHSELSPERRE (23.12.): Hinweis vor der Unterschrift; nur Verlaengerung. */
@@ -243,6 +245,7 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
       abgang: null,
       vwUrteil: null,
       moralLimit: null,
+      frueh: null,
       inSaison: null,
       sperreHinweis: null,
     };
@@ -269,6 +272,7 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
     abgang: summary.abgang ?? null,
     vwUrteil: summary.vertragswertUrteil ?? null,
     moralLimit: typeof summary.morale?.contractLengthLimit === "number" ? summary.morale.contractLengthLimit : null,
+    frueh: summary.fruehVerlaengerung ?? null,
     inSaison: summary.inSaison ?? null,
     sperreHinweis: summary.wechselSperreHinweis ?? null,
   };
@@ -320,6 +324,9 @@ export default function VerhandlungsTisch(props: TischProps) {
 
   const kontext = useMemo(() => ({ teamId, controlMode, roomContext }), [teamId, controlMode, roomContext]);
 
+  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
+  const maxLaenge = 5;
+
   // Vorschau (entprellt). Erst ein laufendes Verhandlungs-Schreiben abwarten, sonst fehlt der Vorschau das Gedächtnis.
   useEffect(() => {
     const version = ++versionRef.current;
@@ -357,7 +364,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                   teamId,
                   playerId,
                   action: "renew",
-                  contractLength: laenge ?? 2,
+                  // Ohne eigene Wahl entscheidet der Dienst (vorzeitig: mindestens eine Saison mehr als der Rest).
+                  ...(laenge != null ? { contractLength: laenge } : {}),
                   contractShape: form ?? "balanced",
                   ...(eigenes != null ? { offeredSalary: eigenes } : {}),
                   ...(klausel != null ? { marketingKlausel: klausel } : {}),
@@ -374,8 +382,8 @@ export default function VerhandlungsTisch(props: TischProps) {
           const wunsch = neu.neg.contractPreference;
           const ersteLaenge = neu.laufzeit?.wunsch ?? wunsch.idealLength;
           // Mitten in der Saison zählt die laufende mit: seine Wunschlaufzeit 1 wäre nicht unterschreibbar, also nie vorwählen.
-          const mindest = modus === "verl" && neu.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1;
-          if (laenge == null && typeof ersteLaenge === "number") setLaenge(Math.max(mindest, ersteLaenge));
+          const mindest = neu.frueh?.mindestLaufzeit ?? (modus === "verl" && neu.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
+          if (laenge == null && typeof ersteLaenge === "number") setLaenge(Math.min(maxLaenge, Math.max(mindest, ersteLaenge)));
           if (form == null && wunsch.shapePreference) setForm(wunsch.shapePreference);
         }
         setFehler(!neu && (!ok || daten?.error) ? marktGrundText(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
@@ -432,7 +440,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${laufzeitKlammerText(gameState, lz.mindest)} oder geht.${modus === "verl" ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
+        text: `${name} will mindestens ${laufzeitKlammerText(gameState, lz.mindest)} oder geht.${modus === "verl" && !stand.frueh ? ` Biete die Laufzeit an oder lass ${pr.ihn} ziehen.` : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -630,10 +638,8 @@ export default function VerhandlungsTisch(props: TischProps) {
     }
   }
 
-  // 5-Jahres-Vertraege fuer jeden Spieler (Chris 25.11.), keine Sperre nach Rolle oder Rang.
-  const maxLaenge = 5;
   // Verlängerung mitten in der Saison: kürzer als zwei Saisons lässt der Dienst nicht zu.
-  const mindestLaengeJetzt = modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1;
+  const mindestLaengeJetzt = stand?.frueh?.mindestLaufzeit ?? (modus === "verl" && stand?.inSaison ? IN_SAISON_MINDEST_LAUFZEIT : 1);
   const chancen = [neg.acceptChance ?? 0, neg.counterChance ?? 0, neg.rejectChance ?? 0];
   const summe = Math.max(1, chancen[0] + chancen[1] + chancen[2]);
   const plan = neg.yearlySalarySchedule ?? [];
@@ -894,7 +900,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                           className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""} ${ueberMoral || zuKurz ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral || zuKurz}
-                          title={zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
+                          title={zuKurz && stand?.frueh ? `${pr.Er} hat noch Vertrag: die neue Laufzeit muss länger sein (mindestens ${stand.frueh.mindestLaufzeit} Saisons).` : zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -907,8 +913,13 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
-                      {laufzeitForderungSatz(stand.laufzeit, gameState)}
-                      {mindestLaengeJetzt > 1 ? <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</> : null}
+                      {/* Vorzeitig zählt das Wunschfenster nur, wenn es etwas kostet: sonst widerspräche es der Mindestlänge. */}
+                      {stand.frueh && !stand.laufzeit.abgelehnt && stand.laufzeit.aufschlagPct <= 0 ? null : laufzeitForderungSatz(stand.laufzeit, gameState)}
+                      {stand.frueh ? (
+                        <> Vorzeitig geht nur länger als der heutige Vertrag: mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : mindestLaengeJetzt > 1 ? (
+                        <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
@@ -971,7 +982,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       <button type="button" className="knopf klein" onClick={() => { setLaenge(antwort.mindestLaufzeit ?? null); setAntwort(null); }} data-testid="tisch-mindest-anbieten">
                         {laufzeitKlammerText(gameState, antwort.mindestLaufzeit)} anbieten
                       </button>
-                      {modus === "verl" && (
+                      {modus === "verl" && !stand?.frueh && (
                         <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
                           Ziehen lassen
                         </button>
@@ -1051,7 +1062,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
                     </div>
                   ) : (
-                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann{vkWeg ? " ablösefrei" : ""}.</div>
+                    <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
                   )}
                   {stand?.sperreHinweis ? <div className="hin w" data-testid="tisch-wechselsperre">{stand.sperreHinweis}</div> : null}
                 </>

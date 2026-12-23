@@ -277,16 +277,18 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
   const spieler = spielerSchluessel(playerId, saat);
   // Je Disziplin nur einmal rechnen: die Achsen fragen dieselben Anteile wie die Disziplin-Spannen.
   const anteile = new Map<string, number>();
+  // Ohne jedes Wissen (erster Eindruck, Draft-Start) ist jeder Anteil genau 1: dann gar nicht erst über die Gewichte laufen.
+  const ohneWissen = Object.keys(wissen).length === 0;
   const anteilVon = (disziplinId: string): number => {
     let anteil = anteile.get(disziplinId);
-    if (anteil === undefined) anteile.set(disziplinId, (anteil = anteilAus(wissen, gewichtListeFuer(disziplinId))));
+    if (anteil === undefined) anteile.set(disziplinId, (anteil = ohneWissen ? 1 : anteilAus(wissen, gewichtListeFuer(disziplinId))));
     return anteil;
   };
   const disziplinen: Record<string, Spanne> = {};
   for (const [disziplinId, wert] of Object.entries(eingabe.disziplinen)) {
     if (endlich(wert)) disziplinen[disziplinId] = spanneMitSchluessel(wert, spannenBreite("eignung", anteilVon(disziplinId)), spieler, disziplinId);
   }
-  const gesamtAnteil = anteilAus(wissen, GLEICHE_GEWICHTE);
+  const gesamtAnteil = ohneWissen ? 1 : anteilAus(wissen, GLEICHE_GEWICHTE);
   const staerke = endlich(eingabe.staerke) ? spanneMitSchluessel(eingabe.staerke, spannenBreite("staerke", gesamtAnteil), spieler, "staerke") : null;
   let potenzial = endlich(eingabe.potenzial) ? spanneMitSchluessel(eingabe.potenzial, spannenBreite("potenzial", gesamtAnteil), spieler, "potenzial", SCOUT_POTENZIAL_OBEN) : null;
   // Potenzial heißt „mindestens so viel wie heute“ (Chris, 18.12.): die Untergrenze liegt nie unter der der Stärke.
@@ -310,10 +312,11 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
   // Gesamt-Eignung (Draft-Brett, OVR): eigene Spanne um den wahren Schnitt. Der Schnitt der Spannen-Mitten verriete ihn fast genau.
   const ids = Object.keys(disziplinen);
   const ovr = ids.length
-    ? spanneUm(
+    ? spanneMitSchluessel(
         ids.reduce((s, id) => s + (eingabe.disziplinen[id] as number), 0) / ids.length,
-        ids.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / ids.length,
-        { playerId, groesse: "ovr", saat },
+        ids.reduce((s, id) => s + spannenBreite("eignung", anteilVon(id)), 0) / ids.length,
+        spieler,
+        "ovr",
       )
     : null;
   return { disziplinen, staerke, potenzial, achsen, attributAchsen, ovr };

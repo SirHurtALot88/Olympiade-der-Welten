@@ -109,7 +109,7 @@ export function auslandsAngebotHoverDaten(gameState: GameState, a: AuslandsAngeb
   };
 }
 
-/** Erklaerungen nur als Hover (Chris, 18.12.): warum das Angebot kommt und was Annehmen und Ablehnen bewirken. */
+/** Erklaerungen nur als Hover (Chris, 18.12.): warum das Angebot kommt und was das Geschaeft ist. Folgen (Moral) erst nach der Wahl (23.12., `inbox-antwort.ts`). */
 export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
   const aufschlag = d.betrag - d.vk;
   const neu = d.neuMw != null;
@@ -126,14 +126,9 @@ export function auslandsAngebotHover(d: AuslandsAngebotHoverDaten) {
     : `${d.klub} zahlt ${zahl(d.betrag)} C. Das ist dein Verkaufswert (${zahl(d.vk)} C)${aufschlag > 0.05 ? ` plus ${zahl(aufschlag)} C Aufschlag, weil der Kontinent mehr zahlt` : " ohne Aufschlag"}.${restSatz}`;
   return {
     angebot,
-    gehalt: d.gehaltDort > d.gehaltJetzt * 1.25
-      ? `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. So ein Abstand macht ihn wechselwillig: solange das Angebot offen ist, sinkt seine Moral${d.lockung > 0 ? ` um etwa ${zahl(d.lockung)}` : ""}.`
-      : `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C. Das lockt ihn nicht, er bleibt auch ohne Wechsel gelassen.`,
+    gehalt: `${d.spieler} verdient dort ${zahl(d.gehaltDort)} C statt ${zahl(d.gehaltJetzt)} C je Saison.`,
     annehmen: `${d.spieler} verlässt dein Team im Fenster zur Saisonmitte (ist es schon offen, sofort). Du bekommst ${zahl(d.betrag - d.restgehalt)} C${d.restgehalt > 0.005 ? " nach Restgehalt" : ""}. ${d.verkaufsweg ? "" : "Pro Team und Jahr geht höchstens ein Spieler ins Ausland."}${d.kaderDanach != null ? ` ${auslandsKaderWarnung(d.kaderDanach)}` : ""}`,
-    ablehnen:
-      d.moralAblehnen > 0
-        ? `${d.spieler} bleibt, ist aber verärgert: seine Moral sinkt um etwa ${zahl(d.moralAblehnen)} und erholt sich über sechs Spieltage. Je ehrgeiziger, desto stärker, je treuer, desto weniger. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`
-        : `${d.spieler} bleibt. Er wollte nicht unbedingt weg, das kostet keine Moral. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`,
+    ablehnen: `${d.spieler} bleibt. Ohne Antwort bis zum Fenster gilt es als abgelehnt.`,
   };
 }
 

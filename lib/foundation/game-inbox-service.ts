@@ -646,7 +646,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "training",
           severity: "info",
           title: `Trainingswunsch: ${wunschModus}`,
-          description: `${plan.playerName} wünscht ${wunschWort} Training (aktuell ${aktuellerModus}). Ein erfüllter Wunsch hebt die Moral, ein verfehlter senkt sie.`,
+          description: `${plan.playerName} wünscht ${wunschWort} Training (aktuell ${aktuellerModus}).`,
           targetView: "trainingCompact",
           targetParams: { team: input.team.teamId, player: plan.playerId, wunsch: wunschModus, aktuell: aktuellerModus },
           ctaLabel: "Training steuern",
