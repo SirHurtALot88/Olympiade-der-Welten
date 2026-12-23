@@ -14,6 +14,7 @@ export { karriereendenZeigen };
 import { altersPhase, lebenslaufFuerSpieler, STERN_SCHWELLE } from "@/lib/alter/lebenslauf";
 import { stufenFarbe, stufenSchwellenAusPool, type StufenFarbe } from "@/lib/foundation/stufen-farbe";
 import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { leseOvrLiga } from "@/lib/season/ovr-liga-festschreiben";
 import { SCHATTEN_KONTINENTE } from "@/lib/schatten/schatten-spielstand";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
@@ -110,7 +111,7 @@ function klubVon(gameState: GameState, e: KarriereEndeEntscheidung) {
       kurz: team?.shortCode ?? e.teamId,
       logoUrl: team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) : null,
       farbe: null as string | null,
-      liga: ligaNr(gameState.seasonState.leagueByTeamId?.[e.teamId]),
+      liga: ligaNr(ligaDerSaisonVon(gameState, e.teamId)),
     };
   }
   const stamm = e.auslandKlubId ? weltKlub(e.auslandKlubId) : null;

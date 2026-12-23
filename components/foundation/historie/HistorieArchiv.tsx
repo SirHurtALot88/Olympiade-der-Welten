@@ -50,6 +50,12 @@ export function useHistorieDaten(gameState: GameState) {
 
 type Sicht = "sport" | "geld";
 
+/** Startplatz; nach einem Ligawechsel mit der Liga davor („L2 1."). */
+function startText(zeile: HistorieTeamSaison): string {
+  if (zeile.startplatz == null) return "—";
+  return zeile.startLiga != null && zeile.startLiga !== zeile.liga ? `L${zeile.startLiga} ${zeile.startplatz}.` : `${zeile.startplatz}.`;
+}
+
 function LigaKarte({
   saison,
   liga,
@@ -82,7 +88,7 @@ function LigaKarte({
       spe: { wert: (z) => z.spe },
       men: { wert: (z) => z.men },
       soc: { wert: (z) => z.soc },
-      start: { wert: (z) => z.startplatz, standard: "auf" },
+      start: { wert: (z) => (z.startplatz == null ? null : ((z.startLiga ?? z.liga ?? 1) - 1) * z.ligaGroesse + z.startplatz), standard: "auf" },
       diff: { wert: (z) => z.rankDiff },
     },
     null,
@@ -176,7 +182,7 @@ function LigaKarte({
                   <span className="aw">{fmtZahl(zeile.spe, 0)}</span>
                   <span className="aw">{fmtZahl(zeile.men, 0)}</span>
                   <span className="aw">{fmtZahl(zeile.soc, 0)}</span>
-                  <span className="lz">{zeile.startplatz != null ? `${zeile.startplatz}.` : "—"}</span>
+                  <span className="lz">{startText(zeile)}</span>
                   <span className={zeile.rankDiff == null || zeile.rankDiff === 0 ? "null" : zeile.rankDiff > 0 ? "plus" : "minus"}>
                     {zeile.rankDiff == null || zeile.rankDiff === 0 ? "–" : zeile.rankDiff > 0 ? `▲${zeile.rankDiff}` : `▼${-zeile.rankDiff}`}
                   </span>
@@ -210,7 +216,9 @@ function LigaKarte({
             ? saison.nummer === 1
               ? "Saison 1: Kaderaufbau aus dem Startbudget, Transferbilanz bleibt —"
               : "Stand zum Saisonende · Transfers = Fenster vor der Saison"
-            : "Start = Platz nach Kaderstärke vor Spieltag 1"}
+            : saison.nummer === 1
+              ? "Start = Rang nach Startbudget vor Spieltag 1"
+              : "Start = Endplatz der Vorsaison · L1/L2 nach Ligawechsel"}
         </span>
       </div>
     </section>
@@ -359,7 +367,7 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
                 <span className="n">{zeile.teamName}</span>
                 <small>
                   {zeile.liga != null ? `L${zeile.liga} · ` : ""}
-                  {zeile.startplatz ?? "—"}. → {zeile.rank ?? "—"}.
+                  {startText(zeile)} → {zeile.rank ?? "—"}.
                 </small>
                 <b className={(zeile.rankDiff ?? 0) > 0 ? "plus" : "minus"}>{fmtVz(zeile.rankDiff, 0)}</b>
               </button>
@@ -386,7 +394,8 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
                   <p className="txt" style={{ margin: 0 }}>
                     {eigen.startplatz != null ? (
                       <>
-                        Start als Nummer <b>{eigen.startplatz}</b>, Ende auf Platz <b>{eigen.rank ?? "—"}</b>
+                        Start als Nummer <b>{eigen.startplatz}</b>
+                        {eigen.startLiga != null && eigen.startLiga !== eigen.liga ? ` in Liga ${eigen.startLiga}` : ""}, Ende auf Platz <b>{eigen.rank ?? "—"}</b>
                         {diff ? ` — ${Math.abs(diff)} ${Math.abs(diff) === 1 ? "Platz" : "Plätze"} ${diff > 0 ? "gutgemacht" : "verloren"}` : " — Platz gehalten"}.{" "}
                       </>
                     ) : (

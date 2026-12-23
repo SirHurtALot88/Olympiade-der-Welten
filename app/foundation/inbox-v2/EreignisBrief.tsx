@@ -27,7 +27,7 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
   const laenge = gameState.season.matchdayIds?.length || 20;
   const haelfte = (t: number) => (t <= Math.floor(laenge / 2) ? 1 : 2);
   const gleiche = ereignisEintraege(gameState).filter(
-    (e) => e.katalogNr === eintrag.katalogNr && e.seasonId === eintrag.seasonId && haelfte(e.spieltag) === haelfte(eintrag.spieltag) && e.antwort,
+    (e) => e.katalogNr === eintrag.katalogNr && !e.nachtrag && e.seasonId === eintrag.seasonId && haelfte(e.spieltag) === haelfte(eintrag.spieltag) && e.antwort,
   );
   const jeOption = (eintrag.optionen ?? []).map((o) => ({ id: o.id, label: o.label, zahl: gleiche.filter((e) => e.antwort!.optionId === o.id).length }));
   return { summe: gleiche.length, jeOption };
@@ -35,15 +35,25 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 
 function merktText(eintrag: EreignisEintrag): string {
   const z = eintrag.zusage;
+  if (z?.bedingung === "pause") {
+    if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
+  }
   if (z) {
     const stand = `${z.stand} von ${z.einsaetze} Einsätzen`;
     if (z.status === "offen") return `Zusage bis Spieltag ${z.bisSpieltag}: ${stand}.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return `Zusage gebrochen (${stand}).`;
-    return "Die Zusage ist entfallen, weil er nicht mehr einsatzfähig ist.";
+    return "Die Zusage ist entfallen: Verletzung, Sperre, Abgang oder keine Gelegenheit.";
+  }
+  const w = eintrag.wette;
+  if (w) {
+    const was = w.art === "rang" ? `Zusage Rang ${w.zielRang} nach Spieltag ${w.bisSpieltag}` : `Versprechen: ein Neuer${w.minStaerke ? ` ab Stärke ${w.minStaerke}` : ""} bis Spieltag ${w.bisSpieltag}`;
+    return w.status === "offen" ? `${was}.` : `${was}: ${w.status}.`;
   }
   if (eintrag.optionen?.some((o) => o.geste)) return "Dieselbe nette Geste wirkt beim zweiten Mal halb, beim dritten Mal ein Viertel.";
-  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
+  if (eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt"))) return "Ein Versprechen zählt: gebrochen wiegt schwerer als gehalten.";
   return "Die Antwort steht im Ereignisbuch.";
 }
 
@@ -158,12 +168,17 @@ export default function EreignisBrief({
               // Antwort mit Einsatz-Zusage: welche Disziplinen die zugesagten Spieltage betreffen (offen: ab heute; gewaehlt: solange die Zusage laeuft).
               const zusageFolge = wirkung.find((f) => f.art === "zusage");
               const fenster =
-                zusageFolge?.art !== "zusage"
+                zusageFolge?.art !== "zusage" || zusageFolge.bedingung === "pause"
                   ? null
                   : offen
-                    ? { playerId: zusageFolge.spielerId, einsaetze: zusageFolge.einsaetze, ...zusageFenster(gameState, zusageFolge.spieltage) }
+                    ? {
+                        playerId: zusageFolge.spielerId,
+                        einsaetze: zusageFolge.einsaetze,
+                        disziplinId: zusageFolge.disziplinId,
+                        ...(zusageFolge.nurSpieltag ? { abSpieltag: zusageFolge.nurSpieltag, bisSpieltag: zusageFolge.nurSpieltag } : zusageFenster(gameState, zusageFolge.spieltage)),
+                      }
                     : istGewaehlt && eintrag.zusage?.status === "offen"
-                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
+                      ? { playerId: eintrag.zusage.spielerId, einsaetze: eintrag.zusage.einsaetze, disziplinId: eintrag.zusage.disziplinId, abSpieltag: eintrag.zusage.abSpieltag, bisSpieltag: eintrag.zusage.bisSpieltag }
                       : null;
               return (
                 <Fragment key={option.id}>
@@ -196,7 +211,7 @@ export default function EreignisBrief({
           </>
         )}
 
-        {eintrag.art === "bericht" && eintrag.antwort ? (
+        {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
           <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">
             <b>Schon gebucht</b>
             <span className="ibx-fo">

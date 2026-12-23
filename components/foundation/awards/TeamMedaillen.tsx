@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   MEDAILLEN_GEWICHT,
@@ -54,7 +55,7 @@ export default function TeamMedaillen({ gameState, teamId, onOpenTeam }: { gameS
 function TeamSicht({ gameState, teamId, onDisziplin, onOpenTeam }: { gameState: GameState; teamId: string; onDisziplin: (id: string) => void; onOpenTeam?: (id: string) => void }) {
   const modell = useMemo(() => baueTeamMedaillen(gameState, teamId), [gameState, teamId]);
   const [liga, setLiga] = useState<LigaNr>(() => {
-    const t = gameState.seasonState?.leagueByTeamId?.[teamId];
+    const t = ligaDerSaisonVon(gameState, teamId);
     return t === "liga2" ? 2 : 1;
   });
   const spiegel = useMemo(() => baueMedaillenSpiegel(gameState, liga), [gameState, liga]);

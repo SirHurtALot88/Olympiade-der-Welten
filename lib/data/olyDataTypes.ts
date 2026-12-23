@@ -5446,10 +5446,33 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MORAL_LEISTUNG (23.12., lib/resolve/moral-leistung.ts): Wechselliste der laufenden Saison. */
+  moralLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_VERKAUF_LEISTUNG (23.12., lib/resolve/ki-verkauf-leistung.ts): Wechselliste der laufenden Saison. */
+  kiVerkaufLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
+  kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
+  startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /**
+   * START_ZIELE: die beim Anlegen festgeschriebenen Vorstandsziele je Team (`lib/board/start-ziele-stand.ts`). `rang` = Ligarang-Ziel, `rangErwartung` = Erwartung, an der das
+   * Vertrauen misst; `bereich`/`bereichRang` = das Bereichsziel; `farbStart` = Startwert je Farbe für das Farbziel des Sponsors. Gilt nur für `seasonId` (Saison 1, vor dem Draft).
+   */
+  startZielStand?: {
+    seasonId: string;
+    teams: Record<
+      string,
+      { rang: number; rangErwartung: number; bereich: "pow" | "spe" | "men" | "soc"; bereichRang: number; ligaGroesse: number; farbStart: { pow: number; spe: number; men: number; soc: number } }
+    >;
+  } | null;
   /** TRANSFER_GELD_SOFORT (22.12., lib/resolve/transfer-geld-sofort.ts): Wechselliste der laufenden Saison. */
   transferGeldSofort?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** PLATZ_LEISTUNG (22.12., lib/resolve/platz-leistung.ts): Wechselliste der laufenden Saison. */
+  platzLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSCHLUSS_BESTAETIGUNG (22.12., lib/resolve/abschluss-bestaetigung.ts): Wechselliste der laufenden Saison. */
   abschlussBestaetigung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_MARKT_LISTE (22.12., lib/resolve/ki-markt-liste.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
+  kiMarktListe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERMITTLER_ANGEBOT (22.12., lib/resolve/vermittler-angebot.ts): Wechselliste der laufenden Saison. */
   vermittlerAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Wie gelistete Spieler es aufgenommen haben (lib/morale/listen-stimmung.ts). */
@@ -5458,12 +5481,12 @@ export type SeasonState = {
   listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */
   kaderAmWechsel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_BESTE_FREIE (22.12., lib/resolve/ausland-beste-freie.ts): Wechselliste der laufenden Saison. */
+  auslandBesteFreie?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_VOLLE_KADER (22.12., lib/resolve/ausland-volle-kader.ts): Wechselliste der laufenden Saison. */
   auslandVolleKader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLANDS_GM (22.12., lib/resolve/auslands-gm.ts): Wechselliste der laufenden Saison. */
   auslandsGm?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
-  kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** GELDVERLEIHER (22.12., lib/schatten/klub-darlehen.ts): Geld zwischen unserem Verleiher und Auslandsklubs; Betrag positiv. */
   klubDarlehen?: Array<{ seasonId: string; geber: string; klub: string; art: "vergabe" | "zins" | "tilgung"; betrag: number; createdAt: string }> | null;
   /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -5548,6 +5571,8 @@ export type SeasonState = {
   kaderSicherung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_NOTKADER (22.12., lib/resolve/ki-notkader.ts): Wechselliste der laufenden Saison. */
   kiNotkader?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_NACHWUCHS (22.12., lib/resolve/ki-nachwuchs.ts): KI-Klubs holen junge Spieler. `ursprung: "neu"` nur in neuen Spielen. */
+  kiNachwuchs?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINDESTKADER_AUSNAHME (22.12., lib/resolve/mindestkader-ausnahme.ts): Wechselliste der laufenden Saison. */
   mindestkaderAusnahme?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KADER_SYMMETRIE (22.12., lib/resolve/kader-symmetrie.ts): Wechselliste der laufenden Saison. */
@@ -5887,7 +5912,11 @@ export type SeasonState = {
     seit: string | null;
     quelle: "mensch" | "ki";
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
-    grund?: "ueberzaehlig" | "letztes-jahr" | "fehlkauf" | null;
+    grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | null;
+    /** KI_MARKT_LISTE: wie dringend der Klub ihn los sein will (0 bis 1); nur KI-Eintraege. */
+    drang?: number | null;
+    /** KI_MARKT_LISTE: Chance, dass der Vermittler einen Kaeufer findet (`verkaufs-chance.ts`), beim Listen gerechnet; nur unsere KI-Klubs. */
+    chance?: number | null;
     /** WUNSCHPREIS (22.12., freiwillig, C): so viel Abloese will der Manager haben. Ohne Wert: „Preis offen“, die Bieter schaetzen selbst. */
     wunschpreis?: number | null;
   }> | null;

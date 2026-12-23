@@ -288,6 +288,8 @@ export function getFoundationViewScrollTarget(view: FoundationView | GameFlowVie
       return "discipline-ranks";
     case "diszis":
       return "foundation-diszis";
+    case "zeitung":
+      return "foundation-zeitung";
     case "leagueLeaders":
     case "recordsLegends":
       return "league-leaders";

@@ -18,7 +18,7 @@
 import { auslandDirektkaufMoeglich, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib/market/erwarteter-kader";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
@@ -196,7 +196,7 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
   // Er ist schon zugesagt oder angeboten, deshalb zaehlt er nicht gegen die Grenze nach dem Mindestkader.
   zeilen.filter((z) => fehlkauf.has(z.eintrag.playerId)).forEach((z) => ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund: "fehlkauf" }));
   // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
-  const entwicklung = new Set(entwicklungsKaderVon(gameState, teamId).belegtIds);
+  const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
   [...ausserhalb].filter((z) => !entwicklung.has(z.eintrag.playerId)).reverse().slice(0, ueberzaehlig).forEach((z) => nimm(z, "ueberzaehlig"));
   let letzteJahre = 0;
@@ -247,4 +247,9 @@ export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
   "letztes-jahr": "Nur noch eine Saison Vertrag, der Spieler gehört nicht zum Kern.",
   fehlkauf: "Fehlkauf: er sitzt draußen oder kostet mehr, als er leistet.",
+  leistung: "Der Klub ist mit der Leistung nicht zufrieden.",
+  gehalt: "Dem Klub ist er für das, was er bringt, zu teuer.",
+  geld: "Der Klub braucht Geld.",
+  "hoch-im-kurs": "Der Spieler steht gerade hoch im Kurs, der Klub verlangt entsprechend.",
+  ersatz: "Der Klub will Platz für einen Zugang schaffen.",
 };

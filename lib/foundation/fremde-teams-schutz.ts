@@ -272,6 +272,8 @@ export function uebernehmeFremdeTeamsVomServer<T extends GameState>(
   // Scout-Kraft (`scoutWissen`): das Verzeichnis und die Einträge aller Teams schreibt nur der Server; Einträge verweisen auf die Stelle im
   // Verzeichnis, deshalb nie einzeln mischen.
   if (saisonServer.scoutWissen !== undefined) saison.scoutWissen = saisonServer.scoutWissen;
+  // Start-Ziele (22.12.): beim Anlegen fuer alle Teams festgeschrieben, danach schreibt sie niemand mehr.
+  if (saisonServer.startZielStand !== undefined) saison.startZielStand = saisonServer.startZielStand;
   ergebnis.seasonState = saison;
 
   // `undefined`-Felder (nicht vorhanden) nicht als Schluessel stehen lassen, damit die Rundreise Identitaet bleibt.

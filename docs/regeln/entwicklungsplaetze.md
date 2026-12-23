@@ -12,6 +12,8 @@ Anlass: Chris wollte das Spielermaximum von 16 auf 18 anheben, den Schnitt aber 
 - **KI** (`lib/ai/ki-entwicklungsplaetze.ts`, eingehängt in `planeKiVormerkungen`): ein Team will einen Entwicklungsspieler, wenn sein Kaderziel (`playerOpt`) erreicht und Platz da ist und die Lust passt. Lust = 0,45 + 0,5 × Entwicklungsneigung des Teams (`getTeamDevelopmentTendency`), entschieden per festem Hash je Team und Saison (kein Zufall). Kandidaten: junge Freie nach Potenzial^1,5 / (MW + 5), je Team mit festem Versatz; Kasse prüft der übliche Preischeck; höchstens eine offene Entwicklungs-Vormerkung je Team (`zweck: "entwicklung"` in `seasonState.kaufVormerkungen`, bleibt auch ohne Merklisten-Eintrag bestehen, solange der Spieler frei und jung ist).
 - **Anzeige:** Transfermarkt, Kaderzeile („2 Entwicklungsplätze (bis 23), x belegt“).
 
+Mit dem Stempel `kiNachwuchs` (neue Spiele) ersetzt `ki-nachwuchs.md` diesen Vormerkweg.
+
 ## Stempel und Rückweg
 
 `seasonState.entwicklungsplaetze`, `entwicklungsplaetzeFuer(gameState)` in `lib/resolve/entwicklungsplaetze.ts`. Neues Spiel ab Saison 1, laufender Spielstand erst ab dem nächsten Saisonwechsel (`neuErstAbSaisonwechsel`), nur Kampfmodus. Rückweg `OLY_ENTWICKLUNGSPLAETZE=alt` (nur Server, compose und `.env`); `=alt` setzt Plätze auf 0 und hebt die Ausnahme auf.

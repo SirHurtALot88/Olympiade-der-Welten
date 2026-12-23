@@ -9,17 +9,49 @@ const vz = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${zahl(x)}`;
 export function folgeMarke(f: EreignisFolge): FolgeMarke {
   switch (f.art) {
     case "kasse":
-      return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
+      return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":
       return { text: `${f.wer} Moral ${vz(f.punkte)}${f.grund ? `: ${f.grund}` : ""}`, ton: f.punkte > 0 ? "p" : f.punkte < 0 ? "m" : "n" };
     case "vertrauen":
       return { text: `Vorstand Vertrauen ${vz(f.punkte)}`, ton: f.punkte >= 0 ? "p" : "m" };
     case "fans":
       return { text: `Fans ${vz(f.prozent)} %${f.grund ? `: ${f.grund}` : ""}`, ton: f.prozent >= 0 ? "p" : "m" };
+    case "beziehung": {
+      const punkte = f.paare[0]?.punkte ?? 0;
+      return { text: `${f.wer} Beziehung ${vz(punkte)}`, ton: punkte > 0 ? "p" : "m" };
+    }
+    case "kapitaen":
+      return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
+    case "merken":
+      return { text: `${f.wer} auf die Merkliste`, ton: "n" };
+    case "rate":
+      return { text: `später −${f.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C ${f.an}`, ton: "m" };
+    case "duellwette": {
+      const fans = (x: number | undefined) => (x ? `, Fans ${vz(x)} %` : "");
+      const sieg = f.moralSieg ? `Sieg gegen ${f.gegner}: Kader Moral ${vz(f.moralSieg)}${fans(f.fansSieg)}. Niederlage: ` : `Niederlage gegen ${f.gegner}: Kader `;
+      return { text: `${sieg}Moral ${vz(f.moralNiederlage)}${fans(f.fansNiederlage)}`, ton: f.moralSieg ? "n" : "m" };
+    }
     case "vormerken":
-      return { text: `${f.wer} zum Verkauf gemerkt`, ton: "n" };
+      return { text: `${f.wer} auf die Transferliste`, ton: "n" };
+    case "regel":
+      return { text: `${f.wer} Moral ${vz(f.punkte)} (${f.dauer})`, ton: f.punkte >= 0 ? "p" : "m" };
+    case "vorschuss":
+      return { text: `kommt in ${f.raten} Raten je Spieltag zurück`, ton: "n" };
+    case "training":
+      return { text: `${f.wer} trainieren ${f.modus}`, ton: "n" };
+    case "zustand":
+      return f.sperren ? { text: `${f.wer}: abgesperrt, ohne Wirkung`, ton: "m" } : { text: `${f.wer}: Zustand ${vz(f.punkte)}`, ton: f.punkte > 0 ? "p" : "m" };
+    case "wette":
+      return { text: f.satz, ton: "n" };
     case "zusage":
-      return { text: `Zusage: ${f.einsaetze} Einsätze in ${f.spieltage} Spieltagen (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
+      if (f.bedingung === "pause") return { text: `Zusage: am Spieltag ${f.nurSpieltag} nicht aufgestellt (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`, ton: "n" };
+      if (f.bedingung === "sieg") return { text: `Zusage: Einsatz am Spieltag ${f.nurSpieltag} (Disziplin gewonnen Moral ${vz(f.gehalten)}, sonst ${vz(f.verloren ?? 0)}, nicht aufgestellt ${vz(f.gebrochen)})`, ton: "n" };
+      return {
+        text: `Zusage: ${f.einsaetze === 1 ? "1 Einsatz" : `${f.einsaetze} Einsätze`}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`} (gehalten Moral ${vz(f.gehalten)}, gebrochen ${vz(f.gebrochen)})`,
+        ton: "n",
+      };
+    case "bleibt":
+      return { text: `Versprechen: ${f.wer} bleibt nächste Saison (gebrochen Moral ${vz(f.gebrochen)}, Fans ${vz(f.fans)} %)`, ton: "n" };
   }
 }
 

@@ -16,6 +16,7 @@
  * (GameState rein, GameState raus); persistiert wird in `app/api/finance/vorstand/route.ts` hinter `authorizeServerRoomWrite`.
  */
 
+import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
@@ -255,6 +256,9 @@ export function vorstandZielRang(gameState: GameState, teamId: string): number |
     }
     return null;
   };
+  // START_ZIELE (22.12.): steht seit dem Anlegen fest, ueberall dieselbe Zahl.
+  const fest = startZielFuer(gameState, teamId);
+  if (fest) return fest.rang;
   // Saison 1 vor dem Draft: kein Kader, also keine Staerke. Der Vorstand erwartet nach dem Startbudget (Rang in der Liga), mit demselben
   // Abstand wie das Erwartungsziel `expectation-rank` (1 + Ambition / 3 Plaetze besser). Nach dem Draft gilt das echte Ziel.
   if (gameState.rosters.filter((r) => r.teamId === teamId).length < 1) {

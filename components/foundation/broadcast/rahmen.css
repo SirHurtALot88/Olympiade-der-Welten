@@ -42,7 +42,7 @@
   gap: 0.35em 1.1em;
   min-height: 4.5em;
   margin: 0;
-  padding: 0.5em 1em;
+  padding: 0.55em 1.2em 0.45em 1.6em;
   font-size: var(--fb-u);
   font-family: var(--fb-zahl);
   color: var(--fb-tinte);
@@ -93,14 +93,14 @@
   line-height: 1.4;
 }
 .fb-band .fb-reiter {
-  /* Hinter den Kennzahlen, in der Lücke vor Saison und Weiter: kurze Reiterzeilen; passt eine nicht, bricht sie dort in zwei Reihen. */
+  /* Direkt hinter dem Seitennamen, vor den Teamwerten: kurze Reiterzeilen; passt eine nicht, bricht sie dort in zwei Reihen. */
   order: 1;
   flex: 1 1 0;
   min-width: 0;
 }
 .fb-band .fb-reiter .foundation-subnav {
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .foundation-shell.app-shell .fb-band .fb-reiter:not(.is-unten) .foundation-subnav-item {
   padding: 0.3em 0.42em;
@@ -178,10 +178,6 @@
   margin-left: 0.4em;
   color: var(--fb-gold);
 }
-.fb-band .fb-kz-platz {
-  flex: 1 1 0;
-  min-width: 0;
-}
 /* ZWEITE ZEILE (Chris 21.12.): seiteneigene Kennzahlen und Reiter der Seite; ohne Inhalt entfällt die Zeile. */
 .fb-band .fb-slot {
   order: 9;
@@ -198,7 +194,7 @@
   display: none;
 }
 .foundation-shell.app-shell .fb-band .fb-rechts {
-  /* rechte Gruppe (Saison, Kasse, Suche, Info, Saisonstand, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
+  /* rechte Gruppe (Zusätze, Teamwerte, Saison, Suche, Weiter) schrumpft nie: der Mittelslot gibt Platz ab,
      sonst ragt der Weiter-Knopf über den Bildschirmrand (trainingCompact) */
   flex: 0 0 auto;
   order: 2;
@@ -252,13 +248,26 @@ button.fb-chip:hover {
   color: var(--fb-creme);
   white-space: nowrap;
 }
+/* Saison und Spieltag: oben das Wort, darunter „4 / 20“ und die Striche in einer Zeile. */
+.fb-saison-stand {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.fb-saison-stand b {
+  font-size: 1.25em;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--fb-creme);
+  white-space: nowrap;
+}
 .fb-striche {
   display: flex;
   gap: 0.12em;
 }
 .fb-striche i {
-  width: 0.28em;
-  height: 0.34em;
+  width: 0.2em;
+  height: 0.7em;
   border-radius: 1px;
   background: rgba(255, 255, 255, 0.14);
   transform: skewX(-14deg);
@@ -329,7 +338,7 @@ button.fb-chip:hover {
   align-items: center;
   justify-content: center;
   gap: 0.45em;
-  height: 2.6em;
+  height: 2.2em;
   min-height: 0;
   padding: 0 1.3em;
   font-family: var(--fb-zahl);
@@ -393,7 +402,8 @@ button.fb-chip:hover {
   gap: 0.4em;
   padding: 0 0 0 0.7em;
   font-family: var(--fb-zahl);
-  font-size: 0.8em;
+  font-size: 0.72em;
+  line-height: 1.1;
   color: var(--fb-leise);
   background: none;
   border: 0;
@@ -1035,4 +1045,45 @@ button.fb-chip:hover {
 }
 [data-tasten-zeilen] [data-tasten-wahl] {
   box-shadow: inset 0 0 0 2px var(--bc-gold, #f0c35a);
+}
+
+/* ── Flacher Rahmen (Mockup office-neu-22-12, Chris 22.12.: „der dicke graue Rahmen fällt weg“) ───────────────────────────────────────
+   Kopf bündig oben und über die ganze Breite neben der Schiene, darunter die Seite mit schmalem Rand, ohne grauen Kasten.
+   `--fb-seiten-h` ist die Höhe, die einer Seite mit fester Höhe bleibt (Kopfhöhe gemessen in FoundationShell). Seiten nehmen
+   diese Variable statt eigener Abzüge. */
+.foundation-shell-layout {
+  --fb-rand-oben: 0.625rem;
+  --fb-rand-unten: 0.625rem;
+  --fb-rand-seite: 0.75rem;
+  --fb-seiten-h: calc(100dvh - var(--fb-kopf-h, 5em) - var(--fb-rand-oben) - var(--fb-rand-unten));
+}
+.foundation-shell.app-shell {
+  padding: 0;
+}
+.foundation-shell.app-shell .foundation-shell-main {
+  gap: 0;
+}
+.foundation-shell.app-shell .foundation-shell-content {
+  padding: var(--fb-rand-oben) var(--fb-rand-seite) var(--fb-rand-unten);
+}
+/* Der graue Kasten: die äußere Tafel jeder Seite (`section.panel`) trägt keinen eigenen Grund, Rand oder Innenabstand mehr. */
+.foundation-shell.app-shell .foundation-shell-content > .panel,
+.foundation-shell.app-shell .foundation-shell-content > .foundation-content > .panel {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (min-width: 761px) {
+  .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail) {
+    width: calc(100vw - var(--rw));
+    margin-left: var(--rw);
+  }
+}
+@media (max-width: 760px) {
+  .foundation-shell.app-shell {
+    padding: 0 0 1rem;
+  }
 }

@@ -18,7 +18,8 @@ import {
   formatMostImprovedValue,
   resolveMostImprovedWinner,
 } from "@/lib/foundation/most-improved-service";
-import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
+import { isLeagueSplitActive } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy } from "@/lib/standings/standings-tiebreaker-policy";
 
 export type SeasonReviewAward = {
@@ -191,7 +192,8 @@ function buildFinalTable(gameState: GameState) {
 
   const gruppen = new Map<string, string[]>();
   for (const teamId of Object.keys(standings)) {
-    const liga = getLeagueOf(gameState, teamId) ?? "ohne_liga";
+    // Die Liga, in der gespielt wurde: nach dem Auf-/Abstieg beschreibt `leagueByTeamId` schon die naechste Saison.
+    const liga = ligaDerSaisonVon(gameState, teamId) ?? "ohne_liga";
     gruppen.set(liga, [...(gruppen.get(liga) ?? []), teamId]);
   }
   const ligen = [...gruppen.keys()].sort(

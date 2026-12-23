@@ -24,7 +24,7 @@ export default function WeltBestenliste({
   onSpieler,
   kompakt = false,
 }: {
-  gameState: Pick<GameState, "schattenWelt" | "players">;
+  gameState: Pick<GameState, "schattenWelt" | "season" | "players">;
   kontinent: WeltKontinent;
   /** `null` = alle Ligen des Kontinents. */
   stufe: 1 | 2 | null;

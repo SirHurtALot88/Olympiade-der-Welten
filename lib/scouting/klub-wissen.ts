@@ -8,9 +8,10 @@
  *  - Wunschpreis: wie beim Menschen erst voll gescoutet genau (`richtpreis-nebel`), sonst rechnet er ihn aus seiner Schaetzung. Genau erfaehrt er ihn mit der Gegenforderung.
  *  - Eigene Spieler kennt er genau.
  *
- * Disziplinen und Potenzial sieht die KI ueber `ki-nebel.ts`. Auslandsklubs als Fragende sind noch nicht angeschlossen (sie haben keinen Scouting-Speicher).
+ * Disziplinen, Potenzial und Achsen sieht die KI ueber `ki-nebel.ts`; `staerke` und `potenzial` hier reichen dieselbe Sicht an Stellen
+ * weiter, die nur eine Zahl zum Sortieren brauchen (Mindestkader, Notkader, Vereinslose, Entwicklungsplaetze). Auslandsklubs als Fragende sind noch nicht angeschlossen (sie haben keinen Scouting-Speicher).
  */
-import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
+import { baueKiSichtKontext, kiSichtAufSpieler, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
@@ -55,6 +56,10 @@ export type KlubWissen = {
   klubId: string;
   aufschlagAnteil: number;
   spieler(spieler: Player): KlubSpielerWissen;
+  /** Stärke zum Vergleichen: Schnitt der Disziplinwerte, wie der Klub sie sieht (eigene Spieler echt, also untereinander vergleichbar). */
+  staerke(spieler: Player): number;
+  /** Potenzial, wie der Klub es sieht (`null` ohne Angabe). */
+  potenzial(spieler: Player, wahresPotenzial: number | null): number | null;
 };
 
 /**
@@ -68,6 +73,13 @@ export function klubWissenFuer(gameState: GameState, klubId: string, parameter: 
   return {
     klubId,
     aufschlagAnteil: parameter.aufschlagAnteil,
+    staerke(spieler) {
+      const werte = Object.values(kiSichtAufSpieler(sicht, spieler, null).disciplineRatings).filter((w) => Number.isFinite(w));
+      return werte.length > 0 ? werte.reduce((summe, w) => summe + w, 0) / werte.length : 0;
+    },
+    potenzial(spieler, wahresPotenzial) {
+      return kiSichtAufSpieler(sicht, spieler, wahresPotenzial).potential;
+    },
     spieler(spieler) {
       const wahr = marktwertFuer(gameState, spieler);
       if (sicht.eigeneIds.has(spieler.id) || !(wahr > 0)) return { von: wahr, bis: wahr, marktwert: wahr, wunschFaktor: 1, eroeffnungFaktor: 1, lernSpielraum: 0 };

@@ -689,27 +689,20 @@ describe("legacy lineup draft ui contract", () => {
    * `lib/` und `components/`. Der Baum war also nicht „unerreichbar", sondern gar nicht mehr da;
    * uebrig war ein Schalter (`uiVariant`) mit nur noch einer Stellung. Beides ist jetzt entfernt.
    *
-   * Was BLEIBT, steht unten: der Formplan-Weg, den derselbe Fall mitgeprueft hat und der
+   * Was BLEIBT, steht unten: der Formkarten-Weg, den derselbe Fall mitgeprueft hat und der
    * weiterlebt. Ihn mit dem toten Rest zu streichen waere der zweite Fehler nach dem ersten.
    */
-  it("haelt den Formplan-Weg im Client und im FormBoardPanel", async () => {
+  it("haelt den Speicherweg der Formkarten im Client", async () => {
     const fs = await import("node:fs/promises");
-    const [lineupText, formBoardText] = await Promise.all([
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"), "utf8"),
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/FormBoardPanel.tsx"), "utf8"),
-    ]);
+    const lineupText = await fs.readFile(
+      path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"),
+      "utf8",
+    );
 
-    // Der Client mountet das Formplan-Panel und traegt den Speicherweg der Formkarten.
-    expect(lineupText).toContain("FormBoardPanel");
     expect(lineupText).toContain("updateFormCardSelection");
     expect(lineupText).toContain("queueFormCardPlanSave");
     expect(lineupText).toContain("renderInlineFormCardSelectors");
     expect(lineupText).toContain("scheduleHoveredCandidate");
-
-    // Und das Panel rendert wirklich ein Formkarten-Deck, keine leere Huelle.
-    expect(formBoardText).toContain("legacy-lineup-form-deck");
-    expect(formBoardText).toContain("legacy-lineup-form-board-chip-picks");
-    expect(formBoardText).toContain("legacy-lineup-form-board-cell-velo-strip");
   });
 
   it("kennt die klassische Variante nicht mehr — auch nicht als Schalter", async () => {

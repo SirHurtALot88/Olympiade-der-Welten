@@ -38,8 +38,8 @@ describe("Namen-Link in den Hauptlisten (Chris 21.12.)", () => {
   });
 
   it("Saisonstand: Teamnamen öffnen das Teamprofil", () => {
-    const q = quelle("app/foundation/season-v2/SeasonStandingsModern.tsx");
-    expect(q).toContain("onOpenTeam(z.teamId)");
+    const q = quelle("app/foundation/season-v2/saisonstand/Tabelle.tsx");
+    expect(q).toContain("ctx.onOpenTeam(team.id)");
     expect(q).toContain('testId="ssm-team-name"');
   });
 

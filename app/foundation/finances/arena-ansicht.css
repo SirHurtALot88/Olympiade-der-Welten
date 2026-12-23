@@ -36,3 +36,15 @@
 @media (max-width: 1500px) { .arena-zeile { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Nachfrage steht im Tooltip des Balkens, Fanbasis und Maximum im Kopf der Seite; die Karte braucht keine eigene Zeile dafuer. */
+/* 1920 x 1080: „Bezahlt nach“ lag unter dem Fuß der Ausbau-Karte. Zahl, Zeilen und Leiter rücken zusammen. */
+@media (max-height: 1199px) {
+  .arena-hoch b { font-size: 26px; }
+  .arena-ausbau > .fin-in { gap: 2px; }
+  .arena-bereich { padding: 0; }
+  .arena-regler button { height: 20px; }
+  .arena-ausbau .fin-rek small { display: inline; margin-left: 6px; }
+  .arena-ausbau .fin-rek span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arena-ausbau .fin-rek b { white-space: nowrap; }
+  .arena-fuss { padding: 5px 10px; }
+  .arena-tab td { padding-block: 2px; }
+}

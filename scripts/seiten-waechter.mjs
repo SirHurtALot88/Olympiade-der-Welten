@@ -60,7 +60,11 @@ function ansichtenAusNavigation() {
   if (!gruppenIds.size) throw new Error("Gruppen-Ids im Typ FoundationNavGroup nicht gefunden");
   // Kredite sind seit 21.12. ein Reiter der Finanzen-Seite (CREDITS_TAB_ENABLED = false): kein eigener Schienenpunkt, also nicht als Schiene erwarten (siehe EXTRAS).
   const kreditePunkt = !/CREDITS_TAB_ENABLED\s*=\s*false/.test(src);
-  return gruppen.filter((g) => !gruppenIds.has(g.id) && (g.id !== "credits" || kreditePunkt));
+  // Entwickler-Werkzeuge stehen nicht in der Schiene (NUR_ENTWICKLER_ANSICHTEN): per URL laden statt klicken.
+  const nurAdresse = new Set([...(/NUR_ENTWICKLER_ANSICHTEN[^=]*=\s*new Set\(\[([^\]]*)\]\)/.exec(src)?.[1] ?? "").matchAll(/"(\w+)"/g)].map((m) => m[1]));
+  return gruppen
+    .filter((g) => !gruppenIds.has(g.id) && (g.id !== "credits" || kreditePunkt))
+    .map((g) => ({ ...g, schiene: !nurAdresse.has(g.id) }));
 }
 // Nicht in der Schiene, aber echte Ansichten (Reiter/Unterseiten); per URL geladen.
 const EXTRAS = [
@@ -74,7 +78,7 @@ const EXTRAS = [
   { id: "teamProfile", label: "Teamprofil" },
   { id: "credits", label: "Finanzen: Kredite" },
 ];
-let ansichten = ansichtenAusNavigation().map((a) => ({ ...a, schiene: true }));
+let ansichten = ansichtenAusNavigation();
 if (MIT_EXTRAS) ansichten = ansichten.concat(EXTRAS.map((a) => ({ ...a, schiene: false })));
 if (NUR) ansichten = ansichten.filter((a) => NUR.includes(a.id));
 // --teil 1/2 (22.12., CI-Wartezeit): nur jede zweite Ansicht, damit zwei Runner sich die Liste teilen.

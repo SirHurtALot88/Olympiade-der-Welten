@@ -243,3 +243,8 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 - Die Bereiche bleiben in der Folge Power, Speed, Mental, Social. Innerhalb eines Bereichs steht die Disziplin mit den meisten Spielern der ganzen Saison (beide Vorkommen addiert) vorn; bei Gleichstand gilt die Katalogfolge.
 - Modell: `lib/foundation/ranks-modern.ts` (`buildSeasonDisciplinePlayerCountsMap`). Der Spaltenkopf nennt die Zahlen im Tooltip („5 + 6 = 11 Spieler“).
 
+
+## Flacher Seitenkopf und Seitenhöhe (22.12., Office-Mockup freigegeben)
+
+- **Ein Kopf für alle Seiten** (`FoundationShell`): Titel, Reiter, die vier Teamwerte schmal (`fb-kz--kopf`), Spieltag, Suche, Weiter. Kein grauer Kasten um die Seite.
+- **Feste Seitenhöhe nur über die gemessene Variable:** `height: max(Npx, var(--fb-seiten-h, …))`. Keine eigenen Abzüge für Kopfzeile oder Balken (Wächter `tests/seitenhoehe-unter-dem-kopf.test.ts`).

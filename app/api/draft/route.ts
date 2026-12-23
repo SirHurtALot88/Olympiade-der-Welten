@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
  * und Auto-Pick fuer ein fremdes Team sind Gastgeber-Aktionen. Die private Sicht `mein` (Vorschlag des GM, Kasse,
  * Reserve) gibt es nur fuer ein Team, fuer das der Aufrufer dasselbe Schreibrecht hat (A7) — sonst nur die oeffentliche.
  */
+import { teamsOhneStartSponsor } from "@/lib/board/start-schritte";
 import { teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import { NextResponse } from "next/server";
 
@@ -201,6 +202,11 @@ export async function POST(request: Request) {
       const wartet = teamsOhneVereinbarung(vorher.gameState);
       if (wartet.length > 0) {
         return NextResponse.json({ success: false, error: "budget_vereinbarung_fehlt", wartetAuf: wartet }, { status: 409 });
+      }
+      // START-ZIELE (22.12.): nach dem Vorstand kommt der Sponsor, erst dann wird gezogen.
+      const ohneSponsor = teamsOhneStartSponsor(vorher.gameState);
+      if (ohneSponsor.length > 0) {
+        return NextResponse.json({ success: false, error: "sponsor_wahl_fehlt", wartetAuf: ohneSponsor }, { status: 409 });
       }
     }
 

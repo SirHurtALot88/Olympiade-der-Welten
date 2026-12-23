@@ -1,4 +1,5 @@
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { recordSellPreview } from "@/lib/ai/transfer-window-profiler";
 import type {
@@ -38,6 +39,7 @@ import { assessTeamSellRunwayPressure, estimateBuyoutLikelihood, isAttractivePro
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { assessPlayerBoardTrust, type PlayerBoardTrustRenewalPolicy } from "@/lib/ai/player-board-trust-service";
 import { evaluateAiSellDecision } from "@/lib/ai/ai-sell-decision-engine";
+import { verkaufsLeistungFuer } from "@/lib/ai/verkaufs-leistung";
 import { apronReliefFuerGehalt, buildApronAbbauZiel } from "@/lib/ai/apron-abbau-ziel";
 import { resolveTransferDoctrine } from "@/lib/ai/ai-transfer-doctrine-layer";
 import type { AiKeepReasonCode, AiSellReasonCode } from "@/lib/ai/ai-transfer-reason-codes";
@@ -658,20 +660,22 @@ function buildCandidate(
     expectedSellValue != null && marketValue != null && marketValue > 0
       ? (expectedSellValue - marketValue) / marketValue
       : null;
-  const lowPerformanceScore =
-    performance.averageContribution != null ? clamp(1 - performance.averageContribution / 75, 0, 1) : 0;
-  const keepPerformanceScore =
-    performance.averageContribution != null ? clamp(performance.averageContribution / 75, 0, 1) : 0;
+  // KI_VERKAUF_LEISTUNG (23.12.): "neu" misst die Leistung am Liga-Median der Marktwert-Klasse, "alt" an festen PP-Zahlen.
+  const leistung = verkaufsLeistungFuer(context.gameState, player.id, performance.averageContribution);
+  const lowPerformanceScore = leistung.tief;
+  const keepPerformanceScore = leistung.hoch;
   const hasMeaningfulPerformanceSample = performance.appearances >= 3;
   const underperformed =
     hasMeaningfulPerformanceSample &&
-    performance.averageContribution != null &&
-    performance.averageContribution < 12 &&
+    leistung.unterErwartung &&
     performance.averageFinalScore != null &&
     playerRating?.ovrNormalized != null &&
     performance.averageFinalScore < playerRating.ovrNormalized * 0.72;
+  // Nachwuchs (und Entwicklungsplaetze) zaehlen nicht zum Druck „Kader zu gross“: sie selbst haben keinen, die anderen rechnen ohne sie.
+  const nachwuchs = nachwuchsSchutzIds(context.gameState, team.teamId);
+  const kaderOhneNachwuchs = rosterSize - nachwuchs.size;
   const rosterPressureScore =
-    playerOpt != null && rosterSize > playerOpt ? clamp((rosterSize - playerOpt) / Math.max(playerOpt, 1), 0, 1) : 0;
+    playerOpt != null && !nachwuchs.has(player.id) && kaderOhneNachwuchs > playerOpt ? clamp((kaderOhneNachwuchs - playerOpt) / Math.max(playerOpt, 1), 0, 1) : 0;
   const playerAxis = getPlayerAxisLabel(player);
   const coversNeedAxis = playerAxis ? needs.uncoveredNeedAxes.includes(playerAxis) : false;
   // Bis 25.11. nur ohne Etikett „Stammspieler“ — das trug kein Eintrag, der Bonus galt immer (Etikett entfernt, Chris 25.11.).
@@ -852,10 +856,10 @@ function buildCandidate(
 
   if (underperformed) {
     pushSell("underperformance", "Performance blieb unter Erwartung");
-  } else if (performance.averageContribution != null && performance.averageContribution < 25) {
+  } else if (leistung.schwach) {
     pushSell("weak_contribution", "schwache lokale Score-Beiträge");
   }
-  if (performance.averageContribution != null && performance.averageContribution >= 40) {
+  if (leistung.stark) {
     pushKeep("strong_contribution", "starke lokale Score-Beiträge");
   }
   if (performance.top10Count > 0) {

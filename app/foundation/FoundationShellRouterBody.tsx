@@ -31,6 +31,8 @@ import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vors
 import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
+import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
+import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonInfoModern from "@/app/foundation/season-briefing/SaisonInfoModern";
 import { waehleTaktQuelle } from "@/lib/foundation/takt-auswahl";
 import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSeite";
@@ -291,6 +293,10 @@ const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
 });
+const ArenaboteSeite = dynamic(() => import("@/app/foundation/zeitung/ArenaboteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Der Arenabote wird geladen…" />,
+});
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Arena wird geladen…" />,
@@ -465,6 +471,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationSeasonArchiveHostProps,
   foundationMerklisteHostProps,
   spielplanModernProps,
+  arenaboteProps,
   foundationMarketV2ShellHostProps,
   foundationNachDemSpieltagProps,
   foundationHistoryV2HostProps,
@@ -524,7 +531,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   retryLeagueSetup,
   retryMarketSellPreview,
   lineupDraftBoardView,
-  lineupDraftBoardViewRequest,
   lineupFocusRequestKey,
   playoffAnsichtOffen,
   setPlayoffAnsichtOffen,
@@ -704,7 +710,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   setInboxIncludeDone,
   setInboxV2SelectedItemId,
   setLineupDraftBoardView,
-  setLineupDraftBoardViewRequest,
   setMarketSellRiskAcknowledged,
   setPlayerClassFilter,
   setPlayerProfileData,
@@ -848,6 +853,25 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const budgetWartetAuf = budgetOffeneTeams.filter((id) => id !== activeManagerTeamId).map((id) => gameState.teams.find((t: { teamId: string; name?: string }) => t.teamId === id)?.name ?? id);
   const budgetTorOffen = gameState.season.id === "season-1" && toepfeAbSaison1(gameState) && !budgetTorQuittiert && (gameState.seasonState.ligaDraft?.verlauf?.length ?? 0) === 0;
   const [draftTakt, setDraftTakt] = useState<DraftTaktZustand | null>(null);
+  // START-ZIELE (22.12.): Vorstand, Sponsor und Scouting vor dem Draft (`docs/regeln/start-ziele.md`).
+  const startStand = startSchritteStand(gameState, activeManagerTeamId);
+  // Vorstand und Sponsor erledigt: kein zweites Mal durchs Gespraech, „Zum Draft“ fuehrt direkt ans Brett.
+  const startErledigt = startStand != null && !startStand.vorstandOffen && !startStand.sponsorOffen;
+  // Nach der Unterschrift fuehrt der grosse Knopf (und damit die Leertaste) erst ins Scouting, von dort zum Draft.
+  const startSchluessel = `${activeSaveId}:${activeManagerTeamId}`;
+  const [startScoutingGesehen, setStartScoutingGesehen] = useState<string | null>(null);
+  if (startErledigt && activeView === "scoutingCenterV2" && startScoutingGesehen !== startSchluessel) setStartScoutingGesehen(startSchluessel);
+  const geheZuStartSchritt = (schritt: "vorstand" | "sponsor" | "scouting" | "draft") => {
+    if (schritt === "vorstand" || schritt === "draft") {
+      // Kopfzeile nicht auf der Sponsoren- oder Scouting-Seite stehen lassen.
+      if (activeView === "prize" || activeView === "scoutingCenterV2") navigateHomeTab("overview");
+      ligaDraftTor.oeffnen();
+      return;
+    }
+    ligaDraftTor.schliessen();
+    if (schritt === "sponsor") openPrizeFinanceView();
+    else setFoundationView("scoutingCenterV2", setActiveView, { push: true });
+  };
 
   // Rivalen-Hervorhebung (additiv): Team-IDs aller Rivalen des aktiven Teams.
   // Leeres Set, wenn kein aktives Team oder keine Rivalität existiert (graceful).
@@ -898,7 +922,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
-    activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
+    // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
+    ligaDraftTor.aktiv
+      ? { group: "Markt", view: "Draft" }
+      : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
@@ -1102,6 +1129,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           teamId={activeManagerTeamId ?? null}
           roomContext={roomContext}
           onOeffnen={ligaDraftTor.oeffnen}
+          gameState={gameState}
+          onSchritt={geheZuStartSchritt}
+          ohneDialog={Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2")}
         />
       ) : null}
       {(leagueSetupStatus === "in_progress" && ligaDraftTor.aktiv) || ligaDraftTor.hinweis ? null : leagueSetupStatus === "in_progress" ? (
@@ -1229,8 +1259,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (quelle === "draft" && draftTakt) {
             return { label: draftTakt.label, title: draftTakt.title, statusClass: draftTakt.statusClass, onClick: draftTakt.onClick };
           }
+          if (quelle === "draft-hinweis" && (startStand?.vorstandOffen || startStand?.sponsorOffen)) {
+            const schritt = startStand.vorstandOffen ? "vorstand" : "sponsor";
+            return { label: schritt === "vorstand" ? "Zum Vorstand" : "Sponsor wählen", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt(schritt) };
+          }
+          if (quelle === "draft-hinweis" && startErledigt && activeView !== "scoutingCenterV2" && startScoutingGesehen !== startSchluessel) {
+            return { label: "Zum Scouting", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt("scouting") };
+          }
           if (quelle === "draft-hinweis") {
-            return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: ligaDraftTor.oeffnen };
+            return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
             return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
@@ -1372,15 +1409,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               className="foundation-shell-subnav"
               items={[
                 { id: "lineup", label: "Taktik" },
-                { id: "formBoard", label: "Formplan" },
                 { id: "formBilanz", label: "Form-Bilanz" },
               ]}
-              activeId={lineupDraftBoardViewRequest ?? lineupDraftBoardView}
+              activeId={lineupDraftBoardView}
               onSelect={(id) => {
-                const nextView = id === "formBoard" ? "formBoard" : id === "formBilanz" ? "formBilanz" : "lineup";
+                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
                 setLineupDraftBoardView(nextView);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               }}
             />
           ) : activeView === "inboxV2" ? (
@@ -1488,16 +1523,29 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         }
       >
 
-      {ligaDraftTor.aktiv && budgetTorOffen && activeManagerTeamId ? (
-        <BudgetGespraech
-          gameState={gameState}
-          teamId={activeManagerTeamId}
-          onAktion={vorstandBudgetAktion}
-          kannSchreiben={kannVerwaltenAktivesTeam}
-          imTor
-          wartetAuf={budgetWartetAuf}
-          onFertig={budgetEigeneFertig ? () => setBudgetTorQuittiert(true) : undefined}
-        />
+      {ligaDraftTor.aktiv && budgetTorOffen && !startErledigt && activeManagerTeamId ? (
+        <>
+          <StartZielLeiste gameState={gameState} teamId={activeManagerTeamId} aktiv="vorstand" />
+          <BudgetGespraech
+            gameState={gameState}
+            teamId={activeManagerTeamId}
+            onAktion={vorstandBudgetAktion}
+            kannSchreiben={kannVerwaltenAktivesTeam}
+            imTor
+            wartetAuf={startStand?.sponsorOffen ? [] : budgetWartetAuf}
+            fertigLabel={startStand?.sponsorOffen ? "Weiter zum Sponsor" : undefined}
+            onFertig={
+              budgetEigeneFertig
+                ? () => {
+                    setBudgetTorQuittiert(true);
+                    if (startStand?.sponsorOffen) geheZuStartSchritt("sponsor");
+                  }
+                : undefined
+            }
+          />
+        </>
+      ) : ligaDraftTor.aktiv && startStand?.sponsorOffen ? (
+        <StartZielLeiste gameState={gameState} teamId={activeManagerTeamId} aktiv="sponsor" weiter={{ label: "Sponsor wählen", onClick: () => geheZuStartSchritt("sponsor") }} />
       ) : ligaDraftTor.aktiv ? (
         <LigaDraftSeite
           hostProps={foundationMarketV2ShellHostProps}
@@ -2457,6 +2505,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" && scoutKraftAktivFuer(gameState) ? (
+              <>
+              <StartZielLeiste
+                gameState={gameState}
+                teamId={activeManagerTeamId}
+                aktiv="scouting"
+                weiter={startStand && !startStand.sponsorOffen && !startStand.vorstandOffen ? { label: "Weiter zum Draft", onClick: () => geheZuStartSchritt("draft") } : null}
+              />
               <ScoutPlanSeite
                 gameState={gameState}
                 saveId={activeSaveId}
@@ -2468,6 +2523,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onOpenPlayer={(playerId: string) => void openPlayerDrawerById(playerId)}
                 mitRaum={props.mitRaum}
               />
+              </>
             ) : activeView === "scoutingCenterV2" && scoutingCenterTab === "auftraege" ? (
               <ScoutAuftraegeSeite
                 gameState={gameState}
@@ -2901,16 +2957,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               defaultTeamId: activeManagerTeamId,
               highlightMissingSlots: Boolean(lineupFocusRequestKey),
               focusMissingRequestKey: lineupFocusRequestKey,
-              draftBoardView: lineupDraftBoardViewRequest ?? lineupDraftBoardView,
+              draftBoardView: lineupDraftBoardView,
               onDraftBoardViewChange: (view) => {
                 setLineupDraftBoardView(view);
-                setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               },
               formBilanzSlot: <FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />,
               shellControlledDraftBoardView: true,
-              initialDraftBoardView: lineupDraftBoardViewRequest ?? undefined,
-              onDraftBoardViewApplied: () => setLineupDraftBoardViewRequest(null),
               activeOwnerId: effectiveActiveOwnerId,
               manageableTeamIds: foundationManageableTeamIds,
               onTeamChange: (teamId) => setActiveManagerTeam(teamId, "manual_select"),
@@ -3129,6 +3182,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
               onOpenRanks={() => setFoundationView("ranks", setActiveView)}
+              onOpenBestenliste={() => setFoundationView("leagueLeaders", setActiveView)}
               // Der Knopf heisst "Sponsoren" (SeasonStandingsNewLook.tsx) — er muss auch dorthin
               // fuehren. Bis hierher zwang er die Preisgeld-Ansicht auf, die weder Namen noch
               // Seltenheit zeigt, und aus der es seit dem Wegfall des Umschalters keinen Rueckweg gab.
@@ -3175,6 +3229,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onNavigate={(ziel) => setFoundationView(ziel, setActiveView, { push: true })}
             />
           ) : null}
+          {activeView === "zeitung" ? (
+            <div id="foundation-zeitung">
+              <ArenaboteSeite {...arenaboteProps} onScouting={() => setFoundationView("scoutingCenterV2", setActiveView, { push: true })} />
+            </div>
+          ) : null}
           {/* S4/A4 (Audit Spieltag): Der frühere Standalone-View `disciplineStage` ist
               entfallen — die Bühne rendert jetzt im `matchdayArena`-View (siehe oben).
               Wer diese Ansicht trotzdem ansteuert (alter Link/Lesezeichen), bekam bis
@@ -3202,6 +3261,20 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             </div>
           ) : null}
 
+          {activeView === "prize" ? (
+            <StartZielLeiste
+              gameState={gameState}
+              teamId={activeManagerTeamId}
+              aktiv={startStand?.vorstandOffen ? "vorstand" : "sponsor"}
+              weiter={
+                startStand?.vorstandOffen
+                  ? { label: "Erst zum Vorstand", onClick: () => geheZuStartSchritt("vorstand") }
+                  : startStand && !startStand.sponsorOffen
+                    ? { label: "Weiter: Scouting", onClick: () => geheZuStartSchritt("scouting") }
+                    : null
+              }
+            />
+          ) : null}
           <FoundationShellRouterPrize
             active={activeView === "prize"}
             hostProps={foundationPrizeFinanceShellHostProps}

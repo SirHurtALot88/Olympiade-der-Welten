@@ -10,9 +10,8 @@ import { BcMoralGesicht, NamenLink } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
-import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/ereignisse/buch";
+import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
-import { halbserieVon } from "@/lib/ereignisse/takt";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
@@ -684,7 +683,7 @@ export default function PostfachModern({
     const laenge = gameState.season.matchdayIds?.length || 20;
     const haelfte = halbserieVon(aktuellerSpieltag(gameState), laenge);
     const saison = aktuelleSaisonId(gameState);
-    const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === aktivesTeamId && e.seasonId === saison && halbserieVon(e.spieltag, laenge) === haelfte);
+    const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === aktivesTeamId && e.seasonId === saison && !e.nachtrag && halbserieVon(e.spieltag, laenge) === haelfte);
     return (
       [
         ["spieler", "Spieler"],

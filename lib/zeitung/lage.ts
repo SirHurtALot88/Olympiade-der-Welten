@@ -1,0 +1,174 @@
+/**
+ * Was die Zeitung aus dem Spielstand liest, einmal je Ausgabe zusammengesucht. Nur oeffentliche Zahlen: Tabelle, Ergebnisse,
+ * Einsaetze, Verletzungen, Kaderstaerke-Rang, Weltfaktor. Kassen, Vertraege, Scouting und Trainingsdaten fremder Klubs nie.
+ */
+import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
+import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
+import { getLeagueOf } from "@/lib/season/league-split";
+import { disziplin, klubSatz, spielerSatz, type KlubSatz, type SpielerSatz } from "@/lib/zeitung/sprache";
+import type { Bild } from "@/lib/zeitung/typen";
+
+export type Klub = KlubSatz & { id: string; name: string; mensch: boolean; fans: number; staerkeRang: number | null; bild: Bild };
+export type Spieler = SpielerSatz & { id: string; name: string; klubId: string; klasse: string; bild: Bild; roh: Player };
+
+/** Ein Disziplin-Duell einer Paarung, aus Sicht von `a`. */
+export type DuellZeile = { disziplinId: string; punkteA: number; punkteB: number; a: number; b: number };
+export type Paarung = { a: string; b: string; duelle: DuellZeile[]; punkteA: number; punkteB: number };
+export type Auftritt = { klubId: string; spielerId: string; disziplinId: string; wert: number; pp: number; support: number };
+export type Tag = {
+  nr: number;
+  matchdayId: string;
+  disziplinen: string[];
+  paarungen: Paarung[];
+  auftritte: Auftritt[];
+  /** Teampunkte je Klub an diesem Spieltag. */
+  punkte: Map<string, number>;
+  verletzte: Array<{ klubId: string; spielerId: string; spieltage: number }>;
+};
+
+export type Saison = {
+  saveId: string;
+  nummer: number;
+  liga: number | null;
+  klubs: Map<string, Klub>;
+  /** Klubs der anderen Liga (nur Tabelle). */
+  andere: Map<string, Klub>;
+  spieler: (id: string) => Spieler | null;
+  tage: Tag[];
+  disziplinName: (id: string) => ReturnType<typeof disziplin>;
+  gameState: GameState;
+};
+
+export type Rangzeile = { klub: Klub; rang: number; punkte: number };
+
+/** Nur Spieltage, an denen beide Disziplinen gebucht sind: die Zeitung erscheint NACH dem Spieltag. */
+export function fertigeSpieltage(gameState: GameState): number[] {
+  return gameState.season.matchdayIds
+    .map((id, i) => ({ id, nr: i + 1 }))
+    .filter(({ id }) => getMatchdayScoringProgress(gameState, id).completion === "complete")
+    .map(({ nr }) => nr);
+}
+
+function paarschluessel(a: string, b: string) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+export function ladeSaison(gameState: GameState, input: { saveId: string; teamId: string | null }): Saison {
+  const seasonId = gameState.season.id;
+  const nummer = Number(seasonId.replace(/\D+/g, "")) || 1;
+  const tier = input.teamId ? getLeagueOf(gameState, input.teamId) : null;
+  const liga = tier === "liga1" ? 1 : tier === "liga2" ? 2 : null;
+  const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+  const identitaet = new Map((gameState.teamIdentities ?? []).map((t) => [t.teamId, t]));
+  const staerke = (gameState.seasonState.teamStrengthRankCaptures ?? []).find((c) => c.seasonId === seasonId);
+  const staerkeRang = new Map((staerke?.records ?? []).map((r) => [r.teamId, r.totalRank]));
+
+  const klubs = new Map<string, Klub>();
+  const andere = new Map<string, Klub>();
+  for (const team of gameState.teams) {
+    const logo = getTeamLogoModel(team);
+    const k: Klub = {
+      ...klubSatz(team.teamId, team.name),
+      id: team.teamId,
+      name: team.name,
+      mensch: kontrolle[team.teamId]?.controlMode === "manual" && Boolean(kontrolle[team.teamId]?.ownerId),
+      fans: identitaet.get(team.teamId)?.popularity ?? 0,
+      staerkeRang: staerkeRang.get(team.teamId) ?? null,
+      bild: { art: "klub", id: team.teamId, src: logo.src, initialen: logo.initials },
+    };
+    const t = getLeagueOf(gameState, team.teamId);
+    (tier == null || t === tier ? klubs : andere).set(team.teamId, k);
+  }
+
+  const spielerById = new Map(gameState.players.map((p) => [p.id, p]));
+  const kaderKlub = new Map(gameState.rosters.map((r) => [r.playerId, r.teamId]));
+  const spielerCache = new Map<string, Spieler | null>();
+  const spieler = (id: string): Spieler | null => {
+    if (spielerCache.has(id)) return spielerCache.get(id)!;
+    const p = spielerById.get(id);
+    let s: Spieler | null = null;
+    if (p) {
+      const bild = getPlayerPortraitMediaModel(p);
+      s = {
+        ...spielerSatz(p.id, p.name, p.gender),
+        id: p.id,
+        name: p.name,
+        klubId: kaderKlub.get(p.id) ?? "",
+        klasse: p.className ?? "",
+        bild: { art: "spieler", id: p.id, src: bild.previewSrc ?? bild.src, initialen: bild.initials },
+        roh: p,
+      };
+    }
+    spielerCache.set(id, s);
+    return s;
+  };
+
+  const ledger = buildSeasonPointsLedger(gameState, seasonId);
+  const ergebnisse = (gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === seasonId && r.status === "preview_applied");
+  const tage: Tag[] = [];
+  for (const nr of fertigeSpieltage(gameState)) {
+    const matchdayId = gameState.season.matchdayIds[nr - 1]!;
+    const resultIds = new Set(ergebnisse.filter((r) => r.matchdayId === matchdayId).map((r) => r.id));
+    const zeilen = (gameState.seasonState.disciplineResults ?? []).filter((z) => resultIds.has(z.matchdayResultId));
+    const punkteJeKlub = new Map<string, number>();
+    const paarungen = new Map<string, Paarung>();
+    for (const z of zeilen) {
+      punkteJeKlub.set(z.teamId, (punkteJeKlub.get(z.teamId) ?? 0) + (z.teamPoints ?? 0));
+    }
+    for (const z of zeilen) {
+      if (!klubs.has(z.teamId) || !z.opponentTeamId || z.teamId > z.opponentTeamId) continue;
+      const gegen = zeilen.find((x) => x.teamId === z.opponentTeamId && x.disciplineId === z.disciplineId);
+      if (!gegen) continue;
+      const key = paarschluessel(z.teamId, z.opponentTeamId);
+      const paarung = paarungen.get(key) ?? { a: z.teamId, b: z.opponentTeamId, duelle: [], punkteA: 0, punkteB: 0 };
+      const e1 = z.ergebnisNormiert;
+      paarung.duelle.push({
+        disziplinId: z.disciplineId,
+        punkteA: z.teamPoints ?? 0,
+        punkteB: gegen.teamPoints ?? 0,
+        a: e1?.[0] ?? 0,
+        b: e1?.[1] ?? 0,
+      });
+      paarung.punkteA += z.teamPoints ?? 0;
+      paarung.punkteB += gegen.teamPoints ?? 0;
+      paarungen.set(key, paarung);
+    }
+    const auftritte: Auftritt[] = (gameState.seasonState.playerDisciplinePerformances ?? [])
+      .filter((p) => resultIds.has(p.matchdayResultId) && klubs.has(p.teamId))
+      .map((p) => ({
+        klubId: p.teamId,
+        spielerId: p.playerId,
+        disziplinId: p.disciplineId,
+        wert: p.finalPlayerScore,
+        pp: ledger.pointEntriesByPerformanceId.get(p.id)?.points ?? 0,
+        support: p.support?.gegeben ?? 0,
+      }));
+    const disziplinen = [...new Set(zeilen.sort((x, y) => x.disciplineSide.localeCompare(y.disciplineSide)).map((z) => z.disciplineId))];
+    const verletzte = (gameState.seasonState.injuryEvents ?? [])
+      .filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured" && klubs.has(e.teamId))
+      .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1 }));
+    tage.push({ nr, matchdayId, disziplinen, paarungen: [...paarungen.values()], auftritte, punkte: punkteJeKlub, verletzte });
+  }
+
+  const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name]));
+  return { saveId: input.saveId, nummer, liga, klubs, andere, spieler, tage, disziplinName: (id) => disziplin(id, namen.get(id) ?? id), gameState };
+}
+
+/**
+ * Tabelle nach Spieltag `nr`. Fuer den letzten Spieltag die gebuchte Tabelle (dieselbe wie im Saisonstand, mit Tiebreaker),
+ * davor die Summe der Teampunkte.
+ */
+export function tabelle(saison: Saison, klubs: Map<string, Klub>, nr: number): Rangzeile[] {
+  const letzter = saison.tage[saison.tage.length - 1]?.nr === nr;
+  const stand = saison.gameState.seasonState.standings;
+  const zeilen = [...klubs.values()].map((klub) => ({
+    klub,
+    punkte: letzter ? (stand[klub.id]?.points ?? 0) : saison.tage.filter((t) => t.nr <= nr).reduce((s, t) => s + (t.punkte.get(klub.id) ?? 0), 0),
+    gebucht: letzter ? (stand[klub.id]?.rank ?? null) : null,
+  }));
+  zeilen.sort((x, y) => (x.gebucht ?? 99) - (y.gebucht ?? 99) || y.punkte - x.punkte || x.klub.name.localeCompare(y.klub.name, "de"));
+  return zeilen.map((z, i) => ({ klub: z.klub, punkte: z.punkte, rang: i + 1 }));
+}

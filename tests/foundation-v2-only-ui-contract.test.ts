@@ -90,9 +90,10 @@ describe("foundation v2-only ui contract", () => {
     const foundationText = await readFoundationSurfaceSource(root);
 
     expect(foundationText).toContain('activeView === "lineup"');
-    expect(foundationText).toContain('{ id: "formBoard", label: "Formplan" }');
+    expect(foundationText).toContain('{ id: "formBilanz", label: "Form-Bilanz" }');
+    expect(foundationText).not.toContain('label: "Formplan"');
     // Der eigene Lineup-Shell-Host, den dieser Test vorher separat gelesen hat, wurde entfernt
-    // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Formplan-Umschalter
+    // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Taktik-Umschalter
     // selbst — sitzt seither in `FoundationShellRouterBody.tsx`, das bereits Teil von
     // `foundationText` (Surface-Quelle) ist.
     expect(foundationText).toContain("shellControlledDraftBoardView");

@@ -57,6 +57,8 @@ export type BudgetGespraechProps = {
   kannSchreiben: boolean;
   /** Im Draft-Tor: „Zum Draft“ nach der Unterschrift. */
   onFertig?: () => void;
+  /** START-ZIELE: nach der Unterschrift kommt erst der Sponsor. */
+  fertigLabel?: string;
   /** Im Draft-Tor haelt die Seite den Draft an, bis alle unterschrieben haben. */
   imTor?: boolean;
   /** Teams (Namen), auf die der Draft noch wartet. */
@@ -65,7 +67,7 @@ export type BudgetGespraechProps = {
   onZurueck?: () => void;
 };
 
-export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck }: BudgetGespraechProps) {
+export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchreiben, onFertig, imTor = false, wartetAuf = [], onZurueck, fertigLabel = "Zum Draft" }: BudgetGespraechProps) {
   const stempel = lesBudgetVereinbarung(gameState, teamId);
   const gekauft = kaeufeDieserSaison(gameState, teamId) > 0;
   const [schritt, setSchritt] = useState<1 | 2 | 3>(stempel ? 3 : 1);
@@ -537,7 +539,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         <button type="button" className="btn" onClick={() => setSchritt(2)} disabled={gekauft}><BcIcon name="zurueck" />Nachverhandeln</button><span className="sp" />
         <span className="hin">{meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : unterschrieben ? "Gestempelt. Die Töpfe gelten ab dem ersten Pick." : "Mit der Unterschrift gelten die Töpfe für die ganze Saison.")}</span>
         {unterschrieben && onFertig ? (
-          <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>Zum Draft<BcIcon name="rechts" /></button>
+          <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
         ) : (
           <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}

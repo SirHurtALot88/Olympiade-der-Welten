@@ -7,7 +7,9 @@
  * denn der Verkauf ist gewollt. Geprueft wird weiter am Klub: Kasse, Kader, Passung.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
+import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
 
 /** Bis zu diesem Vielfachen seiner eigenen Schaetzung zahlt ein Auslandsklub den Wunschpreis. */
 export const AUSLAND_LISTE_MITGEHEN = 1.15;
@@ -16,12 +18,18 @@ export const AUSLAND_LISTE_ABSCHRECKEN = 1.5;
 
 export type AuslandsListenEintrag = { wunschpreis: number | null };
 
-/** Die von Menschen gelisteten Spieler (Spieler-Kennung), deren Team selbst ueber Angebote entscheidet. */
+/**
+ * Die gelisteten Spieler (Spieler-Kennung), auf die sich Auslandsklubs melden: die von Menschen, deren Team selbst ueber Angebote entscheidet,
+ * und mit `kiMarktListe` auch die unserer KI-Klubs (sie bieten an, um zu verkaufen).
+ */
 export function gelisteteFuerAusland(gameState: GameState, entscheidetMensch: (teamId: string) => boolean): Map<string, AuslandsListenEintrag> {
   const liste = new Map<string, AuslandsListenEintrag>();
   if (!(gameState.seasonState.transferliste?.length) || !transferlisteAktiv(gameState)) return liste;
+  const kiListe = kiMarktListeAktivFuer(gameState);
   for (const e of alleTransferlisten(gameState)) {
-    if (e.quelle !== "mensch" || !entscheidetMensch(e.teamId)) continue;
+    const vonMensch = e.quelle === "mensch" && entscheidetMensch(e.teamId);
+    const vonKi = e.quelle === "ki" && kiListe && !istAuslandKlubId(e.teamId);
+    if (!vonMensch && !vonKi) continue;
     liste.set(e.playerId, { wunschpreis: gueltigerWunschpreis(e.wunschpreis) });
   }
   return liste;

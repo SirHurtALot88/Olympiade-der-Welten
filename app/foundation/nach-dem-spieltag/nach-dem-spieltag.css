@@ -13,8 +13,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  /* 32 px oben, 48 px unten am App-Rahmen, dazu das Regieband (4,85 * --fb-u, Formel aus rahmen.css) und 1 px Rand; vorher 100dvh - 150px: +9 px bei 1920, +34 bei 2560. */
-  height: max(600px, calc(100dvh - 81px - clamp(12.5px, min(0.8333vw, 1.4815vh), 34px) * 4.85));
+  /* Höhe unter dem gemessenen Kopf (`--fb-seiten-h`, rahmen.css). */
+  height: max(600px, var(--fb-seiten-h, calc(100dvh - 160px)));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;

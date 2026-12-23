@@ -367,9 +367,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     messen();
     window.addEventListener("resize", messen);
     const t = window.setTimeout(messen, 600);
+    // Balken über dem Rahmen (Draft-Hinweis) erscheinen erst nach dem Laden und schieben die Seite nach unten.
+    const beobachter = typeof ResizeObserver === "function" ? new ResizeObserver(messen) : null;
+    beobachter?.observe(document.body);
     return () => {
       window.removeEventListener("resize", messen);
       window.clearTimeout(t);
+      beobachter?.disconnect();
     };
   }, []);
   const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", "markt");
