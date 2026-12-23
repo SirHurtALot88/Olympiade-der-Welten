@@ -21,6 +21,9 @@
     // mehr als ein Duell gleichzeitig auf der Plattform. Die anderen sechs Buehnen-
     // Disziplinen (Auftritte, Speed-Schach/I-Spy-Duelle) behalten das Reihenbild.
     if(art.heben){ zeichneHeben(art); return; }
+    // <hash-aus> Schach-Iso (46-13): Standard, alte Ansicht per ?schachiso=0
+    if(art.schach&&schachIsoAktiv()){ schachIsoZeichnen(); return; }
+    // </hash-aus>
     if(art.schach){ zeichneSchach(art); return; }
     // <hash-aus> Breaking auf der Iso-Buehne (46-11), nur Anzeige
     if(art.cypher&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv()){ breakingIsoZeichnen(); return; }
