@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DraftBrett } from "@/app/foundation/draft-modern/DraftLive";
+import { brettFitPasst, DraftBrett } from "@/app/foundation/draft-modern/DraftLive";
 
 /** Chris 23.12.: Favoriten aus der Scout-Mappe im Draft „mit allen Informationen“ wiederfinden. */
 
@@ -73,5 +73,18 @@ describe("Draft-Brett: solange das Spielerfeld noch lädt", () => {
     const h = brett([], { feedNachladen: false });
     expect(h).toContain("Keine Spieler für diese Filter");
     expect(h).not.toContain("draft-laedt-rest");
+  });
+});
+
+describe("Draft-Brett: die Merkliste zeigt jeden Favoriten", () => {
+  const passtNicht = { fit: -5, mercenary: false };
+
+  it("der Standardfilter „Negativer Fit ausgeblendet“ greift nicht, wenn die Merkliste an ist", () => {
+    expect(brettFitPasst(passtNicht, false, false)).toBe(false);
+    expect(brettFitPasst(passtNicht, true, false)).toBe(true);
+  });
+
+  it("ohne Merkliste bleibt er, wie er war (abschaltbar)", () => {
+    expect(brettFitPasst(passtNicht, false, true)).toBe(true);
   });
 });
