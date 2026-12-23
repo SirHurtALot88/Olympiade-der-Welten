@@ -42,6 +42,17 @@
 
 `tests/verletzungs-folgen-wurf.test.ts` (Modelltest gegen `mc2.py`: Häufigkeit, Schwereanteile, mittlere Dauer 1,8, Mischung der Arten, Faktoren), `tests/verletzungs-folgen-buchung.test.ts` (Buchung, Sperre folgt der Dauer, Replay, Notbremse), `tests/verletzungs-folgen-stempel.test.ts`, `tests/verletzungs-folgen-rundreise.test.ts`.
 
+## Katalog je Disziplin (Stempel `verletzungsKatalog`, Chris 23.12.)
+
+**Chris 23.12. (Sprachnachricht):** „dass sie in der Disziplin normale Verletzungen kriegen können, dass das angebunden ist an die Arten der Verletzungen [...] So dass das auch dann entsprechend zur Disziplin passt.“ Konzept: `/mnt/project-files/plan/verletzungen-je-disziplin-22-12.md`.
+
+- **Nur Verteilung:** Ob, wie schwer und wie lange bleibt der Wurf wie oben (gleiche Saat, gleiche Quote). Der Katalog entscheidet Körperteil und Name (`lib/verletzung/verletzungs-zuordnung.ts`).
+- **Neu:** Körperteil Fuß und Knöchel (Art `fuss`, Speed/Dexterity), zusätzliche Körperteile je Disziplin (`ZUSATZ_ANTEILE`), Bisse, Feuer und Einzelnamen (`ZUSATZ_DIAGNOSEN`). Ein neu freigeschaltetes Körperteil (außer Fuß) zieht nur die Namen der Vorfall-Liste dieser Disziplin.
+- **Gesperrt, bis der Moment im Spiel existiert** (Feld `gesperrt` mit Grund bzw. `GESPERRTE_NAMEN`): alle vier Hai-Namen (Football), Feuer und Pech, Bisse und Gabel beim Wettessen, verätzter Rachen, Dornen (Takeshi), Ablenker und Schubsen (Schach). Freischalten: Disziplin in `nur` aufnehmen und aus `gesperrt` streichen.
+- **Für den Anschluss an die Arena:** `verletzungs-vorfaelle.ts` nennt je Disziplin Name, Auslöser und Stand (`ausloeserFuer`).
+- **Stempel:** `seasonState.verletzungsKatalog` (`lib/resolve/verletzungs-katalog.ts`), Standard `neu`, neue Spiele ab Saison 1, laufende ab dem nächsten gewerteten Spieltag; Rückweg `OLY_VERLETZUNG_KATALOG=alt`. Gebuchte Verletzungen behalten ihren Namen. Die Ausdauerverletzung bleibt unverändert.
+- **Wächter:** `tests/verletzungs-zuordnung.test.ts`.
+
 ## Reha (Stempel `rehaVerletzung`, Chris 21.12.)
 
 **Regel (Chris, sinngemäß):** pro Reha-Stufe 6 % kürzere Verletzungen und 6 % weniger Chance, sich zu verletzen, relativ gerechnet: Stufe 5 also 30 % weniger. Eine Verletzung von 1 Spieltag bleibt 1 Spieltag. Konzept: `/mnt/project-files/gebaeude/konzept-21-12.md` Abschnitt 4.
