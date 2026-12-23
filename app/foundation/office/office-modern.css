@@ -30,12 +30,6 @@
   display: flex;
   flex-direction: column;
 }
-/* Nur beim Vorstandsgespräch: Höhe als Container, seine Einheit --vgu rechnet aus 100cqh (vorstand-gespraech.css).
-   Container-Typ size macht den Kasten zum Bezugsrahmen für position:fixed, deshalb nicht bei den anderen Ansichten. */
-.off-ansicht--gespraech {
-  container-type: size;
-}
-
 /* ------------------------------------------------------------ Kacheln: sie sind die Reiter */
 .off-kacheln {
   flex: none;
