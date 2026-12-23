@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { freemem, totalmem } from "node:os";
+
 import { NextResponse } from "next/server";
 
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
@@ -47,6 +49,8 @@ export async function GET() {
       // wird: der Healthcheck soll den Container nicht neu starten lassen, nur warnen. Der Live-Save-Waechter
       // (.github/workflows/live-save-waechter.yml) wertet `speicher.knapp` aus und schlaegt rot an.
       speicher: speicherStandFuer(getDatabasePath()),
+      // Verfügbarer Arbeitsspeicher (23.12.): davon hängt ab, ob der Spieltagsabschluss im Nebenlauf rechnen kann.
+      arbeitsspeicher: { freiMb: Math.round(freemem() / 1048576), gesamtMb: Math.round(totalmem() / 1048576) },
       arenaChromium: "status" in arenaChromium ? "pruefe" : arenaChromium.ok ? "ok" : "fehlt",
       arenaChromiumDetail: "status" in arenaChromium ? null : arenaChromium.detail,
     });

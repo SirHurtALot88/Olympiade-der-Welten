@@ -6,35 +6,44 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
 /**
- * Der Rechen-Thread und der Abschluss selbst sind hier Attrappen: geprüft wird, was der Server-Prozess drumherum zusagt (genau einmal
- * schreiben, nur auf unverändertem Stand, Rückfall auf den bisherigen Weg). Der Abschluss im Thread rechnet hier nur „Kasse des ersten Klubs + 100“.
+ * Der Kindprozess und der Abschluss selbst sind hier Attrappen: geprüft wird, was der Server-Prozess drumherum zusagt (genau einmal
+ * schreiben, nur auf unverändertem Stand, Rückfall auf den bisherigen Weg). Der Abschluss im Kindprozess rechnet hier nur „Kasse des ersten Klubs + 100“.
  */
 const lauf = vi.hoisted(() => ({ gestartet: 0, verhalten: "rechnet" as "rechnet" | "stuerzt" | "haengt", waehrenddessen: null as null | (() => void) }));
 const alterWeg = vi.hoisted(() => vi.fn(async () => ({ ok: true, applied: true, auditLogId: "alter-weg" })));
 
-vi.mock("node:worker_threads", async (original) => {
+vi.mock("node:child_process", async (original) => {
   const { EventEmitter } = await import("node:events");
   class Attrappe extends EventEmitter {
-    constructor(_pfad: string, optionen: { workerData: { stand: Uint8Array } }) {
+    pid = undefined;
+    private uhren: NodeJS.Timeout[] = [];
+    constructor() {
       super();
       lauf.gestartet += 1;
-      const save = deserialize(optionen.workerData.stand) as PersistedSaveGame;
-      setTimeout(() => {
+      this.uhren.push(setTimeout(() => this.emit("message", { art: "bereit" }), 1));
+    }
+    send(auftrag: { saveId: string; stand: Uint8Array }) {
+      const save = deserialize(auftrag.stand) as PersistedSaveGame;
+      this.emit("message", { art: "schritt", schritt: "Spieltag auswerten" });
+      this.uhren.push(setTimeout(() => {
         const dazwischen = lauf.waehrenddessen;
         lauf.waehrenddessen = null;
         dazwischen?.();
         if (lauf.verhalten === "haengt") return;
-        if (lauf.verhalten === "stuerzt") return void this.emit("error", new Error("out of memory"));
+        if (lauf.verhalten === "stuerzt") return void this.emit("exit", 134, null);
         const gameState = { ...save.gameState, teams: save.gameState.teams.map((team, i) => (i === 0 ? { ...team, cash: team.cash + 100 } : team)) };
-        this.emit("message", { ok: true, ergebnis: { ok: true, applied: true, auditLogId: "nebenlauf" }, daten: new Uint8Array(serialize(gameState)) });
-      }, 20);
+        this.emit("message", { art: "fertig", ergebnis: { ok: true, applied: true, auditLogId: "nebenlauf" }, daten: new Uint8Array(serialize(gameState)) });
+      }, 20));
+      return true;
     }
-    terminate() {
-      return Promise.resolve(0);
+    kill() {
+      this.uhren.forEach(clearTimeout);
+      return true;
     }
   }
-  const echt = await original<typeof import("node:worker_threads")>();
-  return { ...echt, default: { ...echt, Worker: Attrappe }, Worker: Attrappe };
+  const echt = await original<typeof import("node:child_process")>();
+  const fork = () => new Attrappe();
+  return { ...echt, default: { ...echt, fork }, fork };
 });
 
 vi.mock("@/lib/season/matchday-progress-service", () => ({
@@ -46,7 +55,7 @@ vi.mock("@/lib/ai/ai-preseason-background-service", () => ({ starteKiMittelFenst
 
 const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
 const { createSaveRepository } = await import("@/lib/persistence/save-repository");
-const { fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor } = await import("@/lib/season/abschluss-nebenlauf");
+const { abschlussFortschritt, fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor } = await import("@/lib/season/abschluss-nebenlauf");
 
 const persistence = createPersistenceService();
 const { save } = persistence.bootstrapSingleplayerSave();
@@ -104,7 +113,7 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     expect(lauf.gestartet).toBe(1);
   });
 
-  it("nimmt den bisherigen Weg, wenn der Thread abstuerzt, haengt oder der Speicher knapp ist", async () => {
+  it("nimmt den bisherigen Weg, wenn der Kindprozess abstuerzt, haengt oder der Speicher knapp ist", async () => {
     lauf.verhalten = "stuerzt";
     expect((await klick()).auditLogId).toBe("alter-weg");
     lauf.verhalten = "haengt";
@@ -118,15 +127,19 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     expect(aufDerPlatte().teams[0]!.cash).toBe(1);
   });
 
-  it("bleibt zur Saisonmitte und am Saisonende beim bisherigen Weg", async () => {
+  it("rechnet auch zur Saisonmitte und am Saisonende im Nebenlauf und meldet den Schritt", async () => {
     const spieltage = stand().season.matchdayIds;
     for (const matchdayId of [spieltage[Math.floor(spieltage.length / 2) - 1]!, spieltage.at(-1)!]) {
       const gs = stand();
       persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId } });
-      expect(await rechneAbschlussVor(spiel)).toBe(false);
-      expect((await klick()).auditLogId).toBe("alter-weg");
+      let gesehen: ReturnType<typeof abschlussFortschritt> = null;
+      lauf.waehrenddessen = () => (gesehen = abschlussFortschritt(save.saveId));
+      expect((await klick()).auditLogId).toBe("nebenlauf");
+      expect(gesehen).toEqual({ schritt: "Spieltag auswerten", wartet: true });
+      expect(abschlussFortschritt(save.saveId)).toBeNull();
+      setzeKasse(0, 1);
     }
-    expect(lauf.gestartet).toBe(0);
+    expect(alterWeg).not.toHaveBeenCalled();
     const gs = stand();
     persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: spieltage[0]! } });
   });
