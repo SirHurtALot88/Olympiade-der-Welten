@@ -64,8 +64,9 @@ const summeVoll = (werte: Array<number | null>): number | null =>
 export type KarriereQuellen = {
   ledger?: ReadonlyArray<SeasonPlayerPointLedgerEntry>;
   ratingsById?: ReadonlyMap<string, PlayerRatingContractRow>;
-  /** Spielergeschichte aus der Lore. Nur der Server liefert sie, damit die Texte nie in ein Browser-Stück wandern. */
+  /** Spielergeschichte und Beziehungs-Gründe aus der Lore. Nur der Server liefert sie, damit die Texte nie in ein Browser-Stück wandern. */
   geschichte?: string | null;
+  beziehungsGruende?: Record<string, string>;
 };
 
 const leereDisziplin = (id: string): KarriereDisziplin => ({
@@ -807,5 +808,6 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     fruehere: fruehere.map((f) => ({ leben: f.leben, saisonNr: f.saison, alterEnde: f.alterEnde, teamName: teamName(f.teamId) })),
     ersteSaison: istErsteSaison(gameState, playerId),
     geschichte: quellen.geschichte ?? (player.flavorDe?.trim() || null),
+    beziehungsGruende: quellen.beziehungsGruende ?? {},
   };
 }

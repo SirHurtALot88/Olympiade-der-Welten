@@ -109,11 +109,13 @@ describe("Ladeweg", () => {
       .filter((d) => new RegExp(`^import (?!type )[^;]*?from "[^"]*${modul}";`, "m").test(readFileSync(d, "utf8")))
       .map((d) => d.slice(wurzel.length + 1));
 
-  it("die Texte haengen nur an der Server-Route, der Browser bekommt je Akte nur den einen Text", () => {
+  it("die Texte haengen nur am Server, der Browser bekommt je Akte nur die Texte dieses Spielers", () => {
     expect(laedtFest("data/source/spieler-lore\\.json")).toEqual(["lib/lore/spieler-lore.ts"]);
     expect(laedtFest("lib/lore/spieler-lore")).toEqual(["app/api/player/karriere/route.ts"]);
     // Auch nachgeladen (`import(...)`) darf der Browser die Texte nicht holen.
-    const nachgeladen = alle.filter((d) => /import\(\s*"[^"]*(lore\/spieler-lore|spieler-lore\.json)"\s*\)/.test(readFileSync(d, "utf8")));
+    const nachgeladen = alle.filter((d) => /import\(\s*"[^"]*(lore\/spieler-lore|lore-beziehungen|spieler-lore[a-z-]*\.json)"\s*\)/.test(readFileSync(d, "utf8")));
     expect(nachgeladen).toEqual([]);
+    // Die Beziehungs-Gruende: nur die Route und die Server-Regel fassen die grosse Datei an.
+    expect(laedtFest("beziehungen/lore-beziehungen").sort()).toEqual(["app/api/player/karriere/route.ts", "lib/resolve/lore-beziehungen-regel.ts"]);
   });
 });

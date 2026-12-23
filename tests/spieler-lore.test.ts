@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import stats from "@/data/generated/oly-player-stats.json";
 import loreQuelle from "@/data/source/spieler-lore.json";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
-import { ergaenzeLoreBeziehungen, loreAnlass, loreBeziehungPaare, loreQuellen, LORE_QUELLE_NETZ, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
+import { ergaenzeLoreBeziehungen, loreAnlass, loreBeziehungPaare, loreGruendeFuer, loreQuellen, LORE_QUELLE_NETZ, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
 import { beziehungFuer, bucheBeziehung, startBeziehungPaare, verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { geschichteFuer, loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
 import { stempleLoreBeziehungenNeuesSpiel, trageLoreBeziehungenNach } from "@/lib/resolve/lore-beziehungen-regel";
@@ -40,6 +40,15 @@ describe("Lore-Texte", () => {
 });
 
 describe("Lore-Beziehungen", () => {
+  it("die Gruende eines Spielers vom Server sind dieselben wie aus der ganzen Datei und bleiben klein", () => {
+    const jeSpieler = new Map<string, number>();
+    for (const p of loreBeziehungPaare()) for (const id of [p.a, p.b]) jeSpieler.set(id, (jeSpieler.get(id) ?? 0) + 1);
+    const [meiste] = [...jeSpieler].sort((x, y) => y[1] - x[1])[0]!;
+    const gruende = loreGruendeFuer(meiste);
+    for (const [gegenueber, grund] of Object.entries(gruende)) expect(grund).toBe(loreAnlass(meiste, gegenueber));
+    expect(JSON.stringify(gruende).length).toBeLessThan(20_000);
+  });
+
   it("nennen nur vorhandene Spieler, jedes Paar einmal", () => {
     const gesehen = new Set<string>();
     for (const p of loreBeziehungPaare()) {
