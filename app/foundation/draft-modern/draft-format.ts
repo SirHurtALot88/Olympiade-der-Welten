@@ -2,6 +2,7 @@
  * Format- und Sitz-Helfer der Draft-Seite (18.11.). Reine Anzeige: nichts hier rechnet Picks, Preise oder Budgets
  * (gezeigt = gebucht, alles kommt aus `/api/draft`).
  */
+import { budgetJeSpieler } from "@/lib/market/budget-je-spieler";
 import { FRANKY_OWNER_ID, RAMONA_OWNER_ID, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 
 export function de(wert: number, nachkomma = 1): string {
@@ -201,22 +202,28 @@ export function draftGeldKachel(mein: {
   transferFrei: number | null;
   maxAbloese: number;
   pflichtKader: number;
+  kaderOpt?: number | null;
 }): { label: string; gross: string; klein: string; titel: string } {
+  // BUDGET JE SPIELER (Chris 23.12.): steht klein direkt an der Zahl, die durch die fehlenden Spieler geteilt wird.
+  const je = budgetJeSpieler({ frei: mein.transferFrei ?? mein.kasse, kader: mein.kader, wunsch: mein.kaderOpt });
+  // Die Kachel ist schmal (bei 1920 etwa 28 Zeichen): neben „je Spieler“ steht nur noch „max.“ fuer die Grenze dieses Picks.
+  const jeKurz = !je ? "" : je.art === "erreicht" ? "Wunschgröße erreicht" : `je Spieler ${de(je.jeSpieler)}`;
+  const jeTitel = !je ? "" : je.art === "erreicht" ? ` Deine Wunschgröße von ${je.wunsch} Spielern ist erreicht.` : ` Je Spieler: ${betragC(je.frei)} geteilt durch die ${je.fehlen}, die bis zur Wunschgröße ${je.wunsch} deines GM fehlen.`;
   if (mein.transferFrei == null) {
-    return { label: "Kasse", gross: de(mein.kasse), klein: "C · kein Deckel", titel: "Der Vorstand setzt keinen Deckel: der Draft prüft nur die Kasse und die Reserve für die Pflichtplätze." };
+    return { label: "Kasse", gross: de(mein.kasse), klein: jeKurz ? `${jeKurz}${je?.art === "offen" ? " C" : ""}` : "C · kein Deckel", titel: `Der Vorstand setzt keinen Deckel: der Draft prüft nur die Kasse und die Reserve für die Pflichtplätze.${jeTitel}` };
   }
   if (mein.kader < mein.pflichtKader) {
     return {
       label: "Transfer frei",
       gross: de(mein.transferFrei),
-      klein: `Pick bis ${betragC(mein.maxAbloese)}`,
-      titel: `Dein Topf für Ablösen aus der Vereinbarung mit dem Vorstand. Solange du keine ${mein.pflichtKader} Spieler hast, stoppt er aber keinen Pick: dieser darf bis ${betragC(mein.maxAbloese)} kosten (Kasse ${betragC(mein.kasse)} minus Reserve für die übrigen Pflichtplätze). Was du darüber hinaus ausgibst, zählt trotzdem gegen den Topf. Sobald du ${mein.pflichtKader} Spieler hast, ist beim Topf Schluss.`,
+      klein: jeKurz ? `${jeKurz} · max. ${de(mein.maxAbloese)}` : `Pick bis ${betragC(mein.maxAbloese)}`,
+      titel: `Dein Topf für Ablösen aus der Vereinbarung mit dem Vorstand. Solange du keine ${mein.pflichtKader} Spieler hast, stoppt er aber keinen Pick: dieser darf bis ${betragC(mein.maxAbloese)} kosten (Kasse ${betragC(mein.kasse)} minus Reserve für die übrigen Pflichtplätze). Was du darüber hinaus ausgibst, zählt trotzdem gegen den Topf. Sobald du ${mein.pflichtKader} Spieler hast, ist beim Topf Schluss.${jeTitel}`,
     };
   }
   return {
     label: "Transfer frei",
     gross: de(mein.transferFrei),
-    klein: "C für Ablöse",
-    titel: "So viel Ablöse darfst du laut Vorstand noch ausgeben. Der Rest deiner Kasse bleibt als Rücklage und Puffer liegen.",
+    klein: jeKurz ? `${jeKurz}${je?.art === "offen" ? " C" : ""}` : "C für Ablöse",
+    titel: `So viel Ablöse darfst du laut Vorstand noch ausgeben. Der Rest deiner Kasse bleibt als Rücklage und Puffer liegen.${jeTitel}`,
   };
 }
