@@ -621,6 +621,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   runFacilityMaintenancePreview,
   runFacilityUpgradePreview,
   commitArenaDiscipline,
+  prepareArenaDiscipline,
   finishMatchdayAndAdvance,
   runCockpitCashApply,
   runContractRenewalAction,
@@ -3054,6 +3055,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 : null
             }
             onCommitDiscipline={commitArenaDiscipline}
+            onPrepareDiscipline={prepareArenaDiscipline}
             onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)}
             onOpenTeam={(teamId) => openTeamDrawerById(teamId)}
             // S3 Pre-Matchday: „Einsatzliste öffnen →" ist der Held vor dem Anpfiff.
