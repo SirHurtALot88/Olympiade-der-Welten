@@ -177,3 +177,6 @@
   .ssn .bl-kacheln { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ssn-rechts { display: flex; flex-direction: column; }
 }
+
+/* Weltansicht ohne Kacheln: eine Zeile über die ganze Höhe (steht hier, weil der Bestenlisten-Rahmen die Klasse nicht mehr führt). */
+.bc.bl.ssn .bl-seite--voll { grid-template-rows: minmax(0, 1fr); }
