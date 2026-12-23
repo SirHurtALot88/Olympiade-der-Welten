@@ -360,6 +360,9 @@
   }
   function zeichneCanyon(){
     if(!CANYON){ zeichneSpurt(); return; }
+    // <hash-aus> Neue Buehne (65-05)
+    if(climbingIsoAktiv()){ zeichneClimbingIso(); return; }
+    // </hash-aus>
     canyonBilderLaden();
     const A=canyonAnzeigeFuer(), WB=canyonWeltB(), WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS, LANG=bahnCanyonLang, NG=LANG?CANYON_LANG.N:1, IX=CANYON_LANG.IX;
     const uz=rennT*zeitFaktor();
@@ -858,6 +861,9 @@
   }
   // Lesesonde fuer Tests: was das Canyon-HUD zeigt und was gebucht ist (gezeigt = gebucht).
   function canyonHudProbe(){
+    // <hash-aus>
+    if(climbingIsoAktiv()&&!ciProbeLaeuft)return ciHudProbe();
+    // </hash-aus>
     const p=hudProfil(), kopf=document.getElementById("hudKopf"), dock=document.getElementById("hudDock");
     const txt=(root,key)=>{ const e=root&&root.querySelector("[data-hf=\""+key+"\"]"); return e?e.textContent:null; };
     if(!CANYON)return {aktiv:!!p,kamera:{...canyonKam}};
@@ -878,6 +884,9 @@
 
   // Bildschirmort einer Figur fuer Schwebetexte/Einblender (laeuferXY im Canyon-Format)
   function canyonSchirmXY(u){
+    // <hash-aus>
+    if(climbingIsoAktiv())return ciSchirmXY(u);
+    // </hash-aus>
     const K=CANYON&&CANYON.K.get(u.id), A=canyonAnzeige&&canyonAnzeige.fuer===CANYON?canyonAnzeige:null;
     if(!K||!A)return {x:W/2,y:H/2};
     const p=canyonBildOrt(K);

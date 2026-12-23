@@ -1150,6 +1150,7 @@
       "disziplinen": ["climbing"],
       "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
+    {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
