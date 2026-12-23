@@ -42,6 +42,12 @@
 .bst-item .r { text-align: right; }
 .bst-name { grid-column: 1 / -1; font-size: 0.92rem; font-weight: 600; overflow-wrap: anywhere; }
 .bst-ek { padding: 0 0 10px 48px; border-bottom: 1px solid var(--line); }
+.bst-ordnerkopf { margin: 10px 0 0; padding: 4px 0; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink, var(--muted)); border-bottom: 1px solid var(--accent, var(--border)); }
+.bst-pos { padding: 6px 0 4px; border-bottom: 0; }
+.bst-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 0 8px 48px; border-bottom: 1px solid var(--line); }
+.bst-acts .bst-ek, .bst-acts .bst-reorder { padding: 0; border: 0; display: contents; }
+.bst-acts .bst-ek-form { flex-basis: 100%; }
+.bst-acts .bst-btn { padding: 4px 12px; font-size: 0.82rem; }
 .bst-ek-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; }
 .bst-reorder { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 0; padding-bottom: 8px; font-size: 0.85rem; }
 .bst-reorder select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: inherit; font: inherit; }

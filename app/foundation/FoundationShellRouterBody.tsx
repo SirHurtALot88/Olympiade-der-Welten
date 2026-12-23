@@ -68,7 +68,6 @@ import {
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
   sichtbareProfilReiter,
-  PROGRESSION_CLASS_ORDER,
   SPECIALIST_WING_VARIANTS,
   SortableHeader,
   TooltipHeading,
@@ -717,8 +716,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   setPlayerProfileTab,
   setPlayerScope,
   setPlayerTeamFilter,
-  setPlayerTrainingClass,
   setPlayerTrainingMode,
+  setPlayerTrainingsZiele,
   setScoutingCenterTab,
   setSeasonOverviewSeasonId,
   setSelectedEncyclopediaEntryId,
@@ -2339,12 +2338,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 training={{
                   row: playerProfileTrainingRow,
                   modeOptions: trainingV2ModeOptions,
-                  classOptions: PROGRESSION_CLASS_ORDER.map((className) => ({ value: className, label: className })),
                   onSetMode: (playerId, mode) => {
                     void setPlayerTrainingMode(playerId, mode);
                   },
-                  onSetClass: (playerId, trainingClass) => {
-                    void setPlayerTrainingClass(playerId, trainingClass);
+                  onSetZiel: (playerId, ziel) => {
+                    setPlayerTrainingsZiele([{ playerId, ziel }]);
                   },
                   readOnly: playerProfileTrainingReadOnly,
                 }}

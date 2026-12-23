@@ -348,12 +348,12 @@ export function ReiterEntwicklung({
       <Abschnitt titel="Potenzial" klein={nebel ? "geschätzt" : "Scouting-Einschätzung"} testId="spielerkurzprofil-potenzial">
         <div className="spr-dr-pot">
           <div>
-            <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
+            <strong className="spr-t">{modell.spannen ? (modell.spannen.staerke ? <SpanneKaestchen spanne={modell.spannen.staerke} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.staerke ?? "?")}</strong>
             <small>Stärke heute</small>
           </div>
           <span aria-hidden="true">›</span>
           <div>
-            <strong className="spr-t is-gold">{modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="absolut" feld={modell.staerkeFelder.absolut} feldName="Absolut" gross /> : "?") : (modell.potenzialReiter.potenzial ?? "?")}</strong>
+            <strong className="spr-t is-gold">{modell.spannen ? (modell.spannen.potenzial ? <SpanneKaestchen spanne={modell.spannen.potenzial} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} gross /> : "?") : (modell.potenzialReiter.potenzial ?? "?")}</strong>
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>

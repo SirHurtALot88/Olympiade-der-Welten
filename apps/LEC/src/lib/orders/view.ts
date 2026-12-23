@@ -1,4 +1,5 @@
 import { rarityFromTitle } from "../market/rarity";
+import { ordnerOf } from "../market/kartenart";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
@@ -45,6 +46,10 @@ export interface OrderItemView {
   /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
   reorderedAt: string | null;
   reorderedQty: number | null;
+  /** Ordner 1 bis 5 nach Chris' Einteilung (siehe kartenart.ts), null = unbekannt. */
+  ordner?: string | null;
+  /** Seltenheit aus dem Titel. */
+  rarity?: string | null;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -231,6 +236,8 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
       verdict,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
+      ordner: row?.ordner ?? ordnerOf(rarityFromTitle(i.title), null),
+      rarity: rarityFromTitle(i.title),
     };
   });
   const adItems = items.map((i) => itemAdRate(ctx.adHistory ?? EMPTY_AD_HISTORY, i.articleId, o.placedAt));
