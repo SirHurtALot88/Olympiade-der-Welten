@@ -197,6 +197,8 @@
   // existiert.
   function WERTUNG_RENNEN(art){
     const H=()=>HUERDEN_N(), hw=art.hindernisWort||"Hürde", wucht=(art.lang||{}).WUCHT||"Wucht";
+    // Mehrzahl ausgeschrieben: "Griff"+"n" ergab "griffn" (Spieltest 22.12.).
+    const hwMz={"Hürde":["Hürden","Hürden"],"Griff":["Griffe","Griffen"],"Falle":["Fallen","Fallen"],"Wechsel":["Wechsel","Wechseln"]}[hw]||[hw,hw];
     const zeilen=()=>LAEUFER.map(u=>{
       const erreicht=H().filter(h=>u.pos>=h).length;
       return {n:u.n,side:u.seite,raus:!!u.raus,eig:u.eig,u,erreicht,
@@ -213,7 +215,7 @@
     const spalten=[
       ...(pool?tkLiveSpalten():[]),
       ...(mitHindernissen?[
-      {id:"hind", kopf:hw.slice(0,4), titel:hw+"n erreicht", wert:z=>z.erreicht+"/"+H().length},
+      {id:"hind", kopf:hw.slice(0,4), titel:hwMz[0]+" erreicht", wert:z=>z.erreicht+"/"+H().length},
       {id:"sauber",kopf:"Saub", titel:"sauber genommen", top:true, wert:z=>z.sauber||null},
       {id:"durch", kopf:wucht.slice(0,5), titel:wucht, wert:z=>z.u.durchbruch||null},
       {id:"sturz", kopf:"Sturz", wert:z=>z.u.gestolpert||null},
@@ -232,8 +234,8 @@
       // langsamerer Laeufer an den Hindernissen selbst die beste Zeit zeigt. `bahnRealSek`
       // (derselbe Massstab wie die "Zeit"-Spalte) rechnet die Simulationssekunden in
       // Zuschauzeit um, `bahnZeitText` formatiert gleich.
-      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hw.toLowerCase()+
-        "n selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
+      {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hwMz[1]+
+        " selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
         wert:z=>z.erreicht>0?+bahnRealSek((z.u.hindernisZeit||0)/z.erreicht).toFixed(2):null,
         fmt:v=>bahnZeitText(v)}]:[]),
       ...(art.schatten?[{id:"sog",kopf:"Sog",titel:"Anteil im Windschatten",
@@ -287,8 +289,8 @@
       {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}];
     return {namen:"Läufer", zeilen, spalten,
       sortierung:(a,b)=>((bahnZeit(a.u)??99)-(bahnZeit(b.u)??99))||(b.u.pos-a.u.pos),
-      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hw.toLowerCase()+
-        "n selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
+      fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hwMz[1]+
+        " selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
   }
 
   // RENNPLAN-ANSAGE, Bedienzustand: welcher EIGENE Laeufer gerade fuer eine Ansage

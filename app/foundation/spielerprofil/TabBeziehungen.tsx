@@ -80,12 +80,17 @@ const WIRKUNG_HOVER =
   "Es steht die Stufe als Wort, keine Zahl. Bund in hellem Blau; Geschwister wie Kiti und Kati starten dort. Die Narbe baut sich nur durch große Gegenereignisse ab. Reibung und Bekannte sind Anzeige und Kommentar.";
 
 
-function Huelle({ eingebettet, children }: { eingebettet: boolean; children: ReactNode }) {
+function Huelle({ eingebettet, geschichte, children }: { eingebettet: boolean; geschichte?: string | null; children: ReactNode }) {
   return eingebettet ? (
     <>{children}</>
   ) : (
-    <div className="spr-tab spr-t-bez" data-testid="spielerprofil-tab-beziehungen">
+    <div className={`spr-tab spr-t-bez${geschichte ? " hat-geschichte" : ""}`} data-testid="spielerprofil-tab-beziehungen">
       {children}
+      {geschichte ? (
+        <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="spr-bez-story">
+          <div className="spr-story">{geschichte}</div>
+        </Tafel>
+      ) : null}
     </div>
   );
 }
@@ -94,10 +99,10 @@ function Huelle({ eingebettet, children }: { eingebettet: boolean; children: Rea
  * Die Tafeln der Beziehungen. `eingebettet`: ohne eigene Seiten-Hülle, die Tafeln stehen im Reiter „Charakter“ (Chris 16.12.: ein gemeinsamer Reiter);
  * sonst der eigene Reiter „Beziehungen“ wie bisher (Regel `persoenlichkeitsRegel` nicht „neu“).
  */
-export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = false }: { name: string; anzeige: BeziehungenAnzeige | null; onOpenPlayer?: (id: string) => void; eingebettet?: boolean }) {
+export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = false, geschichte }: { name: string; anzeige: BeziehungenAnzeige | null; onOpenPlayer?: (id: string) => void; eingebettet?: boolean; geschichte?: string | null }) {
   if (!anzeige) {
     return (
-      <Huelle eingebettet={eingebettet}>
+      <Huelle eingebettet={eingebettet} geschichte={geschichte}>
         <Tafel titel="Beziehungen" klein="Freunde und Rivalen, wie sie in den Spielen entstanden sind" testId="spielerprofil-beziehungen">
           <div className="spr-leer">Beziehungen werden in diesem Spiel noch nicht geführt.</div>
         </Tafel>
@@ -106,7 +111,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
   }
   if (anzeige.verdeckt) {
     return (
-      <Huelle eingebettet={eingebettet}>
+      <Huelle eingebettet={eingebettet} geschichte={geschichte}>
         <Tafel titel="Beziehungen" klein="verdeckt" testId="spielerprofil-beziehungen">
           <div className="spr-leer" data-testid="beziehungen-verdeckt">
             Wen {name} mag und wen nicht, deckt das Scouting auf. Solange {name} nicht voll gescoutet ist, bleibt das hier verdeckt.
@@ -117,7 +122,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
   }
   const leer = anzeige.freunde.length === 0 && anzeige.rivalen.length === 0 && anzeige.eingehend.length === 0;
   return (
-    <Huelle eingebettet={eingebettet}>
+    <Huelle eingebettet={eingebettet} geschichte={geschichte}>
       <Tafel titel="Beziehungen" klein={<span title={WIRKUNG_HOVER}>Freunde und Rivalen, wie sie in den Spielen entstanden sind</span>} testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
         {leer ? (
           <div className="spr-leer" data-testid="beziehungen-leer">
@@ -147,6 +152,6 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
   );
 }
 
-export function TabBeziehungen({ name, anzeige, onOpenPlayer }: { name: string; anzeige: BeziehungenAnzeige | null; onOpenPlayer?: (id: string) => void }) {
-  return <BeziehungenTafeln name={name} anzeige={anzeige} onOpenPlayer={onOpenPlayer} />;
+export function TabBeziehungen({ name, anzeige, onOpenPlayer, geschichte }: { name: string; anzeige: BeziehungenAnzeige | null; onOpenPlayer?: (id: string) => void; geschichte?: string | null }) {
+  return <BeziehungenTafeln name={name} anzeige={anzeige} onOpenPlayer={onOpenPlayer} geschichte={geschichte} />;
 }

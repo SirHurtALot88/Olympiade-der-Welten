@@ -148,6 +148,7 @@ import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 function DTag({ index, namen, achsen, zusatz, nurIkon }: { index: number; namen: Array<{ kuerzel: string; name: string; id?: string }>; achsen: number[]; zusatz?: ReactNode; nurIkon?: boolean }) {
   return (
@@ -286,15 +287,15 @@ export default function SpielerModern(props: SpielerModernProps) {
     return n ? `Saison ${Number(n)}` : "Saison";
   }, [gameState.season?.id]);
 
-  const [umfang, setUmfang] = useState<Umfang>(ligaAktiv && meineLigaNr ? "eigeneLiga" : "alle");
-  const [satz, setSatz] = useState<Satz>("ueber");
-  const [ansicht, setAnsicht] = useState<Ansicht>("liste");
-  const [zeitraum, setZeitraum] = useState<"saison" | "alltime">("saison");
-  const [filter, setFilter] = useState<SpielerFilter>(LEER_FILTER);
-  const [filterZu, setFilterZu] = useState(false);
-  const [sort, setSort] = useState<{ key: string; richtung: SortRichtung }>({ key: "pps", richtung: "ab" });
-  const [blatt, setBlatt] = useState(0);
-  const [vgl, setVgl] = useState<string[]>([]);
+  const [umfang, setUmfang] = useSeitenStand<Umfang>("spieler:umfang", ligaAktiv && meineLigaNr ? "eigeneLiga" : "alle");
+  const [satz, setSatz] = useSeitenStand<Satz>("spieler:satz", "ueber");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("spieler:ansicht", "liste");
+  const [zeitraum, setZeitraum] = useSeitenStand<"saison" | "alltime">("spieler:zeitraum", "saison");
+  const [filter, setFilter] = useSeitenStand<SpielerFilter>("spieler:filter", LEER_FILTER);
+  const [filterZu, setFilterZu] = useSeitenStand("spieler:filterZu", false);
+  const [sort, setSort] = useSeitenStand<{ key: string; richtung: SortRichtung }>("spieler:sort", { key: "pps", richtung: "ab" });
+  const [blatt, setBlatt] = useSeitenStand("spieler:blatt", 0);
+  const [vgl, setVgl] = useSeitenStand<string[]>("spieler:vgl", []);
   // Gewählte Zeile (Klick in die Zeile); das Profil öffnet nur der Klick auf den Namen (Chris, 21.12.).
   // Die Wahl überlebt den Weg ins Profil und zurück (Chris, 21.12.: Zurück stellt die Seite samt Auswahl wieder her).
   const [gewaehlt, setGewaehltZustand] = useState<string | null>(letzteGewaehlteZeile);
@@ -303,7 +304,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     setGewaehltZustand(id);
   };
   const [vglOffen, setVglOffen] = useState(false);
-  const [streuY, setStreuY] = useState<StreuAchse>("pps");
+  const [streuY, setStreuY] = useSeitenStand<StreuAchse>("spieler:streuY", "pps");
   const [pro, setPro] = useState(14);
   /** Zu schmal fuer alle Spalten des Ueberblicks (MacBook 1710): die Traits-Spalte entfaellt (Entscheidung 3: nur wenn die Zeile zu breit wird). */
   const [schmal, setSchmal] = useState(false);

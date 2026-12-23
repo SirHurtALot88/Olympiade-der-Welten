@@ -45,6 +45,11 @@ export type TagesQuellen = {
   abbauAlterAnteil: number;
   /** Was die Obergrenze (Potenzial-Decke) an Profil-Attributen des Tages weggenommen hat (>= 0). */
   deckeVerlust: number;
+  /**
+   * Wachstumsformel: die Faktoren auf den Zuwachs dieses Tages (`alter` mit Lerntempo, Potenzialbremse) und, nur fuer die Anzeige der Rechnung (`wachstums-rechnung.ts`),
+   * die Mengen Training und Grundentwicklung VOR den Faktoren.
+   */
+  formel?: { alter: number; potenzial: number; lerntempo?: number; roh?: { training: number; grund: number } };
 };
 
 /** Summen der Quellen über ein Fenster (alle in Attributpunkten). */
@@ -67,6 +72,8 @@ export type ZuwachsQuellen = {
   abbauRest: number;
   /** Was die Potenzial-Decke zusätzlich weggenommen hat (nicht in der Summe). */
   deckeVerlust: number;
+  /** Wachstumsformel (22.12.): die Faktoren Alter (mit Lerntempo) und Potenzial, die schon in Training, Leistung und Grundentwicklung stecken. */
+  formel?: { alter: number; potenzial: number; lerntempo?: number };
 };
 
 export type QuelleId = "einsaetze" | "training" | "einrichtung" | "anlage" | "team" | "entfaltung" | "abbauAlter" | "abbauRest";
@@ -133,6 +140,7 @@ export function addiereTagesQuellen(summe: ZuwachsQuellen, tag: { t: number; l: 
   summe.abbauAlter += alter;
   summe.abbauRest += tag.a - alter;
   summe.deckeVerlust += Math.max(0, quellen.deckeVerlust);
+  if (quellen.formel) summe.formel = { alter: quellen.formel.alter, potenzial: quellen.formel.potenzial, lerntempo: quellen.formel.lerntempo };
 }
 
 function r2(wert: number): number {
@@ -179,6 +187,22 @@ const TEXTE: Record<QuelleId, { label: string; erklaerung: string }> = {
   },
 };
 
+/** Texte, wenn die Wachstumsformel gilt: Leistung nach MVS-Rang (nie negativ), statt Entfaltung eine kleine Grundentwicklung. */
+const TEXTE_FORMEL: Partial<Record<QuelleId, { label: string; erklaerung: string }>> = {
+  einsaetze: {
+    label: "Leistung (Rang in seiner Klasse)",
+    erklaerung: "Je Einsatz (die ersten 15 der Saison zählen). Wer im Market Value Score in seiner Marktwert-Klasse weit oben steht, bekommt mehr, wer unten steht, weniger.",
+  },
+  anlage: {
+    label: "Anlage",
+    erklaerung: "Die Wesenszüge des Spielers.",
+  },
+  entfaltung: {
+    label: "Grundentwicklung",
+    erklaerung: "Kleiner Zuwachs, den jeder Spieler von selbst bekommt, auch ohne Einsatz und ohne Team.",
+  },
+};
+
 /**
  * Zeilen der Anzeige: zuerst die Quellen mit Zuwachs (nach Größe), dann negative Posten. Prozent = Anteil an der Summe aller positiven Quellen.
  * Einsätze, Training und Einrichtung stehen immer da (auch mit 0, dann sieht man: kein Gebäude, keine Einsätze); die übrigen Posten entfallen ohne Wirkung (|Punkte| < 0,005).
@@ -199,8 +223,8 @@ export function quellenZeilen(q: ZuwachsQuellen): QuellenZeile[] {
     .filter(([id, p]) => IMMER_ZEIGEN.has(id) || Math.abs(p) >= 0.005)
     .map(([id, p]) => ({
       id,
-      label: TEXTE[id].label,
-      erklaerung: TEXTE[id].erklaerung,
+      label: ((q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).label,
+      erklaerung: ((q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).erklaerung,
       punkte: r2(p),
       prozent: p > 0 && positivSumme > 0 ? Math.round((p / positivSumme) * 1000) / 10 : null,
     }))
@@ -244,6 +268,7 @@ export function addiereQuellen(a: ZuwachsQuellen, b: ZuwachsQuellen): ZuwachsQue
     abbauAlter: a.abbauAlter + b.abbauAlter,
     abbauRest: a.abbauRest + b.abbauRest,
     deckeVerlust: a.deckeVerlust + b.deckeVerlust,
+    ...(b.formel || a.formel ? { formel: b.formel ?? a.formel } : {}),
   };
 }
 

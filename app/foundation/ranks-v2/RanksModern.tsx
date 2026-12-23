@@ -45,6 +45,7 @@ import { duellPunkteJeDisziplin } from "@/lib/season/saisonstand-modern-logik";
 
 import "./ranks-modern.css";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type RanksSpieltage = {
   verfuegbar: boolean;
@@ -178,7 +179,7 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
   const eigenesTeam = modell.teams.find((t) => t.teamId === ownTeamId) ?? null;
   const eigeneLiga = eigenesTeam?.liga ?? null;
 
-  const [sicht, setSicht] = useState<"teams" | "spieler">(() => leseRanksEinsprung()?.sicht ?? "teams");
+  const [sicht, setSicht] = useSeitenStand<"teams" | "spieler">("ranks:sicht", () => leseRanksEinsprung()?.sicht ?? "teams");
   const [mass, setMass] = useState<RanksMass>("staerke");
   const [zeige, setZeige] = useState<"rang" | "wert">("rang");
   const [liga, setLiga] = useState<RanksLiga>(eigeneLiga ? "eigene" : "alle");

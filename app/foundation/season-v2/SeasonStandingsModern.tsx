@@ -80,6 +80,7 @@ import { WeltUmschalter, kontinentEmblem } from "@/app/foundation/welt-ansicht/W
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
 import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tastatur-fenster";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "bestenliste";
@@ -208,7 +209,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const hatSeitenstand = useMemo(() => standingsRows.some((z) => z.erzielt != null && z.kassiert != null), [standingsRows]);
   const nachLiga = useMemo(() => teileNachLiga(standingsRows), [standingsRows]);
 
-  const [ansicht, setAnsicht] = useState<Ansicht>("tabelle");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("saisonstand:ansicht", "tabelle");
   // Welt-Auswahl (20.12., nur Anzeige): die eigene Olympiade oder einer der vier Auslandskontinente; dieselbe Wahl gilt in Spielplan und Bestenliste.
   const [weltWahl, setzeWeltWahl] = useWeltWahl();
   const kontinente = useMemo(() => (weltQuelle ? weltKontinente(weltQuelle) : []), [weltQuelle]);

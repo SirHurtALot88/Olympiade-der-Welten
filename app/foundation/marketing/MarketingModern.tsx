@@ -39,6 +39,7 @@ import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
 import { MarketingName } from "@/app/foundation/marketing/MarketingName";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type MarketingAnsicht = "fans" | "marketing" | "verlauf" | "botschafter";
 
@@ -419,7 +420,7 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: MarketingTe
 }
 
 export default function MarketingModern({ gameState, teamId, startAnsicht = "fans", startSpieler = null, onAktion, kannSchreiben = false, onOpenPlayer }: MarketingModernProps) {
-  const [ansicht, setAnsicht] = useState<MarketingAnsicht>(startAnsicht);
+  const [ansicht, setAnsicht] = useSeitenStand<MarketingAnsicht>("marketing:ansicht", startAnsicht);
   const [wahl, setWahl] = useState<string | null>(startSpieler);
   const aktiv = marketingAktiv(gameState);
   const u = useMemo(() => (teamId ? marketingTeamUebersicht(gameState, teamId) : null), [gameState, teamId]);

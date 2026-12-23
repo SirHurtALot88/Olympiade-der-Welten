@@ -426,7 +426,7 @@
     }
   }
   function tiDuellListe(L,p,entschieden,farben){
-    const w=178, x=W-w-6, zh=19, y=H-(22+L.duelle.length*zh)-12;
+    const w=178, x=W-w-6, zh=19, y=8;      // oben rechts ueber den Raengen; unten rechts steht die Gastbank
     tiTafel(x,y,w,22+L.duelle.length*zh);
     tiText("DUELLE",x+10,y+12,"#aab3c4",12,"left");
     L.duelle.forEach((d,i)=>{

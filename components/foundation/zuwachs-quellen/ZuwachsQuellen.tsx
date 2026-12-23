@@ -55,6 +55,12 @@ export function ZuwachsQuellenBlock({
           </span>
         ) : null}
       </p>
+      {quellen.formel ? (
+        <p className="zq-kopf" data-testid={`${testId}-faktoren`} title="Zuwachs = (Training + Leistung + Grundentwicklung) × Alter × Lerntempo × Potenzial. Die Faktoren stecken schon in den Zeilen.">
+          Alter <b className="zq-t">×{zahl(quellen.formel.alter / (quellen.formel.lerntempo || 1), 2)}</b> · Lerntempo <b className="zq-t">×{zahl(quellen.formel.lerntempo ?? 1, 2)}</b> · Potenzial{" "}
+          <b className="zq-t">×{zahl(quellen.formel.potenzial, 2)}</b>
+        </p>
+      ) : null}
       {zeilen.length === 0 ? (
         <p className="zq-leer">Bis Saisonende ist keine Veränderung zu erwarten.</p>
       ) : (
@@ -83,7 +89,16 @@ export function ZuwachsQuellenBlock({
           <span><i className="zq-lp" /> Prognose bis Saisonende</span>
         </p>
       ) : null}
-      {quellen.deckeVerlust >= 0.05 ? (
+      {quellen.formel ? (
+        // Wachstumsformel: die Potenzialbremse liegt auf dem ganzen Zuwachs; ohne sie waere jede positive Zeile um den Kehrwert groesser.
+        quellen.formel.potenzial < 0.995 ? (
+          <p className="zq-bremse" title="Je näher er an seinem Potenzial ist, desto weniger kommt von Training, Leistung und Grundentwicklung an.">
+            {quellen.formel.potenzial >= 0.1
+              ? `Potenzial-Bremse: ohne sie etwa ${zahl(zeilen.reduce((s, z) => s + Math.max(0, z.punkte), 0) * (1 / quellen.formel.potenzial - 1), 0)} Punkte mehr.`
+              : "Potenzial-Bremse: Er ist an seinem Potenzial und wächst kaum noch."}
+          </p>
+        ) : null
+      ) : quellen.deckeVerlust >= 0.05 ? (
         <p className="zq-bremse" title="Die Obergrenze (Potenzial) der trainierten Attribute hat das Training gebremst. Dieser Wert ist nicht in der Summe.">
           Potenzial-Bremse: ohne sie etwa {zahl(quellen.deckeVerlust, 1)} Punkte mehr.
         </p>
