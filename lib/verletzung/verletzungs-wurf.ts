@@ -14,6 +14,7 @@
 import { zieheArt, type VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
 import { zieheAusdauerDiagnose, zieheDiagnose } from "@/lib/verletzung/verletzungs-diagnosen";
 import { rehaChanceFaktor, rehaDauer } from "@/lib/verletzung/verletzungs-reha";
+import { zieheImKatalog } from "@/lib/verletzung/verletzungs-zuordnung";
 import {
   MOMENT_AUSDAUER,
   MOMENT_EINSATZ,
@@ -43,6 +44,8 @@ export type EinsatzWurfEingabe = {
   intensitaet?: "conserve" | "normal" | "push" | null;
   /** REHA_VERLETZUNG (Stempel `rehaVerletzung`): relative Minderung in Prozent (0 bis 30) aus Reha-Stufe und Zustand; ohne Wert oder 0 wirkt nichts. */
   rehaMinderungPct?: number | null;
+  /** Stempel `verletzungsKatalog`: "neu" zieht Koerperteil und Name aus dem Katalog je Disziplin (`verletzungs-zuordnung.ts`). Ob, wie schwer und wie lange bleibt gleich. */
+  katalog?: "alt" | "neu";
 };
 
 export type EinsatzWurfErgebnis =
@@ -125,10 +128,11 @@ export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErge
   const dauerOhneReha = zeile.dauerMin + Math.floor(wurfZahl(saat, "dauer") * (zeile.dauerMax - zeile.dauerMin + 1));
   // REHA_VERLETZUNG: relative Minderung, Rundung per Los aus derselben Saat (Dauer 1 bleibt 1).
   const dauer = rehaDauer(dauerOhneReha, e.rehaMinderungPct ?? 0, wurfZahl(saat, "reha_dauer"));
-  const art = zieheArt(e.disziplinId, wurfZahl(saat, "art"));
+  const katalog = e.katalog === "neu" ? zieheImKatalog({ disziplinId: e.disziplinId, schwere, dauer: dauerOhneReha }, wurfZahl(saat, "art"), wurfZahl(saat, "diagnose")) : null;
+  const art = katalog?.art ?? zieheArt(e.disziplinId, wurfZahl(saat, "art"));
   if (!art) return { verletzt: false, risikoProzent };
   const moment = MOMENT_EINSATZ.von + wurfZahl(saat, "moment") * (MOMENT_EINSATZ.bis - MOMENT_EINSATZ.von);
-  const diagnose = zieheDiagnose({ art, schwere, dauer: dauerOhneReha, disziplinId: e.disziplinId }, wurfZahl(saat, "diagnose")).name;
+  const diagnose = katalog?.diagnose ?? zieheDiagnose({ art, schwere, dauer: dauerOhneReha, disziplinId: e.disziplinId }, wurfZahl(saat, "diagnose")).name;
   return { verletzt: true, risikoProzent, schwere, dauer, dauerOhneReha, art, diagnose, disziplinId: e.disziplinId, moment: Math.round(moment * 1000) / 1000 };
 }
 

@@ -729,6 +729,8 @@ services:
       OLY_DRAFT_LAUFZEIT: ${OLY_DRAFT_LAUFZEIT:-}
       # kapitaen-verletzt (lib/resolve/kapitaen-verletzt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAPITAEN_VERLETZT: ${OLY_KAPITAEN_VERLETZT:-}
+      # verletzungs-katalog (lib/resolve/verletzungs-katalog.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERLETZUNG_KATALOG: ${OLY_VERLETZUNG_KATALOG:-}
       # spurt-tackle-naehe (lib/resolve/spurt-tackle-naehe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPURT_TACKLE_NAEHE: ${OLY_SPURT_TACKLE_NAEHE:-}
     volumes:

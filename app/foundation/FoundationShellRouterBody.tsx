@@ -881,13 +881,38 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const geheZuStartSchritt = (schritt: "vorstand" | "sponsor" | "scouting" | "draft") => {
     if (schritt === "vorstand" || schritt === "draft") {
       // Kopfzeile nicht auf der Sponsoren- oder Scouting-Seite stehen lassen.
-      if (activeView === "prize" || activeView === "scoutingCenterV2") navigateHomeTab("overview");
+      if (activeView === "prize" || activeView === "scoutingCenterV2") navigateHomeTab("overview", false);
       ligaDraftTor.oeffnen();
       return;
     }
     ligaDraftTor.schliessen();
     if (schritt === "sponsor") openPrizeFinanceView();
     else setFoundationView("scoutingCenterV2", setActiveView, { push: true });
+  };
+
+  // Solange das Budget-Gespraech oder der Sponsor-Hinweis das Draft-Tor fuellt, ist jede andere Ansicht verdeckt: der grosse Knopf oben
+  // darf dann keinen Schritt nennen, zu dem er nicht fuehrt.
+  const budgetGespraechImTor = ligaDraftTor.aktiv && budgetTorOffen && !startErledigt && Boolean(activeManagerTeamId);
+  const budgetTorFertig = budgetEigeneFertig
+    ? () => {
+        setBudgetTorQuittiert(activeManagerTeamId ?? "");
+        if (startStand?.sponsorOffen) geheZuStartSchritt("sponsor");
+      }
+    : undefined;
+  const torTakt = budgetGespraechImTor
+    ? budgetTorFertig
+      ? { label: startStand?.sponsorOffen ? "Sponsor wählen" : "Zum Draft", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: budgetTorFertig }
+      : { label: "Budget unterschreiben", title: "Erst mit dem Vorstand einig werden", statusClass: "is-blocked", onClick: () => {} }
+    : ligaDraftTor.aktiv && startStand?.sponsorOffen
+      ? { label: "Sponsor wählen", title: "Kommt vor dem Draft", statusClass: "is-ready", onClick: () => geheZuStartSchritt("sponsor") }
+      : null;
+
+  // „Erledigt“ im Saison-Einstieg: vor dem Startdraft in der Reihenfolge Vorstand, Sponsor, Scouting, Draft; sonst der normale Ablauf.
+  const saisonEinstiegErledigt = () => {
+    if (!startStand) return completeSeasonBriefingAndContinue();
+    closeSeasonBriefing(true);
+    const naechster = startStand.vorstandOffen ? "vorstand" : startStand.sponsorOffen ? "sponsor" : startScoutingGesehen === startSchluessel ? "draft" : "scouting";
+    geheZuStartSchritt(naechster);
   };
 
   // 23.12.: wer mehrere Teams steuert, wird zum naechsten eigenen Team mit offener Unterschrift gefuehrt (`start-offen.ts`).
@@ -1322,6 +1347,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Der Knopf schreibt selbst „Weiter“ davor.
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
           }
+          if (torTakt) return torTakt;
           if (quelle === "draft" && draftTakt) {
             return { label: draftTakt.label, title: draftTakt.title, statusClass: draftTakt.statusClass, onClick: draftTakt.onClick };
           }
@@ -1589,7 +1615,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         }
       >
 
-      {ligaDraftTor.aktiv && budgetTorOffen && !startErledigt && activeManagerTeamId ? (
+      {budgetGespraechImTor && activeManagerTeamId ? (
         <>
           <StartZielLeiste gameState={gameState} teamId={activeManagerTeamId} aktiv="vorstand" />
           <BudgetGespraech
@@ -1600,14 +1626,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             imTor
             wartetAuf={startStand?.sponsorOffen ? [] : budgetWartetAuf}
             fertigLabel={startStand?.sponsorOffen ? "Weiter zum Sponsor" : undefined}
-            onFertig={
-              budgetEigeneFertig
-                ? () => {
-                    setBudgetTorQuittiert(activeManagerTeamId ?? "");
-                    if (startStand?.sponsorOffen) geheZuStartSchritt("sponsor");
-                  }
-                : undefined
-            }
+            onFertig={budgetTorFertig}
           />
         </>
       ) : ligaDraftTor.aktiv && startStand?.sponsorOffen ? (
@@ -1852,7 +1871,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             closeSeasonBriefing(false);
             setFoundationView("diszis", setActiveView);
           }}
-          onErledigt={completeSeasonBriefingAndContinue}
+          onErledigt={saisonEinstiegErledigt}
         />
       ) : null}
 

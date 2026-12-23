@@ -55,6 +55,7 @@ import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
 import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
 import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
+import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
@@ -2041,6 +2042,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
           alter,
           intensitaet: use.intensity,
           rehaMinderungPct: rehaMinderungFuer(use.teamId),
+          katalog: verletzungsKatalogFuer(gameState, input.matchdayId),
         });
         if (wurf.verletzt) {
           einsatz = wurf;

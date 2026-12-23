@@ -838,7 +838,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const kh=zfKontaktHalt();
         aus.bilder.push({t:+rennT.toFixed(3),fig:+fig.toFixed(1),kamera:[+kam.x.toFixed(2),+kam.y.toFixed(2)],einstellung:kam.einstellung,stufe:kam.stufe,halt:kh?[kh.a.id,kh.b.id]:null,laeufer:jede});
       }
-      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice();
+      aus.schritte=k; zfSupportKarteEnde(); aus.karten=zfSupKLog.slice(); aus.marken=zfPaarLog.slice(); aus.schiriKarten=zfSchiriKartenLesen();
     } finally {
       stumm=false; zfSupK=null; zfSupKNimmt=false; ZF_KO_EXPLIZIT=koV; zfAnsichtQa=ansV; zfIsoWeltQa=weltV; M.zurueck(g0);
     }
