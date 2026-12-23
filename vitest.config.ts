@@ -53,9 +53,12 @@ export default defineConfig({
      *
      * KEIN Verlust an Aussagekraft: die Performance-Zusicherungen dieser Suite messen selbst
      * (z. B. `useStateCallCount <= 233` in foundation-performance-architecture) und haengen nicht am
-     * Test-Timeout. Ein echter Haenger faellt weiterhin auf — nur 15 s spaeter.
+     * Test-Timeout. Ein echter Haenger faellt weiterhin auf — nur 55 s spaeter.
+     *
+     * 23.12.: von 20 auf 60 s. Auf der CI liefen Tests, die lokal 4 s brauchen, bis 19,9 s (new-game-setup-ui-contract)
+     * bzw. 21 s (kader-regel). Das liegt an langsamen Laeufern, nicht an einzelnen Tests.
      */
-    testTimeout: 20_000,
+    testTimeout: 60_000,
     setupFiles: ["tests/setup/sqlite-pro-testdatei.ts"],
     env: {
       // Der Online-Save-Auto-Export (lib/persistence/online-save-auto-export.ts) läuft per Default
