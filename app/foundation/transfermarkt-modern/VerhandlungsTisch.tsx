@@ -969,6 +969,9 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <span className="nf"><i />Nachforderung <b className="t">{Math.round(chancen[1])} %</b></span>
                 <span className="no"><i />Absage <b className="t">{Math.round(chancen[2])} %</b></span>
               </div>
+            </div>
+            {/* Antwort und Abschluss stehen unter der scrollenden Spalte (Generalprobe 23.12.: nach der Zusage rutschten die Knöpfe unten aus dem Fenster). */}
+            <div className="dsp-fuss">
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
                   {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}

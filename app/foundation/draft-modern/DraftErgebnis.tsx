@@ -14,6 +14,7 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import type { DraftKontext } from "./draft-kontext";
 import { besteSechs, DISZIPLIN_KURZ, type ErgebnisDaten, type ErgebnisSpieler, type ErgebnisTeam } from "./draft-ergebnis";
 import { betragC, de } from "./draft-format";
+import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 
 const dName = (id: string) => (officialDisciplineWeightLabels as Record<string, string>)[id] ?? id;
@@ -322,7 +323,7 @@ function LigaUebersicht({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
         zelle: (t) => (t.teuersterPick ? <span>{t.teuersterPick.name} <b className="t" style={{ color: "var(--creme)" }}>{de(t.teuersterPick.abloese)}</b></span> : "—"),
       },
       { k: "a", titel: "Ablösen", breite: "calc(4.4 * var(--u))", ausrichtung: "re", wert: (t) => t.abloese, zelle: (t) => <span className="t">{de(t.abloese)}</span> },
-      { k: "g", titel: "Gehalt/S.", breite: "calc(4.6 * var(--u))", ausrichtung: "re", wert: (t) => t.gehalt, zelle: (t) => <span className="t">{de(t.gehalt)}</span> },
+      { k: "g", titel: "Gehalt/S.", breite: "calc(8 * var(--u))", ausrichtung: "re", wert: (t) => t.gehalt, zelle: (t) => <span className="t">{t.gehaltSpanne ? gehaltSpanneText(t.gehaltSumme, t.gehaltSpanne) : de(t.gehalt)}</span> },
       { k: "k", titel: "Kasse", breite: "calc(4 * var(--u))", ausrichtung: "re", wert: (t) => t.kasse, zelle: (t) => <b className="t">{de(t.kasse)}</b> },
     ],
     [k],

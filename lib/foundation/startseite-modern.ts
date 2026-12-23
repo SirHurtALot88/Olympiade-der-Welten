@@ -34,7 +34,7 @@ import {
   type SaisonstandZone,
   type StehtAufDemSpiel,
 } from "@/lib/season/saisonstand-modern-logik";
-import { grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
+import { gebuchteSiegPunkte, grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { bilanzNachVierteln, formatPunkte, leiterPunkte, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
 import { formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 import {
@@ -474,7 +474,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           bild: einsatzlisteKulisseBild(d.disciplineId, kulisseId),
           durchgang: d.occurrenceInSeason,
           plaetze: slotsJeEinsatz(gameState, naechsteId, d.disciplineId),
-          siegPunkte: moeglichePunkteJeEinsatz(gameState, naechsteId, d.disciplineId),
+          siegPunkte: gebuchteSiegPunkte(gameState, naechsteId, d.disciplineId),
         };
         if (podId) {
           const pod = (uebersicht?.miniDmPods ?? []).find((p) => p.podId === podId);

@@ -378,7 +378,7 @@
 .drf .drl-top { display: flex; gap: calc(.3 * var(--u)); flex-wrap: wrap; justify-content: flex-end; }
 .drf .drl-top em { font-style: normal; font-size: calc(.78 * var(--u)); padding: 1px calc(.45 * var(--u)); border: 1px solid rgba(244,230,196,.2); border-radius: 3px; color: var(--leise); white-space: nowrap; }
 .drf .drl-top em.gut { color: var(--gut); border-color: rgba(98,211,148,.5); }
-.drf .drl-tr { display: grid; grid-template-columns: minmax(0, 2.2fr) .6fr 1fr 1fr 1.1fr 1fr; gap: calc(.4 * var(--u)); align-items: center; padding: calc(.2 * var(--u)) calc(.4 * var(--u)); font-size: calc(.9 * var(--u)); border-bottom: 1px solid rgba(244,230,196,.06); }
+.drf .drl-tr { display: grid; grid-template-columns: minmax(0, 2.2fr) .6fr .9fr 1.45fr 1.1fr .9fr; gap: calc(.4 * var(--u)); align-items: center; padding: calc(.2 * var(--u)) calc(.4 * var(--u)); font-size: calc(.9 * var(--u)); border-bottom: 1px solid rgba(244,230,196,.06); }
 .drf .drl-tr.kopf { position: sticky; top: 0; background: #121926; z-index: 1; }
 .drf .drl-tr.ich { background: rgba(240,195,90,.12); box-shadow: inset 3px 0 0 #f0c35a; }
 .drf .drl-tr .n { display: flex; align-items: center; gap: calc(.4 * var(--u)); min-width: 0; }

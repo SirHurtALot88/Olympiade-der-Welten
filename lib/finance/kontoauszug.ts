@@ -404,6 +404,18 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   // 8b) EREIGNIS-BRIEFE: jede Kassen-Folge einer Antwort (einmal gebucht, hier aus dem Ereignisbuch gelesen).
   for (const e of gameState.seasonState.ereignisBuch?.eintraege ?? []) {
     for (const f of e.antwort?.wirkung ?? []) {
+      // VORSCHUSS (S15): die Auszahlung ist die Kasse-Folge daneben, die zurueckgeflossenen Raten stehen hier als eine Zeile.
+      if (f.art === "vorschuss") {
+        const raten = e.zurueck ?? 0;
+        if (raten <= 0) continue;
+        add(e.teamId, {
+          seasonId: e.seasonId, phase: "saison", art: "ereignis", quelle: "ereignisBuch", zeit: null,
+          // Spieltag der letzten Rate; fuer eine vergangene Saison ist er nicht mehr bekannt.
+          matchdayId: e.seasonId === (gameState.seasonState.seasonId ?? gameState.season?.id) ? (gameState.season?.matchdayIds?.[e.antwort!.spieltag + raten - 2] ?? null) : null,
+          text: `${e.titel}: Rückzahlung (${raten} von ${f.raten} Raten)`, betrag: r2((f.betrag * raten) / f.raten),
+        });
+        continue;
+      }
       if (f.art !== "kasse") continue;
       add(e.teamId, {
         seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: "ereignis", quelle: "ereignisBuch",

@@ -102,7 +102,7 @@ export const WERTUNGS_MODUS_TABELLE: Readonly<Record<string, WertungsModusEintra
     ausschluss: "Mannschaftsspiel mit einer Anzeigetafel (wie Basketball); Torwart und Feldspieler sind nicht vergleichbar. Solo-Duelle nur im Shootout.",
   },
   breaking: {
-    heute: "team", zulaessig: ["team"], teamEinheit: "Verbliebene", teamMass: "Verbliebene (K.o.-Kette)", soloPaarung: "slot", soloMass: "—",
+    heute: "team", zulaessig: ["team"], teamEinheit: "Verbliebene", teamMass: "besiegte Gegner (K.o.-Kette)", soloPaarung: "slot", soloMass: "—",
     ausschluss: "Tag-Team-K.o.-Kette: wer aufgibt, ist raus; es zählt, welches Team am Ende noch Leute im Ring hat. Feste Paarungen gibt es im Format nicht.",
   },
   "speed-schach": {

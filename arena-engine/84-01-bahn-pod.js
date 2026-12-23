@@ -264,7 +264,7 @@
     const imZiel=(s)=>rennFertig.filter(x=>x.seite===s&&!x.raus).length;
     const zeilen=st.teams.map(t=>({side:t.side, platz:t.platz, name:t.name, stand:t.anzeige,
       ziel:imZiel(t.side), pct:Math.max(0,Math.min(100,Math.round(schnitt(t.side)*100))),
-      liga:st.done?t.ligaPunkte:null, sieger:st.done&&t.platz===1}));
+      liga:st.done?podPunkteGezeigt(t.ligaPunkte,disc):null, sieger:st.done&&t.platz===1}));
     const schluessel=JSON.stringify(zeilen);
     if(el.dataset.letzt===schluessel)return;
     el.dataset.letzt=schluessel;
