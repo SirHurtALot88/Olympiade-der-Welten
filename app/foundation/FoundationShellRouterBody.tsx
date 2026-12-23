@@ -153,8 +153,8 @@ import type {
 import type { SeasonOverviewOption } from "@/lib/foundation/tabs/use-season-v2-panel-derivations";
 import type { buildContextStatusChips } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import type { FoundationTableColumn } from "@/lib/foundation/foundation-table-ui-types";
-import type { Discipline, GameInboxItem, Player, PlayerScoutIntelRecord, Team } from "@/lib/data/olyDataTypes";
-import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
+import type { Discipline, GameInboxItem, GameState, Player, PlayerScoutIntelRecord, Team } from "@/lib/data/olyDataTypes";
+import { gelesenIdsFuer, inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
@@ -796,6 +796,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     antworte: (angebotId: string, antwort: "gegen_annehmen" | "gegen_ablehnen" | "zuruecknehmen" | "nachbessern", betrag?: number, raten?: { raten: number; sofort: number }, klauseln?: import("@/lib/data/olyDataTypes").AngebotKlauseln | null) =>
       antworteAngebot(angebotId, antwort as never, betrag, raten, klauseln),
   };
+  /** Postfach: Status setzen; eine Trainingswunsch-Antwort (`marke`) geht mit derselben Speicherung in die Gelesen-Liste (23.12.). */
+  const antworteInboxStatus = (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => {
+    const besitzer = marke ? inboxBesitzerFuerTeam(gameState, marke.teamId) : null;
+    updateInboxItemStatus(item, status, marke && besitzer ? (stand: GameState) => setzeInboxGelesen(stand, besitzer, [marke.id], true) : undefined);
+    // Im Online-Raum ist die Ganz-Speicherung gesperrt, die Gelesen-Route nicht.
+    if (marke && roomContext) void markiereInboxGelesen(marke.teamId, [marke.id], true);
+  };
+
   const forderungsWege = {
     annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
       if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
@@ -2666,12 +2674,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => {
                   void markiereInboxGelesen(teamId, itemIds, gelesen);
                 }}
-                onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus)}
-                onStatus={updateInboxItemStatus}
+                onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart", marke?: { teamId: string; id: string }) => setPlayerTrainingMode(playerId, modus, marke)}
+                onStatus={antworteInboxStatus}
                 onEreignisAntwort={(eintragId: string, optionId: string) => void antworteEreignisBrief(eintragId, optionId)}
-                onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => void antworteKiKreditAnfrage(anfrageId, antwort)}
-                onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => void antworteAuslandsAngebot(angebotId, antwort)}
-                onAngebotAntwort={(angebotId, antwort, betrag) => void antworteAngebot(angebotId, antwort, betrag)}
+                onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => antworteKiKreditAnfrage(anfrageId, antwort)}
+                onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => antworteAuslandsAngebot(angebotId, antwort)}
+                onAngebotAntwort={(angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag)}
                 abschluss={{
                   kontext: {
                     saveId: activeSaveId,

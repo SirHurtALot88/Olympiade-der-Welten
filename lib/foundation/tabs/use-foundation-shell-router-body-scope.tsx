@@ -2246,6 +2246,8 @@ export function useFoundationShellRouterBodyScope({
   // Ziel-Disziplin + Weg (Entwicklung, Plan-Editor) laufen durch DIESELBE Sammel-Schleuse wie die Modi,
   // damit ein „Plan übernehmen" mit Modus- UND Zieländerungen genau einmal aus dem aktuellen Stand baut.
   const pendingTrainingsZieleRef = useRef<Map<string, { disziplinId: string; weg: number } | null>>(new Map());
+  // Antwort auf einen Trainingswunsch (23.12.): die Marke geht mit derselben Speicherung raus, sonst überschreibt die eine die andere.
+  const pendingInboxMarkenRef = useRef<Array<{ teamId: string; id: string }>>([]);
 
   async function persistPlayerTrainingsZielInRoom(
     playerId: string,
@@ -2314,6 +2316,8 @@ export function useFoundationShellRouterBodyScope({
     }
     pendingTrainingModesRef.current = new Map();
     pendingTrainingsZieleRef.current = new Map();
+    const inboxMarken = pendingInboxMarkenRef.current;
+    pendingInboxMarkenRef.current = [];
 
     // In einem Online-Room ist der Ganz-Stand-PUT gesperrt (409
     // room_save_generic_write_forbidden); jede gesammelte Änderung geht stattdessen
@@ -2328,6 +2332,7 @@ export function useFoundationShellRouterBodyScope({
         const pendingTeamId = gameState.rosters.find((entry) => entry.playerId === pendingPlayerId)?.teamId ?? null;
         await persistPlayerTrainingsZielInRoom(pendingPlayerId, pendingZiel, pendingTeamId);
       }
+      for (const marke of inboxMarken) await markiereInboxGelesen(marke.teamId, [marke.id], true);
       return;
     }
 
@@ -2365,13 +2370,14 @@ export function useFoundationShellRouterBodyScope({
           }
         : gameState.seasonState,
     };
+    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), nextGameState);
 
-    setGameState(nextGameState);
+    setGameState(stand);
     for (const playerId of new Set([...changes.keys(), ...zielChanges.keys()])) {
-      void refreshOpenPlayerProfileAfterTrainingChange(nextGameState, playerId);
+      void refreshOpenPlayerProfileAfterTrainingChange(stand, playerId);
     }
     try {
-      await persistLocalGameStateImmediately(nextGameState);
+      await persistLocalGameStateImmediately(stand);
     } catch (error) {
       setFoundationActionFeedback({
         tone: "warning",
@@ -2381,11 +2387,17 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
-  function setPlayerTrainingMode(playerId: string, mode: TrainingModeDraft) {
+  function mitInboxMarke(stand: GameState, marke: { teamId: string; id: string }): GameState {
+    const besitzer = inboxBesitzerFuerTeam(stand, marke.teamId);
+    return besitzer ? setzeInboxGelesen(stand, besitzer, [marke.id], true) : stand;
+  }
+
+  function setPlayerTrainingMode(playerId: string, mode: TrainingModeDraft, inboxMarke?: { teamId: string; id: string }) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
       return;
     }
+    if (inboxMarke) pendingInboxMarkenRef.current.push(inboxMarke);
 
     // T-009: Kein Season-Phasen-Lock mehr für Trainingsintensität — Training
     // bleibt für das eigene (steuerbare) Team immer einstellbar. Siehe

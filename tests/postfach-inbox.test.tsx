@@ -306,7 +306,7 @@ describe("Die Seite (Mockup inbox-modern-21-11)", () => {
     );
   }
 
-  it("zeigt beide Bahnen, den Absender-Filter, die Ordner und den Wunsch mit Folgen im Brief", () => {
+  it("zeigt beide Bahnen, den Absender-Filter, die Ordner und den Wunsch ohne Folgen im Brief", () => {
     const state = makeGameState([wunschSpieler()]);
     // Nur der Wunsch, damit er der gewählte Brief ist (sonst steht „Lineup fehlt“ als Erstes da).
     const html = render(state, items(state).filter((item) => item.source === "player_training_wish"));
@@ -316,11 +316,11 @@ describe("Die Seite (Mockup inbox-modern-21-11)", () => {
     expect(html).toContain('data-testid="postfach-ordner-erledigt"');
     expect(html).toContain('data-testid="postfach-absender-kabine"');
     expect(html).toContain("Trainingswunsch: leicht");
-    // Brief: beide Antworten mit den Folgen aus der buchenden Funktion
+    // Brief: beide Antworten, vor der Wahl ohne jede Folge (Chris 23.12.)
     expect(html).toContain("Auf leicht stellen");
     expect(html).toContain("Bei hart bleiben");
-    expect(html).toContain("Moral +4");
-    expect(html).toContain("Moral −10");
+    expect(html).not.toMatch(/Moral [+−]/);
+    expect(html).not.toContain("hebt die Moral");
     expect(html).toContain('data-testid="postfach-option-wunsch-erfuellen"');
     expect(html).toContain('data-testid="postfach-option-wunsch-ablehnen"');
     // nichts vom alten Stil
