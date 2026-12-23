@@ -13,7 +13,9 @@ import { PERSOENLICHKEIT_AUFFAELLIG, PERSOENLICHKEITS_WERTE } from "@/lib/persoe
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { Tafel } from "../bausteine";
 import { MoralGruende, MoralVerlauf } from "./MoralBild";
+import { KlubsKachel, KlubsTafel } from "./KlubsTafel";
 import { Netz, type NetzAchse } from "./Netz";
+import type { KlubSicht } from "@/lib/klub/klub-sicht";
 import { de, Hv, Kachel, KlassenName, SortKopf, vz, Wirk, type HoverInhalt, type Sortierung } from "./teile";
 import { Wesenszuege } from "./Wesenszuege";
 
@@ -82,12 +84,16 @@ export function EigenSeite({
   gebucht,
   geschichte,
   onOpenPlayer,
+  klubs = null,
+  logos,
 }: {
   data: PlayerDetailDrawerData;
   sicht: EigenSicht;
   gebucht: number;
   geschichte: string | null;
   onOpenPlayer?: (id: string) => void;
+  klubs?: KlubSicht | null;
+  logos?: ReadonlyMap<string, string>;
 }) {
   const name = data.name;
   const p = pronomen(data.gender);
@@ -156,7 +162,7 @@ export function EigenSeite({
   ].filter((g) => g.liste.length > 0);
 
   const kacheln = (
-    <div className="chk-kacheln">
+    <div className={`chk-kacheln${klubs ? " is-sieben" : ""}`}>
       <Kachel
         testId="charakter-kachel-begriff"
         titel="Charakter"
@@ -263,6 +269,7 @@ export function EigenSeite({
           fuss: STUFEN_HINWEIS,
         }}
       />
+      {klubs ? <KlubsKachel sicht={klubs} /> : null}
       <Kachel
         testId="charakter-kachel-liebt"
         titel="Liebt"
@@ -502,7 +509,14 @@ export function EigenSeite({
       <div className="chk-grid">
         {links}
         {mitte}
-        {rechts}
+        {klubs ? (
+          <div className="chk-mitte-spalte chk-rechts-spalte">
+            <KlubsTafel sicht={klubs} name={name} gender={data.gender} logos={logos ?? new Map()} />
+            {rechts}
+          </div>
+        ) : (
+          rechts
+        )}
       </div>
     </>
   );

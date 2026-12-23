@@ -2213,8 +2213,20 @@ export function computeSeasonEndContractTick(
     ],
   };
 
+  // KLUB-VERHAELTNIS (23.12., lib/klub/klub-buch.ts): Saison-Anlaesse und Abschiede buchen. `vorher` ist der Stand vor dem Tick (volle Kader),
+  // ergaenzt um die Verlaengerungen und gescheiterten Versuche dieses Ticks. Ohne Stempel dieselbe Referenz.
+  const vorTick: GameState = {
+    ...save.gameState,
+    seasonState: {
+      ...save.gameState.seasonState,
+      contractEvents: [...contractEvents, ...(save.gameState.seasonState.contractEvents ?? [])],
+      gescheiterteVerlaengerungen: gameStateWithRelationshipEvents.seasonState.gescheiterteVerlaengerungen,
+    },
+  };
+  const gameStateMitKlubBuch = bucheKlubAbschiede(bucheKlubSaisonende(vorTick, gameStateWithRelationshipEvents), save.gameState);
+
   return {
-    gameState: gameStateWithRelationshipEvents,
+    gameState: gameStateMitKlubBuch,
     preview,
     applied: true,
     alreadyApplied: false,
@@ -2903,3 +2915,4 @@ export function applyContractRenewalAction(input: {
 }
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
 import { freigabeZurueckgenommen, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { bucheKlubAbschiede, bucheKlubSaisonende } from "@/lib/klub/klub-buch";

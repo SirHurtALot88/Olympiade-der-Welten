@@ -184,6 +184,48 @@
 .chk-werte { display: inline-flex; gap: 0.6em; color: var(--bc-leise); }
 .chk-werte b { color: var(--bc-tinte); }
 
+/* ---------- Klubs (23.12.) ---------- */
+.chk-kacheln.is-sieben { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.55em; }
+.chk-kacheln.is-sieben .chk-kachel { padding-inline: 0.65em; }
+.chk-rechts-spalte > [data-testid="spielerprofil-charakter-kabine"] { flex: 1 1 0; min-height: 0; }
+.chk-rechts-spalte > [data-testid="spielerprofil-charakter-klubs"] { flex: none; }
+.chk-kl { display: flex; flex-direction: column; }
+.chk-kl__zeile { display: grid; grid-template-columns: 1.9em minmax(0, 1.5fr) minmax(0, 1fr) 2.8em 8.2em; column-gap: 0.55em; align-items: center; border-bottom: 1px solid var(--bc-linie); padding: 0.14em 0; min-width: 0; }
+.chk-kl__zeile img, .chk-kl__leer { width: 1.9em; height: 1.9em; object-fit: contain; }
+.chk-kl__name { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.chk-kl__name b, .chk-kl__name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-kl__name b { font-size: 0.95em; }
+.chk-kl__name small { font-size: 0.76em; color: var(--bc-leise); }
+.chk-kl__balken { position: relative; display: block; height: 0.7em; background: linear-gradient(90deg, rgba(255, 96, 88, 0.2) 50%, rgba(98, 211, 148, 0.2) 50%); border-radius: 2px; }
+.chk-kl__balken::after { content: ""; position: absolute; left: 50%; top: -0.12em; bottom: -0.12em; width: 1px; background: rgba(244, 230, 196, 0.45); }
+.chk-kl__balken i { position: absolute; top: 0; bottom: 0; background: var(--bc-gut); border-radius: 1px; }
+.chk-kl__zeile.is-schlecht .chk-kl__balken i { background: var(--bc-warn); }
+.chk-kl__balken b, .chk-kl__balken em { position: absolute; top: 50%; width: 0.66em; height: 0.66em; border-radius: 50%; transform: translate(-50%, -50%); box-sizing: border-box; z-index: 1; }
+.chk-kl__balken b { background: var(--bc-gold); }
+.chk-kl__balken em { border: 2px solid #fff; font-style: normal; }
+.chk-kl__zahl { font-family: var(--schrift-zahl); font-weight: 700; font-size: 1.1em; text-align: right; white-space: nowrap; }
+.chk-kl__zeile.is-gut .chk-kl__zahl { color: var(--bc-gut); }
+.chk-kl__zeile.is-schlecht .chk-kl__zahl { color: var(--bc-warn); }
+.chk-kl__stufe { display: flex; justify-content: flex-end; min-width: 0; }
+.chk-kl__stufe span { font-size: 0.68em; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border: 1px solid var(--bc-linie-2); border-radius: 0.25em; padding: 0 0.35em; color: var(--bc-leise); white-space: nowrap; }
+.chk-kl__zeile.is-gut .chk-kl__stufe span { color: var(--bc-gut); border-color: var(--bc-gut); }
+.chk-kl__zeile.is-schlecht .chk-kl__stufe span { color: var(--bc-warn); border-color: var(--bc-warn); }
+.chk-kl__mehr { font-size: 0.78em; color: var(--bc-leise); }
+.chk-kl__satz { margin: 0; font-size: 0.76em; line-height: 1.25; color: var(--bc-leise); }
+.chk-kl__buch { display: flex; flex-direction: column; gap: 0.1em; }
+.chk-kl__spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.8em; }
+.chk-kl__spalte { display: flex; flex-direction: column; min-width: 0; }
+.chk-kl__kopf { display: flex; justify-content: space-between; font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-leise); border-bottom: 1px solid var(--bc-linie-2); }
+.chk-kl__kopf small { color: var(--bc-gold); }
+.chk-kl__eintrag { display: flex; justify-content: space-between; gap: 0.4em; font-size: 0.78em; line-height: 1.35; min-width: 0; }
+.chk-kl__eintrag span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-kl__eintrag b { flex: none; }
+.chk-kl__eintrag b.is-plus { color: var(--bc-gut); }
+.chk-kl__eintrag b.is-minus { color: var(--bc-warn); }
+.chk-kl__eintrag.is-summe { border-top: 1px solid var(--bc-linie); margin-top: auto; font-weight: 700; }
+.chk-grid [data-testid="spielerprofil-charakter-klubs"] .chk-leg i { width: 0.65em; height: 0.65em; border: 0; border-radius: 50%; background: var(--bc-gold); }
+.chk-grid [data-testid="spielerprofil-charakter-klubs"] .chk-leg i.o { background: none; border: 2px solid #fff; box-sizing: border-box; }
+
 /* ---------- Fremde Spieler ---------- */
 .chk-zu { display: inline-block; font-size: 0.82em; font-weight: 600; color: var(--bc-leise); border: 1px dashed var(--bc-linie-2); border-radius: 0.3em; padding: 0 0.55em; line-height: 1.35; white-space: nowrap; }
 .chk-leiter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4em; flex: none; }

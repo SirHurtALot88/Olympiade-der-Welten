@@ -67,6 +67,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { moralLeistungFuer } from "@/lib/resolve/moral-leistung";
 import { kiVerkaufLeistungFuer } from "@/lib/resolve/ki-verkauf-leistung";
 import { spielerBeziehungenRegelFuer } from "@/lib/resolve/spieler-beziehungen-regel";
+import { klubVerhaeltnisAktivFuer } from "@/lib/resolve/klub-verhaeltnis";
 import { juryRegelFuer } from "@/lib/resolve/jury-regel";
 import { pusteRegelFuer } from "@/lib/resolve/puste-regel";
 import { schubDuellRegelFuer } from "@/lib/resolve/schub-duell-regel";
@@ -562,6 +563,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiDraftTabelle", "kiDraftTabelle", kiDraftTabelleFuer(gs, md)),
     z("kiDraftKleinBudget", "kiDraftKleinBudget", kiDraftKleinBudgetFuer(gs, md)),
     z("spielerBeziehungenRegel", "spielerBeziehungenRegel", spielerBeziehungenRegelFuer(gs, md)),
+    z("klubVerhaeltnis", "klubVerhaeltnis", klubVerhaeltnisAktivFuer(gs, md) ? "neu" : "alt"),
     z("juryRegel", "juryRegel", juryRegelFuer(gs, md)),
     z("pusteRegel", "pusteRegel", pusteRegelFuer(gs, md)),
     z("schubDuellRegel", "schubDuellRegel", schubDuellRegelFuer(gs, md)),

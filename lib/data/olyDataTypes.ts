@@ -6047,6 +6047,10 @@ export type SeasonState = {
    * Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt, Notbremse aus-sofort.
    */
   spielerBeziehungenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_VERHAELTNIS (23.12., lib/resolve/klub-verhaeltnis.ts): Wechselliste der laufenden Saison; nur neue Spiele. `aus` = Server-Rueckweg, Anzeige aus. */
+  klubVerhaeltnis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; aus?: boolean } | null;
+  /** KLUB-BUCH (23.12., lib/klub/klub-buch.ts): Verhaeltnis Spieler zu Klubs mit Tagebuch. Nur mit Stempel `klubVerhaeltnis`, keine Wirkung auf Geld. */
+  klubBuch?: import("@/lib/klub/klub-buch").KlubBuch | null;
   /**
    * SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): gerichtete Beziehung je Spielerpaar, -100..+100 aus laufendem Anteil und Narbe,
    * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
