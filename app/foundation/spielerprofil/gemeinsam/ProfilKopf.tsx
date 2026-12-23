@@ -18,7 +18,7 @@ export type KopfKachel = {
 
 /**
  * Kopf der Profilseiten (Vorlage `public/mockups/profilseiten-22-12/`): links wer, rechts eine Reihe Kacheln mit Auflistung im Hover.
- * Der Reiter gehört in `TABS_MIT_SEITENKOPF`, damit das Regieband Name und Porträt nicht doppelt zeigt.
+ * Das Regieband zeigt für diese Reiter keinen Namen (nur Blättern, Aktionen, Zustand).
  */
 export function ProfilKopf({ data, modell, kacheln }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; kacheln: ReadonlyArray<KopfKachel> }) {
   return (

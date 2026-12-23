@@ -36,8 +36,9 @@ describe("Spielerprofil: Bedienung (Chris 21.12.)", () => {
     expect(netz).not.toMatch(/<SkalaSchild/);
     expect(netz).not.toContain("sps-mitte");
   });
-  it("Skala steht beim Öffnen auf Liga, oben steht die Wahl des Vergleichsspielers", () => {
-    expect(seite).toContain('useState<ProfilSkala>("liga")');
+  it("Keine Skala-Wahl mehr (immer Liga, Chris 23.12.), oben steht die Wahl des Vergleichsspielers", () => {
+    expect(seite).not.toContain("Absolut");
+    expect(seite).not.toContain('data-testid="spielerprofil-skala"');
     expect(seite).toContain("spielerprofil-vergleich-wahl");
     expect(seite).toContain("onLoesche");
   });

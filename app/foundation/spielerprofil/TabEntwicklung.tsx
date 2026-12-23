@@ -6,7 +6,6 @@ import { useMemo } from "react";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import type {
-  TrainingClassOption,
   TrainingModeOption,
   TrainingPlayerRowView,
 } from "@/app/foundation/training-facilities-v2/training-view-types";
@@ -22,9 +21,9 @@ import "./entwicklung/entwicklung.css";
 export type TrainingSteuerung = {
   row: TrainingPlayerRowView | null;
   modeOptions: TrainingModeOption[];
-  classOptions: TrainingClassOption[];
   onSetMode?: (playerId: string, mode: PlayerTrainingMode) => void;
-  onSetClass?: (playerId: string, trainingClass: string) => void;
+  /** Ziel-Disziplin + Weg, dieselbe Speicherung wie die Trainingsseite; `null` = zurück an den Trainer. */
+  onSetZiel?: (playerId: string, ziel: { disziplinId: string; weg: number } | null) => void;
   readOnly: boolean;
 };
 

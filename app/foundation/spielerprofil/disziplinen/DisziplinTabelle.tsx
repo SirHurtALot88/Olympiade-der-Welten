@@ -78,7 +78,7 @@ function spalten(ktx: HoverKontext, z: Zusammenfassung, gewaehlt: (id: string) =
       fr: modell.verdeckt ? 4.6 : 3.7,
       zelle: (d) => (
         <Tip inhalt={tipEignung(ktx, d)}>
-          <WertZelle wert={d.wert} feld={modell.feldAbsolut.get(d.id)} />
+          <WertZelle wert={d.wert} feld={modell.feldLiga.get(d.id)} />
         </Tip>
       ),
       fuss: (
@@ -340,7 +340,7 @@ export function DisziplinTabelle({
         <Tip inhalt={{ titel: "Alle 20 Disziplinen", fuss: "Klick auf eine Zeile zeigt rechts, woraus die Eignung kommt. Klick auf einen Spaltenkopf sortiert." }}>
           <h2>Alle 20 Disziplinen</h2>
         </Tip>
-        <SkalaSchild skala="absolut" name="Skala absolut · alle Spieler" className="spd-schild" />
+        <SkalaSchild skala="liga" name={`Skala ${ktx.liga} · beste 6 je Kader`} className="spd-schild" />
       </header>
       <div className="spd-st" style={{ gridTemplateColumns: raster }} role="table">
         <div className="spd-gr" role="row">

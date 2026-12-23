@@ -559,3 +559,5 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-verl-name { color: var(--bc-warn); font-weight: 700; }
 /* Scouting-Spannen: eine weite Spanne ist blass, eine enge steht klar. */
 .spr-spanne-blass { opacity: 0.58; }
+.spr-slot .spr-kopf__klub { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--bc-tinte); cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.spr-slot .spr-kopf__klub:hover { text-decoration: underline; }

@@ -205,7 +205,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
-          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.skala === "liga" ? felder.feldName : (modell.liga?.name ?? "Liga")}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
+          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.feldName}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
           {modell.spannen?.staerke ? (
             <>

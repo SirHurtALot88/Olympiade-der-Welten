@@ -100,18 +100,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           text={r ? "Wie viel aus Training und Einsätzen hängen bleibt." : eigen ? "Das Lerntempo zählt erst in neuen Spielen." : "Das Lerntempo eines fremden Spielers kennt nur sein Klub."}
         />
         <div className="ew-kachel is-training" data-testid="spielerprofil-training">
-          <span className="ew-gk">
-            Training
-            {eigen && training.row ? (
-              <select className="ew-klasse" value={training.row.trainingClass} disabled={training.readOnly} aria-label="Trainingsklasse" title="Trainingsklasse" onChange={(e) => training.onSetClass?.(data.playerId, e.target.value)}>
-                {training.classOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </span>
+          <span className="ew-gk">Training</span>
           {eigen && training.row ? (
             <span className="ew-kachel__w">
               <Tipp titel="Trainingsziel" zeilen={trainingZeilen} text={ew.trainingGrund} className="ew-ziel">

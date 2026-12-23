@@ -23,10 +23,3 @@
 .spg-hl__z.is-summe > span { color: var(--bc-tinte); font-weight: 700; }
 .spg-hl__fuss { margin: 6px 0 0; max-width: 320px; white-space: normal; color: var(--bc-stumm); font-size: 12px; line-height: 1.3; }
 
-/* Regieband eines Reiters mit eigenem Kopf: nur Blättern und Zustand. */
-.spr-slot.spr-slot--mitkopf .spr-kopf__port,
-.spr-slot.spr-slot--mitkopf .spr-kopf__name > span:first-child,
-.spr-slot.spr-slot--mitkopf .spr-kopf__sub { display: none; }
-.spr-slot.spr-slot--mitkopf > div:has(> .spr-kopf__name) { flex: 0 0 auto !important; min-width: 0 !important; }
-.spr-slot.spr-slot--mitkopf .spr-blaettern { font-size: 0.65em; align-items: center; }
-.spr-slot.spr-slot--mitkopf .spr-blaettern__stand { font-style: normal; font-family: var(--bc-zahl); font-size: 1.1em; color: var(--bc-leise); margin-left: 0.3em; }

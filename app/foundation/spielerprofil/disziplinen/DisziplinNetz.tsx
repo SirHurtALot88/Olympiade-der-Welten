@@ -189,7 +189,7 @@ export function DisziplinNetz({
                 {e.name}
               </span>
               <span>
-                <WertZelle wert={e.wert} feld={e.feldAbsolut} />
+                <WertZelle wert={e.wert} feld={e.feldLiga} />
               </span>
               <span>{e.ligaRang != null ? <RangZelle rang={e.ligaRang} von={e.ligaVon} /> : nix}</span>
             </button>
