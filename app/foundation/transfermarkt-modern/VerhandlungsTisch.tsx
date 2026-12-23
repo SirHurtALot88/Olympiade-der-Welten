@@ -909,8 +909,13 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
-                      {laufzeitForderungSatz(stand.laufzeit, gameState)}
-                      {mindestLaengeJetzt > 1 ? <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</> : null}
+                      {/* Vorzeitig zählt das Wunschfenster nur, wenn es etwas kostet: sonst widerspräche es der Mindestlänge. */}
+                      {stand.frueh && !stand.laufzeit.abgelehnt && stand.laufzeit.aufschlagPct <= 0 ? null : laufzeitForderungSatz(stand.laufzeit, gameState)}
+                      {stand.frueh ? (
+                        <> Vorzeitig geht nur länger als der heutige Vertrag: mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : mindestLaengeJetzt > 1 ? (
+                        <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</>
+                      ) : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
