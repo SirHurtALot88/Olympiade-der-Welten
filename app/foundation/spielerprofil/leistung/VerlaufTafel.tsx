@@ -8,7 +8,6 @@ import { useState, type ReactNode } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import type { SaisonLeistung } from "@/lib/foundation/spielerprofil-leistung-saison";
-import { STUFE7_ART, stufe7AusAnteil } from "@/lib/foundation/stufen-farbe";
 
 import { HoverListe } from "../gemeinsam/HoverListe";
 import { NIX, Tipp, de, rangFarbe, vz } from "./teile";
@@ -85,9 +84,7 @@ export function VerlaufTafel({ leistung: l, label, aktuellerSpieltag }: { leistu
       <div className="spl-graf" style={{ gridTemplateColumns: `repeat(${Math.max(1, v.punkte.length)}, minmax(0, 1fr))` }} role="img" aria-label="Verlauf je Spieltag">
         {v.punkte.map((p, i) => {
           const gespielt = p.art === "gespielt";
-          const stufe = p.platz != null && p.feld ? stufe7AusAnteil((p.platz - 1) / p.feld) : null;
           const farbe = p.platz != null && p.feld ? `var(--stufe-${rangFarbe(p.platz, p.feld)})` : "var(--bc-leise)";
-          const blass = stufe != null && STUFE7_ART[stufe - 1] === "rahmen";
           const hover = gespielt ? (
             <HoverListe
               titel={`Spieltag ${p.spieltag} · ${name(p)}`}
@@ -114,7 +111,7 @@ export function VerlaufTafel({ leistung: l, label, aktuellerSpieltag }: { leistu
               <span className="spl-s__raum">
                 {gespielt ? (
                   <>
-                    {wertText(p) ? <i style={{ height: `${Math.max(3, anteil(p) * 100)}%`, background: blass ? `color-mix(in srgb, ${farbe} 55%, transparent)` : farbe }} /> : null}
+                    {wertText(p) ? <i style={{ height: `${Math.max(3, anteil(p) * 100)}%`, background: farbe }} /> : null}
                     {modus === "pp" && p.erwartet != null ? <u style={{ bottom: `${(p.erwartet / maxPp) * 100}%` }} /> : null}
                   </>
                 ) : p.art === "verletzt" ? (
