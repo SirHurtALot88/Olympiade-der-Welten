@@ -7,6 +7,7 @@ import FoundationSeasonV2Panel, {
 } from "@/app/foundation/season-v2/FoundationSeasonV2Panel";
 import { buildSeasonStandingsTopPlayersByTeam } from "@/lib/foundation/season-standings-top-players";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
+import { formkartenStrafeJeTeam } from "@/lib/season/form-card-penalty-service";
 import { summiereSaisonVerhaeltnisProBereich } from "@/lib/standings/standings-verhaeltnis";
 import { summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
@@ -131,6 +132,10 @@ export default function FoundationSeasonV2Host({
     () => buildSeasonFormCardBonusByTeamId(gameState, seasonOverviewSeasonId),
     [gameState, seasonOverviewSeasonId],
   );
+  const teamFormCardStrafeByTeamId = useMemo(
+    () => formkartenStrafeJeTeam(gameState, seasonOverviewSeasonId),
+    [gameState, seasonOverviewSeasonId],
+  );
 
   /**
    * Saisonstand-Auftrag Chris (19.10.) Punkt 5: Punkteverhältnis je ACHSE (POW/SPE/MEN/SOC), in
@@ -207,6 +212,7 @@ export default function FoundationSeasonV2Host({
       playerRows={model.playerRows}
       teamTopPlayersByColumn={teamTopPlayersByColumn}
       teamFormCardBonusByTeamId={teamFormCardBonusByTeamId}
+      teamFormCardStrafeByTeamId={teamFormCardStrafeByTeamId}
       areaVerhaeltnisByTeamId={areaVerhaeltnisByTeamId}
       teamBilanzByTeamId={teamBilanzByTeamId}
       teamStrengthRankByTeamId={teamStrengthRankByTeamId}

@@ -2,6 +2,9 @@
 
 import { useMemo } from "react";
 
+import { LeidenAkte } from "@/components/foundation/leiden";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { summe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
 import { Tafel } from "./bausteine";
@@ -43,6 +46,7 @@ export function unterenRaster(hoch: boolean, verletzungen: boolean, geschichte: 
  */
 export function TabKarriere({ data, modell, charakterReiter = false }: { data: PlayerDetailDrawerData; modell?: SpielerprofilModell; charakterReiter?: boolean }) {
   const { daten, fehler } = useKarriereDaten(data.playerId);
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const staerkeVerdeckt = Boolean(modell?.nebel || modell?.spannen);
   const alterVerdeckt = Boolean(modell && modell.gameState && modell.alter == null);
   const gehaltVerdeckt = data.attributeVisibility !== "exact";
@@ -75,7 +79,9 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
 
   const hoch = new Set(zeilen.map((z) => z.saisonNr)).size <= HOCH_BIS_SAISONS;
   const fremd = Boolean(modell?.fremdesTeam || modell?.nebel || data.attributeVisibility !== "exact");
-  const mitVerletzungen = daten.verletzungen.length > 0;
+  // Leiden stehen mit den Verletzungen: Anlass, Wirkung und Behandlung im Klartext.
+  const mitLeiden = leidenAnsichtFuer(modell?.gameState, data.playerId, betrachterTeamId).art !== "nichts";
+  const mitVerletzungen = daten.verletzungen.length > 0 || mitLeiden;
   // Die Geschichte steht im Reiter Charakter; nur wenn es den nicht gibt, hier.
   const geschichte = charakterReiter ? null : (daten.geschichte ?? data.flavorDe);
   const heute = daten.weg[daten.weg.length - 1];
@@ -96,7 +102,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
         <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} zeilen={hoch ? 2 : 3} />
-        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} /> : null}
+        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden ? <LeidenAkte gameState={modell?.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} /> : undefined} /> : null}
         {geschichte ? (
           <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="kr-story" koerperClass="kr-scroll">
             <div className="spr-story">{geschichte}</div>

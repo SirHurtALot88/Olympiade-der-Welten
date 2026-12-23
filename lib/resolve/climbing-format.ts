@@ -59,11 +59,14 @@ import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type Spie
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
+import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
+import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
@@ -225,6 +228,10 @@ export type ArenaFormatByDisciplineId = {
   kampfLeicht?: "an";
   /** TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn ("an", nur TDM und "alle", nur mit kampfLeicht wirksam); fehlt unter "alt" (Umschlag byte-gleich). */
   tdmRollen?: "an";
+  /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  kampfRollen?: "an";
+  /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
+  battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
   showcaseRegel?: "alt";
   /** SHOWCASE JURY-SCHLUSSWERTUNG (20.12., lib/resolve/showcase-regel.ts `showcaseJuryUmschlag`): fuenf Juroren werten am Ende, nur Showcase und "alle", nur mit Doppelbuehne UND `juryRegel` "neu"; fehlt sonst (Umschlag byte-gleich). */
@@ -252,6 +259,8 @@ export type ArenaFormatByDisciplineId = {
   takeshiKurs?: TakeshiKurs;
   /** TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur die neue Regel "pool" reist mit (Takeshi und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   takeshiPool?: "pool";
+  /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
+  sozialBaustein?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -298,10 +307,13 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
+    Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
-    Parameters<typeof schiriRegelFuer>[0],
+    Parameters<typeof schiriRegelFuer>[0] &
+    Parameters<typeof kampfRollenFuer>[0] &
+    Parameters<typeof battlefieldBundFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -338,7 +350,16 @@ export function arenaFormatByDisciplineId(
   const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;
   // SHOWCASE JURY (20.12., S4): nur fuer Showcase (und "alle"); nur die neue Regel reist mit, ohne Feld wertet der Motor wie nach S3 (Publikum-Gunst allein).
   const jury = disziplin === "showcase" || disziplin === "alle" ? showcaseJuryUmschlag(gameState, matchdayId) : {};
-  return jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
+  const mitJury = jury.juryRegel ? { ...(mitSc ?? {}), ...jury } : mitSc;
+  // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); SOZIAL-BAUSTEIN (23.12.): nur Zeitfahren, Takeshi (und "alle").
+  // Nur die neuen Regeln reisen mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
+  const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
+  const mitKr = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
+  const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
+  // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const bund = disziplin === "battlefield" || disziplin === "alle" ? battlefieldBundUmschlag(gameState, matchdayId) : {};
+  return bund.battlefieldBund ? { ...(mitSozial ?? {}), ...bund } : mitSozial;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

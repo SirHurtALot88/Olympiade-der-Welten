@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import stats from "@/data/generated/oly-player-stats.json";
 import loreQuelle from "@/data/source/spieler-lore.json";
 import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
-import { ergaenzeLoreBeziehungen, loreAnlass, loreBeziehungPaare, loreQuellen, LORE_QUELLE_NETZ, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
+import { ergaenzeLoreBeziehungen, loreAnlass, loreBeziehungPaare, loreGruendeFuer, loreQuellen, LORE_QUELLE_NETZ, LORE_STUFE_WERTE } from "@/lib/beziehungen/lore-beziehungen";
 import { beziehungFuer, bucheBeziehung, startBeziehungPaare, verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { geschichteFuer, loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
 import { stempleLoreBeziehungenNeuesSpiel, trageLoreBeziehungenNach } from "@/lib/resolve/lore-beziehungen-regel";
@@ -17,14 +17,16 @@ const spielerIds = new Set((stats as Array<{ id: string }>).map((p) => p.id));
 
 describe("Lore-Texte", () => {
   it("gehoeren alle zu Spielern und tragen im Spieltext keine Platzhalter", () => {
-    // Chris' 270 Texte mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder.
+    // Chris' 270 Einträge mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder. Zwei von Chris' Einträgen
+    // waren nur eine Notiz ohne Spieltext: ihr Text kommt aus Lieferung 11, die Notiz bleibt stehen.
     expect(Object.values(lore).filter((e) => e.original).length).toBe(270);
     expect(Object.values(lore).filter((e) => e.quelle === "lieferung-01").length).toBe(100);
     expect(Object.values(lore).filter((e) => e.quelle === "lieferung-02").length).toBe(100);
     expect(JSON.stringify(loreQuelle)).not.toMatch(/"faden"|"bauart"|"gruppe"/);
     for (const [id, e] of Object.entries(lore)) {
       expect(spielerIds.has(id), e.name).toBe(true);
-      expect(Boolean(e.original) !== Boolean(e.quelle), e.name).toBe(true);
+      const nurNotiz = e.name === "King Garawall" || e.name === "Varima";
+      expect(Boolean(e.original) !== Boolean(e.quelle), e.name).toBe(!nurNotiz);
       expect(`${e.text ?? ""} ${e.kurz ?? ""}`, e.name).not.toMatch(/XXX|YYY/);
     }
   });
@@ -33,12 +35,20 @@ describe("Lore-Texte", () => {
     const kiti = idVon("Kiti");
     expect(geschichteFuer({ id: kiti, flavorDe: "alt" })).toBe(loreTextFuer(kiti));
     expect(loreKurzFuer(kiti)).toBeTruthy();
-    expect(geschichteFuer({ id: idVon("Varima"), flavorDe: "alt" })).toBe("alt");
     expect(geschichteFuer({ id: "gibt-es-nicht", flavorDe: " " })).toBeNull();
   });
 });
 
 describe("Lore-Beziehungen", () => {
+  it("die Gruende eines Spielers vom Server sind dieselben wie aus der ganzen Datei und bleiben klein", () => {
+    const jeSpieler = new Map<string, number>();
+    for (const p of loreBeziehungPaare()) for (const id of [p.a, p.b]) jeSpieler.set(id, (jeSpieler.get(id) ?? 0) + 1);
+    const [meiste] = [...jeSpieler].sort((x, y) => y[1] - x[1])[0]!;
+    const gruende = loreGruendeFuer(meiste);
+    for (const [gegenueber, grund] of Object.entries(gruende)) expect(grund).toBe(loreAnlass(meiste, gegenueber));
+    expect(JSON.stringify(gruende).length).toBeLessThan(20_000);
+  });
+
   it("nennen nur vorhandene Spieler, jedes Paar einmal", () => {
     const gesehen = new Set<string>();
     for (const p of loreBeziehungPaare()) {

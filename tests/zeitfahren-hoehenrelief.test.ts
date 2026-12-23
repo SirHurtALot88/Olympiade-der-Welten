@@ -69,7 +69,8 @@ describe("Zeitfahren Hoehenrelief (61-10)", () => {
   it("Geisterbild (20.12.): ganz verdeckte Laeufer scheinen am Szenenende durchs Gelaende, Requisiten nie", () => {
     // Merken im Sprite-Block (65-02, nur Iso, nicht fuer Ausgeschiedene), Zeichnen nach der Szene (zfIsoSzeneRest), Abschalter in der Sonde
     const bahn = lies("arena-engine/65-02-bahn-zeichnen-streckenband.js");
-    expect(bahn).toMatch(/if\(zfIsoAn&&!raus&&u\.fertig==null\)zfRGeistMerken\(parcSpriteArg,x,y\);/);
+    // Ausnahme (23.12.): wer verletzt am Boden liegt, wird ohnehin ganz obenauf gezeichnet (64-09), ein stehender Geist daneben zerriss die Figur
+    expect(bahn).toMatch(/if\(zfIsoAn&&!raus&&u\.fertig==null&&!\(zfVmHier&&zfVmAnim\(u\)\)\)zfRGeistMerken\(parcSpriteArg,x,y\);/);
     expect(welt).toMatch(/zfIsoSzeneBis\(1e9\); zfRGeisterZeichnen\(\);/);
     expect(relief).toMatch(/const ZFR_GEIST_AB=0\.35, ZFR_GEIST_VOLL=0\.8, ZFR_GEIST_ALPHA=0\.75;/);
     expect(relief).toContain("function zfRGeistMerken(arg,x,y)");

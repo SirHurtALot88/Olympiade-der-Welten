@@ -1,0 +1,167 @@
+/* FORTSCHRITT „Neue Saison starten" (23.12.) im heutigen Broadcast-Stil: dunkle Tafel, Goldkante, Schrift des Hauses. */
+.ssf-schleier,
+.ssf-chip {
+  --ssf-linie: rgba(244, 230, 196, 0.16);
+  --ssf-creme: #f4e6c4;
+  --ssf-gold: #f0c35a;
+  --ssf-tinte: #eef2f8;
+  --ssf-leise: #9aa7ba;
+  --ssf-stumm: #7a869c;
+  --ssf-gut: #62d394;
+  --ssf-warn: #ff6058;
+  --spu: clamp(13px, min(0.82vw, 1.45vh), 26px);
+  font-family: var(--schrift-zahl);
+  color: var(--ssf-tinte);
+  z-index: var(--z-toast);
+}
+.ssf-schleier {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(1 * var(--spu));
+  background: rgba(6, 9, 14, 0.62);
+  font-size: calc(1 * var(--spu));
+}
+.ssf-tafel {
+  width: min(calc(32 * var(--spu)), 100%);
+  border: 1px solid var(--ssf-linie);
+  border-top: 2px solid var(--ssf-gold);
+  border-radius: 12px;
+  background: #10151f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  padding: calc(1.1 * var(--spu)) calc(1.4 * var(--spu));
+}
+.ssf-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spu);
+}
+.ssf-kopf h2 {
+  margin: 0;
+  font-family: var(--schrift-haus);
+  font-size: calc(1.6 * var(--spu));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ssf-creme);
+}
+.ssf-zeit {
+  font-size: calc(1.15 * var(--spu));
+  color: var(--ssf-leise);
+  font-variant-numeric: tabular-nums;
+}
+.ssf-balken {
+  height: 6px;
+  margin: calc(0.8 * var(--spu)) 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.ssf-balken i {
+  display: block;
+  height: 100%;
+  background: var(--ssf-gold);
+  transition: width 0.6s ease;
+}
+.ssf-schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(0.45 * var(--spu));
+}
+.ssf-schritte li {
+  display: flex;
+  align-items: center;
+  gap: calc(0.7 * var(--spu));
+  font-size: calc(1.15 * var(--spu));
+  color: var(--ssf-stumm);
+}
+.ssf-schritte li[data-zustand="fertig"] {
+  color: var(--ssf-leise);
+}
+.ssf-schritte li[data-zustand="aktiv"],
+.ssf-schritte li[data-zustand="fehler"] {
+  color: var(--ssf-creme);
+  font-weight: 700;
+}
+.ssf-marke {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(1.5 * var(--spu));
+  height: calc(1.5 * var(--spu));
+  border: 1px solid var(--ssf-linie);
+  border-radius: 50%;
+  font-size: calc(0.85 * var(--spu));
+}
+.ssf-schritte li[data-zustand="fertig"] .ssf-marke {
+  color: var(--ssf-gut);
+  border-color: var(--ssf-gut);
+}
+.ssf-schritte li[data-zustand="fehler"] .ssf-marke {
+  color: var(--ssf-warn);
+  border-color: var(--ssf-warn);
+}
+.ssf-schritte li[data-zustand="aktiv"] .ssf-marke {
+  border-color: transparent;
+}
+.ssf-rad {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid rgba(240, 195, 90, 0.25);
+  border-top-color: var(--ssf-gold);
+  border-radius: 50%;
+  animation: ssf-drehen 0.9s linear infinite;
+}
+@keyframes ssf-drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ssf-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spu);
+  margin-top: calc(1 * var(--spu));
+  padding-top: calc(0.8 * var(--spu));
+  border-top: 1px solid var(--ssf-linie);
+}
+.ssf-fuss p {
+  flex: 1 1 14em;
+  margin: 0;
+  font-size: var(--spu);
+  color: var(--ssf-leise);
+}
+.ssf-knopf,
+.ssf-chip {
+  cursor: pointer;
+  border: 1px solid var(--ssf-gold);
+  border-radius: 8px;
+  background: rgba(240, 195, 90, 0.12);
+  font-family: var(--schrift-zahl);
+  font-weight: 700;
+  color: var(--ssf-creme);
+}
+.ssf-knopf {
+  padding: calc(0.45 * var(--spu)) calc(1 * var(--spu));
+  font-size: var(--spu);
+}
+.ssf-chip {
+  position: fixed;
+  /* Unten mittig: rechts unten sitzen Weiter- und Dialogknoepfe. */
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #10151f;
+  font-size: var(--spu);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}

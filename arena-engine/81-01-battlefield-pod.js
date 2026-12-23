@@ -104,7 +104,9 @@
   // (Anteil am Gesamtbeitrag des Kampfes, jetzt ueber alle 4k Kaempfer).
   function spieleBattlefieldPod(teams,saat,platzJeTeam,optionen){
     const opt=optionen||{};
-    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT;
+    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT, krVorher=KR_LAUF, bfbVorher=BFB_LAUF;
+    if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN (82-06): vom Runner aus dem Saison-Stempel
+    if(opt.battlefieldBund!=null)BFB_LAUF=opt.battlefieldBund;   // BATTLEFIELD-BUND (82-07): ebenso
     // FORMAT (17.11.): `optionen.format` ("orte3" | "domination5") gilt nur fuer diesen Lauf.
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
@@ -126,7 +128,7 @@
       if(r.format==="gefecht"&&BF_POD_FORMAT!=="orte3")aus.podFormat=BF_POD_FORMAT;
       if(r.format==="echtzeit")aus.podFormat=r.podFormat;
       return aus;
-    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; }
+    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; KR_LAUF=krVorher; BFB_LAUF=bfbVorher; }
   }
 
   // RANGTREUE-SONDE, dieselbe Bauart wie bahnPodSonde()/miniDmFfaSonde(): `kader` Liste von
@@ -365,7 +367,7 @@
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
     const rolle=kpRolleVonSlot(slotId);
-    return {
+    return krMerke({
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
       wucht:P.wucht*klemme(1+kanal(H.wucht,["charisma","torment","power"]),0.2,3),
@@ -389,7 +391,7 @@
       wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, erob:0, halte:0, schwachstellen:0, ausgewichen:0,
           atem:0, rotationen:0, takteAmOrt:[0,0,0]}
-    };
+    },p);
   }
   // kpRolleVon() liest KP.rolle — im Gefecht gibt es kein KP; dieselben Gewichte direkt aus
   // ARENA_DOMINATION.battlefield, mit denselben Untergrenzen.
@@ -677,7 +679,7 @@
   function bfd5Gefecht(kaempfer,saat,N,frei){
     const P=BFFFA, D=BF_D5, Z=BFFFA_ZWECK, r=D.taktSek/P.taktSek;
     // "domination5frei" (s. BF_D5F_GRUND): eigene Wucht, eigenes Limit, Mitte-Faktor; sonst exakt die alten Zahlen.
-    const F=BF_D5F, schaden=frei?F.schaden:D.schaden, limit=frei?F.punkteZumSieg:D.punkteZumSieg;
+    const F=BF_D5F, schaden=frei?F.schaden:D.schaden;
     const ortFaktor=(oi)=>frei&&oi===F.mitte?F.mitteFaktor:1;
     // "frei": Balken-Tempo nach der Eignung der Anwesenden (`erobernEig`; die Eignung ist die Matrix-gewichtete Summe, also
     // kein Kanal neben der Matrix). 0 = aus, dann exakt der Faktor 1.
@@ -685,6 +687,9 @@
     const eigMittel=kaempfer.reduce((a,k)=>a+k.eig,0)/Math.max(1,kaempfer.length);
     const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
+    const rollenAn=krAktiv();   // KAMPF-ROLLEN (23.12., 82-06): Front, Hinterreihe, Assassinen; nur mit Stempel
+    const bfb=frei&&N>=3&&bfbAktiv()?bfbNeu():null;   // BATTLEFIELD-BUND (23.12., 82-07): Ueberzahl, Buendnis, Verrat; nur mit Stempel
+    const limit=bfb?BFB.punkteZumSieg:frei?F.punkteZumSieg:D.punkteZumSieg;   // mit Buendnis fallen die Punkte schneller: hoeheres Limit, gleiche Spieldauer
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
     // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
@@ -765,7 +770,7 @@
         const team=kaempfer.filter(k=>k.side===s&&!k.raus);
         const kommt=new Array(M).fill(0);
         for(const k of team){ if(k.ort!=null)kommt[k.ort]++; else if(k.nach!=null)kommt[k.nach]++; }
-        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&ortVorher.get(k)===o);
+        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&!(bfb&&bfbFreund(bfb,s,k.side))&&ortVorher.get(k)===o);
         const feindMax=(fs)=>{ const z=new Map(); for(const k of fs)z.set(k.side,(z.get(k.side)||0)+1); let m=0; for(const v of z.values())m=Math.max(m,v); return [m,z.size]; };
         const spotter=team.some(k=>k.slot==="spotter");
         const alarm=(o)=>{ const zo=orte[o]; if(zo.besitz!==s)return false;
@@ -805,6 +810,7 @@
             const zo=orte[o], fs=feindeAm(o), fe=fs.length, [fm,ft]=feindMax(fs);
             let w, ruhig=false;
             if(zo.besitz==null)w=Q.neutral;
+            else if(bfb&&zo.besitz!==s&&bfbFreund(bfb,s,zo.besitz))continue;   // Ort des Verbuendeten: nicht angreifen
             else if(zo.besitz!==s){
               w=Q.feind+(Q.fuehrung&&punkte[zo.besitz]>=Math.max(...punkte)&&punkte[zo.besitz]>punkte[s]?Q.fuehrung:0);
               if(rolle==="stoss"&&fe===0)w+=Q.stossUnbewacht;
@@ -818,6 +824,11 @@
             }
             const weg=von==null?D.basisWeg[s%4][o]:D.weg[von][o];
             const eigene=kommt[o]-(o===von?1:0);
+            if(bfb){
+              if(bfbPartner(bfb,s)!=null&&zo.besitz===bfb.pakt.gegen)w+=BFB.jagd;   // der Bund nimmt dem Fuehrenden die Orte
+              let dort=0; for(const x of kaempfer)if(x!==k&&!x.raus&&(x.ort===o||x.nach===o))dort++;
+              w-=BFB.gedraenge*Math.max(0,dort+1-BFB.ortVoll);                 // ein voller Ort lohnt weniger
+            }
             w+=Q.verstaerken*Math.min(eigene,fe);
             w-=Q.weg*weg+Q.schonDa*Math.max(0,eigene-fe)+Q.uebermacht*Math.max(0,fm-eigene-1);
             if(w>bw){bw=w;best=o;}
@@ -845,13 +856,18 @@
         k.ort=k.nach; k.nach=null; k.ankunft=null;
         ereignisse.push({typ:"ankunft", wer:k.idx, ort:k.ort});
       }
+      // BATTLEFIELD-BUND: Pakt schliessen oder ablaufen lassen, ueber den Verrat entscheiden.
+      const stich=bfb?bfbVorZielwahl(bfb,t,D.takte,punkte,kaempfer,wurf,ereignisse):null;
       // 2) ZIELWAHL je Ort (wie bfffaGefecht).
       const angriffe=[];
       for(const A of kaempfer){
         if(A.raus||A.ort==null)continue;
         A.st.takteAmOrt[A.ort]++;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
+        if(stich&&stich.A===A){ angriffe.push({A,ziel:stich.ziel,schwach:false,aktiv:true,verrat:true}); continue; }
+        let feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
+        if(bfb)feinde=bfbZiele(bfb,A,feinde,t,wurf);
         if(!feinde.length)continue;
+        if(rollenAn)feinde=krBfZiele(A,feinde);
         let ziel, schwach=false;
         if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
           ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.idx-y.idx)[0];
@@ -861,10 +877,13 @@
         }
         angriffe.push({A,ziel,schwach,aktiv:true});
       }
+      // KAMPF-ROLLEN: wer wo steht (Front, Hinterreihe, Nahkaempfer neben ihrem Ziel).
+      const krPos=rollenAn?krBfPlaetze(kaempfer,angriffe):null;
+      const krPlaetze=krPos?kaempfer.map(k=>{ const q=krPos.get(k); return q?{ort:k.ort, x:q.x, y:q.y}:null; }):null;
       // 3) POSITIONIERUNG.
       for(const Zk of kaempfer){
         if(Zk.raus)continue;
-        const auf=angriffe.filter(x=>x.ziel===Zk);
+        const auf=angriffe.filter(x=>x.ziel===Zk&&!x.verrat);   // gegen einen Stich in den Ruecken hilft keine Stellung
         if(auf.length<2)continue;
         if(wurf(Zk.idx,t,Z.position)<Zk.position){
           const bleibt=Math.min(auf.length-1,Math.floor(wurf(Zk.idx,t,Z.positionWahl)*auf.length));
@@ -882,16 +901,19 @@
       const muede=(k)=>t4>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t4-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel}=x;
+        // KAMPF-ROLLEN: ein Nahkampf-Schlag zaehlt nur bei echter Naehe (wer nicht herankam, laeuft an).
+        if(krPos&&krVorn(A)&&krDist(krPos.get(A),krPos.get(ziel))>KR_BF.treffer+0.05){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
+        if(!x.verrat&&wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
+        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(x.verrat?BFB.verratWucht:1-ziel.deckung);
         // Kampfrichterwertung je Schaden auf die Wucht je Sekunde des Gefechts je Ort umgerechnet
         // (r/schaden), damit hoehere Toedlichkeit die Gewichte der Wertung nicht verschiebt.
         // "frei" (B5): an einem EIGENEN angegriffenen Ort zaehlt der Schaden `verteidigen`-fach.
         const vt=frei&&orte[A.ort].besitz===A.side?F.verteidigen:1;
         ziel.stand-=dmg; A.wert+=dmg*r/schaden*vt; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
+        if(x.verrat){ bfbVerraten(bfb,t,A,ziel); ereignisse.push({typ:"verrat", side:A.side, opfer:ziel.side, wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10}); continue; }
         ereignisse.push({typ:x.schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10});
       }
       // 5) WER FAELLT -- mit Respawn statt Ausscheiden.
@@ -913,19 +935,21 @@
       orte.forEach((o,oi)=>{
         const da=kaempfer.filter(k=>!k.raus&&k.ort===oi);
         const seiten=[...new Set(da.map(k=>k.side))];
-        if(seiten.length===1){
-          const s=seiten[0], eigene=da;
+        // Wer den Balken fuellt: allein am Ort, mit Stempel auch die deutlich staerkere Seite (UEBERZAHL, 82-07).
+        const lage=bfb?bfbOrt(bfb,da,o.besitz,balkenEig):seiten.length===1?{s:seiten[0],eigene:da,tempo:1}:null;
+        if(lage){
+          const {s,eigene,tempo}=lage, frisch=seiten.length===1;
           if(o.besitz!==s){
             if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0; if(frei)ortF[oi].anteil=new Map();}
             // "frei" (B4): wer den umkaempften Ort gerade freigekaempft hat, startet mit Vorsprung auf dem Balken.
-            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
+            if(frei&&frisch&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
             const neutral=o.besitz==null;
             const rate=(k)=>(neutral?k.neutral:k.erob)*balkenEig(k);
             const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
             // "frei": einen FREMDEN Ort drehen dauert `drehBedarf`-mal so lang wie einen neutralen zu nehmen (der Besitzer hat Zeit,
             // zurueckzukommen -- und dann entscheidet der Kampf, also die Staerke).
-            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/(P.erobern.bedarf*(frei&&!neutral?F.drehBedarf:1)));
+            o.fortschritt=Math.min(1,o.fortschritt+kraft*tempo*r/(P.erobern.bedarf*(frei&&!neutral?(bfb?BFB.drehBedarf:F.drehBedarf):1)));
             const gewonnen=o.fortschritt-vorher;
             for(const k of eigene){const a=gewonnen*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
               if(frei)ortF[oi].anteil.set(k,(ortF[oi].anteil.get(k)||0)+a);}
@@ -936,11 +960,11 @@
               ereignisse.push({typ:"erobert", side:s, ort:oi});
             }
           }else if(o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0){
-            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
+            if(frei&&frisch&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
             const rate=(k)=>k.halten*balkenEig(k);
             const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
-            o.fortschritt=Math.max(0,o.fortschritt-kraft*r/P.erobern.bedarf);
+            o.fortschritt=Math.max(0,o.fortschritt-kraft*tempo*r/P.erobern.bedarf);
             const abgewehrt=vorher-o.fortschritt;
             for(const k of eigene){const a=abgewehrt*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
             if(o.fortschritt<=0){o.fortschritt=0;o.erobertVon=null;}
@@ -970,13 +994,13 @@
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
       if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
-      takte.push({t, ereignisse, ...schnapp()});
+      takte.push({t, ereignisse, ...schnapp(), ...(krPlaetze?{plaetze:krPlaetze}:{}), ...(bfb?{bund:bfbStand(bfb)}:{})});
       if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
     // dann Stehende am Ende, dann Kampfrichterwertung).
     for(const k of kaempfer){ if(k.raus)k.rausTakt=null; }
-    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5"};
+    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5", ...(rollenAn?{rollen:kaempfer.map(krRolle)}:{})};
   }
 
   // ANZEIGE: Leinwand-Orte, Ecken, Platz am Ort, Zone und Kontur. Reine Zeichnung.
@@ -1175,6 +1199,10 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenBattlefield(){ return {
+    // KAMPF-ROLLEN (82-06, Mini-DM und Battlefield): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
+    kampfRollen:(w)=>{ KR_EXPLIZIT=(w==="an"||w==="alt")?w:null; return KR_EXPLIZIT; },
+    // BATTLEFIELD-BUND (82-07): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
+    battlefieldBund:(w)=>{ BFB_EXPLIZIT=(w==="an"||w==="alt")?w:null; return BFB_EXPLIZIT; },
     // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
     battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // </hash-aus>
@@ -1249,9 +1277,10 @@
     // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
     // `null` setzt auf BF_D5F_GRUND zurueck.
     battlefieldD5frei:(neu)=>{
-      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
+      if(neu===null){ BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND)); BFB=JSON.parse(JSON.stringify(BFB_GRUND)); }
       else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
         if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k==="bund"&&w&&typeof w==="object")Object.assign(BFB,w);   // Kalibrierung Buendnis/Ueberzahl (82-07)
         else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
         else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
       }

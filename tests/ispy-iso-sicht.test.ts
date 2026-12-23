@@ -1,0 +1,75 @@
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { oeffneSichtSeite } from "../scripts/lib/sicht-waechter-lauf.mjs";
+
+// Sicht-Waechter I-Spy, Iso-Halle (23.12., docs/regeln/sicht-waechter.md, "Bild = Wertung"): ein Ausschnitt eines Spiels aus dem Node-Motor.
+// Geprueft wird das, was die Halle selbst behauptet (__arena.ispyIsoStand): ein Schubser steht nur dort, wo beide nebeneinander stehen,
+// und Gehende schauen in Laufrichtung.
+type Figur = {
+  n: string;
+  side: number;
+  zug: number;
+  phase: string;
+  x: number;
+  y: number;
+  blick: number;
+  stoss: { c: number; rolle: string; ausgang: string; gegner: string } | null;
+};
+
+const bilder: Figur[][] = [];
+
+beforeAll(async () => {
+  const seite = await oeffneSichtSeite(path.join(process.cwd(), "public/mockups"));
+  const A = seite.arena() as any;
+  A.setDisc("i-spy");
+  A.ispyIsoBild("iso");
+  for (let i = 0; i < 400; i += 1) {
+    A.sondenLauf(6);
+    const stand = A.ispyIsoStand();
+    if (stand) bilder.push(JSON.parse(JSON.stringify(stand.figuren)));
+  }
+  seite.schliessen();
+}, 240_000);
+
+describe("I-Spy Iso-Halle: Bild = Wertung", () => {
+  it("liefert eine brauchbare Aufzeichnung mit Schubsern", () => {
+    expect(bilder.length).toBe(400);
+    const schubser = bilder.flat().filter((f) => f.stoss?.rolle === "taeter" && f.stoss.c >= 0.34 && f.stoss.c <= 0.4);
+    expect(schubser.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("beim Beruehren stehen Angreifer und Ziel hoechstens eine Figurenbreite auseinander", () => {
+    let geprueft = 0;
+    for (const figuren of bilder) {
+      for (const f of figuren) {
+        if (f.stoss?.rolle !== "taeter" || f.stoss.c < 0.34 || f.stoss.c > 0.4) continue;
+        const g = figuren.find((x) => x.n === f.stoss!.gegner && x.side !== f.side);
+        expect(g, `Ziel von ${f.n}`).toBeTruthy();
+        expect(g!.zug).toBe(f.zug);
+        // "ausgewichen": das Ziel ist zu diesem Zeitpunkt schon zur Seite gesprungen.
+        expect(Math.hypot(f.x - g!.x, f.y - g!.y)).toBeLessThanOrEqual(f.stoss.ausgang === "ausgewichen" ? 48 : 40);
+        geprueft += 1;
+      }
+    }
+    expect(geprueft).toBeGreaterThanOrEqual(3);
+  });
+
+  it("wer sichtbar laeuft, schaut in Laufrichtung", () => {
+    let geprueft = 0;
+    for (let i = 1; i < bilder.length; i += 1) {
+      for (const f of bilder[i]!) {
+        const vor = bilder[i - 1]!.find((x) => x.n === f.n && x.side === f.side)!;
+        if (f.phase !== "gehen" || vor.phase !== "gehen" || f.zug !== vor.zug || f.stoss || vor.stoss) continue;
+        const dx = f.x - vor.x;
+        const dy = f.y - vor.y;
+        if (Math.hypot(dx, dy) < 8) continue;
+        const richtung = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const abweichung = Math.abs(((f.blick * 45 - richtung + 540) % 360) - 180);
+        expect(abweichung, `${f.n} in Bild ${i}`).toBeLessThanOrEqual(34);
+        geprueft += 1;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(50);
+  });
+});

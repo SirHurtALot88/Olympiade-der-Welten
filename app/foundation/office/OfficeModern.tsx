@@ -46,9 +46,11 @@ export type OfficeModernProps = {
   startReiter?: OfficeReiter;
   /** Spieler-Aktionen der Transfer-Bilanz (Profil, Einsatzliste, Verkaufen); fehlt sie, sind die Knoepfe aus. */
   onTransferSpielerAktion?: TransferBilanzSpielerAktion;
+  /** Spielstand-Kennung fuer das Merken des Budget-Gespraechs. */
+  saveId?: string | null;
 };
 
-export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion }: OfficeModernProps) {
+export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion, saveId }: OfficeModernProps) {
   // Transfer-Bilanz (07.12.): Postfach und „Nach dem Spieltag" oeffnen den Reiter ueber eine Anfrage (lib/foundation/office-reiter-anfrage.ts).
   const [reiter, setReiter] = useSeitenStand<OfficeReiter>("office:reiter", () => nimmOfficeReiterAnfrage() ?? startReiter);
   useEffect(() => hoereAufOfficeReiterAnfrage(setReiter), []);
@@ -178,7 +180,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
           />
         ) : reiter === "budget" ? (
           <div className="off-ansicht off-ansicht--budget" data-testid="office-ansicht-budget">
-            <OfficeBudgetTab gameState={gameState} teamId={teamId} spieltag={m.spieltag} spieltageGesamt={m.spieltageGesamt} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} onGespraech={() => wechsle("gespraech")} />
+            <OfficeBudgetTab saveId={saveId} gameState={gameState} teamId={teamId} spieltag={m.spieltag} spieltageGesamt={m.spieltageGesamt} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} onGespraech={() => wechsle("gespraech")} />
           </div>
         ) : (
           <div

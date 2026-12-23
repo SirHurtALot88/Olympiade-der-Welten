@@ -54,6 +54,7 @@ import {
 } from "@/lib/market/transfermarkt-weitere-filter";
 import { nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseMarkt, kandidatSpanne, type EigenerSpieler, type KandidatEintrag, type KasseAnsicht } from "@/app/foundation/shared/mein-kader-daten";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
@@ -659,10 +660,15 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       : source !== "sqlite"
         ? "Referenzmodus: kein Kauf möglich."
         : null;
-  const fokusEinstieg = fokus
+  // KADER VOLL: kein Verhandeln für den Platz darüber (der Kaufweg weist ihn ab). Angebote an andere Klubs bleiben möglich, der
+  // Wechsel prüft den Platz dann im Fenster (`angebot-vorgang`).
+  const platzSperre = (playerId: string) => (darfVerwalten && !props.ligaDraftLaeuft && !bestaetigungOffen(playerId) && !zusageEigene(playerId) ? (geld?.kaderSperre?.(playerId) ?? null) : null);
+  const fokusKlubVerhandlung = Boolean(fokus && props.profilHost && brauchtKlubVerhandlung(props.profilHost.gameState, props.angebotWeg, fokus.item.playerId));
+  const fokusPlatz = fokus ? platzSperre(fokus.item.playerId) : null;
+  const fokusEinstiegRoh = fokus
     ? marktKaufEinstieg({
         item: fokus.item,
-        klubVerhandlung: Boolean(props.profilHost && brauchtKlubVerhandlung(props.profilHost.gameState, props.angebotWeg, fokus.item.playerId)),
+        klubVerhandlung: fokusKlubVerhandlung,
         darfHandeln: Boolean(darfVerwalten && source === "sqlite" && !props.ligaDraftLaeuft),
         fensterOffen: transferWindow?.canBuy ?? true,
         kannKaufen: kannKaufen && !zusageEigene(fokus.item.playerId) && !zusageAnderswo(fokus.item.playerId),
@@ -670,6 +676,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         sperre: kaufSperre,
       })
     : null;
+  const fokusEinstieg = fokusEinstiegRoh && fokusPlatz
+    ? fokusKlubVerhandlung
+      ? { ...fokusEinstiegRoh, sperre: [fokusEinstiegRoh.sperre, "Dein Kader ist voll: bis zum Fenster muss ein Platz frei werden."].filter(Boolean).join(" ") }
+      : { ...fokusEinstiegRoh, kannKaufen: false }
+    : fokusEinstiegRoh;
   // Kauf-Vorschau des gewählten Spielers: aus welchem Topf was bezahlt wird und ob es passt (dieselbe Rechnung wie der Kaufweg).
   const fokusPruefung = useMemo<KaufPruefung | null>(() => (geld && fokus && !fokusZugesagt ? geld.pruefe({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusZugesagt]);
   const fokusPlan = useMemo<AngleichPlan | null>(() => (geld && fokus && fokusPruefung && !fokusPruefung.passt ? geld.plane({ fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, playerId: fokus.item.playerId }) : null), [geld, fokus, fokusPruefung]);
@@ -1006,7 +1017,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
                     <span className="nm">
                       <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel={`${it.name} · Spielerprofil öffnen`} testId="tm-profil-link">{it.name}</NamenLink></b>
-                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}</small>
+                      <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}<LeidenMarken gameState={alterKontext} playerId={it.playerId} viewerTeamId={teamId} groesse={14} /></small>
                     </span>
                     <span className={`team${teamZelle.art === "vereinslos" ? " frei" : ""}`} title={teamZelle.hover} data-testid="tm-team">{teamZelle.art === "team" ? <b>{teamZelle.text}</b> : <i>{teamZelle.text}</i>}<small className={`vt${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`} title={vertrag.hover} data-testid="tm-vertrag">{it.transferliste?.land ? `${it.transferliste.land.name}${it.transferliste.vertragBisSaison != null ? ` · S${it.transferliste.vertragBisSaison}` : ""}` : vertrag.kurz}</small></span>
                     <span className="re" title={alterVon(it.playerId) != null ? `${alterVon(it.playerId)} Jahre alt` : "Alter noch nicht bekannt"} data-testid="tm-alter"><b className="t">{alterVon(it.playerId) ?? "—"}</b></span>
@@ -1052,6 +1063,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                             <span className="tag a" title="Er hat sich schon mit einem anderen Klub geeinigt.">vergeben</span>
                           ) : ueberKasse ? (
                             <span className="tag w" title="über deiner Kasse">zu teuer</span>
+                          ) : fokusPlatz && !fokusKlubVerhandlung ? (
+                            <span className="tag w" title={fokusPlatz} data-testid="tm-zeile-kader-voll">Kader voll</span>
                           ) : (
                             <button type="button" className={`knopf klein haupt${kannKaufen ? "" : " zu"}`} disabled={!kannKaufen} onClick={(e) => { e.stopPropagation(); verhandeln(it); }} title={kaufSperre ?? "Verhandlungstisch öffnen"} data-testid="tm-zeile-verhandeln">Verhandeln</button>
                           )}
@@ -1090,6 +1103,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 cash={cash}
                 ueberKasse={ueberKasse}
                 freigabeSperre={fokusSperre}
+                platzSperre={fokusKlubVerhandlung ? null : fokusPlatz}
                 freigabeHinweis={fokusPruefung?.hinweis ?? null}
                 freigabeAktiv={geld != null}
                 angleichPlan={fokusPlan}
@@ -1263,7 +1277,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             teamGehalt={teamGehalt}
             kader={kader}
             kaderMin={kaderMin}
-            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash + (zusageFenster ? (geld?.daten.festeVerkaeufe?.erloes ?? 0) : 0) ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
+            gesperrtGrund={kaufSperre ?? (zusageEigene(z.item.playerId) ? "Er hat dir schon zugesagt." : zusageAnderswo(z.item.playerId) ? "Er hat sich schon mit einem anderen Klub geeinigt." : null) ?? platzSperre(z.item.playerId) ?? (abloeseFuerKauf(z.item) != null && cash != null && (abloeseFuerKauf(z.item) ?? 0) > cash + (zusageFenster ? (geld?.daten.festeVerkaeufe?.erloes ?? 0) : 0) ? "Die Kasse reicht nicht für diese Ablöse. Erst verkaufen, dann verhandeln." : null)}
             geld={geld}
             onVorstandAktion={props.onVorstandAktion ?? null}
             darfVerwalten={darfVerwalten}
@@ -1364,6 +1378,8 @@ function FokusSpieler(props: {
   cash: number | null;
   ueberKasse: boolean;
   freigabeSperre: string | null;
+  /** Kader voll (dieselbe Prüfung wie der Kaufweg): dann gibt es kein Verhandeln, nur Verkaufen. */
+  platzSperre: string | null;
   freigabeAktiv: boolean;
   freigabeHinweis: string | null;
   angleichPlan: AngleichPlan | null;
@@ -1442,7 +1458,9 @@ function FokusSpieler(props: {
           )}
           <div><small>≈ PP</small><strong className="t">{pp ? pp.text.replace("≈ ", "") : "—"}</strong><em>je Einsatz in {disziplinNamen[disziplin]} · Näherung</em></div>
         </div>
-        {props.zusage?.art === "eigene" || props.zusage?.art === "anderswo" ? null : props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen. Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.` : undefined}>{props.kaufSperre}</div> : props.freigabeSperre ? (
+        {props.zusage?.art === "eigene" || props.zusage?.art === "anderswo" ? null : props.kaufSperre ? <div className="hin w" title={props.vormerkenMoeglich ? `Noch nicht zugesagt: bis zum Fenster kann ihn jeder andere Klub noch holen. Bezahlt wird erst im Fenster ${props.vormerkFenster}, zum Preis und Gehalt von dann, mit Standard-Konditionen.` : undefined}>{props.kaufSperre}</div> : props.platzSperre ? (
+          <div className="hin w" data-testid="tm-fokus-platz"><b>Gesperrt:</b> {props.platzSperre}</div>
+        ) : props.freigabeSperre ? (
           <div className="hin w" data-testid="tm-fokus-sperre">
             <b>Gesperrt:</b> {props.freigabeSperre}
             {props.angleichPlan ? (
@@ -1455,7 +1473,7 @@ function FokusSpieler(props: {
               )
             ) : null}
           </div>
-        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeHinweis ? `Passt. ${props.freigabeHinweis}` : props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
+        ) : props.ueberKasse ? <div className="hin w"><b>Über deiner Kasse:</b> {mwVerschleiert(it.marktwertSpanne) ? "den genauen Preis nennt die Verhandlung." : <>es fehlen {betragC((abloeseFuerKauf(it) ?? 0) - (props.cash ?? 0))}.</>}</div> : <div className="hin">{props.freigabeHinweis ? props.freigabeHinweis : props.freigabeAktiv ? "Passt: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf." : "Passt in die Kasse."}</div>}
         <KonkurrenzKasten konkurrenz={props.konkurrenz} pr={pronomen(it.gender)} testid="konkurrenz-markt" />
         <div className="akt">
           <button type="button" className={`knopf haupt${props.kannKaufen ? "" : " zu"}`} disabled={!props.kannKaufen} onClick={props.onVerhandeln} data-testid="tm-verhandeln-oeffnen">Verhandeln</button>
@@ -1481,7 +1499,7 @@ function FokusSpieler(props: {
           {props.zusage?.art === "eigene" ? (
             <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Löst die Einigung, das reservierte Geld wird wieder frei." data-testid="tm-zusage-zurueck">Zusage zurücknehmen</button>
           ) : null}
-          {props.ueberKasse && <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}
+          {props.ueberKasse || props.platzSperre ? <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button> : null}
           <button type="button" className="knopf" onClick={props.onVergleichen}>{props.angeheftet ? "Angeheftet" : "Vergleichen"}</button>
           <button type="button" className="knopf" onClick={props.onMerken}>{props.gemerkt ? "★ Gescoutet" : "★ Scouten"}</button>
         </div>
@@ -1497,6 +1515,7 @@ function FokusSpieler(props: {
           pflicht={props.kaderPflicht}
           wunsch={props.kaderWunsch}
           max={props.kaderMax}
+          platzFehlt={Boolean(props.platzSperre)}
           onProfil={props.onProfil}
         />
         <KasseBlock kasse={props.kasse} hinweis={props.freigabeAktiv ? "Transfertopf (Vorstand gibt Teil frei)" : "Kasse des Teams"} nachLabel="Kauf" />

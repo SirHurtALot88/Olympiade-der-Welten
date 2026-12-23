@@ -403,7 +403,7 @@
   }
   // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
   // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
-  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance){
+  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance,zusatz){
     const K=KZW[art], G=K.gew, q=A.klug!=null?A.klug:0.5;
     const d=feinde.map(B=>kzwDist(A,B)), dMin=Math.min(...d);
     const nah=feinde.filter((B,i)=>d[i]<=dMin+K.nahFenster);
@@ -478,6 +478,7 @@
         }
         if((ra==="nah"||ra==="assassine")&&A.kzwZiel===B.kzwI&&A.kzwKomme===false&&A.kzwAbst0!=null&&(A.kzwAbst0-d[i])<KK.nichtRanAb)wk-=KK.nichtRan;
       }
+      if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       if(wk>bestWert){ bestWert=wk; best=B; }
     });
     return {ziel:best, schwach:false};
@@ -490,7 +491,7 @@
   // P8c/B4: Freund (+) und Rivale (-) je Kaempfer als Zahl -1..1, aus `A.beziehung[<Name von B>]` (optional am Kaempfer, aus dem Spielerobjekt `beziehungen`; die App fuellt es aus
   // `seasonState.spielerBeziehungen` NUR bei aktivem Stempel spielerBeziehungenRegel, `lib/foundation/battle-arena/arena-kader-adapter.ts`). Die Zahl ist die Staerke der Stufe / 0,3
   // (Rivale/Freund ab Wert 30: 0,33; Erzfeind/Bund ab 60: 1); die Posten oben multiplizieren sie mit `beziehungMax`/`beziehung` (hoechstens 0,3). Ohne Daten 0, dann rechnet nichts anders.
-  const kzwBeziehung=(A,B)=>{ const m=A&&A.beziehung, v=m&&B?m[B.n]:0; return typeof v==="number"?kzwKlemme(v,-1,1):0; };
+  const kzwBeziehung=(A,B)=>sozStaerke(A&&A.beziehung,B&&B.n);   // Sozial-Baustein (20-05)
   function kzwUnterstuetzung(angriffe,alle,t,wurf){
     const KK=KZW_KOERPER, L=KK.lage, N=KK.neigung, Z=KZW_ZWECK, K=KZW.tdm;
     const neig=(tab,A)=>N[tab][A.pers]||1;

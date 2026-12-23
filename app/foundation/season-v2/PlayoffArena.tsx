@@ -112,6 +112,7 @@ export function PlayoffErgebnis({
   // Direkte Auf-/Absteiger plus Playoff-Sieger: aus dem Protokoll, sonst aus derselben Rechnung, die der Saisonwechsel bucht.
   const log = findLeagueMovementLog(gameState, gameState.season.id);
   const bewegung = log ? null : computeLeagueMovement(gameState);
+  const hinweis = log?.playoffHinweis ?? bewegung?.playoffHinweis ?? null;
   const auf = log?.promotedTeamIds ?? bewegung?.promoted.map((t) => t.teamId) ?? [];
   const ab = log?.relegatedTeamIds ?? bewegung?.relegated.map((t) => t.teamId) ?? [];
   const gerettet = staende.filter((x) => x.s.siegerTeamId === x.d.liga1TeamId).map((x) => x.d.liga1TeamId);
@@ -176,6 +177,7 @@ export function PlayoffErgebnis({
         {liste("Absteiger", ab, "ab")}
         {liste("Gerettet", gerettet, "gerettet")}
       </div>
+      {hinweis ? <p className="ssm-poa__regel" data-testid="playoff-hinweis">{hinweis}</p> : null}
       <p className="ssm-poa__regel">{PLAYOFF_GLEICHSTAND_REGEL}</p>
     </div>,
     document.body,

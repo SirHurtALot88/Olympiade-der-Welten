@@ -104,6 +104,15 @@
       "inhalt": "ARENA_ART (TDM, Mini-DM, Battlefield), Rezepte-Quelle (rezeptVon), Battlefield-Domination (ARENA_DOMINATION)"
     },
     {
+      "datei": "20-05-kern-sozial-baustein.js",
+      "anker": "  // ==================== SOZIAL-BAUSTEIN (23.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Sozial-Baustein: Freund/Rivale (Posten, Stufen, Grund-Text, Nachlese), Stempel sozialBaustein; Anschluss docs/regeln/sozial-baustein.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -718,6 +727,15 @@
       "inhalt": "Gewichtheben: isometrisches Lastenlager (Die Schicht und Hantel-Duell in derselben Halle), Standard, Rueckweg ?hebeniso=0 bzw. localStorage olyHebenIso=0; nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-15-ispy-iso.js",
+      "anker": "  // <hash-aus> I-SPY ISO",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
@@ -1202,6 +1220,15 @@
       "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge; Sonden window.__arena (sondenTimeTrial)"
     },
     {
+      "datei": "64-09-zeitfahren-verletzung.js",
+      "anker": "  // ==================== ZEITFAHREN: VERLETZUNG ALS MOMENT",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Verletzung als Moment (Wurf aus vm am Kader, Wirkung, Unfall-Bild, Nachlese)"
+    },
+    {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,
@@ -1334,6 +1361,20 @@
       "davor": 4,
       "disziplinen": ["tdm"],
       "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand; Sonden window.__arena (sondenTdm)"
+    },
+    {
+      "datei": "82-06-kampf-rollen.js",
+      "anker": "  // KAMPF-ROLLEN (23.12.) -- Rollen, Hinterre",
+      "davor": 1,
+      "disziplinen": ["mini-dm", "battlefield"],
+      "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
+    },
+    {
+      "datei": "82-07-battlefield-bund.js",
+      "anker": "  // BATTLEFIELD-BUND (23.12.) -- Einnahme dur",
+      "davor": 1,
+      "disziplinen": ["battlefield"],
+      "inhalt": "Battlefield-Pod: Einnahme durch Ueberzahl, Buendnisse auf Zeit und Verrat (Stempel battlefieldBund)"
     },
     {
       "datei": "82-03-battlefield-replay.js",

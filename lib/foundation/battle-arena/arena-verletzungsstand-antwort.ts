@@ -9,13 +9,14 @@
  *
  * Deshalb rechnet der Server auf dem vollen Spielstand, mit derselben Funktion wie Vorlauf, Eingabe-Hash und Buchung
  * (`ermittleArenaVerletzungsstand`), und schickt nur das Ergebnis: welche Spieler der gezeigten Teams an diesem Spieltag
- * angeschlagen oder gesperrt sind. Kein Attribut, keine Belastung, kein Risiko und kein Wurf verlaesst den Server.
+ * angeschlagen oder gesperrt sind (mit Regel `verletzungsMoment` auch der Plan: ab wann, wie stark, welcher Name). Kein Attribut, keine Belastung, kein Risiko und kein Wurf verlaesst den Server.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { ArenaVerletzungsPlan } from "@/lib/verletzung/verletzungs-moment";
 import { ermittleArenaVerletzungsstand, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 
 /** Je Spieltag die Schluessel `teamId::playerId`, nur fuer die angefragten Teams. */
-export type ArenaVerletzungsstandAntwort = Record<string, { heuteVerletzt: string[]; gesperrt: string[] }>;
+export type ArenaVerletzungsstandAntwort = Record<string, { heuteVerletzt: string[]; gesperrt: string[]; momente?: Array<[string, ArenaVerletzungsPlan]> }>;
 
 export function baueArenaVerletzungsstandAntwort(input: {
   gameState: GameState;
@@ -29,7 +30,12 @@ export function baueArenaVerletzungsstandAntwort(input: {
   const antwort: ArenaVerletzungsstandAntwort = {};
   for (const matchdayId of new Set(input.matchdayIds)) {
     const stand = ermittleArenaVerletzungsstand({ gameState, saveId, seasonId: gameState.season.id, matchdayId });
-    antwort[matchdayId] = { heuteVerletzt: nurAngefragte(stand.heuteVerletzt), gesperrt: nurAngefragte(stand.gesperrt) };
+    const momente = [...(stand.momente ?? [])].filter(([key]) => teams.has(key.split("::")[0]!)).sort(([a], [b]) => a.localeCompare(b));
+    antwort[matchdayId] = {
+      heuteVerletzt: nurAngefragte(stand.heuteVerletzt),
+      gesperrt: nurAngefragte(stand.gesperrt),
+      ...(momente.length > 0 ? { momente } : {}),
+    };
   }
   return antwort;
 }
@@ -40,5 +46,6 @@ export function leseArenaVerletzungsstand(antwort: ArenaVerletzungsstandAntwort,
   return {
     heuteVerletzt: new Set(eintrag.heuteVerletzt) as ArenaVerletzungsstand["heuteVerletzt"],
     gesperrt: new Set(eintrag.gesperrt) as ArenaVerletzungsstand["gesperrt"],
+    ...(eintrag.momente ? { momente: new Map(eintrag.momente) as ArenaVerletzungsstand["momente"] } : {}),
   };
 }

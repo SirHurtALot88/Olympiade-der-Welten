@@ -7,11 +7,14 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { LeidenMarken } from "@/components/foundation/leiden";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
+import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -135,6 +138,7 @@ function Kennzahl({ klein, children, unter, tip }: { klein: string; children: Re
 
 export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; felder: StartFelder }) {
   const nebel = modell.nebel;
+  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const raenge = modell.raenge;
   const staerkste = useMemo(
     () =>
@@ -146,11 +150,13 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   );
   const sp = modell.staerkePotenzial;
   const ovr = !nebel && data.ovr != null && data.ovr > 0 ? data.ovr : null;
-  const ligaPlatz = useMemo(() => {
-    const feld = modell.liga?.ovr;
-    if (nebel || ovr == null || !feld || feld.length === 0) return null;
-    return { platz: feld.filter((x) => x > ovr).length + 1, von: feld.length };
-  }, [modell.liga, nebel, ovr]);
+  // Derselbe OVR-Rang wie auf der Kaderkarte (23.12.): vorher zählte der Kopf nur die besten 6 je Kader der eigenen Liga.
+  const ovrPlatz = useMemo(() => {
+    if (nebel || ovr == null || data.ovrRank == null || !modell.gameState) return null;
+    let von = 0;
+    for (const zeile of getCachedPlayerRatingContractMap(modell.gameState).values()) if (zeile.ovrRank != null) von += 1;
+    return von > 0 ? { platz: data.ovrRank, von } : null;
+  }, [modell.gameState, nebel, ovr, data.ovrRank]);
   const jeSpieltag = gehaltJeSpieltag(data.salary);
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? null) : null;
   const vertragBis = vertragsEndSaisonFuerSpieler(modell.gameState, data.playerId, data.teamId);
@@ -178,11 +184,10 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
             </span>
           </div>
-          {modell.charakter ? (
-            <div className="sps-zeile">
-              <CharakterSchild anzeige={modell.charakter} kompakt />
-            </div>
-          ) : null}
+          <div className="sps-zeile">
+            {modell.charakter ? <CharakterSchild anzeige={modell.charakter} kompakt /> : null}
+            <LeidenMarken gameState={modell.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} groesse={18} mitName />
+          </div>
         </div>
         <KleineFigur playerId={data.playerId} />
       </div>
@@ -206,7 +211,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
-          unter={ligaPlatz ? <span title={`OVR: aus der Leistung genormt, verglichen mit den anderen Spielern (${felder.feldName}, die besten 6 Spieler jedes Kaders). Die Stärke daneben kommt nur aus den zwölf Attributen.`}>OVR {zahl(ovr, 1)} · {ligaPlatz.platz <= ligaPlatz.von ? <><b>Platz {ligaPlatz.platz}</b> von {ligaPlatz.von}</> : <>außerhalb der besten {ligaPlatz.von}</>}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
+          unter={ovrPlatz ? <span title="OVR: aus der Leistung genormt, Rang unter allen Spielern mit Team (beide Ligen), wie auf der Kaderkarte. Die Stärke daneben kommt nur aus den zwölf Attributen.">OVR {zahl(ovr, 1)} · <b>Rang {ovrPlatz.platz}</b> von {ovrPlatz.von}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
           {modell.spannen?.staerke ? (
             <>

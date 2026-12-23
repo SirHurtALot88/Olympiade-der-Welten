@@ -17,6 +17,8 @@
     KP.pod.replay={g, takt:0, erledigt:new Set(), ende:BF_REPLAY_ANMARSCH+g.gespielt*bfPodTaktSek()};
     // Derselbe fuenfte Platzierungsschluessel wie bei der Buchung (bfPodPlatzierungAus `zusatz`).
     KP.pod.zusatz=g.teamWert.slice();
+    // Mit Buendnis (23.12.) gilt ein hoeheres Punktelimit: die Anzeige nennt das Ziel der Rechnung.
+    if(g.takte.some(x=>x.bund))KP.punkteZumSieg=BFB.punkteZumSieg;
     bfPodSpuren=[];
     g.kaempfer.forEach((k,i)=>{ const u=U[i]; if(u){ u.bfIdx=i; u.bfAnteil=g.anteil[k.n]||0; u.tgt=null; u.bfHp=1; u.bfRespawnT=null; } });
   }
@@ -36,6 +38,9 @@
     const y=o.y+cy+(reihen>1?(reihe-0.5)*58:0);
     return {x:o.x+sx*(92+spalte*60), y:Math.max(40,Math.min(H-30,y))};
   }
+  // Zeitpunkt eines Ereignisses im Takt (Anteil): Schlaege verteilt, ein Buendnis gilt ab Taktbeginn, alles andere faellt ans Taktende.
+  const bfPodIstSchlag=(e)=>e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer"||e.typ==="verrat";
+  const bfPodEreignisZeit=(e)=>bfPodIstSchlag(e)?0.12+0.66*((e.wer*0.6180339887)%1):e.typ==="bund"||e.typ==="bundende"?0.04:0.9;
   function bfPodReplaySchritt(dt){
     const R=KP.pod.replay, g=R.g, D=bfPodTaktSek();
     // Laufender Takt (0 = Anmarsch) und der Stand, auf den die Figuren gerade zulaufen.
@@ -53,7 +58,10 @@
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
       const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
-      const ziel=ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
+      // KAMPF-ROLLEN (82-06): auf den gerechneten Platz dieses Takts (dort fallen die Schlaege).
+      const krP=imTakt&&imTakt.plaetze&&imTakt.plaetze[u.bfIdx];
+      if(krP)KR_AM_PLATZ.add(u); else KR_AM_PLATZ.delete(u);
+      const ziel=krP?krBfLeinwand(KP.orte[krP.ort],krP):ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }
@@ -73,8 +81,7 @@
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=R.takt+":"+(takt)+":"+ei;
         if(R.erledigt.has(schl))return;
-        const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer";
-        const zeitpunkt=istSchlag?0.12+0.66*((e.wer*0.6180339887)%1):0.9;
+        const zeitpunkt=bfPodEreignisZeit(e);
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         bfPodReplayEreignis(e,g);
@@ -112,13 +119,17 @@
     const U_=(i)=>U.find(u=>u.bfIdx===i)||null;
     const name=(s)=>kampfTeamName(s);
     switch(e.typ){
-      case "treffer": case "schwachstelle": {
+      // BATTLEFIELD-BUND (23.12., 82-07): Buendnis, Ende, Verrat (der Stich selbst wird wie ein Treffer gebucht).
+      case "bund": if(!still)feed(e.a,"Bündnis: "+name(e.a)+" und "+name(e.b)+" gemeinsam gegen "+name(e.gegen)+".",true,undefined,"bund"); break;
+      case "bundende": if(!still)feedEreignis(e.a,"Das Bündnis von "+name(e.a)+" und "+name(e.b)+" läuft aus."); break;
+      case "verrat": case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const k=g.kaempfer[e.ziel], anteil=e.wucht/Math.max(1e-9,k.stand0), d=anteil*Z.max, hpVorher=Z.hp;
         Z.hp=Math.max(1,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
         if(!still){
           A.lunge=0.16;
-          bfPodSpuren.push({x1:A.x,y1:A.y,x2:Z.x,y2:Z.y,farbe:kampfSeitenFarbe(A.side),life:0.5,dick:e.typ==="schwachstelle"});
+          if(e.typ==="verrat")feed(e.side,"Verrat! "+A.n+" ("+name(e.side)+") fällt "+Z.n+" ("+name(e.opfer)+") in den Rücken. Das Bündnis ist gebrochen.",true,undefined,"verrat");
+          bfPodSpuren.push({x1:A.x,y1:A.y,x2:Z.x,y2:Z.y,farbe:kampfSeitenFarbe(A.side),life:0.5,dick:e.typ!=="treffer"});
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }

@@ -2,6 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
+import { LeidenIcon } from "@/components/foundation/leiden";
+import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { LEIDEN_QUELLE } from "@/lib/leiden/leiden-meldungen";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
@@ -211,6 +214,8 @@ type Aktion = {
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
   art: AntwortArt | "training-leicht" | "oeffne";
+  /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
+  ziel?: GameInboxItem;
 };
 
 function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
@@ -494,6 +499,16 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       });
     }
   }
+  if (item.source === LEIDEN_QUELLE) {
+    aktionen.push({
+      id: "leiden-aufstellung",
+      label: "Aufstellung prüfen",
+      detail: "Zur Taktik springen.",
+      gilt: "Öffnet Seite",
+      art: "oeffne",
+      ziel: { ...item, targetView: "lineup", targetParams: { team: item.targetParams.team ?? null, player: item.targetParams.player ?? null } },
+    });
+  }
   return aktionen;
 }
 
@@ -565,6 +580,16 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];
+  }
+  if (item.source === LEIDEN_QUELLE && spieler) {
+    const ansicht = leidenAnsichtFuer(gameState, spieler.id, item.teamId);
+    if (ansicht.art === "bekannt") {
+      return ansicht.eintraege.slice(0, 3).map((e) => ({
+        titel: e.name,
+        wert: <LeidenIcon id={e.id} groesse={30} hover={false} />,
+        unter: [e.attribute, e.folgen].filter(Boolean).join(" · ") || (e.zusatz ?? ""),
+      }));
+    }
   }
   if (item.source === "moral_gekippt" && spieler && moral?.vorher) {
     return [
@@ -707,7 +732,8 @@ export default function PostfachModern({
   const fuehreAus = (eintrag: PostfachEintrag, aktion: Aktion) => {
     const { item } = eintrag;
     if (aktion.art === "oeffne") {
-      onOeffne(item);
+      if (aktion.ziel) onOeffne(aktion.ziel);
+      else onOeffne(item);
       return;
     }
     if (schreibgeschuetzt) return;

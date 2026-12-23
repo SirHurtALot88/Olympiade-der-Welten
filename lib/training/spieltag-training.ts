@@ -31,6 +31,8 @@ import { wachstumsBremseAktivFuer, wachstumsQuelleFuer } from "@/lib/resolve/wac
 import { WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
 import { sockelTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
+import { leidenTrainingsFaktor } from "@/lib/leiden/leiden-wirkung";
+import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
 import { kaderSymmetrieFaktorFuer } from "@/lib/resolve/kader-symmetrie";
 import type {
   GameState,
@@ -392,6 +394,13 @@ export function berechneSpieltagsZuwachs(input: {
         entfaltungSumme += wert;
       }
     }
+  }
+  // LANGZEIT-LEIDEN (23.12.): ein Leiden bremst den ganzen Trainingszuwachs des Tages (-10 / -25 / -45 % je Stufe).
+  const leidenFaktor = spielerLeidenAktivFuer(input.gameState, input.spieltagId ?? null) ? leidenTrainingsFaktor(input.player) : 1;
+  if (leidenFaktor < 1) {
+    for (const attribut of Object.keys(zuwachs) as PlayerGeneratorAttributeName[]) zuwachs[attribut] = rund((zuwachs[attribut] ?? 0) * leidenFaktor, 4);
+    for (const attribut of Object.keys(nebeneffekt) as PlayerGeneratorAttributeName[]) nebeneffekt[attribut] = rund((nebeneffekt[attribut] ?? 0) * leidenFaktor, 4);
+    entfaltungSumme *= leidenFaktor;
   }
   const zuwachsVorKappe = Object.values(zuwachs).reduce((a, b) => a + (b ?? 0), 0);
   // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).

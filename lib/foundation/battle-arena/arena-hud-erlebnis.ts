@@ -34,6 +34,8 @@ export type HudMotorSpieler = {
   /** "summe": waechst mit dem Spiel; "stand": ist schon ein Zwischenstand der Endgroesse (Platzpunkte, Zweikampf-kg). */
   art: "summe" | "stand";
   torwart?: boolean;
+  /** Verletzung als Moment: im Bild schon verletzt -- die Karte zeigt „Angeschlagen“ statt Form (nie „On Fire“). */
+  verletzt?: boolean;
   /** Fester Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart); fehlt = 0. */
   basis?: number;
   brett?: number | null;
@@ -291,7 +293,7 @@ export const HUD_ZUSTAND_REGEL = {
   mindestFortschritt: 0.15,
 } as const;
 
-export type HudZustand = "fire" | "gut" | "norm" | "schw" | "kalt" | "wartet";
+export type HudZustand = "fire" | "gut" | "norm" | "schw" | "kalt" | "wartet" | "angeschlagen";
 
 export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
   fire: "On Fire",
@@ -300,6 +302,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
   schw: "unter Wert",
   kalt: "läuft nicht",
   wartet: "wartet",
+  angeschlagen: "Angeschlagen",
 };
 
 /**

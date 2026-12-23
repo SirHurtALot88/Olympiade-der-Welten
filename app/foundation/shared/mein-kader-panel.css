@@ -48,3 +48,5 @@
 /* Markt: die Bühne gibt Platz für Wirkung, Mein Kader und Kasse (UX 19.11., E4) */
 .tmk .mk #m-fokus .buehne-f { flex: 0 0 calc(11 * var(--u)); height: calc(11 * var(--u)); min-height: 0; max-height: none; }
 .tmk .mk #m-fokus .fb { min-height: 0; gap: calc(.4 * var(--u)); }
+/* „raus aus Top 6“, „verletzt“ und „NEU“ (23.12.): auf eine eigene Zeile, sonst wurde der Satz hinter einem langen Namen abgeschnitten. */
+.tmk .mkr .n small:has(.rausmark), .tmk .mkr.neu .n small { display: block; margin: calc(.12 * var(--u)) 0 0; }

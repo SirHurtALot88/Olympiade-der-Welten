@@ -61,7 +61,7 @@ import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-di
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { getSeasonDisciplineScheduleEntry, withNormalizedSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { playoffRundeOffen } from "@/lib/season/playoff-lage";
-import { playoffSicht } from "@/lib/season/playoff-spielstand";
+import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
@@ -961,12 +961,19 @@ function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyP
           teamPowerSource: modifierSources.teamPowerSource,
         };
       })(),
+      // Im Playoff sind nicht gelegte Minuskarten schon als Strafe abgerechnet (23.12.): sie zu spielen brächte nur noch Nachteil.
       formCards: getTeamFormCardOptions({
         gameState: normalizedGameState,
         seasonId: params.seasonId,
         teamId: params.teamId,
         lineupId: existingDraftLineupId,
-      }),
+      }).filter(
+        (karte) =>
+          karte.value >= 0 ||
+          karte.isUsed ||
+          !istPlayoffSpieltagId(params.matchdayId) ||
+          !(normalizedGameState.seasonState.formCardPenaltyAppliedSeasonIds ?? []).includes(params.seasonId),
+      ),
       // Plus/Minus-Stempel der angefragten Saison (params.seasonId), nicht der aktuellen: ein Stempel einer anderen Saison zaehlt nicht.
       formMoralRegeln: resolveFormMoralRegeln(
         undefined,

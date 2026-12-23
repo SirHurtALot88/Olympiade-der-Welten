@@ -112,7 +112,7 @@ export function zeilenHinweise(z: SaisonZeile, heute: boolean): Hinweis[] {
 export function ausfallText(
   z: SaisonZeile,
   label: (disziplinId: string) => string,
-  verletzung: { diagnose?: string | null; schwere?: string | null } | null,
+  verletzung: { diagnose?: string | null; schwere?: string | null; disziplinId?: string | null; verursacherName?: string | null } | null,
   offen: boolean,
 ): string {
   const beide = z.disziplinen.map(label).join(" und ");
@@ -121,7 +121,8 @@ export function ausfallText(
     .join(", ");
   switch (z.art) {
     case "verletzt": {
-      const was = verletzung?.diagnose ? `${verletzung.diagnose}${verletzung.schwere ? ` (${verletzung.schwere})` : ""}` : null;
+      const woher = [verletzung?.disziplinId ? `aus ${label(verletzung.disziplinId)}` : null, verletzung?.verursacherName ? `durch ${verletzung.verursacherName}` : null].filter(Boolean).join(" ");
+      const was = verletzung?.diagnose ? `${verletzung.diagnose}${verletzung.schwere ? ` (${verletzung.schwere})` : ""}${woher ? ` ${woher}` : ""}` : null;
       return [offen ? "Fällt verletzt aus" : "Verletzt gefehlt", was].filter(Boolean).join(": ") + (beide ? ` · ${beide} ${offen ? "ohne Einsatz" : "verpasst"}` : "");
     }
     case "gesperrt":

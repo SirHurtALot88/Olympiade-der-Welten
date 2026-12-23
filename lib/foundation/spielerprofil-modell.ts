@@ -316,7 +316,10 @@ export const SPIELTAGE_JE_SAISON = 20;
 
 export function gehaltJeSpieltag(gehaltJeSaison: number | null | undefined, spieltage = SPIELTAGE_JE_SAISON): number | null {
   if (gehaltJeSaison == null || !Number.isFinite(gehaltJeSaison) || spieltage <= 0) return null;
-  return gehaltJeSaison / spieltage;
+  // Auf Cent gerechnet, dann geteilt: 96,3 und eine Summe 96,30000000001 zeigen beide 4,82 (vorher 4,81 gegen 4,82).
+  let cent = Math.round(gehaltJeSaison * 100) / spieltage;
+  if (Math.abs((cent % 1) - 0.5) < 1e-9) cent += 1e-7;
+  return cent / 100;
 }
 
 /* ------------------------------------------------------------------ Ränge */

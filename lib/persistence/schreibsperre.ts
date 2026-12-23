@@ -18,11 +18,23 @@ export function entsperreSpielstand(saveId: string): void {
   sperren.delete(saveId);
 }
 
+export const SCHREIBSPERRE_CODE = "save_locked";
+
+/** Schreibversuch auf einen gesperrten Spielstand (im Unterschied zum veralteten Stand zweier Mitspieler). */
+export function istSchreibsperre(error: unknown): boolean {
+  return error instanceof Error && (error as { sperre?: unknown }).sperre === true;
+}
+
+/** Meldung der laufenden Sperre, sonst `null`. */
+export function schreibsperreGrund(saveId: string): string | null {
+  return sperren.get(saveId) ?? null;
+}
+
 /** Wirft, solange der Spielstand gesperrt ist. Die Routen antworten darauf wie auf einen Schreibkonflikt (409 mit Meldung). */
 export function pruefeSchreibsperre(saveId: string): void {
   const grund = sperren.get(saveId);
   if (!grund) return;
   const fehler = new KoopSchreibkonfliktError({ saveId, geleseneVersion: 0, gespeicherteVersion: 0 });
   fehler.message = grund;
-  throw fehler;
+  throw Object.assign(fehler, { sperre: true });
 }

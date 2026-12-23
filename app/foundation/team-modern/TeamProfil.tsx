@@ -150,7 +150,7 @@ export default function TeamProfil({
           id: "pp",
           label: "PP gesamt",
           gross: data?.allTimePps != null ? de(data.allTimePps, 0) : "—",
-          klein: data?.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons",
+          klein: data?.allTimePps != null && data.allTimePps > 0 && data.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons",
           titel: "Leistungspunkte (PP) aller Saisons.",
           testId: "team-kachel-pp",
         },
@@ -361,7 +361,7 @@ export default function TeamProfil({
               <div>
                 <small>PP gesamt</small>
                 <strong className="bc-t">{data?.allTimePps != null ? de(data.allTimePps, 0) : "—"}</strong>
-                <span>{data?.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons"}</span>
+                <span>{data?.allTimePps != null && data.allTimePps > 0 && data.allTimePpsRank != null && data.allTimePpsTeamCount ? `Rang ${data.allTimePpsRank} von ${data.allTimePpsTeamCount}` : "alle Saisons"}</span>
               </div>
             </div>
           )}

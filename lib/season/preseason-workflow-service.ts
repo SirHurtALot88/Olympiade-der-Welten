@@ -1624,19 +1624,67 @@ export async function buildPreSeasonWorkflowPreview(
   };
 }
 
+/** Antwort nach dem Saisonstart ohne Vorschau: die Oberflaeche wechselt danach ohnehin auf die Startseite und laedt den Spielstand neu. */
+function schlankeAntwortNachSaisonstart(
+  save: PersistedSaveGame,
+  setup: ReturnType<typeof buildPreSeasonNextSeasonSetupToken>,
+  gameState: GameState,
+): PreSeasonWorkflowPreview {
+  const modi = save.gameState.teams.map((team) => getTeamControlMode(save, team.teamId));
+  return {
+    ok: true,
+    dryRun: true,
+    productiveWrites: false,
+    saveContext: {
+      saveId: save.saveId,
+      seasonId: gameState.season.id,
+      nextSeasonId: setup.nextSeasonId,
+      nextSeasonLabel: setup.nextSeasonLabel,
+      gamePhase: gameState.gamePhase ?? "season_active",
+    },
+    controlSummary: {
+      manualTeams: modi.filter((mode) => mode === "manual").length,
+      aiTeams: modi.filter((mode) => mode === "ai").length,
+      passiveTeams: modi.filter((mode) => mode === "passive").length,
+    },
+    steps: [
+      {
+        stepId: "next_season_setup",
+        label: "Season Setup",
+        status: "ready",
+        productive: true,
+        summary: { nextSeasonId: setup.nextSeasonId, nextSeasonLabel: setup.nextSeasonLabel, matchday: 1, standingsReset: true },
+        warnings: [],
+        blockingReasons: [],
+        confirmToken: setup.confirmToken,
+      },
+    ],
+    warnings: [],
+    blockingReasons: [],
+  };
+}
+
 export async function applyPreSeasonNextSeasonSetup(
   save: PersistedSaveGame,
   confirmToken: string | null | undefined,
   persistence: PersistenceService = createPersistenceService(),
+  /**
+   * `ohneVorschau` (23.12., der Knopf „Neue Saison starten"): die komplette Vorschau lief vor und nach dem Wechsel noch einmal mit, nur fuer
+   * die Antwort (je mehrere Sekunden, in denen der Server steht). Gebucht wird dasselbe; bei jeder Ablehnung kommt weiter die volle Vorschau zurueck.
+   */
+  optionen: { ohneVorschau?: boolean } = {},
 ): Promise<PreSeasonWorkflowApplyResult> {
   // Captured before any `await` below. Everything from here to the final persist keeps mutating
   // this exact in-memory `save` snapshot; re-checked against the freshly stored saveVersion right
   // before persisting so a concurrent co-op write that lands during one of those awaits (e.g. the
   // prize-money preview's real fs.readFile) is never silently clobbered.
   const expectedSaveVersion = save.gameState.saveVersion ?? 0;
-  const preview = await buildPreSeasonWorkflowPreview(save, persistence);
-  const setupStep = preview.steps.find((step) => step.stepId === "next_season_setup");
-  if (!setupStep?.confirmToken || confirmToken !== setupStep.confirmToken) {
+  const setup = buildPreSeasonNextSeasonSetupToken(save);
+  let gemerkteVorschau: Promise<PreSeasonWorkflowPreview> | null = null;
+  const vorschau = () => (gemerkteVorschau ??= buildPreSeasonWorkflowPreview(save, persistence));
+  if (!optionen.ohneVorschau) await vorschau();
+  if (confirmToken !== setup.confirmToken) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1650,6 +1698,7 @@ export async function applyPreSeasonNextSeasonSetup(
   // VERLÄNGERN ODER FREIGEBEN: die Vorschau meldet es, die Buchung verweigert es auch (sonst liefe ein veralteter Knopf durch).
   const offeneVertraege = vertragsentscheidungSperrgruende(save.gameState);
   if (offeneVertraege.length > 0) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1663,6 +1712,7 @@ export async function applyPreSeasonNextSeasonSetup(
   const penaltyResult = applyFormCardPenaltyToStandings(save);
   const progressionResult = materializeSeasonEndProgressionBeforeNextSeason(penaltyResult.save, persistence);
   if (progressionResult.blockingReasons.length > 0) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1677,6 +1727,7 @@ export async function applyPreSeasonNextSeasonSetup(
 
   const snapshotResult = buildSaveWithRequiredSeasonSnapshot(progressionResult.save);
   if (snapshotResult.blockingReasons.length > 0) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1691,6 +1742,7 @@ export async function applyPreSeasonNextSeasonSetup(
 
   // Erst nach den uebrigen Pruefungen (nichts ist geschrieben): ohne geoeffnetes Fenster faellt der Markt zum Saisonwechsel aus.
   if (wechselFensterNochZuOeffnen(save.gameState)) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1716,6 +1768,7 @@ export async function applyPreSeasonNextSeasonSetup(
   const currentSave = persistence.getSaveById(save.saveId);
   const currentSaveVersion = currentSave?.gameState.saveVersion ?? 0;
   if (!currentSave || currentSaveVersion !== expectedSaveVersion) {
+    const preview = await vorschau();
     return {
       ...preview,
       dryRun: false,
@@ -1729,7 +1782,9 @@ export async function applyPreSeasonNextSeasonSetup(
   }
 
   persistence.saveSingleplayerState(save.saveId, gameState);
-  const nextPreview = await buildPreSeasonWorkflowPreview({ ...progressionResult.save, gameState }, persistence);
+  const nextPreview = optionen.ohneVorschau
+    ? schlankeAntwortNachSaisonstart(save, setup, gameState)
+    : await buildPreSeasonWorkflowPreview({ ...progressionResult.save, gameState }, persistence);
 
   return {
     ...nextPreview,

@@ -3,6 +3,7 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { createSaveGameState, loadFreshSeasonOneSeedData, loadSeedData } from "@/lib/data/dataAdapter";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { gesammelterStand, sammleStand } from "@/lib/persistence/gesammelt-speichern";
+import { entferneAbgaengeAusAufstellungen } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { assertKeinVeralteterKoopSchreibvorgang } from "@/lib/persistence/koop-schreibkonflikt";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { withScenarioMeta } from "@/lib/persistence/scenario-meta";
@@ -133,7 +134,10 @@ export function createPersistenceService(): PersistenceService {
         });
       }
       // Stempel `vertrauenAktuell`: ein Vorstandsvertrauen fuer Anzeige und Budget-Freigabe (`vertrauen-abgleich.ts`).
-      const abgeglichen = input?.restoresPreviousState ? gameState : gleicheVorstandsVertrauenAb(gameState);
+      // Abgaenge aus offenen Aufstellungen: an dieser Stelle kommt jeder Verkauf vorbei (`aufstellung-kader-abgleich.ts`).
+      const abgeglichen = input?.restoresPreviousState
+        ? gameState
+        : gleicheVorstandsVertrauenAb(entferneAbgaengeAusAufstellungen(existing?.gameState, gameState));
       const nextGameState = withNextSaveVersion(abgeglichen, existing?.gameState.saveVersion);
       const result =
         sammleStand(saveId, nextGameState, input?.status) ??
