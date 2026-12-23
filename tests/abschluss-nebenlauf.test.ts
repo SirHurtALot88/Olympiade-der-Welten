@@ -57,6 +57,8 @@ const { createPersistenceService } = await import("@/lib/persistence/persistence
 const { createSaveRepository } = await import("@/lib/persistence/save-repository");
 const { abschlussFortschritt, fuehreAbschlussAus, gebauteSchalter, rechneAbschlussVor } = await import("@/lib/season/abschluss-nebenlauf");
 
+const { letzterAbschluss } = await import("@/lib/season/abschluss-verlauf");
+
 const persistence = createPersistenceService();
 const { save } = persistence.bootstrapSingleplayerSave();
 const spiel = { saveId: save.saveId, seasonId: save.gameState.season.id };
@@ -142,6 +144,20 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     expect(alterWeg).not.toHaveBeenCalled();
     const gs = stand();
     persistence.saveSingleplayerState(save.saveId, { ...gs, matchdayState: { ...gs.matchdayState, matchdayId: spieltage[0]! } });
+  });
+
+  it("vermerkt fuer /api/health, welchen Weg der Klick genommen hat und warum den alten", async () => {
+    await rechneAbschlussVor(spiel);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "vorgerechnet", grund: null });
+    setzeKasse(0, 1);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "nebenlauf", grund: null });
+    vi.stubEnv("OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB", "999999999");
+    setzeKasse(0, 1);
+    await klick();
+    expect(letzterAbschluss()).toMatchObject({ weg: "alter-weg", grund: "zu wenig Speicher" });
+    expect(typeof letzterAbschluss()!.dauerSekunden).toBe("number");
   });
 
   it("laesst sich abschalten", async () => {

@@ -7,8 +7,11 @@ import { NextResponse } from "next/server";
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
 import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
+import { letzterAbschluss } from "@/lib/season/abschluss-verlauf";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
+
+const inGb = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
 
 export async function GET() {
   try {
@@ -49,8 +52,10 @@ export async function GET() {
       // wird: der Healthcheck soll den Container nicht neu starten lassen, nur warnen. Der Live-Save-Waechter
       // (.github/workflows/live-save-waechter.yml) wertet `speicher.knapp` aus und schlaegt rot an.
       speicher: speicherStandFuer(getDatabasePath()),
-      // Verfügbarer Arbeitsspeicher (23.12.): davon hängt ab, ob der Spieltagsabschluss im Nebenlauf rechnen kann.
-      arbeitsspeicher: { freiMb: Math.round(freemem() / 1048576), gesamtMb: Math.round(totalmem() / 1048576) },
+      // Arbeitsspeicher und letzter Spieltagsabschluss (23.12.): von außen sichtbar, ob der Abschluss im Nebenlauf greift.
+      // `freemem` ist derselbe Wert, an dem der Nebenlauf seine Speichergrenze prüft.
+      arbeitsspeicher: { freiGb: inGb(freemem()), gesamtGb: inGb(totalmem()) },
+      letzterAbschluss: letzterAbschluss(),
       arenaChromium: "status" in arenaChromium ? "pruefe" : arenaChromium.ok ? "ok" : "fehlt",
       arenaChromiumDetail: "status" in arenaChromium ? null : arenaChromium.detail,
     });

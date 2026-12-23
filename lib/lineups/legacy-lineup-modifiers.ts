@@ -556,8 +556,10 @@ export function buildGeneratedFormCardRecordsForTeam(
   saveId: string,
   seasonId: string,
   teamId: string,
+  // Der Lauf ueber die ganze Liga baut die Spielerkarte einmal und reicht sie durch: je Team neu gebaut waren es bei
+  // 40 Teams und 3000 Spielern 120.000 Eintraege je Aufruf, und die Team-Kontexte rufen ihn einmal je Team auf.
+  playerById: ReadonlyMap<string, GameState["players"][number]> = new Map(gameState.players.map((player) => [player.id, player])),
 ): FormCardRecord[] {
-  const playerById = new Map(gameState.players.map((player) => [player.id, player]));
   const seasonRosterEntries = [...gameState.rosters]
     .filter((entry) => entry.teamId === teamId)
     .sort((left, right) => left.playerId.localeCompare(right.playerId));
@@ -612,9 +614,10 @@ export function buildGeneratedFormCardRecordsForSeason(
   saveId: string,
   seasonId: string,
 ): FormCardRecord[] {
+  const playerById = new Map(gameState.players.map((player) => [player.id, player]));
   return [...gameState.teams]
     .sort((left, right) => left.teamId.localeCompare(right.teamId))
-    .flatMap((team) => buildGeneratedFormCardRecordsForTeam(gameState, saveId, seasonId, team.teamId));
+    .flatMap((team) => buildGeneratedFormCardRecordsForTeam(gameState, saveId, seasonId, team.teamId, playerById));
 }
 
 export function ensureLocalFormCardsForSeason(gameState: GameState, saveId: string, seasonId: string): GameState {

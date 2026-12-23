@@ -779,6 +779,22 @@ export function recordRoomGameplayWrite(input: {
     return { ok: false as const, room: null };
   }
 
+  // Weitergezogen im Spiel (Spieltag oder Saison): der Raum folgt dem Spielstand. Das tat vorher nur der Raum-Ablauf, den im Spiel
+  // niemand mehr weiterschaltet (23.12.).
+  if (input.eventType === "season_advanced") {
+    const gameState = readRoomGameState(room);
+    if (gameState) {
+      room.state = {
+        ...room.state,
+        multiplayerRoom: {
+          ...room.state.multiplayerRoom,
+          activeMatchday: gameState.season.currentMatchday ?? room.state.multiplayerRoom.activeMatchday,
+          activeSeasonId: gameState.season.id,
+        },
+      };
+    }
+  }
+
   const participantId = input.participantId ?? null;
   const shouldInvalidateReady = Boolean(
     participantId &&

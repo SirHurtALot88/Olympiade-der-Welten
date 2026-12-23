@@ -528,9 +528,11 @@ export function buildTacticalAdaptationAudit(gameState: GameState): TacticalAdap
 }
 
 export function resolveLineupStrategyForTeam(gameState: GameState, teamId: string): AiLineupStrategy {
-  const strategies = buildSeasonStrategyState(gameState);
-  const tacticalMode = strategies[teamId]?.tacticalMode ?? "standard";
-  const seasonStrategy = strategies[teamId]?.seasonStrategy ?? "balanced_growth";
+  // Nur das gefragte Team rechnen: `buildSeasonStrategyState` rechnet die ganze Liga, und die Team-Kontexte fragen hier einmal
+  // je Team (bei 40 Teams 1600 statt 40 Rechnungen, sichtbar beim Oeffnen von Arena und Taktik). Ergebnis je Team identisch.
+  const record = gameState.teams.some((teamRow) => teamRow.teamId === teamId) ? seasonStrategyFor(gameState, teamId) : null;
+  const tacticalMode = record?.tacticalMode ?? "standard";
+  const seasonStrategy = record?.seasonStrategy ?? "balanced_growth";
 
   if (tacticalMode === "injury_crisis") return "avoid_injury";
   if (tacticalMode === "fatigue_crisis") return "rotate_depth";

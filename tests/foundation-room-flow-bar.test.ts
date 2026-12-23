@@ -9,23 +9,15 @@ const liveSyncPath = path.join(process.cwd(), "lib/foundation/tabs/use-foundatio
 const scopePath = path.join(process.cwd(), "lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");
 
 describe("Foundation-Shell Room-Flow-Leiste", () => {
-  it("rendert den vollen Room-Flow (Schritt, Handlungsknopf, Blocker, KI-Fortschritt) statt nur eines Tooltip-Chips", async () => {
+  it("zeigt den echten Stand des Spieltags statt der alten Bereit-Schritte", async () => {
     const barText = await fs.readFile(barPath, "utf8");
 
     expect(barText).toContain("data-testid=\"foundation-room-flow-bar\"");
-    expect(barText).toContain("data-testid=\"foundation-room-flow-button\"");
-    expect(barText).toContain("describeRoomFlowButton");
-    expect(barText).toContain("getRoomFlowStep");
-    // Handlungsknopf sendet ueber das typisierte `action`-Feld, nicht per Label-Vergleich.
-    expect(barText).toContain("button.action");
-    expect(barText).toContain("emitRoomFlowButtonAction");
-    // canClick/status steuern disabled + Ton — keine eigene Ready-Logik nebenher.
-    expect(barText).toContain("button.canClick");
-    expect(barText).toContain("button.status");
-    // Blocker: unerledigte Teilnehmer + KI-Fortschritt.
-    expect(barText).toContain("completedParticipantIds");
-    expect(barText).toContain("aiAutoCompletedTeamIds");
-    // Kein zweites Socket-Abo: nur Emits (`.emit(`), kein Listener (`.on(`) in dieser Datei.
+    expect(barText).toContain("useRaumSpieltagStand");
+    expect(barText).toContain("standWarteText");
+    // Keine eigene Abstimmung mehr in der Leiste: kein Bereit-Knopf, kein Socket-Emit, kein zweites Abo.
+    expect(barText).not.toContain("emitRoomFlowButtonAction");
+    expect(barText).not.toContain("foundation-room-flow-button");
     expect(barText).not.toMatch(/\.on\(\s*["'](roomJoined|roomState|roomError)["']/);
   });
 
@@ -34,6 +26,8 @@ describe("Foundation-Shell Room-Flow-Leiste", () => {
 
     expect(shellText).toContain("FoundationRoomFlowBar");
     expect(shellText).toContain("<FoundationRoomFlowBar roomContext={roomContext} roomLiveState={roomLiveState} />");
+    // In der Arena wird sie nicht eingehaengt, sie wuerde das Bild verdecken (23.12.).
+    expect(shellText).toContain('roomContext && roomLiveState && activeView !== "matchdayArena" && activeView !== "battleArena"');
     // Der Tooltip zeigt keine Flow-Schritt-Details mehr — die stehen jetzt sichtbar in der
     // Leiste. Zwei Stellen mit derselben Wahrheit waeren nur eine Quelle fuer Drift gewesen.
     expect(shellText).not.toMatch(/Schritt: \$\{getRoomFlowStep/);
