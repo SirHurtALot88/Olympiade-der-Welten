@@ -10,6 +10,7 @@ import { isFoundationNavigationQuiet, markFoundationNavigationQuiet } from "@/li
 import { shouldRefreshSeasonOverviewOnReload } from "@/lib/foundation/tabs/use-standings-preview-feed";
 import { getClientSocket } from "@/lib/socket/client";
 import { getRoomFlowStep, mapRoomFlowViewToFoundationViewId } from "@/lib/room/room-flow-controller";
+import { mitspielerAktionText, mitspielerBereicheText } from "@/lib/room/mitspieler-hinweis";
 import type { OlyRoomState, RoomRealtimeEvent } from "@/types/game";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 
@@ -234,17 +235,9 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       const actorName =
         roomLiveState?.roomParticipants.find((participant) => participant.participantId === actorParticipantId)?.displayName ??
         "Ein anderer Coach";
-      const actionLabel =
-        event.type === "matchday_applied"
-          ? "Spieltag angewendet"
-          : event.type === "lineup_updated"
-            ? "Aufstellung bestätigt"
-            : event.type === "transfer_completed"
-              ? "Transfer abgeschlossen"
-              : "Aktion im Raum";
       setRoomActivityNotice({
-        title: `${actorName}: ${actionLabel}`,
-        detail: "Dein Stand wurde im Hintergrund aktualisiert.",
+        title: `${actorName}: ${mitspielerAktionText(event.type, affectedViews)}`,
+        detail: mitspielerBereicheText(affectedViews),
       });
 
       void (async () => {
