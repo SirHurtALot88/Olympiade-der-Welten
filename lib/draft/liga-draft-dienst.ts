@@ -202,6 +202,8 @@ function mitFrischemStand<T>(persistence: PersistenceService, saveId: string, ar
     const ctx = createLocalTransfermarktRunContext({ save: ladeSave(persistence, saveId), persistence });
     const ergebnis = arbeit(ctx);
     if (ctx.deferredWrites === 0) return ergebnis;
+    // 23.12.: Auto-Pick, schon waehrend des KI-Laufs eingeschaltet, wirkt, sobald der Draft in den Nachzug geht.
+    fuelleNachzugAutoPick(ctx, saveId);
     try {
       flushLocalTransfermarktRunContext(ctx);
       return ergebnis;
@@ -586,6 +588,96 @@ function fuehreAutomatischenZugAus(ctx: RunContext, saveId: string): LigaDraftZu
   }
   setzeDraftImKontext(ctx, naechster);
   return naechster.verlauf[naechster.verlauf.length - 1]!;
+}
+
+/**
+ * AUTO-PICK IM NACHZUG (23.12., Generalprobe zu zweit): im Nachzug gibt es keine Reihenfolge und damit keinen Zug, an dem der
+ * GM „dran“ waere — der Schalter stand auf „an“ und nichts passierte. Hier fuellt der GM deshalb die fehlenden
+ * Pflichtplaetze in einem Zug und schaltet sich danach ab; weiter picken oder „fertig“ melden bleibt beim Menschen.
+ * Anders als beim KI-Team endet der Nachzug nie von selbst: findet der GM nichts Kaufbares, bleibt das Team stehen.
+ */
+function fuelleNachzugAutoPick(ctx: RunContext, saveId: string): void {
+  const start = ctx.save.gameState.seasonState.ligaDraft;
+  if (!start || start.status !== "nachzug") return;
+  const offen = Object.values(start.teams).filter((team) => team.status === "nachzug" && team.autoPick);
+  for (const { teamId } of offen) {
+    while (fuehreNachzugAutoZug(ctx, saveId, teamId)) {
+      // ein Pflichtplatz je Durchlauf
+    }
+    setzeDraftImKontext(ctx, setzeAutoPick(draftAusKontext(ctx), teamId, false, jetztIso()));
+  }
+}
+
+/** Ein Pflichtplatz-Kauf des GM im Nachzug. `false`: Mindestkader erreicht oder nichts kaufbar. */
+function fuehreNachzugAutoZug(ctx: RunContext, saveId: string, teamId: string): boolean {
+  const draft = draftAusKontext(ctx);
+  const gameState = ctx.save.gameState;
+  const kader = kaderGroesse(gameState, teamId);
+  if (kader >= draft.regeln.minKader || kader >= rosterMaxFuer(gameState, teamId)) return false;
+
+  const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+  const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
+  const frei = freieSpieler(gameState)
+    .map((spieler) => ({ id: spieler.id, preis: preisWertFuer(gameState, spieler) }))
+    .filter((eintrag) => eintrag.preis > 0)
+    .sort((a, b) => a.preis - b.preis);
+  const billigster = frei[0]?.preis ?? 0;
+  // Dieselbe Pflichtplatz-Reserve wie beim Pick von Hand (`bucheMenschPick`/`pflichtReserve`), aus der einmal sortierten Liste: je
+  // Kandidat neu gerechnet (alle freien Preise sortieren) dauerte das Fuellen fast eine Minute.
+  const preisJeId = new Map(frei.map((eintrag) => [eintrag.id, eintrag.preis] as const));
+  const fehlenNachPick = Math.max(0, draft.regeln.minKader - (kader + 1));
+  const guenstigste = frei.slice(0, fehlenNachPick + 1);
+  const bezahlbar = (playerId: string) => {
+    const preis = preisJeId.get(playerId);
+    if (preis == null) return false;
+    if (preis <= billigster) return preis <= kasse;
+    const reserve = guenstigste
+      .filter((eintrag) => eintrag.id !== playerId)
+      .slice(0, fehlenNachPick)
+      .reduce((summe, eintrag) => summe + eintrag.preis, 0);
+    return kasse - preis >= reserve;
+  };
+
+  // Eine Bewertung je Kauf: ihre Rangliste traegt die Top 3 (Protokoll) und die Nachruecker.
+  const bewertung = bewerteKiPick({ gameState, saveId, draft, teamId, topN: 200 });
+  const kauf = kaufeMitNachruecken({
+    topNStufen: [200],
+    rangliste: () => bewertung.top.map((eintrag) => eintrag.playerId).filter(bezahlbar),
+    notfall: () => frei.map((eintrag) => eintrag.id).filter(bezahlbar),
+    kaufe: (playerId) => {
+      const ergebnis = executeLocalTransfermarktBuy({
+        saveId,
+        seasonId: gameState.season.id,
+        teamId,
+        playerId,
+        transferSource: "ai_roster_fill",
+        contractLength: LIGA_DRAFT_VERTRAGSLAUFZEIT,
+        draftFestkonditionen: true,
+        localRunContext: ctx,
+        deferPersist: true,
+      });
+      return ergebnis.transferCreated && ergebnis.transferId
+        ? { ok: true, ergebnis }
+        : { ok: false, grund: ergebnis.blockingReasons[0] ?? null };
+    },
+  });
+  if (!kauf.ok) return false;
+  const spieler = spielerById.get(kauf.playerId);
+  const naechster = bucheDraftPick({
+    draft: draftAusKontext(ctx),
+    gameState: ctx.save.gameState,
+    teamId,
+    playerId: kauf.playerId,
+    // `auto` (nicht `nachzug`): die Vertragslaenge hat der GM zu vergeben, der Nachlauf am Draft-Ende tut das.
+    quelle: "auto",
+    abloese: kauf.ergebnis.purchasePrice ?? (spieler ? preisVon(gameState, spieler) : null),
+    gehalt: kauf.ergebnis.offeredSalary ?? kauf.ergebnis.salary ?? null,
+    transferId: kauf.ergebnis.transferId!,
+    top3: bewertung.top.slice(0, 3).map((eintrag) => ({ playerId: eintrag.playerId, nutzen: eintrag.nutzen })),
+    jetzt: jetztIso(),
+  });
+  setzeDraftImKontext(ctx, naechster);
+  return true;
 }
 
 /**
@@ -1021,7 +1113,8 @@ export function setzeMenschAutoPick(input: {
     if (draft.status === "fertig") throw new LigaDraftFehler("draft_laeuft_nicht");
     const naechster = setzeAutoPick(draft, input.teamId, input.an, jetztIso());
     setzeDraftImKontext(ctx, naechster);
-    return naechster;
+    fuelleNachzugAutoPick(ctx, input.saveId);
+    return draftAusKontext(ctx);
   });
 }
 

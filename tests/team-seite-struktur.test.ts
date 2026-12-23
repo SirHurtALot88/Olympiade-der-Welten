@@ -65,7 +65,7 @@ describe("Team-Seite: Karten", () => {
   });
 
   it("Gehalt: groß je Saison, klein je Spieltag; nur beim eigenen Team", () => {
-    expect(modern).toContain("je ST");
+    expect(modern).toContain("<JeSpieltag />");
     expect(modern).toMatch(/gehalt: eigenesTeam &&/);
   });
 

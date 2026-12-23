@@ -328,6 +328,8 @@ services:
       OLY_STRECKEN_ABSCHNITTE: ${OLY_STRECKEN_ABSCHNITTE:-abschnitte}
       # spieler-beziehungen-regel (lib/resolve/spieler-beziehungen-regel.ts): im Code ist leer = neue Regel, auf dem SERVER steht der Standard seit 15.12. auf "neu" (an; Chris: einschalten, Beziehungen wertungsneutral). Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt in deploy/hetzner/.env; "alt" = Rueckweg, "aus-sofort" = Notbremse.
       OLY_SPIELER_BEZIEHUNGEN: ${OLY_SPIELER_BEZIEHUNGEN:-neu}
+      # lore-beziehungen (lib/resolve/lore-beziehungen-regel.ts): neue Spiele und laufende Spiele in Saison 1 bekommen die Beziehungen aus Chris' Geschichten (nur fehlende Eintraege). "alt" = ohne; "nachtragen" = auch aeltere Spiele.
+      OLY_LORE_BEZIEHUNGEN: ${OLY_LORE_BEZIEHUNGEN:-neu}
       # jury-regel (lib/resolve/jury-regel.ts): leer/"alt" = alte Jury mit drei Juroren (Standard bis zur Abnahme), "an" = fuenf Juroren, beste und schlechteste Note fallen weg (neue Spiele ab Saison 1, laufende ab dem naechsten Saisonwechsel). Rueckweg: wieder leer oder "alt".
       # SERVER-STANDARD seit 20.12. "an" (Chris 20.12.: fertige Regeln live einschalten); Rueckweg OLY_JURY=alt in deploy/hetzner/.env. Wirkt, sobald ein Motor den Stempel liest (Showcase-Jury S4, Eiskunstlauf).
       OLY_JURY: ${OLY_JURY:-an}
@@ -500,6 +502,8 @@ services:
       OLY_AUSLAND_GEHALT_WELT: ${OLY_AUSLAND_GEHALT_WELT:-}
       # karriere-ende (lib/resolve/karriere-ende.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KARRIERE_ENDE: ${OLY_KARRIERE_ENDE:-}
+      # KLUB_VERHAELTNIS (23.12.): leer = neue Spiele bekommen das Klub-Gedaechtnis; alt = aus (Rueckweg).
+      OLY_KLUB_VERHAELTNIS: ${OLY_KLUB_VERHAELTNIS:-}
       # verletzungs-folgen (lib/resolve/verletzungs-folgen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERLETZUNG_FOLGEN: ${OLY_VERLETZUNG_FOLGEN:-}
       # draft-gehalt-rahmen (lib/resolve/draft-gehalt-rahmen.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
@@ -698,6 +702,12 @@ services:
       OLY_STARTPLATZ_LIGA: ${OLY_STARTPLATZ_LIGA:-}
       # kadergeld-ohne-bau (lib/resolve/kadergeld-ohne-bau.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KADERGELD_OHNE_BAU: ${OLY_KADERGELD_OHNE_BAU:-}
+      # vertrags-mitte (lib/resolve/vertrags-mitte.ts): leer = "laufend" (auch laufende Spiele, Chris startet sein neues Spiel vor dem Merge), "alt" = Rueckweg.
+      OLY_VERTRAGS_MITTE: ${OLY_VERTRAGS_MITTE:-laufend}
+      # frueh-verlaengern (lib/resolve/frueh-verlaengern.ts): leer = "laufend" (auch laufende Spiele, Chris startet sein neues Spiel vor dem Merge), "alt" = Rueckweg.
+      OLY_FRUEH_VERLAENGERN: ${OLY_FRUEH_VERLAENGERN:-laufend}
+      # gehalt-aus-kasse (lib/resolve/gehalt-aus-kasse.ts): leer = "alle" (auch laufende Spiele, bleibt dann im Spielstand an), "neu" = nur neue Spiele, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GEHALT_AUS_KASSE: ${OLY_GEHALT_AUS_KASSE:-alle}
       # spannen-saat (lib/resolve/spannen-saat.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPANNEN_SAAT: ${OLY_SPANNEN_SAAT:-}
       # draft-gehalt-spanne (lib/resolve/draft-gehalt-spanne.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -712,6 +722,8 @@ services:
       OLY_VERLAENGERT_SPERRE: ${OLY_VERLAENGERT_SPERRE:-}
       # draft-laufzeit (lib/resolve/draft-laufzeit.ts): Vertragslaenge 1-5 im Startdraft, nur neue Spiele; "alt" = neue Spiele draften wieder mit 1 Saison.
       OLY_DRAFT_LAUFZEIT: ${OLY_DRAFT_LAUFZEIT:-}
+      # kapitaen-verletzt (lib/resolve/kapitaen-verletzt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KAPITAEN_VERLETZT: ${OLY_KAPITAEN_VERLETZT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

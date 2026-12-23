@@ -62,6 +62,13 @@ describe("entwicklungsplaetze: Kader aus Sicht der Regel", () => {
     expect(darfAufEntwicklungsplatz(voll, TEAM, "jung")).toBe(false);
   });
 
+  it("zugesagte Zugaenge zaehlen mit: ueber 16 gibt es auch fuer junge Spieler keinen Platz (Generalprobe 23.12.: 19 statt 18)", () => {
+    // Kader 15 plus eine bezahlte, noch nicht gebuchte Zusage: mit dem Kauf waeren es 17 > 14 + 2.
+    const gs = bauen([...alleAlt(NORMAL), { id: "j1", alter: 20, mw: 3 }], [{ id: "jung", alter: 21, mw: 5 }]);
+    expect(kaderVollFuerKauf(gs, TEAM, "jung", NORMAL + 1, NORMAL)).toBe(false);
+    expect(kaderVollFuerKauf(gs, TEAM, "jung", NORMAL + 2, NORMAL)).toBe(true);
+  });
+
   it("Rueckweg alt: keine Ausnahme, keine Entwicklungsplaetze", () => {
     const gs = bauen(alleAlt(NORMAL), [{ id: "jung", alter: 21, mw: 5 }], "alt");
     expect(entwicklungsKaderVon(gs, TEAM).plaetze).toBe(0);

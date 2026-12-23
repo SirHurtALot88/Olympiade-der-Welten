@@ -1325,31 +1325,52 @@ export function buildAiTeamManagementPreview(gameState: GameState, teamId: strin
   };
 }
 
+function buildLeagueTeamPreview(
+  gameState: GameState,
+  teamId: string,
+  calculatedEconomyByPlayerId: ReturnType<typeof buildCalculatedEconomyByPlayer>,
+): AiTeamManagementPreview | null {
+  const context = buildTeamContext(gameState, teamId, calculatedEconomyByPlayerId);
+  if (!context) return null;
+  const profile = buildProfile(gameState, context);
+  const budgetPlan = buildBudgetPlan(gameState, context);
+  const buildingPlan = buildBuildingPlan(gameState, context, budgetPlan, profile);
+  const trainingPlan = buildTrainingPlan(gameState, context, profile);
+  return {
+    teamId: context.team.teamId,
+    teamCode: context.team.shortCode,
+    teamName: context.team.name,
+    profile,
+    budgetPlan,
+    buildingPlan,
+    trainingPlan,
+    warnings: Array.from(new Set([...profile.warnings, ...budgetPlan.warnings, ...trainingPlan.warnings, ...buildingPlan.flatMap((row) => row.warnings)])),
+  };
+}
+
 export function buildAiLeagueManagementPreview(gameState: GameState): AiLeagueManagementPreview {
   const calculatedEconomyByPlayerId = buildCalculatedEconomyByPlayer(gameState);
   return {
     generatedAt: new Date().toISOString(),
     teams: gameState.teams
-      .map((team) => {
-        const context = buildTeamContext(gameState, team.teamId, calculatedEconomyByPlayerId);
-        if (!context) return null;
-        const profile = buildProfile(gameState, context);
-        const budgetPlan = buildBudgetPlan(gameState, context);
-        const buildingPlan = buildBuildingPlan(gameState, context, budgetPlan, profile);
-        const trainingPlan = buildTrainingPlan(gameState, context, profile);
-        return {
-          teamId: context.team.teamId,
-          teamCode: context.team.shortCode,
-          teamName: context.team.name,
-          profile,
-          budgetPlan,
-          buildingPlan,
-          trainingPlan,
-          warnings: Array.from(new Set([...profile.warnings, ...budgetPlan.warnings, ...trainingPlan.warnings, ...buildingPlan.flatMap((row) => row.warnings)])),
-        } satisfies AiTeamManagementPreview;
-      })
+      .map((team) => buildLeagueTeamPreview(gameState, team.teamId, calculatedEconomyByPlayerId))
       .filter((entry): entry is AiTeamManagementPreview => Boolean(entry)),
   };
+}
+
+/** Dieselbe Planung, aber mit Luft zwischen den Teams (Hintergrundrunde im Serverprozess). Liest nur, schreibt nichts. */
+export async function buildAiLeagueManagementPreviewMitLuft(
+  gameState: GameState,
+  nachTeam: () => Promise<void>,
+): Promise<AiLeagueManagementPreview> {
+  const calculatedEconomyByPlayerId = buildCalculatedEconomyByPlayer(gameState);
+  const teams: AiTeamManagementPreview[] = [];
+  for (const team of gameState.teams) {
+    const entry = buildLeagueTeamPreview(gameState, team.teamId, calculatedEconomyByPlayerId);
+    if (entry) teams.push(entry);
+    await nachTeam();
+  }
+  return { generatedAt: new Date().toISOString(), teams };
 }
 
 export function buildAiBuildingPlanPreview(gameState: GameState, teamId: string) {

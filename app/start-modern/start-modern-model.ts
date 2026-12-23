@@ -105,12 +105,12 @@ export function sortiereSpielstaende(saves: SaveSummary[], spalte: SpielstandSpa
   });
 }
 
-/** Marken je Spielstand (zweite Zeile unter dem Namen): Sandbox, Test Writes, Stable Testpoint, S1-Endstand, S2-Start. */
+/** Marken je Spielstand (zweite Zeile unter dem Namen): Testspiel, Stable Testpoint, S1-Endstand, S2-Start. */
 export function spielstandMarken(s: SaveSummary): Array<{ text: string; art: "a" | "b" | "" }> {
   const meta = s.scenarioMeta;
   const marken: Array<{ text: string; art: "a" | "b" | "" }> = [];
-  if (String(meta?.scenarioType ?? "").startsWith("sandbox")) marken.push({ text: "Sandbox", art: "a" });
-  if (meta?.allowTestWrites) marken.push({ text: "Test Writes", art: "a" });
+  // Eine Marke, in Spielersprache: die Schalter heißen intern Sandbox und Test-Schreibzugriffe.
+  if (String(meta?.scenarioType ?? "").startsWith("sandbox") || meta?.allowTestWrites) marken.push({ text: "Testspiel", art: "a" });
   if (meta?.isStableTestPoint) marken.push({ text: "Stable Testpoint", art: "b" });
   if (meta?.containsFinalStandings) marken.push({ text: "S1-Endstand", art: "" });
   if (meta?.containsSeasonHistory) marken.push({ text: "Saisonhistorie", art: "" });

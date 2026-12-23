@@ -1,5 +1,6 @@
 "use client";
 
+import { useKiRundeKurz } from "@/components/foundation/KiMittelrundeHinweis";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
@@ -32,7 +33,11 @@ type FoundationShellProps = {
   seasonLabel?: string | null;
   matchdayDisplayLabel?: string | null;
   currentMatchday?: number | null;
+  /** Spieltage der laufenden Saison laut Spielplan (Manager Mode 10, Battle Mode 20); ohne Angabe 20. */
+  spieltageGesamt?: number | null;
   headerActions?: ReactNode;
+  /** Laufender Hintergrund-Hinweis (z. B. KI-Runde): steht im Fluss der ersten Kopfzeile, zwischen Reitern und rechter Gruppe. */
+  bandHinweis?: ReactNode;
   breadcrumb?: ReactNode;
   /**
    * Name der aktiven Ansicht — wird als `<h1>` gerendert, nur fuer Screenreader sichtbar.
@@ -123,6 +128,7 @@ export default function FoundationShell({
   seasonLabel,
   matchdayDisplayLabel,
   currentMatchday,
+  spieltageGesamt,
   headerActions,
   breadcrumb,
   subNav,
@@ -138,6 +144,7 @@ export default function FoundationShell({
   onSearch,
   kasseLabel,
   kopfKennzahlen,
+  bandHinweis,
   onOpenSeason,
   teamCrest,
   teamName,
@@ -250,8 +257,10 @@ export default function FoundationShell({
     return () => beobachter.disconnect();
   }, []);
 
+  const kiRundeKurz = useKiRundeKurz();
   const spieltag = typeof currentMatchday === "number" && Number.isFinite(currentMatchday) ? currentMatchday : null;
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
+  const spieltageDerSaison = spieltageGesamt && spieltageGesamt > 0 ? spieltageGesamt : SAISON_SPIELTAGE;
 
   return (
     <FoundationBandSlotProvider>
@@ -299,6 +308,7 @@ export default function FoundationShell({
           <div key={activeView} className="foundation-shell-breadcrumb-slot fb-ort">{breadcrumb}</div>
           {subNav && subNavUnten ? <span className="fb-umbruch" aria-hidden="true" /> : null}
           {subNav ? <div className={`fb-reiter${subNavUnten ? " is-unten" : ""}`}>{subNav}</div> : null}
+          {bandHinweis}
           <div className="foundation-shell-header-actions fb-rechts">
             {/* Wechselnde Zusätze stehen VOR den festen Teilen: Teamwerte, Saison, Suche und Weiter-Knopf bleiben so auf jeder Seite an derselben Stelle. */}
             {nurAnsicht ? (
@@ -317,11 +327,14 @@ export default function FoundationShell({
                 title={`${seasonContextLabel} — zum Spielplan`}
                 onClick={onOpenSeason}
               >
-                <small>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</small>
+                {kiRundeKurz ? (
+                  <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
+                ) : null}
                 <span className="fb-saison-stand">
-                  {spieltag != null ? <b>{spieltag} / {SAISON_SPIELTAGE}</b> : null}
+                  {spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
                   <span className="fb-striche" aria-hidden="true">
-                    {Array.from({ length: SAISON_SPIELTAGE }, (_, index) => (
+                    {Array.from({ length: spieltageDerSaison }, (_, index) => (
                       <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
                     ))}
                   </span>

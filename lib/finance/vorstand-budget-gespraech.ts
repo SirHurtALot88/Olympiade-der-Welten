@@ -16,6 +16,7 @@
  * (GameState rein, GameState raus); persistiert wird in `app/api/finance/vorstand/route.ts` hinter `authorizeServerRoomWrite`.
  */
 
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
@@ -1017,6 +1018,11 @@ export function teamsOhneVereinbarung(gameState: GameState): string[] {
  * verhandeln, bleiben offen — auf sie wartet der Draft. Idempotent. Ab Saison 2 fuehrt dieselbe Funktion im Fenster (`vorschlagFuerAbwesende`).
  */
 export function fuehreKiBudgetGespraecheAus(gameState: GameState): GameState {
+  // Rechen-Merker: je Gespraech fragt die Budgetrechnung dieselben teuren Summen mehrfach (Gehalt aus der Kasse); jeder Schritt erzeugt ein neues Objekt.
+  return mitRechenMerker(() => fuehreGespraeche(gameState));
+}
+
+function fuehreGespraeche(gameState: GameState): GameState {
   if (!toepfeAbSaison1(gameState)) return gameState;
   let gs = gameState;
   const einstellungen = buildTeamControlSettingsMap(gs.teams, gs.seasonState.teamControlSettings);

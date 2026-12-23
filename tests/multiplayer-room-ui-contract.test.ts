@@ -72,7 +72,7 @@ describe("online multiplayer room UI contract", () => {
     expect(flowSocketActionsText).toContain("startRoom");
     expect(flowSocketActionsText).toContain("setReadyState");
     expect(flowText).toContain("Warten auf");
-    expect(flowText).toContain("AI Teams vorbereiten");
+    expect(flowText).toContain("KI-Teams vorbereiten");
     expect(flowText).toContain("host_only");
     expect(flowText).toContain("sandbox_override_available");
     expect(flowText).toContain("targetView: \"lineup\"");

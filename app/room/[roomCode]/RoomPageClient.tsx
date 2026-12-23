@@ -256,7 +256,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   // rather than creating a fresh one - surface that to the host in the lobby.
   const hasExistingRealSave = Boolean(state && !isSandboxRoomSave(state.multiplayerRoom.saveId));
   // In the lobby the host's start action still creates/binds the real save, so relabel the
-  // generic flow CTA ("Room starten") to the clearer "Spiel starten".
+  // generic flow CTA to the clearer "Spiel starten".
   const roomFlowButtonLabel =
     isLobby && roomFlowButton?.isHostAction && roomFlowButton?.canClick ? "Spiel starten" : roomFlowButton?.label ?? "Lädt ...";
 
@@ -284,6 +284,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   }
   // Teams des Raums: die Besitzliste des Servers (Liga-Format 40: 40 Teams), vor dem ersten Stand die 32 bisherigen.
   const raumTeamIds: readonly string[] = state && state.teamOwnership.length > 0 ? state.teamOwnership.map((entry) => entry.teamId) : ONLINE_ROOM_TEAM_IDS;
+  const raumTeamAnzahl = raumTeamIds.length;
   const pickerChrisTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "chris");
   const pickerFrankyTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "franky");
 
@@ -312,17 +313,21 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const [hinweisRaum, setHinweisRaum] = useState<string | null>(null);
   const frischerRaumSave = state != null && isSandboxRoomSave(state.multiplayerRoom.saveId);
   useEffect(() => {
-    if (!frischerRaumSave || regelstand) return undefined;
+    // 23.12.: auch ein Raum mit vorhandenem Spielstand braucht die Vorschau, sobald er mehr als die 32 bisherigen Klubs hat,
+    // sonst fehlen die acht neuen in der Zuordnung („32 Klubs“ bei 40 Teams).
+    const fehlenKlubs = !vorschauTeams && raumTeamAnzahl > ONLINE_ROOM_TEAM_IDS.length;
+    if (frischerRaumSave ? regelstand : !fehlenKlubs) return undefined;
     let cancelled = false;
     fetch("/api/new-game", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ presetId: "online_4v4", gameMode: "manager", dryRun: true }),
+      body: JSON.stringify({ presetId: "online_4v4", gameMode: "battle", dryRun: true }),
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload: { preview?: { regelstand?: Regelstand; teams?: Array<{ teamId: string; name: string; budget: number; startkasse?: number }> } } | null) => {
         if (!cancelled && payload?.preview?.teams?.length) setVorschauTeams(payload.preview.teams);
-        if (!cancelled && payload?.preview?.regelstand) setRegelstand(payload.preview.regelstand);
+        // Der Regelstand beschreibt ein NEUES Spiel; fuer einen vorhandenen Spielstand gilt er nicht.
+        if (!cancelled && frischerRaumSave && payload?.preview?.regelstand) setRegelstand(payload.preview.regelstand);
       })
       .catch(() => {
         /* Der Regelstand ist nur Anzeige. */
@@ -330,7 +335,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     return () => {
       cancelled = true;
     };
-  }, [frischerRaumSave, regelstand]);
+  }, [frischerRaumSave, regelstand, raumTeamAnzahl, vorschauTeams]);
   const raumKlubs: KlubKachel[] = useMemo(
     () =>
       (vorschauTeams ?? (olyTeams as Array<{ teamId: string; name: string; budget: number; startkasse?: number }>).filter((t) => (ONLINE_ROOM_TEAM_IDS as readonly string[]).includes(t.teamId)))

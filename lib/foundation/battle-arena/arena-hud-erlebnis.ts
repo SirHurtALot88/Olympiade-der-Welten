@@ -469,7 +469,7 @@ export function eignungsRang(eignung: number, gruppe: readonly number[]): number
  */
 export function erwartungsHinweis(input: {
   eignung: number | null;
-  nebel: { von: number; bis: number; exakt: boolean } | null;
+  nebel: { von: number; bis: number; exakt: boolean; ausScouting?: boolean } | null;
   gruppe: readonly number[];
   erwartung: number;
   erwartungSpanne: [number, number] | null;
@@ -478,7 +478,7 @@ export function erwartungsHinweis(input: {
   if (input.eignung == null || !input.nebel) return `Eignung unbekannt → mittlere Erwartung ${pp(input.erwartung)} PP`;
   if (!input.nebel.exakt) {
     const sp = input.erwartungSpanne;
-    return `Eignung ${input.nebel.von}–${input.nebel.bis} (nicht gescoutet) → üblich ${sp ? spanneText(sp) : pp(input.erwartung)} PP`;
+    return `Eignung ${input.nebel.von}–${input.nebel.bis} (${input.nebel.ausScouting ? "dein Scouting" : "nicht gescoutet"}) → üblich ${sp ? spanneText(sp) : pp(input.erwartung)} PP`;
   }
   const rang = eignungsRang(input.eignung, input.gruppe);
   const mind = input.erwartung <= HUD_ERWARTUNG_MINDEST_PP + 1e-9 ? " (Untergrenze)" : "";
@@ -628,10 +628,14 @@ export function erwartungImNebel(
   eignung: number | null,
   stufe: NebelStufeHud,
   erwartungFuer: (eignung: number | null) => HudErwartung,
-): { erwartung: HudErwartung; spanne: [number, number] | null; nebel: ReturnType<typeof eignungImNebel> | null } {
-  if (eignung == null || !Number.isFinite(eignung)) return { erwartung: erwartungFuer(null), spanne: null, nebel: null };
-  const nebel = eignungImNebel(eignung, stufe);
-  if (nebel.exakt) return { erwartung: erwartungFuer(eignung), spanne: null, nebel };
+  /** Spannen-Spiel: die Disziplin-Spanne aus dem Scouting (wie im Profil) ersetzt die Stufen-Rundung. */
+  scoutSpanne: { von: number; bis: number } | null = null,
+): { erwartung: HudErwartung; spanne: [number, number] | null; nebel: (ReturnType<typeof eignungImNebel> & { ausScouting?: boolean }) | null } {
+  if (!scoutSpanne && (eignung == null || !Number.isFinite(eignung))) return { erwartung: erwartungFuer(null), spanne: null, nebel: null };
+  const nebel = scoutSpanne
+    ? { von: scoutSpanne.von, bis: scoutSpanne.bis, mitte: (scoutSpanne.von + scoutSpanne.bis) / 2, exakt: scoutSpanne.von === scoutSpanne.bis, ausScouting: true }
+    : eignungImNebel(eignung as number, stufe);
+  if (nebel.exakt) return { erwartung: erwartungFuer(scoutSpanne ? nebel.mitte : eignung), spanne: null, nebel };
   return { erwartung: erwartungFuer(nebel.mitte), spanne: [erwartungFuer(nebel.von).pp, erwartungFuer(nebel.bis).pp], nebel };
 }
 

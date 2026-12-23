@@ -58,7 +58,7 @@
 
 .spl-tag { display: inline-flex; align-items: center; gap: 0.3em; height: 1.55em; padding: 0 0.55em; border-radius: 0.3em; border: 1px solid var(--bc-linie-2); font-size: 0.7em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--bc-leise); background: rgba(255, 255, 255, 0.03); white-space: nowrap; }
 .spl-tag.go { color: var(--bc-gold); border-color: rgba(240, 195, 90, 0.5); background: rgba(240, 195, 90, 0.08); }
-.spl-tag.g { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.45); }
+.spl-tag.g { color: var(--drei-punkte); border-color: color-mix(in srgb, var(--drei-punkte) 45%, transparent); }
 .spl-tag.w { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.45); }
 .spl-tag.modus.m-team { color: #9fe0f0; border-color: rgba(69, 176, 201, 0.6); background: rgba(69, 176, 201, 0.14); }
 .spl-tag.modus.m-solo { color: #d3c1ff; border-color: rgba(172, 138, 242, 0.6); background: rgba(172, 138, 242, 0.14); }
@@ -75,12 +75,16 @@
 .spl-knopf.haupt:hover { filter: brightness(1.08); }
 
 /* Disziplin-Marke: Achsenfarbe als Unterkante */
-.spl-dt { display: inline-flex; align-items: center; justify-content: center; gap: 0.25em; height: 1.35em; padding: 0 0.35em; border-radius: 0.25em; background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-bottom: 0.16em solid var(--ac, var(--bc-linie)); font-size: 0.68em; font-weight: 700; letter-spacing: 0.04em; color: var(--bc-tinte); min-width: 0; white-space: nowrap; }
+/* Disziplin-Schildchen: Schrift, Rand und Unterstrich immer in der Bereichsfarbe (Chris 23.12.). */
+.spl-dt[class*="a-"] { border-color: color-mix(in srgb, var(--ac) 55%, transparent); border-bottom-color: var(--ac); }
+.spl-dt { display: inline-flex; align-items: center; justify-content: center; gap: 0.25em; height: 1.35em; padding: 0 0.35em; border-radius: 0.25em; background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-bottom: 0.16em solid var(--ac, var(--bc-linie)); font-size: 0.68em; font-weight: 700; letter-spacing: 0.04em; color: var(--ac, var(--bc-tinte)); min-width: 0; white-space: nowrap; }
 .spl-dt.pod { background: rgba(255, 255, 255, 0.12); }
-/* 5 oder 6 Plätze: Sieg bringt 3 Punkte (13.12.), grün markiert */
-.spl-dt.gross { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.55); background: rgba(98, 211, 148, 0.1); }
-.spl-dk .txt small .gross { color: var(--bc-gut); font-weight: 700; }
+/* 5 oder 6 Plätze: Sieg bringt 3 Punkte (13.12.), Zeichen in Gold (23.12.) */
+.spl-dk .txt small .gross { color: var(--drei-punkte); font-weight: 700; }
 .spl-dt small { font-size: 0.85em; color: var(--bc-leise); font-weight: 600; }
+/* 3 Punkte: goldene Platzzahl; wo keine Zahl steht, ein kleines „3P“. */
+.spl-dt.gross small { color: var(--drei-punkte); font-weight: 700; }
+.spl-dt.gross:not(:has(small))::after { content: "3P"; font-size: 0.72em; color: var(--drei-punkte); }
 
 /* ---------- Filterleiste (sitzt in der Kopfzeile; in der Ansicht Disziplinen noch als eigene Leiste) ---------- */
 .spl-fbar { flex: none; flex-direction: row; align-items: center; gap: 0.6em; padding: 0.4em 0.8em; white-space: nowrap; overflow: hidden; }
@@ -118,12 +122,13 @@
 .spl-saison .spl-pk { min-height: 2.6em; height: 2.6em; padding: 0 0.9em; gap: 0.6em; }
 .spl-saison .spl-tag { font-size: 0.7em; height: 1.85em; padding: 0 0.6em; }
 .spl-saison .spl-tag.kn { border-color: var(--bc-acht); color: var(--bc-acht); background: rgba(243, 181, 74, 0.1); }
-.spl-saison .spl-tag.g { border-color: var(--bc-gut); color: var(--bc-gut); background: rgba(98, 211, 148, 0.1); }
+.spl-saison .spl-tag.g { border-color: var(--drei-punkte); color: var(--drei-punkte); background: color-mix(in srgb, var(--drei-punkte) 10%, transparent); }
 .spl-saison .spl-tag.w { border-color: var(--bc-warn); color: var(--bc-warn); }
 .spl-saison .spl-dt { font-size: 0.78em; height: 1.5em; padding: 0 0.35em 0 0.25em; }
-.spl-saison .spl-dt.e2 { background: rgba(98, 211, 148, 0.2); border-color: rgba(98, 211, 148, 0.5); border-bottom-color: var(--bc-gut); color: var(--bc-tinte); }
-.spl-saison .spl-dt.e1 { background: rgba(243, 181, 74, 0.16); border-color: rgba(243, 181, 74, 0.45); border-bottom-color: var(--bc-acht); color: var(--bc-tinte); }
-.spl-saison .spl-dt.e0 { background: rgba(255, 96, 88, 0.16); border-color: rgba(255, 96, 88, 0.4); border-bottom-color: var(--bc-warn); color: var(--bc-tinte); }
+/* Ausgang einer gewerteten Zeile nur als Hintergrund; Schrift und Rand bleiben in der Bereichsfarbe. */
+.spl-saison .spl-dt.e2 { background: rgba(98, 211, 148, 0.26); }
+.spl-saison .spl-dt.e1 { background: rgba(243, 181, 74, 0.22); }
+.spl-saison .spl-dt.e0 { background: rgba(255, 96, 88, 0.22); }
 /* Tooltips: nichts abschneiden. Links die Karte der Spieltage, rechts die Lage, unten die Listen. */
 .spl-saison .spl-weg [data-bc-tip]:hover::after, .spl-saison .spl-weg [data-bc-tip]:focus-visible::after { left: 0; transform: none; }
 .spl-saison .spl-lage [data-bc-tip]:hover::after, .spl-saison .spl-lage [data-bc-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
@@ -398,7 +403,7 @@
 .spl-leer .spl-knopf.haupt { flex: none; }
 
 /* FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): Variante = Gold, Standard leise. */
-.spl-dt.fv { border-color: var(--bc-gold); box-shadow: inset 0 0 0 1px rgba(240, 195, 90, 0.35); }
+.spl-dt.fv { box-shadow: inset 0 0 0 1px rgba(240, 195, 90, 0.35); }
 .spl-stk .fvz { display: flex; gap: 0.16em; }
 .spl-stk .fvz i { flex: 1; min-width: 0; font-style: normal; font-size: 0.56em; font-weight: 700; letter-spacing: 0.02em; text-align: center; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spl-stk .fvz i.v { color: var(--bc-gold); }
@@ -414,12 +419,12 @@
 .spl-pm.k { padding: 0 0.2em; margin-left: 0.1em; }
 .spl-pm .spl-podz, .spl-tag.pod .spl-podz { width: 0.95em; height: 0.95em; fill: currentColor; flex: none; }
 .spl-pm.alle { background: transparent; color: var(--bc-creme); box-shadow: inset 0 0 0 1.5px var(--bc-creme); }
-/* Die Marke selbst: Vierergruppe = cremefarben gefuellt (ausser in einer gewerteten Zeile, dort traegt sie die Ergebnisfarbe), alle Teams = cremefarbener Rahmen. */
-.spl-dt.pod { border-color: rgba(244, 230, 196, 0.5); background: rgba(244, 230, 196, 0.1); }
-.spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) { background: var(--bc-creme); border-color: var(--bc-creme); border-bottom-color: var(--ac, var(--bc-creme)); color: #17120a; }
+/* Die Marke selbst: Vierergruppe = cremefarben gefuellt mit Rahmen in Bereichsfarbe, 23.12. (ausser in einer gewerteten Zeile, dort traegt sie die Ergebnisfarbe), alle Teams = cremefarbener Rahmen. */
+.spl-dt.pod { background: rgba(244, 230, 196, 0.1); }
+.spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) { background: var(--bc-creme); border-color: var(--ac, var(--bc-creme)); color: #17120a; }
 .spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) small { color: #5a4f38; }
 .spl-dt.pod.vier:not(.e0):not(.e1):not(.e2) .spl-pm { background: #17120a; color: var(--bc-creme); }
-.spl-dt.pod.alle { border-color: var(--bc-creme); box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.55); }
+.spl-dt.pod.alle { box-shadow: inset 0 0 0 1px rgba(244, 230, 196, 0.55); }
 .spl-tag.pod { color: #17120a; background: var(--bc-creme); border-color: var(--bc-creme); }
 .spl-tag.pod.alle { color: var(--bc-creme); background: rgba(244, 230, 196, 0.1); border-color: var(--bc-creme); }
 .spl-tag.pod .spl-podz { width: 1.05em; height: 1.05em; }

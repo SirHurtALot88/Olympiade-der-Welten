@@ -313,6 +313,28 @@ export type AiPreseasonAutomationRunRecord = {
   fenster?: "mitte";
 };
 
+/** Abschnitte der KI-Einkaufsrunde zur Saisonmitte, die nach einem Neustart nicht noch einmal laufen (`lib/ai/ki-mittelrunde.ts`). */
+export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde";
+
+/** Stand der KI-Einkaufsrunde zur Saisonmitte im Spielstand: ueberlebt einen Server-Neustart mitten im Lauf. */
+export type KiMittelRunde = {
+  seasonId: string;
+  status: "offen" | "fertig";
+  /** ISO-Zeit, ab der die Runde offen ist (Spieltagsabschluss). */
+  seit: string;
+  /** Wie oft die Runde begonnen wurde. */
+  versuche: number;
+  fertigePhasen: KiMittelRundenPhase[];
+  kaeufe: number;
+  verkaeufe: number;
+  /** Nach zu vielen gescheiterten Anlaeufen nicht mehr versucht. */
+  aufgegeben?: boolean;
+  /** Zaehlt jede gebuchte Stufe der Runde: ein Browser-Stand mit anderem Wert kennt die Kaeufe noch nicht (PUT in `singleplayer-state`). */
+  stand?: number;
+  /** Teams, deren Manager-Aktionen (Gebaeude, Training) schon gebucht sind; sie laufen beim Nachholen nicht noch einmal. */
+  managerTeams?: string[];
+};
+
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";
 
 export type PlayerMoraleContractIntent =
@@ -5355,6 +5377,8 @@ export type SeasonState = {
   teamControlSettings?: Record<string, TeamControlSettings>;
   teamStrategyProfiles?: Record<string, TeamStrategyProfile>;
   aiPreseasonAutomationRuns?: Record<string, AiPreseasonAutomationRunRecord>;
+  /** KI-Einkaufsrunde zur Saisonmitte, offen oder fertig. Schreibt nur der Server. */
+  kiMittelRunde?: KiMittelRunde;
   teamFacilities?: Record<string, TeamFacilityCollection>;
   /**
    * GELIEHENE GEBÄUDE aus laufenden Sponsorvertraegen, je Team. Sie liegen NEBEN dem eigenen
@@ -5497,6 +5521,17 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERTRAGS_MITTE (23.12., lib/resolve/vertrags-mitte.ts): KI entscheidet Vertraege bis zur Saisonmitte; nur neue Spiele. */
+  /** VERTRAGS_MITTE: wen ein KI-Klub diese Saison nicht verlaengern will; steht auf der Transferliste (lib/contracts/vertrags-mitte-merker.ts). */
+  vertragsMitteAbgabe?: {
+    seasonId: string;
+    liste: Array<{ teamId: string; playerId: string; rang: number; grund: string | null; willVerlaengern: boolean; neuesGehalt: number | null }>;
+  } | null;
+  vertragsMitte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** FRUEH_VERLAENGERN (23.12., lib/resolve/frueh-verlaengern.ts): vorzeitig verlaengern bei jeder Restlaufzeit; nur neue Spiele. */
+  fruehVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** GEHALT_AUS_KASSE (23.12., lib/resolve/gehalt-aus-kasse.ts): Wechselliste der laufenden Saison. `seit`: wann die Regel in einem laufenden Spiel eingeschaltet wurde. */
+  gehaltAusKasse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; seit?: string } | null;
   /** DRAFT_LAUFZEIT (23.12., lib/resolve/draft-laufzeit.ts): Wechselliste der laufenden Saison. */
   draftLaufzeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_GEHALT_SPANNE (23.12., lib/resolve/draft-gehalt-spanne.ts): Wechselliste der laufenden Saison. */
@@ -5562,6 +5597,8 @@ export type SeasonState = {
   geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
   mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAPITAEN_VERLETZT (22.12., lib/resolve/kapitaen-verletzt.ts): Wechselliste der laufenden Saison. */
+  kapitaenVerletzt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAUF_ZUSAGE (22.12., lib/resolve/kauf-zusage.ts): Wechselliste der laufenden Saison. */
   kaufZusage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_FEHLKAUF (22.12., lib/resolve/ki-fehlkauf.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
@@ -6075,10 +6112,16 @@ export type SeasonState = {
    * Rueckweg OLY_SPIELER_BEZIEHUNGEN=alt, Notbremse aus-sofort.
    */
   spielerBeziehungenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_VERHAELTNIS (23.12., lib/resolve/klub-verhaeltnis.ts): Wechselliste der laufenden Saison; nur neue Spiele. `aus` = Server-Rueckweg, Anzeige aus. */
+  klubVerhaeltnis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; aus?: boolean } | null;
+  /** KLUB-BUCH (23.12., lib/klub/klub-buch.ts): Verhaeltnis Spieler zu Klubs mit Tagebuch. Nur mit Stempel `klubVerhaeltnis`, keine Wirkung auf Geld. */
+  klubBuch?: import("@/lib/klub/klub-buch").KlubBuch | null;
   /**
    * SPIELER-BEZIEHUNGEN (15.12., lib/beziehungen/spieler-beziehungen.ts): gerichtete Beziehung je Spielerpaar, -100..+100 aus laufendem Anteil und Narbe,
    * hoechstens 8 je Spieler. Nicht zu verwechseln mit `playerRelationshipEvents` (Spieler <-> Verein). Nur gebucht, wenn die Regel gilt; B1 ohne Wirkung.
    */
+  /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
+  loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;

@@ -12,6 +12,7 @@
  * MEDAILLEN, MEDAILLENSPIEGEL und die lange Team-Historie baut ein anderer Auftrag (Branch claude/awards-historie-bau-29-11): sie
  * haengen an `TeamProfilAwardsPlatz` (eigene Datei, eigener Rasterplatz `tsp-awards`), dieses Teil bleibt davon unberuehrt.
  */
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import { kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNG_VON, type KapitaensProfil } from "@/lib/morale/kapitaens-profil-rechner";
 import { kapitaensTitel } from "@/lib/morale/kapitaens-sprache";
@@ -465,7 +466,7 @@ export default function TeamProfil({
                   <dt>Hochrechnung der Saison</dt>
                   <dd className="bc-t">
                     {de(sponsor.vertrag.hochrechnung.saison)} C
-                    <small> · {de(gehaltJeSpieltag(sponsor.vertrag.hochrechnung.saison) ?? 0, 2)} je ST</small>
+                    <small> · {de(gehaltJeSpieltag(sponsor.vertrag.hochrechnung.saison) ?? 0, 2)} <JeSpieltag /></small>
                   </dd>
                 </div>
                 <div>

@@ -9,6 +9,8 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
+import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
@@ -293,7 +295,7 @@ export default function TeamVertraege({
                         (eigenesTeam ? z.gehalt : z.gehaltRoh) != null ? (
                           <span className="tsv-geh">
                             <b>{de((eigenesTeam ? z.gehalt : z.gehaltRoh) as number)}</b>
-                            <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} je ST</small>
+                            <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} <JeSpieltag /></small>
                           </span>
                         ) : (
                           "—"
@@ -302,7 +304,7 @@ export default function TeamVertraege({
                         <span className="tsv-geh" title="Nicht gescoutet: Gehalt nur als Stufe zu 4 C je Saison">
                           <b className="tsv-stufe">{formatSpanne(gehaltsStufe4(z.gehaltRoh))}</b>
                           <small>
-                            {de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).von) ?? 0, 2)}–{de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).bis) ?? 0, 2)} je ST
+                            {de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).von) ?? 0, 2)}–{de(gehaltJeSpieltag(gehaltsStufe4(z.gehaltRoh).bis) ?? 0, 2)} <JeSpieltag />
                           </small>
                         </span>
                       ) : (
@@ -382,7 +384,7 @@ export default function TeamVertraege({
             onNein={() => setRueckfrage(null)}
           />
         ) : null}
-        <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
+        <footer className="tsv-fuss">Verlängern führt in die Verhandlung{fruehVerlaengernAktivFuer(gameState) ? "" : " (nur im letzten Vertragsjahr)"} · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 
       <aside className="tsv-seite">

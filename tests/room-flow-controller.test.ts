@@ -74,7 +74,7 @@ describe("room flow controller", () => {
      * ist der Deadlock nur umbenannt.
      */
     const chrisKnopfVorher = describeRoomFlowButton({ state: joined.room.state, participantId: chris.participantId });
-    expect(chrisKnopfVorher.label).toBe("Ready: Room bereit machen");
+    expect(chrisKnopfVorher.label).toBe("Bereit melden: Raum bereit machen");
     expect(chrisKnopfVorher.canClick).toBe(true);
     expect(chrisKnopfVorher.action).toBe("set_ready");
     // Franky sieht ebenfalls seinen eigenen Bereit-Knopf, nicht „Warten auf Host".
@@ -98,7 +98,7 @@ describe("room flow controller", () => {
     expect(started.room.state.roomFlowState.canHostAdvance).toBe(false);
 
     const trainingButton = describeRoomFlowButton({ state: started.room.state, participantId: chris.participantId });
-    expect(trainingButton.label).toBe("AI Teams vorbereiten");
+    expect(trainingButton.label).toBe("KI-Teams vorbereiten");
     expect(trainingButton.canClick).toBe(true);
 
     const aiPrepared = runRoomAiAutoStep(started.room.roomCode, created.seat.seatToken);

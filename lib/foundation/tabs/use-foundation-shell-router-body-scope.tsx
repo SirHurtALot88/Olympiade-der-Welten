@@ -1391,6 +1391,13 @@ export function useFoundationShellRouterBodyScope({
     setAdminBalancingMessage(null);
   }
 
+  // Beim allerersten Rendern laufen Effekte (z. B. „team_confirm“ automatisch abschliessen) noch vor dem
+  // `setRoomContext`-Mount-Effekt. Ohne diesen Rueckfall auf die URL ging der Schreibvorgang eines
+  // Raum-Teilnehmers ohne Sitz-Angaben raus (401, danach „Save-Konflikt“ durch den Ganz-Stand-PUT).
+  function raumKontextJetzt() {
+    return roomContext ?? readFoundationRoomContextFromLocation();
+  }
+
   function withRoomBody<T extends Record<string, unknown>>(body: T) {
     const targetTeamId = typeof body.teamId === "string" ? body.teamId : selectedTeamId;
     const targetControl = targetTeamId
@@ -1408,7 +1415,7 @@ export function useFoundationShellRouterBodyScope({
         activeManagerTeamId: targetTeamId || selectedTeamId,
         controlMode: targetControl?.controlMode ?? null,
       },
-      roomContext,
+      raumKontextJetzt(),
     );
   }
 
@@ -2246,6 +2253,8 @@ export function useFoundationShellRouterBodyScope({
   // Ziel-Disziplin + Weg (Entwicklung, Plan-Editor) laufen durch DIESELBE Sammel-Schleuse wie die Modi,
   // damit ein „Plan übernehmen" mit Modus- UND Zieländerungen genau einmal aus dem aktuellen Stand baut.
   const pendingTrainingsZieleRef = useRef<Map<string, { disziplinId: string; weg: number } | null>>(new Map());
+  // Antwort auf einen Trainingswunsch (23.12.): die Marke geht mit derselben Speicherung raus, sonst überschreibt die eine die andere.
+  const pendingInboxMarkenRef = useRef<Array<{ teamId: string; id: string }>>([]);
 
   async function persistPlayerTrainingsZielInRoom(
     playerId: string,
@@ -2314,6 +2323,8 @@ export function useFoundationShellRouterBodyScope({
     }
     pendingTrainingModesRef.current = new Map();
     pendingTrainingsZieleRef.current = new Map();
+    const inboxMarken = pendingInboxMarkenRef.current;
+    pendingInboxMarkenRef.current = [];
 
     // In einem Online-Room ist der Ganz-Stand-PUT gesperrt (409
     // room_save_generic_write_forbidden); jede gesammelte Änderung geht stattdessen
@@ -2328,6 +2339,7 @@ export function useFoundationShellRouterBodyScope({
         const pendingTeamId = gameState.rosters.find((entry) => entry.playerId === pendingPlayerId)?.teamId ?? null;
         await persistPlayerTrainingsZielInRoom(pendingPlayerId, pendingZiel, pendingTeamId);
       }
+      for (const marke of inboxMarken) await markiereInboxGelesen(marke.teamId, [marke.id], true);
       return;
     }
 
@@ -2365,13 +2377,14 @@ export function useFoundationShellRouterBodyScope({
           }
         : gameState.seasonState,
     };
+    const stand = inboxMarken.reduce((s, marke) => mitInboxMarke(s, marke), nextGameState);
 
-    setGameState(nextGameState);
+    setGameState(stand);
     for (const playerId of new Set([...changes.keys(), ...zielChanges.keys()])) {
-      void refreshOpenPlayerProfileAfterTrainingChange(nextGameState, playerId);
+      void refreshOpenPlayerProfileAfterTrainingChange(stand, playerId);
     }
     try {
-      await persistLocalGameStateImmediately(nextGameState);
+      await persistLocalGameStateImmediately(stand);
     } catch (error) {
       setFoundationActionFeedback({
         tone: "warning",
@@ -2381,11 +2394,17 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
-  function setPlayerTrainingMode(playerId: string, mode: TrainingModeDraft) {
+  function mitInboxMarke(stand: GameState, marke: { teamId: string; id: string }): GameState {
+    const besitzer = inboxBesitzerFuerTeam(stand, marke.teamId);
+    return besitzer ? setzeInboxGelesen(stand, besitzer, [marke.id], true) : stand;
+  }
+
+  function setPlayerTrainingMode(playerId: string, mode: TrainingModeDraft, inboxMarke?: { teamId: string; id: string }) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
       return;
     }
+    if (inboxMarke) pendingInboxMarkenRef.current.push(inboxMarke);
 
     // T-009: Kein Season-Phasen-Lock mehr für Trainingsintensität — Training
     // bleibt für das eigene (steuerbare) Team immer einstellbar. Siehe
@@ -4924,12 +4943,15 @@ export function useFoundationShellRouterBodyScope({
       // die Versuchsgrenze erreicht ist -- ein echt haengender Vorlauf ist serverseitig durch B1
       // (genau eine automatische Wiederholung) und B2 (Gesamt-Timeout) begrenzt, diese Schranke
       // hier ist nur die Client-Entsprechung, damit die Seite nicht ebenfalls endlos pollt).
-      const vorlaufLaeuftNoch = blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
+      const kiHandeltNoch = blockers.includes("ki_mittelrunde_laeuft");
+      const vorlaufLaeuftNoch = kiHandeltNoch || blockers.includes("arena_vorlauf_laeuft") || blockers.includes("arena_eingabe_divergenz");
       if (vorlaufLaeuftNoch && pollVersuch < ARENA_VORLAUF_POLL_MAX_VERSUCHE) {
         setFoundationActionFeedback({
           tone: "info",
-          title: "Arena-Duelle werden ausgetragen …",
-          detail: "Die Punkte werden automatisch gebucht, sobald der Vorlauf fertig ist.",
+          title: kiHandeltNoch ? "KI-Klubs handeln noch …" : "Arena-Duelle werden ausgetragen …",
+          detail: kiHandeltNoch
+            ? "Das Transferfenster zur Saisonmitte wird abgeschlossen, danach werden die Punkte automatisch gebucht."
+            : "Die Punkte werden automatisch gebucht, sobald der Vorlauf fertig ist.",
         });
         await new Promise((resolve) => setTimeout(resolve, ARENA_VORLAUF_POLL_INTERVAL_MS));
         return commitArenaDiscipline(side, shownPreview, optionen, pollVersuch + 1);
@@ -7595,7 +7617,7 @@ export function useFoundationShellRouterBodyScope({
         ...current.seasonState,
         newGameFlow: applyNewGameFlowStepUpdate({
           previous: current.seasonState.newGameFlow,
-          participantId: roomContext?.participantId ?? null,
+          participantId: raumKontextJetzt()?.participantId ?? null,
           stepId,
           status,
           selectedTeamId,

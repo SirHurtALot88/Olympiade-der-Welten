@@ -13,7 +13,7 @@ import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
-import { f1, OvrPaar, Portrait } from "./tue-bausteine";
+import { f1, OvrWert, Portrait } from "./tue-bausteine";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
 
 const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> =
@@ -116,11 +116,13 @@ export default function TeamKaderDisziplinen({
           <div className="tue-kd__kopf" role="row">
             <span className="tue-kd__links">
               {th("name", "Spieler", "Name", true)}
-              {th(
-                "ovr",
-                "OVR Liga",
-                "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga. Grau dahinter: OVR Welt (W), gemessen an allen Spielern im Spiel",
-              )}
+              {kd.zeilen.some((z) => z.ovrText != null)
+                ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
+                : th(
+                    "ovr",
+                    "OVR Liga",
+                    "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.",
+                  )}
             </span>
             {gruppen.flatMap((g) =>
               g.spalten.map((s) => {
@@ -170,7 +172,7 @@ export default function TeamKaderDisziplinen({
                     klasse={z.className}
                   />
                   <b>{z.name}</b>
-<OvrPaar ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} />
+<OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={kd.ovrSicht} text={z.ovrText} />
                 </span>
                 {kd.spalten.map((s) => {
                   const w = z.pp[s.id];

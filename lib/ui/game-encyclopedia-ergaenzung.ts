@@ -147,8 +147,8 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Läuft ein Vertrag aus, geht der Spieler ablösefrei, du bekommst dafür nichts.",
     meaning:
-      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür, auch nicht beim ersten Vertrag aus dem Draft. In älteren Spielständen bringt nur dieser noch seinen Wert. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher.",
-    factors: ["Laufzeit 1 bis 5 Saisons", "kein vorzeitiges Verlängern"],
+      "Wenn die Laufzeit endet, verlässt der Spieler dein Team und du bekommst nichts dafür, auch nicht beim ersten Vertrag aus dem Draft. In älteren Spielständen bringt nur dieser noch seinen Wert. Wer einen wertvollen Spieler nicht verlängert, verkauft ihn besser vorher. In neuen Spielen kannst du jeden Vertrag auch vorzeitig verlängern: die neue Laufzeit muss länger sein, unter dem heutigen Gehalt unterschreibt niemand, und junge oder ehrgeizige Spieler wollen mehr.",
+    factors: ["Laufzeit 1 bis 5 Saisons", "vorzeitig verlängern geht bei neuen Spielen"],
     usage: "Schau im Vertrags-Reiter auf die letzte Saison deiner Stars.",
   },
   {
@@ -169,8 +169,8 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Spieltag",
     short: "Die Plätze, die du in einer Disziplin besetzt. Bei 5 oder 6 Slots zählt ein Sieg 3 Punkte.",
     meaning:
-      "Jede Disziplin hat eine feste Zahl von Plätzen, bis zu sechs. In der Einsatzliste setzt du dort deine Spieler. Disziplinen mit 5 oder 6 Slots sind grün markiert und bringen für einen Sieg 3 statt 2 Punkte.",
-    factors: ["Zahl der Slots je Disziplin", "Slotrolle je Platz", "5er und 6er grün markiert"],
+      "Jede Disziplin hat eine feste Zahl von Plätzen, bis zu sechs. In der Einsatzliste setzt du dort deine Spieler. Disziplinen mit 5 oder 6 Slots sind golden markiert und bringen für einen Sieg 3 statt 2 Punkte.",
+    factors: ["Zahl der Slots je Disziplin", "Slotrolle je Platz", "5er und 6er golden markiert"],
     usage: "Besetze große Disziplinen mit Bedacht, dort sind die Punkte höher.",
   },
 ];

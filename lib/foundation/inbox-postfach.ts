@@ -193,7 +193,7 @@ function sammelEintrag(mitglieder: PostfachEintrag[], spielerName: PostfachEinga
       source: TRAININGSWUNSCH_SAMMEL_QUELLE,
       playerId: null,
       title: `Trainingswünsche: ${mitglieder.length} Spieler`,
-      description: `${zeilen.join(" ")} Ein erfüllter Wunsch hebt die Moral, ein verfehlter senkt sie.`,
+      description: zeilen.join(" "),
       targetView: "trainingCompact",
       targetParams: { team: erster.item.teamId ?? null },
       ctaLabel: "Zum Training",

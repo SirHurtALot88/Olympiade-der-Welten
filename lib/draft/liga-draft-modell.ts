@@ -422,7 +422,8 @@ export function bucheUeberspringen(input: {
   if (input.variante === "B") {
     return mitTeam(mitEintrag, input.teamId, { autoPick: true });
   }
-  return normalisiereZug(mitTeam(mitEintrag, input.teamId, { status: "nachzug" }), input.gameState, jetzt);
+  // 23.12.: wer in den Nachzug geht, waehlt selbst. Ein vorher eingeschalteter Auto-Pick wirkt dort nicht mehr von allein.
+  return normalisiereZug(mitTeam(mitEintrag, input.teamId, { status: "nachzug", autoPick: false }), input.gameState, jetzt);
 }
 
 export function setzeAutoPick(draft: LigaDraftZustand, teamId: string, an: boolean, jetzt: string): LigaDraftZustand {

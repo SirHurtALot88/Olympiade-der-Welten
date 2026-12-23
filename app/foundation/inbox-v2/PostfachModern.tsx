@@ -12,6 +12,7 @@ import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/m
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
+import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
@@ -41,13 +42,11 @@ import {
   istTrainingsModus,
   meldungGehoertZuTeam,
   meldungsZeit,
-  trainingsWunschFolgen,
   zaehleUngelesen,
   type PostfachAbsenderId,
   type PostfachEintrag,
   type PostfachOrdner,
   type PostfachSortierung,
-  type WunschFolgen,
 } from "@/lib/foundation/inbox-postfach";
 import { resolveInboxTargetLabel } from "@/lib/foundation/inbox-target-labels";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -68,6 +67,9 @@ import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
 
+/** Ergebnis eines Schreibwegs: bei `ok: false` bleibt der Brief offen. */
+type Buchung = Promise<{ ok: boolean }> | void;
+
 type PostfachModernProps = {
   gameState: GameState;
   /** Alle Meldungen, die der Manager sehen darf (eigene Teams); Postfach und Zähler filtern selbst nach Team. */
@@ -76,17 +78,17 @@ type PostfachModernProps = {
   onWaehleTeam: (teamId: string) => void;
   /** Gelesen-Marke setzen oder löschen; der Schreibweg läuft über `/api/inbox/gelesen`. */
   onGelesen: (teamId: string, itemIds: string[], gelesen: boolean) => void;
-  /** Trainingsintensität setzen: derselbe Weg wie auf der Entwicklungsseite. */
-  onTrainingModus: (playerId: string, modus: PlayerTrainingMode) => void;
-  onStatus: (item: GameInboxItem, status: GameInboxItem["status"]) => void;
+  /** Trainingsintensität setzen: derselbe Weg wie auf der Entwicklungsseite. `marke` hält die Antwort fest (siehe `inbox-antwort.ts`). */
+  onTrainingModus: (playerId: string, modus: PlayerTrainingMode, marke?: { teamId: string; id: string }) => void;
+  onStatus: (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => void;
   /** Ereignis-Brief beantworten (22.12.); der Schreibweg läuft über `/api/ereignisse/antwort`. */
   onEreignisAntwort?: (eintragId: string, optionId: string) => void;
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
-  onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => void;
+  onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
   /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
-  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => void;
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => Buchung;
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
-  onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => void;
+  onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => Buchung;
   /** Stempel `abschlussBestaetigung`: „X hat zugestimmt“ bestätigen oder abbrechen (`/api/transfermarkt/abschluss`). */
   abschluss?: { kontext: AbschlussKontext; onFertig: () => void };
   onOeffne: (item: GameInboxItem) => void;
@@ -208,7 +210,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: "wunsch-erfuellen" | "wunsch-ablehnen" | "training-leicht" | "kredit-annehmen" | "kredit-ablehnen" | "auslands-annehmen" | "auslands-ablehnen" | "angebot-annehmen" | "angebot-ablehnen" | "angebot-gegenfordern" | "angebot-gegen-annehmen" | "angebot-gegen-ablehnen" | "oeffne";
+  art: AntwortArt | "training-leicht" | "oeffne";
 };
 
 function kreditDaten(item: GameInboxItem): (KiKreditAnfrageHoverDaten & { anfrageId: string; laufzeit: number }) | null {
@@ -320,25 +322,9 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
     moralAblehnen,
     lockung,
     ...(zahl(p.kaderDanach) != null ? { kaderDanach: zahl(p.kaderDanach)! } : {}),
+    // Sonst zeigte die Kachel bei der neuen Preisregel den Verkaufswert unter dem Namen „Marktwert“.
+    ...(zahl(p.neuMw) != null ? { neuMw: zahl(p.neuMw)!, neuLuecke: zahl(p.neuLuecke) ?? 0 } : {}),
   };
-}
-
-function zahlText(wert: number, einheit = "", nachkomma = 0) {
-  const gerundet = Number(wert.toFixed(nachkomma));
-  return `${gerundet > 0 ? "+" : gerundet < 0 ? "−" : "±"}${Math.abs(gerundet).toString().replace(".", ",")}${einheit}`;
-}
-
-function folgenMarken(folgen: WunschFolgen, erfuellt: boolean): FolgeMarke[] {
-  const marken: FolgeMarke[] = [{ text: `Moral ${zahlText(folgen.moral)}`, ton: folgen.moral >= 0 ? "p" : "m" }];
-  if (erfuellt) {
-    if (folgen.belastung !== 0) {
-      marken.push({ text: `Belastung ${zahlText(folgen.belastung)}`, ton: folgen.belastung < 0 ? "p" : "m" });
-    }
-    if (folgen.entwicklung !== 0) {
-      marken.push({ text: `Entwicklung ${zahlText(folgen.entwicklung, " XP/ST", 2)}`, ton: folgen.entwicklung > 0 ? "p" : "m" });
-    }
-  }
-  return marken;
 }
 
 function wunschDaten(item: GameInboxItem): { wunsch: PlayerTrainingMode; aktuell: PlayerTrainingMode } | null {
@@ -362,22 +348,19 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   if (item.status !== "open") return [];
   const aktionen: Aktion[] = [];
   const wunsch = item.source === "player_training_wish" ? wunschDaten(item) : null;
+  // Vor der Wahl (Chris 23.12.) stehen keine Folgen an den Antworten; die kommen danach (`inbox-antwort.ts`).
   if (wunsch && item.playerId) {
-    const folgen = trainingsWunschFolgen(wunsch.aktuell, wunsch.wunsch);
     aktionen.push({
       id: "wunsch-erfuellen",
       label: `Auf ${wunsch.wunsch} stellen`,
       detail: "Wunsch erfüllt. Gilt ab diesem Spieltag, jederzeit wieder änderbar.",
-      folgen: folgenMarken(folgen.erfuellen, true),
-      empfohlen: true,
       gilt: "Gilt sofort",
       art: "wunsch-erfuellen",
     });
     aktionen.push({
       id: "wunsch-ablehnen",
       label: `Bei ${wunsch.aktuell} bleiben`,
-      detail: "Wunsch abgelehnt. Er bleibt beim Spieler bestehen, die Moral leidet weiter; die Meldung wandert nach „Erledigt“.",
-      folgen: folgenMarken(folgen.ablehnen, false),
+      detail: "Der Wunsch bleibt beim Spieler bestehen, die Meldung wandert nach „Erledigt“.",
       gilt: "Gilt sofort",
       art: "wunsch-ablehnen",
     });
@@ -390,7 +373,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       label: `${kiKreditZahl(kredit.betrag)} C verleihen`,
       detail: `${kiKreditProzent(kredit.zins)} Zins, ${kiKreditZahl(kredit.zinsen)} C Zinsen für dich.`,
       folgen: [
-        { text: `Zinsen +${kiKreditZahl(kredit.zinsen)} C`, ton: "p" },
+        { text: `Zinsen +${kiKreditZahl(kredit.zinsen)} C`, ton: "n" },
         { text: `Kasse −${kiKreditZahl(kredit.betrag)} C`, ton: "n" },
       ],
       gilt: "Gilt sofort",
@@ -401,7 +384,6 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       id: "kredit-ablehnen",
       label: "Ablehnen",
       detail: `${kredit.kreditnehmer} leiht woanders.`,
-      folgen: [{ text: "Bei dir keine Folgen", ton: "n" }],
       gilt: "Gilt sofort",
       hover: hover.ablehnen,
       art: "kredit-ablehnen",
@@ -416,7 +398,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       label: `An ${ausland.klub} verkaufen`,
       detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach ${ausland.vermittlerGebuehr ? "Vermittler-Gebühr" : "Restgehalt"}. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "p" },
+        { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "n" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
       ],
       gilt: "Gilt im Fenster",
@@ -427,11 +409,6 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       id: "auslands-ablehnen",
       label: "Ablehnen",
       detail: `${ausland.spieler} bleibt.`,
-      folgen: [
-        ausland.moralAblehnen > 0
-          ? { text: `Moral −${auslandsZahl(ausland.moralAblehnen)}`, ton: "m" }
-          : { text: "Keine Folgen für die Moral", ton: "n" },
-      ],
       gilt: "Gilt sofort",
       hover: hover.ablehnen,
       art: "auslands-ablehnen",
@@ -446,7 +423,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
         ? `${cZahl(angebot.betrag)} C vom Vermittler. ${item.targetParams.gewinnText ?? ""} Der Wechsel läuft ${item.targetParams.wann}.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`
         : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "p" },
+        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "n" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
       ],
       gilt: "Gilt im Fenster",
@@ -471,7 +448,6 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       id: "angebot-ablehnen",
       label: "Ablehnen",
       detail: `${angebot.spieler} bleibt.`,
-      folgen: [{ text: "Keine Folgen", ton: "n" }],
       gilt: "Gilt sofort",
       hover: item.targetParams.vermittler ? "Du lehnst ab. Der Vermittler sucht weiter, aber nicht mehr bei diesem Klub." : "Du lehnst das Angebot ab. Der Käufer bekommt sein Geld frei.",
       art: "angebot-ablehnen",
@@ -482,7 +458,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       id: "angebot-gegen-annehmen",
       label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
       detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : "der Wechsel läuft im nächsten Fenster"}.`,
-      folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "m" }],
+      folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "n" }],
       gilt: "Gilt im Fenster",
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
       art: "angebot-gegen-annehmen",
@@ -491,7 +467,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       id: "angebot-gegen-ablehnen",
       label: "Ablehnen",
       detail: `${angebot.spieler} bleibt bei ${angebot.verkaeufer}.`,
-      folgen: [{ text: "Dein Geld wird frei", ton: "p" }],
+      folgen: [{ text: "Dein Geld wird frei", ton: "n" }],
       gilt: "Gilt sofort",
       hover: "Du gehst nicht auf die Forderung ein. Das Angebot ist vorbei.",
       art: "angebot-gegen-ablehnen",
@@ -562,7 +538,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
         unter: moral ? moralStufe(moral.morale).wort : "ohne Wert",
       },
       { titel: "Belastung", wert: Math.round(spieler.fatigue ?? 0), unter: "Gesamt aus Spielen und Training" },
-      { titel: "Training jetzt", wert: daten?.aktuell ?? spieler.trainingMode ?? "mittel", unter: daten ? `Wunsch: ${daten.wunsch}` : "" },
+      { titel: "Training jetzt", wert: spieler.trainingMode ?? daten?.aktuell ?? "mittel", unter: daten ? `Wunsch: ${daten.wunsch}` : "" },
     ];
   }
   if (item.source === "player_health_injury" && spieler && item.teamId) {
@@ -633,6 +609,7 @@ export default function PostfachModern({
   const [sortierung, setSortierung] = useState<PostfachSortierung>("dring");
   const [nurUngelesen, setNurUngelesen] = useState(false);
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [beantwortet, setBeantwortet] = useState<{ eintrag: PostfachEintrag; antwort: Antwort; ansicht: string; wartet: boolean } | null>(null);
   // Was der Manager selbst auf „ungelesen“ gestellt hat, liest das Öffnen nicht gleich wieder weg.
   const [absichtlichUngelesen, setAbsichtlichUngelesen] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -650,7 +627,10 @@ export default function PostfachModern({
     [gameState.teams, settingsMap, besitzer],
   );
 
-  const teamItems = useMemo(() => items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId)), [items, aktivesTeamId]);
+  const teamItems = useMemo(() => {
+    const eigene = items.filter((item) => meldungGehoertZuTeam(item, aktivesTeamId));
+    return [...eigene, ...erfuellteWunschBriefe(gameState, aktivesTeamId, gelesen, eigene)];
+  }, [items, aktivesTeamId, gameState, gelesen]);
   const modell = useMemo(
     () =>
       baueModell({
@@ -668,7 +648,13 @@ export default function PostfachModern({
   const checkliste = useMemo(() => baueChecklisteFuerTeam(items, aktivesTeamId), [items, aktivesTeamId]);
   const tisch = useMemo(() => baueTischGaeste(gameState, besitzer, settingsMap), [gameState, besitzer, settingsMap]);
 
-  const gewaehlterEintrag = modell.alle.find((eintrag) => eintrag.item.itemId === gewaehlt) ?? modell.alle[0] ?? null;
+  // Nach der Antwort bleibt der Brief stehen, auch wenn er die Liste verlässt, bis man etwas anderes wählt.
+  const ansicht = `${gewaehlt}|${ordner}|${absender}|${aktivesTeamId}`;
+  const gehalten = beantwortet && beantwortet.ansicht === ansicht ? beantwortet : null;
+  const stehtNoch = gehalten ? teamItems.find((item) => briefSchluessel(item) === briefSchluessel(gehalten.eintrag.item)) : undefined;
+  const gewaehlterEintrag: PostfachEintrag | null = gehalten
+    ? { ...gehalten.eintrag, item: stehtNoch ?? gehalten.eintrag.item, ungelesen: false, mitglieder: undefined }
+    : modell.alle.find((eintrag) => eintrag.item.itemId === gewaehlt) ?? modell.alle[0] ?? null;
   const gewaehlteId = gewaehlterEintrag?.item.itemId ?? null;
 
   // Ereignis-Briefe: offene Pflicht-Briefe stehen rot ganz oben; der gewaehlte Brief kommt direkt aus dem Ereignisbuch.
@@ -725,41 +711,45 @@ export default function PostfachModern({
       return;
     }
     if (schreibgeschuetzt) return;
+    if (aktion.art === "training-leicht") {
+      if (item.playerId) onTrainingModus(item.playerId, "leicht");
+      return;
+    }
+    const art: AntwortArt = aktion.art;
     const wunsch = wunschDaten(item);
-    if (aktion.art === "wunsch-erfuellen" && wunsch && item.playerId) {
-      onTrainingModus(item.playerId, wunsch.wunsch);
-      return;
-    }
-    if (aktion.art === "wunsch-ablehnen") {
-      onStatus(item, "done");
-      return;
-    }
-    if (aktion.art === "kredit-annehmen" || aktion.art === "kredit-ablehnen") {
-      const kredit = kreditDaten(item);
-      if (kredit) onKreditAntwort?.(kredit.anfrageId, aktion.art === "kredit-annehmen" ? "annehmen" : "ablehnen");
-      return;
-    }
-    if (aktion.art === "auslands-annehmen" || aktion.art === "auslands-ablehnen") {
-      const ausland = auslandsDaten(item);
-      if (ausland) onAuslandsAntwort?.(ausland.angebotId, aktion.art === "auslands-annehmen" ? "annehmen" : "ablehnen");
-      return;
-    }
-    if (aktion.art.startsWith("angebot-")) {
-      const angebotA = angebotDaten(item);
-      if (!angebotA) return;
-      if (aktion.art === "angebot-annehmen") onAngebotAntwort?.(angebotA.angebotId, "annehmen");
-      else if (aktion.art === "angebot-ablehnen") onAngebotAntwort?.(angebotA.angebotId, "ablehnen");
-      else if (aktion.art === "angebot-gegenfordern") onAngebotAntwort?.(angebotA.angebotId, "gegenfordern", angebotA.gegenVorschlag);
-      else if (aktion.art === "angebot-gegen-annehmen") onAngebotAntwort?.(angebotA.angebotId, "gegen_annehmen");
-      else if (aktion.art === "angebot-gegen-ablehnen") onAngebotAntwort?.(angebotA.angebotId, "gegen_ablehnen");
-      return;
-    }
-    if (aktion.art === "training-leicht" && item.playerId) {
-      onTrainingModus(item.playerId, "leicht");
-    }
+    const kredit = kreditDaten(item);
+    const ausland = auslandsDaten(item);
+    const angebotA = angebotDaten(item);
+    const id = antwortMarke(item, art);
+    const marke = id ? { teamId: aktivesTeamId, id } : undefined;
+    let buchung: Buchung = undefined;
+    if (art === "wunsch-erfuellen" && wunsch && item.playerId) onTrainingModus(item.playerId, wunsch.wunsch, marke);
+    else if (art === "wunsch-ablehnen") onStatus(item, "done", marke);
+    else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
+    else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
+    else if (art === "angebot-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "annehmen");
+    else if (art === "angebot-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "ablehnen");
+    else if (art === "angebot-gegenfordern" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegenfordern", angebotA.gegenVorschlag);
+    else if (art === "angebot-gegen-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_annehmen");
+    else if (art === "angebot-gegen-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_ablehnen");
+    else return;
+
+    const halt = { eintrag, antwort: { art, ...(wunsch ? { vorher: wunsch.aktuell } : {}) }, ansicht: `${item.itemId}|${ordner}|${absender}|${aktivesTeamId}`, wartet: Boolean(buchung) };
+    setGewaehlt(item.itemId);
+    setBeantwortet(halt);
+    if (!buchung) return;
+    void buchung.then((ergebnis) => {
+      if (!ergebnis.ok) {
+        setBeantwortet((alt) => (alt === halt ? null : alt));
+        return;
+      }
+      if (marke) onGelesen(marke.teamId, [marke.id], true);
+      setBeantwortet((alt) => (alt === halt ? { ...halt, wartet: false } : alt));
+    });
   };
 
   const naechste = () => {
+    setBeantwortet(null);
     if (modell.alle.length === 0) return;
     const index = modell.alle.findIndex((eintrag) => eintrag.item.itemId === gewaehlteId);
     setGewaehlt(modell.alle[(index + 1) % modell.alle.length]!.item.itemId);
@@ -1150,6 +1140,9 @@ export default function PostfachModern({
             team={aktivesTeam}
             schreibgeschuetzt={schreibgeschuetzt}
             abschluss={abschluss}
+            antwort={gehalten?.antwort ?? antwortAusMarken(gelesen, gewaehlterEintrag.item)}
+            geradeBeantwortet={Boolean(gehalten)}
+            wartet={gehalten?.wartet ?? false}
             onAktion={(aktion) => fuehreAus(gewaehlterEintrag, aktion)}
             onMitgliedAktion={fuehreAus}
             onOpenPlayer={onOpenPlayer}
@@ -1298,6 +1291,9 @@ function Brief({
   team,
   schreibgeschuetzt,
   abschluss,
+  antwort,
+  geradeBeantwortet,
+  wartet,
   onAktion,
   onMitgliedAktion,
   onOpenPlayer,
@@ -1312,6 +1308,9 @@ function Brief({
   team: Team | null;
   schreibgeschuetzt: boolean;
   abschluss?: PostfachModernProps["abschluss"];
+  antwort: Antwort | null;
+  geradeBeantwortet: boolean;
+  wartet: boolean;
   onAktion: (aktion: Aktion) => void;
   onMitgliedAktion: (mitglied: PostfachEintrag, aktion: Aktion) => void;
   onOpenPlayer?: (playerId: string) => void;
@@ -1321,7 +1320,9 @@ function Brief({
   onNaechste: () => void;
 }) {
   const { item } = eintrag;
-  const aktionen = baueAktionen(eintrag);
+  const beantwortetJetzt = geradeBeantwortet || item.status !== "open";
+  const ergebnis = beantwortetJetzt && !wartet ? antwortErgebnis(gameState, item, antwort) : null;
+  const aktionen = ergebnis || wartet ? [] : baueAktionen(eintrag);
   const kacheln = kachelnFuer(eintrag, gameState, spieler);
   const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
   const wappen = sponsorWappenDerMeldung(gameState, eintrag);
@@ -1329,7 +1330,13 @@ function Brief({
   const klassenIcon = spieler?.className ? getClassIconSrc(spieler.className) : null;
   const ziel = resolveInboxTargetLabel(item);
   const istAbschluss = item.source === ABSCHLUSS_QUELLE;
-  const vorschau = verkaufsVorschauAus(gameState, item);
+  const vorschau = beantwortetJetzt ? null : verkaufsVorschauAus(gameState, item);
+  // Die Antwort steht unter Text und Kacheln: nach dem Klick dorthin rollen.
+  const ergebnisRef = useRef<HTMLDivElement>(null);
+  const hatErgebnis = Boolean(ergebnis);
+  useEffect(() => {
+    if (geradeBeantwortet && hatErgebnis) ergebnisRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [geradeBeantwortet, hatErgebnis]);
   return (
     <>
       <header className="ibx-bk">
@@ -1423,11 +1430,40 @@ function Brief({
           />
         ) : null}
         {vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
-        {istAbschluss ? null : aktionen.length > 0 ? (
+        {istAbschluss ? null : wartet ? (
+          <p className="ibx-txt" data-testid="postfach-bucht">
+            Wird gebucht …
+          </p>
+        ) : ergebnis ? (
+          <div className="ibx-ev-ergebnis" data-testid="postfach-ergebnis" ref={ergebnisRef}>
+            <div className="ibx-ab">
+              <b>{ergebnis.wer === "du" ? "Deine Wahl" : ergebnis.wer === "ki" ? "Die KI hat gewählt" : "Die Frist ist abgelaufen, es galt"}</b>
+            </div>
+            {/* Aufbau wie beim Ereignis-Brief, damit beide gleich aussehen. */}
+            <div className="ibx-wahl ibx-ev-gewaehlt">
+              <b>{ergebnis.wahl}</b>
+              <span className="ibx-ev-wirkung" data-testid="postfach-wirkung">
+                <span>Das ist passiert</span>
+                {ergebnis.wirkung.length > 0 ? (
+                  <span className="ibx-fo">
+                    {ergebnis.wirkung.map((folge) => (
+                      <i key={folge.text} className={`ibx-${folge.ton}`}>
+                        {folge.text}
+                      </i>
+                    ))}
+                  </span>
+                ) : null}
+                {ergebnis.saetze.map((satz) => (
+                  <em key={satz}>{satz}</em>
+                ))}
+              </span>
+            </div>
+          </div>
+        ) : aktionen.length > 0 ? (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>
-              <span>mit Folgen</span>
+              {aktionen.some((aktion) => aktion.art !== "oeffne" && aktion.art !== "training-leicht") ? <span>Was es bewirkt, siehst du nach deiner Wahl.</span> : null}
             </div>
             {aktionen.map((aktion) => (
               <button
@@ -1517,7 +1553,7 @@ function Brief({
           <Sym name="post" />
           {eintrag.ungelesen ? "Als gelesen markieren" : "Ungelesen"}
         </button>
-        {item.status !== "open" ? (
+        {item.status !== "open" && !ergebnis && !wartet ? (
           <button type="button" className="ibx-kn" onClick={onWiederOeffnen} disabled={schreibgeschuetzt} data-testid="postfach-brief-wieder-oeffnen">
             <Sym name="uhr" />
             Zurück in den Posteingang

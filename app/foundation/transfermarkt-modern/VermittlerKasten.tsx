@@ -75,7 +75,7 @@ function umfrageSatz(auftrag: VermittlerAuftragAnzeige, pr: ReturnType<typeof pr
   if (!u || u.gefragt === 0) return "Er fragt die Klubs bis zum nächsten Spieltag.";
   const gruende = [
     ...(u.ohneBedarf > 0 ? [`${u.ohneBedarf} ${u.ohneBedarf === 1 ? "braucht" : "brauchen"} ${pr.ihn} nicht`] : []),
-    ...(u.ohneGeld > 0 ? [`${u.ohneGeld} ${u.ohneGeld === 1 ? "kann" : "können"} mindestens ${betragC(auftrag.preisMin ?? 0)} nicht zahlen`] : []),
+    ...(u.ohneGeld > 0 ? [`${u.ohneGeld} ${u.ohneGeld === 1 ? "hat" : "haben"} den Mindestpreis von ${betragC(auftrag.preisMin ?? 0)} nicht übrig`] : []),
   ];
   return `Er hat ${u.gefragt} Klubs gefragt${gruende.length ? `: ${gruende.join(", ")}` : ", keiner will"}.`;
 }
