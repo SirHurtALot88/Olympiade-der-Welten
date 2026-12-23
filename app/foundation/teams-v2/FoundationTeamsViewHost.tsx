@@ -16,6 +16,7 @@ import {
   normalisiereMerklistenBesitzer,
   schalteMerkliste,
 } from "@/lib/merkliste/merkliste-service";
+import { istFavorit, leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { FoundationTableSortState } from "@/lib/foundation/foundation-table-sort";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import type { DisciplineRankRowInput } from "@/lib/foundation/tabs/teams-view-derivations";
@@ -271,8 +272,8 @@ export default function FoundationTeamsViewHost({
     [gameState, merklisteOwnerId],
   );
   const gemerkteSpielerIds = useMemo(
-    () => leseGemerkteIds(gameState, merklisteOwnerId, "spieler"),
-    [gameState, merklisteOwnerId],
+    () => leseFavoritenIds(gameState, { teamId: meinTeamId, ownerId: merklisteOwnerId }),
+    [gameState, meinTeamId, merklisteOwnerId],
   );
   const onToggleTeamMerken = useCallback(
     (teamId: string) => {
@@ -284,11 +285,12 @@ export default function FoundationTeamsViewHost({
   );
   const onToggleSpielerMerken = useCallback(
     (playerId: string) => {
+      const sicht = { teamId: meinTeamId, ownerId: merklisteOwnerId };
       merklisteSetGameState?.((current) =>
-        schalteMerkliste({ gameState: current, ownerId: merklisteOwnerId, art: "spieler", id: playerId }).gameState,
+        setzeFavorit({ ...sicht, gameState: current, playerId, an: !istFavorit(current, sicht, playerId) }),
       );
     },
-    [merklisteSetGameState, merklisteOwnerId],
+    [merklisteSetGameState, meinTeamId, merklisteOwnerId],
   );
 
   // TEAM-SEITE (28.11./29.11.): Kader, Depth Chart, Verträge, Transfers, Profil und die Liga-Uebersicht sind NEU gebaut (`TeamModern`);

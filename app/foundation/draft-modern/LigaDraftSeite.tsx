@@ -36,7 +36,7 @@ import { baueDraftKaderSicht } from "./draft-liga";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { DraftProfil } from "./DraftProfil";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
-import { getTeamTransferWishlistEntries } from "@/lib/scouting/scouting-wishlist-slots";
+import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft } from "./DraftLive";
 import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
 import { ErgebnisSeite } from "./DraftErgebnis";
@@ -215,7 +215,7 @@ export default function LigaDraftSeite({
   // Bug J (19.11.): `transferWishlistEntriesForMarketV2` wird nur in der Transfermarkt-Ansicht gebaut — hier war die Liste leer, der
   // Stern blieb leer, der zweite Klick entfernte wieder. Direkt aus dem Spielstand ableiten (eigenes Team).
   const wunsch = useMemo(
-    () => new Set(teamId ? getTeamTransferWishlistEntries(gameState, teamId).map((e) => e.playerId) : []),
+    () => (teamId ? leseFavoritenIds(gameState, { teamId }) : new Set<string>()),
     [gameState, teamId],
   );
 

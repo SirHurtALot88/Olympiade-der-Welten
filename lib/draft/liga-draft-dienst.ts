@@ -14,7 +14,6 @@
  *
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
-import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -23,8 +22,7 @@ import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 import { meldeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { getNextWishlistPriorityRank } from "@/lib/scouting/scouting-wishlist-slots";
-import { syncWishlistToScoutingWatchlist } from "@/lib/scouting/scouting-watchlist-service";
+import { istFavorit, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type {
   Player,
   TransferWishlistEntry,
@@ -958,43 +956,17 @@ export function setzeDraftWunschliste(input: {
 }): number {
   return mitFrischemStand(input.persistence, input.saveId, (ctx) => {
     const gameState = ctx.save.gameState;
-    const vorhanden = gameState.seasonState.transferWishlist ?? [];
-    const schonDrin = vorhanden.some((e) => e.playerId === input.playerId && e.teamId === input.teamId);
-    if (input.an === schonDrin) return vorhanden.filter((e) => e.teamId === input.teamId && !e.ki).length;
-    const spieler = gameState.players.find((p) => p.id === input.playerId);
-    if (!spieler) throw new LigaDraftFehler("spieler_unbekannt", 404);
-    let naechste: TransferWishlistEntry[];
-    if (!input.an) {
-      naechste = vorhanden.filter((e) => !(e.playerId === input.playerId && e.teamId === input.teamId));
-    } else {
-      const e = input.eintrag ?? {};
-      naechste = [
-        {
-          id: `wishlist-${input.playerId}-${Date.now()}`,
-          saveId: input.saveId,
-          seasonId: gameState.season.id,
-          playerId: input.playerId,
-          playerName: e.playerName ?? spieler.name,
-          className: e.className ?? spieler.className ?? "",
-          race: e.race ?? spieler.race ?? "",
-          marketValue: e.marketValue ?? preisWertFuer(gameState, spieler),
-          salary: e.salary ?? grundGehaltFuer(gameState, spieler) ?? spieler.displaySalary ?? null,
-          bracket: e.bracket ?? null,
-          pow: e.pow ?? null,
-          spe: e.spe ?? null,
-          men: e.men ?? null,
-          soc: e.soc ?? null,
-          teamId: input.teamId,
-          createdAt: new Date().toISOString(),
-          priorityRank: getNextWishlistPriorityRank(gameState, input.teamId),
-        },
-        ...vorhanden,
-      ];
-    }
-    const mitListe: GameState = { ...gameState, seasonState: { ...gameState.seasonState, transferWishlist: naechste } };
-    ctx.save = { ...ctx.save, gameState: syncWishlistToScoutingWatchlist(mitListe, input.teamId) };
+    const anzahl = (stand: GameState) => (stand.seasonState.transferWishlist ?? []).filter((e) => e.teamId === input.teamId && !e.ki).length;
+    const sicht = { teamId: input.teamId };
+    const schonDrin = (gameState.seasonState.transferWishlist ?? []).some((e) => e.playerId === input.playerId && e.teamId === input.teamId);
+    // Nichts zu tun: schon so auf der Wunschliste bzw. nirgends vorgemerkt.
+    if (input.an ? schonDrin : !istFavorit(gameState, sicht, input.playerId)) return anzahl(gameState);
+    if (input.an && !gameState.players.some((p) => p.id === input.playerId)) throw new LigaDraftFehler("spieler_unbekannt", 404);
+    // EIN STERN, EINE LISTE (23.12.): Brett, Markt, Scout-Mappe und Profil schreiben ueber dieselbe Stelle.
+    const naechster = setzeFavorit({ ...sicht, gameState, playerId: input.playerId, an: input.an, saveId: input.saveId, eintrag: input.eintrag });
+    ctx.save = { ...ctx.save, gameState: naechster };
     ctx.deferredWrites += 1;
-    return naechste.filter((e) => e.teamId === input.teamId && !e.ki).length;
+    return anzahl(naechster);
   });
 }
 

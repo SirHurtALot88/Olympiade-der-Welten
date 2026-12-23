@@ -4,8 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { addScoutingWatchlistEntry, removeScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
-import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
+import { leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
 import { spielerBild } from "./ScoutPlanSeite";
@@ -45,6 +44,9 @@ type Props = {
   onGewaehlt: (id: string | null) => void;
   gameState: GameState;
   teamId: string;
+  saveId: string;
+  /** Vor bzw. während des Drafts: führt ans Draft-Brett mit eingeschaltetem Merkliste-Filter (`null`: kein Draft offen). */
+  onInDenDraft?: (() => void) | null;
   kannSchreiben: boolean;
   onAendern: (aenderung: (aktuell: GameState) => GameState) => void;
   onOpenPlayer: (id: string) => void;
@@ -57,7 +59,12 @@ export default function MappeAnsicht(p: Props) {
   const [sort, setSort] = useSeitenStand<{ spalte: Spalte; auf: boolean }>("mappe:sort", { spalte: "rang", auf: false });
   const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
   const [jeSeite, setJeSeite] = useState(12);
-  const [meldung, setMeldung] = useState<string | null>(null);
+  // Favoriten direkt aus dem Spielstand (nicht aus der Server-Ansicht): der Stern leuchtet sofort, auch vor dem nächsten Speichern.
+  const favoriten = useMemo(() => leseFavoritenIds(p.gameState, { teamId: p.teamId }), [p.gameState, p.teamId]);
+  const freieFavoriten = useMemo(() => {
+    const vergeben = new Set(p.gameState.rosters.map((r) => r.playerId));
+    return [...favoriten].filter((id) => !vergeben.has(id)).length;
+  }, [favoriten, p.gameState.rosters]);
   const tabelle = useRef<HTMLDivElement>(null);
 
   // So viele Zeilen, wie ohne Scrollen passen.
@@ -78,7 +85,7 @@ export default function MappeAnsicht(p: Props) {
 
   const liste = useMemo(() => {
     const gefiltert = mappe.filter((s) =>
-      filter === "alle" ? true : filter === "favoriten" ? s.favorit : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
+      filter === "alle" ? true : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
     );
     const richtung = sort.auf ? 1 : -1;
     return [...gefiltert].sort((a, b) => {
@@ -87,7 +94,7 @@ export default function MappeAnsicht(p: Props) {
       const d = typeof x === "string" ? x.localeCompare(String(y), "de") : x - (y as number);
       return d * richtung || (a.id < b.id ? -1 : 1);
     });
-  }, [mappe, filter, sort]);
+  }, [mappe, filter, sort, favoriten]);
 
   const seiten = Math.max(1, Math.ceil(liste.length / jeSeite));
   const blatt = Math.min(seite, seiten - 1);
@@ -99,17 +106,8 @@ export default function MappeAnsicht(p: Props) {
 
   const stern = (s: ScoutPlanSpieler) => {
     if (!p.kannSchreiben) return;
-    if (!s.favorit) {
-      const platz = canAddManualScoutingWatchEntry(p.gameState, p.teamId);
-      if (!platz.ok) {
-        setMeldung(getScoutingWishlistSlotMessage(platz));
-        return;
-      }
-    }
-    setMeldung(null);
-    p.onAendern((aktuell) =>
-      s.favorit ? removeScoutingWatchlistEntry({ gameState: aktuell, teamId: p.teamId, playerId: s.id }) : addScoutingWatchlistEntry({ gameState: aktuell, teamId: p.teamId, playerId: s.id }),
-    );
+    const an = !favoriten.has(s.id);
+    p.onAendern((aktuell) => setzeFavorit({ gameState: aktuell, teamId: p.teamId, playerId: s.id, an, saveId: p.saveId }));
   };
 
   const reiter = (id: string, text: string, n: number) => (
@@ -127,10 +125,15 @@ export default function MappeAnsicht(p: Props) {
             {reiter("alle", "Ganze Mappe", mappe.length)}
             {Array.from({ length: p.anzahlProfile }, (_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length))}
             {reiter("welt", "Weltstars", mappe.filter((s) => s.weltstar).length)}
-            {reiter("favoriten", "★ Favoriten", mappe.filter((s) => s.favorit).length)}
+            {reiter("favoriten", "★ Favoriten", mappe.filter((s) => favoriten.has(s.id)).length)}
           </div>
           <span className="sp-sp" />
-          {meldung ? <small className="sp-warn">{meldung}</small> : <small>Favoriten gehen zuerst auf 100 %.</small>}
+          <small>★ steht auch auf der Merkliste im Draft und im Markt.</small>
+          {p.onInDenDraft ? (
+            <button type="button" className="sp-indraft" onClick={p.onInDenDraft} disabled={freieFavoriten === 0} title={freieFavoriten === 0 ? "Setz zuerst bei einem Spieler den Stern." : "Öffnet das Draft-Brett mit eingeschaltetem Merkliste-Filter."} data-testid="scout-mappe-in-den-draft">
+              {freieFavoriten === 1 ? "Mit 1 Favorit in den Draft" : `Mit ${freieFavoriten} Favoriten in den Draft`} ›
+            </button>
+          ) : null}
         </div>
         <div className="sp-tabelle" ref={tabelle}>
           <div className="sp-zk">
@@ -151,7 +154,7 @@ export default function MappeAnsicht(p: Props) {
           </div>
           {zeilen.map((s) => (
             <div key={s.id} className={`sp-zr${s.id === karte ? " an" : ""}`} onClick={() => p.onGewaehlt(s.id)} data-testid="scout-plan-zeile">
-              <button type="button" className={`sp-stern${s.favorit ? " an" : ""}`} aria-label={s.favorit ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
+              <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
               <img src={spielerBild(s)} alt="" loading="lazy" />
