@@ -1785,28 +1785,29 @@ export default function DisciplineStageArena({
    * Disziplin 2", die Vorauswahl beim Aufbau, und den Raum-Sync selbst). An jedem einzeln zu
    * melden hiesse, den naechsten Aufrufer wieder zu vergessen.
    *
-   * `gemeldeteDisziplinSeiteRef` verhindert das Nachfeuern: zwischen dem Absenden und dem
-   * zurueckkommenden Raum-Zustand rendert die Ansicht mehrfach, und jeder dieser Renderer saehe
-   * denselben Unterschied erneut. Jede Wiederholung waere ein weiterer Raum-Schritt (`stepIndex`,
-   * `version`) und beim Gast ein weiterer Sprung.
+   * GEMELDET WIRD NUR EIN WECHSEL in diesem Browser (`vorherigeSeiteRef`), nie ein blosser Unterschied zum Raum: nach dem Neuladen
+   * stand der Host auf der ersten ungewerteten Disziplin, meldete sie und zog den Gast aus Disziplin 1, bevor er "Bereit" war (23.12.).
+   * Einmal je Wechsel heisst auch: kein Nachfeuern (jede Wiederholung waere ein weiterer Raum-Schritt und beim Gast ein Sprung).
    */
-  const gemeldeteDisziplinSeiteRef = useRef<"d1" | "d2" | null>(null);
+  const raumSeiteJetzt = roomArenaSync.isRoomArenaCoop ? roomArenaSync.roomArenaActiveDisciplinePhase : null;
+  const raumDisziplinId =
+    raumSeiteJetzt === "d1" ? matchdaySides.d1?.disciplineId ?? null : raumSeiteJetzt === "d2" ? matchdaySides.d2?.disciplineId ?? null : null;
+  // Zu zweit richtet jeder Raum-Schritt (auch der erste nach dem Neuladen) die Anzeige auf die Disziplin des Raums aus. Aus dem Spielplan,
+  // nicht erst aus der Vorschau: sonst blieb ein neu geladener Gast auf Disziplin 2 stehen, waehrend der Host in 1 auf ihn wartete.
   useEffect(() => {
-    if (!roomContext || !roomArenaSync.isRoomHost || !roomArenaSync.isRoomRevealSyncActive) {
-      gemeldeteDisziplinSeiteRef.current = null;
-      return;
-    }
+    if (raumDisziplinId) setDisciplineId(raumDisziplinId);
+  }, [raumDisziplinId, roomArenaSync.roomArenaStepIndex]);
+  const vorherigeSeiteRef = useRef(activeDisciplineSide);
+  useEffect(() => {
+    const gewechselt = vorherigeSeiteRef.current !== activeDisciplineSide;
+    vorherigeSeiteRef.current = activeDisciplineSide;
+    if (!gewechselt) return;
+    if (!roomContext || !roomArenaSync.isRoomHost || !roomArenaSync.isRoomRevealSyncActive) return;
     const raumSeite = roomArenaSync.roomArenaActiveDisciplinePhase;
     // "overall" (die Gesamtwertung) und "total" sind keine Disziplinseite — dort gibt es nichts zu
     // wechseln, und der Raum soll auch nicht aus der Gesamtwertung zurueck auf d2 geworfen werden.
     if (activeDisciplineSide !== "d1" && activeDisciplineSide !== "d2") return;
-    if (raumSeite === null || raumSeite === "total") return;
-    if (raumSeite === activeDisciplineSide) {
-      gemeldeteDisziplinSeiteRef.current = null;
-      return;
-    }
-    if (gemeldeteDisziplinSeiteRef.current === activeDisciplineSide) return;
-    gemeldeteDisziplinSeiteRef.current = activeDisciplineSide;
+    if (raumSeite === null || raumSeite === "total" || raumSeite === activeDisciplineSide) return;
     roomArenaSync.emitHostRoomArenaDisciplinePhase(activeDisciplineSide, maxSlotRevealCountByDiscipline);
   }, [
     roomContext,
@@ -4436,7 +4437,7 @@ export default function DisciplineStageArena({
               // ZU ZWEIT (Battle Arena): derselbe Bereit-Knopf wie oben in der Arena, damit auch nach dem Neuladen niemand ohne Knopf dasteht.
               const zuZweit =
                 battleModusArena && weiterKnopfEingabe?.mitspieler ? (
-                  <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={scrollArenaIntoView} />
+                  <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={scrollArenaIntoView} unten />
                 ) : null;
               const weiter = () => {
                 if (locked) return;

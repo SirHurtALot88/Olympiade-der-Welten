@@ -1135,6 +1135,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // `gehalt-aus-kasse.ts`). Nicht im Startdraft (eigene Regeln), nicht nach der Saisonabrechnung, nicht bei freiwilligem Sparkurs und nicht bei Puffer-Klubs (`gehaltPuffer`: sie
   // duerfen schon heute die ganze freie Kasse ins Gehalt nehmen, mehr als die Haelfte).
   const ausKasse = gedeckelt && !pufferAktiv && rahmenAnteil >= 0 && gehaltAusKasseAktivFuer(gameState) && !imStartdraft(gameState) && !imStartdraftLaufend(gameState)
+    // Der KI-Startdraft hat keinen `ligaDraft`, er ist nur an `leagueSetupStatus` erkennbar (Regel: „Nicht im Startdraft“).
+    && gameState.seasonState.leagueSetupStatus !== "in_progress"
     && sponsorFuerDieseSaisonOffen(gameState, teamId)
     ? gehaltAusKasseStand(gameState, teamId, {
         kasse: cash - jeSpieltagGebucht,

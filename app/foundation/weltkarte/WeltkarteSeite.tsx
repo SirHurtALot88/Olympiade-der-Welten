@@ -100,16 +100,16 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
   };
 
   return (
-    <section className="bc wk" data-testid="weltkarte">
-      <div className="wk-kopf">
-        <div className="wk-zeile">
-          <h2 className="wk-titel">Die Welt der Olympiade</h2>
-          <span className="wk-ul">Zeigen</span>
+    <section className="bc wkarte" data-testid="weltkarte">
+      <div className="wkarte-kopf">
+        <div className="wkarte-zeile">
+          <h2 className="wkarte-titel">Die Welt der Olympiade</h2>
+          <span className="wkarte-ul">Zeigen</span>
           {KARTEN_FILTER.map((f) => (
             <button
               key={f.id}
               type="button"
-              className={`wk-chip${!volk && filter === f.id ? " an" : ""}`}
+              className={`wkarte-chip${!volk && filter === f.id ? " an" : ""}`}
               aria-pressed={!volk && filter === f.id}
               onClick={() => waehleFilter(f.id)}
             >
@@ -118,10 +118,10 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
             </button>
           ))}
         </div>
-        <div className="wk-zeile wk-voelker">
-          <span className="wk-ul">Wo ist zu Hause</span>
+        <div className="wkarte-zeile wkarte-voelker">
+          <span className="wkarte-ul">Wo ist zu Hause</span>
           {voelker.map((v) => (
-            <button key={v.volk} type="button" className={`wk-chip klein${volk === v.volk ? " an" : ""}`} aria-pressed={volk === v.volk} onClick={() => waehleVolk(v.volk)}>
+            <button key={v.volk} type="button" className={`wkarte-chip klein${volk === v.volk ? " an" : ""}`} aria-pressed={volk === v.volk} onClick={() => waehleVolk(v.volk)}>
               <RasseIkon race={v.volk} />
               {v.volk}
               <i>{v.zahl}</i>
@@ -131,24 +131,24 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
       </div>
 
       <div
-        className="wk-karte"
+        className="wkarte-karte"
         ref={karte.rahmen}
         onPointerDown={karte.beiDruck}
         onClick={(e) => {
-          if (karte.gezogen() || (e.target as Element).closest(".wk-knoepfe")) return;
+          if (karte.gezogen() || (e.target as Element).closest(".wkarte-knoepfe")) return;
           const ziel = (e.target as Element).closest("[data-id]");
           waehle(ziel?.getAttribute("data-id") ?? null);
         }}
       >
-        <div className="wk-welt" ref={karte.welt}>
+        <div className="wkarte-welt" ref={karte.welt}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={KARTENGRUND} alt="" draggable={false} onLoad={() => setGeladen(true)} />
-          <svg className={`wk-ov${treffer ? " gefiltert" : ""}`} viewBox={`0 0 ${KARTE_BREITE} ${KARTE_HOEHE}`} role="group" aria-label="Weltkarte">
+          <svg className={`wkarte-ov${treffer ? " gefiltert" : ""}`} viewBox={`0 0 ${KARTE_BREITE} ${KARTE_HOEHE}`} role="group" aria-label="Weltkarte">
             {GEBIETE.map((g) => (
               <text
                 key={g.id}
                 data-id={g.id}
-                className={`wk-geb${g.wasser ? " wasser" : ""}${g.schrift < 28 ? " klein" : ""}${g.stil ? ` ${g.stil}` : ""}${klasse(g)}`}
+                className={`wkarte-geb${g.wasser ? " wasser" : ""}${g.schrift < 28 ? " klein" : ""}${g.stil ? ` ${g.stil}` : ""}${klasse(g)}`}
                 transform={`translate(${g.x},${g.y}) rotate(${g.drehung})`}
                 fontSize={g.schrift < 28 ? g.schrift * 0.85 : g.schrift}
                 tabIndex={0}
@@ -164,43 +164,43 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
                 <g
                   key={o.id}
                   data-id={o.id}
-                  className={`wk-ort ${o.typ} g${o.rang}${klasse(o)}`}
+                  className={`wkarte-ort ${o.typ} g${o.rang}${klasse(o)}`}
                   transform={`translate(${o.x},${o.y})`}
                   tabIndex={0}
                   role="button"
                   aria-label={o.name}
                   onKeyDown={beiTaste(o.id)}
                 >
-                  <g className="wk-k">
-                    <circle className="wk-ring" r={r + 6} />
+                  <g className="wkarte-k">
+                    <circle className="wkarte-ring" r={r + 6} />
                     {o.bild ? (
                       <image href={o.bild} x={-r - 4} y={-r - 4} width={2 * r + 8} height={2 * r + 8} />
                     ) : (
                       <>
-                        <circle className="wk-sch" r={r} />
+                        <circle className="wkarte-sch" r={r} />
                         {ORT_ZEICHEN[o.typ]}
                       </>
                     )}
-                    <text className="wk-lb" x={o.schildX ?? 18} y={o.schildY ?? 7} textAnchor={o.anker ?? "start"}>
+                    <text className="wkarte-lb" x={o.schildX ?? 18} y={o.schildY ?? 7} textAnchor={o.anker ?? "start"}>
                       {o.name}
                     </text>
                   </g>
                 </g>
               );
             })}
-            <text className="wk-deko" x="2190" y="1471" fontSize="23">
+            <text className="wkarte-deko" x="2190" y="1471" fontSize="23">
               Die Welt der Olympiade
             </text>
-            <text className="wk-deko k" x="2190" y="1512" fontSize="17">
+            <text className="wkarte-deko k" x="2190" y="1512" fontSize="17">
               ETWA ZEHN TAGESRITTE
             </text>
-            <text className="wk-deko" x="140" y="1120" fontSize="26">
+            <text className="wkarte-deko" x="140" y="1120" fontSize="26">
               N
             </text>
           </svg>
         </div>
-        {geladen ? null : <div className="wk-laedt">Die Karte wird geladen …</div>}
-        <div className="wk-knoepfe" onPointerDown={(e) => e.stopPropagation()}>
+        {geladen ? null : <div className="wkarte-laedt">Die Karte wird geladen …</div>}
+        <div className="wkarte-knoepfe" onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" title="Näher" aria-label="Näher" onClick={() => karte.zoomen(1.4)}>
             +
           </button>
@@ -361,8 +361,8 @@ function useKartenBlick() {
 
 function ZeichenBild({ typ }: { typ: OrtTyp }) {
   return (
-    <svg width="1.7em" height="1.7em" viewBox="-17 -17 34 34" className={`wk-ort ${typ}`} aria-hidden="true">
-      <circle className="wk-sch" r={zeichenRadius(typ)} />
+    <svg width="1.7em" height="1.7em" viewBox="-17 -17 34 34" className={`wkarte-ort ${typ}`} aria-hidden="true">
+      <circle className="wkarte-sch" r={zeichenRadius(typ)} />
       {ORT_ZEICHEN[typ]}
     </svg>
   );
@@ -386,7 +386,7 @@ function Tafel({
   onOpenPlayer: (playerId: string) => void;
 }) {
   const ortKnopf = (e: KartenEintrag) => (
-    <button key={e.id} type="button" className="wk-chip klein" onClick={() => waehle(e.id)}>
+    <button key={e.id} type="button" className="wkarte-chip klein" onClick={() => waehle(e.id)}>
       {e.name}
     </button>
   );
@@ -395,40 +395,40 @@ function Tafel({
     const gebietVon = eintrag.art === "ort" ? GEBIETE.find((g) => g.name === eintrag.gebiet) : null;
     const orteHier = eintrag.art === "gebiet" ? ORTE.filter((o) => o.gebiet === eintrag.name) : [];
     return (
-      <aside className="wk-tafel">
-        <button type="button" className="wk-zurueck" onClick={() => waehle(null)}>
+      <aside className="wkarte-tafel">
+        <button type="button" className="wkarte-zurueck" onClick={() => waehle(null)}>
           ← Übersicht
         </button>
         <h2>{eintrag.name}</h2>
-        <div className="wk-art">
+        <div className="wkarte-art">
           {eintrag.art === "ort" ? [ORT_TYPEN[eintrag.typ], gebietVon?.name].filter(Boolean).join(" · ") : eintrag.wasser ? "Meer" : eintrag.ausland ? "Land im Ausland" : "Gebiet"}
         </div>
-        <p className="wk-satz">{eintrag.satz}</p>
+        <p className="wkarte-satz">{eintrag.satz}</p>
         <h3>Wer hier zu Hause ist</h3>
         {eintrag.volk.length ? (
-          <div className="wk-liste">
+          <div className="wkarte-liste">
             {eintrag.volk.map((v) => (
-              <button key={v} type="button" className="wk-chip klein" onClick={() => waehleVolk(v)}>
+              <button key={v} type="button" className="wkarte-chip klein" onClick={() => waehleVolk(v)}>
                 <RasseIkon race={v} />
                 {v}
               </button>
             ))}
           </div>
         ) : (
-          <div className="wk-klein">Gemischt. Die Länder jenseits der Meere haben ihre eigenen Ligen.</div>
+          <div className="wkarte-klein">Gemischt. Die Länder jenseits der Meere haben ihre eigenen Ligen.</div>
         )}
         {eintrag.namen.length ? (
           <>
             <h3>Bekannte Namen von hier</h3>
-            <div className="wk-liste">
+            <div className="wkarte-liste">
               {eintrag.namen.map((n) => {
                 const id = namen.get(n.toLowerCase());
                 return id ? (
-                  <button key={n} type="button" className="wk-name link" title={`Profil von ${n} öffnen`} onClick={() => onOpenPlayer(id)}>
+                  <button key={n} type="button" className="wkarte-name link" title={`Profil von ${n} öffnen`} onClick={() => onOpenPlayer(id)}>
                     {n}
                   </button>
                 ) : (
-                  <span key={n} className="wk-name">
+                  <span key={n} className="wkarte-name">
                     {n}
                   </span>
                 );
@@ -439,9 +439,9 @@ function Tafel({
         {eintrag.art === "ort" && eintrag.sitz?.length ? (
           <>
             <h3>Gilden, Orden und Clans mit Sitz hier</h3>
-            <div className="wk-liste">
+            <div className="wkarte-liste">
               {eintrag.sitz.map((n) => (
-                <span key={n} className="wk-name">
+                <span key={n} className="wkarte-name">
                   {n}
                 </span>
               ))}
@@ -451,13 +451,13 @@ function Tafel({
         {orteHier.length ? (
           <>
             <h3>Orte in diesem Gebiet</h3>
-            <div className="wk-liste">{orteHier.map(ortKnopf)}</div>
+            <div className="wkarte-liste">{orteHier.map(ortKnopf)}</div>
           </>
         ) : null}
         {gebietVon ? (
           <>
             <h3>Liegt in</h3>
-            <div className="wk-liste">{ortKnopf(gebietVon)}</div>
+            <div className="wkarte-liste">{ortKnopf(gebietVon)}</div>
           </>
         ) : null}
       </aside>
@@ -469,28 +469,28 @@ function Tafel({
     const gebiete = hier.filter((e) => e.art === "gebiet");
     const orte = hier.filter((e) => e.art === "ort");
     return (
-      <aside className="wk-tafel">
-        <button type="button" className="wk-zurueck" onClick={() => waehleVolk(volk)}>
+      <aside className="wkarte-tafel">
+        <button type="button" className="wkarte-zurueck" onClick={() => waehleVolk(volk)}>
           ← Übersicht
         </button>
         <h2>{volk}</h2>
-        <div className="wk-art">{volkZahl} Spieler dieses Volks gibt es im Spiel. Hier können sie herkommen:</div>
+        <div className="wkarte-art">{volkZahl} Spieler dieses Volks gibt es im Spiel. Hier können sie herkommen:</div>
         <h3>Gebiete</h3>
-        <div className="wk-liste">{gebiete.length ? gebiete.map(ortKnopf) : "–"}</div>
+        <div className="wkarte-liste">{gebiete.length ? gebiete.map(ortKnopf) : "–"}</div>
         <h3>Orte</h3>
-        <div className="wk-liste">{orte.length ? orte.map(ortKnopf) : "–"}</div>
+        <div className="wkarte-liste">{orte.length ? orte.map(ortKnopf) : "–"}</div>
       </aside>
     );
   }
 
   const sitze = new Set(ORTE.flatMap((o) => o.sitz ?? [])).size;
   return (
-    <aside className="wk-tafel">
+    <aside className="wkarte-tafel">
       <h2>Die Welt der Olympiade</h2>
-      <div className="wk-art">
+      <div className="wkarte-art">
         Eine Hauptinsel, vier Länder jenseits der Meere. Klick auf Ort oder Gebietsnamen. Mausrad zoomt, Ziehen verschiebt die Karte.
       </div>
-      <div className="wk-zahlen">
+      <div className="wkarte-zahlen">
         <div>
           <b>{GEBIETE.length}</b>Gebiete und Meere
         </div>
@@ -502,7 +502,7 @@ function Tafel({
         </div>
       </div>
       <h3>Zeichen</h3>
-      <div className="wk-legende">
+      <div className="wkarte-legende">
         {(Object.keys(ORT_TYPEN) as OrtTyp[])
           .filter((t) => t !== "insel")
           .map((t) => (
@@ -513,7 +513,7 @@ function Tafel({
           ))}
       </div>
       <h3>Königshöfe</h3>
-      <div className="wk-liste">{ORTE.filter((o) => o.typ === "hof").map(ortKnopf)}</div>
+      <div className="wkarte-liste">{ORTE.filter((o) => o.typ === "hof").map(ortKnopf)}</div>
     </aside>
   );
 }
