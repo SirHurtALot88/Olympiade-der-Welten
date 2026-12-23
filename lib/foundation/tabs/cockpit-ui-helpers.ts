@@ -105,6 +105,7 @@ export function formatCockpitReason(reason: string) {
   // PR 3 (K1, Opus-Review B4): werden nur noch sichtbar, wenn die Client-seitige Wartezeit
   // (`commitArenaDiscipline`, `use-foundation-shell-router-body-scope.tsx`) ausgeschoepft ist --
   // im Normalfall bucht der Lauf automatisch, sobald der Vorlauf fertig ist.
+  if (reason === "ki_mittelrunde_laeuft") return "Die KI-Klubs handeln noch im Transferfenster zur Saisonmitte — bitte ein paar Minuten warten und erneut versuchen.";
   if (reason === "arena_vorlauf_laeuft") return "Die Arena-Duelle werden noch ausgetragen — bitte kurz warten und erneut versuchen.";
   if (reason === "arena_eingabe_divergenz") return "Die Aufstellung hat sich seit dem Arena-Vorlauf geändert — ein neuer Vorlauf läuft, bitte kurz warten.";
   if (reason === "arena_vorlauf_teilausfall") return "Mindestens eine Arena-Disziplin ist ausgefallen und wird über die PPS-Wertung gebucht.";

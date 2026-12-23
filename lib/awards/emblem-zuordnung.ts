@@ -1,5 +1,5 @@
 /**
- * WELCHES BILD TRAEGT WELCHER AWARD (Vitrine im Reiter „Awards“). DIE EINE Tabelle: ein eigener Pokal (PixelLab) ersetzt spaeter
+ * WELCHES BILD TRAEGT WELCHER AWARD (Award-Tafel der Karriereseite). DIE EINE Tabelle: ein eigener Pokal (PixelLab) ersetzt spaeter
  * genau eine Zeile. Der Wert ist der Dateiname unter `public/sprites/awards/<emblem>-gold|silber|bronze.png`.
  *
  * Ohne eigenes Emblem (geliehen, siehe `OHNE_EIGENES_EMBLEM`): die vier Auszeichnungen des Saisonrueckblicks.

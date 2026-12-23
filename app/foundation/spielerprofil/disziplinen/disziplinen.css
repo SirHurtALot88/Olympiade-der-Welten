@@ -56,7 +56,7 @@
 .spd .spd-wahl { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
 .spd-wahl .spd-dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .spd-pl { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.25em; border-radius: 0.25em; font-weight: 700; color: var(--bc-leise); border: 1px solid var(--bc-linie-2); }
-.spd-pl.is-gross { color: var(--stufe-gruen); border-color: var(--stufe-gruen); background: rgba(98, 211, 148, 0.1); }
+.spd-pl.is-gross { color: var(--drei-punkte); border-color: var(--drei-punkte); background: color-mix(in srgb, var(--drei-punkte) 10%, transparent); }
 .spd-dl { font-size: 0.8em; font-weight: 600; white-space: nowrap; }
 .spd-auf { color: var(--stufe-gruen); }
 .spd-ab { color: var(--stufe-rot); }

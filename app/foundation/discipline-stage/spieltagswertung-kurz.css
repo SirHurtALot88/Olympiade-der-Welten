@@ -53,7 +53,7 @@
 .oly-sw .sw-marke{display:inline-flex;align-items:center;font-size:calc(.7*var(--u));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.14*var(--u)) calc(.5*var(--u));border-radius:calc(.2*var(--u));white-space:nowrap;line-height:1.2}
 .oly-sw .sw-marke.sw-du{background:var(--gold);color:#17120a}
 .oly-sw .sw-marke.sw-liga{border:1px solid var(--linie-2);color:var(--creme)}
-.oly-sw .sw-marke.sw-drei{border:1px solid var(--gut);color:var(--gut)}
+.oly-sw .sw-marke.sw-drei{border:1px solid var(--drei-punkte);color:var(--drei-punkte)}
 .oly-sw .sw-sp{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:calc(.8*var(--u));padding:calc(.55*var(--u)) calc(1*var(--u)) calc(.5*var(--u)) calc(1.15*var(--u));border-left:1px solid var(--linie);background:rgba(0,0,0,.34)}
 .oly-sw .sw-sp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(.3*var(--u));background:var(--kf)}
 .oly-sw .sw-sp .sw-dn{grid-column:1 / -1;display:flex;align-items:center;gap:calc(.45*var(--u));font-size:calc(.76*var(--u));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--kf);white-space:nowrap}
@@ -126,7 +126,7 @@
 .oly-sw .sw-tk .sw-re{justify-content:flex-end;margin-left:auto}
 .oly-sw .sw-tk .sw-kf{color:var(--kf)}
 .oly-sw .sw-tk .sw-kf.sw-an{color:var(--gold)}
-.oly-sw .sw-tk .sw-gruen-m{font-size:calc(.62*var(--u));letter-spacing:.06em;padding:calc(.05*var(--u)) calc(.3*var(--u));border:1px solid var(--gut);color:var(--gut);border-radius:calc(.18*var(--u))}
+.oly-sw .sw-tk .sw-gruen-m{font-size:calc(.62*var(--u));letter-spacing:.06em;padding:calc(.05*var(--u)) calc(.3*var(--u));border:1px solid var(--drei-punkte);color:var(--drei-punkte);border-radius:calc(.18*var(--u))}
 .oly-sw .sw-rows{flex:1;min-height:0;display:flex;flex-direction:column}
 .oly-sw .sw-row{position:relative;flex:1;min-height:0;border-bottom:1px solid rgba(244,230,196,.07);cursor:pointer;white-space:nowrap}
 .oly-sw .sw-row:hover{background:rgba(255,255,255,.04)}

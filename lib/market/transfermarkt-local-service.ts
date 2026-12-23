@@ -2169,6 +2169,28 @@ function buildCompactFreeAgentItem(input: {
   };
 }
 
+/** Verkaufs-Sperren, die diese Teamsicht treffen: Verkaeufe (alle) und eigene Vertragsaufloesungen (nur alter Klub). */
+function freieSpielerSperren(gameState: GameState, teamId: string | null) {
+  return [...buildSoldPlayerSeasonBans(gameState, gameState.season.id).values()].filter((ban) => sperreGiltFuer(ban, teamId));
+}
+
+/**
+ * Nur die Kennungen der freien Spieler, in derselben Reihenfolge wie `listLocalTransfermarktFreeAgents({ mode: "ai_preview", fullPool: true })`.
+ * Der KI-Einkaufsplaner braucht nichts weiter; die volle Liste rechnet fuer jeden der ~3000 Freien die Teamsicht (Fit, Scouting, Disziplinen)
+ * und war damit der groesste Posten der Kaufrunde (23.12., Messung: 68 von 105 s).
+ */
+export function freieSpielerKennungen(input: Pick<TransfermarktReadParams, "saveId" | "teamId" | "localRunContext">): string[] {
+  const runContext = getLocalRunContext(input);
+  const save = runContext?.save ?? resolveLocalSave(input.saveId ?? undefined).save;
+  const { gameState, rosterPlayerIds, teamContextsById } = buildLocalMarketContext(save, { ohneInhaltsSchluessel: runContext != null });
+  const teamId = input.teamId ? teamContextsById.get(input.teamId)?.team.teamId ?? null : null;
+  const gesperrt = new Set(freieSpielerSperren(gameState, input.teamId ?? null).map((ban) => ban.playerId));
+  const selbstVerkauft = teamId ? buildRecentlySoldByTeam(gameState, gameState.season.id).get(teamId) ?? null : null;
+  return gameState.players
+    .filter((player) => !rosterPlayerIds.has(player.id) && !gesperrt.has(player.id) && !(selbstVerkauft?.has(player.id) ?? false))
+    .map((player) => player.id);
+}
+
 export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams = {}): TransfermarktReadResult {
   const runContext = getLocalRunContext(input);
   const save = runContext?.save ?? resolveLocalSave(input.saveId ?? undefined).save;
@@ -2191,8 +2213,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
       display.label,
     ]),
   );
-  // Sperren, die diese Teamsicht treffen: Verkaeufe (alle) und eigene Vertragsaufloesungen (nur alter Klub).
-  const sperren = [...buildSoldPlayerSeasonBans(gameState, gameState.season.id).values()].filter((ban) => sperreGiltFuer(ban, input.teamId ?? null));
+  const sperren = freieSpielerSperren(gameState, input.teamId ?? null);
   const soldPlayerBanIds = new Set(sperren.map((ban) => ban.playerId));
   // Eigene Aufloesungen machen die Liste team-abhaengig: nur dann ein eigener Zwischenspeicher-Schluessel.
   const eigeneSperren = sperren.filter((ban) => ban.nurFuerTeamId != null).map((ban) => ban.playerId).sort().join(",");

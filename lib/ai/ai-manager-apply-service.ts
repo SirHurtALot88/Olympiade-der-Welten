@@ -557,9 +557,13 @@ function buildContractActions(save: PersistedSaveGame, preview: AiLeagueManageme
   });
 }
 
-export function buildAiManagerApplyPreview(save: PersistedSaveGame, teamIds?: string[] | null): AiManagerApplyPreview {
+export function buildAiManagerApplyPreview(
+  save: PersistedSaveGame,
+  teamIds?: string[] | null,
+  ligaPlan?: AiLeagueManagementPreview,
+): AiManagerApplyPreview {
   const teamIdSet = teamIds?.length ? new Set(teamIds) : null;
-  const rawPlan = buildAiLeagueManagementPreview(save.gameState);
+  const rawPlan = ligaPlan ?? buildAiLeagueManagementPreview(save.gameState);
   const plan: AiLeagueManagementPreview = {
     ...rawPlan,
     teams: teamIdSet ? rawPlan.teams.filter((team) => teamIdSet.has(team.teamId)) : rawPlan.teams,
@@ -672,11 +676,13 @@ export function applyAiManagerPlan(input: {
   teamIds?: string[] | null;
   persistence?: PersistenceService;
   longRunFast?: boolean;
+  /** Schon gerechnete Ligaplanung desselben Stands (Hintergrundrunde, `buildAiLeagueManagementPreviewMitLuft`). */
+  ligaPlan?: AiLeagueManagementPreview;
 }): AiManagerApplyPreview {
   const dryRun = input.dryRun ?? true;
   const longRunFast = input.longRunFast ?? isLongRunFastProfile();
   const basePersistence = input.persistence ?? createPersistenceService();
-  const preview = buildAiManagerApplyPreview(input.save, input.teamIds);
+  const preview = buildAiManagerApplyPreview(input.save, input.teamIds, input.ligaPlan);
   const allowedTypes = input.actionTypes ? new Set(input.actionTypes) : null;
   let selectedActions = allowedTypes ? preview.actions.filter((action) => allowedTypes.has(action.actionType)) : preview.actions;
   if (longRunFast) {
@@ -695,7 +701,7 @@ export function applyAiManagerPlan(input: {
     };
   }
 
-  const leaguePlanPreview = buildAiLeagueManagementPreview(input.save.gameState);
+  const leaguePlanPreview = input.ligaPlan ?? buildAiLeagueManagementPreview(input.save.gameState);
   // Batch every per-team/per-action write in memory and flush ONCE at the end,
   // instead of the ~4-5 full-state saves × teams this loop used to do.
   const deferred = createCaptureBatchPersistence({

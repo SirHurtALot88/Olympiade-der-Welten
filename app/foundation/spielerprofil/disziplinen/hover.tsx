@@ -180,6 +180,6 @@ export function tipPlaetze(k: HoverKontext, z: DisziplinZeile): TipInhalt {
       { name: `Starter je Spieltag (${k.teams} Teams)`, wert: z.plaetze * k.teams },
       { name: "Sieg bringt dem Team", wert: `${punkte} Punkte` },
     ],
-    fuss: punkte > 2 ? "Diese Disziplin zählt mehr und ist grün markiert." : undefined,
+    fuss: punkte > 2 ? "Diese Disziplin zählt mehr und hat eine goldene Platzzahl." : undefined,
   };
 }

@@ -24,6 +24,7 @@ import { karriereendenZeigen } from "@/lib/alter/karriere-ende";
 import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
+import { KiMittelrundeHinweis } from "@/components/foundation/KiMittelrundeHinweis";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
@@ -327,6 +328,11 @@ const NachDemSpieltagHost = dynamic(() => import("@/app/foundation/nach-dem-spie
 const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog/FoundationChangelogHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
+});
+
+const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Weltkarte wird geladen…" />,
 });
 
 /**
@@ -1157,7 +1163,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onSchritt={geheZuStartSchritt}
           ownerId={effectiveActiveOwnerId}
           onTeamSchritt={geheZuTeamSchritt}
-          ohneDialog={Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2")}
+          // Solange das Saison-Briefing offen ist, legt sich kein zweiter Dialog darueber (sonst ist „Später“ nicht klickbar, 23.12.).
+          ohneDialog={seasonBriefingOpen || (Boolean(startStand) && (activeView === "prize" || activeView === "scoutingCenterV2"))}
         />
       ) : null}
       {(leagueSetupStatus === "in_progress" && ligaDraftTor.aktiv) || ligaDraftTor.hinweis ? null : leagueSetupStatus === "in_progress" ? (
@@ -1249,6 +1256,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         </div>
       ) : null}
       <FoundationShell
+        bandHinweis={
+          readMeta.source === "sqlite" ? (
+            <KiMittelrundeHinweis
+              saveId={activeSaveId}
+              gameState={gameState}
+              onFertig={() => void foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+            />
+          ) : null
+        }
         inhaltSchluessel={ligaDraftTor.aktiv ? "liga-draft" : null}
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
@@ -1256,6 +1272,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
+        spieltageGesamt={gameState.season.matchdayIds?.length}
         onNavigate={(view) => {
           if (view === "prize") {
             openPrizeFinanceView();
@@ -3276,6 +3293,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
           ) : null}
+
+          {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern
