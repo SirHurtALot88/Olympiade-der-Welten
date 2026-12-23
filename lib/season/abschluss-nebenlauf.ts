@@ -20,7 +20,7 @@ import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
-import { merkeAbschluss } from "@/lib/season/abschluss-verlauf";
+import { merkeAbschluss, type AbschlussGrund } from "@/lib/season/abschluss-verlauf";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
   executeMatchdayAdvance,
@@ -218,7 +218,7 @@ export function planeAbschlussVorrechnen(spiel: Spiel): void {
 }
 
 /** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; ein `grund` heißt: bitte den bisherigen Weg nehmen. */
-async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgerechnet: boolean } | { grund: string }> {
+async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgerechnet: boolean } | { grund: AbschlussGrund }> {
   const { saveId } = spiel;
   // Auf fremde Laeufe warten (nur ein Thread gleichzeitig); der Server bleibt dabei erreichbar.
   for (;;) {
@@ -242,7 +242,7 @@ async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgere
 }
 
 /** Bisheriger Weg im Server-Prozess, mit Vermerk für `/api/health` (nur wenn wirklich abgeschlossen wurde). */
-async function alterWeg(params: MatchdayProgressParams, grund: string, begonnenUm = Date.now()): Promise<MatchdayProgressResult> {
+async function alterWeg(params: MatchdayProgressParams, grund: AbschlussGrund, begonnenUm = Date.now()): Promise<MatchdayProgressResult> {
   const ergebnis = await executeMatchdayAdvance(params);
   if (ergebnis.applied) merkeAbschluss("alter-weg", begonnenUm, grund);
   return ergebnis;
@@ -252,7 +252,7 @@ async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayP
   const begonnenUm = Date.now();
   const spiel = { saveId: params.saveId, seasonId: params.seasonId };
   // Aendert waehrend der Rechnung jemand den Spielstand, wird einmal neu gerechnet, danach der bisherige Weg.
-  let grund = "Spielstand hat sich während der Rechnung zweimal geändert";
+  let grund: AbschlussGrund = "Spielstand hat sich während der Rechnung zweimal geändert";
   for (let versuch = 0; versuch < 2; versuch += 1) {
     const geholt = await holeRechnung(spiel);
     if ("grund" in geholt) {

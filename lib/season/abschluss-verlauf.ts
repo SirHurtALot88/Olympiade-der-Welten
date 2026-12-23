@@ -5,18 +5,27 @@
  */
 export type AbschlussWeg = "vorgerechnet" | "nebenlauf" | "alter-weg";
 
+/** Nur diese festen Sätze gehen nach außen (`/api/health` ist öffentlich): nie Fehlertexte, Namen oder Pfade. */
+export type AbschlussGrund =
+  | "Nebenlauf abgeschaltet"
+  | "Saisonmitte oder Saisonende"
+  | "zu wenig Speicher"
+  | "Rechen-Thread gescheitert oder zu langsam"
+  | "Spielstand nicht lesbar"
+  | "Spielstand hat sich während der Rechnung zweimal geändert";
+
 export type LetzterAbschluss = {
   weg: AbschlussWeg;
   /** Was der Klick gedauert hat. */
   dauerSekunden: number;
   /** Nur beim alten Weg: warum. */
-  grund: string | null;
+  grund: AbschlussGrund | null;
   zeitpunkt: string;
 };
 
 const ablage = globalThis as typeof globalThis & { __olyLetzterAbschluss?: LetzterAbschluss };
 
-export function merkeAbschluss(weg: AbschlussWeg, begonnenUm: number, grund: string | null = null): void {
+export function merkeAbschluss(weg: AbschlussWeg, begonnenUm: number, grund: AbschlussGrund | null = null): void {
   ablage.__olyLetzterAbschluss = {
     weg,
     dauerSekunden: Math.round((Date.now() - begonnenUm) / 100) / 10,
