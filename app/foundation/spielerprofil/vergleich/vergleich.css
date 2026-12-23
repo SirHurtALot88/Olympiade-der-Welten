@@ -1,77 +1,174 @@
 /*
- * SPIELERPROFIL, REITER „VERGLEICH“ (Chris, 20.12.). Vorlage: Mockup disziplin-netz-20-12, Ansicht „Vergleich“. Präfix `vgl-`.
- * Maße in `em` der Seitenwurzel `.spr` (Entwurfsmaß 120 x 67,5 em = 1920 x 1080). Farben der Zahlen kommen aus den Kästchen
- * (`WertKaestchen`), die Bereichsfarbe steht nur als Streifen und Rand. A = helle Linie, B = violett gestrichelt.
+ * SPIELERPROFIL, REITER „VERGLEICH“ (Neubau 23.12.). Vorlage: Mockup profil-rest-22-12/vergleich.html. Präfix `vgl-`.
+ * Maße in `em` der Seitenwurzel `.spr` (Entwurfsmaß 120 x 67,5 em = 1920 x 1080). Die Farben der Zahlen kommen aus den Kästchen
+ * (`WertKaestchen`). Die Linien der drei Spieler: A hell durchgezogen, B violett gestrichelt, C türkis gepunktet.
  */
-.spr { --nz-b: #c58cff; --nz-a: #eef1f7; }
-.spr-t-vergleich { grid-template-columns: minmax(0, 1fr); grid-template-rows: 27.6em minmax(0, 1fr); }
+.spr { --nz-a: #eef1f7; --nz-b: #c58cff; --nz-c: #3fd6d0; }
+.spr-t-vergleich { grid-template-columns: minmax(0, 1fr); grid-template-rows: 12.6em minmax(0, 1fr); }
+.spr .spr-t-vergleich .is-a { --vgl-farbe: var(--nz-a); }
+.spr .spr-t-vergleich .is-b { --vgl-farbe: var(--nz-b); }
+.spr .spr-t-vergleich .is-c { --vgl-farbe: var(--nz-c); }
 
-/* ---------- Kopf: zwei Karten und das große Netz ---------- */
-.vgl-kopf { min-height: 0; min-width: 0; display: grid; grid-template-columns: 17.5em minmax(0, 1fr) 17.5em; gap: 0.8em; padding: 0.6em 0.85em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); overflow: visible; position: relative; z-index: 3; }
-.vgl-karte { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; padding-top: 0.3em; }
-.vgl-karte__bild { width: 100%; aspect-ratio: 1 / 1; max-height: 11.5em; border-radius: 0.5em; overflow: hidden; background: #101622; border: 2px solid var(--nz-a); }
-.vgl-karte.is-b .vgl-karte__bild { border: 2px dashed var(--nz-b); }
-.vgl-karte__bild img, .vgl-karte__bild span { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
-.vgl-karte__text { display: flex; flex-direction: column; gap: 0.3em; min-width: 0; }
-.vgl-karte small { font-size: 0.7em; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
-.spr .vgl-karte h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.9em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vgl-karte__zeile { display: flex; align-items: center; gap: 0.5em; color: var(--bc-leise); font-size: 0.95em; white-space: nowrap; min-width: 0; }
-.vgl-karte__zeile span { overflow: hidden; text-overflow: ellipsis; }
-.vgl-karte__linie { display: flex; align-items: center; gap: 0.5em; font-size: 0.9em; color: var(--bc-leise); }
-.vgl-karte__linie u { width: 1.8em; height: 0; border-top: 3px solid var(--nz-a); flex: none; }
-.vgl-karte.is-b .vgl-karte__linie u { border-top: 3px dashed var(--nz-b); }
-.vgl-karte__linie em { font-style: normal; color: var(--bc-stumm); }
+.vgl-linie { display: inline-block; flex: none; width: 1.3em; height: 0; border-top: 3px solid var(--nz-a); vertical-align: middle; margin-right: 0.4em; }
+.vgl-linie.is-b { border-top: 3px dashed var(--nz-b); }
+.vgl-linie.is-c { border-top: 3px dotted var(--nz-c); }
+.vgl-unscharf { border-bottom: 1px dashed var(--bc-stumm); }
+.vgl-frage, .vgl-leise, .vgl-verdeckt { color: var(--bc-stumm); }
+.vgl-verdeckt { border: 1px dashed var(--bc-linie-2); border-radius: 0.3em; padding: 0 0.35em; font-size: 0.9em; }
 
-/* ---------- Netz ---------- */
-.vgl-netz { position: relative; justify-self: center; height: 100%; max-width: 100%; aspect-ratio: 760 / 446; min-height: 0; }
-.vgl-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-.vgl-keil { fill: #fff; }
-.vgl-ring { fill: none; stroke: #8fa0c4; stroke-width: 1; }
-.vgl-achse { stroke: #8fa0c4; stroke-opacity: 0.3; stroke-width: 1; }
-.vgl-rand { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.vgl-linie-a { fill: var(--nz-a); fill-opacity: 0.1; stroke: var(--nz-a); stroke-width: 3.5; stroke-linejoin: round; }
-.vgl-linie-b { fill: var(--nz-b); fill-opacity: 0.16; stroke: var(--nz-b); stroke-width: 3.5; stroke-dasharray: 9 6; stroke-linejoin: round; }
-.vgl-band { fill-opacity: 0.18; stroke-width: 1.8; stroke-dasharray: 5 4; }
-.vgl-band.is-a { fill: var(--nz-a); stroke: var(--nz-a); stroke-opacity: 0.85; }
-.vgl-band.is-b { fill: var(--nz-b); stroke: var(--nz-b); stroke-opacity: 0.85; }
-.vgl-punkt { fill: var(--nz-a); stroke: #0c1017; stroke-width: 1.5; }
+/* ---------- Kopfreihe: Karten und Urteil ---------- */
+.vgl-kopfreihe { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 21em)) minmax(0, 1fr); gap: 0.72em; }
+.vgl-karte, .vgl-urteil, .vgl-tafel { min-width: 0; min-height: 0; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
+.vgl-karte { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 0.7em; padding: 0.65em 0.7em; border-top: 3px solid var(--vgl-farbe, var(--bc-linie)); overflow: hidden; }
+.vgl-karte__bild { height: 100%; min-height: 0; border-radius: 0.4em; overflow: hidden; background: #101622; }
+.vgl-karte__bild img, .vgl-karte__bild span { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.vgl-karte__text { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.vgl-karte__titel { display: flex; align-items: center; gap: 0.3em; height: 1.55em; min-width: 0; }
+.vgl-karte__titel small { flex: 1; min-width: 0; font-size: 0.68em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spr .vgl-karte h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.65em; line-height: 1.05; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vgl-karte__zeile { display: flex; align-items: center; gap: 0.45em; min-width: 0; white-space: nowrap; color: var(--bc-leise); font-size: 0.86em; margin-top: 0.15em; }
+.vgl-karte__team { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.spr .vgl-karte__zeile .class-icon-chip { flex: none; font-size: 0.8em; gap: 0.28em; padding: 0 0.55em 0 0.1em; }
+.spr .vgl-karte__zeile .class-icon { width: 1.35em; height: 1.35em; flex-basis: 1.35em; }
+.spr .vgl-karte__zeile .class-icon-label { font-weight: 700; }
+.spr .vgl-karte .spr-spanne-blass { opacity: 0.9; }
+.vgl-karte__alter { flex: none; margin-left: -0.2em; }
+.vgl-karte__felder { display: flex; flex-direction: column; gap: 0.25em; margin-top: auto; padding-top: 0.35em; border-top: 1px solid var(--bc-linie); }
+.vgl-karte__reihe { display: flex; justify-content: space-between; gap: 0.5em; min-width: 0; }
+.vgl-feld em { font-style: normal; font-size: 0.74em; color: var(--bc-stumm); }
+.vgl-feld { display: flex; flex-direction: column; min-width: 0; gap: 0.1em; }
+.vgl-feld small { font-size: 0.64em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
+.vgl-feld > span { font-weight: 700; font-size: 0.95em; line-height: 1.35; min-height: 1.45em; color: var(--bc-tinte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vgl-karte--frei { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; border: 1px dashed var(--bc-linie-2); background: transparent; color: var(--bc-leise); }
+.vgl-karte--frei b { font-size: 1.8em; line-height: 1; color: var(--bc-tinte); }
+.vgl-karte--frei span { font-weight: 700; color: var(--bc-tinte); }
+.vgl-karte--frei em { font-style: normal; font-size: 0.82em; color: var(--bc-stumm); }
 
-.vgl-ecke { position: absolute; display: flex; align-items: center; gap: 0.3em; padding: 0.25em 0.4em; border-radius: 0.45em; z-index: 1; outline: none; }
-.vgl-ecke.is-aktiv, .vgl-ecke:focus-visible { background: #232c46; z-index: 2; }
-.vgl-ecke.is-o { flex-direction: row; gap: 0.7em; transform: translate(-50%, -100%); }
-.vgl-ecke.is-u { flex-direction: row; gap: 0.7em; transform: translate(-50%, 0); }
-.vgl-ecke.is-r { flex-direction: column; align-items: flex-start; transform: translate(0, -50%); }
-.vgl-ecke.is-l { flex-direction: column; align-items: flex-end; transform: translate(-100%, -50%); }
-.vgl-ecke.is-ro { flex-direction: column; align-items: flex-start; transform: translate(0, -100%); }
-.vgl-ecke.is-ru { flex-direction: column; align-items: flex-start; transform: translate(0, 0); }
-.vgl-ecke.is-lo { flex-direction: column; align-items: flex-end; transform: translate(-100%, -100%); }
-.vgl-ecke.is-lu { flex-direction: column; align-items: flex-end; transform: translate(-100%, 0); }
-.vgl-eckname { display: flex; flex-direction: column; gap: 0.25em; align-items: inherit; }
-.vgl-ecke.is-o .vgl-eckname, .vgl-ecke.is-u .vgl-eckname { align-items: center; }
-.spr .vgl-eckname b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.12em; line-height: 1; color: var(--bc-creme); white-space: nowrap; }
-.vgl-streifen { display: flex; gap: 0.12em; width: 100%; min-width: 3.4em; height: 0.3em; }
-.vgl-streifen i { flex: 1; border-radius: 0.12em; }
-.vgl-eckwerte { display: flex; align-items: center; gap: 0.35em; }
-.vgl-eckwerte .wk { font-size: 1.15em; min-width: 1.9em; height: 1.35em; box-shadow: 0 0.17em 0 transparent; }
-.vgl-eckwerte .wk.is-a, .vgl-w.is-a .wk { box-shadow: 0 0.17em 0 var(--nz-a); }
-.vgl-eckwerte .wk.is-b, .vgl-w.is-b .wk { box-shadow: 0 0.17em 0 var(--nz-b); }
-.vgl-eckwerte .vgl-diff { margin-left: 0.2em; font-size: 0.95em; }
+.vgl-urteil { display: flex; flex-direction: column; padding: 0.5em 0.85em 0.35em; overflow: hidden; }
+.vgl-urteil > header, .vgl-tafel > header { display: flex; align-items: baseline; gap: 0.7em; min-width: 0; white-space: nowrap; }
+.spr .vgl-urteil h2, .spr .vgl-tafel h2 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.35em; line-height: 1.15; color: var(--bc-creme); flex: none; }
+.vgl-urteil > header span, .vgl-tafel > header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--bc-leise); font-size: 0.85em; }
+.vgl-urteil > header i, .vgl-tafel > header i { margin-left: auto; flex: none; font-style: normal; font-size: 0.7em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--bc-stumm); }
+.spr .vgl-satz { margin: 0.15em 0 0.1em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.18em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vgl-satz em { font-style: italic; color: var(--vgl-farbe); }
+.vgl-utab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vgl-uz { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 6em 3.6em minmax(6em, 1fr) minmax(0, 1.1fr) 6.8em 7.6em; gap: 0.5em; align-items: center; border-top: 1px solid var(--bc-linie); white-space: nowrap; }
+.vgl-uz > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vgl-uz--kopf { flex: 0 0 auto; border-top: 0; color: var(--bc-stumm); }
+.vgl-uz--kopf > * { font-size: 0.78em; }
+.vgl-uz--kopf > :nth-child(n + 5) { text-align: right; }
+.vgl-uz__name { font-weight: 700; }
+.vgl-uz small { color: var(--bc-stumm); font-size: 0.82em; }
+.vgl-uz__balken { display: flex; align-items: center; gap: 0.5em; }
+.vgl-uz__balken u { flex: 1; min-width: 2em; height: 0.5em; border-radius: 0.25em; background: #1d2437; overflow: hidden; text-decoration: none; }
+.vgl-uz__balken i { display: block; height: 100%; background: var(--vgl-farbe); }
+.vgl-uz__balken b { font-variant-numeric: tabular-nums; }
+.vgl-uz__ecken { color: var(--bc-leise); font-size: 0.88em; }
+.vgl-uz__zahl { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.95em; }
+.vgl-uz__zahl.is-bester { color: var(--bc-gut); }
 
-/* ---------- Unterschied ---------- */
-.vgl-diff { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; color: var(--bc-stumm); }
-.vgl-diff.is-plus { color: var(--bc-gut); }
-.vgl-diff.is-minus { color: var(--bc-warn); }
-.vgl-diff.is-neutral { color: var(--bc-leise); }
-.vgl-diff.is-leer { color: var(--bc-stumm); }
+/* ---------- Unten: drei Spalten ---------- */
+.vgl-unten { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1.28fr); gap: 0.72em; }
+.vgl-tafel { display: flex; flex-direction: column; padding: 0.55em 0.85em 0.45em; overflow: hidden; }
+.vgl-rechts { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.72em; }
+.vgl-preis { flex: 1 1 0; }
+.vgl-wirkung { flex: 0 0 auto; }
 
-/* ---------- Auswahl des Gegners ---------- */
+/* Sortierbare Spaltenköpfe */
+.vgl-kopfknopf { display: flex; align-items: center; justify-content: center; gap: 0.15em; min-width: 0; padding: 0; background: transparent; border: 0; color: inherit; font: inherit; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.vgl-kopfknopf.links { justify-content: flex-start; }
+.vgl-kopfknopf:hover, .vgl-kopfknopf.is-an { color: var(--bc-gold); }
+.vgl-kopfknopf i { font-style: normal; font-size: 0.7em; }
+.vgl-kopfknopf .vgl-linie { width: 1em; margin-right: 0.2em; }
+
+/* ---------- Disziplinen ---------- */
+.vgl-dtab, .vgl-ptab { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 0.3em; }
+.vgl-dz { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 2.4em 8em 8em minmax(0, 8.6em); align-items: center; gap: 0.4em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; }
+.vgl-dtab.hat-3 .vgl-dz { grid-template-columns: minmax(0, 1fr) 2.2em 6.7em 6.7em 6.7em minmax(0, 8.2em); }
+.vgl-dz--kopf { flex: 0 0 1.7em; font-size: 0.82em; color: var(--bc-stumm); }
+.vgl-dtab .vgl-dz--kopf { grid-template-columns: minmax(0, 1fr) 2.93em 9.76em 9.76em minmax(0, 10.5em); gap: 0.49em; }
+.vgl-dtab.hat-3 .vgl-dz--kopf { grid-template-columns: minmax(0, 1fr) 2.68em 8.17em 8.17em 8.17em minmax(0, 10em); }
+.vgl-dz__name { display: flex; align-items: center; gap: 0.4em; min-width: 0; border-left: 0.25em solid var(--vgl-achse, transparent); padding-left: 0.45em; height: 80%; }
+.vgl-dz__name > span { overflow: hidden; text-overflow: ellipsis; }
+.vgl-dz__plaetze { text-align: center; color: var(--bc-stumm); }
+.vgl-dz__wert { display: flex; align-items: center; justify-content: center; gap: 0.35em; min-width: 0; }
+/* In der Tabelle erklärt die Zeile; die Kästchen öffnen keine zweite Karte darüber. */
+.vgl-dz__wert .wk { min-width: 2.15em; pointer-events: none; }
+.vgl-bt { min-width: 3.1em; font-weight: 700; font-size: 0.92em; font-variant-numeric: tabular-nums; color: var(--bc-gut); }
+.vgl-bt.is-bank { color: var(--bc-stumm); font-weight: 500; }
+.vgl-bt.vgl-unscharf { align-self: center; }
+.vgl-mehr { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vgl-mehr.is-leise { color: var(--bc-stumm); }
+.vgl-mehr b { color: var(--vgl-farbe); margin-right: 0.15em; }
+.vgl-mehr small { color: var(--bc-leise); }
+.vgl-dz--summe { border-bottom: 0; border-top: 1px solid var(--bc-linie-2); font-weight: 700; flex: 0 0 2.3em; }
+/* Eine lange Spanne schiebt die Startplätze in die zweite Zeile. */
+.vgl-dz__summe { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 0.3em; line-height: 1.1; min-width: 0; overflow: hidden; }
+.vgl-dz__summe small { color: var(--bc-stumm); font-size: 0.72em; font-weight: 500; }
+.vgl-dz--summe .vgl-mehr b { margin-right: 0.45em; }
+
+/* ---------- Netz und Attribute ---------- */
+.vgl-netz { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; }
+.vgl-netz svg { width: 100%; height: 100%; display: block; }
+.vgl-ring { fill: none; stroke: #8fa0c4; stroke-opacity: 0.28; stroke-width: 1; }
+.vgl-flaeche { fill: var(--vgl-farbe); fill-opacity: 0.12; stroke: var(--vgl-farbe); stroke-width: 2.4; stroke-linejoin: round; }
+.vgl-flaeche.is-b, .vgl-band.is-b { stroke-dasharray: 7 5; }
+.vgl-flaeche.is-c, .vgl-band.is-c { stroke-dasharray: 2 4; }
+.vgl-band { fill: var(--vgl-farbe); fill-opacity: 0.18; stroke: var(--vgl-farbe); stroke-width: 1.6; }
+.vgl-ecktext { font-size: 15px; }
+.vgl-eckname { font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 17px; }
+.vgl-eckwert { fill: var(--vgl-farbe); font-weight: 700; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.vgl-atab { flex: 0 0 auto; display: flex; flex-direction: column; }
+.vgl-az { display: grid; grid-template-columns: minmax(0, 1fr) 4.3em 4.3em 7.6em; align-items: center; gap: 0.4em; height: 1.5em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; }
+.vgl-atab.hat-3 .vgl-az { grid-template-columns: minmax(0, 1fr) 4.1em 4.1em 4.1em 7.2em; }
+.vgl-az--kopf { font-size: 0.82em; color: var(--bc-stumm); height: 1.9em; }
+.vgl-atab .vgl-az--kopf { grid-template-columns: minmax(0, 1fr) 5.24em 5.24em 9.27em; gap: 0.49em; }
+.vgl-atab.hat-3 .vgl-az--kopf { grid-template-columns: minmax(0, 1fr) 5em 5em 5em 8.78em; }
+.vgl-az__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; border-left: 0.25em solid var(--vgl-achse, transparent); padding-left: 0.45em; }
+.vgl-az__wert { display: flex; justify-content: center; }
+.vgl-az__wert .wk { min-width: 2.15em; font-size: 0.92em; }
+
+/* ---------- Preis und Leistung ---------- */
+.vgl-pz { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 9.6em 9.6em; align-items: center; gap: 0.5em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; }
+.vgl-ptab.hat-3 .vgl-pz { grid-template-columns: minmax(0, 1fr) 8.1em 8.1em 8.1em; gap: 0.35em; }
+.vgl-pz > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vgl-pz > span:first-child { text-align: left; font-weight: 500; }
+.vgl-pz small { color: var(--bc-stumm); font-size: 0.76em; font-weight: 500; }
+.vgl-pz > span.is-bester { color: var(--bc-gut); }
+.vgl-pz > span.is-bester small { color: var(--bc-stumm); }
+.vgl-pz--kopf { flex: 0 0 1.6em; font-size: 0.82em; color: var(--bc-stumm); }
+.vgl-ptab .vgl-pz--kopf { grid-template-columns: minmax(0, 1fr) 11.7em 11.7em; gap: 0.61em; }
+.vgl-ptab.hat-3 .vgl-pz--kopf { grid-template-columns: minmax(0, 1fr) 9.88em 9.88em 9.88em; gap: 0.43em; }
+.vgl-pz--kopf > span { font-weight: 700; }
+.vgl-pgruppe { display: contents; }
+.vgl-pgruppe > small { flex: 0 0 auto; margin-top: 0.25em; font-size: 0.66em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--bc-stumm); }
+
+/* ---------- Wirkung im Kader ---------- */
+.vgl-wz { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5em; padding: 0.28em 0; border-top: 1px solid var(--bc-linie); }
+.vgl-wz > span { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; }
+.vgl-wz small { color: var(--bc-leise); font-size: 0.82em; overflow: hidden; text-overflow: ellipsis; }
+.vgl-wz__delta { text-align: right; font-variant-numeric: tabular-nums; }
+.vgl-wz__delta.is-plus b { color: var(--bc-gut); }
+.vgl-wz__delta.is-minus b { color: var(--bc-warn); }
+
+/* ---------- Hover ---------- */
+.vgl-hz { display: flex; justify-content: space-between; gap: 1.6em; min-height: 19px; align-items: baseline; }
+.vgl-hz > span { color: var(--bc-leise); }
+.vgl-hz > b { font-variant-numeric: tabular-nums; }
+.vgl-hfuss { max-width: 340px; white-space: normal; margin-top: 4px; color: var(--bc-stumm); font-size: 12px; }
+
+/* ---------- Auswahl des Gegners (auch im Kopf des Überblicks) ---------- */
 .vgl-wahl { position: relative; display: inline-flex; align-self: flex-start; margin-top: 0.2em; }
 .vgl-knopf { height: 2em; padding: 0 0.8em; border-radius: 0.4em; display: inline-flex; align-items: center; gap: 0.45em; font-weight: 700; font-size: 0.95em; letter-spacing: 0.03em; color: var(--bc-tinte); background: #1d2437; border: 1px solid var(--nz-b); white-space: nowrap; }
 .vgl-knopf.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
+.vgl-karte__titel .vgl-wahl { margin: 0; align-self: center; }
+.vgl-karte--frei .vgl-wahl { align-self: center; }
+.vgl-karte__titel .vgl-knopf { height: 1.75em; padding: 0 0.45em; font-size: 0.74em; border-color: var(--bc-linie-2); }
 .vgl-liste { position: absolute; top: calc(100% + 0.4em); right: 0; z-index: var(--z-hover); width: 21em; max-height: 25em; overflow: auto; padding: 0.6em 0.75em; background: #1b2236; border: 1px solid #4d5d85; border-radius: 0.6em; box-shadow: 0 0.9em 2.5em rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; gap: 0.2em; }
+.vgl-suche { flex: none; height: 2.2em; padding: 0 0.6em; border-radius: 0.4em; border: 1px solid var(--bc-linie-2); background: #101622; color: var(--bc-tinte); font: inherit; }
 .vgl-gruppe { display: flex; flex-direction: column; gap: 0.1em; }
 .vgl-gruppe small { font-weight: 700; letter-spacing: 0.12em; font-size: 0.78em; text-transform: uppercase; color: var(--bc-stumm); padding: 0.35em 0 0.15em; }
-.vgl-zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
+.vgl-zeile { display: flex; align-items: center; gap: 0.6em; height: 2.9em; flex: none; padding: 0 0.35em; border-radius: 0.4em; border-top: 1px solid #2c3757; text-align: left; color: var(--bc-tinte); }
 .vgl-zeile:hover, .vgl-zeile:focus-visible { background: #232c46; }
 .vgl-zeile img, .vgl-ohne { width: 2.25em; height: 2.25em; border-radius: 0.3em; object-fit: cover; flex: none; background: #101622; }
 .vgl-zeile span { display: flex; flex-direction: column; min-width: 0; }
@@ -81,34 +178,3 @@
 .vgl-leerseite { grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8em; color: var(--bc-leise); background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
 .spr .vgl-leerseite h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 2em; color: var(--bc-creme); }
 .vgl-leerseite p { margin: 0; }
-
-/* ---------- Listen ---------- */
-.vgl-listen { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 0.72em; }
-.vgl-rechts { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.72em; }
-.vgl-rechts .vgl-leistung { flex: 8 1 0; }
-.vgl-rechts .vgl-markt { flex: 5 1 0; }
-.vgl-tafel .spr-pb { padding: 0.35em 0.85em 0.45em; overflow: hidden; }
-.vgl-raster { display: grid; grid-auto-flow: row; align-content: start; min-height: 0; }
-.vgl-raster.ist-zwei { grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 1.6em; }
-.vgl-z { display: grid; grid-template-columns: minmax(0, 1fr) 3.5em 3.5em 4.6em; align-items: center; gap: 0.5em; border-bottom: 1px solid var(--bc-linie); font-size: 1.02em; color: var(--bc-tinte); white-space: nowrap; min-height: 0; padding: 0 0.3em; }
-/* Marktwert als Spanne (Scouting-Nebel): die zwei Wertespalten dieser Tafel werden breiter, damit sich die Spannen nicht überlappen. */
-.vgl-markt:has(.vgl-spanne) .vgl-z { grid-template-columns: minmax(0, 1fr) 6.7em 6.7em 4.2em; gap: 0.35em; }
-.vgl-markt:has(.vgl-spanne) .vgl-zahl { text-align: center; }
-/* Vertrag („bis einschl. S1“) ist Text: die Wertespalten dieser Tafel wachsen dafür, sonst liegen beide Seiten übereinander. */
-.vgl-markt .vgl-z { grid-template-columns: minmax(0, 1fr) 6.5em 6.5em 3.9em; gap: 0.25em; }
-.vgl-z.is-ecke { background: #232c46; border-radius: 0.3em; }
-.vgl-name { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
-.vgl-name > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.vgl-name.hat-achse { border-left: 0.25em solid var(--vgl-achse); padding-left: 0.5em; margin-left: -0.3em; }
-.vgl-w { display: flex; justify-content: center; align-items: center; }
-.vgl-w .wk { min-width: 2.15em; }
-.vgl-zahl { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bc-tinte); }
-.vgl-zahl.is-stumm { color: var(--bc-stumm); }
-.vgl-legende { display: inline-flex; gap: 0.8em; font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; }
-.vgl-legende span { display: inline-flex; align-items: center; gap: 0.35em; }
-.vgl-legende u { width: 1.3em; height: 0; border-top: 3px solid var(--nz-a); }
-.vgl-legende .is-b u { border-top: 3px dashed var(--nz-b); }
-.vgl-sort { height: 1.6em; padding: 0 0.6em; border-radius: 0.35em; font-size: 0.8em; font-weight: 700; letter-spacing: 0.04em; color: var(--bc-leise); background: #1d2437; border: 1px solid var(--bc-linie-2); white-space: nowrap; }
-.vgl-sort.is-an { background: var(--bc-gold); color: #0a0e15; border-color: var(--bc-gold); }
-.vgl-sort:not(.is-an):hover { color: var(--bc-tinte); }
-.vgl-tafel .spr-pk h2 { flex: none; }
