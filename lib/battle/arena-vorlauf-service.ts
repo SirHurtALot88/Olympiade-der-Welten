@@ -1058,6 +1058,16 @@ function duerfeNeuenVersuchStarten(
 }
 
 const laufendeVorlaeufe = new Map<string, Promise<ArenaVorlaufRecord | null>>();
+/**
+ * HINTERGRUND MIT NODE (23.12.): solange der Hintergrund-Vorlauf in `laufendeVorlaeufe` noch in seiner Node-Stufe ist, steht hier die Zusage
+ * auf genau diese Stufe. Ein Quick-Sim wartet dann auf sie, statt dieselbe Rechnung ein zweites Mal daneben zu starten.
+ */
+const laufendeNodeStufen = new Map<string, Promise<ArenaVorlaufRecord | null>>();
+
+/** `OLY_ARENA_VORLAUF_RUNNER=chromium` (Server) stellt den Hintergrund-Vorlauf auf den reinen Chromium-Weg zurueck. */
+export function istHintergrundNodeAktiv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.OLY_ARENA_VORLAUF_RUNNER?.trim().toLowerCase() !== "chromium";
+}
 
 function starteOderTeileVorlauf(input: {
   persistence: PersistenceService;
@@ -1077,6 +1087,8 @@ function starteOderTeileVorlauf(input: {
   bahnPodDisciplineIds: string[];
   runBahnPodFixturesImpl?: typeof runBahnPodFixtures;
   runBahnPodFixturesOptions?: Omit<RunBahnPodFixturesOptions, "k" | "mutatoren" | "matchdayId">;
+  /** Erst mit dem Node-Runner rechnen, Chromium nur als Rueckfall (Hintergrund-Vorlauf des HTTP-Pfads). */
+  nodeZuerst?: boolean;
 }): Promise<ArenaVorlaufRecord | null> {
   const schluessel = laufSchluessel(input.scope, input.signature);
   const bestehend = laufendeVorlaeufe.get(schluessel);
@@ -1099,7 +1111,7 @@ function starteOderTeileVorlauf(input: {
   );
   if (!begonnen) return Promise.resolve(null);
 
-  const promise = fuehreVorlaufAus({
+  const gemeinsam = {
     persistence: input.persistence,
     saveId: input.scope.saveId,
     seasonId: input.scope.seasonId,
@@ -1109,18 +1121,52 @@ function starteOderTeileVorlauf(input: {
     mutatorTraitsByDisciplineId: input.mutatorTraitsByDisciplineId,
     versuch: begonnen.versuch,
     startedAt: begonnen.startedAt,
-    runArenaFixturesImpl: input.runArenaFixturesImpl,
-    runArenaFixturesOptions: input.runArenaFixturesOptions,
     miniDmPresent: input.miniDmPresent,
-    runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
-    runMiniDmFfaPodFixturesOptions: input.runMiniDmFfaPodFixturesOptions,
     battlefieldPresent: input.battlefieldPresent ?? false,
-    runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
-    runBattlefieldPodFixturesOptions: input.runBattlefieldPodFixturesOptions,
     bahnPodDisciplineIds: input.bahnPodDisciplineIds,
-    runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
-    runBahnPodFixturesOptions: input.runBahnPodFixturesOptions,
-  }).finally(() => {
+  };
+  const mitInjizierten = () =>
+    fuehreVorlaufAus({
+      ...gemeinsam,
+      runArenaFixturesImpl: input.runArenaFixturesImpl,
+      runArenaFixturesOptions: input.runArenaFixturesOptions,
+      runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
+      runMiniDmFfaPodFixturesOptions: input.runMiniDmFfaPodFixturesOptions,
+      runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
+      runBattlefieldPodFixturesOptions: input.runBattlefieldPodFixturesOptions,
+      runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
+      runBahnPodFixturesOptions: input.runBahnPodFixturesOptions,
+    });
+
+  let lauf: Promise<ArenaVorlaufRecord | null>;
+  if (input.nodeZuerst) {
+    const nodeStufe = fuehreVorlaufAus({
+      ...gemeinsam,
+      quickSim: true,
+      runArenaFixturesImpl: runArenaFixturesNode,
+      runMiniDmFfaPodFixturesImpl: runMiniDmFfaPodFixturesNode,
+      runBahnPodFixturesImpl: runBahnPodFixturesNode,
+      runBattlefieldPodFixturesImpl: runBattlefieldPodFixturesNode,
+    });
+    laufendeNodeStufen.set(schluessel, nodeStufe);
+    lauf = nodeStufe
+      .catch((error) => {
+        // Node gescheitert: nichts wurde geschrieben, derselbe Versuch laeuft wie bisher in Chromium zu Ende.
+        merkeNodeFehlschlag(schluessel);
+        console.warn(
+          `[arena-vorlauf] Node-Lauf fuer ${input.scope.saveId}/${input.scope.matchdayId} gescheitert -- Chromium uebernimmt: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        laufendeNodeStufen.delete(schluessel);
+        return mitInjizierten();
+      })
+      .finally(() => {
+        if (laufendeNodeStufen.get(schluessel) === nodeStufe) laufendeNodeStufen.delete(schluessel);
+      });
+  } else {
+    lauf = mitInjizierten();
+  }
+
+  const promise: Promise<ArenaVorlaufRecord | null> = lauf.finally(() => {
     // Nur den EIGENEN Eintrag entfernen: hat ein Quick-Sim diesen Lauf bereits ueberholt und den
     // Eintrag abgeloest (s. `beschleunigeArenaVorlaufPerQuickSim()`), gehoert er nicht mehr uns.
     if (laufendeVorlaeufe.get(schluessel) === promise) laufendeVorlaeufe.delete(schluessel);
@@ -1234,6 +1280,17 @@ export function kickoffArenaVorlauf(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
+    // Nur ohne injizierte Runner (Tests, Messskripte): die behalten genau ihren Weg.
+    nodeZuerst:
+      istHintergrundNodeAktiv() &&
+      !options.runArenaFixturesImpl &&
+      !options.runArenaFixturesOptions &&
+      !options.runMiniDmFfaPodFixturesImpl &&
+      !options.runMiniDmFfaPodFixturesOptions &&
+      !options.runBattlefieldPodFixturesImpl &&
+      !options.runBattlefieldPodFixturesOptions &&
+      !options.runBahnPodFixturesImpl &&
+      !options.runBahnPodFixturesOptions,
   }).catch((error) => {
     console.error(`[arena-vorlauf] unerwarteter Fehler ausserhalb des try/catch (${scope.saveId}/${scope.matchdayId}):`, error);
   });
@@ -1377,6 +1434,12 @@ export type ArenaQuickSimOptions = {
 const laufendeQuickSims = new Map<string, Promise<ArenaQuickSimErgebnis>>();
 const quickSimNodeFehlgeschlagen = new Set<string>();
 
+/** Begrenzt, damit die Menge in einem langlebigen Serverprozess nicht unbegrenzt waechst. */
+function merkeNodeFehlschlag(schluessel: string) {
+  if (quickSimNodeFehlgeschlagen.size >= 256) quickSimNodeFehlgeschlagen.clear();
+  quickSimNodeFehlgeschlagen.add(schluessel);
+}
+
 export async function beschleunigeArenaVorlaufPerQuickSim(
   scope: MatchdayResolveScope,
   options: ArenaQuickSimOptions = {},
@@ -1406,6 +1469,17 @@ export async function beschleunigeArenaVorlaufPerQuickSim(
   if (laufenderQuickSim) {
     const ergebnis = await laufenderQuickSim;
     return { ...ergebnis, dauerMs: Date.now() - start };
+  }
+  const nodeStufe = laufendeNodeStufen.get(schluessel);
+  if (nodeStufe) {
+    // Der Hintergrund-Vorlauf rechnet schon mit Node: auf ihn warten, nicht daneben dasselbe noch einmal rechnen.
+    try {
+      const record = await nodeStufe;
+      return fertig({ applicable: true, status: record?.status ?? null, record }, "node");
+    } catch {
+      // Chromium hat unter demselben Eintrag uebernommen; die Buehne pollt wie bisher.
+      return fertig({ applicable: true, status: "in_progress", record: vorhandenerRecord }, "chromium_rueckfall");
+    }
   }
   if (quickSimNodeFehlgeschlagen.has(schluessel)) {
     // Schon einmal mit Node gescheitert -> direkt der bisherige Weg (idempotent, s. Kopfkommentar).
@@ -1514,10 +1588,8 @@ export async function beschleunigeArenaVorlaufPerQuickSim(
       );
       return fertig({ applicable: true, status: record?.status ?? null, record }, "node");
     } catch (error) {
-      // Begrenzt, damit die Menge in einem langlebigen Serverprozess nicht unbegrenzt waechst --
-      // ein Eintrag ist nur fuer die Polls direkt nach DIESEM Druck auf den Knopf relevant.
-      if (quickSimNodeFehlgeschlagen.size >= 256) quickSimNodeFehlgeschlagen.clear();
-      quickSimNodeFehlgeschlagen.add(schluessel);
+      // Ein Eintrag ist nur fuer die Polls direkt nach DIESEM Druck auf den Knopf relevant.
+      merkeNodeFehlschlag(schluessel);
       console.warn(
         `[arena-vorlauf] quick-sim: Node-Lauf fuer ${scope.saveId}/${scope.matchdayId} gescheitert -- Chromium-Vorlauf uebernimmt (${mitlaufen ? "laeuft bereits" : "gestartet"}): ${error instanceof Error ? error.message : String(error)}`,
       );
