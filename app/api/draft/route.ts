@@ -199,6 +199,8 @@ export async function POST(request: Request) {
     if (aktion === "abbrechen") {
       if (!ligaDraftDieserSaison(vorher.gameState)) return fehler("liga_draft_fehlt", 404);
     } else if (aktion !== "starten" && !ligaDraftLaeuft(vorher.gameState)) {
+      // Reine Abfrage nach dem letzten Pick (23.12.): es gibt nichts mehr anzubieten, das ist kein Fehler.
+      if (aktion === "laufzeit_fragen") return NextResponse.json({ success: true, angebot: null });
       return fehler("draft_laeuft_nicht", 409);
     }
 

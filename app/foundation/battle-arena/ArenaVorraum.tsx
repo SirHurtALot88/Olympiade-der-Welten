@@ -144,8 +144,7 @@ function Teamkarte({ team, disziplinName }: { team: VorraumTeam; disziplinName: 
             {team.diszRang ? `${team.diszRang.liga ?? team.diszRang.gesamt}.` : "–"}
             {team.diszRang ? (
               <small title={team.diszRang.quelle === "saison" ? "Rang nach Teampunkten dieser Disziplin" : "Rang nach Kaderstärke (beste 6), noch keine Wertung"}>
-                {team.diszRang.liga != null && team.diszRang.ligaName ? `${team.diszRang.ligaName} · ` : ""}
-                {team.diszRang.gesamt}. von {team.diszRang.gesamtVon}
+                {diszRangZusatz(team.diszRang)}
               </small>
             ) : null}
           </dd>
@@ -315,6 +314,12 @@ function Balken({ marke }: { marke: number }) {
   );
 }
 
+/** Klein unter dem Rang: in der Liga zählt nur die eigene Liga (23.12.: „25. von 40“ bei 20er-Liga war unmöglich). */
+export function diszRangZusatz(r: NonNullable<VorraumTeam["diszRang"]>): string {
+  if (r.liga != null && r.ligaName) return r.ligaGroesse != null ? `${r.ligaName} · ${r.liga}. von ${r.ligaGroesse}` : r.ligaName;
+  return `${r.gesamt}. von ${r.gesamtVon}`;
+}
+
 function zahlDe(wert: number | null): string {
   return wert == null ? "–" : String(Math.round(wert * 10) / 10).replace(".", ",");
 }
@@ -340,8 +345,7 @@ function Stat({ team, disziplinName, mitBeschriftung }: { team: VorstellungTeam;
           {dr ? `${dr.liga ?? dr.gesamt}.` : "–"}
           {dr && mitBeschriftung ? (
             <small title={dr.quelle === "saison" ? "Rang nach Teampunkten dieser Disziplin" : "Rang nach Kaderstärke (beste 6), noch keine Wertung"}>
-              {dr.liga != null && dr.ligaName ? `${dr.ligaName} · ` : ""}
-              {dr.gesamt}. von {dr.gesamtVon}
+              {diszRangZusatz(dr)}
             </small>
           ) : null}
         </dd>
