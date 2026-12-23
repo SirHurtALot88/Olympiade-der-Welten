@@ -1,3 +1,4 @@
+import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamCashSalarySoftTarget, getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -132,7 +133,8 @@ export function resolveTeamSpendableCashForPlanning(
   teamId: string,
   teamCash: number,
 ): number {
-  const buffer = resolveTeamLiquidityBufferTarget(gameState, teamId);
+  // GELDVERLEIHER: sein Verleih-Puffer ist kein Geld zum Ausgeben (lib/finance/geldverleiher.ts).
+  const buffer = resolveTeamLiquidityBufferTarget(gameState, teamId) + verleihPufferFuer(gameState, teamId);
   return round(Math.max(0, teamCash - buffer));
 }
 
