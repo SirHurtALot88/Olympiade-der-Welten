@@ -103,6 +103,8 @@
 .oly-hud-erlebnis .pips.eng .pip .por{width:calc(1.8*var(--r));height:calc(1.8*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .n{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.3*var(--r))}
+/* Name passt nicht in die Karte (ArenaHudErlebnis, namenNurWennSiePassen): ganz weg statt „Z…“. */
+.oly-hud-erlebnis .pip.ohne-namen .n{visibility:hidden}
 .oly-hud-erlebnis .pip.offen{opacity:.5}
 .oly-hud-erlebnis .pip.offen .st{color:var(--stumm)}
 .oly-hud-erlebnis .pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)}
@@ -641,6 +643,9 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.3*var(--r))}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .por{display:none}
 .oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.2*var(--r))}
+/* Ohne Namen braucht die enge Karte auch hier die Bilder, sonst stünden nur Zahlen da. */
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip.ohne-namen .por{display:block}
 
 /* ZEITFAHREN, ANZEIGE SCHEIBE 1 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
    Rangband unter dem Stand (statt der Impact-Balken), Karten nach Platz mit Zeit gross und Impact klein, drei Messungen auf der Fokuskarte. */

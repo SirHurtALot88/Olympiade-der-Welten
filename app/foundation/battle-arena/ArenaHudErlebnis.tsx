@@ -166,6 +166,18 @@ function hudMaengel(host: HTMLElement): number {
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
+/**
+ * Duellkarten (23.12.): passt in einer Leiste auch nur ein Name nicht ganz in seine Karte, stehen in der ganzen Leiste nur Bilder und
+ * Punkte (beide Namen im Hover), nie ein Rest wie „Z…“.
+ */
+function namenNurWennSiePassen(leiste: HTMLElement | null): void {
+  if (!leiste) return;
+  const karten = [...leiste.querySelectorAll<HTMLElement>(".pip")];
+  karten.forEach((k) => k.classList.remove("ohne-namen")); // erst mit Namen messen
+  const eng = [...leiste.querySelectorAll<HTMLElement>(".pip .n")].some((n) => n.scrollWidth > n.clientWidth);
+  if (eng) karten.forEach((k) => k.classList.add("ohne-namen"));
+}
+
 type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; zfProfil?: (modus?: "klein" | "zu") => string; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
 
 type SpielerModell = {
@@ -1447,7 +1459,7 @@ export default function ArenaHudErlebnis({
     const sc = stand.showcase;
     const kurz = (t: 0 | 1) => team(t)?.shortCode ?? (t ? "Gast" : "Heim");
     viz = (
-      <div className={`pips ${sc.runden.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-showcase-runden">
+      <div ref={(el) => namenNurWennSiePassen(el)} className={`pips ${sc.runden.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-showcase-runden">
         {sc.runden.map((r) => {
           const pa = r.heim ? spieler.find((x) => x.seite === 0 && x.n === r.heim) : undefined;
           const pb = r.gast ? spieler.find((x) => x.seite === 1 && x.n === r.gast) : undefined;
@@ -1471,18 +1483,18 @@ export default function ArenaHudErlebnis({
     viz = <ZfRangband zf={stand.zf} />;
   } else if (stand.duelle && stand.duelle.length) {
     viz = (
-      <div className={`pips ${stand.duelle.length >= 5 ? "eng" : ""}`}>
+      <div ref={(el) => namenNurWennSiePassen(el)} className={`pips ${stand.duelle.length >= 5 ? "eng" : ""}`}>
         {stand.duelle.map((d, i) => {
           const pa = spieler.find((x) => x.seite === 0 && x.brett === d.brett);
           const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
           const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
           const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
           return (
-            <div key={d.brett} className={`pip ${kl}`}>
+            <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
               <small>{d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
-              <span className="st t" title={d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : undefined}>{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
+              <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
               <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
               <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>
@@ -1493,17 +1505,17 @@ export default function ArenaHudErlebnis({
   } else if (mass.art === "duell" && stand.soloPaare?.length) {
     // Solo-Duelle ohne feste Bretter: die Paarung kommt aus dem Motor, dieselbe wie im Stand oben (kein eigenes Paaren hier).
     viz = (
-      <div className={`pips ${stand.soloPaare.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-solo-paare">
+      <div ref={(el) => namenNurWennSiePassen(el)} className={`pips ${stand.soloPaare.length >= 5 ? "eng" : ""}`} data-testid="arena-hud-solo-paare">
         {stand.soloPaare.map((d, i) => {
           const x = spieler.find((s) => s.seite === 0 && s.n === d.a);
           const y = spieler.find((s) => s.seite === 1 && s.n === d.b);
           const kl = d.punkte == null ? "" : d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "";
           return (
-            <div key={i} className={`pip ${stand.done ? kl : "live"}`}>
+            <div key={i} className={`pip ${stand.done ? kl : "live"}`} title={`${d.a} gegen ${d.b}${stand.chassis === "bahn" ? " · Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : ""}`}>
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
               <Por src={x?.portrait ?? null} name={d.a} />
               <span className="n">{d.a.split(" ")[0]}</span>
-              <span className="st t" title={stand.chassis === "bahn" ? "Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : undefined}>{duellStandText({ status: "live", stand: d.stand, punkte: d.punkte }, " : ")}</span>
+              <span className="st t">{duellStandText({ status: "live", stand: d.stand, punkte: d.punkte }, " : ")}</span>
               <span className="n r">{d.b.split(" ")[0]}</span>
               <Por src={y?.portrait ?? null} name={d.b} />
             </div>
