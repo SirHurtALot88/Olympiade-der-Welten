@@ -1,3 +1,4 @@
+import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
 import type { KartenfarbenLage } from "./DraftMeinKopf";
 import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
@@ -25,6 +26,10 @@ export type DraftKontext = {
   zeilenById: Map<string, DraftZeile>;
   feedBusy: boolean;
   feedFehler: string | null;
+  /** Die erste Seite des Spielerfelds steht, der Rest (alle freien Spieler) kommt noch. */
+  feedNachladen?: boolean;
+  /** Scout-Note und Urteil je gesichtetem Spieler wie in der Scout-Mappe; `null`/fehlt = Spielstand ohne Scout-Kraft. */
+  scoutNoten?: Map<string, DraftScoutNote> | null;
   nebelAus: boolean;
   /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
   stufenSchwellen: StufenSchwellen;

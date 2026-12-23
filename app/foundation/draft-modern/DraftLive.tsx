@@ -6,6 +6,8 @@
  * Gezeigt = gebucht: Picks, Top 3, Preise und Grenzen kommen aus `/api/draft`; das Brett aus dem Markt-Feed mit
  * Scouting-Nebel (`baueSpielerSicht`). Sortiert und gefiltert wird nur über die Sicht.
  */
+import type { DraftScoutNote } from "@/app/foundation/draft-modern/draft-scout-noten";
+import { scoutNoteHinweis } from "@/lib/scouting/scout-plan-note";
 import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
 import { useMemo, useState } from "react";
@@ -540,7 +542,7 @@ function PickKopf({ k, re, children }: { k: { aktiv: boolean; pfeil: string; ari
   );
 }
 
-type SortKey = "eignung" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
+type SortKey = "eignung" | "note" | "abloese" | "guenstig" | "gefragt" | "fit" | "name" | "gehalt" | "marketability" | MarktAchse;
 
 /** Spalten des Draft-Bretts (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert, getrennt vom Transfermarkt. */
 export const DRAFT_SPALTEN: SpaltenDef[] = [
@@ -548,6 +550,7 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "por", standard: 2.3, min: 1.6, max: 9 },
   { id: "nm", standard: 7, min: 5, max: 24, flex: true },
   { id: "eg", standard: 8.6, min: 5, max: 14 },
+  { id: "note", standard: 3, min: 2.6, max: 6 },
   { id: "ax", standard: 9, min: 7, max: 18 },
   { id: "fit", standard: 3.6, min: 3, max: 8 },
   { id: "mk", standard: 3.8, min: 3, max: 8 },
@@ -557,6 +560,8 @@ export const DRAFT_SPALTEN: SpaltenDef[] = [
   { id: "ak", standard: 9.5, min: 6, max: 16 },
 ];
 const DRAFT_DEF = Object.fromEntries(DRAFT_SPALTEN.map((d) => [d.id, d]));
+/** Spielstände ohne Scout-Kraft kennen keine Scout-Note; dort bleibt die Spalte weg. */
+const DRAFT_SPALTEN_OHNE_NOTE = DRAFT_SPALTEN.filter((d) => d.id !== "note");
 
 function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild: string | null): VorschauDaten {
   return {
@@ -569,6 +574,30 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
       return { label: ACHSEN_LABEL[x], anzeige: s.anzeige, exakt: s.exakt, stufe: s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "" };
     }),
   };
+}
+
+function ScoutNoteZelle({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
+  const note = eintrag?.note;
+  return (
+    <span className="sn" data-testid="draft-scout-note">
+      <span className={`dsn n${note?.stufe ?? 0}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
+    </span>
+  );
+}
+
+function ScoutUrteilZeile({ eintrag }: { eintrag: DraftScoutNote | undefined }) {
+  const note = eintrag?.note;
+  return (
+    <div className="drf-urteil" data-testid="draft-scout-urteil">
+      <span className={`dsn gross n${note?.stufe ?? 0}`} title={note ? scoutNoteHinweis(note) : "Zu wenig gesehen für eine Note."}>{note?.text ?? "?"}</span>
+      <p>
+        <b>Scout: {eintrag?.urteil.wort ?? "Zu wenig gesehen"}</b>
+        {note ? <small> · {note.sicher}</small> : null}
+        <br />
+        {eintrag?.urteil.satz ?? "Ich brauche mehr Zeit für ein Urteil."}
+      </p>
+    </div>
+  );
 }
 
 export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontext; aktionen: DraftAktionen; tastenAktiv?: boolean }) {
@@ -608,7 +637,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const aktiveWeitere = zaehleAktiveFilter(weitere);
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(k.zeilen.map((z) => z.item)), [k.zeilen]);
   const [blatt, setBlatt] = useGemerkterFilter<number>(fk("blatt"), 0);
-  const spalten = useSpaltenLayout("draft-brett", DRAFT_SPALTEN);
+  const mitNote = k.scoutNoten != null;
+  const spalten = useSpaltenLayout("draft-brett", mitNote ? DRAFT_SPALTEN : DRAFT_SPALTEN_OHNE_NOTE);
   const vorschau = usePortraetVorschau();
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={DRAFT_DEF[id]} />;
   const dran = Boolean(mein?.darfPicken);
@@ -635,6 +665,8 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       switch (sort) {
         case "eignung":
           return eignungVon(z)?.schaetzung ?? null;
+        case "note":
+          return k.scoutNoten?.get(z.item.playerId)?.note?.punkte ?? null;
         // MARKTWERT-NEBEL (Chris 21.12.): bei einer Spanne sortiert nur der untere Rand, nie der wahre Preis.
         case "abloese":
           return mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0;
@@ -663,7 +695,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     }
     if (sort === "gehalt") return sortiereNachSicht(liste, schluessel, sortUm ? 1 : -1);
     return sortiereNachSicht(liste, schluessel, sort === "guenstig" ? 1 : -1);
-  }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
+  }, [sortUm, ovrAn, k.zeilen, k.wunsch, k.scoutNoten, k.disziplin, suche, nurLeistbar, nurWunsch, nurScouting, fitNegativ, fitMin, achsenMin, weitere, aktiveWeitere, sort, mein, a.gefragt]);
 
   const seiten = Math.max(1, Math.ceil(gefiltert.length / ZEILEN_JE_BLATT));
   const seite = Math.min(blatt, seiten - 1);
@@ -826,6 +858,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
           <span>{griff("por")}</span>
           <span><button type="button" className={sort === "name" ? "so" : ""} onClick={() => klickSort2("name")} title="Klick sortiert · nochmal klicken dreht die Richtung" data-testid="draft-kopf-name">Spieler{sort === "name" ? (sortUm ? " ▴" : " ▾") : ""}</button>{griff("nm")}</span>
           <span>{sk("eignung", `Eignung ${ovrAn ? "OVR" : (DISZIPLIN_KURZ[k.disziplin] ?? "")}`)}{griff("eg")}</span>
+          {mitNote ? <span data-testid="draft-kopf-note" title="Scout-Note wie in der Scout-Mappe (1+ bis 6) · Klick sortiert, ungesehene stehen hinten">{sk("note", "Note")}{griff("note")}</span> : null}
           <span style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", textAlign: "center" }}>{MARKT_ACHSEN.map((x) => <i key={x} role="button" title="Achsen-Summe · Klick sortiert" className={sort === x ? "so" : ""} style={{ fontStyle: "normal", cursor: "pointer" }} onClick={() => { setSort(x); setBlatt(0); }} data-testid={`draft-kopf-${x}`}>{ACHSEN_LABEL[x]}{sort === x ? " ▾" : ""}</i>)}{griff("ax")}</span>
           <span>{sk("fit", "Fit")}{griff("fit")}</span>
           <span title={`Vermarktbarkeit für DEIN Team (Fanprofil) · ${mitSpannen(k) ? "Spanne nach Scouting, voll gescoutet genau" : "Stufe nach Scouting: 10er ungescoutet, 5er beobachtet, exakt gescoutet"} · dieselbe Rechnung wie im Transfermarkt`}>{sk("marketability", "Mkt")}{griff("mk")}</span>
@@ -862,6 +895,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, ovrAn ? OVR_SPALTE : spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>
               </span>
+              {mitNote ? <ScoutNoteZelle eintrag={k.scoutNoten?.get(it.playerId)} /> : null}
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
                   const s = z.sicht.achsen[x];
@@ -894,7 +928,11 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             </div>
           );
         })}
-        {!k.feedBusy && !k.feedFehler && sichtbar.length === 0 ? <div className="drf-leerzeile">Keine Spieler für diese Filter.</div> : null}
+        {!k.feedBusy && !k.feedFehler && !k.feedNachladen && sichtbar.length === 0 ? <div className="drf-leerzeile">Keine Spieler für diese Filter.</div> : null}
+        {/* Erst 250, dann alle: ohne diese Zeile sähen die Favoriten aus der Mappe so lange aus, als fehlten sie. */}
+        {!k.feedBusy && !k.feedFehler && k.feedNachladen && sichtbar.length < ZEILEN_JE_BLATT && (nurWunsch || sichtbar.length === 0) ? (
+          <div className="drf-leerzeile" data-testid="draft-laedt-rest">Die restlichen Spieler werden noch geladen …</div>
+        ) : null}
       </div>
       {vorschau.karte}
       <div className="mfuss">
@@ -982,6 +1020,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
                 <div title="Vermarktbarkeit für dein Team (Fanprofil), Genauigkeit nach Scouting; dieselbe Rechnung wie im Transfermarkt und auf der Seite Marketing" data-testid="draft-mein-marketability"><small>Vermarktbarkeit</small><strong className={`t${z.item.marketability.exakt ? "" : " nb"}`}>{z.item.marketability.text}</strong><em>{z.item.marketability.exakt ? "gescoutet" : mitSpannen(k) ? "Spanne" : "Stufe"}</em></div>
               ) : null}
             </div>
+            {k.scoutNoten ? <ScoutUrteilZeile eintrag={k.scoutNoten.get(z.item.playerId)} /> : null}
             {mein.apron && !k.meinKader.some((s) => s.playerId === z.item.playerId) ? (
               <ApronHinweis warnung={apronWarnungAus(mein.apron, mein.apron.basis + (gehaltSpanne?.bis ?? z.item.salary ?? 0))} zusatz={gehaltSpanne ? "Mit dem oberen Rand der Gehaltsspanne gerechnet." : undefined} />
             ) : null}

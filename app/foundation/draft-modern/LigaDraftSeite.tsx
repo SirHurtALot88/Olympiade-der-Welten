@@ -12,6 +12,8 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
+import { useDraftScoutNoten } from "@/app/foundation/draft-modern/draft-scout-noten";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { START_ZIEL_BEREICH_NAME, startZielFuer } from "@/lib/board/start-ziele-stand";
 import { sterneZielKachel } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { ligaStufenSchwellenFuerMarkt, stufenFarbe, stufenSchwellenAusPool } from "@/lib/foundation/stufen-farbe";
@@ -186,6 +188,14 @@ export default function LigaDraftSeite({
     roomContext,
   });
 
+  const scoutNoten = useDraftScoutNoten({
+    aktiv: scoutKraftAktivFuer(gameState),
+    saveId: activeSaveId,
+    teamId,
+    roomContext,
+    stand: `${nachScoutLauf}:${gameState.seasonState.scoutWissen?.gelaufen ?? ""}:${(ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.teamId === teamId).length}`,
+  });
+
   const gepickt = useMemo(() => new Set((ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.playerId).map((e) => e.playerId as string)), [ansicht?.verlauf]);
   const stufenSchwellen = useMemo(() => {
     const basis = ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id));
@@ -303,6 +313,8 @@ export default function LigaDraftSeite({
         zeilenById,
         feedBusy: feed.busy,
         feedFehler: feed.fehler,
+        feedNachladen: feed.nachladen,
+        scoutNoten,
         nebelAus,
         stufenSchwellen,
         disziplin,
