@@ -7,6 +7,7 @@
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { pronomen } from "@/lib/text/pronomen";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
+import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
 import { stufeFuerVertrauen, berechneVorstandBudgetStand, lesVorstandZustand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   gespraecheFrei,
@@ -23,14 +24,30 @@ import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { zielLohn } from "@/lib/board/ziel-latte";
 
-/** Die Freigabe nach „eine Stufe tiefer“: dieselbe Rechnung wie die Wirkung (`wendeOfficeBudgetZusagen`), nur auf einer Kopie. */
-function vorherigeStufe(gameState: GameState, teamId: string, aktuell: number): number | null {
+/**
+ * Im laufenden Startdraft gibt der Vorstand 100 % frei (Regler 21.12.); die Stufe greift erst danach. Für Texte über die Stufe
+ * zählt deshalb der Stand nach dem Draft, sonst steht da „bleibt bei 100 %“, obwohl die Zusage gebucht wird.
+ */
+function nachDemDraft(gameState: GameState): GameState {
+  const draft = gameState.seasonState.ligaDraft;
+  return draft && draft.status !== "fertig" ? { ...gameState, seasonState: { ...gameState.seasonState, ligaDraft: { ...draft, status: "fertig" } } } : gameState;
+}
+
+/** Freigabe mit der Stufe von heute (ohne die 100 % des Startdrafts), und ob eine Änderung erst nach dem Draft zählt. */
+function freigabeStufe(gameState: GameState, teamId: string): { anteil: number; erstNachDraft: boolean } {
+  const basis = nachDemDraft(gameState);
+  return { anteil: berechneVorstandBudgetStand(basis, teamId).anteil, erstNachDraft: basis !== gameState && vorstandReglerAktivFuer(gameState) };
+}
+
+function vorherigeStufe(gameState: GameState, teamId: string): { von: number; auf: number; erstNachDraft: boolean } | null {
+  const basis = nachDemDraft(gameState);
   const probe: GameState = {
-    ...gameState,
-    seasonState: { ...gameState.seasonState, vorstandGespraeche: { ...(gameState.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...lesVorstandGespraech(gameState, teamId), zusagen: [{ art: "stufeTiefer", seit: "" }] } } },
+    ...basis,
+    seasonState: { ...basis.seasonState, vorstandGespraeche: { ...(basis.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...lesVorstandGespraech(basis, teamId), zusagen: [{ art: "stufeTiefer", seit: "" }] } } },
   };
-  const danach = berechneVorstandBudgetStand(wendeOfficeBudgetZusagen(probe, teamId), teamId).anteil;
-  return danach < aktuell - 1e-9 ? danach : null;
+  const { anteil: von, erstNachDraft } = freigabeStufe(gameState, teamId);
+  const auf = berechneVorstandBudgetStand(wendeOfficeBudgetZusagen(probe, teamId), teamId).anteil;
+  return auf < von - 1e-9 ? { von, auf, erstNachDraft } : null;
 }
 
 const de = (v: number, stellen = 1) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -98,11 +115,15 @@ export function gegenleistungInfo(
       const v = stand.vertrauen;
       const nachher = v == null ? null : v - 0.25;
       const st = nachher == null ? null : stufeFuerVertrauen(nachher, vorstandStufenFuer(gameState));
+      const heute = freigabeStufe(gameState, teamId);
+      const sinkt = st != null && Math.abs(st.anteil - heute.anteil) > 1e-9;
+      const prozent = (w: number) => Math.round(w * 100);
+      const wann = sinkt && heute.erstNachDraft ? " nach dem Draft" : "";
       return {
         ...basis,
-        kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe ${st && Math.abs(st.anteil - stand.anteil) > 1e-9 ? `${Math.round(stand.anteil * 100)} → ${Math.round(st.anteil * 100)}` : `bleibt ${Math.round(stand.anteil * 100)}`} %`,
+        kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe ${sinkt ? `${prozent(heute.anteil)} → ${prozent(st.anteil)} %${wann}` : `bleibt ${prozent(heute.anteil)} %`}`,
         bezug: v == null ? "−0,25 Vertrauen, gebucht bei der nächsten Festlegung." : `−0,25 Vertrauen, gebucht bei der nächsten Festlegung: ${de(v)} → ${de(nachher!, 2)}.`,
-        folge: `Die Freigabe ${st && Math.abs(st.anteil - stand.anteil) > 1e-9 ? `sinkt auf ${Math.round(st.anteil * 100)} %` : `bleibt bei ${Math.round(stand.anteil * 100)} %`}.`,
+        folge: `Die Freigabe ${sinkt ? `sinkt auf ${prozent(st.anteil)} %` : `bleibt bei ${prozent(heute.anteil)} %`}.`,
       };
     }
     case "binden": {
@@ -122,11 +143,13 @@ export function gegenleistungInfo(
     }
     case "stufeTiefer": {
       const q = stand.anteil;
-      const tiefer = e?.zusagenVerfuegbar.stufeTiefer == null ? vorherigeStufe(gameState, teamId, q) : null;
+      const schritt = e?.zusagenVerfuegbar.stufeTiefer == null ? vorherigeStufe(gameState, teamId) : null;
+      const wann = schritt?.erstNachDraft ? " nach dem Draft" : "";
+      const von = schritt ? `${Math.round(schritt.von * 100)} → ${Math.round(schritt.auf * 100)} %` : "";
       return {
         ...basis,
-        kurz: tiefer != null ? `${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %` : `bleibt bei ${Math.round(q * 100)} %`,
-        bezug: tiefer != null ? `Der Vorstand gibt diese Saison eine Stufe weniger frei: ${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %.` : "Der Vorstand gibt diese Saison eine Stufe weniger frei.",
+        kurz: schritt ? `${von}${wann}` : `bleibt bei ${Math.round(q * 100)} %`,
+        bezug: schritt ? `Der Vorstand gibt diese Saison eine Stufe weniger frei: ${von}${wann}.` : "Der Vorstand gibt diese Saison eine Stufe weniger frei.",
         folge: "Kein Bruch möglich: gilt sofort, kein Vertrauensabzug.",
       };
     }
