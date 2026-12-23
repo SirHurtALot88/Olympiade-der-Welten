@@ -14,6 +14,7 @@
  * KAUF-ZUSAGE (Chris 22.12., `lib/market/kauf-zusage.ts`): traegt die Vormerkung eine `zusage`, ist sie eine verhandelte Einigung. Ablöse und
  * Gehalt stehen fest, der Spieler ist vergeben, das Geld reserviert, und die Ausfuehrung bucht genau diese Konditionen.
  */
+import { vorabHandgeldReserviert } from "@/lib/finance/transfer-geld-vorab";
 import { abschlussAktiv, menschEntscheidet, zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { merkeGescheitert, pruefeEinigung } from "@/lib/contracts/selbstangebot-spielstand";
@@ -72,7 +73,8 @@ export function kaufReserviert(gameState: GameState, teamId: string): number {
   // Dazu das Geld lebendiger Angebote an andere Teams (Stempel `angebotVorgang`, `lib/market/angebot-lesen.ts`): offen, Gegenforderung, angenommen.
   return (
     kaufVormerkungenFuer(gameState, teamId).reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0) +
-    angebotReserviert(gameState, teamId)
+    angebotReserviert(gameState, teamId) +
+    vorabHandgeldReserviert(gameState, teamId)
   );
 }
 

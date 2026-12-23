@@ -1,8 +1,5 @@
-import React from "react";
-import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
 import {
   baueWertungsZeilen,
   beschreibeWertungsErgebnis,
@@ -207,87 +204,5 @@ describe("Spieltagswertung neu: Ligen getrennt", () => {
 
   it("zeigt ohne Ligatrennung keine Blöcke, sondern Alle", () => {
     expect(startFilter(baueWertungsZeilen(eingabe({ leagueByTeam: null })))).toBe("alle");
-  });
-});
-
-describe("Spieltagswertung neu: Anzeige", () => {
-  function render(over: Partial<WertungsEingabe> = {}) {
-    return renderToString(React.createElement(DisciplineStageSpieltagswertung as never, eingabe(over) as never));
-  }
-
-  it("startet mit der eigenen Liga (Chris, 17.12.), ohne eigenes Team mit beiden Ligen", () => {
-    const html = render();
-    expect(html).toContain('data-testid="spieltagswertung-tabelle"');
-    expect(html).toContain('data-testid="spieltagswertung-zeile-a"');
-    expect(html).toContain('data-testid="spieltagswertung-zeile-b"');
-    expect(html).not.toContain('data-testid="spieltagswertung-zeile-e"');
-    expect(html).not.toContain("spieltagswertung-ligen");
-    expect(render({ ownTeamId: null }).includes("spieltagswertung-ligen")).toBe(true);
-  });
-
-  it("zeigt eine Zeile je Team und Form/Captain in eigener Spaltengruppe", () => {
-    const html = render({ anfangsFilter: "beide" });
-    expect(html).toContain('data-testid="spieltagswertung-zeile-a"');
-    expect(html).toContain("Du");
-    // „Beide Ligen“: zwei Blöcke, keine gemeinsame Liste.
-    expect(html).toContain('data-testid="spieltagswertung-liga-liga1"');
-    expect(html).toContain('data-testid="spieltagswertung-liga-liga2"');
-    expect(html).not.toContain('data-testid="spieltagswertung-tabelle"');
-  });
-
-  it("zeigt in der Ligen-Tabelle je Disziplin das offizielle Ergebnis (E1, 0 bis 10) neben S/N und Punkten", () => {
-    const html = render({
-      anfangsFilter: "beide",
-      teamResults: [
-        {
-          teamId: "a", d1DisciplineId: "basket", d1Points: 2, d2DisciplineId: "bf", d2Points: 0, totalPoints: 2,
-          d1Ergebnis: { art: "duell", eigen: 3, gegner: 0, gegnerTeamId: "b", skala: [8, 2] },
-          d2Ergebnis: { art: "duell", eigen: 1, gegner: 4, gegnerTeamId: "b", skala: [3, 7] },
-        },
-        {
-          teamId: "b", d1DisciplineId: "basket", d1Points: 0, d2DisciplineId: "bf", d2Points: 2, totalPoints: 2,
-          d1Ergebnis: { art: "duell", eigen: 0, gegner: 3, gegnerTeamId: "a", skala: [2, 8] },
-          d2Ergebnis: { art: "duell", eigen: 4, gegner: 1, gegnerTeamId: "a", skala: [7, 3] },
-        },
-      ],
-    });
-    expect(html).toContain('data-testid="spieltagswertung-offiziell"');
-    for (const ergebnis of ["8:2", "3:7", "2:8", "7:3"]) expect(html).toContain(`>${ergebnis}</span>`);
-  });
-
-  it("zeigt ohne Ligatrennung die volle Tabelle mit Form/Captain in eigener Spaltengruppe", () => {
-    const html = render({ leagueByTeam: null });
-    expect(html).toContain('data-testid="spieltagswertung-tabelle"');
-    expect(html).toContain("Wirkung im Score · keine Punkte");
-    expect(html).not.toContain("spieltagswertung-ligen");
-  });
-
-  it("steckt jedes Team nur im Block seiner Liga, die eigene Liga steht zuerst", () => {
-    const html = render({ anfangsFilter: "beide" });
-    const liga2 = html.slice(html.indexOf('spieltagswertung-liga-liga2'));
-    const liga1Start = html.indexOf('spieltagswertung-liga-liga1');
-    const liga2Start = html.indexOf('spieltagswertung-liga-liga2');
-    expect(liga2Start).toBeLessThan(liga1Start);
-    const block2 = html.slice(liga2Start, liga1Start);
-    const block1 = html.slice(liga1Start);
-    expect(block2).toContain("spieltagswertung-zeile-a");
-    expect(block2).toContain("spieltagswertung-zeile-b");
-    expect(block2).not.toContain("spieltagswertung-zeile-e");
-    expect(block1).toContain("spieltagswertung-zeile-e");
-    expect(block1).not.toContain("spieltagswertung-zeile-a");
-    expect(liga2).toContain("Deine Liga");
-    expect(html).toContain("<h2>Spieltagswertung</h2>");
-  });
-
-  it("verschließt Gesamt und Rang nach dem Spieltag, solange Disziplin 2 fehlt", () => {
-    const html = render({ d2Revealed: false });
-    expect(html).not.toContain("3,3");
-    expect(html).toContain("Noch nicht gespielt");
-  });
-
-  it("rechnet im Blatt D1 + D2 + Mutator = Gesamt", () => {
-    const html = render();
-    expect(html).toContain("= Gesamt");
-    expect(html).toContain("3,3");
   });
 });

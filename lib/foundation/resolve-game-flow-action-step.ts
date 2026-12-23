@@ -53,9 +53,12 @@ const VIEW_ONLY_ACKNOWLEDGEABLE_STEP_IDS = new Set<string>([
  * stehen und ueber die Navigation erreichbar — er fuehrt nur nicht mehr die Weiter-Aktion.
  */
 export function canAcknowledgeFlowStep(
-  step: Pick<GameFlowStep, "stepId" | "status"> | null | undefined,
+  step: Pick<GameFlowStep, "stepId" | "status" | "nichtQuittierbar"> | null | undefined,
 ): boolean {
   if (!step) {
+    return false;
+  }
+  if (step.nichtQuittierbar) {
     return false;
   }
   if (step.status === "optional") {

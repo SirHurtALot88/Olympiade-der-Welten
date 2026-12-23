@@ -1,0 +1,211 @@
+/*
+ * KARRIERESEITE (22.12.). Vorlage: public/mockups/karriereseite-22-12.html. Maße in `em` der Profilwurzel (`.spr`), Präfix `kr-`.
+ * Eine Bildschirmseite: scrollt je nach Inhalt nur die Saisontabelle (ab zehn Zeilen) oder eine Liste in ihrer Tafel, nie die Seite.
+ */
+.spr-tab.kr { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+.spr-tab.kr.is-erste { grid-template-rows: auto auto minmax(12em, 1fr) minmax(0, 15.5em); }
+.spr-tab.kr.is-laden { grid-template-rows: minmax(0, 1fr); }
+.kr-leer { color: var(--bc-leise); font-size: 0.95em; padding: 0.4em 0; }
+.kr-nix { color: #56617a; font-weight: 500; }
+.kr-mind { font-size: 0.7em; margin-left: 0.1em; color: var(--bc-leise); }
+.kr-ul { font-size: 0.64em; letter-spacing: 0.16em; color: var(--bc-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.kr-schild { border: 1px solid var(--bc-linie-2); border-radius: 0.25em; font-size: 0.62em; font-weight: 700; letter-spacing: 0.12em; padding: 0.15em 0.5em; color: var(--bc-creme); text-transform: uppercase; white-space: nowrap; }
+.kr-passt { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Jede Zahl mit Hover */
+.kr-tipp { display: inline-flex; align-items: center; justify-content: inherit; gap: 0.1em; max-width: 100%; cursor: default; white-space: nowrap; }
+.kr-tipp:focus-visible { outline: 2px solid var(--bc-gold); outline-offset: 1px; border-radius: 0.2em; }
+
+/* Zeichen */
+.kr .sps-sym,
+.kr-hk .sps-sym { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.22em; }
+.kr-di { width: 1.25em; height: 1.25em; margin-right: 0.35em; flex: none; object-fit: contain; filter: brightness(1.5); display: inline-block; vertical-align: -0.25em; }
+.kr-wappen { width: 1.4em; height: 1.4em; margin-right: 0.4em; border-radius: 0.2em; flex: none; object-fit: contain; }
+.kr-kt { display: inline-block; width: 0.55em; height: 0.82em; border-radius: 0.1em; margin: 0 0.16em 0 0.3em; vertical-align: -0.05em; }
+.kr-kt.g { background: #e8c547; }
+.kr-kt.z { background: #e8913b; }
+.kr-kt.r { background: #e5604d; }
+.kr-pokal { display: inline-flex; align-items: center; gap: 0.2em; color: #f2c94c; font-weight: 700; }
+.kr-kreuz { display: inline-flex; align-items: center; gap: 0.2em; }
+
+/* ---------- Kopf „Laufbahn gesamt“ ---------- */
+.kr-kopf.kr-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1em; padding: 0.55em 0.8em; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); min-width: 0; }
+.kr-wer { display: flex; align-items: center; gap: 0.8em; padding-right: 1em; border-right: 1px solid var(--bc-linie); min-width: 0; }
+.kr-bild { width: 4.4em; height: 4.4em; border-radius: 0.5em; border: 1px solid var(--bc-linie-2); object-fit: cover; object-position: center 12%; background: var(--bc-flaeche-3); flex: none; }
+.kr-wer__text { width: 17em; min-width: 0; }
+.kr-name { display: block; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.9em; line-height: 1.05; color: #fff; white-space: nowrap; overflow: hidden; }
+.kr-wer p { margin: 0.3em 0 0; display: flex; align-items: center; gap: 0.45em; color: var(--bc-leise); font-size: 0.95em; min-width: 0; }
+.kr-klasse { display: inline-flex; align-items: center; gap: 0.25em; border: 1px solid currentColor; border-radius: 1em; padding: 0.05em 0.55em 0.05em 0.3em; font-weight: 700; font-size: 0.82em; letter-spacing: 0.08em; white-space: nowrap; flex: none; }
+.kr-gesamt { display: grid; grid-template-columns: auto auto auto auto minmax(0, 1.5fr) minmax(0, 1.35fr) auto minmax(0, 1.2fr) auto; gap: 0.45em; min-width: 0; }
+.kr-gk { display: flex; flex-direction: column; justify-content: space-between; gap: 0.3em; min-width: 0; padding: 0.35em 0.65em; border: 1px solid var(--bc-linie); border-radius: 0.4em; }
+.kr-gk__w { display: flex; align-items: baseline; gap: 0.5em; font-size: 1.6em; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kr-gk .kr-gk__w { justify-content: flex-start; }
+.kr-gk__w small { font-size: 0.55em; font-weight: 500; color: var(--bc-leise); }
+.kr-gk__w > span:not(.kr-tipp) { display: inline-flex; align-items: center; gap: 0.18em; }
+.kr-gk__w > span.kr-zahl { align-items: flex-start; gap: 0; }
+.kr-kl { flex-direction: column; align-items: flex-start; font-size: 0.82em; line-height: 1.05; gap: 0; }
+.kr-kl i { font-style: normal; font-size: 0.5em; letter-spacing: 0.12em; color: var(--bc-stumm); font-weight: 700; }
+
+/* ---------- Saison für Saison ---------- */
+.kr-tabelle > .spr-pb { padding: 0.25em 0.6em 0.45em; overflow: hidden; }
+.kr-rolle { min-height: 0; overflow: hidden; font-size: 0.95em; }
+/* Kopf (3,45 em) + neun Zeilen + zwei Summenzeilen; darüber hinaus scrollt nur die Tabelle. */
+.kr-rolle.is-voll { max-height: 24.2em; overflow: hidden auto; scrollbar-width: thin; }
+.kr-st { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kr-st th,
+.kr-st td { padding: 0 0.25em; height: 1.86em; text-align: right; white-space: nowrap; overflow: hidden; font-weight: 500; }
+.kr-st thead { position: sticky; top: 0; z-index: 2; }
+.kr-st tfoot { position: sticky; bottom: 0; z-index: 2; }
+.kr-st thead th { background: var(--bc-flaeche-1); vertical-align: bottom; padding-bottom: 0.25em; color: var(--bc-leise); font-size: 0.8em; font-weight: 600; letter-spacing: 0.02em; }
+.kr-st thead th.is-neu { padding-left: 0.55em; }
+.kr-st .kr-gruppen th { height: 1.7em; vertical-align: bottom; padding: 0 0.35em; text-align: center; }
+.kr-st .kr-gruppen th span { display: block; border-bottom: 1px solid var(--bc-linie-2); padding-bottom: 0.15em; font-size: 0.9em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 700; }
+.spr .kr-st th button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 0.15em; cursor: pointer; white-space: nowrap; }
+.spr .kr-st th[aria-sort] button { color: var(--bc-tinte); }
+.kr-st th button i { font-style: normal; font-size: 0.7em; }
+.kr-st th .sps-sym { width: 1.15em; height: 1.15em; }
+/* Luft unter der Linie der Gruppenüberschrift, damit die Medaillen nicht hineinragen. */
+.kr-st thead tr:not(.kr-gruppen) th { padding-top: 0.35em; }
+.kr-streifen { display: inline-block; width: 0.22em; height: 0.9em; border-radius: 0.1em; margin-right: 0.3em; }
+.kr-st .is-li { text-align: left; }
+.kr-st .is-mi { text-align: center; }
+.kr-st td.is-neu { padding-left: 0.55em; }
+.kr-st tbody td { border-top: 1px solid rgba(244, 230, 196, 0.07); }
+.kr-st tbody tr.is-aktiv td { background: rgba(240, 195, 90, 0.08); }
+.kr-st tbody tr.is-aktiv td:first-child { box-shadow: inset 2px 0 0 var(--bc-gold); }
+.kr-st td small { color: var(--bc-leise); font-size: 0.78em; margin-left: 0.3em; }
+.kr-st td.is-best > .kr-tipp { border-bottom: 2px solid var(--bc-creme); line-height: 1.1; padding-bottom: 1px; }
+.kr-st td.is-best { text-decoration: underline; text-decoration-color: var(--bc-creme); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+.kr-st td.is-best:has(> .kr-tipp) { text-decoration: none; }
+.kr-team { width: 100%; }
+.kr-st td .kr-zsp { display: flex; align-items: center; min-width: 0; }
+.kr-st td .kr-zsp > .kr-di { flex: none; }
+.kr-st td .kr-tipp.kr-team { display: flex; }
+.kr-lauf { color: var(--bc-gold); font-size: 0.72em; margin-left: 0.3em; font-weight: 600; }
+.kr-karten { display: inline-flex; align-items: center; }
+.kr-dl { display: inline-block; min-width: 3.5em; margin-left: 0.3em; text-align: left; font-size: 0.76em; font-weight: 600; white-space: nowrap; }
+.kr-dl.is-plus { color: var(--stufe-gruen); }
+.kr-dl.is-minus { color: var(--stufe-rot); }
+.kr-dl.is-stumm { color: var(--bc-stumm); }
+.kr-st tfoot td { background: #151a24; }
+.kr-st tfoot tr.is-summe td { border-top: 1px solid var(--bc-linie-2); font-weight: 700; }
+.kr-st tfoot tr.is-schnitt td { border-top: 1px solid rgba(244, 230, 196, 0.07); color: var(--bc-leise); background: var(--bc-flaeche-1); }
+.kr-st tr.is-leben td { text-align: left; color: var(--bc-stumm); border-top: 1px dashed var(--bc-linie); }
+
+/* ---------- unten ---------- */
+.kr-unten { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.12fr) minmax(0, 1.05fr); gap: 0.72em; min-height: 0; }
+.kr-unten.is-drei { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+.kr-unten.is-vier { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.2fr); }
+.kr-unten.is-fuenf { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.9fr); }
+.kr-unten .spr-pk small { min-width: 0; }
+.kr-unten .spr-pb { padding: 0.5em 0.7em 0.6em; gap: 0.4em; }
+.kr-scroll { min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
+
+/* Verlauf */
+.kr-verlauf .spr-pb { overflow: hidden; }
+.kr-chips { display: flex; gap: 0.25em; }
+.spr .kr-chips button { border: 1px solid var(--bc-linie); border-radius: 1em; padding: 0.05em 0.5em; font-size: 0.76em; font-weight: 600; color: var(--bc-leise); white-space: nowrap; cursor: pointer; }
+.spr .kr-chips button.is-an { border-color: var(--bc-gold); color: var(--bc-gold); background: rgba(240, 195, 90, 0.1); }
+.kr-bm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em; flex: none; }
+.kr-bm div { border: 1px solid var(--bc-linie); border-radius: 0.35em; padding: 0.2em 0.5em; min-width: 0; }
+.kr-bm small { display: block; color: var(--bc-leise); font-size: 0.76em; white-space: nowrap; }
+.kr-bm b { display: block; font-size: 1.05em; white-space: nowrap; }
+.kr-graf { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: 0.4em; }
+.kr-graf .kr-saeule { display: flex; flex-direction: column; align-items: center; min-width: 0; height: 100%; max-width: none; }
+.kr-saeule__raum { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.kr-saeule__wert { font-weight: 700; font-size: 0.9em; margin-bottom: 0.15em; white-space: nowrap; flex: none; }
+.kr-saeule__raum i { width: 100%; max-width: 3.4em; border-radius: 0.25em 0.25em 0 0; flex: none; min-height: 2px; }
+.kr-saeule__raum i.is-lauf { opacity: 0.6; outline: 1px dashed var(--bc-gold); outline-offset: 2px; }
+.kr-saeule__lab { display: flex; align-items: center; gap: 0.2em; margin-top: 0.3em; font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; }
+.kr-saeule__lab img { width: 1.15em; height: 1.15em; border-radius: 0.15em; object-fit: contain; }
+.kr-saeule__aus { height: 1.2em; font-size: 0.74em; color: var(--stufe-rot); font-weight: 700; white-space: nowrap; }
+.kr-graf.is-eng { gap: 0.15em; }
+.kr-graf.is-eng .kr-saeule__wert { font-size: 0.68em; }
+.kr-graf.is-eng .kr-saeule__lab { font-size: 0.68em; }
+.kr-graf.is-eng .kr-saeule__lab img { display: none; }
+
+/* Disziplinen */
+.kr-disz .spr-pb { display: block; padding-top: 0; }
+.kr-dt { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kr-dt th,
+.kr-dt td { text-align: right; padding: 0 0.2em; white-space: nowrap; overflow: hidden; font-weight: 500; }
+.kr-dt th { position: sticky; top: 0; z-index: 1; background: var(--bc-flaeche-1); height: 2em; vertical-align: bottom; padding-bottom: 0.2em; color: var(--bc-leise); font-size: 0.76em; font-weight: 600; }
+.kr-dt th:first-child,
+.kr-dt td:first-child { text-align: left; }
+.kr-dt th:nth-child(2) { width: 4em; }
+.kr-dt th:nth-child(3),
+.kr-dt th:nth-child(4),
+.kr-dt th:nth-child(5) { width: 2.6em; }
+.kr-dt th:nth-child(6) { width: 4em; }
+.kr-dt th:nth-child(7) { width: 4.9em; }
+.kr-dt th:nth-child(8) { width: 3.9em; }
+.kr-dt th:nth-child(9) { width: 4.5em; }
+.kr-dt td { height: 1.82em; border-top: 1px solid rgba(244, 230, 196, 0.07); }
+.spr .kr-dt th button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 0.15em; cursor: pointer; white-space: nowrap; }
+.spr .kr-dt th[aria-sort] button { color: var(--bc-tinte); }
+.kr-dt th button i { font-style: normal; font-size: 0.7em; }
+.kr-dt th .sps-sym { width: 1.35em; height: 1.35em; }
+.kr-dt td .kr-dname { display: flex; width: 100%; }
+
+/* Verletzungen, Karten, Support */
+.kr-verl .spr-pb { overflow: hidden; }
+.kr-vl { flex: 1; display: flex; flex-direction: column; gap: 0.3em; }
+.kr-vz { flex: none; display: grid; grid-template-columns: 5.4em minmax(0, 1fr) auto; gap: 0.5em; align-items: center; border: 1px solid var(--bc-linie); border-left: 3px solid var(--stufe-rot); border-radius: 0.35em; padding: 0.2em 0.55em; }
+.kr-vz__wann { color: var(--bc-leise); font-size: 0.84em; white-space: nowrap; }
+.kr-vz__was { min-width: 0; }
+.kr-vz__was b { font-weight: 700; margin-right: 0.35em; }
+.kr-vz__was small { display: flex; align-items: center; color: var(--bc-leise); font-size: 0.82em; white-space: nowrap; }
+.kr-vz__aus { font-weight: 700; white-space: nowrap; }
+.kr-sw { display: inline-block; font-style: normal; font-size: 0.66em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 0.2em; padding: 0.05em 0.35em; white-space: nowrap; }
+.kr-sw.is-leicht { background: rgba(240, 220, 80, 0.16); color: var(--stufe-gelb); }
+.kr-sw.is-mittel { background: rgba(247, 154, 62, 0.18); color: var(--stufe-orange); }
+.kr-sw.is-schwer { background: rgba(238, 69, 64, 0.22); color: var(--stufe-rot); }
+.kr-sw.is-sehr_schwer { background: var(--stufe-rot); color: #14060a; }
+.kr-zwei { flex: none; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0.4em; }
+.kr-zwei .kr-mini { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 0.25em 0.55em; border: 1px solid var(--bc-linie); border-radius: 0.35em; gap: 0.1em; }
+.kr-mini__zahlen { display: flex; align-items: baseline; gap: 0.55em; font-weight: 700; font-size: 1.05em; white-space: nowrap; max-width: 100%; }
+.kr-mini__zahlen > span:first-child .kr-kt { margin-left: 0; }
+.kr-mini__zahlen small { font-weight: 500; color: var(--bc-leise); font-size: 0.74em; }
+
+/* Stationen */
+.kr-stat .spr-pb { display: block; }
+.kr-pl { display: flex; flex-direction: column; gap: 0.25em; }
+.kr-pl .kr-pz { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; gap: 0.5em; align-items: center; max-width: none; border: 1px solid var(--bc-linie); border-radius: 1.2em; padding: 0.12em 0.75em 0.12em 0.5em; font-size: 0.95em; }
+.kr-pl .kr-pz.is-gold { border-color: rgba(242, 201, 76, 0.5); background: rgba(242, 201, 76, 0.07); }
+.kr-pz__z { display: grid; place-items: center; }
+.kr-krone,
+.kr-pfeil { width: 1.15em; height: 1.15em; }
+.kr-krone { color: #f2c94c; }
+.kr-pz__t { min-width: 0; overflow: hidden; white-space: nowrap; }
+.kr-pz__t b { font-weight: 700; }
+.kr-pz__t small { color: var(--bc-leise); margin-left: 0.4em; font-size: 0.88em; }
+.kr-pz em { font-style: normal; color: var(--bc-stumm); font-size: 0.8em; white-space: nowrap; }
+
+/* ---------- Erste Saison: Spieltag für Spieltag ---------- */
+.kr-tage .spr-pb { overflow: hidden; }
+.kr-tg { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: 0.3em; }
+.kr-tag { display: flex; flex-direction: column; align-items: center; gap: 0.2em; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--bc-linie); border-radius: 0.4em; padding: 0.3em 0.1em 0.35em; }
+.kr-tag.is-offen { border-style: dashed; border-color: rgba(244, 230, 196, 0.09); }
+.kr-tag.is-heute { border-color: var(--bc-gold); }
+.kr-tag__nr { font-size: 0.68em; letter-spacing: 0.08em; color: var(--bc-stumm); font-weight: 700; white-space: nowrap; }
+.kr-tag__raum { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 0.15em; }
+.kr-tag__raum i { display: block; width: 34%; border-radius: 0.2em 0.2em 0 0; }
+.kr-tag .kr-tag__e { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0; width: 100%; line-height: 1.1; }
+.kr-tag__pp { font-weight: 700; font-size: 1.05em; }
+.kr-tag__dn { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; font-size: 0.74em; color: var(--bc-leise); }
+.kr-tag__dn .kr-di { margin-right: 0.15em; }
+.kr-tag__dn .kr-passt { flex: 0 1 auto; }
+.kr-tag__platz { display: flex; align-items: center; gap: 0.1em; font-size: 0.86em; }
+.kr-tag__ohne { margin-top: auto; margin-bottom: auto; font-size: 0.72em; color: var(--bc-stumm); text-align: center; line-height: 1.2; }
+
+/* ---------- Hover mit Auflistung ---------- */
+.bc-hk.kr-hk { max-width: min(40em, calc(100vw - 16px)); }
+.kr-liste { display: grid; grid-template-columns: max-content; column-gap: 1.6em; }
+.kr-liste.is-zwei { grid-template-columns: max-content max-content; }
+.kr-le { display: flex; align-items: center; gap: 0.5em; min-height: 1.45em; }
+.kr-le__vor { display: inline-flex; align-items: center; color: var(--bc-stumm); font-size: 0.9em; min-width: 1.4em; }
+.kr-le__vor .kr-di { margin-right: 0; }
+.kr-le__text { max-width: 19em; overflow: hidden; text-overflow: ellipsis; }
+.kr-le__rechts { margin-left: auto; padding-left: 0.8em; font-weight: 700; color: var(--bc-creme); }
+.kr-le__rest { color: var(--bc-stumm); font-size: 0.9em; }
+.bc-hk .kr-hinweis { white-space: normal; max-width: 24em; }

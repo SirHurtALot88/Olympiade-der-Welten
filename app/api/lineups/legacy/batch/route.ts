@@ -63,6 +63,8 @@ export async function PUT(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     teams?: BatchTeamInput[];
     confirmLock?: boolean;
+    /** Nur nachfragen, was festgelegt würde: Antwort 200 statt 409 (wie im Einzelweg). */
+    nurNachfragen?: boolean;
   };
   if (!Array.isArray(body.teams) || body.teams.length === 0) {
     return NextResponse.json({ error: "teams array is required and must not be empty." }, { status: 400 });
@@ -142,6 +144,9 @@ export async function PUT(request: Request) {
       teamId: team.teamId,
       commitment: describeLineupCommitment(team.entries, team.modifiers ?? null),
     }));
+    if (body.nurNachfragen) {
+      return NextResponse.json({ confirmationRequired: true, commitments, warnings: [], blockingReasons: [] });
+    }
     return NextResponse.json(
       { error: "lineup_lock_confirmation_required", commitments, warnings: [], blockingReasons: [] },
       { status: 409 },

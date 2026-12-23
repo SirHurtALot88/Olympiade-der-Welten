@@ -52,7 +52,7 @@ describe("Spielerprofil: Bedienung (Chris 21.12.)", () => {
     expect(shell).toContain('push: options?.push ?? (activeView as string) !== "playerProfile"');
   });
   it("Entwicklung zeigt Stufenfarben, der Verkaufswert (VK) steht nirgends mehr in der Akte (vkWeg, #2907)", () => {
-    expect(readFileSync("app/foundation/spielerprofil/TabEntwicklung.tsx", "utf8")).toContain("AttributWert");
+    expect(readFileSync("app/foundation/spielerprofil/entwicklung/AttributTabelle.tsx", "utf8")).toContain("AttributWert");
     expect(readFileSync("app/foundation/spielerprofil/TabVertrag.tsx", "utf8")).not.toContain("VerkaufswertMitVeraenderung");
     expect(readFileSync("app/foundation/spielerprofil/SpielerKurzprofilTabs.tsx", "utf8")).not.toContain("VerkaufswertMitVeraenderung");
   });

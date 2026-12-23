@@ -18,6 +18,8 @@ import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { istKiGeldKlub } from "@/lib/ai/ki-geld-ziel";
+import { KI_KADER_ZIEL_UNTEN } from "@/lib/resolve/kader-regel";
 
 /** Hoechstens so viele Kandidaten je Team (die besten, danach Versatz je Team). */
 export const KI_ENTWICKLUNG_KANDIDATEN = 40;
@@ -84,9 +86,11 @@ export function entwicklungsWuensche(
   const kader = entwicklungsKaderVon(gameState, teamId);
   if (kader.groesse + offen >= kader.normalMax + kader.plaetze) return [];
   const ziele = resolvePlannerRosterTargets(gameState, teamId);
-  if (kader.groesse + offen < ziele.playerOpt) return [];
+  // KI_GELD_NUTZEN: die zwei Entwicklungsplaetze sind billig und fuellen die Breite; KI-Klubs ab dem Zielkader 14 wollen sie immer.
+  const kiGeld = istKiGeldKlub(gameState, teamId);
+  if (kader.groesse + offen < (kiGeld ? KI_KADER_ZIEL_UNTEN : ziele.playerOpt)) return [];
   const saison = gameState.season.id;
-  if (hash01(`lust|${teamId}|${saison}`) >= entwicklungsLust(gameState, teamId)) return [];
+  if (!kiGeld && hash01(`lust|${teamId}|${saison}`) >= entwicklungsLust(gameState, teamId)) return [];
   const versatz = Math.floor(hash01(`versatz|${teamId}|${saison}`) * Math.min(KI_ENTWICKLUNG_KANDIDATEN, freieJunge.length));
   const fenster = freieJunge.slice(0, Math.min(freieJunge.length, KI_ENTWICKLUNG_KANDIDATEN * 2));
   const geordnet = [...fenster.slice(versatz), ...fenster.slice(0, versatz)].slice(0, KI_ENTWICKLUNG_KANDIDATEN);
