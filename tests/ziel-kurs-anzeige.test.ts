@@ -64,6 +64,13 @@ describe("Vorstandsziel: Kurs statt früh 'verfehlt'", () => {
     expect(berechneZielKurs(gs, ziel({ targetValue: "Top 3" })).kurs).toBe("gefaehrdet");
   });
 
+  it("vor dem ersten gewerteten Spieltag ist nichts gefährdet, bewiesen Verlorenes bleibt", () => {
+    const gs = stand({ gespielt: 0, punkte: { A: 0, T: 0 } });
+    expect(berechneZielKurs(gs, ziel({ status: "failed" })).kurs).toBe("auf-kurs");
+    expect(berechneZielKurs(gs, ziel({ status: "at_risk" })).kurs).toBe("auf-kurs");
+    expect(berechneZielKurs(gs, ziel({ objectiveId: "vorstand-zusage", status: "failed" })).kurs).toBe("verfehlt");
+  });
+
   it("am Saisonende gilt der gespeicherte Status", () => {
     const gs = stand({ gespielt: TOTAL, punkte: { A: 40, T: 4 } });
     expect(berechneZielKurs(gs, ziel({ status: "failed" })).kurs).toBe("verfehlt");
