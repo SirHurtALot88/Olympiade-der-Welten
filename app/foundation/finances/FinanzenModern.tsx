@@ -30,6 +30,7 @@ import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { gehaltAusKasseTeile, gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -691,6 +692,9 @@ function BudgetsAnsicht({
                 <Zeile l="= noch frei" w={C(s.investition.frei)} sum />
               </>
             ) : null}
+            {(s.gehalt.ausKasse?.abzug ?? 0) > 0.05 ? (
+              <Zeile l={<span data-testid="fin-ablose-ins-gehalt">Schon für neue Gehälter genutzt<small>aus derselben Kasse, darum weniger frei</small></span>} w={`${MINUS}${zahl(s.gehalt.ausKasse!.abzug)} C`} />
+            ) : null}
           </div>
         </div>
       </div>
@@ -705,7 +709,9 @@ function BudgetsAnsicht({
               {gUeber ? MINUS : ""}
               {zahl(gUeber ? gg.ueber : gg.frei)}
               <small>
-                C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag
+                {gg.nurKasse
+                  ? <>C je Saison frei, aus der Kasse · Budget {zahl(gg.nurKasse.regelBudget)} · laufend {zahl(gg.nurKasse.laufend)}</>
+                  : <>C je Saison {gUeber ? "über dem Budget" : "frei"} · Budget {zahl(gg.budget)} · {zahl(gg.budget / nGes)} je Spieltag</>}
               </small>
             </span>
           </div>
@@ -778,10 +784,22 @@ function BudgetsAnsicht({
               />
             ) : null}
             {ga.rest < 0 ? (
-              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
+              <Zeile l={<span data-testid="fin-gehalt-grenze">− Obergrenze des Vorstands<small>mehr als {zahl(gg.budget - gg.ausKasse)} C gibt er nicht</small></span>} w={`${MINUS}${zahl(-ga.rest)} C`} />
             ) : null}
             {ga.rest > 0 ? <Zeile l={s.gehalt.draftBoden ? <>+ Erstes Jahr nach dem Draft<small>mindestens deine Draft-Gehälter und der Spielraum der Kasse</small></> : <>+ Laufende Verträge<small>das Budget liegt nie darunter</small></>} w={`+${zahl(ga.rest)} C`} /> : null}
-            <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />
+            {gg.nurKasse ? <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.nurKasse.regelBudget / nGes)} C je Spieltag</small></>} w={C(gg.nurKasse.regelBudget)} sum /> : null}
+            {s.gehalt.ausKasse && gg.ausKasse > 0.004 ? (() => {
+              const ak = s.gehalt.ausKasse;
+              const teile = gehaltAusKasseTeile(gg.ausKasse, gg.gebunden, gg.budget - gg.ausKasse);
+              const herkunft = `Kasse ${C(ak.kasse, 1)} minus Rücklage ${C(ak.ruecklage, 1)} minus schon verplant ${C(ak.verplant, 1)} = ${C(ak.uebrig, 1)} übrig. Bis zur Hälfte davon darf diese Saison zusätzlich in Gehalt gehen.${gehaltUndAbloeseWahlweise(ak) ? " Wahlweise mit den Ablösen: erst was du für neue Verträge nutzt, fehlt dort." : ""}${ak.apronTeil > 0.05 ? ` Darin ${C(ak.apronTeil, 1)} Apron-Abgabe, die auf das Mehrgehalt fällt.` : ""}`;
+              return (
+                <>
+                  {teile.gebunden > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-schon-gebunden" title={herkunft}>+ Über dem Budget, schon gebunden<small>die Kasse trägt die laufenden Gehälter</small></span>} w={`+${zahl(teile.gebunden)} C`} /> : null}
+                  {teile.frei > 0.004 ? <Zeile l={<span data-testid="fin-gehalt-aus-kasse" title={herkunft}>+ Frei aus der Kasse{gehaltUndAbloeseWahlweise(ak) ? ", wahlweise" : ""}<small>½ von {zahl(ak.zuschlagBasis)} C {ak.zuschlagBasis > ak.uebrig + 0.05 ? "vor deinen Käufen" : "übrig"}</small></span>} w={`+${zahl(teile.frei)} C`} /> : null}
+                </>
+              );
+            })() : null}
+            {gg.nurKasse ? null : <Zeile l={<>= Gehaltsbudget<small>{zahl(gg.budget / nGes)} C je Spieltag</small></>} w={C(gg.budget)} sum />}
             {gg.kaderZuschlag > 0.004 ? (
               <Zeile l={<>Kaderplätze<small>zusätzlich, nur für neue Spieler</small></>} w={<Delta wert={gg.kaderZuschlag} nk={1} suffix="C" schwelle={0.05} />} />
             ) : null}

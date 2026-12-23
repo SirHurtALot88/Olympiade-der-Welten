@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
@@ -382,7 +383,7 @@ export default function TeamVertraege({
             onNein={() => setRueckfrage(null)}
           />
         ) : null}
-        <footer className="tsv-fuss">Verlängern führt in die Verhandlung (nur im letzten Vertragsjahr) · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
+        <footer className="tsv-fuss">Verlängern führt in die Verhandlung{fruehVerlaengernAktivFuer(gameState) ? "" : " (nur im letzten Vertragsjahr)"} · Verkaufen öffnet das Verkaufsfenster{vkWeg ? " und zeigt dort den Marktwert und die Ablöse" : " und zeigt dort die Einschätzung"}</footer>
       </BcPanel>
 
       <aside className="tsv-seite">

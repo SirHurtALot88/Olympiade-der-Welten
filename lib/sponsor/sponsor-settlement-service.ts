@@ -151,6 +151,20 @@ export function sponsorBasisJahr(gameState: GameState, teamId: string): number {
 /** Anteil der Rangpraemie, der je Spieltag als Abschlag gezahlt wird (Chris, 22.11.: 80 %, damit der Schlussausgleich selten zurueckfordert). */
 export const RANG_ABSCHLAG_QUOTE = 0.8;
 
+/**
+ * Die Plaetze der Tabelle. Im Rechen-Merker (KI-Budget-Gespraeche) nur einmal je Tabelle und Teamliste: die Uebersicht rechnet die Ratings der
+ * ganzen Liga, und ein Budgetschritt aendert daran nichts.
+ */
+function tabellenRaenge(gameState: GameState): Map<string, number | null> {
+  const jeTeamliste = gemerkt("tabellen-raenge", gameState.seasonState.standings ?? gameState.teams, () => new WeakMap<object, Map<string, number | null>>());
+  let raenge = jeTeamliste.get(gameState.teams);
+  if (!raenge) {
+    raenge = new Map(buildTeamSeasonOverviewRows({ gameState }).map((row) => [row.teamId, row.rank] as const));
+    jeTeamliste.set(gameState.teams, raenge);
+  }
+  return raenge;
+}
+
 /** Der Platz, nach dem ein Team seinen Rang-Abschlag bekommt: Tabellenplatz, sonst Startrang des Vertrags, sonst Ligamitte. */
 export function sponsorRangFuerAbschlag(gameState: GameState, teamId: string): number {
   if (sponsorTopfAktiv(gameState)) {
@@ -160,8 +174,7 @@ export function sponsorRangFuerAbschlag(gameState: GameState, teamId: string): n
   const contract = getTeamSponsorContract(gameState, teamId);
   const terms = contract ? getSponsorV3Terms(contract) ?? buildMigratedSponsorV3Terms(gameState, contract) : null;
   const ranks = terms?.rankLadder.length || gameState.teams.length || 32;
-  const row = buildTeamSeasonOverviewRows({ gameState }).find((entry) => entry.teamId === teamId) ?? null;
-  const roh = row?.rank ?? terms?.startRank ?? Math.ceil(ranks / 2);
+  const roh = tabellenRaenge(gameState).get(teamId) ?? terms?.startRank ?? Math.ceil(ranks / 2);
   return Math.max(1, Math.min(ranks, Math.round(roh)));
 }
 
