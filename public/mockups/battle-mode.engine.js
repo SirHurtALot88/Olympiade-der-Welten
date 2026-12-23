@@ -61952,10 +61952,8 @@
     let P=bfiPlanSpeicher.get(R.g); if(P)return P;
     const g=R.g, D=bfPodTaktSek(), liste=[], ko=new Map();
     g.takte.forEach((tk,ti)=>tk.ereignisse.forEach((e,ei)=>{
-      const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer";
-      const zp=istSchlag?0.12+0.66*((e.wer*0.6180339887)%1):0.9;
-      const tE=BF_REPLAY_ANMARSCH+ti*D+zp*D;
-      liste.push({e,t:tE,i:liste.length,schlag:istSchlag});
+      const tE=BF_REPLAY_ANMARSCH+ti*D+bfPodEreignisZeit(e)*D;
+      liste.push({e,t:tE,i:liste.length,schlag:bfPodIstSchlag(e)});
       if(e.typ==="ko"){ let a=ko.get(e.ziel); if(!a)ko.set(e.ziel,a=[]); a.push(tE); }
     }));
     liste.sort((a,b)=>a.t-b.t||a.i-b.i);
@@ -62068,7 +62066,8 @@
       const sx0=(A.hx-Z.hx-(A.hy-Z.hy))>=0?1:-1;
       // Mit Kampf-Rollen stehen die Paare schon quer nebeneinander: nicht wieder halb uebereinander ziehen.
       const [ox,oy]=(KR_AM_PLATZ.has(A.u)?[[58*sx0,3],[-58*sx0,3],[20*sx0,34],[-20*sx0,-32]]:[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]])[k%4];
-      const [ax,ay]=bfiVonBild(kr,ox,oy);
+      // Verrat ist der Stich in den Ruecken: der Verraeter steht dicht am Opfer, nicht eine Armlaenge daneben.
+      const [ax,ay]=bfiVonBild(kr,p.e.typ==="verrat"?30*sx0:ox,p.e.typ==="verrat"?3:oy);
       A.gx=A.hx+(Z.hx+ax-A.hx)*w; A.gy=A.hy+(Z.hy+ay-A.hy)*w;
       if(w>0&&w<1){ const dir=t<p.t?1:-1; A.vx=(Z.hx+ax-A.hx)*dir*3; A.vy=(Z.hy+ay-A.hy)*dir*3; } else { A.vx=0; A.vy=0; }
     }
@@ -62111,7 +62110,7 @@
     u.lunge=lunge!=null?lunge:0;
     // Getroffen: kurzes Zucken
     let zuck=0;
-    if(!u.down&&e.angreifer)for(const q of e.angreifer)if((q.p.e.typ==="treffer"||q.p.e.typ==="schwachstelle")&&t>=q.p.t&&t<q.p.t+0.22)zuck=Math.sin((t-q.p.t)*70)*2.5;
+    if(!u.down&&e.angreifer)for(const q of e.angreifer)if((q.p.e.typ==="treffer"||q.p.e.typ==="schwachstelle"||q.p.e.typ==="verrat")&&t>=q.p.t&&t<q.p.t+0.22)zuck=Math.sin((t-q.p.t)*70)*2.5;
     ctx.save();
     try{
       ctx.translate(x+zuck,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
@@ -62193,15 +62192,15 @@
       const e=p.e, an=(t-p.t)/1.1; if(an<0||an>=1)continue;
       const al=an<0.7?1:(1-an)/0.3;
       if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(!o)continue; const [gx,gy]=bfiWelt(o.x,o.y), q=S(bfiP(kr,gx,gy)); schreib(q[0],q[1]-34-an*14,BFI_ORT_KURZ(e.side)+" nimmt "+o.name,kampfSeitenFarbe(e.side),17,al); continue; }
-      if(e.typ==="daneben")continue;
+      if(e.typ==="daneben"||e.typ==="bund"||e.typ==="bundende")continue;
       const idx=e.typ==="atem"||e.typ==="position"||e.typ==="respawn"?e.wer:e.ziel;
       const Z=je.get(idx); if(!Z)continue;
       if(e.typ==="leer"||e.typ==="position"){ const k=e.typ+idx; if(gesagt.has(k))continue; gesagt.add(k); }
       const n=zahl.get(idx)||0; zahl.set(idx,n+1);
       const q=S(bfiP(kr,Z.gx,Z.gy)), x=q[0]+(n%2?14:-2)*(n?1:0), y=q[1]-56*kr.fig-an*22-n*15;
-      if(e.typ==="treffer"||e.typ==="schwachstelle"){
+      if(e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="verrat"){
         const k=R.g.kaempfer[e.ziel], d=e.wucht/Math.max(1e-9,k.stand0)*Z.u.max;
-        schreib(x,y,"−"+Math.round(d),e.typ==="schwachstelle"?"#ffd37a":"#fff",e.typ==="schwachstelle"?20:15,al);
+        schreib(x,y,"−"+Math.round(d),e.typ==="verrat"?"#ff6a63":e.typ==="schwachstelle"?"#ffd37a":"#fff",e.typ==="treffer"?15:e.typ==="verrat"?26:20,al);
       }else if(e.typ==="leer")schreib(x,y,"ausgewichen","#cfd6e2",13,al);
       else if(e.typ==="position")schreib(x,y,"stellt sich klug","#9fd8ff",13,al);
       else if(e.typ==="atem")schreib(x,y,"letzter Atem","#ffd37a",15,al);
@@ -62217,6 +62216,12 @@
   function bfiKameraZiel(kr,liste,seitenAm,plan){
     const oben=hudErlebnisTraegtPod()?14:48, pts=[];
     const je=new Map(liste.map(e=>[e.u.bfIdx,e]));
+    // VERRAT: die Kamera geht auf Taeter und Opfer und haelt dort.
+    const v=bfiVerrat(plan), A=v&&je.get(v.e.wer), Z=v&&je.get(v.e.ziel);
+    if(A&&Z){
+      const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), zoom=BFI_ZOOM_VERRAT;
+      return {z:zoom,schnell:true,cx:Math.max(W/2/zoom,Math.min(W-W/2/zoom,(a[0]+z[0])/2)),cy:Math.max(H/2/zoom,Math.min(H-H/2/zoom,(a[1]+z[1])/2+30/zoom))};
+    }
     for(const p of plan.liste){ if(Math.abs(p.t-t)>1.4||!p.schlag)continue; for(const i of [p.e.wer,p.e.ziel]){ const e=je.get(i); if(e)pts.push(bfiP(kr,e.gx,e.gy)); } }
     if(!pts.length)return {z:1,cx:W/2,cy:H/2};
     let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
@@ -62232,9 +62237,99 @@
     const ziel=bfiKameraZiel(kr,liste,seitenAm,plan);
     const dt=t-bfiCam.t;
     if(bfiCam.t<0||dt<0||dt>3){ bfiCam={t,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return bfiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*1.6);
+    const q=1-Math.exp(-Math.min(0.3,dt)*(ziel.schnell?5:1.6));
     bfiCam={t,z:bfiCam.z+(ziel.z-bfiCam.z)*q,cx:bfiCam.cx+(ziel.cx-bfiCam.cx)*q,cy:bfiCam.cy+(ziel.cy-bfiCam.cy)*q};
     return bfiCam;
+  }
+
+  // ---- Buendnis und Verrat (82-07): wer mit wem, wie lange noch, und der Verrat als eigener Moment ------------------------------
+  // Der laufende Pakt aus dem Protokoll (nie aus dem Stand der Rechnung vorweg): ab dem Bund-Ereignis bis Ende oder Stich.
+  function bfiPakt(plan){
+    let pakt=null;
+    for(const p of plan.liste){
+      if(p.t>t)break;
+      if(p.e.typ==="bund")pakt={a:p.e.a,b:p.e.b,gegen:p.e.gegen,bis:p.e.bis,seit:p.t};
+      else if(p.e.typ==="bundende"||p.e.typ==="verrat")pakt=null;
+    }
+    return pakt;
+  }
+  const bfiPartner=(pakt,side)=>!pakt?null:pakt.a===side?pakt.b:pakt.b===side?pakt.a:null;
+  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_NACH=2.4, BFI_ZOOM_VERRAT=1.75;
+  const bfiVerrat=(plan)=>plan.liste.find(p=>p.e.typ==="verrat"&&t>=p.t-BFI_VERRAT_VOR&&t<p.t+BFI_VERRAT_NACH)||null;
+  // Restzeit des Pakts in Anzeige-Sekunden (er endet am Beginn seines letzten Takts, ein Verrat kommt frueher).
+  function bfiPaktRest(pakt){
+    const R=KP.pod&&KP.pod.replay; if(!R)return 0;
+    const D=bfPodTaktSek(), ende=Math.min(R.ende,BF_REPLAY_ANMARSCH+(pakt.bis-1)*D+0.04*D);
+    return Math.max(0,Math.ceil((ende-t)*zeitFaktor()));
+  }
+  // Bund-Linie am Boden zwischen den beiden Lagern, abwechselnd in beiden Teamfarben.
+  function bfiBundLinie(kr,pakt){
+    if(!pakt)return;
+    const a=BFI_LAGER[pakt.a%4], b=BFI_LAGER[pakt.b%4];
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2], w=[m[0]+(11-m[0])*-0.55,m[1]+(11-m[1])*-0.55];   // nach aussen gebogen, damit sie die Orte frei laesst
+    const P=(q)=>{ const u=1-q; return bfiP(kr,u*u*a[0]+2*u*q*w[0]+q*q*b[0],u*u*a[1]+2*u*q*w[1]+q*q*b[1]); };
+    ctx.save(); ctx.lineCap="round";
+    const zug=()=>{ ctx.beginPath(); for(let i=0;i<=40;i++){ const p=P(i/40); if(i)ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]); } };
+    zug(); ctx.strokeStyle="rgba(6,9,14,.75)"; ctx.lineWidth=9; ctx.stroke();
+    ctx.lineDashOffset=-t*26;
+    zug(); ctx.setLineDash([16,16]); ctx.strokeStyle=kampfSeitenFarbe(pakt.a); ctx.lineWidth=5; ctx.stroke();
+    ctx.lineDashOffset=-t*26+16; zug(); ctx.strokeStyle=kampfSeitenFarbe(pakt.b); ctx.stroke();
+    ctx.restore();
+  }
+  // Ein Band aus Textstuecken [text, farbe], mittig um (x,y). Rueckgabe: das belegte Rechteck.
+  function bfiBand(x,y,teile,px,rand){
+    ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    const breiten=teile.map(q=>ctx.measureText(q[0]).width), b=breiten.reduce((u,v)=>u+v,0)+px*1.4, h=px*1.55;
+    ctx.fillStyle="rgba(6,9,14,.90)"; ctx.beginPath(); ctx.roundRect(x-b/2,y-h/2,b,h,6); ctx.fill();
+    ctx.strokeStyle=rand; ctx.lineWidth=2; ctx.stroke();
+    let cx=x-b/2+px*0.7;
+    teile.forEach((q,i)=>{ ctx.fillStyle=q[1]; ctx.fillText(q[0],cx,y+1); cx+=breiten[i]; });
+    return {x0:x-b/2,x1:x+b/2,y0:y-h/2,y1:y+h/2};
+  }
+  const bfiBundOben=()=>hudErlebnisTraegtPod()?34:48;
+  // Dauerhafte Zeile, solange ein Pakt laeuft, und die beiden grossen Momente (Buendnis, Verrat).
+  function bfiBundAnzeige(plan,pakt,belegt){
+    const weiss="#f4f6fa", grau="#aeb7c6", name=(s)=>kampfTeamName(s);
+    ctx.save();
+    if(pakt){
+      const r=bfiBand(W/2,bfiBundOben()+12,[["BUND  ",grau],[name(pakt.a),kampfSeitenFarbe(pakt.a)],["  +  ",weiss],[name(pakt.b),kampfSeitenFarbe(pakt.b)],
+        ["  gegen  ",grau],[name(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],["  ·  noch "+bfiPaktRest(pakt)+" s",grau]],17,"rgba(244,246,250,.45)");
+      if(belegt)belegt.push(r);
+    }
+    const neu=plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH);
+    const v=bfiVerrat(plan);
+    if(neu&&!v){
+      ctx.globalAlpha=Math.min(1,(neu.t+BFI_BUND_NACH-t)*2.5,(t-neu.t)*6+0.2);
+      bfiBand(W/2,bfiBundOben()+52,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
+        [" gegen ",weiss],[name(neu.e.gegen),kampfSeitenFarbe(neu.e.gegen)]],26,"#f4e6c4");
+      ctx.globalAlpha=1;
+    }
+    if(v&&t>=v.t-0.1){
+      const R=KP.pod.replay, A=R.g.kaempfer[v.e.wer], Z=R.g.kaempfer[v.e.ziel];
+      ctx.globalAlpha=Math.min(1,(v.t+BFI_VERRAT_NACH-t)*2.5,(t-v.t+0.1)*8);
+      bfiBand(W/2,H*0.76,[["VERRAT!","#ff6a63"]],48,"#ff6a63");
+      bfiBand(W/2,H*0.76+54,[[A.n+" ("+name(v.e.side)+")",kampfSeitenFarbe(v.e.side)],[" fällt ",weiss],[Z.n+" ("+name(v.e.opfer)+")",kampfSeitenFarbe(v.e.opfer)],[" in den Rücken",weiss]],21,"rgba(255,106,99,.6)");
+      ctx.globalAlpha=1;
+    }
+    ctx.restore();
+  }
+
+  // ---- Rollenzeichen an der Figur: dieselben Zeichen und Farben wie im HUD (ArenaHudKampf.tsx) ------------------------------------
+  const BFI_ROLLEN=Object.freeze({nahkampf:{f:"#ff6a63",d:"M18.5 5.5 9 15m-3-1 4 4M5 19l2-2"},fernkampf:{f:"#62d394",d:"M6 18 18 6m0 0h-6m6 0v6"},
+    magie:{f:"#b48cff",d:"m12 4.5 2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z",voll:true},heiler:{f:"#f0c35a",d:"M12 5.5v13M5.5 12h13",dick:4},
+    assassine:{f:"#eef2f8",d:"m12 4 3 9-3 7-3-7zM8.5 13h7"}});
+  const bfiRolle=(u)=>{ const g=KP&&KP.pod&&KP.pod.replay&&KP.pod.replay.g; return BFI_ROLLEN[(g&&g.rollen&&g.rollen[u.bfIdx])||tdmKoerperRolleVon(u)]||BFI_ROLLEN.nahkampf; };
+  const bfiPfade=new Map();
+  function bfiRollenZeichen(x,y,r,rolle){
+    ctx.save();
+    ctx.fillStyle="rgba(10,13,20,.96)"; ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.fill();
+    ctx.strokeStyle=rolle.f; ctx.lineWidth=1.6; ctx.stroke();
+    let pfad=bfiPfade.get(rolle.d); if(!pfad&&typeof Path2D!=="undefined")bfiPfade.set(rolle.d,pfad=new Path2D(rolle.d));
+    if(pfad){
+      const m=r*1.55/18; ctx.translate(x-12*m,y-12*m); ctx.scale(m,m);
+      ctx.lineCap="round"; ctx.lineJoin="round"; ctx.lineWidth=rolle.dick||2.6; ctx.fillStyle=rolle.f; ctx.stroke(pfad); if(rolle.voll)ctx.fill(pfad);
+    }
+    ctx.restore();
   }
 
   // ---- Schilder: nie ueber einer Figur ---------------------------------------------------------------------------------
@@ -62257,8 +62352,8 @@
     g.fillStyle=farbe; g.fillText(text,x,y+0.5);
   }
   const BFI_ORT_KURZ=(s)=>{ const v=VEREIN[s]; return (v&&v.kurz)||kampfTeamName(s); };
-  function bfiSchilder(kr,liste,plan,S,z){
-    const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=[];
+  function bfiSchilder(kr,liste,plan,S,z,belegt0){
+    const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=belegt0||[];
     if(!hudErlebnisTraegtPod())belegt.push({x0:0,x1:W,y0:0,y1:48});
     const stand=[];
     for(const e of liste){
@@ -62282,10 +62377,12 @@
     for(const {u,q,oben} of stand){
       const c=kampfSeitenFarbe(u.side), txt=kernKuerzel(u);
       ctx.font="700 11px 'Barlow Condensed',sans-serif";
-      const b=ctx.measureText(txt).width+9, h=13;
+      const bt=ctx.measureText(txt).width+9, b=bt+15, h=14;
       const wahl=bfiFrei([[q[0],q[1]+13],[q[0],q[1]-oben-6],[q[0]+figurB/2+b/2+1,q[1]-6],[q[0]-figurB/2-b/2-1,q[1]-6],[q[0],q[1]+28],[q[0]+figurB/2+b/2+1,q[1]+9],[q[0]-figurB/2-b/2-1,q[1]+9],[q[0],q[1]-oben-21]],b,h,belegt);
       belegt.push(wahl.r);
-      bfiPille(wahl.x,wahl.y,b,h,c,txt,"#fff");
+      bfiPille(wahl.x,wahl.y,b,h,c,"","#fff");
+      ctx.fillStyle="#fff"; ctx.fillText(txt,wahl.x+7.5,wahl.y+0.5);
+      bfiRollenZeichen(wahl.x-b/2+6,wahl.y,8,bfiRolle(u));
       const anteil=Math.max(0,Math.min(1,u.hp/u.max));
       ctx.fillStyle="rgba(6,9,14,.9)"; ctx.fillRect(wahl.x-b/2,wahl.y+h/2,b,3);
       ctx.fillStyle=anteil<0.34?css("--crit"):css("--ok"); ctx.fillRect(wahl.x-b/2+0.5,wahl.y+h/2+0.5,(b-1)*anteil,2);
@@ -62305,6 +62402,8 @@
     ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-cam.cx,-cam.cy);
     bfiBodenZeichnen(kr);
     bfiOrteBoden(kr,seitenAm);
+    const pakt=bfiPakt(plan);
+    bfiBundLinie(kr,pakt);
     bfiLachen(kr,liste,plan);
     const wo=new Map(liste.map(e=>[e.u.bfIdx,e]));
     // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Requisiten und Fahnen reihen sich mit ein
@@ -62324,6 +62423,9 @@
       ctx.save();
       ctx.globalAlpha=al*(u.down?0.10:0.30); ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.52,kr.T*0.26,0,0,6.2832); ctx.fill();
       ctx.globalAlpha=al*(u.down?0.5:1); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=c; ctx.lineWidth=2.2; if(u.down)ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+      // Verbuendete tragen einen zweiten Ring in der Farbe ihres Partners.
+      const partner=u.down?null:bfiPartner(pakt,u.side);
+      if(partner!=null){ ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.70,kr.T*0.35,0,0,6.2832); ctx.setLineDash([9,6]); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=kampfSeitenFarbe(partner); ctx.lineWidth=2.6; ctx.stroke(); ctx.setLineDash([]); }
       ctx.restore();
       ctx.save();
       ctx.globalAlpha=al;
@@ -62332,8 +62434,13 @@
     }
     bfiWirkungen(kr,liste,plan);
     ctx.restore();
-    bfiSchilder(kr,liste,plan,S,z);
+    const belegt=[];
+    if(pakt)belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+27});   // Platz der Bund-Zeile
+    // Die Ansage steht direkt darunter (ueber der Nordbasis), nicht unten ueber dem Punkt Sued.
+    if(pakt&&plan.liste.some(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()+30,y1:bfiBundOben()+74});
+    bfiSchilder(kr,liste,plan,S,z,belegt);
     bfiSchrift(kr,liste,plan,S);
+    bfiBundAnzeige(plan,pakt);
     zeichneBfPodTafel();   // die bekannte Vier-Team-Tafel (im HUD-Modus traegt sie das HUD)
   }
   // </hash-aus>
@@ -91456,6 +91563,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     entscheidend:"SPIELENTSCHEIDEND",
     grosserTreffer:"GROSSER TREFFER",
     kontrollpunkt:"KONTROLLPUNKT",
+    bund:"BÜNDNIS",
+    verrat:"VERRAT",
     zielansage:"ZIELANSAGE",
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",
@@ -98793,8 +98902,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // (Anteil am Gesamtbeitrag des Kampfes, jetzt ueber alle 4k Kaempfer).
   function spieleBattlefieldPod(teams,saat,platzJeTeam,optionen){
     const opt=optionen||{};
-    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT, krVorher=KR_LAUF;
+    const formVorher=FORMKARTE, formatVorher=BF_POD_FORMAT, krVorher=KR_LAUF, bfbVorher=BFB_LAUF;
     if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN (82-06): vom Runner aus dem Saison-Stempel
+    if(opt.battlefieldBund!=null)BFB_LAUF=opt.battlefieldBund;   // BATTLEFIELD-BUND (82-07): ebenso
     // FORMAT (17.11.): `optionen.format` ("orte3" | "domination5") gilt nur fuer diesen Lauf.
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
@@ -98816,7 +98926,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(r.format==="gefecht"&&BF_POD_FORMAT!=="orte3")aus.podFormat=BF_POD_FORMAT;
       if(r.format==="echtzeit")aus.podFormat=r.podFormat;
       return aus;
-    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; KR_LAUF=krVorher; }
+    } finally { FORMKARTE=formVorher; BF_POD_FORMAT=formatVorher; KR_LAUF=krVorher; BFB_LAUF=bfbVorher; }
   }
 
   // RANGTREUE-SONDE, dieselbe Bauart wie bahnPodSonde()/miniDmFfaSonde(): `kader` Liste von
@@ -99367,7 +99477,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function bfd5Gefecht(kaempfer,saat,N,frei){
     const P=BFFFA, D=BF_D5, Z=BFFFA_ZWECK, r=D.taktSek/P.taktSek;
     // "domination5frei" (s. BF_D5F_GRUND): eigene Wucht, eigenes Limit, Mitte-Faktor; sonst exakt die alten Zahlen.
-    const F=BF_D5F, schaden=frei?F.schaden:D.schaden, limit=frei?F.punkteZumSieg:D.punkteZumSieg;
+    const F=BF_D5F, schaden=frei?F.schaden:D.schaden;
     const ortFaktor=(oi)=>frei&&oi===F.mitte?F.mitteFaktor:1;
     // "frei": Balken-Tempo nach der Eignung der Anwesenden (`erobernEig`; die Eignung ist die Matrix-gewichtete Summe, also
     // kein Kanal neben der Matrix). 0 = aus, dann exakt der Faktor 1.
@@ -99376,6 +99486,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const rollenAn=krAktiv();   // KAMPF-ROLLEN (23.12., 82-06): Front, Hinterreihe, Assassinen; nur mit Stempel
+    const bfb=frei&&N>=3&&bfbAktiv()?bfbNeu():null;   // BATTLEFIELD-BUND (23.12., 82-07): Ueberzahl, Buendnis, Verrat; nur mit Stempel
+    const limit=bfb?BFB.punkteZumSieg:frei?F.punkteZumSieg:D.punkteZumSieg;   // mit Buendnis fallen die Punkte schneller: hoeheres Limit, gleiche Spieldauer
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
     // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
@@ -99456,7 +99568,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const team=kaempfer.filter(k=>k.side===s&&!k.raus);
         const kommt=new Array(M).fill(0);
         for(const k of team){ if(k.ort!=null)kommt[k.ort]++; else if(k.nach!=null)kommt[k.nach]++; }
-        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&ortVorher.get(k)===o);
+        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&!(bfb&&bfbFreund(bfb,s,k.side))&&ortVorher.get(k)===o);
         const feindMax=(fs)=>{ const z=new Map(); for(const k of fs)z.set(k.side,(z.get(k.side)||0)+1); let m=0; for(const v of z.values())m=Math.max(m,v); return [m,z.size]; };
         const spotter=team.some(k=>k.slot==="spotter");
         const alarm=(o)=>{ const zo=orte[o]; if(zo.besitz!==s)return false;
@@ -99496,6 +99608,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             const zo=orte[o], fs=feindeAm(o), fe=fs.length, [fm,ft]=feindMax(fs);
             let w, ruhig=false;
             if(zo.besitz==null)w=Q.neutral;
+            else if(bfb&&zo.besitz!==s&&bfbFreund(bfb,s,zo.besitz))continue;   // Ort des Verbuendeten: nicht angreifen
             else if(zo.besitz!==s){
               w=Q.feind+(Q.fuehrung&&punkte[zo.besitz]>=Math.max(...punkte)&&punkte[zo.besitz]>punkte[s]?Q.fuehrung:0);
               if(rolle==="stoss"&&fe===0)w+=Q.stossUnbewacht;
@@ -99509,6 +99622,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             }
             const weg=von==null?D.basisWeg[s%4][o]:D.weg[von][o];
             const eigene=kommt[o]-(o===von?1:0);
+            if(bfb){
+              if(bfbPartner(bfb,s)!=null&&zo.besitz===bfb.pakt.gegen)w+=BFB.jagd;   // der Bund nimmt dem Fuehrenden die Orte
+              let dort=0; for(const x of kaempfer)if(x!==k&&!x.raus&&(x.ort===o||x.nach===o))dort++;
+              w-=BFB.gedraenge*Math.max(0,dort+1-BFB.ortVoll);                 // ein voller Ort lohnt weniger
+            }
             w+=Q.verstaerken*Math.min(eigene,fe);
             w-=Q.weg*weg+Q.schonDa*Math.max(0,eigene-fe)+Q.uebermacht*Math.max(0,fm-eigene-1);
             if(w>bw){bw=w;best=o;}
@@ -99536,12 +99654,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         k.ort=k.nach; k.nach=null; k.ankunft=null;
         ereignisse.push({typ:"ankunft", wer:k.idx, ort:k.ort});
       }
+      // BATTLEFIELD-BUND: Pakt schliessen oder ablaufen lassen, ueber den Verrat entscheiden.
+      const stich=bfb?bfbVorZielwahl(bfb,t,D.takte,punkte,kaempfer,wurf,ereignisse):null;
       // 2) ZIELWAHL je Ort (wie bfffaGefecht).
       const angriffe=[];
       for(const A of kaempfer){
         if(A.raus||A.ort==null)continue;
         A.st.takteAmOrt[A.ort]++;
+        if(stich&&stich.A===A){ angriffe.push({A,ziel:stich.ziel,schwach:false,aktiv:true,verrat:true}); continue; }
         let feinde=kaempfer.filter(B=>!B.raus&&B.ort===A.ort&&B.side!==A.side);
+        if(bfb)feinde=bfbZiele(bfb,A,feinde,t,wurf);
         if(!feinde.length)continue;
         if(rollenAn)feinde=krBfZiele(A,feinde);
         let ziel, schwach=false;
@@ -99559,7 +99681,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 3) POSITIONIERUNG.
       for(const Zk of kaempfer){
         if(Zk.raus)continue;
-        const auf=angriffe.filter(x=>x.ziel===Zk);
+        const auf=angriffe.filter(x=>x.ziel===Zk&&!x.verrat);   // gegen einen Stich in den Ruecken hilft keine Stellung
         if(auf.length<2)continue;
         if(wurf(Zk.idx,t,Z.position)<Zk.position){
           const bleibt=Math.min(auf.length-1,Math.floor(wurf(Zk.idx,t,Z.positionWahl)*auf.length));
@@ -99581,14 +99703,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(krPos&&krVorn(A)&&krDist(krPos.get(A),krPos.get(ziel))>KR_BF.treffer+0.05){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
+        if(!x.verrat&&wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
+        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(x.verrat?BFB.verratWucht:1-ziel.deckung);
         // Kampfrichterwertung je Schaden auf die Wucht je Sekunde des Gefechts je Ort umgerechnet
         // (r/schaden), damit hoehere Toedlichkeit die Gewichte der Wertung nicht verschiebt.
         // "frei" (B5): an einem EIGENEN angegriffenen Ort zaehlt der Schaden `verteidigen`-fach.
         const vt=frei&&orte[A.ort].besitz===A.side?F.verteidigen:1;
         ziel.stand-=dmg; A.wert+=dmg*r/schaden*vt; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
+        if(x.verrat){ bfbVerraten(bfb,t,A,ziel); ereignisse.push({typ:"verrat", side:A.side, opfer:ziel.side, wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10}); continue; }
         ereignisse.push({typ:x.schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10});
       }
       // 5) WER FAELLT -- mit Respawn statt Ausscheiden.
@@ -99610,19 +99733,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       orte.forEach((o,oi)=>{
         const da=kaempfer.filter(k=>!k.raus&&k.ort===oi);
         const seiten=[...new Set(da.map(k=>k.side))];
-        if(seiten.length===1){
-          const s=seiten[0], eigene=da;
+        // Wer den Balken fuellt: allein am Ort, mit Stempel auch die deutlich staerkere Seite (UEBERZAHL, 82-07).
+        const lage=bfb?bfbOrt(bfb,da,o.besitz,balkenEig):seiten.length===1?{s:seiten[0],eigene:da,tempo:1}:null;
+        if(lage){
+          const {s,eigene,tempo}=lage, frisch=seiten.length===1;
           if(o.besitz!==s){
             if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0; if(frei)ortF[oi].anteil=new Map();}
             // "frei" (B4): wer den umkaempften Ort gerade freigekaempft hat, startet mit Vorsprung auf dem Balken.
-            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
+            if(frei&&frisch&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
             const neutral=o.besitz==null;
             const rate=(k)=>(neutral?k.neutral:k.erob)*balkenEig(k);
             const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
             // "frei": einen FREMDEN Ort drehen dauert `drehBedarf`-mal so lang wie einen neutralen zu nehmen (der Besitzer hat Zeit,
             // zurueckzukommen -- und dann entscheidet der Kampf, also die Staerke).
-            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/(P.erobern.bedarf*(frei&&!neutral?F.drehBedarf:1)));
+            o.fortschritt=Math.min(1,o.fortschritt+kraft*tempo*r/(P.erobern.bedarf*(frei&&!neutral?(bfb?BFB.drehBedarf:F.drehBedarf):1)));
             const gewonnen=o.fortschritt-vorher;
             for(const k of eigene){const a=gewonnen*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
               if(frei)ortF[oi].anteil.set(k,(ortF[oi].anteil.get(k)||0)+a);}
@@ -99633,11 +99758,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
               ereignisse.push({typ:"erobert", side:s, ort:oi});
             }
           }else if(o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0){
-            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
+            if(frei&&frisch&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
             const rate=(k)=>k.halten*balkenEig(k);
             const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
-            o.fortschritt=Math.max(0,o.fortschritt-kraft*r/P.erobern.bedarf);
+            o.fortschritt=Math.max(0,o.fortschritt-kraft*tempo*r/P.erobern.bedarf);
             const abgewehrt=vorher-o.fortschritt;
             for(const k of eigene){const a=abgewehrt*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
             if(o.fortschritt<=0){o.fortschritt=0;o.erobertVon=null;}
@@ -99667,7 +99792,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
       if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
-      takte.push({t, ereignisse, ...schnapp(), ...(krPlaetze?{plaetze:krPlaetze}:{})});
+      takte.push({t, ereignisse, ...schnapp(), ...(krPlaetze?{plaetze:krPlaetze}:{}), ...(bfb?{bund:bfbStand(bfb)}:{})});
       if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
@@ -99874,6 +99999,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sondenBattlefield(){ return {
     // KAMPF-ROLLEN (82-06, Mini-DM und Battlefield): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
     kampfRollen:(w)=>{ KR_EXPLIZIT=(w==="an"||w==="alt")?w:null; return KR_EXPLIZIT; },
+    // BATTLEFIELD-BUND (82-07): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
+    battlefieldBund:(w)=>{ BFB_EXPLIZIT=(w==="an"||w==="alt")?w:null; return BFB_EXPLIZIT; },
     // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
     battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // </hash-aus>
@@ -99948,9 +100075,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
     // `null` setzt auf BF_D5F_GRUND zurueck.
     battlefieldD5frei:(neu)=>{
-      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
+      if(neu===null){ BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND)); BFB=JSON.parse(JSON.stringify(BFB_GRUND)); }
       else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
         if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k==="bund"&&w&&typeof w==="object")Object.assign(BFB,w);   // Kalibrierung Buendnis/Ueberzahl (82-07)
         else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
         else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
       }
@@ -102996,7 +103124,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // der Verteidiger steht auf seiner Bildseite des Platzes, der Angreifer kommt von der anderen
       return {x:liste[best][0]-KR_VIERTEL[A.side%4][0]*P.paar/2, y:liste[best][1]};
     };
-    const nahe=angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>(krVorn(u.ziel)?1:0)-(krVorn(v.ziel)?1:0)||u.A.idx-v.A.idx);
+    // Ein Verratsstich (82-07) wird zuerst gestellt: der Verraeter steht sicher neben seinem Opfer.
+    const nahe=angriffe.filter(x=>krVorn(x.A)).sort((u,v)=>(v.verrat?1:0)-(u.verrat?1:0)||(krVorn(u.ziel)?1:0)-(krVorn(v.ziel)?1:0)||u.A.idx-v.A.idx);
     for(const x of nahe){
       const A=x.A, B=x.ziel; if(!pos.has(A)||!pos.has(B))continue;
       if(!fest.has(A)){
@@ -103031,6 +103160,105 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Gerechneter Platz -> Leinwandpunkt (Umkehrung von bfiWelt, 61-22).
   function krBfLeinwand(ortXY,p){ return {x:ortXY.x+p.x*W*0.3/8, y:ortXY.y+p.y*H*0.225/8}; }
   // ===================================================================================
+  // BATTLEFIELD-BUND (23.12.) -- Einnahme durch Ueberzahl, Buendnisse auf Zeit und Verrat.
+  //
+  // Zwei Ursachen fuer Spiele mit zwei oder mehr Teams ohne Punkte: an einem Ort mit zwei Teams wurde nur gekaempft und nie
+  // eingenommen, und einen fremden Ort zu drehen dauerte sechsmal so lang wie einen neutralen. Dazu kam eine volle Mitte.
+  // Die Regel (Konzept docs/design/battlefield-varianten-15-12.md, Variante A):
+  //   1) UEBERZAHL: wer an einem umkaempften Ort deutlich staerker dasteht (Zahl der Kaempfer, gewichtet mit Haltung und
+  //      Eignung), fuellt den Balken, um so schneller, je groesser der Abstand ist. Gleich stark = niemand.
+  //   2) BUND: fuehrt ein Team klar, verbuenden sich die beiden schwaechsten auf Zeit gegen es. Verbuendete greifen sich
+  //      nicht an, zaehlen am Ort als eine Seite und lassen sich ihre Orte.
+  //   3) VERRAT: ein Verbuendeter darf den Pakt brechen (Gelegenheit: beide am selben Ort). Der Verraeter sticht zu, der
+  //      Pakt ist vorbei, das Opfer sucht eine Weile Rache.
+  //   4) Ab `ortVoll` Figuren wird ein Ort weniger lohnend, damit sich nicht alles in der Mitte draengt.
+  // Die Regel gilt nur mit Stempel (`seasonState.battlefieldBund`, lib/resolve/battlefield-bund.ts): Umschlag
+  // `formatByDisciplineId.battlefieldBund="an"` bzw. Event-Option `bund:"an"`, und nur im Format "domination5frei" mit drei
+  // oder vier Teams. Ohne sie rechnet bfd5Gefecht Zeichen fuer Zeichen wie vorher. Kein neues Feld an Kaempfern oder Orten.
+  // ===================================================================================
+  let BFB_EXPLIZIT=null, BFB_LAUF=null;
+  function bfbAktiv(){
+    if(BFB_EXPLIZIT!=null)return BFB_EXPLIZIT==="an";
+    if(BFB_LAUF!=null)return BFB_LAUF==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.battlefieldBund;
+    return f==="an";
+  }
+  // Zeiten in Takten zu 2 s. `ueberAb`: so viel staerker (Anteil der eigenen Staerke) muss die fuehrende Seite sein.
+  // `drehBedarf`: ersetzt den Wert aus BF_D5F. `vorsprung*`: Punktabstand, ab dem sich die Schwaechsten verbuenden.
+  const BFB_GRUND=Object.freeze({
+    punkteZumSieg:245, ueberAb:0.12, ueberTempo:1, drehBedarf:3, ortVoll:4, gedraenge:1.2,
+    start:8, minRest:8, dauer:14, pause:6, maxPakte:2, vorsprung:12, jagd:1.5, fokus:0.65,
+    verratAb:4, verratSpielraum:6, verratP:0.11, verratWucht:1.8, rache:8
+  });
+  let BFB=JSON.parse(JSON.stringify(BFB_GRUND));
+  const BFB_ZWECK=Object.freeze({verrat:17, fokus:18});
+  // Der Stand eines Gefechts: laufender Pakt, Ende des letzten, Anzahl, wer an wem Rache nimmt.
+  function bfbNeu(){ return {pakt:null, ende:-99, zahl:0, rache:new Map()}; }
+  const bfbPartner=(st,side)=>!st||!st.pakt?null:st.pakt.a===side?st.pakt.b:st.pakt.b===side?st.pakt.a:null;
+  const bfbFreund=(st,a,b)=>a===b||bfbPartner(st,a)===b;
+  // Die Sicht eines Takts auf den Pakt (fuer das Protokoll und die Anzeige).
+  const bfbStand=(st)=>st.pakt?{a:st.pakt.a, b:st.pakt.b, gegen:st.pakt.gegen, bis:st.pakt.bis}:null;
+  const bfbRang=(punkte)=>punkte.map((_,s)=>s).sort((a,b)=>punkte[b]-punkte[a]||a-b);
+  // Vor der Zielwahl: Pakt ablaufen lassen oder schliessen, dann ueber den Verrat entscheiden. Rueckgabe: der
+  // Verratsangriff {A, ziel} dieses Takts oder null (er loest den Pakt erst auf, wenn er sitzt, s. bfbVerraten()).
+  function bfbVorZielwahl(st,t,takte,punkte,kaempfer,wurf,ereignisse){
+    const V=BFB;
+    if(st.pakt&&t>=st.pakt.bis){ ereignisse.push({typ:"bundende", a:st.pakt.a, b:st.pakt.b}); st.pakt=null; st.ende=t; }
+    if(!st.pakt){
+      if(t<V.start||t>takte-V.minRest||st.zahl>=V.maxPakte||t-st.ende<V.pause)return null;
+      const rang=bfbRang(punkte);
+      if(rang.length<3||punkte[rang[0]]-punkte[rang[1]]<V.vorsprung)return null;
+      const [a,b]=rang.slice(1).slice(-2).sort((x,y)=>x-y);
+      st.pakt={a,b,gegen:rang[0],seit:t,bis:t+V.dauer}; st.zahl++;
+      ereignisse.push({typ:"bund", a, b, gegen:rang[0], bis:st.pakt.bis});
+      return null;
+    }
+    if(t-st.pakt.seit<V.verratAb)return null;
+    const fuehrt=bfbRang(punkte)[0];
+    for(const side of [st.pakt.a,st.pakt.b]){
+      const opfer=bfbPartner(st,side);
+      // Motiv: selbst nicht (mehr) deutlich vor dem Partner, oder der Gegner fuehrt nicht mehr.
+      if(punkte[side]>punkte[opfer]+V.verratSpielraum&&fuehrt===st.pakt.gegen)continue;
+      const da=kaempfer.filter(k=>!k.raus&&k.side===side&&k.ort!=null&&kaempfer.some(x=>!x.raus&&x.side===opfer&&x.ort===k.ort));
+      if(!da.length||wurf(8000+side,t,BFB_ZWECK.verrat)>=V.verratP)continue;
+      const A=da.slice().sort((x,y)=>y.eig-x.eig||x.idx-y.idx)[0];
+      const ziel=kaempfer.filter(x=>!x.raus&&x.side===opfer&&x.ort===A.ort).sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.idx-y.idx)[0];
+      return {A,ziel};
+    }
+    return null;
+  }
+  // Der Stich hat gesessen: Pakt vorbei, das Opfer-Team merkt sich den Verraeter.
+  function bfbVerraten(st,t,A,ziel){ st.pakt=null; st.ende=t; st.rache.set(ziel.side,{auf:A.side,bis:t+BFB.rache}); }
+  // Zielwahl eines Kaempfers: Verbuendete sind keine Gegner; Rache und Jagd auf den Fuehrenden gehen vor (nach Los).
+  function bfbZiele(st,A,feinde,t,wurf){
+    const offen=feinde.filter(B=>!bfbFreund(st,A.side,B.side));
+    if(!offen.length||wurf(A.idx,t,BFB_ZWECK.fokus)>=BFB.fokus)return offen;
+    const r=st.rache.get(A.side);
+    const gegen=r&&t<r.bis?r.auf:st.pakt&&bfbPartner(st,A.side)!=null?st.pakt.gegen:null;
+    if(gegen==null)return offen;
+    const l=offen.filter(B=>B.side===gegen);
+    return l.length?l:offen;
+  }
+  // EINNAHME DURCH UEBERZAHL: wer an diesem Ort den Balken fuellt. Verbuendete zaehlen als ein Lager. Rueckgabe
+  // {s, eigene, tempo} oder null (gleich stark, nur Stoeren). `eig` = Tempofaktor nach Eignung (BF_D5F.erobernEig).
+  function bfbOrt(st,da,besitz,eig){
+    if(!da.length)return null;
+    const lager=new Map();
+    for(const k of da){
+      const id=st.pakt&&(k.side===st.pakt.a||k.side===st.pakt.b)?st.pakt.a:k.side;
+      let l=lager.get(id); if(!l)lager.set(id,l={id, list:[], macht:0, je:new Map()});
+      const m=eig(k)*(0.5+0.5*Math.max(0,k.stand)/k.stand0);
+      l.list.push(k); l.macht+=m; l.je.set(k.side,(l.je.get(k.side)||0)+m);
+    }
+    const r=[...lager.values()].sort((a,b)=>b.macht-a.macht||a.id-b.id);
+    const vor=r.length>1?(r[0].macht-r[1].macht)/Math.max(1e-9,r[0].macht):1;
+    if(r.length>1&&vor<BFB.ueberAb)return null;
+    const s=besitz!=null&&r[0].je.has(besitz)?besitz:[...r[0].je].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+    // Ein Ort des Verbuendeten bleibt dessen Ort.
+    if(besitz!=null&&besitz!==s&&bfbFreund(st,besitz,s))return null;
+    return {s, eigene:r[0].list, tempo:r.length>1?BFB.ueberTempo*Math.min(1,0.25+vor):1};
+  }
+  // ===================================================================================
   // DAS REPLAY — die sichtbare Arena spielt das fertige Gefecht ab (02.11.).
   //
   // Alle vier Teams stehen gleichzeitig auf demselben Feld und kaempfen gleichzeitig an allen drei
@@ -103049,6 +103277,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     KP.pod.replay={g, takt:0, erledigt:new Set(), ende:BF_REPLAY_ANMARSCH+g.gespielt*bfPodTaktSek()};
     // Derselbe fuenfte Platzierungsschluessel wie bei der Buchung (bfPodPlatzierungAus `zusatz`).
     KP.pod.zusatz=g.teamWert.slice();
+    // Mit Buendnis (23.12.) gilt ein hoeheres Punktelimit: die Anzeige nennt das Ziel der Rechnung.
+    if(g.takte.some(x=>x.bund))KP.punkteZumSieg=BFB.punkteZumSieg;
     bfPodSpuren=[];
     g.kaempfer.forEach((k,i)=>{ const u=U[i]; if(u){ u.bfIdx=i; u.bfAnteil=g.anteil[k.n]||0; u.tgt=null; u.bfHp=1; u.bfRespawnT=null; } });
   }
@@ -103068,6 +103298,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const y=o.y+cy+(reihen>1?(reihe-0.5)*58:0);
     return {x:o.x+sx*(92+spalte*60), y:Math.max(40,Math.min(H-30,y))};
   }
+  // Zeitpunkt eines Ereignisses im Takt (Anteil): Schlaege verteilt, ein Buendnis gilt ab Taktbeginn, alles andere faellt ans Taktende.
+  const bfPodIstSchlag=(e)=>e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer"||e.typ==="verrat";
+  const bfPodEreignisZeit=(e)=>bfPodIstSchlag(e)?0.12+0.66*((e.wer*0.6180339887)%1):e.typ==="bund"||e.typ==="bundende"?0.04:0.9;
   function bfPodReplaySchritt(dt){
     const R=KP.pod.replay, g=R.g, D=bfPodTaktSek();
     // Laufender Takt (0 = Anmarsch) und der Stand, auf den die Figuren gerade zulaufen.
@@ -103108,8 +103341,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=R.takt+":"+(takt)+":"+ei;
         if(R.erledigt.has(schl))return;
-        const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer";
-        const zeitpunkt=istSchlag?0.12+0.66*((e.wer*0.6180339887)%1):0.9;
+        const zeitpunkt=bfPodEreignisZeit(e);
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         bfPodReplayEreignis(e,g);
@@ -103147,13 +103379,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const U_=(i)=>U.find(u=>u.bfIdx===i)||null;
     const name=(s)=>kampfTeamName(s);
     switch(e.typ){
-      case "treffer": case "schwachstelle": {
+      // BATTLEFIELD-BUND (23.12., 82-07): Buendnis, Ende, Verrat (der Stich selbst wird wie ein Treffer gebucht).
+      case "bund": if(!still)feed(e.a,"Bündnis: "+name(e.a)+" und "+name(e.b)+" gemeinsam gegen "+name(e.gegen)+".",true,undefined,"bund"); break;
+      case "bundende": if(!still)feedEreignis(e.a,"Das Bündnis von "+name(e.a)+" und "+name(e.b)+" läuft aus."); break;
+      case "verrat": case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const k=g.kaempfer[e.ziel], anteil=e.wucht/Math.max(1e-9,k.stand0), d=anteil*Z.max, hpVorher=Z.hp;
         Z.hp=Math.max(1,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
         if(!still){
           A.lunge=0.16;
-          bfPodSpuren.push({x1:A.x,y1:A.y,x2:Z.x,y2:Z.y,farbe:kampfSeitenFarbe(A.side),life:0.5,dick:e.typ==="schwachstelle"});
+          if(e.typ==="verrat")feed(e.side,"Verrat! "+A.n+" ("+name(e.side)+") fällt "+Z.n+" ("+name(e.opfer)+") in den Rücken. Das Bündnis ist gebrochen.",true,undefined,"verrat");
+          bfPodSpuren.push({x1:A.x,y1:A.y,x2:Z.x,y2:Z.y,farbe:kampfSeitenFarbe(A.side),life:0.5,dick:e.typ!=="treffer"});
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }

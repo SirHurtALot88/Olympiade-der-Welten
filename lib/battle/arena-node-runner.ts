@@ -33,6 +33,7 @@ import {
 import { battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 /**
@@ -470,6 +471,7 @@ export async function runBattlefieldPodFixturesNode(
           formSaat: pod.seed,
           ...battlefieldPodFormatOption(format),
           ...kampfRollenUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
+          ...battlefieldBundUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
         },
       })),
     },

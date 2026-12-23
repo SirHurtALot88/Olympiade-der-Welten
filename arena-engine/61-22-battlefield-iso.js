@@ -290,10 +290,8 @@
     let P=bfiPlanSpeicher.get(R.g); if(P)return P;
     const g=R.g, D=bfPodTaktSek(), liste=[], ko=new Map();
     g.takte.forEach((tk,ti)=>tk.ereignisse.forEach((e,ei)=>{
-      const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben"||e.typ==="leer";
-      const zp=istSchlag?0.12+0.66*((e.wer*0.6180339887)%1):0.9;
-      const tE=BF_REPLAY_ANMARSCH+ti*D+zp*D;
-      liste.push({e,t:tE,i:liste.length,schlag:istSchlag});
+      const tE=BF_REPLAY_ANMARSCH+ti*D+bfPodEreignisZeit(e)*D;
+      liste.push({e,t:tE,i:liste.length,schlag:bfPodIstSchlag(e)});
       if(e.typ==="ko"){ let a=ko.get(e.ziel); if(!a)ko.set(e.ziel,a=[]); a.push(tE); }
     }));
     liste.sort((a,b)=>a.t-b.t||a.i-b.i);
@@ -406,7 +404,8 @@
       const sx0=(A.hx-Z.hx-(A.hy-Z.hy))>=0?1:-1;
       // Mit Kampf-Rollen stehen die Paare schon quer nebeneinander: nicht wieder halb uebereinander ziehen.
       const [ox,oy]=(KR_AM_PLATZ.has(A.u)?[[58*sx0,3],[-58*sx0,3],[20*sx0,34],[-20*sx0,-32]]:[[30*sx0,3],[-30*sx0,3],[6*sx0,22],[-6*sx0,-20]])[k%4];
-      const [ax,ay]=bfiVonBild(kr,ox,oy);
+      // Verrat ist der Stich in den Ruecken: der Verraeter steht dicht am Opfer, nicht eine Armlaenge daneben.
+      const [ax,ay]=bfiVonBild(kr,p.e.typ==="verrat"?30*sx0:ox,p.e.typ==="verrat"?3:oy);
       A.gx=A.hx+(Z.hx+ax-A.hx)*w; A.gy=A.hy+(Z.hy+ay-A.hy)*w;
       if(w>0&&w<1){ const dir=t<p.t?1:-1; A.vx=(Z.hx+ax-A.hx)*dir*3; A.vy=(Z.hy+ay-A.hy)*dir*3; } else { A.vx=0; A.vy=0; }
     }
@@ -449,7 +448,7 @@
     u.lunge=lunge!=null?lunge:0;
     // Getroffen: kurzes Zucken
     let zuck=0;
-    if(!u.down&&e.angreifer)for(const q of e.angreifer)if((q.p.e.typ==="treffer"||q.p.e.typ==="schwachstelle")&&t>=q.p.t&&t<q.p.t+0.22)zuck=Math.sin((t-q.p.t)*70)*2.5;
+    if(!u.down&&e.angreifer)for(const q of e.angreifer)if((q.p.e.typ==="treffer"||q.p.e.typ==="schwachstelle"||q.p.e.typ==="verrat")&&t>=q.p.t&&t<q.p.t+0.22)zuck=Math.sin((t-q.p.t)*70)*2.5;
     ctx.save();
     try{
       ctx.translate(x+zuck,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
@@ -531,15 +530,15 @@
       const e=p.e, an=(t-p.t)/1.1; if(an<0||an>=1)continue;
       const al=an<0.7?1:(1-an)/0.3;
       if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(!o)continue; const [gx,gy]=bfiWelt(o.x,o.y), q=S(bfiP(kr,gx,gy)); schreib(q[0],q[1]-34-an*14,BFI_ORT_KURZ(e.side)+" nimmt "+o.name,kampfSeitenFarbe(e.side),17,al); continue; }
-      if(e.typ==="daneben")continue;
+      if(e.typ==="daneben"||e.typ==="bund"||e.typ==="bundende")continue;
       const idx=e.typ==="atem"||e.typ==="position"||e.typ==="respawn"?e.wer:e.ziel;
       const Z=je.get(idx); if(!Z)continue;
       if(e.typ==="leer"||e.typ==="position"){ const k=e.typ+idx; if(gesagt.has(k))continue; gesagt.add(k); }
       const n=zahl.get(idx)||0; zahl.set(idx,n+1);
       const q=S(bfiP(kr,Z.gx,Z.gy)), x=q[0]+(n%2?14:-2)*(n?1:0), y=q[1]-56*kr.fig-an*22-n*15;
-      if(e.typ==="treffer"||e.typ==="schwachstelle"){
+      if(e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="verrat"){
         const k=R.g.kaempfer[e.ziel], d=e.wucht/Math.max(1e-9,k.stand0)*Z.u.max;
-        schreib(x,y,"−"+Math.round(d),e.typ==="schwachstelle"?"#ffd37a":"#fff",e.typ==="schwachstelle"?20:15,al);
+        schreib(x,y,"−"+Math.round(d),e.typ==="verrat"?"#ff6a63":e.typ==="schwachstelle"?"#ffd37a":"#fff",e.typ==="treffer"?15:e.typ==="verrat"?26:20,al);
       }else if(e.typ==="leer")schreib(x,y,"ausgewichen","#cfd6e2",13,al);
       else if(e.typ==="position")schreib(x,y,"stellt sich klug","#9fd8ff",13,al);
       else if(e.typ==="atem")schreib(x,y,"letzter Atem","#ffd37a",15,al);
@@ -555,6 +554,12 @@
   function bfiKameraZiel(kr,liste,seitenAm,plan){
     const oben=hudErlebnisTraegtPod()?14:48, pts=[];
     const je=new Map(liste.map(e=>[e.u.bfIdx,e]));
+    // VERRAT: die Kamera geht auf Taeter und Opfer und haelt dort.
+    const v=bfiVerrat(plan), A=v&&je.get(v.e.wer), Z=v&&je.get(v.e.ziel);
+    if(A&&Z){
+      const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), zoom=BFI_ZOOM_VERRAT;
+      return {z:zoom,schnell:true,cx:Math.max(W/2/zoom,Math.min(W-W/2/zoom,(a[0]+z[0])/2)),cy:Math.max(H/2/zoom,Math.min(H-H/2/zoom,(a[1]+z[1])/2+30/zoom))};
+    }
     for(const p of plan.liste){ if(Math.abs(p.t-t)>1.4||!p.schlag)continue; for(const i of [p.e.wer,p.e.ziel]){ const e=je.get(i); if(e)pts.push(bfiP(kr,e.gx,e.gy)); } }
     if(!pts.length)return {z:1,cx:W/2,cy:H/2};
     let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
@@ -570,9 +575,99 @@
     const ziel=bfiKameraZiel(kr,liste,seitenAm,plan);
     const dt=t-bfiCam.t;
     if(bfiCam.t<0||dt<0||dt>3){ bfiCam={t,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return bfiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*1.6);
+    const q=1-Math.exp(-Math.min(0.3,dt)*(ziel.schnell?5:1.6));
     bfiCam={t,z:bfiCam.z+(ziel.z-bfiCam.z)*q,cx:bfiCam.cx+(ziel.cx-bfiCam.cx)*q,cy:bfiCam.cy+(ziel.cy-bfiCam.cy)*q};
     return bfiCam;
+  }
+
+  // ---- Buendnis und Verrat (82-07): wer mit wem, wie lange noch, und der Verrat als eigener Moment ------------------------------
+  // Der laufende Pakt aus dem Protokoll (nie aus dem Stand der Rechnung vorweg): ab dem Bund-Ereignis bis Ende oder Stich.
+  function bfiPakt(plan){
+    let pakt=null;
+    for(const p of plan.liste){
+      if(p.t>t)break;
+      if(p.e.typ==="bund")pakt={a:p.e.a,b:p.e.b,gegen:p.e.gegen,bis:p.e.bis,seit:p.t};
+      else if(p.e.typ==="bundende"||p.e.typ==="verrat")pakt=null;
+    }
+    return pakt;
+  }
+  const bfiPartner=(pakt,side)=>!pakt?null:pakt.a===side?pakt.b:pakt.b===side?pakt.a:null;
+  const BFI_VERRAT_VOR=0.9, BFI_VERRAT_NACH=2.6, BFI_BUND_NACH=2.4, BFI_ZOOM_VERRAT=1.75;
+  const bfiVerrat=(plan)=>plan.liste.find(p=>p.e.typ==="verrat"&&t>=p.t-BFI_VERRAT_VOR&&t<p.t+BFI_VERRAT_NACH)||null;
+  // Restzeit des Pakts in Anzeige-Sekunden (er endet am Beginn seines letzten Takts, ein Verrat kommt frueher).
+  function bfiPaktRest(pakt){
+    const R=KP.pod&&KP.pod.replay; if(!R)return 0;
+    const D=bfPodTaktSek(), ende=Math.min(R.ende,BF_REPLAY_ANMARSCH+(pakt.bis-1)*D+0.04*D);
+    return Math.max(0,Math.ceil((ende-t)*zeitFaktor()));
+  }
+  // Bund-Linie am Boden zwischen den beiden Lagern, abwechselnd in beiden Teamfarben.
+  function bfiBundLinie(kr,pakt){
+    if(!pakt)return;
+    const a=BFI_LAGER[pakt.a%4], b=BFI_LAGER[pakt.b%4];
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2], w=[m[0]+(11-m[0])*-0.55,m[1]+(11-m[1])*-0.55];   // nach aussen gebogen, damit sie die Orte frei laesst
+    const P=(q)=>{ const u=1-q; return bfiP(kr,u*u*a[0]+2*u*q*w[0]+q*q*b[0],u*u*a[1]+2*u*q*w[1]+q*q*b[1]); };
+    ctx.save(); ctx.lineCap="round";
+    const zug=()=>{ ctx.beginPath(); for(let i=0;i<=40;i++){ const p=P(i/40); if(i)ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]); } };
+    zug(); ctx.strokeStyle="rgba(6,9,14,.75)"; ctx.lineWidth=9; ctx.stroke();
+    ctx.lineDashOffset=-t*26;
+    zug(); ctx.setLineDash([16,16]); ctx.strokeStyle=kampfSeitenFarbe(pakt.a); ctx.lineWidth=5; ctx.stroke();
+    ctx.lineDashOffset=-t*26+16; zug(); ctx.strokeStyle=kampfSeitenFarbe(pakt.b); ctx.stroke();
+    ctx.restore();
+  }
+  // Ein Band aus Textstuecken [text, farbe], mittig um (x,y). Rueckgabe: das belegte Rechteck.
+  function bfiBand(x,y,teile,px,rand){
+    ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    const breiten=teile.map(q=>ctx.measureText(q[0]).width), b=breiten.reduce((u,v)=>u+v,0)+px*1.4, h=px*1.55;
+    ctx.fillStyle="rgba(6,9,14,.90)"; ctx.beginPath(); ctx.roundRect(x-b/2,y-h/2,b,h,6); ctx.fill();
+    ctx.strokeStyle=rand; ctx.lineWidth=2; ctx.stroke();
+    let cx=x-b/2+px*0.7;
+    teile.forEach((q,i)=>{ ctx.fillStyle=q[1]; ctx.fillText(q[0],cx,y+1); cx+=breiten[i]; });
+    return {x0:x-b/2,x1:x+b/2,y0:y-h/2,y1:y+h/2};
+  }
+  const bfiBundOben=()=>hudErlebnisTraegtPod()?34:48;
+  // Dauerhafte Zeile, solange ein Pakt laeuft, und die beiden grossen Momente (Buendnis, Verrat).
+  function bfiBundAnzeige(plan,pakt,belegt){
+    const weiss="#f4f6fa", grau="#aeb7c6", name=(s)=>kampfTeamName(s);
+    ctx.save();
+    if(pakt){
+      const r=bfiBand(W/2,bfiBundOben()+12,[["BUND  ",grau],[name(pakt.a),kampfSeitenFarbe(pakt.a)],["  +  ",weiss],[name(pakt.b),kampfSeitenFarbe(pakt.b)],
+        ["  gegen  ",grau],[name(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],["  ·  noch "+bfiPaktRest(pakt)+" s",grau]],17,"rgba(244,246,250,.45)");
+      if(belegt)belegt.push(r);
+    }
+    const neu=plan.liste.find(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH);
+    const v=bfiVerrat(plan);
+    if(neu&&!v){
+      ctx.globalAlpha=Math.min(1,(neu.t+BFI_BUND_NACH-t)*2.5,(t-neu.t)*6+0.2);
+      bfiBand(W/2,bfiBundOben()+52,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
+        [" gegen ",weiss],[name(neu.e.gegen),kampfSeitenFarbe(neu.e.gegen)]],26,"#f4e6c4");
+      ctx.globalAlpha=1;
+    }
+    if(v&&t>=v.t-0.1){
+      const R=KP.pod.replay, A=R.g.kaempfer[v.e.wer], Z=R.g.kaempfer[v.e.ziel];
+      ctx.globalAlpha=Math.min(1,(v.t+BFI_VERRAT_NACH-t)*2.5,(t-v.t+0.1)*8);
+      bfiBand(W/2,H*0.76,[["VERRAT!","#ff6a63"]],48,"#ff6a63");
+      bfiBand(W/2,H*0.76+54,[[A.n+" ("+name(v.e.side)+")",kampfSeitenFarbe(v.e.side)],[" fällt ",weiss],[Z.n+" ("+name(v.e.opfer)+")",kampfSeitenFarbe(v.e.opfer)],[" in den Rücken",weiss]],21,"rgba(255,106,99,.6)");
+      ctx.globalAlpha=1;
+    }
+    ctx.restore();
+  }
+
+  // ---- Rollenzeichen an der Figur: dieselben Zeichen und Farben wie im HUD (ArenaHudKampf.tsx) ------------------------------------
+  const BFI_ROLLEN=Object.freeze({nahkampf:{f:"#ff6a63",d:"M18.5 5.5 9 15m-3-1 4 4M5 19l2-2"},fernkampf:{f:"#62d394",d:"M6 18 18 6m0 0h-6m6 0v6"},
+    magie:{f:"#b48cff",d:"m12 4.5 2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z",voll:true},heiler:{f:"#f0c35a",d:"M12 5.5v13M5.5 12h13",dick:4},
+    assassine:{f:"#eef2f8",d:"m12 4 3 9-3 7-3-7zM8.5 13h7"}});
+  const bfiRolle=(u)=>{ const g=KP&&KP.pod&&KP.pod.replay&&KP.pod.replay.g; return BFI_ROLLEN[(g&&g.rollen&&g.rollen[u.bfIdx])||tdmKoerperRolleVon(u)]||BFI_ROLLEN.nahkampf; };
+  const bfiPfade=new Map();
+  function bfiRollenZeichen(x,y,r,rolle){
+    ctx.save();
+    ctx.fillStyle="rgba(10,13,20,.96)"; ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.fill();
+    ctx.strokeStyle=rolle.f; ctx.lineWidth=1.6; ctx.stroke();
+    let pfad=bfiPfade.get(rolle.d); if(!pfad&&typeof Path2D!=="undefined")bfiPfade.set(rolle.d,pfad=new Path2D(rolle.d));
+    if(pfad){
+      const m=r*1.55/18; ctx.translate(x-12*m,y-12*m); ctx.scale(m,m);
+      ctx.lineCap="round"; ctx.lineJoin="round"; ctx.lineWidth=rolle.dick||2.6; ctx.fillStyle=rolle.f; ctx.stroke(pfad); if(rolle.voll)ctx.fill(pfad);
+    }
+    ctx.restore();
   }
 
   // ---- Schilder: nie ueber einer Figur ---------------------------------------------------------------------------------
@@ -595,8 +690,8 @@
     g.fillStyle=farbe; g.fillText(text,x,y+0.5);
   }
   const BFI_ORT_KURZ=(s)=>{ const v=VEREIN[s]; return (v&&v.kurz)||kampfTeamName(s); };
-  function bfiSchilder(kr,liste,plan,S,z){
-    const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=[];
+  function bfiSchilder(kr,liste,plan,S,z,belegt0){
+    const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=belegt0||[];
     if(!hudErlebnisTraegtPod())belegt.push({x0:0,x1:W,y0:0,y1:48});
     const stand=[];
     for(const e of liste){
@@ -620,10 +715,12 @@
     for(const {u,q,oben} of stand){
       const c=kampfSeitenFarbe(u.side), txt=kernKuerzel(u);
       ctx.font="700 11px 'Barlow Condensed',sans-serif";
-      const b=ctx.measureText(txt).width+9, h=13;
+      const bt=ctx.measureText(txt).width+9, b=bt+15, h=14;
       const wahl=bfiFrei([[q[0],q[1]+13],[q[0],q[1]-oben-6],[q[0]+figurB/2+b/2+1,q[1]-6],[q[0]-figurB/2-b/2-1,q[1]-6],[q[0],q[1]+28],[q[0]+figurB/2+b/2+1,q[1]+9],[q[0]-figurB/2-b/2-1,q[1]+9],[q[0],q[1]-oben-21]],b,h,belegt);
       belegt.push(wahl.r);
-      bfiPille(wahl.x,wahl.y,b,h,c,txt,"#fff");
+      bfiPille(wahl.x,wahl.y,b,h,c,"","#fff");
+      ctx.fillStyle="#fff"; ctx.fillText(txt,wahl.x+7.5,wahl.y+0.5);
+      bfiRollenZeichen(wahl.x-b/2+6,wahl.y,8,bfiRolle(u));
       const anteil=Math.max(0,Math.min(1,u.hp/u.max));
       ctx.fillStyle="rgba(6,9,14,.9)"; ctx.fillRect(wahl.x-b/2,wahl.y+h/2,b,3);
       ctx.fillStyle=anteil<0.34?css("--crit"):css("--ok"); ctx.fillRect(wahl.x-b/2+0.5,wahl.y+h/2+0.5,(b-1)*anteil,2);
@@ -643,6 +740,8 @@
     ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-cam.cx,-cam.cy);
     bfiBodenZeichnen(kr);
     bfiOrteBoden(kr,seitenAm);
+    const pakt=bfiPakt(plan);
+    bfiBundLinie(kr,pakt);
     bfiLachen(kr,liste,plan);
     const wo=new Map(liste.map(e=>[e.u.bfIdx,e]));
     // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Requisiten und Fahnen reihen sich mit ein
@@ -662,6 +761,9 @@
       ctx.save();
       ctx.globalAlpha=al*(u.down?0.10:0.30); ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.52,kr.T*0.26,0,0,6.2832); ctx.fill();
       ctx.globalAlpha=al*(u.down?0.5:1); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=c; ctx.lineWidth=2.2; if(u.down)ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+      // Verbuendete tragen einen zweiten Ring in der Farbe ihres Partners.
+      const partner=u.down?null:bfiPartner(pakt,u.side);
+      if(partner!=null){ ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.70,kr.T*0.35,0,0,6.2832); ctx.setLineDash([9,6]); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=kampfSeitenFarbe(partner); ctx.lineWidth=2.6; ctx.stroke(); ctx.setLineDash([]); }
       ctx.restore();
       ctx.save();
       ctx.globalAlpha=al;
@@ -670,8 +772,13 @@
     }
     bfiWirkungen(kr,liste,plan);
     ctx.restore();
-    bfiSchilder(kr,liste,plan,S,z);
+    const belegt=[];
+    if(pakt)belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+27});   // Platz der Bund-Zeile
+    // Die Ansage steht direkt darunter (ueber der Nordbasis), nicht unten ueber dem Punkt Sued.
+    if(pakt&&plan.liste.some(p=>p.e.typ==="bund"&&t>=p.t&&t<p.t+BFI_BUND_NACH))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()+30,y1:bfiBundOben()+74});
+    bfiSchilder(kr,liste,plan,S,z,belegt);
     bfiSchrift(kr,liste,plan,S);
+    bfiBundAnzeige(plan,pakt);
     zeichneBfPodTafel();   // die bekannte Vier-Team-Tafel (im HUD-Modus traegt sie das HUD)
   }
   // </hash-aus>

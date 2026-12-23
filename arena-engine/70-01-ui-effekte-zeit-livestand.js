@@ -1390,6 +1390,8 @@
     entscheidend:"SPIELENTSCHEIDEND",
     grosserTreffer:"GROSSER TREFFER",
     kontrollpunkt:"KONTROLLPUNKT",
+    bund:"BÜNDNIS",
+    verrat:"VERRAT",
     zielansage:"ZIELANSAGE",
     rausgetackelt:"RAUSGETACKELT",
     lavasturz:"LAVA-STURZ",

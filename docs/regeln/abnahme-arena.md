@@ -286,6 +286,17 @@ Chris, 23.12.: „Dann beim Team Deathmatch sowieso nebeneinander stehen, aber n
 - Rollen wie im TDM (`tdmKoerperRolleVon`), Baustein `arena-engine/82-06-kampf-rollen.js`. Keine Heilung in Mini-DM und Battlefield (nicht gebaut).
 - Stempel `seasonState.kampfRollen` (`lib/resolve/kampf-rollen.ts`), **nur neue Spiele**, Rückweg `OLY_KAMPF_ROLLEN=alt`, Messhebel `window.__arena.kampfRollen("an"|"alt"|null)` bzw. `--rollen=an|alt` in `scripts/miss-{battlefield-pod,mini-dm}-ffa-abnahme.mjs`.
 
+## Battlefield-Bund: Einnahme unter Gegenwehr, Bündnisse, Verrat (23.12.)
+
+Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `arena-engine/82-07-battlefield-bund.js`, Stellwerte in `BFB_GRUND`.
+
+- **Einnahme durch Überzahl:** ein Punkt wird auch eingenommen, wenn mehrere Teams dort stehen. Gewichtet wird Eignung mal Lebensbalken, die stärkste Seite braucht einen Vorsprung. Verbündete nehmen sich nichts weg. Umdrehen eines fremden Punkts 3 statt 6 Schritte, Punktelimit 245 statt 190, damit die Spieldauer bleibt. Dazu ein Abschlag auf überfüllte Orte bei der Wegwahl.
+- **Bündnis:** führt ein Team deutlich, verbünden sich zwei nachliegende auf Zeit (höchstens zwei Pakte je Spiel). Verbündete greifen sich nicht an und jagen den Führenden. **Verrat:** ein Verbündeter kann den Pakt mit einem Stich brechen (Nahkampf nur bei echter Nähe).
+- **Gezeigt = gerechnet:** Dauerzeile „BUND A + B gegen C“, Bund-Linie und zweiter Ring in Partnerfarbe, Ansage beim Bündnis, Kamera und Einblendung beim Verrat, beides unter den Höhepunkten. Rollenzeichen am Namensschild.
+- Stempel `seasonState.battlefieldBund` (`lib/resolve/battlefield-bund.ts`), **nur neue Spiele**, Rückweg `OLY_BATTLEFIELD_BUND=alt`, Messhebel `window.__arena.battlefieldBund("an"|"alt"|null)` bzw. `--bund=an|alt` in `scripts/miss-battlefield-pod-ffa-abnahme.mjs`. Fingerabdruck unverändert.
+- **Messung 23.12.** (k=2..6, zwei Saaten mit je 120 bzw. 150 Spielen je Größe): zwei oder mehr Teams mit 0 Punkten alt 9 bis 41 %, neu 0 bis 5 %. rho je Team neu 0,71 bis 0,83 (alt 0,67 bis 0,80), starkes Team gewinnt 79 bis 88 % (alt 77 bis 87 %), Pp-Abweichung 10 bis 11 (alt 8 bis 10).
+- **Offen:** Verrat wirkt nicht über das Spiel hinaus (Chris 15.12.), Freundschaften beeinflussen die Partnerwahl noch nicht.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor

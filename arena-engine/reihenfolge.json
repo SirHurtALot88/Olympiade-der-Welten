@@ -1316,6 +1316,13 @@
       "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
     },
     {
+      "datei": "82-07-battlefield-bund.js",
+      "anker": "  // BATTLEFIELD-BUND (23.12.) -- Einnahme dur",
+      "davor": 1,
+      "disziplinen": ["battlefield"],
+      "inhalt": "Battlefield-Pod: Einnahme durch Ueberzahl, Buendnisse auf Zeit und Verrat (Stempel battlefieldBund)"
+    },
+    {
       "datei": "82-03-battlefield-replay.js",
       "anker": "  // DAS REPLAY — die sichtbare Arena spielt d",
       "davor": 1,
