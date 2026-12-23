@@ -4,14 +4,14 @@
 
 ## Stempel
 
-`seasonState.verletzungsFolgen` (`lib/resolve/verletzungs-folgen.ts`, Abfrage nur `verletzungsFolgenFuer` bzw. `verletzungsFolgenAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Karriereende). Rückweg `OLY_VERLETZUNG_FOLGEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort` (keine Einsatzverletzung mehr, sofort für jeden Spielstand). Unterstempel `schaden` (V4) und `moment` (V2) kommen mit ihren Schritten. **Keine Messung ohne Chris' Ja.**
+`seasonState.verletzungsFolgen` (`lib/resolve/verletzungs-folgen.ts`, Abfrage nur `verletzungsFolgenFuer` bzw. `verletzungsFolgenAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Karriereende). Rückweg `OLY_VERLETZUNG_FOLGEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort` (keine Einsatzverletzung mehr, sofort für jeden Spielstand). Der Moment (V2) hat den eigenen Stempel `verletzungsMoment` (unten), `schaden` (V4) kommt mit seinem Schritt. **Keine Messung ohne Chris' Ja.**
 
 ## Stand der Schritte (Bauplan V1 bis V10, je eine PR)
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | V1 | Schwere, Dauer, Art, Moment (nur Rechnung) | gebaut |
-| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | offen |
+| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM und Zeitfahren (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
 | V3 | Benannte Verletzungen und Anzeige (Inbox, Profil, Listen) | gebaut (Arena-Kommentar folgt mit V9) |
 | V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
 | V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
@@ -52,6 +52,22 @@
 - **Für den Anschluss an die Arena:** `verletzungs-vorfaelle.ts` nennt je Disziplin Name, Auslöser und Stand (`ausloeserFuer`).
 - **Stempel:** `seasonState.verletzungsKatalog` (`lib/resolve/verletzungs-katalog.ts`), Standard `neu`, neue Spiele ab Saison 1, laufende ab dem nächsten gewerteten Spieltag; Rückweg `OLY_VERLETZUNG_KATALOG=alt`. Gebuchte Verletzungen behalten ihren Namen. Die Ausdauerverletzung bleibt unverändert.
 - **Wächter:** `tests/verletzungs-zuordnung.test.ts`.
+
+## Moment in der Arena (Stempel `verletzungsMoment`, Chris 23.12.)
+
+**Chris 23.12. (Sprachnachricht):** „Verletzung in den Disziplinen bitte mit reinbringen, weil es soll nicht nach der Disziplin quasi erst geguckt werden [...] man muss es ja in-game sehen.“
+
+- **Der Wurf bleibt** in Häufigkeit und Schwere wie bisher, wird aber **vor** dem Motorlauf bestimmt (`lib/verletzung/verletzungs-moment.ts`, `planeVerletzungsMoment`, Spieler-Feld `vm`). Vorschau, Arena, Quick-Sim und Buchung lesen denselben Wurf.
+- **Der Motor hängt ihn an einen echten Moment:** TDM (nur Respawn-Format) an Ausschaltung, Treffer oder Stachelfalle (`82-02`), Zeitfahren an Sturz, Rausschub oder Abprall (`64-09`). Kam keiner vor, ein Unfall ohne Fremdeinwirkung, der im Bild zu sehen ist. Verursacher und Opfer stehen in Rechnung und Bild direkt beieinander; Fernkampf verletzt nicht.
+- **Wirkung:** vor dem Moment volle Leistung, danach leicht und mittel 50 %, schwer und sehr schwer raus (`NACH_DEM_MOMENT`). Wer den Moment in Disziplin 1 hatte, geht in eine angeschlossene Disziplin 2 schon angeschlagen (`ab: 0`). In nicht angeschlossenen Disziplinen bleibt alles wie bisher.
+- **Zu sehen (als Szene):** Einblendung „VERLETZT“ mit „X verletzt sich im Zweikampf mit Y: Diagnose. Weiter mit halber Kraft.“ (bleibt ihre volle Zeit stehen). Die Figur geht mit der vorhandenen Pose zu Boden, hält sich rund 2 s und steht wieder auf (`vmSturzPose`, `11-02`); wer ausscheidet, bleibt liegen. Marke an der Figur, Spielerkarte zeigt „Angeschlagen“ statt Form (nie „On Fire“).
+- **TDM:** „VERLETZT“ direkt über der Figur, Kamera hält Opfer und Verursacher, beide zuletzt gezeichnet, Wort-Einblender schweigen solange. **Bild = Wertung:** wer liegt, tut im folgenden Takt nichts (kein Schritt, kein Schlag, kein Heilen, kein Abfangen; nur mit aktivem Stempel).
+- **Zeitfahren:** liegende Figur als Ganzes und Marke aufrecht werden nach der Szene obenauf gezeichnet.
+- **Diagnose passt zur Folge:** wird mit halber Kraft weitergemacht, zieht der Moment statt Kollaps, Ohnmacht oder Gehirnerschütterung eine harmlosere Diagnose derselben Stufe (`weiterspielbareDiagnose`), bis das Ausscheiden dafür gebaut ist (Aufgabe 2.7). Gebucht wird der gezeigte Name.
+- **Danach:** Ereignis und Spielerakte tragen Disziplin und Verursacher (`verursacherId`, `verursacherName`, `vorfallArt`).
+- **Stempel:** `seasonState.verletzungsMoment` (`lib/resolve/verletzungs-moment.ts`), Standard `neu`, **nur neue Spiele**, nur Battle-Modus und zusammen mit `verletzungsFolgen`. Rückweg `OLY_VERLETZUNG_MOMENT=alt`, Notbremse `alt-sofort`.
+- **Neue Disziplin anschließen:** in `MOMENT_DISZIPLINEN` eintragen, Motor liest `spieler.vm`, meldet `r.verletzungen`. Auslöser je Disziplin: `ausloeserFuer`.
+- **Wächter:** `tests/verletzungs-moment-motor.test.ts`, `tests/verletzungs-moment-buchung.test.ts`, `tests/verletzungs-moment-stempel.test.ts`.
 
 ## Reha (Stempel `rehaVerletzung`, Chris 21.12.)
 

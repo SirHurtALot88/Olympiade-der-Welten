@@ -10,6 +10,7 @@ import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engi
 import type { LegacyLineupLoadedContext, LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import {
   calculateMvpForcedMutatorModifierForSide,
   buildFormkartenPlayers,
@@ -405,6 +406,7 @@ export function buildLegacyMatchdayResolvePreview(
     arenaSupportByDisciplineId: options?.arenaSupportByDisciplineId ?? null,
     arenaBegegnungenByDisciplineId: options?.arenaBegegnungenByDisciplineId ?? null,
     arenaKartenByDisciplineId: options?.arenaKartenByDisciplineId ?? null,
+    arenaVerletzungenByDisciplineId: options?.arenaVerletzungenByDisciplineId ?? null,
     arenaAusfallByDisciplineId: options?.arenaAusfallByDisciplineId ?? null,
     // MINI-DM-FFA-ROHDATEN (PR 4, 21.10.): kein heutiger Aufrufer setzt dieses Feld (s.
     // Kommentar an `LegacyResolvePreviewOptions.miniDmFfaPodRohdatenByDisciplineId`) -- der
@@ -810,6 +812,10 @@ export function buildLegacyMatchdayResolvePreview(
   const arenaKartenFuerDisziplin = (disciplineId: string): { karten: Karte[] } | Record<string, never> => {
     const liste = resolveOptions.arenaKartenByDisciplineId?.get(disciplineId);
     return liste && liste.length > 0 ? { karten: [...liste] } : {};
+  };
+  const arenaVerletzungenFuerDisziplin = (disciplineId: string): { verletzungen: ArenaVorfall[] } | Record<string, never> => {
+    const liste = resolveOptions.arenaVerletzungenByDisciplineId?.get(disciplineId);
+    return liste && liste.length > 0 ? { verletzungen: [...liste] } : {};
   };
   const arenaBegegnungenFuerDisziplin = (disciplineId: string): { begegnungen: Begegnung[] } | Record<string, never> => {
     const liste = resolveOptions.arenaBegegnungenByDisciplineId?.get(disciplineId);
@@ -1723,6 +1729,7 @@ export function buildLegacyMatchdayResolvePreview(
       // BEZIEHUNGEN (B2, 15.12.): Koerperkontakte der Arena-Rechnung dieser Disziplin (reine Nachlese, nie in Punkten/PP); gebucht werden sie erst beim Buchen des Spieltags.
       ...arenaBegegnungenFuerDisziplin(disciplineId),
       ...arenaKartenFuerDisziplin(disciplineId),
+      ...arenaVerletzungenFuerDisziplin(disciplineId),
       ...(isBattleModeArenaEligible && resolveOptions.arenaPpTagesKurveByDisciplineId?.get(disciplineId)
         ? { ppTagesKurve: resolveOptions.arenaPpTagesKurveByDisciplineId.get(disciplineId)! }
         : {}),

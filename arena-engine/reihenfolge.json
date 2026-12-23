@@ -1175,6 +1175,15 @@
       "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge; Sonden window.__arena (sondenTimeTrial)"
     },
     {
+      "datei": "64-09-zeitfahren-verletzung.js",
+      "anker": "  // ==================== ZEITFAHREN: VERLETZUNG ALS MOMENT",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Verletzung als Moment (Wurf aus vm am Kader, Wirkung, Unfall-Bild, Nachlese)"
+    },
+    {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,

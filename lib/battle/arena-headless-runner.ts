@@ -27,6 +27,7 @@ import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
 import { kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
+import { arenaVorfaelleAusProtokoll, type ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import {
   replayAufstellungBeide,
   replayDeckt,
@@ -435,6 +436,8 @@ export type ArenaFixtureResult = {
    * Fehlt, wenn es keine gab (oder der Schiri aus ist).
    */
   karten?: Karte[];
+  /** VERLETZUNG ALS MOMENT (23.12.): wer sich in diesem Duell durch wen verletzt hat; fehlt, wenn keiner. */
+  verletzungen?: ArenaVorfall[];
 };
 
 /**
@@ -734,6 +737,8 @@ export type RoherBrowserFixtureErgebnis = {
   begegnungen?: unknown;
   /** KARTEN (16.12.): Karten-Protokoll mit Namen (Zeitfahren: `spieleBahnMitSupport`, TDM: `spieleTdmGefechtMitBeziehungen`), s. `kartenAusProtokoll`. */
   karten?: unknown;
+  /** VERLETZUNG ALS MOMENT (23.12.): Protokoll mit Namen (TDM, Zeitfahren), s. `arenaVorfaelleAusProtokoll`. */
+  verletzungen?: unknown;
 };
 
 /**
@@ -957,12 +962,14 @@ export function baueArenaFixtureErgebnisse(
           return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
         })
       : [];
+    const verletzungen = arenaVorfaelleAusProtokoll(ergebnis.verletzungen, (name) => zuordnung.get(name)?.playerId ?? null);
     return {
       homeTeamId: vorbereitet[index].homeTeamId,
       awayTeamId: vorbereitet[index].awayTeamId,
       seiten: ergebnis.seiten,
       boxscore,
       ...(begegnungen.length > 0 ? { begegnungen } : {}),
+      ...(verletzungen.length > 0 ? { verletzungen } : {}),
       ...(karten.length > 0 ? { karten } : {}),
       ...(ergebnis.gesamtKg ? { gesamtKg: ergebnis.gesamtKg } : {}),
       ...(momente ? { momente } : {}),

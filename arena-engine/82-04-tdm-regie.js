@@ -8,6 +8,7 @@
   // UHR: Zuschauersekunden = Simulationszeit x zeitFaktor() (die Dehnung der Serie), damit "2 s je Einstellung" und "1,0 s Ansage" bei Tempo 1 echte Sekunden sind.
   // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
 
+  const TDM_REGIE_VERLETZT_SEK=3.6;   // so lange wie die Meldung (3,4 s Wanduhr bei Tempo 1)
   const TDM_REGIE_HALT_SEK=1.5;   // T5: so lange haelt die Kamera nach Ausschaltung und Schwachstellen-Treffer auf Akteur und Ziel (Regel 11 in 61-10)
   // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
   function tdmRegieZeitpunkt(e,mitOrt,resp){
@@ -17,6 +18,7 @@
         case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
         case "schutz-ende": return resp.schutz;
         case "ko": return 0.98;
+        case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // wie tdmRespZeitpunkt() in 82-02
         case "rempler": return 0.5;
         case "taumeln": return (mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1):0.12+0.66*(((e.wer??0)*0.6180339887)%1))+0.03;   // K4: wie tdmRespZeitpunkt() in 82-02
         case "zielwechsel": return 0.3;
@@ -59,6 +61,7 @@
         if(et.indexOf("letzter-gegner")>=0)return {text:w+" schaltet "+z+" aus: der letzte Gegner fällt",grund:w+" "+z+" ausschaltet und damit der letzte Gegner fällt"};
         if(et.indexOf("comeback")>=0)return {text:w+" schaltet "+z+" aus und dreht die Führung",grund:w+" "+z+" ausschaltet und damit die Führung dreht"};
         return {text:w+" schaltet "+z+" aus",grund:w+" "+z+" ausschaltet"};
+      case "verletzung": { const s=verletzungsSatz(z,w,e.art,e.name,e.raus); return {text:s,grund:z+" sich verletzt"}; }
       case "atem": return {text:w+" bleibt mit letzter Kraft stehen",grund:w+" mit letzter Kraft stehen bleibt"};
       case "schwachstelle": return {text:w+" trifft die Schwachstelle von "+z,grund:w+" die Schwachstelle von "+z+" trifft"};
       case "treffer": return {text:w+" trifft "+z,grund:w+" "+z+" trifft"};
@@ -119,6 +122,7 @@
           meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null,rueckSeite:e.typ==="rueckkehr"?seiten[e.wer]:null}};
         // T5 (20.12.): Ausschaltung und Schwachstellen-Treffer: die Kamera haelt 1,5 s auf Akteur und Ziel (Nahaufnahme, soweit beide ins Bild passen), danach zurueck.
         if(e.typ==="ko"||e.typ==="schwachstelle"){ eintrag.haltSek=TDM_REGIE_HALT_SEK; eintrag.naheMin="nah"; }
+        if(e.typ==="verletzung"){ eintrag.haltSek=TDM_REGIE_VERLETZT_SEK*Math.max(1,zf); eintrag.naheMin="nah"; }   // Verletzung: Kamera haelt auf Opfer (und Verursacher)
         aus.push(eintrag);
         if(e.typ==="ko")letzterKo=eintrag;
       });

@@ -3275,6 +3275,10 @@ export type InjuryEventRecord = {
   ohneAbzug?: true;
   disziplinId?: string | null;
   moment?: number;
+  /** VERLETZUNG ALS MOMENT (23.12.): was in der Arena passiert ist (ausschaltung, treffer, falle, sturz, unfall, rausschub, angeschlagen) und durch wen; fehlt ohne Arena-Moment bzw. ohne Fremdeinwirkung. */
+  vorfallArt?: string;
+  verursacherId?: string;
+  verursacherName?: string;
   ueberhangSpieltage?: number;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
@@ -3295,6 +3299,8 @@ export type PlayerInjuryHistoryRecord = {
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   ursache?: "ausdauer" | "einsatz";
   disziplinId?: string | null;
+  /** VERLETZUNG ALS MOMENT (23.12.): durch wen (Name), fehlt ohne Fremdeinwirkung. */
+  verursacherName?: string;
   /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
   ohneAbzug?: true;
   eventId: string;
@@ -5521,6 +5527,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLETZUNGS_MOMENT (23.12., lib/resolve/verletzungs-moment.ts): Wechselliste der laufenden Saison. */
+  verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
   kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */
