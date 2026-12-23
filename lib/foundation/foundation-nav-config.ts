@@ -93,6 +93,8 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     id: "league",
     label: "Liga & Statistik",
     items: [
+      // Weltkarte (23.12., Chris): die Welt der Olympiade zum Anklicken, Orte, Gebiete und wer von wo kommt.
+      { id: "weltkarte", label: "Weltkarte", tooltip: "Die Welt der Olympiade: Orte, Reiche, Gilden und wo die Völker zu Hause sind.", icon: "◍" },
       { id: "ranks", label: "Ränge", tooltip: "Team- und Disziplinränge.", icon: "▥" },
       { id: "leagueLeaders", label: "Bestenliste", tooltip: "Die Besten der Liga je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
       {
