@@ -13,7 +13,7 @@ import { useKarriereDaten } from "./karriere/use-karriere-daten";
 import { TabKarriere } from "./TabKarriere";
 import { TabBeziehungen } from "./TabBeziehungen";
 import { TabCharakter } from "./TabCharakter";
-import { beziehungenAnzeigeFuer } from "@/lib/beziehungen/beziehungen-anzeige";
+import { beziehungenAnzeigeFuer, type LoreGrund } from "@/lib/beziehungen/beziehungen-anzeige";
 import { BEZIEHUNG_MAX_JE_SPIELER } from "@/lib/beziehungen/spieler-beziehungen";
 import { TabLeistung } from "./leistung/TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
@@ -108,9 +108,20 @@ export default function SpielerprofilSeite({
     return () => window.removeEventListener("keydown", beiTaste);
   }, [vorher, nachher, onNavigatePlayer]);
 
+  // Die Gründe zu den Beziehungen stehen in der großen Quelldatei; sie kommt erst, wenn der Reiter offen ist.
+  const [loreGrund, setLoreGrund] = useState<LoreGrund>("laedt");
+  useEffect(() => {
+    if (activeTab !== "relations" || loreGrund !== "laedt") return;
+    let weg = false;
+    void import("@/lib/beziehungen/lore-beziehungen").then(
+      (m) => { if (!weg) setLoreGrund(() => m.loreAnlass); },
+      () => { if (!weg) setLoreGrund(() => () => null); },
+    );
+    return () => { weg = true; };
+  }, [activeTab, loreGrund]);
   const beziehungen = useMemo(
-    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel, maxJeSeite: modell.charakter ? BEZIEHUNG_MAX_JE_SPIELER : undefined }) : null),
-    [activeTab, modell.gameState, modell.nebel, modell.charakter, data.playerId],
+    () => (activeTab === "relations" ? beziehungenAnzeigeFuer(modell.gameState, data.playerId, { nebel: modell.nebel, maxJeSeite: BEZIEHUNG_MAX_JE_SPIELER, alleEingehend: true, loreGrund }) : null),
+    [activeTab, modell.gameState, modell.nebel, data.playerId, loreGrund],
   );
   // Reiter „Charakter“ bzw. „Beziehungen“ da? Dann steht die Geschichte dort (die Karriereseite führt sie nur sonst).
   const charakterReiter = Boolean(modell.charakter || modell.gameState?.seasonState.spielerBeziehungen);

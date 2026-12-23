@@ -15,12 +15,23 @@
 .spr .chk-vg-ganz header button { padding: 0.3em 1.1em; border: 1px solid var(--bc-gold); border-radius: 0.35em; color: var(--bc-gold); font-weight: 700; }
 .spr .chk-vg-ganz header button:hover, .spr .chk-vg-ganz header button:focus-visible { background: var(--bc-flaeche-1); }
 .chk-vg-ganz h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 1.4em; }
-.chk-vg-ganz p { white-space: pre-line; margin: 0; min-height: 0; overflow: auto; max-width: 76em; font-size: 1.12em; line-height: 1.5; color: var(--bc-creme); }
-.chk-vg-chips { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 0.3em 0.4em; max-height: 6.2em; min-height: 0; overflow: hidden auto; }
-.spr button.chk-vg-chip { display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.1em 0.6em; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: var(--bc-flaeche-2); font-size: 0.88em; white-space: nowrap; }
-.spr button.chk-vg-chip:not(:disabled):hover, .spr button.chk-vg-chip:focus-visible { background: var(--bc-flaeche-1); outline: none; text-decoration: underline; }
-.chk-vg-chip i { font-style: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
-.chk-vg-wer { font-size: 0.8em; color: var(--bc-leise); }
+.chk-vg-ganz > p { white-space: pre-line; margin: 0; min-height: 0; overflow: auto; max-width: 76em; font-size: 1.12em; line-height: 1.5; color: var(--bc-creme); }
+.chk-vg-liste { display: flex; flex-direction: column; gap: 0.35em; max-height: 8.2em; min-height: 0; overflow: hidden auto; padding-right: 0.5em; scrollbar-width: thin; }
+/* Mehr als passt: der untere Rand läuft weich aus, statt eine Zeile hart zu kappen. */
+.chk-vg-liste.is-gekuerzt { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.chk-vg-liste.is-gekuerzt:focus-within, .chk-vg-liste.is-gekuerzt:hover { -webkit-mask-image: none; mask-image: none; }
+.chk-vg-liste section, .chk-vg-beide section { display: flex; flex-direction: column; gap: 0.25em; }
+.chk-vg-zeile { margin: 0; padding-left: 0.55em; border-left: 3px solid var(--bc-linie-2); font-size: 0.88em; line-height: 1.3; color: var(--bc-leise); }
+.spr .chk-vg-zeile button { display: inline; padding: 0; font-weight: 700; color: var(--bc-creme); }
+.spr .chk-vg-zeile button:not(:disabled):hover, .spr .chk-vg-zeile button:focus-visible { text-decoration: underline; outline: none; }
+.chk-vg-zeile i { font-style: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.chk-vg-liste p.is-stumm, .chk-vg-beide p.is-stumm { margin: 0; font-size: 0.88em; }
+.chk-vg-wer { font-size: 0.8em; color: var(--bc-leise); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+.spr .chk-vg-ganz.is-bez { max-height: min(48em, 72vh); }
+.chk-vg-beide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 1.6em; min-height: 0; flex: 1 1 auto; }
+.chk-vg-beide section { min-height: 0; overflow: hidden auto; padding-right: 0.6em; gap: 0.5em; }
+.chk-vg-beide section:only-child { grid-column: 1 / -1; }
+.chk-vg-beide .chk-vg-zeile { font-size: 1em; }
 
 /* ---------- Kachelreihe ---------- */
 .chk-kacheln { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.65em; }
