@@ -7,7 +7,13 @@
  * KINDPROZESS STATT THREAD: nur er bekommt eine eigene Speichergrenze (in einem Thread hebt `NODE_OPTIONS` aus dem Dockerfile sie auf). Damit
  * braucht das Fenster zur Saisonmitte rund halb so viel Speicher, und bei Knappheit trifft es den Kindprozess, nie den Server.
  *
- * REGELN: Der Kindprozess schreibt nie. Geschrieben wird genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
+ * KI-AUFSTELLUNGEN (23.12.): Nach dem Abschluss rechnet derselbe Kindprozess gleich die KI-Aufstellungen des neuen Spieltags (im Server-Prozess
+ * stand dafür nach jedem Spieltag mehrere Sekunden alles). Geschrieben werden sie erst, wenn die Oberfläche wie bisher `ai-batch-prewarm` ruft,
+ * und nur, wenn seit dem Abschluss niemand gespeichert hat; sonst rechnet die Route selbst. Der Kindprozess ist vor dem Schreiben weg, beide
+ * brauchen also nie gleichzeitig viel Speicher. Bei offenem Fenster zur Saisonmitte bleibt alles beim Alten (dort ändert die KI-Runde gerade die
+ * Kader). Rückweg `OLY_ABSCHLUSS_AUFSTELLUNGEN=aus`.
+ *
+ * REGELN: Der Kindprozess schreibt nie. Geschrieben wird der Abschluss genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
  * unverändert ist (jeder Schreibvorgang von Mitspielern, Transfers oder Briefen setzt `updated_at` neu), Prüfen und Schreiben ohne `await`
  * dazwischen. Sonst wird neu gerechnet. Fällt der Kindprozess aus (Absturz, Zeitgrenze, zu wenig Speicher), läuft der Abschluss wie bisher im
  * Server-Prozess.
@@ -22,6 +28,7 @@ import { freemem } from "node:os";
 import path from "node:path";
 import { deserialize, serialize } from "node:v8";
 
+import type { AiBatchApplyResult } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { kaeuferGeboteFensterNach } from "@/lib/ai/kaeufer-gebot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -37,11 +44,15 @@ import {
 } from "@/lib/season/matchday-progress-service";
 
 type Spiel = { saveId: string; seasonId: string };
-type Rechnung = { basis: string; ergebnis: MatchdayProgressResult; daten: Uint8Array };
+/** `daten`: der Stand samt Abschluss und Aufstellungen. */
+type Aufstellungen = { matchdayId: string; summary: AiBatchApplyResult["summary"]; daten: Uint8Array };
+type Rechnung = { basis: string; ergebnis: MatchdayProgressResult; daten: Uint8Array; aufstellungen?: Aufstellungen };
 export type NachrichtVomKind =
   | { art: "bereit" }
   | { art: "schritt"; schritt: AbschlussSchritt }
-  | { art: "fertig"; ergebnis: MatchdayProgressResult; daten: Uint8Array }
+  /** `folgt`: der Kindprozess rechnet noch die Aufstellungen und meldet sie mit `aufstellungen`. */
+  | { art: "fertig"; ergebnis: MatchdayProgressResult; daten: Uint8Array; folgt?: boolean }
+  | ({ art: "aufstellungen" } & Aufstellungen)
   | { art: "fehler"; fehler: string };
 type Lauf = { basis: string; seasonId: string; zusage: Promise<Rechnung | null>; abbrechen: () => void };
 
@@ -65,6 +76,8 @@ const laeufe = new Map<string, Lauf>();
 const bereit = new Map<string, Rechnung>();
 const abschliessend = new Map<string, Promise<MatchdayProgressResult>>();
 const schritte = new Map<string, AbschlussSchritt>();
+/** Nach dem Schreiben eines Abschlusses: die Aufstellungen dazu und die Kennung des Stands, auf den sie passen. */
+const offeneAufstellungen = new Map<string, Aufstellungen & { kennung: string | null; seasonId: string }>();
 
 /** Woran rechnet der Abschluss dieses Spielstands gerade? `null` = es läuft keiner im Nebenlauf. */
 export function abschlussFortschritt(saveId: string): { schritt: AbschlussSchritt | null; wartet: boolean } | null {
@@ -173,12 +186,14 @@ function starteLauf({ saveId, seasonId }: Spiel, basis: string): Lauf {
   let kind: ChildProcess | null = null;
   let fertig: (rechnung: Rechnung | null, grund?: string) => void = () => {};
   const beginn = Date.now();
+  // Der fertige Abschluss, solange noch die Aufstellungen fehlen: was danach schiefgeht, verwirft nur diese.
+  let abschluss: Rechnung | null = null;
   const zusage = new Promise<Rechnung | null>((resolve) => {
     let erledigt = false;
     const grenze = istFensterSpieltag(saveId)
       ? zahl("OLY_ABSCHLUSS_NEBENLAUF_FENSTER_TIMEOUT_MS", ZEITGRENZE_FENSTER_MS_STANDARD)
       : zahl("OLY_ABSCHLUSS_NEBENLAUF_TIMEOUT_MS", ZEITGRENZE_MS_STANDARD);
-    const zeitgrenze = setTimeout(() => fertig(null, "Zeitgrenze"), grenze);
+    const zeitgrenze = setTimeout(() => fertig(abschluss, "Zeitgrenze"), grenze);
     zeitgrenze.unref();
     fertig = (rechnung, grund) => {
       if (erledigt) return;
@@ -215,11 +230,16 @@ function starteLauf({ saveId, seasonId }: Spiel, basis: string): Lauf {
       prozess.on("message", (nachricht: NachrichtVomKind) => {
         if (nachricht.art === "bereit") prozess.send({ saveId, seasonId, stand });
         else if (nachricht.art === "schritt") schritte.set(saveId, nachricht.schritt);
-        else if (nachricht.art === "fertig") fertig({ basis, ergebnis: nachricht.ergebnis, daten: nachricht.daten });
-        else fertig(null, nachricht.fehler);
+        else if (nachricht.art === "fertig") {
+          abschluss = { basis, ergebnis: nachricht.ergebnis, daten: nachricht.daten };
+          if (!nachricht.folgt) fertig(abschluss);
+        } else if (nachricht.art === "aufstellungen") {
+          const { matchdayId, summary, daten } = nachricht;
+          fertig(abschluss && { ...abschluss, aufstellungen: { matchdayId, summary, daten } });
+        } else fertig(abschluss, nachricht.fehler);
       });
-      prozess.on("error", (error) => fertig(null, error.message));
-      prozess.on("exit", (code, signal) => fertig(null, `Kindprozess ohne Ergebnis beendet (${signal ?? code})`));
+      prozess.on("error", (error) => fertig(abschluss, error.message));
+      prozess.on("exit", (code, signal) => fertig(abschluss, code === 0 && abschluss ? undefined : `Kindprozess vorzeitig beendet (${signal ?? code})`));
     } catch (error) {
       fertig(null, error instanceof Error ? error.message : String(error));
     }
@@ -317,6 +337,10 @@ async function ueberNebenlauf(params: MatchdayProgressParams): Promise<MatchdayP
       continue;
     }
     createSaveRepository().saveGameState({ saveId: spiel.saveId, gameState: deserialize(rechnung.daten) as GameState });
+    offeneAufstellungen.delete(spiel.saveId);
+    if (rechnung.aufstellungen) {
+      offeneAufstellungen.set(spiel.saveId, { ...rechnung.aufstellungen, kennung: standKennung(spiel.saveId), seasonId: spiel.seasonId });
+    }
     starteFensterLauf(spiel.saveId);
     merkeAbschluss(vorgerechnet ? "vorgerechnet" : "nebenlauf", begonnenUm);
     return rechnung.ergebnis;
@@ -329,6 +353,20 @@ function starteFensterLauf(saveId: string) {
   void import("@/lib/ai/ai-preseason-background-service")
     .then((modul) => modul.starteKiMittelFensterLaufImHintergrund({ saveId, persistence: createPersistenceService(), logPrefix: "[matchday-advance]" }))
     .catch(() => undefined);
+}
+
+/**
+ * Für `ai-batch-prewarm`: schreibt die schon gerechneten KI-Aufstellungen zum letzten Abschluss. `null` = keine da oder inzwischen hat jemand
+ * gespeichert: dann rechnet der Aufrufer wie bisher selbst.
+ */
+export function uebernimmAufstellungen({ saveId, seasonId }: Spiel): Pick<Aufstellungen, "matchdayId" | "summary"> | null {
+  const offen = offeneAufstellungen.get(saveId);
+  if (!offen || offen.seasonId !== seasonId) return null;
+  offeneAufstellungen.delete(saveId);
+  // Pruefen und Schreiben ohne `await` dazwischen, wie beim Abschluss.
+  if (standKennung(saveId) !== offen.kennung) return null;
+  createSaveRepository().saveGameState({ saveId, gameState: deserialize(offen.daten) as GameState });
+  return { matchdayId: offen.matchdayId, summary: offen.summary };
 }
 
 /** „Spieltag abschließen“: wie `executeMatchdayAdvance`, aber ohne den Server zu blockieren, wo es geht. */
