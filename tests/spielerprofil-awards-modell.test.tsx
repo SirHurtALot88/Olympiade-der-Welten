@@ -10,10 +10,8 @@ import type { SpielerprofilModell } from "@/app/foundation/spielerprofil/use-spi
 import { AWARD_EMBLEM } from "@/app/foundation/spielerprofil/awards/emblem-zuordnung";
 import { awardsRegelFuerNeueSaison } from "@/lib/awards/awards-regel";
 import {
-  AWARDS_RANG_MAX,
   berechneAwards,
   bucheAwards,
-  komprimiereRangfolge,
   type AwardsRangfolge,
 } from "@/lib/awards/awards-vergabe";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -73,7 +71,7 @@ const vorsaison = (rang: boolean) => ({
     tage: { d: { tag: 2, team: 3 } },
     wirkung: { a: { moral: 8, werbewert: 10, text: "Awards" } },
     ...(rang
-      ? { rang: { mvp: { ids: ["a", "b", "c", "d"], w1: 50, w2: 41 }, schnaeppchen: { ids: ["c", "d"], w1: 3, w2: 2 } } }
+      ? { ranglisten: { mvp: [["a", 50], ["b", 41], ["c", 30], ["d", 20]], schnaeppchen: [["c", 3], ["d", 2]] } }
       : {}),
     gebuchtAm: "x",
   },
@@ -117,19 +115,10 @@ describe("Rangfolge aus der Vergabe-Rechnung", () => {
     expect(rang["allstar-pow"]).toEqual([]);
   });
 
-  it("kompakt: hoechstens die besten 150, Werte von Platz 1 und 2", () => {
-    const lang = Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, wert: 200 - i }));
-    const k = komprimiereRangfolge({ mvp: lang, "allstar-spe": lang, soc: [] });
-    expect(k.mvp!.ids).toHaveLength(AWARDS_RANG_MAX);
-    expect(k.mvp).toMatchObject({ w1: 200, w2: 199 });
-    expect(k["allstar-spe"]!.ids.length).toBeLessThanOrEqual(40);
-    expect(k.soc).toBeUndefined();
-  });
-
-  it("die Buchung schreibt die Rangfolge mit", () => {
+  it("die Buchung schreibt die Rangliste mit, die der Reiter liest", () => {
     const gebucht = bucheAwards(spielstand(), { modell: MODELL, jetzt: "x" });
     const v = gebucht.seasonState.awardsVergabe!;
-    expect(v.rang!.mvp).toEqual({ ids: IDS, w1: 7.5, w2: 6 });
+    expect(v.ranglisten!.mvp!.map(([id]) => id)).toEqual(IDS);
     expect(v.spieler.filter((z) => z.awardId === "mvp").map((z) => z.playerId)).toEqual(["a", "b", "c"]);
   });
 });

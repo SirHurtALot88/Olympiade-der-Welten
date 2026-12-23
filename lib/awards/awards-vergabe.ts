@@ -42,7 +42,7 @@ type Roh = { id: string; wert: number; zweit?: number };
 export type AwardsRangfolge = Record<string, Array<{ id: string; wert: number }>>;
 
 /** So weit reicht die gespeicherte Rangliste je Award (die Ehrung bleibt bei den besten drei). */
-const RANGLISTE_LAENGE = 25;
+export const RANGLISTE_LAENGE = 25;
 
 /** Alle nach `wert` (dann `zweit`), nur positive Werte. */
 function sortiert(liste: readonly Roh[]): Roh[] {

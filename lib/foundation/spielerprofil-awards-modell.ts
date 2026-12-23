@@ -3,7 +3,7 @@
  * eine Spalte, dazu der Zwischenstand der laufenden Saison, die Vitrine und die Rekorde.
  *
  * REINE ANZEIGE, React-frei und ohne Schreiben in den Spielstand. Quellen:
- *  - vergangene Saisons: die archivierten Vergaben (`awardsVergabe`, Raenge ohne Podest aus `awardsVergabe.rang` seit dem 22.12.),
+ *  - vergangene Saisons: die archivierten Vergaben (`awardsVergabe`, Raenge ohne Podest aus `awardsVergabe.ranglisten`, je Award die besten 25),
  *    der Saisonrueckblick (`seasonAwards`, nur Sieger) und die Abschlusstabelle. Nichts wird nachtraeglich geschaetzt: was nicht
  *    gespeichert ist, steht als „–“ mit Grund im Hover.
  *  - laufende Saison: `berechneAwards` (dieselbe Rechnung wie die Buchung) und `rueckblickRangfolgen`.
@@ -13,7 +13,7 @@
  *
  * Die „PP-Krone“ des Saisonrueckblicks misst dasselbe wie der MVP und kommt nicht vor.
  */
-import { AWARDS_RANG_MAX, berechneAwards, saisonNummerVon, type AwardsRangfolge } from "@/lib/awards/awards-vergabe";
+import { RANGLISTE_LAENGE, berechneAwards, saisonNummerVon, type AwardsRangfolge } from "@/lib/awards/awards-vergabe";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import { archivierteSaisons } from "@/lib/awards/awards-historie";
 import { awardsAktiv } from "@/lib/awards/awards-regel";
@@ -251,8 +251,8 @@ function katalogZelle(k: Kontext, def: ZeilenDef, d: SaisonDaten): Zelle {
   const farbe = def.id === "allstar"
     ? eigene?.farbe ?? staerksteFarbe(d.zeile ? { pow: d.zeile.powPoints ?? 0, spe: d.zeile.spePoints ?? 0, men: d.zeile.menPoints ?? 0, soc: d.zeile.socPoints ?? 0 } : null)
     : null;
-  const liste = v.rang?.[def.id === "allstar" ? `allstar-${farbe}` : def.id] ?? null;
-  const idx = liste ? liste.ids.indexOf(k.playerId) : -1;
+  const liste = def.id === "allstar" ? null : v.ranglisten?.[def.id] ?? null;
+  const idx = liste ? liste.findIndex(([id]) => id === k.playerId) : -1;
   const gleicheGruppe = v.spieler.filter((z) => z.awardId === def.id && (def.id !== "allstar" || z.farbe === farbe));
   const erster = gleicheGruppe.find((z) => z.stufe === 1) ?? null;
   if (eigene) {
@@ -273,11 +273,12 @@ function katalogZelle(k: Kontext, def: ZeilenDef, d: SaisonDaten): Zelle {
   }
   if (katalog?.abSaison && d.saison.nummer < katalog.abSaison) return leereZelle(`Erst ab Saison ${katalog.abSaison} vergeben.`, team);
   if (!d.zeile) return leereZelle("In dieser Saison ohne Einsatz in der Liga.", team);
-  if (!v.rang) return leereZelle("Ränge ohne Podest sind für diese Saison nicht gespeichert.", team);
+  if (!v.ranglisten) return leereZelle("Ränge ohne Podest sind für diese Saison nicht gespeichert.", team);
+  if (def.id === "allstar") return leereZelle("Beim All-Star-Team sind nur die Ausgezeichneten gespeichert.", team);
   if (idx < 0) {
     if (def.id === "rookie") return leereZelle("Nicht in der Wertung: nur in der ersten Saison.", team);
     if (def.id === "neuzugang") return leereZelle("Nicht in der Wertung: nur im ersten Jahr beim Team.", team);
-    return leereZelle(`Nicht in der Wertung oder hinter Rang ${AWARDS_RANG_MAX}.`, team);
+    return leereZelle(`Nicht in der Wertung oder hinter Rang ${RANGLISTE_LAENGE}.`, team);
   }
   if (k.verdeckt && VERDECKBAR[def.id]) return leereZelle(VERDECKBAR[def.id]!, team);
   const tage = def.id === "spieltag" ? v.tage?.[k.playerId]?.tag ?? null : null;
