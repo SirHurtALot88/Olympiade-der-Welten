@@ -14,6 +14,7 @@
  *
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
+import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -316,14 +317,17 @@ export function starteLigaDraft(input: LigaDraftStartEingabe): LigaDraftZustand 
     }
     const verboten = ligaDraftAnlegenVerboten(ctx.save.gameState);
     if (verboten) throw new LigaDraftFehler(verboten);
-    const draft = baueLigaDraftStart({
-      gameState: ctx.save.gameState,
-      saveId: input.saveId,
-      selbstPickendeTeamIds: input.selbstPickendeTeamIds,
-      seed: input.seed,
-      regeln: input.regeln,
-      wahlOffen: input.wahlOffen,
-    });
+    // Rechen-Merker: die Superstar-Lizenz bewertet je Team den ganzen freien Pool; was nur vom Spieler abhängt, wird einmal gerechnet.
+    const draft = mitPreisMerker(() =>
+      baueLigaDraftStart({
+        gameState: ctx.save.gameState,
+        saveId: input.saveId,
+        selbstPickendeTeamIds: input.selbstPickendeTeamIds,
+        seed: input.seed,
+        regeln: input.regeln,
+        wahlOffen: input.wahlOffen,
+      }),
+    );
     setzeDraftImKontext(ctx, draft);
     // Budget-Gespraech (23.11.): wer nicht selbst verhandelt (KI, delegierter Vorstand), hat seine Vereinbarung vor dem ersten Pick.
     ctx.save = { ...ctx.save, gameState: fuehreKiBudgetGespraecheAus(ctx.save.gameState) };

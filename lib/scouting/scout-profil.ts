@@ -140,19 +140,24 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
   const fit = fitRechner(gameState, teamId);
   const karte = new Map<string, ScoutEindruck>();
 
+  const achsenDisziplinen = (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[ScoutAuftragAchse, string]>).map(
+    ([achse, kategorie]) => [achse, gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id)] as const,
+  );
+  const saat = mitSpannenSaat(gameState, teamId);
+
   const eindruck = (player: Player): ScoutEindruck => {
     let e = karte.get(player.id);
     if (e) return e;
     const disziplinWerte = { ...(player.disciplineRatings ?? {}), ...(player.currentDisciplineValues ?? {}) };
-    const achsen = Object.fromEntries(
-      (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[ScoutAuftragAchse, string]>).map(([achse, kategorie]) => [
-        achse,
-        { wert: player.coreStats?.[achse] ?? null, disziplinIds: gameState.disciplines.filter((d) => d.category === kategorie).map((d) => d.id) },
-      ]),
-    );
+    const achsen = Object.fromEntries(achsenDisziplinen.map(([achse, disziplinIds]) => [achse, { wert: player.coreStats?.[achse] ?? null, disziplinIds }]));
     const staerke = skala?.jeSpieler.get(player.id) ?? null;
-    const spannen = spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
+    const spannen = spielerSpannen({ playerId: player.id, saat, wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
     let potenzialMitte: number | null | undefined;
+    // Marktwert, Gehalt, Fit und Söldner-Zug erst bei Bedarf: je Lauf werden sie nur für einen Teil des Felds gefragt, das Gehalt oft gar nicht.
+    let mw: number | undefined;
+    let gehalt: number | undefined;
+    let teamFit: number | null | undefined;
+    let soeldner: boolean | undefined;
     const stufe = 0;
     e = {
       alter: alterVonSpieler(gameState as never, player.id),
@@ -160,21 +165,30 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
       get potenzial() {
         if (potenzialMitte === undefined) {
           const wahr = gemerktesPotenzial(gameState, player);
-          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
+          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat, wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
         }
         return potenzialMitte;
       },
       achsen: Object.fromEntries(Object.entries(spannen.achsen).map(([achse, s]) => [achse, mitte(s)!])),
       disziplinen: Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, s]) => [id, mitte(s)!])),
-      mw: mitte(scoutMarktwertAnzeige(gameState, player, stufe))!,
-      gehalt: mitte(scoutGehaltAnzeige(gameState, player, stufe))!,
-      fit: fit(player),
-      soeldner: hasMercenaryTrait(tokens(player)),
+      get mw() {
+        return (mw ??= mitte(scoutMarktwertAnzeige(gameState, player, stufe))!);
+      },
+      get gehalt() {
+        return (gehalt ??= mitte(scoutGehaltAnzeige(gameState, player, stufe))!);
+      },
+      get fit() {
+        return teamFit === undefined ? (teamFit = fit(player)) : teamFit;
+      },
+      get soeldner() {
+        return (soeldner ??= hasMercenaryTrait(tokens(player)));
+      },
     };
     karte.set(player.id, e);
     return e;
   };
 
+  // Jede Schwelle erst, wenn ein Profil sie fragt: die meisten brauchen nur zwei Bereiche oder ein paar Disziplinen.
   let schwellenWert: ScoutProfilSchwellen | null = null;
   const schwellen = (): ScoutProfilSchwellen => {
     if (schwellenWert) return schwellenWert;
@@ -182,14 +196,38 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
     const alle = gameState.players.filter((p) => !eigene.has(p.id)).map(eindruck);
     const zahlen = (f: (e: ScoutEindruck) => number | null | undefined) => alle.map(f).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
     const S = SCOUT_PROFIL_SCHWELLEN;
+    const faul = <T,>(rechne: () => T): (() => T) => {
+      let wert: { v: T } | null = null;
+      return () => (wert ??= { v: rechne() }).v;
+    };
+    const achsen = faul(() => Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, quantil(zahlen((e) => e.achsen[a]), S.bereich)])));
+    const disziplinen: Record<string, number> = {};
+    for (const d of gameState.disciplines) {
+      const schwelle = faul(() => quantil(zahlen((e) => e.disziplinen[d.id]), S.disziplin));
+      Object.defineProperty(disziplinen, d.id, { enumerable: true, get: schwelle });
+    }
+    const staerkeSofort = faul(() => quantil(zahlen((e) => e.staerke), S.sofort));
+    const staerkeMitte = faul(() => quantil(zahlen((e) => e.staerke), 0.5));
+    // Die Lücke ist teuer (Potenzial je Spieler): aus jedem fünften, das reicht für eine Schwelle.
+    const luecke = faul(() => quantil(alle.filter((_, i) => i % 5 === 0).map((e) => (e.potenzial ?? 0) - (e.staerke ?? 0)), S.talentLuecke));
+    const guterPreis = faul(() => quantil(alle.map((e) => (e.staerke ?? 0) / Math.max(0.5, e.gehalt)), S.schnaeppchen));
     schwellenWert = {
-      achsen: Object.fromEntries(SCOUT_PROFIL_ACHSEN.map((a) => [a, quantil(zahlen((e) => e.achsen[a]), S.bereich)])),
-      disziplinen: Object.fromEntries(gameState.disciplines.map((d) => [d.id, quantil(zahlen((e) => e.disziplinen[d.id]), S.disziplin)])),
-      staerkeSofort: quantil(zahlen((e) => e.staerke), S.sofort),
-      staerkeMitte: quantil(zahlen((e) => e.staerke), 0.5),
-      // Die Lücke ist teuer (Potenzial je Spieler): aus jedem fünften, das reicht für eine Schwelle.
-      luecke: quantil(alle.filter((_, i) => i % 5 === 0).map((e) => (e.potenzial ?? 0) - (e.staerke ?? 0)), S.talentLuecke),
-      guterPreis: quantil(alle.map((e) => (e.staerke ?? 0) / Math.max(0.5, e.gehalt)), S.schnaeppchen),
+      get achsen() {
+        return achsen();
+      },
+      disziplinen,
+      get staerkeSofort() {
+        return staerkeSofort();
+      },
+      get staerkeMitte() {
+        return staerkeMitte();
+      },
+      get luecke() {
+        return luecke();
+      },
+      get guterPreis() {
+        return guterPreis();
+      },
     };
     return schwellenWert;
   };

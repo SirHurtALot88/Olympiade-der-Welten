@@ -47,6 +47,7 @@ import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { kiScoutZielAktivFuer } from "@/lib/resolve/ki-scout-ziel";
+import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { kiScoutZielListen } from "@/lib/scouting/scout-ki-draft-ziel";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
@@ -1138,7 +1139,8 @@ export function laufeScoutVorDraft(gameState: GameState, ausloeser: string | nul
     .filter((id) => !scoutVorDraftGelaufen(gameState, id) && scoutVorDraftMoeglich(gameState, id))
     .filter((id) => alleTeams || id === ausloeser || steuerung[id]?.controlMode === "ai");
   if (teamIds.length === 0) return gameState;
-  return laufeScoutKraft(gameState, { teamIds }, true);
+  // Rechen-Merker: 40 Teams sehen dieselben rund 3000 Spieler an; was nur vom Spieler abhängt (Gehaltskurve, Schalter), wird einmal gerechnet.
+  return mitPreisMerker(() => laufeScoutKraft(gameState, { teamIds }, true));
 }
 
 /** Woran sich ein Profil wiedererkennt: ändert der Manager Suche oder Ziel, darf es sich neu melden. */

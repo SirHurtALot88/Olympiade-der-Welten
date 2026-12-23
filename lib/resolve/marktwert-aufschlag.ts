@@ -9,6 +9,7 @@
  * Rueckweg `OLY_MARKTWERT_AUFSCHLAG=alt` (ab dem naechsten gewerteten Spieltag), Notbremse `alt-sofort` (sofort fuer jeden Spielstand). Abfrage nur `marktwertAufschlagAktivFuer(gameState)`,
  * nie `process.env` in einem Rechenweg. Ohne Marktwert-Modell (`marktwertModell` alt) gibt es keinen Marktwert und damit keinen Aufschlag.
  */
+import { schalterGemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -81,8 +82,10 @@ export function marktwertAufschlagFuer(gameState: Quelle, matchdayId?: string | 
 
 /** NOTBREMSE `OLY_MARKTWERT_AUFSCHLAG=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */
 export function marktwertAufschlagNotbremse(): boolean {
-  const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT_AUFSCHLAG"] ?? process.env["OLY_MARKTWERT_AUFSCHLAG"] ?? "").trim().toLowerCase();
-  return roh === "alt-sofort" || roh === "aus-sofort";
+  return schalterGemerkt("marktwertAufschlagNotbremse", () => {
+    const roh = (process.env["NEXT_PUBLIC_OLY_MARKTWERT_AUFSCHLAG"] ?? process.env["OLY_MARKTWERT_AUFSCHLAG"] ?? "").trim().toLowerCase();
+    return roh === "alt-sofort" || roh === "aus-sofort";
+  });
 }
 
 /** Gelten die Marktwert-Aufschlag? EINE Frage fuer alle Rechenstellen; ohne Spielstand (null) und bei Notbremse immer alt. */
