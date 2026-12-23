@@ -7,6 +7,8 @@ import { getDatabase } from "@/lib/persistence/sqlite";
 import { ladeSpielerOptikInDb } from "@/lib/persistence/spieler-optik-db";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
+import { holeOffeneMittelRundenNach } from "@/lib/ai/ki-mittelrunde-nachholen";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -46,6 +48,11 @@ app
       // Hält data/online-saves/ im Hintergrund aktuell (und pusht optional nach GitHub),
       // damit die Saves "online" und überall zugänglich bleiben. Env-gesteuert, siehe Modul.
       startOnlineSaveAutoExport();
+      // KI-Einkaufsrunde zur Saisonmitte, die der letzte Neustart abgebrochen hat, nachholen (lib/ai/ki-mittelrunde.ts).
+      // Kurz verzoegert, damit Healthcheck und erste Anfragen nicht darauf warten.
+      setTimeout(() => {
+        void holeOffeneMittelRundenNach(createPersistenceService()).catch((error) => console.error("Nachholen der KI-Einkaufsrunde fehlgeschlagen", error));
+      }, 20_000);
     });
   })
   .catch((error) => {

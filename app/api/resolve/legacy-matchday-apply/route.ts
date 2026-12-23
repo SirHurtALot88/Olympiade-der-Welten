@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { KI_MITTELRUNDE_LAEUFT } from "@/lib/ai/ki-mittelrunde";
+import { holeMittelRundeNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { NextResponse } from "next/server";
 
 import {
@@ -62,6 +64,17 @@ export async function POST(request: Request) {
       },
       { status: writeAuth.status },
     );
+  }
+
+  // KI-Einkaufsrunde zur Saisonmitte offen (z. B. nach einem Neustart): erst fertig, dann werten.
+  if (execute && source === "sqlite") {
+    const offen = await holeMittelRundeNach({ saveId, persistence: createPersistenceService(), logPrefix: "[legacy-matchday-apply]" });
+    if (offen) {
+      return NextResponse.json(
+        { success: false, error: KI_MITTELRUNDE_LAEUFT, blockingReasons: [KI_MITTELRUNDE_LAEUFT], warnings: writeAuth.warnings },
+        { status: 409 },
+      );
+    }
   }
 
   // Battle Mode PR7 (docs/design/battle-mode-spielmodus-plan.md, Abschnitt 3.4), seit der
