@@ -316,4 +316,5 @@ Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur 
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **KI-Kredit-Anfragen (Chris, 17.12.):** Ablehnen oder Verfall → nächstbestes Angebot, nie wartet ein Spieltag; Stempel `kiKreditAnfrage`, Rückweg `OLY_KI_KREDIT_ANFRAGE=alt`.
 - **Vorstandsgespräch (13.12.):** Stempel `vorstandGespraechRegel`/`vorstandVerhandlung`, Rückweg je `…=alt`.
+- **Kaderpflicht-Geld ist nicht für Gebäude** (23.12., nur neue Spiele): Stempel `kadergeldOhneBau`, Rückweg `OLY_KADERGELD_OHNE_BAU=alt`; `kadergeld-ohne-bau.md`.
 - Sponsor-Topf (Sterne, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg je `OLY_SPONSOR_REGEL|MARKETING|ARENA|MEDAILLEN|FEIER=aus`.

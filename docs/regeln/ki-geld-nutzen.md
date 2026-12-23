@@ -21,3 +21,7 @@ Nur neue Spiele (`ursprung: "neu"`). Rückweg `OLY_KI_GELD=alt`, Notbremse `alt-
 ## Offen
 
 Verkaufserlöse in den Fenstern wieder anlegen und Überschuss nach Fenstern verbauen (eigene Aufgabe).
+
+## Anzeige im Startdraft (23.12.)
+
+`gehalt.gesamt` ist im Startdraft nur der Sperrwert (Vorstandsbetrag + ganze freie Kasse) und wird nie so gezeigt. Office, Budget-Gespräch und die Vereinbarung lesen `lib/finance/draft-kassen-anzeige.ts`: Gehaltstopf = Vorstandsbetrag, Transfertopf = freie Kasse, dazu der Satz, dass Ablösen und Gehälter über dem Sockel (`haltbarFeste`) aus derselben Kasse kommen. Sperren und Buchungen unverändert. Die Draft-Seite selbst zeigt noch den Sperrwert.

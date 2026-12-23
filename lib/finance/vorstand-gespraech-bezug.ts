@@ -6,6 +6,7 @@
  */
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { stufeFuerVertrauen, berechneVorstandBudgetStand, vorstandStufenFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   gespraecheFrei,
@@ -57,7 +58,7 @@ export function gegenleistungInfo(
   art: VorstandZusageArt,
   e: GespraechEinschaetzung | null,
 ): GegenleistungInfo {
-  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const stand = berechneAnzeigeBudgetStand(gameState, teamId);
   const sperre = e?.zusagenVerfuegbar[art] ?? null;
   const basis = { art, titel: ZUSAGE_TEXT_NEU[art].titel, punkte: ZUSAGE_WERT[art][charakter], neu: art === "zusatz" || art === "gespraech" || art === "stufeTiefer" || art === "ruecklageVoll", sperre };
   switch (art) {
@@ -152,7 +153,7 @@ export type BitteKopf = { titel: string; marke: "fin" | "sport" | "kader"; marke
 
 /** Die sechs Bitten fuer den Einstieg: Titel, Marke und Preis-Satz. */
 export function bitteKopf(gameState: GameState, teamId: string, bitte: VorstandBitteArt, charakter: GespraechCharakter): BitteKopf {
-  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const stand = berechneAnzeigeBudgetStand(gameState, teamId);
   const l = lieblingFuerSaison(gameState, teamId);
   const faktor = { antreiber: 0.8, kaufmann: 1, kassenwart: 1.6 }[charakter];
   switch (bitte) {

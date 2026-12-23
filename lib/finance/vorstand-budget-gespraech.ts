@@ -57,6 +57,7 @@ import {
   type GespraechCharakter,
 } from "@/lib/finance/vorstand-gespraech";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -788,8 +789,9 @@ function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden:
       : {}),
     umschichtung: stand.umschichten.aktuell,
     zusagen: gebunden,
-    transferTopf: stand.investition.gesamt,
-    gehaltsTopf: stand.gehalt.gesamt,
+    // Festgehalten wird, was die Seite zeigt (im Startdraft ist `gehalt.gesamt` nur der Sperrwert).
+    transferTopf: anzeigeBudgetStand(gs, stand).investition.gesamt,
+    gehaltsTopf: anzeigeBudgetStand(gs, stand).gehalt.gesamt,
   };
 }
 

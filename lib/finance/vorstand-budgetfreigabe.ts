@@ -40,6 +40,7 @@
 
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { kadergeldOhneBauAktivFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { marktwertUeberschreibung } from "@/lib/marktwert/marktwert-spielstand";
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { startVertrauenNeutralFuer } from "@/lib/resolve/start-vertrauen";
@@ -297,6 +298,8 @@ export type VorstandTopf = {
   grund: string;
   /** BUDGET-HEBEL: was der Investitionstopf fuer Abloesen frei hat (frei minus der noch nicht ausgegebene, an Arena/Gebaeude gebundene Teil). */
   freiAbloese?: number;
+  /** KADERGELD_OHNE_BAU (Stempel `kadergeldOhneBau`): was Arena und Gebaeude ausgeben duerfen, ohne das Extrageld fuer offene Kaderplaetze. Fehlt = `frei`. */
+  freiGebaeude?: number;
   /** GEHALT_PUFFER: Kreditraten und Gebaeudeunterhalt dieser Saison; gehen nur bei Kaeufen mit Abloese ab (`abloeseGrenze`). */
   pufferFixkosten?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
@@ -1023,6 +1026,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const umschichtWirkungGehalt = gehaltFrei - gehaltFreiVorUmschicht;
   const kpAbloese = fest ? Math.max(0, fest.transfer - transferGesamt) : Math.max(0, zuschlag.abloese - basisFreiAbloese);
   const kpGehalt = fest ? Math.max(0, fest.gehalt - gehaltGesamt) : Math.max(0, zuschlag.gehalt - basisFreiGehalt);
+  // KADERGELD_OHNE_BAU: fuer Gebaeude zaehlt der freie Topf OHNE das Extrageld fuer offene Kaderplaetze (vor dem Aufschlag festgehalten, beim festen Draft-Budget abgezogen).
+  const freiOhneKadergeld = fest && !draftPuffer ? Math.max(0, transferFrei - kpAbloese) : transferFrei;
   if (kpAbloese > 0.004) {
     if (!fest) transferFrei = Math.min(cash, transferFrei + kpAbloese);
     transferGesamt += kpAbloese;
@@ -1097,6 +1102,8 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       ausgegeben: r2(ausgegebenTransfer),
       frei: r2(transferFrei),
       freiAbloese: r2(freiAbloese),
+      // An Arena/Gebaeude gebundenes Geld bleibt auch dann baubar, wenn der Topf ohne Kadergeld kleiner ist.
+      ...(kadergeldOhneBauAktivFuer(gameState) && Math.max(freiOhneKadergeld, gebundenOffen) < transferFrei - 0.004 ? { freiGebaeude: r2(Math.max(freiOhneKadergeld, gebundenOffen)) } : {}),
       ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
@@ -1408,7 +1415,7 @@ export function pruefeGebaeudeGegenVorstandFreigabe(
 export function gebaeudeVomVorstandFreigegeben(stand: VorstandBudgetStand, kosten: number): boolean {
   if (!stand.gedeckelt || !(kosten > 0)) return true;
   if (stand.stufe === "sparauflage" && !stand.alleAufEineKarte.aktiv) return false;
-  return kosten <= stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9;
+  return kosten <= (stand.investition.freiGebaeude ?? stand.investition.frei) + (stand.bau?.nutzbar ?? 0) + 1e-9;
 }
 
 export function pruefeGebaeudeGegenStand(
@@ -1422,7 +1429,7 @@ export function pruefeGebaeudeGegenStand(
     return { ok: false, reason: "vorstand_gebaeude_sparauflage", stand };
   }
   // BAUFREIGABE: Gebaeude und Arena duerfen zusaetzlich zum Topf die nutzbare Baufreigabe ausgeben (`stand.bau`).
-  if (kosten > stand.investition.frei + (stand.bau?.nutzbar ?? 0) + 1e-9) {
+  if (kosten > (stand.investition.freiGebaeude ?? stand.investition.frei) + (stand.bau?.nutzbar ?? 0) + 1e-9) {
     zaehleSperre("gebaeude", teamId);
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }

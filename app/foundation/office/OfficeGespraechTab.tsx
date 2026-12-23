@@ -13,7 +13,8 @@ import { BcIcon, BcPanel } from "@/components/foundation/broadcast";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import type { OfficeModell } from "@/lib/finance/office-modell";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
-import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   beurteileGespraech,
   BITTE_TEXT,
@@ -99,7 +100,7 @@ export function OfficeGespraechTab({
     const quelle = offen ? { bitte: offen.bitte, betrag: offen.betrag, zielId: offen.zielId, zusagen: [...offen.zusagen, ...offen.vorschlag] } : antrag && e && !e.sperre && e.urteil !== "ablehnung" ? { ...antrag, zusagen: [...antrag.zusagen, ...e.vorschlag] } : null;
     if (!quelle) return null;
     const r = stelleGespraechAntrag(offen ? { ...gameState, seasonState: { ...gameState.seasonState, vorstandGespraeche: { ...(gameState.seasonState.vorstandGespraeche ?? {}), [m.teamId]: { ...g, offen: null, genutzt: Math.max(0, g.genutzt - 1) } } } } : gameState, m.teamId, quelle);
-    return r.ausgang === "zustimmung" ? berechneVorstandBudgetStand(r.gameState, m.teamId) : null;
+    return r.ausgang === "zustimmung" ? berechneAnzeigeBudgetStand(r.gameState, m.teamId) : null;
   }, [gameState, m.teamId, offen, antrag, e, g]);
 
   const s = m.stand;
