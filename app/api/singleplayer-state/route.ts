@@ -482,7 +482,12 @@ export async function PUT(request: Request) {
     schreibBesitzer,
     erstellerId,
   );
-  const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);
+  // Die Marke der KI-Einkaufsrunde zur Saisonmitte schreibt nur der Server: ein veralteter Stand im Browser darf sie nicht wieder auf „offen“ setzen.
+  const normalisiert = withNormalizedLocalTeamSettings(rehydratedGameState);
+  const nextGameState = {
+    ...normalisiert,
+    seasonState: { ...normalisiert.seasonState, kiMittelRunde: existing.gameState.seasonState.kiMittelRunde },
+  };
   const preparedGameState = body.materializeSeasonDerivations
     ? withPersistedSeasonDerivations(nextGameState)
     : body.skipMaterializeIfUnchanged === false

@@ -313,6 +313,24 @@ export type AiPreseasonAutomationRunRecord = {
   fenster?: "mitte";
 };
 
+/** Abschnitte der KI-Einkaufsrunde zur Saisonmitte, die nach einem Neustart nicht noch einmal laufen (`lib/ai/ki-mittelrunde.ts`). */
+export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde" | "abschluss";
+
+/** Stand der KI-Einkaufsrunde zur Saisonmitte im Spielstand: ueberlebt einen Server-Neustart mitten im Lauf. */
+export type KiMittelRunde = {
+  seasonId: string;
+  status: "offen" | "fertig";
+  /** ISO-Zeit, ab der die Runde offen ist (Spieltagsabschluss). */
+  seit: string;
+  /** Wie oft die Runde begonnen wurde. */
+  versuche: number;
+  fertigePhasen: KiMittelRundenPhase[];
+  kaeufe: number;
+  verkaeufe: number;
+  /** Nach zu vielen gescheiterten Anlaeufen nicht mehr versucht. */
+  aufgegeben?: boolean;
+};
+
 export type PlayerMoraleVisibleMood = "angry" | "unhappy" | "neutral" | "happy" | "excellent";
 
 export type PlayerMoraleContractIntent =
@@ -5343,6 +5361,8 @@ export type SeasonState = {
   teamControlSettings?: Record<string, TeamControlSettings>;
   teamStrategyProfiles?: Record<string, TeamStrategyProfile>;
   aiPreseasonAutomationRuns?: Record<string, AiPreseasonAutomationRunRecord>;
+  /** KI-Einkaufsrunde zur Saisonmitte, offen oder fertig. Schreibt nur der Server. */
+  kiMittelRunde?: KiMittelRunde;
   teamFacilities?: Record<string, TeamFacilityCollection>;
   /**
    * GELIEHENE GEBÄUDE aus laufenden Sponsorvertraegen, je Team. Sie liegen NEBEN dem eigenen

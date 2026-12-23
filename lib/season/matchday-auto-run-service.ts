@@ -1,3 +1,5 @@
+import { KI_MITTELRUNDE_LAEUFT, MAX_VERSUCHE } from "@/lib/ai/ki-mittelrunde";
+import { holeMittelRundeNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { applyAiLegacyLineupBatchLocally, buildAiLegacyLineupPreviewWithModifiers } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { type GameState, type LineupDraftModifiers, type TeamControlMode } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, isAiLineupBatchApplyEnabled } from "@/lib/foundation/team-control-settings";
@@ -597,6 +599,21 @@ async function runLocalMatchdayAutoRunEinmal(
   }
 
   const save = resolveLocalSave(persistence, params.saveId);
+  // KI-EINKAUFSRUNDE ZUR SAISONMITTE OFFEN: erst fertig, dann werten -- sonst schloesse das Fenster ueber einem halben Stand. Liegengeblieben
+  // (Neustart) wird sie hier nachgeholt. Skripte (`inline`) warten; der HTTP-Weg antwortet sofort und die Oberflaeche fragt nach.
+  if (!dryRun) {
+    for (let anlauf = 0; anlauf <= MAX_VERSUCHE; anlauf += 1) {
+      const offen = await holeMittelRundeNach({ saveId: save.saveId, persistence, logPrefix: "[matchday-auto-run]" });
+      if (!offen) break;
+      if ((params.options?.arenaModus ?? "inline") !== "inline" || anlauf === MAX_VERSUCHE) {
+        result.ok = false;
+        result.status = "blocked";
+        result.blockingReasons.push(KI_MITTELRUNDE_LAEUFT);
+        return result;
+      }
+      await offen.lauf;
+    }
+  }
   const scope = {
     saveId: save.saveId,
     seasonId: params.seasonId,
