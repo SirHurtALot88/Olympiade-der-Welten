@@ -40,6 +40,7 @@ import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -138,7 +139,7 @@ export default function KaderAnsichten(props: Props) {
     () => (verkaufteIds.size === 0 ? props.rosterRows : props.rosterRows.filter((r) => !verkaufteIds.has(r.activePlayerId))),
     [props.rosterRows, verkaufteIds],
   );
-  const [wahl, setWahl] = useState<string | null>(null);
+  const [wahl, setWahl] = useSeitenStand<string | null>("tm:verkaufWahl", null);
   const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);

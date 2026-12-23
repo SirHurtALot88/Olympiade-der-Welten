@@ -94,6 +94,8 @@ import { tastenBereich, tastenListe, tastenReiter } from "@/lib/foundation/tasta
 import { bisEinschlText, laufzeitAuswahlText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { leseUnterzustand, useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -349,7 +351,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       window.clearTimeout(t);
     };
   }, []);
-  const [ansicht, setAnsicht] = useState<Ansicht>("markt");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", "markt");
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
   const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");
@@ -368,7 +370,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // Fit-Schwelle „Fit > X“ (Chris 21.11.): kombinierbar mit dem Schalter; `FIT_AUS` (-1) = aus.
   const [fitMin, setFitMin] = useGemerkterFilter<number>(fk("fitMin"), FIT_AUS);
   const [filter, setFilter] = useGemerkterFilter<WeitereFilter>(fk("weitere"), LEERE_FILTER);
-  const [weitereOffen, setWeitereOffen] = useState(false);
+  const [weitereOffen, setWeitereOffen] = useSeitenStand("tm:weitereOffen", false);
   const vorschau = usePortraetVorschau();
   const [sortierung, setSortierung] = useGemerkterFilter<SortKey>(fk("sortierung"), "eignung");
   // Chris 19.11.: Spaltenköpfe sortieren wieder; ein zweiter Klick auf dieselbe Spalte dreht die Richtung um.
@@ -382,9 +384,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     setBlatt(0);
   };
   const kopfPfeil = (k: SortKey) => (sortierung === k ? ((sortierung === "abloese" || sortierung === "schnaeppchen" || sortierung === "gehalt" || sortierung === "alter" || sortierung === "name" || sortierung === "team") !== umgekehrt ? " ▲" : " ▼") : "");
-  const [blatt, setBlatt] = useState(0);
-  const [fokusId, setFokusId] = useState<string | null>(props.initialPlayerId ?? null);
-  const [pins, setPins] = useState<string[]>([]);
+  const [blatt, setBlatt] = useSeitenStand("tm:blatt", 0);
+  const [fokusId, setFokusId] = useSeitenStand<string | null>("tm:fokus", props.initialPlayerId ?? null);
+  const [pins, setPins] = useSeitenStand<string[]>("tm:pins", []);
   const [dialog, setDialog] = useState<null | { art: "kauf" | "vergleich" | "verl"; id?: string }>(null);
   const [neuLaden, setNeuLaden] = useState(0);
   const [hinweis, setHinweis] = useState<string | null>(null);
@@ -562,7 +564,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   }
   /** Klickregel (UX 19.11.): 1. Klick wählt aus, Klick auf das Ausgewählte öffnet das Profil; der Name tut beides. */
   // Chris 19.11.: das große Profil wie im Draft statt der schmalen Seitenleiste.
-  const [profilId, setProfilId] = useState<string | null>(null);
+  // Das Profil-Blatt ist ein eigener Schritt: Zurück (Browser, Maustaste, Tastatur) schließt es, statt den Markt zu verlassen (Chris 22.12.).
+  const [profilId, setProfilId] = useState<string | null>(() => leseUnterzustand<string | null>("tmProfil") ?? null);
+  useHistorienUnterzustand("tmProfil", profilId, setProfilId, { leer: null });
   function profilOeffnen(id: string) {
     if (props.profilHost) setProfilId(id);
     else props.onOpenPlayerDetails?.({ playerId: id });

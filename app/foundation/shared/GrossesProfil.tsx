@@ -132,7 +132,13 @@ export function GrossesProfil({
 
   useEffect(() => {
     function beiTaste(e: KeyboardEvent) {
-      if (e.key === "Escape") onZu();
+      // Rücktaste wie Escape (Chris 22.12.): über dem offenen Blatt greift die Zurück-Taste der Shell nicht. In Eingabefeldern bleibt sie Löschen.
+      const ziel = e.target;
+      const tippt = ziel instanceof HTMLElement && (ziel.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName));
+      if (e.key === "Escape" || (e.key === "Backspace" && !tippt)) {
+        e.preventDefault();
+        onZu();
+      }
     }
     window.addEventListener("keydown", beiTaste);
     return () => window.removeEventListener("keydown", beiTaste);
