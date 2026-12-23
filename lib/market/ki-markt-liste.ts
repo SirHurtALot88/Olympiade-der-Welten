@@ -11,7 +11,7 @@ import { entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { marktwertFuer, preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
-import { abloeseFuer, KI_LISTE_GELDNOT_AB, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
+import { abloeseFuer, inGeldnot, KI_LISTE_GELDNOT_AB, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { auslandDirektkaufMoeglich, istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { gmVerkaufslust, listenKaderFrei, listenKaderZiel } from "@/lib/market/ki-markt-annahme";
 import { TRANSFERLISTE_KERN, alleTransferlisten, steuertKiTeam, transferlisteAktiv, type TransferlisteEintrag, type TransferlisteGrund } from "@/lib/market/transferliste";
@@ -254,7 +254,7 @@ function preisVorstellung(gameState: GameState, teamId: string, activePlayerId: 
   if (anteil == null || !spieler) return null;
   const sicht = istAuslandKlubId(teamId) ? sichtFuerVerein(gameState, teamId) : gameState;
   const platz = sicht.rosters.find((r) => r.id === activePlayerId);
-  const vw = platz ? abloeseFuer(sicht, spieler, platz, { ohneStempel: true, ...(geldnot ? {} : { abgabedruck: 0 }) })?.richtpreis : null;
+  const vw = platz ? abloeseFuer(sicht, spieler, platz, { ohneStempel: true, ...(geldnot || inGeldnot(sicht, teamId) ? {} : { abgabedruck: 0 }) })?.richtpreis : null;
   return vw != null && vw > 0 ? r1(vw * anteil) : null;
 }
 
