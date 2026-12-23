@@ -693,6 +693,8 @@ services:
       OLY_STARTPLATZ_LIGA: ${OLY_STARTPLATZ_LIGA:-}
       # kadergeld-ohne-bau (lib/resolve/kadergeld-ohne-bau.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KADERGELD_OHNE_BAU: ${OLY_KADERGELD_OHNE_BAU:-}
+      # ki-scout-ziel (lib/resolve/ki-scout-ziel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_SCOUT_ZIEL: ${OLY_KI_SCOUT_ZIEL:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

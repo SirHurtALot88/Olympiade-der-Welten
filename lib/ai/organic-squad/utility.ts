@@ -536,7 +536,8 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     themeFitValue +
     compositionValue +
     // GELDVERLEIHER: Vermarktbarkeit zaehlt fuer die Cash Creators beim Kauf mit (`lib/ai/werbe-wahl.ts`), sonst fehlt das Feld.
-    (player.werbeBonus ?? 0)
+    (player.werbeBonus ?? 0) +
+    (player.bekanntBonus ?? 0)
   );
 }
 
