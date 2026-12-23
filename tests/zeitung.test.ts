@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ausgabeArt } from "@/lib/zeitung/ausgabe";
 import { fassungsWahl } from "@/lib/zeitung/baustein";
 import { disziplin, klartext, klubSatz, satz, spieltagen } from "@/lib/zeitung/sprache";
 
@@ -29,5 +30,12 @@ describe("Arenabote: Abwechslung", () => {
   it("schreibt I Spy ohne Artikel und den Eiskunstlauf maennlich", () => {
     expect(disziplin("i-spy", "I Spy").im).toBe("in I Spy");
     expect(disziplin("eiskunstlauf", "Eiskunst")).toMatchObject({ das: "den Eiskunstlauf", im: "im Eiskunstlauf", name: "Eiskunstlauf" });
+  });
+});
+
+describe("Arenabote: Sonderausgaben", () => {
+  it("erscheint nach der Haelfte der Spieltage und nach dem letzten", () => {
+    const saison = { halbzeit: 10, letzterSpieltag: 20 };
+    expect([1, 9, 10, 11, 19, 20].map((nr) => ausgabeArt(saison, nr))).toEqual(["normal", "normal", "halbzeit", "normal", "normal", "saisonende"]);
   });
 });

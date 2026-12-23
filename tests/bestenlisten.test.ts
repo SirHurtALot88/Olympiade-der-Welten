@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundation/medaillen-punkte";
 import { baueSpielerBestenliste } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { baueTeamBestenliste, summiereTeam } from "@/lib/foundation/bestenlisten/team-modell";
+import { mitRang, type BlRekordZeile } from "@/lib/foundation/bestenlisten/rekorde-modell";
 
 describe("Medaillenpunkte Spieler", () => {
   it("zählt jeden Einsatz einmal, in seiner besten Stufe", () => {
@@ -141,5 +142,21 @@ describe("Saisonarchiv nach erneutem Laden", () => {
     expect(archivNachNeuladen({ key: "a", gemerkt, seasonSnapshots: snapshots })).toBeNull();
     expect(archivNachNeuladen({ key: "b", gemerkt, seasonSnapshots: [] })).toBeNull();
     expect(archivNachNeuladen({ key: "a", gemerkt: null, seasonSnapshots: [] })).toBeNull();
+  });
+});
+
+describe("Rekorde: Gleichstände", () => {
+  const zeile = (name: string, wert: number, anzeige: string): BlRekordZeile => ({ key: name, playerId: null, teamId: null, name, zusatz: "", wert, anzeige });
+
+  it("gibt gleichen Werten denselben Rang und zählt danach weiter", () => {
+    const liste = mitRang([zeile("a", 5, "5,0 PP"), zeile("b", 4.8, "4,8 PP"), zeile("c", 4.8, "4,8 PP"), zeile("d", 4, "4,0 PP")]);
+    expect(liste.map((x) => x.rang)).toEqual([1, 2, 2, 4]);
+    expect(liste.map((x) => x.anzeige)).toEqual(["5,0 PP", "4,8 PP", "4,8 PP", "4,0 PP"]);
+  });
+
+  it("zeigt eine Nachkommastelle mehr, wenn verschiedene Werte gleich aussehen", () => {
+    const liste = mitRang([zeile("a", 4.83, "4,8 PP"), zeile("b", 4.81, "4,8 PP"), zeile("c", 4.78, "4,8 PP")]);
+    expect(liste.map((x) => x.rang)).toEqual([1, 2, 3]);
+    expect(liste.map((x) => x.anzeige)).toEqual(["4,83 PP", "4,81 PP", "4,78 PP"]);
   });
 });

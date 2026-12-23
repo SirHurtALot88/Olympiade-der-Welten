@@ -134,7 +134,7 @@ function pruefeGezeigtGleichGebucht(disc: "hockey" | "football", p: Probe) {
     for (const t of tw) expect(t.kern).toBe(String(t.roh.saves));
     // Schuesse aufs Tor (Teamfeld) sind mindestens so viele wie Tore der Seite.
     for (const s of [0, 1]) expect(zahl(p.gezeigt.stat[s])).toBeGreaterThanOrEqual(p.gebucht.stand[s]);
-    expect(p.gezeigt.zusatz === "" || /^PP [A-Z-]+ \d+:\d\d( · 5v3)?$/.test(p.gezeigt.zusatz || "")).toBe(true);
+    expect(p.gezeigt.zusatz === "" || /^Überzahl [A-Z-]+ \d+:\d\d( · 5 gegen 3)?$/.test(p.gezeigt.zusatz || "")).toBe(true);
     for (const t of p.gezeigt.bank) if (t) expect(t).toMatch(/^BANK \d+:\d\d$/);
     const tore = p.gezeigt.verlauf.filter((r) => r.art === "treffer");
     if (tore.length) expect(tore[tore.length - 1].stand).toBe(`${a}:${b}`);

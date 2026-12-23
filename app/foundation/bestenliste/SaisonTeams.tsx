@@ -133,7 +133,7 @@ export default function SaisonTeams({ zeilen, disziplinen, zweiLigen, ownTeamId,
   return (
     <>
       <section className="bl-kacheln">
-        <Kachel titel={`Saison ${saisonNr} · läuft`} voll wert={<>{gespielt} <small>von {spieltageGesamt} Spieltagen</small></>} unter={`${zeilen.length} Teams`} />
+        <Kachel titel={`Saison ${saisonNr} · ${gespielt >= spieltageGesamt ? "abgeschlossen" : "läuft"}`} voll wert={<>{gespielt} <small>von {spieltageGesamt} Spieltagen</small></>} unter={`${zeilen.length} Teams`} />
         <Kachel titel={`Tabellenführer${ligaName}`} bild={wappen(fuehrend)} wert={fuehrend ? <>{z(fuehrend.saison.punkte, 0)} <small>Pkt.</small></> : "–"} unter={fuehrend ? <em>{fuehrend.team.name}</em> : null} inhalt={top6(spitze, "Tabellenpunkte", (x) => z(x.saison.punkte, 0))} />
         <Kachel titel={`Meiste Siege${ligaName}`} bild={wappen(sieger)} wert={sieger ? z(siege(sieger), 0) : "–"} unter={sieger ? <em>{sieger.team.name}</em> : null} inhalt={top6(nachSiegen, "Siege", (x) => z(siege(x), 0), "3-Punkte- und 2-Punkte-Siege zusammen.")} />
         <Kachel titel="Meiste Player Points" bild={wappen(pp)} wert={pp ? z(pp.saison.pp) : "–"} unter={pp ? <em>{pp.team.name}</em> : null} inhalt={top6(nachPp, "Meiste Player Points", (x) => z(x.saison.pp), "Beide Ligen.")} />

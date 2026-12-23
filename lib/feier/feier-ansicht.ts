@@ -27,6 +27,7 @@ import { isSeasonComplete } from "@/lib/season/season-completion-state";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { getLeagueLevel, platzGewinn, leagueTierForLevel, vorsaisonId, buildLeagueTierReconstruction } from "@/lib/season/league-history";
 import { isLeagueSplitActive, ligaGroesseFuer } from "@/lib/season/league-split";
+import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 
 export type RueckblickZeile = {
   teamId: string;
@@ -194,8 +195,8 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
     const standing = gameState.seasonState.standings?.[team.teamId] ?? null;
     const liga = getLeagueLevel(ligaDerSaisonVon(gameState, team.teamId)) ?? 1;
     const rank = standing?.rank ?? null;
-    // Der Startplatz stammt aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
-    const startLiga = getLeagueLevel(vorigeLiga(vorsaisonId(seasonId), team.teamId)) ?? liga;
+    // Ohne die Regel `startplatzLiga` stammt der Startplatz aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
+    const startLiga = (startplatzLigaAktivFuer(gameState) ? null : getLeagueLevel(vorigeLiga(vorsaisonId(seasonId), team.teamId))) ?? liga;
     const regel = geteilt ? tabellenRegel(liga, rank, ligaGroesseFuer(gameState), { teamId: team.teamId, duelle: playoff }) : { aufstieg: false, abstieg: false };
     const bereich = ledger.teamSummariesByTeamId.get(team.teamId)?.pointsByArea ?? null;
     const kader = gameState.rosters.filter((r) => r.teamId === team.teamId);
@@ -256,7 +257,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
     const eintrag = historie.find((e) => e.seasonId === aktuell && (e.erinnerungsfotos?.length ?? 0) > 0) ?? null;
     const label = getCanonicalSeasonLabel({ seasonId: aktuell, seasonName: gameState.season.name });
     if (eintrag) {
-      const saison = baueHistorieSaisons(historie, 99).find((s) => s.seasonId === aktuell);
+      const saison = baueHistorieSaisons(historie, 99, { startplatzInEigenerLiga: startplatzLigaAktivFuer(gameState) }).find((s) => s.seasonId === aktuell);
       if (saison) {
         return {
           seasonId: aktuell, nr: saisonNummer(aktuell), label, quelle: "archiv", fotos: eintrag.erinnerungsfotos ?? [],
@@ -274,7 +275,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
 
   const juengste = [...historie].reverse().find((e) => (e.erinnerungsfotos?.length ?? 0) > 0) ?? null;
   if (!juengste) return null;
-  const saison = baueHistorieSaisons(historie, 99).find((s) => s.seasonId === juengste.seasonId);
+  const saison = baueHistorieSaisons(historie, 99, { startplatzInEigenerLiga: startplatzLigaAktivFuer(gameState) }).find((s) => s.seasonId === juengste.seasonId);
   if (!saison) return null;
   return {
     seasonId: juengste.seasonId,

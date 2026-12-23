@@ -22,6 +22,7 @@ import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { BcPanel, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand, draftKasseAus, draftKasseSatz } from "@/lib/finance/draft-kassen-anzeige";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
@@ -182,8 +183,10 @@ export default function TeamVertraege({
     );
   };
 
-  const budget = useMemo(() => (eigenesTeam ? berechneVorstandBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
+  // Anzeige-Stand: im Startdraft ohne den Sperrwert im Gehaltstopf (draft-kassen-anzeige).
+  const budget = useMemo(() => (eigenesTeam ? berechneAnzeigeBudgetStand(gameState, team.teamId) : null), [eigenesTeam, gameState, team.teamId]);
   const gehalt = budget ? gehaltsgeldAusStand(budget, pflichtKaderFuer(gameState)) : null;
+  const draftKasse = budget ? draftKasseAus(gameState, budget) : null;
   const formMix = useMemo(() => {
     const zaehler = new Map<string, number>();
     for (const e of gameState.rosters.filter((r) => r.teamId === team.teamId)) {
@@ -441,7 +444,7 @@ export default function TeamVertraege({
               </div>
               <small className="tsv-bn" title={gehalt?.erklaerung ?? undefined}>
                 Gebunden {de(budget.gehalt.ausgegeben)} von {de(gehalt?.budget ?? budget.gehalt.gesamt)} C je Saison, das sind {de(gehaltJeSpieltag(budget.gehalt.ausgegeben) ?? 0, 2)} C je Spieltag.
-                {gehalt?.gedeckelt ? ` Frei für den nächsten Kauf: ${de(gehalt.frei)} C.` : ""}
+                {draftKasse ? ` ${draftKasseSatz(draftKasse, (v) => `${de(v)} C`)}` : gehalt?.gedeckelt ? ` Frei für den nächsten Kauf: ${de(gehalt.frei)} C.` : ""}
               </small>
               <div className="tsv-bz">
                 <span>Vertragsmix</span>

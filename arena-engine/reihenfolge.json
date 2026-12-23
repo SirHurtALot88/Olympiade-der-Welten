@@ -691,6 +691,24 @@
       "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-13-schach-iso-saal.js",
+      "anker": "  // <hash-aus> SCHACH ISO-SAAL",
+      "davor": 0,
+      "disziplinen": [
+        "speed-schach"
+      ],
+      "inhalt": "Speed-Schach: isometrischer Schachsaal (Tische, Iso-Brett, Steine, Uhr, Spielerfiguren, Kamera, Brett-Tafeln); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-14-eiskunstlauf-iso.js",
+      "anker": "  // <hash-aus> EISKUNSTLAUF ISO",
+      "davor": 0,
+      "disziplinen": [
+        "eiskunstlauf"
+      ],
+      "inhalt": "Eiskunstlauf Basisfassung auf der gemalten Iso-Buehne (22.12.): Eishalle, Publikum, Kampfgericht, Kiss-and-Cry, Figuren mit Sprung/Pirouette/Sturz, Kamera, Tafeln. Nur Anzeige (hash-aus), Rueckweg ?eisiso=0."
+    },
+    {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
       "davor": 0,
@@ -779,6 +797,15 @@
         "battlefield"
       ],
       "inhalt": "Battlefield-Pod in der Raute (hash-aus, nur Darstellung, Standard; Rueckweg ?bfAnsicht=alt): Feld mit vier Lagern und fuenf Orten, Figuren, Besitz-Ringe, Fahnen, Schilder"
+    },
+    {
+      "datei": "61-23-minidm-iso.js",
+      "anker": "  // <hash-aus> MINI-DM ISO (22.12., 61-23)",
+      "davor": 0,
+      "disziplinen": [
+        "mini-dm"
+      ],
+      "inhalt": "Mini-DM in der Raute (hash-aus, nur Darstellung, Standard; ?mdAnsicht=alt): die Grube mit Publikum und Gitter, Figuren, Schlaege, Geschosse, Schutz, K.o., Schilder"
     },
     {
       "datei": "61-01-kern-boden-kulisse-ton.js",
@@ -902,6 +929,24 @@
         "football"
       ],
       "inhalt": "Football Iso (22.12., hash-aus): Stadion, Feld, Linien, Torpfosten, Ball, Schiedsrichter auf der Feld-Iso-Buehne"
+    },
+    {
+      "datei": "61-32-basketball-iso.js",
+      "anker": "  // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball Iso (22.12., hash-aus): Halle, Parkett, Zuschauer, Koerbe, Ball, Aktionen auf der Feld-Iso-Buehne"
+    },
+    {
+      "datei": "61-32-hockey-iso.js",
+      "anker": "  // <hash-aus> HOCKEY ISO (22.12.): Hockey-Feldspiel auf der Feld-Iso-Buehne (61-30) nach Mockup hockey-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "hockey"
+      ],
+      "inhalt": "Hockey Iso (22.12., hash-aus): Halle, Eis, Bande, Tore, Strafbank, Puck, Aktionen auf der Feld-Iso-Buehne; Lesesonde hockeyIsoStand"
     },
     {
       "datei": "62-01-bahn-art-kopf.js",
@@ -1141,12 +1186,20 @@
       "disziplinen": ["climbing"],
       "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
+    {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
       "davor": 0,
       "disziplinen": ["bahn"],
       "inhalt": "zeichneSpurt (Zeichnen aller Bahn-Disziplinen; Requisiten, Tafeln und Leisten je Disziplin in den EIGEN-Modulen), Streckenband"
+    },
+    {
+      "datei": "65-03-spurt-iso.js",
+      "anker": "  // <hash-aus> SPURT ISO (22.12.)",
+      "davor": 0,
+      "disziplinen": ["spurt"],
+      "inhalt": "Spurt: Huerdenlauf auf der isometrischen Bahn (spiIsoAn/spiZeichnen), reine Anzeige hinter dem Schalter spurtAnsicht"
     },
     {
       "datei": "70-01-ui-effekte-zeit-livestand.js",

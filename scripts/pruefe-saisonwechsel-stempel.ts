@@ -150,6 +150,7 @@ import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
 import { gebaeudeUeberschussFuer } from "@/lib/resolve/gebaeude-ueberschuss";
 import { gebaeudeArtenFuer } from "@/lib/resolve/gebaeude-arten";
@@ -237,6 +238,7 @@ import { vorstandGehaltBasisFuer } from "@/lib/resolve/vorstand-gehalt-basis";
 import { eigeneSponsorenFuer } from "@/lib/resolve/eigene-sponsoren";
 import { sponsorOhneRangFuer } from "@/lib/resolve/sponsor-ohne-rang";
 import { sponsorScheinZielFuer } from "@/lib/resolve/sponsor-schein-ziel";
+import { startplatzLigaFuer } from "@/lib/resolve/startplatz-liga";
 import { startZieleFuer } from "@/lib/resolve/start-ziele";
 import { marktwertModellFuer } from "@/lib/resolve/marktwert-modell";
 import { marktwertAufschlagFuer } from "@/lib/resolve/marktwert-aufschlag";
@@ -470,9 +472,11 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
+    z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),
     z("sponsorOhneRang", "sponsorOhneRang", sponsorOhneRangFuer(gs, md)),
     z("sponsorScheinZiel", "sponsorScheinZiel", sponsorScheinZielFuer(gs, md)),
+    z("startplatzLiga", "startplatzLiga", startplatzLigaFuer(gs, md)),
     z("startZiele", "startZiele", startZieleFuer(gs, md)),
     z("vorstandGehaltBasis", "vorstandGehaltBasis", vorstandGehaltBasisFuer(gs, md)),
     z("auslandGehaltWelt", "auslandGehaltWelt", auslandGehaltWeltFuer(gs, md)),

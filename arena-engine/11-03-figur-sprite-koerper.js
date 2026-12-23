@@ -717,7 +717,7 @@
       // Schlaeger, der an der falschen Stelle haengt, faellt sofort auf; ein kleiner
       // Knoechel-Akzent ein paar Pixel daneben nicht) — Genauigkeit auf Kosten von 65
       // Einzelmessungen waere hier unverhaeltnismaessig. Rein kosmetisch, kein `rr()`.
-      if(feldspiel&&istEis()&&!u.down){
+      if(feldspiel&&istEis()&&!u.down&&!u.vizOhneKufe){
         const propV=DISZIPLIN_PROP.eiskunstlauf;
         const fpV=propV.fuss[r0]||propV.fuss[2];
         propV.zeichne(ctx,x-32*Z+fpV.x*Z,y-46*Z+fpV.y*Z,Z,r0,u.vizPhase,eiskunstlaufKostuemfarbe(u));
@@ -1534,7 +1534,7 @@
     // ebenfalls `true`, weil zeichneDuett() denselben erzwungenen Aufruf wie zeichneHeben()
     // nutzt (s. Kommentar am Hantel-Block oben); istEis() prueft zusaetzlich istBuehne(disc)/
     // buehneDisc, nicht nur diesen Parameter.
-    if(feldspiel&&istEis()&&!u.down){
+    if(feldspiel&&istEis()&&!u.down&&!u.vizOhneKufe){
       const prop=DISZIPLIN_PROP.eiskunstlauf;
       const fp=prop.fuss[r]||prop.fuss[2];
       prop.zeichne(ctx,x-32*Z+fp.x*Z,y-46*Z+fp.y*Z,Z,r,u.vizPhase,eiskunstlaufKostuemfarbe(u));

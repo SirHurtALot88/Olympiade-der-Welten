@@ -882,6 +882,9 @@
     canyonKamera:(modus,id)=>modus===undefined?{...canyonKam}:canyonKamSetzen(modus,id),
     // Was das Canyon-HUD zeigt und was gebucht ist (tests/hud-system-climbing.test.ts).
     canyonHudProbe:()=>canyonHudProbe(),
+    // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
+    climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
+    // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;
       return {rennT, laeufer:LAEUFER.map(u=>{ const K=CANYON.K.get(u.id), p=canyonSicht(K,0);

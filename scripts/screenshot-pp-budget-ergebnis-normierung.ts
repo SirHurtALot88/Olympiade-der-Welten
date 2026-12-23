@@ -183,15 +183,9 @@ async function main() {
     leadersUrl.searchParams.set("saveId", saveId);
     await page.goto(leadersUrl.toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
     await dismissSeasonBriefingIfOpen(page, 30_000);
-    await page.getByTestId("foundation-league-leaders").waitFor({ state: "visible", timeout: 90_000 }).catch(() => undefined);
+    await page.getByTestId("bestenliste").waitFor({ state: "visible", timeout: 90_000 }).catch(() => undefined);
     await page.waitForTimeout(1000);
     await page.screenshot({ path: path.join(OUTPUT_DIR, "03-liga-leaders.png"), fullPage: false });
-    const ppsCard = page.getByTestId("league-leaders-card-pps");
-    if (await ppsCard.isVisible().catch(() => false)) {
-      await ppsCard.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(400);
-      await ppsCard.screenshot({ path: path.join(OUTPUT_DIR, "04-liga-leaders-pps-card.png") });
-    }
 
     console.log(
       `[screenshot] fertig -- Save ${saveId}, Team ${teamId}, ${matchdaysGespielt} Spieltage gespielt. ` +

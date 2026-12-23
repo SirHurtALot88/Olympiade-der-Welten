@@ -62,11 +62,13 @@ describe("Zeitfahren Iso · Laufrichtung der Figuren", () => {
     expect(f).not.toMatch(/\bu\.vizBlick8\s*=(?!=)/);
   });
 
-  it("nur das Iso-Zeitfahren setzt vizBlick8; alle anderen Zeichenwege bleiben bei ihrer Richtung", () => {
+  it("nur die Iso-Wege setzen vizBlick8; alle anderen Zeichenwege bleiben bei ihrer Richtung", () => {
     const treffer = MOTOR.match(/[ ,{]vizBlick8:/g) || [];
-    // drei erlaubte Stellen: die Laeufer (zfBlick) und die Geist-Figur der Zeitfahr-Anzeige (61-09, Blickfeld bl.k, #2251),
-    // dazu die Grosse Staffel (84-03, eigene Figurenzeichnung mit eigenem Blickfeld, #2501); Takeshi (61-15) weist `u.vizBlick8=` zu und zaehlt hier nicht
-    expect(treffer.length).toBe(3);
+    // vier erlaubte Stellen: die Laeufer (zfBlick) und die Geist-Figur der Zeitfahr-Anzeige (61-09, Blickfeld bl.k, #2251),
+    // dazu die Grosse Staffel (84-03, eigene Figurenzeichnung mit eigenem Blickfeld, #2501); Takeshi (61-15) weist `u.vizBlick8=` zu und zaehlt hier nicht.
+    // Vierte Stelle: Spurt Iso (65-03, 22.12.), die Bahn laeuft im Bild nach Suedosten, also fest Sektor 1.
+    expect(treffer.length).toBe(4);
+    expect(MOTOR).toContain("vizBlick:3,vizBlick8:1,");
     expect(MOTOR).toContain("vizAniPhase:null,vizBlick8:-1,vizArt:null,vizArtProg:0");
     expect(MOTOR).toContain("vizBlick8:zfBlick?zfBlick.k:undefined");
     expect(MOTOR).toContain("vizBlick:bl.r4,vizBlick8:bl.k,vizAniPhase:fok.vizSchritt");

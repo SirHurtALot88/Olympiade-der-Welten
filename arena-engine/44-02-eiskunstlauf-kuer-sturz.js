@@ -755,14 +755,16 @@
     // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
     // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
     // im Ticker, big-Elemente sowieso.
-    feed(u.side,u.n+" — "+element.name+" — "+ereignisText
+    const zeile=[u.side,u.n+" — "+element.name+" — "+ereignisText
       +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
       !!duettBig,undefined,
       // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
       // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
       duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
       undefined,undefined,
-      r.ereignis===bb.erfolgWort?"routine":undefined);
+      r.ereignis===bb.erfolgWort?"routine":undefined];
+    // Neue Eishalle: die Zeile eines Sprungs erst bei der Landung (eisMelden, 46-14), sonst sofort wie bisher.
+    if(typeof eisMelden==="function")eisMelden(u,zeile); else feed(...zeile);
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen (Punkte-Schweber mit Element-Kuerzel), Aufruf dort an derselben Stelle.
@@ -972,5 +974,10 @@
       const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
       return eiskunstlaufProgramm(u);
     },
+    // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
+    eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
+    eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); if(!s)return null; const t=eisTat({u,rolle:s.rolle},s);
+      return {n:u.n,rolle:s.rolle||u.vizRolle,gx:Math.round(s.gx*10)/10,gy:Math.round(s.gy*10)/10,art:t&&!t.aus?t.art:null,q:t&&!t.aus?Math.round(t.q*100)/100:null,fehl:!!(t&&t.fehl),el:u.aktuell,summe:u.summe,runden:u.runden.slice(0,u.aktuell+1).reduce((a,r)=>a+(r?r.punkte:0),0),n2:u.runden.length,wartet:eisWartet(u),gross:eisGrossAn(),wertung:Math.round(eisWertungPhase()*10)/10,t:Math.round(buehneT*10)/10,done}; }).filter(Boolean),
+    // </hash-aus>
   }; }
 

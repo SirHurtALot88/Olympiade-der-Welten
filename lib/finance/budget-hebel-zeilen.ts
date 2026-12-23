@@ -4,6 +4,7 @@
  * Gezeigt = gebucht: Anzeige und Buchung lesen `punkteAmbition` / `punkteRuecklage` / `punkteGehaltsrahmen` / `punkteInvestition`.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { anzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import {
   AMBITION_FOLGE,
   AMBITION_NAME,
@@ -70,7 +71,11 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
   const { charakter } = gespraechCharakter(gameState, teamId);
   const zielRang = vorstandZielRang(gameState, teamId);
   const w = normalisiereHebelWahl(wahl);
-  const mit = (p: Partial<BudgetWahl>) => standFuerWahl(gameState, teamId, { ...wahl, ...p });
+  // Nur Anzeige: im Startdraft zeigen die Stufen dieselben Toepfe wie die Kacheln (ohne den Sperrwert, s. draft-kassen-anzeige).
+  const mit = (p: Partial<BudgetWahl>) => {
+    const stand = standFuerWahl(gameState, teamId, { ...wahl, ...p });
+    return stand && anzeigeBudgetStand(gameState, stand);
+  };
   const sperrAlles = alles ? "Ersetzt durch den Sonderantrag" : null;
 
   const ambition: HebelZeile[] = AMBITION_SCHRITTE.map((schritt) => {

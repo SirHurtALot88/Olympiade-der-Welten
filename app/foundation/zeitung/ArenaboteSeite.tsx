@@ -25,8 +25,10 @@ export type ArenaboteSeiteProps = {
   onScouting: () => void;
 };
 
-/** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite. */
+/** So viele Ausgaben stehen zum Zurueckblaettern oben in der Seite; die Halbzeit-Sonderausgabe bleibt zusaetzlich erreichbar. */
 const WAHL_ANZAHL = 6;
+
+const SONDERAUSGABE = { halbzeit: "Halbzeit-Sonderausgabe", saisonende: "Schlussausgabe", normal: null } as const;
 
 /**
  * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
@@ -124,6 +126,61 @@ type BlockProps = {
 function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
   const gross = m.platz === "A";
   const kurz = m.platz !== "A" && m.bild && (m.platz === "C" || m.platz === "D" || m.platz === "G");
+  const liste = m.liste ? (
+    <ol className="arb-liste">
+      {m.liste.zeilen.map((z, i) => (
+        <li key={i}>
+          <span className="n">
+            <Schrift text={z.name} ziele={ziele} />
+            {z.zusatz.length ? (
+              <em>
+                {" · "}
+                <Schrift text={z.zusatz} ziele={ziele} />
+              </em>
+            ) : null}
+          </span>
+          <b>{z.wert}</b>
+        </li>
+      ))}
+    </ol>
+  ) : null;
+  const funke = m.funke ? (
+    <div className="arb-funke">
+      {m.funke.map((f) => {
+        const hoechster = Math.max(...m.funke!.map((x) => x.wert));
+        return (
+          <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
+            <b>{f.schild}</b>
+            <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
+            {f.marke}
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+  // Aufmacher der Sonderausgaben: beste Spieler, Sieg und Niederlage, Rang je Spieltag neben dem Bild.
+  const akte = m.zahlen ? (
+    <div className="arb-akte">
+      <div>
+        <h4>Die drei Besten nach PP</h4>
+        {liste}
+      </div>
+      <dl>
+        {m.zahlen.map((z) => (
+          <div key={z.marke}>
+            <dt>{z.marke}</dt>
+            <dd>
+              <Schrift text={z.wert} ziele={ziele} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="voll">
+        <h4>Rang nach jedem Spieltag</h4>
+        {funke}
+      </div>
+    </div>
+  ) : null;
   const inhalt = (
     <>
       <h3>
@@ -134,24 +191,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
           <Schrift text={m.unter} ziele={ziele} />
         </p>
       ) : null}
-      {m.liste ? (
-        <ol className="arb-liste">
-          {m.liste.zeilen.map((z, i) => (
-            <li key={i}>
-              <span className="n">
-                <Schrift text={z.name} ziele={ziele} />
-                {z.zusatz.length ? (
-                  <em>
-                    {" · "}
-                    <Schrift text={z.zusatz} ziele={ziele} />
-                  </em>
-                ) : null}
-              </span>
-              <b>{z.wert}</b>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+      {akte ? null : liste}
     </>
   );
   const text = m.text.map((t, i) => (
@@ -178,6 +218,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
                   </cite>
                 </blockquote>
               ) : null}
+              {akte}
             </div>
           </div>
         </>
@@ -196,20 +237,7 @@ function Block({ m, ownTeamId, ziele, knopf }: BlockProps) {
         </>
       )}
       {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
-      {m.funke ? (
-        <div className="arb-funke">
-          {m.funke.map((f) => {
-            const hoechster = Math.max(...m.funke!.map((x) => x.wert));
-            return (
-              <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
-                <b>{f.schild}</b>
-                <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
-                {f.marke}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+      {akte ? null : funke}
       <TabellenBlock m={m} ownTeamId={ownTeamId} ziele={ziele} />
       {knopf}
     </article>
@@ -273,10 +301,14 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   };
   const spalte = (...plaetze: Platz[]) => ausgabe.meldungen.filter((m) => plaetze.includes(m.platz)).map(block);
   const mitte = ausgabe.meldungen.filter((m) => m.platz === "C");
-  const wahl = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
+  const juengste = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
+  const wahl = ausgabe.verfuegbar.includes(ausgabe.halbzeit) && !juengste.includes(ausgabe.halbzeit) ? [ausgabe.halbzeit, ...juengste] : juengste;
+  const letzter = gameState.season.matchdayIds.length;
+  const knopfText = (t: number) => (t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
+  const sonder = SONDERAUSGABE[ausgabe.art];
 
   return (
-    <div ref={blatt} className="arb" data-testid="arenabote">
+    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}`} data-testid="arenabote">
       <header className="arb-titel">
         <div>
           <p>
@@ -284,11 +316,12 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
             {ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
             {ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
           </p>
+          {sonder ? <p className="arb-sonderband">{sonder}</p> : null}
           {wahl.length > 1 ? (
             <div className="arb-wahl">
               {wahl.map((t) => (
                 <button key={t} type="button" aria-pressed={t === ausgabe.spieltag} onClick={() => setNr(t)}>
-                  Nr. {t + 1}
+                  {knopfText(t)}
                 </button>
               ))}
             </div>

@@ -458,11 +458,12 @@
 
   // ---- Wirkungen: Geschosse, Treffer, Zahlen, Texte, Respawn -------------------------------------------------------------
   const BFI_FX=Object.freeze({pfeil:{w:108,h:24,n:8,sp:3,ax:54,ay:12},zauber:{w:78,h:35,n:8,sp:3,ax:53,ay:17},lava:{w:83,h:44,n:12,sp:4,ax:51,ay:22},respawn:{w:64,h:112,n:12,sp:4,ax:32,ay:98}});
-  function bfiFx(name,x,y,f,winkel,alpha){
+  function bfiFx(name,x,y,f,winkel,alpha,ctx0){
+    const g=ctx0||ctx;
     const im=bfiBild(name), fx=BFI_FX[name]; if(!im||!fx)return;
     const fr=Math.floor(t*12)%fx.n, sx=(fr%fx.sp)*fx.w, sy=Math.floor(fr/fx.sp)*fx.h;
-    ctx.save(); ctx.translate(x,y); if(winkel)ctx.rotate(winkel); if(alpha!=null)ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(im,sx,sy,fx.w,fx.h,-fx.ax*f,-fx.ay*f,fx.w*f,fx.h*f); ctx.restore();
+    g.save(); g.translate(x,y); if(winkel)g.rotate(winkel); if(alpha!=null)g.globalAlpha=alpha; g.imageSmoothingEnabled=false;
+    g.drawImage(im,sx,sy,fx.w,fx.h,-fx.ax*f,-fx.ay*f,fx.w*f,fx.h*f); g.restore();
   }
   // Waagerechter Streifen mit n quadratischen Bildern (Blut, Funken)
   function bfiStreifen(name,anteil,x,y,mass){
@@ -585,10 +586,11 @@
     }
     return best;
   }
-  function bfiPille(x,y,b,h,rand,text,farbe){
-    ctx.fillStyle="rgba(6,9,14,.88)"; ctx.beginPath(); ctx.roundRect(x-b/2,y-h/2,b,h,4); ctx.fill();
-    ctx.strokeStyle=rand; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=farbe; ctx.fillText(text,x,y+0.5);
+  function bfiPille(x,y,b,h,rand,text,farbe,ctx0){
+    const g=ctx0||ctx;
+    g.fillStyle="rgba(6,9,14,.88)"; g.beginPath(); g.roundRect(x-b/2,y-h/2,b,h,4); g.fill();
+    g.strokeStyle=rand; g.lineWidth=1.5; g.stroke();
+    g.fillStyle=farbe; g.fillText(text,x,y+0.5);
   }
   const BFI_ORT_KURZ=(s)=>{ const v=VEREIN[s]; return (v&&v.kurz)||kampfTeamName(s); };
   function bfiSchilder(kr,liste,plan,S,z){

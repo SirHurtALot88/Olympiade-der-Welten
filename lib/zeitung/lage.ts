@@ -27,7 +27,12 @@ export type Tag = {
   /** Teampunkte je Klub an diesem Spieltag. */
   punkte: Map<string, number>;
   verletzte: Array<{ klubId: string; spielerId: string; spieltage: number }>;
+  /** Zuschauer je Heimspiel dieses Spieltags (nur Klubs dieser Liga). */
+  zuschauer: Array<{ klubId: string; personen: number; ausverkauft: boolean }>;
 };
+
+/** Ein vollzogener Wechsel dieser Saison. `tag` = Nummer des Spieltags, vor dem er gebucht wurde. */
+export type Wechsel = { spielerId: string; vonId: string | null; zuId: string | null; abloese: number; tag: number };
 
 export type Saison = {
   saveId: string;
@@ -38,6 +43,11 @@ export type Saison = {
   andere: Map<string, Klub>;
   spieler: (id: string) => Spieler | null;
   tage: Tag[];
+  wechsel: Wechsel[];
+  /** Nach diesem Spieltag ist Halbzeit (Halbzeit-Sonderausgabe, Fenster zur Saisonmitte). */
+  halbzeit: number;
+  /** Letzter Spieltag der Saison (Schlussausgabe). */
+  letzterSpieltag: number;
   disziplinName: (id: string) => ReturnType<typeof disziplin>;
   gameState: GameState;
 };
@@ -150,11 +160,31 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; teamId
     const verletzte = (gameState.seasonState.injuryEvents ?? [])
       .filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured" && klubs.has(e.teamId))
       .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1 }));
-    tage.push({ nr, matchdayId, disziplinen, paarungen: [...paarungen.values()], auftritte, punkte: punkteJeKlub, verletzte });
+    const zuschauer = [...klubs.keys()].flatMap((id) => {
+      const heim = gameState.seasonState.arena?.[id]?.heimspiele.find((h) => h.seasonId === seasonId && h.matchdayId === matchdayId);
+      if (!heim) return [];
+      const arten = ["steh", "sitz", "loge"] as const;
+      const personen = Math.round(arten.reduce((s, a) => s + heim.plaetze[a] * heim.auslastung[a], 0));
+      const ausverkauft = arten.every((a) => heim.plaetze[a] === 0 || heim.auslastung[a] >= 0.995);
+      return [{ klubId: id, personen, ausverkauft }];
+    });
+    tage.push({ nr, matchdayId, disziplinen, paarungen: [...paarungen.values()], auftritte, punkte: punkteJeKlub, verletzte, zuschauer });
+  }
+
+  // Wechsel der Saison, ohne die Auffuellung beim Draft. Kauf und Verkauf desselben Wechsels zaehlen einmal.
+  const gesehen = new Set<string>();
+  const wechsel: Wechsel[] = [];
+  for (const t of gameState.transferHistory ?? []) {
+    if (t.seasonId !== seasonId || t.source === "ai_roster_fill" || t.transferType === "contract_exit" || t.aufloesung) continue;
+    const i = gameState.season.matchdayIds.indexOf(t.matchdayId ?? "");
+    const schluessel = `${t.playerId}|${t.fromTeamId}|${t.toTeamId}|${t.matchdayId}`;
+    if (i < 0 || gesehen.has(schluessel)) continue;
+    gesehen.add(schluessel);
+    wechsel.push({ spielerId: t.playerId, vonId: t.fromTeamId, zuId: t.toTeamId, abloese: t.fee, tag: i + 1 });
   }
 
   const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name]));
-  return { saveId: input.saveId, nummer, liga, klubs, andere, spieler, tage, disziplinName: (id) => disziplin(id, namen.get(id) ?? id), gameState };
+  return { saveId: input.saveId, nummer, liga, klubs, andere, spieler, tage, wechsel, halbzeit: Math.floor(gameState.season.matchdayIds.length / 2), letzterSpieltag: gameState.season.matchdayIds.length, disziplinName: (id) => disziplin(id, namen.get(id) ?? id), gameState };
 }
 
 /**

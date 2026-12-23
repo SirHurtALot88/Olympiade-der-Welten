@@ -34,10 +34,6 @@ const playersTable = readFileSync(
   join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"),
   "utf8",
 );
-const leadersView = readFileSync(
-  join(process.cwd(), "app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx"),
-  "utf8",
-);
 
 describe("Verkaufspreis — die Zerlegung ueberlebt bis zur Spalte", () => {
   it("haengt am Eintrag, den die Spielerliste liest", () => {
@@ -80,12 +76,5 @@ describe("Most Improved — die Herleitung ueberlebt bis zur Bestenliste", () =>
   it("wird vom Zeilenbauer der Shell durchgereicht", () => {
     expect(scope).toContain("earlyFieldPosition: row.earlyFieldPosition,");
     expect(scope).toContain("lateAppearances: row.lateAppearances,");
-  });
-
-  it("wird in der Ansicht auch gezeigt — und nur bei dieser Kategorie", () => {
-    expect(leadersView).toContain("renderMostImprovedPanel");
-    // Der Hover haengt an `category.id === "mostImproved"`: die anderen Bestenlisten haben keine
-    // solche Herleitung, dort waere ein leeres Panel schlimmer als keins.
-    expect(leadersView).toContain('category.id === "mostImproved"');
   });
 });

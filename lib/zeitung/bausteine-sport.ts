@@ -2,6 +2,7 @@
  * SPORT UND MENSCHEN (Z01 bis Z28, Abschnitt 9.2). Jede Funktion liefert Kandidaten nur, wenn es etwas zu melden gibt.
  * Fassungen sind fertige Saetze; eingesetzt werden nur Namen und Zahlen. Eine Pointe je Meldung, keine ueber Verletzungen.
  */
+import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
 import { folge, klub, naehe, naechsterGegner, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import type { Klub, Paarung, Rangzeile, Spieler } from "@/lib/zeitung/lage";
 import { mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
@@ -88,15 +89,16 @@ function z01(lage: Lage): Kandidat[] {
       const bewegung = d === 0 ? satz`` : satz` und ${z.klub.v("ist", "sind")} damit um ${um} ${d > 0 ? "geklettert" : "gefallen"}`;
       return satz` ${z.klub.Nom} ${z.klub.v("steht", "stehen")} mit ${mitPunkten(z.punkte)} auf Rang ${z.rang}${bewegung}.`;
     });
+  const ende = endstandSaetze(lage);
   return [
     {
       z: "Z01",
-      rubrik: `Tabelle${lage.saison.liga ? ` · Liga ${lage.saison.liga}` : ""} nach Spieltag ${lage.nr}`,
+      rubrik: `${ende ? "Endstand" : "Tabelle"}${lage.saison.liga ? ` · Liga ${lage.saison.liga}` : ""} nach Spieltag ${lage.nr}`,
       plaetze: ["B"],
       punkte: 100,
       klubs: [A.id, B.id],
       spieler: [],
-      baue: () => ({ titel, text: [satz`${oben}${eigene.flat()}`], tabelle: tabellenZeilen(lage) }),
+      baue: () => ({ titel: ende?.titel ?? titel, text: [ende?.text ?? satz`${oben}${eigene.flat()}`], tabelle: tabellenZeilen(lage) }),
     },
   ];
 }
@@ -302,7 +304,7 @@ function serien(lage: Lage): Kandidat[] {
             last.ausgang === "u"
               ? satz`Zuletzt gab es ein ${last.eigen} zu ${last.gegner} gegen ${G.akk}.`
               : satz`Zuletzt ${K.v("hieß", "hieß")} es ${last.eigen} zu ${last.gegner} gegen ${G.akk}.`;
-          if (platz !== "A") return { titel, text: [satz`${zuletzt} ${weiter} ${pointe}`], bild: K.bild };
+          if (platz !== "A") return { titel, text: [g ? satz`${zuletzt} ${weiter} ${pointe}` : satz`${zuletzt} ${pointe}`], bild: K.bild };
           const star = art === "n" ? null : besterVon(lage, K.id);
           return { titel, unter: satz`${pointe}`, text: [zuletzt, satz`${rangSatz(lage, K)} ${weiter}`], bild: star?.bild ?? K.bild, zitat: star ? zitatVon(lage, star) : undefined };
         },
@@ -511,6 +513,7 @@ function z18(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
   const liga = lage.saison.liga === 1 ? 2 : 1;
   const A = a.klub;
   const B = b.klub;
+  const ende = andereLigaAbschluss(lage, andereTabelle, liga);
   return [
     {
       z: "Z18",
@@ -520,9 +523,11 @@ function z18(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
       klubs: [A.id],
       spieler: [],
       baue: () => ({
+        ...(ende ? { titel: ende.titel, text: [ende.text], bild: A.bild } : {
         titel: lage.w("Z18t", [satz`Nebenan ${A.v("führt", "führen")} ${A.nom}.`, satz`${A.Nom} ${A.v("steht", "stehen")} in Liga ${liga} oben.`, satz`In Liga ${liga} ${A.v("gibt", "geben")} ${A.nom} den Ton an.`, satz`Blick in Liga ${liga}: ${A.nom} vorn.`]),
         text: [a.punkte === b.punkte ? satz`Punktgleich dahinter ${B.v("folgt", "folgen")} ${B.nom}, beide mit ${mitPunkten(a.punkte)}.` : satz`${Zahlwort(a.punkte)} Punkte nach ${spieltagen(lage.nr)}, dahinter ${B.v("folgt", "folgen")} ${B.nom} mit ${mitPunkten(b.punkte)}.`],
         bild: A.bild,
+        }),
       }),
     },
   ];

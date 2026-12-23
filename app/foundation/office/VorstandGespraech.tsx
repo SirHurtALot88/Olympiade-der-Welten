@@ -16,7 +16,8 @@ import { zielTauschAngebote, type ZielTauschAngebot } from "@/lib/board/ziel-tau
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import type { OfficeModell } from "@/lib/finance/office-modell";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
-import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
+import type { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   beurteileGespraech,
   CHARAKTER_TEXT_NEU,
@@ -202,7 +203,7 @@ export function VorstandGespraech({
     if (r.ausgang !== "zustimmung") return null;
     const vorher = new Set(lesVorstandGespraech(basisState, teamId).zusagen.map((z) => z.art));
     return {
-      nachher: berechneVorstandBudgetStand(r.gameState, teamId),
+      nachher: berechneAnzeigeBudgetStand(r.gameState, teamId),
       gebunden: lesVorstandGespraech(r.gameState, teamId).zusagen.filter((z) => !vorher.has(z.art) && !zusatz.includes(z.art)).map((z) => z.art),
       zurueck: r.zurueckgegeben ?? [],
     };

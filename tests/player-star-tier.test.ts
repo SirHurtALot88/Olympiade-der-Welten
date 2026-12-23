@@ -121,16 +121,6 @@ describe("Star-Tier: Renderpfade", () => {
     expect(markText).toContain("const ring = markRingColor({ injury, spotlight, isOwn, relation });");
   });
 
-  it("nutzt in den Bestenlisten den mitgeführten OVR-Rang, NICHT den Listen-Rang der jeweiligen Kategorie", () => {
-    const leadersText = read("app/foundation/league-leaders-v2/LeagueLeadersNewLook.tsx");
-    // Gilt jetzt für JEDE Kategorie (auch PP Pow/Training), weil `entry.ovrRank`
-    // immer der echte ligaweite OVR-Rang ist — unabhängig davon, wonach die
-    // Liste selbst sortiert.
-    expect(leadersText).toContain("function getLeaderStarTier(ovrRank: number | null | undefined) {");
-    expect(leadersText).toContain("getLeaderStarTier(leader.ovrRank)");
-    expect(leadersText).toContain("getLeaderStarTier(entry.ovrRank)");
-  });
-
   it("rahmt die Top-Spieler-Strips des Saisonstands über deren OVR-Rang ein, NICHT über den PPs-Listen-Rang", () => {
     const standingsText = read("app/foundation/season-v2/SeasonStandingsNewLook.tsx");
     expect(standingsText).toContain("PlayerStarFrame tier={getPlayerStarTier(player.ovrRank)}");

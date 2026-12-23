@@ -101,7 +101,12 @@ export function tabellenRegel(
   return aufAbErgebnis({ liga, rank, ligaGroesse, teamId: playoff?.teamId, playoff: playoff?.duelle });
 }
 
-export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEntry[], limit = 6): HistorieSaison[] {
+export function baueHistorieSaisons(
+  historie: readonly FoundationSeasonHistoryEntry[],
+  limit = 6,
+  /** Regel `startplatzLiga`: `startplatz` zaehlt dann schon in der Liga der Saison, nicht in der der Vorsaison. */
+  optionen?: { startplatzInEigenerLiga?: boolean },
+): HistorieSaison[] {
   const sortiert = [...historie].sort((a, b) => a.seasonId.localeCompare(b.seasonId, "de", { numeric: true }));
   const ligaNachSaisonUndTeam = new Map<string, number | null>();
   for (const eintrag of sortiert) {
@@ -118,8 +123,8 @@ export function baueHistorieSaisons(historie: readonly FoundationSeasonHistoryEn
     const zeilen: HistorieTeamSaison[] = eintrag.teams.map((team) => {
       const liga = getLeagueLevel(team.leagueTier);
       const rank = zahl(team.rank);
-      // Der Startplatz stammt aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
-      const startLiga = (vorher ? ligaNachSaisonUndTeam.get(`${vorher.seasonId}|${team.teamId}`) : null) ?? liga;
+      // Ohne die Regel stammt der Startplatz aus der Vorsaison, also auch die Liga dazu (Saison 1: dieselbe Liga).
+      const startLiga = (vorher && !optionen?.startplatzInEigenerLiga ? ligaNachSaisonUndTeam.get(`${vorher.seasonId}|${team.teamId}`) : null) ?? liga;
       const regel = tabellenRegel(liga, rank, ligaGroesse, { teamId: team.teamId, duelle: eintrag.playoff });
       const ligaFolge = folge ? (ligaNachSaisonUndTeam.get(`${folge.seasonId}|${team.teamId}`) ?? null) : null;
       let aufstieg = regel.aufstieg;
