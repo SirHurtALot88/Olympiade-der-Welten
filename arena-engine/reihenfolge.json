@@ -976,6 +976,15 @@
       "inhalt": "Hockey Iso (22.12., hash-aus): Halle, Eis, Bande, Tore, Strafbank, Puck, Aktionen auf der Feld-Iso-Buehne; Lesesonde hockeyIsoStand"
     },
     {
+      "datei": "61-35-hockey-penalty-iso.js",
+      "anker": "  // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "hockey"
+      ],
+      "inhalt": "Hockey-Penaltyschiessen Iso (23.12., hash-aus): Torende, Puckreihe, Anlauf, Taeuschung, Schuss, Parade, Pfosten, Tor auf der Feld-Iso-Buehne"
+    },
+    {
       "datei": "62-01-bahn-art-kopf.js",
       "anker": "  // SPURT — ein Rennen, kein Kampf.",
       "davor": 1,
