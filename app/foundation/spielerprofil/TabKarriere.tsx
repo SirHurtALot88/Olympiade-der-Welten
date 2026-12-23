@@ -46,6 +46,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
   const staerkeVerdeckt = Boolean(modell?.nebel || modell?.spannen);
   const alterVerdeckt = Boolean(modell && modell.gameState && modell.alter == null);
   const gehaltVerdeckt = data.attributeVisibility !== "exact";
+  const staerkeSpanne = modell?.spannen?.staerke ?? null;
   const zeilen = useMemo(
     () =>
       daten
@@ -53,10 +54,11 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
             staerkeVerdeckt,
             alterVerdeckt,
             gehaltVerdeckt,
+            staerkeSpanne,
             marktwertSpanne: (wert, laeuft) => modell?.marktwertSpanneSaison(wert, laeuft) ?? null,
           })
         : [],
-    [daten, staerkeVerdeckt, alterVerdeckt, gehaltVerdeckt, modell],
+    [daten, staerkeVerdeckt, alterVerdeckt, gehaltVerdeckt, staerkeSpanne, modell],
   );
 
   if (!daten) {
@@ -88,7 +90,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         testId="spielerprofil-karriere-tabelle-saisons"
         className="kr-tabelle"
       >
-        <SaisonTabelle daten={daten} zeilen={zeilen} />
+        <SaisonTabelle daten={daten} zeilen={zeilen} staerkeFeld={modell?.staerkeFelder?.absolut} />
       </Tafel>
       <div className={`kr-unten ${hoch ? "is-hoch" : "is-breit"}`} style={unterenRaster(hoch, mitVerletzungen, Boolean(geschichte))} data-testid="karriere-unten">
         <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />

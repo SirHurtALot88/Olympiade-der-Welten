@@ -218,8 +218,9 @@
 
 /* ---------- Hover mit Auflistung ---------- */
 .bc-hk.kr-hk { max-width: min(40em, calc(100vw - 16px)); }
-.kr-liste { display: grid; grid-template-columns: max-content; column-gap: 1.6em; }
-.kr-liste.is-zwei { grid-template-columns: max-content max-content; }
+/* Die Spalten füllen die Karte, damit die Werte rechtsbündig am Rand stehen. */
+.kr-liste { display: grid; grid-template-columns: minmax(max-content, 1fr); column-gap: 1.6em; }
+.kr-liste.is-zwei { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
 .kr-le { display: flex; align-items: center; gap: 0.5em; min-height: 1.45em; }
 .kr-le__vor { display: inline-flex; align-items: center; color: var(--bc-stumm); font-size: 0.9em; min-width: 1.4em; }
 .kr-le__vor .kr-di { margin-right: 0; }

@@ -294,6 +294,12 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const ppVonAktuell = [...ppJeSpieler.values()].filter((x) => x > 0).length;
   const mvsVonAktuell = [...ratings.values()].filter((r) => r.mvsRank != null).length;
 
+  // „Beste Disziplin“ heißt in jeder Zeile dasselbe wie in der Laufbahn-Zeile: die meisten Player Points. Ohne PP je
+  // Disziplin (alte Stände) bleibt die gespeicherte Disziplin des stärksten Einzelauftritts.
+  const meistePp = (d: KarriereDisziplin[]): KarriereZeile["beste"] => {
+    const top = [...d].filter((x) => x.pp != null).sort((a, b) => b.pp! - a.pp!)[0];
+    return top ? { id: top.id, label: disziplinById.get(top.id)?.name ?? top.id } : null;
+  };
   const bereiche = (d: KarriereDisziplin[] | null): Pick<KarriereZeile, "pow" | "spe" | "men" | "soc"> => {
     if (!d) return { pow: null, spe: null, men: null, soc: null };
     const summe = (achse: AchseId) => {
@@ -412,7 +418,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         z.ppRang = zahl(rating?.ppsSeasonRank);
         z.ppRangVon = z.ppRang == null ? null : Math.max(ppVonAktuell, z.ppRang);
         const top = eigene.reduce((a, b) => (b.finalPlayerScore > a.finalPlayerScore ? b : a));
-        z.beste = { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
+        z.beste = meistePp(z.disziplinen) ?? { id: top.disciplineId, label: disziplinById.get(top.disciplineId)?.name ?? top.disciplineId };
         const jeTeam = new Map<string, { name: string; einsaetze: number; pp: number }>();
         for (const e of eigene) {
           const t = jeTeam.get(e.teamId) ?? { name: teamName(e.teamId) ?? e.teamId, einsaetze: 0, pp: 0 };
@@ -501,7 +507,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         row.teamBreakdown && row.teamBreakdown.length > 1
           ? row.teamBreakdown.map((t) => ({ name: t.teamName ?? teamName(t.teamId) ?? "–", einsaetze: t.appearances, pp: zehntel(t.totalPoints ?? 0) }))
           : null;
-      z.beste = row.bestDisciplineId ? { id: row.bestDisciplineId, label: row.bestDisciplineLabel ?? disziplinById.get(row.bestDisciplineId)?.name ?? row.bestDisciplineId } : null;
+      z.beste = meistePp(z.disziplinen) ?? (row.bestDisciplineId ? { id: row.bestDisciplineId, label: row.bestDisciplineLabel ?? disziplinById.get(row.bestDisciplineId)?.name ?? row.bestDisciplineId } : null);
       z.marktwert = marktwert(row.marketValue ?? null);
       z.gehalt = zahl(row.salary);
       mitStaerke(z, schnitt);

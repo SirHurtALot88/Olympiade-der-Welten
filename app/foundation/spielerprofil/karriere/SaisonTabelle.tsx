@@ -7,6 +7,7 @@ import { MedailleZeichen, VerletztZeichen } from "@/app/foundation/spielerprofil
 import { AwardEmblem } from "@/components/foundation/awards/AwardEmblem";
 import { PassendText } from "@/components/foundation/PassendText";
 import { kaestchenKlasse, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import {
   bestwert,
   disziplinSummen,
@@ -22,10 +23,13 @@ import { PLATZ_ERKLAERUNG } from "@/lib/foundation/spielerprofil-leistung-modell
 import { gehaltJeSpieltag, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { emblemFuerAward } from "@/lib/foundation/spielerprofil-karriere-awards";
 import type { KarriereDaten, KarriereZeile } from "@/lib/foundation/spielerprofil-karriere-typen";
+import { SpanneKaestchen } from "../stufen-anzeige";
 import type { SichtZeile } from "./sicht";
 import { de, DiszZeichen, Liste, Nix, spieltageText, Tipp, type Eintrag } from "./teile";
 
 type Ctx = {
+  /** Feld aller Spieler, an dem eine Stärke-Spanne eingefärbt wird (wie im Überblick). */
+  staerkeFeld?: readonly number[];
   daten: KarriereDaten;
   zeilen: SichtZeile[];
   vorige: Map<string, SichtZeile | null>;
@@ -374,9 +378,14 @@ const SPALTEN: Spalte[] = [
     breite: 6.3,
     neu: true,
     erklaerung: "Stärke wie oben im Profil, am Saisonende bzw. heute, mit Veränderung zur Vorsaison. 100 entspricht einem echten Attribut-Schnitt von 78",
-    sort: (z) => z.staerke,
+    sort: (z) => z.staerke ?? (z.staerkeSpanne ? spanneMitte(z.staerkeSpanne) : null),
     best: { wert: (z) => z.staerke, richtung: 1 },
-    zelle: (z, c) => (
+    zelle: (z, c) => z.staerkeSpanne ? (
+      <>
+        <SpanneKaestchen spanne={z.staerkeSpanne} skala="absolut" feld={c.staerkeFeld} feldName="Alle Spieler" tip="Stärke: Spanne aus den bekannten Attributen" />
+        <span className="kr-dl" />
+      </>
+    ) : (
       <Tipp
         inhalt={
           <Liste
@@ -517,7 +526,7 @@ const SPALTEN: Spalte[] = [
     breite: 6.4,
     seite: "li",
     neu: true,
-    erklaerung: "Disziplin mit dem stärksten Einzelauftritt der Saison",
+    erklaerung: "Disziplin mit den meisten Player Points",
     sort: (z) => z.beste?.label ?? null,
     zelle: (z) =>
       z.beste ? (
@@ -549,13 +558,13 @@ const BREITE = SPALTEN.reduce((s, sp) => s + sp.breite, 0);
 /** Ab so vielen Zeilen scrollt nur die Tabelle; Kopf und Summen bleiben stehen (Chris: nie die Seite). */
 export const TABELLE_VOLL_AB = 10;
 
-export function SaisonTabelle({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
+export function SaisonTabelle({ daten, zeilen, staerkeFeld }: { daten: KarriereDaten; zeilen: SichtZeile[]; staerkeFeld?: readonly number[] }) {
   const [sort, setSort] = useState<{ k: string; auf: boolean }>({ k: "s", auf: false });
   const ctx = useMemo<Ctx>(() => {
     const vorige = new Map<string, SichtZeile | null>();
     for (const z of zeilen) vorige.set(z.key, [...zeilen].reverse().find((v) => v.saisonNr === z.saisonNr - 1) ?? null);
-    return { daten, zeilen, vorige };
-  }, [daten, zeilen]);
+    return { daten, zeilen, vorige, staerkeFeld };
+  }, [daten, zeilen, staerkeFeld]);
 
   const reihen = useMemo(() => {
     const sp = SPALTEN.find((s) => s.k === sort.k) ?? SPALTEN[0]!;

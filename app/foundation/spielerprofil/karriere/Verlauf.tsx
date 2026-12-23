@@ -6,6 +6,8 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { Tafel } from "@/app/foundation/spielerprofil/bausteine";
 import { altersPhase } from "@/lib/alter/lebenslauf";
 import { platzStufe } from "@/lib/foundation/spielerprofil-karriere-anzeige";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { spanneText } from "../stufen-anzeige";
 import type { StufenErgebnis } from "@/lib/foundation/stufen-farbe";
 import type { SichtZeile } from "./sicht";
 import { de, Liste, Tipp, type Eintrag } from "./teile";
@@ -28,7 +30,8 @@ const farbe = (erg: StufenErgebnis | null) => (erg ? `var(--stufe-${erg.farbe})`
 const wertVon: Record<Art, (z: SichtZeile) => number | null> = {
   pp: (z) => z.pp,
   rang: (z) => z.ppRang,
-  staerke: (z) => z.staerke,
+  // Verdeckte Stärke mit Spanne: die Säule steht auf der Mitte, beschriftet wird die Spanne.
+  staerke: (z) => z.staerke ?? (z.staerkeSpanne ? spanneMitte(z.staerkeSpanne) : null),
   mw: (z) => z.marktwert,
 };
 
@@ -86,12 +89,12 @@ export function VerlaufTafel({
   // Höhe in Prozent: beim Rang zählt der Platz (1 = voll), bei der Stärke die Spreizung der Laufbahn, sonst der Anteil an der Achse.
   const hoehe = (z: SichtZeile, x: number) =>
     art === "rang" ? (z.ppRangVon ? (1 - (x - 1) / z.ppRangVon) * 100 : 50) : art === "staerke" ? (max > min ? 30 + ((x - min) / (max - min)) * 65 : 70) : (x / max) * 100;
-  const text = (z: SichtZeile, x: number) => (art === "rang" ? `#${x}` : art === "mw" ? (z.mwSpanne ? `ab ${de(x)}` : `${de(x)}`) : de(x));
+  const text = (z: SichtZeile, x: number) => (art === "rang" ? `#${x}` : art === "staerke" && z.staerkeSpanne ? spanneText(z.staerkeSpanne) : de(x));
 
   const hover = (s: Saison): Eintrag[] => [
     { text: "Player Points", rechts: s.pp == null ? "–" : de(s.pp) },
     { text: "PP-Rang", rechts: s.zeile.ppRang == null ? "–" : `${s.zeile.ppRang} von ${s.zeile.ppRangVon}` },
-    { text: "Stärke", rechts: s.zeile.staerke == null ? "–" : de(s.zeile.staerke) },
+    { text: "Stärke", rechts: s.zeile.staerkeSpanne ? spanneText(s.zeile.staerkeSpanne) : s.zeile.staerke == null ? "–" : de(s.zeile.staerke) },
     { text: "Marktwert", rechts: s.zeile.mwText ?? "–" },
     ...(s.zeile.alter != null ? [{ text: "Alter", rechts: `${s.zeile.alter} J.` }] : []),
   ];
