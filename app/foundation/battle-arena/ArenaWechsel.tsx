@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import type { VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 
 /**
@@ -19,6 +21,7 @@ export default function ArenaWechsel({
   eigenesTeamName,
   gesperrt,
   onWeiter,
+  fuss,
 }: {
   d1Name: string;
   /** Gebuchtes Ergebnis von Disziplin 1 in Worten (`beschreibeGebuchtesArenaErgebnis`); `null` ohne Daten. */
@@ -30,6 +33,8 @@ export default function ArenaWechsel({
   eigenesTeamName: string | null;
   gesperrt: boolean;
   onWeiter: () => void;
+  /** Mehrspieler: ersetzt Hinweis und Knopf durch den gemeinsamen Bereit-Knopf. */
+  fuss?: ReactNode;
 }) {
   return (
     <section className="oly-wechsel" data-testid="arena-wechsel" aria-label="Wechsel zu Disziplin 2">
@@ -51,9 +56,9 @@ export default function ArenaWechsel({
           font-size:10.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;vertical-align:middle}
         .oly-wechsel ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9aa7ba}
         .oly-wechsel .fuss{display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
-        .oly-wechsel button{min-height:44px;padding:0 22px;border-radius:10px;border:0;cursor:pointer;font:inherit;font-weight:800;
+        .oly-wechsel .fuss>button{min-height:44px;padding:0 22px;border-radius:10px;border:0;cursor:pointer;font:inherit;font-weight:800;
           font-size:15px;background:#F2A03D;color:#17120a}
-        .oly-wechsel button[disabled]{opacity:.45;cursor:not-allowed}
+        .oly-wechsel .fuss>button[disabled]{opacity:.45;cursor:not-allowed}
       `}</style>
       <div className="reihe">
         <div className="feld" data-testid="arena-wechsel-d1">
@@ -92,6 +97,7 @@ export default function ArenaWechsel({
           ) : null}
         </div>
       </div>
+      {fuss ? <div className="fuss">{fuss}</div> : (
       <div className="fuss">
         <span style={{ fontSize: 12, color: "#9aa7ba" }}>
           {gesperrt
@@ -102,6 +108,7 @@ export default function ArenaWechsel({
           Weiter zu Disziplin 2: {d2Name} →
         </button>
       </div>
+      )}
     </section>
   );
 }

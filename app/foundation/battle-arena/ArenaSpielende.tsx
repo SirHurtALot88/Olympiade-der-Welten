@@ -110,7 +110,9 @@ function Portrait({ src, name }: { src: string | null; name: string }) {
 // ============================================================ Hauptknopf in der Kopfleiste ============================================================
 
 /** Der EINE Hauptknopf (Leertaste) nach dem Spielende: Weiter zu Disziplin 2, Spieltagswertung oder (Mehrspieler) Bereit. */
-export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void }) {
+export function SpielendeWeiterKnopf({ weiter, onZurSeite, unten = false }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void; unten?: boolean }) {
+  // `unten`: der zweite Ort auf der Seite unter der Arena (Mehrspieler); eigene Test-Kennungen, ohne den Leertasten-Hinweis.
+  const kennung = unten ? "oly-arena-seite" : "oly-arena-buehne";
   const a = weiterAnsicht(weiter);
   // Solange dieser Knopf steht, sagt er selbst, dass gewertet wird; der Toast der Shell wuerde in der Vollflaeche die Kopfleiste
   // verdecken (arena-hud-erlebnis.css).
@@ -140,10 +142,15 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
         </span>
       ) : null}
       {a.satz ? <span className="sw-satz" data-testid="oly-arena-spielende-satz">{a.satz}</span> : null}
+      {a.ohneText ? (
+        <button type="button" className="sw-ohne" data-testid={`${kennung}-ohne-warten`} onClick={() => weiter?.onOhneWarten?.()}>
+          {a.ohneText}
+        </button>
+      ) : null}
       <button
         type="button"
         className={`sw-haupt ${a.aktion === "bereit" && a.bereitSelbst ? "bereit" : ""}`}
-        data-testid="oly-arena-buehne-weiter"
+        data-testid={`${kennung}-weiter`}
         data-aktion={a.aktion}
         disabled={a.gesperrt}
         onClick={klick}
@@ -153,7 +160,7 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
           <b>{a.text}</b>
           {a.unter ? <small>{a.unter}</small> : null}
         </span>
-        <kbd>Leertaste</kbd>
+        {unten ? null : <kbd>Leertaste</kbd>}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12h14M13 6l6 6-6 6" />
         </svg>

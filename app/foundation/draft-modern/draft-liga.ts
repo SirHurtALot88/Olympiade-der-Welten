@@ -30,7 +30,7 @@ export function kaderMitPicks(
 }
 
 export function baueDraftKaderSicht(input: {
-  gameState: Pick<GameState, "players" | "rosters" | "teams">;
+  gameState: Pick<GameState, "players" | "rosters" | "teams"> & { seasonState?: Pick<GameState["seasonState"], "leagueByTeamId"> };
   ansicht: Pick<LigaDraftAnsicht, "verlauf">;
   teamId: string;
   disziplinIds: readonly string[];
@@ -38,7 +38,10 @@ export function baueDraftKaderSicht(input: {
   const spielerById = new Map(input.gameState.players.map((p) => [p.id, p]));
   const kader = kaderMitPicks(input.gameState.rosters, input.ansicht.verlauf);
   const spieler: StaerkeSpieler[] = kader.map((r) => ({ playerId: r.playerId, teamId: r.teamId, ratings: spielerById.get(r.playerId)?.disciplineRatings }));
-  const teamIds = input.gameState.teams.map((t) => t.teamId);
+  // Rang immer in der eigenen Liga (bei 2 × 20 Klubs höchstens 20); ohne Liga-Zuordnung zählen alle Teams.
+  const ligaVon = input.gameState.seasonState?.leagueByTeamId ?? {};
+  const meineLiga = ligaVon[input.teamId];
+  const teamIds = input.gameState.teams.map((t) => t.teamId).filter((id) => !meineLiga || ligaVon[id] === meineLiga);
   const staerken = baueLigaStaerken({ spieler, teamIds, disziplinIds: input.disziplinIds });
   const zeilen = input.disziplinIds.map((disziplinId) => {
     const staerke = staerken[input.teamId]?.[disziplinId] ?? 20;

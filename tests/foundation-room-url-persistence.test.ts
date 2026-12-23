@@ -81,4 +81,9 @@ describe("foundation room url persistence", () => {
     expect(params.get("saveId")).toBe("save-room-1");
     expect(appendFoundationRoomParamsToSearchParams(new URLSearchParams(), ROOM_PARAMS).get("userId")).toBe("user-chris");
   });
+
+  it("der Besitzer (ownerId) übersteht Seitenwechsel und Neuladen, sonst steuert man danach ein fremdes Team", () => {
+    const quelle = new URLSearchParams({ roomCode: "abcd-1234", participantId: "p1", userId: "u1", seatToken: "t", saveId: "s", ownerId: "user_local" });
+    expect(buildFoundationSearchParams({ view: "seasonV2" }, { preserveRoomParamsFrom: quelle }).get("ownerId")).toBe("user_local");
+  });
 });
