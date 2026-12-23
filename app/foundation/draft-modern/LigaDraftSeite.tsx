@@ -50,7 +50,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, naechsterPickText } from "./draft-format";
+import { betragC, de, draftGeldKachel, draftSperre, draftKopfHinkt, draftKopfSchluessel, gespielteRunden, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -128,7 +128,13 @@ export default function LigaDraftSeite({
 
   const [ans, setAns] = useState<Ansicht>("live");
   const [disziplin, setDisziplin] = useGemerkterFilter(filterSchluessel("draft-brett", activeSaveId, "disziplin", ansicht?.mein?.teamId ?? null), "hockey");
-  const [wahl, setWahl] = useState<string | null>(null);
+  const [wahl, setzeWahl] = useState<string | null>(null);
+  // Vorbelegt ist nur der Vorschlag des GM; erst ein eigener Klick oder Tastendruck macht daraus „ausgewählt“.
+  const [wahlIstVorschlag, setWahlIstVorschlag] = useState(false);
+  const setWahl = useCallback((id: string | null) => {
+    setzeWahl(id);
+    setWahlIstVorschlag(false);
+  }, []);
   const [schau, setSchau] = useState<string | null>(null);
   const [skipOffen, setSkipOffen] = useState(false);
   const [abbruchOffen, setAbbruchOffen] = useState(false);
@@ -300,9 +306,11 @@ export default function LigaDraftSeite({
   useEffect(() => {
     if (!ansicht?.mein) return;
     if (wahl && !gepickt.has(wahl)) return;
-    if (ansicht.mein.darfPicken && vorschlag) setWahl(vorschlag); // eslint-disable-line react-hooks/set-state-in-effect
-    else if (wahl && gepickt.has(wahl)) setWahl(null);
-  }, [wahl, gepickt, vorschlag, ansicht?.mein]);
+    if (ansicht.mein.darfPicken && vorschlag) {
+      setzeWahl(vorschlag); // eslint-disable-line react-hooks/set-state-in-effect
+      setWahlIstVorschlag(true);
+    } else if (wahl && gepickt.has(wahl)) setWahl(null);
+  }, [wahl, gepickt, vorschlag, ansicht?.mein, setWahl]);
 
   const fertigGesehen = useRef(false);
   useEffect(() => {
@@ -430,6 +438,7 @@ export default function LigaDraftSeite({
           void aktionen.wunsch(id, false, {}).then((ok) => (ok ? hostProps.loadSave(activeSaveId) : undefined));
         },
         wahl,
+        wahlIstVorschlag,
         setWahl,
         klick: (id) => (gepickt.has(id) ? setProfilId(id) : klickAuswahlOderProfil(id, wahl, setWahl, setProfilId)),
         nameKlick: (id) => nameKlickAuswahlUndProfil(id, !gepickt.has(id), setWahl, setProfilId),
@@ -510,7 +519,7 @@ export default function LigaDraftSeite({
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: "Runde", gross: ansicht.status === "fertig" ? "–" : String(ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        { id: "runde", label: ansicht.status === "fertig" ? "Runden" : "Runde", gross: String(ansicht.status === "fertig" ? gespielteRunden(ansicht.verlauf) : ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: ansicht.status === "fertig" ? "So viele Runden hatte der Draft." : "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
         /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
         ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein

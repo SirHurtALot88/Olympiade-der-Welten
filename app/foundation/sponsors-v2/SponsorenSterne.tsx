@@ -90,7 +90,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}${laufenderTag != null && laufenderTag > u.gebuchteSpieltage ? ` · Tag ${laufenderTag} läuft` : ""}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
 
   return (
-    <div className="bc st-seite" data-testid="sponsoren-sterne">
+    <div className="bc st-seite" id="sponsor-choice" data-testid="sponsoren-sterne">
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}

@@ -11,6 +11,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { auslandsVerletzungenWirksam } from "@/lib/resolve/auslands-verletzungen";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { verletzungsFolgenAktivFuer } from "@/lib/resolve/verletzungs-folgen";
+import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { schattenWertungFuer } from "@/lib/resolve/schatten-wertung";
 import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -110,7 +111,7 @@ export function schattenWertungNachSpieltag(gameState: GameState, matchdayId: st
               spieltage: (gameState.season.matchdayIds ?? []).length,
               // Echte Verletzungen nur, wenn sie auch bei unseren Teams gelten (Stempel `verletzungsFolgen`): dieselbe Regel, dieselbe Tabelle.
               ...(verletzungsFolgenAktivFuer(gameState, matchdayId)
-                ? { echte: (spielerId: string) => ({ health: spielerVon.get(spielerId)?.attributeSheetStats?.health, alter: alterVonSpieler(gameState, spielerId) }) }
+                ? { echte: (spielerId: string) => ({ health: spielerVon.get(spielerId)?.attributeSheetStats?.health, alter: alterVonSpieler(gameState, spielerId), katalog: verletzungsKatalogFuer(gameState, matchdayId) }) }
                 : {}),
             },
           }

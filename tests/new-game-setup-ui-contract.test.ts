@@ -154,7 +154,9 @@ describe("new game setup UI contract", () => {
     const source = `${shellRouterBodyText}\n${scopeSource}\n${persistSource}\n${saisonInfoSource}`;
 
     expect(source).toContain("completeSeasonBriefingAndContinue");
-    expect(source).toContain("onErledigt={completeSeasonBriefingAndContinue}");
+    // Vor dem Startdraft führt „Erledigt“ erst zum Vorstand bzw. Sponsor (23.12.), sonst in den normalen Ablauf.
+    expect(source).toContain("onErledigt={saisonEinstiegErledigt}");
+    expect(source).toContain("if (!startStand) return completeSeasonBriefingAndContinue();");
     expect(saisonInfoSource).toMatch(/onClick=\{p\.onErledigt\}[\s\S]*?>\s*Erledigt\s*<\/button>/);
     expect(source).toContain('closeSeasonBriefing(false)');
     expect(source).toContain("seasonBriefingDismissedRef");
