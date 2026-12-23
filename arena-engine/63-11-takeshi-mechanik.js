@@ -156,7 +156,7 @@
             if(Z.rennt||Z.gepusht||Z.pusher||Z.treffer||Z.slot!==0||Z.wartet<=0)continue;
             const dt=r.t-Z.von; if(dt<0||dt>C.fensterS)continue;
             if(Z.tin!==Math.max(...inBahn(Z.lane).map(q=>q.tin)))continue;
-            const zz=ctx.strom(r,"O01-schubs"), wille=nz.aggression*(1-nz.fairness)+0.25*lh+(zz()-0.5)*0.2;
+            const zz=ctx.strom(r,"O01-schubs"), wille=nz.aggression*(1-nz.fairness)+0.25*lh+(zz()-0.5)*0.2+ctx.angriff(r.l,Z.r.l);
             if(wille<=C.schubsSchwelle)continue;
             const tPush=r.t+G.schubsVorS, tinN=tPush+G.schubsNachS;
             if(tinN>=Z.tin||tinN<Z.von+Z.pre||tinN<letzterEinlass(Z.lane,Z))continue;
@@ -277,7 +277,7 @@
               const tK=s.ende-GB.kappenVorS; if(tK<=start+0.2||tK>=start+basis)continue;
               const rest=GB.wegM*(1-(tK-start)/basis); if(rest<GB.kappenMin||rest>GB.kappenMax)continue;
               const sz=ctx.strom(s.rec,"O03-kappen-"+r.l.id), sn=s.rec.l.pers;
-              if(sn.aggression*(1-sn.fairness)+(sz()-0.5)*0.2<=B.kappenSchwelle)continue;
+              if(sn.aggression*(1-sn.fairness)+(sz()-0.5)*0.2+ctx.angriff(s.rec.l,r.l)<=B.kappenSchwelle)continue;
               schnitt={s,tK,rest,sz}; break;
             }
             let tv=start; const att=[];
@@ -360,7 +360,7 @@
             for(const y of offen){
               const ty=eff(y); if(ty>bereit-0.2||ty<bereit-C.fensterS)continue;
               const yz=ctx.strom(y,"O04-umstoss"), yn=y.l.pers;
-              if(yn.aggression*(1-yn.fairness)+(yz()-0.5)*0.2<=C.umstossSchwelle)continue;
+              if(yn.aggression*(1-yn.fairness)+(yz()-0.5)*0.2+ctx.angriff(y.l,R.l)<=C.umstossSchwelle)continue;
               strafeR=C.umstossS; nervenR=-C.umstossNerven; versucheR=2; wegR="leiter, umgestossen"; kicker=y;
               const tU=bereit+0.8; y.frueh=Math.max(y.frueh||0,tU+1.6); y.kick={bahn:b,t:tU};
               ctx.ereignis({t:tU,station:"O04",art:"leiter_umgestossen",akteur:y.l.id,ziel:R.l.id,abstand_m:C.leiterM});
@@ -577,6 +577,10 @@
   };
 
   // ---------- eine Welle rechnen ----------
+  // Ereignisarten zwischen zwei Laeufern: Absicht fuer den Grund im Einblender und Art in der Beziehungs-Tabelle (lib/beziehungen/begegnungen.ts)
+  const TK_SOZ_GEWICHT=0.5;   // Takeshi entscheidet ueber enge Schwellen (0,5 mit Rauschen ±0,1): halbes Beziehungs-Gewicht, sonst wird aus der Neigung eine Regel
+  const TK_SOZIAL_ART=Object.freeze({raeuberleiter:{absicht:"helfen",art:"hilfe"}, zufluestern:{absicht:"helfen",art:"hilfe"}, bluff:{absicht:"helfen",art:"hilfe"},
+    schubs:{absicht:"angreifen",art:"raus"}, leiter_umgestossen:{absicht:"angreifen",art:"raus"}, seil_gekappt:{absicht:"angreifen",art:"gekappt"}});
   function tkPoolWelleRechnen(w,kurs,saat,opt){
     const K=tkPoolKursNormal(kurs), zustaende={}, ereignisse=[];
     const recs=w.laeufer.map((l,i)=>({l,werte:(opt.ohneForm&&l.werteRein)?l.werteRein:l.werte,t:0,nerven:TK_ABLAUF.nervenStart,helfer:0,gelb:0,getroffen:0,
@@ -588,7 +592,8 @@
       basis:(id,E)=>tkPoolBasisZeit(id,E),
       lageHinten:(i,n)=>n>1?i/(n-1):0.5,
       nervenMalus:(r)=>TK_ABLAUF.nervenMalus*(1-r.nerven/TK_ABLAUF.nervenStart),
-      beziehung:(a,b)=>opt.beziehung?opt.beziehung(a,b):0,
+      beziehung:(a,b)=>opt.beziehung?opt.beziehung(a,b):(opt.sozial&&b?TK_SOZ_GEWICHT*sozNeigung(sozWertVon(a,b.name),"helfen"):0),   // Sozial-Baustein (20-05): a hilft b eher (Freund) bzw. weniger (Rivale)
+      angriff:(a,b)=>opt.sozial?TK_SOZ_GEWICHT*sozNeigung(sozWertVon(a,b.name),"angreifen"):0,   // a geht b eher an (Rivale) bzw. weniger (Freund)
       zustand:(id,neu)=>zustaende[id]||(zustaende[id]=neu()),
       ereignis:(e)=>{ e.t=tkPoolRunde(e.t,3); e.welle=w.id; ereignisse.push(e); },
       buche:(r,id,b)=>{
@@ -608,6 +613,8 @@
     }
     // Ereignisse den Laeufer-Stationen zuordnen (Akteur und Ziel)
     const byId=new Map(recs.map(r=>[r.l.id,r]));
+    // Sozial-Baustein: Ereignisse zwischen Freunden/Rivalen tragen den Wert (Sicht des Akteurs, sonst die des Ziels) fuer den Einblender -- nur Anzeige
+    if(opt.sozial)for(const e of ereignisse){ const a=byId.get(e.akteur), b=byId.get(e.ziel); if(!a||!b||!TK_SOZIAL_ART[e.art])continue; const w=sozWertVon(a.l,b.l.name)||sozWertVon(b.l,a.l.name); if(sozPosten(w))e.soz=w; }
     ereignisse.sort((a,b)=>a.t-b.t);
     for(const e of ereignisse)for(const id of [e.akteur,e.ziel]){ const r=byId.get(id); if(!r)continue; const st=r.stationen.find(x=>x.id===e.station); if(st&&!st.ereignisse.includes(e))st.ereignisse.push(e); }
     return {recs,ereignisse,zustaende};
@@ -687,7 +694,7 @@
     opt=opt||{}; const d="takeshis-castle", roh=p.a||{}, pick=(a)=>{ const o={}; for(const k of TK_POOL_WERTE)o[k]=a[k]!=null?+a[k]:0; return o; };
     let mit=roh;
     try{ mit=mitAufschlag(gehoben(p),breitPunkteVon(p,d),betroffeneAttribute(null,d,false),d); }catch(e){ mit=roh; }
-    return {id:opt.id!=null?opt.id:p.n,name:p.n,team:opt.team,slot:opt.slot,werte:pick(mit),werteRein:pick(roh),pers:tkPoolNeigungen(p)};
+    return {id:opt.id!=null?opt.id:p.n,name:p.n,team:opt.team,slot:opt.slot,werte:pick(mit),werteRein:pick(roh),pers:tkPoolNeigungen(p),...(p.bz?{bz:p.bz}:{})};
   }
   function tkPoolSpielerVon(u){
     if(u&&u.a)return u;

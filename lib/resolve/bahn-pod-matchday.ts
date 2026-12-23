@@ -32,6 +32,7 @@ import {
   resolveBahnPodSpielerPpReferenz,
   type BahnPodRohdaten,
 } from "@/lib/resolve/bahn-pod-resolve";
+import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 
 export type RunBahnPodMatchdayInput = {
   gameState: GameState;
@@ -57,6 +58,8 @@ export type RunBahnPodMatchdayErgebnis = {
   warnings: string[];
   /** k, mit dem gerechnet wurde (Spielplan-Slot), fuer Hash/Diagnose. */
   playerCount: number | null;
+  /** SOZIAL-BAUSTEIN (23.12.): Hilfen/Angriffe zwischen Spielern (Takeshi), fuer die Beziehungsbuchung. */
+  begegnungen?: Begegnung[];
 };
 
 /**
@@ -144,6 +147,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
   const rohdatenByPodId = new Map<string, BahnPodRohdaten>();
   const playerPpsByPlayerId = new Map<string, number>();
   const warnings: string[] = [];
+  const begegnungen: Begegnung[] = [];
   if (!referenz) warnings.push(`bahn_pod_spieler_referenz_fehlt:${input.disciplineId}:${k ?? "?"}`);
 
   pods.forEach((pod, index) => {
@@ -158,6 +162,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
       return;
     }
     rohdatenByPodId.set(pod.id, uebersetze(pod, input.disciplineId, k, ergebnis));
+    if (ergebnis.begegnungen) begegnungen.push(...ergebnis.begegnungen);
     for (const eintrag of ergebnis.boxscore) {
       if (!eintrag.playerId) continue;
       playerPpsByPlayerId.set(
@@ -176,5 +181,6 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
     ...(tagesanker ? { playerPpsVorAnkerByPlayerId: ppVorTagesanker(playerPpsByPlayerId) } : {}),
     warnings,
     playerCount: k,
+    ...(begegnungen.length > 0 ? { begegnungen } : {}),
   };
 }

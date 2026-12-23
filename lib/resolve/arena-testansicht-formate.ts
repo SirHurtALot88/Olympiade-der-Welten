@@ -32,6 +32,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       kampfRollen: wechsel("neu"),   // 23.12.: Kampfrollen in Mini-DM und Battlefield wie in einem neuen Spiel
       schiriRegel: wechsel("neu"),
       spielerBeziehungenRegel: wechsel("neu"),
+      sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),

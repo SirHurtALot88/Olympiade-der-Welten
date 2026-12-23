@@ -5578,6 +5578,8 @@ export type SeasonState = {
   verletzungsMoment?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPIELER_LEIDEN (23.12., lib/resolve/spieler-leiden.ts): Wechselliste der laufenden Saison. */
   spielerLeiden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SOZIAL_BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): Wechselliste der laufenden Saison. */
+  sozialBaustein?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPF_ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Wechselliste der laufenden Saison. */
   kampfRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_KATALOG (23.12., lib/resolve/verletzungs-katalog.ts): Wechselliste der laufenden Saison. */

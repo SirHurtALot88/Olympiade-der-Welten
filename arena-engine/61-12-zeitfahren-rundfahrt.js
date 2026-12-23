@@ -912,10 +912,10 @@
   //   Mitgehen (hoechstens 2,5 m hinter ihm): Freund und Rivale vorn ziehen eher mit (+Posten);  Abloesung (Naechster hoechstens 2,0 m dahinter): ein Freund hinter mir bekommt die Spitze frueher, ein Rivale spaeter (nie verweigert, Kraft leer gibt ab).
   // PERSOENLICHKEIT (Fuehrungszeit, +-15 %): Beschuetzer und Bollwerk arbeiten laenger vorn, Opportunist und Schleicher geben frueher ab. Nur Feld-Etappe der Rundfahrt.
   // BILD (ueberall im Iso-Zeitfahren, nur Anzeige): Faden zwischen den beiden Figuren (Freund/Bund hellblau #4da3ff, Rivale/Erzfeind rot), Einblender, Persoenlichkeitswort ueber dem Kopf.
-  const ZF_BZ=Object.freeze({schwelle:30, posten0:0.1, postenMax:0.3, postenBis:60, fadenS:2.6, blendeS:0.45, pause:7, einbPause:5, kontaktMax:2.0, wortMinFh:48});   // wortMinFh: unter dieser Figurhoehe (Totale) kein Persoenlichkeitswort im Etikett und kein Wort im Faden, die Einblender tragen es
+  const ZF_BZ=Object.freeze({schwelle:SOZ.schwelle, fadenS:2.6, blendeS:0.45, pause:7, einbPause:5, kontaktMax:2.0, wortMinFh:48});   // wortMinFh: unter dieser Figurhoehe (Totale) kein Persoenlichkeitswort im Etikett und kein Wort im Faden, die Einblender tragen es
   const ZF_BZ_PERS_WORT=Object.freeze({draufgaenger:"Draufgänger",duellant:"Duellant",schleicher:"Schleicher",beschuetzer:"Beschützer",bollwerk:"Bollwerk",opportunist:"Opportunist"});
   const ZF_BZ_FUEHR=Object.freeze({beschuetzer:1.15,bollwerk:1.10,duellant:1.0,draufgaenger:1.0,opportunist:0.9,schleicher:0.85});
-  const ZF_BZ_FARBE=Object.freeze({freund:"#4da3ff",rivale:"#e5484d"});
+  const ZF_BZ_FARBE=SOZ.farbe;   // Sozial-Baustein (20-05)
   let ZF_BZ_QA=null;   // Messhebel beziehungenQa({karte:{Name:{Anderer:Wert}}}|{dicht:true}|{aus:true}|null): setzt die Beziehungen ohne Spielstand (Aufnahme, Test), null = Daten der Spieler
   const zfBzRn=new WeakMap(), zfBzPersW=new WeakMap();
   function zfBzRennen(){ let R=zfBzRn.get(LAEUFER); if(!R){ R={faden:[],ereignisse:[],nr:0,zuletzt:new Map(),letzteEinb:-99,z:{faeden:0,einblender:0}}; zfBzRn.set(LAEUFER,R); } return R; }
@@ -943,14 +943,12 @@
   }
   const zfBzWirkt=()=>zfRfGridAn()&&zfBzDa();
   // Posten der Beziehung von a zu b: +0,1..+0,3 (Freund bis Bund), -0,1..-0,3 (Rivale bis Erzfeind), 0 darunter
-  function zfBzPosten(a,b){
-    const w=zfBzWert(a,b), m=Math.abs(w); if(m<ZF_BZ.schwelle)return 0;
-    const g=ZF_BZ.posten0+(ZF_BZ.postenMax-ZF_BZ.posten0)*Math.min(1,(m-ZF_BZ.schwelle)/(ZF_BZ.postenBis-ZF_BZ.schwelle));
-    return w>0?g:-g;
-  }
+  const zfBzPosten=(a,b)=>sozPosten(zfBzWert(a,b));   // Sozial-Baustein (20-05)
   const zfBzPostenWirkt=(a,b)=>zfBzWirkt()?zfBzPosten(a,b):0;
   const zfBzMitPosten=(o,u)=>Math.abs(zfBzPostenWirkt(o,u));
-    function zfBzStufe(w){ const m=Math.abs(w); return {art:w>0?"freund":"rivale",wort:w>0?(m>=60?"Bund":"Freund"):(m>=60?"Erzfeind":"Rivale")}; }
+  const zfBzStufe=(w)=>sozStufe(w);
+  // Posten fuer eine Kontakt-Entscheidung (64-06, 61-13), nur unter dem Stempel sozialBaustein; `absicht` "helfen" | "angreifen". Ohne Stempel 0.
+  const zfSoz=(a,b,absicht)=>sozAn()?sozNeigung(zfBzWert(a,b),absicht):0;
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){
     let q=zfBzPersW.get(u); if(q)return q;
@@ -965,15 +963,24 @@
   }
   // Meldung einer Beziehung im Bild: a handelt gegenueber b (art: mit, jagd, abloesung, hilfe, anschieben, raus, sturz, abprall). Wirkt nur, wenn a von b oder b von a Rivale/Freund haelt.
   // Faden (2,6 Anzeige-s) plus Einblender; je Paar hoechstens alle 7 s, Einblender hoechstens alle 5 s. Nur Anzeige (stumm: nichts).
+  // Texte geschlechtsneutral; die Beziehung steht in Klammern dahinter (Sozial-Baustein 20-05).
   const ZF_BZ_TEXT=Object.freeze({
-    mit:{freund:(a,b,w)=>a+" bleibt bei "+w+" "+b,rivale:(a,b,w)=>a+" bleibt an "+w+" "+b+" dran"},
-    abloesung:{freund:(a,b,w)=>a+" gibt früh an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" lässt "+w+" "+b+" warten"},
-    hilfe:{freund:(a,b,w)=>a+" hilft "+w+" "+b,rivale:(a,b,w)=>a+" hilft "+w+" "+b+" trotzdem"},
-    anschieben:{freund:(a,b,w)=>a+" schiebt "+w+" "+b+" an",rivale:(a,b,w)=>a+" schiebt "+w+" "+b+" an"},
-    raus:{freund:(a,b,w)=>a+" tackelt "+w+" "+b,rivale:(a,b,w)=>a+" tackelt "+w+" "+b+" · die Rechnung"},
-    sturz:{freund:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe",rivale:(a,b,w)=>a+" rempelt "+w+" "+b+" in die Tiefe"},
-    abprall:{freund:(a,b,w)=>a+" prallt an "+w+" "+b+" ab",rivale:(a,b,w)=>a+" prallt an "+w+" "+b+" ab"}
+    mit:{freund:(a,b)=>a+" bleibt bei "+b,rivale:(a,b)=>a+" bleibt an "+b+" dran"},
+    abloesung:{freund:(a,b)=>a+" gibt früh an "+b+" ab",rivale:(a,b)=>a+" lässt "+b+" warten"},
+    hilfe:{freund:(a,b)=>a+" hilft "+b,rivale:(a,b)=>a+" hilft "+b+" trotzdem"},
+    anschieben:{freund:(a,b)=>a+" schiebt "+b+" an",rivale:(a,b)=>a+" schiebt "+b+" an"},
+    raus:{freund:(a,b)=>a+" tackelt "+b,rivale:(a,b)=>a+" tackelt "+b},
+    sturz:{freund:(a,b)=>a+" rempelt "+b+" in die Tiefe",rivale:(a,b)=>a+" rempelt "+b+" in die Tiefe"},
+    abprall:{freund:(a,b)=>a+" prallt an "+b+" ab",rivale:(a,b)=>a+" prallt an "+b+" ab"}
   });
+  // Was a von b haelt, sonst b von a (wie zfBzMelde); 0 = keine Beziehung ab der Schwelle.
+  function zfBzPaarWert(a,b){
+    if(!zfBzDa())return 0;
+    let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
+    return Math.abs(w)<ZF_BZ.schwelle?0:w;
+  }
+  // Zusatz fuer die grosse Meldung: " (Freunde)", " (Rivalen)" ... oder leer. Nur Anzeige.
+  const zfBzZusatz=(a,b)=>sozZusatz(zfBzPaarWert(a,b));
   function zfBzMelde(a,b,art,mitEinb){
     if(stumm||!a||!b||a===b)return null;
     let w=zfBzWert(a,b); if(Math.abs(w)<ZF_BZ.schwelle)w=zfBzWert(b,a);
@@ -982,7 +989,7 @@
     const frisch=!(last!=null&&rennT-last<zfSimVon(ZF_BZ.pause)&&rennT>=last);
     if(frisch){
       R.zuletzt.set(key,rennT);
-      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
+      const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,gruppe:sozGruppe(w),stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
       if(alt>=0)R.faden[alt]=f; else R.faden.push(f);
       R.z.faeden++;
     }
@@ -990,10 +997,10 @@
     if(mitEinb&&frisch&&(rennT-R.letzteEinb>=zfSimVon(ZF_BZ.einbPause)||rennT<R.letzteEinb)){
       R.letzteEinb=rennT; R.z.einblender++;
       const tx=ZF_BZ_TEXT[art]||ZF_BZ_TEXT.mit, abstand=Math.abs(a.pos-b.pos)*zfRfL();
-      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:st.wort,titel:tx[st.art](a.n,b.n,st.wort==="Bund"?"Bundgenosse":st.wort),
+      R.ereignisse.push({art:st.art,paar:[a.id,b.id],id:"bz|"+(R.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf:sozGruppe(w),titel:tx[st.art](a.n,b.n)+sozZusatz(w),
         zeilen:[["Typ",zfBzPers(a).wort],["Abstand",abstand.toFixed(1).replace(".",",")+" m"]]});
     }
-    return ["Beziehung",st.wort];
+    return ["Beziehung",sozGruppe(w)];
   }
   // Einblender des Helfens ohne Beziehung (Persoenlichkeit lesbar): art hilfe/anschieben aus 64-06
   function zfBzHilfeEinblender(a,b,art){
@@ -1041,7 +1048,7 @@
       ctx.restore();
       if(fh<ZF_BZ.wortMinFh)continue;   // Totale: nur der Faden, das Wort steht im Einblender
       ctx.save(); ctx.globalAlpha=alpha*0.95;
-      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.wort.toUpperCase();
+      const fs=Math.max(10,Math.round(0.13*fh)), txt=f.gruppe.toUpperCase();
       let ty=my-0.5*hub+fs*0.2;
       if(sp){ const zA=f.a===sp.b; mx=zA?ax:bx; ty=(zA?ay:by)-0.62*fh-fs*0.5; }   // 61-14: im Urteil sitzt das Wort ueber dem Kopf des Ziels (der Betroffene), nicht mitten im Bogen   // Scheitel des Bogens liegt bei my-0.5*hub; das Wort sitzt knapp darunter
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";

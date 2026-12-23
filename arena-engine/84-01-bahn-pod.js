@@ -70,6 +70,7 @@
       if(vorbereiten)vorbereiten(kader);
       bahnPodKader=kader;
       stumm=true;
+      tkLetzteBegegnungen=null;
       M.bau(saat); M.lauf();
       const N=kader.length;
       const e=bahnPodErgebnis(N);
@@ -82,7 +83,7 @@
       return {disziplin:bd, saat:normalisiereSaat(saat),
         teams:kader.map((_,s)=>({side:s, wert:e.anzeige[s], zielzeit:e.zielzeit?e.zielzeit[s]:null,
           eventPlatz:platz[s], ligaPunkte:ligaPunkte[s]})),
-        laeufer};
+        laeufer, ...(bd==="takeshis-castle"&&tkLetzteBegegnungen&&tkLetzteBegegnungen.length?{begegnungen:tkLetzteBegegnungen}:{})};
     } finally {
       stumm=stummVorher; bahnPodKader=null;
       for(const k in place)delete place[k];
@@ -115,7 +116,7 @@
         if(Number.isInteger(opt.k)&&opt.k>=1)bahnPodJeTeam=opt.k;
       });
       return {disziplin:r.disziplin, saat:r.saat, teams:r.teams,
-        boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:u.punkte}))};
+        boxscore:r.laeufer.map(u=>({name:u.n, side:u.side, wert:u.punkte})), ...(r.begegnungen?{begegnungen:r.begegnungen}:{})};
     } finally { FORMKARTE=formVorher; }
   }
 

@@ -1572,7 +1572,7 @@
   // und Schwebetexte, die einander nicht mehr ueberdecken (Zeilenabstand im Zeichnen, 70-01). Kein rr(), kein Feld an Kaempfer-/Spielerobjekten (Effekte in einer modulweiten Liste, Wanduhr-Zeit).
   // Die Zahlen liest die Anzeige aus `p.beziehungen` der Spieler (App-Bruecke `arena-kader-adapter.ts`, nur hinter dem Stempel spielerBeziehungenRegel); ohne sie zeigt dieser Block nichts.
   // Gezeigt wird nur, was die Rechnung ohnehin tut: ein Heiler, der einen Freund heilt, ein Schuetzer, der einen Freund abfaengt, ein Treffer oder eine Ausschaltung unter Rivalen, immer bei beiden im Bild.
-  const BEZ_BLAU="#4da3ff", BEZ_ROT="#e5484d";
+  const BEZ_BLAU=SOZ.farbe.freund, BEZ_ROT=SOZ.farbe.rivale;   // Sozial-Baustein (20-05)
   let tdmBezBoxen=[];   // die zuletzt gezeichneten Einblender (nur Sonde)
   const tdmBezFx=[];   // {a,b (Nummern der Figuren), schl (Paar), ab/bis (Wanduhr ms), farbe, kopf, zeile}
   const tdmBezZuletzt=new Map();   // Paar -> Wanduhr-Zeit der letzten Einblendung (nicht jeden Treffer neu ankuendigen)
@@ -1581,7 +1581,7 @@
   function tdmBezVon(a,b){ const p=tdmBezSpieler(a), v=p&&p.beziehungen?p.beziehungen[b]:0; return typeof v==="number"?v:0; }
   // Die staerkere der beiden Sichten (A auf B, B auf A): -1 Erzfeind ... +1 Bund, 0 = nichts Wirksames.
   function tdmBezPaar(a,b){ const x=tdmBezVon(a,b), y=tdmBezVon(b,a); return Math.abs(x)>=Math.abs(y)?x:y; }
-  const TDM_BEZ_ZEILE={heilen:"eilt zu Hilfe", abfang:"wirft sich dazwischen", treffer:"hat noch eine Rechnung offen", ko:"Rechnung beglichen"};
+  const TDM_BEZ_ABSICHT={heilen:"helfen", abfang:"schuetzen", treffer:"angreifen", ko:"angreifen"};   // Sozial-Baustein: der Grund im Einblender ("A hilft Freund B")
   function tdmBezEreignis(e,still){
     if(still||!tdmReplay||!tdmReplay.respawn||disc!=="tdm")return;
     let art=null;
@@ -1604,9 +1604,9 @@
     tdmBezZuletzt.set(schl,ms);
     const farbe=freund?BEZ_BLAU:BEZ_ROT, stark=Math.abs(v)>=0.99;
     const kopf=(freund?(stark?"Bund":"Freunde"):(stark?"Erzfeinde":"Rivalen"));
-    tdmBezFx.push({a:e.wer, b:e.ziel, schl, ab:ms, bis:ms+(neuEinblender?3000:1100), farbe, kopf:neuEinblender?kopf:null, zeile:TDM_BEZ_ZEILE[art], namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
+    tdmBezFx.push({a:e.wer, b:e.ziel, schl, ab:ms, bis:ms+(neuEinblender?3000:1100), farbe, kopf:neuEinblender?kopf:null, zeile:sozGrund(TDM_BEZ_ABSICHT[art],A.n.split(" ")[0],B.n.split(" ")[0],freund?(stark?SOZ.voll:SOZ.schwelle):(stark?-SOZ.voll:-SOZ.schwelle)), namen:neuEinblender?(A.n.split(" ")[0]+" · "+B.n.split(" ")[0]):null});
     if(tdmBezFx.length>24)tdmBezFx.shift();
-    if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?" – "+TDM_BEZ_ZEILE[art]+".":(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
+    if(neuEinblender)feedEreignis(A.side,kopf+": "+A.n+" "+(freund?(art==="heilen"?"heilt ":"deckt "):(art==="ko"?"schaltet ":"trifft "))+B.n+(freund?(art==="heilen"?" – eilt zu Hilfe.":" – wirft sich dazwischen."):(art==="ko"?" aus – Rechnung beglichen.":" – die Rechnung ist offen.")));
   }
   // T6 (20.12.): BESCHUETZER-AKTION -- ein goldener Faden vom Beschuetzer zum Geschuetzten (Abfangen, Heilen durch Beschuetzer/Bollwerk), 1,6 s, nur bei echter Naehe wie jede Beziehung.
   // Gleiche Liste wie der Beziehungs-Faden (zeichneTdmBeziehung), ohne Einblender; ein vorhandener Faden desselben Paars wird nur verlaengert.
@@ -1671,7 +1671,7 @@
     // aufraeumen, dann: nur Paare, die einander noch nah sind (Faden reisst bei mehr als gut 2,4 m), hoechstens zwei zugleich (Einblender zuerst, dann die juengsten)
     for(let i=tdmBezFx.length-1;i>=0;i--)if(ms>=tdmBezFx[i].bis&&tdmKoerperFrier==null)tdmBezFx.splice(i,1);
     const sf=tdmSchutzFadenNeu();   // Schutz-Faden zuerst (er gehoert zu einer gerechneten Aktion), dann Einblender, dann die juengsten
-    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=110).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
+    const sichtbar=tdmBezFx.filter(f=>ms>=f.ab&&ms<f.bis&&U[f.a]&&U[f.b]&&kzwDist(U[f.a],U[f.b])<=88).sort((x,y)=>(sf?(y.schutz?1:0)-(x.schutz?1:0):0)||(y.kopf?1:0)-(x.kopf?1:0)||y.ab-x.ab).slice(0,2);
     if(!sichtbar.length){ tdmBezBoxen=[]; return; }
     ctx.save();
     const boxen=[];

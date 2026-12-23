@@ -809,6 +809,7 @@
     // Wertungs-Fingerabdruck dessen ganzes Ergebnis hasht. Nur gesetzt, wenn jemand geholfen oder Hilfe bekommen hat.
     spieleBahnMitSupport:(bd,saat)=>{
       const vorher=canyonLetzteMessung;
+      tkLetzteBegegnungen=null;
       const r=window.__arena.spieleBahn(bd,saat);
       // BEZIEHUNGEN (B2, 15.12.): die echten Koerperkontakte des Zeitfahrens (Rausschub, Lava-Sturz, Anschieben, Hochziehen) als EIGENES Feld `begegnungen` -- nur Nachlese
       // aus dem Kontakt-Protokoll des eben gelaufenen Rennens (`zfKontaktStand().log`, jeder Eintrag steht dort schon mit Abstand in Metern), kein neuer rr()-Wurf, `seiten`/`boxscore`/`wert`
@@ -822,6 +823,8 @@
         // VERLETZUNGEN (64-09): wer sich an welchem Moment verletzt hat, ueber alle Etappen; die Buchung uebernimmt Verursacher und Art
         const vl=zfVmLogLesen(); if(vl.length)r.verletzungen=vl;
       }
+      // TAKESHI (Sozial-Baustein, 23.12.): nur unter dem Stempel sozialBaustein; das Rennen liegt noch in tkLive (M.zurueck stellt den ANGEZEIGTEN Stand wieder her, deshalb liest spieleBahn selbst nichts).
+      if(r&&tkLetzteBegegnungen&&bd==="takeshis-castle"){ if(tkLetzteBegegnungen.length)r.begegnungen=tkLetzteBegegnungen; }
       if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
       const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
         {gegeben:l.gegeben, bekommen:l.bekommen, gezogen:l.gezogen||0, geschoben:l.geschoben||0, opferSek:+bahnRealSek((l.opferS||0)/CANYON_P.tempo).toFixed(1)}]));
