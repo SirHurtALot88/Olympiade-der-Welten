@@ -155,3 +155,11 @@
 .opr .ov-sprich {
   text-align: center;
 }
+
+/* Wirkung: je Sieg und bei Verlängerung sind zwei verschiedene Dinge, also zwei Zeilen. */
+.opr .opr-wirkung > span {
+  display: block;
+  font-size: 0.9em;
+  line-height: 1.2;
+  white-space: nowrap;
+}

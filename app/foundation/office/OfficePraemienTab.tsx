@@ -239,7 +239,7 @@ export function OfficePraemienTab({
                 <SortKopf spalte="treue" sort={sort} waehle={waehle}>
                   Treueprämie
                 </SortKopf>
-                <SortKopf spalte="wirkung" sort={sort} waehle={waehle} hinweis="Moral-Punkte: je Sieg bei Einsatz, plus einmal bei Verlängerung.">
+                <SortKopf spalte="wirkung" sort={sort} waehle={waehle} hinweis="Moral-Punkte: die Siegprämie bei jedem Sieg mit Einsatz, die Treueprämie einmal bei Verlängerung.">
                   Wirkung
                 </SortKopf>
               </tr>
@@ -269,7 +269,24 @@ export function OfficePraemienTab({
                     </td>
                     <td className="bc-t">{sieg ? `${SIEG_STUFEN[sieg]!.titel} je Sieg` : <span className="ol-nix">–</span>}</td>
                     <td className="bc-t">{t == null ? <span className="ol-nix">–</span> : <b>{C(t)}</b>}</td>
-                    <td className="bc-t">{moral ? <b className="is-plus">+{moral} Moral</b> : <span className="ol-nix">–</span>}</td>
+                    <td className="bc-t opr-wirkung">
+                      {moral ? (
+                        <>
+                          {sieg ? (
+                            <span>
+                              <b className="is-plus">+{SIEG_STUFEN[sieg]!.moral}</b> je Sieg
+                            </span>
+                          ) : null}
+                          {z.auslaufend && treue ? (
+                            <span>
+                              <b className="is-plus">+{TREUE_STUFEN[treue]!.moral}</b> bei Verlängerung
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="ol-nix">–</span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}

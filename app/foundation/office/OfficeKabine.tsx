@@ -11,7 +11,7 @@
 import { useMemo, useState } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import KapitaenWahl, { PortraitBild, TraitChips } from "@/app/foundation/team-modern/KapitaenWahl";
+import KapitaenWahl, { PortraitBild } from "@/app/foundation/team-modern/KapitaenWahl";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { restlaufzeit, laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -24,6 +24,7 @@ import { anzahlGebuchterSpieltage } from "@/lib/morale/kapitaens-binde";
 import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
 import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
+import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 
 import { SortKopf, SpielerZelle, sortiereZeilen, useSortierung } from "./office-liste";
 import "./office-kabine.css";
@@ -46,27 +47,86 @@ const lesbar = (text: string) =>
   text
     .replace(/erfuellt/g, "erfüllt")
     .replace(/Haerteres/g, "Härteres")
-    .replace(/Teamkapitaen/g, "Teamkapitän")
-    .replace(/Kapitaens/g, "Kapitäns")
     .replace(/Kapitaen/g, "Kapitän")
     .replace(/Traegt/g, "Trägt")
     .replace(/Einsaetze/g, "Einsätze")
-    .replace(/Positive Traits/g, "positive Wesenszüge")
-    .replace(/Negative Traits/g, "schwierige Wesenszüge")
-    .replace(/positive Traits/g, "positive Wesenszüge")
-    .replace(/negative Traits/g, "schwierige Wesenszüge");
+    .replace(/Season/g, "Saison")
+    .replace(/Traits/g, "Wesenszüge");
 
-/** Kurze Fassung für die Zeile; der volle Wortlaut aller Ursachen steht im Hover. */
-function kurz(label: string): string {
-  const text = lesbar(label);
-  const druck = /^Forderung unter Druck: (\d+)\/(\d+) Einsätze/.exec(text);
-  if (druck) return `Einsatzziel wackelt, ${druck[1]} von ${druck[2]}`;
-  const erfuellt = /^Forderung erfüllt: (.+)$/.exec(text);
-  if (erfuellt) return `Wunsch erfüllt: ${erfuellt[1]}`;
-  return text
-    .replace("Rolle passt zur relativen Teamposition", "Rolle passt zur Teamposition")
-    .replace("Core-Spieler passt schwach zur Teamachse", "passt schwach zur Teamachse")
-    .replace("Spielerstärke passt zur Teamachse", "Stärke passt zur Teamachse");
+/**
+ * Anzeigetexte dieser Seite je gebuchtem Moral-Grund: ein Satzbau, Deutsch, ohne Fachwörter. Die Rechnung und ihre Zahlen bleiben;
+ * Gründe ohne eigenen Text zeigen den gebuchten Wortlaut.
+ */
+const GRUND_TEXT: Record<string, string> = {
+  poor_personal_performance: "Schwache eigene Saison",
+  good_personal_performance: "Gute eigene Saison",
+  elite_personal_performance: "Starke eigene Saison",
+  strong_pps_rank: "Weit vorn bei den Player Points",
+  good_pps_rank: "Ordentlich bei den Player Points",
+  team_axis_fit: "Stärken passen zum Team",
+  team_axis_mismatch: "Stärken passen kaum zum Team",
+  relative_role_fulfilled: "Zufrieden mit der Rolle im Kader",
+  depth_not_used: "Sitzt nur auf der Bank",
+  star_not_used: "Wartet auf den versprochenen Stammplatz",
+  hard_training_load: "Hartes Training ist zu viel",
+  training_favorite_discipline: "Trainiert die Lieblingsdisziplin",
+  training_disliked_discipline: "Trainiert eine ungeliebte Disziplin",
+  good_team_chemistry: "Fühlt sich im Team wohl",
+  negative_team_fit: "Passt schlecht ins Team",
+  underpaid_vs_expectation: "Verdient weniger als erwartet",
+  well_paid: "Fühlt sich gut bezahlt",
+  ambition_match: "Ehrgeiz passt zum Verein",
+  marketing_werbevertraege: "Freut sich über Werbeverträge",
+  team_captain_role_boost: "Trägt die Kapitänsbinde",
+  team_captain_deposed: "Wurde als Kapitän abgesetzt",
+  kapitaen_wechsel_unruhe: "Unruhe nach dem Kapitänswechsel",
+  vertrag_wird_nicht_verlaengert: "Vertrag wird nicht verlängert",
+  stable_positive_traits: "Ausgeglichene Wesenszüge",
+  volatile_negative_traits: "Schwierige Wesenszüge",
+};
+
+function grundText(grund: { id: string; label: string; delta: number }): string {
+  // Leichtes Training kann die Moral senken: Ehrgeizige wollen mehr.
+  if (grund.id === "light_training_load") return grund.delta < 0 ? "Ehrgeiz will härteres Training" : "Genießt das leichte Training";
+  const forderung = /^player_demand_([a-z_]+?)_(appearances|discipline_start|training_mode|captaincy|role|facility)$/.exec(grund.id);
+  if (forderung) {
+    const erfuellt = forderung[1] === "fulfilled";
+    if (forderung[2] === "training_mode") return erfuellt ? "Trainingswunsch ist erfüllt" : "Trainingswunsch ist offen";
+    if (forderung[2] === "appearances" || forderung[2] === "role") return erfuellt ? "Bekommt genug Einsätze" : "Wartet auf mehr Einsätze";
+    if (forderung[2] === "discipline_start") return erfuellt ? "Durfte in der Wunschdisziplin starten" : "Wartet auf die Wunschdisziplin";
+    if (forderung[2] === "captaincy") return erfuellt ? "Hat die gewünschte Binde" : "Wartet auf die Kapitänsbinde";
+    return erfuellt ? "Wunsch ist erfüllt" : "Wunsch ist offen";
+  }
+  return GRUND_TEXT[grund.id] ?? lesbar(grund.label);
+}
+
+/** Offener Wunsch in der Zeile. */
+function wunschText(f: ForderungsAnzeige): string {
+  const { demand } = f;
+  if (demand.type === "training_mode") {
+    return demand.targetValue === "hart" ? "Wünscht härteres Training" : demand.targetValue === "leicht" ? "Wünscht leichteres Training" : "Wünscht mittleres Training";
+  }
+  if (demand.type === "captaincy") return "Wünscht die Kapitänsbinde";
+  if (demand.type === "appearances") return "Wartet auf mehr Einsätze";
+  if (demand.type === "discipline_start") return "Wartet auf die Wunschdisziplin";
+  return lesbar(f.kurz);
+}
+
+/** Gleiche Wirkung in zwei Disziplinen wird eine Marke mit der Summe; die Einzelwerte stehen im Hover. */
+function buendeln(chips: KapitaensVerlaufZeile["chips"]): Array<{ art: "w" | "m" | "n"; text: string; teile?: string }> {
+  const gruppen = new Map<string, { art: "w" | "m" | "n"; text: string; name: string; einheit: string; werte: number[] }>();
+  for (const c of chips) {
+    const m = /^(.*) ([+−±-]?\d+,\d) (Form|Moral)$/.exec(c.text);
+    const schluessel = m ? `${m[1]}|${m[3]}|${c.art}` : c.text;
+    const g = gruppen.get(schluessel) ?? { art: c.art, text: c.text, name: m?.[1] ?? "", einheit: m?.[3] ?? "", werte: [] };
+    if (m) g.werte.push(Number(m[2]!.replace("−", "-").replace("±", "").replace(",", ".")));
+    gruppen.set(schluessel, g);
+  }
+  return [...gruppen.values()].map((g) =>
+    g.werte.length > 1
+      ? { art: g.art, text: `${g.name} ${vz(g.werte.reduce((a, b) => a + b, 0))} ${g.einheit}`, teile: `Je Disziplin: ${g.werte.map((w) => vz(w)).join(" und ")} ${g.einheit}` }
+      : { art: g.art, text: g.text },
+  );
 }
 
 type Ton = "plus" | "minus" | "acht" | "nix";
@@ -119,12 +179,13 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
     const roster = gameState.rosters.filter((r) => r.teamId === teamId);
     const einsaetze = baueTeamPpEinsaetze(gameState, teamId);
     const spitzePp = Math.max(0, ...[...einsaetze.values()].map((e) => e.pp));
-    let forderungen: Map<string, ForderungsAnzeige[]>;
+    let alle: ReturnType<typeof buildTeamPlayerDemandMap>;
     try {
-      forderungen = new Map([...buildTeamPlayerDemandMap(gameState, teamId)].map(([id, d]) => [id, offeneForderungenVon(d)]));
+      alle = buildTeamPlayerDemandMap(gameState, teamId);
     } catch {
-      forderungen = new Map();
+      alle = new Map();
     }
+    const forderungen = new Map<string, ForderungsAnzeige[]>([...alle].map(([id, d]) => [id, offeneForderungenVon(d)]));
     return roster.flatMap((eintrag) => {
       const p = gameState.players.find((x) => x.id === eintrag.playerId);
       if (!p) return [];
@@ -141,28 +202,30 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
       );
       const eigene = gruende.filter((g) => !TEAMWEIT.has(g.id)).sort((a, b) => Number(a.delta > 0) - Number(b.delta > 0) || Math.abs(b.delta) - Math.abs(a.delta));
       const pp = einsaetze.get(p.id)?.pp ?? 0;
-      let anlass = "nichts Besonderes";
+      let anlass = "Nichts Besonderes";
       let anlassTon: Ton = "nix";
       let zusatz = "";
+      // Einsatz-Zahlen kommen aus der Forderung von heute (dieselbe Zählung wie die Spalte „Einsätze“), nicht aus dem gebuchten Wortlaut.
+      const einsatzZiel = (alle.get(p.id) ?? []).find((d) => d.type === "appearances");
+      const stand = (grundId: string) =>
+        /^player_demand_.*_appearances$/.test(grundId) && einsatzZiel ? `, ${einsatzZiel.currentValue} von ${einsatzZiel.targetValue} Einsätzen` : "";
       if (offen) {
-        anlass =
-          offen.demand.type === "training_mode" && typeof offen.demand.targetValue === "string"
-            ? `wünscht ${offen.demand.targetValue === "hart" ? "hartes" : offen.demand.targetValue === "leicht" ? "leichtes" : "mittleres"} Training`
-            : kurz(offen.kurz);
+        anlass = wunschText(offen);
         anlassTon = "acht";
-        zusatz = "offener Wunsch";
+        zusatz = offen.demand.type === "appearances" && einsatzZiel ? `${einsatzZiel.currentValue} von ${einsatzZiel.targetValue} Einsätzen` : "noch offen";
       } else if (eigene[0]) {
-        anlass = kurz(eigene[0].label);
+        anlass = grundText(eigene[0]);
         anlassTon = eigene[0].delta < 0 ? "minus" : "plus";
-        zusatz = `${vz(eigene[0].delta)} Moral`;
+        zusatz = `${vz(eigene[0].delta)} Moral${stand(eigene[0].id)}`;
       } else if (spitzePp > 0 && pp === spitzePp) {
-        anlass = "beste Player Points im Kader";
+        anlass = "Beste Player Points im Kader";
         anlassTon = "plus";
         zusatz = `${pp.toFixed(1).replace(".", ",")} PP`;
       }
       const hinweis = [
         ...(forderungen.get(p.id) ?? []).map((f) => lesbar(forderungsTitel(f))),
-        ...[...gruende].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).map((g) => `${lesbar(g.label)} ${vz(g.delta)}`),
+        ...[...gruende].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).map((g) => `${grundText(g)}${stand(g.id)} ${vz(g.delta)}`),
+        ...(gruende.some((g) => g.id === "poor_personal_performance") ? ["Als schwach gilt im Spiel zurzeit: im Schnitt unter 5 Player Points je Einsatz"] : []),
       ].join(" · ");
       return [
         {
@@ -239,7 +302,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
   const andere = kandidaten.filter((k) => k.playerId !== traegerId).slice(0, 3);
   const zaehler = kachel?.zaehler;
   const saisonNr = Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1);
-  const wertKlasse = (x: number) => (ton(x) === "plus" ? "is-gruen" : ton(x) === "minus" ? "is-rot" : "");
+  const wertKlasse = (x: number) => (ton(x) === "plus" ? "is-plus" : ton(x) === "minus" ? "is-minus" : "");
 
   return (
     <div className="ov okb" data-testid="office-kabine">
@@ -261,7 +324,16 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                   {[traeger.className, traeger.race, rolle].filter(Boolean).join(" · ")}
                 </p>
                 <div className="okb-marken">
-                  <TraitChips player={traeger} />
+                  {(traeger.traitsPositive ?? []).map((t) => (
+                    <span key={`p-${t}`} className="ov-chip is-gut">
+                      {traitAnzeige(t)}
+                    </span>
+                  ))}
+                  {(traeger.traitsNegative ?? []).map((t) => (
+                    <span key={`n-${t}`} className="ov-chip is-warn">
+                      {traitAnzeige(t)}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
@@ -275,13 +347,13 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                 "Noch kein Vize gewählt."
               )}
             </p>
-            <p className="ov-zw">
+            <div className="ov-zw">
               <span>Was die Binde kann</span>
               <small>
                 Summe <b>{vz(kachel.summeMitVize)}</b>
                 {binde.vize && !binde.vertretung ? " mit Vize" : ""}
               </small>
-            </p>
+            </div>
             <ul className="okb-wirkungen" data-testid="office-kabine-wirkungen">
               {kachel.zeilen.map((w) => (
                 <li key={w.key} data-bc-tip={`${w.name}: ${w.kurz}${w.herleitung ? ` · ${w.herleitung}` : ""}`}>
@@ -299,10 +371,10 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                 </li>
               ))}
             </ul>
-            <p className="ov-zw">
+            <div className="ov-zw">
               <span>Wer es sonst könnte</span>
               <small>Summe der Wirkungen</small>
-            </p>
+            </div>
             <ul className="ol-zeilen okb-andere">
               {andere.map((k) => (
                 <li key={k.playerId}>
@@ -425,9 +497,9 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
             </div>
           </div>
         ) : null}
-        <p className="ov-zw">
+        <div className="ov-zw">
           <span>Spieltag für Spieltag</span>
-        </p>
+        </div>
         {verlauf.length === 0 ? (
           <p className="ol-nix okb-leer" data-testid="office-kabine-verlauf-leer">
             Noch kein Spieltag gebucht. Nach jedem Spieltag steht hier, was die Binde gebucht hat.
@@ -462,8 +534,8 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                       <td className={z.form > 0 ? "is-plus" : "ol-nix"}>{vz(z.form)}</td>
                       <td className="is-links okb-chips">
                         {z.chips.length ? (
-                          z.chips.map((c, i) => (
-                            <span key={`${c.text}-${i}`} className={`ov-chip ${c.art === "n" ? "is-zu" : c.art === "m" ? "is-gut" : ""}`}>
+                          buendeln(z.chips).map((c) => (
+                            <span key={c.text} data-bc-tip={c.teile} className={`ov-chip ${c.art === "n" ? "is-zu" : c.art === "m" ? "is-gut" : ""}`}>
                               {c.text}
                             </span>
                           ))
@@ -478,9 +550,9 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
             </table>
           </div>
         )}
-        <p className="ov-zw">
+        <div className="ov-zw">
           <span>Wechsel mitten in der Saison</span>
-        </p>
+        </div>
         <ul className="ol-zeilen">
           <li>
             <span>Wie oft</span>
@@ -501,9 +573,9 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
         </ul>
         {postfach.length ? (
           <>
-            <p className="ov-zw">
+            <div className="ov-zw">
               <span>Postfach der Kabine</span>
-            </p>
+            </div>
             <div className="okb-post">
               {postfach.slice(0, 2).map((p) => (
                 <div key={p.itemId} className="okb-brief">

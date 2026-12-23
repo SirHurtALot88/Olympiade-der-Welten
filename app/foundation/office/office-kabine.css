@@ -35,31 +35,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.3em;
-  margin-top: 0.3em;
-  font-size: 0.85em;
+  margin-top: 0.45em;
 }
 .ov-tafel p.okb-vize {
   margin-top: 0.6em;
   font-size: 0.92em;
   color: var(--bc-leise);
 }
-/* Die acht Wirkungen teilen sich die freie Höhe der Tafel. */
 .okb-wirkungen {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  max-height: 31em;
+  flex: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .okb-wirkungen li {
-  flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6em 3em;
   align-items: center;
   gap: 0.6em;
-  padding: 0.18em 0;
+  padding: 0.3em 0;
   border-top: 1px solid var(--bc-linie);
 }
 .okb-wirkungen li > span {
@@ -176,8 +170,9 @@
 .okb-leer {
   flex: none;
 }
+/* Die freie Höhe verteilt sich gleichmäßig auf die Zwischenzeilen; die Tabelle rollt erst, wenn sie nicht mehr passt. */
 .okb-verlauf {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 4em;
   overflow: auto;
 }
@@ -258,4 +253,7 @@
 .okb-brief small {
   color: var(--bc-leise);
   font-size: 0.85em;
+}
+.okb-zaehler .ov-box > b.is-minus {
+  color: var(--stufe-rot);
 }
