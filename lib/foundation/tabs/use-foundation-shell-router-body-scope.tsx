@@ -7898,7 +7898,9 @@ export function useFoundationShellRouterBodyScope({
     }
     if (resolvedView === "playerProfile" && focusPlayerId) {
       setShowGameFlowPanel(false);
-      void openPlayerProfileById(focusPlayerId, null, { push: true });
+      // Meldungen dürfen einen Reiter der Akte nennen (Leiden: Karriere mit der Gesundheit).
+      const reiter = item.targetParams.tab === "career" ? ("career" as const) : undefined;
+      void openPlayerProfileById(focusPlayerId, null, { push: true, ...(reiter ? { tab: reiter } : {}) });
       return;
     }
     if (resolvedView === "prize") {

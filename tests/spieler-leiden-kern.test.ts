@@ -234,7 +234,8 @@ describe("Anzeige und Nebel", () => {
     const gs = mitLeiden();
     const ereignis = { id: "e1", seasonId: "season-1", matchdayId: "md-1", playerId: "p-0-0", teamId: "T-0", leidenId: "grobmotorik" as const, stufe: 2 as const, art: "neu" as const, ausloeser: "Folge von „Kreuzbandriss“." };
     const mit = { ...gs, seasonState: { ...gs.seasonState, leidenEreignisse: [ereignis] } };
-    expect(buildLeidenMeldungen({ saveId: "s", gameState: mit, teamId: "T-0", createdAt: "x" })).toHaveLength(1);
+    const [meldung] = buildLeidenMeldungen({ saveId: "s", gameState: mit, teamId: "T-0", createdAt: "x" });
+    expect(meldung).toMatchObject({ ctaLabel: "Akte öffnen", targetView: "playerProfile", targetParams: { player: "p-0-0", tab: "career" } });
     expect(buildLeidenMeldungen({ saveId: "s", gameState: mit, teamId: "T-1", createdAt: "x" })).toHaveLength(0);
   });
 });

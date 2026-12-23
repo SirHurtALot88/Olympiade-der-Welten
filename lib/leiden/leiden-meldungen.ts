@@ -44,9 +44,10 @@ export function buildLeidenMeldungen(input: { saveId: string; gameState: GameSta
         severity: neu ? ("warning" as const) : ("info" as const),
         title: titel,
         description: text,
-        ctaLabel: "Aufstellung prüfen",
-        targetView: "lineup",
-        targetParams: { team: e.teamId, player: e.playerId },
+        // Der Hauptknopf öffnet die Akte (Reiter Karriere, „Gesundheit“); die Taktik ist im Postfach der zweite Knopf.
+        ctaLabel: "Akte öffnen",
+        targetView: "playerProfile",
+        targetParams: { team: e.teamId, player: e.playerId, tab: "career" },
         status: spieltag >= heute - 1 ? ("open" as const) : ("done" as const),
         createdAt: input.createdAt,
         source: LEIDEN_QUELLE,
