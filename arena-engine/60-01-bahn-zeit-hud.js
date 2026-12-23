@@ -858,8 +858,8 @@
           if(bahnFuehrenderId==null){ bahnFuehrenderId=fuehrer.id; }
           else if(fuehrer.id!==bahnFuehrenderId && (rennT-bahnFuehrenderSeit)>2){
             bahnFuehrenderId=fuehrer.id; bahnFuehrenderSeit=rennT;
-            // <hash-aus> SPURT ISO (65-03): in der Hatz ist die Lage in u.pos nur Kulisse der Rechnung, eine Fuehrungsmeldung waere falsch. Reine Anzeige.
-            if(bahnHatzAktiv&&spiIsoAn()){ /* keine Fuehrungsmeldung */ } else
+            // <hash-aus> SPURT ISO (65-03): in Hatz und HYROX ist die Lage in u.pos nicht die gezeigte Lage, eine Fuehrungsmeldung widerspraeche dem Bild. Reine Anzeige.
+            if((bahnHatzAktiv||bahnHyroxAktiv)&&spiIsoAn()){ /* keine Fuehrungsmeldung */ } else
             // </hash-aus>
             feed(fuehrer.seite,fuehrer.n+" übernimmt die Führung.",true,undefined,"fuehrungswechsel");
           }
@@ -1105,6 +1105,9 @@
     // Messung als "Banner" zaehlt -- sie greift NUR, wenn dort gerade nichts Echtes steht
     // (Fuehrungswechsel/Hot-Seat/Anker-Meldungen oben behalten Vorrang) und hoechstens alle
     // BAHN_BAUCHBINDE_PAUSE_MS. Reine Anzeige, liest nur Rangliste/Positionen/Zeitabstaende.
+    // <hash-aus> SPURT ISO (65-03): dasselbe fuer die Bauchbinde der HYROX-Halle (Abstaende aus u.pos). Reine Anzeige.
+    if(bahnHyroxAktiv&&spiIsoAn()){ /* keine Bauchbinde */ } else
+    // </hash-aus>
     if(!done&&!bahnHatzAktiv&&(BA().spurt||BA().startAbstand||BA().staffel)){
       const banner=document.getElementById("bbugcallout");
       const jetzt=jetztMs();
