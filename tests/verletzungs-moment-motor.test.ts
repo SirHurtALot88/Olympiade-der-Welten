@@ -157,3 +157,37 @@ describe.each([
     for (const b of mit.begegnungen!) expect(b.abstandM).toBeLessThanOrEqual(2);
   }, 60000);
 });
+
+describe.each([
+  ["hantel", {}],
+  ["schicht", { gewichthebenFormat: "schicht" }],
+])("Verletzung im Motor: gewichtheben (%s)", (name, format) => {
+  it("ohne vm und ohne Stempel bleibt alles wie vorher", async () => {
+    const r = await spiele("spieleBuehneHeben", "gewichtheben", familie.heim.slice(0, 6), 7, format);
+    expect(r.verletzungen).toBeUndefined();
+    expect((r as { begegnungen?: unknown }).begegnungen).toBeUndefined();
+  }, 60000);
+
+  it("genau ein Vorfall je Wurf, nie mit Verursacher, schwer scheidet aus und kostet Ergebnis", async () => {
+    for (const [i, [ab, faktor]] of ([[0.2, 0.5], [0.6, 0.5], [0.4, 0], [0, 0.5], [0.9, 0]] as const).entries()) {
+      const heim = kader(i, "gewichtheben", faktor, ab);
+      const r = await spiele("spieleBuehneHeben", "gewichtheben", heim, 7 + i, format);
+      expect(r.verletzungen, `${name} ${ab}/${faktor}`).toHaveLength(1);
+      const v = r.verletzungen![0]!;
+      expect(v.n).toBe(heim[i]!.n);
+      expect(v.raus).toBe(faktor === 0);
+      expect(v.von).toBeNull();
+    }
+  }, 180000);
+
+  it("Freunde und Rivalen: nur in der Schicht (Übergabe von Hand zu Hand), nur mit Stempel, höchstens 2 m", async () => {
+    const heim = JSON.parse(JSON.stringify(familie.heim.slice(0, 6))) as Array<Spieler & { bz?: Record<string, number> }>;
+    for (const p of heim) p.bz = Object.fromEntries(heim.filter((q) => q.n !== p.n).map((q) => [q.n, -80]));
+    const ohne = (await spiele("spieleBuehneHeben", "gewichtheben", heim, 7, format)) as Ergebnis & { begegnungen?: Begegnung[] };
+    expect(ohne.begegnungen).toBeUndefined();
+    const mit = (await spiele("spieleBuehneHeben", "gewichtheben", heim, 7, { ...format, sozialBaustein: "neu" })) as Ergebnis & { begegnungen?: Begegnung[] };
+    if (name === "schicht") expect(mit.begegnungen!.length).toBeGreaterThan(0);
+    else expect(mit.begegnungen).toBeUndefined();
+    for (const b of mit.begegnungen ?? []) expect(b.abstandM).toBeLessThanOrEqual(2);
+  }, 120000);
+});

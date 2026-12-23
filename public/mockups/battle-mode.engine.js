@@ -31541,6 +31541,9 @@
   }
   // team[i] = {u, haltung, wurfVon, entVon, aw, s (Startstation 0..2), frei (Modus oder null =
   // kein Wechsel), modus? (feste Kettenwahl, nur Messung)}.
+  // VERLETZUNG IN DER SCHICHT: Liegezeit in Schicht-Sekunden; `ab` = Anteil der Schicht (0 = schon angeschlagen an den Start).
+  const SANDSACK_VM_HALT=4, SANDSACK_VM_KANAELE=Object.freeze(["LAST","TECHNIK","NERVEN","ERHOLUNG","ANSAGE"]);
+  function sandsackFreiSchwaechen(u,faktor){ for(const k of SANDSACK_VM_KANAELE)if(typeof u[k]==="number")u[k]=Math.round(Math.max(0,Math.min(100,u[k]*faktor))*100)/100; }
   function sandsackFreiStart(team){
     const KO=SANDSACK_PAR_KONF;
     const leerEntsch=()=>({normal:0,durch:0,direkt:0,erzwungen:0});
@@ -31551,8 +31554,9 @@
         legs:[], seg:[], pausen:0, pausenZeit:0, rutscher:0, doppelt:0, rastZeit:0, wartZeit:0, walk:null,
         wartetSeit:0, wartetAuf:-1, entsch:leerEntsch(), entschSt:[leerEntsch(),leerEntsch(),leerEntsch()],
         wechsel:[], warten:0,
+        vm:c.vm||null, vmDone:false, bz:c.bz||null,
         schwelle:KO.pauseSchwelle+SANDSACK_PAUSE_SCHWELLE_NERVEN_K*(c.u.NERVEN-50)})),
-      haufen:[[],[],[]], lieferungen:[], protokoll:null, entscheidungen:null, verstoesse:0};
+      haufen:[[],[],[]], lieferungen:[], protokoll:null, entscheidungen:null, verstoesse:0, sozGesehen:new Set()};
   }
   // DIE EREIGNIS-SIMULATION. Dieselben Schritte wie sandsackKetteSchicht() (Rechnung Zeichen fuer
   // Zeichen uebernommen), mit drei Unterschieden: (1) die Station haengt am Traeger (a.s), (2)
@@ -31639,10 +31643,23 @@
     const warteEnde=(y,bis)=>{ if(F&&bis>y.wartetSeit)rec(y,"wartet",y.wartetSeit,bis,y.pos,y.pos,{auf:y.wartetAuf}); };
     const andere=(a)=>ag.filter(x=>x!==a&&x.s===a.s);
     const wartetAufA=(a)=>{ for(const x of ag)if(x.zustand==="wartet"&&x.wartetAuf===a.i&&x.s===a.s)return x; return null; };
+    // VERLETZUNG: an einer Entscheidung des Traegers (nie mitten auf einer Strecke) knickt er ein: liegt kurz und traegt danach mit
+    // halber Kraft weiter, oder scheidet aus (Sack bleibt liegen, wer auf ihn wartete, geht zum Stapel). Ohne `vm` passiert nichts.
+    const verletzt=(a)=>{
+      a.vmDone=true;
+      const raus=a.vm.faktor<=0, halt=a.vm.ab<=0?0:SANDSACK_VM_HALT, x=a.pos, tV=a.t;
+      if(F&&halt){ rec(a,"verletzt",tV,raus?1e9:tV+halt,x,x,{kg:a.last?a.last.kg:0, saecke:a.last?a.last.saecke:0, raus}); }
+      if(F)F.vorfall.push({i:a.i, s:a.s, t:tV, raus, start:!halt});
+      if(raus){
+        for(const y of ag)if(y.zustand==="wartet"&&y.wartetAuf===a.i){ warte(y,a.t); warteEnde(y,a.t); y.t=a.t; y.wartetAuf=-1; zumStapel(y,markeVon(st[y.s])); }
+        a.last=null; a.zustand="raus"; a.t=Infinity;
+      }else{ sandsackFreiSchwaechen(a.u,a.vm.faktor); a.t+=halt; }
+    };
     for(let guard=0;guard<40000;guard++){
       let a=null;
       for(const x of ag)if(x.zustand!=="wartet"&&(!a||x.t<a.t))a=x;
       if(!a||a.t>tStop)break;
+      if(a.vm&&!a.vmDone&&a.zustand!=="zurueck"&&a.t>=(a.vm.ab<=0?0:Math.min(0.82,Math.max(0.05,a.vm.ab))*T)){ verletzt(a); continue; }
       const S=st[a.s], D=S.d, m=markeVon(S), fE=fEVon(S), hatAblage=m>0&&m<D, haufen=Z.haufen[a.s];
       if(a.zustand==="amStapel"){
         if(a.bereit){
@@ -31717,7 +31734,14 @@
             warte(P,t0);
             warteEnde(P,t0);
           }
-          const tUeb=a.t+SANDSACK_WECHSEL_SEK;
+          // FREUND UND RIVALE: die Uebergabe von Hand zu Hand (beide stehen beieinander) laeuft unter Freunden ein wenig flotter, unter Rivalen zaeher.
+          let tUeb=a.t+SANDSACK_WECHSEL_SEK;
+          if(sozAn()){
+            const wA=sozWertVon(a,P.u.n)||sozWertVon(P,a.u.n);
+            tUeb=a.t+SANDSACK_WECHSEL_SEK*(1-sozNeigung(wA,"helfen"));
+            const paar=Math.min(a.i,P.i)+"|"+Math.max(a.i,P.i);
+            if(F&&Math.abs(wA)>=SOZ.schwelle&&!Z.sozGesehen.has(paar)){ Z.sozGesehen.add(paar); F.soz.push({t:a.t, i:a.i, an:P.i, s:a.s, w:wA}); }
+          }
           if(F){ rec(a,"uebergabe",a.t,tUeb,x,x,{kg:a.last.kg, saecke:a.last.saecke, sack:a.last, rolle:"gibt", an:P.i});
             rec(P,"uebergabe",a.t,tUeb,x,x,{kg:a.last.kg, saecke:a.last.saecke, sack:a.last, rolle:"nimmt", von:a.i}); }
           P.last=a.last; P.pos=x; P.t=tUeb; P.zustand="traegtAb"; P.walk=null; P.wartetAuf=-1;
@@ -31765,8 +31789,11 @@
     const Z=sandsackFreiStart(team);
     // FILM (Stufe 3, reine Anzeige) nur im Hauptlauf — derselbe Schalter wie das Protokoll.
     if(protokoll){ Z.protokoll=[]; Z.entscheidungen=[]; Z.warteEntscheidungen=[];
-      Z.film={spuren:Z.ag.map(()=>[]), haufen:[], entsch:[]}; }
+      Z.film={spuren:Z.ag.map(()=>[]), haufen:[], entsch:[], vorfall:[], soz:[]}; }
+    // Eine Verletzung aendert die Heberwerte nur fuer diesen Durchlauf; danach stehen sie wieder wie vorher (die Gegenrechnungen starten frisch).
+    const vorher=Z.ag.filter(a=>a.vm).map(a=>[a.u,Object.fromEntries(SANDSACK_VM_KANAELE.map(k=>[k,a.u[k]]))]);
     sandsackFreiLauf(Z,st,T,T,true);
+    for(const [u,alt] of vorher)Object.assign(u,alt);
     return {agenten:Z.ag, lieferungen:Z.lieferungen.filter(l=>l.ablieferung<=T), protokoll:Z.protokoll,
       entscheidungen:Z.entscheidungen, warteEntscheidungen:Z.warteEntscheidungen, haufenRest:Z.haufen.reduce((s,h)=>s+h.length,0), verstoesse:Z.verstoesse,
       film:Z.film||null};
@@ -31777,7 +31804,7 @@
   function sandsackFreiVorschau(Z,st,T,a,x,mitA,tEnd,aufbau){
     const leer=()=>({normal:0,durch:0,direkt:0,erzwungen:0});
     const kl=(y)=>({...y, wurfVon:()=>1, legs:[], seg:[], walk:y.walk?{...y.walk}:null, entsch:leer(),
-      entschSt:[leer(),leer(),leer()], wechsel:[], frei:null, bereit:false});
+      entschSt:[leer(),leer(),leer()], wechsel:[], frei:null, bereit:false, vm:null});
     const ag=[];
     for(const y of Z.ag)if(y!==a&&y.s===x)ag.push(kl(y));
     if(mitA&&aufbau){ const c=kl(a); aufbau(c); ag.push(c); }
@@ -31892,7 +31919,7 @@
     const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, tab=[], schritt=Math.max(1,KO.freiNoteSchritt);
     const folgt=KO.freiNoteRef===1&&team[k].frei!=null;
     for(let v=0;v<=100+1e-9;v+=schritt){
-      const t2=team.map((c,j)=>j===k?{...c, u:sandsackWegCRefProfil(v), haltung:{mut:0.5,team:0.5}, wurfVon:()=>1,
+      const t2=team.map((c,j)=>j===k?{...c, vm:null, u:sandsackWegCRefProfil(v), haltung:{mut:0.5,team:0.5}, wurfVon:()=>1,
           aw:KO.freiNoteAw===1?50:c.aw, ...(folgt?{frei:5, pfad:pfad||[]}:{})}
         :{...c, wurfVon:()=>1});
       tab.push({v, w:sandsackFreiMass(sandsackFreiSchicht(t2,st,T,false).agenten[k],T,st)});
@@ -31938,10 +31965,16 @@
       const zut=sandsackParZuteilung(u6,wahl===2?"formel":"last");
       const team=u6.map((u,i)=>{
         const w=sandsackParWuerfe(saat,side,i), e=sandsackFreiWuerfe(saat,side,i);
+        const plan=buehnePlan.get(u);
         return {u, haltung:sandsackKetteHaltung(spieler.find(p=>p.n===u.n)), wurfVon:(j)=>w[j]??1,
-          entVon:(j)=>e[j]??0.5, aw:awVon(u), s:zut[i], frei:freiVon(side)};
+          entVon:(j)=>e[j]??0.5, aw:awVon(u), s:zut[i], frei:freiVon(side), vm:plan?plan.vm:null, bz:plan?plan.bz:null};
       });
       const erg=sandsackFreiSchicht(team,st,T,true);
+      // Verletzungen und Begegnungen dieses Hauptlaufs fuer die App (`r.verletzungen`/`r.begegnungen`).
+      if(erg.film){
+        for(const v of erg.film.vorfall){ const c=team[v.i]; buehneVorfaelle.push(vmVorfall(c.u.n,null,v.start?"angeschlagen":"sturz",Math.round(v.t),v.t/T,c.vm,null)); c.vm.gemeldet=true; }
+        for(const q of erg.film.soz)buehneSozListe.push({art:"hilfe", a:team[q.i].u.n, b:team[q.an].u.n, abstandM:0.5});
+      }
       const kgVon=(e)=>e.lieferungen.reduce((a,l)=>a+l.kg,0);
       const kg=kgVon(erg), saecke=erg.lieferungen.reduce((a,l)=>a+l.saecke,0);
       // Arbeitswert (immer berechnet; Mannschaftswertung nur bei freiWertung 1) und kg je Station
@@ -32017,7 +32050,7 @@
       stationen:st.map(s=>({id:s.id, label:s.label, fable:s.fableLabel, kg:s.kg, d:s.d,
         marke:s.ketteMarke!=null?s.ketteMarke:KO.ketteMarke})),
       seiten:seitenDaten.map((S,side)=>({side, arbeit:S.arbeit, kg:S.kg, saecke:S.saecke,
-        spuren:S.film?S.film.spuren:[], haufen:S.film?S.film.haufen:[], entsch:S.film?S.film.entsch:[],
+        spuren:S.film?S.film.spuren:[], haufen:S.film?S.film.haufen:[], entsch:S.film?S.film.entsch:[], soz:S.film?S.film.soz:[],
         lieferungen:S.filmLieferungen.map(l=>({t:l.ablieferung, kg:l.kg, saecke:l.saecke, s:l.s, n:l.u.n})),
         traeger:S.filmTeam.map((c,i)=>({u:c.u, start:c.s, aw:c.aw, schwelle:S.filmAgenten[i].schwelle}))}))};
     buehneQueue=[];
@@ -32985,9 +33018,11 @@
         if(r.typ==="trag"&&r.rut){ const ts=sspRutschVon(r,sz.T);
           if(ts<=sz.T)L.push({t:ts, side:S.side, i:tr.i, s:r.s, typ:"rutscher", prio:4, kg:r.kg, dauer:r.rutZeit}); }
         else if(r.typ==="pause")L.push({t:r.t0, side:S.side, i:tr.i, s:r.s, typ:"pause", prio:3, kg:r.kg, dauer:r.t1-r.t0});
+        else if(r.typ==="verletzt")L.push({t:r.t0, side:S.side, i:tr.i, s:r.s, typ:"verletzt", prio:6, kg:r.kg, raus:r.raus, x:r.x0, dauer:Math.min(SANDSACK_VM_HALT,r.t1-r.t0)});
         else if(r.typ==="wechsel")L.push({t:r.t0, side:S.side, i:tr.i, s:r.nach, von:r.s, nach:r.nach, typ:"wechsel", prio:3, dauer:r.t1-r.t0});
         else if(r.typ==="uebergabe"&&r.rolle==="gibt")L.push({t:r.t0, side:S.side, i:tr.i, an:r.an, s:r.s, typ:"direkt", prio:2, kg:r.kg});
       }));
+      (S.soz||[]).forEach(q=>{ if(q.t<=sz.T)L.push({t:q.t, side:S.side, i:q.i, an:q.an, s:q.s, w:q.w, typ:"ruf", prio:2.5, dauer:1.6}); });
       S.entsch.forEach(e=>{
         if(e.t>sz.T)return;
         if(e.wahl==="durch"||e.wahl==="erzwungen")L.push({t:e.t, side:S.side, i:e.i, s:e.s, typ:e.wahl, prio:e.wahl==="durch"?1:0.6, kg:e.kg});
@@ -33005,6 +33040,7 @@
   // Reihe weiter. Ein bevorstehendes, gleich wichtiges Ereignis in der jetzigen Reihe haelt sie.
   function sspFokusPlan(sz){
     const L=sz.hoehepunkte.filter(h=>h.prio>=2);
+    const unfaelle=sz.hoehepunkte.filter(h=>h.typ==="verletzt");
     const erst=L.length?L[0].s:2;
     const plan=[{t:0, row:erst, grund:null}];
     let f=erst, seit=0;
@@ -33020,7 +33056,17 @@
       if(best&&(!hier||best.prio>hier.prio)){ f=best.s; seit=t; plan.push({t, row:f, grund:best}); }
       else if(!hier&&t-seit>=SSP_FOKUS_RUNDGANG){ f=(f+1)%3; seit=t; plan.push({t, row:f, grund:null}); }
     }
-    return plan;
+    // Verletzungen zuerst: kurz davor auf die Reihe schneiden und bis zum Aufstehen halten.
+    let sicher=plan;
+    for(const u of unfaelle){
+      const von=Math.max(0,u.t-0.3), bis=u.t+SANDSACK_VM_HALT;
+      let davor=erst; for(const q of sicher)if(q.t<=bis)davor=q.row;
+      sicher=sicher.filter(q=>q.t<von||q.t>bis);
+      sicher.push({t:von, row:u.s, grund:u});
+      if(davor!==u.s)sicher.push({t:bis+0.05, row:davor, grund:null});
+      sicher.sort((p,q)=>p.t-q.t);
+    }
+    return sicher;
   }
   // Gewicht je Reihe (0..1) zur Schichtzeit tau; vor und nach der Schicht alle 0 (gleich gross).
   function sspFokusGewichte(sz){
@@ -33065,7 +33111,7 @@
       // `aw` (Arbeitswert) bleibt daneben erhalten, nur als Diagnosewert (s. sandsackFreiMass()).
       // (29.11.) dieselbe Rechnung wie die Buchung: sspGutschriftAus() (Wertung im einen Mass, ghSchichtStand()).
       const gutschrift=sspGutschriftAus(S.spuren,T,F.sekJeKg);
-      return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, lieferungen:S.lieferungen,
+      return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, soz:S.soz||[], lieferungen:S.lieferungen,
         gutschrift, arbeitEnde:S.arbeit, kgEnde:S.kg};
     });
     const sz={t:0, gesamt, laufVon, schlussVon, T, Dmax, stationen:F.stationen, sekJeKg:F.sekJeKg,
@@ -33099,6 +33145,12 @@
       const a=tr(h.side,h.i), name=sspName(a.u), wo="Station "+(h.s+1);
       if(h.typ==="wechsel"){
         add(T0+h.t,()=>feed(h.side,name+" wechselt von Station "+(h.von+1)+" zu Station "+(h.nach+1)+".",false,undefined,"zwischenstand"));
+      }else if(h.typ==="verletzt"){
+        add(T0+h.t,()=>{ const vm=(buehnePlan.get(a.u)||{}).vm; if(!vm)return; momentVerletzt.add(a.u.n);
+          feed(h.side,verletzungsSatz(a.u.n,null,"sturz",vm.name,h.raus),true,undefined,"verletzt",undefined,a.u.n); sfx("gewichtheben","sack_fall"); sfx("gewichtheben","raunen"); });
+      }else if(h.typ==="ruf"){
+        const b=tr(h.side,h.an);
+        add(T0+h.t,()=>feed(h.side,sozGrund("helfen",name,sspName(b.u),h.w)+".",false,undefined,"zwischenstand",undefined,undefined,"routine"));
       }else if(h.typ==="rutscher"){
         add(T0+h.t,()=>{ feed(h.side,name+" rutscht der Sack weg — "+h.kg+" kg an "+wo+".",false,undefined,"rutscher"); sfx("gewichtheben","sack_fall"); });
       }else if(h.typ==="pause"){
@@ -33267,6 +33319,7 @@
       }
       case "geh": z.x=r.x0+(r.x1-r.x0)*p; z.dir=r.x1>=r.x0?1:-1; z.laeuft=true; break;
       case "rast": z.atmet=true; break;
+      case "verletzt": z.liegt={a:Math.max(0,tau-r.t0), raus:!!r.raus, dauer:r.raus?SANDSACK_VM_HALT:r.t1-r.t0}; break;
       case "wartet": z.dir=-1; break; // schaut dem kommenden Traeger entgegen (zum Stapel)
       case "uebergabe":
         if(r.rolle==="gibt"){ if(p<0.5){ z.phase="hin"; } else { z.typ="steht"; } }
@@ -33553,7 +33606,7 @@
     ctx.fillText("SANDSACK-SCHICHT · "+sz.seiten[0].traeger.length+" GEGEN "+sz.seiten[1].traeger.length,W/2,H*0.185);
     if(abschnitt==="schicht"&&fokus.row>=0){
       ctx.font="400 9px Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(214,172,54,.8)";
-      const gr=fokus.grund, grText=!gr?"Rundgang":gr.typ==="rutscher"?"Rutscher":gr.typ==="pause"?"Pause":gr.typ==="wechsel"?"Wechsel":gr.typ==="direkt"?"Direktübergabe":"";
+      const gr=fokus.grund, grText=!gr?"Rundgang":gr.typ==="rutscher"?"Rutscher":gr.typ==="pause"?"Pause":gr.typ==="wechsel"?"Wechsel":gr.typ==="direkt"?"Direktübergabe":gr.typ==="verletzt"?"Verletzung":"";
       ctx.fillText("Kamera: Station "+(fokus.row+1)+(grText?" ("+grText+")":""),W/2,H*0.185+12);
     }
 
@@ -33668,6 +33721,14 @@
       a.gegnerN=b.n; b.gegnerN=a.n;
       paar.push([a,b,plan]);
     }
+    // VERLETZUNG: Werte, die der Unfall veraendert, werden nach den Duellen zurueckgestellt. `ab` 0 = schon angeschlagen an die Hantel.
+    const vmZurueck=[];
+    for(const [a,b] of paar)for(const u of [a,b]){
+      const e=buehnePlan.get(u); if(!e||!e.vm)continue;
+      vmZurueck.push([u,Object.fromEntries(SANDSACK_VM_KANAELE.map(k=>[k,u[k]]))]);
+      if(e.vm.ab<=0){ e.fertig=true; if(e.vm.faktor<=0)e.raus=true; else sandsackFreiSchwaechen(u,e.vm.faktor);
+        buehneVorfaelle.push(vmVorfall(u.n,null,"angeschlagen",0,0,e.vm,null)); }
+    }
     for(let i=0;i<paar.length;i++){
       const [a,b,plan]=paar[i];
       // G1: die Lage VOR diesem Duell -- liest nur bereits entschiedene Duelle (k<i), die
@@ -33716,6 +33777,7 @@
       a.duellGewonnen=sieger===a; b.duellGewonnen=sieger===b;
       a.vorteil=a.zweikampf-b.zweikampf; b.vorteil=-a.vorteil;
     }
+    for(const [u,alt] of vmZurueck)Object.assign(u,alt);
     // WARTESCHLANGE: Duell fuer Duell, zwei auf der Buehne (Chris' Bild). Innerhalb einer
     // Uebung hebt, wer die leichtere Last angesagt hat — die reale Regel, und sie macht
     // das Bild ehrlich: der Schwaechere eroeffnet, der Staerkere wartet.
@@ -33912,10 +33974,16 @@
         reihe=ka<kb?[a,b]:kb<ka?[b,a]:(rr()<0.5?[a,b]:[b,a]);
       }
       for(const u of reihe){
+        // Ausgeschieden: keine weiteren Versuche.
+        const e=buehnePlan.get(u);
+        if(e&&e.raus)continue;
+        const nr=u.runden.length, gesamtVersuche=2*NV;
+        // VERLETZUNG: an einem Versuch knickt der Heber ein, die Hantel faellt (ungueltig); danach mit halber Kraft oder gar nicht mehr.
+        const trifft=!!(e&&e.vm&&!e.fertig&&nr>=Math.min(gesamtVersuche-1,Math.floor(e.vm.ab*gesamtVersuche)));
         const kg=lastFuer(u,vi);
         // KUEHNER VERSUCH: der ZULETZT (also fuer DIESEN Versuch) berechnete Stand von
         // kuehnFlag — der obige lastFuer(u,v)-Aufruf hat ihn gerade neu gesetzt.
-        const kuehn=!!kuehnFlag[u.id];
+        const kuehn=!!kuehnFlag[u.id]&&!trifft;
         // Risiko-Massstab statt nacktem Tagesmax: s. HEBEN_WAGNIS_ANSAGE_FLEX oben. Nur
         // fuer die Erfolgschance gedehnt — Tagesmax/Sinclair-Anzeige bleiben unangetastet.
         const risikoMax=Math.max(1,max(u)*(1+(u.ANSAGE-50)*HEBEN_WAGNIS_ANSAGE_FLEX));
@@ -33947,7 +34015,7 @@
         // Schwelle) ist reine Anzeigeableitung fuer die drei Kampfrichterlampen in
         // bodenHeben() -- fliesst in keine Formel/kein wert() ein.
         const wurf=rr();
-        const gueltig=wurf<p;
+        const gueltig=!trifft&&wurf<p;
         const marge=p-wurf;
         // PUNKTESIEG/VERLETZUNG: nur beim kuehnen Versuch, und nur je einer der beiden je
         // Versuch (Erfolg schliesst Verletzung aus, s. HEBEN_INJURY_BASIS-Kommentar oben).
@@ -34004,6 +34072,20 @@
           punkte:gueltig?kg:0,
           ereignis:(uebung==="reissen"?"Reißen":"Stoßen")+", "+(v+1)+". Versuch, "+kg+" kg — "
                    +(gueltig?"gültig":"ungültig")+(kuehn?" (kühner Versuch)":"")});
+        if(trifft){
+          const rec=u.runden[u.runden.length-1], raus=e.vm.faktor<=0;
+          rec.vm={...vmVorfall(u.n,null,"sturz",nr,nr/gesamtVersuche,e.vm,null), side:u.side};
+          buehneVorfaelle.push(rec.vm); e.fertig=true;
+          if(raus)e.raus=true;
+          else {
+            const vorher=max(u);
+            sandsackFreiSchwaechen(u,e.vm.faktor);
+            u.tagesmax=(HEBEN_KG_BASIS+u.LAST*HEBEN_KG_PRO_LAST)*(1+(u.ANSAGE-50)*HEBEN_TAGESMAX_ANSAGE_K);
+            u.maxReissen=u.tagesmax*HEBEN_ANTEIL_REISSEN;
+            u.maxStossen=u.tagesmax*(1-HEBEN_ANTEIL_REISSEN)*(0.94+(u.ERHOLUNG-50)*HEBEN_ERHOLUNG_K);
+            ansage[u.id]=Math.max(1,Math.round(ansage[u.id]*(vorher>0?max(u)/vorher:1)));
+          }
+        }
       }
    };
   }
@@ -39257,6 +39339,8 @@
     // Messpfad.
     letzterHebenLampenZug={u,r};
     if(stumm)return;
+    // Verletzung am selben Moment wie die Lampe: Marke, Ticker, kurze Pause.
+    if(r.vm)buehneVmEnthuellen(r.vm,null);
     const zeigeKg=sinclairAnzeige(r.kg,u.groesse);
     const versuchBig=(r.gueltig&&r.versuch===hebenVersucheAnzahl())||r.kuehn;
     schwebe({x:0,y:0,txt:r.gueltig?r.kg+" kg":"X",life:1,
@@ -39524,6 +39608,8 @@
       // ungerade Zahl, kein Gleichstand), `gesamtKg` das abgelieferte Sandsack-Gewicht je Seite
       // (der kg-Tiebreak bei 3:3 kann in diesem Format nicht mehr eintreten). Bei Flag 0 liefert
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
+      // Verletzungen und Begegnungen dieses Baus, gelesen bevor `M.zurueck()` neu aufbaut.
+      const nachlese=buehneNachlese();
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
         // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
@@ -39531,19 +39617,19 @@
         if(SANDSACK_PAR_FILM){
           const st=ghSchichtStand(Infinity);
           M.zurueck(g);
-          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc, ...nachlese};
         }
         M.zurueck(g);
-        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
+        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc, ...nachlese};
       }
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner; Einheit Sinclair).
-      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
+      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore, ...nachlese}; }
       const seiten=[duelle(0),duelle(1)];
       const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
       M.zurueck(g);
       // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
       // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
-      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
+      return einMassNeu()?{disziplin:bd, seiten, boxscore, ...nachlese}:{disziplin:bd, seiten, boxscore, gesamtKg, ...nachlese};
     },
     // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
     // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer
@@ -52322,10 +52408,17 @@
     const zoom=1+HBI.ZOOM*an, hz=H/(2*zoom);
     const zielY=H/2+(Math.max(hz,Math.min(H-hz,fy))-H/2)*an;
     const dt=hbiSt.letzteT==null?1:sz.t-hbiSt.letzteT, sanft=!running||dt<0||dt>1?1:1-Math.exp(-3*dt);
-    const c=hbiSt.kam||{y:zielY,z:zoom};
-    hbiSt.kam={y:c.y+(zielY-c.y)*sanft,z:c.z+(zoom-c.z)*sanft}; hbiSt.letzteT=sz.t;
+    // Verletzung: die Kamera faehrt nah an den Liegenden heran.
+    const unfall=abschnitt==="schicht"?sz.hoehepunkte.find(h=>h.typ==="verletzt"&&tauB>=h.t-0.3&&tauB<h.t+h.dauer):null;
+    let zx=HBI.CX, zy=zielY, zz=zoom;
+    if(unfall){
+      const p=hbiAuf(unfall.side,unfall.s,Math.max(0,Math.min(1,hbiAnteil(sz,unfall.s,sspGVon(sz,unfall.s,unfall.x)))));
+      zz=1.6; zx=Math.max(W/(2*zz),Math.min(W-W/(2*zz),p.x)); zy=Math.max(H/(2*zz),Math.min(H-H/(2*zz),p.y-34));
+    }
+    const c=hbiSt.kam||{x:zx,y:zy,z:zz};
+    hbiSt.kam={x:(c.x??HBI.CX)+(zx-(c.x??HBI.CX))*sanft,y:c.y+(zy-c.y)*sanft,z:c.z+(zz-c.z)*sanft}; hbiSt.letzteT=sz.t;
     ctx.save();
-    ctx.translate(HBI.CX,H/2); ctx.scale(hbiSt.kam.z,hbiSt.kam.z); ctx.translate(-HBI.CX,-hbiSt.kam.y);
+    ctx.translate(HBI.CX,H/2); ctx.scale(hbiSt.kam.z,hbiSt.kam.z); ctx.translate(-hbiSt.kam.x,-hbiSt.kam.y);
     const bake=hbiHalle(farben,kurz); ctx.drawImage(bake.c,-bake.M,-bake.M);
     hbiPublikum(0);
     hbiSchichtWege(sz,fokus.w,farben);
@@ -52397,7 +52490,14 @@
         hbiSchatten(f.x,y,15*f.sk,6*f.sk,0.34);
         ctx.strokeStyle=farben[f.side]; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(f.x,y,17*f.sk,7*f.sk,0,0,6.2832); ctx.stroke();
         let kopf;
-        if(z.phase){
+        if(z.liegt){
+          // Der Verletzte knickt ein und liegt; wer ausscheidet, bleibt liegen.
+          const a=z.liegt.a, P=VM_POSE;
+          const pose=z.liegt.raus?(a<P.fall?vmPoseAlter(a):{winkel:P.winkel,hoehe:1}):vmPoseAlter(a<P.aufAb?a:Math.max(P.aufAb-0.2,a-(z.liegt.dauer-P.ende)));
+          ctx.save(); if(pose){ ctx.translate(f.x,y); ctx.rotate(f.vor*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-f.x,-y); }
+          hbiFigur(u,f.x,y,f.sk,f.vor>0?3:1,{vizAniPhase:SANDSACK_TP_RUHEBILD},false); ctx.restore();
+          kopf={x:f.x,y:y-58*f.sk};
+        } else if(z.phase){
           const stufeIdx=sspStufe(z.s,z.kg,u);
           ctx.save();
           if(ent){ const k=1-(tauB-ent.t)/0.9; ctx.translate(f.x,y); ctx.rotate(f.vor*0.10*k); ctx.translate(-f.x,-y); }
@@ -52451,11 +52551,20 @@
         });
       });
       for(const h of sz.hoehepunkte){
-        const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel")?(h.dauer||0)+0.5:0);
+        const bis=h.t+Math.max(1.4,(h.typ==="pause"||h.typ==="rutscher"||h.typ==="wechsel"||h.typ==="verletzt"||h.typ==="ruf")?(h.dauer||0)+0.5:0);
         if(tauB<h.t||tauB>bis)continue;
         const f=figuren.find(x=>x.side===h.side&&x.tr.i===h.i); if(!f||!f.kopf)continue;
         const imFokus=fokus.row===f.reihe;
         if(!imFokus&&h.prio<2)continue;
+        // Waehrend eines Unfalls schweigen die anderen Schildchen.
+        if(unfall&&h!==unfall)continue;
+        if(h.typ==="verletzt"){ const vm=(buehnePlan.get(f.u)||{}).vm;
+          etiketten.push({x:f.x,y:f.y-f.hoch-72*f.sk,text:"VERLETZT"+(vm?" · "+vm.name:""),farbe:"#ff7a6b",sk:1.1,a:1}); continue; }
+        if(h.typ==="ruf"){
+          const b=figuren.find(x=>x.side===h.side&&x.tr.i===h.an);
+          etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text:h.w>0?"„Hab ihn!“":"„Pass doch auf!“",farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:1.4,a:Math.min(1,(bis-tauB)/0.4)});
+          if(b&&b.kopf)etiketten.push({x:b.kopf.x,y:b.kopf.y-6,text:sozGruppe(h.w),farbe:h.w>0?SOZ.farbe.freund:SOZ.farbe.rivale,sk:0.9,a:Math.min(1,(bis-tauB)/0.4)});
+          continue; }
         const text=h.typ==="rutscher"?"RUTSCHER":h.typ==="pause"?"PAUSE":h.typ==="wechsel"?"→ STATION "+(h.nach+1):h.typ==="ablage"?"ABLAGE + RAST":SSP_WAHL_TEXT[h.typ]||h.typ.toUpperCase();
         const farbe=h.typ==="rutscher"?"#ff7a6b":h.typ==="pause"?"#9cc4ff":h.typ==="direkt"?"#8ee09b":h.typ==="wechsel"?"#eef1f7":h.typ==="durch"?"#ffd66b":"#cbd2de";
         etiketten.push({x:f.kopf.x,y:f.kopf.y-22,text,farbe,sk:imFokus?1.5:1,a:Math.min(1,(bis-tauB)/0.4)});
@@ -52650,6 +52759,7 @@
     hbiLampen(zug);
     // Die zwei Heber im Profil, einander zugewandt
     const fussY=deck+6, orte=[{u:a,x:HBI.CX-108,side:0},{u:b,x:HBI.CX+108,side:1}];
+    let liegt=null;
     for(const o of orte){
       const u=o.u, aktiv=zug&&zug.u===u;
       ctx.save(); ctx.strokeStyle=farben[o.side]; ctx.lineWidth=aktiv?3.5:2; ctx.globalAlpha=aktiv?1:0.65; ctx.beginPath(); ctx.ellipse(o.x,fussY,36,14,0,0,6.2832); ctx.stroke(); ctx.restore();
@@ -52659,7 +52769,17 @@
       const extra={_vizKg:aktiv?zug.r.kg:zwSoFar};
       hbiSt.stange=hbiStange(u,zug,art);
       extra.vizOhneMarke=hbiSt.stange.anteil<0.3;   // Stange oben: die Gesichtsmarke ueber dem Kopf wuerde sie verdecken
-      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,true);
+      // Verletzung: ab dem Lampen-Moment knickt der Heber ein und liegt neben der Hantel.
+      let pose=null;
+      if(aktiv&&zug.r.vm&&u.vizPhase!=="antritt"&&u.vizPhase!=="zug"){
+        if(zug._vmT==null)zug._vmT=buehneT;
+        const a=buehneT-zug._vmT; pose=zug.r.vm.raus?(a<VM_POSE.fall?vmPoseAlter(a):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(a,VM_POSE.ende-0.01));
+        liegt={o,vm:zug.r.vm};
+      }
+      ctx.save(); if(pose){ ctx.translate(o.x,fussY); ctx.rotate((o.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-o.x,-fussY); }
+      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,!pose);
+      ctx.restore();
+      if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,o.x+(o.side===0?26:-26),kopf.y+8,1.4,o.side===0?3:1,null,zug.r.kg); }
       // Kreidewolke beim Antritt an den Haenden
       if(aktiv&&u.vizPhase==="antritt"){
         const t=Math.max(0,Math.min(1,(u.vizPhaseT||0)/((HEBEN_ANTRITT_T*(art.rundenDauer||1))||1)));
@@ -52677,13 +52797,16 @@
       hbiText(hebenZweikampfText(u),o.x,fussY+49,"#dfe4ee",13);
       hbiKaestchen(u,o.x,fussY+60);
     }
+    if(liegt){ const t="VERLETZT · "+liegt.vm.name, x=liegt.o.x, y=fussY-128;
+      ctx.save(); ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=ctx.measureText(t).width+22; ctx.restore();
+      hbiTafelKasten(x-bw/2,y-16,bw,32,"#ff7a6b"); hbiText(t,x,y,"#ff7a6b",20); }
     hbiTon(zug);
     const bx=zug?(zug.u.side===0?orte[0].x:orte[1].x):HBI.CX;
     if(zug){
       const gueltig=zug.r.gueltig, gezeigt=done||(ph!=="antritt"&&ph!=="zug"), aus=zug.u.side===0?-1:1;
       const tx=bx+aus*96, ty=fussY-78;
       hbiText(sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg",tx,ty,gezeigt?(gueltig?"#8ee09b":"#ff7a6b"):"#f2ede0",30,"center","'RaniraSeason',Georgia,serif");
-      if(gezeigt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
+      if(gezeigt&&!liegt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
       hbiText((zug.r.uebung==="reissen"?"Reißen":"Stoßen")+", "+zug.r.versuch+". Versuch",tx,ty+47,"#b9c0cd",13);
       if(zug.r.kuehn){
         const t=gezeigt?(gueltig?"★ KÜHNER VERSUCH: PUNKTESIEG":"KÜHNER VERSUCH GESCHEITERT"):"KÜHNER VERSUCH";
@@ -52710,7 +52833,7 @@
     if(!imHud){
       const paare=[];
       for(let d=0;d<gesamt;d++){ if(d===aktivNr)continue; const pa=TEILNEHMER.find(u=>u.side===0&&u.duellNr===d), pb=TEILNEHMER.find(u=>u.side===1&&u.duellNr===d); if(!pa||!pb)continue;
-        const fertig=pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
+        const aus=[pa,pb].some(x=>(buehnePlan.get(x)||{}).raus), fertig=aus?pa.aktuell+1>=pa.runden.length&&pb.aktuell+1>=pb.runden.length:pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
       paare.forEach((p,i)=>{ const x=80+(W-160)*(paare.length>1?i/(paare.length-1):0.5);
         hbiText((p.d+1)+". "+p.pa.n.split(" ")[0]+" – "+p.pb.n.split(" ")[0],x,H-22,p.fertig?"#8a93a3":"#dfe4ee",12);
         hbiText(p.status,x,H-8,p.fertig?farben[p.pa.duellGewonnen?0:1]:"#8a93a3",11); });
